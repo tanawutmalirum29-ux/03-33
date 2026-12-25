@@ -64,7 +64,7 @@ test("host and guest ghosts can scout but never use a fuse, shine a light or unl
   }
 });
 
-test("human pickup activates a player ghost, which respects the light, catches and respawn delay", () => {
+test("human pickup activates a player ghost, which can catch players once their beam goes out after the respawn delay", () => {
   const game = newGame([0, 3], { ghostSlot: 0 });
   const p = game.players[3], g = game.ghost, f = game.fuses[0];
   f.room=301;game.keyRoom=309;game.noteRooms=[302,304,306];game.wardRoom=307;game.evidenceRooms=[202,211];
@@ -80,7 +80,8 @@ test("human pickup activates a player ghost, which respects the light, catches a
   assert(g.frozen);
   assert.equal(g.z, p.z - 0.4);
   assert.equal(p.hits, 0);
-  inputs[3].light = false;
+  assert(inputs[3].light);
+  inputs[3].light=false;
   inputs[0].forward = 0;
   step(game, inputs, tick);
   assert(g.windup > 0 && !g.catches);

@@ -5,7 +5,25 @@ import { height } from "./stairs.js";
 
 // One small canvas/texture per seat. Repaint only when a name changes.
 // Depth testing and the existing sight gate prevent labels behind walls.
-export function createNameTags(scene) {
+// Keep the full plate inside the camera viewport without creating indicators
+// for off-screen players. Use the sprite's actual projected bounds.
+export function fitNameTag(camera, anchor, sprite) {
+  camera.updateMatrixWorld();
+  const eye=anchor.clone().applyMatrix4(camera.matrixWorldInverse);
+  if(eye.z>=-camera.near)return false;
+  const ndc=anchor.clone().project(camera);
+  if(Math.abs(ndc.x)>1||Math.abs(ndc.y)>1||ndc.z < -1||ndc.z>1)return false;
+  const m=camera.projectionMatrix.elements, depth=-eye.z;
+  const halfX=1.42*m[0]/(2*depth),halfY=.31*m[5]/(2*depth);
+  const scale=Math.min(1,.62/halfX,.16/halfY);
+  const bx=halfX*scale+.025,by=halfY*scale+.035;
+  ndc.x=T.MathUtils.clamp(ndc.x,-1+bx,1-bx);
+  ndc.y=T.MathUtils.clamp(ndc.y,-1+by,1-by);
+  sprite.scale.set(1.42*scale,.31*scale,1);
+  sprite.position.copy(ndc.unproject(camera));
+  return true;
+}
+export function createNameTags(scene,camera) {
   const tags=new Map(),point=new T.Vector3();
   function hide(){for(const tag of tags.values())tag.sprite.visible=false;}
   function show(game,me,slot,obj,monitoring){
@@ -33,12 +51,12 @@ export function createNameTags(scene) {
       ctx.fillStyle="#effff5";ctx.textAlign="center";ctx.textBaseline="middle";
       ctx.fillText(name,256,57,width-30);
       texture.needsUpdate=true;
-      sprite.scale.set(1.42,.31,1);
+
     }
     const head=obj.getObjectByName("head");
     if(head){head.getWorldPosition(point);tag.sprite.position.copy(point);tag.sprite.position.y+=.40;}
     else tag.sprite.position.set(p.x,height(p)+2.03,p.z);
-    tag.sprite.visible=true;
+    tag.sprite.visible=fitNameTag(camera,tag.sprite.position,tag.sprite);
   }
   return {hide,show};
 }

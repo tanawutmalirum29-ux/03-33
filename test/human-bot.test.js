@@ -102,3 +102,16 @@ test("a bot can recover an actual quest drop on the stairs and install its fuse"
   assert(takenByBot,"the bot picked up the dropped item's original ID");
   assert(g.installed>=1,"the bot walked the fuse back to the real panel");
 });
+
+test("a guard bot uses its actual renewable stun before spending a talisman",()=>{
+  const g=make(193,[0,1],{ghostSlot:0,botSlots:[1],difficulty:"hard",careers:{1:"guard"}});
+  const p=g.players[1];
+  Object.assign(p,{x:0,z:-6,floor:3,yaw:0});
+  Object.assign(g.ghost,{active:true,x:0,z:-9.8,floor:3,delay:0,stun:0,type:"doll"});
+  const wards=wardCount(p);
+  step(g,{},.025);
+  assert(g.ghost.stun>2.9);
+  assert.equal(p.recharge,28);
+  assert.equal(wardCount(p),wards);
+  assert(!g.ghost.frozen);
+});

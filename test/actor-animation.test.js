@@ -140,7 +140,7 @@ test("new Warden is a complete articulated faceted model, with gravity-aligned k
   assert(root.position.equals(new T.Vector3()));
 });
 
-test("haunted nurse has two dark sewn 3D buttons, an original ceramic rig and exact gaze freeze",()=>{
+test("haunted nurse has two dark sewn 3D buttons, an original ceramic rig and exact explicit animation hold",()=>{
   const root=makeGhostModel(mats,"doll"),rig=root.userData.rig;
   assert.equal(rig.buttons.length,2);
   for(const side of ["L","R"]){

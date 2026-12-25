@@ -9,7 +9,7 @@ import { createStage } from "./staging.js";
 import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
-import { carrying } from "./inventory.js";
+import { usableLight } from "./inventory.js";
 import { createVision } from "./vision.js";
 import { buildStairwells } from "./stairwell.js";
 import { RISE, depth, height, onStair } from "./stairs.js";
@@ -161,7 +161,7 @@ export function createScene(canvas) {
     drops(shot ? null : game, self, t);
   }
   const vision = createVision(scene, camera, u);
-  const nameTags=createNameTags(scene);
+  const nameTags=createNameTags(scene,camera);
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
   const spirit = makeClosetSpirit({ ...materials, porcelain: surface(tex.plaster, 4, u) });
   spirit.visible = false;
@@ -302,7 +302,7 @@ export function createScene(canvas) {
     vision.update(spectating ? null : self);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
-    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && carrying(self, "light") && !dark(g,self) ? (spectating?.64:1) : 0;
+    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) && !dark(g,self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const since = (time - view.effect?.at) / 1000;
@@ -377,11 +377,11 @@ export function createScene(canvas) {
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = p.yaw + PI;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=p.light&&!shadow;
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=p.light&&usableLight(p)&&!dark(g,p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(p,fear),dt,t);
-        if(!hunting)nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed);
+        if(!hunting&&!blind)nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed);
       }
     }
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);

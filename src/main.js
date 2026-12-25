@@ -8,7 +8,7 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
-import { jobs, ghosts, skillOf, dark, detected } from "./abilities.js";
+import { jobs, ghosts, skillOf, dark, guardCanStun } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
@@ -19,8 +19,8 @@ import { createScene } from "./scene.js";
 import { canWard, newGame, removePlayer, RULES, stateFor, step } from "./game.js";
 import { distance, locationLabel, sight } from "./floor.js";
 import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario } from "./story.js";
-import { carrying, itemTypes, wardCount } from "./inventory.js";
-import { createBelt } from "./belt.js";
+import { carrying, itemTypes, wardCount, usableLight, activeLight } from "./inventory.js";
+import { createBelt, batteryPercent, updateBatteryMeter } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
@@ -78,7 +78,7 @@ const spectating = () => !!game?.players[me]?.eliminated && !hunting();
 const hiding = () => !spectating() && !!game?.players[me]?.hidden;
 const actor = () => hunting() ? game.ghost : game.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
-const immobilised = () => hunting() && (game.ghost.frozen || game.ghost.stun || game.ghost.delay);
+const immobilised = () => hunting() && (game.ghost.stun || game.ghost.delay || game.ghost.frozen);
 const turned = () => document.documentElement.classList.contains("turned");
 const hosting = () => !lobby || lobby.host;
 const clock = (seconds) =>
@@ -653,7 +653,9 @@ function rotate(x, y) {
 }
 function toggle() {
   if (!active() || spectating() || hunting() || hiding()) return;
-  if (!carrying(game.players[me], "light")) return notice("ไม่มีไฟฉาย", 1100);
+  const player=game.players[me];
+  if (!carrying(player,"light")) return notice("ไม่มีไฟฉาย",1100);
+  if(!usableLight(player)){view.light=false;return notice("แบตไฟฉายหมดแล้ว",1300);}
   view.light = !view.light;
   $("torch").setAttribute("aria-pressed", String(view.light));
   sound("switch");
@@ -685,8 +687,8 @@ function dropSelected() {
 function useSkill() {
   if (!active() || spectating() || hiding() || immobilised() || actor().recharge) return;
   if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
-  if (actor().job === "guard" && (!game.ghost.active || game.ghost.delay || game.ghost.floor !== actor().floor))
-    return notice("ยังตรวจไม่พบผีชั้นนี้", 1400);
+  if (actor().job === "guard" && !guardCanStun(game,actor()))
+    return notice("ต้องเห็นผีในระยะ 6 เมตร",1400);
   skill = true;
 }
 let skill = false, use = false, drop = false, channel = false,
@@ -887,11 +889,13 @@ function checkEvents() {
     notice(ghost ? "จับได้แล้ว! ลดเวลา "+RULES.penalty+" วินาที" : "เสียชีวิต! เหลือ "+(p.lives??RULES.lives)+"/"+RULES.lives+" · เสียเวลา "+RULES.penalty+" วินาที");
   } else if (groundItem) {
     notice("ทิ้ง" + itemTypes[groundItem.item.type].name + "ลงพื้น", 1200);
+  } else if (ghost && g.frozen && !events.frozen) {
+    notice("ถูกไฟฉายส่อง! รอให้แสงหลุดหรือแบตหมด");
   } else if (g.stun > events.stun) {
-    notice(ghost ? "ถูกยันต์สะกด" : "ยันต์หยุดผีได้แล้ว");
+    notice(ghost ? "ถูกสตัน!" : "ผีถูกสตันแล้ว");
   } else if (taken > events.fuses) {
-    if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังแสงไฟฉาย");
-    else notice(taken === 1 ? "มันตื่นแล้ว! ส่องไฟฉายให้ผีหยุด" :
+    if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังยันต์และ รปภ.");
+    else notice(taken === 1 ? "มันตื่นแล้ว! หนีหรือใช้ยันต์และสกิล รปภ." :
       taken === FUSE_TOTAL ? "ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก" : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
     if (ghost) notice("คนทำภารกิจคืบหน้า");
@@ -984,11 +988,10 @@ function refreshHUD() {
   $("ability").textContent = ability.skill;
   $("charge").textContent = self.power || self.recharge ? Math.ceil(self.power || self.recharge) + " วิ" : "";
   radar(game,self,view.yaw);
-  const stop = g.type === "doll" ? "ถูกจ้อง · ขยับไม่ได้" : "ถูกไฟฉายส่อง · ขยับไม่ได้";
   const status = g.delay ? "เริ่มล่าใน " + Math.ceil(g.delay) + " วินาที"
-    : g.stun ? "ยันต์สะกดผี " + Math.ceil(g.stun) + " วินาที"
-    : g.frozen ? (hunting() ? stop : g.type === "doll" ? "สายตาหยุดหุ่นอยู่" : "แสงไฟหยุดผีอยู่") :
-    dark(g,self) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
+    : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
+    : g.frozen ? (hunting()?"ถูกไฟฉายหยุด":"ไฟฉายหยุดผี · ใช้แบต 5 เท่า")
+    : dark(g,self) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
   if (hunting()) {
     $("use").hidden = true;
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
@@ -1010,7 +1013,7 @@ function refreshHUD() {
     const scare = closetThreat(p);
     $("injury").style.opacity = scare * 0.72;
     const clue = !events.lastStep ? "ซ่อนอยู่" : g.search?.phase === "search" ? "ผีกำลังค้นหา" :
-      g.search?.phase === "leave" && !g.frozen ? "ผีกำลังเดินออกไป" : "ผีอยู่ใกล้ตู้";
+      g.search?.phase === "leave" && !g.stun ? "ผีกำลังเดินออกไป" : "ผีอยู่ใกล้ตู้";
     $("threat").textContent = scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
       clue + " · อีก " + Math.ceil(remaining) + " วิผีตู้จะมา";
     $("prompt").textContent = touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
@@ -1018,15 +1021,23 @@ function refreshHUD() {
     $("use").classList.add("ready");
     return;
   }
-  const hasLight = carrying(p, "light");
-  $("torch").disabled = !hasLight;
-  $("torch").setAttribute("aria-pressed", String(hasLight && view.light && !dark(g,p)));
-  belt.show(p, view.light && !dark(g,p), action);
+  const torch=$("torch"),hasLight=carrying(p,"light"), charged=usableLight(p);
+  const pct=batteryPercent(activeLight(p));
+  if(view.light&&!charged){
+    view.light=false;
+    if(hasLight){sound("switch");notice("แบตไฟฉายหมดแล้ว",1800);}
+  }
+  const enabled=charged&&view.light&&!dark(g,p);
+  torch.disabled=!charged;
+  torch.setAttribute("aria-pressed",String(enabled));
+  torch.setAttribute("aria-label",hasLight?"ไฟฉาย · แบต "+pct+"%":"ไม่มีไฟฉาย");
+  updateBatteryMeter(torch,pct);
+  belt.show(p,enabled,action);
   const danger = g.active && !status && !p.shield && sight(g, p);
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = g.victim === String(me) ? "หนีเร็ว!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
-    (revealed(game,p) || detected(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
+    (revealed(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
     danger && distance(g, p) < 5 ? "ผีอยู่ใกล้!" : "");
   const label = touch ? "" : "[ E ]  ";
   const wardReady = belt.usingWard(game, p, action);
@@ -1078,7 +1089,7 @@ function update(now, dt) {
   };
   if(spectating())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false});
   const walking = !spectating() && !hiding() && Math.hypot(input.forward, input.right) > 0.1 &&
-    (!hunting() || (!game.ghost.frozen && !game.ghost.delay && !game.ghost.stun));
+    (!hunting() || (!game.ghost.delay && !game.ghost.stun && !game.ghost.frozen));
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
     for(const speech of lobby?.voice.speech()||[]){

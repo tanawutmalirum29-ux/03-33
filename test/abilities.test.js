@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activate, dark, detected } from "../src/abilities.js";
+import { activate, dark, guardCanStun, jobs } from "../src/abilities.js";
 import { ECHO, hearingChance, revealed, tap, wave } from "../src/echo.js";
-import { lit, newGame, step } from "../src/game.js";
+import { newGame, step } from "../src/game.js";
 import { chooseAbilities, chooseRole, createRoom, syncMembers } from "../src/room.js";
 import { foot, height, onStair, point, stairs, START, RUN, TURN } from "../src/stairs.js";
 import { actionAt } from "../src/story.js";
@@ -33,32 +33,27 @@ test("players pick their own career and only the current ghost or bot owner pick
   assert.equal(room.careers[1],"runner");
 });
 
-test("the host rejects even a human doll's movement, turning, stairs, attacks and skill while watched in darkness", () => {
-  for (const ghostSlot of [1,0,null]) {
-    const game = newGame([0,1],{ghostSlot,ghostType:"doll"});
-    const p = game.players[ghostSlot === 0 ? 1 : 0], g = game.ghost;
-    if (ghostSlot == null) game.players[1].light = false;
-    Object.assign(p,{ x: 0, z: 3.05, yaw: Math.PI, light: false });
-    Object.assign(g,{ x: 0, z: 3.81, yaw: 1, pitch: 0.13, active: true });
-    assert(lit(p,g));
-    for (let i=0; i<80; i++) act(game,{ forward: 1, run: true, yaw: 2, pitch: 0.7, use: true, skill: true },ghostSlot);
+test("all three ghosts stop under a charged beam but retain movement and abilities under gaze alone", () => {
+  for(const ghostType of ["warden","doll","blackout"])for(const ghostSlot of [1,0,null]){
+    const game=newGame([0,1],{ghostSlot,ghostType});
+    const p=game.players[ghostSlot===0?1:0],g=game.ghost;
+    if(ghostSlot===null)Object.assign(game.players[1],{floor:2,light:false});
+    Object.assign(p,{x:0,z:-4,yaw:0,pitch:0,light:true,shield:8});
+    Object.assign(g,{x:0,z:-6,yaw:1,pitch:.13,active:true});
+    if(ghostSlot===null)p.shield=0;
+    const start=g.z;
+    if(ghostSlot!==null)act(game,{forward:1,run:true,yaw:Math.PI,pitch:.7,skill:true},ghostSlot);
+    else step(game,{},dt);
     assert(g.frozen);
-    assert.deepEqual([g.x,g.z,g.yaw,g.pitch,g.power,g.windup,g.catches], [0,3.81,1,0.13,0,0,0]);
-    p.yaw = 0;
-    act(game,{ forward: 1, skill: true },ghostSlot);
-    assert(!g.frozen);
-    assert.notEqual(g.z,3.81);
-    if (ghostSlot != null) assert(g.power > 0);
-    p.yaw = Math.PI;
-    step(game,{},dt);
-    assert(g.frozen && !g.power);
-    p.hidden = 301;
-    assert(!lit(p,g));
-    Object.assign(p,{ hidden:0, floor:2 });
-    assert(!lit(p,g));
-    Object.assign(p,{ floor:3, x:4, z:-4, yaw:Math.PI/2 });
-    Object.assign(g,{ x:0, z:-4 });
-    assert(!lit(p,g));
+    assert.equal(g.z,start);
+    assert.equal(g.power,0);
+    p.light=false;
+    if(ghostSlot!==null){
+      act(game,{forward:1,run:true,yaw:Math.PI,pitch:.7,skill:true},ghostSlot);
+      assert(g.power>0);assert.equal(g.pitch,.7);
+    }else step(game,{},dt);
+    assert(!g.frozen,"gaze is not a stun condition");
+    assert.notEqual(g.z,start);
   }
 });
 
@@ -110,7 +105,7 @@ test("cane hearing falls off with distance and cover, reveals only the impact an
   assert(!g.heard);
 });
 
-test("personal powers have independent cooldowns, protection and scanning stay on their floor", () => {
+test("personal powers retain separate cooldowns and the guard stuns without shortening wards", () => {
   const game = newGame([0,1,2,3],{careers:{0:"medic",1:"runner",2:"guard"},ghostSlot:3,ghostType:"blackout"});
   const g = game.ghost,[p,runner,guard] = Object.values(game.players);
   Object.assign(g,{active:true,z:-3});
@@ -120,16 +115,51 @@ test("personal powers have independent cooldowns, protection and scanning stay o
   act(game,{skill:true,run:true,forward:1},1);
   assert(!runner.running && runner.power && runner.z < 1.42-4.7*dt);
   activate(game,guard);
-  assert(!detected(game,guard) && !guard.recharge);
+  assert(!guardCanStun(game,guard) && !guard.recharge && !g.stun);
   guard.floor = 3;
-  activate(game,guard);
-  assert(detected(game,p));
   activate(game,g);
   assert(dark(g,p));
-  p.light = true;
-  assert(!lit(p,g));
-  wait(game,3.1);
-  assert(!dark(g,p) && lit(p,g));
+  assert(guardCanStun(game,guard));
+  activate(game,guard);
+  assert.equal(g.stun,3);
+  assert.equal(guard.recharge,jobs.guard.cooldown);
+  assert(!dark(g,p));
+  // A subsequent guard's valid stun does not shorten a longer ward.
+  guard.recharge=0;g.stun=5;
+  activate(game,guard);
+  assert.equal(g.stun,5);
+  assert.equal(guard.recharge,28);
+  wait(game,5.1);
+  assert.equal(g.stun,0);
+  assert(guard.recharge>0);
+  assert.equal(game.scan,undefined);
+});
+
+test("a guard cannot stun across floors, outside six metres, through walls or a closed shutter, or when unavailable",()=>{
+  const game=newGame([0,1],{ghostSlot:1,careers:{0:"guard"}}),p=game.players[0],g=game.ghost;
+  Object.assign(p,{x:0,z:-8,floor:3});
+  Object.assign(g,{x:0,z:-4,floor:3,active:true});
+  assert(guardCanStun(game,p));
+  for(const changed of [
+    {floor:2},{x:4,z:-4},{z:-11},{hidden:301},{eliminated:true},{camera:0},{recharge:1},
+  ]){
+    const before={...p};Object.assign(p,changed);
+    assert(!guardCanStun(game,p),JSON.stringify(changed));
+    const recharge=p.recharge;activate(game,p);
+    assert.equal(p.recharge,recharge);
+    assert.equal(g.stun,0);
+    Object.assign(p,before);
+  }
+  for(const changed of [{active:false},{delay:1}]){
+    const before={...g};Object.assign(g,changed);
+    assert(!guardCanStun(game,p));activate(game,p);assert.equal(p.recharge,0);
+    Object.assign(g,before);
+  }
+  Object.assign(p,{x:14.6,z:-9,floor:2});Object.assign(g,{x:17.5,z:-9,floor:2});
+  game.installed=1;
+  assert(!guardCanStun(game,p));activate(game,p);assert.equal(p.recharge,0);
+  game.installed=2;
+  assert(guardCanStun(game,p));activate(game,p);assert.equal(g.stun,3);
 });
 
 test("both roles can stop, reverse and walk continuously up and down both flights without a floor jump", () => {
@@ -189,22 +219,27 @@ test("a bot changes levels by a staircase, and containers on different levels do
   assert(sawStair && g.floor===2 && !onStair(g));
 });
 
-test("gaze uses the stair elevation and central wall and stops movement halfway down the steps", () => {
+test("watching a ghost on stairs cannot stop it, but a guard's same-flight stun can", () => {
   for (const s of stairs) {
-    const game = newGame([0,1], { ghostSlot:1, ghostType:"doll" });
+    const game = newGame([0,1], { ghostSlot:1, ghostType:"doll",careers:{0:"guard"} });
+    game.stage="bells";
     const p = game.players[0], g = game.ghost;
     Object.assign(p,point(s,-0.91,0.5),{ yaw:s.dir===1? Math.PI : 0, pitch:-0.52, light:false });
     Object.assign(g,point(s,-0.91,2.9),{ active:true });
-    assert(lit(p,g));
     const before = height(g);
-    act(game,{skill:true,forward:1,run:true},1);
-    assert(g.frozen && !g.power && height(g) === before);
-    p.pitch = 0.52;
-    assert(!lit(p,g));
-    Object.assign(g,point(s,0.91,0.5),{floor:2});
-    p.pitch = -1.1;
-    p.yaw = -s.dir*Math.PI/2;
-    assert(!lit(p,g));
+    act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);
+    assert(!g.frozen&&g.power>0&&height(g)!==before);
+    assert(guardCanStun(game,p));
+    act(game,{skill:true});
+    assert(g.stun>2.9&&!g.power);
+    const stopped=height(g);
+    act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);
+    assert.equal(height(g),stopped);
+    Object.assign(g,point(s,0.91,0.5),{floor:2,stun:0});
+    p.recharge=0;
+    assert(!guardCanStun(game,p));
+    activate(game,p);
+    assert.equal(p.recharge,0);
   }
 });
 

@@ -2,10 +2,10 @@ import { survivorInput } from "./human-bot.js";
 import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
-import { cctvUnlocked } from "./power.js";
+import { cctvDoor, cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
-import { addItem, carrying, dropItem, spendWard, wardCount } from "./inventory.js";
-import { activate, boost, dark, ghosts, jobs, tickPower } from "./abilities.js";
+import { addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
+import { activate, boost, dark, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { BASE_SPEED, pursue } from "./hunt.js";
@@ -17,7 +17,7 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 3,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: 3.65,
-  flashlightReach: 14, wardReach: 6, wardTime: 5,
+  flashlightReach: 14, flashlightGhostDrain: 5, wardReach: 6, wardTime: 5,
   wake: 4, respawn: 5, shield: 8, windup: 0.65,
 };
 function spawn(slot) {
@@ -38,7 +38,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, scan: 0, scanFloor: 0, seconds: RULES.seconds, result: "", ...storageState(), ...story(),
+    players, seconds: RULES.seconds, result: "", ...storageState(), ...story(),
     ghost: {
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
@@ -103,15 +103,20 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
   updateFloor(player);
 }
 
-export function lit(p, ghost) {
-  if (p.eliminated || p.hidden || watching(p) || !together(p, ghost) || dark(ghost, p)) return false;
-  const gaze = ghost.type === "doll";
-  if (!gaze && !p.light) return false;
-  const d = distance(p, ghost);
-  if (d > (gaze ? 18 : RULES.flashlightReach)) return false;
-  const forward = (p.x - ghost.x) * Math.sin(p.yaw) + (p.z - ghost.z) * Math.cos(p.yaw);
-  const aim = forward * Math.cos(p.pitch) + (height(ghost) - height(p)) * Math.sin(p.pitch);
-  return (d < 0.05 || aim > d * (gaze ? 0.89 : 0.928)) && sight(p, ghost);
+// One authoritative beam test for both immobilization and battery expense.
+export function beamHits(game, p, { ignoreDark = false } = {}) {
+  const g=game.ghost;
+  if (!g.active || g.delay || !p.light || !usableLight(p) || p.eliminated ||
+      p.hidden || watching(p) || !together(p,g) || (!ignoreDark && dark(g,p))) return false;
+  const d=distance(p,g);
+  if(d>RULES.flashlightReach||!sight(p,g))return false;
+  if(!cctvUnlocked(game)&&p.floor===2&&(p.x-cctvDoor.x)*(g.x-cctvDoor.x)<0){
+    const t=(cctvDoor.x-p.x)/(g.x-p.x);
+    if(Math.abs(p.z+t*(g.z-p.z)-cctvDoor.z)<cctvDoor.d/2)return false;
+  }
+  const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
+  const aim=forward*Math.cos(p.pitch)+(height(g)-height(p))*Math.sin(p.pitch);
+  return d<.05||aim>d*.928;
 }
 
 export function canWard(p, g) {
@@ -132,16 +137,18 @@ function haunt(game, inputs, dt) {
   g.stun = Math.max(0, g.stun - dt);
   const team = Object.entries(game.players).filter(([, p]) => !p.eliminated && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
-  g.frozen = g.active && !g.delay && Object.values(game.players).some((p) => lit(p, g));
-  if (g.frozen || g.stun) g.power = 0;
-  const stopped = g.frozen || g.delay || g.stun;
+  // A powered beam stops any ghost; mere gaze never does. Charge was
+  // already debited above, so an exhausted torch cannot hold the ghost.
+  g.frozen = !g.stun && Object.values(game.players).some(p=>beamHits(game,p));
+  if (g.stun || g.frozen) g.power = 0;
+  const stopped = g.delay || g.stun || g.frozen;
   const victim = g.active && !stopped && team.find(([, p]) => distance(p, g) < 1.1 && sight(g, p));
   if (!victim || victim[0] !== g.victim) {
     g.victim = victim ? victim[0] : null;
     g.windup = 0;
   }
   // The host owns facing, movement, attacks, stairs and skills. There is
-  // no player-controlled alternative to the gaze and stun checks above.
+  // no player-controlled alternative to the stun and respawn checks above.
   if (stopped) return;
   if (input) {
     g.yaw = input.yaw + Math.PI;
@@ -152,8 +159,8 @@ function haunt(game, inputs, dt) {
     if (input) move(game, g, input, dt, RULES.ghostSprint);
     return;
   }
-  // Both human and bot ghosts must maintain contact. Light, a ward or
-  // breaking line of sight interrupts the attack, even at the last moment.
+  // Both human and bot ghosts must maintain contact. A talisman, guard
+  // stun, protection or breaking line of sight interrupts the attack.
   if (victim && (g.windup += dt) >= RULES.windup) {
     const [slot, target] = victim;
     target.hits++;
@@ -188,7 +195,6 @@ function haunt(game, inputs, dt) {
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result) return;
-  game.scan = Math.max(0, game.scan - dt);
   for (const [slot, player] of Object.entries(game.players)) {
     if (player.eliminated) {
       // The actor remains in snapshots for the spectator UI, not simulation.
@@ -217,7 +223,7 @@ export function step(game, inputs, dt) {
       activate(game, player);
       if(player.power>oldPower){animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner")emitNoise(game,player,"skill",{slot});}
     }
-    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: input.light && carrying(player, "light") });
+    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: !!input.light && usableLight(player) });
     const { x, z } = player;
     move(game, player, input, dt);
     player.motion=Math.hypot(player.x-x,player.z-z)/Math.max(dt,.0001);
@@ -235,9 +241,7 @@ export function step(game, inputs, dt) {
       input.ward = false;
       if (canWard(player, game.ghost) && spendWard(player, requested)) {
         animate(player,"ward");
-        game.ghost.stun = RULES.wardTime;
-        game.ghost.trail = game.ghost.search = null;
-        game.ghost.noises=[];game.ghost.heard=null;
+        stunGhost(game,RULES.wardTime);
       }
     }
     if (input.use) {
@@ -253,9 +257,19 @@ export function step(game, inputs, dt) {
       }
     }
   }
+  // Spend battery only on actual, visible illumination while the host
+  // advances the running round. A Blackout skill suppresses light for the
+  // remaining portion of its duration, even if somebody holds the switch on.
+  const elapsed = Math.max(0, Math.min(dt, game.seconds));
+  for (const p of Object.values(game.players)) {
+    if (p.eliminated || p.hidden || watching(p)) continue;
+    const litSeconds = dark(game.ghost, p) ? Math.max(0, elapsed - game.ghost.power) : elapsed;
+    const hits=beamHits(game,p,{ignoreDark:true});
+    drainLight(p, litSeconds*(hits?RULES.flashlightGhostDrain:1));
+  }
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
-  game.ghost.motion=game.ghost.delay||game.ghost.frozen||game.ghost.stun ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
+  game.ghost.motion=game.ghost.delay||game.ghost.stun||game.ghost.frozen ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
 }

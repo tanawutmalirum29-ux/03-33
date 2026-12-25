@@ -1,0 +1,165 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { newGame, step, RULES } from "../src/game.js";
+import {
+  LIGHT_BATTERY_SECONDS, activeLight, addItem, dropItem, pickUpDrop,
+  lightCharge, lightPercent, usableLight,
+} from "../src/inventory.js";
+import { dark } from "../src/abilities.js";
+
+const input=(light=true,more={})=>({yaw:0,pitch:0,forward:0,right:0,run:false,light,...more});
+const approx=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,`expected ${expected}, got ${actual}`);
+
+test("only host elapsed gameplay with an actually lit torch drains its 180-second battery",()=>{
+  const g=newGame(),p=g.players[0],item=activeLight(p);
+  assert.equal(item.battery,LIGHT_BATTERY_SECONDS);
+  assert.equal(lightPercent(item),100);
+  assert(usableLight(p));
+  step(g,{0:input()},12);
+  approx(lightCharge(item),168);
+  // With no new packet, the host's last on state is still illuminating.
+  step(g,{},3);
+  approx(lightCharge(item),165);
+  step(g,{0:input(false)},40);
+  step(g,{},10);
+  approx(lightCharge(item),165);
+  assert(!p.light);
+  // Hidden, monitoring, eliminated, or ended scenes are not illumination.
+  Object.assign(p,{hidden:301,hideTime:0,quiet:30,light:true});
+  step(g,{0:input()},1);
+  approx(lightCharge(item),165);
+  Object.assign(p,{hidden:0,camera:0,light:true});
+  step(g,{0:input()},1);
+  approx(lightCharge(item),165);
+  Object.assign(p,{camera:null,eliminated:true,light:false,lives:0});
+  step(g,{0:input()},1);
+  approx(lightCharge(item),165);
+  p.eliminated=false;
+  g.result="lost";
+  step(g,{0:input()},1);
+  approx(lightCharge(item),165);
+  assert.equal(lightCharge({type:"ward",battery:100}),0);
+  assert.equal(lightCharge({type:"light",battery:Infinity}),0);
+  assert.equal(lightCharge({type:"light",battery:999}),LIGHT_BATTERY_SECONDS);
+  assert.equal(lightCharge({type:"light",battery:-1}),0);
+});
+
+test("blackout blocks actual consumption and only drains the uncovered fraction of its last tick",()=>{
+  const g=newGame([0,1],{ghostSlot:1,ghostType:"blackout"}),p=g.players[0],item=activeLight(p);
+  Object.assign(p,{x:0,z:-8,floor:3,yaw:0,light:true,shield:RULES.shield});
+  Object.assign(g.ghost,{x:0,z:-12,floor:3,type:"blackout",power:2,active:true,delay:0,stun:0});
+  assert(dark(g.ghost,p));
+  step(g,{0:input()},.5);
+  approx(lightCharge(item),180);
+  assert(dark(g.ghost,p),"the active Blackout skill physically blocks the beam");
+  step(g,{0:input()},2);
+  approx(lightCharge(item),177.5); // .5 s of beam contact at 5×
+  assert(!dark(g.ghost,p));
+});
+
+test("multiple torches consume sequentially, stop at zero, and never freeze a ghost with forged input",()=>{
+  const g=newGame([0,1],{ghostSlot:1}),p=g.players[0],first=activeLight(p),second=addItem(g,"light",p);
+  first.battery=.3;
+  second.battery=1;
+  const malicious=input(true,{battery:180,items:[{id:first.id,type:"light",battery:180}],recharge:true,lightCharge:999});
+  step(g,{0:malicious},.8);
+  approx(lightCharge(first),0);
+  approx(lightCharge(second),.5);
+  assert.equal(activeLight(p).id,second.id);
+  assert(p.light);
+  step(g,{0:malicious},.5);
+  approx(lightCharge(second),0);
+  assert(!p.light&&!usableLight(p));
+  assert.equal(lightPercent(activeLight(p)),0);
+  step(g,{0:malicious},1);
+  assert(!p.light);
+  assert.equal(lightCharge(first)+lightCharge(second),0);
+  // An empty battery is physically off no matter what a guest claims;
+  // all ghost types continue moving under gaze with an empty light.
+  Object.assign(p,{x:0,z:-8,yaw:0,pitch:0,light:true,shield:8});
+  for(const type of ["warden","blackout","doll"]){
+    Object.assign(g.ghost,{x:0,z:-12,floor:3,type,active:true,delay:0,stun:0});
+    step(g,{0:malicious,1:input(false,{forward:1,yaw:Math.PI})},.05);
+    assert(!p.light&&!g.ghost.frozen);
+    assert(g.ghost.z>-12);
+  }
+});
+
+test("drop, pickup and respawn keep the exact item identity and its remaining charge",()=>{
+  const g=newGame([0,1,2],{ghostSlot:2}),a=g.players[0],b=g.players[1],item=activeLight(a);
+  item.battery=37.125;
+  assert(dropItem(g,a,item.id));
+  assert(!a.light&&!usableLight(a));
+  const dropped=g.drops.find(d=>d.item.id===item.id);
+  assert.equal(dropped.item,item);
+  Object.assign(b,{x:dropped.x,z:dropped.z,floor:dropped.floor});
+  assert(pickUpDrop(g,b,item.id));
+  assert.equal(b.items.find(i=>i.id===item.id),item);
+  approx(lightCharge(item),37.125);
+  // The transfer isn't a new battery and waiting doesn't recharge it.
+  const own=b.items.find(i=>i.type==="light"&&i!==item);
+  assert(dropItem(g,b,own.id));
+  assert.equal(activeLight(b),item);
+  Object.assign(b,{x:0,z:-9,floor:3,yaw:0,light:false,shield:0});
+  Object.assign(g.ghost,{x:0,z:-9.4,floor:3,type:"warden",active:true,delay:0,stun:0});
+  step(g,{0:input(false),1:input(false)},RULES.windup+.1);
+  assert.equal(b.hits,1);
+  assert.equal(b.lives,2);
+  assert.equal(activeLight(b),item);
+  approx(lightCharge(item),37.125);
+  assert.equal(addItem(g,"light",a).battery,180);
+});
+
+test("the final partial timeout tick cannot spend more illumination than remaining gameplay time",()=>{
+  const g=newGame(),item=activeLight(g.players[0]);
+  g.seconds=.375;
+  step(g,{0:input()},1);
+  approx(lightCharge(item),179.625);
+  assert.equal(g.result,"lost");
+  step(g,{0:input()},10);
+  approx(lightCharge(item),179.625);
+});
+
+test("a survivor bot conserves charge between threats and can collect a real charged backup instead of recharging itself",()=>{
+  const g=newGame([0,1,2],{ghostSlot:0,botSlots:[1],difficulty:"hard"});
+  const p=g.players[1],battery=activeLight(p),teammate=g.players[2];
+  for(let n=0;n<50;n++)step(g,{2:input(false)},.02);
+  approx(lightCharge(battery),180);
+  assert(!p.light,"host-owned survivor switches its torch off during safe navigation");
+  // Introduce a nearby actual ghost, not a synthetic bot input packet.
+  Object.assign(p,{x:0,z:-8,floor:3,yaw:0});
+  Object.assign(g.ghost,{x:0,z:-11,floor:3,active:true,delay:0,stun:0});
+  for(let n=0;n<12&&!p.light;n++)step(g,{2:input(false)},.02);
+  assert(p.light);
+  assert(lightCharge(battery)<180);
+  // An empty light remains empty; the survivor can seek a teammate's real
+  // dropped light when no charged source remains.
+  battery.battery=0;
+  g.ghost.active=false;
+  Object.assign(teammate,{x:0,z:-6,floor:3,yaw:0});
+  const spare=activeLight(teammate);
+  spare.battery=42;
+  assert(dropItem(g,teammate,spare.id));
+  for(let n=0;n<600&&!p.items.some(i=>i.id===spare.id);n++)step(g,{1:input(true,{battery:180}),2:input(false)},.05);
+  assert.equal(lightCharge(battery),0);
+  assert(p.items.some(i=>i.id===spare.id),"bot recovers the original ground item");
+  assert.equal(activeLight(p).id,spare.id);
+  approx(lightCharge(spare),42);
+  assert(!p.light);
+});
+
+test("a powered beam freezes each ghost, drains only the aiming torch at 5×, and releases on exhaustion",()=>{
+  for(const type of ["warden","doll","blackout"]){
+    const game=newGame([0,1,2],{ghostSlot:2,ghostType:type});
+    const a=game.players[0],b=game.players[1],g=game.ghost;
+    Object.assign(a,{x:0,z:-7,floor:3});Object.assign(b,{x:.5,z:-7,floor:3});
+    Object.assign(g,{x:0,z:-10,floor:3,active:true,delay:0});
+    const move=input(false,{forward:1,yaw:Math.PI});
+    step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:move},.2);
+    assert(g.frozen);assert.equal(g.z,-10);
+    approx(lightCharge(activeLight(a)),179);approx(lightCharge(activeLight(b)),179.8);
+    activeLight(a).battery=.5;
+    step(game,{0:input(),1:input(false),2:move},.2);
+    assert(!g.frozen&&!a.light&&g.z>-10);approx(lightCharge(activeLight(a)),0);
+  }
+});
