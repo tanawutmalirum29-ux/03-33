@@ -8,6 +8,7 @@ export const RULES = {
   flashlightReach: 14,
 };
 
+const botSpeed = { easy: 0.7, normal: 1, hard: 1.55 };
 export const rows = [-2, -9, -16];
 export const sides = [-1, 1];
 export const exit = { x: 0, z: 2.2 };
@@ -33,19 +34,40 @@ export function clear(x, z) {
 }
 
 function spawn(slot) {
-  return { x: [0, -0.82, 0.82, 0][slot], z: slot === 3 ? 1.46 : 0.62 };
+  return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 1.46 : 0.62 };
 }
 
-export function newGame(slots = [0]) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal" } = {}) {
   const players = {};
-  for (const slot of slots) players[slot] = { ...spawn(slot), yaw: 0, pitch: 0, light: true, hits: 0 };
+  for (const slot of slots) {
+    if (slot !== ghostSlot) players[slot] = { ...spawn(slot), yaw: 0, pitch: 0, light: true, hits: 0 };
+  }
   return {
     players,
     seconds: RULES.seconds,
     result: "",
     fuses: rows.map((z) => ({ x: Math.random() < 0.5 ? -6.14 : 6.14, z, taken: false })),
-    ghost: { x: 0, z: -18.5, yaw: 0, frozen: false, active: false, delay: 0 },
+    ghost: {
+      slot: ghostSlot,
+      difficulty,
+      catches: 0,
+      x: 0,
+      z: -18.5,
+      yaw: 0,
+      frozen: false,
+      active: false,
+      delay: 0,
+    },
   };
+}
+
+export function removePlayer(game, slot) {
+  if (game.ghost.slot === slot) {
+    game.ghost.slot = null;
+    return;
+  }
+  delete game.players[slot];
+  if (!game.result && !Object.keys(game.players).length) game.result = "abandoned";
 }
 
 export function interaction(game, player) {
@@ -56,8 +78,7 @@ export function interaction(game, player) {
 }
 
 function move(player, input, dt) {
-  const { yaw, pitch, light, forward, right, run } = input;
-  Object.assign(player, { yaw, pitch, light });
+  const { yaw, forward, right, run } = input;
   const amount = ((run ? RULES.sprint : RULES.walk) * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
@@ -94,21 +115,34 @@ export function lit(p, ghost) {
   return aim > d * 0.928 && sight(p, ghost);
 }
 
-function haunt(game, dt) {
+function haunt(game, inputs, dt) {
   const g = game.ghost;
-  if (!g.active) return;
+  const controlled = g.slot !== null;
+  const input = controlled && inputs[g.slot];
+  // The model faces +Z, the first-person camera looks along -Z.
+  if (input) g.yaw = input.yaw + Math.PI;
+  if (!g.active) {
+    // Scout unseen until the first fuse. Nobody can be caught yet.
+    if (input) move(g, input, dt);
+    return;
+  }
   g.delay = Math.max(0, g.delay - dt);
   const team = Object.entries(game.players).sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   g.frozen = team.some(([, p]) => lit(p, g));
   const [slot, target] = team[0];
-  g.yaw = Math.atan2(target.x - g.x, target.z - g.z);
+  if (!controlled) g.yaw = Math.atan2(target.x - g.x, target.z - g.z);
   if (g.frozen || g.delay > 0) return;
 
   if (distance(target, g) < 0.88 && sight(g, target)) {
     target.hits++;
+    g.catches++;
     Object.assign(target, spawn(slot));
     game.seconds -= RULES.penalty;
     Object.assign(g, { x: 0, z: -18.5, delay: 2 });
+    return;
+  }
+  if (controlled) {
+    if (input) move(g, input, dt);
     return;
   }
   let waypoint = target;
@@ -120,7 +154,8 @@ function haunt(game, dt) {
     const route = [insideRoom(entry), entry, leave, insideRoom(leave)];
     waypoint = route.find((p) => p && distance(p, g) > 0.03 && sight(g, p)) || { x: 0, z: g.z };
   }
-  const speed = RULES.ghostSpeed + 0.24 * (game.fuses.filter((f) => f.taken).length - 1);
+  const base = RULES.ghostSpeed + 0.24 * (game.fuses.filter((f) => f.taken).length - 1);
+  const speed = base * botSpeed[g.difficulty];
   const k = Math.min(1, (speed * dt) / (distance(g, waypoint) || 1));
   g.x += (waypoint.x - g.x) * k;
   g.z += (waypoint.z - g.z) * k;
@@ -132,6 +167,7 @@ export function step(game, inputs, dt) {
   for (const [slot, player] of Object.entries(game.players)) {
     const input = inputs[slot];
     if (!input) continue;
+    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: input.light });
     move(player, input, dt);
     if (!input.use) continue;
     input.use = false;
@@ -144,7 +180,7 @@ export function step(game, inputs, dt) {
       return;
     }
   }
-  haunt(game, dt);
+  haunt(game, inputs, dt);
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0) game.result = "lost";
 }

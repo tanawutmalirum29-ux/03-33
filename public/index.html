@@ -67,6 +67,10 @@
 <defs>
   <path id="i-play" d="M6 3L21 12L6 21Z" fill="currentColor"/>
   <g id="i-people"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v2M16 4a4 4 0 0 1 0 8m2 3q4 0 4 6"/></g>
+  <g id="i-person"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v2Z"/></g>
+  <g id="i-ghost"><path d="M4 21V11a8 8 0 0 1 16 0v10l-4-3-4 3-4-3Z"/><path d="M9 10v2m6-2v2"/></g>
+  <g id="i-copy"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M15 5V3H4v13h1"/></g>
+  <g id="i-crown"><path d="M4 17 2 6l6 4 4-7 4 7 6-4-2 11ZM5 21h14"/></g>
   <g id="i-sound"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 4q7 8 0 16"/></g>
   <g id="i-muted"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m-6 0 6-6"/></g>
   <g id="i-settings"><path d="M2 8h4m6 0h10M2 16h10m6 0h4"/><circle cx="9" cy="8" r="3"/><circle cx="15" cy="16" r="3"/></g>
@@ -106,11 +110,11 @@
     </h1>
     <div class="choices">
       <button class="primary" id="solo"><svg><use href="#i-play"/></svg>เล่นคนเดียว<svg class="tail"><use href="#i-arrow"/></svg></button>
-      <button id="multi"><svg><use href="#i-people"/></svg>เล่นกับเพื่อน<small class="tail">2–4 คน</small></button>
+      <button id="multi"><svg><use href="#i-people"/></svg>เล่นกับเพื่อน<small class="tail">2–5 คน</small></button>
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.1.2</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.2.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <section id="hud" hidden>
   <div class="mission"><div id="fuses">ฟิวส์ 0 / 3</div><div id="goal"></div></div>
@@ -120,7 +124,7 @@
   <div id="dot"></div>
   <div id="notice"></div>
   <div id="prompt"></div>
-  <div id="controls"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>E</b> ใช้งาน &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Esc</b> เมนู</div>
+  <div id="controls"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <span id="humanKeys"><b>E</b> ใช้งาน &nbsp; <b>F</b> ไฟฉาย</span><span id="ghostKeys" hidden>เข้าใกล้เพื่อจับอัตโนมัติ</span> &nbsp; <b>Esc</b> เมนู</div>
   <div id="touch"><div id="stick"><span></span></div>
     <button id="torch" aria-label="ไฟฉาย"><svg><use href="#i-light"/></svg></button>
     <button id="use">ใช้</button>
@@ -132,12 +136,15 @@
     <h2>หนีออกจากชั้น 3</h2>
     <p>ค้นหาฟิวส์สีทอง 3 ชิ้นบนโต๊ะในห้อง 301–306 แล้วกลับมาที่ประตูสีเขียวด้านหลังจุดเริ่มให้ทัน <strong>03:33</strong> นาที</p>
     <p>เมื่อหยิบฟิวส์ชิ้นแรก ผีจะเริ่มตามล่า <strong>ส่องไฟฉายใส่ตัวผีให้มันหยุด</strong> แล้วเดินถอยหลัง หรือให้เพื่อนไปค้นห้อง ถ้าโดนจับจะเสีย 25 วินาที</p>
+    <p>ในล็อบบี้มีคนได้ 4 คนและผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทนจนกว่าผู้เล่นคนที่ 5 จะเข้าห้อง</p>
+    <p><strong>เล่นเป็นผี</strong> เดินสำรวจได้ทันที เมื่อฟิวส์แรกถูกเก็บ ให้หลบแสงไฟแล้วเข้าใกล้เพื่อจับคนอัตโนมัติ ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
     <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>E</b> เก็บของ / เปิดประตู &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Esc</b> เมนู</p>
     <p class="mobile">ลากวงกลมซ้ายเพื่อเดิน ดันจนสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง กด “ใช้” เมื่ออยู่ใกล้ฟิวส์หรือประตู</p>
     <button class="primary" id="try">เริ่มเล่นคนเดียว</button>
   </section>
   <section id="options" hidden>
     <h2>ตั้งค่า</h2>
+    <label>ระดับบอทผี <select id="soloLevel"><option value="easy">ง่าย</option><option value="normal" selected>ปกติ</option><option value="hard">ยาก</option></select></label>
     <label>คุณภาพภาพ <select id="quality"><option value="normal">ปกติ</option><option value="low">ประหยัดเครื่อง</option></select></label>
     <label>ความไวกล้อง <input type="range" id="sensitivity" min="30" max="190" value="100"></label>
     <label>ความสว่าง <input type="range" id="brightness" min="80" max="165" value="105"></label>
@@ -145,17 +152,72 @@
   </section>
   <section id="friends" hidden>
     <h2>เล่นกับเพื่อน</h2>
-    <p>ส่งรหัสให้เพื่อนที่ไว้ใจได้ 1–3 คน เกมใช้ Cloudflare จับคู่ แล้วเชื่อมเครื่องโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
+    <p>ส่งรหัสให้เพื่อนที่ไว้ใจได้ 1–4 คน เกมใช้ Cloudflare จับคู่ แล้วเชื่อมเครื่องโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
     <button class="primary" id="host">สร้างห้อง</button>
     <div class="divider">หรือเข้าห้องด้วยรหัส</div>
     <form id="join"><input aria-label="รหัสห้อง" id="code" placeholder="รหัส 6 ตัว" autocomplete="off" maxlength="6" minlength="6" required pattern="[a-zA-Z0-9]{6}"><button>เข้าห้อง</button></form>
     <p id="error" role="alert"></p>
   </section>
   <section id="waiting" hidden>
-    <h2 id="waitTitle">กำลังเชื่อมต่อ…</h2>
-    <div id="invite" hidden><div id="number"></div><button class="flat" id="copy">คัดลอกรหัสห้อง</button></div>
-    <p id="members"></p>
-    <button id="start" class="primary" disabled>เริ่มเกม</button>
+    <h2 id="connecting">กำลังเชื่อมต่อ…</h2>
+    <div id="room" hidden>
+      <div class="roomHeader">
+        <h2>ล็อบบี้</h2>
+        <span id="members" aria-live="polite"></span>
+        <div id="invite">
+          <span>รหัสห้อง</span>
+          <button id="copy" aria-label="คัดลอกรหัสห้อง" title="คัดลอกรหัสห้อง">
+            <span id="number"></span><svg><use href="#i-copy"/></svg>
+          </button>
+          <span id="copyResult" role="status"></span>
+        </div>
+        <small id="closedRoom" hidden>เล่นต่อกับกลุ่มเดิม</small>
+      </div>
+      <div id="roster" aria-label="ผู้เล่นในห้อง"></div>
+      <template id="seat">
+        <div class="seat">
+          <span class="seatNo"></span>
+          <div class="vacant">
+            <svg viewBox="0 0 24 24"><use href="#i-person"/></svg>รอผู้เล่น
+          </div>
+          <div class="occupied" hidden>
+            <img alt="">
+            <span class="you" hidden>คุณ</span>
+            <div class="caption">
+              <div class="name"><svg viewBox="0 0 24 24" role="img" aria-label="โฮสต์"><use href="#i-crown"/></svg><span></span></div>
+              <div class="role"></div>
+            </div>
+          </div>
+        </div>
+      </template>
+      <div class="setup">
+        <div>
+          <div class="settingTitle" id="roleTitle">บทบาทของคุณ</div>
+          <div class="segments" id="roles" role="group" aria-labelledby="roleTitle">
+            <button id="human" data-role="human"><svg><use href="#i-person"/></svg>คน</button>
+            <button id="ghost" data-role="ghost"><svg><use href="#i-ghost"/></svg>ผี</button>
+          </div>
+        </div>
+        <div class="hunter">
+          <div id="bot">
+            <div class="settingTitle" id="botTitle">ความยากบอทผี</div>
+            <div class="segments" id="levels" role="group" aria-labelledby="botTitle">
+              <button data-level="easy">ง่าย</button>
+              <button data-level="normal">ปกติ</button>
+              <button data-level="hard">ยาก</button>
+            </div>
+          </div>
+          <div id="hunterInfo" aria-live="polite" hidden>
+            <b id="hunterName"></b><div id="hunterHint"></div>
+          </div>
+        </div>
+      </div>
+      <div class="roomFooter">
+        <button id="leave" class="flat"><svg><use href="#i-back"/></svg>ออกจากห้อง</button>
+        <span id="roomStatus" role="status"></span>
+        <button id="start" class="primary" disabled><svg><use href="#i-play"/></svg>เริ่มเกม</button>
+      </div>
+    </div>
   </section>
   <section id="paused" hidden>
     <h2 id="pauseTitle">หยุดชั่วคราว</h2>

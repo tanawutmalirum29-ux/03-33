@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from "../src/room.js";
 import { DurableObject } from "cloudflare:workers";
 
 // One short-lived signaling socket per player. The game never runs here.
@@ -23,7 +24,7 @@ export class Room extends DurableObject {
         ? "taken"
         : !hosting && !host
           ? "missing"
-          : this.ctx.getWebSockets().length >= 4
+          : this.ctx.getWebSockets().length >= MAX_PLAYERS
             ? "full"
             : null;
 

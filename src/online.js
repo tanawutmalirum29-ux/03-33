@@ -1,3 +1,7 @@
+import { MAX_PLAYERS } from "./room.js";
+
+const guestSlots = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1);
+
 // Cloudflare only helps these browsers discover each other in the lobby.
 // Once the host starts, every message goes over a browser-to-browser channel.
 export function roomCode() {
@@ -47,7 +51,7 @@ export class Lobby {
     });
     const peer = { pc, pending: [], slot: 0 };
     if (this.host) {
-      peer.slot = [1, 2, 3].find((n) => ![...this.peers.values()].some((p) => p.slot === n));
+      peer.slot = guestSlots.find((n) => ![...this.peers.values()].some((p) => p.slot === n));
     }
     this.peers.set(id, peer);
     pc.onicecandidate = ({ candidate }) => {

@@ -352,19 +352,375 @@ select {
 #error:empty {
   display: none;
 }
-#number {
-  font: 700 clamp(29px, 8vw, 46px) var(--mono);
-  letter-spacing: 0.16em;
-  text-align: center;
-  background: #060c0b;
-  padding: 18px 0;
-  -webkit-user-select: none;
-  user-select: none;
+/* Room setup */
+dialog.lobby {
+  width: min(94vw, 980px);
+  max-width: 98vw;
+  max-height: 96dvh;
+  padding: clamp(16px, 3vw, 32px);
+  background: linear-gradient(145deg, #172523, #0a1010 70%);
+}
+.roomHeader, #invite, .roomFooter, .name, .hunter, .segments {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.roomHeader h2 {
+  margin: 0;
+}
+#members, #invite, #closedRoom, #roomStatus, #hunterHint {
+  font-size: 14px;
+  color: #b9c8c4;
+}
+#invite, #closedRoom, #roomStatus {
+  margin-left: auto;
+}
+#invite {
+  position: relative;
 }
 #copy {
+  padding: 4px 12px;
+  color: #aabfb9;
+}
+#copy svg {
+  width: 18px;
+  height: 18px;
+}
+#number {
+  font: 700 22px var(--mono);
+  color: var(--ash);
+  letter-spacing: 0.14em;
+  user-select: none;
+}
+#copyResult:not(:empty) {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  white-space: nowrap;
+  background: #030909;
+  padding: 6px 10px;
+  z-index: 2;
+}
+#roster {
+  margin: 24px 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(8px, 1.5vw, 16px);
+}
+.seat {
+  --accent: #8ce1c8;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px dashed #a7b7b344;
+  background: #040c0c6b;
+  height: clamp(198px, 34vh, 256px);
+  border-radius: 3px;
+}
+.seat.present {
+  border: 1px solid #9fc8ba63;
+}
+.seat.spooky {
+  --accent: #ff8774;
+  border-color: #ff877488;
+}
+.seat.self {
+  border-color: var(--accent);
+}
+.seatNo, .you {
+  position: absolute;
+  top: 10px;
+  font: bold 12px var(--mono);
+  letter-spacing: 0.1em;
+  color: #79908b;
+  left: 12px;
+}
+.present .seatNo {
+  color: #fff;
+  text-shadow: 0 1px 5px black;
+}
+.vacant {
+  height: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  color: #88a09b;
+  gap: 10px;
   font-size: 14px;
-  margin: auto;
-  padding: 5px;
+}
+.vacant svg, .name svg {
+  width: 38px;
+  height: 38px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.25;
+  opacity: 0.55;
+}
+.occupied img, .occupied::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  z-index: -2;
+}
+.occupied::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(#0209074d, transparent 35%, #0309093b 55%, #030808f5 98%),
+    repeating-linear-gradient(transparent 0 2px, #0001 3px);
+}
+.spooky img {
+  filter: grayscale(0.45) sepia(0.3) brightness(1.24);
+}
+.you {
+  left: auto;
+  right: 6px;
+  top: 6px;
+  color: #0b1211;
+  background: var(--accent);
+  font: bold 12px/1.6 "Noto Sans Thai", sans-serif;
+  padding: 0 6px;
+  border-radius: 2px;
+}
+.caption {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  text-shadow: 0 2px 7px black;
+}
+.name {
+  gap: 6px;
+  color: white;
+  font-weight: bold;
+  font-size: 17px;
+}
+.name svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+  color: #ffd17e;
+  opacity: 1;
+}
+.role {
+  font-size: 14px;
+  color: var(--accent);
+}
+.role::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin: 0 7px 2px 1px;
+  background: currentColor;
+}
+.setup {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 24px;
+}
+.settingTitle {
+  color: #c6d2cf;
+  font-size: 15px;
+  margin-bottom: 7px;
+}
+.segments {
+  gap: 5px;
+}
+.segments button {
+  padding: 6px 4px;
+  flex: 1;
+  gap: 7px;
+  font-size: 15px;
+}
+.segments [aria-pressed="true"] {
+  background: #263734;
+  color: white;
+  border-color: #abc6c1;
+}
+#human[aria-pressed="true"] {
+  background: #193931;
+  color: #9df4db;
+  border-color: #6fcbb2;
+}
+#ghost[aria-pressed="true"] {
+  background: #461f1c;
+  color: #ffad9e;
+  border-color: #f47666;
+}
+.hunter {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+#bot {
+  flex: 1;
+}
+#levels [aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+#hunterName {
+  color: #ffad9e;
+}
+.roomFooter {
+  border-top: 1px solid #cddfdc25;
+  margin-top: 24px;
+  padding-top: 20px;
+  gap: 18px;
+}
+#leave {
+  font-size: 14px;
+  padding-right: 0;
+}
+#start {
+  min-width: 170px;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .roomHeader, #invite, .roomFooter {
+    gap: 8px;
+  }
+  .roomHeader h2 {
+    font-size: 22px;
+  }
+  #invite > span:first-child {
+    display: none;
+  }
+  #number {
+    font-size: 17px;
+  }
+  #copy {
+    gap: 6px;
+    padding-inline: 7px;
+  }
+  #roster {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 14px 0;
+  }
+  .seat {
+    height: clamp(132px, 20dvh, 192px);
+  }
+  .seat.spooky {
+    grid-area: 1 / 3 / 3 / 4;
+    height: auto;
+  }
+  .caption {
+    bottom: 5px;
+    left: 6px;
+  }
+  .name {
+    gap: 3px;
+    font-size: 14px;
+  }
+  .setup {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .hunter {
+    padding-left: 0;
+    border: none;
+  }
+  .roomFooter {
+    margin-top: 16px;
+    padding-top: 12px;
+    flex-wrap: wrap;
+  }
+  #roomStatus {
+    width: 100%;
+    order: -1;
+    text-align: center;
+  }
+  #start {
+    margin-left: auto;
+    min-width: 130px;
+  }
+}
+@media (max-width: 360px), (max-height: 350px) {
+  .you {
+    top: auto;
+    bottom: 4px;
+  }
+  .seatNo {
+    left: 6px;
+    top: 6px;
+  }
+}
+@media (max-width: 640px) and (max-height: 700px) and (orientation: portrait) {
+  dialog.lobby {
+    padding-block: 10px;
+  }
+  #roster {
+    margin: 8px 0;
+  }
+  .seat {
+    height: clamp(98px, 48dvh - 176px, 20dvh);
+  }
+  .setup {
+    gap: 8px;
+  }
+  .settingTitle {
+    margin-bottom: 3px;
+  }
+  .roomFooter {
+    margin-top: 8px;
+    padding-top: 6px;
+    gap: 4px;
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  dialog.lobby {
+    padding: 10px 16px;
+    width: min(96vw, 870px);
+  }
+  .roomHeader h2 {
+    font-size: 21px;
+  }
+  #roster {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 10px 0;
+  }
+  .seat.spooky {
+    grid-area: auto;
+  }
+  .seat, .seat.spooky {
+    height: clamp(102px, 96dvh - 196px, min(40dvh, 210px));
+  }
+  .caption {
+    left: 8px;
+    bottom: 3px;
+    line-height: 1.35;
+  }
+  .name {
+    gap: 3px;
+    font-size: 14px;
+  }
+  .setup {
+    grid-template-columns: 2fr 3fr;
+    gap: 12px;
+  }
+  .hunter {
+    padding-left: 10px;
+  }
+  .settingTitle {
+    margin-bottom: 2px;
+    font-size: 13px;
+  }
+  .roomFooter {
+    margin-top: 10px;
+    padding-top: 8px;
+    flex-wrap: nowrap;
+  }
+  #roomStatus {
+    order: 0;
+    width: auto;
+    font-size: 12px;
+  }
+  #room button {
+    min-height: 36px;
+    padding-block: 4px;
+    font-size: 14px;
+  }
 }
 #hud {
   pointer-events: none;
