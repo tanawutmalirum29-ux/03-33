@@ -9,11 +9,34 @@ const bots = room => room.botSlots ?? [];
 export const isBotSeat = (room, slot) => bots(room).includes(slot);
 export const realSlots = room => room.slots.filter(slot => !isBotSeat(room,slot));
 export const hasBots = room => room.ghostSlot === null || bots(room).length > 0;
+// An explicitly selected free mode survives role changes. With no real
+// survivor to issue instructions the bots must play autonomously, even
+// when the host previously selected assistant mode.
+export const hasRealSurvivor = room => realSlots(room).some(slot=>slot!==room.ghostSlot);
+const isBotMode = mode => mode === "assistant" || mode === "free";
+export function effectiveBotMode(room) {
+  if (!hasRealSurvivor(room)) return "free";
+  const choice = Object.hasOwn(room,"botModePreference") ? room.botModePreference : room.botMode;
+  return isBotMode(choice) ? choice : "assistant";
+}
+function refreshBotMode(room) {
+  // A pre-preference snapshot may already contain an explicit botMode.
+  // Older room snapshots have neither field and inherit assistant.
+  if (!Object.hasOwn(room,"botModePreference")) room.botModePreference = isBotMode(room.botMode) ? room.botMode : null;
+  room.botMode = effectiveBotMode(room);
+}
+export function chooseBotMode(room, mode) {
+  if (!isBotMode(mode) || !bots(room).length || !hasRealSurvivor(room)) return false;
+  if (room.botModePreference === mode && room.botMode === mode) return false;
+  room.botModePreference = mode;
+  refreshBotMode(room);
+  return true;
+}
 const humanCount = room => room.slots.length - Number(room.ghostSlot !== null);
 export const canAddBot = room => humanCount(room) < MAX_HUMANS && room.slots.length < MAX_PLAYERS;
 
 export function createRoom(difficulty = "normal", name = "") {
-  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden" };
+  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, botMode: "assistant", botModePreference: null, difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden" };
 }
 
 function clearSeat(room, slot) {
@@ -36,6 +59,7 @@ export function addBot(room) {
   room.careers[slot] = Object.keys(jobs).find(job =>
     !room.slots.some(id => id !== slot && id !== room.ghostSlot && room.careers[id] === job)
   ) ?? Object.keys(jobs)[slot % Object.keys(jobs).length];
+  refreshBotMode(room);
   return true;
 }
 
@@ -71,6 +95,7 @@ export function syncMembers(room, guests) {
   room.names ??= {};
   for(const key of Object.keys(room.names))if(!room.slots.includes(Number(key)))delete room.names[key];
   for(const slot of room.slots)room.names[slot]??=displayName("",slot);
+  refreshBotMode(room);
 }
 
 export function chooseRole(room, slot, role) {
@@ -89,6 +114,7 @@ export function chooseRole(room, slot, role) {
       room.swapRequested = false;
     }
   }
+  refreshBotMode(room);
 }
 
 export function canStart(room) {

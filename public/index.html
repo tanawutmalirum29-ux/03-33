@@ -62,7 +62,7 @@
       document.addEventListener("touchmove", (event) => {
         // Preserve the scrollable game panels and form controls, but do not
         // let a one-finger drag pan the page when browser chrome reappears.
-        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #code, #playerName, #roomName, input[type=range]")) cancel(event);
+        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #teamPanel, #code, #playerName, #roomName, input[type=range]")) cancel(event);
       }, options);
       document.addEventListener("wheel", (event) => {
         if (event.ctrlKey || event.metaKey) cancel(event);
@@ -155,7 +155,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.10.4</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -181,10 +181,10 @@
     </div>
     <div id="feedWarning">ตัวคุณยังอยู่ที่ห้อง 210</div>
   </div>
-  <div class="mission"><div id="objective"></div><div id="goal"></div><div id="lifeStatus" hidden></div></div>
+  <div class="mission"><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div><div id="lifeStatus" hidden></div></div>
   <div id="timer"></div><div id="place"></div>
   <div class="hudTools">
-    <div id="team"></div>
+    <button id="team" type="button" disabled aria-expanded="false" aria-controls="teamPanel"></button>
     <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
     <button id="map" aria-label="แผนที่และบันทึก"><svg><use href="#i-map"/></svg><span id="pages"></span></button>
     <button id="pause" aria-label="เมนู"><svg><use href="#i-pause"/></svg></button>
@@ -198,6 +198,13 @@
     </div>
     <div class="watchHint"><span class="desktop">ลากเมาส์ / ลูกศร หมุนกล้อง · ล้อเมาส์ปรับระยะ</span><span class="mobile">ลากที่หน้าจอเพื่อหมุนกล้องรอบเพื่อน</span></div>
   </div>
+  <section id="teamPanel" hidden role="dialog" aria-label="จัดการทีม">
+    <div class="teamHeader"><strong>ทีมผู้รอดชีวิต</strong><button id="teamClose" aria-label="ปิด" type="button">×</button></div>
+    <div id="teamMembers"></div>
+    <div id="teamDetails"></div>
+    <div id="teamOffers"></div>
+    <div id="teamPings"><button type="button" data-ping="danger">ระวังผี</button><button type="button" data-ping="item">พบของ</button><button type="button" data-ping="rally">รวมตัว</button></div>
+  </section>
   <div id="dot"></div>
   <div id="soundDirections" aria-label="ทิศเสียงที่ผีได้ยิน" hidden><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div></div>
   <canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas>
@@ -265,7 +272,7 @@
     <p><strong>บันไดหลัก</strong> อยู่ทางใต้ของปีก A บันไดหนีไฟทางเหนือของปีก B ปลดล็อกเมื่อคืนไฟ ใช้จอยหรือปุ่มเดินปกติ หยุด ถอยหลัง หรือหันกลับได้ทุกขั้น ข้ามชานพักไปอีกฝั่งเมื่อต้องการเปลี่ยนชั้น</p>
     <p><strong>กด R หรือปุ่มสกิล</strong> เพื่อใช้ความสามารถของอาชีพหรือผี คนตาบอดเห็นเพียงเงาราง ๆ ไม่เห็นชื่อเพื่อน ใช้ไม้เท้าส่งคลื่นเห็นผีทะลุห้องทั้งสองชั้น 9 วินาที เพื่อนเห็นผี 4 วินาที ระวังเสียงเคาะจะบอกจุดที่ยืน รปภ. ใช้สกิลสตันผีที่เห็นในระยะ 6 เมตรได้ 3 วินาที</p>
     <p><strong>ไฟฉายเริ่มต้นมีแบต 180 วินาที</strong> ไฟฉายสำรองบนแผนที่สีฟ้ามีแบตบางส่วน เปิดเฉพาะตอนจำเป็น ดูแถบและเปอร์เซ็นต์ในช่องของและปุ่มไฟฉาย ปิดแล้วไม่สิ้นเปลืองแบต ถ้าแบตหมดจะเปิดไม่ได้ การทิ้ง เก็บ หรือถูกจับไม่เติมแบตใหม่</p>
-    <p><strong>ส่องไฟฉายโดนผีเพื่อหยุดผี</strong> แบตลดเร็วขึ้น 5 เท่า (ประมาณ 36 วินาทีต่อกระบอก) แค่มองโดยไม่เปิดไฟจะไม่หยุดผี ใช้ยันต์หยุดผีใกล้ตัว 5 วินาที หรือสกิล รปภ. เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงวิ่งและกริ่งจะดึงดูดผี แต่ละคนมี <strong>3 ชีวิต</strong> ถูกจับแต่ละครั้งเสียหนึ่งชีวิตและ 18 วินาที สองครั้งแรกกลับจุดเริ่มและของยังอยู่ครบ ครั้งที่สามหมดชีวิต ของตกให้เพื่อนเก็บได้</p>
+    <p><strong>ส่องไฟฉายโดนผีเพื่อหยุดผี</strong> แบตลดเร็วขึ้น 5 เท่า (ประมาณ 36 วินาทีต่อกระบอก) แค่มองโดยไม่เปิดไฟจะไม่หยุดผี ใช้ยันต์หยุดผีใกล้ตัว 5 วินาที หรือสกิล รปภ. เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงวิ่งและกริ่งจะดึงดูดผี แต่ละคนมี <strong>2 หัวใจ</strong> ถูกจับแต่ละครั้งเสียหนึ่งชีวิตและ 18 วินาที ครั้งแรกสุ่มเกิดในห้องที่เข้าออกได้พร้อมของเดิม ครั้งที่สองหมดชีวิต ของตกให้เพื่อนเก็บได้</p>
     <p><strong>หมดชีวิตแล้ว</strong> หากยังมีเพื่อนรอด จะดูเพื่อนแบบบุคคลที่สามได้ สลับคนด้วยปุ่มซ้ายขวาหรือ A/D ลากหมุนกล้องอิสระรอบเพื่อน กล้องจะหดเมื่อชนผนัง ไม่เปิดมุมมองทะลุห้อง ไมค์และการโต้ตอบจะถูกปิด เกมจบเมื่อทุกคนหมดชีวิต</p>
     <p><strong>ตู้ป้ายเขียวซ่อนได้คนเดียว</strong> กด E หรือปุ่มใช้เพื่อเข้าและออก ถ้าถูกตาม ผีจะค้นจุดสุดท้ายที่พบคุณแล้วเดินออกไป เวลาซ่อนเงียบขึ้นกับระยะเดินและความเร็วผี เมื่อผีตู้ปรากฏ คุณมีเวลา 6 วินาทีก่อนถูกผลักออก กลับเข้าตู้เดิมหรือเปลี่ยนตู้ได้ทันทีเมื่อออก หากตู้ยังว่างและผีหลักไม่ได้ขวางการเข้า ผีตู้ไม่บอกตำแหน่งคุณให้ผีหลักรู้</p>
     <p><strong>ถือได้คนละ 4 ชิ้น</strong> รวมไฟฉายและยันต์ ของแต่ละชิ้นเรียงตามที่เก็บ เลือกช่องสีทองแล้วกด G หรือแตะ “ทิ้ง” เพื่อวางของบนพื้น เดินเข้าใกล้แล้วกดใช้เพื่อเก็บ หากอยู่หน้าโต๊ะให้ก้มมองพื้น จุดสีฟ้าบนแผนที่แสดงของที่ตกอยู่</p>
@@ -273,7 +280,7 @@
     <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–4</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>G</b> ทิ้ง &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก</p>
     <p class="mobile">แตะค้างแล้วลากที่จอซ้ายเพื่อเดิน ลากสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง แตะช่องเพื่อถือของแล้วกด “ใช้” แตะช่องยันต์ซ้ำเพื่อใช้ทันทีเมื่อผีอยู่ใกล้ แตะรูปแผนที่เพื่อดูตำแหน่งและอ่านบันทึก</p>
     <p><strong>แชทเสียง</strong> กดรูปไมค์หรือ V เพื่อเปิด/ปิดไมโครโฟนได้ทั้งคนและผี ในล็อบบี้ได้ยินกันทุกคน ในเกมเสียงจะเบาลงตามระยะ สูงสุด 10 เมตร ผนังและตู้ลดความดัง ต่างชั้นไม่ได้ยินยกเว้นบันไดที่เชื่อมกัน ไมค์ปิดเริ่มต้นและหยุดเมื่อสลับแอปหรือออกห้อง</p>
-    <p><strong>เล่นกับเพื่อน</strong> ตั้งชื่อก่อนเข้าห้องหรือแก้ชื่อในล็อบบี้ ชื่อบนหัวแสดงเฉพาะคนฝั่งเดียวกัน เลือกได้สูงสุด 4 คนกับผี 1 ตัว โฮสต์เพิ่มหรือลบบอทคนได้ด้วย +/− ใช้ปุ่มความยากชุดเดียวทั้งบอทคนและผี บอทเดินทำภารกิจ ช่วยทีม และมี 3 ชีวิตเหมือนคนจริง หากไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก ระวังยันต์และสกิล รปภ. แล้วเข้าใกล้ค้างไว้เพื่อจับคน จับคนให้หมดชีวิตหรือถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
+    <p><strong>เล่นกับเพื่อน</strong> ตั้งชื่อก่อนเข้าห้องหรือแก้ชื่อในล็อบบี้ ชื่อบนหัวแสดงเฉพาะคนฝั่งเดียวกัน เลือกได้สูงสุด 4 คนกับผี 1 ตัว โฮสต์เพิ่มหรือลบบอทคนได้ด้วย +/− เลือกผู้ช่วยหรืออิสระ ใช้ความยากชุดเดียวทั้งคนและผี แตะทีม (T) เพื่อสั่งงาน ปักหมุด และรับส่งไอเทม บอทเดินทำภารกิจ ช่วยทีม และมี 2 หัวใจเหมือนคนจริง หากไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก ระวังยันต์และสกิล รปภ. แล้วเข้าใกล้ค้างไว้เพื่อจับคน จับคนให้หมดชีวิตหรือถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
     </div>
     <button class="primary" id="try">เริ่มเล่นคนเดียว</button>
   </section>
@@ -347,6 +354,13 @@
             <button type="button" id="removeBot" aria-label="นำบอทคนออก" title="นำบอทคนออก">−</button>
             <output id="botCount" aria-live="polite">0</output>
             <button type="button" id="addBot" aria-label="เพิ่มบอทคน" title="เพิ่มบอทคน">+</button>
+          </div>
+        </div>
+        <div id="botModeControl" hidden>
+          <div class="settingTitle" id="botModeTitle">โหมดบอทคน</div>
+          <div class="segments" id="botModes" role="group" aria-labelledby="botModeTitle">
+            <button type="button" data-bot-mode="assistant" aria-label="ผู้ช่วย รอคำสั่งคน" aria-pressed="true">ผู้ช่วย</button>
+            <button type="button" data-bot-mode="free" aria-label="อิสระ ทำภารกิจเอง" aria-pressed="false">อิสระ</button>
           </div>
         </div>
         <div class="hunter">

@@ -1,3 +1,5 @@
+import { createTeamState, tickTeam, teamFor } from "./team-play.js";
+import { respawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
 import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
@@ -15,7 +17,7 @@ import { fuseCount, interact, scenario, story } from "./story.js";
 
 // Seconds and metres. A fully alerted bot is still slower than a walking survivor.
 export const RULES = {
-  seconds: scenario.seconds, penalty: 18, lives: 3,
+  seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: 3.65,
   flashlightReach: 14, flashlightGhostDrain: 5, wardReach: 6, wardTime: 5,
@@ -25,7 +27,7 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false, botMode = "free" } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -39,7 +41,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, seconds: RULES.seconds, result: "", ...storageState(), ...story(),
+    players, seconds: RULES.seconds, result: "", botMode:botMode==="assistant"?"assistant":"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: {
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
@@ -90,16 +92,17 @@ export function removePlayer(game, slot) {
   g.noises = (g.noises || []).filter(noise => String(noise.slot) !== String(slot));
   g.heard = g.noises.at(-1) || null;
   concludeIfNoSurvivors(game);
+  tickTeam(game,0);
 }
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function stateFor(game, slot) {
-  if (game.ghost.slot !== slot) return game;
+  if (game.ghost.slot !== slot) return { ...game, team:teamFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? player : {obscured:true};
   const noises=heardDirections(game.ghost);
-  return { ...game, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...game, team:teamFor(game,slot), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint) {
@@ -189,7 +192,7 @@ function haunt(game, inputs, dt) {
     if (game.result === "lost" || game.seconds <= RULES.penalty + dt)
       game.lastCatch = { x: target.x, z: target.z, floor: target.floor, gx: g.x, gz: g.z };
     if (!target.eliminated)
-      Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0, camera: null });
+      Object.assign(target, respawnPoint(game, target), { shield: RULES.shield, running: false, power: 0, camera: null });
     game.seconds -= RULES.penalty;
     Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
@@ -206,6 +209,7 @@ function haunt(game, inputs, dt) {
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result) return;
+  tickTeam(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
     if (player.eliminated) {
       // The actor remains in snapshots for the spectator UI, not simulation.
