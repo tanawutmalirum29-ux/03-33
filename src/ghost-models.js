@@ -1,5 +1,6 @@
 import * as T from "three";
 import { buildWarden } from "./warden-model.js";
+import { buildDoll } from "./doll-model.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // 03:33 ghost rigs are rooted at floor level, facing +Z just like the scene.
@@ -161,94 +162,12 @@ function leg(parent,mats,side,x,upperLen,lowerLen,colors,kind){
   return {hip,knee,foot,upperLen,lowerLen,x};
 }
 
-function headFace(b,kind) {
-  const doll=kind==="doll", skin=doll?0xdad8ce:0x9ba68c;
-  // Broad cheekbones, narrowed jaw and distinct cheek planes.
-  b.loft([[-.117,.055,.068,.025],[-.097,.084,.091,.018],[-.045,.117,.105,.012],
-    [.026,.132,.121,.008],[.082,.126,.112,0],[.142,.098,.088,-.009],[.163,.035,.046,-.016]],
-    skin,.004,0,31,36);
-  for(const s of sides) {
-    b.ball(s*.133,-.008,.003,.020,.035,.025,skin);
-    b.ball(s*.140,-.006,.012,.008,.023,.012,doll?0x8a7b71:0x566356);
-    b.ball(s*.062,.028,.111,.042,.034,.016,doll?0x645751:0x263129);
-    b.ball(s*.061,.029,.121,.033,.027,.012,0x0b090a);
-    if(doll) {
-      b.ball(s*.061,.027,.132,.022,.019,.009,0x9a9d97);
-      b.ball(s*.061,.029,.141,.011,.012,.006,0x171010);
-      b.ball(s*.061-.005,.037,.146,.0045,.0045,.004,s<0?0xff5236:0xf8f1da,"neon");
-      for(let i=0;i<4;i++) b.tube([[s*.061+(i-1.5)*.012,.054,.132],[s*.061+(i-1.5)*.018,.075,.140]],.0027,.0009,0x291a16);
-      b.ball(s*.092,-.034,.104,.031,.014,.005,0xa77270);
-    } else {
-      b.ball(s*.059,.030,.136,.008,.01,.006,0xd8f7bb,"neon");
-      b.tube([[s*.018,.062,.121],[s*.066,.072,.133],[s*.102,.064,.09]],.009,.004,0x383d33);
-      b.tube([[s*.025,.004,.126],[s*.069,-.005,.126],[s*.12,-.033,.07]],.004,.0018,0x69725d);
-      b.ring(s*.060,.028,.145,.045,.004,0x968b72);
-    }
-  }
-  const nose=doll?0xc8bfb1:0x7b8c72;
-  b.loft([[-.034,.018,.011,.133],[-.023,.022,.018,.136],[.001,.012,.013,.135],[.040,.011,.006,.124]],nose,.002,0,1,16);
-  for(const s of sides) b.ball(s*.012,-.031,.146,.004,.003,.003,0x3c3730);
-  b.ball(0,-.066,.105,.038,.012,.011,doll?0x9d4540:0x49312b);
-  b.tube([[-.038,-.062,.111],[0,-.066,.119],[.038,-.059,.111]],.0035,.002,0x251516);
-  if(doll) {
-    cracks(b,[[[.029,.145,.078],[.063,.105,.107],[.045,.08,.118],[.070,.064,.128]],
-      [[.080,-.014,.110],[.105,-.057,.075],[.081,-.091,.075]],
-      [[-.035,-.056,.115],[-.056,-.089,.092],[-.044,-.102,.085]]]);
-  } else {
-    b.tube([[-.016,.029,.151],[.016,.029,.151]],.005,.005,0x968b72);
-    cracks(b,[[[.035,.062,.151],[.069,.042,.151],[.056,.017,.151],[.084,-.003,.151]]],0xe2e8cf);
-    for(let i=-2;i<=2;i++) b.tube([[i*.012,-.074,.114],[i*.012+.003,-.057,.119]],.0018,.0015,0x2c231c);
-  }
-}
-
 function warden(root,mats) {
   return buildWarden(root,mats,{joint,painter,leg});
 }
 
-function doll(root,mats){
-  const motion=joint(root,"motion"),pelvis=joint(motion,"pelvis",0,.86,0);
-  const spine=joint(pelvis,"spine",0,.15,0);
-  const cloth=0xc9c3ad,skin=0xe2ddd2, jointColor=0x4b3a35, red=0x883833;
-  const skirt=joint(pelvis,"skirt",0,.025,0),p=painter(skirt,mats);
-  p.loft([[-.18,.274,.205],[-.12,.26,.19],[-.02,.225,.159],[.10,.175,.12],[.18,.135,.092]],cloth,.075,.034,210);
-  for(const s of sides)p.tube([[s*.102,.12,.097],[s*.148,.002,.147],[s*.17,-.155,.178]],.008,.004,0xa7a28f);
-  p.finish();
-  const b=painter(spine,mats);
-  b.loft([[-.055,.131,.097],[.06,.126,.092],[.18,.16,.113],[.29,.195,.113],[.34,.135,.089],[.37,.067,.06]],cloth,.045);
-  b.loft([[-.015,.145,.104],[.025,.145,.104],[.045,.136,.099]],red,.015);
-  for(const s of sides)b.loft([[.26,.024,.01,s*.035],[.31,.04,.022,s*.025],[.365,.025,.014,s*.009]],0xe3dfce);
-  b.box(0,.20,.115,.096,.026,.009,red);
-  b.box(0,.20,.116,.028,.083,.009,red);
-  for(const [x,y,z,w,h] of [[-.08,.13,.109,.022,.035],[.10,.072,.092,.018,.025]])b.ball(x,y,z,w,h,.006,0x76524b);
-  b.finish();
-  const neck=joint(spine,"neck",0,.365,0), n=painter(neck,mats);
-  n.ball(0,.022,0,.037,.037,.038,jointColor);
-  n.cone(0,.057,0,.032,.034,.065,skin);
-  n.finish();
-  const head=joint(neck,"head",.013,.176,.013),h=painter(head,mats);headFace(h,"doll");
-  const hair=0x876c45;
-  h.ball(0,.088,-.023,.146,.105,.136,hair);
-  h.ball(0,.012,-.070,.138,.123,.084,hair);
-  for(const s of sides)for(let i=0;i<4;i++){
-    h.ball(s*(.122+(i%2)*.009),.071-i*.043,-.008,.042,.044,.057,hair,"plain",0,0,s*.09);
-    h.tube([[s*.08,.134,.04],[s*.132,.09,.065],[s*.138,.04,.04]],.009,.0025,0x5e4b34);
-  }
-  h.loft([[.158,.097,.073],[.18,.107,.079],[.229,.093,.073],[.243,.082,.061]],0xe0ddca,.013);
-  h.box(0,.200,.077,.053,.016,.007,red);h.box(0,.200,.078,.017,.058,.007,red);
-  h.finish();
-  const arms=sides.map(s=>arm(spine,mats,s,[s*.194,.265,0],.245,.225,[cloth,skin,jointColor],"doll"));
-  const legs=sides.map(s=>leg(pelvis,mats,s,s*.096,.392,.468,[skin,skin,0x47322c],"doll"));
-  const syringe=joint(arms[0].wrist,"syringe",-.018,-.052,.066), sy=painter(syringe,mats);
-  // Held in the grasp; a fictional oversized porcelain-nurse prop.
-  sy.cone(0,.06,0,.048,.048,.29,0xa9beb7,.97);
-  sy.cone(0,.028,.004,.041,.041,.155,0x83c672,.91,"neon");
-  for(const y of [-.086,.205]) sy.cone(0,y,0,.058,.058,.021,0x969e9d);
-  for(const y of [-.03,.005,.045,.085,.125]) sy.box(.041,y,.028,.011,.004,.018,0x434440);
-  sy.tube([[0,.205,0],[0,.29,0]],.012,.012,0xa3a4a0);
-  sy.cone(0,.30,0,.041,.041,.021,0xaaa8a2);
-  sy.tube([[0,-.093,0],[0,-.28,0]],.009,.0012,0xb7c5c5);
-  sy.finish();
-  return {motion,pelvis,spine,neck,head,arms,legs,skirt,syringe};
+function doll(root,mats) {
+  return buildDoll(root,mats,{joint,painter});
 }
 
 function blackout(root,mats){
@@ -362,17 +281,18 @@ export function poseGhost(group,state={},dt=0,t=0){
   const targetYaw=clamp(state.lookYaw||0,-.78,.78);
   const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,.32);
   const portrait=state.portrait&&r.type==="warden";
-  const jerk=isDoll?Math.sin(Math.floor(r.phase*2.2)*2.7):0;
+  const jerk=isDoll?Math.sin(Math.floor(r.phase*2.6)*2.9):0;
+  const twitch=isDoll?Math.sin(Math.floor(r.phase*1.35)*4.1):0;
 
   r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     (isDoll?.006:.012)+Math.abs(stride)*s*.012;
   r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
-  r.spine.rotation.set((isSmoke?.23:isDoll?.05:portrait?.10:.03)+stun*.27-reach*.12,
-    -stride*s*.10,isDoll?jerk*.025:Math.sin(r.phase*.7)*.027);
-  r.neck.rotation.set(targetPitch*.33, targetYaw*.33, isDoll?-.08:0);
-  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08,
-    targetYaw*.67+(isDoll?.15*jerk:.075*Math.sin(r.phase*.62))*active,
-    isDoll?-.24+.12*jerk:(portrait?-.135:0)+.05*Math.sin(r.phase*.78)-.10*stun);
+  r.spine.rotation.set((isSmoke?.23:isDoll?.085:portrait?.10:.03)+stun*.27-reach*.12,
+    -stride*s*.10,isDoll?-.035+jerk*.038:Math.sin(r.phase*.7)*.027);
+  r.neck.rotation.set(targetPitch*.33+(isDoll?.055:0), targetYaw*.33, isDoll?-.105:0);
+  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0),
+    targetYaw*.67+(isDoll?.20*jerk:.075*Math.sin(r.phase*.62))*active,
+    isDoll?-.30+.155*jerk:(portrait?-.135:0)+.05*Math.sin(r.phase*.78)-.10*stun);
   if(r.skirt)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
   if(r.hair)r.hair.rotation.set(.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
   if(r.chain&&!r.keyPose)r.chain.rotation.set(.10*stride*s+.08*pulse, .12*stride*s,.065*stride);
@@ -395,9 +315,9 @@ export function poseGhost(group,state={},dt=0,t=0){
     }else if(isDoll){
       // Horribly abrupt, segmented puppet gait; the nurse raises its syringe.
       const needle=i===0;
-      a.shoulder.rotation.set((needle?-.52:.10)+.16*wave*s-.66*reach,.05*side,side*(.20+.06*jerk));
+      a.shoulder.rotation.set((needle?-.48:.14)+.18*wave*s-.66*reach,.05*side,side*(.21+.08*jerk));
       a.elbow.rotation.set(needle?-.85-.37*reach:-.27-.16*wave-.4*reach,0,0);
-      a.wrist.rotation.set(needle?.18:jerk*.16,side*.06,side*.08);
+      a.wrist.rotation.set(needle?.15:jerk*.22,side*.06,side*.09);
       a.fingers.rotation.x=needle?.58:clamp(.10+.34*reach+.17*jerk,0,.68);
     }else{
       a.shoulder.rotation.set(.12*wave*s-.70*reach+stun*.13+(portrait&&i===1?-.10:0),side*.04,side*(.105+.08*reach));
