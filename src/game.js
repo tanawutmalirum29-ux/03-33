@@ -1,4 +1,4 @@
-import { tickHaunts, hauntFor } from "./haunt-events.js";
+import { tickHaunts, hauntFor, notifyDrawerHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
 import { respawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
@@ -274,6 +274,7 @@ export function step(game, inputs, dt) {
       const use = input.use;
       input.use = false;
       const action=interact(game, player, use);
+      notifyDrawerHaunt(game,slot,action);
       const noise=actionNoise(action?.kind);
       if(noise)emitNoise(game,player,noise,{slot});
       if (game.result) return;
