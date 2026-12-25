@@ -327,9 +327,16 @@ export function makeHuman(mats,job="runner",color) {
     // Deltoid cap is a real closed shoulder underneath the shirt. It
     // overlaps the torso at the joint while tapering into the biceps;
     // arms previously ended with a hollow cylinder cut at the top.
-    ub.profile([[-p.upperArm-.008,armR*.69,armR*.68],[-p.upperArm*.65,armR*.82,armR*.85],[-p.upperArm*.30,armR*.94,armR],
-      [-.033,armR*1.08,armR*1.01],[.006,armR*1.05,armR*.98,0,-s*armR*.09],
-      [.027,armR*.87,armR*.80,0,-s*armR*.20],[.042,armR*.46,armR*.46,0,-s*armR*.38],[.048,.001,.001,0,-s*armR*.46]],longSleeve?chestColor:p.skin,.018,true);
+    if(job==="runner"){
+      ub.profile([[-p.upperArm-.008,armR*.69,armR*.68],[-p.upperArm*.65,armR*.82,armR*.85],[-p.upperArm*.30,armR*.94,armR],
+        [-.033,armR*1.08,armR*1.01],[.006,armR*1.05,armR*.98,0,-s*armR*.09],
+        [.027,armR*.87,armR*.80,0,-s*armR*.20],[.042,armR*.46,armR*.46,0,-s*armR*.38],[.048,.001,.001,0,-s*armR*.46]],p.skin,.018,true);
+    }else if(!longSleeve){
+      // Covered arms only need the skin below the cuff. The sleeve has
+      // its own closed cap, so no underlying skin can poke through.
+      ub.profile([[-p.upperArm-.008,armR*.69,armR*.68],[-p.upperArm*.72,armR*.80,armR*.83],
+        [-p.upperArm*.49,armR*.90,armR*.89],[-p.upperArm*.42,armR*.78,armR*.82]],p.skin,.012,true);
+    }
     if(job!=="runner"){
       ub.profile([[-p.upperArm*(longSleeve?.99:.50),armR*1.04,armR*1.08],[-p.upperArm*.23,armR*1.13,armR*1.09],
         [.004,armR*1.10,armR*1.04,0,-s*armR*.10],[.026,armR*.93,armR*.89,0,-s*armR*.23],
