@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
 import { walls, rows, sides } from "./game.js";
 import { drawSignText } from "./sign-text.js";
+import { createViewportSync } from "./viewport.js";
 
 const PI = Math.PI;
 const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d];
@@ -267,19 +268,16 @@ export function createScene(canvas) {
   );
   scene.add(motes);
 
+  let lowQuality = false;
+  const syncViewport = createViewportSync(canvas, renderer, camera, () => document.hidden);
   function resize(low) {
-    const w = innerWidth,
-      h = innerHeight;
-    const scale = Math.min(
-      1,
-      (low ? 840 : 1440) / Math.max(w, h),
-      Math.sqrt((low ? 400000 : 1100000) / (w * h)),
-    );
-    renderer.setSize(Math.round(w * scale), Math.round(h * scale), false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    lowQuality = low;
+    return syncViewport(lowQuality);
   }
   function render(time, game, me, view) {
+    // Recheck the real element right before each draw. Some WebKit resume
+    // paths change its geometry without dispatching a window resize.
+    if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
     u.time.value = t;
     u.exposure.value = view.exposure;
@@ -322,6 +320,7 @@ export function createScene(canvas) {
     }
     motes.position.y = 0.11 * Math.sin(t * 0.61);
     renderer.render(scene, camera);
+    return true;
   }
   return { resize, render };
 }

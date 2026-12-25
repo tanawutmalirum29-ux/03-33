@@ -41,7 +41,13 @@ const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 function resize() {
   scene.resize($("quality").value === "low");
 }
-window.addEventListener("resize", resize);
+for (const name of ["resize", "orientationchange", "pageshow", "focus"]) {
+  window.addEventListener(name, resize);
+}
+window.visualViewport?.addEventListener("resize", resize);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) resize();
+});
 resize();
 
 function dialog(section, canBack = true) {
@@ -438,7 +444,6 @@ function frame(now) {
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
   if (now - lastDraw < (active() ? 1000 / 61 : 1000 / 16)) return;
   lastDraw = now;
-  scene.render(now, game, me, view);
-  $("loading").hidden = true;
+  if (scene.render(now, game, me, view)) $("loading").hidden = true;
 }
 requestAnimationFrame(frame);
