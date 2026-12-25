@@ -3,7 +3,7 @@ import { CONTROL_ROOM, feeds } from "./cameras.js";
 import { itemTypes } from "./inventory.js";
 import { stairs } from "./stairs.js";
 import { searchedLocations } from "./team-play.js";
-import { revealed, wave, echoRegion } from "./echo.js";
+import { revealed, wave, echoLocation } from "./echo.js";
 import { exit, panel, radio, roomsOn, north, south, wings, together, walls, bells } from "./floor.js";
 import { hideable } from "./storage.js";
 import { discoveries } from "./narration.js";
@@ -52,7 +52,7 @@ function drawPlan(floor) {
   }
   svg("text", { x: 324, y: 36, class: "planWing" }, "↑ N");
   for (let i = 0; i < 5; i++) svg("circle", { id: "friend" + i, r: 4, class: "ally" });
-  svg("circle", { id: "signal", r: 22, fill: "#ff4f2c44", stroke: "#ffbfab", "stroke-width": 1.2, "stroke-dasharray":"3 3" });
+  svg("circle", { id: "signal", r: 7, fill: "#ff4f2c", stroke: "white", "stroke-width": 1.8 });
   for (const [i, cam] of feeds.entries()) {
     if (cam.floor !== floor) continue;
     const mark = svg("path", { d: "M-4 3V-3L0-6L4-3V3Z", fill: "#89c8b2",
@@ -82,7 +82,7 @@ export function updateJournal(game, me, yaw, opened = false) {
     drawPlan(drawn);
   }
   const rooms = roomsOn(drawn);
-  const signal = ghost ? null : revealed(game,p) && echoRegion(game.ghost);
+  const signal = ghost ? null : echoLocation(game,p);
   $("legend").textContent = ghost ? "ลูกศรคือตัวคุณ · ฟังทิศเสียงในหน้าจอเล่น" : signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
     !ghost && game.drops.some((d) => d.floor === p.floor)
       ? "สีฟ้าคือของบนพื้น · สีทองคือจุดหมาย" : "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
@@ -94,7 +94,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("you").setAttribute("transform", "translate(" + X(p.x) + " " + Y(p.z) + ") rotate(" + -yaw * 180 / Math.PI + ")");
   for (let i = 0; i < 5; i++) {
     const ally = !ghost && i !== me && !game.players[i]?.eliminated && game.players[i], marker = $("friend" + i);
-    marker.style.display = ally && together(ally,p) && p.job!=="blind" ? "" : "none";
+    marker.style.display = ally && together(ally,p) ? "" : "none";
     if (ally) {
       marker.setAttribute("cx", X(ally.x));
       marker.setAttribute("cy", Y(ally.z));
@@ -158,13 +158,12 @@ export function updateJournal(game, me, yaw, opened = false) {
 export function radar(game, p, yaw) {
   const canvas = $("radar");
   const pulse = wave(p,p);
-  const signal = revealed(game,p);
-  const cue = null; // Ghost cues use a direction indicator, never an exact map pin.
-  canvas.hidden = game.ghost===p || !!p.hidden || !(pulse || signal || cue);
+  const signal = echoLocation(game,p);
+  canvas.hidden = game.ghost===p || !!p.hidden || !(pulse || signal);
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
-  const target = echoRegion(game.ghost);
+  const target = signal;
   for (const floor of [3,2]) {
     c.save();
     c.translate(floor === 3 ? 0 : 360,0);
@@ -191,10 +190,11 @@ export function radar(game, p, yaw) {
     for (const wall of walls)
       c.fillRect(X(wall.x-wall.w/2),Y(wall.z-wall.d/2),Math.max(4,wall.w*11),Math.max(4,wall.d*10.5));
     if (pulse) for (const friend of Object.values(game.players))
-      if (!friend.eliminated && friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(echoRegion(friend),15,"#9aa3a5");
+      if (!friend.eliminated && friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
     c.restore();
-    if (target.floor === floor && (cue || signal)) {
-      circle(target,25,pulse ? "#ffffff55" : "#ff5d4366");
+    if (target && target.floor === floor) {
+      circle(target,20,pulse ? "#fff" : "#ff5d43");
+      circle(target,10,"#131313");
     }
     if (floor === p.floor) {
       c.translate(X(p.x),Y(p.z));
