@@ -20,7 +20,7 @@ test("viewport and inline protections are present before external CSS and deferr
   assert.match(style[1], /-webkit-user-select: none/);
   assert.match(style[1], /touch-action: none/);
   assert.match(style[1], /overscroll-behavior: none/);
-  assert.match(style[1], /#code\s*\{[^}]*font-size: 16px/);
+  assert.match(style[1], /#code[^{}]*\{[^}]*font-size: 16px/);
   assert.match(css, /#number\s*\{[^}]*user-select: none/);
 });
 
@@ -35,7 +35,7 @@ function earlyListeners() {
     assert.equal(options.passive, false);
     const event = {
       cancelable: true,
-      target: { closest(selector) { return edit && (selector === "#code" || selector.includes("#popupCard")) ? {} : null; } },
+      target: { closest(selector) { return edit && (selector.includes("#code") || selector.includes("#popupCard")) ? {} : null; } },
       ...props,
       preventDefault() { this.defaultPrevented = true; },
     };
@@ -80,9 +80,9 @@ test("late native selection is cleared except while entering a room code", () =>
   runInNewContext(script[1], { document });
   listeners.get("selectionchange")();
   assert.equal(clears, 1);
-  document.activeElement = { id: "code" };
-  listeners.get("selectionchange")();
-  assert.equal(clears, 1);
+  for(const id of ["code","playerName","roomName"]){
+    document.activeElement={id};listeners.get("selectionchange")();assert.equal(clears,1);
+  }
 });
 
 test("menus, choices, form errors and confirmation use the game panels", () => {

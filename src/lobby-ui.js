@@ -1,3 +1,4 @@
+import { displayName } from "./player-name.js";
 import { setChoice } from "./panels.js";
 import { jobs, ghosts } from "./abilities.js";
 import { canStart, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
@@ -36,7 +37,7 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector("img").src = ghost ? portraits.ghosts[room.ghostType] : portraits.humans[room.careers[slot]];
     seat.querySelector(".you").hidden = me !== slot;
     seat.querySelector(".name svg").toggleAttribute("hidden", slot !== 0);
-    seat.querySelector(".name span").textContent = slot === null ? "บอท" : "ผู้เล่น " + (slot + 1);
+    seat.querySelector(".name span").textContent = slot === null ? "บอท" : displayName(room.names?.[slot],slot);
     seat.querySelector(".role").textContent = ghost ? ghosts[room.ghostType].name : jobs[room.careers[slot]].name;
   }
 
@@ -57,7 +58,7 @@ export function renderRoom(room, me, locked, portraits) {
   }
   $("hunterInfo").hidden = bot;
   if (!bot) {
-    $("hunterName").textContent = hunting ? "คุณเป็นผี" : "ผู้เล่น " + (ghostSlot + 1) + " เป็นผี";
+    $("hunterName").textContent = hunting ? "คุณเป็นผี" : displayName(room.names?.[ghostSlot],ghostSlot) + " เป็นผี";
     let hint = hunting ? "เลือกคนเพื่อให้บอทเป็นผีแทน" : "มีผีได้เพียง 1 คนต่อห้อง";
     if (slots.length === MAX_PLAYERS) {
       hint = hunting ? "กด “คน” เพื่อขอสลับบท" : "ผู้เล่นผีกด “คน” เพื่อขอสลับบทได้";

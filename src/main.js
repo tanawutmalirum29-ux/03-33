@@ -1,3 +1,4 @@
+import { normalizeName } from "./player-name.js";
 import { FUSE_TOTAL } from "./power.js";
 import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } from "./playback.js";
 import { say, storyEvents } from "./narration.js";
@@ -17,7 +18,7 @@ import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, not
 import { carrying, itemTypes, wardCount } from "./inventory.js";
 import { createBelt } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { canStart, chooseAbilities, chooseRole, createRoom, syncMembers } from "./room.js";
+import { canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { ambience, caneSound, enable, ghostStep, sound, unlock } from "./audio.js";
@@ -85,6 +86,7 @@ function dialog(section, canBack = true) {
   box.classList.toggle("lobby", section === "waiting" && !$("room").hidden);
   box.classList.toggle("guide", section === "paused");
   box.classList.toggle("prepare", section === "prepare");
+  box.classList.toggle("instructions",section==="instructions");
   $("back").hidden = !canBack;
   showPanel(section);
   if (section === "paused") $("resume").focus({ preventScroll: true });
@@ -157,16 +159,24 @@ $("homeButton").onclick = home;
 $("quit").onclick = () => askToLeave($("quit"), lobby?.host
   ? "ถ้าคุณออก ห้องจะปิดและเพื่อนทุกคนจะออกจากรอบนี้ด้วย"
   : "ความคืบหน้าในรอบนี้จะหายไป", home);
+let preferredName="";
+try{preferredName=normalizeName(localStorage.getItem("0333-player-name"));}catch{}
+function saveName(value){
+  preferredName=normalizeName(value);
+  try{localStorage.setItem("0333-player-name",preferredName);}catch{}
+  return preferredName;
+}
 function showFriends(error = "") {
   home();
   dialog("friends");
+  $("playerName").value=preferredName;
   const offline = location.protocol === "file:";
   $("host").disabled = offline;
   $("join").querySelector("button").disabled = offline;
   $("error").textContent = offline ? "ชุดดาวน์โหลดใช้เล่นคนเดียว เปิดเกมผ่านเว็บเพื่อเล่นกับเพื่อน" : error;
 }
 $("multi").onclick = () => showFriends();
-$("host").onclick = () => openLobby(true, roomCode());
+$("host").onclick = () => {saveName($("playerName").value);openLobby(true,roomCode());};
 $("join").onsubmit = (e) => {
   e.preventDefault();
   const code = $("code").value.trim().toUpperCase();
@@ -177,6 +187,7 @@ $("join").onsubmit = (e) => {
     return;
   }
   $("error").textContent = "";
+  saveName($("playerName").value);
   openLobby(false, code);
 };
 let copyTimer;
@@ -198,6 +209,15 @@ function showRoom(snapshot, slot) {
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
   dialog("waiting", false);
 }
+$("rename").onsubmit=e=>{
+  e.preventDefault();
+  if(!lobby||game)return;
+  const name=saveName($("roomName").value);
+  $("roomName").value=name;
+  if(lobby.host){chooseName(room,0,name);broadcastRoom();}
+  else lobby.send({type:"name",name});
+  $("roomName").blur();
+};
 function broadcastRoom() {
   const guests = lobby.connected().map((peer) => peer.slot);
   syncMembers(room, guests);
@@ -233,11 +253,13 @@ function openLobby(host, code) {
   dialog("waiting");
   $("number").textContent = code;
   $("copyResult").textContent = "";
-  room = createRoom($("soloLevel").value);
+  room = createRoom($("soloLevel").value,preferredName);
+  $("roomName").value=preferredName;
   lobby = new Lobby(host, code, {
     ready: broadcastRoom,
     join() {
       if (host && !game) broadcastRoom();
+      else if(!host)lobby.send({type:"name",name:preferredName});
     },
     error: showFriends,
     leave(slot) {
@@ -249,6 +271,10 @@ function openLobby(host, code) {
     },
     message(slot, msg) {
       if (host) {
+        if(!game&&msg.type==="name"){
+          syncMembers(room,lobby.connected().map(p=>p.slot));
+          if(chooseName(room,slot,msg.name))broadcastRoom();
+        }
         if (!game && msg.type === "abilities") {
           chooseAbilities(room, slot, msg.job, msg.ghostType);
           broadcastRoom();
