@@ -16,7 +16,7 @@ await build({
 
 // The archive can be downloaded once and opened with no server or internet.
 const offline = {};
-for (const name of ["index.html", "style.css", "game.js", "three-license.txt"]) {
+for (const name of ["index.html", "style.css", "game.js", "three-license.txt", "favicon.ico", "favicon-32.png", "favicon-192.png", "favicon.svg", "apple-touch-icon.png"]) {
   offline[name] = await readFile("dist/" + name);
 }
 await writeFile("dist/03-33-offline.zip", zipSync(offline, { level: 7 }));
