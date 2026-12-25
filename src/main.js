@@ -1,6 +1,6 @@
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
 import { jobs, ghosts, skillOf, dark, detected } from "./abilities.js";
-import { onStair, stairHint } from "./stairs.js";
+import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
 import { HIDE } from "./hunt.js";
@@ -304,7 +304,7 @@ function begin(world, slot) {
   $("use").textContent = "ใช้";
   paused = finished = false;
   $("torch").setAttribute("aria-pressed", String(view.light));
-  events = { floor: 3, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, drawers: 0, cupboards: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0, wards: 1 };
+  events = { power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, drawers: 0, cupboards: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0, wards: 1 };
   if (!ghost) belt.choose(game, game.players[me], 0);
   $("home").hidden = true;
   $("hud").hidden = false;
@@ -500,10 +500,7 @@ function checkEvents() {
   const self = actor(), found = game.found.filter(Boolean).length, water = game.water.filter(Boolean).length;
   const frozen = !!immobilised();
   if (frozen !== events.frozen) clearControls();
-  if (self.floor !== events.floor) {
-
-    notice("ชั้น " + self.floor + " · " + mission(game,self).hint);
-  } else if (self.power > events.power) {
+  if (self.power > events.power) {
     if (self.job === "blind") caneSound();
     else sound("switch");
     notice(skillOf(self).name + " · " + skillOf(self).skill, 1500);
@@ -564,7 +561,7 @@ function checkEvents() {
       lastStep = { x: g.x, z: g.z };
     }
   }
-  events = { floor: self.floor, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, drawers: game.drawers, cupboards: game.cupboards,
+  events = { power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, drawers: game.drawers, cupboards: game.cupboards,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, wards: p?.wards };
 }
@@ -578,7 +575,7 @@ function refreshHUD() {
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
   const self = actor(), task = mission(game,self), ability = skillOf(self);
-  $("place").textContent = "ชั้น " + self.floor + " · " + (onStair(self)?.name || locationLabel(self));
+  $("place").textContent = stairLabel(self) || "ชั้น " + self.floor + " · " + locationLabel(self);
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden;
   $("skill").disabled = !!(self.recharge || immobilised());
@@ -637,7 +634,7 @@ function refreshHUD() {
     return;
   }
   $("prompt").textContent = action ? (action.kind === "locked" ? "" : label) + action.text
-    : "";
+    : stairHint(game,p);
 }
 
 // Guests interpolate the latest positions, but the camera always responds locally.

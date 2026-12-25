@@ -32,11 +32,14 @@ export function stairClear(x, z, floor, powered) {
   return floor === 2 ? u > 0.34 : u < -0.34;
 }
 
-export function stairHint(game,p) {
-  const s = stairs.find((stair) => Math.abs(lane(stair,p)) < 1.8 && depth(stair,p) > -2.4);
+// Stairs are ordinary walkable space. Only the closed fire gate needs a prompt.
+export function stairHint(game, p) {
+  const fire = stairs[1];
+  return game.stage === "search" && Math.abs(lane(fire, p)) < 1.8 && depth(fire, p) > -2.4
+    ? "บันไดหนีไฟล็อกอยู่ · คืนไฟที่ชั้น 3" : "";
+}
+export function stairLabel(p) {
+  const s = onStair(p);
   if (!s) return "";
-  if (s.id === "fire" && game.stage === "search") return "บันไดหนีไฟล็อกอยู่ · คืนไฟที่ชั้น 3";
-  if (depth(s,p) > START + RUN - 0.3) return "ชานพัก · กลับตัวไปอีกฝั่ง";
-  if (depth(s,p) > 0.25) return "";
-  return s.name + (p.floor === 2 ? " · เดินขึ้นชั้น 3" : " · เดินลงชั้น 2");
+  return s.name + (depth(s, p) >= START + RUN ? " · ชานพัก" : " · ชั้น 2–3");
 }

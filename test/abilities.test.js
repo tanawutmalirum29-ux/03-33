@@ -4,7 +4,7 @@ import { activate, dark, detected } from "../src/abilities.js";
 import { ECHO, hearingChance, revealed, tap, wave } from "../src/echo.js";
 import { lit, newGame, step } from "../src/game.js";
 import { chooseAbilities, chooseRole, createRoom, syncMembers } from "../src/room.js";
-import { foot, height, onStair, point, stairs, TURN } from "../src/stairs.js";
+import { foot, height, onStair, point, stairs, START, RUN, TURN } from "../src/stairs.js";
 import { actionAt } from "../src/story.js";
 
 const dt = 0.025;
@@ -205,5 +205,32 @@ test("gaze uses the stair elevation and central wall and stops movement halfway 
     p.pitch = -1.1;
     p.yaw = -s.dir*Math.PI/2;
     assert(!lit(p,g));
+  }
+});
+
+test("every tread accepts normal look, strafe, stop and backpedal controls without a stair action", () => {
+  for (const s of stairs) for (const floor of [2, 3]) for (const slot of [0, 1]) {
+    const game = newGame([0, 1], { ghostSlot: 1 });
+    game.stage = "bells";
+    const p = slot ? game.ghost : game.players[0];
+    for (let i = 0; i < 10; i++) {
+      const start = point(s, floor === 3 ? -0.91 : 0.91, START + (i + 0.5) * RUN / 10);
+      Object.assign(p, start, { floor });
+      const y = height(p);
+      if (!slot) assert(!actionAt(game, p));
+      const yaw = s.dir > 0 ? Math.PI : 0;
+      act(game, { yaw, forward: 1 }, slot);
+      assert.equal(Math.sign(height(p) - y), floor === 3 ? -1 : 1);
+      act(game, { yaw, forward: -1 }, slot);
+      assert(Math.abs(p.z - start.z) < 1e-6);
+      act(game, { yaw, right: 1 }, slot);
+      assert.notEqual(p.x, start.x);
+      const at = [p.x, p.z, height(p), p.floor];
+      for (let n = 0; n < 40; n++) act(game, { yaw: n / 10, pitch: 0.37, use: true }, slot);
+      assert.deepEqual([p.x, p.z, height(p), p.floor], at);
+      assert.equal(p.yaw, 3.9 + (slot ? Math.PI : 0));
+      assert.equal(p.pitch, 0.37);
+      assert.equal(p.floor, floor);
+    }
   }
 });

@@ -1,4 +1,3 @@
-import { stairHint } from "./stairs.js";
 import { containerAt, opened, storageFor, useStorage } from "./storage.js";
 import { bells, desk, distance, exit, panel, radio, rows, sight } from "./floor.js";
 
@@ -100,8 +99,6 @@ export function actionAt(game, player) {
   const near = (p) => distance(p, player) < 2.1 && sight(player, p);
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
   const locked = (text) => ({ kind: "locked", text });
-  const way = stairHint(game,player);
-  if (way) return locked(way);
   const { stage } = game;
   const lower = player.floor === 2;
   if (lower && near(panel)) return stage === "pump" ? { kind: "pump", text: "เปิดปั๊มดับเพลิง" } :
