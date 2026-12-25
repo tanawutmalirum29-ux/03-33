@@ -1,5 +1,6 @@
 import { clear, distance, sight } from "./floor.js";
 import { updateFloor } from "./stairs.js";
+import { REACH } from "./reach.js";
 
 export const CAPACITY = 4;
 // Definitions describe a type. Only the host creates item instances, in pickup order.
@@ -62,7 +63,7 @@ export function nearbyDrop(game, player) {
   let nearest = null, best = Infinity;
   for (const d of game.drops) {
     const range = distance(player, d);
-    if (range > 1.95 || !sight(player, d)) continue;
+    if (range > REACH.pickup || !sight(player, d)) continue;
     const ahead = (player.x - d.x) * Math.sin(player.yaw) + (player.z - d.z) * Math.cos(player.yaw);
     // Prefer what the player faces when several items are in reach.
     const score = range - 0.75 * ahead;

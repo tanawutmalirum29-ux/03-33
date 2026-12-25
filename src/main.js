@@ -10,7 +10,7 @@ import { closetThreat } from "./storage.js";
 import { createScene } from "./scene.js";
 import { canWard, newGame, removePlayer, RULES, stateFor, step } from "./game.js";
 import { distance, locationLabel, sight } from "./floor.js";
-import { chapters, actionAt, ending, fuseCount, mission, noteCount, notes, scenario, stages } from "./story.js";
+import { chapters, actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario, stages } from "./story.js";
 import { carrying, itemTypes, wardCount } from "./inventory.js";
 import { createBelt } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
@@ -695,7 +695,7 @@ function refreshHUD() {
     $("threat").textContent = scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
       clue + " · อีก " + Math.ceil(remaining) + " วิผีตู้จะมา";
     $("prompt").textContent = touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
-    $("use").textContent = "ออก";
+    $("use").textContent = actionButtonLabel(game, action);
     $("use").classList.add("ready");
     return;
   }
@@ -713,7 +713,7 @@ function refreshHUD() {
   const wardReady = belt.usingWard(game, p, action);
   const ready = wardReady || (action && action.kind !== "locked");
   $("use").classList.toggle("ready", !!ready);
-  $("use").textContent = wardReady ? "ยันต์" : "ใช้";
+  $("use").textContent = actionButtonLabel(game, action, wardReady);
   if (wardReady) {
     $("prompt").textContent = label + "ใช้ยันต์";
     return;

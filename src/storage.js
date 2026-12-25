@@ -1,5 +1,6 @@
 import { allRooms, distance, roomsOn, sight } from "./floor.js";
 import { HIDE, hideWindow } from "./hunt.js";
+import { REACH } from "./reach.js";
 
 export const hideable = (n) => [301, 304, 305, 307, 310, 312, 201, 204, 206, 207, 210, 211].includes(n);
 export const lockers = allRooms.map(({ number, wing, side, z }) => ({
@@ -29,7 +30,7 @@ function fileAt(p) {
   const dx = -Math.sin(p.yaw), dy = Math.tan(p.pitch);
   return fileDrawers.find((tray) => {
     const depth = (tray.z - p.z) / forward;
-    return depth > 0 && depth < 2.15 && Math.abs(p.x + dx * depth - tray.x) <= 0.435 &&
+    return depth > 0 && depth < REACH.files && Math.abs(p.x + dx * depth - tray.x) <= 0.435 &&
       Math.abs(1.57 + dy * depth - tray.y) <= 0.23 && sight(p, tray);
   });
 }
@@ -42,9 +43,21 @@ export function containerAt(game, player) {
   if (player.hidden) return null;
   const file = fileAt(player);
   if (file) return { type: "files", number: file.number, index: file.index };
-  const near = (p) => distance(p, player) < 2 && sight(player, p);
   const floor = roomsOn(player.floor);
-  const cabinet = floor.map(({ number }) => locker(number)).find(near);
+  // The slightly wider range can overlap a desk and wardrobe at the edges.
+  // Select the nearest visible target instead of letting a distant cupboard
+  // override the desk the player is already standing beside.
+  let target, cabinet, nearest = REACH.storage;
+  for (const room of floor) {
+    for (const [p, isCabinet] of [[room, false], [locker(room.number), true]]) {
+      const d = distance(p, player);
+      if (d < nearest && sight(player, p)) {
+        nearest = d;
+        target = p;
+        cabinet = isCabinet ? p : null;
+      }
+    }
+  }
   if (cabinet) {
     const n = cabinet.number;
     if (!hideable(n)) return { type: "cupboards", number: n };
@@ -54,7 +67,7 @@ export function containerAt(game, player) {
       return { kind: "locked", text: "ผีมองอยู่ สลัดให้หลุดก่อน" };
     return { kind: "hide", number: n, text: "เข้าไปซ่อนในตู้" };
   }
-  const room = floor.find(near);
+  const room = target;
   if (!room) return;
   // Project the centre of the screen onto the divider between the trays.
   const front = { x: room.x - room.side * 0.52, z: room.z };

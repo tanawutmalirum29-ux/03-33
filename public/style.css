@@ -1137,6 +1137,8 @@ input[type="checkbox"] {
     bottom: 8%;
     width: 72px;
     height: 72px;
+    font-size: 14px;
+    white-space: nowrap;
   }
   #torch {
     bottom: calc(8% + 68px);

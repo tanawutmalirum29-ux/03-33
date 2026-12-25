@@ -122,6 +122,21 @@ export function actionAt(game, player) {
   return action;
 }
 
+// Use the same resolved interaction as the host and the on-screen prompt.
+// Short verbs keep the fixed-size touch button readable.
+export function actionButtonLabel(game, action, wardReady = false) {
+  if (wardReady) return "ใช้ยันต์";
+  if (!action) return "ใช้";
+  if (action.kind === "toggle")
+    return opened(game, action.type, action.number, action.index) ? "ปิด" : "เปิด";
+  return ({
+    pickup: "หยิบ", collect: "หยิบ", ward: "หยิบ", fuse: "หยิบ", key: "หยิบ",
+    note: "อ่าน", hide: "เข้า", leave: "ออก", camera: "ดูกล้อง", stopCamera: "ออก",
+    panel: "ใส่ฟิวส์", bell: "กดกริ่ง", case: "ไขกล่อง", radio: "เปิดเทป",
+    fax: "ส่ง", water: "หมุน", pump: "เปิด", escape: "เปิด", locked: "ใช้ไม่ได้",
+  })[action.kind] || "ใช้";
+}
+
 const fileMemos = {
   207: "สำเนาฟิล์มอยู่ที่ 209 หรือ 211",
   208: "ยามกะดึกเฝ้าจอห้อง 210",
