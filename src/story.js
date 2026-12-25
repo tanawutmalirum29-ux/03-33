@@ -5,6 +5,7 @@ import { notes, stages } from "./narration.js";
 export { notes, stages, chapters } from "./narration.js";
 import { CONTROL_ROOM, atTerminal, watching } from "./cameras.js";
 import { addItem, carrying, full, itemTypes, nearbyDrop, pickUpDrop } from "./inventory.js";
+import { recordSearched } from "./team-play.js";
 import { containerAt, opened, storageFor, useStorage } from "./storage.js";
 import { bells, desk, distance, exit, panel, radio, roomsOn, sight } from "./floor.js";
 
@@ -293,6 +294,13 @@ export function interact(game, player, request = true) {
     case "toggle":
     case "hide":
       useStorage(game, player, action);
+      if(action.kind==="toggle"&&opened(game,action.type,action.number,action.index)){
+        const after=actionAt(game,player);
+        // Only an actual, now-open empty container is recorded. Never pre-mark
+        // a quest item or a later phase as searched.
+        if(after?.kind==="toggle"&&after.number===action.number&&after.type===action.type&&after.index===action.index&&
+          (action.type==="files"||after.text.includes("ว่าง")||after.text.includes("ลองดู")))recordSearched(game,action);
+      }
       break;
     case "fuse":
       addItem(game, "fuse", player);

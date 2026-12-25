@@ -14,7 +14,7 @@ const bad = reason => ({ ok:false,reason });
 const ok = details => ({ ok:true,...details });
 const kinds = new Set(["follow","stay","search","help","cancel","approve"]);
 const pingKinds = new Set(["danger","item","rally"]);
-export const createTeamState = () => ({ time:0, orders:{}, pings:{}, offers:{}, waiting:{}, lastPing:{}, nextOfferId:1 });
+export const createTeamState = () => ({ time:0, orders:{}, pings:{}, offers:{}, waiting:{}, lastPing:{}, searched:{}, nextOfferId:1 });
 
 function near(game, from, to) {
   if (from===null || game.ghost.slot===from || !live(game.players[from]) || to===null || game.ghost.slot===to || !live(game.players[to]) || from === to) return false;
@@ -55,6 +55,18 @@ function clean(game,team) {
         full(game.players[offer.to])) delete team.offers[id];
   for (const [id,wait] of Object.entries(team.waiting))
     if (!live(game.players[id]) || !game.players[id].bot || wait.stage!==game.stage) delete team.waiting[id];
+}
+export function searchPhase(game) {
+  return game.stage+":"+(game.investigation?.records?.length||0);
+}
+export function recordSearched(game,action) {
+  if(!action?.number||!["drawers","lowerDrawers","cupboards","files"].includes(action.type))return;
+  const team=game.team??=createTeamState();
+  const key=action.number+":"+action.type+(action.type==="files"?":"+action.index:"");
+  (team.searched??={})[key]={room:action.number,type:action.type,index:action.index,phase:searchPhase(game)};
+}
+export function searchedLocations(game) {
+  return Object.values(game.team?.searched||{}).filter(s=>s.phase===searchPhase(game));
 }
 export function tickTeam(game,dt=0) {
   const team=game.team??=createTeamState();

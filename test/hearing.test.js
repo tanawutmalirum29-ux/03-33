@@ -26,11 +26,14 @@ test("walking/running, real actions and voices create only short-lived impact cl
   assert(!emitNoise(g,{...p,hidden:1},"storage"));
   ageNoise(g0,10);assert.equal(g0.noises.length,0);assert.equal(g0.heard,null);
 });
-test("runner quiet skill hides real footsteps; failed interactions and silence emit no cues",()=>{
+test("runner quiet skill masks walking, but sprint makes sound; failed interactions emit no cues",()=>{
   const g=world(),p=g.players[0];p.job="runner";p.power=4;
-  step(g,{0:{...idle,run:true,forward:1}},tick);
+  step(g,{0:{...idle,forward:1}},tick);
   assert(!g.ghost.noises.some(n=>["walk","run"].includes(n.kind)));
-  step(g,{0:{...idle,use:"stale"}},tick);assert.equal(g.ghost.noises.length,0);
+  step(g,{0:{...idle,run:true,forward:1}},tick);
+  assert(g.ghost.noises.some(n=>n.kind==="run"));
+  const count=g.ghost.noises.length;
+  step(g,{0:{...idle,use:"stale"}},tick);assert.equal(g.ghost.noises.length,count);
 });
 test("actual storage interaction produces a cue; opening a completely distant drawer does not",()=>{
   const g=world(),p=g.players[0];

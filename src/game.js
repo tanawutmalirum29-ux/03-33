@@ -7,7 +7,7 @@ import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
-import { activate, boost, dark, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
+import { activate, boost, canBreakLight, dark, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { BASE_SPEED, pursue } from "./hunt.js";
@@ -20,7 +20,7 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: 3.65,
-  flashlightReach: 14, flashlightGhostDrain: 5, wardReach: 6, wardTime: 5,
+  flashlightReach: 14, flashlightGhostDrain: 5, flashlightHold: 2, flashlightRest: 1.5, wardReach: 6, wardTime: 5,
   wake: 4, respawn: 5, shield: 8, windup: 0.65,
 };
 function spawn(slot) {
@@ -46,7 +46,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
       catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
-      frozen: false, active: false, delay: 0, stun: 0,
+      frozen: false, beamHold:0, beamRest:0, active: false, delay: 0, stun: 0,
       routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
@@ -153,7 +153,17 @@ function haunt(game, inputs, dt) {
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
-  g.frozen = !g.stun && Object.values(game.players).some(p=>beamHits(game,p));
+  const lit=!g.stun&&!g.delay&&Object.values(game.players).some(p=>beamHits(game,p));
+  g.beamRest=Math.max(0,(g.beamRest||0)-dt);
+  if(g.stun||g.delay){g.beamHold=0;g.beamRest=0;}
+  if(lit&&!g.beamRest){
+    g.beamHold=(g.beamHold||0)+dt;
+    if(g.beamHold>=RULES.flashlightHold){g.beamRest=RULES.flashlightRest;g.beamHold=0;}
+  }else if(!lit)g.beamHold=Math.max(0,(g.beamHold||0)-dt*2);
+  g.frozen=lit&&!g.beamRest;
+  g.beamResisting=lit&&g.beamRest ? Math.min(.65,.30+.12*Object.values(game.players).filter(p=>!p.eliminated).length) : 0;
+  // Blackout has a single cooldown-limited escape; wards and guard stun remain absolute.
+  if(canBreakLight(g)&&(skill||(!controlled&&g.beamHold>=.5)))activate(game,g);
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
   const victim = g.active && !stopped && team.find(([, p]) => distance(p, g) < 1.1 && sight(g, p));
@@ -194,7 +204,7 @@ function haunt(game, inputs, dt) {
     if (!target.eliminated)
       Object.assign(target, respawnPoint(game, target), { shield: RULES.shield, running: false, power: 0, camera: null });
     game.seconds -= RULES.penalty;
-    Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
+    Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
   }
   if (controlled) {
@@ -232,18 +242,18 @@ export function step(game, inputs, dt) {
       continue;
     }
     input.channel = false;
+    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: !!input.light && usableLight(player) });
     if (input.skill) {
       input.skill = false;
       const oldPower=player.power;
       activate(game, player);
       if(player.power>oldPower){animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner")emitNoise(game,player,"skill",{slot});}
     }
-    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: !!input.light && usableLight(player) });
     const { x, z } = player;
     move(game, player, input, dt);
     player.motion=Math.hypot(player.x-x,player.z-z)/Math.max(dt,.0001);
-    player.running = !(player.job === "runner" && player.power) && !!input.run && (x !== player.x || z !== player.z);
-    if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power)){
+    player.running = !!input.run && (x !== player.x || z !== player.z);
+    if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
       emitNoise(game,player,player.running?"run":"walk",{slot});
       player.noiseWait=player.running?.29:.44;
     }

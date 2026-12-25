@@ -1,6 +1,6 @@
 import {ghostCanSee} from "./hearing.js";
 import * as T from "three";
-import { distance, together, walls } from "./floor.js";
+import { distance, together, walls, sight } from "./floor.js";
 import { ECHO, revealed, wave } from "./echo.js";
 
 // The projected edges stay behind the actor silhouettes, even through walls.
@@ -18,7 +18,7 @@ export function createVision(scene, camera, u) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
   const wire = new T.LineSegments(geometry, new T.ShaderMaterial({
-    uniforms: { pulse: u.pulse }, transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { pulse: u.pulse }, transparent: true, depthWrite: false, depthTest: true,
     vertexShader: `varying vec2 at;
       void main(){ at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
     fragmentShader: `uniform vec4 pulse; varying vec2 at;
@@ -41,15 +41,15 @@ export function createVision(scene, camera, u) {
   }
   camera.add(cane);
   const shadow = new T.MeshBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.88, depthWrite: true });
-  const ally = new T.MeshBasicMaterial({ color: 0xb2cbd2, transparent: true, opacity: 0.90, depthTest: false, depthWrite: false });
-  const spectre = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: false, depthWrite: false });
+  const ally = new T.MeshBasicMaterial({ color: 0xb2cbd2, transparent: true, opacity: 0.90, depthTest: true, depthWrite: false });
+  const spectre = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: true, depthWrite: false });
   // Blind perception is a soft, anonymous impression rather than a
   // fully detailed character painted gray. A single camera-facing shader
   // replaces the detailed body (including equipment and face).
   const muted = new T.MeshBasicMaterial({colorWrite:false, depthWrite:false, depthTest:false});
   const hazeMaterials = [false,true].map(echo=>new T.ShaderMaterial({
     uniforms:{echo:{value:Number(echo)}},
-    transparent:true,depthTest:!echo,depthWrite:false,
+    transparent:true,depthTest:true,depthWrite:false,
     vertexShader:`varying vec2 v;
       void main(){
         v=uv*2.-1.;
@@ -115,7 +115,7 @@ export function createVision(scene, camera, u) {
   function actor(obj, game, self, target, ghost) {
     if (target?.eliminated) { obj.visible = false; appearance(obj,null); return false; }
     const visible = !!target && !target.hidden && together(self, target) && target !== self;
-    const outline = !!target && target !== self && revealed(game, self, target);
+    const outline = visible && distance(self,target)<=ECHO.range && revealed(game,self,target) && sight(self,target);
     const blind = self.job === "blind";
     if(self===game.ghost){
       obj.visible=!ghost&&target!==self&&ghostCanSee(self,target,game);
@@ -123,7 +123,7 @@ export function createVision(scene, camera, u) {
       return true;
     }
     obj.visible = outline || (visible && ((!ghost || (target.active && !target.delay)) &&
-      (!blind || distance(self, target) <= ECHO.range)));
+      (!blind || distance(self, target) <= ECHO.range && sight(self,target))));
     if(blind&&obj.visible)impression(obj,ghost,outline);
     else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;

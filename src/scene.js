@@ -144,7 +144,7 @@ export function createScene(canvas) {
   const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(scene, build, sign, glow);
-  function showFloor(self, game, t, hunting, shot) {
+  function showFloor(self, game, t, hunting, shot, viewer=null) {
     const step = onStair(self), current = self?.floor || 3;
     const turn = step && depth(step,self) > 3.4;
     for (const [id, f] of floors) {
@@ -153,7 +153,7 @@ export function createScene(canvas) {
       for (const [index, part] of f.sections.entries())
         part.visible = !step || wings[index] === step.x;
       f.props.visible = id === current;
-      if (f.props.visible) f.update(game,t,hunting,shot);
+      if (f.props.visible) f.update(game,t,hunting,shot,viewer);
     }
     for (const {lamp,circuit} of rig.lamps) lamp.visible = powerLevel(game) >= circuit;
     security(game);
@@ -298,7 +298,7 @@ export function createScene(canvas) {
       renderer.setClearColor(0x080b0d,1);renderer.clear(true,true,true);
       return true;
     }
-    showFloor(self,game,t,hunting);
+    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null);
     vision.update(spectating ? null : self);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);

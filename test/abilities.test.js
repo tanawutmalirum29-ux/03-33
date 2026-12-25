@@ -42,7 +42,7 @@ test("all three ghosts stop under a charged beam but retain movement and abiliti
     Object.assign(g,{x:0,z:-6,yaw:1,pitch:.13,active:true});
     if(ghostSlot===null)p.shield=0;
     const start=g.z;
-    if(ghostSlot!==null)act(game,{forward:1,run:true,yaw:Math.PI,pitch:.7,skill:true},ghostSlot);
+    if(ghostSlot!==null)act(game,{forward:1,run:true,yaw:Math.PI,pitch:.7,skill:ghostType!=="blackout"},ghostSlot);
     else step(game,{},dt);
     assert(g.frozen);
     assert.equal(g.z,start);
@@ -113,7 +113,7 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
   act(game,{skill:true});
   assert(p.shield && runner.shield && !guard.shield);
   act(game,{skill:true,run:true,forward:1},1);
-  assert(!runner.running && runner.power && runner.z < 1.42-4.7*dt);
+  assert(runner.running && runner.power && runner.z < 1.42-4.7*dt);
   activate(game,guard);
   assert(!guardCanStun(game,guard) && !guard.recharge && !g.stun);
   guard.floor = 3;
@@ -137,11 +137,11 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
 
 test("a guard cannot stun across floors, outside six metres, through walls or a closed shutter, or when unavailable",()=>{
   const game=newGame([0,1],{ghostSlot:1,careers:{0:"guard"}}),p=game.players[0],g=game.ghost;
-  Object.assign(p,{x:0,z:-8,floor:3});
+  Object.assign(p,{x:0,z:-8,floor:3,yaw:Math.PI});
   Object.assign(g,{x:0,z:-4,floor:3,active:true});
   assert(guardCanStun(game,p));
   for(const changed of [
-    {floor:2},{x:4,z:-4},{z:-11},{hidden:301},{eliminated:true},{camera:0},{recharge:1},
+    {yaw:0},{floor:2},{x:4,z:-4},{z:-11},{hidden:301},{eliminated:true},{camera:0},{recharge:1},
   ]){
     const before={...p};Object.assign(p,changed);
     assert(!guardCanStun(game,p),JSON.stringify(changed));
@@ -155,7 +155,7 @@ test("a guard cannot stun across floors, outside six metres, through walls or a 
     assert(!guardCanStun(game,p));activate(game,p);assert.equal(p.recharge,0);
     Object.assign(g,before);
   }
-  Object.assign(p,{x:14.6,z:-9,floor:2});Object.assign(g,{x:17.5,z:-9,floor:2});
+  Object.assign(p,{x:14.6,z:-9,floor:2,yaw:-Math.PI/2});Object.assign(g,{x:17.5,z:-9,floor:2});
   game.installed=1;
   assert(!guardCanStun(game,p));activate(game,p);assert.equal(p.recharge,0);
   game.installed=2;
@@ -230,7 +230,7 @@ test("watching a ghost on stairs cannot stop it, but a guard's same-flight stun 
     act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);
     assert(!g.frozen&&g.power>0&&height(g)!==before);
     assert(guardCanStun(game,p));
-    act(game,{skill:true});
+    act(game,{skill:true,yaw:p.yaw});
     assert(g.stun>2.9&&!g.power);
     const stopped=height(g);
     act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);

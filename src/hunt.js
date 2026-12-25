@@ -15,7 +15,10 @@ const profiles = {
 
 export function botSpeed(game) {
   const base = BASE_SPEED + (game.stage === "search" ? 0 : 0.14) + (game.stage === "exit" ? 0.14 : 0);
-  return base * profiles[game.ghost.difficulty].speed * (1+huntPressure(game));
+  const solo=game.investigation?.teamSize===1;
+  // A lone survivor has no ally to cover the light-resistance window.
+  const relief=solo?({easy:.85,normal:.93,hard:1}[game.ghost.difficulty]||1):1;
+  return base * profiles[game.ghost.difficulty].speed * (1+huntPressure(game))*relief;
 }
 
 // Work out how long the bot needs to approach the last clue, search, then

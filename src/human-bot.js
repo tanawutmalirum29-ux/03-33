@@ -387,7 +387,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     const approach=at&&xy(at,threat)<xy(p,threat)-.15&&segmentClearance(p,at,threat)<clearance;
     input.yaw=yawTo(p,threat);
     input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(threat)-height(p),Math.max(.1,xy(p,threat)))));
-    const guardReady=guardCanStun(game,p);
+    const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
     const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
     if(guardReady||medicReady||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
     // A charged aimed torch buys time, but drains quickly; still use cover.

@@ -1,7 +1,7 @@
 import { itemTypes } from "./inventory.js";
 import { desk } from "./floor.js";
 import { jobs } from "./abilities.js";
-import { nearbyTeammates, canTransfer } from "./team-play.js";
+import { nearbyTeammates, canTransfer, searchedLocations } from "./team-play.js";
 
 const orderLabel={follow:"ตามผู้สั่ง",stay:"รอตรงนี้",search:"ค้นของ",help:"คุ้มกัน",approve:"ได้รับอนุญาต"};
 const itemName=i=>itemTypes[i.type]?.name||i.type;
@@ -34,17 +34,19 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{}) {
     if(!peers.some(([id,q])=>Number(id)===selected&&!q.eliminated))selected=Number(peers.find(([,q])=>!q.eliminated)?.[0]??-1);
     const held=currentItem(p),chosen=world.players[selected];
     const offers=Object.values(team.offers||{}).filter(o=>o.to===Number(me)||o.from===Number(me));
-    const sig=JSON.stringify([selected,held?.id,world.stage,world.fuses?.map(f=>f.taken),
-      peers.map(([id,q])=>[id,q.name,q.job,q.lives,q.eliminated,q.floor,q.botTask,q.items?.map(i=>[i.id,i.type]),team.orders?.[id]?.kind,team.orders?.[id]?.owner,team.waiting?.[id]?.key]),
+    const searched=searchedLocations(world);
+    const sig=JSON.stringify([searched,selected,held?.id,world.stage,world.fuses?.map(f=>f.taken),
+      peers.map(([id,q])=>[id,q.name,q.job,q.lives,Math.ceil(q.shield||0),q.eliminated,q.floor,q.botTask,q.items?.map(i=>[i.id,i.type]),team.orders?.[id]?.kind,team.orders?.[id]?.owner,team.waiting?.[id]?.key]),
       nearby,peers.filter(([slot,q])=>q.bot&&canTransfer(world,Number(slot),me)).map(([id])=>id),offers.map(o=>[o.id,o.from,o.to,o.itemId]),team.waiting?.[selected]?.label]);
     if(sig===previous)return;previous=sig;
     list.replaceChildren();details.replaceChildren();incoming.replaceChildren();
+    if(searched.length)details.append(element("small","ค้นแล้ว "+searched.length+" จุด · ห้อง "+[...new Set(searched.map(s=>s.room))].join(", "),"teamStatus"));
     for(const [id,q] of peers){
       const slot=Number(id),order=team.orders?.[id],waiting=team.waiting?.[id];
       const row=element("button",null,"teamMember");row.type="button";row.disabled=!!q.eliminated;
       row.setAttribute("aria-pressed",String(slot===selected));row.dataset.slot=id;
       row.append(element("strong",(q.bot?"AI · ":"")+q.name),
-        element("small",q.eliminated?"หมดชีวิต":(jobs[q.job]?.name||"")+" · ชั้น "+q.floor+" · "+(q.lives??0)+"♥"));
+        element("small",q.eliminated?"หมดชีวิต":(jobs[q.job]?.name||"")+" · ชั้น "+q.floor+" · "+(q.lives??0)+"♥"+(q.shield>0?" · เกราะ "+Math.ceil(q.shield)+" วิ":"")));
       const status=(waiting?waiting.label+(waiting.room?" · ห้อง "+waiting.room:""):"")|| (order?orderLabel[order.kind]+" · "+(world.players[order.owner]?.name||"ทีม"):q.botTask?.label||"กำลังเล่น");
       row.append(element("small",status,"teamStatus"));
       row.onclick=()=>{selected=slot;previous="";render();};
