@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as T from "three";
+import { newGame, step, stateFor } from "../src/game.js";
+import { animate, visualHuman } from "../src/actor-motion.js";
+import { actionAt, interact } from "../src/story.js";
+import { makeHuman, poseHuman } from "../src/human-models.js";
+import { makeGhostModel, poseGhost } from "../src/ghost-models.js";
+
+const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
+const jobs=["runner","medic","blind","guard"], ghosts=["warden","doll","blackout"];
+const inspect=(root,limit)=>{
+  let meshes=0,vertices=0;root.traverse(o=>{
+    assert(o.matrix.elements.every(Number.isFinite));
+    assert(o.position.toArray().every(Number.isFinite));
+    assert(o.rotation.toArray().slice(0,3).every(Number.isFinite));
+    if(!o.isMesh)return;
+    meshes++;vertices+=o.geometry.attributes.position.count;
+    assert.equal(o.geometry.attributes.tint.count,o.geometry.attributes.position.count);
+    assert(Object.values(mats).includes(o.material));
+  });
+  assert(meshes>10&&meshes<=limit,"mesh count "+meshes);
+  assert(vertices<100000,"vertex budget "+vertices);
+  const bounds=new T.Box3().setFromObject(root);
+  assert(bounds.min.toArray().every(Number.isFinite)&&bounds.max.toArray().every(Number.isFinite));
+  return bounds;
+};
+test("every playable human has independent articulations, finite poses, light and gear",()=>{
+  for(const job of jobs) {
+    const root=makeHuman(mats,job);
+    assert(root.getObjectByName("gear"));assert(root.getObjectByName("lamp"));
+    const original=root.position.clone();let signatures=new Set();
+    for(const action of ["","walk","run","look","toggle","pickup","note","fuse","key","panel","bell","case","radio","fax","water","pump","escape","skill","ward","drop","caught"]) {
+      const s={moving:action==="walk"?2.9:action==="run"?4.7:0,running:action==="run",skill:action==="skill",action,actionProgress:.5,pitch:action==="look"?.5:0,fear:action==="caught"?1:.1,hurt:action==="caught"?.75:0};
+      for(let i=0;i<12;i++)poseHuman(root,s,1/60,i/60);
+      root.updateMatrixWorld(true);
+      const bounds=inspect(root,70);
+      assert(bounds.min.y>-.13 && bounds.max.y<2.15,job+" height "+bounds.min.y+"–"+bounds.max.y);
+      const angles=[];root.traverse(o=>{if(o.isGroup)angles.push(...o.rotation.toArray().slice(0,3).map(x=>x.toFixed(3)));});signatures.add(angles.join(","));
+    }
+    assert(signatures.size>=8,job+" lacks meaningful state changes");
+    assert(root.position.equals(original),"animation moves gameplay root");
+  }
+});
+test("each ghost has unique animated rig, preserves root and finite bounds during pursuit and freeze",()=>{
+  for(const type of ghosts){
+    const root=makeGhostModel(mats,type);const signatures=[];
+    for(const state of [{moving:0},{moving:1.5},{moving:3,power:2},{moving:0,windup:.65},{frozen:true},{stun:2}]){
+      for(let i=0;i<16;i++)poseGhost(root,{...state,active:true,type,lookYaw:.4,lookPitch:.1},1/60,i/60);
+      root.updateMatrixWorld(true);
+      const bounds=inspect(root,45);assert(bounds.min.y>-.15&&bounds.max.y<2.6);
+      signatures.push(root.children.map(c=>c.rotation.toArray().slice(0,3).join(",")).join("/") + bounds.max.y.toFixed(3));
+    }
+    assert.equal(root.position.length(),0);assert(new Set(signatures).size>1);
+  }
+});
+test("motion and interaction cues are shared without changing quest or collision logic",()=>{
+  const g=newGame([0,1]),p=g.players[0];
+  const move={yaw:0,pitch:0,forward:1,right:0,light:true};
+  step(g,{0:move},.025);assert(p.motion>0);assert.equal(visualHuman(p).moving,p.motion);
+  step(g,{},.025);assert.equal(p.motion,0);
+  g.fuses[0].room=301;g.keyRoom=309;g.noteRooms=[302,304,306];g.wardRoom=307;g.evidenceRooms=[202,211];
+  Object.assign(p,{floor:3,x:-4.6,z:-2,pitch:0,yaw:0});
+  assert.equal(actionAt(g,p).kind,"toggle");interact(g,p);
+  assert.equal(p.animation.kind,"toggle");
+  interact(g,p);assert.equal(p.animation.kind,"fuse");
+  assert(g.fuses[0].taken);assert.equal(g.installed,0);
+  assert.equal(stateFor(g,1).players[0].animation.kind,"fuse");
+  animate(p,"caught");assert(visualHuman(p).hurt>0);
+  for(let i=0;i<80;i++)step(g,{},.025);
+  assert.equal(p.animation,null);assert.equal(visualHuman(p).hurt,0);
+});
+
+test("catch collapses and recovers at the floor; a frozen ghost keeps its whole pose",()=>{
+  for(const job of jobs){
+    const root=makeHuman(mats,job);
+    poseHuman(root,{moving:0},.1,0);
+    const idle=new T.Box3().setFromObject(root,true).max.y;
+    for(let i=0;i<16;i++)poseHuman(root,{action:"caught",actionProgress:.52,hurt:.65},.05,i*.05);
+    const crouched=new T.Box3().setFromObject(root,true);
+    assert(crouched.max.y<idle-.20,job);
+    assert(crouched.min.y>=-.025,job+" clips below floor");
+    for(let i=0;i<25;i++)poseHuman(root,{moving:0},.05,i*.05);
+    assert(new T.Box3().setFromObject(root,true).max.y>idle-.04,job);
+  }
+  for(const type of ghosts){
+    const root=makeGhostModel(mats,type);
+    poseGhost(root,{moving:2,windup:.4,active:true},.1,0);
+    const snapshot=()=>{const a=[];root.traverse(o=>a.push(...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray()));return a;};
+    const before=snapshot();
+    poseGhost(root,{moving:4,windup:.65,frozen:true,active:true},.1,1);
+    assert.deepEqual(snapshot(),before,type);
+  }
+});
