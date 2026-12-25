@@ -1,4 +1,5 @@
 import { desk, distance, sight } from "./floor.js";
+import { REACH } from "./reach.js";
 
 export const CONTROL_ROOM = 210;
 export const terminal = { ...desk(CONTROL_ROOM), floor: 2 };
@@ -15,7 +16,7 @@ export const feeds = [3, 2].flatMap((floor) => [
 
 export const watching = (p) => Number.isInteger(p?.camera) && !!feeds[p.camera];
 export const atTerminal = (game, p) => !!p?.job && !p.hidden && game.stage !== "search" &&
-  distance(p, terminal) < 2.1 && sight(p, terminal);
+  distance(p, terminal) < REACH.storage && sight(p, terminal);
 
 // Monitoring takes place in real time. The host keeps the viewer at the
 // console and ignores movement, gaze, drops and skills until they leave.
