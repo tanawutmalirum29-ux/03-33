@@ -340,6 +340,7 @@ select {
   min-width: 0;
   max-width: 100%;
   flex: 1;
+  font-size: 16px;
   text-transform: uppercase;
   text-align: center;
   letter-spacing: 0.15em;
@@ -357,7 +358,8 @@ select {
   text-align: center;
   background: #060c0b;
   padding: 18px 0;
-  user-select: text;
+  -webkit-user-select: none;
+  user-select: none;
 }
 #copy {
   font-size: 14px;

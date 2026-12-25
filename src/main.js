@@ -114,7 +114,7 @@ $("copy").onclick = async () => {
     await navigator.clipboard.writeText($("number").textContent);
     $("copy").textContent = "คัดลอกแล้ว";
   } catch {
-    $("copy").textContent = "เลือกรหัสด้านบนแล้วคัดลอก";
+    $("copy").textContent = "คัดลอกไม่สำเร็จ · กดใหม่หรือพิมพ์รหัสให้เพื่อน";
   }
 };
 function updateCount(n) {
