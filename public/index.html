@@ -112,13 +112,7 @@
   <path id="i-wide" d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/>
   <path id="i-pause" d="M9 5v14M15 5v14" stroke-width="3"/>
   <path id="i-map" d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/>
-  <path id="i-fuse" d="M5 14l9-9 5 5-9 9zM3 16l5 5m8-18 5 5M9 13l3 1-1-4 3 1"/>
-  <g id="i-key"><circle cx="16" cy="8" r="5.5"/><path d="M12 12 3 21m2-2 2 2m1-5 2 2M17 7h.1"/></g>
-  <g id="i-tape"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m6 19 2-4h8l2 4M9 10h6"/><circle cx="7" cy="10" r="2"/><circle cx="17" cy="10" r="2"/></g>
-  <g id="i-log"><rect x="5" y="2" width="15" height="20" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h7m-7 4h7m-7 4h4"/></g>
-  <g id="i-film"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M2 16h20M6 4v4m6-4v4m6-4v4M6 16v4m6-4v4m6-4v4M9 8v8m7-8v8"/></g>
   <path id="i-drop" d="M12 2v12m-5-5 5 5 5-5M4 14v6h16v-6"/>
-  <path id="i-ward" d="M6 2h12v20l-6-2-6 2zM9 6h6m-6 6 3-3 3 3-3 3zM12 7v2m0 6v2"/>
   <path id="digit3" d="M1 0H49L59 10V58L52 66L59 74V122L49 132H1V109H35V77H10V55H35V23H1Z"/>
   <filter id="wear" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency=".42 .67" numOctaves="3" stitchTiles="stitch"/>
@@ -161,7 +155,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.10.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.10.1</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -217,7 +211,7 @@
       <div id="slots" role="group" aria-label="ช่องของถือ 4 ช่อง"></div>
       <button type="button" id="drop"><b>G</b><svg aria-hidden="true"><use href="#i-drop"/></svg><span>ทิ้ง</span></button>
     </div>
-    <template id="slot"><button class="slot" type="button"><b aria-hidden="true"></b><img class="itemPortrait" alt="" hidden><svg class="itemFallback" viewBox="0 0 24 24" aria-hidden="true"><use/></svg><span class="itemLabel"></span><small class="chargeNumber" hidden></small><div class="chargeBar" hidden aria-hidden="true"><i></i></div></button></template>
+    <template id="slot"><button class="slot" type="button"><b aria-hidden="true"></b><img class="itemPortrait" alt="" hidden><small class="chargeNumber" hidden></small><div class="chargeBar" hidden aria-hidden="true"><i></i></div></button></template>
   </div>
   <div id="controls">
     <div><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง<br><b>M</b> แผนที่ &nbsp; <b>Esc</b> เมนู</div>

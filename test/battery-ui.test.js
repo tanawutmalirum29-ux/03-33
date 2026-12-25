@@ -34,3 +34,14 @@ test("all seven visual slot thumbnails are valid local WebP assets and offline b
     assert(bytes.length>500&&bytes.length<80000,"bounded portrait "+type);
   }
 });
+
+test("inventory slot uses only the sculpted portrait and battery, never the old vector icon",()=>{
+  const html=readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
+  const slot=html.match(/<template id="slot">([\s\S]*?)<\/template>/)[1];
+  assert.match(slot,/<img class="itemPortrait"/);
+  assert.doesNotMatch(slot,/<svg|<use|itemFallback|itemLabel/);
+  assert.match(slot,/chargeNumber/);
+  assert.match(slot,/chargeBar/);
+  const belt=readFileSync(new URL("../src/belt.js",import.meta.url),"utf8");
+  assert.doesNotMatch(belt,/itemFallback|querySelector\("use"\)|itemLabel/);
+});
