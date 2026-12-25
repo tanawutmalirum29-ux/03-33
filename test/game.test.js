@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { stairs, point, foot, TURN } from "../src/stairs.js";
-import { hideable } from "../src/storage.js";
+import { hideable, storageFor } from "../src/storage.js";
 import { lit, newGame, RULES, step } from "../src/game.js";
 import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms } from "../src/floor.js";
 import { wardCount } from "../src/inventory.js";
@@ -45,9 +45,10 @@ test("both wings can be completed with every assignment and the normal bot runni
       }
       assert.ok(distance(p, target) < 0.1, "could not reach " + x + "," + z + " after " + p.hits + " catches at " + p.x + "," + p.z);
     }
-    function use(kind) {
+    function use(kind, pitch = 0) {
+      p.pitch = pitch;
       assert.equal(actionAt(g, p)?.kind, kind);
-      act(g, { use: true });
+      act(g, { use: true, pitch });
     }
     function visit(room, kind) {
       const { wing, z, side } = room;
@@ -56,8 +57,9 @@ test("both wings can be completed with every assignment and the normal bot runni
       const cupboard = container && !hideable(room.number);
       walk(wing + side * (cupboard ? 4 : 4.55), z);
       if (cupboard) walk(wing + side * 4, z - 1.65);
-      if (container) use("toggle");
-      use(kind);
+      const pitch = container && storageFor(room.number) === "lowerDrawers" ? -1.15 : 0;
+      if (container) use("toggle", pitch);
+      use(kind, pitch);
       if (cupboard) walk(wing + side * 4, z);
       walk(wing, z);
     }
@@ -209,7 +211,7 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
     const cupboard = at.number && !hideable(at.number) && ![...bells, 205, 212].includes(at.number);
     Object.assign(p, { floor: at.floor || 3, x: at.side ? at.wing + at.side * (cupboard ? 4 : 4.6) : at.x,
       z: at.side ? at.z - (cupboard ? 1.65 : 0) : at.z > 0 ? south : north });
-    act(g, { use: true }, slot);
+    act(g, { use: true, pitch: storageFor(at.number) === "lowerDrawers" ? -1.15 : 0 }, slot);
   };
   for (const target of [panel, desk(g.keyRoom), desk(312), radio, exit]) {
     visit(0, target);

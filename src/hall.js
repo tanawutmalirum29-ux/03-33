@@ -55,22 +55,17 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
       }
       // Bed, table and barred window
       const x = side * 6.14;
-      box(x, 0.26, z, 1, 0.52, 1.5, "wood", 0xbeb19a);
-      box(x, 0.93, z, 1.1, 0.07, 1.6, "wood");
-      for (const end of sides) box(x, 0.71, z + end * 0.714, 1, 0.43, 0.08, "wood");
-      box(x - side * 0.52, 0.26, z, 0.07, 0.46, 1.38, "wood");
-      box(x - side * 0.56, 0.26, z, 0.075, 0.05, 0.25, "plain", 0x30261c);
+      const frame = lower ? "plain" : "wood", tint = lower ? 0x516461 : 0xc6ac91;
+      box(x + side * 0.46, 0.45, z, 0.08, 0.90, 1.42, frame, tint);
+      for (const h of [0.04, 0.47, 0.93]) box(x, h, z, 1.04, 0.07, 1.5, frame, tint);
+      for (const end of sides) box(x, 0.45, z + end * 0.714, 1, 0.9, 0.08, frame, tint);
       if (lower && wing) {
-        // Records office, steel filing cabinets with paper labels.
+        // The moving steel trays and their labels are built with the props.
         for (let i = 0; i < 3; i++) {
           const bx = side * (4.68 + 0.87 * i);
-          box(bx, 0.96, z + 2.08, 0.84, 1.92, 1.16, "plain", 0x526563);
-          for (let j = 0; j < 4; j++) {
-            const y = 0.26 + j * 0.46;
-            box(bx, y, z + 1.46, 0.76, 0.42, 0.08, "plain", 0x97a398);
-            box(bx, y + 0.06, z + 1.41, 0.28, 0.09, 0.03, "plain", 0xe9dabb);
-            box(bx, y - 0.04, z + 1.39, 0.22, 0.04, 0.08, "plain", 0x1a1d1b);
-          }
+          box(bx, 0.96, z + 2.59, 0.84, 1.92, 0.14, "plain", 0x243130);
+          for (const end of sides) box(bx + end * 0.4, 0.96, z + 2.08, 0.04, 1.92, 1.16, "plain", 0x526563);
+          for (let j = 0; j <= 4; j++) box(bx, 0.04 + j * 0.46, z + 2.08, 0.8, 0.04, 1.16, "plain", 0x526563);
         }
       } else if (lower) {
         // Infirmary cots, tubular rails and an IV bag.

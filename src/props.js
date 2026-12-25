@@ -1,6 +1,7 @@
 import * as T from "three";
+import { CONTROL_ROOM } from "./cameras.js";
 import { paintItem } from "./loot.js";
-import { hideable, locker, occupied, opened, storageFor } from "./storage.js";
+import { fileDrawers, hideable, locker, occupied, opened, storageFor } from "./storage.js";
 import { bells, desk, panel, radio, roomsOn, rows } from "./floor.js";
 import { lowerStory, noteDesk, records, valves, wardDesk } from "./story.js";
 
@@ -28,13 +29,19 @@ export function buildProps(scene, build, glow, sign, floor) {
   const searchLabel = sign("ค้น", "#83431c", "#ffda92", true);
   const containers = rooms.map((room) => {
     const { number } = room, at = locker(number);
-    const drawer = prop((b) => {
-      b.box(0, 0, 0, 1.34, 0.34, 0.07, "wood", 0xc8ae91);
-      b.box(0, -0.15, -0.34, 1.3, 0.03, 0.66, "wood");
-      for (const dx of [-0.63, 0.63]) b.box(dx, 0, -0.34, 0.045, 0.29, 0.63, "wood");
-      b.box(0, 0, 0.058, 0.32, 0.047, 0.07, "neon", 0xd6a968);
+    const drawers = ["drawers", "lowerDrawers"].map((type, low) => {
+      const obj = prop((b) => {
+        const steel = floor === 2;
+        const mat = steel ? "plain" : "wood";
+        b.box(0, 0, 0, 1.335, 0.35, 0.07, mat, steel ? 0x87a59e : 0xc8ae91);
+        b.box(0, -0.15, -0.34, 1.3, 0.03, 0.66, mat);
+        for (const dx of [-0.63, 0.63]) b.box(dx, 0, -0.34, 0.045, 0.29, 0.63, mat);
+        b.box(0, 0, 0.058, steel ? 0.49 : 0.32, 0.047, 0.07, "neon", steel ? 0xbeede0 : 0xd6a968);
+        if (steel) b.box(-0.47, 0.047, 0.039, 0.21, 0.089, 0.016, "plain", 0xe4d6b6);
+      });
+      place(obj, room, low ? 0.255 : 0.69);
+      return { obj, type, slide: 0, travel: low ? 0.61 : 0.43 };
     });
-    place(drawer, room, 0.71);
     const doors = [-1, 1].map((side) => {
       const door = prop((b) => {
         const x = -side * 0.37;
@@ -51,16 +58,17 @@ export function buildProps(scene, build, glow, sign, floor) {
       b.part(new T.PlaneGeometry(0.65, 0.23), 0, 0, 0, hideable(number) ? hideLabel : searchLabel);
     });
     tag.position.set(at.x, 2.08, at.z + 0.34);
-    return { room, doors, drawer, slide: 0, swing: 0 };
+    return { room, doors, drawers, swing: 0 };
   });
   function reveal(obj, game, room, float) {
     const type = storageFor(room.number);
     obj.visible = opened(game, type, room.number);
     if (!obj.visible) return;
-    if (type === "drawers") {
-      place(obj, room, 0.98 + float);
-      obj.position.x -= room.side * 0.79;
-      obj.scale.setScalar(0.68);
+    if (type !== "cupboards") {
+      const low = type === "lowerDrawers";
+      place(obj, room, (low ? 0.52 : 0.97) + float);
+      obj.position.x -= room.side * (low ? 1.04 : 0.79);
+      obj.scale.setScalar(low ? 0.59 : 0.68);
     } else {
       const at = locker(room.number);
       obj.position.set(at.x, 1.37 + float, at.z + 0.14);
@@ -76,19 +84,41 @@ export function buildProps(scene, build, glow, sign, floor) {
     lastTime = game ? t : 0;
     if (!game) return;
     for (const c of containers) {
-      const { room, drawer, doors } = c;
+      const { room, drawers, doors } = c;
       const n = room.number;
       // A ghost looking down the corridor sees identical wardrobe doors.
       const swing = hideable(n) ? (!hunting && occupied(game, n) ? 0 : 0.18) : opened(game, "cupboards", n) ? 1.48 : 0;
       c.swing += (swing - c.swing) * k;
       doors[0].rotation.y = -c.swing;
       doors[1].rotation.y = c.swing;
-      c.slide += (Number(opened(game, "drawers", n)) - c.slide) * k;
-      drawer.position.x = room.x - room.side * (0.52 + 0.44 * c.slide);
+      for (const tray of drawers) {
+        tray.slide += (Number(opened(game, tray.type, n)) - tray.slide) * k;
+        tray.obj.position.x = room.x - room.side * (0.52 + tray.travel * tray.slide);
+      }
     }
-    updateItems(game, t);
+    updateItems(game, t, k);
   }
   function lowerItems() {
+    // The 72 filing drawers share one geometry and one material.
+    const template = prop((b) => {
+      b.box(0, 0, 0, 0.755, 0.409, 0.08, "plain", 0x97a398);
+      b.box(0, 0.06, -0.05, 0.28, 0.09, 0.03, "plain", 0xe9dabb);
+      b.box(0, -0.04, -0.07, 0.22, 0.04, 0.08, "plain", 0x1a1d1b);
+      b.box(0, -0.18, 0.32, 0.73, 0.042, 0.62, "plain", 0x3e5352);
+      for (const side of [-1, 1]) b.box(side * 0.35, -0.01, 0.32, 0.028, 0.35, 0.62, "plain", 0x657571);
+    });
+    group.remove(template);
+    const files = fileDrawers.map((file) => {
+      const obj = template.clone();
+      group.add(obj);
+      obj.position.set(file.x, file.y, file.z);
+      return { file, obj, slide: 0 };
+    });
+    const tabs = Array.from({ length: files.length / 12 }, () => prop((b) =>
+      b.box(0, 0, 0, 0.20, 0.079, 0.009, "neon", 0xffad4a)));
+    const ward = itemModel("ward");
+    ward.rotation.y = Math.PI;
+    ward.scale.setScalar(0.62);
     const paper = (color, label) => prop((b, obj) => {
       b.box(0, 0, 0, 0.4, 0.46, 0.07, "plain", color);
       b.part(new T.PlaneGeometry(0.36, 0.14), 0, 0.05, 0.041, sign(label, "#313b39", "#f2ebd7", true));
@@ -114,8 +144,21 @@ export function buildProps(scene, build, glow, sign, floor) {
     });
     const display = glow(group,panel.x,1.5,panel.z+0.63,2,1.5,0xffd388,0.55);
     const fax = glow(group,radio.x,1.67,radio.z-0.42,2,1.6,0xffc955,0.65);
-    return (game,t) => {
+    return (game, t, k) => {
       const bob = 0.036 * Math.sin(t*3);
+      for (const tray of files) {
+        const { file, obj } = tray;
+        const open = opened(game, "files", file.number, file.index);
+        tray.slide += (Number(open) - tray.slide) * k;
+        obj.position.z = file.z - 0.51 * tray.slide;
+        const room = file.number - 207;
+        if (game.markedFiles[room] !== file.index) continue;
+        tabs[room].position.set(file.x, file.y + 0.06, obj.position.z - 0.07);
+        if (file.number === CONTROL_ROOM) {
+          ward.visible = open && !game.fileWardTaken;
+          ward.position.set(file.x, file.y + 0.24 + bob, obj.position.z + 0.12);
+        }
+      }
       pages.forEach((item,i) => {
         reveal(item,game,desk(records[i]),bob);
         if (game.notes[i+3]) item.visible = false;

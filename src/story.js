@@ -1,3 +1,4 @@
+import { CONTROL_ROOM, atTerminal, watching } from "./cameras.js";
 import { addItem, carrying, full, itemTypes, nearbyDrop, pickUpDrop } from "./inventory.js";
 import { containerAt, opened, storageFor, useStorage } from "./storage.js";
 import { bells, desk, distance, exit, panel, radio, rows, sight } from "./floor.js";
@@ -109,6 +110,7 @@ export function ending(game) {
 
 // The same context drives the visible prompt, suggested slot and host action.
 export function actionAt(game, player) {
+  if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
   let action = sceneryAction(game, player);
   const drop = nearbyDrop(game, player);
@@ -119,6 +121,14 @@ export function actionAt(game, player) {
     return { kind: "locked", text: "ของเต็ม 4 ช่อง · เลือกของแล้วกดทิ้ง" };
   return action;
 }
+
+const fileMemos = {
+  207: "สำเนาฟิล์มอยู่ที่ 209 หรือ 211",
+  208: "ยามกะดึกเฝ้าจอห้อง 210",
+  209: "กล้องเห็นแม่วิ่งกลับขึ้นบันได",
+  211: "คนสั่งล็อกประตูอยู่ในเทป",
+  212: "วาล์วอีกฝั่งอยู่ห้อง 205",
+};
 
 function sceneryAction(game, player) {
   const near = (p) => distance(p, player) < 2.1 && sight(player, p);
@@ -148,9 +158,20 @@ function sceneryAction(game, player) {
   if (near(exit)) return stage === "exit" ? { kind: "escape", text: "เปิดประตูหนีไฟ" } : locked("ประตูร้อนจัด ต้องเปิดปั๊มดับเพลิง");
   const container = containerAt(game, player);
   if (!container || container.kind) return container;
-  const { number, type } = container;
+  const { number, type, index } = container;
+  const open = opened(game, type, number, index);
+  if (type === "files") {
+    const marked = open && game.markedFiles[number - 207] === index;
+    if (marked && number === CONTROL_ROOM && !game.fileWardTaken)
+      return { kind: "ward", file: true, text: "เก็บยันต์จากตู้แฟ้ม" };
+    const label = "ลิ้นชักตู้แฟ้ม " + (1 + Math.floor(index / 4)) + " · ช่อง " + (4 - index % 4);
+    const text = marked && fileMemos[number] ? "ปิด · " + fileMemos[number] : (open ? "ปิด" : "เปิด") + label;
+    return { kind: "toggle", type, number, index, text };
+  }
   // Look down to reach the drawer underneath a bell or the locked tape box.
   if (type === "drawers" && player.pitch > -0.43) {
+    if (number === CONTROL_ROOM) return atTerminal(game, player)
+      ? { kind: "camera", text: "ดูกล้องวงจรปิด" } : locked("กล้องไม่มีไฟ · คืนไฟที่ชั้น 3");
     if (valves.includes(number)) {
       const i = valves.indexOf(number);
       if (game.water[i]) return locked("วาล์วเปิดแล้ว");
@@ -164,8 +185,7 @@ function sceneryAction(game, player) {
       return { kind: "bell", room: number, text: "กดกริ่งห้อง " + number };
     }
   }
-  const open = opened(game, type, number);
-  const name = type === "drawers" ? "ลิ้นชัก" : "ตู้เก็บของ";
+  const name = type === "cupboards" ? "ตู้เก็บของ" : type === "drawers" ? "ลิ้นชักบน" : "ลิ้นชักล่าง";
   if (type === storageFor(number)) {
     if (number === game.keyRoom && ["search", "bells"].includes(stage)) return locked("กดกริ่งให้ครบก่อน");
     if (open) {
@@ -186,8 +206,9 @@ function sceneryAction(game, player) {
       if (number === game.keyRoom && stage === "key") return { kind: "key", text: "เก็บกุญแจ" };
     }
   }
-  const hint = type === "drawers" && storageFor(number) === "cupboards" && !opened(game, "cupboards", number)
-    ? "ลองดูตู้ป้ายทอง" : "ว่าง";
+  const other = storageFor(number);
+  const hint = type === other || opened(game, other, number) ? "ว่าง" :
+    other === "cupboards" ? "ลองดูตู้ป้ายทอง" : other === "lowerDrawers" ? "ลองดูลิ้นชักล่าง" : "ลองดูลิ้นชักบน";
   return { kind: "toggle", type, number, text: open ? "ปิด" + name + " · " + hint : "เปิด" + name };
 }
 
@@ -197,6 +218,13 @@ export function interact(game, player, request = true) {
   if (!action || (request !== true && request !== action.id)) return;
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {
+    case "camera":
+      player.camera = 0;
+      player.light = false;
+      break;
+    case "stopCamera":
+      player.camera = null;
+      break;
     case "pickup":
       pickUpDrop(game, player, action.id);
       break;
@@ -228,7 +256,8 @@ export function interact(game, player, request = true) {
       game.notes[action.i] = true;
       break;
     case "ward":
-      game.wardTaken = true;
+      if (action.file) game.fileWardTaken = true;
+      else game.wardTaken = true;
       addItem(game, "ward", player);
       break;
     case "panel":

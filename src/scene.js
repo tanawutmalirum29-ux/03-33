@@ -1,3 +1,5 @@
+import { buildSecurity } from "./security-models.js";
+import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
 import { carrying } from "./inventory.js";
 import { createVision } from "./vision.js";
@@ -124,6 +126,7 @@ export function createScene(canvas) {
     level.add(props);
     floors.set(number, { level, sections, props, update: buildProps(props, build, glow, sign, number) });
   }
+  const security = buildSecurity(scene, build, sign, glow);
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(scene, build, sign, glow);
   function showFloor(self, game, t, hunting) {
@@ -137,6 +140,7 @@ export function createScene(canvas) {
       f.props.visible = id === current;
       if (f.props.visible) f.update(game,t,hunting);
     }
+    security(game);
     gates(game);
     drops(game, self, t);
   }
@@ -195,16 +199,24 @@ export function createScene(canvas) {
     u.time.value = t;
     const g = game?.ghost;
     const hunting = g?.slot === me;
-    const self = hunting ? g : game?.players[me];
-    const blind = self?.job === "blind";
+    const player = hunting ? g : game?.players[me];
+    const blind = player?.job === "blind";
+    const feed = watching(player) && feeds[player.camera];
+    // Reuse one renderer. The active lens sees the actual scene and actors,
+    // while the simulation leaves the observer standing at the terminal.
+    const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
+    canvas.classList.toggle("surveillance", !!feed);
     canvas.classList.toggle("blind", blind);
     showFloor(self,game,t,hunting);
     vision.update(self);
-    u.exposure.value = view.exposure * (hunting ? 1.55 : 1);
-    u.lamp.value = self && !self.hidden && !hunting && view.light && carrying(self, "light") && !dark(g,self) ? 1 : 0;
+    u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.55 : 1);
+    u.lamp.value = self && !feed && !self.hidden && !hunting && view.light && carrying(self, "light") && !dark(g,self) ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = game && game.stage !== "search" ? 1 : 0;
-    if (self) {
+    if (feed) {
+      camera.position.set(feed.x, height(feed) + feed.y, feed.z);
+      camera.rotation.set(feed.pitch, feed.yaw, 0, "YXZ");
+    } else if (self) {
       camera.position.set(self.x, height(self) + 1.57 + 0.029 * Math.sin(view.bob), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {

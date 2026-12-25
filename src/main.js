@@ -1,3 +1,4 @@
+import { feeds, watching } from "./cameras.js";
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
 import { jobs, ghosts, skillOf, dark, detected } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
@@ -57,6 +58,7 @@ const active = () => game && !paused && !finished;
 const hunting = () => game.ghost.slot === me;
 const hiding = () => !!game?.players[me]?.hidden;
 const actor = () => hunting() ? game.ghost : game.players[me];
+const monitoring = () => !!game && watching(actor());
 const immobilised = () => hunting() && (game.ghost.frozen || game.ghost.stun || game.ghost.delay);
 const turned = () => document.documentElement.classList.contains("turned");
 const hosting = () => !lobby || lobby.host;
@@ -262,6 +264,7 @@ function openLobby(host, code) {
           msg.input.use ||= inputs[slot]?.use;
           msg.input.ward ||= inputs[slot]?.ward;
           msg.input.drop ||= inputs[slot]?.drop;
+          msg.input.channel ||= inputs[slot]?.channel;
           msg.input.skill ||= inputs[slot]?.skill;
           inputs[slot] = msg.input;
         }
@@ -312,7 +315,7 @@ function begin(world, slot) {
   $("use").textContent = "ใช้";
   paused = finished = false;
   $("torch").setAttribute("aria-pressed", String(view.light));
-  events = { items: ghost ? [] : game.players[me].items.slice(), installed: 0, sent: 0, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, drawers: 0, cupboards: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0 };
+  events = { items: ghost ? [] : game.players[me].items.slice(), installed: 0, sent: 0, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, storageMoves: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0 };
   if (!ghost) belt.choose(game.players[me], 0);
   $("home").hidden = true;
   $("hud").hidden = false;
@@ -380,7 +383,7 @@ function lock() {
   }
 }
 function rotate(x, y) {
-  if (immobilised()) return;
+  if (immobilised() || monitoring()) return;
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
@@ -402,7 +405,7 @@ function useWard() {
 }
 function useItem() {
   if (!active() || immobilised()) return;
-  if (hunting()) {
+  if (hunting() || monitoring()) {
     use = true;
     return;
   }
@@ -423,23 +426,31 @@ function useSkill() {
     return notice("ยังตรวจไม่พบผีชั้นนี้", 1400);
   skill = true;
 }
-let skill = false, use = false, drop = false,
+let skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
   moveId = null;
 function clearControls() {
   keys.clear();
-  use = ward = skill = drop = false;
+  use = ward = skill = drop = channel = false;
   look = null;
   moveId = null;
   Object.assign(stick, { right: 0, forward: 0, run: false });
   $("stick").firstElementChild.style.transform = "";
 }
 window.addEventListener("wheel", (e) => {
-  if (active() && !hunting() && !hiding() && !e.ctrlKey && !e.metaKey && e.deltaY)
+  if (active() && !monitoring() && !hunting() && !hiding() && !e.ctrlKey && !e.metaKey && e.deltaY)
     belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
+  if (active() && monitoring()) {
+    if (e.repeat) return;
+    if (e.code === "KeyA" || e.code === "ArrowLeft") channel = -1;
+    if (e.code === "KeyD" || e.code === "ArrowRight") channel = 1;
+    if (e.code === "KeyE" || e.code === "Escape") use = true;
+    if (e.code === "KeyP") pause();
+    return;
+  }
   if (e.code === "KeyM" && !e.repeat && game && !finished) return paused ? resume() : pause();
   if (!active()) return;
   keys.add(e.code);
@@ -507,6 +518,9 @@ pad.onpointerup = pad.onpointercancel = () => {
 $("use").onpointerdown = useItem;
 $("skill").onclick = useSkill;
 $("drop").onclick = dropSelected;
+$("prevFeed").onclick = () => channel = -1;
+$("nextFeed").onclick = () => channel = 1;
+$("leaveFeed").onclick = useItem;
 $("torch").onclick = toggle;
 
 function checkEvents() {
@@ -578,7 +592,7 @@ function checkEvents() {
     sound("pickup");
     notice("เก็บ" + itemTypes[recovered.type].name + "แล้ว", 1200);
   }
-  if (p && (events.drawers !== game.drawers || events.cupboards !== game.cupboards)) sound("drawer");
+  if (p && events.storageMoves !== game.storageMoves) sound("drawer");
   // The occupant hears footsteps only while the main ghost actually moves nearby.
   let lastStep;
   if (p?.hidden && g.active && !g.delay && distance(p, g) < 7) {
@@ -588,7 +602,7 @@ function checkEvents() {
       lastStep = { x: g.x, z: g.z };
     }
   }
-  events = { items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, drawers: game.drawers, cupboards: game.cupboards,
+  events = { items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun };
 }
@@ -602,6 +616,17 @@ function refreshHUD() {
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
   const self = actor(), task = mission(game,self), ability = skillOf(self);
+  const live = watching(self);
+  if ($("monitor").hidden === live) clearControls();
+  $("monitor").hidden = !live;
+  $("hud").classList.toggle("monitoring", live);
+  if (live) {
+    const feed = feeds[self.camera];
+    $("feedName").textContent = "ชั้น " + feed.floor + " · " + feed.name;
+    $("feedCount").textContent = "CAM 0" + (self.camera + 1) + " / " + feeds.length;
+    $("feedWarning").textContent = g.windup && g.victim === String(me) ? "ผีกำลังจับคุณ!" : "ตัวคุณยังอยู่ที่ห้อง 210";
+    return;
+  }
   $("place").textContent = stairLabel(self) || "ชั้น " + self.floor + " · " + locationLabel(self);
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden;
@@ -685,7 +710,10 @@ function update(now, dt) {
   if (immobilised()) {
     view.yaw = game.ghost.yaw - Math.PI;
     view.pitch = game.ghost.pitch;
-  } else view.yaw += (held("ArrowLeft") - held("ArrowRight")) * dt * 2.1;
+  } else if (!monitoring()) {
+    view.yaw += (held("ArrowLeft") - held("ArrowRight")) * dt * 2.1;
+    view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, -1.24, 1.24);
+  }
   if (hiding()) {
     view.yaw = clamp(view.yaw, Math.PI - 0.8, Math.PI + 0.8);
     view.pitch = clamp(view.pitch, -0.35, 0.35);
@@ -694,7 +722,7 @@ function update(now, dt) {
     yaw: view.yaw,
     pitch: view.pitch,
     light: view.light,
-    use, ward, skill, drop,
+    use, ward, skill, drop, channel,
     forward: held("KeyW") - held("KeyS") + stick.forward,
     right: held("KeyD") - held("KeyA") + stick.right,
     run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
@@ -704,7 +732,7 @@ function update(now, dt) {
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
     inputs[0] = input;
-    use = ward = skill = drop = false;
+    use = ward = skill = drop = channel = false;
     let remain = dt;
     while (remain > 0) {
       step(game, inputs, Math.min(0.025, remain));
@@ -717,9 +745,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (now - lastSend > 50 || use || ward || skill || drop) {
+    if (now - lastSend > 50 || use || ward || skill || drop || channel) {
       lobby.send({ type: "input", input });
-      use = ward = skill = drop = false;
+      use = ward = skill = drop = channel = false;
       lastSend = now;
     }
     follow(dt);

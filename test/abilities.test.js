@@ -176,7 +176,7 @@ test("a bot changes levels by a staircase, and containers on different levels do
   Object.assign(p,{x:-4.6,z:-2});
   Object.assign(q,{x:-4.6,z:-2,floor:2});
   act(game,{ use:true });
-  assert.equal(actionAt(game,q).text,"เปิดลิ้นชัก");
+  assert.equal(actionAt(game,q).text,"เปิดลิ้นชักบน");
   p.floor=2;
   Object.assign(g,{active:true,x:0,z:-6});
   wait(game,1);

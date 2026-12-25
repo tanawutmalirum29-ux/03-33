@@ -1,3 +1,4 @@
+import { CONTROL_ROOM, feeds } from "./cameras.js";
 import { itemTypes } from "./inventory.js";
 import { stairs } from "./stairs.js";
 import { detected } from "./abilities.js";
@@ -33,7 +34,7 @@ function drawPlan(floor) {
     });
     svg("text", { x: x + dx / 2, y: y - 12 }, number);
     const hide = hideable(number);
-    svg("text", { x: x + dx / 2, y: y + 21, class: hide ? "planHide" : "planStore" }, hide ? "หลบ" : "ค้น");
+    svg("text", { x: x + dx / 2, y: y + 21, class: hide ? "planHide" : "planStore" }, number === CONTROL_ROOM ? "กล้อง" : hide ? "หลบ" : "ค้น");
   }
   for (const [index, wing] of wings.entries()) {
     svg("text", { x: X(wing), y: Y(north) + 5, class: "planWing" }, index ? "B" : "A");
@@ -50,6 +51,12 @@ function drawPlan(floor) {
   svg("text", { x: 324, y: 36, class: "planWing" }, "↑ N");
   for (let i = 0; i < 5; i++) svg("circle", { id: "friend" + i, r: 4, class: "ally" });
   svg("circle", { id: "signal", r: 7, fill: "#ff4f2c", stroke: "white", "stroke-width": 1.8 });
+  for (const [i, cam] of feeds.entries()) {
+    if (cam.floor !== floor) continue;
+    const mark = svg("path", { d: "M-4 3V-3L0-6L4-3V3Z", fill: "#89c8b2",
+      transform: "translate(" + X(cam.x) + " " + Y(cam.z) + ") rotate(" + -cam.yaw * 180 / Math.PI + ")" });
+    mark.append(svg("title", {}, "CAM 0" + (i + 1) + " · " + cam.name));
+  }
   svg("g", { id: "groundItems" });
   svg("path", { id: "you", d: "M0 -11 8 8 0 5 -8 8Z" });
 }

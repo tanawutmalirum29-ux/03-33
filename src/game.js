@@ -1,9 +1,10 @@
+import { updateCamera, watching } from "./cameras.js";
 import { addItem, carrying, dropItem, spendWard, wardCount } from "./inventory.js";
 import { activate, boost, dark, ghosts, jobs, tickPower } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { BASE_SPEED, pursue } from "./hunt.js";
-import { updateHiding } from "./storage.js";
+import { storageState, updateHiding } from "./storage.js";
 import { fuseCount, interact, scenario, story } from "./story.js";
 
 // Seconds and metres. A fully alerted bot is still slower than a walking survivor.
@@ -26,12 +27,12 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
         ...spawn(slot), floor: 3,
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
         yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, items: [],
-        hidden: 0, hideTime: 0, quiet: 0, cooldown: 0, ejections: 0,
+        camera: null, hidden: 0, hideTime: 0, quiet: 0, cooldown: 0, ejections: 0,
       };
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, scan: 0, scanFloor: 0, seconds: RULES.seconds, result: "", drawers: 0, cupboards: 0, ...story(),
+    players, scan: 0, scanFloor: 0, seconds: RULES.seconds, result: "", ...storageState(), ...story(),
     ghost: {
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
@@ -81,7 +82,7 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
 }
 
 export function lit(p, ghost) {
-  if (p.hidden || !together(p, ghost) || dark(ghost, p)) return false;
+  if (p.hidden || watching(p) || !together(p, ghost) || dark(ghost, p)) return false;
   const gaze = ghost.type === "doll";
   if (!gaze && !p.light) return false;
   const d = distance(p, ghost);
@@ -135,7 +136,7 @@ function haunt(game, inputs, dt) {
     const [slot, target] = victim;
     target.hits++;
     g.catches++;
-    Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0 });
+    Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0, camera: null });
     game.seconds -= RULES.penalty;
     Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0 });
     return;
@@ -158,7 +159,8 @@ export function step(game, inputs, dt) {
     player.running = false;
     const input = inputs[slot];
     tickPower(player, dt);
-    if (updateHiding(player, input, dt) || !input) continue;
+    if (updateCamera(game, player, input) || updateHiding(player, input, dt) || !input) continue;
+    input.channel = false;
     if (input.skill) {
       input.skill = false;
       activate(game, player);

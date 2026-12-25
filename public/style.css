@@ -1424,3 +1424,37 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   #skill { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+
+/* A single live view replaces the normal view. No camera texture is rendered in the background. */
+#world.surveillance:not(.blind) { filter: grayscale(.7) sepia(.3) hue-rotate(112deg) contrast(1.08); }
+#hud.monitoring > :not(#monitor, #timer, #notice) { display: none !important; }
+#monitor {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 54px 10px #000b;
+  background: repeating-linear-gradient(transparent 0 3px, #030c0a24 3px 4px);
+  color: #d6fff0;
+}
+#feedStatus, .feedControls, #feedWarning {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #021110dc;
+  border: 1px solid #a2e7d856;
+}
+#feedStatus { top: var(--top); left: var(--gutter); }
+#feedStatus .rec { font: 700 14px var(--mono); color: #ff8367; }
+#feedWarning { top: var(--top); right: var(--gutter); color: #ffdeae; font-size: 14px; }
+.feedControls { bottom: var(--bottom); left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.feedControls button { gap: 10px; border-color: #a2e7d873; }
+#feedCount { font: bold 16px var(--mono); }
+#leaveFeed { color: #ffc1b2; background: #49211e; }
+@media (pointer:coarse) { .feedControls kbd { display: none; } }
+@media (max-height: 560px), (max-width: 850px) {
+  #feedStatus { align-items: start; flex-direction: column; gap: 2px; font-size: 13px; }
+  #feedWarning { padding: 5px; font-size: 12px; }
+  .feedControls { padding: 5px; gap: 7px; }
+  .feedControls button { font-size: 14px; min-height: 40px; padding: 4px 12px; }
+}

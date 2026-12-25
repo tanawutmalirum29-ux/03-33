@@ -60,7 +60,7 @@ export function createVision(scene, camera, u) {
     group.position.y = self?.floor === 2 ? -3.8 : 0;
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
-    cane.visible = blind && !self.hidden;
+    cane.visible = blind && !self.hidden && self.camera == null;
     const strike = pulse ? Math.max(0,1 - (ECHO.duration - self.power) * 2.8) : 0;
     cane.position.set(0.29,-0.29 - strike*0.09,-0.69);
     cane.rotation.set(1.11 - strike * 0.42,0.24,-0.57);

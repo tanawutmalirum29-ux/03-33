@@ -6,7 +6,7 @@ import { newGame, removePlayer, step } from "../src/game.js";
 import { actionAt, interact, mission, scenario } from "../src/story.js";
 import { clear, desk, north, panel, radio, sight, south } from "../src/floor.js";
 import { foot, height, point, stairs, TURN } from "../src/stairs.js";
-import { hideable } from "../src/storage.js";
+import { hideable, storageFor } from "../src/storage.js";
 
 const types = (p) => p.items.map((item) => item.type);
 
@@ -15,7 +15,7 @@ function collect(g, player, number) {
   const cupboard = !hideable(number);
   Object.assign(player, {
     x: wing + side * (cupboard ? 4 : 4.6), z: z - (cupboard ? 1.65 : 0),
-    floor: Math.floor(number / 100), pitch: -0.6,
+    floor: Math.floor(number / 100), pitch: storageFor(number) === "lowerDrawers" ? -1.15 : -0.6,
   });
   assert.equal(actionAt(g,player)?.kind, "toggle");
   interact(g,player);
