@@ -12,7 +12,7 @@ const iron=0x3b3835, brass=0xb29b61, keyEdge=0x77633c;
 // vertices per face to build real angular cloth/cheek planes, and give each
 // face restrained baked color variation. Sequential indices allow batching
 // with existing indexed meshes and all shared Three.js materials.
-function form(p,rings,color,{
+export function form(p,rings,color,{
   segments=24,fold=0,seed=1,facets=true,deform=null,shade=null,mat="plain"
 }={}){
   const points=[],uv=[],indices=[];
@@ -47,7 +47,7 @@ function form(p,rings,color,{
   p.part(geo,0,0,0,color,mat);
 }
 
-function panel(p,points,color){
+export function panel(p,points,color){
   // Flat tailored collar, draped placket or sculpted nose plane. Winding
   // faces the front of the model (+Z) for both left and right panels.
   const pos=[],uv=[];

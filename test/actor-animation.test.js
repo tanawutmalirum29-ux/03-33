@@ -123,3 +123,34 @@ test("new Warden is a complete articulated faceted model, with gravity-aligned k
   root.updateMatrixWorld(true);
   assert(root.position.equals(new T.Vector3()));
 });
+
+test("haunted nurse has two dark sewn 3D buttons, an original ceramic rig and exact gaze freeze",()=>{
+  const root=makeGhostModel(mats,"doll"),rig=root.userData.rig;
+  assert.equal(rig.buttons.length,2);
+  for(const side of ["L","R"]){
+    const eye=root.getObjectByName("eye.button."+side);
+    assert(eye && eye.parent===rig.head);
+    const mesh=eye.children.find(o=>o.isMesh);
+    assert(mesh && mesh.material===mats.plain);
+    const tint=mesh.geometry.attributes.tint.array;
+    assert(tint.some(v=>v<.1) && tint.some(v=>v>.65),"black button holes and pale stitches");
+    assert(mesh.geometry.index.count>150,"actual dimensional button geometry");
+  }
+  assert.equal(rig.syringe.parent,rig.arms[0].wrist);
+  assert(rig.legs.every(l=>l.knee.parent===l.hip));
+  let meshes=0,tri=0,vertices=0;
+  root.traverse(o=>{if(o.isMesh){meshes++;tri+=o.geometry.index.count/3;vertices+=o.geometry.attributes.position.count;}});
+  assert.equal(meshes,21);
+  assert(tri<25000&&vertices<30000,"maintain mobile geometry budget");
+  const rolls=new Set();
+  for(let i=0;i<100;i++){
+    poseGhost(root,{active:true,moving:i<50?0:3,windup:i>75?.55:0},.05,i*.05);
+    rolls.add(rig.head.rotation.z.toFixed(2));
+  }
+  assert(rolls.size>=5,"visible intermittent puppet head motion");
+  const snapshot=()=>{const a=[];root.traverse(o=>a.push(...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray()));return a;};
+  const frozen=snapshot();poseGhost(root,{active:true,frozen:true,moving:4,windup:.65},.1,20);
+  assert.deepEqual(snapshot(),frozen);
+  root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root,true);
+  assert(bounds.min.y>-.15&&bounds.max.y<2.25);
+});
