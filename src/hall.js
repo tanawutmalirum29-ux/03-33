@@ -1,6 +1,7 @@
 import * as T from "three";
 import { exit, north, panel, radio, rows, sides, south, wings } from "./floor.js";
 import { hideable } from "./storage.js";
+import { CONTROL_ROOM } from "./cameras.js";
 import { random } from "./materials.js";
 
 const PI = Math.PI;
@@ -115,22 +116,35 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
         for (let i = 0; i < 7; i++)
           box(4.8 + random(), 0.73 + 0.006 * i, z + 1.7 + random() * 0.61, 0.28, 0.006, 0.36, "plain", 0xeee4bf, i * 0.4);
       }
-      box(side * 6.96, 1.96, z, 0.06, 1.92, 2.9, "neon", wing ? 0x422f36 : 0x315973);
-      for (let k = -4; k <= 4; k++) box(side * 6.88, 1.95, z + k * 0.35, 0.08, 2, 0.04, "plain", 0x151817);
-      for (const y of [1, 1.98, 2.92]) box(side * 6.88, y, z, 0.15, 0.07, 2.97, "plain", 0x201a16);
-      for (const e of sides)
-        for (let k = 0; k < 6; k++) {
-          box(
-            side * (6.73 + 0.052 * (k % 2)),
-            1.76,
-            z + e * (1.42 - k * 0.1),
-            0.08,
-            2.56 + random() * 0.1,
-            0.14,
-            "wood",
-            0x838f82,
-          );
-        }
+      if (number === CONTROL_ROOM) {
+        // Preserve the existing procedural sequence for the rest of the map.
+        for (let k = 0; k < 12; k++) random();
+        // Blackout shutter behind the CCTV rack instead of bedroom curtains:
+        // security staff need a dark display wall without window glare.
+        box(side * 6.96, 1.96, z, 0.08, 2.02, 2.92, "plain", 0x182628);
+        box(side * 6.87, 1.96, z, 0.11, 2.08, 3.02, "plain", 0x3e4b49);
+        for (let k = 0; k < 16; k++)
+          box(side * 6.80, 1.0+k*0.125, z, 0.035, 0.10, 2.84, "plain", k%2 ? 0x263431 : 0x2e3f3b);
+        for (const e of sides)
+          box(side * 6.78, 1.96, z+e*1.48, 0.075, 2.12, 0.09, "plain", 0x52625d);
+      } else {
+        box(side * 6.96, 1.96, z, 0.06, 1.92, 2.9, "neon", wing ? 0x422f36 : 0x315973);
+        for (let k = -4; k <= 4; k++) box(side * 6.88, 1.95, z + k * 0.35, 0.08, 2, 0.04, "plain", 0x151817);
+        for (const y of [1, 1.98, 2.92]) box(side * 6.88, y, z, 0.15, 0.07, 2.97, "plain", 0x201a16);
+        for (const e of sides)
+          for (let k = 0; k < 6; k++) {
+            box(
+              side * (6.73 + 0.052 * (k % 2)),
+              1.76,
+              z + e * (1.42 - k * 0.1),
+              0.08,
+              2.56 + random() * 0.1,
+              0.14,
+              "wood",
+              0x838f82,
+            );
+          }
+      }
       const lockerX = side * 3.4;
       box(lockerX, 1.03, z - 3.32, 1.65, 2.06, 0.08, "wood", 0x5f5142);
       for (const edge of sides) box(lockerX + edge * 0.79, 1.03, z - 3.1, 0.08, 2.06, 0.58, "wood");

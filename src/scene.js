@@ -1,4 +1,4 @@
-import { buildSecurity } from "./security-models.js";
+import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
 import { carrying } from "./inventory.js";
@@ -126,7 +126,7 @@ export function createScene(canvas) {
     level.add(props);
     floors.set(number, { level, sections, props, update: buildProps(props, build, glow, sign, number) });
   }
-  const security = buildSecurity(scene, build, sign, glow);
+  const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(scene, build, sign, glow);
   function showFloor(self, game, t, hunting) {
