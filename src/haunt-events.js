@@ -1,11 +1,18 @@
 // Host-only, presentation-only haunt director. Nothing here changes actor
 // position, items, quest answers, damage, real acoustics or navigation.
 // WeakMap storage keeps all private events out of ordinary world snapshots.
-import { clear, distance, sight } from "./floor.js";
+import { clear, desk, distance, sight } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
+import { opened } from "./storage.js";
 
 const directors=new WeakMap();
+function director(game){
+ let state=directors.get(game);
+ if(!state){state={time:0,poweredAt:null,awakeAt:null,sequence:0,active:new Map(),next:new Map(),seenBeds:new Map()};directors.set(game,state);}
+ return state;
+}
 export const HAUNT_RULES=Object.freeze({grace:8,cooldown:45,duration:3.4,minRange:2.2,maxRange:5.5});
+export const BED_HAUNT_RULES=Object.freeze({grace:4,duration:4.1,range:4.5});
 export const MIMIC_CENTER=Object.freeze({x:14.2,z:-9,floor:3});
 const eligible=(game,slot,p)=>!!p?.job&&!p.bot&&!p.eliminated&&!p.hidden&&p.camera==null&&p.shield<=0&&
   !game.result&&String(game.ghost?.slot)!==String(slot)&&
@@ -37,20 +44,58 @@ function candidate(game,slot,p,id){
  return {id,kind:"mimic",viewer:Number(slot),job:source?.[1].job??"medic",colorSlot:source?Number(source[0]):1,
    floor:3,fromX:start.x,toX:end.x,z:start.z,age:0,duration:HAUNT_RULES.duration};
 }
+// Only upper-floor bedrooms with physical beds; rooms 307–311 are
+// storage, and the lower-floor cots/cabinets need their own authored sites.
+export function underbedSite(number){
+ if(![301,302,303,304,305,306,312].includes(number))return null;
+ const room=desk(number);
+ // hall.js: upper bed center 5.56m, front z+1.32, mattress top .67m.
+ return {room:number,x:room.wing+room.side*4.92,z:room.z+1.24,floor:3};
+}
+function inBedroom(p,number){
+ const r=desk(number);
+ return !!p&&!!r&&p.floor===3&&Math.abs(p.x-(r.wing+r.side*4.5))<2.6&&Math.abs(p.z-r.z)<3.5;
+}
+function aloneInRoom(game,p,slot,number){
+ return !Object.entries(game.players).some(([i,q])=>Number(i)!==Number(slot)&&!q.eliminated&&
+  (q.hidden===number||inBedroom(q,number)||distance(p,q)<BED_HAUNT_RULES.range&&sight(p,q)));
+}
+function eligibleBed(game,slot,p,event){
+ return eligible(game,slot,p)&&inBedroom(p,event.room)&&aloneInRoom(game,p,slot,event.room)&&
+   distance(p,event)<=BED_HAUNT_RULES.range&&sight(p,event)&&!threatNear(game,p);
+}
+// Called only from the host after a successful drawer interaction. An
+// already-open drawer being closed, a cupboard or a rejected action cannot
+// start an event. The event is not an interactable or a noise source.
+export function notifyDrawerHaunt(game,slot,action){
+ const p=game?.players?.[slot];
+ if(!game||action?.kind!=="toggle"||!["drawers","lowerDrawers"].includes(action.type)||!opened(game,action.type,action.number))return false;
+ const site=underbedSite(action.number);
+ if(!site||!eligibleBed(game,slot,p,site)||!game.ghost.active||game.ghost.delay)return false;
+ const state=director(game),id=Number(slot);
+ if(state.awakeAt==null||state.time-state.awakeAt<BED_HAUNT_RULES.grace||state.active.has(id)||state.time<(state.next.get(id)||0))return false;
+ let seen=state.seenBeds.get(id);
+ if(!seen){seen=new Set();state.seenBeds.set(id,seen);}
+ if(seen.has(site.room))return false;
+ const event={...site,id:++state.sequence,kind:"underbed",viewer:id,age:0,duration:BED_HAUNT_RULES.duration};
+ state.active.set(id,event);state.next.set(id,state.time+HAUNT_RULES.cooldown);seen.add(site.room);
+ return true;
+}
 export function tickHaunts(game,dt){
  if(!game||game.result||!Number.isFinite(dt)||dt<=0)return;
- let state=directors.get(game);
- if(!state){state={time:0,poweredAt:null,sequence:0,active:new Map(),next:new Map()};directors.set(game,state);}
+ const state=director(game);
  state.time+=dt;
- if(!cctvUnlocked(game)){state.active.clear();state.poweredAt=null;return;}
- state.poweredAt??=state.time;
+ const powered=cctvUnlocked(game);
+ if(powered)state.poweredAt??=state.time;else state.poweredAt=null;
+ if(game.ghost.active&&!game.ghost.delay)state.awakeAt??=state.time;
  for(const [slot,event] of state.active){
    const p=game.players[slot];
    event.age+=dt;
-   if(event.age>=event.duration||!eligible(game,slot,p)||p.floor!==event.floor||threatNear(game,p)||
-      distance(p,MIMIC_CENTER)>HAUNT_RULES.maxRange+1.5)state.active.delete(slot);
+   const still=event.kind==="underbed"?eligibleBed(game,slot,p,event):
+     powered&&eligible(game,slot,p)&&p.floor===event.floor&&!threatNear(game,p)&&distance(p,MIMIC_CENTER)<=HAUNT_RULES.maxRange+1.5;
+   if(event.age>=event.duration||!still)state.active.delete(slot);
  }
- if(state.time-state.poweredAt<HAUNT_RULES.grace)return;
+ if(!powered||state.time-state.poweredAt<HAUNT_RULES.grace)return;
  for(const [key,p] of Object.entries(game.players)){
    const slot=Number(key);
    if(state.active.has(slot)||state.time<(state.next.get(slot)||0)||!eligible(game,slot,p)||threatNear(game,p))continue;
@@ -67,8 +112,9 @@ export function hauntFor(game,slot){
  if(!game||!eligible(game,slot,game.players?.[slot]))return null;
  const state=directors.get(game);
  const event=state?state.active.get(Number(slot)):game.haunt;
- if(!event||event.viewer!==Number(slot)||event.kind!=="mimic"||event.age>=event.duration||
+ if(!event||event.viewer!==Number(slot)||!["mimic","underbed"].includes(event.kind)||event.age>=event.duration||
     game.players[slot].floor!==event.floor)return null;
+ if(event.kind==="underbed"&&!eligibleBed(game,slot,game.players[slot],event))return null;
  return {...event};
 }
 export function mimicAt(event){
@@ -85,8 +131,25 @@ export function mimicVisible(game,slot){
 // Two footsteps are deliberately off the visual walking rhythm. These are
 // local sound effects only; do not pass them to emitNoise or voice recording.
 export function mimicCue(event){
- if(!event||event.age<0)return null;
+ if(!event||event.kind!=="mimic"||event.age<0)return null;
  if(event.age<.48)return {id:event.id+":1",label:"เสียงฝีเท้าสองจังหวะจากทางเดิน"};
  if(event.age>=2.05&&event.age<2.65)return {id:event.id+":2",label:"เสียงฝีเท้าหยุดผิดจังหวะ"};
+ return null;
+}
+
+export function underbedAt(event){
+ if(!event||event.kind!=="underbed"||event.age<.65||event.age>=event.duration-.18)return null;
+ const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+ const rise=smooth((event.age-.65)/.9),fall=smooth((event.duration-.18-event.age)/.75);
+ return {x:event.x,y:-.61*(1-rise*fall)||0,z:event.z,floor:event.floor,reach:rise*fall};
+}
+export function underbedVisible(game,slot){
+ const event=hauntFor(game,slot),at=underbedAt(event);
+ return at?{event,at}:null;
+}
+export function hauntCue(event){
+ if(event?.kind!=="underbed")return mimicCue(event);
+ if(event.age<.6)return {id:event.id+":scrape",label:"เสียงครูดเบา ๆ ใต้เตียง",sound:"hauntScrape"};
+ if(event.age>=1.55&&event.age<2.2)return {id:event.id+":tap",label:"เสียงเคาะขอบเตียง",sound:"hauntTap"};
  return null;
 }

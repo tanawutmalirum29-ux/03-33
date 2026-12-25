@@ -1,4 +1,4 @@
-import { hauntFor, mimicCue } from "./haunt-events.js";
+import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
@@ -183,10 +183,10 @@ reduceHaunt.onchange=()=>{
 let lastHauntCue="",hauntCaptionUntil=0;
 function localHaunt(now){
   view.suppressHaunt=!!(!active()||hunting()||spectating()||monitoring()||hiding());
-  const caption=$("hauntCaption"),event=view.suppressHaunt?null:hauntFor(game,me),cue=mimicCue(event);
+  const caption=$("hauntCaption"),event=view.suppressHaunt?null:hauntFor(game,me),cue=hauntCue(event);
   if(cue&&cue.id!==lastHauntCue){
     lastHauntCue=cue.id;
-    if(!view.reduceHaunt)sound("hauntStep");
+    if(!view.reduceHaunt)sound(cue.sound||"hauntStep");
     caption.textContent=cue.label;hauntCaptionUntil=now+1100;
   }
   caption.hidden=!event||now>=hauntCaptionUntil;

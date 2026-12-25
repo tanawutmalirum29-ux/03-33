@@ -1,4 +1,5 @@
-import { mimicVisible } from "./haunt-events.js";
+import { makeUnderbedHand, poseUnderbedHand } from "./haunt-visuals.js";
+import { mimicVisible, underbedVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
@@ -189,7 +190,7 @@ export function createScene(canvas) {
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
   const friends = colors.map(() => null);
-  let mimic=null;
+  let mimic=null,underbed=null,underbedHaze=null;
   // Geometry is private to the model; materials are shared across the entire world.
   function releaseModel(obj) {
     if(!obj)return;
@@ -258,6 +259,8 @@ export function createScene(canvas) {
     u.menuKey.value.set(0,0,0,0);
     nameTags.hide();
     if(mimic)mimic.visible=false;
+    if(underbed)underbed.visible=false;
+    if(underbedHaze)underbedHaze.visible=false;
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
@@ -401,6 +404,21 @@ export function createScene(canvas) {
       const lamp=mimic.getObjectByName("lamp");if(lamp)lamp.visible=false;
       if(mimic.visible){detailLevel(mimic,distance(self,at));poseHuman(mimic,visualHuman(at),dt,t);}
     }
+    const bed=!hunting&&!spectating&&!feed&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&underbedVisible(game,me);
+    if(bed){
+      const {at}=bed;
+      if(blind){
+        if(!underbedHaze){
+          underbedHaze=new T.Sprite(new T.SpriteMaterial({map:tex.glow,color:0x989b99,transparent:true,opacity:.34,depthTest:true,depthWrite:false}));
+          underbedHaze.scale.set(.27,.67,1);scene.add(underbedHaze);
+        }
+        underbedHaze.position.set(at.x,at.y+.43,at.z);
+        underbedHaze.visible=at.reach>.18;
+      }else{
+        if(!underbed){underbed=makeUnderbedHand(build);scene.add(underbed);}
+        poseUnderbedHand(underbed,at);underbed.visible=true;
+      }
+    }
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
     if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
@@ -429,6 +447,8 @@ export function createScene(canvas) {
     renderer.setPixelRatio(1);
     ghost.visible=false;
     if(mimic)mimic.visible=false;
+    if(underbed)underbed.visible=false;
+    if(underbedHaze)underbedHaze.visible=false;
     nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);
