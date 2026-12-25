@@ -122,10 +122,12 @@ export function surface(map, mode, uniforms) {
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
+      varying float lower;
       varying vec2 vUv;
       void main() {
         vec4 p = modelMatrix * vec4(position,1.);
-        pos = p.xyz;
+        lower = step(p.y,-.23);
+        pos = p.xyz + vec3(0.,lower*3.8,0.);
         eye = (viewMatrix * p).xyz;
         norm = normalize(mat3(modelMatrix) * normal);
         vUv = uv; color = tint;
@@ -133,9 +135,10 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored, blind, lower;
+      uniform float mode, lamp, power, time, exposure, restored, blind;
       uniform vec4 pulse;
       varying vec3 pos, norm, color, eye;
+      varying float lower;
       varying vec2 vUv;
       float fall(vec3 p) { return 1. / (1. + dot(p,p)); }
       void main(){
@@ -174,7 +177,7 @@ export function surface(map, mode, uniforms) {
         lit *= .56+.44*ao;
         float cone = length(eye.xy/ max(-eye.z,.01));
         float torch = lamp*(.14*(1.-smoothstep(.38,.79,cone))+.83*(1.-smoothstep(.275,.43,cone)));
-        lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(-pos+cameraPosition))))/(1.+.026*d*d);
+        lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(-pos+cameraPosition+vec3(0.,lower*3.8,0.)))))/(1.+.026*d*d);
         vec3 result = tex * lit;
         if(mode == 2.) {
           float rough = (tex.r-.37)*.38;

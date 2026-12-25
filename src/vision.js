@@ -57,6 +57,7 @@ export function createVision(scene, camera, u) {
     const blind = self?.job === "blind";
     const pulse = blind && wave(self, self);
     group.visible = !!pulse;
+    group.position.y = self?.floor === 2 ? -3.8 : 0;
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
     cane.visible = blind && !self.hidden;
@@ -66,9 +67,9 @@ export function createVision(scene, camera, u) {
   }
   function actor(obj, game, self, target, ghost) {
     const visible = !!target && !target.hidden && together(self, target) && target !== self;
-    const outline = visible && revealed(game, self, target);
+    const outline = !!target && target !== self && revealed(game, self, target);
     const blind = self.job === "blind";
-    obj.visible = visible && (outline || ((!ghost || (target.active && !target.delay)) &&
+    obj.visible = outline || (visible && ((!ghost || (target.active && !target.delay)) &&
       (!blind || distance(self, target) <= ECHO.range)));
     appearance(obj, outline ? (ghost ? spectre : ally) : blind ? shadow : null);
     return !!outline || blind;

@@ -1,6 +1,5 @@
 import * as T from "three";
 import { exit, north, panel, radio, rows, sides, south, wings } from "./floor.js";
-import { stairs } from "./stairs.js";
 import { hideable } from "./storage.js";
 import { random } from "./materials.js";
 
@@ -254,8 +253,6 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor) {
     }
     glow(scene, p.x, 2.65, at + dir * 0.21, 2.15, 1.6, p === exit ? 0x37ff91 : 0xffbd64, 0.42);
   }
-  door(stairs[0], lower ? "บันไดหลัก  ↑ 3" : "บันไดหลัก  ↓ 2", 0x4a627d, "#164369");
-  door(stairs[1], lower ? "บันไดหนีไฟ  ↑ 3" : "บันไดหนีไฟ  ↓ 2", 0x873125, "#812016");
   if (lower) {
     door(exit, "★ ทางหนีไฟ", 0x30544c, "#00663b");
     for (let i = 0; i < 5; i++) {

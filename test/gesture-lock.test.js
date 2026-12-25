@@ -83,3 +83,13 @@ test("late native selection is cleared except while entering a room code", () =>
   listeners.get("selectionchange")();
   assert.equal(clears, 1);
 });
+
+test("menus, choices, form errors and confirmation use the game panels", () => {
+  assert.doesNotMatch(html, /<(select|dialog|option)\b/);
+  assert.match(html, /id="choiceList" role="listbox"/);
+  assert.match(html, /id="join" novalidate/);
+  for (const file of ["main","panels","lobby-ui"]) {
+    const code = readFileSync(new URL("../src/"+file+".js",import.meta.url),"utf8");
+    assert.doesNotMatch(code,/\b(alert|confirm|prompt|reportValidity|showModal)\s*\(/);
+  }
+});

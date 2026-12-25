@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { stairs } from "../src/stairs.js";
+import { stairs, point, foot, TURN } from "../src/stairs.js";
 import { hideable } from "../src/storage.js";
 import { lit, newGame, RULES, step } from "../src/game.js";
 import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms } from "../src/floor.js";
@@ -35,10 +35,14 @@ test("both wings can be completed with every assignment and the normal bot runni
     g.evidenceRooms = [mask & 2 ? 202 : 204, mask & 4 ? 209 : 211];
     const read = mask % 2 === 0;
     function walk(x, z) {
-      for (let i = 0; i < 400 && distance(p, { x, z }) > 0.07; i++) {
-        act(g, { ward: g.ghost.windup > 0.25, run: true, forward: 1, light: true, yaw: Math.atan2(p.x - x, p.z - z) });
+      const target = {x,z}, initialHits = p.hits;
+      for (let i = 0; i < 1200 && distance(p,target) > 0.07; i++) {
+        // If caught, navigate back from spawn via the hallways first.
+        const next = p.hits === initialHits ? target : waypoint(p,target);
+        assert.ok(next);
+        act(g, { ward: g.ghost.windup > 0.25, run: true, forward: Math.min(1, distance(p,next)*60/RULES.sprint), light: true, yaw: Math.atan2(p.x - next.x, p.z - next.z) });
       }
-      assert.ok(distance(p, { x, z }) < 0.1, "could not reach " + x + "," + z);
+      assert.ok(distance(p, target) < 0.1, "could not reach " + x + "," + z + " after " + p.hits + " catches at " + p.x + "," + p.z);
     }
     function use(kind) {
       assert.equal(actionAt(g, p)?.kind, kind);
@@ -84,8 +88,9 @@ test("both wings can be completed with every assignment and the normal bot runni
     const stair = stairs[mask & 1];
     walk(stair.x, south);
     walk(stair.x, stair.landing);
-    use("stair");
-    while (p.trip) act(g, {});
+    for (const at of [foot(stair,3), point(stair,-0.91,TURN), point(stair,0.91,TURN), foot(stair,2)])
+      walk(at.x,at.z);
+    walk(stair.x, stair.landing);
     assert.equal(p.floor, 2);
     function go(room, kind) {
       if (Math.abs(room.wing - p.x) > 7) {

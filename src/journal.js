@@ -7,7 +7,7 @@ import { chapters, stages, mission, notes, noteCount, records, valves } from "./
 
 const $ = (id) => document.getElementById(id);
 const X = (x) => 180 + (x - 7.1) * 11;
-const Y = (z) => 177 + (z + 9) * 10.5;
+const Y = (z) => Math.min(330,Math.max(24,177 + (z + 9) * 10.5));
 const svg = (tag, attrs, text = "") => {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
@@ -71,6 +71,8 @@ export function updateJournal(game, me, yaw, opened = false) {
   }
   const rooms = roomsOn(drawn);
   const signal = ghost ? game.ghost.heard : (detected(game,p) || revealed(game,p)) && game.ghost;
+  $("legend").textContent = signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
+    "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
   $("signal").style.display = signal && signal.floor === p.floor ? "" : "none";
   if (signal) {
     $("signal").setAttribute("cx", X(signal.x));
@@ -120,42 +122,51 @@ export function radar(game, p, yaw) {
   const pulse = wave(p,p);
   const signal = revealed(game,p);
   const cue = game.ghost === p && game.ghost.heard?.floor === p.floor ? game.ghost.heard : null;
-  canvas.hidden = !!p.trip || !!p.hidden || !(pulse || signal || cue || (p.job && detected(game,p)));
+  canvas.hidden = !!p.hidden || !(pulse || signal || cue || (p.job && detected(game,p)));
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
-  c.clearRect(0,0,360,354);
-  c.save();
-  const circle = (at,r,color) => {
-    c.beginPath();
-    c.arc(X(at.x),Y(at.z),r,0,2*Math.PI);
-    c.fillStyle = color;
-    c.fill();
-  };
-  if (pulse) {
-    c.beginPath();
-    c.arc(X(pulse.x),Y(pulse.z),Math.max(3,pulse.radius*10.75),0,Math.PI*2);
-    c.strokeStyle = "#ffffff";
-    c.lineWidth = 4;
-    c.stroke();
-    c.clip();
+  c.clearRect(0,0,720,390);
+  const target = cue || game.ghost;
+  for (const floor of [3,2]) {
+    c.save();
+    c.translate(floor === 3 ? 0 : 360,0);
+    c.font = "bold 38px monospace";
+    c.fillStyle = floor === p.floor ? "#fff" : "#a1a5a8";
+    c.fillText("0"+floor,18,45);
+    c.translate(0,35);
+    const circle = (at,r,color) => {
+      c.beginPath();
+      c.arc(X(at.x),Y(at.z),r,0,2*Math.PI);
+      c.fillStyle = color;
+      c.fill();
+    };
+    c.save();
+    if (pulse) {
+      c.beginPath();
+      c.arc(X(pulse.x),Y(pulse.z),Math.max(3,pulse.radius*10.75),0,Math.PI*2);
+      c.strokeStyle = "#fff";
+      c.lineWidth = 4;
+      c.stroke();
+      c.clip();
+    }
+    c.fillStyle = floor === p.floor ? "#cbd7d8" : "#7e8989";
+    for (const wall of walls)
+      c.fillRect(X(wall.x-wall.w/2),Y(wall.z-wall.d/2),Math.max(4,wall.w*11),Math.max(4,wall.d*10.5));
+    if (pulse) for (const friend of Object.values(game.players))
+      if (friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
+    c.restore();
+    if (target.floor === floor && (cue || signal || (p.job && detected(game,p)))) {
+      circle(target,20,pulse ? "#fff" : "#ff5d43");
+      circle(target,10,"#131313");
+    }
+    if (floor === p.floor) {
+      c.translate(X(p.x),Y(p.z));
+      c.rotate(-yaw);
+      c.beginPath();
+      c.moveTo(0,-19); c.lineTo(13,12); c.lineTo(0,7); c.lineTo(-13,12);
+      c.fillStyle = "white";
+      c.fill();
+    }
+    c.restore();
   }
-  c.fillStyle = "#bfcac9";
-  for (const wall of walls)
-    c.fillRect(X(wall.x-wall.w/2),Y(wall.z-wall.d/2),Math.max(3,wall.w*11),Math.max(3,wall.d*10.5));
-  if (pulse) for (const friend of Object.values(game.players))
-    if (friend !== p && revealed(game,p,friend)) circle(friend,7,"#9aa3a5");
-  if (cue || signal || (p.job && detected(game,p))) {
-    const target = cue || game.ghost;
-    circle(target,15,pulse ? "#fff" : "#ff5d43");
-    circle(target,7,"#131313");
-  }
-  c.restore();
-  c.save();
-  c.translate(X(p.x),Y(p.z));
-  c.rotate(-yaw);
-  c.beginPath();
-  c.moveTo(0,-14); c.lineTo(10,10); c.lineTo(0,6); c.lineTo(-10,10);
-  c.fillStyle = "white";
-  c.fill();
-  c.restore();
 }

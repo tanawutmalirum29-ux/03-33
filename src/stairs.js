@@ -1,56 +1,42 @@
-import { distance, north, south, sight, walkingDistance } from "./floor.js";
-
+// Metres. Both floors share X/Z. The two flights meet at the same elevation
+// across a U-shaped landing, so changing the logical floor cannot jump the eye.
+export const RISE = 3.8, START = 0.32, RUN = 3.32, TURN = 4.58, END = 5.6;
 export const stairs = [
-  { id: "main", name: "บันไดหลัก", x: 0, z: 5.16, landing: south, seconds: 2.8 },
-  { id: "fire", name: "บันไดหนีไฟ", x: 14.2, z: -23.16, landing: north, seconds: 2 },
+  { id: "main", name: "บันไดหลัก", x: 0, z: 5.4, dir: 1, landing: 3.5 },
+  { id: "fire", name: "บันไดหนีไฟ", x: 14.2, z: -23.4, dir: -1, landing: -21.5 },
 ];
-const open = (game, stair) => stair.id === "main" || game.stage !== "search";
-
-export function stairAction(game, actor) {
-  const stair = stairs.find((s) => distance(s, actor) < 2 && sight(s, actor));
-  if (!stair || actor.hidden) return null;
-  if (!open(game, stair)) return { kind: "locked", text: "บันไดหนีไฟล็อกอยู่ · คืนไฟที่ชั้น 3" };
-  if (actor.stairWait > 0) return { kind: "locked", text: "ใช้บันไดอีกครั้งใน " + Math.ceil(actor.stairWait) + " วิ" };
-  return { kind: "stair", stair, text: stair.name + (actor.floor === 3 ? " · ลงชั้น 2" : " · ขึ้นชั้น 3") };
+export const depth = (s, p) => s.dir * (p.z - s.z);
+export const lane = (s, p) => (p.x - s.x) * s.dir;
+export const point = (s, side, d) => ({ x: s.x + s.dir * side, z: s.z + s.dir * d });
+export const sideOf = (floor) => floor === 2 ? 0.91 : -0.91;
+export const foot = (s, floor) => point(s, sideOf(floor), -0.85);
+export const onStair = (p) => p && stairs.find((s) => Math.abs(lane(s,p)) < 1.81 && depth(s,p) >= 0 && depth(s,p) <= END);
+export function height(p) {
+  const floor = p.floor === 2 ? -RISE : 0;
+  const s = onStair(p);
+  if (!s) return floor;
+  const t = Math.min(1, Math.max(0,(depth(s,p)-START)/RUN));
+  return floor + (p.floor === 2 ? 1 : -1) * t * RISE / 2;
+}
+export function updateFloor(p) {
+  const s = onStair(p);
+  if (s && depth(s,p) > START + RUN) p.floor = lane(s,p) > 0 ? 2 : 3;
 }
 
-export function takeStair(actor, stair) {
-  actor.trip = { id: stair.id, time: 0, duration: stair.seconds };
-  if (actor.job) actor.running = actor.light = false;
-  else Object.assign(actor, { trail: null, search: null, windup: 0, victim: null, frozen: false });
+export function stairClear(x, z, floor, powered) {
+  const s = z > 0 ? stairs[0] : stairs[1];
+  const d = (z - s.z) * s.dir, u = (x - s.x) * s.dir;
+  if (d <= -0.34) return null;
+  if (Math.abs(u) >= 1.56 || d > END - 0.24 || (s.id === "fire" && !powered)) return false;
+  if (d > START + RUN + 0.24) return true;
+  return floor === 2 ? u > 0.34 : u < -0.34;
 }
 
-export function travel(actor, input, dt) {
-  actor.stairWait = Math.max(0, actor.stairWait - dt);
-  const trip = actor.trip;
-  if (!trip) return false;
-  if (input) input.use = input.ward = input.skill = false;
-  trip.time += dt;
-  if (trip.time >= trip.duration) {
-    const s = stairs.find((item) => item.id === trip.id);
-    actor.floor = 5 - actor.floor;
-    actor.trip = null;
-    actor.stairWait = 4;
-    actor.x = s.x;
-    actor.z = s.landing;
-    actor.pitch = 0;
-    actor.yaw = (s.id === "main" ? 0 : Math.PI) + (actor.job ? 0 : Math.PI);
-    if (actor.job) actor.shield = Math.max(actor.shield, 1.5);
-  }
-  return true;
-}
-
-// Pick a real landing via the ordinary navigation graph, never warp to a player.
-export function nearestStair(game) {
-  const g = game.ghost;
-  let best = Infinity, chosen;
-  for (const s of stairs) {
-    if (!open(game, s)) continue;
-    const d = walkingDistance(g, { x: s.x, z: s.landing });
-    if (d < best) {
-      best = d;
-      chosen = s;
-    }
-  }
-  return chosen;
+export function stairHint(game,p) {
+  const s = stairs.find((stair) => Math.abs(lane(stair,p)) < 1.8 && depth(stair,p) > -2.4);
+  if (!s) return "";
+  if (s.id === "fire" && game.stage === "search") return "บันไดหนีไฟล็อกอยู่ · คืนไฟที่ชั้น 3";
+  if (depth(s,p) > START + RUN - 0.3) return "ชานพัก · กลับตัวไปอีกฝั่ง";
+  if (depth(s,p) > 0.25) return "";
+  return s.name + (p.floor === 2 ? " · เดินขึ้นชั้น 3" : " · เดินลงชั้น 2");
 }

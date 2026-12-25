@@ -1,5 +1,5 @@
 import { boost, dark } from "./abilities.js";
-import { nearestStair, takeStair } from "./stairs.js";
+import { TURN, depth, foot, lane, onStair, point, sideOf, stairs, updateFloor } from "./stairs.js";
 import { desk, distance, patrol, sight, walkingDistance, waypoint } from "./floor.js";
 
 export const BASE_SPEED = 1.52;
@@ -73,45 +73,81 @@ function investigate(g, dt) {
   return patrol[g.patrol];
 }
 
+function nearestStair(game) {
+  const g = game.ghost;
+  let best = Infinity, chosen;
+  for (const s of stairs) {
+    if (s.id === "fire" && game.stage === "search") continue;
+    const d = walkingDistance(g,foot(s,g.floor));
+    if (d < best) {
+      best = d;
+      chosen = s;
+    }
+  }
+  return chosen;
+}
+
+// Approach from the corridor, traverse the flight, cross the landing,
+// then return along the opposite side. A visible target on the steps can
+// interrupt this route. No teleport or automatic motion for human players.
+function stairTarget(g, s) {
+  const here = onStair(g);
+  const other = onStair(g.trail) === s;
+  if (!here) {
+    const entry = foot(s,g.floor);
+    if (depth(s,g) < -0.94 || Math.abs(g.x-entry.x) > 0.15) return waypoint(g,entry);
+    return point(s,sideOf(g.floor),TURN);
+  }
+  const wanted = other ? g.trail.floor : g.destination;
+  const side = sideOf(g.floor);
+  if (g.floor === wanted && Math.abs(lane(s,g)-side) < 0.17)
+    return other ? g.trail : foot(s,g.floor);
+  if (depth(s,g) < TURN-0.08) return point(s,side,TURN);
+  return point(s,sideOf(wanted),TURN);
+}
+
 export function pursue(game, team, dt) {
   const g = game.ghost;
   const sensed = team.find(([, p]) => senses(g, p));
   if (sensed) {
     const [slot, p] = sensed;
     // Remember a position, never a reference to a hidden player.
-    g.trail = { x: p.x, z: p.z, slot, ttl: profiles[g.difficulty].memory };
+    g.trail = { x: p.x, z: p.z, floor: p.floor, slot, ttl: profiles[g.difficulty].memory };
     g.search = null;
   } else if (g.trail && ((g.trail.ttl -= dt) <= 0 || distance(g, g.trail) < 0.08)) {
     g.trail = null;
   }
   if (distance(g, patrol[g.patrol]) < 0.08) g.patrol = (g.patrol + 1) % patrol.length;
-  let target = g.search ? investigate(g, dt) : g.trail || patrol[g.patrol];
-  // If all active survivors have moved on, follow via a real stairwell.
-  // A split team can lure the patrol upstairs or downstairs at either end.
-  if (!g.search && !g.trail && !g.stairWait) {
-    const people = Object.values(game.players).filter((p) => !p.trip && !p.hidden);
+  const here = onStair(g), clue = onStair(g.trail);
+  if (clue) {
+    g.routeTo = clue;
+    g.destination = g.trail.floor;
+  } else if (here) {
+    g.routeTo = here;
+    if (g.trail) g.destination = g.trail.floor || g.floor;
+    g.destination ??= g.floor;
+  } else if (g.routeTo && (g.floor === g.destination || g.search || g.trail)) {
+    g.routeTo = g.destination = null;
+  }
+  if (!g.search && !g.trail && !g.routeTo) {
+    const people = Object.values(game.players).filter((p) => !p.hidden);
     const elsewhere = people.some((p) => p.floor !== g.floor);
     const alone = !people.some((p) => p.floor === g.floor);
     if (elsewhere && (alone || distance(g, patrol[0]) < 0.25 || distance(g, patrol[2]) < 0.25)) {
-      const s = g.routeTo ??= nearestStair(game);
-      if (s) {
-        target = { x: s.x, z: s.landing };
-        if (distance(g, target) < 0.15) {
-          g.routeTo = null;
-          return takeStair(g, s);
-        }
-      }
+      g.routeTo = nearestStair(game);
+      g.destination = 5 - g.floor;
     }
   }
-  if (g.trail || g.search) g.routeTo = null;
+  const target = g.search ? investigate(g,dt) : g.trail || patrol[g.patrol];
   if (!target) return;
-  const next = waypoint(g, target);
+  const next = g.routeTo ? stairTarget(g,g.routeTo) : waypoint(g,target);
   if (!next) {
-    g.trail = g.search = null;
+    g.trail = g.search = g.routeTo = g.destination = null;
     return;
   }
   const k = Math.min(1, (botSpeed(game) * boost(g) * dt) / (distance(g, next) || 1));
   g.yaw = Math.atan2(next.x - g.x, next.z - g.z);
   g.x += (next.x - g.x) * k;
   g.z += (next.z - g.z) * k;
+  updateFloor(g);
 }

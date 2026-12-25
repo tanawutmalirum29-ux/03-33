@@ -7,7 +7,7 @@ export const jobs = {
   medic: { name: "พยาบาล", skill: "คุ้มกัน", cooldown: 38, duration: 4,
     detail: "ป้องกันตัวเองและเพื่อนที่มองเห็นในระยะ 6 เมตรจากการถูกจับ 4 วินาที" },
   blind: { name: "คนตาบอด", skill: "เคาะไม้เท้า", cooldown: 26, duration: ECHO.duration,
-    detail: "มองใกล้เป็นเงาสีเทา เคาะส่งคลื่นทะลุห้อง เห็นผีทั้งชั้น 9 วินาที เพื่อนเห็น 4 วินาที ผีใกล้ ๆ อาจได้ยิน" },
+    detail: "มองใกล้เป็นเงาสีเทา เคาะส่งคลื่นทะลุพื้น เห็นผีทั้ง 2 ชั้น 9 วินาที เพื่อนเห็น 4 วินาที ผีใกล้ ๆ อาจได้ยิน" },
   guard: { name: "รปภ.", skill: "ตรวจจับ", cooldown: 28, duration: 8,
     detail: "บอกระยะและทำเครื่องหมายผีบนแผนที่ให้เพื่อนชั้นเดียวกัน 8 วินาที" },
 };
@@ -32,7 +32,7 @@ export function tickPower(actor, dt) {
 }
 export function activate(game, actor) {
   const g = game.ghost;
-  if (actor.recharge || actor.trip || actor.hidden) return;
+  if (actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || g.delay || g.frozen || g.stun)) return;
   if (actor.job === "guard" && (!g.active || g.delay || !together(g, actor))) return;
   const skill = skillOf(actor);

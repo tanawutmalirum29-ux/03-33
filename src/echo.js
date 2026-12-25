@@ -1,3 +1,4 @@
+import { height } from "./stairs.js";
 import { distance, sight, together, walkingDistance } from "./floor.js";
 
 export const ECHO = { duration: 9, shared: 4, speed: 24, hearing: 20, range: 5.5 };
@@ -23,7 +24,7 @@ export function tap(game, p, random = Math.random) {
 // Each cane owns its own pulse. Overlapping pulses do not extend a teammate's
 // short reveal to the full duration of the person who tapped.
 export function wave(p, viewer) {
-  if (!p.echo || !p.power || !viewer || viewer.trip || viewer.floor !== p.echo.floor || !viewer.job) return null;
+  if (!p.echo || !p.power || !viewer || !viewer.job) return null;
   const elapsed = ECHO.duration - p.power;
   const remaining = (viewer === p ? ECHO.duration : ECHO.shared) - elapsed;
   if (remaining <= 0) return null;
@@ -31,9 +32,13 @@ export function wave(p, viewer) {
 }
 
 export function revealed(game, viewer, target = game.ghost) {
-  if (!viewer?.job || !together(viewer, target) || target.hidden || target.delay) return false;
+  if (!viewer?.job || (target !== game.ghost && !together(viewer, target)) || target.hidden || target.delay) return false;
   return Object.values(game.players).some((p) => {
     const pulse = wave(p, viewer);
-    return pulse && distance(pulse, target) <= pulse.radius;
+    return pulse && echoDistance(pulse, target) <= pulse.radius;
   });
 }
+
+// Echoes pass through ceilings. Physical contact and hearing still use the
+// ordinary route and floor checks, never the sonar distance.
+export const echoDistance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b));

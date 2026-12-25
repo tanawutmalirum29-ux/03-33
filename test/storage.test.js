@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, removePlayer, stateFor, step } from "../src/game.js";
-import { clear, desk, distance, rooms } from "../src/floor.js";
+import { allRooms, clear, desk, distance } from "../src/floor.js";
 import { HIDE, SEARCH_SECONDS } from "../src/hunt.js";
 import { closetThreat, hideable, opened, occupied } from "../src/storage.js";
 import { actionAt } from "../src/story.js";
@@ -120,11 +120,12 @@ test("the closet spirit scares and ejects only its occupant, with no change to t
   assert.equal(closetThreat(p), 0);
 });
 
-test("a searching bot checks the last clue, looks around, walks away and leaves an exit window in all six wardrobes", () => {
-  for (const room of rooms.filter((r) => hideable(r.number))) {
+test("a searching bot checks the last clue, looks around, walks away and leaves an exit window in all twelve wardrobes", () => {
+  for (const room of allRooms.filter((r) => hideable(r.number))) {
     const budgets = [];
     for (const difficulty of ["easy", "normal", "hard"]) {
       const game = newGame([0], { difficulty }), p = game.players[0], g = game.ghost;
+      p.floor = g.floor = Math.floor(room.number / 100);
       stand(p, room.number);
       const clue = { x: p.x, z: p.z };
       Object.assign(g, { x: room.wing, z: room.z, active: true });

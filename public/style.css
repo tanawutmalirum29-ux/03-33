@@ -1267,12 +1267,12 @@ input[type="checkbox"] {
 #hud.hiding #threat { top: 27%; color: #ffda90; }
 #hud.hiding #prompt { bottom: 15%; }
 
-#world.blind { filter: grayscale(1); }
+#world.blind, #world.blind ~ #hud, #world.blind ~ #injury { filter: grayscale(1); }
 #radar {
   position: absolute;
   top: calc(var(--top) + 76px);
   left: var(--gutter);
-  width: clamp(104px, 29vmin, 206px);
+  width: min(32vmax, 49vmin, 338px);
   height: auto;
   border: 1px solid #deecea45;
   background: #061014d9;
@@ -1295,7 +1295,6 @@ input[type="checkbox"] {
 #skill:disabled { color: #b1b6b4; border-color: #93a59b66; opacity: .9; }
 #skill b { font: bold 15px var(--mono); }
 #skill.powered { background: #254537; border-color: #94f6c8; color: white; }
-#hud.travelling :is(#touch,#belt,#controls,#dot,#skill,#slats,#radar) { display: none !important; }
 #hud.immobile #stick { opacity: .25; pointer-events: none; }
 .panel.prepare { width: min(92vmax, 710px); }
 .brief, .depart, .lobbySkills { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

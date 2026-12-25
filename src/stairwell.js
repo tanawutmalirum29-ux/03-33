@@ -1,58 +1,66 @@
 import * as T from "three";
-import { texture } from "./materials.js";
+import { END, RISE, RUN, START, point, sideOf, stairs } from "./stairs.js";
 
-// An enclosed concrete flight and a steel fire escape share the same rise.
-export function createStairwell(fire) {
-  const scene = new T.Scene();
-  scene.background = new T.Color(0x091115);
-  scene.add(new T.HemisphereLight(0xb6dcec, 0x634532, 1.15));
-  const light = new T.PointLight(fire ? 0xff5524 : 0xe4faff, 30, 10);
-  light.position.set(-0.8, 4.5, -2.8);
-  scene.add(light);
-  const cube = new T.BoxGeometry();
-  const finishes = new Map();
-  function block(x, y, z, w, h, d, color, pitch = 0) {
-    if (!finishes.has(color)) finishes.set(color, new T.MeshLambertMaterial({ color }));
-    const part = new T.Mesh(cube, finishes.get(color));
-    part.position.set(x, y, z);
-    part.scale.set(w, h, d);
-    part.rotation.x = pitch;
-    scene.add(part);
+// Build the two switchbacks in the same scene as the corridors. Only the
+// magnetic fire doors move. The treads, rails and landings are batched.
+export function buildStairwells(scene, build, sign, glow) {
+  const locks = new T.Group();
+  scene.add(locks);
+  const gate = build(locks);
+  for (const s of stairs) {
+    const b = build(scene);
+    const fire = s.id === "fire", accent = fire ? 0x93281b : 0x366c86;
+    const trim = fire ? 0xff754b : 0x8ddbed;
+    const facing = s.dir > 0 ? Math.PI : 0;
+    function block(u,y,d,w,h,length,mat,color,pitch = 0) {
+      const p = point(s,u,d);
+      b.box(p.x,y,p.z,w,h,length,mat,color,0,0,s.dir*pitch);
+    }
+    function label(u,y,d,w,h,text,rotation = facing) {
+      const p = point(s,u,d);
+      b.part(new T.PlaneGeometry(w,h),p.x,y,p.z,sign(text,fire ? "#652013" : "#123c50","#ffefd1",true),0xffffff,rotation);
+    }
+    block(0,-RISE/2-0.08,START+RUN+(END-START-RUN)/2,3.65,0.16,END-START-RUN,"tile");
+    block(0,-0.22,END+0.08,3.82,7.2,0.16,"wall");
+    block(0,3.42,END/2,3.82,0.16,END,"plaster");
+    block(0,-0.22,(START+RUN)/2,0.22,7.2,START+RUN,"wall");
+    block(0,-0.52,END-0.016,3.61,0.44,0.025,"plain",accent);
+    // Facing out of the corridor, local negative X is the viewer's right.
+    label(0,-0.5,END-0.065,2.46,0.43,"←  ลง 2     ขึ้น 3  →");
+    for (const side of [-1,1]) {
+      block(side*1.9,-0.22,END/2,0.2,7.2,END,"wall");
+      const floor = side < 0 ? 3 : 2;
+      const u = sideOf(floor), base = floor === 3 ? 0 : -RISE;
+      const start = point(s,u,0);
+      const blank = point(s,-u,0);
+      b.box(blank.x,base+1.66,blank.z,1.78,3.38,0.2,"wall");
+      b.box(start.x,base+2.97,start.z,1.77,0.8,0.21,"wall");
+      for (const edge of [-1,1]) block(u+edge*0.81,base+1.3,0,0.1,2.6,0.28,"plain",accent);
+      label(u,base+2.85,-0.14,1.57,0.44,fire ? "บันไดหนีไฟ" : "บันไดหลัก");
+      label(-u,base+1.63,-0.12,1.32,0.54,side < 0 ? "ลง 2  →" : "←  ขึ้น 3");
+      label(u,base+2.85,0.14,1.54,0.47,"ชั้น  "+floor,facing+Math.PI);
+      glow(scene,start.x,base+2.55,start.z,1.2,1.2,trim,0.28);
+      if (fire) {
+        gate.box(start.x,base+1.26,start.z,1.56,2.54,0.086,"plain",accent);
+        gate.part(new T.PlaneGeometry(1.07,0.34),start.x,base+1.51,start.z+0.06,
+          sign("รอคืนไฟ","#461312","#ffdfb3",true));
+      }
+      const step = RUN/10;
+      block(u,base-0.08,START/2,1.8,0.16,START,"tile");
+      for (let i=0;i<10;i++) {
+        const d = START + (i+0.5)*step;
+        const y = base + side * RISE * (i+0.5)/20;
+        block(u,y-0.11,d,1.81,0.22,step,"plain",fire ? 0x4d4943 : 0x817e74);
+        block(u,y+0.002,d-side*step*0.4,1.71,0.012,0.056,"neon",i%2 ? 0xb18d50 : 0xd2bd7b);
+        if (i%2===0) block(side*1.69,y+0.54,d,0.048,1.06,0.048,"plain",accent);
+      }
+      const pitch = -side*Math.atan2(RISE/2,RUN);
+      block(side*1.69,base+side*RISE/4+1.05,START+RUN/2,0.082,0.08,Math.hypot(RISE/2,RUN),"plain",trim,pitch);
+      block(side*1.78,base+side*RISE/4+1.38,START+RUN/2,0.025,0.1,Math.hypot(RISE/2,RUN),"neon",accent,pitch);
+      block(u,base+2.49,1.3,1.11,0.062,0.14,"neon",trim);
+    }
+    b.finish();
   }
-  const accent = fire ? 0xdb3921 : 0x427f8f;
-  const pitch = -Math.atan2(3.2, 5.6);
-  for (let n = 0; n < 16; n++) {
-    const y = 3.1 - n * 0.2, z = -n * 0.35;
-    block(0, y, z, 2.62, fire ? 0.07 : 0.21, 0.36, fire ? 0x50565d : 0x88897f);
-    block(0, y + (fire ? 0.04 : 0.11), z - 0.14, 2.58, 0.01, 0.046, 0xdbb164);
-    if (!(n % 2)) for (const s of [-1, 1]) block(s * 1.11, y + 0.55, z, 0.053, 1.1, 0.053, 0x3b4140);
-  }
-  for (const side of [-1,1]) {
-    block(side * 1.32, 3, -2.67, 0.13, 8, 10, fire ? 0x414953 : 0x85928d);
-    block(side * 1.1, 2.65, -2.65, 0.086, 0.082, 6.65, accent, pitch);
-    block(side * 1.23, 3.21, -2.65, 0.04, 0.18, 6.65, accent, pitch);
-    const z = side < 0 ? -6.89 : 1.56, y = side < 0 ? 0 : 3.2;
-    block(0, y - 0.09, z - side * 0.7, 2.6, 0.19, 1.7, 0x575955);
-    block(0, y + 1.21, z, 2.57, 2.44, 0.1, accent);
-    block(0, y + 0.98, z - side * 0.09, 2.4, 0.076, 0.1, 0x9c9685);
-    const number = texture(256, 128, (ctx) => {
-      ctx.fillStyle = fire ? "#721f12" : "#123344"; ctx.fillRect(0,0,256,128);
-      ctx.fillStyle = "#ffe9c8"; ctx.textAlign = "center"; ctx.font = "bold 72px monospace";
-      ctx.fillText(side < 0 ? "02" : "03",128,88);
-    });
-    const sign = new T.Mesh(new T.PlaneGeometry(1.16, 0.58), new T.MeshBasicMaterial({ map: number }));
-    sign.position.set(0,y + 1.75,z - side * 0.066);
-    sign.rotation.y = side < 0 ? 0 : Math.PI;
-    scene.add(sign);
-  }
-  return scene;
-}
-
-export function ride(camera, actor) {
-  const down = actor.floor === 3;
-  const fraction = actor.trip.time / actor.trip.duration;
-  const t = down ? fraction : 1 - fraction;
-  const bob = Math.sin(t * Math.PI * 16);
-  camera.position.set(bob * 0.038, 4.76 - 3.2 * t + 0.035 * Math.abs(bob), 0.39 - t * 6.1);
-  camera.rotation.set((down ? -0.5 : 0.34) * Math.sin(fraction * Math.PI), down ? 0 : Math.PI, 0, "YXZ");
+  gate.finish();
+  return (game) => { locks.visible = !game || game.stage === "search"; };
 }

@@ -1,4 +1,4 @@
-import { stairAction, takeStair } from "./stairs.js";
+import { stairHint } from "./stairs.js";
 import { containerAt, opened, storageFor, useStorage } from "./storage.js";
 import { bells, desk, distance, exit, panel, radio, rows, sight } from "./floor.js";
 
@@ -27,7 +27,6 @@ export const chapters = [
 ];
 export const stages = ["search", "bells", "key", "case", "radio", "evidence", "fax", "water", "pump", "exit"];
 export const lowerStory = (game) => stages.indexOf(game.stage) >= stages.indexOf("evidence");
-export const noteRoom = (game, i) => i < 3 ? noteDesk(game, i).number : records[i - 3];
 export const fuseCount = (game) => game.fuses.filter((f) => f.taken).length;
 export const noteCount = (game) => game.notes.filter(Boolean).length;
 export const noteDesk = (game, i) => desk(301 + 2 * i + Number(game.fuses[i].x < 0));
@@ -101,9 +100,8 @@ export function actionAt(game, player) {
   const near = (p) => distance(p, player) < 2.1 && sight(player, p);
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
   const locked = (text) => ({ kind: "locked", text });
-  if (player.trip) return null;
-  const stairs = stairAction(game, player);
-  if (stairs) return stairs;
+  const way = stairHint(game,player);
+  if (way) return locked(way);
   const { stage } = game;
   const lower = player.floor === 2;
   if (lower && near(panel)) return stage === "pump" ? { kind: "pump", text: "เปิดปั๊มดับเพลิง" } :
@@ -164,9 +162,6 @@ export function interact(game, player) {
   const action = actionAt(game, player);
   if (!action) return;
   switch (action.kind) {
-    case "stair":
-      takeStair(player, action.stair);
-      break;
     case "collect":
       game.found[action.i] = true;
       if (game.found.every(Boolean)) game.stage = "fax";
@@ -200,7 +195,7 @@ export function interact(game, player) {
       break;
     case "bell":
       // The chime carries through the building but only reveals the doorway.
-      if (game.ghost.slot === null && game.ghost.floor === player.floor && !game.ghost.trip) {
+      if (game.ghost.slot === null && game.ghost.floor === player.floor) {
         const { wing, z } = desk(action.room);
         game.ghost.trail = { x: wing, z, ttl: 9 };
       }

@@ -1,7 +1,7 @@
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
 import { jobs, ghosts, skillOf, dark, detected } from "./abilities.js";
-import { stairAction } from "./stairs.js";
-import { revealed } from "./echo.js";
+import { onStair, stairHint } from "./stairs.js";
+import { echoDistance, revealed } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
 import { HIDE } from "./hunt.js";
 import { closetThreat } from "./storage.js";
@@ -298,7 +298,7 @@ function begin(world, slot) {
   Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: !ghost });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
-  $("hud").classList.remove("hiding", "travelling", "immobile");
+  $("hud").classList.remove("hiding", "immobile");
   $("use").hidden = false;
   $("slats").hidden = true;
   $("use").textContent = "ใช้";
@@ -372,7 +372,7 @@ function lock() {
   }
 }
 function rotate(x, y) {
-  if (immobilised() || actor().trip) return;
+  if (immobilised()) return;
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
@@ -392,7 +392,7 @@ function useWard() {
   else notice(p.wards ? "ต้องเห็นผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
 }
 function useItem() {
-  if (!active() || immobilised() || actor().trip) return;
+  if (!active() || immobilised()) return;
   if (hunting()) {
     use = true;
     return;
@@ -402,7 +402,7 @@ function useItem() {
   else use = true;
 }
 function useSkill() {
-  if (!active() || hiding() || immobilised() || actor().trip || actor().recharge) return;
+  if (!active() || hiding() || immobilised() || actor().recharge) return;
   if (hunting() && !game.ghost.active) return notice("รอให้คนหยิบฟิวส์ก่อน", 1400);
   if (actor().job === "guard" && (!game.ghost.active || game.ghost.delay || game.ghost.floor !== actor().floor))
     return notice("ยังตรวจไม่พบผีชั้นนี้", 1400);
@@ -501,9 +501,7 @@ function checkEvents() {
   const frozen = !!immobilised();
   if (frozen !== events.frozen) clearControls();
   if (self.floor !== events.floor) {
-    clearControls();
-    view.yaw = self.z > 0 ? 0 : Math.PI;
-    view.pitch = 0;
+
     notice("ชั้น " + self.floor + " · " + mission(game,self).hint);
   } else if (self.power > events.power) {
     if (self.job === "blind") caneSound();
@@ -580,34 +578,25 @@ function refreshHUD() {
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
   const self = actor(), task = mission(game,self), ability = skillOf(self);
-  $("place").textContent = "ชั้น " + self.floor + " · " + locationLabel(self);
-  $("hud").classList.toggle("travelling", !!self.trip);
+  $("place").textContent = "ชั้น " + self.floor + " · " + (onStair(self)?.name || locationLabel(self));
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden;
-  $("skill").disabled = !!(self.recharge || immobilised() || self.trip);
+  $("skill").disabled = !!(self.recharge || immobilised());
   $("skill").classList.toggle("powered", !!self.power);
   $("ability").textContent = ability.skill;
   $("charge").textContent = self.power || self.recharge ? Math.ceil(self.power || self.recharge) + " วิ" : "";
   radar(game,self,view.yaw);
-  if (self.trip) {
-    $("prompt").textContent = (self.trip.id === "fire" ? "บันไดหนีไฟ" : "บันไดหลัก") + " · ไปชั้น " + (5 - self.floor);
-    $("threat").textContent = "";
-    $("injury").style.opacity = 0;
-    return;
-  }
   const stop = g.type === "doll" ? "ถูกจ้อง · ขยับไม่ได้" : "ถูกไฟฉายส่อง · ขยับไม่ได้";
   const status = g.delay ? "เริ่มล่าใน " + Math.ceil(g.delay) + " วินาที"
     : g.stun ? "ยันต์สะกดผี " + Math.ceil(g.stun) + " วินาที"
     : g.frozen ? (hunting() ? stop : g.type === "doll" ? "สายตาหยุดหุ่นอยู่" : "แสงไฟหยุดผีอยู่") :
     dark(g,self) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
   if (hunting()) {
-    const stair = stairAction(game,g);
-    $("use").hidden = !stair || !!immobilised();
-    $("use").textContent = "บันได";
+    $("use").hidden = true;
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("team").textContent = "เหลือคน " + Object.keys(game.players).length + " คน";
     $("goal").textContent = !g.active ? "รอฟิวส์แรกเพื่อเริ่มล่า" : "เป้าหมายคน · " + task.hint;
-    $("prompt").textContent = status || (stair ? (touch ? "" : "[ E ]  ") + stair.text : "");
+    $("prompt").textContent = status || stairHint(game,g);
     $("threat").textContent = g.windup ? "กำลังจับ!" : "";
     return;
   }
@@ -636,7 +625,7 @@ function refreshHUD() {
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = g.victim === String(me) ? "หนีเร็ว!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
-    (revealed(game,p) || detected(game,p) ? "ผี · " + Math.ceil(distance(g,p)) + " ม." :
+    (revealed(game,p) || detected(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
     danger && distance(g, p) < 5 ? "ผีอยู่ใกล้!" : "");
   const label = touch ? "" : "[ E ]  ";
   const wardReady = belt.usingWard(game, p, action);
@@ -669,7 +658,7 @@ function update(now, dt) {
   if (immobilised()) {
     view.yaw = game.ghost.yaw - Math.PI;
     view.pitch = game.ghost.pitch;
-  } else if (!actor().trip) view.yaw += (held("ArrowLeft") - held("ArrowRight")) * dt * 2.1;
+  } else view.yaw += (held("ArrowLeft") - held("ArrowRight")) * dt * 2.1;
   if (hiding()) {
     view.yaw = clamp(view.yaw, Math.PI - 0.8, Math.PI + 0.8);
     view.pitch = clamp(view.pitch, -0.35, 0.35);
@@ -683,7 +672,7 @@ function update(now, dt) {
     right: held("KeyD") - held("KeyA") + stick.right,
     run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  const walking = !actor().trip && !hiding() && Math.hypot(input.forward, input.right) > 0.1 &&
+  const walking = !hiding() && Math.hypot(input.forward, input.right) > 0.1 &&
     (!hunting() || (!game.ghost.frozen && !game.ghost.delay && !game.ghost.stun));
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
@@ -711,7 +700,7 @@ function update(now, dt) {
   refreshHUD();
   const g = game.ghost;
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting() && g.active && !g.delay && !g.stun ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
-  ambience(now, !!actor().trip || (walking && !hunting() && !(actor().job === "runner" && actor().power)), input.run, danger);
+  ambience(now, (walking && !hunting() && !(actor().job === "runner" && actor().power)), input.run, danger);
   if (game.result) end();
 }
 function frame(now) {

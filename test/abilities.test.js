@@ -4,7 +4,7 @@ import { activate, dark, detected } from "../src/abilities.js";
 import { ECHO, hearingChance, revealed, tap, wave } from "../src/echo.js";
 import { lit, newGame, step } from "../src/game.js";
 import { chooseAbilities, chooseRole, createRoom, syncMembers } from "../src/room.js";
-import { stairAction, stairs } from "../src/stairs.js";
+import { foot, height, onStair, point, stairs, TURN } from "../src/stairs.js";
 import { actionAt } from "../src/story.js";
 
 const dt = 0.025;
@@ -43,7 +43,7 @@ test("the host rejects even a human doll's movement, turning, stairs, attacks an
     assert(lit(p,g));
     for (let i=0; i<80; i++) act(game,{ forward: 1, run: true, yaw: 2, pitch: 0.7, use: true, skill: true },ghostSlot);
     assert(g.frozen);
-    assert.deepEqual([g.x,g.z,g.yaw,g.pitch,g.power,g.stairWait,g.trip,g.windup,g.catches], [0,3.81,1,0.13,0,0,null,0,0]);
+    assert.deepEqual([g.x,g.z,g.yaw,g.pitch,g.power,g.windup,g.catches], [0,3.81,1,0.13,0,0,0]);
     p.yaw = 0;
     act(game,{ forward: 1, skill: true },ghostSlot);
     assert(!g.frozen);
@@ -62,7 +62,7 @@ test("the host rejects even a human doll's movement, turning, stairs, attacks an
   }
 });
 
-test("pulse expands from the cane, crosses walls and shares only four out of nine seconds on this floor", () => {
+test("pulse expands from the cane, crosses walls and shares only four out of nine seconds across both floors", () => {
   const game = newGame([0,1,2],{careers:{0:"blind"}});
   const [p, ally, other] = Object.values(game.players);
   other.floor = 2;
@@ -74,7 +74,9 @@ test("pulse expands from the cane, crosses walls and shares only four out of nin
   p.x += 1;
   wait(game,1.5);
   assert(revealed(game,p) && revealed(game,ally));
-  assert(!revealed(game,other) && !wave(p,other));
+  assert(revealed(game,other) && wave(p,other));
+  game.ghost.floor = 2;
+  assert(revealed(game,p) && revealed(game,ally) && revealed(game,other));
   act(game,{skill:true});
   assert.deepEqual(p.echo,point);
   wait(game,2.6);
@@ -130,28 +132,42 @@ test("personal powers have independent cooldowns, protection and scanning stay o
   assert(!dark(g,p) && lit(p,g));
 });
 
-test("two stairwells work both directions for survivors and human ghosts without cross-floor contact", () => {
-  for (const stair of stairs) for (const slot of [0,1]) {
+test("both roles can stop, reverse and walk continuously up and down both flights without a floor jump", () => {
+  for (const s of stairs) for (const slot of [0,1]) {
     const game = newGame([0,1],{ghostSlot:1});
-    const p = game.players[0],g = game.ghost,actor = slot ? g : p;
-    Object.assign(actor,{x:stair.x,z:stair.landing});
-    if (stair.id === "fire") {
-      assert.equal(stairAction(game,actor).kind,"locked");
+    const p = slot ? game.ghost : game.players[0];
+    function walk(target) {
+      for (let n=0; n<160 && Math.hypot(p.x-target.x,p.z-target.z) > 0.06; n++) {
+        const h = height(p);
+        act(game,{forward:1, yaw:Math.atan2(p.x-target.x,p.z-target.z)},slot);
+        assert(Math.abs(height(p)-h)<0.06, "height must be continuous");
+      }
+      assert(Math.hypot(p.x-target.x,p.z-target.z)<0.06);
+    }
+    Object.assign(p,foot(s,3));
+    if (s.id === "fire") {
+      for (let i=0;i<24;i++) act(game,{forward:1,yaw:0},slot);
+      assert(!onStair(p));
       game.stage = "bells";
     }
-    act(game,{use:true},slot);
-    assert.equal(actor.trip.id,stair.id);
-    assert(!lit(p,g));
-    wait(game,stair.seconds+0.1);
-    assert.equal(actor.floor,2);
-    assert.equal(stairAction(game,actor).kind,"locked");
-    Object.assign(g,{active:true,x:p.x,z:p.z});
-    wait(game,4.1);
-    assert(!g.frozen && !g.catches);
-    Object.assign(actor,{x:stair.x,z:stair.landing});
-    act(game,{use:true},slot);
-    wait(game,stair.seconds+0.1);
-    assert.equal(actor.floor,3);
+    walk(point(s,-0.91,1.9));
+    assert(onStair(p) && height(p) < -0.8);
+    const paused = height(p);
+    wait(game,0.5);
+    assert.equal(height(p),paused);
+    walk(point(s,-0.91,0.65));
+    for (let i=0;i<28;i++) act(game,{right:s.dir},slot);
+    assert.equal(p.floor,3);
+    walk(point(s,-0.91,TURN));
+    walk(point(s,0.91,TURN));
+    walk(foot(s,2));
+    assert.equal(p.floor,2);
+    assert.equal(height(p),-3.8);
+    walk(point(s,0.91,TURN));
+    walk(point(s,-0.91,TURN));
+    walk(foot(s,3));
+    assert.equal(p.floor,3);
+    assert.equal(height(p),0);
   }
 });
 
@@ -166,9 +182,28 @@ test("a bot changes levels by a staircase, and containers on different levels do
   wait(game,1);
   assert.equal(g.floor,3);
   let sawStair=false;
-  for (let i=0; i<500 && g.floor===3; i++) {
+  for (let i=0; i<950 && (g.floor===3 || onStair(g)); i++) {
     step(game,{},dt);
-    if (g.trip) sawStair=true;
+    if (onStair(g)) sawStair=true;
   }
-  assert(sawStair && g.floor===2);
+  assert(sawStair && g.floor===2 && !onStair(g));
+});
+
+test("gaze uses the stair elevation and central wall and stops movement halfway down the steps", () => {
+  for (const s of stairs) {
+    const game = newGame([0,1], { ghostSlot:1, ghostType:"doll" });
+    const p = game.players[0], g = game.ghost;
+    Object.assign(p,point(s,-0.91,0.5),{ yaw:s.dir===1? Math.PI : 0, pitch:-0.52, light:false });
+    Object.assign(g,point(s,-0.91,2.9),{ active:true });
+    assert(lit(p,g));
+    const before = height(g);
+    act(game,{skill:true,forward:1,run:true},1);
+    assert(g.frozen && !g.power && height(g) === before);
+    p.pitch = 0.52;
+    assert(!lit(p,g));
+    Object.assign(g,point(s,0.91,0.5),{floor:2});
+    p.pitch = -1.1;
+    p.yaw = -s.dir*Math.PI/2;
+    assert(!lit(p,g));
+  }
 });

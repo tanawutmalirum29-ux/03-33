@@ -1,3 +1,4 @@
+import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
 // All coordinates are in metres. The simulation, scene and journal share this plan.
 export const wings = [0, 14.2];
 export const rows = [-2, -9, -16];
@@ -28,7 +29,8 @@ for (const wing of wings) {
 }
 for (const z of [north, south]) {
   for (const x of [-1.9, 16.1]) walls.push(block(x, z, 0.2, 4));
-  walls.push(block(7.1, z + Math.sign(z) * 1.9, 18.2, 0.2));
+  const s = stairs[z === south ? 0 : 1];
+  walls.push(block(s.x + s.dir * 9.0, s.z, 14.4, 0.2));
 }
 for (const { x, z } of [panel, radio]) furniture.push(block(x, z, 1.8, 0.9));
 
@@ -37,7 +39,11 @@ const lower = rooms.map((r) => ({ ...r, number: r.number - 100 }));
 export const roomsOn = (floor) => floor === 2 ? lower : rooms;
 export const allRooms = [...rooms, ...lower];
 export const desk = (number) => allRooms.find((r) => r.number === number);
-export const together = (a, b) => !a.trip && !b.trip && (a.floor == null || b.floor == null || a.floor === b.floor);
+export function together(a, b) {
+  if (a.floor == null || b.floor == null || a.floor === b.floor) return true;
+  const s = onStair(a);
+  return !!s && s === onStair(b);
+}
 export function locationLabel(p) {
   if (p.z < north + 1.9) return "ทางเชื่อมเหนือ";
   if (p.z > south - 1.9) return "ทางเชื่อมใต้";
@@ -45,10 +51,21 @@ export function locationLabel(p) {
   return room ? "ห้อง " + room.number : p.x < 7.1 ? "ปีก A" : "ปีก B";
 }
 
-export const distance = (a, b) => together(a, b) ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
-const solid = [...walls, ...furniture];
+export function distance(a,b) {
+  if (!together(a,b)) return Infinity;
+  const dy = a.floor && b.floor ? height(a) - height(b) : 0;
+  return Math.hypot(a.x-b.x, a.z-b.z, dy);
+}
+const dividers = stairs.flatMap((s) => [
+  block(s.x, s.z + s.dir*(START+RUN)/2, 0.22, START+RUN),
+  ...sides.map((side) => block(s.x+side*1.9, s.z+s.dir*END/2, 0.2, END)),
+]);
+const barriers = [...walls,...dividers];
+const solid = [...barriers, ...furniture];
 const radius = 0.23;
-export function clear(x, z) {
+export function clear(x, z, floor = 3, powered = true) {
+  const stair = stairClear(x,z,floor,powered);
+  if (stair != null) return stair;
   return !solid.some((b) => Math.abs(b.x - x) < b.w / 2 + radius && Math.abs(b.z - z) < b.d / 2 + radius);
 }
 
@@ -63,7 +80,7 @@ function unobstructed(a, b, boxes, r) {
   }
   return true;
 }
-export const sight = (a, b) => together(a, b) && unobstructed(a, b, walls, 0);
+export const sight = (a, b) => together(a, b) && unobstructed(a, b, barriers, 0);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the

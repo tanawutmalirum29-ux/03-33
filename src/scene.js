@@ -1,5 +1,6 @@
 import { createVision } from "./vision.js";
-import { createStairwell, ride } from "./stairwell.js";
+import { buildStairwells } from "./stairwell.js";
+import { RISE, depth, height, onStair } from "./stairs.js";
 import { dark } from "./abilities.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -50,11 +51,10 @@ export function createScene(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
   const scene = new T.Scene();
   scene.background = new T.Color(0x101d1e);
-  const camera = new T.PerspectiveCamera(70, 1, 0.045, 36);
+  const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
   const u = { lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.blind = { value: 0 };
-  u.lower = { value: 0 };
   u.pulse = { value: new T.Vector4() };
   const tex = surfaces();
   const materials = {};
@@ -78,7 +78,8 @@ export function createScene(canvas) {
     return obj;
   }
 
-  const architecture = builder(scene, materials);
+  const shell = new T.Group();
+  const architecture = builder(shell, materials);
   const sign = (text, background, color, lit = false) =>
     surface(
       texture(256, 96, (c) => {
@@ -98,29 +99,43 @@ export function createScene(canvas) {
   architecture.box(7.1, -0.05, -9, 28.6, 0.1, 29, "tile");
   architecture.box(7.1, 3.4, -9, 28.6, 0.1, 29, "plaster");
   architecture.finish();
-  const floors = new Map(), flights = new Map();
+  const floors = new Map();
   const build = (group) => builder(group, materials);
-  // Render one level at a time. Allocate the other level on the first trip.
-  function showFloor(number) {
-    if (!floors.has(number)) {
-      const level = new T.Group();
-      scene.add(level);
-      for (const wing of wings) {
-        const group = new T.Group();
-        group.position.x = wing;
-        level.add(group);
-        buildWing(wing, group, build(group), glow, sign, number);
-      }
-      const links = build(level);
-      buildCrossings(level, links, glow, sign, number);
-      links.finish();
-      floors.set(number, { level, update: buildProps(level, build, glow, sign, number) });
-    }
-    for (const [id, f] of floors) f.level.visible = id === number;
-    u.lower.value = Number(number === 2);
-    return floors.get(number).update;
+  // Keep both layouts resident. Share the static building shell and draw
+  // just the current floor outside a stairwell.
+  for (const number of [3, 2]) {
+    const level = new T.Group();
+    level.position.y = number === 2 ? -RISE : 0;
+    level.add(number === 2 ? shell.clone() : shell);
+    scene.add(level);
+    const sections = wings.map((wing) => {
+      const group = new T.Group();
+      group.position.x = wing;
+      level.add(group);
+      buildWing(wing, group, build(group), glow, sign, number);
+      return group;
+    });
+    const links = build(level);
+    buildCrossings(level, links, glow, sign, number);
+    links.finish();
+    const props = new T.Group();
+    level.add(props);
+    floors.set(number, { level, sections, props, update: buildProps(props, build, glow, sign, number) });
   }
-  showFloor(3);
+  const gates = buildStairwells(scene, build, sign, glow);
+  function showFloor(self, game, t, hunting) {
+    const step = onStair(self), current = self?.floor || 3;
+    const turn = step && depth(step,self) > 3.4;
+    for (const [id, f] of floors) {
+      f.level.visible = id === current || !!turn;
+      if (!f.level.visible) continue;
+      for (const [index, part] of f.sections.entries())
+        part.visible = !step || wings[index] === step.x;
+      f.props.visible = id === current;
+      if (f.props.visible) f.update(game,t,hunting);
+    }
+    gates(game);
+  }
   const vision = createVision(scene, camera, u);
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
   const spirit = makeClosetSpirit({ ...materials, porcelain: surface(tex.plaster, 4, u) });
@@ -179,22 +194,14 @@ export function createScene(canvas) {
     const self = hunting ? g : game?.players[me];
     const blind = self?.job === "blind";
     canvas.classList.toggle("blind", blind);
-    if (self?.trip) {
-      const { id } = self.trip;
-      if (!flights.has(id)) flights.set(id, createStairwell(id === "fire"));
-      ride(camera,self);
-      camera.updateMatrixWorld();
-      renderer.render(flights.get(id), camera);
-      return true;
-    }
-    const updateProps = showFloor(self?.floor || 3);
+    showFloor(self,game,t,hunting);
     vision.update(self);
     u.exposure.value = view.exposure * (hunting ? 1.55 : 1);
     u.lamp.value = self && !self.hidden && !hunting && view.light && !dark(g,self) ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = game && game.stage !== "search" ? 1 : 0;
     if (self) {
-      camera.position.set(self.x, 1.57 + 0.029 * Math.sin(view.bob), self.z);
+      camera.position.set(self.x, height(self) + 1.57 + 0.029 * Math.sin(view.bob), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, 1.29 + Math.sin(t * 0.53) * 0.018, 1.09);
@@ -219,23 +226,23 @@ export function createScene(canvas) {
     }
     cap.visible = g?.type === "doll";
     embers.visible = g?.type === "blackout" && !masked;
-    ghost.position.set(g?.x ?? -0.1, 0.033 + 0.046 * Math.sin(t * 2.3), g?.z ?? -5.86);
+    ghost.position.set(g?.x ?? -0.1, (g ? height(g) : 0) + 0.033 + 0.046 * Math.sin(t * 2.3), g?.z ?? -5.86);
     ghost.rotation.y = g?.yaw ?? 0.06;
     wardGlow.visible = !!g?.stun && !masked;
     ghost.rotation.z = 0.019 * Math.sin(t * 1.5);
     ghost.rotation.x = g?.windup ? g.windup * 0.31 : 0;
-    updateProps(game, t, hunting);
+
     for (const [i, obj] of friends.entries()) {
       const p = game?.players[i];
       const shadow = self && vision.actor(obj,game,self,p,false);
       if (!self) obj.visible = false;
       if (obj.visible) {
-        obj.position.set(p.x, 0, p.z);
+        obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = p.yaw + PI;
         obj.children.at(-1).visible = p.light && !shadow;
       }
     }
-    motes.position.y = 0.11 * Math.sin(t * 0.61);
+    motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
     if (blind) {
       // Sprites use a built-in material and do not inherit the fog shader.
       // Hide distant halos so they cannot give away rooms beyond the cane.
@@ -257,11 +264,11 @@ export function createScene(canvas) {
   let portraits;
   function lobbyPortraits() {
     if (portraits) return portraits;
-    const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 36);
+    const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     const models = [...friends, ghost];
     renderer.setSize(320, 400, false);
     for (const obj of models) obj.visible = false;
-    showFloor(3)(null, 0);
+    showFloor(null,null,0,false);
     portraits = models.map((obj, i) => {
       const spirit = obj === ghost;
       const x = spirit ? 0.83 : -0.32;
