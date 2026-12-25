@@ -158,18 +158,22 @@ export function createAudioEngine({
     (/Mac/.test(nav?.platform || "") && nav?.maxTouchPoints > 1);
   let bridge, bridgePending = null, bridgeAttempt = -Infinity;
   let clockAt = -Infinity, clockValue = -1, lastRecovery = -Infinity, testPending = false;
-  let sessionActive = false, retryTimer = null;
+  let sessionActive = false, retryTimer = null, voiceConnected=false, voiceCapturing=false;
   // "playback" selects the media output even in iOS Silent Mode. Refresh
   // the category after an interruption instead of trusting a stale override.
   function mediaSession(on, refresh = false) {
     if (!nav?.audioSession) return;
     safe(() => {
-      if (on && refresh && sessionActive) nav.audioSession.type = "auto";
-      if (on && (!sessionActive || refresh || nav.audioSession.type !== "playback"))
-        nav.audioSession.type = "playback";
-      else if (!on && sessionActive) nav.audioSession.type = "auto";
-      sessionActive = on && nav.audioSession.type === "playback";
+      const type=voiceConnected && visible() ? (voiceCapturing?"play-and-record":"playback") : on?"playback":"auto";
+      // Never bounce the audio session while a live microphone is active.
+      if (refresh && type==="playback" && sessionActive) nav.audioSession.type="auto";
+      if (nav.audioSession.type!==type)nav.audioSession.type=type;
+      sessionActive=type!=="auto" && nav.audioSession.type===type;
     });
+  }
+  function setVoiceSession(connected,capturing) {
+    voiceConnected=!!connected;voiceCapturing=!!capturing && voiceConnected;
+    mediaSession(permitted() && activated);
   }
   function startBridge(trusted = false) {
     if (!ios || sessionActive || !permitted() || !activated || typeof win?.Audio !== "function") return;
@@ -694,9 +698,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState };
+  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState, setVoiceSession };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState } = engine;
+export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
 export const setupAudioLifecycle = engine.install;

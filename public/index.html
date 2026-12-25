@@ -77,6 +77,8 @@
   <g id="i-ghost"><path d="M4 21V11a8 8 0 0 1 16 0v10l-4-3-4 3-4-3Z"/><path d="M9 10v2m6-2v2"/></g>
   <g id="i-copy"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M15 5V3H4v13h1"/></g>
   <g id="i-crown"><path d="M4 17 2 6l6 4 4-7 4 7 6-4-2 11ZM5 21h14"/></g>
+  <g id="i-mic"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></g>
+  <g id="i-mic-off"><path d="M3 3l18 18M9 5V5a3 3 0 0 1 6 0v5M9 9v3a3 3 0 0 0 4 3M5 10v2a7 7 0 0 0 13 3M12 19v3m-4 0h8"/></g>
   <g id="i-sound"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 4q7 8 0 16"/></g>
   <g id="i-muted"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m-6 0 6-6"/></g>
   <g id="i-settings"><path d="M2 8h4m6 0h10M2 16h10m6 0h4"/><circle cx="9" cy="8" r="3"/><circle cx="15" cy="16" r="3"/></g>
@@ -136,7 +138,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.6.4</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.7.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -157,6 +159,7 @@
       <button id="prevFeed" aria-label="กล้องก่อนหน้า"><svg><use href="#i-back"/></svg><kbd>A</kbd></button>
       <span id="feedCount"></span>
       <button id="nextFeed" aria-label="กล้องถัดไป"><kbd>D</kbd><svg><use href="#i-arrow"/></svg></button>
+      <button type="button" id="feedMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
       <button id="leaveFeed"><kbd>E</kbd> ออกจากจอ</button>
     </div>
     <div id="feedWarning">ตัวคุณยังอยู่ที่ห้อง 210</div>
@@ -165,6 +168,7 @@
   <div id="timer"></div><div id="place"></div>
   <div class="hudTools">
     <div id="team"></div>
+    <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
     <button id="map" aria-label="แผนที่และบันทึก"><svg><use href="#i-map"/></svg><span id="pages"></span></button>
     <button id="pause" aria-label="เมนู"><svg><use href="#i-pause"/></svg></button>
   </div>
@@ -239,6 +243,7 @@
     <p>คนถือของต้องนำไปใช้เองหรือทิ้งให้เพื่อนเก็บ แถบสีเขียวบอกของที่ใช้ได้ตรงจุดนั้น ทุกคนช่วยกันทยอยนำของไปส่งได้ ความคืบหน้านับรวมทั้งทีม</p>
     <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–4</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>G</b> ทิ้ง &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก</p>
     <p class="mobile">แตะค้างแล้วลากที่จอซ้ายเพื่อเดิน ลากสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง แตะช่องเพื่อถือของแล้วกด “ใช้” แตะช่องยันต์ซ้ำเพื่อใช้ทันทีเมื่อผีอยู่ใกล้ แตะรูปแผนที่เพื่อดูตำแหน่งและอ่านบันทึก</p>
+    <p><strong>แชทเสียง</strong> กดรูปไมค์หรือ V เพื่อเปิด/ปิดไมโครโฟนได้ทั้งคนและผี ในล็อบบี้ได้ยินกันทุกคน ในเกมเสียงจะเบาลงตามระยะ สูงสุด 10 เมตร ผนังและตู้ลดความดัง ต่างชั้นไม่ได้ยินยกเว้นบันไดที่เชื่อมกัน ไมค์ปิดเริ่มต้นและหยุดเมื่อสลับแอปหรือออกห้อง</p>
     <p><strong>เล่นกับเพื่อน</strong> ตั้งชื่อก่อนเข้าห้องหรือแก้ชื่อในล็อบบี้ ชื่อบนหัวแสดงเฉพาะคนฝั่งเดียวกัน เลือกได้สูงสุด 4 คนกับผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก หลบไฟฉายแล้วเข้าใกล้ค้างไว้เพื่อจับคน ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
     </div>
     <button class="primary" id="try">เริ่มเล่นคนเดียว</button>
@@ -328,6 +333,7 @@
       </div>
       <div class="roomFooter">
         <button id="leave" class="flat"><svg><use href="#i-back"/></svg>ออกจากห้อง</button>
+        <button type="button" id="lobbyMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg><span class="voiceLabel">ไมค์ปิด</span></button>
         <span id="roomStatus" role="status"></span>
         <button id="start" class="primary" disabled><svg><use href="#i-play"/></svg>เริ่มเกม</button>
       </div>
@@ -346,7 +352,7 @@
         <div id="records"></div>
       </div>
     </div>
-    <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="pauseWide" aria-pressed="false">เต็มจอ</button><button id="resume" class="primary">เล่นต่อ</button></div>
+    <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="pauseWide" aria-pressed="false">เต็มจอ</button><button type="button" id="pauseMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button><button id="resume" class="primary">เล่นต่อ</button></div>
   </section>
   <section id="finish" hidden>
     <h2 id="outcome"></h2><p id="epilogue"></p><p id="detail"></p>

@@ -404,3 +404,20 @@ test("a never-resolving resume promise retries automatically instead of permanen
   f.tick(2100);f.engine.ambience(2100,false,false,0);await flush();
   assert.equal(f.ctx.resumeCalls,2);assert.equal(loops(f.ctx).length,3);
 });
+
+test("voice capture retains play-and-record while game audio is muted, then returns to playback",async()=>{
+  const f=fixture({ios:true,timers:true});
+  f.gesture();await flush();
+  f.engine.setVoiceSession(true,true);
+  assert.equal(f.win.navigator.audioSession.type,"play-and-record");
+  f.engine.enable(false);await flush();
+  assert.equal(f.win.navigator.audioSession.type,"play-and-record");
+  f.engine.enable(true);await flush();
+  assert.equal(f.win.navigator.audioSession.type,"play-and-record");
+  f.engine.setVoiceSession(true,false);
+  assert.equal(f.win.navigator.audioSession.type,"playback");
+  f.engine.enable(false);await flush();
+  assert.equal(f.win.navigator.audioSession.type,"playback");
+  f.engine.setVoiceSession(false,false);
+  assert.equal(f.win.navigator.audioSession.type,"auto");
+});
