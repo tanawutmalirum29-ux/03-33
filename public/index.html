@@ -25,7 +25,7 @@
     .panel, #popupCard { touch-action: pan-y; overscroll-behavior: contain; }
     button, input { touch-action: manipulation; }
     input[type="range"] { touch-action: none; }
-    #code { font-size: 16px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+    #code, #playerName, #roomName { font-size: 16px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   </style>
   <script>
     (() => {
@@ -39,7 +39,7 @@
       document.addEventListener("touchmove", (event) => {
         // Preserve the scrollable game panels and form controls, but do not
         // let a one-finger drag pan the page when browser chrome reappears.
-        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #code, input[type=range]")) cancel(event);
+        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #code, #playerName, #roomName, input[type=range]")) cancel(event);
       }, options);
       document.addEventListener("wheel", (event) => {
         if (event.ctrlKey || event.metaKey) cancel(event);
@@ -47,7 +47,7 @@
       document.addEventListener("keydown", (event) => {
         if ((event.ctrlKey || event.metaKey) && ["+", "-", "=", "0", "Add", "Subtract"].includes(event.key)) cancel(event);
       }, options);
-      const editable = (event) => event.target?.closest?.("#code");
+      const editable = (event) => event.target?.closest?.("#code, #playerName, #roomName");
       for (const name of ["contextmenu", "selectstart", "dragstart"]) {
         document.addEventListener(name, (event) => {
           if (!editable(event)) cancel(event);
@@ -59,7 +59,7 @@
       // Some iOS WebKit builds may still initiate word selection from
       // a long press. Clear that native selection before it can linger.
       document.addEventListener("selectionchange", () => {
-        if (document.activeElement?.id === "code") return;
+        if (["code","playerName","roomName"].includes(document.activeElement?.id)) return;
         const selection = document.getSelection();
         if (selection && !selection.isCollapsed) selection.removeAllRanges();
       });
@@ -136,7 +136,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.6.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.6.1</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -227,9 +227,10 @@
   <section id="instructions" hidden>
     <h2 data-episode></h2>
     <div class="roundInfo"><span data-map></span> · <span data-mode></span></div>
+    <div class="instructionGrid">
     <p>ตีสามสามสิบสาม สายจากห้องที่ถูกปิดตายดังขึ้น “ช่วยเปิดเทปให้แม่ฟังที” คุณมีเวลา <strong>12 นาที 33 วินาที</strong> ก่อนประตูหนีไฟจะล็อกถาวร เริ่มนับเมื่อจบฉากเปิด กด Space หรือแตะข้ามได้</p>
     <p>ค้นฟิวส์ 2 ตัวตามชั้นและปีกที่ภารกิจระบุ เปิดลิ้นชักและตู้ป้ายทอง แล้วกดใช้อีกครั้งเพื่อหยิบของข้างใน เดินตามเบาะแสและดูเป้าหมายปัจจุบันบนแผนที่ บันทึกของเมย์ทั้งห้าหน้าจะเปลี่ยนตอนจบ</p>
-    <p><strong>ห้องกล้อง 210</strong> อยู่ชั้น 2 ปีก B ตรงข้ามห้อง 209 คืนไฟแล้วกดใช้ที่จอเพื่อดูภาพสด 8 จุด สลับกล้องด้วย A / D หรือลูกศร กด E เพื่อออก ระหว่างดูผียังจับคุณที่ห้องกล้องได้</p>
+    <p><strong>ห้องกล้อง 210</strong> อยู่ชั้น 2 ปีก B ตรงข้ามห้อง 209 ติดตั้งฟิวส์ครบ 2 ตัวเพื่อเปิดประตูกล แล้วกดใช้ที่จอเพื่อดูภาพสด 8 จุด สลับกล้องด้วย A / D หรือลูกศร กด E เพื่อออก ระหว่างดูผียังจับคุณที่ห้องกล้องได้</p>
     <p><strong>บันไดหลัก</strong> อยู่ทางใต้ของปีก A บันไดหนีไฟทางเหนือของปีก B ปลดล็อกเมื่อคืนไฟ ใช้จอยหรือปุ่มเดินปกติ หยุด ถอยหลัง หรือหันกลับได้ทุกขั้น ข้ามชานพักไปอีกฝั่งเมื่อต้องการเปลี่ยนชั้น</p>
     <p><strong>กด R หรือปุ่มสกิล</strong> เพื่อใช้ความสามารถของอาชีพหรือผี คนตาบอดใช้ไม้เท้าส่งคลื่นเห็นผีทะลุห้องทั้งสองชั้น 9 วินาที เพื่อนเห็นผี 4 วินาที ระวังเสียงเคาะจะบอกจุดที่ยืน หุ่นพยาบาลจะขยับหรือใช้สกิลไม่ได้เมื่อถูกจ้องแม้ปิดไฟ</p>
     <p><strong>ส่องไฟฉายให้ผีหยุด</strong> หรือใช้ยันต์หยุดผีใกล้ตัว 5 วินาที เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงวิ่งและกริ่งจะดึงดูดผี ถ้าถูกจับจะเสีย 18 วินาที แต่ของยังอยู่ครบ</p>
@@ -238,7 +239,8 @@
     <p>คนถือของต้องนำไปใช้เองหรือทิ้งให้เพื่อนเก็บ แถบสีเขียวบอกของที่ใช้ได้ตรงจุดนั้น ทุกคนช่วยกันทยอยนำของไปส่งได้ ความคืบหน้านับรวมทั้งทีม</p>
     <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–4</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>G</b> ทิ้ง &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก</p>
     <p class="mobile">แตะค้างแล้วลากที่จอซ้ายเพื่อเดิน ลากสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง แตะช่องเพื่อถือของแล้วกด “ใช้” แตะช่องยันต์ซ้ำเพื่อใช้ทันทีเมื่อผีอยู่ใกล้ แตะรูปแผนที่เพื่อดูตำแหน่งและอ่านบันทึก</p>
-    <p><strong>เล่นกับเพื่อน</strong> เลือกได้สูงสุด 4 คนกับผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก หลบไฟฉายแล้วเข้าใกล้ค้างไว้เพื่อจับคน ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
+    <p><strong>เล่นกับเพื่อน</strong> ตั้งชื่อก่อนเข้าห้องหรือแก้ชื่อในล็อบบี้ ชื่อบนหัวแสดงเฉพาะคนฝั่งเดียวกัน เลือกได้สูงสุด 4 คนกับผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก หลบไฟฉายแล้วเข้าใกล้ค้างไว้เพื่อจับคน ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
+    </div>
     <button class="primary" id="try">เริ่มเล่นคนเดียว</button>
   </section>
   <section id="options" hidden>
@@ -253,6 +255,7 @@
     <h2>เล่นกับเพื่อน</h2>
     <div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
     <p>ส่งรหัสให้เพื่อนที่ไว้ใจได้ 1–4 คน เกมใช้ Cloudflare จับคู่ แล้วเชื่อมเครื่องโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
+    <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ตั้งชื่อของคุณ" autocomplete="nickname" maxlength="48"></label>
     <button class="primary" id="host">สร้างห้อง</button>
     <div class="divider">หรือเข้าห้องด้วยรหัส</div>
     <form id="join" novalidate><input aria-label="รหัสห้อง" id="code" placeholder="รหัส 6 ตัว" autocomplete="off" maxlength="6"><button>เข้าห้อง</button></form>
@@ -273,7 +276,9 @@
         </div>
         <small id="closedRoom" hidden>เล่นต่อกับกลุ่มเดิม</small>
       </div>
-      <div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
+      <div class="roomDetails"><div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
+        <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อของคุณ" maxlength="48" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
+      </div>
       <div id="roster" aria-label="ผู้เล่นในห้อง"></div>
       <template id="seat">
         <div class="seat">

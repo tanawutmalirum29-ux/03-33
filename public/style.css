@@ -1564,3 +1564,64 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   #hud.reading #skill { flex-direction: column; gap: 0; padding-inline: 6px; }
   #hud.reading #skill kbd { display: none; }
 }
+
+/* Names and lobby: a single fitted screen, independently of the browser bar. */
+#playerName,#roomName {
+  border:1px solid var(--line);background:#0b1212ac;border-radius:3px;
+  color:var(--ash);padding:5px 9px;font-size:16px;min-height:36px;
+  min-width:0;max-width:100%;-webkit-user-select:text;user-select:text;
+  -webkit-touch-callout:default;touch-action:manipulation;
+}
+.nameEntry input {flex:1;max-width:68% !important}
+.panel.lobby {
+  width:min(96%,980px);height:min(96%,96dvmin);max-height:96%;
+  max-width:96%;overflow:hidden;touch-action:none;padding:clamp(8px,2.5vmin,28px);
+}
+.panel.lobby #waiting,.panel.lobby #room {height:100%;min-height:0;}
+.panel.lobby #room {
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+  gap:clamp(4px,1.1vmin,14px);overflow:hidden;
+}
+.roomDetails {display:flex;align-items:center;gap:10px;min-width:0;}
+.roomDetails .roundInfo {flex:1;min-width:0;margin:0!important;font-size:clamp(10px,1.8vmin,14px);line-height:1.3;}
+#rename {display:flex;gap:5px;min-width:0;flex:0 1 42%;align-items:center;}
+#rename input {flex:1;width:0}
+#rename button {white-space:nowrap;flex:none;padding:4px 8px;min-height:36px;font-size:13px}
+.panel.lobby #roster {margin:0;min-height:0;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.2vmin,14px);}
+.panel.lobby .seat,.panel.lobby .seat.spooky {height:100%;min-height:0;grid-area:auto;}
+.panel.lobby .occupied img {object-fit:contain;object-position:center;}
+.panel.lobby .caption {right:7px;left:7px;bottom:5px;min-width:0;}
+.panel.lobby .name {min-width:0;font-size:clamp(12px,2.3vmin,17px);}
+.panel.lobby .name span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.panel.lobby .name svg {flex:none;}
+.panel.lobby .role {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:clamp(10px,2vmin,14px);}
+.panel.lobby .roomFooter {margin:0;padding-top:clamp(3px,1vmin,14px);flex-wrap:nowrap}
+.panel.lobby .lobbySkills {margin:0;padding-top:clamp(3px,.8vmin,10px);flex-wrap:nowrap;gap:6px;}
+.panel.lobby .lobbySkills label {flex:none;gap:4px;}
+.panel.lobby #roleSkill {min-width:0;line-height:1.3;font-size:clamp(10px,1.75vmin,13px)}
+.panel.lobby #roomStatus {width:auto;order:0;min-width:0;text-align:right;line-height:1.3;}
+.panel.lobby .setup {grid-template-columns:2fr 3fr;min-width:0;gap:12px;}
+.panel.lobby .setup > div {min-width:0;}
+.panel.lobby .hunter {padding-left:10px;}
+.panel.lobby #start {min-width:clamp(92px,17vmin,170px)}
+@media (max-height:500px),(max-width:500px) {
+  .panel.lobby {padding:6px 10px;}
+  .panel.lobby #room {gap:4px;}
+  .panel.lobby #room button {min-height:32px;font-size:12px;padding:3px 7px;gap:4px;}
+  .panel.lobby #roomName {min-height:32px;height:32px;}
+  .panel.lobby .roomHeader h2 {font-size:19px;}
+  .panel.lobby #members,.panel.lobby #closedRoom,.panel.lobby #roomStatus,.panel.lobby #hunterHint {font-size:11px;}
+  .panel.lobby .settingTitle {font-size:11px;margin-bottom:2px;}
+  .panel.lobby .lobbySkills label {font-size:11px;}
+  .panel.lobby .lobbySkills .choice {min-height:32px;font-size:12px;}
+  .panel.lobby .vacant {gap:3px;font-size:11px;}
+  .panel.lobby .vacant svg {width:24px;height:24px;}
+  .panel.lobby .seatNo,.panel.lobby .you {top:3px;font-size:10px;}
+  .panel.lobby .you {bottom:auto;}
+  .panel.lobby .roomFooter {gap:8px;}
+}
+/* The guide is intentionally scrollable, but uses both sides of a wide screen. */
+.panel.instructions {width:min(94%,1080px);max-width:94%;max-height:94%;padding:clamp(12px,3vmin,34px);overflow:auto;touch-action:pan-y;}
+.instructionGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));column-gap:clamp(18px,3vmin,36px);row-gap:0;align-items:start;}
+.instructionGrid p {margin:6px 0 10px;line-height:1.65;font-size:clamp(14px,2.25vmin,17px);}
+.panel.instructions #back {background:#14201e;border:1px solid #cddfdc33;padding:4px 9px;}

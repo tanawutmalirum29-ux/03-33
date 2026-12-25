@@ -1,3 +1,4 @@
+import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
@@ -21,12 +22,12 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, ghostType = "warden" } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden" } = {}) {
   const players = {};
   for (const slot of slots) {
     if (slot !== ghostSlot)
       players[slot] = {
-        ...spawn(slot), floor: 3,
+        ...spawn(slot), floor: 3, name:displayName(names[slot],slot),
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
         yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, items: [],
         motion: 0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,

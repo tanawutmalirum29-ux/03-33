@@ -1,3 +1,4 @@
+import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman } from "./human-models.js";
 import { makeGhostModel, poseGhost } from "./ghost-models.js";
 import { visualHuman } from "./actor-motion.js";
@@ -154,6 +155,7 @@ export function createScene(canvas) {
     drops(shot ? null : game, self, t);
   }
   const vision = createVision(scene, camera, u);
+  const nameTags=createNameTags(scene);
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
   const spirit = makeClosetSpirit({ ...materials, porcelain: surface(tex.plaster, 4, u) });
   spirit.visible = false;
@@ -244,6 +246,7 @@ export function createScene(canvas) {
     lastActorFrame=t;
     u.time.value = t;
     u.shadowPass.value = -1;
+    nameTags.hide();
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
@@ -342,6 +345,7 @@ export function createScene(canvas) {
         const fear=g?.active&&!g.delay&&sight(p,g)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(p,fear),dt,t);
+        if(!hunting)nameTags.show(game,me,i,obj,!!feed);
       }
     }
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
@@ -371,6 +375,7 @@ export function createScene(canvas) {
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
     ghost.visible=false;
+    nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);
     vision.update(null);
