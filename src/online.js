@@ -1,4 +1,5 @@
 import { MAX_PLAYERS } from "./room.js";
+import { VoiceChat } from "./voice.js";
 
 const guestSlots = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1);
 
@@ -16,6 +17,7 @@ export class Lobby {
     this.peers = new Map();
     this.inGame = false;
     this.closed = false;
+    this.voice = new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
     const url = new URL("/signal/" + code, location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     if (host) url.searchParams.set("host", "1");
@@ -54,6 +56,8 @@ export class Lobby {
       peer.slot = guestSlots.find((n) => ![...this.peers.values()].some((p) => p.slot === n));
     }
     this.peers.set(id, peer);
+    this.voice.offer(pc,peer.slot);
+    pc.ontrack=event=>this.voice.remote(peer.slot,event.track);
     pc.onicecandidate = ({ candidate }) => {
       if (candidate) this.relay(id, "ice", candidate);
     };
@@ -98,6 +102,7 @@ export class Lobby {
       await pc.setRemoteDescription(data);
       for (const ice of pending.splice(0)) await pc.addIceCandidate(ice);
       if (type === "offer") {
+        this.voice.answer(pc,peer.slot);
         await pc.setLocalDescription(await pc.createAnswer());
         this.relay(from, "answer", pc.localDescription);
       }
@@ -127,6 +132,7 @@ export class Lobby {
     const p = this.peers.get(id);
     if (!p) return;
     this.peers.delete(id);
+    this.voice.remove(p.slot);
     p.pc.close();
     if (this.closed) return;
     if (this.host) this.events.leave(p.slot);
@@ -135,6 +141,7 @@ export class Lobby {
 
   close() {
     this.closed = true;
+    this.voice.close();
     clearTimeout(this.timer);
     this.socket.close();
     for (const id of this.peers.keys()) this.remove(id);

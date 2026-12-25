@@ -1625,3 +1625,21 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .instructionGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));column-gap:clamp(18px,3vmin,36px);row-gap:0;align-items:start;}
 .instructionGrid p {margin:6px 0 10px;line-height:1.65;font-size:clamp(14px,2.25vmin,17px);}
 .panel.instructions #back {background:#14201e;border:1px solid #cddfdc33;padding:4px 9px;}
+
+/* A single compact microphone toggle, shared across the lobby and game. */
+.voiceToggle {flex:none;min-width:38px;white-space:nowrap;gap:5px}
+.voiceToggle svg {width:20px;height:20px;flex:none}
+.voiceToggle[data-voice="on"] {color:#a6edbc;border-color:#74b98c;background:#173a29da}
+.voiceToggle[data-voice="requesting"] {color:#ffda90}
+.voiceToggle[data-voice="denied"],.voiceToggle[data-voice="lost"],.voiceToggle[data-voice="unsupported"] {color:#ff9b83}
+#gameMic {height:44px;min-height:0;padding:0 9px;background-color:#07111194}
+#gameMic[data-voice="on"] {background-color:#173a29da}
+#lobbyMic {max-width:137px;overflow:hidden;padding-inline:8px}
+#lobbyMic .voiceLabel {overflow:hidden;text-overflow:ellipsis}
+#pauseMic {flex:0 0 40px;min-width:40px;padding-inline:7px}
+@media (max-height:560px),(max-width:560px) {
+ #gameMic {height:38px;min-width:36px;padding:0 7px}
+ #gameMic svg {width:18px;height:18px}
+ #lobbyMic {max-width:104px}
+ .panel.lobby .roomFooter {gap:5px}
+}

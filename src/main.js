@@ -21,7 +21,7 @@ import { radar, updateJournal } from "./journal.js";
 import { canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
-import { ambience, enable, setMusic, ghostStep, sound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState } from "./audio.js";
+import { ambience, enable, setMusic, ghostStep, sound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
@@ -105,6 +105,7 @@ function dismiss() {
   else if (!game) {
     lobby?.close();
     lobby = null;
+    syncVoiceUI();
     closePanel();
   }
 }
@@ -189,6 +190,7 @@ function resetRound() {
 function home() {
   lobby?.close();
   lobby = null;
+  syncVoiceUI();
   resetRound();
   closePanel();
 }
@@ -282,6 +284,30 @@ for (const button of $("levels").children) {
     broadcastRoom();
   };
 }
+const voiceButtons=[...document.querySelectorAll(".voiceToggle")];
+const voiceLabels={off:"ไมค์ปิด",on:"ไมค์เปิด",requesting:"ขอสิทธิ์ไมค์…",denied:"ไมค์ไม่พร้อม",unsupported:"ไมค์ใช้ไม่ได้",lost:"ไมค์ขาดการเชื่อมต่อ"};
+function syncVoiceUI(state=lobby?.voice.status()||"off"){
+  for(const button of voiceButtons){
+    button.hidden=!lobby;
+    button.dataset.voice=state;
+    button.setAttribute("aria-pressed",String(state==="on"));
+    button.setAttribute("aria-label",voiceLabels[state]);
+    button.title=state==="denied"?"อนุญาตไมโครโฟนในเบราว์เซอร์แล้วกดอีกครั้ง":voiceLabels[state]+" · V";
+    button.querySelector("use").setAttribute("href",state==="on"?"#i-mic":"#i-mic-off");
+    const label=button.querySelector(".voiceLabel");if(label)label.textContent=voiceLabels[state];
+  }
+}
+function toggleVoice(){
+  if(!lobby)return;
+  lobby.voice.toggle();
+}
+for(const button of voiceButtons)button.onclick=toggleVoice;
+function onVoiceChanged(state){
+  syncVoiceUI(state);
+  if(game && ["denied","unsupported","lost"].includes(state))
+    notice(state==="denied"?"เปิดไมค์ไม่ได้ · อนุญาตไมโครโฟนในเบราว์เซอร์แล้วลองใหม่":state==="lost"?"ไมค์ถูกตัด · กดเปิดใหม่":"อุปกรณ์นี้ไม่รองรับไมค์ในห้อง");
+}
+syncVoiceUI();
 function openLobby(host, code) {
   unlock();
   if (!window.RTCPeerConnection) return showFriends("เบราว์เซอร์นี้ไม่รองรับ WebRTC");
@@ -294,6 +320,8 @@ function openLobby(host, code) {
   $("roomName").value=preferredName;
   lobby = new Lobby(host, code, {
     ready: broadcastRoom,
+    voiceSession:setVoiceSession,
+    voiceChanged:onVoiceChanged,
     join() {
       if (host && !game) broadcastRoom();
       else if(!host)lobby.send({type:"name",name:preferredName});
@@ -339,6 +367,7 @@ function openLobby(host, code) {
       if ((msg.type === "frame" || msg.type === "result") && game) latest = msg.game;
     },
   });
+  syncVoiceUI();
 }
 $("start").onclick = () => {
   if (!lobby.host || game) return;
@@ -361,6 +390,7 @@ function notice(text, ms = 2800) {
 }
 function begin(world, slot) {
   game = world;
+  syncVoiceUI();
   view.effect = null;
   noticeUntil = 0;
   $("notice").textContent = "";
@@ -548,6 +578,7 @@ window.addEventListener("wheel", (e) => {
     belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
+  if(e.code==="KeyV"&&!e.repeat&&lobby&&game&&!e.target?.closest?.("input,textarea,select")){toggleVoice();return;}
   if (playing()) {
     if (e.code === "Space") {
       e.preventDefault();
@@ -908,6 +939,7 @@ function frame(now) {
   if (!playing() && (!active() || paused)) ambience(now, false, false, 0);
   weather(weatherAt(now / 1000));
   updateAudioStatus();
+  lobby?.voice.update(game);
   if (playing()) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting() && !game.result)) finishFilm();
   } else if (game) update(now, dt);

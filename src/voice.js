@@ -1,0 +1,249 @@
+import { distance, sight } from "./floor.js";
+import { cctvDoor } from "./power.js";
+
+// Voice is a presentation layer only. The host uses its authoritative
+// positions, never a guest's claimed position; no new position is sent to
+// clients (in particular, hidden humans stay redacted from a ghost).
+export const VOICE_RANGE = 10;
+export function voiceActor(game, slot) {
+  return game.ghost.slot === slot ? game.ghost : game.players[slot];
+}
+export function voiceGain(game, from, to) {
+  if (from === to) return 0;
+  if (!game) return .85; // lobby
+  const a=voiceActor(game,from), b=voiceActor(game,to);
+  if(!a || !b || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
+  const d=distance(a,b);
+  if(!Number.isFinite(d)||d>=VOICE_RANGE)return 0;
+  const fade=Math.max(0,Math.min(1,(VOICE_RANGE-d)/(VOICE_RANGE-2)));
+  let gain=.85*fade*fade;
+  if(!sight(a,b))gain*=.35;
+  // A closed CCTV shutter is another real acoustic barrier.
+  if(game.installed<2 && a.floor===2 && b.floor===2 && (a.x-cctvDoor.x)*(b.x-cctvDoor.x)<0){
+    const t=(cctvDoor.x-a.x)/(b.x-a.x);
+    if(Math.abs(a.z+(b.z-a.z)*t-cctvDoor.z)<cctvDoor.d/2)gain*=.35;
+  }
+  if(a.hidden || b.hidden)gain*=.25;
+  return gain;
+}
+const safe = fn => { try{return fn();}catch{return undefined;} };
+const ignore = p => Promise.resolve(p).catch(()=>{});
+const stop = stream => { for(const t of stream?.getTracks() || [])safe(()=>t.stop()); };
+const disconnect = node => safe(()=>node?.disconnect());
+
+// Per-recipient mix, not a single room-wide stream. Up to four guests send
+// Opus audio to the host over their already-existing WebRTC connections;
+// each gets only the distance-attenuated mix of the other players back.
+// No server audio traffic, files, recordings, or additional ICE connections.
+export class VoiceMixer {
+  constructor(ctx, Stream=globalThis.MediaStream) {
+    this.ctx=ctx;this.Stream=Stream;
+    this.sources=new Map();this.targets=new Map();this.edges=new Map();
+    this.addTarget(0,ctx.destination);
+  }
+  addTarget(slot,node) {
+    this.removeTarget(slot);this.targets.set(slot,node);
+    for(const from of this.sources.keys())this.link(from,slot);
+  }
+  addSource(slot,track) {
+    this.removeSource(slot);
+    const stream=new this.Stream([track]);
+    const input=this.ctx.createMediaStreamSource(stream);
+    this.sources.set(slot,{input,stream,track});
+    for(const to of this.targets.keys())this.link(slot,to);
+  }
+  link(from,to) {
+    if(from===to)return;
+    const input=this.sources.get(from)?.input, target=this.targets.get(to);
+    if(!input||!target)return;
+    const gain=this.ctx.createGain();gain.gain.value=0;
+    input.connect(gain);gain.connect(target);
+    this.edges.set(from+":"+to,{from,to,input,gain,last:0});
+  }
+  unlink(key,edge) {
+    safe(()=>edge.input.disconnect(edge.gain));disconnect(edge.gain);this.edges.delete(key);
+  }
+  removeSource(slot) {
+    for(const [key,e] of this.edges)if(e.from===slot)this.unlink(key,e);
+    disconnect(this.sources.get(slot)?.input);this.sources.delete(slot);
+  }
+  removeTarget(slot) {
+    for(const [key,e] of this.edges)if(e.to===slot)this.unlink(key,e);
+    this.targets.delete(slot);
+  }
+  update(game, audible=true) {
+    for(const edge of this.edges.values()){
+      const gain=audible?voiceGain(game,edge.from,edge.to):0;
+      if(edge.last===gain)continue;
+      edge.last=gain;
+      const param=edge.gain.gain, at=this.ctx.currentTime;
+      param.cancelScheduledValues(at);
+      // Hard zero at the edge of range/when away. Smooth ordinary changes.
+      if(gain===0){param.setValueAtTime(0,at);}
+      else param.setTargetAtTime(gain,at,.035);
+    }
+  }
+  close(){
+    for(const slot of [...this.sources.keys()])this.removeSource(slot);
+    for(const slot of [...this.targets.keys()])this.removeTarget(slot);
+  }
+}
+
+export class VoiceChat {
+  constructor(host,{win=globalThis.window,doc=globalThis.document,session=()=>{},changed=()=>{},now=()=>globalThis.performance.now()}={}) {
+    this.host=host;this.win=win;this.doc=doc;this.session=session;this.changed=changed;this.now=now;
+    this.peers=new Map();this.state="off";this.serial=0;this.lastMix=-Infinity;this.lastResume=-Infinity;
+    this.hidden=!!doc?.hidden;this.closed=false;this.game=null;this.capture=null;
+    this.session(true,false);
+    if(host){
+      try{
+        const Context=win.AudioContext||win.webkitAudioContext;
+        this.ctx=new Context();
+        this.mixer=new VoiceMixer(this.ctx,win.MediaStream);
+      }catch{this.state="unsupported";}
+    }
+    this.gesture=e=>{if(e.isTrusted&&!e.repeat)this.resume(true);};
+    this.visibility=()=>{this.hidden=!!doc.hidden;this.hidden?this.background():this.foreground();};
+    this.hide=()=>{this.hidden=true;this.background();};
+    this.show=()=>{this.hidden=!!doc.hidden;this.foreground();};
+    this.focus=()=>{if(!doc.hidden){this.hidden=false;this.foreground();}};
+    for(const name of ["pointerdown","touchend","click","keydown"])doc?.addEventListener(name,this.gesture,{capture:true,passive:true});
+    doc?.addEventListener("visibilitychange",this.visibility);
+    win?.addEventListener("pagehide",this.hide);win?.addEventListener("pageshow",this.show);win?.addEventListener("focus",this.focus);
+    this.resume(true);
+  }
+  status(){return this.state;}
+  notify(state){this.state=state;this.changed(state);}
+  resume(force=false){
+    if(this.closed||this.hidden)return;
+    if(!force&&this.now()-this.lastResume<1500)return;
+    this.lastResume=this.now();
+    if(this.ctx?.state!=="running")ignore(safe(()=>this.ctx?.resume()));
+    for(const p of this.peers.values())if(p.audio?.paused)ignore(safe(()=>p.audio.play()));
+  }
+  foreground(){
+    if(this.closed||this.hidden)return;
+    this.session(true,!!this.capture || this.state==="requesting");
+    this.resume(true);this.mix(true);
+  }
+  available(){
+    if(this.host && !this.mixer)return false;
+    return this.host || [...this.peers.values()].some(p=>p.sender);
+  }
+  // Host sets up the bidirectional audio m-line before the initial offer.
+  // Even a muted guest can receive audio, and toggling the mic never needs
+  // the signaling socket that the game closes at the start of a round.
+  offer(pc,slot){
+    const p={pc,slot};this.peers.set(slot,p);
+    if(!this.host||!this.mixer||!pc.addTransceiver)return;
+    try{
+      p.dest=this.ctx.createMediaStreamDestination();
+      try{p.dest.channelCount=1;}catch{}
+      this.mixer.addTarget(slot,p.dest);
+      const track=p.dest.stream.getAudioTracks()[0];
+      const transceiver=pc.addTransceiver(track,{direction:"sendrecv",streams:[p.dest.stream]});
+      p.sender=transceiver.sender;
+    }catch{
+      this.mixer.removeTarget(slot);stop(p.dest?.stream);disconnect(p.dest);p.dest=null;
+    }
+  }
+  // A guest adopts the host's offered audio transceiver before answering.
+  answer(pc,slot){
+    if(this.host)return;
+    let p=this.peers.get(slot);
+    if(!p){p={pc,slot};this.peers.set(slot,p);}
+    const t=pc.getTransceivers?.().find(t=>t.receiver?.track?.kind==="audio");
+    if(!t)return;
+    try{t.direction="sendrecv";p.sender=t.sender;}catch{return;}
+    if(this.capture)ignore(safe(()=>p.sender.replaceTrack(this.capture.getAudioTracks()[0])));
+  }
+  remote(slot,track){
+    if(this.closed||track.kind!=="audio")return;
+    const p=this.peers.get(slot);
+    if(!p)return;
+    try{
+      if(this.host){
+        if(p.dest)this.mixer?.addSource(slot,track);
+        this.mix(true);
+      }else{
+        if(!p.audio){
+          p.audio=new this.win.Audio();p.audio.autoplay=true;p.audio.playsInline=true;
+          p.audio.setAttribute?.("playsinline","");
+        }
+        p.audio.srcObject=new this.win.MediaStream([track]);
+        if(!this.hidden)ignore(safe(()=>p.audio.play()));
+        track.addEventListener?.("unmute",()=>{if(!this.closed&&!this.hidden&&this.peers.get(slot)===p)this.resume(true);});
+      }
+    }catch{}
+  }
+  // Track acquisition occurs ONLY on an explicitly pressed microphone button.
+  // A late permission result after mute/leave/background is discarded.
+  async toggle(){
+    if(this.closed)return;
+    if(this.state==="on"||this.state==="requesting"){this.mute();return;}
+    if(!this.available()||!this.win?.navigator?.mediaDevices?.getUserMedia){this.notify("unsupported");return;}
+    if(this.hidden)return;
+    this.resume(true);const token=++this.serial;
+    this.notify("requesting");this.session(true,true);
+    let stream;
+    try{
+      stream=await this.win.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false});
+      if(this.closed||this.hidden||token!==this.serial){stop(stream);return;}
+      const track=stream.getAudioTracks()[0];
+      if(!track)throw Error("No audio track");
+      this.capture=stream;
+      if(this.host)this.mixer.addSource(0,track);
+      else {
+        const p=[...this.peers.values()].find(p=>p.sender);
+        if(!p)throw Error("No audio sender");
+        await p.sender.replaceTrack(track);
+      }
+      if(this.closed||this.hidden||token!==this.serial){stop(stream);return;}
+      track.addEventListener?.("ended",()=>{if(this.capture===stream){this.mute();this.notify("lost");}});
+      this.notify("on");this.mix(true);
+    }catch{
+      stop(stream);
+      if(token===this.serial&&!this.closed){this.mute();this.notify("denied");}
+    }
+  }
+  mute(){
+    this.serial++;
+    stop(this.capture);this.capture=null;
+    if(this.host)this.mixer?.removeSource(0);
+    else for(const p of this.peers.values())if(p.sender)ignore(safe(()=>p.sender.replaceTrack(null)));
+    this.session(!this.closed,false);this.notify("off");
+  }
+  background(){
+    // No microphone permission stays active while the player switches apps.
+    this.mute();
+    this.mixer?.update(this.game,false);
+    ignore(safe(()=>this.ctx?.suspend()));
+    for(const p of this.peers.values())safe(()=>p.audio?.pause());
+  }
+  mix(force=false){
+    if(this.closed||!this.mixer)return;
+    const now=this.now();
+    if(!force&&now-this.lastMix<50)return;
+    this.lastMix=now;this.mixer.update(this.game,!this.hidden);
+    if(!this.hidden)this.resume();
+  }
+  update(game){this.game=game;if(this.host)this.mix();else this.resume();}
+  remove(slot){
+    const p=this.peers.get(slot);if(!p)return;
+    this.peers.delete(slot);
+    this.mixer?.removeSource(slot);this.mixer?.removeTarget(slot);
+    stop(p.dest?.stream);disconnect(p.dest);
+    if(p.audio){safe(()=>p.audio.pause());p.audio.srcObject=null;}
+    if(!this.host)this.mute();
+  }
+  close(){
+    if(this.closed)return;
+    this.closed=true;this.mute();
+    for(const slot of [...this.peers.keys()])this.remove(slot);
+    this.mixer?.close();ignore(safe(()=>this.ctx?.close()));
+    for(const name of ["pointerdown","touchend","click","keydown"])this.doc?.removeEventListener(name,this.gesture,true);
+    this.doc?.removeEventListener("visibilitychange",this.visibility);
+    this.win?.removeEventListener("pagehide",this.hide);this.win?.removeEventListener("pageshow",this.show);this.win?.removeEventListener("focus",this.focus);
+    this.session(false,false);
+  }
+}
