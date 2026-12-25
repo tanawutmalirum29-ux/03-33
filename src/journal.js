@@ -59,6 +59,7 @@ function drawPlan(floor) {
     mark.append(svg("title", {}, "CAM 0" + (i + 1) + " · " + cam.name));
   }
   svg("g", { id: "groundItems" });
+  svg("g", { id: "teamMarkers" });
   svg("path", { id: "you", d: "M0 -11 8 8 0 5 -8 8Z" });
 }
 
@@ -100,7 +101,8 @@ export function updateJournal(game, me, yaw, opened = false) {
   }
   const task = mission(game,p);
   const drops = ghost ? [] : game.drops.filter((d) => d.floor === p.floor);
-  const version = [ghost,p.floor, task.hint, game.notes.join(), game.fuses.map((f) => f.taken).join(),
+  const pings=ghost?[]:Object.values(game.team?.pings||{});
+  const version = [ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), game.fuses.map((f) => f.taken).join(),
     ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
@@ -110,6 +112,14 @@ export function updateJournal(game, me, yaw, opened = false) {
     const mark = svg("circle", { cx: X(d.x), cy: Y(d.z), r: 5.3, fill: "#50e1ff", stroke: "#0d333f", "stroke-width": 1.5 });
     mark.append(svg("title", {}, itemTypes[d.item.type].name));
     markers.append(mark);
+  }
+  const pingLayer=$("teamMarkers");pingLayer.replaceChildren();
+  for(const ping of pings){
+    if(ping.floor!==drawn)continue;
+    const icon=ping.kind==="danger"?"!":ping.kind==="item"?"◆":"◎";
+    const mark=svg("text",{x:X(ping.x),y:Y(ping.z)-4,fill:ping.kind==="danger"?"#ff8066":ping.kind==="item"?"#68c8ff":"#9fe9a8",class:"teamPing"},icon);
+    mark.append(svg("title",{},(game.players[ping.owner]?.name||"เพื่อน")+" · "+ping.room));
+    pingLayer.append(mark);
   }
   $("mapHint").textContent = ghost ? "ใช้แผนที่ดูทางเดินเท่านั้น · เสียงจะบอกทิศทาง" : task.hint;
   for (const { number } of rooms) {
@@ -127,6 +137,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("records").replaceChildren();
   const index = stages.indexOf(game.stage);
   entry(...chapters[index]);
+  if(!ghost)for(const ping of pings)entry(({danger:"ระวังผี",item:"พบของ",rally:"รวมตัว"})[ping.kind]+" · "+(game.players[ping.owner]?.name||"เพื่อน"),"ชั้น "+ping.floor+" · "+ping.room);
   if(!ghost)for(const clue of (game.investigation?.records||[]).slice().reverse())entry(clue.title+" · ห้อง "+clue.room,clueText(game,clue));
   game.found.forEach((found, i) => {
     if (found) entry("หลักฐาน · ห้อง " + game.evidenceRooms[i], discoveries[i].text);

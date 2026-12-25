@@ -62,7 +62,9 @@ test("remote ghost gets no exact location for distant people or acoustic cues, a
   assert.equal(directionFor(Math.PI/2,0).label,"ซ้าย");assert.equal(directionFor(Math.PI,0).label,"หลัง");
   assert.equal(soundIndicators(snapshot.ghost,0)[0].label,"หน้า");
   assert.equal(soundIndicators(snapshot.ghost,Math.PI)[0].label,"หลัง");
-  assert.equal(stateFor(g,0),g);
+  assert.deepEqual(stateFor(g,0).players,g.players);
+  assert.equal(stateFor(g,1).team,null);
+  assert(stateFor(g,0).team);
   g.players[0].z=-5;assert.equal(stateFor(g,1).players[0].z,-5);
 });
 test("ghost receives no omniscient global action sounds; same-role skill and ward feedback remain",()=>{

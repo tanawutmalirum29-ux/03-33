@@ -104,7 +104,7 @@ test("drop, pickup and respawn keep the exact item identity and its remaining ch
   Object.assign(g.ghost,{x:0,z:-9.4,floor:3,type:"warden",active:true,delay:0,stun:0});
   step(g,{0:input(false),1:input(false)},RULES.windup+.1);
   assert.equal(b.hits,1);
-  assert.equal(b.lives,2);
+  assert.equal(b.lives,1);
   assert.equal(activeLight(b),item);
   approx(lightCharge(item),37.125);
   assert.equal(addItem(g,"light",a).battery,180);

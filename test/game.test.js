@@ -46,13 +46,16 @@ test("both wings can be completed with every assignment and the normal bot runni
     const read = mask % 2 === 0;
     g.ghost.roamSeed=1+mask*37+first*3+second;
     function walk(x, z, abortOnCatch=false) {
-      const target = {x,z}, initialHits = p.hits;
-      for (let i = 0; i < 1200 && distance(p,target) > 0.07; i++) {
+      const target = {x,z}, initialHits = p.hits, initialFloor=p.floor;
+      for (let i = 0; i < 2400 && (distance(p,target) > 0.07 || (!abortOnCatch&&p.floor!==initialFloor)); i++) {
         if(abortOnCatch&&p.hits!==initialHits)return false;
-        // If caught, navigate back from spawn via the hallways first.
-        const next = p.hits === initialHits ? target : waypoint(p,target);
+        assert(!p.eliminated,"all lives spent while walking");
+        // A room respawn may be on the other floor. Use the actual stairs
+        // and doors to recover; no fixture teleports.
+        if(!abortOnCatch&&p.floor!==initialFloor)changeFloor(initialFloor);
+        const next = abortOnCatch ? target : waypoint(p,target);
         assert.ok(next);
-        act(g, { ward: g.ghost.windup > 0.25, run: true, forward: Math.min(1, distance(p,next)*60/RULES.sprint), light: true, yaw: Math.atan2(p.x - next.x, p.z - next.z) });
+        act(g, { ward: g.ghost.windup > 0.25, skill:g.ghost.windup>0.05, run: true, forward: Math.min(1, distance(p,next)*60/RULES.sprint), light: true, yaw: Math.atan2(p.x - next.x, p.z - next.z) });
       }
       if(abortOnCatch&&p.hits!==initialHits)return false;
       assert.ok(distance(p, target) < 0.1, "could not reach " + x + "," + z + " after " + p.hits + " catches at " + p.x + "," + p.z);
@@ -77,7 +80,7 @@ test("both wings can be completed with every assignment and the normal bot runni
       walk(wing, z);
     }
     function crossWing(wing) {
-      if (Math.abs(wing-p.x)>7) {walk(p.x,north);walk(wing,north);}
+      if (Math.abs(wing-p.x)>7) {walk(Math.abs(p.x)<Math.abs(p.x-14.2)?0:14.2,north);walk(wing,north);}
     }
     function changeFloor(floor,s=stairs[0]) {
       // A catch can respawn the player while crossing the landing, possibly
@@ -187,7 +190,8 @@ test("one pickup per fuse, progress survives getting caught", () => {
   assert.equal(g.players[0].hits, 0);
   for (let i = 0; i < 35; i++) step(g, {}, 0.02);
   assert.equal(g.players[0].hits, 1);
-  assert.equal(g.players[0].x, 0);
+  assert(clear(g.players[0].x,g.players[0].z,g.players[0].floor,false,false));
+  assert.equal(g.players[0].lives,1);
   assert(g.seconds < RULES.seconds - RULES.penalty);
   assert(f.taken);
 });
@@ -323,7 +327,7 @@ test("turning the flashlight on cancels a close attack, and the spawn shield pre
   for (let i = 0; i < 45; i++) act(g, {light:false});
   assert.equal(p.hits, 1);
   assert(p.shield > 0);
-  Object.assign(g.ghost, { z: p.z, delay: 0 });
+  Object.assign(g.ghost, { x:p.x, z:p.z, floor:p.floor, delay: 0 });
   for (let i = 0; i < 50; i++) act(g, {});
   assert.equal(p.hits, 1);
 });

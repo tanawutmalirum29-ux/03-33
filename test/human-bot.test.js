@@ -33,7 +33,7 @@ test("survivor bots have normal lives and complete every real mission step with 
     times[difficulty]=play(make(5393,[0,1],{ghostSlot:0,botSlots:[1],difficulty,careers:{1:"runner"}}));
     const team=make(83437,[0,1,2,3,4],{ghostSlot:0,botSlots:[1,2,3,4],difficulty,
       careers:{1:"runner",2:"medic",3:"blind",4:"guard"}});
-    assert.equal(team.players[1].lives,3);
+    assert.equal(team.players[1].lives,2);
     assert.equal(team.players[1].bot,true);
     play(team);
   }
@@ -79,8 +79,8 @@ test("a bot reacts to real nearby danger with ward and career skill; cannot act 
   assert.equal(wardCount(p),wards-1);
   assert(g.ghost.stun>0);
   assert(p.power>0,"runner uses its real skill, not a speed override");
-  assert.equal(p.lives,3);
-  Object.assign(p,{eliminated:true,hits:3,lives:0,items:[],power:0,light:false});
+  assert.equal(p.lives,2);
+  Object.assign(p,{eliminated:true,hits:2,lives:0,items:[],power:0,light:false});
   const before=structuredClone(p);
   for(let n=0;n<20;n++)step(g,{1:{yaw:1,forward:1,right:1,use:true,skill:true}},.05);
   assert.deepEqual(p,before);

@@ -88,7 +88,9 @@ test("human pickup activates a player ghost, which can catch players once their 
   for (let i = 0; i < RULES.windup / tick; i++) step(game, inputs, tick);
   assert.equal(g.catches, 1);
   assert.equal(p.hits, 1);
-  assert.equal(p.z, newGame([3]).players[3].z);
+  assert.equal(p.lives,1);
+  assert(p.shield>0);
+  assert(Math.hypot(p.x+4.6,p.z+2)>1 || p.floor!==3);
   assert(game.seconds < RULES.seconds - RULES.penalty);
   step(game, inputs, tick);
   assert.equal(g.z, -18.5);
