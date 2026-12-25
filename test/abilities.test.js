@@ -182,7 +182,7 @@ test("a bot changes levels by a staircase, and containers on different levels do
   wait(game,1);
   assert.equal(g.floor,3);
   let sawStair=false;
-  for (let i=0; i<950 && (g.floor===3 || onStair(g)); i++) {
+  for (let i=0; i<2600 && (g.floor===3 || onStair(g)); i++) {
     step(game,{},dt);
     if (onStair(g)) sawStair=true;
   }

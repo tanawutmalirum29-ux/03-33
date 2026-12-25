@@ -1,3 +1,4 @@
+import {ghostCanSee} from "./hearing.js";
 import * as T from "three";
 import { distance, together, walls } from "./floor.js";
 import { ECHO, revealed, wave } from "./echo.js";
@@ -55,6 +56,7 @@ export function createVision(scene, camera, u) {
   }
   function update(self) {
     const blind = self?.job === "blind";
+    if(u.ghostSight)u.ghostSight.value=Number(!!self?.type&&!self?.job);
     const pulse = blind && wave(self, self);
     group.visible = !!pulse;
     group.position.y = self?.floor === 2 ? -3.8 : 0;
@@ -69,6 +71,11 @@ export function createVision(scene, camera, u) {
     const visible = !!target && !target.hidden && together(self, target) && target !== self;
     const outline = !!target && target !== self && revealed(game, self, target);
     const blind = self.job === "blind";
+    if(self===game.ghost){
+      obj.visible=!ghost&&target!==self&&ghostCanSee(self,target,game);
+      appearance(obj,obj.visible?shadow:null);
+      return true;
+    }
     obj.visible = outline || (visible && ((!ghost || (target.active && !target.delay)) &&
       (!blind || distance(self, target) <= ECHO.range)));
     appearance(obj, outline ? (ghost ? spectre : ally) : blind ? shadow : null);

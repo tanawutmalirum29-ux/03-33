@@ -80,8 +80,8 @@ export function updateJournal(game, me, yaw, opened = false) {
     drawPlan(drawn);
   }
   const rooms = roomsOn(drawn);
-  const signal = ghost ? game.ghost.heard : (detected(game,p) || revealed(game,p)) && game.ghost;
-  $("legend").textContent = signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
+  const signal = ghost ? null : (detected(game,p) || revealed(game,p)) && game.ghost;
+  $("legend").textContent = ghost ? "ลูกศรคือตัวคุณ · ฟังทิศเสียงในหน้าจอเล่น" : signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
     !ghost && game.drops.some((d) => d.floor === p.floor)
       ? "สีฟ้าคือของบนพื้น · สีทองคือจุดหมาย" : "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
   $("signal").style.display = signal && signal.floor === p.floor ? "" : "none";
@@ -100,7 +100,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   }
   const task = mission(game,p);
   const drops = ghost ? [] : game.drops.filter((d) => d.floor === p.floor);
-  const version = [p.floor, task.hint, game.notes.join(), game.fuses.map((f) => f.taken).join(),
+  const version = [ghost,p.floor, task.hint, game.notes.join(), game.fuses.map((f) => f.taken).join(),
     ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
@@ -111,16 +111,16 @@ export function updateJournal(game, me, yaw, opened = false) {
     mark.append(svg("title", {}, itemTypes[d.item.type].name));
     markers.append(mark);
   }
-  $("mapHint").textContent = (ghost ? "เป้าหมายของคน · " : "") + task.hint;
+  $("mapHint").textContent = ghost ? "ใช้แผนที่ดูทางเดินเท่านั้น · เสียงจะบอกทิศทาง" : task.hint;
   for (const { number } of rooms) {
     const search = task.target === "fuses" && game.fuses.some(f=>!f.taken && Math.floor(f.room/100)===drawn && wingName(f.room)===wingName(number)) && number!==CONTROL_ROOM;
     const evidence = task.target === "evidence" && game.evidenceRooms.some((n,i) => number === n && !game.found[i]);
     const water = task.target === "valves" && valves.some((n,i) => number === n && !game.water[i]);
-    $("room" + number).classList.toggle("target", search || evidence || water || number === task.target);
+    $("room" + number).classList.toggle("target", !ghost && (search || evidence || water || number === task.target));
   }
   for (const id of ["panel", "radio", "exit", "main", "fire"]) {
     const path = id === "main" || (id === "fire" && game.stage !== "search");
-    $("mark" + id)?.classList.toggle("target", id === task.target || (task.target === "stairs" && path));
+    $("mark" + id)?.classList.toggle("target", !ghost && (id === task.target || (task.target === "stairs" && path)));
   }
   $("noteTotal").textContent = noteCount(game) + " / " + notes.length;
   $("records").replaceChildren();
@@ -142,8 +142,8 @@ export function radar(game, p, yaw) {
   const canvas = $("radar");
   const pulse = wave(p,p);
   const signal = revealed(game,p);
-  const cue = game.ghost === p && game.ghost.heard?.floor === p.floor ? game.ghost.heard : null;
-  canvas.hidden = !!p.hidden || !(pulse || signal || cue || (p.job && detected(game,p)));
+  const cue = null; // Ghost cues use a direction indicator, never an exact map pin.
+  canvas.hidden = game.ghost===p || !!p.hidden || !(pulse || signal || cue || (p.job && detected(game,p)));
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);

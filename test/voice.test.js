@@ -114,3 +114,19 @@ test("permission request resolving after leave or mute cannot activate the micro
   f.vc.close();f.resolve();await pending;
   assert(f.stream.tracks[0].stopped);assert.equal(a.sender.track,null);
 });
+
+test("speech detection uses actual signal level, ignores silence/mute, and rate limits cues",()=>{
+  const ctx=new Context();let amplitude=0;
+  ctx.createAnalyser=()=>Object.assign(node(),{fftSize:512,getFloatTimeDomainData(a){a.fill(amplitude);}});
+  ctx.state="running";
+  const mix=new VoiceMixer(ctx,Stream),t=track();t.enabled=true;
+  mix.addSource(1,t);
+  assert.deepEqual(mix.speech(0),[]);
+  amplitude=.09;
+  assert.deepEqual(mix.speech(65),[]);
+  assert.equal(mix.speech(130)[0].slot,1);
+  assert.deepEqual(mix.speech(200),[]);
+  t.muted=true;assert.deepEqual(mix.speech(800),[]);
+  t.muted=false;amplitude=0;assert.deepEqual(mix.speech(900),[]);
+  mix.close();
+});

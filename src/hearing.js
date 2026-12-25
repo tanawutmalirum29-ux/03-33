@@ -1,0 +1,102 @@
+import { distance, sight } from "./floor.js";
+import { cctvDoor } from "./power.js";
+
+// All sensing originates in the host simulation. No live player position is
+// kept as a sound target: a cue is a short-lived point of impact.
+export const GHOST_SIGHT = 3;
+export const HEARING = {
+  walk:{range:5,ttl:1.65,label:"ฝีเท้า"},
+  run:{range:10,ttl:2.1,label:"วิ่ง"},
+  storage:{range:8,ttl:2.5,label:"เปิด/ปิดตู้"},
+  drop:{range:9,ttl:2.4,label:"ของตก"},
+  pickup:{range:5,ttl:1.65,label:"หยิบของ"},
+  paper:{range:4,ttl:1.5,label:"กระดาษ"},
+  device:{range:15,ttl:3.1,label:"อุปกรณ์"},
+  bell:{range:24,ttl:4,label:"กระดิ่ง"},
+  cane:{range:20,ttl:4,label:"ไม้เท้า"},
+  voice:{range:10,ttl:1.5,label:"เสียงพูด"},
+  skill:{range:7,ttl:2,label:"ใช้สกิล"},
+};
+const hearingScale={easy:.8,normal:1,hard:1.2};
+const memory={easy:1.8,normal:3.5,hard:5};
+function shutterBetween(game,a,b){
+  if(game?.installed>=2||a.floor!==2||b.floor!==2||(a.x-cctvDoor.x)*(b.x-cctvDoor.x)>=0)return false;
+  const t=(cctvDoor.x-a.x)/(b.x-a.x);
+  return Math.abs(a.z+t*(b.z-a.z)-cctvDoor.z)<cctvDoor.d/2;
+}
+export function ghostCanSee(g,p,game){
+  return !!p&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p)&&!shutterBetween(game,g,p);
+}
+export function noiseLevel(game,point,kind){
+  const g=game.ghost,profile=HEARING[kind];
+  if(!profile||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+  const cover=sight(g,point)&&!shutterBetween(game,g,point);
+  const range=profile.range*(g.slot===null?(hearingScale[g.difficulty]||1):1)*(cover?1:.58);
+  const d=distance(g,point);
+  if(!Number.isFinite(d)||d>=range)return 0;
+  return Math.max(.08,1-d/range)*(cover?1:.63);
+}
+// Cane probability and voice volume are calculated by their existing systems.
+// Their confirmed strength can be supplied here instead of recomputing it.
+export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={}){
+  const g=game.ghost,profile=HEARING[kind];
+  if(!profile||!g.active||g.delay||g.stun||!point||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
+  const volume=level==null?noiseLevel(game,point,kind):Math.max(0,Math.min(1,level));
+  if(!(volume>0))return false;
+  // Hidden people remain silent except for actual voice activity. The
+  // wardrobe spirit/forced ejection never makes an automatic tracking clue.
+  if(point.hidden&&kind!=="voice")return false;
+  const event={x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,level:volume,ttl:profile.ttl,duration:profile.ttl};
+  g.noiseSeq=event.id;
+  g.noises=(g.noises||[]).filter(e=>e.ttl>0&&!(e.slot===slot&&e.kind===kind));
+  g.noises.push(event);g.noises=g.noises.slice(-8);
+  g.heard=event;
+  if(g.slot===null){
+    const score=volume*(kind==="bell"||kind==="cane"?1.5:1);
+    const old=g.trail;
+    // A louder fresh event can interrupt the route; a faint sound does not
+    // erase a more convincing recent clue from another player.
+    if(!old||old.slot===slot||score >= (old.score||0)*.8){
+      g.trail={x:event.x,z:event.z,floor:event.floor,slot,ttl:remember??Math.max(memory[g.difficulty]||3.5,profile.ttl),score};
+      g.search=null;g.roam=null;
+    }
+  }
+  return true;
+}
+export function ageNoise(g,dt){
+  g.noises=(g.noises||[]).filter(e=>(e.ttl-=dt)>0);
+  // Keep a legacy single cane clue compatible with old world snapshots.
+  if(g.heard&&!g.noises.includes(g.heard)){
+    if(g.heard.ttl-dt>0&&!g.noises.length){g.heard.ttl-=dt;return;}
+  }
+  g.heard=g.noises.at(-1)||null;
+}
+const TAU=Math.PI*2;
+const normalize=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Quantize absolute sound bearings to 8 sectors. Guests receive a bearing,
+// type, loudness and lifetime only, never the underlying exact coordinates.
+export function heardDirections(g){
+  return (g.noises||[]).filter(e=>e.ttl>0).map(e=>{
+    const bearing=Number.isFinite(e.bearing)?e.bearing:
+      Math.round(Math.atan2(g.x-e.x,g.z-e.z)/(TAU/8))*(TAU/8);
+    return {id:e.id,kind:e.kind,bearing,level:e.level,ttl:e.ttl,duration:e.duration};
+  });
+}
+const directions=["หน้า","หน้าขวา","ขวา","หลังขวา","หลัง","หลังซ้าย","ซ้าย","หน้าซ้าย"];
+export function directionFor(bearing,yaw){
+  const angle=normalize(yaw-bearing);
+  const index=(Math.round(angle/(TAU/8))+8)%8;
+  return {index,angle:normalize(index*TAU/8),label:directions[index],pan:Math.sin(angle)};
+}
+export function soundIndicators(g,yaw){
+  const bySector=new Map();
+  for(const cue of heardDirections(g).sort((a,b)=>b.level-a.level||b.id-a.id)){
+    const dir=directionFor(cue.bearing,yaw);
+    if(!bySector.has(dir.index))bySector.set(dir.index,{...cue,...dir,text:HEARING[cue.kind]?.label||"เสียง"});
+  }
+  return [...bySector.values()].slice(0,3);
+}
+export const actionNoise = kind => ({
+  toggle:"storage",pickup:"pickup",collect:"pickup",fuse:"pickup",key:"pickup",ward:"pickup",note:"paper",
+  panel:"device",case:"storage",radio:"device",fax:"device",water:"device",pump:"device",bell:"bell",camera:"device",
+})[kind];

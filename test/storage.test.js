@@ -1,3 +1,4 @@
+import {emitNoise} from "../src/hearing.js";
 import { wardCount } from "../src/inventory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -156,6 +157,7 @@ test("a searching bot checks the last clue, looks around, walks away and leaves 
       stand(p, room.number);
       const clue = { x: p.x, z: p.z };
       Object.assign(g, { x: room.wing, z: room.z, active: true });
+      assert(emitNoise(game,p,"run",{slot:"0"})); // actually heard before entering closet
       use(game);
       assert.equal(p.hidden, room.number);
       assert.deepEqual(g.search?.clue, clue);
