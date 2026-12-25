@@ -2,6 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
 import { walls, rows, sides } from "./game.js";
+import { drawSignText } from "./sign-text.js";
 
 const PI = Math.PI;
 const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d];
@@ -77,10 +78,7 @@ export function createScene(canvas) {
         c.lineWidth = 2;
         c.strokeRect(6, 6, 244, 84);
         c.fillStyle = color;
-        c.font = 'bold 63px "Noto Sans Thai",Tahoma,sans-serif';
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.fillText(text, 128, 51, 230);
+        drawSignText(c, text, 256, 96);
       }),
       lit ? 4 : 0,
       u,

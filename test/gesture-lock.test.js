@@ -66,3 +66,20 @@ test("the room-code input still supports editing, selection and pasting", () => 
   // Even on the input, a two-finger gesture should not zoom the game.
   assert(dispatch("touchmove", { touches: [{}, {}] }, true));
 });
+
+test("late native selection is cleared except while entering a room code", () => {
+  const listeners = new Map();
+  let clears = 0;
+  const selection = { isCollapsed: false, removeAllRanges() { clears++; } };
+  const document = {
+    activeElement: { id: "home" },
+    getSelection() { return selection; },
+    addEventListener(name, fn) { listeners.set(name, fn); },
+  };
+  runInNewContext(script[1], { document });
+  listeners.get("selectionchange")();
+  assert.equal(clears, 1);
+  document.activeElement = { id: "code" };
+  listeners.get("selectionchange")();
+  assert.equal(clears, 1);
+});
