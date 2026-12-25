@@ -1,3 +1,4 @@
+import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman } from "./human-models.js";
 import { makeGhostModel, poseGhost } from "./ghost-models.js";
@@ -65,12 +66,13 @@ export function createScene(canvas) {
   camera.rotation.order = "YXZ";
   const u = { lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.glowGain = { value: 1 };
+  u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
   u.blind = { value: 0 };
   u.pulse = { value: new T.Vector4() };
   const tex = surfaces();
   const materials = {};
-  for (const [name, mode] of Object.entries({ plain: 0, wall: 1, tile: 2, plaster: 3, wood: 0, neon: 4 })) {
+  for (const [name, mode] of Object.entries({ plain: 0, wall: 1, tile: 2, plaster: 3, wood: 0, neon: 4, window: 5 })) {
     materials[name] = surface(tex[name] || tex.plain, mode, u);
   }
   function glow(group, x, y, z, w, h, color, opacity) {
@@ -92,7 +94,8 @@ export function createScene(canvas) {
 
   const shell = new T.Group();
   const architecture = builder(shell, materials);
-  const sign = (text, background, color, lit = false) =>
+  // Printed labels and room plates receive scene light; they do not emit it.
+  const sign = (text, background, color) =>
     surface(
       texture(256, 96, (c) => {
         c.fillStyle = background;
@@ -103,7 +106,7 @@ export function createScene(canvas) {
         c.fillStyle = color;
         drawSignText(c, text, 256, 96);
       }),
-      lit ? 4 : 0,
+      0,
       u,
     );
 
@@ -245,6 +248,7 @@ export function createScene(canvas) {
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
+    u.storm.value=weatherAt(t).flash;
     u.shadowPass.value = -1;
     nameTags.hide();
     if (shot) {

@@ -38,7 +38,7 @@ export function buildProps(scene, build, glow, sign, floor) {
         b.box(0, 0, 0, 1.335, 0.35, 0.07, mat, steel ? 0x87a59e : 0xc8ae91);
         b.box(0, -0.15, -0.34, 1.3, 0.03, 0.66, mat);
         for (const dx of [-0.63, 0.63]) b.box(dx, 0, -0.34, 0.045, 0.29, 0.63, mat);
-        b.box(0, 0, 0.058, steel ? 0.49 : 0.32, 0.047, 0.07, "neon", steel ? 0xbeede0 : 0xd6a968);
+        b.box(0, 0, 0.058, steel ? 0.49 : 0.32, 0.047, 0.07, "plain", steel ? 0xa0aaa7 : 0xb59b6b);
         if (steel) b.box(-0.47, 0.047, 0.039, 0.21, 0.089, 0.016, "plain", 0xe4d6b6);
       });
       place(obj, room, low ? 0.255 : 0.69);
@@ -157,7 +157,7 @@ export function buildProps(scene, build, glow, sign, floor) {
       return { file, obj, slide: 0 };
     });
     const tabs = Array.from({ length: files.length / 12 }, () => prop((b) =>
-      b.box(0, 0, 0, 0.20, 0.079, 0.009, "neon", 0xffad4a)));
+      b.box(0, 0, 0, 0.20, 0.079, 0.009, "plain", 0xc7a05d)));
     const ward = itemModel("ward");
     ward.rotation.y = Math.PI;
     ward.scale.setScalar(0.62);
@@ -172,7 +172,7 @@ export function buildProps(scene, build, glow, sign, floor) {
         b.part(new T.TorusGeometry(0.28,0.047,8,22),0,0,0,"plain",0xe6391a);
         for (let i = 0; i < 3; i++) b.box(0,0,0,0.055,0.54,0.04,"plain",0xca241a,0,i*Math.PI/3);
         b.box(0,0,-0.08,0.12,0.12,0.23,"plain",0x76736d);
-        b.box(0,0.23,0.04,0.04,0.098,0.03,"neon",0xffecb1);
+        b.box(0,0.23,0.04,0.04,0.098,0.03,"plain",0xc2b68b);
       });
       const pipe = prop((b) => {
         b.part(new T.CylinderGeometry(0.103,0.103,1.85,16),0,0.89,0,"plain",0x973727);
