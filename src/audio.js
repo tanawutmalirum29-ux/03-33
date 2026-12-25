@@ -655,6 +655,7 @@ export function createAudioEngine({
       case "skillDoll": grit(780,.32,.45); near(150,.39,.52); tone(450,230,.34,.13,{type:"triangle"});break;
       case "skillBlackout": grit(3100,.45,.41); near(96,1.1,.70); tone(320,60,.75,.16);break;
       case "cane": caneSound();break;
+      case "hauntStep": near(310,.18,.28);grit(1050,.12,.12);near(260,.16,.17,.21);break;
       case "closet": near(330,1.65,.84); grit(2400,.77,.36); tone(210,93,.95,.13,{type:"triangle"});break;
       case "caught": near(810,.92,.87); near(140,.36,.69); tone(300,83,.63,.17,{type:"triangle"});break;
       case "wrong": near(460,.62,.76); tone(240,120,.28,.12,{type:"triangle"});break;

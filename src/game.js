@@ -1,3 +1,4 @@
+import { tickHaunts, hauntFor } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
 import { respawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
@@ -97,12 +98,12 @@ export function removePlayer(game, slot) {
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function stateFor(game, slot) {
-  if (game.ghost.slot !== slot) return { ...game, team:teamFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...game, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? player : {obscured:true};
   const noises=heardDirections(game.ghost);
-  return { ...game, team:teamFor(game,slot), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...game, team:teamFor(game,slot), haunt:null, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint) {
@@ -297,4 +298,5 @@ export function step(game, inputs, dt) {
   game.ghost.motion=game.ghost.delay||game.ghost.stun||game.ghost.frozen ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
+  tickHaunts(game,elapsed);
 }
