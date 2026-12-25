@@ -74,7 +74,7 @@ npx wrangler login
 npm run deploy
 ```
 
-สองคำสั่งแรกทำได้โดยไม่ต้องใช้บัญชี Cloudflare ไฟล์เว็บอยู่ใน `dist/` และชุดออฟไลน์อยู่ใน `dist/03-33-offline.zip` สองคำสั่งหลังใช้เมื่อต้องการอัปเดตเว็บบนบัญชี Cloudflare ของเจ้าของเกม ดูการตั้งค่าใน [wrangler.toml](wrangler.toml) การ push ขึ้น GitHub อย่างเดียวไม่ทำให้เว็บเปลี่ยน
+สองคำสั่งแรกทำได้โดยไม่ต้องใช้บัญชี Cloudflare ไฟล์เว็บอยู่ใน `dist/` และชุดออฟไลน์อยู่ใน `dist/03-33-offline.zip` สองคำสั่งหลังใช้เมื่อต้องการอัปเดตเว็บบนบัญชี Cloudflare ของเจ้าของเกม ดูการตั้งค่าใน [wrangler.toml](wrangler.toml) Cloudflare Workers Builds เชื่อมกับ GitHub repository นี้แล้ว: เมื่อ push หรือ merge เข้า `main` ระบบจะ build และ deploy ขึ้น Production อัตโนมัติ (Preview builds ปิดไว้) ให้ตรวจผล Builds และเวอร์ชันบนเว็บก่อนประกาศว่าอัปเดตสำเร็จ
 
 ### วิธีตรวจว่าระหว่างเล่นไม่มีคำขอจับคู่เพิ่ม
 
