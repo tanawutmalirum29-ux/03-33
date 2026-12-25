@@ -136,7 +136,7 @@ export function surface(map, mode, uniforms) {
     fragmentShader: `
       uniform sampler2D image;
       uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, shadowPass, glowGain, storm;
-      uniform vec4 pulse;
+      uniform vec4 pulse, menuKey;
       varying vec3 pos, norm, color, eye;
       varying float lower;
       varying vec2 vUv;
@@ -191,6 +191,15 @@ export function surface(map, mode, uniforms) {
         float cone = length(eye.xy/ max(-eye.z,.01));
         float torch = lamp*(.14*(1.-smoothstep(.38,.79,cone))+.83*(1.-smoothstep(.275,.43,cone)));
         lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(-pos+cameraPosition+vec3(0.,lower*3.8,0.)))))/(1.+.026*d*d);
+        // Title-screen key and cool rim make the real Warden model readable
+        // in the corridor, but never affect gameplay, CCTV or cutscenes.
+        if(menuKey.w>0.){
+          vec3 rel=menuKey.xyz-pos;
+          float key=fall(rel*vec3(.92,1.1,.92))*(.18+.82*max(0.,dot(normalize(rel),norm)));
+          vec3 rim=vec3(-.8,1.8,-2.3)-pos;
+          float edge=fall(rim*vec3(1.1,1.15,1.05))*(.15+.85*max(0.,dot(normalize(rim),norm)));
+          lit+=menuKey.w*(vec3(.77,.83,.84)*key*.88+vec3(.30,.64,.72)*edge*.76);
+        }
         vec3 result = tex * lit;
         if(mode == 2.) {
           float rough = (tex.r-.37)*.38;
