@@ -1,3 +1,5 @@
+import { setChoice } from "./panels.js";
+import { jobs, ghosts } from "./abilities.js";
 import { canStart, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
 
 const $ = (id) => document.getElementById(id);
@@ -35,9 +37,15 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector(".you").hidden = me !== slot;
     seat.querySelector(".name svg").toggleAttribute("hidden", slot !== 0);
     seat.querySelector(".name span").textContent = slot === null ? "บอท" : "ผู้เล่น " + (slot + 1);
-    seat.querySelector(".role").textContent = ghost ? "ผี" : "คน";
+    seat.querySelector(".role").textContent = ghost ? ghosts[room.ghostType].name : jobs[room.careers[slot]].name;
   }
 
+  setChoice("roomJob",room.careers[me]);
+  $("jobChoice").hidden = hunting;
+  setChoice("roomGhost",room.ghostType);
+  $("roomGhost").disabled = !hunting && !(bot && host);
+  const skill = hunting ? ghosts[room.ghostType] : jobs[room.careers[me]];
+  $("roleSkill").textContent = skill.skill + " · " + skill.detail;
   $("human").setAttribute("aria-pressed", String(!hunting));
   $("ghost").setAttribute("aria-pressed", String(hunting));
   $("ghost").disabled = !bot && !hunting && !swapRequested;

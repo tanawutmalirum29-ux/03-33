@@ -1,0 +1,191 @@
+import { CONTROL_ROOM, feeds } from "./cameras.js";
+import { itemTypes } from "./inventory.js";
+import { stairs } from "./stairs.js";
+import { detected } from "./abilities.js";
+import { revealed, wave } from "./echo.js";
+import { exit, panel, radio, roomsOn, north, south, wings, together, walls } from "./floor.js";
+import { hideable } from "./storage.js";
+import { chapters, stages, mission, notes, noteCount, records, valves } from "./story.js";
+
+const $ = (id) => document.getElementById(id);
+const X = (x) => 180 + (x - 7.1) * 11;
+const Y = (z) => Math.min(330,Math.max(24,177 + (z + 9) * 10.5));
+const svg = (tag, attrs, text = "") => {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  el.textContent = text;
+  $("plan").append(el);
+  return el;
+};
+
+function drawPlan(floor) {
+  $("plan").replaceChildren();
+  $("plan").setAttribute("aria-label", "แผนที่ชั้น " + floor);
+  $("pauseTitle").textContent = "แผนที่ชั้น " + floor;
+  const rooms = roomsOn(floor);
+  const top = Y(north - 1.9);
+  svg("rect", { x: X(-1.9), y: top, width: 198, height: Y(south + 1.9) - top, class: "route" });
+  for (const { wing, side, number, z } of rooms) {
+    const x = X(wing + side * 1.9), y = Y(z);
+    const dx = side * 57.2;
+    svg("path", {
+      d: "M" + x + " " + (y - 9) + "v-27.75h" + dx + "v73.5h" + -dx + "v-27.75",
+      id: "room" + number, class: "planRoom",
+    });
+    svg("text", { x: x + dx / 2, y: y - 12 }, number);
+    const hide = hideable(number);
+    svg("text", { x: x + dx / 2, y: y + 21, class: hide ? "planHide" : "planStore" }, number === CONTROL_ROOM ? "กล้อง" : hide ? "หลบ" : "ค้น");
+  }
+  for (const [index, wing] of wings.entries()) {
+    svg("text", { x: X(wing), y: Y(north) + 5, class: "planWing" }, index ? "B" : "A");
+  }
+  const lower = floor === 2;
+  const places = [["panel", panel, lower ? "ปั๊มน้ำ" : "ตู้ไฟ"], ["radio", radio, lower ? "แฟกซ์" : "เสียงตามสาย"],
+    ["main", stairs[0], "บันไดหลัก"], ["fire", stairs[1], "บันไดหนีไฟ"]];
+  if (lower) places.push(["exit",exit,"★ ทางออก"]);
+  for (const [id, p, title] of places) {
+    const y = p.z < 0 ? 15 : 347;
+    svg("path", { d: "M" + (X(p.x) - 10) + " " + Y(p.z) + "h20", id: "mark" + id, class: "planMark" });
+    svg("text", { x: X(p.x), y }, title);
+  }
+  svg("text", { x: 324, y: 36, class: "planWing" }, "↑ N");
+  for (let i = 0; i < 5; i++) svg("circle", { id: "friend" + i, r: 4, class: "ally" });
+  svg("circle", { id: "signal", r: 7, fill: "#ff4f2c", stroke: "white", "stroke-width": 1.8 });
+  for (const [i, cam] of feeds.entries()) {
+    if (cam.floor !== floor) continue;
+    const mark = svg("path", { d: "M-4 3V-3L0-6L4-3V3Z", fill: "#89c8b2",
+      transform: "translate(" + X(cam.x) + " " + Y(cam.z) + ") rotate(" + -cam.yaw * 180 / Math.PI + ")" });
+    mark.append(svg("title", {}, "CAM 0" + (i + 1) + " · " + cam.name));
+  }
+  svg("g", { id: "groundItems" });
+  svg("path", { id: "you", d: "M0 -11 8 8 0 5 -8 8Z" });
+}
+
+function entry(heading, body) {
+  const title = document.createElement("b");
+  title.textContent = heading;
+  const para = document.createElement("p");
+  para.textContent = body;
+  $("records").append(title, para);
+}
+
+let previous, drawn;
+export function updateJournal(game, me, yaw, opened = false) {
+
+  const ghost = game.ghost.slot === me;
+  const p = ghost ? game.ghost : game.players[me];
+  if (p.floor !== drawn) {
+    drawn = p.floor;
+    drawPlan(drawn);
+  }
+  const rooms = roomsOn(drawn);
+  const signal = ghost ? game.ghost.heard : (detected(game,p) || revealed(game,p)) && game.ghost;
+  $("legend").textContent = signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
+    !ghost && game.drops.some((d) => d.floor === p.floor)
+      ? "สีฟ้าคือของบนพื้น · สีทองคือจุดหมาย" : "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
+  $("signal").style.display = signal && signal.floor === p.floor ? "" : "none";
+  if (signal) {
+    $("signal").setAttribute("cx", X(signal.x));
+    $("signal").setAttribute("cy", Y(signal.z));
+  }
+  $("you").setAttribute("transform", "translate(" + X(p.x) + " " + Y(p.z) + ") rotate(" + -yaw * 180 / Math.PI + ")");
+  for (let i = 0; i < 5; i++) {
+    const ally = !ghost && i !== me && game.players[i], marker = $("friend" + i);
+    marker.style.display = ally && together(ally,p) ? "" : "none";
+    if (ally) {
+      marker.setAttribute("cx", X(ally.x));
+      marker.setAttribute("cy", Y(ally.z));
+    }
+  }
+  const task = mission(game,p);
+  const drops = ghost ? [] : game.drops.filter((d) => d.floor === p.floor);
+  const version = [p.floor, task.hint, game.notes.join(), game.fuses.map((f) => f.taken).join(),
+    ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
+  if (!opened && previous === version) return;
+  previous = version;
+  const markers = $("groundItems");
+  markers.replaceChildren();
+  for (const d of drops) {
+    const mark = svg("circle", { cx: X(d.x), cy: Y(d.z), r: 5.3, fill: "#50e1ff", stroke: "#0d333f", "stroke-width": 1.5 });
+    mark.append(svg("title", {}, itemTypes[d.item.type].name));
+    markers.append(mark);
+  }
+  $("mapHint").textContent = (ghost ? "เป้าหมายของคน · " : "") + task.hint;
+  for (const { number } of rooms) {
+    const pair = Math.floor((number - 301) / 2);
+    const search = task.target === "fuses" && pair >= 0 && pair < 3 && !game.fuses[pair].taken;
+    const evidence = task.target === "evidence" && game.evidenceRooms.some((n,i) => number === n && !game.found[i]);
+    const water = task.target === "valves" && valves.some((n,i) => number === n && !game.water[i]);
+    $("room" + number).classList.toggle("target", search || evidence || water || number === task.target);
+  }
+  for (const id of ["panel", "radio", "exit", "main", "fire"]) {
+    const path = id === "main" || (id === "fire" && game.stage !== "search");
+    $("mark" + id)?.classList.toggle("target", id === task.target || (task.target === "stairs" && path));
+  }
+  $("noteTotal").textContent = noteCount(game) + " / " + notes.length;
+  $("records").replaceChildren();
+  const index = stages.indexOf(game.stage);
+  entry(...chapters[index]);
+  for (const [i, note] of notes.entries()) {
+    const pair = 301 + 2 * i;
+    const text = game.notes[i] ? note : "ยังไม่พบ · ลองดูห้อง " + (i < 3 ? pair + " หรือ " + (pair + 1) : records[i - 3]);
+    entry("หน้าที่ " + (i + 1), text);
+  }
+  for (let i = index - 1; i >= 0; i--) entry(...chapters[i]);
+  if (opened) $("records").scrollTop = 0;
+}
+
+// An overhead view follows the same expanding wave as the world shader.
+export function radar(game, p, yaw) {
+  const canvas = $("radar");
+  const pulse = wave(p,p);
+  const signal = revealed(game,p);
+  const cue = game.ghost === p && game.ghost.heard?.floor === p.floor ? game.ghost.heard : null;
+  canvas.hidden = !!p.hidden || !(pulse || signal || cue || (p.job && detected(game,p)));
+  if (canvas.hidden) return;
+  const c = canvas.getContext("2d");
+  c.clearRect(0,0,720,390);
+  const target = cue || game.ghost;
+  for (const floor of [3,2]) {
+    c.save();
+    c.translate(floor === 3 ? 0 : 360,0);
+    c.font = "bold 38px monospace";
+    c.fillStyle = floor === p.floor ? "#fff" : "#a1a5a8";
+    c.fillText("0"+floor,18,45);
+    c.translate(0,35);
+    const circle = (at,r,color) => {
+      c.beginPath();
+      c.arc(X(at.x),Y(at.z),r,0,2*Math.PI);
+      c.fillStyle = color;
+      c.fill();
+    };
+    c.save();
+    if (pulse) {
+      c.beginPath();
+      c.arc(X(pulse.x),Y(pulse.z),Math.max(3,pulse.radius*10.75),0,Math.PI*2);
+      c.strokeStyle = "#fff";
+      c.lineWidth = 4;
+      c.stroke();
+      c.clip();
+    }
+    c.fillStyle = floor === p.floor ? "#cbd7d8" : "#7e8989";
+    for (const wall of walls)
+      c.fillRect(X(wall.x-wall.w/2),Y(wall.z-wall.d/2),Math.max(4,wall.w*11),Math.max(4,wall.d*10.5));
+    if (pulse) for (const friend of Object.values(game.players))
+      if (friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
+    c.restore();
+    if (target.floor === floor && (cue || signal || (p.job && detected(game,p)))) {
+      circle(target,20,pulse ? "#fff" : "#ff5d43");
+      circle(target,10,"#131313");
+    }
+    if (floor === p.floor) {
+      c.translate(X(p.x),Y(p.z));
+      c.rotate(-yaw);
+      c.beginPath();
+      c.moveTo(0,-19); c.lineTo(13,12); c.lineTo(0,7); c.lineTo(-13,12);
+      c.fillStyle = "white";
+      c.fill();
+    }
+    c.restore();
+  }
+}

@@ -122,10 +122,12 @@ export function surface(map, mode, uniforms) {
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
+      varying float lower;
       varying vec2 vUv;
       void main() {
         vec4 p = modelMatrix * vec4(position,1.);
-        pos = p.xyz;
+        lower = step(p.y,-.23);
+        pos = p.xyz + vec3(0.,lower*3.8,0.);
         eye = (viewMatrix * p).xyz;
         norm = normalize(mat3(modelMatrix) * normal);
         vUv = uv; color = tint;
@@ -133,8 +135,10 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure;
+      uniform float mode, lamp, power, time, exposure, restored, blind;
+      uniform vec4 pulse;
       varying vec3 pos, norm, color, eye;
+      varying float lower;
       varying vec2 vUv;
       float fall(vec3 p) { return 1. / (1. + dot(p,p)); }
       void main(){
@@ -144,36 +148,56 @@ export function surface(map, mode, uniforms) {
         if(mode == 3.) uv = pos.xz/3.25;
         vec3 tex = texture2D(image,uv).rgb * color;
         float d = length(eye);
-        float x = abs(pos.x);
-        float hall = 1. - smoothstep(1.82,2.20,x);
+        float wing = step(7.1,pos.x);
+        float localX = pos.x - wing*14.2;
+        float x = abs(localX);
+        float crossing = step(10.6,abs(pos.z+9.));
+        float hall = max(crossing,1. - smoothstep(1.82,2.20,x));
         float dz = mod(pos.z+2.,7.)-3.5;
-        float pulse = 1. + .04*sin(time*12.) + .06*sin(time*5.);
-        vec3 bulb = vec3(-pos.x,3.15-pos.y,-dz);
+        float flicker = 1. + .04*sin(time*12.) + .06*sin(time*5.);
+        vec3 bulb = vec3(-localX,3.15-pos.y,-dz);
+        if (crossing > .5) {
+          dz = mod(pos.x+1.775,3.55)-1.775;
+          bulb = vec3(-dz,3.08-pos.y,12.5-abs(pos.z+9.));
+        }
         float pool = fall(bulb * vec3(.53,.44,.82)) * (.37+.89*max(0.,dot(normalize(bulb),norm)));
         vec3 lit = vec3(.11,.15,.17);
-        lit += vec3(.59,1.06,1.09)*pool*hall*pulse;
+        vec3 tint = mix(vec3(.59,1.06,1.09),vec3(1.28,.76,.44)*(.48+.68*restored),wing);
+        if (crossing > .5) tint = vec3(.72,.93,.83);
+        if (lower > .5) tint = mix(vec3(.59,1.,.77),vec3(1.04,.52,.38),wing);
+        lit += tint*pool*hall*flicker;
         float window = 1. - abs(dz)/3.5;
-        lit += vec3(.29,.52,.69)*(1.-hall)*(.5+.56*clamp(x/6.,0.,1.))*(.54+.46*(1.-window));
-        float red = fall((pos-vec3(1.66,2.3,-.75))*vec3(.98,.84,1.09))
-                  + fall((pos-vec3(1.66,2.3,-14.75))*vec3(.98,.84,1.09));
+        lit += mix(vec3(.29,.52,.69),vec3(.59,.42,.37),wing)*(1.-hall)*(.5+.56*clamp(x/6.,0.,1.))*(.54+.46*(1.-window));
+        float red = fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-.75))*vec3(.98,.84,1.09))
+                  + fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-14.75))*vec3(.98,.84,1.09));
         lit += vec3(2.25,.087,.028)*red*hall;
-        lit += vec3(.02,.85,.48)*fall(pos-vec3(0.,2.5,2.))*hall;
+        lit += vec3(.02,.85,.48)*fall(pos-vec3(0.,2.5,5.1))*hall;
         float ao = smoothstep(0.,.43,pos.y)*(1.-smoothstep(3.03,3.35,pos.y));
-        if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13);
+        if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13+crossing);
         lit *= .56+.44*ao;
         float cone = length(eye.xy/ max(-eye.z,.01));
         float torch = lamp*(.14*(1.-smoothstep(.38,.79,cone))+.83*(1.-smoothstep(.275,.43,cone)));
-        lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(-pos+cameraPosition))))/(1.+.026*d*d);
+        lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(-pos+cameraPosition+vec3(0.,lower*3.8,0.)))))/(1.+.026*d*d);
         vec3 result = tex * lit;
         if(mode == 2.) {
           float rough = (tex.r-.37)*.38;
-          float smear = fall(vec3((pos.x+rough)*3.1,0.,dz*.53));
-          float shine = fall(vec3((pos.x-1.38+rough)*3.2,0.,(dz-2.18)*.64));
-          result = result*.70 + (vec3(.32,.58,.62)*smear+vec3(.68,.031,.011)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
+          float smear = fall(vec3((bulb.x+rough)*3.1,0.,dz*.53));
+          float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
+          result = result*.70 + (tint*.55*smear+vec3(.68,.031,.011)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
         }
         if(mode == 4.) result = tex;
         float mist = 1. - exp(-.0028*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
+        if(blind > .5) {
+          float delta = pulse.z - distance(pos.xz, pulse.xy);
+          float echo = pulse.w * smoothstep(-.45,.5, delta);
+          float shade = dot(result,vec3(.29,.57,.14));
+          float near = 1.-smoothstep(2.6,5.5,d);
+          float band = pulse.w * (exp(-abs(delta)*1.8) + .62*exp(-abs(delta-2.1)*3.)
+                       + .29*exp(-abs(delta-4.3)*4.));
+          shade = mix(.052,shade*1.22+.061,max(near,echo));
+          result = vec3(shade + echo*.14 + band*.65);
+        }
         gl_FragColor = vec4(result*exposure,1.);
       }`,
   });

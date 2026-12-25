@@ -1,0 +1,291 @@
+import * as T from "three";
+import { exit, north, panel, radio, rows, sides, south, wings } from "./floor.js";
+import { hideable } from "./storage.js";
+import { random } from "./materials.js";
+
+const PI = Math.PI;
+
+export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, floor) {
+  const lower = floor === 2;
+  for (const z of [1.5, -5.5, -12.5, -19.35]) {
+    box(0, 3.21, z, 3.7, 0.28, 0.26, "wall");
+    box(0, 3.034, z, 0.36, 0.078, 1.85, "plain", 0x323633);
+    for (const x of [-0.09, 0.09]) box(x, 2.974, z, 0.063, 0.05, 1.67, "neon", lower ? 0xb8efd2 : wing ? 0xffd295 : 0xceffff);
+    glow(scene, 0, 2.93, z + 0.45, 2.3, 1.24, wing ? 0xffa154 : 0x96fcff, 0.48);
+    for (const side of sides) {
+      box(side * 1.735, 1.5, z, 0.17, 3, 0.32, "wall");
+      box(side * 1.67, 0.07, z, 0.15, 0.14, 0.36, "plain", 0x31352f);
+    }
+  }
+  for (const side of sides) {
+    for (const x of [1.29, 1.45, 1.59]) {
+      part(
+        new T.CylinderGeometry(0.044, 0.044, 21.6, 9),
+        side * x,
+        2.94,
+        -8.65,
+        "plain",
+        x > 1.4 ? 0x56534b : 0x784633,
+        0,
+        0,
+        PI / 2,
+      );
+    }
+    for (let z = -18; z <= 2; z += 2) box(side * 1.49, 2.885, z, 0.64, 0.033, 0.055, "plain", 0x2d3330);
+    for (const [n, z] of rows.entries()) {
+      const a = side * 1.9;
+      box(a, 2.93, z, 0.2, 0.86, 1.6, "wall");
+      for (const e of sides) {
+        box(a, 1.25, z + 0.8 * e, 0.36, 2.5, 0.115, "wood", 0x735f53);
+        box(a, 1.24, z + 0.75 * e, 0.28, 2.48, 0.03, "plain", 0x171b19);
+      }
+      box(a, 2.51, z, 0.36, 0.14, 1.72, "wood", 0x735f53);
+      // Inner face of the half-open door
+      box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
+      box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
+      const number = floor * 100 + (wing ? 7 : 1) + n * 2 + (side > 0 ? 1 : 0);
+      const plate = sign(String(number), lower ? "#164334" : wing ? "#552519" : "#172e2d", "#fff2cb", true);
+      box(side * 1.76, 1.77, z + 1.16, 0.065, 0.29, 0.73, "plain", 0x35251b);
+      part(new T.PlaneGeometry(0.69, 0.26), side * 1.72, 1.77, z + 1.16, plate, 0xffffff, (-side * PI) / 2);
+      box(side * 1.75, 1.26, z + 1.07, 0.11, 0.16, 0.09, "plain", 0x8a8c7e);
+      if (side === 1 && n !== 1) {
+        box(1.72, 2.32, z + 1.25, 0.2, 0.3, 0.23, "plain", 0x382520);
+        box(1.59, 2.32, z + 1.25, 0.1, 0.21, 0.16, "neon", 0xff3c19);
+        glow(scene, 1.45, 2.32, z + 1.3, 1.8, 1.92, 0xff200d, 0.85);
+      }
+      // Bed, table and barred window
+      const x = side * 6.14;
+      const frame = lower ? "plain" : "wood", tint = lower ? 0x516461 : 0xc6ac91;
+      box(x + side * 0.46, 0.45, z, 0.08, 0.90, 1.42, frame, tint);
+      for (const h of [0.04, 0.47, 0.93]) box(x, h, z, 1.04, 0.07, 1.5, frame, tint);
+      for (const end of sides) box(x, 0.45, z + end * 0.714, 1, 0.9, 0.08, frame, tint);
+      if (lower && wing) {
+        // The moving steel trays and their labels are built with the props.
+        for (let i = 0; i < 3; i++) {
+          const bx = side * (4.68 + 0.87 * i);
+          box(bx, 0.96, z + 2.59, 0.84, 1.92, 0.14, "plain", 0x243130);
+          for (const end of sides) box(bx + end * 0.4, 0.96, z + 2.08, 0.04, 1.92, 1.16, "plain", 0x526563);
+          for (let j = 0; j <= 4; j++) box(bx, 0.04 + j * 0.46, z + 2.08, 0.8, 0.04, 1.16, "plain", 0x526563);
+        }
+      } else if (lower) {
+        // Infirmary cots, tubular rails and an IV bag.
+        box(x - side * 0.58, 0.62, z + 2, 2.63, 0.24, 1.3, "plain", 0xacd1bf);
+        box(x - side * 0.12, 0.77, z + 2, 1.43, 0.14, 1.34, "plaster", 0x587f77);
+        for (const e of sides) {
+          const cx = x - side * 0.58 + e * 1.26;
+          for (const dz of sides) box(cx, 0.55, z + 2 + dz * 0.59, 0.06, 1.1, 0.06, "plain", 0xaabbbb);
+          box(cx, 1.13, z + 2, 0.06, 0.06, 1.26, "plain", 0xaabbbb);
+        }
+        box(side * 4.6, 1.04, z + 1.57, 0.034, 2.08, 0.034, "plain", 0xe4ece3);
+        box(side * 4.69, 1.81, z + 1.57, 0.18, 0.38, 0.09, "plain", 0x996146);
+        wire([[side*4.7,1.65,z+1.57],[side*4.85,1.02,z+1.6],[side*5.3,0.84,z+1.8]],0.013,0xaaccc1);
+      } else if (wing && number !== 312) {
+        // Disused rooms in B are now storage for the dorm's records.
+        for (let column = 0; column < 3; column++) {
+          const bx = side * (4.69 + column * 0.86);
+          for (let h = 0; h < 1 + (number + column) % 3; h++) {
+            const y = 0.29 + h * 0.58;
+            box(bx, y, z + 2, 0.82, 0.57, 1.16, "plain", h % 2 ? 0x937253 : 0xb99875);
+            box(bx, y, z + 2, 0.11, 0.58, 1.17, "plain", 0x785d43);
+            box(bx + 0.18, y + 0.06, z + 1.41, 0.2, 0.09, 0.01, "plain", 0xe6dbc9);
+          }
+        }
+      } else {
+        box(side * 5.56, 0.24, z + 2, 2.72, 0.44, 1.36, "wood", 0x776956);
+        box(side * 5.56, 0.55, z + 2, 2.72, 0.24, 1.36, "plaster", 0xf8ece0);
+        box(side * 6.44, 0.76, z + 2, 0.51, 0.2, 1.08, "plain", 0xbcb4a3);
+        box(side * 4.98, 0.68, z + 2, 1.46, 0.08, 1.4, "plaster", n === 1 ? 0x834d47 : 0x4e7067);
+      }
+      if (number === 312) {
+        // The clock above May's bed stopped at 03:33.
+        const wall = 6.89, clockZ = z + 2.22;
+        part(new T.CylinderGeometry(0.42, 0.42, 0.1, 32), wall, 2.13, clockZ, "plain", 0x392a1d, 0, PI / 2);
+        part(new T.CircleGeometry(0.36, 32), wall - 0.055, 2.13, clockZ, "plain", 0xede3c0, -PI / 2);
+        function hand(angle, length, width, color, depth) {
+          const dy = Math.cos(angle) * length / 2, dz = Math.sin(angle) * length / 2;
+          box(wall - depth, 2.13 + dy, clockZ + dz, 0.01, length, width, "plain", color, 0, 0, angle);
+        }
+        for (let k = 0; k < 12; k++) {
+          const a = k * PI / 6;
+          box(wall - 0.064, 2.13 + 0.31 * Math.cos(a), clockZ + 0.31 * Math.sin(a),
+            0.01, 0.058, 0.015, "plain", 0x392b20, 0, 0, a);
+        }
+        hand(3.55 * PI / 6, 0.21, 0.039, 0x1a1717, 0.075);
+        hand(33 * PI / 30, 0.31, 0.022, 0x9c1f13, 0.09);
+        for (let i = 0; i < 7; i++)
+          box(4.8 + random(), 0.73 + 0.006 * i, z + 1.7 + random() * 0.61, 0.28, 0.006, 0.36, "plain", 0xeee4bf, i * 0.4);
+      }
+      box(side * 6.96, 1.96, z, 0.06, 1.92, 2.9, "neon", wing ? 0x422f36 : 0x315973);
+      for (let k = -4; k <= 4; k++) box(side * 6.88, 1.95, z + k * 0.35, 0.08, 2, 0.04, "plain", 0x151817);
+      for (const y of [1, 1.98, 2.92]) box(side * 6.88, y, z, 0.15, 0.07, 2.97, "plain", 0x201a16);
+      for (const e of sides)
+        for (let k = 0; k < 6; k++) {
+          box(
+            side * (6.73 + 0.052 * (k % 2)),
+            1.76,
+            z + e * (1.42 - k * 0.1),
+            0.08,
+            2.56 + random() * 0.1,
+            0.14,
+            "wood",
+            0x838f82,
+          );
+        }
+      const lockerX = side * 3.4;
+      box(lockerX, 1.03, z - 3.32, 1.65, 2.06, 0.08, "wood", 0x5f5142);
+      for (const edge of sides) box(lockerX + edge * 0.79, 1.03, z - 3.1, 0.08, 2.06, 0.58, "wood");
+      for (const y of [0.08, 2.05]) box(lockerX, y, z - 3.1, 1.65, 0.12, 0.64, "wood");
+      if (!hideable(number)) {
+        for (const y of [0.51, 1.01, 1.74]) box(lockerX, y, z - 3.1, 1.55, 0.055, 0.51, "wood");
+        for (const dx of [-0.45, 0.06, 0.48])
+          box(lockerX + dx, 0.71, z - 3.1, 0.38, 0.34, 0.3, "plain", 0x9d755b);
+      }
+    }
+  }
+  const notice = sign(lower ? (wing ? "ห้องแฟ้ม" : "พยาบาล") : wing ? "ปีก B" : "ปีก A", "#34372d", "#ffe9bc");
+  for (const z of [-4.8, -11.8]) {
+    part(new T.PlaneGeometry(0.8, 0.34), 1.78, 1.81, z, notice, 0xffffff, -PI / 2);
+    box(1.65, 1.18, z, 0.26, 0.65, 0.51, "plain", 0x7f2013);
+    box(1.49, 1.21, z, 0.06, 0.42, 0.35, "plain", 0x222621);
+    box(1.455, 1.24, z, 0.025, 0.28, 0.21, "plain", 0xbc3927);
+  }
+  for (const z of [-4.8, -11.8, -18]) {
+    wire(
+      [
+        [-1.55, 2.91, z],
+        [0.2, 2.49, z + 0.29],
+        [1.45, 2.92, z],
+      ],
+      0.018,
+      0x100f0d,
+    );
+    wire(
+      [
+        [-1.61, 2.96, z + 0.08],
+        [-0.58, 2.56, z + 0.18],
+        [1.48, 2.92, z + 0.05],
+      ],
+      0.013,
+      0x151613,
+    );
+  }
+  wire(
+    [
+      [-1.58, 2.91, -1.8],
+      [-1.64, 1.64, -3.2],
+      [-1.75, 0.09, -4.3],
+      [-0.67, 0.025, -4.8],
+      [1.6, 0.03, -4.3],
+      [1.64, 1.17, -4.8],
+    ],
+    0.021,
+    0x151514,
+  );
+  for (let i = 0; i < 57; i++) {
+    box(
+      (random() - 0.5) * 3.42,
+      0.009 + random() * 0.008,
+      1 - random() * 20,
+      0.1 + random() * 0.18,
+      0.009,
+      0.28,
+      "plain",
+      i % 3 ? 0xb6b3a0 : 0x594839,
+      random() * PI,
+    );
+  }
+  finish();
+}
+
+// The north and south service passages form a loop around the rooms.
+export function buildCrossings(scene, { part, box, wire }, glow, sign, floor) {
+  const lower = floor === 2;
+  function plate(label, x, y, z, facing, bg, width = 1.6) {
+    const ry = facing > 0 ? 0 : PI;
+    box(x, y, z, width + 0.07, 0.54, 0.07, "plain", 0x2f2c26);
+    part(new T.PlaneGeometry(width, 0.48), x, y, z + facing * 0.04, sign(label, bg, "#fff3cd", true), 0xffffff, ry);
+  }
+  for (const z of [north, south]) {
+    const dir = -Math.sign(z);
+    const wall = z - dir * 1.74;
+    for (const x of [0, 3.55, 7.1, 10.65, 14.2]) {
+      box(x, 3.19, z, 0.25, 0.3, 3.6, "wall");
+      box(x, 2.98, z, 1.64, 0.12, 0.25, "plain", 0x272824);
+      box(x, 2.91, z, 1.53, 0.04, 0.13, "neon", 0xc9ffe5);
+      glow(scene, x, 2.88, z, 2.5, 1.36, 0xa9ffde, 0.43);
+    }
+    for (const side of sides) {
+      box(7.1, 2.93, z + 1.45 * side, 17.8, 0.1, 0.1, "plain", 0x603426);
+      box(7.1, 0.007, z + 1.27 * side, 17.8, 0.01, 0.075, "plain", 0xd4a358);
+      for (let i = 0; i < 29; i++) {
+        box(-1.32 + i * 0.6, 0.012, z + 1.27 * side, 0.18, 0.008, 0.077, "plain", 0x292a27);
+      }
+      const x = 7.1 + 3.56 * side;
+      // Cork notice boards with curled, overlapping missing-person flyers.
+      box(x, 1.63, wall, 2.32, 1.39, 0.09, "wood", 0x876f56);
+      for (let i = 0; i < 19; i++) {
+        const px = x + random() * 1.93 - 1, py = 1.23 + 0.77 * random();
+        const pz = wall + dir * (0.06 + 0.008 * i);
+        box(px, py, pz, 0.28, 0.42, 0.008, "plain", i % 4 ? 0xc5b999 : 0xb56446, 0, random() * 0.28 - 0.14);
+        box(px, py + 0.12, pz + dir * 0.005, 0.17, 0.026, 0.003, "plain", 0x36271b);
+        box(px, py, pz + dir * 0.005, 0.09, 0.11, 0.003, "plain", 0x735848);
+      }
+    }
+    for (const x of wings) {
+      plate(lower ? (x ? "B   207–212" : "A   201–206") : x ? "B   307–312" : "A   301–306", x, 2.72, z + dir * 1.83, -dir, x ? "#762917" : "#174d48", 1.92);
+    }
+  }
+  plate(lower ? "ปั๊มน้ำ  →" : "ตู้ไฟ  →", 0, 1.8, north - 1.74, 1, "#854819");
+  if (!lower) plate("← เสียงตามสาย", 14.2, 1.8, south + 1.74, -1, "#284a50", 2.22);
+  function door(p, title, colour, bg) {
+    const dir = p.z < 0 ? 1 : -1;
+    const at = p.z + dir * 0.06;
+    plate(title, p.x, 2.73, at, dir, bg, 2.2);
+    for (const side of sides) {
+      box(p.x + side * 0.58, 1.24, at, 1.138, 2.48, 0.1, "plain", colour);
+      box(p.x + side * 0.53, 1.85, at + dir * 0.064, 0.42, 0.55, 0.064, "plain", 0x101914);
+      box(p.x + side * 0.54, 1.01, at + dir * 0.11, 0.84, 0.068, 0.13, "plain", 0xa09780);
+    }
+    glow(scene, p.x, 2.65, at + dir * 0.21, 2.15, 1.6, p === exit ? 0x37ff91 : 0xffbd64, 0.42);
+  }
+  if (lower) {
+    door(exit, "★ ทางหนีไฟ", 0x30544c, "#00663b");
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2 * PI / 5;
+      box(exit.x + Math.sin(a) * 0.09, 1.69 + Math.cos(a) * 0.09, exit.z - 0.19, 0.065, 0.24, 0.022, "neon", 0xfff4ce, 0, -a);
+    }
+  }
+
+  // Breaker cabinet and tape deck, each with a physical footprint in floor.js.
+  const { x, z } = panel;
+  plate(lower ? "ปั๊มดับเพลิง" : "ตู้ไฟ", x, 2.53, z - 0.34, 1, "#854819");
+  box(x, 1.03, z, 1.78, 2.06, 0.87, "plain", 0x596964);
+  box(x, 1.36, z + 0.441, 1.59, 1.16, 0.02, "plain", 0x182528);
+  for (const dx of [-0.47, 0, 0.47]) {
+    box(x + dx, 1.38, z + 0.47, 0.27, 0.63, 0.05, "plain", 0x53524c);
+    for (const y of [1.14, 1.62]) box(x + dx, y, z + 0.51, 0.22, 0.09, 0.08, "plain", 0xbf9764);
+    wire([[x + dx, 2, z], [x + dx, 2.36, z], [x + dx * 2.3, 2.85, z - 0.15], [x + dx * 4, 2.94, z - 0.05]], 0.035, 0x191415);
+  }
+  plate(lower ? "ส่งแฟกซ์" : "เสียงตามสาย", x, 2.48, radio.z + 0.35, -1, "#284a50", 2);
+  box(x, 0.52, radio.z, 1.8, 1.04, 0.9, "wood");
+  box(x, 1.41, radio.z, 1.72, 0.69, 0.59, "plain", 0xb5a282);
+  if (lower) {
+    box(x, 1.83, radio.z, 0.8, 0.12, 0.54, "plain", 0x2a2d2d);
+    box(x, 2, radio.z, 0.6, 0.4, 0.018, "plain", 0xe7ebd8, 0, 0, 0.48);
+    for (const s of sides) {
+      box(x + s * 1.06, 1.47, z + 0.34, 0.18, 2.94, 0.22, "plain", 0xa53325);
+      part(new T.CylinderGeometry(0.16,0.16,0.1,16), x + s * 0.43, 1.46, z + 0.54, "plain", 0xe5dbc1, 0, 0, PI/2);
+      box(x + s * 0.43, 1.46, z + 0.61, 0.022, 0.21, 0.02, "plain", 0xbf1a12, 0, s * 0.68);
+    }
+    return;
+  }
+  const face = radio.z - 0.31;
+  for (const side of sides) {
+    for (let i = 0; i < 9; i++) box(x + side * 0.6, 1.18 + i * 0.056, face, 0.36, 0.027, 0.033, "plain", 0x130e0d);
+    part(new T.CylinderGeometry(0.059, 0.059, 0.04, 12), x + side * 0.28, 1.18, face, "plain", 0x222323, 0, 0, PI / 2);
+  }
+  box(x, 1.48, face, 0.64, 0.3, 0.04, "plain", 0x202423);
+  box(x, 1.48, face - 0.025, 0.46, 0.055, 0.014, "plain", 0x8c8058);
+  wire([[x + 0.62, 1.72, radio.z], [x + 0.62, 2.03, radio.z], [x + 0.49, 2.12, face]], 0.022, 0x272829);
+  box(x + 0.49, 2.12, face, 0.12, 0.13, 0.19, "plain", 0x262327);
+}

@@ -1,0 +1,253 @@
+import * as T from "three";
+import { CONTROL_ROOM } from "./cameras.js";
+import { paintItem } from "./loot.js";
+import { fileDrawers, hideable, locker, occupied, opened, storageFor } from "./storage.js";
+import { bells, desk, panel, radio, roomsOn, rows } from "./floor.js";
+import { lowerStory, noteDesk, records, valves, wardDesk } from "./story.js";
+
+// Movable props have local coordinates, with the front facing +Z.
+export function buildProps(scene, build, glow, sign, floor) {
+  const rooms = roomsOn(floor);
+  const group = new T.Group();
+  scene.add(group);
+  function prop(paint) {
+    const obj = new T.Group();
+    const b = build(obj);
+    paint(b, obj);
+    b.finish();
+    group.add(obj);
+    return obj;
+  }
+  const itemModel = (type) => prop((b, obj) => paintItem(type, b, obj, glow, sign));
+  function place(obj, room, y = 0.97) {
+    obj.position.set(room.x, y, room.z);
+    obj.rotation.y = -room.side * Math.PI / 2;
+  }
+  // A drawer slides towards the aisle. Only storage cabinets have swinging
+  // doors. A vented wardrobe closes around its single occupant.
+  const hideLabel = sign("หลบ", "#145941", "#b1ffdc", true);
+  const searchLabel = sign("ค้น", "#83431c", "#ffda92", true);
+  const containers = rooms.map((room) => {
+    const { number } = room, at = locker(number);
+    const drawers = ["drawers", "lowerDrawers"].map((type, low) => {
+      const obj = prop((b) => {
+        const steel = floor === 2;
+        const mat = steel ? "plain" : "wood";
+        b.box(0, 0, 0, 1.335, 0.35, 0.07, mat, steel ? 0x87a59e : 0xc8ae91);
+        b.box(0, -0.15, -0.34, 1.3, 0.03, 0.66, mat);
+        for (const dx of [-0.63, 0.63]) b.box(dx, 0, -0.34, 0.045, 0.29, 0.63, mat);
+        b.box(0, 0, 0.058, steel ? 0.49 : 0.32, 0.047, 0.07, "neon", steel ? 0xbeede0 : 0xd6a968);
+        if (steel) b.box(-0.47, 0.047, 0.039, 0.21, 0.089, 0.016, "plain", 0xe4d6b6);
+      });
+      place(obj, room, low ? 0.255 : 0.69);
+      return { obj, type, slide: 0, travel: low ? 0.61 : 0.43 };
+    });
+    const doors = [-1, 1].map((side) => {
+      const door = prop((b) => {
+        const x = -side * 0.37;
+        b.box(x, 1.06, 0, 0.733, 1.84, 0.05, "wood", 0xcdb9a0);
+        b.box(x * 1.68, 1.02, 0.052, 0.052, 0.25, 0.06, "plain", 0xa78353);
+        if (hideable(number)) {
+          for (let i = 0; i < 5; i++) b.box(x, 1.36 + i * 0.06, 0.03, 0.43, 0.033, 0.015, "plain", 0x191914);
+        }
+      });
+      door.position.set(at.x + side * 0.75, 0, at.z + 0.32);
+      return door;
+    });
+    const tag = prop((b) => {
+      b.part(new T.PlaneGeometry(0.65, 0.23), 0, 0, 0, hideable(number) ? hideLabel : searchLabel);
+    });
+    tag.position.set(at.x, 2.08, at.z + 0.34);
+    return { room, doors, drawers, swing: 0 };
+  });
+  function reveal(obj, game, room, float) {
+    const type = storageFor(room.number);
+    obj.visible = opened(game, type, room.number);
+    if (!obj.visible) return;
+    if (type !== "cupboards") {
+      const low = type === "lowerDrawers";
+      place(obj, room, (low ? 0.52 : 0.97) + float);
+      obj.position.x -= room.side * (low ? 1.04 : 0.79);
+      obj.scale.setScalar(low ? 0.59 : 0.68);
+    } else {
+      const at = locker(room.number);
+      obj.position.set(at.x, 1.37 + float, at.z + 0.14);
+      obj.rotation.y = 0;
+      obj.scale.setScalar(0.92);
+    }
+  }
+  let lastTime = 0;
+  const updateItems = floor === 2 ? lowerItems() : upperItems();
+  return function update(game, t, hunting) {
+    group.visible = !!game;
+    const k = !game || !lastTime ? 1 : 1 - Math.exp(-13 * Math.max(0, t - lastTime));
+    lastTime = game ? t : 0;
+    if (!game) return;
+    for (const c of containers) {
+      const { room, drawers, doors } = c;
+      const n = room.number;
+      // A ghost looking down the corridor sees identical wardrobe doors.
+      const swing = hideable(n) ? (!hunting && occupied(game, n) ? 0 : 0.18) : opened(game, "cupboards", n) ? 1.48 : 0;
+      c.swing += (swing - c.swing) * k;
+      doors[0].rotation.y = -c.swing;
+      doors[1].rotation.y = c.swing;
+      for (const tray of drawers) {
+        tray.slide += (Number(opened(game, tray.type, n)) - tray.slide) * k;
+        tray.obj.position.x = room.x - room.side * (0.52 + tray.travel * tray.slide);
+      }
+    }
+    updateItems(game, t, k);
+  }
+  function lowerItems() {
+    // The 72 filing drawers share one geometry and one material.
+    const template = prop((b) => {
+      b.box(0, 0, 0, 0.755, 0.409, 0.08, "plain", 0x97a398);
+      b.box(0, 0.06, -0.05, 0.28, 0.09, 0.03, "plain", 0xe9dabb);
+      b.box(0, -0.04, -0.07, 0.22, 0.04, 0.08, "plain", 0x1a1d1b);
+      b.box(0, -0.18, 0.32, 0.73, 0.042, 0.62, "plain", 0x3e5352);
+      for (const side of [-1, 1]) b.box(side * 0.35, -0.01, 0.32, 0.028, 0.35, 0.62, "plain", 0x657571);
+    });
+    group.remove(template);
+    const files = fileDrawers.map((file) => {
+      const obj = template.clone();
+      group.add(obj);
+      obj.position.set(file.x, file.y, file.z);
+      return { file, obj, slide: 0 };
+    });
+    const tabs = Array.from({ length: files.length / 12 }, () => prop((b) =>
+      b.box(0, 0, 0, 0.20, 0.079, 0.009, "neon", 0xffad4a)));
+    const ward = itemModel("ward");
+    ward.rotation.y = Math.PI;
+    ward.scale.setScalar(0.62);
+    const paper = (color, label) => prop((b, obj) => {
+      b.box(0, 0, 0, 0.4, 0.46, 0.07, "plain", color);
+      b.part(new T.PlaneGeometry(0.36, 0.14), 0, 0.05, 0.041, sign(label, "#313b39", "#f2ebd7", true));
+      glow(obj, 0, 0, 0.05, 1, 1, 0x80ffd0, 0.48);
+    });
+    const proofs = [itemModel("log"), itemModel("film")];
+    const pages = records.map(() => paper(0xdacaaa, "เมย์"));
+    const wheels = valves.map((n) => {
+      const wheel = prop((b) => {
+        b.part(new T.TorusGeometry(0.28,0.047,8,22),0,0,0,"plain",0xe6391a);
+        for (let i = 0; i < 3; i++) b.box(0,0,0,0.055,0.54,0.04,"plain",0xca241a,0,i*Math.PI/3);
+        b.box(0,0,-0.08,0.12,0.12,0.23,"plain",0x76736d);
+        b.box(0,0.23,0.04,0.04,0.098,0.03,"neon",0xffecb1);
+      });
+      const pipe = prop((b) => {
+        b.part(new T.CylinderGeometry(0.103,0.103,1.85,16),0,0.89,0,"plain",0x973727);
+        b.part(new T.PlaneGeometry(0.77,0.27),0,0.97,0.13,sign("วาล์วน้ำ", "#6a1a11","#f8e8cb",true));
+      });
+      place(pipe, desk(n));
+      place(wheel, desk(n), 1.4);
+      wheel.position.x -= desk(n).side * 0.24;
+      return { wheel, light: glow(pipe,0,0.48,0.28,1.42,1.42,0xff3921,0.65) };
+    });
+    const display = glow(group,panel.x,1.5,panel.z+0.63,2,1.5,0xffd388,0.55);
+    const fax = glow(group,radio.x,1.67,radio.z-0.42,2,1.6,0xffc955,0.65);
+    return (game, t, k) => {
+      const bob = 0.036 * Math.sin(t*3);
+      for (const tray of files) {
+        const { file, obj } = tray;
+        const open = opened(game, "files", file.number, file.index);
+        tray.slide += (Number(open) - tray.slide) * k;
+        obj.position.z = file.z - 0.51 * tray.slide;
+        const room = file.number - 207;
+        if (game.markedFiles[room] !== file.index) continue;
+        tabs[room].position.set(file.x, file.y + 0.06, obj.position.z - 0.07);
+        if (file.number === CONTROL_ROOM) {
+          ward.visible = open && !game.fileWardTaken;
+          ward.position.set(file.x, file.y + 0.24 + bob, obj.position.z + 0.12);
+        }
+      }
+      pages.forEach((item,i) => {
+        reveal(item,game,desk(records[i]),bob);
+        if (game.notes[i+3]) item.visible = false;
+      });
+      proofs.forEach((item,i) => {
+        reveal(item,game,desk(game.evidenceRooms[i]),bob);
+        if (game.stage !== "evidence" || game.found[i]) item.visible = false;
+      });
+      wheels.forEach(({wheel, light}, i) => {
+        light.visible = game.stage === "water" || game.water[i];
+        light.material.color.setHex(game.water[i] ? 0x66ffaa : 0xff5428);
+        const spin = game.water[i] ? 4.2 : 0;
+        wheel.rotation.z += (spin - wheel.rotation.z) * 0.16;
+      });
+      display.visible = game.stage === "pump";
+      fax.visible = game.stage === "fax" || (game.stage === "evidence" && game.found.some(Boolean));
+    };
+  }
+  function upperItems() {
+    const fuses = rows.map(() => itemModel("fuse"));
+    const notes = rows.map(() => prop((b, obj) => {
+      b.box(0, 0, 0, 0.32, 0.43, 0.013, "neon", 0xd9ede1);
+      b.box(-0.09, 0.14, 0.008, 0.085, 0.09, 0.005, "plain", 0xa35444);
+      for (let i = 0; i < 6; i++)
+        b.box(-0.02, 0.05 - 0.037 * i, 0.01, i % 2 ? 0.17 : 0.23, 0.01, 0.005, "plain", 0x262822);
+      glow(obj, 0, 0, 0, 1.1, 1.1, 0x67dfde, 0.48);
+    }));
+    const ward = itemModel("ward");
+    const key = itemModel("key");
+    const chest = (label) => prop((b) => {
+      b.box(0, 0.16, 0, 0.78, 0.31, 0.58, "wood");
+      b.box(0, 0.34, 0, 0.81, 0.06, 0.6, "plain", 0x614932);
+      for (const dx of [-0.3, 0.3]) b.box(dx, 0.18, 0, 0.075, 0.38, 0.61, "plain", 0xb98a42);
+      b.part(new T.PlaneGeometry(0.42, 0.16), 0, 0.17, 0.297, sign(label, "#38231a", "#ffd486", true));
+    });
+    const tapeBox = chest("312");
+    place(tapeBox, desk(312));
+    const tapeLight = glow(group, desk(312).x, 1.38, desk(312).z, 1.4, 1.4, 0xffc536, 0.76);
+    const switches = bells.map((n) => {
+      const box = prop((b) => {
+        b.box(0, 0.36, 0, 0.65, 0.72, 0.34, "plain", 0xa99a7e);
+        b.part(new T.PlaneGeometry(0.46, 0.17), 0, 0.56, 0.175, sign("กริ่ง " + n, "#39211e", "#f7e7ce", true));
+        b.part(new T.CylinderGeometry(0.16, 0.16, 0.07, 14), 0, 0.25, 0.2, "plain", 0x271d19, 0, 0, Math.PI / 2);
+        b.part(new T.CylinderGeometry(0.12, 0.12, 0.08, 14), 0, 0.25, 0.25, "neon", 0xe2462f, 0, 0, Math.PI / 2);
+      });
+      place(box, desk(n));
+      return glow(box, 0, 0.25, 0.31, 1.05, 1.05, 0xff4321, 0.63);
+    });
+    const tape = itemModel("tape");
+    const power = glow(group, panel.x, 1.43, panel.z + 0.56, 2.83, 2.1, 0xffae2a, 0.6);
+    const playerLight = glow(group, radio.x, 1.44, radio.z - 0.38, 1.64, 1.64, 0xffae2a, 0.65);
+
+    return (game, t) => {
+      const { stage } = game;
+      const float = 0.046 * Math.sin(3 * t);
+      let socket = 0;
+      for (const [i, obj] of fuses.entries()) {
+        const f = game.fuses[i];
+        obj.visible = !f.taken || socket < game.installed;
+        if (f.taken) {
+          obj.scale.setScalar(1);
+          obj.position.set(panel.x + (socket++ - 1) * 0.47, 1.38, panel.z + 0.54);
+          obj.rotation.y = 0;
+        } else {
+          reveal(obj, game, desk(301 + i * 2 + Number(f.x > 0)), float);
+          obj.rotation.y = t * 1.8;
+        }
+        reveal(notes[i], game, noteDesk(game, i), float);
+        if (game.notes[i]) notes[i].visible = false;
+        notes[i].rotation.z = 0.12;
+        const ringing = game.order.indexOf(bells[i]) < game.rung;
+        switches[i].visible = stage !== "search";
+        switches[i].material.color.setHex(ringing ? 0x49ff9e : 0xff4020);
+      }
+      reveal(ward, game, wardDesk(game), float);
+      if (game.wardTaken) ward.visible = false;
+      reveal(key, game, desk(game.keyRoom), float);
+      if (stage !== "key") key.visible = false;
+      key.rotation.y += Math.sin(t * 2) * 0.7;
+      tapeLight.visible = stage === "case";
+      tape.visible = stage === "case" || lowerStory(game);
+      if (stage === "case") place(tape, desk(312), 1.58 + float);
+      else if (lowerStory(game)) {
+        tape.position.set(radio.x, 1.48, radio.z - 0.36);
+        tape.rotation.y = Math.PI;
+      }
+      power.visible = stage === "search" && game.fuses.some((f) => f.taken);
+      playerLight.visible = stage === "radio" || lowerStory(game);
+      playerLight.material.color.setHex(lowerStory(game) ? 0x52ffbf : 0xffae2a);
+    };
+  }
+}
