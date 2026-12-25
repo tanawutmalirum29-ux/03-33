@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newGame, removePlayer, RULES, stateFor, step, lit, canWard } from "../src/game.js";
+import { newGame, removePlayer, RULES, stateFor, step, canWard } from "../src/game.js";
 import { activate } from "../src/abilities.js";
 import { emitNoise, ghostCanSee } from "../src/hearing.js";
 import { addItem, nearbyDrop, pickUpDrop } from "../src/inventory.js";
@@ -83,7 +83,6 @@ test("eliminated teammate drops unique quest items, cannot act, target, see, or 
   Object.assign(game.ghost,{x:dead.x,z:dead.z-.25,floor:dead.floor,active:true,delay:0,frozen:false,stun:0,type:"doll"});
   Object.assign(ally,{x:14.2,z:-14,floor:2});
   assert.equal(ghostCanSee(game.ghost,dead,game),false);
-  assert.equal(lit(dead,game.ghost),false,"doll cannot be frozen by dead player's gaze");
   assert.equal(canWard(dead,game.ghost),false);
   assert.equal(emitNoise(game,dead,"voice",{slot:"0",level:1}),false);
   assert.equal(emitNoise(game,{...dead,eliminated:false},"voice",{slot:"0",level:1}),false);

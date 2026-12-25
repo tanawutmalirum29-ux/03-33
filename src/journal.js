@@ -1,7 +1,6 @@
 import { CONTROL_ROOM, feeds } from "./cameras.js";
 import { itemTypes } from "./inventory.js";
 import { stairs } from "./stairs.js";
-import { detected } from "./abilities.js";
 import { revealed, wave } from "./echo.js";
 import { exit, panel, radio, roomsOn, north, south, wings, together, walls } from "./floor.js";
 import { hideable } from "./storage.js";
@@ -80,7 +79,7 @@ export function updateJournal(game, me, yaw, opened = false) {
     drawPlan(drawn);
   }
   const rooms = roomsOn(drawn);
-  const signal = ghost ? null : (detected(game,p) || revealed(game,p)) && game.ghost;
+  const signal = ghost ? null : revealed(game,p) && game.ghost;
   $("legend").textContent = ghost ? "ลูกศรคือตัวคุณ · ฟังทิศเสียงในหน้าจอเล่น" : signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
     !ghost && game.drops.some((d) => d.floor === p.floor)
       ? "สีฟ้าคือของบนพื้น · สีทองคือจุดหมาย" : "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
@@ -143,7 +142,7 @@ export function radar(game, p, yaw) {
   const pulse = wave(p,p);
   const signal = revealed(game,p);
   const cue = null; // Ghost cues use a direction indicator, never an exact map pin.
-  canvas.hidden = game.ghost===p || !!p.hidden || !(pulse || signal || cue || (p.job && detected(game,p)));
+  canvas.hidden = game.ghost===p || !!p.hidden || !(pulse || signal || cue);
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
@@ -176,7 +175,7 @@ export function radar(game, p, yaw) {
     if (pulse) for (const friend of Object.values(game.players))
       if (!friend.eliminated && friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
     c.restore();
-    if (target.floor === floor && (cue || signal || (p.job && detected(game,p)))) {
+    if (target.floor === floor && (cue || signal)) {
       circle(target,20,pulse ? "#fff" : "#ff5d43");
       circle(target,10,"#131313");
     }

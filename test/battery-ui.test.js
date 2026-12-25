@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { batteryPercent, updateBatteryMeter } from "../src/belt.js";
+import { LIGHT_BATTERY_SECONDS, itemTypes } from "../src/inventory.js";
+
+test("battery meters show the same rounded remaining charge and threshold colours",()=>{
+  const number={textContent:""},style=new Map(),bar={dataset:{},style:{setProperty:(k,v)=>style.set(k,v)}};
+  const meter={querySelector:s=>s.includes("Number")?number:bar};
+  const cases=[[180,100,"good"],[90,50,"good"],[70,39,"low"],[15.2,9,"critical"],[.001,1,"critical"],[0,0,"empty"]];
+  assert.equal(LIGHT_BATTERY_SECONDS,180);
+  for(const [seconds,percent,level] of cases){
+    assert.equal(batteryPercent({type:"light",battery:seconds}),percent);
+    updateBatteryMeter(meter,percent);
+    assert.equal(number.textContent,percent+"%");
+    assert.equal(style.get("--battery"),percent+"%");
+    assert.equal(bar.dataset.level,level);
+  }
+  assert.equal(batteryPercent(null),0);
+});
+
+test("all seven visual slot thumbnails are valid local WebP assets and offline bundle includes them",()=>{
+  const html=readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
+  assert.match(html,/class="itemPortrait"/);
+  assert.match(html,/class="chargeNumber"/);
+  assert.match(html,/id="torchCharge"/);
+  assert.match(html,/id="torchBar"/);
+  const build=readFileSync(new URL("../build.js",import.meta.url),"utf8");
+  assert.match(build,/items\/.*webp/);
+  for(const type of Object.keys(itemTypes)){
+    const bytes=readFileSync(new URL("../public/items/"+type+".webp",import.meta.url));
+    assert.equal(bytes.subarray(0,4).toString(),"RIFF");
+    assert.equal(bytes.subarray(8,12).toString(),"WEBP");
+    assert(bytes.length>500&&bytes.length<80000,"bounded portrait "+type);
+  }
+});

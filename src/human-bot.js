@@ -1,8 +1,8 @@
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
-import { boost, dark } from "./abilities.js";
+import { boost, guardCanStun } from "./abilities.js";
 import { clear, desk, distance, exit, north, panel, radio, sight, south, waypoint } from "./floor.js";
-import { carrying, full, wardCount } from "./inventory.js";
+import { carrying, full, lightCharge, usableLight, wardCount } from "./inventory.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { depth, foot, height, lane, onStair, point, sideOf, stairs, TURN } from "./stairs.js";
 import { opened, storageFor } from "./storage.js";
@@ -31,7 +31,7 @@ function memory(game, slot) {
   let brain=team.brains.get(slot);
   if (!brain) {
     brain={time:0,nextDecision:0,nextSense:0,task:null,avoid:new Map(),heard:null,interactAt:0,
-      lastHits:-1,stuck:0,lastX:null,lastZ:null,searchEpoch:""};
+      lastHits:-1,stuck:0,lastX:null,lastZ:null,searchEpoch:"",detour:null};
     team.brains.set(slot,brain);
   }
   return {team,brain};
@@ -49,8 +49,11 @@ function tasks(game,slot,p,team) {
   };
   // Ground item positions are already visible on the shared journal map.
   // Deliver what we hold first; then recover otherwise stranded objectives.
-  if (!full(p) || p.items.some(i=>i.type==="ward")) {
-    for(const d of game.drops) if(objective(d.item.type)) add("drop:"+d.item.id,"pickup",80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
+  if (!full(p) || p.items.some(i=>i.type==="ward"||i.type==="light"&&lightCharge(i)===0)) {
+    for(const d of game.drops) {
+      const backup = d.item.type==="light"&&lightCharge(d.item)>0&&!usableLight(p);
+      if(objective(d.item.type)||backup)add("drop:"+d.item.id,"pickup",backup?86:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
+    }
   }
   switch (game.stage) {
     case "search": {
@@ -164,15 +167,52 @@ function visibleThreat(game,p,profile) {
   // to the part of the corridor currently in the survivor's view cone.
   return distance(p,g)<3.8||Math.cos(yawTo(p,g)-p.yaw)>.38;
 }
-function evade(game,p,g,goal) {
-  const away=yawTo(g,p);
+function segmentClearance(a,b,threat) {
+  const dx=b.x-a.x,dz=b.z-a.z;
+  const t=Math.max(0,Math.min(1,((threat.x-a.x)*dx+(threat.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+  return Math.hypot(a.x+dx*t-threat.x,a.z+dz*t-threat.z);
+}
+function stationaryDetour(game,p,g,goal) {
+  if (!goal||p.floor!==g.floor) return null;
+  const len=xy(g,goal);
+  if(len<1.45)return null;
+  const dx=(goal.x-g.x)/len,dz=(goal.z-g.z)/len;
+  const walkable=(a,b)=>{
+    const n=Math.max(1,Math.ceil(xy(a,b)/.18));
+    for(let i=1;i<=n;i++){
+      const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
+      if(!clear(x,z,p.floor,game.stage!=="search",cctvUnlocked(game)))return false;
+    }
+    return true;
+  };
+  const choices=[];
+  // Commit to one side before passing a motionless threat; choosing a
+  // heading anew every frame can oscillate at the capture-radius boundary.
+  for(const side of [-1,1]){
+    const offset={x:-dz*side*1.43,z:dx*side*1.43};
+    const a={x:g.x+offset.x-dx*1.55,z:g.z+offset.z-dz*1.55};
+    const b={x:g.x+offset.x+dx*1.55,z:g.z+offset.z+dz*1.55};
+    if(!walkable(p,a)||!walkable(a,b)||segmentClearance(p,a,g)<Math.min(xy(p,g),1.25)-.025)continue;
+    choices.push({points:[a,b],score:xy(p,a)+xy(b,goal),x:g.x,z:g.z,floor:g.floor});
+  }
+  return choices.sort((a,b)=>a.score-b.score)[0]||null;
+}
+function fleeOrDodge(game,p,g,goal,clearance) {
+  // In a corridor a motionless ghost need not be an impassable roadblock.
+  // Sample real walkable steps around its contact radius. A moving ghost
+  // warrants more distance; if no safe route exists back away instead.
+  const desired=goal?yawTo(p,goal):yawTo(g,p);
   let best=null,score=-Infinity;
-  for(const angle of [0, .7,-.7,1.3,-1.3,1.8,-1.8]){
-    const yaw=away+angle,at={x:p.x-Math.sin(yaw)*1.4,z:p.z-Math.cos(yaw)*1.4};
+  for(const angle of [0,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4,1.75,-1.75,2.3,-2.3,Math.PI]){
+    const yaw=desired+angle,at={x:p.x-Math.sin(yaw)*1.15,z:p.z-Math.cos(yaw)*1.15};
     if(!clear(at.x,at.z,p.floor,game.stage!=="search",cctvUnlocked(game)))continue;
     const mid={x:(p.x+at.x)/2,z:(p.z+at.z)/2};
     if(!clear(mid.x,mid.z,p.floor,game.stage!=="search",cctvUnlocked(game)))continue;
-    const n=xy(at,g)*3-(goal?xy(at,goal)*.35:0);
+    const current=xy(p,g),end=xy(at,g),nearest=segmentClearance(p,at,g);
+    // If already inside the preferred buffer, a direction is safe only
+    // if it immediately leads outward rather than cutting through.
+    if(nearest<Math.min(current,clearance)-.025||end<Math.min(current+.18,clearance))continue;
+    const n=(goal?-xy(at,goal):0)+Math.min(end,clearance+1.5)*(g.moving?1.65:.16);
     if(n>score){best=at;score=n;}
   }
   return best;
@@ -196,8 +236,8 @@ function forAction(game,p,task,brain,team,input) {
   let use=false;
   if(task.kind==="pickup"){
     if(full(p)){
-      const ward=p.items.find(i=>i.type==="ward");
-      if(ward) input.drop=ward.id;
+      const spare=p.items.find(i=>i.type==="light"&&lightCharge(i)===0)||p.items.find(i=>i.type==="ward");
+      if(spare) input.drop=spare.id;
     }else if(action?.kind==="pickup"){
       // Pick the actual visible prompt, not a nominated item through another
       // object. An overlapping quest drop can be recovered as well.
@@ -233,18 +273,18 @@ function steer(p,goal,input,dt,rules,pace) {
   input.right=Math.cos(input.yaw)*sx-Math.sin(input.yaw)*sz;
 }
 export function survivorInput(game,slot,p,dt,rules) {
-  const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:carrying(p,"light"),use:false,ward:false,skill:false,drop:false,channel:false};
+  const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false};
   if(!p.bot||p.eliminated)return input;
   const {team,brain}=memory(game,slot);
   const profile=BOT_PROFILES[game.ghost.difficulty]||BOT_PROFILES.normal;
   brain.time+=dt;
   if(brain.lastHits!==p.hits){
-    brain.lastHits=p.hits;brain.task=null;brain.nextDecision=0;brain.stair=null;brain.stuck=0;brain.heard=null;
+    brain.lastHits=p.hits;brain.task=null;brain.nextDecision=0;brain.stair=null;brain.stuck=0;brain.heard=null;brain.detour=null;
   }
   if(p.hidden||p.camera!=null){input.use=true;return input;}
   if(brain.time>=brain.nextDecision||!brain.task){
     const next=choice(game,slot,p,team,brain);
-    if(next?.key!==brain.task?.key){brain.stair=null;brain.stuck=0;}
+    if(next?.key!==brain.task?.key){brain.stair=null;brain.stuck=0;brain.detour=null;}
     brain.task=next;brain.nextDecision=brain.time+profile.decision;
   }
   const task=brain.task;
@@ -260,30 +300,49 @@ export function survivorInput(game,slot,p,dt,rules) {
   input.run=!!at&&profile.pace>=.85&&(!game.ghost.active||xy(p,at)>2.5);
   const g=game.ghost;
   if(brain.time>=brain.nextSense){
-    if(visibleThreat(game,p,profile))brain.heard={x:g.x,z:g.z,floor:g.floor,at:brain.time};
+    if(visibleThreat(game,p,profile))brain.heard={x:g.x,z:g.z,floor:g.floor,at:brain.time,moving:g.motion>.18};
     else brain.heard=null;
     brain.nextSense=brain.time+profile.reaction;
   }
   const threat=brain.heard&&g.active&&!g.delay&&!g.stun&&brain.time-brain.heard.at<=profile.reaction+.05?brain.heard:null;
+  if(brain.detour){
+    if(p.floor!==brain.detour.floor||!g.active||g.delay||g.stun||
+        threat&&(threat.moving||xy(threat,brain.detour)>.3))brain.detour=null;
+    else {
+      while(brain.detour.points.length&&xy(p,brain.detour.points[0])<.09)brain.detour.points.shift();
+      if(!brain.detour.points.length)brain.detour=null;
+      else {
+        at=brain.detour.points[0];input.yaw=yawTo(p,at);input.run=true;
+      }
+    }
+  }
   if(threat){
-    const d=distance(p,threat),canStop=input.light&&!dark(g,p)||g.type==="doll";
-    const approach=at&&xy(at,threat)<xy(p,threat)-.15;
+    // Keep the torch off between perceived encounters. An empty battery
+    // cannot illuminate the hallway; rely on skills, wards and escape.
+    input.light=usableLight(p);
+    const d=distance(p,threat);
+    const clearance=threat.moving?profile.caution+.55:1.27;
+    const danger=threat.moving?profile.caution+.8:1.4;
+    const approach=at&&xy(at,threat)<xy(p,threat)-.15&&segmentClearance(p,at,threat)<clearance;
     input.yaw=yawTo(p,threat);
     input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(threat)-height(p),Math.max(.1,xy(p,threat)))));
-    if(wardCount(p)&&!p.shield&&d<(canStop?(approach?3.3:1.45):4.4))input.ward=true;
-    if(!canStop&&!p.shield&&!input.ward&&d<profile.caution){
-      at=evade(game,p,threat,goal)||at;
+    const guardReady=guardCanStun(game,p);
+    const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
+    if(guardReady||medicReady||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
+    // A charged aimed torch buys time, but drains quickly; still use cover.
+    // Use the renewable guard stun / medic shield before spending a ward.
+    if(wardCount(p)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
+    const protectedNow=p.shield||guardReady||medicReady||input.ward;
+    if(!protectedNow&&!brain.detour&&(d<danger||approach&&d<4.7)){
+      if(!threat.moving&&approach&&at)brain.detour=stationaryDetour(game,p,threat,at);
+      at=brain.detour?.points[0]||fleeOrDodge(game,p,threat,at||goal,clearance)||fleeOrDodge(game,p,threat,null,clearance);
     }
     input.run=!!at;
-    // Don't blindly reach for a control while the threat is closing.
-    if(reached&&d<profile.caution&&!p.shield&&!input.ward){
-      at=evade(game,p,threat,null);input.run=!!at;goal=null;
-    }
-    if(!p.recharge){
-      if(p.job==="medic"&&d<5.5||p.job==="runner"||p.job==="blind"||p.job==="guard")input.skill=true;
+    if(reached&&d<danger&&!protectedNow){
+      at=fleeOrDodge(game,p,threat,null,clearance);input.run=!!at;goal=null;
     }
   }else if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;
-  if(reached&&goal&&(!threat||p.shield||input.ward||distance(p,threat)>=profile.caution)){
+  if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&(p.job==="guard"||p.job==="medic")||distance(p,threat)>=(threat.moving?profile.caution+.8:1.4))){
     forAction(game,p,task,brain,team,input);
   }else steer(p,at,input,dt,rules,profile.pace);
   if(at&&xy(p,at)>.25){

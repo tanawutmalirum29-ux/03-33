@@ -4,6 +4,33 @@ import { REACH } from "./reach.js";
 import { cctvUnlocked } from "./power.js";
 
 export const CAPACITY = 4;
+// Host-owned seconds of usable illumination, tied to an individual item ID.
+export const LIGHT_BATTERY_SECONDS = 180;
+export function lightCharge(item) {
+  return item?.type === "light" && Number.isFinite(item.battery)
+    ? Math.max(0, Math.min(LIGHT_BATTERY_SECONDS, item.battery)) : 0;
+}
+export const lightPercent = item => lightCharge(item) * 100 / LIGHT_BATTERY_SECONDS;
+export function activeLight(player) {
+  const lights = player?.items?.filter(item => item.type === "light") || [];
+  return lights.find(item => lightCharge(item) > 0) || lights[0] || null;
+}
+export const usableLight = player => lightCharge(activeLight(player)) > 0;
+export function drainLight(player, seconds) {
+  // There is only one illuminated source. If it expires in this tick,
+  // switch to the next charged light in belt order and spend the remainder.
+  if (!player.light || player.eliminated || player.hidden || player.camera != null) return;
+  let remaining = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  for (const item of player.items) {
+    if (remaining <= 0) break;
+    const charge = lightCharge(item);
+    if (charge <= 0) continue;
+    const consumed = Math.min(charge, remaining);
+    item.battery = Math.max(0, charge - consumed);
+    remaining -= consumed;
+  }
+  if (!usableLight(player)) player.light = false;
+}
 // Definitions describe a type. Only the host creates item instances, in pickup order.
 export const itemTypes = {
   light: { name: "ไฟฉาย", icon: "light" },
@@ -20,7 +47,7 @@ export const carrying = (player, type) => player.items.some((item) => item.type 
 
 export function addItem(game, type, player) {
   if (player.eliminated || full(player)) return null;
-  const item = { id: game.nextItemId++, type };
+  const item = { id: game.nextItemId++, type, ...(type === "light" ? { battery: LIGHT_BATTERY_SECONDS } : {}) };
   player.items.push(item);
   return item;
 }
@@ -55,7 +82,7 @@ export function dropItem(game, player, id) {
   if (index < 0) return false;
   const [item] = player.items.splice(index, 1);
   game.drops.push({ ...placeDrop(game, player), item });
-  if (item.type === "light" && !carrying(player, "light")) player.light = false;
+  if (item.type === "light" && !usableLight(player)) player.light = false;
   return true;
 }
 

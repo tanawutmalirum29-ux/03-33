@@ -43,3 +43,10 @@ test("head label only appears for a visible same-floor human teammate; no ghost 
   g.players[1].hidden=0;g.players[0].hidden=307;
   assert(!canShowNameTag(g,0,1,true,true));
 });
+
+test("blind survivor never sees teammate labels, even nearby",()=>{
+  const game=newGame([0,1],{careers:{0:"blind"}});
+  assert.equal(game.players[0].job,"blind");
+  assert(!canShowNameTag(game,0,1,true,true));
+  assert(canShowNameTag(game,1,0,true,true));
+});

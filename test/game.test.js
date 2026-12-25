@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { stairs, point, foot, TURN } from "../src/stairs.js";
 import { hideable, storageFor } from "../src/storage.js";
-import { lit, newGame, RULES, step } from "../src/game.js";
+import { newGame, RULES, step } from "../src/game.js";
 import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms } from "../src/floor.js";
 import { wardCount } from "../src/inventory.js";
 import { actionAt, ending, mission, noteDesk, wardDesk } from "../src/story.js";
@@ -158,20 +158,20 @@ test("walls and furniture block movement but doorways are open", () => {
   assert(clear(1.9, -2));
   assert(clear(-1.9, -9));
 });
-test("a teammate can stop the ghost, even when another player is closer", () => {
-  const g = newGame([0, 2]);
+test("a ready guard can protect a nearby teammate even when someone else is closer to the ghost", () => {
+  const g = newGame([0, 2],{careers:{2:"guard"}});
   Object.assign(g.ghost, { active: true, z: -4 });
   Object.assign(g.players[0], { z: -3, light: false });
   Object.assign(g.players[2], { x: 0, light: true });
-  step(g, {}, 0.02);
-  assert(g.ghost.frozen);
-  assert.equal(g.ghost.z, -4);
-  g.players[2].light = false;
-  step(g, {}, 0.02);
+  step(g,{2:{...idle,light:true,skill:true}},0.02);
+  assert(g.ghost.stun>2.9);
   assert(!g.ghost.frozen);
-  assert(g.ghost.z > -4);
-  assert(!lit({ x: 0, z: -4, yaw: -Math.PI / 2, pitch: 0, light: true }, { x: 4, z: -4 }));
+  assert.equal(g.ghost.z,-4);
+  assert.equal(g.ghost.windup,0);
+  assert.equal(g.players[2].recharge,28);
+  assert(g.players[0].hits===0);
 });
+
 test("one pickup per fuse, progress survives getting caught", () => {
   const g = newGame([0, 1]),
     f = g.fuses[0];
@@ -312,14 +312,15 @@ test("a bot only tracks what it sees or hears and forgets the last position", ()
   assert.equal(g.ghost.trail, null);
 });
 
-test("turning the flashlight on cancels a close attack and the spawn shield prevents repeat catches", () => {
+test("turning the flashlight on cancels a close attack, and the spawn shield prevents repeat catches", () => {
   const g = newGame(), p = g.players[0];
   Object.assign(g.ghost, { active: true, z: p.z - 1 });
   for (let i = 0; i < 24; i++) act(g, {});
   assert(g.ghost.windup > 0);
+  const windup=g.ghost.windup;
   act(g, { light: true });
-  assert.equal(g.ghost.windup, 0);
-  for (let i = 0; i < 42; i++) act(g, {});
+  assert(g.ghost.windup===0&&g.ghost.frozen&&windup>0);
+  for (let i = 0; i < 45; i++) act(g, {light:false});
   assert.equal(p.hits, 1);
   assert(p.shield > 0);
   Object.assign(g.ghost, { z: p.z, delay: 0 });

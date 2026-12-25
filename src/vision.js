@@ -43,16 +43,61 @@ export function createVision(scene, camera, u) {
   const shadow = new T.MeshBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.88, depthWrite: true });
   const ally = new T.MeshBasicMaterial({ color: 0xb2cbd2, transparent: true, opacity: 0.90, depthTest: false, depthWrite: false });
   const spectre = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: false, depthWrite: false });
-  const original = new WeakMap();
+  // Blind perception is a soft, anonymous impression rather than a
+  // fully detailed character painted gray. A single camera-facing shader
+  // replaces the detailed body (including equipment and face).
+  const muted = new T.MeshBasicMaterial({colorWrite:false, depthWrite:false, depthTest:false});
+  const hazeMaterials = [false,true].map(echo=>new T.ShaderMaterial({
+    uniforms:{echo:{value:Number(echo)}},
+    transparent:true,depthTest:!echo,depthWrite:false,
+    vertexShader:`varying vec2 v;
+      void main(){
+        v=uv*2.-1.;
+        vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
+        gl_Position=projectionMatrix*(center+vec4(position.xy,0.,0.));
+      }`,
+    fragmentShader:`uniform float echo; varying vec2 v;
+      float form(vec2 p,vec2 c,vec2 r){
+        return 1.-smoothstep(.68,1.28,length((p-c)/r));
+      }
+      void main(){
+        // Broad, diffused head and body with indistinct shoulders/legs.
+        float head=form(v,vec2(0.,.53),vec2(.32,.24));
+        float body=form(v,vec2(0.,.02),vec2(.58,.48));
+        float lower=form(v,vec2(0.,-.48),vec2(.37,.43));
+        float mask=max(head,max(body,lower*.84));
+        float depthFade=1.-.46*smoothstep(2.,5.5,gl_FragCoord.w>0.?1./gl_FragCoord.w:8.);
+        float shade=mix(.47,.81,echo);
+        gl_FragColor=vec4(vec3(shade),mask*depthFade*mix(.37,.74,echo));
+      }`,
+  }));
+  const original = new WeakMap(), impressions=new WeakMap();
   function appearance(obj, material) {
+    const existing=impressions.get(obj);
+    if(existing)existing.visible=false;
     if (obj.userData.mode === material) return;
     obj.userData.mode = material;
     obj.traverse((part) => {
-      if (!part.isMesh) return;
+      if (!part.isMesh || part.userData.blindImpression) return;
       if (!original.has(part)) original.set(part, part.material);
       part.material = material || original.get(part);
       part.renderOrder = material ? 4 : 0;
     });
+  }
+  function impression(obj,ghost,echo) {
+    appearance(obj,muted);
+    let haze=impressions.get(obj);
+    if(!haze) {
+      haze=new T.Mesh(new T.PlaneGeometry(ghost?1.7:1.3,ghost?2.65:2.16),hazeMaterials[0]);
+      haze.userData.blindImpression=true;
+      haze.name="blind-impression";
+      haze.position.y=ghost?1.20:.94;
+      haze.frustumCulled=false;
+      obj.add(haze);impressions.set(obj,haze);
+    }
+    haze.material=hazeMaterials[Number(echo)];
+    haze.renderOrder=echo?4:0;
+    haze.visible=true;
   }
   function update(self) {
     const blind = self?.job === "blind";
@@ -79,7 +124,8 @@ export function createVision(scene, camera, u) {
     }
     obj.visible = outline || (visible && ((!ghost || (target.active && !target.delay)) &&
       (!blind || distance(self, target) <= ECHO.range)));
-    appearance(obj, outline ? (ghost ? spectre : ally) : blind ? shadow : null);
+    if(blind&&obj.visible)impression(obj,ghost,outline);
+    else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;
   }
   return { update, actor, appearance };
