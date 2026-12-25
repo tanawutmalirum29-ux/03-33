@@ -464,7 +464,7 @@ function envelope(progress) {
   const s=clamp(Number(progress)||0,0,1);
   return Math.sin(PI*s);
 }
-const lowerActions = new Set(["pickup","collect","ward","fuse","key","note","drop","toggle"]);
+const lowerActions = new Set(["pickup","collect","ward","fuse","key","note","clue","drop","toggle"]);
 const forwardActions = new Set(["panel","bell","case","radio","fax","water","pump","escape","skill","camera","leave","hide","toggle"]);
 const skillActions = new Set(["skill","ward"]);
 export function poseHuman(group,state={},dt=1/60,t=0) {

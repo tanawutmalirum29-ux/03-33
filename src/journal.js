@@ -1,8 +1,9 @@
+import { clueText } from "./investigation.js";
 import { CONTROL_ROOM, feeds } from "./cameras.js";
 import { itemTypes } from "./inventory.js";
 import { stairs } from "./stairs.js";
 import { revealed, wave } from "./echo.js";
-import { exit, panel, radio, roomsOn, north, south, wings, together, walls } from "./floor.js";
+import { exit, panel, radio, roomsOn, north, south, wings, together, walls, bells } from "./floor.js";
 import { hideable } from "./storage.js";
 import { discoveries } from "./narration.js";
 import { chapters, stages, mission, notes, noteCount, noteDesk, records, valves, wingName } from "./story.js";
@@ -113,9 +114,10 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("mapHint").textContent = ghost ? "ใช้แผนที่ดูทางเดินเท่านั้น · เสียงจะบอกทิศทาง" : task.hint;
   for (const { number } of rooms) {
     const search = task.target === "fuses" && game.fuses.some(f=>!f.taken && Math.floor(f.room/100)===drawn && wingName(f.room)===wingName(number)) && number!==CONTROL_ROOM;
+    const bell = task.target==="bells" && bells.includes(number) && game.order.indexOf(number)>=game.rung;
     const evidence = task.target === "evidence" && game.evidenceRooms.some((n,i) => number === n && !game.found[i]);
     const water = task.target === "valves" && valves.some((n,i) => number === n && !game.water[i]);
-    $("room" + number).classList.toggle("target", !ghost && (search || evidence || water || number === task.target));
+    $("room" + number).classList.toggle("target", !ghost && (search || bell || evidence || water || number === task.target));
   }
   for (const id of ["panel", "radio", "exit", "main", "fire"]) {
     const path = id === "main" || (id === "fire" && game.stage !== "search");
@@ -125,6 +127,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("records").replaceChildren();
   const index = stages.indexOf(game.stage);
   entry(...chapters[index]);
+  if(!ghost)for(const clue of (game.investigation?.records||[]).slice().reverse())entry(clue.title+" · ห้อง "+clue.room,clueText(game,clue));
   game.found.forEach((found, i) => {
     if (found) entry("หลักฐาน · ห้อง " + game.evidenceRooms[i], discoveries[i].text);
   });

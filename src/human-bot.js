@@ -1,5 +1,6 @@
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
+import { pendingClue, nextValve } from "./investigation.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { clear, desk, distance, exit, north, panel, radio, sight, south, waypoint } from "./floor.js";
 import { carrying, full, lightCharge, usableLight, wardCount } from "./inventory.js";
@@ -52,8 +53,14 @@ function tasks(game,slot,p,team) {
   if (!full(p) || p.items.some(i=>i.type==="ward"||i.type==="light"&&lightCharge(i)===0)) {
     for(const d of game.drops) {
       const backup = d.item.type==="light"&&lightCharge(d.item)>0&&!usableLight(p);
-      if(objective(d.item.type)||backup)add("drop:"+d.item.id,"pickup",backup?86:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
+      const reserve=!!game.investigation&&d.item.type==="ward"&&!wardCount(p)&&d.floor===p.floor&&xy(p,d)<6;
+      if(objective(d.item.type)||backup||reserve)add("drop:"+d.item.id,"pickup",backup?86:reserve?78:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
     }
+  }
+  const clue=pendingClue(game);
+  if(clue){
+    room(clue.room,"clue",100,true);
+    return list;
   }
   switch (game.stage) {
     case "search": {
@@ -82,7 +89,7 @@ function tasks(game,slot,p,team) {
       if(!full(p))for(const [i,n] of game.evidenceRooms.entries())if(!game.found[i])room(n,"collect",95,true);
       break;
     case "fax": if(carrying(p,"log")||carrying(p,"film"))add("fax:"+slot,"fax",110,devicePoint(radio,2,south)); break;
-    case "water": for(const [i,n] of valves.entries())if(!game.water[i])room(n,"water",95); break;
+    case "water": for(const [i,n] of valves.entries())if(!game.water[i]&&(nextValve(game)==null||nextValve(game)===n))room(n,"water",95); break;
     case "pump": add("pump","pump",95,devicePoint(panel,2,north)); break;
     case "exit": add("exit","escape",95,devicePoint(exit,2,south)); break;
   }
@@ -222,7 +229,7 @@ function fleeOrDodge(game,p,g,goal,clearance) {
 }
 function forAction(game,p,task,brain,team,input) {
   if(task.kind==="support")return false;
-  const storage=["search","key","collect","note"].includes(task.kind);
+  const storage=["search","key","collect","note","clue"].includes(task.kind);
   input.pitch=task.kind==="pickup"?-1.12:storage?(task.type==="lowerDrawers"?-1.15:-.6):0;
   if(task.room){
     const r=desk(task.room);
@@ -300,7 +307,7 @@ export function survivorInput(game,slot,p,dt,rules) {
   const reached=goal&&p.floor===goal.floor&&xy(p,goal)<(task.kind==="support"?2.8+Number(slot)*.37:.10);
   let at=reached?null:goal&&nav(game,p,goal,brain);
   if(at&&xy(p,at)>.015)input.yaw=yawTo(p,at);
-  input.run=!!at&&profile.pace>=.85&&(!game.ghost.active||xy(p,at)>2.5);
+  input.run=!!at&&profile.pace>=.85&&(!game.ghost.active||(!game.investigation&&xy(p,at)>2.5));
   const g=game.ghost;
   if(brain.time>=brain.nextSense){
     if(visibleThreat(game,p,profile))brain.heard={x:g.x,z:g.z,floor:g.floor,at:brain.time,moving:g.motion>.18};

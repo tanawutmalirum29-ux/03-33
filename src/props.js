@@ -1,3 +1,4 @@
+import { pendingClue } from "./investigation.js";
 import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import * as T from "three";
 import { CONTROL_ROOM } from "./cameras.js";
@@ -79,6 +80,11 @@ export function buildProps(scene, build, glow, sign, floor) {
     }
   }
   const questItems = [itemModel("key"), itemModel("ward"), itemModel("log"), itemModel("film")];
+  const fieldNote=prop(b=>{
+    b.box(0,0,0,.27,.34,.013,"plain",0xd3bb91,0,0,-.18);
+    for(const y of [.09,.045,0,-.045])b.box(0,y,.008,.19,.009,.005,"plain",0x3d352a);
+    b.box(.06,-.115,.009,.08,.035,.004,"plain",0x892d25);
+  });
   const looseFuses = Array.from({length:FUSE_TOTAL}, () => itemModel("fuse"));
   const sockets = floor === 3 ? Array.from({length:FUSE_TOTAL}, () => itemModel("fuse")) : [];
   const gate = floor === 2 ? prop(b => {
@@ -123,11 +129,17 @@ export function buildProps(scene, build, glow, sign, floor) {
         obj.rotation.y = t*1.8;
       }
     });
+    const clue=pendingClue(game);
+    fieldNote.visible=false;
+    if(!hunting&&clue&&Math.floor(clue.room/100)===floor){
+      reveal(fieldNote,game,desk(clue.room),bob);
+      if(fieldNote.visible)fieldNote.rotation.z=.10;
+    }
     const quests = [
-      [game.keyRoom,game.stage==="key"],
+      [game.keyRoom,game.stage==="key"&&!pendingClue(game)],
       [game.wardRoom,!game.wardTaken],
-      [game.evidenceRooms[0],game.stage==="evidence"&&!game.found[0]],
-      [game.evidenceRooms[1],game.stage==="evidence"&&!game.found[1]],
+      [game.evidenceRooms[0],game.stage==="evidence"&&!pendingClue(game)&&!game.found[0]],
+      [game.evidenceRooms[1],game.stage==="evidence"&&!pendingClue(game)&&!game.found[1]],
     ];
     questItems.forEach((obj,i)=>{
       const [number,ready]=quests[i];
@@ -266,7 +278,7 @@ export function buildProps(scene, build, glow, sign, floor) {
       tapeBox.position.z = desk(312).z + .016 * rattle * Math.sin(t*59);
       const rolling = shot?.action === "rewind" ? Math.max(0, shot.elapsed-5.4) : lowerStory(game) ? t : 0;
       for (const reel of spools) reel.rotation.z = rolling*3.2;
-      orderCard.visible = stage !== "search";
+      orderCard.visible = stage !== "search" && !(stage==="bells"&&pendingClue(game));
       if (orderCard.visible && !combination?.every((n,i) => game.order[i] === n)) {
         combination = [...game.order];
         const map = label.uniforms.image.value;
