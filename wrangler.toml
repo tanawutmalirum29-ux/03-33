@@ -1,0 +1,21 @@
+name = "dorm-03-33"
+main = "worker/rooms.js"
+compatibility_date = "2025-10-01"
+workers_dev = true
+
+[build]
+command = "npm run build"
+watch_dir = ["src", "public"]
+
+[assets]
+directory = "./dist"
+run_worker_first = ["/signal/*"]
+not_found_handling = "404-page"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
