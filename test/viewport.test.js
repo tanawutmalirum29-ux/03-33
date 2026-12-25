@@ -56,7 +56,6 @@ test("portrait fallback keeps the projection and touch axes in landscape", async
   sync();
   assert.equal(camera.aspect, 844 / 390);
   const calls = [];
-  await enterLandscape({ ownerDocument: {}, async requestFullscreen() { calls.push("full"); } },
-    { async lock(mode) { calls.push(mode); throw Error("unsupported"); } });
-  assert.deepEqual(calls, ["full", "landscape"]);
+  await enterLandscape({ async lock(mode) { calls.push(mode); throw Error("unsupported"); } });
+  assert.deepEqual(calls, ["landscape"]);
 });

@@ -14,6 +14,10 @@
       -webkit-user-select: none; user-select: none;
       -webkit-touch-callout: none;
     }
+    body {
+      position: fixed; top: var(--screen-top, 0px); left: var(--screen-left, 0px);
+      width: var(--screen-width, 100vw); height: var(--screen-height, 100dvh);
+    }
     *, *::before, *::after {
       -webkit-user-select: none; user-select: none;
       -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
@@ -33,7 +37,9 @@
         document.addEventListener(name, cancel, options);
       }
       document.addEventListener("touchmove", (event) => {
-        if (event.touches.length > 1) cancel(event);
+        // Preserve the scrollable game panels and form controls, but do not
+        // let a one-finger drag pan the page when browser chrome reappears.
+        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #code, input[type=range]")) cancel(event);
       }, options);
       document.addEventListener("wheel", (event) => {
         if (event.ctrlKey || event.metaKey) cancel(event);
@@ -104,7 +110,7 @@
 <main id="home">
   <header><span class="rec"><i></i> REC</span><span class="camera">CAM 03</span>
     <div class="tools">
-      <button id="wide" class="icon" aria-label="เต็มจอแนวนอน"><svg><use href="#i-wide"/></svg></button>
+      <button id="wide" class="icon" aria-label="เต็มจอ" aria-pressed="false" title="เต็มจอ"><svg><use href="#i-wide"/></svg></button>
       <button id="sound" class="icon" aria-label="เปิดหรือปิดเสียง"><svg><use href="#i-sound"/></svg></button>
       <button id="settings" class="icon" aria-label="ตั้งค่า"><svg><use href="#i-settings"/></svg></button>
     </div>
@@ -130,7 +136,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.4.1</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.4.2</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -140,8 +146,8 @@
     <path d="M62 6q18 1 22 18l-9-5m9 5 5-9" stroke="#ff684b"/>
   </svg>
   <h2>03:33</h2>
-  <p>หมุนโทรศัพท์ให้อยู่ในแนวนอน</p>
-  <button class="primary" id="enter"><svg><use href="#i-wide"/></svg>แตะเพื่อเล่นแนวนอน</button>
+  <p>หมุนอุปกรณ์ให้อยู่ในแนวนอน หรือแตะปุ่มด้านล่าง</p>
+  <button class="primary" id="enter">แตะเพื่อเล่นแนวนอน</button>
 </div>
 <section id="hud" hidden>
   <div id="slats" hidden></div>
@@ -324,7 +330,7 @@
         <div id="records"></div>
       </div>
     </div>
-    <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="resume" class="primary">เล่นต่อ</button></div>
+    <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="pauseWide" aria-pressed="false">เต็มจอ</button><button id="resume" class="primary">เล่นต่อ</button></div>
   </section>
   <section id="finish" hidden>
     <h2 id="outcome"></h2><p id="epilogue"></p><p id="detail"></p>
@@ -348,4 +354,5 @@
 </div>
 <div id="loading">กำลังเปิดกล้อง…</div>
 <noscript>โปรดเปิด JavaScript เพื่อเล่นเกม</noscript>
+<div id="screenStatus" role="status" hidden></div>
 </body></html>
