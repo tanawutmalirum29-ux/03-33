@@ -28,17 +28,17 @@ const act = (game, p, command) => step(game, { [p]: { ...idle, ...command } }, 0
 test("a full belt refuses a fifth pickup and leaves it in the open drawer", () => {
   const g = newGame([0, 1]), [a, b] = Object.values(g.players);
   assert.deepEqual(types(a), ["light", "ward"]);
-  assert(!mission(g, a).title.includes("ฟิวส์"));
-  g.keyRoom = 309;
-  for (const f of g.fuses) f.x = -6.14;
+  assert(mission(g,a).title.includes("ฟิวส์"));
+  Object.assign(g,{keyRoom:309,wardRoom:307,noteRooms:[302,304,306],evidenceRooms:[202,211]});
+  g.fuses[0].room=204;g.fuses[1].room=305;
   collect(g, a, 305);
-  assert(mission(g, a).title.includes("ฟิวส์ 1 / 3"));
+  assert(mission(g,a).title.includes("ติดตั้งฟิวส์"));
   collect(g, a, 307);
   assert.deepEqual(types(a), ["light", "ward", "fuse", "ward"]);
   assert.deepEqual(types(b), ["light", "ward"]);
   assert.equal(new Set(a.items.map((i) => i.id)).size, CAPACITY);
   assert.equal(addItem(g, "key", a), null);
-  collect(g, a, 301);
+  collect(g, a, 204);
   assert.equal(actionAt(g, a).kind, "locked");
   assert(!g.fuses[0].taken);
   const firstWard = a.items[1];
@@ -47,12 +47,12 @@ test("a full belt refuses a fifth pickup and leaves it in the open drawer", () =
   interact(g, a);
   assert.deepEqual(types(a), ["light", "fuse", "ward", "fuse"]);
   assert.equal(g.drops[0].item, firstWard);
-  Object.assign(a, { x:panel.x, z:north });
+  Object.assign(a, { x:panel.x, z:north, floor:3 });
   assert.equal(actionAt(g,a).items.length,2);
   interact(g,a);
   assert.deepEqual(types(a), ["light", "ward"]);
   assert.equal(g.installed,2);
-  assert.equal(g.stage,"search");
+  assert.equal(g.stage,"bells");
   assert.deepEqual(types(newGame().players[0]), ["light","ward"]);
 });
 

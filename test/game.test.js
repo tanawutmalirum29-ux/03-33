@@ -12,11 +12,11 @@ function act(game, changes, slot = 0) {
   step(game, { [slot]: { ...idle, ...changes } }, 1 / 60);
 }
 
-test("a fresh round is locked, has one fuse in each pair of rooms and no active ghost", () => {
+test("a fresh round is locked, has one fuse on each floor and no active ghost", () => {
   const g = newGame();
   assert.deepEqual(
-    g.fuses.map((f) => f.z),
-    [-2, -9, -16],
+    g.fuses.map((f) => Math.floor(f.room/100)),
+    [3, 2],
   );
   assert.equal(g.ghost.active, false);
   Object.assign(g.players[0], { floor: 2, x: exit.x, z: exit.z - 1 });
@@ -25,15 +25,24 @@ test("a fresh round is locked, has one fuse in each pair of rooms and no active 
   assert.equal(g.result, "");
 });
 
-// Cross every doorway with ordinary movement and actions. Cover all 8 fuse
-// layouts, both keys and all 6 bell orders, including the optional ending.
+// Cross both floors and wings with ordinary movement and actions; cover
+// mixed-floor loot assignments and all six bell orders, including the optional ending.
 test("both wings can be completed with every assignment and the normal bot running", () => {
   for (let mask = 0; mask < 16; mask++) for (const first of bells) for (const second of bells) {
     if (first === second) continue;
     const g = newGame(), p = g.players[0];
     g.order = [first, second, bells.find((n) => n !== first && n !== second)];
-    g.keyRoom = mask & 8 ? 307 : 309;
-    g.evidenceRooms = [mask & 2 ? 202 : 204, mask & 4 ? 209 : 211];
+    const upper = mask & 8 ? [307,308,309,310,311,312] : [301,302,303,304,305,306];
+    const lower = mask & 4 ? [207,209,211,212] : [202,203,204,205,206];
+    const swap = (list, i) => [list[i], ...list.filter((_,j)=>i!==j)];
+    const u = swap(upper, mask & 3), l = swap(lower, (mask>>1)&3);
+    g.fuses[0].room=u[0]; g.fuses[1].room=l[0];
+    const [u1,u2]=u.filter(n=>n!==u[0]&&n!==312);
+    const [l1,l2]=l.slice(1,3);
+    const choices=[u1,u2,l1,l2];
+    const rotate=mask%4;
+    [g.keyRoom,g.wardRoom,...g.evidenceRooms]=choices.slice(rotate).concat(choices.slice(0,rotate));
+    g.noteRooms=u.filter(n=>![u[0],g.keyRoom,g.wardRoom,...g.evidenceRooms].includes(n));
     const read = mask % 2 === 0;
     function walk(x, z) {
       const target = {x,z}, initialHits = p.hits;
@@ -57,40 +66,43 @@ test("both wings can be completed with every assignment and the normal bot runni
       const cupboard = container && !hideable(room.number);
       walk(wing + side * (cupboard ? 4 : 4.55), z);
       if (cupboard) walk(wing + side * 4, z - 1.65);
-      const pitch = container && storageFor(room.number) === "lowerDrawers" ? -1.15 : 0;
+      const pitch = container ? (storageFor(room.number) === "lowerDrawers" ? -1.15 : -0.6) : 0;
       if (container) use("toggle", pitch);
       use(kind, pitch);
       if (cupboard) walk(wing + side * 4, z);
       walk(wing, z);
     }
-    for (const [i, f] of g.fuses.entries()) {
-      f.x = Math.abs(f.x) * (mask & (1 << i) ? 1 : -1);
-      visit(desk(301 + i * 2 + Number(f.x > 0)), "fuse");
-      assert(f.taken);
-      if (read) visit(noteDesk(g, i), "note");
-      assert(p.items.length <= 4);
-      if (i === 1) {
-        walk(0, north);
-        walk(panel.x, north);
-        use("panel");
-        assert.equal(g.installed, 2);
-        assert.equal(g.stage, "search");
-        walk(0, north);
-      }
+    function crossWing(wing) {
+      if (Math.abs(wing-p.x)>7) {walk(p.x,north);walk(wing,north);}
     }
-    assert.equal(mission(g).target, "panel");
-    const carried = () => p.items.map(({ type }) => type);
-    assert.equal(carried().filter((type) => type === "fuse").length, 1);
-    walk(0, north);
-    walk(panel.x, north);
-    use("panel");
-    assert(!carried().includes("fuse"));
-    walk(wings[1], north);
+    function changeFloor(floor,s=stairs[0]) {
+      if(p.floor===floor)return;
+      crossWing(s.x); walk(s.x,s.landing);
+      const from=p.floor, side=from===3?-0.91:0.91;
+      for(const at of [foot(s,from),point(s,side,TURN),point(s,-side,TURN),foot(s,floor)]) walk(at.x,at.z);
+      walk(s.x,s.landing);assert.equal(p.floor,floor);
+    }
+    crossWing(desk(g.fuses[0].room).wing);
+    visit(desk(g.fuses[0].room),"fuse");
+    assert(g.fuses[0].taken);
+    if(read) for(let i=0;i<3;i++)visit(noteDesk(g,i),"note");
+    walk(desk(g.fuses[0].room).wing,north);walk(panel.x,north);use("panel");
+    assert.equal(g.installed,1);assert.equal(g.stage,"search");
+    walk(0,north);changeFloor(2);crossWing(desk(g.fuses[1].room).wing);
+    visit(desk(g.fuses[1].room),"fuse");
+    assert(g.fuses[1].taken);
+    assert.equal(mission(g).target,"panel");
+    const carried=()=>p.items.map(({type})=>type);
+    assert.equal(carried().filter(type=>type==="fuse").length,1);
+    changeFloor(3);walk(0,north);walk(panel.x,north);use("panel");
+    assert.equal(g.installed,2);assert.equal(g.stage,"bells");
+    assert(!carried().includes("fuse"));walk(wings[1],north);
     for (const n of g.order) {
       assert.equal(mission(g).target, n);
       visit(desk(n), "bell");
     }
-    visit(desk(g.keyRoom), "key");
+    changeFloor(Math.floor(g.keyRoom/100));crossWing(desk(g.keyRoom).wing);visit(desk(g.keyRoom), "key");
+    changeFloor(3);crossWing(wings[1]);
     assert.equal(carried().at(-1), "key");
     visit(desk(312), "case");
     assert(!carried().includes("key"));
@@ -106,20 +118,14 @@ test("both wings can be completed with every assignment and the normal bot runni
       walk(at.x,at.z);
     walk(stair.x, stair.landing);
     assert.equal(p.floor, 2);
-    function go(room, kind) {
-      if (Math.abs(room.wing - p.x) > 7) {
-        walk(p.x, south);
-        walk(room.wing, south);
-      }
-      visit(room, kind);
-    }
+    function go(room, kind) {changeFloor(Math.floor(room.number/100));crossWing(room.wing);visit(room,kind);}
     go(desk(g.evidenceRooms[0]), "collect");
     if (read) go(desk(201), "note");
     go(desk(g.evidenceRooms[1]), "collect");
     if (read) go(desk(208), "note");
     assert.equal(g.stage, "fax");
     assert.deepEqual(carried().slice(-2), ["log", "film"]);
-    walk(wings[1], south);
+    changeFloor(2);crossWing(wings[1]);walk(wings[1], south);
     walk(radio.x, south);
     use("fax");
     assert(!carried().some((type) => ["log", "film"].includes(type)));
@@ -162,14 +168,14 @@ test("a teammate can stop the ghost, even when another player is closer", () => 
 test("one pickup per fuse, progress survives getting caught", () => {
   const g = newGame([0, 1]),
     f = g.fuses[0];
-  f.x = -6.14;
-  for (const p of Object.values(g.players)) Object.assign(p, { x: f.x * 0.76, z: f.z });
+  f.room = 301; g.keyRoom=309;g.noteRooms=[302,304,306];g.wardRoom=307;g.evidenceRooms=[202,211];
+  for (const p of Object.values(g.players)) Object.assign(p, { x: -4.6, z: -2 });
   act(g, { use: true });
   assert(!f.taken);
   step(g, { 0: { ...idle, use: true }, 1: { ...idle, use: true } }, 0.02);
   assert.equal(g.fuses.filter((f) => f.taken).length, 1);
   assert(g.ghost.active);
-  Object.assign(g.ghost, { x: f.x * 0.76, z: f.z });
+  Object.assign(g.ghost, { x: -4.6, z: -2 });
   for (let i = 0; i < RULES.wake / 0.02; i++) step(g, {}, 0.02);
   assert.equal(g.players[0].hits, 0);
   for (let i = 0; i < 35; i++) step(g, {}, 0.02);
@@ -206,10 +212,11 @@ test("switching wings is possible from every room and the patrol never intersect
 
 test("missing items block later tasks, wrong bell resets only the circuit, and teammates can install different pieces", () => {
   const g = newGame([0, 1]);
+  Object.assign(g,{keyRoom:309, wardRoom:307,noteRooms:[302,304,306],evidenceRooms:[202,211]});g.fuses[0].room=301;g.fuses[1].room=203;
   const visit = (slot, at) => {
     const p = g.players[slot];
     const cupboard = at.number && !hideable(at.number) && ![...bells, 205, 212].includes(at.number);
-    Object.assign(p, { floor: at.floor || 3, x: at.side ? at.wing + at.side * (cupboard ? 4 : 4.6) : at.x,
+    Object.assign(p, { floor: at.floor || (at.number ? Math.floor(at.number/100) : 3), x: at.side ? at.wing + at.side * (cupboard ? 4 : 4.6) : at.x,
       z: at.side ? at.z - (cupboard ? 1.65 : 0) : at.z > 0 ? south : north });
     act(g, { use: true, pitch: storageFor(at.number) === "lowerDrawers" ? -1.15 : 0 }, slot);
   };
@@ -218,13 +225,14 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
     assert.equal(actionAt(g, g.players[0]).kind, "locked");
   }
   for (const [i, f] of g.fuses.entries()) {
-    const room = desk(301 + 2 * i + Number(f.x > 0));
+    const room = desk(f.room);
     visit(i % 2, room);
     visit(i % 2, room);
   }
   visit(0, panel);
-  assert.equal(g.installed, 2);
+  assert.equal(g.installed, 1);
   visit(1, panel);
+  assert.equal(g.installed,2);
   visit(0, desk(g.order[0]));
   visit(1, desk(g.order[2]));
   assert.equal(g.rung, 0);
@@ -273,9 +281,10 @@ test("a ward only fires on a visible, nearby ghost and interrupts capture for bo
     assert.equal(p.hits, 0);
     const room = wardDesk(g);
     const cupboard = !hideable(room.number);
-    Object.assign(p, { x: room.wing + room.side * (cupboard ? 4 : 4.6), z: room.z - (cupboard ? 1.65 : 0) });
-    act(g, { use: true });
-    act(g, { use: true });
+    Object.assign(p, { x: room.wing + room.side * (cupboard ? 4 : 4.6), z: room.z - (cupboard ? 1.65 : 0), floor: Math.floor(room.number/100) });
+    const pitch=storageFor(room.number)==="lowerDrawers"?-1.15:-.6;
+    act(g, { use: true,pitch });
+    act(g, { use: true,pitch });
     assert.equal(wardCount(p), 1);
   }
 });

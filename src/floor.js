@@ -1,3 +1,4 @@
+import { cctvDoor } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
 // All coordinates are in metres. The simulation, scene and journal share this plan.
 export const wings = [0, 14.2];
@@ -63,9 +64,10 @@ const dividers = stairs.flatMap((s) => [
 const barriers = [...walls,...dividers];
 const solid = [...barriers, ...furniture];
 const radius = 0.23;
-export function clear(x, z, floor = 3, powered = true) {
+export function clear(x, z, floor = 3, powered = true, cctvOpen = powered) {
   const stair = stairClear(x,z,floor,powered);
   if (stair != null) return stair;
+  if (floor === 2 && !cctvOpen && Math.abs(cctvDoor.x-x)<cctvDoor.w/2+radius && Math.abs(cctvDoor.z-z)<cctvDoor.d/2+radius) return false;
   return !solid.some((b) => Math.abs(b.x - x) < b.w / 2 + radius && Math.abs(b.z - z) < b.d / 2 + radius);
 }
 

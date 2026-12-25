@@ -1,3 +1,4 @@
+import { FUSE_TOTAL } from "./power.js";
 import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } from "./playback.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
@@ -599,7 +600,7 @@ function checkEvents() {
   const recovered = p && p.items.find((i) => !events.items.some((old) => old.id === i.id));
   if (!ghost) {
     const changed = page >= 0 || taken !== events.fuses || found !== events.found ||
-      water !== events.water || game.stage !== events.stage || game.mistakes !== events.mistakes;
+      game.installed !== events.installed || water !== events.water || game.stage !== events.stage || game.mistakes !== events.mistakes;
     const lines = changed ? storyEvents(game, events) : [];
     if (scare && !events.scare) {
       captions.clear();
@@ -609,8 +610,8 @@ function checkEvents() {
       noticeUntil = 0;
       captions.add(...lines);
     }
-    if (game.stage !== events.stage || (taken && !events.fuses) || game.mistakes > events.mistakes) {
-      view.effect = { at: performance.now(), power: ["bells", "exit"].includes(game.stage), fax: game.stage === "water" };
+    if (game.installed > events.installed || game.stage !== events.stage || (taken && !events.fuses) || game.mistakes > events.mistakes) {
+      view.effect = { at: performance.now(), power: game.installed > events.installed || ["bells", "exit"].includes(game.stage), fax: game.stage === "water" };
     }
   }
   const frozen = !!immobilised();
@@ -648,13 +649,13 @@ function checkEvents() {
     sound(taken === 1 ? "wake" : "pickup");
     if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังแสงไฟฉาย");
     else notice(taken === 1 ? "มันตื่นแล้ว! ส่องไฟฉายให้ผีหยุด" :
-      taken === 3 ? "ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก" : "เก็บฟิวส์ได้อีกชิ้น");
+      taken === FUSE_TOTAL ? "ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก" : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
     sound(({ bells: "power", key: "bell", evidence: "tape", water: "switch", exit: "power" })[game.stage] || "pickup");
     if (ghost) notice("คนกำลังไปต่อ · " + mission(game).hint);
   } else if (game.installed > events.installed || sent > events.sent) {
-    sound("switch");
-    notice(game.installed > events.installed ? "ติดตั้งฟิวส์แล้ว " + game.installed + " / 3" : "ส่งหลักฐานแล้ว " + sent + " / 2");
+    sound(game.installed > events.installed ? "power" : "switch");
+    notice(game.installed > events.installed ? "ติดตั้งฟิวส์แล้ว " + game.installed + " / " + FUSE_TOTAL + " · ไฟบางส่วนกลับมา" : "ส่งหลักฐานแล้ว " + sent + " / 2");
   } else if (found > events.found || water > events.water) {
     sound("pickup");
     if (ghost) notice(mission(game,self).hint);

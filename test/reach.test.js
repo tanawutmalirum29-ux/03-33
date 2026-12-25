@@ -25,6 +25,7 @@ test("loose items are reachable 25cm farther, not through walls or floors",()=>{
 
 test("drawer and wardrobe interaction extends 25cm and nearest visible prop wins",()=>{
   const game=newGame(),p=game.players[0],room=desk(301),cab=locker(301);
+  game.fuses[0].room=301;game.keyRoom=309;game.wardRoom=307;game.evidenceRooms=[202,211];game.noteRooms=[302,304,306];
   Object.assign(p,{x:room.x+2.15,z:room.z,floor:3,pitch:0});
   assert.equal(containerAt(game,p)?.number,301);
   assert.equal(containerAt(game,p)?.type,"drawers");
@@ -55,7 +56,7 @@ test("filing drawers and surveillance terminal have consistent expanded reach",(
   p.z=tray.z-2.41;
   assert.notEqual(containerAt(g,p)?.type,"files");
   Object.assign(p,{x:terminal.x-2.2,z:terminal.z,yaw:-Math.PI/2,pitch:0});
-  assert(!atTerminal(g,p));g.stage="evidence";assert(atTerminal(g,p));
+  assert(!atTerminal(g,p));g.stage="evidence";g.installed=2;assert(atTerminal(g,p));
   assert.equal(actionAt(g,p).kind,"camera");
   assert.equal(actionButtonLabel(g,actionAt(g,p)),"ดูกล้อง");
   interact(g,p);assert.equal(p.camera,0);

@@ -1,9 +1,10 @@
+import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import { notes, stages } from "./narration.js";
 export { notes, stages, chapters } from "./narration.js";
 import { CONTROL_ROOM, atTerminal, watching } from "./cameras.js";
 import { addItem, carrying, full, itemTypes, nearbyDrop, pickUpDrop } from "./inventory.js";
 import { containerAt, opened, storageFor, useStorage } from "./storage.js";
-import { bells, desk, distance, exit, panel, radio, rows, sight } from "./floor.js";
+import { bells, desk, distance, exit, panel, radio, roomsOn, sight } from "./floor.js";
 
 export const scenario = {
   map: "หอพักต้องห้าม", mode: "เนื้อเรื่อง", episode: "เสียงจากห้อง 312",
@@ -20,23 +21,35 @@ export const evidence = evidenceTypes.map((type) => itemTypes[type].name);
 export const lowerStory = (game) => stages.indexOf(game.stage) >= stages.indexOf("evidence");
 export const fuseCount = (game) => game.fuses.filter((f) => f.taken).length;
 export const noteCount = (game) => game.notes.filter(Boolean).length;
-export const noteDesk = (game, i) => desk(301 + 2 * i + Number(game.fuses[i].x < 0));
-export const wardDesk = (game) => desk(game.keyRoom === 307 ? 309 : 307);
+export const noteDesk = (game, i) => desk(game.noteRooms[i]);
+export const wardDesk = (game) => desk(game.wardRoom);
+const shuffle = (list) => {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
+export const wingRooms = (floor, wing) => roomsOn(floor).filter(r => r.wing === wing && r.number !== CONTROL_ROOM);
+export const wingName = number => desk(number).wing ? "B" : "A";
 
 export function story() {
-  const order = [...bells];
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
+  const upper = shuffle(roomsOn(3).filter(r => r.number !== 312).map(r => r.number));
+  const lower = shuffle(roomsOn(2).filter(r => r.number !== CONTROL_ROOM && !records.includes(r.number)).map(r => r.number));
+  const [upperFuse, ...up] = upper, [lowerFuse, ...down] = lower;
+  // Three loose objects per floor; preserve three separate upper note rooms,
+  // two fixed lower records and the locked CCTV room. Any other collectible
+  // can be on either floor, with no two pickups sharing a container.
+  const [keyRoom, wardRoom, ...evidenceRooms] = shuffle([...up.slice(0,2), ...down.slice(0,2)]);
+  const noteRooms = roomsOn(3).filter(r=>![upperFuse,keyRoom,wardRoom,...evidenceRooms].includes(r.number)).map(r=>r.number);
   return {
     stage: "search", installed: 0, sent: [false, false],
-    fuses: rows.map((z) => ({ x: Math.random() < 0.5 ? -6.14 : 6.14, z, taken: false })),
+    fuses: [upperFuse, lowerFuse].map(room => ({room, taken: false})),
+    noteRooms: shuffle(noteRooms).slice(0,3), keyRoom, wardRoom,
     notes: notes.map(() => false),
-    evidenceRooms: [Math.random() < 0.5 ? 202 : 204, Math.random() < 0.5 ? 209 : 211],
+    evidenceRooms,
     found: [false, false], water: [false, false],
-    order, rung: 0, mistakes: 0,
-    keyRoom: Math.random() < 0.5 ? 307 : 309,
+    order: shuffle([...bells]), rung: 0, mistakes: 0,
     wardTaken: false,
   };
 }
@@ -50,22 +63,37 @@ export function mission(game, actor) {
     hint: "ชั้น " + lost.floor + " · ดูจุดสีฟ้าบนแผนที่",
     target: lost.floor === actor.floor ? "drop" : "stairs",
   };
-  const floor = lowerStory(game) ? 2 : 3;
-  if (actor && actor.floor !== floor) return {
-    title: floor === 2 ? "04  ลงชั้น 2" : "กลับชั้น 3",
-    hint: game.stage === "search" ? "บันไดหลัก · ใต้ปีก A" : "บันไดหลัก A หรือหนีไฟ B",
-    target: "stairs",
-  };
   const n = fuseCount(game);
+  if (game.stage === "search") {
+    const install = n === FUSE_TOTAL || (actor?.job && carrying(actor,"fuse"));
+    const pending = game.fuses.filter(f=>!f.taken);
+    const next = pending.find(f=>Math.floor(f.room/100)===actor?.floor) || pending[0];
+    const floor = install ? 3 : Math.floor(next.room/100);
+    const wing = next ? wingName(next.room) : "";
+    const candidates = wingRooms(floor,next ? desk(next.room).wing : 0);
+    const range = candidates[0].number+"–"+candidates.at(-1).number;
+    const hint = install ? "ตู้ไฟทางเหนือ ชั้น 3 · ใส่ทีละชิ้น" :
+      "ค้นชั้น " + floor + " ปีก " + wing + " · ห้อง " + range + (floor===2&&wing==="B"?" (เว้น 210)":"");
+    const stair = actor && actor.floor !== floor;
+    return { title: install ? "01  ติดตั้งฟิวส์ " + game.installed + " / " + FUSE_TOTAL : "01  ฟิวส์ " + n + " / " + FUSE_TOTAL,
+      hint: hint + (stair ? " · บันไดหลัก A" : ""), target: stair ? "stairs" : install ? "panel" : "fuses" };
+  }
+  const missingEvidence = game.evidenceRooms.filter((n,i)=>!game.found[i]);
+  const sendOne = game.stage === "evidence" && actor?.job && full(actor) && actor.items.some(i=>evidenceTypes.includes(i.type));
+  const evidenceTarget = missingEvidence.find(n=>Math.floor(n/100)===actor?.floor) || missingEvidence[0];
+  const floor = game.stage === "key" ? Math.floor(game.keyRoom/100) :
+    game.stage === "evidence" && !sendOne ? Math.floor(evidenceTarget/100) : lowerStory(game) ? 2 : 3;
+  const stairsHint = " · บันไดหลัก A หรือหนีไฟ B";
+  if (actor && actor.floor !== floor) {
+    const hint = game.stage === "key" ? "กุญแจอยู่ชั้น "+floor+" ปีก "+wingName(game.keyRoom)+" ห้อง "+game.keyRoom :
+      game.stage === "evidence" && !sendOne ? "หลักฐานอยู่ชั้น "+floor+" ปีก "+wingName(evidenceTarget)+" ห้อง "+evidenceTarget : "ไปชั้น "+floor;
+    return {title: "ไปชั้น "+floor, hint: hint+stairsHint, target:"stairs"};
+  }
   switch (game.stage) {
-    case "search":
-      if (n === 3 || (actor?.job && full(actor) && carrying(actor, "fuse")))
-        return { title: "01  ติดตั้งฟิวส์ " + game.installed + " / 3", hint: "นำฟิวส์ไปใส่ที่ตู้ไฟทางเหนือ", target: "panel" };
-      return { title: n ? "01  ฟิวส์ " + n + " / 3" : "01  คืนไฟให้หอ", hint: "ค้นลิ้นชักและตู้ 301–306", target: "fuses" };
     case "bells":
       return { title: "02  กริ่ง " + game.rung + " / 3", hint: "กดตามลำดับ " + game.order.slice(game.rung).join(" → "), target: game.order[game.rung] };
     case "key":
-      return { title: "02  ตามหากุญแจ", hint: "ค้นกุญแจในห้อง " + game.keyRoom, target: game.keyRoom };
+      return { title: "02  ตามหากุญแจ", hint: "ชั้น "+Math.floor(game.keyRoom/100)+" ปีก "+wingName(game.keyRoom)+" · ห้อง " + game.keyRoom, target: game.keyRoom };
     case "case":
       return { title: "02  เทปของเมย์", hint: "ไขกล่องบนโต๊ะห้อง 312", target: 312 };
     case "radio":
@@ -73,7 +101,7 @@ export function mission(game, actor) {
     case "evidence": {
       if (actor?.job && full(actor) && actor.items.some((i) => evidenceTypes.includes(i.type)))
         return { title: "04  ส่งหลักฐาน", hint: "ส่งทีละชิ้นที่แฟกซ์ทางใต้ได้", target: "radio" };
-      const missing = game.evidenceRooms.map((n, i) => game.found[i] ? "" : evidence[i] + " " + n).filter(Boolean);
+      const missing = game.evidenceRooms.map((n, i) => game.found[i] ? "" : evidence[i] + " ชั้น "+Math.floor(n/100)+" ปีก "+wingName(n)+" ห้อง " + n).filter(Boolean);
       return { title: "04  หลักฐาน " + (2 - missing.length) + " / 2", hint: missing.join(" · "), target: "evidence" };
     }
     case "fax": return { title: "05  ส่งหลักฐาน " + game.sent.filter(Boolean).length + " / 2", hint: "ใช้แฟกซ์ที่ทางเชื่อมใต้", target: "radio" };
@@ -120,7 +148,7 @@ export function actionButtonLabel(game, action, wardReady = false) {
 }
 
 const fileMemos = {
-  207: "สำเนาฟิล์มอยู่ที่ 209 หรือ 211",
+  207: "ตรวจตำแหน่งหลักฐานจากแผนที่ภารกิจ",
   208: "ยามกะดึกเฝ้าจอห้อง 210",
   209: "กล้องเห็นแม่วิ่งกลับขึ้นบันได",
   211: "คนสั่งล็อกประตูอยู่ในเทป",
@@ -136,6 +164,8 @@ function sceneryAction(game, player) {
   };
   const { stage } = game;
   const lower = player.floor === 2;
+  if (!cctvUnlocked(game) && lower && distance(player,cctvDoor) < 1.8)
+    return locked("ห้องกล้องล็อก · ใส่ฟิวส์ครบ 2 ชิ้นที่ชั้น 3");
   if (lower && near(panel)) return stage === "pump" ? { kind: "pump", text: "เปิดปั๊มดับเพลิง" } :
     locked(stage === "exit" ? "ปั๊มกำลังทำงาน" : "เปิดวาล์วทั้งสองก่อน");
   if (lower && near(radio)) {
@@ -147,7 +177,7 @@ function sceneryAction(game, player) {
   }
   if (!lower && near(panel) && stage === "search") {
     const items = player.items.filter((i) => i.type === "fuse");
-    if (!items.length) return locked("ติดตั้งฟิวส์แล้ว " + game.installed + " / 3 · ใส่ทีละชิ้นได้");
+    if (!items.length) return locked("ติดตั้งฟิวส์แล้ว " + game.installed + " / " + FUSE_TOTAL + " · ใส่ทีละชิ้นได้");
     return { kind: "panel", items, text: "ใส่ฟิวส์ " + items.length + " ชิ้น" };
   }
   if (!lower && near(radio) && !lowerStory(game))
@@ -168,7 +198,7 @@ function sceneryAction(game, player) {
   // Look down to reach the drawer underneath a bell or the locked tape box.
   if (type === "drawers" && player.pitch > -0.43) {
     if (number === CONTROL_ROOM) return atTerminal(game, player)
-      ? { kind: "camera", text: "ดูกล้องวงจรปิด" } : locked("กล้องไม่มีไฟ · คืนไฟที่ชั้น 3");
+      ? { kind: "camera", text: "ดูกล้องวงจรปิด" } : locked("กล้องไม่มีไฟ · ใส่ฟิวส์ครบ 2 ชิ้น");
     if (valves.includes(number)) {
       const i = valves.indexOf(number);
       if (game.water[i]) return locked("วาล์วเปิดแล้ว");
@@ -184,21 +214,21 @@ function sceneryAction(game, player) {
   }
   const name = type === "cupboards" ? "ตู้เก็บของ" : type === "drawers" ? "ลิ้นชักบน" : "ลิ้นชักล่าง";
   if (type === storageFor(number)) {
-    if (number === game.keyRoom && ["search", "bells"].includes(stage)) return locked("กดกริ่งให้ครบก่อน");
+    if (number === game.keyRoom && ["search","bells"].includes(stage)) return locked("กดกริ่งให้ครบก่อน");
     if (open) {
       if (lower) {
         const page = records.indexOf(number) + 3;
         if (page >= 3 && !game.notes[page]) return { kind: "note", i: page, text: "อ่านบันทึกของเมย์" };
-        const i = game.evidenceRooms.indexOf(number);
-        if (i >= 0 && !game.found[i]) return stage === "evidence"
-          ? { kind: "collect", i, text: "เก็บ" + evidence[i] }
-          : { kind: "toggle", type, number, text: "ปิด" + name + " · เปิดเทปชั้น 3 ก่อน" };
-      } else if (number <= 306) {
-        const i = Math.floor((number - 301) / 2);
-        if (noteDesk(game, i).number === number) {
-          if (!game.notes[i]) return { kind: "note", i, text: "อ่านบันทึกของเมย์" };
-        } else if (!game.fuses[i].taken) return { kind: "fuse", i, text: "เก็บฟิวส์" };
+      } else {
+        const i = game.noteRooms.indexOf(number);
+        if (i >= 0 && !game.notes[i]) return { kind: "note", i, text: "อ่านบันทึกของเมย์" };
       }
+      const proof = game.evidenceRooms.indexOf(number);
+      if (proof >= 0 && !game.found[proof]) return stage === "evidence"
+        ? { kind:"collect",i:proof,text:"เก็บ"+evidence[proof] }
+        : {kind:"toggle",type,number,text:"ปิด"+name+" · เปิดเทปชั้น 3 ก่อน"};
+      const i = game.fuses.findIndex(f => f.room === number && !f.taken);
+      if (i >= 0 && stage === "search") return { kind: "fuse", i, text: "เก็บฟิวส์" };
       if (!game.wardTaken && number === wardDesk(game).number) return { kind: "ward", text: "เก็บยันต์สำรอง" };
       if (number === game.keyRoom && stage === "key") return { kind: "key", text: "เก็บกุญแจ" };
     }
@@ -259,7 +289,7 @@ export function interact(game, player, request = true) {
       break;
     case "panel":
       game.installed += action.items.length;
-      if (game.installed === 3) game.stage = "bells";
+      if (game.installed === FUSE_TOTAL) game.stage = "bells";
       break;
     case "bell":
       // The chime carries through the building but only reveals the doorway.

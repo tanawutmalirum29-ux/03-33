@@ -1,3 +1,4 @@
+import { circuit } from "./power.js";
 import * as T from "three";
 import { exit, north, panel, radio, rows, sides, south, wings } from "./floor.js";
 import { hideable } from "./storage.js";
@@ -8,11 +9,18 @@ const PI = Math.PI;
 
 export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, floor, build, rig) {
   const lower = floor === 2;
-  for (const z of [1.5, -5.5, -12.5, -19.35]) {
+  for (const [i,z] of [1.5, -5.5, -12.5, -19.35].entries()) {
     box(0, 3.21, z, 3.7, 0.28, 0.26, "wall");
     box(0, 3.034, z, 0.36, 0.078, 1.85, "plain", 0x323633);
-    for (const x of [-0.09, 0.09]) box(x, 2.974, z, 0.063, 0.05, 1.67, "neon", lower ? 0xb8efd2 : wing ? 0xffd295 : 0xceffff);
-    glow(scene, 0, 2.93, z + 0.45, 2.3, 1.24, wing ? 0xffa154 : 0x96fcff, 0.48);
+    const lamp = new T.Group(); scene.add(lamp);
+    const b = build(lamp);
+    for (const x of [-0.09,0.09]) {
+      box(x,2.98,z,.063,.05,1.67,"plain",0x737b72);
+      b.box(x,2.974,z,.064,.052,1.67,"neon",lower ? 0xb8efd2 : wing ? 0xffd295 : 0xceffff);
+    }
+    b.finish();
+    glow(lamp,0,2.93,z+.45,2.3,1.24,wing ? 0xffa154 : 0x96fcff,.48);
+    rig.lamps.push({lamp,circuit:circuit(i,floor,Number(!!wing))});
     for (const side of sides) {
       box(side * 1.735, 1.5, z, 0.17, 3, 0.32, "wall");
       box(side * 1.67, 0.07, z, 0.15, 0.14, 0.36, "plain", 0x31352f);
@@ -41,10 +49,14 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
         box(a, 1.24, z + 0.75 * e, 0.28, 2.48, 0.03, "plain", 0x171b19);
       }
       box(a, 2.51, z, 0.36, 0.14, 1.72, "wood", 0x735f53);
-      // Inner face of the half-open door
-      box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
-      box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
       const number = floor * 100 + (wing ? 7 : 1) + n * 2 + (side > 0 ? 1 : 0);
+      if(number !== CONTROL_ROOM) {
+        box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
+        box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
+      } else {
+        box(a,2.62,z,.38,.36,1.78,"plain",0x394743);
+        for(const e of sides) box(a,1.25,z+e*.78,.36,2.5,.10,"plain",0x46534c);
+      }
       const plate = sign(String(number), lower ? "#164334" : wing ? "#552519" : "#172e2d", "#fff2cb", true);
       box(side * 1.76, 1.77, z + 1.16, 0.065, 0.29, 0.73, "plain", 0x35251b);
       part(new T.PlaneGeometry(0.69, 0.26), side * 1.72, 1.77, z + 1.16, plate, 0xffffff, (-side * PI) / 2);
@@ -229,11 +241,14 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor, bu
   for (const z of [north, south]) {
     const dir = -Math.sign(z);
     const wall = z - dir * 1.74;
-    for (const x of [0, 3.55, 7.1, 10.65, 14.2]) {
+    for (const [i,x] of [0, 3.55, 7.1, 10.65, 14.2].entries()) {
       box(x, 3.19, z, 0.25, 0.3, 3.6, "wall");
       box(x, 2.98, z, 1.64, 0.12, 0.25, "plain", 0x272824);
-      box(x, 2.91, z, 1.53, 0.04, 0.13, "neon", 0xc9ffe5);
-      glow(scene, x, 2.88, z, 2.5, 1.36, 0xa9ffde, 0.43);
+      box(x,2.92,z,1.53,.04,.13,"plain",0x737b72);
+      const lamp = new T.Group(); scene.add(lamp);
+      const b=build(lamp); b.box(x,2.91,z,1.53,.04,.13,"neon",0xc9ffe5); b.finish();
+      glow(lamp,x,2.88,z,2.5,1.36,0xa9ffde,.43);
+      rig.lamps.push({lamp,circuit:circuit(i,floor,0)});
     }
     for (const side of sides) {
       box(7.1, 2.93, z + 1.45 * side, 17.8, 0.1, 0.1, "plain", 0x603426);
@@ -289,7 +304,7 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor, bu
   plate(lower ? "ปั๊มดับเพลิง" : "ตู้ไฟ", x, 2.53, z - 0.34, 1, "#854819");
   box(x, 1.03, z, 1.78, 2.06, 0.87, "plain", 0x596964);
   box(x, 1.36, z + 0.441, 1.59, 1.16, 0.02, "plain", 0x182528);
-  for (const dx of [-0.47, 0, 0.47]) {
+  for (const dx of lower ? [-.47,0,.47] : [-.32,.32]) {
     box(x + dx, 1.38, z + 0.47, 0.27, 0.63, 0.05, "plain", 0x53524c);
     for (const y of [1.14, 1.62]) box(x + dx, y, z + 0.51, 0.22, 0.09, 0.08, "plain", 0xbf9764);
     wire([[x + dx, 2, z], [x + dx, 2.36, z], [x + dx * 2.3, 2.85, z - 0.15], [x + dx * 4, 2.94, z - 0.05]], 0.035, 0x191415);

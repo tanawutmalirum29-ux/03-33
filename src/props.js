@@ -1,10 +1,11 @@
+import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import * as T from "three";
 import { CONTROL_ROOM } from "./cameras.js";
 import { drawSignText } from "./sign-text.js";
 import { paintItem } from "./loot.js";
 import { fileDrawers, hideable, locker, occupied, opened, storageFor } from "./storage.js";
 import { bells, desk, panel, radio, roomsOn, rows } from "./floor.js";
-import { lowerStory, noteDesk, records, valves, wardDesk } from "./story.js";
+import { lowerStory, noteDesk, records, valves } from "./story.js";
 
 // Movable props have local coordinates, with the front facing +Z.
 export function buildProps(scene, build, glow, sign, floor) {
@@ -77,13 +78,23 @@ export function buildProps(scene, build, glow, sign, floor) {
       obj.scale.setScalar(0.92);
     }
   }
-  let lastTime = 0;
+  const questItems = [itemModel("key"), itemModel("ward"), itemModel("log"), itemModel("film")];
+  const looseFuses = Array.from({length:FUSE_TOTAL}, () => itemModel("fuse"));
+  const sockets = floor === 3 ? Array.from({length:FUSE_TOTAL}, () => itemModel("fuse")) : [];
+  const gate = floor === 2 ? prop(b => {
+    b.box(0,1.25,0,.17,2.5,1.60,"plain",0x374440);
+    for (let i=0;i<7;i++) b.box(-.105,.19+i*.34,0,.045,.075,1.50,"plain",0x59645c);
+    b.box(-.13,1.42,.48,.07,.26,.18,"neon",0xd65b35);
+    b.part(new T.PlaneGeometry(1.03,.28),-.14,1.78,0,sign("CCTV · ล็อก", "#302c25","#ffe0a6",true),0xffffff,-Math.PI/2);
+  }) : null;
+  if (gate) gate.position.set(cctvDoor.x,0,cctvDoor.z);
+  let lastTime = 0, gateOpen = 0;
   const updateItems = floor === 2 ? lowerItems() : upperItems();
   return function update(game, t, hunting, shot) {
     group.visible = !!game;
     const k = !game || !lastTime ? 1 : 1 - Math.exp(-13 * Math.max(0, t - lastTime));
     lastTime = game ? t : 0;
-    if (!game) return;
+    if (!game) {gateOpen=0;return;}
     for (const c of containers) {
       const { room, drawers, doors } = c;
       const n = room.number;
@@ -97,6 +108,36 @@ export function buildProps(scene, build, glow, sign, floor) {
         tray.obj.position.x = room.x - room.side * (0.52 + tray.travel * tray.slide);
       }
     }
+    if (gate) {
+      gateOpen += (Number(cctvUnlocked(game))-gateOpen)*k;
+      gate.scale.y = Math.max(.001,1-gateOpen);
+      gate.position.y = 2.5*gateOpen;
+      gate.visible = gateOpen < .995;
+    }
+    const bob = .046*Math.sin(t*3);
+    looseFuses.forEach((obj,i) => {
+      const f = game.fuses[i];
+      obj.visible = false;
+      if (f && !f.taken && Math.floor(f.room/100) === floor) {
+        reveal(obj,game,desk(f.room),bob);
+        obj.rotation.y = t*1.8;
+      }
+    });
+    const quests = [
+      [game.keyRoom,game.stage==="key"],
+      [game.wardRoom,!game.wardTaken],
+      [game.evidenceRooms[0],game.stage==="evidence"&&!game.found[0]],
+      [game.evidenceRooms[1],game.stage==="evidence"&&!game.found[1]],
+    ];
+    questItems.forEach((obj,i)=>{
+      const [number,ready]=quests[i];
+      obj.visible=false;
+      if(ready&&Math.floor(number/100)===floor) reveal(obj,game,desk(number),bob);
+    });
+    sockets.forEach((obj,i) => {
+      obj.visible = i < game.installed;
+      obj.position.set(panel.x+(i-.5)*.64,1.38,panel.z+.54);
+    });
     updateItems(game, t, k, shot);
   }
   function lowerItems() {
@@ -125,7 +166,6 @@ export function buildProps(scene, build, glow, sign, floor) {
       b.part(new T.PlaneGeometry(0.36, 0.14), 0, 0.05, 0.041, sign(label, "#313b39", "#f2ebd7", true));
       glow(obj, 0, 0, 0.05, 1, 1, 0x80ffd0, 0.48);
     });
-    const proofs = [itemModel("log"), itemModel("film")];
     const pages = records.map(() => paper(0xdacaaa, "เมย์"));
     const wheels = valves.map((n) => {
       const wheel = prop((b) => {
@@ -164,10 +204,6 @@ export function buildProps(scene, build, glow, sign, floor) {
         reveal(item,game,desk(records[i]),bob);
         if (game.notes[i+3]) item.visible = false;
       });
-      proofs.forEach((item,i) => {
-        reveal(item,game,desk(game.evidenceRooms[i]),bob);
-        if (game.stage !== "evidence" || game.found[i]) item.visible = false;
-      });
       wheels.forEach(({wheel, light}, i) => {
         light.visible = game.stage === "water" || game.water[i];
         light.material.color.setHex(game.water[i] ? 0x66ffaa : 0xff5428);
@@ -179,7 +215,6 @@ export function buildProps(scene, build, glow, sign, floor) {
     };
   }
   function upperItems() {
-    const fuses = rows.map(() => itemModel("fuse"));
     const notes = rows.map(() => prop((b, obj) => {
       b.box(0, 0, 0, 0.32, 0.43, 0.013, "neon", 0xd9ede1);
       b.box(-0.09, 0.14, 0.008, 0.085, 0.09, 0.005, "plain", 0xa35444);
@@ -187,8 +222,6 @@ export function buildProps(scene, build, glow, sign, floor) {
         b.box(-0.02, 0.05 - 0.037 * i, 0.01, i % 2 ? 0.17 : 0.23, 0.01, 0.005, "plain", 0x262822);
       glow(obj, 0, 0, 0, 1.1, 1.1, 0x67dfde, 0.48);
     }));
-    const ward = itemModel("ward");
-    const key = itemModel("key");
     const chest = (label) => prop((b) => {
       b.box(0, 0.16, 0, 0.78, 0.31, 0.58, "wood");
       b.box(0, 0.34, 0, 0.81, 0.06, 0.6, "plain", 0x614932);
@@ -245,18 +278,7 @@ export function buildProps(scene, build, glow, sign, floor) {
         map.needsUpdate = true;
       }
       const float = 0.046 * Math.sin(3 * t);
-      let socket = 0;
-      for (const [i, obj] of fuses.entries()) {
-        const f = game.fuses[i];
-        obj.visible = !f.taken || socket < game.installed;
-        if (f.taken) {
-          obj.scale.setScalar(1);
-          obj.position.set(panel.x + (socket++ - 1) * 0.47, 1.38, panel.z + 0.54);
-          obj.rotation.y = 0;
-        } else {
-          reveal(obj, game, desk(301 + i * 2 + Number(f.x > 0)), float);
-          obj.rotation.y = t * 1.8;
-        }
+      for (const i of notes.keys()) {
         reveal(notes[i], game, noteDesk(game, i), float);
         if (game.notes[i]) notes[i].visible = false;
         notes[i].rotation.z = 0.12;
@@ -264,11 +286,6 @@ export function buildProps(scene, build, glow, sign, floor) {
         switches[i].visible = stage !== "search";
         switches[i].material.color.setHex(ringing ? 0x49ff9e : 0xff4020);
       }
-      reveal(ward, game, wardDesk(game), float);
-      if (game.wardTaken) ward.visible = false;
-      reveal(key, game, desk(game.keyRoom), float);
-      if (stage !== "key") key.visible = false;
-      key.rotation.y += Math.sin(t * 2) * 0.7;
       tapeLight.visible = stage === "case";
       tape.visible = stage === "case" || lowerStory(game);
       if (stage === "case") place(tape, desk(312), 1.58 + float);

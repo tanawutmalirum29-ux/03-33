@@ -1,3 +1,4 @@
+import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { addItem, carrying, dropItem, spendWard, wardCount } from "./inventory.js";
 import { activate, boost, dark, ghosts, jobs, tickPower } from "./abilities.js";
@@ -75,9 +76,9 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   const powered = game.stage !== "search";
-  if (clear(x, player.z, player.floor, powered)) player.x = x;
+  if (clear(x, player.z, player.floor, powered, cctvUnlocked(game))) player.x = x;
   updateFloor(player);
-  if (clear(player.x, z, player.floor, powered)) player.z = z;
+  if (clear(player.x, z, player.floor, powered, cctvUnlocked(game))) player.z = z;
   updateFloor(player);
 }
 
