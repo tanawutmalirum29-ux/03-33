@@ -19,8 +19,8 @@ import { createScene } from "./scene.js";
 import { canWard, newGame, removePlayer, RULES, stateFor, step } from "./game.js";
 import { distance, locationLabel, sight } from "./floor.js";
 import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario } from "./story.js";
-import { carrying, itemTypes, wardCount, usableLight, activeLight } from "./inventory.js";
-import { createBelt, batteryPercent, updateBatteryMeter } from "./belt.js";
+import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
+import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
@@ -463,7 +463,7 @@ function begin(world, slot, round = ++roundSerial) {
   paused = finished = false;
   $("torch").setAttribute("aria-pressed", String(view.light));
   events = { proofs: [...game.found], items: ghost ? [] : game.players[me].items.slice(), installed: 0, sent: 0, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, storageMoves: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0 };
-  if (!ghost) belt.choose(game.players[me], 0);
+  if (!ghost) {belt.choose(game.players[me],0);syncTorchButton($("torch"),game.players[me],view.light);}
   $("home").hidden = true;
   enterFilm();
 }
@@ -654,10 +654,10 @@ function rotate(x, y) {
 function toggle() {
   if (!active() || spectating() || hunting() || hiding()) return;
   const player=game.players[me];
-  if (!carrying(player,"light")) return notice("ไม่มีไฟฉาย",1100);
-  if(!usableLight(player)){view.light=false;return notice("แบตไฟฉายหมดแล้ว",1300);}
+  if (!carrying(player,"light")) {view.light=false;syncTorchButton($("torch"),player,false);return notice("ไม่มีไฟฉาย",1100);}
+  if(!usableLight(player)){view.light=false;syncTorchButton($("torch"),player,false);return notice("แบตไฟฉายหมดแล้ว",1300);}
   view.light = !view.light;
-  $("torch").setAttribute("aria-pressed", String(view.light));
+  syncTorchButton($("torch"),player,view.light,dark(game.ghost,player));
   sound("switch");
   notice(view.light ? "เปิดไฟฉาย" : "ปิดไฟฉาย", 900);
 }
@@ -1022,16 +1022,11 @@ function refreshHUD() {
     return;
   }
   const torch=$("torch"),hasLight=carrying(p,"light"), charged=usableLight(p);
-  const pct=batteryPercent(activeLight(p));
   if(view.light&&!charged){
     view.light=false;
     if(hasLight){sound("switch");notice("แบตไฟฉายหมดแล้ว",1800);}
   }
-  const enabled=charged&&view.light&&!dark(g,p);
-  torch.disabled=!charged;
-  torch.setAttribute("aria-pressed",String(enabled));
-  torch.setAttribute("aria-label",hasLight?"ไฟฉาย · แบต "+pct+"%":"ไม่มีไฟฉาย");
-  updateBatteryMeter(torch,pct);
+  const enabled=syncTorchButton(torch,p,view.light,dark(g,p));
   belt.show(p,enabled,action);
   const danger = g.active && !status && !p.shield && sight(g, p);
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;

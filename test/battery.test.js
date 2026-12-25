@@ -163,3 +163,13 @@ test("a powered beam freezes each ghost, drains only the aiming torch at 5×, an
     assert(!g.frozen&&!a.light&&g.z>-10);approx(lightCharge(activeLight(a)),0);
   }
 });
+
+test("dropping the active torch selects a charged backup instead of an empty one",()=>{
+  const g=newGame(),p=g.players[0],a=activeLight(p),b=addItem(g,"light",p),c=addItem(g,"light",p);
+  a.battery=0;b.battery=25;c.battery=60;
+  step(g,{0:input()},1);assert.equal(activeLight(p),b);approx(b.battery,24);approx(c.battery,60);
+  assert(dropItem(g,p,b.id));assert.equal(activeLight(p),c);assert(p.light);
+  step(g,{0:input()},1);approx(c.battery,59);approx(a.battery,0);
+  assert(dropItem(g,p,c.id));assert(!p.light&&!usableLight(p));assert.equal(activeLight(p),a);
+  assert(dropItem(g,p,a.id));assert.equal(activeLight(p),null);
+});
