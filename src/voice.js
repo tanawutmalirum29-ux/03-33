@@ -12,7 +12,7 @@ export function voiceGain(game, from, to) {
   if (from === to) return 0;
   if (!game) return .85; // lobby
   const a=voiceActor(game,from), b=voiceActor(game,to);
-  if(!a || !b || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
+  if(!a || !b || a.eliminated || b.eliminated || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
   const d=distance(a,b);
   if(!Number.isFinite(d)||d>=VOICE_RANGE)return 0;
   const fade=Math.max(0,Math.min(1,(VOICE_RANGE-d)/(VOICE_RANGE-2)));

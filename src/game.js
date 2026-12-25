@@ -13,7 +13,7 @@ import { fuseCount, interact, scenario, story } from "./story.js";
 
 // Seconds and metres. A fully alerted bot is still slower than a walking survivor.
 export const RULES = {
-  seconds: scenario.seconds, penalty: 18,
+  seconds: scenario.seconds, penalty: 18, lives: 3,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: 3.65,
   flashlightReach: 14, wardReach: 6, wardTime: 5,
@@ -30,7 +30,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       players[slot] = {
         ...spawn(slot), floor: 3, name:displayName(names[slot],slot),
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
-        yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, items: [],
+        yaw: 0, pitch: 0, light: true, hits: 0, lives: RULES.lives, eliminated: false, shield: 0, items: [],
         motion: 0, noiseWait:0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
       };
   }
@@ -50,6 +50,17 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   return game;
 }
 
+function dropCarriedItems(game, player) {
+  // Release unique quest items before flipping the eliminated flag. Their
+  // existing IDs and location remain authoritative and teammates can recover.
+  player.hidden = 0;
+  for (const { id } of [...player.items]) dropItem(game, player, id);
+}
+function concludeIfNoSurvivors(game) {
+  if (game.result || Object.values(game.players).some(p => !p.eliminated)) return;
+  game.result = Object.keys(game.players).length ? "lost" : "abandoned";
+  if (game.result === "lost") game.lossReason = "lives";
+}
 export function removePlayer(game, slot) {
   if (game.ghost.slot === slot) {
     game.ghost.slot = null;
@@ -58,10 +69,14 @@ export function removePlayer(game, slot) {
   const leaving = game.players[slot];
   if (!leaving) return;
   // Never strand a unique quest item on a disconnected client.
-  leaving.hidden = 0;
-  for (const { id } of [...leaving.items]) dropItem(game, leaving, id);
+  if (!leaving.eliminated) dropCarriedItems(game, leaving);
   delete game.players[slot];
-  if (!game.result && !Object.keys(game.players).length) game.result = "abandoned";
+  const g = game.ghost;
+  if (String(g.victim) === String(slot)) { g.victim = null; g.windup = 0; }
+  if (g.trail && String(g.trail.slot) === String(slot)) g.trail = null;
+  g.noises = (g.noises || []).filter(noise => String(noise.slot) !== String(slot));
+  g.heard = g.noises.at(-1) || null;
+  concludeIfNoSurvivors(game);
 }
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
@@ -69,7 +84,7 @@ export function stateFor(game, slot) {
   if (game.ghost.slot !== slot) return game;
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? player : {obscured:true};
+    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? player : {obscured:true};
   const noises=heardDirections(game.ghost);
   return { ...game, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
@@ -87,7 +102,7 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
 }
 
 export function lit(p, ghost) {
-  if (p.hidden || watching(p) || !together(p, ghost) || dark(ghost, p)) return false;
+  if (p.eliminated || p.hidden || watching(p) || !together(p, ghost) || dark(ghost, p)) return false;
   const gaze = ghost.type === "doll";
   if (!gaze && !p.light) return false;
   const d = distance(p, ghost);
@@ -98,7 +113,7 @@ export function lit(p, ghost) {
 }
 
 export function canWard(p, g) {
-  return !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g);
+  return !p.eliminated && !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g);
 }
 
 function haunt(game, inputs, dt) {
@@ -113,7 +128,7 @@ function haunt(game, inputs, dt) {
   if (input) input.use = input.ward = input.skill = input.drop = false;
   g.delay = Math.max(0, g.delay - dt);
   g.stun = Math.max(0, g.stun - dt);
-  const team = Object.entries(game.players).filter(([, p]) => !p.shield && !p.hidden && together(p, g))
+  const team = Object.entries(game.players).filter(([, p]) => !p.eliminated && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   g.frozen = g.active && !g.delay && Object.values(game.players).some((p) => lit(p, g));
   if (g.frozen || g.stun) g.power = 0;
@@ -140,13 +155,21 @@ function haunt(game, inputs, dt) {
   if (victim && (g.windup += dt) >= RULES.windup) {
     const [slot, target] = victim;
     target.hits++;
+    target.lives = Math.max(0, RULES.lives - target.hits);
     animate(target,"caught");
     target.motion=0;
     g.catches++;
-    // Preserve the last contact for the film before the regular respawn.
-    if (game.seconds <= RULES.penalty + dt)
+    if (target.lives === 0) {
+      dropCarriedItems(game, target);
+      Object.assign(target, { eliminated: true, shield: 0, running: false, light: false,
+        power: 0, recharge: 0, camera: null, hidden: 0, hideTime: 0, quiet: 0, noiseWait: 0, echo: null });
+      concludeIfNoSurvivors(game);
+    }
+    // Preserve the last contact for the loss film before moving anyone.
+    if (game.result === "lost" || game.seconds <= RULES.penalty + dt)
       game.lastCatch = { x: target.x, z: target.z, floor: target.floor, gx: g.x, gz: g.z };
-    Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0, camera: null });
+    if (!target.eliminated)
+      Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0, camera: null });
     game.seconds -= RULES.penalty;
     Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
@@ -165,6 +188,13 @@ export function step(game, inputs, dt) {
   if (game.result) return;
   game.scan = Math.max(0, game.scan - dt);
   for (const [slot, player] of Object.entries(game.players)) {
+    if (player.eliminated) {
+      // The actor remains in snapshots for the spectator UI, not simulation.
+      // Never queue a stale interaction if the eliminated guest sends input.
+      const input = inputs[slot];
+      if (input) input.use = input.ward = input.skill = input.drop = input.channel = false;
+      continue;
+    }
     player.shield = Math.max(0, player.shield - dt);
     player.running = false;
     player.motion=0;
@@ -225,5 +255,5 @@ export function step(game, inputs, dt) {
   haunt(game, inputs, dt);
   game.ghost.motion=game.ghost.delay||game.ghost.frozen||game.ghost.stun ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
   game.seconds = Math.max(0, game.seconds - dt);
-  if (game.seconds === 0) game.result = "lost";
+  if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
 }

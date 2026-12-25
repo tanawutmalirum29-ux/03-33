@@ -26,15 +26,17 @@ export function stopFilm() {
   silenceEffects();
   ambience(performance.now(), false, false, 0);
 }
-export function startFilm(game, team, host) {
+export function startFilm(game, team) {
   stopFilm();
   advance = director(sequence(game),sound);
   $("cinema").hidden = false;
   $("hud").hidden = $("waitingForHost").hidden = true;
   $("injury").style.opacity = 0;
   $("shutter").style.opacity = 1;
-  $("skip").hidden = !host && !game.result;
-  $("skip").querySelector("span").textContent = team && !game.result ? "ข้ามทั้งทีม" : "ข้าม";
+  $("skip").hidden = $("skip").disabled = false;
+  $("skip").querySelector("span").textContent = team ? "ข้าม 0/…" : "ข้าม";
+  $("skip").setAttribute("aria-label", team ? "ข้ามคัตซีน" : "ข้าม");
+  $("waitingForHost").textContent = "รอคัตซีนของโฮสต์จบ";
 }
 export const playing = () => !!advance;
 export const shot = () => current;

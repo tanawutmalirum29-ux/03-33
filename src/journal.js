@@ -91,7 +91,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   }
   $("you").setAttribute("transform", "translate(" + X(p.x) + " " + Y(p.z) + ") rotate(" + -yaw * 180 / Math.PI + ")");
   for (let i = 0; i < 5; i++) {
-    const ally = !ghost && i !== me && game.players[i], marker = $("friend" + i);
+    const ally = !ghost && i !== me && !game.players[i]?.eliminated && game.players[i], marker = $("friend" + i);
     marker.style.display = ally && together(ally,p) ? "" : "none";
     if (ally) {
       marker.setAttribute("cx", X(ally.x));
@@ -174,7 +174,7 @@ export function radar(game, p, yaw) {
     for (const wall of walls)
       c.fillRect(X(wall.x-wall.w/2),Y(wall.z-wall.d/2),Math.max(4,wall.w*11),Math.max(4,wall.d*10.5));
     if (pulse) for (const friend of Object.values(game.players))
-      if (friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
+      if (!friend.eliminated && friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
     c.restore();
     if (target.floor === floor && (cue || signal || (p.job && detected(game,p)))) {
       circle(target,20,pulse ? "#fff" : "#ff5d43");

@@ -25,11 +25,11 @@ function shutterBetween(game,a,b){
   return Math.abs(a.z+t*(b.z-a.z)-cctvDoor.z)<cctvDoor.d/2;
 }
 export function ghostCanSee(g,p,game){
-  return !!p&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p)&&!shutterBetween(game,g,p);
+  return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p)&&!shutterBetween(game,g,p);
 }
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
-  if(!profile||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+  if(!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
   const cover=sight(g,point)&&!shutterBetween(game,g,point);
   const range=profile.range*(g.slot===null?(hearingScale[g.difficulty]||1):1)*(cover?1:.58);
   const d=distance(g,point);
@@ -40,7 +40,7 @@ export function noiseLevel(game,point,kind){
 // Their confirmed strength can be supplied here instead of recomputing it.
 export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={}){
   const g=game.ghost,profile=HEARING[kind];
-  if(!profile||!g.active||g.delay||g.stun||!point||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
+  if(!profile||!g.active||g.delay||g.stun||!point||point.eliminated||game.players?.[slot]?.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
   const volume=level==null?noiseLevel(game,point,kind):Math.max(0,Math.min(1,level));
   if(!(volume>0))return false;
   // Hidden people remain silent except for actual voice activity. The

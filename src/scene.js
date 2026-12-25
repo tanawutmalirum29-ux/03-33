@@ -1,3 +1,4 @@
+import { orbitCamera } from "./spectator.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman } from "./human-models.js";
@@ -16,7 +17,7 @@ import { dark } from "./abilities.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
-import { walls, sides, wings, distance, sight } from "./floor.js";
+import { walls, sides, wings, distance, sight, together } from "./floor.js";
 import { buildWing, buildCrossings } from "./hall.js";
 import { closetThreat } from "./storage.js";
 import { buildProps } from "./props.js";
@@ -281,19 +282,27 @@ export function createScene(canvas) {
     }
     const g = game?.ghost;
     const hunting = g?.slot === me;
-    const player = hunting ? g : game?.players[me];
-    const blind = player?.job === "blind";
-    const feed = watching(player) && feeds[player.camera];
+    const spectating = !!game?.players[me]?.eliminated && !hunting;
+    const watched = spectating ? game.players[view.spectateSlot] : null;
+    const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
+    const blind = !spectating && player?.job === "blind";
+    const feed = !spectating && watching(player) && feeds[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
     canvas.classList.toggle("surveillance", !!feed);
     canvas.classList.toggle("blind", blind);
+    if(spectating&&!self){
+      // A guest may receive an elimination just before the reliable result.
+      // Never reveal the menu scene or a free camera during that gap.
+      renderer.setClearColor(0x080b0d,1);renderer.clear(true,true,true);
+      return true;
+    }
     showFloor(self,game,t,hunting);
-    vision.update(self);
+    vision.update(spectating ? null : self);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
-    u.lamp.value = self && !feed && !self.hidden && !hunting && view.light && carrying(self, "light") && !dark(g,self) ? 1 : 0;
+    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && carrying(self, "light") && !dark(g,self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const since = (time - view.effect?.at) / 1000;
@@ -306,6 +315,11 @@ export function createScene(canvas) {
     if (feed) {
       camera.position.set(feed.x, height(feed) + feed.y, feed.z);
       camera.rotation.set(feed.pitch, feed.yaw, 0, "YXZ");
+    } else if (spectating) {
+      const lens=orbitCamera(game,self,view.yaw,view.pitch,view.spectateZoom);
+      camera.position.set(lens.position.x,lens.position.y,lens.position.z);
+      if(lens.distance>.025)camera.lookAt(lens.aim.x,lens.aim.y,lens.aim.z);
+      else camera.rotation.set(0,view.yaw,0,"YXZ");
     } else if (self) {
       camera.position.set(self.x, height(self) + 1.57 + 0.029 * Math.sin(view.bob), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
@@ -321,7 +335,7 @@ export function createScene(canvas) {
         "YXZ",
       );
     }
-    const threat = closetThreat(self);
+    const threat = spectating ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
       const approach = 1 - (1 - threat) ** 2;
@@ -329,7 +343,11 @@ export function createScene(canvas) {
       spirit.rotation.set(-0.14, -0.33 * (1 - approach), 0.26 * Math.sin(t * 1.5));
     }
     const model = selectGhost(g?.type || "warden");
-    const masked = g && self && vision.actor(ghost, game, self, g, true);
+    let masked=false;
+    if(spectating){
+      ghost.visible=!!g?.active&&!g.delay&&together(self,g);
+      vision.appearance(ghost,null);
+    }else masked=g && self && vision.actor(ghost, game, self, g, true);
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
@@ -347,9 +365,15 @@ export function createScene(canvas) {
     }
     for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];
-      if (!p?.job || !self) {if(friends[i])friends[i].visible=false;continue;}
+      if (!p?.job || !self || p.eliminated) {if(friends[i])friends[i].visible=false;continue;}
       const obj=friendAt(i,p.job);
-      const shadow = vision.actor(obj,game,self,p,false);
+      let shadow=false;
+      if(spectating){
+        // No x-ray cane/guard effects in spectator mode, even when the
+        // watched player uses them. All models use ordinary depth testing.
+        obj.visible=!p.hidden&&together(self,p);
+        vision.appearance(obj,null);
+      }else shadow=vision.actor(obj,game,self,p,false);
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = p.yaw + PI;
@@ -357,7 +381,7 @@ export function createScene(canvas) {
         const fear=g?.active&&!g.delay&&sight(p,g)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(p,fear),dt,t);
-        if(!hunting)nameTags.show(game,me,i,obj,!!feed);
+        if(!hunting)nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed);
       }
     }
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);

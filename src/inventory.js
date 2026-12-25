@@ -1,6 +1,7 @@
 import { clear, distance, sight } from "./floor.js";
 import { updateFloor } from "./stairs.js";
 import { REACH } from "./reach.js";
+import { cctvUnlocked } from "./power.js";
 
 export const CAPACITY = 4;
 // Definitions describe a type. Only the host creates item instances, in pickup order.
@@ -18,7 +19,7 @@ export const full = (player) => player.items.length >= CAPACITY;
 export const carrying = (player, type) => player.items.some((item) => item.type === type);
 
 export function addItem(game, type, player) {
-  if (full(player)) return null;
+  if (player.eliminated || full(player)) return null;
   const item = { id: game.nextItemId++, type };
   player.items.push(item);
   return item;
@@ -36,7 +37,7 @@ function placeDrop(game, player) {
       for (let i = 0; i < 6; i++) {
         point.x += dx;
         point.z += dz;
-        if (!clear(point.x, point.z, point.floor, game.stage !== "search")) {
+        if (!clear(point.x, point.z, point.floor, game.stage !== "search", cctvUnlocked(game))) {
           valid = false;
           break;
         }
@@ -49,7 +50,7 @@ function placeDrop(game, player) {
 }
 
 export function dropItem(game, player, id) {
-  if (player.hidden) return false;
+  if (player.eliminated || player.hidden) return false;
   const index = player.items.findIndex((item) => item.id === id);
   if (index < 0) return false;
   const [item] = player.items.splice(index, 1);
@@ -59,7 +60,7 @@ export function dropItem(game, player, id) {
 }
 
 export function nearbyDrop(game, player) {
-  if (player.hidden) return null;
+  if (player.eliminated || player.hidden) return null;
   let nearest = null, best = Infinity;
   for (const d of game.drops) {
     const range = distance(player, d);
@@ -76,7 +77,7 @@ export function nearbyDrop(game, player) {
 }
 
 export function pickUpDrop(game, player, id) {
-  if (full(player)) return false;
+  if (player.eliminated || full(player)) return false;
   const d = nearbyDrop(game, player);
   if (!d || d.item.id !== id) return false;
   game.drops.splice(game.drops.indexOf(d), 1);
@@ -88,6 +89,7 @@ export function pickUpDrop(game, player, id) {
 export const wardCount = (p) => p.items.filter((item) => item.type === "ward").length;
 
 export function spendWard(player, requested) {
+  if (player.eliminated) return false;
   // A quick-use command can take the oldest ward. A specific ID must still
   // belong to this player, even if another pickup moved the displayed slots.
   const index = player.items.findIndex(({ type, id }) => type === "ward" && (requested === true || requested === id));
