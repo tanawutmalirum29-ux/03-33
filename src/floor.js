@@ -4,6 +4,9 @@ import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.j
 export const wings = [0, 14.2];
 export const rows = [-2, -9, -16];
 export const sides = [-1, 1];
+// The middle partition is shared by both wings; only the two far sides
+// face outdoors. This describes the existing floor plan, not new walls.
+export const exteriorFacing = (wing,side) => (wing === wings[0] && side === -1) || (wing === wings[1] && side === 1);
 export const north = -21.5, south = 3.5;
 export const exit = { x: 14.2, z: 5.16, floor: 2 };
 export const panel = { x: 7.1, z: -22.89 };

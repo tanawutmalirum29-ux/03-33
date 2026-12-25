@@ -21,7 +21,7 @@ import { radar, updateJournal } from "./journal.js";
 import { canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
-import { ambience, caneSound, enable, ghostStep, sound, unlock, setupAudioLifecycle, weather } from "./audio.js";
+import { ambience, enable, setMusic, ghostStep, sound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
@@ -49,7 +49,7 @@ let inputs = {},
   lastDraw = 0,
   lastFrame = performance.now();
 let noticeUntil = 0,
-  events = {};
+  events = {}, lastAudioState = null;
 const belt = createBelt((item, held) => {
   if (!active() || hunting() || hiding()) return;
   if (held && item.type === "ward") return useWard();
@@ -76,6 +76,12 @@ function resize() {
 }
 const syncScreen = setupLandscape(resize, unlock);
 setupAudioLifecycle();
+// Menu confirmation is separate from successful in-game action cues.
+document.addEventListener("click",event=>{
+  const button=event.target.closest?.("button");
+  if(!event.isTrusted || !button || button.disabled || button.id==="sound")return;
+  if(button.closest("#box, #home") || ["map","pause"].includes(button.id))sound("ui");
+},true);
 
 // Map and mode are round details, independent of the game's title screen.
 for (const el of document.querySelectorAll("[data-map]")) el.textContent = scenario.map;
@@ -117,6 +123,16 @@ function setAudio(value) {
 }
 $("audio").onchange = () => setAudio($("audio").checked);
 $("sound").onclick = () => setAudio(!$("audio").checked);
+const musicInput=$("musicVolume");
+try {
+  const saved=localStorage.getItem("0333-music-volume");
+  if(saved!==null && Number.isFinite(Number(saved)))musicInput.value=String(Math.max(0,Math.min(100,Number(saved))));
+} catch {}
+setMusic(Number(musicInput.value)/100);
+musicInput.oninput=()=>{
+  setMusic(Number(musicInput.value)/100);
+  try {localStorage.setItem("0333-music-volume",musicInput.value);} catch {}
+};
 function showAbilities() {
   for (const [id, info] of [["job", jobs[$("soloJob").value]], ["ghost", ghosts[$("soloGhost").value]]]) {
     $(id + "Power").textContent = info.skill + " · รอ " + info.cooldown + " วิ";
@@ -142,7 +158,7 @@ function startSolo() {
 
 function resetRound() {
   stopFilm();
-  game = latest = null;
+  game = latest = lastAudioState = null;
   finished = paused = false;
   document.exitPointerLock?.();
   clearControls();
@@ -334,6 +350,7 @@ function begin(world, slot) {
   inputs = {};
   clearControls();
   const ghost = hunting();
+  lastAudioState = audioSnapshot(game,actor(),{ghost});
   Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: !ghost });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
@@ -462,6 +479,7 @@ function useItem() {
   }
   const p = game.players[me];
   const action = actionAt(game, p);
+  if (action?.kind === "locked") sound("locked");
   if (belt.usingWard(game, p, action)) useWard();
   else use = action?.kind === "pickup" ? action.id : true;
 }
@@ -622,6 +640,9 @@ function checkEvents() {
   const page = game.notes.findIndex((found, i) => found && !events.notes[i]);
   const hits = ghost ? g.catches : p.hits;
   const scare = closetThreat(p);
+  const nextAudio = audioSnapshot(game, actor(), {ghost,scare});
+  for(const cue of gameSoundCues(lastAudioState,nextAudio))sound(cue);
+  lastAudioState = nextAudio;
   const self = actor(), found = game.found.filter(Boolean).length, water = game.water.filter(Boolean).length;
   const groundItem = p && game.drops.find((d) => events.items.some((i) => i.id === d.item.id));
   const sent = game.sent.filter(Boolean).length;
@@ -645,11 +666,8 @@ function checkEvents() {
   const frozen = !!immobilised();
   if (frozen !== events.frozen) clearControls();
   if (self.power > events.power) {
-    if (self.job === "blind") caneSound();
-    else sound("switch");
     notice(skillOf(self).name + " · " + skillOf(self).skill, 1500);
   } else if (ghost && g.heard?.ttl > events.heard) {
-    caneSound();
     notice("ได้ยินเสียงเคาะไม้เท้า", 2200);
   } else if (p && p.hidden !== events.hidden) {
     clearControls();
@@ -658,48 +676,35 @@ function checkEvents() {
       view.pitch = 0;
       notice("ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
     } else if (p.ejections > events.ejections) {
-      sound("caught");
       notice("ผีตู้ผลักคุณออกมาแล้ว!");
     } else notice("ออกจากตู้แล้ว");
-    sound("drawer");
   } else if (scare && !events.scare) {
-    sound("closet");
+    // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
-    sound("caught");
     notice((ghost ? "จับได้แล้ว! ลดเวลา " : "ถูกจับ! เสียเวลา ") + RULES.penalty + " วินาที");
   } else if (groundItem) {
-    sound("drawer");
     notice("ทิ้ง" + itemTypes[groundItem.item.type].name + "ลงพื้น", 1200);
   } else if (g.stun > events.stun) {
-    sound("ward");
     notice(ghost ? "ถูกยันต์สะกด" : "ยันต์หยุดผีได้แล้ว");
   } else if (taken > events.fuses) {
-    sound(taken === 1 ? "wake" : "pickup");
     if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังแสงไฟฉาย");
     else notice(taken === 1 ? "มันตื่นแล้ว! ส่องไฟฉายให้ผีหยุด" :
       taken === FUSE_TOTAL ? "ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก" : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
-    sound(({ bells: "power", key: "bell", evidence: "tape", water: "switch", exit: "power" })[game.stage] || "pickup");
     if (ghost) notice("คนกำลังไปต่อ · " + mission(game).hint);
   } else if (game.installed > events.installed || sent > events.sent) {
-    sound(game.installed > events.installed ? "power" : "switch");
     notice(game.installed > events.installed ? "ติดตั้งฟิวส์แล้ว " + game.installed + " / " + FUSE_TOTAL + " · ไฟบางส่วนกลับมา" : "ส่งหลักฐานแล้ว " + sent + " / 2");
   } else if (found > events.found || water > events.water) {
-    sound("pickup");
     if (ghost) notice(mission(game,self).hint);
   } else if (game.mistakes > events.mistakes) {
-    sound("wrong");
     notice("ผิดลำดับ เริ่มกดกริ่งใหม่ตั้งแต่ห้อง " + game.order[0]);
   } else if (game.rung > events.rung) {
-    sound("bell");
     notice("กริ่งดังแล้ว ต่อไปห้อง " + game.order[game.rung]);
   } else if (page >= 0) {
-    sound("paper");
+    // The discovered page is shown by storyEvents above.
   } else if (recovered) {
-    sound("pickup");
     notice("เก็บ" + itemTypes[recovered.type].name + "แล้ว", 1200);
   }
-  if (p && events.storageMoves !== game.storageMoves) sound("drawer");
   // The occupant hears footsteps only while the main ghost actually moves nearby.
   let lastStep;
   if (p?.hidden && g.active && !g.delay && distance(p, g) < 7) {
@@ -862,12 +867,17 @@ function update(now, dt) {
     follow(dt);
   }
   if (game.result === "abandoned") return end();
-  if (game.result) return enterFilm();
+  if (game.result) {
+    enterFilm();
+    if (game.result === "won") sound("doorOpen");
+    return;
+  }
   refreshHUD();
   readLines(dt,paused);
   const g = game.ghost;
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting() && g.active && !g.delay && !g.stun ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
-  ambience(now, (walking && !hunting() && !(actor().job === "runner" && actor().power)), input.run, danger);
+  const moving = (actor().motion || 0) > 0.1;
+  ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power), actor().running, danger);
 }
 function frame(now) {
   requestAnimationFrame(frame);
