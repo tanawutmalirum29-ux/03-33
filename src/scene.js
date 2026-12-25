@@ -1,3 +1,5 @@
+import { buildDrops } from "./loot.js";
+import { carrying } from "./inventory.js";
 import { createVision } from "./vision.js";
 import { buildStairwells } from "./stairwell.js";
 import { RISE, depth, height, onStair } from "./stairs.js";
@@ -122,6 +124,7 @@ export function createScene(canvas) {
     level.add(props);
     floors.set(number, { level, sections, props, update: buildProps(props, build, glow, sign, number) });
   }
+  const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(scene, build, sign, glow);
   function showFloor(self, game, t, hunting) {
     const step = onStair(self), current = self?.floor || 3;
@@ -135,6 +138,7 @@ export function createScene(canvas) {
       if (f.props.visible) f.update(game,t,hunting);
     }
     gates(game);
+    drops(game, self, t);
   }
   const vision = createVision(scene, camera, u);
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
@@ -197,7 +201,7 @@ export function createScene(canvas) {
     showFloor(self,game,t,hunting);
     vision.update(self);
     u.exposure.value = view.exposure * (hunting ? 1.55 : 1);
-    u.lamp.value = self && !self.hidden && !hunting && view.light && !dark(g,self) ? 1 : 0;
+    u.lamp.value = self && !self.hidden && !hunting && view.light && carrying(self, "light") && !dark(g,self) ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = game && game.stage !== "search" ? 1 : 0;
     if (self) {

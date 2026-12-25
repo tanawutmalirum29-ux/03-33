@@ -8,7 +8,8 @@ import { closetThreat } from "./storage.js";
 import { createScene } from "./scene.js";
 import { canWard, newGame, removePlayer, RULES, stateFor, step } from "./game.js";
 import { distance, locationLabel, sight } from "./floor.js";
-import { chapters, actionAt, ending, fuseCount, mission, noteCount, notes, stages } from "./story.js";
+import { chapters, actionAt, ending, fuseCount, mission, noteCount, notes, scenario, stages } from "./story.js";
+import { carrying, itemTypes, wardCount } from "./inventory.js";
 import { createBelt } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { canStart, chooseAbilities, chooseRole, createRoom, syncMembers } from "./room.js";
@@ -42,12 +43,12 @@ let inputs = {},
   lastFrame = performance.now();
 let noticeUntil = 0,
   events = {};
-const belt = createBelt((index, held) => {
+const belt = createBelt((item, held) => {
   if (!active() || hunting() || hiding()) return;
-  if (held && index === 4) return useWard();
-  if (held && index === 0) return toggle();
-  belt.choose(game, game.players[me], index);
-});
+  if (held && item.type === "ward") return useWard();
+  if (held && item.type === "light") return toggle();
+  return true;
+}, scenario.itemHints);
 const view = { yaw: 0, pitch: 0, bob: 0, light: true, exposure: 1.05 };
 const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
@@ -73,6 +74,12 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) resize();
 });
 setupLandscape(touch, resize, unlock);
+
+// Map and mode are round details, independent of the game's title screen.
+for (const el of document.querySelectorAll("[data-map]")) el.textContent = scenario.map;
+for (const el of document.querySelectorAll("[data-mode]")) el.textContent = "โหมด" + scenario.mode;
+for (const el of document.querySelectorAll("[data-episode]")) el.textContent = scenario.episode;
+$("roundTime").textContent = clock(scenario.seconds);
 
 function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
@@ -254,6 +261,7 @@ function openLobby(host, code) {
         if (game && msg.type === "input") {
           msg.input.use ||= inputs[slot]?.use;
           msg.input.ward ||= inputs[slot]?.ward;
+          msg.input.drop ||= inputs[slot]?.drop;
           msg.input.skill ||= inputs[slot]?.skill;
           inputs[slot] = msg.input;
         }
@@ -304,14 +312,14 @@ function begin(world, slot) {
   $("use").textContent = "ใช้";
   paused = finished = false;
   $("torch").setAttribute("aria-pressed", String(view.light));
-  events = { power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, drawers: 0, cupboards: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0, wards: 1 };
-  if (!ghost) belt.choose(game, game.players[me], 0);
+  events = { items: ghost ? [] : game.players[me].items.slice(), installed: 0, sent: 0, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, drawers: 0, cupboards: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0 };
+  if (!ghost) belt.choose(game.players[me], 0);
   $("home").hidden = true;
   $("hud").hidden = false;
   closePanel();
   lastFrame = performance.now();
   if (!ghost) sound("phone");
-  const hint = ghost ? "คุณเป็นผี เดินสำรวจได้ก่อนฟิวส์แรก" : "สายจากห้อง 312  “ช่วยเปิดเทปให้แม่ฟังที”";
+  const hint = ghost ? "คุณเป็นผี เดินสำรวจก่อนเริ่มล่าได้" : "สายจากห้อง 312  “ช่วยเปิดเทปให้แม่ฟังที”";
   notice(!hosting() && !touch ? hint + " · คลิกจอเพื่อหมุนกล้อง" : hint, 5300);
   refreshHUD();
 }
@@ -380,6 +388,7 @@ function rotate(x, y) {
 }
 function toggle() {
   if (hiding()) return;
+  if (!carrying(game.players[me], "light")) return notice("ไม่มีไฟฉาย", 1100);
   view.light = !view.light;
   $("torch").setAttribute("aria-pressed", String(view.light));
   sound("switch");
@@ -388,8 +397,8 @@ function toggle() {
 function useWard() {
   if (hiding()) return;
   const p = game.players[me];
-  if (canWard(p, game.ghost)) ward = true;
-  else notice(p.wards ? "ต้องเห็นผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
+  if (canWard(p, game.ghost)) ward = belt.selectedWard(p)?.id ?? true;
+  else notice(wardCount(p) ? "ต้องเห็นผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
 }
 function useItem() {
   if (!active() || immobilised()) return;
@@ -398,23 +407,29 @@ function useItem() {
     return;
   }
   const p = game.players[me];
-  if (belt.usingWard(game, p, actionAt(game, p))) useWard();
-  else use = true;
+  const action = actionAt(game, p);
+  if (belt.usingWard(game, p, action)) useWard();
+  else use = action?.kind === "pickup" ? action.id : true;
+}
+function dropSelected() {
+  if (!active() || hunting() || hiding()) return;
+  const item = belt.current(game.players[me]);
+  if (item) drop = item.id;
 }
 function useSkill() {
   if (!active() || hiding() || immobilised() || actor().recharge) return;
-  if (hunting() && !game.ghost.active) return notice("รอให้คนหยิบฟิวส์ก่อน", 1400);
+  if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
   if (actor().job === "guard" && (!game.ghost.active || game.ghost.delay || game.ghost.floor !== actor().floor))
     return notice("ยังตรวจไม่พบผีชั้นนี้", 1400);
   skill = true;
 }
-let skill = false, use = false,
+let skill = false, use = false, drop = false,
   ward = false,
   look = null,
   moveId = null;
 function clearControls() {
   keys.clear();
-  use = ward = skill = false;
+  use = ward = skill = drop = false;
   look = null;
   moveId = null;
   Object.assign(stick, { right: 0, forward: 0, run: false });
@@ -422,7 +437,7 @@ function clearControls() {
 }
 window.addEventListener("wheel", (e) => {
   if (active() && !hunting() && !hiding() && !e.ctrlKey && !e.metaKey && e.deltaY)
-    belt.cycle(game, game.players[me], Math.sign(e.deltaY));
+    belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
   if (e.code === "KeyM" && !e.repeat && game && !finished) return paused ? resume() : pause();
@@ -432,7 +447,9 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyE") useItem();
   if (e.code === "KeyR") useSkill();
   if (e.code === "KeyQ" && !hunting()) useWard();
-  if (/^Digit[1-5]$/.test(e.code) && !hunting() && !hiding()) belt.choose(game, game.players[me], Number(e.code.at(-1)) - 1);
+  if (e.code === "KeyG") dropSelected();
+  if (/^Digit[1-4]$/.test(e.code) && !hunting() && !hiding())
+    belt.choose(game.players[me], Number(e.code.at(-1)) - 1);
   if (e.code === "KeyF" && !hunting()) toggle();
   if (e.code === "Escape" || e.code === "KeyP") pause();
 });
@@ -489,6 +506,7 @@ pad.onpointerup = pad.onpointercancel = () => {
 };
 $("use").onpointerdown = useItem;
 $("skill").onclick = useSkill;
+$("drop").onclick = dropSelected;
 $("torch").onclick = toggle;
 
 function checkEvents() {
@@ -498,6 +516,9 @@ function checkEvents() {
   const hits = ghost ? g.catches : p.hits;
   const scare = closetThreat(p);
   const self = actor(), found = game.found.filter(Boolean).length, water = game.water.filter(Boolean).length;
+  const groundItem = p && game.drops.find((d) => events.items.some((i) => i.id === d.item.id));
+  const sent = game.sent.filter(Boolean).length;
+  const recovered = p && p.items.find((i) => !events.items.some((old) => old.id === i.id));
   const frozen = !!immobilised();
   if (frozen !== events.frozen) clearControls();
   if (self.power > events.power) {
@@ -524,6 +545,9 @@ function checkEvents() {
   } else if (hits > events.hits) {
     sound("caught");
     notice((ghost ? "จับได้แล้ว! ลดเวลา " : "ถูกจับ! เสียเวลา ") + RULES.penalty + " วินาที");
+  } else if (groundItem) {
+    sound("drawer");
+    notice("ทิ้ง" + itemTypes[groundItem.item.type].name + "ลงพื้น", 1200);
   } else if (g.stun > events.stun) {
     sound("ward");
     notice(ghost ? "ถูกยันต์สะกด" : "ยันต์หยุดผีได้แล้ว");
@@ -535,6 +559,9 @@ function checkEvents() {
   } else if (game.stage !== events.stage) {
     sound(({ bells: "power", key: "bell", evidence: "tape", water: "switch", exit: "power" })[game.stage] || "pickup");
     notice(ghost ? "คนกำลังไปต่อ · " + mission(game).hint : chapters[stages.indexOf(game.stage)][1], 6200);
+  } else if (game.installed > events.installed || sent > events.sent) {
+    sound("switch");
+    notice(game.installed > events.installed ? "ติดตั้งฟิวส์แล้ว " + game.installed + " / 3" : "ส่งหลักฐานแล้ว " + sent + " / 2");
   } else if (found > events.found || water > events.water) {
     sound("pickup");
     notice(mission(game,self).hint);
@@ -547,9 +574,9 @@ function checkEvents() {
   } else if (page >= 0) {
     sound("paper");
     notice("เมย์ · “" + notes[page] + "”", 5700);
-  } else if (p && p.wards > events.wards) {
+  } else if (recovered) {
     sound("pickup");
-    notice("เก็บยันต์สำรองแล้ว");
+    notice("เก็บ" + itemTypes[recovered.type].name + "แล้ว", 1200);
   }
   if (p && (events.drawers !== game.drawers || events.cupboards !== game.cupboards)) sound("drawer");
   // The occupant hears footsteps only while the main ghost actually moves nearby.
@@ -561,9 +588,9 @@ function checkEvents() {
       lastStep = { x: g.x, z: g.z };
     }
   }
-  events = { power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, drawers: game.drawers, cupboards: game.cupboards,
+  events = { items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, drawers: game.drawers, cupboards: game.cupboards,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
-    notes: [...game.notes], stun: g.stun, wards: p?.wards };
+    notes: [...game.notes], stun: g.stun };
 }
 
 function refreshHUD() {
@@ -592,7 +619,7 @@ function refreshHUD() {
     $("use").hidden = true;
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("team").textContent = "เหลือคน " + Object.keys(game.players).length + " คน";
-    $("goal").textContent = !g.active ? "รอฟิวส์แรกเพื่อเริ่มล่า" : "เป้าหมายคน · " + task.hint;
+    $("goal").textContent = !g.active ? "เริ่มล่าเมื่อคนพบของภารกิจชิ้นแรก" : "เป้าหมายคน · " + task.hint;
     $("prompt").textContent = status || stairHint(game,g);
     $("threat").textContent = g.windup ? "กำลังจับ!" : "";
     return;
@@ -617,7 +644,10 @@ function refreshHUD() {
     $("use").classList.add("ready");
     return;
   }
-  belt.show(game, p, view.light && !dark(g,p), action);
+  const hasLight = carrying(p, "light");
+  $("torch").disabled = !hasLight;
+  $("torch").setAttribute("aria-pressed", String(hasLight && view.light && !dark(g,p)));
+  belt.show(p, view.light && !dark(g,p), action);
   const danger = g.active && !status && !p.shield && sight(g, p);
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = g.victim === String(me) ? "หนีเร็ว!" :
@@ -664,7 +694,7 @@ function update(now, dt) {
     yaw: view.yaw,
     pitch: view.pitch,
     light: view.light,
-    use, ward, skill,
+    use, ward, skill, drop,
     forward: held("KeyW") - held("KeyS") + stick.forward,
     right: held("KeyD") - held("KeyA") + stick.right,
     run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
@@ -674,7 +704,7 @@ function update(now, dt) {
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
     inputs[0] = input;
-    use = ward = skill = false;
+    use = ward = skill = drop = false;
     let remain = dt;
     while (remain > 0) {
       step(game, inputs, Math.min(0.025, remain));
@@ -687,9 +717,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (now - lastSend > 50 || use || ward || skill) {
+    if (now - lastSend > 50 || use || ward || skill || drop) {
       lobby.send({ type: "input", input });
-      use = ward = skill = false;
+      use = ward = skill = drop = false;
       lastSend = now;
     }
     follow(dt);

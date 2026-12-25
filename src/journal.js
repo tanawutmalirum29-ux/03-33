@@ -1,3 +1,4 @@
+import { itemTypes } from "./inventory.js";
 import { stairs } from "./stairs.js";
 import { detected } from "./abilities.js";
 import { revealed, wave } from "./echo.js";
@@ -49,6 +50,7 @@ function drawPlan(floor) {
   svg("text", { x: 324, y: 36, class: "planWing" }, "↑ N");
   for (let i = 0; i < 5; i++) svg("circle", { id: "friend" + i, r: 4, class: "ally" });
   svg("circle", { id: "signal", r: 7, fill: "#ff4f2c", stroke: "white", "stroke-width": 1.8 });
+  svg("g", { id: "groundItems" });
   svg("path", { id: "you", d: "M0 -11 8 8 0 5 -8 8Z" });
 }
 
@@ -72,7 +74,8 @@ export function updateJournal(game, me, yaw, opened = false) {
   const rooms = roomsOn(drawn);
   const signal = ghost ? game.ghost.heard : (detected(game,p) || revealed(game,p)) && game.ghost;
   $("legend").textContent = signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
-    "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
+    !ghost && game.drops.some((d) => d.floor === p.floor)
+      ? "สีฟ้าคือของบนพื้น · สีทองคือจุดหมาย" : "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
   $("signal").style.display = signal && signal.floor === p.floor ? "" : "none";
   if (signal) {
     $("signal").setAttribute("cx", X(signal.x));
@@ -88,9 +91,18 @@ export function updateJournal(game, me, yaw, opened = false) {
     }
   }
   const task = mission(game,p);
-  const version = [p.floor, task.hint, game.notes.join(), game.fuses.map((f) => f.taken).join()].join();
+  const drops = ghost ? [] : game.drops.filter((d) => d.floor === p.floor);
+  const version = [p.floor, task.hint, game.notes.join(), game.fuses.map((f) => f.taken).join(),
+    ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
+  const markers = $("groundItems");
+  markers.replaceChildren();
+  for (const d of drops) {
+    const mark = svg("circle", { cx: X(d.x), cy: Y(d.z), r: 5.3, fill: "#50e1ff", stroke: "#0d333f", "stroke-width": 1.5 });
+    mark.append(svg("title", {}, itemTypes[d.item.type].name));
+    markers.append(mark);
+  }
   $("mapHint").textContent = (ghost ? "เป้าหมายของคน · " : "") + task.hint;
   for (const { number } of rooms) {
     const pair = Math.floor((number - 301) / 2);

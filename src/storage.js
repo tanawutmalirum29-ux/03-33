@@ -57,7 +57,7 @@ export function updateHiding(p, input, dt) {
   p.cooldown = Math.max(0, p.cooldown - dt);
   if (!p.hidden) return false;
   const exit = input?.use;
-  if (input) input.use = input.ward = input.skill = false;
+  if (input) input.use = input.ward = input.skill = input.drop = false;
   if (exit) {
     leave(p);
     return true;

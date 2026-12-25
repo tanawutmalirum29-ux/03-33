@@ -4,7 +4,8 @@ import { stairs, point, foot, TURN } from "../src/stairs.js";
 import { hideable } from "../src/storage.js";
 import { lit, newGame, RULES, step } from "../src/game.js";
 import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms } from "../src/floor.js";
-import { actionAt, ending, inventory, mission, noteDesk, wardDesk } from "../src/story.js";
+import { wardCount } from "../src/inventory.js";
+import { actionAt, ending, mission, noteDesk, wardDesk } from "../src/story.js";
 
 const idle = { forward: 0, right: 0, run: false, light: false, yaw: 0, pitch: 0 };
 function act(game, changes, slot = 0) {
@@ -65,26 +66,37 @@ test("both wings can be completed with every assignment and the normal bot runni
       visit(desk(301 + i * 2 + Number(f.x > 0)), "fuse");
       assert(f.taken);
       if (read) visit(noteDesk(g, i), "note");
+      assert(p.items.length <= 4);
+      if (i === 1) {
+        walk(0, north);
+        walk(panel.x, north);
+        use("panel");
+        assert.equal(g.installed, 2);
+        assert.equal(g.stage, "search");
+        walk(0, north);
+      }
     }
     assert.equal(mission(g).target, "panel");
-    assert.equal(inventory(g, p)[1], 3);
+    const carried = () => p.items.map(({ type }) => type);
+    assert.equal(carried().filter((type) => type === "fuse").length, 1);
     walk(0, north);
     walk(panel.x, north);
     use("panel");
-    assert.equal(inventory(g, p)[1], 0);
+    assert(!carried().includes("fuse"));
     walk(wings[1], north);
     for (const n of g.order) {
       assert.equal(mission(g).target, n);
       visit(desk(n), "bell");
     }
     visit(desk(g.keyRoom), "key");
-    assert.equal(inventory(g, p)[2], 1);
+    assert.equal(carried().at(-1), "key");
     visit(desk(312), "case");
-    assert.deepEqual(inventory(g, p).slice(2, 4), [0, 1]);
+    assert(!carried().includes("key"));
+    assert.equal(carried().at(-1), "tape");
     walk(wings[1], south);
     walk(radio.x, south);
     use("radio");
-    assert.equal(inventory(g, p)[3], 0);
+    assert(!carried().includes("tape"));
     const stair = stairs[mask & 1];
     walk(stair.x, south);
     walk(stair.x, stair.landing);
@@ -104,9 +116,11 @@ test("both wings can be completed with every assignment and the normal bot runni
     go(desk(g.evidenceRooms[1]), "collect");
     if (read) go(desk(208), "note");
     assert.equal(g.stage, "fax");
+    assert.deepEqual(carried().slice(-2), ["log", "film"]);
     walk(wings[1], south);
     walk(radio.x, south);
     use("fax");
+    assert(!carried().some((type) => ["log", "film"].includes(type)));
     walk(0, south);
     go(desk(205), "water");
     walk(0, north);
@@ -188,7 +202,7 @@ test("switching wings is possible from every room and the patrol never intersect
   }
 });
 
-test("missing items block later tasks, wrong bell resets only the circuit, and team inventory is shared", () => {
+test("missing items block later tasks, wrong bell resets only the circuit, and teammates can install different pieces", () => {
   const g = newGame([0, 1]);
   const visit = (slot, at) => {
     const p = g.players[slot];
@@ -201,7 +215,13 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
     visit(0, target);
     assert.equal(actionAt(g, g.players[0]).kind, "locked");
   }
-  g.fuses.forEach((f) => f.taken = true);
+  for (const [i, f] of g.fuses.entries()) {
+    const room = desk(301 + 2 * i + Number(f.x > 0));
+    visit(i % 2, room);
+    visit(i % 2, room);
+  }
+  visit(0, panel);
+  assert.equal(g.installed, 2);
   visit(1, panel);
   visit(0, desk(g.order[0]));
   visit(1, desk(g.order[2]));
@@ -212,6 +232,8 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
   visit(1, desk(g.keyRoom));
   visit(1, desk(g.keyRoom));
   visit(0, desk(312));
+  assert.equal(g.stage, "case");
+  visit(1, desk(312));
   visit(1, radio);
   visit(0, exit);
   assert.equal(g.result, "");
@@ -221,6 +243,8 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
     visit(i, room);
     visit(i, room);
   }
+  visit(0, { ...radio, floor: 2 });
+  assert.equal(g.stage, "fax");
   visit(1, { ...radio, floor: 2 });
   visit(0, { ...desk(205), floor: 2 });
   visit(1, { ...desk(212), floor: 2 });
@@ -235,12 +259,12 @@ test("a ward only fires on a visible, nearby ghost and interrupts capture for bo
     Object.assign(g.ghost, { active: true, x: 0, z: -4 });
     Object.assign(p, { x: 4, z: -4 });
     act(g, { ward: true });
-    assert.equal(p.wards, 1);
+    assert.equal(wardCount(p), 1);
     Object.assign(p, { x: 0, z: -3.5 });
     for (let i = 0; i < 25; i++) act(g, {});
     assert(g.ghost.windup > 0);
     act(g, { ward: true });
-    assert.equal(p.wards, 0);
+    assert.equal(wardCount(p), 0);
     assert.equal(g.ghost.windup, 0);
     assert(g.ghost.stun > 4.9);
     for (let i = 0; i < 100; i++) act(g, {});
@@ -250,7 +274,7 @@ test("a ward only fires on a visible, nearby ghost and interrupts capture for bo
     Object.assign(p, { x: room.wing + room.side * (cupboard ? 4 : 4.6), z: room.z - (cupboard ? 1.65 : 0) });
     act(g, { use: true });
     act(g, { use: true });
-    assert.equal(p.wards, 1);
+    assert.equal(wardCount(p), 1);
   }
 });
 

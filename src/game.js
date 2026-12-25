@@ -1,13 +1,14 @@
+import { addItem, carrying, dropItem, spendWard, wardCount } from "./inventory.js";
 import { activate, boost, dark, ghosts, jobs, tickPower } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { BASE_SPEED, pursue } from "./hunt.js";
 import { updateHiding } from "./storage.js";
-import { fuseCount, interact, story } from "./story.js";
+import { fuseCount, interact, scenario, story } from "./story.js";
 
 // Seconds and metres. A fully alerted bot is still slower than a walking survivor.
 export const RULES = {
-  seconds: 753, penalty: 18,
+  seconds: scenario.seconds, penalty: 18,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: 3.65,
   flashlightReach: 14, wardReach: 6, wardTime: 5,
@@ -24,11 +25,12 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       players[slot] = {
         ...spawn(slot), floor: 3,
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
-        yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, wards: 1,
+        yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, items: [],
         hidden: 0, hideTime: 0, quiet: 0, cooldown: 0, ejections: 0,
       };
   }
-  return {
+  const game = {
+    drops: [], nextItemId: 1,
     players, scan: 0, scanFloor: 0, seconds: RULES.seconds, result: "", drawers: 0, cupboards: 0, ...story(),
     ghost: {
       slot: ghostSlot, difficulty, floor: 3,
@@ -38,6 +40,9 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null,
     },
   };
+  for (const player of Object.values(players))
+    for (const type of scenario.startingItems) addItem(game, type, player);
+  return game;
 }
 
 export function removePlayer(game, slot) {
@@ -45,6 +50,11 @@ export function removePlayer(game, slot) {
     game.ghost.slot = null;
     return;
   }
+  const leaving = game.players[slot];
+  if (!leaving) return;
+  // Never strand a unique quest item on a disconnected client.
+  leaving.hidden = 0;
+  for (const { id } of [...leaving.items]) dropItem(game, leaving, id);
   delete game.players[slot];
   if (!game.result && !Object.keys(game.players).length) game.result = "abandoned";
 }
@@ -82,7 +92,7 @@ export function lit(p, ghost) {
 }
 
 export function canWard(p, g) {
-  return !p.hidden && p.wards > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g);
+  return !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g);
 }
 
 function haunt(game, inputs, dt) {
@@ -94,7 +104,7 @@ function haunt(game, inputs, dt) {
   const skill = input?.skill;
   // Consume taps even while immobilised. A queued skill or interaction
   // must not trigger a frame later when a survivor looks away.
-  if (input) input.use = input.ward = input.skill = false;
+  if (input) input.use = input.ward = input.skill = input.drop = false;
   g.delay = Math.max(0, g.delay - dt);
   g.stun = Math.max(0, g.stun - dt);
   const team = Object.entries(game.players).filter(([, p]) => !p.shield && !p.hidden && together(p, g))
@@ -153,21 +163,26 @@ export function step(game, inputs, dt) {
       input.skill = false;
       activate(game, player);
     }
-    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: input.light });
+    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: input.light && carrying(player, "light") });
     const { x, z } = player;
     move(game, player, input, dt);
     player.running = !(player.job === "runner" && player.power) && !!input.run && (x !== player.x || z !== player.z);
+    if (input.drop) {
+      dropItem(game, player, input.drop);
+      input.drop = input.use = input.ward = false;
+    }
     if (input.ward) {
+      const requested = input.ward;
       input.ward = false;
-      if (canWard(player, game.ghost)) {
-        player.wards--;
+      if (canWard(player, game.ghost) && spendWard(player, requested)) {
         game.ghost.stun = RULES.wardTime;
         game.ghost.trail = game.ghost.search = null;
       }
     }
     if (input.use) {
+      const use = input.use;
       input.use = false;
-      interact(game, player);
+      interact(game, player, use);
       if (game.result) return;
       if (!game.ghost.active && fuseCount(game)) {
         game.ghost.active = true;

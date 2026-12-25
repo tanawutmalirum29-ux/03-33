@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#080e0e">
-  <title>03:33 — หอพักต้องห้าม</title>
+  <title>03:33</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1110'/%3E%3Cpath d='M6 6H24V26H6M12 16H24' stroke='%23ff523d' stroke-width='4' fill='none'/%3E%3C/svg%3E">
   <!-- Apply before the stylesheet or game bundle can finish downloading. -->
   <style>
@@ -84,6 +84,9 @@
   <path id="i-fuse" d="M5 14l9-9 5 5-9 9zM3 16l5 5m8-18 5 5M9 13l3 1-1-4 3 1"/>
   <g id="i-key"><circle cx="16" cy="8" r="5.5"/><path d="M12 12 3 21m2-2 2 2m1-5 2 2M17 7h.1"/></g>
   <g id="i-tape"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m6 19 2-4h8l2 4M9 10h6"/><circle cx="7" cy="10" r="2"/><circle cx="17" cy="10" r="2"/></g>
+  <g id="i-log"><rect x="5" y="2" width="15" height="20" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h7m-7 4h7m-7 4h4"/></g>
+  <g id="i-film"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M2 16h20M6 4v4m6-4v4m6-4v4M6 16v4m6-4v4m6-4v4M9 8v8m7-8v8"/></g>
+  <path id="i-drop" d="M12 2v12m-5-5 5 5 5-5M4 14v6h16v-6"/>
   <path id="i-ward" d="M6 2h12v20l-6-2-6 2zM9 6h6m-6 6 3-3 3 3-3 3zM12 7v2m0 6v2"/>
   <path id="digit3" d="M1 0H49L59 10V58L52 66L59 74V122L49 132H1V109H35V77H10V55H35V23H1Z"/>
   <filter id="wear" x="0" y="0" width="100%" height="100%">
@@ -96,7 +99,7 @@
     <path stroke="black" stroke-width=".35" opacity=".65" d="M1 60L310 55M24 120L270 109M0 37H164M212 21H311M15 96L284 94"/>
   </mask>
 </defs></svg>
-<canvas id="world" aria-label="หอพักชั้น 3"></canvas>
+<canvas id="world" aria-label="ฉากเกม 03:33"></canvas>
 <div id="film"></div><div id="injury"></div>
 <main id="home">
   <header><span class="rec"><i></i> REC</span><span class="camera">CAM 03</span>
@@ -107,23 +110,27 @@
     </div>
   </header>
   <div id="menu">
-    <h1 aria-label="03:33 หอพักต้องห้าม">
+    <h1 aria-label="03:33">
       <svg class="title" viewBox="0 0 311 132" aria-hidden="true">
         <g mask="url(#distress)" fill="currentColor"><path fill-rule="evenodd" d="M11 0H50L61 11V121L50 132H11L0 121V11ZM23 23V109H38V23Z"/>
           <use href="#digit3" x="70"/><use href="#digit3" x="182"/><use href="#digit3" x="251"/>
           <path fill="#ee4836" d="M145 33H166V54H145ZM145 79H166V100H145Z"/>
         </g>
       </svg>
-      <span>หอพักต้องห้าม</span>
+      <svg class="waveform" viewBox="0 0 312 34" fill="none" aria-hidden="true">
+        <path stroke="currentColor" opacity=".5" d="M0 17H312"/>
+        <path stroke="currentColor" stroke-width="2" d="M4 15v4m5-3v2m5-5v8m5-6v4m5-3v2m5-4v6m5-4v2m5-6v10m5-7v4m5-6v8m5-4v1m5-4v6m5-9v12m5-16v20m5-14v8m5-15v22m5-15v8m5-12v16m5-10v4m5-5v6m5-5v4m5-5v6m5-4v2m5-5v8m5-10v12m5-10v8m5-6v4"/>
+        <path stroke="#f1513e" stroke-width="2.4" d="M139 12v10m5-14v18m5-23v28m5-20v12m5-19v26m5-29v32m5-25v18m5-15v12m5-9v6"/>
+        <path stroke="currentColor" stroke-width="2" d="M184 15v4m5-7v10m5-9v8m5-13v18m5-12v6m5-4v2m5-4v6m5-9v12m5-16v20m5-16v12m5-10v8m5-6v4m5-3v2m5-4v6m5-8v10m5-6v2m5-4v6m5-5v4m5-6v8m5-7v6m5-4v2m5-5v8m5-7v6m5-4v2m5-3v4m5-3v2"/>
+      </svg>
     </h1>
-    <div id="episode"><svg viewBox="0 0 24 24"><use href="#i-tape"/></svg>เสียงจากห้อง 312</div>
     <div class="choices">
       <button class="primary" id="solo"><svg><use href="#i-play"/></svg>เล่นคนเดียว<svg class="tail"><use href="#i-arrow"/></svg></button>
       <button id="multi"><svg><use href="#i-people"/></svg>เล่นกับเพื่อน<small class="tail">2–5 คน</small></button>
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.4.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.4.1</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -132,7 +139,7 @@
     <rect x="23" y="33" width="76" height="40" rx="6"/><path d="M90 49v9"/>
     <path d="M62 6q18 1 22 18l-9-5m9 5 5-9" stroke="#ff684b"/>
   </svg>
-  <h2>หอพักต้องห้าม</h2>
+  <h2>03:33</h2>
   <p>หมุนโทรศัพท์ให้อยู่ในแนวนอน</p>
   <button class="primary" id="enter"><svg><use href="#i-wide"/></svg>แตะเพื่อเล่นแนวนอน</button>
 </div>
@@ -153,12 +160,15 @@
   <div id="prompt"></div>
   <div id="belt">
     <div id="held"></div>
-    <div id="slots" role="group" aria-label="ช่องของถือ"></div>
-    <template id="slot"><button class="slot"><b></b><svg viewBox="0 0 24 24"><use/></svg><span></span><small></small></button></template>
+    <div id="pockets">
+      <div id="slots" role="group" aria-label="ช่องของถือ 4 ช่อง"></div>
+      <button type="button" id="drop"><b>G</b><svg aria-hidden="true"><use href="#i-drop"/></svg><span>ทิ้ง</span></button>
+    </div>
+    <template id="slot"><button class="slot" type="button"><b aria-hidden="true"></b><svg viewBox="0 0 24 24" aria-hidden="true"><use/></svg><span></span></button></template>
   </div>
   <div id="controls">
     <div><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง<br><b>M</b> แผนที่ &nbsp; <b>Esc</b> เมนู</div>
-    <div id="humanKeys"><b>E</b> ใช้ &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์<br><b>1–5</b> / เลื่อนเมาส์สลับของ</div>
+    <div id="humanKeys"><b>E</b> ใช้ &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์<br><b>1–4</b> สลับของ &nbsp; <b>G</b> ทิ้ง</div>
     <div id="ghostKeys" hidden>เข้าใกล้ค้างไว้เพื่อจับคน<br>หลบลำแสงไฟฉาย</div>
   </div>
   <div id="touch"><div id="stick"><span></span></div>
@@ -170,7 +180,10 @@
 <div class="panel" id="box" tabindex="-1" role="dialog" aria-modal="true">
   <button id="back" class="flat"><svg><use href="#i-back"/></svg>กลับ</button>
   <section id="prepare" hidden>
-    <div class="brief"><h2>ก่อนเข้าหอ</h2><span>ชั้น 3 → 2　·　12:33</span></div>
+    <div class="brief">
+      <h2 data-map></h2>
+      <span class="roundInfo"><span data-mode></span> · <span data-episode></span>　<time id="roundTime"></time></span>
+    </div>
     <div class="loadouts">
       <div>
         <label for="soloJob">อาชีพของคุณ</label>
@@ -178,27 +191,29 @@
         <h3 id="jobPower"></h3><p id="jobHint"></p>
       </div>
       <div>
-        <label for="soloGhost">ผีที่เฝ้าหอ</label>
-        <button type="button" class="choice" id="soloGhost" value="" data-label="ผีที่เฝ้าหอ"></button>
+        <label for="soloGhost">ชนิดผี</label>
+        <button type="button" class="choice" id="soloGhost" value="" data-label="ชนิดผี"></button>
         <h3 id="ghostPower"></h3><p id="ghostHint"></p>
       </div>
     </div>
     <div class="depart"><label>ความยาก <button type="button" class="choice" id="difficulty" value="normal" data-label="ความยาก"></button></label>
-      <button class="primary" id="play"><svg><use href="#i-play"/></svg>เข้าหอพัก</button>
+      <button class="primary" id="play"><svg><use href="#i-play"/></svg>เริ่มเล่น</button>
     </div>
   </section>
   <section id="instructions" hidden>
-    <h2>เสียงจากห้อง 312</h2>
+    <h2 data-episode></h2>
+    <div class="roundInfo"><span data-map></span> · <span data-mode></span></div>
     <p>ตีสามสามสิบสาม สายจากห้องที่ถูกปิดตายดังขึ้น “ช่วยเปิดเทปให้แม่ฟังที” คุณมีเวลา <strong>12 นาที 33 วินาที</strong> ก่อนประตูหนีไฟจะล็อกถาวร</p>
-    <p>เปิดลิ้นชักและตู้ป้ายทองเพื่อหาฟิวส์ 3 ชิ้นในห้อง 301–306 แล้วไปที่ตู้ไฟทางเหนือ ตามเสียงกริ่งที่ปีก B เปิดเทปที่ทางใต้ แล้วลงชั้น 2 หาสมุดเวรกับฟิล์ม ส่งแฟกซ์ เปิดวาล์วและปั๊มน้ำ แล้วหนีออกประตูดาว บันทึกของเมย์ทั้งห้าหน้าจะเปลี่ยนตอนจบ</p>
+    <p>เริ่มค้นห้อง 301–306 เปิดลิ้นชักและตู้ป้ายทอง แล้วกดใช้อีกครั้งเพื่อหยิบของข้างใน เดินตามเบาะแสและดูเป้าหมายปัจจุบันบนแผนที่ บันทึกของเมย์ทั้งห้าหน้าจะเปลี่ยนตอนจบ</p>
     <p><strong>บันไดหลัก</strong> อยู่ทางใต้ของปีก A บันไดหนีไฟทางเหนือของปีก B ปลดล็อกเมื่อคืนไฟ ใช้จอยหรือปุ่มเดินปกติ หยุด ถอยหลัง หรือหันกลับได้ทุกขั้น ข้ามชานพักไปอีกฝั่งเมื่อต้องการเปลี่ยนชั้น</p>
     <p><strong>กด R หรือปุ่มสกิล</strong> เพื่อใช้ความสามารถของอาชีพหรือผี คนตาบอดใช้ไม้เท้าส่งคลื่นเห็นผีทะลุห้องทั้งสองชั้น 9 วินาที เพื่อนเห็นผี 4 วินาที ระวังเสียงเคาะจะบอกจุดที่ยืน หุ่นพยาบาลจะขยับหรือใช้สกิลไม่ได้เมื่อถูกจ้องแม้ปิดไฟ</p>
     <p><strong>ส่องไฟฉายให้ผีหยุด</strong> หรือใช้ยันต์หยุดผีใกล้ตัว 5 วินาที เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงวิ่งและกริ่งจะดึงดูดผี ถ้าถูกจับจะเสีย 18 วินาที แต่ของยังอยู่ครบ</p>
     <p><strong>ตู้ป้ายเขียวซ่อนได้คนเดียว</strong> กด E หรือปุ่มใช้เพื่อเข้าและออก ถ้าถูกตาม ผีจะค้นจุดสุดท้ายที่พบคุณแล้วเดินออกไป เวลาซ่อนเงียบขึ้นกับระยะเดินและความเร็วผี เมื่อผีตู้ปรากฏ คุณมีเวลา 6 วินาทีก่อนถูกผลักออก ต้องรอ 12 วินาทีก่อนซ่อนใหม่ ผีตู้ไม่บอกตำแหน่งคุณให้ผีหลักรู้</p>
-    <p>ของภารกิจใช้ร่วมกันทั้งทีม เกมเลือกของให้เมื่อถึงจุดใช้งาน ไฟฉายกับยันต์เป็นของส่วนตัว</p>
-    <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–5</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก</p>
+    <p><strong>ถือได้คนละ 4 ชิ้น</strong> รวมไฟฉายและยันต์ ของแต่ละชิ้นเรียงตามที่เก็บ เลือกช่องสีทองแล้วกด G หรือแตะ “ทิ้ง” เพื่อวางของบนพื้น เดินเข้าใกล้แล้วกดใช้เพื่อเก็บ หากอยู่หน้าโต๊ะให้ก้มมองพื้น จุดสีฟ้าบนแผนที่แสดงของที่ตกอยู่</p>
+    <p>คนถือของต้องนำไปใช้เองหรือทิ้งให้เพื่อนเก็บ แถบสีเขียวบอกของที่ใช้ได้ตรงจุดนั้น ทุกคนช่วยกันทยอยนำของไปส่งได้ ความคืบหน้านับรวมทั้งทีม</p>
+    <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–4</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>G</b> ทิ้ง &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก</p>
     <p class="mobile">ลากวงกลมซ้ายเพื่อเดิน ดันสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง แตะช่องเพื่อถือของแล้วกด “ใช้” แตะช่องยันต์ซ้ำเพื่อใช้ทันทีเมื่อผีอยู่ใกล้ แตะรูปแผนที่เพื่อดูตำแหน่งและอ่านบันทึก</p>
-    <p><strong>เล่นกับเพื่อน</strong> เลือกได้สูงสุด 4 คนกับผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบฟิวส์แรก หลบไฟฉายแล้วเข้าใกล้ค้างไว้เพื่อจับคน ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
+    <p><strong>เล่นกับเพื่อน</strong> เลือกได้สูงสุด 4 คนกับผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก หลบไฟฉายแล้วเข้าใกล้ค้างไว้เพื่อจับคน ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
     <button class="primary" id="try">เริ่มเล่นคนเดียว</button>
   </section>
   <section id="options" hidden>
@@ -211,6 +226,7 @@
   </section>
   <section id="friends" hidden>
     <h2>เล่นกับเพื่อน</h2>
+    <div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
     <p>ส่งรหัสให้เพื่อนที่ไว้ใจได้ 1–4 คน เกมใช้ Cloudflare จับคู่ แล้วเชื่อมเครื่องโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
     <button class="primary" id="host">สร้างห้อง</button>
     <div class="divider">หรือเข้าห้องด้วยรหัส</div>
@@ -232,6 +248,7 @@
         </div>
         <small id="closedRoom" hidden>เล่นต่อกับกลุ่มเดิม</small>
       </div>
+      <div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
       <div id="roster" aria-label="ผู้เล่นในห้อง"></div>
       <template id="seat">
         <div class="seat">
@@ -318,6 +335,6 @@
   </div>
 </div>
 </div>
-<div id="loading">กำลังเปิดกล้องชั้น 3…</div>
+<div id="loading">กำลังเปิดกล้อง…</div>
 <noscript>โปรดเปิด JavaScript เพื่อเล่นเกม</noscript>
 </body></html>

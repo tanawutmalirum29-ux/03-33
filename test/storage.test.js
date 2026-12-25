@@ -1,3 +1,4 @@
+import { wardCount } from "../src/inventory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, removePlayer, stateFor, step } from "../src/game.js";
@@ -55,7 +56,7 @@ test("one occupant at a time, no flashlight or movement while hidden, departure 
   assert(!game.players[1].hidden);
   const { x, z } = p;
   step(game, { 0: { ...idle, forward: 1, light: true, ward: true } }, tick);
-  assert.deepEqual([p.x, p.z, p.light, p.wards], [x, z, false, 1]);
+  assert.deepEqual([p.x, p.z, p.light, wardCount(p)], [x, z, false, 1]);
   removePlayer(game, 0);
   use(game, 1);
   assert.equal(game.players[1].hidden, 301);

@@ -1,55 +1,73 @@
-import { inventory, items, lowerStory } from "./story.js";
+import { CAPACITY, itemTypes } from "./inventory.js";
 import { canWard } from "./game.js";
 
-export function createBelt(select) {
+export function createBelt(select, hints = {}) {
   const root = document.getElementById("slots");
-  const icons = ["light", "fuse", "key", "tape", "ward"];
-  const buttons = items.map((name, index) => {
-    const button = document.getElementById("slot").content.firstElementChild.cloneNode(true);
-    button.querySelector("b").textContent = index + 1;
-    button.querySelector("use").setAttribute("href", "#i-" + icons[index]);
-    button.querySelector("span").textContent = name;
-    button.onclick = () => select(index, selected === index);
+  const template = document.getElementById("slot").content.firstElementChild;
+  const held = document.getElementById("held");
+  const discard = document.getElementById("drop");
+  let selected = null, last = "";
+
+  function choose(player, index) {
+    const item = player.items[index];
+    if (item) selected = item.id;
+  }
+  function cycle(player, delta) {
+    const { items } = player;
+    if (!items.length) return;
+    const i = items.findIndex((item) => item.id === selected);
+    selected = items[(Math.max(0, i) + delta + items.length) % items.length].id;
+  }
+
+  const buttons = Array.from({ length: CAPACITY }, (_, i) => {
+    const button = template.cloneNode(true);
+    button.querySelector("b").textContent = i + 1;
     root.append(button);
     return button;
   });
-  let selected = 0, last;
-  function choose(game, player, index) {
-    if (inventory(game, player)[index]) selected = index;
-  }
-  function cycle(game, player, delta) {
-    const counts = inventory(game, player);
-    do {
-      selected = (selected + delta + counts.length) % counts.length;
-    } while (!counts[selected]);
-  }
-  function show(game, player, light, action) {
-    const counts = inventory(game, player);
-    if (!counts[selected]) selected = 0;
-    // Temporarily equip the required quest item, restoring the manual choice on departure.
-    const held = action?.item ?? selected;
-    const lower = lowerStory(game);
-    const state = [lower, held, action?.item, light, ...counts].join();
+
+  const current = (player) => player.items.find((i) => i.id === selected) || player.items[0];
+
+  function show(player, light, action) {
+    const { items } = player;
+    const manual = current(player);
+    selected = manual?.id;
+    // Gold always marks the exact item that G will drop. Green marks items
+    // the current interaction can use, without moving the manual selection.
+    const required = action?.items || [];
+    const state = [selected, light, ...items.map(({id,type}) => id + "-" + type), "|", ...required.map((i) => i.id)].join();
     if (last === state) return;
     last = state;
-    const names = lower ? ["ไฟฉาย", "สมุดเวร", "ฟิล์ม", "เทปเสียง", "ยันต์"] : items;
     buttons.forEach((b, i) => {
-      b.querySelector("span").textContent = names[i];
-      const icon = lower && i === 1 ? "map" : lower && i === 2 ? "tape" : icons[i];
-      b.querySelector("use").setAttribute("href", "#i-" + icon);
-      b.disabled = !counts[i];
-      b.setAttribute("aria-pressed", String(i === held));
-      b.classList.toggle("off", !i && !light);
-      b.querySelector("small").textContent = i === 1 || i === 4 ? counts[i] : "";
+      const item = items[i], info = item && itemTypes[item.type];
+      const icon = b.querySelector("use");
+      if (info) icon.setAttribute("href", "#i-" + info.icon);
+      else icon.removeAttribute("href");
+      b.querySelector("span").textContent = info?.name || "";
+      b.setAttribute("aria-label", "ช่อง " + (i + 1) + " · " + (info?.name || "ว่าง"));
+      b.disabled = !item;
+      b.setAttribute("aria-pressed", String(!!item && item.id === selected));
+      b.classList.toggle("off", item?.type === "light" && !light);
+      b.classList.toggle("required", !!item && required.some((r) => r.id === item.id));
+      b.onclick = item ? () => {
+        if (select(item, item.id === selected)) selected = item.id;
+      } : null;
     });
-    const hints = [light ? "ไฟฉายเปิดอยู่" : "ไฟฉายปิดอยู่", "ฟิวส์ · ตู้ไฟทางเหนือ", "กุญแจ · กล่องห้อง 312",
-      "เทป · เครื่องเสียงทางใต้", "ยันต์ · ใช้เมื่อผีอยู่ใกล้"];
-    if (lower) hints[1] = hints[2] = "ส่งหลักฐานที่แฟกซ์ทางใต้";
-    document.getElementById("held").textContent = action?.kind === "fax" ? "ถืออัตโนมัติ · สมุดเวรและฟิล์ม" :
-      action?.item != null ? "ถืออัตโนมัติ · " + names[held] : hints[held];
+    discard.disabled = !manual;
+    discard.setAttribute("aria-label", manual ? "ทิ้ง" + itemTypes[manual.type].name : "ไม่มีของให้ทิ้ง");
+    if (!manual) {
+      held.textContent = "มือว่าง";
+    } else if (manual.type === "light") {
+      held.textContent = light ? "ไฟฉายเปิดอยู่" : "ไฟฉายปิดอยู่";
+    } else {
+      const hint = hints[manual.type];
+      held.textContent = itemTypes[manual.type].name + (hint ? " · " + hint : "");
+    }
   }
+
+  const selectedWard = (p) => p.items.find(({ id, type }) => id === selected && type === "ward");
   function usingWard(game, p, action) {
-    return selected === 4 && (!action || action.kind === "locked") && canWard(p, game.ghost);
+    return !!selectedWard(p) && (!action || action.kind === "locked") && canWard(p, game.ghost);
   }
-  return { choose, cycle, show, usingWard };
+  return { choose, cycle, show, current, usingWard, selectedWard };
 }
