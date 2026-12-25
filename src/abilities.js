@@ -32,7 +32,7 @@ export function tickPower(actor, dt) {
 }
 export function activate(game, actor) {
   const g = game.ghost;
-  if (actor.recharge || actor.hidden) return;
+  if (actor.eliminated || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || g.delay || g.frozen || g.stun)) return;
   if (actor.job === "guard" && (!g.active || g.delay || !together(g, actor))) return;
   const skill = skillOf(actor);
@@ -41,11 +41,11 @@ export function activate(game, actor) {
   if (actor.job === "blind") tap(game, actor);
   if (actor.job === "medic") {
     for (const p of Object.values(game.players))
-      if (!p.hidden && distance(actor, p) <= 6 && sight(actor, p)) p.shield = Math.max(p.shield, skill.duration);
+      if (!p.eliminated && !p.hidden && distance(actor, p) <= 6 && sight(actor, p)) p.shield = Math.max(p.shield, skill.duration);
   }
   if (actor.job === "guard") {
     game.scanFloor = actor.floor;
     game.scan = skill.duration;
   }
 }
-export const detected = (game, p) => game.scan > 0 && game.scanFloor === p.floor && together(game.ghost, p) && !game.ghost.delay;
+export const detected = (game, p) => !p.eliminated && game.scan > 0 && game.scanFloor === p.floor && together(game.ghost, p) && !game.ghost.delay;

@@ -106,3 +106,16 @@ test("one Thai line stays until its own deadline, then clears completely on rese
   q.clear();
   assert.equal(q.advance(0),null);
 });
+
+test("eliminating the last team life has its own loss narration even with time remaining", () => {
+  const g = newGame();
+  g.result = "lost";
+  g.lossReason = "lives";
+  g.seconds = 320;
+  g.lastCatch = { x:0,z:-5,floor:3,gx:0.2,gz:-5.7 };
+  const first = sequence(g)[0];
+  assert.equal(first.action,"caught");
+  assert.match(first.captions[0].line.text,/ชีวิตสุดท้ายของทีม/);
+  delete g.lastCatch;
+  assert.match(sequence(g)[0].captions[0].line.text,/ทุกคนหมดชีวิต/);
+});

@@ -16,13 +16,13 @@ export const feeds = [3, 2].flatMap((floor) => [
 })));
 
 export const watching = (p) => Number.isInteger(p?.camera) && !!feeds[p.camera];
-export const atTerminal = (game, p) => !!p?.job && !p.hidden && cctvUnlocked(game) &&
+export const atTerminal = (game, p) => !!p?.job && !p.eliminated && !p.hidden && cctvUnlocked(game) &&
   distance(p, terminal) < REACH.storage && sight(p, terminal);
 
 // Monitoring takes place in real time. The host keeps the viewer at the
 // console and ignores movement, gaze, drops and skills until they leave.
 export function updateCamera(game, p, input) {
-  if (!watching(p)) return false;
+  if (p.eliminated || !watching(p)) return false;
   p.light = false;
   if (!atTerminal(game, p) || input?.use) p.camera = null;
   else if (input?.channel === -1 || input?.channel === 1)

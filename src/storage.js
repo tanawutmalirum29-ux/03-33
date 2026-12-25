@@ -37,10 +37,10 @@ function fileAt(p) {
 export const bit = (n) => 1 << (n >= 300 ? n - 301 : n - 201 + 12);
 export const opened = (game, type, number, index) => type === "files"
   ? !!(game.files[number - 207] & (1 << index)) : !!(game[type] & bit(number));
-export const occupied = (game, n) => Object.values(game.players).some((p) => p.hidden === n);
+export const occupied = (game, n) => Object.values(game.players).some((p) => !p.eliminated && p.hidden === n);
 
 export function containerAt(game, player) {
-  if (player.hidden) return null;
+  if (player.eliminated || player.hidden) return null;
   const file = fileAt(player);
   if (file) return { type: "files", number: file.number, index: file.index };
   const floor = roomsOn(player.floor);
@@ -81,6 +81,7 @@ function leave(p) {
 }
 
 export function useStorage(game, p, { kind, number, type, index }) {
+  if (p.eliminated) return;
   if (kind === "toggle") {
     if (type === "files") game.files[number - 207] ^= 1 << index;
     else game[type] ^= bit(number);
@@ -98,7 +99,7 @@ export function useStorage(game, p, { kind, number, type, index }) {
 }
 
 export function updateHiding(p, input, dt) {
-  if (!p.hidden) return false;
+  if (p.eliminated || !p.hidden) return false;
   const exit = input?.use;
   if (input) input.use = input.ward = input.skill = input.drop = false;
   if (exit) {
@@ -116,6 +117,6 @@ export function updateHiding(p, input, dt) {
 }
 
 export function closetThreat(p) {
-  if (!p?.hidden || p.hideTime + 1e-9 < p.quiet) return 0;
+  if (p?.eliminated || !p?.hidden || p.hideTime + 1e-9 < p.quiet) return 0;
   return Math.min(1, (p.hideTime - p.quiet) / HIDE.grace + 0.01);
 }

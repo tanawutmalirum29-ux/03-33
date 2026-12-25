@@ -87,8 +87,9 @@ const normal = [
 ];
 function loss(game) {
   const hit = game.lastCatch;
+  const depleted = game.lossReason === "lives";
   const timeout = shot(clockStart, clockEnd, [
-    tell("หมดเวลาแล้ว… เข็มนาฬิกาไม่เคยขยับเลย"),
+    tell(depleted ? "ทุกคนหมดชีวิตแล้ว… ไม่มีใครหนีออกจากหอพักได้" : "หมดเวลาแล้ว… เข็มนาฬิกาไม่เคยขยับเลย"),
   ], { lamp: 0.26, cues: [[0,"switch"],[1,"switch"],[2,"wrong"]], danger: 0.84 });
   let first = timeout;
   if (hit) {
@@ -101,7 +102,7 @@ function loss(game) {
     const dx = Math.sin(angle), dz = Math.cos(angle);
     const y = height(hit) - (floor === 2 ? -RISE : 0);
     first = shot([x,y+1.46,z, x+dx,y+1.61,z+dz, 71], [x,y+1.16,z, x+dx,y+1.73,z+dz, 60], [
-      tell("มือเย็นจัดคว้าคุณไว้ เวลาที่เหลือหายไปในพริบตา"),
+      tell(depleted ? "มือเย็นจัดคว้าคุณไว้ ชีวิตสุดท้ายของทีมดับลง" : "มือเย็นจัดคว้าคุณไว้ เวลาที่เหลือหายไปในพริบตา"),
     ], { floor, action: "caught", angle, danger: 1, cues: [[0,"caught"],[1.7,"closet"]], fadeOut: 1.15 });
   }
   return [first, shot(star, escape, [

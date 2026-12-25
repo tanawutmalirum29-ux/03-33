@@ -1,6 +1,7 @@
 import * as T from "three";
 import { buildWarden } from "./warden-model.js";
 import { buildDoll } from "./doll-model.js";
+import { buildBlackout } from "./blackout-model.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // 03:33 ghost rigs are rooted at floor level, facing +Z just like the scene.
@@ -99,45 +100,6 @@ function sleeve(b,length,upper,lower,color) {
 
 // Arms have separate shoulder, elbow, wrist, plus flexing finger links.
 // The narrow tapered joints overlap only at their intended sockets.
-function arm(parent,mats,side,anchor,upperLen,foreLen,colors,kind) {
-  const shoulder=joint(parent,side<0?"shoulder.L":"shoulder.R",...anchor);
-  const upper=painter(shoulder,mats), porcelain=kind==="doll";
-  const [fabric,skin,dark]=colors;
-  const width=kind==="blackout"?.063:porcelain?.045:.053;
-  sleeve(upper,upperLen-.015,width,width*.65,fabric);
-  upper.ball(0,-.025,0,width*1.1,width*1.02,width, fabric);
-  if(kind==="blackout") upper.tube([[side*.022,-.075,.05],[side*.041,-upperLen*.55,.042],[side*.025,-upperLen*.88,.024]],.009,.004,0xff5c1f,"neon");
-  upper.finish();
-  const elbow=joint(shoulder,side<0?"elbow.L":"elbow.R",0,-upperLen,0);
-  const lower=painter(elbow,mats);
-  lower.ball(0,0,0,width*.76,width*.69,width*.76,porcelain?dark:skin);
-  sleeve(lower,foreLen-.01,width*.61,width*.40,skin);
-  if(kind==="warden") lower.ring(0,-.018,0,width*.78,.01,0xaca28d,"plain",PI/2);
-  if(porcelain) cracks(lower,[[[.009,-.08,.029],[.02,-.14,.032],[.003,-.2,.023]]],dark);
-  if(kind==="blackout") lower.tube([[0,-.035,width*.53],[side*.024,-foreLen*.5,.034],[side*.007,-foreLen*.9,.02]],.007,.002,0xff8830,"neon");
-  lower.finish();
-
-  const wrist=joint(elbow,side<0?"wrist.L":"wrist.R",0,-foreLen,0);
-  const hand=painter(wrist,mats);
-  const scale=kind==="blackout"?1.25:porcelain?.80:1;
-  hand.ball(0,-.044*scale,.007,.038*scale,.057*scale,.025*scale,skin);
-  hand.ball(0,-.013,0,.027*scale,.027*scale,.025*scale,porcelain?dark:skin);
-  hand.tube([[side*.027,-.035,.012],[side*.052,-.071,.024],[side*.04,-.095,.038]],.013*scale,.005*scale,skin);
-  hand.finish();
-
-  const fingers=joint(wrist,side<0?"fingers.L":"fingers.R",0,-.085*scale,.013);
-  const f=painter(fingers,mats);
-  for(let i=0;i<4;i++) {
-    const x=(i-1.5)*.019*scale;
-    const length=(kind==="warden"?.19:kind==="blackout"?.235:.087)*(1-.10*Math.abs(i-1.5));
-    f.tube([[x,0,0],[x*1.12,-length*.39,.006],[x*1.23,-length*.78,.031],[x*1.18,-length,.059]],
-      .010*scale,.0025,skin);
-    f.tube([[x*1.18,-length*.93,.049],[x*1.18,-length*1.1,.071]],.006*scale,.0012,dark);
-  }
-  f.finish();
-  return {side,shoulder,elbow,wrist,fingers};
-}
-
 function leg(parent,mats,side,x,upperLen,lowerLen,colors,kind){
   const hip=joint(parent,side<0?"hip.L":"hip.R",x,0,0);
   const a=painter(hip,mats), [cloth,skin,shoe]=colors;
@@ -171,66 +133,7 @@ function doll(root,mats) {
 }
 
 function blackout(root,mats){
-  const motion=joint(root,"motion"),pelvis=joint(motion,"pelvis",0,1.08,0);
-  const spine=joint(pelvis,"spine",0,.05,0), random=rng(312);
-  const ash=0x29262c, char=0x1a171c, ember=0xff5d22;
-  const b=painter(spine,mats);
-  b.loft([[-.09,.100,.079], [.07,.126,.096,-.035],[.18,.132,.107,-.062],
-    [.30,.20,.105,-.07],[.43,.237,.141,-.048],[.54,.17,.101,-.017],[.60,.074,.065,.04]],char,.10,0,22);
-  for(const s of sides)for(let i=0;i<4;i++) {
-    const y=.43-i*.074;
-    b.tube([[s*.025,y-.04,.09],[s*.126,y,.079],[s*(.20-i*.021),y+.03,-.009]],.018,.005,ash);
-  }
-  b.finish();
-  const fissures=joint(spine,"fissures"), f=painter(fissures,mats);
-  f.tube([[0,.45,.105],[.021,.33,.114],[-.011,.24,.10],[.014,.12,.091],[-.013,-.025,.093]],.008,.0016,0xffb336,"neon");
-  f.ball(0,.28,.107,.034,.075,.015,ember,"neon");
-  for(const s of sides) {
-    f.tube([[.005,.33,.105],[s*.063,.295,.117],[s*.114,.20,.088]],.006,.0012,ember,"neon");
-    f.tube([[s*.167,.43,.074],[s*.12,.36,.09],[s*.134,.33,.076]],.0045,.0018,ember,"neon");
-  }
-  f.finish();
-  const neck=joint(spine,"neck",0,.58,.06),n=painter(neck,mats);
-  n.loft([[0,.067,.055],[.10,.055,.049],[.16,.052,.050]],char,.04);n.finish();
-  const head=joint(neck,"head",0,.16,.05),h=painter(head,mats);
-  h.loft([[-.12,.049,.057,.014],[-.08,.074,.092,.018],[.02,.116,.106],[.09,.107,.107,-.006],
-    [.14,.077,.078,-.012],[.16,.04,.045,-.017]],char,.055,0,18,30);
-  for(const s of sides){
-    h.ball(s*.051,.045,.099,.039,.021,.011,0x08070a,"plain",0,0,s*.31);
-    h.tube([[s*.020,.040,.111],[s*.047,.049,.117],[s*.077,.065,.102]],.010,.003,0xffbe54,"neon");
-    // Bent burnt cable/horns and branching wire ends.
-    for(let i=0;i<2;i++){
-      h.tube([[s*(.065+.030*i),.11,-.028],[s*(.13+.040*i),.20,-.032],
-        [s*(.117+.085*i),.25+.04*i,-.013],[s*(.20+.05*i),.33-.04*i,-.045]],.021-.006*i,.0025,ash);
-      h.ball(s*(.20+.05*i),.33-.04*i,-.045,.009,.009,.009,0xff9e3f,"neon");
-    }
-    h.tube([[s*.094,.082,.079],[s*.082,.013,.089],[s*.062,-.037,.094]],.005,.0015,ember,"neon");
-  }
-  h.tube([[-.06,-.035,.093],[-.032,-.065,.111],[-.017,-.044,.119],[0,-.078,.109],
-    [.026,-.05,.111],[.062,-.039,.085]],.006,.002,0xff641f,"neon");
-  h.finish();
-
-  const arms=sides.map(s=>arm(spine,mats,s,[s*.213,.431,-.045],.37,.39,[char,char,ash],"blackout"));
-  // Lower smoke is a set of textured organic tendrils in 4 separately animated
-  // groups (not CPU particles, not intersecting quads). Free tips remain above floor.
-  const smoke=Array.from({length:4},(_,j)=>{
-    const pivot=joint(pelvis,"smoke."+j,0,-.045,0);const s=painter(pivot,mats);
-    for(let i=0;i<4;i++){
-      const a=(j*4+i)/16*PI*2, x=Math.sin(a),z=Math.cos(a)*.72,r=.15+random()*.14;
-      s.tube([[x*.057,0,z*.061],[x*.12,-.32,z*.09],[x*r,-.65,z*r],
-        [x*(r+.07),-.89+random()*.09,z*(r+.06)]],.071+random()*.025,.0025,i%3?char:ash,"plain",13);
-    }
-    s.finish();return pivot;
-  });
-  const sparks=Array.from({length:3},(_,j)=>{
-    const g=joint(motion,"sparks."+j,0,.85,0), p=painter(g,mats);
-    for(let i=0;i<8;i++){
-      const a=random()*2*PI,r=.21+.22*random(),size=.004+random()*.005;
-      p.ball(Math.sin(a)*r,random()*1.1-.48,Math.cos(a)*r*.8,size,size*1.65,size,i%3?ember:0xffc15b,"neon");
-    }
-    p.finish();return g;
-  });
-  return {motion,pelvis,spine,neck,head,arms,legs:[],smoke,sparks,fissures};
+  return buildBlackout(root,mats,{joint,painter});
 }
 
 const builders={warden,doll,blackout};
@@ -245,7 +148,7 @@ export function makeGhostModel(mats,type="warden"){
   if(rig.fissures&&mats.neon.isShaderMaterial&&mats.neon.uniforms.glowGain){
     const pulse=mats.neon.clone();
     pulse.uniforms={...mats.neon.uniforms,glowGain:{value:1}};
-    rig.fissures.traverse(o=>{if(o.isMesh&&o.material===mats.neon)o.material=pulse;});
+    root.traverse(o=>{if(o.isMesh&&o.material===mats.neon)o.material=pulse;});
     rig.glowGain=pulse.uniforms.glowGain;
     root.userData.ownedMaterials=[pulse];
   }
@@ -288,20 +191,20 @@ export function poseGhost(group,state={},dt=0,t=0){
   r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     (isDoll?.006:.012)+Math.abs(stride)*s*.012;
   r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
-  r.spine.rotation.set((isSmoke?.23:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12,
+  r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12,
     -stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038:(portrait?.035:0)+Math.sin(r.phase*.7)*.017);
   r.neck.rotation.set(targetPitch*.33+(isDoll?.055:r.type==="warden"?.045:0), targetYaw*.33, isDoll?-.105:0);
   r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0),
-    targetYaw*.67+(isDoll?.20*jerk:.075*Math.sin(r.phase*.62))*active,
-    isDoll?-.30+.155*jerk:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
+    targetYaw*.67+(isDoll?.20*jerk:isSmoke?.15*Math.sin(r.phase*.41):.075*Math.sin(r.phase*.62))*active,
+    isDoll?-.30+.155*jerk:isSmoke?-.11+.075*Math.sin(r.phase*.63)-.10*stun:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
   if(r.skirt)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
   if(r.hair)r.hair.rotation.set(.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
   if(r.chain&&!r.keyPose)r.chain.rotation.set(.10*stride*s+.08*pulse, .12*stride*s,.065*stride);
   if(r.keys)r.keys.rotation.set(.06*stride*s+.05*reach,.06*pulse,.09*stride*s);
   if(r.fissures){
-    const throb=.94+.08*Math.sin(r.phase*2.9)+.08*Number(!!state.power);
-    r.fissures.scale.set(throb,1,throb);
-    if(r.glowGain)r.glowGain.value=.63+.40*(.5+.5*Math.sin(r.phase*2.9))+.22*Number(!!state.power);
+    // Crack positions remain on the sculpted skin, and the eye/limb
+    // emissive material pulses together with the embers.
+    if(r.glowGain)r.glowGain.value=.48+.30*(.5+.5*Math.sin(r.phase*2.9))+.12*Math.sin(r.phase*6.1)**2+.42*Number(!!state.power)+.25*reach;
     r.fissures.visible=true;
   }
 
@@ -309,10 +212,12 @@ export function poseGhost(group,state={},dt=0,t=0){
     const a=r.arms[i], side=a.side;
     const phase=cycle+i*PI, wave=Math.sin(phase);
     if(isSmoke){
-      a.shoulder.rotation.set(-.14-.18*wave-.91*reach,.065*side,side*(.34+.09*pulse+.11*reach));
-      a.elbow.rotation.set(-.25-.23*reach-.12*wave,side*.04,0);
-      a.wrist.rotation.set(.12+.19*pulse+.29*reach,side*.09,side*.065);
-      a.fingers.rotation.x=clamp(-.10+.27*Math.sin(phase*.9)+.45*reach,-.12,.76);
+      // Uneven pendulous arms and circling hooked claws. In pursuit the
+      // torso pitches toward the victim, while the hands swing forward.
+      a.shoulder.rotation.set((i===0?.11:.20)-.18*wave*s-.91*reach,.065*side,side*(.19+.035*pulse+.11*reach));
+      a.elbow.rotation.set(-.11-.32*reach-.09*wave,side*.04,0);
+      a.wrist.rotation.set(.06+.15*pulse+.29*reach,-side*.74,side*.065);
+      a.fingers.rotation.x=clamp(.08+.14*Math.sin(phase*.9)+.44*reach,-.08,.72);
     }else if(isDoll){
       // Horribly abrupt, segmented puppet gait; the nurse raises its syringe.
       const needle=i===0;
@@ -362,9 +267,11 @@ export function poseGhost(group,state={},dt=0,t=0){
     r.motion.position.y=clamp(-floor,-.075,.035);
   }
   if(r.smoke) for(let j=0;j<r.smoke.length;j++){
-    const g=r.smoke[j], a=r.phase+j*1.57;
-    g.rotation.set(.065*Math.sin(a),.15*Math.sin(a*.61),.06*Math.cos(a));
-    g.scale.set(1+.085*Math.sin(a),.94+.05*Math.cos(a),1+.07*Math.cos(a));
+    const g=r.smoke[j], a=r.phase+j*1.26;
+    // Trailing smoke undulates and opens during an attack, but the lowest
+    // tips remain above the floor and the authoritative root never moves.
+    g.rotation.set(.055*Math.sin(a)-.10*s,.23*Math.sin(a*.61),.07*Math.cos(a));
+    g.scale.set(1+.12*Math.sin(a)+.09*reach,.97+.054*Math.cos(a),1+.09*Math.cos(a)+.10*reach);
   }
   if(r.sparks) for(let j=0;j<r.sparks.length;j++){
     const g=r.sparks[j], a=r.phase*(.62+j*.18)+j*2.1;

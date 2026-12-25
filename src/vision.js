@@ -68,6 +68,7 @@ export function createVision(scene, camera, u) {
     cane.rotation.set(1.11 - strike * 0.42,0.24,-0.57);
   }
   function actor(obj, game, self, target, ghost) {
+    if (target?.eliminated) { obj.visible = false; appearance(obj,null); return false; }
     const visible = !!target && !target.hidden && together(self, target) && target !== self;
     const outline = !!target && target !== self && revealed(game, self, target);
     const blind = self.job === "blind";
