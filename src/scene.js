@@ -1,3 +1,4 @@
+import { createStage } from "./staging.js";
 import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
@@ -58,6 +59,7 @@ export function createScene(canvas) {
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
   const u = { lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  u.shadowPass = { value: -1 };
   u.blind = { value: 0 };
   u.pulse = { value: new T.Vector4() };
   const tex = surfaces();
@@ -103,6 +105,7 @@ export function createScene(canvas) {
   architecture.box(7.1, -0.05, -9, 28.6, 0.1, 29, "tile");
   architecture.box(7.1, 3.4, -9, 28.6, 0.1, 29, "plaster");
   architecture.finish();
+  const rig = { hands: [], doors: [] };
   const floors = new Map();
   const build = (group) => builder(group, materials);
   // Keep both layouts resident. Share the static building shell and draw
@@ -116,11 +119,11 @@ export function createScene(canvas) {
       const group = new T.Group();
       group.position.x = wing;
       level.add(group);
-      buildWing(wing, group, build(group), glow, sign, number);
+      buildWing(wing, group, build(group), glow, sign, number, build, rig);
       return group;
     });
     const links = build(level);
-    buildCrossings(level, links, glow, sign, number);
+    buildCrossings(level, links, glow, sign, number, build, rig);
     links.finish();
     const props = new T.Group();
     level.add(props);
@@ -129,7 +132,7 @@ export function createScene(canvas) {
   const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(scene, build, sign, glow);
-  function showFloor(self, game, t, hunting) {
+  function showFloor(self, game, t, hunting, shot) {
     const step = onStair(self), current = self?.floor || 3;
     const turn = step && depth(step,self) > 3.4;
     for (const [id, f] of floors) {
@@ -138,11 +141,11 @@ export function createScene(canvas) {
       for (const [index, part] of f.sections.entries())
         part.visible = !step || wings[index] === step.x;
       f.props.visible = id === current;
-      if (f.props.visible) f.update(game,t,hunting);
+      if (f.props.visible) f.update(game,t,hunting,shot);
     }
     security(game);
     gates(game);
-    drops(game, self, t);
+    drops(shot ? null : game, self, t);
   }
   const vision = createVision(scene, camera, u);
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
@@ -167,6 +170,8 @@ export function createScene(canvas) {
     scene.add(obj);
     return obj;
   });
+  const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, cap, embers, wardGlow, friends, tex });
+  let filming = false;
   const dust = new T.BufferGeometry();
   const xyz = [];
   for (const x of wings) for (let i = 0; i < 440; i++) xyz.push(x + random() * 3.6 - 1.8, random() * 3.3, 4 - random() * 26);
@@ -191,12 +196,36 @@ export function createScene(canvas) {
     lowQuality = low;
     return syncViewport(lowQuality);
   }
-  function render(time, game, me, view) {
+  function render(time, game, me, view, shot) {
     // Recheck the real element right before each draw. Some WebKit resume
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
     u.time.value = t;
+    u.shadowPass.value = -1;
+    if (shot) {
+      canvas.classList.remove("blind", "surveillance");
+      vision.update(null);
+      spirit.visible = false;
+      const [x,,z] = shot.lens;
+      const self = { floor: shot.floor, x, z };
+      showFloor(self,game,t,false,shot);
+      if (shot.action === "outside") {
+        const lower = floors.get(2);
+        lower.level.visible = true;
+        lower.props.visible = false;
+        for (const part of lower.sections) part.visible = true;
+      }
+      motes.position.y = (self.floor === 2 ? -RISE : 0) + .11*Math.sin(t*.61);
+      stage.pose(shot,game,view.exposure);
+      renderer.render(scene, camera);
+      filming = true;
+      return true;
+    }
+    if (filming) {
+      stage.reset();
+      filming = false;
+    }
     const g = game?.ghost;
     const hunting = g?.slot === me;
     const player = hunting ? g : game?.players[me];
@@ -213,6 +242,13 @@ export function createScene(canvas) {
     u.lamp.value = self && !feed && !self.hidden && !hunting && view.light && carrying(self, "light") && !dark(g,self) ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = game && game.stage !== "search" ? 1 : 0;
+    const since = (time - view.effect?.at) / 1000;
+    if (game && since >= 0 && since < 2.1) {
+      const strength = Math.sin(PI * since / 2.1);
+      u.shadowPass.value = since / 2.1;
+      u.exposure.value *= 1 + strength * (view.effect.power ? .35 : -.21);
+      rig.paper.position.y = 2 + (view.effect.fax ? .18 * strength : 0);
+    } else rig.paper.position.y = 2;
     if (feed) {
       camera.position.set(feed.x, height(feed) + feed.y, feed.z);
       camera.rotation.set(feed.pitch, feed.yaw, 0, "YXZ");
@@ -413,6 +449,11 @@ function makeGhost(mats) {
 function makeFriend(mats, color, slot) {
   const group = new T.Group();
   const { ball, box, finish } = builder(group, mats);
+  // The work lights, masks and packs come off for the memory at the exit.
+  const gear = new T.Group();
+  group.add(gear);
+  gear.name = "gear";
+  const equipment = builder(gear, mats);
   const skin = [0xbd815c, 0xdba37b, 0xb37050, 0xd9976a, 0xca916f][slot];
   const hair = [0x231b17, 0x201b20, 0x40271f, 0x181915, 0x352528][slot];
   const strap = 0x242831;
@@ -430,7 +471,7 @@ function makeFriend(mats, color, slot) {
     box(s * 0.069, 1.365, 0.149, 0.078, 0.145, 0.045, "plain", color, 0, -s * 0.48);
   }
   box(0, 1.085, 0, 0.43, 0.61, 0.32, "plain", color);
-  box(0, 1.065, -0.206, 0.34, 0.41, 0.145, "plain", 0x383d37);
+  equipment.box(0, 1.065, -0.206, 0.34, 0.41, 0.145, "plain", 0x383d37);
   box(0, 1.085, 0.163, 0.014, 0.61, 0.012, "plain", strap);
   box(0, 1.38, 0, 0.22, 0.15, 0.23, "plain", strap);
   ball(0, 1.57, 0, 0.164, 0.207, 0.165, "plain", skin);
@@ -441,10 +482,11 @@ function makeFriend(mats, color, slot) {
     ball(s * 0.061, 1.572, 0.151, 0.017, 0.024, 0.012, "plain", 0x161517);
     box(s * 0.063, 1.608, 0.151, 0.052, 0.012, 0.014, "plain", hair, s * 0.39, s * 0.12);
   }
-  ball(0, 1.472, 0.087, 0.149, 0.106, 0.105, "plain", 0x25282b);
-  ball(0, 1.664, -0.01, 0.192, 0.055, 0.189, "plain", 0x191b1c);
-  box(0, 1.667, 0.17, 0.135, 0.092, 0.056, "plain", strap);
-  ball(0, 1.667, 0.2, 0.047, 0.047, 0.017, "plain", 0x797974);
+  equipment.ball(0, 1.472, 0.087, 0.149, 0.106, 0.105, "plain", 0x25282b);
+  equipment.ball(0, 1.664, -0.01, 0.192, 0.055, 0.189, "plain", 0x191b1c);
+  equipment.box(0, 1.667, 0.17, 0.135, 0.092, 0.056, "plain", strap);
+  equipment.ball(0, 1.667, 0.2, 0.047, 0.047, 0.017, "plain", 0x797974);
+  equipment.finish();
   finish();
   const b = builder(group, mats);
   b.ball(0, 1.667, 0.211, 0.036, 0.036, 0.014, "neon", 0xfff7bf);

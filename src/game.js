@@ -136,6 +136,9 @@ function haunt(game, inputs, dt) {
     const [slot, target] = victim;
     target.hits++;
     g.catches++;
+    // Preserve the last contact for the film before the regular respawn.
+    if (game.seconds <= RULES.penalty + dt)
+      game.lastCatch = { x: target.x, z: target.z, floor: target.floor, gx: g.x, gz: g.z };
     Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0, camera: null });
     game.seconds -= RULES.penalty;
     Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0 });

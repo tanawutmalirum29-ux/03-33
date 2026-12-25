@@ -1,5 +1,6 @@
 import * as T from "three";
 import { CONTROL_ROOM } from "./cameras.js";
+import { drawSignText } from "./sign-text.js";
 import { paintItem } from "./loot.js";
 import { fileDrawers, hideable, locker, occupied, opened, storageFor } from "./storage.js";
 import { bells, desk, panel, radio, roomsOn, rows } from "./floor.js";
@@ -78,7 +79,7 @@ export function buildProps(scene, build, glow, sign, floor) {
   }
   let lastTime = 0;
   const updateItems = floor === 2 ? lowerItems() : upperItems();
-  return function update(game, t, hunting) {
+  return function update(game, t, hunting, shot) {
     group.visible = !!game;
     const k = !game || !lastTime ? 1 : 1 - Math.exp(-13 * Math.max(0, t - lastTime));
     lastTime = game ? t : 0;
@@ -96,7 +97,7 @@ export function buildProps(scene, build, glow, sign, floor) {
         tray.obj.position.x = room.x - room.side * (0.52 + tray.travel * tray.slide);
       }
     }
-    updateItems(game, t, k);
+    updateItems(game, t, k, shot);
   }
   function lowerItems() {
     // The 72 filing drawers share one geometry and one material.
@@ -208,11 +209,41 @@ export function buildProps(scene, build, glow, sign, floor) {
       return glow(box, 0, 0.25, 0.31, 1.05, 1.05, 0xff4321, 0.63);
     });
     const tape = itemModel("tape");
+    const spools = [-1, 1].map(side => {
+      const reel = prop(b => {
+        for (let i = 0; i < 3; i++)
+          b.box(0,0,0,.006,.061,.003,"plain",0xb5a389,0,i*Math.PI/3);
+      });
+      reel.position.set(side*.127,.025,.038);
+      tape.add(reel);
+      return reel;
+    });
+    // Repaint one label on the breaker when a new combination is revealed.
+    // The order is the host's, including on guests and rematches.
+    const label = sign("", "#262820", "#f7de9b", true);
+    const orderCard = prop(b => b.part(new T.PlaneGeometry(1.39,.31),
+      panel.x,.54,panel.z+.45,label));
+    let combination;
     const power = glow(group, panel.x, 1.43, panel.z + 0.56, 2.83, 2.1, 0xffae2a, 0.6);
-    const playerLight = glow(group, radio.x, 1.44, radio.z - 0.38, 1.64, 1.64, 0xffae2a, 0.65);
+    const playerLight = glow(group, radio.x, 1.44, radio.z - 0.51, 1.64, 1.64, 0xffae2a, 0.65);
 
-    return (game, t) => {
+    return (game, t, k, shot) => {
       const { stage } = game;
+      const rattle = shot?.action === "chest" ? Math.max(0, 1-Math.abs(shot.elapsed-3.5)*4) : 0;
+      tapeBox.position.z = desk(312).z + .016 * rattle * Math.sin(t*59);
+      const rolling = shot?.action === "rewind" ? Math.max(0, shot.elapsed-5.4) : lowerStory(game) ? t : 0;
+      for (const reel of spools) reel.rotation.z = rolling*3.2;
+      orderCard.visible = stage !== "search";
+      if (orderCard.visible && !combination?.every((n,i) => game.order[i] === n)) {
+        combination = [...game.order];
+        const map = label.uniforms.image.value;
+        const ctx = map.image.getContext("2d");
+        ctx.fillStyle = "#262820";
+        ctx.fillRect(8,8,240,80);
+        ctx.fillStyle = "#f7de9b";
+        drawSignText(ctx,game.order.join(" › "),256,96);
+        map.needsUpdate = true;
+      }
       const float = 0.046 * Math.sin(3 * t);
       let socket = 0;
       for (const [i, obj] of fuses.entries()) {
@@ -247,6 +278,7 @@ export function buildProps(scene, build, glow, sign, floor) {
       }
       power.visible = stage === "search" && game.fuses.some((f) => f.taken);
       playerLight.visible = stage === "radio" || lowerStory(game);
+      playerLight.material.opacity = lowerStory(game) ? .19 + .07*Math.sin(t*4.2) : .65;
       playerLight.material.color.setHex(lowerStory(game) ? 0x52ffbf : 0xffae2a);
     };
   }

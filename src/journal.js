@@ -5,6 +5,7 @@ import { detected } from "./abilities.js";
 import { revealed, wave } from "./echo.js";
 import { exit, panel, radio, roomsOn, north, south, wings, together, walls } from "./floor.js";
 import { hideable } from "./storage.js";
+import { discoveries } from "./narration.js";
 import { chapters, stages, mission, notes, noteCount, records, valves } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
@@ -126,6 +127,9 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("records").replaceChildren();
   const index = stages.indexOf(game.stage);
   entry(...chapters[index]);
+  game.found.forEach((found, i) => {
+    if (found) entry("หลักฐาน · ห้อง " + game.evidenceRooms[i], discoveries[i].text);
+  });
   for (const [i, note] of notes.entries()) {
     const pair = 301 + 2 * i;
     const text = game.notes[i] ? note : "ยังไม่พบ · ลองดูห้อง " + (i < 3 ? pair + " หรือ " + (pair + 1) : records[i - 3]);

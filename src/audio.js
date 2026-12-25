@@ -6,6 +6,18 @@ let ctx,
   lastStep = 0;
 let enabled = true;
 
+// Cancel scheduled ringer strikes too when skipping or restarting. The
+// shared wind loop and AudioContext survive transitions.
+const transients = new Set();
+function track(source) {
+  transients.add(source);
+  source.onended = () => transients.delete(source);
+}
+export function silenceEffects() {
+  for (const source of transients) source.stop();
+  transients.clear();
+}
+
 function burst(hz, seconds, strength, loop = false) {
   if (!ctx) return;
   const source = ctx.createBufferSource(),
@@ -19,6 +31,7 @@ function burst(hz, seconds, strength, loop = false) {
   source.connect(filter).connect(gain).connect(volume);
   source.start();
   if (!loop) {
+    track(source);
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + seconds);
     source.stop(ctx.currentTime + seconds);
   }
@@ -53,6 +66,7 @@ function strike(delay, pitch, decay) {
     level.gain.setValueAtTime(0.055 / ratio, start);
     level.gain.exponentialRampToValueAtTime(0.0001, start + decay);
     metal.connect(level).connect(volume);
+    track(metal);
     metal.start(start);
     metal.stop(start + decay);
   }

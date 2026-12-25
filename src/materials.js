@@ -135,7 +135,7 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored, blind;
+      uniform float mode, lamp, power, time, exposure, restored, blind, shadowPass;
       uniform vec4 pulse;
       varying vec3 pos, norm, color, eye;
       varying float lower;
@@ -188,6 +188,14 @@ export function surface(map, mode, uniforms) {
         if(mode == 4.) result = tex;
         float mist = 1. - exp(-.0028*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
+        // A passing shadow across nearby surfaces, never a second actor.
+        if (shadowPass >= 0. && mode != 4.) {
+          vec2 projected = eye.xy / max(0.1,-eye.z);
+          float offset = projected.x - mix(-1.8,1.8,shadowPass);
+          float head = length(vec2(offset, projected.y-.07));
+          float shape = min(head, max(abs(offset)*.62, projected.y+.19));
+          result *= .44+.56*smoothstep(.09,.24,shape);
+        }
         if(blind > .5) {
           float delta = pulse.z - distance(pos.xz, pulse.xy);
           float echo = pulse.w * smoothstep(-.45,.5, delta);

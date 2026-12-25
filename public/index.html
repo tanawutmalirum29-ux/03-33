@@ -136,7 +136,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.4.6</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.5.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -192,6 +192,14 @@
     <button id="use">ใช้</button>
   </div>
 </section>
+<div id="cinema" hidden>
+  <div id="shutter"></div>
+  <button id="skip" type="button"><kbd>Space</kbd><span>ข้าม</span> ▸▸</button>
+  <span id="waitingForHost" hidden>รอโฮสต์เริ่มเกม</span>
+</div>
+<div id="subtitle" lang="th" role="status" aria-atomic="true" hidden>
+  <b id="speaker"></b><span id="line"></span>
+</div>
 <div id="panels" hidden>
 <div class="panel" id="box" tabindex="-1" role="dialog" aria-modal="true">
   <button id="back" class="flat"><svg><use href="#i-back"/></svg>กลับ</button>
@@ -219,7 +227,7 @@
   <section id="instructions" hidden>
     <h2 data-episode></h2>
     <div class="roundInfo"><span data-map></span> · <span data-mode></span></div>
-    <p>ตีสามสามสิบสาม สายจากห้องที่ถูกปิดตายดังขึ้น “ช่วยเปิดเทปให้แม่ฟังที” คุณมีเวลา <strong>12 นาที 33 วินาที</strong> ก่อนประตูหนีไฟจะล็อกถาวร</p>
+    <p>ตีสามสามสิบสาม สายจากห้องที่ถูกปิดตายดังขึ้น “ช่วยเปิดเทปให้แม่ฟังที” คุณมีเวลา <strong>12 นาที 33 วินาที</strong> ก่อนประตูหนีไฟจะล็อกถาวร เริ่มนับเมื่อจบฉากเปิด กด Space หรือแตะข้ามได้</p>
     <p>เริ่มค้นห้อง 301–306 เปิดลิ้นชักและตู้ป้ายทอง แล้วกดใช้อีกครั้งเพื่อหยิบของข้างใน เดินตามเบาะแสและดูเป้าหมายปัจจุบันบนแผนที่ บันทึกของเมย์ทั้งห้าหน้าจะเปลี่ยนตอนจบ</p>
     <p><strong>ห้องกล้อง 210</strong> อยู่ชั้น 2 ปีก B ตรงข้ามห้อง 209 คืนไฟแล้วกดใช้ที่จอเพื่อดูภาพสด 8 จุด สลับกล้องด้วย A / D หรือลูกศร กด E เพื่อออก ระหว่างดูผียังจับคุณที่ห้องกล้องได้</p>
     <p><strong>บันไดหลัก</strong> อยู่ทางใต้ของปีก A บันไดหนีไฟทางเหนือของปีก B ปลดล็อกเมื่อคืนไฟ ใช้จอยหรือปุ่มเดินปกติ หยุด ถอยหลัง หรือหันกลับได้ทุกขั้น ข้ามชานพักไปอีกฝั่งเมื่อต้องการเปลี่ยนชั้น</p>

@@ -6,7 +6,7 @@ import { random } from "./materials.js";
 
 const PI = Math.PI;
 
-export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, floor) {
+export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, floor, build, rig) {
   const lower = floor === 2;
   for (const z of [1.5, -5.5, -12.5, -19.35]) {
     box(0, 3.21, z, 3.7, 0.28, 0.26, "wall");
@@ -103,8 +103,14 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
         part(new T.CylinderGeometry(0.42, 0.42, 0.1, 32), wall, 2.13, clockZ, "plain", 0x392a1d, 0, PI / 2);
         part(new T.CircleGeometry(0.36, 32), wall - 0.055, 2.13, clockZ, "plain", 0xede3c0, -PI / 2);
         function hand(angle, length, width, color, depth) {
-          const dy = Math.cos(angle) * length / 2, dz = Math.sin(angle) * length / 2;
-          box(wall - depth, 2.13 + dy, clockZ + dz, 0.01, length, width, "plain", color, 0, 0, angle);
+          const pivot = new T.Group();
+          scene.add(pivot);
+          pivot.position.set(wall - depth, 2.13, clockZ);
+          const b = build(pivot);
+          b.box(0, length / 2, 0, 0.01, length, width, "plain", color);
+          b.finish();
+          pivot.rotation.x = angle;
+          rig.hands.push({ pivot, angle });
         }
         for (let k = 0; k < 12; k++) {
           const a = k * PI / 6;
@@ -113,6 +119,7 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
         }
         hand(3.55 * PI / 6, 0.21, 0.039, 0x1a1717, 0.075);
         hand(33 * PI / 30, 0.31, 0.022, 0x9c1f13, 0.09);
+        hand(0, 0.32, 0.009, 0x322426, 0.105);
         for (let i = 0; i < 7; i++)
           box(4.8 + random(), 0.73 + 0.006 * i, z + 1.7 + random() * 0.61, 0.28, 0.006, 0.36, "plain", 0xeee4bf, i * 0.4);
       }
@@ -212,7 +219,7 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
 }
 
 // The north and south service passages form a loop around the rooms.
-export function buildCrossings(scene, { part, box, wire }, glow, sign, floor) {
+export function buildCrossings(scene, { part, box, wire }, glow, sign, floor, build, rig) {
   const lower = floor === 2;
   function plate(label, x, y, z, facing, bg, width = 1.6) {
     const ry = facing > 0 ? 0 : PI;
@@ -251,23 +258,30 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor) {
   }
   plate(lower ? "ปั๊มน้ำ  →" : "ตู้ไฟ  →", 0, 1.8, north - 1.74, 1, "#854819");
   if (!lower) plate("← เสียงตามสาย", 14.2, 1.8, south + 1.74, -1, "#284a50", 2.22);
-  function door(p, title, colour, bg) {
-    const dir = p.z < 0 ? 1 : -1;
-    const at = p.z + dir * 0.06;
-    plate(title, p.x, 2.73, at, dir, bg, 2.2);
-    for (const side of sides) {
-      box(p.x + side * 0.58, 1.24, at, 1.138, 2.48, 0.1, "plain", colour);
-      box(p.x + side * 0.53, 1.85, at + dir * 0.064, 0.42, 0.55, 0.064, "plain", 0x101914);
-      box(p.x + side * 0.54, 1.01, at + dir * 0.11, 0.84, 0.068, 0.13, "plain", 0xa09780);
-    }
-    glow(scene, p.x, 2.65, at + dir * 0.21, 2.15, 1.6, p === exit ? 0x37ff91 : 0xffbd64, 0.42);
-  }
   if (lower) {
-    door(exit, "★ ทางหนีไฟ", 0x30544c, "#00663b");
-    for (let i = 0; i < 5; i++) {
-      const a = i * 2 * PI / 5;
-      box(exit.x + Math.sin(a) * 0.09, 1.69 + Math.cos(a) * 0.09, exit.z - 0.19, 0.065, 0.24, 0.022, "neon", 0xfff4ce, 0, -a);
+    const at = exit.z - 0.06;
+    plate("★ ทางหนีไฟ", exit.x, 2.73, at, -1, "#00663b", 2.2);
+    for (const side of sides) {
+      const leaf = new T.Group();
+      leaf.position.set(exit.x + side * 1.15, 0, at);
+      scene.add(leaf);
+      rig.doors.push({ leaf, side });
+      const b = build(leaf);
+      b.box(-side * 0.57, 1.24, 0, 1.138, 2.48, 0.1, "plain", 0x30544c);
+      b.box(-side * 0.62, 1.85, -0.064, 0.42, 0.55, 0.064, "plain", 0x101914);
+      b.box(-side * 0.61, 1.01, -0.11, 0.84, 0.068, 0.13, "plain", 0xa09780);
+      if (side === 1) {
+        const star = new T.Shape();
+        for (let i = 0; i < 10; i++) {
+          const a = i * PI / 5, r = i % 2 ? 0.085 : 0.22;
+          if (!i) star.moveTo(0,r);
+          else star.lineTo(Math.sin(a)*r, Math.cos(a)*r);
+        }
+        b.part(new T.ShapeGeometry(star),-1.15,1.69,-0.13,"neon",0xfff4ce,PI);
+      }
+      b.finish();
     }
+    glow(scene, exit.x, 2.65, at - 0.21, 2.15, 1.6, 0x37ff91, 0.42);
   }
 
   // Breaker cabinet and tape deck, each with a physical footprint in floor.js.
@@ -285,7 +299,12 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor) {
   box(x, 1.41, radio.z, 1.72, 0.69, 0.59, "plain", 0xb5a282);
   if (lower) {
     box(x, 1.83, radio.z, 0.8, 0.12, 0.54, "plain", 0x2a2d2d);
-    box(x, 2, radio.z, 0.6, 0.4, 0.018, "plain", 0xe7ebd8, 0, 0, 0.48);
+    rig.paper = new T.Group();
+    scene.add(rig.paper);
+    rig.paper.position.set(x, 2, radio.z);
+    const paper = build(rig.paper);
+    paper.box(0, 0, 0, 0.6, 0.4, 0.018, "plain", 0xe7ebd8, 0, 0, 0.48);
+    paper.finish();
     for (const s of sides) {
       box(x + s * 1.06, 1.47, z + 0.34, 0.18, 2.94, 0.22, "plain", 0xa53325);
       part(new T.CylinderGeometry(0.16,0.16,0.1,16), x + s * 0.43, 1.46, z + 0.54, "plain", 0xe5dbc1, 0, 0, PI/2);

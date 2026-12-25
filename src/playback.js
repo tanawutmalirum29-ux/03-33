@@ -1,0 +1,56 @@
+import { director, sequence } from "./cinema.js";
+import { captionQueue } from "./narration.js";
+import { ambience, silenceEffects, sound } from "./audio.js";
+
+const $ = id => document.getElementById(id);
+export const captions = captionQueue();
+let advance, current, previous, waiting;
+function display(line) {
+  if (line === previous) return;
+  previous = line;
+  $("subtitle").hidden = !line;
+  $("subtitle").classList.toggle("dialogue", !!line?.speaker);
+  $("hud").classList.toggle("reading", !!line && !advance);
+  $("speaker").textContent = line?.speaker || "";
+  $("line").textContent = line?.text || "";
+}
+export function readLines(dt, paused) {
+  display(paused ? null : captions.advance(dt));
+}
+export function stopFilm() {
+  advance = current = null;
+  waiting = false;
+  $("cinema").hidden = true;
+  captions.clear();
+  display(null);
+  silenceEffects();
+  ambience(performance.now(), false, false, 0);
+}
+export function startFilm(game, team, host) {
+  stopFilm();
+  advance = director(sequence(game),sound);
+  $("cinema").hidden = false;
+  $("hud").hidden = $("waitingForHost").hidden = true;
+  $("injury").style.opacity = 0;
+  $("shutter").style.opacity = 1;
+  $("skip").hidden = !host && !game.result;
+  $("skip").querySelector("span").textContent = team && !game.result ? "ข้ามทั้งทีม" : "ข้าม";
+}
+export const playing = () => !!advance;
+export const shot = () => current;
+export function playFilm(now, dt, waitForHost) {
+  if (waiting) return;
+  const frame = advance(dt);
+  if (!frame) {
+    if (!waitForHost) return true;
+    waiting = true;
+    $("waitingForHost").hidden = false;
+    $("shutter").style.opacity = 1;
+    display(null);
+    return;
+  }
+  current = frame;
+  display(frame.line);
+  $("shutter").style.opacity = frame.fade;
+  ambience(now,frame.walking,false,frame.danger || 0);
+}
