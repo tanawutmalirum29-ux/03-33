@@ -120,6 +120,9 @@ function stairCost(p,t,s) {
   // included. The path between them still uses real navigation/collision.
   return xy(p,{x:s.x,z:s.landing})+xy(t,{x:s.x,z:s.landing});
 }
+// The foot at depth -.85 and the stair region starting at -.77 must
+// overlap, or a short step can turn back toward the foot on every tick.
+const STAIR_ENTRY_RADIUS = .10;
 function nav(game,p,target,brain) {
   const powered=game.stage!=="search";
   const region = at => onStair(at)||stairs.find(s=>Math.abs(lane(s,at))<1.56&&depth(s,at)>-.77&&depth(s,at)<=TURN+.7);
@@ -145,13 +148,13 @@ function nav(game,p,target,brain) {
       brain.stair=s.id;
     }
     const start=foot(s,p.floor);
-    if(xy(p,start)<.075)return point(s,sideOf(p.floor),TURN);
+    if(xy(p,start)<STAIR_ENTRY_RADIUS)return point(s,sideOf(p.floor),TURN);
     return waypoint(p,start)||null;
   }
   brain.stair=null;
   if(destinationStair){
     const start=foot(destinationStair,p.floor);
-    if(xy(p,start)<.075)return flat(target);
+    if(xy(p,start)<STAIR_ENTRY_RADIUS)return flat(target);
     return waypoint(p,start)||null;
   }
   return waypoint(p,flat(target))||null;

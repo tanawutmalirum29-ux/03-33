@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { newGame, step, stateFor } from "../src/game.js";
 import { BOT_PROFILES } from "../src/human-bot.js";
 import { addItem, dropItem, wardCount } from "../src/inventory.js";
-import { stairs, sideOf, point } from "../src/stairs.js";
+import { stairs, sideOf, point, height, onStair } from "../src/stairs.js";
 
 const make=(seed,slots,options)=>{
   const original=Math.random;
@@ -101,6 +101,38 @@ test("a bot can recover an actual quest drop on the stairs and install its fuse"
   }
   assert(takenByBot,"the bot picked up the dropped item's original ID");
   assert(g.installed>=1,"the bot walked the fuse back to the real panel");
+});
+
+test("an easy bot just outside the stair region keeps moving onto either flight in both directions",()=>{
+  for (const stair of stairs) for (const floor of [2,3]) {
+    const g=make(9,[0,1],{ghostSlot:0,botSlots:[1],difficulty:"easy"});
+    const p=g.players[1];
+    // A 25 ms step used to alternate between two points outside the flight.
+    Object.assign(g,{installed:2,stage:floor===3?"water":"bells",
+      water:stair.id==="main"?[false,true]:[true,false]});
+    if(floor===2)g.order[0]=stair.id==="main"?301:312;
+    Object.assign(p,point(stair,sideOf(floor),-.773),{floor});
+    for(let n=0;n<40*8 && p.floor===floor;n++){
+      const old={...p};
+      step(g,{},.025);
+      assert(Math.hypot(p.x-old.x,p.z-old.z)<.15,"no teleport");
+      assert(Math.abs(height(p)-height(old))<.08,"continuous height");
+    }
+    assert.equal(p.floor,5-floor,stair.id+" stair should lead to the other floor");
+    assert.equal(onStair(p)?.id,stair.id);
+  }
+});
+
+test("before power is restored a survivor bot cannot use the locked fire stair",()=>{
+  const g=make(9,[0,1],{ghostSlot:0,botSlots:[1],difficulty:"easy"});
+  const p=g.players[1],fire=stairs.find(s=>s.id==="fire");
+  // Keep only the upstairs fuse outstanding with a bot on floor two.
+  for(const fuse of g.fuses)fuse.taken=Math.floor(fuse.room/100)===2;
+  Object.assign(p,point(fire,sideOf(2),-.773),{floor:2});
+  for(let n=0;n<40*20;n++){
+    step(g,{},.025);
+    assert.notEqual(onStair(p)?.id,"fire");
+  }
 });
 
 test("a guard bot uses its actual renewable stun before spending a talisman",()=>{
