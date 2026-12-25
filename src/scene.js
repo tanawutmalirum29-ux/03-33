@@ -1,3 +1,6 @@
+import { makeHuman, poseHuman } from "./human-models.js";
+import { makeGhostModel, poseGhost } from "./ghost-models.js";
+import { visualHuman } from "./actor-motion.js";
 import { powerLevel } from "./power.js";
 import { createStage } from "./staging.js";
 import { buildSecurity, cctvTexture } from "./security-models.js";
@@ -11,7 +14,7 @@ import { dark } from "./abilities.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
-import { walls, sides, wings } from "./floor.js";
+import { walls, sides, wings, distance, sight } from "./floor.js";
 import { buildWing, buildCrossings } from "./hall.js";
 import { closetThreat } from "./storage.js";
 import { buildProps } from "./props.js";
@@ -60,6 +63,7 @@ export function createScene(canvas) {
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
   const u = { lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  u.glowGain = { value: 1 };
   u.shadowPass = { value: -1 };
   u.blind = { value: 0 };
   u.pulse = { value: new T.Vector4() };
@@ -155,24 +159,57 @@ export function createScene(canvas) {
   spirit.visible = false;
   camera.add(spirit);
   scene.add(camera);
-  const ghost = makeGhost(materials);
+  // Lazy role rigs: a slot owns at most one human model; all shaders are shared.
+  // Keep the two narrative memory figures independent of playable models.
+  const ghost = new T.Group();
   scene.add(ghost);
-  const cap = new T.Group();
-  const hat = build(cap);
-  hat.box(-0.055,1.91,0.042,0.37,0.19,0.29,"plain",0xeee0cb,0,0.2);
-  hat.box(-0.057,1.91,0.195,0.042,0.12,0.01,"neon",0xc73119);
-  hat.box(-0.057,1.91,0.195,0.12,0.042,0.01,"neon",0xc73119);
-  hat.finish();
-  ghost.add(cap);
-  const embers = glow(ghost,0,1.52,0.32,0.93,1.24,0xff370f,0.62);
+  const variants = new Map();
+  let selectedGhost;
+  function selectGhost(type="warden") {
+    if (selectedGhost?.name === type) return selectedGhost;
+    vision.appearance(ghost,null);
+    if (selectedGhost) selectedGhost.visible=false;
+    if(!variants.has(type)) {
+      const obj=makeGhostModel(materials,type);
+      obj.name=type;ghost.add(obj);variants.set(type,obj);
+    }
+    selectedGhost=variants.get(type);selectedGhost.visible=true;
+    delete ghost.userData.mode;
+    return selectedGhost;
+  }
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
-  const friends = colors.map((color, slot) => {
-    const obj = makeFriend(materials, color, slot);
-    scene.add(obj);
+  const friends = colors.map(() => null);
+  // Geometry is private to the model; materials are shared across the entire world.
+  function releaseModel(obj) {
+    if(!obj)return;
+    const geometries=new Set();
+    obj.traverse(part=>{if(part.geometry)geometries.add(part.geometry);});
+    for(const geo of geometries)geo.dispose();
+    for(const mat of obj.userData.ownedMaterials || [])mat.dispose();
+    obj.removeFromParent();
+  }
+  function detailLevel(obj,range) {
+    if(!obj.userData.detail) {
+      const nodes=[];obj.traverse(node=>{
+        if(node.isGroup&&(node.name==="fingers"||node.name==="thumb"||node.name.startsWith("sparks.")))nodes.push(node);
+      });obj.userData.detail=nodes;
+    }
+    const close=range<9;
+    for(const node of obj.userData.detail)node.visible=close;
+  }
+  function friendAt(slot,job) {
+    const old=friends[slot];
+    if(old?.name===job)return old;
+    releaseModel(old);
+    const obj=makeHuman(materials,job,colors[slot]);
+    obj.name=job;scene.add(obj);friends[slot]=obj;
     return obj;
-  });
-  const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, cap, embers, wardGlow, friends, tex });
+  }
+  const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
+  for(const obj of memory){scene.add(obj);obj.visible=false;}
+  const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex });
+  let lastActorFrame;
   let filming = false;
   const dust = new T.BufferGeometry();
   const xyz = [];
@@ -203,9 +240,12 @@ export function createScene(canvas) {
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
+    const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
+    lastActorFrame=t;
     u.time.value = t;
     u.shadowPass.value = -1;
     if (shot) {
+      for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
       vision.update(null);
       spirit.visible = false;
@@ -273,27 +313,35 @@ export function createScene(canvas) {
       spirit.position.set((1 - approach) * 0.53, -0.055 + Math.sin(t * 2) * 0.009, -0.67 + 0.31 * approach);
       spirit.rotation.set(-0.14, -0.33 * (1 - approach), 0.26 * Math.sin(t * 1.5));
     }
-    const masked = g && vision.actor(ghost, game, self, g, true);
+    const model = selectGhost(g?.type || "warden");
+    const masked = g && self && vision.actor(ghost, game, self, g, true);
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
     }
-    cap.visible = g?.type === "doll";
-    embers.visible = g?.type === "blackout" && !masked;
-    ghost.position.set(g?.x ?? -0.1, (g ? height(g) : 0) + 0.033 + 0.046 * Math.sin(t * 2.3), g?.z ?? -5.86);
-    ghost.rotation.y = g?.yaw ?? 0.06;
+    ghost.position.set(g?.x ?? -0.1, g ? height(g) : 0, g?.z ?? -5.86);
+    ghost.rotation.set(0,g?.yaw ?? .06,0);
     wardGlow.visible = !!g?.stun && !masked;
-    ghost.rotation.z = 0.019 * Math.sin(t * 1.5);
-    ghost.rotation.x = g?.windup ? g.windup * 0.31 : 0;
-
-    for (const [i, obj] of friends.entries()) {
+    if(ghost.visible) {
+      detailLevel(model,self&&g?distance(self,g):0);
+      // Head tracks the actual visible victim, without changing AI or aim.
+      const victim=g?.victim!=null ? game.players[g.victim] : null;
+      const offset=victim && !victim.hidden && sight(g,victim) ?
+        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : 0;
+      poseGhost(model,{...g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch||0},dt,t);
+    }
+    for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];
-      const shadow = self && vision.actor(obj,game,self,p,false);
-      if (!self) obj.visible = false;
+      if (!p?.job || !self) {if(friends[i])friends[i].visible=false;continue;}
+      const obj=friendAt(i,p.job);
+      const shadow = vision.actor(obj,game,self,p,false);
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = p.yaw + PI;
-        obj.children.at(-1).visible = p.light && !shadow;
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=p.light&&!shadow;
+        const fear=g?.active&&!g.delay&&sight(p,g)?Math.max(0,1-distance(p,g)/6):0;
+        detailLevel(obj,distance(self,p));
+        poseHuman(obj,visualHuman(p,fear),dt,t);
       }
     }
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
@@ -314,28 +362,39 @@ export function createScene(canvas) {
     return true;
   }
 
-  // Photograph the actual models once, using the same renderer and hallway as the game.
+  // Use actual job/type portraits, not a generic old mesh per slot.
+  // Each temporary model is disposed after the one-time photograph.
   let portraits;
   function lobbyPortraits() {
     if (portraits) return portraits;
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
-    const models = [...friends, ghost];
     renderer.setSize(320, 400, false);
-    for (const obj of models) obj.visible = false;
+    renderer.setPixelRatio(1);
+    ghost.visible=false;
+    for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);
-    portraits = models.map((obj, i) => {
-      const spirit = obj === ghost;
-      const x = spirit ? 0.83 : -0.32;
-      lens.position.set(x, spirit ? 1.4 : 1.3, -0.95);
-      obj.position.set(x, 0, -2.57);
-      obj.rotation.set(0, spirit ? 0.08 : i % 2 ? -0.36 : 0.36, 0);
-      obj.visible = true;
-      u.lamp.value = spirit ? 0.42 : 0.58;
-      u.exposure.value = 1.14;
-      renderer.render(scene, lens);
-      obj.visible = false;
-      return canvas.toDataURL("image/webp", 0.94);
-    });
+    vision.update(null);
+    const take=(type,human)=>{
+      const obj=human?makeHuman(materials,type):makeGhostModel(materials,type);
+      scene.add(obj);
+      const center=human ? .96 : 1.15;
+      const z=human ? .35 : .80;
+      lens.position.set(0,center,z);
+      lens.lookAt(0,center,-2.55);
+      obj.position.set(0,0,-2.55);
+      obj.rotation.y=.15;
+      if(human)poseHuman(obj,{moving:0,light:true},1,.1);
+      else poseGhost(obj,{active:true,moving:0,type},1,.1);
+      u.lamp.value=.85;u.exposure.value=1.3;
+      renderer.render(scene,lens);
+      const url=canvas.toDataURL("image/webp",.9);
+      releaseModel(obj);
+      return url;
+    };
+    portraits = {
+      humans:Object.fromEntries(["runner","medic","blind","guard"].map(k=>[k,take(k,true)])),
+      ghosts:Object.fromEntries(["warden","doll","blackout"].map(k=>[k,take(k,false)])),
+    };
     render(performance.now(), null, 0, { exposure: 1.05 });
     return portraits;
   }
@@ -374,81 +433,7 @@ function makeClosetSpirit(mats) {
   return group;
 }
 
-function makeGhost(mats) {
-  const group = new T.Group();
-  const { part, ball, wire, finish } = builder(group, mats);
-  // Torn nightdress, sloped shoulders and long strands of hair.
-  const dress = new T.CylinderGeometry(0.155, 0.365, 1.25, 40, 8, true);
-  const pos = dress.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const a = Math.atan2(pos.getX(i), pos.getZ(i));
-    const ripple = 1 + 0.095 * Math.sin(a * 14 + pos.getY(i) * 0.51);
-    pos.setXYZ(
-      i,
-      pos.getX(i) * ripple,
-      pos.getY(i) + (pos.getY(i) < -0.61 ? random() * 0.155 : 0),
-      pos.getZ(i) * ripple * 0.71,
-    );
-  }
-  dress.computeVertexNormals();
-  part(dress, 0.016, 0.792, 0, "plaster", 0xa59e91);
-  ball(0, 1.45, 0, 0.218, 0.159, 0.136, "plaster", 0xaaa197);
-  for (const s of sides) {
-    wire(
-      [
-        [s * 0.17, 1.46, 0],
-        [s * 0.295, 1.16, -0.025],
-        [s * 0.329, 0.74, 0.105],
-      ],
-      0.043,
-      0x745b51,
-    );
-    ball(s * 0.325, 0.69, 0.113, 0.053, 0.11, 0.046, "plain", 0x59453b);
-    for (let k = 0; k < 4; k++)
-      wire(
-        [
-          [s * 0.32, 0.66, 0.105],
-          [s * (0.31 + k * 0.021), 0.57, 0.14],
-          [s * (0.3 + k * 0.024), 0.51 + random() * 0.04, 0.16],
-        ],
-        0.008,
-        0x503327,
-      );
-    ball(s * 0.114, 0.13, 0, 0.05, 0.148, 0.062, "plain", 0x564335);
-  }
-  ball(-0.035, 1.7, 0.083, 0.163, 0.228, 0.167, "plain", 0x100e0e, 0, 0.3);
-  ball(-0.05, 1.65, 0.166, 0.092, 0.132, 0.089, "plain", 0x534a49, 0, 0.32);
-  for (const s of sides) {
-    ball(-0.05 + s * 0.041, 1.66 + s * 0.013, 0.242, 0.029, 0.024, 0.017, "plain", 0x1b1012);
-    ball(-0.05 + s * 0.041, 1.66 + s * 0.013, 0.256, 0.009, 0.008, 0.006, "neon", 0xffc9a3);
-  }
-  for (let i = 0; i < 56; i++) {
-    const a = (i * PI * 2) / 56;
-    const x = 0.155 * Math.cos(a),
-      z = 0.168 * Math.sin(a);
-    const l = 0.97 + random() * 0.46;
-    // Part the hair slightly around the eyes.
-    let parting = x;
-    if (z > 0.08) {
-      if (x < -0.015) parting = Math.min(-0.116, x);
-      else if (x > 0.01) parting = Math.max(0.077, x);
-    }
-    wire(
-      [
-        [x * 0.32 - 0.07, 1.9, 0.1],
-        [parting - 0.043, 1.745, z + 0.105],
-        [x * 1.16 - 0.01, 1.49, z + 0.125],
-        [x * 1.28 - 0.036, l, z + 0.16],
-      ],
-      0.009 + random() * 0.014,
-      0x110e0d,
-    );
-  }
-  finish();
-  return group;
-}
-
-function makeFriend(mats, color, slot) {
+function makeMemoryFigure(mats, color, slot) {
   const group = new T.Group();
   const { ball, box, finish } = builder(group, mats);
   // The work lights, masks and packs come off for the memory at the exit.

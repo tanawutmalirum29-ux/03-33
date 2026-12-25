@@ -33,7 +33,7 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector(".occupied").hidden = !present;
     if (!present) continue;
     seat.querySelector(".seatNo").textContent = slot === null ? "AI" : "P" + (slot + 1);
-    seat.querySelector("img").src = ghost ? portraits.at(-1) : portraits[slot];
+    seat.querySelector("img").src = ghost ? portraits.ghosts[room.ghostType] : portraits.humans[room.careers[slot]];
     seat.querySelector(".you").hidden = me !== slot;
     seat.querySelector(".name svg").toggleAttribute("hidden", slot !== 0);
     seat.querySelector(".name span").textContent = slot === null ? "บอท" : "ผู้เล่น " + (slot + 1);

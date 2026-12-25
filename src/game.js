@@ -1,3 +1,4 @@
+import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { addItem, carrying, dropItem, spendWard, wardCount } from "./inventory.js";
@@ -28,7 +29,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
         ...spawn(slot), floor: 3,
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
         yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, items: [],
-        camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
+        motion: 0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
       };
   }
   const game = {
@@ -37,7 +38,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
     ghost: {
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
-      catches: 0, x: 0, z: -18.5, yaw: 0,
+      catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
       frozen: false, active: false, delay: 0, stun: 0,
       routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null,
     },
@@ -136,6 +137,8 @@ function haunt(game, inputs, dt) {
   if (victim && (g.windup += dt) >= RULES.windup) {
     const [slot, target] = victim;
     target.hits++;
+    animate(target,"caught");
+    target.motion=0;
     g.catches++;
     // Preserve the last contact for the film before the regular respawn.
     if (game.seconds <= RULES.penalty + dt)
@@ -161,26 +164,37 @@ export function step(game, inputs, dt) {
   for (const [slot, player] of Object.entries(game.players)) {
     player.shield = Math.max(0, player.shield - dt);
     player.running = false;
+    player.motion=0;
+    tickAnimation(player,dt);
     const input = inputs[slot];
     tickPower(player, dt);
-    if (updateCamera(game, player, input) || updateHiding(player, input, dt) || !input) continue;
+    const previousCamera=player.camera, previousHidden=player.hidden;
+    if (updateCamera(game, player, input) || updateHiding(player, input, dt) || !input) {
+      if(previousCamera!=null&&player.camera==null)animate(player,"stopCamera");
+      if(previousHidden&&!player.hidden)animate(player,"leave");
+      continue;
+    }
     input.channel = false;
     if (input.skill) {
       input.skill = false;
+      const oldPower=player.power;
       activate(game, player);
+      if(player.power>oldPower)animate(player,"skill");
     }
     Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: input.light && carrying(player, "light") });
     const { x, z } = player;
     move(game, player, input, dt);
+    player.motion=Math.hypot(player.x-x,player.z-z)/Math.max(dt,.0001);
     player.running = !(player.job === "runner" && player.power) && !!input.run && (x !== player.x || z !== player.z);
     if (input.drop) {
-      dropItem(game, player, input.drop);
+      if(dropItem(game, player, input.drop))animate(player,"drop");
       input.drop = input.use = input.ward = false;
     }
     if (input.ward) {
       const requested = input.ward;
       input.ward = false;
       if (canWard(player, game.ghost) && spendWard(player, requested)) {
+        animate(player,"ward");
         game.ghost.stun = RULES.wardTime;
         game.ghost.trail = game.ghost.search = null;
       }
@@ -196,7 +210,9 @@ export function step(game, inputs, dt) {
       }
     }
   }
+  const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
+  game.ghost.motion=game.ghost.delay||game.ghost.frozen||game.ghost.stun ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0) game.result = "lost";
 }

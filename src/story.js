@@ -1,3 +1,4 @@
+import { animate } from "./actor-motion.js";
 import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import { notes, stages } from "./narration.js";
 export { notes, stages, chapters } from "./narration.js";
@@ -242,7 +243,8 @@ function sceneryAction(game, player) {
 export function interact(game, player, request = true) {
   const action = actionAt(game, player);
   // A late pickup request cannot take another object or trigger a nearby door.
-  if (!action || (request !== true && request !== action.id)) return;
+  if (!action || action.kind==="locked" || (request !== true && request !== action.id)) return;
+  animate(player,action.kind);
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {
     case "camera":

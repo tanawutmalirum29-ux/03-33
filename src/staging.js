@@ -117,7 +117,7 @@ function handset(build, glow) {
   return { phone, display, halo, showCall };
 }
 
-export function createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, cap, embers, wardGlow, friends, tex }) {
+export function createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends, tex }) {
   const outside = exterior(build,sign,glow);
   const { phone, display, halo, showCall } = handset(build,glow);
   const light = new T.Group();
@@ -128,7 +128,7 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
   scene.add(outside,phone,light);
 
   // Reuse the two long-haired player meshes as figures in the memory.
-  const family = [friends[1], friends[3]];
+  const family = friends;
   const footprint = new T.PlaneGeometry(1.2,2.7);
   const shadows = family.map(() => {
     const shadow = new T.Mesh(footprint, new T.MeshBasicMaterial({
@@ -178,6 +178,7 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
     for (const { leaf } of rig.doors) leaf.rotation.y = 0;
     for (const shadow of shadows) shadow.visible = false;
     for (const obj of family) {
+      obj.visible=false;
       obj.getObjectByName("gear").visible = true;
       obj.scale.setScalar(1);
       obj.rotation.set(0,0,0);
@@ -269,8 +270,8 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
     ghost.visible = action === "caught";
     if (ghost.visible) {
       vision.appearance(ghost,null);
-      cap.visible = game.ghost.type === "doll";
-      embers.visible = game.ghost.type === "blackout";
+      const model=selectGhost(game.ghost.type);
+      poseGhost(model,{...game.ghost,active:true,delay:0,frozen:false,stun:0,windup:.65*p,moving:0},.08,t);
       wardGlow.visible = false;
       const dist = 1.1 - .48*ease(t/2.6);
       const angle = frame.angle;

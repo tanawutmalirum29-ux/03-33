@@ -135,7 +135,7 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored, blind, shadowPass;
+      uniform float mode, lamp, power, time, exposure, restored, blind, shadowPass, glowGain;
       uniform vec4 pulse;
       varying vec3 pos, norm, color, eye;
       varying float lower;
@@ -190,7 +190,7 @@ export function surface(map, mode, uniforms) {
           float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
           result = result*.70 + (tint*.55*smear*energized+vec3(.68,.031,.011)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
         }
-        if(mode == 4.) result = tex;
+        if(mode == 4.) result = tex*glowGain;
         float mist = 1. - exp(-.0028*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
         // A passing shadow across nearby surfaces, never a second actor.
