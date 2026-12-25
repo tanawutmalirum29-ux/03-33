@@ -2,10 +2,56 @@
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#080e0e">
   <title>03:33 — หอพักต้องห้าม</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1110'/%3E%3Cpath d='M6 6H24V26H6M12 16H24' stroke='%23ff523d' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+  <!-- Apply before the stylesheet or game bundle can finish downloading. -->
+  <style>
+    html, body {
+      margin: 0; width: 100%; height: 100%; overflow: hidden;
+      overscroll-behavior: none; touch-action: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+    }
+    *, *::before, *::after {
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    }
+    dialog { touch-action: pan-y; overscroll-behavior: contain; }
+    button, input, select { touch-action: manipulation; }
+    input[type="range"] { touch-action: none; }
+    #code { font-size: 16px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  </style>
+  <script>
+    (() => {
+      const options = { capture: true, passive: false };
+      const cancel = (event) => { if (event.cancelable) event.preventDefault(); };
+      // Safari can ignore viewport zoom restrictions. Stop browser gestures
+      // without stopping pointer events used by the joystick and camera.
+      for (const name of ["gesturestart", "gesturechange", "gestureend"]) {
+        document.addEventListener(name, cancel, options);
+      }
+      document.addEventListener("touchmove", (event) => {
+        if (event.touches.length > 1) cancel(event);
+      }, options);
+      document.addEventListener("wheel", (event) => {
+        if (event.ctrlKey || event.metaKey) cancel(event);
+      }, options);
+      document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && ["+", "-", "=", "0", "Add", "Subtract"].includes(event.key)) cancel(event);
+      }, options);
+      const editable = (event) => event.target?.closest?.("#code");
+      for (const name of ["contextmenu", "selectstart", "dragstart"]) {
+        document.addEventListener(name, (event) => {
+          if (!editable(event)) cancel(event);
+        }, options);
+      }
+      document.addEventListener("dblclick", (event) => {
+        if (!editable(event)) cancel(event);
+      }, options);
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <script defer src="game.js"></script>
 </head>
