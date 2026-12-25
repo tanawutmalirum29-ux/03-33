@@ -45,3 +45,18 @@ test("resume uses actual canvas geometry, skips hidden/zero size, and repairs wi
   canvas.width=300;canvas.height=150;
   assert(sync(true));assert.equal(sizes.length,4);
 });
+
+test("portrait fallback keeps the projection and touch axes in landscape", async () => {
+  const { logicalDelta, enterLandscape } = await import("../src/landscape.js");
+  assert.deepEqual(logicalDelta(22, -9, false), [22, -9]);
+  assert.deepEqual(logicalDelta(22, -9, true), [-9, -22]);
+  const canvas = { getBoundingClientRect: () => ({ width: 390, height: 844 }) };
+  const camera = { updateProjectionMatrix() {} };
+  const sync = createViewportSync(canvas, { setSize() {} }, camera, () => false, () => true);
+  sync();
+  assert.equal(camera.aspect, 844 / 390);
+  const calls = [];
+  await enterLandscape({ ownerDocument: {}, async requestFullscreen() { calls.push("full"); } },
+    { async lock(mode) { calls.push(mode); throw Error("unsupported"); } });
+  assert.deepEqual(calls, ["full", "landscape"]);
+});

@@ -1,7 +1,10 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
-import { walls, rows, sides } from "./game.js";
+import { walls, sides, wings } from "./floor.js";
+import { buildWing, buildCrossings } from "./hall.js";
+import { closetThreat } from "./storage.js";
+import { buildProps } from "./props.js";
 import { drawSignText } from "./sign-text.js";
 import { createViewportSync } from "./viewport.js";
 
@@ -46,7 +49,7 @@ export function createScene(canvas) {
   scene.background = new T.Color(0x101d1e);
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 36);
   camera.rotation.order = "YXZ";
-  const u = { lamp: { value: 0 }, time: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  const u = { lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   const tex = surfaces();
   const materials = {};
   for (const [name, mode] of Object.entries({ plain: 0, wall: 1, tile: 2, plaster: 3, wood: 0, neon: 4 })) {
@@ -69,7 +72,7 @@ export function createScene(canvas) {
     return obj;
   }
 
-  const { part, box, wire, finish } = builder(scene, materials);
+  const architecture = builder(scene, materials);
   const sign = (text, background, color, lit = false) =>
     surface(
       texture(256, 96, (c) => {
@@ -85,168 +88,27 @@ export function createScene(canvas) {
       u,
     );
 
-  // Corridor, doorways and windows
-  for (const w of walls) box(w.x, 1.675, w.z, w.w, 3.35, w.d, "wall");
-  box(0, -0.05, -9, 14.4, 0.1, 23, "tile");
-  box(0, 3.4, -9, 14.4, 0.1, 23, "plaster");
-  for (const z of [1.5, -5.5, -12.5, -19.35]) {
-    box(0, 3.21, z, 3.7, 0.28, 0.26, "wall");
-    box(0, 3.034, z, 0.36, 0.078, 1.85, "plain", 0x323633);
-    for (const x of [-0.09, 0.09]) box(x, 2.974, z, 0.063, 0.05, 1.67, "neon", 0xceffff);
-    glow(scene, 0, 2.93, z + 0.45, 2.3, 1.24, 0x96fcff, 0.48);
-    for (const side of sides) {
-      box(side * 1.735, 1.5, z, 0.17, 3, 0.32, "wall");
-      box(side * 1.67, 0.07, z, 0.15, 0.14, 0.36, "plain", 0x31352f);
-    }
-  }
-  for (const side of sides) {
-    for (const x of [1.29, 1.45, 1.59]) {
-      part(
-        new T.CylinderGeometry(0.044, 0.044, 21.6, 9),
-        side * x,
-        2.94,
-        -8.65,
-        "plain",
-        x > 1.4 ? 0x56534b : 0x784633,
-        0,
-        0,
-        PI / 2,
-      );
-    }
-    for (let z = -18; z <= 2; z += 2) box(side * 1.49, 2.885, z, 0.64, 0.033, 0.055, "plain", 0x2d3330);
-    for (const [n, z] of rows.entries()) {
-      const a = side * 1.9;
-      box(a, 2.93, z, 0.2, 0.86, 1.6, "wall");
-      for (const e of sides) {
-        box(a, 1.25, z + 0.8 * e, 0.36, 2.5, 0.115, "wood", 0x735f53);
-        box(a, 1.24, z + 0.75 * e, 0.28, 2.48, 0.03, "plain", 0x171b19);
-      }
-      box(a, 2.51, z, 0.36, 0.14, 1.72, "wood", 0x735f53);
-      // Inner face of the half-open door
-      box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
-      box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
-      const number = 301 + n * 2 + (side > 0 ? 1 : 0);
-      const plate = sign(String(number), "#251f1b", "#ffe4af");
-      box(side * 1.76, 1.77, z + 1.16, 0.065, 0.22, 0.58, "plain", 0x35251b);
-      part(new T.PlaneGeometry(0.54, 0.2), side * 1.72, 1.77, z + 1.16, plate, 0xffffff, (-side * PI) / 2);
-      box(side * 1.75, 1.26, z + 1.07, 0.11, 0.16, 0.09, "plain", 0x8a8c7e);
-      if (side === 1 && n !== 1) {
-        box(1.72, 2.32, z + 1.25, 0.2, 0.3, 0.23, "plain", 0x382520);
-        box(1.59, 2.32, z + 1.25, 0.1, 0.21, 0.16, "neon", 0xff3c19);
-        glow(scene, 1.45, 2.32, z + 1.3, 1.8, 1.92, 0xff200d, 0.85);
-      }
-      // Bed, table and barred window
-      const x = side * 6.14;
-      box(x, 0.45, z, 1, 0.9, 1.5, "wood", 0xbeb19a);
-      box(x, 0.93, z, 1.1, 0.07, 1.6, "wood");
-      for (const y of [0.26, 0.62]) {
-        box(x - side * 0.5, y, z, 0.06, 0.32, 1.36, "wood");
-        box(x - side * 0.56, y, z, 0.075, 0.05, 0.25, "plain", 0x30261c);
-      }
-      box(side * 5.56, 0.24, z + 2, 2.72, 0.44, 1.36, "wood", 0x776956);
-      box(side * 5.56, 0.55, z + 2, 2.72, 0.24, 1.36, "plaster", 0xf8ece0);
-      box(side * 6.44, 0.76, z + 2, 0.51, 0.2, 1.08, "plain", 0xbcb4a3);
-      box(side * 4.98, 0.68, z + 2, 1.46, 0.08, 1.4, "plaster", n === 1 ? 0x834d47 : 0x4e7067);
-      box(side * 6.96, 1.96, z, 0.06, 1.92, 2.9, "neon", 0x315973);
-      for (let k = -4; k <= 4; k++) box(side * 6.88, 1.95, z + k * 0.35, 0.08, 2, 0.04, "plain", 0x151817);
-      for (const y of [1, 1.98, 2.92]) box(side * 6.88, y, z, 0.15, 0.07, 2.97, "plain", 0x201a16);
-      for (const e of sides)
-        for (let k = 0; k < 6; k++) {
-          box(
-            side * (6.73 + 0.052 * (k % 2)),
-            1.76,
-            z + e * (1.42 - k * 0.1),
-            0.08,
-            2.56 + random() * 0.1,
-            0.14,
-            "wood",
-            0x838f82,
-          );
-        }
-      box(side * 3.4, 1.03, z - 3.1, 1.65, 2.06, 0.52, "wood", 0x978373);
-      for (const delta of [-0.4, 0.4])
-        box(side * 3.4 + delta, 1.08, z - 2.81, 0.76, 1.9, 0.05, "wood", 0xb5a187);
-    }
-  }
-  const notice = sign("ชั้น 3", "#34372d", "#ffe9bc");
-  for (const z of [-4.8, -11.8]) {
-    part(new T.PlaneGeometry(0.8, 0.34), 1.78, 1.81, z, notice, 0xffffff, -PI / 2);
-    box(1.65, 1.18, z, 0.26, 0.65, 0.51, "plain", 0x7f2013);
-    box(1.49, 1.21, z, 0.06, 0.42, 0.35, "plain", 0x222621);
-    box(1.455, 1.24, z, 0.025, 0.28, 0.21, "plain", 0xbc3927);
-  }
-  for (const z of [-4.8, -11.8, -18]) {
-    wire(
-      [
-        [-1.55, 2.91, z],
-        [0.2, 2.49, z + 0.29],
-        [1.45, 2.92, z],
-      ],
-      0.018,
-      0x100f0d,
-    );
-    wire(
-      [
-        [-1.61, 2.96, z + 0.08],
-        [-0.58, 2.56, z + 0.18],
-        [1.48, 2.92, z + 0.05],
-      ],
-      0.013,
-      0x151613,
-    );
-  }
-  wire(
-    [
-      [-1.58, 2.91, -1.8],
-      [-1.64, 1.64, -3.2],
-      [-1.75, 0.09, -4.3],
-      [-0.67, 0.025, -4.8],
-      [1.6, 0.03, -4.3],
-      [1.64, 1.17, -4.8],
-    ],
-    0.021,
-    0x151514,
-  );
-  for (let i = 0; i < 57; i++) {
-    box(
-      (random() - 0.5) * 3.42,
-      0.009 + random() * 0.008,
-      1 - random() * 20,
-      0.1 + random() * 0.18,
-      0.009,
-      0.28,
-      "plain",
-      i % 3 ? 0xb6b3a0 : 0x594839,
-      random() * PI,
-    );
-  }
-  for (const z of [2.2, -19.49]) {
-    const dir = z > 0 ? -1 : 1;
-    for (const side of sides) {
-      box(side * 0.58, 1.24, z + dir * 0.06, 1.138, 2.48, 0.1, "plain", z > 0 ? 0x30544c : 0x272c2c);
-      box(side * 0.53, 1.85, z + dir * 0.14, 0.42, 0.55, 0.064, "plain", 0x101914);
-      box(side * 0.54, 1.01, z + dir * 0.17, 0.84, 0.068, 0.13, "plain", 0xa09780);
-    }
-    const plate =
-      z > 0 ? sign("ทางออก", "#00663b", "#daffd0", true) : sign("ปิด", "#78100b", "#ffb48c", true);
-    part(new T.PlaneGeometry(1.14, 0.4), 0, 2.72, z + dir * 0.13, plate, 0xffffff, z > 0 ? PI : 0);
-    glow(scene, 0, 2.65, z + dir * 0.19, 2.15, 1.6, z > 0 ? 0x37ff91 : 0xff4d23, 0.31);
-  }
-  finish();
-
-  const fuses = rows.map(() => {
+  for (const w of walls) architecture.box(w.x, 1.675, w.z, w.w, 3.35, w.d, "wall");
+  architecture.box(7.1, -0.05, -9, 28.6, 0.1, 29, "tile");
+  architecture.box(7.1, 3.4, -9, 28.6, 0.1, 29, "plaster");
+  for (const wing of wings) {
     const group = new T.Group();
-    const b = builder(group, materials);
-    b.box(0, 0, 0, 0.14, 0.39, 0.14, "neon", 0xffc044);
-    for (const y of [-0.19, 0.19]) b.box(0, y, 0, 0.18, 0.09, 0.18, "plain", 0xe2ae45);
-    b.box(0, 0, 0, 0.152, 0.23, 0.152, "neon", 0xffef9a);
-    glow(group, 0, 0, 0, 1.28, 1.28, 0xffae2a, 0.7);
-    b.finish();
+    group.position.x = wing;
     scene.add(group);
-    return group;
-  });
+    buildWing(wing, group, builder(group, materials), glow, sign);
+  }
+  buildCrossings(scene, architecture, glow, sign);
+  architecture.finish();
+  const updateProps = buildProps(scene, (group) => builder(group, materials), glow, sign);
+  // Only the occupant sees the spirit, at arm's length inside the wardrobe.
+  const spirit = makeClosetSpirit({ ...materials, porcelain: surface(tex.plaster, 4, u) });
+  spirit.visible = false;
+  camera.add(spirit);
+  scene.add(camera);
   const ghost = makeGhost(materials);
   scene.add(ghost);
+  const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
+  wardGlow.visible = false;
   const friends = colors.map((color, slot) => {
     const obj = makeFriend(materials, color, slot);
     scene.add(obj);
@@ -254,12 +116,13 @@ export function createScene(canvas) {
   });
   const dust = new T.BufferGeometry();
   const xyz = [];
-  for (let i = 0; i < 480; i++) xyz.push(random() * 3.6 - 1.8, random() * 3.3, 2 - random() * 21);
+  for (const x of wings) for (let i = 0; i < 440; i++) xyz.push(x + random() * 3.6 - 1.8, random() * 3.3, 4 - random() * 26);
   dust.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
   const motes = new T.Points(
     dust,
     new T.PointsMaterial({
       color: 0xc3eee4,
+      map: tex.glow,
       size: 0.013,
       transparent: true,
       opacity: 0.27,
@@ -269,7 +132,8 @@ export function createScene(canvas) {
   scene.add(motes);
 
   let lowQuality = false;
-  const syncViewport = createViewportSync(canvas, renderer, camera, () => document.hidden);
+  const syncViewport = createViewportSync(canvas, renderer, camera, () => document.hidden,
+    () => document.documentElement.classList.contains("turned"));
   function resize(low) {
     lowQuality = low;
     return syncViewport(lowQuality);
@@ -284,8 +148,9 @@ export function createScene(canvas) {
     const hunting = g?.slot === me;
     const self = hunting ? g : game?.players[me];
     u.exposure.value = view.exposure * (hunting ? 1.55 : 1);
-    u.lamp.value = self && !hunting && view.light ? 1 : 0;
+    u.lamp.value = self && !self.hidden && !hunting && view.light ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
+    u.restored.value = game && game.stage !== "search" ? 1 : 0;
     if (self) {
       camera.position.set(self.x, 1.57 + 0.029 * Math.sin(view.bob), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
@@ -298,21 +163,23 @@ export function createScene(canvas) {
         "YXZ",
       );
     }
+    const threat = closetThreat(self);
+    spirit.visible = threat > 0;
+    if (spirit.visible) {
+      const approach = 1 - (1 - threat) ** 2;
+      spirit.position.set((1 - approach) * 0.53, -0.055 + Math.sin(t * 2) * 0.009, -0.67 + 0.31 * approach);
+      spirit.rotation.set(-0.14, -0.33 * (1 - approach), 0.26 * Math.sin(t * 1.5));
+    }
     ghost.visible = !g || (!hunting && g.active && g.delay === 0);
     ghost.position.set(g?.x ?? -0.1, 0.033 + 0.046 * Math.sin(t * 2.3), g?.z ?? -5.86);
     ghost.rotation.y = g?.yaw ?? 0.06;
+    wardGlow.visible = !!g?.stun;
     ghost.rotation.z = 0.019 * Math.sin(t * 1.5);
-    for (const [i, f] of fuses.entries()) {
-      const fuse = game?.fuses[i];
-      f.visible = !!fuse && !fuse.taken;
-      if (f.visible) {
-        f.position.set(fuse.x, 1.36 + 0.065 * Math.sin(3 * t), fuse.z);
-        f.rotation.y = t * 1.8;
-      }
-    }
+    ghost.rotation.x = g?.windup ? g.windup * 0.31 : 0;
+    updateProps(game, t, hunting);
     for (const [i, obj] of friends.entries()) {
       const p = game?.players[i];
-      obj.visible = !!p && i !== me;
+      obj.visible = !!p && !p.hidden && i !== me;
       if (obj.visible) {
         obj.position.set(p.x, 0, p.z);
         obj.rotation.y = p.yaw + PI;
@@ -331,7 +198,8 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 36);
     const models = [...friends, ghost];
     renderer.setSize(320, 400, false);
-    for (const obj of [...models, ...fuses]) obj.visible = false;
+    for (const obj of models) obj.visible = false;
+    updateProps(null, 0);
     portraits = models.map((obj, i) => {
       const spirit = obj === ghost;
       const x = spirit ? 0.83 : -0.32;
@@ -349,6 +217,38 @@ export function createScene(canvas) {
     return portraits;
   }
   return { resize, render, lobbyPortraits };
+}
+
+// A cracked, elongated porcelain mask with black sockets and hooked fingers.
+// This is a local encounter and has no position in the hallway simulation.
+function makeClosetSpirit(mats) {
+  const group = new T.Group();
+  const { ball, wire, finish } = builder(group, mats);
+  ball(0, 0.014, -0.042, 0.147, 0.203, 0.117, "plain", 0x120d0e);
+  ball(0, 0.012, 0.001, 0.115, 0.163, 0.097, "porcelain", 0xe3dcc9);
+  ball(0, -0.069, 0.011, 0.083, 0.119, 0.073, "porcelain", 0xc2b29a);
+  ball(0, -0.09, 0.078, 0.038, 0.065, 0.02, "plain", 0x1c0708);
+  ball(0, -0.009, 0.096, 0.013, 0.029, 0.012, "porcelain", 0x998477);
+  for (const s of sides) {
+    ball(0.048 * s, 0.042, 0.088, 0.038, 0.029, 0.016, "plain", 0x0c080a, 0, s * 0.21);
+    ball(0.044 * s, 0.039, 0.104, 0.005, 0.006, 0.003, "neon", 0xffd499);
+    for (let i = 0; i < 4; i++) {
+      const x = s * (0.03 + 0.009 * i);
+      wire([[x, 0.03, 0.097], [x, 0.001, 0.095], [x * 1.24, -0.027 - i * 0.007, 0.082]], 0.0024, 0x280b08);
+      const dx = s * (0.16 + i * 0.024);
+      wire([[dx, -0.26, 0], [dx * 1.08, -0.08, 0.018], [dx * 0.87, 0.014 - i * 0.012, 0.045],
+        [dx * 0.78, -0.009 - i * 0.012, 0.083]], 0.01, 0xa6a184);
+    }
+    for (let i = 0; i < 15; i++) {
+      const x = s * (0.088 + random() * 0.062);
+      wire([[s * 0.01, 0.194, -0.021], [x * 0.83, 0.133, 0.073], [x, 0.025, 0.081],
+        [x * 0.87, -0.25 - random() * 0.2, 0.044]], 0.005, 0x161113);
+    }
+  }
+  wire([[0.02, 0.147, 0.059], [-0.004, 0.119, 0.078], [0.019, 0.094, 0.087],
+    [-0.022, 0.065, 0.096], [-0.014, 0.046, 0.098]], 0.002, 0x221211);
+  finish();
+  return group;
 }
 
 function makeGhost(mats) {

@@ -1,0 +1,159 @@
+import { containerAt, opened, storageFor, useStorage } from "./storage.js";
+import { bells, desk, distance, exit, panel, radio, rows, sight } from "./floor.js";
+
+export const items = ["ไฟฉาย", "ฟิวส์", "กุญแจ", "เทปเสียง", "ยันต์"];
+export const notes = [
+  "แม่บอกให้หนีลงบันได ถ้าได้ยินกริ่งสามห้องดังต่อกัน แปลว่าแม่อยู่ที่ตู้ไฟ",
+  "มีคนเอาโซ่คล้องประตูหนีไฟอีกแล้ว แม่แอบอัดเสียงคนสั่งไว้ในเทปของหนู",
+  "ถ้าใครเจอสมุดเล่มนี้ ช่วยบอกคนข้างล่างที แม่กลับขึ้นมาปลุกทุกห้อง แม่ไม่ได้ทิ้งเรา",
+];
+export const chapters = [
+  ["03:33 · คืนครบรอบสิบปี", "สายจากห้อง 312 ดังขึ้นทั้งที่หอถูกปิดตาย “ช่วยเปิดเทปให้แม่ฟังที” แล้วไฟทั้งชั้นก็ดับลง"],
+  ["01 · ตู้ไฟ", "ไฟติดแล้ว กริ่งที่เคยใช้ปลุกเด็กหอส่งเสียงทีละห้อง กดกริ่งตามลำดับเพื่อเปิดกล่องกุญแจ ระวังผีจะได้ยินด้วย"],
+  ["02 · เสียงกริ่ง", "หลังเสียงกริ่งที่สาม ได้ยินผู้หญิงนับเลขห้อง เธอหยุดนับที่ 311 แล้วร้องเรียกลูก"],
+  ["ป้ายกุญแจ", "“312 · เมย์ ลูกแม่บ้าน” ด้านหลังมีรอยเล็บขีดคำว่า อย่าลืมเปิดเสียงตามสาย"],
+  ["ตลับเทปของเมย์", "บนฉลากมีวันที่เกิดไฟไหม้ ใต้วันที่เขียนว่า “ถ้าวันหนึ่งหนูออกไปไม่ได้ ให้ทุกคนรู้ว่าใครสั่งล็อกประตู”"],
+  ["03 · เสียงตามสาย", "เสียงเจ้าของหอสั่งให้ล่ามโซ่กันเด็กหนีเที่ยว ตามด้วยเสียงแม่บ้านทุบประตูเรียกลูก กลอนทางออกดีดออกเอง"],
+];
+export const stages = ["search", "bells", "key", "case", "radio", "exit"];
+export const fuseCount = (game) => game.fuses.filter((f) => f.taken).length;
+export const noteCount = (game) => game.notes.filter(Boolean).length;
+export const noteDesk = (game, i) => desk(301 + 2 * i + Number(game.fuses[i].x < 0));
+export const wardDesk = (game) => desk(game.keyRoom === 307 ? 309 : 307);
+
+export function story() {
+  const order = [...bells];
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return {
+    stage: "search",
+    fuses: rows.map((z) => ({ x: Math.random() < 0.5 ? -6.14 : 6.14, z, taken: false })),
+    notes: rows.map(() => false),
+    order, rung: 0, mistakes: 0,
+    keyRoom: Math.random() < 0.5 ? 307 : 309,
+    wardTaken: false,
+  };
+}
+
+// Quest items belong to the whole team. The headlamp and ward are personal.
+export function inventory(game, player) {
+  return [1, game.stage === "search" ? fuseCount(game) : 0,
+    Number(game.stage === "case"), Number(game.stage === "radio"), player.wards];
+}
+
+export function mission(game) {
+  const n = fuseCount(game);
+  switch (game.stage) {
+    case "search":
+      if (n === 3) return { title: "01  คืนไฟให้หอ", hint: "ใส่ฟิวส์ที่ตู้ไฟทางเชื่อมเหนือ", target: "panel" };
+      return { title: "01  ฟิวส์ " + n + " / 3", hint: "ค้นลิ้นชักและตู้ 301–306", target: "fuses" };
+    case "bells":
+      return { title: "02  กริ่ง " + game.rung + " / 3", hint: "กดตามลำดับ " + game.order.slice(game.rung).join(" → "), target: game.order[game.rung] };
+    case "key":
+      return { title: "02  ตามหากุญแจ", hint: "ค้นกุญแจในห้อง " + game.keyRoom, target: game.keyRoom };
+    case "case":
+      return { title: "02  เทปของเมย์", hint: "ไขกล่องบนโต๊ะห้อง 312", target: 312 };
+    case "radio":
+      return { title: "03  เสียงตามสาย", hint: "เปิดเทปที่ทางเชื่อมใต้", target: "radio" };
+    case "exit":
+      return { title: "03  ประตูเปิดแล้ว", hint: "หนีทางประตูเขียวใกล้ 301", target: "exit" };
+  }
+}
+
+export function ending(game) {
+  return noteCount(game) === notes.length
+    ? ["ปลายสายที่เงียบลง", "คุณพาบันทึกทั้งสามหน้าของเมย์ออกมาพ้นประตู แม่บ้านหยุดตรงบันได “แม่ได้ยินแล้วลูก” นาฬิกาบนผนังเดินต่อเป็นครั้งแรกในรอบสิบปี"]
+    : ["สายที่ไม่ได้รับ", "คุณหนีออกมาได้ แต่พอถึงบ้าน โทรศัพท์ก็ดังขึ้นอีกครั้ง สายจากห้อง 312 ยังรอให้อ่านบันทึกของเมย์ครบทั้งสามหน้า"];
+}
+
+// The same context drives the visible prompt, suggested slot and host action.
+export function actionAt(game, player) {
+  const near = (p) => distance(p, player) < 2.1 && sight(player, p);
+  if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
+  const locked = (text) => ({ kind: "locked", text });
+  const { stage } = game;
+  if (near(panel) && stage === "search")
+    return fuseCount(game) === 3 ? { kind: "panel", item: 1, text: "ใส่ฟิวส์ทั้ง 3 ชิ้น" } : locked("ตู้ไฟต้องใช้ฟิวส์ 3 ชิ้น");
+  if (near(radio) && stage !== "exit")
+    return stage === "radio" ? { kind: "radio", item: 3, text: "เปิดเทปเสียงตามสาย" } : locked("เครื่องกระจายเสียงต้องใช้เทป");
+  if (near(exit)) return stage === "exit" ? { kind: "escape", text: "เปิดประตูหนีไฟ" } : locked("ประตูล็อกอยู่ ต้องเปิดเทป");
+  const container = containerAt(game, player);
+  if (!container || container.kind) return container;
+  const { number, type } = container;
+  // Look down to reach the drawer underneath a bell or the locked tape box.
+  if (type === "drawers" && player.pitch > -0.43) {
+    if (number === 312 && !["radio", "exit"].includes(stage))
+      return stage === "case" ? { kind: "case", item: 2, text: "ไขกล่องแล้วหยิบเทป" } : locked("กล่องล็อกอยู่ ต้องใช้กุญแจ");
+    if (bells.includes(number) && (stage === "search" || stage === "bells")) {
+      if (stage === "search") return locked("กริ่งไม่มีไฟ");
+      if (game.order.indexOf(number) < game.rung) return locked("กริ่งนี้ดังแล้ว");
+      return { kind: "bell", room: number, text: "กดกริ่งห้อง " + number };
+    }
+  }
+  const open = opened(game, type, number);
+  const name = type === "drawers" ? "ลิ้นชัก" : "ตู้เก็บของ";
+  if (type === storageFor(number)) {
+    if (number === game.keyRoom && ["search", "bells"].includes(stage)) return locked("กดกริ่งให้ครบก่อน");
+    if (open) {
+      if (number <= 306) {
+        const i = Math.floor((number - 301) / 2);
+        if (noteDesk(game, i).number === number) {
+          if (!game.notes[i]) return { kind: "note", i, text: "อ่านบันทึกของเมย์" };
+        } else if (!game.fuses[i].taken) return { kind: "fuse", i, text: "เก็บฟิวส์" };
+      }
+      if (!game.wardTaken && number === wardDesk(game).number) return { kind: "ward", text: "เก็บยันต์สำรอง" };
+      if (number === game.keyRoom && stage === "key") return { kind: "key", text: "เก็บกุญแจ" };
+    }
+  }
+  const hint = type === "drawers" && storageFor(number) === "cupboards" && !opened(game, "cupboards", number)
+    ? "ลองดูตู้ป้ายทอง" : "ว่าง";
+  return { kind: "toggle", type, number, text: open ? "ปิด" + name + " · " + hint : "เปิด" + name };
+}
+
+export function interact(game, player) {
+  const action = actionAt(game, player);
+  if (!action) return;
+  switch (action.kind) {
+    case "toggle":
+    case "hide":
+      useStorage(game, player, action);
+      break;
+    case "fuse":
+      game.fuses[action.i].taken = true;
+      break;
+    case "note":
+      game.notes[action.i] = true;
+      break;
+    case "ward":
+      game.wardTaken = true;
+      player.wards++;
+      break;
+    case "panel":
+      game.stage = "bells";
+      break;
+    case "bell":
+      // The chime carries through the building but only reveals the doorway.
+      if (game.ghost.slot === null) {
+        const { wing, z } = desk(action.room);
+        game.ghost.trail = { x: wing, z, ttl: 9 };
+      }
+      if (game.order[game.rung] !== action.room) {
+        game.mistakes++;
+        game.rung = 0;
+      } else if (++game.rung === bells.length) game.stage = "key";
+      break;
+    case "key":
+      game.stage = "case";
+      break;
+    case "case":
+      game.stage = "radio";
+      break;
+    case "radio":
+      game.stage = "exit";
+      break;
+    case "escape":
+      game.result = "won";
+  }
+}

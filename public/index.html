@@ -78,6 +78,13 @@
   <path id="i-back" d="M10 5l-7 7 7 7m-7-7h18"/>
   <path id="i-arrow" d="M14 5l7 7-7 7m7-7H3"/>
   <path id="i-light" d="M6 3h12v5l-3 4v9H9v-9L6 8ZM6 7h12M12 14v2"/>
+  <path id="i-wide" d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/>
+  <path id="i-pause" d="M9 5v14M15 5v14" stroke-width="3"/>
+  <path id="i-map" d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/>
+  <path id="i-fuse" d="M5 14l9-9 5 5-9 9zM3 16l5 5m8-18 5 5M9 13l3 1-1-4 3 1"/>
+  <g id="i-key"><circle cx="16" cy="8" r="5.5"/><path d="M12 12 3 21m2-2 2 2m1-5 2 2M17 7h.1"/></g>
+  <g id="i-tape"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m6 19 2-4h8l2 4M9 10h6"/><circle cx="7" cy="10" r="2"/><circle cx="17" cy="10" r="2"/></g>
+  <path id="i-ward" d="M6 2h12v20l-6-2-6 2zM9 6h6m-6 6 3-3 3 3-3 3zM12 7v2m0 6v2"/>
   <path id="digit3" d="M1 0H49L59 10V58L52 66L59 74V122L49 132H1V109H35V77H10V55H35V23H1Z"/>
   <filter id="wear" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency=".42 .67" numOctaves="3" stitchTiles="stitch"/>
@@ -94,6 +101,7 @@
 <main id="home">
   <header><span class="rec"><i></i> REC</span><span class="camera">CAM 03</span>
     <div class="tools">
+      <button id="wide" class="icon" aria-label="เต็มจอแนวนอน" title="เต็มจอแนวนอน"><svg><use href="#i-wide"/></svg></button>
       <button id="sound" class="icon" aria-label="เปิดหรือปิดเสียง"><svg><use href="#i-sound"/></svg></button>
       <button id="settings" class="icon" aria-label="ตั้งค่า"><svg><use href="#i-settings"/></svg></button>
     </div>
@@ -108,23 +116,49 @@
       </svg>
       <span>หอพักต้องห้าม</span>
     </h1>
+    <div id="episode"><svg viewBox="0 0 24 24"><use href="#i-tape"/></svg>เสียงจากห้อง 312</div>
     <div class="choices">
       <button class="primary" id="solo"><svg><use href="#i-play"/></svg>เล่นคนเดียว<svg class="tail"><use href="#i-arrow"/></svg></button>
       <button id="multi"><svg><use href="#i-people"/></svg>เล่นกับเพื่อน<small class="tail">2–5 คน</small></button>
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.2.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.3.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
+<div id="entry" hidden>
+  <span class="rec"><i></i> REC　 /　 CAM 03</span>
+  <svg class="turnIcon" viewBox="0 0 104 78" aria-hidden="true">
+    <path d="M8 43V12a6 6 0 0 1 6-6h30a6 6 0 0 1 6 6v12" opacity=".4" stroke-dasharray="4 4"/>
+    <rect x="23" y="33" width="76" height="40" rx="6"/><path d="M90 49v9"/>
+    <path d="M62 6q18 1 22 18l-9-5m9 5 5-9" stroke="#ff684b"/>
+  </svg>
+  <h2>หอพักต้องห้าม</h2>
+  <p>หมุนโทรศัพท์ให้อยู่ในแนวนอน</p>
+  <button class="primary" id="enter"><svg><use href="#i-wide"/></svg>แตะเพื่อเล่นแนวนอน</button>
+</div>
 <section id="hud" hidden>
-  <div class="mission"><div id="fuses">ฟิวส์ 0 / 3</div><div id="goal"></div></div>
-  <div id="timer">03:33</div>
-  <div id="team"></div>
-  <button id="pause" aria-label="เมนู"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" stroke-width="3"/></svg></button>
+  <div id="slats" hidden></div>
+  <div class="mission"><div id="objective"></div><div id="goal"></div></div>
+  <div id="timer"></div><div id="place"></div>
+  <div class="hudTools">
+    <div id="team"></div>
+    <button id="map" aria-label="แผนที่และบันทึก" title="แผนที่และบันทึก (M)"><svg><use href="#i-map"/></svg><span id="pages"></span></button>
+    <button id="pause" aria-label="เมนู"><svg><use href="#i-pause"/></svg></button>
+  </div>
   <div id="dot"></div>
-  <div id="notice"></div>
+  <div id="notice" role="status"></div>
+  <div id="threat"></div>
   <div id="prompt"></div>
-  <div id="controls"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <span id="humanKeys"><b>E</b> ใช้งาน &nbsp; <b>F</b> ไฟฉาย</span><span id="ghostKeys" hidden>เข้าใกล้เพื่อจับอัตโนมัติ</span> &nbsp; <b>Esc</b> เมนู</div>
+  <div id="belt">
+    <div id="held"></div>
+    <div id="slots" role="group" aria-label="ช่องของถือ"></div>
+    <template id="slot"><button class="slot"><b></b><svg viewBox="0 0 24 24"><use/></svg><span></span><small></small></button></template>
+  </div>
+  <div id="controls">
+    <div><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง<br><b>M</b> แผนที่ &nbsp; <b>Esc</b> เมนู</div>
+    <div id="humanKeys"><b>E</b> ใช้ &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์<br><b>1–5</b> / เลื่อนเมาส์สลับของ</div>
+    <div id="ghostKeys" hidden>เข้าใกล้ค้างไว้เพื่อจับคน<br>หลบลำแสงไฟฉาย</div>
+  </div>
   <div id="touch"><div id="stick"><span></span></div>
     <button id="torch" aria-label="ไฟฉาย"><svg><use href="#i-light"/></svg></button>
     <button id="use">ใช้</button>
@@ -133,13 +167,15 @@
 <dialog id="box">
   <button id="back" class="flat"><svg><use href="#i-back"/></svg>กลับ</button>
   <section id="instructions" hidden>
-    <h2>หนีออกจากชั้น 3</h2>
-    <p>ค้นหาฟิวส์สีทอง 3 ชิ้นบนโต๊ะในห้อง 301–306 แล้วกลับมาที่ประตูสีเขียวด้านหลังจุดเริ่มให้ทัน <strong>03:33</strong> นาที</p>
-    <p>เมื่อหยิบฟิวส์ชิ้นแรก ผีจะเริ่มตามล่า <strong>ส่องไฟฉายใส่ตัวผีให้มันหยุด</strong> แล้วเดินถอยหลัง หรือให้เพื่อนไปค้นห้อง ถ้าโดนจับจะเสีย 25 วินาที</p>
-    <p>ในล็อบบี้มีคนได้ 4 คนและผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทนจนกว่าผู้เล่นคนที่ 5 จะเข้าห้อง</p>
-    <p><strong>เล่นเป็นผี</strong> เดินสำรวจได้ทันที เมื่อฟิวส์แรกถูกเก็บ ให้หลบแสงไฟแล้วเข้าใกล้เพื่อจับคนอัตโนมัติ ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
-    <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>E</b> เก็บของ / เปิดประตู &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Esc</b> เมนู</p>
-    <p class="mobile">ลากวงกลมซ้ายเพื่อเดิน ดันจนสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง กด “ใช้” เมื่ออยู่ใกล้ฟิวส์หรือประตู</p>
+    <h2>เสียงจากห้อง 312</h2>
+    <p>ตีสามสามสิบสาม สายจากห้องที่ถูกปิดตายดังขึ้น “ช่วยเปิดเทปให้แม่ฟังที” คุณมีเวลา <strong>8 นาที 33 วินาที</strong> ก่อนประตูหนีไฟจะล็อกถาวร</p>
+    <p>เปิดลิ้นชักและตู้ป้ายทองเพื่อหาฟิวส์ 3 ชิ้นในห้อง 301–306 แล้วไปที่ตู้ไฟทางเหนือ ตามเสียงกริ่งที่ปีก B หาเทปมาเปิดทางใต้และหนีออกไป บันทึกของเมย์ทั้งสามหน้าจะเปลี่ยนตอนจบ</p>
+    <p><strong>ส่องไฟฉายให้ผีหยุด</strong> หรือใช้ยันต์หยุดผีใกล้ตัว 5 วินาที เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงวิ่งและกริ่งจะดึงดูดผี ถ้าถูกจับจะเสีย 18 วินาที แต่ของยังอยู่ครบ</p>
+    <p><strong>ตู้ป้ายเขียวซ่อนได้คนเดียว</strong> กด E หรือปุ่มใช้เพื่อเข้าและออก ถ้าถูกตาม ผีจะค้นจุดสุดท้ายที่พบคุณแล้วเดินออกไป เวลาซ่อนเงียบขึ้นกับระยะเดินและความเร็วผี เมื่อผีตู้ปรากฏ คุณมีเวลา 6 วินาทีก่อนถูกผลักออก ต้องรอ 12 วินาทีก่อนซ่อนใหม่ ผีตู้ไม่บอกตำแหน่งคุณให้ผีหลักรู้</p>
+    <p>ของภารกิจใช้ร่วมกันทั้งทีม เกมเลือกของให้เมื่อถึงจุดใช้งาน ไฟฉายกับยันต์เป็นของส่วนตัว</p>
+    <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–5</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก</p>
+    <p class="mobile">ลากวงกลมซ้ายเพื่อเดิน ดันสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง แตะช่องเพื่อถือของแล้วกด “ใช้” แตะช่องยันต์ซ้ำเพื่อใช้ทันทีเมื่อผีอยู่ใกล้ แตะรูปแผนที่เพื่อดูตำแหน่งและอ่านบันทึก</p>
+    <p><strong>เล่นกับเพื่อน</strong> เลือกได้สูงสุด 4 คนกับผี 1 ตัว ถ้าไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบฟิวส์แรก หลบไฟฉายแล้วเข้าใกล้ค้างไว้เพื่อจับคน ถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
     <button class="primary" id="try">เริ่มเล่นคนเดียว</button>
   </section>
   <section id="options" hidden>
@@ -220,13 +256,22 @@
     </div>
   </section>
   <section id="paused" hidden>
-    <h2 id="pauseTitle">หยุดชั่วคราว</h2>
-    <p id="pauseHelp"></p>
-    <button id="resume" class="primary">เล่นต่อ</button>
-    <button id="quit">ออกไปหน้าหลัก</button>
+    <div class="guideHeader"><h2 id="pauseTitle">แผนที่ชั้น 3</h2><span id="pauseHelp"></span></div>
+    <div class="guideGrid">
+      <div>
+        <div id="mapHint"></div>
+        <svg id="plan" viewBox="0 0 360 354" role="img" aria-label="แผนที่ห้อง 301 ถึง 312 พร้อมตำแหน่งของคุณ"></svg>
+        <div id="legend">ลูกศรคือตัวคุณ · สีทองคือจุดหมาย</div>
+      </div>
+      <div>
+        <h3>บันทึกของเมย์ <span id="noteTotal"></span></h3>
+        <div id="records"></div>
+      </div>
+    </div>
+    <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="resume" class="primary">เล่นต่อ</button></div>
   </section>
   <section id="finish" hidden>
-    <h2 id="outcome"></h2><p id="detail"></p>
+    <h2 id="outcome"></h2><p id="epilogue"></p><p id="detail"></p>
     <button id="retry" class="primary">เล่นอีกครั้ง</button>
     <button id="homeButton">กลับหน้าหลัก</button>
   </section>

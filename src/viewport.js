@@ -14,12 +14,12 @@ export function viewportSize(width, height, low = false) {
   };
 }
 
-export function createViewportSync(canvas, renderer, camera, isHidden = () => false) {
+export function createViewportSync(canvas, renderer, camera, isHidden = () => false, turned = () => false) {
   let previous;
   return function sync(low = false) {
     if (isHidden()) return false;
     const rect = canvas.getBoundingClientRect();
-    const next = viewportSize(rect.width, rect.height, low);
+    const next = turned() ? viewportSize(rect.height, rect.width, low) : viewportSize(rect.width, rect.height, low);
     if (!next) return false; // Never replace the last valid size with zero.
     if (!previous || previous.width !== next.width || previous.height !== next.height ||
         canvas.width !== next.width || canvas.height !== next.height) {

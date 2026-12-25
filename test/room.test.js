@@ -67,18 +67,27 @@ test("host and guest ghosts can scout but never use a fuse, shine a light or unl
 test("human pickup activates a player ghost, which respects the light, catches and respawn delay", () => {
   const game = newGame([0, 3], { ghostSlot: 0 });
   const p = game.players[3], g = game.ghost, f = game.fuses[0];
+  f.x = -6.14;
   Object.assign(p, { x: f.x * 0.76, z: f.z });
   Object.assign(g, { x: p.x, z: p.z - 0.4 });
-  const inputs = { 0: { ...forward }, 3: { ...forward, forward: 0, light: true, yaw: 0, use: true } };
+  const inputs = { 0: { ...forward, forward: 0 }, 3: { ...forward, forward: 0, light: true, yaw: 0, use: true } };
   step(game, inputs, tick);
-  assert(g.active && g.frozen);
+  assert(!g.active && !f.taken);
+  inputs[3].use = true;
+  step(game, inputs, tick);
+  assert(g.active && g.delay > 0);
+  for (let i = 0; i < RULES.wake / tick; i++) step(game, inputs, tick);
+  assert(g.frozen);
   assert.equal(g.z, p.z - 0.4);
   assert.equal(p.hits, 0);
   inputs[3].light = false;
+  inputs[0].forward = 0;
   step(game, inputs, tick);
+  assert(g.windup > 0 && !g.catches);
+  for (let i = 0; i < RULES.windup / tick; i++) step(game, inputs, tick);
   assert.equal(g.catches, 1);
   assert.equal(p.hits, 1);
-  assert.equal(p.z, 1.46);
+  assert.equal(p.z, newGame([3]).players[3].z);
   assert(game.seconds < RULES.seconds - RULES.penalty);
   step(game, inputs, tick);
   assert.equal(g.z, -18.5);
@@ -96,7 +105,7 @@ test("a player ghost cannot walk through a wall and never moves under AI control
   assert.equal(g.x, 1.56);
 });
 
-test("difficulty changes bot pursuit speed, with the original speed at normal", () => {
+test("difficulty changes bot pursuit speed, with the configured speed at normal", () => {
   function speed(difficulty) {
     const game = newGame([0], { difficulty });
     game.ghost.active = game.fuses[0].taken = true;
