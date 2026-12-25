@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { newGame, step, stateFor } from "../src/game.js";
+import { BOT_PROFILES } from "../src/human-bot.js";
+import { addItem, dropItem, wardCount } from "../src/inventory.js";
+import { stairs, sideOf, point } from "../src/stairs.js";
+
+const make=(seed,slots,options)=>{
+  const original=Math.random;
+  Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  try{return newGame(slots,options);}finally{Math.random=original;}
+};
+const play=(g)=>{
+  let n=0;const stages=new Set([g.stage]);
+  for(;n<753*20&&!g.result;n++){
+    step(g,{},.05);
+    stages.add(g.stage);
+  }
+  assert.equal(g.result,"won",JSON.stringify({stage:g.stage,fuses:g.fuses,seconds:g.seconds,players:g.players}));
+  assert.deepEqual([...stages],["search","bells","key","case","radio","evidence","fax","water","pump","exit"]);
+  assert.equal(g.installed,2);
+  assert(g.fuses.every(f=>f.taken));
+  assert(g.found.every(Boolean)&&g.sent.every(Boolean)&&g.water.every(Boolean));
+  assert.equal(g.mistakes,0,"bots follow the bell hint in order");
+  assert.equal(g.ghost.catches,0);
+  return n/20;
+};
+
+test("survivor bots have normal lives and complete every real mission step with the room's three difficulties",()=>{
+  const times={};
+  for(const difficulty of ["easy","normal","hard"]){
+    // One bot can handle an idle human ghost. Four bots can split a search.
+    times[difficulty]=play(make(5393,[0,1],{ghostSlot:0,botSlots:[1],difficulty,careers:{1:"runner"}}));
+    const team=make(83437,[0,1,2,3,4],{ghostSlot:0,botSlots:[1,2,3,4],difficulty,
+      careers:{1:"runner",2:"medic",3:"blind",4:"guard"}});
+    assert.equal(team.players[1].lives,3);
+    assert.equal(team.players[1].bot,true);
+    play(team);
+  }
+  assert(times.easy>times.hard,"shared hard difficulty makes the survivor bot quicker to act");
+  assert(BOT_PROFILES.easy.reaction>BOT_PROFILES.normal.reaction&&BOT_PROFILES.normal.reaction>BOT_PROFILES.hard.reaction);
+});
+
+test("host ignores spoofed bot-slot input; fuse search uses the public wing rather than the hidden room",()=>{
+  const g=make(1987,[0,1],{ghostSlot:0,botSlots:[1],difficulty:"normal"});
+  const same=structuredClone(g);
+  const different=structuredClone(g);
+  // The upper fuse in both worlds is in wing B. Neither is in the closest
+  // rooms the bot must search first. The exact room is secret until opened.
+  for(const x of [g,same,different]){
+    x.fuses[0].room=x===different?311:310;
+    x.fuses[1].room=205;
+    Object.assign(x.players[1],{x:14.2,z:3.5,floor:3});
+  }
+  const spoof={yaw:Math.PI,pitch:1,forward:1,right:1,run:true,light:false,use:true,drop:1,skill:true};
+  for(let n=0;n<100;n++){
+    step(g,{},.02);
+    step(same,{1:{...spoof}},.02);
+    step(different,{},.02);
+    assert.equal(g.players[1].x,same.players[1].x);
+    assert.equal(g.players[1].z,same.players[1].z);
+    assert.equal(g.players[1].x,different.players[1].x);
+    assert.equal(g.players[1].z,different.players[1].z);
+  }
+  assert(!g.fuses[0].taken&&!different.fuses[0].taken);
+  assert.equal(g.players[1].items.length,2);
+  const visible=stateFor(g,0).players[1];
+  assert.equal(visible.x,undefined,"out-of-sight bot remains redacted for remote ghost");
+});
+
+test("a bot reacts to real nearby danger with ward and career skill; cannot act after elimination",()=>{
+  const g=make(331,[0,1,2],{ghostSlot:0,botSlots:[1,2],difficulty:"hard",careers:{1:"runner",2:"medic"}});
+  const p=g.players[1];
+  Object.assign(p,{x:0,z:-8,floor:3,yaw:0});
+  Object.assign(g.players[2],{x:14.2,z:-6,floor:2});
+  Object.assign(g.ghost,{active:true,x:0,z:-6.8,floor:3,delay:0,stun:0});
+  const wards=wardCount(p);
+  step(g,{},.05);
+  assert.equal(wardCount(p),wards-1);
+  assert(g.ghost.stun>0);
+  assert(p.power>0,"runner uses its real skill, not a speed override");
+  assert.equal(p.lives,3);
+  Object.assign(p,{eliminated:true,hits:3,lives:0,items:[],power:0,light:false});
+  const before=structuredClone(p);
+  for(let n=0;n<20;n++)step(g,{1:{yaw:1,forward:1,right:1,use:true,skill:true}},.05);
+  assert.deepEqual(p,before);
+});
+
+test("a bot can recover an actual quest drop on the stairs and install its fuse",()=>{
+  const g=make(1279,[0,1,2],{ghostSlot:2,botSlots:[1],difficulty:"normal",careers:{1:"runner"}});
+  const carrier=g.players[0];
+  Object.assign(carrier,point(stairs[0],sideOf(2),1.75),{floor:2,yaw:Math.PI});
+  const fuse=addItem(g,"fuse",carrier);
+  g.fuses[1].taken=true;
+  assert(dropItem(g,carrier,fuse.id));
+  assert.equal(g.drops[0].floor,2);
+  let takenByBot=false;
+  for(let n=0;n<20*150&&!g.result&&!g.installed;n++){
+    step(g,{},.05);
+    if(g.players[1].items.some(item=>item.id===fuse.id))takenByBot=true;
+  }
+  assert(takenByBot,"the bot picked up the dropped item's original ID");
+  assert(g.installed>=1,"the bot walked the fuse back to the real panel");
+});
