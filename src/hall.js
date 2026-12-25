@@ -1,6 +1,6 @@
 import { circuit } from "./power.js";
 import * as T from "three";
-import { exit, north, panel, radio, rows, sides, south, wings } from "./floor.js";
+import { exit, north, panel, radio, rows, sides, south, wings, exteriorFacing } from "./floor.js";
 import { hideable } from "./storage.js";
 import { CONTROL_ROOM } from "./cameras.js";
 import { random } from "./materials.js";
@@ -146,7 +146,7 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
           box(side * 6.80, 1.0+k*0.125, z, 0.035, 0.10, 2.84, "plain", k%2 ? 0x263431 : 0x2e3f3b);
         for (const e of sides)
           box(side * 6.78, 1.96, z+e*1.48, 0.075, 2.12, 0.09, "plain", 0x52625d);
-      } else {
+      } else if (exteriorFacing(wing,side)) {
         box(side * 6.96, 1.96, z, .06, 1.92, 2.9, "plain", 0x172024);
         part(new T.PlaneGeometry(2.90,1.92),side*6.922,1.96,z,"window",0xffffff,-side*PI/2);
         for (let k = -4; k <= 4; k++) box(side * 6.88, 1.95, z + k * 0.35, 0.08, 2, 0.04, "plain", 0x151817);
@@ -164,6 +164,11 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
               0x838f82,
             );
           }
+      } else {
+        // Interior rooms end at the shared concrete wall. No fake glass,
+        // curtain or frame, and no opening in the map. Keep the procedural
+        // random stream identical for the remaining furniture/architecture.
+        for (let k = 0; k < 12; k++) random();
       }
       const lockerX = side * 3.4;
       box(lockerX, 1.03, z - 3.32, 1.65, 2.06, 0.08, "wood", 0x5f5142);

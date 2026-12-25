@@ -174,10 +174,13 @@ export function surface(map, mode, uniforms) {
         // Only the real window edge contributes cold ambient spill. Rooms
         // stay dim between strikes, rather than glowing uniformly.
         float roomZ = abs(mod(pos.z+5.5,7.)-3.5);
-        float windowNear = smoothstep(3.0,6.8,x)*(1.-smoothstep(.7,2.9,roomZ));
+        float exterior = wing < .5 ? step(localX,0.) : step(0.,localX);
+        // Room 210 has a blackout shutter, not an exposed window.
+        float shutter = lower*wing*step(0.,localX)*(1.-step(3.5,abs(pos.z+9.)));
+        float windowNear = exterior*(1.-shutter)*smoothstep(3.0,6.8,x)*(1.-smoothstep(.7,2.9,roomZ));
         vec3 rainy = mix(vec3(.15,.22,.29),vec3(.16,.19,.22),wing);
         lit += rainy*(1.-hall)*(.18+.57*windowNear);
-        lit += vec3(.54,.64,.78)*storm*(1.-hall)*(.09+.91*windowNear);
+        lit += vec3(.54,.64,.78)*storm*(1.-hall)*windowNear;
         float red = fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-.75))*vec3(.98,.84,1.09))
                   + fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-14.75))*vec3(.98,.84,1.09));
         lit += vec3(.81,.046,.025)*red*hall;

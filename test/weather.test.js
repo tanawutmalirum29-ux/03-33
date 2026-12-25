@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { weatherAt, STORM_PERIOD } from "../src/weather.js";
 import { buildWing } from "../src/hall.js";
-import { wings } from "../src/floor.js";
+import { wings, roomsOn, exteriorFacing } from "../src/floor.js";
 
 test("a storm has one short strike per period and one delayed thunder window",()=>{
   assert.deepEqual(weatherAt(0),{flash:0,thunderId:-1});
@@ -22,14 +22,15 @@ test("a storm has one short strike per period and one delayed thunder window",()
   }
   assert.deepEqual(weatherAt(NaN),weatherAt(0));
 });
-test("every ordinary room has a rain pane behind its bars; CCTV keeps its shutter",()=>{
-  let panes=0,plates=[];
+test("only exterior rooms have a rain pane; shared partition is solid and CCTV keeps its shutter",()=>{
+  let panes=0,plates=[],paneRooms=[];
   for(const floor of [3,2])for(const wing of wings){
     const scene=new T.Group(),rig={lamps:[],hands:[]};
-    const b={part(geo,x,y,z,material){if(material==="window"){panes++;assert(Math.abs(x)===6.922);assert.equal(y,1.96);assert.equal(geo.parameters.width,2.9);assert.equal(geo.parameters.height,1.92);}geo.dispose();},box(){},wire(){},finish(){}};
+    const b={part(geo,x,y,z,material){if(material==="window"){panes++;const side=Math.sign(x);assert(exteriorFacing(wing,side));paneRooms.push(roomsOn(floor).find(r=>r.wing===wing&&r.side===side&&r.z===z).number);assert(Math.abs(x)===6.922);assert.equal(y,1.96);assert.equal(geo.parameters.width,2.9);assert.equal(geo.parameters.height,1.92);}geo.dispose();},box(){},wire(){},finish(){}};
     buildWing(wing,scene,b,()=>null,(text,bg,fg,lit)=>{if(/^\d{3}$/.test(text))plates.push({text,lit});return {};},floor,()=>b,rig);
   }
-  assert.equal(panes,23);
+  assert.equal(panes,11);
+  assert.deepEqual(paneRooms.sort((a,b)=>a-b),[201,203,205,208,212,301,303,305,308,310,312]);
   assert.equal(plates.length,24);
   assert(plates.every(p=>!p.lit));
 });

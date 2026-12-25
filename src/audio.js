@@ -1,9 +1,138 @@
-// Audio is generated locally from noise and mechanical resonances. No music,
-// audio files, network requests, or worker timers are required.
+// Procedural audio and an original ambient instrumental score; no downloads.
+const SCORE_SECONDS = 40;
+const scoreCache = new Map();
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+const smooth = x => { x = Math.max(0, Math.min(1,x)); return x*x*(3-2*x); };
+
+// An original four-part, slow-moving score. Sustain the dark close intervals,
+// let a distant keyboard voice answer in uneven phrases, and use a muted low
+// pulse rather than a constant drum beat. Notes cross the wrap point with
+// smooth envelopes so the recording loops without a reset/click.
+export function composeScore(rate = 12000) {
+  const length = Math.round(rate * SCORE_SECONDS), samples = new Float32Array(length);
+  const add = (start, seconds, fn) => {
+    const offset = Math.round(start*rate), n = Math.round(seconds*rate);
+    for(let i=0; i<n; i++) {
+      let at=(offset+i)%length; if(at<0) at+=length;
+      samples[at] += fn(i/rate, i/n);
+    }
+  };
+  const voicings = [[33,40,46,57], [35,42,48,53], [31,38,45,54], [34,41,47,55]];
+  voicings.forEach((notes, section) => {
+    notes.forEach((note, voice) => {
+      const f=midi(note), phase=(section*1.27+voice*.89);
+      add(section*10-1.5,13,(t,p)=>{
+        const e=smooth(t/3)*smooth((13-t)/3);
+        const swell=.72+.28*Math.sin(t*.61+phase), a=2*Math.PI*f*t;
+        return e*swell*.095*(.62*Math.sin(a+phase)+.22*Math.sin(a*2.003+phase*.66)+.11*Math.sin(a*.997+phase*2)+.05*Math.sin(a*3+phase));
+      });
+    });
+  });
+  const lead = [[1.75,58,2.8],[5.2,63,2.6],[8.8,49,2.8],[12.2,54,3.2],[16.0,60,2.7],
+    [18.5,47,3.0],[23.4,66,2.5],[26.0,53,3.4],[31.1,55,2.7],[35.7,62,3.3],[38.2,51,3.4]];
+  lead.forEach(([start,note,duration],i)=>{
+    const f=midi(note), weight=i%3===1?.108:.135;
+    add(start,duration,(t,p)=>{
+      const e=smooth(t/.07)*Math.exp(-t*1.55)*smooth((duration-t)/.55);
+      const a=2*Math.PI*f*t;
+      return weight*e*(.64*Math.sin(a)+.22*Math.exp(-t*2.0)*Math.sin(a*2.01)+.14*Math.exp(-t*3.3)*Math.sin(a*3.89));
+    });
+  });
+  for(const start of [.6,4.4,8.05,11.4,15.2,19.0,21.8,25.9,29.1,32.2,36.6,39.5]){
+    const f=midi(voicings[Math.floor(start/10)][0]+12);
+    add(start,2.2,(t,p)=>{
+      const e=smooth(t/.16)*Math.exp(-t*2.0)*smooth((2.2-t)/.35);
+      const a=2*Math.PI*f*t;
+      return .083*e*(.78*Math.sin(a)+.22*Math.sin(a*2.001));
+    });
+  }
+  let peak=0, square=0;
+  for(const v of samples){peak=Math.max(peak,Math.abs(v));square+=v*v;}
+  const norm=Math.min(.70/Math.max(.001,peak), .19/Math.max(.001,Math.sqrt(square/length)));
+  for(let i=0;i<length;i++) samples[i]*=norm;
+  return samples;
+}
+
+// Capture only fields needed for local presentation. Never persist audio
+// choices in shared gameplay state, predict an interaction, or touch AI rules.
+export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
+  return {
+    ghost, skill:actor.job || actor.type, power:actor.power||0,
+    heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
+    hits:ghost?game.ghost.catches||0:actor.hits||0,
+    hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
+    items:ghost?[]:(actor.items||[]).map(i=>({id:i.id,type:i.type})),
+    drops:game.drops.map(d=>d.item.id), camera:ghost?null:actor.camera??null,
+    stage:game.stage, taken:game.fuses.filter(f=>f.taken).length,
+    installed:game.installed||0,sent:game.sent.filter(Boolean).length,
+    found:game.found.filter(Boolean).length, water:game.water.filter(Boolean).length,
+    rung:game.rung||0, mistakes:game.mistakes||0, notes:game.notes.filter(Boolean).length,
+    storageMoves:game.storageMoves||0, drawers:game.drawers||0, lowerDrawers:game.lowerDrawers||0,
+    cupboards:game.cupboards||0, files:[...(game.files||[])],
+  };
+}
+
+export function gameSoundCues(previous, next) {
+  if (!previous || !next) return [];
+  const cues=new Set(), add=cue=>cues.add(cue);
+  if(next.power>previous.power){
+    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
+  } else if(next.ghost && next.heard>previous.heard)add("cane");
+  if(next.stun>previous.stun)add("ward");
+  if(next.hits>previous.hits)add("caught");
+  if(next.hidden!==previous.hidden) {
+    if(next.hidden)add("wardrobeOpen");
+    else {add("wardrobeClose");if(next.ejections>previous.ejections)add("caught");}
+  }
+  if(next.scare&&!previous.scare)add("closet");
+  if(next.taken>previous.taken){add("fuse");if(!previous.taken)add("wake");}
+  if(next.installed>previous.installed){
+    add("panel");if(next.stage==="bells" && previous.stage==="search"){add("power");add("doorOpen");}
+  }
+  if(next.rung>previous.rung)add("bell");
+  if(next.mistakes>previous.mistakes){add("bell");add("wrong");}
+  if(next.stage!==previous.stage){
+    if(next.stage==="case")add("key");
+    if(next.stage==="radio")add("case");
+    if(next.stage==="evidence")add("radio");
+    if(next.stage==="exit")add("pump");
+  }
+  if(next.sent>previous.sent)add("fax");
+  if(next.found>previous.found)add("pickup");
+  if(next.water>previous.water)add("valve");
+  if(next.notes>previous.notes)add("paper");
+  if(next.camera!==previous.camera)add(previous.camera===null?"cameraOn":next.camera===null?"cameraOff":"cameraChannel");
+  if(!next.ghost){
+    const acquired=next.items.filter(i=>!previous.items.some(old=>old.id===i.id));
+    for(const i of acquired){
+      if(i.type==="fuse")add("fuse");
+      else if(i.type==="key")add("key");
+      else if(i.type==="tape"&&next.stage==="radio"&&previous.stage==="case")add("case");
+      else add("pickup");
+    }
+    if(next.drops.some(id=>previous.items.some(i=>i.id===id) && !previous.drops.includes(id)))add("drop");
+    if(next.storageMoves!==previous.storageMoves){
+      const before=cues.size;
+      function storage(old,newValue,kind){
+        const changed=old^newValue;
+        if(changed&newValue)add(kind+"Open");
+        if(changed&old)add(kind+"Close");
+      }
+      storage(previous.drawers,next.drawers,"drawer");
+      storage(previous.lowerDrawers,next.lowerDrawers,"drawer");
+      storage(previous.cupboards,next.cupboards,"cupboard");
+      next.files.forEach((file,i)=>storage(previous.files[i]||0,file,"file"));
+      if(cues.size===before)add("drawer"); // multiple rapid opposite moves between snapshots
+    }
+  }
+  return [...cues];
+}
+
 export function createAudioEngine({
   win = globalThis.window, doc = globalThis.document, now = () => globalThis.performance?.now() ?? Date.now(),
 } = {}) {
-  let ctx, noise, volume, wind, rain, enabled = true, activated = false;
+  let ctx, noise, volume, compressor, musicBus, ambienceBus, effectsBus, scoreBuffer, music, wind, rain, enabled = true, activated = false;
+  let musicLevel = .65, scoreOffset = 0;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
   const transients = new Set();
@@ -45,6 +174,7 @@ export function createAudioEngine({
 
   function stopLoops() {
     stopVoice(wind); stopVoice(rain);
+    stopMusic();
     wind = rain = null;
   }
 
@@ -56,7 +186,7 @@ export function createAudioEngine({
     });
   }
 
-  function burst(hz, seconds, strength, { loop = false, type = "lowpass", q = 0.707, offset = 0 } = {}) {
+  function burst(hz, seconds, strength, { loop = false, type = "lowpass", q = 0.707, offset = 0, delay = 0 } = {}) {
     if (!ready() || !(strength > 0)) return;
     let voice;
     try {
@@ -67,9 +197,9 @@ export function createAudioEngine({
       filter.type = type;
       filter.frequency.value = Math.min(hz, ctx.sampleRate * 0.48);
       filter.Q.value = q;
-      const start = ctx.currentTime;
+      const start = ctx.currentTime + delay;
       gain.gain.setValueAtTime(Math.max(0.0001, strength), start);
-      source.connect(filter).connect(gain).connect(volume);
+      source.connect(filter).connect(gain).connect(loop ? ambienceBus : effectsBus);
       if (!loop) track(voice);
       source.start(start, offset);
       if (!loop) {
@@ -83,6 +213,41 @@ export function createAudioEngine({
     }
   }
 
+  function stopMusic() {
+    if (!music) return;
+    if (ctx) scoreOffset=(scoreOffset+Math.max(0,ctx.currentTime-music.started))%SCORE_SECONDS;
+    stopVoice(music); music=null;
+  }
+
+  function startMusic() {
+    if (!ready() || music || musicLevel <= 0) return;
+    let voice;
+    try {
+      if (!scoreBuffer) {
+        const rate = Math.min(ctx.sampleRate, 12000);
+        if (!scoreCache.has(rate)) scoreCache.set(rate, composeScore(rate));
+        const samples = scoreCache.get(rate);
+        scoreBuffer=ctx.createBuffer(1,samples.length,rate);
+        scoreBuffer.getChannelData(0).set(samples);
+      }
+      const source=ctx.createBufferSource();
+      voice={source,nodes:[source],started:ctx.currentTime,stopped:false};
+      source.buffer=scoreBuffer; source.loop=true;
+      source.connect(musicBus);
+      source.start(ctx.currentTime,scoreOffset);
+      music=voice;
+    } catch { stopVoice(voice); }
+  }
+
+  function setMusic(level) {
+    const value=Number(level);
+    if(!Number.isFinite(value))return;
+    musicLevel=Math.max(0,Math.min(1,value));
+    if(musicBus && ctx) safe(()=>musicBus.gain.setTargetAtTime(musicLevel*.66,ctx.currentTime,.12));
+    if(musicLevel===0)stopMusic();
+    else startMusic();
+  }
+
   function syncGraph() {
     if (!ready()) {
       master(0);
@@ -92,9 +257,10 @@ export function createAudioEngine({
     }
     resumePending = null;
     // A JS frame, a resume promise, and a statechange may all complete in
-    // the same turn. These checks guarantee exactly one pair of loops.
+    // the same turn. These checks guarantee exactly one source per ambience layer/score.
     if (!wind) wind = burst(180, 0, 0.11, { loop: true });
     if (!rain) rain = burst(2250, 0, 0.21, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
+    if (!music) startMusic();
     master(1);
   }
 
@@ -103,7 +269,7 @@ export function createAudioEngine({
     master(0);
     stopLoops();
     silenceEffects();
-    if (volume) safe(() => volume.disconnect());
+    for (const n of [musicBus,ambienceBus,effectsBus,volume,compressor]) if(n) safe(()=>n.disconnect());
     if (old) {
       old.onstatechange = null;
       if (close && old.state !== "closed") {
@@ -111,7 +277,7 @@ export function createAudioEngine({
         if (closing) Promise.resolve(closing).catch(() => {});
       }
     }
-    ctx = noise = volume = null;
+    ctx = noise = volume = compressor = musicBus = ambienceBus = effectsBus = scoreBuffer = null;
     resumePending = suspendPending = null;
     lastResume = -Infinity;
   }
@@ -125,7 +291,15 @@ export function createAudioEngine({
         ctx = new Audio();
         volume = ctx.createGain();
         volume.gain.value = 0;
-        volume.connect(ctx.destination);
+        if(typeof ctx.createDynamicsCompressor==="function"){
+          compressor=ctx.createDynamicsCompressor();
+          compressor.threshold.value=-13; compressor.knee.value=11;
+          compressor.ratio.value=3; compressor.attack.value=.004; compressor.release.value=.24;
+          volume.connect(compressor); compressor.connect(ctx.destination);
+        } else volume.connect(ctx.destination);
+        ambienceBus=ctx.createGain(); ambienceBus.gain.value=.82; ambienceBus.connect(volume);
+        effectsBus=ctx.createGain(); effectsBus.gain.value=.90; effectsBus.connect(volume);
+        musicBus=ctx.createGain(); musicBus.gain.value=musicLevel*.66; musicBus.connect(volume);
         noise = ctx.createBuffer(1, Math.max(1, Math.round(ctx.sampleRate * 4)), ctx.sampleRate);
         const channel = noise.getChannelData(0);
         for (let i = 0; i < channel.length; i++) channel[i] = Math.random() * 2 - 1;
@@ -261,7 +435,7 @@ export function createAudioEngine({
         metal.frequency.value = pitch * ratio;
         level.gain.setValueAtTime(0.055 / ratio, start);
         level.gain.exponentialRampToValueAtTime(0.0001, start + decay);
-        metal.connect(level).connect(volume);
+        metal.connect(level).connect(effectsBus);
         track(voice);
         metal.start(start);
         metal.stop(start + decay);
@@ -272,21 +446,98 @@ export function createAudioEngine({
     }
   }
 
+  // Short bounded pitch ramps plus layered material noises distinguish
+  // objects without adding long samples or any additional persistent nodes.
+  function tone(pitch, end, seconds, strength, {delay=0,type="sine",attack=.012}={}) {
+    if (!ready() || !(strength>0)) return;
+    let voice;
+    try {
+      const source=ctx.createOscillator(), gain=ctx.createGain(), start=ctx.currentTime+delay;
+      voice={source,nodes:[source,gain],stopped:false};
+      source.type=type;
+      source.frequency.setValueAtTime(pitch,start);
+      source.frequency.exponentialRampToValueAtTime(Math.max(20,end),start+seconds);
+      gain.gain.setValueAtTime(.0001,start);
+      gain.gain.exponentialRampToValueAtTime(strength,start+Math.min(attack,seconds*.3));
+      gain.gain.exponentialRampToValueAtTime(.0001,start+seconds);
+      source.connect(gain).connect(effectsBus); track(voice); source.start(start); source.stop(start+seconds);
+    } catch {
+      if(voice) transients.delete(voice);
+      stopVoice(voice);
+    }
+  }
+
   function sound(name) {
     if (!ready()) return;
-    if (name === "drawer") { burst(380, 0.28, 0.52); burst(1680, 0.16, 0.14); }
-    if (name === "closet") { burst(330, 1.65, 0.84); burst(2400, 0.77, 0.23); }
-    if (name === "caught") burst(810, 0.92, 0.87);
-    if (name === "switch") burst(4100, 0.072, 0.24);
-    if (name === "pickup") burst(2100, 0.21, 0.33);
-    if (name === "wake") burst(370, 1.38, 0.76);
-    if (name === "ward") burst(1500, 1.2, 0.53);
-    if (name === "power") { burst(3600, 0.12, 0.37); burst(230, 1.9, 0.81); }
-    if (name === "wrong") burst(460, 0.62, 0.76);
-    if (name === "paper") burst(5200, 0.34, 0.16);
-    if (name === "phone") for (let i = 0; i < 6; i++) strike(0.095 * i, i % 2 ? 1090 : 945, 0.36);
-    if (name === "bell") { burst(2900, 0.14, 0.36); strike(0.02, 760, 1.5); }
-    if (name === "tape") { burst(2850, 0.11, 0.32); burst(1300, 1.82, 0.24); }
+    const near=(hz,seconds,strength,delay=0)=>burst(hz,seconds,strength,{delay});
+    const grit=(hz,seconds,strength,delay=0)=>burst(hz,seconds,strength,{type:"bandpass",q:.72,delay});
+    switch(name){
+      // Furniture: wooden scrape, metal slider, hinge and latch. Closed
+      // variants have a distinctly stronger final impact.
+      case "drawer":
+      case "drawerOpen":
+        near(480,.37,.47); grit(1750,.31,.21); tone(136,100,.17,.09);break;
+      case "drawerClose":
+        near(510,.23,.40); near(210,.18,.62,.12); grit(2380,.09,.17,.12);break;
+      case "fileOpen":
+        grit(1120,.34,.34); grit(2860,.26,.20); tone(470,320,.24,.055,{type:"triangle"});break;
+      case "fileClose":
+        grit(1430,.22,.35); near(460,.16,.52,.12); strike(.11,740,.20);break;
+      case "cupboardOpen":
+        near(280,.27,.36); tone(290,410,.43,.09,{type:"triangle"}); grit(1500,.35,.17);break;
+      case "cupboardClose":
+        tone(410,270,.29,.07,{type:"triangle"}); near(175,.26,.64,.23); grit(2200,.11,.18,.25);break;
+      case "wardrobeOpen":
+        near(250,.49,.52); tone(214,345,.51,.08,{type:"triangle"}); grit(780,.46,.16);break;
+      case "wardrobeClose":
+        tone(340,208,.33,.07,{type:"triangle"}); near(150,.35,.66,.25); near(1800,.14,.25,.25);break;
+      case "doorOpen":
+        near(240,.53,.57); grit(1340,.42,.23); tone(235,390,.55,.10,{type:"triangle"});
+        near(560,.21,.41,.40);break;
+      case "locked":
+        grit(1250,.19,.32); strike(.07,530,.22); near(260,.15,.30,.19);break;
+      // Objects: cloth/paper versus hard objects, metal key and fuse clicks.
+      case "pickup": grit(2150,.18,.31); tone(450,720,.16,.055);break;
+      case "drop": near(240,.26,.58); grit(920,.18,.27); tone(210,120,.12,.08);break;
+      case "key": grit(2500,.19,.19); strike(0,1510,.36); strike(.09,1070,.25);break;
+      case "case": grit(930,.22,.31); strike(.07,960,.35); near(340,.24,.42,.20);break;
+      case "fuse": grit(2600,.21,.26); tone(710,440,.19,.07,{type:"triangle"});break;
+      case "panel": near(820,.28,.50); grit(3700,.12,.37); tone(96,120,.54,.13);break;
+      case "paper": grit(3900,.34,.21); grit(1450,.21,.17);break;
+      // Breaker, relay, valves, motor, valve-hall water and old electronics.
+      case "switch": near(4100,.072,.29); tone(1300,790,.09,.043);break;
+      case "power": near(3600,.16,.37); near(230,1.9,.73); tone(63,107,1.15,.13);break;
+      case "valve": grit(900,.47,.37); tone(190,310,.54,.095,{type:"triangle"}); near(610,.74,.34,.35);break;
+      case "pump": near(145,2.35,.72); tone(53,98,1.65,.22,{type:"triangle"}); grit(320,.75,.38,.32);break;
+      case "radio": grit(2380,.54,.43); tone(930,389,.53,.078); grit(1250,.91,.22,.27);break;
+      case "fax":
+        for(let i=0;i<3;i++){grit(2300,.16,.22,i*.16); tone(950+120*i,650+80*i,.12,.045,{delay:i*.16});}
+        near(350,.63,.31);break;
+      case "tape": near(2850,.11,.32); near(1300,1.82,.24); tone(160,120,.45,.078);break;
+      case "cameraOn": tone(330,640,.16,.07); grit(2700,.16,.24);break;
+      case "cameraOff": tone(640,330,.16,.07); near(600,.14,.25);break;
+      case "cameraChannel": grit(2100,.19,.20); tone(810,510,.12,.07);break;
+      // Different step rhythm is controlled by ambience(). Different
+      // footfalls use distinct impact and shoe scuff profiles too.
+      case "walkStep": near(270,.21,.54); grit(1260,.13,.18);break;
+      case "runStep": near(185,.23,.75); grit(1520,.17,.27); near(320,.075,.22,.055);break;
+      case "wake": near(370,1.38,.76); tone(82,54,1.1,.15,{type:"triangle"});break;
+      case "ward": near(1500,1.2,.53); tone(440,660,.7,.10); tone(560,770,.55,.07);break;
+      case "skillRunner": near(190,.61,.47); tone(220,310,.31,.09,{type:"triangle"});break;
+      case "skillMedic": tone(310,470,.48,.11); tone(440,660,.35,.07,{delay:.11});break;
+      case "skillGuard": tone(700,980,.12,.095); tone(890,1100,.13,.08,{delay:.17}); grit(2600,.21,.18);break;
+      case "skillGhost":
+      case "skillWarden": near(220,.88,.69); tone(170,58,.74,.18,{type:"triangle"});break;
+      case "skillDoll": grit(780,.32,.45); near(150,.39,.52); tone(450,230,.34,.13,{type:"triangle"});break;
+      case "skillBlackout": grit(3100,.45,.41); near(96,1.1,.70); tone(320,60,.75,.16);break;
+      case "cane": caneSound();break;
+      case "closet": near(330,1.65,.84); grit(2400,.77,.36); tone(210,93,.95,.13,{type:"triangle"});break;
+      case "caught": near(810,.92,.87); near(140,.36,.69); tone(300,83,.63,.17,{type:"triangle"});break;
+      case "wrong": near(460,.62,.76); tone(240,120,.28,.12,{type:"triangle"});break;
+      case "phone": for(let i=0;i<6;i++)strike(.095*i,i%2?1090:945,.36);break;
+      case "bell": near(2900,.14,.36); strike(.02,760,1.5);break;
+      case "ui": near(1800,.07,.14); tone(625,750,.10,.055);break;
+    }
   }
 
   function ghostStep(distance) {
@@ -301,11 +552,12 @@ export function createAudioEngine({
       requestResume(false, false);
       return;
     }
-    if (!wind || !rain) syncGraph();
+    if (!wind || !rain || (!music && musicLevel>0)) syncGraph();
     safe(() => wind?.gain.gain.setTargetAtTime(0.10 + danger * 0.62 + 0.026 * Math.sin(time / 1900), ctx.currentTime, 0.14));
+    safe(() => musicBus?.gain.setTargetAtTime(musicLevel*(.66-.15*danger),ctx.currentTime,.5));
     safe(() => rain?.gain.gain.setTargetAtTime(0.21 + 0.030 * Math.sin(time / 2400) + 0.014 * Math.sin(time / 620), ctx.currentTime, 0.54));
     if (walking && time - lastStep > (run ? 288 : 440)) {
-      burst(260, 0.19, 0.49); burst(1420, 0.104, 0.076);
+      sound(run ? "runStep" : "walkStep");
       lastStep = time;
     }
   }
@@ -327,9 +579,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, ambience, weather, sound, ghostStep, caneSound, silenceEffects };
+  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, ambience, weather, sound, ghostStep, caneSound, silenceEffects } = engine;
+export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects } = engine;
 export const setupAudioLifecycle = engine.install;
