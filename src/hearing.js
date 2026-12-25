@@ -6,18 +6,19 @@ import { cctvDoor } from "./power.js";
 // kept as a sound target: a cue is a short-lived point of impact.
 export const GHOST_SIGHT = 3;
 export const HEARING = {
-  walk:{range:5,ttl:1.65,label:"ฝีเท้า"},
-  run:{range:10,ttl:2.1,label:"วิ่ง"},
-  storage:{range:8,ttl:2.5,label:"เปิด/ปิดตู้"},
-  drop:{range:9,ttl:2.4,label:"ของตก"},
-  pickup:{range:5,ttl:1.65,label:"หยิบของ"},
-  paper:{range:4,ttl:1.5,label:"กระดาษ"},
+  walk:{range:5,ttl:3.2,label:"ฝีเท้า"},
+  run:{range:10,ttl:3.5,label:"วิ่ง"},
+  storage:{range:8,ttl:3.5,label:"เปิด/ปิดตู้"},
+  drop:{range:9,ttl:3.5,label:"ของตก"},
+  pickup:{range:5,ttl:3.2,label:"หยิบของ"},
+  paper:{range:4,ttl:3,label:"กระดาษ"},
   device:{range:15,ttl:3.1,label:"อุปกรณ์"},
   bell:{range:24,ttl:4,label:"กระดิ่ง"},
   cane:{range:20,ttl:4,label:"ไม้เท้า"},
-  voice:{range:10,ttl:1.5,label:"เสียงพูด"},
-  skill:{range:7,ttl:2,label:"ใช้สกิล"},
+  voice:{range:10,ttl:3,label:"เสียงพูด"},
+  skill:{range:7,ttl:3.2,label:"ใช้สกิล"},
 };
+const originalTtl={walk:1.65,run:2.1,storage:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2};
 const hearingScale={easy:.8,normal:1,hard:1.2};
 const memory={easy:1.8,normal:3.5,hard:5};
 function shutterBetween(game,a,b){
@@ -58,7 +59,7 @@ export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={
     // A louder fresh event can interrupt the route; a faint sound does not
     // erase a more convincing recent clue from another player.
     if(!old||old.slot===slot||score >= (old.score||0)*.8){
-      g.trail={x:event.x,z:event.z,floor:event.floor,slot,ttl:remember??Math.max(memory[g.difficulty]||3.5,profile.ttl),score};
+      g.trail={x:event.x,z:event.z,floor:event.floor,slot,ttl:remember??Math.max(memory[g.difficulty]||3.5,originalTtl[kind]),score};
       g.search=null;g.roam=null;
     }
   }

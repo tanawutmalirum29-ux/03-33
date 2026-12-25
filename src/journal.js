@@ -2,7 +2,8 @@ import { clueText } from "./investigation.js";
 import { CONTROL_ROOM, feeds } from "./cameras.js";
 import { itemTypes } from "./inventory.js";
 import { stairs } from "./stairs.js";
-import { revealed, wave } from "./echo.js";
+import { searchedLocations } from "./team-play.js";
+import { revealed, wave, echoRegion } from "./echo.js";
 import { exit, panel, radio, roomsOn, north, south, wings, together, walls, bells } from "./floor.js";
 import { hideable } from "./storage.js";
 import { discoveries } from "./narration.js";
@@ -51,7 +52,7 @@ function drawPlan(floor) {
   }
   svg("text", { x: 324, y: 36, class: "planWing" }, "↑ N");
   for (let i = 0; i < 5; i++) svg("circle", { id: "friend" + i, r: 4, class: "ally" });
-  svg("circle", { id: "signal", r: 7, fill: "#ff4f2c", stroke: "white", "stroke-width": 1.8 });
+  svg("circle", { id: "signal", r: 22, fill: "#ff4f2c44", stroke: "#ffbfab", "stroke-width": 1.2, "stroke-dasharray":"3 3" });
   for (const [i, cam] of feeds.entries()) {
     if (cam.floor !== floor) continue;
     const mark = svg("path", { d: "M-4 3V-3L0-6L4-3V3Z", fill: "#89c8b2",
@@ -81,7 +82,7 @@ export function updateJournal(game, me, yaw, opened = false) {
     drawPlan(drawn);
   }
   const rooms = roomsOn(drawn);
-  const signal = ghost ? null : revealed(game,p) && game.ghost;
+  const signal = ghost ? null : revealed(game,p) && echoRegion(game.ghost);
   $("legend").textContent = ghost ? "ลูกศรคือตัวคุณ · ฟังทิศเสียงในหน้าจอเล่น" : signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
     !ghost && game.drops.some((d) => d.floor === p.floor)
       ? "สีฟ้าคือของบนพื้น · สีทองคือจุดหมาย" : "ลูกศรคือตัวคุณ · สีทองคือจุดหมาย";
@@ -93,7 +94,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("you").setAttribute("transform", "translate(" + X(p.x) + " " + Y(p.z) + ") rotate(" + -yaw * 180 / Math.PI + ")");
   for (let i = 0; i < 5; i++) {
     const ally = !ghost && i !== me && !game.players[i]?.eliminated && game.players[i], marker = $("friend" + i);
-    marker.style.display = ally && together(ally,p) ? "" : "none";
+    marker.style.display = ally && together(ally,p) && p.job!=="blind" ? "" : "none";
     if (ally) {
       marker.setAttribute("cx", X(ally.x));
       marker.setAttribute("cy", Y(ally.z));
@@ -102,7 +103,8 @@ export function updateJournal(game, me, yaw, opened = false) {
   const task = mission(game,p);
   const drops = ghost ? [] : game.drops.filter((d) => d.floor === p.floor);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version = [ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), game.fuses.map((f) => f.taken).join(),
+  const searched=ghost?[]:searchedLocations(game);
+  const version = [JSON.stringify(searched),ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), game.fuses.map((f) => f.taken).join(),
     ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
@@ -127,6 +129,7 @@ export function updateJournal(game, me, yaw, opened = false) {
     const bell = task.target==="bells" && bells.includes(number) && game.order.indexOf(number)>=game.rung;
     const evidence = task.target === "evidence" && game.evidenceRooms.some((n,i) => number === n && !game.found[i]);
     const water = task.target === "valves" && valves.some((n,i) => number === n && !game.water[i]);
+    $("room" + number).classList.toggle("searched",searched.some(s=>s.room===number));
     $("room" + number).classList.toggle("target", !ghost && (search || bell || evidence || water || number === task.target));
   }
   for (const id of ["panel", "radio", "exit", "main", "fire"]) {
@@ -137,6 +140,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("records").replaceChildren();
   const index = stages.indexOf(game.stage);
   entry(...chapters[index]);
+  if(!ghost&&searched.length)entry("ทีมค้นแล้ว (เฉพาะช่วงภารกิจนี้)",searched.map(s=>"ห้อง "+s.room+" "+({drawers:"ลิ้นชักบน",lowerDrawers:"ลิ้นชักล่าง",cupboards:"ตู้",files:"แฟ้ม "+(s.index+1)})[s.type]).join(" · ")+" · ตรวจซ้ำได้เมื่อภารกิจเปลี่ยน");
   if(!ghost)for(const ping of pings)entry(({danger:"ระวังผี",item:"พบของ",rally:"รวมตัว"})[ping.kind]+" · "+(game.players[ping.owner]?.name||"เพื่อน"),"ชั้น "+ping.floor+" · "+ping.room);
   if(!ghost)for(const clue of (game.investigation?.records||[]).slice().reverse())entry(clue.title+" · ห้อง "+clue.room,clueText(game,clue));
   game.found.forEach((found, i) => {
@@ -160,7 +164,7 @@ export function radar(game, p, yaw) {
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
-  const target = cue || game.ghost;
+  const target = echoRegion(game.ghost);
   for (const floor of [3,2]) {
     c.save();
     c.translate(floor === 3 ? 0 : 360,0);
@@ -187,11 +191,10 @@ export function radar(game, p, yaw) {
     for (const wall of walls)
       c.fillRect(X(wall.x-wall.w/2),Y(wall.z-wall.d/2),Math.max(4,wall.w*11),Math.max(4,wall.d*10.5));
     if (pulse) for (const friend of Object.values(game.players))
-      if (!friend.eliminated && friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
+      if (!friend.eliminated && friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(echoRegion(friend),15,"#9aa3a5");
     c.restore();
     if (target.floor === floor && (cue || signal)) {
-      circle(target,20,pulse ? "#fff" : "#ff5d43");
-      circle(target,10,"#131313");
+      circle(target,25,pulse ? "#ffffff55" : "#ff5d4366");
     }
     if (floor === p.floor) {
       c.translate(X(p.x),Y(p.z));

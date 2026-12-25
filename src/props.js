@@ -4,9 +4,9 @@ import * as T from "three";
 import { CONTROL_ROOM } from "./cameras.js";
 import { drawSignText } from "./sign-text.js";
 import { paintItem } from "./loot.js";
-import { fileDrawers, hideable, locker, occupied, opened, storageFor } from "./storage.js";
+import { containerAt, fileDrawers, hideable, locker, occupied, opened, storageFor } from "./storage.js";
 import { bells, desk, panel, radio, roomsOn, rows } from "./floor.js";
-import { lowerStory, noteDesk, records, valves } from "./story.js";
+import { actionAt, lowerStory, noteDesk, records, valves } from "./story.js";
 
 // Movable props have local coordinates, with the front facing +Z.
 export function buildProps(scene, build, glow, sign, floor) {
@@ -94,9 +94,18 @@ export function buildProps(scene, build, glow, sign, floor) {
     b.part(new T.PlaneGeometry(1.03,.28),-.14,1.78,0,sign("CCTV · ล็อก", "#302c25","#ffe0a6",true),0xffffff,-Math.PI/2);
   }) : null;
   if (gate) gate.position.set(cctvDoor.x,0,cctvDoor.z);
+  const outlineMaterial=new T.LineBasicMaterial({color:0xffd99c,transparent:true,opacity:.8,depthTest:true,depthWrite:false});
+  const outline=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),outlineMaterial);
+  outline.visible=false;group.add(outline);
+  let selected=null;
   let lastTime = 0, gateOpen = 0;
   const updateItems = floor === 2 ? lowerItems() : upperItems();
-  return function update(game, t, hunting, shot) {
+  return function update(game, t, hunting, shot, viewer) {
+    outline.visible=false;
+    selected=viewer?.job&&!viewer.hidden&&viewer.camera==null&&!viewer.eliminated&&!hunting&&!shot&&viewer.floor===floor&&game
+      ? containerAt(game,viewer):null;
+    const action=selected&&actionAt(game,viewer);
+    if(!action||!["toggle","clue","note","fuse","ward","collect","key","hide"].includes(action.kind))selected=null;
     group.visible = !!game;
     const k = !game || !lastTime ? 1 : 1 - Math.exp(-13 * Math.max(0, t - lastTime));
     lastTime = game ? t : 0;
@@ -109,9 +118,17 @@ export function buildProps(scene, build, glow, sign, floor) {
       c.swing += (swing - c.swing) * k;
       doors[0].rotation.y = -c.swing;
       doors[1].rotation.y = c.swing;
+      if(selected?.number===n&&(selected.type==="cupboards"||selected.kind==="hide")){
+        const at=locker(n);outline.position.set(at.x,1.06,at.z+.36);outline.rotation.set(0,0,0);
+        outline.scale.set(1.55,1.86,.1);outline.visible=true;
+      }
       for (const tray of drawers) {
         tray.slide += (Number(opened(game, tray.type, n)) - tray.slide) * k;
         tray.obj.position.x = room.x - room.side * (0.52 + tray.travel * tray.slide);
+        if(selected?.number===n&&selected.type===tray.type){
+          outline.position.copy(tray.obj.position);outline.rotation.copy(tray.obj.rotation);
+          outline.scale.set(1.36,.38,.1);outline.visible=true;
+        }
       }
     }
     if (gate) {
@@ -204,6 +221,10 @@ export function buildProps(scene, build, glow, sign, floor) {
         const open = opened(game, "files", file.number, file.index);
         tray.slide += (Number(open) - tray.slide) * k;
         obj.position.z = file.z - 0.51 * tray.slide;
+        if(selected?.type==="files"&&selected.number===file.number&&selected.index===file.index){
+          outline.position.copy(obj.position);outline.rotation.set(0,0,0);
+          outline.scale.set(.78,.43,.11);outline.visible=true;
+        }
         const room = file.number - 207;
         if (game.markedFiles[room] !== file.index) continue;
         tabs[room].position.set(file.x, file.y + 0.06, obj.position.z - 0.07);

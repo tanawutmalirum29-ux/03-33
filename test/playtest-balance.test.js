@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { newGame, step, RULES, stateFor } from "../src/game.js";
+import { activate, boost, guardCanStun, stunGhost } from "../src/abilities.js";
+import { activeLight, lightCharge } from "../src/inventory.js";
+import { echoRegion } from "../src/echo.js";
+import { emitNoise, ageNoise, heardDirections } from "../src/hearing.js";
+import { searchedLocations, recordSearched } from "../src/team-play.js";
+import { actionAt, interact } from "../src/story.js";
+const dt=.025;
+const idle={yaw:0,pitch:0,forward:0,right:0,light:true,run:false};
+function setup(type="warden",slot=1){
+ const g=newGame(slot===null?[0]:[0,1],{ghostSlot:slot,ghostType:type});
+ Object.assign(g.players[0],{x:0,z:-5,floor:3,shield:99});
+ Object.assign(g.ghost,{active:true,x:0,z:-9,floor:3});
+ return g;
+}
+function advance(game,n,input={}){for(let i=0;i<n;i++)step(game,{0:{...idle},1:{...idle,...input}},dt);}
+test("beam stops for at most two seconds, then resistance gives movement even with continuous illumination and still drains 5x",()=>{
+ for(const type of ["warden","doll","blackout"]){
+  const game=setup(type),g=game.ghost,p=game.players[0],initial=lightCharge(activeLight(p));
+  advance(game,40,{forward:1,yaw:Math.PI});assert(g.frozen);assert.equal(g.z,-9);
+  advance(game,42,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0&&g.z>-9);
+  assert(initial-lightCharge(activeLight(p))>9.9);
+  advance(game,62);assert(g.frozen||!g.beamResisting); // beam cycles or loses actual aim
+ }
+});
+test("Blackout can trigger its own cooldown to break a beam, but cannot escape a ward",()=>{
+ const game=setup("blackout"),g=game.ghost;advance(game,1);assert(g.frozen);
+ advance(game,1,{skill:true,forward:1,yaw:Math.PI});assert(g.power>0&&g.recharge>0&&!g.frozen);
+ stunGhost(game,5);g.recharge=0;advance(game,1,{skill:true});assert(g.stun>4.9&&!g.power&&!g.recharge);
+});
+test("warden burst overtakes sprint, doll telegraphs then accelerates and can stop",()=>{
+ const w=setup(),g=w.ghost;activate(w,g);
+ assert.equal(g.power,3);assert(RULES.ghostSprint*boost(g)>RULES.sprint);
+ const d=setup("doll");activate(d,d.ghost);assert.equal(boost(d.ghost),1);
+ d.ghost.power=1.19;assert.equal(boost(d.ghost),2);
+});
+test("guard requires actual facing and same-tick input aims before skill",()=>{
+ const game=setup(),p=game.players[0];p.job="guard";p.yaw=Math.PI;
+ assert(!guardCanStun(game,p));step(game,{0:{...idle,skill:true}},dt);
+ assert(game.ghost.stun>2.9);
+});
+test("medic protection cannot extend an already active shield",()=>{
+ const game=setup(),p=game.players[0];p.job="medic";p.shield=1.5;
+ activate(game,p);assert.equal(p.shield,1.5);
+});
+test("sound display ages gradually and never sends exact position; cane signal is room-scale",()=>{
+ const game=setup();emitNoise(game,game.players[0],"run",{slot:0});
+ ageNoise(game.ghost,2.5);const cues=heardDirections(stateFor(game,1).ghost);
+ assert.equal(cues.length,1);assert(cues[0].ttl>0&&cues[0].ttl<cues[0].duration);
+ assert(!("x" in cues[0]));ageNoise(game.ghost,2);assert.equal(heardDirections(game.ghost).length,0);
+ assert.deepEqual(echoRegion({floor:2,x:1.2,z:-7.2}),echoRegion({floor:2,x:3.9,z:-4.1}));
+});
+test("shared search marks are phase-bound and private to survivors",()=>{
+ const game=setup(),action={type:"drawers",number:301};
+ recordSearched(game,action);recordSearched(game,action);
+ assert.equal(searchedLocations(game).length,1);
+ assert.equal(Object.keys(stateFor(game,0).team.searched).length,1);
+ assert.equal(stateFor(game,1).team,null);
+ game.stage="bells";assert.equal(searchedLocations(game).length,0);
+});
+
+test("actual open of an empty drawer shares only that inspected tray, not the unopened neighbour",()=>{
+ const game=setup(),p=game.players[0];
+ Object.assign(p,{x:4.6,z:-2,floor:3,pitch:-1.15});
+ assert.equal(actionAt(game,p).type,"lowerDrawers");
+ interact(game,p);
+ assert.deepEqual(searchedLocations(game).map(s=>[s.room,s.type]),[[302,"lowerDrawers"]]);
+ interact(game,p);assert.equal(searchedLocations(game).length,1);
+});

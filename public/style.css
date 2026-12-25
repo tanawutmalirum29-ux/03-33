@@ -1774,3 +1774,5 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #carrierStatus{color:#8ee3bf;font-size:clamp(9px,1.7vmin,12px);max-width:min(40vw,330px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #carrierStatus:empty{display:none}
 #plan .teamPing{font-size:17px;font-weight:bold;stroke:#0b1718;stroke-width:1px;paint-order:stroke}
+
+.planRoom.searched { stroke: #8ac6a1; stroke-dasharray: 4 3; }

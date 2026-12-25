@@ -8,7 +8,7 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
-import { jobs, ghosts, skillOf, dark, guardCanStun } from "./abilities.js";
+import { jobs, ghosts, skillOf, dark, guardCanStun, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
@@ -693,7 +693,7 @@ function useWard() {
   if (spectating() || hiding()) return;
   const p = game.players[me];
   if (canWard(p, game.ghost)) ward = belt.selectedWard(p)?.id ?? true;
-  else notice(wardCount(p) ? "ต้องเห็นผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
+  else notice(wardCount(p) ? "หันเล็งผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
 }
 function useItem() {
   if (!active() || spectating() || immobilised()) return;
@@ -713,10 +713,10 @@ function dropSelected() {
   if (item) drop = item.id;
 }
 function useSkill() {
-  if (!active() || spectating() || hiding() || immobilised() || actor().recharge) return;
+  if (!active() || spectating() || hiding() || (immobilised()&&!canBreakLight(game.ghost)) || actor().recharge) return;
   if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
-  if (actor().job === "guard" && !guardCanStun(game,actor()))
-    return notice("ต้องเห็นผีในระยะ 6 เมตร",1400);
+  if (actor().job === "guard" && !guardCanStun(game,{...actor(),yaw:view.yaw}))
+    return notice("หันเล็งผีในระยะ 6 เมตร",1400);
   skill = true;
 }
 let skill = false, use = false, drop = false, channel = false,
@@ -969,9 +969,9 @@ function ghostHearingHUD(game){
     const card=soundCards[i],cue=indicators[i];card.hidden=!cue;
     if(!cue)continue;
     card.querySelector("svg").style.transform="rotate("+cue.angle+"rad)";
-    const label=cue.text+" · "+cue.label;
+    const label=cue.text+" · "+cue.label+" · "+(cue.level>.65?"ใกล้":cue.level>.3?"ปานกลาง":"ไกล/เบา");
     if(card.querySelector("span").textContent!==label)card.querySelector("span").textContent=label;
-    card.style.opacity=String(.55+.45*Math.min(1,cue.ttl/.5));
+    card.style.opacity=String(.18+.82*Math.min(1,cue.ttl/cue.duration));
   }
   if(enabled)for(const cue of heardDirections(g).sort((a,b)=>a.id-b.id)){
     if(cue.id<=lastHeardSeq)continue;
@@ -1021,14 +1021,18 @@ function refreshHUD() {
   $("place").textContent = stairLabel(self) || "ชั้น " + self.floor + " · " + locationLabel(self);
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden;
-  $("skill").disabled = !!(self.recharge || immobilised());
+  $("skill").disabled = !!(self.recharge || (immobilised()&&!canBreakLight(g)));
   $("skill").classList.toggle("powered", !!self.power);
   $("ability").textContent = ability.skill;
   $("charge").textContent = self.power || self.recharge ? Math.ceil(self.power || self.recharge) + " วิ" : "";
+  if(self.job==="guard")$("skill").disabled ||= !guardCanStun(game,{...self,yaw:view.yaw});
+  if(hunting()&&g.type==="doll"&&g.power>1.2)$("charge").textContent="เตรียมพุ่ง";
+
   radar(game,self,view.yaw);
   const status = g.delay ? "เริ่มล่าใน " + Math.ceil(g.delay) + " วินาที"
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : g.frozen ? (hunting()?"ถูกไฟฉายหยุด":"ไฟฉายหยุดผี · ใช้แบต 5 เท่า")
+    : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : dark(g,self) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
   if (hunting()) {
     $("use").hidden = true;
@@ -1073,7 +1077,8 @@ function refreshHUD() {
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = g.victim === String(me) ? "หนีเร็ว!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
-    (revealed(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
+    (revealed(game,p) ? "เสียงสะท้อน · ผีชั้น " + g.floor + " · " + (echoDistance(g,p)<7?"ใกล้":"ไกล") :
+    danger && distance(g,p)<6 && g.type==="doll"&&g.power>1.2?"ระวัง! ผีกำลังพุ่ง":
     danger && distance(g, p) < 5 ? "ผีอยู่ใกล้!" : "");
   const label = touch ? "" : "[ E ]  ";
   const wardReady = belt.usingWard(game, p, action);
@@ -1169,7 +1174,7 @@ function update(now, dt) {
   const g = game.ghost;
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting() && g.active && !g.delay && !g.stun ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
   const moving = (actor().motion || 0) > 0.1;
-  ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power), actor().running, danger);
+  ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power && !actor().running), actor().running, danger);
 }
 function frame(now) {
   requestAnimationFrame(frame);
