@@ -49,7 +49,9 @@ export class VoiceMixer {
     this.removeSource(slot);
     const stream=new this.Stream([track]);
     const input=this.ctx.createMediaStreamSource(stream);
-    this.sources.set(slot,{input,stream,track});
+    let analyser=null,samples=null;
+    try{analyser=this.ctx.createAnalyser();analyser.fftSize=512;input.connect(analyser);samples=new Float32Array(analyser.fftSize);}catch{}
+    this.sources.set(slot,{input,stream,track,analyser,samples,above:0,lastSpeech:-Infinity});
     for(const to of this.targets.keys())this.link(slot,to);
   }
   link(from,to) {
@@ -65,7 +67,7 @@ export class VoiceMixer {
   }
   removeSource(slot) {
     for(const [key,e] of this.edges)if(e.from===slot)this.unlink(key,e);
-    disconnect(this.sources.get(slot)?.input);this.sources.delete(slot);
+    disconnect(this.sources.get(slot)?.analyser);disconnect(this.sources.get(slot)?.input);this.sources.delete(slot);
   }
   removeTarget(slot) {
     for(const [key,e] of this.edges)if(e.to===slot)this.unlink(key,e);
@@ -82,6 +84,21 @@ export class VoiceMixer {
       if(gain===0){param.setValueAtTime(0,at);}
       else param.setTargetAtTime(gain,at,.035);
     }
+  }
+  // Sample local RMS only. No samples leave this method or are retained
+  // beyond the small analyser buffer; opening a muted/silent mic is not a cue.
+  speech(now){
+    const speaking=[];
+    if(this.ctx.state!=="running")return speaking;
+    for(const [slot,s] of this.sources){
+      if(!s.analyser||s.track.muted||s.track.readyState==="ended"||s.track.enabled===false){s.above=0;continue;}
+      s.analyser.getFloatTimeDomainData(s.samples);
+      let sum=0;for(const x of s.samples)sum+=x*x;
+      const rms=Math.sqrt(sum/s.samples.length);
+      s.above=rms>.022?s.above+1:0;
+      if(s.above>=2&&now-s.lastSpeech>=550){s.lastSpeech=now;speaking.push({slot,level:rms});}
+    }
+    return speaking;
   }
   close(){
     for(const slot of [...this.sources.keys()])this.removeSource(slot);
@@ -228,6 +245,11 @@ export class VoiceChat {
     if(!this.hidden)this.resume();
   }
   update(game){this.game=game;if(this.host)this.mix();else this.resume();}
+  speech(){
+    const time=this.now();
+    if(this.closed||this.hidden||!this.host||!this.mixer||time-(this.lastSpeechPoll??-Infinity)<65)return [];
+    this.lastSpeechPoll=time;return this.mixer.speech(time);
+  }
   remove(slot){
     const p=this.peers.get(slot);if(!p)return;
     this.peers.delete(slot);

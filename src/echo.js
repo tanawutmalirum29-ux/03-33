@@ -1,3 +1,4 @@
+import { emitNoise } from "./hearing.js";
 import { height } from "./stairs.js";
 import { distance, sight, together, walkingDistance } from "./floor.js";
 
@@ -14,11 +15,7 @@ export function tap(game, p, random = Math.random) {
   const g = game.ghost;
   p.echo = { x: p.x, z: p.z, floor: p.floor };
   if (!g.active || g.delay || g.stun || random() >= hearingChance(g, p)) return;
-  g.heard = { ...p.echo, ttl: 4 };
-  if (g.slot === null) {
-    g.trail = { ...p.echo, ttl: 8 };
-    g.search = null;
-  }
+  emitNoise(game,p,"cane",{level:Math.max(.1,hearingChance(g,p)),remember:8,slot:Object.keys(game.players).find(i=>game.players[i]===p)??null});
 }
 
 // Each cane owns its own pulse. Overlapping pulses do not extend a teammate's

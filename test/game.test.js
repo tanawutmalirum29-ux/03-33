@@ -44,15 +44,19 @@ test("both wings can be completed with every assignment and the normal bot runni
     [g.keyRoom,g.wardRoom,...g.evidenceRooms]=choices.slice(rotate).concat(choices.slice(0,rotate));
     g.noteRooms=u.filter(n=>![u[0],g.keyRoom,g.wardRoom,...g.evidenceRooms].includes(n));
     const read = mask % 2 === 0;
-    function walk(x, z) {
+    g.ghost.roamSeed=1+mask*37+first*3+second;
+    function walk(x, z, abortOnCatch=false) {
       const target = {x,z}, initialHits = p.hits;
       for (let i = 0; i < 1200 && distance(p,target) > 0.07; i++) {
+        if(abortOnCatch&&p.hits!==initialHits)return false;
         // If caught, navigate back from spawn via the hallways first.
         const next = p.hits === initialHits ? target : waypoint(p,target);
         assert.ok(next);
         act(g, { ward: g.ghost.windup > 0.25, run: true, forward: Math.min(1, distance(p,next)*60/RULES.sprint), light: true, yaw: Math.atan2(p.x - next.x, p.z - next.z) });
       }
+      if(abortOnCatch&&p.hits!==initialHits)return false;
       assert.ok(distance(p, target) < 0.1, "could not reach " + x + "," + z + " after " + p.hits + " catches at " + p.x + "," + p.z);
+      return true;
     }
     function use(kind, pitch = 0) {
       p.pitch = pitch;
@@ -76,11 +80,17 @@ test("both wings can be completed with every assignment and the normal bot runni
       if (Math.abs(wing-p.x)>7) {walk(p.x,north);walk(wing,north);}
     }
     function changeFloor(floor,s=stairs[0]) {
-      if(p.floor===floor)return;
-      crossWing(s.x); walk(s.x,s.landing);
-      const from=p.floor, side=from===3?-0.91:0.91;
-      for(const at of [foot(s,from),point(s,side,TURN),point(s,-side,TURN),foot(s,floor)]) walk(at.x,at.z);
-      walk(s.x,s.landing);assert.equal(p.floor,floor);
+      // A catch can respawn the player while crossing the landing, possibly
+      // already on the destination level. Re-plan from the actual floor rather
+      // than try to walk up the now-inaccessible opposite flight.
+      for(let attempt=0;attempt<6;attempt++){
+        if(p.floor===floor)return;
+        crossWing(s.x);walk(s.x,s.landing);
+        const from=p.floor,side=from===3?-0.91:0.91;
+        const path=[foot(s,from),point(s,side,TURN),point(s,-side,TURN),foot(s,floor),{x:s.x,z:s.landing}];
+        if(path.every(at=>walk(at.x,at.z,true))){assert.equal(p.floor,floor);return;}
+      }
+      assert.fail("could not complete stairs after recovery attempts");
     }
     crossWing(desk(g.fuses[0].room).wing);
     visit(desk(g.fuses[0].room),"fuse");
@@ -113,10 +123,7 @@ test("both wings can be completed with every assignment and the normal bot runni
     assert(!carried().includes("tape"));
     const stair = stairs[mask & 1];
     walk(stair.x, south);
-    walk(stair.x, stair.landing);
-    for (const at of [foot(stair,3), point(stair,-0.91,TURN), point(stair,0.91,TURN), foot(stair,2)])
-      walk(at.x,at.z);
-    walk(stair.x, stair.landing);
+    changeFloor(2,stair);
     assert.equal(p.floor, 2);
     function go(room, kind) {changeFloor(Math.floor(room.number/100));crossWing(room.wing);visit(room,kind);}
     go(desk(g.evidenceRooms[0]), "collect");

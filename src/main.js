@@ -1,3 +1,5 @@
+import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
+import {voiceGain} from "./voice.js";
 import { normalizeName } from "./player-name.js";
 import { FUSE_TOTAL } from "./power.js";
 import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } from "./playback.js";
@@ -21,7 +23,7 @@ import { radar, updateJournal } from "./journal.js";
 import { canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
-import { ambience, enable, setMusic, ghostStep, sound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
+import { ambience, enable, setMusic, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
@@ -48,6 +50,7 @@ let inputs = {},
   lastSend = 0,
   lastDraw = 0,
   lastFrame = performance.now();
+let lastHeardSeq=0;
 let noticeUntil = 0,
   events = {}, lastAudioState = null;
 const belt = createBelt((item, held) => {
@@ -376,7 +379,7 @@ $("start").onclick = () => {
   if (!canStart(room)) return broadcastRoom();
   lobby.start();
   const world = newGame(room.slots, room);
-  for (const p of members) lobby.send({ type: "begin", game: world, slot: p.slot }, p.slot);
+  for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot }, p.slot);
   begin(world, 0);
 };
 $("retry").onclick = () => {
@@ -390,6 +393,7 @@ function notice(text, ms = 2800) {
 }
 function begin(world, slot) {
   game = world;
+  lastHeardSeq=0;
   syncVoiceUI();
   view.effect = null;
   noticeUntil = 0;
@@ -717,8 +721,6 @@ function checkEvents() {
   if (frozen !== events.frozen) clearControls();
   if (self.power > events.power) {
     notice(skillOf(self).name + " · " + skillOf(self).skill, 1500);
-  } else if (ghost && g.heard?.ttl > events.heard) {
-    notice("ได้ยินเสียงเคาะไม้เท้า", 2200);
   } else if (p && p.hidden !== events.hidden) {
     clearControls();
     if (p.hidden) {
@@ -741,15 +743,15 @@ function checkEvents() {
     else notice(taken === 1 ? "มันตื่นแล้ว! ส่องไฟฉายให้ผีหยุด" :
       taken === FUSE_TOTAL ? "ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก" : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
-    if (ghost) notice("คนกำลังไปต่อ · " + mission(game).hint);
+    if (ghost) notice("คนทำภารกิจคืบหน้า");
   } else if (game.installed > events.installed || sent > events.sent) {
     notice(game.installed > events.installed ? "ติดตั้งฟิวส์แล้ว " + game.installed + " / " + FUSE_TOTAL + " · ไฟบางส่วนกลับมา" : "ส่งหลักฐานแล้ว " + sent + " / 2");
   } else if (found > events.found || water > events.water) {
-    if (ghost) notice(mission(game,self).hint);
+    if (ghost) notice("คนทำภารกิจคืบหน้า");
   } else if (game.mistakes > events.mistakes) {
-    notice("ผิดลำดับ เริ่มกดกริ่งใหม่ตั้งแต่ห้อง " + game.order[0]);
+    notice(ghost?"คนกดกริ่งผิดลำดับ":"ผิดลำดับ เริ่มกดกริ่งใหม่ตั้งแต่ห้อง " + game.order[0]);
   } else if (game.rung > events.rung) {
-    notice("กริ่งดังแล้ว ต่อไปห้อง " + game.order[game.rung]);
+    notice(ghost?"คนกดกริ่งสำเร็จ":"กริ่งดังแล้ว ต่อไปห้อง " + game.order[game.rung]);
   } else if (page >= 0) {
     // The discovered page is shown by storyEvents above.
   } else if (recovered) {
@@ -769,9 +771,29 @@ function checkEvents() {
     notes: [...game.notes], stun: g.stun };
 }
 
+const soundCards=[...$("soundDirections").children];
+function ghostHearingHUD(game){
+  const g=game.ghost, enabled=hunting();
+  const indicators=enabled?soundIndicators(g,view.yaw):[];
+  $("soundDirections").hidden=!indicators.length;
+  for(let i=0;i<soundCards.length;i++){
+    const card=soundCards[i],cue=indicators[i];card.hidden=!cue;
+    if(!cue)continue;
+    card.querySelector("svg").style.transform="rotate("+cue.angle+"rad)";
+    const label=cue.text+" · "+cue.label;
+    if(card.querySelector("span").textContent!==label)card.querySelector("span").textContent=label;
+    card.style.opacity=String(.55+.45*Math.min(1,cue.ttl/.5));
+  }
+  if(enabled)for(const cue of heardDirections(g).sort((a,b)=>a.id-b.id)){
+    if(cue.id<=lastHeardSeq)continue;
+    lastHeardSeq=cue.id;
+    heardSound(cue.kind,cue.level,directionFor(cue.bearing,view.yaw).pan);
+  }
+}
 function refreshHUD() {
   const g = game.ghost;
   checkEvents();
+  ghostHearingHUD(game);
   if (paused) updateJournal(game, me, view.yaw);
   if (performance.now() > noticeUntil) $("notice").textContent = "";
   $("pages").textContent = noteCount(game) + "/" + notes.length;
@@ -806,7 +828,7 @@ function refreshHUD() {
     $("use").hidden = true;
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("team").textContent = "เหลือคน " + Object.keys(game.players).length + " คน";
-    $("goal").textContent = !g.active ? "เริ่มล่าเมื่อคนพบของภารกิจชิ้นแรก" : "เป้าหมายคน · " + task.hint;
+    $("goal").textContent = !g.active ? "เริ่มล่าเมื่อคนพบของภารกิจชิ้นแรก" : "มองเห็นใกล้ ๆ · ตามทิศเสียง";
     $("prompt").textContent = status || stairHint(game,g);
     $("threat").textContent = g.windup ? "กำลังจับ!" : "";
     return;
@@ -860,7 +882,7 @@ function follow(dt) {
   if (game.ghost.slot !== null && latest.ghost.slot === null) notice("ผู้เล่นผีออกแล้ว บอทรับช่วงต่อ");
   const k = 1 - Math.exp(-22 * dt);
   function smooth(a, b) {
-    if (!a || a.hidden || b.hidden || b.frozen || distance(a, b) > 1.4) return { ...b };
+    if (!a || a.hidden || b.hidden || a.obscured || b.obscured || b.frozen || distance(a, b) > 1.4) return { ...b };
     return { ...b, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
   }
   const players = {};
@@ -893,6 +915,12 @@ function update(now, dt) {
     (!hunting() || (!game.ghost.frozen && !game.ghost.delay && !game.ghost.stun));
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
+    for(const speech of lobby?.voice.speech()||[]){
+      const p=game.players[speech.slot];
+      if(!p)continue;
+      const level=voiceGain(game,speech.slot,game.ghost.slot);
+      if(level*speech.level>.006)emitNoise(game,p,"voice",{slot:String(speech.slot),level:Math.min(1,level*speech.level*5)});
+    }
     inputs[0] = input;
     use = ward = skill = drop = channel = false;
     let remain = dt;

@@ -109,9 +109,9 @@ test("difficulty changes bot pursuit speed, with the configured speed at normal"
   function speed(difficulty) {
     const game = newGame([0], { difficulty });
     game.ghost.active = game.fuses[0].taken = true;
-    const start = game.ghost.z;
+    const {x,z}=game.ghost;
     step(game, {}, tick);
-    return (game.ghost.z - start) / tick;
+    return Math.hypot(game.ghost.x-x,game.ghost.z-z)/tick;
   }
   assert(speed("easy") < speed("normal"));
   assert(Math.abs(speed("normal") - RULES.ghostSpeed) < 1e-9);
@@ -121,14 +121,14 @@ test("difficulty changes bot pursuit speed, with the configured speed at normal"
 test("a disconnected ghost is replaced by a bot, and losing the last human ends the round", () => {
   const game = newGame([0, 1], { ghostSlot: 1, difficulty: "hard" });
   game.ghost.active = game.fuses[0].taken = true;
-  const start = game.ghost.z;
+  const start = game.ghost.z, startX=game.ghost.x;
   step(game, {}, tick);
   assert.equal(game.ghost.z, start);
   removePlayer(game, 1);
   step(game, {}, tick);
   assert.equal(game.ghost.slot, null);
   assert.equal(game.ghost.difficulty, "hard");
-  assert(game.ghost.z > start + RULES.ghostSpeed * tick);
+  assert(Math.hypot(game.ghost.x-startX,game.ghost.z-start) > RULES.ghostSpeed * tick);
 
   const alone = newGame([0, 1], { ghostSlot: 0 });
   removePlayer(alone, 1);

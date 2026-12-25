@@ -69,6 +69,7 @@ export function createScene(canvas) {
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
   u.blind = { value: 0 };
+  u.ghostSight = { value: 0 };
   u.pulse = { value: new T.Vector4() };
   const tex = surfaces();
   const materials = {};
@@ -255,6 +256,7 @@ export function createScene(canvas) {
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
       vision.update(null);
+      scene.background.setHex(0x101d1e);
       spirit.visible = false;
       const [x,,z] = shot.lens;
       const self = { floor: shot.floor, x, z };
@@ -287,7 +289,8 @@ export function createScene(canvas) {
     canvas.classList.toggle("blind", blind);
     showFloor(self,game,t,hunting);
     vision.update(self);
-    u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.55 : 1);
+    scene.background.setHex(hunting?0x080b0d:0x101d1e);
+    u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && view.light && carrying(self, "light") && !dark(g,self) ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
@@ -353,7 +356,7 @@ export function createScene(canvas) {
       }
     }
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
-    if (blind) {
+    if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
       // Hide distant halos so they cannot give away rooms beyond the cane.
       const sprites = [];

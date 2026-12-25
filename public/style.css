@@ -1643,3 +1643,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
  #lobbyMic {max-width:104px}
  .panel.lobby .roomFooter {gap:5px}
 }
+
+/* Hearing replaces the ghost's exact-position radar with unobtrusive direction cues. */
+#soundDirections {position:absolute;left:50%;bottom:clamp(44px,14vmin,108px);transform:translateX(-50%);display:flex;gap:clamp(4px,1vmin,9px);max-width:76%;pointer-events:none}
+#soundDirections[hidden],.soundDirection[hidden]{display:none!important}
+.soundDirection {display:flex;align-items:center;gap:5px;padding:5px 8px;min-width:0;border:1px solid #b0d7cc80;border-radius:5px;background:#071313de;color:#d5fff0;font-size:clamp(11px,2vmin,15px);white-space:nowrap}
+.soundDirection svg {width:clamp(21px,4vmin,30px);height:clamp(21px,4vmin,30px);flex:none;color:#8df9d8}
+@media(max-height:500px){#soundDirections{bottom:12%;max-width:76%;} .soundDirection{padding:3px 5px;gap:3px}}

@@ -1,3 +1,4 @@
+import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
@@ -30,7 +31,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
         ...spawn(slot), floor: 3, name:displayName(names[slot],slot),
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
         yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, items: [],
-        motion: 0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
+        motion: 0, noiseWait:0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
       };
   }
   const game = {
@@ -41,7 +42,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
       catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
       frozen: false, active: false, delay: 0, stun: 0,
-      routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null,
+      routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
   for (const player of Object.values(players))
@@ -68,8 +69,9 @@ export function stateFor(game, slot) {
   if (game.ghost.slot !== slot) return game;
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.hidden ? { hidden: true } : player;
-  return { ...game, players };
+    players[id] = player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? player : {obscured:true};
+  const noises=heardDirections(game.ghost);
+  return { ...game, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint) {
@@ -104,7 +106,7 @@ function haunt(game, inputs, dt) {
   const controlled = g.slot !== null;
   const input = controlled && inputs[g.slot];
   tickPower(g, dt);
-  if (g.heard && (g.heard.ttl -= dt) <= 0) g.heard = null;
+  ageNoise(g,dt);
   const skill = input?.skill;
   // Consume taps even while immobilised. A queued skill or interaction
   // must not trigger a frame later when a survivor looks away.
@@ -146,14 +148,14 @@ function haunt(game, inputs, dt) {
       game.lastCatch = { x: target.x, z: target.z, floor: target.floor, gx: g.x, gz: g.z };
     Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0, camera: null });
     game.seconds -= RULES.penalty;
-    Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0 });
+    Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
   }
   if (controlled) {
     if (input) move(game, g, input, dt, RULES.ghostSprint);
   } else {
-    const nearby = team.find(([, p]) => distance(p, g) < 7 && distance(p, g) > 2.5 && sight(p, g));
-    if (nearby && !g.search && !g.recharge) activate(game, g);
+    const nearby = team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
+    if ((nearby || (g.trail && distance(g,g.trail)<7)) && !g.search && !g.recharge) activate(game, g);
     pursue(game, team, dt);
   }
 }
@@ -166,6 +168,7 @@ export function step(game, inputs, dt) {
     player.shield = Math.max(0, player.shield - dt);
     player.running = false;
     player.motion=0;
+    player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
     const input = inputs[slot];
     tickPower(player, dt);
@@ -180,15 +183,19 @@ export function step(game, inputs, dt) {
       input.skill = false;
       const oldPower=player.power;
       activate(game, player);
-      if(player.power>oldPower)animate(player,"skill");
+      if(player.power>oldPower){animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner")emitNoise(game,player,"skill",{slot});}
     }
     Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: input.light && carrying(player, "light") });
     const { x, z } = player;
     move(game, player, input, dt);
     player.motion=Math.hypot(player.x-x,player.z-z)/Math.max(dt,.0001);
     player.running = !(player.job === "runner" && player.power) && !!input.run && (x !== player.x || z !== player.z);
+    if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power)){
+      emitNoise(game,player,player.running?"run":"walk",{slot});
+      player.noiseWait=player.running?.29:.44;
+    }
     if (input.drop) {
-      if(dropItem(game, player, input.drop))animate(player,"drop");
+      if(dropItem(game, player, input.drop)){animate(player,"drop");emitNoise(game,player,"drop",{slot});}
       input.drop = input.use = input.ward = false;
     }
     if (input.ward) {
@@ -198,12 +205,15 @@ export function step(game, inputs, dt) {
         animate(player,"ward");
         game.ghost.stun = RULES.wardTime;
         game.ghost.trail = game.ghost.search = null;
+        game.ghost.noises=[];game.ghost.heard=null;
       }
     }
     if (input.use) {
       const use = input.use;
       input.use = false;
-      interact(game, player, use);
+      const action=interact(game, player, use);
+      const noise=actionNoise(action?.kind);
+      if(noise)emitNoise(game,player,noise,{slot});
       if (game.result) return;
       if (!game.ghost.active && fuseCount(game)) {
         game.ghost.active = true;

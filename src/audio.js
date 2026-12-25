@@ -77,9 +77,10 @@ export function gameSoundCues(previous, next) {
   const cues=new Set(), add=cue=>cues.add(cue);
   if(next.power>previous.power){
     add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
-  } else if(next.ghost && next.heard>previous.heard)add("cane");
+  }
   if(next.stun>previous.stun)add("ward");
   if(next.hits>previous.hits)add("caught");
+  if(next.ghost)return [...cues];
   if(next.hidden!==previous.hidden) {
     if(next.hidden)add("wardrobeOpen");
     else {add("wardrobeClose");if(next.ejections>previous.ejections)add("caught");}
@@ -278,7 +279,7 @@ export function createAudioEngine({
     });
   }
 
-  function burst(hz, seconds, strength, { loop = false, type = "lowpass", q = 0.707, offset = 0, delay = 0 } = {}) {
+  function burst(hz, seconds, strength, { loop = false, type = "lowpass", q = 0.707, offset = 0, delay = 0, pan = 0 } = {}) {
     if (!ready() || !(strength > 0)) return;
     let voice;
     try {
@@ -291,7 +292,9 @@ export function createAudioEngine({
       filter.Q.value = q;
       const start = ctx.currentTime + delay;
       gain.gain.setValueAtTime(Math.max(0.0001, strength), start);
-      source.connect(filter); filter.connect(gain); gain.connect(loop ? ambienceBus : effectsBus);
+      source.connect(filter); filter.connect(gain);
+      if(!loop&&pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
+      else gain.connect(loop ? ambienceBus : effectsBus);
       if (!loop) track(voice);
       source.start(start, offset);
       if (!loop) {
@@ -566,7 +569,7 @@ export function createAudioEngine({
 
   // Short bounded pitch ramps plus layered material noises distinguish
   // objects without adding long samples or any additional persistent nodes.
-  function tone(pitch, end, seconds, strength, {delay=0,type="sine",attack=.012}={}) {
+  function tone(pitch, end, seconds, strength, {delay=0,type="sine",attack=.012,pan=0}={}) {
     if (!ready() || !(strength>0)) return;
     let voice;
     try {
@@ -578,7 +581,10 @@ export function createAudioEngine({
       gain.gain.setValueAtTime(.0001,start);
       gain.gain.exponentialRampToValueAtTime(strength,start+Math.min(attack,seconds*.3));
       gain.gain.exponentialRampToValueAtTime(.0001,start+seconds);
-      source.connect(gain); gain.connect(effectsBus); track(voice); source.start(start); source.stop(start+seconds);
+      source.connect(gain);
+      if(pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
+      else gain.connect(effectsBus);
+      track(voice); source.start(start); source.stop(start+seconds);
     } catch {
       if(voice) transients.delete(voice);
       stopVoice(voice);
@@ -658,6 +664,26 @@ export function createAudioEngine({
     }
   }
 
+  function heardSound(kind,level,pan=0){
+    const v=Math.max(0,Math.min(1,level));
+    if(!v||kind==="voice")return; // Actual speech already arrives via WebRTC.
+    const thump=(hz,t,amp)=>burst(hz,t,v*amp,{pan});
+    const grit=(hz,t,amp)=>burst(hz,t,v*amp,{pan,type:"bandpass",q:.8});
+    const ring=(hz,t,amp)=>tone(hz,hz,t,v*amp,{pan,type:"triangle"});
+    switch(kind){
+      case "walk":thump(300,.22,.62);grit(1250,.13,.22);break;
+      case "run":thump(190,.26,.82);grit(1500,.18,.33);break;
+      case "storage":thump(480,.35,.58);grit(1750,.32,.35);break;
+      case "drop":thump(210,.28,.75);grit(940,.21,.3);break;
+      case "pickup":grit(2100,.18,.35);break;
+      case "paper":grit(3900,.3,.32);break;
+      case "device":grit(1100,.52,.58);ring(160,.7,.12);break;
+      case "bell":grit(2900,.15,.4);ring(760,1.3,.21);ring(1117,.8,.09);break;
+      case "cane":thump(680,.25,.87);grit(2800,.13,.35);ring(415,.2,.17);break;
+      case "skill":grit(2500,.2,.27);ring(710,.3,.15);break;
+    }
+  }
+
   function ghostStep(distance) {
     const level = Math.max(0, 1 - distance / 8);
     burst(190, 0.45, 0.8 * level);
@@ -698,9 +724,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState, setVoiceSession };
+  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
+export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
 export const setupAudioLifecycle = engine.install;

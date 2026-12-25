@@ -1,27 +1,20 @@
-import { boost, dark } from "./abilities.js";
+import { ghostCanSee } from "./hearing.js";
+import { boost } from "./abilities.js";
 import { TURN, depth, foot, lane, onStair, point, sideOf, stairs, updateFloor } from "./stairs.js";
-import { desk, distance, patrol, sight, walkingDistance, waypoint } from "./floor.js";
+import { desk, distance, patrol, rooms, walkingDistance, waypoint } from "./floor.js";
 
 export const BASE_SPEED = 1.52;
 export const SEARCH_SECONDS = 3;
 export const HIDE = { minQuiet: 15, maxQuiet: 28, escape: 5, grace: 6 };
 const profiles = {
-  easy:   { speed: 0.76, vision: 8,  hearing: 5, memory: 1.8 },
-  normal: { speed: 1,    vision: 12, hearing: 8, memory: 3.2 },
-  hard:   { speed: 1.28, vision: 16, hearing: 10, memory: 4.5 },
+  easy:   { speed: 0.76, memory: 1.8 },
+  normal: { speed: 1,    memory: 3.2 },
+  hard:   { speed: 1.28, memory: 4.5 },
 };
 
 export function botSpeed(game) {
   const base = BASE_SPEED + (game.stage === "search" ? 0 : 0.14) + (game.stage === "exit" ? 0.14 : 0);
   return base * profiles[game.ghost.difficulty].speed;
-}
-
-function senses(g, p) {
-  const profile = profiles[g.difficulty];
-  const d = distance(g, p);
-  const visible = sight(g, p);
-  return (visible && d <= profile.vision * (p.light && !dark(g, p) ? 1 : 0.53)) ||
-    (p.running && d < profile.hearing * (visible ? 1 : 0.55));
 }
 
 // Work out how long the bot needs to approach the last clue, search, then
@@ -34,7 +27,7 @@ export function hideWindow(game, p, number, door) {
   let length = walkingDistance({ x, z }, door) + walkingDistance(door, away);
   const bot = g.slot === null;
   if (bot && g.active && !g.delay && !g.stun && !p.shield) {
-    const track = senses(g, p) ? p : g.trail && game.players[g.trail.slot] === p ? g.trail : null;
+    const track = ghostCanSee(g,p,game) ? p : g.trail && game.players[g.trail.slot] === p ? g.trail : null;
     if (track) {
       const travel = walkingDistance(g, track) + walkingDistance(track, away);
       if (Number.isFinite(travel)) {
@@ -70,7 +63,11 @@ function investigate(g, dt) {
   if (distance(g, s.away) > 0.08) return s.away;
   g.patrol = s.patrol;
   g.search = null;
-  return patrol[g.patrol];
+  // Finish walking away before picking a random route, preserving the
+  // wardrobe escape window that was budgeted when the player entered.
+  g.roam={...patrol[g.patrol],floor:g.floor};
+  g.roamClock=-HIDE.escape;
+  return g.roam;
 }
 
 function nearestStair(game) {
@@ -108,12 +105,12 @@ function stairTarget(g, s) {
 
 export function pursue(game, team, dt) {
   const g = game.ghost;
-  const sensed = team.find(([, p]) => senses(g, p));
+  const sensed = team.find(([, p]) => ghostCanSee(g,p,game));
   if (sensed) {
     const [slot, p] = sensed;
     // Remember a position, never a reference to a hidden player.
-    g.trail = { x: p.x, z: p.z, floor: p.floor, slot, ttl: profiles[g.difficulty].memory };
-    g.search = null;
+    g.trail = { x: p.x, z: p.z, floor: p.floor, slot, ttl: profiles[g.difficulty].memory, score:1 };
+    g.search = null;g.roam=null;
   } else if (g.trail && ((g.trail.ttl -= dt) <= 0 || distance(g, g.trail) < 0.08)) {
     g.trail = null;
   }
@@ -127,22 +124,26 @@ export function pursue(game, team, dt) {
     if (g.trail) g.destination = g.trail.floor || g.floor;
     g.destination ??= g.floor;
   } else if (g.routeTo && (g.floor === g.destination || g.search || g.trail)) {
-    g.routeTo = g.destination = null;
+    g.routeTo = g.destination = g.roam = null;
   }
   if (!g.search && !g.trail && !g.routeTo) {
-    const people = Object.values(game.players).filter((p) => !p.hidden);
-    const elsewhere = people.some((p) => p.floor !== g.floor);
-    const alone = !people.some((p) => p.floor === g.floor);
-    if (elsewhere && (alone || distance(g, patrol[0]) < 0.25 || distance(g, patrol[2]) < 0.25)) {
-      g.routeTo = nearestStair(game);
-      g.destination = 5 - g.floor;
+    g.roamClock=(g.roamClock||0)+dt;
+    // Visit floors independently of where survivors actually are. A seeded
+    // random sequence keeps simulated worlds reproducible through snapshots.
+    if(g.roamClock>8){
+      g.routeTo=nearestStair(game);g.destination=5-g.floor;g.roamClock=0;g.roam=null;
+    }else if(!g.roam||distance(g,g.roam)<.12){
+      const options=[...patrol,...rooms.map(r=>({x:r.wing,z:r.z}))]
+        .filter(p=>distance(g,p)>3);
+      g.roamSeed=(Math.imul(g.roamSeed||1,1664525)+1013904223)>>>0;
+      g.roam={...options[g.roamSeed%options.length],floor:g.floor};
     }
   }
-  const target = g.search ? investigate(g,dt) : g.trail || patrol[g.patrol];
+  const target = g.search ? investigate(g,dt) : g.trail || g.roam || patrol[g.patrol];
   if (!target) return;
   const next = g.routeTo ? stairTarget(g,g.routeTo) : waypoint(g,target);
   if (!next) {
-    g.trail = g.search = g.routeTo = g.destination = null;
+    g.trail = g.search = g.routeTo = g.destination = g.roam = null;
     return;
   }
   const k = Math.min(1, (botSpeed(game) * boost(g) * dt) / (distance(g, next) || 1));

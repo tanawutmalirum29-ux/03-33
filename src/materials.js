@@ -135,7 +135,7 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored, blind, shadowPass, glowGain, storm;
+      uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, shadowPass, glowGain, storm;
       uniform vec4 pulse;
       varying vec3 pos, norm, color, eye;
       varying float lower;
@@ -248,6 +248,14 @@ export function surface(map, mode, uniforms) {
                        + .29*exp(-abs(delta-4.3)*4.));
           shade = mix(.052,shade*1.22+.061,max(near,echo));
           result = vec3(shade + echo*.14 + band*.65);
+        }
+        if(ghostSight>.5){
+          // The ghost can navigate nearby surfaces, but far scenery and even
+          // emissive signs disappear into the same low-contrast dark fog.
+          float near=1.-smoothstep(2.5,7.,d);
+          float shade=dot(result,vec3(.29,.57,.14));
+          vec3 faded=vec3(.018,.022,.024);
+          result=mix(faded,vec3(.025)+shade*vec3(.94,.99,1.04),near);
         }
         gl_FragColor = vec4(result*exposure,1.);
       }`,

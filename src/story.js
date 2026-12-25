@@ -294,11 +294,6 @@ export function interact(game, player, request = true) {
       if (game.installed === FUSE_TOTAL) game.stage = "bells";
       break;
     case "bell":
-      // The chime carries through the building but only reveals the doorway.
-      if (game.ghost.slot === null && game.ghost.floor === player.floor) {
-        const { wing, z } = desk(action.room);
-        game.ghost.trail = { x: wing, z, ttl: 9 };
-      }
       if (game.order[game.rung] !== action.room) {
         game.mistakes++;
         game.rung = 0;
@@ -318,4 +313,5 @@ export function interact(game, player, request = true) {
     case "escape":
       game.result = "won";
   }
+  return action;
 }
