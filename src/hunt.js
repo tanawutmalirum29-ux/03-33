@@ -1,3 +1,4 @@
+import { huntPressure } from "./investigation.js";
 import { ghostCanSee } from "./hearing.js";
 import { boost } from "./abilities.js";
 import { TURN, depth, foot, lane, onStair, point, sideOf, stairs, updateFloor } from "./stairs.js";
@@ -14,7 +15,7 @@ const profiles = {
 
 export function botSpeed(game) {
   const base = BASE_SPEED + (game.stage === "search" ? 0 : 0.14) + (game.stage === "exit" ? 0.14 : 0);
-  return base * profiles[game.ghost.difficulty].speed;
+  return base * profiles[game.ghost.difficulty].speed * (1+huntPressure(game));
 }
 
 // Work out how long the bot needs to approach the last clue, search, then

@@ -66,7 +66,7 @@ export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
     stage:game.stage, taken:game.fuses.filter(f=>f.taken).length,
     installed:game.installed||0,sent:game.sent.filter(Boolean).length,
     found:game.found.filter(Boolean).length, water:game.water.filter(Boolean).length,
-    rung:game.rung||0, mistakes:game.mistakes||0, notes:game.notes.filter(Boolean).length,
+    rung:game.rung||0, mistakes:game.mistakes||0, notes:game.notes.filter(Boolean).length,clues:game.investigation?.records.length||0,
     storageMoves:game.storageMoves||0, drawers:game.drawers||0, lowerDrawers:game.lowerDrawers||0,
     cupboards:game.cupboards||0, files:[...(game.files||[])],
   };
@@ -101,7 +101,7 @@ export function gameSoundCues(previous, next) {
   if(next.sent>previous.sent)add("fax");
   if(next.found>previous.found)add("pickup");
   if(next.water>previous.water)add("valve");
-  if(next.notes>previous.notes)add("paper");
+  if(next.notes>previous.notes||next.clues>previous.clues)add("paper");
   if(next.camera!==previous.camera)add(previous.camera===null?"cameraOn":next.camera===null?"cameraOff":"cameraChannel");
   if(!next.ghost){
     const acquired=next.items.filter(i=>!previous.items.some(old=>old.id===i.id));

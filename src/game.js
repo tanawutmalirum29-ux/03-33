@@ -10,6 +10,7 @@ import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { BASE_SPEED, pursue } from "./hunt.js";
 import { storageState, updateHiding } from "./storage.js";
+import { createInvestigation } from "./investigation.js";
 import { fuseCount, interact, scenario, story } from "./story.js";
 
 // Seconds and metres. A fully alerted bot is still slower than a walking survivor.
@@ -24,7 +25,7 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [] } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -47,6 +48,16 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
+  if(investigation){
+    game.investigation=createInvestigation(Object.keys(players).length);
+    // Limited physical supplies at the two sides of the building, shared
+    // between the whole team. They use ordinary pickup/drop semantics.
+    for(const [x,z,floor,battery] of [[.8,-10.2,3,90],[13.4,-12.2,2,120]]){
+      if(clear(x,z,floor,false))game.drops.push({x,z,floor,item:{id:game.nextItemId++,type:"light",battery}});
+    }
+    if(game.investigation.teamSize<=2&&clear(-.8,-2,3,false))
+      game.drops.push({x:-.8,z:-2,floor:3,item:{id:game.nextItemId++,type:"ward"}});
+  }
   for (const player of Object.values(players))
     for (const type of scenario.startingItems) addItem(game, type, player);
   return game;

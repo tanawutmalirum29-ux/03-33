@@ -1,7 +1,7 @@
 // Visual-only host cues. They never delay actions, alter collision, or affect AI.
 // Cues live on the shared players so guests see the same animation as the host.
 const lengths = {
-  toggle:.52, pickup:.48, collect:.48, fuse:.48, key:.48, note:.9, panel:.64,
+  toggle:.52, pickup:.48, collect:.48, fuse:.48, key:.48, note:.9, clue:.9, panel:.64,
   bell:.45, case:.68, radio:.55, fax:.55, water:.75, pump:.65, escape:.6,
   ward:.65, skill:.75, camera:.6, stopCamera:.45, hide:.4, leave:.45, drop:.45, caught:1.35,
 };

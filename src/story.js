@@ -1,3 +1,4 @@
+import { pendingClue, readClue, nextValve } from "./investigation.js";
 import { animate } from "./actor-motion.js";
 import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import { notes, stages } from "./narration.js";
@@ -64,6 +65,13 @@ export function mission(game, actor) {
     hint: "ชั้น " + lost.floor + " · ดูจุดสีฟ้าบนแผนที่",
     target: lost.floor === actor.floor ? "drop" : "stairs",
   };
+  const clue=pendingClue(game);
+  if(clue){
+    const floor=Math.floor(clue.room/100),stairs=actor&&actor.floor!==floor;
+    return {title:"ตรวจเบาะแส "+(clue.index+1)+" / "+clue.total,
+      hint:clue.title+" · ชั้น "+floor+" ปีก "+wingName(clue.room)+" ห้อง "+clue.room+(stairs?" · ใช้บันได":""),
+      target:stairs?"stairs":clue.room};
+  }
   const n = fuseCount(game);
   if (game.stage === "search") {
     const install = n === FUSE_TOTAL || (actor?.job && carrying(actor,"fuse"));
@@ -92,7 +100,7 @@ export function mission(game, actor) {
   }
   switch (game.stage) {
     case "bells":
-      return { title: "02  กริ่ง " + game.rung + " / 3", hint: "กดตามลำดับ " + game.order.slice(game.rung).join(" → "), target: game.order[game.rung] };
+      return { title: "02  กริ่ง " + game.rung + " / 3", hint: game.investigation?"ใช้ลำดับจากบันทึก · กริ่งปีก B ชั้น 3":"กดตามลำดับ " + game.order.slice(game.rung).join(" → "), target: game.investigation?"bells":game.order[game.rung] };
     case "key":
       return { title: "02  ตามหากุญแจ", hint: "ชั้น "+Math.floor(game.keyRoom/100)+" ปีก "+wingName(game.keyRoom)+" · ห้อง " + game.keyRoom, target: game.keyRoom };
     case "case":
@@ -107,7 +115,7 @@ export function mission(game, actor) {
     }
     case "fax": return { title: "05  ส่งหลักฐาน " + game.sent.filter(Boolean).length + " / 2", hint: "ใช้แฟกซ์ที่ทางเชื่อมใต้", target: "radio" };
     case "water": return { title: "06  วาล์วน้ำ " + game.water.filter(Boolean).length + " / 2",
-      hint: "หมุนวาล์ว " + valves.filter((n, i) => !game.water[i]).join(" และ "), target: "valves" };
+      hint: game.investigation?"เปิดตามลำดับแรงดันจากบันทึก": "หมุนวาล์ว " + valves.filter((n, i) => !game.water[i]).join(" และ "), target: "valves" };
     case "pump": return { title: "06  จ่ายน้ำ", hint: "เปิดปั๊มที่ทางเชื่อมเหนือ", target: "panel" };
     case "exit": return { title: "07  ทางหนีไฟ", hint: "ประตูดาว · ใต้ปีก B ชั้น 2", target: "exit" };
   }
@@ -125,6 +133,8 @@ export function actionAt(game, player) {
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
   let action = sceneryAction(game, player);
+  if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))
+    action={kind:"locked",text:"ตรวจเบาะแสที่ระบุก่อน"};
   const drop = nearbyDrop(game, player);
   // Near a desk, aim down to deliberately choose the floor over the drawer.
   if (drop && (!action || action.kind === "locked" || (player.pitch < -0.78 && !full(player))))
@@ -143,7 +153,7 @@ export function actionButtonLabel(game, action, wardReady = false) {
     return opened(game, action.type, action.number, action.index) ? "ปิด" : "เปิด";
   return ({
     pickup: "หยิบ", collect: "หยิบ", ward: "หยิบ", fuse: "หยิบ", key: "หยิบ",
-    note: "อ่าน", hide: "เข้า", leave: "ออก", camera: "ดูกล้อง", stopCamera: "ออก",
+    clue: "อ่านเบาะแส", note: "อ่าน", hide: "เข้า", leave: "ออก", camera: "ดูกล้อง", stopCamera: "ออก",
     panel: "ใส่ฟิวส์", bell: "กดกริ่ง", case: "ไขกล่อง", radio: "เปิดเทป",
     fax: "ส่ง", water: "หมุน", pump: "เปิด", escape: "เปิด", locked: "ใช้ไม่ได้",
   })[action.kind] || "ใช้";
@@ -204,6 +214,7 @@ function sceneryAction(game, player) {
     if (valves.includes(number)) {
       const i = valves.indexOf(number);
       if (game.water[i]) return locked("วาล์วเปิดแล้ว");
+      if(stage==="water"&&nextValve(game)!=null&&nextValve(game)!==number)return locked("ผิดลำดับแรงดัน · ดูบันทึกก่อน");
       return stage === "water" ? { kind: "water", i, text: "หมุนวาล์วดับเพลิง" } : locked("รอสัญญาณจากสถานีดับเพลิง");
     }
     if (number === 312 && stage !== "radio" && !lowerStory(game))
@@ -216,6 +227,11 @@ function sceneryAction(game, player) {
   }
   const name = type === "cupboards" ? "ตู้เก็บของ" : type === "drawers" ? "ลิ้นชักบน" : "ลิ้นชักล่าง";
   if (type === storageFor(number)) {
+    const clue=pendingClue(game);
+    if(clue?.room===number){
+      if(open)return {kind:"clue",clue,text:"อ่าน"+clue.title};
+      return {kind:"toggle",type,number,text:"เปิด"+name+" · มีเบาะแส"};
+    }
     if (number === game.keyRoom && ["search","bells"].includes(stage)) return locked("กดกริ่งให้ครบก่อน");
     if (open) {
       if (lower) {
@@ -281,6 +297,9 @@ export function interact(game, player, request = true) {
     case "fuse":
       addItem(game, "fuse", player);
       game.fuses[action.i].taken = true;
+      break;
+    case "clue":
+      readClue(game,action.clue);
       break;
     case "note":
       game.notes[action.i] = true;

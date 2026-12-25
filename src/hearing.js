@@ -1,3 +1,4 @@
+import { huntPressure } from "./investigation.js";
 import { distance, sight } from "./floor.js";
 import { cctvDoor } from "./power.js";
 
@@ -31,7 +32,7 @@ export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
   if(!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
   const cover=sight(g,point)&&!shutterBetween(game,g,point);
-  const range=profile.range*(g.slot===null?(hearingScale[g.difficulty]||1):1)*(cover?1:.58);
+  const range=profile.range*(g.slot===null?(hearingScale[g.difficulty]||1)*(1+huntPressure(game)):1)*(cover?1:.58);
   const d=distance(g,point);
   if(!Number.isFinite(d)||d>=range)return 0;
   return Math.max(.08,1-d/range)*(cover?1:.63);
@@ -97,6 +98,6 @@ export function soundIndicators(g,yaw){
   return [...bySector.values()].slice(0,3);
 }
 export const actionNoise = kind => ({
-  toggle:"storage",pickup:"pickup",collect:"pickup",fuse:"pickup",key:"pickup",ward:"pickup",note:"paper",
+  toggle:"storage",pickup:"pickup",collect:"pickup",fuse:"pickup",key:"pickup",ward:"pickup",note:"paper",clue:"paper",
   panel:"device",case:"storage",radio:"device",fax:"device",water:"device",pump:"device",bell:"bell",camera:"device",
 })[kind];

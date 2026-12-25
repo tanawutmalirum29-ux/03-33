@@ -20,6 +20,7 @@ import { canWard, newGame, removePlayer, RULES, stateFor, step } from "./game.js
 import { distance, locationLabel, sight } from "./floor.js";
 import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario } from "./story.js";
 import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
+import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
@@ -185,7 +186,7 @@ $("play").onclick = () => {
 function startSolo() {
   unlock();
   begin(newGame([0], { difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
-    ghostType: $("soloGhost").value }), 0);
+    ghostType: $("soloGhost").value, investigation:true }), 0);
 }
 
 
@@ -420,7 +421,7 @@ $("start").onclick = () => {
   syncMembers(room, members.map((p) => p.slot));
   if (!canStart(room)) return broadcastRoom();
   lobby.start();
-  const world = newGame(room.slots, room);
+  const world = newGame(room.slots, {...room,investigation:true});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -855,6 +856,9 @@ function checkEvents() {
   const sent = game.sent.filter(Boolean).length;
   const recovered = p && p.items.find((i) => !events.items.some((old) => old.id === i.id));
   if (!ghost) {
+    const clues=game.investigation?.records||[];
+    const freshClues=clues.slice(events.clueCount||0);
+    if(freshClues.length)captions.add(...freshClues.map(clue=>({text:clueText(game,clue)})));
     const changed = page >= 0 || taken !== events.fuses || found !== events.found ||
       game.installed !== events.installed || water !== events.water || game.stage !== events.stage || game.mistakes !== events.mistakes;
     const lines = changed ? storyEvents(game, events) : [];
@@ -904,9 +908,9 @@ function checkEvents() {
   } else if (found > events.found || water > events.water) {
     if (ghost) notice("คนทำภารกิจคืบหน้า");
   } else if (game.mistakes > events.mistakes) {
-    notice(ghost?"คนกดกริ่งผิดลำดับ":"ผิดลำดับ เริ่มกดกริ่งใหม่ตั้งแต่ห้อง " + game.order[0]);
+    notice(ghost?"คนกดกริ่งผิดลำดับ":game.investigation?"ผิดลำดับ · ดูบันทึกแล้วเริ่มใหม่":"ผิดลำดับ เริ่มกดกริ่งใหม่ตั้งแต่ห้อง " + game.order[0]);
   } else if (game.rung > events.rung) {
-    notice(ghost?"คนกดกริ่งสำเร็จ":"กริ่งดังแล้ว ต่อไปห้อง " + game.order[game.rung]);
+    notice(ghost?"คนกดกริ่งสำเร็จ":game.investigation?"กริ่งดังแล้ว · ดูลำดับถัดไปในบันทึก":"กริ่งดังแล้ว ต่อไปห้อง " + game.order[game.rung]);
   } else if (page >= 0) {
     // The discovered page is shown by storyEvents above.
   } else if (recovered) {
@@ -923,7 +927,7 @@ function checkEvents() {
   }
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
-    notes: [...game.notes], stun: g.stun };
+    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0 };
 }
 
 const soundCards=[...$("soundDirections").children];
