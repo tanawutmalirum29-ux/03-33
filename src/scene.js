@@ -342,8 +342,8 @@ export function createScene(canvas) {
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim) ?
-        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? -1.08 : 0;
-      poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.42},dt,t);
+        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? -1.26 : 0;
+      poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.37},dt,t);
     }
     for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];

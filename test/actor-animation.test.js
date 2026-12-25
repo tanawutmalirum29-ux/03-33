@@ -98,6 +98,7 @@ test("new Warden is a complete articulated faceted model, with gravity-aligned k
   assert.equal(rig.chain.parent,rig.arms[0].fingers);
   assert.equal(rig.keys.parent,rig.chain);
   assert.equal(rig.hair.parent,rig.head);
+  assert(rig.pelvis.position.y>1.10 && rig.head.position.y>.24 && rig.head.position.z>.04,"tall silhouette and elongated forward neck");
   assert(rig.arms.every(a=>a.elbow.parent===a.shoulder && a.wrist.parent===a.elbow));
   let meshes=0,vertices=0,triangles=0,varied=false;
   root.traverse(o=>{

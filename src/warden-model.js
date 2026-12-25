@@ -38,7 +38,7 @@ export function form(p,rings,color,{
     const j=facets?Math.floor(i/3):i;
     const random=Math.sin((j+seed)*78.233)*43758.5453;
     const s=shade?shade(pos.getX(i),pos.getY(i),pos.getZ(i),j):1;
-    const factor=s*(.94+.12*(random-Math.floor(random)));
+    const factor=s*(facets?.94+.12*(random-Math.floor(random)):.985+.03*(random-Math.floor(random)));
     tint[i*3]=Math.min(1,base.r*factor);
     tint[i*3+1]=Math.min(1,base.g*factor);
     tint[i*3+2]=Math.min(1,base.b*factor);
@@ -61,89 +61,157 @@ export function panel(p,points,color){
   geo.computeVertexNormals();p.part(geo,0,0,0,color);
 }
 
+// A continuous facial surface with actual sculpted anatomy. The front
+// profile is sampled by the face, eyelids, eye sockets and lips so nothing
+// floats over the cheeks or clips through the nose when turning the head.
+const faceRings=[
+  [-.165,.015,.024,.041],[-.160,.029,.041,.035],[-.150,.042,.054,.024],
+  [-.140,.052,.064,.016],[-.120,.062,.075,.007],[-.101,.066,.084,.002],
+  [-.079,.072,.091,-.002],[-.055,.078,.098,-.003],[-.033,.087,.107,-.006],
+  [-.012,.092,.113,-.007],[.009,.093,.111,-.009],[.027,.090,.105,-.010],
+  [.045,.088,.106,-.011],[.064,.088,.110,-.013],[.086,.090,.113,-.015],
+  [.109,.091,.111,-.019],[.134,.087,.105,-.022],[.156,.075,.093,-.027],
+  [.178,.056,.073,-.031],[.192,.031,.043,-.035],[.198,.002,.003,-.038],
+];
+const faceTone=0x777368;
+const g2=(x,y,cx,cy,wx,wy)=>Math.exp(-(((x-cx)/wx)**2)-((y-cy)/wy)**2);
+function facialRelief(x,y){
+  const ax=Math.abs(x);
+  // Deep eyes, pronounced cheekbone arch, hollow lower cheeks, strong
+  // nose bridge and tip, philtrum, narrow mouth and sharp chin.
+  return -.026*g2(ax,y,.047,.027,.027,.023)
+    +.019*g2(ax,y,.068,-.011,.023,.025)
+    -.024*g2(ax,y,.058,-.066,.025,.034)
+    -.009*g2(ax,y,.083,.072,.019,.036)
+    +.025*g2(x,y,0,.019,.012,.052)
+    +.038*g2(x,y,0,-.029,.016,.023)
+    +.013*g2(ax,y,.014,-.043,.010,.013)
+    -.008*g2(ax,y,.010,-.053,.007,.007)
+    +.007*g2(x,y,0,-.069,.023,.018)
+    +.009*g2(x,y,0,-.112,.030,.016)
+    +.007*g2(x,y,0,-.151,.027,.014);
+}
+function faceDepth(x,y){
+  let i=1;while(i<faceRings.length-1&&y>faceRings[i][0])i++;
+  const a=faceRings[i-1],b=faceRings[i],t=T.MathUtils.clamp((y-a[0])/(b[0]-a[0]),0,1);
+  const w=T.MathUtils.lerp(a[1],b[1],t),d=T.MathUtils.lerp(a[2],b[2],t),z=T.MathUtils.lerp(a[3],b[3],t);
+  const front=Math.sqrt(Math.max(0,1-(x/w)**2));
+  return z+d*front+facialRelief(x,y)*front**.35;
+}
 function face(h){
-  // Long angular jaw, sunken temples, high cheekbones and forehead. Actual
-  // volume rather than spheres stuck on the surface.
-  form(h,[[-.155,.028,.036,.038],[-.132,.055,.061,.027],[-.097,.087,.083,.012],
-    [-.055,.100,.100,.008],[-.004,.116,.112,.001],[.039,.112,.108,-.002],
-    [.081,.110,.113,-.009],[.128,.109,.105,-.014],[.176,.086,.081,-.024],
-    [.196,.038,.039,-.031],[.197,.002,.002,-.03]],skin,{
-      segments:24,seed:37,
-      deform:([x,y,z],a,i)=>{
-        const front=Math.max(0,Math.cos(a));
-        if(i===4)x*=1+.045*front;
-        if(i===5&&Math.abs(x)>.035&&Math.abs(x)<.095)z-=.011*front;
-        return [x,y,z];
-      },
-      shade:(x,y,z)=>{
-        const cheek=Math.abs(x)>.05&&y<-.012&&y>-.085&&z>.045;
-        const temple=Math.abs(x)>.097&&y>.045;
-        return cheek?.80:temple?.85:1;
+  form(h,faceRings,faceTone,{
+    segments:56,facets:false,seed:37,
+    deform:([x,y,z],a)=>[x,y,z+facialRelief(x,y)*Math.max(0,Math.cos(a))**.35],
+    shade:(x,y,z)=>{
+      if(z<.015)return .92;
+      const ax=Math.abs(x);
+      // Baked discoloration gives the bone structure readability even
+      // in the game's small flashlight pool. Fine irregular mottling is
+      // vertex-local, not a new texture or extra material.
+      const mottle=.027*Math.sin(x*173+y*97)+.032*Math.sin(x*76-y*137)*Math.sin(y*144+z*58);
+      return 1-.48*g2(ax,y,.047,.027,.032,.032)
+        -.34*g2(ax,y,.060,-.061,.029,.044)
+        -.20*g2(ax,y,.085,.074,.023,.054)
+        +.12*g2(ax,y,.062,-.010,.025,.019)
+        -.15*g2(x,y,0,-.080,.022,.017)
+        -.11*g2(ax,y,.058,.105,.027,.057)
+        -.13*g2(ax,y,.024,-.052,.012,.010)+mottle;
+    }
+  });
+  for(const side of sides){
+    const s=side;
+    // Ear has a narrow outer helix and a recessed concha rather than a
+    // prominent sphere. The swept hair covers the upper pinna.
+    h.ball(s*.091,-.015,-.028,.014,.032,.020,faceTone,"plain",0,0,-s*.12);
+    h.ball(s*.102,-.013,-.019,.006,.020,.009,0x615f57);
+    h.tube([[s*.102,.004,-.021],[s*.108,-.015,-.014],[s*.102,-.034,-.020]],.003,.002,0x80796e,"plain",6);
+    // Almond-shaped cloudy eyes with shaped lids following the sculpt.
+    const ex=s*.045,ey=.026,half=.021;
+    const positions=[],uv=[],indices=[],colors=[];
+    const put=(x,y,z,col)=>{positions.push(x,y,z);uv.push(.5+x*3,.5+y*3);colors.push(...new T.Color(col).convertLinearToSRGB().toArray());};
+    put(ex,ey,faceDepth(ex,ey)+.011,0x8f9086);
+    const count=24;
+    for(let ring=1;ring<=2;ring++){
+      const r=ring/2;
+      for(let j=0;j<=count;j++){
+        const a=2*PI*j/count,dx=half*Math.cos(a)*r;
+        const y=ey+(Math.sin(a)>0?.0075:.0065)*Math.sin(a)*r-s*dx*.13;
+        const x=ex+dx;
+        put(x,y,faceDepth(x,y)+.002+.009*(1-r*r),ring===1?0x8d8e85:0x3d403a);
+        if(j){
+          const k=1+(ring-1)*(count+1)+j;
+          if(ring===1)indices.push(0,k-1,k);
+          else indices.push(k-count-2,k-1,k,k-count-2,k,k-count-1);
+        }
       }
+    }
+    const eye=new T.BufferGeometry();
+    eye.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+    eye.setAttribute("uv",new T.Float32BufferAttribute(uv,2));eye.setIndex(indices);
+    eye.setAttribute("tint",new T.Float32BufferAttribute(colors,3));eye.computeVertexNormals();h.part(eye,0,0,0,0xffffff);
+    // Thin pale lifeless iris, no cartoon pupil or bright glowing disk.
+    const ix=ex+s*.001,iy=ey+.001,iz=faceDepth(ix,iy)+.0115;
+    h.ball(ix,iy,iz,.0076,.0054,.0024,0x999f94);
+    h.ball(ix-s*.002,iy+.002,iz+.003,.0014,.0014,.001,0x393e37,"neon");
+    const lid=(upper)=>Array.from({length:7},(_,i)=>{
+      const dx=(i/6*2-1)*half;
+      const x=ex+dx,y=ey+(upper?.0075:-.0065)*Math.sqrt(Math.max(0,1-(dx/half)**2))-s*dx*.13;
+      return [x,y,faceDepth(x,y)+.004];
     });
-  for(const s of sides){
-    // Sculpted ear with inner folds, framed by swept-back hair.
-    h.ball(s*.112,-.017,-.003,.023,.038,.025,skin,"plain",0,0,-s*.18);
-    h.ball(s*.130,-.016,.011,.009,.023,.010,skinDark);
-    h.tube([[s*.125,.012,.013],[s*.140,-.012,.015],[s*.126,-.034,.013]],.004,.003,0x8e8b80);
-    // Hollow eyes with heavy drooping lids. Tiny pale reflection, not
-    // flashlight-like glowing circles; thin dark round glasses.
-    h.ball(s*.055,.030,.100,.035,.021,.017,0x4a4b46,"plain",0,s*.08,-s*.18);
-    h.ball(s*.055,.029,.115,.028,.010,.009,0x292a29,"plain",0,s*.10,-s*.12);
-    h.ball(s*.054,.030,.122,.010,.0057,.004,0x81877f,"plain",0,0,-s*.18);
-    h.ball(s*.054,.030,.126,.005,.0055,.003,0x1c201d);
-    h.ball(s*.052,.033,.129,.0019,.002,.0015,0xa1aca0,"neon");
-    h.tube([[s*.020,.034,.116],[s*.047,.044,.126],[s*.078,.041,.114],[s*.089,.033,.104]],.005,.0025,0x393a35);
-    h.tube([[s*.023,.024,.115],[s*.052,.019,.123],[s*.083,.026,.108]],.003,.002,0x6c6a61);
-    h.tube([[s*.015,.053,.122],[s*.048,.070,.124],[s*.092,.068,.094]],.007,.0035,0x3c3a38);
-    h.tube([[s*.038,.003,.115],[s*.071,-.010,.111],[s*.106,-.038,.069]],.0027,.0012,0x77776d);
-    // Oval metal rims conform to the face, no opaque lens that hides eyes.
-    h.part(new T.TorusGeometry(.040,.0032,5,24).scale(1,.86,1),s*.056,.031,.137,iron,"plain",0,s*.17,-s*.045);
-    h.tube([[s*.101,.037,.131],[s*.126,.035,.083],[s*.139,.012,.015]],.0035,.0026,iron);
-    h.ball(s*.103,.038,.132,.0045,.0045,.0035,0x9b968a);
+    h.tube(lid(true),.0036,.0021,0x35352f,"plain",8);
+    h.tube(lid(false),.002,.0014,0x646159,"plain",8);
+    const row=(points,offset=.002)=>points.map(([x,y])=>[s*x,y,faceDepth(s*x,y)+offset]);
+    h.tube(row([[.018,.039],[.037,.047],[.060,.050],[.078,.044]],.002),.0044,.0016,0x35312d,"plain",8);
+    h.tube(row([[.027,.009],[.048,.004],[.070,.011]]),.0026,.0012,0x69675d,"plain",7);
+    h.tube(row([[.024,-.054],[.040,-.080],[.046,-.103]],.001),.0015,.0008,0x6c6258,"plain",7);
+    h.ball(s*.011,-.052,faceDepth(s*.011,-.052)+.001,.0040,.0021,.0014,0x33332d);
+    // Fine rounded wire rims fitted close to the sockets. Glasses are
+    // smaller and set into the face, like the reference portrait.
+    h.part(new T.TorusGeometry(.031,.0021,5,28).scale(1,.98,1),s*.046,.026,.109,0x302e29,"plain",-.08,s*.27,-s*.045);
+    h.tube([[s*.077,.028,.102],[s*.096,.039,.056],[s*.105,.010,-.025]],.0024,.0018,0x37332d,"plain",8);
   }
-  h.tube([[-.016,.034,.141],[0,.039,.146],[.016,.034,.141]],.0035,.0035,iron);
-  // Angular nose with separate bridge and side planes, well inside the
-  // face at the root; visible from profile instead of a floating knob.
-  form(h,[[-.031,.018,.010,.127],[-.020,.019,.024,.134],[.001,.010,.025,.129],
-    [.039,.009,.008,.112],[.071,.006,.004,.104]],0x98988c,{segments:12,seed:4});
-  for(const s of sides)h.ball(s*.012,-.027,.139,.005,.003,.003,0x4b4c46);
-  h.tube([[-.037,-.079,.104],[-.019,-.069,.114],[0,-.068,.119],[.019,-.071,.113],[.037,-.080,.103]],.004,.0017,0x51443e);
-  h.tube([[-.026,-.081,.110],[0,-.083,.116],[.025,-.080,.110]],.0045,.002,0x84736b);
-  for(const s of sides)h.tube([[s*.05,-.070,.099],[s*.062,-.094,.080],[s*.053,-.117,.069]],.0023,.0011,0x777066);
+  h.tube([[-.015,.029,.116],[0,.035,.132],[.015,.029,.116]],.0022,.002,0x34312b,"plain",7);
+  // Tight, unsmiling lips with downturned corners. Actual contour follows
+  // the sculpted mouth instead of a wide drawn-on curved line.
+  const lip=(y,dy)=>[-.026,-.018,-.009,0,.009,.018,.026].map((x,i)=>{
+    const yy=y+dy*Math.cos(x/.026*PI/2)+(i===0||i===6?-.004:0);
+    return [x,yy,faceDepth(x,yy)+.0035];
+  });
+  h.tube(lip(-.098,.0028),.0025,.001,0x3e342d,"plain",8);
+  h.tube(lip(-.105,.0015),.0029,.0012,0x6a5c55,"plain",8);
+  h.tube([[0,-.123,faceDepth(0,-.123)+.001],[-.011,-.122,faceDepth(-.011,-.122)+.001]],.0016,.001,0x6e6258,"plain",4);
 }
 
 function coiffure(h){
-  // One swept-back shell, lower at the nape and temples and high over the
-  // forehead. Real ridges represent hair masses and their direction.
-  form(h,[[-.075,.113,.092,-.021],[.005,.135,.129,-.020],[.100,.141,.139,-.025],
-    [.170,.119,.121,-.031],[.205,.088,.082,-.045],[.213,.014,.026,-.049]],hair,{
-      segments:24,fold:.055,seed:10,
+  // Deep swept side part, broad back volume, hairline above one temple.
+  // A lower flattened chignon replaces the tall cylindrical topknot.
+  form(h,[[-.091,.087,.104,-.044],[-.044,.114,.137,-.046],[.015,.128,.145,-.040],
+    [.075,.132,.145,-.037],[.132,.128,.128,-.035],[.183,.103,.103,-.040],
+    [.215,.067,.067,-.050],[.229,.008,.012,-.057]],0x202123,{
+      segments:32,fold:.024,seed:10,facets:false,
       deform:([x,y,z],a,i)=>{
-        const front=Math.max(0,Math.cos(a));
-        if(i===0){y+=.178*Math.pow(front,1.6);z-=.01*front;}
-        if(i===1)y+=.098*Math.pow(front,1.3)+.018*Math.sin(a);
-        if(i===2)y+=.025*front;
+        const front=Math.max(0,Math.cos(a)),sidepart=.043*Math.sin(a-.25)*Math.max(.3,front);
+        if(i===0)y+=.194*Math.pow(front,1.55)+sidepart;
+        if(i===1)y+=.144*Math.pow(front,1.35)+sidepart;
+        if(i===2)y+=.113*Math.pow(front,1.25)+sidepart;
+        if(i===3)y+=.084*front+sidepart;
         return [x,y,z];
-      },
-      shade:(x,y,z)=>z>0?1.04:.90
+      },shade:(x,y,z)=>.86+.16*Math.max(0,z+.13)+.07*Math.cos(Math.atan2(x,z+.038)*8+y*25)
     });
-  // High angular twisted bun, darker at the base, like the share artwork.
-  form(h,[[.174,.056,.057,-.086],[.193,.093,.084,-.086],[.239,.107,.087,-.089],
-    [.284,.079,.072,-.096],[.306,.041,.041,-.098],[.310,.006,.006,-.10]],0x212426,{
-      segments:12,fold:.09,seed:18
+  form(h,[[.167,.055,.062,-.102],[.193,.095,.086,-.104],[.231,.105,.087,-.107],
+    [.272,.082,.078,-.107],[.291,.038,.041,-.111],[.297,.005,.006,-.111]],0x1b1c1d,{
+      segments:18,fold:.055,seed:18,facets:false
     });
-  h.part(new T.TorusGeometry(.081,.007,5,18).scale(1,1,.83),0,.19,-.087,0x1d1d1c,"plain",PI/2);
-  for(const s of sides)for(let i=0;i<3;i++){
-    h.tube([[s*(.024+.024*i),.203,-.043],[s*(.073+.018*i),.158,.059],
-      [s*(.118+.006*i),.092,.077],[s*(.138-.006*i),.035,.034]],
-      .004,.0017,i%2?0x333334:hairLit,"plain",7);
+  for(const s of sides)for(let i=0;i<4;i++){
+    h.tube([[s*(.010+i*.020),.217,-.047],[s*(.062+i*.015),.172,.054],
+      [s*(.104+i*.006),.098,.067],[s*(.122-i*.006),.029,.027],[s*.099,-.025,-.034]],
+      .0017,.0008,i%2?0x252526:0x292829,"plain",8);
   }
 }
 
 function wardenArm(parent,mats,joint,painter,side,anchor){
   const sideName=side<0?"L":"R";
-  const shoulder=joint(parent,"shoulder."+sideName,...anchor),upperLen=.405,foreLen=.382;
+  const shoulder=joint(parent,"shoulder."+sideName,...anchor),upperLen=.419,foreLen=.398;
   const a=painter(shoulder,mats);
   // Short, tailored, angular sleeves with a real flared cuff, followed by
   // a thin bare upper arm; unlike the old cylindrical sleeve-to-elbow.
@@ -200,8 +268,9 @@ function wardenArm(parent,mats,joint,painter,side,anchor){
 }
 
 export function buildWarden(root,mats,{joint,painter,leg}){
-  const motion=joint(root,"motion"),pelvis=joint(motion,"pelvis",0,1.10,0);
+  const motion=joint(root,"motion"),pelvis=joint(motion,"pelvis",0,1.15,0);
   const skirt=joint(pelvis,"skirt"),p=painter(skirt,mats);
+  skirt.scale.y=1.047;
   // Fitted waist, a weighted flared skirt with sculpted long pleats, uneven
   // cloth hem, and dark lining to conceal the animated legs.
   form(p,[[-1.07,.332,.240],[-.99,.338,.247],[-.83,.305,.213],[-.60,.258,.182],
@@ -233,19 +302,23 @@ export function buildWarden(root,mats,{joint,painter,leg}){
   for(let i=0;i<5;i++)b.ball(0,.33-i*.071,.124-i*.004,.009,.010,.005,0x8d6b65);
   b.finish();
 
-  const neck=joint(spine,"neck",0,.562,0),n=painter(neck,mats);
-  form(n,[[0,.061,.050],[.06,.049,.043],[.14,.047,.043],[.18,.054,.048]],skin,{segments:16,seed:5});
-  n.tube([[.027,.02,.045],[.016,.08,.046],[.021,.16,.04]],.0038,.002,0x87877c);
+  const neck=joint(spine,"neck",0,.550,0),n=painter(neck,mats);
+  form(n,[[-.018,.059,.047,-.005],[.035,.048,.044,.005],[.090,.040,.037,.019],
+    [.145,.037,.037,.032],[.205,.041,.039,.044],[.242,.051,.043,.052]],
+    faceTone,{segments:22,facets:false,seed:5,
+      shade:(x,y,z)=>.79+.10*Math.cos(x*21)+.08*Math.sin(y*24)});
+  n.tube([[.027,.006,.040],[.018,.075,.055],[.018,.145,.071],[.027,.218,.080]],.0041,.0017,0x78756a,"plain",9);
+  n.tube([[-.029,.015,.035],[-.018,.091,.051],[-.026,.184,.069]],.0036,.0016,0x77736a,"plain",8);
   n.finish();
-  const head=joint(neck,"head",0,.205,.017),h=painter(head,mats);
+  const head=joint(neck,"head",0,.258,.056),h=painter(head,mats);
   face(h);coiffure(h);h.finish();
   const wisps=joint(head,"hair.wisps"),w=painter(wisps,mats);
-  w.tube([[-.115,.134,.070],[-.132,.071,.118],[-.127,-.006,.129],[-.107,-.086,.122],[-.120,-.145,.116]],.005,.0012,hair,"plain",11);
-  w.tube([[.123,.097,.08],[.138,.022,.075],[.132,-.067,.073],[.145,-.137,.069]],.0055,.0012,hair,"plain",10);
+  w.tube([[-.098,.143,.071],[-.112,.058,.096],[-.106,-.014,.101],[-.086,-.086,.094],[-.100,-.150,.085]],.004,.0009,hair,"plain",11);
+  w.tube([[.102,.114,.068],[.111,.025,.086],[.108,-.069,.081],[.118,-.150,.073]],.0042,.0010,hair,"plain",10);
   w.finish();
 
   const arms=sides.map(s=>wardenArm(spine,mats,joint,painter,s,[s*.186,.432,-.004]));
-  const legs=sides.map(s=>leg(pelvis,mats,s,s*.081,.53,.57,[0x332a2b,0x68635b,0x252324],"warden"));
+  const legs=sides.map(s=>leg(pelvis,mats,s,s*.081,.555,.595,[0x332a2b,0x68635b,0x252324],"warden"));
   // A single wide antique keyring, held directly in the curled right hand.
   // The top of the ring is precisely within the finger curl. No extra
   // floating chain or link between hand and ring. The keys hang below.
