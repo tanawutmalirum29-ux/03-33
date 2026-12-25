@@ -56,8 +56,16 @@ export function buildStairwells(scene, build, sign, glow) {
       }
       const pitch = -side*Math.atan2(RISE/2,RUN);
       block(side*1.69,base+side*RISE/4+1.05,START+RUN/2,0.082,0.08,Math.hypot(RISE/2,RUN),"plain",trim,pitch);
-      block(side*1.78,base+side*RISE/4+1.38,START+RUN/2,0.025,0.1,Math.hypot(RISE/2,RUN),"neon",accent,pitch);
-      block(u,base+2.49,1.3,1.11,0.062,0.14,"neon",trim);
+      // The old tube hung unsupported across the open stair shaft. Mount a
+      // proper bulkhead on the outer wall above the handrail of each flight.
+      const d = 1.3;
+      const y = base + side * RISE / 2 * (d - START) / RUN + 2.10;
+      // Inner wall face |u|=1.80; the backplate is flush with it, and the
+      // diffuser overlaps the housing, not the walkable airspace.
+      block(side*1.765,y,d,0.07,0.25,0.78,"plain",0x303b3c);
+      block(side*1.712,y,d,0.036,0.156,0.65,"neon",trim);
+      for (const end of [-1,1])
+        block(side*1.72,y,d+end*0.36,0.052,0.23,0.088,"plain",0x566160);
     }
     b.finish();
   }

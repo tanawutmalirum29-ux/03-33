@@ -4,6 +4,7 @@ import { jobs, ghosts, skillOf, dark, detected } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
+import { logicalPoint, movementSide, stickMotion } from "./touch-stick.js";
 import { HIDE } from "./hunt.js";
 import { closetThreat } from "./storage.js";
 import { createScene } from "./scene.js";
@@ -320,6 +321,7 @@ function begin(world, slot) {
   refreshHUD();
 }
 function end() {
+  clearControls();
   finished = true;
   paused = false;
   ambience(performance.now(), false, false, 0);
@@ -422,14 +424,31 @@ function useSkill() {
 let skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
-  moveId = null;
+  movement = null;
+function releaseCapture(id) {
+  if (id != null && canvas.hasPointerCapture?.(id)) {
+    try { canvas.releasePointerCapture(id); } catch { /* pointer already ended */ }
+  }
+}
+function stopMovement() {
+  const id = movement?.id;
+  movement = null;
+  Object.assign(stick, { right: 0, forward: 0, run: false });
+  const pad = $("stick");
+  pad.hidden = true;
+  pad.firstElementChild.style.transform = "";
+  releaseCapture(id);
+}
+function stopLook() {
+  const id = look?.id;
+  look = null;
+  releaseCapture(id);
+}
 function clearControls() {
   keys.clear();
   use = ward = skill = drop = channel = false;
-  look = null;
-  moveId = null;
-  Object.assign(stick, { right: 0, forward: 0, run: false });
-  $("stick").firstElementChild.style.transform = "";
+  stopLook();
+  stopMovement();
 }
 window.addEventListener("wheel", (e) => {
   if (active() && !monitoring() && !hunting() && !hiding() && !e.ctrlKey && !e.metaKey && e.deltaY)
@@ -468,46 +487,64 @@ document.addEventListener("pointerlockchange", () => {
 document.addEventListener("mousemove", (e) => {
   if (active() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
 });
+// The canvas owns two independent fingers. One starts a floating move pad
+// anywhere on the logical left half; the other drags the view on the right.
+const pad = $("stick");
+function startMovement(e, point) {
+  pad.style.left = point.x + "px";
+  pad.style.top = point.y + "px";
+  pad.hidden = false;
+  const radius = Math.max(0, (pad.clientWidth - pad.firstElementChild.clientWidth) / 2 - 2);
+  movement = { id: e.pointerId, x: e.clientX, y: e.clientY, turned: turned(), radius };
+  canvas.setPointerCapture(e.pointerId);
+}
+function joystick(e) {
+  if (movement?.id !== e.pointerId) return;
+  if (!active() || hiding() || monitoring() || immobilised() || movement.turned !== turned()) {
+    stopMovement();
+    return;
+  }
+  const { right, forward, run, thumbX, thumbY } = stickMotion(
+    e.clientX - movement.x, e.clientY - movement.y, movement.turned, movement.radius);
+  Object.assign(stick, { right, forward, run });
+  pad.firstElementChild.style.transform = "translate(" + thumbX + "px," + thumbY + "px)";
+}
 canvas.onpointerdown = (e) => {
-  if (!active()) return;
+  if (!active() || monitoring()) return;
   unlock();
   if (e.pointerType === "mouse") lock();
-  if (!document.pointerLockElement) {
+  if (touch && e.pointerType !== "mouse" && !hiding() && !immobilised()) {
+    const point = logicalPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), turned());
+    if (movementSide(point)) {
+      if (!movement) startMovement(e, point);
+      return;
+    }
+  }
+  // Never steal an active camera finger when a second touch arrives.
+  if (!document.pointerLockElement && !look) {
     look = { id: e.pointerId, x: e.clientX, y: e.clientY };
     canvas.setPointerCapture(e.pointerId);
   }
 };
 canvas.onpointermove = (e) => {
+  if (movement?.id === e.pointerId) return joystick(e);
   if (active() && !document.pointerLockElement && look?.id === e.pointerId) {
     rotate(e.clientX - look.x, e.clientY - look.y);
     look.x = e.clientX;
     look.y = e.clientY;
   }
 };
-canvas.onpointerup = canvas.onpointercancel = () => {
-  look = null;
-};
-const pad = $("stick");
-function joystick(e) {
-  if (moveId !== e.pointerId) return;
-  const rect = pad.getBoundingClientRect();
-  const [x, y] = logicalDelta(e.clientX - rect.x - rect.width / 2, e.clientY - rect.y - rect.height / 2, turned());
-  const d = Math.hypot(x, y),
-    k = Math.max(37, d);
-  Object.assign(stick, { right: x / k, forward: -y / k, run: d > 49 });
-  pad.firstElementChild.style.transform = "translate(" + (x / k) * 36 + "px," + (y / k) * 36 + "px)";
+function releasePointer(e) {
+  if (movement?.id === e.pointerId) stopMovement();
+  if (look?.id === e.pointerId) stopLook();
 }
-pad.onpointerdown = (e) => {
-  pad.setPointerCapture(e.pointerId);
-  moveId = e.pointerId;
-  joystick(e);
-};
-pad.onpointermove = joystick;
-pad.onpointerup = pad.onpointercancel = () => {
-  moveId = null;
-  Object.assign(stick, { right: 0, forward: 0, run: false });
-  pad.firstElementChild.style.transform = "";
-};
+canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = releasePointer;
+// An OS gesture, full-screen exit or rotation may interrupt a held finger
+// without delivering pointerup; do not let a stale movement survive it.
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearControls(); });
+for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(name, clearControls);
+window.addEventListener("orientationchange", clearControls);
+window.visualViewport?.addEventListener("resize", () => { if (movement || look) clearControls(); });
 $("use").onpointerdown = useItem;
 $("skill").onclick = useSkill;
 $("drop").onclick = dropSelected;

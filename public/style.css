@@ -708,7 +708,7 @@ input[type="checkbox"] {
   text-shadow: 0 1px 5px #000, 0 0 12px #000;
   background: linear-gradient(#010707a6, transparent 23%, transparent 72%, #010707aa);
 }
-#hud button, #stick {
+#hud button {
   pointer-events: auto;
 }
 .mission, #timer, .hudTools, #dot, #notice, #prompt, #threat, #controls, #belt {
@@ -1114,8 +1114,8 @@ input[type="checkbox"] {
     background: #0b161860;
   }
   #stick {
-    bottom: 7%;
-    left: 6%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
     width: 106px;
     height: 106px;
     display: grid;
@@ -1150,7 +1150,6 @@ input[type="checkbox"] {
 }
 
 @media (pointer: coarse) {
-  #stick { left: var(--gutter); bottom: 6%; }
   #touch #use { right: var(--gutter); bottom: 6%; }
   #torch { right: var(--gutter); bottom: calc(6% + 82px); }
   #pockets, #slots { gap: 4px; }
