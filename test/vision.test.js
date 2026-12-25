@@ -6,7 +6,7 @@ import { newGame } from "../src/game.js";
 import { echoLocation } from "../src/echo.js";
 import { createVision } from "../src/vision.js";
 
-test("cane temporarily reveals ghost across both floors and walls, with anonymous haze for blind",()=>{
+test("cane temporarily reveals ghost across both floors and walls, with crisp anonymous geometry for blind",()=>{
  const scene=new Scene(),camera=new PerspectiveCamera();
  const vision=createVision(scene,camera,{pulse:{value:new Vector4()},blind:{value:0}});
  const game=newGame([0,1],{careers:{0:"blind"}}),[blind,ally]=Object.values(game.players),g=game.ghost;
@@ -16,8 +16,9 @@ test("cane temporarily reveals ghost across both floors and walls, with anonymou
  vision.actor(obj,game,blind,g,true);assert(!obj.visible);
  activate(game,blind);blind.power-=1.2;
  vision.update(blind);vision.actor(obj,game,blind,g,true);assert(obj.visible);
- const haze=obj.getObjectByName("blind-impression");
- assert(haze.visible&&!haze.material.depthTest);assert.equal(body.material.colorWrite,false);
+ assert.equal(obj.getObjectByName("blind-impression"),undefined);
+ assert(body.material.colorWrite&&!body.material.depthTest&&!body.material.depthWrite);
+ assert.equal(body.material.opacity,1);assert.equal(body.material.color.getHex(),0xffffff);
  vision.actor(obj,game,ally,g,true);assert(obj.visible&&!body.material.depthTest);
  g.floor=3;g.x=5;vision.actor(obj,game,blind,g,true);assert(obj.visible);
  g.floor=2;g.x=18;
@@ -71,4 +72,25 @@ test("the restored sonar tracks the actual ghost coordinate across floors only d
  p.power-=3;assert.equal(echoLocation(game,ally),null);
  assert(echoLocation(game,p));assert.equal(echoLocation(game,g),null);
  p.power=0;assert.equal(echoLocation(game,p),null);
+});
+
+test("blind ally silhouette follows real geometry only while cane wave reaches it, then returns to haze",()=>{
+ const scene=new Scene(),camera=new PerspectiveCamera();
+ const vision=createVision(scene,camera,{pulse:{value:new Vector4()},blind:{value:0}});
+ const game=newGame([0,1],{careers:{0:"blind"}}),p=game.players[0],ally=game.players[1];
+ Object.assign(p,{x:0,z:-5,floor:3});Object.assign(ally,{x:0,z:-7,floor:3});
+ const obj=new Group(),arm=new Group(),body=new Mesh(),hand=new Mesh();obj.add(body,arm);arm.add(hand);
+ const original=body.material;
+ vision.actor(obj,game,p,ally,false);
+ const haze=obj.getObjectByName("blind-impression");
+ assert(haze.visible);assert.equal(body.material.colorWrite,false);
+ activate(game,p);p.power-=.15;
+ vision.actor(obj,game,p,ally,false);
+ assert(obj.visible&&!haze.visible);assert.equal(body.material,hand.material);
+ assert.equal(body.material.color.getHex(),0xb2cbd2);
+ assert(body.material.colorWrite&&!body.material.depthTest&&!body.material.depthWrite);
+ assert.equal(body.material.opacity,1);
+ p.power=0;vision.actor(obj,game,p,ally,false);
+ assert(haze.visible);assert.equal(body.material.colorWrite,false);
+ vision.appearance(obj,null);assert.equal(body.material,original);assert(!haze.visible);
 });
