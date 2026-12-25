@@ -70,6 +70,7 @@ export function createScene(canvas) {
   u.shadowPass = { value: -1 };
   u.blind = { value: 0 };
   u.ghostSight = { value: 0 };
+  u.menuKey = { value: new T.Vector4(0,0,0,0) };
   u.pulse = { value: new T.Vector4() };
   const tex = surfaces();
   const materials = {};
@@ -251,6 +252,7 @@ export function createScene(canvas) {
     u.time.value = t;
     u.storm.value=weatherAt(t).flash;
     u.shadowPass.value = -1;
+    u.menuKey.value.set(0,0,0,0);
     nameTags.hide();
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
@@ -308,9 +310,12 @@ export function createScene(canvas) {
       camera.position.set(self.x, height(self) + 1.57 + 0.029 * Math.sin(view.bob), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
-      camera.position.set(0.16, 1.29 + Math.sin(t * 0.53) * 0.018, 1.09);
+      camera.position.set(0.16, 1.27 + Math.sin(t * 0.53) * 0.012, 1.09);
+      // A nearby cinematic portrait, only on the title screen. The ghost
+      // still uses exactly the same rig and animation as the active round.
+      u.menuKey.value.set(.93,2.05,-.22,.92);
       camera.rotation.set(
-        0.045,
+        -0.012,
         Math.min(0.39, camera.aspect * (camera.aspect < 1 ? 0.463 : 0.23)) + 0.006 * Math.sin(t * 0.35),
         -0.029,
         "YXZ",
@@ -329,16 +334,16 @@ export function createScene(canvas) {
       ghost.visible = true;
       vision.appearance(ghost, null);
     }
-    ghost.position.set(g?.x ?? -0.1, g ? height(g) : 0, g?.z ?? -5.86);
-    ghost.rotation.set(0,g?.yaw ?? .06,0);
+    ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
+    ghost.rotation.set(0,g?.yaw ?? -.96,0);
     wardGlow.visible = !!g?.stun && !masked;
     if(ghost.visible) {
       detailLevel(model,self&&g?distance(self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim) ?
-        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : 0;
-      poseGhost(model,{...g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch||0},dt,t);
+        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? .75 : 0;
+      poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.22},dt,t);
     }
     for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];
@@ -386,6 +391,7 @@ export function createScene(canvas) {
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);
     vision.update(null);
+    u.menuKey.value.set(0,0,0,0);
     const take=(type,human)=>{
       const obj=human?makeHuman(materials,type):makeGhostModel(materials,type);
       scene.add(obj);

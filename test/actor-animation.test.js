@@ -92,3 +92,34 @@ test("catch collapses and recovers at the floor; a frozen ghost keeps its whole 
     assert.deepEqual(snapshot(),before,type);
   }
 });
+
+test("new Warden is a complete articulated faceted model, with gravity-aligned keys in her grasp",()=>{
+  const root=makeGhostModel(mats,"warden"),rig=root.userData.rig;
+  assert.equal(rig.chain.parent,rig.arms[1].fingers);
+  assert.equal(rig.keys.parent,rig.chain);
+  assert.equal(rig.hair.parent,rig.head);
+  assert(rig.arms.every(a=>a.elbow.parent===a.shoulder && a.wrist.parent===a.elbow));
+  let meshes=0,vertices=0,triangles=0,varied=false;
+  root.traverse(o=>{
+    if(!o.isMesh)return;meshes++;vertices+=o.geometry.attributes.position.count;
+    triangles+=o.geometry.index.count/3;
+    const tint=o.geometry.attributes.tint.array;
+    if(tint.some((v,i)=>Math.abs(v-tint[i%3])>.025))varied=true;
+  });
+  assert.equal(meshes,22);
+  assert(vertices<30000 && triangles<25448,"mobile geometry budget");
+  assert(varied,"sculpted face/cloth planes need baked surface variations");
+  for(const state of [{moving:0,portrait:true,lookYaw:.75,lookPitch:.22},{moving:2.9},{moving:0,windup:.65},{stun:2}]){
+    root.rotation.y=-.95;
+    for(let i=0;i<15;i++)poseGhost(root,{active:true,...state},1/60,i/60);
+    root.updateMatrixWorld(true);
+    const q=rig.chain.getWorldQuaternion(new T.Quaternion());
+    const downward=new T.Vector3(0,-1,0).applyQuaternion(q);
+    assert(downward.dot(new T.Vector3(0,-1,0))>.95,"keys remain hanging");
+    const bounds=new T.Box3().setFromObject(root,true);
+    assert(bounds.min.y>=-.12&&bounds.max.y<2.5);
+  }
+  poseGhost(root,{active:true,moving:0},.12,0);
+  root.updateMatrixWorld(true);
+  assert(root.position.equals(new T.Vector3()));
+});
