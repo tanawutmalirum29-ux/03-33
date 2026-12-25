@@ -128,14 +128,102 @@ export function gameSoundCues(previous, next) {
   return [...cues];
 }
 
+// iOS assigns Web Audio to the ringer/ambient channel by default. A real
+// unmuted HTML media stream keeps the media channel active on WebKit versions
+// without reliable AudioSession support. The bridge has no audible content,
+// downloads, microphone access or persistent background playback.
+function silentMediaUrl(win) {
+  const count = 8000, bytes = new Uint8Array(44 + count * 2);
+  const data = new DataView(bytes.buffer);
+  for (const [offset, word] of [[0,"RIFF"],[8,"WAVE"],[12,"fmt "],[36,"data"]])
+    for(let i=0;i<word.length;i++)bytes[offset+i]=word.charCodeAt(i);
+  data.setUint32(4,bytes.length-8,true); data.setUint32(16,16,true);
+  data.setUint16(20,1,true); data.setUint16(22,1,true);
+  data.setUint32(24,8000,true); data.setUint32(28,16000,true);
+  data.setUint16(32,2,true); data.setUint16(34,16,true);
+  data.setUint32(40,count*2,true);
+  return "data:audio/wav;base64," + win.btoa(String.fromCharCode(...bytes));
+}
+
 export function createAudioEngine({
   win = globalThis.window, doc = globalThis.document, now = () => globalThis.performance?.now() ?? Date.now(),
 } = {}) {
-  let ctx, noise, volume, compressor, musicBus, ambienceBus, effectsBus, scoreBuffer, music, wind, rain, enabled = true, activated = false;
+  let ctx, noise, volume, musicBus, ambienceBus, effectsBus, scoreBuffer, music, wind, rain, enabled = true, activated = false;
   let musicLevel = .65, scoreOffset = 0;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
   const transients = new Set();
+  const nav = win?.navigator;
+  const ios = /iPad|iPhone|iPod/.test(nav?.userAgent || "") ||
+    (/Mac/.test(nav?.platform || "") && nav?.maxTouchPoints > 1);
+  let bridge, bridgePending = null, bridgeAttempt = -Infinity;
+  let clockAt = -Infinity, clockValue = -1, lastRecovery = -Infinity, testPending = false;
+  let sessionActive = false, retryTimer = null;
+  // "playback" selects the media output even in iOS Silent Mode. Refresh
+  // the category after an interruption instead of trusting a stale override.
+  function mediaSession(on, refresh = false) {
+    if (!nav?.audioSession) return;
+    safe(() => {
+      if (on && refresh && sessionActive) nav.audioSession.type = "auto";
+      if (on && (!sessionActive || refresh || nav.audioSession.type !== "playback"))
+        nav.audioSession.type = "playback";
+      else if (!on && sessionActive) nav.audioSession.type = "auto";
+      sessionActive = on && nav.audioSession.type === "playback";
+    });
+  }
+  function startBridge(trusted = false) {
+    if (!ios || sessionActive || !permitted() || !activated || typeof win?.Audio !== "function") return;
+    if (!bridge) {
+      try {
+        bridge = new win.Audio(silentMediaUrl(win));
+        bridge.loop = true; bridge.muted = false; bridge.volume = 1;
+        bridge.playsInline = true; bridge.preload = "auto";
+      } catch { bridge = null; return; }
+    }
+    if (!bridge.paused && !trusted && !bridgePending) return;
+    if (!trusted && now() - bridgeAttempt < 1500) return;
+    if (!bridge.paused && !bridgePending) return;
+    bridgeAttempt=now();
+    const token={}; bridgePending=token;
+    const result=safe(()=>bridge.play());
+    Promise.resolve(result).catch(()=>{}).then(()=>{
+      if(bridgePending===token)bridgePending=null;
+      if(!permitted())safe(()=>bridge.pause());
+    });
+  }
+  function stopBridge() {
+    bridgePending=null; bridgeAttempt=-Infinity;
+    if(bridge)safe(()=>bridge.pause());
+  }
+  function resetClock() {clockAt=now();clockValue=ctx?.currentTime ?? -1;}
+  function clearRetry() {
+    if(retryTimer!==null)win?.clearTimeout?.(retryTimer);
+    retryTimer=null;
+  }
+  // Same restoration pattern as Fishing/js/audio.js: resume synchronously,
+  // verify the rendering clock after 900ms, rebuild the stalled context.
+  function restoreAudio() {
+    if(!activated || !permitted())return;
+    requestResume(false,true);
+    clearRetry();
+    const current=ctx, clock=current?.currentTime;
+    if(current && win?.setTimeout)retryTimer=win.setTimeout(()=>{
+      retryTimer=null;
+      if(ctx!==current || !permitted())return;
+      if(current.state==="running" && current.currentTime>clock)return;
+      lastRecovery=now(); discard(true); mediaSession(true,true); requestResume(false,true);
+    },900);
+  }
+  function checkClock() {
+    if(!activated || !permitted() || !ctx || ctx.state!=="running")return;
+    const time=now();
+    if(ctx.currentTime>clockValue+.02 || clockAt===-Infinity) {resetClock();return;}
+    // WebKit sometimes advertises running even though its audio clock has
+    // stopped. Rebuild once, then let the next gesture recover if required.
+    if(time-clockAt>2200 && time-lastRecovery>5000){
+      lastRecovery=time; discard(true); mediaSession(true,true); requestResume(false,true);
+    }
+  }
   const visible = () => !pageHidden && !doc?.hidden;
   const permitted = () => enabled && visible();
   const ready = () => !!ctx && ctx.state === "running" && permitted();
@@ -199,7 +287,7 @@ export function createAudioEngine({
       filter.Q.value = q;
       const start = ctx.currentTime + delay;
       gain.gain.setValueAtTime(Math.max(0.0001, strength), start);
-      source.connect(filter).connect(gain).connect(loop ? ambienceBus : effectsBus);
+      source.connect(filter); filter.connect(gain); gain.connect(loop ? ambienceBus : effectsBus);
       if (!loop) track(voice);
       source.start(start, offset);
       if (!loop) {
@@ -262,14 +350,20 @@ export function createAudioEngine({
     if (!rain) rain = burst(2250, 0, 0.21, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
     if (!music) startMusic();
     master(1);
+    if(testPending){
+      testPending=false;
+      tone(660,660,.20,.26,{type:"triangle"});
+      tone(880,880,.28,.26,{type:"triangle",delay:.24});
+    }
   }
 
   function discard(close = false) {
     const old = ctx;
+    clearRetry();
     master(0);
     stopLoops();
     silenceEffects();
-    for (const n of [musicBus,ambienceBus,effectsBus,volume,compressor]) if(n) safe(()=>n.disconnect());
+    for (const n of [musicBus,ambienceBus,effectsBus,volume]) if(n) safe(()=>n.disconnect());
     if (old) {
       old.onstatechange = null;
       if (close && old.state !== "closed") {
@@ -277,9 +371,9 @@ export function createAudioEngine({
         if (closing) Promise.resolve(closing).catch(() => {});
       }
     }
-    ctx = noise = volume = compressor = musicBus = ambienceBus = effectsBus = scoreBuffer = null;
+    ctx = noise = volume = musicBus = ambienceBus = effectsBus = scoreBuffer = null;
     resumePending = suspendPending = null;
-    lastResume = -Infinity;
+    lastResume = -Infinity; resetClock();
   }
 
   function createContext() {
@@ -288,17 +382,16 @@ export function createAudioEngine({
     const constructors = [...new Set([win?.AudioContext, win?.webkitAudioContext].filter(ctor => typeof ctor === "function"))];
     for (const Audio of constructors) {
       try {
-        ctx = new Audio();
+        // Fishing selects the media playback category before creating its graph.
+        mediaSession(true);
+        ctx = new Audio(); resetClock();
         volume = ctx.createGain();
         volume.gain.value = 0;
-        if(typeof ctx.createDynamicsCompressor==="function"){
-          compressor=ctx.createDynamicsCompressor();
-          compressor.threshold.value=-13; compressor.knee.value=11;
-          compressor.ratio.value=3; compressor.attack.value=.004; compressor.release.value=.24;
-          volume.connect(compressor); compressor.connect(ctx.destination);
-        } else volume.connect(ctx.destination);
+        // Use Fishing's proven direct master-to-device route. Per-channel
+        // gain limits still prevent the ambient layer drowning out effects.
+        volume.connect(ctx.destination);
         ambienceBus=ctx.createGain(); ambienceBus.gain.value=.82; ambienceBus.connect(volume);
-        effectsBus=ctx.createGain(); effectsBus.gain.value=.90; effectsBus.connect(volume);
+        effectsBus=ctx.createGain(); effectsBus.gain.value=.85; effectsBus.connect(volume);
         musicBus=ctx.createGain(); musicBus.gain.value=musicLevel*.66; musicBus.connect(volume);
         noise = ctx.createBuffer(1, Math.max(1, Math.round(ctx.sampleRate * 4)), ctx.sampleRate);
         const channel = noise.getChannelData(0);
@@ -307,7 +400,7 @@ export function createAudioEngine({
         ctx.onstatechange = () => {
           if (ctx !== current) return;
           if (current.state === "closed") discard();
-          else syncGraph();
+          else {syncGraph();if(current.state==="interrupted" && permitted())restoreAudio();}
         };
         return true;
       } catch {
@@ -319,6 +412,7 @@ export function createAudioEngine({
 
   function requestResume(trusted = false, force = false) {
     if (!activated || !permitted()) return;
+    mediaSession(true); startBridge(trusted);
     if (ctx?.state === "closed") discard();
     // After a previously trusted activation we may recreate a context that
     // WebKit closed during interruption, even if no pageshow event arrives.
@@ -338,8 +432,9 @@ export function createAudioEngine({
     // subsequent touchend activation. Always let a later trusted gesture
     // retry in its own synchronous user activation, even if an old promise
     // is pending. Automatic retry is throttled and never stacks promises.
-    if (!trusted && !force && (resumePending || time - lastResume < 1000)) return;
-    if (!trusted && force && resumePending) return;
+    if (!trusted && time-lastResume < (resumePending ? 2000 : 1000) && (!force || resumePending)) return;
+    // A pending promise is not proof of a working output. Retry after its
+    // grace period; a later real touch can always resume immediately.
     lastResume = time;
     const token = {};
     resumePending = token;
@@ -367,6 +462,7 @@ export function createAudioEngine({
     master(0);
     stopLoops();
     silenceEffects();
+    clearRetry(); stopBridge(); mediaSession(false); resetClock(); testPending=false;
     resumePending = null;
     lastStep = 0;
     if (!ctx || ctx.state === "closed" || ctx.state === "suspended" || suspendPending) return;
@@ -397,13 +493,15 @@ export function createAudioEngine({
 
   function foreground() {
     if (!visible() || !enabled) return suspend();
-    lastResume = -Infinity;
-    requestResume(false, true);
+    lastResume = -Infinity; bridgeAttempt=-Infinity; resetClock();
+    if(activated)mediaSession(true,true);
+    restoreAudio();
   }
 
   function install() {
     if (installed || !win || !doc) return;
     installed = true;
+    if(ios && enabled && visible())mediaSession(true);
     // Capture every useful gesture before game controls, menus, fullscreen
     // overlays, or touch handling consume the event. Synthetic events do
     // not unlock audio. The original handlers need no special logic.
@@ -415,6 +513,22 @@ export function createAudioEngine({
     win.addEventListener("pagehide", () => { pageHidden = true; suspend(); });
     win.addEventListener("pageshow", () => { pageHidden = false; foreground(); });
     win.addEventListener("focus", foreground);
+  }
+
+  // An explicit recovery control also handles an audio device that reports
+  // running but is silent at the OS level. Only user confirmation can tell
+  // us whether the two audible test notes actually reached its speaker.
+  function testOutput() {
+    if (!visible()) return;
+    enabled=true; activated=true;
+    stopBridge(); discard(true); mediaSession(true,true);
+    testPending=true; requestResume(true,true);
+  }
+  function outputState(){
+    if(!enabled)return "muted";
+    if(ready())return "ready";
+    if(!activated)return "waiting";
+    return "recovering";
   }
 
   function enable(on) {
@@ -435,7 +549,7 @@ export function createAudioEngine({
         metal.frequency.value = pitch * ratio;
         level.gain.setValueAtTime(0.055 / ratio, start);
         level.gain.exponentialRampToValueAtTime(0.0001, start + decay);
-        metal.connect(level).connect(effectsBus);
+        metal.connect(level); level.connect(effectsBus);
         track(voice);
         metal.start(start);
         metal.stop(start + decay);
@@ -460,7 +574,7 @@ export function createAudioEngine({
       gain.gain.setValueAtTime(.0001,start);
       gain.gain.exponentialRampToValueAtTime(strength,start+Math.min(attack,seconds*.3));
       gain.gain.exponentialRampToValueAtTime(.0001,start+seconds);
-      source.connect(gain).connect(effectsBus); track(voice); source.start(start); source.stop(start+seconds);
+      source.connect(gain); gain.connect(effectsBus); track(voice); source.start(start); source.stop(start+seconds);
     } catch {
       if(voice) transients.delete(voice);
       stopVoice(voice);
@@ -548,6 +662,7 @@ export function createAudioEngine({
 
   function ambience(time, walking, run, danger) {
     if (!permitted()) return;
+    checkClock(); startBridge();
     if (ctx?.state !== "running") {
       requestResume(false, false);
       return;
@@ -579,9 +694,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects };
+  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects } = engine;
+export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, silenceEffects, testOutput, outputState } = engine;
 export const setupAudioLifecycle = engine.install;

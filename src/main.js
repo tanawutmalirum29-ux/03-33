@@ -21,7 +21,7 @@ import { radar, updateJournal } from "./journal.js";
 import { canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
-import { ambience, enable, setMusic, ghostStep, sound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues } from "./audio.js";
+import { ambience, enable, setMusic, ghostStep, sound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
@@ -123,6 +123,25 @@ function setAudio(value) {
 }
 $("audio").onchange = () => setAudio($("audio").checked);
 $("sound").onclick = () => setAudio(!$("audio").checked);
+$("testAudio").onclick=()=>{
+  $("audio").checked=true;
+  $("sound").querySelector("use").setAttribute("href","#i-sound");
+  previousOutputState="";
+  testOutput();
+  $("audioStatus").textContent="กำลังทดสอบเสียง 2 จังหวะ…";
+};
+let previousOutputState="";
+function updateAudioStatus(){
+  if($("options").hidden)return;
+  const state=outputState();
+  if(previousOutputState===state)return;
+  previousOutputState=state;
+  $("audioStatus").textContent=({
+    muted:"ปิดเสียงเกม", waiting:"แตะเพื่ออนุญาตเสียง",
+    recovering:"กำลังเชื่อมเสียง · แตะทดสอบได้",
+    ready:"ช่องเสียงพร้อม · กดทดสอบเพื่อฟังเสียง 2 จังหวะ"
+  })[state];
+}
 const musicInput=$("musicVolume");
 try {
   const saved=localStorage.getItem("0333-music-volume");
@@ -888,6 +907,7 @@ function frame(now) {
   // Gameplay/film updates below may override the neutral walking/danger mix.
   if (!playing() && (!active() || paused)) ambience(now, false, false, 0);
   weather(weatherAt(now / 1000));
+  updateAudioStatus();
   if (playing()) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting() && !game.result)) finishFilm();
   } else if (game) update(now, dt);

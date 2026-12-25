@@ -20,12 +20,29 @@ const param = (value = 0) => ({
 });
 const node = () => ({ connect(target) { this.target = target; return target; }, disconnect() { this.disconnected = true; } });
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
-function fixture({ prefix = false, pending = false, deferSuspend = false } = {}) {
+function fixture({ prefix = false, pending = false, deferSuspend = false, ios = false, legacy = false, timers = false } = {}) {
   const doc = new Events(), win = new Events(), contexts = [];
   doc.hidden = false;
-  let time = 3000;
+  const media=[], sessionChanges=[], scheduled=new Map();
+  let time = 3000, timerId=0;
+  if(ios){
+    let type="auto";
+    win.navigator={userAgent:"iPad",platform:"MacIntel",maxTouchPoints:5};
+    if(!legacy)win.navigator.audioSession={get type(){return type;},set type(v){type=v;sessionChanges.push(v);}};
+    win.btoa=globalThis.btoa;
+    win.Audio=class{
+      constructor(src){this.src=src;this.paused=true;this.starts=0;media.push(this);}
+      play(){this.starts++;this.paused=false;return Promise.resolve();}
+      pause(){this.paused=true;}
+    };
+  }
+  if(timers){
+    win.setTimeout=(fn,ms)=>{scheduled.set(++timerId,{fn,due:time+ms});return timerId;};
+    win.clearTimeout=id=>scheduled.delete(id);
+  }
   class FakeContext {
     constructor() {
+      this.sessionType=win.navigator?.audioSession?.type;
       this.state = "suspended";
       this.currentTime = 1;
       this.sampleRate = 8000;
@@ -77,7 +94,10 @@ function fixture({ prefix = false, pending = false, deferSuspend = false } = {})
   win[prefix ? "webkitAudioContext" : "AudioContext"] = FakeContext;
   const engine = createAudioEngine({ win, doc, now: () => time });
   engine.install();
-  return { engine, win, doc, contexts, tick(ms = 1100) { time += ms; },
+  return { engine, win, doc, contexts, media, sessionChanges, tick(ms = 1100) {
+      time += ms;
+      for(const [id,t] of [...scheduled])if(t.due<=time){scheduled.delete(id);t.fn();}
+    },
     get ctx() { return contexts.at(-1); },
     gesture(name = "pointerdown") { doc.emit(name); },
     hidden(on) { doc.hidden = on; doc.emit("visibilitychange"); },
@@ -160,7 +180,9 @@ test("Safari interrupted/closed sessions recover after foreground and honor mute
   await flush();
   const original = f.ctx;
   original.setState("interrupted");
-  assert.equal(loops(original).length, 0);
+  await flush();
+  assert.equal(original.state,"running");
+  assert.equal(loops(original).length, 3);
   f.win.emit("focus");
   await flush();
   assert.equal(original.state, "running");
@@ -325,4 +347,60 @@ test("authoritative snapshot diffs distinguish real opened/closed objects and ta
   changed(()=>{game.drops.push({item:{id:4,type:"light"}});actor.items=[];},["drop"]);
   changed(()=>{actor.hits=1;},["caught"]);
   changed(()=>{},["closet"],{scare:.5});
+});
+
+
+test("Fishing-style iOS media playback category is set before graph creation, released on mute and restored on foreground", async()=>{
+  const f=fixture({ios:true,timers:true});
+  assert.equal(f.win.navigator.audioSession.type,"playback");
+  assert.equal(f.contexts.length,0);
+  f.gesture("touchend");await flush();
+  assert.equal(f.ctx.sessionType,"playback");
+  assert.equal(f.ctx.gains[0].target,f.ctx.destination);
+  assert.equal(f.media.length,0);
+  f.hidden(true);await flush();
+  assert.equal(f.win.navigator.audioSession.type,"auto");
+  f.hidden(false);await flush();
+  assert.equal(f.win.navigator.audioSession.type,"playback");
+  assert.equal(loops(f.ctx).length,3);
+  f.ctx.currentTime+=1;f.tick(900);assert.equal(f.contexts.length,1);
+  f.engine.enable(false);await flush();assert.equal(f.win.navigator.audioSession.type,"auto");
+  f.engine.enable(true);await flush();assert.equal(f.win.navigator.audioSession.type,"playback");
+});
+
+test("legacy iPad without audioSession uses a foreground-only, unmuted media bridge",async()=>{
+  const f=fixture({ios:true,legacy:true});
+  assert.equal(f.media.length,0);
+  f.gesture("touchend");await flush();
+  assert.equal(f.media.length,1);
+  const m=f.media[0];
+  assert(m.src.startsWith("data:audio/wav;base64,"));
+  assert.equal(m.muted,false);assert(m.loop);assert(!m.paused);
+  f.hidden(true);await flush();assert(m.paused);
+  f.hidden(false);await flush();assert(!m.paused);
+  f.engine.enable(false);await flush();assert(m.paused);
+  f.engine.enable(true);await flush();assert(!m.paused);assert.equal(f.media.length,1);
+});
+
+test("Fishing foreground watchdog rebuilds the falsely running but stalled context and explicit test plays two notes",async()=>{
+  const f=fixture({ios:true,timers:true});
+  f.gesture();await flush();const old=f.ctx;
+  f.win.emit("focus");f.tick(900);await flush();
+  assert.equal(old.state,"closed");assert.equal(f.contexts.length,2);
+  assert.equal(loops(f.ctx).length,3);
+  f.engine.enable(false);await flush();
+  assert.equal(f.engine.outputState(),"muted");
+  f.engine.testOutput();await flush();
+  assert.equal(f.engine.outputState(),"ready");
+  assert.equal(f.contexts.length,3);
+  assert.equal(effects(f.ctx).length,2);
+  assert.equal(loops(f.ctx).length,3);
+  assert.equal(f.win.navigator.audioSession.type,"playback");
+});
+
+test("a never-resolving resume promise retries automatically instead of permanently blocking game audio",async()=>{
+  const f=fixture({pending:true});
+  f.gesture("touchend");await flush();assert.equal(f.ctx.resumeCalls,1);
+  f.tick(2100);f.engine.ambience(2100,false,false,0);await flush();
+  assert.equal(f.ctx.resumeCalls,2);assert.equal(loops(f.ctx).length,3);
 });
