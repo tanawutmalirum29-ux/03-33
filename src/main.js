@@ -1097,7 +1097,7 @@ function refreshHUD() {
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = g.victim === String(me) ? "หนีเร็ว!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
-    (revealed(game,p) ? "เสียงสะท้อน · ผีชั้น " + g.floor + " · " + (echoDistance(g,p)<7?"ใกล้":"ไกล") :
+    (revealed(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
     danger && distance(g,p)<6 && g.type==="doll"&&g.power>1.2?"ระวัง! ผีกำลังพุ่ง":
     danger && distance(g, p) < 5 ? "ผีอยู่ใกล้!" : "");
   const label = touch ? "" : "[ E ]  ";

@@ -255,8 +255,8 @@ export function surface(map, mode, uniforms) {
           float near = 1.-smoothstep(2.6,5.5,d);
           float band = pulse.w * (exp(-abs(delta)*1.8) + .62*exp(-abs(delta-2.1)*3.)
                        + .29*exp(-abs(delta-4.3)*4.));
-          shade = mix(.052,shade*1.22+.061,near);
-          result = vec3(shade + (echo*.14 + band*.65)*near);
+          shade = mix(.052,shade*1.22+.061,max(near,echo));
+          result = vec3(shade + echo*.14 + band*.65);
         }
         if(ghostSight>.5){
           // The ghost can navigate nearby surfaces, but far scenery and even

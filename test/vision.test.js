@@ -3,25 +3,29 @@ import assert from "node:assert/strict";
 import { Group, Mesh, PerspectiveCamera, Scene, Vector4 } from "three";
 import { activate } from "../src/abilities.js";
 import { newGame } from "../src/game.js";
+import { echoLocation } from "../src/echo.js";
 import { createVision } from "../src/vision.js";
 
-test("a cane pulse detects both floors but never paints ghosts through walls or floors", () => {
-  const scene=new Scene(),camera=new PerspectiveCamera();
-  const vision=createVision(scene,camera,{pulse:{value:new Vector4()},blind:{value:0}});
-  const game=newGame([0,1],{careers:{0:"blind"}}),[blind,ally]=Object.values(game.players),g=game.ghost;
-  Object.assign(blind,{x:0,z:-5,floor:3});Object.assign(ally,{x:0,z:-5,floor:3});
-  Object.assign(g,{active:true,x:0,z:-7,floor:2});
-  const obj=new Mesh(),body=new Group();
-  activate(game,blind);blind.power-=1;
-  for(const viewer of [blind,ally]){
-    vision.update(viewer);vision.actor(body,game,viewer,viewer,false);assert(!body.visible);
-    vision.actor(obj,game,viewer,g,true);assert(!obj.visible);
-    g.floor=3;vision.actor(obj,game,viewer,g,true);assert(obj.visible);
-    g.floor=2;
-  }
-  g.floor=3;g.x=5;vision.actor(obj,game,blind,g,true);assert(!obj.visible);
+test("cane temporarily reveals ghost across both floors and walls, with anonymous haze for blind",()=>{
+ const scene=new Scene(),camera=new PerspectiveCamera();
+ const vision=createVision(scene,camera,{pulse:{value:new Vector4()},blind:{value:0}});
+ const game=newGame([0,1],{careers:{0:"blind"}}),[blind,ally]=Object.values(game.players),g=game.ghost;
+ Object.assign(blind,{x:0,z:-5,floor:3});Object.assign(ally,{x:0,z:-5,floor:3});
+ Object.assign(g,{active:true,x:18,z:-16,floor:2});
+ const obj=new Group(),body=new Mesh();obj.add(body);
+ vision.actor(obj,game,blind,g,true);assert(!obj.visible);
+ activate(game,blind);blind.power-=1.2;
+ vision.update(blind);vision.actor(obj,game,blind,g,true);assert(obj.visible);
+ const haze=obj.getObjectByName("blind-impression");
+ assert(haze.visible&&!haze.material.depthTest);assert.equal(body.material.colorWrite,false);
+ vision.actor(obj,game,ally,g,true);assert(obj.visible&&!body.material.depthTest);
+ g.floor=3;g.x=5;vision.actor(obj,game,blind,g,true);assert(obj.visible);
+ g.floor=2;g.x=18;
+ blind.power-=3.5;vision.actor(obj,game,ally,g,true);assert(!obj.visible);
+ vision.actor(obj,game,blind,g,true);assert(obj.visible);
+ blind.power=0;vision.actor(obj,game,blind,g,true);assert(!obj.visible);
+ const self=new Group();vision.actor(self,game,blind,blind,false);assert(!self.visible);
 });
-
 test("player ghost sees only nearby silhouettes, never distant, concealed or cross-floor players",()=>{
   const scene=new Scene(),camera=new PerspectiveCamera();
   const u={pulse:{value:new Vector4()},blind:{value:0},ghostSight:{value:0}};
@@ -54,4 +58,17 @@ test("blind perception uses a soft anonymous impression and restores actual mode
   vision.actor(obj,game,p,ally,false);
   assert.equal(obj.children.filter(x=>x.name==="blind-impression").length,1);
   ally.z=-15;vision.actor(obj,game,p,ally,false);assert(!obj.visible);
+});
+
+test("the restored sonar tracks the actual ghost coordinate across floors only during the existing cooldown window",()=>{
+ const game=newGame([0,1],{careers:{0:"blind"}}),p=game.players[0],ally=game.players[1],g=game.ghost;
+ Object.assign(g,{active:true,x:18.43,z:-16.27,floor:2});
+ assert.equal(echoLocation(game,p),null);activate(game,p);p.power-=1.5;
+ assert.deepEqual(echoLocation(game,p),{x:18.43,z:-16.27,floor:2});
+ assert.deepEqual(echoLocation(game,ally),{x:18.43,z:-16.27,floor:2});
+ Object.assign(g,{x:18.9,z:-16.12,floor:3});
+ assert.deepEqual(echoLocation(game,p),{x:18.9,z:-16.12,floor:3});
+ p.power-=3;assert.equal(echoLocation(game,ally),null);
+ assert(echoLocation(game,p));assert.equal(echoLocation(game,g),null);
+ p.power=0;assert.equal(echoLocation(game,p),null);
 });

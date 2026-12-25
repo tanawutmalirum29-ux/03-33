@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { newGame, step, RULES, stateFor } from "../src/game.js";
 import { activate, boost, guardCanStun, stunGhost } from "../src/abilities.js";
 import { activeLight, lightCharge } from "../src/inventory.js";
-import { echoRegion } from "../src/echo.js";
+import { echoLocation } from "../src/echo.js";
 import { emitNoise, ageNoise, heardDirections } from "../src/hearing.js";
 import { searchedLocations, recordSearched } from "../src/team-play.js";
 import { actionAt, interact } from "../src/story.js";
@@ -45,12 +45,12 @@ test("medic protection cannot extend an already active shield",()=>{
  const game=setup(),p=game.players[0];p.job="medic";p.shield=1.5;
  activate(game,p);assert.equal(p.shield,1.5);
 });
-test("sound display ages gradually and never sends exact position; cane signal is room-scale",()=>{
+test("sound display ages gradually and never sends exact position to a ghost",()=>{
  const game=setup();emitNoise(game,game.players[0],"run",{slot:0});
  ageNoise(game.ghost,2.5);const cues=heardDirections(stateFor(game,1).ghost);
  assert.equal(cues.length,1);assert(cues[0].ttl>0&&cues[0].ttl<cues[0].duration);
  assert(!("x" in cues[0]));ageNoise(game.ghost,2);assert.equal(heardDirections(game.ghost).length,0);
- assert.deepEqual(echoRegion({floor:2,x:1.2,z:-7.2}),echoRegion({floor:2,x:3.9,z:-4.1}));
+ assert.equal(echoLocation(game,game.ghost),null);
 });
 test("shared search marks are phase-bound and private to survivors",()=>{
  const game=setup(),action={type:"drawers",number:301};

@@ -41,8 +41,10 @@ export function revealed(game, viewer, target = game.ghost) {
 // ordinary route and floor checks, never the sonar distance.
 export const echoDistance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b));
 
-// Quantized room-scale echo, never the exact live position.
-export function echoRegion(target) {
-  const size=4;
-  return {floor:target.floor,x:Math.floor(target.x/size)*size+size/2,z:Math.floor(target.z/size)*size+size/2};
+// Restore the time-limited exact echo of the actual ghost across both
+// floors. It is never available to the ghost or an unrevealed viewer.
+export function echoLocation(game,viewer){
+  if(!viewer?.job||!revealed(game,viewer))return null;
+  const {x,z,floor}=game.ghost;
+  return {x,z,floor};
 }
