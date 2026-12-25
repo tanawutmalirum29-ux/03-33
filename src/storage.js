@@ -1,20 +1,21 @@
-import { distance, rooms, sight } from "./floor.js";
+import { allRooms, distance, roomsOn, sight } from "./floor.js";
 import { HIDE, hideWindow } from "./hunt.js";
 
-export const hideable = (n) => [301, 304, 305, 307, 310, 312].includes(n);
-export const lockers = rooms.map(({ number, wing, side, z }) => ({
+export const hideable = (n) => [301, 304, 305, 307, 310, 312, 201, 204, 206, 207, 210, 211].includes(n);
+export const lockers = allRooms.map(({ number, wing, side, z }) => ({
   number, x: wing + side * 3.4, z: z - 3.1,
 }));
 export const locker = (n) => lockers.find((p) => p.number === n);
 export const storageFor = (n) => hideable(n) ? "drawers" : "cupboards";
-export const bit = (n) => 1 << (n - 301);
+export const bit = (n) => 1 << (n >= 300 ? n - 301 : n - 201 + 12);
 export const opened = (game, type, number) => !!(game[type] & bit(number));
 export const occupied = (game, n) => Object.values(game.players).some((p) => p.hidden === n);
 
 export function containerAt(game, player) {
   if (player.hidden) return null;
   const near = (p) => distance(p, player) < 2 && sight(player, p);
-  const cabinet = lockers.find(near);
+  const floor = roomsOn(player.floor);
+  const cabinet = floor.map(({ number }) => locker(number)).find(near);
   if (cabinet) {
     const n = cabinet.number;
     if (!hideable(n)) return { type: "cupboards", number: n };
@@ -27,7 +28,7 @@ export function containerAt(game, player) {
       return { kind: "locked", text: "ผีมองอยู่ สลัดให้หลุดก่อน" };
     return { kind: "hide", number: n, text: "เข้าไปซ่อนในตู้" };
   }
-  const room = rooms.find(near);
+  const room = floor.find(near);
   return room && { type: "drawers", number: room.number };
 }
 
@@ -56,7 +57,7 @@ export function updateHiding(p, input, dt) {
   p.cooldown = Math.max(0, p.cooldown - dt);
   if (!p.hidden) return false;
   const exit = input?.use;
-  if (input) input.use = input.ward = false;
+  if (input) input.use = input.ward = input.skill = false;
   if (exit) {
     leave(p);
     return true;

@@ -1,3 +1,6 @@
+import { createVision } from "./vision.js";
+import { createStairwell, ride } from "./stairwell.js";
+import { dark } from "./abilities.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
@@ -50,6 +53,9 @@ export function createScene(canvas) {
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 36);
   camera.rotation.order = "YXZ";
   const u = { lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  u.blind = { value: 0 };
+  u.lower = { value: 0 };
+  u.pulse = { value: new T.Vector4() };
   const tex = surfaces();
   const materials = {};
   for (const [name, mode] of Object.entries({ plain: 0, wall: 1, tile: 2, plaster: 3, wood: 0, neon: 4 })) {
@@ -91,15 +97,31 @@ export function createScene(canvas) {
   for (const w of walls) architecture.box(w.x, 1.675, w.z, w.w, 3.35, w.d, "wall");
   architecture.box(7.1, -0.05, -9, 28.6, 0.1, 29, "tile");
   architecture.box(7.1, 3.4, -9, 28.6, 0.1, 29, "plaster");
-  for (const wing of wings) {
-    const group = new T.Group();
-    group.position.x = wing;
-    scene.add(group);
-    buildWing(wing, group, builder(group, materials), glow, sign);
-  }
-  buildCrossings(scene, architecture, glow, sign);
   architecture.finish();
-  const updateProps = buildProps(scene, (group) => builder(group, materials), glow, sign);
+  const floors = new Map(), flights = new Map();
+  const build = (group) => builder(group, materials);
+  // Render one level at a time. Allocate the other level on the first trip.
+  function showFloor(number) {
+    if (!floors.has(number)) {
+      const level = new T.Group();
+      scene.add(level);
+      for (const wing of wings) {
+        const group = new T.Group();
+        group.position.x = wing;
+        level.add(group);
+        buildWing(wing, group, build(group), glow, sign, number);
+      }
+      const links = build(level);
+      buildCrossings(level, links, glow, sign, number);
+      links.finish();
+      floors.set(number, { level, update: buildProps(level, build, glow, sign, number) });
+    }
+    for (const [id, f] of floors) f.level.visible = id === number;
+    u.lower.value = Number(number === 2);
+    return floors.get(number).update;
+  }
+  showFloor(3);
+  const vision = createVision(scene, camera, u);
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
   const spirit = makeClosetSpirit({ ...materials, porcelain: surface(tex.plaster, 4, u) });
   spirit.visible = false;
@@ -107,6 +129,14 @@ export function createScene(canvas) {
   scene.add(camera);
   const ghost = makeGhost(materials);
   scene.add(ghost);
+  const cap = new T.Group();
+  const hat = build(cap);
+  hat.box(-0.055,1.91,0.042,0.37,0.19,0.29,"plain",0xeee0cb,0,0.2);
+  hat.box(-0.057,1.91,0.195,0.042,0.12,0.01,"neon",0xc73119);
+  hat.box(-0.057,1.91,0.195,0.12,0.042,0.01,"neon",0xc73119);
+  hat.finish();
+  ghost.add(cap);
+  const embers = glow(ghost,0,1.52,0.32,0.93,1.24,0xff370f,0.62);
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
   const friends = colors.map((color, slot) => {
@@ -147,8 +177,20 @@ export function createScene(canvas) {
     const g = game?.ghost;
     const hunting = g?.slot === me;
     const self = hunting ? g : game?.players[me];
+    const blind = self?.job === "blind";
+    canvas.classList.toggle("blind", blind);
+    if (self?.trip) {
+      const { id } = self.trip;
+      if (!flights.has(id)) flights.set(id, createStairwell(id === "fire"));
+      ride(camera,self);
+      camera.updateMatrixWorld();
+      renderer.render(flights.get(id), camera);
+      return true;
+    }
+    const updateProps = showFloor(self?.floor || 3);
+    vision.update(self);
     u.exposure.value = view.exposure * (hunting ? 1.55 : 1);
-    u.lamp.value = self && !self.hidden && !hunting && view.light ? 1 : 0;
+    u.lamp.value = self && !self.hidden && !hunting && view.light && !dark(g,self) ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = game && game.stage !== "search" ? 1 : 0;
     if (self) {
@@ -170,24 +212,44 @@ export function createScene(canvas) {
       spirit.position.set((1 - approach) * 0.53, -0.055 + Math.sin(t * 2) * 0.009, -0.67 + 0.31 * approach);
       spirit.rotation.set(-0.14, -0.33 * (1 - approach), 0.26 * Math.sin(t * 1.5));
     }
-    ghost.visible = !g || (!hunting && g.active && g.delay === 0);
+    const masked = g && vision.actor(ghost, game, self, g, true);
+    if (!g) {
+      ghost.visible = true;
+      vision.appearance(ghost, null);
+    }
+    cap.visible = g?.type === "doll";
+    embers.visible = g?.type === "blackout" && !masked;
     ghost.position.set(g?.x ?? -0.1, 0.033 + 0.046 * Math.sin(t * 2.3), g?.z ?? -5.86);
     ghost.rotation.y = g?.yaw ?? 0.06;
-    wardGlow.visible = !!g?.stun;
+    wardGlow.visible = !!g?.stun && !masked;
     ghost.rotation.z = 0.019 * Math.sin(t * 1.5);
     ghost.rotation.x = g?.windup ? g.windup * 0.31 : 0;
     updateProps(game, t, hunting);
     for (const [i, obj] of friends.entries()) {
       const p = game?.players[i];
-      obj.visible = !!p && !p.hidden && i !== me;
+      const shadow = self && vision.actor(obj,game,self,p,false);
+      if (!self) obj.visible = false;
       if (obj.visible) {
         obj.position.set(p.x, 0, p.z);
         obj.rotation.y = p.yaw + PI;
-        obj.children.at(-1).visible = p.light;
+        obj.children.at(-1).visible = p.light && !shadow;
       }
     }
     motes.position.y = 0.11 * Math.sin(t * 0.61);
-    renderer.render(scene, camera);
+    if (blind) {
+      // Sprites use a built-in material and do not inherit the fog shader.
+      // Hide distant halos so they cannot give away rooms beyond the cane.
+      const sprites = [];
+      const point = new T.Vector3();
+      scene.traverseVisible((obj) => {
+        if (obj.isSprite && obj.getWorldPosition(point).distanceTo(camera.position) > 5.5) {
+          sprites.push(obj);
+          obj.visible = false;
+        }
+      });
+      renderer.render(scene, camera);
+      for (const obj of sprites) obj.visible = true;
+    } else renderer.render(scene, camera);
     return true;
   }
 
@@ -199,7 +261,7 @@ export function createScene(canvas) {
     const models = [...friends, ghost];
     renderer.setSize(320, 400, false);
     for (const obj of models) obj.visible = false;
-    updateProps(null, 0);
+    showFloor(3)(null, 0);
     portraits = models.map((obj, i) => {
       const spirit = obj === ghost;
       const x = spirit ? 0.83 : -0.32;

@@ -133,7 +133,8 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored;
+      uniform float mode, lamp, power, time, exposure, restored, blind, lower;
+      uniform vec4 pulse;
       varying vec3 pos, norm, color, eye;
       varying vec2 vUv;
       float fall(vec3 p) { return 1. / (1. + dot(p,p)); }
@@ -150,7 +151,7 @@ export function surface(map, mode, uniforms) {
         float crossing = step(10.6,abs(pos.z+9.));
         float hall = max(crossing,1. - smoothstep(1.82,2.20,x));
         float dz = mod(pos.z+2.,7.)-3.5;
-        float pulse = 1. + .04*sin(time*12.) + .06*sin(time*5.);
+        float flicker = 1. + .04*sin(time*12.) + .06*sin(time*5.);
         vec3 bulb = vec3(-localX,3.15-pos.y,-dz);
         if (crossing > .5) {
           dz = mod(pos.x+1.775,3.55)-1.775;
@@ -160,7 +161,8 @@ export function surface(map, mode, uniforms) {
         vec3 lit = vec3(.11,.15,.17);
         vec3 tint = mix(vec3(.59,1.06,1.09),vec3(1.28,.76,.44)*(.48+.68*restored),wing);
         if (crossing > .5) tint = vec3(.72,.93,.83);
-        lit += tint*pool*hall*pulse;
+        if (lower > .5) tint = mix(vec3(.59,1.,.77),vec3(1.04,.52,.38),wing);
+        lit += tint*pool*hall*flicker;
         float window = 1. - abs(dz)/3.5;
         lit += mix(vec3(.29,.52,.69),vec3(.59,.42,.37),wing)*(1.-hall)*(.5+.56*clamp(x/6.,0.,1.))*(.54+.46*(1.-window));
         float red = fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-.75))*vec3(.98,.84,1.09))
@@ -183,6 +185,16 @@ export function surface(map, mode, uniforms) {
         if(mode == 4.) result = tex;
         float mist = 1. - exp(-.0028*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
+        if(blind > .5) {
+          float delta = pulse.z - distance(pos.xz, pulse.xy);
+          float echo = pulse.w * smoothstep(-.45,.5, delta);
+          float shade = dot(result,vec3(.29,.57,.14));
+          float near = 1.-smoothstep(2.6,5.5,d);
+          float band = pulse.w * (exp(-abs(delta)*1.8) + .62*exp(-abs(delta-2.1)*3.)
+                       + .29*exp(-abs(delta-4.3)*4.));
+          shade = mix(.052,shade*1.22+.061,max(near,echo));
+          result = vec3(shade + echo*.14 + band*.65);
+        }
         gl_FragColor = vec4(result*exposure,1.);
       }`,
   });

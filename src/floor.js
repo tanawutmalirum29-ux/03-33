@@ -3,7 +3,7 @@ export const wings = [0, 14.2];
 export const rows = [-2, -9, -16];
 export const sides = [-1, 1];
 export const north = -21.5, south = 3.5;
-export const exit = { x: 0, z: 5.3 };
+export const exit = { x: 14.2, z: 5.16, floor: 2 };
 export const panel = { x: 7.1, z: -22.89 };
 export const radio = { x: 7.1, z: 4.86 };
 export const bells = [308, 310, 311];
@@ -32,15 +32,20 @@ for (const z of [north, south]) {
 }
 for (const { x, z } of [panel, radio]) furniture.push(block(x, z, 1.8, 0.9));
 
-export const desk = (number) => rooms.find((r) => r.number === number);
+// The levels share structural walls but have independent room numbers and contents.
+const lower = rooms.map((r) => ({ ...r, number: r.number - 100 }));
+export const roomsOn = (floor) => floor === 2 ? lower : rooms;
+export const allRooms = [...rooms, ...lower];
+export const desk = (number) => allRooms.find((r) => r.number === number);
+export const together = (a, b) => !a.trip && !b.trip && (a.floor == null || b.floor == null || a.floor === b.floor);
 export function locationLabel(p) {
   if (p.z < north + 1.9) return "ทางเชื่อมเหนือ";
   if (p.z > south - 1.9) return "ทางเชื่อมใต้";
-  const room = rooms.find((r) => Math.abs(p.x - (r.wing + r.side * 4.5)) < 2.6 && Math.abs(r.z - p.z) < 3.5);
+  const room = roomsOn(p.floor).find((r) => Math.abs(p.x - (r.wing + r.side * 4.5)) < 2.6 && Math.abs(r.z - p.z) < 3.5);
   return room ? "ห้อง " + room.number : p.x < 7.1 ? "ปีก A" : "ปีก B";
 }
 
-export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const distance = (a, b) => together(a, b) ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity;
 const solid = [...walls, ...furniture];
 const radius = 0.23;
 export function clear(x, z) {
@@ -58,7 +63,7 @@ function unobstructed(a, b, boxes, r) {
   }
   return true;
 }
-export const sight = (a, b) => unobstructed(a, b, walls, 0);
+export const sight = (a, b) => together(a, b) && unobstructed(a, b, walls, 0);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the

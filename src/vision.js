@@ -1,0 +1,77 @@
+import * as T from "three";
+import { distance, together, walls } from "./floor.js";
+import { ECHO, revealed, wave } from "./echo.js";
+
+// The projected edges stay behind the actor silhouettes, even through walls.
+export function createVision(scene, camera, u) {
+  const group = new T.Group();
+  const points = [];
+  for (const { x,z,w,d } of walls) {
+    const corners = [[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
+    corners.forEach(([a,b], i) => {
+      const [c,e] = corners[(i+1)%4];
+      for (const y of [0.03, 2.6]) points.push(a,y,b,c,y,e);
+      points.push(a,0,b,a,2.6,b);
+    });
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  const wire = new T.LineSegments(geometry, new T.ShaderMaterial({
+    uniforms: { pulse: u.pulse }, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: `varying vec2 at;
+      void main(){ at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+    fragmentShader: `uniform vec4 pulse; varying vec2 at;
+      void main(){
+        float wave = pulse.z - distance(at, pulse.xy);
+        if(wave < 0.) discard;
+        gl_FragColor = vec4(0.89,0.97,1.,pulse.w * (0.18 + 0.72 * exp(-wave*1.4)));
+      }`,
+  }));
+  wire.renderOrder = 2;
+  group.add(wire);
+  scene.add(group);
+
+  const cane = new T.Group();
+  for (const [y,length,r,color] of [[0,0.75,0.011,0xd8d8d8],[0.4,0.11,0.019,0x4a4a4a],[-0.45,0.16,0.012,0x5d5d5d]]) {
+    const part = new T.Mesh(new T.CylinderGeometry(r,r,length,9),new T.MeshBasicMaterial({color,depthTest:false,transparent:true}));
+    part.position.y = y;
+    part.renderOrder = 6;
+    cane.add(part);
+  }
+  camera.add(cane);
+  const shadow = new T.MeshBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.88, depthWrite: true });
+  const ally = new T.MeshBasicMaterial({ color: 0xb2cbd2, transparent: true, opacity: 0.90, depthTest: false, depthWrite: false });
+  const spectre = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: false, depthWrite: false });
+  const original = new WeakMap();
+  function appearance(obj, material) {
+    if (obj.userData.mode === material) return;
+    obj.userData.mode = material;
+    obj.traverse((part) => {
+      if (!part.isMesh) return;
+      if (!original.has(part)) original.set(part, part.material);
+      part.material = material || original.get(part);
+      part.renderOrder = material ? 4 : 0;
+    });
+  }
+  function update(self) {
+    const blind = self?.job === "blind";
+    const pulse = blind && wave(self, self);
+    group.visible = !!pulse;
+    u.blind.value = Number(blind);
+    u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
+    cane.visible = blind && !self.hidden;
+    const strike = pulse ? Math.max(0,1 - (ECHO.duration - self.power) * 2.8) : 0;
+    cane.position.set(0.29,-0.29 - strike*0.09,-0.69);
+    cane.rotation.set(1.11 - strike * 0.42,0.24,-0.57);
+  }
+  function actor(obj, game, self, target, ghost) {
+    const visible = !!target && !target.hidden && together(self, target) && target !== self;
+    const outline = visible && revealed(game, self, target);
+    const blind = self.job === "blind";
+    obj.visible = visible && (outline || ((!ghost || (target.active && !target.delay)) &&
+      (!blind || distance(self, target) <= ECHO.range)));
+    appearance(obj, outline ? (ghost ? spectre : ally) : blind ? shadow : null);
+    return !!outline || blind;
+  }
+  return { update, actor, appearance };
+}

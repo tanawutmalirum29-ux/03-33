@@ -95,3 +95,10 @@ export function ambience(now, walking, run, danger) {
     lastStep = now;
   }
 }
+
+export function caneSound() {
+  burst(680, 0.21, 0.87);
+  burst(2800, 0.07, 0.33);
+  strike(0, 415, 0.17);
+  burst(240, 1.6, 0.27);
+}

@@ -1,3 +1,5 @@
+import { boost, dark } from "./abilities.js";
+import { nearestStair, takeStair } from "./stairs.js";
 import { desk, distance, patrol, sight, walkingDistance, waypoint } from "./floor.js";
 
 export const BASE_SPEED = 1.52;
@@ -18,7 +20,7 @@ function senses(g, p) {
   const profile = profiles[g.difficulty];
   const d = distance(g, p);
   const visible = sight(g, p);
-  return (visible && d <= profile.vision * (p.light ? 1 : 0.53)) ||
+  return (visible && d <= profile.vision * (p.light && !dark(g, p) ? 1 : 0.53)) ||
     (p.running && d < profile.hearing * (visible ? 1 : 0.55));
 }
 
@@ -83,14 +85,32 @@ export function pursue(game, team, dt) {
     g.trail = null;
   }
   if (distance(g, patrol[g.patrol]) < 0.08) g.patrol = (g.patrol + 1) % patrol.length;
-  const target = g.search ? investigate(g, dt) : g.trail || patrol[g.patrol];
+  let target = g.search ? investigate(g, dt) : g.trail || patrol[g.patrol];
+  // If all active survivors have moved on, follow via a real stairwell.
+  // A split team can lure the patrol upstairs or downstairs at either end.
+  if (!g.search && !g.trail && !g.stairWait) {
+    const people = Object.values(game.players).filter((p) => !p.trip && !p.hidden);
+    const elsewhere = people.some((p) => p.floor !== g.floor);
+    const alone = !people.some((p) => p.floor === g.floor);
+    if (elsewhere && (alone || distance(g, patrol[0]) < 0.25 || distance(g, patrol[2]) < 0.25)) {
+      const s = g.routeTo ??= nearestStair(game);
+      if (s) {
+        target = { x: s.x, z: s.landing };
+        if (distance(g, target) < 0.15) {
+          g.routeTo = null;
+          return takeStair(g, s);
+        }
+      }
+    }
+  }
+  if (g.trail || g.search) g.routeTo = null;
   if (!target) return;
   const next = waypoint(g, target);
   if (!next) {
     g.trail = g.search = null;
     return;
   }
-  const k = Math.min(1, (botSpeed(game) * dt) / (distance(g, next) || 1));
+  const k = Math.min(1, (botSpeed(game) * boost(g) * dt) / (distance(g, next) || 1));
   g.yaw = Math.atan2(next.x - g.x, next.z - g.z);
   g.x += (next.x - g.x) * k;
   g.z += (next.z - g.z) * k;

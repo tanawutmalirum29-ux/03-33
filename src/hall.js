@@ -1,15 +1,17 @@
 import * as T from "three";
 import { exit, north, panel, radio, rows, sides, south, wings } from "./floor.js";
+import { stairs } from "./stairs.js";
 import { hideable } from "./storage.js";
 import { random } from "./materials.js";
 
 const PI = Math.PI;
 
-export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign) {
+export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, floor) {
+  const lower = floor === 2;
   for (const z of [1.5, -5.5, -12.5, -19.35]) {
     box(0, 3.21, z, 3.7, 0.28, 0.26, "wall");
     box(0, 3.034, z, 0.36, 0.078, 1.85, "plain", 0x323633);
-    for (const x of [-0.09, 0.09]) box(x, 2.974, z, 0.063, 0.05, 1.67, "neon", wing ? 0xffd295 : 0xceffff);
+    for (const x of [-0.09, 0.09]) box(x, 2.974, z, 0.063, 0.05, 1.67, "neon", lower ? 0xb8efd2 : wing ? 0xffd295 : 0xceffff);
     glow(scene, 0, 2.93, z + 0.45, 2.3, 1.24, wing ? 0xffa154 : 0x96fcff, 0.48);
     for (const side of sides) {
       box(side * 1.735, 1.5, z, 0.17, 3, 0.32, "wall");
@@ -42,8 +44,8 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign) 
       // Inner face of the half-open door
       box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
       box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
-      const number = (wing ? 307 : 301) + n * 2 + (side > 0 ? 1 : 0);
-      const plate = sign(String(number), wing ? "#552519" : "#172e2d", "#fff2cb", true);
+      const number = floor * 100 + (wing ? 7 : 1) + n * 2 + (side > 0 ? 1 : 0);
+      const plate = sign(String(number), lower ? "#164334" : wing ? "#552519" : "#172e2d", "#fff2cb", true);
       box(side * 1.76, 1.77, z + 1.16, 0.065, 0.29, 0.73, "plain", 0x35251b);
       part(new T.PlaneGeometry(0.69, 0.26), side * 1.72, 1.77, z + 1.16, plate, 0xffffff, (-side * PI) / 2);
       box(side * 1.75, 1.26, z + 1.07, 0.11, 0.16, 0.09, "plain", 0x8a8c7e);
@@ -59,7 +61,31 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign) 
       for (const end of sides) box(x, 0.71, z + end * 0.714, 1, 0.43, 0.08, "wood");
       box(x - side * 0.52, 0.26, z, 0.07, 0.46, 1.38, "wood");
       box(x - side * 0.56, 0.26, z, 0.075, 0.05, 0.25, "plain", 0x30261c);
-      if (wing && number !== 312) {
+      if (lower && wing) {
+        // Records office, steel filing cabinets with paper labels.
+        for (let i = 0; i < 3; i++) {
+          const bx = side * (4.68 + 0.87 * i);
+          box(bx, 0.96, z + 2.08, 0.84, 1.92, 1.16, "plain", 0x526563);
+          for (let j = 0; j < 4; j++) {
+            const y = 0.26 + j * 0.46;
+            box(bx, y, z + 1.46, 0.76, 0.42, 0.08, "plain", 0x97a398);
+            box(bx, y + 0.06, z + 1.41, 0.28, 0.09, 0.03, "plain", 0xe9dabb);
+            box(bx, y - 0.04, z + 1.39, 0.22, 0.04, 0.08, "plain", 0x1a1d1b);
+          }
+        }
+      } else if (lower) {
+        // Infirmary cots, tubular rails and an IV bag.
+        box(x - side * 0.58, 0.62, z + 2, 2.63, 0.24, 1.3, "plain", 0xacd1bf);
+        box(x - side * 0.12, 0.77, z + 2, 1.43, 0.14, 1.34, "plaster", 0x587f77);
+        for (const e of sides) {
+          const cx = x - side * 0.58 + e * 1.26;
+          for (const dz of sides) box(cx, 0.55, z + 2 + dz * 0.59, 0.06, 1.1, 0.06, "plain", 0xaabbbb);
+          box(cx, 1.13, z + 2, 0.06, 0.06, 1.26, "plain", 0xaabbbb);
+        }
+        box(side * 4.6, 1.04, z + 1.57, 0.034, 2.08, 0.034, "plain", 0xe4ece3);
+        box(side * 4.69, 1.81, z + 1.57, 0.18, 0.38, 0.09, "plain", 0x996146);
+        wire([[side*4.7,1.65,z+1.57],[side*4.85,1.02,z+1.6],[side*5.3,0.84,z+1.8]],0.013,0xaaccc1);
+      } else if (wing && number !== 312) {
         // Disused rooms in B are now storage for the dorm's records.
         for (let column = 0; column < 3; column++) {
           const bx = side * (4.69 + column * 0.86);
@@ -122,7 +148,7 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign) 
       }
     }
   }
-  const notice = sign(wing ? "ปีก B" : "ปีก A", "#34372d", "#ffe9bc");
+  const notice = sign(lower ? (wing ? "ห้องแฟ้ม" : "พยาบาล") : wing ? "ปีก B" : "ปีก A", "#34372d", "#ffe9bc");
   for (const z of [-4.8, -11.8]) {
     part(new T.PlaneGeometry(0.8, 0.34), 1.78, 1.81, z, notice, 0xffffff, -PI / 2);
     box(1.65, 1.18, z, 0.26, 0.65, 0.51, "plain", 0x7f2013);
@@ -178,7 +204,8 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign) 
 }
 
 // The north and south service passages form a loop around the rooms.
-export function buildCrossings(scene, { part, box, wire }, glow, sign) {
+export function buildCrossings(scene, { part, box, wire }, glow, sign, floor) {
+  const lower = floor === 2;
   function plate(label, x, y, z, facing, bg, width = 1.6) {
     const ry = facing > 0 ? 0 : PI;
     box(x, y, z, width + 0.07, 0.54, 0.07, "plain", 0x2f2c26);
@@ -211,23 +238,35 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign) {
       }
     }
     for (const x of wings) {
-      plate(x ? "B   307–312" : "A   301–306", x, 2.72, z + dir * 1.83, -dir, x ? "#762917" : "#174d48", 1.92);
+      plate(lower ? (x ? "B   207–212" : "A   201–206") : x ? "B   307–312" : "A   301–306", x, 2.72, z + dir * 1.83, -dir, x ? "#762917" : "#174d48", 1.92);
     }
   }
-  plate("ตู้ไฟ  →", 0, 1.8, north - 1.74, 1, "#854819");
-  plate("←  ตู้ไฟ", 14.2, 1.8, north - 1.74, 1, "#854819");
-  plate("เสียงตามสาย  →", 14.2, 1.8, south + 1.74, -1, "#284a50", 2.22);
-  plate("ทางออก", exit.x, 2.72, exit.z - 0.15, -1, "#00663b");
-  for (const side of sides) {
-    box(side * 0.58, 1.24, exit.z - 0.06, 1.138, 2.48, 0.1, "plain", 0x30544c);
-    box(side * 0.53, 1.85, exit.z - 0.14, 0.42, 0.55, 0.064, "plain", 0x101914);
-    box(side * 0.54, 1.01, exit.z - 0.17, 0.84, 0.068, 0.13, "plain", 0xa09780);
+  plate(lower ? "ปั๊มน้ำ  →" : "ตู้ไฟ  →", 0, 1.8, north - 1.74, 1, "#854819");
+  if (!lower) plate("← เสียงตามสาย", 14.2, 1.8, south + 1.74, -1, "#284a50", 2.22);
+  function door(p, title, colour, bg) {
+    const dir = p.z < 0 ? 1 : -1;
+    const at = p.z + dir * 0.06;
+    plate(title, p.x, 2.73, at, dir, bg, 2.2);
+    for (const side of sides) {
+      box(p.x + side * 0.58, 1.24, at, 1.138, 2.48, 0.1, "plain", colour);
+      box(p.x + side * 0.53, 1.85, at + dir * 0.064, 0.42, 0.55, 0.064, "plain", 0x101914);
+      box(p.x + side * 0.54, 1.01, at + dir * 0.11, 0.84, 0.068, 0.13, "plain", 0xa09780);
+    }
+    glow(scene, p.x, 2.65, at + dir * 0.21, 2.15, 1.6, p === exit ? 0x37ff91 : 0xffbd64, 0.42);
   }
-  glow(scene, 0, 2.65, exit.z - 0.24, 2.15, 1.6, 0x37ff91, 0.39);
+  door(stairs[0], lower ? "บันไดหลัก  ↑ 3" : "บันไดหลัก  ↓ 2", 0x4a627d, "#164369");
+  door(stairs[1], lower ? "บันไดหนีไฟ  ↑ 3" : "บันไดหนีไฟ  ↓ 2", 0x873125, "#812016");
+  if (lower) {
+    door(exit, "★ ทางหนีไฟ", 0x30544c, "#00663b");
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2 * PI / 5;
+      box(exit.x + Math.sin(a) * 0.09, 1.69 + Math.cos(a) * 0.09, exit.z - 0.19, 0.065, 0.24, 0.022, "neon", 0xfff4ce, 0, -a);
+    }
+  }
 
   // Breaker cabinet and tape deck, each with a physical footprint in floor.js.
   const { x, z } = panel;
-  plate("ตู้ไฟ", x, 2.53, z - 0.34, 1, "#854819");
+  plate(lower ? "ปั๊มดับเพลิง" : "ตู้ไฟ", x, 2.53, z - 0.34, 1, "#854819");
   box(x, 1.03, z, 1.78, 2.06, 0.87, "plain", 0x596964);
   box(x, 1.36, z + 0.441, 1.59, 1.16, 0.02, "plain", 0x182528);
   for (const dx of [-0.47, 0, 0.47]) {
@@ -235,9 +274,19 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign) {
     for (const y of [1.14, 1.62]) box(x + dx, y, z + 0.51, 0.22, 0.09, 0.08, "plain", 0xbf9764);
     wire([[x + dx, 2, z], [x + dx, 2.36, z], [x + dx * 2.3, 2.85, z - 0.15], [x + dx * 4, 2.94, z - 0.05]], 0.035, 0x191415);
   }
-  plate("เสียงตามสาย", x, 2.48, radio.z + 0.35, -1, "#284a50", 2);
+  plate(lower ? "ส่งแฟกซ์" : "เสียงตามสาย", x, 2.48, radio.z + 0.35, -1, "#284a50", 2);
   box(x, 0.52, radio.z, 1.8, 1.04, 0.9, "wood");
   box(x, 1.41, radio.z, 1.72, 0.69, 0.59, "plain", 0xb5a282);
+  if (lower) {
+    box(x, 1.83, radio.z, 0.8, 0.12, 0.54, "plain", 0x2a2d2d);
+    box(x, 2, radio.z, 0.6, 0.4, 0.018, "plain", 0xe7ebd8, 0, 0, 0.48);
+    for (const s of sides) {
+      box(x + s * 1.06, 1.47, z + 0.34, 0.18, 2.94, 0.22, "plain", 0xa53325);
+      part(new T.CylinderGeometry(0.16,0.16,0.1,16), x + s * 0.43, 1.46, z + 0.54, "plain", 0xe5dbc1, 0, 0, PI/2);
+      box(x + s * 0.43, 1.46, z + 0.61, 0.022, 0.21, 0.02, "plain", 0xbf1a12, 0, s * 0.68);
+    }
+    return;
+  }
   const face = radio.z - 0.31;
   for (const side of sides) {
     for (let i = 0; i < 9; i++) box(x + side * 0.6, 1.18 + i * 0.056, face, 0.36, 0.027, 0.033, "plain", 0x130e0d);

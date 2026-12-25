@@ -24,7 +24,7 @@ export function setupLandscape(touch, onResize, unlock) {
   let accepted = !(touch || portrait.matches);
   function sync() {
     entry.hidden = accepted;
-    document.getElementById("home").inert = !accepted;
+    document.getElementById("home").inert = !accepted || !document.getElementById("panels").hidden;
     document.documentElement.classList.toggle("turned", accepted && portrait.matches);
     onResize();
   }

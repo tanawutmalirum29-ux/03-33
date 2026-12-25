@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { stairs } from "../src/stairs.js";
 import { hideable } from "../src/storage.js";
 import { lit, newGame, RULES, step } from "../src/game.js";
 import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms } from "../src/floor.js";
@@ -17,7 +18,7 @@ test("a fresh round is locked, has one fuse in each pair of rooms and no active 
     [-2, -9, -16],
   );
   assert.equal(g.ghost.active, false);
-  Object.assign(g.players[0], { z: exit.z - 1 });
+  Object.assign(g.players[0], { floor: 2, x: exit.x, z: exit.z - 1 });
   act(g, { use: true });
   assert.equal(actionAt(g, g.players[0]).kind, "locked");
   assert.equal(g.result, "");
@@ -31,6 +32,7 @@ test("both wings can be completed with every assignment and the normal bot runni
     const g = newGame(), p = g.players[0];
     g.order = [first, second, bells.find((n) => n !== first && n !== second)];
     g.keyRoom = mask & 8 ? 307 : 309;
+    g.evidenceRooms = [mask & 2 ? 202 : 204, mask & 4 ? 209 : 211];
     const read = mask % 2 === 0;
     function walk(x, z) {
       for (let i = 0; i < 400 && distance(p, { x, z }) > 0.07; i++) {
@@ -45,7 +47,7 @@ test("both wings can be completed with every assignment and the normal bot runni
     function visit(room, kind) {
       const { wing, z, side } = room;
       walk(wing, z);
-      const container = ["fuse", "note", "key"].includes(kind);
+      const container = ["fuse", "note", "key", "collect"].includes(kind);
       const cupboard = container && !hideable(room.number);
       walk(wing + side * (cupboard ? 4 : 4.55), z);
       if (cupboard) walk(wing + side * 4, z - 1.65);
@@ -79,8 +81,37 @@ test("both wings can be completed with every assignment and the normal bot runni
     walk(radio.x, south);
     use("radio");
     assert.equal(inventory(g, p)[3], 0);
+    const stair = stairs[mask & 1];
+    walk(stair.x, south);
+    walk(stair.x, stair.landing);
+    use("stair");
+    while (p.trip) act(g, {});
+    assert.equal(p.floor, 2);
+    function go(room, kind) {
+      if (Math.abs(room.wing - p.x) > 7) {
+        walk(p.x, south);
+        walk(room.wing, south);
+      }
+      visit(room, kind);
+    }
+    go(desk(g.evidenceRooms[0]), "collect");
+    if (read) go(desk(201), "note");
+    go(desk(g.evidenceRooms[1]), "collect");
+    if (read) go(desk(208), "note");
+    assert.equal(g.stage, "fax");
+    walk(wings[1], south);
+    walk(radio.x, south);
+    use("fax");
     walk(0, south);
-    walk(0, exit.z - 0.8);
+    go(desk(205), "water");
+    walk(0, north);
+    walk(wings[1], north);
+    go(desk(212), "water");
+    walk(wings[1], north);
+    walk(panel.x, north);
+    use("pump");
+    walk(wings[1], north);
+    walk(exit.x, south);
     use("escape");
     assert.equal(g.result, "won");
     assert.equal(ending(g)[0], read ? "ปลายสายที่เงียบลง" : "สายที่ไม่ได้รับ");
@@ -156,8 +187,8 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
   const g = newGame([0, 1]);
   const visit = (slot, at) => {
     const p = g.players[slot];
-    const cupboard = at.number === 309;
-    Object.assign(p, { x: at.side ? at.wing + at.side * (cupboard ? 4 : 4.6) : at.x,
+    const cupboard = at.number && !hideable(at.number) && ![...bells, 205, 212].includes(at.number);
+    Object.assign(p, { floor: at.floor || 3, x: at.side ? at.wing + at.side * (cupboard ? 4 : 4.6) : at.x,
       z: at.side ? at.z - (cupboard ? 1.65 : 0) : at.z > 0 ? south : north });
     act(g, { use: true }, slot);
   };
@@ -177,6 +208,18 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
   visit(1, desk(g.keyRoom));
   visit(0, desk(312));
   visit(1, radio);
+  visit(0, exit);
+  assert.equal(g.result, "");
+  assert.equal(g.stage, "evidence");
+  for (const [i, n] of g.evidenceRooms.entries()) {
+    const room = { ...desk(n), floor: 2 };
+    visit(i, room);
+    visit(i, room);
+  }
+  visit(1, { ...radio, floor: 2 });
+  visit(0, { ...desk(205), floor: 2 });
+  visit(1, { ...desk(212), floor: 2 });
+  visit(0, { ...panel, floor: 2 });
   visit(0, exit);
   assert.equal(g.result, "won");
 });

@@ -1,4 +1,4 @@
-import { inventory, items } from "./story.js";
+import { inventory, items, lowerStory } from "./story.js";
 import { canWard } from "./game.js";
 
 export function createBelt(select) {
@@ -28,10 +28,15 @@ export function createBelt(select) {
     if (!counts[selected]) selected = 0;
     // Temporarily equip the required quest item, restoring the manual choice on departure.
     const held = action?.item ?? selected;
-    const state = [held, action?.item, light, ...counts].join();
+    const lower = lowerStory(game);
+    const state = [lower, held, action?.item, light, ...counts].join();
     if (last === state) return;
     last = state;
+    const names = lower ? ["ไฟฉาย", "สมุดเวร", "ฟิล์ม", "เทปเสียง", "ยันต์"] : items;
     buttons.forEach((b, i) => {
+      b.querySelector("span").textContent = names[i];
+      const icon = lower && i === 1 ? "map" : lower && i === 2 ? "tape" : icons[i];
+      b.querySelector("use").setAttribute("href", "#i-" + icon);
       b.disabled = !counts[i];
       b.setAttribute("aria-pressed", String(i === held));
       b.classList.toggle("off", !i && !light);
@@ -39,7 +44,9 @@ export function createBelt(select) {
     });
     const hints = [light ? "ไฟฉายเปิดอยู่" : "ไฟฉายปิดอยู่", "ฟิวส์ · ตู้ไฟทางเหนือ", "กุญแจ · กล่องห้อง 312",
       "เทป · เครื่องเสียงทางใต้", "ยันต์ · ใช้เมื่อผีอยู่ใกล้"];
-    document.getElementById("held").textContent = action?.item != null ? "ถืออัตโนมัติ · " + items[held] : hints[held];
+    if (lower) hints[1] = hints[2] = "ส่งหลักฐานที่แฟกซ์ทางใต้";
+    document.getElementById("held").textContent = action?.kind === "fax" ? "ถืออัตโนมัติ · สมุดเวรและฟิล์ม" :
+      action?.item != null ? "ถืออัตโนมัติ · " + names[held] : hints[held];
   }
   function usingWard(game, p, action) {
     return selected === 4 && (!action || action.kind === "locked") && canWard(p, game.ghost);

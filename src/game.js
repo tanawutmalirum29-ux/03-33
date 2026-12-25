@@ -1,11 +1,13 @@
-import { clear, distance, sight } from "./floor.js";
+import { activate, boost, dark, ghosts, jobs, tickPower } from "./abilities.js";
+import { stairAction, takeStair, travel } from "./stairs.js";
+import { clear, distance, sight, together } from "./floor.js";
 import { BASE_SPEED, pursue } from "./hunt.js";
 import { updateHiding } from "./storage.js";
 import { fuseCount, interact, story } from "./story.js";
 
 // Seconds and metres. A fully alerted bot is still slower than a walking survivor.
 export const RULES = {
-  seconds: 513, penalty: 18,
+  seconds: 753, penalty: 18,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: 3.65,
   flashlightReach: 14, wardReach: 6, wardTime: 5,
@@ -15,19 +17,23 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal" } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, ghostType = "warden" } = {}) {
   const players = {};
   for (const slot of slots) {
     if (slot !== ghostSlot)
       players[slot] = {
-        ...spawn(slot), yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, wards: 1,
+        ...spawn(slot), floor: 3, trip: null, stairWait: 0,
+        job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
+        yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, wards: 1,
         hidden: 0, hideTime: 0, quiet: 0, cooldown: 0, ejections: 0,
       };
   }
   return {
-    players, seconds: RULES.seconds, result: "", drawers: 0, cupboards: 0, ...story(),
+    players, scan: 0, scanFloor: 0, seconds: RULES.seconds, result: "", drawers: 0, cupboards: 0, ...story(),
     ghost: {
-      slot: ghostSlot, difficulty, catches: 0, x: 0, z: -18.5, yaw: 0,
+      slot: ghostSlot, difficulty, floor: 3, trip: null, stairWait: 0,
+      type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
+      catches: 0, x: 0, z: -18.5, yaw: 0,
       frozen: false, active: false, delay: 0, stun: 0,
       victim: null, windup: 0, patrol: 0, trail: null, search: null,
     },
@@ -54,7 +60,7 @@ export function stateFor(game, slot) {
 
 function move(player, input, dt, sprint = RULES.sprint) {
   const { yaw, forward, right, run } = input;
-  const amount = ((run ? sprint : RULES.walk) * dt) / Math.max(1, Math.hypot(forward, right));
+  const amount = ((run ? sprint : RULES.walk) * boost(player) * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   if (clear(x, player.z)) player.x = x;
@@ -62,11 +68,13 @@ function move(player, input, dt, sprint = RULES.sprint) {
 }
 
 export function lit(p, ghost) {
-  if (p.hidden || !p.light) return false;
+  if (p.hidden || !together(p, ghost) || dark(ghost, p)) return false;
+  const gaze = ghost.type === "doll";
+  if (!gaze && !p.light) return false;
   const d = distance(p, ghost);
-  if (d > RULES.flashlightReach) return false;
+  if (d > (gaze ? 18 : RULES.flashlightReach)) return false;
   const aim = ((p.x - ghost.x) * Math.sin(p.yaw) + (p.z - ghost.z) * Math.cos(p.yaw)) * Math.cos(p.pitch);
-  return aim > d * 0.928 && sight(p, ghost);
+  return (d < 0.05 || aim > d * (gaze ? 0.89 : 0.928)) && sight(p, ghost);
 }
 
 export function canWard(p, g) {
@@ -77,52 +85,77 @@ function haunt(game, inputs, dt) {
   const g = game.ghost;
   const controlled = g.slot !== null;
   const input = controlled && inputs[g.slot];
-  // The model faces +Z, the first-person camera looks along -Z.
-  if (input) g.yaw = input.yaw + Math.PI;
-  if (!g.active) {
-    if (input) move(g, input, dt, RULES.ghostSprint);
-    return;
-  }
+  tickPower(g, dt);
+  if (g.heard && (g.heard.ttl -= dt) <= 0) g.heard = null;
+  if (travel(g, input, dt)) return;
+  const use = input?.use, skill = input?.skill;
+  // Consume taps even while immobilised. A queued skill or stair command
+  // must not trigger a frame later when a survivor looks away.
+  if (input) input.use = input.ward = input.skill = false;
   g.delay = Math.max(0, g.delay - dt);
   g.stun = Math.max(0, g.stun - dt);
-  const team = Object.entries(game.players).filter(([, p]) => !p.shield && !p.hidden)
+  const team = Object.entries(game.players).filter(([, p]) => !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
-  g.frozen = !g.delay && Object.values(game.players).some((p) => lit(p, g));
+  g.frozen = g.active && !g.delay && Object.values(game.players).some((p) => lit(p, g));
+  if (g.frozen || g.stun) g.power = 0;
   const stopped = g.frozen || g.delay || g.stun;
-  const victim = !stopped && team.find(([, p]) => distance(p, g) < 1.1 && sight(g, p));
+  const victim = g.active && !stopped && team.find(([, p]) => distance(p, g) < 1.1 && sight(g, p));
   if (!victim || victim[0] !== g.victim) {
     g.victim = victim ? victim[0] : null;
     g.windup = 0;
   }
+  // The host owns facing, movement, attacks, stairs and skills. There is
+  // no player-controlled alternative to the gaze and stun checks above.
   if (stopped) return;
+  if (input) {
+    g.yaw = input.yaw + Math.PI;
+    g.pitch = input.pitch;
+    const action = use && stairAction(game, g);
+    if (action?.kind === "stair") return takeStair(g, action.stair);
+    if (skill) activate(game, g);
+  }
+  if (!g.active) {
+    if (input) move(g, input, dt, RULES.ghostSprint);
+    return;
+  }
   // Both human and bot ghosts must maintain contact. Light, a ward or
   // breaking line of sight interrupts the attack, even at the last moment.
   if (victim && (g.windup += dt) >= RULES.windup) {
     const [slot, target] = victim;
     target.hits++;
     g.catches++;
-    Object.assign(target, spawn(slot), { shield: RULES.shield, running: false });
+    Object.assign(target, spawn(slot), { shield: RULES.shield, running: false, power: 0 });
     game.seconds -= RULES.penalty;
-    Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, victim: null, windup: 0, trail: null, search: null, patrol: 0 });
+    Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, power: 0, victim: null, windup: 0, trail: null, search: null, patrol: 0 });
     return;
   }
   if (controlled) {
     if (input) move(g, input, dt, RULES.ghostSprint);
-  } else pursue(game, team, dt);
+  } else {
+    const nearby = team.find(([, p]) => distance(p, g) < 7 && distance(p, g) > 2.5 && sight(p, g));
+    if (nearby && !g.search && !g.recharge) activate(game, g);
+    pursue(game, team, dt);
+  }
 }
 
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result) return;
+  game.scan = Math.max(0, game.scan - dt);
   for (const [slot, player] of Object.entries(game.players)) {
     player.shield = Math.max(0, player.shield - dt);
     player.running = false;
     const input = inputs[slot];
-    if (updateHiding(player, input, dt) || !input) continue;
+    tickPower(player, dt);
+    if (travel(player, input, dt) || updateHiding(player, input, dt) || !input) continue;
+    if (input.skill) {
+      input.skill = false;
+      activate(game, player);
+    }
     Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: input.light });
     const { x, z } = player;
     move(player, input, dt);
-    player.running = !!input.run && (x !== player.x || z !== player.z);
+    player.running = !(player.job === "runner" && player.power) && !!input.run && (x !== player.x || z !== player.z);
     if (input.ward) {
       input.ward = false;
       if (canWard(player, game.ghost)) {
