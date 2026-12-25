@@ -27,7 +27,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
         ...spawn(slot), floor: 3,
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
         yaw: 0, pitch: 0, light: true, hits: 0, shield: 0, items: [],
-        camera: null, hidden: 0, hideTime: 0, quiet: 0, cooldown: 0, ejections: 0,
+        camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
       };
   }
   const game = {

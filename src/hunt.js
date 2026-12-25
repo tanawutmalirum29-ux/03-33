@@ -4,7 +4,7 @@ import { desk, distance, patrol, sight, walkingDistance, waypoint } from "./floo
 
 export const BASE_SPEED = 1.52;
 export const SEARCH_SECONDS = 3;
-export const HIDE = { minQuiet: 15, maxQuiet: 28, escape: 5, grace: 6, cooldown: 12 };
+export const HIDE = { minQuiet: 15, maxQuiet: 28, escape: 5, grace: 6 };
 const profiles = {
   easy:   { speed: 0.76, vision: 8,  hearing: 5, memory: 1.8 },
   normal: { speed: 1,    vision: 12, hearing: 8, memory: 3.2 },

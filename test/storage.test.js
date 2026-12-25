@@ -62,20 +62,45 @@ test("one occupant at a time, no flashlight or movement while hidden, departure 
   assert.equal(game.players[1].hidden, 301);
 });
 
-test("early exit enforces the cooldown across different wardrobes without calling the ghost", () => {
+test("leave and immediately reenter the same or a different wardrobe, on either floor", () => {
+  for (const floor of [2,3]) {
+    const game = newGame(), p = game.players[0];
+    p.floor = floor;
+    const rooms = allRooms.filter(r => Math.floor(r.number / 100) === floor && hideable(r.number));
+    for (const room of rooms) {
+      stand(p, room.number);
+      assert.equal(actionAt(game,p).kind,"hide");
+      use(game);
+      assert.equal(p.hidden, room.number);
+      use(game);
+      assert(!p.hidden);
+      assert.equal(actionAt(game,p).kind,"hide");
+      use(game);
+      assert.equal(p.hidden, room.number);
+      assert.equal(p.hideTime,0);
+      use(game);
+      assert(!p.hidden);
+      // A legacy snapshot with a former cooldown field must not block entry.
+      p.cooldown = 12;
+    }
+    assert(!game.ghost.active);
+    assert.equal(game.ghost.trail,null);
+  }
+  assert(!("cooldown" in newGame().players[0]));
+});
+
+test("forced ejection retains the scare and permits immediate return to an available closet", () => {
   const game = newGame(), p = game.players[0];
-  stand(p, 301);
+  stand(p,301);
   use(game);
-  use(game);
-  assert.equal(p.cooldown, HIDE.cooldown);
-  stand(p, 304);
-  for (let i = 0; i < 20; i++) use(game);
+  wait(game,p.quiet + HIDE.grace);
   assert(!p.hidden);
-  assert(!game.ghost.active);
-  assert.equal(game.ghost.trail, null);
-  wait(game, HIDE.cooldown);
+  assert.equal(p.ejections,1);
+  assert.equal(closetThreat(p),0);
+  assert.equal(actionAt(game,p).kind,"hide");
   use(game);
-  assert.equal(p.hidden, 304);
+  assert.equal(p.hidden,301);
+  assert.equal(p.hideTime,0);
 });
 
 test("a ghost in reach can block entry, but a wall hides the wardrobe and keeps the clue in the hall", () => {
@@ -117,7 +142,8 @@ test("the closet spirit scares and ejects only its occupant, with no change to t
   assert.deepEqual(game.ghost, control.ghost);
   assert.equal(p.ejections, 1);
   assert.equal(p.hits, 0);
-  assert(!p.hidden && p.cooldown > 0);
+  assert(!p.hidden);
+  assert(!("cooldown" in p));
   assert.equal(closetThreat(p), 0);
 });
 
