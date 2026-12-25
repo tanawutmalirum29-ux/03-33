@@ -163,8 +163,16 @@ function wardenArm(parent,mats,joint,painter,side,anchor){
   const wrist=joint(elbow,"wrist."+sideName,0,-foreLen,0),h=painter(wrist,mats);
   form(h,[[-.097,.032,.020,.009],[-.078,.036,.023,.007],[-.040,.031,.022,.004],
     [-.012,.022,.018],[.017,.019,.018]],skin,{segments:14,seed:9});
-  h.tube([[side*.022,-.025,.004],[side*.042,-.058,.012],[side*.040,-.091,.026]],.012,.006,skin);
-  h.tube([[side*.040,-.086,.026],[side*.031,-.100,.031]],.006,.003,keyEdge);
+  // The right hand hooks a single metal ring with curled fingers and a
+  // thumb tucked against the index finger, not an open hand with a chain.
+  const grip=side<0;
+  if(grip){
+    h.tube([[side*.021,-.026,.007],[side*.034,-.055,.026],[side*.023,-.084,.041],[side*.006,-.101,.036]],.011,.005,skin,"plain",8);
+    h.tube([[side*.011,-.094,.039],[side*.003,-.103,.034]],.0045,.0025,0x555650,"plain",4);
+  }else{
+    h.tube([[side*.022,-.025,.004],[side*.042,-.058,.012],[side*.040,-.091,.026]],.012,.006,skin);
+    h.tube([[side*.040,-.086,.026],[side*.031,-.100,.031]],.006,.003,keyEdge);
+  }
   for(let i=0;i<4;i++){
     const x=(i-1.5)*.019;
     h.tube([[x*.56,-.021,-.016],[x*.84,-.051,-.020],[x,-.086,-.016]],.0027,.0012,0x797b73,"plain",5);
@@ -172,11 +180,20 @@ function wardenArm(parent,mats,joint,painter,side,anchor){
   h.finish();
   const fingers=joint(wrist,"fingers."+sideName,0,-.087,.003),f=painter(fingers,mats);
   for(let i=0;i<4;i++){
-    const x=(i-1.5)*.019,len=[.093,.121,.134,.101][i],grip=side>0?1:0;
-    const z=grip?.039:.018;
-    f.tube([[x,0,0],[x*1.14,-len*.4,.007],[x*1.20,-len*.76,z*.68],[x*1.17,-len,z]],.010,.004,skin,"plain",7);
-    f.ball(x*1.13,-len*.43,.004,.009,.011,.008,0x939186);
-    f.tube([[x*1.17,-len*.88,z-.004],[x*1.17,-len*1.035,z+.002]],.0048,.0023,0x454542,"plain",4);
+    const x=(i-1.5)*.019,len=[.093,.121,.134,.101][i];
+    if(grip){
+      // Long index/middle fingers actually wrap over the top wire.
+      const down=.048+Math.abs(i-1.5)*.008;
+      f.tube([[x,0,0],[x,-down*.56,.004],[x,-down,.022],
+        [x,-down*.81,.046],[x*.88,-down*.40,.046]],.010,.0045,skin,"plain",9);
+      f.ball(x,-down*.56,.003,.009,.011,.008,0x939186);
+      f.tube([[x,-down*.51,.047],[x*.88,-down*.35,.046]],.0048,.0023,0x454542,"plain",4);
+    }else{
+      const z=.027+i*.004;
+      f.tube([[x,0,0],[x*1.13,-len*.4,.009],[x*1.15,-len*.76,z*.66],[x*1.16,-len,z]],.010,.004,skin,"plain",7);
+      f.ball(x*1.13,-len*.43,.004,.009,.011,.008,0x939186);
+      f.tube([[x*1.16,-len*.88,z-.004],[x*1.16,-len*1.035,z+.002]],.0048,.0023,0x454542,"plain",4);
+    }
   }
   f.finish();
   return {side,shoulder,elbow,wrist,fingers};
@@ -229,21 +246,21 @@ export function buildWarden(root,mats,{joint,painter,leg}){
 
   const arms=sides.map(s=>wardenArm(spine,mats,joint,painter,s,[s*.186,.432,-.004]));
   const legs=sides.map(s=>leg(pelvis,mats,s,s*.081,.53,.57,[0x332a2b,0x68635b,0x252324],"warden"));
-  // Keys are physically held in the curled fingers; pivot at the hand so
-  // they remain attached during arm swings, freezing and pursuit.
-  const chain=joint(arms[1].fingers,"chain",.015,-.106,.035),c=painter(chain,mats);
-  c.ring(0,-.008,0,.014,.004,brass,"plain",0,0,.2);
-  c.ring(0,-.029,0,.014,.0035,keyEdge,"plain",0,PI/2);
+  // A single wide antique keyring, held directly in the curled right hand.
+  // The top of the ring is precisely within the finger curl. No extra
+  // floating chain or link between hand and ring. The keys hang below.
+  const chain=joint(arms[0].fingers,"chain",0,-.046,.030),c=painter(chain,mats);
+  c.ring(0,-.050,0,.050,.0045,brass,"plain");
   c.finish();
-  const keys=joint(chain,"keyring",0,-.039,0),k=painter(keys,mats);
-  k.ring(0,-.052,0,.052,.006,brass,"plain",0,.23);
-  for(let i=0;i<5;i++){
-    const angle=(i-2)*.31, x=Math.sin(angle)*.051, y=-.052-Math.cos(angle)*.051,z=(i%2)*.014;
-    const endX=x+Math.sin(angle)*(.108+.006*i),endY=y-Math.cos(angle)*(.108+.006*i);
-    k.ring(x,y,z,.014,.0036,brass);
-    k.tube([[x,y-.013,z],[endX,endY,z]],.006,.005,keyEdge,"plain",5);
-    k.box(endX+.010,endY+.011,z,.032,.024,.010,brass,"plain",0,0,angle);
-    k.box(endX+.015,endY+.026,z,.018,.012,.010,brass,"plain",0,0,angle);
+  const keys=joint(chain,"keyring",0,-.099,0),k=painter(keys,mats);
+  for(let i=0;i<4;i++){
+    const angle=(i-1.5)*.15, x=(i-1.5)*.019, y=0,z=(i%2)*.012-.006;
+    const length=[.122,.157,.135,.112][i];
+    const endX=x+Math.sin(angle)*length,endY=y-length;
+    k.ring(x,y,z,.016,.0036,brass);
+    k.tube([[x,y-.014,z],[endX,endY,z]],.005,.004,keyEdge,"plain",5);
+    k.box(endX+.009,endY+.010,z,.024,.020,.009,brass,"plain",0,0,angle);
+    k.box(endX+.014,endY+.024,z,.015,.010,.008,brass,"plain",0,0,angle);
   }
   k.finish();
   return {motion,pelvis,spine,neck,head,arms,legs,skirt,hair:wisps,chain,keys};

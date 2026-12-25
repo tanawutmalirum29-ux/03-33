@@ -335,15 +335,15 @@ export function createScene(canvas) {
       vision.appearance(ghost, null);
     }
     ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
-    ghost.rotation.set(0,g?.yaw ?? -.96,0);
+    ghost.rotation.set(0,g?.yaw ?? 2.02,0);
     wardGlow.visible = !!g?.stun && !masked;
     if(ghost.visible) {
       detailLevel(model,self&&g?distance(self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim) ?
-        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? .75 : 0;
-      poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.22},dt,t);
+        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? -1.08 : 0;
+      poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.42},dt,t);
     }
     for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];

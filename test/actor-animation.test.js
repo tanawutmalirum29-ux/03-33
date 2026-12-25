@@ -95,7 +95,7 @@ test("catch collapses and recovers at the floor; a frozen ghost keeps its whole 
 
 test("new Warden is a complete articulated faceted model, with gravity-aligned keys in her grasp",()=>{
   const root=makeGhostModel(mats,"warden"),rig=root.userData.rig;
-  assert.equal(rig.chain.parent,rig.arms[1].fingers);
+  assert.equal(rig.chain.parent,rig.arms[0].fingers);
   assert.equal(rig.keys.parent,rig.chain);
   assert.equal(rig.hair.parent,rig.head);
   assert(rig.arms.every(a=>a.elbow.parent===a.shoulder && a.wrist.parent===a.elbow));

@@ -253,6 +253,7 @@ export function makeGhostModel(mats,type="warden"){
   rig.phase=0;rig.speed=0;rig.attack=0;rig.slump=0;
   // Key-ring gravity correction uses reusable scratch values, not a fresh
   // matrix/quaternion allocation every render frame.
+  if(actual==="warden"){rig.neck.rotation.order="YXZ";rig.head.rotation.order="YXZ";}
   if(rig.chain)rig.keyPose={parent:new T.Quaternion(),root:new T.Quaternion(),swing:new T.Quaternion(),euler:new T.Euler()};
   poseGhost(root,{active:true},0,0);
   return root;
@@ -278,25 +279,25 @@ export function poseGhost(group,state={},dt=0,t=0){
   const cycle=isDoll?Math.floor(r.phase*5)/5:r.phase;
   const stride=Math.sin(cycle), pulse=Math.sin(r.phase*.73), active=state.active!==false?1:.35;
   const s=r.speed, reach=r.attack, stun=r.slump;
-  const targetYaw=clamp(state.lookYaw||0,-.78,.78);
-  const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,.32);
   const portrait=state.portrait&&r.type==="warden";
+  const targetYaw=clamp(state.lookYaw||0,portrait?-1.37:-.78,portrait?1.37:.78);
+  const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,portrait?.48:.32);
   const jerk=isDoll?Math.sin(Math.floor(r.phase*2.6)*2.9):0;
   const twitch=isDoll?Math.sin(Math.floor(r.phase*1.35)*4.1):0;
 
   r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     (isDoll?.006:.012)+Math.abs(stride)*s*.012;
   r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
-  r.spine.rotation.set((isSmoke?.23:isDoll?.085:portrait?.10:.03)+stun*.27-reach*.12,
-    -stride*s*.10,isDoll?-.035+jerk*.038:Math.sin(r.phase*.7)*.027);
-  r.neck.rotation.set(targetPitch*.33+(isDoll?.055:0), targetYaw*.33, isDoll?-.105:0);
+  r.spine.rotation.set((isSmoke?.23:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12,
+    -stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038:(portrait?.035:0)+Math.sin(r.phase*.7)*.017);
+  r.neck.rotation.set(targetPitch*.33+(isDoll?.055:r.type==="warden"?.045:0), targetYaw*.33, isDoll?-.105:0);
   r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0),
     targetYaw*.67+(isDoll?.20*jerk:.075*Math.sin(r.phase*.62))*active,
-    isDoll?-.30+.155*jerk:(portrait?-.135:0)+.05*Math.sin(r.phase*.78)-.10*stun);
+    isDoll?-.30+.155*jerk:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
   if(r.skirt)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
   if(r.hair)r.hair.rotation.set(.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
   if(r.chain&&!r.keyPose)r.chain.rotation.set(.10*stride*s+.08*pulse, .12*stride*s,.065*stride);
-  if(r.keys)r.keys.rotation.set(.10*stride*s+.12*reach,.10*pulse,.16*stride*s);
+  if(r.keys)r.keys.rotation.set(.06*stride*s+.05*reach,.06*pulse,.09*stride*s);
   if(r.fissures){
     const throb=.94+.08*Math.sin(r.phase*2.9)+.08*Number(!!state.power);
     r.fissures.scale.set(throb,1,throb);
@@ -320,17 +321,20 @@ export function poseGhost(group,state={},dt=0,t=0){
       a.wrist.rotation.set(needle?.15:jerk*.22,side*.06,side*.09);
       a.fingers.rotation.x=needle?.58:clamp(.10+.34*reach+.17*jerk,0,.68);
     }else{
-      a.shoulder.rotation.set(.12*wave*s-.70*reach+stun*.13+(portrait&&i===1?-.10:0),side*.04,side*(.105+.08*reach));
-      a.elbow.rotation.set(-.13-.21*reach-.05*wave,0,0);
-      a.wrist.rotation.set(-.08+.21*pulse+.20*reach,side*.06,side*.05);
-      a.fingers.rotation.x=clamp((i===1?.38:.18)+.18*Math.sin(phase*.61)+.32*reach,.04,.80);
+      const holding=i===0;
+      // Asymmetrical weight and slightly stooped shoulders: the key arm
+      // hangs almost straight; the free hand trails behind the torso.
+      a.shoulder.rotation.set((holding?-.05:.17)+.15*wave*s-.70*reach+stun*.13+(portrait&&!holding?.07:0),side*.06,side*((holding?.12:.15)+.08*reach));
+      a.elbow.rotation.set((holding?-.045:-.08)-.20*reach-.035*wave*s,0,0);
+      a.wrist.rotation.set((holding?-.025:.10)+.10*pulse+.15*reach,side*(holding?.93:.68),side*.025);
+      a.fingers.rotation.x=holding?.02:clamp(.16+.17*Math.sin(phase*.61)+.32*reach,.04,.68);
     }
   }
   if(r.keyPose){
     const k=r.keyPose;
     r.chain.parent.getWorldQuaternion(k.parent);
     group.getWorldQuaternion(k.root);
-    k.euler.set(.10*stride*s+.025*pulse,.10*stride*s,.10*stride*s+.04*pulse);
+    k.euler.set(.07*stride*s+.015*pulse,-1.48+.08*stride*s,.07*stride*s+.02*pulse);
     k.swing.setFromEuler(k.euler);
     r.chain.quaternion.copy(k.parent.invert()).multiply(k.root).multiply(k.swing);
   }
