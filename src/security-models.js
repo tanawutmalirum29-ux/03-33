@@ -1,3 +1,4 @@
+import { cctvUnlocked } from "./power.js";
 import * as T from "three";
 import { CONTROL_ROOM, feeds, terminal } from "./cameras.js";
 import { RISE } from "./stairs.js";
@@ -100,5 +101,5 @@ export function buildSecurity(scene, build, sign, glow, screenMaterial) {
   glow(indicators,wallX-0.38,base+2.0,centerZ,3.0,2.1,0x85fff0,0.24);
   b.finish();
   lamps.finish();
-  return (game) => { indicators.visible = !!game && game.stage !== "search"; };
+  return (game) => { indicators.visible = cctvUnlocked(game); };
 }

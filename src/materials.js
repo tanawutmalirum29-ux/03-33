@@ -153,19 +153,24 @@ export function surface(map, mode, uniforms) {
         float x = abs(localX);
         float crossing = step(10.6,abs(pos.z+9.));
         float hall = max(crossing,1. - smoothstep(1.82,2.20,x));
-        float dz = mod(pos.z+2.,7.)-3.5;
+        float dz = pos.z-(1.5-7.*clamp(floor((1.5-pos.z)/7.+.5),0.,3.));
         float flicker = 1. + .04*sin(time*12.) + .06*sin(time*5.);
         vec3 bulb = vec3(-localX,3.15-pos.y,-dz);
         if (crossing > .5) {
           dz = mod(pos.x+1.775,3.55)-1.775;
           bulb = vec3(-dz,3.08-pos.y,12.5-abs(pos.z+9.));
         }
+        // The same circuit numbering used by the actual ceiling fixtures.
+        float fixture = clamp(floor((1.5-pos.z)/7.+.5),0.,3.);
+        float circuit = mod(fixture+lower+wing,3.);
+        if(crossing>.5) circuit=mod(clamp(floor(pos.x/3.55+.5),0.,4.)+lower,3.);
+        float energized = step(circuit,restored);
         float pool = fall(bulb * vec3(.53,.44,.82)) * (.37+.89*max(0.,dot(normalize(bulb),norm)));
         vec3 lit = vec3(.11,.15,.17);
-        vec3 tint = mix(vec3(.59,1.06,1.09),vec3(1.28,.76,.44)*(.48+.68*restored),wing);
+        vec3 tint = mix(vec3(.59,1.06,1.09),vec3(1.28,.76,.44)*(.48+.34*restored),wing);
         if (crossing > .5) tint = vec3(.72,.93,.83);
         if (lower > .5) tint = mix(vec3(.59,1.,.77),vec3(1.04,.52,.38),wing);
-        lit += tint*pool*hall*flicker;
+        lit += tint*pool*hall*flicker*(.06+.94*energized);
         float window = 1. - abs(dz)/3.5;
         lit += mix(vec3(.29,.52,.69),vec3(.59,.42,.37),wing)*(1.-hall)*(.5+.56*clamp(x/6.,0.,1.))*(.54+.46*(1.-window));
         float red = fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-.75))*vec3(.98,.84,1.09))
@@ -183,7 +188,7 @@ export function surface(map, mode, uniforms) {
           float rough = (tex.r-.37)*.38;
           float smear = fall(vec3((bulb.x+rough)*3.1,0.,dz*.53));
           float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
-          result = result*.70 + (tint*.55*smear+vec3(.68,.031,.011)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
+          result = result*.70 + (tint*.55*smear*energized+vec3(.68,.031,.011)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
         }
         if(mode == 4.) result = tex;
         float mist = 1. - exp(-.0028*d*d);

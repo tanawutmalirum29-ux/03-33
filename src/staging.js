@@ -1,3 +1,4 @@
+import { powerLevel } from "./power.js";
 import * as T from "three";
 import { texture } from "./materials.js";
 import { exit, rows } from "./floor.js";
@@ -198,7 +199,7 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
     u.exposure.value = exposure;
     u.lamp.value = lamp;
     u.power.value = 1;
-    u.restored.value = Number(game.stage !== "search");
+    u.restored.value = powerLevel(game);
     outside.visible = action === "outside";
     if (outside.visible) u.exposure.value *= .72 + .55 * Math.exp(-Math.pow((t-5.1)*6,2));
     if (action === "locked") {

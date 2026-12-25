@@ -6,7 +6,7 @@ import { revealed, wave } from "./echo.js";
 import { exit, panel, radio, roomsOn, north, south, wings, together, walls } from "./floor.js";
 import { hideable } from "./storage.js";
 import { discoveries } from "./narration.js";
-import { chapters, stages, mission, notes, noteCount, records, valves } from "./story.js";
+import { chapters, stages, mission, notes, noteCount, noteDesk, records, valves, wingName } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
 const X = (x) => 180 + (x - 7.1) * 11;
@@ -113,8 +113,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   }
   $("mapHint").textContent = (ghost ? "เป้าหมายของคน · " : "") + task.hint;
   for (const { number } of rooms) {
-    const pair = Math.floor((number - 301) / 2);
-    const search = task.target === "fuses" && pair >= 0 && pair < 3 && !game.fuses[pair].taken;
+    const search = task.target === "fuses" && game.fuses.some(f=>!f.taken && Math.floor(f.room/100)===drawn && wingName(f.room)===wingName(number)) && number!==CONTROL_ROOM;
     const evidence = task.target === "evidence" && game.evidenceRooms.some((n,i) => number === n && !game.found[i]);
     const water = task.target === "valves" && valves.some((n,i) => number === n && !game.water[i]);
     $("room" + number).classList.toggle("target", search || evidence || water || number === task.target);
@@ -131,8 +130,7 @@ export function updateJournal(game, me, yaw, opened = false) {
     if (found) entry("หลักฐาน · ห้อง " + game.evidenceRooms[i], discoveries[i].text);
   });
   for (const [i, note] of notes.entries()) {
-    const pair = 301 + 2 * i;
-    const text = game.notes[i] ? note : "ยังไม่พบ · ลองดูห้อง " + (i < 3 ? pair + " หรือ " + (pair + 1) : records[i - 3]);
+    const text = game.notes[i] ? note : "ยังไม่พบ · ลองดูห้อง " + (i < 3 ? noteDesk(game,i).number : records[i - 3]);
     entry("หน้าที่ " + (i + 1), text);
   }
   for (let i = index - 1; i >= 0; i--) entry(...chapters[i]);

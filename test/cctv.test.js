@@ -38,7 +38,7 @@ test("each monitor samples its own photos, upright at 16:9",()=>{
 });
 test("static monitors cannot change live camera rules and all eight feeds remain selectable",()=>{
   const game=newGame(), p=game.players[0];Object.assign(p,{x:terminal.x-1.2,z:terminal.z,floor:2,yaw:-Math.PI/2});
-  assert(!atTerminal(game,p));game.stage="evidence";
+  assert(!atTerminal(game,p));game.stage="evidence";game.installed=2;
   assert(atTerminal(game,p));
   p.camera=0;
   for(let i=1;i<=feeds.length;i++){assert(updateCamera(game,p,{channel:1}));assert.equal(p.camera,i%feeds.length);}
@@ -47,6 +47,6 @@ test("static monitors cannot change live camera rules and all eight feeds remain
 test("security room uses a single atlas and never renders a camera at runtime",()=>{
   const source=readFileSync(new URL("../src/security-models.js",import.meta.url),"utf8");
   assert.doesNotMatch(source,/WebGLRenderTarget|new T\.PerspectiveCamera|renderer\.render|requestAnimationFrame|setInterval/);
-  assert.match(source,/indicators\.visible = !!game && game.stage !== "search"/);
+  assert.match(source,/indicators\.visible = cctvUnlocked\(game\)/);
   assert.match(source,/lamps\.part\(screenGeometry\(i\)/);
 });

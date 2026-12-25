@@ -1,3 +1,4 @@
+import { powerLevel } from "./power.js";
 import { createStage } from "./staging.js";
 import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
@@ -105,7 +106,7 @@ export function createScene(canvas) {
   architecture.box(7.1, -0.05, -9, 28.6, 0.1, 29, "tile");
   architecture.box(7.1, 3.4, -9, 28.6, 0.1, 29, "plaster");
   architecture.finish();
-  const rig = { hands: [], doors: [] };
+  const rig = { hands: [], doors: [], lamps: [] };
   const floors = new Map();
   const build = (group) => builder(group, materials);
   // Keep both layouts resident. Share the static building shell and draw
@@ -143,6 +144,7 @@ export function createScene(canvas) {
       f.props.visible = id === current;
       if (f.props.visible) f.update(game,t,hunting,shot);
     }
+    for (const {lamp,circuit} of rig.lamps) lamp.visible = powerLevel(game) >= circuit;
     security(game);
     gates(game);
     drops(shot ? null : game, self, t);
@@ -241,7 +243,7 @@ export function createScene(canvas) {
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.55 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && view.light && carrying(self, "light") && !dark(g,self) ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
-    u.restored.value = game && game.stage !== "search" ? 1 : 0;
+    u.restored.value = powerLevel(game);
     const since = (time - view.effect?.at) / 1000;
     if (game && since >= 0 && since < 2.1) {
       const strength = Math.sin(PI * since / 2.1);

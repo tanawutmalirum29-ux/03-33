@@ -52,7 +52,7 @@ test("host and guest ghosts can scout but never use a fuse, shine a light or unl
     assert(g.z > start);
     assert.equal(g.light, undefined);
     const f = game.fuses[0];
-    Object.assign(g, { x: f.x * 0.76, z: f.z });
+    Object.assign(g, { x: -4.6, z: -2 });
     step(game, inputs, tick);
     assert(!f.taken);
     assert(!g.active);
@@ -67,8 +67,8 @@ test("host and guest ghosts can scout but never use a fuse, shine a light or unl
 test("human pickup activates a player ghost, which respects the light, catches and respawn delay", () => {
   const game = newGame([0, 3], { ghostSlot: 0 });
   const p = game.players[3], g = game.ghost, f = game.fuses[0];
-  f.x = -6.14;
-  Object.assign(p, { x: f.x * 0.76, z: f.z });
+  f.room=301;game.keyRoom=309;game.noteRooms=[302,304,306];game.wardRoom=307;game.evidenceRooms=[202,211];
+  Object.assign(p,{x:-4.6,z:-2});
   Object.assign(g, { x: p.x, z: p.z - 0.4 });
   const inputs = { 0: { ...forward, forward: 0 }, 3: { ...forward, forward: 0, light: true, yaw: 0, use: true } };
   step(game, inputs, tick);

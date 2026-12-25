@@ -1,7 +1,8 @@
+import { CCTV_ROOM, cctvUnlocked } from "./power.js";
 import { desk, distance, sight } from "./floor.js";
 import { REACH } from "./reach.js";
 
-export const CONTROL_ROOM = 210;
+export const CONTROL_ROOM = CCTV_ROOM;
 export const terminal = { ...desk(CONTROL_ROOM), floor: 2 };
 
 // The mount and the live view use the same lens position and orientation.
@@ -15,7 +16,7 @@ export const feeds = [3, 2].flatMap((floor) => [
 })));
 
 export const watching = (p) => Number.isInteger(p?.camera) && !!feeds[p.camera];
-export const atTerminal = (game, p) => !!p?.job && !p.hidden && game.stage !== "search" &&
+export const atTerminal = (game, p) => !!p?.job && !p.hidden && cctvUnlocked(game) &&
   distance(p, terminal) < REACH.storage && sight(p, terminal);
 
 // Monitoring takes place in real time. The host keeps the viewer at the

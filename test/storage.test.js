@@ -21,7 +21,7 @@ function wait(game, seconds) {
 
 test("a drawer and a storage cupboard conceal loot until opened and keep their shared state", () => {
   const game = newGame([0, 1]);
-  game.fuses[0].x = -6.14;
+  game.fuses[0].room = 301;game.keyRoom=309;game.noteRooms=[302,304,306];game.wardRoom=307;game.evidenceRooms=[202,211];
   for (const p of Object.values(game.players)) Object.assign(p, { x: -4.6, z: -2 });
   use(game);
   assert(opened(game, "drawers", 301));
