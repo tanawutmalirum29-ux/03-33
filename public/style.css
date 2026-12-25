@@ -1714,7 +1714,16 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #torch svg {position:absolute;left:50%;top:6px;transform:translateX(-50%);width:24px;height:24px}
 #torchCharge {position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#f3f3dc;font:700 10px/1 var(--mono);text-shadow:0 1px 4px #000}
 #torchBar {left:14%;right:14%;bottom:6px;height:4px}
-#torch:disabled #torchCharge {color:#ffb8a7}
+/* A missing or depleted torch is visibly unavailable, distinct from
+   a charged torch that the player has merely switched off. */
+#torch:disabled,#torch[data-state="missing"],#torch[data-state="empty"] {
+  opacity:.36;filter:grayscale(1);color:#777;border-color:#515b5c;
+  background:#101719b8;box-shadow:none;cursor:default;transform:none;
+}
+#torch:disabled #torchCharge {color:#a0a5a4;text-shadow:none}
+#torch:disabled #torchBar {background:#171c1e;box-shadow:inset 0 0 0 1px #626a6a88}
+#torch[data-state="off"] {opacity:.85}
+#torch[data-state="suppressed"] {opacity:.72}
 @media(max-height:560px),(max-width:560px){
   .slot.lightItem .itemPortrait{top:10px;height:calc(100% - 17px)}
   .slot .chargeNumber{font-size:8px;top:2px;right:2px}

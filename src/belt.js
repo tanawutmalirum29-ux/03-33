@@ -1,20 +1,35 @@
-import { CAPACITY, itemTypes, activeLight, lightPercent } from "./inventory.js";
+import { CAPACITY, itemTypes, activeLight, lightPercent, usableLight } from "./inventory.js";
 import { canWard } from "./game.js";
 
 // Keep the visual charge number, progress stripe, and accessible state
 // consistent on the hotbar and the separate mobile torch control.
 export function batteryPercent(item){return Math.ceil(Math.max(0,lightPercent(item)-1e-7));}
-export function updateBatteryMeter(root, percent) {
+export function updateBatteryMeter(root, percent, missing = false) {
   const p=Math.max(0,Math.min(100,Math.ceil(percent)));
   const number=root.querySelector(".chargeNumber, #torchCharge");
   const bar=root.querySelector(".chargeBar");
   const label=p+"%";
-  if(number&&number.textContent!==label)number.textContent=label;
+  const display=missing?"–":label;
+  if(number&&number.textContent!==display)number.textContent=display;
   if(bar&&bar.dataset.charge!==label){
     bar.dataset.charge=label;
     bar.style.setProperty("--battery",label);
     bar.dataset.level=p===0?"empty":p<=20?"critical":p<=45?"low":"good";
   }
+}
+// The button always represents the first charged torch, not the selected
+// belt slot. An empty torch never masks another usable one.
+export function syncTorchButton(button, player, requested, suppressed = false) {
+  const item=activeLight(player), ready=usableLight(player);
+  const on=ready&&!!requested&&!suppressed;
+  const state=!item?"missing":!ready?"empty":on?"on":suppressed?"suppressed":"off";
+  button.dataset.state=state;
+  button.disabled=!ready;
+  button.setAttribute("aria-pressed",String(on));
+  const percent=batteryPercent(item);
+  button.setAttribute("aria-label",!item?"ไม่มีไฟฉาย":!ready?"ไฟฉายแบตหมด":"ไฟฉาย · แบต "+percent+"%");
+  updateBatteryMeter(button,percent,!item);
+  return on;
 }
 export function createBelt(select, hints = {}) {
   const root = document.getElementById("slots");
