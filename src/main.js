@@ -1,5 +1,7 @@
 import { createScene } from "./scene.js";
-import { distance, interaction, newGame, RULES, step } from "./game.js";
+import { distance, interaction, newGame, removePlayer, RULES, step } from "./game.js";
+import { canStart, chooseRole, createRoom, syncMembers } from "./room.js";
+import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { ambience, enable, sound, unlock } from "./audio.js";
 
@@ -18,6 +20,7 @@ try {
 
 let game = null,
   lobby = null,
+  room = null,
   me = 0,
   paused = false,
   finished = false;
@@ -34,6 +37,7 @@ const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
 const held = (code) => Number(keys.has(code));
 const active = () => game && !paused && !finished;
+const hunting = () => game.ghost.slot === me;
 const hosting = () => !lobby || lobby.host;
 const clock = (seconds) =>
   [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
@@ -52,6 +56,7 @@ resize();
 
 function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
+  box.classList.toggle("lobby", section === "waiting" && !$("room").hidden);
   $("back").hidden = !canBack;
   if (!box.open) box.showModal();
 }
@@ -81,15 +86,14 @@ function setAudio(value) {
 }
 $("audio").onchange = () => setAudio($("audio").checked);
 $("sound").onclick = () => setAudio(!$("audio").checked);
-$("solo").onclick = $("try").onclick = () => {
+function startSolo() {
   unlock();
-  begin(newGame(), 0);
+  begin(newGame([0], { difficulty: $("soloLevel").value }), 0);
   lock();
-};
+}
+$("solo").onclick = $("try").onclick = startSolo;
 
-function home() {
-  lobby?.close();
-  lobby = null;
+function resetRound() {
   game = latest = null;
   finished = paused = false;
   document.exitPointerLock?.();
@@ -98,6 +102,11 @@ function home() {
   $("injury").style.opacity = 0;
   $("home").hidden = false;
   $("hud").hidden = true;
+}
+function home() {
+  lobby?.close();
+  lobby = null;
+  resetRound();
   box.close();
 }
 $("quit").onclick = $("homeButton").onclick = home;
@@ -115,65 +124,81 @@ $("join").onsubmit = (e) => {
   e.preventDefault();
   openLobby(false, $("code").value.toUpperCase());
 };
+let copyTimer;
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("number").textContent);
-    $("copy").textContent = "คัดลอกแล้ว";
+    $("copyResult").textContent = "คัดลอกแล้ว";
   } catch {
-    $("copy").textContent = "คัดลอกไม่สำเร็จ · กดใหม่หรือพิมพ์รหัสให้เพื่อน";
+    $("copyResult").textContent = "คัดลอกไม่ได้ กรุณาส่งรหัสให้เพื่อนเอง";
   }
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => ($("copyResult").textContent = ""), 2400);
 };
-function updateCount(n) {
-  $("members").textContent =
-    "ผู้เล่น " +
-    n +
-    " / 4 คน  ·  " +
-    (lobby.host ? (n === 1 ? "รอเพื่อนเข้าห้อง" : "พร้อมเริ่มเกม") : "รอโฮสต์เริ่มเกม");
-  $("start").disabled = n < 2;
+$("leave").onclick = dismiss;
+
+function showRoom(snapshot, slot) {
+  // Rematches use the same peer connections. The signaling socket stays closed.
+  if (game) resetRound();
+  renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
+  dialog("waiting", false);
 }
-function countTeam() {
-  const count = lobby.connected().length + 1;
-  updateCount(count);
-  lobby.send({ type: "count", count });
+function broadcastRoom() {
+  const guests = lobby.connected().map((peer) => peer.slot);
+  syncMembers(room, guests);
+  for (const slot of guests) lobby.send({ type: "room", room, slot }, slot);
+  showRoom(room, 0);
+}
+for (const button of $("roles").children) {
+  button.onclick = () => {
+    const role = button.dataset.role;
+    if (!lobby.host) return lobby.send({ type: "role", role });
+    chooseRole(room, 0, role);
+    broadcastRoom();
+  };
+}
+for (const button of $("levels").children) {
+  button.onclick = () => {
+    if (!lobby.host || room.ghostSlot !== null) return;
+    room.difficulty = button.dataset.level;
+    broadcastRoom();
+  };
 }
 function openLobby(host, code) {
   unlock();
   if (!window.RTCPeerConnection) return showFriends("เบราว์เซอร์นี้ไม่รองรับ WebRTC");
+  $("connecting").hidden = false;
+  $("room").hidden = true;
   dialog("waiting");
-  $("waitTitle").textContent = "กำลังเชื่อมต่อ…";
-  $("invite").hidden = true;
-  $("start").hidden = !host;
-  $("start").disabled = true;
-  $("members").textContent = "";
   $("number").textContent = code;
-  $("copy").textContent = "คัดลอกรหัสห้อง";
+  $("copyResult").textContent = "";
+  room = createRoom($("soloLevel").value);
   lobby = new Lobby(host, code, {
-    ready() {
-      $("invite").hidden = false;
-      $("waitTitle").textContent = "ห้องของคุณ";
-      updateCount(1);
-    },
+    ready: broadcastRoom,
     join() {
-      if (host) countTeam();
-      else $("waitTitle").textContent = "ห้อง " + code;
+      if (host && !game) broadcastRoom();
     },
     error: showFriends,
     leave(slot) {
-      if (game) {
-        delete game.players[slot];
-        delete inputs[slot];
-        notice("เพื่อนออกจากเกมแล้ว");
-      } else countTeam();
+      if (!game) return broadcastRoom();
+      const wasGhost = game.ghost.slot === slot;
+      removePlayer(game, slot);
+      delete inputs[slot];
+      notice(wasGhost ? "ผู้เล่นผีออกแล้ว บอทรับช่วงต่อ" : "เพื่อนออกจากเกมแล้ว");
     },
     message(slot, msg) {
       if (host) {
-        if (msg.type === "input") {
+        if (!game && msg.type === "role") {
+          chooseRole(room, slot, msg.role);
+          broadcastRoom();
+        }
+        if (game && msg.type === "input") {
           msg.input.use ||= inputs[slot]?.use;
           inputs[slot] = msg.input;
         }
         return;
       }
-      if (msg.type === "count") updateCount(msg.count);
+      if (msg.type === "room") showRoom(msg.room, msg.slot);
       if (msg.type === "begin") {
         lobby.start();
         begin(msg.game, msg.slot);
@@ -182,21 +207,20 @@ function openLobby(host, code) {
     },
   });
 }
-function startTeam() {
+$("start").onclick = () => {
+  if (!lobby.host || game) return;
   const members = lobby.connected();
+  syncMembers(room, members.map((p) => p.slot));
+  if (!canStart(room)) return broadcastRoom();
   lobby.start();
-  const world = newGame([0, ...members.map((p) => p.slot)]);
+  const world = newGame(room.slots, room);
   for (const p of members) lobby.send({ type: "begin", game: world, slot: p.slot }, p.slot);
   begin(world, 0);
   lock();
-}
-$("start").onclick = startTeam;
+};
 $("retry").onclick = () => {
-  if (lobby) startTeam();
-  else {
-    begin(newGame(), 0);
-    lock();
-  }
+  if (lobby) broadcastRoom();
+  else startSolo();
 };
 
 function notice(text, ms = 2800) {
@@ -209,15 +233,19 @@ function begin(world, slot) {
   latest = null;
   inputs = {};
   clearControls();
-  Object.assign(view, { yaw: 0, pitch: 0, bob: 0, light: true });
+  const ghost = hunting();
+  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: !ghost });
+  $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
+  $("ghostKeys").hidden = !ghost;
   paused = finished = false;
-  $("torch").setAttribute("aria-pressed", "true");
+  $("torch").setAttribute("aria-pressed", String(view.light));
   fuses = hits = 0;
   $("home").hidden = true;
   $("hud").hidden = false;
   box.close();
   lastFrame = performance.now();
-  notice(!hosting() && !touch ? "คลิกที่จอเพื่อควบคุมกล้อง" : "หยิบฟิวส์แล้วใช้ไฟฉายส่องให้ผีหยุดเดิน", 4200);
+  const hint = ghost ? "คุณเป็นผี เดินสำรวจได้ก่อนฟิวส์แรก" : "หยิบฟิวส์แล้วใช้ไฟฉายส่องให้ผีหยุดเดิน";
+  notice(!hosting() && !touch ? hint + " · คลิกจอเพื่อหมุนกล้อง" : hint, 4200);
   refreshHUD();
 }
 function end() {
@@ -226,12 +254,21 @@ function end() {
   document.exitPointerLock?.();
   $("hud").hidden = true;
   $("injury").style.opacity = 0;
-  const won = game.result === "won";
-  $("outcome").textContent = won ? "หนีออกมาได้แล้ว" : "ประตูล็อกแล้ว";
-  $("detail").textContent =
-    (won ? "เหลือเวลา " + clock(Math.ceil(game.seconds)) : "รวบรวมฟิวส์ได้ " + fuses + " / 3 ชิ้น") +
-    (hosting() ? "" : " · รอโฮสต์เริ่มรอบใหม่");
-  $("retry").hidden = !hosting();
+  const escaped = game.result === "won";
+  let outcome = escaped ? "หนีออกมาได้แล้ว" : "ประตูล็อกแล้ว";
+  let detail = escaped ? "เหลือเวลา " + clock(Math.ceil(game.seconds)) : "รวบรวมฟิวส์ได้ " + fuses + " / 3 ชิ้น";
+  if (hunting()) {
+    outcome = escaped ? "คุณแพ้ คนหนีออกไปได้" : "คุณชนะ ประตูล็อกแล้ว";
+    detail = "จับคนได้ " + game.ghost.catches + " ครั้ง";
+  }
+  if (game.result === "abandoned") {
+    outcome = "เพื่อนออกหมดแล้ว";
+    detail = "สร้างห้องใหม่เพื่อเล่นอีกครั้ง";
+  }
+  $("outcome").textContent = outcome;
+  $("detail").textContent = detail + (hosting() ? "" : " · รอโฮสต์กลับล็อบบี้");
+  $("retry").hidden = !hosting() || game.result === "abandoned";
+  $("retry").textContent = lobby ? "กลับล็อบบี้" : "เล่นอีกครั้ง";
   dialog("finish", false);
 }
 function pause() {
@@ -288,8 +325,8 @@ window.addEventListener("keydown", (e) => {
   if (!active()) return;
   keys.add(e.code);
   if (e.repeat) return;
-  if (e.code === "KeyE") use = true;
-  if (e.code === "KeyF") toggle();
+  if (e.code === "KeyE" && !hunting()) use = true;
+  if (e.code === "KeyF" && !hunting()) toggle();
   if (e.code === "Escape" || e.code === "KeyP") pause();
 });
 window.addEventListener("keyup", (e) => keys.delete(e.code));
@@ -350,20 +387,42 @@ $("use").onpointerdown = () => {
 $("torch").onclick = toggle;
 
 function refreshHUD() {
-  const p = game.players[me],
-    g = game.ghost;
+  const g = game.ghost;
   const taken = game.fuses.filter((f) => f.taken).length;
   if (taken > fuses) {
     sound(taken === 1 ? "wake" : "pickup");
-    notice(
-      taken === 1
-        ? "มันตื่นแล้ว!  ส่องไฟฉายใส่ผีเพื่อหยุดมัน"
-        : taken === 3
-          ? "ครบแล้ว! กลับไปที่ประตูทางออก"
-          : "เก็บฟิวส์ได้อีกชิ้น",
-    );
+    if (hunting()) {
+      notice(taken === 3 ? "เฝ้าประตูทางออกไว้!" : "เข้าใกล้เพื่อจับคน ระวังแสงไฟฉาย");
+    } else {
+      notice(
+        taken === 1
+          ? "มันตื่นแล้ว!  ส่องไฟฉายใส่ผีเพื่อหยุดมัน"
+          : taken === 3
+            ? "ครบแล้ว! กลับไปที่ประตูทางออก"
+            : "เก็บฟิวส์ได้อีกชิ้น",
+      );
+    }
   }
   fuses = taken;
+  $("fuses").textContent = "ฟิวส์ " + taken + " / 3";
+  $("timer").textContent = clock(Math.ceil(game.seconds));
+  $("timer").style.color = game.seconds < 30 ? "#ff624b" : "";
+  if (hunting()) {
+    $("team").textContent = "ผี · จับ " + g.catches + " ครั้ง";
+    $("goal").textContent = !g.active ? "รอฟิวส์แรกเพื่อเริ่มล่า" : taken < 3 ? "จับคนจนหมดเวลา" : "เฝ้าประตูเขียว";
+    if (g.catches > hits) {
+      hits = g.catches;
+      sound("caught");
+      notice("จับได้แล้ว!  ลดเวลา " + RULES.penalty + " วินาที");
+    }
+    if (performance.now() > noticeUntil) $("notice").textContent = "";
+    $("prompt").textContent = g.delay > 0
+      ? "กลับมาล่าใน " + Math.ceil(g.delay) + " วินาที"
+      : g.frozen ? "ถูกไฟฉายส่อง ขยับไม่ได้" : "";
+    return;
+  }
+
+  const p = game.players[me];
   if (p.hits > hits) {
     hits = p.hits;
     sound("caught");
@@ -371,10 +430,7 @@ function refreshHUD() {
     $("injury").style.opacity = 1;
   } else $("injury").style.opacity = g.active && !g.frozen ? clamp((3 - distance(g, p)) * 0.24, 0, 0.54) : 0;
   if (performance.now() > noticeUntil) $("notice").textContent = g.frozen ? "ผีหยุดเดินแล้ว" : "";
-  $("fuses").textContent = "ฟิวส์ " + taken + " / 3";
   $("goal").textContent = taken < 3 ? "ค้นโต๊ะในห้อง 301–306" : "กลับประตูเขียวข้างห้อง 301";
-  $("timer").textContent = clock(Math.ceil(game.seconds));
-  $("timer").style.color = game.seconds < 30 ? "#ff624b" : "";
   $("team").textContent = lobby ? "ทีม " + Object.keys(game.players).length + " คน" : "";
   const label = touch ? "กดใช้" : "[ E ]";
   $("prompt").textContent =
@@ -388,6 +444,7 @@ function refreshHUD() {
 // Guests interpolate the latest positions, but the camera always responds locally.
 function follow(dt) {
   if (!latest) return;
+  if (game.ghost.slot !== null && latest.ghost.slot === null) notice("ผู้เล่นผีออกแล้ว บอทรับช่วงต่อ");
   const k = 1 - Math.exp(-22 * dt);
   function smooth(a, b) {
     if (!a || distance(a, b) > 1.4) return { ...b };
@@ -409,7 +466,8 @@ function update(now, dt) {
     right: held("KeyD") - held("KeyA") + stick.right,
     run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  const walking = Math.hypot(input.forward, input.right) > 0.1;
+  const walking = Math.hypot(input.forward, input.right) > 0.1 &&
+    (!hunting() || (!game.ghost.frozen && game.ghost.delay === 0));
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
     inputs[0] = input;
@@ -433,7 +491,8 @@ function update(now, dt) {
   }
   refreshHUD();
   const g = game.ghost;
-  ambience(now, walking, input.run, g.active ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0);
+  const danger = !hunting() && g.active ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
+  ambience(now, walking && !hunting(), input.run, danger);
   if (game.result) end();
 }
 function frame(now) {
@@ -442,7 +501,8 @@ function frame(now) {
   lastFrame = now;
   if (game) update(now, dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
-  if (now - lastDraw < (active() ? 1000 / 61 : 1000 / 16)) return;
+  const fps = active() ? 61 : lobby && !game ? 1 : 16;
+  if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;
   if (scene.render(now, game, me, view)) $("loading").hidden = true;
 }

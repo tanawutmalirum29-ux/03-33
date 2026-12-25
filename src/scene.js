@@ -6,7 +6,7 @@ import { drawSignText } from "./sign-text.js";
 import { createViewportSync } from "./viewport.js";
 
 const PI = Math.PI;
-const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d];
+const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d, 0xb893f9];
 
 // Batch all stationary shapes of a material into one draw call.
 function builder(group, materials) {
@@ -247,8 +247,8 @@ export function createScene(canvas) {
   });
   const ghost = makeGhost(materials);
   scene.add(ghost);
-  const friends = colors.map((color) => {
-    const obj = makeFriend(materials, color);
+  const friends = colors.map((color, slot) => {
+    const obj = makeFriend(materials, color, slot);
     scene.add(obj);
     return obj;
   });
@@ -280,10 +280,11 @@ export function createScene(canvas) {
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
     u.time.value = t;
-    u.exposure.value = view.exposure;
-    const self = game?.players[me];
     const g = game?.ghost;
-    u.lamp.value = self && view.light ? 1 : 0;
+    const hunting = g?.slot === me;
+    const self = hunting ? g : game?.players[me];
+    u.exposure.value = view.exposure * (hunting ? 1.55 : 1);
+    u.lamp.value = self && !hunting && view.light ? 1 : 0;
     u.power.value = self ? 1 : 1.4;
     if (self) {
       camera.position.set(self.x, 1.57 + 0.029 * Math.sin(view.bob), self.z);
@@ -297,7 +298,7 @@ export function createScene(canvas) {
         "YXZ",
       );
     }
-    ghost.visible = !g || (g.active && g.delay === 0);
+    ghost.visible = !g || (!hunting && g.active && g.delay === 0);
     ghost.position.set(g?.x ?? -0.1, 0.033 + 0.046 * Math.sin(t * 2.3), g?.z ?? -5.86);
     ghost.rotation.y = g?.yaw ?? 0.06;
     ghost.rotation.z = 0.019 * Math.sin(t * 1.5);
@@ -322,7 +323,32 @@ export function createScene(canvas) {
     renderer.render(scene, camera);
     return true;
   }
-  return { resize, render };
+
+  // Photograph the actual models once, using the same renderer and hallway as the game.
+  let portraits;
+  function lobbyPortraits() {
+    if (portraits) return portraits;
+    const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 36);
+    const models = [...friends, ghost];
+    renderer.setSize(320, 400, false);
+    for (const obj of [...models, ...fuses]) obj.visible = false;
+    portraits = models.map((obj, i) => {
+      const spirit = obj === ghost;
+      const x = spirit ? 0.83 : -0.32;
+      lens.position.set(x, spirit ? 1.4 : 1.3, -0.95);
+      obj.position.set(x, 0, -2.57);
+      obj.rotation.set(0, spirit ? 0.08 : i % 2 ? -0.36 : 0.36, 0);
+      obj.visible = true;
+      u.lamp.value = spirit ? 0.42 : 0.58;
+      u.exposure.value = 1.14;
+      renderer.render(scene, lens);
+      obj.visible = false;
+      return canvas.toDataURL("image/webp", 0.94);
+    });
+    render(performance.now(), null, 0, { exposure: 1.05 });
+    return portraits;
+  }
+  return { resize, render, lobbyPortraits };
 }
 
 function makeGhost(mats) {
@@ -368,16 +394,26 @@ function makeGhost(mats) {
     ball(s * 0.114, 0.13, 0, 0.05, 0.148, 0.062, "plain", 0x564335);
   }
   ball(-0.035, 1.7, 0.083, 0.163, 0.228, 0.167, "plain", 0x100e0e, 0, 0.3);
-  ball(-0.05, 1.65, 0.166, 0.092, 0.132, 0.089, "plain", 0x4d453e, 0, 0.32);
+  ball(-0.05, 1.65, 0.166, 0.092, 0.132, 0.089, "plain", 0x534a49, 0, 0.32);
+  for (const s of sides) {
+    ball(-0.05 + s * 0.041, 1.66 + s * 0.013, 0.242, 0.029, 0.024, 0.017, "plain", 0x1b1012);
+    ball(-0.05 + s * 0.041, 1.66 + s * 0.013, 0.256, 0.009, 0.008, 0.006, "neon", 0xffc9a3);
+  }
   for (let i = 0; i < 56; i++) {
     const a = (i * PI * 2) / 56;
     const x = 0.155 * Math.cos(a),
       z = 0.168 * Math.sin(a);
     const l = 0.97 + random() * 0.46;
+    // Part the hair slightly around the eyes.
+    let parting = x;
+    if (z > 0.08) {
+      if (x < -0.015) parting = Math.min(-0.116, x);
+      else if (x > 0.01) parting = Math.max(0.077, x);
+    }
     wire(
       [
         [x * 0.32 - 0.07, 1.9, 0.1],
-        [x - 0.043, 1.745, z + 0.105],
+        [parting - 0.043, 1.745, z + 0.105],
         [x * 1.16 - 0.01, 1.49, z + 0.125],
         [x * 1.28 - 0.036, l, z + 0.16],
       ],
@@ -389,22 +425,44 @@ function makeGhost(mats) {
   return group;
 }
 
-function makeFriend(mats, color) {
+function makeFriend(mats, color, slot) {
   const group = new T.Group();
   const { ball, box, finish } = builder(group, mats);
+  const skin = [0xbd815c, 0xdba37b, 0xb37050, 0xd9976a, 0xca916f][slot];
+  const hair = [0x231b17, 0x201b20, 0x40271f, 0x181915, 0x352528][slot];
+  const strap = 0x242831;
   for (const s of sides) {
     box(s * 0.115, 0.43, 0, 0.171, 0.82, 0.2, "plain", 0x393d4a);
     box(s * 0.115, 0.066, 0.035, 0.195, 0.13, 0.32, "plain", 0x161412);
-    box(s * 0.265, 1.13, 0.058, 0.141, 0.46, 0.19, "plain", color);
+    box(s * 0.265, 1.13, 0.018, 0.141, 0.46, 0.22, "plain", color, 0, s * 0.09);
+    box(s * 0.284, 0.88, 0.02, 0.14, 0.11, 0.21, "plain", strap);
+    box(s * 0.284, 0.77, 0.03, 0.115, 0.13, 0.15, "plain", skin);
+    box(s * 0.266, 1.16, 0.02, 0.148, 0.04, 0.23, "plain", 0xbfbc9f, 0, s * 0.09);
+    // Backpack webbing, buckles and folded collar.
+    box(s * 0.147, 1.17, 0.162, 0.062, 0.48, 0.04, "plain", strap, 0, -s * 0.095);
+    box(s * 0.148, 1.18, 0.188, 0.069, 0.052, 0.019, "plain", 0x858477);
+    box(s * 0.148, 1.18, 0.199, 0.047, 0.026, 0.01, "plain", strap);
+    box(s * 0.069, 1.365, 0.149, 0.078, 0.145, 0.045, "plain", color, 0, -s * 0.48);
   }
   box(0, 1.085, 0, 0.43, 0.61, 0.32, "plain", color);
   box(0, 1.065, -0.206, 0.34, 0.41, 0.145, "plain", 0x383d37);
-  ball(0, 1.561, 0, 0.16, 0.21, 0.162, "plain", 0xaa7353);
-  ball(0, 1.66, -0.026, 0.17, 0.13, 0.164, "plain", 0x231b17);
-  box(0, 1.58, 0.136, 0.253, 0.093, 0.055, "plain", 0x23201c);
+  box(0, 1.085, 0.163, 0.014, 0.61, 0.012, "plain", strap);
+  box(0, 1.38, 0, 0.22, 0.15, 0.23, "plain", strap);
+  ball(0, 1.57, 0, 0.164, 0.207, 0.165, "plain", skin);
+  ball(0, 1.66, -0.038, 0.185, 0.15, 0.18, "plain", hair);
+  if (slot === 1 || slot === 3) ball(0, 1.56, -0.1, 0.186, 0.235, 0.135, "plain", hair);
+  for (const s of sides) {
+    ball(s * 0.158, 1.55, 0, 0.03, 0.045, 0.025, "plain", skin);
+    ball(s * 0.061, 1.572, 0.151, 0.017, 0.024, 0.012, "plain", 0x161517);
+    box(s * 0.063, 1.608, 0.151, 0.052, 0.012, 0.014, "plain", hair, s * 0.39, s * 0.12);
+  }
+  ball(0, 1.472, 0.087, 0.149, 0.106, 0.105, "plain", 0x25282b);
+  ball(0, 1.664, -0.01, 0.192, 0.055, 0.189, "plain", 0x191b1c);
+  box(0, 1.667, 0.17, 0.135, 0.092, 0.056, "plain", strap);
+  ball(0, 1.667, 0.2, 0.047, 0.047, 0.017, "plain", 0x797974);
   finish();
   const b = builder(group, mats);
-  b.box(0, 1.6, 0.17, 0.09, 0.06, 0.027, "neon", 0xfff7bf);
+  b.ball(0, 1.667, 0.211, 0.036, 0.036, 0.014, "neon", 0xfff7bf);
   b.finish();
   return group;
 }

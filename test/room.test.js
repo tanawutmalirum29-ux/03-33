@@ -1,0 +1,174 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { canStart, chooseRole, createRoom, syncMembers } from "../src/room.js";
+import { newGame, removePlayer, RULES, step } from "../src/game.js";
+
+const forward = { forward: 1, right: 0, yaw: Math.PI, pitch: 0, light: false };
+const tick = 0.02;
+
+test("the host resolves competing role requests and only the ghost can give up the role", () => {
+  const room = createRoom("hard");
+  assert.equal(canStart(room), false);
+  assert.equal(room.ghostSlot, null);
+  syncMembers(room, [3, 1]);
+  assert.deepEqual(room.slots, [0, 1, 3]);
+  assert.equal(canStart(room), true);
+  chooseRole(room, 2, "ghost");
+  chooseRole(room, 0, "other");
+  assert.equal(room.ghostSlot, null);
+  chooseRole(room, 3, "ghost");
+  chooseRole(room, 1, "ghost");
+  chooseRole(room, 0, "human");
+  assert.equal(room.ghostSlot, 3);
+  chooseRole(room, 3, "human");
+  assert.equal(room.ghostSlot, null);
+  chooseRole(room, 0, "ghost");
+  chooseRole(room, 1, "ghost");
+  assert.equal(room.ghostSlot, 0);
+  assert.equal(room.difficulty, "hard");
+});
+
+test("leaving frees the ghost role before a new player takes the same seat", () => {
+  const room = createRoom();
+  syncMembers(room, [1, 2]);
+  chooseRole(room, 1, "ghost");
+  syncMembers(room, [2]);
+  syncMembers(room, [2, 1]);
+  assert.equal(room.ghostSlot, null);
+  const game = newGame(room.slots, room);
+  assert.deepEqual(Object.keys(game.players), ["0", "1", "2"]);
+  assert.equal(game.ghost.slot, null);
+});
+
+test("host and guest ghosts can scout but never use a fuse, shine a light or unlock the exit", () => {
+  for (const ghostSlot of [0, 1]) {
+    const game = newGame([0, 1], { ghostSlot });
+    const g = game.ghost;
+    assert.equal(g.slot, ghostSlot);
+    assert.equal(game.players[ghostSlot], undefined);
+    const start = g.z;
+    const inputs = { [ghostSlot]: { ...forward, light: true, use: true } };
+    step(game, inputs, tick);
+    assert(g.z > start);
+    assert.equal(g.light, undefined);
+    const f = game.fuses[0];
+    Object.assign(g, { x: f.x * 0.76, z: f.z });
+    step(game, inputs, tick);
+    assert(!f.taken);
+    assert(!g.active);
+    Object.assign(g, { x: 0, z: 1.4 });
+    game.fuses.forEach((f) => (f.taken = true));
+    step(game, inputs, tick);
+    assert.equal(game.result, "");
+    assert.equal(g.catches, 0);
+  }
+});
+
+test("human pickup activates a player ghost, which respects the light, catches and respawn delay", () => {
+  const game = newGame([0, 3], { ghostSlot: 0 });
+  const p = game.players[3], g = game.ghost, f = game.fuses[0];
+  Object.assign(p, { x: f.x * 0.76, z: f.z });
+  Object.assign(g, { x: p.x, z: p.z - 0.4 });
+  const inputs = { 0: { ...forward }, 3: { ...forward, forward: 0, light: true, yaw: 0, use: true } };
+  step(game, inputs, tick);
+  assert(g.active && g.frozen);
+  assert.equal(g.z, p.z - 0.4);
+  assert.equal(p.hits, 0);
+  inputs[3].light = false;
+  step(game, inputs, tick);
+  assert.equal(g.catches, 1);
+  assert.equal(p.hits, 1);
+  assert.equal(p.z, 1.46);
+  assert(game.seconds < RULES.seconds - RULES.penalty);
+  step(game, inputs, tick);
+  assert.equal(g.z, -18.5);
+});
+
+test("a player ghost cannot walk through a wall and never moves under AI control", () => {
+  const game = newGame([0, 2], { ghostSlot: 2 });
+  const g = game.ghost;
+  Object.assign(g, { active: true, x: 1.56, z: -4 });
+  game.players[0].light = false;
+  step(game, {}, tick);
+  assert.equal(g.x, 1.56);
+  assert.equal(g.z, -4);
+  step(game, { 2: { ...forward, yaw: -Math.PI / 2 } }, tick);
+  assert.equal(g.x, 1.56);
+});
+
+test("difficulty changes bot pursuit speed, with the original speed at normal", () => {
+  function speed(difficulty) {
+    const game = newGame([0], { difficulty });
+    game.ghost.active = game.fuses[0].taken = true;
+    const start = game.ghost.z;
+    step(game, {}, tick);
+    return (game.ghost.z - start) / tick;
+  }
+  assert(speed("easy") < speed("normal"));
+  assert(Math.abs(speed("normal") - RULES.ghostSpeed) < 1e-9);
+  assert(speed("hard") > speed("normal"));
+});
+
+test("a disconnected ghost is replaced by a bot, and losing the last human ends the round", () => {
+  const game = newGame([0, 1], { ghostSlot: 1, difficulty: "hard" });
+  game.ghost.active = game.fuses[0].taken = true;
+  const start = game.ghost.z;
+  step(game, {}, tick);
+  assert.equal(game.ghost.z, start);
+  removePlayer(game, 1);
+  step(game, {}, tick);
+  assert.equal(game.ghost.slot, null);
+  assert.equal(game.ghost.difficulty, "hard");
+  assert(game.ghost.z > start + RULES.ghostSpeed * tick);
+
+  const alone = newGame([0, 1], { ghostSlot: 0 });
+  removePlayer(alone, 1);
+  step(alone, {}, tick);
+  assert.equal(alone.result, "abandoned");
+});
+
+test("the fifth player fills the ghost seat when the first four humans have a bot", () => {
+  const room = createRoom();
+  syncMembers(room, [1, 2, 3]);
+  assert.equal(room.ghostSlot, null);
+  assert(canStart(room));
+  syncMembers(room, [1, 2, 3, 4]);
+  assert.equal(room.ghostSlot, 4);
+  assert(canStart(room));
+  chooseRole(room, 4, "human");
+  assert.equal(room.swapRequested, true);
+  assert(!canStart(room));
+  chooseRole(room, 4, "ghost");
+  assert(canStart(room));
+  chooseRole(room, 4, "human");
+  chooseRole(room, 0, "ghost");
+  chooseRole(room, 3, "ghost");
+  assert(canStart(room));
+  assert.equal(room.ghostSlot, 0);
+  assert(!room.swapRequested);
+  chooseRole(room, 0, "human");
+  syncMembers(room, [2, 3, 4]);
+  assert.equal(room.ghostSlot, null);
+  assert(!room.swapRequested);
+  syncMembers(room, [2, 3, 4, 1]);
+  assert.equal(room.ghostSlot, 1);
+});
+
+test("a full room has four distinct playable humans for every possible ghost slot", () => {
+  for (const ghostSlot of [0, 1, 2, 3, 4]) {
+    const room = createRoom();
+    syncMembers(room, [1, 2, 3]);
+    if (ghostSlot !== 4) chooseRole(room, ghostSlot, "ghost");
+    syncMembers(room, [1, 2, 3, 4]);
+    assert(canStart(room));
+    const game = newGame(room.slots, room);
+    assert.equal(game.ghost.slot, ghostSlot);
+    const humans = Object.values(game.players);
+    assert.equal(humans.length, 4);
+    assert.equal(new Set(humans.map((p) => [p.x, p.z].join(","))).size, 4);
+    const start = humans.map((p) => p.z);
+    step(game, Object.fromEntries(room.slots.map((slot) => [slot, { ...forward }])), tick);
+    assert(humans.every((p, i) => Number.isFinite(p.x) && p.z > start[i]));
+    assert(game.ghost.z > -18.5);
+  }
+});
