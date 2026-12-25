@@ -68,14 +68,7 @@ const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 function resize() {
   scene.resize($("quality").value === "low");
 }
-for (const name of ["resize", "orientationchange", "pageshow", "focus"]) {
-  window.addEventListener(name, resize);
-}
-window.visualViewport?.addEventListener("resize", resize);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) resize();
-});
-setupLandscape(touch, resize, unlock);
+const syncScreen = setupLandscape(resize, unlock);
 
 // Map and mode are round details, independent of the game's title screen.
 for (const el of document.querySelectorAll("[data-map]")) el.textContent = scenario.map;
@@ -760,6 +753,7 @@ function update(now, dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  syncScreen();
   const dt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
   if (game) update(now, dt);

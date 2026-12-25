@@ -39,7 +39,7 @@ body {
 main,
 #hud,
 #loading {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -268,7 +268,7 @@ small.tail {
   padding: 28px 34px 36px;
   width: min(90vmax, 460px);
   color: var(--ash);
-  max-height: 92dvmin;
+  max-height: min(92dvmin, 92%);
   touch-action: pan-y;
 }
 #panels, #popup {
@@ -354,7 +354,7 @@ input[type="checkbox"] {
 .panel.lobby {
   width: min(94vmax, 980px);
   max-width: 98vmax;
-  max-height: 96dvmin;
+  max-height: min(96dvmin, 96%);
   padding: clamp(16px, 3vmax, 32px);
   background: linear-gradient(145deg, #172523, #0a1010 70%);
 }
@@ -1185,7 +1185,7 @@ input[type="checkbox"] {
 }
 @media (max-height: 560px), (max-width: 560px) {
   .panel.guide {
-    max-height: 98dvmin;
+    max-height: min(98dvmin, 98%);
     width: min(97vmax, 810px);
     padding: 9px 16px;
   }
@@ -1204,17 +1204,16 @@ input[type="checkbox"] {
 /* Keep the short edge vertical, including on devices that refuse a native lock. */
 .turned body {
   position: fixed;
-  width: 100dvh;
-  height: 100dvw;
-  left: 100%;
-  top: 0;
+  width: var(--screen-height, 100dvh);
+  height: var(--screen-width, 100dvw);
+  left: calc(var(--screen-left, 0px) + var(--screen-width, 100vw));
+  top: var(--screen-top, 0px);
   transform-origin: 0 0;
   transform: rotate(90deg);
 }
-.turned body > :is(canvas, main, #film, #injury, #hud, #loading) { position: absolute; }
 #entry {
   display: grid;
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at center, #051011a8, #010606ed);
   backdrop-filter: blur(7px);
@@ -1314,7 +1313,7 @@ input[type="checkbox"] {
   #radar { top: calc(var(--top) + 64px); }
 }
 @media (max-height: 550px), (max-width: 550px) {
-  .panel.prepare { padding: 10px 18px; width: min(95vmax, 740px); max-height: 98dvmin; }
+  .panel.prepare { padding: 10px 18px; width: min(95vmax, 740px); max-height: min(98dvmin, 98%); }
   .brief h2 { margin: 2px 0 6px; font-size: 20px; white-space: nowrap; }
   .roundInfo, #roundTime { font-size: 12px; }
   .brief .roundInfo { margin-bottom: 4px; }
@@ -1346,7 +1345,7 @@ input[type="checkbox"] {
 .choice[aria-expanded=true] { border-color: #93e7c6; }
 #popupCard {
   width: min(88vmax,540px);
-  max-height: 94dvmin;
+  max-height: min(94dvmin, 94%);
   overflow: auto;
   background: linear-gradient(128deg,#172523,#091312);
   border: 1px solid #68817c;
@@ -1417,7 +1416,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 @media (max-height: 480px), (max-width: 480px) {
   .popupHead { padding: 5px 0; }
   .popupHead h2 { font-size: 18px; }
-  #popupCard { padding-bottom: 9px; max-height: 97dvmin; width: min(94vmax, 650px); }
+  #popupCard { padding-bottom: 9px; max-height: min(97dvmin, 97%); width: min(94vmax, 650px); }
   #choiceList { gap: 4px; padding-top: 7px; }
   #choiceList button { padding: 4px 11px; line-height: 1.4; }
   #choiceList span { font-size: 13px; }
@@ -1458,3 +1457,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   .feedControls { padding: 5px; gap: 7px; }
   .feedControls button { font-size: 14px; min-height: 40px; padding: 4px 12px; }
 }
+
+/* Browser chrome may change the visible area independently of CSS viewport units. */
+#screenStatus {
+  position: absolute; z-index: 8; bottom: 6%; left: 50%; transform: translateX(-50%);
+  max-width: 90%; background: #101918ee; padding: 8px 14px; text-align: center;
+}
+#wide[aria-pressed="true"], #pauseWide[aria-pressed="true"] { border-color: #ff684b; }

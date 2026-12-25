@@ -35,7 +35,7 @@ function earlyListeners() {
     assert.equal(options.passive, false);
     const event = {
       cancelable: true,
-      target: { closest(selector) { return edit && selector === "#code" ? {} : null; } },
+      target: { closest(selector) { return edit && (selector === "#code" || selector.includes("#popupCard")) ? {} : null; } },
       ...props,
       preventDefault() { this.defaultPrevented = true; },
     };
@@ -50,7 +50,8 @@ test("early guard blocks browser gestures but does not consume ordinary gameplay
     assert(dispatch(event), event);
   }
   assert(dispatch("touchmove", { touches: [{}, {}] }));
-  assert(!dispatch("touchmove", { touches: [{}] }));
+  assert(dispatch("touchmove", { touches: [{}] }));
+  assert(!dispatch("touchmove", { touches: [{}] }, true));
   assert(dispatch("wheel", { ctrlKey: true }));
   assert(dispatch("wheel", { metaKey: true }));
   assert(!dispatch("wheel"));
