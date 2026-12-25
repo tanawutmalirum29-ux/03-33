@@ -14,6 +14,7 @@ export function captureCctvAtlas(canvas) {
   const world = createScene(canvas);
   const game = newGame();
   game.stage = "evidence";
+  game.installed = 2;
   game.ghost.active = false;
   const player = game.players[0];
   player.floor = 2; player.light = false; player.hidden = 210;

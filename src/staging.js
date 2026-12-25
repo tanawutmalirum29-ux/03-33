@@ -14,12 +14,11 @@ function exterior(build, sign, glow) {
   const group = new T.Group();
   const b = build(group);
   const sky = texture(1024, 512, c => {
-    const g = c.createRadialGradient(685,178,12,685,178,350);
-    g.addColorStop(0,"#d5ebed");
-    g.addColorStop(0.012,"#88abbf");
-    g.addColorStop(0.1,"#43667a");
-    g.addColorStop(0.6,"#182e40");
-    g.addColorStop(1,"#070d1a");
+    const g = c.createRadialGradient(685,178,12,685,178,540);
+    g.addColorStop(0,"#344254");
+    g.addColorStop(0.14,"#283745");
+    g.addColorStop(0.5,"#162530");
+    g.addColorStop(1,"#080f1a");
     c.fillStyle = g;
     c.fillRect(0,0,1024,512);
     for (let i = 1; i < 220; i++) {

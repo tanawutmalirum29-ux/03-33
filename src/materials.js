@@ -135,7 +135,7 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored, blind, shadowPass, glowGain;
+      uniform float mode, lamp, power, time, exposure, restored, blind, shadowPass, glowGain, storm;
       uniform vec4 pulse;
       varying vec3 pos, norm, color, eye;
       varying float lower;
@@ -171,11 +171,16 @@ export function surface(map, mode, uniforms) {
         if (crossing > .5) tint = vec3(.72,.93,.83);
         if (lower > .5) tint = mix(vec3(.59,1.,.77),vec3(1.04,.52,.38),wing);
         lit += tint*pool*hall*flicker*(.06+.94*energized);
-        float window = 1. - abs(dz)/3.5;
-        lit += mix(vec3(.29,.52,.69),vec3(.59,.42,.37),wing)*(1.-hall)*(.5+.56*clamp(x/6.,0.,1.))*(.54+.46*(1.-window));
+        // Only the real window edge contributes cold ambient spill. Rooms
+        // stay dim between strikes, rather than glowing uniformly.
+        float roomZ = abs(mod(pos.z+5.5,7.)-3.5);
+        float windowNear = smoothstep(3.0,6.8,x)*(1.-smoothstep(.7,2.9,roomZ));
+        vec3 rainy = mix(vec3(.15,.22,.29),vec3(.16,.19,.22),wing);
+        lit += rainy*(1.-hall)*(.18+.57*windowNear);
+        lit += vec3(.54,.64,.78)*storm*(1.-hall)*(.09+.91*windowNear);
         float red = fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-.75))*vec3(.98,.84,1.09))
                   + fall((vec3(localX,pos.yz)-vec3(1.66,2.3,-14.75))*vec3(.98,.84,1.09));
-        lit += vec3(2.25,.087,.028)*red*hall;
+        lit += vec3(.81,.046,.025)*red*hall;
         lit += vec3(.02,.85,.48)*fall(pos-vec3(0.,2.5,5.1))*hall;
         float ao = smoothstep(0.,.43,pos.y)*(1.-smoothstep(3.03,3.35,pos.y));
         if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13+crossing);
@@ -188,9 +193,39 @@ export function surface(map, mode, uniforms) {
           float rough = (tex.r-.37)*.38;
           float smear = fall(vec3((bulb.x+rough)*3.1,0.,dz*.53));
           float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
-          result = result*.70 + (tint*.55*smear*energized+vec3(.68,.031,.011)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
+          result = result*.70 + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
         }
         if(mode == 4.) result = tex*glowGain;
+        if(mode == 5.) {
+          vec2 p = vUv;
+          // Distant roofs / trees obscure the low horizon, with rain running
+          // diagonally down the exterior side of the glass.
+          float seed = floor(pos.z/7.)+wing*5.+lower*9.;
+          float horizon = .15+.05*sin(p.x*18.+seed)+.035*sin(p.x*37.+seed);
+          vec3 sky = mix(vec3(.012,.019,.025),vec3(.035,.060,.077),smoothstep(horizon,.9,p.y));
+          float cloud=.83+.17*sin(p.x*11.+p.y*6.+seed);
+          sky*=cloud;
+          vec2 r=vec2(p.x+p.y*.12,p.y);
+          float xcell=floor(r.x*54.+seed*7.);
+          float hash=fract(sin(xcell*127.1+seed*51.7)*43758.5453);
+          float column=abs(fract(r.x*54.+seed*7.)-.5);
+          float fallpos=fract(r.y*(5.+hash*4.)+time*(1.9+hash*2.1)+hash*13.);
+          float streak=(1.-smoothstep(.035,.15,column))*smoothstep(.10,.22,fallpos)*(1.-smoothstep(.48,.80,fallpos));
+          // A finer second layer, with different speed and density.
+          float fine=1.-smoothstep(.025,.10,abs(fract((p.x+p.y*.075)*83.+seed*2.)-.5));
+          float tail=fract(p.y*11.+time*3.2+hash*4.);
+          fine*=smoothstep(.20,.30,tail)*(1.-smoothstep(.43,.63,tail));
+          result=sky+vec3(.15,.22,.29)*(streak*.37+fine*.14);
+          // A narrow, crooked fork only during the brief strike, with dark
+          // glass and bars physically in front. Not a screen-wide flash.
+          float level=floor(p.y*13.);
+          float a=fract(sin((level+seed*9.)*17.17)*4375.6)-.5;
+          float b=fract(sin((level+1.+seed*9.)*17.17)*4375.6)-.5;
+          float boltX=.42+.10*sin(seed*2.7)+.17*mix(a,b,fract(p.y*13.));
+          float bolt=(1.-smoothstep(.002,.008,abs(p.x-boltX)))*smoothstep(.25,.44,p.y);
+          float fork= (1.-smoothstep(.001,.006,abs(p.x-boltX-(p.y-.55)*.51)))*smoothstep(.42,.54,p.y)*(1.-smoothstep(.79,.91,p.y));
+          result+=storm*(vec3(.16,.21,.29)+vec3(.72,.81,.95)*(bolt+fork*.60));
+        }
         float mist = 1. - exp(-.0028*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
         // A passing shadow across nearby surfaces, never a second actor.

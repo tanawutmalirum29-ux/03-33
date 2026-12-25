@@ -57,14 +57,14 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
         box(a,2.62,z,.38,.36,1.78,"plain",0x394743);
         for(const e of sides) box(a,1.25,z+e*.78,.36,2.5,.10,"plain",0x46534c);
       }
-      const plate = sign(String(number), lower ? "#164334" : wing ? "#552519" : "#172e2d", "#fff2cb", true);
-      box(side * 1.76, 1.77, z + 1.16, 0.065, 0.29, 0.73, "plain", 0x35251b);
-      part(new T.PlaneGeometry(0.69, 0.26), side * 1.72, 1.77, z + 1.16, plate, 0xffffff, (-side * PI) / 2);
+      const plate = sign(String(number), lower ? "#a5a99a" : "#a9a195", "#252b29");
+      box(side * 1.77, 1.77, z + 1.16, 0.066, 0.29, 0.73, "plain", 0x6c7169);
+      part(new T.PlaneGeometry(0.69, 0.26), side * 1.735, 1.77, z + 1.16, plate, 0xffffff, (-side * PI) / 2);
       box(side * 1.75, 1.26, z + 1.07, 0.11, 0.16, 0.09, "plain", 0x8a8c7e);
       if (side === 1 && n !== 1) {
         box(1.72, 2.32, z + 1.25, 0.2, 0.3, 0.23, "plain", 0x382520);
-        box(1.59, 2.32, z + 1.25, 0.1, 0.21, 0.16, "neon", 0xff3c19);
-        glow(scene, 1.45, 2.32, z + 1.3, 1.8, 1.92, 0xff200d, 0.85);
+        box(1.59, 2.32, z + 1.25, 0.1, 0.21, 0.16, "neon", 0xb32c19);
+        glow(scene, 1.45, 2.32, z + 1.3, 1.5, 1.62, 0xff200d, 0.30);
       }
       // Bed, table and barred window
       const x = side * 6.14;
@@ -147,7 +147,8 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
         for (const e of sides)
           box(side * 6.78, 1.96, z+e*1.48, 0.075, 2.12, 0.09, "plain", 0x52625d);
       } else {
-        box(side * 6.96, 1.96, z, 0.06, 1.92, 2.9, "neon", wing ? 0x422f36 : 0x315973);
+        box(side * 6.96, 1.96, z, .06, 1.92, 2.9, "plain", 0x172024);
+        part(new T.PlaneGeometry(2.90,1.92),side*6.922,1.96,z,"window",0xffffff,-side*PI/2);
         for (let k = -4; k <= 4; k++) box(side * 6.88, 1.95, z + k * 0.35, 0.08, 2, 0.04, "plain", 0x151817);
         for (const y of [1, 1.98, 2.92]) box(side * 6.88, y, z, 0.15, 0.07, 2.97, "plain", 0x201a16);
         for (const e of sides)
@@ -236,7 +237,7 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor, bu
   function plate(label, x, y, z, facing, bg, width = 1.6) {
     const ry = facing > 0 ? 0 : PI;
     box(x, y, z, width + 0.07, 0.54, 0.07, "plain", 0x2f2c26);
-    part(new T.PlaneGeometry(width, 0.48), x, y, z + facing * 0.04, sign(label, bg, "#fff3cd", true), 0xffffff, ry);
+    part(new T.PlaneGeometry(width, 0.48), x, y, z + facing * 0.04, sign(label, bg, "#e9dfc6"), 0xffffff, ry);
   }
   for (const z of [north, south]) {
     const dir = -Math.sign(z);
@@ -268,14 +269,14 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor, bu
       }
     }
     for (const x of wings) {
-      plate(lower ? (x ? "B   207–212" : "A   201–206") : x ? "B   307–312" : "A   301–306", x, 2.72, z + dir * 1.83, -dir, x ? "#762917" : "#174d48", 1.92);
+      plate(lower ? (x ? "B   207–212" : "A   201–206") : x ? "B   307–312" : "A   301–306", x, 2.72, z + dir * 1.83, -dir, x ? "#61453a" : "#3c4c47", 1.92);
     }
   }
   plate(lower ? "ปั๊มน้ำ  →" : "ตู้ไฟ  →", 0, 1.8, north - 1.74, 1, "#854819");
   if (!lower) plate("← เสียงตามสาย", 14.2, 1.8, south + 1.74, -1, "#284a50", 2.22);
   if (lower) {
     const at = exit.z - 0.06;
-    plate("★ ทางหนีไฟ", exit.x, 2.73, at, -1, "#00663b", 2.2);
+    plate("★ ทางหนีไฟ", exit.x, 2.73, at, -1, "#27533b", 2.2);
     for (const side of sides) {
       const leaf = new T.Group();
       leaf.position.set(exit.x + side * 1.15, 0, at);
@@ -292,7 +293,7 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor, bu
           if (!i) star.moveTo(0,r);
           else star.lineTo(Math.sin(a)*r, Math.cos(a)*r);
         }
-        b.part(new T.ShapeGeometry(star),-1.15,1.69,-0.13,"neon",0xfff4ce,PI);
+        b.part(new T.ShapeGeometry(star),-1.15,1.69,-0.13,"plain",0xdfd1aa,PI);
       }
       b.finish();
     }

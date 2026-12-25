@@ -21,7 +21,8 @@ import { radar, updateJournal } from "./journal.js";
 import { canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
-import { ambience, caneSound, enable, ghostStep, sound, unlock } from "./audio.js";
+import { ambience, caneSound, enable, ghostStep, sound, unlock, setupAudioLifecycle, weather } from "./audio.js";
+import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("world"),
@@ -74,6 +75,7 @@ function resize() {
   scene.resize($("quality").value === "low");
 }
 const syncScreen = setupLandscape(resize, unlock);
+setupAudioLifecycle();
 
 // Map and mode are round details, independent of the game's title screen.
 for (const el of document.querySelectorAll("[data-map]")) el.textContent = scenario.map;
@@ -872,6 +874,10 @@ function frame(now) {
   syncScreen();
   const dt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
+  // The storm clock also runs in menus, paused rounds and cinematic shots.
+  // Gameplay/film updates below may override the neutral walking/danger mix.
+  if (!playing() && (!active() || paused)) ambience(now, false, false, 0);
+  weather(weatherAt(now / 1000));
   if (playing()) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting() && !game.result)) finishFilm();
   } else if (game) update(now, dt);
