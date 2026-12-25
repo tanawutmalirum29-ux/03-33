@@ -120,6 +120,21 @@ test("new Warden is a complete articulated faceted model, with gravity-aligned k
     const bounds=new T.Box3().setFromObject(root,true);
     assert(bounds.min.y>=-.12&&bounds.max.y<2.5);
   }
+  for(const state of [{active:true,moving:0},{active:true,moving:0,portrait:true,lookYaw:-1.26,lookPitch:.37}]){
+    poseGhost(root,state,0,0);
+    root.updateMatrixWorld(true);
+    const spineWorld=rig.spine.getWorldQuaternion(new T.Quaternion()).invert();
+    for(const arm of rig.arms){
+      const relative=spineWorld.clone().multiply(arm.wrist.getWorldQuaternion(new T.Quaternion()));
+      const palm=new T.Vector3(0,0,1).applyQuaternion(relative);
+      const thumb=new T.Vector3(arm.side,0,0).applyQuaternion(relative);
+      assert(palm.x*-arm.side>.55,"palm faces the body, not outward");
+      assert(thumb.z>.55,"thumb points toward front");
+    }
+    const top=rig.chain.getWorldPosition(new T.Vector3());
+    const grip=rig.arms[0].fingers.localToWorld(new T.Vector3(0,-.046,.030));
+    assert(top.distanceTo(grip)<1e-6,"ring top remains in finger curl");
+  }
   poseGhost(root,{active:true,moving:0},.12,0);
   root.updateMatrixWorld(true);
   assert(root.position.equals(new T.Vector3()));

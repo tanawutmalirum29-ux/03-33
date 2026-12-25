@@ -235,8 +235,8 @@ function wardenArm(parent,mats,joint,painter,side,anchor){
   // thumb tucked against the index finger, not an open hand with a chain.
   const grip=side<0;
   if(grip){
-    h.tube([[side*.021,-.026,.007],[side*.034,-.055,.026],[side*.023,-.084,.041],[side*.006,-.101,.036]],.011,.005,skin,"plain",8);
-    h.tube([[side*.011,-.094,.039],[side*.003,-.103,.034]],.0045,.0025,0x555650,"plain",4);
+    h.tube([[side*.021,-.026,.007],[side*.034,-.055,.026],[side*.031,-.079,.043],[side*.020,-.097,.041]],.011,.006,skin,"plain",9);
+    h.tube([[side*.026,-.088,.045],[side*.020,-.097,.043]],.0045,.0025,0x555650,"plain",4);
   }else{
     h.tube([[side*.022,-.025,.004],[side*.042,-.058,.012],[side*.040,-.091,.026]],.012,.006,skin);
     h.tube([[side*.040,-.086,.026],[side*.031,-.100,.031]],.006,.003,keyEdge);
@@ -253,9 +253,9 @@ function wardenArm(parent,mats,joint,painter,side,anchor){
       // Long index/middle fingers actually wrap over the top wire.
       const down=.048+Math.abs(i-1.5)*.008;
       f.tube([[x,0,0],[x,-down*.56,.004],[x,-down,.022],
-        [x,-down*.81,.046],[x*.88,-down*.40,.046]],.010,.0045,skin,"plain",9);
+        [x,-down*.81,.046],[x*.92,-down*.40,.046],[x*.88,-down*.16,.029]],.010,.0045,skin,"plain",10);
       f.ball(x,-down*.56,.003,.009,.011,.008,0x939186);
-      f.tube([[x,-down*.51,.047],[x*.88,-down*.35,.046]],.0048,.0023,0x454542,"plain",4);
+      f.tube([[x*.92,-down*.40,.050],[x*.88,-down*.16,.034]],.0048,.0023,0x454542,"plain",4);
     }else{
       const z=.027+i*.004;
       f.tube([[x,0,0],[x*1.13,-len*.4,.009],[x*1.15,-len*.76,z*.66],[x*1.16,-len,z]],.010,.004,skin,"plain",7);

@@ -324,9 +324,11 @@ export function poseGhost(group,state={},dt=0,t=0){
       const holding=i===0;
       // Asymmetrical weight and slightly stooped shoulders: the key arm
       // hangs almost straight; the free hand trails behind the torso.
-      a.shoulder.rotation.set((holding?-.05:.17)+.15*wave*s-.70*reach+stun*.13+(portrait&&!holding?.07:0),side*.06,side*((holding?.12:.15)+.08*reach));
+      a.shoulder.rotation.set((holding?-.05:.17)+.15*wave*s-.70*reach+stun*.13+(portrait&&!holding?.07:0),side*.06,side*((holding?.155:.15)+.08*reach));
       a.elbow.rotation.set((holding?-.045:-.08)-.20*reach-.035*wave*s,0,0);
-      a.wrist.rotation.set((holding?-.025:.10)+.10*pulse+.15*reach,side*(holding?.93:.68),side*.025);
+      // Local +Z is the palm and the thumb is on the outer X edge.
+      // Rotate the palms toward the thighs, thumb pointing forward.
+      a.wrist.rotation.set((holding?-.025:.10)+.10*pulse+.15*reach,-side*(holding?1.10:.83),side*.025);
       a.fingers.rotation.x=holding?.02:clamp(.16+.17*Math.sin(phase*.61)+.32*reach,.04,.68);
     }
   }
@@ -334,7 +336,7 @@ export function poseGhost(group,state={},dt=0,t=0){
     const k=r.keyPose;
     r.chain.parent.getWorldQuaternion(k.parent);
     group.getWorldQuaternion(k.root);
-    k.euler.set(.07*stride*s+.015*pulse,-1.48+.08*stride*s,.07*stride*s+.02*pulse);
+    k.euler.set(.07*stride*s+.015*pulse,1.48+.08*stride*s,.07*stride*s+.02*pulse);
     k.swing.setFromEuler(k.euler);
     r.chain.quaternion.copy(k.parent.invert()).multiply(k.root).multiply(k.swing);
   }
