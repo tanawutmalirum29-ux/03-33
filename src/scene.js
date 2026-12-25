@@ -1,3 +1,4 @@
+import { mimicVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
@@ -188,6 +189,7 @@ export function createScene(canvas) {
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
   const friends = colors.map(() => null);
+  let mimic=null;
   // Geometry is private to the model; materials are shared across the entire world.
   function releaseModel(obj) {
     if(!obj)return;
@@ -251,10 +253,11 @@ export function createScene(canvas) {
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
-    u.storm.value=weatherAt(t).flash;
+    u.storm.value=view.reduceHaunt?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
     u.menuKey.value.set(0,0,0,0);
     nameTags.hide();
+    if(mimic)mimic.visible=false;
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
@@ -309,7 +312,7 @@ export function createScene(canvas) {
     if (game && since >= 0 && since < 2.1) {
       const strength = Math.sin(PI * since / 2.1);
       u.shadowPass.value = since / 2.1;
-      u.exposure.value *= 1 + strength * (view.effect.power ? .35 : -.21);
+      u.exposure.value *= 1 + (view.reduceHaunt?0:strength) * (view.effect.power ? .35 : -.21);
       rig.paper.position.y = 2 + (view.effect.fax ? .18 * strength : 0);
     } else rig.paper.position.y = 2;
     if (feed) {
@@ -321,7 +324,7 @@ export function createScene(canvas) {
       if(lens.distance>.025)camera.lookAt(lens.aim.x,lens.aim.y,lens.aim.z);
       else camera.rotation.set(0,view.yaw,0,"YXZ");
     } else if (self) {
-      camera.position.set(self.x, height(self) + 1.57 + 0.029 * Math.sin(view.bob), self.z);
+      camera.position.set(self.x, height(self) + 1.57 + (view.reduceHaunt?0:0.029 * Math.sin(view.bob)), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, 1.27 + Math.sin(t * 0.53) * 0.012, 1.09);
@@ -384,6 +387,20 @@ export function createScene(canvas) {
         if(!hunting&&!blind)nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed);
       }
     }
+    // One local ephemeral actor; never add it to game.players, CCTV,
+    // nameplates, collision, targeting or the spectator camera.
+    const illusion=!hunting&&!spectating&&!feed&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mimicVisible(game,me);
+    if(illusion){
+      const {event,at}=illusion,key=event.job+":"+event.colorSlot;
+      if(!mimic||mimic.userData.mimicKey!==key){
+        releaseModel(mimic);mimic=makeHuman(materials,event.job,colors[event.colorSlot]??colors[1]);
+        mimic.userData.mimicKey=key;scene.add(mimic);
+      }
+      mimic.position.set(at.x,height(at),at.z);mimic.rotation.set(0,at.yaw+PI,0);
+      vision.actor(mimic,{ghost:g,players:{}},self,at,false);
+      const lamp=mimic.getObjectByName("lamp");if(lamp)lamp.visible=false;
+      if(mimic.visible){detailLevel(mimic,distance(self,at));poseHuman(mimic,visualHuman(at),dt,t);}
+    }
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
     if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
@@ -411,6 +428,7 @@ export function createScene(canvas) {
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
     ghost.visible=false;
+    if(mimic)mimic.visible=false;
     nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);

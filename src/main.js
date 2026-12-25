@@ -1,3 +1,4 @@
+import { hauntFor, mimicCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
@@ -171,6 +172,24 @@ function updateAudioStatus(){
     recovering:"กำลังเชื่อมเสียง · แตะทดสอบได้",
     ready:"ช่องเสียงพร้อม · กดทดสอบเพื่อฟังเสียง 2 จังหวะ"
   })[state];
+}
+const reduceHaunt=$("reduceHaunt");
+try{const saved=localStorage.getItem("0333-reduce-haunt");reduceHaunt.checked=saved===null?matchMedia("(prefers-reduced-motion: reduce)").matches:saved==="1";}catch{}
+view.reduceHaunt=reduceHaunt.checked;
+reduceHaunt.onchange=()=>{
+  view.reduceHaunt=reduceHaunt.checked;
+  try{localStorage.setItem("0333-reduce-haunt",reduceHaunt.checked?"1":"0");}catch{}
+};
+let lastHauntCue="",hauntCaptionUntil=0;
+function localHaunt(now){
+  view.suppressHaunt=!!(!active()||hunting()||spectating()||monitoring()||hiding());
+  const caption=$("hauntCaption"),event=view.suppressHaunt?null:hauntFor(game,me),cue=mimicCue(event);
+  if(cue&&cue.id!==lastHauntCue){
+    lastHauntCue=cue.id;
+    if(!view.reduceHaunt)sound("hauntStep");
+    caption.textContent=cue.label;hauntCaptionUntil=now+1100;
+  }
+  caption.hidden=!event||now>=hauntCaptionUntil;
 }
 const musicInput=$("musicVolume");
 try {
@@ -470,6 +489,7 @@ function begin(world, slot, round = ++roundSerial) {
   pendingVotes.clear();
   releasedFilms.clear();
   lastHeardSeq=0;
+  lastHauntCue="";hauntCaptionUntil=0;$("hauntCaption").hidden=true;
   me = slot;
   syncVoiceUI();
   view.effect = null;
@@ -1191,6 +1211,7 @@ function frame(now) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting())) finishFilm();
   } else if (game) update(now, dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
+  localHaunt(now);
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;
   if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;

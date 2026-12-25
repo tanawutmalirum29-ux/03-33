@@ -1776,3 +1776,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #plan .teamPing{font-size:17px;font-weight:bold;stroke:#0b1718;stroke-width:1px;paint-order:stroke}
 
 .planRoom.searched { stroke: #8ac6a1; stroke-dasharray: 4 3; }
+
+/* Local sound caption: independent of the mission and control layout. */
+#hauntCaption{position:absolute;left:50%;top:calc(var(--top) + 85px);transform:translateX(-50%);max-width:60%;padding:4px 10px;border-radius:5px;background:#0c151bd9;color:#dfded1;text-align:center;font-size:12px;pointer-events:none}
+#hauntCaption[hidden]{display:none}
+@media (max-height:430px){#hauntCaption{top:calc(var(--top) + 62px);font-size:11px}}

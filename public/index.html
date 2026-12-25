@@ -155,7 +155,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.1</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.2</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -210,6 +210,7 @@
   <canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas>
   <button id="skill" hidden><kbd>R</kbd><span id="ability"></span><b id="charge"></b></button>
   <div id="notice" role="status"></div>
+  <div id="hauntCaption" role="status" aria-live="polite" hidden></div>
   <div id="threat"></div>
   <div id="prompt"></div>
   <div id="belt">
@@ -290,6 +291,7 @@
     <label>คุณภาพภาพ <button type="button" class="choice" id="quality" value="normal" data-label="คุณภาพภาพ"></button></label>
     <label>ความไวกล้อง <input type="range" id="sensitivity" min="30" max="190" value="100"></label>
     <label>ความสว่าง <input type="range" id="brightness" min="80" max="165" value="105"></label>
+    <label>ลดภาพและเสียงหลอน <input type="checkbox" id="reduceHaunt"></label>
     <label>เสียงในเกม <input type="checkbox" id="audio" checked></label>
     <label>เพลงประกอบ <input type="range" id="musicVolume" min="0" max="100" value="65" aria-label="ระดับเพลงประกอบ"></label>
     <label>ทดสอบเสียง <button type="button" id="testAudio">กู้เสียง / ทดสอบ</button></label>

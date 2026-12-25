@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { stairs, point, foot, TURN } from "../src/stairs.js";
 import { hideable, storageFor } from "../src/storage.js";
 import { newGame, RULES, step } from "../src/game.js";
-import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms } from "../src/floor.js";
+import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms, sight } from "../src/floor.js";
 import { wardCount } from "../src/inventory.js";
+import { boost } from "../src/abilities.js";
 import { actionAt, ending, mission, noteDesk, wardDesk } from "../src/story.js";
 
 const idle = { forward: 0, right: 0, run: false, light: false, yaw: 0, pitch: 0 };
@@ -27,7 +28,11 @@ test("a fresh round is locked, has one fuse on each floor and no active ghost", 
 
 // Cross both floors and wings with ordinary movement and actions; cover
 // mixed-floor loot assignments and all six bell orders, including the optional ending.
-test("both wings can be completed with every assignment and the normal bot running", () => {
+test("both wings can be completed with every assignment and the normal bot running", (t) => {
+  // Reproducible room/respawn choices: seed 3 exposed a prior loss when
+  // the route driver emptied the torch or failed to aim it at the ghost.
+  let seed=3;
+  t.mock.method(Math,"random",()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});
   for (let mask = 0; mask < 16; mask++) for (const first of bells) for (const second of bells) {
     if (first === second) continue;
     const g = newGame(), p = g.players[0];
@@ -55,7 +60,20 @@ test("both wings can be completed with every assignment and the normal bot runni
         if(!abortOnCatch&&p.floor!==initialFloor)changeFloor(initialFloor);
         const next = abortOnCatch ? target : waypoint(p,target);
         assert.ok(next);
-        act(g, { ward: g.ghost.windup > 0.25, skill:g.ghost.windup>0.05, run: true, forward: Math.min(1, distance(p,next)*60/RULES.sprint), light: true, yaw: Math.atan2(p.x - next.x, p.z - next.z) });
+        // A genuine player can move sideways/backwards while aiming the
+        // flashlight at a visible approaching ghost, conserving its finite
+        // battery elsewhere. Keep the 96 complete-route assertions intact.
+        const close=g.ghost.active&&distance(p,g.ghost)<7&&sight(p,g.ghost);
+        const danger=close&&distance(p,g.ghost)<5;
+        const skill=danger&&p.recharge===0;
+        const factor=skill&&p.job==="runner"?1.2:boost(p);
+        const dx=next.x-p.x,dz=next.z-p.z,length=Math.hypot(dx,dz)||1;
+        const yaw=close?Math.atan2(p.x-g.ghost.x,p.z-g.ghost.z):Math.atan2(-dx,-dz);
+        const amount=Math.min(1,length*60/(RULES.sprint*factor));
+        act(g,{ward:g.ghost.windup>.25||(danger&&distance(p,g.ghost)<2.1&&!g.ghost.stun&&!g.ghost.frozen),
+          skill,run:true,light:close,yaw,
+          forward:amount*(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/length,
+          right:amount*(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/length});
       }
       if(abortOnCatch&&p.hits!==initialHits)return false;
       assert.ok(distance(p, target) < 0.1, "could not reach " + x + "," + z + " after " + p.hits + " catches at " + p.x + "," + p.z);
