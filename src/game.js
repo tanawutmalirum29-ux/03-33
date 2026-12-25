@@ -1,3 +1,4 @@
+import { survivorInput } from "./human-bot.js";
 import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
@@ -23,12 +24,13 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden" } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [] } = {}) {
   const players = {};
+  const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
     if (slot !== ghostSlot)
       players[slot] = {
-        ...spawn(slot), floor: 3, name:displayName(names[slot],slot),
+        ...spawn(slot), floor: 3, name:displayName(names[slot],slot), bot: bots.has(Number(slot)),
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
         yaw: 0, pitch: 0, light: true, hits: 0, lives: RULES.lives, eliminated: false, shield: 0, items: [],
         motion: 0, noiseWait:0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
@@ -200,8 +202,8 @@ export function step(game, inputs, dt) {
     player.motion=0;
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
-    const input = inputs[slot];
     tickPower(player, dt);
+    const input = player.bot ? survivorInput(game,slot,player,dt,RULES) : inputs[slot];
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input) || updateHiding(player, input, dt) || !input) {
       if(previousCamera!=null&&player.camera==null)animate(player,"stopCamera");

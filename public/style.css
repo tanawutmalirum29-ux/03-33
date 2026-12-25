@@ -1677,3 +1677,20 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .watchHint {font-size:11px;color:#d1dccf}
 @media(pointer:coarse){.watchControls kbd{display:none}}
 @media(max-height:480px),(max-width:480px){#lifeStatus{font-size:11px;margin-top:1px}.watchControls{padding:3px 7px;gap:5px}.watchName strong{font-size:14px}.watchLabel,.watchHint{font-size:10px}}
+
+/* One lobby row houses both real-role choices and the shared AI controls. */
+.panel.lobby .setup {grid-template-columns: minmax(0,2fr) minmax(72px,.95fr) minmax(0,3fr); gap:clamp(5px,1.5vmin,14px);}
+.panel.lobby #humanBotControl {min-width:0;}
+.botStepper {display:flex;align-items:center;justify-content:center;gap:clamp(3px,.7vmin,8px);height:auto;}
+.panel.lobby .botStepper button {flex:1;min-width:0;min-height:44px;padding-inline:4px;justify-content:center;font:700 clamp(18px,3vmin,24px) var(--mono);}
+#botCount {flex:0 0 2ch;text-align:center;font:700 clamp(14px,2.3vmin,20px) var(--mono);color:#cde4d6;}
+#botCount:only-child {flex:1;}
+.botSeat:not(.spooky) .seatNo {color:#a2e8ca;border-color:#6da68e;background:#123528c9;}
+.panel.lobby #members {white-space:nowrap;}
+@media (max-height:500px),(max-width:500px) {
+  .panel.lobby .setup {grid-template-columns:minmax(0,2fr) minmax(70px,1fr) minmax(0,2.6fr);gap:6px;}
+  .panel.lobby .hunter {padding-left:6px;}
+  .panel.lobby #room .botStepper button {font-size:18px;min-height:32px;padding-inline:3px;}
+  .panel.lobby #botTitle {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .panel.lobby #room .segments button {gap:3px;min-width:0;padding-inline:3px;}
+}

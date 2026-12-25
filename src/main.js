@@ -22,7 +22,7 @@ import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, not
 import { carrying, itemTypes, wardCount } from "./inventory.js";
 import { createBelt } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
+import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { renderRoom } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { ambience, enable, setMusic, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
@@ -265,6 +265,7 @@ $("leave").onclick = dismiss;
 function showRoom(snapshot, slot) {
   // Rematches use the same peer connections. The signaling socket stays closed.
   if (game) resetRound();
+  room = snapshot;
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
   dialog("waiting", false);
 }
@@ -297,9 +298,17 @@ for (const button of $("roles").children) {
     broadcastRoom();
   };
 }
+$("addBot").onclick = () => {
+  if (!lobby?.host || game || !room) return;
+  if (addBot(room)) broadcastRoom();
+};
+$("removeBot").onclick = () => {
+  if (!lobby?.host || game || !room) return;
+  if (removeBot(room)) broadcastRoom();
+};
 for (const button of $("levels").children) {
   button.onclick = () => {
-    if (!lobby.host || room.ghostSlot !== null) return;
+    if (!lobby?.host || game || !room || !hasBots(room)) return;
     room.difficulty = button.dataset.level;
     broadcastRoom();
   };
@@ -359,8 +368,11 @@ function openLobby(host, code) {
     },
     message(slot, msg) {
       if (host) {
+        // Only a live peer may request its own controls; bot IDs never
+        // become remote input, even if a malformed message names a bot.
+        if (!lobby.connected().some(p=>p.slot===slot)) return;
+        if(!game)syncMembers(room,lobby.connected().map(p=>p.slot));
         if(!game&&msg.type==="name"){
-          syncMembers(room,lobby.connected().map(p=>p.slot));
           if(chooseName(room,slot,msg.name))broadcastRoom();
         }
         if (!game && msg.type === "abilities") {
@@ -373,7 +385,7 @@ function openLobby(host, code) {
         }
         if (game && playing() && msg.type === "cinema-vote" && filmVotes?.cast(slot, msg.id))
           publishFilmVotes();
-        if (game && !playing() && !game.result && msg.type === "input" && !game.players[slot]?.eliminated) {
+        if (game && !playing() && !game.result && msg.type === "input" && msg.input && (game.ghost.slot === slot || (game.players[slot] && !game.players[slot].bot && !game.players[slot].eliminated))) {
           msg.input.use ||= inputs[slot]?.use;
           msg.input.ward ||= inputs[slot]?.ward;
           msg.input.drop ||= inputs[slot]?.drop;
@@ -501,7 +513,9 @@ function enterFilm() {
   activeFilm = filmId(filmRound, game.result);
   sentFilmVote = false;
   filmCount = 0;
-  filmTotal = Object.keys(game.players).length + Number(game.ghost.slot !== null);
+  filmTotal = Object.entries(game.players).filter(([slot,p])=>
+    !p.bot && !isBotSeat(room ?? { slots: [] },Number(slot))
+  ).length + Number(game.ghost.slot !== null);
   startFilm(game, !!lobby);
   document.exitPointerLock?.();
   if (lobby?.host) {
