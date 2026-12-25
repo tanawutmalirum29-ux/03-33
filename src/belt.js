@@ -37,9 +37,9 @@ export function createBelt(select, hints = {}) {
   const buttons = Array.from({ length: CAPACITY }, (_, i) => {
     const button = template.cloneNode(true);
     button.querySelector("b").textContent = i + 1;
-    const portrait=button.querySelector(".itemPortrait"), fallback=button.querySelector(".itemFallback");
-    portrait.onload=()=>{if(portrait.getAttribute("src")){portrait.hidden=false;fallback.hidden=true;}};
-    portrait.onerror=()=>{portrait.hidden=true;fallback.hidden=false;};
+    const portrait=button.querySelector(".itemPortrait");
+    portrait.onload=()=>{if(portrait.getAttribute("src"))portrait.hidden=false;};
+    portrait.onerror=()=>{portrait.hidden=true;};
     root.append(button);
     return button;
   });
@@ -59,20 +59,16 @@ export function createBelt(select, hints = {}) {
     last = state;
     buttons.forEach((b, i) => {
       const item = items[i], info = item && itemTypes[item.type];
-      const icon = b.querySelector("use");
-      const portrait=b.querySelector(".itemPortrait"),fallback=b.querySelector(".itemFallback");
+      const portrait=b.querySelector(".itemPortrait");
       if(info){
-        icon.setAttribute("href","#i-"+info.icon);
         const source="items/"+item.type+".webp";
         if(portrait.getAttribute("src")!==source){
-          portrait.hidden=true;fallback.hidden=false;
+          portrait.hidden=true;
           portrait.setAttribute("src",source);
-        }else if(portrait.complete&&portrait.naturalWidth){portrait.hidden=false;fallback.hidden=true;}
+        }else if(portrait.complete&&portrait.naturalWidth){portrait.hidden=false;}
       }else{
-        icon.removeAttribute("href");
-        portrait.removeAttribute("src");portrait.hidden=true;fallback.hidden=true;
+        portrait.removeAttribute("src");portrait.hidden=true;
       }
-      b.querySelector(".itemLabel").textContent=info?.name||"";
       const isLight=item?.type==="light", charge=isLight?batteryPercent(item):0;
       b.classList.toggle("lightItem",isLight);
       b.querySelector(".chargeNumber").hidden=b.querySelector(".chargeBar").hidden=!isLight;

@@ -33,13 +33,13 @@ export function drainLight(player, seconds) {
 }
 // Definitions describe a type. Only the host creates item instances, in pickup order.
 export const itemTypes = {
-  light: { name: "ไฟฉาย", icon: "light" },
-  ward: { name: "ยันต์", icon: "ward" },
-  fuse: { name: "ฟิวส์", icon: "fuse" },
-  key: { name: "กุญแจ", icon: "key" },
-  tape: { name: "เทปเสียง", icon: "tape" },
-  log: { name: "สมุดเวร", icon: "log" },
-  film: { name: "ฟิล์ม", icon: "film" },
+  light: { name: "ไฟฉาย" },
+  ward: { name: "ยันต์" },
+  fuse: { name: "ฟิวส์" },
+  key: { name: "กุญแจ" },
+  tape: { name: "เทปเสียง" },
+  log: { name: "สมุดเวร" },
+  film: { name: "ฟิล์ม" },
 };
 
 export const full = (player) => player.items.length >= CAPACITY;
