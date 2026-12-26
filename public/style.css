@@ -2307,3 +2307,34 @@ body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-
 
 .questSafeMechanism{display:flex;align-items:center;justify-content:center;gap:9px;padding:7px;border:1px solid #72857b;border-radius:5px;background:#263a34;color:#e4efdc}
 .questSafeMechanism b{font-size:1.6em;color:#c6dec8;line-height:1}
+
+/* Hospital-only device panels: selection and work are distinct actions.
+   Dorm styles/inputs remain unchanged. */
+#questPanel[data-device] #questChoices .questDeviceChoice{position:relative;min-height:40px;justify-content:center;touch-action:manipulation}
+#questPanel[data-device=match] .questDeviceChoice{border-bottom:3px solid var(--wire,#76998c);border-left:3px solid var(--wire,#76998c)}
+#questPanel[data-device=drawer] .questDeviceChoice{border:2px solid #778c80;background:linear-gradient(#42524a,#263c35)}
+#questPanel[data-device=inspect] .questDeviceChoice{border-left:6px solid #c7b489;background:#3b4030}
+#questPanel[data-device=bell] .questDeviceChoice{border-radius:50%;min-height:47px;max-width:100%;aspect-ratio:1.65;background:#394c3e;border:2px solid #a1b69d;text-align:center}
+#questPanel[data-device=lever] .questDeviceChoice{border:2px solid #969481;background:#3c4134}
+#questPanel[data-device=switch] .questDeviceChoice::before{content:"◉";color:#d2d3aa;font-size:1.3em}
+#questPanel[data-device=camera] .questDeviceChoice{background:#152a29;border:1px solid #60958b}
+#questPanel[data-device=camera] .questDeviceChoice[aria-pressed=true]{outline:2px solid #f7cd72}
+#questPanel #questWorkAction,#questPanel #questDeviceConfirm{grid-column:1/-1;justify-content:center;text-align:center;background:#315948;border-color:#b5dfad;color:#ecffe7;min-height:42px}
+#questPanel #questWorkAction.questHeldChoice{background:#587d4b;border-color:#f3e0a2}
+.questDeviceReceipt{padding:5px;border:1px solid #85b39b;border-radius:5px;background:#253e30;color:#d8f0c8;font-size:.86em;line-height:1.35;text-align:center}
+.questDeviceWire{display:flex;align-items:center;gap:7px}
+.questWirePlug{display:block;flex:none;padding:8px 6px;min-width:70px;text-align:center;border:2px solid var(--wire,#91b1aa);border-left:10px solid var(--wire,#91b1aa);border-radius:7px;background:#20302b;color:#f4efe3;touch-action:none}
+.questWirePlug.draggable,.questLeverHandle{cursor:grab;touch-action:none;user-select:none}
+.questWirePlug.dragging,.questLeverHandle.dragging{outline:2px dashed #ffda90}
+.questLeverHandle{justify-self:center;padding:8px 16px;background:#3d4236;border:2px solid #c9c9a6;border-radius:8px;color:#e3e6c5;font-weight:700;text-align:center}
+.questDeviceDial{position:relative;justify-self:center;width:clamp(70px,16vmin,105px);aspect-ratio:1;border-radius:50%;border:2px solid #b5b798;background:repeating-conic-gradient(#c9d3b0 0deg 2deg,#2e4236 2deg 30deg);touch-action:none;display:grid;place-items:center}
+.questDeviceDial:before{content:"";position:absolute;inset:11%;background:#263c31;border-radius:50%}
+.questDeviceDial strong{position:relative;z-index:1;font-size:.75em;text-align:center;max-width:70%;line-height:1.1}
+.questDeviceDial i{position:absolute;inset:6%;border-radius:50%;transition:transform .12s ease-out}
+.questDeviceDial i:after{content:"";display:block;width:4px;height:24%;position:absolute;left:50%;top:0;background:#e8cc7a}
+.questDeviceScale{font-size:.72em;color:#c4d8bd;text-align:center;line-height:1.25}
+@media(max-height:450px),(max-width:450px){#questPanel[data-device] #questChoices .questDeviceChoice{min-height:32px}#questPanel[data-device] #questChoices .questDeviceChoice[data-option]{aspect-ratio:auto}}
+@media(prefers-reduced-motion:reduce){.questDeviceDial i{transition:none}}
+#questOverview .questRecommendation{font-size:clamp(10px,1.9vmin,14px);min-height:32px;padding:5px 8px;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#d7f3c2;border:1px solid #9fc38e;background:#2d4834}
+#questOverview .questLockReason{grid-column:1/-1;color:#e1c79d;font-size:.82em}
+#questOverview .questLockReason[hidden],#questOverview .questRecommendation[hidden]{display:none!important}

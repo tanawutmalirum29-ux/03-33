@@ -143,7 +143,7 @@ test("a guard bot uses its actual limited dash before spending a talisman",()=>{
   const wards=wardCount(p);
   step(g,{},.025);assert(p.guardDash);assert.equal(g.ghost.stun,0);
   for(let i=0;i<24&&!g.ghost.stun;i++)step(g,{},.025);
-  assert(g.ghost.stun>1.15&&g.ghost.stun<=1.2);
+  assert(g.ghost.stun>0.75&&g.ghost.stun<=0.8);
   assert(p.recharge>27);assert.equal(p.guardUses,1);
   assert.equal(wardCount(p),wards);
   assert(!g.ghost.frozen);

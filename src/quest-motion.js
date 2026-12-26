@@ -1,9 +1,26 @@
 // Visual-only quest choreography. The host supplies progress and the public
 // station position; no puzzle answers or task state are read here.
-import { hospitalPlans } from "./hospital-plan.js";
+import { hospitalPlans, devicePose, pad, ROOF } from "./hospital-plan.js";
 import { roomsOn, panel, radio } from "./floor.js";
 const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const TYPES=new Set(["fuse","wires","bell","cctv","documents","safe","generator","radio","valve","computer","move","mechanism","flare","pickup"]);
+// Public checkpoint categories never include the selected answer or puzzle
+// nonce. Only the hospital rig interprets this presentation field.
+const hospitalMotions=new Set(["drawer","pressure","direction","fuse-slot","lock","switch","wire","bell","camera","camera-marker","stamp","file","keypad","lever","frequency","valve","confirm"]);
+export function hospitalWorkPhase(q){
+  if(!q||!hospitalMotions.has(q.motion))return null;
+  const local=clamp((q.progress||0)*Math.max(1,q.steps||1)-(q.stage||0));
+  return {motion:q.motion,fraction:local,working:q.phase==="working"};
+}
+export const helicopterLanding={x:pad.x-3.2,z:pad.z,y:.0,floor:ROOF};
+export function hospitalBoardingPose(actor,progress){
+  if(!actor||actor.floor!==ROOF||![actor.x,actor.z,progress].every(Number.isFinite))return null;
+  const p=clamp(progress),start={x:actor.x,z:actor.z},step={x:helicopterLanding.x+1.48,z:pad.z},inside={x:helicopterLanding.x+.37,z:pad.z};
+  const a=clamp(p/.55),b=clamp((p-.55)/.33);
+  return {x:start.x+(step.x-start.x)*a+(inside.x-step.x)*b,z:start.z+(step.z-start.z)*a,
+    y:.34*ease(clamp((p-.40)/.15))+.33*ease(b),yaw:p<.55?Math.atan2(step.x-start.x,step.z-start.z):-PI/2,
+    moving:p<.88?1:0,crouch:p>.54,visible:p<.96};
+}
 const height={fuse:1.35,wires:1.25,bell:1.22,cctv:1.12,documents:1.05,safe:1.18,generator:1.30,radio:1.22,valve:1.40,computer:1.10,move:1.02,mechanism:1.18,flare:1.25,pickup:.94};
 export function questPresentation(game,p){
   const q=p?.questPose;
@@ -13,6 +30,15 @@ export function questPresentation(game,p){
   // counter. Use the authored front edge of the corresponding prop.
   const plan=game?.hospital&&hospitalPlans[p.floor];
   if(plan){
+    // Move tasks use the real cart pose and the nearest point on its
+    // aisle-facing continuous rail. Never pretend it has moved pre-commit.
+    const cart=q.type==="move"&&plan.devices.filter(d=>d.kind==="push").sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];
+    if(cart){
+      const at=devicePose(cart,game.hospital);
+      target.x=clamp(p.x,at.x-.63,at.x+.63);target.z=at.z-at.d/2-.033;target.y=1.04;
+    }
+    const exit=q.type==="mechanism"&&plan.props.find(a=>a.kind==="exitControl"&&Math.hypot(a.x-q.x,a.z-q.z)<1.05);
+    if(exit){target.x=exit.x+(exit.route===1?.24:0);target.z=exit.z-(exit.route===1?0:.24);target.y=1.17;}
     const bell=q.type==="bell"&&plan.rooms.find(r=>r.bedsideBell&&Math.hypot(r.bedsideBell.station.x-q.x,r.bedsideBell.station.z-q.z)<.22)?.bedsideBell;
     if(bell)Object.assign(target,bell.contact);
     const room=!bell&&plan.rooms.find(r=>Math.hypot(r.station.x-q.x,r.station.z-q.z)<.22);
@@ -28,7 +54,12 @@ export function questPresentation(game,p){
         if(q.type==="valve")target.y=1.35;
         if(q.type==="mechanism")target.y=1.26;
         if(q.type==="cctv"||q.type==="computer")target.y=room.style==="power"?1.19:1.075;
-        if(q.type==="generator")target.y=1.28;
+        if(q.type==="generator")target.y=1.30;
+        const stage=hospitalWorkPhase(q)?.motion;
+        if(stage==="drawer"&&(q.type==="fuse"||q.type==="wires"))target.y=room.style==="power"?1.49:1.26;
+        if(q.type==="pickup"&&stage==="drawer")target.y=room.style==="power"?1.37:1.11;
+        if(q.type==="safe"&&stage==="keypad"){target.x=prop.x+.10;target.y=1.15;}
+        if(q.type==="mechanism")target.x=prop.x+.23;
       }
     }
   }else{
@@ -43,17 +74,17 @@ export function questPresentation(game,p){
   // Match the actual model's +Z facing convention. Portable work does not
   // magically extend arms across a room, or shift the authoritative actor.
   const yaw=range>.12?Math.atan2(dx,dz):Number.isFinite(q.yaw)?q.yaw:(p.yaw||0)+PI;
-  return {...q,progress:clamp(q.progress),yaw,contact:{x:0,y:target.y,z:range},near:range<=.77};
+  return {...q,hospital:!!plan,progress:clamp(q.progress),yaw,contact:{x:0,y:target.y,z:range},near:range<=.77};
 }
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 const arm=(x,y,z,grip=.4,roll=0)=>({x,y,z,grip,roll});
 export function sampleQuestMotion(q){
   if(!q||!TYPES.has(q.type))return null;
   const p=clamp(Number(q.progress)||0),ready=q.phase==="ready",enter=ready?1:ease(p/.14),finish=q.phase==="working"?1-ease((p-.92)/.08)*.15:1;
-  const amount=enter*finish,phase=p*2*PI,cycle=2*phase,pulse=(1-Math.cos(cycle))*.5;
+  let amount=enter*finish;const phase=p*2*PI,cycle=2*phase,pulse=(1-Math.cos(cycle))*.5;
   const contact=q.contact||{x:0,y:height[q.type],z:.5},near=q.near!==false;
   const z=near?Math.max(.26,contact.z-.065):.34,y=near?contact.y:1.13;
-  let L=arm(-.24,1.06,.22,.2),R=arm(.22,1.10,.29,.35),bend=.12,crouch=.04,prop=null,hand=1,two=false,turn=0;
+  let L=arm(-.24,1.06,.22,.2),R=arm(.22,1.10,.29,.35),bend=.12,crouch=.04,prop=null,hand=1,two=false,turn=0,toolAim=null;
   switch(q.type){
     case "fuse":two=true;prop="fuse";L=arm(-.15,y-.08,z-.10,.24,.2);R=arm(.12,y-.035,z-.04-.055*(1-pulse),.85,-.18);bend=.15;break;
     case "wires":two=true;prop="wire";L=arm(-.12,y-.05,z-.065,.72,.30);R=arm(.06+.045*Math.sin(cycle),y+.025*Math.cos(cycle),z-.06,.83,-.40+.4*Math.sin(cycle));bend=.18;break;
@@ -69,7 +100,39 @@ export function sampleQuestMotion(q){
     case "flare":prop="flare";R=arm(.17,1.38+.08*enter,.28,.85,-.13);L=arm(-.08,1.24,.30,.54,.35);two=true;bend=.035;break;
     case "pickup":prop="pickup";R=arm(.13,near?Math.max(.56,y+.07):.78,near?z-.08:.34,.76,-.10);L=arm(-.25,.96,.20,.24);bend=.31;crouch=.18;break;
   }
-  return {amount,L,R,bend,crouch,prop,hand,two,turn,ready,p,contact:near};
+  // The same rig reaches different real surfaces as the host advances its
+  // checkpoint. This layer is deliberately absent on the legacy dorm map.
+  const stage=q.hospital&&hospitalWorkPhase(q);
+  if(stage&&near){
+    amount=Math.max(amount,ease(stage.fraction/.22));
+    const a=stage.fraction,w=stage.working,beat=w?Math.sin(a*Math.PI*4):0,press=w?Math.sin(a*Math.PI):0;
+    if(stage.motion==="drawer"){
+      prop=null;two=true;L=arm(-.15,y+.06,z-.035,.60,.05);R=arm(.15,y+.11+.10*press,z-.035,.60,-.05);bend=.10;crouch=.015;
+    }else if(q.type==="fuse"&&["direction","fuse-slot"].includes(stage.motion)){
+      prop="fuse";hand=1;L=arm(-.15,y-.01,z-.025,.35,.22);R=arm(.02,y+.04,z-.03-.05*(1-press),.81,.20*beat);bend=.08;
+    }else if(stage.motion==="wire"&&(q.type==="generator"||q.type==="wires")){
+      prop="wire";hand=1;L=arm(-.13,y+.02,z-.015,.73,.35);R=arm(.04,y+.055,z-.025,.78,.25*beat);bend=.12;crouch=.01;
+    }else if(q.type==="bell"){
+      // Real hand rather than a raised fist; reach across, then press.
+      prop=null;R=arm(.045+.065*beat,y+.12,z-.012-.045*(1-press),.07,-.43);bend=.02;crouch=.02;
+    }else if(q.type==="safe"&&stage.motion==="keypad"){
+      prop=null;L=arm(-.22,y-.13,z-.14,.21,.1);R=arm(.04+.05*beat,y+.10,z-.03,.075,-.42);bend=.08;
+    }else if(q.type==="generator"&&stage.motion==="pressure"){
+      prop="tool";hand=1;L=arm(-.16,y+.015,z-.045,.24,.15);R=arm(.16,y-.055,Math.max(.25,z-.12),.83,.25*beat);toolAim={x:.20,y:1.22,z:contact.z+.07};bend=.065;crouch=.01;
+    }else if(q.type==="documents"&&stage.motion==="file"){
+      prop="clipboard";hand=-1;L=arm(-.15,1.20,.31,.72,.50);R=arm(.02+.12*press,1.26+.055*press,.38,.16,-.4);bend=.06;
+    }else if(q.type==="move"){
+      prop=null;two=true;crouch=.035;bend=.12;
+      if(stage.motion==="lever"||stage.motion==="lock"){
+        R=arm(.18,.56,z-.025,.65,-.30);L=arm(-.18,y+.025,z-.025,.65,.02);crouch=.18;bend=.36;
+      }else{L=arm(-.15,y+.07,z-.025,.62,.07);R=arm(.15,y+.07,z-.025,.62,-.07);}
+    }else if(q.type==="flare"){
+      prop="flare";two=true;R=arm(.16,1.42+.12*press,.31,.85,-.13);L=arm(-.03,1.33,.32,.57,.25);bend=.02;
+    }else if(["switch","lock","confirm"].includes(stage.motion)&&["fuse","wires","generator","mechanism","cctv","computer"].includes(q.type)){
+      prop=null;R=arm(.04,y+.09,z-.015-.04*(1-press),.08,-.40);L=arm(-.24,y-.15,z-.14,.19,.1);bend=.065;crouch=.01;
+    }
+  }
+  return {amount,L,R,bend,crouch,prop,hand,two,turn,ready,p,contact:near,...(toolAim?{toolAim}:{})};
 }
 // Crossing discrete, host-observed progress bands creates one cue, never a
 // per-frame loop or an invented success. Stage changes count as a new step.

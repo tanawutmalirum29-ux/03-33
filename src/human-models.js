@@ -524,6 +524,7 @@ function workProp(r,type,limb){
   }
   b.finish();r.questProps.set(type,obj);return obj;
 }
+const _toolAim=new T.Vector3(),_toolX=new T.Vector3(1,0,0);
 const _armTarget=new T.Vector3(),_armDir=new T.Vector3(),_armOut=new T.Vector3(),_armUpper=new T.Vector3(),_armFore=new T.Vector3(),_ax=new T.Vector3(),_ay=new T.Vector3(),_az=new T.Vector3(),_armMatrix=new T.Matrix4(),_armQuat=new T.Quaternion(),_oldQuat=new T.Quaternion();
 // Solve each arm at its two original bone lengths. The upper link is
 // twisted into the elbow bend plane; the forearm bends ONLY at local X,
@@ -683,8 +684,16 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
       workArm(group,limbs[i],p,target,task.amount,limbs[i].side,target.grip);
     }
     if(task.prop&&task.amount>.075&&state.questPropsVisible!==false){
-      const obj=workProp(r,task.prop,limbs[task.hand<0?0:1]);
+      const limb=limbs[task.hand<0?0:1],obj=workProp(r,task.prop,limb);
       obj.visible=true;
+      // The hospital screwdriver's shaft points at the actual panel trim
+      // screw, not diagonally skyward with the generic portable grip.
+      if(task.prop==="tool"&&task.toolAim){
+        group.updateWorldMatrix(true,true);
+        const {x,y,z}=task.toolAim;
+        limb.wrist.worldToLocal(group.localToWorld(_toolAim.set(x,y,z))).sub(obj.position).normalize();
+        obj.quaternion.setFromUnitVectors(_toolX,_toolAim);
+      }else if(task.prop==="tool")obj.quaternion.identity();
     }
   }
   if(cane)cane.visible=!task?.two;

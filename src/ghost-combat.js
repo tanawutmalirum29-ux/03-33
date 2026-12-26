@@ -3,10 +3,12 @@ import { listening } from "./listen-perk.js";
 import { isCloaked, dashing } from "./ghost-powers.js";
 import { distance, sight, together } from "./floor.js";
 
+// v0.11.54: authored ranges (2.2/2/2.1 m), retaining 10% wider arc.
+// Literal metre/degree values avoid rounding artifacts in the HUD.
 export const GHOST_ATTACKS=Object.freeze({
- warden:Object.freeze({reach:1.9,angle:90,windup:.40,strike:.15,recovery:1.6}),
- doll:Object.freeze({reach:1.7,angle:75,windup:.30,strike:.15,recovery:1.5}),
- blackout:Object.freeze({reach:1.6,angle:100,windup:.25,strike:.15,recovery:1.4}),
+ warden:Object.freeze({reach:2.2,angle:99,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
+ doll:Object.freeze({reach:2,angle:82.5,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
+ blackout:Object.freeze({reach:2.1,angle:110,windup:.25,strike:.15,recovery:1.26,interruptedRecovery:1.4}),
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
 export const ATTACK_WALK_FACTOR=1;
@@ -34,10 +36,12 @@ export function beginAttack(g){
 }
 function recover(g,outcome="interrupted"){
  const r=attackRules(g);
- const duration=r.recovery*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
+ // Hit and miss cooldowns are 10% shorter; stun interruptions retain
+ // their existing independent recovery, and Bloodlust still stacks on misses.
+ const duration=(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
  // The authored ghost visual follow-through resumes at the exact contact point,
  // even if a survivor enters the arc late. No change to hit timing/rules.
- const strikeElapsed=(g.type==="warden"||g.type==="doll")&&outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
+ const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
  g.attack={phase:"recovery",outcome,remaining:duration,duration,...(strikeElapsed===undefined?{}:{strikeElapsed})};
  g.windup=0;g.victim=null;
 }

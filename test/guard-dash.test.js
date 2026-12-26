@@ -11,7 +11,7 @@ test("guard is a physical dash, consumes one use even on miss, never gets more t
  const g=setup(),p=g.players[0],h=g.ghost;
  assert.equal(guardUsesLeft(p),3);assert(guardDashReady(g,p));tick(g,1,{skill:true});
  assert(p.guardDash);assert.equal(h.stun,0);assert(p.z<-5);assert.equal(guardUsesLeft(p),2);
- tick(g,25);assert(h.stun>2.7&&h.stun<=3);assert(p.guardHit);assert(!p.guardDash);
+ tick(g,25);assert(h.stun>1.7&&h.stun<=2);assert(p.guardHit);assert(!p.guardDash);
  assert.equal(skillPresentation(p).remaining,2);
  for(let i=0;i<2;i++){
    h.stun=0;h.stunRest=0;p.recharge=0;Object.assign(p,{x:0,z:-5,yaw:Math.PI});tick(g,24,{yaw:Math.PI,skill:true});
@@ -29,5 +29,26 @@ test("guard dash stops at closed real door, and protected / invisible ghost does
   const world=setup(),q=world.players[0],k=world.ghost;
   if(type==="gold")k.goldTime=5;if(type==="cloak"){k.type="blackout";k.power=5;}if(type==="dash")k.dash={phase:"travel",remaining:1,yaw:0,travelled:0};
   tick(world,24,{skill:true});assert.equal(k.stun,0);assert(!q.guardHit);
+ }
+});
+
+test("actual ward and physical guard hit use their distinct base stun durations and multiplicative resistance",()=>{
+ for(const [type,perk,installed,multiplier] of [
+   ["warden",null,0,1], ["blackout",null,0,1], ["doll",null,0,.4],
+   ["doll","lightborn",1,.4], ["doll","lightborn",2,.32],
+ ]){
+  for(const kind of ["ward","guard"]){
+   const game=setup(),p=game.players[0],h=game.ghost;
+   Object.assign(h,{type,perk});game.installed=installed;
+   const full=multiplier*(kind==="ward"?3.5:2);
+   tick(game,1,{[kind==="ward"?"ward":"skill"]:true});
+   for(let n=0;n<25&&!h.stun;n++)tick(game,1);
+   assert(kind==="ward"?p.wardHit:p.guardHit, type+" "+perk+" "+kind);
+   assert(h.stun>=full-.025-1e-9&&h.stun<=full+1e-9, type+" "+kind+" "+h.stun);
+   const until=Math.ceil(h.stun/.025);
+   tick(game,until+1);
+   assert.equal(h.stun,0);
+   assert(h.stunRest>0,"one-second anti-chain immunity");
+  }
  }
 });

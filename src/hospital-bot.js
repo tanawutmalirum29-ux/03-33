@@ -12,6 +12,8 @@ import { asHunter,hunters } from "./hunters.js";
 import { isCloaked,dashProtected } from "./ghost-powers.js";
 import { goldProtected } from "./ghost-perks.js";
 import { canWard,RULES } from "./game.js";
+import { hospitalSupportAssignments,hospitalSupportUse,isHospitalSupport } from "./hospital-support.js";
+export { hospitalSupportSnapshot } from "./hospital-support.js";
 
 // Cache geometry and steering only on the host. Every edge and every shortcut
 // is tested with the same expanded obstacles as the moving actor.
@@ -231,11 +233,12 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     }
   }
   if(!goal||goal.kind==="panel"&&!hasFuse(p))return input;
+  if(isHospitalSupport(goal)&&!hunter&&!ally){const action=hospitalSupportUse(game,p,goal,input);if(action)return action;}
   const nearGoal=p.floor===goal.floor&&range(p,goal)<1.1&&sight(p,goal,game);
   if(nearGoal&&(goal.kind==="fuse"||goal.kind==="pickup")&&p.items.length>=CAPACITY){
     const spare=spareToDrop(p);if(spare)return {...input,drop:spare.id};
   }
-  if(!nearGoal&&!hunter&&!ally){
+  if(!nearGoal&&!hunter&&!ally&&!isHospitalSupport(goal)){
     const spare=nearbySupply(game,p,goal);
     if(spare){
       if(p.items.length<CAPACITY-1)goal={...spare,kind:"pickup"};
@@ -280,9 +283,9 @@ const taskCost=(p,q)=>range(p,q)+Math.abs(p.floor-q.floor)*24;
 export function hospitalBotAssignments(game){
   const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p));
   const sessions=Object.entries(game.questWork?.sessions||{});
-  const signature=[h.chapter,h.done.join(","),JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),game.installed,
+  const signature=[h.chapter,h.log.length,h.done.join(","),JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),game.installed,
     game.fuses.map(x=>Number(x.taken)).join(""),game.drops.filter(d=>d.item.type==="fuse").map(d=>d.item.id).join(","),
-    sessions.map(([slot,q])=>slot+":"+q.id).join("|"),entries.map(([slot,p])=>slot+":"+Number(hasFuse(p))+":"+String(p.rescuing??"")).join("|")].join(";");
+    sessions.map(([slot,q])=>slot+":"+q.id+":"+(game.questWork?.tasks?.[q.id]?.stage??0)).join("|"),entries.map(([slot,p])=>slot+":"+Number(hasFuse(p))+":"+String(p.rescuing??"")).join("|")].join(";");
   const old=assignmentCache.get(game);
   if(old&&old.signature===signature&&game.elapsedPlay-old.time<.5)return old.goals;
   const objectives=new Map(),goals=new Map(),taken=new Set();
@@ -306,6 +309,10 @@ export function hospitalBotAssignments(game){
     const own=objectives.get(slot)?.find(t=>taskKey(game,t)===q.id);
     if(own)assign(slot,own);else taken.add(q.id);
   }
+  // A real fuse in the belt is a critical dependency: reserve the powered
+  // panel for its closest carrier before any unrelated unstarted task.
+  const panels=entries.filter(([slot,p])=>!goals.has(slot)&&p.rescuing==null&&hasFuse(p)).flatMap(([slot,p])=>objectives.get(slot).filter(q=>q.kind==="panel").map(q=>({slot,q,cost:taskCost(p,q)}))).sort((a,b)=>a.cost-b.cost);
+  for(const {slot,q} of panels)if(assign(slot,q))break;
   // Existing safe reservations avoid changing directions at every step.
   // A rescuer temporarily releases unstarted work for another survivor.
   for(const [slot,p] of entries){
@@ -342,7 +349,7 @@ function idleHospitalGoal(game,slot,p,assignments){
 }
 export function hospitalBotInput(game,slot,p,dt=.025){
   if(game.questEnabled===true&&p.bot){
-    const assigned=hospitalBotAssignments(game),goal=assigned.get(String(slot))??idleHospitalGoal(game,slot,p,assigned);
+    const assigned=hospitalBotAssignments(game),support=hospitalSupportAssignments(game,assigned),goal=assigned.get(String(slot))??support.get(String(slot))??idleHospitalGoal(game,slot,p,assigned);
     return hospitalObjectiveInput(game,slot,p,goal,dt);
   }
   let tasks=currentTasks(game,p);

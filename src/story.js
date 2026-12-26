@@ -1,7 +1,4 @@
 import { hospitalMission,hospitalAction,hospitalInteract,hospitalCaseComplete } from "./hospital.js";
-import { questEnabled,questAttempt } from "./quest-work.js";
-import { repairSeconds } from "./survivor-perks.js";
-import { machineMultiplier } from "./ghost-perks.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
@@ -11,10 +8,10 @@ import { animate } from "./actor-motion.js";
 import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import { notes, stages } from "./narration.js";
 export { notes, stages, chapters } from "./narration.js";
-import { CONTROL_ROOM, atTerminal, watching, terminal, feeds } from "./cameras.js";
+import { CONTROL_ROOM, atTerminal, watching } from "./cameras.js";
 import { addItem, carrying, full, itemTypes, nearbyDrop, pickUpDrop } from "./inventory.js";
 import { recordSearched } from "./team-play.js";
-import { containerAt, locker, opened, storageFor, useStorage } from "./storage.js";
+import { containerAt, opened, storageFor, useStorage } from "./storage.js";
 import { bells, desk, distance, exit, panel, radio, roomsOn, sight } from "./floor.js";
 
 export const scenario = {
@@ -29,11 +26,6 @@ export const records = [201, 208];
 export const valves = [205, 212];
 const evidenceTypes = ["log", "film"];
 export const evidence = evidenceTypes.map((type) => itemTypes[type].name);
-export const DORM_MIN_WIN_SECONDS=377;
-export const dormExitWait=game=>questEnabled(game)?Math.max(0,DORM_MIN_WIN_SECONDS-(Number.isFinite(game.elapsedPlay)?game.elapsedPlay:0)):0;
-// Tie this round's lock code to the existing, shuffled bell evidence.
-// Never publish it to a survivor journal before the sequence is resolved.
-export const dormSafeCode=game=>game.order.map(n=>String(n%10)).join("");
 export const lowerStory = (game) => stages.indexOf(game.stage) >= stages.indexOf("evidence");
 export const fuseCount = (game) => game.fuses.filter((f) => f.taken).length;
 export const noteCount = (game) => game.notes.filter(Boolean).length;
@@ -136,10 +128,7 @@ export function mission(game, actor) {
     case "water": return { title: "06  วาล์วน้ำ " + game.water.filter(Boolean).length + " / 2",
       hint: game.investigation?"เปิดตามลำดับแรงดันจากบันทึก": "หมุนวาล์ว " + valves.filter((n, i) => !game.water[i]).join(" และ "), target: "valves" };
     case "pump": return { title: "06  จ่ายน้ำ", hint: "เปิดปั๊มที่ทางเชื่อมเหนือ", target: "panel" };
-    case "exit": {
-      const wait=Math.ceil(dormExitWait(game));
-      return { title: "07  ทางหนีไฟ", hint: "ประตูดาว · ใต้ปีก B ชั้น 2"+(wait?" · รอระบบปลดล็อก "+wait+" วิ":""), target: "exit" };
-    }
+    case "exit": return { title: "07  ทางหนีไฟ", hint: "ประตูดาว · ใต้ปีก B ชั้น 2", target: "exit" };
   }
 }
 
@@ -158,7 +147,7 @@ export function ending(game) {
 export function actionAt(game, player) {
   if (player.eliminated||player.downed||player.transit) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
-  if (player.hospitalHide&&player.hospitalHide.phase!=="hidden")return {kind:"busy",text:player.hospitalHide.phase==="enter"?"กำลังซ่อนตัว":"กำลังออกจากที่ซ่อน"};
+  if(player.hospitalHide&&player.hospitalHide.phase!=="hidden")return {kind:"busy",text:player.hospitalHide.phase==="enter"?"กำลังซ่อนตัว":"กำลังออกจากที่ซ่อน"};
   if (player.hidden) return { kind: "leave", text: game.hospital?"ออกจากที่ซ่อน":"ออกจากตู้" };
   let action = rescueAction(game,player) || (game.hospital ? hospitalAction(game,player) : roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player));
   if(archiveRequired(game)&&action?.kind==="bell")action={kind:"locked",text:"ดูภาพย้อนหลังห้อง 210 ให้ครบก่อน"};
@@ -178,7 +167,7 @@ export function actionAt(game, player) {
 export function actionButtonLabel(game, action, wardReady = false) {
   if (wardReady) return "ใช้ยันต์";
   if (!action) return "ใช้";
-  if(action.verb)return action.verb;
+  if(game.hospital&&action.verb)return action.verb;
   if(action.kind==="rescue")return "ช่วย";
   if(action.kind==="roomDoor"||action.kind==="roomLight")return action.verb;
   if (action.kind === "toggle")
@@ -222,15 +211,11 @@ function sceneryAction(game, player) {
   if (!lower && near(panel) && stage === "search") {
     const items = player.items.filter((i) => i.type === "fuse");
     if (!items.length) return locked("ติดตั้งฟิวส์แล้ว " + game.installed + " / " + FUSE_TOTAL + " · ใส่ทีละชิ้นได้");
-    // The active round installs exactly one physical fuse per checkpoint.
-    const installing=questEnabled(game)?items.slice(0,1):items;
-    return { kind: "panel", items:installing, text: "ใส่ฟิวส์ " + installing.length + " ชิ้น" };
+    return { kind: "panel", items, text: "ใส่ฟิวส์ " + items.length + " ชิ้น" };
   }
   if (!lower && near(radio) && !lowerStory(game))
     return stage === "radio" ? requireItem("radio", "tape", "เปิดเทปเสียงตามสาย") : locked("เครื่องกระจายเสียงต้องใช้เทป");
-  if (near(exit)) return stage === "exit" ?
-    dormExitWait(game)>0?locked("ประตูดาวกำลังปลดล็อก · อีก "+Math.ceil(dormExitWait(game))+" วิ"):{kind:"escape",text:"เปิดประตูหนีไฟ"} :
-    locked("ประตูร้อนจัด ต้องเปิดปั๊มดับเพลิง");
+  if (near(exit)) return stage === "exit" ? { kind: "escape", text: "เปิดประตูหนีไฟ" } : locked("ประตูร้อนจัด ต้องเปิดปั๊มดับเพลิง");
   const container = containerAt(game, player);
   if (!container || container.kind) return container;
   const { number, type, index } = container;
@@ -293,73 +278,12 @@ function sceneryAction(game, player) {
   return { kind: "toggle", type, number, text: open ? "ปิด" + name + " · " + hint : "เปิด" + name };
 }
 
-// The host reconstructs a mission's ID, anchor, and prerequisites from the
-// ordinary nearby interaction; never accept a client-supplied target/code.
-// Utility drawers, doors, switches, hiding, healing and free equipment remain
-// immediate interactions. Mission cargo recovered from a drop is still
-// handled immediately so disconnections can't strand an otherwise valid item.
-export function dormQuestSpec(game,player,a){
-  if(!a||!questEnabled(game)||game.hospital)return null;
-  const world=(q,floor=player.floor)=>({floor,x:q.x,z:q.z});
-  const storage=number=>world(storageFor(number)==="cupboards"?locker(number):desk(number),Math.floor(number/100));
-  const room=number=>world(desk(number),Math.floor(number/100));
-  const spec=(id,type,title,seconds,pos,more={})=>({id:"dorm:"+id,type,title,seconds,...pos,...more});
-  const itemId=a.items?.map(i=>i.id).join("-");
-  switch(a.kind){
-    case "fuse":{
-      const number=game.fuses[a.i].room;
-      return spec("find-fuse:"+number,"pickup","ตรวจฟิวส์ห้อง "+number,4,storage(number),{hint:"ตรวจหน้าสัมผัสแล้วเก็บฟิวส์ที่ใช้ได้"});
-    }
-    case "panel":
-      return spec("panel:"+game.installed,"fuse","ติดตั้งฟิวส์ "+(game.installed+1)+" / "+FUSE_TOTAL,repairSeconds(player,14*machineMultiplier(game.ghost)),world(panel,3),{baseSeconds:14,hint:"ใส่ฟิวส์ทีละตัว ปลดไฟฉุกเฉินก่อนต่อวงจร"});
-    case "clue":
-      return spec("clue:"+a.clue.stage+":"+a.clue.index+":"+a.clue.room,"documents",a.clue.title,5.5,storage(a.clue.room),{hint:"เทียบเอกสารของห้อง "+a.clue.room+" เพื่อค้นเบาะแส"});
-    case "note":
-      return spec("note:"+a.i,"documents","บันทึกของเมย์ หน้าที่ "+(a.i+1),3.5,storage(a.number),{hint:"ตรวจข้อความที่ยังหลงเหลือ"});
-    case "camera":
-      return archiveRequired(game)&&!game.dormArchivePrepared?spec("archive-terminal","cctv","กู้ภาพย้อนหลังห้อง 210",12,world(terminal,2),{hint:"ปรับจอเก่าให้เห็นภาพชัดก่อนเปิดดูทั้งสามช่วง",cameraIndices:feeds.map((_,i)=>i)}):null;
-    case "bell":{
-      // Two layers: identify the physical bell from evidence, then operate
-      // its sequence. A mistaken physical order still resets the story rung.
-      const names=["กริ่งซ้าย","กริ่งกลาง","กริ่งขวา"];
-      const sequence=game.order.map(n=>names[bells.indexOf(n)]);
-      return spec("bell:"+game.mistakes+":"+game.rung+":"+a.room,"bell","สัญญาณกริ่งห้อง "+a.room,7,room(a.room),{sequence,hint:"ใช้ลำดับกริ่งตามหลักฐานที่เก็บได้"});
-    }
-    case "key":
-      return spec("key:"+game.keyRoom,"safe","ปลดรหัสตู้เก็บกุญแจ",13,storage(game.keyRoom),{code:dormSafeCode(game),hint:"เลขท้ายของห้องกริ่งสามห้องตามลำดับในสมุดบันทึก"});
-    case "case":
-      return spec("case:"+itemId,"mechanism","ไขกล่องเทปของเมย์ ห้อง 312",8,room(312),{hint:"กุญแจที่เก็บมาใช้กับกลไกกล่องนี้"});
-    case "radio":
-      return spec("radio:"+itemId,"radio","ปรับเครื่องเสียงตามสาย",12,world(radio,3),{hint:"ตั้งช่องเสียงเพื่อเปิดเทปของเมย์"});
-    case "collect":{
-      const n=game.evidenceRooms[a.i];
-      return spec("evidence:"+a.i+":"+n,a.i===0?"documents":"pickup","ตรวจ"+evidence[a.i]+" ห้อง "+n,7,storage(n),{hint:"ยืนยันหลักฐานก่อนนำไปส่งแฟกซ์"});
-    }
-    case "fax":
-      return spec("fax:"+itemId,"computer","ส่งหลักฐานทางแฟกซ์",12,world(radio,2),{hint:"เลือกข้อมูลที่ตรวจแล้วและส่งถึงหน่วยดับเพลิง"});
-    case "water":{
-      const n=valves[a.i];
-      return spec("valve:"+n,"valve","ปรับวาล์วน้ำห้อง "+n,10,room(n),{hint:"ปรับแรงดันก่อนเปิดวาล์ว"});
-    }
-    case "pump":
-      return spec("pump","generator","เดินปั๊มดับเพลิง",14,world(panel,2),{hint:"ตรวจไฟและรักษาแรงดันให้น้ำเริ่มไหล"});
-    case "escape":
-      return spec("star-exit","mechanism","ปลดกลอนประตูดาว",9,world(exit,2),{hint:"น้ำหล่อเย็นแล้ว ปลดกลอนสุดท้าย"});
-  }
-  return null;
-}
-
 export function interact(game, player, request = true) {
   const action = actionAt(game, player);
   // A late pickup request cannot take another object or trigger a nearby door.
   if(!action||action.kind==="locked")return;
-  if(game.hospital&&!['rescue','pickup'].includes(action.kind))return hospitalInteract(game,player,action,request)?action:null;
-  const spec=dormQuestSpec(game,player,action);
-  if(spec){
-    if(!questAttempt(game,player,spec,request))return;
-  }else if(request!==true&&request!==action.id)return;
-  // Commit the ordinary action only after the final host-validated
-  // checkpoint. A legacy true tap cannot consume the item or mark a clue.
+  if(game.hospital&&!["rescue","pickup"].includes(action.kind))return hospitalInteract(game,player,action,request)?action:null;
+  if(request!==true&&request!==action.id)return;
   animate(player,action.kind);
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {
@@ -373,10 +297,6 @@ export function interact(game, player, request = true) {
       if(!useRoomDoor(game,player))return;
       break;
     case "camera":
-      // Powering up/recovering the shared archive is permanent; the actual
-      // footage still has to be watched. A teammate may reopen the terminal
-      // without repeating the prep after an interrupted viewing session.
-      if(spec?.id==="dorm:archive-terminal")game.dormArchivePrepared=true;
       player.camera = 0;
       player.light = false;
       break;
@@ -450,7 +370,6 @@ export function interact(game, player, request = true) {
       game.stage = "evidence";
       break;
     case "escape":
-      if(dormExitWait(game)>0)return;
       game.result = "won";
   }
   return action;

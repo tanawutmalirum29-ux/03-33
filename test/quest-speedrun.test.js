@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,removePlayer,stateFor} from "../src/game.js";
-import {caseTotal,caseChapter,chapters,currentTasks,availableCaseTasks,hospitalCaseComplete,hospitalEscapePlans,hospitalQuestSpecs} from "../src/hospital.js";
+import {caseTotal,caseChapter,chapters,currentTasks,availableCaseTasks,hospitalCaseComplete,hospitalEscapePlans,hospitalQuestSpecs,hospitalDependencyTasks} from "../src/hospital.js";
 import {questBotRequest,questView} from "../src/quest-work.js";
 import {exit} from "../src/floor.js";
 import {actionAt} from "../src/story.js";
@@ -37,19 +37,17 @@ test("hospital authored counts 22..64, graph has distinct real station IDs, no e
   assert.equal(new Set(specs.map(s=>s.id)).size,specs.length);
   assert(mains.every(s=>Number.isFinite(s.x)&&Number.isFinite(s.z)&&Number.isFinite(s.floor)&&s.seconds>0));
   assert(new Set(mains.map(s=>s.floor)).size>=3);
-  assert(currentTasks(g).length<=Math.max(2,n));
-  // Isolated authored graph projection for each chapter (not a round
-  // completion): unfilled chapters expose only their allowed task batch.
-  for(let chapter=0;chapter<chapters.length;chapter++){
-   const graph={...g.hospital,chapter,done:[]};
+  assert(currentTasks(g).length>=n);
+  // Isolated graph projection: every available task is unlocked by its
+  // actual prerequisite log, not a mutable chapter number.
+  const graph={...g.hospital,log:[],chapter:0,done:[]},nodes=hospitalDependencyTasks(graph),done=new Set();
+  for(let k=0;k<nodes.length;k++){
    const open=availableCaseTasks(graph);
-   assert(open.length>0&&open.length<=Math.max(2,n));
-   assert(open.every(t=>caseChapter(graph,chapter).includes(t)));
-   if(chapter===5){
-    const bells=open.filter(t=>chapters[chapter].includes(t));
-    assert.equal(bells.length,1);
-    assert.equal(bells[0],chapters[chapter][graph.order[0]]);
-   }
+   const ready=nodes.filter(q=>!done.has(q.id)&&q.requires.every(id=>done.has(id)));
+   assert(ready.length>0);
+   assert(open.every(t=>ready.some(q=>q.task===t)||t.kind==="panel"&&graph.log.some(([c,i])=>c===1&&i<2)));
+   const bells=open.filter(t=>t.questType==="bell");assert(bells.length<=1);
+   const chosen=ready[0];done.add(chosen.id);graph.log.push([chosen.chapter,chosen.index]);
   }
   for(const plan of hospitalEscapePlans(g.hospital)){
    place(g.players[0],plan.exit);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame } from "../src/game.js";
 import { attackGuide } from "../src/attack-guide.js";
-import { attackRules,attackTarget,beginAttack } from "../src/ghost-combat.js";
+import { attackRules,attackTarget,beginAttack,tickAttack } from "../src/ghost-combat.js";
 import { useRoomDoor } from "../src/room-door.js";
 function world(type="warden"){
  const g=newGame([0,1],{ghostSlot:1,ghostType:type});
@@ -28,4 +28,27 @@ test("closed doorway blocks both damage targeting and survivor range warning; hi
  Object.assign(p,{x:-2.5,z:-9,floor:3,yaw:-Math.PI/2,pitch:0});Object.assign(h,{x:-1.3,z:-9,floor:3,yaw:-Math.PI/2});
  assert(useRoomDoor(g,p));assert(!attackTarget(g,h.yaw));assert(beginAttack(h));assert(!attackGuide(g,p,false,0));
  const a=world("blackout");a.ghost.power=6;assert(!attackGuide(a,a.players[0],false,0));assert(attackGuide(a,a.ghost,true,0));assert(beginAttack(a.ghost));assert(attackGuide(a,a.players[0],false,0));
+});
+
+test("v0.11.54 authored ranges retain the wider arc at impact and in the aim preview",()=>{
+ const old={warden:[1.9,90,2.2],doll:[1.7,75,2],blackout:[1.6,100,2.1]};
+ for(const [kind,[oldReach,oldArc,newReach]] of Object.entries(old)){
+  const fresh=()=>{const g=world(kind);g.players[0].shield=0;return g;};
+  const g=fresh(),r=attackRules(g.ghost);
+  assert.equal(r.reach,newReach);
+  assert(Math.abs(r.angle-oldArc*1.1)<1e-9);
+  g.players[0].z=g.ghost.z+(oldReach+r.reach)/2;
+  assert(attackGuide(g,g.ghost,true,0).hit,kind+" newly reachable");
+  assert(beginAttack(g.ghost));assert(tickAttack(g,r.windup),kind+" actual hit in expanded reach");
+  const outside=fresh();outside.players[0].z=outside.ghost.z+r.reach+.02;
+  assert(!attackGuide(outside,outside.ghost,true,0).hit);
+  assert(beginAttack(outside.ghost));assert(!tickAttack(outside,r.windup+r.strike+.01));
+  assert.equal(outside.ghost.attack.outcome,"miss");
+  for(const [angle,allowed] of [[(oldArc+r.angle)/4,true],[r.angle/2+.2,false]]){
+   const a=fresh(),theta=angle*Math.PI/180,p=a.players[0],h=a.ghost;
+   p.x=h.x+Math.sin(theta);p.z=h.z+Math.cos(theta);
+   assert.equal(attackGuide(a,h,true,0).hit,allowed,kind+" at "+angle);
+   assert(beginAttack(h));assert.equal(!!tickAttack(a,r.windup+r.strike+.01),allowed);
+  }
+ }
 });

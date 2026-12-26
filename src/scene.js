@@ -17,8 +17,10 @@ import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman, firstPersonQuestArms } from "./human-models.js";
-import { questPresentation, sampleQuestMotion } from "./quest-motion.js";
+import { questPresentation, sampleQuestMotion, hospitalBoardingPose, helicopterLanding } from "./quest-motion.js";
 import { dollAtlas } from "./doll-atlas.js";
+import { createVeilFX } from "./blackout-veil.js";
+import { blackoutMaterials } from "./blackout-weave.js";
 import { makeGhostModel, poseGhost } from "./ghost-models.js";
 import { visualHuman } from "./actor-motion.js";
 import { powerLevel } from "./power.js";
@@ -39,6 +41,7 @@ import { closetThreat } from "./storage.js";
 import { buildProps } from "./props.js";
 import { drawSignText } from "./sign-text.js";
 import { createViewportSync } from "./viewport.js";
+import { chooseTitleGhost, titleGhostPortrait } from "./title-ghost.js";
 
 const PI = Math.PI;
 const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d, 0xb893f9,0xdef69b,0xdb93d9,0x8ee6d0];
@@ -76,6 +79,7 @@ function builder(group, materials) {
 }
 
 export function createScene(canvas) {
+  const titleGhost=chooseTitleGhost(), titlePortrait=titleGhostPortrait(titleGhost);
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
   const scene = new T.Scene();
   scene.background = new T.Color(0x101d1e);
@@ -266,7 +270,13 @@ export function createScene(canvas) {
   scene.add(ghost);
   const variants = new Map();
   // Allocate the nurse atlas once, only if this scene needs her.
+  let blackoutMats,veilFX;
   function ghostModel(type){
+    if(type==="blackout"){
+      blackoutMats??=blackoutMaterials(u,tex.plain);
+      veilFX??=createVeilFX(scene,camera,blackoutMats);
+      return makeGhostModel(blackoutMats,type);
+    }
     if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
     return makeGhostModel(materials,type);
   }
@@ -362,7 +372,8 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();attackGuideVisual.hide();partnerGuide.hide();
+    nameTags.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(transitScene)transitScene.cab.visible=false;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -397,6 +408,30 @@ export function createScene(canvas) {
     if (filming) {
       stage.reset();
       filming = false;
+    }
+    // Post-result presentation only. The host has already committed and
+    // broadcast victory; no cinematic actor position enters simulation.
+    const boardingSlot=game?.hospital?.escapedBy,boardingActor=game?.players?.[boardingSlot];
+    const boarding=game?.result==="won"&&game.hospital?.escapedRoute===3&&Number.isFinite(view.hospitalBoarding)?
+      hospitalBoardingPose(boardingActor,view.hospitalBoarding):null;
+    if(boarding){
+      for(const obj of [...friends,...memory])if(obj)obj.visible=false;
+      ghost.visible=wardGlow.visible=goldGlow.visible=spirit.visible=false;
+      vision.update(null);canvas.classList.remove("blind","surveillance");
+      scene.background.setHex(0x182d43);
+      const at={floor:ROOF,x:helicopterLanding.x,z:helicopterLanding.z};
+      showFloor(at,game,t,false,{action:"boarding"});
+      u.lamp.value=.55;u.power.value=1;u.restored.value=2;u.exposure.value=(view.exposure||1)*1.20;
+      const y=elevation(ROOF),obj=friendAt(Number(boardingSlot),boardingActor.job);
+      if(obj){
+        firstPersonQuestArms(obj,false);vision.appearance(obj,null);obj.visible=boarding.visible;
+        obj.position.set(boarding.x,y+boarding.y,boarding.z);obj.rotation.y=boarding.yaw;
+        detailLevel(obj,3);poseHuman(obj,{...visualHuman(boardingActor),questPose:null,moving:boarding.moving,crouch:boarding.crouch,fear:0},dt,t);
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
+      }
+      camera.position.set(helicopterLanding.x+5.8,y+2.4,helicopterLanding.z+5.3);
+      camera.lookAt(helicopterLanding.x+.65,y+1.21,helicopterLanding.z);
+      renderer.render(scene,camera);return true;
     }
     const g = game?.ghost;
     const hunting = g?.slot === me;
@@ -568,7 +603,7 @@ export function createScene(canvas) {
       camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect-workEyeDrop, self.z);
       camera.rotation.set(view.pitch-.25*inspect, view.yaw, 0, "YXZ");
     } else {
-      workEyeDrop=0;camera.position.set(0.16, 1.27, 1.09);
+      workEyeDrop=0;camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
       // still uses exactly the same rig and animation as the active round.
       u.menuKey.value.set(.93,2.05,-.22,.92);
@@ -587,7 +622,10 @@ export function createScene(canvas) {
       spirit.position.set((1 - approach) * 0.53, -0.055 + Math.sin(t * 2) * 0.009, -0.67 + 0.31 * approach);
       spirit.rotation.set(-0.14, -0.33 * (1 - approach), 0.26 * Math.sin(t * 1.5));
     }
-    const model = selectGhost(g?.type || "warden");
+    const model = selectGhost(g?.type || titleGhost);
+    // This is purely a local render setting. Never reduce smoke for another
+    // observer, nor carry the owner opacity into a menu or lobby portrait.
+    if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=Number(!!(g?.type==="blackout"&&hunting&&self&&!spectating&&!feed));
     let masked=false;
     if(spectating){
       ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&together(self,g);
@@ -598,8 +636,9 @@ export function createScene(canvas) {
       ghost.visible = true;
       vision.appearance(ghost, null);
     }
-    ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
-    ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? 2.02),0);
+    ghost.position.set(g?.x ?? titlePortrait.x, g ? height(g) : 0, g?.z ?? titlePortrait.z);
+    ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
+    veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
     const shadowAt=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHint(game,self):null;
     if(shadowAt){
       // Maximum ~18% darkening at the centre, fading smoothly near the
@@ -618,8 +657,8 @@ export function createScene(canvas) {
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim,game) ?
-        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? -1.26 : 0;
-      poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.37},dt,t);
+        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? titlePortrait.lookYaw : 0;
+      poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
@@ -747,7 +786,8 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    ghost.visible=false;
+    ghost.visible=false;veilFX?.hide();
+    if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;

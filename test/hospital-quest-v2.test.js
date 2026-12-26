@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,removePlayer,stateFor} from "../src/game.js";
 import {actionAt} from "../src/story.js";
-import {taskTotal,caseTotal,caseChapter,chapters,currentTasks,hospitalQuestSpecs,hospitalQuestOverview,hospitalCaseComplete,hospitalEscapePlans,escapeTasks,escapeClockWait,MINIMUM_ESCAPE_SECONDS,hospitalTaskId} from "../src/hospital.js";
+import {taskTotal,caseTotal,caseChapter,chapters,currentTasks,hospitalQuestSpecs,hospitalQuestOverview,hospitalCaseComplete,hospitalEscapePlans,escapeTasks,escapeClockWait,MINIMUM_ESCAPE_SECONDS,hospitalTaskId,hospitalDependencyTasks} from "../src/hospital.js";
 import {questBotRequest,questView,validQuestSpec} from "../src/quest-work.js";
 import {hospitalClear} from "../src/hospital-plan.js";
+import {completePrereqFixture} from "./hospital-case-fixture.js";
 import {hospitalObjectiveInput} from "../src/hospital-bot.js";
 
 const dt=.05;
@@ -29,15 +30,16 @@ test("hospital has exactly 22 + six story-relevant extras for each initial survi
   assert.equal(new Set(specs.map(x=>x.id)).size,specs.length);
   assert.ok(specs.every(q=>validQuestSpec(q)&&hospitalClear(q.x,q.z,q.floor,g)));
   assert.ok(routes.every(q=>q.status==="locked"));
-  assert.ok(story.filter(q=>q.status==="open").length<=Math.max(2,n));
+  assert.ok(story.filter(q=>q.status==="open").length>=n);
+  assert.equal(Object.keys(g.questWork?.sessions||{}).length,0);
   assert.equal(hospitalQuestOverview(g).length,total+20);
   if(n>1){removePlayer(g,n-1);assert.equal(caseTotal(h),total);assert.equal(h.parallelLimit,Math.max(2,n));}
  }
 });
 test("two actual survivors work at independent physical stations concurrently; a locked future station cannot start",()=>{
  const g=game(2),h=g.hospital,a=g.players[0],b=g.players[1],tasks=currentTasks(g,a);
- assert.equal(tasks.length,2);
- const future=caseChapter(h,0)[2];assert.ok(future);put(b,future);
+ assert.ok(tasks.length>=2);
+ const future=caseChapter(h,3)[1];assert.ok(future);put(b,future);
  step(g,{1:neutral(true)},dt);assert.equal(questView(g,b),null);
  put(a,tasks[0]);put(b,tasks[1]);step(g,{0:neutral(true),1:neutral(true)},dt);
  assert.ok(questView(g,a)&&questView(g,b));
@@ -78,11 +80,12 @@ test("quest-mode full main case and all four unique exits, with real host checkp
  }
 });
 test("one completed bed checkpoint persists after the wrong next physical station",()=>{
- const g=game(),h=g.hospital,p=g.players[0];h.chapter=5;g.installed=2;
- const first=currentTasks(g,p)[0];solveAt(g,p,first);assert.equal(h.done.length,1);
- const wrong=chapters[5].find(t=>!h.done.includes(chapters[5].indexOf(t))&&t!==currentTasks(g,p)[0]);put(p,wrong);
+ const g=game(),h=g.hospital,p=g.players[0];g.installed=2;
+ const first=chapters[5][h.order[0]],n=hospitalDependencyTasks(h).find(q=>q.task===first);completePrereqFixture(h,n.requires);
+ const before=h.log.length;solveAt(g,p,first);assert(h.log.some(([c,i])=>c===5&&i===h.order[0]));
+ const wrong=chapters[5][h.order[2]];put(p,wrong);
  step(g,{0:neutral(true)},dt);
- assert.equal(questView(g,p),null);assert.equal(h.done.length,1);assert.equal(h.log.length,1);
+ assert.equal(questView(g,p),null);assert.equal(h.log.length,before+1);
 });
 test("hospital bot rescue assigns a single nearby helper while other survivors continue work",async()=>{
  const {hospitalRescueAssignment}=await import("../src/hospital-bot.js");
@@ -101,7 +104,8 @@ test("fuse search rooms vary once per quest round and stay authoritative across 
  const a=game(),b=game();initHospital(a,()=>0);initHospital(b,()=>.999);
  assert.notDeepEqual(a.hospital.fuseRooms,b.hospital.fuseRooms);
  for(const g of [a,b]){
-  const h=g.hospital,p=g.players[0];h.chapter=1;
+  const h=g.hospital,p=g.players[0];
+  solveAt(g,p,chapters[0][0]);solveAt(g,p,chapters[0][1]);
   const choices=caseChapter(h,1).filter(t=>t.kind==="fuse");
   assert.deepEqual(choices.map(q=>q.id),h.fuseRooms);
   assert.ok(choices.every(q=>hospitalClear(q.x,q.z,q.floor,g)));
@@ -118,7 +122,8 @@ test("ordered ward calls require a collision-clear approach at real bedside head
  const {hospitalPlans,F2}=await import("../src/hospital-plan.js");
  const {sight,hospitalPassable}=await import("../src/floor.js");
  const {questPresentation}=await import("../src/quest-motion.js");
- const g=game(),h=g.hospital,p=g.players[0];h.chapter=5;g.installed=2;
+ const g=game(),h=g.hospital,p=g.players[0];g.installed=2;
+ const firstBell=hospitalDependencyTasks(h).find(q=>q.task===chapters[5][h.order[0]]);completePrereqFixture(h,firstBell.requires);
  const tasks=chapters[5],specs=hospitalQuestSpecs(g).filter(q=>q.chapter===5&&q.type==="bell");
  for(const [i,t] of tasks.entries()){
   const room=hospitalPlans[F2].rooms[t.id],bell=room.bedsideBell;
@@ -136,13 +141,13 @@ test("ordered ward calls require a collision-clear approach at real bedside head
   delete p.questPose;
   assert.ok(Math.hypot(room.station.x-t.x,room.station.z-t.z)>.65);
  }
- const first=currentTasks(g,p)[0],room=hospitalPlans[F2].rooms[first.id];
+ const first=tasks[h.order[0]],room=hospitalPlans[F2].rooms[first.id];
  put(p,room.station);step(g,{0:neutral(true)},dt);assert.equal(questView(g,p),null);
- solveAt(g,p,first);assert.equal(h.done.length,1);
- const wrong=tasks.find(t=>t!==first&&t!==currentTasks(g,p)[0]);
- put(p,wrong);step(g,{0:neutral(true)},dt);assert.equal(questView(g,p),null);assert.equal(h.done.length,1);
- for(let i=0;i<2;i++)solveAt(g,p,currentTasks(g,p)[0]);
- assert.equal(h.chapter,6);
+ const before=h.log.length;solveAt(g,p,first);assert.equal(h.log.length,before+1);
+ const wrong=tasks[h.order[2]];
+ put(p,wrong);step(g,{0:neutral(true)},dt);assert.equal(questView(g,p),null);assert.equal(h.log.length,before+1);
+ for(let i=1;i<3;i++)solveAt(g,p,tasks[h.order[i]]);
+ assert.deepEqual(h.log.filter(([c,i])=>c===5&&i<3).map(([,i])=>i),h.order);
 });
 test("emergency route physically clears and secures the existing west trolley only after active route work",async()=>{
  const {hospitalPlans,F1,devicePose}=await import("../src/hospital-plan.js");
@@ -249,11 +254,13 @@ test("cumulative six-task additions distribute work over distinct chapters; eigh
    // Work before power is physical or recorded/offline; no live computer/CCTV at unpowered stations.
    assert.ok(caseChapter(h,0).filter(q=>q.questType==="cctv").every(q=>q.name!=="CCTV"));
    assert.ok(caseChapter(h,1).every(q=>!["computer","cctv","radio"].includes(q.questType)));
-   h.chapter=2;g.installed=0;
+   g.installed=0;
    const early=currentTasks(g,g.players[0]);
-   assert.ok(early.length>=4&&early.every(q=>!["computer","cctv","radio"].includes(q.questType)));
-   h.chapter=5;const bells=currentTasks(g,g.players[0]);assert.equal(bells.filter(q=>q.questType==="bell").length,1);
-   assert.equal(bells.length,5);
+   assert.ok(early.length>=8&&early.every(q=>q===chapters[0][1]||!["computer","cctv","radio"].includes(q.questType)));
+   const first=hospitalDependencyTasks(h).find(q=>q.task===chapters[5][h.order[0]]);
+   completePrereqFixture(h,first.requires);g.installed=2;
+   const bells=currentTasks(g,g.players[0]);assert.equal(bells.filter(q=>q.questType==="bell").length,1);
+   assert(bells.includes(chapters[5][h.order[0]]));
   }
   previous=counts;
  }
@@ -261,8 +268,8 @@ test("cumulative six-task additions distribute work over distinct chapters; eigh
 test("eight native hospital bots reserve eight distinct chapter jobs before pulse ownership",async()=>{
  const {hospitalBotAssignments}=await import("../src/hospital-bot.js");
  const slots=Array.from({length:8},(_,i)=>i),g=newGame(slots,{map:"hospital",questEnabled:true,ghostSlot:8,botSlots:slots});
- const h=g.hospital;h.chapter=3;g.installed=2;
- const tasks=currentTasks(g,g.players[0]);assert.equal(tasks.length,8);
+ const h=g.hospital;
+ const tasks=currentTasks(g,g.players[0]);assert.ok(tasks.length>=8);
  // Actors begin next to distinct actual stations; the allocator must
  // match nearest eligible work without duplicated unclaimed assignments.
  for(const [i,p] of Object.values(g.players).entries())put(p,tasks[i]);

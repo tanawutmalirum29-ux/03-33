@@ -2,6 +2,7 @@
 // questWork. Project questView for that recipient, never the private store.
 import { sight } from "./floor.js";
 import { emitNoise } from "./hearing.js";
+import { newDeviceControl,deviceView,applyDeviceControl,deviceBotIntent } from "./hospital-quest-control.js";
 
 export const QUEST_TYPES=Object.freeze(["fuse","wires","bell","cctv","documents","safe","generator","radio","valve","computer","move","mechanism","flare","pickup"]);
 export const QUEST_MIN_STEP_SECONDS=.35;
@@ -52,7 +53,30 @@ function codeFor(spec){return /^\d{2,6}$/.test(spec.code??"")?String(spec.code):
 function keypad(code,action){
   return [...code].map((digit,i)=>checkpoint(action,"รหัสจากบันทึก "+[...code].join(" ")+" · หลักที่ "+(i+1)+": ",numbers,numbers[Number(digit)],"keypad"));
 }
-function makePuzzle(spec){
+// Roster-tier extras add independent checks of the same physical device;
+// total authored active duration still comes from spec.seconds.
+function tierChecks(s){
+ const tier=Number.isInteger(s.verificationTier)?Math.max(0,Math.min(2,s.verificationTier)):0;
+ if(!tier)return [];
+ const rows={
+  fuse:[["ตรวจขั้ววงจรสำรอง","ป้ายแรงดันวงจรสำรอง: ",voltage,"pressure"],["ยืนยันฝาป้องกันไฟลัดวงจร","ป้ายฝาครอบสำรอง: ",covers,"drawer"]],
+  wires:[["ตรวจสายดินแยกจากสายจ่ายไฟ","เครื่องหมายสายดิน: ",colors,"wire"],["ทดสอบฉนวนก่อนจ่ายไฟ","ค่าฉนวนตามใบตรวจ: ",levels,"pressure"]],
+  bell:[["ตรวจช่องสัญญาณสำรองของเตียง","ป้ายวงจรเรียกสำรอง: ",channels,"switch"],["ยืนยันทะเบียนเตียงจากจอ","หมายเลขทะเบียนเตียง: ",recordIds,"file"]],
+  cctv:[["ตรวจเวลาเฟรมสำรองกับใบรับตัว","เวลาภาพสำรอง: ",stamps,"stamp"],["บันทึกหมายเลขหลักฐานแยกชุด","หมายเลขภาพจากทะเบียน: ",recordIds,"file"]],
+  documents:[["เปิดแฟ้มอ้างอิงชุดที่สอง","รหัสแฟ้มอ้างอิง: ",files,"file"],["ตรวจหมายเลขผู้ป่วยชุดอ้างอิง","เลขทะเบียนอ้างอิง: ",recordIds,"keypad"]],
+  safe:[["ตรวจตราประจำตู้กับทะเบียนกุญแจ","ตราประจำตู้: ",seals,"stamp"],["ทดสอบคันล็อกสำรองก่อนหยิบ","คันล็อกสำรอง: ",levers,"lever"]],
+  generator:[["ทดสอบแรงดันโหลดสำรอง","แรงดันตามป้ายโหลด: ",voltage,"pressure"],["สับวงจรจ่ายไฟสำรองแยกชุด","วงจรสำรอง: ",switches,"switch"]],
+  radio:[["ทดสอบคลื่นสำรองก่อนส่งข้อมูล","คลื่นสำรองที่ระบุ: ",frequencies,"frequency"],["ตรวจช่องรายงานสำรอง","เลขช่องรายงานสำรอง: ",channels,"switch"]],
+  valve:[["ตรวจแรงดันหลังวาล์วอีกจุด","ค่าลงทะเบียนปลายท่อ: ",pressure,"pressure"],["ทดสอบคันล็อกทางน้ำสำรอง","คันล็อกปลายท่อ: ",levers,"lever"]],
+  computer:[["ตรวจทะเบียนผลลัพธ์ชุดสำรอง","เลขรายการสำรอง: ",recordIds,"keypad"],["ยืนยันส่งผลลัพธ์ผ่านพอร์ตสำรอง","ช่องส่งข้อมูลสำรอง: ",channels,"switch"]],
+  move:[["ตรวจแนวล้ออีกด้านก่อนล็อก","แนวล้อสำรอง: ",angles,"direction"],["ล็อกสลักนิรภัยล้ออีกด้าน","สลักนิรภัย: ",levers,"lever"]],
+  mechanism:[["ทดสอบแนวลูกเบี้ยวสำรอง","แนวกลไกสำรอง: ",angles,"direction"],["ล็อกคันกลไกนิรภัยชุดที่สอง","คันนิรภัย: ",levers,"lever"]],
+  flare:[["ตรวจเลขล็อตลูกสัญญาณสำรอง","เลขล็อต: ",recordIds,"file"],["ยืนยันช่องสัญญาณฉุกเฉินสำรอง","ช่องสัญญาณฉุกเฉิน: ",channels,"switch"]],
+  pickup:[["ตรวจทะเบียนชิ้นส่วนสำรองในช่อง","หมายเลขชิ้นส่วนตามบัญชี: ",recordIds,"file"],["ยืนยันตราประจำชิ้นส่วนที่สอง","ตราบัญชีเบิกสำรอง: ",seals,"stamp"]],
+ };
+ return (rows[s.type]||[]).slice(0,tier).map(([prompt,prefix,options,visual])=>checkpoint(prompt,prefix,options,undefined,visual));
+}
+function makeBasePuzzle(spec,hospital=false){
   let key,seq;
   const long=longTask(spec),medium=mediumTask(spec);
   switch(spec.type){
@@ -86,7 +110,7 @@ function makePuzzle(spec){
       inspect.clue="ตรวจตราที่ติดบนภาพ "+(evidence.x<.5?"ซ้าย":"ขวา")+(evidence.y<.5?"บน":"ล่าง")+" ของ "+feed.label;
       return [
         ...extra(long,checkpoint("เปิดช่องรับสัญญาณจอเก่า","พอร์ตจากแผนผังจอ: ",channels,undefined,"switch")),
-        checkpoint("เลือกภาพจากกล้องที่ระบุ","หมายเลขบนใบบันทึก: ",feeds,feed,"camera"),
+        checkpoint("เลือกภาพจากกล้องที่ระบุ","หมายเลขบนใบบันทึก: ",feeds,feed,"camera",hospital&&secure.length>=2?{cameraIndices:secure}:{}),
         ...extra(long,checkpoint("ปรับระยะโฟกัสกล้องตามค่าที่ระบุ","ตำแหน่งภาพ: ",focus,undefined,"direction",camera)),
         inspect,
         ...extra(long,checkpoint("กำหนดเวลาของเฟรมหลักฐาน","เวลาบนเฟรมที่ตรวจสอบ: ",stamps,stamp,"stamp",camera)),
@@ -162,12 +186,18 @@ function makePuzzle(spec){
   }
 }
 
+function makePuzzle(spec,hospital=false){
+  const base=makeBasePuzzle(spec,hospital);
+  return hospital?[...base,...tierChecks(spec)]:base;
+}
+
 export const questEnabled=game=>game?.questEnabled===true;
 export function validQuestSpec(s){
   return !!s&&typeof s.id==="string"&&/^[\w:.-]{1,160}$/.test(s.id)&&TYPES.has(s.type)&&
     typeof s.title==="string"&&s.title.length>0&&s.title.length<=180&&
     Number.isFinite(s.seconds)&&s.seconds>0&&s.seconds<=180&&
-    (s.baseSeconds==null||Number.isFinite(s.baseSeconds)&&s.baseSeconds>0&&s.baseSeconds<=180)&&[s.x,s.z,s.floor].every(Number.isFinite)&&
+    (s.baseSeconds==null||Number.isFinite(s.baseSeconds)&&s.baseSeconds>0&&s.baseSeconds<=180)&&
+    (s.verificationTier==null||Number.isInteger(s.verificationTier)&&s.verificationTier>=0&&s.verificationTier<=2)&&[s.x,s.z,s.floor].every(Number.isFinite)&&
     (s.reach==null||Number.isFinite(s.reach)&&s.reach>0&&s.reach<=6);
 }
 const slotOf=(game,p)=>Object.keys(game?.players||{}).find(id=>game.players[id]===p);
@@ -186,7 +216,7 @@ function store(game){return game.questWork??={tasks:{},sessions:{},serial:0,cloc
 const now=game=>Number.isFinite(game.elapsedPlay)?game.elapsedPlay:game.questWork?.clock||0;
 function nextNonce(st,slot,stage){return st.salt+"-"+(++st.serial).toString(36)+"-"+Number(slot).toString(36)+"-"+stage.toString(36);}
 function normalized(s){return {id:s.id,type:s.type,title:s.title,seconds:s.seconds,x:s.x,z:s.z,floor:s.floor,
-  ...(Number.isFinite(s.y)?{y:s.y}:{}),...(Number.isFinite(s.baseSeconds)?{baseSeconds:s.baseSeconds}:{}),reach:s.reach??2.25,checkSight:s.checkSight!==false,
+  ...(Number.isFinite(s.y)?{y:s.y}:{}),...(Number.isFinite(s.baseSeconds)?{baseSeconds:s.baseSeconds}:{}),...(Number.isInteger(s.verificationTier)?{verificationTier:s.verificationTier}:{}),reach:s.reach??2.25,checkSight:s.checkSight!==false,
   ...(typeof s.hint==="string"?{hint:s.hint.slice(0,180)}:{})};}
 const sameStation=(a,b)=>a.id===b.id&&a.type===b.type&&a.floor===b.floor&&Math.abs(a.x-b.x)<.005&&Math.abs(a.z-b.z)<.005;
 function taskOf(st,id){return own(st.tasks,id)?st.tasks[id]:null;}
@@ -200,6 +230,7 @@ const duration=task=>Math.max(QUEST_MIN_STEP_SECONDS,task.spec.seconds/task.chec
 function beginCheckpoint(game,record){
   record.session.nonce=nextNonce(record.st,record.slot,record.task.stage);
   record.session.work=0;record.session.lastPulse=null;
+  if(game.hospital)record.session.control=newDeviceControl(record.task.checkpoints[record.task.stage]);
 }
 const current=record=>clamp(duration(record.task)-record.session.work,0,duration(record.task));
 const activePulse=(record,game)=>record.session.lastPulse!=null&&now(game)-record.session.lastPulse<=QUEST_PULSE.max+1e-8;
@@ -208,10 +239,12 @@ function sessionValid(game,p,record){
   return questSpecActive(game,p,task.spec)&&!task.done&&Math.hypot(p.x-session.x,p.z-session.z)<=.36&&
     (p.hits||0)===session.hits&&(p.lives??2)===session.lives&&!p.running&&(p.motion||0)<=.18;
 }
+const HOSPITAL_MOTION=new Set(["drawer","pressure","direction","fuse-slot","lock","switch","wire","bell","camera","camera-marker","stamp","file","keypad","lever","frequency","valve","confirm"]);
 function updatePose(game,p,record){
   const {task}=record,d=duration(task),remaining=current(record,game),s=task.spec;
   p.questPose={type:s.type,phase:activePulse(record,game)?"working":"ready",progress:(task.stage+1-remaining/d)/task.checkpoints.length,
-    stage:task.stage,steps:task.checkpoints.length,duration:d,x:s.x,z:s.z,floor:s.floor,...(Number.isFinite(s.y)?{y:s.y}:{}),yaw:Math.atan2(s.x-p.x,s.z-p.z)};
+    stage:task.stage,steps:task.checkpoints.length,duration:d,x:s.x,z:s.z,floor:s.floor,
+    ...(game.hospital&&HOSPITAL_MOTION.has(task.checkpoints[task.stage]?.visual)?{motion:task.checkpoints[task.stage].visual}:{}),...(Number.isFinite(s.y)?{y:s.y}:{}),yaw:Math.atan2(s.x-p.x,s.z-p.z)};
 }
 export function cancelQuestWork(game,p){
   const r=sessionOf(game,p);
@@ -241,7 +274,7 @@ export function questAttempt(game,p,spec,request=true){
     tickQuestWork(game,0);
     if(Object.values(st.sessions).some(s=>s.id===id))return false;
     if(!task){
-      const checkpoints=makePuzzle(spec);if(!checkpoints.length)return false;
+      const checkpoints=makePuzzle(spec,!!game.hospital);if(!checkpoints.length)return false;
       task={spec:normalized(spec),stage:0,done:false,checkpoints};
       Object.defineProperty(st.tasks,id,{value:task,writable:true,enumerable:true,configurable:true});
     }else if(["fuse","generator","wires"].includes(spec.type)){
@@ -260,8 +293,13 @@ export function questAttempt(game,p,spec,request=true){
   const {task,session}=r;
   if(!sameStation(task.spec,spec)||!questSpecActive(game,p,spec))return false;
   const c=task.checkpoints[task.stage];
-  if(!c.options.some(o=>o.value===parsed.choice))return false;
-  if(parsed.choice!==c.expected){
+  const control=session.control;
+  const device=control?applyDeviceControl(control,c,parsed.choice,now(game),QUEST_PULSE.min):null;
+  if(control){
+    if(device==="ignore")return false;
+    if(device==="changed"){session.notice="";updatePose(game,p,r);return false;}
+  }else if(!c.options.some(o=>o.value===parsed.choice))return false;
+  if(control?device==="wrong":parsed.choice!==c.expected){
     // Rate-limit deliberate wrong clicks via nonce rotation and host time,
     // but preserve all already committed checkpoints.
     if(session.lastWrong==null||now(game)-session.lastWrong>=.5){if(game.ghost)emitNoise(game,p,"device",{slot:r.slot});session.lastWrong=now(game);}
@@ -294,33 +332,36 @@ export function questView(game,p){
   if(!game.questWork){const v=game.questView;return v&&String(v.owner)===String(slot)?v:null;}
   const r=sessionOf(game,p);if(!r||!sessionValid(game,p,r))return null;
   const {task,session}=r,c=task.checkpoints[task.stage],d=duration(task),remaining=current(r,game);
+  const browse=session.control?.mode==="camera"&&c.cameraIndices?.includes(Number(session.control.selected?.slice(7)))?Number(session.control.selected.slice(7)):null;
   return {id:task.spec.id,type:task.spec.type,title:task.spec.title,nonce:session.nonce,stage:task.stage,steps:task.checkpoints.length,
     clue:(task.spec.hint?task.spec.hint+" · ":"")+c.clue,clueKey:c.clueKey,prompt:c.prompt,options:c.options.map(o=>({...o})),
     remaining,duration:d,active:activePulse(r,game),working:activePulse(r,game),progress:(task.stage+1-remaining/d)/task.checkpoints.length,owner:slot,visual:c.visual,
-    ...(Number.isInteger(c.camera)?{camera:c.camera}:{}),...(c.evidence?{evidence:{...c.evidence}}:{}),...(session.notice?{notice:session.notice}:{})};
+    ...(session.control?{control:deviceView(session.control,c)}:{}),
+    ...(Number.isInteger(c.camera)?{camera:c.camera}:Number.isInteger(browse)?{camera:browse}:{}),...(c.evidence?{evidence:{...c.evidence}}:{}),...(session.notice?{notice:session.notice}:{})};
 }
 export function questBotRequest(game,p){
   if(!questEnabled(game)||!eligible(p))return false;
   const v=questView(game,p);if(!v)return true;
   const r=sessionOf(game,p);
   if(r?.session.lastPulse!=null&&now(game)-r.session.lastPulse<QUEST_PULSE.bot-1e-8)return false;
+  if(v.control&&r?.session.control?.lastAction!=null&&now(game)-r.session.control.lastAction<QUEST_PULSE.bot-1e-8)return false;
   // Bot reasons from the same clue visible to a player, not private answer.
   const option=v.options.find(o=>o.label===v.clueKey);
-  return option?"quest:"+v.nonce+":"+option.value:false;
+  return option?"quest:"+v.nonce+":"+(v.control?deviceBotIntent(v,option.value):option.value):false;
 }
 // Overview is intentionally free of nonce, clue, choices, and raw puzzle.
 function plannedSteps(s){
-  const long=longTask(s),medium=mediumTask(s);
+  const long=longTask(s),medium=mediumTask(s),tier=Number.isInteger(s.verificationTier)?s.verificationTier:0;
   const digits=/^\d{2,6}$/.test(s.code??"")?String(s.code).length:3;
   if(s.type==="bell"){
     const count=Array.isArray(s.sequence)&&s.sequence.length>=2&&s.sequence.length<=5&&s.sequence.every(v=>bells.some(c=>v===c.label))?s.sequence.length:3;
-    return count+(long?2:0);
+    return count+(long?2:0)+tier;
   }
   return ({
     fuse:3+(long?2:0)+(medium?1:0),wires:long?6:3,cctv:long?6:3,documents:long?5:3,
     safe:digits+(medium?1:0)+(long?2:0),generator:long?7:4,radio:long?6:3,valve:long?6:3,
     computer:digits+1+(long?2:0),move:long?5:3,mechanism:long?6:3,flare:long?5:3,pickup:long?5:3,
-  })[s.type];
+  })[s.type]+tier;
 }
 export function questOverview(game,specs=[]){
   if(!questEnabled(game))return [];

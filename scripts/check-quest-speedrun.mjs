@@ -2,8 +2,8 @@
 // inventory, chapter state, clocks or game.result. It supplies the ordinary
 // host move/use inputs from the chosen-route pilot, or runs native bot AI.
 // It is NOT a human-player benchmark. Every round starts through newGame.
-// Full matrix: hospital, all four exits, 1-8 humans, 1-2 hunters, three
-// types, two seeds (384); dorm, 1-4 humans, one hunter, 128 seeded rounds.
+// Legacy round-4 survey. Round 5 uses the dedicated hospital matrix.
+// Default selects hospital only; dorm rules are restored to main.
 // Run: node scripts/check-quest-speedrun.mjs --workers=6 --dt=.05
 // Replay one fixture: --offset=31 --rounds=1 --workers=1 --dt=.025
 import { Worker,isMainThread,parentPort,workerData } from "node:worker_threads";
@@ -267,7 +267,7 @@ if(!isMainThread){
  parentPort.postMessage({ready:true});
 }else if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
  const dt=Number(arg("dt",".05")),threads=Number(arg("workers",Math.min(6,availableParallelism()))),offset=Number(arg("offset","0")),n=Number(arg("rounds","512")),quest=bool("quest",true);
- const maps=arg("maps","hospital,dorm").split(","),teamFilter=arg("teams","1,2,3,4,5,6,7,8").split(",").map(Number),routeFilter=arg("routes","0,1,2,3").split(",").map(Number);
+ const maps=arg("maps","hospital").split(","),teamFilter=arg("teams","1,2,3,4,5,6,7,8").split(",").map(Number),routeFilter=arg("routes","0,1,2,3").split(",").map(Number);
  let pool=matrix().filter(m=>maps.includes(m.map)&&teamFilter.includes(m.count)&&(m.map==="dorm"||routeFilter.includes(m.route)));
  if(bool("representative",false)){
   const groups=new Map();

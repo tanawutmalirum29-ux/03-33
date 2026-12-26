@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { questView,questBotRequest } from "../src/quest-work.js";
 import { newGame, step, RULES } from "../src/game.js";
 import { pendingClue, clueText, CLUE_TOTAL, SOLO_CLUE_TOTAL, COMPACT_CLUE_TOTAL, STANDARD_CLUE_TOTAL, nextValve, huntPressure } from "../src/investigation.js";
 import { actionAt, interact, mission } from "../src/story.js";
@@ -12,19 +11,13 @@ function stand(p,number){
   Object.assign(p,{floor:Math.floor(number/100),x:r.wing+r.side*(cabinet?4:4.6),z:r.z-(cabinet?1.65:0),
     pitch:storageFor(number)==="lowerDrawers"?-1.15:-.6,yaw:0});
 }
-function complete(g,p){
-  const slot=Number(Object.keys(g.players).find(k=>g.players[k]===p));
-  interact(g,p);
-  for(let n=0;questView(g,p)&&n<2400;n++)step(g,{[slot]:{yaw:p.yaw,pitch:p.pitch,forward:0,right:0,run:false,light:false,use:questBotRequest(g,p)}},.025);
-  assert.equal(questView(g,p),null);
-}
 const make=(seed,slots,opts)=>{
   const old=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   try{return newGame(slots,{investigation:true,...opts});}finally{Math.random=old}
 };
 test("real investigation gates four phases, only current room advances, and clues don't fill inventory",()=>{
   for(const slots of [[0],[0,1],[0,1,2],[0,1,2,3]]){
-    const game=make(41,slots,{}),p=game.players[0]; game.installed=2; game.ghost.active=false;game.ghost.delay=9999;
+    const game=make(41,slots,{}),p=game.players[0]; game.installed=2;
     for(const stage of ["bells","key","evidence","water"]){
       game.stage=stage;
       let clue=pendingClue(game);
@@ -42,7 +35,7 @@ test("real investigation gates four phases, only current room advances, and clue
         }
         assert.equal(actionAt(game,p)?.kind,"clue",String(clue.room));
         const before=game.investigation.records.length;
-        complete(game,p);
+        interact(game,p);
         assert.equal(game.investigation.records.length,before+1);
         assert.equal(p.items.length,size);
         assert(clueText(game,clue).length>10);
@@ -56,7 +49,7 @@ test("real investigation gates four phases, only current room advances, and clue
     assert.equal(actionAt(game,p)?.kind,"locked");interact(game,p);assert.deepEqual(game.water,[false,false]);
     for(let i=0;i<2;i++){
       const n=nextValve(game),v=desk(n);Object.assign(p,{floor:2,x:v.wing+v.side*4.6,z:v.z,pitch:0});
-      assert.equal(actionAt(game,p)?.kind,"water");complete(game,p);
+      assert.equal(actionAt(game,p)?.kind,"water");interact(game,p);
     }
     assert.equal(game.stage,"pump");
   }
@@ -81,7 +74,7 @@ test("compact and full investigations finish using real navigation and ordinary 
     const slots=Array.from({length:count+1},(_,i)=>i);
     const g=make(9,slots,{ghostSlot:count,botSlots:slots.slice(0,count),difficulty:"normal"});
     // Isolate navigation from a player ghost deliberately camping a passage.
-    Object.assign(g.ghost,{x:17.3,z:-9,floor:2,delay:9999});
+    Object.assign(g.ghost,{x:17.3,z:-9,floor:2});
     for(let n=0;n<Math.ceil(RULES.seconds/.025)+2&&!g.result;n++)step(g,{},.025);
     assert.equal(g.result,"won",JSON.stringify({count,stage:g.stage,records:g.investigation.records.length,time:g.seconds}));
     assert.equal(g.investigation.records.length,[0,SOLO_CLUE_TOTAL,COMPACT_CLUE_TOTAL,STANDARD_CLUE_TOTAL,CLUE_TOTAL][count]);

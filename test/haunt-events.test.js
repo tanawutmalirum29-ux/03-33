@@ -30,9 +30,8 @@ test("haunt selects one private, nonphysical teammate imitation only after power
 });
 test("mimic does not affect items, player motion, damage, ghost hearing or result in real step loop",()=>{
  const a=world({solo:true});
- // Isolate the cosmetic mimic comparison from a randomly spawned active
- // hunter interrupting the grace period; separate tests below still assert
- // that real combat prevents the apparition. This is not a match simulation.
+ // Isolate the cosmetic comparison from randomly spawned AI interrupting
+ // the grace window; combat suppression is covered separately below.
  a.ghost.delay=30;
  const b=structuredClone(a);
  // Time the event with the same real HP, player coordinates and ghost state.

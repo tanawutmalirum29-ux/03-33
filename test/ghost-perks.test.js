@@ -54,8 +54,8 @@ test("Golden is host-driven, burns an aimed ward, immune to guard and beam; sele
 });
 test("missed swing recovery alone reduced by 25%",()=>{
  const game=world("bloodlust"),g=game.ghost;
- assert(beginAttack(g));tickAttack(game,.56);assert.equal(g.attack.phase,"recovery");assert(Math.abs(g.attack.remaining-1.2)<1e-9);
- g.attack=null;game.players[0].z=-10.8;assert(beginAttack(g));assert(tickAttack(game,.41));assert.equal(g.attack.remaining,1.6);
+ assert(beginAttack(g));tickAttack(game,.56);assert.equal(g.attack.phase,"recovery");assert(Math.abs(g.attack.remaining-1.08)<1e-9);
+ g.attack=null;game.players[0].z=-10.8;assert(beginAttack(g));assert(tickAttack(game,.41));assert.equal(g.attack.remaining,1.44);
 });
 test("Silent step cues halve radius even while cloaked; receivers only receive quantized loudness",()=>{
  const game=world("silent","blackout"),g=game.ghost,p=game.players[0];g.cloakStep=1;g.cloakStepAge=.3;

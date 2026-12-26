@@ -57,7 +57,7 @@ export function instinctAlert(p){
  p.instinctTime=2;p.instinctWait=30;return true;
 }
 export function publicHuman(p){
- const {perk,adrenalineTime,adrenalineWait,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,impactCue,...visible}=p;
+ const {perk,adrenalineTime,adrenalineWait,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,impactCue,downCount,...visible}=p;
  return visible;
 }
 export function revealedRoundPerks(game){

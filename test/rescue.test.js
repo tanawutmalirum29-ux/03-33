@@ -2,7 +2,7 @@ import { beginAttack, attackYaw } from "../src/ghost-combat.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, step, removePlayer, RULES, stateFor, canWard, beamHits } from "../src/game.js";
-import { canRescue, finishDown, repeatedRescue, RESCUE_RULES, tickRescue, lightEpoch } from "../src/rescue.js";
+import { canRescue, beginDown, finishDown, downCount, repeatedRescue, RESCUE_RULES, tickRescue, lightEpoch } from "../src/rescue.js";
 import { actionAt } from "../src/story.js";
 import { addItem } from "../src/inventory.js";
 import { canTransfer } from "../src/team-play.js";
@@ -226,9 +226,9 @@ test("near helper beats recovery; late helper is threatened; new two-second flas
   ticks(g,Math.round(delay/.025),{1:lamp});
   ticks(g,1,{1:{...lamp,use:true}});
   if(ward){
-   const item=addItem(g,"ward",q);ticks(g,Math.round(2.25/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
+   const item=addItem(g,"ward",q);ticks(g,Math.round(2.0/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
    ticks(g,1,{1:{...lamp,ward:item.id},2:{...idle,yaw:0,attack:true}});
-   ticks(g,Math.round(1.025/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});assert(q.wardHit);
+   ticks(g,Math.round(1.275/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});assert(q.wardHit);
   }else ticks(g,Math.round(3.3/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
   return {g,p,q};
  };
@@ -290,4 +290,34 @@ test("medic may cast real independent protection after rescue; other medic prote
  const h=fixture({careers:{0:"runner",1:"medic"}}),r=capture(h),s=h.players[1];separateGhost(h);finishDown(h,r);near(s,r);
  ticks(h,1,{1:{...idle,skill:true}});assert(r.shield>3.9);assert(r.rescueShield>0);
  ticks(h,1,{0:{...idle,skill:true}});assert.equal(r.rescueShield,undefined);assert(r.shield>3.9);
+});
+
+test("three ordinary E-assisted downs are allowed, fourth actual final-heart strike eliminates permanently",()=>{
+ const g=fixture(),p=g.players[0],helper=g.players[1];Object.assign(p,{hits:0,lives:2});
+ const fuse=addItem(g,"fuse",p);
+ capture(g);assert.equal(p.lives,1);assert.equal(downCount(p),0);assert.equal(g.rescueStats.downs,0);
+ for(let n=1;n<=RESCUE_RULES.maxDowns;n++){
+   p.shield=0;capture(g);
+   assert.ok(p.downed);assert.equal(downCount(p),n);assert.equal(g.rescueStats.downs,n);
+   assert.equal(beginDown(g,p,{x:0,z:0,floor:3}),false);assert.equal(downCount(p),n);
+   const own=stateFor(g,0),friend=stateFor(g,1),ghost=stateFor(g,2);
+   assert.equal(own.players[0].downCount,n);assert.equal(friend.players[0].downCount,n);
+   assert.equal(ghost.players[0].downCount,undefined);
+   separateGhost(g);near(helper,p);
+   ticks(g,1,{1:{...idle,use:true}});assert.equal(p.downed.helper,"1");
+   ticks(g,119);
+   assert.ok(!p.downed&&!p.eliminated);assert.equal(p.lives,1);assert.equal(downCount(p),n);
+   assert.equal(g.rescueStats.saved,n);assert.equal(finishDown(g,p),false);assert.equal(g.rescueStats.saved,n);
+   assert.ok(p.items.some(q=>q.id===fuse.id));assert.equal(g.drops.length,0);
+ }
+ p.shield=0;const time=g.seconds;capture(g);
+ assert.ok(p.eliminated);assert.equal(p.lives,0);assert.equal(p.hits,2);assert.ok(!p.downed);
+ assert.equal(g.rescueStats.downs,3);assert.equal(g.rescueStats.saved,3);assert.equal(g.rescueStats.expired,0);
+ assert.equal(g.ghost.catches,5);close(g.seconds,time-RULES.penalty-.025);
+ assert.equal(g.drops.filter(q=>q.item.id===fuse.id).length,1);
+ assert.equal(helper.eliminated,false);assert.equal(g.result,"");
+ assert.equal(canRescue(g,helper,p),false);assert.notEqual(actionAt(g,helper)?.kind,"rescue");
+ separateGhost(g);ticks(g,120,{1:{...idle,use:true}});
+ assert.ok(p.eliminated);assert.equal(g.rescueStats.saved,3);
+ assert.equal(g.drops.filter(q=>q.item.id===fuse.id).length+helper.items.filter(q=>q.id===fuse.id).length,1);
 });

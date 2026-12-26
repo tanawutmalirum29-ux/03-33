@@ -123,11 +123,11 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
   // A mistimed dash spends a use but cannot stun an intangible ghost.
   const start={x:guard.x,z:guard.z};activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,0);assert.equal(guardUsesLeft(guard),2);
   g.power=0;guard.recharge=0;Object.assign(guard,start,{yaw:0});g.x=guard.x;g.z=guard.z-3;
-  assert(guardCanStun(game,guard));activate(game,guard);assert.equal(g.stun,0);tickGuardDash(game,guard,.6);assert.equal(g.stun,3);
+  assert(guardCanStun(game,guard));activate(game,guard);assert.equal(g.stun,0);tickGuardDash(game,guard,.6);assert.equal(g.stun,2);
   assert.equal(guard.recharge,jobs.guard.cooldown);assert(!isCloaked(g));
   // A subsequent guard's valid stun does not shorten a longer ward.
-  guard.recharge=0;g.stun=5;Object.assign(guard,start,{yaw:0});
-  activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,5);assert.equal(guard.recharge,28);assert.equal(guardUsesLeft(guard),0);
+  guard.recharge=0;g.stun=3.5;Object.assign(guard,start,{yaw:0});
+  activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,3.5);assert.equal(guard.recharge,28);assert.equal(guardUsesLeft(guard),0);
   wait(game,5.1);
   assert.equal(g.stun,0);
   assert(guard.recharge>0);
@@ -158,7 +158,7 @@ test("a guard cannot stun across floors, outside dash range, through walls or a 
   game.installed=1;
   assert(!guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.7);assert.equal(g.stun,0);
   Object.assign(p,{x:14.6,z:-9,floor:2,yaw:-Math.PI/2,recharge:0});game.installed=2;
-  assert(guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.6);assert.equal(g.stun,3);
+  assert(guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.6);assert.equal(g.stun,2);
 });
 
 test("both roles can stop, reverse and walk continuously up and down both flights without a floor jump", () => {
@@ -232,7 +232,7 @@ test("watching a ghost on stairs cannot stop it, but a guard's same-flight stun 
     assert(guardCanStun(game,p));
     act(game,{skill:true,yaw:p.yaw});
     for(let i=0;i<24&&!g.stun;i++)act(game,{yaw:p.yaw});
-    assert(g.stun>1.15&&g.stun<=1.2&&!g.power);
+    assert(g.stun>.75&&g.stun<=.8&&!g.power);
     const stopped=height(g);
     act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);
     assert.equal(height(g),stopped);

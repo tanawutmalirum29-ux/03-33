@@ -42,7 +42,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(h);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),h.log.length,h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -81,21 +81,29 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     svg("g",{id:"caseActors"});
     $("records").replaceChildren();
     if(!ghost){
-      if(inCallStage(h))entry("คิวเรียกหัวเตียง",callOrder(h)+" · ผิดลำดับต้องเริ่มชุดนี้ใหม่");
+      if(inCallStage(h))entry("คิวเรียกหัวเตียง",callOrder(h)+(h.questMode?" · ทำกริ่งตามคิว งานอื่นทำคู่ขนานได้":" · ผิดลำดับต้องเริ่มชุดนี้ใหม่"));
       for(const t of tasks){
         const q=overview.find(q=>q.id===hospitalTaskId(game,t));
         const owner=q?.owner!=null?game.players[q.owner]?.name:null;
         const para=entry("◆ "+t.title,levelName(t.floor)+" · "+t.name+(owner?" · "+owner:""));
         if(para&&q)para.dataset.hospitalWorkId=q.id;
       }
+      if(h.questMode){
+        // Explain why a specific objective is not yet actionable. Keep
+        // actual map rings for ready work only, and retain the full tracker.
+        const locked=overview.filter(q=>q.route==null&&q.status==="locked");
+        if(locked.length)entry("งานที่ยังล็อก "+locked.length+" จุด","เปิดตามหลักฐานหรือระบบที่เกี่ยวข้อง ไม่ต้องรอจบบททุกงาน");
+        for(const q of locked.filter(q=>q.id===selectedQuestId||q.floor===floor).slice(0,8))
+          entry("ล็อก · "+q.title,q.lockReason||"ต้องทำหลักฐานที่เกี่ยวข้องก่อน");
+      }
       for(const r of routeStatus){
         const para=entry("ทางหนี · "+r.title,r.state+" · "+r.location+(r.destination&&r.destination!==r.location?" · จุดออก "+r.destination:""));
         if(para)para.dataset.escapeRoute=String(r.route);
       }
       entry("แผนหนีฉุกเฉิน",h.questMode?"ทำคดีครบก่อนเลือก 4 ทาง · เตรียมเฉพาะทาง 4 จุดและทำกลไกเปิดทาง · หนีได้เมื่อเวลาเล่นครบ 13:17":"ทำภารกิจหลักครบก่อนเปิดทั้ง 4 ทาง · ตรวจอุปกรณ์เฉพาะทาง 2 จุด แล้วเปิดทางหนีรอ 15 วิ (ฮ. 12 วิ)");
-      if(h.chapter===2)for(const q of Object.values(game.players))if(q.items?.some(i=>i.type==="fuse"))entry("ผู้ถือฟิวส์",q.name);
+      if(h.questMode?game.installed<2:h.chapter===2)for(const q of Object.values(game.players))if(q.items?.some(i=>i.type==="fuse"))entry("ผู้ถือฟิวส์",q.name);
       for(const [c,i] of [...h.log].reverse()){
-        const t=caseChapter(h,c)[i];entry("✓ "+t.title,t.line);
+        const t=caseChapter(h,c)[i];if(t)entry("✓ "+t.title,t.line);
       }
     }
     if(warp)entry("เงาไฟดับ","เลือกชั้นและห้องที่ไม่มีคนยืนใกล้จุดวาร์ป รอ 45 วินาทีก่อนใช้ซ้ำ");

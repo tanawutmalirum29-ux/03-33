@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame,step,RULES } from "../src/game.js";
-import { GHOST_ATTACKS,attackRules,attackReady } from "../src/ghost-combat.js";
+import { GHOST_ATTACKS,attackRules,attackReady,beginAttack,tickAttack,cancelAttack } from "../src/ghost-combat.js";
 import { stunGhost } from "../src/abilities.js";
 const idle={yaw:Math.PI,pitch:0,light:false,forward:0,right:0,run:false};
 function world(type="warden",bot=false){
@@ -101,7 +101,7 @@ test("moving strike checks impact at the real new position, hit keeps existing c
   assert(h.motion>0);assert.equal(h.catches,0);
   for(let i=0;i<40&&!h.catches;i++)step(g,{2:{...movement}},.025);
   assert.equal(h.catches,1,type);assert(p.downed);
-  assert.equal(h.attack.outcome,"hit");assert.equal(h.attack.duration,3.5);assert.equal(h.delay,3.5);
+  assert.equal(h.attack.outcome,"hit");assert.equal(h.attack.duration,3.15);assert.equal(h.delay,3.15);
   const x=h.x,z=h.z;
   for(let i=0;i<120;i++){step(g,{2:{...movement,attack:true,skill:true}},.025);assert.equal(h.x,x);assert.equal(h.z,z);assert.equal(h.motion,0);assert.equal(h.attack.outcome,"hit");}
   for(let i=0;i<30;i++)step(g,{2:{...movement}},.025);
@@ -119,3 +119,31 @@ test("failed attack while moving respects a closed barrier and recovery cannot b
  for(let i=0;i<35;i++)step(g,{2:{...command,skill:true}},.025);
  assert(h.x<6.79);assert.equal(h.catches,0);assert.equal(h.attack.outcome,"miss");assert(!h.dash);
 });
+
+test("each ghost has a 10% shorter confirmed hit and miss cooldown, but interruption remains unchanged",()=>{
+ const old={warden:1.6,doll:1.5,blackout:1.4};
+ for(const [type,base] of Object.entries(old)){
+   for(const perk of [null,"bloodlust"]){
+     const g=world(type),h=g.ghost,r=attackRules(h);
+     h.perk=perk;h.yaw=0;g.players[0].z=h.z+5;
+     assert(beginAttack(h));assert.equal(tickAttack(g,r.windup+r.strike+.01),null);
+     assert.equal(h.attack.outcome,"miss");
+     assert(Math.abs(h.attack.duration-base*.9*(perk==="bloodlust"?.75:1))<1e-9);
+     tickAttack(g,h.attack.duration-.001);assert(!attackReady(h));
+     tickAttack(g,.002);assert(attackReady(h));
+     assert(beginAttack(h));cancelAttack(h);
+     assert.equal(h.attack.outcome,"interrupted");assert.equal(h.attack.duration,base);
+   }
+   for(const finalHeart of [false,true]){
+     const g=world(type),h=g.ghost,p=g.players[0];p.lives=finalHeart?1:2;p.hits=finalHeart?1:0;
+     ticks(g,rtime(type),{attack:true});
+     const expected=finalHeart?3.15:4.5;
+     assert.equal(h.attack.outcome,"hit");assert.equal(h.attack.duration,expected);
+     assert(h.delay>0&&h.delay<=expected);
+     const delay=h.delay;
+     for(let t=0;t<delay-.05;t+=.025){step(g,{2:{...idle,attack:true}},.025);assert.equal(h.catches,1);}
+     ticks(g,.15);assert(attackReady(h));
+   }
+ }
+});
+function rtime(type){return GHOST_ATTACKS[type].windup+.025;}

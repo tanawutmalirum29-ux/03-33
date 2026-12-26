@@ -11,7 +11,7 @@ import { revealed, wave, echoLocation } from "./echo.js";
 import { exit, panel, radio, roomsOn, north, south, wings, together, walls, bells } from "./floor.js";
 import { hideable } from "./storage.js";
 import { discoveries } from "./narration.js";
-import { chapters, stages, mission, notes, noteCount, noteDesk, records, valves, wingName, dormSafeCode } from "./story.js";
+import { chapters, stages, mission, notes, noteCount, noteDesk, records, valves, wingName } from "./story.js";
 
 const $ = (id) => document.getElementById(id);
 const X = (x) => 180 + (x - 7.1) * 11;
@@ -172,7 +172,6 @@ export function updateJournal(game, me, yaw, opened = false, share = null, selec
   if(game.archiveMode&&game.stage==="bells"&&!ghost)entry(chapters[index][0],"ห้องกล้อง 210 มีภาพเก่าของแม่บ้าน ดูภาพย้อนหลังครบสามช่วง แล้วกดกริ่งตามลำดับที่บันทึกไว้");
   else entry(...chapters[index]);
   if(!ghost&&searched.length)entry("ทีมค้นแล้ว (เฉพาะช่วงภารกิจนี้)",searched.map(s=>"ห้อง "+s.room+" "+({drawers:"ลิ้นชักบน",lowerDrawers:"ลิ้นชักล่าง",cupboards:"ตู้",files:"แฟ้ม "+(s.index+1)})[s.type]).join(" · ")+" · ตรวจซ้ำได้เมื่อภารกิจเปลี่ยน");
-  if(!ghost&&game.questEnabled===true&&game.rung===bells.length)entry("รหัสตู้เก็บกุญแจ","เลขท้ายของห้องกริ่งตามลำดับ "+game.order.join(" → ")+" · รหัส "+dormSafeCode(game));
   if(!ghost&&archiveEvidenceComplete(game))entry("พบภาพเพิ่มเติม","หนีออกจากหอให้สำเร็จ แล้วเลือกดูภาพพิเศษในหน้าสรุปผล");
   if(!ghost)for(const clue of (game.investigation?.records||[]).slice().reverse())entry(clue.title+" · ห้อง "+clue.room,clueText(game,clue));
   game.found.forEach((found, i) => {

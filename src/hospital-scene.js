@@ -1,3 +1,4 @@
+import {hospitalWorkPhase,helicopterLanding} from "./quest-motion.js";
 import * as T from "three";
 import { mergeGeometries,mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,cores,grounds,pad,devicePose,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
@@ -75,7 +76,7 @@ export function furnishingContext(p,plan){
   if(dep==="laundry"&&p.kind==="unit")role=family.filter(q=>q.kind==="unit").indexOf(p)%2?"dryer":"washer";
   return {...p,dept:dep,wallSide,role,shelter:shelter?.id};
 }
-export function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1,role="default",shelter}){
+export function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1,role="default",shelter,route}){
 
   const {box,part,ball,wire}=b;
   const block=(u,y,v,a,h,c,color,mat="plain",angle=0,rz=0,rx=0)=>box(x+u,y,z+v*dir,a,h,c,mat,color,angle,rz,rx);
@@ -95,6 +96,17 @@ export function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wal
     block(u,.42,v-.19,.16,.28,.19,porcelain);
   };
   switch(kind){
+    case "exitControl":{
+      // Shares the exact .42×.42 solid authored footprint. The control
+      // faces the approach, east for emergency and north for other exits.
+      box(x,.08,z,.42,.16,.42,"plain",steel);
+      box(x,.62,z,.20,1.10,.20,"plain",0x576d6b);
+      box(x,1.14,z,.39,.34,.39,"plain",0x576d6b);
+      const east=route===1,fx=x+(east?.202:0),fz=z-(east?0:.202);
+      box(fx,1.17,fz,east?.026:.31,.24,east?.31:.026,"plain",dark);
+      box(fx+(east?.018:0),1.27,fz-(east?0:.018),east?.022:.12,.048,east?.12:.022,"plain",ivory);
+      break;
+    }
     case "tree":
       block(0,2,0,.49,4,.46,0x433929);
       for(const s of sides)ball(s*.64,4.60+s*.5,.07,1.83,2.13,1.81,"plaster",0x244234);
@@ -341,7 +353,7 @@ export function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wal
           if(dept==="icu"||dept==="isolation")monitor(.42,1.40,.12);
           else {block(.46,1.06,.09,.75,.046,.41,steel);for(let i=0;i<4;i++)block(.23+i*.14,1.09,.09,.04,.026,.31,0xb4c5c0,"plain",i*.11);}
           for(let i=0;i<3;i++){round(-.58+i*.19,1.16,-.04,.064,.064,.24,ivory);round(-.58+i*.19,1.29,-.04,.067,.067,.035,red);}
-        }else if(dept==="generator"||dept==="power"){
+        }else if(["generator","power","electrical","pump","radio"].includes(dept)){
           block(0,1.19,.12,1.69,.36,.51,steel);
           for(let i=0;i<5;i++){block(-.64+i*.31,1.40,.035,.22,.055,.18,dark);lamp(-.64+i*.31,1.43,.035,.066,.028,.055,i%3?0x719989:red);}
           block(.72,1.42,-.18,.06,.27,.07,red);
@@ -561,7 +573,7 @@ function fixtures(group,plan,floor,build){
   for(const source of plan.props){
     if(["stairwell","lift","ramp"].includes(source.kind))continue;
     const p=["scanner","station","shelf","unit","bed","bench","cart"].includes(source.kind)?furnishingContext(source,plan):source;
-    const key=[p.kind,p.w,p.d,p.dir,p.variant,p.dept,p.role,p.kind==="shelf"||p.kind==="unit"?p.wallSide:0,!!p.shelter].join("/");
+    const key=[p.kind,p.w,p.d,p.dir,p.variant,p.route,p.dept,p.role,p.kind==="shelf"||p.kind==="unit"?p.wallSide:0,!!p.shelter].join("/");
     const zone=[Math.floor(p.x/20),Math.floor(p.z/20)].join("/");
     if(!cells.has(zone))cells.set(zone,{x:Math.floor(p.x/20)*20+10,z:Math.floor(p.z/20)*20+10,items:new Map(),used:0});
     const items=cells.get(zone).items;if(!items.has(key))items.set(key,[]);
@@ -749,6 +761,13 @@ export function hospitalLevel(floor,build,sign,glow){
   for(let c=0;c<(hospital.chapters?.length||0);c++)
     for(const q of hospital.caseChapter({questMode:true,extra:42},c))recordWork(q);
   for(const route of Reflect.get(hospital,"questEscapePlans")??hospital.escapePlans??[])for(const q of route.prep||[])recordWork(q);
+  // Only a few moving controls within the viewer's range are drawn. They
+  // consume the public work pose, never choice/nonce or secret outcomes.
+  const workControls=[];
+  const animatedControl=(r,type,kind,x,y,z,make)=>{
+    const obj=new T.Group(),m=build(obj);make(m);m.finish();obj.position.set(x,y,z);group.add(obj);
+    workControls.push({r,type,kind,x,y,z,obj});return obj;
+  };
   const workHardware=(r,types)=>{
     const p=plan.props.find(q=>q.kind==="station"&&q.roomName===r.name&&Math.abs(q.x-r.x)<r.w/2&&Math.abs(q.z-r.z)<r.d/2);
     if(!p||!types)return;
@@ -759,6 +778,13 @@ export function hospitalLevel(floor,build,sign,glow){
       box(x,y,z,.43,.095,.19,"plain",dark);
       for(const s of sides){box(x+s*.115,y+.06,z,.075,.034,.14,"plain",ivory);box(x+s*.115,y+.082,z-.03*dir,.035,.013,.07,"plain",0xbba259);}
       if(types.has("wires"))for(const s of sides)wire([[x+s*.15,y+.065,z],[x+s*.20,y+.12,z+.10*dir],[x+s*.08,y+.10,z+.14*dir]],.011,s<0?0xa64b32:0x386c8b);
+      // Hinge along the far edge: cover swings away from the player's hand.
+      animatedControl(r,types.has("fuse")?"fuse":"wires","panel",x,y+.105,z+.11*dir,m=>{
+        m.box(0,0,-.115*dir,.46,.031,.235,"plain",0x678482);
+        m.box(0,.018,-.18*dir,.12,.034,.032,"plain",steel);
+        for(const k of sides)m.box(k*.18,.019,-.16*dir,.027,.027,.027,"plain",0x333c3b);
+      });
+
     }
     if(types.has("bell")&&r.bedsideBell){
       const {contact:c,side}=r.bedsideBell;
@@ -802,27 +828,56 @@ export function hospitalLevel(floor,build,sign,glow){
       for(const u of [-.16,.16])box(x+u,1.29,z-.082*dir,.08,.065,.024,"neon",u<0?0x739e8b:red);
       box(x,1.235,z-.085*dir,.21,.052,.03,"plain",steel);
       part(new T.CylinderGeometry(.047,.047,.025,12),x,1.30,z-.096*dir,"plain",ivory,0,0,PI/2);
+      for(const k of sides){
+        part(new T.CylinderGeometry(.016,.016,.017,10),x+k*.20,1.22,z-.081*dir,"plain",ivory,0,0,PI/2);
+        box(x+k*.20,1.22,z-.091*dir,.023,.004,.003,"plain",dark);
+      }
+    }
+    if(types.has("pickup")){
+      const top=r.style==="power"?1.32:r.style==="lobby"?1.16:1.035;
+      // Table-mounted openable parts drawer; no collision beyond worktop.
+      box(x,top+.085,z+.08*dir,.45,.17,.24,"plain",0x596d67);
+      animatedControl(r,"pickup","drawer",x,top+.055,z+.025*dir,m=>{
+        m.box(0,0,0,.385,.022,.17,"plain",steel);
+        m.box(0,.055,-.08*dir,.405,.11,.035,"plain",0x9aaba2);
+        for(const k of sides)m.box(k*.18,.043,0,.024,.086,.17,"plain",steel);
+        m.box(0,.059,-.11*dir,.15,.025,.028,"plain",dark);
+      });
     }
     if(types.has("safe")){
-      box(x,1.15,z+.045*dir,.36,.24,.23,"plain",0x576663);
-      box(x,1.15,z-.078*dir,.33,.20,.032,"plain",0x697b76);
-      part(new T.CylinderGeometry(.054,.054,.028,14),x,1.16,z-.103*dir,"plain",dark,0,0,PI/2);
-      box(x,1.188,z-.12*dir,.014,.05,.025,"plain",ivory);
-      box(x+.119,1.14,z-.11*dir,.043,.026,.035,"plain",steel);
+      box(x,1.15,z+.045*dir,.46,.24,.23,"plain",0x576663);
+      box(x,1.15,z-.078*dir,.43,.20,.032,"plain",0x697b76);
+      part(new T.CylinderGeometry(.054,.054,.028,14),x-.11,1.16,z-.103*dir,"plain",dark,0,0,PI/2);
+      box(x-.11,1.188,z-.12*dir,.014,.05,.025,"plain",ivory);
+      box(x+.11,1.15,z-.107*dir,.18,.14,.024,"plain",dark);
+      for(let j=0;j<3;j++)for(let k=0;k<3;k++)box(x+.055+k*.05,1.193-j*.043,z-.122*dir,.037,.032,.015,"plain",ivory);
     }
     if(types.has("valve")){
+      if(r.style!=="power")box(x,1.115,z,.25,.17,.21,"plain",steel);
       box(x,1.29,z,.27,.22,.18,"plain",dark);
-      part(arc(.16,.019,18),x,1.35,z-.105*dir,"plain",red);
-      for(const a of [0,PI/3,2*PI/3])box(x,1.35,z-.105*dir,.026,.30,.026,"plain",red,0,a);
-      box(x,1.35,z-.107*dir,.051,.051,.048,"plain",steel);
+      animatedControl(r,"valve","wheel",x,1.35,z-.105*dir,m=>{
+        m.part(arc(.16,.019,18),0,0,0,"plain",red);
+        for(const a of [0,PI/3,2*PI/3])m.box(0,0,0,.026,.30,.026,"plain",red,0,a);
+        m.box(0,0,0,.051,.051,.048,"plain",steel);
+      });
     }
     if(types.has("mechanism")){
       const u=x+.23;
       box(u,1.08,z,.24,.05,.22,"plain",steel);
-      box(u,1.19,z,.042,.21,.04,"plain",dark,0,0,-dir*.24);
-      box(u,1.29,z+.045*dir,.13,.051,.063,"plain",0x9b6c3c);
+      animatedControl(r,"mechanism","lever",u,1.09,z,m=>{
+        m.box(0,.10,0,.042,.21,.04,"plain",dark);
+        m.box(0,.20,0,.13,.051,.063,"plain",0x9b6c3c);
+      });
     }
   };
+  for(const c of plan.props.filter(p=>p.kind==="exitControl")){
+    const east=c.route===1,station={x:c.x+(east?.70:0),z:c.z-(east?0:.70),floor:c.floor};
+    const lever=animatedControl({station,dir:east?1:-1},"mechanism","exitLever",c.x+(east?.228:0),1.105,c.z-(east?0:.228),m=>{
+      m.box(0,.065,0,.036,.15,.036,"plain",steel);
+      m.box(0,.15,0,.10,.046,.068,"plain",0xa87a49);
+    });
+    lever.rotation.y=east?PI/2:0;
+  }
   const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map(),routeGates=[];
   let aircraft=null;
   function escapeGate(i,x,z,w,angle){
@@ -1036,7 +1091,7 @@ export function hospitalLevel(floor,build,sign,glow){
     for(const s of sides)box(x+s*.85*Math.cos(angle),.024,z-s*.85*Math.sin(angle),.14,.02,2.2,"plain",0xc0b47a,angle);
     box(x,.027,z,1.66,.021,.15,"plain",0xc0b47a,angle);
     const at={x:x+Math.sin(angle)*-.7,z:z+Math.cos(angle)*-.7};
-    const mark=glow(group,at.x,1.91,at.z,.42,.42,0x9b442d,.66);
+    const mark=glow(group,at.x+(i===1?.245:0),i===3?1.91:1.27,at.z-(i===0||i===2?.245:0),i===3?.42:.17,i===3?.42:.17,0x9b442d,.66);
     exitIndicators.push({i,mark,x:at.x,z:at.z});
   }
   const entrance=new T.Group();group.add(entrance);
@@ -1111,20 +1166,33 @@ export function hospitalLevel(floor,build,sign,glow){
       }
     }
     for(const x of [24,30])for(const z of [-22,-20,-18])box(x,.018,z,.08,.018,1.3,"plain",0x8f9e95);
-    // Lightweight original rescue helicopter. It only approaches when
-    // the host starts the real route countdown, and stays above actors
-    // (no invented collision, passenger or successful evacuation state).
+    // Rescue aircraft lands beside the real escape stand. Cabin has an
+    // actual open side door and floor, rather than a solid ellipsoid through
+    // which the boarding visual would have to pass. The aircraft is scenery:
+    // actual host victory still requires the existing route completion.
     const body=new T.Group(),m=build(body),hull=0x446c6d,trim=0xadb0a0;
-    m.part(new T.SphereGeometry(1,22,14).scale(1.23,.86,2.12),0,1.36,.18,"plain",hull);
-    m.part(new T.SphereGeometry(1,18,12).scale(1.01,.57,.97),0,1.56,1.63,"plain",0x293e49);
+    m.part(new T.SphereGeometry(1,20,12).scale(1.17,.83,1.18),0,1.36,1.30,"plain",hull);
+    m.part(new T.SphereGeometry(1,18,12).scale(1.01,.57,.89),0,1.56,1.73,"plain",0x293e49);
+    m.part(new T.SphereGeometry(1,20,12).scale(1.10,.77,.91),0,1.37,-1.39,"plain",hull);
+    m.box(0,.59,.04,2.10,.16,2.53,"plain",0x53666a);
+    m.box(0,2.19,.02,2.11,.17,2.51,"plain",hull);
+    m.box(-1.06,1.39,.0,.17,1.48,2.47,"plain",hull);
+    m.box(-1.15,1.57,.05,.055,.55,.89,"plain",0x344951);
+    for(const z of [-1.10,1.08])m.box(1.066,1.38,z,.14,1.46,.22,"plain",hull);
+    m.box(1.07,2.14,0,.14,.16,2.25,"plain",hull);
+    m.box(1.10,.69,0,.12,.19,2.25,"plain",trim);
+    m.box(-.63,.91,0,.57,.09,1.44,"plain",0x718582);
+    m.box(-.92,1.34,0,.11,.76,1.44,"plain",0x718582);
     for(const s of sides){
-      m.box(s*1.03,1.56,.14,.085,.57,.93,"plain",0x344951,0,-s*.12);
-      m.box(s*1.15,1.10,.02,.09,.22,1.40,"plain",trim,0,0,.06);
       m.box(s*.85,.50,.22,.085,.92,.12,"plain",steel,0,0,s*.23);
-      m.box(s*.97,.12,.21,.13,.10,3.65,"plain",steel);
+      m.box(s*.97,.065,.21,.13,.13,3.65,"plain",steel);
       m.box(s*.97,.24,2.06,.12,.28,.15,"plain",steel,0,0,-.44);
       m.box(s*.51,.18,.22,.11,.10,1.14,"plain",steel,0,PI/2);
     }
+    // Boarding platform attached to the rail and cabin sill.
+    m.box(1.26,.30,0,.52,.065,.62,"plain",steel);
+    m.box(1.18,.45,-.35,.07,.39,.08,"plain",steel);
+    m.box(1.18,.45,.35,.07,.39,.08,"plain",steel);
     m.part(new T.CylinderGeometry(.24,.40,4.15,12),0,1.39,-3.0,"plain",hull,0,0,PI/2);
     m.box(0,1.58,-4.91,.17,1.58,.74,"plain",hull,0,0,.24);
     m.box(0,1.45,-3.96,2.03,.09,.65,"plain",trim);
@@ -1134,13 +1202,17 @@ export function hospitalLevel(floor,build,sign,glow){
     m.box(.74,1.85,1.82,.085,.047,.53,"plain",trim,0,0,-.2);
     m.box(0,1.04,2.05,.27,.11,.13,"neon",0xffd995);
     m.finish();
+    const door=new T.Group(),dm=build(door);dm.box(0,0,0,.097,1.40,1.76,"plain",hull);
+    dm.box(.057,.16,0,.027,.54,1.19,"plain",0x283f47);
+    dm.box(.06,-.30,.56,.035,.067,.19,"plain",trim);
+    dm.finish();door.position.set(1.15,1.42,0);body.add(door);
     const rotor=new T.Group(),r=build(rotor);rotor.position.set(0,2.81,.08);
     r.part(new T.CylinderGeometry(.24,.24,.14,12),0,0,0,"plain",steel);
     for(let k=0;k<4;k++){const a=k*PI/2;r.box(0+Math.sin(a)*2.22,0,Math.cos(a)*2.22,.30,.045,4.15,"plain",0x454c49,a);r.box(Math.sin(a)*4.12,.006,Math.cos(a)*4.12,.31,.047,.21,"plain",trim,a);}
     r.finish();body.add(rotor);
     const tail=new T.Group(),tailBlade=build(tail);tail.position.set(.16,1.78,-4.9);
     for(const a of [0,PI/2])tailBlade.box(0,0,0,.06,1.35,.14,"plain",0x66706d,0,0,a);
-    tailBlade.finish();body.add(tail);group.add(body);body.visible=false;aircraft={body,rotor,tail};
+    tailBlade.finish();body.add(tail);group.add(body);body.visible=false;aircraft={body,rotor,tail,door};
   }
   if(roof||floor===F1)for(let i=0;i<52;i++){
     const a=i*PI/26,x=Math.sin(a)*83,z=Math.cos(a)*74,H=9+Math.sin(i*2.73)*6;
@@ -1165,8 +1237,24 @@ export function hospitalLevel(floor,build,sign,glow){
       obj.children[0].position.y=2.18;
       for(const s of sides)box(q.x+s*.97,2.2,q.z,.043,2.4,.16,"plain",steel);
     }else if(q.kind==="push"){
-      furnishings(part,floor,{...q,kind:"cart",x:0,z:0});
-      for(const s of sides)part.box(.68*s,.19,0,.28,.38,.6,"plain",dark);
+      // Genuine mobile trolley with continuous aisle-side push handle and
+      // exposed wheel brakes, not the static cabinet used for room props.
+      part.box(0,.29,0,1.45,.07,.64,"plain",steel);
+      part.box(0,.84,0,1.52,.085,.70,"plain",ivory);
+      for(const k of sides)for(const l of sides)part.box(.69*k,.54,.30*l,.055,.63,.055,"plain",steel);
+      for(const k of sides)part.box(.68*k,.98,-.34,.05,.22,.05,"plain",steel);
+      part.box(0,1.04,-.422,1.42,.057,.058,"plain",dark);
+      for(let j=0;j<3;j++)part.box(-.48+j*.35,.96,.07,.26,.13,.32,"plain",j===1?0x91674b:0x79928b);
+      const wheels=[];
+      for(const k of sides)for(const l of sides){
+        const wheel=new T.Group(),w=build(wheel);
+        w.part(new T.CylinderGeometry(.115,.115,.08,12),0,0,0,"plain",dark,0,0,PI/2);
+        w.box(0,0,.048,.12,.028,.017,"plain",steel);w.finish();
+        wheel.position.set(k*.65,.115,l*.265);obj.add(wheel);wheels.push(wheel);
+        part.box(.65*k,.245,.265*l,.09,.15,.12,"plain",steel);
+        part.box(.65*k,.15,.265*l-.11,.10,.035,.16,"plain",red);
+      }
+      part.finish();group.add(obj);return {obj,q,wheels};
     }else furnishings(part,floor,{...q,x:0,z:0});
     part.finish();group.add(obj);return {obj,q};
   });
@@ -1195,12 +1283,26 @@ export function hospitalLevel(floor,build,sign,glow){
     rain.visible=viewer.floor===floor&&(roof||floor===F1&&(Math.abs(viewer.x)>51||Math.abs(viewer.z)>41));
     if(rain.visible)rain.position.set(viewer.x,1.8-(t*8)%4,viewer.z);
     const state=game.hospital;
-    for(const {obj,q} of devices){
+    const actors=Object.values(game.players||{}).filter(p=>p?.floor===floor&&p.questPose&&!p.hidden&&!p.eliminated);
+    for(const c of workControls){
+      const {r,type,kind,obj}=c;
+      obj.visible=Math.hypot(c.x-viewer.x,c.z-viewer.z)<Math.max(14,range+4);
+      if(!obj.visible)continue;
+      const q=actors.find(p=>Math.hypot(p.questPose.x-r.station.x,p.questPose.z-r.station.z)<.22&&(p.questPose.type===type||kind==="panel"&&["fuse","wires"].includes(p.questPose.type)))?.questPose;
+      const stage=hospitalWorkPhase(q),v=stage?.fraction||0;
+      const move=stage?.working?Math.sin(v*PI):0;
+      if(kind==="panel")obj.rotation.x=r.dir*(q?(stage?.motion==="drawer"?-1.8*Math.min(1,v*1.6):-1.8):0);
+      if(kind==="drawer")obj.position.z=c.z-r.dir*(q?(stage?.motion==="drawer"?.16*Math.min(1,v*1.6):.16):0);
+      if(kind==="wheel")obj.rotation.z=q&&stage?.motion==="valve"?.80*Math.sin(v*PI*2):0;
+      if(kind==="lever"||kind==="exitLever")obj.rotation.x=-r.dir*(.24+(q&&stage?.motion==="lever"?.72*move:0));
+    }
+    for(const {obj,q,wheels} of devices){
       const pose=devicePose(q,state);
       obj.visible=!state.used.includes(q.id);
       if(q.kind==="curtain")obj.scale.x=pose.w/q.w;
-      const at=obj.position.x||pose.x;
-      obj.position.set(at+(pose.x-at)*.18,0,pose.z);
+      const at=obj.position.x||pose.x,next=at+(pose.x-at)*.18;
+      obj.position.set(next,0,pose.z);
+      if(wheels)for(const wheel of wheels)wheel.rotation.z-=(next-at)/.115;
     }
     const frontTarget=state.closed.front?0:1;
     frontSlide=frontSlide==null?frontTarget:frontSlide+(frontTarget-frontSlide)*.26;
@@ -1219,8 +1321,12 @@ export function hospitalLevel(floor,build,sign,glow){
       const a=escapePhase(3);aircraft.body.visible=state.routeReadyAt?.[3]!=null;
       if(aircraft.body.visible){
         const k=a*a*(3-2*a),away=1-k;
-        aircraft.body.position.set(pad.x+away*34,2.16+away*13+.05*Math.sin(t*3),pad.z-away*41);
-        aircraft.body.rotation.y=.72*away+.10;aircraft.rotor.rotation.y=t*24;aircraft.tail.rotation.x=t*28;
+        // Two-leg approach: descend above the pad, settle on actual skids
+        // as countdown completes. Open the sliding cabin door only landed.
+        aircraft.body.position.set(helicopterLanding.x+away*34,helicopterLanding.y+away*15,pad.z-away*41);
+        aircraft.body.rotation.y=.72*away;
+        aircraft.door.position.z=-1.58*Math.max(0,Math.min(1,(a-.83)/.17));
+        aircraft.rotor.rotation.y=t*24;aircraft.tail.rotation.x=t*28;
       }
     }
     for(const [id,lamp] of theatreLights)lamp.visible=!!state.lights[id];

@@ -6,7 +6,7 @@ import { hideDuration } from "./hospital-hide-motion.js";
 import {repairSeconds} from "./survivor-perks.js";
 import {machineMultiplier} from "./ghost-perks.js";
 import {hunters} from "./hunters.js";
-import { questAttempt,questOverview } from "./quest-work.js";
+import { questAttempt,questOverview,questView } from "./quest-work.js";
 
 export const hospitalScenario={
   map:"โรงพยาบาลร้าง",episode:"เวรสุดท้ายของสายฝน",mode:"เนื้อเรื่อง",seconds:1593,
@@ -154,28 +154,138 @@ const fuseLocations=[
 }));
 const storyChapter=(h,c)=>c===1&&h.questMode&&h.fuseRooms?
   h.fuseRooms.map((id,i)=>fuseLocations[i].find(q=>q.id===id)??chapters[1][i]):(chapters[c]||[]);
-const extrasFor=h=>h.questMode?questAdditional:additional;
+// Larger initial teams corroborate each supplemental record/device with
+// additional real checkpoints (quest-work verificationTier), not padding
+// the escape clock. Scope/count stays fixed after disconnect or downing.
+const questAdditionalByTier=[questAdditional,...[1,2].map(verificationTier=>
+  questAdditional.map(t=>({...t,verificationTier,workSeconds:t.workSeconds+7*verificationTier})))];
+export const hospitalVerificationTier=h=>h.initialHumans>=7?2:h.initialHumans>=6?1:0;
+const extrasFor=h=>h.questMode?questAdditionalByTier[hospitalVerificationTier(h)]:additional;
 export const caseChapter=(h,id)=>[...storyChapter(h,id),...extrasFor(h).slice(0,h.extra||0).filter(q=>q.chapter===id)];
 export const caseTotal=h=>taskTotal+(h.extra||0);
-// A route is never unlocked merely by reaching a floor or by counting
-// duplicates. Every authored chapter (including round-fixed extra tasks)
-// must have been completed by the host in the normal sequence.
+// Quest rounds express individual evidence/physical prerequisites as a DAG.
+// Chapter numbers remain stable labels for story log, but do not schedule work.
+const callStage=5;
+const caseId=(chapter,index)=>"hospital:chapter:"+chapter+":"+index;
+const graphCache=new WeakMap();
+const corePrereqs={
+  "0:0":[], "0:1":[],
+  "1:0":["0:1"],"1:1":["0:1"],
+  "2:0":["1:0","1:1"],
+  "3:0":["0:0"],"3:1":["0:0","2:0"],"3:2":["0:0"],"3:3":["3:0","3:2"],
+  "4:0":["3:0","0:1"],"4:1":["2:0","4:0"],"4:2":["4:1"],
+  "6:0":["5:0","5:1","5:2"],"6:1":["0:1"],"6:2":["6:1","3:1"],
+  "7:0":["1:1"],"7:1":["7:0","1:1"],
+  "8:0":["6:0","6:2","7:1","3:3"],"9:0":["8:0"],
+};
+function extraPrereqs(c,t){
+  let required;
+  switch(c){
+    case 0:required=[];break; // independently inspect the intake papers
+    case 1:required=t.floor===B?["0:1"]:[];break; // physical labels and primary records can be read during intake
+    case 2:required=["0:1"];break; // independently inspect circuits & ventilation
+    case 3:required=["0:0"];break;
+    case 4:required=["3:0"];if(t.name.startsWith("ผ่าตัด"))required.push("4:1");break;
+    case 5:required=["3:1"];break;
+    case 6:required=["6:1"];break;
+    case 7:required=["6:1"];break;
+    case 8:required=["3:3","3:1"];if(t.questType==="radio")required.push("6:0");break;
+    case 9:required=["6:0","6:2"];break;
+    default:required=[];
+  }
+  // The ambulance recorder is a battery-powered exception; live camera,
+  // hospital computers and network radios cannot disclose data unpowered.
+  if(t.requiresPower||["computer","cctv","radio"].includes(t.questType))required.push("2:0");
+  return required;
+}
+function graphFor(h){
+  const signature=[h.extra||0,h.fuseRooms?.join(","),h.order?.join(","),hospitalVerificationTier(h)].join("|");
+  const old=graphCache.get(h);
+  if(old?.signature===signature)return old;
+  const nodes=[];
+  for(let c=0;c<chapters.length;c++)for(const [i,t] of caseChapter(h,c).entries()){
+    const core=i<chapters[c].length;
+    let prereqs;
+    if(core&&c===callStage){
+      const order=h.order||[0,1,2],position=order.indexOf(i);
+      prereqs=["4:2","3:1","3:3"];
+      if(position>0)prereqs.push("5:"+order[position-1]);
+    }else prereqs=core?(corePrereqs[c+":"+i]||[]):extraPrereqs(c,t);
+    nodes.push({id:caseId(c,i),task:t,chapter:c,index:i,requires:[...new Set(prereqs.map(k=>"hospital:chapter:"+k))]});
+  }
+  // Two objectives may use the same counter (for example a record and
+  // its later copy). In that case order only that physical station, not
+  // the chapter. Closing the case depends on all roster-fixed evidence.
+  const final=nodes.find(n=>n.id===caseId(9,0)),send=nodes.find(n=>n.id===caseId(8,0));
+  const previous=new Map();
+  for(const n of nodes){
+    const t=n.task,key=[t.floor,t.x,t.z].join("|");
+    const prior=previous.get(key);
+    if(prior&&prior!==final&&n!==final)n.requires.push(prior.id);
+    previous.set(key,n);
+    if(n.index>=chapters[n.chapter].length){
+      final?.requires.push(n.id);
+      // The transmitted report must be supported by the selected actual
+      // records, case IDs, recordings and corroborating diagnosis, not
+      // auxiliary ventilation/pressure inspection or an entire chapter.
+      const evidence=n.chapter<9&&(["documents","computer","cctv","safe","radio","pickup"].includes(t.questType)||n.chapter===8&&t.questType==="mechanism");
+      if(evidence)send?.requires.push(n.id);
+    }
+  }
+  for(const n of nodes)n.requires=Object.freeze([...new Set(n.requires)]);
+  const graph={signature,nodes:Object.freeze(nodes.map(Object.freeze)),byId:new Map(nodes.map(n=>[n.id,n])),byTask:new Map(nodes.map(n=>[n.task,n]))};
+  graphCache.set(h,graph);return graph;
+}
+export const hospitalDependencyTasks=h=>h?.questMode?graphFor(h).nodes:[];
+const doneIds=h=>new Set(h.log.map(([c,i])=>caseId(c,i)));
+const panelCaseId=caseId(2,0);
+const fuseIds=[caseId(1,0),caseId(1,1)];
+function prereqsMet(node,done,start=false){
+  if(start&&node.id===panelCaseId)return fuseIds.some(id=>done.has(id));
+  return node.requires.every(id=>done.has(id));
+}
+function graphStatus(h,node,done=doneIds(h),start=true){
+  if(done.has(node.id))return "done";
+  return prereqsMet(node,done,start)?"open":"locked";
+}
+export function hospitalTaskLockReason(game,node,done=doneIds(game.hospital)){
+  if(done.has(node.id))return "เสร็จแล้ว";
+  if(node.id===panelCaseId){
+    if(!fuseIds.some(id=>done.has(id)))return "ตรวจกล้องรถกู้ชีพและค้นฟิวส์ก่อน";
+    if(game.installed>=2)return "เสร็จแล้ว";
+    if(!Object.values(game.players||{}).some(p=>p.items?.some(i=>i.type==="fuse")))return "ต้องนำฟิวส์จริงมาติดตั้ง";
+    return "";
+  }
+  const missing=node.requires.filter(id=>!done.has(id));
+  if(missing.includes(panelCaseId)||node.requires.includes(panelCaseId)&&game.installed<2)return "คืนไฟลิฟต์ให้ครบ 2 ฟิวส์ก่อน";
+  if(node.chapter===callStage&&node.index<3&&missing.some(id=>id.startsWith("hospital:chapter:5:")))return "ทำกริ่งตามคิว "+callOrder(game.hospital);
+  if(missing.length)return "ต้องทำ "+missing.slice(0,2).map(id=>graphFor(game.hospital).byId.get(id)?.task.title||id).join(" และ ")+(missing.length>2?" และอีก "+(missing.length-2)+" งาน":"")+" ก่อน";
+  return "";
+}
+// A route requires every unique roster task in a valid dependency order;
+// a duplicate, missing task, fabricated tuple, or out-of-order bell fails.
 export function hospitalCaseComplete(h){
   if(h.chapter!==chapters.length||h.log.length!==caseTotal(h))return false;
+  if(h.questMode){
+    const graph=graphFor(h),done=new Set();
+    for(const row of h.log){
+      if(!Array.isArray(row)||row.length!==2||!row.every(Number.isInteger))return false;
+      const id=caseId(...row),node=graph.byId.get(id);
+      if(!node||done.has(id)||!prereqsMet(node,done))return false;
+      done.add(id);
+    }
+    return done.size===graph.nodes.length;
+  }
   let offset=0;
   for(let c=0;c<chapters.length;c++){
-    const n=caseChapter(h,c).length;
-    const entries=h.log.slice(offset,offset+n);
-    if(entries.some(([chapter,index])=>chapter!==c||!Number.isInteger(index)||index<0||index>=n)||
-       new Set(entries.map(([,index])=>index)).size!==n)return false;
-    if(c===callStage&&h.questMode&&entries.filter(([,i])=>i<3).some(([,i],j)=>i!==h.order[j]))return false;
+    const n=caseChapter(h,c).length,entries=h.log.slice(offset,offset+n);
+    if(entries.some(([chapter,index])=>chapter!==c||!Number.isInteger(index)||index<0||index>=n)||new Set(entries.map(([,index])=>index)).size!==n)return false;
     offset+=n;
   }
   return true;
 }
-const callStage=5;
 export const callOrder=h=>h.order.map(i=>201+i).join(" → ");
-const completedBells=h=>h.questMode?h.done.filter(i=>i<3).length:h.done.length;
+const completedBells=h=>h.questMode?h.log.filter(([c,i])=>c===callStage&&i<3).length:h.done.length;
 export function initHospital(game,random=Math.random){
   const order=[0,1,2];
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
@@ -216,28 +326,37 @@ export function initHospital(game,random=Math.random){
     game.drops.push({...point,floor,item:{id:game.nextItemId++,type,...(type==="light"?{battery:120}:{})}});
   }
 }
-export const inCallStage=h=>h.chapter===callStage;
+export const inCallStage=h=>h.questMode?hospitalDependencyTasks(h).some(n=>n.chapter===callStage&&n.index<3&&graphStatus(h,n)==="open"):h.chapter===callStage;
 export function availableCaseTasks(h){
+  if(h.questMode){
+    const done=doneIds(h);
+    return graphFor(h).nodes.filter(n=>graphStatus(h,n,done)==="open").map(n=>n.task);
+  }
   const pending=caseChapter(h,h.chapter).filter((_,i)=>!h.done.includes(i));
   if(inCallStage(h)){
     const next=chapters[h.chapter][h.order[completedBells(h)]];
-    const extra=h.questMode?caseChapter(h,h.chapter).filter((_,i)=>i>=3&&!h.done.includes(i)):[];
-    return [...(next?[next]:[]),...extra].slice(0,h.questMode?h.parallelLimit||2:1);
+    return next?[next]:[];
   }
-  return h.questMode?pending.slice(0,h.parallelLimit||2):pending;
+  return pending;
 }
 export function currentTasks(game,p){
   const h=game.hospital;
+  if(h.questMode){
+    const ready=availableCaseTasks(h),carrier=p?.items?.some(item=>item.type==="fuse"),anyCarrier=Object.values(game.players).some(a=>!a.eliminated&&a.items?.some(item=>item.type==="fuse"));
+    const drops=game.drops.filter(d=>d.item.type==="fuse").map(d=>({...d,title:"เก็บฟิวส์ที่ตก",name:"จุดสีฟ้า",kind:"pickup"}));
+    const panelReady=ready.includes(chapters[2][0])&&game.installed<2;
+    const others=ready.filter(t=>{
+      const node=graphFor(h).byTask.get(t);
+      if(t.kind==="panel")return false;
+      if(t.kind==="fuse"&&(carrier||game.fuses[node.index]?.taken))return false;
+      return !node.requires.includes(panelCaseId)||game.installed>=2;
+    });
+    // All genuine ready work is visible. Only active sessions are capped
+    // (one per actor, one per task; fixed initial roster), not discovery.
+    return [...(panelReady&&(carrier||!p&&anyCarrier)?[chapters[2][0]]:[]),...(!carrier?drops:[]),...others];
+  }
   if(inCallStage(h))return availableCaseTasks(h);
   if(h.chapter===1||h.chapter===2){
-    if(game.questEnabled===true){
-      const carrier=p?.items?.some(item=>item.type==="fuse"),anyCarrier=Object.values(game.players).some(a=>a.items?.some(item=>item.type==="fuse"));
-      if(carrier)return [chapters[2][0]];
-      const pending=caseChapter(h,h.chapter).filter((q,i)=>!h.done.includes(i)&&q.kind!=="panel"&&!(q.kind==="fuse"&&game.fuses[i].taken)&&(!q.requiresPower||game.installed>=2));
-      const slots=Math.max(0,(h.parallelLimit||2)-(anyCarrier?1:0));
-      const drops=game.drops.filter(d=>d.item.type==="fuse").map(d=>({...d,title:"เก็บฟิวส์ที่ตก",name:"จุดสีฟ้า",kind:"pickup"}));
-      return [...drops,...pending.slice(0,slots)];
-    }
     const tasks=chapters[1].filter((_,i)=>!game.fuses[i].taken);
     for(const d of game.drops)if(d.item.type==="fuse")tasks.push({...d,title:"เก็บฟิวส์ที่ตก",name:"จุดสีฟ้า",kind:"pickup"});
     if(p?.items?.some(item=>item.type==="fuse")||!tasks.length)tasks.unshift(chapters[2][0]);
@@ -259,7 +378,7 @@ export function hospitalMission(game,p){
     return {title:wait?"รอ "+hospitalEscapePlans(h)[t.route].name+" "+wait+" วิ":t.title,hint:levelCode(t.floor)+" · "+t.name,target:t};
   }
   const metres=p?.floor===next.floor?" · "+Math.ceil(Math.hypot(p.x-next.x,p.z-next.z))+" ม.":"";
-  const hint=(inCallStage(h)&&(!h.questMode||next.questType==="bell")?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name+metres)+" · ทางหนีล็อก "+h.log.length+"/"+caseTotal(h);
+  const hint=((h.questMode?next.questType==="bell":inCallStage(h))?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name+metres)+" · ทางหนีล็อก "+h.log.length+"/"+caseTotal(h);
   return {title:next.title+(next.kind==="panel"?" "+game.installed+"/2":""),hint,target:next};
 }
 // All passengers of a car share a single host clock and trip. Unlike the
@@ -437,7 +556,7 @@ export const escapePlans=[
 // legal poses so retries and early ordinary pushes cannot relocate a quest.
 const emergencyObstruction=hospitalPlans[F1].devices.find(q=>q.kind==="push"&&q.x<0);
 const emergencyApproach=hospitalPlans[F1].spots.find(q=>q.id===emergencyObstruction.id);
-const emergencyMoveStation={...emergencyApproach,x:emergencyApproach.x+emergencyObstruction.dir*1.125,
+const emergencyMoveStation={...emergencyApproach,x:emergencyApproach.x+emergencyObstruction.dir*1.125,z:.66,
   name:"ทางเดินปีกฉุกเฉิน",deviceId:emergencyObstruction.id,title:"เข็นรถเข็นให้พ้นทางและล็อกล้อ",questType:"move",workSeconds:27};
 const extendedStations=[
   [
@@ -509,7 +628,7 @@ export function escapeTasks(h){
 }
 const ownsFuse=p=>p.items.some(i=>i.type==="fuse");
 function questSpec(point,id,type=point.questType,seconds=point.workSeconds){
-  return {id,type,title:point.title,seconds,baseSeconds:point.workSeconds,floor:point.floor,x:point.x,z:point.z,reach:type==="bell"?.65:1.65,hint:type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
+  return {id,type,title:point.title,seconds,baseSeconds:point.workSeconds,...(point.verificationTier?{verificationTier:point.verificationTier}:{}),floor:point.floor,x:point.x,z:point.z,reach:type==="bell"?.65:1.65,hint:type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
 }
 export function hospitalTaskId(game,task){
   if(!task)return null;
@@ -517,8 +636,10 @@ export function hospitalTaskId(game,task){
   if(task.kind==="unlock")return "hospital:route:"+task.route+":"+task.phase;
   if(task.kind==="leaveSite")return "hospital:route:"+task.route+":open";
   if(task.kind==="pickup")return null; // dropped inventory has its own ID
-  const h=game.hospital,index=caseChapter(h,h.chapter).indexOf(task);
-  return index<0?null:"hospital:chapter:"+h.chapter+":"+index;
+  const h=game.hospital;
+  if(h.questMode)return graphFor(h).byTask.get(task)?.id||null;
+  const index=caseChapter(h,h.chapter).indexOf(task);
+  return index<0?null:caseId(h.chapter,index);
 }
 export const hospitalAvailableTasks=(game,p)=>hospitalCaseComplete(game.hospital)?escapeTasks(game.hospital):currentTasks(game,p);
 // Public authored graph; private choices/answer/nonce are never included.
@@ -526,16 +647,14 @@ export const hospitalAvailableTasks=(game,p)=>hospitalCaseComplete(game.hospital
 export function hospitalQuestSpecs(game){
   const h=game.hospital;if(!h?.questMode)return [];
   const out=[];
-  for(let c=0;c<chapters.length;c++){
-    const tasks=caseChapter(h,c);
-    for(const [i,t] of tasks.entries()){
-      const id=t.kind==="panel"?"hospital:panel:"+Math.min(1,game.installed):"hospital:chapter:"+c+":"+i;
-      const done=c<h.chapter||c===h.chapter&&h.done.includes(i)||t.kind==="panel"&&game.installed===2;
-      const available=t.kind==="panel"?(h.chapter===1||h.chapter===2)&&Object.values(game.players).some(p=>p.items?.some(i=>i.type==="fuse")):c===h.chapter&&(c===1||c===2?currentTasks(game).includes(t):availableCaseTasks(h).includes(t));
-      const status=done?"done":available?"open":"locked";
-      const title=t.kind==="panel"?t.title+" "+Math.min(2,game.installed)+"/2":t.title;
-      out.push({...questSpec({...t,title},id),name:t.name,chapter:c,status});
-    }
+  const done=doneIds(h),open=new Set(currentTasks(game));
+  for(const node of graphFor(h).nodes){
+    const {task:t,chapter:c}=node;
+    const id=t.kind==="panel"?"hospital:panel:"+Math.min(1,game.installed):node.id;
+    const status=done.has(node.id)?"done":open.has(t)?"open":"locked";
+    const title=t.kind==="panel"?t.title+" "+Math.min(2,game.installed)+"/2":t.title;
+    out.push({...questSpec({...t,title},id),name:t.name,chapter:c,status,
+      lockReason:status==="locked"?hospitalTaskLockReason(game,node,done):"",requires:node.requires});
   }
   const unlocked=hospitalCaseComplete(h);
   for(const [route,plan] of hospitalEscapePlans(h).entries()){
@@ -544,7 +663,7 @@ export function hospitalQuestSpecs(game){
       const id=t.kind==="unlock"?"hospital:route:"+route+":"+t.phase:"hospital:route:"+route+":open";
       const done=t.kind==="unlock"?progress>t.phase:h.routeReadyAt?.[route]!=null;
       const available=t.kind==="unlock"?progress===t.phase:progress===plan.prep.length;
-      out.push({...questSpec(t,id),name:t.name,route,status:!unlocked?"locked":done?"done":available?"open":"locked"});
+      out.push({...questSpec(t,id),name:t.name,route,status:!unlocked?"locked":done?"done":available?"open":"locked",lockReason:!unlocked?"ทำคดีหลักและหลักฐานทั้งหมดให้ครบก่อน":!done&&!available?"ทำขั้นเตรียมทางหนีก่อน":""});
     }
   }
   return out;
@@ -554,7 +673,7 @@ export function hospitalQuestOverview(game){
   const projected=Array.isArray(game.questOverview),specs=hospitalQuestSpecs(game),records=new Map((projected?game.questOverview:questOverview(game,specs)).map(q=>[q.id,q]));
   return specs.map(s=>{
     const q=records.get(s.id);
-    return {id:s.id,type:s.type,title:s.title,x:s.x,z:s.z,floor:s.floor,owner:null,stage:0,steps:0,progress:0,status:s.status,...q,name:s.name,chapter:s.chapter,route:s.route,
+    return {id:s.id,type:s.type,title:s.title,x:s.x,z:s.z,floor:s.floor,owner:null,stage:0,steps:0,progress:0,status:s.status,...q,name:s.name,chapter:s.chapter,route:s.route,lockReason:s.lockReason,
       ...(!projected&&s.status==="done"?{status:"done",progress:1,owner:null}:!projected&&s.status==="locked"?{status:"locked",owner:null}:{} )};
   });
 }
@@ -720,22 +839,42 @@ export function hospitalAction(game,p){
   const door=hospitalDoorAction(game,p);
   if(door?.kind==="door"&&h.closed[door.point.door])return door;
   const near=q=>distance(p,q)<(q.questType==="bell"?.65:1.65)&&sight(p,q,game);
-  if(near(panel)&&game.installed<2){
+  if(near(panel)&&game.installed<2&&p.job){
+    if(h.questMode){
+      const done=doneIds(h);
+      if(!fuseIds.some(id=>done.has(id)))return {kind:"locked",text:"ตรวจกล้องรถกู้ชีพและค้นฟิวส์ก่อน"};
+      const item=p.items.find(i=>i.type==="fuse");
+      return item?{kind:"panel",chapter:2,index:undefined,taskId:"hospital:panel:"+game.installed,items:[item],text:"ติดตั้งฟิวส์ "+(game.installed+1)+"/2"}:{kind:"locked",text:"ต้องใช้ฟิวส์ · "+game.installed+"/2"};
+    }
     if(h.chapter!==1&&h.chapter!==2)return {kind:"locked",text:"ตรวจเบาะแสก่อนเก็บฟิวส์"};
     const item=p.items.find(i=>i.type==="fuse");
     return item?{kind:"panel",chapter:h.chapter,items:[item],text:"ติดตั้งฟิวส์ "+(game.installed+1)+"/2"}:{kind:"locked",text:"ต้องใช้ฟิวส์ · "+game.installed+"/2"};
   }
   // Main case takes precedence over a locked route marker at the same station.
-  const tasks=caseChapter(h,h.chapter);
-  const index=tasks.findIndex((q,i)=>near(q)&&(!h.done.includes(i)||inCallStage(h)&&i<3));
-  if(index>=0){
-    const task=tasks[index];
-    if(game.questEnabled===true&&!inCallStage(h)&&!currentTasks(game,p).includes(task))return {kind:"locked",text:"ทำงานที่เปิดอยู่ก่อน · ดูสมุด M"};
-    if(game.questEnabled===true&&inCallStage(h)&&index<3&&index!==h.order[completedBells(h)])return {kind:"locked",text:"คิวเรียกหัวเตียง "+callOrder(h)+" · ขั้น "+(completedBells(h)+1)+"/3"};
-    if(game.questEnabled===true&&inCallStage(h)&&index>=3&&!availableCaseTasks(h).includes(task))return {kind:"locked",text:"ทำงานที่เปิดอยู่ก่อน · ดูสมุด M"};
-    if(game.questEnabled===true&&task.kind==="fuse"&&ownsFuse(p))return {kind:"locked",text:"ถือฟิวส์ทีละตัว · นำไปติดตั้งก่อน"};
-    if(task.kind==="fuse"&&full(p))return {kind:"locked",text:"ของเต็ม · ทิ้งของก่อนเก็บฟิวส์"};
-    return {kind:task.kind,chapter:h.chapter,text:task.title,index,verb:task.kind==="fuse"?"หยิบ":"ตรวจ"};
+  if(h.questMode&&p.job){
+    const done=doneIds(h),nodes=graphFor(h).nodes.filter(n=>n.id!==panelCaseId&&!done.has(n.id)&&near(n.task));
+    const active=questView(game,p)?.id;
+    const ready=nodes.find(n=>n.id===active&&!hospitalTaskLockReason(game,n,done))||
+      nodes.find(n=>!hospitalTaskLockReason(game,n,done));
+    if(ready){
+      const t=ready.task;
+      if(t.kind==="fuse"&&ownsFuse(p))return {kind:"locked",text:"ถือฟิวส์ทีละตัว · นำไปติดตั้งก่อน"};
+      if(t.kind==="fuse"&&full(p))return {kind:"locked",text:"ของเต็ม · ทิ้งของก่อนเก็บฟิวส์"};
+      return {kind:t.kind,chapter:ready.chapter,index:ready.index,taskId:ready.id,text:t.title,verb:t.kind==="fuse"?"หยิบ":"ตรวจ"};
+    }
+    if(nodes.length){
+      const utility=hospitalUtility(game,p);
+      if(utility?.point&&utility.kind!=="locked"&&distance(p,utility.point)+.08<distance(p,nodes[0].task))return utility;
+      return {kind:"locked",text:hospitalTaskLockReason(game,nodes[0],done)||"ทำภารกิจที่เปิดอยู่ก่อน"};
+    }
+  }else if(!h.questMode){
+    const tasks=caseChapter(h,h.chapter);
+    const index=tasks.findIndex((q,i)=>near(q)&&(!h.done.includes(i)||inCallStage(h)&&i<3));
+    if(index>=0){
+      const task=tasks[index];
+      if(task.kind==="fuse"&&full(p))return {kind:"locked",text:"ของเต็ม · ทิ้งของก่อนเก็บฟิวส์"};
+      return {kind:task.kind,chapter:h.chapter,text:task.title,index,verb:task.kind==="fuse"?"หยิบ":"ตรวจ"};
+    }
   }
   if(p.job){
     const routeTask=escapeTasks(h).find(t=>near(t));
@@ -749,10 +888,17 @@ export function hospitalAction(game,p){
       }
       return {...routeTask,text:routeTask.title,verb:routeTask.deviceId===emergencyObstruction.id?"เข็น":"ตรวจ"};
     }
-    if(!hospitalCaseComplete(h)&&hospitalEscapePlans(h).some(plan=>[...plan.prep,plan.exit].some(near))){
-      const utilityAction=hospitalUtility(game,p);
-      if(utilityAction?.kind==="push"&&utilityAction.point.id===emergencyObstruction.id)return utilityAction;
-      return {kind:"locked",text:"ทางหนีล็อก · ทำภารกิจหลัก "+h.log.length+"/"+caseTotal(h)};
+    if(!hospitalCaseComplete(h)){
+      const lockedExit=hospitalEscapePlans(h).flatMap(plan=>[...plan.prep,plan.exit]).filter(near)
+        .sort((a,b)=>distance(p,a)-distance(p,b))[0];
+      if(lockedExit){
+        const utilityAction=hospitalUtility(game,p);
+        // A locked future route station must not swallow a nearby, usable
+        // supply, switch, or shelter. Only the ordinary utility is returned.
+        if(utilityAction?.kind==="push"&&utilityAction.point.id===emergencyObstruction.id)return utilityAction;
+        if(utilityAction?.point&&utilityAction.kind!=="locked"&&distance(p,utilityAction.point)+.08<distance(p,lockedExit))return utilityAction;
+        return {kind:"locked",text:"ทางหนีล็อก · ทำภารกิจหลัก "+h.log.length+"/"+caseTotal(h)};
+      }
     }
     if(game.questEnabled===true&&hospitalCaseComplete(h)){
       const pending=hospitalEscapePlans(h).find((plan,i)=>(h.routeProgress[i]||0)<plan.prep.length&&near(plan.exit));
@@ -795,23 +941,40 @@ export function hospitalInteract(game,p,a,request){
     }
     if(request!==true||h.liftClock<readiness[a.route]||
       game.questEnabled===true&&(!(game.elapsedPlay>=MINIMUM_ESCAPE_SECONDS)||escapeClockWait(h)))return false;
-    h.escape=plan.name;game.result="won";return true;
+    h.escape=plan.name;h.escapedRoute=a.route;h.escapedBy=Number(Object.keys(game.players).find(slot=>game.players[slot]===p));game.result="won";return true;
   }
   // No stale chapter index, invented item, or hidden/transiting actor
   // can advance the main case via a queued host action.
   if(!["task","panel","fuse"].includes(a.kind)||!p.job||p.eliminated||p.downed||p.transit||p.hidden||p.hospitalHide||p.camera!=null||game.result)return false;
   const resolved=hospitalAction(game,p);
-  if(!resolved||resolved.kind!==a.kind||resolved.chapter!==a.chapter||resolved.index!==a.index)return false;
+  if(!resolved||resolved.kind!==a.kind||resolved.chapter!==a.chapter||resolved.index!==a.index||h.questMode&&resolved.taskId!==a.taskId)return false;
   if(a.kind==="panel"){
     if(!a.items?.length||a.items[0]!==resolved.items[0])return false;
+    if(h.questMode&&game.installed===1&&!fuseIds.every(id=>doneIds(h).has(id)))return false;
     if(!performQuest(game,p,chapters[2][0],"hospital:panel:"+game.installed,request,"fuse",repairSeconds(p,chapters[2][0].workSeconds*Math.max(...hunters(game).map(machineMultiplier)))))return false;
     p.items=p.items.filter(i=>i!==a.items[0]);game.installed++;
     animate(p,"panel");
     if(game.installed===2){
       if(game.questEnabled!==true){h.log.push([2,0]);h.chapter=3;h.done=[];}
-      else if(h.chapter===2){h.log.push([2,0]);h.done.push(0);advanceCase(h,game);}
+      else if(h.questMode){recordGraphCompletion(h,2,0);}
     }
     return true;
+  }
+  if(h.questMode){
+    const node=graphFor(h).byId.get(a.taskId),done=doneIds(h);
+    if(!node||node.chapter!==a.chapter||node.index!==a.index||done.has(node.id)||hospitalTaskLockReason(game,node,done))return false;
+    const task=node.task;
+    if(task.kind==="fuse"&&(ownsFuse(p)||full(p)||game.fuses[a.index]?.taken))return false;
+    // Active concurrency is bounded by actual initial roster; do not
+    // reserve an unrelated job merely because it is dependency-ready.
+    if(request===true&&!p.questPose&&Object.keys(game.questWork?.sessions||{}).length>=(h.parallelLimit||2))return false;
+    if(!performQuest(game,p,task,node.id,request))return false;
+    if(task.kind==="fuse"){
+      if(!addItem(game,"fuse",p))return false;
+      game.fuses[a.index].taken=true;
+    }
+    animate(p,task.kind==="task"?"clue":task.kind);
+    return recordGraphCompletion(h,node.chapter,node.index);
   }
   if(inCallStage(h)&&(!h.questMode||a.index<3)&&a.index!==h.order[completedBells(h)]){
     // Quest rounds keep already committed physical bedside checkpoints.
@@ -834,6 +997,17 @@ export function hospitalInteract(game,p,a,request){
   return true;
 }
 
+function recordGraphCompletion(h,c,i){
+  const node=graphFor(h).byId.get(caseId(c,i)),done=doneIds(h);
+  if(!node||done.has(node.id)||!prereqsMet(node,done))return false;
+  h.log.push([c,i]);done.add(node.id);
+  // Compatibility cursor for chapters/metrics, not a lock or authority.
+  h.chapter=chapters.findIndex((_,chapter)=>caseChapter(h,chapter).some((_,index)=>!done.has(caseId(chapter,index))));
+  if(h.chapter<0)h.chapter=chapters.length;
+  h.done=caseChapter(h,h.chapter).map((_,index)=>index).filter(index=>done.has(caseId(h.chapter,index)));
+  if(hospitalCaseComplete(h)){h.routeProgress={};h.routeReadyAt={};h.routes=[];}
+  return true;
+}
 function advanceCase(h,game){
   if(h.done.length!==caseChapter(h,h.chapter).length)return;
   h.chapter++;h.done=[];

@@ -250,6 +250,13 @@ function plan(floor){
     }
     for(const x of [-34,-29,25,29])prop("unit",x,x===29?20.5:20,3,4);
   }
+  // Ground exits use fixed interaction points inside the playable rim.
+  // Give each visual control light a tangible, collision-matched pedestal
+  // without blocking the authorized terminal point or the path to the gate.
+  // The roof uses a carried flare; keep the landing pad free of machinery.
+  for(const [route,f,x,z,dir] of [[0,F1,0,56.7,-1],[1,F1,-67.7,-10,1],[2,B,0,37.7,-1]]){
+    if(f===floor)Object.assign(prop("exitControl",x,z,.42,.42,dir),{route});
+  }
   // All keys include the floor and room; the same local room slot on
   // another floor must never toggle this room's light. Doors are authored
   // from actual openings, not duplicate arbitrary positions. A shared side

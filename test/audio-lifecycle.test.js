@@ -304,7 +304,7 @@ test("round entry keeps the same score permanently at the previous quietest acti
   f.engine.setMusicMode("menu");assert.equal(bus.gain.value,.72);assert.equal(score.starts,1);
 });
 
-test("speech lowers only the music bus, holds across syllables and restores exactly the baseline",async()=>{
+test("speech lowers the score and its linked background noise, holds across syllables and restores exactly the baseline",async()=>{
   const f=fixture();f.gesture();await flush();f.engine.setMusic(1);
   const score=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
   const bus=score.target;
@@ -315,7 +315,7 @@ test("speech lowers only the music bus, holds across syllables and restores exac
   f.tick(51);f.engine.setSpeechDucking(false);assert.equal(bus.gain.value,.72);
   f.engine.setMusicMode("game");f.engine.setSpeechDucking(true);
   const duck=.01625*.15;assert.equal(bus.gain.value,duck);
-  assert.equal(f.ctx.gains[1].gain.value,.82);assert.equal(f.ctx.gains[2].gain.value,.85);
+  assert.equal(f.ctx.gains[1].gain.value,duck*.3);assert.equal(f.ctx.gains[2].gain.value,.85);
   f.engine.sound("walkStep");f.engine.ambience(600,true,true,1);assert.equal(bus.gain.value,duck);
   f.tick(400);f.engine.setSpeechDucking(false);assert.equal(bus.gain.value,.01625);
   f.engine.setMusic(.01);assert.equal(bus.gain.value,.01625*.01);
@@ -347,7 +347,7 @@ test("round mix survives mute, volume changes, background recovery and resumes m
   assert.equal(resumed.target.gain.value,.72);
 });
 
-test("music slider independently stops and restarts only the score, master mute still stops all layers",async()=>{
+test("music slider mutes score and continuous noise, leaves action sounds audible; master mute stops all layers",async()=>{
   const f=fixture();
   f.gesture();await flush();
   assert.equal(loops(f.ctx).length,3);
@@ -519,4 +519,29 @@ test("near-ghost warning is a short non-looping local effect and stops with mute
  const voices=effects(f.ctx).slice(count);assert.equal(voices.length,2);assert(voices.every(v=>v.starts===1&&!v.loop&&v.stopTime>f.ctx.currentTime));
  f.hidden(true);await flush();assert(voices.every(v=>v.stopped));
  const stopped=effects(f.ctx).length;f.engine.sound("nearGhost");assert.equal(effects(f.ctx).length,stopped);
+});
+
+test("wind/rain mix remains at 30% score gain through slider, modes, speaking, and context restoration", async()=>{
+  const f=fixture();f.gesture();await flush();
+  const check=()=>{
+    const [master,weather,effects,score]=f.ctx.gains;
+    assert.equal(weather.gain.value,score.gain.value*.3);
+    assert.equal(effects.gain.value,.85);
+  };
+  for(const mode of ["menu","game"]){
+    f.engine.setMusicMode(mode);
+    for(const level of [0, .01,.2,.65,1,0,.8]){
+      f.engine.setMusic(level);check();
+      f.engine.setSpeechDucking(true);check();
+      f.tick(400);f.engine.setSpeechDucking(false);check();
+      f.engine.ambience(1000,false,false,1);check();
+      const wind=f.ctx.gains.find(g=>g.target===f.ctx.gains[1]);
+      const before=wind.gain.value;
+      f.engine.ambience(1000,false,false,0);assert.equal(wind.gain.value,before);
+    }
+  }
+  f.hidden(true);await flush();f.hidden(false);await flush();check();
+  f.ctx.setState("closed");f.win.emit("pageshow");await flush();check();
+  f.engine.setMusic(0);check();assert.equal(f.ctx.gains[1].gain.value,0);
+  f.engine.sound("drawerOpen");assert(effects(f.ctx).length>0);
 });
