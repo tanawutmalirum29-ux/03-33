@@ -2,7 +2,7 @@ import { emitNoise } from "./hearing.js";
 import { height } from "./stairs.js";
 import { distance, sight, together, walkingDistance } from "./floor.js";
 
-export const ECHO = { duration: 9, shared: 4, speed: 24, hearing: 20, range: 5.5 };
+export const ECHO = { ghostRange:12, nearRange:1.25, duration: 9, shared: 4, speed: 24, hearing: 20, range: 5.5 };
 export function hearingChance(g, p) {
   if (p.eliminated || !together(g, p) || distance(g, p) >= ECHO.hearing) return 0;
   const path = walkingDistance(g, p);
@@ -47,4 +47,27 @@ export function echoLocation(game,viewer){
   if(!viewer?.job||!revealed(game,viewer))return null;
   const {x,z,floor}=game.ghost;
   return {x,z,floor};
+}
+
+// Passive blind perception is line-of-sight; cane/voice echoes retain the
+// existing ability to reveal real geometry, never hidden player identity.
+export function blindClarity(metres,ghost,echo=false){
+  const range=ghost?ECHO.ghostRange:ECHO.range;
+  const d=Math.max(0,Number.isFinite(metres)?metres:range);
+  const smooth=t=>t*t*(3-2*t);
+  const t=Math.max(0,Math.min(1,(d-ECHO.nearRange)/(range*.78-ECHO.nearRange)));
+  if(echo)return {shape:1-(ghost?.34:.58)*smooth(t),haze:0};
+  const shape=1-smooth(t);
+  return {shape,haze:1-shape};
+}
+export function nearbyGhost(game,p,previous=false){
+  const g=game?.ghost;
+  if(!g?.active||g.delay||!p?.job||p.eliminated||p.hidden||p.downed||p.camera!=null)return false;
+  return distance(p,g)<(p.job==="blind"?8:5)+(previous?.65:0)&&sight(p,g,game);
+}
+
+// The private HUD alert sounds once on transition, with small hysteresis.
+export function nearGhostSignal(game,p,previous=false,enabled=true){
+ const active=enabled&&nearbyGhost(game,p,previous);
+ return {active,play:active&&!previous};
 }

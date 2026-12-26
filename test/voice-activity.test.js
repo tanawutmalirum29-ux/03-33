@@ -58,6 +58,6 @@ test("audible blind speech updates local wall uniforms and only the speaking sil
  v.actor(obj,g,p,speaker,false,true);assert(obj.visible&&mesh.material.colorWrite);
  assert(!mesh.material.depthTest);
  v.update(p,[]);assert(u.voicePulses.value.every(v=>v.w===0));
- v.actor(obj,g,p,speaker,false,false);assert(obj.getObjectByName("blind-impression").visible);assert.equal(mesh.material.colorWrite,false);
+ v.actor(obj,g,p,speaker,false,false);assert(obj.getObjectByName("blind-impression").visible);assert(mesh.material.depthTest&&mesh.material.opacity<1);
  v.update(null);assert(u.voicePulses.value.every(v=>v.w===0));
 });

@@ -1,3 +1,4 @@
+import { ECHO } from "./echo.js";
 import { archiveRequired, archiveWatching } from "./archive.js";
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
@@ -78,17 +79,21 @@ function tasks(game,slot,p,team,rules) {
       if(objective(d.item.type)||backup||reserve)add("drop:"+d.item.id,"pickup",backup?86:reserve?78:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
     }
   }
+  const addNotes=()=>{
+    if(game.stage!=="exit"&&game.stage!=="pump"&&game.seconds>100&&game.ghost.difficulty!=="easy")
+      for(let i=0;i<game.notes.length;i++)if(!game.notes[i])room(i<3?noteDesk(game,i).number:records[i-3],"note",20,true);
+  };
   if(archiveRequired(game)){
     // A watcher can finish the recording without another person crowding
     // the terminal. If they leave or get caught, another bot can take over.
     if(!Object.values(game.players).some(q=>q!==p&&archiveWatching(q)&&!q.downed&&!q.eliminated))
       room(210,"camera",105);
-    return list;
+    addNotes();return list;
   }
   const clue=pendingClue(game);
   if(clue){
     room(clue.room,"clue",100,true);
-    return list;
+    addNotes();return list;
   }
   switch (game.stage) {
     case "search": {
@@ -123,16 +128,14 @@ function tasks(game,slot,p,team,rules) {
   }
   // The journal explicitly lists the five note-room hints. Collect them
   // when a teammate has the higher-priority mission, never delay the exit.
-  if(game.stage!=="exit"&&game.stage!=="pump"&&game.seconds>100&&game.ghost.difficulty!=="easy"){
-    for(let i=0;i<game.notes.length;i++)if(!game.notes[i])room(i<3?noteDesk(game,i).number:records[i-3],"note",20,true);
-  }
+  addNotes();
   return list;
 }
 const estimate = (p,q) => xy(p,q)+(p.floor===q.floor?0:16);
 function choice(game,slot,p,team,brain,rules) {
   const options=tasks(game,slot,p,team,rules).filter(t=>(brain.avoid.get(t.key)||0)<=brain.time);
   const claimed=new Set(),claimedRooms=new Set();
-  for(const [other,b] of team.brains)if(other!==slot&&alive(game.players[other])&&b.task&&b.task.kind!=="support"){
+  for(const [other,b] of team.brains)if(other!==slot&&alive(game.players[other])&&b.task&&b.task.kind!=="stay"&&b.task.kind!=="escort"&&!(b.threatSince!=null&&b.time-b.threatSince>1.8)){
     claimed.add(b.task.key);if(b.task.room)claimedRooms.add(b.task.room);
   }
   // Each survivor may carry a different fuse or piece of evidence; delivery
@@ -142,13 +145,41 @@ function choice(game,slot,p,team,brain,rules) {
   available.sort((a,b)=>b.priority-a.priority||estimate(p,a.target)-estimate(p,b.target)||a.key.localeCompare(b.key));
   if(current&&(!available.length||current.priority>=available[0].priority))return current;
   if(available.length)return available[0];
-  // Nobody has an available objective? Stay near a living teammate instead
-  // of activating unrelated controls, taking someone's item or crowding a door.
-  const others=Object.entries(game.players).filter(([id,q])=>id!==slot&&alive(q));
-  others.sort(([,a],[,b])=>Number(a.bot)-Number(b.bot)||estimate(p,a)-estimate(p,b));
-  const leader=others.find(([id,q])=>!q.bot||team.brains.get(id)?.task?.kind!=="support")||others[0];
-  if(leader)return {key:"support",kind:"support",target:{...flat(leader[1]),floor:leader[1].floor},leader:leader[0]};
-  return null;
+  // One autonomous escort can protect another bot who is genuinely
+  // completing a quest. Never escort a human or another escort/standby.
+  const covered=new Set([...team.brains.entries()].filter(([id,b])=>id!==slot&&b.task?.kind==="escort").map(([,b])=>b.task.leader));
+  const leaders=[...team.brains.entries()].filter(([id,b])=>id!==slot&&game.players[id]?.bot&&alive(game.players[id])&&
+    b.task&&b.task.priority>=45&&!covered.has(id));
+  leaders.sort(([a],[b])=>estimate(p,game.players[a])-estimate(p,game.players[b]));
+  if(leaders.length){
+    const leader=leaders[0][0],q=game.players[leader];
+    return {key:"escort:"+leader,kind:"escort",target:{...flat(q),floor:q.floor},leader};
+  }
+  // No unclaimed objective currently exists. Secure a fixed point near
+  // the public mission, never a player's position. Different bots get
+  // different points. Re-plan only if the mission stage changes or danger
+  // forces ordinary movement away; do not trail a survivor.
+  const stageKey=game.stage+":"+(game.investigation?.records?.length||0)+":"+game.rung;
+  if(brain.task?.kind==="stay"&&brain.task.phase===stageKey)return brain.task;
+  const objectiveTarget=options.filter(q=>q.priority>=45).sort((a,b)=>b.priority-a.priority||estimate(p,a.target)-estimate(p,b.target))[0]?.target;
+  const hint=game.stage==="case"?roomPoint(312):game.stage==="radio"?devicePoint(radio,3,south):
+    game.stage==="fax"?devicePoint(radio,2,south):game.stage==="pump"?devicePoint(panel,2,north):
+    game.stage==="exit"?devicePoint(exit,2,south):null;
+  const anchor=objectiveTarget||hint;
+  const occupied=Object.values(game.players).filter(q=>q!==p&&alive(q));
+  const seenGhost=game.ghost.active&&!game.ghost.delay&&sight(p,game.ghost,game)?game.ghost:null;
+  const reserved=[...team.brains.entries()].filter(([id,b])=>id!==slot&&b.task?.kind==="stay").map(([,b])=>b.task.target);
+  let candidates=[0,14.2].flatMap(x=>[-18,-11,-4,1].map(z=>({x,z,floor:anchor?.floor??p.floor})));
+  if(anchor){
+    const x=anchor.x<7.1?0:14.2;
+    candidates.push(...[-4,-2.6,2.6,4].map(dz=>({x,z:Math.max(-19.5,Math.min(1.5,anchor.z+dz)),floor:anchor.floor})));
+  }
+  candidates=candidates.filter(q=>clear(q.x,q.z,q.floor,game.stage!=="search",cctvUnlocked(game),game)&&
+    (!seenGhost||seenGhost.floor!==q.floor||xy(seenGhost,q)>5)&&!occupied.some(a=>a.floor===q.floor&&xy(a,q)<2.3)&&!reserved.some(a=>a.floor===q.floor&&xy(a,q)<2.3));
+  candidates.sort((a,b)=>anchor?(estimate(a,anchor)+.35*estimate(p,a))-(estimate(b,anchor)+.35*estimate(p,b)):estimate(p,a)-estimate(p,b));
+  const target=candidates[0]||{...flat(p),floor:p.floor};
+  return {key:"standby:"+slot+":"+stageKey,kind:"stay",phase:stageKey,target};
+
 }
 function stairCost(p,t,s) {
   // Distance to the two publicly known landings, with the opposite flight
@@ -196,7 +227,7 @@ function nav(game,p,target,brain) {
 }
 function visibleThreat(game,p,profile) {
   const g=game.ghost;
-  if(!g.active||g.delay||g.stun||distance(g,p)>Math.min(profile.vision,p.job==="blind"?5.5:Infinity)||!sight(g,p,game))return false;
+  if(!g.active||g.delay||g.stun||distance(g,p)>(p.job==="blind"?Math.max(ECHO.ghostRange,profile.vision):profile.vision)||!sight(g,p,game))return false;
   // In the open, close footsteps are audible. Farther away, only react
   // to the part of the corridor currently in the survivor's view cone.
   return distance(p,g)<3.8||Math.cos(yawTo(p,g)-p.yaw)>.38;
@@ -254,7 +285,7 @@ function fleeOrDodge(game,p,g,goal,clearance) {
 // Kept as a compatibility query for older clients; no assistant mode.
 export const assistantMode = () => false;
 function forAction(game,slot,p,task,brain,team,input) {
-  if(["support","stay"].includes(task.kind))return false;
+  if(["escort","stay"].includes(task.kind))return false;
   const storage=["search","key","collect","note","clue"].includes(task.kind);
   input.pitch=task.kind==="pickup"?-1.12:storage?(task.type==="lowerDrawers"?-1.15:-.6):0;
   if(task.room){
@@ -353,16 +384,18 @@ export function survivorInput(game,slot,p,dt,rules) {
   }
   const task=brain.task;
   if(game.team){
-    const names={support:"ช่วยทีม",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",camera:"ดูภาพย้อนหลัง",rescue:"ช่วยเพื่อน",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
+    const names={stay:"รอภารกิจ · เฝ้าทาง",escort:"คุ้มกันบอททำภารกิจ",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",camera:"ดูภาพย้อนหลัง",rescue:"ช่วยเพื่อน",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
     p.botTask=task?{kind:task.kind,label:(names[task.kind]||"ช่วยทีม")+(task.room?" "+task.room:"")}:null;
   }
-  if(task?.kind==="support"){
-    const leader=game.players[task.leader];
-    if(!alive(leader)){brain.task=null;brain.nextDecision=0;}
-    else task.target={...flat(leader),floor:leader.floor};
+  if(task?.kind==="escort"){
+    const leader=game.players[task.leader],activeTask=team.brains.get(task.leader)?.task;
+    if(!leader?.bot||!alive(leader)||!activeTask||activeTask.priority<45){
+      brain.task=null;brain.nextDecision=0;return input;
+    }
+    task.target={...flat(leader),floor:leader.floor};
   }
   let goal=task?.target;
-  const reached=goal&&p.floor===goal.floor&&(task.kind!=="rescue"||canRescue(game,p,game.players[task.rescueSlot]))&&xy(p,goal)<(task.kind==="support"?2.8+Number(slot)*.37:task.kind==="rescue"?RESCUE_RULES.reach-.15:task.kind==="stay"?.22:.10);
+  const reached=goal&&p.floor===goal.floor&&(task.kind!=="rescue"||canRescue(game,p,game.players[task.rescueSlot]))&&xy(p,goal)<(task.kind==="escort"?3.1+Number(slot)*.15:task.kind==="rescue"?RESCUE_RULES.reach-.15:task.kind==="stay"?.22:.10);
   let at=reached?null:goal&&nav(game,p,goal,brain);
   if(at&&xy(p,at)>.015)input.yaw=yawTo(p,at);
   input.run=!!at&&profile.pace>=.85&&(!game.ghost.active||(!game.investigation&&xy(p,at)>2.5));
@@ -385,6 +418,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     }
   }
   if(threat){
+    brain.threatSince??=brain.time;
     if(game.team)p.botTask={kind:"avoid",label:"หลบผี"};
     // Keep the torch off between perceived encounters. An empty battery
     // cannot illuminate the hallway; rely on skills, wards and escape.
@@ -406,11 +440,17 @@ export function survivorInput(game,slot,p,dt,rules) {
       if(!threat.moving&&approach&&at)brain.detour=stationaryDetour(game,p,threat,at);
       at=brain.detour?.points[0]||fleeOrDodge(game,p,threat,at||goal,clearance)||fleeOrDodge(game,p,threat,null,clearance);
     }
+    // An autonomous standby bot should not burn its entire flashlight in
+    // one place. On real danger, retreat rather than wait for a capture.
+    if(task?.kind==="stay"&&d<7){
+      at=fleeOrDodge(game,p,threat,null,clearance)||at;goal=null;
+      brain.nextDecision=0;
+    }
     input.run=!!at;
     if(reached&&d<danger&&!protectedNow){
       at=fleeOrDodge(game,p,threat,null,clearance);input.run=!!at;goal=null;
     }
-  }else if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;
+  }else {brain.threatSince=null;if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;}
   if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&(p.job==="guard"||p.job==="medic")||distance(p,threat)>=(threat.moving?profile.caution+.8:1.4))){
     forAction(game,slot,p,task,brain,team,input);
   }else if(at&&doorBlocks(game,p,{...at,floor:p.floor},DOOR_RULES.body)){

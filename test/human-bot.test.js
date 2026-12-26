@@ -147,3 +147,28 @@ test("a guard bot uses its actual renewable stun before spending a talisman",()=
   assert.equal(wardCount(p),wards);
   assert(!g.ghost.frozen);
 });
+
+test("without a current objective the bot holds an independent point instead of following the human",()=>{
+ const create=()=>{const g=make(326,[0,1,2],{ghostSlot:2,botSlots:[1],difficulty:"normal"});
+ g.stage="radio";g.notes.fill(true);g.ghost.active=false;
+ Object.assign(g.players[0],{x:0,z:-8,floor:3});Object.assign(g.players[1],{x:0,z:-7.5,floor:3});
+ addItem(g,"tape",g.players[0]);return g;};
+ const a=create(),b=create();
+ step(a,{},.05);step(b,{},.05);
+ assert.equal(a.players[1].botTask.kind,"stay");
+ Object.assign(a.players[0],{x:14.2,z:-2,floor:2});
+ for(let i=0;i<180;i++){step(a,{},.05);step(b,{},.05);}
+ assert.equal(a.players[1].botTask.kind,"stay");
+ assert.deepEqual([a.players[1].x,a.players[1].z,a.players[1].floor],[b.players[1].x,b.players[1].z,b.players[1].floor]);
+});
+
+test("at most one autonomous bot escorts a bot doing real work; none escort an idle human",()=>{
+ const g=make(22,[0,1,2,3,4],{ghostSlot:4,botSlots:[1,2,3],difficulty:"normal"});
+ g.stage="radio";g.notes.fill(true);g.ghost.active=false;
+ addItem(g,"tape",g.players[1]);Object.assign(g.players[0],{x:0,z:-8,floor:3});
+ step(g,{},.05);
+ const bots=[g.players[1],g.players[2],g.players[3]];
+ assert.equal(bots[0].botTask.kind,"radio");
+ assert.equal(bots.filter(p=>p.botTask?.kind==="escort").length,1);
+ assert.equal(bots.filter(p=>p.botTask?.kind==="stay").length,1);
+});
