@@ -984,7 +984,7 @@ function end() {
   $("injury").style.opacity = 0;
   const escaped = game.result === "won";
   const [title, story] = ending(game);
-  let outcome = escaped ? (spectating() ? "ทีมหนีออกไปได้ · คุณหมดชีวิต" : title) : game.lossReason==="lives" ? (lobby ? "ทุกคนหมดชีวิตแล้ว" : "ชีวิตหมดแล้ว") : "ประตูล็อกแล้ว";
+  let outcome = escaped ? (spectating() && !game.players[me]?.escaped ? "ทีมหนีออกไปได้ · คุณหมดชีวิต" : title) : game.lossReason==="lives" ? (lobby ? "ทุกคนหมดชีวิตแล้ว" : "ชีวิตหมดแล้ว") : "ประตูล็อกแล้ว";
   let detail = (escaped ? "เหลือเวลา " + clock(Math.ceil(game.seconds)) : mission(game).title) +
     " · บันทึก " + noteCount(game) + "/" + notes.length + " · ถูกจับ " + game.ghost.catches + " ครั้ง";
   $("epilogue").textContent = hunting() || game.result === "abandoned" ? "" : escaped ? story :
@@ -1505,8 +1505,8 @@ function refreshHUD() {
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
   if(spectating()){
-    $("objective").textContent="หมดชีวิตแล้ว";
-    $("goal").textContent="กำลังรับชมเพื่อน";
+    $("objective").textContent=game.dorm&&game.players[me]?.escaped?"คุณหนีออกมาได้แล้ว":"หมดชีวิตแล้ว";
+    $("goal").textContent=game.dorm&&game.players[me]?.escaped?"รอเพื่อนหนีออกมา · กำลังรับชมเพื่อน":"กำลังรับชมเพื่อน";
     $("place").textContent=view.spectateSlot==null?"": "ดูเพื่อน · ชั้น "+game.players[view.spectateSlot].floor;
     $("watchTeam").textContent="รอด "+livingCount(game)+" คน"+(game.botMode==="free"&&Object.values(game.players).every(p=>p.eliminated||p.bot)?" · บอทเล่นอิสระ":"");
     $("prompt").textContent=$("threat").textContent="";

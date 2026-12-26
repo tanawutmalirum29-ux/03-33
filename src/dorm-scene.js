@@ -1,5 +1,5 @@
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { deskDetails, equipment, interactiveDetails, signAtlas, facade, grounds } from "./dorm-details.js";
+import { deskDetails, equipment, interactiveDetails, signAtlas, facade, grounds, sanitary, dormMaterials, roomPalette, roomDetails } from "./dorm-details.js";
 import * as T from "three";
 import { plans, levels, storey, flights, run, sites, cameras, poweredAt, stairAt } from "./dorm-plan.js";
 import { slab, sealed } from "./dorm-path.js";
@@ -92,6 +92,26 @@ function wallSet(f,b){
       if(kind==="boards")for(let i=0;i<5;i++)box(x-.14,1.08+i*.3,z,.1,.27,1.87,"wood",wood,0,0,i%2?.14:-.12);
       continue;
     }
+    if(kind==="bath-door"){
+      // The leaf is parked open at its jamb; physical width and direction
+      // match dorm-plan, while the handle and kickplate stay inside it.
+      box(x,1.12,z,width,2.24,d,"wood",0x756d58);
+      box(x,2.21,z,width+.015,.065,d,"plain",iron);
+      box(x,.11,z,width+.018,.16,d-.04,"enamel",0xa5a797);
+      for(const k of [-1,1]){
+        box(x+k*width*.5,1.05,z+d*.33,.018,.15,.078,"plain",iron);
+        box(x+k*(width*.5+.035),1.05,z+d*.30,.055,.052,.16,"plain",brass);
+      }
+      continue;
+    }
+    if(kind==="bathroom"){
+      // Upper rendered partition remains opaque to sight, exactly as collision.
+      box(x,1.765,z,width,3.53,d,"wall",0xc2c3af);
+      box(x,.85,z,width+.012,1.68,d+.012,"ceramic",0x9eb5ac);
+      box(x,1.72,z,width+.018,.045,d+.018,"plain",0x596e66);
+      box(x,.075,z,width+.021,.14,d+.021,"plain",0x707c73);
+      continue;
+    }
     const h=kind==="fence"?2.45:3.53;
     box(x,h/2,z,width,h,d,"wall",f===3?0x89736c:f===2?0xecebdc:0xd4d7bc);
     box(x,.11,z,width+.025,.22,d+.025,"plain",0x303735);
@@ -105,26 +125,58 @@ function furnishings(p,b,art,plate){
   const legs=(height,tint)=>{
     for(const a of [-1,1])for(const k of [-1,1])at(a*(w/2-.09),height/2,k*(d/2-.09),.08,height,.08,tint);
   };
-  if(equipment(p,b,art,plate))return;
+  if(sanitary(p,b,art)||equipment(p,b,art,plate))return;
   if(kind==="pillar"){at(0,1.72,0,w,3.44,d,0xe1d6c7,"wall");return;}
   if(["bed","bunk","covered","burnt","sofa","bench"].includes(kind)){
-    const seat=kind==="sofa"||kind==="bench",char=kind==="burnt";
+    const seat=kind==="sofa"||kind==="bench",char=kind==="burnt",covered=kind==="covered";
+    const [color,accent]=roomPalette(p.room??0);
+    // Mattress and bedding follow the long axis of the collision footprint.
+    const turned=!seat&&d>w,L=turned?d:w,W=turned?w:d,angle=turned?pi/2:0;
+    const part=(u,y,v,len,h,width,col,mat="plain",ry=0,rz=0,rx=0)=>{
+      const dx=turned?v:u,dz=turned?-u:v;
+      box(x+dx,y,z+dz,len,h,width,mat,col,angle+ry,rz,rx);
+    };
     legs(.42,iron);
-    at(0,.42,0,w,.14,d,char?dark:wood,"wood");
-    if(seat){at(0,.78,d*.42,w,.67,.12,kind==="sofa"?0x3d635b:wood);at(0,.54,0,w,.16,d,0x596e62);return;}
-    for(const lift of kind==="bunk"?[0,1.23]:[0]){
-      at(0,.59+lift,0,w-.06,.22,d-.04,char?0x302e2a:bone);
-      at(.7,.75+lift,0,.52,.16,.62,char?iron:0xf3e3bd);
-      at(-.38,.725+lift,0,1.16,.08,d,char?dark:kind==="covered"?bone:[0x50645c,0x765659,0x525d73][p.room%3]);
-      if(kind==="covered")at(-.06,.44,0,w+.02,.72,d+.03,0xdcd5c4);
+    part(0,.42,0,L,.14,W,char?dark:wood,"wood");
+    if(seat){
+      at(0,.8,d*.42,w,.72,.16,kind==="sofa"?0x516e65:wood,"fabric");
+      at(0,.54,0,w,.16,d,0x778578,"fabric");
+      for(const k of [-1,1])at(k*(w/2-.11),.68,0,.18,.26,d-.05,0x5d7469,"fabric");
+      if(kind==="sofa")for(let i=-1;i<=1;i++)at(i*w*.26,.66,d*.24,w*.28,.20,.27,0x899b8b,"fabric");
+      return;
     }
-    for(const a of [-1,1])for(const k of [-1,1])at(a*(w/2-.04),kind==="bunk"?1.11:.5,k*.39,.05,kind==="bunk"?2.22:1,.05,iron);
-    for(const k of [-1,1])at(.4,.08,k*.11,.32,.15,.14,dark);
+    for(const lift of kind==="bunk"?[0,1.16]:[0]){
+      // Piped seams, cotton sheets and creased top duvet, layered over frame.
+      part(0,.55+lift,0,L-.065,.17,W-.065,char?0x4b4841:0xc9c4ae,"fabric");
+      for(const k of [-1,1])part(0,.595+lift,k*(W/2-.047),L-.09,.025,.025,char?0x44362d:bone,"fabric");
+      for(const k of [-1,1])part(k*(L/2-.062),.595+lift,0,.024,.025,W-.1,char?dark:bone,"fabric");
+      part(L*.29,.71+lift,0,L*.25,.175,W*.72,char?0x514a43:0xf0e6cc,"fabric",-.04);
+      for(const k of [-1,1])part(L*.29,.77+lift,k*W*.29,L*.22,.018,.021,char?dark:0xb4ad9e,"plain");
+      part(-L*.20,.68+lift,0,L*.55,.10,W-.06,char?0x423b34:covered?bone:color,char?"soot":"fabric");
+      for(let i=0;i<5;i++)part(-L*.41+i*L*.096,.736+lift,0,.042,.022,W*.93,char?0x67513a:accent,"fabric",i*.021);
+      for(const k of [-1,1])part(-L*.20,.62+lift,k*(W/2-.035),L*.54,.26,.06,char?dark:color,char?"soot":"fabric");
+      if(covered){
+        part(0,.74+lift,0,L-.04,.095,W-.025,0xc9c2b7,"fabric");
+        for(const k of [-1,1])part(0,.51+lift,k*(W/2-.024),L-.03,.52,.048,0xc9c2b7,"fabric");
+      }
+      if(char)for(let j=0;j<7;j++)part(Math.sin(j*2.4)*L*.39,.748+lift,Math.cos(j*1.3)*W*.37,.12,.025,.13,0x302b27,"soot",j*.3);
+    }
+    for(const a of [-1,1])for(const k of [-1,1])part(a*(L/2-.045),kind==="bunk"?1.13:.49,k*(W/2-.04),.055,kind==="bunk"?2.26:.98,.055,iron);
+    for(const k of [-1,1]){
+      part(L/2-.046,.91, k*W*.26,.052,.10,W*.35,wood,"wood");
+      part(L*.22,.08,k*.12,.29,.14,.15,char?0x51463b:dark);
+    }
+    if(kind==="bunk"){
+      // Guard rails and ladder on the short end, contained within bed bounds.
+      for(const k of [-1,1])part(0,2.04,k*(W/2-.035),L-.11,.055,.065,iron);
+      for(let j=0;j<7;j++)part(-L/2+.067,.30+j*.26,0,.065,.045,W*.52,iron);
+      for(const k of [-1,1])part(-L/2+.067,1.02,k*W*.28,.065,2.02,.065,iron);
+    }
     return;
   }
   if(["closet","shelf","files","crate","bin","washer","sink","booth"].includes(kind)){
     const h=kind==="crate"?.78:kind==="washer"||kind==="sink"||kind==="bin"?1.1:2.12;
-    const paint=kind==="closet"?0x645143:kind==="crate"?0x9b774f:0x738080;
+    const paint=kind==="closet"?0x645143:kind==="crate"?0x9b774f:kind==="washer"?0xb6beb6:0x738080;
     at(0,h/2,0,w,h,d,paint,kind==="closet"?"wood":"plain");
     for(const dir of [-1,1]){
       const face=dir*(d/2+.012);
@@ -137,15 +189,46 @@ function furnishings(p,b,art,plate){
         }
       }else for(let j=0;j<3;j++)at(0,h*(.18+.32*j),face,w*.91,.055,.04,iron);
     }
-    if(kind==="washer")for(const k of [-1,1])art.part(new T.CylinderGeometry(.43,.43,.12,16),x+k*w/2,.55,z,"plain",dark,0,pi/2);
-    if(kind==="sink")at(0,1.48,0,w,.78,.1,0xacc1bf);
+    if(kind==="washer")for(const k of [-1,1]){
+      const rr=Math.min(.38,d*.33);
+      art.part(new T.CylinderGeometry(rr+.06,rr+.06,.045,18),x+k*w*.50,.57,z,"plain",iron,0,pi/2);
+      art.part(new T.CylinderGeometry(rr,rr,.052,18),x+k*w*.51,.57,z,"plain",dark,0,pi/2);
+      art.part(new T.CylinderGeometry(rr*.72,rr*.72,.057,18),x+k*w*.52,.57,z,"window",0x879e9b,0,pi/2);
+      at(k*w*.52,.96,-d*.24,.055,.09,.24,0x384a49);
+      at(k*w*.52,.95,d*.18,.055,.08,.10,brass);
+    }
+    if(kind==="sink"){
+      at(0,1.07,0,w+.025,.08,d+.025,0xc4cac1,"enamel");
+      art.ball(x,1.11,z,w*.32,.034,d*.31,"plain",0x435552);
+      at(0,1.25,-d*.39,.065,.27,.065,iron);
+      at(0,1.36,-d*.25,.065,.05,d*.3,iron);
+      at(0,1.62,-d*.46,w*.74,.74,.044,0x849b97,"window");
+    }
+    if(kind==="booth"){
+      at(0,2.18,0,w,.18,d,0x67736e,"enamel");
+      for(const k of [-1,1]){
+        at(k*(w/2-.04),1.58,0,.085,.09,d,iron);
+        at(0,1.58,k*(d/2-.05),w,.08,.085,iron);
+      }
+      at(0,.03,-d*.39,w*.68,.06,.12,0x424c4c);
+    }
     return;
   }
   if(kind==="tank"||kind==="well"){
     const h=kind==="well"?.88:2.5;
     cylinder(h/2,w/2,h,kind==="well"?0x6a6b62:0x3d6972);
     cylinder(h+.01,w*.42,.035,dark);
-    for(const y of [.13,h*.5,h-.09])cylinder(y,w/2+.04,.07,iron);
+    for(const y of [.13,h*.25,h*.5,h*.75,h-.09])cylinder(y,w/2+.028,.055,iron);
+    if(kind==="tank"){
+      cylinder(h+.08,w*.17,.12,iron);
+      for(let i=0;i<8;i++){
+        const a=i*pi/4;
+        at(Math.cos(a)*w*.44,h*.61,Math.sin(a)*w*.44,.09,h*.79,.1,0x456064,"enamel",a);
+      }
+      art.wire([[x+w*.23,h-.14,z],[x+w*.43,h-.14,z],[x+w*.45,.21,z],[x+w*.45,.17,z+d*.38]],.055,iron);
+      at(w*.45,.65,0,.11,.16,.16,rust);
+      plate("น้ำ",x,1.86,z+d*.50,.54,0);
+    }
     return;
   }
   if(kind==="tree"){
@@ -184,11 +267,31 @@ function furnishings(p,b,art,plate){
       at(0,.96,-.55,.38,.68,.26,iron);
       at(0,1.27,-.49,.75,.047,.09,dark);
       at(0,1.13,-.71,.18,.15,.067,bone);
+      at(0,.48,.58,.28,.15,.08,rust);
+      at(0,.36,.17,.21,.29,.31,iron,"enamel");
+      at(.18,.31,.32,.055,.105,.57,iron);
+      for(const k of [-1,1]){
+        at(k*.22,1.22,-.46,.05,.09,.055,iron);
+        at(k*.25,1.32,-.48,.19,.12,.043,0x72827d,"window");
+      }
       return;
     }
     at(0,.64,0,w,.63,d,x%3?iron:0x6f3c35);
     at(0,1.14,0,w*.87,.57,d*.55,0x243238);
     at(0,1.44,0,w*.88,.07,d*.51,iron);
+    for(const k of [-1,1]){
+      at(k*w*.445,1.14,0,.041,.40,d*.42,0x53696b,"window");
+      at(k*w*.45,1.14,0,.048,.39,.07,dark);
+      at(k*w*.5,.87,0,.044,.04,d*.76,iron);
+      for(const j of [-1,1]){
+        at(k*w*.50,.84,j*d*.17,.048,.035,.15,0xb9b8ad);
+        at(k*w*.50,.57,j*d*.27,.033,.043,d*.28,rust,"soot");
+      }
+      at(0,1.17,k*d*.277,w*.77,.44,.036,0x526669,"window");
+      at(0,.51,k*d*.495,w*.75,.105,.065,0x4a5555);
+      at(0,.64,k*d*.50,.43,.16,.027,0xc2c2b3);
+      if(k<0)for(let n=-2;n<=2;n++)at(n*.12,.74,-d*.51,.08,.045,.02,dark);
+    }
     for(const dx of [-1,1])for(const dz of [-1,1]){
       art.part(new T.CylinderGeometry(.365,.365,.237,14),x+dx*w*.46,.365,z+dz*d*.31,"plain",dark,0,pi/2);
       art.part(new T.CylinderGeometry(.195,.195,.243,12),x+dx*w*.46,.365,z+dz*d*.31,"plain",iron,0,pi/2);
@@ -199,7 +302,12 @@ function furnishings(p,b,art,plate){
   if(kind==="motor"){
     at(0,.63,0,w,1.26,d,0x88938b);
     for(let i=0;i<10;i++)at(0,.24+i*.09,d*.5,w*.85,.045,.05,dark);
-    cylinder(1.29,.53,.06,iron);return;
+    cylinder(1.29,.53,.06,iron);
+    for(const k of [-1,1])at(k*w*.35,.06,0,.32,.12,d*.82,iron);
+    at(0,1.36,0,w*.62,.20,d*.25,0x697e75,"enamel");
+    for(let i=0;i<7;i++)at(0,1.48,-d*.28+i*d*.09,w*.51,.04,.035,iron);
+    art.wire([[x-w*.32,.34,z-d*.42],[x-w*.40,.18,z-d*.36],[x-w*.43,.18,z+d*.40],[x-w*.42,.57,z+d*.43]],.041,rust);
+    return;
   }
   if(kind==="gate"){
     const k=id==="รั้วหลัง"?1:-1;
@@ -218,8 +326,28 @@ function furnishings(p,b,art,plate){
   }
   legs(.84,iron);
   at(0,.85,0,w,.13,d,wood,"wood");
-  at(0,.61,0,w*.96,.38,d*.97,0x674e3a,"wood");
-  at(0,.6,0,w+.03,.04,d+.025,brass);
+  const sideways=Boolean(p.dx),front=p.dx||p.dz||1;
+  if(kind==="desk"||kind==="tape"||kind==="table"){
+    // Tucked chair and narrow drawer pedestal stay wholly in the old prop
+    // footprint: the renderer never introduces an unmodelled obstacle.
+    // p.dx/p.dz denotes the side approached by a character.
+    const cross=sideways?d:w,along=sideways?w:d;
+    const under=(u,y,v,A,H,B,col,mat="plain")=>at(sideways?v:u,y,sideways?u:v,sideways?B:A,H,sideways?A:B,col,mat);
+    const seatW=Math.min(.43,cross*.38),seatD=Math.min(.38,along*.48);
+    const seatU=cross*.13,seatV=front*(along/2-seatD*.51-.019);
+    under(-cross*.32,.43,0,cross*.29,.75,along*.8,0x735940,"wood");
+    for(let j=0;j<3;j++){
+      under(-cross*.32,.19+j*.2,front*along*.39,cross*.25,.035,.035,iron);
+      under(-cross*.32,.22+j*.2,front*along*.42,.11,.028,.038,brass);
+    }
+    for(const a of [-1,1])for(const k of [-1,1])under(seatU+a*seatW*.37,.22,seatV+k*seatD*.37,.045,.44,.045,iron);
+    under(seatU,.45,seatV,seatW,.065,seatD,0x615648,"wood");
+    under(seatU,.67,seatV+front*seatD*.42,seatW,.37,.05,0x786b58,"wood");
+    under(seatU,.84,seatV+front*seatD*.42,seatW,.05,.062,wood,"wood");
+  }else{
+    at(0,.61,0,w*.96,.38,d*.97,0x674e3a,"wood");
+    at(0,.6,0,w+.03,.04,d+.025,brass);
+  }
   deskDetails(p,b,art,plate);
   if(kind==="monitor"||kind==="radio"||id===201){
     const sideways=!!p.dx;
@@ -270,11 +398,10 @@ function furnishings(p,b,art,plate){
 
   if(id===204||id===210||id===212)for(let i=0;i<8;i++)
     at(0,.95+i*.05,.13,.47,.048,.59,[rust,bone,iron][i%3],"plain",i*.41);
-  if(id===301||id===309||id===312)for(let i=0;i<14;i++)
-    at((i%5-2)*.45-1.58*Math.sign(x),1.6+Math.sin(i)*.72,1.397,.63,1.16,.04,i%2?0x352b27:0x1e2020,"plaster",0,i*.16);
 }
 
 export function buildDormScene(scene,build,materials,sign,glow,uniforms){
+  materials=dormMaterials(materials,uniforms);
   const root=new T.Group(),parts=[],leaves=[],lamps=[],gates=[],points=[],updates=[],print=signAtlas(uniforms);
   scene.add(root);
   for(const floor of levels){
@@ -288,12 +415,17 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     deck(shell.box,floor);wallSet(floor,shell);
     for(const p of plans[floor].props)furnishings(p,b,art,plate);
     for(const r of plans[floor].rooms){
+      roomDetails(r,b,art,plate);
       let {x,z,name,id}=r,angle=0;
       if(typeof id==="number"){
-        angle=-Math.sign(x)*pi/2;x=Math.sign(x)*9.88;
-        b.box(x,2.93,z,.21,1.21,1.34,"wall",floor===3?0x796464:0xcecebb);
-        plate(String(id),x*.99,2.56,z,1.08,angle,id===312);
-        b.box(x/.964,1.42,z+.96,.13,.24,.14,"plain",bone);
+        const dor=plans[floor].doors.find(door=>door.number===id);
+        if(!dor)continue;
+        const side=Math.sign(dor.x);
+        angle=-side*pi/2;x=dor.x;z=dor.z;
+        b.box(x,2.96,z,.18,1.13,dor.d+.02,"wall",floor===3?0x796464:0xcecebb);
+        plate(String(id),x-side*.12,2.62,z,Math.min(1.05,dor.d*.84),angle,id===312);
+        b.box(x-side*.01,1.42,z+dor.d*.5+.17,.13,.24,.14,"enamel",bone);
+        b.box(x-side*.085,1.43,z+dor.d*.5+.17,.022,.055,.056,"plain",iron);
       }else if(Math.abs(z)===13.5&&name!=="ล็อบบี้"){
         angle=z>0?pi:0;z=Math.sign(z)*10.87;
         b.box(x,2.98,z,.01+2,1.1,.21,"wall");
@@ -310,10 +442,15 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     }
     for(const d of plans[floor].doors){
       const door=new T.Group(),model=build(door);
-      model.box(0,1.14,0,.11,2.28,1.27,"wood",d.number===312?rust:floor===3?0x65483c:0x886849);
+      const leafDepth=d.d-.05;
+      model.box(0,1.14,0,.11,2.28,leafDepth,"wood",d.number===312?rust:floor===3?0x65483c:0x886849);
+      model.box(0,2.19,0,.125,.045,leafDepth*.91,"plain",wood);
+      model.box(0,.12,0,.125,.09,leafDepth*.93,"plain",iron);
       for(const k of [-1,1]){
-        model.box(0,1.24,k*.53,.13,2.03,.05,"plain",wood);
-        model.ball(k*.11,1.08,.45,.07,.07,.07,"plain",brass);
+        model.box(0,1.24,k*leafDepth*.42,.13,2.03,.05,"plain",wood);
+        model.box(k*.065,1.08,leafDepth*.36,.035,.16,.09,"plain",iron);
+        model.ball(k*.115,1.08,leafDepth*.36,.058,.054,.068,"plain",brass);
+        model.box(k*.095,1.08,leafDepth*.28,.044,.05,.18,"plain",brass);
       }
       model.finish();detail.add(door);leaves.push({door,d});
     }

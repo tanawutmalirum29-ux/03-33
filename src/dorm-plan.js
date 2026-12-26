@@ -93,15 +93,24 @@ for(const f of levels){
     const south=f===1?["CCTV","พยาบาล"]:f===2?["น้ำรวม","แม่บ้าน"]:["พื้นที่ไฟไหม้","ทางขึ้นดาดฟ้า"];
     for(const [i,s] of [-1,1].entries()){
       for(const [names,sign] of [[north,-1],[south,1]]){
-        const name=names[i],x=s*11,z=sign*13.5;
-        const inner=sign<0?6:7;
-        room(f,name,name,x,z,16-inner,5);
-        for(const a of [inner,16])wall(f,s*a,z,.16,5);
-        line(f,"x",sign*11,...(s<0?[-16,-inner]:[inner,16]),[[x-1,x+1]]);
+        const name=names[i],x=s*11,z=sign*(f===1?13.5:14);
+        const inner=sign<0?6:7, depth=f===1?5:4;
+        // On the bedroom floors the service rooms terminate the corridor
+        // without intruding into any of the six 4 m-wide private rooms.
+        room(f,name,name,s*(16+inner)/2,z,16-inner,depth);
+        if(f===1){
+          for(const a of [inner,16])wall(f,s*a,z,.16,depth);
+          line(f,"x",sign*11,...(s<0?[-16,-inner]:[inner,16]),[[x-1,x+1]]);
+        }else{
+          // Internal and external passage at the same landing; no blocked
+          // doorway into the adjacent private bedroom.
+          for(const a of [inner,16])line(f,"z",s*a,z-2,z+2,[[sign*13.3-1.0,sign*13.3+1.0]]);
+          line(f,"x",sign*12,...(s<0?[-16,-inner]:[inner,16]));
+        }
         const at=station(f,name,x,sign*15.1,0,-sign,name==="ไฟฟ้า"?"panel":name==="CCTV"?"monitor":"desk");
         drawer(at,0,-sign*.45);
         const furnishing=({"พยาบาล":"cot","นั่งเล่น":"sofa","ซักรีด":"washer","น้ำรวม":"sink","พื้นที่ไฟไหม้":"ruins","พิธีกรรม":"shrine"})[name]||"shelf";
-        prop(f,furnishing,x+s*3,z,1.2,2.8);
+        prop(f,furnishing,x+s*3, f===1?z:sign*15.22,1.2,f===1?2.8:1.1);
       }
     }
     if(f===1){
@@ -130,43 +139,75 @@ for(const [i,s] of [-1,1].entries()){
     hiding(1,"closet",15.8*s,z-2,1.65,.8,102+3*i+j);
   });
 }
+// Authored private room dimensions in metres: clear footprint is 5.5 m
+// radial × 4 m longitudinal. Every bedroom remains on its original wing.
+export const bedroomDepth=5.5, bedroomWidth=4;
 for(const f of [2,3])for(const s of [-1,1]){
-  const outer=s*17;
-  // The breach between 304 and 305 is a real opening in the partition.
-  for(let j=0;j<=6;j++){
-    const z=-9+j*3;
-    line(f,"x",z,...(s<0?[-17,-10]:[10,17]),f===3&&s<0&&j===4?[[-14,-12.7]]:[]);
+  const inner=s*10,outer=s*(10+bedroomDepth);
+  const along=(j)=>-12+j*bedroomWidth;
+  // 304–305 have a ruined, 1.3 m opening on the living-area side,
+  // never through the en-suite. 312 is still reachable only by its lock.
+  for(let j=1;j<6;j++){
+    line(f,"x",along(j),...(s<0?[outer,inner]:[inner,outer]),
+      f===3&&s<0&&j===4?[[-14.6,-13.3]]:[]);
   }
   for(let i=0;i<6;i++){
-    const index=i+(s>0?6:0),id=f*100+index+1,z=-7.5+i*3;
-    const r=room(f,id,bedroomNames[f-2][index],13.5*s,z,7,3);
+    const index=i+(s>0?6:0),id=f*100+index+1,z=along(i)+bedroomWidth/2;
+    const r=room(f,id,bedroomNames[f-2][index],s*(10+bedroomDepth/2),z,bedroomDepth,bedroomWidth);
     r.layout=[0,1,2,3,4,5,1,4,0,3,2,5][index];
-    line(f,"z",s*10,z-1.5,z+1.5,[[z-.66,z+.66]]);
-    line(f,"z",outer,z-1.5,z+1.5,[[z-.84,z+.84]]);
+    const rx=u=>s*(10+u);
+    const doorZ=z+.7,doorWidth=1.32;
+    line(f,"z",inner,z-2,z+2,[[doorZ-doorWidth/2,doorZ+doorWidth/2]]);
+    line(f,"z",outer,z-2,z+2,[[z-.84,z+.84]]);
     wall(f,outer,z,.14,1.68,id===312?"boards":"window");
-    const door={x:s*10,z,floor:f,number:id,side:s,w:.12,d:1.32,v2:true};
+    const door={x:inner,z:doorZ,floor:f,number:id,side:s,w:.12,d:doorWidth,v2:true};
     doors.push(door);plans[f].doors.push(door);
-    const at=station(f,id,s*16.38,z,-s,0,id===312?"tape":"desk");
-    drawer(at,-s*.42,-.32);drawer(at,-s*.42,.32);
-    const bedX=[14.5,13.9,12.7,14.9,13.45,14.5][r.layout];
-    const bedZ=z+([1,4].includes(r.layout)?-.96:.96);
+    // 2.40 × 1.95 m en-suite on the interior/quiet side: hard partition,
+    // 1.32 m passage and its open leaf parked flat against the partition.
+    const bathW=2.4,bathD=1.95, bathEnd=z-2+bathD;
+    const uGap=[.98,2.30];
+    const span=s<0?[rx(bathW),rx(0)]:[rx(0),rx(bathW)];
+    const gap=s<0?[rx(uGap[1]),rx(uGap[0])]:[rx(uGap[0]),rx(uGap[1])];
+    line(f,"x",bathEnd,...span,[gap],"bathroom");
+    wall(f,rx(bathW),z-2+bathD/2,.14,bathD,"bathroom");
+    // The bathroom door is an open physical leaf and never closes over a
+    // player; its frame/hinge are authored for the renderer.
+    const bathDoor={x:rx(uGap[0]+.055),z:bathEnd+.46,w:.10,d:.92,floor:f,room:id,v2:true};
+    // Place leaf at the jamb and along the bathroom interior, rather than
+    // across the entry corridor.
+    bathDoor.z=bathEnd-.46;
+    r.bathroom={x:rx(bathW/2),z:z-2+bathD/2,w:bathW,d:bathD,door:bathDoor,
+      entry:{x:rx(1.90),z:bathEnd+.36,floor:f,v2:true},
+      stand:{x:rx(1.90),z:bathEnd-.45,floor:f,v2:true}};
+    wall(f,bathDoor.x,bathDoor.z,bathDoor.w,bathDoor.d,"bath-door");
+    prop(f,"toilet",rx(1.85),z-1.54,.69,.74,{room:id,dx:0,dz:1});
+    prop(f,"bathroom-sink",rx(.33),z-.52,.5,.55,{room:id,dx:s,dz:0});
+    prop(f,"shower",rx(.43),z-1.53,.72,.78,{room:id,dx:0,dz:1,walkable:true});
+    // Keep independent living/study circulation on the opposite side of
+    // the bath. Side variants change bed textiles, furniture and desk end.
+    const bedOnSouth=[1,4].includes(r.layout);
+    const breachedRoom=id===304||id===305;
+    const bedZ=breachedRoom?z+(id===304?-1.35:1.35):z+(bedOnSouth?1.32:-1.35);
     const bedKind=id===209?"bunk":id===307?"covered":[301,309].includes(id)?"burnt":"bed";
-    const breach=id===304||id===305;
-    const bed=prop(f,bedKind,bedX*s,breach?z+(id===304?-.96:.96):bedZ,2.15,.87,{room:id});
+    const bedU=[3.64,3.55,3.84,3.72,3.91,3.61][r.layout];
+    const bed=prop(f,bedKind,rx(bedU),bedZ,2.05,.88,{room:id});
     if(index%2===0){bed.number=1000+id;hides.push(bed);plans[f].hides.push(bed);}
-    hiding(f,"closet",s*(r.layout===2?15.45:11.05),z+(r.layout===2?-.99:1.04),1.36,.64,id);
-    if(r.layout===1)prop(f,"bed",14.1*s,z+.96,2.05,.87);
-    if(r.layout===3&&!breach)prop(f,"table",s*13.04,z-.76,1.04,.88);
-    if(r.layout===5&&id!==206)prop(f,"files",s*13.4,z-1.14,1.5,.54);
-    if(id===209)prop(f,"closet",13.6,z-1.03,1.32,.65);
-    if(id===203||id===301||id===309)prop(f,"crate",s*(id===203?14.14:14.4),z-.9,1,.78);
+    const deskZ=z+(bedZ>z?-.43:.61);
+    const at=station(f,id,rx(4.99),deskZ,-s,0,id===312?"tape":"desk");
+    drawer(at,-s*.42,-.32);drawer(at,-s*.42,.32);
+    hiding(f,"closet",rx([1.79,1.90,2.05,1.60,1.94,1.65][r.layout]),z+1.58,1.22,.62,id);
+    if(r.layout===1)prop(f,"files",rx(3.88),z-1.59,1.36,.50,{room:id});
+    if(r.layout===3&&!breachedRoom)prop(f,"table",rx(3.5),z+1.55,1.10,.60,{room:id});
+    if(r.layout===5&&id!==206&&id!==312)prop(f,"files",rx(3.56),z+1.60,1.33,.5,{room:id});
+    if(id===209)prop(f,"shelf",rx(4.85),z+1.59,.70,.52,{room:id});
+    if(id===203||id===301||id===309)prop(f,"crate",rx(4.93),z+1.55,.65,.56,{room:id});
   }
 }
 // Soft cover interrupts sight without blocking movement. The cart only
 // rolls between two stops in the west service lane.
 export const curtains=[202,204,307,"พยาบาล"].map(id=>{
   const r=rooms.get(id);
-  return {id,x:typeof id==="number"?Math.sign(r.x)*12.24:13,z:r.z,w:.08,d:typeof id==="number"?1.46:3,floor:r.floor,v2:true};
+  return {id,x:typeof id==="number"?Math.sign(r.x)*12.45:13,z:r.z+.45,w:.08,d:typeof id==="number"?1.46:3,floor:r.floor,v2:true};
 });
 export const cart={x:-20,z:0,w:1.35,d:.82,floor:1,v2:true};
 export const cartPosition=dorm=>({...cart,z:dorm.cartZ});
@@ -215,12 +256,13 @@ for(const x of [-23,-19,-15,-11])prop(1,"car",x,20.2,2.25,4.3);
 for(const x of [13,15,17,19])prop(1,"bike",x,20.7,.66,2);
 for(const z of [-12,-9])prop(1,"bin",-26,z,1.5,1.5);
 prop(1,"tank",-25.5,4,2.9,2.9);
-prop(1,"panel",-10,-16.6,1.5,.75);
+station(1,"แผงฉุกเฉินนอกหอ",-10,-16.6,0,-1,"panel");
 prop(1,"booth",7,20,3.2,3.5);
 station(1,"รั้วหลัง",0,-23.45,0,1,"gate");
 station(1,"ประตูหน้า",0,23.45,0,-1,"gate");
 station(4,"หนีไฟ",26.8,4.05,0,1,"gate");
-station(3,"312-lock",9.84,7.5,-1,0,"lock");
+const lock312=doors.find(d=>d.number===312);
+station(3,"312-lock",lock312.x-.16,lock312.z,-1,0,"lock");
 
 for(const f of [1,2,3,4])for(const x of [-18,18]){
   const at=prop(f,"crate",x,6,.8,.85);

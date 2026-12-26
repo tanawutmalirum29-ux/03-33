@@ -1,3 +1,4 @@
+import { sites as dormSites } from "./dorm-plan.js";
 import { postscriptAvailable } from "./archive.js";
 import { beats, notes, readingTime, say, tell } from "./narration.js";
 import { sight } from "./floor.js";
@@ -128,20 +129,30 @@ export const postscriptSequence=game=>postscriptAvailable(game)?postscript:[];
 // The old camera track lives in a different coordinate system. These
 // lenses stay in the new lobby, inside 312 and beside the star on 2F.
 function dormSequence(game){
-  const desk=[13.8,1.42,7.45,16.4,1.14,7.5,46],tape=[15.15,1.34,7.42,16.4,1.11,7.38,41];
+  // Follow the physical station metadata rather than the obsolete narrow-room
+  // coordinates. Stay in the walkable approach when the room layout changes.
+  const lens=(site,dist=0,y=1.48,fov=50)=>[
+    site.stand.x+site.dx*dist,y,site.stand.z+site.dz*dist,site.x,1.16,site.z,fov
+  ];
+  const caseSite=dormSites[312],desk=lens(caseSite,.22,1.48,54),tape=lens(caseSite,-.16,1.36,46);
+  const reportSite=dormSites["ล็อบบี้"];
+  const exitSite=dormSites[({front:"ประตูหน้า",rear:"รั้วหลัง",fire:"หนีไฟ"})[game.dorm.exit]||"ประตูหน้า"];
   const lobby=[0,1.7,15,0,1.5,1,64],court=[-.6,1.58,10,-1,2.6,-3,68];
   if(!game.result)return [
     shot([.9,1.58,23,0,4.8,16,69],[0,1.64,20.5,0,2.9,16,67],[tell("พรุ่งนี้หอจะถูกรื้อ คืนนี้ครบสิบปีที่ไฟไหม้และนาฬิกาทั้งหอหยุดที่ 03:33 น.")],{floor:1,fadeIn:.7}),
     shot(lobby,court,[say("พยาบาลเวรดึก","รายงานบอกว่าทุกคนรอด แต่ฉันนับขาดไปสองคน เมย์กับแม่ของเธอ")],{floor:1}),
     shot(desk,tape,[say("พยาบาลเวรดึก","แม่ของเมย์เป็นแม่บ้านที่นี่ เทปที่เธอซ่อนไว้ในห้อง 312 อาจบอกได้ว่าทำไมสองคนนั้นถึงออกมาไม่ได้"),
       say("เมย์","พี่ช่วยเปิดไฟทีค่ะ กล้องถ่ายไว้ได้ว่าแม่ไปไหน")],{lamp:.66,cues:[[.3,"phone"],[5,"switch"]]}),
-    shot([3,1.55,13,4.6,1.3,13.5,52],lobby,[say("พยาบาลเวรดึก","ส่งเทปกับหลักฐานให้ฉันทางวิทยุในล็อบบี้ ก่อนไฟสำรองจะดับในอีก 18 นาที 33 วินาที")],{floor:1,fadeOut:.65})
+    shot(lens(reportSite,.1),lobby,[say("พยาบาลเวรดึก","ส่งเทปกับหลักฐานให้ฉันทางวิทยุในล็อบบี้ ก่อนไฟสำรองจะดับในอีก 18 นาที 33 วินาที")],{floor:1,fadeOut:.65})
   ];
   if(game.result!=="won")return [shot(tape,desk,game.dorm.done.includes("report")?
     [say("พยาบาลเวรดึก","ฉันได้รับเทปแล้ว ได้ยินฉันไหม ออกมาหรือยัง"),tell("ความจริงออกไปถึงข้างนอกแล้ว แต่ไม่มีเสียงใครตอบกลับมา")]:
     [tell(game.lossReason==="lives"?"ไม่มีใครเหลืออยู่ในหอเพื่อส่งเสียงของเมย์ออกไป":"ไฟสำรองดับลง ประตูหอล็อกอีกครั้ง"),say("เมย์","พรุ่งนี้เขาจะรื้อหอแล้ว ยังมีใครจำหนูกับแม่ได้ไหม")],{cues:[[0,"wrong"],[3,"phone"]],lamp:.45,fadeOut:1})];
   const all=game.notes.every(Boolean);
   return [
+    shot(lens(exitSite,.15,1.58,58),lens(exitSite,-.12,1.52,51),
+      [tell("ทางออกเปิดแล้ว หลักฐานที่รวบรวมได้ถูกส่งไปถึงพยาบาล"),tell("ผู้รอดชีวิตได้ออกมาจากหอก่อนประตูจะปิดอีกครั้ง")],
+      {floor:exitSite.floor,action:"escape",cues:[[.1,"doorOpen"]],fadeIn:.4}),
     shot([18.7,1.6,12,22.92,1.7,12,52],[21.3,1.55,12,22.92,1.7,12,46],
       [tell("คืนนั้นแม่กลับมาหาเมย์ที่ประตูดาว แต่โซ่ที่เจ้าของหอสั่งให้ล่ามไว้ขวางทางหนี ทั้งคู่เสียชีวิตที่นี่"),
       say("พยาบาล","ฉันส่งเทปกับหลักฐานให้ตำรวจแล้ว เขาจะแก้รายงาน ใส่ชื่อเมย์กับแม่กลับเข้าไป")],{floor:2,lamp:.63,cues:[[0,"bell"]]}),

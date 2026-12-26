@@ -495,7 +495,7 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
   }
   const look=step?clamp(turn/step*.055,-.24,.24):0;
   r.look+=(look-r.look)*ease;
-  const action=state.action||"", progress=Number.isFinite(state.actionProgress)?state.actionProgress:.5;
+  const action=state.action||"", dormWork=action.startsWith("dorm"), progress=Number.isFinite(state.actionProgress)?state.actionProgress:.5;
   const amount=action?envelope(progress):0;
   r.reach+=(amount-r.reach)*ease;
   const reach=r.reach;
@@ -505,13 +505,13 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
   // Catch does not lock gameplay or delay respawn. If the survivor stays
   // still, show a knee-first collapse and recovery; walking blends it out.
   const fall=state.downed?1:action==="caught"?Math.sin(PI*clamp(progress,0,1))*(1-walking):0;
-  const squat=reach*(lowerActions.has(action)? .035 : 0)+.055*hurt+.30*fall+(state.downed?.10:0)+(state.crouch?.23:0);
+  const squat=reach*(lowerActions.has(action)||dormWork? .035 : 0)+.055*hurt+.30*fall+(state.downed?.10:0)+(state.crouch?.23:0);
   const breath=.0028*Math.sin(t*2.3+p.hips*19);
   const bob=.016*walking*(.45+.55*run)*(.4+.6*Math.abs(Math.cos(r.phase)));
   // Feet are the floor reference; vertical bob does not change collision.
   pelvis.position.y=r.hipY-.012+bob-squat+breath;
   pelvis.rotation.set(0,0,0);
-  const bend=(job==="blind"?.105:job==="guard"?.022:0)+run*.14+reach*(lowerActions.has(action)?.19:.035)+hurt*.30+fall*.23+(state.crouch?.16:0);
+  const bend=(job==="blind"?.105:job==="guard"?.022:0)+run*.14+reach*((lowerActions.has(action)||dormWork)?.19:.035)+hurt*.30+fall*.23+(state.crouch?.16:0);
   spine.rotation.x=clamp(bend,-.10,.65);
   spine.rotation.y=clamp(Math.sin(r.phase)*walking*.055+r.look*.52,-.22,.22);
   spine.rotation.z=clamp(.018*Math.sin(r.phase)*walking-.053*hurt,-.12,.12);
@@ -552,6 +552,17 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
         arm-=reach*.38;elbow-=reach*.36;
       }
     }
+    // Dorm V2 work poses are projected by the host as visual cues only.
+    // There is no additional lock on movement, input or a teammate takeover.
+    if(dormWork){
+      const motion=Math.sin(progress*PI*2), bilateral=action!=="dormScan"||i===1;
+      if(bilateral){
+        arm-=reach*(action==="dormCable"?.96:action==="dormTurn"?.83:.71);
+        elbow-=reach*(.5+.12*motion*s);
+        spread=s*(.14+(action==="dormArrange"?.10:.05)*reach);
+        if(action==="dormArrange"||action==="dormCable")arm+=motion*s*.11*reach;
+      }
+    }
     if(action==="skill") {
       // The guard reaches to the radio, medic shields the patient, runner
       // tucks elbows for the silent dash, cane owner performs a short tap.
@@ -569,8 +580,8 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
     // Relaxed hands face the thighs with thumbs forward. During a reach
     // the forearm pronates naturally, not flipping palm outside the body.
     l.wrist.rotation.y=-s*(job==="blind"&&i===0?1.04:.91-reach*.22);
-    l.wrist.rotation.z=clamp(s*reach*.10,-.25,.25);
-    const grip=job==="blind"&&i===0 ? .77 : active&&action? .66*reach : .14+.10*walking+.25*fear;
+    l.wrist.rotation.z=clamp(s*reach*.10+(action==="dormTurn"?Math.sin(progress*PI*2)*.15:0),-.25,.25);
+    const grip=job==="blind"&&i===0 ? .77 : (active||dormWork)&&action? .66*reach : .14+.10*walking+.25*fear;
     l.fingers.rotation.x=-clamp(grip,.08,.82);l.thumb.rotation.z=-s*clamp(grip*.30,.02,.24);
   }
   localPoseFrom(gear,pelvis,_tip.set(0,0,0),harness.position,harness.quaternion);

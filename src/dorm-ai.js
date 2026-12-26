@@ -1,45 +1,62 @@
 import { distance, sight } from "./floor.js";
-import { nextTurn } from "./dorm-path.js";
-import { plans, sites } from "./dorm-plan.js";
-import { available, neededZone, objectives, pinCode, target } from "./dorm-quests.js";
-import { atWork, workOwner } from "./dorm-play.js";
-import { blockingDoor, doorApproach } from "./room-door.js";
+import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
+import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
+import { available, neededZone, objectives, target } from "./dorm-quests.js";
+import { atWork, dormAction, workOwner } from "./dorm-play.js";
+import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
 import { ghostProfile } from "./hunt-tuning.js";
-import { rescueAction } from "./rescue.js";
-import { isCloaked } from "./ghost-powers.js";
-import { usableLight, wardCount } from "./inventory.js";
+import { rescueAction, RESCUE_RULES } from "./rescue.js";
+import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
+import { full, usableLight, wardCount } from "./inventory.js";
+import { boost, guardCanStun } from "./abilities.js";
+import { goldProtected } from "./ghost-perks.js";
+import { helpSeconds } from "./survivor-perks.js";
 
 // The bot remembers only symbols it actually saw. It submits the same
 // per-revision button packet as a touch player and never calls complete().
 const memory=new WeakMap();
-function solve(game,p,dt){
+export function solveDormView(game,p,dt){
   const v=p.work;
   let m=memory.get(p);
-  if(m?.session!==v.session){
-    m={session:v.session,wait:.48,seen:{},echo:[]};
+  if(m?.session!==v.session||m?.phase!==v.phaseIndex){
+    m={session:v.session,phase:v.phaseIndex,wait:.48,seen:{},echo:[],tuneDirection:1};
     memory.set(p,m);
   }
   if(v.type==="pairs")v.buttons.forEach((s,i)=>{if(s!=="?")m.seen[i]=s;});
-  if(v.pulse>=0&&v.pulse!==m.last)m.echo.push(v.pulse);
-  m.last=v.pulse;
+  if(v.type==="echo"){
+    if(v.pulse>=0){
+      if(!m.playing){m.echo=[];m.last=-1;m.playing=true;}
+      if(v.pulse!==m.last)m.echo.push(v.pulse);
+    }else if(!v.busy)m.playing=false;
+    m.last=v.pulse;
+  }
   if(v.busy||(m.wait-=dt)>0)return;
   if(v.type==="timing"&&Math.abs(v.needle-v.goal)>6)return;
   m.wait=.52;
   const free=i=>!v.marks.includes(i);
   const button=(()=>{
     switch(v.type){
-      case "match":return v.buttons.findIndex(s=>v.readout.endsWith(s));
-      case "register":return v.buttons.findIndex((s,i)=>free(i)&&s.startsWith("312"));
-      case "frames":return v.buttons.findIndex(s=>s.startsWith(["03:29","03:30","03:31","03:33"][v.count]));
-      case "splice":return v.buttons.findIndex(s=>s.includes(["ล่ามโซ่","ปลุกเด็ก","รอที่ดาว","กลับมาแล้ว"][v.count]));
-      case "keypad":return v.count===3?11:v.buttons.indexOf(pinCode(game)[v.count]);
+      case "match":return v.buttons.findIndex((s,i)=>free(i)&&typeof s==="string"&&v.readout.endsWith(s));
+      case "register":return v.buttons.findIndex((s,i)=>free(i)&&!v.readout.includes(s.split("·").at(-1).trim()));
+      case "frames":return v.buttons.map((s,i)=>({s,i})).filter(x=>free(x.i)).sort((a,b)=>a.s.localeCompare(b.s))[0]?.i;
+      case "splice":{
+        // The printed sequence is itself a public clue; match the corresponding
+        // words on the tape, without reading the shuffled host-only order.
+        const clue=v.readout.split("›")[v.count]?.trim();
+        const keys={"แจ้งเหตุ":"ปลุกเด็ก","นัดพบ":"รอที่ดาว","กลับมา":"กลับมาแล้ว"};
+        return v.buttons.findIndex((s,i)=>free(i)&&clue&&s.includes(keys[clue]||clue));
+      }
+      case "keypad":{
+        const rooms=v.readout.split("/")[0].match(/\d{3}/g)||[];
+        return v.count===3?11:v.buttons.indexOf(rooms[v.count]?.at(-1));
+      }
       case "echo":return m.echo[v.count]??3;
       case "pins":return v.pins.findIndex((n,i)=>n!==v.goal[i]);
       case "circuit":{
-        if(!v.turns)return neededZone(game);
+        if(!v.turns){const zone=neededZone(game);return v.buttons[zone]!=null?zone:v.buttons.findIndex(s=>s!=null);}
         const next=v.turns.findIndex((t,i)=>t!==v.goal[i]);
-        return next===-1?3:next;
+        return next===-1?v.turns.length:next;
       }
       case "pairs":{
         const revealed=v.buttons.findIndex((s,i)=>free(i)&&s!=="?");
@@ -47,11 +64,24 @@ function solve(game,p,dt){
           (revealed<0?v.buttons.some((_,j)=>free(j)&&i!==j&&m.seen[j]===m.seen[i]):m.seen[i]===m.seen[revealed]));
         return pair>=0?pair:v.buttons.findIndex((s,i)=>free(i)&&!m.seen[i]);
       }
-      case "balance":return v.pressure===v.goal?2:v.pressure>v.goal?0:1;
+      case "balance":{
+        if(v.pressure===v.goal)return 2;
+        // +/- combinations are chosen from the displayed pressure/goal.
+        if(v.pressure<v.goal)return 1;
+        return 0;
+      }
       case "timing":return 0;
-      case "tune":return v.strength===100?4:v.strength<80?3:2;
+      case "tune":{
+        if(v.strength===100)return 4;
+        if(m.lastDial!=null&&v.dial!==m.lastDial&&v.strength<m.lastStrength)m.tuneDirection*=-1;
+        if(v.dial<=0)m.tuneDirection=1;
+        if(v.dial>=30)m.tuneDirection=-1;
+        m.lastDial=v.dial;m.lastStrength=v.strength;
+        return m.tuneDirection>0?(v.strength<80?3:2):(v.strength<80?0:1);
+      }
     }
   })();
+  if(!Number.isInteger(button)||button<0)return;
   return {session:v.session,step:v.step,button};
 }
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -65,55 +95,255 @@ function direction(game,p,goal,dt,speed){
     at=doorApproach(p,d);
     if(gap(p,at)<.18)return {...input,use:true,yaw:Math.atan2(p.x-d.x,p.z-d.z)};
   }
-  return {...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed))};
+  return {...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed*(p.type?1:boost(p,speed>=4.7))))};
 }
-const assignments=new WeakMap();
+const brains=new WeakMap();
+const alive=p=>p&&!p.eliminated&&!p.escaped&&!p.downed;
+const point=p=>({x:p.x,z:p.z,floor:p.floor,v2:true});
+const estimate=(p,q)=>gap(p,q)+Math.abs(p.floor-q.floor)*13;
+const fresh=()=>({nextChoice:0,nextFlee:0,job:null,avoid:new Map(),threat:null,last:null,stuck:0});
+function brainOf(p){let b=brains.get(p);if(!b){b=fresh();brains.set(p,b);}return b;}
+const yawTo=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
+const idleFor=p=>({yaw:p.yaw,pitch:0,forward:0,right:0});
+const usable=(game,p,q)=>dormClear(game,q.x,q.z,q.floor);
+
+function approach(game,p,prop,range,kind){
+  // A target inside furniture is not a walkable destination. Search the
+  // public object perimeter and keep only a valid interaction approach.
+  const points=[];
+  for(const r of [range*.62,range*.82,range*.96])for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,q={x:prop.x+Math.cos(a)*r,z:prop.z+Math.sin(a)*r,floor:prop.floor,v2:true};
+    const edge={...prop,x:q.x+(prop.x-q.x)*(kind==="hide"?.35:1),z:q.z+(prop.z-q.z)*(kind==="hide"?.35:1)};
+    if(usable(game,p,q)&&sight(q,edge,game))points.push(q);
+  }
+  return points.sort((a,b)=>estimate(p,a)-estimate(p,b))[0];
+}
+function fleePlan(game,p,b){
+  const threat=b.threat;
+  let candidates=[];
+  // Nearby cover is preferred once there is a real sight break. Never hide
+  // in a visible wardrobe in front of the ghost or follow its live position
+  // after it vanishes behind a wall.
+  for(const h of plans[p.floor].hides){
+    if(gap(p,h)>6||Object.values(game.players).some(q=>q.hidden===h.number))continue;
+    const at=approach(game,p,h,1.55,"hide");
+    if(at&&gap(p,at)<5&&gap(threat,at)>3.2&&!sight(threat,at,game))
+      candidates.push({at,object:h,kind:"hide",score:24-estimate(p,at)});
+  }
+  for(const r of [3,5,7.5])for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,q={x:p.x+r*Math.cos(a),z:p.z+r*Math.sin(a),floor:p.floor,v2:true};
+    if(!usable(game,p,q))continue;
+    const farther=gap(threat,q)-gap(threat,p);
+    if(farther<.25)continue;
+    candidates.push({at:q,kind:"flee",score:farther*2+(!sight(threat,q,game)?8:0)-r*.12});
+  }
+  for(const s of flights){
+    if(s.id==="C"&&!game.dorm.done.includes("fireKey"))continue;
+    for(const dir of [-1,1]){
+      const floor=p.floor+dir;if(!plans[floor])continue;
+      const at=stairFoot(s,floor,dir<0);
+      const foot=stairFoot(s,p.floor,dir>0);
+      if(gap(p,foot)<7&&gap(threat,foot)>gap(threat,p)*.7)candidates.push({at,kind:"flee",score:18-gap(p,foot)});
+    }
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  for(const c of candidates.slice(0,7)){
+    const route=dormRoute(game,p,c.at);
+    if(!route.length)continue;
+    // Avoid routes whose first visible segment turns directly into danger.
+    if(threat.floor===p.floor&&route[1]?.floor===p.floor&&gap(threat,route[1])<gap(threat,p)-1.2)continue;
+    return c;
+  }
+  return null;
+}
+function rescuePlan(game,p,b){
+  if(!game.rescuePilot)return null;
+  const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&(!q.downed.helper||game.players[q.downed.helper]===p));
+  const own=allies.find(q=>String(p.rescuing)===String(Object.keys(game.players).find(k=>game.players[k]===q)));
+  for(const q of own?[own]:allies.sort((a,b)=>estimate(p,a)-estimate(p,b))){
+    const time=helpSeconds(p,RESCUE_RULES.help);
+    if(estimate(p,q)/4.7+time>q.downed.remaining)continue;
+    if(b.threat&&game.team.time-b.threat.time<4&&estimate(q,b.threat)<6)continue;
+    if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
+    return {kind:"rescue",key:"rescue:"+q.name,at:point(q),object:q};
+  }
+  return null;
+}
+function choose(game,p,b){
+  const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
+  const reservations=new Set(others.flatMap(a=>[brains.get(a)?.job?.key,a.work?.id]).filter(Boolean));
+  const now=game.team.time;
+  // An unclaimed public objective always beats looking for extra supplies.
+  const options=objectives(game).filter(id=>available(game,id)&&!workOwner(game,id)&&!reservations.has(id)&&!(b.avoid.get(id)>now))
+   .map(id=>({kind:"work",key:id,at:target(game,id).stand,object:target(game,id)}));
+  const rescue=rescuePlan(game,p,b);
+  if(rescue)return rescue;
+  const safe=options.filter(o=>!b.threat||now-b.threat.time>4||estimate(o.at,b.threat)>4);
+  const ranked=safe.length?safe:options;
+  if(ranked.length){
+    if(ranked.some(o=>o.key===b.job?.key))return ranked.find(o=>o.key===b.job.key);
+    return ranked.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at)||String(a.key).localeCompare(String(b.key)))[0];
+  }
+  // Drawers are selected solely by the published map and observed opened
+  // state. Never inspect the hidden supply index or hidden puzzle state.
+  if(!full(p)&&(!wardCount(p)||!usableLight(p))){
+    const possible=drawers.filter(q=>!game.dorm.opened.includes(q.index)&&!reservations.has("drawer:"+q.index)&&!(b.avoid.get("drawer:"+q.index)>now))
+      .sort((a,b)=>estimate(p,a)-estimate(p,b));
+    for(const q of possible.slice(0,8)){
+      const at=approach(game,p,q,1.4,"drawer");
+      if(at)return {kind:"drawer",key:"drawer:"+q.index,at,object:q};
+    }
+  }
+  // Do not pile onto a teammate or block the only work terminal. Spread
+  // out among safe patrol points while the others progress their jobs.
+  const standby=[];
+  const anchor=objectives(game).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
+  for(const [x,z] of [[-8,-9.8],[8,-9.8],[-8,9.8],[8,9.8],[-19,0],[19,0]]){
+    const at={x,z,floor:anchor.floor,v2:true},key="standby:"+at.floor+":"+x+":"+z;
+    if(!usable(game,p,at)||reservations.has(key)||others.some(a=>a.floor===at.floor&&gap(a,at)<3)||b.avoid.get(key)>now)continue;
+    standby.push({kind:"standby",key,at});
+  }
+  return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at))[0]||null;
+}
 export function dormSurvivor(game,p,dt){
+  const g=game.ghost,b=brainOf(p),now=game.team.time,idle=idleFor(p);
+  // Humans see a ghost only at a bounded line of sight (blackout invisible).
+  const seen=!p.hidden&&g.active&&!g.delay&&!isCloaked(g)&&distance(g,p)<8&&sight(p,g,game);
+  const dangerous=seen&&!g.stun&&!g.frozen&&!p.shield;
+  if(seen)b.threat={...point(g),time:now};
+  const escaping=b.threat&&now-b.threat.time<3.3&&!p.shield;
+  if(p.hidden){
+    // Once hidden, do not continually peek at the ghost's true coordinates.
+    const wanted=Math.min(p.quiet||18,6);
+    return {...idle,use:p.hideTime>=wanted};
+  }
+  if(dangerous&&distance(g,p)<5.6){
+    b.job=null;
+    const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
+    if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
+    if(canStun&&p.job==="guard"&&guardCanStun(game,{...p,yaw}))return {...idle,skill:true,yaw};
+    if(p.job==="medic"&&!p.recharge)return {...idle,skill:true,yaw};
+    if(canStun&&usableLight(p)&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
+      // Interpose a light while retreating, rather than hold indefinitely
+      // when the beam resists. It uses the exact normal movement and battery.
+      const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
+      return {...idle,light:true,yaw,forward:usable(game,p,back)?-.8:0,run:true};
+    }
+  }
+  if(dangerous&&!p.work&&distance(g,p)>2.65){
+    // A curtain that actually cuts the visible pursuit line or an open
+    // bedroom door between this player and the hunter buys a real escape
+    // window. Never toggle cover blindly, or claim an unseen ghost's side.
+    for(const c of curtains){
+      if(c.floor!==p.floor||game.dorm.curtains.includes(c.id)||gap(c,p)>1.35||!intersects(p,g,c))continue;
+      const yaw=yawTo(p,c);
+      if(dormAction(game,{...p,yaw})?.kind==="curtain")return {...idle,yaw,use:true};
+    }
+    for(const d of plans[p.floor].doors){
+      if(doorClosed(game,d.number)||gap(p,d)>1.4||!insideDoor(p,d)||insideDoor(g,d))continue;
+      const yaw=yawTo(p,d),a=roomDoorAction(game,{...p,yaw});
+      if(a?.kind==="roomDoor"&&a.number===d.number&&!dormAction(game,{...p,yaw}))return {...idle,yaw,use:true};
+    }
+  }
+  if(escaping){
+    if(!b.flee||now>=b.nextFlee&&!(b.flee.kind==="hide"&&estimate(p,b.flee.at)<.5)||b.flee.kind!=="hide"&&estimate(p,b.flee.at)<.22){
+      b.flee=fleePlan(game,p,b);b.nextFlee=now+.8;
+    }
+    const plan=b.flee;
+    if(plan){
+      if(plan.kind==="hide"&&gap(p,plan.at)<.25){
+        const yaw=yawTo(p,plan.object),a=dormAction(game,{...p,yaw,work:null});
+        if(a?.kind==="hide"&&a.number===plan.object.number)
+          return {...idle,yaw,use:true,...(p.work?{work:{session:p.work.session,step:p.work.step,button:-1}}:{})};
+        // An unavailable hide (occupied or another prompt takes precedence)
+        // cannot consume the whole encounter while we stand motionless.
+        b.flee=null;b.nextFlee=now;
+      }
+      const run=direction(game,p,plan.at,dt,4.7);
+      return {...run,run:true,skill:p.job==="runner"&&!p.recharge};
+    }
+    // No route out: cancel work and attempt to reach a walkable space rather
+    // than keep tapping on a terminal while a visible attacker closes in.
+    if(p.work)return {...idle,work:{session:p.work.session,step:p.work.step,button:-1}};
+  }else b.flee=null;
+  if(p.work){b.job={kind:"work",key:p.work.id,at:point(p)};return {...idle,work:solveDormView(game,p,dt)};}
+  if(p.rescuing&&rescueAction(game,p))return idle;
+  if(now>=b.nextChoice||!b.job||b.job.kind==="work"&&(!available(game,b.job.key)||workOwner(game,b.job.key))||
+      b.job.kind==="rescue"&&!b.job.object?.downed||b.job.kind==="drawer"&&game.dorm.opened.includes(b.job.object.index)){
+    b.job=choose(game,p,b);b.nextChoice=now+1;
+  }
+  const job=b.job;if(!job)return idle;
+  if(job.kind==="work"&&atWork(game,p,job.key)){
+    const targetAt=target(game,job.key),yaw=yawTo(p,targetAt);
+    // Use the interaction the user would see (room lights, doors and a
+    // second workbench may be within reach); don't assert a hidden action.
+    const a=dormAction(game,{...p,yaw});
+    if(a?.idTask===job.key||a?.kind==="dormEscape")return {...idle,yaw,use:true};
+  }
+  if(job.kind==="rescue"&&rescueAction(game,p))return {...idle,use:true};
+  if(job.kind==="rescue")job.at=point(job.object);
+  if(job.kind==="drawer"&&gap(p,job.at)<.24){
+    const yaw=yawTo(p,job.object),pitch=-.68,a=dormAction(game,{...p,yaw,pitch});
+    if(a?.kind==="searchDrawer")return {...idle,yaw,pitch,use:true};
+  }
+  if(b.last&&gap(b.last,p)<.006&&b.last.floor===p.floor)b.stuck+=dt;else b.stuck=0;
+  b.last=point(p);
+  if(b.stuck>2.2&&job.kind!=="standby"){
+    b.avoid.set(job.key,now+7);b.job=null;b.nextChoice=now;b.stuck=0;
+  }
+  const d=estimate(p,job.at);
+  if(job.kind==="standby"&&d<.25)return idle;
+  // An audible but unseen ghost yields no usable bearing. Walk quietly
+  // past that area instead of deriving its exact coordinates from the host.
+  const cue=isCloaked(g)?cloakSound(game,p):normalStepCue(game,p);
+  const quiet=!!cue&&!seen&&cue.distance<=5;
+  const walk=direction(game,p,job.at,dt,quiet?1.3:4.7);
+  return {...walk,run:!quiet,crouch:quiet};
+}
+const activeAnimation=new Set(["clue","panel","bell","case","radio","water","key","escape","toggle"]);
+// Attack and steering share a visible-only rank. A fixed bonus for the
+// observed target and audible last impact keeps a group from distracting the
+// ghost by crossing its path every frame, but close vulnerable foes matter.
+export function selectDormGhostTarget(game,team,{min=0,max=Infinity,filter=()=>true}={}){
   const g=game.ghost;
-  const idle={yaw:p.yaw,pitch:0,forward:0,right:0};
-  const danger=g.active&&!g.stun&&!g.delay&&!isCloaked(g)&&distance(g,p)<5.2&&sight(p,g,game);
-  if(danger&&!p.shield&&!g.frozen){
-    const yaw=Math.atan2(p.x-g.x,p.z-g.z);
-    if(wardCount(p))return {...idle,ward:true,yaw};
-    if(usableLight(p)&&!g.beamRest)return {...idle,light:true,yaw};
-    if(!p.recharge&&p.job!=="blind")return {...idle,skill:true,yaw};
-  }
-  if(p.work)return {...idle,work:solve(game,p,dt)};
-  if(rescueAction(game,p))return {...idle,use:true};
-  const casualty=Object.values(game.players).find(q=>q.downed&&!q.downed.helper&&distance(p,q)<12);
-  if(casualty)return {...direction(game,p,casualty,dt,4.7),run:true};
-  const options=objectives(game).filter(k=>available(game,k)&&!workOwner(game,k));
-  let id=assignments.get(p);
-  if(!options.includes(id)){
-    const other=Object.values(game.players).filter(q=>q!==p&&!q.eliminated&&!q.downed);
-    id=options.find(k=>!other.some(q=>assignments.get(q)===k))||options[0];
-    assignments.set(p,id);
-  }
-  if(!id)return idle;
-  const at=target(game,id);
-  if(atWork(game,p,id))return {...idle,yaw:Math.atan2(p.x-at.x,p.z-at.z),use:true};
-  return {...direction(game,p,at.stand,dt,4.7),run:true};
+  return team.filter(([slot,p])=>{
+    const d=distance(g,p);
+    return alive(p)&&!p.shield&&ghostCanSee(g,p,game)&&d>=min&&d<=max&&filter([slot,p]);
+  }).map(pair=>{
+    const [slot,p]=pair,d=distance(g,p);
+    const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
+    const working=activeAnimation.has(p.animation?.kind);
+    const score=10-d+(working?1.7:0)+(recentlyHeard?.8:0)+(g.trail&&String(g.trail.slot)===String(slot)?1.1:0)
+      +(p.lives===1?.55:0);
+    return {pair,score};
+  }).sort((a,b)=>b.score-a.score||String(a.pair[0]).localeCompare(String(b.pair[0])))[0]?.pair;
 }
 const patrol=[{x:-8,z:-9.8},{x:8,z:-9.8},{x:-8,z:9.8},{x:8,z:9.8}];
+const hunters=new WeakMap();
 export function dormHunt(game,team,dt,speed){
-  const g=game.ghost,sensed=team.find(([,p])=>ghostCanSee(g,p,game));
+  const g=game.ghost,sensed=selectDormGhostTarget(game,team);
+  let mind=hunters.get(g);if(!mind){mind={last:null,stuck:0,floors:0};hunters.set(g,mind);}
   if(sensed){
     const [slot,p]=sensed;
-    g.trail={x:p.x,z:p.z,floor:p.floor,v2:true,slot,score:1,ttl:ghostProfile(g).memory};
-    g.roam=null;
+    g.trail={...point(p),slot,score:1,ttl:ghostProfile(g).memory};g.roam=null;
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;
+  mind.stuck=mind.last&&mind.last.floor===g.floor&&gap(mind.last,g)<.004?mind.stuck+dt:0;
+  mind.last=point(g);
+  if(mind.stuck>3){g.trail=null;g.roam=null;mind.stuck=0;}
   if(!g.trail){
     g.roamClock+=dt;
     if(!g.roam||distance(g,g.roam)<.24||g.roamClock>25){
       g.roamSeed=(Math.imul(g.roamSeed,1664525)+1013904223)>>>0;
       const floor=g.roamClock>25?g.floor%4+1:g.floor;
       if(floor!==g.floor)g.roamClock=0;
-      const options=[...patrol,...plans[floor].rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))];
-      const destination=options[g.roamSeed%options.length];
-      const {x,z}=sites[destination.id]?.stand??destination;
-      g.roam={x,z,floor,v2:true};
+      const options=[...patrol,...plans[floor].rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
+        .map(destination=>({...sites[destination.id]?.stand??destination,floor,v2:true}))
+        .filter(q=>dormClear(game,q.x,q.z,floor));
+      for(let i=0;i<options.length;i++){
+        const q=options[(g.roamSeed+i)%options.length];
+        if(dormRoute(game,g,q).length){g.roam=q;break;}
+      }
     }
   }
-  const aim=g.trail||g.roam;
-  return direction(game,g,aim,dt,speed);
+  return direction(game,g,g.trail||g.roam,dt,speed);
 }

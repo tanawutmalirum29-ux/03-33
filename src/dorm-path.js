@@ -6,7 +6,7 @@ const contains = (b,x,z,r) => Math.abs(b.x-x)<b.w/2+r && Math.abs(b.z-z)<b.d/2+r
 const solid = {},opaque = {};
 for(const f of levels){
   const {props,walls}=plans[f];
-  solid[f]=[...walls,...props];
+  solid[f]=[...walls,...props.filter(p=>!p.walkable)];
   opaque[f]=[...walls.filter(w=>w.kind!=="rail"),
     ...props.filter(b=>["fridge","mail","vending","pillar","closet","files","tank","shelf","booth","bunk","car","washer"].includes(b.kind))];
 }
@@ -113,6 +113,7 @@ export function dormRoute(game,from,to){
   const start=nearest(from),end=nearest(landing);
   if(start==null||end==null)return [];
   const locked=!game.dorm.done.includes("unlock"), fire=game.dorm.done.includes("fireKey");
+  const gate312=plans[3].doors.find(d=>d.number===312);
   const cost=new Map([[start,0]]),prev=new Map(),queue=[{n:start,score:0,g:0}];
   while(queue.length){
     const {n,g}=pop(queue);
@@ -131,7 +132,7 @@ export function dormRoute(game,from,to){
       const next=g+step;
       if((cost.get(m)??Infinity)<=next)return;
       const p=position(m);
-      if(locked&&p.floor===3&&p.x===10&&p.z===7.5)return;
+      if(locked&&p.floor===gate312.floor&&contains(gate312,p.x,p.z,.24))return;
       cost.set(m,next);prev.set(m,n);push(queue,{n:m,score:next+estimate(p,to),g:next});
     };
     for(const m of edges.get(n))relax(m,.5);

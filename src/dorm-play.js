@@ -1,6 +1,6 @@
 import { distance, sight } from "./floor.js";
 import { plans, sites, curtains, cartPosition, floorSounds, drawers } from "./dorm-plan.js";
-import { available, complete, done, names, pages, target, tasks } from "./dorm-quests.js";
+import { available, activeTask, complete, done, names, pages, target, tasks, routes, finishDormEscape, escapeReady, pendingEvidence } from "./dorm-quests.js";
 import { advanceBoard, boardFor, press, puzzleView } from "./dorm-puzzles.js";
 import { animate } from "./actor-motion.js";
 import { addItem, full, nearbyDrop, itemTypes } from "./inventory.js";
@@ -15,7 +15,7 @@ const aimed=(p,q)=>{
   const dx=q.x-p.x,dz=q.z-p.z;
   return -dx*Math.sin(p.yaw)-dz*Math.cos(p.yaw)>.52*Math.hypot(dx,dz);
 };
-export const atWork=(g,p,id)=>near(g,p,target(g,id),id==="unlock"?1.52:1.85);
+export const atWork=(g,p,id)=>!!target(g,id)&&near(g,p,target(g,id),id==="unlock"?1.52:1.85);
 export function workOwner(g,id){
   return Object.values(g.players).find(p=>!p.eliminated&&!p.downed&&p.work?.id===id);
 }
@@ -46,11 +46,14 @@ export function dormAction(g,p){
     const box=drawerAction(g,p);
     if(box)return box;
   }
-  const jobs=names.filter(id=>!done(g,id)&&atWork(g,p,id));
+  const jobs=names.filter(id=>activeTask(g,id)&&(!done(g,id)||routes.includes(id))&&atWork(g,p,id));
   for(const id of jobs){
     if(!available(g,id))continue;
+    if(routes.includes(id)&&done(g,id)){
+      return {kind:"dormEscape",idTask:id,text:"หลบหนีทางนี้",verb:"ออก"};
+    }
     const owner=workOwner(g,id);
-    if(owner)return locked(owner.name+" กำลังทำอยู่");
+    if(owner)continue;
     return {kind:"dormWork",idTask:id,text:tasks[id].title,verb:"ลงมือ"};
   }
   const page=pages.findIndex(([room],i)=>!g.notes[i]&&near(g,p,sites[room]));
@@ -58,10 +61,14 @@ export function dormAction(g,p){
   if(done(g,"footage")&&near(g,p,sites.CCTV))return {kind:"camera",text:"เปิดกล้องสด"};
   if(jobs.length){
     const id=jobs[0],t=tasks[id];
+    const owner=workOwner(g,id);
+    if(owner)return locked(owner.name+" กำลังทำอยู่");
+    if(routes.includes(id)&&done(g,id)&&!escapeReady(g))return locked("ทางออกพร้อมแล้ว · ออกได้หลังเวลา 09:17 นับจากเริ่มรอบ");
+    if(id==="report"&&pendingEvidence(g).length)return locked("หลักฐานของทีมยังไม่ครบ · เหลือ "+pendingEvidence(g).length+" จุด ดูแผนที่");
     if(id==="breaker")return locked(d.power===63?"จ่ายไฟครบทุกโซน":"หาฟิวส์ที่ห้องช่าง ซักรีด หรือ รปภ.");
     if(t.zone!=null&&!(d.power&(1<<t.zone)))return locked("วงจรนี้ยังไม่มีไฟ · ตู้ไฟชั้น 1");
     const missing=t.requires.find(k=>!done(g,k));
-    return locked("ต้อง"+tasks[missing].title+"ก่อน");
+    return locked(missing?"ต้อง"+tasks[missing].title+"ก่อน":"ยังไม่พร้อม · ตรวจภารกิจที่แผนที่");
   }
   const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
     sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
@@ -85,21 +92,28 @@ export function dormAction(g,p){
   if(lure)return d.lureUntil>g.team?.time?locked("รอเครื่องหยุด"): {kind:"lure",text:"เปิดเสียงล่อผี",verb:"ล่อผี",site:lure.id};
   return box;
 }
+const workCue=type=>({circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
 function begin(g,p,id){
-  if(!available(g,id)||workOwner(g,id)||!atWork(g,p,id))return;
+  if(!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.hidden||p.camera!=null)return;
   let boards=host.get(g);
   if(!boards){boards=new Map();host.set(g,boards);}
   let b=boards.get(id);
-  if(!b||b.type==="circuit")b=boardFor(g,id);
+  // Resume the original board with its committed steps, fuse choice and
+  // phase intact. A circuit may only be replaced after a completed job.
+  if(!b)b=boardFor(g,id);
   if(b.type==="echo"){b.play=0;b.chosen=[];}
   boards.set(id,b);
-  b.delay=0;
+  b.delay??=0;
   p.work=puzzleView(g,b,++g.dorm.serial);
-  animate(p,"clue");
+  p.work.busy||=b.delay>0;
+  animate(p,workCue(b.type));
 }
 export function dormUse(g,p,a){
   switch(a.kind){
     case "dormWork":begin(g,p,a.idTask);return true;
+    case "dormEscape":
+      if(atWork(g,p,a.idTask))finishDormEscape(g,p,a.idTask);
+      return true;
     case "cancel":delete p.work;return true;
     case "hide":{
       const spot=plans[p.floor].hides.find(q=>q.number===a.number);
@@ -109,7 +123,7 @@ export function dormUse(g,p,a){
     }
     case "searchDrawer":{
       const index=g.dorm.supplies.indexOf(a.index);
-      if(index>=0&&!addItem(g,index%3?"light":"ward",p))return true;
+      if(index>=0&&!addItem(g,g.dorm.wardCaches.includes(a.index)?"ward":"light",p))return true;
       g.dorm.opened.push(a.index);g.storageMoves++;animate(p,"toggle");
       localNoise(g,drawers[a.index],"storage");return true;
     }
@@ -143,14 +157,14 @@ export function tickWork(g,p,input,dt,slot){
   advanceBoard(b,dt);
   if(packet?.session===session&&packet.step===step&&!b.delay){
     const before=b.step,errors=b.errors;
-    const solved=press(g,b,packet.button);
+    const solved=press(g,b,packet.button,packet.gesture);
     if(b.step!==before){
       b.delay=b.type==="circuit"?repairSeconds(p,.32*machineMultiplier(g.ghost)):.12;
       recordListenActivity(g,p,"repair");
-      animate(p,({circuit:"panel",echo:"bell",tune:"radio",pins:"key",balance:"water",splice:"case"})[b.type]||"clue");
+      animate(p,workCue(b.type));
       if(b.errors>errors){g.mistakes++;emitNoise(g,p,"bell",{slot});}
       if(solved){
-        if(complete(g,id,b.zone))emitNoise(g,p,b.type==="echo"?"bell":"device",{slot});
+        if(complete(g,id,b.zone,p))emitNoise(g,p,b.type==="echo"?"bell":"device",{slot});
         host.get(g).delete(id);delete p.work;return;
       }
     }
@@ -171,6 +185,7 @@ const incidents=[
 ];
 export function tickDorm(g,dt){
   const d=g.dorm,now=g.team.time;
+  d.elapsed=now;
   const end=d.cartMoved?3:0;
   if(d.cartZ!==end){
     // Stop short of anyone entering the lane. Collision, noise and the
@@ -194,9 +209,9 @@ export function tickDorm(g,dt){
   const [site,cue,text]=choices[Math.floor(Math.random()*choices.length)];
   d.incident={site,cue,text,time:now};
   if(site===306){
-    const door=g.roomDoors[306];
-    const obstructed=[g.ghost,...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===3&&
-      Math.abs(p.x+10.67)<1.1&&Math.abs(p.z-6.91)<.5);
+    const door=g.roomDoors[306],leaf=plans[3].doors.find(q=>q.number===306);
+    const obstructed=!leaf||[g.ghost,...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===leaf.floor&&
+      Math.abs(p.x-leaf.x)<1.1&&Math.abs(p.z-leaf.z)<leaf.d/2+.45);
     if(door?.closed&&!door.latch&&!obstructed){door.closed=false;door.event="open";door.seq++;}
   }
 }

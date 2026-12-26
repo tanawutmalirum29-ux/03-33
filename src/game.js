@@ -1,6 +1,6 @@
 import { newDorm } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
-import { dormHunt, dormSurvivor } from "./dorm-ai.js";
+import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
@@ -105,7 +105,7 @@ function dropCarriedItems(game, player) {
 }
 function concludeIfNoSurvivors(game) {
   if (game.result || Object.values(game.players).some(p => !p.eliminated)) return;
-  game.result = Object.keys(game.players).length ? "lost" : "abandoned";
+  game.result = game.dorm?.escapedSlots?.length ? "won" : Object.keys(game.players).length ? "lost" : "abandoned";
   if (game.result === "lost") game.lossReason = "lives";
 }
 export function removePlayer(game, slot) {
@@ -130,7 +130,7 @@ export function removePlayer(game, slot) {
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function survivorRoster(game){
- return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed}]));
+ return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed,...(game.dorm&&p.escaped?{escaped:true}:{} )}]));
 }
 export function stateFor(game, slot) {
   const {roundPerkRoster,roundRoster,decoys,decoyImpact,...publicGame}=game;
@@ -139,14 +139,18 @@ export function stateFor(game, slot) {
     if(id!==String(slot)&&rest.work)rest.work={id:rest.work.id};
     return [id,id===String(slot)&&impactCue?{...rest,impactCue}:rest];
   }));
+  if(game.dorm){
+    const {supplies,wardCaches,...observable}=game.dorm;
+    publicGame.dorm=observable;
+  }
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
+    players[id] = player.eliminated ? { eliminated: true, lives: 0, ...(game.dorm&&player.escaped?{escaped:true}:{} ) } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
   // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
   if(game.dorm){
-    const {power,done,exit,curtains,cartZ}=game.dorm;
-    publicGame.dorm={power,done,exit,curtains,cartZ,spares:0};
+    const {power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed}=game.dorm;
+    publicGame.dorm={power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed,spares:0};
   }
   const noises=heardDirections(game.ghost);
   return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
@@ -338,7 +342,7 @@ function haunt(game, inputs, dt) {
       // In a solo encounter the bot chooses to wait out a directly aimed
       // beam instead of lunging into it. The human-controlled ghost and
       // team AI can attack normally throughout the eight-second resistance.
-      const target=!soloCautious&&team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach);
+      const target=!soloCautious&&(game.dorm?selectDormGhostTarget(game,team,{max:attackRules(g).reach}):team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach));
       if(target){g.yaw=attackYaw(g,target[1]);beginAttack(g);}
     }
   }
@@ -353,11 +357,12 @@ function haunt(game, inputs, dt) {
     let walking;
     if(controlled&&input)walking={...input,yaw:bearing-Math.PI,crouch:false};
     else if(!controlled){
-      const ahead=team.find(([,p])=>{
+      const swingFilter=([,p])=>{
         const d=distance(g,p);if(d<=.95||d>r.reach+.8||!ghostCanSee(g,p,game))return false;
         const alignment=((p.x-g.x)*Math.sin(bearing)+(p.z-g.z)*Math.cos(bearing))/d;
         return alignment>=Math.cos(r.angle*Math.PI/360);
-      });
+      };
+      const ahead=game.dorm?selectDormGhostTarget(game,team,{filter:swingFilter}):team.find(swingFilter);
       if(ahead){
         const p=ahead[1],yaw=bearing-Math.PI,d=distance(g,p);
         // Easy AI hesitates before following a target during a swing;
@@ -418,7 +423,7 @@ function haunt(game, inputs, dt) {
   if (controlled) {
     if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
   } else {
-    const nearby = team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
+    const nearby = game.dorm?selectDormGhostTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
     if(!g.search&&!g.recharge&&!soloCautious){
       if(g.type==="warden"&&nearby){
@@ -491,6 +496,7 @@ export function step(game, inputs, dt) {
     if(game.dorm){
       tickWork(game,player,input,dt,slot);
       if(game.result)return;
+      if(player.eliminated)continue; // an individual escape ends this actor’s tick
     }
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
@@ -610,7 +616,10 @@ export function step(game, inputs, dt) {
   game.ghost.motionX=travel?(game.ghost.x-gx)/Math.max(dt,.0001):0;
   game.ghost.motionZ=travel?(game.ghost.z-gz)/Math.max(dt,.0001):0;
   game.seconds = Math.max(0, game.seconds - dt);
-  if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
+  if (game.seconds === 0 && !game.result) {
+    game.result = game.dorm?.escapedSlots?.length ? "won" : "lost";
+    if(game.result==="lost")game.lossReason = "timeout";
+  }
   if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
   if(game.dorm)tickDorm(game,dt);
   else tickHaunts(game,elapsed);
