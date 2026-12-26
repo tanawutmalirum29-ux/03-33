@@ -3,6 +3,7 @@ import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
+import {voiceActivityFor,sanitizeSpeakers} from "./voice-activity.js";
 import { normalizeName } from "./player-name.js";
 import { FUSE_TOTAL } from "./power.js";
 import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } from "./playback.js";
@@ -29,7 +30,7 @@ import { radar, updateJournal } from "./journal.js";
 import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage } from "./team-play.js";
-import { renderRoom } from "./lobby-ui.js";
+import { renderRoom, syncLobbySpeaking } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { ambience, enable, setMusic, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
 import { weatherAt } from "./weather.js";
@@ -59,6 +60,7 @@ let inputs = {},
   lastDraw = 0,
   lastFrame = performance.now();
 let lastHeardSeq=0;
+let voiceReceivedAt=-Infinity,lastVoiceSend=-Infinity;
 // A room keeps the same peer channels across rematches. Give each intro
 // and ending a distinct identity, and hold early ending messages until the
 // guest has applied the matching result snapshot.
@@ -73,7 +75,7 @@ const belt = createBelt((item, held) => {
   if (held && item.type === "light") return toggle();
   return true;
 }, scenario.itemHints);
-const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
+const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 let wasSpectator = false;
 const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
@@ -235,6 +237,7 @@ function resetRound() {
   pendingVotes.clear();
   releasedFilms.clear();
   game = latest = lastAudioState = null;
+  view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   syncVoiceUI();
   finished = paused = false;
   document.exitPointerLock?.();
@@ -305,6 +308,7 @@ function showRoom(snapshot, slot) {
   if (game) resetRound();
   room = snapshot;
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
+  syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
 }
 $("rename").onsubmit=e=>{
@@ -438,6 +442,10 @@ function openLobby(host, code) {
         }
         return;
       }
+      if(msg.type==="voice-activity"&&msg.round===(game?filmRound:null)){
+        view.speakers=sanitizeSpeakers(msg.speakers);voiceReceivedAt=performance.now();
+        if(!game&&room)syncLobbySpeaking(view.speakers);
+      }
       if(msg.type==="team-reply")teamReply(msg.result);
       if (msg.type === "room") showRoom(msg.room, msg.slot);
       if (msg.type === "begin") {
@@ -480,6 +488,7 @@ function notice(text, ms = 2800) {
 }
 function begin(world, slot, round = ++roundSerial) {
   teamUI.close();game = world;
+  view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating");$("spectator").hidden=true;
   filmRound = round;
@@ -1141,12 +1150,6 @@ function update(now, dt) {
     (!hunting() || (!game.ghost.delay && !game.ghost.stun && !game.ghost.frozen));
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
-    for(const speech of lobby?.voice.speech()||[]){
-      const p=game.players[speech.slot];
-      if(!p||p.eliminated)continue;
-      const level=voiceGain(game,speech.slot,game.ghost.slot);
-      if(level*speech.level>.006)emitNoise(game,p,"voice",{slot:String(speech.slot),level:Math.min(1,level*speech.level*5)});
-    }
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
     use = ward = skill = drop = channel = false;
@@ -1189,6 +1192,33 @@ function update(now, dt) {
   const moving = (actor().motion || 0) > 0.1;
   ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power && !actor().running), actor().running, danger);
 }
+// The host samples the real received microphone tracks once for both AI
+// hearing and cosmetic indicators, including the lobby. Each recipient gets
+// only their permitted speaking slots; no precise new location packet.
+function updateVoiceActivity(now) {
+  if(!lobby)return;
+  if(!lobby.host){
+    if(now-voiceReceivedAt>650&&view.speakers.length){view.speakers=[];if(!game&&room)syncLobbySpeaking([]);}
+    return;
+  }
+  const events=lobby.voice.speech();
+  if(game&&!playing()&&!game.result&&!finished){
+    for(const speech of events){
+      const p=game.players[speech.slot];
+      if(!p||p.eliminated)continue;
+      const level=voiceGain(game,speech.slot,game.ghost.slot);
+      if(level*speech.level>.006)emitNoise(game,p,"voice",{slot:String(speech.slot),level:Math.min(1,level*speech.level*5)});
+    }
+  }
+  const connected=lobby.connected(),slots=[0,...connected.map(p=>p.slot)];
+  const samples=lobby.voice.activeSpeakers();
+  view.speakers=voiceActivityFor(game,0,samples,slots);
+  if(!game&&room)syncLobbySpeaking(view.speakers);
+  if(now-lastVoiceSend>=180){
+    for(const {slot} of connected)lobby.send({type:"voice-activity",round:game?filmRound:null,speakers:voiceActivityFor(game,slot,samples,slots)},slot);
+    lastVoiceSend=now;
+  }
+}
 function frame(now) {
   requestAnimationFrame(frame);
   syncScreen();
@@ -1200,6 +1230,7 @@ function frame(now) {
   weather(weatherAt(now / 1000));
   updateAudioStatus();
   lobby?.voice.update(game);
+  updateVoiceActivity(now);
   if (playing()) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting())) finishFilm();
   } else if (game) update(now, dt);

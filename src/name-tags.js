@@ -25,11 +25,11 @@ export function fitNameTag(camera, anchor, sprite, width=1.42, height=.31) {
   return true;
 }
 export function createNameTags(scene,camera) {
-  const tags=new Map(),point=new T.Vector3();
-  function hide(){for(const tag of tags.values())tag.sprite.visible=false;}
-  function show(game,me,slot,obj,monitoring){
+  const tags=new Map(),voices=new Map(),point=new T.Vector3();
+  function hide(){for(const tag of [...tags.values(),...voices.values()])tag.sprite.visible=false;}
+  function show(game,me,slot,obj,monitoring,speaking=false){
     const p=game?.players[slot],viewer=game?.players[me];
-    if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&sight(viewer,p),monitoring))return;
+    if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&sight(viewer,p),monitoring))return false;
     let tag=tags.get(slot);
     if(!tag){
       const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;
@@ -40,18 +40,19 @@ export function createNameTags(scene,camera) {
       tags.set(slot,tag={canvas,ctx,texture,sprite,name:""});
     }
     const name=displayName(p.name,slot);
-    const call=activeCallout(game,me,slot),key=name+"|"+(call?.kind||"");
+    const call=activeCallout(game,me,slot),key=name+"|"+(call?.kind||"")+"|"+Number(speaking);
     if(tag.name!==key){
       tag.name=key;
       const {ctx,canvas,texture,sprite}=tag;
       canvas.height=call?176:112;ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.font='600 46px "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
-      const width=call?500:Math.min(500,Math.ceil(ctx.measureText(name).width+46));
+      const width=call?500:Math.min(500,Math.ceil(ctx.measureText(name).width+46+(speaking?64:0)));
       const left=(512-width)/2;
       ctx.fillStyle="rgba(3,15,14,.86)";ctx.fillRect(left,10,width,canvas.height-20);
       ctx.strokeStyle="#87d7bd";ctx.lineWidth=3;ctx.strokeRect(left+2,12,width-4,canvas.height-24);
       ctx.fillStyle="#effff5";ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText(name,256,call?50:57,width-30);
+      ctx.fillText(name,256-(speaking?31:0),call?50:57,width-30-(speaking?64:0));
+      if(speaking)drawSpeech(ctx,512-left-37,call?50:57,43);
       if(call){ctx.font='700 38px "Noto Sans Thai", Tahoma, sans-serif';ctx.fillStyle=call.kind==="danger"?"#ffad9b":"#fff0bc";ctx.fillText(call.text,256,119,470);}
       texture.needsUpdate=true;
 
@@ -60,6 +61,37 @@ export function createNameTags(scene,camera) {
     if(head){head.getWorldPosition(point);tag.sprite.position.copy(point);tag.sprite.position.y+=call? .5:.40;}
     else tag.sprite.position.set(p.x,height(p)+2.03,p.z);
     tag.sprite.visible=fitNameTag(camera,tag.sprite.position,tag.sprite,call?1.7:1.42,call? .56:.31);
+    return tag.sprite.visible;
   }
-  return {hide,show};
+  function drawSpeech(ctx,x,y,size){
+    ctx.strokeStyle="#b8ffe4";ctx.lineCap="round";ctx.lineWidth=size*.10;
+    for(const [i,len] of [ .28,.6,1,.6,.28 ].entries()){
+      const dx=x+(i-2)*size*.19;
+      ctx.beginPath();ctx.moveTo(dx,y-size*len/2);ctx.lineTo(dx,y+size*len/2);ctx.stroke();
+    }
+  }
+  // Anonymous icon for a visible ghost, hunters, or a blind listener.
+  // Only an explicitly audible blind echo gets a depth-independent sprite.
+  function showVoice(slot,target,obj,echo=false){
+    let tag=voices.get(slot);
+    if(!tag){
+      const canvas=document.createElement("canvas");canvas.width=canvas.height=128;
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="rgba(5,27,21,.92)";ctx.beginPath();ctx.arc(64,64,57,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#b8ffe4";ctx.lineWidth=4;ctx.stroke();
+      drawSpeech(ctx,64,64,65);
+      const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+      const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false,sizeAttenuation:true}));
+      sprite.userData.voiceCue=true;sprite.renderOrder=5;scene.add(sprite);
+      voices.set(slot,tag={sprite});
+    }
+    const {sprite}=tag;
+    sprite.material.depthTest=!echo;
+    const head=obj.getObjectByName("head");
+    if(head){head.getWorldPosition(point);sprite.position.copy(point);sprite.position.y+=.42;}
+    else sprite.position.set(target.x,height(target)+2.45,target.z);
+    sprite.visible=fitNameTag(camera,sprite.position,sprite,.42,.42);
+    return sprite.visible;
+  }
+  return {hide,show,showVoice};
 }

@@ -51,7 +51,7 @@ export class VoiceMixer {
     const input=this.ctx.createMediaStreamSource(stream);
     let analyser=null,samples=null;
     try{analyser=this.ctx.createAnalyser();analyser.fftSize=512;input.connect(analyser);samples=new Float32Array(analyser.fftSize);}catch{}
-    this.sources.set(slot,{input,stream,track,analyser,samples,above:0,lastSpeech:-Infinity});
+    this.sources.set(slot,{input,stream,track,analyser,samples,above:0,lastSpeech:-Infinity,lastActive:-Infinity,level:0});
     for(const to of this.targets.keys())this.link(slot,to);
   }
   link(from,to) {
@@ -91,14 +91,20 @@ export class VoiceMixer {
     const speaking=[];
     if(this.ctx.state!=="running")return speaking;
     for(const [slot,s] of this.sources){
-      if(!s.analyser||s.track.muted||s.track.readyState==="ended"||s.track.enabled===false){s.above=0;continue;}
+      if(!s.analyser||s.track.muted||s.track.readyState==="ended"||s.track.enabled===false){s.above=0;s.lastActive=-Infinity;s.level=0;continue;}
       s.analyser.getFloatTimeDomainData(s.samples);
       let sum=0;for(const x of s.samples)sum+=x*x;
       const rms=Math.sqrt(sum/s.samples.length);
       s.above=rms>.022?s.above+1:0;
+      if(s.above>=2){s.lastActive=now;s.level=rms;}
       if(s.above>=2&&now-s.lastSpeech>=550){s.lastSpeech=now;speaking.push({slot,level:rms});}
     }
     return speaking;
+  }
+  activity(now){
+    if(this.ctx.state!=="running")return [];
+    return [...this.sources].filter(([,s])=>!s.track.muted&&s.track.readyState!=="ended"&&s.track.enabled!==false&&now-s.lastActive<=280)
+      .map(([slot,s])=>({slot,level:s.level}));
   }
   close(){
     for(const slot of [...this.sources.keys()])this.removeSource(slot);
@@ -249,6 +255,9 @@ export class VoiceChat {
     const time=this.now();
     if(this.closed||this.hidden||!this.host||!this.mixer||time-(this.lastSpeechPoll??-Infinity)<65)return [];
     this.lastSpeechPoll=time;return this.mixer.speech(time);
+  }
+  activeSpeakers(){
+    return this.closed||this.hidden||!this.host||!this.mixer?[]:this.mixer.activity(this.now());
   }
   remove(slot){
     const p=this.peers.get(slot);if(!p)return;

@@ -130,3 +130,15 @@ test("speech detection uses actual signal level, ignores silence/mute, and rate 
   t.muted=false;amplitude=0;assert.deepEqual(mix.speech(900),[]);
   mix.close();
 });
+
+test("voice activity follows actual audio above threshold, clears on silence/mute/removal and uses no data from bots",()=>{
+ const ctx=new Context();let amplitude=0;
+ ctx.createAnalyser=()=>Object.assign(node(),{fftSize:512,getFloatTimeDomainData(a){a.fill(amplitude);}});
+ ctx.state="running";
+ const mix=new VoiceMixer(ctx,Stream),t=track();t.enabled=true;mix.addSource(1,t);
+ mix.speech(0);assert.deepEqual(mix.activity(0),[]);
+ amplitude=.11;mix.speech(65);mix.speech(130);assert.equal(mix.activity(130)[0].slot,1);
+ amplitude=0;mix.speech(195);assert.equal(mix.activity(200).length,1);assert.deepEqual(mix.activity(411),[]);
+ amplitude=.11;mix.speech(450);mix.speech(515);t.muted=true;assert.deepEqual(mix.activity(516),[]);
+ t.muted=false;mix.removeSource(1);assert.deepEqual(mix.activity(517),[]);
+});

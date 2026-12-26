@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
@@ -137,6 +137,7 @@ export function surface(map, mode, uniforms) {
       uniform sampler2D image;
       uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB;
+      uniform vec4 voicePulses[4], voiceFloors;
       varying vec3 pos, norm, color, eye;
       varying float lower;
       varying vec2 vUv;
@@ -259,8 +260,17 @@ export function surface(map, mode, uniforms) {
           float near = 1.-smoothstep(2.6,5.5,d);
           float band = pulse.w * (exp(-abs(delta)*1.8) + .62*exp(-abs(delta-2.1)*3.)
                        + .29*exp(-abs(delta-4.3)*4.));
-          shade = mix(.052,shade*1.22+.061,max(near,echo));
-          result = vec3(shade + echo*.14 + band*.65);
+          float voiceEcho=0., voiceBand=0.;
+          for(int i=0;i<4;i++){
+            vec4 v=voicePulses[i];
+            if(v.w<=0. || abs(lower-voiceFloors[i])>.5)continue;
+            float dist=distance(pos.xz,v.xy);
+            float mask=v.w*(1.-smoothstep(v.z*.55,v.z,dist));
+            voiceEcho=max(voiceEcho,mask);
+            voiceBand=max(voiceBand,mask*pow(.5+.5*cos(dist*5.-time*10.),5.));
+          }
+          shade = mix(.052,shade*1.22+.061,max(max(near,echo),voiceEcho));
+          result = vec3(shade + echo*.14 + band*.65 + voiceEcho*.14 + voiceBand*.16);
         }
         if(ghostSight>.5){
           // The ghost can navigate nearby surfaces, but far scenery and even
