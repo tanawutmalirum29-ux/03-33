@@ -1,3 +1,4 @@
+import { advanceBlackout } from "./blackout-gait.js";
 import { advanceDoll } from "./doll-gait.js";
 import { advanceWarden } from "./warden-gait.js";
 import { attackRules } from "./ghost-combat.js";
@@ -200,7 +201,8 @@ export function poseGhost(group,state={},dt=0,t=0){
   r.phase+=dt*(isDoll?2.8:isSmoke?1.3:1.0)*(0.35+2.1*r.speed);
   const yaw=state.modelYaw??((group.parent?.rotation.y||0)+group.rotation.y);
   const gait=r.type==="warden"?advanceWarden(r,state,dt,t,yaw):isDoll?advanceDoll(r,state,dt,t,yaw):null;
-  const cycle=gait?gait.cycle:isDoll?Math.floor(r.phase*5)/5:r.phase;
+  const glide=isSmoke?advanceBlackout(r,state,dt,t,yaw):null;
+  const cycle=gait?gait.cycle:glide?glide.clock:r.phase;
   const stride=Math.sin(cycle), pulse=Math.sin(r.phase*.73), active=state.active!==false?1:.35;
   const s=r.speed, reach=r.attack, stun=r.slump;
   const dashLean=state.dash?.phase==="windup"?.24:state.dash?.phase==="travel"?.42:state.dash?.phase==="impact"?-.23:0;
@@ -210,14 +212,15 @@ export function poseGhost(group,state={},dt=0,t=0){
   const jerk=isDoll?(gait?.jolt??0)*5:0;
   const twitch=isDoll?(gait?.jolt??0)*4:0;
 
-  if(!gait)r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
+  if(!gait&&!glide)r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     (isDoll?.006:.012)+Math.abs(stride)*s*.012;
-  if(!gait)r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
+  if(!gait&&!glide)r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
   r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12+dashLean,
     gait?-gait.twist*.82+(portrait?-.23:0):-stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038+(gait?.sway??0)*.4:(portrait?.035:0)+(gait?gait.sway*.7:Math.sin(r.phase*.7)*.017));
   if(gait)r.spine.rotation.x+=(isDoll?.17:.12)*gait.run+.045*gait.footfall*gait.weight;
+  if(glide){r.spine.rotation.x+=glide.leanX;r.spine.rotation.z+=glide.leanZ;r.spine.rotation.y+=.07*glide.localX;}
   r.neck.rotation.set(targetPitch*.33+(isDoll?.055:r.type==="warden"?.045:0), targetYaw*.33, isDoll?-.105:0);
-  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0),
+  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0)-(glide?.leanX??0)*.42,
     targetYaw*.67+(isDoll?.20*jerk:isSmoke?.15*Math.sin(r.phase*.41):.075*Math.sin(r.phase*.62))*active,
     isDoll?-.30+.155*jerk+(gait?.tilt??0):isSmoke?-.11+.075*Math.sin(r.phase*.63)-.10*stun:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
   if(r.skirt&&!gait)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
@@ -237,10 +240,16 @@ export function poseGhost(group,state={},dt=0,t=0){
     if(isSmoke){
       // Uneven pendulous arms and circling hooked claws. In pursuit the
       // torso pitches toward the victim, while the hands swing forward.
-      a.shoulder.rotation.set((i===0?.11:.20)-.18*wave*s-.91*reach,.065*side,side*(.19+.035*pulse+.11*reach));
-      a.elbow.rotation.set(-.11-.32*reach-.09*wave,side*.04,0);
-      a.wrist.rotation.set(.06+.15*pulse+.29*reach,-side*.74,side*.065);
-      a.fingers.rotation.x=clamp(.08+.14*Math.sin(phase*.9)+.44*reach,-.08,.72);
+      const drift=Math.sin(phase*.63+(i===0?.28:1.05)),drive=glide?.weight??0,run=glide?.run??0;
+      // Hands trail when gliding slowly, extend into a stalking lean at
+      // speed, and retain the existing independent attack reach.
+      const direction=glide?.localZ??0,lateral=glide?.localX??0;
+      const pursuit=Math.max(0,direction)*run;
+      a.shoulder.rotation.set((i===0?.11:.20)+.095*drift*(.4+drive)-.16*direction-(i===0?.25:.10)*run-(i===0?.29:.04)*pursuit-.91*reach,
+        .065*side+.09*lateral,side*(.19+.055*drift+.045*Math.abs(lateral)+.11*reach));
+      a.elbow.rotation.set(-.11-(i===0?.27:.13)*run-.32*reach-.08*drift,side*.04,0);
+      a.wrist.rotation.set(.06+.12*drift+.14*run+.29*reach,-side*.74+.085*lateral,side*.065);
+      a.fingers.rotation.x=clamp(.06+.12*Math.sin(phase*.75)+.22*run+.44*reach,-.08,.72);
     }else if(isDoll){
       // Horribly abrupt, segmented puppet gait; the nurse raises its syringe.
       const needle=i===0;
@@ -293,14 +302,14 @@ export function poseGhost(group,state={},dt=0,t=0){
     }
     r.motion.position.y=clamp(-floor,-.075,.035);
   }
-  if(r.smoke) for(let j=0;j<r.smoke.length;j++){
+  if(r.smoke&&!glide) for(let j=0;j<r.smoke.length;j++){
     const g=r.smoke[j], a=r.phase+j*1.26;
     // Trailing smoke undulates and opens during an attack, but the lowest
     // tips remain above the floor and the authoritative root never moves.
     g.rotation.set(.055*Math.sin(a)-.10*s,.23*Math.sin(a*.61),.07*Math.cos(a));
     g.scale.set(1+.12*Math.sin(a)+.09*reach,.97+.054*Math.cos(a),1+.09*Math.cos(a)+.10*reach);
   }
-  if(r.sparks) for(let j=0;j<r.sparks.length;j++){
+  if(r.sparks&&!glide) for(let j=0;j<r.sparks.length;j++){
     const g=r.sparks[j], a=r.phase*(.62+j*.18)+j*2.1;
     g.rotation.y=a;
     g.position.y=.83+.11*Math.sin(a);

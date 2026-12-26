@@ -2,6 +2,7 @@ import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { huntPressure } from "./investigation.js";
 import { distance, sight, walkingDistance } from "./floor.js";
+import { height } from "./stairs.js";
 import { botSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 
 // All sensing originates in the host simulation. No live player position is
@@ -86,13 +87,36 @@ export function ageNoise(g,dt){
 }
 const TAU=Math.PI*2;
 const normalize=a=>Math.atan2(Math.sin(a),Math.cos(a));
-// Quantize absolute sound bearings to 8 sectors. Guests receive a bearing,
-// type, loudness and lifetime only, never the underlying exact coordinates.
+// A shared physical distance scale for all audible kinds: a nearby quiet
+// footstep and nearby loud bell have the same arrow hue. This is deliberately
+// a bounded intensity scalar rather than an exact distance/coordinate.
+export const SOUND_ARROW_DISTANCE=12;
+const clamp01=v=>Math.max(0,Math.min(1,v));
+function cueRange(g,e){
+  if(Number.isFinite(e.rangeRatio))return clamp01(e.rangeRatio);
+  if([g.x,g.z,e.x,e.z].every(Number.isFinite)){
+    const dy=g.floor&&e.floor?height(g)-height(e):0;
+    return Math.round(clamp01(Math.hypot(g.x-e.x,g.z-e.z,dy)/SOUND_ARROW_DISTANCE)*255)/255;
+  }
+  // Old redacted snapshots have only loudness; never fabricate a nearby
+  // source from a loud sound. A current host always supplies rangeRatio.
+  return 1;
+}
+export function soundArrowStyle(rangeRatio,ttl,duration){
+  const t=clamp01(Number.isFinite(rangeRatio)?rangeRatio:1);
+  const life=duration>0?clamp01(ttl/duration):0;
+  const hue=120*(1-t),light=58-9*t;
+  return {hue,light,color:`hsl(${hue.toFixed(2)} 92% ${light.toFixed(2)}%)`,
+    opacity:(.98-.24*t)*(.2+.8*life)};
+}
+// Quantize absolute sound bearings to 8 sectors. Guests get a bearing,
+// type, loudness, bounded colour-distance scalar and lifetime, never the
+// coordinates or exact distance of the underlying short-lived impact.
 export function heardDirections(g){
   return (g.noises||[]).filter(e=>e.ttl>0).map(e=>{
     const bearing=Number.isFinite(e.bearing)?e.bearing:
       Math.round(Math.atan2(g.x-e.x,g.z-e.z)/(TAU/8))*(TAU/8);
-    return {id:e.id,kind:e.kind,bearing,level:e.level,ttl:e.ttl,duration:e.duration};
+    return {id:e.id,kind:e.kind,bearing,level:e.level,ttl:e.ttl,duration:e.duration,rangeRatio:cueRange(g,e)};
   });
 }
 const directions=["หน้า","หน้าขวา","ขวา","หลังขวา","หลัง","หลังซ้าย","ซ้าย","หน้าซ้าย"];
@@ -105,7 +129,7 @@ export function soundIndicators(g,yaw){
   const bySector=new Map();
   for(const cue of heardDirections(g).sort((a,b)=>b.level-a.level||b.id-a.id)){
     const dir=directionFor(cue.bearing,yaw);
-    if(!bySector.has(dir.index))bySector.set(dir.index,{...cue,...dir,text:HEARING[cue.kind]?.label||"เสียง"});
+    if(!bySector.has(dir.index))bySector.set(dir.index,{...cue,...dir,...soundArrowStyle(cue.rangeRatio,cue.ttl,cue.duration),text:HEARING[cue.kind]?.label||"เสียง"});
   }
   return [...bySector.values()].slice(0,3);
 }
