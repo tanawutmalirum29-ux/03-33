@@ -1,0 +1,18 @@
+{"name": "play-spawn", "quality": "high", "slot": 0, "x": 0, "z": 0.4, "floor": 11, "seconds": 0, "camera": 1, "done": 0, "width": 1024, "height": 576}
+{"name": "play-spawn", "quality": "low", "slot": 0, "x": 0, "z": 0.4, "floor": 11, "seconds": 0, "camera": 1, "done": 0, "width": 840, "height": 473}
+{"name": "play-forms", "quality": "high", "slot": 0, "x": -5.682361148044165e-18, "z": 4.2163999999999975, "floor": 11, "seconds": 6.350000000000023, "camera": 1, "stage": 1, "done": 0, "width": 1024, "height": 576}
+{"name": "play-forms", "quality": "low", "slot": 0, "x": -5.682361148044165e-18, "z": 4.2163999999999975, "floor": 11, "seconds": 6.350000000000023, "camera": 1, "stage": 1, "done": 0, "width": 840, "height": 473}
+{"name": "play-counter", "quality": "high", "slot": 0, "x": -5.682361148044165e-18, "z": 4.2163999999999975, "floor": 11, "seconds": 6.350000000000023, "camera": 3, "stage": 1, "done": 0, "width": 1024, "height": 576}
+{"name": "play-counter", "quality": "low", "slot": 0, "x": -5.682361148044165e-18, "z": 4.2163999999999975, "floor": 11, "seconds": 6.350000000000023, "camera": 3, "stage": 1, "done": 0, "width": 840, "height": 473}
+{"name": "play-shut", "quality": "high", "slot": 0, "x": -31.962945460627044, "z": -10.755706129063134, "floor": 11, "seconds": 37.82499999999892, "camera": 3, "done": 1, "width": 1024, "height": 576}
+{"name": "play-shut", "quality": "low", "slot": 0, "x": -31.962945460627044, "z": -10.755706129063134, "floor": 11, "seconds": 37.82499999999892, "camera": 3, "done": 1, "width": 840, "height": 473}
+{"name": "play-bay", "quality": "high", "slot": 0, "x": -31.999657416209534, "z": -15.456137137179303, "floor": 11, "seconds": 39.47499999999883, "camera": 1, "done": 1, "width": 1024, "height": 576}
+{"name": "play-bay", "quality": "low", "slot": 0, "x": -31.999657416209534, "z": -15.456137137179303, "floor": 11, "seconds": 39.47499999999883, "camera": 1, "done": 1, "width": 840, "height": 473}
+{"name": "play-road", "quality": "high", "slot": 0, "x": -51.53994598624436, "z": -14.872083459131233, "floor": 11, "seconds": 48.349999999998325, "camera": 1, "done": 1, "width": 1024, "height": 576}
+{"name": "play-road", "quality": "low", "slot": 0, "x": -51.53994598624436, "z": -14.872083459131233, "floor": 11, "seconds": 48.349999999998325, "camera": 1, "done": 1, "width": 840, "height": 473}
+{"name": "play-lock", "quality": "high", "slot": 0, "x": -66.98342870452514, "z": -10.020180464824609, "floor": 11, "seconds": 54.42499999999798, "camera": 3, "done": 1, "width": 1024, "height": 576}
+{"name": "play-lock", "quality": "low", "slot": 0, "x": -66.98342870452514, "z": -10.020180464824609, "floor": 11, "seconds": 54.42499999999798, "camera": 3, "done": 1, "width": 840, "height": 473}
+{"name": "play-hunter", "quality": "high", "slot": 1, "x": 12.024509956911718, "z": -10.76196379741367, "floor": 11, "seconds": 75.85000000000012, "camera": 1, "done": 1, "width": 1024, "height": 576}
+{"name": "play-hunter", "quality": "low", "slot": 1, "x": 12.024509956911718, "z": -10.76196379741367, "floor": 11, "seconds": 75.85000000000012, "camera": 1, "done": 1, "width": 840, "height": 473}
+{"name": "play-magnet", "quality": "high", "slot": 1, "x": 12.00011781080959, "z": -15.477225913415262, "floor": 11, "seconds": 77.15000000000042, "camera": 1, "done": 1, "width": 1024, "height": 576}
+{"name": "play-magnet", "quality": "low", "slot": 1, "x": 12.00011781080959, "z": -15.477225913415262, "floor": 11, "seconds": 77.15000000000042, "camera": 1, "done": 1, "width": 840, "height": 473}

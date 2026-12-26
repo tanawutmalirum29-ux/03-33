@@ -1,0 +1,41 @@
+✔ hospital pilot reaches a narrow B1 waypoint without overshooting into a parked car (537.906538ms)
+✔ hospital bot clears a full belt for a real quest fuse without discarding another fuse (44.11768ms)
+✔ a real nearby charged lamp can be collected before depletion with room left for a fuse (12.485951ms)
+✔ defense aims only at a visible hunter, preserves wards against immunity and spends real battery (14.872708ms)
+✔ teammate-started emergency preparation becomes a survivor bot goal; hunter patrol responds only to activated exits (1162.777791ms)
+✔ F1 dimensions, routes, refuges and outpatient equipment match the host rectangles (52.228958ms)
+✔ survivor and hunter cross every F1 entrance, service passage and adjoining door on foot (1499.151891ms)
+✔ both roles can follow the west stretcher run and walk the front approach (132.740634ms)
+✔ F1 door leaves, third-person lens and spectator clear every sampled collision segment (3705.029665ms)
+✔ F1 has no isolated walkable pockets behind the open stall leaves, worktables or appliances (9158.881708ms)
+✔ all 49 switches respond to both roles and the live console still cycles through all eight feeds (93.983766ms)
+✔ F1 perimeter, including both exits, has no body-width leak (320.903649ms)
+✔ front and ER gates cannot be primed early, and use the host timer for movement and sound (33.634087ms)
+✔ every painted OPD path can be walked without passing through furniture or walls (462.476184ms)
+✔ F1 optional ward behind a service opening cannot strand a bot en route to the pharmacy (946.511698ms)
+✔ hospital has exactly 22 + six story-relevant extras for each initial survivor and fixed bounded windows (147.999381ms)
+✔ two actual survivors work at independent physical stations concurrently; a locked future station cannot start (457.64265ms)
+✔ quest-mode full main case and all four unique exits, with real host checkpoints at physical fixture stations and absolute 13:17 gate (8722.762708ms)
+✔ one completed bed checkpoint persists after the wrong next physical station (54.777797ms)
+✔ hospital bot rescue assigns a single nearby helper while other survivors continue work (9.235576ms)
+✔ fuse search rooms vary once per quest round and stay authoritative across actions and snapshots (645.750803ms)
+✔ ordered ward calls require a collision-clear approach at real bedside headboards, not desks (278.913636ms)
+✔ emergency route physically clears and secures the existing west trolley only after active route work (209.127513ms)
+✔ emergency objective pilot walks from previous physical preparation to trolley and completes real move work (1174.95646ms)
+✔ round-fixed keycard, handle, starter and flare searches vary across real room alternatives (590.258584ms)
+✔ cumulative six-task additions distribute work over distinct chapters; eight-player graph stays balanced and powered jobs stay legal (13.360285ms)
+✔ eight native hospital bots reserve eight distinct chapter jobs before pulse ownership (13.949611ms)
+✔ after the case, native team reserves four distinct unlocked routes, prioritises active work and leaves human choice free (85.524113ms)
+✔ every one of the 134 physical rooms resolves a department and authored furnishing (26.086958ms)
+✔ CT/MRI/X-ray each have one primary scanner and support equipment rather than duplicates (5.652603ms)
+✔ every toilet has a real WC without overwriting a host-authorized shelter (3.970837ms)
+✔ all real cabinet/bed shelters retain their physical model, including procedure beds (1.840255ms)
+✔ actual procedural furniture body bounds fit authored solid footprint on every floor (1595.542868ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17115.517204
