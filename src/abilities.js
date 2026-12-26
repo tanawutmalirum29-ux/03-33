@@ -92,7 +92,7 @@ export function stunGhost(game, seconds) {
   if(hunterDead(g)||g.stunRest>0||dashProtected(g)||goldProtected(g))return false;
   const beamRest=g.frozen?Math.max(g.beamRest||0,LIGHT_RESIST_SECONDS):g.beamRest||0;
   // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
-  g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game.installed||0));
+  g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game));
   clearBeamCharge(game);
   cancelDash(g);
   cancelListen(g);

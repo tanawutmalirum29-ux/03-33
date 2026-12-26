@@ -35,7 +35,7 @@ test("guard dash stops at closed real door, and protected / invisible ghost does
 test("actual ward and physical guard hit use their distinct base stun durations and multiplicative resistance",()=>{
  for(const [type,perk,installed,multiplier] of [
    ["warden",null,0,1], ["blackout",null,0,1], ["doll",null,0,.4],
-   ["doll","lightborn",1,.4], ["doll","lightborn",2,.32],
+   ["doll","lightborn",1,.4], ["doll","lightborn",2,.36],
  ]){
   for(const kind of ["ward","guard"]){
    const game=setup(),p=game.players[0],h=game.ghost;

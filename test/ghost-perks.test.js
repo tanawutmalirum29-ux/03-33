@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame,step,stateFor,beamHits,RULES } from "../src/game.js";
 import { activate,boost,guardCanStun,stunGhost } from "../src/abilities.js";
-import { PERKS,eligiblePerks,activatePerk,perkReady,skillCooldown } from "../src/ghost-perks.js";
+import { PERKS,eligiblePerks,activatePerk,perkReady,skillCooldown,mainPowerCount,lightbornMultiplier } from "../src/ghost-perks.js";
 import { createRoom,addBot,chooseRole,chooseAbilities,chooseGhostPerk,roomFor,resolveGhostPerk,syncMembers,removeBot } from "../src/room.js";
 import { cloakSound,normalStepCue } from "../src/ghost-powers.js";
 import { noiseLevel,heardDirections,emitNoise } from "../src/hearing.js";
@@ -34,13 +34,13 @@ test("lobby validates exactly one choice, owner only; hides from survivors, rese
  chooseRole(room,2,"human");assert(!("ghostPerk" in roomFor(room,2)));
  for(let i=0;i<eligiblePerks("doll",true).length;i++)assert(eligiblePerks("doll",true).includes(resolveGhostPerk(room,"doll",()=>i/eligiblePerks("doll",true).length)));
 });
-test("Lightborn applies only after installing both fuses and multiplies Doll passive",()=>{
+test("Lightborn counts completed classic electrical system, not partial fuses, and multiplies Doll passive",()=>{
  const game=world("lightborn","doll"),g=game.ghost;
  assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
  game.fuses[0].taken=true;assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
  game.fuses[1].taken=true;assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
  game.installed=1;assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
- game.installed=2;assert(stunGhost(game,5));assert(Math.abs(g.stun-1.6)<1e-9);
+ game.installed=2;assert(stunGhost(game,5));assert(Math.abs(g.stun-1.8)<1e-9);
 });
 test("Golden is host-driven, burns an aimed ward, immune to guard and beam; selection and cooldown remain private",()=>{
  const game=world("golden"),g=game.ghost,p=game.players[0];
@@ -106,4 +106,33 @@ test("golden Blackout is still cloaked but exposes only an unobstructed glow to 
  assert.equal(far.goldHint,null);
  game.players[0].hidden=1;assert.equal(stateFor(game,0).ghost.goldHint,null);
  g.goldTime=0;game.players[0].hidden=0;assert.equal(stateFor(game,0).ghost.goldHint,null);
+});
+
+test("Lightborn uses completed V2 zones and caps at three, hospital systems each count once",()=>{
+ const game=newGame([0,1],{dormV2:true,ghostSlot:1,ghostPerk:"lightborn"}),g=game.ghost;
+ for(const [bits,count] of [[0,0],[1,1],[9,2],[13,3],[63,6]]){
+   game.dorm.power=bits;game.installed=99;
+   assert.equal(mainPowerCount(game),count);
+   assert(Math.abs(lightbornMultiplier(g,game)-(1-.1*Math.min(3,count)))<1e-9);
+   g.stun=0;assert(stunGhost(game,5));assert(Math.abs(g.stun-5*(1-.1*Math.min(3,count)))<1e-9);
+ }
+ const hospital={installed:1,hospital:{log:[[1,0],[1,1]],lights:{1:true}}};
+ assert.equal(mainPowerCount(hospital),0);
+ hospital.installed=2;assert.equal(mainPowerCount(hospital),1);
+ hospital.hospital.log.push([4,1],[4,1]);assert.equal(mainPowerCount(hospital),2);
+ hospital.hospital.log.push([7,0]);assert.equal(mainPowerCount(hospital),3);
+ assert(Math.abs(lightbornMultiplier(g,hospital)-.7)<1e-9);
+ g.perk="golden";assert.equal(lightbornMultiplier(g,hospital),1);
+});
+test("Lightborn shortens actual continuous flashlight stop but not charge or resistance",async()=>{
+ const {tickBeamStop,LIGHT_RESIST_SECONDS}=await import("../src/light-rules.js");
+ for(const [bits,seconds] of [[0,1.2],[1,1.08],[3,.96],[7,.84],[63,.84]]){
+  const game=newGame([0,1],{dormV2:true,ghostSlot:1,ghostPerk:"lightborn"}),g=game.ghost;
+  game.dorm.power=bits;
+  for(let i=0;i<199;i++)tickBeamStop(game,.01,()=>true);
+  assert(!g.frozen);tickBeamStop(game,.01,()=>true);assert(g.frozen);
+  for(let i=0;i<Math.round(seconds*100)-1;i++)tickBeamStop(game,.01,()=>true);
+  assert(g.frozen);tickBeamStop(game,.01,()=>true);
+  assert(!g.frozen);assert.equal(g.beamRest,LIGHT_RESIST_SECONDS);
+ }
 });

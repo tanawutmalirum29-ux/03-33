@@ -5,6 +5,7 @@ import {attackYaw,beginAttack} from "../src/ghost-combat.js";
 import {humanSpeedMultiplier,publicHuman} from "../src/survivor-perks.js";
 import {beginDown,downCount,finishDown} from "../src/rescue.js";
 import {finishDormEscape} from "../src/dorm-quests.js";
+import {sight} from "../src/floor.js";
 
 const idle={yaw:0,pitch:0,forward:0,right:0,run:false,light:false};
 function hit(game,p,g=game.ghost){
@@ -56,12 +57,12 @@ test("team spirit genuine down grants other living teammates one running-only ti
  ticks(g,80);near(r.teamspiritTime,2);assert(beginDown(g,q,{...q}));assert.equal(r.teamspiritTime,4);assert.equal(humanSpeedMultiplier(r,true),1.15);
  ticks(g,159);near(r.teamspiritTime,.025);ticks(g,1);assert.equal(r.teamspiritTime,0);assert.equal(humanSpeedMultiplier(r,true),1);
 });
-test("continuous instinct senses active cloaked secondary hunter across floors and stops on leaving range or death",()=>{
+test("continuous instinct senses active cloaked same-floor hunter through walls, never across floors",()=>{
  const g=newGame([0,1,2,3],{dormV2:true,ghostSlot:2,secondGhost:{slot:3,type:"blackout"},humanPerks:{0:"instinct"},rescuePilot:true});
  const p=g.players[0];deactivate(g.ghost);
  Object.assign(p,{x:0,z:-7,floor:3,v2:true});
  Object.assign(g.partner,{x:12,z:-7,floor:2,active:true,wakeRemaining:0,power:6,v2:true});
- ticks(g,1);assert.equal(p.instinctTime,1);assert(!("instinctTime" in publicHuman(p)));
- g.partner.x=22;ticks(g,1);assert.equal(p.instinctTime,0);g.partner.x=12;ticks(g,1);assert.equal(p.instinctTime,1);
+ ticks(g,1);assert.equal(p.instinctTime,0,"no opposite-floor warning");g.partner.floor=3;assert.equal(sight(p,g.partner,g),false,"physical wall obstructs sight");ticks(g,1);assert.equal(p.instinctTime,1,"same-floor cloak is sensed");assert(!("instinctTime" in publicHuman(p)));
+ g.partner.floor=2;ticks(g,1);assert.equal(p.instinctTime,0,"floor transition clears warning immediately");g.partner.floor=3;ticks(g,1);assert.equal(p.instinctTime,1);g.partner.x=22;ticks(g,1);assert.equal(p.instinctTime,0);g.partner.x=12;ticks(g,1);assert.equal(p.instinctTime,1);
  deactivate(g.partner);ticks(g,1);assert.equal(p.instinctTime,0);
 });
