@@ -15,10 +15,10 @@ export function attackTarget(game,yaw=game.ghost.yaw){
  const g=game.ghost,r=attackRules(g);
  if(!Number.isFinite(yaw))return null;
  return Object.entries(game.players).filter(([,p])=>{
-   if(p.eliminated||p.downed||p.hidden||p.shield||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
+   if(p.eliminated||p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
    return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
- }).sort(([,a],[,b])=>distance(g,a)-distance(g,b))[0]||null;
+ }).sort(([,a],[,b])=>Number(!!a.shield)-Number(!!b.shield)||distance(g,a)-distance(g,b))[0]||null;
 }
 export function beginAttack(g){
  if(!attackReady(g)||!Number.isFinite(g.yaw))return false;

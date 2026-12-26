@@ -34,11 +34,13 @@ test("lobby validates exactly one choice, owner only; hides from survivors, rese
  chooseRole(room,2,"human");assert(!("ghostPerk" in roomFor(room,2)));
  for(let i=0;i<9;i++)assert(eligiblePerks("doll",true).includes(resolveGhostPerk(room,"doll",()=>i/9)));
 });
-test("Lightborn applies only at both fuses and multiplies Doll passive",()=>{
+test("Lightborn applies only after installing both fuses and multiplies Doll passive",()=>{
  const game=world("lightborn","doll"),g=game.ghost;
  assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
  game.fuses[0].taken=true;assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
- game.fuses[1].taken=true;assert(stunGhost(game,5));assert(Math.abs(g.stun-1.6)<1e-9);
+ game.fuses[1].taken=true;assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
+ game.installed=1;assert(stunGhost(game,5));assert.equal(g.stun,2);g.stun=0;
+ game.installed=2;assert(stunGhost(game,5));assert(Math.abs(g.stun-1.6)<1e-9);
 });
 test("Golden is host-driven, burns an aimed ward, immune to guard and beam; selection and cooldown remain private",()=>{
  const game=world("golden"),g=game.ghost,p=game.players[0];

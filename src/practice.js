@@ -1,3 +1,4 @@
+import { resolveHumanPerk } from "./survivor-perks.js";
 // Offline rehearsal uses the actual game simulation, map, attacks, abilities,
 // AI and inventory. Its options are kept separate from a normal story round.
 import { newGame } from "./game.js";
@@ -16,7 +17,8 @@ export function practiceOptions(raw={}){
  // count is the number of survivor bots; the real player always has slot 0.
  const count=side==="ghost"?integer(raw.count,3,1,4):integer(raw.count,1,0,3);
  const perk=side==="ghost"?resolvePerk(raw.perk,ghostType,count>=2):null;
- return {side,job,ghostType,difficulty,count,perk};
+ const humanPerk=side==="human"?resolveHumanPerk(raw.humanPerk||"composure",jobs[job])||"composure":null;
+ return {side,job,ghostType,difficulty,count,perk,humanPerk};
 }
 export function practicePerks(raw){
  const o=practiceOptions(raw);
@@ -30,7 +32,7 @@ export function createPracticeGame(raw={}){
  for(const [i,slot] of botSlots.entries())careers[slot]=available[i%available.length];
  const game=newGame(slots,{
    ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
-   ghostPerk:ghost?o.perk:"random", botSlots, investigation:true, rescuePilot:true, archiveMode:false,
+   ghostPerk:ghost?o.perk:"random", humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,
  });
  // Practice starts already unlocked, so it does not require waiting for the
  // first fuse to try an attack or ability. No cooldown/health cheat: normal

@@ -1,3 +1,4 @@
+import { ghostListeningMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ECHO } from "./echo.js";
 import { isCloaked, dashProtected } from "./ghost-powers.js";
 import { attackRules, swinging } from "./ghost-combat.js";
@@ -52,7 +53,7 @@ function tasks(game,slot,p,team,rules) {
   const list=[];
   const add=(key,kind,priority,target,extras={})=>list.push({key,kind,priority,target,...extras});
   if(game.rescuePilot)for(const [id,q] of Object.entries(game.players)){
-    if(!q.downed||q.eliminated||q===p||q.downed.remaining+1e-9<RESCUE_RULES.help)continue;
+    if(!q.downed||q.eliminated||q===p||q.downed.remaining+1e-9<helpSeconds(p,RESCUE_RULES.help))continue;
     // Respect an actual ongoing rescue (including a human helper).
     const assisting=game.players[q.downed.helper];
     if(assisting&&assisting!==p&&assisting.rescuing===id&&canRescue(game,assisting,q))continue;
@@ -65,7 +66,7 @@ function tasks(game,slot,p,team,rules) {
     }else{
       // Even at full sprint the bot can't reach the person with enough
       // time left. This is only a conservative lower bound.
-      if((Math.max(0,xy(p,q)-RESCUE_RULES.reach)/(rules.sprint*boost({...p,power:1})))+RESCUE_RULES.help>q.downed.remaining)continue;
+      if((Math.max(0,xy(p,q)-RESCUE_RULES.reach)/(rules.sprint*boost({...p,power:1})))+helpSeconds(p,RESCUE_RULES.help)>q.downed.remaining)continue;
       add("rescue:"+id,"rescue",130,{x:q.x,z:q.z,floor:q.floor},{rescueSlot:id});
     }
   }
@@ -233,7 +234,7 @@ function visibleThreat(game,p,profile) {
   if(!g.active||g.delay||g.stun||isCloaked(g)||distance(g,p)>(p.job==="blind"?Math.max(ECHO.ghostRange,profile.vision):profile.vision)||!sight(g,p,game))return false;
   // In the open, close footsteps are audible. Farther away, only react
   // to the part of the corridor currently in the survivor's view cone.
-  return distance(p,g)<3.8*footstepMultiplier(g)||Math.cos(yawTo(p,g)-p.yaw)>.38;
+  return distance(p,g)<3.8*footstepMultiplier(g)*ghostListeningMultiplier(p)||Math.cos(yawTo(p,g)-p.yaw)>.38;
 }
 function segmentClearance(a,b,threat) {
   const dx=b.x-a.x,dz=b.z-a.z;
@@ -336,7 +337,7 @@ function steer(p,goal,input,dt,rules,pace) {
   if(!goal)return;
   const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
   if(d<.015)return;
-  const speed=(input.run?rules.sprint:rules.walk)*boost(p);
+  const speed=(input.run?rules.sprint:rules.walk)*boost(p,input.run);
   const amount=Math.min(pace,d/Math.max(.00001,speed*dt));
   const sx=dx/d*amount,sz=dz/d*amount;
   input.forward=-Math.sin(input.yaw)*sx-Math.cos(input.yaw)*sz;

@@ -1,3 +1,4 @@
+import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, repairSeconds } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue } from "./rescue.js";
@@ -21,7 +22,7 @@ import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swingin
 import { BASE_SPEED, GHOST_SPRINT, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
-import { fuseCount, interact, scenario, story } from "./story.js";
+import { actionAt, fuseCount, interact, scenario, story } from "./story.js";
 
 // Seconds and metres. A fully alerted bot is still slower than a walking survivor.
 export const RULES = {
@@ -35,7 +36,7 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -46,6 +47,12 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
         yaw: 0, pitch: 0, light: false, hits: 0, lives: RULES.lives, eliminated: false, shield: 0, items: [],
         motion: 0, noiseWait:0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
       };
+  }
+  // No loadout is synthesized for legacy callers. The lobby/practice will
+  // pass explicit choices for the new tactical round.
+  for(const [slot,p] of Object.entries(players)){
+    const id=resolveHumanPerk(humanPerks?.[slot],jobs[p.job]);
+    if(id)p.perk=id;
   }
   const game = {
     drops: [], nextItemId: 1,
@@ -58,7 +65,9 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       routeTo: null, destination: null, victim: null, windup: 0, attack:null, attackSeq:0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
+  if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
+  if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);
@@ -109,17 +118,18 @@ export function removePlayer(game, slot) {
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function stateFor(game, slot) {
-  if (game.ghost.slot !== slot) return { ...game, ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  const {roundPerkRoster,...publicGame}=game;
+  if (game.ghost.slot !== slot) return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...player,downed:{remaining:player.downed.remaining}}:player) : {obscured:true};
+    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
   const noises=heardDirections(game.ghost);
-  return { ...game, team:teamFor(game,slot), haunt:null, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint) {
   const { yaw, forward, right, run } = input;
-  const amount = ((run ? sprint : RULES.walk) * boost(player) * dt) / Math.max(1, Math.hypot(forward, right));
+  const amount = ((run ? sprint : RULES.walk) * boost(player,run) * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const targetZ = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   // A human-controlled ghost holds movement against the door to force it.
@@ -153,13 +163,14 @@ export function beamHits(game, p) {
 export function canWard(p, g, game) {
   if(!p||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||dashProtected(g)||goldProtected(g)||!sight(p,g,game))return false;
   const d=distance(p,g);
-  if(d>RULES.wardReach||!Number.isFinite(p.yaw))return false;
+  if(d>RULES.wardReach*wardReachMultiplier(p)||!Number.isFinite(p.yaw))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
   const pitch=Number(p.pitch)||0,aim=forward*Math.cos(pitch)+(height(g)-height(p))*Math.sin(pitch);
   return d<.05||aim>=d*Math.cos(Math.PI/4);
 }
 
 function loseLife(game,target,at){
+  delete target.repair;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
@@ -241,6 +252,11 @@ function haunt(game, inputs, dt) {
   const victim=tickAttack(game,dt);
   if(victim){
     const [slot, target] = victim;
+    // An actual shielded impact can trigger Adrenaline; Last Chance
+    // consumes its one protection only at valid contact. Neither adds a
+    // catch, removes a heart, or applies the time penalty.
+    if(target.shield>0){adrenalineImpact(target);return;}
+    if(surviveImpact(target))return;
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z};
     g.catches++;
     if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt){
@@ -286,7 +302,9 @@ export function step(game, inputs, dt) {
   if (game.result) return;
   tickTeam(game,dt);tickRoomDoor(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
+    if(!player.eliminated)tickHumanPerk(player,dt,game.installed>=2);
     if (player.eliminated || player.downed) {
+      delete player.repair;
       if(player.downed){tickAnimation(player,dt);tickPower(player,dt);}
       // The actor remains in snapshots for the spectator UI, not simulation.
       // Never queue a stale interaction if the eliminated guest sends input.
@@ -303,6 +321,7 @@ export function step(game, inputs, dt) {
     const input = player.bot ? survivorInput(game,slot,player,dt,RULES) : inputs[slot];
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
+      delete player.repair;
       if(previousCamera!=null&&player.camera==null)animate(player,"stopCamera");
       if(previousHidden&&!player.hidden)animate(player,"leave");
       continue;
@@ -344,9 +363,28 @@ export function step(game, inputs, dt) {
         player.wardHit=hit&&stunGhost(game,RULES.wardTime);
       }
     }
-    if (input.use) {
-      const use = input.use;
-      input.use = false;
+    let use=input.use;input.use=false;
+    if(game.humanPerksEnabled){
+      const panelAction=player.repair||use?actionAt(game,player):null;
+      const ids=panelAction?.kind==="panel"?panelAction.items.map(item=>item.id).join(","):null;
+      const stationary=Math.hypot(input.forward||0,input.right||0)<.12&&travel<.025;
+      let done=false;
+      if(player.repair){
+        if(!ids||ids!==player.repair.ids||!stationary)delete player.repair;
+        else{
+          player.repair.remaining=Math.max(0,player.repair.remaining-dt);
+          if(player.repair.remaining<=1e-9){delete player.repair;use=true;done=true;}
+          else use=false;
+        }
+      }
+      if(!done&&use===true&&ids){
+        // The tap begins a real timed install, and never consumes an item
+        // before the host checks the same location and inventory at completion.
+        if(stationary){const total=repairSeconds(player,2);player.repair={remaining:total,total,ids};animate(player,"panel");}
+        use=false;
+      }
+    }
+    if (use) {
       const action=interact(game, player, use);
       notifyDrawerHaunt(game,slot,action);
       notifyNoteHaunt(game,slot,action);
@@ -366,10 +404,14 @@ export function step(game, inputs, dt) {
     if (p.eliminated || p.downed || p.hidden || watching(p)) continue;
     const litSeconds = elapsed;
     const hits=beamHits(game,p);
-    drainLight(p, litSeconds*(hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):1));
+    drainLight(p, litSeconds*batteryMultiplier(p)*(hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):1));
   }
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
+  // A private warning gives no position and cannot disclose a cloaked ghost.
+  if(game.ghost.active&&!game.ghost.delay&&!isCloaked(game.ghost))
+    for(const p of Object.values(game.players))
+      if(standing(p)&&!p.hidden&&!watching(p)&&p.floor===game.ghost.floor&&distance(p,game.ghost)<=5)instinctAlert(p);
   game.ghost.cloakStepAge=Math.max(0,(game.ghost.cloakStepAge||0)-dt);
   if(game.ghost.active&&!game.ghost.delay&&!game.ghost.stun&&!game.ghost.frozen){
     const g=game.ghost;g.cloakTravel=(g.cloakTravel||0)+Math.hypot(g.x-gx,g.z-gz);

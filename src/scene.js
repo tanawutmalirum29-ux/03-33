@@ -487,6 +487,7 @@ export function createScene(canvas) {
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
       const ownThird=third&&!hunting&&i===me;
       if(ownThird){obj.visible=true;vision.appearance(obj,null);shadow=false;}
+      if(!hunting&&!spectating&&!feed&&!self.hidden&&i!==me)nameTags.showBond(self,i,p);
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = (ownThird?view.yaw:p.yaw) + PI;

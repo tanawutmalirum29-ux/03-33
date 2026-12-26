@@ -1,3 +1,4 @@
+import { HUMAN_PERKS } from "./survivor-perks.js";
 import { PERKS } from "./ghost-perks.js";
 import { displayName } from "./player-name.js";
 import { jobs, ghosts } from "./abilities.js";
@@ -52,8 +53,17 @@ export function renderRoom(room, me, locked, portraits) {
     for(const [c,v] of [["present",present],["spooky",ghost],["botSeat",ai],["self",me===slot],["selectable",select]])seat.classList.toggle(c,v);
     const selectButton=seat.querySelector(".seatSelect"),actionButton=seat.querySelector(".seatAction");
     const perkButton=seat.querySelector(".seatPerk");
-    perkButton.hidden=!(ghost&&hunting);
-    if(!perkButton.hidden){const id=room.ghostPerk||"lightborn";perkButton.querySelector("use").setAttribute("href","#i-perk-"+id);perkButton.title=PERKS[id]?.name||"เลือกเปิร์ก";perkButton.setAttribute("aria-label","เลือกเปิร์ก · "+perkButton.title);}
+    const ownHuman=!ghost&&slot===me,ownGhost=ghost&&hunting;
+    const teammate=!hunting&&!ghost&&present&&!ai&&slot!==me;
+    perkButton.hidden=!(ownHuman||ownGhost||teammate);
+    perkButton.disabled=teammate;
+    if(!perkButton.hidden){
+      const id=ownGhost?room.ghostPerk||"lightborn":room.humanPerks?.[slot]||"composure";
+      perkButton.classList.toggle("humanPerk",!ownGhost);
+      perkButton.querySelector("use").setAttribute("href","#i-perk-"+id);
+      perkButton.title=(ownGhost?PERKS[id]:HUMAN_PERKS[id])?.name||"เลือกเปิร์ก";
+      perkButton.setAttribute("aria-label",(teammate?"เปิร์กเพื่อน · ":"เลือกเปิร์ก · ")+perkButton.title);
+    }
     selectButton.disabled=!select;
     selectButton.setAttribute("aria-label",mode==="configure"?(ghost?"เลือกชนิดผี":"เลือกตัวละครของคุณ"):mode==="ai-configure"?"ตั้งค่าบอทหรือย้ายที่นั่ง":mode==="swap"?"ขอสลับตำแหน่งกับ "+displayName(room.names?.[slot],slot):"ย้ายไป "+seatLabel(index));
     if(mode==="configure"||mode==="ai-configure")selectButton.setAttribute("aria-haspopup","listbox");else selectButton.removeAttribute("aria-haspopup");
