@@ -125,3 +125,15 @@ test("ghost can force an unlatched door from the inside too, without reaching th
  update(g,35,{1:{...idle,yaw:-Math.PI/2,forward:1}});
  assert(!doorClosed(g));assert.equal(g.roomDoor.event,"force");
 });
+
+test("ghost can press the actual panel at a valid doorway edge, not only its center",()=>{
+ for(const z of [-8.52,-8.44,-9.48,-9.56]){
+  const g=setup(),p=g.players[0],ghost=g.ghost;
+  Object.assign(ghost,{...outer,z});
+  assert(useRoomDoor(g,p));
+  update(g,30,{1:{...idle,yaw:Math.PI/2,forward:1}});
+  assert(doorClosed(g));assert(g.roomDoor.warning>0);
+  update(g,40,{1:{...idle,yaw:Math.PI/2,forward:1}});
+  assert(!doorClosed(g));assert.equal(g.roomDoor.event,"force");assert.equal(g.roomDoor.seq,3);
+ }
+});

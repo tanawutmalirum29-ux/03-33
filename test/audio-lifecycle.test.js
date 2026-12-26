@@ -421,3 +421,13 @@ test("voice capture retains play-and-record while game audio is muted, then retu
   f.engine.setVoiceSession(false,false);
   assert.equal(f.win.navigator.audioSession.type,"auto");
 });
+
+test("self-fear breath is a short local effect using the same mute/background lifecycle",async()=>{
+ const f=fixture();f.gesture();await flush();
+ const count=effects(f.ctx).length;f.engine.sound("fearBreath");
+ const voices=effects(f.ctx).slice(count);assert.equal(voices.length,3);
+ assert(voices.every(v=>v.starts===1&&!v.loop&&v.stopTime>f.ctx.currentTime));
+ f.hidden(true);await flush();assert(voices.every(v=>v.stopped));
+ const stopped=effects(f.ctx).length;f.engine.sound("fearBreath");assert.equal(effects(f.ctx).length,stopped);
+ f.hidden(false);await flush();assert.equal(loops(f.ctx).length,3);
+});
