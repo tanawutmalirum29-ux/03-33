@@ -1288,7 +1288,7 @@ input[type="checkbox"] {
   min-width:var(--skill-size); min-height:var(--skill-size);
   max-width:var(--skill-size); max-height:var(--skill-size);
   box-sizing:border-box; padding:0; gap:0; border-radius:50%;
-  overflow:hidden; isolation:isolate; touch-action:manipulation;
+  overflow:visible; isolation:isolate; touch-action:manipulation;
   background:#102821e8; border:1px solid #86dbbf; color:#b6ffdf;
   transform:none; transition:background .16s,border-color .16s;
 }
@@ -2064,7 +2064,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + var(--ghost-action-step));bottom:calc(var(--bottom) + var(--ghost-action-step));width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}
 #ghostInteract:active{transform:none}#ghostInteract[hidden]{display:none!important}#ghostInteract:disabled{opacity:.5}#ghostInteract kbd{position:absolute;bottom:3px;font-size:9px}@media(pointer:coarse){#ghostInteract kbd{display:none}}
 
-#skill .skillUses{position:absolute;right:1px;top:1px;min-width:15px;height:15px;padding:0 2px;display:grid;place-items:center;border-radius:10px;background:#122827;color:#e2fff5;border:1px solid #92d3b4;font:700 10px/1 var(--mono);z-index:2;pointer-events:none}#skill .skillUses[hidden]{display:none!important}
+/* Independent charge badge: deliberately overlaps the bottom-right rim.
+   The radius is not clipped by the parent; active/cooldown shading remains circular. */
+#skill .skillUses{position:absolute;right:-3px;bottom:-3px;width:clamp(18px,4.6vmin,23px);height:clamp(18px,4.6vmin,23px);padding:0;box-sizing:border-box;display:grid;place-items:center;border-radius:50%;background:#102723;color:#eafff7;border:1.5px solid #92d3b4;font:800 clamp(11px,2.8vmin,14px)/1 var(--mono);z-index:3;pointer-events:none;box-shadow:0 1px 3px #000a}
+#skill .skillUses[hidden]{display:none!important}
 
 #crouch{position:absolute;left:var(--gutter);bottom:var(--bottom);z-index:5;width:clamp(42px,11vmin,54px);height:clamp(42px,11vmin,54px);min-width:0;min-height:0;border-radius:50%;padding:6px;background:#172b25e8;color:#d9fff0;border:1px solid #a0bdb2;pointer-events:auto;touch-action:none;display:grid;place-items:center}#crouch svg{width:22px;height:22px;fill:currentColor}#crouch kbd{position:absolute;bottom:1px;font-size:9px}#crouch[hidden]{display:none!important}#crouch[aria-pressed=true]{background:#3c664e;border-color:#c0f5cf}@media(pointer:coarse){#crouch kbd{display:none}}
 
