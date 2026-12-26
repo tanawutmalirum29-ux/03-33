@@ -7,17 +7,18 @@ const $=id=>document.getElementById(id);
 const element=(tag,text,klass)=>{
   const node=document.createElement(tag);if(text!=null)node.textContent=text;if(klass)node.className=klass;return node;
 };
-// Pick a direction using the visible wheel geometry, including rotated
-// screens. Releasing in its center or outside the wheel cancels.
-export function wheelChoice(x,y,bounds,options){
-  const cx=bounds.left+bounds.width/2,cy=bounds.top+bounds.height/2,d=Math.hypot(x-cx,y-cy);
-  if(d<18)return null;
-  for(const [kind,r] of options)if(x>=r.left&&x<=r.left+r.width&&y>=r.top&&y<=r.top+r.height)return kind;
-  if(d>Math.min(bounds.width,bounds.height)*.5+12)return null;
-  let best=null,score=Infinity;
+// The centered wheel is only a visual guide; movement is relative to
+// the actual initial touch/press on !. Select by direction (not distance).
+export function wheelChoice(dx,dy,bounds,options){
+  const d=Math.hypot(dx,dy);
+  if(d<12)return null;
+  const cx=bounds.left+bounds.width/2,cy=bounds.top+bounds.height/2;
+  let best=null,score=-Infinity;
   for(const [kind,r] of options){
-    const k=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);
-    if(k<score){best=kind;score=k;}
+    const vx=r.left+r.width/2-cx,vy=r.top+r.height/2-cy,n=Math.hypot(vx,vy);
+    if(!n)continue;
+    const k=(dx*vx+dy*vy)/(d*n);
+    if(k>score){best=kind;score=k;}
   }
   return best;
 }
@@ -37,16 +38,16 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   for(const node of menu.querySelectorAll("button"))node.onclick=()=>signal(node.dataset.ping);
   button.onpointerdown=e=>{
     if(!allowed||e.button!==0&&e.pointerType==="mouse")return;
-    e.preventDefault();lastPointer=performance.now();held={id:e.pointerId};choice=null;
+    e.preventDefault();lastPointer=performance.now();held={id:e.pointerId,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};choice=null;
     try{button.setPointerCapture(e.pointerId);}catch{}
-    holdTimer=setTimeout(()=>{if(held){menu.hidden=true;wheel.hidden=false;button.setAttribute("aria-expanded","true");onQuickOpen();}},330);
+    holdTimer=setTimeout(()=>{if(held){menu.hidden=true;wheel.hidden=false;button.setAttribute("aria-expanded","true");onQuickOpen();select(held.px,held.py);}},330);
   };
-  function select(e){choice=wheelChoice(e.clientX,e.clientY,wheel.getBoundingClientRect(),options());for(const el of wheel.querySelectorAll("[data-ping]"))el.classList.toggle("chosen",el.dataset.ping===choice);}
-  button.onpointermove=e=>{if(held?.id===e.pointerId&&!wheel.hidden)select(e);};
+  function select(x,y){if(!held)return;choice=wheelChoice(x-held.x,y-held.y,wheel.getBoundingClientRect(),options());for(const el of wheel.querySelectorAll("[data-ping]"))el.classList.toggle("chosen",el.dataset.ping===choice);}
+  button.onpointermove=e=>{if(held?.id!==e.pointerId)return;held.px=e.clientX;held.py=e.clientY;if(!wheel.hidden)select(e.clientX,e.clientY);};
   button.onpointerup=e=>{
     if(held?.id!==e.pointerId)return;
-    e.preventDefault();lastPointer=performance.now();clearTimeout(holdTimer);held=null;
-    if(!wheel.hidden){select(e);signal(choice);}else toggle();
+    e.preventDefault();lastPointer=performance.now();clearTimeout(holdTimer);
+    if(!wheel.hidden){select(e.clientX,e.clientY);signal(choice);}else {held=null;toggle();}
   };
   button.onpointercancel=button.onlostpointercapture=()=>{if(held)quickClose();};
   button.onclick=e=>{if(e.detail===0&&performance.now()-lastPointer>400)toggle();};

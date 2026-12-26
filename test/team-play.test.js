@@ -50,6 +50,7 @@ test("offer reserves exact item once; only recipient accepts; real charge follow
   assert.equal(send(g,0,{...request,to:2}).reason,"reserved");
   assert.equal(send(g,2,{type:"accept",id:offer.id}).reason,"not-recipient");
   assert.equal(Object.keys(teamFor(g,2).offers).length,0);
+  a.light=true; // Explicitly switch on before draining; new rounds start off.
   drainLight(a,5);assert.equal(light.battery,70);
   assert.equal(send(g,1,{type:"accept",id:offer.id,battery:180}).ok,true);
   assert.equal(b.items.find(i=>i.id===light.id),light);

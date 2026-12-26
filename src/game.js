@@ -36,7 +36,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       players[slot] = {
         ...spawn(slot), floor: 3, name:displayName(names[slot],slot), bot: bots.has(Number(slot)),
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
-        yaw: 0, pitch: 0, light: true, hits: 0, lives: RULES.lives, eliminated: false, shield: 0, items: [],
+        yaw: 0, pitch: 0, light: false, hits: 0, lives: RULES.lives, eliminated: false, shield: 0, items: [],
         motion: 0, noiseWait:0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
       };
   }
@@ -203,7 +203,7 @@ function haunt(game, inputs, dt) {
     if (game.result === "lost" || game.seconds <= RULES.penalty + dt)
       game.lastCatch = { x: target.x, z: target.z, floor: target.floor, gx: g.x, gz: g.z };
     if (!target.eliminated)
-      Object.assign(target, respawnPoint(game, target), { shield: RULES.shield, running: false, power: 0, camera: null });
+      Object.assign(target, respawnPoint(game, target), { shield: RULES.shield, running: false, light: false, lightAwaitOff: !target.bot, power: 0, camera: null });
     game.seconds -= RULES.penalty;
     Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
@@ -243,7 +243,12 @@ export function step(game, inputs, dt) {
       continue;
     }
     input.channel = false;
-    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: !!input.light && usableLight(player) });
+    // A packet from the previous life must not turn the torch back on.
+    // Older input producers can re-arm by sending an explicit off state.
+    const sameLife = input.lightLife === player.hits;
+    if (sameLife || input.lightLife == null && !input.light) player.lightAwaitOff = false;
+    const torchAllowed = player.bot || (input.lightLife == null ? !player.lightAwaitOff : sameLife);
+    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && usableLight(player) });
     if (input.skill) {
       input.skill = false;
       const oldPower=player.power;
