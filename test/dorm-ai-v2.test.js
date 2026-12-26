@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { newGame,step } from "../src/game.js";
 import { dormSurvivor,selectDormGhostTarget,solveDormView } from "../src/dorm-ai.js";
 import { boardFor,puzzleView,advanceBoard,press } from "../src/dorm-puzzles.js";
+import { tasks } from "../src/dorm-quests.js";
 import { sites } from "../src/dorm-plan.js";
 import { dormClear } from "../src/dorm-path.js";
 import { sight } from "../src/floor.js";
@@ -41,12 +42,12 @@ test("distinct free survivor bots do not set off toward the same task",()=>{
   assert.equal(one.use,true);
   assert.ok(two.use!==true||Math.abs(one.yaw-two.yaw)>.05);
 });
-test("all 12 physical puzzle types complete via displayed views and normal host board presses",()=>{
-  const g=game([0]);g.dorm.power=0;g.dorm.spares=2;
-  for(const id of ["tools","breaker","roll","footage","photo","bell1","safe","unlock","tape","report","front","fire"]){
+test("all Dorm task boards complete via displayed views and normal host board presses",()=>{
+  const g=newGame([0,1,2,3],{dormV2:true});g.dorm.power=0;g.dorm.spares=2;
+  for(const id of Object.keys(tasks)){
     const b=boardFor(g,id),p={work:null};
     let done=false,attempts=0;
-    while(!done&&attempts<2400){
+    while(!done&&attempts<8000){
       attempts++;advanceBoard(b,.05);
       p.work=puzzleView(g,b,145);
       const packet=solveDormView(g,p,.05);

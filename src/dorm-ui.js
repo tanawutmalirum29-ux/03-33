@@ -4,10 +4,10 @@ import { isCloaked } from "./ghost-powers.js";
 import { distance, sight } from "./floor.js";
 
 const $=id=>document.getElementById(id);
-const marks=["ก","ข","ค","ง","จ","ฉ"];
+const marks=["ก","ข","ค","ง","จ","ฉ","ช","ซ"];
 export function workPanel(send,sound,open){
   const panel=$("dormWork"),keys=$("workKeys"),dock=$("workReadout");
-  let current=null,last="",waiting=false,pendingAt=0,drag=null;
+  let current=null,last="",waiting=false,pendingAt=0,drag=null,blockNativeUntil=0;
   // The same host packet serves drag, keyboard and one-tap accessible controls.
   // Only a single detent or one dropped piece can be submitted, not a whole board.
   function answer(button,gesture){
@@ -26,7 +26,20 @@ export function workPanel(send,sound,open){
   dock.after(assembly);
   function updateAssembly(v){
     const docking=v.gestures?.includes("dock"),wiring=v.type==="circuit"&&v.turns?.length;
-    assembly.style.display=docking||wiring?"flex":"none";
+    assembly.style.display=docking||wiring||v.ledger?"flex":"none";
+    if(v.ledger){
+      // The source record is on the readout; these are the four competing
+      // evacuation records. Text and colour never reveal which is correct.
+      assembly.style.flexWrap="wrap";
+      const cells=v.ledger.records.map(({room,name})=>{
+        const cell=document.createElement("span");
+        cell.style.cssText="flex:1 1 42%;min-width:0;padding:3px 6px;border:1px solid #736b59;background:#d7cfba;color:#292b27;text-align:left;overflow-wrap:anywhere";
+        cell.textContent=room+" · "+name;
+        return cell;
+      });
+      assembly.replaceChildren(...cells);return;
+    }
+    assembly.style.flexWrap="nowrap";
     if(!docking&&!wiring){assembly.replaceChildren();return;}
     const arrows=["↑","→","↓","←"];
     const cells=Array.from({length:wiring?v.turns.length:v.total},(_,i)=>{
@@ -53,18 +66,36 @@ export function workPanel(send,sound,open){
   }
   const inside=(e,el)=>{const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};
   function bindPhysical(el,i){
-    let suppressClick=false;
-    el.onclick=()=>{if(suppressClick){suppressClick=false;return;}answer(i);};
+    let tap=null;
+    const suppressNative=()=>{
+      // Some mobile browsers omit the synthetic click immediately after a
+      // drag; others deliver it late. One stationary pointer-up is enough,
+      // and a following native click must not submit the next ledger row.
+      // Keep suppression on the whole panel: phase replacement can create a
+      // new button under the finger before the synthetic click arrives.
+      blockNativeUntil=performance.now()+600;
+    };
+    const touch=e=>e.pointerType==="touch"||e.pointerType==="pen";
+    el.onclick=e=>{
+      if(e.detail!==0&&performance.now()<blockNativeUntil)return;
+      answer(i);
+    };
     el.onpointerdown=e=>{
-      if(e.button!==0||!current||current.busy||waiting||el.disabled)return;
+      if(e.button!==0||!current||el.disabled||i!==-1&&(current.busy||waiting))return;
       const kind=current.gestures?.[i]||"tap";
-      if(kind==="tap")return;
+      if(!touch(e))blockNativeUntil=0;
+      tap=null;
+      if(kind==="tap"){
+        if(touch(e))tap={session:current.session,step:current.step,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+        return;
+      }
       endDrag();
       drag={el,i,kind,x:e.clientX,y:e.clientY,pointer:e.pointerId,session:current.session,step:current.step,moved:false};
       el.setPointerCapture?.(e.pointerId);
       el.setAttribute("aria-grabbed","true");
     };
     el.onpointermove=e=>{
+      if(tap?.pointer===e.pointerId&&(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>9))tap.moved=true;
       if(drag?.el!==el||drag.pointer!==e.pointerId)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(Math.hypot(dx,dy)<9&&!drag.moved)return;
@@ -78,13 +109,22 @@ export function workPanel(send,sound,open){
       }
     };
     el.onpointerup=e=>{
+      if(tap?.pointer===e.pointerId){
+        const t=tap;tap=null;suppressNative();
+        if(!t.moved&&Math.hypot(e.clientX-t.x,e.clientY-t.y)<10&&inside(e,el)&&current?.session===t.session&&current.step===t.step)answer(i);
+        return;
+      }
       if(drag?.el!==el||drag.pointer!==e.pointerId)return;
       const d=drag,dx=e.clientX-d.x,dy=e.clientY-d.y;
       endDrag();
-      if(!d.moved)return; // native click is the accessible tap path
-      suppressClick=true;
-      // pointerup may not synthesize a click after large travel.
-      setTimeout(()=>{suppressClick=false;},250);
+      if(!d.moved){
+        if(touch(e)){
+          suppressNative();
+          if(inside(e,el)&&current?.session===d.session&&current.step===d.step)answer(i);
+        }
+        return; // mouse or assistive click uses the native path
+      }
+      suppressNative();
       if(!current||current.session!==d.session||current.step!==d.step)return;
       if(d.kind==="dock"){if(inside(e,dock))answer(i,{kind:"dock"});return;}
       if(d.kind==="lift"){if(Math.abs(dy)>=12)answer(i,{kind:"lift",direction:dy<0?1:-1});return;}
@@ -96,10 +136,13 @@ export function workPanel(send,sound,open){
       }
       if(d.kind==="pump"&&Math.abs(dy)>=12)answer(i,{kind:"pump"});
     };
-    el.onpointercancel=()=>{if(drag?.el===el)endDrag();};
+    el.onpointercancel=()=>{
+      if(tap){tap=null;suppressNative();}
+      if(drag?.el===el)endDrag();
+    };
     el.onlostpointercapture=()=>{if(drag?.el===el)endDrag();};
   }
-  $("workClose").onclick=()=>answer(-1);
+  bindPhysical($("workClose"),-1);
   function keyboard(e){
     if(panel.hidden||!current)return false;
     if(e.key==="Escape")answer(-1);
@@ -139,7 +182,7 @@ export function workPanel(send,sound,open){
     $("workTitle").textContent=tasks[v.id].title;
     $("workSite").textContent=siteName(g,v.id);
     $("workInstruction").textContent=v.instruction;
-    $("workReadout").textContent=v.readout;
+    $("workReadout").textContent=v.ledger?"สมุดทะเบียน "+v.ledger.source.room+" · "+v.ledger.source.name+"\nเทียบกับรายการอพยพด้านล่าง":v.readout;
     $("workMessage").textContent=v.feedback;
     const totalPhases=v.phaseTotal||1,part=v.phaseIndex||0;
     phaseTitle.textContent=(totalPhases>1?"ขั้น "+(part+1)+"/"+totalPhases+" · ":"")+v.phaseLabel;
@@ -151,7 +194,7 @@ export function workPanel(send,sound,open){
     $("workTrack").style.setProperty("--progress",((part+Math.max(0,Math.min(1,v.count/v.total)))/totalPhases)*100+"%");
     keys.dataset.count=v.buttons.length;
     keys.dataset.task=v.id;
-    keys.style.gridTemplateColumns=v.type==="pins"?"repeat(3,minmax(0,1fr))":"";
+    keys.style.gridTemplateColumns=v.type==="pins"?"repeat(3,minmax(0,1fr))":v.type==="pairs"?"repeat(4,minmax(0,1fr))":["frames","splice"].includes(v.type)?"repeat(2,minmax(0,1fr))":"";
     if(phaseChanged||keys.children.length!==v.buttons.length)keys.replaceChildren(...v.buttons.map((_,i)=>{
       const el=document.createElement("button");el.type="button";bindPhysical(el,i);
       const label=document.createElement("span"),index=document.createElement("small");

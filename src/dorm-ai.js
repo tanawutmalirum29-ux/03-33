@@ -38,9 +38,18 @@ export function solveDormView(game,p,dt){
   const button=(()=>{
     switch(v.type){
       case "match":return v.buttons.findIndex((s,i)=>free(i)&&typeof s==="string"&&v.readout.endsWith(s));
-      case "register":return v.buttons.findIndex((s,i)=>free(i)&&!v.readout.includes(s.split("·").at(-1).trim()));
+      case "register":{
+        if(v.ledger){
+          const {source,records}=v.ledger;
+          const match=records.find(r=>r.name===source.name);
+          return !match?1:match.room===source.room?0:2;
+        }
+        return v.buttons.findIndex((s,i)=>free(i)&&!v.readout.includes(s.split("·").at(-1).trim()));
+      }
       case "frames":return v.buttons.map((s,i)=>({s,i})).filter(x=>free(x.i)).sort((a,b)=>a.s.localeCompare(b.s))[0]?.i;
       case "splice":{
+        if(v.buttons.every(text=>/^\d{2}:\d{2}/.test(text)))
+          return v.buttons.map((s,i)=>({s,i})).filter(x=>free(x.i)).sort((a,b)=>a.s.localeCompare(b.s))[0]?.i;
         // The printed sequence is itself a public clue; match the corresponding
         // words on the tape, without reading the shuffled host-only order.
         const clue=v.readout.split("›")[v.count]?.trim();

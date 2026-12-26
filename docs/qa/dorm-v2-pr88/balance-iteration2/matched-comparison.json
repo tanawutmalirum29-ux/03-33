@@ -1,0 +1,1450 @@
+{
+  "scenarios": 300,
+  "comparison": {
+    "baseline": {
+      "n": 300,
+      "wins": 155,
+      "losses": 145,
+      "caps": 0,
+      "winPercent": 51.67,
+      "gateViolations": 0,
+      "winsInTargetWindow": 0,
+      "winsAfter720": 4,
+      "winsLastTaskBeforeGate": 153,
+      "lossesAllRoutesPrepared": 32,
+      "elapsed": {
+        "n": 300,
+        "mean": 461.28,
+        "median": 566.4,
+        "p90": 584.32,
+        "min": 123.52,
+        "max": 1077.04
+      },
+      "winElapsed": {
+        "n": 155,
+        "mean": 590.57,
+        "median": 578.32,
+        "p90": 589.2,
+        "min": 557.92,
+        "max": 1077.04
+      },
+      "winLastProgress": {
+        "n": 155,
+        "mean": 415.68,
+        "median": 405.76,
+        "p90": 498.16,
+        "min": 307.6,
+        "max": 571.36
+      },
+      "gapFromLastProgressToFirstEscape": {
+        "n": 155,
+        "mean": 158.46,
+        "median": 167.68,
+        "p90": 222.64,
+        "min": 0,
+        "max": 267.68
+      },
+      "firstEscapes": {
+        "n": 155,
+        "mean": 574.14,
+        "median": 575.52,
+        "p90": 581.36,
+        "min": 557.92,
+        "max": 600.64
+      }
+    },
+    "candidate": {
+      "n": 300,
+      "wins": 139,
+      "losses": 161,
+      "caps": 0,
+      "winPercent": 46.33,
+      "gateViolations": 0,
+      "winsInTargetWindow": 6,
+      "winsAfter720": 6,
+      "winsLastTaskBeforeGate": 10,
+      "lossesAllRoutesPrepared": 0,
+      "elapsed": {
+        "n": 300,
+        "mean": 481.26,
+        "median": 557.68,
+        "p90": 640.64,
+        "min": 175.44,
+        "max": 792.56
+      },
+      "winElapsed": {
+        "n": 139,
+        "mean": 612.04,
+        "median": 595.2,
+        "p90": 684.64,
+        "min": 559.12,
+        "max": 767.04
+      },
+      "winLastProgress": {
+        "n": 139,
+        "mean": 606.95,
+        "median": 594.64,
+        "p90": 684.64,
+        "min": 483.76,
+        "max": 767.04
+      },
+      "gapFromLastProgressToFirstEscape": {
+        "n": 139,
+        "mean": 2.15,
+        "median": 0,
+        "p90": 2.24,
+        "min": 0,
+        "max": 91.92
+      },
+      "firstEscapes": {
+        "n": 139,
+        "mean": 602.48,
+        "median": 580.48,
+        "p90": 684.64,
+        "min": 558.08,
+        "max": 767.04
+      }
+    },
+    "transitions": {
+      "won->won": 99,
+      "won->lost": 56,
+      "lost->lost": 105,
+      "lost->won": 40
+    },
+    "pairedBothWon": {
+      "n": 99,
+      "elapsedDelta": {
+        "n": 99,
+        "mean": 24.13,
+        "median": 13.68,
+        "p90": 113.04,
+        "min": -476.56,
+        "max": 182.24
+      },
+      "lastProgressDelta": {
+        "n": 99,
+        "mean": 195.45,
+        "median": 194.24,
+        "p90": 292.96,
+        "min": 28.96,
+        "max": 383.12
+      }
+    }
+  },
+  "byHumanCount": {
+    "1": {
+      "baseline": {
+        "n": 75,
+        "wins": 25,
+        "losses": 50,
+        "caps": 0,
+        "winPercent": 33.33,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 0,
+        "winsLastTaskBeforeGate": 24,
+        "lossesAllRoutesPrepared": 6,
+        "elapsed": {
+          "n": 75,
+          "mean": 353.73,
+          "median": 295.52,
+          "p90": 578.64,
+          "min": 123.52,
+          "max": 600.64
+        },
+        "winElapsed": {
+          "n": 25,
+          "mean": 578.1,
+          "median": 578,
+          "p90": 589.2,
+          "min": 559.6,
+          "max": 600.64
+        },
+        "winLastProgress": {
+          "n": 25,
+          "mean": 470.33,
+          "median": 454.96,
+          "p90": 520.16,
+          "min": 422.56,
+          "max": 571.36
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 25,
+          "mean": 107.78,
+          "median": 120,
+          "p90": 151.04,
+          "min": 0,
+          "max": 157.44
+        },
+        "firstEscapes": {
+          "n": 25,
+          "mean": 578.1,
+          "median": 578,
+          "p90": 589.2,
+          "min": 559.6,
+          "max": 600.64
+        }
+      },
+      "candidate": {
+        "n": 75,
+        "wins": 34,
+        "losses": 41,
+        "caps": 0,
+        "winPercent": 45.33,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 0,
+        "winsLastTaskBeforeGate": 0,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 75,
+          "mean": 453.59,
+          "median": 499.76,
+          "p90": 636.56,
+          "min": 219.04,
+          "max": 695.92
+        },
+        "winElapsed": {
+          "n": 34,
+          "mean": 610.59,
+          "median": 605.12,
+          "p90": 640.64,
+          "min": 565.36,
+          "max": 695.92
+        },
+        "winLastProgress": {
+          "n": 34,
+          "mean": 610.48,
+          "median": 605.12,
+          "p90": 640.64,
+          "min": 565.36,
+          "max": 695.92
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 34,
+          "mean": 0.11,
+          "median": 0,
+          "p90": 0,
+          "min": 0,
+          "max": 3.6
+        },
+        "firstEscapes": {
+          "n": 34,
+          "mean": 610.59,
+          "median": 605.12,
+          "p90": 640.64,
+          "min": 565.36,
+          "max": 695.92
+        }
+      },
+      "transitions": {
+        "won->won": 16,
+        "lost->lost": 32,
+        "won->lost": 9,
+        "lost->won": 18
+      },
+      "pairedBothWon": {
+        "n": 16,
+        "elapsedDelta": {
+          "n": 16,
+          "mean": 32.47,
+          "median": 20.72,
+          "p90": 76.56,
+          "min": -25.44,
+          "max": 118.56
+        },
+        "lastProgressDelta": {
+          "n": 16,
+          "mean": 142.8,
+          "median": 140.72,
+          "p90": 167.6,
+          "min": 90.96,
+          "max": 254.48
+        }
+      }
+    },
+    "2": {
+      "baseline": {
+        "n": 75,
+        "wins": 41,
+        "losses": 34,
+        "caps": 0,
+        "winPercent": 54.67,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 1,
+        "winsLastTaskBeforeGate": 41,
+        "lossesAllRoutesPrepared": 8,
+        "elapsed": {
+          "n": 75,
+          "mean": 488.82,
+          "median": 570.8,
+          "p90": 581.68,
+          "min": 171.92,
+          "max": 1077.04
+        },
+        "winElapsed": {
+          "n": 41,
+          "mean": 589.35,
+          "median": 578,
+          "p90": 582.88,
+          "min": 561.12,
+          "max": 1077.04
+        },
+        "winLastProgress": {
+          "n": 41,
+          "mean": 421.89,
+          "median": 414,
+          "p90": 506.64,
+          "min": 349.04,
+          "max": 543.28
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 41,
+          "mean": 153.4,
+          "median": 165.44,
+          "p90": 216.08,
+          "min": 17.84,
+          "max": 225.68
+        },
+        "firstEscapes": {
+          "n": 41,
+          "mean": 575.3,
+          "median": 576.4,
+          "p90": 581.28,
+          "min": 561.12,
+          "max": 597.6
+        }
+      },
+      "candidate": {
+        "n": 75,
+        "wins": 27,
+        "losses": 48,
+        "caps": 0,
+        "winPercent": 36,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 0,
+        "winsLastTaskBeforeGate": 0,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 75,
+          "mean": 444.81,
+          "median": 484.88,
+          "p90": 631.76,
+          "min": 175.44,
+          "max": 690.96
+        },
+        "winElapsed": {
+          "n": 27,
+          "mean": 597.74,
+          "median": 582.16,
+          "p90": 638.72,
+          "min": 559.12,
+          "max": 690.96
+        },
+        "winLastProgress": {
+          "n": 27,
+          "mean": 592.99,
+          "median": 575.6,
+          "p90": 638.72,
+          "min": 557.2,
+          "max": 690.96
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 27,
+          "mean": 0.67,
+          "median": 0,
+          "p90": 3.6,
+          "min": 0,
+          "max": 7.28
+        },
+        "firstEscapes": {
+          "n": 27,
+          "mean": 588.12,
+          "median": 571.6,
+          "p90": 638.72,
+          "min": 558.08,
+          "max": 690.96
+        }
+      },
+      "transitions": {
+        "won->lost": 19,
+        "won->won": 22,
+        "lost->won": 5,
+        "lost->lost": 29
+      },
+      "pairedBothWon": {
+        "n": 22,
+        "elapsedDelta": {
+          "n": 22,
+          "mean": 19.51,
+          "median": 4.4,
+          "p90": 57.04,
+          "min": -22.96,
+          "max": 113.04
+        },
+        "lastProgressDelta": {
+          "n": 22,
+          "mean": 176,
+          "median": 180.72,
+          "p90": 224.72,
+          "min": 46.4,
+          "max": 318.96
+        }
+      }
+    },
+    "3": {
+      "baseline": {
+        "n": 75,
+        "wins": 46,
+        "losses": 29,
+        "caps": 0,
+        "winPercent": 61.33,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 1,
+        "winsLastTaskBeforeGate": 46,
+        "lossesAllRoutesPrepared": 12,
+        "elapsed": {
+          "n": 75,
+          "mean": 511.52,
+          "median": 571.76,
+          "p90": 584.24,
+          "min": 163.52,
+          "max": 1059.04
+        },
+        "winElapsed": {
+          "n": 46,
+          "mean": 588.62,
+          "median": 577.84,
+          "p90": 587.12,
+          "min": 565.6,
+          "max": 1059.04
+        },
+        "winLastProgress": {
+          "n": 46,
+          "mean": 392.42,
+          "median": 382.24,
+          "p90": 447.28,
+          "min": 308.4,
+          "max": 528.88
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 46,
+          "mean": 180.96,
+          "median": 194.16,
+          "p90": 236.8,
+          "min": 54.4,
+          "max": 258.72
+        },
+        "firstEscapes": {
+          "n": 46,
+          "mean": 573.37,
+          "median": 575.6,
+          "p90": 580.16,
+          "min": 562,
+          "max": 583.28
+        }
+      },
+      "candidate": {
+        "n": 75,
+        "wins": 39,
+        "losses": 36,
+        "caps": 0,
+        "winPercent": 52,
+        "gateViolations": 0,
+        "winsInTargetWindow": 3,
+        "winsAfter720": 3,
+        "winsLastTaskBeforeGate": 4,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 75,
+          "mean": 493.79,
+          "median": 571.92,
+          "p90": 652.72,
+          "min": 193.28,
+          "max": 759.36
+        },
+        "winElapsed": {
+          "n": 39,
+          "mean": 619.48,
+          "median": 593.44,
+          "p90": 717.2,
+          "min": 566.96,
+          "max": 759.36
+        },
+        "winLastProgress": {
+          "n": 39,
+          "mean": 614.38,
+          "median": 590.4,
+          "p90": 717.2,
+          "min": 543.2,
+          "max": 759.36
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 39,
+          "mean": 1.62,
+          "median": 0,
+          "p90": 3.04,
+          "min": 0,
+          "max": 23.2
+        },
+        "firstEscapes": {
+          "n": 39,
+          "mean": 606.83,
+          "median": 572.56,
+          "p90": 717.2,
+          "min": 558.08,
+          "max": 759.36
+        }
+      },
+      "transitions": {
+        "won->won": 30,
+        "lost->lost": 20,
+        "won->lost": 16,
+        "lost->won": 9
+      },
+      "pairedBothWon": {
+        "n": 30,
+        "elapsedDelta": {
+          "n": 30,
+          "mean": 19.82,
+          "median": 10.88,
+          "p90": 127.6,
+          "min": -476.56,
+          "max": 182.24
+        },
+        "lastProgressDelta": {
+          "n": 30,
+          "mean": 222.47,
+          "median": 216.48,
+          "p90": 319.12,
+          "min": 76.08,
+          "max": 376.96
+        }
+      }
+    },
+    "4": {
+      "baseline": {
+        "n": 75,
+        "wins": 43,
+        "losses": 32,
+        "caps": 0,
+        "winPercent": 57.33,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 2,
+        "winsLastTaskBeforeGate": 42,
+        "lossesAllRoutesPrepared": 6,
+        "elapsed": {
+          "n": 75,
+          "mean": 491.05,
+          "median": 571.68,
+          "p90": 587.52,
+          "min": 210.24,
+          "max": 1041.04
+        },
+        "winElapsed": {
+          "n": 43,
+          "mean": 601.06,
+          "median": 580.56,
+          "p90": 589.6,
+          "min": 557.92,
+          "max": 1041.04
+        },
+        "winLastProgress": {
+          "n": 43,
+          "mean": 402.86,
+          "median": 389.44,
+          "p90": 468.8,
+          "min": 307.6,
+          "max": 557.92
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 43,
+          "mean": 168.68,
+          "median": 177.84,
+          "p90": 234.32,
+          "min": 0,
+          "max": 267.68
+        },
+        "firstEscapes": {
+          "n": 43,
+          "mean": 571.54,
+          "median": 571.36,
+          "p90": 580.24,
+          "min": 557.92,
+          "max": 582.08
+        }
+      },
+      "candidate": {
+        "n": 75,
+        "wins": 39,
+        "losses": 36,
+        "caps": 0,
+        "winPercent": 52,
+        "gateViolations": 0,
+        "winsInTargetWindow": 3,
+        "winsAfter720": 3,
+        "winsLastTaskBeforeGate": 6,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 75,
+          "mean": 532.86,
+          "median": 581.6,
+          "p90": 660.4,
+          "min": 185.2,
+          "max": 792.56
+        },
+        "winElapsed": {
+          "n": 39,
+          "mean": 615.75,
+          "median": 596.24,
+          "p90": 678.48,
+          "min": 568.16,
+          "max": 767.04
+        },
+        "winLastProgress": {
+          "n": 39,
+          "mean": 606.1,
+          "median": 595.76,
+          "p90": 678.48,
+          "min": 483.76,
+          "max": 767.04
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 39,
+          "mean": 5.47,
+          "median": 0,
+          "p90": 2.24,
+          "min": 0,
+          "max": 91.92
+        },
+        "firstEscapes": {
+          "n": 39,
+          "mean": 601,
+          "median": 581.76,
+          "p90": 678.48,
+          "min": 558.32,
+          "max": 767.04
+        }
+      },
+      "transitions": {
+        "won->lost": 12,
+        "lost->won": 8,
+        "won->won": 31,
+        "lost->lost": 24
+      },
+      "pairedBothWon": {
+        "n": 31,
+        "elapsedDelta": {
+          "n": 31,
+          "mean": 27.28,
+          "median": 21.76,
+          "p90": 128.56,
+          "min": -454.4,
+          "max": 179.52
+        },
+        "lastProgressDelta": {
+          "n": 31,
+          "mean": 210.27,
+          "median": 216,
+          "p90": 298.88,
+          "min": 28.96,
+          "max": 383.12
+        }
+      }
+    }
+  },
+  "byDifficulty": {
+    "easy": {
+      "baseline": {
+        "n": 108,
+        "wins": 89,
+        "losses": 19,
+        "caps": 0,
+        "winPercent": 82.41,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 2,
+        "winsLastTaskBeforeGate": 88,
+        "lossesAllRoutesPrepared": 7,
+        "elapsed": {
+          "n": 108,
+          "mean": 551.28,
+          "median": 577.84,
+          "p90": 589.2,
+          "min": 127.6,
+          "max": 1059.04
+        },
+        "winElapsed": {
+          "n": 89,
+          "mean": 589.52,
+          "median": 578.64,
+          "p90": 589.52,
+          "min": 557.92,
+          "max": 1059.04
+        },
+        "winLastProgress": {
+          "n": 89,
+          "mean": 410.76,
+          "median": 393.84,
+          "p90": 484.56,
+          "min": 308.4,
+          "max": 557.92
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 89,
+          "mean": 163.38,
+          "median": 173.36,
+          "p90": 220,
+          "min": 0,
+          "max": 267.68
+        },
+        "firstEscapes": {
+          "n": 89,
+          "mean": 574.14,
+          "median": 574.32,
+          "p90": 581.28,
+          "min": 557.92,
+          "max": 600.64
+        }
+      },
+      "candidate": {
+        "n": 108,
+        "wins": 88,
+        "losses": 20,
+        "caps": 0,
+        "winPercent": 81.48,
+        "gateViolations": 0,
+        "winsInTargetWindow": 2,
+        "winsAfter720": 2,
+        "winsLastTaskBeforeGate": 5,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 108,
+          "mean": 569.37,
+          "median": 585.12,
+          "p90": 653.76,
+          "min": 229.44,
+          "max": 755.68
+        },
+        "winElapsed": {
+          "n": 88,
+          "mean": 606.23,
+          "median": 592,
+          "p90": 656.64,
+          "min": 559.12,
+          "max": 755.68
+        },
+        "winLastProgress": {
+          "n": 88,
+          "mean": 601.23,
+          "median": 589.76,
+          "p90": 654.72,
+          "min": 483.76,
+          "max": 755.68
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 88,
+          "mean": 1.76,
+          "median": 0,
+          "p90": 0,
+          "min": 0,
+          "max": 91.92
+        },
+        "firstEscapes": {
+          "n": 88,
+          "mean": 594.39,
+          "median": 574.8,
+          "p90": 639.04,
+          "min": 558.08,
+          "max": 755.68
+        }
+      },
+      "transitions": {
+        "won->won": 75,
+        "won->lost": 14,
+        "lost->lost": 6,
+        "lost->won": 13
+      },
+      "pairedBothWon": {
+        "n": 75,
+        "elapsedDelta": {
+          "n": 75,
+          "mean": 14.43,
+          "median": 11.2,
+          "p90": 76.72,
+          "min": -476.56,
+          "max": 182.24
+        },
+        "lastProgressDelta": {
+          "n": 75,
+          "mean": 192.78,
+          "median": 190.48,
+          "p90": 261.6,
+          "min": 28.96,
+          "max": 345.12
+        }
+      }
+    },
+    "hard": {
+      "baseline": {
+        "n": 96,
+        "wins": 20,
+        "losses": 76,
+        "caps": 0,
+        "winPercent": 20.83,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 2,
+        "winsLastTaskBeforeGate": 20,
+        "lossesAllRoutesPrepared": 16,
+        "elapsed": {
+          "n": 96,
+          "mean": 390.77,
+          "median": 339.04,
+          "p90": 578.32,
+          "min": 132.56,
+          "max": 1077.04
+        },
+        "winElapsed": {
+          "n": 20,
+          "mean": 625.05,
+          "median": 577.68,
+          "p90": 584.64,
+          "min": 566.16,
+          "max": 1077.04
+        },
+        "winLastProgress": {
+          "n": 20,
+          "mean": 418.58,
+          "median": 412.96,
+          "p90": 506.64,
+          "min": 307.6,
+          "max": 512.96
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 20,
+          "mean": 157,
+          "median": 154.16,
+          "p90": 230.8,
+          "min": 58.72,
+          "max": 259.04
+        },
+        "firstEscapes": {
+          "n": 20,
+          "mean": 575.58,
+          "median": 575.92,
+          "p90": 581.76,
+          "min": 566.16,
+          "max": 583.28
+        }
+      },
+      "candidate": {
+        "n": 96,
+        "wins": 13,
+        "losses": 83,
+        "caps": 0,
+        "winPercent": 13.54,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 0,
+        "winsLastTaskBeforeGate": 1,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 96,
+          "mean": 382.36,
+          "median": 335.52,
+          "p90": 589.76,
+          "min": 175.44,
+          "max": 717.2
+        },
+        "winElapsed": {
+          "n": 13,
+          "mean": 607.96,
+          "median": 597.36,
+          "p90": 640.64,
+          "min": 565.92,
+          "max": 717.2
+        },
+        "winLastProgress": {
+          "n": 13,
+          "mean": 603.66,
+          "median": 597.36,
+          "p90": 640.64,
+          "min": 548.96,
+          "max": 717.2
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 13,
+          "mean": 1.45,
+          "median": 0,
+          "p90": 0,
+          "min": 0,
+          "max": 15.2
+        },
+        "firstEscapes": {
+          "n": 13,
+          "mean": 602.92,
+          "median": 589.76,
+          "p90": 640.64,
+          "min": 558.08,
+          "max": 717.2
+        }
+      },
+      "transitions": {
+        "lost->won": 10,
+        "lost->lost": 66,
+        "won->lost": 17,
+        "won->won": 3
+      },
+      "pairedBothWon": {
+        "n": 3,
+        "elapsedDelta": {
+          "n": 3,
+          "mean": 7.28,
+          "median": 10.72,
+          "p90": 10.72,
+          "min": -9.28,
+          "max": 20.4
+        },
+        "lastProgressDelta": {
+          "n": 3,
+          "mean": 170.67,
+          "median": 184.72,
+          "p90": 184.72,
+          "min": 76.08,
+          "max": 251.2
+        }
+      }
+    },
+    "normal": {
+      "baseline": {
+        "n": 96,
+        "wins": 46,
+        "losses": 50,
+        "caps": 0,
+        "winPercent": 47.92,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 0,
+        "winsLastTaskBeforeGate": 45,
+        "lossesAllRoutesPrepared": 9,
+        "elapsed": {
+          "n": 96,
+          "mean": 430.53,
+          "median": 559.6,
+          "p90": 581.36,
+          "min": 123.52,
+          "max": 1077.04
+        },
+        "winElapsed": {
+          "n": 46,
+          "mean": 577.61,
+          "median": 578,
+          "p90": 586.4,
+          "min": 559.6,
+          "max": 607.36
+        },
+        "winLastProgress": {
+          "n": 46,
+          "mean": 423.93,
+          "median": 412.96,
+          "p90": 506.8,
+          "min": 327.28,
+          "max": 571.36
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 46,
+          "mean": 149.57,
+          "median": 153.44,
+          "p90": 217.12,
+          "min": 0,
+          "max": 248.24
+        },
+        "firstEscapes": {
+          "n": 46,
+          "mean": 573.5,
+          "median": 574.56,
+          "p90": 581.28,
+          "min": 559.6,
+          "max": 597.6
+        }
+      },
+      "candidate": {
+        "n": 96,
+        "wins": 38,
+        "losses": 58,
+        "caps": 0,
+        "winPercent": 39.58,
+        "gateViolations": 0,
+        "winsInTargetWindow": 4,
+        "winsAfter720": 4,
+        "winsLastTaskBeforeGate": 4,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 96,
+          "mean": 481.03,
+          "median": 515.44,
+          "p90": 659.44,
+          "min": 185.2,
+          "max": 792.56
+        },
+        "winElapsed": {
+          "n": 38,
+          "mean": 626.88,
+          "median": 607.2,
+          "p90": 710.64,
+          "min": 568.32,
+          "max": 767.04
+        },
+        "winLastProgress": {
+          "n": 38,
+          "mean": 621.3,
+          "median": 607.2,
+          "p90": 710.64,
+          "min": 506.16,
+          "max": 767.04
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 38,
+          "mean": 3.28,
+          "median": 0,
+          "p90": 2.24,
+          "min": 0,
+          "max": 69.52
+        },
+        "firstEscapes": {
+          "n": 38,
+          "mean": 621.06,
+          "median": 595.2,
+          "p90": 710.64,
+          "min": 558.32,
+          "max": 767.04
+        }
+      },
+      "transitions": {
+        "lost->lost": 33,
+        "won->won": 21,
+        "lost->won": 17,
+        "won->lost": 25
+      },
+      "pairedBothWon": {
+        "n": 21,
+        "elapsedDelta": {
+          "n": 21,
+          "mean": 61.18,
+          "median": 56.72,
+          "p90": 136.16,
+          "min": -21.6,
+          "max": 179.52
+        },
+        "lastProgressDelta": {
+          "n": 21,
+          "mean": 208.5,
+          "median": 208.72,
+          "p90": 333.04,
+          "min": 63.92,
+          "max": 383.12
+        }
+      }
+    }
+  },
+  "byGhost": {
+    "blackout": {
+      "baseline": {
+        "n": 100,
+        "wins": 52,
+        "losses": 48,
+        "caps": 0,
+        "winPercent": 52,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 2,
+        "winsLastTaskBeforeGate": 52,
+        "lossesAllRoutesPrepared": 12,
+        "elapsed": {
+          "n": 100,
+          "mean": 461.79,
+          "median": 566.48,
+          "p90": 584.24,
+          "min": 123.52,
+          "max": 1077.04
+        },
+        "winElapsed": {
+          "n": 52,
+          "mean": 596.5,
+          "median": 578.16,
+          "p90": 589.2,
+          "min": 561.12,
+          "max": 1077.04
+        },
+        "winLastProgress": {
+          "n": 52,
+          "mean": 415.65,
+          "median": 422.56,
+          "p90": 474.64,
+          "min": 308.4,
+          "max": 543.28
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 52,
+          "mean": 159.39,
+          "median": 155.28,
+          "p90": 214.64,
+          "min": 17.84,
+          "max": 258.72
+        },
+        "firstEscapes": {
+          "n": 52,
+          "mean": 575.05,
+          "median": 575.6,
+          "p90": 581.76,
+          "min": 561.12,
+          "max": 597.6
+        }
+      },
+      "candidate": {
+        "n": 100,
+        "wins": 48,
+        "losses": 52,
+        "caps": 0,
+        "winPercent": 48,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 0,
+        "winsLastTaskBeforeGate": 4,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 100,
+          "mean": 485.82,
+          "median": 568.16,
+          "p90": 634.88,
+          "min": 215.6,
+          "max": 744.8
+        },
+        "winElapsed": {
+          "n": 48,
+          "mean": 604.71,
+          "median": 590.4,
+          "p90": 660.32,
+          "min": 565.92,
+          "max": 718.4
+        },
+        "winLastProgress": {
+          "n": 48,
+          "mean": 599.49,
+          "median": 585.12,
+          "p90": 652.72,
+          "min": 548.96,
+          "max": 718.4
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 48,
+          "mean": 0.83,
+          "median": 0,
+          "p90": 2.08,
+          "min": 0,
+          "max": 15.2
+        },
+        "firstEscapes": {
+          "n": 48,
+          "mean": 592.13,
+          "median": 572.32,
+          "p90": 652.72,
+          "min": 558.08,
+          "max": 718.4
+        }
+      },
+      "transitions": {
+        "won->lost": 20,
+        "won->won": 32,
+        "lost->lost": 32,
+        "lost->won": 16
+      },
+      "pairedBothWon": {
+        "n": 32,
+        "elapsedDelta": {
+          "n": 32,
+          "mean": 14.75,
+          "median": 12.56,
+          "p90": 80.08,
+          "min": -454.4,
+          "max": 151.28
+        },
+        "lastProgressDelta": {
+          "n": 32,
+          "mean": 194.04,
+          "median": 194.24,
+          "p90": 258.72,
+          "min": 63.92,
+          "max": 327.92
+        }
+      }
+    },
+    "doll": {
+      "baseline": {
+        "n": 100,
+        "wins": 47,
+        "losses": 53,
+        "caps": 0,
+        "winPercent": 47,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 1,
+        "winsLastTaskBeforeGate": 46,
+        "lossesAllRoutesPrepared": 12,
+        "elapsed": {
+          "n": 100,
+          "mean": 454.26,
+          "median": 556.56,
+          "p90": 582.48,
+          "min": 132.56,
+          "max": 1059.04
+        },
+        "winElapsed": {
+          "n": 47,
+          "mean": 587.33,
+          "median": 577.92,
+          "p90": 587.52,
+          "min": 557.92,
+          "max": 1041.04
+        },
+        "winLastProgress": {
+          "n": 47,
+          "mean": 430.29,
+          "median": 431.6,
+          "p90": 499.2,
+          "min": 350.08,
+          "max": 557.92
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 47,
+          "mean": 143.45,
+          "median": 148.96,
+          "p90": 206.96,
+          "min": 0,
+          "max": 216.24
+        },
+        "firstEscapes": {
+          "n": 47,
+          "mean": 573.74,
+          "median": 574.08,
+          "p90": 581.12,
+          "min": 557.92,
+          "max": 600.64
+        }
+      },
+      "candidate": {
+        "n": 100,
+        "wins": 37,
+        "losses": 63,
+        "caps": 0,
+        "winPercent": 37,
+        "gateViolations": 0,
+        "winsInTargetWindow": 3,
+        "winsAfter720": 3,
+        "winsLastTaskBeforeGate": 2,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 100,
+          "mean": 452.03,
+          "median": 457.04,
+          "p90": 631.76,
+          "min": 175.44,
+          "max": 792.56
+        },
+        "winElapsed": {
+          "n": 37,
+          "mean": 614.85,
+          "median": 603.6,
+          "p90": 641.36,
+          "min": 566,
+          "max": 767.04
+        },
+        "winLastProgress": {
+          "n": 37,
+          "mean": 608.58,
+          "median": 603.6,
+          "p90": 641.36,
+          "min": 483.76,
+          "max": 767.04
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 37,
+          "mean": 4.66,
+          "median": 0,
+          "p90": 0,
+          "min": 0,
+          "max": 91.92
+        },
+        "firstEscapes": {
+          "n": 37,
+          "mean": 607.92,
+          "median": 584.08,
+          "p90": 641.36,
+          "min": 559.6,
+          "max": 767.04
+        }
+      },
+      "transitions": {
+        "lost->lost": 44,
+        "won->lost": 19,
+        "won->won": 28,
+        "lost->won": 9
+      },
+      "pairedBothWon": {
+        "n": 28,
+        "elapsedDelta": {
+          "n": 28,
+          "mean": 37.63,
+          "median": 11.92,
+          "p90": 127.6,
+          "min": -25.44,
+          "max": 182.24
+        },
+        "lastProgressDelta": {
+          "n": 28,
+          "mean": 170.92,
+          "median": 142.08,
+          "p90": 319.12,
+          "min": 28.96,
+          "max": 383.12
+        }
+      }
+    },
+    "warden": {
+      "baseline": {
+        "n": 100,
+        "wins": 56,
+        "losses": 44,
+        "caps": 0,
+        "winPercent": 56,
+        "gateViolations": 0,
+        "winsInTargetWindow": 0,
+        "winsAfter720": 1,
+        "winsLastTaskBeforeGate": 55,
+        "lossesAllRoutesPrepared": 8,
+        "elapsed": {
+          "n": 100,
+          "mean": 467.78,
+          "median": 569.76,
+          "p90": 585.04,
+          "min": 143.04,
+          "max": 1077.04
+        },
+        "winElapsed": {
+          "n": 56,
+          "mean": 587.78,
+          "median": 578.64,
+          "p90": 588.48,
+          "min": 560.64,
+          "max": 1059.04
+        },
+        "winLastProgress": {
+          "n": 56,
+          "mean": 403.43,
+          "median": 383.68,
+          "p90": 484.56,
+          "min": 307.6,
+          "max": 571.36
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 56,
+          "mean": 170.19,
+          "median": 184.56,
+          "p90": 236.8,
+          "min": 0,
+          "max": 267.68
+        },
+        "firstEscapes": {
+          "n": 56,
+          "mean": 573.62,
+          "median": 575.52,
+          "p90": 581.28,
+          "min": 560.64,
+          "max": 588.48
+        }
+      },
+      "candidate": {
+        "n": 100,
+        "wins": 54,
+        "losses": 46,
+        "caps": 0,
+        "winPercent": 54,
+        "gateViolations": 0,
+        "winsInTargetWindow": 3,
+        "winsAfter720": 3,
+        "winsLastTaskBeforeGate": 4,
+        "lossesAllRoutesPrepared": 0,
+        "elapsed": {
+          "n": 100,
+          "mean": 505.93,
+          "median": 566.96,
+          "p90": 653.76,
+          "min": 196.4,
+          "max": 759.36
+        },
+        "winElapsed": {
+          "n": 54,
+          "mean": 616.61,
+          "median": 602.32,
+          "p90": 678.48,
+          "min": 559.12,
+          "max": 759.36
+        },
+        "winLastProgress": {
+          "n": 54,
+          "mean": 612.46,
+          "median": 602.32,
+          "p90": 678.48,
+          "min": 543.2,
+          "max": 759.36
+        },
+        "gapFromLastProgressToFirstEscape": {
+          "n": 54,
+          "mean": 1.59,
+          "median": 0,
+          "p90": 0,
+          "min": 0,
+          "max": 34.32
+        },
+        "firstEscapes": {
+          "n": 54,
+          "mean": 607.95,
+          "median": 581.04,
+          "p90": 678.48,
+          "min": 559.12,
+          "max": 759.36
+        }
+      },
+      "transitions": {
+        "won->won": 39,
+        "won->lost": 17,
+        "lost->lost": 29,
+        "lost->won": 15
+      },
+      "pairedBothWon": {
+        "n": 39,
+        "elapsedDelta": {
+          "n": 39,
+          "mean": 22.14,
+          "median": 16.4,
+          "p90": 88.48,
+          "min": -476.56,
+          "max": 154
+        },
+        "lastProgressDelta": {
+          "n": 39,
+          "mean": 214.21,
+          "median": 216,
+          "p90": 284.96,
+          "min": 94.4,
+          "max": 376.96
+        }
+      }
+    }
+  }
+}

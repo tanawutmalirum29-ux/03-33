@@ -7,32 +7,89 @@ const random=n=>Math.floor(Math.random()*n);
 const rotate=(n,k)=>Array.from({length:n},(_,i)=>(i+k)%n);
 const socket=["● 12 V","▲ 24 V","◆ 48 V","■ 9 V"];
 const keyTags=["ดอกกลม • 02","ดอกแบน • 05","ดอกแฉก • 07","ดอกเหลี่ยม • 09"];
-const frameText=["03:29  ควันเริ่มขึ้น","03:30  แม่วิ่งขึ้นบันได","03:31  กริ่งดัง","03:33  แม่กลับมาที่ดาว"];
-const tape=["เจ้าของหอ • ล่ามโซ่ไว้","แม่ • ไฟไหม้! ปลุกเด็กก่อน","พยาบาล • เมย์รอที่ดาว","แม่ • กลับมาแล้วลูก ประตูเปิดไม่ได้"];
+// Separate cameras and recovered media contain different events. Timestamp and
+// tape counter establish order without exposing the shuffled answer.
+const cctvStreams=[
+ ["03:24  รปภ.เดินออกจากป้อม","03:26  คนขนของปิดประตูบริการ","03:29  ควันเริ่มขึ้น","03:30  แม่วิ่งขึ้นบันได","03:31  กริ่งดัง","03:33  แม่กลับมาที่ดาว"],
+ ["03:25  แม่ออกจากห้องพัก","03:27  เมย์อ่านหนังสือในห้อง","03:29  แสงไฟทางเดินกะพริบ","03:30  คนเปิดประตูห้อง 302","03:32  แม่วิ่งผ่านกล้อง 09","03:33  เงาเมย์ที่ประตูดาว"],
+ ["03:22  ประตูดาวถูกปิด","03:25  แม่บ้านผ่านโถง","03:28  เส้นโซ่ที่กลอนมองเห็นได้","03:30  คนวิ่งมาจากบันได","03:32  เด็กมารอหน้าเครื่องหมายดาว","03:33  แม่ยืนข้างเด็กที่ประตู"]
+];
+const tapeReels=[
+ ["00:02  เสียงเปิดเครื่องบันทึก","00:08  เจ้าของหอ • ล่ามโซ่ไว้","00:14  แม่ • ได้ยินสัญญาณเตือน","00:21  แม่ • ไฟไหม้! ปลุกเด็กก่อน","00:28  พยาบาล • เมย์รอที่ดาว","00:34  แม่ • กลับมาแล้วลูก ประตูเปิดไม่ได้"],
+ ["00:03  เสียงประตูชั้นล่างปิด","00:09  เสียงโซ่กระทบกลอน","00:16  เวรดึก • กลิ่นควันมาจากชั้นบน","00:23  แม่ • ให้เด็กไปบันได","00:30  พยาบาล • พบแม่ที่ทางเดิน","00:38  เสียงแม่เรียกเมย์ที่ประตูดาว"],
+ ["00:01  เสียงพยาบาลเปิดวิทยุ","00:07  วิทยุ • รายงานไฟไหม้","00:15  วิทยุ • พบเด็กที่ทางเดิน","00:20  พยาบาล • แม่กลับเข้าไปหา","00:27  วิทยุ • ทางหนีเปิดไม่ได้","00:35  เสียงพยาบาลบันทึกสองชื่อที่หายไป"]
+];
 const bearings=["↑","→","↓","←"];
 const signals=["●","▲","◆"];
 const digitPad=["1","2","3","4","5","6","7","8","9","ลบ","0","ยืนยัน"];
 const freq=n=>(90+n/10).toFixed(1);
 const roman=["I","II","III","IV","V","VI"];
-// Physical stages are distinct manipulations, not a timed progress bar. A single
-// host revision covers the entire job, allowing a teammate to take over safely.
-const nextPhase={match:"pins",circuit:"timing",keypad:"pins",tune:"timing",balance:"pins"};
-const phaseLabel={match:"ใส่ชิ้นส่วน",circuit:"ต่อวงจร",register:"ตรวจทะเบียน",frames:"ตัดต่อภาพกล้อง",pairs:"ประกอบรูป",echo:"กู้สัญญาณกริ่ง",keypad:"เปิดรหัส",tune:"ปรับวิทยุ",splice:"ต่อเทป",balance:"ตั้งแรงดัน",pins:"จัดสลัก",timing:"ทดสอบกระแส"};
-const multiPhase=new Set(["match","circuit","keypad","tune","balance","register","frames","pairs","splice"]);
+// Each phase represents a distinct element of the physical work. No
+// completion gate is driven by a fixed elapsed-time counter.
+const stagePlans={
+  match:["match","pins","timing"],
+  circuit:["circuit","timing","circuit"],
+  register:["register","register"],
+  frames:["frames","frames","frames","pins"],
+  pairs:["pairs","pairs","pins"],
+  echo:["echo","echo"],
+  keypad:["keypad","pins","pins"],
+  pins:["pins","pins"],
+  splice:["splice","splice","splice","pins"],
+  tune:["tune","timing","tune"],
+  timing:["timing","timing","pins"],
+  balance:["balance","timing","balance","pins"]
+};
+const stages={
+  match:["จำแนกอะไหล่","ปรับหน้าสัมผัส","ทดสอบความต่อเนื่อง"],
+  circuit:["ต่อสายจ่าย","ทดสอบโหลด","ต่อสายกลับ"],
+  register:["สมุดทะเบียนชั้นสอง","สมุดทะเบียนชั้นสาม"],
+  frames:["กล้องบันได","กล้องทางเดิน","กล้องประตูดาว","ปรับหัวอ่านภาพ"],
+  pairs:["ฟิล์มต้นฉบับ","ฟิล์มสำรอง","จัดเฟรมหลักฐาน"],
+  echo:["สัญญาณต้นทาง","สัญญาณปลายสาย"],
+  keypad:["เปิดรหัส","สลักตู้ชั้นใน","สลักยึดถาด"],
+  pins:["สลักหลัก","สลักสำรอง"],
+  splice:["เทปต้นฉบับ","เทปสำรอง","วิทยุพยาน","จัดหัวอ่านเทป"],
+  tune:["รับคลื่นต้นทาง","ทดสอบวงจรส่ง","รับคลื่นยืนยัน"],
+  timing:["ทดสอบหน้าสัมผัสซ้าย","ทดสอบหน้าสัมผัสขวา","สลักนิรภัย"],
+  balance:["ตั้งแรงดันเปล่า","ทดสอบโหลด","ตั้งแรงดันใช้งาน","ปลดสลักฉุกเฉิน"]
+};
 const isKeyMatch=(id)=>id==="rearKey"||tasks[id]?.keyTags;
 const isAudit=id=>id.startsWith("audit")||id==="roofRelay";
 const tags=["● A","▲ B","◆ C","■ D"];
-const registerPages=[["201 · ก้อง","207 · พลอย","312 · เมย์","312 · แม่บ้าน","212 · ผู้ดูแล","208 · นิด"],["301 · วิชัย","303 · สายใจ","312 · เมย์","312 · แม่บ้าน","304 · ตาล","306 · อร"]];
-const survivorLists=["ก้อง   พลอย   นิด   ผู้ดูแล","วิชัย   สายใจ   ตาล   อร"];
-const secondaryFrames=["03:29  ทางเดินเริ่มมีควัน","03:30  แม่ผ่านกล้องบันได","03:31  ประตูสั่นจากแรงกริ่ง","03:33  เงาเมย์ที่ประตูดาว"];
-const secondaryTape=["เจ้าของหอ • ล่ามโซ่ทางหนีไฟ","แม่ • ปลุกเด็กชั้นบน","พยาบาล • เมย์รอที่ดาวชั้นสอง","แม่ • กลับมาแล้ว เปิดประตูไม่ได้"];
+// Two actual source ledgers, with distinct mismatched and absent entries.
+// A missing name is not the same thing as a present name assigned to the wrong
+// room. Excerpt selection is random; each row is judged against its own records.
+const ledgerSources=[
+ [[201,"ก้อง"],[202,"วิมล"],[203,"ส้ม"],[204,"ต้น"],[205,"ลุงเอก"],[206,"พลอย"],[207,"เนย"],[208,"นิด"],[209,"ออย"],[212,"ผู้ดูแล"]],
+ [[301,"วิชัย"],[302,"แอน"],[303,"สายใจ"],[304,"ตาล"],[305,"พิม"],[306,"อร"],[308,"ป่าน"],[310,"นนท์"],[312,"เมย์"],[312,"แม่บ้าน"]]
+];
+const evacuationRecords=[
+ [[201,"ก้อง"],[203,"วิมล"],[203,"ส้ม"],[204,"ต้น"],[205,"ลุงเอก"],[206,"พลอย"],[208,"เนย"],[208,"นิด"],[209,"ออย"],[212,"ผู้ดูแล"]],
+ [[301,"วิชัย"],[302,"แอน"],[304,"สายใจ"],[304,"ตาล"],[305,"พิม"],[306,"อร"],[308,"ป่าน"],[310,"นนท์"],[311,"เวรดึก"],[307,"มาลี"]]
+];
+const resident=([room,name])=>({room,name});
+function makeRegister(phase){
+  const list=evacuationRecords[phase].map(resident);
+  return shuffle(ledgerSources[phase]).map(entry=>{
+    const source=resident(entry),record=list.find(r=>r.name===source.name);
+    const records=shuffle(list.filter(r=>r.name!==source.name)).slice(0,record?3:4);
+    if(record)records.push(record);
+    return {source,records:shuffle(records)};
+  });
+}
+const answerForLedger=({source,records})=>{
+  const record=records.find(r=>r.name===source.name);
+  return !record?1:record.room===source.room?0:2;
+};
 function scrambled(list){
   const result=shuffle(list);
   return result.every((x,i)=>x===list[i])?[...result.slice(1),result[0]]:result;
 }
 export function boardFor(game,id){
   const type=tasks[id].type;
-  return initPhase({id,type,rootType:type,step:0,errors:0,feedback:"",wait:0,phase:0,phaseIndex:0,chosen:[]},type);
+  const plan=isKeyMatch(id)?["match","pins","pins"]:stagePlans[type];
+  return initPhase({id,type,rootType:type,plan,step:0,errors:0,feedback:"",wait:0,phase:0,phaseIndex:0,chosen:[]},type);
 }
 function initPhase(b,type){
   b={...b,type,chosen:[],feedback:"",wait:0,phase:0};
@@ -43,18 +100,18 @@ function initPhase(b,type){
       return {...b,order:shuffle(choices),options:shuffle(choices)};
     }
     case "circuit":{
-      const goal=rotate(3,0).map(()=>random(4));
-      return {...b,zone:null,goal,turns:goal.map(t=>(t+1+random(3))%4)};
+      const goal=rotate(b.phaseIndex?4:5,0).map(()=>random(4));
+      return {...b,zone:b.phaseIndex?b.zone:null,goal,turns:goal.map(t=>(t+1+random(3))%4)};
     }
-    case "register":return {...b,options:shuffle(registerPages[b.phaseIndex])};
-    case "splice":case "frames":return {...b,order:scrambled([0,1,2,3])};
-    case "pairs":{const icons=b.phaseIndex?["△","◉","◇"]:["★","☾","✿"];return {...b,tiles:shuffle([...icons,...icons]),first:-1};}
-    case "echo":return {...b,sequence:Array.from({length:Math.max(5,Math.min(7,tasks[b.id]?.echoLength||4+(Number(b.id.at(-1))||1)))},()=>random(3)),play:0};
+    case "register":return {...b,ledger:makeRegister(b.phaseIndex),row:0};
+    case "splice":case "frames":return {...b,order:scrambled([0,1,2,3,4,5])};
+    case "pairs":{const icons=b.phaseIndex?["△","◉","◇","✚"]:["★","☾","✿","♜"];return {...b,tiles:shuffle([...icons,...icons]),first:-1};}
+    case "echo":return {...b,sequence:Array.from({length:Math.max(5,Math.min(7,4+(Number(b.id.at(-1))||1)+b.phaseIndex))},()=>random(3)),play:0};
     case "keypad":return {...b,code:""};
-    case "pins":return {...b,pins:Array.from({length:b.phaseIndex?3:5},()=>random(3)),goal:Array.from({length:b.phaseIndex?3:5},()=>3+random(3))};
-    case "tune":return {...b,dial:0,signal:12+random(15)};
-    case "balance":return {...b,pressure:2,goal:7+random(4)};
-    case "timing":return {...b,targets:shuffle(b.rootType==="timing"?[20,38,54,70,84]:[24,50,76])};
+    case "pins":{const n=b.rootType==="match"?4:5;return {...b,pins:Array.from({length:n},()=>random(3)),goal:Array.from({length:n},()=>3+random(3))};}
+    case "tune":return {...b,dial:b.phaseIndex?30:0,signal:12+random(15)};
+    case "balance":return {...b,pressure:b.phaseIndex?11:2,goal:b.phaseIndex?4+random(4):7+random(4)};
+    case "timing":return {...b,targets:shuffle([20,38,54,70,84])};
   }
   throw new Error(type);
 }
@@ -68,13 +125,23 @@ function optionsFor(game,b){
     case "circuit":
       if(b.zone===null)return ["เลือกวงจรที่จะจ่ายไฟ","ฟิวส์ของทีม "+game.dorm.spares+" · แนะนำ "+(zoneNames[neededZone(game)]||"ตามต้องการ"),
         zoneNames.map((z,i)=>game.dorm.power&(1<<i)?null:z),6];
-      return ["หมุนขั้ว I–III ตามลูกศรจากซ้ายไปขวา แล้วจ่ายไฟ",zoneNames[b.zone]+"   ·   "+b.goal.map(t=>bearings[t]).join("     "),
-        [...b.turns.map((t,i)=>roman[i]+"  "+bearings[t]),"จ่ายไฟ"],3];
-    case "register":return ["เทียบใบเช่าสองชื่อกับบัญชีผู้รอดชีวิต "+(b.phaseIndex?"ชุดสำรอง":"ชุดหลัก"),"รอดชีวิต  •  "+survivorLists[b.phaseIndex],b.options,2];
-    case "frames":return ["ลากภาพเข้ารางตัดต่อจากเก่าไปใหม่เพื่อตามรอยแม่","CAM "+(b.phaseIndex?"09":"03")+"   /   คืนเกิดเหตุ",b.order.map(i=>(b.phaseIndex?secondaryFrames:frameText)[i]),4];
-    case "splice":return ["ลากม้วนเทปเข้าหัวอ่านตามลำดับเหตุการณ์"+(b.phaseIndex?" · ม้วนสำรอง":" · ม้วนต้นฉบับ"),"ล่ามโซ่  ›  แจ้งเหตุ  ›  นัดพบ  ›  กลับมา",b.order.map(i=>(b.phaseIndex?secondaryTape:tape)[i]),4];
-    case "pairs":return ["เปิดรูปทีละคู่ จับคู่สัญลักษณ์เหมือนกัน",(isAudit(b.id)?"หลักฐาน "+tasks[b.id].site:"ฟิล์ม "+(b.phaseIndex?"ม้วนสำรอง":"207"))+"   /   "+n/2+" จาก 3 คู่",
-      b.tiles.map((t,i)=>b.first===i||b.second===i||b.chosen.includes(i)?t:"?"),6];
+      return ["หมุนขั้วตามลูกศรบนแผงจากซ้ายไปขวา แล้วตรวจวงจร",zoneNames[b.zone]+"   ·   "+b.goal.map(t=>bearings[t]).join("     "),
+        [...b.turns.map((t,i)=>roman[i]+"  "+bearings[t]),"ตรวจวงจร"],b.turns.length];
+    case "register":{
+      const entry=b.ledger[b.row];
+      return ["เทียบชื่อและเลขห้องของผู้เช่ากับรายการอพยพ เลือกผลตรวจแต่ละคน",
+        "ทะเบียน "+entry.source.room+" · "+entry.source.name+"  |  บัญชีอพยพ: "+entry.records.map(r=>r.room+" "+r.name).join(" · "),
+        ["ตรงทั้งชื่อและห้อง","ไม่พบชื่อ","พบชื่อแต่ผิดห้อง"],b.ledger.length];
+    }
+    case "frames":return ["ลากภาพเข้ารางจากเวลาที่เก่าสุดไปใหม่สุด เพื่อกู้เส้นทางจากกล้องแต่ละตัว",
+      "CAM "+["03","09","12"][b.phaseIndex]+"   /   คืนเกิดเหตุ",
+      b.order.map(i=>cctvStreams[b.phaseIndex][i]),b.order.length];
+    case "splice":return ["ประกอบเทปเสียหายตามตัวเลขเคาน์เตอร์บนแต่ละชิ้น",
+      ["ม้วนต้นฉบับ","ม้วนสำรอง","เครื่องรับของพยาบาล"][b.phaseIndex]+" · ต่อจากเคาน์เตอร์ต่ำไปสูง",
+      b.order.map(i=>tapeReels[b.phaseIndex][i]),b.order.length];
+    case "pairs":return ["เปิดรูปทีละคู่ จับคู่ลายฉีกที่เหมือนกัน",
+      (isAudit(b.id)?"หลักฐาน "+tasks[b.id].site:"ฟิล์ม "+(b.phaseIndex?"ม้วนสำรอง":"207"))+"   /   "+n/2+" จาก "+b.tiles.length/2+" คู่",
+      b.tiles.map((t,i)=>b.first===i||b.second===i||b.chosen.includes(i)?t:"?"),b.tiles.length];
     case "echo":{
       const playing=b.play<b.sequence.length*.74;
       const now=Math.floor(b.play/.74);
@@ -84,10 +151,10 @@ function optionsFor(game,b){
         [...signals,"ดูอีกครั้ง"],b.sequence.length];
     }
     case "keypad":return ["กดเลขท้ายห้องตามลำดับกริ่ง แล้วกดยืนยัน",game.order.join("  ›  ")+"    /    "+b.code.padEnd(3,"_"),digitPad,3];
-    case "pins":return [b.phaseIndex?"ยกสลักยึดชิ้นส่วนให้ตรงขีดทอง":"เลื่อนแต่ละสลักขึ้นหรือลงให้ตรงขีดทอง","แนวปลดล็อก   /   "+b.goal.join("     "),
+    case "pins":return [b.phaseIndex?"เลื่อนตัวปรับหรือสลักให้ตรงขีดทองของชุดนี้":"เลื่อนแต่ละสลักขึ้นหรือลงให้ตรงขีดทอง","แนวปรับ   /   "+b.goal.join("     "),
       b.pins.map((v,i)=>roman[i]+"   "+v+" / "+b.goal[i]),b.pins.length];
     case "tune":return [isAudit(b.id)?"หมุนคลื่นจนรับสัญญาณได้เต็ม แล้วล็อกช่อง":"หมุนคลื่นหาจุดที่สัญญาณเต็ม แล้วส่งหลักฐาน",freq(b.dial)+" MHz   ·   สัญญาณ "+Math.max(0,100-4*Math.abs(b.dial-b.signal))+"%",
-      ["− 0.5","− 0.1","+ 0.1","+ 0.5",isAudit(b.id)?"ล็อกช่อง":"ส่งเทป"],1];
+      ["− 0.5","− 0.1","+ 0.1","+ 0.5",isAudit(b.id)?"ล็อกช่อง":b.phaseIndex?"รับยืนยัน":"ส่งเทป"],1];
     case "timing":return ["ทดสอบกระแสทีละหน้าสัมผัส เมื่อเข็มอยู่ในแถบสีทองจึงกด","หน้าสัมผัส "+(n+1)+"   /   "+b.targets.length,["ต่อวงจร"],b.targets.length];
     case "balance":return ["ปรับแรงดันให้พอดีก่อนดึงคันปลด","เกจ "+b.pressure+" bar    /    ต้องการ "+b.goal+" bar",
       ["ระบาย −2","อัด +3","ดึงคันปลด"],1];
@@ -99,11 +166,11 @@ export function puzzleView(game,b,session){
   const [instruction,readout,buttons,total]=optionsFor(game,b);
   const busy=b.wait>0||b.type==="echo"&&b.play<b.sequence.length*.74;
   const count=b.type==="circuit"?(b.zone===null?0:b.turns.filter((t,i)=>t===b.goal[i]).length):b.type==="keypad"?b.code.length:
-    b.type==="pins"?b.pins.filter((v,i)=>v===b.goal[i]).length:b.chosen.length;
-  const marks=["echo","keypad","timing"].includes(b.type)?[]:b.chosen.slice();
-  return {session,id:b.id,type:b.type,step:b.step,phaseIndex:b.phaseIndex,phaseTotal:multiPhase.has(b.rootType)?2:1,phaseLabel:phaseLabel[b.type]||"ตรวจหลักฐาน",instruction,readout,buttons,total,count,marks,busy,
-    gestures:buttons.map((_,i)=>gestureMode(b.type,i,b.zone!=null)),
-    feedback:b.feedback,errors:b.errors,...(b.type==="pins"?{pins:b.pins.slice(),goal:b.goal.slice()}:{}),
+    b.type==="pins"?b.pins.filter((v,i)=>v===b.goal[i]).length:b.type==="register"?b.row:b.chosen.length;
+  const marks=["echo","keypad","timing","register"].includes(b.type)?[]:b.chosen.slice();
+  return {session,id:b.id,type:b.type,step:b.step,phaseIndex:b.phaseIndex,phaseTotal:b.plan.length,phaseLabel:isKeyMatch(b.id)&&b.phaseIndex===2?"ตรวจกลอนกุญแจ":stages[b.rootType][b.phaseIndex],instruction,readout,buttons,total,count,marks,busy,
+    gestures:buttons.map((_,i)=>gestureMode(b.type,i,b.zone!=null,b.turns?.length||3)),
+    feedback:b.feedback,errors:b.errors,...(b.type==="register"?{ledger:{source:{...b.ledger[b.row].source},records:b.ledger[b.row].records.map(r=>({...r}))}}:{}),...(b.type==="pins"?{pins:b.pins.slice(),goal:b.goal.slice()}:{}),
     ...(b.type==="circuit"&&b.zone!=null?{turns:b.turns.slice(),goal:b.goal.slice()}:{}),
     ...(b.type==="tune"?{dial:b.dial,strength:Math.max(0,100-4*Math.abs(b.dial-b.signal))}:{}),
     ...(b.type==="balance"?{pressure:b.pressure,goal:b.goal}:{}),
@@ -119,9 +186,9 @@ export function advanceBoard(b,dt){
 // A keyboard/tap submits the same host-validated action as a physical gesture.
 // A malformed gesture cannot rotate more than one detent, choose another
 // destination, submit a different operation, or mutate the host board.
-export function gestureMode(type,i,connected=true){
+export function gestureMode(type,i,connected=true,terminalCount=3){
   if(["match","frames","splice"].includes(type))return "dock";
-  if(type==="circuit"&&connected&&i<3||type==="tune"&&i<4)return "turn";
+  if(type==="circuit"&&connected&&i<terminalCount||type==="tune"&&i<4)return "turn";
   if(type==="pins")return "lift";
   if(type==="balance"&&i<2)return "pump";
   return "tap";
@@ -143,8 +210,9 @@ export function press(game,b,i,gesture){
   if(b.finished)return false;
   const solved=pressStage(game,b,i,gesture);
   if(!solved)return false;
-  if(b.phaseIndex===0&&multiPhase.has(b.rootType)){
-    const next=initPhase({...b,phaseIndex:1},nextPhase[b.rootType]||b.rootType);
+  if(b.phaseIndex+1<b.plan.length){
+    const nextIndex=b.phaseIndex+1;
+    const next=initPhase({...b,phaseIndex:nextIndex},b.plan[nextIndex]);
     Object.assign(b,next);
     delete b.second;
     return false;
@@ -166,19 +234,19 @@ function pressStage(game,b,i,gesture){
       b.chosen.push(i);return n===3;
     case "circuit":
       if(b.zone===null){b.zone=i;return false;}
-      if(i===3)return b.turns.every((t,i)=>t===b.goal[i])||wrong("ทิศของขั้วยังไม่ตรงกับผัง");
+      if(i===b.turns.length)return b.turns.every((t,i)=>t===b.goal[i])||wrong("ทิศของขั้วยังไม่ตรงกับผัง");
       b.turns[i]=(b.turns[i]+direction+4)%4;return false;
     case "register":
-      if(!b.options[i].startsWith("312"))return wrong("ชื่อนี้มีในรายงานแล้ว");
-      b.chosen.push(i);return n===1;
+      if(i!==answerForLedger(b.ledger[b.row]))return wrong("ตรวจชื่อและเลขห้องอีกครั้ง แล้วเลือกผลให้ตรงทั้งสองรายการ");
+      b.row++;return b.row===b.ledger.length;
     case "frames":case "splice":
       if(b.order[i]!==n)return wrong(b.type==="frames"?"ข้ามเวลาไปหนึ่งช่วง ลองดูนาฬิกาอีกครั้ง":"ยังขาดเสียงก่อนหน้านี้");
-      b.chosen.push(i);return n===3;
+      b.chosen.push(i);return n+1===b.order.length;
     case "pairs":
       if(b.first<0){b.first=i;return false;}
       if(b.first===i)return false;
       if(b.tiles[b.first]!==b.tiles[i]){b.second=i;return wrong("รูปต่างกัน จำตำแหน่งไว้แล้วลองอีกคู่");}
-      b.chosen.push(b.first,i);b.first=-1;return n===4;
+      b.chosen.push(b.first,i);b.first=-1;return n+2===b.tiles.length;
     case "echo":
       if(i===3||b.sequence[n]!==i){
         b.play=0;b.chosen=[];

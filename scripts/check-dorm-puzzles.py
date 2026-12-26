@@ -54,10 +54,13 @@ with sync_playwright() as p:
         assert packet()['gesture']=={'kind':'dock'},(viewport,packet())
         assert page.evaluate('b.chosen.length')==1
         # tap fallback, then verify phase transition relabels mechanism correctly.
-        for _ in range(3):
+        page.wait_for_timeout(300)
+        for j in range(3):
             i=page.evaluate('b.options.indexOf(b.order[b.chosen.length])')
             page.locator('#workKeys button').nth(i).tap()
-        assert page.evaluate('b.type')=='pins'
+            page.wait_for_timeout(120)
+            assert page.evaluate('b.step')==j+2,(j,packet(),page.evaluate('b.step'))
+        assert page.evaluate('b.type')=='pins', (packet(),page.evaluate('b.phaseIndex'))
         assert page.locator('#dormWork').get_attribute('data-type')=='pins'
         # move a pin up by one detent; verify one packet and value.
         pin=page.locator('#workKeys button').first.bounding_box(); x=pin['x']+pin['width']/2;y=pin['y']+pin['height']/2
@@ -93,15 +96,36 @@ with sync_playwright() as p:
         cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         assert packet().get('gesture')=={'kind':'pump'}, (packet(),page.evaluate('b.pressure'))
         assert page.evaluate('b.pressure')==5
+        # The public ledger displays four actual records, not a hidden answer.
+        # Complete both sheets on the first viewport and sample other screens.
+        page.wait_for_timeout(300)
+        page.evaluate("openBoard('roll')")
+        count=20 if viewport["width"]==390 else 3
+        for row in range(count):
+            ledger=page.evaluate("player.work.ledger")
+            assert len(ledger["records"])==4
+            assert ledger["source"]["name"] in page.locator("#workReadout").inner_text()
+            record=next((r for r in ledger["records"] if r["name"]==ledger["source"]["name"]),None)
+            answer=1 if record is None else 0 if record["room"]==ledger["source"]["room"] else 2
+            page.locator("#workKeys button").nth(answer).tap()
+            page.wait_for_timeout(180)
+            assert page.evaluate("b.step")==row+1,(viewport,row,packet(),page.evaluate("b.step"))
+        if count==20: assert page.evaluate("b.finished")
         # Check each visible mode renders and doesn't horizontally overflow.
         for id in ['tools','breaker','roll','footage','photo','bell1','safe','unlock','tape','report','front','fire']:
             page.evaluate('(id)=>openBoard(id)',id)
             dims=page.locator('#workDesk').evaluate('(el)=>({scroll:el.scrollWidth,width:el.clientWidth})')
             assert dims['scroll']<=dims['width']+2,(id,viewport,dims)
+            if os.environ.get('DORM_PUZZLE_SCREENSHOTS') and id in ('roll','footage','tape','photo'):
+                directory=Path(os.environ['DORM_PUZZLE_SCREENSHOTS']);directory.mkdir(parents=True,exist_ok=True)
+                page.screenshot(path=str(directory/f"{id}-{viewport['width']}x{viewport['height']}.png"))
+        page.evaluate("openBoard('bell1')")
+        assert page.evaluate('player.work.busy')
         page.locator('#workClose').tap()
+        assert packet()['button']==-1
         assert page.locator('#dormWork').is_hidden()
         assert not errors, errors
-        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'panel_modes_checked':12,'errors':errors})
+        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'ledger_rows':count,'panel_modes_checked':12,'errors':errors})
         ctx.close()
     print(json.dumps(results,ensure_ascii=False,indent=2))
     browser.close()
