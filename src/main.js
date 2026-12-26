@@ -10,6 +10,7 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
+import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, dark, guardCanStun, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed } from "./echo.js";
@@ -1018,7 +1019,7 @@ function refreshHUD() {
     $("injury").style.opacity=0;
     return;
   }
-  const self = actor(), task = mission(game,self), ability = skillOf(self);
+  const self = actor(), task = mission(game,self);
   const live = watching(self);
   if ($("monitor").hidden === live) clearControls();
   $("monitor").hidden = !live;
@@ -1033,12 +1034,8 @@ function refreshHUD() {
   $("place").textContent = stairLabel(self) || "ชั้น " + self.floor + " · " + locationLabel(self);
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden;
-  $("skill").disabled = !!(self.recharge || (immobilised()&&!canBreakLight(g)));
-  $("skill").classList.toggle("powered", !!self.power);
-  $("ability").textContent = ability.skill;
-  $("charge").textContent = self.power || self.recharge ? Math.ceil(self.power || self.recharge) + " วิ" : "";
-  if(self.job==="guard")$("skill").disabled ||= !guardCanStun(game,{...self,yaw:view.yaw});
-  if(hunting()&&g.type==="doll"&&g.power>1.2)$("charge").textContent="เตรียมพุ่ง";
+  syncSkillButton($("skill"),self,
+    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardCanStun(game,{...self,yaw:view.yaw})) || (hunting()&&!g.active));
 
   radar(game,self,view.yaw);
   const status = g.delay ? "เริ่มล่าใน " + Math.ceil(g.delay) + " วินาที"

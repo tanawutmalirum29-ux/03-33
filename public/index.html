@@ -109,6 +109,13 @@
   <path id="i-back" d="M10 5l-7 7 7 7m-7-7h18"/>
   <path id="i-arrow" d="M14 5l7 7-7 7m7-7H3"/>
   <path id="i-light" d="M6 3h12v5l-3 4v9H9v-9L6 8ZM6 7h12M12 14v2"/>
+  <g id="i-skill-runner"><circle cx="15" cy="4.5" r="2"/><path d="m9 19 4-6-3-3 3-3 4 4 4 1M13 7l-4 2-4-.5M13 13l6 3-1 5M3 15h4m-5-3h3"/></g>
+  <g id="i-skill-medic"><path d="M12 2 21 6v6q0 6-9 10-9-4-9-10V6Z"/><path d="M12 7v9M7.5 11.5h9"/></g>
+  <g id="i-skill-blind"><path d="m6 3 11 16q2 3 4 1M6 3l-2 2M13 4q5 1 6 5M15 1q6 1 8 7M4 17q3 0 4 3M2 20q3 0 5 2"/></g>
+  <g id="i-skill-guard"><path d="m12 2 2.5 6 6-2-3 6 5 3-6 1-1 6-4-5-5 4 1-6-6-2 6-3-2-6 5 4Z"/><path d="m13 7-3 6h4l-3 5"/></g>
+  <g id="i-skill-warden"><path d="M3 5h7l5 7-5 7H3l5-7ZM14 5h4l5 7-5 7h-4l5-7Z"/></g>
+  <g id="i-skill-doll"><path d="m14 2-9 12h6l-1 8L20 9h-6l2-7Z"/><path d="M3 5h4M2 8h3M17 19h5"/></g>
+  <g id="i-skill-blackout"><path d="M12 2a7 7 0 0 1 7 7c0 3-3 5-4 8H9c-1-3-4-5-4-8a7 7 0 0 1 7-7ZM9 20h6m-5 2h4M2 2l20 20"/></g>
   <path id="i-wide" d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/>
   <path id="i-pause" d="M9 5v14M15 5v14" stroke-width="3"/>
   <path id="i-map" d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/>
@@ -155,7 +162,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.10</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.11</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -216,7 +223,7 @@
   <div id="dot"></div>
   <div id="soundDirections" aria-label="ทิศเสียงที่ผีได้ยิน" hidden><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div></div>
   <canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas>
-  <button id="skill" hidden><kbd>R</kbd><span id="ability"></span><b id="charge"></b></button>
+  <button id="skill" type="button" aria-label="สกิล" data-state="ready" hidden><svg id="ability" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-skill-runner"/></svg><span class="skillShade" aria-hidden="true"></span><b id="charge" aria-hidden="true"></b><kbd aria-hidden="true">R</kbd></button>
   <div id="notice" role="status"></div>
   <div id="hauntCaption" role="status" aria-live="polite" hidden></div>
   <div id="threat"></div>
