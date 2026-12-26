@@ -371,6 +371,8 @@ export function createScene(canvas) {
       transitScene??=travelShot(build,sign);
       canvas.classList.remove("blind","surveillance");
       transitScene.pose(camera,player,u);
+      // The camera belongs to the main scene, outside this cutaway's graph.
+      camera.updateMatrixWorld();
       renderer.render(transitScene.scene,camera);
       return true;
     }

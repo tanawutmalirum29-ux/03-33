@@ -75,13 +75,10 @@ export function hospitalBotInput(game,slot,p){
 }
 function patrol(game,g){
   // Visit public objectives and unrelated wards, never a hidden actor.
-  const tasks=chaptersForPatrol(game);
+  const tasks=currentTasks(game).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  if(tasks.length&&Math.random()<.56)return pick(tasks);
-  return pick(hospitalPlans[pick(levels)].rooms).station;
-}
-function chaptersForPatrol(game){
-  return currentTasks(game).filter(t=>!t.item);
+  const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlans[pick(levels)].rooms).station;
+  return {x,z,floor};
 }
 export function hospitalHunt(game,team,dt,scale){
   const g=game.ghost;

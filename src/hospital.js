@@ -65,7 +65,7 @@ export function initHospital(game,random=Math.random){
   game.fuses=[{taken:false},{taken:false}];
   game.decoys=[];
   for(const [i,p] of Object.values(game.players).entries()){
-    Object.assign(p,{x:(i%4-1.5)*1.2,z:17.9+Math.floor(i/4),floor:F1});
+    Object.assign(p,{x:[0,-1.2,1.2,-2.4][i%4]+Math.floor(i/4)*.6,z:17.9+Math.floor(i/4),floor:F1,yaw:Math.PI});
   }
   for(const [i,g] of [game.ghost,game.partner].entries()){
     if(g)Object.assign(g,{x:i?18:-18,z:0,floor:i?F2:B});
@@ -92,7 +92,7 @@ export function hospitalMission(game,p){
   const h=game.hospital,tasks=currentTasks(game,p);
   const next=tasks.find(t=>t.floor===p?.floor)??tasks[0];
   if(!next)return {title:"ส่งรายชื่อแล้ว",hint:""};
-  const hint=inCallStage(h)?callOrder(h):levelCode(next.floor)+" · "+next.name;
+  const hint=inCallStage(h)?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name;
   return {title:next.title+(next.kind==="panel"?" "+game.installed+"/2":""),hint,target:next};
 }
 export function hospitalTravel(game,p){
@@ -115,7 +115,8 @@ export function startTravel(game,p,request){
     end={...lift,z:-14.85,floor};
     duration=1.6+.55*Math.abs(floor-p.floor);
   }else if(request!==true)return false;
-  p.transit={kind:a.kind,duration,remaining:duration,end,name:a.port.name??levelName(end.floor)};
+  const yaw=a.kind==="lift"?Math.PI:(a.kind==="vent"?-1:1)*a.port.dir*Math.PI/2;
+  p.transit={kind:a.kind,yaw,duration,remaining:duration,end,name:a.port.name??levelName(end.floor)};
   p.motion=0;p.running=false;p.light=false;
   delete p.repair;
   return true;
@@ -124,7 +125,7 @@ export function tickTravel(p,input,dt){
   if(!p.transit)return false;
   if(input)input.use=input.skill=input.perk=input.attack=input.ward=input.drop=input.channel=input.decoy=false;
   if((p.transit.remaining-=dt)<=1e-8){
-    Object.assign(p,p.transit.end);
+    Object.assign(p,p.transit.end,{yaw:p.transit.yaw+(p.job?0:Math.PI),pitch:0});
     delete p.transit;
   }
   return true;
