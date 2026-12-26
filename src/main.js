@@ -7,6 +7,7 @@ import { makeDormPerfOverlay } from "./dorm-perf.js";
 import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
 import { record, pages, chapter } from "./dorm-quests.js";
 import { cameras, sites, levelName } from "./dorm-plan.js";
+import { expireRemoteInput, expireRemoteInputs, noteRemoteInput } from "./remote-input.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { decoyUsesLeft } from "./map-interactions.js";
@@ -53,14 +54,20 @@ import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { updateJournal } from "./journal.js";
 import { createLiveMinimap } from "./live-minimap.js";
-import { ghostCard,hunterCard,roundHunters,canChangeDormMode,changeDormMode,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
+import { ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
+import { caseChapter, hospitalScenario, caseTotal, hospitalTravel, hospitalCaseComplete, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
+import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
+import { levelName as hospitalLevelName,levels,levelCode,hospitalFeeds,hospitalPlans,hospitalStationLabel } from "./hospital-plan.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
-import { ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, setWeatherDry, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } from "./audio.js";
+import { hospitalAudio, hospitalBoardingAudio } from "./hospital-sound.js";
+import { hospitalSound, stopHospitalSounds, silenceEffects, ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, setWeatherDry, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } from "./audio.js";
 import { weatherAt } from "./weather.js";
+import { questView } from "./quest-work.js";
+import { createQuestUI,createQuestTracker } from "./quest-ui.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("world"),
@@ -87,6 +94,7 @@ let game = null,
   me = 0,
   paused = false,
   finished = false;
+const remoteInputAt=new Map();
 let inputs = {},
   latest = null,
   lastSend = 0,
@@ -124,10 +132,10 @@ function syncPerspectiveButton(){
     perspectiveButton.setAttribute("aria-label",label(view.perspective)+" · สลับเป็น "+label(nextCameraMode(view.perspective)));
     perspectiveButton.title=label(view.perspective)+" · C";
   }
-  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()||deadHunter()));
+  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()||deadHunter()||actor()?.transit||questUI.open));
 }
 function togglePerspective(){
-  if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter()||actor()?.work)return;
+  if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter()||actor()?.work||actor()?.transit||questUI.open)return;
   const previous=view.perspective;
   view.perspective=nextCameraMode(previous);
   if(previous===FREE_ORBIT)Object.assign(view,actorAimAngles(actor()));
@@ -149,7 +157,7 @@ const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:worl
 const localWorld=()=>hunterWorld(game,ownHunter());
 const spectating = () => !!game?.players[me]?.eliminated && !hunting();
 const downed = ()=>!!game?.players[me]?.downed&&!hunting();
-const hiding = () => !spectating() && !!game?.players[me]?.hidden;
+const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.players[me]?.hospitalHide);
 const actor = () => ownHunter() || game?.players[me];
 const motionAxes=()=>({forward:held("KeyW")-held("KeyS")+stick.forward,right:held("KeyD")-held("KeyA")+stick.right});
 const aimingWhileMoving=axes=>Math.hypot(axes.forward,axes.right)>.05&&!immobilised()&&!hiding()&&!monitoring()&&!spectating()&&!downed()&&(!hunting()||!listening(actor()));
@@ -194,13 +202,25 @@ function syncArchiveShare(game,enabled){
 const teamUI=createTeamUI(sendTeamMessage,p=>belt.current(p),()=>{
   clearControls();if(document.pointerLockElement)document.exitPointerLock?.();
 },text=>notice(text,3200),()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
+const questUI=createQuestUI(document,command=>{use=command;},{
+  onOpen(){teamUI.close();clearControls();unlockMonitorPointer();},
+  onMistake(){sound("panel");},
+});
+let lastTrackerAt=-Infinity,lastTrackerEnabled=false;
+const questTracker=createQuestTracker(document,{
+  onJournal:()=>{if(active()&&!hunting())pause();},
+  onTrack:id=>{if(paused&&game)updateJournal(game,me,view.yaw,true,sendArchivePing,id);},
+  labelLocation:t=>Number.isFinite(t.floor)?hospitalLevelName(t.floor)+(t.name?" · "+hospitalStationLabel(t):Number.isFinite(t.x)&&Number.isFinite(t.z)?" · "+locationLabel(t):""):"",
+  labelOwner:slot=>displayName(game?.players[slot]?.name,slot),
+});
 const turned = () => document.documentElement.classList.contains("turned");
 const hosting = () => !lobby || lobby.host;
+const mapLevelName=(game,floor)=>game?.hospital?hospitalLevelName(floor):levelName(floor);
 const clock = (seconds) =>
   [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 function resize() {
-  scene.resize($("quality").value === "low");
+  scene.resize($("quality").value === "low",$("quality").value);
 }
 const syncScreen = setupLandscape(resize, unlock);
 setupAudioLifecycle();
@@ -212,25 +232,32 @@ document.addEventListener("click",event=>{
 },true);
 
 // Map and mode are round details, independent of the game's title screen.
-for (const el of document.querySelectorAll("[data-map]")) el.textContent = scenario.map;
-for (const el of document.querySelectorAll("[data-mode]")) el.textContent = "โหมด" + scenario.mode;
-for (const el of document.querySelectorAll("[data-episode]")) el.textContent = scenario.episode;
-let soloV2=true,workInput=null;
+let workInput=null;
 const work=workPanel(packet=>workInput=packet,sound,()=>{
   clearControls();unlockMonitorPointer();teamUI.close();
 });
-function showMode(){
-  $("soloMode").querySelector("span").textContent=soloV2?"เต็ม · V2":"สั้น · เดิม";
-  $("roundTime").textContent=clock(soloV2?1113:scenario.seconds);
+let selectedMap="dorm",pair=false;
+function chooseMap(map){
+  selectedMap=map;
+  const hospital=map==="hospital",info=hospital?hospitalScenario:scenario;
+  for(const el of document.querySelectorAll("[data-map-id]"))el.setAttribute("aria-pressed",String(el.dataset.mapId===map));
+  for(const el of document.querySelectorAll("[data-map]"))el.textContent=info.map;
+  for(const el of document.querySelectorAll("[data-mode]"))el.textContent="โหมด"+info.mode;
+  for(const el of document.querySelectorAll("[data-episode]"))el.textContent=info.episode;
+  $("roundTime").textContent=clock(hospital?info.seconds:1113);
+  $("guestLimit").textContent="1–9 คน";
+  $("openPractice").hidden=false;
+  $("dormInstructions").hidden=hospital;$("hospitalInstructions").hidden=!hospital;
+  document.querySelector(".hospitalOptions").hidden=false;
+  document.querySelector(".hospitalOptions span").textContent=hospital?"4 ชั้น · ลิฟต์เปิดเมื่อใส่ฟิวส์ครบ 2 ตัว":"4 ชั้น · ภารกิจและทางหนี 3 ทาง";
 }
-$("soloMode").onclick=()=>{soloV2=!soloV2;showMode();};
-$("roomMode").onclick=()=>{
-  if(!lobby?.host||game)return;
-  const mode=room.dormV2!==true;
-  if(!canChangeDormMode(room,mode)){seatFeedback("ลดจำนวนผู้เล่นและบอทให้พอดีกับโหมดสั้นก่อน");return;}
-  if(!lobby.requestDormMode(mode))seatFeedback("รอการเชื่อมต่อห้อง");
+for(const button of document.querySelectorAll("[data-map-id]"))button.onclick=()=>chooseMap(button.dataset.mapId);
+$("soloPair").onclick=()=>{
+  pair=!pair;
+  $("soloPair").setAttribute("aria-pressed",String(pair));
+  $("soloPair").textContent=pair?"ผี 2 ตัว · ตัวที่สองสุ่ม":"ผี 1 ตัว";
 };
-showMode();
+chooseMap("dorm");
 
 function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
@@ -454,19 +481,22 @@ $("practicePerk").onclick=()=>{
  choosePerkPopup($("practicePerk"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),practiceConfig.perk,key=>changePractice({perk:key}));
 };
 function startPractice(cfg=practiceConfig){
- unlock();practiceConfig=practiceOptions(cfg||{});begin(createPracticeGame(practiceConfig),0);
+ unlock();practiceConfig=practiceOptions(cfg||{});begin(createPracticeGame({...practiceConfig,map:selectedMap}),0);
 }
 $("practicePlay").onclick=()=>startPractice();
 $("practiceReset").onclick=()=>{if(game?.practice&&!lobby)startPractice(game.practice);};
 $("practiceSetup").onclick=()=>{if(game?.practice&&!lobby){practiceConfig=practiceOptions(game.practice);home();openPractice();}};
 function startSolo() {
   unlock();
-  begin(newGame([0], { dormV2:soloV2,difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
-    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks:{0:soloHumanPerk}, investigation:true,archiveMode:false }), 0);
+  begin(newGame([0], { map:selectedMap,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*3)]}:null, difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
+    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks:{0:soloHumanPerk}, investigation:true,archiveMode:false,questEnabled:true }), 0);
 }
 
 
 function resetRound() {
+  remoteInputAt.clear();
+  if(game?.hospital)silenceEffects();
+  questUI.close();questTracker.reset();lastTrackerAt=-Infinity;lastTrackerEnabled=false;
   archiveCue=-1;nearWarningActive=false;stopFilm();
   renderRoundSummary($("roundSummary"),null,me,null);
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
@@ -476,7 +506,7 @@ function resetRound() {
   pendingVotes.clear();
   releasedFilms.clear();
   postscriptViewed=pendingPostscript=false;
-  game = latest = lastAudioState = null;view.impact=null;view.impactSeq=0;$("impactShade").hidden=true;$("hud").classList.remove("localImpact");
+  game = latest = lastAudioState = null;view.hospitalBoarding=null;view.boardingAt=null;view.impact=null;view.impactSeq=0;$("impactShade").hidden=true;$("hud").classList.remove("localImpact");
   setWeatherDry(false);setMusicMode("menu");
   resetFear();
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
@@ -576,12 +606,12 @@ function showRoom(snapshot, slot) {
   // Rematches use the same peer connections. The signaling socket stays closed.
   if (game) resetRound();
   room = snapshot;me=slot;
+  chooseMap(room.map||'dorm');
   const incoming=snapshot.seatRequests?.find(r=>r.to===slot);
   if(incoming&&($("seatSwap").hidden||$("seatSwap").dataset.request!==String(incoming.id)))hidePopup();
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
-  $("roomMode").disabled=!lobby.host;
-  $("roomMode").textContent=(snapshot.dormV2===false?"หอพักสั้น · 12:33":"หอพัก V2 · 18:33")+(lobby.host?" ⇄":"");
-  syncLobbyConnection();syncLobbyEconomy();rememberLobby();
+  syncLobbyEconomy();
+  syncLobbyConnection();rememberLobby();
   syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
 }
@@ -717,8 +747,8 @@ $("lobbyDifficulty").onclick=()=>{
   if(cycleRoomDifficulty(room,me))broadcastRoom();
 };
 function syncLobbyEconomy(){
-  const button=$("lobbyEconomy"),available=lobby?.host&&room?.dormV2===true;
-  button.hidden=!available;button.disabled=!available;
+  const button=$("lobbyEconomy"),available=lobby?.host&&!!room;
+  button.hidden=!available;button.disabled=!available||lobby.inGame;
   const economy=available&&lobby.economy;
   button.textContent=economy?"เน็ตประหยัด":"เน็ตปกติ";
   button.setAttribute("aria-pressed",String(!!economy));
@@ -726,7 +756,7 @@ function syncLobbyEconomy(){
   button.title="ลดข้อมูลสถานะที่โฮสต์ส่งให้เพื่อน โดยไม่ลดความถี่คำสั่งควบคุมหรือฟิสิกส์";
 }
 $("lobbyEconomy").onclick=()=>{
-  if(!lobby?.host||game||room?.dormV2!==true)return;
+  if(!lobby?.host||game||!room)return;
   if(lobby.setEconomy(!lobby.economy))syncLobbyEconomy();
 };
 
@@ -763,14 +793,12 @@ function openLobby(host, code, saved=null) {
   $("number").textContent = code;
   $("copyResult").textContent = "";$("inviteFallback").hidden=true;
   clearTimeout(seatExpiryTimer);seatFeedback("");
-  room = saved?.room||createRoom($("soloLevel").value,preferredName,true);
-  if(host&&room.dormV2!==false&&!room.second)changeDormMode(room,true);
+  room = normalizeLiveRoom(saved?.room||createRoom($("soloLevel").value,preferredName,selectedMap));
   me=host?0:(saved?.slot??0);
   $("roomName").value=preferredName;
   lobby = new Lobby(host, code, {
-    dormV2:room.dormV2===true,
-    ready() {if(host){clearInvite();if(room.dormV2!==lobby.events.dormV2)changeDormMode(room,lobby.events.dormV2);broadcastRoom();}},
-    mode(ok,mode){if(ok&&changeDormMode(room,mode))broadcastRoom();else seatFeedback("ไม่สามารถเปลี่ยนโหมด · ลดจำนวนผู้เล่นก่อน");},
+    map:room.map,
+    ready() {if(host){clearInvite();normalizeLiveRoom(room,lobby.events.map);broadcastRoom();}},
     connection(){if(!lobby||game)return;if(host&&room&&!$("room").hidden)broadcastRoom();else syncLobbyConnection();},
     state:rememberLobby,
     started:forgetLobby,
@@ -785,7 +813,7 @@ function openLobby(host, code, saved=null) {
       if (!game) return broadcastRoom();
       const wasGhost = hunters(game).some(g=>g.slot===slot);
       removePlayer(game, slot);
-      delete inputs[slot];
+      delete inputs[slot];remoteInputAt.delete(String(slot));
       notice(wasGhost ? "ผู้เล่นผีออกแล้ว บอทรับช่วงต่อ" : "เพื่อนออกจากเกมแล้ว");
       // Leaving does not hold a cinematic hostage or leave a stale vote
       // in the numerator.
@@ -826,6 +854,7 @@ function openLobby(host, code, saved=null) {
             if(![msg.input.yaw,msg.input.pitch,msg.input.forward,msg.input.right].every(Number.isFinite))return;
             msg.input.work??=inputs[slot]?.work;
           }
+          if(game.hospital){const at=performance.now();expireRemoteInput(inputs,remoteInputAt,slot,at);noteRemoteInput(remoteInputAt,slot,at);}
           msg.input.use ||= inputs[slot]?.use;
           msg.input.decoy=msg.input.decoy===true||inputs[slot]?.decoy===true;
           msg.input.ward ||= inputs[slot]?.ward;
@@ -876,7 +905,7 @@ $("start").onclick = () => {
   if (!canStart(room)) return broadcastRoom();
   clearTimeout(seatExpiryTimer);
   lobby.start();
-  const world = newGame(room.slots, {...room,dormV2:room.dormV2===true,...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true});
+  const world = newGame(room.slots, {...room,...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true,questEnabled:true});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -894,7 +923,7 @@ function notice(text, ms = 2800) {
 function begin(world, slot, round = ++roundSerial) {
   liveMinimap.hide();
   workInput=null;work.update(null,null);resetDormGuide();
-  teamUI.close();game = world;setWeatherDry(!!game.dorm);setMusicMode("game");
+  if(game?.hospital||world?.hospital)silenceEffects();teamUI.close();stopFilm();game = world;setWeatherDry(!!game.dorm);setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating");$("spectator").hidden=true;
@@ -907,12 +936,13 @@ function begin(world, slot, round = ++roundSerial) {
   lastHauntCue="";hauntCaptionUntil=0;hauntCaptionText="";$("hauntCaption").hidden=true;resetFear();
   me = slot;
   syncVoiceUI();
+  view.hospitalSounds={};view.hospitalBoarding=null;view.boardingAt=null;
   view.effect = null;view.impact=null;view.impactSeq=game.players[me]?.impactCue?.seq||0;
   $("hud").classList.remove("localImpact");$("impactShade").hidden=true;
   noticeUntil = 0;
   $("notice").textContent = "";
   latest = null;
-  inputs = {};
+  inputs = {};remoteInputAt.clear();
   clearControls();
   const ghost = hunting();
   $("hud").classList.toggle("humanHud", !ghost);
@@ -922,7 +952,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
-  $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning");
+  $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning", "transit");
   syncHunterLife(ghost?actor():null,$("hud"),$("ghostLife"),$("ghostRespawn"),localWorld()?.partner,$("allyGhostLife"));
   $("use").hidden = false;
   $("slats").hidden = true;
@@ -934,7 +964,15 @@ function begin(world, slot, round = ++roundSerial) {
   $("home").hidden = true;
   $("practiceTag").hidden=!world.practice;
   $("practiceReset").hidden=!world.practice;
-  if(world.practice){
+  scenario.itemHints.fuse=world.hospital?"ห้องไฟ B1":"ตู้ไฟทางเหนือ";
+  $("hud").classList.toggle("hospital",!!world.hospital);
+  if(world.hospital){
+    closePanel();lastFrame=performance.now();$("hud").hidden=false;
+    if(!ghost)view.yaw=Math.PI;
+    refreshHUD();canvas.classList.add("waking");
+    if(!ghost&&!world.practice)captions.add({text:hospitalScenario.intro});
+    notice(world.practice?"ห้องฝึก · เริ่มได้ทันที":ghost?"ผู้ล่าเริ่มล่าใน 5 วิ · ระหว่างรอเดินไม่ได้ · E ใช้บันไดและลิฟต์":"M แผนที่และบันทึก · E โต้ตอบ · คลิกจอเพื่อหมุนกล้อง",4500);
+  }else if(world.practice){
     // Practice bypasses the story cutscene but uses all ordinary HUD/input.
     closePanel();lastFrame=performance.now();$("hud").hidden=false;refreshHUD();
     canvas.classList.add("waking");
@@ -980,7 +1018,7 @@ function requestFilmSkip() {
 function enterFilm(phase="") {
   paused = false;
   clearControls();
-  inputs = {};
+  inputs = {};remoteInputAt.clear();
   closePanel();
   lastFrame = performance.now();
   canvas.classList.remove("waking");
@@ -1028,6 +1066,8 @@ function beginPostscript(){
 }
 $("postscript").onclick=()=>{if(hosting())beginPostscript();};
 function end() {
+  if(game?.hospital)silenceEffects();
+  questUI.close();questTracker.reset();
   teamUI.close();
   if (game.result === "abandoned") stopFilm();
   clearControls();
@@ -1041,9 +1081,9 @@ function end() {
   const [title, story] = ending(game);
   let outcome = escaped ? (spectating() && !game.players[me]?.escaped ? "ทีมหนีออกไปได้ · คุณหมดชีวิต" : title) : game.lossReason==="lives" ? (lobby ? "ทุกคนหมดชีวิตแล้ว" : "ชีวิตหมดแล้ว") : "ประตูล็อกแล้ว";
   let detail = (escaped ? "เหลือเวลา " + clock(Math.ceil(game.seconds)) : mission(game).title) +
-    " · บันทึก " + noteCount(game) + "/" + notes.length + " · ถูกจับ " + hunters(game).reduce((n,g)=>n+(g.catches||0),0) + " ครั้ง";
+    " · บันทึก " + noteProgress() + " · ถูกจับ " + hunters(game).reduce((n,g)=>n+(g.catches||0),0) + " ครั้ง";
   $("epilogue").textContent = hunting() || game.result === "abandoned" ? "" : escaped ? story :
-    game.dorm ? (game.dorm.done.includes("report") ? "พยาบาลรับเทปแล้ว แต่ไม่มีใครออกมาทันก่อนประตูหอจะปิด" :
+    game.hospital ? "วิทยุดับลง นาฬิกากลับไปที่ 03:33 และมีชื่อคุณเพิ่มในสมุดเวร" : game.dorm ? (game.dorm.done.includes("report") ? "พยาบาลรับเทปแล้ว แต่ไม่มีใครออกมาทันก่อนประตูหอจะปิด" :
       "หอพักจะถูกรื้อในตอนเช้า หลักฐานของเมย์กับแม่ยังติดอยู่ข้างใน") :
     "โซ่คล้องประตูดังขึ้นอีกครั้ง เสียงปลายสายกระซิบว่า “พรุ่งนี้ ตอนตีสามสามสิบสาม ลองใหม่นะ”";
   if (hunting()) {
@@ -1115,6 +1155,8 @@ $("watchNext").onclick=()=>switchSpectator(1);
 function pause() {
   if (!active()) return;
   liveMinimap.hide();
+  if(game?.hospital)stopHospitalSounds();
+  questUI.close();
   paused = true;
   readLines(0, true);
   clearControls();
@@ -1122,7 +1164,7 @@ function pause() {
   $("pauseHelp").textContent = lobby
     ? "เวลายังเดินอยู่" + (hosting() ? " · ถ้าคุณออก ห้องจะปิด" : "")
     : "หยุดชั่วคราว";
-  if(!spectating()||view.spectateSlot!=null)updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,true,spectating()?null:sendArchivePing);
+  if(!spectating()||view.spectateSlot!=null)updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,true,spectating()?null:sendArchivePing,questTracker.selected);
   dialog("paused", false);
 }
 function resume() {
@@ -1132,13 +1174,24 @@ function resume() {
 }
 $("map").onclick = $("pause").onclick = pause;
 $("resume").onclick = resume;
+$("warpRoom").onclick=()=>{
+  const button=$("warpRoom"),floor=Number(button.dataset.floor);
+  const items=hospitalPlans[floor].rooms.map(r=>({key:r.code,name:r.code+" · "+(r.display??r.name)}));
+  chooseFrom(button,hospitalLevelName(floor),items,button.value,key=>{
+    button.value=key;button.textContent=items.find(q=>q.key===key).name;
+  });
+};
+$("warpNow").onclick=()=>{
+  if(!paused||!game?.hospital||!hunting()||actor().type!=="blackout"||!$("warpRoom").value)return;
+  use="warp:"+$("warpRoom").value;resume();
+};
 
 let monitorUnlockPending=false;
 function unlockMonitorPointer(){
   if(document.pointerLockElement===canvas){monitorUnlockPending=true;document.exitPointerLock?.();}
 }
 function lock() {
-  if (!monitoring() && !spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
+  if (!questUI.open && !monitoring() && !spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
     try {
       canvas.requestPointerLock()?.catch(() => notice("ลากเมาส์เพื่อหมุนกล้อง"));
     } catch {
@@ -1147,7 +1200,7 @@ function lock() {
   }
 }
 function rotate(x, y) {
-  if ((immobilised()&&!waitingToHunt(actor())) || monitoring()) return;
+  if (questUI.open||(immobilised()&&!waitingToHunt(actor())) || monitoring()) return;
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
@@ -1169,8 +1222,29 @@ function useWard() {
   if (wardCount(p)) ward = belt.selectedWard(p)?.id ?? true;
   else notice("ยันต์หมดแล้ว", 1300);
 }
+function selectLift(floor){
+  $("liftMenu").hidden=true;
+  const access=hospitalTravel(game,actor());
+  if(floor&&floor!==actor().floor&&access?.kind==="lift"&&(!access.destination||access.destination===floor))use="lift:"+floor;
+  lock();
+}
+$("liftCancel").onclick=()=>selectLift(null);
+function openLift(){
+  clearControls();unlockMonitorPointer();
+  $("liftMenu").hidden=false;
+  const destination=hospitalTravel(game,actor())?.destination;
+  $("liftFloors").replaceChildren(...levels.map((floor,i)=>{
+    const el=document.createElement("button");
+    el.textContent=(i+1)+" · "+hospitalLevelName(floor);
+    el.disabled=floor===actor().floor||!!destination&&destination!==floor;
+    el.onclick=()=>selectLift(floor);
+    return el;
+  }));
+}
 function useItem() {
-  if (!active() || spectating() || downed() || immobilised()) return;
+  if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
+  if(actor().transit||actor().hospitalHide&&actor().hospitalHide.phase!=="hidden")return;
+  if(game.hospital&&(hunting()?ghostInteraction(localWorld(),actor()):actionAt(game,actor()))?.kind==="lift")return openLift();
   if(hunting()){const a=ghostInteraction(localWorld(),{...actor(),yaw:nextControlAim().yaw+Math.PI,pitch:nextControlAim().pitch});if(a){if(!["locked","busy"].includes(a.kind))use=true;}else requestAttack();return;}
   if (monitoring()) {
     use = true;
@@ -1223,12 +1297,15 @@ function stopLook() {
   releaseCapture(id);
 }
 function clearControls() {
+  questUI.stopHold();
+  $("liftMenu").hidden=true;
   keys.clear();
   use = ward = skill = drop = channel = attack = perk = decoy = false;
   stopLook();
   stopMovement();
 }
 window.addEventListener("wheel", (e) => {
+  if(questUI.open)return;
   if(active() && spectating() && !e.ctrlKey && !e.metaKey && e.deltaY){
     view.spectateZoom=clamp(view.spectateZoom+Math.sign(e.deltaY)*.25,1.45,3.3);return;
   }
@@ -1237,6 +1314,12 @@ window.addEventListener("wheel", (e) => {
 });
 window.addEventListener("keydown", (e) => {
   if(active()&&work.keyboard(e)){e.preventDefault();return;}
+  if(questUI.open&&questUI.key(e))return;
+  if(!$("liftMenu").hidden){
+    if(!e.repeat&&/^Digit[1-4]$/.test(e.code))selectLift(levels[Number(e.code.at(-1))-1]);
+    if(e.code==="Escape")selectLift(null);
+    return;
+  }
   if(teamUI.open){if(e.code==="Escape"||e.code==="KeyT")teamUI.close();return;}
   if(teamUI.calloutOpen&&e.code==="Escape"){teamUI.quickClose();return;}
   if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {teamUI.toggle();return;}
@@ -1285,7 +1368,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyF" && !hunting()) toggle();
   if (e.code === "Escape" || e.code === "KeyP") pause();
 });
-window.addEventListener("keyup", (e) => keys.delete(e.code));
+window.addEventListener("keyup", (e) => {keys.delete(e.code);questUI.keyUp(e);});
 window.addEventListener("blur", () => {
   clearControls();
   if (!lobby) pause();
@@ -1297,7 +1380,7 @@ document.addEventListener("pointerlockchange", () => {
     return;
   }
   if(monitorUnlockPending){monitorUnlockPending=false;return;}
-  if (active() && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
+  if (active() && !questUI.open && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
   if (active() && !deadHunter() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
@@ -1325,7 +1408,7 @@ function joystick(e) {
   pad.firstElementChild.style.transform = "translate(" + thumbX + "px," + thumbY + "px)";
 }
 canvas.onpointerdown = (e) => {
-  if (!active() || monitoring() || deadHunter()) return;
+  if (questUI.open || !active() || monitoring() || deadHunter()) return;
   unlock();
   if (e.pointerType === "mouse" && !spectating()) lock();
   if (touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !movementInterrupted()) {
@@ -1424,7 +1507,7 @@ function checkEvents() {
     if(freshClues.length)captions.add(...freshClues.map(clue=>({text:clueText(game,clue)})));
     const changed = page >= 0 || taken !== events.fuses || found !== events.found ||
       game.installed !== events.installed || water !== events.water || game.stage !== events.stage || game.mistakes !== events.mistakes;
-    const lines = game.dorm ? game.dorm.done.slice(events.dormCount||0).map(id=>({text:record(game,id)})) : changed ? storyEvents(game, events) : [];
+    const lines = game.hospital?game.hospital.log.slice(events.caseCount||0).map(([c,i])=>({text:caseChapter(game.hospital,c)[i].line})):game.dorm ? game.dorm.done.slice(events.dormCount||0).map(id=>({text:record(game,id)})) : changed ? storyEvents(game, events) : [];
     if(game.dorm){
       game.notes.forEach((read,i)=>{if(read&&!events.notes[i])lines.push(say("เมย์",pages[i][1]));});
       if(game.dorm.done.includes("unlock")&&!events.unlocked){sound("bell");sound("power");}
@@ -1463,10 +1546,10 @@ function checkEvents() {
     if (p.hidden) {
       view.yaw = p.hideYaw??Math.PI;
       view.pitch = 0;
-      notice(p.hidden>=1000?"อยู่นิ่ง ๆ ใต้เตียง · ดูฝีเท้าก่อนออก":"ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
+      notice(game.hospital?"ซ่อนตัวแล้ว · ระวังผีมาค้นหา":p.hidden>=1000?"อยู่นิ่ง ๆ ใต้เตียง · ดูฝีเท้าก่อนออก":"ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
     } else if (p.ejections > events.ejections) {
-      notice(game.dorm?"คุณถูกไล่ออกจากที่ซ่อน!":"ผีตู้ผลักคุณออกมาแล้ว!");
-    } else notice(events.hidden>=1000?"ออกจากใต้เตียงแล้ว":"ออกจากตู้แล้ว");
+      notice((game.hospital||game.dorm)?"คุณถูกไล่ออกจากที่ซ่อน!":"ผีตู้ผลักคุณออกมาแล้ว!");
+    } else notice(game.hospital?"ออกจากที่ซ่อนแล้ว":events.hidden>=1000?"ออกจากใต้เตียงแล้ว":"ออกจากตู้แล้ว");
   } else if (scare && !events.scare) {
     // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
@@ -1478,10 +1561,12 @@ function checkEvents() {
     notice("ถูกไฟฉายส่อง! รอให้แสงหลุดหรือแบตหมด");
   } else if (g.stun > events.stun) {
     notice(ghost ? "ถูกสตัน!" : "ผีถูกสตันแล้ว");
+  } else if(game.hospital&&game.mistakes>events.mistakes){
+    notice("ผิดลำดับ · เริ่มเรียกใหม่ตามคิวในสมุด");sound("locked");
   } else if (taken > events.fuses) {
     if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังยันต์และ รปภ.");
     else notice(taken === 1 ? "มันตื่นแล้ว! หนีหรือใช้ยันต์และสกิล รปภ." :
-      taken === FUSE_TOTAL ? "ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก" : "เก็บฟิวส์ได้อีกชิ้น");
+      taken === FUSE_TOTAL ? (game.hospital?"ครบแล้ว ไปห้องไฟ B1":"ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก") : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
     if (ghost) notice("คนทำภารกิจคืบหน้า");
   } else if(game.dorm&&game.installed>events.installed){
@@ -1501,12 +1586,22 @@ function checkEvents() {
   }
   let lastStep;
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
+  const routeStatus=game.hospital&&!ghost?hospitalRouteStatus(game.hospital):[];
+  if(game.hospital&&!ghost){
+    const h=game.hospital;
+    if(hospitalCaseComplete(h)&&events.caseCount!==h.log.length)notice("คดีครบแล้ว · เลือกทางหนีได้ทั้ง 4 ทาง",3800);
+    const routeNotice=hospitalRouteNotice(events.routeStatus,routeStatus);
+    if(routeNotice)notice(routeNotice,3800);
+  }
+  const transit=self.transit?.kind;
+  if(transit&&!events.transit){clearControls();if(game.hospital&&transit==="lift"){stopHospitalSounds();hospitalSound("liftStart",{gain:.48,at:[0,0,-1.5]});}else sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
+  if(events.transit&&!transit){view.pitch=0;view.yaw=events.arrivalYaw;if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else sound("doorOpen");}
   const completion=ghost?questCompletionNotices(game).at(-1):null;
   if(completion&&completion.seq>(events.completionSeq||0)){
     events.completionSeq=completion.seq;
     notice("ทำภารกิจสำเร็จ · "+questCompletionFloor(completion.floor)+" · ดูจุดที่ทำเสร็จ",3000);
   }
-  events = { completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  events = { routeStatus,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
@@ -1534,13 +1629,24 @@ function ghostHearingHUD(game){
     heardSound(cue.kind,cue.level,directionFor(cue.bearing,view.yaw).pan);
   }
 }
+function noteProgress(){
+  return game.hospital?game.hospital.log.length+"/"+caseTotal(game.hospital):noteCount(game)+"/"+notes.length;
+}
 function refreshHUD() {
   const game=localWorld();
   const life=syncHunterLife(ownHunter(),$("hud"),$("ghostLife"),$("ghostRespawn"),game?.partner,$("allyGhostLife"));
+  questUI.update(game.hospital&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null);
+  const overviewEnabled=!!(game.hospital&&!hunting()&&!spectating()&&!finished);
+  const trackerNow=performance.now();
+  if(overviewEnabled!==lastTrackerEnabled||trackerNow-lastTrackerAt>=160){
+    lastTrackerEnabled=overviewEnabled;lastTrackerAt=trackerNow;
+    questTracker.update(overviewEnabled?hospitalQuestOverview(game):[],overviewEnabled,overviewEnabled?actor():null);
+  }
   const alertEnabled=!paused&&!playing()&&!finished&&!spectating();
   const alert=nearGhostSignal(game,actor(),nearWarningActive,alertEnabled);
   const instinct=alertEnabled&&!hunting()&&actor()?.instinctTime>0;
   const visible=alert.active||instinct;
+  $("questDanger").hidden=!visible;
   $("nearGhost").hidden=!visible;
   $("nearGhost").textContent=alert.active?"ผีอยู่ใกล้ๆ !!":"สัญชาตญาณ · ผีอยู่ใกล้";
   if(visible&&!nearWarningActive)sound("nearGhost");
@@ -1553,12 +1659,12 @@ function refreshHUD() {
   work.update(game,game.dorm&&!spectating()&&!hunting()&&!downed()?actor():null);
   syncPerspectiveButton();
   ghostHearingHUD(game);
-  if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing);
+  if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing,questTracker.selected);
   $("carrierStatus").textContent="";
   if(!hunting())$("perkAction").hidden=true;
   teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing());
   if (performance.now() > noticeUntil) $("notice").textContent = "";
-  $("pages").textContent = noteCount(game) + "/" + notes.length;
+  $("pages").textContent = noteProgress();
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
   if(hunting()&&life.dead){liveMinimap.hide();
@@ -1573,17 +1679,23 @@ function refreshHUD() {
   }
   if(spectating()){
     liveMinimap.hide();
-    $("objective").textContent=game.dorm&&game.players[me]?.escaped?"คุณหนีออกมาได้แล้ว":"หมดชีวิตแล้ว";
-    $("goal").textContent=game.dorm&&game.players[me]?.escaped?"รอเพื่อนหนีออกมา · กำลังรับชมเพื่อน":"กำลังรับชมเพื่อน";
-    $("place").textContent=view.spectateSlot==null?"": "ดูเพื่อน · ชั้น "+game.players[view.spectateSlot].floor;
+    $("objective").textContent=(game.dorm||game.hospital)&&game.players[me]?.escaped?"คุณหนีออกมาได้แล้ว":"หมดชีวิตแล้ว";
+    $("goal").textContent=(game.dorm||game.hospital)&&game.players[me]?.escaped?"รอเพื่อนหนีออกมา · กำลังรับชมเพื่อน":"กำลังรับชมเพื่อน";
+    $("place").textContent=view.spectateSlot==null?"": "ดูเพื่อน · "+mapLevelName(game,game.players[view.spectateSlot].floor);
     $("watchTeam").textContent="รอด "+livingCount(game)+" คน"+(game.botMode==="free"&&Object.values(game.players).every(p=>p.eliminated||p.bot)?" · บอทเล่นอิสระ":"");
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=0;
     return;
   }
-  const self = actor(), task = game.dorm?trackedMission(game,self):mission(game,self);
+  const self=actor(),baseTask=game.dorm?trackedMission(game,self):mission(game,self);
+  let task=baseTask;
+  if(game.hospital&&!hunting()){
+    const selected=hospitalQuestOverview(game).find(q=>q.id===questTracker.selected&&["open","working"].includes(q.status));
+    task=selected?{title:selected.title,hint:hospitalLevelName(selected.floor)+" · "+hospitalStationLabel(selected),id:selected.id,target:selected}:
+      {...baseTask,id:hospitalTaskId(game,baseTask.target)};
+  }
   const live = watching(self);
-  liveMinimap.update(game,self,task,aimForControls().yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!teamUI.open);
+  liveMinimap.update(game,self,task,aimForControls().yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!self?.transit&&!questUI.open&&!teamUI.open);
   if ($("monitor").hidden === live) {clearControls();if(live)unlockMonitorPointer();}
   $("monitor").hidden = !live;
   $("hud").classList.toggle("monitoring", live);
@@ -1596,7 +1708,7 @@ function refreshHUD() {
     $("prevFeed").hidden=$("nextFeed").hidden=archive;
     $("archivePause").hidden=$("archiveRestart").hidden=$("archiveCaption").hidden=!archive;
     $("feedMode").textContent=archive?"ARCHIVE":"LIVE";
-    const feedList=game.dorm?cameras:feeds,feed=feedList[self.camera];
+    const feedList=game.hospital?hospitalFeeds:game.dorm?cameras:feeds,feed=feedList[self.camera];
     if(recording){
       $("feedName").textContent="ภาพย้อนหลัง · 03:33";
       $("feedCount").textContent=(recording.index+1)+"/3 · "+Math.ceil(Math.max(0,ARCHIVE_DURATION-recording.time))+" วิ";
@@ -1605,22 +1717,29 @@ function refreshHUD() {
       if(recording.pressed&&archiveCue!==recording.index){sound("bell");archiveCue=recording.index;}
       if(!recording.pressed&&archiveCue===recording.index)archiveCue=-1;
     }else if(feed){
-      archiveCue=-1;$("feedName").textContent="ชั้น "+feed.floor+" · "+feed.name;
+      archiveCue=-1;$("feedName").textContent=mapLevelName(game,feed.floor)+" · "+feed.name;
       $("feedCount").textContent="CAM 0"+(self.camera+1)+" / "+feedList.length;
     }else{
       $("feedName").textContent="กำลังกลับกล้องสด";$("feedCount").textContent="";
     }
-    $("feedWarning").textContent=hunters(game).some(q=>swinging(q)&&q.victim===String(me))?"ผีกำลังจับคุณ!":game.dorm?"ตัวคุณยังอยู่ห้อง CCTV ชั้น 1":"ตัวคุณยังอยู่ที่ห้อง 210";
+    $("feedWarning").textContent=hunters(game).some(q=>swinging(q)&&q.victim===String(me))?"ผีกำลังจับคุณ!":game.hospital?"ห้อง CCTV · เหลือ "+Math.ceil(self.monitorTime)+" วิ":game.dorm?"ตัวคุณยังอยู่ห้อง CCTV ชั้น 1":"ตัวคุณยังอยู่ที่ห้อง 210";
     return;
   }
   archiveCue=-1;
-  $("place").textContent = stairLabel(self) || levelName(self.floor) + " · " + locationLabel(self);
+  $("place").textContent = stairLabel(self) || mapLevelName(game,self.floor) + " · " + locationLabel(self);
+  if(!$("liftMenu").hidden&&hospitalTravel(game,self)?.kind!=="lift")$("liftMenu").hidden=true;
+  $("hud").classList.toggle("transit",!!self.transit);
+  if(self.transit){
+    $("prompt").textContent=({stairs:"บันได",ramp:"ทางลาด",lift:"ลิฟต์",vent:"มุดท่อ"})[self.transit.kind]+" → "+self.transit.name;
+    $("threat").textContent="";
+    return;
+  }
   const isDown=downed();
   if(isDown&&!$("hud").classList.contains("downed"))clearControls();
   $("hud").classList.toggle("downed",isDown);
   const posture=$("crouch");posture.hidden=isDown||hiding()||monitoring()||spectating();posture.disabled=!!immobilised();posture.setAttribute("aria-pressed",String(view.crouch));posture.setAttribute("aria-label",view.crouch?"ยืน · X":"ย่อง · X");
   $("hud").classList.toggle("immobile", !!immobilised());
-  $("skill").hidden = !!self.hidden || !!skillOf(self).passive;
+  $("skill").hidden = !!self.hidden || !!self.hospitalHide || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
     (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
 
@@ -1658,7 +1777,7 @@ function refreshHUD() {
   if (hunting()) {
     const interaction=ghostInteraction(game,{...g,yaw:aimForControls().yaw+Math.PI,pitch:aimForControls().pitch});
     const interactButton=$("ghostInteract");interactButton.hidden=!interaction;
-    if(interaction){interactButton.disabled=["locked","busy"].includes(interaction.kind);interactButton.querySelector("span").textContent=["roomDoor","roomLight"].includes(interaction.kind)?interaction.verb:interaction.kind==="doorForce"?"พัง":interaction.kind==="ghostWardrobe"?"ค้น":interaction.kind==="busy"?"รอ":"ล็อก";interactButton.setAttribute("aria-label",interaction.text);}
+    if(interaction){interactButton.disabled=["locked","busy"].includes(interaction.kind);interactButton.querySelector("span").textContent=interaction.verb?interaction.verb:interaction.kind==="doorForce"?"พัง":interaction.kind==="ghostWardrobe"?"ค้น":interaction.kind==="busy"?"รอ":"ล็อก";interactButton.setAttribute("aria-label",interaction.text);}
     $("use").hidden = true;
     const button=$("attack");
     button.hidden=false;
@@ -1671,7 +1790,7 @@ function refreshHUD() {
     button.querySelector(".attackRange").textContent=reach+" ม."+(targetHit?" ✓":"");
     button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
-    $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"") ;
+    $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":game.hospital&&g.type==="blackout"?g.warpWait>0?"วาร์ป "+Math.ceil(g.warpWait)+" วิ":"M เลือกห้องวาร์ป":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"") ;
     $("prompt").textContent = status || (interaction?.text||stairHint(game,g));
     $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;
@@ -1688,7 +1807,7 @@ function refreshHUD() {
     $("use").classList.remove("ready");
     return;
   }
-  const short=game.dorm?task:compactMission(game,p,task);
+  const short=game.dorm||game.hospital?task:compactMission(game,p,task);
   $("objective").textContent = short.title;
   $("goal").textContent = short.hint+(game.rescuePilot&&downCount(p)>=RESCUE_RULES.maxDowns?" · ล้มอีกครั้งหมดชีวิต":"");
   if(p.adrenalinePending){
@@ -1697,14 +1816,27 @@ function refreshHUD() {
   }else if(p.teamspiritTime>0){
     $("goal").textContent+=" · แรงใจเพื่อน +15% "+Math.ceil(p.teamspiritTime)+" วิ";
   }
-  const wanted=({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
+  const wanted=game.hospital?"fuse":({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
   $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";
   if(game.dorm)$("carrierStatus").textContent=chapter(game)+" · ไฟ "+game.installed+"/6 · ฟิวส์ "+game.dorm.spares;
-  $("hud").classList.toggle("hiding", !!p.hidden);
-  $("slats").hidden = !p.hidden;
-  $("slats").classList.toggle("underBed",p.hidden>=1000);
-  $("belt").hidden = $("torch").hidden = !!p.hidden;
+  if(game.hospital){
+    const route=hospitalActiveExit(game.hospital);
+    if(route)$("carrierStatus").textContent=route.title+" · "+(route.phase==="ready"?"พร้อมหนี":"รอ "+route.wait+" วิ");
+    else if(hospitalCaseComplete(game.hospital))$("carrierStatus").textContent="4 ทางหนี · ดูสมุด M";
+  }
+  $("hud").classList.toggle("hiding", !!p.hidden||!!p.hospitalHide);
+  $("use").disabled=false;
+  $("slats").hidden = !p.hidden || !!p.hospitalHide;
+  $("slats").classList.toggle("underBed",!game.hospital&&p.hidden>=1000);
+  $("belt").hidden = $("torch").hidden = !!p.hidden||!!p.hospitalHide;
+  if(p.hospitalHide&&p.hospitalHide.phase!=="hidden"){
+    const enter=p.hospitalHide.phase==="enter";
+    $("threat").textContent=enter?"กำลังซ่อนตัว · ยังหลบการโจมตีไม่ได้":"กำลังออกจากที่ซ่อน";
+    $("prompt").textContent=enter?"รอซ่อนตัวให้เสร็จ":"รอออกจากที่ซ่อน";
+    $("use").textContent="รอสักครู่";$("use").classList.remove("ready");$("use").disabled=true;
+    return;
+  }
   if (p.hidden) {
     const remaining = p.quiet - p.hideTime;
     const scare = closetThreat(p);
@@ -1713,9 +1845,10 @@ function refreshHUD() {
       g.search?.phase === "leave" && !g.stun ? "ผีกำลังเดินออกไป" : "ผีอยู่ใกล้ตู้";
     $("threat").textContent = p.hidden>=1000?(scare?"รีบออกจากใต้เตียง!":"ซ่อนใต้เตียง · อีก "+Math.ceil(remaining)+" วิ"):scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
       clue + " · อีก " + Math.ceil(remaining) + " วิผีตู้จะมา";
-    $("prompt").textContent = game.dorm?(touch?"แตะ “ออก”":"[ E ]  ออกจากที่ซ่อน"):touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
+    if(game.hospital)$("threat").textContent="ซ่อนอยู่ · เหลือ "+Math.max(0,Math.ceil(remaining+HIDE.grace))+" วิ";
+    $("prompt").textContent = (game.hospital||game.dorm)?(touch?"แตะเพื่อออกจากที่ซ่อน":"[ E ]  ออกจากที่ซ่อน"):touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
     $("use").textContent = actionButtonLabel(game, action);
-    $("use").classList.add("ready");
+    $("use").disabled=false;$("use").classList.add("ready");
     return;
   }
   const torch=$("torch"),hasLight=carrying(p,"light"), charged=usableLight(p);
@@ -1729,7 +1862,7 @@ function refreshHUD() {
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = hunters(game).some(q=>swinging(q)&&q.victim===String(me)) ? "หลบการโจมตี!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
-    (revealed(game,p,g) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
+    (revealed(game,p,g) ? "ผี " + mapLevelName(game,g.floor) + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
     danger && distance(g,p)<6 && g.type==="warden"&&g.dash?.phase==="windup"?"ระวัง! ผีกำลังพุ่ง":
     "");
   const label = touch ? "" : "[ E ]  ";
@@ -1774,6 +1907,12 @@ function localImpactFrame(now){
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
   if(game.result&&localImpactFrame(now))return;
+  if(view.boardingAt!=null){
+    view.hospitalBoarding=clamp((now-view.boardingAt)/6000,0,1);
+    hospitalBoardingAudio(view.hospitalBoarding,view.hospitalSounds,hospitalSound);
+    if(view.hospitalBoarding>=1){view.boardingAt=null;view.hospitalBoarding=null;return end();}
+    return;
+  }
   const priorRespawn=ownHunter()?.respawnSeq??0,priorDead=deadHunter();
   if (priorDead) {clearControls();}
   else if ((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor())))) {
@@ -1784,9 +1923,12 @@ function update(now, dt) {
     view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()||view.perspective===FREE_ORBIT?-1:-1.24, (spectating()||view.perspective===FREE_ORBIT) ? .55 : 1.24);
   }
   if (hiding()) {
+    const shelter=game.players[me]?.hospitalHide;
+    if(shelter){view.yaw=shelter.yaw;view.pitch=0;view.light=false;}else {
     const center=actor().hideYaw??Math.PI;
     view.yaw = clamp(view.yaw, center - 0.8, center + 0.8);
     view.pitch = clamp(view.pitch, -0.35, 0.35);
+    }
   }
   const axes=motionAxes();
   const aim=aimForControls(aimingWhileMoving(axes));
@@ -1799,8 +1941,10 @@ function update(now, dt) {
     crouch:view.crouch,run: !view.crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
+  if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
   if (hosting()) {
+    if(game.hospital&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
     if(dt>0)workInput=null;
@@ -1844,14 +1988,17 @@ function update(now, dt) {
   if(confirmed&&confirmed.seq!==view.impactSeq){
     view.impactSeq=confirmed.seq;view.impact={cue:confirmed,at:now};
     $("hud").classList.add("localImpact");$("impactShade").hidden=false;
-    clearControls();teamUI.close();sound("closet");
+    clearControls();teamUI.close();questUI.close();sound("closet");
     if(game.result)sound("caught");
   }
   if (game.result === "abandoned") return end();
   if (game.result) {
     if(localImpactFrame(now))return;
     teamUI.close();syncSpectator();
-    if(game.practice)return end();
+    if(game.hospital&&game.result==="won"&&game.hospital.escapedRoute===3&&game.players[game.hospital.escapedBy]){
+      clearControls();questUI.close();silenceEffects();$("hud").hidden=true;view.boardingAt=now;view.hospitalBoarding=0;hospitalBoardingAudio(0,view.hospitalSounds,hospitalSound);return;
+    }
+    if(game.practice||game.hospital)return end();
     enterFilm();
     if (game.result === "won") sound("doorOpen");
     return;
@@ -1860,6 +2007,7 @@ function update(now, dt) {
   readLines(dt,paused||spectating()||archiveWatching(actor())||!!actor()?.work);
   if(spectating()){ambience(now,false,false,0);return;}
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting()?Math.max(...hunters(game).map(q=>q.active&&!q.delay&&!q.stun&&!isCloaked(q)?clamp(1-distance(game.players[me],q)/7,0,1):0)):0;
+  if(game.hospital)hospitalAudio(game,actor(),view.yaw,now,view.hospitalSounds,hospitalSound,{enabled:!paused});
   const moving = (actor().motion || 0) > 0.1;
   ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power && !actor().running), actor().running, danger);
 }
@@ -1917,11 +2065,15 @@ function frame(now) {
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;
   if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;
+  const questCamera=questUI.camera;
+  const feedsForMap=game?.hospital?hospitalFeeds:feeds;
+  const renderGame=questUI.open&&questCamera!=null&&feedsForMap[questCamera]&&game?.players[me]?
+    {...game,players:{...game.players,[me]:{...game.players[me],camera:questCamera,monitorTime:1}}}:game;
   const profile=!!dormQA&&!!game?.dorm;
   if(profile)scene.profileStart();
   const cpuStart=profile?performance.now():0;
   const film=shot()||localImpactFrame(now);
-  const rendered=scene.render(now,game,me,view,film);
+  const rendered=scene.render(now,renderGame,me,view,film);
   if(rendered)$("loading").hidden=true;
   if(profile){
     const at=performance.now(),stats=scene.profileEnd(),p=actor();

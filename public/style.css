@@ -2195,7 +2195,7 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #records .guideTask{display:block;text-align:left;width:100%;margin-bottom:5px}
 #plan .dormLabel.roomNumber{font-size:14px}
 #plan .dormLabel{font-size:10.5px;paint-order:stroke;stroke:#081214;stroke-width:1.8px}
-#floorTabs:not([hidden]) + #plan{max-height:clamp(144px,40vmin,375px)}
+#floorTabs:not([hidden]) ~ #plan{max-height:clamp(144px,40vmin,375px)}
 #dormWork{
   pointer-events:auto;position:absolute;inset:0;z-index:32;
   display:grid;place-items:center;container-type:size;background:radial-gradient(#040d0e38,#02090788);
@@ -2246,7 +2246,7 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #workWarning.danger{color:#ff9273;font-weight:bold}
 #hud:has(#dormWork:not([hidden])) > :not(#dormWork,#timer,#threat,#injury){visibility:hidden}
 @media(max-height:460px),(max-width:460px){
-  #floorTabs:not([hidden]) + #plan{max-height:max(115px,calc(97dvmin - 181px))}
+  #floorTabs:not([hidden]) ~ #plan{max-height:max(115px,calc(97dvmin - 181px))}
   #workDesk{padding:7px 14px}
   #workTrack{margin:5px 0}
   #workKeys button{padding:4px 12px}
@@ -2295,6 +2295,201 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #dormWork[data-type=circuit] #workKeys[data-count="4"] button:not(:last-child){font-size:1.4em}
 #dormWork[data-type=circuit] #workReadout{font-size:1.14em}
 #workKeys button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+/* Scenario picker and the second row of hospital seats */
+.mapPicker,.hospitalOptions {display:flex;align-items:center;justify-content:center;gap:6px;margin:5px 0}
+.mapPicker button,.hospitalOptions button {min-height:36px;font-size:clamp(13px,2.3vmin,17px);padding:5px 14px}
+.mapPicker button[aria-pressed=true],#soloPair[aria-pressed=true]{background:#1b3834;color:#d1fff1;border-color:#87cfbb}
+.mapPicker span {color:#f57668}
+.hospitalOptions{font-size:14px;color:#bedad4}
+.panel.lobby #roster.hospital{grid-template-rows:repeat(2,minmax(0,1fr))}
+.panel.lobby #roster.hospital .seat:nth-child(9){grid-row:1;grid-column:5}
+.panel.lobby #roster.hospital .seat:nth-child(10){grid-row:2;grid-column:5}
+.panel.lobby #roster.hospital .caption {background:linear-gradient(transparent,#070d0df2 40%);padding-top:8px;bottom:0}
+.panel.lobby #roster.hospital .seat.selectable::after{display:none}
+#hud.hospital #playerRoster:has(:nth-child(5)){display:grid;grid-template-columns:1fr 1fr}
+#hud.hospital #playerRoster:has(:nth-child(5)) .rosterPlayer{font-size:clamp(9px,1.65vmin,13px);padding:2px}
+#hud.transit #prompt{top:76%;background:#081615ea}
+#hud.transit :is(#dot,#use,#belt,#attack,#ghostInteract,#skill,#torch,#decoy,#crouch,#stick,#perkAction){visibility:hidden}
+#liftMenu{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:12px;pointer-events:auto;background:#060e10c9}
+#liftMenu b{color:#a6ded6;font-size:20px}
+#liftFloors{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#liftFloors button {padding:9px 16px;background:#132522;border:1px solid #73a796}
+#liftFloors button:disabled{opacity:.4}
+@media (max-height:540px),(max-width:540px){
+ .panel.lobby #roster.hospital{min-height:158px}
+ .panel.lobby:has(#roster.hospital) #room{overflow-y:auto;touch-action:pan-y}
+ .panel.lobby #roster.hospital .role,.panel.lobby #roster.hospital .seatNo{display:none}
+ .panel.lobby #roster.hospital .vacantLabel{font-size:10px}
+ .panel.lobby #roster.hospital .caption{font-size:10px;padding-top:0}
+ .mapPicker button,.hospitalOptions button{min-height:30px;padding:2px 6px}
+ .hospitalOptions{font-size:12px}
+}
+#hospitalLevels{display:flex;justify-content:center;align-items:center;gap:4px;margin-bottom:3px}
+#hospitalLevels button,#hospitalWarp button{font:inherit;color:#d6ebe6;padding:3px 8px;min-height:28px;background:#122627;border:1px solid #547570}
+#hospitalLevels button[aria-pressed=true]{background:#286253;color:#fff;border-color:#a3d5bf}
+#hospitalWarp{display:flex;gap:5px;margin-bottom:5px;flex-wrap:wrap;align-items:center}
+#hospitalWarp #warpRoom{max-width:92%;flex:1 1 auto}
+#paused:has(#hospitalLevels:not([hidden])) #plan{max-height:39vmin}
+#hud.hospital #controls{left:calc(var(--gutter) + 65px)}
+#hud.hospital #place{max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1100px){#hud.hospital #controls{display:none}}
+@media(max-height:510px){#hospitalLevels button{font-size:11px;min-height:21px;padding:1px 7px}#paused:has(#hospitalLevels:not([hidden])) #plan{max-height:33vmin}}
+
+
+/* Hospital network mode is independent of graphics quality and gameplay.
+   Keep one compact host toggle; dorm and guests retain the existing layout. */
+.panel.lobby #lobbyEconomy{flex:none;white-space:nowrap;min-width:clamp(72px,18vmin,118px);padding-inline:7px}
+.panel.lobby #lobbyEconomy[aria-pressed="true"]{color:#b9eac4;border-color:#74b98c;background:#173a29da}
+.panel.lobby #lobbyEconomy[hidden]{display:none!important}
+
+/* In-world task panel: the round clock, warnings and left-side world remain
+   visible. No full-screen overlay or native keyboard is introduced. */
+#questPanel{position:absolute;z-index:12;right:var(--gutter);top:calc(var(--top) + 56px);width:min(340px,43%);
+ max-height:calc(100% - var(--top) - var(--bottom) - 62px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ pointer-events:auto;touch-action:pan-y;box-sizing:border-box;padding:clamp(8px,1.7vmin,14px);border:1px solid #628b82;border-radius:10px;
+ background:linear-gradient(135deg,#172d2cf5,#091313f5);box-shadow:0 6px 22px #0009;text-shadow:none;color:#e8f3ec;
+ font-size:clamp(11px,2.4vmin,15px);display:grid;gap:7px;}
+#questPanel[hidden]{display:none!important}
+#questPanel button{font:inherit;min-height:38px;padding:6px 8px;line-height:1.2;white-space:normal;text-align:left;touch-action:manipulation}
+#questPanel .questHeader{position:static;display:flex;align-items:center;gap:6px;letter-spacing:normal;font:inherit;text-shadow:none}
+#questKind{font-size:.76em;color:#b7d9ce;letter-spacing:.05em}
+#questTitle{margin:0;font-size:clamp(14px,3vmin,20px);line-height:1.25;color:#fff;overflow-wrap:anywhere}
+#questPanel .questHeader>div{min-width:0;flex:1}
+#questPanel #questCancel{min-width:62px;text-align:center;border-color:#a7866e;color:#ffdbb6;background:#2e201a}
+#questPanel p{margin:0;overflow-wrap:anywhere;line-height:1.4}
+#questClue{padding:6px 8px;border-left:3px solid #e8c86d;background:#dfc46918;color:#ffdc91}
+#questPrompt{color:#edf5ee;font-weight:600}
+#questProgress{display:grid;grid-template-columns:auto minmax(50px,1fr) auto;gap:7px;align-items:center;color:#c0d6cf;font-variant-numeric:tabular-nums;font-size:.87em}
+#questMeter{appearance:none;width:100%;height:7px;accent-color:#91ceaa;background:#364d48;border:none;border-radius:4px;overflow:hidden}
+#questMeter::-webkit-progress-bar{background:#364d48}
+#questMeter::-webkit-progress-value{background:#91ceaa}
+#questMeter::-moz-progress-bar{background:#91ceaa}
+#questChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#questChoices .questChoice{display:flex;align-items:center;gap:5px;border:1px solid #5e817c;background:#1d3935;color:#f4fff8;overflow-wrap:anywhere;min-width:0}
+#questChoices .questChoice:disabled{opacity:.56;cursor:wait}
+#questChoices .questChoice:focus-visible,#questPanel #questCancel:focus-visible{outline:2px solid #ffda90;outline-offset:-2px}
+.questOptionNumber{font:600 .8em var(--mono);color:#b1c7bc;flex:none}
+.questChoiceLabel{min-width:0}
+#questFeedback{color:#bdcbba;font-size:.87em;min-height:1.2em}
+#questPanel.questWaiting #questFeedback{color:#f2cc92}
+#questPanel[data-visual=keypad] #questChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#questPanel[data-visual=keypad] .questChoice{justify-content:center;text-align:center;font:700 clamp(15px,3vmin,22px) var(--mono)}
+#questPanel[data-visual=keypad] .questOptionNumber{display:none}
+.safeScreen{font:700 clamp(13px,2.8vmin,20px) var(--mono);letter-spacing:.15em;text-align:center;background:#09120e;color:#a4e6ac;padding:6px;border:2px solid #526759;border-radius:4px}
+.wireBoard{display:flex;align-items:center;gap:9px;font-size:.84em;color:#b8d2c7}
+.wireSocket{flex:none;min-width:70px;padding:8px;border:2px dashed #e7ce89;border-radius:7px;text-align:center;background:#554f292e;color:#ffe2a4}
+#questChoices .wireChoice{border-left:5px solid var(--wire);touch-action:none}
+.wireSymbol{color:var(--wire);font-size:1.3em}
+#questPanel .questPaper{background:#e2d8b9;color:#282518;border-left:4px solid #aa9368;padding:9px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#questVisual[hidden]{display:none}
+#questVisual{display:grid;gap:3px;justify-items:stretch}
+#questVisual>small{text-align:center;color:#b1cbbd}
+.questDial{align-self:center;justify-self:center;position:relative;width:clamp(58px,15vmin,96px);aspect-ratio:1;border:2px solid #849489;border-radius:50%;background:repeating-conic-gradient(#83988e 0deg 2deg,#112620 2deg 30deg);touch-action:none;color:#dfece2;display:grid;place-items:center}
+.questDial:before{content:"";position:absolute;inset:11%;background:#263f38;border-radius:50%}
+.questDial span{position:relative;font-size:.73em}
+.questDial i{position:absolute;inset:7%;border-radius:50%;transform:rotate(0deg)}
+.questDial i:after{content:"";display:block;width:3px;height:24%;background:#f6ce71;position:absolute;left:50%;top:0}
+.questChoice.dialSelected{outline:2px solid #f6ce71;outline-offset:-2px}
+.questCameraStatus,.questMachine{display:flex;justify-content:center;gap:8px;align-items:center;background:#091613;border:1px solid #5c756b;border-radius:5px;padding:6px;font:600 .85em var(--mono);color:#b6dacc}
+.questMachine i{width:12px;height:12px;border:1px solid #a9b4a6;border-radius:50%;background:#753631}
+.questMachine i.complete{background:#80bc94}
+#hud.questOpen :is(#stick,#dot,#use,#torch,#skill,#belt,#controls,#attack,#ghostInteract,#decoy,#crouch,#perkAction,#team,#teamPanel,#calloutMenu,#calloutWheel){visibility:hidden;pointer-events:none}
+#hud.questOpen #prompt{visibility:hidden}
+@media(max-height:450px),(max-width:450px){
+ #questPanel{top:calc(var(--top) + 49px);max-height:calc(100% - var(--top) - var(--bottom) - 48px);gap:5px;padding:8px;width:min(330px,44%)}
+ #questPanel button{min-height:34px;padding:4px 5px}
+}
+@media(max-width:550px) and (orientation:portrait){html:not(.turned) #questPanel{width:min(340px,calc(100% - 2 * var(--gutter)));top:auto;bottom:var(--bottom);max-height:55%;}}
+#questTrackHud{margin-top:3px;max-width:100%}
+#questTrackHud[hidden],#questOverviewTabs[hidden],#questOverview[hidden],#records[hidden]{display:none!important}
+#questTrackButton{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(31vw,270px);font-weight:600;font-size:clamp(10px,1.8vmin,13px);line-height:1.3;padding:3px 6px;min-height:25px;border-color:#628b82;color:#c5e7da;background:#102722e6;text-align:left}
+#questOverviewTabs{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:0 0 6px}
+#questOverviewTabs button{min-height:28px;padding:4px 8px;font-size:clamp(11px,2.1vmin,14px)}
+#questOverviewTabs button[aria-pressed=true]{background:#31564b;color:#e0f8e6;border-color:#91c9a9}
+#questSummary{flex:1;min-width:105px;font-size:clamp(10px,1.8vmin,13px);color:#d9e9de}
+#questOverview{display:grid;gap:4px;overflow:auto;overscroll-behavior:contain;max-height:min(42vmin,345px);padding-right:4px;touch-action:pan-y;scrollbar-width:thin}
+#questOverview .questTrackRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;text-align:left;min-height:46px;padding:6px;font-size:clamp(11px,2vmin,14px);background:#182d29;border-color:#45655b;color:#e6f5e9;line-height:1.3}
+.questTrackRow:disabled{opacity:.74}
+.questTrackRow strong,.questRowLocation,.questRowOwner{min-width:0;overflow-wrap:anywhere}
+.questTrackRow[aria-pressed=true]{border-color:#ffdd98!important;box-shadow:inset 3px 0 #ffdd98}
+.questRowStatus{color:#b9ddba;white-space:nowrap;font-size:.86em}
+.questTrackRow[data-status=working] .questRowStatus{color:#ffdc92}
+.questTrackRow[data-status=locked] .questRowStatus{color:#b7bbb9}
+.questTrackRow small{font-size:.83em;color:#b9cfc4}
+.questRowOwner{text-align:right}
+.questTrackRow progress{grid-column:1/-1;width:100%;height:4px;accent-color:#9aca9d}
+@media(max-height:560px),(max-width:560px){#questOverview{max-height:calc(98dvmin - 180px)}#questOverview .questTrackRow{padding:4px;min-height:38px}}
+#questChoices .questChoice{touch-action:pan-y;user-select:none}
+#questChoices .wireChoice{touch-action:none}
+#questChoices .questHeldChoice{background:#426f56;border-color:#b0ebbd;box-shadow:inset 0 0 0 1px #b0ebbd}
+#questPanel.questHeld #questMeter{accent-color:#c4ec9b}
+#questDanger{color:#ffb5a3;background:#3b1716;border-left:3px solid #ff655e;padding:4px;font-weight:700}
+#questDanger[hidden]{display:none}
+#questEvidence{position:absolute;top:10%;left:2%;width:53%;height:80%;pointer-events:none;z-index:11}
+#questEvidence[hidden]{display:none!important}
+#questEvidence span{position:absolute;left:var(--mark-x);top:var(--mark-y);transform:translate(-50%,-50%);border:1px dashed #ffd888;background:#10201ce0;color:#ffe1a3;padding:5px 9px;font-size:clamp(12px,2.6vmin,18px);white-space:nowrap;border-radius:4px}
+@media(max-height:450px),(max-width:450px){
+ #questPanel[data-visual=keypad]{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"head head" "danger danger" "prompt keys" "clue keys" "progress keys" "visual keys" "feedback feedback";align-content:start}
+ #questPanel[data-visual=keypad] .questHeader{grid-area:head}
+ #questPanel[data-visual=keypad] #questDanger{grid-area:danger}
+ #questPanel[data-visual=keypad] #questPrompt{grid-area:prompt}
+ #questPanel[data-visual=keypad] #questClue{grid-area:clue;padding:4px}
+ #questPanel[data-visual=keypad] #questProgress{grid-area:progress;grid-template-columns:auto 1fr;gap:3px}
+ #questPanel[data-visual=keypad] #questCountdown{grid-column:1/-1}
+ #questPanel[data-visual=keypad] #questVisual{grid-area:visual}
+ #questPanel[data-visual=keypad] #questChoices{grid-area:keys}
+ #questPanel[data-visual=keypad] #questFeedback{grid-area:feedback}
+ #questPanel[data-visual=keypad] .questChoice{min-height:30px;padding:3px}
+}
+
+#questOverview .questTrackHeading{font-size:clamp(11px,2.1vmin,15px);color:#cde9d6;margin:4px 0 1px;padding:3px 4px;border-bottom:1px solid #628b82}
+#questOverview .questTrackHeading[hidden]{display:none!important}
+
+.questArchiveEvidence{position:relative;min-height:64px;overflow:hidden;border:1px solid #73918a;border-radius:5px;background:repeating-linear-gradient(0deg,#14221e 0px,#0d1916 2px,#15241f 4px);color:#bfd3c8}
+.questArchiveEvidence small{position:absolute;left:4px;top:2px;font-size:.66em}
+.questArchiveEvidence span{position:absolute;transform:translate(-50%,-50%);max-width:95%;padding:3px 5px;border:1px dashed #ffd888;background:#203528;color:#ffe1a3;line-height:1.15;font-size:.82em;white-space:nowrap}
+
+/* Localized electrical mistake: a single brief panel edge spark; never
+   covers the world or moves the camera. Respect reduced motion. */
+#questPanel.questSpark{border-color:#f9bc6a;box-shadow:0 0 0 2px #ffce7870,0 6px 22px #0009}
+#questPanel.questSpark #questClue{background:#663a23;color:#ffe2ac}
+#questPanel.questSpark::after{content:"✦";position:absolute;right:18px;top:49%;color:#fff1c8;font-size:25px;pointer-events:none;animation:questSparkFade 280ms ease-out both}
+@keyframes questSparkFade{from{opacity:.85;transform:scale(.65)}to{opacity:0;transform:scale(1.2)}}
+@media(prefers-reduced-motion:reduce){#questPanel.questSpark::after{animation:none;opacity:.55;transform:none}}
+
+.questSafeMechanism{display:flex;align-items:center;justify-content:center;gap:9px;padding:7px;border:1px solid #72857b;border-radius:5px;background:#263a34;color:#e4efdc}
+.questSafeMechanism b{font-size:1.6em;color:#c6dec8;line-height:1}
+
+/* Hospital-only device panels: selection and work are distinct actions.
+   Dorm styles/inputs remain unchanged. */
+#questPanel[data-device] #questChoices .questDeviceChoice{position:relative;min-height:40px;justify-content:center;touch-action:manipulation}
+#questPanel[data-device=match] .questDeviceChoice{border-bottom:3px solid var(--wire,#76998c);border-left:3px solid var(--wire,#76998c)}
+#questPanel[data-device=drawer] .questDeviceChoice{border:2px solid #778c80;background:linear-gradient(#42524a,#263c35)}
+#questPanel[data-device=inspect] .questDeviceChoice{border-left:6px solid #c7b489;background:#3b4030}
+#questPanel[data-device=bell] .questDeviceChoice{border-radius:50%;min-height:47px;max-width:100%;aspect-ratio:1.65;background:#394c3e;border:2px solid #a1b69d;text-align:center}
+#questPanel[data-device=lever] .questDeviceChoice{border:2px solid #969481;background:#3c4134}
+#questPanel[data-device=switch] .questDeviceChoice::before{content:"◉";color:#d2d3aa;font-size:1.3em}
+#questPanel[data-device=camera] .questDeviceChoice{background:#152a29;border:1px solid #60958b}
+#questPanel[data-device=camera] .questDeviceChoice[aria-pressed=true]{outline:2px solid #f7cd72}
+#questPanel #questWorkAction,#questPanel #questDeviceConfirm{grid-column:1/-1;justify-content:center;text-align:center;background:#315948;border-color:#b5dfad;color:#ecffe7;min-height:42px}
+#questPanel #questWorkAction.questHeldChoice{background:#587d4b;border-color:#f3e0a2}
+.questDeviceReceipt{padding:5px;border:1px solid #85b39b;border-radius:5px;background:#253e30;color:#d8f0c8;font-size:.86em;line-height:1.35;text-align:center}
+.questDeviceWire{display:flex;align-items:center;gap:7px}
+.questWirePlug{display:block;flex:none;padding:8px 6px;min-width:70px;text-align:center;border:2px solid var(--wire,#91b1aa);border-left:10px solid var(--wire,#91b1aa);border-radius:7px;background:#20302b;color:#f4efe3;touch-action:none}
+.questWirePlug.draggable,.questLeverHandle{cursor:grab;touch-action:none;user-select:none}
+.questWirePlug.dragging,.questLeverHandle.dragging{outline:2px dashed #ffda90}
+.questLeverHandle{justify-self:center;padding:8px 16px;background:#3d4236;border:2px solid #c9c9a6;border-radius:8px;color:#e3e6c5;font-weight:700;text-align:center}
+.questDeviceDial{position:relative;justify-self:center;width:clamp(70px,16vmin,105px);aspect-ratio:1;border-radius:50%;border:2px solid #b5b798;background:repeating-conic-gradient(#c9d3b0 0deg 2deg,#2e4236 2deg 30deg);touch-action:none;display:grid;place-items:center}
+.questDeviceDial:before{content:"";position:absolute;inset:11%;background:#263c31;border-radius:50%}
+.questDeviceDial strong{position:relative;z-index:1;font-size:.75em;text-align:center;max-width:70%;line-height:1.1}
+.questDeviceDial i{position:absolute;inset:6%;border-radius:50%;transition:transform .12s ease-out}
+.questDeviceDial i:after{content:"";display:block;width:4px;height:24%;position:absolute;left:50%;top:0;background:#e8cc7a}
+.questDeviceScale{font-size:.72em;color:#c4d8bd;text-align:center;line-height:1.25}
+@media(max-height:450px),(max-width:450px){#questPanel[data-device] #questChoices .questDeviceChoice{min-height:32px}#questPanel[data-device] #questChoices .questDeviceChoice[data-option]{aspect-ratio:auto}}
+@media(prefers-reduced-motion:reduce){.questDeviceDial i{transition:none}}
+#questOverview .questRecommendation{font-size:clamp(10px,1.9vmin,14px);min-height:32px;padding:5px 8px;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#d7f3c2;border:1px solid #9fc38e;background:#2d4834}
+#questOverview .questLockReason{grid-column:1/-1;color:#e1c79d;font-size:.82em}
+#questOverview .questLockReason[hidden],#questOverview .questRecommendation[hidden]{display:none!important}
 
 /* Terminal-only scoreboard: lobby character portraits, clear team result,
    responsive cards; natural modal scrolling keeps footer/actions reachable. */

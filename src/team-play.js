@@ -1,8 +1,9 @@
 // The host is the only writer of team state. Incoming packets are intentions,
 // never assertions of position, inventory ownership, battery charge or identity.
+import { insideHospital } from "./hospital-plan.js";
 import { archiveRecords, archiveWatching } from "./archive.js";
 import { desk, distance, locationLabel, sight } from "./floor.js";
-import { full, itemTypes } from "./inventory.js";
+import { full, itemTypes,itemLimitAllows } from "./inventory.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
 const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-9]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 9 ? +v : null;
@@ -44,7 +45,7 @@ function clean(game,team) {
     if (!eligible(game,+id)) delete team.lastPing[id];
   for (const [id,offer] of Object.entries(team.offers))
     if (offer.type==="light"||offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
-        full(game.players[offer.to])) delete team.offers[id];
+        full(game.players[offer.to]) || !itemLimitAllows(game,game.players[offer.to],offer.type)) delete team.offers[id];
 
 }
 export function searchPhase(game) {
@@ -106,6 +107,7 @@ function ping(game,team,owner,msg) {
   if(game.dorm){
     if(![1,2,3,4].includes(p.floor)||![p.x,p.z].every(Number.isFinite)||Math.abs(p.x)>30||Math.abs(p.z)>24)return bad("invalid-point");
     p.v2=true;
+  }else if(game.hospital){if(!insideHospital(p))return bad("invalid-point");
   }else if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
       p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5) return bad("invalid-point");
   const marker={owner,kind:msg.kind,...p,room:locationLabel(p),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
@@ -132,6 +134,7 @@ function offer(game,team,from,msg) {
   const item=game.players[from].items.find(item=>item.id===msg.itemId);
   if (!item||!Object.hasOwn(itemTypes,item.type)) return bad("item-missing");
   if(item.type==="light")return bad("light-locked");
+  if (!itemLimitAllows(game,game.players[to],item.type)) return bad("fuse-limit");
   const o={id:team.nextOfferId++,from,to,itemId:item.id,type:item.type,expires:team.time+TEAM_RULES.offer};
   team.offers[from]=o;
   // An AI recipient explicitly accepts a valid offer on the host; human
@@ -155,6 +158,7 @@ function respond(game,team,slot,msg) {
   if (!item) return bad("item-missing");
   if(item.type==="light")return bad("light-locked");
   if (full(to)) return bad("full");
+  if (!itemLimitAllows(game,to,item.type)) return bad("fuse-limit");
   // Move the exact object, not a clone constructed from an untrusted packet.
   from.items.splice(from.items.indexOf(item),1);
   to.items.push(item);

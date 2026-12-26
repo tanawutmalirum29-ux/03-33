@@ -1,5 +1,6 @@
 import { questCompletionNotices } from "./quest-completion.js";
 import { dormJournal, dormRadar } from "./dorm-ui.js";
+import { caseJournal,hospitalRadar } from "./hospital-journal.js";
 import { listenPulse } from "./listen-perk.js";
 import { bondTarget } from "./survivor-perks.js";
 import { archiveRecords, archiveEvidenceComplete } from "./archive.js";
@@ -77,13 +78,16 @@ function entry(heading, body) {
   const para = document.createElement("p");
   para.textContent = body;
   $("records").append(title, para);
+  return para;
 }
 
 let previous, drawn, classicSelected;
-export function updateJournal(game, me, yaw, opened = false, share = null) {
+export function updateJournal(game, me, yaw, opened = false, share = null, selectedQuestId = null) {
 
   const ghost = game.ghost.slot === me;
   const p = ghost ? game.ghost : game.players[me];
+  if(game.hospital){drawn=previous=classicSelected=null;$("floorTabs").hidden=true;return caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId);}
+  $("hospitalLevels").hidden=true;$("hospitalWarp").hidden=true;$("journalName").textContent="บันทึกของเมย์";
   $("floorTabs").hidden=!game.dorm&&!ghost;
   if(game.dorm){
     drawn=previous=classicSelected=null;
@@ -215,6 +219,7 @@ export function radar(game, p, yaw) {
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
   if(game.dorm)return dormRadar(c,game,p,yaw,pulse,signal);
+  if(game.hospital)return hospitalRadar(c,game,p,yaw,ghost);
   const target = signal;
   for (const floor of [3,2]) {
     c.save();

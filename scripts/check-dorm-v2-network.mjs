@@ -144,7 +144,7 @@ class PeerConnection{
 globalThis.RTCPeerConnection=PeerConnection;
 
 const inputs={};let game;const woundedStress=process.argv.includes("--wounds"),stripCues=process.argv.includes("--without-cues");const autoDash=process.argv.includes("--dash");
-const lobbies=[],guests=[],failure=[],room=createRoom("normal","host",false);
+const lobbies=[],guests=[],failure=[],room=createRoom("normal","host","dorm");
 let host;
 function broadcast(){if(!host)return;syncMembers(room,host.members());for(const slot of host.members())host.send({type:"room",room:roomFor(room,slot),slot},slot);}
 async function guest(expectFull=false){
@@ -158,12 +158,9 @@ async function guest(expectFull=false){
  guests.push(c);await until(()=>c.slot!=null&&host.canStart());return c;
 }
 try{
- host=new Lobby(true,"V2ROOM",{dormV2:false,ready:broadcast,join:broadcast,leave(slot){if(game)removePlayer(game,slot);else broadcast();},mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="input"){msg.input.use ||= inputs[slot]?.use;msg.input.work??=inputs[slot]?.work;msg.input.attack ||= inputs[slot]?.attack;msg.input.skill ||= inputs[slot]?.skill;inputs[slot]=msg.input;}else if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
- await until(()=>host.signalReady);assert.equal(host.limit,5);
- for(let i=1;i<=4;i++)await guest();
- const denied=await guest(true);assert(denied.errors[0].includes("ห้องเต็ม"));
- assert(host.requestDormMode(true));await until(()=>room.dormV2&&host.limit===10);
- for(let i=5;i<=9;i++)await guest();
+ host=new Lobby(true,"V2ROOM",{map:"dorm",ready:broadcast,join:broadcast,leave(slot){if(game)removePlayer(game,slot);else broadcast();},mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="input"){msg.input.use ||= inputs[slot]?.use;msg.input.work??=inputs[slot]?.work;msg.input.attack ||= inputs[slot]?.attack;msg.input.skill ||= inputs[slot]?.skill;inputs[slot]=msg.input;}else if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
+ await until(()=>host.signalReady);assert.equal(host.limit,10);
+ for(let i=1;i<=9;i++)await guest();
  await until(()=>host.connected().length===9&&host.connected().every(p=>p.baselineCodec));
  assert.equal(room.slots.length,10);assert.equal(capacity(room),10);assert.equal(seatCount(room),10);
  assert.equal(new Set(guests.map(c=>c.slot)).size,9);
@@ -262,5 +259,5 @@ try{
  assert.equal(departing.lobby.connected().length,0);assert(departing.lobby.inGame);
  const untilClosed=await until(()=>departing.lobby.socket.readyState===3);
  console.log("MIDROUND_SLOT9_LOSS",JSON.stringify({remainingConnections:host.connected().length+1,primaryHunter:game.ghost.slot,secondaryHunter:game.partner.slot,privateOriginalHunter:game.roundOutcomeRoster?.hunters[1]?.slot,originalRosterStatus:game.roundOutcomeRoster?.hunters[1]?.status,midroundResumeSupported:false}));
- console.log("PASS 10 real connection slots: short fifth cap/default reject, host mode upgrade, 9 peers, 11th denied, highest slot9 resume, ghost8+9 seats, 8 survivors, no shrink, codec negotiation");
+ console.log("PASS 10 real connection slots: canonical dorm map, V1 mode rejected, 9 peers, 11th denied, highest slot9 resume, ghost8+9 seats, 8 survivors, no shrink, codec negotiation");
 }finally{for(const lobby of lobbies)lobby.close();await mf.dispose();}

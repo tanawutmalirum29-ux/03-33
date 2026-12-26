@@ -6,9 +6,11 @@ export const MAX_HUMANS = 4;
 export const MAX_PLAYERS = MAX_HUMANS + 1;
 export const GHOST_SEAT=MAX_HUMANS;
 export const V2_PLAYERS=10,V2_ACTORS=10,V2_HUMANS=8;
-export const capacity=room=>room.dormV2===true?V2_PLAYERS:MAX_PLAYERS;
-export const actorCapacity=room=>room.dormV2===true?V2_ACTORS:MAX_PLAYERS;
-export const survivorSeats=room=>room.dormV2===true?V2_HUMANS:MAX_HUMANS;
+export const liveMap=map=>map==="hospital"?"hospital":"dorm";
+const expanded=room=>room.map==="hospital"||room.dormV2===true;
+export const capacity=room=>expanded(room)?V2_PLAYERS:MAX_PLAYERS;
+export const actorCapacity=room=>expanded(room)?V2_ACTORS:MAX_PLAYERS;
+export const survivorSeats=room=>expanded(room)?V2_HUMANS:MAX_HUMANS;
 export const seatCount=room=>survivorSeats(room)+(room.second?2:1);
 export function ghostCard(room,index){
   const first=survivorSeats(room);
@@ -63,14 +65,18 @@ const humanCount = room => humans(room).filter(id=>id!==null).length;
 export const canAddBot = room => humanCount(room) < survivorSeats(room) && room.slots.length < actorCapacity(room) && !waitingSlots(room).length;
 function normalizeSeats(room){
   if(!Array.isArray(room.humanSeats))room.humanSeats=humans(room);
-  if(room.dormV2===true){room.second??=secondCard();while(room.humanSeats.length<V2_HUMANS)room.humanSeats.push(null);}
+  if(expanded(room)){room.second??=secondCard();while(room.humanSeats.length<V2_HUMANS)room.humanSeats.push(null);}
   room.ghostEnabled=ghostPresent(room);
   room.seatRequests??=[];
   room.seatRequestSerial??=0;
 }
 const secondCard=()=>({ghostEnabled:false,ghostSlot:null,ghostType:"doll",ghostRandom:false,ghostPerk:"lightborn"});
-export function createRoom(difficulty = "normal", name = "", dormV2 = false) {
-  const extra=dormV2?{dormV2:true,second:secondCard()}:{dormV2:false};
+export function createRoom(difficulty = "normal", name = "", mode = false) {
+  // Boolean remains available for the isolated legacy engine tests. Live
+  // callers pass a canonical map; there is no playable V1 selection.
+  const map=typeof mode==="string"?liveMap(mode):undefined;
+  const dormV2=map?map==="dorm":mode===true;
+  const extra={...(map?{map}:{}),dormV2,...(map||dormV2?{second:secondCard()}:{})};
   return { ...extra,slots:[0], humanSeats:[0,...Array(survivorSeats(extra)-1).fill(null)], botSlots:[], ghostSlot:null, ghostEnabled:false, seatRequests:[], seatRequestSerial:0,
     rescuePilot:true, archiveMode:false, botMode:"free", botModePreference:"free", difficulty,
     careers:{0:"runner"}, names:{0:displayName(name,0)}, ghostType:"warden", ghostRandom:false, ghostPerk:"lightborn", humanPerks:{0:"composure"} };
@@ -330,6 +336,7 @@ export function roundHunters(room,random=Math.random){
 }
 
 export function canChangeDormMode(room,dormV2){
+ if(room.map)return false;
  if(typeof dormV2!=="boolean")return false;
  if(dormV2)return true;
  return room.slots.every(id=>id<MAX_PLAYERS)&&humanCount(room)<=MAX_HUMANS&&
@@ -343,4 +350,11 @@ export function changeDormMode(room,dormV2){
  room.humanSeats=[...seats,...Array(survivorSeats(room)-seats.length).fill(null)];
  room.seatRequests=[];
  normalizeRoomPerk(room);return true;
+}
+
+// Upgrade a pre-release saved lobby without changing any existing slot IDs.
+// A hospital cap8 save expands to ten; legacy dorm saves migrate to V2.
+export function normalizeLiveRoom(room,map=room.map){
+ room.map=liveMap(map);room.dormV2=room.map==="dorm";
+ normalizeSeats(room);return room;
 }

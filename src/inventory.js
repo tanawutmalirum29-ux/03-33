@@ -41,6 +41,9 @@ export const itemTypes = {
 
 export const full = (player) => player.items.length >= CAPACITY;
 export const carrying = (player, type) => player.items.some((item) => item.type === type);
+// Hospital quest fuses are deliberately carried one at a time, including
+// recovered drops and voluntary team handoffs. Dorm/legacy rules stay intact.
+export const itemLimitAllows = (game, player, type) => !(game?.hospital?.questMode && type === "fuse" && carrying(player,"fuse"));
 
 export function issueInitialLight(game,player) {
   if(!player||game.roundOutcomeRoster||issuedLight.has(player)||player.eliminated||full(player)||carrying(player,"light")||
@@ -51,7 +54,7 @@ export function issueInitialLight(game,player) {
 export function addItem(game, type, player) {
   // All other acquisition paths (drawers, quest rewards, bots) are barred
   // from ever creating another flashlight.
-  if (type==="light"||player.eliminated || full(player)) return null;
+  if (type==="light"||player.eliminated || full(player) || !itemLimitAllows(game,player,type)) return null;
   const item = { id: game.nextItemId++, type };
   player.items.push(item);
   return item;
@@ -117,7 +120,7 @@ export function nearbyDrop(game, player) {
 export function pickUpDrop(game, player, id) {
   if (player.eliminated || full(player)) return false;
   const d = nearbyDrop(game, player);
-  if (!d || d.item.type==="light" || d.item.id !== id) return false;
+  if (!d || d.item.type==="light" || d.item.id !== id || !itemLimitAllows(game,player,d.item.type)) return false;
   game.drops.splice(game.drops.indexOf(d), 1);
   // Preserve identity, but a recovered item goes to the end of this belt.
   player.items.push(d.item);

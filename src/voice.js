@@ -19,7 +19,9 @@ export function voiceGain(game, from, to) {
   if(!Number.isFinite(d)||d>=range)return 0;
   const fade=Math.max(0,Math.min(1,(range-d)/(range-2)));
   let gain=.85*fade*fade;
-  if(!sight(a,b))gain*=.35;
+  // Hospital geometry includes dynamic leaves and curtains. The old dorm
+  // keeps its separate shutter/door attenuation below.
+  if(!sight(a,b,game.hospital?game:undefined))gain*=.35;
   // A closed CCTV shutter is another real acoustic barrier.
   if(shutterBlocks(a,b,game)||doorBlocks(game,a,b))gain*=.35;
   if(a.hidden || b.hidden)gain*=.25;
@@ -65,7 +67,7 @@ class SpeechMonitor {
   close(){for(const key of this.sources.keys())this.remove(key);disconnect(this.sink);}
 }
 
-// Per-recipient mix, not a single room-wide stream. Up to four guests send
+// Per-recipient mix, not a single room-wide stream. Up to nine guests send
 // Opus audio to the host over their already-existing WebRTC connections;
 // each gets only the distance-attenuated mix of the other players back.
 // No server audio traffic, files, recordings, or additional ICE connections.

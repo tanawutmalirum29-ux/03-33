@@ -1,4 +1,4 @@
-import { capacity } from "../src/room.js";
+import { V2_PLAYERS, liveMap } from "../src/room.js";
 import { LOBBY_GRACE_MS, validLobbyToken } from "../src/lobby-session.js";
 import { DurableObject } from "cloudflare:workers";
 import { inviteResponse } from "./invite-preview.js";
@@ -71,20 +71,20 @@ export class Room extends DurableObject {
       const members=await this.prune(await this.read());
       const match=token&&Object.entries(members).find(([id,p])=>p.token===token&&(id==="host")===hosting);
       const reject=raw&&!token?"invalid":resume&&!match?"expired":hosting&&members.host&&!match?"taken":
-        !hosting&&!members.host?"missing":!match&&Object.keys(members).length>=capacity(members.host||{})?"full":null;
+        !hosting&&!members.host?"missing":!match&&Object.keys(members).length>=V2_PLAYERS?"full":null;
       if(reject){socket.accept();safeClose(socket,4000,reject);return;}
       const id=match?match[0]:hosting?"host":crypto.randomUUID();
       // Accept replacement first: the old close must not invalidate the
       // resumed identity even if it is delivered after the new handshake.
       const old=this.sockets(id);
       const generation=crypto.randomUUID();
-      const dormV2=hosting&&(match?members.host.dormV2===true:params.get("mode")==="v2");
-      members[id]={token,expires:0,generation,...(dormV2?{dormV2:true}:{})};
+      const map=liveMap(match&&hosting?members.host.map:hosting?params.get("map"):members.host?.map);
+      members[id]={token,expires:0,generation,...(hosting?{map,dormV2:map==="dorm"}:{})};
       await this.persist(members);
       this.ctx.acceptWebSocket(socket,[id]);
       socket.serializeAttachment({generation});
       for(const previous of old)safeClose(previous,4001,"superseded");
-      send(socket,{type:"ready",id,resumed:!!match,...(hosting?{members:Object.keys(members).filter(k=>k!=="host"),online:Object.keys(members).filter(k=>k!=="host"&&this.sockets(k).length)}:{}),dormV2:members.host?.dormV2===true,hostOnline:!!(hosting||this.sockets("host").length)});
+      send(socket,{type:"ready",id,resumed:!!match,...(hosting?{members:Object.keys(members).filter(k=>k!=="host"),online:Object.keys(members).filter(k=>k!=="host"&&this.sockets(k).length)}:{}),map:liveMap(members.host?.map),dormV2:liveMap(members.host?.map)==="dorm",hostOnline:!!(hosting||this.sockets("host").length)});
       if(hosting){
         for(const peerId of Object.keys(members).filter(k=>k!=="host"&&this.sockets(k).length))
           send(socket,{type:"join",from:peerId,reconnect:!!match});
@@ -102,9 +102,8 @@ export class Room extends DurableObject {
       await this.ctx.blockConcurrencyWhile(async()=>{
         const members=await this.prune(await this.read());
         if(!this.current(socket,from,members))return;
-        const dormV2=msg.data.dormV2,ok=Object.keys(members).length<=capacity({dormV2});
-        if(ok){members.host.dormV2=dormV2;await this.persist(members);}
-        send(socket,{type:"mode",ok,dormV2:members.host.dormV2===true});
+        // A stale client cannot switch the room back to a removed V1 mode.
+        send(socket,{type:"mode",ok:false,map:liveMap(members.host.map),dormV2:liveMap(members.host.map)==="dorm"});
       });return;
     }
     if(["leave","start","kick"].includes(msg?.type)){

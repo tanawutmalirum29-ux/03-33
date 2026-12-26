@@ -1,0 +1,14 @@
+ ⛅️ wrangler 4.177.0
+[custom build] Running: npm run build
+[custom build]
+[custom build] > dorm-03-33@0.11.57 build
+[custom build] > node build.js
+[custom build]
+[custom build]
+✨ Read 20 files from the assets directory /workspace/03-33/dist
+Total Upload: 1153.88 KiB / gzip: 439.15 KiB
+Your Worker has access to the following bindings:
+Binding               Resource
+env.ROOMS (Room)      Durable Object
+
+--dry-run: exiting now.

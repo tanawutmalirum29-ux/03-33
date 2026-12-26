@@ -1,0 +1,137 @@
+{"index":0,"code":"B1-001","name":"ห้องไฟ","floor":10,"n":2}
+{"index":1,"code":"B1-002","name":"เครื่องกำเนิดไฟ","floor":10,"n":4}
+{"index":2,"code":"B1-003","name":"คลังช่าง","floor":10,"n":6}
+{"index":3,"code":"B1-004","name":"รถกู้ชีพ","floor":10,"n":8}
+{"index":4,"code":"B1-005","name":"ป้อมยาม","floor":10,"n":10}
+{"index":5,"code":"B1-006","name":"ปั๊มน้ำ","floor":10,"n":12}
+{"index":6,"code":"B1-007","name":"ชันสูตร","floor":10,"n":14}
+{"index":7,"code":"B1-008","name":"ห้องเก็บศพ","floor":10,"n":16}
+{"index":8,"code":"B1-009","name":"ซักรีด","floor":10,"n":18}
+{"index":9,"code":"B1-010","name":"อุปกรณ์ 1","floor":10,"n":20}
+{"index":10,"code":"B1-011","name":"อุปกรณ์ 2","floor":10,"n":22}
+{"index":11,"code":"B1-012","name":"อุปกรณ์ 3","floor":10,"n":24}
+{"index":12,"code":"B1-013","name":"อุปกรณ์ 4","floor":10,"n":26}
+{"index":13,"code":"B1-014","name":"ขยะติดเชื้อ","floor":10,"n":28}
+{"index":14,"code":"B1-015","name":"ห้องน้ำชาย","floor":10,"n":30}
+{"index":15,"code":"B1-016","name":"ห้องน้ำหญิง","floor":10,"n":32}
+{"index":16,"code":"F1-001","name":"เอกซเรย์","floor":11,"n":34}
+{"index":17,"code":"F1-002","name":"เวชระเบียน","floor":11,"n":36}
+{"index":18,"code":"F1-003","name":"ธนาคารเลือด","floor":11,"n":38}
+{"index":19,"code":"F1-004","name":"ห้องยา","floor":11,"n":40}
+{"index":20,"code":"F1-005","name":"ฉุกเฉิน","floor":11,"n":42}
+{"index":21,"code":"F1-006","name":"จุดคัดกรอง","floor":11,"n":44}
+{"index":22,"code":"F1-007","name":"ห้องพักเวร","floor":11,"n":46}
+{"index":23,"code":"F1-008","name":"ห้องแล็บ","floor":11,"n":48}
+{"index":24,"code":"F1-009","name":"โถงประชาสัมพันธ์","floor":11,"n":50}
+{"index":25,"code":"F1-010","name":"CT Scan","floor":11,"n":52}
+{"index":26,"code":"F1-011","name":"MRI","floor":11,"n":54}
+{"index":27,"code":"F1-012","name":"แล็บ 2","floor":11,"n":56}
+{"index":28,"code":"F1-013","name":"ห้องอาหาร","floor":11,"n":58}
+{"index":29,"code":"F1-014","name":"ห้องครัว","floor":11,"n":60}
+{"index":30,"code":"F1-015","name":"คลังยา","floor":11,"n":62}
+{"index":31,"code":"F1-016","name":"เจาะเลือด 1","floor":11,"n":64}
+{"index":32,"code":"F1-017","name":"กู้ชีพ 1","floor":11,"n":66}
+{"index":33,"code":"F1-018","name":"กู้ชีพ 2","floor":11,"n":68}
+{"index":34,"code":"F1-019","name":"รอตรวจ 1","floor":11,"n":70}
+{"index":35,"code":"F1-020","name":"รอตรวจ 2","floor":11,"n":72}
+{"index":36,"code":"F1-021","name":"ห้องน้ำ 1","floor":11,"n":74}
+{"index":37,"code":"F1-022","name":"ห้องน้ำ 2","floor":11,"n":76}
+{"index":38,"code":"F1-023","name":"เจาะเลือด 2","floor":11,"n":78}
+{"index":39,"code":"F1-024","name":"ร้านสะดวกซื้อ","floor":11,"n":80}
+{"index":40,"code":"F1-025","name":"CCTV","floor":11,"n":82}
+{"index":41,"code":"F1-026","name":"รอตรวจ 3","floor":11,"n":84}
+{"index":42,"code":"F1-027","name":"ลงทะเบียน","floor":11,"n":86}
+{"index":43,"code":"F1-028","name":"ห้องน้ำ 3","floor":11,"n":88}
+{"index":44,"code":"F1-029","name":"ห้องน้ำ 4","floor":11,"n":90}
+{"index":45,"code":"F1-030","name":"ตรวจ 1","floor":11,"n":92}
+{"index":46,"code":"F1-031","name":"ตรวจ 2","floor":11,"n":94}
+{"index":47,"code":"F1-032","name":"ตรวจ 3","floor":11,"n":96}
+{"index":48,"code":"F1-033","name":"ตรวจ 4","floor":11,"n":98}
+{"index":49,"code":"F1-034","name":"ตรวจ 5","floor":11,"n":100}
+{"index":50,"code":"F1-035","name":"ตรวจ 6","floor":11,"n":102}
+{"index":51,"code":"F1-036","name":"ตรวจ 7","floor":11,"n":104}
+{"index":52,"code":"F1-037","name":"ตรวจ 8","floor":11,"n":106}
+{"index":53,"code":"F1-038","name":"ตรวจ 9","floor":11,"n":108}
+{"index":54,"code":"F1-039","name":"ตรวจ 10","floor":11,"n":110}
+{"index":55,"code":"F1-040","name":"ตรวจ 11","floor":11,"n":112}
+{"index":56,"code":"F1-041","name":"ตรวจ 12","floor":11,"n":114}
+{"index":57,"code":"F1-042","name":"ทำแผล 1","floor":11,"n":116}
+{"index":58,"code":"F1-043","name":"ทำแผล 2","floor":11,"n":118}
+{"index":59,"code":"F1-044","name":"ทำแผล 3","floor":11,"n":120}
+{"index":60,"code":"F1-045","name":"เก็บของ 1","floor":11,"n":122}
+{"index":61,"code":"F1-046","name":"เก็บของ 2","floor":11,"n":124}
+{"index":62,"code":"F1-047","name":"เก็บของ 3","floor":11,"n":126}
+{"index":63,"code":"F1-048","name":"เก็บของ 4","floor":11,"n":128}
+{"index":64,"code":"F1-049","name":"เก็บของ 5","floor":11,"n":130}
+{"index":65,"code":"F2-001","name":"ไอซียู","floor":12,"n":132}
+{"index":66,"code":"F2-002","name":"ห้องผ่าตัด","floor":12,"n":134}
+{"index":67,"code":"F2-003","name":"ห้องควบคุม","floor":12,"n":136}
+{"index":68,"code":"F2-004","name":"ห้องแยก","floor":12,"n":138}
+{"index":69,"code":"F2-005","name":"วอร์ด 201","floor":12,"n":140}
+{"index":70,"code":"F2-006","name":"วอร์ด 202","floor":12,"n":142}
+{"index":71,"code":"F2-007","name":"วอร์ด 203","floor":12,"n":144}
+{"index":72,"code":"F2-008","name":"ห้องพยาบาล","floor":12,"n":146}
+{"index":73,"code":"F2-009","name":"ผ่าตัด 2","floor":12,"n":148}
+{"index":74,"code":"F2-010","name":"ผ่าตัด 3","floor":12,"n":150}
+{"index":75,"code":"F2-011","name":"ผ่าตัด 4","floor":12,"n":152}
+{"index":76,"code":"F2-012","name":"ICU 2","floor":12,"n":154}
+{"index":77,"code":"F2-013","name":"ผู้ป่วยรวม 1","floor":12,"n":156}
+{"index":78,"code":"F2-014","name":"ผู้ป่วยรวม 2","floor":12,"n":158}
+{"index":79,"code":"F2-015","name":"ผู้ป่วยรวม 3","floor":12,"n":160}
+{"index":80,"code":"F2-016","name":"ผู้ป่วยรวม 4","floor":12,"n":162}
+{"index":81,"code":"F2-017","name":"ผู้ป่วยรวม 5","floor":12,"n":164}
+{"index":82,"code":"F2-018","name":"ผู้ป่วยรวม 6","floor":12,"n":166}
+{"index":83,"code":"F2-019","name":"วอร์ด 204","floor":12,"n":168}
+{"index":84,"code":"F2-020","name":"วอร์ด 205","floor":12,"n":170}
+{"index":85,"code":"F2-021","name":"วอร์ด 206","floor":12,"n":172}
+{"index":86,"code":"F2-022","name":"วอร์ด 207","floor":12,"n":174}
+{"index":87,"code":"F2-023","name":"วอร์ด 208","floor":12,"n":176}
+{"index":88,"code":"F2-024","name":"วอร์ด 209","floor":12,"n":178}
+{"index":89,"code":"F2-025","name":"วอร์ด 210","floor":12,"n":180}
+{"index":90,"code":"F2-026","name":"วอร์ด 211","floor":12,"n":182}
+{"index":91,"code":"F2-027","name":"วอร์ด 212","floor":12,"n":184}
+{"index":92,"code":"F2-028","name":"วอร์ด 213","floor":12,"n":186}
+{"index":93,"code":"F2-029","name":"วอร์ด 214","floor":12,"n":188}
+{"index":94,"code":"F2-030","name":"วอร์ด 215","floor":12,"n":190}
+{"index":95,"code":"F2-031","name":"วอร์ด 216","floor":12,"n":192}
+{"index":96,"code":"F2-032","name":"วอร์ด 217","floor":12,"n":194}
+{"index":97,"code":"F2-033","name":"วอร์ด 218","floor":12,"n":196}
+{"index":98,"code":"F2-034","name":"วอร์ด 219","floor":12,"n":198}
+{"index":99,"code":"F2-035","name":"วอร์ด 220","floor":12,"n":200}
+{"index":100,"code":"F2-036","name":"จุดพยาบาล 2","floor":12,"n":202}
+{"index":101,"code":"F2-037","name":"พักพยาบาล 1","floor":12,"n":204}
+{"index":102,"code":"F2-038","name":"พักแพทย์ 1","floor":12,"n":206}
+{"index":103,"code":"F2-039","name":"พักพยาบาล 2","floor":12,"n":208}
+{"index":104,"code":"F2-040","name":"พักแพทย์ 2","floor":12,"n":210}
+{"index":105,"code":"F2-041","name":"VIP 1","floor":12,"n":212}
+{"index":106,"code":"F2-042","name":"VIP 2","floor":12,"n":214}
+{"index":107,"code":"F2-043","name":"VIP 3","floor":12,"n":216}
+{"index":108,"code":"F2-044","name":"VIP 4","floor":12,"n":218}
+{"index":109,"code":"F2-045","name":"เตรียมผ่าตัด 1","floor":12,"n":220}
+{"index":110,"code":"F2-046","name":"เตรียมผ่าตัด 2","floor":12,"n":222}
+{"index":111,"code":"F2-047","name":"พักฟื้น 1","floor":12,"n":224}
+{"index":112,"code":"F2-048","name":"พักฟื้น 2","floor":12,"n":226}
+{"index":113,"code":"F2-049","name":"แยกโรค 2","floor":12,"n":228}
+{"index":114,"code":"F2-050","name":"แยกโรค 3","floor":12,"n":230}
+{"index":115,"code":"F2-051","name":"แยกโรค 4","floor":12,"n":232}
+{"index":116,"code":"F2-052","name":"จิตเวช 1","floor":12,"n":234}
+{"index":117,"code":"F2-053","name":"จิตเวช 2","floor":12,"n":236}
+{"index":118,"code":"F2-054","name":"จิตเวช 3","floor":12,"n":238}
+{"index":119,"code":"F2-055","name":"จิตเวช 4","floor":12,"n":240}
+{"index":120,"code":"F2-056","name":"ฆ่าเชื้อ","floor":12,"n":242}
+{"index":121,"code":"F2-057","name":"เวชภัณฑ์","floor":12,"n":244}
+{"index":122,"code":"F2-058","name":"คลังผ้า","floor":12,"n":246}
+{"index":123,"code":"F2-059","name":"ห้องน้ำ 1","floor":12,"n":248}
+{"index":124,"code":"F2-060","name":"ห้องน้ำ 2","floor":12,"n":250}
+{"index":125,"code":"RF-001","name":"สถานีวิทยุ","floor":13,"n":252}
+{"index":126,"code":"RF-002","name":"เสาอากาศ","floor":13,"n":254}
+{"index":127,"code":"RF-003","name":"ถังน้ำ","floor":13,"n":256}
+{"index":128,"code":"RF-004","name":"เครื่องสำรอง","floor":13,"n":258}
+{"index":129,"code":"RF-005","name":"เครื่องลิฟต์","floor":13,"n":260}
+{"index":130,"code":"RF-006","name":"ระบบปรับอากาศ 1","floor":13,"n":262}
+{"index":131,"code":"RF-007","name":"ระบบปรับอากาศ 2","floor":13,"n":264}
+{"index":132,"code":"RF-008","name":"อุปกรณ์ 1","floor":13,"n":266}
+{"index":133,"code":"RF-009","name":"อุปกรณ์ 2","floor":13,"n":268}
+{"open":false,"r":"F2-002","q":{"x":-36.5,"z":-13.28,"floor":12,"id":12002,"kind":"hide","name":"หลังม่าน","shelter":{"x":-36.5,"z":-13.28,"floor":12,"kind":"curtain","eye":1.05,"exit":{"x":-36.5,"z":-13.28,"floor":12},"yaw":0}},"device":{"x":-36.2,"z":-12.36,"floor":12,"dir":-1,"w":1.75,"d":0.24,"id":12001,"kind":"curtain"}}
+{"open":true,"r":"F2-002","q":{"x":-36.5,"z":-13.28,"floor":12,"id":12002,"kind":"hide","name":"หลังม่าน","shelter":{"x":-36.5,"z":-13.28,"floor":12,"kind":"curtain","eye":1.05,"exit":{"x":-36.5,"z":-13.28,"floor":12},"yaw":0}},"device":{"x":-36.2,"z":-12.36,"floor":12,"dir":-1,"w":1.75,"d":0.24,"id":12001,"kind":"curtain"}}
+{"total":268,"errors":[]}

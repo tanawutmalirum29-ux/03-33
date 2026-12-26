@@ -1,5 +1,6 @@
 // Host records only confirmed final-heart contact. The victim receives a
 // short local presentation; no position information is sent to others.
+import { isHospitalFloor } from "./hospital-plan.js";
 import { clear, sight } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
 import { height, RISE } from "./stairs.js";
@@ -9,8 +10,8 @@ export const IMPACT_SECONDS=.88;
 // shot on a clear ray from the actual victim. Camera never slides sideways.
 // Prefer the real attack bearing, even if the catch was point-blank.
 export function scareLayout(game,cue,type=cue?.type??game?.ghost?.type){
- if(!cue||!(game?.dorm?[1,2,3,4]:[2,3]).includes(cue.floor)||![cue.x,cue.z,cue.gx,cue.gz].every(Number.isFinite))return null;
- const base=game?.dorm?(cue.floor-3)*RISE:cue.floor===2?-RISE:0;
+ if(!cue||!(isHospitalFloor(cue.floor)||(game?.dorm?[1,2,3,4]:[2,3]).includes(cue.floor))||![cue.x,cue.z,cue.gx,cue.gz].every(Number.isFinite))return null;
+ const base=isHospitalFloor(cue.floor)?height({...cue,transit:null}):game?.dorm?(cue.floor-3)*RISE:cue.floor===2?-RISE:0;
  const y=height(game?.dorm?{...cue,v2:true}:cue)-base;
  const range=Math.hypot(cue.gx-cue.x,cue.gz-cue.z);
  const facing=range>=.05?Math.atan2(cue.gx-cue.x,cue.gz-cue.z):

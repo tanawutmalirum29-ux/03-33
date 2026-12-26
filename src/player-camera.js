@@ -1,6 +1,6 @@
 import { height } from "./stairs.js";
+import { spectatorClear,hospitalBoom } from "./spectator.js";
 import { sight } from "./floor.js";
-import { spectatorClear } from "./spectator.js";
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 // Same direction as the server's movement, guard aim and flashlight.
@@ -23,8 +23,9 @@ export function thirdPersonCamera(game,actor,yaw,pitch) {
     y:-Math.sin(boomPitch)*behind+.31,
     z:Math.cos(angle)*Math.cos(boomPitch)*behind-Math.sin(angle)*.68};
   const length=Math.hypot(desired.x,desired.y,desired.z);
-  let position=eye,distance=0;
-  for(let d=.05;d<=length+1e-7;d+=.05){
+  const reach=hospitalBoom(game,actor.floor,eye,desired,length);
+  let position=reach?.position??eye,distance=reach?.distance??0;
+  if(!reach)for(let d=.05;d<=length+1e-7;d+=.05){
     const t=d/length, at={x:eye.x+desired.x*t,y:eye.y+desired.y*t,z:eye.z+desired.z*t};
     if(!spectatorClear(game,at,actor.floor))break;
     position=at;distance=d;
@@ -40,7 +41,7 @@ export function thirdPersonCamera(game,actor,yaw,pitch) {
 export const FREE_ORBIT="free";
 export const CAMERA_MODES=[3,1,FREE_ORBIT];
 export const nextCameraMode=mode=>CAMERA_MODES[(CAMERA_MODES.indexOf(mode)+1)%CAMERA_MODES.length];
-export const orbitAvailable=actor=>!!actor&&!actor.hidden&&actor.camera==null&&!actor.eliminated&&!actor.downed&&!(actor.type&&actor.hearts===0);
+export const orbitAvailable=actor=>!!actor&&!actor.hidden&&actor.camera==null&&!actor.eliminated&&!actor.downed&&!actor.transit&&!actor.hospitalHide&&!(actor.type&&actor.hearts===0);
 export function actorAimAngles(actor){
   return {yaw:(Number.isFinite(actor?.yaw)?actor.yaw:0)-(actor?.type?Math.PI:0),pitch:clamp(Number.isFinite(actor?.pitch)?actor.pitch:0,-1.24,1.24)};
 }
@@ -58,10 +59,11 @@ export function freeOrbitCamera(game,actor,yaw,pitch){
   yaw=Number.isFinite(yaw)?yaw:aim.yaw;
   pitch=clamp(Number.isFinite(pitch)?pitch:0,-1,.55);
   const boom=2.65, vx=Math.sin(yaw)*Math.cos(pitch),vz=Math.cos(yaw)*Math.cos(pitch),vy=-Math.sin(pitch);
-  let position=eye,distance=0;
+  const reach=hospitalBoom(game,actor.floor,eye,{x:vx*boom,y:vy*boom,z:vz*boom},boom);
+  let position=reach?.position??eye,distance=reach?.distance??0;
   // Sweep the optical origin from the actual actor eye. No side-search,
   // teleport, wall penetration, ceiling peek or independent camera flight.
-  for(let d=.05;d<=boom+1e-8;d+=.05){
+  if(!reach)for(let d=.05;d<=boom+1e-8;d+=.05){
     const at={x:eye.x+vx*d,y:eye.y+vy*d,z:eye.z+vz*d};
     if(!spectatorClear(game,at,actor.floor))break;
     position=at;distance=d;

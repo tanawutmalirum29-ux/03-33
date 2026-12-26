@@ -595,3 +595,23 @@ test("self footsteps alone are another 80% quieter (10% original); other footste
   exact(levels(()=>f.engine.heardSound("storage",.5)),[.58*.5,.35*.5]);
   exact(levels(()=>f.engine.sound("hauntStep")),[.28,.12,.17]);
 });
+
+test("hospital-specific sound cancellation clears scheduled rotor/flare voices without stopping the score or dorm effects",async()=>{
+  const f=fixture();f.gesture();await flush();
+  f.engine.sound("doorOpen");
+  const ordinary=effects(f.ctx).slice();
+  assert(ordinary.length>0);
+  f.engine.hospitalSound("helicopter",{gain:.5,at:[0,1,-5]});
+  f.engine.hospitalSound("flareLaunch",{gain:.5,at:[1,0,-3]});
+  const hospital=effects(f.ctx).filter(v=>!ordinary.includes(v));
+  assert(hospital.length>=10);
+  f.engine.stopHospitalSounds();
+  assert.ok(hospital.every(v=>v.stopped&&v.disconnected));
+  assert.ok(ordinary.every(v=>!v.stopped));
+  assert.ok(loops(f.ctx).length);
+  f.engine.stopHospitalSounds();
+  const n=f.ctx.sources.length;
+  f.engine.hospitalSound("helicopter",{gain:NaN,at:[0,0,0]});
+  f.engine.hospitalSound("flareLaunch",{gain:1,at:[0,NaN,0]});
+  assert.equal(f.ctx.sources.length,n);
+});

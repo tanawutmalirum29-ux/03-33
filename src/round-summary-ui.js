@@ -36,8 +36,8 @@ function actorCard(doc,p,hunter,me,portraits){
  const stats=hunter?(Number.isFinite(p.catches)?"จับ "+p.catches+" ครั้ง":""):
    [Number.isFinite(p.lives)?"หัวใจ "+p.lives+"/2":"",Number.isFinite(p.hits)?"โดนตี "+p.hits:""].filter(Boolean).join(" · ");
  if(stats)body.append(node(doc,"small","roundActorStats",stats));
- if(status==="escaped"&&typeof p.escapeRoute==="string"&&p.escapeRoute.trim()){
-  const route={front:"ประตูหน้า",fire:"ทางหนีไฟ",rear:"ทางหลังอาคาร"}[p.escapeRoute]||p.escapeRoute;
+ if(status==="escaped"&&(typeof p.escapeRoute==="string"&&p.escapeRoute.trim()||Number.isInteger(p.escapeRoute)&&p.escapeRoute>=0&&p.escapeRoute<4)){
+  const route={front:"ประตูหน้า",fire:"ทางหนีไฟ",rear:"ทางหลังอาคาร",0:"ประตูหน้า",1:"ทางออกฉุกเฉิน",2:"ลานจอดรถ",3:"เฮลิคอปเตอร์"}[p.escapeRoute]||p.escapeRoute;
   body.append(node(doc,"small","roundEscapeRoute","ทางออก: "+route));
  }
  if(p.disconnected&&status!=="disconnected")body.append(node(doc,"small","roundActorStats","ออกจากเกม / หลุดภายหลัง"));

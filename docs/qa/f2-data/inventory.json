@@ -1,0 +1,9513 @@
+{
+  "rooms": [
+    {
+      "name": "ไอซียู",
+      "x": 5,
+      "z": -15,
+      "w": 16,
+      "d": 9,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -10.5,
+      "entry": {
+        "x": 5,
+        "z": -9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 5,
+          "z": -9.76,
+          "floor": 12
+        },
+        {
+          "x": 6.88,
+          "z": -20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -1.41,
+          "z": -13.27,
+          "floor": 12,
+          "id": 12012,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -1.41,
+            "z": -15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -1.41,
+              "z": -13.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        },
+        {
+          "x": 11,
+          "z": -12.78,
+          "floor": 12,
+          "id": 12014,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": 11,
+            "z": -12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": 11,
+              "z": -12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 5,
+        "z": -17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 5,
+        "z": -11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 5,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "critical",
+      "id": 0,
+      "code": "F2-001",
+      "doors": [
+        "F2-001-door-0",
+        "F2-001-door-1"
+      ],
+      "beforeWidth": 16,
+      "equipment": [
+        {
+          "model": "oxygenPanel",
+          "variant": 0,
+          "x": 5,
+          "z": -18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "critical",
+          "variant": 1,
+          "x": -1.41,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "ventilator",
+          "variant": 0,
+          "x": 0.16,
+          "z": -15.48,
+          "w": 0.89,
+          "d": 1.27
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": -1.41,
+          "z": -17.1,
+          "w": 0.88,
+          "d": 1.04
+        },
+        {
+          "model": "oxygenRail",
+          "variant": 0,
+          "x": -1.41,
+          "z": -18.88,
+          "w": 2.02,
+          "d": 0.56
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 1.37,
+          "z": -14.47,
+          "w": 0.083,
+          "d": 2.88
+        },
+        {
+          "model": "critical",
+          "variant": 1,
+          "x": 11.41,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "ventilator",
+          "variant": 0,
+          "x": 9.84,
+          "z": -15.48,
+          "w": 0.89,
+          "d": 1.27
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": 11.41,
+          "z": -17.1,
+          "w": 0.88,
+          "d": 1.04
+        },
+        {
+          "model": "oxygenRail",
+          "variant": 0,
+          "x": 11.41,
+          "z": -18.88,
+          "w": 2.02,
+          "d": 0.56
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 8.63,
+          "z": -14.47,
+          "w": 0.083,
+          "d": 2.88
+        },
+        {
+          "model": "crash",
+          "variant": 0,
+          "x": 3.14,
+          "z": -17.74,
+          "w": 1.24,
+          "d": 1.3
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-001",
+          "id": "hospital:chapter:4:0",
+          "type": "wires",
+          "title": "ต่อสายออกซิเจน",
+          "x": 5,
+          "z": -17.42
+        }
+      ]
+    },
+    {
+      "name": "ห้องผ่าตัด",
+      "x": -39,
+      "z": -15,
+      "w": 9,
+      "d": 8,
+      "dir": -1,
+      "floor": 12,
+      "style": "surgery",
+      "front": -11,
+      "entry": {
+        "x": -39,
+        "z": -10.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -39,
+          "z": -10.26,
+          "floor": 12
+        },
+        {
+          "x": -37.12,
+          "z": -19.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -40.58,
+          "z": -13.27,
+          "floor": 12,
+          "id": 12000,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -40.58,
+            "z": -15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -40.58,
+              "z": -13.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        },
+        {
+          "x": -36.5,
+          "z": -13.28,
+          "floor": 12,
+          "id": 12002,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": -36.5,
+            "z": -13.28,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": -36.5,
+              "z": -13.28,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -39,
+        "z": -16.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": -39,
+        "z": -12.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -39,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "theatre",
+      "id": 1,
+      "code": "F2-002",
+      "doors": [
+        "F2-002-door-0",
+        "F2-002-door-1"
+      ],
+      "beforeWidth": 9,
+      "equipment": [
+        {
+          "model": "scrub",
+          "variant": 1,
+          "x": -39,
+          "z": -18.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "theatre",
+          "variant": 1,
+          "x": -40.58,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "anaesthetic",
+          "variant": 1,
+          "x": -40.58,
+          "z": -17.05,
+          "w": 1.15,
+          "d": 1.04
+        },
+        {
+          "model": "instruments",
+          "variant": 0,
+          "x": -42.87,
+          "z": -15.62,
+          "w": 0.9,
+          "d": 2.36
+        },
+        {
+          "model": "tray",
+          "variant": 1,
+          "x": -38.01,
+          "z": -15.2,
+          "w": 0.74,
+          "d": 1.14
+        },
+        {
+          "model": "crash",
+          "variant": 0,
+          "x": -35.43,
+          "z": -15.33,
+          "w": 1.21,
+          "d": 1.61
+        },
+        {
+          "model": "meds",
+          "variant": 0,
+          "x": -42.72,
+          "z": -18.07,
+          "w": 1.08,
+          "d": 1.38
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-002",
+          "id": "hospital:chapter:4:1",
+          "type": "mechanism",
+          "title": "ปลดล็อกระบบฉุกเฉิน",
+          "x": -39,
+          "z": -16.92
+        }
+      ]
+    },
+    {
+      "name": "ห้องควบคุม",
+      "x": 44,
+      "z": -15,
+      "w": 6,
+      "d": 8,
+      "dir": -1,
+      "floor": 12,
+      "style": "security",
+      "front": -11,
+      "entry": {
+        "x": 44,
+        "z": -10.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 44,
+          "z": -10.26,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 43.145,
+          "z": -15,
+          "floor": 12,
+          "id": 12021,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": 42.04,
+            "z": -15,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": 43.145,
+              "z": -15,
+              "floor": 12
+            },
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 44,
+        "z": -16.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": 44,
+        "z": -12.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 44,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "control",
+      "id": 2,
+      "code": "F2-003",
+      "doors": [
+        "F2-003-door-0"
+      ],
+      "beforeWidth": 6,
+      "equipment": [
+        {
+          "model": "console",
+          "variant": 0,
+          "x": 44,
+          "z": -18.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": 42.04,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "network",
+          "variant": 0,
+          "x": 46.28,
+          "z": -16.13,
+          "w": 0.96,
+          "d": 3.42
+        },
+        {
+          "model": "tapeStore",
+          "variant": 0,
+          "x": 42.11,
+          "z": -17.82,
+          "w": 1.43,
+          "d": 1.29
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-003",
+          "id": "hospital:chapter:6:0",
+          "type": "computer",
+          "title": "บันทึกเสียงผู้ป่วย",
+          "x": 44,
+          "z": -16.92
+        },
+        {
+          "room": "F2-003",
+          "id": "hospital:chapter:9:0",
+          "type": "documents",
+          "title": "ยืนยันปิดเวรสุดท้าย",
+          "x": 44,
+          "z": -16.92
+        }
+      ]
+    },
+    {
+      "name": "ห้องแยก",
+      "x": 36,
+      "z": -15,
+      "w": 8,
+      "d": 8,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -11,
+      "entry": {
+        "x": 36,
+        "z": -10.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 36,
+          "z": -10.26,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 33.26,
+          "z": -13.27,
+          "floor": 12,
+          "id": 12018,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 33.26,
+            "z": -15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 33.26,
+              "z": -13.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        },
+        {
+          "x": 38,
+          "z": -13.28,
+          "floor": 12,
+          "id": 12020,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": 38,
+            "z": -13.28,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": 38,
+              "z": -13.28,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 36,
+        "z": -16.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": 36,
+        "z": -12.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 36,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "isolation",
+      "id": 3,
+      "code": "F2-004",
+      "doors": [
+        "F2-004-door-0"
+      ],
+      "beforeWidth": 8,
+      "equipment": [
+        {
+          "model": "isolate",
+          "variant": 0,
+          "x": 36,
+          "z": -18.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "isolation",
+          "variant": 0,
+          "x": 33.26,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "hazard",
+          "variant": 0,
+          "x": 34.53,
+          "z": -16.94,
+          "w": 0.91,
+          "d": 0.91
+        },
+        {
+          "model": "gown",
+          "variant": 0,
+          "x": 39.23,
+          "z": -14.39,
+          "w": 1.05,
+          "d": 1.71
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 37.32,
+          "z": -13.24,
+          "w": 0.08,
+          "d": 1.21
+        },
+        {
+          "model": "ventilator",
+          "variant": 0,
+          "x": 38.59,
+          "z": -17.96,
+          "w": 1.1,
+          "d": 1.26
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-004",
+          "id": "hospital:chapter:4:3",
+          "type": "mechanism",
+          "title": "ปลดล็อกห้องแยก",
+          "x": 36,
+          "z": -16.92
+        }
+      ]
+    },
+    {
+      "name": "วอร์ด 201",
+      "x": -38,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": -38,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -38,
+          "z": -29.76,
+          "floor": 12
+        },
+        {
+          "x": -36.12,
+          "z": -38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -40.46,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12040,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -40.46,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -40.46,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -38,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -38,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -38,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 4,
+      "code": "F2-005",
+      "doors": [
+        "F2-005-door-0",
+        "F2-005-door-1"
+      ],
+      "bedsideBell": {
+        "side": 1,
+        "bedX": -40.46,
+        "bedZ": -34,
+        "contact": {
+          "x": -39.79,
+          "z": -35.09,
+          "y": 1.02,
+          "floor": 12
+        },
+        "station": {
+          "x": -39.24,
+          "z": -35.09,
+          "floor": 12
+        }
+      },
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -38,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 1,
+          "x": -40.46,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -40.46,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -35.06,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "wheelchair",
+          "variant": 0,
+          "x": -35.54,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-005",
+          "id": "hospital:chapter:5:0",
+          "type": "bell",
+          "title": "ตอบรับเตียง 201",
+          "x": -39.24,
+          "z": -35.09
+        }
+      ]
+    },
+    {
+      "name": "วอร์ด 202",
+      "x": -30,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": -30,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -30,
+          "z": -29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -32.46,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12041,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -32.46,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -32.46,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -30,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -30,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -30,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 5,
+      "code": "F2-006",
+      "doors": [
+        "F2-006-door-0"
+      ],
+      "bedsideBell": {
+        "side": 1,
+        "bedX": -32.46,
+        "bedZ": -34,
+        "contact": {
+          "x": -31.79,
+          "z": -35.09,
+          "y": 1.02,
+          "floor": 12
+        },
+        "station": {
+          "x": -31.24,
+          "z": -35.09,
+          "floor": 12
+        }
+      },
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -30,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 2,
+          "x": -32.46,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -32.46,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -27.06,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": -27.54,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-006",
+          "id": "hospital:chapter:5:1",
+          "type": "bell",
+          "title": "ตอบรับเตียง 202",
+          "x": -31.24,
+          "z": -35.09
+        }
+      ]
+    },
+    {
+      "name": "วอร์ด 203",
+      "x": -22,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": -22,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -22,
+          "z": -29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -24.46,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12042,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -24.46,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -24.46,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -22,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -22,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -22,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 6,
+      "code": "F2-007",
+      "doors": [
+        "F2-007-door-0"
+      ],
+      "bedsideBell": {
+        "side": 1,
+        "bedX": -24.46,
+        "bedZ": -34,
+        "contact": {
+          "x": -23.79,
+          "z": -35.09,
+          "y": 1.02,
+          "floor": 12
+        },
+        "station": {
+          "x": -23.24,
+          "z": -35.09,
+          "floor": 12
+        }
+      },
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -22,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 3,
+          "x": -24.46,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -24.46,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -19.06,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": -19.54,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-007",
+          "id": "hospital:chapter:5:2",
+          "type": "bell",
+          "title": "ตอบรับเตียง 203",
+          "x": -23.24,
+          "z": -35.09
+        }
+      ]
+    },
+    {
+      "name": "ห้องพยาบาล",
+      "x": 0,
+      "z": 6,
+      "w": 8,
+      "d": 6,
+      "dir": 1,
+      "floor": 12,
+      "style": "nurse",
+      "front": 3,
+      "entry": {
+        "x": 0,
+        "z": 2.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 0,
+          "z": 2.26,
+          "floor": 12
+        },
+        {
+          "x": 1.88,
+          "z": 9.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -1.855,
+          "z": 6,
+          "floor": 12,
+          "id": 12060,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": -2.96,
+            "z": 6,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": -1.855,
+              "z": 6,
+              "floor": 12
+            },
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 0,
+        "z": 6.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": 0,
+        "z": 4.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 0,
+        "z": 6,
+        "floor": 12
+      },
+      "zone": "staff",
+      "id": 7,
+      "code": "F2-008",
+      "doors": [
+        "F2-008-door-0",
+        "F2-008-door-1"
+      ],
+      "beforeWidth": 8,
+      "equipment": [
+        {
+          "model": "intercom",
+          "variant": 0,
+          "x": 0,
+          "z": 8.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": -2.96,
+          "z": 6,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "triageBed",
+          "variant": 0,
+          "x": 2.98,
+          "z": 5.62,
+          "w": 1.21,
+          "d": 2.21
+        },
+        {
+          "model": "tapeStore",
+          "variant": 0,
+          "x": -2.86,
+          "z": 7.93,
+          "w": 1.54,
+          "d": 1.01
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-008",
+          "id": "hospital:chapter:4:2",
+          "type": "radio",
+          "title": "ฟังเทปส่งเวร",
+          "x": 0,
+          "z": 6.92
+        }
+      ]
+    },
+    {
+      "name": "ผ่าตัด 2",
+      "x": -29,
+      "z": -15,
+      "w": 9,
+      "d": 8,
+      "dir": -1,
+      "floor": 12,
+      "style": "surgery",
+      "front": -11,
+      "entry": {
+        "x": -29,
+        "z": -10.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -29,
+          "z": -10.26,
+          "floor": 12
+        },
+        {
+          "x": -27.12,
+          "z": -19.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -30.92,
+          "z": -13.27,
+          "floor": 12,
+          "id": 12003,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -30.92,
+            "z": -15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -30.92,
+              "z": -13.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        },
+        {
+          "x": -26.5,
+          "z": -13.28,
+          "floor": 12,
+          "id": 12005,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": -26.5,
+            "z": -13.28,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": -26.5,
+              "z": -13.28,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -29,
+        "z": -16.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": -29,
+        "z": -12.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -29,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "theatre",
+      "id": 8,
+      "code": "F2-009",
+      "doors": [
+        "F2-009-door-0",
+        "F2-009-door-1"
+      ],
+      "beforeWidth": 9,
+      "equipment": [
+        {
+          "model": "scrub",
+          "variant": 2,
+          "x": -29,
+          "z": -18.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "theatre",
+          "variant": 2,
+          "x": -30.92,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "anaesthetic",
+          "variant": 2,
+          "x": -30.92,
+          "z": -17.05,
+          "w": 1.15,
+          "d": 1.04
+        },
+        {
+          "model": "instruments",
+          "variant": 0,
+          "x": -32.87,
+          "z": -15.62,
+          "w": 0.9,
+          "d": 2.36
+        },
+        {
+          "model": "tray",
+          "variant": 2,
+          "x": -28.01,
+          "z": -14.56,
+          "w": 0.74,
+          "d": 1.14
+        },
+        {
+          "model": "scopeTower",
+          "variant": 0,
+          "x": -25.43,
+          "z": -15.33,
+          "w": 1.21,
+          "d": 1.61
+        },
+        {
+          "model": "meds",
+          "variant": 0,
+          "x": -32.72,
+          "z": -18.07,
+          "w": 1.08,
+          "d": 1.38
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-009",
+          "id": "hospital:chapter:4:5",
+          "type": "safe",
+          "title": "ตรวจตู้บันทึกเครื่องมือผ่าตัด",
+          "x": -29,
+          "z": -16.92
+        }
+      ]
+    },
+    {
+      "name": "ผ่าตัด 3",
+      "x": -19,
+      "z": -15,
+      "w": 9,
+      "d": 8,
+      "dir": -1,
+      "floor": 12,
+      "style": "surgery",
+      "front": -11,
+      "entry": {
+        "x": -19,
+        "z": -10.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -19,
+          "z": -10.26,
+          "floor": 12
+        },
+        {
+          "x": -17.12,
+          "z": -19.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -20.48,
+          "z": -13.27,
+          "floor": 12,
+          "id": 12006,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -20.48,
+            "z": -15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -20.48,
+              "z": -13.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        },
+        {
+          "x": -16.5,
+          "z": -13.28,
+          "floor": 12,
+          "id": 12008,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": -16.5,
+            "z": -13.28,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": -16.5,
+              "z": -13.28,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -19,
+        "z": -16.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": -19,
+        "z": -12.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -19,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "theatre",
+      "id": 9,
+      "code": "F2-010",
+      "doors": [
+        "F2-010-door-0",
+        "F2-010-door-1"
+      ],
+      "beforeWidth": 9,
+      "equipment": [
+        {
+          "model": "scrub",
+          "variant": 3,
+          "x": -19,
+          "z": -18.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "theatre",
+          "variant": 3,
+          "x": -20.48,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "anaesthetic",
+          "variant": 3,
+          "x": -20.48,
+          "z": -17.05,
+          "w": 1.15,
+          "d": 1.04
+        },
+        {
+          "model": "instruments",
+          "variant": 0,
+          "x": -22.87,
+          "z": -15.62,
+          "w": 0.9,
+          "d": 2.36
+        },
+        {
+          "model": "tray",
+          "variant": 3,
+          "x": -18.01,
+          "z": -15.51,
+          "w": 0.74,
+          "d": 1.14
+        },
+        {
+          "model": "ecg",
+          "variant": 0,
+          "x": -15.43,
+          "z": -15.33,
+          "w": 1.21,
+          "d": 1.61
+        },
+        {
+          "model": "meds",
+          "variant": 0,
+          "x": -22.72,
+          "z": -18.07,
+          "w": 1.08,
+          "d": 1.38
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-010",
+          "id": "hospital:chapter:2:3",
+          "type": "wires",
+          "title": "ตรวจสายเครื่องบันทึกชีพจรขาด",
+          "x": -19,
+          "z": -16.92
+        }
+      ]
+    },
+    {
+      "name": "ผ่าตัด 4",
+      "x": -9,
+      "z": -15,
+      "w": 9,
+      "d": 8,
+      "dir": -1,
+      "floor": 12,
+      "style": "surgery",
+      "front": -11,
+      "entry": {
+        "x": -9,
+        "z": -10.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -9,
+          "z": -10.26,
+          "floor": 12
+        },
+        {
+          "x": -7.12,
+          "z": -19.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -10.74,
+          "z": -13.27,
+          "floor": 12,
+          "id": 12009,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -10.74,
+            "z": -15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -10.74,
+              "z": -13.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        },
+        {
+          "x": -6.5,
+          "z": -13.28,
+          "floor": 12,
+          "id": 12011,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": -6.5,
+            "z": -13.28,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": -6.5,
+              "z": -13.28,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -9,
+        "z": -16.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": -9,
+        "z": -12.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -9,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "theatre",
+      "id": 10,
+      "code": "F2-011",
+      "doors": [
+        "F2-011-door-0",
+        "F2-011-door-1"
+      ],
+      "beforeWidth": 9,
+      "equipment": [
+        {
+          "model": "scrub",
+          "variant": 4,
+          "x": -9,
+          "z": -18.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "theatre",
+          "variant": 4,
+          "x": -10.74,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "anaesthetic",
+          "variant": 4,
+          "x": -10.74,
+          "z": -17.05,
+          "w": 1.15,
+          "d": 1.04
+        },
+        {
+          "model": "instruments",
+          "variant": 0,
+          "x": -12.87,
+          "z": -15.62,
+          "w": 0.9,
+          "d": 2.36
+        },
+        {
+          "model": "tray",
+          "variant": 4,
+          "x": -8.01,
+          "z": -14.85,
+          "w": 0.74,
+          "d": 1.14
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": -5.43,
+          "z": -15.33,
+          "w": 1.21,
+          "d": 1.61
+        },
+        {
+          "model": "meds",
+          "variant": 0,
+          "x": -12.72,
+          "z": -18.07,
+          "w": 1.08,
+          "d": 1.38
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-011",
+          "id": "hospital:chapter:4:6",
+          "type": "radio",
+          "title": "กู้สัญญาณเครื่องเสียงในห้องผ่าตัด",
+          "x": -9,
+          "z": -16.92
+        }
+      ]
+    },
+    {
+      "name": "ICU 2",
+      "x": 22,
+      "z": -15,
+      "w": 15,
+      "d": 9,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -10.5,
+      "entry": {
+        "x": 22,
+        "z": -9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 22,
+          "z": -9.76,
+          "floor": 12
+        },
+        {
+          "x": 23.88,
+          "z": -20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 16.09,
+          "z": -13.27,
+          "floor": 12,
+          "id": 12015,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 16.09,
+            "z": -15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 16.09,
+              "z": -13.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        },
+        {
+          "x": 27.5,
+          "z": -12.78,
+          "floor": 12,
+          "id": 12017,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": 27.5,
+            "z": -12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": 27.5,
+              "z": -12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 22,
+        "z": -17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 22,
+        "z": -11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 22,
+        "z": -15,
+        "floor": 12
+      },
+      "zone": "critical",
+      "id": 11,
+      "code": "F2-012",
+      "doors": [
+        "F2-012-door-0",
+        "F2-012-door-1"
+      ],
+      "beforeWidth": 15,
+      "equipment": [
+        {
+          "model": "pressure",
+          "variant": 0,
+          "x": 22,
+          "z": -18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "critical",
+          "variant": 2,
+          "x": 16.09,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "ventilator",
+          "variant": 0,
+          "x": 17.66,
+          "z": -15.48,
+          "w": 0.89,
+          "d": 1.27
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": 16.09,
+          "z": -17.1,
+          "w": 0.88,
+          "d": 1.04
+        },
+        {
+          "model": "oxygenRail",
+          "variant": 0,
+          "x": 16.09,
+          "z": -18.88,
+          "w": 2.02,
+          "d": 0.56
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 18.87,
+          "z": -14.47,
+          "w": 0.083,
+          "d": 2.88
+        },
+        {
+          "model": "critical",
+          "variant": 2,
+          "x": 27.91,
+          "z": -15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "ventilator",
+          "variant": 0,
+          "x": 26.34,
+          "z": -15.48,
+          "w": 0.89,
+          "d": 1.27
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": 27.91,
+          "z": -17.1,
+          "w": 0.88,
+          "d": 1.04
+        },
+        {
+          "model": "oxygenRail",
+          "variant": 0,
+          "x": 27.91,
+          "z": -18.88,
+          "w": 2.02,
+          "d": 0.56
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 25.13,
+          "z": -14.47,
+          "w": 0.083,
+          "d": 2.88
+        },
+        {
+          "model": "ecg",
+          "variant": 0,
+          "x": 20.14,
+          "z": -17.74,
+          "w": 1.24,
+          "d": 1.3
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-012",
+          "id": "hospital:chapter:4:4",
+          "type": "valve",
+          "title": "ตรวจวาล์วแรงดันเครื่องช่วยหายใจ",
+          "x": 22,
+          "z": -17.42
+        }
+      ]
+    },
+    {
+      "name": "ผู้ป่วยรวม 1",
+      "x": -35,
+      "z": 15,
+      "w": 12,
+      "d": 9,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 10.5,
+      "entry": {
+        "x": -35,
+        "z": 9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -35,
+          "z": 9.76,
+          "floor": 12
+        },
+        {
+          "x": -33.12,
+          "z": 20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -39.82,
+          "z": 13.27,
+          "floor": 12,
+          "id": 12022,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -39.82,
+            "z": 15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -39.82,
+              "z": 13.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "x": -31,
+          "z": 12.78,
+          "floor": 12,
+          "id": 12024,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": -31,
+            "z": 12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": -31,
+              "z": 12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -35,
+        "z": 17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -35,
+        "z": 11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -35,
+        "z": 15,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 12,
+      "code": "F2-013",
+      "doors": [
+        "F2-013-door-0",
+        "F2-013-door-1"
+      ],
+      "beforeWidth": 12,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -35,
+          "z": 18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": -39.82,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -38.95,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": -38.55,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": -37.28,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -38.15,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": -30.18,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -31.05,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": -31.45,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": -32.72,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -31.85,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "linenCart",
+          "variant": 0,
+          "x": -37.76,
+          "z": 18.09,
+          "w": 1.02,
+          "d": 1.21
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "ผู้ป่วยรวม 2",
+      "x": -21,
+      "z": 15,
+      "w": 12,
+      "d": 9,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 10.5,
+      "entry": {
+        "x": -21,
+        "z": 9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -21,
+          "z": 9.76,
+          "floor": 12
+        },
+        {
+          "x": -19.12,
+          "z": 20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -25.82,
+          "z": 13.27,
+          "floor": 12,
+          "id": 12025,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -25.82,
+            "z": 15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -25.82,
+              "z": 13.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "x": -17,
+          "z": 12.78,
+          "floor": 12,
+          "id": 12027,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": -17,
+            "z": 12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": -17,
+              "z": 12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -21,
+        "z": 17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -21,
+        "z": 11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -21,
+        "z": 15,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 13,
+      "code": "F2-014",
+      "doors": [
+        "F2-014-door-0",
+        "F2-014-door-1"
+      ],
+      "beforeWidth": 12,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -21,
+          "z": 18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": -25.82,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -24.95,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": -24.55,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": -23.28,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -24.15,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": -16.18,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -17.05,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": -17.45,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": -18.72,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -17.85,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "tray",
+          "variant": 0,
+          "x": -23.76,
+          "z": 18.09,
+          "w": 1.02,
+          "d": 1.21
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "ผู้ป่วยรวม 3",
+      "x": -7,
+      "z": 15,
+      "w": 12,
+      "d": 9,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 10.5,
+      "entry": {
+        "x": -7,
+        "z": 9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -7,
+          "z": 9.76,
+          "floor": 12
+        },
+        {
+          "x": -5.12,
+          "z": 20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -11.82,
+          "z": 13.27,
+          "floor": 12,
+          "id": 12028,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -11.82,
+            "z": 15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -11.82,
+              "z": 13.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "x": -3,
+          "z": 12.78,
+          "floor": 12,
+          "id": 12030,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": -3,
+            "z": 12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": -3,
+              "z": 12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -7,
+        "z": 17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -7,
+        "z": 11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -7,
+        "z": 15,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 14,
+      "code": "F2-015",
+      "doors": [
+        "F2-015-door-0",
+        "F2-015-door-1"
+      ],
+      "beforeWidth": 12,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -7,
+          "z": 18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": -11.82,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -10.95,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": -10.55,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": -9.28,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -10.15,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": -2.18,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -3.05,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": -3.45,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": -4.72,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -3.85,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "linenCart",
+          "variant": 0,
+          "x": -9.76,
+          "z": 18.09,
+          "w": 1.02,
+          "d": 1.21
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "ผู้ป่วยรวม 4",
+      "x": 7,
+      "z": 15,
+      "w": 12,
+      "d": 9,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 10.5,
+      "entry": {
+        "x": 7,
+        "z": 9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 7,
+          "z": 9.76,
+          "floor": 12
+        },
+        {
+          "x": 8.88,
+          "z": 20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 2.18,
+          "z": 13.27,
+          "floor": 12,
+          "id": 12031,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 2.18,
+            "z": 15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 2.18,
+              "z": 13.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "x": 11,
+          "z": 12.78,
+          "floor": 12,
+          "id": 12033,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": 11,
+            "z": 12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": 11,
+              "z": 12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 7,
+        "z": 17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 7,
+        "z": 11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 7,
+        "z": 15,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 15,
+      "code": "F2-016",
+      "doors": [
+        "F2-016-door-0",
+        "F2-016-door-1"
+      ],
+      "beforeWidth": 12,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 7,
+          "z": 18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": 2.18,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 3.05,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 3.45,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": 4.72,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 3.85,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": 11.82,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 10.95,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 10.55,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": 9.28,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 10.15,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "tray",
+          "variant": 0,
+          "x": 4.24,
+          "z": 18.09,
+          "w": 1.02,
+          "d": 1.21
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "ผู้ป่วยรวม 5",
+      "x": 21,
+      "z": 15,
+      "w": 12,
+      "d": 9,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 10.5,
+      "entry": {
+        "x": 21,
+        "z": 9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 21,
+          "z": 9.76,
+          "floor": 12
+        },
+        {
+          "x": 22.88,
+          "z": 20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 16.18,
+          "z": 13.27,
+          "floor": 12,
+          "id": 12034,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 16.18,
+            "z": 15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 16.18,
+              "z": 13.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "x": 25,
+          "z": 12.78,
+          "floor": 12,
+          "id": 12036,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": 25,
+            "z": 12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": 25,
+              "z": 12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 21,
+        "z": 17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 21,
+        "z": 11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 21,
+        "z": 15,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 16,
+      "code": "F2-017",
+      "doors": [
+        "F2-017-door-0",
+        "F2-017-door-1"
+      ],
+      "beforeWidth": 12,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 21,
+          "z": 18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": 16.18,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 17.05,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 17.45,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": 18.72,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 17.85,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": 25.82,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 24.95,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 24.55,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": 23.28,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 24.15,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "linenCart",
+          "variant": 0,
+          "x": 18.24,
+          "z": 18.09,
+          "w": 1.02,
+          "d": 1.21
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "ผู้ป่วยรวม 6",
+      "x": 35,
+      "z": 15,
+      "w": 12,
+      "d": 9,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 10.5,
+      "entry": {
+        "x": 35,
+        "z": 9.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 35,
+          "z": 9.76,
+          "floor": 12
+        },
+        {
+          "x": 36.88,
+          "z": 20.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 30.18,
+          "z": 13.27,
+          "floor": 12,
+          "id": 12037,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 30.18,
+            "z": 15,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 30.18,
+              "z": 13.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "x": 39,
+          "z": 12.78,
+          "floor": 12,
+          "id": 12039,
+          "kind": "hide",
+          "name": "หลังม่าน",
+          "shelter": {
+            "x": 39,
+            "z": 12.78,
+            "floor": 12,
+            "kind": "curtain",
+            "eye": 1.05,
+            "exit": {
+              "x": 39,
+              "z": 12.78,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 35,
+        "z": 17.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 35,
+        "z": 11.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 35,
+        "z": 15,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 17,
+      "code": "F2-018",
+      "doors": [
+        "F2-018-door-0",
+        "F2-018-door-1"
+      ],
+      "beforeWidth": 12,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 35,
+          "z": 18.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "general",
+          "variant": 0,
+          "x": 30.18,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 31.05,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 31.45,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": 32.72,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 31.85,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "general",
+          "variant": 1,
+          "x": 39.82,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 38.95,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 38.55,
+          "z": 14.71,
+          "w": 0.08,
+          "d": 2.75
+        },
+        {
+          "model": "general",
+          "variant": 2,
+          "x": 37.28,
+          "z": 15,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 38.15,
+          "z": 15.77,
+          "w": 0.43,
+          "d": 0.72
+        },
+        {
+          "model": "tray",
+          "variant": 0,
+          "x": 32.24,
+          "z": 18.09,
+          "w": 1.02,
+          "d": 1.21
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 204",
+      "x": -14,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": -14,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -14,
+          "z": -29.76,
+          "floor": 12
+        },
+        {
+          "x": -12.12,
+          "z": -38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -16.46,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12043,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -16.46,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -16.46,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -14,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -14,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -14,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 18,
+      "code": "F2-019",
+      "doors": [
+        "F2-019-door-0",
+        "F2-019-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -14,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 0,
+          "x": -16.46,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -16.46,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -11.06,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": -11.54,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 205",
+      "x": -6,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": -6,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -6,
+          "z": -29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -8.46,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12044,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -8.46,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -8.46,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -6,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -6,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -6,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 19,
+      "code": "F2-020",
+      "doors": [
+        "F2-020-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -6,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 1,
+          "x": -8.46,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -8.46,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -3.06,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "wheelchair",
+          "variant": 0,
+          "x": -3.54,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 206",
+      "x": 6,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": 6,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 6,
+          "z": -29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 3.54,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12045,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 3.54,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 3.54,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 6,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 6,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 6,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 20,
+      "code": "F2-021",
+      "doors": [
+        "F2-021-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 6,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 2,
+          "x": 3.54,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 3.54,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 8.94,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": 8.46,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 207",
+      "x": 14,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": 14,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 14,
+          "z": -29.76,
+          "floor": 12
+        },
+        {
+          "x": 15.88,
+          "z": -38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 11.54,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12046,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 11.54,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 11.54,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 14,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 14,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 14,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 21,
+      "code": "F2-022",
+      "doors": [
+        "F2-022-door-0",
+        "F2-022-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 14,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 3,
+          "x": 11.54,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 11.54,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 16.94,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": 16.46,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 208",
+      "x": 22,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": 22,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 22,
+          "z": -29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 19.54,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12047,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 19.54,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 19.54,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 22,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 22,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 22,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 22,
+      "code": "F2-023",
+      "doors": [
+        "F2-023-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 22,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 0,
+          "x": 19.54,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 19.54,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 24.94,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": 24.46,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 209",
+      "x": 30,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": 30,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 30,
+          "z": -29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 27.54,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12048,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 27.54,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 27.54,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 30,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 30,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 30,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 23,
+      "code": "F2-024",
+      "doors": [
+        "F2-024-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 30,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 1,
+          "x": 27.54,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 27.54,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 32.94,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "wheelchair",
+          "variant": 0,
+          "x": 32.46,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 210",
+      "x": 38,
+      "z": -34,
+      "w": 7,
+      "d": 7,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -30.5,
+      "entry": {
+        "x": 38,
+        "z": -29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 38,
+          "z": -29.76,
+          "floor": 12
+        },
+        {
+          "x": 39.88,
+          "z": -38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 35.54,
+          "z": -32.27,
+          "floor": 12,
+          "id": 12049,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 35.54,
+            "z": -34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 35.54,
+              "z": -32.27,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 38,
+        "z": -35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 38,
+        "z": -31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 38,
+        "z": -34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 24,
+      "code": "F2-025",
+      "doors": [
+        "F2-025-door-0",
+        "F2-025-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 38,
+          "z": -36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 2,
+          "x": 35.54,
+          "z": -34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 35.54,
+          "z": -35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 40.94,
+          "z": -33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": 40.46,
+          "z": -31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 211",
+      "x": -38,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": -38,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -38,
+          "z": 29.76,
+          "floor": 12
+        },
+        {
+          "x": -36.12,
+          "z": 38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -40.46,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12050,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -40.46,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -40.46,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -38,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -38,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -38,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 25,
+      "code": "F2-026",
+      "doors": [
+        "F2-026-door-0",
+        "F2-026-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -38,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 3,
+          "x": -40.46,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -40.46,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -35.06,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": -35.54,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 212",
+      "x": -30,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": -30,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -30,
+          "z": 29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -32.46,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12051,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -32.46,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -32.46,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -30,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -30,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -30,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 26,
+      "code": "F2-027",
+      "doors": [
+        "F2-027-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -30,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 0,
+          "x": -32.46,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -32.46,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -27.06,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": -27.54,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 213",
+      "x": -22,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": -22,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -22,
+          "z": 29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -24.46,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12052,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -24.46,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -24.46,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -22,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -22,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -22,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 27,
+      "code": "F2-028",
+      "doors": [
+        "F2-028-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -22,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 1,
+          "x": -24.46,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -24.46,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -19.06,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "wheelchair",
+          "variant": 0,
+          "x": -19.54,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 214",
+      "x": -14,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": -14,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -14,
+          "z": 29.76,
+          "floor": 12
+        },
+        {
+          "x": -12.12,
+          "z": 38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -16.46,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12053,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -16.46,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -16.46,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -14,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -14,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -14,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 28,
+      "code": "F2-029",
+      "doors": [
+        "F2-029-door-0",
+        "F2-029-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -14,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 2,
+          "x": -16.46,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -16.46,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -11.06,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": -11.54,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 215",
+      "x": -6.75,
+      "z": 34,
+      "w": 6.5,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": -6.75,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -6.75,
+          "z": 29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -8.96,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12054,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -8.96,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -8.96,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -6.75,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": -6.75,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -6.75,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 29,
+      "code": "F2-030",
+      "doors": [
+        "F2-030-door-0"
+      ],
+      "beforeWidth": 6.5,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": -6.75,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 3,
+          "x": -8.96,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -8.96,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -4.06,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": -4.54,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 216",
+      "x": 6.75,
+      "z": 34,
+      "w": 6.5,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": 6.75,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 6.75,
+          "z": 29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 4.54,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12055,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 4.54,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 4.54,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 6.75,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 6.75,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 6.75,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 30,
+      "code": "F2-031",
+      "doors": [
+        "F2-031-door-0"
+      ],
+      "beforeWidth": 6.5,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 6.75,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 0,
+          "x": 4.54,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 4.54,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 9.44,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": 8.96,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 217",
+      "x": 14,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": 14,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 14,
+          "z": 29.76,
+          "floor": 12
+        },
+        {
+          "x": 15.88,
+          "z": 38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 11.54,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12056,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 11.54,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 11.54,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 14,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 14,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 14,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 31,
+      "code": "F2-032",
+      "doors": [
+        "F2-032-door-0",
+        "F2-032-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 14,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 1,
+          "x": 11.54,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 11.54,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 16.94,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "wheelchair",
+          "variant": 0,
+          "x": 16.46,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 218",
+      "x": 22,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": 22,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 22,
+          "z": 29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 19.54,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12057,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 19.54,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 19.54,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 22,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 22,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 22,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 32,
+      "code": "F2-033",
+      "doors": [
+        "F2-033-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 22,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 2,
+          "x": 19.54,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 19.54,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 24.94,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": 24.46,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 219",
+      "x": 30,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": 30,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 30,
+          "z": 29.76,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 27.54,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12058,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 27.54,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 27.54,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 30,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 30,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 30,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 33,
+      "code": "F2-034",
+      "doors": [
+        "F2-034-door-0"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 30,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 3,
+          "x": 27.54,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 27.54,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 32.94,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "infusion",
+          "variant": 0,
+          "x": 32.46,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "วอร์ด 220",
+      "x": 38,
+      "z": 34,
+      "w": 7,
+      "d": 7,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 30.5,
+      "entry": {
+        "x": 38,
+        "z": 29.76,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 38,
+          "z": 29.76,
+          "floor": 12
+        },
+        {
+          "x": 39.88,
+          "z": 38.24,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 35.54,
+          "z": 32.27,
+          "floor": 12,
+          "id": 12059,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 35.54,
+            "z": 34,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 35.54,
+              "z": 32.27,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 38,
+        "z": 35.42,
+        "floor": 12
+      },
+      "warp": {
+        "x": 38,
+        "z": 31.8,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 38,
+        "z": 34,
+        "floor": 12
+      },
+      "zone": "ward",
+      "id": 34,
+      "code": "F2-035",
+      "doors": [
+        "F2-035-door-0",
+        "F2-035-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "rounds",
+          "variant": 0,
+          "x": 38,
+          "z": 36.64,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "patient",
+          "variant": 0,
+          "x": 35.54,
+          "z": 34,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": 35.54,
+          "z": 35.79,
+          "w": 0.84,
+          "d": 0.76
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 40.94,
+          "z": 33.61,
+          "w": 0.78,
+          "d": 1.52
+        },
+        {
+          "model": "visitor",
+          "variant": 0,
+          "x": 40.46,
+          "z": 31.87,
+          "w": 1.32,
+          "d": 1.4
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "จุดพยาบาล 2",
+      "x": 0,
+      "z": -6,
+      "w": 8,
+      "d": 6,
+      "dir": -1,
+      "floor": 12,
+      "style": "nurse",
+      "front": -3,
+      "entry": {
+        "x": 0,
+        "z": -2.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 0,
+          "z": -2.26,
+          "floor": 12
+        },
+        {
+          "x": 1.88,
+          "z": -9.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -1.855,
+          "z": -6,
+          "floor": 12,
+          "id": 12061,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": -2.96,
+            "z": -6,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": -1.855,
+              "z": -6,
+              "floor": 12
+            },
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 0,
+        "z": -6.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": 0,
+        "z": -4.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 0,
+        "z": -6,
+        "floor": 12
+      },
+      "zone": "staff",
+      "id": 35,
+      "code": "F2-036",
+      "doors": [
+        "F2-036-door-0",
+        "F2-036-door-1"
+      ],
+      "beforeWidth": 8,
+      "equipment": [
+        {
+          "model": "intercom",
+          "variant": 0,
+          "x": 0,
+          "z": -8.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": -2.96,
+          "z": -6,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "triageBed",
+          "variant": 0,
+          "x": 2.98,
+          "z": -5.62,
+          "w": 1.21,
+          "d": 2.21
+        },
+        {
+          "model": "tapeStore",
+          "variant": 0,
+          "x": -2.86,
+          "z": -7.93,
+          "w": 1.54,
+          "d": 1.01
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-036",
+          "id": "hospital:chapter:5:5",
+          "type": "radio",
+          "title": "ฟังบันทึกการแจ้งคนสูญหายผ่านเครื่องรับสาย",
+          "x": 0,
+          "z": -6.92
+        }
+      ]
+    },
+    {
+      "name": "พักพยาบาล 1",
+      "x": -9,
+      "z": -6,
+      "w": 7,
+      "d": 6,
+      "dir": -1,
+      "floor": 12,
+      "style": "wait",
+      "front": -3,
+      "entry": {
+        "x": -9,
+        "z": -2.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -9,
+          "z": -2.26,
+          "floor": 12
+        },
+        {
+          "x": -7.12,
+          "z": -9.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -11.46,
+          "z": -4.355,
+          "floor": 12,
+          "id": 12062,
+          "kind": "hide",
+          "name": "ใต้เตียงพักเวร",
+          "shelter": {
+            "x": -11.46,
+            "z": -6,
+            "floor": 12,
+            "kind": "bench",
+            "eye": 0.25,
+            "exit": {
+              "x": -11.46,
+              "z": -4.355,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -9,
+        "z": -6.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": -9,
+        "z": -4.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -9,
+        "z": -6,
+        "floor": 12
+      },
+      "zone": "staff",
+      "id": 36,
+      "code": "F2-037",
+      "doors": [
+        "F2-037-door-0",
+        "F2-037-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "archive",
+          "variant": 0,
+          "x": -9,
+          "z": -8.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "daybed",
+          "variant": 0,
+          "x": -11.46,
+          "z": -6,
+          "w": 1.21,
+          "d": 2.18
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -6.08,
+          "z": -5.39,
+          "w": 0.79,
+          "d": 1.61
+        },
+        {
+          "model": "kettle",
+          "variant": 0,
+          "x": -11.46,
+          "z": -7.93,
+          "w": 1.03,
+          "d": 1.08
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-037",
+          "id": "hospital:chapter:5:4",
+          "type": "safe",
+          "title": "เปิดตารางเจ้าหน้าที่เวร",
+          "x": -9,
+          "z": -6.92
+        }
+      ]
+    },
+    {
+      "name": "พักแพทย์ 1",
+      "x": -9,
+      "z": 6,
+      "w": 7,
+      "d": 6,
+      "dir": 1,
+      "floor": 12,
+      "style": "wait",
+      "front": 3,
+      "entry": {
+        "x": -9,
+        "z": 2.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -9,
+          "z": 2.26,
+          "floor": 12
+        },
+        {
+          "x": -7.12,
+          "z": 9.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -11.46,
+          "z": 4.355,
+          "floor": 12,
+          "id": 12063,
+          "kind": "hide",
+          "name": "ใต้เตียงพักเวร",
+          "shelter": {
+            "x": -11.46,
+            "z": 6,
+            "floor": 12,
+            "kind": "bench",
+            "eye": 0.25,
+            "exit": {
+              "x": -11.46,
+              "z": 4.355,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -9,
+        "z": 6.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": -9,
+        "z": 4.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -9,
+        "z": 6,
+        "floor": 12
+      },
+      "zone": "staff",
+      "id": 37,
+      "code": "F2-038",
+      "doors": [
+        "F2-038-door-0",
+        "F2-038-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "file",
+          "variant": 0,
+          "x": -9,
+          "z": 8.14,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "daybed",
+          "variant": 0,
+          "x": -11.46,
+          "z": 6,
+          "w": 1.21,
+          "d": 2.18
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -6.08,
+          "z": 5.39,
+          "w": 0.79,
+          "d": 1.61
+        },
+        {
+          "model": "reading",
+          "variant": 0,
+          "x": -11.46,
+          "z": 7.93,
+          "w": 1.03,
+          "d": 1.08
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-038",
+          "id": "hospital:chapter:5:3",
+          "type": "documents",
+          "title": "ตรวจบันทึกรับรองแพทย์",
+          "x": -9,
+          "z": 6.92
+        }
+      ]
+    },
+    {
+      "name": "พักพยาบาล 2",
+      "x": 9,
+      "z": -6,
+      "w": 5.3,
+      "d": 6,
+      "dir": -1,
+      "floor": 12,
+      "style": "wait",
+      "front": -3,
+      "entry": {
+        "x": 9,
+        "z": -2.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 9,
+          "z": -2.26,
+          "floor": 12
+        },
+        {
+          "x": 10.55,
+          "z": -9.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 7.39,
+          "z": -4.355,
+          "floor": 12,
+          "id": 12064,
+          "kind": "hide",
+          "name": "ใต้เตียงพักเวร",
+          "shelter": {
+            "x": 7.39,
+            "z": -6,
+            "floor": 12,
+            "kind": "bench",
+            "eye": 0.25,
+            "exit": {
+              "x": 7.39,
+              "z": -4.355,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 9,
+        "z": -6.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": 9,
+        "z": -4.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 9,
+        "z": -6,
+        "floor": 12
+      },
+      "zone": "staff",
+      "id": 38,
+      "code": "F2-039",
+      "doors": [
+        "F2-039-door-0",
+        "F2-039-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "file",
+          "variant": 0,
+          "x": 9,
+          "z": -8.14,
+          "w": 1.22,
+          "d": 0.96
+        },
+        {
+          "model": "daybed",
+          "variant": 0,
+          "x": 7.39,
+          "z": -6,
+          "w": 1.21,
+          "d": 2.18
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 11.07,
+          "z": -5.39,
+          "w": 0.79,
+          "d": 1.61
+        },
+        {
+          "model": "kettle",
+          "variant": 0,
+          "x": 7.39,
+          "z": -7.93,
+          "w": 1.03,
+          "d": 1.08
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-039",
+          "id": "hospital:chapter:7:4",
+          "type": "documents",
+          "title": "ยืนยันเวรที่ไม่มีผู้รับช่วง",
+          "x": 9,
+          "z": -6.92
+        }
+      ]
+    },
+    {
+      "name": "พักแพทย์ 2",
+      "x": 9,
+      "z": 6,
+      "w": 5.3,
+      "d": 6,
+      "dir": 1,
+      "floor": 12,
+      "style": "wait",
+      "front": 3,
+      "entry": {
+        "x": 9,
+        "z": 2.26,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 9,
+          "z": 2.26,
+          "floor": 12
+        },
+        {
+          "x": 10.55,
+          "z": 9.74,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 7.39,
+          "z": 4.355,
+          "floor": 12,
+          "id": 12065,
+          "kind": "hide",
+          "name": "ใต้เตียงพักเวร",
+          "shelter": {
+            "x": 7.39,
+            "z": 6,
+            "floor": 12,
+            "kind": "bench",
+            "eye": 0.25,
+            "exit": {
+              "x": 7.39,
+              "z": 4.355,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": 9,
+        "z": 6.92,
+        "floor": 12
+      },
+      "warp": {
+        "x": 9,
+        "z": 4.3,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 9,
+        "z": 6,
+        "floor": 12
+      },
+      "zone": "staff",
+      "id": 39,
+      "code": "F2-040",
+      "doors": [
+        "F2-040-door-0",
+        "F2-040-door-1"
+      ],
+      "beforeWidth": 7,
+      "equipment": [
+        {
+          "model": "file",
+          "variant": 0,
+          "x": 9,
+          "z": 8.14,
+          "w": 1.22,
+          "d": 0.96
+        },
+        {
+          "model": "daybed",
+          "variant": 0,
+          "x": 7.39,
+          "z": 6,
+          "w": 1.21,
+          "d": 2.18
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": 11.07,
+          "z": 5.39,
+          "w": 0.79,
+          "d": 1.61
+        },
+        {
+          "model": "reading",
+          "variant": 0,
+          "x": 7.39,
+          "z": 7.93,
+          "w": 1.03,
+          "d": 1.08
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-040",
+          "id": "hospital:chapter:7:3",
+          "type": "documents",
+          "title": "อ่านการแก้ไขเวลาในใบสรุป",
+          "x": 9,
+          "z": 6.92
+        }
+      ]
+    },
+    {
+      "name": "VIP 1",
+      "x": -16.5,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": -16.5,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -16.5,
+          "z": -1.86,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -18.66,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12068,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -18.66,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -18.66,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -16.5,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -16.5,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -16.5,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "private",
+      "id": 40,
+      "code": "F2-041",
+      "doors": [
+        "F2-041-door-0"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "tea",
+          "variant": 0,
+          "x": -16.5,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "suite",
+          "variant": 1,
+          "x": -18.66,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -18.87,
+          "z": -7.26,
+          "w": 0.77,
+          "d": 0.79
+        },
+        {
+          "model": "settee",
+          "variant": 0,
+          "x": -14.09,
+          "z": -5.43,
+          "w": 1.03,
+          "d": 2.01
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -13.95,
+          "z": -7.36,
+          "w": 0.81,
+          "d": 1.2
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "VIP 2",
+      "x": -22.9,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": -22.9,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -22.9,
+          "z": -1.86,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -25.06,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12069,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -25.06,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -25.06,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -22.9,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -22.9,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -22.9,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "private",
+      "id": 41,
+      "code": "F2-042",
+      "doors": [
+        "F2-042-door-0"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "tea",
+          "variant": 0,
+          "x": -22.9,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "suite",
+          "variant": 0,
+          "x": -25.06,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -25.27,
+          "z": -7.26,
+          "w": 0.77,
+          "d": 0.79
+        },
+        {
+          "model": "settee",
+          "variant": 0,
+          "x": -20.49,
+          "z": -5.43,
+          "w": 1.03,
+          "d": 2.01
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -20.35,
+          "z": -7.36,
+          "w": 0.81,
+          "d": 1.2
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "VIP 3",
+      "x": -29.3,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": -29.3,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -29.3,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": -32.5,
+          "z": -5.4,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -27.14,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12070,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -27.14,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -27.14,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -29.3,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -29.3,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -29.3,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "private",
+      "id": 42,
+      "code": "F2-043",
+      "doors": [
+        "F2-043-door-0",
+        "F2-043-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "tea",
+          "variant": 0,
+          "x": -29.3,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "suite",
+          "variant": 1,
+          "x": -27.14,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -26.93,
+          "z": -7.26,
+          "w": 0.77,
+          "d": 0.79
+        },
+        {
+          "model": "settee",
+          "variant": 0,
+          "x": -31.27,
+          "z": -7.36,
+          "w": 1.82,
+          "d": 1.04
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -31.8,
+          "z": -3.5,
+          "w": 0.8,
+          "d": 1.13
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "VIP 4",
+      "x": -35.7,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": -35.7,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -35.7,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": -32.5,
+          "z": -5.4,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -37.86,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12071,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -37.86,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -37.86,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -35.7,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -35.7,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -35.7,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "private",
+      "id": 43,
+      "code": "F2-044",
+      "doors": [
+        "F2-044-door-0",
+        "F2-043-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "tea",
+          "variant": 0,
+          "x": -35.7,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "suite",
+          "variant": 0,
+          "x": -37.86,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "drawers",
+          "variant": 0,
+          "x": -38.07,
+          "z": -7.26,
+          "w": 0.77,
+          "d": 0.79
+        },
+        {
+          "model": "settee",
+          "variant": 0,
+          "x": -33.73,
+          "z": -7.36,
+          "w": 1.82,
+          "d": 1.04
+        },
+        {
+          "model": "wardrobe",
+          "variant": 0,
+          "x": -33.2,
+          "z": -3.5,
+          "w": 0.8,
+          "d": 1.13
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "เตรียมผ่าตัด 1",
+      "x": -42.1,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": -42.1,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -42.1,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": -40.22,
+          "z": -8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -44.08,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12072,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -44.08,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -44.08,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": -42.1,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -42.1,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -42.1,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "theatre",
+      "id": 44,
+      "code": "F2-045",
+      "doors": [
+        "F2-045-door-0",
+        "F2-045-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "scrub",
+          "variant": 0,
+          "x": -42.1,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "prep",
+          "variant": 0,
+          "x": -44.08,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "instruments",
+          "variant": 0,
+          "x": -39.44,
+          "z": -5.22,
+          "w": 0.78,
+          "d": 1.76
+        },
+        {
+          "model": "tray",
+          "variant": 0,
+          "x": -44.37,
+          "z": -7.34,
+          "w": 1.01,
+          "d": 1.03
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-045",
+          "id": "hospital:route:1:1",
+          "type": "documents",
+          "title": "ตรวจแผนทางหนีฉุกเฉิน",
+          "x": -42.1,
+          "z": -6.12
+        }
+      ]
+    },
+    {
+      "name": "เตรียมผ่าตัด 2",
+      "x": 16.5,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": 16.5,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 16.5,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": 18.38,
+          "z": -8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 14.52,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12073,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 14.52,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 14.52,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 16.5,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 16.5,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 16.5,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "theatre",
+      "id": 45,
+      "code": "F2-046",
+      "doors": [
+        "F2-046-door-0",
+        "F2-046-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "scrub",
+          "variant": 0,
+          "x": 16.5,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "prep",
+          "variant": 0,
+          "x": 14.52,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "instruments",
+          "variant": 0,
+          "x": 19.16,
+          "z": -5.22,
+          "w": 0.78,
+          "d": 1.76
+        },
+        {
+          "model": "tray",
+          "variant": 0,
+          "x": 14.23,
+          "z": -7.34,
+          "w": 1.01,
+          "d": 1.03
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "พักฟื้น 1",
+      "x": 22.9,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": 22.9,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 22.9,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": 24.78,
+          "z": -8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 20.92,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12074,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 20.92,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 20.92,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 22.9,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 22.9,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 22.9,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "recovery",
+      "id": 46,
+      "code": "F2-047",
+      "doors": [
+        "F2-047-door-0",
+        "F2-047-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "recorder",
+          "variant": 0,
+          "x": 22.9,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "recovery",
+          "variant": 0,
+          "x": 20.92,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "ventilator",
+          "variant": 0,
+          "x": 25.38,
+          "z": -5.24,
+          "w": 1.01,
+          "d": 1.59
+        },
+        {
+          "model": "gasPost",
+          "variant": 0,
+          "x": 20.63,
+          "z": -7.34,
+          "w": 1.01,
+          "d": 1.03
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 21.8,
+          "z": -5.34,
+          "w": 0.08,
+          "d": 1.85
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-047",
+          "id": "hospital:chapter:8:3",
+          "type": "radio",
+          "title": "ฟังบันทึกสายเรียกผู้ป่วยพักฟื้น",
+          "x": 22.9,
+          "z": -6.12
+        }
+      ]
+    },
+    {
+      "name": "พักฟื้น 2",
+      "x": 29.3,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": 29.3,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 29.3,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": 31.18,
+          "z": -8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 27.32,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12075,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 27.32,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 27.32,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 29.3,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 29.3,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 29.3,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "recovery",
+      "id": 47,
+      "code": "F2-048",
+      "doors": [
+        "F2-048-door-0",
+        "F2-048-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "relay",
+          "variant": 0,
+          "x": 29.3,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "recovery",
+          "variant": 0,
+          "x": 27.32,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "ventilator",
+          "variant": 0,
+          "x": 31.78,
+          "z": -5.24,
+          "w": 1.01,
+          "d": 1.59
+        },
+        {
+          "model": "gasPost",
+          "variant": 0,
+          "x": 27.03,
+          "z": -7.34,
+          "w": 1.01,
+          "d": 1.03
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 28.2,
+          "z": -5.34,
+          "w": 0.08,
+          "d": 1.85
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-048",
+          "id": "hospital:chapter:2:4",
+          "type": "wires",
+          "title": "ต่อวงจรสำรองสายเรียกเจ้าหน้าที่",
+          "x": 29.3,
+          "z": -6.12
+        }
+      ]
+    },
+    {
+      "name": "แยกโรค 2",
+      "x": 35.7,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": 35.7,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 35.7,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": 33.82,
+          "z": -8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 37.64,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12076,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 37.64,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 37.64,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 35.7,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 35.7,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 35.7,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "isolation",
+      "id": 48,
+      "code": "F2-049",
+      "doors": [
+        "F2-049-door-0",
+        "F2-049-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "file",
+          "variant": 0,
+          "x": 35.7,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "isolation",
+          "variant": 0,
+          "x": 37.64,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "hazard",
+          "variant": 0,
+          "x": 37.17,
+          "z": -7.34,
+          "w": 0.91,
+          "d": 0.91
+        },
+        {
+          "model": "gown",
+          "variant": 0,
+          "x": 33.27,
+          "z": -4.79,
+          "w": 1.05,
+          "d": 1.71
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 34.38,
+          "z": -3.64,
+          "w": 0.08,
+          "d": 1.21
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-049",
+          "id": "hospital:chapter:5:6",
+          "type": "documents",
+          "title": "ตรวจบันทึกห้องที่ถูกปิด",
+          "x": 35.7,
+          "z": -6.12
+        }
+      ]
+    },
+    {
+      "name": "แยกโรค 3",
+      "x": 42.1,
+      "z": -5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": -1,
+      "floor": 12,
+      "style": "bed",
+      "front": -2.6,
+      "entry": {
+        "x": 42.1,
+        "z": -1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 42.1,
+          "z": -1.86,
+          "floor": 12
+        },
+        {
+          "x": 43.98,
+          "z": -8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 40.16,
+          "z": -3.67,
+          "floor": 12,
+          "id": 12077,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": 40.16,
+            "z": -5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": 40.16,
+              "z": -3.67,
+              "floor": 12
+            },
+            "yaw": 3.14159
+          }
+        }
+      ],
+      "station": {
+        "x": 42.1,
+        "z": -6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 42.1,
+        "z": -3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 42.1,
+        "z": -5.4,
+        "floor": 12
+      },
+      "zone": "isolation",
+      "id": 49,
+      "code": "F2-050",
+      "doors": [
+        "F2-050-door-0",
+        "F2-050-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "archive",
+          "variant": 0,
+          "x": 42.1,
+          "z": -7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "isolation",
+          "variant": 0,
+          "x": 40.16,
+          "z": -5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "hazard",
+          "variant": 0,
+          "x": 40.63,
+          "z": -7.34,
+          "w": 0.91,
+          "d": 0.91
+        },
+        {
+          "model": "gown",
+          "variant": 0,
+          "x": 44.53,
+          "z": -4.79,
+          "w": 1.05,
+          "d": 1.71
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": 43.42,
+          "z": -3.64,
+          "w": 0.08,
+          "d": 1.21
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-050",
+          "id": "hospital:chapter:7:5",
+          "type": "safe",
+          "title": "เปิดกล่องรายงานเวรก่อนปิดตึก",
+          "x": 42.1,
+          "z": -6.12
+        }
+      ]
+    },
+    {
+      "name": "แยกโรค 4",
+      "x": -16.5,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 2.6,
+      "entry": {
+        "x": -16.5,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -16.5,
+          "z": 1.86,
+          "floor": 12
+        },
+        {
+          "x": -14.62,
+          "z": 8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -18.44,
+          "z": 3.67,
+          "floor": 12,
+          "id": 12078,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -18.44,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -18.44,
+              "z": 3.67,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -16.5,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -16.5,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -16.5,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "isolation",
+      "id": 50,
+      "code": "F2-051",
+      "doors": [
+        "F2-051-door-0",
+        "F2-051-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "isolate",
+          "variant": 0,
+          "x": -16.5,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "isolation",
+          "variant": 0,
+          "x": -18.44,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "hazard",
+          "variant": 0,
+          "x": -17.97,
+          "z": 7.34,
+          "w": 0.91,
+          "d": 0.91
+        },
+        {
+          "model": "gown",
+          "variant": 0,
+          "x": -14.07,
+          "z": 4.79,
+          "w": 1.05,
+          "d": 1.71
+        },
+        {
+          "model": "screen",
+          "variant": 0,
+          "x": -15.18,
+          "z": 3.64,
+          "w": 0.08,
+          "d": 1.21
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "จิตเวช 1",
+      "x": -22.9,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 2.6,
+      "entry": {
+        "x": -22.9,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -22.9,
+          "z": 1.86,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -24.98,
+          "z": 3.67,
+          "floor": 12,
+          "id": 12079,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -24.98,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -24.98,
+              "z": 3.67,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -22.9,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -22.9,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -22.9,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "mental",
+      "id": 51,
+      "code": "F2-052",
+      "doors": [
+        "F2-052-door-0"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "writing",
+          "variant": 0,
+          "x": -22.9,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "quiet",
+          "variant": 1,
+          "x": -24.98,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "reading",
+          "variant": 0,
+          "x": -20.47,
+          "z": 5.13,
+          "w": 1.03,
+          "d": 1.92
+        },
+        {
+          "model": "privacy",
+          "variant": 0,
+          "x": -24.05,
+          "z": 5.18,
+          "w": 0.1,
+          "d": 1.55
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "จิตเวช 2",
+      "x": -29.3,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 2.6,
+      "entry": {
+        "x": -29.3,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -29.3,
+          "z": 1.86,
+          "floor": 12
+        },
+        {
+          "x": -31.18,
+          "z": 8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -27.22,
+          "z": 3.67,
+          "floor": 12,
+          "id": 12080,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -27.22,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -27.22,
+              "z": 3.67,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -29.3,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -29.3,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -29.3,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "mental",
+      "id": 52,
+      "code": "F2-053",
+      "doors": [
+        "F2-053-door-0",
+        "F2-053-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "writing",
+          "variant": 0,
+          "x": -29.3,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "quiet",
+          "variant": 0,
+          "x": -27.22,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "settee",
+          "variant": 0,
+          "x": -31.73,
+          "z": 5.13,
+          "w": 1.03,
+          "d": 1.92
+        },
+        {
+          "model": "privacy",
+          "variant": 0,
+          "x": -28.15,
+          "z": 5.18,
+          "w": 0.1,
+          "d": 1.55
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "จิตเวช 3",
+      "x": -35.7,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 2.6,
+      "entry": {
+        "x": -35.7,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -35.7,
+          "z": 1.86,
+          "floor": 12
+        },
+        {
+          "x": -33.82,
+          "z": 8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -37.78,
+          "z": 3.67,
+          "floor": 12,
+          "id": 12081,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -37.78,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -37.78,
+              "z": 3.67,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -35.7,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -35.7,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -35.7,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "mental",
+      "id": 53,
+      "code": "F2-054",
+      "doors": [
+        "F2-054-door-0",
+        "F2-054-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "writing",
+          "variant": 0,
+          "x": -35.7,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "quiet",
+          "variant": 1,
+          "x": -37.78,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "reading",
+          "variant": 0,
+          "x": -33.27,
+          "z": 5.13,
+          "w": 1.03,
+          "d": 1.92
+        },
+        {
+          "model": "privacy",
+          "variant": 0,
+          "x": -36.85,
+          "z": 5.18,
+          "w": 0.1,
+          "d": 1.55
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "จิตเวช 4",
+      "x": -42.1,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "bed",
+      "front": 2.6,
+      "entry": {
+        "x": -42.1,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": -42.1,
+          "z": 1.86,
+          "floor": 12
+        },
+        {
+          "x": -40.22,
+          "z": 8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": -44.18,
+          "z": 3.67,
+          "floor": 12,
+          "id": 12082,
+          "kind": "hide",
+          "name": "ใต้เตียง",
+          "shelter": {
+            "x": -44.18,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "bed",
+            "eye": 0.3,
+            "exit": {
+              "x": -44.18,
+              "z": 3.67,
+              "floor": 12
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "station": {
+        "x": -42.1,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": -42.1,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": -42.1,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "mental",
+      "id": 54,
+      "code": "F2-055",
+      "doors": [
+        "F2-055-door-0",
+        "F2-055-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "writing",
+          "variant": 0,
+          "x": -42.1,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "quiet",
+          "variant": 0,
+          "x": -44.18,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "settee",
+          "variant": 0,
+          "x": -39.67,
+          "z": 5.13,
+          "w": 1.03,
+          "d": 1.92
+        },
+        {
+          "model": "privacy",
+          "variant": 0,
+          "x": -43.25,
+          "z": 5.18,
+          "w": 0.1,
+          "d": 1.55
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "ฆ่าเชื้อ",
+      "x": 16.5,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "store",
+      "front": 2.6,
+      "entry": {
+        "x": 16.5,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 16.5,
+          "z": 1.86,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 15.445,
+          "z": 5.4,
+          "floor": 12,
+          "id": 12083,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": 14.34,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": 15.445,
+              "z": 5.4,
+              "floor": 12
+            },
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 16.5,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 16.5,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 16.5,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "clean",
+      "id": 55,
+      "code": "F2-056",
+      "doors": [
+        "F2-056-door-0"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "scrub",
+          "variant": 0,
+          "x": 16.5,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": 14.34,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "autoclave",
+          "variant": 0,
+          "x": 18.84,
+          "z": 5.69,
+          "w": 1.25,
+          "d": 1.95
+        },
+        {
+          "model": "tray",
+          "variant": 0,
+          "x": 14.5,
+          "z": 7.35,
+          "w": 1.24,
+          "d": 1.13
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-056",
+          "id": "hospital:route:1:0",
+          "type": "pickup",
+          "title": "ค้นมือจับปลดล็อกฉุกเฉิน · ฆ่าเชื้อ",
+          "x": 16.5,
+          "z": 6.12
+        }
+      ]
+    },
+    {
+      "name": "เวชภัณฑ์",
+      "x": 22.9,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "store",
+      "front": 2.6,
+      "entry": {
+        "x": 22.9,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 22.9,
+          "z": 1.86,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 21.845,
+          "z": 5.4,
+          "floor": 12,
+          "id": 12084,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": 20.74,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": 21.845,
+              "z": 5.4,
+              "floor": 12
+            },
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 22.9,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 22.9,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 22.9,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "clean",
+      "id": 56,
+      "code": "F2-057",
+      "doors": [
+        "F2-057-door-0"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "stock",
+          "variant": 0,
+          "x": 22.9,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": 20.74,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "meds",
+          "variant": 0,
+          "x": 25.47,
+          "z": 5.53,
+          "w": 0.91,
+          "d": 2.18
+        },
+        {
+          "model": "instruments",
+          "variant": 0,
+          "x": 20.86,
+          "z": 7.36,
+          "w": 1.64,
+          "d": 0.99
+        },
+        {
+          "model": "supplyCart",
+          "variant": 0,
+          "x": 24.95,
+          "z": 7.39,
+          "w": 1.3,
+          "d": 1.02
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-057",
+          "id": "hospital:route:1:0",
+          "type": "pickup",
+          "title": "ค้นมือจับปลดล็อกฉุกเฉิน · เวชภัณฑ์",
+          "x": 22.9,
+          "z": 6.12
+        }
+      ]
+    },
+    {
+      "name": "คลังผ้า",
+      "x": 29.3,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "store",
+      "front": 2.6,
+      "entry": {
+        "x": 29.3,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 29.3,
+          "z": 1.86,
+          "floor": 12
+        },
+        {
+          "x": 31.18,
+          "z": 8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 28.245,
+          "z": 5.4,
+          "floor": 12,
+          "id": 12085,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": 27.14,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": 28.245,
+              "z": 5.4,
+              "floor": 12
+            },
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 29.3,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 29.3,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 29.3,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "clean",
+      "id": 57,
+      "code": "F2-058",
+      "doors": [
+        "F2-058-door-0",
+        "F2-058-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "linenDesk",
+          "variant": 0,
+          "x": 29.3,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": 27.14,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "textiles",
+          "variant": 0,
+          "x": 31.81,
+          "z": 5.02,
+          "w": 0.91,
+          "d": 2.07
+        },
+        {
+          "model": "linenCart",
+          "variant": 0,
+          "x": 27.25,
+          "z": 7.38,
+          "w": 1.27,
+          "d": 1.09
+        }
+      ],
+      "jobs": [
+        {
+          "room": "F2-058",
+          "id": "hospital:chapter:9:5",
+          "type": "pickup",
+          "title": "ค้นป้ายชุดพนักงานที่ไม่ถูกคืน",
+          "x": 29.3,
+          "z": 6.12
+        },
+        {
+          "room": "F2-058",
+          "id": "hospital:route:1:0",
+          "type": "pickup",
+          "title": "ค้นมือจับปลดล็อกฉุกเฉิน · คลังผ้า",
+          "x": 29.3,
+          "z": 6.12
+        }
+      ]
+    },
+    {
+      "name": "ห้องน้ำ 1",
+      "x": 35.7,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "store",
+      "front": 2.6,
+      "entry": {
+        "x": 35.7,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 35.7,
+          "z": 1.86,
+          "floor": 12
+        },
+        {
+          "x": 33.82,
+          "z": 8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 36.755,
+          "z": 5.4,
+          "floor": 12,
+          "id": 12086,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": 37.86,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": 36.755,
+              "z": 5.4,
+              "floor": 12
+            },
+            "yaw": 1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 35.7,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 35.7,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 35.7,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "wash",
+      "id": 58,
+      "code": "F2-059",
+      "doors": [
+        "F2-059-door-0",
+        "F2-059-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "basin",
+          "variant": 0,
+          "x": 35.7,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": 37.86,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "porcelain",
+          "variant": 0,
+          "x": 33.36,
+          "z": 3.34,
+          "w": 0.96,
+          "d": 0.96
+        },
+        {
+          "model": "partition",
+          "variant": 0,
+          "x": 34.06,
+          "z": 4.01,
+          "w": 0.09,
+          "d": 1.95
+        },
+        {
+          "model": "stallDoor",
+          "variant": 0,
+          "x": 32.89,
+          "z": 5.44,
+          "w": 0.1,
+          "d": 0.72
+        }
+      ],
+      "jobs": []
+    },
+    {
+      "name": "ห้องน้ำ 2",
+      "x": 42.1,
+      "z": 5.4,
+      "w": 6.4,
+      "d": 5.6,
+      "dir": 1,
+      "floor": 12,
+      "style": "store",
+      "front": 2.6,
+      "entry": {
+        "x": 42.1,
+        "z": 1.86,
+        "floor": 12
+      },
+      "links": [
+        {
+          "x": 42.1,
+          "z": 1.86,
+          "floor": 12
+        },
+        {
+          "x": 43.98,
+          "z": 8.94,
+          "floor": 12
+        }
+      ],
+      "hides": [
+        {
+          "x": 41.045,
+          "z": 5.4,
+          "floor": 12,
+          "id": 12087,
+          "kind": "hide",
+          "name": "ในตู้",
+          "shelter": {
+            "x": 39.94,
+            "z": 5.4,
+            "floor": 12,
+            "kind": "shelf",
+            "eye": 0.75,
+            "exit": {
+              "x": 41.045,
+              "z": 5.4,
+              "floor": 12
+            },
+            "yaw": -1.5708
+          }
+        }
+      ],
+      "station": {
+        "x": 42.1,
+        "z": 6.12,
+        "floor": 12
+      },
+      "warp": {
+        "x": 42.1,
+        "z": 3.9,
+        "floor": 12
+      },
+      "spawn": {
+        "x": 42.1,
+        "z": 5.4,
+        "floor": 12
+      },
+      "zone": "wash",
+      "id": 59,
+      "code": "F2-060",
+      "doors": [
+        "F2-060-door-0",
+        "F2-060-door-1"
+      ],
+      "beforeWidth": 6.4,
+      "equipment": [
+        {
+          "model": "basin",
+          "variant": 0,
+          "x": 42.1,
+          "z": 7.34,
+          "w": 1.68,
+          "d": 0.96
+        },
+        {
+          "model": "locker",
+          "variant": 0,
+          "x": 39.94,
+          "z": 5.4,
+          "w": 1.25,
+          "d": 2.35
+        },
+        {
+          "model": "porcelain",
+          "variant": 0,
+          "x": 44.44,
+          "z": 3.34,
+          "w": 0.96,
+          "d": 0.96
+        },
+        {
+          "model": "partition",
+          "variant": 0,
+          "x": 43.74,
+          "z": 4.01,
+          "w": 0.09,
+          "d": 1.95
+        },
+        {
+          "model": "stallDoor",
+          "variant": 0,
+          "x": 44.91,
+          "z": 5.44,
+          "w": 0.1,
+          "d": 0.72
+        }
+      ],
+      "jobs": []
+    }
+  ],
+  "routes": [
+    {
+      "id": "bed",
+      "color": "#168fa3",
+      "points": [
+        [
+          13,
+          22.6
+        ],
+        [
+          14,
+          21
+        ],
+        [
+          14,
+          9.8
+        ],
+        [
+          12.45,
+          9.45
+        ],
+        [
+          12.45,
+          -9.75
+        ],
+        [
+          5,
+          -9.75
+        ],
+        [
+          5,
+          -13
+        ]
+      ]
+    },
+    {
+      "id": "theatre",
+      "color": "#168fa3",
+      "points": [
+        [
+          -40.22,
+          -6.84
+        ],
+        [
+          -40.22,
+          -9.65
+        ],
+        [
+          -39,
+          -9.65
+        ],
+        [
+          -39,
+          -13
+        ]
+      ]
+    },
+    {
+      "id": "recovery",
+      "color": "#168fa3",
+      "points": [
+        [
+          -9,
+          -13
+        ],
+        [
+          -9,
+          -9.77
+        ],
+        [
+          24.78,
+          -9.77
+        ],
+        [
+          24.78,
+          -6.65
+        ]
+      ]
+    },
+    {
+      "id": "clean",
+      "color": "#75942b",
+      "points": [
+        [
+          17,
+          22.6
+        ],
+        [
+          14,
+          20.6
+        ],
+        [
+          14,
+          9.45
+        ],
+        [
+          12.3,
+          9.45
+        ],
+        [
+          12.3,
+          1.1
+        ],
+        [
+          16.5,
+          1.1
+        ],
+        [
+          16.5,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "sterile",
+      "color": "#75942b",
+      "points": [
+        [
+          22.9,
+          4
+        ],
+        [
+          22.9,
+          -1.1
+        ],
+        [
+          12.6,
+          -1.1
+        ],
+        [
+          12.6,
+          -9.59
+        ],
+        [
+          -19,
+          -9.59
+        ],
+        [
+          -19,
+          -13
+        ]
+      ]
+    },
+    {
+      "id": "return",
+      "color": "#ab6554",
+      "points": [
+        [
+          -17.12,
+          -16.6
+        ],
+        [
+          -17.12,
+          -21.5
+        ],
+        [
+          13.76,
+          -21.5
+        ],
+        [
+          13.76,
+          -9.2
+        ],
+        [
+          12.6,
+          -9.2
+        ],
+        [
+          12.6,
+          -0.3
+        ],
+        [
+          46.65,
+          -0.3
+        ],
+        [
+          46.65,
+          9.35
+        ],
+        [
+          31.18,
+          9.35
+        ],
+        [
+          31.18,
+          6.6
+        ]
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "x": 5,
+      "z": -10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-001-door-0",
+      "kind": "room",
+      "roomCode": "F2-001",
+      "dir": -1
+    },
+    {
+      "x": 6.88,
+      "z": -19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-001-door-1",
+      "kind": "room",
+      "roomCode": "F2-001",
+      "dir": -1
+    },
+    {
+      "x": -39,
+      "z": -11,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-002-door-0",
+      "kind": "room",
+      "roomCode": "F2-002",
+      "dir": -1
+    },
+    {
+      "x": -37.12,
+      "z": -19,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-002-door-1",
+      "kind": "room",
+      "roomCode": "F2-002",
+      "dir": -1
+    },
+    {
+      "x": 44,
+      "z": -11,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-003-door-0",
+      "kind": "room",
+      "roomCode": "F2-003",
+      "dir": -1
+    },
+    {
+      "x": 36,
+      "z": -11,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-004-door-0",
+      "kind": "room",
+      "roomCode": "F2-004",
+      "dir": -1
+    },
+    {
+      "x": -38,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-005-door-0",
+      "kind": "room",
+      "roomCode": "F2-005",
+      "dir": -1
+    },
+    {
+      "x": -36.12,
+      "z": -37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-005-door-1",
+      "kind": "room",
+      "roomCode": "F2-005",
+      "dir": -1
+    },
+    {
+      "x": -30,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-006-door-0",
+      "kind": "room",
+      "roomCode": "F2-006",
+      "dir": -1
+    },
+    {
+      "x": -22,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-007-door-0",
+      "kind": "room",
+      "roomCode": "F2-007",
+      "dir": -1
+    },
+    {
+      "x": 0,
+      "z": 3,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-008-door-0",
+      "kind": "room",
+      "roomCode": "F2-008",
+      "dir": 1
+    },
+    {
+      "x": 1.88,
+      "z": 9,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-008-door-1",
+      "kind": "room",
+      "roomCode": "F2-008",
+      "dir": 1
+    },
+    {
+      "x": -29,
+      "z": -11,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-009-door-0",
+      "kind": "room",
+      "roomCode": "F2-009",
+      "dir": -1
+    },
+    {
+      "x": -27.12,
+      "z": -19,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-009-door-1",
+      "kind": "room",
+      "roomCode": "F2-009",
+      "dir": -1
+    },
+    {
+      "x": -19,
+      "z": -11,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-010-door-0",
+      "kind": "room",
+      "roomCode": "F2-010",
+      "dir": -1
+    },
+    {
+      "x": -17.12,
+      "z": -19,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-010-door-1",
+      "kind": "room",
+      "roomCode": "F2-010",
+      "dir": -1
+    },
+    {
+      "x": -9,
+      "z": -11,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-011-door-0",
+      "kind": "room",
+      "roomCode": "F2-011",
+      "dir": -1
+    },
+    {
+      "x": -7.12,
+      "z": -19,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-011-door-1",
+      "kind": "room",
+      "roomCode": "F2-011",
+      "dir": -1
+    },
+    {
+      "x": 22,
+      "z": -10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-012-door-0",
+      "kind": "room",
+      "roomCode": "F2-012",
+      "dir": -1
+    },
+    {
+      "x": 23.88,
+      "z": -19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-012-door-1",
+      "kind": "room",
+      "roomCode": "F2-012",
+      "dir": -1
+    },
+    {
+      "x": -35,
+      "z": 10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-013-door-0",
+      "kind": "room",
+      "roomCode": "F2-013",
+      "dir": 1
+    },
+    {
+      "x": -33.12,
+      "z": 19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-013-door-1",
+      "kind": "room",
+      "roomCode": "F2-013",
+      "dir": 1
+    },
+    {
+      "x": -21,
+      "z": 10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-014-door-0",
+      "kind": "room",
+      "roomCode": "F2-014",
+      "dir": 1
+    },
+    {
+      "x": -19.12,
+      "z": 19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-014-door-1",
+      "kind": "room",
+      "roomCode": "F2-014",
+      "dir": 1
+    },
+    {
+      "x": -7,
+      "z": 10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-015-door-0",
+      "kind": "room",
+      "roomCode": "F2-015",
+      "dir": 1
+    },
+    {
+      "x": -5.12,
+      "z": 19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-015-door-1",
+      "kind": "room",
+      "roomCode": "F2-015",
+      "dir": 1
+    },
+    {
+      "x": 7,
+      "z": 10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-016-door-0",
+      "kind": "room",
+      "roomCode": "F2-016",
+      "dir": 1
+    },
+    {
+      "x": 8.88,
+      "z": 19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-016-door-1",
+      "kind": "room",
+      "roomCode": "F2-016",
+      "dir": 1
+    },
+    {
+      "x": 21,
+      "z": 10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-017-door-0",
+      "kind": "room",
+      "roomCode": "F2-017",
+      "dir": 1
+    },
+    {
+      "x": 22.88,
+      "z": 19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-017-door-1",
+      "kind": "room",
+      "roomCode": "F2-017",
+      "dir": 1
+    },
+    {
+      "x": 35,
+      "z": 10.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-018-door-0",
+      "kind": "room",
+      "roomCode": "F2-018",
+      "dir": 1
+    },
+    {
+      "x": 36.88,
+      "z": 19.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-018-door-1",
+      "kind": "room",
+      "roomCode": "F2-018",
+      "dir": 1
+    },
+    {
+      "x": -14,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-019-door-0",
+      "kind": "room",
+      "roomCode": "F2-019",
+      "dir": -1
+    },
+    {
+      "x": -12.12,
+      "z": -37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-019-door-1",
+      "kind": "room",
+      "roomCode": "F2-019",
+      "dir": -1
+    },
+    {
+      "x": -6,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-020-door-0",
+      "kind": "room",
+      "roomCode": "F2-020",
+      "dir": -1
+    },
+    {
+      "x": 6,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-021-door-0",
+      "kind": "room",
+      "roomCode": "F2-021",
+      "dir": -1
+    },
+    {
+      "x": 14,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-022-door-0",
+      "kind": "room",
+      "roomCode": "F2-022",
+      "dir": -1
+    },
+    {
+      "x": 15.88,
+      "z": -37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-022-door-1",
+      "kind": "room",
+      "roomCode": "F2-022",
+      "dir": -1
+    },
+    {
+      "x": 22,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-023-door-0",
+      "kind": "room",
+      "roomCode": "F2-023",
+      "dir": -1
+    },
+    {
+      "x": 30,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-024-door-0",
+      "kind": "room",
+      "roomCode": "F2-024",
+      "dir": -1
+    },
+    {
+      "x": 38,
+      "z": -30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-025-door-0",
+      "kind": "room",
+      "roomCode": "F2-025",
+      "dir": -1
+    },
+    {
+      "x": 39.88,
+      "z": -37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-025-door-1",
+      "kind": "room",
+      "roomCode": "F2-025",
+      "dir": -1
+    },
+    {
+      "x": -38,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-026-door-0",
+      "kind": "room",
+      "roomCode": "F2-026",
+      "dir": 1
+    },
+    {
+      "x": -36.12,
+      "z": 37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-026-door-1",
+      "kind": "room",
+      "roomCode": "F2-026",
+      "dir": 1
+    },
+    {
+      "x": -30,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-027-door-0",
+      "kind": "room",
+      "roomCode": "F2-027",
+      "dir": 1
+    },
+    {
+      "x": -22,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-028-door-0",
+      "kind": "room",
+      "roomCode": "F2-028",
+      "dir": 1
+    },
+    {
+      "x": -14,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-029-door-0",
+      "kind": "room",
+      "roomCode": "F2-029",
+      "dir": 1
+    },
+    {
+      "x": -12.12,
+      "z": 37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-029-door-1",
+      "kind": "room",
+      "roomCode": "F2-029",
+      "dir": 1
+    },
+    {
+      "x": -6.75,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-030-door-0",
+      "kind": "room",
+      "roomCode": "F2-030",
+      "dir": 1
+    },
+    {
+      "x": 6.75,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-031-door-0",
+      "kind": "room",
+      "roomCode": "F2-031",
+      "dir": 1
+    },
+    {
+      "x": 14,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-032-door-0",
+      "kind": "room",
+      "roomCode": "F2-032",
+      "dir": 1
+    },
+    {
+      "x": 15.88,
+      "z": 37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-032-door-1",
+      "kind": "room",
+      "roomCode": "F2-032",
+      "dir": 1
+    },
+    {
+      "x": 22,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-033-door-0",
+      "kind": "room",
+      "roomCode": "F2-033",
+      "dir": 1
+    },
+    {
+      "x": 30,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-034-door-0",
+      "kind": "room",
+      "roomCode": "F2-034",
+      "dir": 1
+    },
+    {
+      "x": 38,
+      "z": 30.5,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-035-door-0",
+      "kind": "room",
+      "roomCode": "F2-035",
+      "dir": 1
+    },
+    {
+      "x": 39.88,
+      "z": 37.5,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-035-door-1",
+      "kind": "room",
+      "roomCode": "F2-035",
+      "dir": 1
+    },
+    {
+      "x": 0,
+      "z": -3,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-036-door-0",
+      "kind": "room",
+      "roomCode": "F2-036",
+      "dir": -1
+    },
+    {
+      "x": 1.88,
+      "z": -9,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-036-door-1",
+      "kind": "room",
+      "roomCode": "F2-036",
+      "dir": -1
+    },
+    {
+      "x": -9,
+      "z": -3,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-037-door-0",
+      "kind": "room",
+      "roomCode": "F2-037",
+      "dir": -1
+    },
+    {
+      "x": -7.12,
+      "z": -9,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-037-door-1",
+      "kind": "room",
+      "roomCode": "F2-037",
+      "dir": -1
+    },
+    {
+      "x": -9,
+      "z": 3,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-038-door-0",
+      "kind": "room",
+      "roomCode": "F2-038",
+      "dir": 1
+    },
+    {
+      "x": -7.12,
+      "z": 9,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-038-door-1",
+      "kind": "room",
+      "roomCode": "F2-038",
+      "dir": 1
+    },
+    {
+      "x": 9,
+      "z": -3,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-039-door-0",
+      "kind": "room",
+      "roomCode": "F2-039",
+      "dir": -1
+    },
+    {
+      "x": 10.55,
+      "z": -9,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-039-door-1",
+      "kind": "room",
+      "roomCode": "F2-039",
+      "dir": -1
+    },
+    {
+      "x": 9,
+      "z": 3,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-040-door-0",
+      "kind": "room",
+      "roomCode": "F2-040",
+      "dir": 1
+    },
+    {
+      "x": 10.55,
+      "z": 9,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-040-door-1",
+      "kind": "room",
+      "roomCode": "F2-040",
+      "dir": 1
+    },
+    {
+      "x": -16.5,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-041-door-0",
+      "kind": "room",
+      "roomCode": "F2-041",
+      "dir": -1
+    },
+    {
+      "x": -22.9,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-042-door-0",
+      "kind": "room",
+      "roomCode": "F2-042",
+      "dir": -1
+    },
+    {
+      "x": -29.3,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-043-door-0",
+      "kind": "room",
+      "roomCode": "F2-043",
+      "dir": -1
+    },
+    {
+      "x": -32.5,
+      "z": -5.4,
+      "floor": 12,
+      "w": 0.17,
+      "d": 1.8,
+      "id": "F2-043-door-1",
+      "kind": "room",
+      "roomCode": "F2-043",
+      "dir": -1
+    },
+    {
+      "x": -35.7,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-044-door-0",
+      "kind": "room",
+      "roomCode": "F2-044",
+      "dir": -1
+    },
+    {
+      "x": -42.1,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-045-door-0",
+      "kind": "room",
+      "roomCode": "F2-045",
+      "dir": -1
+    },
+    {
+      "x": -40.22,
+      "z": -8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-045-door-1",
+      "kind": "room",
+      "roomCode": "F2-045",
+      "dir": -1
+    },
+    {
+      "x": 16.5,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-046-door-0",
+      "kind": "room",
+      "roomCode": "F2-046",
+      "dir": -1
+    },
+    {
+      "x": 18.38,
+      "z": -8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-046-door-1",
+      "kind": "room",
+      "roomCode": "F2-046",
+      "dir": -1
+    },
+    {
+      "x": 22.9,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-047-door-0",
+      "kind": "room",
+      "roomCode": "F2-047",
+      "dir": -1
+    },
+    {
+      "x": 24.78,
+      "z": -8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-047-door-1",
+      "kind": "room",
+      "roomCode": "F2-047",
+      "dir": -1
+    },
+    {
+      "x": 29.3,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-048-door-0",
+      "kind": "room",
+      "roomCode": "F2-048",
+      "dir": -1
+    },
+    {
+      "x": 31.18,
+      "z": -8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-048-door-1",
+      "kind": "room",
+      "roomCode": "F2-048",
+      "dir": -1
+    },
+    {
+      "x": 35.7,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-049-door-0",
+      "kind": "room",
+      "roomCode": "F2-049",
+      "dir": -1
+    },
+    {
+      "x": 33.82,
+      "z": -8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-049-door-1",
+      "kind": "room",
+      "roomCode": "F2-049",
+      "dir": -1
+    },
+    {
+      "x": 42.1,
+      "z": -2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-050-door-0",
+      "kind": "room",
+      "roomCode": "F2-050",
+      "dir": -1
+    },
+    {
+      "x": 43.98,
+      "z": -8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-050-door-1",
+      "kind": "room",
+      "roomCode": "F2-050",
+      "dir": -1
+    },
+    {
+      "x": -16.5,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-051-door-0",
+      "kind": "room",
+      "roomCode": "F2-051",
+      "dir": 1
+    },
+    {
+      "x": -14.62,
+      "z": 8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-051-door-1",
+      "kind": "room",
+      "roomCode": "F2-051",
+      "dir": 1
+    },
+    {
+      "x": -22.9,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-052-door-0",
+      "kind": "room",
+      "roomCode": "F2-052",
+      "dir": 1
+    },
+    {
+      "x": -29.3,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-053-door-0",
+      "kind": "room",
+      "roomCode": "F2-053",
+      "dir": 1
+    },
+    {
+      "x": -31.18,
+      "z": 8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-053-door-1",
+      "kind": "room",
+      "roomCode": "F2-053",
+      "dir": 1
+    },
+    {
+      "x": -35.7,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-054-door-0",
+      "kind": "room",
+      "roomCode": "F2-054",
+      "dir": 1
+    },
+    {
+      "x": -33.82,
+      "z": 8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-054-door-1",
+      "kind": "room",
+      "roomCode": "F2-054",
+      "dir": 1
+    },
+    {
+      "x": -42.1,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.55,
+      "d": 0.17,
+      "id": "F2-055-door-0",
+      "kind": "room",
+      "roomCode": "F2-055",
+      "dir": 1
+    },
+    {
+      "x": -40.22,
+      "z": 8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-055-door-1",
+      "kind": "room",
+      "roomCode": "F2-055",
+      "dir": 1
+    },
+    {
+      "x": 16.5,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-056-door-0",
+      "kind": "room",
+      "roomCode": "F2-056",
+      "dir": 1
+    },
+    {
+      "x": 22.9,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-057-door-0",
+      "kind": "room",
+      "roomCode": "F2-057",
+      "dir": 1
+    },
+    {
+      "x": 29.3,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-058-door-0",
+      "kind": "room",
+      "roomCode": "F2-058",
+      "dir": 1
+    },
+    {
+      "x": 31.18,
+      "z": 8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-058-door-1",
+      "kind": "room",
+      "roomCode": "F2-058",
+      "dir": 1
+    },
+    {
+      "x": 35.7,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-059-door-0",
+      "kind": "room",
+      "roomCode": "F2-059",
+      "dir": 1
+    },
+    {
+      "x": 33.82,
+      "z": 8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-059-door-1",
+      "kind": "room",
+      "roomCode": "F2-059",
+      "dir": 1
+    },
+    {
+      "x": 42.1,
+      "z": 2.6,
+      "floor": 12,
+      "w": 1.52,
+      "d": 0.17,
+      "id": "F2-060-door-0",
+      "kind": "room",
+      "roomCode": "F2-060",
+      "dir": 1
+    },
+    {
+      "x": 43.98,
+      "z": 8.2,
+      "floor": 12,
+      "w": 1.75,
+      "d": 0.17,
+      "id": "F2-060-door-1",
+      "kind": "room",
+      "roomCode": "F2-060",
+      "dir": 1
+    }
+  ],
+  "vents": [
+    {
+      "from": "F2-041",
+      "to": "F2-042",
+      "kind": "vent",
+      "x": -19.08,
+      "z": -3.53,
+      "dir": -1,
+      "name": "VIP 2",
+      "end": {
+        "x": -21.67,
+        "z": -3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": -20.32,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-042",
+      "to": "F2-041",
+      "kind": "vent",
+      "x": -20.32,
+      "z": -3.53,
+      "dir": 1,
+      "name": "VIP 1",
+      "end": {
+        "x": -17.73,
+        "z": -3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": -19.08,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-047",
+      "to": "F2-046",
+      "kind": "vent",
+      "x": 20.32,
+      "z": -3.53,
+      "dir": -1,
+      "name": "เตรียมผ่าตัด 2",
+      "end": {
+        "x": 17.73,
+        "z": -3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": 19.08,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-046",
+      "to": "F2-047",
+      "kind": "vent",
+      "x": 19.08,
+      "z": -3.53,
+      "dir": 1,
+      "name": "พักฟื้น 1",
+      "end": {
+        "x": 21.67,
+        "z": -3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": 20.32,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-052",
+      "to": "F2-053",
+      "kind": "vent",
+      "x": -25.48,
+      "z": 3.53,
+      "dir": -1,
+      "name": "จิตเวช 2",
+      "end": {
+        "x": -28.07,
+        "z": 3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": -26.72,
+        "z": 3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-053",
+      "to": "F2-052",
+      "kind": "vent",
+      "x": -26.72,
+      "z": 3.53,
+      "dir": 1,
+      "name": "จิตเวช 1",
+      "end": {
+        "x": -24.13,
+        "z": 3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": -25.48,
+        "z": 3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-057",
+      "to": "F2-056",
+      "kind": "vent",
+      "x": 20.32,
+      "z": 3.53,
+      "dir": -1,
+      "name": "ฆ่าเชื้อ",
+      "end": {
+        "x": 17.73,
+        "z": 3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": 19.08,
+        "z": 3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-056",
+      "to": "F2-057",
+      "kind": "vent",
+      "x": 19.08,
+      "z": 3.53,
+      "dir": 1,
+      "name": "เวชภัณฑ์",
+      "end": {
+        "x": 21.67,
+        "z": 3.53,
+        "floor": 12
+      },
+      "mate": {
+        "x": 20.32,
+        "z": 3.53,
+        "floor": 12
+      }
+    }
+  ],
+  "priorVents": [
+    {
+      "from": "F2-041",
+      "to": "F2-042",
+      "kind": "vent",
+      "x": -19.08,
+      "z": -3.53,
+      "dir": -1,
+      "name": "VIP 2",
+      "end": {
+        "x": -21.67,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-042",
+      "to": "F2-041",
+      "kind": "vent",
+      "x": -20.32,
+      "z": -3.53,
+      "dir": 1,
+      "name": "VIP 1",
+      "end": {
+        "x": -17.73,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-047",
+      "to": "F2-046",
+      "kind": "vent",
+      "x": 20.32,
+      "z": -3.53,
+      "dir": -1,
+      "name": "เตรียมผ่าตัด 2",
+      "end": {
+        "x": 17.73,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-046",
+      "to": "F2-047",
+      "kind": "vent",
+      "x": 19.08,
+      "z": -3.53,
+      "dir": 1,
+      "name": "พักฟื้น 1",
+      "end": {
+        "x": 21.67,
+        "z": -3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-051",
+      "to": "F2-052",
+      "kind": "vent",
+      "x": -19.08,
+      "z": 3.53,
+      "dir": -1,
+      "name": "จิตเวช 1",
+      "end": {
+        "x": -21.67,
+        "z": 3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-052",
+      "to": "F2-051",
+      "kind": "vent",
+      "x": -20.32,
+      "z": 3.53,
+      "dir": 1,
+      "name": "แยกโรค 4",
+      "end": {
+        "x": -17.73,
+        "z": 3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-057",
+      "to": "F2-056",
+      "kind": "vent",
+      "x": 20.32,
+      "z": 3.53,
+      "dir": -1,
+      "name": "ฆ่าเชื้อ",
+      "end": {
+        "x": 17.73,
+        "z": 3.53,
+        "floor": 12
+      }
+    },
+    {
+      "from": "F2-056",
+      "to": "F2-057",
+      "kind": "vent",
+      "x": 19.08,
+      "z": 3.53,
+      "dir": 1,
+      "name": "เวชภัณฑ์",
+      "end": {
+        "x": 21.67,
+        "z": 3.53,
+        "floor": 12
+      }
+    }
+  ],
+  "devices": [
+    {
+      "kind": "stairs",
+      "core": "A",
+      "x": -39.65,
+      "z": 20.18,
+      "to": 11
+    },
+    {
+      "kind": "stairs",
+      "core": "A",
+      "x": -42.35,
+      "z": 20.18,
+      "to": 13
+    },
+    {
+      "kind": "stairs",
+      "core": "B",
+      "x": 42.35,
+      "z": 20.18,
+      "to": 11
+    },
+    {
+      "kind": "stairs",
+      "core": "B",
+      "x": 39.65,
+      "z": 20.18,
+      "to": 13
+    },
+    {
+      "kind": "stairs",
+      "core": "C",
+      "x": -39.65,
+      "z": -20.18,
+      "to": 11
+    },
+    {
+      "kind": "stairs",
+      "core": "C",
+      "x": -42.35,
+      "z": -20.18,
+      "to": 13
+    },
+    {
+      "kind": "stairs",
+      "core": "D",
+      "x": 42.35,
+      "z": -20.18,
+      "to": 11
+    },
+    {
+      "kind": "stairs",
+      "core": "D",
+      "x": 39.65,
+      "z": -20.18,
+      "to": 13
+    },
+    {
+      "kind": "lift",
+      "x": -17,
+      "z": 22.6
+    },
+    {
+      "kind": "lift",
+      "x": -13,
+      "z": 22.6
+    },
+    {
+      "kind": "lift",
+      "x": 13,
+      "z": 22.6
+    },
+    {
+      "kind": "lift",
+      "x": 17,
+      "z": 22.6
+    }
+  ],
+  "wallCount": 340,
+  "spots": 265,
+  "existingSpots": 259
+}

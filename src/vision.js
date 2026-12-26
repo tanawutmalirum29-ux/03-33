@@ -1,4 +1,5 @@
 import { plans } from "./dorm-plan.js";
+import { hospitalPlans,elevation,grounds,outlines } from "./hospital-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
 import {hunterVisible} from "./hearing.js";
@@ -13,7 +14,15 @@ function mapViewFar(parts){
 }
 const CLASSIC_VIEW_FAR=mapViewFar(walls);
 const V2_VIEW_FAR=mapViewFar(Object.values(plans).flatMap(p=>p.walls));
-export function hunterRenderFar(game){return game?.dorm?V2_VIEW_FAR:CLASSIC_VIEW_FAR;}
+
+// Clip planes must enclose the finite authored map plus its scenery; they
+// are not a gameplay sight radius. Preserve the original human/cane lens.
+const extent=(points)=>{
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  return Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs));
+};
+const hospitalFar=Math.ceil(extent([...grounds,...Object.values(outlines).flat()])+64);
+export function hunterRenderFar(game){return game?.hospital?hospitalFar:game?.dorm?V2_VIEW_FAR:CLASSIC_VIEW_FAR;}
 
 // The projected edges stay behind the actor silhouettes, even through walls.
 export function createVision(scene, camera, u) {
@@ -21,10 +30,10 @@ export function createVision(scene, camera, u) {
   u.voiceFloors??={value:new T.Vector4()};
   u.time??={value:0};
   const group = new T.Group();
-  function outlineGeometry(walls){
+  function outlineGeometry(boxes){
   const points = [];
-  for (const { x,z,w,d } of walls) {
-    const corners = [[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
+  for (const { x,z,w,d,cos=1,sin=0 } of boxes) {
+    const corners = [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+cos*u-sin*v,z+sin*u+cos*v]);
     corners.forEach(([a,b], i) => {
       const [c,e] = corners[(i+1)%4];
       for (const y of [0.03, 2.6]) points.push(a,y,b,c,y,e);
@@ -35,7 +44,7 @@ export function createVision(scene, camera, u) {
   geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
   return geometry;
   }
-  const geometry=outlineGeometry(walls),dormWires={};
+  const geometry=outlineGeometry(walls),dormWires={},hospitalWires={};
   const wire = new T.LineSegments(geometry, new T.ShaderMaterial({
     uniforms: { pulse: u.pulse, voicePulses:u.voicePulses, voiceFloors:u.voiceFloors, viewerFloor:{value:0}, time:u.time }, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: `varying vec2 at;
@@ -154,16 +163,16 @@ export function createVision(scene, camera, u) {
     const scan=!blind&&self?.type?listenPulse(self):null;
     const pulse = (blind && wave(self, self))||scan;
     scanRing.visible=!!scan&&scan.radius>.1;
-    if(scanRing.visible){scanRing.position.set(scan.x,(scan.floor-3)*3.8+.06,scan.z);scanRing.scale.setScalar(scan.radius);}
+    if(scanRing.visible){scanRing.position.set(scan.x,(hospitalPlans[scan.floor]?elevation(scan.floor):(scan.floor-3)*3.8)+.06,scan.z);scanRing.scale.setScalar(scan.radius);}
     group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
-    wire.geometry=self?.v2?(dormWires[self.floor]??=outlineGeometry(plans[self.floor].walls)):geometry;
-    wire.material.uniforms.viewerFloor.value=self?.v2?self.floor:Number(self?.floor===2);
+    wire.geometry=hospitalPlans[self?.floor]?(hospitalWires[self.floor]??=outlineGeometry(hospitalPlans[self.floor].walls)):self?.v2?(dormWires[self.floor]??=outlineGeometry(plans[self.floor].walls)):geometry;
+    wire.material.uniforms.viewerFloor.value=(self?.v2||hospitalPlans[self?.floor])?self.floor:Number(self?.floor===2);
     for(let i=0;i<4;i++){
       const v=blind?voices[i]:null;
       u.voicePulses.value[i].set(v?.x||0,v?.z||0,v?.radius||0,v?.strength||0);
-      u.voiceFloors.value.setComponent(i,self?.v2?(v?.floor||0):Number(v?.floor===2));
+      u.voiceFloors.value.setComponent(i,(self?.v2||hospitalPlans[self?.floor])?(v?.floor||0):Number(v?.floor===2));
     }
-    group.position.y = ((self?.floor||3)-3)*3.8;
+    group.position.y = hospitalPlans[self?.floor]?elevation(self.floor):((self?.floor||3)-3)*3.8;
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
     cane.visible = blind && !third && !self.hidden && self.camera == null;
@@ -195,6 +204,8 @@ export function createVision(scene, camera, u) {
     else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;
   }
+  // Actor-view shaders cloned from model-owned materials must be disposed
+  // when that model is replaced. Shared world material clones stay cached.
   function releaseOwnedMaterials(obj){
     for(const source of obj.userData.ownedMaterials||[]){
       const copy=actorMaterials.get(source);

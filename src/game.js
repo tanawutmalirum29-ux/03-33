@@ -9,6 +9,10 @@ import { tickQuestCompletions,questCompletionNotices } from "./quest-completion.
 import { newDorm,available } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
+import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
+import { B,hospitalPlans,hospitalClear } from "./hospital-plan.js";
+import { initHospital,tickHospitalLifts,tickTravel,enterFlight,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview } from "./hospital.js";
+import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
@@ -54,9 +58,9 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random } = {}) {
+export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random, questEnabled = map==="hospital" } = {}) {
   const players = {};
-  if(!dormV2)secondGhost=null;
+  if(map!=="hospital"&&!dormV2)secondGhost=null;
   if(secondGhost?.slot!=null&&secondGhost.slot===ghostSlot)secondGhost=null;
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -77,7 +81,7 @@ export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSl
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, roomDoor:roomDoorState(), seconds: RULES.seconds, result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
+    players, roomDoor:roomDoorState(), seconds: RULES.seconds, ...(map==="hospital"?{elapsedPlay:0,questEnabled:questEnabled===true}:{}), result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: {
       ...hunterHealth(),slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
@@ -90,14 +94,15 @@ export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSl
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
-  if(dormV2){
+  if(dormV2||map==="hospital"){
     if(secondGhost){
       const type=Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
       game.partner={...game.ghost,secondary:true,slot:secondGhost.slot??null,type,noises:[],roamSeed:(Math.random()*4294967296)>>>0,
         perk:resolvePerk(secondGhost.perk||"random",type,!!game.rescuePilot)};
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
     }
-    newDorm(game,spawnRandom);
+    if(map==="hospital")initHospital(game);
+    else newDorm(game,spawnRandom);
   }
   else if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);game.roomDoors={};game.roomLights=0;game.decoys=[];
@@ -107,16 +112,35 @@ export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSl
   }
   for (const player of Object.values(players))
     for (const type of scenario.startingItems) type==="light"?issueInitialLight(game,player):addItem(game,type,player);
-  if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
+  if(game.hospital){
+    // Use verified authored interaction points, not arbitrary coordinates or
+    // dorm room bounds. Keep each hunter away from the survivor spawn.
+    const placed=Object.values(players);
+    for(const hunter of hunters(game)){
+      const legal=Object.values(hospitalPlans).flatMap(plan=>plan.rooms.map(r=>r.station))
+        .filter(p=>hospitalClear(p.x,p.z,p.floor,game));
+      const candidates=legal.filter(p=>placed.every(other=>distance(p,other)>=8));
+      const pool=candidates.length?candidates:legal.filter(p=>placed.every(other=>distance(p,other)>=1));
+      if(!pool.length)throw new Error("ไม่มีจุดเกิดผู้ล่าที่เดินถึงได้");
+      const {x,z,floor}=pool[Math.min(pool.length-1,Math.floor(spawnRandom()*pool.length))];
+      Object.assign(hunter,{x,z,floor});placed.push(hunter);
+    }
+  }else if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
   initNovice(game);
   initRoundOutcome(game,names);
   return game;
 }
 
 function dropCarriedItems(game, player) {
+  cancelQuestWork(game,player);
   // Release unique quest items before flipping the eliminated flag. Their
   // existing IDs and location remain authoritative and teammates can recover.
-  player.hidden = 0;
+  if(player.hospitalHide)leaveHospitalHide(game,player,true);
+  player.hidden = 0;delete player.hospitalHide;
+  if(player.transit){
+    // On disconnect release the inventory at a walkable landing.
+    Object.assign(player,player.transit.origin);delete player.transit;
+  }
   for (const { id } of [...player.items]) dropItem(game, player, id);
 }
 function concludeIfNoSurvivors(game) {
@@ -134,14 +158,14 @@ export function removePlayer(game, slot) {
   const leaving = game.players[slot];
   if (!leaving) return;
   // Never strand a unique quest item on a disconnected client.
-  clearRescue(game,leaving);
+  cancelQuestWork(game,leaving);clearRescue(game,leaving);
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
   delete game.players[slot];
   for(const g of hunters(game)){
-  if (String(g.victim) === String(slot)) { g.victim = null; g.windup = 0; }
-  if (g.trail && String(g.trail.slot) === String(slot)) g.trail = null;
-  g.noises = (g.noises || []).filter(noise => String(noise.slot) !== String(slot));
-  g.heard = g.noises.at(-1) || null;
+    if (String(g.victim) === String(slot)) { g.victim = null; g.windup = 0; }
+    if (g.trail && String(g.trail.slot) === String(slot)) g.trail = null;
+    g.noises = (g.noises || []).filter(noise => String(noise.slot) !== String(slot));
+    g.heard = g.noises.at(-1) || null;
   }
   concludeIfNoSurvivors(game);
   tickTeam(game,0);
@@ -156,9 +180,14 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function projectState(game,slot){
-  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
+  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questWork,questCompletionNotices:privateCompletions,questCompletionSeq,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
   if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
+  // Private puzzle solutions / nonces never cross into another actor’s frame.
+  if(game.questEnabled && !hunters(game).some(g=>g.slot===slot)){
+    publicGame.questView=questView(game,game.players[slot]);
+    publicGame.questOverview=game.hospital?hospitalQuestOverview(game).filter(q=>q.owner!=null||q.stage>0||q.steps>0).map(({id,owner,stage,steps,progress,status})=>({id,owner,stage,steps,progress:Math.round(progress*100)/100,status})):questOverview(game);
+  }
   // Anonymous physical traces are visible only through the actual
   // recipient's sight, even when the wounded owner is no longer visible.
   const viewer=game.ghost.slot===slot&&slot!=null?game.ghost:game.players[slot];
@@ -169,6 +198,12 @@ function projectState(game,slot){
     const other=game.partner;
     publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
       {...publicGhost(other),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null,victim:null,routeTo:null,destination:null});
+  }
+  if(game.hospital&&game.ghost.slot===slot){
+    // Do not include precise coordinates of a player's last sound in a
+    // hunter's snapshot. The hearing system supplies an audible bearing.
+    const {last,event,alarms,fuseRooms,routeSearchRooms,...hospital}=game.hospital;
+    publicGame.hospital=hospital;
   }
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
     const {impactCue,heartbeat,heartbeatPhase,...rest}=p;
@@ -192,7 +227,7 @@ function projectState(game,slot){
     if(player.eliminated){players[id]={eliminated:true,lives:0,...(game.dorm&&player.escaped?{escaped:true}:{})};continue;}
     if(hunterDead(game.ghost)){players[id]={obscured:true};continue;}
     if(player.hidden){players[id]={hidden:true};continue;}
-    if(!hunterVisible(game.ghost,player,game)){players[id]={obscured:true};continue;}
+    if(!((game.result==="won"&&game.hospital?.escapedRoute===3&&String(game.hospital.escapedBy)===id)||sameLiftTrip(game.ghost,player)||hunterVisible(game.ghost,player,game))){players[id]={obscured:true};continue;}
     const view=publicHuman(player);
     if(game.result){delete view.heartbeat;delete view.heartbeatPhase;}
     players[id]=player.downed?{...view,downed:{remaining:player.downed.remaining}}:view;
@@ -232,6 +267,7 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
     if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
     updateFloor(player);
   }
+  if(game.hospital&&!crawl&&!player.guardDash&&!player.attack&&(input.forward||input.right))enterFlight(game,player);
   if(player.type)applyNoviceField(game,player);
 }
 
@@ -270,7 +306,7 @@ export function canWard(p, g, game) {
 
 function loseLife(game,target,at){
   clearAdrenaline(target);delete target.teamspiritTime;
-  delete target.work;delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
+  cancelQuestWork(game,target);delete target.work;delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
@@ -287,6 +323,7 @@ function loseLife(game,target,at){
 }
 function expireRescue(game,p){loseLife(game,p,p.downed?.at);}
 function injure(game,p){
+ cancelQuestWork(game,p);
  // The first clean hit consumes a heart here, without a respawn or fall.
  delete p.work;delete p.repair;delete p.guardDash;clearRescue(game,p);clearArchive(p);
  p.lightEpoch=lightEpoch(p);p.hits++;p.lives=Math.max(1,p.lives-1);p.camera=null;
@@ -308,9 +345,11 @@ function haunt(game, inputs, dt) {
     return;
   }
   tickPower(g, dt);
+  if(g.warpWait>0)g.warpWait=Math.max(0,g.warpWait-dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
-  const use=input?.use===true;
+  if(tickTravel(g,input,dt,game))return;
+  const use=game.hospital?input?.use:input?.use===true;
   const skill = input?.skill;
   const attack = input?.attack === true;
   const perk = input?.perk === true;
@@ -400,7 +439,8 @@ function haunt(game, inputs, dt) {
     }
     return;
   }
-  if(use&&!attack)beginGhostInteraction(game,g);
+  if(use&&!attack&&hospitalWarp(game,g,use))return;
+  if(use&&!attack&&beginGhostInteraction(game,g,use)&&g.transit)return;
   // A bot may inspect a wardrobe only at its actual remembered clue,
   // never by scanning players' hidden IDs. Existing legacy rounds retain
   // the authored look-around/leave escape window.
@@ -480,7 +520,8 @@ function haunt(game, inputs, dt) {
       const walk=dormHunt(game,team,dt,speed);
       g.yaw=walk.yaw+Math.PI;
       move(game,g,walk,dt,RULES.ghostSprint,false,speed/RULES.ghostSpeed);
-    }else pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
+    }else if(game.hospital){hospitalHunt(game,team,dt,(soloCautious&&!g.beamResisting?.48:1)*noviceSlow(game,g));applyNoviceField(game,g);}
+    else pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
   }
 }
 
@@ -489,7 +530,7 @@ function haunt(game, inputs, dt) {
 function settleFinalHeart(game,target,at,dt=0,penaltyPaid=false){
     const hasTime=penaltyPaid?game.seconds>0:game.seconds>RULES.penalty+dt;
     if(game.rescuePilot&&potentialHelper(game,target)&&hasTime&&beginDown(game,target,at)){
-      delete target.work;animate(target,"caught");
+      cancelQuestWork(game,target);delete target.work;animate(target,"caught");
     }else{
       const others=game.rescuePilot&&!potentialHelper(game,target)?Object.values(game.players).filter(p=>p!==target&&p.downed&&!p.eliminated):[];
       loseLife(game,target,at);
@@ -498,6 +539,8 @@ function settleFinalHeart(game,target,at,dt=0,penaltyPaid=false){
 }
 function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{v2:true}:{})}){
     if(!p.adrenalinePending||p.eliminated||p.downed)return false;
+    if(p.hospitalHide)leaveHospitalHide(game,p,true);
+    if(p.transit){const at0=p.transit.start??p.transit.end;if(at0&&hospitalClear(at0.x,at0.z,at0.floor,game)){p.x=at0.x;p.z=at0.z;p.floor=at0.floor;}p.transit=null;at={...at,x:p.x,z:p.z,floor:p.floor};}
     clearAdrenaline(p);
     settleFinalHeart(game,p,at,0,true);
     return true;
@@ -507,6 +550,7 @@ function applyHunterImpact(game,g,victim,dt,controlled){
     if(target.shield>0){blockHitRecovery(g);return;}
     const finalHeart=(target.lives??RULES.lives)<=1;
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
+    if(target.hospitalHide)leaveHospitalHide(game,target,true);
     const pending=!!target.adrenalinePending;
     // A genuine follow-up strike accelerates the already charged collapse;
     // do not add another catch, penalty, heart loss, or rearm the perk.
@@ -520,7 +564,7 @@ function applyHunterImpact(game,g,victim,dt,controlled){
       else if(downCount(target)<RESCUE_RULES.maxDowns&&adrenalineImpact(target)){
         // Cancel conflicting final-heart jumpscare/camera and ordinary
         // work, but leave the player mobile to find a safer collapse spot.
-        delete target.impactCue;delete target.work;delete target.repair;delete target.guardDash;delete target.injuryTime;
+        cancelQuestWork(game,target);delete target.impactCue;delete target.work;delete target.repair;delete target.guardDash;delete target.injuryTime;
         clearRescue(game,target);clearArchive(target);target.camera=null;
         animate(target,"injured");
       }else{
@@ -553,11 +597,13 @@ export function step(game, inputs, dt) {
   }
   tickQuestCompletions(game,Math.min(dt,Math.max(0,game.seconds)));
   for(const g of hunters(game))if(g.active&&g.wakeRemaining)g.wakeRemaining=0;
+  if(game.hospital)game.elapsedPlay=(game.elapsedPlay||0)+Math.min(dt,Math.max(0,game.seconds));
+  if(game.hospital)tickHospitalLifts(game,dt);
   tickTeam(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));tickDecoys(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
     if (player.eliminated || player.downed) {
-      delete player.work;delete player.repair;
+      cancelQuestWork(game,player);delete player.work;delete player.repair;
       const input = inputs[slot];
       // A downed survivor may crawl slowly on the current floor, never
       // use objects, sprint, hide or force a stair transition. Do not
@@ -590,9 +636,8 @@ export function step(game, inputs, dt) {
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
     tickPower(player, dt);
-    const input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
-    // Adrenaline is a brief escape sprint, not a way to finish/escape a
-    // quest or enter a camera/hide/rescue animation before mandatory collapse.
+    if(tickTravel(player,inputs[slot],dt,game)){cancelQuestWork(game,player);continue;}
+    const input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     if(game.dorm){
       tickWork(game,player,input,dt,slot);
@@ -600,8 +645,14 @@ export function step(game, inputs, dt) {
       if(player.eliminated)continue; // an individual escape ends this actor’s tick
     }
     const previousCamera=player.camera, previousHidden=player.hidden;
-    if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
-      delete player.repair;if(input)input.decoy=false;
+    const questMove=player.questPose&&input&&(Math.hypot(input.forward||0,input.right||0)>.12||input.skill||input.ward||input.drop||input.decoy);
+    if(questMove){
+      cancelQuestWork(game,player);
+      // A move plus a stale quest tap is a cancel, not a fresh checkpoint.
+      if(typeof input.use==="string"&&input.use.startsWith("quest:"))input.use=false;
+    }
+    if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt, game) || !input) {
+      cancelQuestWork(game,player);delete player.repair;if(input)input.decoy=false;
       if(previousCamera!=null&&player.camera!==previousCamera){recordListenActivity(game,player,"camera");if(player.camera==null)animate(player,"stopCamera");}
       if(previousHidden&&!player.hidden){recordListenActivity(game,player,"leave");animate(player,"leave");}
       continue;
@@ -624,6 +675,7 @@ export function step(game, inputs, dt) {
     const { x, z } = player;
     const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
     if(!guardDashing)move(game, player, input, dt);
+    if(player.transit)continue;
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
     player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
@@ -631,6 +683,17 @@ export function step(game, inputs, dt) {
     if(game.rescuePilot)recordRescueMovement(player,travel);
     player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
+      if(game.hospital&&player.floor===B){
+        const plan=hospitalPlans[B],pool=plan.pools.find(q=>distance(q,player)<1.95);
+        const car=plan.props.find(q=>q.alarm&&Math.abs(q.x-player.x)<1.54&&Math.abs(q.z-player.z)<2.87);
+        const alarm=car&&(game.hospital.alarms[car.x+","+car.z]??Infinity)>=game.seconds+8;
+        if(pool||alarm){
+          if(alarm)game.hospital.alarms[car.x+","+car.z]=game.seconds;
+          game.hospital.last={kind:alarm?"alarm":"water",x:player.x,z:player.z,floor:B};
+          game.hospital.event=(game.hospital.event||0)+1;
+          emitNoise(game,player,alarm?"bell":"device",{slot});
+        }
+      }
       emitNoise(game,player,player.running?"run":"walk",{slot});
       if(game.dorm)floorNoise(game,player,slot);
       player.noiseWait=player.crouch?.72:player.running?.29:.44;
@@ -653,7 +716,7 @@ export function step(game, inputs, dt) {
       }
     }
     let use=input.use;input.use=false;
-    if(game.humanPerksEnabled){
+    if(!game.questEnabled&&(game.hospital||game.humanPerksEnabled)){
       const panelAction=player.repair||use?actionAt(game,player):null;
       const ids=panelAction?.kind==="panel"?panelAction.items.map(item=>item.id).join(","):null;
       const stationary=Math.hypot(input.forward||0,input.right||0)<.12&&travel<.025;
@@ -674,14 +737,22 @@ export function step(game, inputs, dt) {
       }
     }
     if (use) {
+      const beforeQuest=player.questPose?.phase;
       const action=interact(game, player, use);
+      if(action?.kind==="rescue")cancelQuestWork(game,player);
+      if(player.questPose&&beforeQuest!==player.questPose.phase){
+        recordListenActivity(game,player,"repair");
+        emitNoise(game,player,"device",{slot});
+      }
       if(action&&action.kind!=="locked")recordListenActivity(game,player,action.kind);
       notifyDrawerHaunt(game,slot,action);
       notifyNoteHaunt(game,slot,action);
-      const noise=actionNoise(action?.kind);
+      const noise=game.hospital&&(action?.kind==="glass"||action?.kind==="escape"||action?.kind==="leaveSite")?"bell":
+        game.hospital&&["task","switch","camera","push","door","curtain","unlock"].includes(action?.kind)?"device":actionNoise(action?.kind);
       if(noise)emitNoise(game,player,noise,{slot});
       if (game.result) return;
     }
+    if(player.questPose)recordListenActivity(game,player,"repair");
   }
   // Apply the current legal look before checking beams, so turning away
   // this very frame breaks the two-second charge. Committed attacks and
@@ -710,9 +781,9 @@ export function step(game, inputs, dt) {
     const result=game.dorm?.escapedSlots?.length ? "won" : "lost";
     finishRound(game,result,result==="lost"?"timeout":undefined);
   }
-  if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
+  if(!game.result){tickRescue(game,elapsed,p=>expireRescue(game,p));tickQuestWork(game,elapsed);}
   if(game.dorm)tickDorm(game,dt);
-  else tickHaunts(game,elapsed);
+  else if(!game.hospital)tickHaunts(game,elapsed);
   if(!game.result)tickBloodTrails(game,elapsed);
   tickHeartbeat(game,elapsed);
   tickNoviceZones(game,elapsed);

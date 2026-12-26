@@ -5,6 +5,10 @@ import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
 import { cameras } from "./dorm-plan.js";
+import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
+import { hospitalLevel,travelShot } from "./hospital-scene.js";
+import { sameLiftTrip } from "./hospital.js";
+import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling } from "./hospital-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -20,8 +24,9 @@ import { thirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, orbitActorO
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
-import { makeHuman, poseHuman } from "./human-models.js";
+import { makeHuman, poseHuman, firstPersonQuestArms } from "./human-models.js";
 import { loadWardrobe } from "./survivors/textures.js";
+import { questPresentation, sampleQuestMotion, hospitalBoardingPose, helicopterLanding, hospitalAircraftPose, hospitalFlarePose } from "./quest-motion.js";
 import { dollAtlas } from "./doll-atlas.js";
 import { createVeilFX } from "./blackout-veil.js";
 import { blackoutMaterials } from "./blackout-weave.js";
@@ -91,6 +96,12 @@ export function createScene(canvas) {
   camera.rotation.order = "YXZ";
   const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.dorm={value:new T.Vector3()};
+  u.hospital={value:0};
+  // Four nearby switched room pools, bounded by authored room rectangles,
+  // so no additional light objects or shadow-map render passes are needed.
+  u.hospitalRoomRects={value:Array.from({length:4},()=>new T.Vector4())};
+  u.hospitalRoomLayers={value:new T.Vector4()};
+  u.hospitalSignal={value:new T.Vector4()};
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
@@ -192,8 +203,20 @@ export function createScene(canvas) {
   const security = buildSecurity(classic, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(classic, build, sign, glow);
+  const hospitalFloors=new Map();
+  let transitScene;
+  function showHospitalLevel(floor,game,t,viewer){
+    if(!hospitalFloors.has(floor)){
+      const level=hospitalLevel(floor,build,sign,glow);
+      hospitalFloors.set(floor,level);scene.add(level.group);
+    }
+    const level=hospitalFloors.get(floor);level.group.visible=true;
+    level.update(game,t,viewer,qualityRange);
+  }
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null, reduceDormEffects=false) {
-    classic.visible=!game?.dorm;
+    classic.visible=!game?.dorm&&!game?.hospital;
+    u.hospital.value=game?.hospital?self.floor-B+1:0;
+    for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.dorm){
       dormScene??=buildDormScene(scene,build,materials,sign,glow,u);
       dormScene.root.visible=true;
@@ -204,7 +227,38 @@ export function createScene(canvas) {
     }
     u.dorm.value.set(0,0,0);
     if(dormScene)dormScene.root.visible=false;
-    const step = onStair(self), current = self?.floor || 3;
+    const step = onStair(self), current = self?.floor ?? 3;
+    u.hospital.value=game?.hospital?current-B+1:0;
+    for(const level of hospitalFloors.values())level.group.visible=false;
+    if(game?.hospital){
+      if(current===ROOF){
+        const h=game.hospital,post=game.result==="won"&&h.escapedRoute===3?self.hospitalBoarding:null;
+        const signal=hospitalFlarePose(h,post),wired=(h.routeProgress?.[3]||0)>=2?2:0;
+        u.hospitalSignal.value.set(signal?.x??0,signal?elevation(ROOF)+signal.y:0,signal?.z??0,wired+(signal?.glow??0));
+      }
+      const nearLights=(hospitalPlans[current]?.rooms||[]).filter(r=>game.hospital.lights[r.code])
+        .sort((a,b)=>Math.hypot(a.x-self.x,a.z-self.z)-Math.hypot(b.x-self.x,b.z-self.z)).slice(0,4);
+      for(let i=0;i<4;i++){
+        const r=nearLights[i];
+        if(r)u.hospitalRoomRects.value[i].set(r.x,r.z,r.w/2,r.d/2);
+        else u.hospitalRoomRects.value[i].set(0,0,0,0);
+      }
+      u.hospitalRoomLayers.value.set(elevation(current),ceiling(current),nearLights.length,0);
+      for(const f of floors.values())f.level.visible=false;
+      showHospitalLevel(current,game,t,self);
+      if(current===F1&&(Math.abs(self.x)>46||Math.abs(self.z)>36)){
+        showHospitalLevel(F2,game,t,self);showHospitalLevel(ROOF,game,t,self);
+      }
+      const ride=self.transit;
+      if(ride&&ride.kind!=="vent"){
+        showHospitalLevel(ride.end.floor,game,t,self);
+      }else if(current>B&&(cores.some(q=>Math.hypot(q.x-self.x,q.z-self.z)<6)||
+        current===F1&&Math.abs(self.x)>48&&Math.abs(self.z)<23)){
+        showHospitalLevel(current-1,game,t,self);
+      }
+      drops(shot?null:game,self,t);
+      return;
+    }
     const turn = step && depth(step,self) > 3.4;
     for (const [id, f] of floors) {
       f.level.visible = id === current || !!turn;
@@ -287,6 +341,9 @@ export function createScene(canvas) {
   glow(goldGlow,0,1.1,0,1.65,2.65,0xffd35e,.66);
   const goldSparks=Array.from({length:6},(_,i)=>glow(goldGlow,Math.sin(i*1.7)*.48,.38+i*.29,Math.cos(i*1.7)*.48,.23,.23,0xfff2b0,.9));
   const friends = colors.map(() => null);
+  // Anonymous, depth-tested shapes for a blind passenger. Do not reveal
+  // names/faces through a lift's walls, or any actor in another car.
+  const liftEcho=new T.MeshBasicMaterial({color:0xb2cbd2,transparent:true,opacity:.72,depthTest:true,depthWrite:false});
   let mimic=null,underbed=null,underbedHaze=null,may=null,archiveMother=null;
   // Geometry is private to the model; materials are shared across the entire world.
   function releaseModel(obj) {
@@ -319,7 +376,7 @@ export function createScene(canvas) {
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
   const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
-  let lastActorFrame;
+  let lastActorFrame,workEyeDrop=0;
   let filming = false;
   const dust = new T.BufferGeometry();
   const xyz = [];
@@ -338,10 +395,11 @@ export function createScene(canvas) {
   );
   scene.add(motes);
 
-  let lowQuality = false;
+  let lowQuality = false,qualityRange=28;
   const syncViewport = createViewportSync(canvas, renderer, camera, () => document.hidden,
     () => document.documentElement.classList.contains("turned"));
-  function resize(low) {
+  function resize(low,quality) {
+    qualityRange=({low:19,normal:28,high:39,ultra:53})[quality]??28;
     lowQuality = low;
     return syncViewport(lowQuality);
   }
@@ -355,13 +413,14 @@ export function createScene(canvas) {
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
-    motes.visible=!game?.dorm;
+    motes.visible=!game?.dorm&&!game?.hospital;
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
     const normalHunterView=!!game&&!game.result&&!shot&&me!=null&&game.ghost?.slot===me;
     const far=normalHunterView?hunterRenderFar(game):52;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
+    u.hospitalSignal.value.set(0,0,0,0);
     u.storm.value=view.reduceHaunt||game?.dorm?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);
@@ -370,6 +429,7 @@ export function createScene(canvas) {
     bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
+    if(transitScene)transitScene.cab.visible=false;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
@@ -377,6 +437,7 @@ export function createScene(canvas) {
     if(archiveMother)archiveMother.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
+    if(partnerModel)partnerModel.visible=false;
     if (shot) {
       for(const mesh of decoyMeshes)mesh.visible=false;
       for(const obj of friends)if(obj)obj.visible=false;
@@ -387,7 +448,7 @@ export function createScene(canvas) {
       const [x,,z] = shot.lens;
       const self = { floor: shot.floor, x, z };
       showFloor(self,game,t,false,shot);
-      if (shot.action === "outside") {
+      if (!game?.dorm&&!game?.hospital&&shot.action === "outside") {
         const lower = floors.get(2);
         lower.level.visible = true;
         lower.props.visible = false;
@@ -404,6 +465,35 @@ export function createScene(canvas) {
       stage.reset();
       filming = false;
     }
+    // Post-result presentation only. The host has already committed and
+    // broadcast victory; no cinematic actor position enters simulation.
+    const boardingSlot=game?.hospital?.escapedBy,boardingActor=game?.players?.[boardingSlot];
+    const boarding=game?.result==="won"&&game.hospital?.escapedRoute===3&&Number.isFinite(view.hospitalBoarding)?
+      hospitalBoardingPose(boardingActor,view.hospitalBoarding):null;
+    if(boarding){
+      for(const obj of [...friends,...memory])if(obj)obj.visible=false;
+      ghost.visible=wardGlow.visible=goldGlow.visible=spirit.visible=false;
+      vision.update(null);canvas.classList.remove("blind","surveillance");
+      scene.background.setHex(0x182d43);
+      const at={floor:ROOF,x:helicopterLanding.x,z:helicopterLanding.z,hospitalBoarding:view.hospitalBoarding};
+      showFloor(at,game,t,false,{action:"boarding"});
+      u.lamp.value=.55;u.power.value=1;u.restored.value=2;u.exposure.value=(view.exposure||1)*1.20;
+      const y=elevation(ROOF),obj=friendAt(Number(boardingSlot),boardingActor.job);
+      if(obj){
+        firstPersonQuestArms(obj,false);vision.appearance(obj,null);obj.visible=boarding.visible;
+        obj.position.set(boarding.x,y+boarding.y,boarding.z);obj.rotation.y=boarding.yaw;
+        detailLevel(obj,3);poseHuman(obj,{...visualHuman(boardingActor),questPose:null,moving:boarding.moving,crouch:boarding.crouch,boardingDuck:boarding.duck,boardingSeat:boarding.settled,fear:0},dt,t);
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
+      }
+      const craft=hospitalAircraftPose(game.hospital,view.hospitalBoarding);
+      // Continuous roof-side camera: follow the real cinematic aircraft
+      // as it climbs and flies away; no gameplay position or camera teleport.
+      const k=Math.max(0,Math.min(1,(view.hospitalBoarding-.60)/.16)),track=k*k*(3-2*k);
+      camera.position.set(helicopterLanding.x+5.15+1.35*track,y+2.1+.6*track,helicopterLanding.z+4.3+1.4*track);
+      camera.lookAt((craft?.x??helicopterLanding.x)+.65*(1-track),
+        y+1.40+(craft?.y??0),craft?.z??helicopterLanding.z);
+      renderer.render(scene,camera);return true;
+    }
     const g = game?.ghost;
     const hunting = g?.slot === me;
     if(hunting&&hunterRespawning(g)){
@@ -417,6 +507,56 @@ export function createScene(canvas) {
     const spectating = !!game?.players[me]?.eliminated && !hunting;
     const watched = spectating ? game.players[view.spectateSlot] : null;
     const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
+    const ride=game?.hospital&&player?.transit;
+    if(ride&&!transitScene){transitScene=travelShot(build,sign);scene.add(transitScene.cab);transitScene.cab.visible=false;}
+    if(ride?.kind==="vent"){
+      vision.update(null);
+      u.hospital.value=2;
+      for(const rect of u.hospitalRoomRects.value)rect.set(0,0,0,0);
+      u.hospitalRoomLayers.value.z=0;
+      canvas.classList.remove("blind","surveillance");
+      transitScene.pose(camera,player,u);
+      // The camera belongs to the main scene, outside this cutaway's graph.
+      camera.updateMatrixWorld();
+      renderer.render(transitScene.scene,camera);
+      return true;
+    }
+    if(ride){
+      canvas.classList.remove("blind","surveillance");
+      showFloor(player,game,t,hunting);
+      if(ride.kind==="lift")transitScene.pose(camera,player,u);
+      vision.update(null); // A new cabin cannot inherit an old cane/listen overlay.
+      u.blind.value=u.ghostSight.value=0;u.exposure.value=view.exposure*1.17;u.lamp.value=.56;
+      camera.position.set(player.x,height(player)+1.58,player.z);
+      camera.rotation.set(ride.pitch??0,ride.look??view.yaw,0,"YXZ");
+      for(const o of [...friends,ghost,partnerModel,spirit,wardGlow,goldGlow])if(o)o.visible=false;
+      if(ride.kind==="lift"){
+        const material=player.job==="blind"?liftEcho:hunting?vision.ghostColor:null;
+        // World-positioned fellow riders stay synchronized with the shared
+        // cabin, not with whichever actor first opened this local view.
+        for(const [slot,q] of Object.entries(game.players)){
+          if(!q?.job||q.eliminated||!sameLiftTrip(player,q))continue;
+          const obj=friendAt(Number(slot),q.job);
+          obj.visible=true;vision.appearance(obj,material);
+          obj.position.set(q.x,height(q),q.z);obj.rotation.y=(q.transit.look??q.yaw)+PI;
+          const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
+          firstPersonQuestArms(obj,false);detailLevel(obj,2);poseHuman(obj,visualHuman({...q,motion:0,running:false},0,null),dt,t);
+        }
+        for(const [i,q] of [g,game.partner].entries()){
+          if(!q?.active||isCloaked(q)||!sameLiftTrip(player,q))continue;
+          let obj,model;
+          if(!i){obj=ghost;model=selectGhost(q.type);}
+          else{
+            obj=model=partnerGhost(q.type);
+          }
+          obj.visible=true;vision.appearance(obj,material);
+          obj.position.set(q.x,height(q),q.z);obj.rotation.y=q.yaw;
+          detailLevel(model,2);poseGhost(model,{...q,modelYaw:q.yaw,moving:0},dt,t);
+        }
+      }
+      renderer.render(scene,camera);
+      return true;
+    }
     const blind = !spectating && player?.job === "blind";
     const recording=!spectating&&!hunting&&archiveWatching(player)?archiveFrame(game,player.archiveTime):null;
     if(recording){
@@ -441,7 +581,7 @@ export function createScene(canvas) {
       motes.position.y=0;
       renderer.render(scene,camera);return true;
     }
-    const feed = !spectating && watching(player) && (game.dorm?cameras:feeds)[player.camera];
+    const feed = !spectating && watching(player) && (game.hospital?hospitalFeeds:game.dorm?cameras:feeds)[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
@@ -465,7 +605,12 @@ export function createScene(canvas) {
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
-    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&(view.perspective===3||freeOrbit)?(freeOrbit?freeOrbitCamera(game,self,view.yaw,view.pitch):thirdPersonCamera(game,self,view.yaw,view.pitch)):null;
+    const shelter=self?.hospitalHide&&!feed&&!spectating?hospitalHideVisual(self.hospitalHide):null;
+    // Keep the last shoulder view only while the player is on a free
+    // approach. Blend into the low shelter lens before it enters the prop.
+    const shelterBoom=shelter&&view.perspective===3&&shelter.phase!=="hidden"?
+      thirdPersonCamera(game,{...self,hidden:0,crouch:shelter.bend>.35},shelter.yaw+PI,0):null;
+    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&(view.perspective===3||freeOrbit)?(freeOrbit?freeOrbitCamera(game,self,view.yaw,view.pitch):thirdPersonCamera(game,self,view.yaw,view.pitch)):null;
     const third=!!lens3?.third;
     if(third){
       u.playerView.value=1;
@@ -473,7 +618,7 @@ export function createScene(canvas) {
       u.playerLook.value.set(lens3.direction.x,lens3.direction.y,lens3.direction.z);
     }
     vision.update(spectating ? null : self,echoes,third);
-    scene.background.setHex(0x101d1e);
+    scene.background.setHex(game?.hospital&&self?.floor===ROOF?0x182d43:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
@@ -505,11 +650,27 @@ export function createScene(canvas) {
         dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";
         aimWasOffset=true;
       }
+    } else if(shelter) {
+      const y=height(self)+shelter.eye;
+      camera.position.set(shelter.x,y,shelter.z);
+      camera.rotation.set(0,shelter.yaw,0,"YXZ");
+      // Shoulder lens is collision-tested at the real approach; never use
+      // a third-person boom inside furniture. Blend only while on the aisle.
+      const blend=shelterBoom?.third?Math.max(0,1-shelter.slide*5):0;
+      if(blend>.001){
+        const q=new T.Quaternion().setFromEuler(new T.Euler(0,shelter.yaw+PI,0,"YXZ"));
+        camera.position.lerp(new T.Vector3(shelterBoom.position.x,shelterBoom.position.y,shelterBoom.position.z),blend);
+        camera.quaternion.slerp(q,blend);
+      }
     } else if (self) {
-      camera.position.set(self.x, height(self) + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
-      camera.rotation.set(aim.pitch, aim.yaw, 0, "YXZ");
+      const inspect=game?.hospital&&hunting?hospitalInspect(self.wardrobeSearch):0;
+      const work=!hunting&&!spectating&&!feed?sampleQuestMotion(questPresentation(game,self)):null;
+      const targetDrop=work?work.amount*(.055+work.crouch+work.bend*.26):0;
+      workEyeDrop+=(targetDrop-workEyeDrop)*(1-Math.exp(-dt*14));
+      camera.position.set(self.x, height(self) + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect-workEyeDrop, self.z);
+      camera.rotation.set(aim.pitch-.25*inspect, aim.yaw, 0, "YXZ");
     } else {
-      camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
+      workEyeDrop=0;camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
       // still uses exactly the same rig and animation as the active round.
       u.menuKey.value.set(.93,2.05,-.22,.92);
@@ -522,7 +683,7 @@ export function createScene(canvas) {
     }
     if((!third||freeOrbit)&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
     if(dot)dot.style.visibility=third&&freeOrbit?"hidden":"";
-    const threat = spectating ? 0 : closetThreat(self);
+    const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
       const approach = 1 - (1 - threat) ** 2;
@@ -572,7 +733,7 @@ export function createScene(canvas) {
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
     const partner=game?.partner;
-    if(partner&&self&&partner.active&&!hunterRespawning(partner)&&!partner.obscured&&!isCloaked(partner)&&
+    if(partner&&self&&partner.active&&!partner.transit&&!hunterRespawning(partner)&&!partner.obscured&&!isCloaked(partner)&&
       Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&together(self,partner)){
       const other=partnerGhost(partner.type);
       if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
@@ -609,18 +770,24 @@ export function createScene(canvas) {
         obj.visible=!p.hidden&&together(self,p);
         vision.appearance(obj,null);
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
-      const ownThird=third&&!hunting&&i===me;
-      if(ownThird){obj.visible=true;vision.appearance(obj,null);shadow=false;}
+      const ownThird=(third||shelterBoom?.third&&shelter.slide<.16)&&!hunting&&i===me;
+      const work=questPresentation(game,p);
+      const ownWork=!!work&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
+      if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,null);shadow=false;}
       else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
+      // Restore body meshes before a camera change, cancellation or a
+      // different role. The first-person camera still uses normal depth.
+      firstPersonQuestArms(obj,ownWork);
       updateHeartGlow(obj,p,dt,obj.visible&&(!shadow||hunting)&&!blind&&!feed&&!p.hidden&&(ownThird||sight(self,p,game)),ownThird?view.heartbeatPresentation:null);
       if(!hunting&&!spectating&&!feed&&!self.hidden&&i!==me)nameTags.showBond(self,i,p);
       if (obj.visible) {
-        obj.position.set(p.x, height(p), p.z);
-        obj.rotation.y = (ownThird?aim.yaw:p.yaw) + PI;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
+        const shelterPose=hospitalHideVisual(p.hospitalHide);
+        obj.position.set(shelterPose?.x??p.x, height(p), shelterPose?.z??p.z);
+        obj.rotation.y = work?.yaw??((shelterPose?.yaw??(ownThird?aim.yaw:p.yaw)) + PI);
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
-        poseHuman(obj,visualHuman(ownThird?{...p,...aim}:p,fear),dt,t);
+        poseHuman(obj,{...visualHuman(ownThird?{...p,...aim}:p,fear,work),questPropsVisible:!shadow||hunting},dt,t);
         if(ownThird&&!spectating&&!feed&&!game.result&&!p.hidden){
           const cameraAt={...p,x:camera.position.x,z:camera.position.z};
           ownHeartAura.update(obj,p,sight(cameraAt,p,game),view.heartbeatPresentation);

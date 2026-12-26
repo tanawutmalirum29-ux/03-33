@@ -1,3 +1,4 @@
+import { hospitalInspect } from "./hospital-hide-motion.js";
 import { dollAction, dollCombatPose } from "./doll-combat-pose.js";
 import { wardenCombatPose, wardenKeySwing, wardenWipeContact, wardenKeyStain } from "./warden-combat-pose.js";
 import { poseVeil } from "./blackout-veil.js";
@@ -264,6 +265,19 @@ export function poseGhost(group,state={},dt=0,t=0){
       floor=Math.min(floor,y);
     }
     r.motion.position.y=clamp(-floor,-.075,.035);
+  }
+  const inspect=hospitalInspect(state.wardrobeSearch);
+  if(inspect){
+    // Hood/head/torso lower toward the bed or cabinet without moving the
+    // authoritative hunter root. Keep the held prop attached to its wrist.
+    r.motion.position.y-=.07*inspect;
+    r.spine.rotation.x+=.78*inspect;
+    r.neck.rotation.x+=.17*inspect;
+    r.head.rotation.x+=.24*inspect;
+    for(const [i,arm] of r.arms.entries()){
+      arm.shoulder.rotation.x-= (i===0?.40:.76)*inspect;
+      arm.elbow.rotation.x-= .50*inspect;
+    }
   }
   if(r.smoke&&!glide) for(let j=0;j<r.smoke.length;j++){
     const g=r.smoke[j], a=r.phase+j*1.26;

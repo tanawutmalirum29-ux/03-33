@@ -48,7 +48,7 @@ export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2,use
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
 export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
 export function guardDashReady(game,p){
- return !!game?.ghost&&hunters(game).some(g=>g.active&&!g.delay)&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)&&Number.isFinite(p.yaw);
+ return !!game?.ghost&&hunters(game).some(g=>g.active&&!g.delay)&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&(game.hospital|| (game.dorm?[1,2,3,4]:[2,3]).includes(p.floor))&&Number.isFinite(p.yaw);
 }
 function guardTarget(game,p){
  const g=game.ghost;

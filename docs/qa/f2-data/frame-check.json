@@ -1,0 +1,32 @@
+{
+  "before": {
+    "count": 502,
+    "distinctWebP": 502,
+    "minMaxChannelStdDev": 19.94,
+    "decodeOrSizeErrors": 0
+  },
+  "after": {
+    "count": 502,
+    "distinctWebP": 502,
+    "minMaxChannelStdDev": 20.23,
+    "decodeOrSizeErrors": 0
+  },
+  "tour": {
+    "count": 18,
+    "distinctWebP": 18,
+    "minMaxChannelStdDev": 16.21,
+    "decodeOrSizeErrors": 0
+  },
+  "details": {
+    "count": 24,
+    "distinctWebP": 24,
+    "minMaxChannelStdDev": 32.59,
+    "decodeOrSizeErrors": 0
+  },
+  "sameOriginPairs": 502,
+  "sameAimPairs": 498,
+  "adjustedAim": [
+    "F2-039-inside",
+    "F2-040-inside"
+  ]
+}

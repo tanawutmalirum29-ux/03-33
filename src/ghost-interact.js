@@ -1,4 +1,6 @@
 import { plans } from "./dorm-plan.js";
+import { hospitalPlans } from "./hospital-plan.js";
+import { hospitalTravel,startTravel,hospitalUtility,utility,leaveHospitalHide } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 // Interaction target selection never depends on whether a wardrobe is occupied.
 import { roomDoorAction, roomDoorSpec, nearDoor, forceRoomDoor, useRoomDoor, doorClosed } from "./room-door.js";
@@ -16,6 +18,7 @@ const facing=(g,p,cos=.65)=>{
 export function wardrobeTarget(game,g,number=null){
  if(game.dorm)return plans[g.floor].hides.find(p=>(number==null||p.number===number)&&distance(g,p)<=WARDROBE_SEARCH.reach&&facing(g,p)&&
    sight(g,{...p,x:g.x+(p.x-g.x)*.35,z:g.z+(p.z-g.z)*.35},game))||null;
+ if(game.hospital)return hospitalPlans[g.floor].spots.find(q=>q.kind==="hide"&&(number==null||number===q.id)&&distance(g,q)<1.65&&facing(g,q)&&sight(g,q,game));
  return lockers.filter(p=>hideable(p.number)&&Math.floor(p.number/100)===g.floor&&(number==null||p.number===number))
  .map(p=>({number:p.number,x:p.x,z:p.z+.34,floor:g.floor}))
  .filter(p=>distance(g,p)<=WARDROBE_SEARCH.reach&&Math.abs(g.pitch||0)<=.85&&facing(g,p)&&sight(g,p,game))
@@ -23,6 +26,16 @@ export function wardrobeTarget(game,g,number=null){
 }
 export function ghostInteraction(game,g){
  if(!available(g))return null;
+ if(game.hospital){
+  if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นที่ซ่อน"};
+  const travel=hospitalTravel(game,g);if(travel)return travel;
+  const utility=hospitalUtility(game,g,true);
+  if(utility?.kind==="door"&&game.hospital.closed[utility.point.door])return utility;
+  const target=wardrobeTarget(game,g);
+  if(target&&!g.wardrobeCooldown)return {kind:"ghostWardrobe",text:"ค้น"+target.name,number:target.id};
+  return utility;
+ }
+
  if(g.wardrobeSearch)return {kind:"busy",text:g.wardrobeSearch.number>=1000?"กำลังค้นใต้เตียง":"กำลังค้นตู้"};
  if(g.doorPush)return {kind:"busy",text:"กำลังพังประตู"};
  const view={...g,yaw:g.yaw-Math.PI};const light=roomLightAction(game,view);if(light)return light;
@@ -35,8 +48,11 @@ export function ghostInteraction(game,g){
  if(g.wardrobeCooldown>0)return {kind:"locked",text:"รอค้นอีก "+Math.ceil(g.wardrobeCooldown)+" วิ"};
  return {kind:"ghostWardrobe",number:target.number,text:target.number>=1000?"ค้นใต้เตียง":"ค้นตู้ "+target.number};
 }
-export function beginGhostInteraction(game,g){
+export function beginGhostInteraction(game,g,request=true){
  const action=ghostInteraction(game,g);
+ if(action?.port)return startTravel(game,g,request);
+ if(game.hospital&&request!==true)return false;
+ if(game.hospital&&["door","switch"].includes(action?.kind))return utility(game,g,action.point);
  if(action?.kind==="roomLight")return toggleRoomLight(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="roomDoor")return useRoomDoor(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="doorForce"){
@@ -45,7 +61,7 @@ export function beginGhostInteraction(game,g){
   g.doorPush=d.number;return true;
  }
  if(action?.kind==="ghostWardrobe"){
-  g.wardrobeSearch={number:action.number,remaining:WARDROBE_SEARCH.duration};
+  g.wardrobeSearch={number:action.number,remaining:WARDROBE_SEARCH.duration,...(game.hospital?{duration:WARDROBE_SEARCH.duration}: {})};
   g.motion=0;return true;
  }
  return false;
@@ -75,7 +91,8 @@ export function tickGhostInteraction(game,g,dt,input){
  // Open the actual door whether empty or occupied. No automatic capture;
  // someone found may run, use a ward, or receive help under ordinary rules.
  game.wardrobeOpened={number:s.number,remaining:WARDROBE_SEARCH.open};
- for(const p of Object.values(game.players))if(!p.eliminated&&p.hidden===s.number){
+ for(const p of Object.values(game.players))if(!p.eliminated&&(p.hidden===s.number||game.hospital&&p.hospitalHide?.id===s.number&&p.hospitalHide.phase==="enter")){
+  if(game.hospital&&p.hospitalHide&&!leaveHospitalHide(game,p))continue;
   p.hidden=0;p.hideTime=0;p.ejections=(p.ejections||0)+1;
  }
  return true;

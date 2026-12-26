@@ -1,0 +1,42 @@
+✔ audio remains blocked until a trusted gesture; prefixed Safari constructor is supported (253.372611ms)
+✔ trusted touchend can recover even when the earlier pointerdown resume promise is pending (50.77332ms)
+✔ hide and pagehide cancel wind/rain/score and all pending effects; visibility restore resumes only three independent layers (20.036206ms)
+✔ Safari interrupted/closed sessions recover after foreground and honor mute intent (17.35117ms)
+✔ late suspend after rapid hide/show recovers the visible session (17.904201ms)
+✔ thunder is scheduled once per visual storm event and no muted thunder or effects are replayed (38.191233ms)
+✔ the original score has continuous tonal audio, bounded peaks and a seamless wrap (721.404386ms)
+✔ music box phrases resolve over the circular boundary, and low/high device rates remain click-free (583.668112ms)
+✔ round entry keeps the same score permanently at the previous quietest action mix (5.248276ms)
+✔ speech lowers the score and its linked background noise, holds across syllables and restores exactly the baseline (9.885824ms)
+✔ round mix survives mute, volume changes, background recovery and resumes musical time (2.321619ms)
+✔ music slider mutes score and continuous noise, leaves action sounds audible; master mute stops all layers (9.290579ms)
+✔ material, action, footsteps and menu recipes generate distinctly different sound layers (2.80207ms)
+✔ authoritative snapshot diffs distinguish real opened/closed objects and task actions once (17.645614ms)
+✔ Fishing-style iOS media playback category is set before graph creation, released on mute and restored on foreground (6.515549ms)
+✔ legacy iPad without audioSession uses a foreground-only, unmuted media bridge (3.232486ms)
+✔ Fishing foreground watchdog rebuilds the falsely running but stalled context and explicit test plays two notes (30.918577ms)
+✔ a never-resolving resume promise retries automatically instead of permanently blocking game audio (1.555247ms)
+✔ voice capture retains play-and-record while game audio is muted, then returns to playback (2.339294ms)
+✔ self-fear breath is a short local effect using the same mute/background lifecycle (10.219185ms)
+✔ near-ghost warning is a short non-looping local effect and stops with mute/background (8.574353ms)
+✔ wind/rain mix remains at 30% score gain through slider, modes, speaking, and context restoration (13.236508ms)
+✔ hospital-specific sound cancellation clears scheduled rotor/flare voices without stopping the score or dorm effects (7.240589ms)
+✔ hospital preview does not enable dorm minigames or minimum win gate (693.971236ms)
+✔ ordinary dorm timing and five-second hunter start remain unchanged (17.675738ms)
+✔ B1 anchors, numbered bays, occupied vehicles and refuge clearances (30.074548ms)
+✔ ordinary survivor and hunter movement crosses each front door, all rear passages and each open cubicle (730.233447ms)
+✔ B1 camera sweep, entrances and physical clearance with doors closed and open (663.250879ms)
+✔ B1 has no isolated walkable pockets behind the open stall leaves, worktables or appliances (2112.851549ms)
+✔ ramp journeys match the deck and both flat landings for humans and ghosts (126.579653ms)
+✔ real console edges align with repair poses including shared fuse drawers and keypad (6.227558ms)
+✔ the B1 gate never pre-arms, and its local motor and stop cues follow one clock (23.40588ms)
+✔ all B1 light controls respond to both roles and the two powered camera feeds remain on the live console (32.048477ms)
+✔ B1 perimeter, including both ramp wings and the exit, has no body-width leak (185.981836ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4683.645924

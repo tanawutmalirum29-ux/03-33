@@ -14,6 +14,7 @@ import { bindClothing } from "./survivors/cloth.js";
 import { poseHuman } from "./survivors/motion.js";
 
 export { poseHuman };
+export { firstPersonQuestArms } from "./hospital-quest-rig.js";
 
 export function makeHuman(materials,job="runner",color,options={}){
   if(!Object.hasOwn(patterns,job))job="runner";
@@ -40,7 +41,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   const head=pivot(neck,"head",0,(p.neck-p.chin)*k,.012);
   const hem=job==="medic"||job==="blind"||job==="novice"?pivot(pelvis,"coat-hem"):null;
   const limbs=[];
-  const r={root,job,p,hipY,pelvis,spine,neck,head,hem,limbs};
+  const r={root,job,p,hipY,pelvis,spine,neck,head,hem,limbs,questMats:materials};
   root.userData.rig=r;
   if(job==="novice")noviceDress(r,mats);else dress(r,mats);
   if(archive||job==="novice"){

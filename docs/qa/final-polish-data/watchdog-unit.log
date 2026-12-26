@@ -1,0 +1,10 @@
+✔ remote hospital receipt timeout discards stale movement and pending edges before merge, never host slot (0.748547ms)
+✔ actual host engine movement stops after missing remote packets and resumes on a fresh packet (33.797362ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 788.826523

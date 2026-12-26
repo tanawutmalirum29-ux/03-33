@@ -1,0 +1,7 @@
+revision,round,heapUsedBytesAfterForcedGc,heapTotalBytes
+base,afterGc1,31429724,33230848
+base,afterGc2,31600960,32706560
+base,afterGc3,31671960,32706560
+freeze2,afterGc1,31959808,33239040
+freeze2,afterGc2,32040692,33239040
+freeze2,afterGc3,32108964,33239040

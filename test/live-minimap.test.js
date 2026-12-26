@@ -82,3 +82,20 @@ test("shared ally cane reveals only its existing authorized timed signal, while 
  const m=liveMapData(g,p,dormMission(g,p));assert.equal(m.pulse,null);assert.equal(m.crossFloor.length,1);
  ally.power=4.9;assert.deepEqual(liveMapData(g,p,dormMission(g,p)).crossFloor,[]);
 });
+
+test("hospital minimap pins authored available work and anonymous completion on the current floor only",async()=>{
+ const {hospitalQuestOverview}=await import("../src/hospital.js");
+ const {B,F1,F2,ROOF}=await import("../src/hospital-plan.js");
+ const {publishQuestCompletion}=await import("../src/quest-completion.js");
+ const g=newGame([0,1,2],{map:"hospital",ghostSlot:2,questEnabled:true});
+ const p=g.players[0],h=g.ghost;
+ const available=hospitalQuestOverview(g).find(q=>q.status==="open"&&Number.isFinite(q.x));
+ assert(available);p.floor=available.floor;p.x=available.x;p.z=available.z;
+ const map=liveMapData(g,p,{id:available.id,target:available});
+ assert(map.quest.some(q=>q.id===available.id&&q.selected));
+ assert(map.quest.every(q=>q.floor===p.floor));
+ for(const floor of [B,F1,F2,ROOF]){p.floor=floor;assert(liveMapData(g,p,{id:available.id,target:available}).quest.every(q=>q.floor===floor));}
+ publishQuestCompletion(g,{floor:F1,x:0,z:0});h.floor=F1;
+ const view=liveMapData(g,h,null);assert(view.quest.some(q=>q.kind==="completion"));assert(view.quest.every(q=>q.kind==="completion"&&q.floor===F1));
+ h.floor=F2;assert.equal(liveMapData(g,h,null).quest.length,0);
+});

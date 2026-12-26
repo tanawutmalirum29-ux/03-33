@@ -1,0 +1,1 @@
+{"status":"PASS","results":[{"viewport":{"width":568,"height":320},"types":14,"checkpoints":80,"modes":["drawer","dial","match","lever","switch","bell","camera","inspect","keypad"],"errors":[]},{"viewport":{"width":1280,"height":720},"types":6,"checkpoints":34,"modes":["drawer","match","switch","dial","lever","keypad","camera","inspect"],"errors":[]}]}

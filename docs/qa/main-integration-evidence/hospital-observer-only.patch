@@ -1,0 +1,42 @@
+--- scripts/check-quest-r5.mjs	2026-12-27 03:46:26.590225401 +0700
++++ scripts/check-quest-r5-outcome.mjs	2026-12-27 03:47:38.231999482 +0700
+@@ -123,7 +123,7 @@
+     ...(huntersCount===2?{secondGhost:{slot:null,type:partnerType,perk:"lightborn"}}:{})});
+   if(quest&&!game.questEnabled)throw new Error("questEnabled integration absent; run --quest=0 only for explicit legacy comparison");
+   const metrics=makeQuestMetrics(game,dt);
+-  let elapsed=0,activeTime=0,personTime=0,checkpointReadySeconds=0,checkpointWorkingSeconds=0,acceptedWorkPersonSeconds=0,takeovers=0,canceled=0,peakConcurrency=0,peakWorkingConcurrency=0,maxAvailableTasks=0,availableTaskSamples=0,availableTaskSum=0,idleNoTask=0,unassignedTime=0,readyWait=0,gateOnlySeconds=0,routeCountdownSeconds=0,caseSeconds=null,routeOpenedSeconds=null,firstHit=null,activeHunter=false,disconnects=0,activeDisconnects=0,interrupts=0,actualInterrupts=0,nextInterrupt=48,ownInvalid=0,invalidAdvances=0,peakClustering=0,peakFloorPopulation=0,clusterSamples=0,clusterSum=0,standingPersonSeconds=0,attritionAt=null,attritionEligibleAt=null,attritionActualChapter=null,attritionRetained=null,attritionRemoved=0,attritionAliveBefore=0,attritionTakeovers=0,releasedItemViolations=0;
++  let elapsed=0,activeTime=0,personTime=0,checkpointReadySeconds=0,checkpointWorkingSeconds=0,acceptedWorkPersonSeconds=0,takeovers=0,canceled=0,peakConcurrency=0,peakWorkingConcurrency=0,maxAvailableTasks=0,availableTaskSamples=0,availableTaskSum=0,idleNoTask=0,unassignedTime=0,readyWait=0,gateOnlySeconds=0,routeCountdownSeconds=0,caseSeconds=null,routeOpenedSeconds=null,firstHit=null,activeHunter=false,disconnects=0,activeDisconnects=0,interrupts=0,actualInterrupts=0,nextInterrupt=48,ownInvalid=0,invalidAdvances=0,peakClustering=0,peakFloorPopulation=0,clusterSamples=0,clusterSum=0,standingPersonSeconds=0,attritionAt=null,attritionEligibleAt=null,attritionActualChapter=null,attritionRetained=null,attritionRemoved=0,attritionAliveBefore=0,attritionTakeovers=0,releasedItemViolations=0,destroyedFlashlights=0;
+   const floorTime={},exactFloorSeconds={},chapterProgress=[],chapterCounters={},releasedIds=new Map(),recoveredIds=new Set(),steps=Math.ceil((limitSeconds??game.seconds)/dt)+10;
+   const originalCount=Object.keys(game.players).length;
+   const initializedTotal=game.hospital?Hospital.caseTotal(game.hospital):null;
+@@ -160,6 +160,7 @@
+         metrics.removal(slot,"attrition",t);
+         removePlayer(game,Number(slot));delete inputs[slot];disconnects++;attritionRemoved++;
+         for(const item of items){
++          if(item.type==="light"){destroyedFlashlights++;if(game.drops.some(drop=>drop.item.id===item.id))releasedItemViolations++;continue;}
+           releasedIds.set(item.id,item.type);
+           if(!game.drops.some(drop=>drop.item.id===item.id))releasedItemViolations++;
+         }
+@@ -174,7 +175,7 @@
+       const leaving=game.players[at[0]],items=!leaving.eliminated?[...leaving.items]:[];
+       metrics.removal(at[0],"disconnect",t);
+       removePlayer(game,Number(at[0]));delete inputs[at[0]];disconnects++;
+-      for(const item of items){releasedIds.set(item.id,item.type);if(!game.drops.some(drop=>drop.item.id===item.id))releasedItemViolations++;}
++      for(const item of items){if(item.type==="light"){destroyedFlashlights++;if(game.drops.some(drop=>drop.item.id===item.id))releasedItemViolations++;continue;}releasedIds.set(item.id,item.type);if(!game.drops.some(drop=>drop.item.id===item.id))releasedItemViolations++;}
+     }
+    }
+    let interruptSlot=null;
+@@ -310,11 +311,11 @@
+     return violations;
+   };
+   const observation=metrics.finish(graphCheck);
+-  return {...spec,observation,quest,dt,result:game.result||"unfinished",reason:game.lossReason??null,elapsed:round(elapsed),engineElapsed:round(game.elapsedPlay??elapsed),clockRemaining:round(game.seconds),
++  return {...spec,observation,roundOutcome:game.roundOutcome??null,quest,dt,result:game.result||"unfinished",reason:game.lossReason??null,elapsed:round(elapsed),engineElapsed:round(game.elapsedPlay??elapsed),clockRemaining:round(game.seconds),
+    actualTotal:initializedTotal,finalTotal:game.hospital?Hospital.caseTotal(game.hospital):null,expectedTotal,totalStable:!game.hospital||Hospital.caseTotal(game.hospital)===initializedTotal,caseDone:game.hospital?.log.length??game.investigation?.records.length??null,caseSeconds:caseSeconds==null?null:round(caseSeconds),routeOpenedSeconds:routeOpenedSeconds==null?null:round(routeOpenedSeconds),route:spec.route,actualRoute:observedRoute,escape:game.hospital?.escape??null,routeSteps:game.hospital?.routeProgress?.[observedRoute]??null,
+    activeHunter,firstHit:firstHit==null?null:round(firstHit),catches:[game.ghost,game.partner].filter(Boolean).map(g=>g.catches),rescue:game.rescueStats??null,
+    activeSeconds:round(activeTime),activePersonSeconds:round(personTime),acceptedWorkPersonSeconds:round(acceptedWorkPersonSeconds),checkpointWorkingSeconds:round(checkpointWorkingSeconds),checkpointReadySeconds:round(checkpointReadySeconds),takeovers,canceled,readyWaitSeconds:round(readyWait),gateOnlySeconds:round(gateOnlySeconds),routeCountdownSeconds:round(routeCountdownSeconds),idleNoTaskPersonSeconds:round(idleNoTask),unassignedPersonSeconds:round(unassignedTime),peakConcurrency,peakWorkingConcurrency,maxAvailableTasks,meanAvailableTasks:availableTaskSamples?round(availableTaskSum/availableTaskSamples):null,peakClustering,meanCluster:clusterSamples?round(clusterSum/clusterSamples):null,peakFloorPopulation,floorPersonSamples:floorTime,floorPersonSeconds:Object.fromEntries(Object.entries(exactFloorSeconds).map(([f,t])=>[f,round(t)])),standingPersonSeconds:round(standingPersonSeconds),idleNoTaskFraction:standingPersonSeconds?round(idleNoTask/standingPersonSeconds):0,authoredFloorCounts,workFloorSeconds:Object.fromEntries(Object.entries(workFloorSeconds).map(([f,t])=>[f,round(t)])),taskTimings:timing,longestPreCaseStall:round(longestPreCaseStall),longestRouteStall:round(longestRouteStall),
+-   disconnects,activeDisconnects,interrupts,actualInterrupts,ownInvalid,invalidAdvances,originalCount,attritionAt,attritionActualChapter,attritionRetained,attritionAliveBefore,attritionRemoved,attritionTakeovers,releasedItems:releasedIds.size,releasedQuestItems:[...releasedIds.values()].filter(t=>!["light","ward"].includes(t)).length,recoveredReleasedItems:recoveredIds.size,recoveredQuestItems:[...recoveredIds].filter(id=>!["light","ward"].includes(releasedIds.get(id))).length,releasedItemViolations,remainingCount:Object.keys(game.players).length,noEarlyWin,legitimateWin,completedRoute,chapterProgress,chapterCounters:Object.fromEntries(Object.entries(chapterCounters).map(([c,v])=>[c,{...Object.fromEntries(Object.entries(v).map(([k,n])=>[k,round(n)])),meanAvailable:v.availabilitySamples?round(v.availableSum/v.availabilitySamples):null}])),coreStateKeys:Object.keys(coreReport(game)||{}),runtimeMs:round(performance.now()-started)};
++   disconnects,activeDisconnects,interrupts,actualInterrupts,ownInvalid,invalidAdvances,originalCount,attritionAt,attritionActualChapter,attritionRetained,attritionAliveBefore,attritionRemoved,attritionTakeovers,releasedItems:releasedIds.size,releasedQuestItems:[...releasedIds.values()].filter(t=>!["light","ward"].includes(t)).length,recoveredReleasedItems:recoveredIds.size,recoveredQuestItems:[...recoveredIds].filter(id=>!["light","ward"].includes(releasedIds.get(id))).length,releasedItemViolations,destroyedFlashlights,remainingCount:Object.keys(game.players).length,noEarlyWin,legitimateWin,completedRoute,chapterProgress,chapterCounters:Object.fromEntries(Object.entries(chapterCounters).map(([c,v])=>[c,{...Object.fromEntries(Object.entries(v).map(([k,n])=>[k,round(n)])),meanAvailable:v.availabilitySamples?round(v.availableSum/v.availabilitySamples):null}])),coreStateKeys:Object.keys(coreReport(game)||{}),runtimeMs:round(performance.now()-started)};
+  }finally{Math.random=old;}
+ }
+ function observationStats(rows){

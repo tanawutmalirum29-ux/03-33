@@ -1,4 +1,5 @@
 import { sites, cameras } from "./dorm-plan.js";
+import { F1,hospitalPlans,hospitalFeeds,isHospitalFloor } from "./hospital-plan.js";
 import { ARCHIVE_CHANNEL, ARCHIVE_DURATION, archiveAvailable, archiveWatching, enterArchive, leaveArchive, tickArchive } from "./archive.js";
 import { CCTV_ROOM, cctvUnlocked } from "./power.js";
 import { desk, distance, sight } from "./floor.js";
@@ -18,7 +19,7 @@ export const feeds = [3, 2].flatMap((floor) => [
   floor, name, x, z, y: 2.56, yaw: Math.atan2(x - tx, z - tz), pitch: -0.21,
 })));
 
-export const watching = (p) => Number.isInteger(p?.camera) && (p.v2?!!cameras[p.camera]:(!!feeds[p.camera]||archiveWatching(p)));
+export const watching = (p) => Number.isInteger(p?.camera) && (isHospitalFloor(p.floor)?!!hospitalFeeds[p.camera]:p.v2?!!cameras[p.camera]:(!!feeds[p.camera]||archiveWatching(p)));
 export const atTerminal = (game, p) => game.dorm ? !!p?.job&&!p.eliminated&&!p.downed&&!p.hidden&&game.dorm.done.includes("footage")&&distance(p,sites.CCTV)<1.86&&sight(p,sites.CCTV,game) : !!p?.job && !p.eliminated && !p.downed && !p.hidden && cctvUnlocked(game) &&
   distance(p, terminal) < REACH.storage && sight(p, terminal);
 
@@ -27,7 +28,11 @@ export const atTerminal = (game, p) => game.dorm ? !!p?.job&&!p.eliminated&&!p.d
 export function updateCamera(game, p, input, dt=0) {
   if (p.eliminated || !watching(p)) return false;
   p.light = false;
-  if (!atTerminal(game, p) || input?.use) leaveArchive(p);
+  if(game.hospital){
+    const terminal=hospitalPlans[F1].spots.find(q=>q.kind==="camera");
+    if(input?.use||!p.monitorTime||(p.monitorTime-=dt)<=0||distance(p,terminal)>1.4){p.camera=null;delete p.monitorTime;}
+    else if(input?.channel===-1||input?.channel===1)p.camera=(p.camera+input.channel+hospitalFeeds.length)%hospitalFeeds.length;
+  }else if (!atTerminal(game, p) || input?.use) leaveArchive(p);
   else if(game.dorm){
     if(input?.channel===1||input?.channel===-1)p.camera=(p.camera+input.channel+cameras.length)%cameras.length;
   }else if(archiveWatching(p)){

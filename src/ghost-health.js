@@ -7,6 +7,7 @@ import { cctvUnlocked } from "./power.js";
 import { hunterSpawnPoint } from "./respawn.js";
 import { dormClear, dormRoute } from "./dorm-path.js";
 import { levels, stairAt } from "./dorm-plan.js";
+import { hospitalPlans,hospitalClear } from "./hospital-plan.js";
 import { cancelDash } from "./ghost-powers.js";
 import { cancelGhostInteraction } from "./ghost-interact.js";
 import { cancelListen } from "./listen-perk.js";
@@ -22,7 +23,7 @@ function clearActiveHunterState(game,g){
   asHunter(game,g,()=>clearBeamCharge(game));
   cancelDash(g);cancelListen(g);cancelGhostInteraction(g);
   Object.assign(g,{
-    active:false,wakeRemaining:0,power:0,goldTime:0,golden:false,rageTime:0,cloaked:false,
+    transit:null,active:false,wakeRemaining:0,power:0,goldTime:0,golden:false,rageTime:0,cloaked:false,
     frozen:false,beamCharge:0,beamHold:0,beamRest:0,beamResisting:false,stun:0,stunRest:0,delay:0,
     attack:null,victim:null,windup:0,motion:0,motionX:0,motionZ:0,cloakTravel:0,cloakStepAge:0,
     routeTo:null,destination:null,trail:null,search:null,noises:[],heard:null,roam:null,roamClock:0,
@@ -85,6 +86,15 @@ function classicRespawn(game,g,random){
 }
 
 export function hunterRespawnPoint(game,g,random=Math.random){
+  if(game.hospital){
+    const candidates=Object.values(hospitalPlans).flatMap(plan=>plan.rooms.map(r=>r.station)).filter(p=>hospitalClear(p.x,p.z,p.floor,game));
+    const players=Object.values(game.players).filter(p=>!p.eliminated&&!p.escaped),other=hunters(game).filter(h=>h!==g&&h.active&&!hunterDead(h));
+    for(const [personGap,hunterGap,oldGap] of [[8,5,4],[5,3,3],[2,2,2],[.8,.8,.6],[.6,.6,0]]){
+      const safe=candidates.filter(p=>players.every(q=>distance(p,q)>=personGap)&&other.every(q=>distance(p,q)>=hunterGap)&&distance(p,g)>=oldGap);
+      if(safe.length){const {x,z,floor}=safe[Math.min(safe.length-1,Math.floor(random()*safe.length))];return {x,z,floor};}
+    }
+    return null;
+  }
   return game.dorm?dormRespawn(game,g,random):classicRespawn(game,g,random);
 }
 

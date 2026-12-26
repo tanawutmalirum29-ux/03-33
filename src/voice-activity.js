@@ -8,14 +8,14 @@ import { ghostCanSee } from "./hearing.js";
 export function voiceActivityFor(game, viewer, samples, slots) {
   const allowed=new Set(slots);
   const listener=game&&voiceActor(game,viewer);
-  if(game&&(game.result||!listener||listener.eliminated||listener.hidden||listener.camera!=null))return [];
+  if(game&&(game.result||!listener||listener.hearts===0||listener.eliminated||listener.hidden||listener.camera!=null))return [];
   const active=[];
   for(const {slot,level} of samples){
     if(!Number.isInteger(slot)||slot<0||slot>9||!allowed.has(slot)||!Number.isFinite(level)||level<=0)continue;
     if(!game){active.push({slot,level:Math.min(3,Math.max(1,Math.ceil(level*18)))});continue;}
     if(slot===viewer)continue;
     const source=voiceActor(game,slot);
-    if(!source||source.eliminated||source.hidden||source.bot||source.obscured||
+    if(!source||source.hearts===0||source.eliminated||source.hidden||source.bot||source.obscured||
       (source.type&&(!source.active||source.delay||isCloaked(source))))continue;
     const gain=voiceGain(game,slot,viewer);
     const audible=level*gain;

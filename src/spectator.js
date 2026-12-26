@@ -1,4 +1,5 @@
-import { clear, north, south } from "./floor.js";
+import {B,F1,F2,ROOF,closedDoors} from "./hospital-plan.js";
+import { clear, north, south, hospitalPassable } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
 import { height, onStair } from "./stairs.js";
 
@@ -26,7 +27,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function spectatorClear(game, at, floor) {
   if(game.dorm){const base=height({...at,floor,v2:true});return at.y>=base+.28&&at.y<=base+3.12&&clear(at.x,at.z,floor,true,true,game);}
   const s=onStair(at);
-  if(!s){
+  if(!s&&!game.hospital){
     if(at.z<north-1.74 || at.z>south+1.74) return false;
     const crossing=at.z<north+2.0 || at.z>south-2.0;
     if(at.x<(crossing?-1.68:-6.87)||at.x>(crossing?15.88:21.07)) return false;
@@ -34,6 +35,24 @@ export function spectatorClear(game, at, floor) {
   const levelAt=height({...at,floor});
   return at.y >= levelAt+.30 && at.y <= levelAt+2.68 &&
     clear(at.x,at.z,floor,game.stage!=="search",cctvUnlocked(game),game);
+}
+// A diagonal can graze a cubicle corner between two 5 cm samples.
+// On the hospital floors, test the complete expanded segment and bisect only
+// when needed. Keep the usual camera distances and fallback behaviour.
+export function hospitalBoom(game,floor,eye,desired,length){
+  if(!game.hospital||(floor!==B&&floor!==F1&&floor!==F2&&floor!==ROOF))return null;
+  const from={...eye,floor},obstacles=closedDoors(game,floor);
+  const steps=Math.floor(length/.05);
+  let near=0,far=steps,position=eye;
+  while(near<far){
+    const sample=far===steps?far:Math.ceil((near+far)/2);
+    const t=sample*.05/length;
+    const at={x:eye.x+desired.x*t,y:eye.y+desired.y*t,z:eye.z+desired.z*t};
+    if(spectatorClear(game,at,floor)&&hospitalPassable(from,at,obstacles)){
+      position=at;near=sample;
+    }else far=sample-1;
+  }
+  return {position,distance:near*.05};
 }
 const RADIUS=2.55, SHOULDER=1.18;
 export function orbitCamera(game, target, yaw, pitch, zoom=RADIUS) {
@@ -43,6 +62,10 @@ export function orbitCamera(game, target, yaw, pitch, zoom=RADIUS) {
   zoom=clamp(Number.isFinite(zoom)?zoom:RADIUS,1.45,3.3);
   function sweep(angle) {
     const vx=Math.sin(angle)*Math.cos(pitch), vz=Math.cos(angle)*Math.cos(pitch), vy=-Math.sin(pitch);
+    if((target.floor===F1||target.floor===F2||target.floor===ROOF)&&game.hospital){
+      const reach=hospitalBoom(game,target.floor,aim,{x:vx*zoom,y:vy*zoom,z:vz*zoom},zoom);
+      return {...reach,aim,yaw:angle};
+    }
     let position={...aim}, distance=0;
     // Retract just before the first blocked point. The movement collision
     // radius (.23 m) already exceeds the camera near-plane diagonal.

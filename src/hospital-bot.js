@@ -1,0 +1,450 @@
+import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
+import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks } from "./hospital.js";
+import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
+import { ghostCanSee } from "./hearing.js";
+import { botChaseSpeed,ghostProfile } from "./hunt-tuning.js";
+import {questBotRequest,questView} from "./quest-work.js";
+import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
+import { actionAt } from "./story.js";
+import { CAPACITY,lightCharge,usableLight,wardCount } from "./inventory.js";
+import { noviceBotReady } from "./novice-field.js";
+import { guardCanStun,boost } from "./abilities.js";
+import { asHunter,hunters } from "./hunters.js";
+import { isCloaked,dashProtected } from "./ghost-powers.js";
+import { goldProtected } from "./ghost-perks.js";
+import { canWard,RULES } from "./game.js";
+import { hospitalSupportAssignments,hospitalSupportUse,isHospitalSupport } from "./hospital-support.js";
+export { hospitalSupportSnapshot } from "./hospital-support.js";
+
+// Cache geometry and steering only on the host. Every edge and every shortcut
+// is tested with the same expanded obstacles as the moving actor.
+const grids=new Map(),routes=new WeakMap(),retreats=new WeakMap();
+const key=(x,z)=>x*256+z;
+function grid(floor){
+  if(grids.has(floor))return grids.get(floor);
+  const shape=floor===F1?grounds:outlines[floor];
+  const nodes=new Map(),xs=shape.map(v=>v[0]),zs=shape.map(v=>v[1]);
+  for(let x=Math.min(...xs)+1;x<Math.max(...xs);x++){
+    for(let z=Math.min(...zs)+1;z<Math.max(...zs);z++){
+      if(!hospitalClear(x,z,floor))continue;
+      const n={x,z,floor,edges:[]};nodes.set(key(x,z),n);
+      for(const other of [nodes.get(key(x-1,z)),nodes.get(key(x,z-1))]){
+        if(other&&hospitalPassable(n,other)){n.edges.push(other);other.edges.push(n);}
+      }
+    }
+  }
+  grids.set(floor,nodes);
+  return grids.get(floor);
+}
+const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// The automatic first tread extends 54 cm beyond each upper stair wall.
+// A diagonal shortcut across it can board the opposite flight. Integer
+// grid edges already miss the treads. Exclude them from smoothing too.
+// blockedByDevice expands each side by the actor's 0.23 m radius.
+const flightTreads=new Map([F2,ROOF].map(f=>[f,hospitalPlans[f].ports.filter(q=>q.kind==="stairs").map(q=>
+  ({x:q.x,z:q.core.z-q.dir*.27,w:2-.46,d:.54-.46}))]));
+export function hospitalWaypoint(p,target,game){
+  // Ordinary room leaves may be opened by either role, so plan through
+  // them, but still steer to and operate the leaf before crossing. Other
+  // closed devices remain real path obstacles.
+  const devices=closedDoors(game,p.floor).filter(d=>d.kind!=="room");
+  const treads=flightTreads.get(p.floor);
+  const avoidSteps=treads&&!blockedByDevice(p,p,treads);
+  const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
+  if(legClear(target))return target;
+  const cached=routes.get(p);
+  if(cached?.floor===p.floor&&range(cached,target)<.45&&range(p,cached.next)>.15&&legClear(cached.next))return cached.next;
+  const nodes=grid(p.floor);
+  const nearest=a=>{
+    let best=2.1,found;
+    for(let x=Math.floor(a.x)-2;x<=Math.ceil(a.x)+2;x++)for(let z=Math.floor(a.z)-2;z<=Math.ceil(a.z)+2;z++){
+      const n=nodes.get(key(x,z));
+      if(n&&range(n,a)<best&&hospitalPassable(n,a,devices)){best=range(n,a);found=n;}
+    }
+    return found;
+  };
+  const start=nearest(p),end=nearest(target);
+  if(!start||!end)return null;
+  const queue=[start],prev=new Map([[start,null]]);
+  for(let i=0;i<queue.length&&!prev.has(end);i++){
+    for(const n of queue[i].edges)if(!prev.has(n)&&!blockedByDevice(queue[i],n,devices)){queue.push(n);prev.set(n,queue[i]);}
+  }
+  if(!prev.has(end))return null;
+  let next=end;
+  while(next&&!legClear(next))next=prev.get(next);
+  if(next)routes.set(p,{x:target.x,z:target.z,floor:p.floor,next});
+  return next;
+}
+function doorOnLeg(game,p,n){
+  if(!n)return null;
+  return closedDoors(game,p.floor).filter(d=>d.kind==="room"&&blockedByDevice(p,n,[d]))
+    .sort((a,b)=>range(p,a)-range(p,b))[0]||null;
+}
+export function hospitalDoorApproach(game,p,d){
+  const alongX=d.w>d.d,side=Math.sign(alongX?p.z-d.z:p.x-d.x)||1;
+  const candidates=[];
+  for(const normal of [.45,.62,.85,1,.34,.38,.42]){
+    for(const offset of [0,-.3,.3,-.55,.55,-.85,.85,-1.24,1.24,-1.28,1.28]){
+      const q={x:d.x+(alongX?offset:side*normal),z:d.z+(alongX?side*normal:offset),floor:p.floor};
+      if(range(q,d)>=1.36||!hospitalClear(q.x,q.z,q.floor,game))continue;
+      if(hospitalDoorAction(game,{...p,...q},d.id)?.kind==="door")candidates.push(q);
+    }
+  }
+  candidates.sort((a,b)=>range(p,a)-range(p,b));
+  if(p.floor===F2&&p.job&&game.hospital.closed[d.id]){
+    // Across the narrow staff gallery the opposite leaf can own Use.
+    // A legal request by ID is insufficient: bots send ordinary input.
+    return candidates.find(q=>{
+      const a=actionAt(game,{...p,...q,yaw:yawTo(q,d),pitch:0});
+      return a?.kind==="door"&&a.point.door===d.id;
+    })??null;
+  }
+  return candidates[0]??null;
+}
+function leg(game,p,goal){
+  if(p.floor===goal.floor)return {at:goal};
+  const to=p.floor+Math.sign(goal.floor-p.floor);
+  const choices=hospitalPlans[p.floor].ports.filter(q=>q.kind==="stairs"&&q.to===to||q.kind==="lift"&&liftCanBoard(game,p.floor,q.id,goal.floor));
+  const cost=q=>range(p,q)+range(q,goal)+(q.kind==="lift"?2:Math.abs(goal.floor-to)*14);
+  const at=choices.sort((a,b)=>cost(a)-cost(b))[0];
+  return {at,use:at.kind==="lift"?"lift:"+goal.floor:true};
+}
+const yawTo=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
+const hasFuse=p=>p.items.some(i=>i.type==="fuse");
+function spareToDrop(p){
+  const lights=p.items.filter(i=>i.type==="light").sort((a,b)=>lightCharge(a)-lightCharge(b));
+  const wards=p.items.filter(i=>i.type==="ward");
+  // Never abandon a fuse or any other quest item. Prefer dead batteries and
+  // duplicates before the last working light/ward.
+  return lights.find(i=>!lightCharge(i))|| (wards.length>1?wards[0]:null)||
+    (lights.length>1?lights[0]:null)||wards[0]||lights[0]||null;
+}
+function visibleHunter(game,p){
+  // Do not expose cloaked hunters, hidden coordinates, walls or another
+  // floor to the survivor policy. The ordinary host still validates hits.
+  return hunters(game).filter(g=>g.active&&!g.delay&&!g.stun&&!g.frozen&&!isCloaked(g)&&distance(p,g)<5.4&&sight(p,g,game))
+    .sort((a,b)=>distance(p,a)-distance(p,b))[0]||null;
+}
+// A pickup can be visible through an F1 service door even when the first
+// waypoint to reach it leads out of sight. Alternate acquisition and loss
+// at the same spot otherwise reverses a survivor's heading every tick.
+// Only abandon an optional detour after repeated failed approaches. The
+// item, explicit objectives and the host pickup check remain untouched.
+const detours=new WeakMap();
+function loopingDetour(game,p,drop){
+  let prior=detours.get(p);
+  if(prior&&(range(p,prior.drop)>=4||prior.attempts<3&&range(prior,p)>1)){
+    detours.delete(p);prior=null;
+  }
+  if(!drop){
+    if(prior)prior.tracking=false;
+    return false;
+  }
+  if(range(p,drop)<1.1||hospitalPassable(p,drop,closedDoors(game,F1))){
+    detours.delete(p);return false;
+  }
+  if(!prior||prior.drop.item.id!==drop.item.id){
+    detours.set(p,{x:p.x,z:p.z,drop,attempts:1,tracking:true});
+    return false;
+  }
+  if(!prior.tracking){prior.tracking=true;prior.attempts++;}
+  return prior.attempts>=3;
+}
+function nearbySupply(game,p,goal){
+  // Leave a slot for a future fuse instead of exhausting the belt. Only
+  // actual visible charged drops are candidates, never synthesized stock.
+  if(goal?.kind==="pickup"&&goal.item?.type==="fuse")return null;
+  const charge=p.items.reduce((n,i)=>n+lightCharge(i),0),wards=wardCount(p);
+  return game.drops.filter(d=>d.floor===p.floor&&distance(p,d)<4&&sight(p,d,game)&&
+    (d.item.type==="ward"&&!wards))
+    .sort((a,b)=>range(p,a)-range(p,b))[0]||null;
+}
+// A checkpoint is not worth standing still while a hunter closes in.
+// Choose a reachable nearby piece of cover using only a currently visible
+// enemy, real geometry and a short remembered retreat, never hidden poses.
+function retreatPoint(game,p,g){
+  const remembered=retreats.get(p);
+  if(remembered&&remembered.until>game.elapsedPlay&&range(p,remembered.target)>1)return remembered.target;
+  const candidates=[];
+  const add=(x,z)=>{
+    if(hospitalClear(x,z,p.floor,game))candidates.push({x,z,floor:p.floor});
+  };
+  for(const r of hospitalPlans[p.floor].rooms){
+    for(const a of [r.entry,r.spawn])if(a&&range(p,a)>3&&range(p,a)<15)add(a.x,a.z);
+  }
+  for(const radius of [5,9,13])for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;add(p.x+Math.cos(a)*radius,p.z+Math.sin(a)*radius);
+  }
+  const score=q=>range(g,q)-.65*range(p,q)+(sight(q,g,game)?0:5);
+  for(const q of candidates.sort((a,b)=>score(b)-score(a)).slice(0,12)){
+    if(range(g,q)<range(g,p)+1)continue;
+    const next=hospitalWaypoint(p,q,game);
+    if(!next||range(next,p)<.05)continue;
+    retreats.set(p,{target:q,until:game.elapsedPlay+3.2});return q;
+  }
+  return null;
+}
+// Reserve a single viable rescuer for each downed teammate, prioritising
+// an actual ongoing rescue. Other survivors remain on objectives instead
+// of converging on one danger area. No damage or revive rule is changed.
+export function hospitalRescueAssignment(game,p){
+  if(!game.rescuePilot||!standing(p))return null;
+  const pending=Object.entries(game.players).filter(([,q])=>q.downed&&!q.eliminated)
+    .sort(([,a],[,b])=>Number(repeatedRescue(a))-Number(repeatedRescue(b))||a.downed.remaining-b.downed.remaining);
+  const used=new Set(),assignments=new Map();
+  for(const [id,target] of pending){
+    const active=Object.entries(game.players).find(([,a])=>String(a.rescuing)===id&&canRescue(game,a,target));
+    if(active){used.add(active[0]);assignments.set(active[0],target);}
+  }
+  for(const [id,target] of pending){
+    if([...assignments.values()].includes(target))continue;
+    const candidates=Object.entries(game.players).filter(([slot,q])=>!used.has(slot)&&standing(q)&&q!==target&&
+      (!p.bot||q.bot)&&!q.hidden&&!q.transit&&q.camera==null&&distance(q,target)<13);
+    const ranked=candidates.filter(([,q])=>{
+      // Repeated falls at an unchanged spot while a hunter is actually
+      // visible are unsafe; prioritise another surviving objective.
+      if(repeatedRescue(target)&&visibleHunter(game,q))return false;
+      return true;
+    }).sort(([,a],[,b])=>distance(a,target)-distance(b,target)||Number(!!a.questPose)-Number(!!b.questPose));
+    const choice=ranked[0];if(choice){used.add(choice[0]);assignments.set(choice[0],target);}
+  }
+  const slot=Object.keys(game.players).find(id=>game.players[id]===p);
+  return assignments.get(slot)||null;
+}
+function matchingAction(action,goal){
+  if(!action||!goal||action.kind!==goal.kind)return false;
+  if(goal.kind==="unlock"||goal.kind==="leaveSite")return action.route===goal.route&&action.phase===goal.phase;
+  return ["task","panel","fuse","escape"].includes(action.kind);
+}
+function steerHospital(p,target,input,aim=null,dt=.025){
+  if(!target)return input;
+  const dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);
+  if(d<.035)return input;
+  input.yaw=aim??yawTo(p,target);
+  // The authoritative move integrates axes independently. Full input can
+  // overshoot a narrow but valid waypoint into a wall/car, permanently
+  // stranding a bot. Stop precisely at the node using the real step speed.
+  const freshRunner=input.skill&&p.job==="runner"&&!p.recharge&&!p.power?1.2:1;
+  const speed=(input.run?RULES.sprint:RULES.walk)*boost(p,input.run)*freshRunner;
+  const amount=Math.min(1,d/Math.max(.00001,dt*speed));
+  input.forward=amount*(-Math.sin(input.yaw)*dx-Math.cos(input.yaw)*dz)/d;
+  input.right=amount*(Math.cos(input.yaw)*dx-Math.sin(input.yaw)*dz)/d;
+  return input;
+}
+// Shared ordinary-input pilot. The optional objective is also useful for
+// deterministic QA of a chosen escape, without injecting a position or
+// modifying game state. The engine still decides every pickup, move and hit.
+export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
+  const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:true,light:false};
+  if(!p||p.eliminated||p.downed||p.transit)return input;
+  if(p.hidden)return {...input,use:true};
+  if(p.camera!=null)return {...input,use:true};
+  const hunter=visibleHunter(game,p);
+  let aim=null,retreat=null;
+  if(hunter){
+    aim=yawTo(p,hunter);input.yaw=aim;
+    const d=distance(p,hunter);
+    const guardReady=p.job==="guard"&&asHunter(game,hunter,()=>guardCanStun(game,{...p,yaw:aim}));
+    const medicReady=p.job==="medic"&&!p.recharge&&!p.shield&&d<=4.5;
+    if(guardReady||medicReady||noviceBotReady(game,p))input.skill=true;
+    if(d<4&&!guardReady&&!medicReady&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
+      return {...input,ward:true,light:false};
+    // All four roles use the same legitimate skill/torch inputs. A charged
+    // beam must really face the hunter; it is off outside perceived danger.
+    if(!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
+    input.light=usableLight(p)&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
+    if(game.questEnabled===true&&d<5.2&&!guardReady)retreat=retreatPoint(game,p,hunter);
+  }
+  if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
+  if(retreat){
+    // Prefer cover over a queued choice. The host cancels the session on
+    // actual motion; already committed checkpoints remain resumable.
+    const n=hospitalWaypoint(p,retreat,game),door=doorOnLeg(game,p,n);
+    if(door){const yaw=yawTo(p,door),action=actionAt(game,{...p,yaw});if(action?.kind==="door"&&action.point.door===door.id)return {...input,yaw,light:false,use:true};}
+    if(n)return steerHospital(p,n,input,aim,dt);
+  }
+  const ally=game.questEnabled===true?hospitalRescueAssignment(game,p):Object.values(game.players).find(q=>q.downed&&distance(p,q)<13);
+  if(game.questEnabled===true?(ally&&canRescue(game,p,ally)):rescueAction(game,p))return {...input,use:true};
+  if(ally)goal=ally;
+  // An autonomous survivor may finish its own active physical checkpoint,
+  // following the same nonce and choices as a person. Never start a second
+  // job or keep a stale goal while someone else worked in parallel.
+  if(game.questEnabled===true&&!ally){
+    const view=questView(game,p);
+    if(view){
+      const own=hospitalAvailableTasks(game,p).find(t=>hospitalTaskId(game,t)===view.id);
+      if(own)goal=own;
+    }
+  }
+  if(!goal||goal.kind==="panel"&&!hasFuse(p))return input;
+  if(isHospitalSupport(goal)&&!hunter&&!ally){const action=hospitalSupportUse(game,p,goal,input);if(action)return action;}
+  const nearGoal=p.floor===goal.floor&&range(p,goal)<1.1&&sight(p,goal,game);
+  if(nearGoal&&(goal.kind==="fuse"||goal.kind==="pickup")&&p.items.length>=CAPACITY){
+    const spare=spareToDrop(p);if(spare)return {...input,drop:spare.id};
+  }
+  if(!nearGoal&&!hunter&&!ally&&!isHospitalSupport(goal)){
+    const spare=nearbySupply(game,p,goal);
+    const loop=p.floor===F1&&p.items.length<CAPACITY-1&&loopingDetour(game,p,spare);
+    if(spare&&!loop){
+      if(p.items.length<CAPACITY-1)goal={...spare,kind:"pickup"};
+      else{
+        const empty=p.items.find(i=>i.type==="light"&&!lightCharge(i));
+        if(empty)return {...input,drop:empty.id};
+      }
+    }
+  }
+  const {at,use}=leg(game,p,goal);
+  if(!at)return input;
+  if(range(p,at)<1.1&&sight(p,at,game)){
+    if(goal.item){input.pitch=-1;input.yaw=yawTo(p,goal);input.light=false;}
+    const action=actionAt(game,goal.item?{...p,pitch:-1,yaw:input.yaw}:p);
+    if(use&&action?.port)return {...input,use};
+    if(action?.kind==="pickup"&&goal.item&&action.id===goal.item.id)return {...input,use:action.id};
+    if(!use&&matchingAction(action,goal))return {...input,use:game.questEnabled===true?questBotRequest(game,p):true};
+  }
+  let n=hospitalWaypoint(p,at,game);
+  const door=doorOnLeg(game,p,n);
+  if(door){
+    const yaw=yawTo(p,door);
+    const action=actionAt(game,{...p,yaw});
+    if(action?.kind==="door"&&action.point.door===door.id)return {...input,yaw,light:false,use:true};
+    const approach=hospitalDoorApproach(game,p,door);
+    n=approach?hospitalWaypoint(p,approach,game):null;
+  }
+  // While aiming at a visible hunter, retreat/strafe toward the real route
+  // instead of turning the torch away to move. No collision bypass.
+  return steerHospital(p,n,input,aim,dt);
+}
+// Host-private reservations, never transmitted as completed/owned work.
+// Preserve a bot's legal route and allocate each free station to exactly
+// one eligible nearby bot. A real pulse session always has precedence.
+const assignmentCache=new WeakMap();
+// QA only: copy the actual cached assignments without running the
+// allocator, changing routing, or publishing private reservations.
+export function hospitalBotAssignmentSnapshot(game){return new Map(assignmentCache.get(game)?.goals??[]);}
+const taskKey=(game,t)=>hospitalTaskId(game,t)??(t?.item?"pickup:"+t.item.id:null);
+const botReady=p=>standing(p)&&!p.hidden&&!p.hospitalHide&&p.camera==null;
+const taskCost=(p,q)=>range(p,q)+Math.abs(p.floor-q.floor)*24;
+export function hospitalBotAssignments(game){
+  const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p));
+  const sessions=Object.entries(game.questWork?.sessions||{});
+  const signature=[h.chapter,h.log.length,h.done.join(","),JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),game.installed,
+    game.fuses.map(x=>Number(x.taken)).join(""),game.drops.filter(d=>d.item.type==="fuse").map(d=>d.item.id).join(","),
+    sessions.map(([slot,q])=>slot+":"+q.id+":"+(game.questWork?.tasks?.[q.id]?.stage??0)).join("|"),entries.map(([slot,p])=>slot+":"+Number(hasFuse(p))+":"+String(p.rescuing??"")).join("|")].join(";");
+  const old=assignmentCache.get(game);
+  if(old&&old.signature===signature&&game.elapsedPlay-old.time<.5)return old.goals;
+  const objectives=new Map(),goals=new Map(),taken=new Set();
+  const unlocked=escapeTasks(h);
+  const activeRoute=unlocked.filter(t=>(h.routeProgress?.[t.route]||0)>0)
+    .sort((a,b)=>(h.routeProgress[b.route]||0)-(h.routeProgress[a.route]||0)||a.route-b.route);
+  // The sole survivor keeps the familiar primary route; a larger native
+  // team can work independently on alternate exits after the case, without
+  // changing what a human player may choose. Existing active work first.
+  const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
+  const routes=entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:[unlocked[3]].filter(Boolean);
+  for(const [slot,p] of entries){
+    const tasks=currentTasks(game,p);
+    const list=tasks.length?tasks:routes;
+    objectives.set(slot,list.filter(t=>taskKey(game,t)!=null));
+  }
+  const assign=(slot,t)=>{const key=taskKey(game,t);if(!key||taken.has(key)||goals.has(slot))return false;
+    taken.add(key);goals.set(slot,t);return true;};
+  // Reserve work already begun even if its owner is a human.
+  for(const [slot,q] of sessions){
+    const own=objectives.get(slot)?.find(t=>taskKey(game,t)===q.id);
+    if(own)assign(slot,own);else taken.add(q.id);
+  }
+  // A real fuse in the belt is a critical dependency: reserve the powered
+  // panel for its closest carrier before any unrelated unstarted task.
+  const panels=entries.filter(([slot,p])=>!goals.has(slot)&&p.rescuing==null&&hasFuse(p)).flatMap(([slot,p])=>objectives.get(slot).filter(q=>q.kind==="panel").map(q=>({slot,q,cost:taskCost(p,q)}))).sort((a,b)=>a.cost-b.cost);
+  for(const {slot,q} of panels)if(assign(slot,q))break;
+  // Existing safe reservations avoid changing directions at every step.
+  // A rescuer temporarily releases unstarted work for another survivor.
+  for(const [slot,p] of entries){
+    if(goals.has(slot)||p.rescuing!=null)continue;
+    const previous=old?.goals.get(slot),key=taskKey(game,previous);
+    const t=objectives.get(slot).find(q=>taskKey(game,q)===key);
+    if(t)assign(slot,t);
+  }
+  const pairs=[];
+  for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
+    objectives.get(slot).forEach((q,index)=>{if(!taken.has(taskKey(game,q)))pairs.push({slot,q,cost:taskCost(p,q)+index*.2+(q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)});});
+  }
+  pairs.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(taskKey(game,a.q)).localeCompare(String(taskKey(game,b.q))));
+  for(const {slot,q} of pairs)assign(slot,q);
+  assignmentCache.set(game,{signature,time:game.elapsedPlay,goals,idle:old?.idle??new Map()});
+  return goals;
+}
+function idleHospitalGoal(game,slot,p,assignments){
+  const supply=nearbySupply(game,p,null);
+  if(supply&&p.items.length<CAPACITY-1)return {...supply,kind:"pickup"};
+  const cache=assignmentCache.get(game),key=String(slot),previous=cache?.idle.get(key);
+  // Stand aside in a reachable local position, not on another actor's
+  // task station. Never follow a human or bunch at someone else's panel.
+  const reserved=[...assignments.values(),...[...(cache?.idle??[])].filter(([s])=>s!==key).map(([,q])=>q)];
+  const clearOf=q=>reserved.every(t=>t.floor!==q.floor||range(t,q)>2.4);
+  if(previous&&previous.floor===p.floor&&hospitalClear(previous.x,previous.z,p.floor,game)&&clearOf(previous))return previous;
+  const options=[];
+  const add=(x,z)=>{const q={x,z,floor:p.floor,kind:"guard"};if(hospitalClear(x,z,p.floor,game)&&clearOf(q)&&sight(p,q,game))options.push(q);};
+  add(p.x,p.z);
+  for(const r of [3,5,7])for(let i=0;i<8;i++){const angle=(i+Number(slot)*.45)*Math.PI/4;add(p.x+Math.cos(angle)*r,p.z+Math.sin(angle)*r);}
+  options.sort((a,b)=>range(p,a)-range(p,b));
+  const target=options[0]??{x:p.x,z:p.z,floor:p.floor,kind:"guard"};
+  cache?.idle.set(key,target);return target;
+}
+export function hospitalBotInput(game,slot,p,dt=.025){
+  if(game.questEnabled===true&&p.bot){
+    const assigned=hospitalBotAssignments(game),support=hospitalSupportAssignments(game,assigned),goal=assigned.get(String(slot))??support.get(String(slot))??idleHospitalGoal(game,slot,p,assigned);
+    return hospitalObjectiveInput(game,slot,p,goal,dt);
+  }
+  let tasks=currentTasks(game,p);
+  if(game.questEnabled===true&&tasks.length){
+    const active=Object.entries(game.questWork?.sessions||{});
+    const available=tasks.filter(t=>{const id=hospitalTaskId(game,t);return !active.some(([owner,q])=>q.id===id&&String(owner)!==String(slot));});
+    if(available.length)tasks=available;
+  }
+  // If teammates have started an alternate route, help complete that work
+  // rather than force them back into the main investigation. The initial AI
+  // plan remains the full case, preserving the authored rooftop path.
+  const route=escapeTasks(game.hospital)
+    .filter(t=>(game.hospital.routeProgress?.[t.route]||0)>0)
+    .sort((a,b)=>(game.hospital.routeProgress[b.route]||0)-(game.hospital.routeProgress[a.route]||0)||range(p,a)-range(p,b))[0];
+  const goal=tasks.length?(hasFuse(p)?tasks[0]:tasks[Number(slot)%tasks.length]):route??escapeTasks(game.hospital)[3];
+  return hospitalObjectiveInput(game,slot,p,goal,dt);
+}
+function patrol(game){
+  // Visit public objectives and unrelated wards, never a hidden actor.
+  const alternatives=escapeTasks(game.hospital).filter(t=>t.kind==="leaveSite"&&game.hospital.routeReadyAt?.[t.route]!=null);
+  // An activated gate/flare is a real public environmental event. Merely
+  // preparing a route does not give the hunter the next private objective.
+  // Existing hearing and vision still determine actual survivor positions.
+  const tasks=(alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlans[pick(levels)].rooms).station;
+  return {x,z,floor};
+}
+export function hospitalHunt(game,team,dt,scale){
+  const g=game.ghost;
+  const target=team.find(([,p])=>ghostCanSee(g,p,game))?.[1];
+  if(target)g.trail={x:target.x,z:target.z,floor:target.floor,ttl:ghostProfile(g).memory};
+  else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
+  if(!g.roam||(g.roamClock-=dt)<=0||distance(g,g.roam)<1){g.roam=patrol(game);g.roamClock=24;}
+  if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
+  const {at,use}=leg(game,g,g.trail||g.roam);
+  if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port===at&&startTravel(game,g,use))return;
+  let n=hospitalWaypoint(g,at,game);
+  if(!n){g.roam=null;g.trail=null;return;}
+  const door=doorOnLeg(game,g,n);
+  if(door){
+    if(hospitalDoorAction(game,g,door.id)?.kind==="door"&&toggleHospitalDoor(game,g,door.id))return;
+    const approach=hospitalDoorApproach(game,g,door);
+    n=approach?hospitalWaypoint(g,approach,game):null;
+    if(!n){g.roam=null;g.trail=null;return;}
+  }
+  if(!hospitalPassable(g,n,closedDoors(game,g.floor))){g.roam=null;g.trail=null;return;}
+  const d=range(n,g);
+  if(d<.01)return;
+  g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
+  const f=Math.min(1,dt*botChaseSpeed(game)*scale*(g.beamResisting||1)/d);
+  g.x+=(n.x-g.x)*f;g.z+=(n.z-g.z)*f;
+}

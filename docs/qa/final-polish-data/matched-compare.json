@@ -1,0 +1,14 @@
+{
+  "rows": 562,
+  "equalIgnoringRuntimeMs": 562,
+  "differences": [],
+  "sourceManifestSha256": "a6f0dcbfcd06d7b211e470c95f41571c6c7a9cd80905e2c75baa46f5a4243a7f",
+  "sourceTree": "f9b7f92421cb6d2cd4d2ef7676c0ea5478febfba",
+  "baselineTree": "ce73a4deb0640529497c1b937fc668aecf1b0c5e",
+  "batches": {
+    "initial11.jsonl": 11,
+    "resume551.jsonl": 22,
+    "resume6.jsonl": 165,
+    "resume8.jsonl": 364
+  }
+}

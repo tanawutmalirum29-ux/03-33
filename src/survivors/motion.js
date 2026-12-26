@@ -1,3 +1,4 @@
+import { prepareHospitalPose, hospitalPose } from "../hospital-quest-rig.js";
 import { poseNovicePrayer } from "./novice.js";
 import { drinkWeight, drink } from "./runner-drink.js";
 import { lensY, lensZ } from "./runner-head.js";
@@ -166,6 +167,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   if(!r)return;
   dt=clamp(Number(dt)||0,0,.1);
   const m=blend(r,state,dt);
+  prepareHospitalPose(r,state,m);
   gait(r,m,state,dt,t);
   const {job,spine,neck,head,hair}=r;
   const {run,sneak,down,weight,look,hurt,fall,fear,read,low,rescue,skill,pitch,work}=m;
@@ -197,6 +199,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   if(job==="runner")hair.rotation.x+=.65*m.drink-.11*run;
   arms(r,m,t);
   if(job==="novice"&&m.action==="skill"&&!state.downed)poseNovicePrayer(r,m.reach);
+  hospitalPose(r,state,m);
   skinClothing(r,m);
   gear(r,m,t);
 }

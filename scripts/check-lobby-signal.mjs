@@ -17,8 +17,8 @@ async function run(short,body){
  // Miniflare 5 accepts the converted Wrangler/Miniflare 4 options.
  const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},port:0}));
  const sockets=[];
- const open=async(code,host,n,resume=false)=>{
-   const params=new URLSearchParams({...(host?{host:"1"}:{}),token:token(n),...(resume?{resume:"1"}:{})});
+ const open=async(code,host,n,resume=false,map="dorm")=>{
+   const params=new URLSearchParams({map,...(host?{host:"1"}:{}),token:token(n),...(resume?{resume:"1"}:{})});
    const res=await mf.dispatchFetch("http://localhost/signal/"+code+"?"+params,{headers:{Upgrade:"websocket"}});
    assert.equal(res.status,101);const ws=res.webSocket;assert(ws);sockets.push(ws);
    const messages=[],closed=[];ws.addEventListener("message",e=>messages.push(JSON.parse(e.data)));ws.addEventListener("close",e=>closed.push({reason:e.reason}));ws.accept();
@@ -39,6 +39,17 @@ await run(false,async open=>{
  await until(()=>h.messages.filter(m=>m.type==="join").length===2);
  h.ws.send(JSON.stringify({type:"offer",to:id,data:{sdp:"test"},attempt:"a1"}));
  assert.equal((await g.got("offer")).attempt,"a1");
+ // Only the host originates offers. A guest cannot spoof a host offer
+ // or close/kick an entire room, and the host cannot forge guest answers.
+ g.ws.send(JSON.stringify({type:"offer",to:"host",data:{sdp:"fake"},attempt:"rogue"}));
+ g.ws.send(JSON.stringify({type:"start"}));
+ g.ws.send(JSON.stringify({type:"kick",to:ready2.id}));
+ g.ws.send(JSON.stringify({type:"ping"}));await g.got("pong");
+ h.ws.send(JSON.stringify({type:"answer",to:id,data:{sdp:"fake"},attempt:"rogue"}));
+ h.ws.send(JSON.stringify({type:"ping"}));await h.got("pong");
+ assert(!h.messages.some(m=>m.type==="offer"&&m.from===id));
+ assert(!g.messages.some(m=>m.type==="answer"&&m.attempt==="rogue"));
+ assert(!g2.messages.some(m=>m.type==="terminal"));
  g.ws.close(1001,"network");await h.got("away",m=>m.from===id);
  g=await open("ABC123",false,2,true);assert.equal((await g.ready()).id,id);
  await h.got("join",m=>m.from===id&&m.reconnect);
@@ -55,6 +66,22 @@ await run(false,async open=>{
  h.ws.send(JSON.stringify({type:"leave"}));assert.equal((await g2.got("terminal")).reason,"ended");g2.ws.close(1000,"leave");
  const late=await open("ABC123",false,4);assert.equal((await until(()=>late.closed[0])).reason,"missing");
  console.log("PASS real signaling: host/guest resume, join while host away, wrong/cross-room token rejection, superseded control rejected, kick invalidation, explicit leave");
+});
+await run(false,async open=>{
+ for(const [code,map,cap] of [["MED123","hospital",8],["OLD123","dorm",5]]){
+   let host=await open(code,true,1,false,map);await host.ready();
+   const first=await open(code,false,2),{id}=await first.ready();
+   host.ws.close(1001,"network");await first.got("waiting-host");
+   // Resume without the original query string. Only the initial host sets the limit.
+   host=await open(code,true,1,true);assert.deepEqual((await host.ready()).members,[id]);
+   for(let i=3;i<=cap;i++)await (await open(code,false,i,false,"hospital")).ready();
+   first.ws.close(1001,"network");await host.got("away",m=>m.from===id);
+   const extra=await open(code,false,cap+1,false,"hospital");
+   assert.equal((await until(()=>extra.closed[0])).reason,"full");
+   const resumed=await open(code,false,2,true);assert.equal((await resumed.ready()).id,id);
+   assert.equal((await (await open(code,true,1,true)).ready()).members.length,cap-1);
+   console.log("PASS "+map+" capacity "+cap+" after host and guest reconnection");
+ }
 });
 await run(true,async open=>{
  const h=await open("ABC123",true,1);await h.ready();

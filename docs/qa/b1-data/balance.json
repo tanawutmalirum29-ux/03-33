@@ -1,0 +1,162 @@
+{
+  "0.05": {
+    "before": {
+      "all": {
+        "n": 96,
+        "won": 59,
+        "mean": 811.203,
+        "meanWin": 951.986,
+        "minWin": 797.05,
+        "lives": 35,
+        "timeout": 2,
+        "observedB1": 90
+      },
+      "directed": {
+        "n": 64,
+        "won": 38,
+        "mean": 817.485,
+        "meanWin": 959.282,
+        "minWin": 816.75,
+        "lives": 24,
+        "timeout": 2,
+        "observedB1": 60
+      },
+      "native": {
+        "n": 32,
+        "won": 21,
+        "mean": 798.638,
+        "meanWin": 938.786,
+        "minWin": 797.05,
+        "lives": 11,
+        "timeout": 0,
+        "observedB1": 30
+      },
+      "directedParking": {
+        "n": 16,
+        "won": 7,
+        "mean": 746.625,
+        "meanWin": 915.171,
+        "minWin": 836.3,
+        "lives": 8,
+        "timeout": 1,
+        "observedB1": 14
+      }
+    },
+    "after": {
+      "all": {
+        "n": 96,
+        "won": 56,
+        "mean": 810.233,
+        "meanWin": 956.514,
+        "minWin": 797.05,
+        "lives": 38,
+        "timeout": 2,
+        "observedB1": 90
+      },
+      "directed": {
+        "n": 64,
+        "won": 35,
+        "mean": 817.046,
+        "meanWin": 966.996,
+        "minWin": 816.75,
+        "lives": 27,
+        "timeout": 2,
+        "observedB1": 60
+      },
+      "native": {
+        "n": 32,
+        "won": 21,
+        "mean": 796.608,
+        "meanWin": 939.045,
+        "minWin": 797.05,
+        "lives": 11,
+        "timeout": 0,
+        "observedB1": 30
+      },
+      "directedParking": {
+        "n": 16,
+        "won": 7,
+        "mean": 741.794,
+        "meanWin": 915.171,
+        "minWin": 836.3,
+        "lives": 8,
+        "timeout": 1,
+        "observedB1": 14
+      }
+    },
+    "changedWin": [
+      98,
+      107,
+      258
+    ],
+    "changedTime": [
+      19,
+      55,
+      98,
+      107,
+      220,
+      258,
+      266,
+      331,
+      349,
+      397,
+      413,
+      425,
+      435,
+      439,
+      445
+    ]
+  },
+  "0.025": {
+    "before": {
+      "all": {
+        "n": 3,
+        "won": 1,
+        "mean": 813.61,
+        "meanWin": 943.15,
+        "minWin": 943.15,
+        "lives": 2,
+        "timeout": 0,
+        "observedB1": 3
+      },
+      "directed": {
+        "n": 3,
+        "won": 1,
+        "mean": 813.61,
+        "meanWin": 943.15,
+        "minWin": 943.15,
+        "lives": 2,
+        "timeout": 0,
+        "observedB1": 3
+      }
+    },
+    "after": {
+      "all": {
+        "n": 3,
+        "won": 2,
+        "mean": 921.537,
+        "meanWin": 899.14,
+        "minWin": 855.13,
+        "lives": 1,
+        "timeout": 0,
+        "observedB1": 3
+      },
+      "directed": {
+        "n": 3,
+        "won": 2,
+        "mean": 921.537,
+        "meanWin": 899.14,
+        "minWin": 855.13,
+        "lives": 1,
+        "timeout": 0,
+        "observedB1": 3
+      }
+    },
+    "changedWin": [
+      107
+    ],
+    "changedTime": [
+      107
+    ]
+  }
+}

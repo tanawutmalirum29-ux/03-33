@@ -1,10 +1,16 @@
 import * as T from "three";
+import { B,F1,insideHospital,hospitalPlans } from "./hospital-plan.js";
 import { sight } from "./floor.js";
 import { NOVICE_FIELD } from "./novice-rules.js";
 import { bloodFloorY } from "./body-cues.js";
 const sectors=64, rings=4, maxZones=8, R=NOVICE_FIELD.radius;
 // Don't paint floating decals across an open courtyard or beyond the slab.
 function hasGround(game,p){
+ if(game.hospital){
+   if(!insideHospital(p))return false;
+   if(p.floor===B)return true;
+   return !hospitalPlans[p.floor].props.some(q=>(q.kind==="stairwell"||q.kind==="lift"||p.floor===F1&&q.kind==="ramp")&&Math.abs(q.x-p.x)<q.w/2&&Math.abs(q.z-p.z)<q.d/2);
+ }
  if(!game.dorm)return true;
  if(p.floor===1)return Math.abs(p.x)<30&&Math.abs(p.z)<24;
  return (Math.abs(p.x)<23&&Math.abs(p.z)<16&&(Math.abs(p.x)>=6||Math.abs(p.z)>=8))||
@@ -62,7 +68,7 @@ export function createNoviceFields(scene){
    hide();
    if(!game?.noviceZones?.length||!viewer||!allowed||viewer.hidden)return;
    let i=0;
-   const signature=JSON.stringify([game.roomDoor?.closed,game.roomDoors,game.stage,game.dorm?.done.includes("unlock"),game.dorm?.curtains]);
+   const signature=JSON.stringify([game.roomDoor?.closed,game.roomDoors,game.stage,game.dorm?.done.includes("unlock"),game.dorm?.curtains,game.hospital?.closed,game.hospital?.devices,game.hospital?.trolleyParked]);
    for(const z of game.noviceZones||[]){
      if(i>=maxZones)break;
      if(z.floor!==viewer.floor||Math.hypot(z.x-viewer.x,z.z-viewer.z)>55||z.remaining<=0)continue;

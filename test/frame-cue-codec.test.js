@@ -8,7 +8,7 @@ const create=()=>({type:"frame",game:{seconds:700,dorm:{done:["tools"],order:[1,
  9:{obscured:true}},ghost:{slot:8},partner:{slot:9},
  bloodMarks:[{id:9,x:-12.34,z:5.67,floor:2,alpha:.01,size:.09},{id:11,x:-12,z:5.74,floor:2,alpha:.99,size:.18},{id:3,x:4.01,z:-7.44,floor:2,alpha:.5,size:.09}]}});
 test("negotiated v3 lossless compact cues, per-recipient acknowledged baseline, isolated corruption recovery",()=>{
- assert.equal(FRAME_BASELINE_CODEC,"dorm-baseline-3");
+ assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-4");
  const a=new HospitalFrameSender(12),b=new HospitalFrameReceiver(12),m=create();
  const key=a.prepare(JSON.stringify(m),0);assert(key);a.commit(key,0);
  const decoded=b.receive(key.packet);assert.deepEqual(decoded.message,m);assert(decoded.ack);assert(a.ack(decoded.ack,12));

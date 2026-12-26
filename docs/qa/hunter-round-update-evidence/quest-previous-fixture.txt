@@ -1,0 +1,1 @@
+{"state":{"mark":{"seq":1,"x":0,"z":3.9,"floor":11,"ttl":8},"found":{"x":2.870125742738174,"z":10.829096493834651,"floor":11},"blocked":true,"markerCount":1},"partner":true,"expiry":{"host":0,"map":0},"hidden":0,"errors":[]}

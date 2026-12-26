@@ -1,0 +1,89 @@
+{
+  "status": "PASS",
+  "connections": 8,
+  "survivors": 6,
+  "realHunters": 2,
+  "aiHunters": 0,
+  "economy": true,
+  "stress": true,
+  "shaped": true,
+  "fullRound": true,
+  "frames": 60592,
+  "voiceCount": 30884,
+  "dataSeconds": 882.275,
+  "rawReference": 782948422,
+  "packedReference": 52947579,
+  "reductionPercent": 93,
+  "idealHostUplinkMbps": 0.48010045847383187,
+  "events": {
+    "naturalResult": "won",
+    "simulatedSeconds": 882.275,
+    "secondsAtStart": 1593,
+    "secondsRemaining": 692.7499999982969,
+    "chapter": 10,
+    "questLog": 52,
+    "installed": 2,
+    "routeProgress": {
+      "0": 4
+    },
+    "routeReadyAt": {
+      "0": 882.2249999994851
+    },
+    "questPulses": 9929,
+    "movingSurvivors": 6,
+    "floorTransitions": {
+      "0": 7,
+      "1": 5,
+      "2": 4,
+      "3": 7,
+      "4": 7,
+      "5": 5
+    },
+    "doorStates": 35,
+    "lightStates": 44,
+    "attacksRequested": 30,
+    "attackSeq": 6,
+    "catches": 1,
+    "minInterval": 100,
+    "maxInterval": 150,
+    "peakSecondKbps": 678.312,
+    "p95SecondKbps": 591.144,
+    "framesSkipped": 0,
+    "droppedFrames": 1,
+    "corruptedFrames": 1,
+    "droppedAcks": 1,
+    "link": {
+      "capKbps": 900,
+      "oneWayNominalMs": 55,
+      "jitterMs": 25,
+      "estimatedWireBytes": 62802529,
+      "hostPayloadBytes": 52946708,
+      "retransmissions": 2608,
+      "hostRetransmissions": 1115,
+      "deliveredHostPayloadBytes": 52946708,
+      "p50DeliveryMs": 86.09,
+      "p95DeliveryMs": 140.88,
+      "maxBufferedBytes": 7560,
+      "maxSerializationWaitMs": 179.31
+    },
+    "recipientFrames": {
+      "1": 8655,
+      "2": 8656,
+      "3": 8655,
+      "4": 8656,
+      "5": 8656,
+      "6": 8656,
+      "7": 8656
+    },
+    "recipientExpected": {
+      "1": 8656,
+      "2": 8656,
+      "3": 8656,
+      "4": 8656,
+      "5": 8656,
+      "6": 8656,
+      "7": 8656
+    }
+  },
+  "actualTransport": "real local Durable Object signaling; deterministic 900 Kbps ordered RTC surrogate with modeled framing, jitter and retransmissions; no real WAN/ICE/mobile"
+}

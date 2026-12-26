@@ -5,3 +5,6 @@ dist/
 .env*
 *.log
 .DS_Store
+
+# Ignore a local dependency symlink as well as the installed directory.
+node_modules

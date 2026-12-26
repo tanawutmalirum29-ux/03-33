@@ -29,7 +29,8 @@ export function practiceOptions(raw={}){
  const count=side==="ghost"?integer(raw.count,3,1,4):integer(raw.count,1,0,3);
  const perk=side==="ghost"?resolvePerk(raw.perk,ghostType,count>=2):null;
  const humanPerk=side==="human"?resolveHumanPerk(raw.humanPerk||"composure",jobs[job])||"composure":null;
- const o={side,job,ghostType,difficulty,count,perk,humanPerk};
+ const map=raw.map==="hospital"?"hospital":"dorm";
+ const o={side,job,ghostType,difficulty,count,perk,humanPerk,map};
  const opponentPerk=raw.opponentPerk==="none"||allowedOpponent(o).includes(raw.opponentPerk)?raw.opponentPerk:"random";
  return {...o,opponentPerk};
 }
@@ -44,8 +45,8 @@ export function createPracticeGame(raw={}){
  // A mixed cast uses ordinary career abilities and bot decisions.
  for(const [i,slot] of botSlots.entries())careers[slot]=available[i%available.length];
  const game=newGame(slots,{
-   ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
-   ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,
+   map:o.map,dormV2:o.map==="dorm",ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
+   ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,questEnabled:true,
  });
  // Practice starts already unlocked, so it does not require waiting for the
  // initial countdown to try an attack or ability. No cooldown/health cheat: normal
@@ -56,7 +57,7 @@ export function createPracticeGame(raw={}){
  game.ghost.delay=0;
  // The corridor is closer to the team than the story-only spawn. Verify the
  // real collision geometry and fall back to the ordinary spawn if it changes.
- if(clear(0,-6,3,false,false,game)){
+ if(!game.hospital&&clear(0,-6,3,false,false,game)){
    game.ghost.x=0;game.ghost.z=-6;game.ghost.floor=3;
  }
  return game;

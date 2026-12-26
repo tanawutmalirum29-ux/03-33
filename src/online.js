@@ -1,4 +1,4 @@
-import { capacity,V2_PLAYERS } from "./room.js";
+import { V2_PLAYERS,liveMap } from "./room.js";
 import { FRAME_CODEC, FRAME_BASELINE_CODEC, encodeHospitalFrame, decodeHospitalFrame, HospitalFrameSender, HospitalFrameReceiver, isBaselineFrame, frameEpoch } from "./frame-codec.js";
 import { VoiceChat } from "./voice.js";
 import { LOBBY_GRACE_MS, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
@@ -53,8 +53,8 @@ export function roomCode(){
 export class Lobby {
  constructor(host,code,events,resume={}){
   this.host=host;this.code=code;this.events=events;this.token=resume.token||lobbyToken();
-  this.limit=capacity(events);
-  this.economy=host&&events.dormV2===true&&resume.economy!==false;
+  this.applyLiveMap(events.map);
+  this.economy=host&&resume.economy!==false;
   this.frameBatchAt=null;this.frameBatchBytes=this.frameBytesEMA=0;
   this.peers=new Map();this.kicked=new Set();this.earlyIce=new Map();
   this.inGame=false;this.closed=false;this.hostAway=false;this.everReady=!!resume.confirmed;this.signalReady=false;
@@ -77,11 +77,11 @@ export class Lobby {
  // The owner may reduce only outbound state snapshots. Inputs, host
  // physics, voice activity and reliable round/result messages are unchanged.
  setEconomy(enabled){
-  if(!this.host||this.closed||this.events.dormV2!==true)return false;
+  if(!this.host||this.closed)return false;
   this.economy=enabled===true;this.frameBatchAt=null;this.frameBatchBytes=this.frameBytesEMA=0;this.save();return true;
  }
  frameInterval(){
-  if(!this.host||!this.economy||this.events.dormV2!==true)return 50;
+  if(!this.host||!this.economy)return 50;
   const congested=this.connected().some(p=>!p.baselineCodec||p.channel.bufferedAmount>16000);
   // Aggregate per-recipient payload actually accepted on the preceding
   // snapshot ticks. Use a conservative moving estimate so a keyframe
@@ -100,12 +100,9 @@ export class Lobby {
   }
   this.frameBatchBytes+=bytes;
  }
- applyDormMode(mode){if(mode!==this.events.dormV2)this.economy=mode;this.events.dormV2=mode;this.limit=capacity(this.events);if(!mode)this.economy=false;}
- requestDormMode(mode){
-  if(!this.host||this.closed||typeof mode!=="boolean"||(!mode&&this.members().some(slot=>slot>=5)))return false;
-  if(this.inGame){this.applyDormMode(mode);this.events.mode?.(true,mode);return true;}
-  return this.signalReady&&this.relay(null,"mode",{dormV2:mode});
- }
+ applyLiveMap(map){this.events.map=liveMap(map);this.events.dormV2=this.events.map==="dorm";this.limit=V2_PLAYERS;}
+ // V1 is no longer selectable over the live signaling protocol.
+ requestDormMode(){return false;}
  error(text){if(!this.closed)this.events.error(text);}
  updateStatus(){
   const old=this.status;
@@ -136,7 +133,7 @@ export class Lobby {
   const url=new URL("/signal/"+this.code,location.href);
   url.protocol=location.protocol==="https:"?"wss:":"ws:";
   if(this.host)url.searchParams.set("host","1");
-  if(this.host&&this.events.dormV2===true)url.searchParams.set("mode","v2");
+  if(this.host){url.searchParams.set("map",this.events.map);url.searchParams.set("mode","v2");}
   url.searchParams.set("token",this.token);
   if(this.everReady)url.searchParams.set("resume","1");
   let socket;try{socket=new WebSocket(url);}catch{this.scheduleReconnect();return;}
@@ -281,7 +278,7 @@ export class Lobby {
      }else if(this.host&&message?.type==="frame-resync"){
       if(peer.baselineCodec&&message.epoch===peer.frameEpoch)peer.frameSender?.resync(performance.now(),message.epoch);
      }else if(this.host&&message?.type==="input"){
-      const input=this.events.dormV2===true?sanitizeRemoteInput(message.input):message.input;
+      const input=sanitizeRemoteInput(message.input);
       if(!input)return;
       this.events.message(peer.slot,{type:"input",input});
      }else {
@@ -296,7 +293,7 @@ export class Lobby {
   else pc.ondatachannel=e=>attach(e.channel);
   return peer;
  }
- async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason,dormV2,ok}){
+ async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason,dormV2,ok,map}){
   if(this.inGame||this.closed||this.kicked.has(from))return;
   if(type==="terminal"){
    if(reason==="started"&&this.connected().length){
@@ -304,9 +301,9 @@ export class Lobby {
    }
    return this.error(terminal[reason]||"ห้องถูกปิดแล้ว");
   }
-  if(type==="mode"&&this.host){if(ok&&typeof dormV2==="boolean")this.applyDormMode(dormV2);this.events.mode?.(ok,dormV2);return;}
+  if(type==="mode")return;
   if(type==="ready"){
-   if(this.host&&typeof dormV2==="boolean")this.applyDormMode(dormV2);
+   this.applyLiveMap(map??this.events.map);
    this.everReady=true;this.signalReady=true;this.retryDelay=500;this.reconnectSince=0;
    if(this.host&&Array.isArray(members)){
     const live=members.filter(validPeerId);
@@ -368,12 +365,12 @@ export class Lobby {
    if(slot!==undefined&&slot!==p.slot)continue;
    if(p.channel.bufferedAmount>=32768&&["frame","voice-activity"].includes(msg.type))continue;
    if(this.host&&msg.type==="begin"){p.frameEpoch=frameEpoch(msg.round);p.frameSender=null;}
-   if(this.host&&msg.type==="frame"&&!!msg.game?.dorm&&p.baselineCodec){
+   if(this.host&&msg.type==="frame"&&(!!msg.game?.dorm||msg.game?.map==="hospital")&&p.baselineCodec){
     p.frameSender??=new HospitalFrameSender(p.frameEpoch,Math.max(0,p.slot-1)*60);
     let out;try{out=p.frameSender.prepare(raw,now);}catch{}
     if(out)try{p.channel.send(out.packet);p.frameSender.commit(out,now);count(out.packet.byteLength);sent=true;continue;}catch{/* fall back to independent full frame */}
    }
-   if(this.host&&msg.type==="frame"&&!!msg.game?.dorm&&p.frameCodec){
+   if(this.host&&msg.type==="frame"&&(!!msg.game?.dorm||msg.game?.map==="hospital")&&p.frameCodec&&(msg.game?.map!=="hospital"||p.baselineCodec)){
     // Reuse compressed data only when the caller supplied the exact same
     // frame to multiple peers. stateFor() normally sends each private view
     // separately; no cross-recipient cache or dictionary is retained.

@@ -1,4 +1,5 @@
 import { stairAt, crossStair, dormHeight } from "./dorm-plan.js";
+import { isHospitalFloor,elevation } from "./hospital-plan.js";
 // Metres. Both floors share X/Z. The two flights meet at the same elevation
 // across a U-shaped landing, so changing the logical floor cannot jump the eye.
 export const RISE = 3.8, START = 0.32, RUN = 3.32, TURN = 4.58, END = 5.6;
@@ -11,8 +12,9 @@ export const lane = (s, p) => (p.x - s.x) * s.dir;
 export const point = (s, side, d) => ({ x: s.x + s.dir * side, z: s.z + s.dir * d });
 export const sideOf = (floor) => floor === 2 ? 0.91 : -0.91;
 export const foot = (s, floor) => point(s, sideOf(floor), -0.85);
-export const onStair = (p) => p?.v2 ? stairAt(p) : p && stairs.find((s) => Math.abs(lane(s,p)) < 1.81 && depth(s,p) >= 0 && depth(s,p) <= END);
+export const onStair = (p) => p?.v2 ? stairAt(p) : p && !isHospitalFloor(p.floor) && stairs.find((s) => Math.abs(lane(s,p)) < 1.81 && depth(s,p) >= 0 && depth(s,p) <= END);
 export function height(p) {
+  if(isHospitalFloor(p.floor))return p.transit?.y??elevation(p.floor);
   if(p.v2||p.floor===1||p.floor===4)return dormHeight(p);
   const floor = p.floor === 2 ? -RISE : 0;
   const s = onStair(p);
@@ -39,7 +41,7 @@ export function stairClear(x, z, floor, powered) {
 export function stairHint(game, p) {
   if(game.dorm)return p.x>23&&!game.dorm.done.includes("fireKey")?"บันได C · กุญแจอยู่ห้องแม่บ้าน ชั้น 2":"";
   const fire = stairs[1];
-  return game.stage === "search" && Math.abs(lane(fire, p)) < 1.8 && depth(fire, p) > -2.4
+  return !game.hospital && game.stage === "search" && Math.abs(lane(fire, p)) < 1.8 && depth(fire, p) > -2.4
     ? "บันไดหนีไฟล็อกอยู่ · คืนไฟที่ชั้น 3" : "";
 }
 export function stairLabel(p) {

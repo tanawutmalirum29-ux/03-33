@@ -1,6 +1,7 @@
 import { ghostListeningMultiplier } from "./survivor-perks.js";
 // Shared authoritative powers. No client can request a destination.
 import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
+import { isHospitalFloor } from "./hospital-plan.js";
 import { clear, distance, sight } from "./floor.js";
 import { onStair } from "./stairs.js";
 import { cctvUnlocked } from "./power.js";
@@ -104,7 +105,7 @@ export function cloakShadowHint(game,p){
  const g=game?.ghost;
  if(g?.type!=="blackout"||!g.active||g.delay||!isCloaked(g)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
  const at=g.obscured?g.shadowHint:g;
- if(!at||![at.x,at.z].every(Number.isFinite)||!(game?.dorm?[1,2,3,4]:[2,3]).includes(at.floor)||
+ if(!at||![at.x,at.z].every(Number.isFinite)||!(isHospitalFloor(at.floor)||(game?.dorm?[1,2,3,4]:[2,3]).includes(at.floor))||
     distance(p,at)>=CLOAK_SHADOW_RANGE||!sight(p,at,game))return null;
  // The contact shadow is soft and wide; centimetre-scale precision is
  // unnecessary. Never attach approximate coordinates to the hidden actor.

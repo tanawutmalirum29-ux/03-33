@@ -37,6 +37,9 @@ function routeMemory(game,point,kind){
  const length=Number.isFinite(route)?Math.max(straight,route):straight;
  return Math.max(minimum,Math.min(profile.maxSoundMemory,length/Math.max(.5,botSpeed(game))+.5));
 }
+// The simulation sensing and combat checks retain their original 5.4m
+// gameplay envelope. A hunter player's camera and recipient projection
+// instead use ordinary unobstructed sight across the authored map.
 export function ghostCanSee(g,p,game){
   return g?.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
 }

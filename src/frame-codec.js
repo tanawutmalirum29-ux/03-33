@@ -1,5 +1,4 @@
-// Hospital snapshots are larger because they can include 8 humans + 2 AI
-// hunters. The optional binary format is a self-contained DEFLATE frame,
+// Both live maps can include eight humans and up to two human/AI hunters. The optional binary format is a self-contained DEFLATE frame,
 // not a delta: a dropped/malformed packet cannot poison the next frame.
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
 
@@ -34,7 +33,7 @@ export function decodeHospitalFrame(raw){
   const plain=inflateSync(packet.subarray(HEADER),{out:new Uint8Array(length+1)});
   if(plain.length!==length)return null;
   const message=JSON.parse(strFromU8(plain));
-  if(message?.type!=="frame"||!message.game?.dorm)return null;
+  if(message?.type!=="frame"||(!message.game?.dorm&&message.game?.map!=="hospital"))return null;
   return message;
  }catch{return null;}
 }
@@ -43,7 +42,7 @@ export function decodeHospitalFrame(raw){
 // dictionary at each end. Each delta is a complete DEFLATE snapshot using
 // that dictionary, not a patch against the preceding frame. Dropping any
 // number of deltas therefore does not lose state or advance a baseline.
-export const FRAME_BASELINE_CODEC="dorm-baseline-3";
+export const FRAME_BASELINE_CODEC="maps-baseline-4";
 export const KEYFRAME_INTERVAL_MS=2000;
 const DICT_HEADER=24, DICT_LIMIT=32768;
 const KEYFRAME=0, DICTIONARY=1, STANDALONE=2;
@@ -77,7 +76,7 @@ export function isBaselineFrame(raw){
 const record=value=>!!value&&typeof value==="object"&&!Array.isArray(value);
 function validHospitalSnapshot(message){
  const g=message?.game;
- if(message?.type!=="frame"||!record(g)||!record(g.dorm)||!Number.isFinite(g.seconds)||
+ if(message?.type!=="frame"||!record(g)||!(record(g.dorm)||(g.map==="hospital"&&record(g.hospital)))||!Number.isFinite(g.seconds)||
     !record(g.players)||!record(g.ghost)||g.partner!=null&&!record(g.partner))return false;
  const entries=Object.entries(g.players);
  // Redacted hidden/out-of-sight actors are valid records too. Never
@@ -85,7 +84,7 @@ function validHospitalSnapshot(message){
  return entries.length<=8&&entries.every(([id,p])=>/^[0-9]$/.test(id)&&record(p));
 }
 
-// Negotiated v3 packs *already recipient-filtered* anonymous blood marks
+// The compact v3 payload (negotiated by v4 for both maps) packs *already recipient-filtered* anonymous blood marks
 // into integer delta tuples. No marks/positions are synthesized or shared
 // across recipients; reconstruction is lossless at the host's precision.
 function packSnapshot(raw){

@@ -239,3 +239,18 @@ test("Dorm V2 clear exterior player hunter visibility has precise 50m boundary",
  assert(hunterVisible(g.ghost,p,g));p.x=24;assert(hunterVisible(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].x,24);
  p.x=24.01;assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
 });
+
+test("hospital both hunter slots cap unobstructed exterior LOS at 50m, not through walls or floors",()=>{
+ const g=newGame([0,1,2],{map:"hospital",ghostSlot:1,secondGhost:{slot:2,type:"doll"}}),p=g.players[0];
+ Object.assign(g.ghost,{x:-65,z:-45,floor:11});Object.assign(g.partner,{x:-65,z:-45,floor:11});
+ Object.assign(p,{x:-15,z:-45,floor:11});
+ for(const slot of [1,2]){
+  const h=slot===1?g.ghost:g.partner;
+  p.x=-15;assert(hunterVisible(h,p,g));assert(!ghostCanSee(h,p,g));assert.equal(stateFor(g,slot).players[0].x,-15);
+  p.x=-14.99;assert(!hunterVisible(h,p,g));assert.deepEqual(stateFor(g,slot).players[0],{obscured:true});
+  p.x=65;assert(!hunterVisible(h,p,g));assert.deepEqual(stateFor(g,slot).players[0],{obscured:true});
+  p.x=-15;
+  p.hidden=2;assert.deepEqual(stateFor(g,slot).players[0],{hidden:true});p.hidden=0;
+  p.floor=12;assert.deepEqual(stateFor(g,slot).players[0],{obscured:true});p.floor=11;
+ }
+});

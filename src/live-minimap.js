@@ -1,5 +1,7 @@
 // One local, north-up floor map. The world/journal already provide the
 // geometry and quest targets; no additional network position is requested.
+import { hospitalPlans, levels as hospitalLevels, levelName as hospitalLevelName, outlines, grounds, cores, F1 } from "./hospital-plan.js";
+import { hospitalQuestOverview } from "./hospital.js";
 import { plans, flights, levelName, stairFoot } from "./dorm-plan.js";
 import { recommendationObjectives, available, target } from "./dorm-quests.js";
 import { walls, roomsOn, desk, panel, radio, exit, bells, locationLabel } from "./floor.js";
@@ -11,9 +13,9 @@ import { wave, revealed, echoLocation } from "./echo.js";
 import { listenPulse } from "./listen-perk.js";
 
 const finiteAt=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
-const validFloor=(game,f)=> (game.dorm?[1,2,3,4]:[2,3]).includes(f);
+const validFloor=(game,f)=> (game.hospital?hospitalLevels:game.dorm?[1,2,3,4]:[2,3]).includes(f);
 const roomPoint=number=>{const r=desk(number);return r?{x:r.wing+r.side*4.5,z:r.z,floor:Math.floor(number/100),room:number}:null;};
-const floorTitle=f=>levelName(f);
+const floorTitle=f=>hospitalLevels.includes(f)?hospitalLevelName(f):levelName(f);
 
 // Explicitly allow only data the existing role can see in the full journal
 // or during a time-limited cane/listen effect. No enemy/bot actor traversal
@@ -27,6 +29,13 @@ export function liveMapData(game,viewer,task){
  };
  if(ghost){
    for(const q of questCompletionNotices(game))push(map.quest,q,{kind:"completion"});
+ }else if(game.hospital){
+   const tasks=hospitalQuestOverview(game).filter(t=>["open","working"].includes(t.status));
+   for(const q of tasks)push(map.quest,q,{kind:"quest",selected:q.id===task?.id,id:q.id});
+   const selected=tasks.find(t=>t.id===task?.id);
+   if(selected&&selected.floor!==floor){
+     for(const q of cores)push(map.quest,{x:q.x,z:q.z,floor},{kind:"stairs",selected:true,up:selected.floor>floor});
+   }
  }else if(game.dorm){
    const ids=new Set([...recommendationObjectives(game),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
    if(task?.id&&(available(game,task.id)||viewer.work?.id===task.id))ids.add(task.id);
@@ -86,7 +95,7 @@ export function liveMapData(game,viewer,task){
      // Avoid showing inactive or eliminated hunters through stale state.
      const signal=game.ghost?.active&&game.ghost.hearts!==0?echoLocation(game,viewer):null;
      if(signal){push(map.echoes,signal,{kind:"cane",alpha:1});cross(signal,"cane");}
-     if(pulse&&!game.dorm)
+     if(pulse&&!game.dorm&&!game.hospital)
        for(const ally of Object.values(game.players||{}))if(ally!==viewer&&!ally.eliminated&&!ally.hidden&&ally.floor===floor&&revealed(game,viewer,ally))
          push(map.echoes,ally,{kind:"ally",alpha:1});
    }
@@ -96,7 +105,7 @@ export function liveMapData(game,viewer,task){
 
 const W=340,H=270;
 export function floorProjection(game,floor){
- const bounds=game.dorm?(floor===1?[-30,30,-24,24]:[-23.4,28.2,-16.4,16.4]):[-7.6,21.8,-24.3,6.7];
+ const bounds=game.hospital?(floor===F1?[-70,70,-60,60]:[-61,61,-41,41]):game.dorm?(floor===1?[-30,30,-24,24]:[-23.4,28.2,-16.4,16.4]):[-7.6,21.8,-24.3,6.7];
  const [xmin,xmax,zmin,zmax]=bounds,s=Math.min((W-18)/(xmax-xmin),(H-17)/(zmax-zmin));
  return {scale:s,X:x=>W/2+(x-(xmin+xmax)/2)*s,Y:z=>H/2+(z-(zmin+zmax)/2)*s};
 }
@@ -108,7 +117,15 @@ function basePlan(c,game,floor){
   c.fillRect(X(q.x)-w/2,Y(q.z)-h/2,w,h);
  };
  c.clearRect(0,0,W,H);c.fillStyle="#081515";c.fillRect(0,0,W,H);
- if(game.dorm){
+ if(game.hospital){
+   const plan=hospitalPlans[floor],shape=floor===F1?grounds:outlines[floor];
+   c.beginPath();shape.forEach(([x,z],i)=>i?c.lineTo(X(x),Y(z)):c.moveTo(X(x),Y(z)));c.closePath();c.fillStyle="#263a39";c.fill();
+   for(const r of plan.rooms)rect(r,"#1a2e2d");
+   for(const w of plan.walls)rect(w,"#879b94",1);
+   for(const q of cores)rect({x:q.x,z:q.z,w:4,d:6},"#5e756c",2);
+   c.textAlign="center";c.textBaseline="middle";c.font="8px sans-serif";c.fillStyle="#a6b7b0";
+   for(const r of plan.rooms)if(r.w>8&&r.d>6)c.fillText(String(r.code).split("-").at(-1),X(r.x),Y(r.z));
+ }else if(game.dorm){
    const plan=plans[floor];
    if(floor===1)rect({x:0,z:0,w:60,d:48},"#172426");
    rect({x:0,z:0,w:46,d:32},"#243a39");
@@ -184,11 +201,11 @@ export function createLiveMinimap(panel,canvas,heading,cross){
  function hide(){panel.hidden=true;shown=false;prior="";}
  function update(game,viewer,task,yaw,allowed=true,now=performance.now()){
    if(!allowed||!game||!finiteAt(viewer)||viewer.eliminated||viewer.hearts===0||game.result){hide();return;}
-   const key=[!!game.dorm,viewer.floor,task?.id??task?.target,game.stage,viewer.hidden].join(":");
+   const key=[!!game.hospital,!!game.dorm,viewer.floor,task?.id??task?.target,game.stage,viewer.hidden].join(":");
    if(shown&&key===prior&&now-last<50)return;
    const map=liveMapData(game,viewer,task);if(!map){hide();return;}
    prior=key;last=now;shown=true;panel.hidden=false;
-   const baseKey=(game.dorm?"v2:":"short:")+map.floor;
+   const baseKey=(game.hospital?"hospital:":game.dorm?"v2:":"short:")+map.floor;
    if(!bases.has(baseKey)){
      const base=document.createElement("canvas");base.width=W;base.height=H;basePlan(base.getContext("2d"),game,map.floor);bases.set(baseKey,base);
    }

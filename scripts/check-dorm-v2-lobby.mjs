@@ -64,13 +64,14 @@ class PeerConnection{
 globalThis.RTCPeerConnection=PeerConnection;
 
 
+const map=process.argv.includes("--hospital")?"hospital":"dorm";
 let payload=0,frames=0;
-const lobbies=[],guests=[],failure=[],room=createRoom("normal","host",false);
+const lobbies=[],guests=[],failure=[],room=createRoom("normal","host",map);
 let host;
 function broadcast(){if(!host)return;syncMembers(room,host.members());for(const slot of host.members())host.send({type:"room",room:roomFor(room,slot),slot},slot);}
 async function guest(expectFull=false){
  const c={slot:null,room:null,frames:[],begins:[],errors:[]};
- c.lobby=new Lobby(false,"V2ROOM",{join(){},error:e=>c.errors.push(e),message(_from,msg){
+ c.lobby=new Lobby(false,"V2ROOM",{map:map==="hospital"?"dorm":"hospital",join(){},error:e=>c.errors.push(e),message(_from,msg){
   if(msg.type==="room"){c.slot=msg.slot;c.room=msg.room;}
   if(msg.type==="begin"){c.begins.push(msg);c.lobby.start();}
   if(msg.type==="frame")c.frames.push(msg);
@@ -79,26 +80,36 @@ async function guest(expectFull=false){
  guests.push(c);await until(()=>c.slot!=null&&host.canStart());return c;
 }
 try{
- host=new Lobby(true,"V2ROOM",{dormV2:false,ready:broadcast,join:broadcast,leave:broadcast,mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
- await until(()=>host.signalReady);assert.equal(host.limit,5);
- for(let i=1;i<=4;i++)await guest();
- const denied=await guest(true);assert(denied.errors[0].includes("ห้องเต็ม"));
- assert(host.requestDormMode(true));await until(()=>room.dormV2&&host.limit===10);
- for(let i=5;i<=9;i++)await guest();
+ host=new Lobby(true,"V2ROOM",{map,ready:broadcast,join:broadcast,leave:broadcast,mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
+ await until(()=>host.signalReady);assert.equal(host.limit,10);
+ for(let i=1;i<=9;i++)await guest();
  await until(()=>host.connected().length===9&&host.connected().every(p=>p.baselineCodec));
+ assert.equal(host.events.map,map);assert(guests.every(c=>c.lobby.events.map===map));
  assert.equal(room.slots.length,10);assert.equal(capacity(room),10);assert.equal(seatCount(room),10);
  assert.equal(new Set(guests.map(c=>c.slot)).size,9);
  const over=await guest(true);assert(over.errors[0].includes("ห้องเต็ม"));
  const oldHost=host.socket;oldHost.close(1001,"network");await until(()=>host.socket!==oldHost&&host.signalReady&&host.canStart());assert.equal(host.limit,10);assert.equal(room.slots.length,10);
  const last=guests.at(-1),old=last.lobby.socket,peer=[...host.peers].find(([,p])=>p.slot===9)[0];
  old.close(1001,"network");await until(()=>last.lobby.socket!==old&&last.lobby.signalReady&&host.canStart());
- assert.equal(last.slot,9);assert.equal([...host.peers].find(([,p])=>p.slot===9)[0],peer);
- for(const slot of [8,9]){const c=guests.find(c=>c.slot===slot),i=slot;await until(()=>c.room?.dormV2);
+ assert.equal(last.slot,9);assert.equal(last.lobby.events.map,map);assert.equal([...host.peers].find(([,p])=>p.slot===9)[0],peer);
+ for(const slot of [8,9]){const c=guests.find(c=>c.slot===slot),i=slot;await until(()=>c.room?.map===map);
  c.lobby.send({type:"seat-move",index:i,expected:seatToken(c.room,i),fromIndex:seatIndex(c.room,slot)});await until(()=>seatIndex(room,slot)===i);}
  assert(canStart(room));assert.equal(room.humanSeats.filter(i=>i!=null).length,8);
  assert.equal(roundHunters(room).ghostSlot,8);assert.equal(roundHunters(room).secondGhost.slot,9);
- assert(!host.requestDormMode(false));assert.deepEqual(failure,[]);
+ assert(!host.requestDormMode(false));
+ assert(host.relay(null,"mode",{dormV2:false}));await sleep(100);assert.equal(host.limit,10);assert.equal(host.events.map,map);assert.deepEqual(failure,[]);
  assert(host.setEconomy(true));host.start();for(const c of guests)host.send({type:"begin",game:{},round:1},c.slot);
  await until(()=>guests.every(c=>c.begins.length===1));
- console.log("PASS 10 real connection slots: short fifth cap/default reject, host mode upgrade, 9 peers, 11th denied, highest slot9 resume, ghost8+9 seats, 8 survivors, no shrink, codec negotiation");
+ // Both maps use a bounded, negotiated per-recipient frame; verify all
+ // nine guest receivers reconstruct their own snapshot and acknowledge.
+ for(let tick=0;tick<3;tick++){
+  for(const c of guests){
+   const game={map,seconds:1000-tick,players:{0:{name:"host"},9:{obscured:true}},ghost:{slot:8},partner:{slot:9},...(map==="hospital"?{hospital:{chapter:0}}:{dorm:{done:[]}}),padding:"abc".repeat(1000),ownSlot:c.slot};
+   assert(host.send({type:"frame",game},c.slot,1000+tick*100));
+  }
+  await until(()=>guests.every(c=>c.frames.length===tick+1));
+  assert(guests.every(c=>c.frames.at(-1).game.ownSlot===c.slot));
+ }
+ assert(host.connected().every(p=>p.frameSender?.base));
+ console.log("PASS 10 real connection slots: canonical "+map+" map, V1 mode rejected, 9 peers, 11th denied, highest slot9 resume, ghost8+9 seats, 8 survivors, no shrink, codec negotiation");
 }finally{for(const lobby of lobbies)lobby.close();await mf.dispose();}
