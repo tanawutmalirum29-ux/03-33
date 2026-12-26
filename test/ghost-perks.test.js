@@ -80,8 +80,8 @@ test("Restless modifies only activated ghost skill cooldown, not duration",()=>{
 });
 test("Drain only increases battery use when valid beam is actually freezing ghost",()=>{
  const game=world("drain"),g=game.ghost,p=game.players[0],battery=()=>activeLight(p).battery;
- p.light=true;g.frozen=true;const start=battery();tick(game,.1,{}, {light:true});assert(Math.abs(start-battery()-.65)<1e-7);
- g.frozen=false;g.beamRest=2;const before=battery();tick(game,.1,{}, {light:true});assert(Math.abs(before-battery()-.5)<1e-7);
+ p.light=true;g.frozen=true;const start=battery();tick(game,.1,{}, {light:true});assert(Math.abs(start-battery()-1.625)<1e-7);
+ g.frozen=false;g.beamRest=2;const before=battery();tick(game,.1,{}, {light:true});assert(Math.abs(before-battery()-1.25)<1e-7);
 });
 test("Doom shortens down window, not rescue channel; solo cannot pick it",()=>{
  const game=world("doom");beginDown(game,game.players[0],{});assert.equal(game.players[0].downed.remaining,9);

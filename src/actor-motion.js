@@ -3,7 +3,7 @@
 const lengths = {
   toggle:.52, pickup:.48, collect:.48, fuse:.48, key:.48, note:.9, clue:.9, panel:.64,
   bell:.45, case:.68, radio:.55, fax:.55, water:.75, pump:.65, escape:.6,
-  ward:.65, skill:.75, camera:.6, stopCamera:.45, hide:.4, leave:.45, drop:.45, caught:1.35,
+  ward:.65, skill:.75, camera:.6, stopCamera:.45, hide:.4, leave:.45, drop:.45, injured:.65, caught:1.35,
 };
 export function animate(actor,kind) {
   const duration=lengths[kind];
@@ -19,7 +19,7 @@ export function visualHuman(p,fear=0) {
   return {
     moving:p.motion||0, running:!!p.running, yaw:p.yaw||0,pitch:p.pitch||0,
     action:a?.kind||"",actionProgress:a?1-a.remaining/a.duration:0,
-    crouch:!!p.crouch,downed:!!p.downed,hurt:p.downed?1:a?.kind==="caught"?a.remaining/a.duration:0,
+    crouch:!!p.crouch,downed:!!p.downed,hurt:p.downed?1:(a?.kind==="caught"||a?.kind==="injured")?a.remaining/a.duration:0,
     skill:!!p.power,hidden:!!p.hidden,light:!!p.light,fear,
   };
 }

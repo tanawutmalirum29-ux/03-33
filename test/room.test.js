@@ -92,10 +92,10 @@ test("human pickup activates a player ghost, which can catch players once their 
   assert.equal(p.hits, 1);
   assert.equal(p.lives,1);
   assert(p.shield>0);
-  assert(Math.hypot(p.x+4.6,p.z+2)>1 || p.floor!==3);
+  assert.equal(p.x,-4.6);assert.equal(p.z,-2);assert(!p.downed);assert(p.injuryTime>0);
   assert(game.seconds < RULES.seconds - RULES.penalty);
   step(game, inputs, tick);
-  assert.equal(g.z, -18.5);
+  assert.equal(g.z, -2.4);
 });
 
 test("a player ghost cannot walk through a wall and never moves under AI control", () => {

@@ -55,7 +55,7 @@ test("all three ghosts stop under a charged beam but retain movement and abiliti
       act(game,{forward:1,run:true,yaw:Math.PI,pitch:.7,skill:true},ghostSlot);
       if(ghostType==="doll")assert.equal(g.power,0);else assert(g.power>0);assert.equal(g.pitch,.7);
       if(ghostType==="warden"){assert(dashing(g));wait(game,1);}
-    }else wait(game,.4);
+    }else {p.z+=1.25;wait(game,.4);}
     assert(!g.frozen,"gaze is not a stun condition");
     assert.notEqual(g.z,start);
   }

@@ -1,7 +1,7 @@
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
-import {isCloaked,goldenHint} from "./ghost-powers.js";
+import {isCloaked,goldenHint,cloakShadowHint,CLOAK_SHADOW_RANGE} from "./ghost-powers.js";
 import { archiveFrame, archiveWatching } from "./archive.js";
 import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
@@ -79,6 +79,7 @@ export function createScene(canvas) {
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
+  u.cloakShadow = { value: new T.Vector4() };
   u.blind = { value: 0 };
   u.ghostSight = { value: 0 };
   u.menuKey = { value: new T.Vector4(0,0,0,0) };
@@ -301,6 +302,7 @@ export function createScene(canvas) {
     u.time.value = t;
     u.storm.value=view.reduceHaunt?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
+    u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     nameTags.hide();attackGuideVisual.hide();
@@ -464,6 +466,13 @@ export function createScene(canvas) {
     }
     ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
     ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? 2.02),0);
+    const shadowAt=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHint(game,self):null;
+    if(shadowAt){
+      // Maximum ~18% darkening at the centre, fading smoothly near the
+      // edge of the limited observational range. No body, glow or HUD.
+      const fade=T.MathUtils.smoothstep(distance(self,shadowAt),2.8,CLOAK_SHADOW_RANGE);
+      u.cloakShadow.value.set(shadowAt.x,shadowAt.z,height(shadowAt),.18*(1-fade));
+    }
     const goldAt=g&&self&&(isCloaked(g)&&!hunting?goldenHint(game,self):goldProtected(g)&&(ghost.visible||hunting&&third)&&!masked?g:null);
     goldGlow.visible=!!goldAt;
     if(goldAt){goldGlow.position.set(goldAt.x,height(goldAt),goldAt.z);

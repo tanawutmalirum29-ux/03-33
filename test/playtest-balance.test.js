@@ -97,7 +97,7 @@ test("distant aim cannot stun, no beam handoff combines fractions of two indepen
  const tick=(first,second)=>step(game,{0:{...idle,light:first},1:{...idle,light:second},2:{...idle,light:false,yaw:Math.PI}},dt);
  const battery=lightCharge(activeLight(a));
  for(let i=0;i<100;i++)tick(true,false);assert(!g.frozen);assert.equal(g.beamCharge,0);
- assert(beamHits(game,a));assert(!beamCanStun(game,a));assert(Math.abs(lightCharge(activeLight(a))-(battery-2.5))<1e-7);
+ assert(beamHits(game,a));assert(!beamCanStun(game,a));assert(Math.abs(lightCharge(activeLight(a))-(battery-6.25))<1e-7);
  a.z=-5.5;
  for(let i=0;i<40;i++)tick(true,false);assert(!g.frozen);
  for(let i=0;i<79;i++)tick(false,true);assert(!g.frozen);assert(g.beamCharge>1.9);

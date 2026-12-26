@@ -92,8 +92,24 @@ export function goldenHint(game,p){
  if(!isCloaked(g)||!goldProtected(g)||!p?.job||p.eliminated||p.hidden||p.camera!=null||distance(p,g)>12||!sight(p,g,game))return null;
  return {x:g.x,z:g.z,floor:g.floor};
 }
+// Blackout leaves a faint contact shadow only for an active nearby survivor
+// who could see that patch of floor. The visual cue is separate from the
+// hidden actor and carries no targeting data, yaw, route, or skill timers.
+export const CLOAK_SHADOW_RANGE=4.5;
+export function cloakShadowHint(game,p){
+ const g=game?.ghost;
+ if(g?.type!=="blackout"||!g.active||g.delay||!isCloaked(g)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
+ const at=g.obscured?g.shadowHint:g;
+ if(!at||![at.x,at.z].every(Number.isFinite)||![2,3].includes(at.floor)||
+    distance(p,at)>=CLOAK_SHADOW_RANGE||!sight(p,at,game))return null;
+ // The contact shadow is soft and wide; centimetre-scale precision is
+ // unnecessary. Never attach approximate coordinates to the hidden actor.
+ if(g.obscured)return at;
+ const hint={x:Math.round(at.x*20)/20,z:Math.round(at.z*20)/20,floor:at.floor};
+ return distance(p,hint)<CLOAK_SHADOW_RANGE&&sight(p,hint,game)?hint:null;
+}
 export function redactCloakedGhost(game,p){
  const g=game.ghost;
  return {slot:g.slot,type:g.type,active:g.active,catches:g.catches,cloaked:true,obscured:true,
-   power:0,stun:0,delay:0,frozen:false,motion:0,attackSeq:g.attackSeq||0,cloakSound:cloakSound(game,p),goldHint:goldenHint(game,p)};
+   power:0,stun:0,delay:0,frozen:false,motion:0,attackSeq:g.attackSeq||0,cloakSound:cloakSound(game,p),goldHint:goldenHint(game,p),shadowHint:cloakShadowHint(game,p)};
 }

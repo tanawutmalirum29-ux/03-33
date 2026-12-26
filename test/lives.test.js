@@ -19,13 +19,13 @@ const idle = { yaw: 0, pitch: 0, light: false, forward: 0, right: 0, run: false 
 function encounter(game, slot) {
   const p=game.players[slot], before=p.hits;
   Object.assign(p,{x:0,z:-6,floor:3,shield:0,light:false,yaw:Math.PI,pitch:0});
-  Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,stun:0,delay:0,frozen:false,power:0,victim:null,windup:0,attack:null,yaw:0});
+  Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,stun:0,delay:0,frozen:false,power:0,victim:null,windup:0,attack:null,yaw:0,huntRest:0,soloReturn:false});
   for(let i=0;i<45&&p.hits===before;i++)step(game,{[slot]:{...idle,yaw:Math.PI},...(game.ghost.slot!==null?{[game.ghost.slot]:{...idle,yaw:Math.PI,attack:i===0}}:{})},.02);
   assert.equal(p.hits,before+1);
   return p;
 }
 
-test("authoritative two lives: first catch respawns, final catch ends solo for bot and human ghosts", () => {
+test("authoritative two lives: first catch wounds in place, final catch ends solo for bot and human ghosts", () => {
   for(const ghostSlot of [null, 1]){
     const game=newGame(ghostSlot===null?[0]:[0,1],{ghostSlot});
     const p=game.players[0];
@@ -36,10 +36,10 @@ test("authoritative two lives: first catch respawns, final catch ends solo for b
       const before=game.seconds;
       encounter(game,0);
       assert(game.seconds<before-RULES.penalty);
-      assert.equal(game.ghost.delay,RULES.respawn);
+      assert.equal(game.ghost.delay,RULES.respawn);assert.equal(game.ghost.z,-6.4);
       assert.equal(p.lives,RULES.lives-hit);
       assert(!p.eliminated);
-      assert(locationLabel(p).startsWith("ห้อง "));
+      assert.equal(p.x,0);assert.equal(p.z,-6);assert(!p.downed);assert(p.injuryTime>0);
       assert(clear(p.x,p.z,p.floor,false,false));
       assert.equal(p.lives,1);
       assert(p.shield>0);

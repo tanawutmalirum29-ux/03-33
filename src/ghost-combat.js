@@ -9,7 +9,7 @@ export const GHOST_ATTACKS=Object.freeze({
  blackout:Object.freeze({reach:1.6,angle:100,windup:.25,strike:.15,recovery:1.4}),
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
-export const ATTACK_WALK_FACTOR=.80;
+export const ATTACK_WALK_FACTOR=1;
 export const recoveringAttack=g=>g?.attack?.phase==="recovery";
 export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";

@@ -1,7 +1,7 @@
 import { cancelRescueShield } from "./rescue.js";
 import { LIGHT_RESIST_SECONDS, clearBeamCharge } from "./light-rules.js";
 import { cancelListen, listening } from "./listen-perk.js";
-import { humanSpeedMultiplier, humanCooldownMultiplier } from "./survivor-perks.js";
+import { humanSpeedMultiplier, humanCooldownMultiplier, HIT_ESCAPE } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
 import { cancelAttack, recoveringAttack, swinging } from "./ghost-combat.js";
@@ -31,7 +31,7 @@ export const ghosts = {
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
 export function boost(actor,running=true) {
   const slow=actor.beamResisting||1;
-  return slow*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor,running);
+  return slow*(actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor,running);
 }
 export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);

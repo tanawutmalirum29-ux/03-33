@@ -47,7 +47,7 @@ test("endurance and doom multiply; solidarity accelerates the actual helper; rec
 test("economy lowers actual flashlight drain and quiet/keen change range, not visibility",()=>{
  const a=world("economy"),b=world("composure");
  for(const g of [a,b]){g.ghost.active=false;g.players[0].items=[{type:"light",id:1,battery:100}];step(g,{0:{...idle,light:true}},1);}
- assert.equal(lightCharge(a.players[0].items[0]),99.25);assert.equal(lightCharge(b.players[0].items[0]),99);
+ assert.equal(lightCharge(a.players[0].items[0]),98.125);assert.equal(lightCharge(b.players[0].items[0]),97.5);
  const g=world("quiet"),p=g.players[0],h=g.ghost;p.z=h.z+4;
  assert.equal(noiseLevel(g,p,"walk"),0);p.perk="composure";assert(noiseLevel(g,p,"walk")>0);
  h.cloakStep=1;h.cloakStepAge=.3;p.z=h.z+8;assert.equal(normalStepCue(g,p),null);
@@ -62,8 +62,9 @@ test("devotion range respects aim, mastery applies cooldown, hope only after act
  p.perk="composure";assert.equal(fearShadeMultiplier(p),.5);
 });
 test("last chance prevents only one actual impact; adrenaline works on real shielded strike",()=>{
- const g=world("lastchance"),p=g.players[0];ticks(g,.7,{}, {attack:true});assert(p.lastChanceSpent);assert(!p.downed);assert.equal(g.ghost.catches,0);assert.equal(p.lives,2);
- ticks(g,2);ticks(g,.7,{}, {attack:true});assert.equal(g.ghost.catches,1);assert(p.downed);
+ const g=world("lastchance"),p=g.players[0];ticks(g,.7,{}, {attack:true});assert(!p.lastChanceSpent);assert(!p.downed);assert.equal(p.lives,1);assert.equal(g.ghost.catches,1);
+ ticks(g,5);ticks(g,.7,{}, {attack:true});assert(p.lastChanceSpent);assert(!p.downed);assert.equal(g.ghost.catches,1);assert.equal(p.lives,1);
+ ticks(g,2);ticks(g,.7,{}, {attack:true});assert.equal(g.ghost.catches,2);assert(p.downed);
  const a=world("adrenaline"),q=a.players[0];q.shield=8;ticks(a,.6,{}, {attack:true});assert(q.adrenalineTime>0);assert(q.adrenalineWait>0);assert.equal(a.ghost.catches,0);assert(!q.downed);assert.equal(humanSpeedMultiplier(q,false),1);
 });
 test("instinct is private, cooldown limited and never triggers through cloak; bond identifies a downed teammate",()=>{
