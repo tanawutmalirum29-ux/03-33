@@ -1,0 +1,1804 @@
+{
+  "scenarios": 300,
+  "definition": "standing post-tick, motion < 0.1 and no objective allocation; detailed categories separate",
+  "all": {
+    "overall": {
+      "rounds": 300,
+      "roundsWithStandingInPhase": 300,
+      "meanStandingPersonSeconds": 976.45,
+      "meanUnassignedPersonSeconds": 181.07,
+      "meanIdleNoTaskPersonSeconds": 109.65,
+      "meanIdleSecondsPerInitialSurvivor": 37.11,
+      "pooledIdleSecondsPerInitialSurvivor": 43.86,
+      "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 37.11,
+      "hospitalMeanIdlePercent": 9.31,
+      "exactMeanRoundIdlePercent": 9.31,
+      "pooledIdlePercent": 11.23,
+      "meanRouteReadyBeforeGatePersonSeconds": 12.12,
+      "meanCategoryBalanceError": 0,
+      "meanStationaryBalanceError": 0,
+      "categories": {
+        "defending": {
+          "meanPersonSeconds": 8.64,
+          "meanSecondsPerInitialSurvivor": 4.3,
+          "percentOfStandingTime": 0.88
+        },
+        "helping": {
+          "meanPersonSeconds": 1.48,
+          "meanSecondsPerInitialSurvivor": 0.47,
+          "percentOfStandingTime": 0.15
+        },
+        "hiding": {
+          "meanPersonSeconds": 28.58,
+          "meanSecondsPerInitialSurvivor": 10.81,
+          "percentOfStandingTime": 2.93
+        },
+        "quest-occupied": {
+          "meanPersonSeconds": 474.32,
+          "meanSecondsPerInitialSurvivor": 204.28,
+          "percentOfStandingTime": 48.58
+        },
+        "quest-working": {
+          "meanPersonSeconds": 48.28,
+          "meanSecondsPerInitialSurvivor": 20.66,
+          "percentOfStandingTime": 4.94
+        },
+        "stationary": {
+          "meanPersonSeconds": 89.89,
+          "meanSecondsPerInitialSurvivor": 29.11,
+          "percentOfStandingTime": 9.21
+        },
+        "support-host-action": {
+          "meanPersonSeconds": 0.3,
+          "meanSecondsPerInitialSurvivor": 0.12,
+          "percentOfStandingTime": 0.03
+        },
+        "travel-objective": {
+          "meanPersonSeconds": 257.63,
+          "meanSecondsPerInitialSurvivor": 106.6,
+          "percentOfStandingTime": 26.38
+        },
+        "travel-support": {
+          "meanPersonSeconds": 23.4,
+          "meanSecondsPerInitialSurvivor": 7.38,
+          "percentOfStandingTime": 2.4
+        },
+        "travel-unassigned": {
+          "meanPersonSeconds": 43.94,
+          "meanSecondsPerInitialSurvivor": 17.18,
+          "percentOfStandingTime": 4.5
+        }
+      },
+      "stationaryReasons": {
+        "assigned-stalled": {
+          "meanPersonSeconds": 1.69,
+          "meanSecondsPerInitialSurvivor": 0.77,
+          "percentOfStandingTime": 0.17
+        },
+        "gate-only": {
+          "meanPersonSeconds": 0.76,
+          "meanSecondsPerInitialSurvivor": 0.23,
+          "percentOfStandingTime": 0.08
+        },
+        "guard-watch": {
+          "meanPersonSeconds": 83.77,
+          "meanSecondsPerInitialSurvivor": 26.8,
+          "percentOfStandingTime": 8.58
+        },
+        "support-intent-no-effect": {
+          "meanPersonSeconds": 2.74,
+          "meanSecondsPerInitialSurvivor": 0.88,
+          "percentOfStandingTime": 0.28
+        },
+        "unassigned-ready-work": {
+          "meanPersonSeconds": 0.92,
+          "meanSecondsPerInitialSurvivor": 0.43,
+          "percentOfStandingTime": 0.09
+        }
+      }
+    },
+    "phases": {
+      "main-case": {
+        "rounds": 300,
+        "roundsWithStandingInPhase": 300,
+        "meanStandingPersonSeconds": 911.23,
+        "meanUnassignedPersonSeconds": 171.45,
+        "meanIdleNoTaskPersonSeconds": 103.34,
+        "meanIdleSecondsPerInitialSurvivor": 35.3,
+        "pooledIdleSecondsPerInitialSurvivor": 41.34,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 35.3,
+        "hospitalMeanIdlePercent": 9.53,
+        "exactMeanRoundIdlePercent": 9.53,
+        "pooledIdlePercent": 11.34,
+        "meanRouteReadyBeforeGatePersonSeconds": 0,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 8.51,
+            "meanSecondsPerInitialSurvivor": 4.26,
+            "percentOfStandingTime": 0.93
+          },
+          "helping": {
+            "meanPersonSeconds": 1.48,
+            "meanSecondsPerInitialSurvivor": 0.47,
+            "percentOfStandingTime": 0.16
+          },
+          "hiding": {
+            "meanPersonSeconds": 28.23,
+            "meanSecondsPerInitialSurvivor": 10.67,
+            "percentOfStandingTime": 3.1
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 442.47,
+            "meanSecondsPerInitialSurvivor": 190.68,
+            "percentOfStandingTime": 48.56
+          },
+          "quest-working": {
+            "meanPersonSeconds": 44.53,
+            "meanSecondsPerInitialSurvivor": 19.04,
+            "percentOfStandingTime": 4.89
+          },
+          "stationary": {
+            "meanPersonSeconds": 83.68,
+            "meanSecondsPerInitialSurvivor": 27.34,
+            "percentOfStandingTime": 9.18
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.3,
+            "meanSecondsPerInitialSurvivor": 0.12,
+            "percentOfStandingTime": 0.03
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 237.91,
+            "meanSecondsPerInitialSurvivor": 98.82,
+            "percentOfStandingTime": 26.11
+          },
+          "travel-support": {
+            "meanPersonSeconds": 22.79,
+            "meanSecondsPerInitialSurvivor": 7.17,
+            "percentOfStandingTime": 2.5
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 41.33,
+            "meanSecondsPerInitialSurvivor": 16.31,
+            "percentOfStandingTime": 4.54
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 1.67,
+            "meanSecondsPerInitialSurvivor": 0.76,
+            "percentOfStandingTime": 0.18
+          },
+          "guard-watch": {
+            "meanPersonSeconds": 78.35,
+            "meanSecondsPerInitialSurvivor": 25.28,
+            "percentOfStandingTime": 8.6
+          },
+          "support-intent-no-effect": {
+            "meanPersonSeconds": 2.73,
+            "meanSecondsPerInitialSurvivor": 0.87,
+            "percentOfStandingTime": 0.3
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 0.92,
+            "meanSecondsPerInitialSurvivor": 0.43,
+            "percentOfStandingTime": 0.1
+          }
+        }
+      },
+      "escape-phase": {
+        "rounds": 300,
+        "roundsWithStandingInPhase": 147,
+        "meanStandingPersonSeconds": 65.23,
+        "meanUnassignedPersonSeconds": 9.63,
+        "meanIdleNoTaskPersonSeconds": 6.32,
+        "meanIdleSecondsPerInitialSurvivor": 1.81,
+        "pooledIdleSecondsPerInitialSurvivor": 2.53,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 3.69,
+        "hospitalMeanIdlePercent": 3.66,
+        "exactMeanRoundIdlePercent": 3.66,
+        "pooledIdlePercent": 9.68,
+        "meanRouteReadyBeforeGatePersonSeconds": 12.12,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 0.13,
+            "meanSecondsPerInitialSurvivor": 0.05,
+            "percentOfStandingTime": 0.2
+          },
+          "hiding": {
+            "meanPersonSeconds": 0.35,
+            "meanSecondsPerInitialSurvivor": 0.14,
+            "percentOfStandingTime": 0.53
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 31.85,
+            "meanSecondsPerInitialSurvivor": 13.6,
+            "percentOfStandingTime": 48.83
+          },
+          "quest-working": {
+            "meanPersonSeconds": 3.74,
+            "meanSecondsPerInitialSurvivor": 1.62,
+            "percentOfStandingTime": 5.74
+          },
+          "stationary": {
+            "meanPersonSeconds": 6.21,
+            "meanSecondsPerInitialSurvivor": 1.77,
+            "percentOfStandingTime": 9.52
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.01,
+            "meanSecondsPerInitialSurvivor": 0,
+            "percentOfStandingTime": 0.01
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 19.72,
+            "meanSecondsPerInitialSurvivor": 7.77,
+            "percentOfStandingTime": 30.24
+          },
+          "travel-support": {
+            "meanPersonSeconds": 0.61,
+            "meanSecondsPerInitialSurvivor": 0.2,
+            "percentOfStandingTime": 0.94
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 2.61,
+            "meanSecondsPerInitialSurvivor": 0.87,
+            "percentOfStandingTime": 4
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 0.02,
+            "meanSecondsPerInitialSurvivor": 0.01,
+            "percentOfStandingTime": 0.03
+          },
+          "gate-only": {
+            "meanPersonSeconds": 0.76,
+            "meanSecondsPerInitialSurvivor": 0.23,
+            "percentOfStandingTime": 1.17
+          },
+          "guard-watch": {
+            "meanPersonSeconds": 5.41,
+            "meanSecondsPerInitialSurvivor": 1.52,
+            "percentOfStandingTime": 8.3
+          },
+          "support-intent-no-effect": {
+            "meanPersonSeconds": 0.01,
+            "meanSecondsPerInitialSurvivor": 0,
+            "percentOfStandingTime": 0.02
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 0,
+            "meanSecondsPerInitialSurvivor": 0,
+            "percentOfStandingTime": 0.01
+          }
+        }
+      }
+    }
+  },
+  "byHumanCount": {
+    "1": {
+      "overall": {
+        "rounds": 75,
+        "roundsWithStandingInPhase": 75,
+        "meanStandingPersonSeconds": 447.74,
+        "meanUnassignedPersonSeconds": 33.21,
+        "meanIdleNoTaskPersonSeconds": 11.53,
+        "meanIdleSecondsPerInitialSurvivor": 11.53,
+        "pooledIdleSecondsPerInitialSurvivor": 11.53,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 11.53,
+        "hospitalMeanIdlePercent": 2.92,
+        "exactMeanRoundIdlePercent": 2.91,
+        "pooledIdlePercent": 2.57,
+        "meanRouteReadyBeforeGatePersonSeconds": 0.07,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 8.81,
+            "meanSecondsPerInitialSurvivor": 8.81,
+            "percentOfStandingTime": 1.97
+          },
+          "hiding": {
+            "meanPersonSeconds": 8.61,
+            "meanSecondsPerInitialSurvivor": 8.61,
+            "percentOfStandingTime": 1.92
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 264.3,
+            "meanSecondsPerInitialSurvivor": 264.3,
+            "percentOfStandingTime": 59.03
+          },
+          "quest-working": {
+            "meanPersonSeconds": 26.22,
+            "meanSecondsPerInitialSurvivor": 26.22,
+            "percentOfStandingTime": 5.86
+          },
+          "stationary": {
+            "meanPersonSeconds": 1.93,
+            "meanSecondsPerInitialSurvivor": 1.93,
+            "percentOfStandingTime": 0.43
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.1,
+            "meanSecondsPerInitialSurvivor": 0.1,
+            "percentOfStandingTime": 0.02
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 120.15,
+            "meanSecondsPerInitialSurvivor": 120.15,
+            "percentOfStandingTime": 26.83
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 17.64,
+            "meanSecondsPerInitialSurvivor": 17.64,
+            "percentOfStandingTime": 3.94
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 1.19,
+            "meanSecondsPerInitialSurvivor": 1.19,
+            "percentOfStandingTime": 0.27
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 0.73,
+            "meanSecondsPerInitialSurvivor": 0.73,
+            "percentOfStandingTime": 0.16
+          }
+        }
+      },
+      "phases": {
+        "main-case": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 75,
+          "meanStandingPersonSeconds": 422.77,
+          "meanUnassignedPersonSeconds": 33.05,
+          "meanIdleNoTaskPersonSeconds": 11.53,
+          "meanIdleSecondsPerInitialSurvivor": 11.53,
+          "pooledIdleSecondsPerInitialSurvivor": 11.53,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 11.53,
+          "hospitalMeanIdlePercent": 2.96,
+          "exactMeanRoundIdlePercent": 2.98,
+          "pooledIdlePercent": 2.73,
+          "meanRouteReadyBeforeGatePersonSeconds": 0,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 8.8,
+              "meanSecondsPerInitialSurvivor": 8.8,
+              "percentOfStandingTime": 2.08
+            },
+            "hiding": {
+              "meanPersonSeconds": 8.52,
+              "meanSecondsPerInitialSurvivor": 8.52,
+              "percentOfStandingTime": 2.02
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 248,
+              "meanSecondsPerInitialSurvivor": 248,
+              "percentOfStandingTime": 58.66
+            },
+            "quest-working": {
+              "meanPersonSeconds": 24.21,
+              "meanSecondsPerInitialSurvivor": 24.21,
+              "percentOfStandingTime": 5.73
+            },
+            "stationary": {
+              "meanPersonSeconds": 1.91,
+              "meanSecondsPerInitialSurvivor": 1.91,
+              "percentOfStandingTime": 0.45
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.09,
+              "meanSecondsPerInitialSurvivor": 0.09,
+              "percentOfStandingTime": 0.02
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 113.74,
+              "meanSecondsPerInitialSurvivor": 113.74,
+              "percentOfStandingTime": 26.9
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 17.49,
+              "meanSecondsPerInitialSurvivor": 17.49,
+              "percentOfStandingTime": 4.14
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 1.18,
+              "meanSecondsPerInitialSurvivor": 1.18,
+              "percentOfStandingTime": 0.28
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0.73,
+              "meanSecondsPerInitialSurvivor": 0.73,
+              "percentOfStandingTime": 0.17
+            }
+          }
+        },
+        "escape-phase": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 32,
+          "meanStandingPersonSeconds": 24.97,
+          "meanUnassignedPersonSeconds": 0.16,
+          "meanIdleNoTaskPersonSeconds": 0,
+          "meanIdleSecondsPerInitialSurvivor": 0,
+          "pooledIdleSecondsPerInitialSurvivor": 0,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 0,
+          "hospitalMeanIdlePercent": 0,
+          "exactMeanRoundIdlePercent": 0,
+          "pooledIdlePercent": 0,
+          "meanRouteReadyBeforeGatePersonSeconds": 0.07,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 0.01,
+              "meanSecondsPerInitialSurvivor": 0.01,
+              "percentOfStandingTime": 0.04
+            },
+            "hiding": {
+              "meanPersonSeconds": 0.08,
+              "meanSecondsPerInitialSurvivor": 0.08,
+              "percentOfStandingTime": 0.32
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 16.3,
+              "meanSecondsPerInitialSurvivor": 16.3,
+              "percentOfStandingTime": 65.28
+            },
+            "quest-working": {
+              "meanPersonSeconds": 2,
+              "meanSecondsPerInitialSurvivor": 2,
+              "percentOfStandingTime": 8.02
+            },
+            "stationary": {
+              "meanPersonSeconds": 0.02,
+              "meanSecondsPerInitialSurvivor": 0.02,
+              "percentOfStandingTime": 0.07
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 6.41,
+              "meanSecondsPerInitialSurvivor": 6.41,
+              "percentOfStandingTime": 25.65
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 0.15,
+              "meanSecondsPerInitialSurvivor": 0.15,
+              "percentOfStandingTime": 0.61
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 0.02,
+              "meanSecondsPerInitialSurvivor": 0.02,
+              "percentOfStandingTime": 0.07
+            }
+          }
+        }
+      }
+    },
+    "2": {
+      "overall": {
+        "rounds": 75,
+        "roundsWithStandingInPhase": 75,
+        "meanStandingPersonSeconds": 782.88,
+        "meanUnassignedPersonSeconds": 112.15,
+        "meanIdleNoTaskPersonSeconds": 66.27,
+        "meanIdleSecondsPerInitialSurvivor": 33.13,
+        "pooledIdleSecondsPerInitialSurvivor": 33.13,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 33.13,
+        "hospitalMeanIdlePercent": 8.32,
+        "exactMeanRoundIdlePercent": 8.33,
+        "pooledIdlePercent": 8.46,
+        "meanRouteReadyBeforeGatePersonSeconds": 8.86,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 4.97,
+            "meanSecondsPerInitialSurvivor": 2.49,
+            "percentOfStandingTime": 0.64
+          },
+          "helping": {
+            "meanPersonSeconds": 0.9,
+            "meanSecondsPerInitialSurvivor": 0.45,
+            "percentOfStandingTime": 0.11
+          },
+          "hiding": {
+            "meanPersonSeconds": 19.24,
+            "meanSecondsPerInitialSurvivor": 9.62,
+            "percentOfStandingTime": 2.46
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 400.41,
+            "meanSecondsPerInitialSurvivor": 200.2,
+            "percentOfStandingTime": 51.15
+          },
+          "quest-working": {
+            "meanPersonSeconds": 40.71,
+            "meanSecondsPerInitialSurvivor": 20.35,
+            "percentOfStandingTime": 5.2
+          },
+          "stationary": {
+            "meanPersonSeconds": 54.46,
+            "meanSecondsPerInitialSurvivor": 27.23,
+            "percentOfStandingTime": 6.96
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.25,
+            "meanSecondsPerInitialSurvivor": 0.13,
+            "percentOfStandingTime": 0.03
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 218.33,
+            "meanSecondsPerInitialSurvivor": 109.17,
+            "percentOfStandingTime": 27.89
+          },
+          "travel-support": {
+            "meanPersonSeconds": 15.09,
+            "meanSecondsPerInitialSurvivor": 7.55,
+            "percentOfStandingTime": 1.93
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 28.52,
+            "meanSecondsPerInitialSurvivor": 14.26,
+            "percentOfStandingTime": 3.64
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 1.4,
+            "meanSecondsPerInitialSurvivor": 0.7,
+            "percentOfStandingTime": 0.18
+          },
+          "guard-watch": {
+            "meanPersonSeconds": 50.46,
+            "meanSecondsPerInitialSurvivor": 25.23,
+            "percentOfStandingTime": 6.45
+          },
+          "support-intent-no-effect": {
+            "meanPersonSeconds": 1.96,
+            "meanSecondsPerInitialSurvivor": 0.98,
+            "percentOfStandingTime": 0.25
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 0.63,
+            "meanSecondsPerInitialSurvivor": 0.32,
+            "percentOfStandingTime": 0.08
+          }
+        }
+      },
+      "phases": {
+        "main-case": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 75,
+          "meanStandingPersonSeconds": 727.74,
+          "meanUnassignedPersonSeconds": 109.26,
+          "meanIdleNoTaskPersonSeconds": 65.78,
+          "meanIdleSecondsPerInitialSurvivor": 32.89,
+          "pooledIdleSecondsPerInitialSurvivor": 32.89,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 32.89,
+          "hospitalMeanIdlePercent": 8.81,
+          "exactMeanRoundIdlePercent": 8.8,
+          "pooledIdlePercent": 9.04,
+          "meanRouteReadyBeforeGatePersonSeconds": 0,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 4.82,
+              "meanSecondsPerInitialSurvivor": 2.41,
+              "percentOfStandingTime": 0.66
+            },
+            "helping": {
+              "meanPersonSeconds": 0.9,
+              "meanSecondsPerInitialSurvivor": 0.45,
+              "percentOfStandingTime": 0.12
+            },
+            "hiding": {
+              "meanPersonSeconds": 18.83,
+              "meanSecondsPerInitialSurvivor": 9.42,
+              "percentOfStandingTime": 2.59
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 370.84,
+              "meanSecondsPerInitialSurvivor": 185.42,
+              "percentOfStandingTime": 50.96
+            },
+            "quest-working": {
+              "meanPersonSeconds": 37.16,
+              "meanSecondsPerInitialSurvivor": 18.58,
+              "percentOfStandingTime": 5.11
+            },
+            "stationary": {
+              "meanPersonSeconds": 54.23,
+              "meanSecondsPerInitialSurvivor": 27.11,
+              "percentOfStandingTime": 7.45
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.25,
+              "meanSecondsPerInitialSurvivor": 0.12,
+              "percentOfStandingTime": 0.03
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 199.38,
+              "meanSecondsPerInitialSurvivor": 99.69,
+              "percentOfStandingTime": 27.4
+            },
+            "travel-support": {
+              "meanPersonSeconds": 14.94,
+              "meanSecondsPerInitialSurvivor": 7.47,
+              "percentOfStandingTime": 2.05
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 26.39,
+              "meanSecondsPerInitialSurvivor": 13.2,
+              "percentOfStandingTime": 3.63
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 1.38,
+              "meanSecondsPerInitialSurvivor": 0.69,
+              "percentOfStandingTime": 0.19
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 50.26,
+              "meanSecondsPerInitialSurvivor": 25.13,
+              "percentOfStandingTime": 6.91
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 1.96,
+              "meanSecondsPerInitialSurvivor": 0.98,
+              "percentOfStandingTime": 0.27
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0.63,
+              "meanSecondsPerInitialSurvivor": 0.31,
+              "percentOfStandingTime": 0.09
+            }
+          }
+        },
+        "escape-phase": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 34,
+          "meanStandingPersonSeconds": 55.14,
+          "meanUnassignedPersonSeconds": 2.89,
+          "meanIdleNoTaskPersonSeconds": 0.49,
+          "meanIdleSecondsPerInitialSurvivor": 0.24,
+          "pooledIdleSecondsPerInitialSurvivor": 0.24,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 0.54,
+          "hospitalMeanIdlePercent": 0.65,
+          "exactMeanRoundIdlePercent": 0.67,
+          "pooledIdlePercent": 0.89,
+          "meanRouteReadyBeforeGatePersonSeconds": 8.86,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 0.16,
+              "meanSecondsPerInitialSurvivor": 0.08,
+              "percentOfStandingTime": 0.29
+            },
+            "hiding": {
+              "meanPersonSeconds": 0.41,
+              "meanSecondsPerInitialSurvivor": 0.2,
+              "percentOfStandingTime": 0.74
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 29.57,
+              "meanSecondsPerInitialSurvivor": 14.79,
+              "percentOfStandingTime": 53.63
+            },
+            "quest-working": {
+              "meanPersonSeconds": 3.54,
+              "meanSecondsPerInitialSurvivor": 1.77,
+              "percentOfStandingTime": 6.43
+            },
+            "stationary": {
+              "meanPersonSeconds": 0.23,
+              "meanSecondsPerInitialSurvivor": 0.11,
+              "percentOfStandingTime": 0.42
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 18.95,
+              "meanSecondsPerInitialSurvivor": 9.48,
+              "percentOfStandingTime": 34.37
+            },
+            "travel-support": {
+              "meanPersonSeconds": 0.15,
+              "meanSecondsPerInitialSurvivor": 0.07,
+              "percentOfStandingTime": 0.27
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 2.12,
+              "meanSecondsPerInitialSurvivor": 1.06,
+              "percentOfStandingTime": 3.85
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 0.02,
+              "meanSecondsPerInitialSurvivor": 0.01,
+              "percentOfStandingTime": 0.03
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 0.2,
+              "meanSecondsPerInitialSurvivor": 0.1,
+              "percentOfStandingTime": 0.36
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 0,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0.01,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            }
+          }
+        }
+      }
+    },
+    "3": {
+      "overall": {
+        "rounds": 75,
+        "roundsWithStandingInPhase": 75,
+        "meanStandingPersonSeconds": 1147.46,
+        "meanUnassignedPersonSeconds": 248.17,
+        "meanIdleNoTaskPersonSeconds": 162.73,
+        "meanIdleSecondsPerInitialSurvivor": 54.24,
+        "pooledIdleSecondsPerInitialSurvivor": 54.24,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 54.24,
+        "hospitalMeanIdlePercent": 13.83,
+        "exactMeanRoundIdlePercent": 13.83,
+        "pooledIdlePercent": 14.18,
+        "meanRouteReadyBeforeGatePersonSeconds": 18.11,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 8.77,
+            "meanSecondsPerInitialSurvivor": 2.92,
+            "percentOfStandingTime": 0.76
+          },
+          "helping": {
+            "meanPersonSeconds": 1.98,
+            "meanSecondsPerInitialSurvivor": 0.66,
+            "percentOfStandingTime": 0.17
+          },
+          "hiding": {
+            "meanPersonSeconds": 40.79,
+            "meanSecondsPerInitialSurvivor": 13.6,
+            "percentOfStandingTime": 3.55
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 533.66,
+            "meanSecondsPerInitialSurvivor": 177.89,
+            "percentOfStandingTime": 46.51
+          },
+          "quest-working": {
+            "meanPersonSeconds": 54.2,
+            "meanSecondsPerInitialSurvivor": 18.07,
+            "percentOfStandingTime": 4.72
+          },
+          "stationary": {
+            "meanPersonSeconds": 137.79,
+            "meanSecondsPerInitialSurvivor": 45.93,
+            "percentOfStandingTime": 12.01
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.38,
+            "meanSecondsPerInitialSurvivor": 0.13,
+            "percentOfStandingTime": 0.03
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 288.68,
+            "meanSecondsPerInitialSurvivor": 96.23,
+            "percentOfStandingTime": 25.16
+          },
+          "travel-support": {
+            "meanPersonSeconds": 27.97,
+            "meanSecondsPerInitialSurvivor": 9.32,
+            "percentOfStandingTime": 2.44
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 53.24,
+            "meanSecondsPerInitialSurvivor": 17.75,
+            "percentOfStandingTime": 4.64
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 1.87,
+            "meanSecondsPerInitialSurvivor": 0.62,
+            "percentOfStandingTime": 0.16
+          },
+          "gate-only": {
+            "meanPersonSeconds": 1.8,
+            "meanSecondsPerInitialSurvivor": 0.6,
+            "percentOfStandingTime": 0.16
+          },
+          "guard-watch": {
+            "meanPersonSeconds": 129.78,
+            "meanSecondsPerInitialSurvivor": 43.26,
+            "percentOfStandingTime": 11.31
+          },
+          "support-intent-no-effect": {
+            "meanPersonSeconds": 3.33,
+            "meanSecondsPerInitialSurvivor": 1.11,
+            "percentOfStandingTime": 0.29
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 1.02,
+            "meanSecondsPerInitialSurvivor": 0.34,
+            "percentOfStandingTime": 0.09
+          }
+        }
+      },
+      "phases": {
+        "main-case": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 75,
+          "meanStandingPersonSeconds": 1071.1,
+          "meanUnassignedPersonSeconds": 233.93,
+          "meanIdleNoTaskPersonSeconds": 153.2,
+          "meanIdleSecondsPerInitialSurvivor": 51.07,
+          "pooledIdleSecondsPerInitialSurvivor": 51.07,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 51.07,
+          "hospitalMeanIdlePercent": 14.07,
+          "exactMeanRoundIdlePercent": 14.06,
+          "pooledIdlePercent": 14.3,
+          "meanRouteReadyBeforeGatePersonSeconds": 0,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 8.59,
+              "meanSecondsPerInitialSurvivor": 2.86,
+              "percentOfStandingTime": 0.8
+            },
+            "helping": {
+              "meanPersonSeconds": 1.98,
+              "meanSecondsPerInitialSurvivor": 0.66,
+              "percentOfStandingTime": 0.18
+            },
+            "hiding": {
+              "meanPersonSeconds": 39.97,
+              "meanSecondsPerInitialSurvivor": 13.32,
+              "percentOfStandingTime": 3.73
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 498.29,
+              "meanSecondsPerInitialSurvivor": 166.1,
+              "percentOfStandingTime": 46.52
+            },
+            "quest-working": {
+              "meanPersonSeconds": 50.11,
+              "meanSecondsPerInitialSurvivor": 16.7,
+              "percentOfStandingTime": 4.68
+            },
+            "stationary": {
+              "meanPersonSeconds": 128.4,
+              "meanSecondsPerInitialSurvivor": 42.8,
+              "percentOfStandingTime": 11.99
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.37,
+              "meanSecondsPerInitialSurvivor": 0.12,
+              "percentOfStandingTime": 0.03
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 266.79,
+              "meanSecondsPerInitialSurvivor": 88.93,
+              "percentOfStandingTime": 24.91
+            },
+            "travel-support": {
+              "meanPersonSeconds": 26.06,
+              "meanSecondsPerInitialSurvivor": 8.69,
+              "percentOfStandingTime": 2.43
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 50.55,
+              "meanSecondsPerInitialSurvivor": 16.85,
+              "percentOfStandingTime": 4.72
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 1.85,
+              "meanSecondsPerInitialSurvivor": 0.62,
+              "percentOfStandingTime": 0.17
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 122.24,
+              "meanSecondsPerInitialSurvivor": 40.75,
+              "percentOfStandingTime": 11.41
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 3.29,
+              "meanSecondsPerInitialSurvivor": 1.1,
+              "percentOfStandingTime": 0.31
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 1.02,
+              "meanSecondsPerInitialSurvivor": 0.34,
+              "percentOfStandingTime": 0.09
+            }
+          }
+        },
+        "escape-phase": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 39,
+          "meanStandingPersonSeconds": 76.36,
+          "meanUnassignedPersonSeconds": 14.25,
+          "meanIdleNoTaskPersonSeconds": 9.53,
+          "meanIdleSecondsPerInitialSurvivor": 3.18,
+          "pooledIdleSecondsPerInitialSurvivor": 3.18,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 6.11,
+          "hospitalMeanIdlePercent": 5.15,
+          "exactMeanRoundIdlePercent": 5.14,
+          "pooledIdlePercent": 12.48,
+          "meanRouteReadyBeforeGatePersonSeconds": 18.11,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 0.19,
+              "meanSecondsPerInitialSurvivor": 0.06,
+              "percentOfStandingTime": 0.25
+            },
+            "hiding": {
+              "meanPersonSeconds": 0.82,
+              "meanSecondsPerInitialSurvivor": 0.27,
+              "percentOfStandingTime": 1.07
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 35.37,
+              "meanSecondsPerInitialSurvivor": 11.79,
+              "percentOfStandingTime": 46.33
+            },
+            "quest-working": {
+              "meanPersonSeconds": 4.1,
+              "meanSecondsPerInitialSurvivor": 1.37,
+              "percentOfStandingTime": 5.36
+            },
+            "stationary": {
+              "meanPersonSeconds": 9.39,
+              "meanSecondsPerInitialSurvivor": 3.13,
+              "percentOfStandingTime": 12.3
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.01,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 21.89,
+              "meanSecondsPerInitialSurvivor": 7.3,
+              "percentOfStandingTime": 28.67
+            },
+            "travel-support": {
+              "meanPersonSeconds": 1.91,
+              "meanSecondsPerInitialSurvivor": 0.64,
+              "percentOfStandingTime": 2.5
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 2.68,
+              "meanSecondsPerInitialSurvivor": 0.89,
+              "percentOfStandingTime": 3.51
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 0.02,
+              "meanSecondsPerInitialSurvivor": 0.01,
+              "percentOfStandingTime": 0.03
+            },
+            "gate-only": {
+              "meanPersonSeconds": 1.8,
+              "meanSecondsPerInitialSurvivor": 0.6,
+              "percentOfStandingTime": 2.35
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 7.53,
+              "meanSecondsPerInitialSurvivor": 2.51,
+              "percentOfStandingTime": 9.86
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 0.04,
+              "meanSecondsPerInitialSurvivor": 0.01,
+              "percentOfStandingTime": 0.05
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            }
+          }
+        }
+      }
+    },
+    "4": {
+      "overall": {
+        "rounds": 75,
+        "roundsWithStandingInPhase": 75,
+        "meanStandingPersonSeconds": 1527.73,
+        "meanUnassignedPersonSeconds": 330.76,
+        "meanIdleNoTaskPersonSeconds": 198.1,
+        "meanIdleSecondsPerInitialSurvivor": 49.53,
+        "pooledIdleSecondsPerInitialSurvivor": 49.53,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 49.53,
+        "hospitalMeanIdlePercent": 12.16,
+        "exactMeanRoundIdlePercent": 12.16,
+        "pooledIdlePercent": 12.97,
+        "meanRouteReadyBeforeGatePersonSeconds": 21.45,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 11.99,
+            "meanSecondsPerInitialSurvivor": 3,
+            "percentOfStandingTime": 0.78
+          },
+          "helping": {
+            "meanPersonSeconds": 3.03,
+            "meanSecondsPerInitialSurvivor": 0.76,
+            "percentOfStandingTime": 0.2
+          },
+          "hiding": {
+            "meanPersonSeconds": 45.68,
+            "meanSecondsPerInitialSurvivor": 11.42,
+            "percentOfStandingTime": 2.99
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 698.91,
+            "meanSecondsPerInitialSurvivor": 174.73,
+            "percentOfStandingTime": 45.75
+          },
+          "quest-working": {
+            "meanPersonSeconds": 71.98,
+            "meanSecondsPerInitialSurvivor": 17.99,
+            "percentOfStandingTime": 4.71
+          },
+          "stationary": {
+            "meanPersonSeconds": 165.37,
+            "meanSecondsPerInitialSurvivor": 41.34,
+            "percentOfStandingTime": 10.82
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.49,
+            "meanSecondsPerInitialSurvivor": 0.12,
+            "percentOfStandingTime": 0.03
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 403.38,
+            "meanSecondsPerInitialSurvivor": 100.84,
+            "percentOfStandingTime": 26.4
+          },
+          "travel-support": {
+            "meanPersonSeconds": 50.55,
+            "meanSecondsPerInitialSurvivor": 12.64,
+            "percentOfStandingTime": 3.31
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 76.37,
+            "meanSecondsPerInitialSurvivor": 19.09,
+            "percentOfStandingTime": 5
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 2.31,
+            "meanSecondsPerInitialSurvivor": 0.58,
+            "percentOfStandingTime": 0.15
+          },
+          "gate-only": {
+            "meanPersonSeconds": 1.25,
+            "meanSecondsPerInitialSurvivor": 0.31,
+            "percentOfStandingTime": 0.08
+          },
+          "guard-watch": {
+            "meanPersonSeconds": 154.82,
+            "meanSecondsPerInitialSurvivor": 38.71,
+            "percentOfStandingTime": 10.13
+          },
+          "support-intent-no-effect": {
+            "meanPersonSeconds": 5.68,
+            "meanSecondsPerInitialSurvivor": 1.42,
+            "percentOfStandingTime": 0.37
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 1.31,
+            "meanSecondsPerInitialSurvivor": 0.33,
+            "percentOfStandingTime": 0.09
+          }
+        }
+      },
+      "phases": {
+        "main-case": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 75,
+          "meanStandingPersonSeconds": 1423.3,
+          "meanUnassignedPersonSeconds": 309.56,
+          "meanIdleNoTaskPersonSeconds": 182.86,
+          "meanIdleSecondsPerInitialSurvivor": 45.71,
+          "pooledIdleSecondsPerInitialSurvivor": 45.71,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 45.71,
+          "hospitalMeanIdlePercent": 12.29,
+          "exactMeanRoundIdlePercent": 12.3,
+          "pooledIdlePercent": 12.85,
+          "meanRouteReadyBeforeGatePersonSeconds": 0,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 11.82,
+              "meanSecondsPerInitialSurvivor": 2.96,
+              "percentOfStandingTime": 0.83
+            },
+            "helping": {
+              "meanPersonSeconds": 3.03,
+              "meanSecondsPerInitialSurvivor": 0.76,
+              "percentOfStandingTime": 0.21
+            },
+            "hiding": {
+              "meanPersonSeconds": 45.6,
+              "meanSecondsPerInitialSurvivor": 11.4,
+              "percentOfStandingTime": 3.2
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 652.76,
+              "meanSecondsPerInitialSurvivor": 163.19,
+              "percentOfStandingTime": 45.86
+            },
+            "quest-working": {
+              "meanPersonSeconds": 66.65,
+              "meanSecondsPerInitialSurvivor": 16.66,
+              "percentOfStandingTime": 4.68
+            },
+            "stationary": {
+              "meanPersonSeconds": 150.17,
+              "meanSecondsPerInitialSurvivor": 37.54,
+              "percentOfStandingTime": 10.55
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.48,
+              "meanSecondsPerInitialSurvivor": 0.12,
+              "percentOfStandingTime": 0.03
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 371.72,
+              "meanSecondsPerInitialSurvivor": 92.93,
+              "percentOfStandingTime": 26.12
+            },
+            "travel-support": {
+              "meanPersonSeconds": 50.16,
+              "meanSecondsPerInitialSurvivor": 12.54,
+              "percentOfStandingTime": 3.52
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 70.9,
+              "meanSecondsPerInitialSurvivor": 17.72,
+              "percentOfStandingTime": 4.98
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 2.29,
+              "meanSecondsPerInitialSurvivor": 0.57,
+              "percentOfStandingTime": 0.16
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 140.9,
+              "meanSecondsPerInitialSurvivor": 35.23,
+              "percentOfStandingTime": 9.9
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 5.68,
+              "meanSecondsPerInitialSurvivor": 1.42,
+              "percentOfStandingTime": 0.4
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 1.3,
+              "meanSecondsPerInitialSurvivor": 0.33,
+              "percentOfStandingTime": 0.09
+            }
+          }
+        },
+        "escape-phase": {
+          "rounds": 75,
+          "roundsWithStandingInPhase": 42,
+          "meanStandingPersonSeconds": 104.44,
+          "meanUnassignedPersonSeconds": 21.21,
+          "meanIdleNoTaskPersonSeconds": 15.25,
+          "meanIdleSecondsPerInitialSurvivor": 3.81,
+          "pooledIdleSecondsPerInitialSurvivor": 3.81,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 6.81,
+          "hospitalMeanIdlePercent": 7.5,
+          "exactMeanRoundIdlePercent": 7.51,
+          "pooledIdlePercent": 14.6,
+          "meanRouteReadyBeforeGatePersonSeconds": 21.45,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 0.16,
+              "meanSecondsPerInitialSurvivor": 0.04,
+              "percentOfStandingTime": 0.16
+            },
+            "hiding": {
+              "meanPersonSeconds": 0.08,
+              "meanSecondsPerInitialSurvivor": 0.02,
+              "percentOfStandingTime": 0.08
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 46.15,
+              "meanSecondsPerInitialSurvivor": 11.54,
+              "percentOfStandingTime": 44.19
+            },
+            "quest-working": {
+              "meanPersonSeconds": 5.32,
+              "meanSecondsPerInitialSurvivor": 1.33,
+              "percentOfStandingTime": 5.1
+            },
+            "stationary": {
+              "meanPersonSeconds": 15.19,
+              "meanSecondsPerInitialSurvivor": 3.8,
+              "percentOfStandingTime": 14.55
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.01,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 31.65,
+              "meanSecondsPerInitialSurvivor": 7.91,
+              "percentOfStandingTime": 30.31
+            },
+            "travel-support": {
+              "meanPersonSeconds": 0.39,
+              "meanSecondsPerInitialSurvivor": 0.1,
+              "percentOfStandingTime": 0.37
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 5.47,
+              "meanSecondsPerInitialSurvivor": 1.37,
+              "percentOfStandingTime": 5.24
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 0.01,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            },
+            "gate-only": {
+              "meanPersonSeconds": 1.25,
+              "meanSecondsPerInitialSurvivor": 0.31,
+              "percentOfStandingTime": 1.2
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 13.92,
+              "meanSecondsPerInitialSurvivor": 3.48,
+              "percentOfStandingTime": 13.33
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 0,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "byResult": {
+    "lost": {
+      "overall": {
+        "rounds": 153,
+        "roundsWithStandingInPhase": 153,
+        "meanStandingPersonSeconds": 684.03,
+        "meanUnassignedPersonSeconds": 106.22,
+        "meanIdleNoTaskPersonSeconds": 66.89,
+        "meanIdleSecondsPerInitialSurvivor": 24.55,
+        "pooledIdleSecondsPerInitialSurvivor": 28.04,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 24.55,
+        "hospitalMeanIdlePercent": 8.7,
+        "exactMeanRoundIdlePercent": 8.69,
+        "pooledIdlePercent": 9.78,
+        "meanRouteReadyBeforeGatePersonSeconds": 0,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 9.49,
+            "meanSecondsPerInitialSurvivor": 5.36,
+            "percentOfStandingTime": 1.39
+          },
+          "helping": {
+            "meanPersonSeconds": 1.75,
+            "meanSecondsPerInitialSurvivor": 0.57,
+            "percentOfStandingTime": 0.26
+          },
+          "hiding": {
+            "meanPersonSeconds": 23.07,
+            "meanSecondsPerInitialSurvivor": 8.89,
+            "percentOfStandingTime": 3.37
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 352.44,
+            "meanSecondsPerInitialSurvivor": 157.22,
+            "percentOfStandingTime": 51.52
+          },
+          "quest-working": {
+            "meanPersonSeconds": 35.2,
+            "meanSecondsPerInitialSurvivor": 15.53,
+            "percentOfStandingTime": 5.15
+          },
+          "stationary": {
+            "meanPersonSeconds": 50.07,
+            "meanSecondsPerInitialSurvivor": 17.1,
+            "percentOfStandingTime": 7.32
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.18,
+            "meanSecondsPerInitialSurvivor": 0.07,
+            "percentOfStandingTime": 0.03
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 176.94,
+            "meanSecondsPerInitialSurvivor": 74.13,
+            "percentOfStandingTime": 25.87
+          },
+          "travel-support": {
+            "meanPersonSeconds": 9.98,
+            "meanSecondsPerInitialSurvivor": 3.16,
+            "percentOfStandingTime": 1.46
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 24.92,
+            "meanSecondsPerInitialSurvivor": 11.62,
+            "percentOfStandingTime": 3.64
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 1.6,
+            "meanSecondsPerInitialSurvivor": 0.77,
+            "percentOfStandingTime": 0.23
+          },
+          "guard-watch": {
+            "meanPersonSeconds": 46.89,
+            "meanSecondsPerInitialSurvivor": 15.63,
+            "percentOfStandingTime": 6.86
+          },
+          "support-intent-no-effect": {
+            "meanPersonSeconds": 0.72,
+            "meanSecondsPerInitialSurvivor": 0.23,
+            "percentOfStandingTime": 0.11
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 0.86,
+            "meanSecondsPerInitialSurvivor": 0.47,
+            "percentOfStandingTime": 0.13
+          }
+        }
+      },
+      "phases": {
+        "main-case": {
+          "rounds": 153,
+          "roundsWithStandingInPhase": 153,
+          "meanStandingPersonSeconds": 684.03,
+          "meanUnassignedPersonSeconds": 106.22,
+          "meanIdleNoTaskPersonSeconds": 66.89,
+          "meanIdleSecondsPerInitialSurvivor": 24.55,
+          "pooledIdleSecondsPerInitialSurvivor": 28.04,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 24.55,
+          "hospitalMeanIdlePercent": 8.7,
+          "exactMeanRoundIdlePercent": 8.69,
+          "pooledIdlePercent": 9.78,
+          "meanRouteReadyBeforeGatePersonSeconds": 0,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 9.49,
+              "meanSecondsPerInitialSurvivor": 5.36,
+              "percentOfStandingTime": 1.39
+            },
+            "helping": {
+              "meanPersonSeconds": 1.75,
+              "meanSecondsPerInitialSurvivor": 0.57,
+              "percentOfStandingTime": 0.26
+            },
+            "hiding": {
+              "meanPersonSeconds": 23.07,
+              "meanSecondsPerInitialSurvivor": 8.89,
+              "percentOfStandingTime": 3.37
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 352.44,
+              "meanSecondsPerInitialSurvivor": 157.22,
+              "percentOfStandingTime": 51.52
+            },
+            "quest-working": {
+              "meanPersonSeconds": 35.2,
+              "meanSecondsPerInitialSurvivor": 15.53,
+              "percentOfStandingTime": 5.15
+            },
+            "stationary": {
+              "meanPersonSeconds": 50.07,
+              "meanSecondsPerInitialSurvivor": 17.1,
+              "percentOfStandingTime": 7.32
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.18,
+              "meanSecondsPerInitialSurvivor": 0.07,
+              "percentOfStandingTime": 0.03
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 176.94,
+              "meanSecondsPerInitialSurvivor": 74.13,
+              "percentOfStandingTime": 25.87
+            },
+            "travel-support": {
+              "meanPersonSeconds": 9.98,
+              "meanSecondsPerInitialSurvivor": 3.16,
+              "percentOfStandingTime": 1.46
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 24.92,
+              "meanSecondsPerInitialSurvivor": 11.62,
+              "percentOfStandingTime": 3.64
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 1.6,
+              "meanSecondsPerInitialSurvivor": 0.77,
+              "percentOfStandingTime": 0.23
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 46.89,
+              "meanSecondsPerInitialSurvivor": 15.63,
+              "percentOfStandingTime": 6.86
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 0.72,
+              "meanSecondsPerInitialSurvivor": 0.23,
+              "percentOfStandingTime": 0.11
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0.86,
+              "meanSecondsPerInitialSurvivor": 0.47,
+              "percentOfStandingTime": 0.13
+            }
+          }
+        },
+        "escape-phase": {
+          "rounds": 153,
+          "roundsWithStandingInPhase": 0,
+          "meanStandingPersonSeconds": 0,
+          "meanUnassignedPersonSeconds": 0,
+          "meanIdleNoTaskPersonSeconds": 0,
+          "meanIdleSecondsPerInitialSurvivor": 0,
+          "pooledIdleSecondsPerInitialSurvivor": 0,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": null,
+          "hospitalMeanIdlePercent": null,
+          "exactMeanRoundIdlePercent": null,
+          "pooledIdlePercent": null,
+          "meanRouteReadyBeforeGatePersonSeconds": 0,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {},
+          "stationaryReasons": {}
+        }
+      }
+    },
+    "won": {
+      "overall": {
+        "rounds": 147,
+        "roundsWithStandingInPhase": 147,
+        "meanStandingPersonSeconds": 1280.82,
+        "meanUnassignedPersonSeconds": 258.99,
+        "meanIdleNoTaskPersonSeconds": 154.16,
+        "meanIdleSecondsPerInitialSurvivor": 50.17,
+        "pooledIdleSecondsPerInitialSurvivor": 58.86,
+        "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 50.17,
+        "hospitalMeanIdlePercent": 9.94,
+        "exactMeanRoundIdlePercent": 9.94,
+        "pooledIdlePercent": 12.04,
+        "meanRouteReadyBeforeGatePersonSeconds": 24.74,
+        "meanCategoryBalanceError": 0,
+        "meanStationaryBalanceError": 0,
+        "categories": {
+          "defending": {
+            "meanPersonSeconds": 7.75,
+            "meanSecondsPerInitialSurvivor": 3.21,
+            "percentOfStandingTime": 0.61
+          },
+          "helping": {
+            "meanPersonSeconds": 1.19,
+            "meanSecondsPerInitialSurvivor": 0.36,
+            "percentOfStandingTime": 0.09
+          },
+          "hiding": {
+            "meanPersonSeconds": 34.32,
+            "meanSecondsPerInitialSurvivor": 12.81,
+            "percentOfStandingTime": 2.68
+          },
+          "quest-occupied": {
+            "meanPersonSeconds": 601.17,
+            "meanSecondsPerInitialSurvivor": 253.26,
+            "percentOfStandingTime": 46.94
+          },
+          "quest-working": {
+            "meanPersonSeconds": 61.88,
+            "meanSecondsPerInitialSurvivor": 25.99,
+            "percentOfStandingTime": 4.83
+          },
+          "stationary": {
+            "meanPersonSeconds": 131.33,
+            "meanSecondsPerInitialSurvivor": 41.6,
+            "percentOfStandingTime": 10.25
+          },
+          "support-host-action": {
+            "meanPersonSeconds": 0.43,
+            "meanSecondsPerInitialSurvivor": 0.16,
+            "percentOfStandingTime": 0.03
+          },
+          "travel-objective": {
+            "meanPersonSeconds": 341.62,
+            "meanSecondsPerInitialSurvivor": 140.39,
+            "percentOfStandingTime": 26.67
+          },
+          "travel-support": {
+            "meanPersonSeconds": 37.38,
+            "meanSecondsPerInitialSurvivor": 11.77,
+            "percentOfStandingTime": 2.92
+          },
+          "travel-unassigned": {
+            "meanPersonSeconds": 63.74,
+            "meanSecondsPerInitialSurvivor": 22.98,
+            "percentOfStandingTime": 4.98
+          }
+        },
+        "stationaryReasons": {
+          "assigned-stalled": {
+            "meanPersonSeconds": 1.79,
+            "meanSecondsPerInitialSurvivor": 0.78,
+            "percentOfStandingTime": 0.14
+          },
+          "gate-only": {
+            "meanPersonSeconds": 1.55,
+            "meanSecondsPerInitialSurvivor": 0.46,
+            "percentOfStandingTime": 0.12
+          },
+          "guard-watch": {
+            "meanPersonSeconds": 122.14,
+            "meanSecondsPerInitialSurvivor": 38.42,
+            "percentOfStandingTime": 9.54
+          },
+          "support-intent-no-effect": {
+            "meanPersonSeconds": 4.85,
+            "meanSecondsPerInitialSurvivor": 1.55,
+            "percentOfStandingTime": 0.38
+          },
+          "unassigned-ready-work": {
+            "meanPersonSeconds": 0.99,
+            "meanSecondsPerInitialSurvivor": 0.39,
+            "percentOfStandingTime": 0.08
+          }
+        }
+      },
+      "phases": {
+        "main-case": {
+          "rounds": 147,
+          "roundsWithStandingInPhase": 147,
+          "meanStandingPersonSeconds": 1147.7,
+          "meanUnassignedPersonSeconds": 239.34,
+          "meanIdleNoTaskPersonSeconds": 141.28,
+          "meanIdleSecondsPerInitialSurvivor": 46.48,
+          "pooledIdleSecondsPerInitialSurvivor": 53.94,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 46.48,
+          "hospitalMeanIdlePercent": 10.4,
+          "exactMeanRoundIdlePercent": 10.41,
+          "pooledIdlePercent": 12.31,
+          "meanRouteReadyBeforeGatePersonSeconds": 0,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 7.48,
+              "meanSecondsPerInitialSurvivor": 3.11,
+              "percentOfStandingTime": 0.65
+            },
+            "helping": {
+              "meanPersonSeconds": 1.19,
+              "meanSecondsPerInitialSurvivor": 0.36,
+              "percentOfStandingTime": 0.1
+            },
+            "hiding": {
+              "meanPersonSeconds": 33.61,
+              "meanSecondsPerInitialSurvivor": 12.52,
+              "percentOfStandingTime": 2.93
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 536.17,
+              "meanSecondsPerInitialSurvivor": 225.5,
+              "percentOfStandingTime": 46.72
+            },
+            "quest-working": {
+              "meanPersonSeconds": 54.25,
+              "meanSecondsPerInitialSurvivor": 22.69,
+              "percentOfStandingTime": 4.73
+            },
+            "stationary": {
+              "meanPersonSeconds": 118.66,
+              "meanSecondsPerInitialSurvivor": 38,
+              "percentOfStandingTime": 10.34
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.42,
+              "meanSecondsPerInitialSurvivor": 0.16,
+              "percentOfStandingTime": 0.04
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 301.37,
+              "meanSecondsPerInitialSurvivor": 124.52,
+              "percentOfStandingTime": 26.26
+            },
+            "travel-support": {
+              "meanPersonSeconds": 36.13,
+              "meanSecondsPerInitialSurvivor": 11.35,
+              "percentOfStandingTime": 3.15
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 58.42,
+              "meanSecondsPerInitialSurvivor": 21.21,
+              "percentOfStandingTime": 5.09
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 1.75,
+              "meanSecondsPerInitialSurvivor": 0.76,
+              "percentOfStandingTime": 0.15
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 111.09,
+              "meanSecondsPerInitialSurvivor": 35.31,
+              "percentOfStandingTime": 9.68
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 4.83,
+              "meanSecondsPerInitialSurvivor": 1.54,
+              "percentOfStandingTime": 0.42
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0.99,
+              "meanSecondsPerInitialSurvivor": 0.39,
+              "percentOfStandingTime": 0.09
+            }
+          }
+        },
+        "escape-phase": {
+          "rounds": 147,
+          "roundsWithStandingInPhase": 147,
+          "meanStandingPersonSeconds": 133.11,
+          "meanUnassignedPersonSeconds": 19.64,
+          "meanIdleNoTaskPersonSeconds": 12.89,
+          "meanIdleSecondsPerInitialSurvivor": 3.69,
+          "pooledIdleSecondsPerInitialSurvivor": 4.92,
+          "meanIdleSecondsPerInitialSurvivorIfPhaseReached": 3.69,
+          "hospitalMeanIdlePercent": 3.66,
+          "exactMeanRoundIdlePercent": 3.66,
+          "pooledIdlePercent": 9.68,
+          "meanRouteReadyBeforeGatePersonSeconds": 24.74,
+          "meanCategoryBalanceError": 0,
+          "meanStationaryBalanceError": 0,
+          "categories": {
+            "defending": {
+              "meanPersonSeconds": 0.27,
+              "meanSecondsPerInitialSurvivor": 0.1,
+              "percentOfStandingTime": 0.2
+            },
+            "hiding": {
+              "meanPersonSeconds": 0.71,
+              "meanSecondsPerInitialSurvivor": 0.29,
+              "percentOfStandingTime": 0.53
+            },
+            "quest-occupied": {
+              "meanPersonSeconds": 65,
+              "meanSecondsPerInitialSurvivor": 27.76,
+              "percentOfStandingTime": 48.83
+            },
+            "quest-working": {
+              "meanPersonSeconds": 7.64,
+              "meanSecondsPerInitialSurvivor": 3.3,
+              "percentOfStandingTime": 5.74
+            },
+            "stationary": {
+              "meanPersonSeconds": 12.67,
+              "meanSecondsPerInitialSurvivor": 3.6,
+              "percentOfStandingTime": 9.52
+            },
+            "support-host-action": {
+              "meanPersonSeconds": 0.01,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            },
+            "travel-objective": {
+              "meanPersonSeconds": 40.25,
+              "meanSecondsPerInitialSurvivor": 15.86,
+              "percentOfStandingTime": 30.24
+            },
+            "travel-support": {
+              "meanPersonSeconds": 1.25,
+              "meanSecondsPerInitialSurvivor": 0.41,
+              "percentOfStandingTime": 0.94
+            },
+            "travel-unassigned": {
+              "meanPersonSeconds": 5.32,
+              "meanSecondsPerInitialSurvivor": 1.77,
+              "percentOfStandingTime": 4
+            }
+          },
+          "stationaryReasons": {
+            "assigned-stalled": {
+              "meanPersonSeconds": 0.04,
+              "meanSecondsPerInitialSurvivor": 0.02,
+              "percentOfStandingTime": 0.03
+            },
+            "gate-only": {
+              "meanPersonSeconds": 1.55,
+              "meanSecondsPerInitialSurvivor": 0.46,
+              "percentOfStandingTime": 1.17
+            },
+            "guard-watch": {
+              "meanPersonSeconds": 11.05,
+              "meanSecondsPerInitialSurvivor": 3.11,
+              "percentOfStandingTime": 8.3
+            },
+            "support-intent-no-effect": {
+              "meanPersonSeconds": 0.02,
+              "meanSecondsPerInitialSurvivor": 0.01,
+              "percentOfStandingTime": 0.02
+            },
+            "unassigned-ready-work": {
+              "meanPersonSeconds": 0.01,
+              "meanSecondsPerInitialSurvivor": 0,
+              "percentOfStandingTime": 0.01
+            }
+          }
+        }
+      }
+    }
+  }
+}

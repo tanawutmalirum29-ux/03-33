@@ -1,0 +1,639 @@
+{
+  "usedJSHeapBytes": 35100000,
+  "environment": "Chromium headless SwiftShader, 384×216",
+  "note": "CPU submission time is not FPS; usedJSHeapBytes is a browser-only estimate, not process RAM or mobile memory. Camera placement is a visual inspection fixture, not a complete playthrough.",
+  "complete": true,
+  "errors": [],
+  "frames": [
+    {
+      "key": "301-bath",
+      "label": "301 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": -11.9,
+        "z": -10.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": -10.54,
+        "z": -11.025
+      },
+      "draw": 54,
+      "tri": 127176,
+      "submitMs": 1742.2000000001863,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "302-bath",
+      "label": "302 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": -11.9,
+        "z": -6.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": -10.54,
+        "z": -7.025
+      },
+      "draw": 58,
+      "tri": 128256,
+      "submitMs": 37.60000000009313,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "303-bath",
+      "label": "303 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": -11.9,
+        "z": -2.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": -10.54,
+        "z": -3.025
+      },
+      "draw": 64,
+      "tri": 129350,
+      "submitMs": 39.39999999990687,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "304-bath",
+      "label": "304 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": -11.9,
+        "z": 1.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": -10.54,
+        "z": 0.975
+      },
+      "draw": 64,
+      "tri": 129350,
+      "submitMs": 11,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "305-bath",
+      "label": "305 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": -11.9,
+        "z": 5.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": -10.54,
+        "z": 4.975
+      },
+      "draw": 64,
+      "tri": 129350,
+      "submitMs": 5.7000000001862645,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "306-bath",
+      "label": "306 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": -11.9,
+        "z": 9.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": -10.54,
+        "z": 8.975
+      },
+      "draw": 65,
+      "tri": 129362,
+      "submitMs": 30.800000000279397,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "307-bath",
+      "label": "307 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": 11.9,
+        "z": -10.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": 10.54,
+        "z": -11.025
+      },
+      "draw": 56,
+      "tri": 127190,
+      "submitMs": 10.899999999906868,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "308-bath",
+      "label": "308 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": 11.9,
+        "z": -6.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": 10.54,
+        "z": -7.025
+      },
+      "draw": 60,
+      "tri": 127994,
+      "submitMs": 11.399999999906868,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "309-bath",
+      "label": "309 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": 11.9,
+        "z": -2.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": 10.54,
+        "z": -3.025
+      },
+      "draw": 64,
+      "tri": 129074,
+      "submitMs": 10.100000000093132,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "310-bath",
+      "label": "310 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": 11.9,
+        "z": 1.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": 10.54,
+        "z": 0.975
+      },
+      "draw": 64,
+      "tri": 129074,
+      "submitMs": 9.100000000093132,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "311-bath",
+      "label": "311 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": 11.9,
+        "z": 5.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": 10.54,
+        "z": 4.975
+      },
+      "draw": 64,
+      "tri": 129074,
+      "submitMs": 7.600000000093132,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "312-bath",
+      "label": "312 ห้องน้ำ",
+      "floor": 3,
+      "kind": "bath",
+      "lens": {
+        "x": 11.9,
+        "z": 9.5,
+        "floor": 3
+      },
+      "aim": {
+        "x": 10.54,
+        "z": 8.975
+      },
+      "draw": 65,
+      "tri": 129086,
+      "submitMs": 7.400000000372529,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "f3-west",
+      "label": "f3-west",
+      "floor": 3,
+      "kind": "overview",
+      "lens": {
+        "x": -8,
+        "z": 8,
+        "floor": 3
+      },
+      "aim": {
+        "x": -8,
+        "z": 5
+      },
+      "draw": 106,
+      "tri": 200336,
+      "submitMs": 40.10000000009313,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "f3-east",
+      "label": "f3-east",
+      "floor": 3,
+      "kind": "overview",
+      "lens": {
+        "x": 8,
+        "z": -8,
+        "floor": 3
+      },
+      "aim": {
+        "x": 8,
+        "z": -5
+      },
+      "draw": 101,
+      "tri": 199504,
+      "submitMs": 12.700000000186265,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "พิธีกรรม",
+      "label": "พิธีกรรม • พิธีกรรม",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -11,
+        "z": -12.86,
+        "floor": 3
+      },
+      "aim": {
+        "x": -12.5,
+        "z": -15.16
+      },
+      "draw": 40,
+      "tri": 124078,
+      "submitMs": 3.599999999627471,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "พื้นที่ไฟไหม้",
+      "label": "พื้นที่ไฟไหม้ • พื้นที่ไฟไหม้",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -11,
+        "z": 12.86,
+        "floor": 3
+      },
+      "aim": {
+        "x": -12.5,
+        "z": 15.16
+      },
+      "draw": 38,
+      "tri": 120004,
+      "submitMs": 8.899999999906868,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "เก็บหลักฐาน",
+      "label": "เก็บหลักฐาน • เก็บหลักฐาน",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 11,
+        "z": -12.86,
+        "floor": 3
+      },
+      "aim": {
+        "x": 12.5,
+        "z": -15.16
+      },
+      "draw": 42,
+      "tri": 124092,
+      "submitMs": 3.5,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "ทางขึ้นดาดฟ้า",
+      "label": "ทางขึ้นดาดฟ้า • ทางขึ้นดาดฟ้า",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 11,
+        "z": 12.86,
+        "floor": 3
+      },
+      "aim": {
+        "x": 12.5,
+        "z": 15.16
+      },
+      "draw": 34,
+      "tri": 119428,
+      "submitMs": 16.799999999813735,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "301",
+      "label": "301 • ห้องไหม้",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -12.8,
+        "z": -9.62,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.015,
+        "z": -10.7425
+      },
+      "draw": 41,
+      "tri": 124174,
+      "submitMs": 3.599999999627471,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "302",
+      "label": "302 • นาฬิกาหยุด",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -12.8,
+        "z": -5.62,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.015,
+        "z": -5.274
+      },
+      "draw": 44,
+      "tri": 124200,
+      "submitMs": 2.7999999998137355,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "303",
+      "label": "303 • สายเรียกเข้า",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -12.8,
+        "z": -1.62,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.015,
+        "z": -2.7425
+      },
+      "draw": 43,
+      "tri": 124188,
+      "submitMs": 6.800000000279397,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "304",
+      "label": "304 • ผนังแตก",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -12.8,
+        "z": 2.38,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.015,
+        "z": 1.2574999999999998
+      },
+      "draw": 45,
+      "tri": 124212,
+      "submitMs": 8.899999999906868,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "305",
+      "label": "305 • คนหาย",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -12.8,
+        "z": 6.38,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.015,
+        "z": 6.7425
+      },
+      "draw": 43,
+      "tri": 124188,
+      "submitMs": 8.200000000186265,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "306",
+      "label": "306 • ประตูลั่น",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": -12.8,
+        "z": 10.38,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.015,
+        "z": 9.2575
+      },
+      "draw": 51,
+      "tri": 125306,
+      "submitMs": 15.599999999627471,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "307",
+      "label": "307 • ผ้าคลุม",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 12.8,
+        "z": -9.62,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.015,
+        "z": -9.274
+      },
+      "draw": 42,
+      "tri": 124462,
+      "submitMs": 5.900000000372529,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "308",
+      "label": "308 • กระดิ่ง",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 12.8,
+        "z": -5.62,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.015,
+        "z": -5.274
+      },
+      "draw": 41,
+      "tri": 124174,
+      "submitMs": 4,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "309",
+      "label": "309 • ต้นเพลิง",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 12.8,
+        "z": -1.62,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.015,
+        "z": -2.7425
+      },
+      "draw": 42,
+      "tri": 124462,
+      "submitMs": 4.100000000093132,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "310",
+      "label": "310 • เครื่องบันทึก",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 12.8,
+        "z": 2.38,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.015,
+        "z": 1.2574999999999998
+      },
+      "draw": 44,
+      "tri": 124476,
+      "submitMs": 19.899999999906868,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "311",
+      "label": "311 • เวรสุดท้าย",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 12.8,
+        "z": 6.38,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.015,
+        "z": 5.2575
+      },
+      "draw": 46,
+      "tri": 125016,
+      "submitMs": 3.5,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "312",
+      "label": "312 • เมย์",
+      "floor": 3,
+      "kind": "room",
+      "lens": {
+        "x": 12.8,
+        "z": 10.38,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.015,
+        "z": 9.2575
+      },
+      "draw": 50,
+      "tri": 125570,
+      "submitMs": 3.3999999999068677,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    }
+  ]
+}

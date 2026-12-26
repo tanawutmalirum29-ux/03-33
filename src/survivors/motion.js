@@ -9,7 +9,8 @@ const {sin,cos,PI}=Math;
 const downAxis=new T.Vector3(0,-1,0),shaft=new T.Vector3();
 const floorActions=new Set(["pickup","collect","fuse","key","drop","case"]);
 const readActions=new Set(["note","clue"]);
-const twoHanded=new Set(["panel","pump","water","camera","fax","radio","repair","rescue"]);
+const dormActions=new Set(["dormCable","dormTurn","dormArrange","dormScan"]);
+const twoHanded=new Set(["panel","pump","water","camera","fax","radio","repair","rescue","dormCable","dormTurn","dormArrange"]);
 
 function blend(r,state,dt){
   const m=r.motion??={weight:0,run:0,phase:0,heading:0,look:0};
@@ -36,6 +37,7 @@ function blend(r,state,dt){
   fade("reach",key?amount:0);
   fade("rescue",key==="rescue"?amount:0);
   fade("low",floorActions.has(key)?amount:0);
+  fade("work",dormActions.has(key)?amount:0);
   fade("read",readActions.has(key)?amount:0);
   fade("fall",key==="caught"?amount*(1-m.weight):0);
   fade("skill",state.skill?1:key==="skill"?amount:0);
@@ -68,9 +70,19 @@ function arms(r,m,t){
       if(a==="rescue"){target=-.49+.1*s*sin(t*6);bend=-.48;}
       if(a==="repair"||a==="panel")bend=-.56+s*.23*sin(t*9);
       if(a==="fax"||a==="radio")bend=s>0?-1.18:-.42;
+      // Dorm V2 host cues: cables/turning/arranging use both arms,
+      // scanning uses the right-side reaching pose. These offsets remain
+      // visual only and never block movement or the work input.
+      if(dormActions.has(a)){
+        const pulse=sin(progress*PI*2);
+        target=a==="dormCable"?-.96:a==="dormTurn"?-.83:-.71;
+        bend=-.50-.12*pulse*s;
+        if(a==="dormArrange"||a==="dormCable")target+=pulse*s*.11;
+        if(a==="dormTurn")twist+=pulse*.15;
+      }
       arm=lerp(arm,target,reach);
       elbow=lerp(elbow,bend,reach);
-      spread=lerp(spread,.055,reach);
+      spread=lerp(spread,dormActions.has(a)?(a==="dormArrange"?.24:.19):.055,reach);
       inward+=.21*reach;
     }
     if(job==="medic"){arm=lerp(arm,-1.03,skill);spread+=skill*.47;elbow-=.36*skill;}
@@ -148,11 +160,11 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   const m=blend(r,state,dt);
   gait(r,m,state,dt,t);
   const {job,spine,neck,head,hair}=r;
-  const {run,sneak,down,weight,look,hurt,fall,fear,read,low,rescue,skill,pitch}=m;
+  const {run,sneak,down,weight,look,hurt,fall,fear,read,low,rescue,skill,pitch,work}=m;
   const cycle=m.phase*2*PI;
   const breath=sin(t*(2.45+1.7*fear)+r.p.hips*18);
   const base=(job==="blind"?.113:job==="guard"?.036:.015);
-  const bend=base+.19*run+.32*sneak+.33*low+.35*rescue+.33*hurt+.22*fall
+  const bend=base+.19*run+.32*sneak+.33*low+.16*work+.35*rescue+.33*hurt+.22*fall
     +skill*(job==="guard"?.4:job==="runner"?.056*run:0)+.009*breath;
   spine.rotation.set(lerp(clamp(bend,-.12,.85),job==="medic"?1.64:job==="runner"?1.38:1.33,down),
     -.21*weight*cos(cycle)*cos(m.heading)+look*.46+.1*low,

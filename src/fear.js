@@ -1,3 +1,5 @@
+import { poweredAt, placeName } from "./dorm-plan.js";
+import { roomLightOn } from "./map-interactions.js";
 import { roomLightPool } from "./map-interactions.js";
 // Shared fear calculation for local presentation and host-authoritative
 // Fear-scent hearing. No movement, damage, quest or battery changes.
@@ -18,6 +20,7 @@ export const FEAR_RULES=Object.freeze({
   breathAt:.34, breathInterval:5, captionSeconds:1.65, maxShade:.20,
 });
 export function ambientPool(game,p){
+ if(game?.dorm&&p){const r=placeName(p);return poweredAt(game,p)&&!(p.floor===3&&game.dorm.done.includes("unlock"))?typeof r?.id==="number"?(roomLightOn(game,r.id)?.88:.1):.76:.04;}
  if(!p||![2,3].includes(p.floor)||!Number.isFinite(p.x)||!Number.isFinite(p.z)||onStair(p))return 0;
  const wing=Number(p.x>=7.1),localX=p.x-wing*14.2,lower=Number(p.floor===2);
  const crossing=Math.abs(p.z+9)>=10.6;

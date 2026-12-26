@@ -1,3 +1,6 @@
+import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
+import { buildDormScene } from "./dorm-scene.js";
+import { cameras } from "./dorm-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -12,6 +15,7 @@ import { orbitCamera } from "./spectator.js";
 import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
+import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
 import { makeHuman, poseHuman } from "./human-models.js";
 import { loadWardrobe } from "./survivors/textures.js";
 import { dollAtlas } from "./doll-atlas.js";
@@ -25,7 +29,7 @@ import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
 import { usableLight } from "./inventory.js";
-import { createVision } from "./vision.js";
+import { createVision,hunterRenderFar } from "./vision.js";
 import { buildStairwells } from "./stairwell.js";
 import { RISE, depth, height, onStair } from "./stairs.js";
 import * as T from "three";
@@ -82,6 +86,7 @@ export function createScene(canvas) {
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
   const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  u.dorm={value:new T.Vector3()};
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
@@ -117,6 +122,8 @@ export function createScene(canvas) {
     return obj;
   }
 
+  const classic=new T.Group();scene.add(classic);
+  let dormScene;
   const shell = new T.Group();
   const architecture = builder(shell, materials);
   // Printed labels and room plates receive scene light; they do not emit it.
@@ -148,7 +155,7 @@ export function createScene(canvas) {
     const level = new T.Group();
     level.position.y = number === 2 ? -RISE : 0;
     level.add(number === 2 ? shell.clone() : shell);
-    scene.add(level);
+    classic.add(level);
     const sections = wings.map((wing) => {
       const group = new T.Group();
       group.position.x = wing;
@@ -178,10 +185,21 @@ export function createScene(canvas) {
   }
   mirror.part(new T.PlaneGeometry(mw,mh),mx-.024,my,mz,mirrorMaterial,0xffffff,-PI/2);
   mirror.finish();
-  const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
+  const security = buildSecurity(classic, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
-  const gates = buildStairwells(scene, build, sign, glow);
-  function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null) {
+  const gates = buildStairwells(classic, build, sign, glow);
+  function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null, reduceDormEffects=false) {
+    classic.visible=!game?.dorm;
+    if(game?.dorm){
+      dormScene??=buildDormScene(scene,build,materials,sign,glow,u);
+      dormScene.root.visible=true;
+      dormScene.update(game,self,t,hunting,shot,reduceDormEffects);
+      u.dorm.value.set(1,game.dorm.power,Number(game.dorm.done.includes("unlock")));
+      drops(shot?null:game,self,t);
+      return;
+    }
+    u.dorm.value.set(0,0,0);
+    if(dormScene)dormScene.root.visible=false;
     const step = onStair(self), current = self?.floor || 3;
     const turn = step && depth(step,self) > 3.4;
     for (const [id, f] of floors) {
@@ -208,6 +226,7 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
+  const questCompletionMarkers=createQuestCompletionMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene);
   const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
   const decoyMeshes=Array.from({length:8},()=>{const m=new T.Mesh(decoyGeometry,decoyMaterial);m.visible=false;scene.add(m);return m;});
@@ -314,15 +333,19 @@ export function createScene(canvas) {
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
+    motes.visible=!game?.dorm;
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
+    const normalHunterView=!!game&&!game.result&&!shot&&me!=null&&game.ghost?.slot===me;
+    const far=normalHunterView?hunterRenderFar(game):52;
+    if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     u.storm.value=view.reduceHaunt?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();attackGuideVisual.hide();veilFX?.hide();
+    nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -332,6 +355,7 @@ export function createScene(canvas) {
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     if (shot) {
+      for(const mesh of decoyMeshes)mesh.visible=false;
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
       vision.update(null);
@@ -386,7 +410,7 @@ export function createScene(canvas) {
       motes.position.y=0;
       renderer.render(scene,camera);return true;
     }
-    const feed = !spectating && watching(player) && feeds[player.camera];
+    const feed = !spectating && watching(player) && (game.dorm?cameras:feeds)[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
@@ -404,7 +428,7 @@ export function createScene(canvas) {
         const lamp=localDim.lamps[i];uniform.value.set(lamp.x,localDim.z,lamp.dim,Number(localDim.floor===2));
       });
     }
-    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null,localDim);
+    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
@@ -416,13 +440,13 @@ export function createScene(canvas) {
       u.playerLook.value.set(lens3.direction.x,lens3.direction.y,lens3.direction.z);
     }
     vision.update(spectating ? null : self,echoes,third);
-    scene.background.setHex(hunting?0x080b0d:0x101d1e);
-    u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
+    scene.background.setHex(0x101d1e);
+    u.exposure.value = view.exposure * (feed ? 1.65 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const mask=game?.roomLights||0;u.roomMask.value.set(mask&4095,(mask>>>12)&4095);
-    for(const [i,m] of decoyMeshes.entries()){const d=game?.decoys?.[i];m.visible=!!d&&d.end.floor===self?.floor&&!feed;if(m.visible){const p=decoyPosition(d);m.position.set(p.x,height(p)+p.y,p.z);m.rotation.z=d.landed?Math.PI/2:d.time*10;}}
+    for(const [i,m] of decoyMeshes.entries()){const d=game?.decoys?.[i];m.visible=!!d&&d.end.floor===self?.floor&&!feed;if(m.visible){const p=decoyPosition(d);m.position.set(p.x,height(game?.dorm?{...p,v2:true}:p)+p.y,p.z);m.rotation.z=d.landed?Math.PI/2:d.time*10;}}
     const since = (time - view.effect?.at) / 1000;
     if (game && since >= 0 && since < 2.1) {
       const strength = Math.sin(PI * since / 2.1);
@@ -449,7 +473,7 @@ export function createScene(canvas) {
         aimWasOffset=true;
       }
     } else if (self) {
-      camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
+      camera.position.set(self.x, height(self) + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
@@ -584,13 +608,14 @@ export function createScene(canvas) {
     const glass=!hunting&&!spectating&&!feed&&!blind&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mirrorVisible(game,me);
     if(glass)mirrorMaterial.uniforms.mirrorPresence.value=glass.presence;
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
+    if(hunting&&!spectating&&game?.ghost.slot===me)questCompletionMarkers.update(game,self,camera);
     if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
-      // Hide distant halos so they cannot give away rooms beyond the cane.
+      // Respect the current viewer radius for ordinary halos.
       const sprites = [];
       const point = new T.Vector3();
       scene.traverseVisible((obj) => {
-        if (obj.isSprite && !(blind&&obj.userData.voiceCue) && obj.getWorldPosition(point).distanceTo(third?u.playerEye.value:camera.position) > 5.5) {
+        if (obj.isSprite && !(blind&&obj.userData.voiceCue) && obj.getWorldPosition(point).distanceTo(third?u.playerEye.value:camera.position) > (blind?5.5:HUNTER_VISUAL_RANGE)) {
           sprites.push(obj);
           obj.visible = false;
         }
@@ -647,7 +672,17 @@ export function createScene(canvas) {
     render(performance.now(), null, 0, { exposure: 1.05 });
     return portraits;
   }
-  return { resize, render, lobbyPortraits };
+  // Only the opt-in V2 QA overlay calls these. Count every renderer pass
+  // in that frame; restore the default auto-reset for ordinary rendering.
+  function profileStart(){renderer.info.autoReset=false;renderer.info.reset();}
+  function profileEnd(){
+    const {render:r,memory:m}=renderer.info;
+    const stats={calls:r.calls,triangles:r.triangles,geometries:m.geometries,textures:m.textures,
+      programs:renderer.info.programs?.length??null,width:canvas.width,height:canvas.height};
+    renderer.info.autoReset=true;
+    return stats;
+  }
+  return { resize, render, lobbyPortraits, profileStart, profileEnd };
 }
 
 // A cracked, elongated porcelain mask with black sockets and hooked fingers.

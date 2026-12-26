@@ -1,0 +1,4 @@
+{"mode": "short", "career": "runner", "timer": "12:33", "objective": "ฟิวส์ 0/2", "place": "ชั้น 3 · ปีก A", "perspective": "3", "ability": "#i-skill-runner", "pageErrors": []}
+{"mode": "short", "career": "medic", "timer": "12:33", "objective": "ฟิวส์ 0/2", "place": "ชั้น 3 · ปีก A", "perspective": "3", "ability": "#i-skill-medic", "pageErrors": []}
+{"mode": "short", "career": "blind", "timer": "12:33", "objective": "ฟิวส์ 0/2", "place": "ชั้น 3 · ปีก A", "perspective": "3", "ability": "#i-skill-blind", "pageErrors": []}
+{"mode": "short", "career": "guard", "timer": "12:33", "objective": "ฟิวส์ 0/2", "place": "ชั้น 3 · ปีก A", "perspective": "3", "ability": "#i-skill-guard", "pageErrors": []}

@@ -1,3 +1,4 @@
+import { plans, rooms, poweredAt } from "./dorm-plan.js";
 import { roomsOn, distance, sight, clear } from "./floor.js";
 import { circuit, powerLevel, cctvUnlocked, CCTV_ROOM } from "./power.js";
 import { onStair } from "./stairs.js";
@@ -9,6 +10,7 @@ const lightBit=n=>1<<(n>=300?n-301:n-201+12);
 const lampCircuit=r=>circuit(Math.round((-2-r.z)/7)+1,Math.floor(r.number/100),Number(!!r.wing));
 export function roomLightOn(game,n){
  if(!((game?.roomLights||0)&lightBit(n)))return false;
+ if(game.dorm)return poweredAt(game,rooms.get(n));
  const r=roomsOn(Math.floor(n/100)).find(r=>r.number===n);
  return !!r&&n!==CCTV_ROOM&&powerLevel(game)>=lampCircuit(r);
 }
@@ -19,6 +21,17 @@ export function roomLightPool(game,p){
 }
 export function roomLightAction(game,p){
  if(game?.roomLights===undefined||!p||p.eliminated||p.downed||p.hidden||p.camera!=null||Math.abs(p.pitch||0)>.7)return null;
+ if(game.dorm){
+   for(const d of plans[p.floor].doors){
+     const x=d.x+d.side*.24-p.x,z=d.z+.96-p.z,len=Math.hypot(x,z);
+     if(len>1.16||(p.x-d.x)*d.side<.1||-Math.sin(p.yaw)*x-Math.cos(p.yaw)*z<.82*len)continue;
+     const number=d.number;
+     if(!poweredAt(game,p))return {kind:"locked",text:"วงจรปีกนี้ยังไม่มีไฟ"};
+     const on=roomLightOn(game,number);
+     return {kind:"roomLight",number,verb:on?"ปิดไฟ":"เปิดไฟ",text:(on?"ปิดไฟห้อง ":"เปิดไฟห้อง ")+number};
+   }
+   return null;
+ }
  for(const r of roomsOn(p.floor)){
    if(r.number===CCTV_ROOM)continue;
    const at={x:r.wing+r.side*2.18,z:r.z+1.22,floor:p.floor},dx=at.x-p.x,dz=at.z-p.z,len=Math.hypot(dx,dz);
@@ -37,10 +50,10 @@ export function toggleRoomLight(game,p){
 export const decoyUsesLeft=p=>Math.max(0,DECOY.uses-(p.decoyUses||0));
 export function throwDecoy(game,p){
  if(!Array.isArray(game.decoys)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null||p.guardDash||!decoyUsesLeft(p)||onStair(p)||!Number.isFinite(p.yaw))return false;
- const start={x:p.x,z:p.z,floor:p.floor};
+ const start={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{v2:true}:{})};
  let end=start;
  for(let d=.15;d<=DECOY.range+1e-9;d+=.15){
-   const at={x:p.x-Math.sin(p.yaw)*d,z:p.z-Math.cos(p.yaw)*d,floor:p.floor};
+   const at={x:p.x-Math.sin(p.yaw)*d,z:p.z-Math.cos(p.yaw)*d,floor:p.floor,...(game.dorm?{v2:true}:{})};
    if(!sight(start,at,game)||!clear(at.x,at.z,at.floor,game.stage!=="search",cctvUnlocked(game),game)||onStair(at))break;
    end=at;
  }

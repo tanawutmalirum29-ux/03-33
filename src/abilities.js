@@ -41,7 +41,7 @@ export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2,use
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
 export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
 export function guardDashReady(game,p){
- return !!game?.ghost?.active&&!game.ghost.delay&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&[2,3].includes(p.floor)&&Number.isFinite(p.yaw);
+ return !!game?.ghost?.active&&!game.ghost.delay&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)&&Number.isFinite(p.yaw);
 }
 function guardTarget(game,p){
  const g=game.ghost;
@@ -68,7 +68,7 @@ export function tickGuardDash(game,p,dt){
  while(remaining>1e-9){
    const step=Math.min(.08,remaining),x=p.x-Math.sin(d.yaw)*step,z=p.z-Math.cos(d.yaw)*step;
    if(!clear(x,z,p.floor,game.stage!=="search",cctvUnlocked(game),game)){end(false);return true;}
-   const floor=p.floor;p.x=x;p.z=z;p.yaw=d.yaw;updateFloor(p);d.remaining-=step;remaining-=step;
+   const floor=p.floor,oldZ=p.z;p.x=x;p.z=z;p.yaw=d.yaw;updateFloor(p,oldZ);d.remaining-=step;remaining-=step;
    if(p.floor!==floor){end(false);return true;}
    if(hit()){end(true);return true;}
  }

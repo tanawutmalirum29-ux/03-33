@@ -1,9 +1,19 @@
+import { plans } from "./dorm-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
-import {ghostCanSee} from "./hearing.js";
+import {hunterVisible} from "./hearing.js";
 import * as T from "three";
 import { distance, together, walls, sight } from "./floor.js";
 import { ECHO, revealed, wave, blindClarity } from "./echo.js";
+
+function mapViewFar(parts){
+  const minX=Math.min(...parts.map(q=>q.x-q.w/2)),maxX=Math.max(...parts.map(q=>q.x+q.w/2));
+  const minZ=Math.min(...parts.map(q=>q.z-q.d/2)),maxZ=Math.max(...parts.map(q=>q.z+q.d/2));
+  return Math.max(52,Math.ceil(Math.hypot(maxX-minX,maxZ-minZ)+16));
+}
+const CLASSIC_VIEW_FAR=mapViewFar(walls);
+const V2_VIEW_FAR=mapViewFar(Object.values(plans).flatMap(p=>p.walls));
+export function hunterRenderFar(game){return game?.dorm?V2_VIEW_FAR:CLASSIC_VIEW_FAR;}
 
 // The projected edges stay behind the actor silhouettes, even through walls.
 export function createVision(scene, camera, u) {
@@ -11,6 +21,7 @@ export function createVision(scene, camera, u) {
   u.voiceFloors??={value:new T.Vector4()};
   u.time??={value:0};
   const group = new T.Group();
+  function outlineGeometry(walls){
   const points = [];
   for (const { x,z,w,d } of walls) {
     const corners = [[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
@@ -22,6 +33,9 @@ export function createVision(scene, camera, u) {
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  return geometry;
+  }
+  const geometry=outlineGeometry(walls),dormWires={};
   const wire = new T.LineSegments(geometry, new T.ShaderMaterial({
     uniforms: { pulse: u.pulse, voicePulses:u.voicePulses, voiceFloors:u.voiceFloors, viewerFloor:{value:0}, time:u.time }, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: `varying vec2 at;
@@ -140,15 +154,16 @@ export function createVision(scene, camera, u) {
     const scan=!blind&&self?.type?listenPulse(self):null;
     const pulse = (blind && wave(self, self))||scan;
     scanRing.visible=!!scan&&scan.radius>.1;
-    if(scanRing.visible){scanRing.position.set(scan.x,scan.floor===2?-3.74:.06,scan.z);scanRing.scale.setScalar(scan.radius);}
+    if(scanRing.visible){scanRing.position.set(scan.x,(scan.floor-3)*3.8+.06,scan.z);scanRing.scale.setScalar(scan.radius);}
     group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
-    wire.material.uniforms.viewerFloor.value=Number(self?.floor===2);
+    wire.geometry=self?.v2?(dormWires[self.floor]??=outlineGeometry(plans[self.floor].walls)):geometry;
+    wire.material.uniforms.viewerFloor.value=self?.v2?self.floor:Number(self?.floor===2);
     for(let i=0;i<4;i++){
       const v=blind?voices[i]:null;
       u.voicePulses.value[i].set(v?.x||0,v?.z||0,v?.radius||0,v?.strength||0);
-      u.voiceFloors.value.setComponent(i,Number(v?.floor===2));
+      u.voiceFloors.value.setComponent(i,self?.v2?(v?.floor||0):Number(v?.floor===2));
     }
-    group.position.y = self?.floor === 2 ? -3.8 : 0;
+    group.position.y = ((self?.floor||3)-3)*3.8;
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
     cane.visible = blind && !third && !self.hidden && self.camera == null;
@@ -163,7 +178,7 @@ export function createVision(scene, camera, u) {
     const outline = !!target && target !== self && revealed(game,self,target);
     const blind = self.job === "blind";
     if(self===game.ghost){
-      obj.visible=!ghost&&target!==self&&ghostCanSee(self,target,game);
+      obj.visible=!ghost&&target!==self&&hunterVisible(self,target,game);
       appearance(obj,obj.visible?ghostColor:null);
       return true;
     }

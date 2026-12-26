@@ -1,3 +1,4 @@
+import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { huntPressure } from "./investigation.js";
@@ -38,6 +39,10 @@ function routeMemory(game,point,kind){
 export function ghostCanSee(g,p,game){
   return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
 }
+export function hunterVisible(g,p,game){
+  return !!g&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
+    [g.x,g.z,p.x,p.z].every(Number.isFinite)&&distance(g,p)<=HUNTER_VISUAL_RANGE&&sight(g,p,game);
+}
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
   if(!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
@@ -57,7 +62,7 @@ export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={
   // Hidden people remain silent except for actual voice activity. The
   // wardrobe spirit/forced ejection never makes an automatic tracking clue.
   if(point.hidden&&kind!=="voice")return false;
-  const event={x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,level:volume,ttl:profile.ttl,duration:profile.ttl};
+  const event={...(game.dorm?{v2:true}:{}),x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,level:volume,ttl:profile.ttl,duration:profile.ttl};
   g.noiseSeq=event.id;
   g.noises=(g.noises||[]).filter(e=>e.ttl>0&&!(e.slot===slot&&e.kind===kind));
   g.noises.push(event);g.noises=g.noises.slice(-8);
@@ -71,7 +76,7 @@ export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={
     const freshness=grouped&&old?.budget>0 ? .55+.45*Math.max(0,old.ttl/old.budget) : 1;
     if(!old||old.slot===slot||score >= (old.score||0)*.8*freshness){
       const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,originalTtl[kind]));
-      g.trail={x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(grouped?{budget:ttl}:{})};
+      g.trail={...(game.dorm?{v2:true}:{}),x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(grouped?{budget:ttl}:{})};
       g.search=null;g.roam=null;g.roamRest=0;g.patrolScan=0;if(grouped)g.roamClock=0;
     }
   }

@@ -1,0 +1,775 @@
+{
+  "scenarios": 36,
+  "firstScenario": 0,
+  "lastScenario": 35,
+  "allHuntsStarted": true,
+  "rounds": 36,
+  "wins": 13,
+  "losses": 23,
+  "other": 0,
+  "winPercent": 36.11,
+  "earliestEscape": 562.08,
+  "meanFirstEscape": 612.16,
+  "meanRoundElapsed": 508.49,
+  "meanWinElapsed": 722.14,
+  "meanTaskCount": 22,
+  "catches": 153,
+  "gateViolations": 0,
+  "byHumanCount": {
+    "1": {
+      "rounds": 9,
+      "wins": 3,
+      "losses": 6,
+      "other": 0,
+      "winPercent": 33.33,
+      "earliestEscape": 567.28,
+      "meanFirstEscape": 578.91,
+      "meanRoundElapsed": 386.52,
+      "meanWinElapsed": 578.91,
+      "meanTaskCount": 11.33,
+      "catches": 13
+    },
+    "2": {
+      "rounds": 9,
+      "wins": 2,
+      "losses": 7,
+      "other": 0,
+      "winPercent": 22.22,
+      "earliestEscape": 565.28,
+      "meanFirstEscape": 574.24,
+      "meanRoundElapsed": 468.23,
+      "meanWinElapsed": 681.12,
+      "meanTaskCount": 18.78,
+      "catches": 33
+    },
+    "3": {
+      "rounds": 9,
+      "wins": 4,
+      "losses": 5,
+      "other": 0,
+      "winPercent": 44.44,
+      "earliestEscape": 579.04,
+      "meanFirstEscape": 642.8,
+      "meanRoundElapsed": 629.46,
+      "meanWinElapsed": 904.34,
+      "meanTaskCount": 24.89,
+      "catches": 45
+    },
+    "4": {
+      "rounds": 9,
+      "wins": 4,
+      "losses": 5,
+      "other": 0,
+      "winPercent": 44.44,
+      "earliestEscape": 562.08,
+      "meanFirstEscape": 625.42,
+      "meanRoundElapsed": 549.74,
+      "meanWinElapsed": 667.86,
+      "meanTaskCount": 33,
+      "catches": 62
+    }
+  },
+  "byDifficulty": {
+    "easy": {
+      "rounds": 12,
+      "wins": 7,
+      "losses": 5,
+      "other": 0,
+      "winPercent": 58.33,
+      "earliestEscape": 562.08,
+      "meanFirstEscape": 597.61,
+      "meanRoundElapsed": 630.46,
+      "meanWinElapsed": 801.85,
+      "meanTaskCount": 24.25,
+      "catches": 41
+    },
+    "hard": {
+      "rounds": 12,
+      "wins": 3,
+      "losses": 9,
+      "other": 0,
+      "winPercent": 25,
+      "earliestEscape": 568.08,
+      "meanFirstEscape": 582.75,
+      "meanRoundElapsed": 423.51,
+      "meanWinElapsed": 582.75,
+      "meanTaskCount": 19.42,
+      "catches": 56
+    },
+    "normal": {
+      "rounds": 12,
+      "wins": 3,
+      "losses": 9,
+      "other": 0,
+      "winPercent": 25,
+      "earliestEscape": 565.28,
+      "meanFirstEscape": 675.52,
+      "meanRoundElapsed": 471.49,
+      "meanWinElapsed": 675.52,
+      "meanTaskCount": 22.33,
+      "catches": 56
+    }
+  },
+  "byGhost": {
+    "blackout": {
+      "rounds": 12,
+      "wins": 4,
+      "losses": 8,
+      "other": 0,
+      "winPercent": 33.33,
+      "earliestEscape": 562.08,
+      "meanFirstEscape": 573.1,
+      "meanRoundElapsed": 509.78,
+      "meanWinElapsed": 761.38,
+      "meanTaskCount": 21.42,
+      "catches": 49
+    },
+    "doll": {
+      "rounds": 12,
+      "wins": 3,
+      "losses": 9,
+      "other": 0,
+      "winPercent": 25,
+      "earliestEscape": 565.28,
+      "meanFirstEscape": 590.88,
+      "meanRoundElapsed": 457.97,
+      "meanWinElapsed": 787.25,
+      "meanTaskCount": 19.83,
+      "catches": 53
+    },
+    "warden": {
+      "rounds": 12,
+      "wins": 6,
+      "losses": 6,
+      "other": 0,
+      "winPercent": 50,
+      "earliestEscape": 567.28,
+      "meanFirstEscape": 648.84,
+      "meanRoundElapsed": 557.71,
+      "meanWinElapsed": 663.41,
+      "meanTaskCount": 24.75,
+      "catches": 51
+    }
+  },
+  "byScenarioGroup": {
+    "1/blackout/easy": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 321.36,
+      "meanWinElapsed": null,
+      "meanTaskCount": 9,
+      "catches": 2
+    },
+    "1/blackout/hard": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 568.08,
+      "meanFirstEscape": 568.08,
+      "meanRoundElapsed": 568.08,
+      "meanWinElapsed": 568.08,
+      "meanTaskCount": 18,
+      "catches": 0
+    },
+    "1/blackout/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 342.72,
+      "meanWinElapsed": null,
+      "meanTaskCount": 11,
+      "catches": 2
+    },
+    "1/doll/easy": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 274.8,
+      "meanWinElapsed": null,
+      "meanTaskCount": 7,
+      "catches": 2
+    },
+    "1/doll/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 260,
+      "meanWinElapsed": null,
+      "meanTaskCount": 7,
+      "catches": 2
+    },
+    "1/doll/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 271.52,
+      "meanWinElapsed": null,
+      "meanTaskCount": 7,
+      "catches": 2
+    },
+    "1/warden/easy": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 567.28,
+      "meanFirstEscape": 567.28,
+      "meanRoundElapsed": 567.28,
+      "meanWinElapsed": 567.28,
+      "meanTaskCount": 18,
+      "catches": 0
+    },
+    "1/warden/hard": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 601.36,
+      "meanFirstEscape": 601.36,
+      "meanRoundElapsed": 601.36,
+      "meanWinElapsed": 601.36,
+      "meanTaskCount": 18,
+      "catches": 1
+    },
+    "1/warden/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 271.52,
+      "meanWinElapsed": null,
+      "meanTaskCount": 7,
+      "catches": 2
+    },
+    "2/blackout/easy": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 583.2,
+      "meanFirstEscape": 583.2,
+      "meanRoundElapsed": 796.96,
+      "meanWinElapsed": 796.96,
+      "meanTaskCount": 24,
+      "catches": 2
+    },
+    "2/blackout/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 225.36,
+      "meanWinElapsed": null,
+      "meanTaskCount": 9,
+      "catches": 4
+    },
+    "2/blackout/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 347.28,
+      "meanWinElapsed": null,
+      "meanTaskCount": 15,
+      "catches": 4
+    },
+    "2/doll/easy": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 528.48,
+      "meanWinElapsed": null,
+      "meanTaskCount": 20,
+      "catches": 5
+    },
+    "2/doll/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 311.36,
+      "meanWinElapsed": null,
+      "meanTaskCount": 13,
+      "catches": 4
+    },
+    "2/doll/normal": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 565.28,
+      "meanFirstEscape": 565.28,
+      "meanRoundElapsed": 565.28,
+      "meanWinElapsed": 565.28,
+      "meanTaskCount": 24,
+      "catches": 2
+    },
+    "2/warden/easy": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 362.32,
+      "meanWinElapsed": null,
+      "meanTaskCount": 18,
+      "catches": 4
+    },
+    "2/warden/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 503.12,
+      "meanWinElapsed": null,
+      "meanTaskCount": 22,
+      "catches": 4
+    },
+    "2/warden/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 573.92,
+      "meanWinElapsed": null,
+      "meanTaskCount": 24,
+      "catches": 4
+    },
+    "3/blackout/easy": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 579.04,
+      "meanFirstEscape": 579.04,
+      "meanRoundElapsed": 1059.04,
+      "meanWinElapsed": 1059.04,
+      "meanTaskCount": 30,
+      "catches": 3
+    },
+    "3/blackout/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 256.8,
+      "meanWinElapsed": null,
+      "meanTaskCount": 14,
+      "catches": 6
+    },
+    "3/blackout/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 517.52,
+      "meanWinElapsed": null,
+      "meanTaskCount": 25,
+      "catches": 6
+    },
+    "3/doll/easy": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 580.32,
+      "meanFirstEscape": 580.32,
+      "meanRoundElapsed": 1059.04,
+      "meanWinElapsed": 1059.04,
+      "meanTaskCount": 30,
+      "catches": 3
+    },
+    "3/doll/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 296.8,
+      "meanWinElapsed": null,
+      "meanTaskCount": 16,
+      "catches": 6
+    },
+    "3/doll/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 441.04,
+      "meanWinElapsed": null,
+      "meanTaskCount": 24,
+      "catches": 6
+    },
+    "3/warden/easy": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 684.32,
+      "meanFirstEscape": 684.32,
+      "meanRoundElapsed": 771.76,
+      "meanWinElapsed": 771.76,
+      "meanTaskCount": 30,
+      "catches": 4
+    },
+    "3/warden/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 535.6,
+      "meanWinElapsed": null,
+      "meanTaskCount": 25,
+      "catches": 6
+    },
+    "3/warden/normal": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 727.52,
+      "meanFirstEscape": 727.52,
+      "meanRoundElapsed": 727.52,
+      "meanWinElapsed": 727.52,
+      "meanTaskCount": 30,
+      "catches": 5
+    },
+    "4/blackout/easy": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 562.08,
+      "meanFirstEscape": 562.08,
+      "meanRoundElapsed": 621.44,
+      "meanWinElapsed": 621.44,
+      "meanTaskCount": 37,
+      "catches": 4
+    },
+    "4/blackout/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 660.4,
+      "meanWinElapsed": null,
+      "meanTaskCount": 33,
+      "catches": 8
+    },
+    "4/blackout/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 400.4,
+      "meanWinElapsed": null,
+      "meanTaskCount": 32,
+      "catches": 8
+    },
+    "4/doll/easy": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 627.04,
+      "meanFirstEscape": 627.04,
+      "meanRoundElapsed": 737.44,
+      "meanWinElapsed": 737.44,
+      "meanTaskCount": 37,
+      "catches": 4
+    },
+    "4/doll/hard": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 284.48,
+      "meanWinElapsed": null,
+      "meanTaskCount": 21,
+      "catches": 8
+    },
+    "4/doll/normal": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 465.36,
+      "meanWinElapsed": null,
+      "meanTaskCount": 32,
+      "catches": 9
+    },
+    "4/warden/easy": {
+      "rounds": 1,
+      "wins": 0,
+      "losses": 1,
+      "other": 0,
+      "winPercent": 0,
+      "earliestEscape": null,
+      "meanFirstEscape": null,
+      "meanRoundElapsed": 465.6,
+      "meanWinElapsed": null,
+      "meanTaskCount": 31,
+      "catches": 8
+    },
+    "4/warden/hard": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 578.8,
+      "meanFirstEscape": 578.8,
+      "meanRoundElapsed": 578.8,
+      "meanWinElapsed": 578.8,
+      "meanTaskCount": 37,
+      "catches": 7
+    },
+    "4/warden/normal": {
+      "rounds": 1,
+      "wins": 1,
+      "losses": 0,
+      "other": 0,
+      "winPercent": 100,
+      "earliestEscape": 733.76,
+      "meanFirstEscape": 733.76,
+      "meanRoundElapsed": 733.76,
+      "meanWinElapsed": 733.76,
+      "meanTaskCount": 37,
+      "catches": 6
+    }
+  },
+  "firstRoutes": {
+    "front": 13
+  },
+  "individualRoutes": {
+    "front": 19
+  },
+  "completedFinalAttempts": {
+    "audit1": {
+      "n": 27,
+      "meanSeconds": 18.23
+    },
+    "audit10": {
+      "n": 18,
+      "meanSeconds": 17.41
+    },
+    "audit11": {
+      "n": 18,
+      "meanSeconds": 20.17
+    },
+    "audit12": {
+      "n": 14,
+      "meanSeconds": 25.39
+    },
+    "audit13": {
+      "n": 9,
+      "meanSeconds": 19.55
+    },
+    "audit14": {
+      "n": 9,
+      "meanSeconds": 21.76
+    },
+    "audit15": {
+      "n": 8,
+      "meanSeconds": 27.61
+    },
+    "audit16": {
+      "n": 8,
+      "meanSeconds": 27.95
+    },
+    "audit17": {
+      "n": 9,
+      "meanSeconds": 19.13
+    },
+    "audit18": {
+      "n": 9,
+      "meanSeconds": 23.83
+    },
+    "audit2": {
+      "n": 26,
+      "meanSeconds": 24.83
+    },
+    "audit3": {
+      "n": 22,
+      "meanSeconds": 22.8
+    },
+    "audit4": {
+      "n": 26,
+      "meanSeconds": 18.01
+    },
+    "audit5": {
+      "n": 26,
+      "meanSeconds": 26.15
+    },
+    "audit6": {
+      "n": 27,
+      "meanSeconds": 21.33
+    },
+    "audit7": {
+      "n": 16,
+      "meanSeconds": 23.31
+    },
+    "audit8": {
+      "n": 17,
+      "meanSeconds": 15.94
+    },
+    "audit9": {
+      "n": 15,
+      "meanSeconds": 19.8
+    },
+    "bell1": {
+      "n": 26,
+      "meanSeconds": 15.68
+    },
+    "bell2": {
+      "n": 26,
+      "meanSeconds": 17.9
+    },
+    "bell3": {
+      "n": 25,
+      "meanSeconds": 19.6
+    },
+    "breaker": {
+      "n": 108,
+      "meanSeconds": 26.01
+    },
+    "extra": {
+      "n": 36,
+      "meanSeconds": 19.61
+    },
+    "footage": {
+      "n": 36,
+      "meanSeconds": 23.02
+    },
+    "front": {
+      "n": 14,
+      "meanSeconds": 26.31
+    },
+    "frontKey": {
+      "n": 14,
+      "meanSeconds": 20.51
+    },
+    "photo": {
+      "n": 28,
+      "meanSeconds": 26.81
+    },
+    "report": {
+      "n": 15,
+      "meanSeconds": 17.4
+    },
+    "roll": {
+      "n": 36,
+      "meanSeconds": 14.08
+    },
+    "roofRelay": {
+      "n": 20,
+      "meanSeconds": 22.07
+    },
+    "safe": {
+      "n": 22,
+      "meanSeconds": 24.32
+    },
+    "spare": {
+      "n": 10,
+      "meanSeconds": 18.78
+    },
+    "tape": {
+      "n": 18,
+      "meanSeconds": 22.94
+    },
+    "tools": {
+      "n": 35,
+      "meanSeconds": 20.18
+    },
+    "unlock": {
+      "n": 19,
+      "meanSeconds": 20.04
+    }
+  },
+  "minGhostTravelMeters": 778,
+  "minSurvivorTravelMeters": 308,
+  "averageCaseWallSeconds": 10.26
+}

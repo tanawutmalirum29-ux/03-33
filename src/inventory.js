@@ -58,7 +58,7 @@ function placeDrop(game, player) {
   const { x, z, floor, yaw } = player;
   for (const r of [1.15, 0.64]) {
     for (const angle of [0, 0.53, -0.53, 1.1, -1.1, 1.65, -1.65, 2.3, -2.3, Math.PI]) {
-      const point = { x, z, floor };
+      const point = { x, z, floor,...(player.v2?{v2:true}:{}) };
       const dx = -Math.sin(yaw + angle) * r / 6, dz = -Math.cos(yaw + angle) * r / 6;
       let valid = true;
       for (let i = 0; i < 6; i++) {
@@ -68,12 +68,12 @@ function placeDrop(game, player) {
           valid = false;
           break;
         }
-        updateFloor(point);
+        updateFloor(point,point.z-dz);
       }
       if (valid && sight(player, point, game) && game.drops.every((d) => distance(d, point) > 0.44)) return point;
     }
   }
-  return { x, z, floor };
+  return { x, z, floor,...(player.v2?{v2:true}:{}) };
 }
 
 export function dropItem(game, player, id) {

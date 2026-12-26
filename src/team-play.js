@@ -103,7 +103,10 @@ function ping(game,team,owner,msg) {
   const p={x:msg.x??player.x,z:msg.z??player.z,floor:msg.floor??player.floor};
   // Map coordinates are not movement authority. Clamp accepted positions to
   // the actual building; room interiors may legitimately contain furniture.
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
+  if(game.dorm){
+    if(![1,2,3,4].includes(p.floor)||![p.x,p.z].every(Number.isFinite)||Math.abs(p.x)>30||Math.abs(p.z)>24)return bad("invalid-point");
+    p.v2=true;
+  }else if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
       p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5) return bad("invalid-point");
   const marker={owner,kind:msg.kind,...p,room:locationLabel(p),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
   team.pings[owner]=marker;team.lastPing[owner]=team.time;

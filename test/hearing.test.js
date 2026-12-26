@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
-import {actionNoise,ageNoise,emitNoise,ghostCanSee,heardDirections,noiseLevel,soundIndicators,directionFor} from "../src/hearing.js";
+import {actionNoise,ageNoise,emitNoise,ghostCanSee,hunterVisible,heardDirections,noiseLevel,soundIndicators,directionFor} from "../src/hearing.js";
 import {clear,distance} from "../src/floor.js";
 import {pursue} from "../src/hunt.js";
 import {botSpeed,botChaseSpeed,patrolInterval,GHOST_SPRINT} from "../src/hunt-tuning.js";
@@ -10,7 +10,7 @@ import {gameSoundCues,audioSnapshot} from "../src/audio.js";
 const idle={yaw:0,pitch:0,light:false,forward:0,right:0,run:false};
 const tick=.025;
 function world(ghostSlot=null){const g=newGame(ghostSlot===null?[0]:[0,1,2],{ghostSlot});Object.assign(g.ghost,{active:true,x:0,z:-4,floor:3,roamSeed:77});Object.assign(g.players[0],{x:0,z:-9.5,floor:3,light:false});return g;}
-test("same 5.4 metre sight for human and bot ghosts, no seeing through walls/floors",()=>{
+test("same 5.4 metre gameplay sensing for human and bot ghosts, no seeing through walls/floors",()=>{
   for(const slot of [null,1]){const g=world(slot),p=g.players[0],ghost=g.ghost;
     assert(!ghostCanSee(ghost,p,g));p.z=-9.39;assert(ghostCanSee(ghost,p,g));p.z=-9.41;assert(!ghostCanSee(ghost,p,g));
     p.x=2.7;p.z=-4;assert(!ghostCanSee(ghost,p,g));p.x=0;p.floor=2;assert(!ghostCanSee(ghost,p,g));
@@ -55,9 +55,11 @@ test("quiet roaming is independent of survivor floor and position, changes route
   }
   assert(seen.size>=2);
 });
-test("remote ghost gets no exact location for distant people or acoustic cues, and no fake location from hiding",()=>{
+test("remote ghost sees unobstructed distant people, never acoustic or hidden locations",()=>{
   const g=world(1);g.players[0].name="secret";g.players[2].hidden=301;
   assert(emitNoise(g,g.players[0],"run",{slot:"0"}));
+  assert.equal(stateFor(g,1).players[0].z,-9.5);
+  g.players[0].x=2.7;g.players[0].z=-4;
   const snapshot=stateFor(g,1);assert.deepEqual(snapshot.players[0],{obscured:true});assert.deepEqual(snapshot.players[2],{hidden:true});
   const cue=snapshot.ghost.noises[0];assert(!("x" in cue)&&!("z" in cue)&&!("slot" in cue));
   assert.equal(typeof cue.bearing,"number");
@@ -69,7 +71,7 @@ test("remote ghost gets no exact location for distant people or acoustic cues, a
   assert.deepEqual(stateFor(g,0).players,g.players);
   assert.equal(stateFor(g,1).team,null);
   assert(stateFor(g,0).team);
-  g.players[0].z=-5;assert.equal(stateFor(g,1).players[0].z,-5);
+  g.players[0].x=0;g.players[0].z=-5;assert.equal(stateFor(g,1).players[0].z,-5);
 });
 test("ghost receives no omniscient global action sounds; same-role skill and ward feedback remain",()=>{
   const game=world(1),ghost=game.ghost,prev=audioSnapshot(game,ghost,{ghost:true});
@@ -209,4 +211,28 @@ test("same-sector sound uses strongest real cue, not loudness for hue; separated
  arrows=soundIndicators(h,0);assert.equal(arrows.length,2);
  assert(arrows.some(a=>a.kind==="walk"&&a.hue>100));
  assert(arrows.some(a=>a.kind==="bell"&&a.hue<40));
+});
+
+test("visual LOS extends beyond gameplay sensing, preserving privacy",()=>{
+  for(const kind of ["warden","doll","blackout"]){const g=world(1),p=g.players[0];g.ghost.type=kind;
+    p.z=-18;assert(hunterVisible(g.ghost,p,g));assert(!ghostCanSee(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].z,-18);
+    p.hidden=1;assert(!hunterVisible(g.ghost,p,g));p.hidden=0;p.eliminated=true;assert(!hunterVisible(g.ghost,p,g));p.eliminated=false;
+    p.x=2.7;p.z=-4;assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
+    p.x=0;p.floor=2;assert(!hunterVisible(g.ghost,p,g));
+  }
+});
+
+test("Dorm V2 hunter sees the 40m clear north corridor, not through intervening room walls",()=>{
+ const g=newGame([0,1],{ghostSlot:1,dormV2:true}),p=g.players[0];
+ Object.assign(g.ghost,{x:-20,z:-14,floor:3});Object.assign(p,{x:20,z:-14,floor:3});
+ assert(hunterVisible(g.ghost,p,g));assert(!ghostCanSee(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].x,20);
+ g.ghost.z=0;p.z=0;assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
+});
+
+
+test("Dorm V2 clear exterior player hunter visibility has precise 50m boundary",()=>{
+ const g=newGame([0,1],{ghostSlot:1,dormV2:true}),p=g.players[0];
+ Object.assign(g.ghost,{x:-26,z:-20,floor:1});Object.assign(p,{x:23,z:-20,floor:1});
+ assert(hunterVisible(g.ghost,p,g));p.x=24;assert(hunterVisible(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].x,24);
+ p.x=24.01;assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
 });

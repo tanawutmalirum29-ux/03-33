@@ -1,0 +1,1962 @@
+{
+  "scenarios": 144,
+  "policies": [
+    "natural",
+    "front",
+    "rear",
+    "fire"
+  ],
+  "preReportSignatureMismatches": [],
+  "byPolicy": {
+    "natural": {
+      "overall": {
+        "rounds": 36,
+        "wins": 14,
+        "losses": 22,
+        "caps": 0,
+        "winPercent": 38.89,
+        "reachedReport": 14,
+        "conditionalWinAfterReport": 100,
+        "meanWinSeconds": 637.79,
+        "meanFirstEscape": 632.23,
+        "earliestEscape": 560.32,
+        "earlyEscapes": 0,
+        "wrongForcedEscape": 0,
+        "meanReportToFirstEscape": 74.98,
+        "capturesAfterReport": 3,
+        "firstRoutes": {
+          "rear": 10,
+          "front": 1,
+          "fire": 3
+        },
+        "individualRoutes": {
+          "rear": 12,
+          "fire": 5,
+          "front": 4
+        },
+        "downs": 60,
+        "rescues": 13,
+        "expired": 47,
+        "meanDrawersOpened": 14.06,
+        "actorCount": 90,
+        "resources": {
+          "workStarts": 1336,
+          "workCompleted": 790,
+          "workInterrupted": 546,
+          "workSeconds": 18227.52,
+          "rescueSeconds": 47.12,
+          "downSeconds": 619.6,
+          "hideSeconds": 988.16,
+          "defenselessSeconds": 0.24,
+          "lightlessSeconds": 0.24,
+          "wardlessSeconds": 14456.64,
+          "newLights": 95,
+          "newWards": 24,
+          "wardSpent": 108,
+          "wardHits": 102
+        }
+      },
+      "byHumanCount": {
+        "1": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 595.09,
+          "meanFirstEscape": 595.09,
+          "earliestEscape": 590.24,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 67.39,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 3
+          },
+          "individualRoutes": {
+            "rear": 3
+          },
+          "downs": 0,
+          "rescues": 0,
+          "expired": 0,
+          "meanDrawersOpened": 4.56,
+          "actorCount": 9,
+          "resources": {
+            "workStarts": 345,
+            "workCompleted": 109,
+            "workInterrupted": 236,
+            "workSeconds": 2486.88,
+            "rescueSeconds": 0,
+            "downSeconds": 0,
+            "hideSeconds": 60.8,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 1297.28,
+            "newLights": 4,
+            "newWards": 2,
+            "wardSpent": 9,
+            "wardHits": 9
+          }
+        },
+        "2": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 644.08,
+          "meanFirstEscape": 644.08,
+          "earliestEscape": 602.8,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 69.49,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 3
+          },
+          "individualRoutes": {
+            "rear": 3
+          },
+          "downs": 15,
+          "rescues": 6,
+          "expired": 9,
+          "meanDrawersOpened": 11.78,
+          "actorCount": 18,
+          "resources": {
+            "workStarts": 261,
+            "workCompleted": 156,
+            "workInterrupted": 105,
+            "workSeconds": 3645.36,
+            "rescueSeconds": 19.04,
+            "downSeconds": 126.48,
+            "hideSeconds": 200.64,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 2582.8,
+            "newLights": 20,
+            "newWards": 4,
+            "wardSpent": 22,
+            "wardHits": 21
+          }
+        },
+        "3": {
+          "rounds": 9,
+          "wins": 5,
+          "losses": 4,
+          "caps": 0,
+          "winPercent": 55.56,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 648.64,
+          "meanFirstEscape": 641.55,
+          "earliestEscape": 560.32,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 69.47,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "rear": 2,
+            "front": 1,
+            "fire": 2
+          },
+          "individualRoutes": {
+            "rear": 3,
+            "fire": 3,
+            "front": 1
+          },
+          "downs": 19,
+          "rescues": 3,
+          "expired": 16,
+          "meanDrawersOpened": 16.67,
+          "actorCount": 27,
+          "resources": {
+            "workStarts": 346,
+            "workCompleted": 238,
+            "workInterrupted": 108,
+            "workSeconds": 5363.76,
+            "rescueSeconds": 13.84,
+            "downSeconds": 212.48,
+            "hideSeconds": 391.52,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4904.8,
+            "newLights": 32,
+            "newWards": 7,
+            "wardSpent": 33,
+            "wardHits": 30
+          }
+        },
+        "4": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 656.11,
+          "meanFirstEscape": 642,
+          "earliestEscape": 578.88,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 97.23,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "rear": 2,
+            "fire": 1
+          },
+          "individualRoutes": {
+            "fire": 2,
+            "front": 3,
+            "rear": 3
+          },
+          "downs": 26,
+          "rescues": 4,
+          "expired": 22,
+          "meanDrawersOpened": 23.22,
+          "actorCount": 36,
+          "resources": {
+            "workStarts": 384,
+            "workCompleted": 287,
+            "workInterrupted": 97,
+            "workSeconds": 6731.52,
+            "rescueSeconds": 14.24,
+            "downSeconds": 280.64,
+            "hideSeconds": 335.2,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 5671.76,
+            "newLights": 39,
+            "newWards": 11,
+            "wardSpent": 44,
+            "wardHits": 42
+          }
+        }
+      },
+      "byGhost": {
+        "blackout": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 688.08,
+          "meanFirstEscape": 688.08,
+          "earliestEscape": 597.6,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 79.14,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 4
+          },
+          "individualRoutes": {
+            "rear": 4
+          },
+          "downs": 23,
+          "rescues": 5,
+          "expired": 18,
+          "meanDrawersOpened": 14.67,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 462,
+            "workCompleted": 265,
+            "workInterrupted": 197,
+            "workSeconds": 6108.64,
+            "rescueSeconds": 15.6,
+            "downSeconds": 240.56,
+            "hideSeconds": 323.28,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4824.32,
+            "newLights": 28,
+            "newWards": 8,
+            "wardSpent": 37,
+            "wardHits": 35
+          }
+        },
+        "doll": {
+          "rounds": 12,
+          "wins": 5,
+          "losses": 7,
+          "caps": 0,
+          "winPercent": 41.67,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 626.82,
+          "meanFirstEscape": 621.06,
+          "earliestEscape": 560.32,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 76.69,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 2,
+            "front": 1,
+            "fire": 2
+          },
+          "individualRoutes": {
+            "rear": 4,
+            "front": 2,
+            "fire": 2
+          },
+          "downs": 21,
+          "rescues": 6,
+          "expired": 15,
+          "meanDrawersOpened": 12.75,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 451,
+            "workCompleted": 251,
+            "workInterrupted": 200,
+            "workSeconds": 5795.12,
+            "rescueSeconds": 21.52,
+            "downSeconds": 206.8,
+            "hideSeconds": 324.4,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 4230.72,
+            "newLights": 35,
+            "newWards": 6,
+            "wardSpent": 34,
+            "wardHits": 31
+          }
+        },
+        "warden": {
+          "rounds": 12,
+          "wins": 5,
+          "losses": 7,
+          "caps": 0,
+          "winPercent": 41.67,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 608.53,
+          "meanFirstEscape": 598.74,
+          "earliestEscape": 578.88,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 69.94,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "rear": 4,
+            "fire": 1
+          },
+          "individualRoutes": {
+            "rear": 4,
+            "fire": 3,
+            "front": 2
+          },
+          "downs": 16,
+          "rescues": 2,
+          "expired": 14,
+          "meanDrawersOpened": 14.75,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 423,
+            "workCompleted": 274,
+            "workInterrupted": 149,
+            "workSeconds": 6323.76,
+            "rescueSeconds": 10,
+            "downSeconds": 172.24,
+            "hideSeconds": 340.48,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 5401.6,
+            "newLights": 32,
+            "newWards": 10,
+            "wardSpent": 37,
+            "wardHits": 36
+          }
+        }
+      },
+      "byDifficulty": {
+        "easy": {
+          "rounds": 12,
+          "wins": 8,
+          "losses": 4,
+          "caps": 0,
+          "winPercent": 66.67,
+          "reachedReport": 8,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 648.92,
+          "meanFirstEscape": 641.41,
+          "earliestEscape": 578.88,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 76.95,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "rear": 6,
+            "front": 1,
+            "fire": 1
+          },
+          "individualRoutes": {
+            "rear": 7,
+            "fire": 3,
+            "front": 4
+          },
+          "downs": 16,
+          "rescues": 4,
+          "expired": 12,
+          "meanDrawersOpened": 18.67,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 590,
+            "workCompleted": 308,
+            "workInterrupted": 282,
+            "workSeconds": 6985.84,
+            "rescueSeconds": 13.76,
+            "downSeconds": 164.08,
+            "hideSeconds": 340.48,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 6698.08,
+            "newLights": 38,
+            "newWards": 11,
+            "wardSpent": 37,
+            "wardHits": 32
+          }
+        },
+        "hard": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 639.22,
+          "meanFirstEscape": 639.22,
+          "earliestEscape": 590.24,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 72.68,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "rear": 3,
+            "fire": 1
+          },
+          "individualRoutes": {
+            "rear": 3,
+            "fire": 1
+          },
+          "downs": 23,
+          "rescues": 5,
+          "expired": 18,
+          "meanDrawersOpened": 9.58,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 343,
+            "workCompleted": 226,
+            "workInterrupted": 117,
+            "workSeconds": 5291.36,
+            "rescueSeconds": 18.88,
+            "downSeconds": 232.4,
+            "hideSeconds": 314.8,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 3329.52,
+            "newLights": 21,
+            "newWards": 6,
+            "wardSpent": 34,
+            "wardHits": 34
+          }
+        },
+        "normal": {
+          "rounds": 12,
+          "wins": 2,
+          "losses": 10,
+          "caps": 0,
+          "winPercent": 16.67,
+          "reachedReport": 2,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 590.4,
+          "meanFirstEscape": 581.56,
+          "earliestEscape": 560.32,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 71.68,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 1,
+            "fire": 1
+          },
+          "individualRoutes": {
+            "rear": 2,
+            "fire": 1
+          },
+          "downs": 21,
+          "rescues": 4,
+          "expired": 17,
+          "meanDrawersOpened": 13.92,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 403,
+            "workCompleted": 256,
+            "workInterrupted": 147,
+            "workSeconds": 5950.32,
+            "rescueSeconds": 14.48,
+            "downSeconds": 223.12,
+            "hideSeconds": 332.88,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4429.04,
+            "newLights": 36,
+            "newWards": 7,
+            "wardSpent": 37,
+            "wardHits": 36
+          }
+        }
+      }
+    },
+    "front": {
+      "overall": {
+        "rounds": 36,
+        "wins": 13,
+        "losses": 23,
+        "caps": 0,
+        "winPercent": 36.11,
+        "reachedReport": 14,
+        "conditionalWinAfterReport": 92.86,
+        "meanWinSeconds": 716.83,
+        "meanFirstEscape": 659.62,
+        "earliestEscape": 568.8,
+        "earlyEscapes": 0,
+        "wrongForcedEscape": 0,
+        "meanReportToFirstEscape": 95.55,
+        "capturesAfterReport": 3,
+        "firstRoutes": {
+          "front": 13
+        },
+        "individualRoutes": {
+          "front": 15
+        },
+        "downs": 60,
+        "rescues": 13,
+        "expired": 47,
+        "meanDrawersOpened": 13.94,
+        "actorCount": 90,
+        "resources": {
+          "workStarts": 1318,
+          "workCompleted": 774,
+          "workInterrupted": 544,
+          "workSeconds": 17970.88,
+          "rescueSeconds": 47.12,
+          "downSeconds": 619.6,
+          "hideSeconds": 988.16,
+          "defenselessSeconds": 0.24,
+          "lightlessSeconds": 0.24,
+          "wardlessSeconds": 16264.64,
+          "newLights": 95,
+          "newWards": 23,
+          "wardSpent": 109,
+          "wardHits": 103
+        }
+      },
+      "byHumanCount": {
+        "1": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 592.59,
+          "meanFirstEscape": 592.59,
+          "earliestEscape": 569.92,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 64.88,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "front": 3
+          },
+          "individualRoutes": {
+            "front": 3
+          },
+          "downs": 0,
+          "rescues": 0,
+          "expired": 0,
+          "meanDrawersOpened": 4.33,
+          "actorCount": 9,
+          "resources": {
+            "workStarts": 344,
+            "workCompleted": 108,
+            "workInterrupted": 236,
+            "workSeconds": 2507.6,
+            "rescueSeconds": 0,
+            "downSeconds": 0,
+            "hideSeconds": 60.8,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 1369.52,
+            "newLights": 4,
+            "newWards": 1,
+            "wardSpent": 9,
+            "wardHits": 9
+          }
+        },
+        "2": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 642.13,
+          "meanFirstEscape": 642.13,
+          "earliestEscape": 568.8,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 67.55,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "front": 3
+          },
+          "individualRoutes": {
+            "front": 3
+          },
+          "downs": 15,
+          "rescues": 6,
+          "expired": 9,
+          "meanDrawersOpened": 11.78,
+          "actorCount": 18,
+          "resources": {
+            "workStarts": 260,
+            "workCompleted": 155,
+            "workInterrupted": 105,
+            "workSeconds": 3667.6,
+            "rescueSeconds": 19.04,
+            "downSeconds": 126.48,
+            "hideSeconds": 200.64,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 2576.96,
+            "newLights": 20,
+            "newWards": 4,
+            "wardSpent": 22,
+            "wardHits": 21
+          }
+        },
+        "3": {
+          "rounds": 9,
+          "wins": 4,
+          "losses": 5,
+          "caps": 0,
+          "winPercent": 44.44,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 80,
+          "meanWinSeconds": 675.3,
+          "meanFirstEscape": 662.68,
+          "earliestEscape": 590.96,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 64.76,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "front": 4
+          },
+          "individualRoutes": {
+            "front": 5
+          },
+          "downs": 19,
+          "rescues": 3,
+          "expired": 16,
+          "meanDrawersOpened": 16.56,
+          "actorCount": 27,
+          "resources": {
+            "workStarts": 338,
+            "workCompleted": 232,
+            "workInterrupted": 106,
+            "workSeconds": 5243.2,
+            "rescueSeconds": 13.84,
+            "downSeconds": 212.48,
+            "hideSeconds": 391.52,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 5352,
+            "newLights": 32,
+            "newWards": 7,
+            "wardSpent": 34,
+            "wardHits": 31
+          }
+        },
+        "4": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 971.15,
+          "meanFirstEscape": 740.05,
+          "earliestEscape": 659.52,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 195.28,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "front": 3
+          },
+          "individualRoutes": {
+            "front": 4
+          },
+          "downs": 26,
+          "rescues": 4,
+          "expired": 22,
+          "meanDrawersOpened": 23.11,
+          "actorCount": 36,
+          "resources": {
+            "workStarts": 376,
+            "workCompleted": 279,
+            "workInterrupted": 97,
+            "workSeconds": 6552.48,
+            "rescueSeconds": 14.24,
+            "downSeconds": 280.64,
+            "hideSeconds": 335.2,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 6966.16,
+            "newLights": 39,
+            "newWards": 11,
+            "wardSpent": 44,
+            "wardHits": 42
+          }
+        }
+      },
+      "byGhost": {
+        "blackout": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 672.7,
+          "meanFirstEscape": 672.7,
+          "earliestEscape": 568.8,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 63.76,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "front": 4
+          },
+          "individualRoutes": {
+            "front": 4
+          },
+          "downs": 23,
+          "rescues": 5,
+          "expired": 18,
+          "meanDrawersOpened": 14.42,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 460,
+            "workCompleted": 263,
+            "workInterrupted": 197,
+            "workSeconds": 6103.2,
+            "rescueSeconds": 15.6,
+            "downSeconds": 240.56,
+            "hideSeconds": 323.28,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4851.2,
+            "newLights": 28,
+            "newWards": 7,
+            "wardSpent": 37,
+            "wardHits": 35
+          }
+        },
+        "doll": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 80,
+          "meanWinSeconds": 762.12,
+          "meanFirstEscape": 662.24,
+          "earliestEscape": 617.36,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 98.96,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "front": 4
+          },
+          "individualRoutes": {
+            "front": 5
+          },
+          "downs": 22,
+          "rescues": 6,
+          "expired": 16,
+          "meanDrawersOpened": 12.83,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 444,
+            "workCompleted": 244,
+            "workInterrupted": 200,
+            "workSeconds": 5670.16,
+            "rescueSeconds": 21.52,
+            "downSeconds": 218.72,
+            "hideSeconds": 330.48,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 4724.56,
+            "newLights": 35,
+            "newWards": 6,
+            "wardSpent": 34,
+            "wardHits": 31
+          }
+        },
+        "warden": {
+          "rounds": 12,
+          "wins": 5,
+          "losses": 7,
+          "caps": 0,
+          "winPercent": 41.67,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 715.9,
+          "meanFirstEscape": 647.06,
+          "earliestEscape": 590.96,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 118.26,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "front": 5
+          },
+          "individualRoutes": {
+            "front": 6
+          },
+          "downs": 15,
+          "rescues": 2,
+          "expired": 13,
+          "meanDrawersOpened": 14.58,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 414,
+            "workCompleted": 267,
+            "workInterrupted": 147,
+            "workSeconds": 6197.52,
+            "rescueSeconds": 10,
+            "downSeconds": 160.32,
+            "hideSeconds": 334.4,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 6688.88,
+            "newLights": 32,
+            "newWards": 10,
+            "wardSpent": 38,
+            "wardHits": 37
+          }
+        }
+      },
+      "byDifficulty": {
+        "easy": {
+          "rounds": 12,
+          "wins": 8,
+          "losses": 4,
+          "caps": 0,
+          "winPercent": 66.67,
+          "reachedReport": 8,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 771.12,
+          "meanFirstEscape": 679.46,
+          "earliestEscape": 568.8,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 115,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "front": 8
+          },
+          "individualRoutes": {
+            "front": 10
+          },
+          "downs": 16,
+          "rescues": 4,
+          "expired": 12,
+          "meanDrawersOpened": 18.5,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 579,
+            "workCompleted": 297,
+            "workInterrupted": 282,
+            "workSeconds": 6797.44,
+            "rescueSeconds": 13.76,
+            "downSeconds": 164.08,
+            "hideSeconds": 340.48,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 8031.52,
+            "newLights": 38,
+            "newWards": 11,
+            "wardSpent": 37,
+            "wardHits": 32
+          }
+        },
+        "hard": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 633.12,
+          "meanFirstEscape": 630.5,
+          "earliestEscape": 569.92,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 63.96,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "front": 4
+          },
+          "individualRoutes": {
+            "front": 4
+          },
+          "downs": 22,
+          "rescues": 5,
+          "expired": 17,
+          "meanDrawersOpened": 9.33,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 339,
+            "workCompleted": 224,
+            "workInterrupted": 115,
+            "workSeconds": 5274.56,
+            "rescueSeconds": 18.88,
+            "downSeconds": 220.48,
+            "hideSeconds": 308.72,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 3399.68,
+            "newLights": 21,
+            "newWards": 5,
+            "wardSpent": 35,
+            "wardHits": 35
+          }
+        },
+        "normal": {
+          "rounds": 12,
+          "wins": 1,
+          "losses": 11,
+          "caps": 0,
+          "winPercent": 8.33,
+          "reachedReport": 2,
+          "conditionalWinAfterReport": 50,
+          "meanWinSeconds": 617.36,
+          "meanFirstEscape": 617.36,
+          "earliestEscape": 617.36,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 66.32,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "front": 1
+          },
+          "individualRoutes": {
+            "front": 1
+          },
+          "downs": 22,
+          "rescues": 4,
+          "expired": 18,
+          "meanDrawersOpened": 14,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 400,
+            "workCompleted": 253,
+            "workInterrupted": 147,
+            "workSeconds": 5898.88,
+            "rescueSeconds": 14.48,
+            "downSeconds": 235.04,
+            "hideSeconds": 338.96,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4833.44,
+            "newLights": 36,
+            "newWards": 7,
+            "wardSpent": 37,
+            "wardHits": 36
+          }
+        }
+      }
+    },
+    "rear": {
+      "overall": {
+        "rounds": 36,
+        "wins": 13,
+        "losses": 23,
+        "caps": 0,
+        "winPercent": 36.11,
+        "reachedReport": 14,
+        "conditionalWinAfterReport": 92.86,
+        "meanWinSeconds": 691.37,
+        "meanFirstEscape": 655.82,
+        "earliestEscape": 560.16,
+        "earlyEscapes": 0,
+        "wrongForcedEscape": 0,
+        "meanReportToFirstEscape": 91.75,
+        "capturesAfterReport": 5,
+        "firstRoutes": {
+          "rear": 13
+        },
+        "individualRoutes": {
+          "rear": 20
+        },
+        "downs": 60,
+        "rescues": 13,
+        "expired": 47,
+        "meanDrawersOpened": 14.11,
+        "actorCount": 90,
+        "resources": {
+          "workStarts": 1319,
+          "workCompleted": 774,
+          "workInterrupted": 545,
+          "workSeconds": 17830.64,
+          "rescueSeconds": 47.12,
+          "downSeconds": 619.6,
+          "hideSeconds": 994.24,
+          "defenselessSeconds": 0.24,
+          "lightlessSeconds": 0.24,
+          "wardlessSeconds": 15400.08,
+          "newLights": 95,
+          "newWards": 24,
+          "wardSpent": 110,
+          "wardHits": 104
+        }
+      },
+      "byHumanCount": {
+        "1": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 583.31,
+          "meanFirstEscape": 583.31,
+          "earliestEscape": 562.24,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 55.6,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 3
+          },
+          "individualRoutes": {
+            "rear": 3
+          },
+          "downs": 0,
+          "rescues": 0,
+          "expired": 0,
+          "meanDrawersOpened": 4.56,
+          "actorCount": 9,
+          "resources": {
+            "workStarts": 344,
+            "workCompleted": 108,
+            "workInterrupted": 236,
+            "workSeconds": 2468.48,
+            "rescueSeconds": 0,
+            "downSeconds": 0,
+            "hideSeconds": 60.8,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 1297.28,
+            "newLights": 4,
+            "newWards": 2,
+            "wardSpent": 9,
+            "wardHits": 9
+          }
+        },
+        "2": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 629.36,
+          "meanFirstEscape": 629.36,
+          "earliestEscape": 560.16,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 54.77,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 3
+          },
+          "individualRoutes": {
+            "rear": 3
+          },
+          "downs": 15,
+          "rescues": 6,
+          "expired": 9,
+          "meanDrawersOpened": 11.78,
+          "actorCount": 18,
+          "resources": {
+            "workStarts": 260,
+            "workCompleted": 155,
+            "workInterrupted": 105,
+            "workSeconds": 3622.64,
+            "rescueSeconds": 19.04,
+            "downSeconds": 126.48,
+            "hideSeconds": 200.64,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 2538.64,
+            "newLights": 20,
+            "newWards": 4,
+            "wardSpent": 22,
+            "wardHits": 21
+          }
+        },
+        "3": {
+          "rounds": 9,
+          "wins": 4,
+          "losses": 5,
+          "caps": 0,
+          "winPercent": 44.44,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 80,
+          "meanWinSeconds": 677.58,
+          "meanFirstEscape": 656.14,
+          "earliestEscape": 594.96,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 58.22,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "rear": 4
+          },
+          "individualRoutes": {
+            "rear": 6
+          },
+          "downs": 19,
+          "rescues": 3,
+          "expired": 16,
+          "meanDrawersOpened": 16.89,
+          "actorCount": 27,
+          "resources": {
+            "workStarts": 339,
+            "workCompleted": 232,
+            "workInterrupted": 107,
+            "workSeconds": 5199.36,
+            "rescueSeconds": 13.84,
+            "downSeconds": 212.48,
+            "hideSeconds": 397.6,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4885.28,
+            "newLights": 32,
+            "newWards": 7,
+            "wardSpent": 34,
+            "wardHits": 31
+          }
+        },
+        "4": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 879.84,
+          "meanFirstEscape": 754.37,
+          "earliestEscape": 665.2,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 209.6,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "rear": 3
+          },
+          "individualRoutes": {
+            "rear": 8
+          },
+          "downs": 26,
+          "rescues": 4,
+          "expired": 22,
+          "meanDrawersOpened": 23.22,
+          "actorCount": 36,
+          "resources": {
+            "workStarts": 376,
+            "workCompleted": 279,
+            "workInterrupted": 97,
+            "workSeconds": 6540.16,
+            "rescueSeconds": 14.24,
+            "downSeconds": 280.64,
+            "hideSeconds": 335.2,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 6678.88,
+            "newLights": 39,
+            "newWards": 11,
+            "wardSpent": 45,
+            "wardHits": 43
+          }
+        }
+      },
+      "byGhost": {
+        "blackout": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 668.2,
+          "meanFirstEscape": 668.2,
+          "earliestEscape": 560.16,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 59.26,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "rear": 4
+          },
+          "individualRoutes": {
+            "rear": 4
+          },
+          "downs": 23,
+          "rescues": 5,
+          "expired": 18,
+          "meanDrawersOpened": 14.67,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 460,
+            "workCompleted": 263,
+            "workInterrupted": 197,
+            "workSeconds": 6067.52,
+            "rescueSeconds": 15.6,
+            "downSeconds": 240.56,
+            "hideSeconds": 323.28,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4780.16,
+            "newLights": 28,
+            "newWards": 8,
+            "wardSpent": 37,
+            "wardHits": 35
+          }
+        },
+        "doll": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 80,
+          "meanWinSeconds": 708.04,
+          "meanFirstEscape": 655.18,
+          "earliestEscape": 602.8,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 91.9,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "rear": 4
+          },
+          "individualRoutes": {
+            "rear": 6
+          },
+          "downs": 22,
+          "rescues": 6,
+          "expired": 16,
+          "meanDrawersOpened": 12.92,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 444,
+            "workCompleted": 244,
+            "workInterrupted": 200,
+            "workSeconds": 5620,
+            "rescueSeconds": 21.52,
+            "downSeconds": 218.72,
+            "hideSeconds": 330.48,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 4266.56,
+            "newLights": 35,
+            "newWards": 6,
+            "wardSpent": 35,
+            "wardHits": 32
+          }
+        },
+        "warden": {
+          "rounds": 12,
+          "wins": 5,
+          "losses": 7,
+          "caps": 0,
+          "winPercent": 41.67,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 696.58,
+          "meanFirstEscape": 646.43,
+          "earliestEscape": 590.24,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 117.63,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "rear": 5
+          },
+          "individualRoutes": {
+            "rear": 10
+          },
+          "downs": 15,
+          "rescues": 2,
+          "expired": 13,
+          "meanDrawersOpened": 14.75,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 415,
+            "workCompleted": 267,
+            "workInterrupted": 148,
+            "workSeconds": 6143.12,
+            "rescueSeconds": 10,
+            "downSeconds": 160.32,
+            "hideSeconds": 340.48,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 6353.36,
+            "newLights": 32,
+            "newWards": 10,
+            "wardSpent": 38,
+            "wardHits": 37
+          }
+        }
+      },
+      "byDifficulty": {
+        "easy": {
+          "rounds": 12,
+          "wins": 8,
+          "losses": 4,
+          "caps": 0,
+          "winPercent": 66.67,
+          "reachedReport": 8,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 731.4,
+          "meanFirstEscape": 676.69,
+          "earliestEscape": 560.16,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 112.23,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "rear": 8
+          },
+          "individualRoutes": {
+            "rear": 14
+          },
+          "downs": 16,
+          "rescues": 4,
+          "expired": 12,
+          "meanDrawersOpened": 18.75,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 579,
+            "workCompleted": 297,
+            "workInterrupted": 282,
+            "workSeconds": 6712,
+            "rescueSeconds": 13.76,
+            "downSeconds": 164.08,
+            "hideSeconds": 340.48,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 7687.36,
+            "newLights": 38,
+            "newWards": 11,
+            "wardSpent": 38,
+            "wardHits": 33
+          }
+        },
+        "hard": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 633.46,
+          "meanFirstEscape": 627.34,
+          "earliestEscape": 562.24,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 60.8,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "rear": 4
+          },
+          "individualRoutes": {
+            "rear": 5
+          },
+          "downs": 22,
+          "rescues": 5,
+          "expired": 17,
+          "meanDrawersOpened": 9.58,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 340,
+            "workCompleted": 224,
+            "workInterrupted": 116,
+            "workSeconds": 5239.68,
+            "rescueSeconds": 18.88,
+            "downSeconds": 220.48,
+            "hideSeconds": 314.8,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 3331.68,
+            "newLights": 21,
+            "newWards": 6,
+            "wardSpent": 35,
+            "wardHits": 35
+          }
+        },
+        "normal": {
+          "rounds": 12,
+          "wins": 1,
+          "losses": 11,
+          "caps": 0,
+          "winPercent": 8.33,
+          "reachedReport": 2,
+          "conditionalWinAfterReport": 50,
+          "meanWinSeconds": 602.8,
+          "meanFirstEscape": 602.8,
+          "earliestEscape": 602.8,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 51.76,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "rear": 1
+          },
+          "individualRoutes": {
+            "rear": 1
+          },
+          "downs": 22,
+          "rescues": 4,
+          "expired": 18,
+          "meanDrawersOpened": 14,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 400,
+            "workCompleted": 253,
+            "workInterrupted": 147,
+            "workSeconds": 5878.96,
+            "rescueSeconds": 14.48,
+            "downSeconds": 235.04,
+            "hideSeconds": 338.96,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4381.04,
+            "newLights": 36,
+            "newWards": 7,
+            "wardSpent": 37,
+            "wardHits": 36
+          }
+        }
+      }
+    },
+    "fire": {
+      "overall": {
+        "rounds": 36,
+        "wins": 13,
+        "losses": 23,
+        "caps": 0,
+        "winPercent": 36.11,
+        "reachedReport": 14,
+        "conditionalWinAfterReport": 92.86,
+        "meanWinSeconds": 663.62,
+        "meanFirstEscape": 644.31,
+        "earliestEscape": 558.4,
+        "earlyEscapes": 0,
+        "wrongForcedEscape": 0,
+        "meanReportToFirstEscape": 85.32,
+        "capturesAfterReport": 6,
+        "firstRoutes": {
+          "fire": 13
+        },
+        "individualRoutes": {
+          "fire": 20
+        },
+        "downs": 61,
+        "rescues": 14,
+        "expired": 47,
+        "meanDrawersOpened": 14.64,
+        "actorCount": 90,
+        "resources": {
+          "workStarts": 1316,
+          "workCompleted": 772,
+          "workInterrupted": 544,
+          "workSeconds": 17913.2,
+          "rescueSeconds": 50.08,
+          "downSeconds": 629.44,
+          "hideSeconds": 1006.4,
+          "defenselessSeconds": 0.24,
+          "lightlessSeconds": 0.24,
+          "wardlessSeconds": 14590,
+          "newLights": 102,
+          "newWards": 25,
+          "wardSpent": 112,
+          "wardHits": 106
+        }
+      },
+      "byHumanCount": {
+        "1": {
+          "rounds": 9,
+          "wins": 2,
+          "losses": 7,
+          "caps": 0,
+          "winPercent": 22.22,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 66.67,
+          "meanWinSeconds": 604.16,
+          "meanFirstEscape": 604.16,
+          "earliestEscape": 583.6,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 80,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "fire": 2
+          },
+          "individualRoutes": {
+            "fire": 2
+          },
+          "downs": 0,
+          "rescues": 0,
+          "expired": 0,
+          "meanDrawersOpened": 4.78,
+          "actorCount": 9,
+          "resources": {
+            "workStarts": 342,
+            "workCompleted": 106,
+            "workInterrupted": 236,
+            "workSeconds": 2451.76,
+            "rescueSeconds": 0,
+            "downSeconds": 0,
+            "hideSeconds": 60.8,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 1265.6,
+            "newLights": 5,
+            "newWards": 2,
+            "wardSpent": 9,
+            "wardHits": 9
+          }
+        },
+        "2": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 656.43,
+          "meanFirstEscape": 656.43,
+          "earliestEscape": 582,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 81.84,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "fire": 3
+          },
+          "individualRoutes": {
+            "fire": 3
+          },
+          "downs": 15,
+          "rescues": 6,
+          "expired": 9,
+          "meanDrawersOpened": 11.78,
+          "actorCount": 18,
+          "resources": {
+            "workStarts": 260,
+            "workCompleted": 155,
+            "workInterrupted": 105,
+            "workSeconds": 3658.16,
+            "rescueSeconds": 19.04,
+            "downSeconds": 126.48,
+            "hideSeconds": 200.64,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 2619.84,
+            "newLights": 20,
+            "newWards": 4,
+            "wardSpent": 22,
+            "wardHits": 21
+          }
+        },
+        "3": {
+          "rounds": 9,
+          "wins": 5,
+          "losses": 4,
+          "caps": 0,
+          "winPercent": 55.56,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 685.34,
+          "meanFirstEscape": 658.58,
+          "earliestEscape": 561.84,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 86.5,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "fire": 5
+          },
+          "individualRoutes": {
+            "fire": 7
+          },
+          "downs": 19,
+          "rescues": 3,
+          "expired": 16,
+          "meanDrawersOpened": 17.33,
+          "actorCount": 27,
+          "resources": {
+            "workStarts": 338,
+            "workCompleted": 232,
+            "workInterrupted": 106,
+            "workSeconds": 5244,
+            "rescueSeconds": 13.84,
+            "downSeconds": 212.48,
+            "hideSeconds": 403.68,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4887.04,
+            "newLights": 35,
+            "newWards": 8,
+            "wardSpent": 34,
+            "wardHits": 31
+          }
+        },
+        "4": {
+          "rounds": 9,
+          "wins": 3,
+          "losses": 6,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 3,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 674.24,
+          "meanFirstEscape": 635.17,
+          "earliestEscape": 558.4,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 90.4,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "fire": 3
+          },
+          "individualRoutes": {
+            "fire": 8
+          },
+          "downs": 27,
+          "rescues": 5,
+          "expired": 22,
+          "meanDrawersOpened": 24.67,
+          "actorCount": 36,
+          "resources": {
+            "workStarts": 376,
+            "workCompleted": 279,
+            "workInterrupted": 97,
+            "workSeconds": 6559.28,
+            "rescueSeconds": 17.2,
+            "downSeconds": 290.48,
+            "hideSeconds": 341.28,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 5817.52,
+            "newLights": 42,
+            "newWards": 11,
+            "wardSpent": 47,
+            "wardHits": 45
+          }
+        }
+      },
+      "byGhost": {
+        "blackout": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 690.36,
+          "meanFirstEscape": 690.36,
+          "earliestEscape": 582,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 81.42,
+          "capturesAfterReport": 0,
+          "firstRoutes": {
+            "fire": 4
+          },
+          "individualRoutes": {
+            "fire": 4
+          },
+          "downs": 23,
+          "rescues": 5,
+          "expired": 18,
+          "meanDrawersOpened": 15.08,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 460,
+            "workCompleted": 263,
+            "workInterrupted": 197,
+            "workSeconds": 6102.96,
+            "rescueSeconds": 15.6,
+            "downSeconds": 240.56,
+            "hideSeconds": 323.28,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4859.52,
+            "newLights": 30,
+            "newWards": 8,
+            "wardSpent": 37,
+            "wardHits": 35
+          }
+        },
+        "doll": {
+          "rounds": 12,
+          "wins": 5,
+          "losses": 7,
+          "caps": 0,
+          "winPercent": 41.67,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 642.03,
+          "meanFirstEscape": 633.39,
+          "earliestEscape": 561.84,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 89.02,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "fire": 5
+          },
+          "individualRoutes": {
+            "fire": 7
+          },
+          "downs": 23,
+          "rescues": 7,
+          "expired": 16,
+          "meanDrawersOpened": 13,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 444,
+            "workCompleted": 244,
+            "workInterrupted": 200,
+            "workSeconds": 5666.72,
+            "rescueSeconds": 24.48,
+            "downSeconds": 228.56,
+            "hideSeconds": 330.48,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 4205.84,
+            "newLights": 36,
+            "newWards": 7,
+            "wardSpent": 36,
+            "wardHits": 33
+          }
+        },
+        "warden": {
+          "rounds": 12,
+          "wins": 4,
+          "losses": 8,
+          "caps": 0,
+          "winPercent": 33.33,
+          "reachedReport": 5,
+          "conditionalWinAfterReport": 80,
+          "meanWinSeconds": 663.86,
+          "meanFirstEscape": 611.9,
+          "earliestEscape": 558.4,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 84.6,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "fire": 4
+          },
+          "individualRoutes": {
+            "fire": 9
+          },
+          "downs": 15,
+          "rescues": 2,
+          "expired": 13,
+          "meanDrawersOpened": 15.83,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 412,
+            "workCompleted": 265,
+            "workInterrupted": 147,
+            "workSeconds": 6143.52,
+            "rescueSeconds": 10,
+            "downSeconds": 160.32,
+            "hideSeconds": 352.64,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 5524.64,
+            "newLights": 36,
+            "newWards": 10,
+            "wardSpent": 39,
+            "wardHits": 38
+          }
+        }
+      },
+      "byDifficulty": {
+        "easy": {
+          "rounds": 12,
+          "wins": 8,
+          "losses": 4,
+          "caps": 0,
+          "winPercent": 66.67,
+          "reachedReport": 8,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 665.4,
+          "meanFirstEscape": 650.19,
+          "earliestEscape": 558.4,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 85.73,
+          "capturesAfterReport": 3,
+          "firstRoutes": {
+            "fire": 8
+          },
+          "individualRoutes": {
+            "fire": 14
+          },
+          "downs": 17,
+          "rescues": 5,
+          "expired": 12,
+          "meanDrawersOpened": 20,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 579,
+            "workCompleted": 297,
+            "workInterrupted": 282,
+            "workSeconds": 6796,
+            "rescueSeconds": 16.72,
+            "downSeconds": 173.92,
+            "hideSeconds": 352.64,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 6855.68,
+            "newLights": 43,
+            "newWards": 12,
+            "wardSpent": 40,
+            "wardHits": 35
+          }
+        },
+        "hard": {
+          "rounds": 12,
+          "wins": 3,
+          "losses": 9,
+          "caps": 0,
+          "winPercent": 25,
+          "reachedReport": 4,
+          "conditionalWinAfterReport": 75,
+          "meanWinSeconds": 703.09,
+          "meanFirstEscape": 659.97,
+          "earliestEscape": 583.6,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 82.85,
+          "capturesAfterReport": 2,
+          "firstRoutes": {
+            "fire": 3
+          },
+          "individualRoutes": {
+            "fire": 4
+          },
+          "downs": 22,
+          "rescues": 5,
+          "expired": 17,
+          "meanDrawersOpened": 9.92,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 337,
+            "workCompleted": 222,
+            "workInterrupted": 115,
+            "workSeconds": 5215.92,
+            "rescueSeconds": 18.88,
+            "downSeconds": 220.48,
+            "hideSeconds": 314.8,
+            "defenselessSeconds": 0.24,
+            "lightlessSeconds": 0.24,
+            "wardlessSeconds": 3346.8,
+            "newLights": 23,
+            "newWards": 6,
+            "wardSpent": 35,
+            "wardHits": 35
+          }
+        },
+        "normal": {
+          "rounds": 12,
+          "wins": 2,
+          "losses": 10,
+          "caps": 0,
+          "winPercent": 16.67,
+          "reachedReport": 2,
+          "conditionalWinAfterReport": 100,
+          "meanWinSeconds": 597.28,
+          "meanFirstEscape": 597.28,
+          "earliestEscape": 561.84,
+          "earlyEscapes": 0,
+          "wrongForcedEscape": 0,
+          "meanReportToFirstEscape": 87.4,
+          "capturesAfterReport": 1,
+          "firstRoutes": {
+            "fire": 2
+          },
+          "individualRoutes": {
+            "fire": 2
+          },
+          "downs": 22,
+          "rescues": 4,
+          "expired": 18,
+          "meanDrawersOpened": 14,
+          "actorCount": 30,
+          "resources": {
+            "workStarts": 400,
+            "workCompleted": 253,
+            "workInterrupted": 147,
+            "workSeconds": 5901.28,
+            "rescueSeconds": 14.48,
+            "downSeconds": 235.04,
+            "hideSeconds": 338.96,
+            "defenselessSeconds": 0,
+            "lightlessSeconds": 0,
+            "wardlessSeconds": 4387.52,
+            "newLights": 36,
+            "newWards": 7,
+            "wardSpent": 37,
+            "wardHits": 36
+          }
+        }
+      }
+    }
+  }
+}

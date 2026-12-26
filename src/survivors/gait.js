@@ -48,7 +48,7 @@ export function gait(r,m,state,dt,t){
   const ease=dt?1-Math.exp(-dt*13):1;
   m.weight=lerp(m.weight,clamp(speed/.55,0,1),ease);
   m.run=lerp(m.run,state.running&&!state.crouch?smoothstep(speed,1.25,4.45):0,ease);
-  const {weight,run,sneak,down,low,fall,rescue}=m;
+  const {weight,run,sneak,down,low,fall,rescue,work}=m;
   let heading=0;
   if(Math.hypot(state.motionX,state.motionZ)>.02){
     heading=Math.atan2(state.motionX,state.motionZ)-r.root.rotation.y;
@@ -70,7 +70,7 @@ export function gait(r,m,state,dt,t){
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
   m.pump=pump*weight*(.63+.52*run-.32*sneak);
-  const squat=Math.max(.29*sneak,.22*low,.31*rescue,.32*fall);
+  const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall);
   const height=r.hipY-.009-squat-.03*m.hurt+.0027*sin(t*2.6+p.hips*21)
     -weight*(.031+.018*run)+(.013+.021*run)*weight*sin(cycle*2-1.35);
   pelvis.position.set(-.022*sway,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);

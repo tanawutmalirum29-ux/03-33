@@ -110,11 +110,11 @@ test("a manually controlled ghost can still strike while resisting a currently a
  assert(g.attack?.phase==="windup");advance(game,25,{yaw:Math.PI});assert.equal(g.catches,1);
 });
 
-test("stepping beyond the actual sight radius resets charge; returning requires another two full seconds",()=>{
+test("stepping beyond the 5m stun radius resets charge; returning requires another two full seconds",()=>{
  const game=setup(),g=game.ghost,p=game.players[0];
  advance(game,60);assert(g.beamCharge>1.49);
- p.z=-3.5;advance(game,1);assert.equal(g.beamCharge,0);assert(!g.frozen);
- p.z=-5;advance(game,79);assert(!g.frozen);advance(game,1);assert(g.frozen);
+ p.z=-3.99;advance(game,1);assert.equal(g.beamCharge,0);assert(!g.frozen);assert(beamHits(game,p));assert(!beamCanStun(game,p));
+ p.z=-4;assert(beamCanStun(game,p));advance(game,79);assert(!g.frozen);advance(game,1);assert(g.frozen);
 });
 test("only a fully charged beam interrupts a real locked windup, not a late flicker",()=>{
  const game=setup(),g=game.ghost,p=game.players[0];p.z=-7.6;p.shield=99;

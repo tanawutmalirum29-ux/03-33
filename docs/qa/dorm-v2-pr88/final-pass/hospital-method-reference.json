@@ -1,0 +1,95 @@
+{
+  "sourceRef": "origin/hospital-readonly",
+  "commit": "24bc9551467d82fa21e20d75763df012843f9ed2",
+  "sourceData": "docs/qa/r5-data/round5-rounds.csv",
+  "sourceRows": 562,
+  "filter": {
+    "suite": "primary",
+    "pilot": "native"
+  },
+  "methodReference": [
+    "scripts/check-quest-r5.mjs:199-201",
+    "scripts/check-quest-r5.mjs:261-268",
+    "scripts/check-quest-r5.mjs:316",
+    "scripts/check-quest-r5.mjs:347",
+    "scripts/quest-r5-metrics.mjs:110-144"
+  ],
+  "roundSeconds": 1593,
+  "minimumEscapeSeconds": 797,
+  "stepSeconds": 0.05,
+  "overallNative": {
+    "rows": 128,
+    "meanIdleNoTaskPersonSeconds": 364.65,
+    "meanIdleSecondsPerInitialSurvivor": 62.52,
+    "pooledIdleSecondsPerInitialSurvivor": 81.03,
+    "hospitalMeanIdlePercent": 8.6,
+    "pooledIdlePercent": 12.62
+  },
+  "byHumanCount": {
+    "1": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 0.0,
+      "meanIdleSecondsPerInitialSurvivor": 0.0,
+      "pooledIdleSecondsPerInitialSurvivor": 0.0,
+      "hospitalMeanIdlePercent": 0.0,
+      "pooledIdlePercent": 0.0
+    },
+    "2": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 53.6,
+      "meanIdleSecondsPerInitialSurvivor": 26.8,
+      "pooledIdleSecondsPerInitialSurvivor": 26.8,
+      "hospitalMeanIdlePercent": 2.94,
+      "pooledIdlePercent": 4.09
+    },
+    "3": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 91.33,
+      "meanIdleSecondsPerInitialSurvivor": 30.44,
+      "pooledIdleSecondsPerInitialSurvivor": 30.44,
+      "hospitalMeanIdlePercent": 4.19,
+      "pooledIdlePercent": 5.37
+    },
+    "4": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 230.96,
+      "meanIdleSecondsPerInitialSurvivor": 57.74,
+      "pooledIdleSecondsPerInitialSurvivor": 57.74,
+      "hospitalMeanIdlePercent": 8.06,
+      "pooledIdlePercent": 9.78
+    },
+    "5": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 448.58,
+      "meanIdleSecondsPerInitialSurvivor": 89.72,
+      "pooledIdleSecondsPerInitialSurvivor": 89.72,
+      "hospitalMeanIdlePercent": 12.81,
+      "pooledIdlePercent": 13.68
+    },
+    "6": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 454.06,
+      "meanIdleSecondsPerInitialSurvivor": 75.68,
+      "pooledIdleSecondsPerInitialSurvivor": 75.68,
+      "hospitalMeanIdlePercent": 11.38,
+      "pooledIdlePercent": 12.74
+    },
+    "7": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 838.34,
+      "meanIdleSecondsPerInitialSurvivor": 119.76,
+      "pooledIdleSecondsPerInitialSurvivor": 119.76,
+      "hospitalMeanIdlePercent": 15.62,
+      "pooledIdlePercent": 17.17
+    },
+    "8": {
+      "rows": 16,
+      "meanIdleNoTaskPersonSeconds": 800.34,
+      "meanIdleSecondsPerInitialSurvivor": 100.04,
+      "pooledIdleSecondsPerInitialSurvivor": 100.04,
+      "hospitalMeanIdlePercent": 13.81,
+      "pooledIdlePercent": 15.15
+    }
+  },
+  "caveat": "Read-only derived summary; Hospital is a different map, timing, task graph, hunter count and pilot cohort. No implementation or raw hospital file copied."
+}
