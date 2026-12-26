@@ -182,6 +182,28 @@ export function outpatientModel(b,p){
     const color=wet?steel:[4,15].includes(n)?jade:[1,8,10,11,12,23,25].includes(n)?blue:
       [5,17,18,42,43].includes(n)?brick:[13,19,20,26,27].includes(n)?wood:teal;
     worktop(h,color,wet);
+    if([38,40,44].includes(n)){
+      // Recessed instrument / dressing storage under the existing counter.
+      for(const side of both){
+        const u=side*.48;
+        box(u,.513,f+.016,.936,.671,.038,slate);
+        box(u,.526,f-.007,.826,.572,.019,n===38?glass:steel);
+        for(const y of [.376,.633]){
+          box(u,y,f-.021,.769,.024,.016,chrome);
+          for(let i=-1;i<=1;i++){
+            const x=u+i*.218;
+            if(n===38){
+              box(x,y+.114,f-.037,.027,.197,.023,chrome);
+              ring(x,y+.168,f-.049,.043,.009,bone);
+            }else{
+              box(x,y+.095,f-.046,.168,.153,.058,n===40?jade:bone);
+              box(x,y+.123,f-.079,.144,.041,.011,n===40?paper:red);
+            }
+          }
+        }
+        box(side*.067,.531,f-.042,.039,.202,.049,chrome);
+      }
+    }
     if(desk){
       for(const s of both){
         monitor(s*1.46,h,.119,"queue",1.14);
@@ -257,10 +279,15 @@ export function outpatientModel(b,p){
         for(let j=0;j<4;j++)tube(.436,1.054+j*.039,0,.171,.039,bone);break;
       case 15:case 20:case 45:
         folder(.608,h,.032);pack(-.641,1.19,0,.49,.306,.326,n===15?teal:amber,n===15);break;
-      case 17:case 31:case 46:
+      case 31:
+        terminal("records",-.397);folder(.582,h,-.19,jade);
+        box(.572,1.142,.181,.39,.206,.227,bone);
+        box(.572,1.159,.062,.313,.13,.017,glass);
+        lamp(.572,1.168,.048,.163,.032,.014,light);
+        break;
+      case 17:case 46:
         box(-.55,1.248,.026,.564,.425,.321,slate);box(-.55,1.28,-.142,.434,.202,.017,ink);
         for(let i=-1;i<=1;i++)lamp(-.55+i*.114,1.29,-.16,.053,.061,.022,i?amber:red);
-        if(n===31)folder(.655,h,.024);
         if(n===46)for(const s of both)ring(.61,1.076+s*.024,.061,.199,.023,s>0?red:blue,"y");
         break;
       case 18:case 34:terminal("trace");folder(-.625,h,0);break;
@@ -280,7 +307,12 @@ export function outpatientModel(b,p){
         if(n===35)oval(-.573,1.168,.028,.264,.14,.156,amber);
         else{ring(-.589,1.066,0,.165,.017,ink,"y");tube(-.411,1.065,-.135,.055,.047,chrome);}break;
       case 33:for(const s of both)for(let j=0;j<4;j++)folder(.621*s,h+.042*j,.047,j%2?brick:jade);break;
-      case 36:terminal();box(.654,1.071,0,.35,.048,.039,chrome);box(.803,1.074,0,.076,.068,.18,ink);break;
+      case 36:
+        terminal();
+        tube(-.631,1.069,-.043,.031,.452,steel,"z");
+        tube(-.631,1.069,-.263,.051,.086,ink,"z");
+        tube(-.631,1.069,-.309,.037,.011,paper,"z");
+        box(.654,1.071,0,.35,.048,.039,chrome);box(.803,1.074,0,.076,.068,.18,ink);break;
       case 37:case 38:
         monitor(-.517,h,.143,n===37?"scan":"records");cartTray(.49,h,-.081);
         tube(.676,1.343,.22,.028,.573,chrome);tube(.676,1.587,.119,.104,.34,slate,"z");break;
@@ -336,6 +368,20 @@ export function outpatientModel(b,p){
     }
     if(emergency||["observe","observationBed","woundBed","sutureBed"].includes(m))drip(.524,head-.029);
     if(["sutureBed","skinBed","eyeBed","woundBed"].includes(m))examinationLamp(-.527,.19,m==="sutureBed"?.319:.221);
+    if(m==="sutureBed"){
+      // A pleated screen clips to the rail, leaving the hide below open.
+      for(const v of [-.995,.714]){
+        box(.552,.712,v,.114,.073,.069,steel);
+        tube(.599,1.498,v,.022,1.624,chrome);
+      }
+      tube(.599,2.287,-.14,.027,1.756,chrome,"z");
+      for(let j=0;j<10;j++){
+        const v=-.937+j*.107;
+        box(.594+.014*(j%2),1.611,v,.034,1.213,.114,j%2?teal:jade);
+        tube(.6,2.253,v,.009,.079,steel);
+        box(.594+.014*(j%2),2.116,v,.041,.074,.115,steel);
+      }
+    }
     if(m==="drawBed"||m==="intakeBed"){
       box(0,1.232,.463,W,.96,.169,teal,0,.37);
       for(const s of both)box(s*.48,1.036,.121,.203,.086,.612,slate);
@@ -657,6 +703,16 @@ export function outpatientModel(b,p){
         cord([[.418,.982,.178],[.618,.74,.093],[.661,1.216,.11],[.53,1.325,.201]]);
         box(.505,.79,.244,.051,1.067,.061,slate);
         screen(.465,1.412,.226,.421,.281,"trace");
+      }
+      if(m==="bp"){
+        // Platform and graduated column next to the pressure cuff chair.
+        box(-.591,.059,.027,.488,.116,.652,bone);
+        for(const s of both)box(-.591+s*.101,.121,-.042,.154,.015,.377,slate);
+        box(-.591,.744,.293,.081,1.426,.071,chrome);
+        for(let j=0;j<9;j++)box(-.591,.649+j*.063,.254,.051,.011,.012,ink);
+        box(-.591,1.421,.242,.365,.226,.163,bone);
+        box(-.591,1.42,.153,.281,.137,.019,ink);
+        lamp(-.591,1.426,.139,.146,.044,.013,light);
       }
       if(m==="skin")examinationLamp(.52,.34,.213);
       if(m==="dressing")for(let i=0;i<3;i++)tube(-.406,.951,.126-i*.17,.079,.22,paper);
