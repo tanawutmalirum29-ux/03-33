@@ -1,4 +1,4 @@
-import { compactMission } from "./hud-mission.js";
+import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
@@ -1068,7 +1068,7 @@ function refreshHUD() {
   radar(game,self,view.yaw);
   const status = g.delay ? "เริ่มล่าใน " + Math.ceil(g.delay) + " วินาที"
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
-    : g.frozen ? (hunting()?"ถูกไฟฉายหยุด":"ไฟฉายหยุดผี · ใช้แบต 5 เท่า")
+    : g.frozen ? beamStatus(game,self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : dark(g,self) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
   if (hunting()) {
