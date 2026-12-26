@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createRoom,addBot,removeBot,chooseRole,chooseAbilities,chooseBotCareer,resolveGhostType,syncMembers} from "../src/room.js";
+import {createRoom,addBot,removeBot,addGhostBot,seatIndex,chooseRole,chooseAbilities,chooseBotCareer,resolveGhostType,syncMembers} from "../src/room.js";
 import {seatPermission} from "../src/lobby-ui.js";
 import {Lobby} from "../src/online.js";
 import {newGame} from "../src/game.js";
@@ -12,22 +12,22 @@ test("host can configure only bots and remove a specific seat; guest can choose 
  assert(chooseBotCareer(r,0,a,"guard"));assert.equal(r.careers[a],"guard");
  assert(removeBot(r,a));assert.deepEqual(r.botSlots,[b]);assert(r.slots.includes(1));
  assert(!removeBot(r,1));assert(!removeBot(r,0));
- const guestOwn=r.slots.indexOf(1);
- assert(seatPermission(r,1,guestOwn).select);assert(!seatPermission(r,1,0).select);
+ const guestOwn=seatIndex(r,1);
+ assert.equal(seatPermission(r,1,guestOwn).mode,"configure");assert.equal(seatPermission(r,1,0).mode,"swap");
  assert.equal(seatPermission(r,0,guestOwn).action,"kick");
  assert.equal(seatPermission(r,1,guestOwn).action,"");
  assert.equal(seatPermission(r,0,0).action,"");
- assert.equal(seatPermission(r,0,3).action,"add");
+ assert.equal(seatPermission(r,0,2).action,"add");assert.equal(seatPermission(r,0,3).action,"remove");
 });
 test("ghost and host bot allow random; nobody else changes it; rules forced to original story and rescue",()=>{
  const r=createRoom();syncMembers(r,[1,2]);r.rescuePilot=false;r.archiveMode=true;syncMembers(r,[1,2]);
  assert(r.rescuePilot&&!r.archiveMode);
  chooseAbilities(r,1,null,"random");assert(!r.ghostRandom);
- chooseAbilities(r,0,null,"random");assert(r.ghostRandom);
+ assert(addGhostBot(r));chooseAbilities(r,0,null,"random");assert(r.ghostRandom);
  assert.equal(resolveGhostType(r,()=>0),"warden");assert.equal(resolveGhostType(r,()=>.99),"blackout");
  chooseRole(r,2,"ghost");chooseAbilities(r,1,null,"doll");assert(r.ghostRandom);
  chooseAbilities(r,2,null,"doll");assert(!r.ghostRandom);assert.equal(resolveGhostType(r),"doll");
- assert(!seatPermission(r,1,4).select);assert(seatPermission(r,2,4).select);
+ assert.equal(seatPermission(r,1,4).mode,"swap");assert.equal(seatPermission(r,2,4).mode,"configure");
  const g=newGame(r.slots,{...r,investigation:true});assert(g.rescuePilot&&!g.archiveMode);
 });
 test("kick host only, no kick own slot or bot, closes exactly selected peer and blocks late signal",()=>{

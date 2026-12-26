@@ -4,7 +4,7 @@
 // Compare same seeds with and without opt-in.
 import { postscriptAvailable } from "../src/archive.js";
 import { newGame, step, RULES } from "../src/game.js";
-import { createRoom, addBot, syncMembers } from "../src/room.js";
+import { createRoom, addBot, addGhostBot, syncMembers } from "../src/room.js";
 import { rescueTrace } from "./rescue-trace.js";
 import { huntTrace } from "./hunt-trace.js";
 
@@ -18,6 +18,7 @@ function simulate(bots,difficulty,seed){
   Math.random=()=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296;};
   try{
     const room=createRoom(difficulty);
+    addGhostBot(room); // benchmarks select an AI hunter explicitly
     for(let i=0;i<bots;i++)if(!addBot(room))throw Error("bot capacity");
     syncMembers(room,[]);
     // An active host uses the ordinary survivor bot inputs. The default

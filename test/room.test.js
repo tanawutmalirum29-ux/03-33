@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canStart, chooseRole, createRoom, syncMembers } from "../src/room.js";
+import { canStart, chooseRole, createRoom, syncMembers, addGhostBot, requestSeat, replySeatRequest, seatToken, seatIndex, waitingSlots } from "../src/room.js";
 import { newGame, removePlayer, RULES, step } from "../src/game.js";
 
 const forward = { forward: 1, right: 0, yaw: Math.PI, pitch: 0, light: false };
@@ -12,6 +12,7 @@ test("the host resolves competing role requests and only the ghost can give up t
   assert.equal(room.ghostSlot, null);
   syncMembers(room, [3, 1]);
   assert.deepEqual(room.slots, [0, 1, 3]);
+  assert(!canStart(room));assert(addGhostBot(room));
   assert.equal(canStart(room), true);
   chooseRole(room, 2, "ghost");
   chooseRole(room, 0, "other");
@@ -140,31 +141,30 @@ test("a disconnected ghost is replaced by a bot, and losing the last human ends 
   assert.equal(alone.result, "abandoned");
 });
 
-test("the fifth player fills the ghost seat when the first four humans have a bot", () => {
+test("the fifth player chooses the ghost seat and cannot give it up to a full room without consent", () => {
   const room = createRoom();
   syncMembers(room, [1, 2, 3]);
   assert.equal(room.ghostSlot, null);
-  assert(canStart(room));
+  assert(!canStart(room));assert(addGhostBot(room));assert(canStart(room));
   syncMembers(room, [1, 2, 3, 4]);
-  assert.equal(room.ghostSlot, 4);
-  assert(canStart(room));
-  chooseRole(room, 4, "human");
-  assert.equal(room.swapRequested, true);
+  assert.deepEqual(waitingSlots(room),[4]);
   assert(!canStart(room));
-  chooseRole(room, 4, "ghost");
+  assert(chooseRole(room,4,"ghost"));
+  assert.equal(room.ghostSlot,4);
   assert(canStart(room));
-  chooseRole(room, 4, "human");
-  chooseRole(room, 0, "ghost");
-  chooseRole(room, 3, "ghost");
-  assert(canStart(room));
-  assert.equal(room.ghostSlot, 0);
-  assert(!room.swapRequested);
-  chooseRole(room, 0, "human");
-  syncMembers(room, [2, 3, 4]);
-  assert.equal(room.ghostSlot, null);
-  assert(!room.swapRequested);
-  syncMembers(room, [2, 3, 4, 1]);
-  assert.equal(room.ghostSlot, 1);
+  assert(!chooseRole(room,4,"human"));
+  assert(!chooseRole(room,0,"ghost"));
+  let offer=requestSeat(room,4,seatIndex(room,0),0,4);
+  assert(offer.ok);assert(!canStart(room));assert.equal(room.ghostSlot,4);
+  assert(replySeatRequest(room,0,offer.request.id,"accept").ok);
+  assert.equal(room.ghostSlot,0);assert(canStart(room));
+  assert(!chooseRole(room,3,"ghost"));assert(!chooseRole(room,0,"human"));
+  syncMembers(room,[2,3,4]); // 1 leaves; host is still connected
+  assert(chooseRole(room,0,"human"));
+  assert.equal(room.ghostSlot,null);assert(!canStart(room));
+  syncMembers(room,[2,3,4,1]);
+  assert.deepEqual(waitingSlots(room),[1]);
+  assert(chooseRole(room,1,"ghost"));assert(canStart(room));
 });
 
 test("a full room has four distinct playable humans for every possible ghost slot", () => {
@@ -173,6 +173,7 @@ test("a full room has four distinct playable humans for every possible ghost slo
     syncMembers(room, [1, 2, 3]);
     if (ghostSlot !== 4) chooseRole(room, ghostSlot, "ghost");
     syncMembers(room, [1, 2, 3, 4]);
+    if(ghostSlot===4)assert(chooseRole(room,4,"ghost"));
     assert(canStart(room));
     const game = newGame(room.slots, room);
     assert.equal(game.ghost.slot, ghostSlot);

@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {addBot,removeBot,canAddBot,canStart,chooseRole,chooseName,chooseAbilities,createRoom,realSlots,syncMembers,hasBots} from "../src/room.js";
+import {addBot,removeBot,addGhostBot,removeGhostBot,requestSeat,seatIndex,seatToken,waitingSlots,canAddBot,canStart,chooseRole,chooseName,chooseAbilities,createRoom,realSlots,syncMembers,hasBots} from "../src/room.js";
 
-test("a host alone adds up to three human bots alongside automatic ghost, and can play or remove them",()=>{
+test("a host explicitly adds the ghost and up to three human bots, and can play or remove them",()=>{
   const room=createRoom("normal","โฮสต์");
   assert(!canStart(room));
-  assert(hasBots(room));
+  assert(!hasBots(room));
+  assert(addGhostBot(room));assert(hasBots(room));
   for(let i=0;i<3;i++)assert(addBot(room));
   assert.deepEqual(realSlots(room),[0]);
   assert.deepEqual(room.slots,[0,2,3,4]);
@@ -19,6 +20,7 @@ test("a host alone adds up to three human bots alongside automatic ghost, and ca
   assert(!removeBot(room));
   assert.deepEqual(room.slots,[0]);
   assert(!canStart(room));
+  assert(removeGhostBot(room));assert(!hasBots(room));
 });
 
 test("a real host ghost can add four survivors and can relinquish the role without needing a real peer",()=>{
@@ -41,16 +43,19 @@ test("a real host ghost can add four survivors and can relinquish the role witho
     assert.equal(room.careers[slot],career);
     assert.equal(room.ghostType,"warden");
   }
-  chooseRole(room,0,"human");
+  assert(!chooseRole(room,0,"human")); // no silently removed human bot
+  const chosen=room.humanSeats[1];
+  assert(requestSeat(room,0,1,chosen,4).ok);
   assert.equal(room.ghostSlot,null);
+  assert(room.ghostEnabled);assert.equal(room.humanSeats[1],0);
   assert.equal(room.botSlots.length,3);
   assert.equal(room.slots.length,4);
-  assert(!room.swapRequested);
+  assert.equal(room.seatRequests.length,0);
   assert(canStart(room));
   assert.equal(room.difficulty,"hard");
 });
 
-test("real peers replace matching AI slots and the fifth real arrival still becomes the ghost",()=>{
+test("real peers replace matching AI slots; fifth real arrival waits then explicitly chooses ghost",()=>{
   const room=createRoom();
   for(let i=0;i<3;i++)assert(addBot(room));
   let slot=room.botSlots[0];
@@ -68,7 +73,12 @@ test("real peers replace matching AI slots and the fifth real arrival still beco
   syncMembers(room,[1,2,3,4]);
   assert.equal(room.botSlots.length,0);
   assert.deepEqual(realSlots(room),[0,1,2,3,4]);
-  assert(room.ghostSlot!==null && realSlots(room).includes(room.ghostSlot));
+  assert.equal(room.ghostSlot,null);
+  assert(!canStart(room));
+  assert.equal(waitingSlots(room).length,1);
+  const waiting=waitingSlots(room)[0];
+  assert(requestSeat(room,waiting,4,seatToken(room,4),seatIndex(room,waiting)).ok);
+  assert.equal(room.ghostSlot,waiting);
   assert(!hasBots(room));
   assert(canStart(room));
 });

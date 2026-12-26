@@ -18,7 +18,7 @@ export function setChoice(id, key) {
 let opener, accept, previousFocus;
 const layer = $("panels"), box = $("box"), popup = $("popup");
 export const popupOpen = () => !popup.hidden;
-function hidePopup() {
+export function hidePopup() {
   if (popup.hidden) return;
   popup.hidden = true;
   box.inert = false;

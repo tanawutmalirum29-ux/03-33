@@ -1911,7 +1911,9 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby .seatAction[data-action="kick"]{border-color:#bc7373;color:#ffb1a6;background:#3b2020e8}
 .panel.lobby .seatAction[hidden]{display:none!important}
 .panel.lobby .seat.selectable::after{content:"แตะเลือก";position:absolute;pointer-events:none;bottom:clamp(34px,8vmin,64px);right:5px;padding:2px 5px;font-size:clamp(9px,1.6vmin,12px);color:#e5fff0;background:#132821bb;border-radius:3px}
-.panel.lobby .seat:not(.present).selectable::after{content:"กลับเป็นคน"}
+.panel.lobby .seat[data-mode="move"].selectable::after{content:"แตะเพื่อย้าย"}
+.panel.lobby .seat[data-mode="swap"].selectable::after{content:"ขอสลับที่"}
+.panel.lobby .seat[data-mode="ai-configure"].selectable::after{content:"เลือก / ย้าย"}
 .panel.lobby .randomPortrait{filter:grayscale(1) brightness(.35) blur(2px)}
 .panel.lobby .seatSpeaking{top:clamp(36px,9vmin,51px)}
 @media(max-height:500px),(max-width:500px){
@@ -1947,3 +1949,14 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 @media(pointer:coarse){#perkAction kbd{display:none}}
 #perkAction[data-state=active] svg{opacity:.28}
 #perkAction b{font:700 clamp(14px,4.8vmin,23px)/1 var(--mono);pointer-events:none}
+
+/* The consent controls occupy the existing lobby help area; no popup or camera jump. */
+.panel.lobby .seatHelp{min-width:0;display:grid;gap:3px}
+.panel.lobby .seatSwap{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;padding:3px 6px;background:#24362c;border:1px solid #71967d;border-radius:5px;font-size:clamp(11px,2.3vmin,14px);line-height:1.3}
+.panel.lobby .seatSwap[hidden],.panel.lobby #seatFeedback[hidden]{display:none!important}
+.panel.lobby #seatSwapText{flex:1 1 110px;overflow-wrap:anywhere}
+.panel.lobby .seatSwapButtons{display:flex;gap:4px;flex:none}
+.panel.lobby #seatAccept{background:#325e3d;border-color:#9ce1a9;color:#e1ffe5}
+.panel.lobby #seatDecline{background:#342121;border-color:#a36b6b;color:#ffcece}
+.panel.lobby #seatFeedback{color:#f3d9a1;font-size:clamp(11px,2vmin,13px);line-height:1.2}
+.panel.lobby .seat.spooky:not(.present){border-style:dashed}

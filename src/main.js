@@ -16,7 +16,7 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { PERKS, perkReady } from "./ghost-perks.js";
-import { choosePerkPopup, chooseFrom, askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
+import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
@@ -35,7 +35,7 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
+import { addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
@@ -388,6 +388,8 @@ function showRoom(snapshot, slot) {
   // Rematches use the same peer connections. The signaling socket stays closed.
   if (game) resetRound();
   room = snapshot;me=slot;
+  const incoming=snapshot.seatRequests?.find(r=>r.to===slot);
+  if(incoming&&($("seatSwap").hidden||$("seatSwap").dataset.request!==String(incoming.id)))hidePopup();
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
   syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
@@ -407,13 +409,63 @@ function broadcastRoom() {
   for (const slot of guests) lobby.send({ type: "room", room:roomFor(room,slot), slot }, slot);
   showRoom(room, 0);
 }
-function ownRole(role,type){
-  if(!lobby||game)return;
-  if(!lobby.host){lobby.send({type:"role",role,ghostType:type});return;}
-  chooseRole(room,0,role);
-  if(role==="ghost"&&room.ghostSlot===0&&type)chooseAbilities(room,0,null,type);
-  broadcastRoom();
+let seatFeedbackTimer,seatExpiryTimer;
+function seatFeedback(text){
+  clearTimeout(seatFeedbackTimer);
+  $("seatFeedback").textContent=text;$("seatFeedback").hidden=!text;
+  if(text)seatFeedbackTimer=setTimeout(()=>{$("seatFeedback").hidden=true;},3000);
 }
+const seatResultText={stale:"ที่นั่งหรือคำขอเปลี่ยนแล้ว ลองอีกครั้ง",pending:"กรุณาตอบหรือยกเลิกคำขอเดิม",busy:"ผู้เล่นคนนี้มีคำขออยู่แล้ว",moved:"ย้ายตำแหน่งแล้ว",requested:"ส่งคำขอสลับตำแหน่งแล้ว",swapped:"สลับตำแหน่งแล้ว",declined:"ปฏิเสธคำขอสลับตำแหน่ง",cancelled:"ยกเลิกคำขอสลับตำแหน่ง",expired:"คำขอสลับตำแหน่งหมดอายุ"};
+function seatResultTo(slot,result){
+  const text=seatResultText[result.ok?result.status:result.reason]||"ยังย้ายที่นั่งไม่ได้";
+  if(slot===0)seatFeedback(text);
+  else lobby.send({type:"seat-result",text},slot);
+}
+function scheduleSeatExpiry(){
+  clearTimeout(seatExpiryTimer);
+  if(!lobby?.host||!room?.seatRequests?.length)return;
+  const current=room,currentLobby=lobby;
+  const due=Math.min(...room.seatRequests.map(r=>r.expiresAt));
+  seatExpiryTimer=setTimeout(()=>{
+    if(lobby!==currentLobby||room!==current||game)return;
+    const old=room.seatRequests.slice();
+    if(pruneSeatRequests(room)){
+      const active=new Set(room.seatRequests.map(r=>r.id));
+      broadcastRoom();
+      for(const request of old)if(!active.has(request.id)){
+        seatResultTo(request.from,{ok:false,reason:"expired"});
+        seatResultTo(request.to,{ok:false,reason:"expired"});
+      }
+    }
+    scheduleSeatExpiry();
+  },Math.max(1,Math.min(SEAT_REQUEST_MS,due-Date.now()+5)));
+}
+function handleSeatMove(slot,msg){
+  const result=requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex);
+  if(result.ok){broadcastRoom();scheduleSeatExpiry();}
+  seatResultTo(slot,result);
+}
+function handleSeatReply(slot,msg){
+  const result=replySeatRequest(room,slot,msg.id,msg.decision);
+  if(result.ok){
+    broadcastRoom();scheduleSeatExpiry();
+    for(const id of [result.request.from,result.request.to])seatResultTo(id,result);
+  }else seatResultTo(slot,result);
+}
+function moveToSeat(index,expected,fromIndex=seatIndex(room,me)){
+  if(!lobby||game||!room)return;
+  const msg={type:"seat-move",index,expected,fromIndex};
+  if(lobby.host)handleSeatMove(0,msg);else lobby.send(msg);
+}
+function respondSeat(decision){
+  if(!lobby||game||!room)return;
+  const card=$("seatSwap"),id=Number(card.dataset.request);
+  if(card.hidden||!Number.isInteger(id))return;
+  const msg={type:"seat-reply",id,decision};
+  if(lobby.host)handleSeatReply(0,msg);else lobby.send(msg);
+}
+$("seatAccept").onclick=()=>respondSeat("accept");
+$("seatDecline").onclick=()=>respondSeat($("seatSwap").dataset.incoming==="true"?"decline":"cancel");
 const roleItems=(data,prefix="")=>Object.entries(data).map(([key,item])=>({key:prefix+key,name:item.name,detail:item.skill+" · "+item.detail,image:(data===ghosts?scene.lobbyPortraits().ghosts:scene.lobbyPortraits().humans)[key]}));
 $("roster").onclick=e=>{
   const seat=e.target.closest(".seat");if(!seat||!lobby||game||!room)return;
@@ -423,8 +475,8 @@ $("roster").onclick=e=>{
   }
   if(e.target.closest(".seatAction")){
     if(!lobby.host||!perm.action)return;
-    if(perm.action==="add"){if(addBot(room))broadcastRoom();}
-    else if(perm.action==="remove"){if(removeBot(room,perm.slot))broadcastRoom();}
+    if(perm.action==="add"){if(perm.ghost?addGhostBot(room,0):addBot(room,index))broadcastRoom();}
+    else if(perm.action==="remove"){if(perm.ghost?removeGhostBot(room,0):removeBot(room,perm.slot))broadcastRoom();}
     else if(perm.action==="kick"){
       const slot=perm.slot,name=displayName(room.names?.[slot],slot),peer=lobby.connected().find(p=>p.slot===slot);
       askToLeave(e.target.closest("button"),"นำ "+name+" ออกจากห้องหรือไม่?",()=>{if(lobby?.host&&!game&&peer&&lobby.connected().includes(peer))lobby.kick(slot,true);},"เตะผู้เล่นออก?");
@@ -432,28 +484,21 @@ $("roster").onclick=e=>{
     return;
   }
   const button=e.target.closest(".seatSelect");if(!button||!perm.select)return;
-  if(!perm.ghost){
-    if(!perm.present){ownRole("human");return;}
-    chooseFrom(button,"เลือกตัวละคร",roleItems(jobs),room.careers[perm.slot],job=>{
-      if(!lobby||game||!room)return;
-      if(lobby.host){if(perm.ai)chooseBotCareer(room,0,perm.slot,job);else chooseAbilities(room,0,job,null);broadcastRoom();}
-      else if(perm.slot===me)lobby.send({type:"abilities",job});
-    });return;
-  }
-  const hunting=room.ghostSlot===me,bot=room.ghostSlot===null;
-  const items=[];
-  const selections=[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม"}];
-  if(hunting)items.push({key:"human",name:"กลับเป็นคน",detail:"ให้บอทเล่นผีแทน"},...selections);
-  else if(bot&&lobby.host)items.push({key:"take",name:"เล่นเป็นผีเอง",detail:"สลับบทจากคนเป็นผี"},...selections.map(i=>({...i,key:"bot:"+i.key})));
-  else items.push(...selections.map(i=>({...i,key:"take:"+i.key})));
-  chooseFrom(button,"เลือกชนิดผี",items,(bot&&lobby.host?"bot:":"")+(room.ghostRandom?"random":room.ghostType),key=>{
-    if(!lobby||game||!room)return;
-    if(key==="human"){ownRole("human");return;}
-    if(key==="take"){ownRole("ghost");return;}
-    if(key.startsWith("take:")){ownRole("ghost",key.slice(5));return;}
-    const type=key.replace(/^bot:/,"");
-    if(lobby.host){chooseAbilities(room,0,null,type);broadcastRoom();}
-    else if(room.ghostSlot===me)lobby.send({type:"abilities",ghostType:type});
+  const source=seatIndex(room,me);
+  if(perm.mode==="move"||perm.mode==="swap"){moveToSeat(index,perm.token,source);return;}
+  const take={key:"take-seat",name:perm.ghost?"เล่นเป็นผีเอง":"ย้ายเข้าที่นั่งนี้",detail:perm.ghost?"แทนบอทผี":"สลับตำแหน่งกับบอท"};
+  const choices=perm.ghost?[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม"}]:roleItems(jobs);
+  if(perm.mode==="ai-configure")choices.unshift(take);
+  chooseFrom(button,perm.ghost?"เลือกชนิดผี":"เลือกตัวละคร",choices,perm.ghost?(room.ghostRandom?"random":room.ghostType):room.careers[perm.slot],key=>{
+    if(!lobby||game||!room||seatToken(room,index)!==perm.token)return;
+    if(key==="take-seat"){moveToSeat(index,perm.token,source);return;}
+    if(perm.ghost){
+      if(lobby.host){chooseAbilities(room,0,null,key);broadcastRoom();}
+      else if(room.ghostSlot===me)lobby.send({type:"abilities",ghostType:key});
+    }else if(lobby.host){
+      if(perm.ai)chooseBotCareer(room,0,perm.slot,key);else if(perm.slot===me)chooseAbilities(room,0,key,null);
+      broadcastRoom();
+    }else if(perm.slot===me)lobby.send({type:"abilities",job:key});
   });
 };
 for (const button of $("levels").children) {
@@ -495,6 +540,7 @@ function openLobby(host, code) {
   dialog("waiting");
   $("number").textContent = code;
   $("copyResult").textContent = "";
+  clearTimeout(seatExpiryTimer);seatFeedback("");
   room = createRoom($("soloLevel").value,preferredName);
   $("roomName").value=preferredName;
   lobby = new Lobby(host, code, {
@@ -517,6 +563,7 @@ function openLobby(host, code) {
       if (playing() && filmVotes && filmVotes.members(filmMembers())) publishFilmVotes();
     },
     message(slot, msg) {
+      if(!msg||typeof msg!=="object"||Array.isArray(msg))return;
       if (host) {
         // Only a live peer may request its own controls; bot IDs never
         // become remote input, even if a malformed message names a bot.
@@ -525,6 +572,8 @@ function openLobby(host, code) {
         if(!game&&msg.type==="name"){
           if(chooseName(room,slot,msg.name))broadcastRoom();
         }
+        if(!game&&msg.type==="seat-move"){handleSeatMove(slot,msg);return;}
+        if(!game&&msg.type==="seat-reply"){handleSeatReply(slot,msg);return;}
         if(!game&&msg.type==="perk-choice"&&chooseGhostPerk(room,slot,msg.id))broadcastRoom();
         if (!game && msg.type === "abilities") {
           chooseAbilities(room, slot, msg.job, msg.ghostType);
@@ -561,6 +610,7 @@ function openLobby(host, code) {
       }
       if(msg.type==="team-reply")teamReply(msg.result);
       if (msg.type === "room") showRoom(msg.room, msg.slot);
+      if (!game&&msg.type==="seat-result"&&typeof msg.text==="string")seatFeedback(msg.text);
       if (msg.type === "begin") {
         lobby.start();
         begin(msg.game, msg.slot, msg.round);
@@ -588,6 +638,7 @@ $("start").onclick = () => {
   const members = lobby.connected();
   syncMembers(room, members.map((p) => p.slot));
   if (!canStart(room)) return broadcastRoom();
+  clearTimeout(seatExpiryTimer);
   lobby.start();
   const type=resolveGhostType(room);
   const world = newGame(room.slots, {...room,ghostType:type,ghostPerk:resolveGhostPerk(room,type),rescuePilot:true,archiveMode:false,investigation:true});
