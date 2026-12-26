@@ -12,8 +12,12 @@ const out=resolve(process.argv[2]||"docs/qa/dorm-v2-render");
 const temp=await mkdtemp(join(tmpdir(),"dorm-visual-"));
 await mkdir(out,{recursive:true});
 const interior=process.env.DORM_INTERIORS==="1";
+const relayOnly=process.env.DORM_RELAY==="1";
+const workOnly=process.env.DORM_WORK==="1";
 const entry=`
 const interior=${JSON.stringify(interior)};
+const relayOnly=${JSON.stringify(relayOnly)};
+const workOnly=${JSON.stringify(workOnly)};
 import {createScene} from "./src/scene.js";
 import {newGame} from "./src/game.js";
 import {rooms,plans,sites,levels} from "./src/dorm-plan.js";
@@ -76,15 +80,29 @@ const overview=[
  ["roof-tanks",4,0,-9,0,-1],["roof-plant",4,9,8,1,-1]
 ];
 if(!interior)for(const [key,floor,x,z,dx,dz] of overview){const lens=sample(floor,x,z);visits.push({key,label:key,floor,kind:"overview",lens,aim:{x:lens.x+dx*3,z:lens.z+dz*3}});}
+if(relayOnly){
+ const at=sites["แผงฉุกเฉินนอกหอ"],lens=sample(1,at.stand.x+at.dx*.65,at.stand.z+at.dz*.65);
+ visits.splice(0,visits.length,{key:"front-relay",label:"แผงฉุกเฉินลานหน้า",floor:1,kind:"relay",lens,aim:{x:at.x,z:at.z}});
+}
+if(workOnly){
+ visits.length=0;
+ for(const [id,site] of [["breaker","ไฟฟ้า"],["frontKey","แผงฉุกเฉินนอกหอ"],["roofRelay","ห้องเครื่อง"],["tape",312],["report","ล็อบบี้"],["footage","CCTV"]]){
+  const at=sites[site],lens=sample(at.floor,at.stand.x+at.dx*.42,at.stand.z+at.dz*.42);
+  for(const [phase,time] of [["off",110000],["on-a",110000],["on-b",110380]]){
+   visits.push({key:id+"-"+phase,label:id+" "+phase,floor:at.floor,kind:"work",lens,aim:{x:at.x,z:at.z},work:phase==="off"?null:id,time});
+  }
+ }
+}
 window.visits=visits;
 window.heap=()=>Number.isFinite(performance.memory?.usedJSHeapSize)?performance.memory.usedJSHeapSize:null;
 window.renderVisit=at=>{
  Object.assign(p,at.lens,{yaw:0,pitch:0,light:true});
  const yaw=Math.atan2(p.x-at.aim.x,p.z-at.aim.z);
- const pitch=at.kind.startsWith("bath")?-.23:interior?-.10:-.07;
+ const pitch=at.kind.startsWith("bath")?-.23:at.kind==="work"?-.18:interior?-.10:-.07;
+ if(at.work)p.work={id:at.work};else delete p.work;
  draw=tri=0;
  const t=performance.now();
- const rendered=world.render(110000,game,0,{exposure:1.38,light:true,bob:0,yaw,pitch,reduceHaunt:true,suppressHaunt:true,perspective:1});
+ const rendered=world.render(at.time??110000,game,0,{exposure:1.38,light:true,bob:0,yaw,pitch,reduceHaunt:true,suppressHaunt:true,perspective:1});
  const renderMs=performance.now()-t;
  if(!rendered)throw Error("Renderer did not render canvas");
  return {image:canvas.toDataURL("image/webp",.87),draw,tri,submitMs:renderMs,width:canvas.width,height:canvas.height};
@@ -124,7 +142,7 @@ try{
   async function saveMetrics(complete){
     const metrics=captured.map(({image,...data})=>data);
     const usedJSHeapBytes=await page.evaluate(()=>window.heap());
-    await writeFile(join(out,interior?"interior-metrics.json":"metrics.json"),JSON.stringify({usedJSHeapBytes,environment:`Chromium headless SwiftShader, ${width}×${height}`,note:"CPU submission time is not FPS; usedJSHeapBytes is a browser-only estimate, not process RAM or mobile memory. Camera placement is a visual inspection fixture, not a complete playthrough.",complete,errors,frames:metrics},null,2));
+    await writeFile(join(out,workOnly?"work-metrics.json":relayOnly?"relay-metrics.json":interior?"interior-metrics.json":"metrics.json"),JSON.stringify({usedJSHeapBytes,environment:`Chromium headless SwiftShader, ${width}×${height}`,note:"CPU submission time is not FPS; usedJSHeapBytes is a browser-only estimate, not process RAM or mobile memory. Camera placement is a visual inspection fixture, not a complete playthrough.",complete,errors,frames:metrics},null,2));
   }
   for(let i=0;i<visits.length;i++){
     const at=visits[i];
@@ -132,7 +150,7 @@ try{
     const {image,...stats}=result;
     captured.push({...at,...stats,image});
     console.log(at.label,stats.draw,stats.tri,Math.round(stats.submitMs)+" ms submit");
-    if(["202-bath","312","312-bath","CCTV","ห้องช่าง","พื้นที่ไฟไหม้","parking","roof-tanks","roof-plant","lobby"].includes(at.key)){
+    if(["front-relay","202-bath","312","312-bath","CCTV","ห้องช่าง","พื้นที่ไฟไหม้","parking","roof-tanks","roof-plant","lobby"].includes(at.key)){
       const data=Buffer.from(image.split(",")[1],"base64");
       await writeFile(join(out,(interior?"interior-":"detail-")+at.key+".webp"),data);
     }

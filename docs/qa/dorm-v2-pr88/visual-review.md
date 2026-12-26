@@ -39,3 +39,23 @@ DORM_INTERIORS=1 CHROME=/path/to/chromium node scripts/capture-dorm-v2.mjs docs/
 ```
 
 This is a visual fixture, not a no-teleport gameplay simulation. The separate collision/walking and game balance tests are required for those claims.
+
+## Targeted follow-up: relocated front-yard relay
+
+After the 105-frame survey, the front relay moved to `(-26.5, 17.2)` on level 1. Targeted render from a collision-clear viewpoint `(-24.62, 17.2)` facing the relay exposed a model-facing defect: the original controls were drawn along the long Z-side instead of facing the authored positive-X approach vector. The panel renderer now branches for a sideways `dx` approach, leaving the existing body/collision dimensions intact. The corrected **six front-facing controls** are visible from the approach direction, as verified by a second actual Chromium render. Only this side-facing panel needed the orientation correction; no plan, AI, or gameplay logic changed.
+
+Final additional frame at 768×432: `detail-front-relay.webp`, corresponding sheet `floor-1-relay.webp` and `relay-metrics.json`. No browser errors. Draw calls: 27; submitted triangles: 84,114; cold CPU submission approximately 1,384 ms (not FPS). This is a focused follow-up to the original 105 frames, not a replacement of their evidence.
+
+```sh
+DORM_RELAY=1 DORM_WIDTH=768 DORM_HEIGHT=432 CHROME=/path/to/chromium node scripts/capture-dorm-v2.mjs docs/qa/dorm-v2-pr88
+```
+
+## Targeted synchronized equipment motion
+
+Six Dorm V2 task sites now have local-only equipment motion while the synchronized survivor `work.id` is active: breaker, front relay, roof relay (rotating lever), lobby report station (moving tuning needle), CCTV (moving scan lines), and room 312 tape (rotating reel cores). The cues are prebuilt, hidden while idle/canceled, and not drawn for hunters, CCTV viewing, cinematic shots, obstructed sight, other floors, distant viewers or interrupted workers. They read only the public task ID and actor position, never puzzle answers or board state. No collision or gameplay logic is changed.
+
+The 18-frame targeted Chromium survey renders each of the six sites idle and at two active time samples. The visible motion differences and additional draw calls are confirmed in `floor-{1,3,4}-work.webp` and `work-metrics.json` with zero browser errors. Moving cues add 2 calls at the panel/radio/tape and 4 at CCTV while active; they add no draws while hidden. Tape reel motion is small at the fixture's distance. Four visual-detail tests passed, including cancellation, hunter view, other floors, camera/cutscene, downed worker and authored wall occlusion checks. This is a synthetic renderer/visibility check, not physical-device or live-WebRTC verification.
+
+```sh
+DORM_WORK=1 DORM_WIDTH=512 DORM_HEIGHT=288 CHROME=/path/to/chromium node scripts/capture-dorm-v2.mjs docs/qa/dorm-v2-pr88
+```

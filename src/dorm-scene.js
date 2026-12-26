@@ -2,7 +2,7 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { deskDetails, equipment, interactiveDetails, signAtlas, facade, grounds, sanitary, dormMaterials, roomPalette, roomDetails } from "./dorm-details.js";
 import * as T from "three";
 import { plans, levels, storey, flights, run, sites, cameras, poweredAt, stairAt } from "./dorm-plan.js";
-import { slab, sealed } from "./dorm-path.js";
+import { slab, sealed, dormSight } from "./dorm-path.js";
 import { available, done, names, target, pages } from "./dorm-quests.js";
 import { doorClosed } from "./room-door.js";
 
@@ -317,6 +317,23 @@ function furnishings(p,b,art,plate){
   }
   if(kind==="panel"){
     at(0,1.15,0,w,2.3,d,iron);
+    if(p.dx){
+      // Side-facing panel: use the authored approach vector instead of
+      // putting the controls on the narrow end of its collision footprint.
+      // Only the trim protrudes (less than a normal character radius).
+      const side=Math.sign(p.dx),face=side*w*.5;
+      at(face,1.48,0,.035,1.31,d*.94,dark);
+      for(let i=0;i<6;i++){
+        const dz=(i%3-1)*d*.30,y=1.22+Math.floor(i/3)*.50;
+        at(face+side*.025,y,dz,.055,.39,d*.25,0x40504e);
+        at(face+side*.055,y,dz,.039,.13,d*.12,i%2?brass:ember);
+        at(face+side*.055,y-.14,dz,.036,.028,d*.12,iron);
+      }
+      at(face+side*.03,2.16,0,.025,.1,d*.86,brass);
+      at(face+side*.03,.54,0,.028,.035,d*.82,dark);
+      for(const k of [-1,1])at(face+side*.04,.50,k*d*.41,.034,.22,.04,iron);
+      return;
+    }
     for(let i=0;i<6;i++){
       const dx=(i%3-1)*.39,y=1.24+Math.floor(i/3)*.52;
       at(dx,y,0,.26,.4,d+.045,dark);
@@ -400,9 +417,66 @@ function furnishings(p,b,art,plate){
     at(0,.95+i*.05,.13,.47,.048,.59,[rust,bone,iron][i%3],"plain",i*.41);
 }
 
+// Work-site motion observes only the public task id already synchronized to
+// survivors. No answer, board contents, progress or new game state is read.
+const workSites=[
+  ["breaker","ไฟฟ้า","panel"],["frontKey","แผงฉุกเฉินนอกหอ","panel"],
+  ["roofRelay","ห้องเครื่อง","panel"],["tape",312,"tape"],
+  ["report","ล็อบบี้","radio"],["footage","CCTV","cctv"]
+];
+export function equipmentWorkVisible(game,self,hunting,shot,id,at){
+  if(hunting||shot||!self||self.hidden||self.downed||self.camera!=null||
+    game.result||self.floor!==at.floor||Math.hypot(self.x-at.stand.x,self.z-at.stand.z)>6||
+    !dormSight(game,self,at.stand))return false;
+  for(const slot in game.players){
+    const p=game.players[slot];
+    if(p.work?.id===id&&!p.eliminated&&!p.downed&&!p.hidden&&p.floor===at.floor&&
+      Math.hypot(p.x-at.stand.x,p.z-at.stand.z)<2.5)return true;
+  }
+  return false;
+}
+function equipmentMotion(detail,build,at,kind,id){
+  const root=new T.Group(),movements=[];
+  root.visible=false;detail.add(root);
+  // Each group owns a single batched mesh. Inactive cues are not drawn.
+  function shape(x,y,z,paint,animate){
+    const g=new T.Group(),a=build(g);
+    g.position.set(x,y,z);paint(a);a.finish();root.add(g);
+    movements.push({g,animate});
+  }
+  if(kind==="panel"||kind==="radio"){
+    const angle=Math.atan2(at.dx,at.dz),side=!!at.dx;
+    const front=kind==="panel"?(side?at.w:at.d)/2+.095:.196;
+    const face=new T.Group();
+    face.position.set(at.x+at.dx*front,0,at.z+at.dz*front);
+    face.rotation.y=angle;root.add(face);
+    // Panel's small pivoted lever/meter needle or radio tuning sweep.
+    const g=new T.Group(),a=build(g);
+    g.position.set(0,kind==="panel"?.79:1.36,0);
+    a.box(0,0,0,.061,.061,.035,"plain",iron);
+    if(kind==="panel")a.box(0,.10,.008,.047,.22,.038,"neon",brass);
+    else a.box(0,0,.008,.025,.22,.025,"neon",mint);
+    a.finish();face.add(g);
+    movements.push({g,animate:(g,t)=>{
+      if(kind==="panel")g.rotation.z=.52*Math.sin(t*5.8);
+      else g.position.x=.25*Math.sin(t*5.2);
+    }});
+  }else if(kind==="tape"){
+    for(const k of [-1,1])shape(at.x,1.183,at.z-.28+k*.12,a=>{
+      // Two exposed reel cores: visible rotation on top of the cassette.
+      a.box(0,0,0,.126,.018,.025,"plain",brass);
+      a.box(0,0,0,.026,.018,.126,"plain",iron);
+    },(g,t)=>{g.rotation.y=t*(k>0?3.9:5.1);});
+  }else if(kind==="cctv"){
+    for(const k of [-1,1])for(const y of [1.25,1.84])shape(at.x+.92*k,y,at.z-.201,a=>{
+      a.box(0,0,0,.48,.019,.011,"neon",0x9fc7ad);
+    },(g,t)=>{g.position.y=y+((t*.42+(k>0?.17:0))%1-.5)*.29;});
+  }
+  return {id,at,root,movements};
+}
 export function buildDormScene(scene,build,materials,sign,glow,uniforms){
   materials=dormMaterials(materials,uniforms);
-  const root=new T.Group(),parts=[],leaves=[],lamps=[],gates=[],points=[],updates=[],print=signAtlas(uniforms);
+  const root=new T.Group(),parts=[],leaves=[],lamps=[],gates=[],points=[],updates=[],workMotions=[],print=signAtlas(uniforms);
   scene.add(root);
   for(const floor of levels){
     const level=new T.Group(),detail=new T.Group();
@@ -414,6 +488,10 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     parts.push({floor,detail});
     deck(shell.box,floor);wallSet(floor,shell);
     for(const p of plans[floor].props)furnishings(p,b,art,plate);
+    for(const [id,site,kind] of workSites){
+      const at=sites[site];
+      if(at.floor===floor)workMotions.push(equipmentMotion(detail,build,at,kind,id));
+    }
     for(const r of plans[floor].rooms){
       roomDetails(r,b,art,plate);
       let {x,z,name,id}=r,angle=0;
@@ -504,6 +582,10 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     shell.finish();b.finish();art.finish();
   }
   function update(game,self,t,hunting,shot){
+    for(const cue of workMotions){
+      cue.root.visible=equipmentWorkVisible(game,self,hunting,shot,cue.id,cue.at);
+      if(cue.root.visible)for(const m of cue.movements)m.animate(m.g,t);
+    }
     const active=new Set();
     const event=game.dorm.incident;
     const scare=event&&game.team?.time-event.time<2.6?event.site:null;

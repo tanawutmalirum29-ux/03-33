@@ -1,0 +1,405 @@
+{
+  "usedJSHeapBytes": 31200000,
+  "environment": "Chromium headless SwiftShader, 512×288",
+  "note": "CPU submission time is not FPS; usedJSHeapBytes is a browser-only estimate, not process RAM or mobile memory. Camera placement is a visual inspection fixture, not a complete playthrough.",
+  "complete": true,
+  "errors": [],
+  "frames": [
+    {
+      "key": "breaker-off",
+      "label": "breaker off",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -11,
+        "z": -13.45,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": -15.1
+      },
+      "work": null,
+      "time": 110000,
+      "draw": 32,
+      "tri": 86386,
+      "submitMs": 1072,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "breaker-on-a",
+      "label": "breaker on-a",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -11,
+        "z": -13.45,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": -15.1
+      },
+      "work": "breaker",
+      "time": 110000,
+      "draw": 34,
+      "tri": 86410,
+      "submitMs": 13.300000000046566,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "breaker-on-b",
+      "label": "breaker on-b",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -11,
+        "z": -13.45,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": -15.1
+      },
+      "work": "breaker",
+      "time": 110380,
+      "draw": 34,
+      "tri": 86410,
+      "submitMs": 8.700000000186265,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "frontKey-off",
+      "label": "frontKey off",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -24.849999999999998,
+        "z": 17.2,
+        "floor": 1
+      },
+      "aim": {
+        "x": -26.5,
+        "z": 17.2
+      },
+      "work": null,
+      "time": 110000,
+      "draw": 25,
+      "tri": 84006,
+      "submitMs": 89.60000000009313,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "frontKey-on-a",
+      "label": "frontKey on-a",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -24.849999999999998,
+        "z": 17.2,
+        "floor": 1
+      },
+      "aim": {
+        "x": -26.5,
+        "z": 17.2
+      },
+      "work": "frontKey",
+      "time": 110000,
+      "draw": 27,
+      "tri": 84030,
+      "submitMs": 19.699999999953434,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "frontKey-on-b",
+      "label": "frontKey on-b",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -24.849999999999998,
+        "z": 17.2,
+        "floor": 1
+      },
+      "aim": {
+        "x": -26.5,
+        "z": 17.2
+      },
+      "work": "frontKey",
+      "time": 110380,
+      "draw": 27,
+      "tri": 84030,
+      "submitMs": 3.5,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "report-off",
+      "label": "report off",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": 2.85,
+        "z": 13.5,
+        "floor": 1
+      },
+      "aim": {
+        "x": 4.5,
+        "z": 13.5
+      },
+      "work": null,
+      "time": 110000,
+      "draw": 52,
+      "tri": 139292,
+      "submitMs": 11.5,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "report-on-a",
+      "label": "report on-a",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": 2.85,
+        "z": 13.5,
+        "floor": 1
+      },
+      "aim": {
+        "x": 4.5,
+        "z": 13.5
+      },
+      "work": "report",
+      "time": 110000,
+      "draw": 54,
+      "tri": 139316,
+      "submitMs": 23.300000000046566,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "report-on-b",
+      "label": "report on-b",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": 2.85,
+        "z": 13.5,
+        "floor": 1
+      },
+      "aim": {
+        "x": 4.5,
+        "z": 13.5
+      },
+      "work": "report",
+      "time": 110380,
+      "draw": 54,
+      "tri": 139316,
+      "submitMs": 69.39999999990687,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "footage-off",
+      "label": "footage off",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -11,
+        "z": 13.45,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": 15.1
+      },
+      "work": null,
+      "time": 110000,
+      "draw": 39,
+      "tri": 86940,
+      "submitMs": 4.099999999860302,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "footage-on-a",
+      "label": "footage on-a",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -11,
+        "z": 13.45,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": 15.1
+      },
+      "work": "footage",
+      "time": 110000,
+      "draw": 43,
+      "tri": 86988,
+      "submitMs": 9.899999999906868,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "footage-on-b",
+      "label": "footage on-b",
+      "floor": 1,
+      "kind": "work",
+      "lens": {
+        "x": -11,
+        "z": 13.45,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": 15.1
+      },
+      "work": "footage",
+      "time": 110380,
+      "draw": 43,
+      "tri": 86988,
+      "submitMs": 8.300000000279397,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "tape-off",
+      "label": "tape off",
+      "floor": 3,
+      "kind": "work",
+      "lens": {
+        "x": 13.34,
+        "z": 10.61,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.99,
+        "z": 10.61
+      },
+      "work": null,
+      "time": 110000,
+      "draw": 33,
+      "tri": 114978,
+      "submitMs": 18.699999999720603,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "tape-on-a",
+      "label": "tape on-a",
+      "floor": 3,
+      "kind": "work",
+      "lens": {
+        "x": 13.34,
+        "z": 10.61,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.99,
+        "z": 10.61
+      },
+      "work": "tape",
+      "time": 110000,
+      "draw": 35,
+      "tri": 115026,
+      "submitMs": 14.799999999813735,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "tape-on-b",
+      "label": "tape on-b",
+      "floor": 3,
+      "kind": "work",
+      "lens": {
+        "x": 13.34,
+        "z": 10.61,
+        "floor": 3
+      },
+      "aim": {
+        "x": 14.99,
+        "z": 10.61
+      },
+      "work": "tape",
+      "time": 110380,
+      "draw": 35,
+      "tri": 115026,
+      "submitMs": 2.6999999997206032,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "roofRelay-off",
+      "label": "roofRelay off",
+      "floor": 4,
+      "kind": "work",
+      "lens": {
+        "x": 14,
+        "z": 13.15,
+        "floor": 4
+      },
+      "aim": {
+        "x": 14,
+        "z": 14.8
+      },
+      "work": null,
+      "time": 110000,
+      "draw": 27,
+      "tri": 66308,
+      "submitMs": 33.200000000186265,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "roofRelay-on-a",
+      "label": "roofRelay on-a",
+      "floor": 4,
+      "kind": "work",
+      "lens": {
+        "x": 14,
+        "z": 13.15,
+        "floor": 4
+      },
+      "aim": {
+        "x": 14,
+        "z": 14.8
+      },
+      "work": "roofRelay",
+      "time": 110000,
+      "draw": 29,
+      "tri": 66332,
+      "submitMs": 3.6999999997206032,
+      "width": 512,
+      "height": 288
+    },
+    {
+      "key": "roofRelay-on-b",
+      "label": "roofRelay on-b",
+      "floor": 4,
+      "kind": "work",
+      "lens": {
+        "x": 14,
+        "z": 13.15,
+        "floor": 4
+      },
+      "aim": {
+        "x": 14,
+        "z": 14.8
+      },
+      "work": "roofRelay",
+      "time": 110380,
+      "draw": 29,
+      "tri": 66332,
+      "submitMs": 17.5,
+      "width": 512,
+      "height": 288
+    }
+  ]
+}
