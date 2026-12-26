@@ -88,3 +88,35 @@ test("invalid/hidden geometry is ignored; keyboard does not rotate logical scene
   assert.equal(visibleScreen(f.win,f.doc),null);
   assert.equal(f.values["--screen-height"],"300px");
 });
+
+test("normal viewport uses the live CSS area despite stale positive iPad visualViewport dimensions",()=>{
+  const f=fixture(768,169);
+  const probe={offsetWidth:768,offsetHeight:444};
+  f.win.CSS={supports:()=>true};
+  f.els.set("screenProbe",probe);
+  f.win.visualViewport.offsetTop=60;
+  f.sync();
+  assert.deepEqual(visibleScreen(f.win,f.doc),{width:768,height:444,left:0,top:0});
+  assert.equal(f.values["--screen-height"],"100dvh");
+  assert.equal(f.values["--screen-width"],"100dvw");
+  assert.equal(f.values["--screen-top"],"0px");
+  assert(!f.values.turned);
+  // Actual split-screen/rotation is honored; the stale visual viewport
+  // does not keep landscape if the dynamic viewport has become portrait.
+  probe.offsetWidth=390;probe.offsetHeight=844;f.sync();
+  assert(f.values.turned);
+  probe.offsetWidth=1180;probe.offsetHeight=686;f.sync();
+  assert(!f.values.turned);
+});
+
+test("all text inputs intentionally use keyboard-reduced geometry, restore CSS bounds on blur",()=>{
+  const f=fixture(390,844);
+  f.win.CSS={supports:()=>true};f.els.set("screenProbe",{offsetWidth:390,offsetHeight:844});
+  f.sync();f.els.get("enter").onclick();assert(f.values.turned);
+  for(const id of ["code","playerName","roomName"]){
+    f.doc.activeElement={id};f.win.visualViewport.height=175;f.win.visualViewport.offsetTop=17;
+    f.sync();assert.equal(f.values["--screen-height"],"175px");assert.equal(f.values["--screen-top"],"17px");assert(f.values.turned);
+    f.doc.activeElement=null;f.sync();
+    assert.equal(f.values["--screen-height"],"100dvh");assert.equal(f.values["--screen-top"],"0px");assert(f.values.turned);
+  }
+});

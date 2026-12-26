@@ -59,3 +59,29 @@ test("unprotected survivor bot responds to a visible windup and flees the longer
  ticks(g,.35);
  assert.equal(g.ghost.catches,0);
 });
+
+test("held movement never blocks an attack; all ghost types stop on the attack tick and resume with the same held input",()=>{
+ for(const type of Object.keys(GHOST_ATTACKS))for(const run of [false,true])for(const direction of [{forward:1,right:0},{forward:-1,right:0},{forward:0,right:1}]){
+   const g=world(type),h=g.ghost;
+   // Clear central corridor, no victim within reach: uninterrupted miss.
+   Object.assign(h,{x:0,z:-9,floor:3});
+   Object.assign(g.players[0],{x:14.2,z:-7,floor:2});
+   Object.assign(g.players[1],{x:14.2,z:-10,floor:2});
+   const move={...idle,...direction,run};
+   step(g,{2:{...move}},.025);
+   assert(h.motion>0, type+" initial move");
+   const x=h.x,z=h.z,seq=h.attackSeq;
+   step(g,{2:{...move,attack:true}},.025);
+   assert.equal(h.attack.phase,"windup");
+   assert.equal(h.attackSeq,seq+1);
+   assert.equal(h.motion,0);assert.equal(h.x,x);assert.equal(h.z,z);
+   while(h.attack?.phase==="windup"||h.attack?.phase==="strike"){
+     step(g,{2:{...move}},.025);
+     assert.equal(h.motion,0);assert.equal(h.x,x);assert.equal(h.z,z);
+   }
+   assert.equal(h.attack.phase,"recovery");
+   step(g,{2:{...move}},.025);
+   assert(h.motion>0,type+" resumes without releasing direction");
+   assert.equal(h.attackSeq,seq+1);assert.equal(h.catches,0);
+ }
+});
