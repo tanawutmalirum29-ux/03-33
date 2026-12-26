@@ -35,7 +35,7 @@ export async function toggleFullscreen(root) {
 // dimensions even after the browser has returned to its normal viewport.
 // Use the measured dynamic CSS viewport as the ordinary game surface instead.
 // Only text editing needs the keyboard-reduced visual viewport and its offset.
-const editingText=doc=>["code","playerName","roomName"].includes(doc.activeElement?.id);
+const editingText=doc=>["code","playerName","roomName","inviteFallback"].includes(doc.activeElement?.id);
 function dynamicArea(win,doc){
   if(editingText(doc)||!win.CSS?.supports?.("width","100dvw")||!win.CSS?.supports?.("height","100dvh"))return null;
   const probe=doc.getElementById?.("screenProbe"),width=probe?.offsetWidth,height=probe?.offsetHeight;
