@@ -1,3 +1,4 @@
+import { attackRules } from "./ghost-combat.js";
 import * as T from "three";
 import { buildWarden } from "./warden-model.js";
 import { buildDoll } from "./doll-model.js";
@@ -174,7 +175,10 @@ export function poseGhost(group,state={},dt=0,t=0){
   const targetSpeed=state.stun||state.delay||state.active===false?0:clamp(movement/1.9,0,1.6);
   const blend=dt?1-Math.exp(-9*dt):1;
   r.speed+=(targetSpeed-r.speed)*blend;
-  const attack=state.active!==false&&!state.stun?clamp((state.windup||0)/.65,0,1):0;
+  const rules=attackRules(state);
+  const attack=state.active!==false&&!state.stun?(state.attack?.phase==="strike"?1:
+    state.attack?.phase==="windup"?clamp((state.windup||0)/rules.windup,0,1)*.65:
+    clamp((state.windup||0)/.65,0,1)):0;
   r.attack+=(attack-r.attack)*blend;
   r.slump+=((state.stun?1:0)-r.slump)*blend;
   const isDoll=r.type==="doll", isSmoke=r.type==="blackout";

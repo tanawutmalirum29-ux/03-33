@@ -1,3 +1,4 @@
+import { cancelAttack } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
 import { distance, sight } from "./floor.js";
 
@@ -48,6 +49,7 @@ export function stunGhost(game, seconds) {
   const g = game.ghost;
   // A shorter guard stun must never erase time from a stronger talisman.
   g.stun = Math.max(g.stun || 0, seconds);
+  cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest:0, beamResisting:false});
 }
 export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay && !g.stun && !g.recharge && g.frozen;

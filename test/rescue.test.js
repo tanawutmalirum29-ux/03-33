@@ -1,3 +1,4 @@
+import { beginAttack, attackYaw } from "../src/ghost-combat.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, step, removePlayer, RULES, stateFor, canWard, beamHits } from "../src/game.js";
@@ -22,7 +23,8 @@ function fixture(options={},slots=[0,1,2]){
 function ticks(g,n,inputs={}){for(let i=0;i<n;i++)step(g,structuredClone(inputs),.025);}
 function capture(g,slot=0){
  const p=g.players[slot],h=g.ghost;
- Object.assign(h,{x:p.x,z:p.z-.5,floor:p.floor,active:true,delay:0,stun:0,victim:String(slot),windup:RULES.windup-.01});
+ Object.assign(h,{x:p.x,z:p.z-.5,floor:p.floor,active:true,delay:0,stun:0,victim:null,windup:0,attack:null,frozen:false,yaw:0});
+ h.yaw=attackYaw(h,p);assert(beginAttack(h));h.attack.remaining=.01;
  step(g,{},.025);
  return p;
 }
@@ -155,7 +157,7 @@ test("only an optional temporary down leaves the ghost on the spot with a short 
 test("after recovery, a ghost can pressure the helper instead of capturing the downed person again",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];near(q,p);
  g.ghost.x=q.x;g.ghost.z=q.z-.5;
- ticks(g,Math.ceil(RESCUE_RULES.recovery/.025)+Math.ceil(RULES.windup/.025)+3);
+ ticks(g,Math.ceil(RESCUE_RULES.recovery/.025)+Math.ceil(RULES.windup/.025)+3,{2:{...idle,yaw:Math.PI,attack:true}});
  assert.equal(g.ghost.catches,2);assert.equal(p.lives,1);assert.equal(q.lives,1);
  assert(!p.downed&&!q.downed);assert(!g.ghost.rescueRecovery);assert.equal(g.ghost.z,-18.5);
 });
@@ -219,7 +221,7 @@ test("near helper beats recovery; late unprotected helper is threatened, but act
   const lamp={...idle,yaw:Math.PI,light:cover};
   ticks(g,Math.round(delay/.025),{1:lamp});
   ticks(g,1,{1:{...lamp,use:true}});
-  ticks(g,Math.round(3.3/.025),{1:lamp});
+  ticks(g,Math.round(3.3/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
   return {g,p,q};
  };
  const early=run(0,false);assert.equal(early.g.rescueStats.saved,1);assert.equal(early.p.lives,2);

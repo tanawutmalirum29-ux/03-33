@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 // Drive the real frame loop deterministically. Drop intermediate draws,
 // not updates. Move the player to a door or a near-terminal encounter.
 const harness = `
+import {beginAttack} from "./ghost-combat.js";
 window.testRound = {
   tick(seconds = .05) {
     while (seconds > .00001) {
@@ -25,7 +26,8 @@ window.testRound = {
   setup(type) {
     if (type === "caught") {
       game.seconds = 8;
-      Object.assign(game.ghost, { active:true, z:2, victim:"0", windup:RULES.windup });
+      Object.assign(game.ghost, { active:true, z:2, yaw:Math.PI, attack:null });
+      beginAttack(game.ghost);game.ghost.attack.remaining=.01;
     } else if (type === "timeout") game.seconds = .01;
     else {
       game.stage = "exit";

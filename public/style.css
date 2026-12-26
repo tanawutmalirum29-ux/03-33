@@ -1886,3 +1886,15 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 @media(max-height:555px),(max-width:555px){#nearGhost{top:calc(var(--top) + 53px)}}
 
 #nearGhost:not([hidden]) ~ #notice{top:max(18%,calc(var(--top) + 94px))}
+
+/* Ghost attack is independent of the skill and never changes size. */
+#attack{position:absolute;z-index:6;pointer-events:auto;--attack-size:clamp(58px,15vmin,82px);
+  width:var(--attack-size);height:var(--attack-size);min-width:var(--attack-size);max-width:var(--attack-size);
+  min-height:var(--attack-size);max-height:var(--attack-size);right:var(--gutter);bottom:var(--bottom);
+  border-radius:50%;background:#351816e8;color:#ffd9b8;border:1px solid #e09c7d;display:grid;place-items:center;padding:0;touch-action:none;transform:none;font-weight:700}
+#attack:active{transform:none;background:#63332a}
+#attack kbd{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px}
+#attack:disabled{opacity:1;background:#211b1c;color:#a9a0a1;border-color:#77696a}
+#attack[data-state="windup"],#attack[data-state="strike"]{background:#612c21;color:white;border-color:#ff9b6d}
+#hud:has(#attack:not([hidden])) #skill{bottom:calc(var(--bottom) + clamp(64px,15vmin,88px) + 6px)}
+@media(pointer:coarse){#attack kbd{display:none}}

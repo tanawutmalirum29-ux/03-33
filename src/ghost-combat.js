@@ -1,0 +1,62 @@
+// Authoritative melee state; clients can only request a swing.
+import { distance, sight, together } from "./floor.js";
+
+export const GHOST_ATTACKS=Object.freeze({
+ warden:Object.freeze({reach:1.9,angle:90,windup:.40,strike:.15,recovery:1.6}),
+ doll:Object.freeze({reach:1.7,angle:75,windup:.30,strike:.15,recovery:1.5}),
+ blackout:Object.freeze({reach:1.6,angle:100,windup:.25,strike:.15,recovery:1.4}),
+});
+export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
+export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
+export const attackReady=g=>!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.attack;
+export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
+export function attackTarget(game,yaw=game.ghost.yaw){
+ const g=game.ghost,r=attackRules(g);
+ if(!Number.isFinite(yaw))return null;
+ return Object.entries(game.players).filter(([,p])=>{
+   if(p.eliminated||p.downed||p.hidden||p.shield||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
+   const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
+   return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
+ }).sort(([,a],[,b])=>distance(g,a)-distance(g,b))[0]||null;
+}
+export function beginAttack(g){
+ if(!attackReady(g)||!Number.isFinite(g.yaw))return false;
+ g.attack={phase:"windup",remaining:attackRules(g).windup,yaw:g.yaw};
+ g.attackSeq=(g.attackSeq||0)+1;
+ g.windup=.001;g.victim=null;
+ return true;
+}
+function recover(g,miss=false){
+ const r=attackRules(g);
+ g.attack={phase:"recovery",remaining:r.recovery*(miss&&g.perk==="bloodlust"?.75:1)};
+ g.windup=0;g.victim=null;
+}
+export function cancelAttack(g){
+ if(swinging(g))recover(g);
+ else {g.windup=0;g.victim=null;}
+}
+export function tickAttack(game,dt){
+ const g=game.ghost,r=attackRules(g);
+ if(!g.attack)return null;
+ if(g.attack.phase==="recovery"){
+   g.attack.remaining=Math.max(0,g.attack.remaining-dt);
+   if(g.attack.remaining<=1e-9)g.attack=null;
+   return null;
+ }
+ if(!g.active||g.stun||g.delay||g.frozen){cancelAttack(g);return null;}
+ g.yaw=g.attack.yaw;
+ let time=dt;
+ if(g.attack.phase==="windup"){
+   const used=Math.min(time,g.attack.remaining);
+   g.attack.remaining-=used;time-=used;
+   g.windup=Math.max(.001,r.windup-g.attack.remaining);
+   g.victim=attackTarget(game,g.attack.yaw)?.[0]??null;
+   if(g.attack.remaining>1e-9)return null;
+   g.attack.phase="strike";g.attack.remaining=r.strike;
+ }
+ const target=attackTarget(game,g.attack.yaw);
+ if(target){recover(g);return target;}
+ g.attack.remaining-=time;
+ if(g.attack.remaining<=1e-9)recover(g,true);
+ return null;
+}

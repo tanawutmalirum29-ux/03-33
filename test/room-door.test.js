@@ -49,10 +49,10 @@ test("collision, capture, torch, ward, name visibility, voice and cameras obey t
  assert(!clear(-1.9,-9,3,true,true,g));assert(clear(-1.9,-9,2,true,true,g));
  const cam=thirdPersonCamera(g,p,Math.PI/2,0);assert(cam.position.x<ROOM_DOOR.x);
  p.light=true;assert(!beamHits(g,p));assert(!canWard(p,g.ghost,g));
- update(g,40,{0:{...idle,yaw:inner.yaw}});assert.equal(p.hits,0);
+ update(g,40,{0:{...idle,yaw:inner.yaw},1:{...idle,yaw:Math.PI/2,attack:true}});assert.equal(p.hits,0);
  assert.equal(stateFor(g,1).players[0].obscured,true);
  assert(useRoomDoor(g,p));p.light=true;assert(beamHits(g,p));assert(canWard(p,g.ghost,g));
- p.light=false;update(g,40);assert.equal(p.hits,1);
+ p.light=false;update(g,100,{1:{...idle,yaw:Math.PI/2,attack:true}});assert.equal(p.hits,1);
  const human=newGame([0,1]);Object.assign(human.players[0],inner);Object.assign(human.players[1],outer);
  const loud=voiceGain(human,0,1);human.drops=[{...outer,item:{id:99,type:"ward"}}];
  assert(canTransfer(human,0,1));assert(nearbyDrop(human,human.players[0]));

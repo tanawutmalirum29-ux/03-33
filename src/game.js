@@ -15,6 +15,7 @@ import { activate, boost, canBreakLight, dark, ghosts, jobs, stunGhost, tickPowe
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
+import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
@@ -52,7 +53,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
       catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
       frozen: false, beamHold:0, beamRest:0, active: false, delay: 0, stun: 0,
-      routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
+      routeTo: null, destination: null, victim: null, windup: 0, attack:null, attackSeq:0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
@@ -173,9 +174,10 @@ function haunt(game, inputs, dt) {
   tickPower(g, dt);
   ageNoise(g,dt);
   const skill = input?.skill;
+  const attack = input?.attack === true;
   // Consume taps even while immobilised. A queued skill or interaction
   // must not trigger a frame later when a survivor looks away.
-  if (input) input.use = input.ward = input.skill = input.drop = false;
+  if (input) input.use = input.ward = input.skill = input.drop = input.attack = false;
   g.delay = Math.max(0, g.delay - dt);
   if(!g.delay&&g.rescueRecovery)delete g.rescueRecovery;
   g.stun = Math.max(0, g.stun - dt);
@@ -196,26 +198,28 @@ function haunt(game, inputs, dt) {
   if(canBreakLight(g)&&(skill||(!controlled&&g.beamHold>=.5)))activate(game,g);
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
-  const victim = g.active && !stopped && team.find(([, p]) => distance(p, g) < 1.1 && sight(g, p, game));
-  if (!victim || victim[0] !== g.victim) {
-    g.victim = victim ? victim[0] : null;
-    g.windup = 0;
-  }
-  // The host owns facing, movement, attacks, stairs and skills. There is
-  // no player-controlled alternative to the stun and respawn checks above.
-  if (stopped) return;
+  // A stopped ghost cannot bank an attack; recovery still counts down.
+  if (stopped) {cancelAttack(g);tickAttack(game,dt);return;}
   if (input) {
-    g.yaw = input.yaw + Math.PI;
-    g.pitch = input.pitch;
-    if (skill) activate(game, g);
+    if(!swinging(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
+    if(Number.isFinite(input.pitch))g.pitch=input.pitch;
+    if (skill&&!swinging(g)) activate(game, g);
   }
   if (!g.active) {
     if (input) move(game, g, input, dt, RULES.ghostSprint);
     return;
   }
-  // Both human and bot ghosts must maintain contact. A talisman, guard
-  // stun, protection or breaking line of sight interrupts the attack.
-  if (victim && (g.windup += dt) >= RULES.windup) {
+  // Bots request the same attack only against a visible, in-range person.
+  if(attackReady(g)){
+    if(controlled){if(attack)beginAttack(g);}
+    else {
+      const target=team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach);
+      if(target){g.yaw=attackYaw(g,target[1]);beginAttack(g);}
+    }
+  }
+  const heldSwing=swinging(g);
+  const victim=tickAttack(game,dt);
+  if(victim){
     const [slot, target] = victim;
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z};
     g.catches++;
@@ -238,6 +242,7 @@ function haunt(game, inputs, dt) {
     Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: recovering?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
   }
+  if(heldSwing)return;
   if (controlled) {
     if (input) move(game, g, input, dt, RULES.ghostSprint);
   } else {
