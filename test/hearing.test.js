@@ -161,3 +161,24 @@ test("ghost roster includes hearts, names and down status but never hidden locat
  for(const r of Object.values(snapshot.roundRoster))assert.deepEqual(Object.keys(r).sort(),["bot","downed","eliminated","lives","name"]);
  assert.equal(snapshot.team,null);assert(!("roundRoster" in stateFor(g,0)));
 });
+
+test("arrow hue and intensity depend on physical distance to a recorded sound, not loudness or player location; guest receives no coordinates",()=>{
+ const game=world(1),g=game.ghost,p=game.players[0];
+ Object.assign(g,{x:0,z:-4,floor:3});
+ // Same physical offset, different original loudness and types.
+ Object.assign(p,{x:0,z:-6,floor:3});
+ assert(emitNoise(game,p,"walk",{slot:0,level:.12}));
+ assert(emitNoise(game,p,"bell",{slot:0,level:.95}));
+ let cues=heardDirections(g);assert.equal(cues.length,2);assert.equal(cues[0].rangeRatio,cues[1].rangeRatio);
+ const near=soundIndicators(g,0)[0];assert(near.hue>90);
+ const snapshot=stateFor(game,1);assert.deepEqual(heardDirections(snapshot.ghost),cues);
+ assert(cues.every(c=>!("x" in c)&&!("z" in c)&&!("slot" in c)&&!("distance" in c)));
+ p.z=-22;assert.deepEqual(heardDirections(g),cues,"moving the source after impact must not relocate the cue");
+ // Move the listener, not the source; the arrow colour updates from the
+ // real distance to the old impact even though level is unchanged.
+ g.z=4;const farther=soundIndicators(g,0)[0];assert(farther.hue<30);assert(farther.opacity<near.opacity);
+ g.z=7;const red=soundIndicators(g,0)[0];assert.equal(red.hue,0);
+ g.z=-6;const green=soundIndicators(g,0)[0];assert.equal(green.hue,120);assert(green.light>red.light);
+ ageNoise(g,1);assert(soundIndicators(g,0)[0].opacity<green.opacity);
+ ageNoise(g,10);assert.equal(soundIndicators(g,0).length,0);
+});

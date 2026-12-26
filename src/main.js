@@ -1339,10 +1339,13 @@ function ghostHearingHUD(game){
   for(let i=0;i<soundCards.length;i++){
     const card=soundCards[i],cue=indicators[i];card.hidden=!cue;
     if(!cue)continue;
-    card.querySelector("svg").style.transform="rotate("+cue.angle+"rad)";
-    const label=cue.text+" · "+cue.label+" · "+(cue.level>.65?"ใกล้":cue.level>.3?"ปานกลาง":"ไกล/เบา");
-    if(card.querySelector("span").textContent!==label)card.querySelector("span").textContent=label;
-    card.style.opacity=String(.18+.82*Math.min(1,cue.ttl/cue.duration));
+    const svg=card.querySelector("svg");
+    svg.style.transform="rotate("+cue.angle+"rad)";
+    svg.style.color=cue.color;
+    card.style.opacity=String(cue.opacity);
+    // Direction and colour are the only visible information. Preserve an
+    // accessible label without populating text boxes or leaking coordinates.
+    card.setAttribute("aria-label",cue.label+" · "+(cue.rangeRatio<.34?"ใกล้":cue.rangeRatio<.67?"ปานกลาง":"ไกล"));
   }
   if(enabled)for(const cue of heardDirections(g).sort((a,b)=>a.id-b.id)){
     if(cue.id<=lastHeardSeq)continue;
