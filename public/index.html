@@ -173,7 +173,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.30 · R3</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.31</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -204,7 +204,7 @@
     <div id="archiveShare" hidden aria-label="ส่งเบาะแสกริ่งให้ทีม"><span>ส่งกริ่ง</span><button type="button" data-clip="0" hidden></button><button type="button" data-clip="1" hidden></button><button type="button" data-clip="2" hidden></button></div>
     <div id="archiveCaption" hidden aria-live="polite"></div>
   </div>
-  <div class="mission"><div id="playerRoster" aria-label="ผู้เล่นและหัวใจ"></div><div class="questShort"><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div></div><canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas></div>
+  <div class="mission"><div id="playerRoster" aria-label="ผู้เล่นและหัวใจ"></div><div class="questShort"><div id="practiceTag" hidden>ห้องฝึก</div><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div></div><canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas></div>
   <div id="timer"></div><div id="place"></div><div id="nearGhost" hidden>ผีอยู่ใกล้ๆ !!</div>
   <div class="hudTools">
     <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
@@ -294,7 +294,22 @@
     </div>
     <div class="depart"><label>ความยาก <button type="button" class="choice" id="difficulty" value="normal" data-label="ความยาก"></button></label>
 
+      <button id="openPractice" type="button">ห้องฝึก</button>
       <button class="primary" id="play"><svg><use href="#i-play"/></svg>เริ่มเล่น</button>
+    </div>
+  </section>
+  <section id="practice" hidden>
+    <div class="brief"><h2>ห้องฝึก</h2><span class="roundInfo">ออฟไลน์ · ไม่ส่งผลต่อเนื้อเรื่อง</span></div>
+    <div class="practiceSides segments" role="group" aria-label="บทบาทที่จะฝึก"><button type="button" data-practice-side="human" aria-pressed="true">ฝึกเป็นคน</button><button type="button" data-practice-side="ghost" aria-pressed="false">ฝึกเป็นผี</button></div>
+    <div class="practiceGrid">
+      <div id="practiceJobWrap"><label>อาชีพของคุณ</label><button type="button" id="practiceJob" class="choice"></button><p id="practiceJobDetail"></p></div>
+      <div><label id="practiceGhostLabel">ชนิดผีที่เจอ</label><button type="button" id="practiceGhost" class="choice"></button><p id="practiceGhostDetail"></p></div>
+      <div id="practicePerkWrap" hidden><label>เปิร์กที่ใช้ฝึก</label><button type="button" id="practicePerk" class="choice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-lightborn"/></svg><span></span></button><p id="practicePerkDetail"></p></div>
+    </div>
+    <div class="practiceOptions">
+      <label><span id="practiceBotLabel">เพื่อนบอท</span> <button type="button" id="practiceCount" class="choice"></button></label>
+      <label>ความยาก <button type="button" id="practiceLevel" class="choice"></button></label>
+      <button type="button" class="primary" id="practicePlay"><svg><use href="#i-play"/></svg>เริ่มฝึก</button>
     </div>
   </section>
   <section id="instructions" hidden>
@@ -425,13 +440,14 @@
         <div id="records"></div>
       </div>
     </div>
-    <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="pauseWide" aria-pressed="false">เต็มจอ</button><button type="button" id="pauseMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button><button id="resume" class="primary">เล่นต่อ</button></div>
+    <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="practiceReset" type="button" hidden>ฝึกใหม่</button><button id="pauseWide" aria-pressed="false">เต็มจอ</button><button type="button" id="pauseMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button><button id="resume" class="primary">เล่นต่อ</button></div>
   </section>
   <section id="finish" hidden>
     <h2 id="outcome"></h2><p id="epilogue"></p><p id="detail"></p>
     <p id="postscriptHint" hidden>พบภาพพิเศษ · รอโฮสต์เปิดดู</p>
     <div class="resultActions"><button id="postscript" type="button" hidden>ดูภาพพิเศษ · 03:33</button>
     <button id="retry" class="primary">เล่นอีกครั้ง</button>
+    <button id="practiceSetup" type="button" hidden>เปลี่ยนการฝึก</button>
     <button id="homeButton">กลับหน้าหลัก</button></div>
   </section>
 </div>

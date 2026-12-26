@@ -1960,3 +1960,28 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby #seatDecline{background:#342121;border-color:#a36b6b;color:#ffcece}
 .panel.lobby #seatFeedback{color:#f3d9a1;font-size:clamp(11px,2vmin,13px);line-height:1.2}
 .panel.lobby .seat.spooky:not(.present){border-style:dashed}
+
+/* Practice uses the same compact, fitted pre-round panel, without adding HUD controls to story rounds. */
+.panel.practice .practiceSides{margin:0 0 10px;gap:8px}
+.panel.practice .practiceSides button{flex:1;min-height:34px}
+.practiceGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.practiceGrid>div{min-width:0;background:#061010;border:1px solid #97dbbd4f;padding:9px 12px;border-radius:4px}
+.practiceGrid label{min-height:0;border:0;font-size:13px;color:#c0ccc6}
+.practiceGrid .choice {width:100%;max-width:100%;margin:5px 0;min-height:34px;justify-content:space-between;font-size:clamp(12px,2.6vmin,16px);}
+.practiceGrid p{font-size:clamp(11px,2.2vmin,14px);line-height:1.3;min-height:2.6em;margin:4px 0 0;color:#c0ccc6}
+#practicePerk svg{width:24px;height:24px;flex:none;fill:none;stroke:#e4c48c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.practiceOptions{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.practiceOptions label{min-height:0;gap:6px;display:flex;align-items:center;border:0;font-size:clamp(11px,2.4vmin,14px)}
+.practiceOptions .choice{min-height:34px;padding:5px 9px;max-width:none;white-space:nowrap;flex:none;}
+#practiceTag{font-size:clamp(10px,2vmin,13px);color:#a5e0bd;letter-spacing:.03em}
+.guideFooter #practiceReset[hidden],#practiceSetup[hidden],#practiceTag[hidden]{display:none!important}
+@media(max-height:500px),(max-width:500px){
+ .panel.practice .practiceSides{margin-bottom:5px}
+ .practiceGrid{gap:6px;margin-bottom:5px}
+ .practiceGrid>div{padding:5px 8px}
+ .practiceGrid p{min-height:0;font-size:12px}
+ .practiceOptions{gap:4px;flex-wrap:wrap}
+ .practiceOptions label{gap:4px}
+ .practiceOptions button{min-height:32px;padding:3px 6px;font-size:12px}
+ .depart #openPractice{font-size:13px;padding:4px 8px;white-space:nowrap}
+}
