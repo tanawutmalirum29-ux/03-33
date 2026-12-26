@@ -50,11 +50,14 @@ test("cloaked Blackout leaves torch usable at normal drain and cannot be frozen"
   assert(p.light);
   step(g,{0:input()},.5);
   approx(lightCharge(item),179.5);assert(!g.ghost.frozen);
-  step(g,{0:input()},1.5);
+  for(let i=0;i<60;i++)step(g,{0:input()},.025);
   approx(lightCharge(item),178);
+  // Cross the floating-point expiry on the next host tick.
+  step(g,{0:input()},.025);
   assert(g.ghost.frozen);
+  approx(lightCharge(item),177.975);
   step(g,{0:input()},.5);
-  approx(lightCharge(item),175.5);
+  approx(lightCharge(item),175.475);
 });
 
 test("multiple torches consume sequentially, stop at zero, and never freeze a ghost with forged input",()=>{
