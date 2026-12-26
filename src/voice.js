@@ -7,13 +7,13 @@ import { distance, sight, shutterBlocks } from "./floor.js";
 // clients (in particular, hidden humans stay redacted from a ghost).
 export const VOICE_RANGE = 10;
 export function voiceActor(game, slot) {
-  return game.ghost.slot === slot ? game.ghost : game.partner?.slot===slot ? game.partner : game.players[slot];
+  return game.ghost.slot === slot ? game.ghost : game.partner?.slot===slot?game.partner:game.players[slot];
 }
 export function voiceGain(game, from, to) {
   if (from === to) return 0;
   if (!game) return .85; // lobby
   const a=voiceActor(game,from), b=voiceActor(game,to);
-  if(!a || !b || a.eliminated || b.eliminated || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
+  if(!a || !b || a.hearts===0 || b.hearts===0 || a.eliminated || b.eliminated || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
   const range=VOICE_RANGE*(b.type?hearingMultiplier(b):1);
   const d=distance(a,b);
   if(!Number.isFinite(d)||d>=range)return 0;
@@ -67,7 +67,7 @@ class SpeechMonitor {
   close(){for(const key of this.sources.keys())this.remove(key);disconnect(this.sink);}
 }
 
-// Per-recipient mix, not a single room-wide stream. Up to seven guests send
+// Per-recipient mix, not a single room-wide stream. Up to nine guests send
 // Opus audio to the host over their already-existing WebRTC connections;
 // each gets only the distance-attenuated mix of the other players back.
 // No server audio traffic, files, recordings, or additional ICE connections.

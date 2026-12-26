@@ -1,3 +1,4 @@
+import { noviceBotReady } from "./novice-field.js";
 import { ghostListeningMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ECHO } from "./echo.js";
 import { isCloaked, dashProtected } from "./ghost-powers.js";
@@ -78,9 +79,8 @@ function tasks(game,slot,p,team,rules) {
   // Deliver what we hold first; then recover otherwise stranded objectives.
   if (!full(p) || p.items.some(i=>i.type==="ward"||i.type==="light"&&lightCharge(i)===0)) {
     for(const d of game.drops) {
-      const backup = d.item.type==="light"&&lightCharge(d.item)>0&&!usableLight(p);
       const reserve=!!game.investigation&&d.item.type==="ward"&&!wardCount(p)&&d.floor===p.floor&&xy(p,d)<6;
-      if(objective(d.item.type)||backup||reserve)add("drop:"+d.item.id,"pickup",backup?86:reserve?78:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
+      if(objective(d.item.type)||reserve)add("drop:"+d.item.id,"pickup",reserve?78:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
     }
   }
   const addNotes=()=>{
@@ -358,7 +358,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       input.light=usableLight(p);
       const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
       const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
-      input.skill=guardReady||medicReady;
+      input.skill=guardReady||medicReady||noviceBotReady(game,p);
       const danger=d<(g.motion>.18?profile.caution+.8:swinging(g)?attackRules(g).reach+.3:1.4);
       if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&!p.shield&&!input.skill&&danger)input.ward=true;
       if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest||dashProtected(g)||goldProtected(g))){
@@ -439,7 +439,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(threat)-height(p),Math.max(.1,xy(p,threat)))));
     const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
     const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
-    if(guardReady||medicReady||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
+    if(guardReady||medicReady||noviceBotReady(game,p)||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
     // A charged aimed torch buys time, but drains quickly; still use cover.
     // Use the limited guard dash / renewable medic shield before spending a ward.
     if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&visibleThreat(game,p,profile)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;

@@ -1,3 +1,4 @@
+import { plans } from "./dorm-plan.js";
 import { hospitalPlans } from "./hospital-plan.js";
 import { hospitalTravel,startTravel,hospitalUtility,utility,leaveHospitalHide } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
@@ -15,6 +16,8 @@ const facing=(g,p,cos=.65)=>{
  return len<.1||Number.isFinite(g.yaw)&&(dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw))>=len*cos;
 };
 export function wardrobeTarget(game,g,number=null){
+ if(game.dorm)return plans[g.floor].hides.find(p=>(number==null||p.number===number)&&distance(g,p)<=WARDROBE_SEARCH.reach&&facing(g,p)&&
+   sight(g,{...p,x:g.x+(p.x-g.x)*.35,z:g.z+(p.z-g.z)*.35},game))||null;
  if(game.hospital)return hospitalPlans[g.floor].spots.find(q=>q.kind==="hide"&&(number==null||number===q.id)&&distance(g,q)<1.65&&facing(g,q)&&sight(g,q,game));
  return lockers.filter(p=>hideable(p.number)&&Math.floor(p.number/100)===g.floor&&(number==null||p.number===number))
  .map(p=>({number:p.number,x:p.x,z:p.z+.34,floor:g.floor}))
@@ -32,7 +35,8 @@ export function ghostInteraction(game,g){
   if(target&&!g.wardrobeCooldown)return {kind:"ghostWardrobe",text:"ค้น"+target.name,number:target.id};
   return utility;
  }
- if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นตู้"};
+
+ if(g.wardrobeSearch)return {kind:"busy",text:g.wardrobeSearch.number>=1000?"กำลังค้นใต้เตียง":"กำลังค้นตู้"};
  if(g.doorPush)return {kind:"busy",text:"กำลังพังประตู"};
  const view={...g,yaw:g.yaw-Math.PI};const light=roomLightAction(game,view);if(light)return light;
  const door=roomDoorAction(game,view);
@@ -41,8 +45,8 @@ export function ghostInteraction(game,g){
  if(door)return door;
  const target=wardrobeTarget(game,g);
  if(!target)return null;
- if(g.wardrobeCooldown>0)return {kind:"locked",text:"รอค้นตู้ "+Math.ceil(g.wardrobeCooldown)+" วิ"};
- return {kind:"ghostWardrobe",number:target.number,text:"ค้นตู้ "+target.number};
+ if(g.wardrobeCooldown>0)return {kind:"locked",text:"รอค้นอีก "+Math.ceil(g.wardrobeCooldown)+" วิ"};
+ return {kind:"ghostWardrobe",number:target.number,text:target.number>=1000?"ค้นใต้เตียง":"ค้นตู้ "+target.number};
 }
 export function beginGhostInteraction(game,g,request=true){
  const action=ghostInteraction(game,g);
@@ -52,7 +56,7 @@ export function beginGhostInteraction(game,g,request=true){
  if(action?.kind==="roomLight")return toggleRoomLight(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="roomDoor")return useRoomDoor(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="doorForce"){
-  const d=roomDoorSpec(action.number);
+  const d=roomDoorSpec(action.number,game);
   if(!nearDoor(g,.85,d))return false;
   g.doorPush=d.number;return true;
  }
@@ -66,7 +70,7 @@ export function cancelGhostInteraction(g){delete g.doorPush;delete g.wardrobeSea
 export function ageGhostInteraction(game,dt){
  const g=game.ghost;
  if(g.wardrobeCooldown>0)g.wardrobeCooldown=Math.max(0,g.wardrobeCooldown-dt);
- if(game.wardrobeOpened){game.wardrobeOpened.remaining-=dt;if(game.wardrobeOpened.remaining<=0)delete game.wardrobeOpened;}
+ if(!g.secondary&&game.wardrobeOpened){game.wardrobeOpened.remaining-=dt;if(game.wardrobeOpened.remaining<=0)delete game.wardrobeOpened;}
 }
 // Returns true while the ghost commits to a search/force attempt; moving
 // away, turning off the target or being stunned cancels without any reveal.
@@ -74,7 +78,7 @@ export function tickGhostInteraction(game,g,dt,input){
  if(!g.wardrobeSearch&&!g.doorPush)return false;
  if(!available(g)||input&&Math.hypot(input.forward||0,input.right||0)>.15){cancelGhostInteraction(g);return false;}
  if(g.doorPush){
-  const d=roomDoorSpec(g.doorPush);
+  const d=roomDoorSpec(g.doorPush,game);
   if(!d||!doorClosed(game,d.number)||!nearDoor(g,.85,d)||!facing(g,d)){delete g.doorPush;return false;}
   if(forceRoomDoor(game,g,dt,d))delete g.doorPush;
   return true;

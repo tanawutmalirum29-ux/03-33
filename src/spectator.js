@@ -25,6 +25,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 // plus vertical clearance from floors/ceilings. A swept boom, rather than
 // simply testing its endpoint, prevents crossing a thin wall or shutter.
 export function spectatorClear(game, at, floor) {
+  if(game.dorm){const base=height({...at,floor,v2:true});return at.y>=base+.28&&at.y<=base+3.12&&clear(at.x,at.z,floor,true,true,game);}
   const s=onStair(at);
   if(!s&&!game.hospital){
     if(at.z<north-1.74 || at.z>south+1.74) return false;

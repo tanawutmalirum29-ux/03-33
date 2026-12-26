@@ -222,6 +222,24 @@ test("visual LOS extends beyond gameplay sensing, preserving privacy",()=>{
   }
 });
 
+test("Dorm V2 hunter sees across the new 32m north return corridor, not through intervening service rooms",()=>{
+ const g=newGame([0,1],{ghostSlot:1,dormV2:true}),p=g.players[0];
+ Object.assign(g.ghost,{x:-16,z:-12.8,floor:3});Object.assign(p,{x:16,z:-12.8,floor:3});
+ assert(clear(g.ghost.x,g.ghost.z,3,true,true,g));assert(clear(p.x,p.z,3,true,true,g));
+ assert(hunterVisible(g.ghost,p,g));assert(!ghostCanSee(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].x,16);
+ Object.assign(g.ghost,{x:-20,z:-14});Object.assign(p,{x:20,z:-14});
+ assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
+ g.ghost.z=0;p.z=0;assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
+});
+
+
+test("Dorm V2 clear exterior player hunter visibility has precise 50m boundary",()=>{
+ const g=newGame([0,1],{ghostSlot:1,dormV2:true}),p=g.players[0];
+ Object.assign(g.ghost,{x:-26,z:-20,floor:1});Object.assign(p,{x:23,z:-20,floor:1});
+ assert(hunterVisible(g.ghost,p,g));p.x=24;assert(hunterVisible(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].x,24);
+ p.x=24.01;assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
+});
+
 test("hospital both hunter slots cap unobstructed exterior LOS at 50m, not through walls or floors",()=>{
  const g=newGame([0,1,2],{map:"hospital",ghostSlot:1,secondGhost:{slot:2,type:"doll"}}),p=g.players[0];
  Object.assign(g.ghost,{x:-65,z:-45,floor:11});Object.assign(g.partner,{x:-65,z:-45,floor:11});

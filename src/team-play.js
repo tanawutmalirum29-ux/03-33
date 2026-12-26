@@ -3,10 +3,10 @@
 import { insideHospital } from "./hospital-plan.js";
 import { archiveRecords, archiveWatching } from "./archive.js";
 import { desk, distance, locationLabel, sight } from "./floor.js";
-import { full, usableLight, itemTypes, itemLimitAllows } from "./inventory.js";
+import { full, itemTypes,itemLimitAllows } from "./inventory.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
-const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-7]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 7 ? +v : null;
+const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-9]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 9 ? +v : null;
 const live = p => !!p && !p.eliminated && !p.downed && !p.obscured;
 const real = p => live(p) && !p.bot;
 const eligible = (game, slot) => slot !== null && game.ghost.slot !== slot && real(game.players[slot]);
@@ -44,7 +44,7 @@ function clean(game,team) {
   for (const [id] of Object.entries(team.lastPing))
     if (!eligible(game,+id)) delete team.lastPing[id];
   for (const [id,offer] of Object.entries(team.offers))
-    if (offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
+    if (offer.type==="light"||offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
         full(game.players[offer.to]) || !itemLimitAllows(game,game.players[offer.to],offer.type)) delete team.offers[id];
 
 }
@@ -104,9 +104,12 @@ function ping(game,team,owner,msg) {
   const p={x:msg.x??player.x,z:msg.z??player.z,floor:msg.floor??player.floor};
   // Map coordinates are not movement authority. Clamp accepted positions to
   // the actual building; room interiors may legitimately contain furniture.
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || (game.hospital ?
-      !insideHospital(p) : ![2,3].includes(p.floor) ||
-      p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5)) return bad("invalid-point");
+  if(game.dorm){
+    if(![1,2,3,4].includes(p.floor)||![p.x,p.z].every(Number.isFinite)||Math.abs(p.x)>30||Math.abs(p.z)>24)return bad("invalid-point");
+    p.v2=true;
+  }else if(game.hospital){if(!insideHospital(p))return bad("invalid-point");
+  }else if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
+      p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5) return bad("invalid-point");
   const marker={owner,kind:msg.kind,...p,room:locationLabel(p),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
   team.pings[owner]=marker;team.lastPing[owner]=team.time;
   return ok({ping:marker});
@@ -130,6 +133,7 @@ function offer(game,team,from,msg) {
   if (team.offers[from]) return bad("reserved");
   const item=game.players[from].items.find(item=>item.id===msg.itemId);
   if (!item||!Object.hasOwn(itemTypes,item.type)) return bad("item-missing");
+  if(item.type==="light")return bad("light-locked");
   if (!itemLimitAllows(game,game.players[to],item.type)) return bad("fuse-limit");
   const o={id:team.nextOfferId++,from,to,itemId:item.id,type:item.type,expires:team.time+TEAM_RULES.offer};
   team.offers[from]=o;
@@ -152,13 +156,12 @@ function respond(game,team,slot,msg) {
   if (!near(game,o.from,o.to)) return bad("out-of-reach");
   const from=game.players[o.from],to=game.players[o.to],item=reservedItem(game,o);
   if (!item) return bad("item-missing");
+  if(item.type==="light")return bad("light-locked");
   if (full(to)) return bad("full");
   if (!itemLimitAllows(game,to,item.type)) return bad("fuse-limit");
   // Move the exact object, not a clone constructed from an untrusted packet.
-  // Battery may have drained since the offer; preserve its current charge.
   from.items.splice(from.items.indexOf(item),1);
   to.items.push(item);
-  if (item.type==="light"&&!usableLight(from)) from.light=false;
   return ok({offer:o,accepted:true});
 }
 export function applyTeamMessage(game,sender,msg) {

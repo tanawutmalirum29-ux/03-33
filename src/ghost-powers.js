@@ -25,20 +25,20 @@ export function tacticalDashYaw(game,p){
  const yaw=Math.atan2(dx,dz),floor=g.floor;
  for(let travel=.2;travel<=DASH.distance+.01;travel+=.2){
    const x=g.x+Math.sin(yaw)*travel,z=g.z+Math.cos(yaw)*travel;
-   if(onStair({x,z,floor})||!clear(x,z,floor,game.stage!=="search",cctvUnlocked(game),game))return null;
+   if(onStair({x,z,floor,v2:g.v2})||!clear(x,z,floor,game.stage!=="search",cctvUnlocked(game),game))return null;
  }
  return yaw;
 }
 
 export const dashProtected=g=>g?.type==="warden"&&g.dash?.phase==="travel";
 export function startDash(g){
- if(g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
+ if(g.hearts===0||g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
  g.dashSeq=(g.dashSeq||0)+1;
  g.dash={phase:"windup",remaining:DASH.windup,yaw:g.yaw,floor:g.floor,distance:DASH.distance};
  return true;
 }
 export function cancelDash(g){delete g.dash;if(g.type==="warden")g.power=0;}
-export function tickDash(game,dt){
+export function tickDash(game,dt,contact=()=>false,motionHooks=null){
  const g=game.ghost,d=g.dash;
  if(!d)return false;
  g.yaw=d.yaw;
@@ -53,15 +53,19 @@ export function tickDash(game,dt){
    if(d.remaining>1e-9)return true;
    d.phase="travel";
  }
+ // A legal melee reach reached before the endpoint commits the prepared strike.
+ if(contact()){cancelDash(g);return true;}
  // A dash is strictly horizontal on its starting floor; never crosses stairs.
- let travel=Math.min(d.distance,DASH.speed*time);
- while(travel>1e-9){
-   const amount=Math.min(.09,travel),x=g.x+Math.sin(d.yaw)*amount,z=g.z+Math.cos(d.yaw)*amount;
-   if(g.floor!==d.floor||onStair(g)||onStair({x,z,floor:d.floor})||!clear(x,z,d.floor,game.stage!=="search",cctvUnlocked(game),game)){
+ while(time>1e-9&&d.distance>1e-9){
+   const speed=DASH.speed*(motionHooks?.scale?.(g)??1);
+   const amount=Math.min(.09,d.distance,speed*time),x=g.x+Math.sin(d.yaw)*amount,z=g.z+Math.cos(d.yaw)*amount;
+   if(g.floor!==d.floor||onStair(g)||onStair({x,z,floor:d.floor,v2:g.v2})||!clear(x,z,d.floor,game.stage!=="search",cctvUnlocked(game),game)){
      d.phase="impact";d.remaining=DASH.impact;g.power=DASH.impact;
      return true;
    }
-   g.x=x;g.z=z;d.distance-=amount;travel-=amount;
+   g.x=x;g.z=z;d.distance-=amount;time-=amount/speed;
+   motionHooks?.afterStep?.(g);if(g.hearts===0)return true;
+   if(contact()){cancelDash(g);return true;}
  }
  if(d.distance<=1e-9)cancelDash(g);
  return true;
@@ -101,7 +105,7 @@ export function cloakShadowHint(game,p){
  const g=game?.ghost;
  if(g?.type!=="blackout"||!g.active||g.delay||!isCloaked(g)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
  const at=g.obscured?g.shadowHint:g;
- if(!at||![at.x,at.z].every(Number.isFinite)||(!isHospitalFloor(at.floor)&&![2,3].includes(at.floor))||
+ if(!at||![at.x,at.z].every(Number.isFinite)||!(isHospitalFloor(at.floor)||(game?.dorm?[1,2,3,4]:[2,3]).includes(at.floor))||
     distance(p,at)>=CLOAK_SHADOW_RANGE||!sight(p,at,game))return null;
  // The contact shadow is soft and wide; centimetre-scale precision is
  // unnecessary. Never attach approximate coordinates to the hidden actor.
@@ -111,6 +115,6 @@ export function cloakShadowHint(game,p){
 }
 export function redactCloakedGhost(game,p){
  const g=game.ghost;
- return {slot:g.slot,type:g.type,active:g.active,catches:g.catches,cloaked:true,obscured:true,
+ return {slot:g.slot,type:g.type,active:g.active,catches:g.catches,hearts:g.hearts,respawnRemaining:g.respawnRemaining||0,respawnSeq:g.respawnSeq||0,deathSeq:g.deathSeq||0,cloaked:true,obscured:true,
    power:0,stun:0,delay:0,frozen:false,motion:0,attackSeq:g.attackSeq||0,cloakSound:cloakSound(game,p),goldHint:goldenHint(game,p),shadowHint:cloakShadowHint(game,p)};
 }

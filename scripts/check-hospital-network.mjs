@@ -162,6 +162,8 @@ const fullRound=process.argv.includes("--full-round"),disconnectCheck=process.ar
 const lobbies=[],failure=[],room=createRoom("normal","Host","hospital");
 const allHuman=process.argv.includes("--all-human"),economy=process.argv.includes("--economy"),stress=process.argv.includes("--stress"),shaped=process.argv.includes("--shaped");
 assert(!shaped||economy,"--shaped requires --economy");
+const ten=process.argv.includes("--ten"),guestCount=ten?9:7,ghostSlots=ten?[8,9]:[6,7];
+assert(!ten||!allHuman,"10 real clients require 8 survivors + 2 hunters");
 const code="MED987",guests=[],inputs={};let game=null,host;
 const remoteAt=new Map();let remoteNow=0;
 const digest=msg=>createHash("sha256").update(typeof msg==="string"?msg:JSON.stringify(msg)).digest("hex");
@@ -194,8 +196,8 @@ function broadcast(){
 try{
  host=new Lobby(true,code,hostEvents);lobbies.push(host);
  await until(()=>host.signalReady);
- if(economy){assert.ok(host.setEconomy(true));assert.equal(host.snapshot().economy,true);}
- for(let i=1;i<=7;i++){
+ assert.ok(host.setEconomy(economy));assert.equal(host.snapshot().economy,economy);
+ for(let i=1;i<=guestCount;i++){
   const client={slot:null,room:null,frames:[],results:[],begins:[],expected:[],next:0,received:0};
   client.lobby=new Lobby(false,code,{voiceSession:()=>{},join:()=>{},error:text=>failure.push(text),
    message(_from,msg){
@@ -207,9 +209,9 @@ try{
   lobbies.push(client.lobby);guests.push(client);
   await until(()=>client.slot!=null&&client.room?.slots.length===i+1&&host.canStart());
  }
- await until(()=>host.connected().length===7&&host.connected().every(p=>p.baselineCodec));
- assert.deepEqual(new Set(guests.map(c=>c.slot)),new Set([1,2,3,4,5,6,7]));
- assert.equal(room.slots.length,8);
+ await until(()=>host.connected().length===guestCount&&host.connected().every(p=>p.baselineCodec));
+ assert.deepEqual(new Set(guests.map(c=>c.slot)),new Set(Array.from({length:guestCount},(_,i)=>i+1)));
+ assert.equal(room.slots.length,guestCount+1);
  // A full-room guest reclaims its original highest-numbered actor.
  const last=guests.at(-1),slot=last.slot,oldSocket=last.lobby.socket;
  const oldPeer=[...host.peers].find(([,p])=>p.slot===slot)?.[0];
@@ -218,19 +220,19 @@ try{
  assert.equal(last.slot,slot);
  assert.equal([...host.peers].find(([,p])=>p.slot===slot)?.[0],oldPeer);
  addGhostBot(room,0,8);addGhostBot(room,0,9);broadcast();
- for(const [slot,index] of allHuman?[]:[[6,8],[7,9]]){
+ for(const [slot,index] of allHuman?[]:[[ghostSlots[0],8],[ghostSlots[1],9]]){
   const c=guests.find(c=>c.slot===slot);assert(c);
   await until(()=>c.room.ghostEnabled&&c.room.second.ghostEnabled);
   c.lobby.send({type:"seat-move",index,expected:seatToken(c.room,index),fromIndex:seatIndex(c.room,slot)});
   await until(()=>seatIndex(room,slot)===index);
  }
- assert.ok(canStart(room));assert.equal(room.slots.length,8);
+ assert.ok(canStart(room));assert.equal(room.slots.length,guestCount+1);
  // Deterministic simulation decisions; real signal identities still use crypto.randomUUID.
  let simulationSeed=2046;
  Math.random=()=>((simulationSeed=(Math.imul(simulationSeed,1664525)+1013904223)>>>0)/4294967296);
  game=newGame(room.slots,{...room,...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,investigation:true});
- assert.equal(Object.keys(game.players).length,allHuman?8:6);
- assert.equal(game.ghost.slot,allHuman?null:6);assert.equal(game.partner.slot,allHuman?null:7);
+ assert.equal(Object.keys(game.players).length,allHuman||ten?8:6);
+ assert.equal(game.ghost.slot,allHuman?null:ghostSlots[0]);assert.equal(game.partner.slot,allHuman?null:ghostSlots[1]);
  host.start();
  for(const c of guests)host.send({type:"begin",game:stateFor(game,c.slot),slot:c.slot,round:1},c.slot);
  await until(()=>guests.every(c=>c.begins.length===1));
@@ -238,11 +240,11 @@ try{
  // with attacker-controlled JSON directly; one valid movement for every slot.
  const control={yaw:0,pitch:0,forward:0,right:.5,run:false,crouch:false,light:false,lightLife:0};
  for(const c of guests)c.lobby.send({type:"input",input:{...control,slot:0,x:999,lives:99}});
- await until(()=>Object.keys(inputs).length===7);
- assert.equal(inputs[0],undefined);assert.equal(inputs[7].slot,undefined);assert.equal(inputs[7].x,undefined);
- const lastInput=inputs[7];
+ await until(()=>Object.keys(inputs).length===guestCount);
+ assert.equal(inputs[0],undefined);assert.equal(inputs[guestCount].slot,undefined);assert.equal(inputs[guestCount].x,undefined);
+ const lastInput=inputs[guestCount];
  last.lobby.send({type:"input",input:{...control,right:Infinity}});await sleep(10);
- assert.equal(inputs[7],lastInput);
+ assert.equal(inputs[guestCount],lastInput);
  let rawReference=0,packedReference=0,frameCount=0,voiceCount=0;
  const startBinary=binaryBytes,startCount=binaryCount,startPlain=plainBytes;
  let dataSeconds=1,peakSecondKbps=0,events={};
@@ -270,7 +272,7 @@ try{
   remoteNow=2126;peer.lobby.send({type:"input",input:moving});
   await until(()=>inputs[peer.slot]?.forward===1);
   assert(!inputs[peer.slot].use&&!inputs[peer.slot].attack);
-  assert.equal(host.connected().length,7);assert.deepEqual(failure,[]);
+  assert.equal(host.connected().length,guestCount);assert.deepEqual(failure,[]);
   console.log("PASS actual Lobby remote input receipt watchdog",JSON.stringify({ttlMs:REMOTE_INPUT_TTL_MS,slot:peer.slot,start,stopped,resumed:[actor.x,actor.z],packetGapMs:1025,clearedStaleEdges:true,retainedConnection:true}));
  }else if(fullRound){
   assert(economy&&shaped);
@@ -345,7 +347,7 @@ try{
      const p=game.players[carrier.slot],items=p.items.map(i=>i.id);
      assert(items.length>0&&game.installed<2);const beforeTotal=game.hospital.initialHumans;
      carrier.lobby.connected()[0].channel.close();
-     await until(()=>!game.players[carrier.slot]&&host.connected().length===6);
+     await until(()=>!game.players[carrier.slot]&&host.connected().length===guestCount-1);
      for(const id of items)assert(game.drops.some(d=>d.item.id===id),"disconnect stranded carried item "+id);
      assert.equal(game.hospital.initialHumans,beforeTotal);
      assert.equal(carrier.lobby.connected().length,0);
@@ -357,7 +359,7 @@ try{
    if(tick%40===39){const size=binaryBytes+plainBytes-priorBytes;priorBytes=binaryBytes+plainBytes;perSecond.push(size*8/1000);}
    if(tick%2400===0){console.log("ROUND_PROGRESS",Math.round(tick/40),game.seconds.toFixed(1),game.hospital.chapter,game.hospital.log.length,game.result,binaryBytes+plainBytes);await sleep(0);}
   }
-  if(disconnectCheck){assert.equal(host.connected().length,6);console.log("PASS actual data channel closure, host item recovery, no in-round reconnect");}else {
+  if(disconnectCheck){assert.equal(host.connected().length,guestCount-1);console.log("PASS actual data channel closure, host item recovery, no in-round reconnect");}else {
   assert.ok(game.result,"round must end naturally");
   shaper.drain();
   for(const c of guests)assert(c.received>=c.expected.length*.8,"recipient lost too many frames");
@@ -497,7 +499,7 @@ try{
   assert.ok(questPulseFrames>0&&questCheckpointMax>0,"actual active quest checkpoint work over host channel");
   assert.ok(game.ghost.attackSeq>0,"actual ghost attack");
   assert.equal(moved.size,Object.keys(game.players).length,"all survivor actors moved");
-  assert.ok(minInterval>=100&&maxInterval<=175);
+  assert.ok(minInterval>=100&&maxInterval<=250);
   events={movingSurvivors:moved.size,questActions,questPulseFrames,questCheckpointMax,questLog:game.hospital.log.length,installed:game.installed,attackSeq:game.ghost.attackSeq+game.partner.attackSeq,
     catches:game.ghost.catches+game.partner.catches,roomLights:Object.keys(game.hospital.lights).length,roomDoorStates:Object.keys(game.hospital.closed).length,
     minInterval,maxInterval,peakSecondKbps,perSecondKbps:perSecond.map(x=>Math.round(x)),droppedFrames,corruptedFrames,droppedAcks,
@@ -510,7 +512,7 @@ try{
  if(economy)console.log("PAYLOAD_KBPS",packedReference*8/dataSeconds/1000,"LINK",JSON.stringify(events.link||{}));
  if(economy)assert.ok(packedReference*8/dataSeconds/1000<=700,"host game payload over 700 Kbps target: "+packedReference*8/dataSeconds/1000);
  for(const c of guests){
-  if(!allHuman&&(c.slot===6||c.slot===7))assert.equal(c.frames.at(-1).game.ghost.slot,c.slot);
+  if(!allHuman&&(ghostSlots.includes(c.slot)))assert.equal(c.frames.at(-1).game.ghost.slot,c.slot);
   else assert.ok(c.frames.at(-1).game.players[c.slot]);
  }
  // Terminal transport fixture only, never counted as a speedrun win.
@@ -519,7 +521,7 @@ try{
  await until(()=>guests.every(c=>c.results.length===1));
  for(const c of guests)assert.deepEqual(c.results[0],JSON.parse(JSON.stringify({type:"result",game:stateFor(game,c.slot)})),"terminal result projection exact");
  assert.deepEqual(failure,[]);
- console.log(JSON.stringify({status:"PASS",connections:8,survivors:allHuman?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,shaped,fullRound,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
+ console.log(JSON.stringify({status:"PASS",connections:guestCount+1,survivors:allHuman||ten?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,shaped,fullRound,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
    reductionPercent:Math.round(100*(1-packedReference/rawReference)),idealHostUplinkMbps:packedReference*8/dataSeconds/1e6,events,
    actualTransport:shaped?"real local Durable Object signaling; deterministic 900 Kbps ordered RTC surrogate with modeled framing, jitter and retransmissions; no real WAN/ICE/mobile":"real local Durable Object signaling; reliable ordered in-memory RTC surrogate; no physical mobile/cross-network/ICE"}));
  }

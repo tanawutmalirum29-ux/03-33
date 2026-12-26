@@ -85,7 +85,7 @@ test("inspection bends ghost, is cancellable without revealing occupants, and fo
 });
 test("disconnect and timeout recover items and never leave a body trapped within a shelter",()=>{
  const g=round(),p=g.players[0],q=spot("car");
- hide(g,p,q);const ids=p.items.map(i=>i.id);removePlayer(g,0);
+ hide(g,p,q);const light=p.items.find(i=>i.type==="light").id,ids=p.items.filter(i=>i.type!=="light").map(i=>i.id);removePlayer(g,0);assert.ok(!g.drops.some(d=>d.item.id===light));
  for(const id of ids){const d=g.drops.find(d=>d.item.id===id);assert.ok(d);assert.ok(hospitalClear(d.x,d.z,d.floor,g));}
  const h=round(),actor=h.players[0],site=spot("bed");
  hide(h,actor,site);actor.hideTime=actor.quiet+6-.02;step(h,{},.025);

@@ -35,6 +35,7 @@ test("each authored utility has an approachable context action, not merely a dec
   const g=seededFixture(2),p=g.players[0];g.installed=2;p.lives=1;
   const totals={};
   for(const f of levels)for(const q of hospitalPlans[f].spots){
+    if(q.kind==="supply"&&q.id%2===0){put(p,q);assert.notEqual(hospitalAction(g,p)?.point?.id,q.id,"retired replacement flashlight unavailable");continue;}
     totals[q.kind]=(totals[q.kind]||0)+1;
     let found=false;
     outer:for(const r of [0,.2,.4,.6,.8,1,1.2])for(let i=0;i<16;i++){
@@ -47,23 +48,31 @@ test("each authored utility has an approachable context action, not merely a dec
     assert.ok(found,JSON.stringify(q));
   }
   assert.equal(totals.switch,134);
-  assert.ok(totals.hide>=145&&totals.door>=208&&totals.supply>=33);
+  assert.ok(totals.hide>=145&&totals.door>=208&&totals.supply===16);
 });
 
-test("a locked randomized escape station cannot steal the ordinary nearby supply prompt",()=>{
+test("a locked randomized escape station cannot steal an ordinary nearby ward supply prompt",()=>{
   const g=seededFixture(2),p=g.players[0],route=hospitalEscapePlans(g.hospital)[2];
   assert.equal(route.prep[0].name,"เก็บของ 3");
-  const supply=hospitalPlans[F1].spots.find(q=>q.kind==="supply"&&q.id===11200);
+  // The old collocated supply (11200) was a replacement flashlight and
+  // is deliberately retired. Verify it cannot mask the locked route.
+  const retired=hospitalPlans[F1].spots.find(q=>q.kind==="supply"&&q.id===11200);
+  assert.ok(retired);put(p,retired);
+  assert.notEqual(hospitalAction(g,p)?.point?.id,retired.id);
+  const supply=hospitalPlans[F1].spots.find(q=>q.kind==="supply"&&q.id%2===1);
   assert.ok(supply);const before=g.hospital.log.length;
-  put(p,supply);
-  assert.equal(hospitalAction(g,p)?.kind,"supply");
-  step(g,{0:neutral(true)},dt);
+  let approach=null;
+  outer:for(const r of [0,.2,.4,.6,.8,1,1.2])for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,at={x:supply.x+Math.sin(a)*r,z:supply.z+Math.cos(a)*r,floor:F1};
+    if(!walkable(g,at)||!sight(at,supply,g))continue;
+    put(p,at);if(hospitalAction(g,p)?.point?.id===supply.id){approach=at;break outer;}
+  }
+  assert.ok(approach);step(g,{0:neutral(true)},dt);
   assert.ok(g.hospital.used.includes(supply.id));
   assert.equal(g.hospital.log.length,before);
   assert.deepEqual(g.hospital.routeProgress,{});
   assert.equal(g.result,"");
-  put(p,route.prep[0]);
-  assert.equal(hospitalAction(g,p)?.kind,"locked");
+  put(p,route.prep[0]);assert.equal(hospitalAction(g,p)?.kind,"locked");
 });
 
 test("all 144 authored route search combinations preserve access to every supply while all exits remain locked",()=>{
@@ -80,7 +89,7 @@ test("all 144 authored route search combinations preserve access to every supply
   let tested=0;
   for(const ids of combos){
     const g=seededFixture(2),p=g.players[0];g.hospital.routeSearchRooms=ids;g.installed=2;p.lives=1;
-    for(const f of levels)for(const q of hospitalPlans[f].spots.filter(x=>x.kind==="supply")){
+    for(const f of levels)for(const q of hospitalPlans[f].spots.filter(x=>x.kind==="supply"&&x.id%2===1)){
       let found=false;
       outer:for(const r of [0,.2,.4,.6,.8,1,1.2])for(let i=0;i<16;i++){
         const a=i*Math.PI/8,at={x:q.x+Math.sin(a)*r,z:q.z+Math.cos(a)*r,floor:f};
@@ -96,7 +105,7 @@ test("all 144 authored route search combinations preserve access to every supply
       assert.equal(hospitalAction(g,p)?.kind,"locked",route.name);
     }
   }
-  assert.equal(tested,4752);
+  assert.equal(tested,144*16);
 });
 
 test("randomized investigation and exit stations remain body-clear and connected in actual map navigation",()=>{

@@ -1,4 +1,5 @@
 import { questCompletionNotices } from "./quest-completion.js";
+import { dormJournal, dormRadar } from "./dorm-ui.js";
 import { caseJournal,hospitalRadar } from "./hospital-journal.js";
 import { listenPulse } from "./listen-perk.js";
 import { bondTarget } from "./survivor-perks.js";
@@ -26,6 +27,8 @@ const svg = (tag, attrs, text = "") => {
 };
 
 function drawPlan(floor) {
+  $("plan").onclick=null;
+  $("plan").setAttribute("viewBox","0 0 360 354");
   $("plan").replaceChildren();
   $("plan").setAttribute("aria-label", "แผนที่ชั้น " + floor);
   $("pauseTitle").textContent = "แผนที่ชั้น " + floor;
@@ -83,15 +86,22 @@ export function updateJournal(game, me, yaw, opened = false, share = null, selec
 
   const ghost = game.ghost.slot === me;
   const p = ghost ? game.ghost : game.players[me];
-  if(game.hospital){drawn=previous=classicSelected=null;return caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId);}
-  $("hospitalLevels").hidden=!ghost;$("hospitalWarp").hidden=true;
-  $("plan").setAttribute("viewBox","0 0 360 354");
-  $("journalName").textContent="บันทึกของเมย์ ";
+  if(game.hospital){drawn=previous=classicSelected=null;$("floorTabs").hidden=true;return caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId);}
+  $("hospitalLevels").hidden=true;$("hospitalWarp").hidden=true;$("journalName").textContent="บันทึกของเมย์";
+  $("floorTabs").hidden=!game.dorm&&!ghost;
+  if(game.dorm){
+    drawn=previous=classicSelected=null;
+    return dormJournal(game,p,yaw,opened,svg,entry,ghost?null:echoLocation(game,p));
+  }
   const completions=ghost?questCompletionNotices(game):[];
   if(!ghost)classicSelected=null;
   else if(opened||![2,3].includes(classicSelected))classicSelected=completions.at(-1)?.floor??p.floor;
   const floor=ghost?classicSelected:p.floor;
-  if (floor !== drawn) {drawn=floor;previous=null;drawPlan(drawn);}
+  if (floor !== drawn) {
+    drawn = floor;
+    previous=null;
+    drawPlan(drawn);
+  }
   const rooms = roomsOn(drawn);
   const signal = ghost ? null : echoLocation(game,p);
   $("legend").textContent = ghost ? "ลูกศรคือตัวคุณ · ฟังทิศเสียงในหน้าจอเล่น" : signal ? (ghost ? "จุดเสียงเคาะ" : "ตรวจพบผี") + " · ชั้น " + signal.floor :
@@ -122,11 +132,11 @@ export function updateJournal(game, me, yaw, opened = false, share = null, selec
     ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
-  if(ghost)$("hospitalLevels").replaceChildren(...[3,2].map(level=>{
+  if(ghost)$("floorTabs").replaceChildren(...[3,2].map(level=>{
     const el=document.createElement("button");el.type="button";
     el.textContent="ชั้น "+level+(completions.some(q=>q.floor===level)?" ●":"");
     el.setAttribute("aria-pressed",String(level===drawn));
-    el.onclick=()=>{classicSelected=level;updateJournal(game,me,yaw,false,share,selectedQuestId);};return el;
+    el.onclick=()=>{classicSelected=level;updateJournal(game,me,yaw,false,share);};return el;
   }));
   const markers = $("groundItems");
   markers.replaceChildren();
@@ -208,6 +218,7 @@ export function radar(game, p, yaw) {
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
+  if(game.dorm)return dormRadar(c,game,p,yaw,pulse,signal);
   if(game.hospital)return hospitalRadar(c,game,p,yaw,ghost);
   const target = signal;
   for (const floor of [3,2]) {

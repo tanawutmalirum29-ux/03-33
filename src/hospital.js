@@ -4,8 +4,6 @@ import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
 import { hideDuration } from "./hospital-hide-motion.js";
-import {repairSeconds} from "./survivor-perks.js";
-import {machineMultiplier} from "./ghost-perks.js";
 import {hunters} from "./hunters.js";
 import { questAttempt,questOverview,questView } from "./quest-work.js";
 
@@ -311,20 +309,15 @@ export function initHospital(game,random=Math.random){
   for(const [i,g] of [game.ghost,game.partner].entries()){
     if(g)Object.assign(g,{x:i?12:-12,z:0,floor:i?F2:B});
   }
-  for(const floor of levels)for(const x of [-10.9,11]){
-    const item={type:x<0?"light":"ward",id:game.nextItemId++};
-    if(item.type==="light")item.battery=180;
-    game.drops.push({x,z:-1.65,floor,item});
-  }
-  // Additional finite stock in distant wings for long checkpoint work.
-  // Cannot be replenished by pickup, task retry, or reconnect.
-  if(game.hospital.questMode)for(const [floor,lightRoom,wardRoom] of [
-    [B,"อุปกรณ์ 3","อุปกรณ์ 4"],[F1,"เก็บของ 3","เก็บของ 5"],
-    [F2,"คลังผ้า","พักฟื้น 2"],[ROOF,"ระบบปรับอากาศ 1","ระบบปรับอากาศ 2"],
-  ])for(const [name,type] of [[lightRoom,"light"],[wardRoom,"ward"]]){
+  // The current live rules issue exactly one initial flashlight per player.
+  // Keep the same finite ward stock; no replacement torches are spawned.
+  for(const floor of levels)game.drops.push({x:11,z:-1.65,floor,item:{type:"ward",id:game.nextItemId++}});
+  if(game.hospital.questMode)for(const [floor,name] of [
+    [B,"อุปกรณ์ 4"],[F1,"เก็บของ 5"],[F2,"พักฟื้น 2"],[ROOF,"ระบบปรับอากาศ 2"],
+  ]){
     const r=hospitalPlans[floor].rooms.find(q=>q.name===name),point=r?.spawn;
     if(!point||!hospitalClear(point.x,point.z,floor,game))continue;
-    game.drops.push({...point,floor,item:{id:game.nextItemId++,type,...(type==="light"?{battery:120}:{})}});
+    game.drops.push({...point,floor,item:{id:game.nextItemId++,type:"ward"}});
   }
 }
 export const inCallStage=h=>h.questMode?hospitalDependencyTasks(h).some(n=>n.chapter===callStage&&n.index<3&&graphStatus(h,n)==="open"):h.chapter===callStage;
@@ -367,7 +360,15 @@ export function currentTasks(game,p){
 }
 export function hospitalMission(game,p){
   const h=game.hospital,tasks=currentTasks(game,p);
-  const next=tasks.find(t=>t.floor===p?.floor)??tasks[0];
+  let choices=tasks;
+  if(h.questMode&&p&&tasks.length){
+    const own=Object.entries(game.players||{}).find(([,actor])=>actor===p)?.[0];
+    const records=new Map(hospitalQuestOverview(game).map(q=>[q.id,q]));
+    const mine=tasks.find(t=>records.get(hospitalTaskId(game,t))?.owner!=null&&String(records.get(hospitalTaskId(game,t)).owner)===String(own));
+    const free=tasks.filter(t=>records.get(hospitalTaskId(game,t))?.owner==null);
+    if(mine)choices=[mine];else if(free.length)choices=free;
+  }
+  const next=choices.find(t=>t.floor===p?.floor)??choices[0];
   if(!next){
     if(!hospitalCaseComplete(h))return {title:"ตรวจบันทึกภารกิจ",hint:"ทางหนีทั้ง 4 ยังล็อก"};
     const exits=escapeTasks(h);
@@ -732,7 +733,7 @@ export function hospitalUtility(game,p,ghost=false){
   const door=hospitalDoorAction(game,p);
   // Opening a blocked path is more important than nearby furnishings.
   if(door?.kind==="door"&&h.closed[door.point.door])return door;
-  const point=plan.spots.map(q=>q.kind==="push"?{...q,x:devicePose(plan.devices.find(d=>d.id===q.id),h).x}:q).filter(q=>q.kind!=="door"&&(!ghost||q.kind==="switch")&&!h.used.includes(q.id)&&distance(p,q)<1.36&&
+  const point=plan.spots.map(q=>q.kind==="push"?{...q,x:devicePose(plan.devices.find(d=>d.id===q.id),h).x}:q).filter(q=>q.kind!=="door"&&(!ghost||q.kind==="switch")&&!h.used.includes(q.id)&&!(q.kind==="supply"&&q.id%2===0)&&distance(p,q)<1.36&&
     (q.kind==="curtain"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
@@ -834,7 +835,7 @@ export function utility(game,p,q){
       if(!hospitalPlans[q.floor]?.rooms.some(r=>r.code===q.roomCode))return false;
       h.lights[q.roomCode]=!h.lights[q.roomCode];break;
     case "heal":p.lives=Math.min(2,p.lives+1);h.used.push(q.id);break;
-    case "supply":if(!addItem(game,q.id%2?"ward":"light",p))return false;h.used.push(q.id);break;
+    case "supply":if(q.id%2===0||!addItem(game,"ward",p))return false;h.used.push(q.id);break;
   }
   h.event=(h.event||0)+1;
   h.last={kind:q.kind,x:q.x,z:q.z,floor:q.floor};
@@ -966,7 +967,7 @@ export function hospitalInteract(game,p,a,request){
   if(a.kind==="panel"){
     if(!a.items?.length||a.items[0]!==resolved.items[0])return false;
     if(h.questMode&&game.installed===1&&!fuseIds.every(id=>doneIds(h).has(id)))return false;
-    if(!performQuest(game,p,chapters[2][0],"hospital:panel:"+game.installed,request,"fuse",repairSeconds(p,chapters[2][0].workSeconds*Math.max(...hunters(game).map(machineMultiplier)))))return false;
+    if(!performQuest(game,p,chapters[2][0],"hospital:panel:"+game.installed,request,"fuse",chapters[2][0].workSeconds))return false;
     p.items=p.items.filter(i=>i!==a.items[0]);game.installed++;
     animate(p,"panel");
     if(game.installed===2){

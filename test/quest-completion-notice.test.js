@@ -2,58 +2,67 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
 import {actionAt} from "../src/story.js";
-import {hospitalDependencyTasks,hospitalTaskId,chapters,hospitalEscapePlans} from "../src/hospital.js";
-import {questView,questBotRequest} from "../src/quest-work.js";
-import {questCompletionNotices,QUEST_COMPLETION_TTL} from "../src/quest-completion.js";
-import {completeCaseFixture} from "./hospital-case-fixture.js";
-import {desk} from "../src/floor.js";
+import {target,activeAudits} from "../src/dorm-quests.js";
+import {solveDormView} from "../src/dorm-ai.js";
+import {desk,panel,bells} from "../src/floor.js";
 import {storageFor,locker} from "../src/storage.js";
-const dt=.05,control=(extra={})=>({yaw:0,pitch:0,forward:0,right:0,light:false,...extra});
-const tick=(g,slot=0,extra={})=>step(g,{[slot]:control(extra)},dt);
-const node=(g,c,i)=>hospitalDependencyTasks(g.hospital).find(n=>n.chapter===c&&n.index===i).task;
-function solve(g,q,slot=0){
- const p=g.players[slot],before=g.questCompletionSeq||0;Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
- tick(g,slot,{use:true});assert.equal(questView(g,p)?.id,hospitalTaskId(g,q));assert.equal(g.questCompletionSeq||0,before);
- for(let i=0;i<1800&&questView(g,p);i++){
-  tick(g,slot,{use:questBotRequest(g,p)});
-  if(questView(g,p))assert.equal(g.questCompletionSeq||0,before);
+import {QUEST_COMPLETION_TTL,questCompletionNotices} from "../src/quest-completion.js";
+const dt=.025;
+const tick=(g,slot=0,extra={})=>step(g,{[slot]:{yaw:g.players[slot]?.yaw||0,pitch:g.players[slot]?.pitch||0,forward:0,right:0,...extra}},dt);
+function solve(g,id,zone){
+ const p=g.players[0],at=target(g,id),before=g.questCompletionSeq||0;
+ Object.assign(p,at.stand,{yaw:Math.atan2(at.dx,at.dz),pitch:0});
+ assert.equal(actionAt(g,p)?.idTask,id);
+ tick(g,0,{use:true});assert.equal(p.work?.id,id);assert.equal(g.questCompletionSeq||0,before);
+ const visible={};
+ for(let i=0;i<4800&&p.work;i++){
+  visible.work=stateFor(g,0).players[0].work;const v=visible.work;
+  const packet=v.type==="circuit"&&!v.turns&&!v.busy&&zone!=null?{session:v.session,step:v.step,button:zone}:solveDormView(g,visible,dt);
+  tick(g,0,packet?{work:packet}:{});
+  if(p.work)assert.equal(g.questCompletionSeq||0,before,"intermediate work may not notify");
  }
- assert.equal(questView(g,p),null);assert.equal(g.questCompletionSeq,before+1);
- const mark={...questCompletionNotices(g).at(-1)};
- assert.deepEqual(mark,{seq:before+1,x:q.x,z:q.z,floor:q.floor,ttl:QUEST_COMPLETION_TTL});
- for(const slot of [8,9])assert.deepEqual(stateFor(g,slot).questCompletionNotices.at(-1),mark);
+ assert(!p.work,id);assert.equal(g.questCompletionSeq,before+1,id);
+ const notice=questCompletionNotices(g).at(-1);assert.deepEqual(notice,{seq:before+1,x:at.x,z:at.z,floor:at.floor,ttl:QUEST_COMPLETION_TTL});
+ assert.deepEqual(stateFor(g,2).questCompletionNotices.at(-1),notice);
  for(const slot of [0,1])assert.equal(stateFor(g,slot).questCompletionNotices,undefined);
 }
-test("hospital real objective, fuse and each install create one fixed anonymous point; both hunter recipients only",()=>{
- const g=newGame([0,1],{map:"hospital",ghostSlot:8,secondGhost:{slot:9},spawnRandom:()=>.5});
- solve(g,node(g,0,1));solve(g,node(g,1,0));solve(g,chapters[2][0]);
- solve(g,node(g,1,1));solve(g,chapters[2][0]);
- assert.equal(g.installed,2);
- const mark={...questCompletionNotices(g).at(-1)};
- Object.assign(g.players[0],{x:0,z:0,floor:11});tick(g);
- assert.deepEqual({...questCompletionNotices(g).at(-1),ttl:QUEST_COMPLETION_TTL},{...mark});
- for(let i=0;i<Math.ceil(QUEST_COMPLETION_TTL/dt)+2;i++)tick(g);
- assert.equal(questCompletionNotices(g).length,0);assert.equal(stateFor(g,8).questCompletionNotices,undefined);assert.equal(stateFor(g,9).questCompletionNotices,undefined);
+test("V2 real host board completions emit one anonymous authored marker, not progress, across all story/route stations",()=>{
+ const g=newGame([0,1,2],{dormV2:true,ghostSlot:2,spawnRandom:()=>.38});g.ghost.wakeRemaining=5000;
+ solve(g,"tools");solve(g,"breaker",0);solve(g,"roll");solve(g,"footage");solve(g,"photo");
+ solve(g,"spare");solve(g,"breaker",4);solve(g,"breaker",2);
+ for(const id of ["bell1","bell2","bell3","safe","unlock","tape","roofRelay"])solve(g,id);
+ for(const id of activeAudits(g))solve(g,id);
+ solve(g,"report");
+ // Branch from the same earned case completion. A real route may now
+ // allow this worker to escape, so do not reuse an eliminated actor for
+ // the other routes or reset the authoritative game clock.
+ for(const [key,route] of [["frontKey","front"],["rearKey","rear"],["fireKey","fire"]]){
+  const branch=structuredClone(g);
+  solve(branch,key);solve(branch,route);
+  const latest=questCompletionNotices(branch).at(-1),fixed={x:latest.x,z:latest.z,floor:latest.floor};
+  Object.assign(branch.players[1],{x:10,z:10,floor:1});
+  tick(branch,1);
+  assert.deepEqual(({x:questCompletionNotices(branch).at(-1).x,z:questCompletionNotices(branch).at(-1).z,floor:questCompletionNotices(branch).at(-1).floor}),fixed);
+  for(let i=0;i<Math.ceil(QUEST_COMPLETION_TTL/dt)+2;i++)tick(branch,1);
+  assert.equal(questCompletionNotices(branch).length,0);assert.equal(stateFor(branch,2).questCompletionNotices,undefined);
+ }
 });
-test("hospital post-case preparation and real route gate work mark destination, but repeat or early exit does not",()=>{
- const g=newGame([0,1],{map:"hospital",ghostSlot:8,secondGhost:{slot:9},spawnRandom:()=>.5});
- completeCaseFixture(g.hospital);g.installed=2;
- const route=hospitalEscapePlans(g.hospital)[3];
- for(const q of route.prep)solve(g,q);
- solve(g,route.exit);
- const before=g.questCompletionSeq;
- tick(g,0,{use:true});assert.equal(g.questCompletionSeq,before);assert.equal(g.result,"");
-});
-test("legacy dorm real source fuse pickup and correct bell mark authored objects, wrong bell and container toggle do not",()=>{
- const g=newGame([0,1,2],{ghostSlot:2,spawnRandom:()=>.5}),p=g.players[0];
- const n=g.fuses[0].room,r=desk(n),type=storageFor(n),q=type==="cupboards"?locker(n):r;
- Object.assign(p,{x:type==="cupboards"?q.x:r.wing+r.side*4.6,z:type==="cupboards"?q.z+1.45:r.z,floor:Math.floor(n/100)});
- const pitch=type==="lowerDrawers"?-1.15:-.6;
- tick(g,0,{pitch,use:true});assert.equal(questCompletionNotices(g).length,0);
- tick(g,0,{pitch,use:true});assert.equal(g.questCompletionSeq,1);assert.equal(questCompletionNotices(g)[0].x,q.x);
- g.stage="bells";g.installed=2;
- const wrong=desk(g.order[1]);Object.assign(p,{x:wrong.wing+wrong.side*4.6,z:wrong.z,floor:3});
+test("short dorm real fuse pickup and correct bell mark authored objects; opening container, wrong bell and stale use do not",()=>{
+ const g=newGame([0,1,2],{ghostSlot:2,spawnRandom:()=>.38});g.ghost.wakeRemaining=5000;
+ const p=g.players[0],number=g.fuses[0].room,r=desk(number),type=storageFor(number),at=type==="cupboards"?locker(number):r;
+ Object.assign(p,{floor:Math.floor(number/100),x:type==="cupboards"?at.x:r.wing+r.side*4.6,z:type==="cupboards"?at.z+1.45:r.z,pitch:type==="lowerDrawers"?-1.15:-.6});
+ assert.equal(actionAt(g,p)?.kind,"toggle");
+ tick(g,0,{use:true});assert.equal(questCompletionNotices(g).length,0);
+ tick(g,0,{use:true});assert(g.fuses[0].taken);const first=questCompletionNotices(g).at(-1);
+ assert.deepEqual(first,{seq:1,x:at.x,z:at.z,floor:p.floor,ttl:QUEST_COMPLETION_TTL});
  tick(g,0,{use:true});assert.equal(g.questCompletionSeq,1);
- const right=desk(g.order[0]);Object.assign(p,{x:right.wing+right.side*4.6,z:right.z,floor:3});
- tick(g,0,{use:true});assert.equal(g.questCompletionSeq,2);assert.equal(questCompletionNotices(g).at(-1).z,right.z);
+ // Fixture for the isolated bell ordering rule; actual E action decides success.
+ g.stage="bells";g.installed=2;
+ const wrong=g.order[1],w=desk(wrong);Object.assign(p,{floor:3,x:w.wing+w.side*4.6,z:w.z,pitch:0});
+ tick(g,0,{use:true});assert.equal(g.questCompletionSeq,1);
+ const right=desk(g.order[0]);Object.assign(p,{floor:3,x:right.wing+right.side*4.6,z:right.z,pitch:0});
+ tick(g,0,{use:true});assert.equal(g.rung,1);
+ assert.deepEqual(questCompletionNotices(g).at(-1),{seq:2,x:right.x,z:right.z,floor:3,ttl:QUEST_COMPLETION_TTL});
+ assert.equal(stateFor(g,0).questCompletionNotices,undefined);assert.equal(stateFor(g,1).questCompletionNotices,undefined);
+ assert.equal(Object.keys(stateFor(g,2).questCompletionNotices[0]).sort().join(","),"floor,seq,ttl,x,z");
 });

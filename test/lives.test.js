@@ -19,7 +19,7 @@ const idle = { yaw: 0, pitch: 0, light: false, forward: 0, right: 0, run: false 
 function encounter(game, slot) {
   const p=game.players[slot], before=p.hits;
   Object.assign(p,{x:0,z:-6,floor:3,shield:0,light:false,yaw:Math.PI,pitch:0});
-  Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,stun:0,delay:0,frozen:false,power:0,victim:null,windup:0,attack:null,yaw:0,huntRest:0,soloReturn:false});
+  Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,stun:0,delay:0,frozen:false,power:0,victim:null,windup:0,attack:null,yaw:0,huntRest:0});
   for(let i=0;i<45&&p.hits===before;i++)step(game,{[slot]:{...idle,yaw:Math.PI},...(game.ghost.slot!==null?{[game.ghost.slot]:{...idle,yaw:Math.PI,attack:i===0}}:{})},.02);
   assert.equal(p.hits,before+1);
   return p;
@@ -36,7 +36,7 @@ test("authoritative two lives: first catch wounds in place, final catch ends sol
       const before=game.seconds;
       encounter(game,0);
       assert(game.seconds<before-RULES.penalty);
-      assert.equal(game.ghost.delay,RULES.respawn);assert.equal(game.ghost.z,-6.4);
+      assert.equal(game.ghost.delay,2.8);assert.equal(game.ghost.z,-6.4);
       assert.equal(p.lives,RULES.lives-hit);
       assert(!p.eliminated);
       assert.equal(p.x,0);assert.equal(p.z,-6);assert(!p.downed);assert(p.injuryTime>0);
@@ -69,13 +69,14 @@ test("eliminated teammate drops unique quest items, cannot act, target, see, or 
   encounter(game,0);
   const key=addItem(game,"key",dead);
   const fuse=addItem(game,"fuse",dead);
-  const ids=dead.items.map(i=>i.id);
+  const lightId=dead.items.find(i=>i.type==="light").id,ids=dead.items.filter(i=>i.type!=="light").map(i=>i.id);
   encounter(game,0);
   assert.equal(game.result,"");
   assert.equal(dead.eliminated,true);
   assert.equal(ally.lives,2);
   assert.deepEqual(dead.items,[]);
   assert.deepEqual(game.drops.map(d=>d.item.id).sort((a,b)=>a-b),ids.sort((a,b)=>a-b));
+  assert(!game.drops.some(d=>d.item.id===lightId));
   for(const drop of game.drops){
     assert(clear(drop.x,drop.z,drop.floor,false));
     assert(sight(dead,drop));

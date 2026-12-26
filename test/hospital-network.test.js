@@ -34,31 +34,31 @@ test("forged or invalid controls cannot send coordinates, identity, life, invent
  assert.equal(game.players[7].lives,2);
  assert.equal(game.players[7].job,"runner");
 });
-test("actual Lobby allocator keeps seven distinct guest identities and denies malformed, duplicate and extra reservations",()=>{
- const ids=Array.from({length:8},(_,i)=>`12345678-1234-1234-1234-123456789ab${i}`);
- const host={host:true,limit:8,peers:new Map()};
+test("actual Lobby allocator keeps nine distinct guest identities and denies malformed, duplicate and extra reservations",()=>{
+ const ids=Array.from({length:10},(_,i)=>`12345678-1234-1234-1234-123456789ab${i}`);
+ const host={host:true,limit:10,peers:new Map()};
  assert.equal(Lobby.prototype.reserve.call(host,ids[0],0),null);
  assert.equal(Lobby.prototype.reserve.call(host,ids[0],-1),null);
  assert.equal(Lobby.prototype.reserve.call(host,ids[0],NaN),null);
  assert.equal(Lobby.prototype.reserve.call(host,"bad",1),null);
- assert.equal(Lobby.prototype.reserve.call(host,ids[0],7).slot,7);
- assert.equal(Lobby.prototype.reserve.call(host,ids[1],7),null);
- for(let i=1;i<7;i++)assert.equal(Lobby.prototype.reserve.call(host,ids[i]).slot,i);
- assert.equal(Lobby.prototype.reserve.call(host,ids[7]),null);
- assert.equal(new Set([...host.peers.values()].map(x=>x.slot)).size,7);
- const dorm={host:true,limit:5,peers:new Map()};
- assert.equal(Lobby.prototype.reserve.call(dorm,ids[0],7),null);
+ assert.equal(Lobby.prototype.reserve.call(host,ids[0],9).slot,9);
+ assert.equal(Lobby.prototype.reserve.call(host,ids[1],9),null);
+ for(let i=1;i<9;i++)assert.equal(Lobby.prototype.reserve.call(host,ids[i]).slot,i);
+ assert.equal(Lobby.prototype.reserve.call(host,ids[9]),null);
+ assert.equal(new Set([...host.peers.values()].map(x=>x.slot)).size,9);
+ const dorm={host:true,limit:10,peers:new Map()};
+ assert.equal(Lobby.prototype.reserve.call(dorm,ids[0],9).slot,9);
 });
 test("hospital upper slots survive the local resume record and recover their identities",()=>{
  const data=new Map(),store={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
  const room=createRoom("normal","host","hospital");
- syncMembers(room,[1,2,3,4,5,6,7]);
- const ids=Array.from({length:7},(_,i)=>({id:`12345678-1234-1234-1234-123456789ab${i}`,slot:i+1}));
+ syncMembers(room,[1,2,3,4,5,6,7,8,9]);
+ const ids=Array.from({length:9},(_,i)=>({id:`12345678-1234-1234-1234-123456789ab${i}`,slot:i+1}));
  saveLobbySession(store,{code:"MED123",host:true,token:lobbyToken(),room,peers:ids,slot:0},1000);
  const saved=loadLobbySession(store,2000);
  assert.equal(saved.room.map,"hospital");assert.deepEqual(saved.peers,ids);
- saveLobbySession(store,{code:"MED123",host:false,token:lobbyToken(),room,peers:[],slot:7},1000);
- assert.equal(loadLobbySession(store,2000).slot,7);
+ saveLobbySession(store,{code:"MED123",host:false,token:lobbyToken(),room,peers:[],slot:9},1000);
+ assert.equal(loadLobbySession(store,2000).slot,9);
 });
 test("hospital role choices and secret perks are owned by connection, both hunters independently",()=>{
  const room=createRoom("normal","Host","hospital");
@@ -143,12 +143,12 @@ test("optional hospital compression is bounded, exact, and independent between p
  assert.deepEqual(decodeHospitalFrame(encodeHospitalFrame(next)),JSON.parse(next));
  assert.equal(encodeHospitalFrame("x".repeat(MAX_FRAME_BYTES+1)),null);
 });
-test("frame dispatch negotiates per guest, stays JSON for dorm/legacy, drops only congested frame updates",()=>{
+test("frame dispatch negotiates per guest, preserves legacy JSON fallback, drops only congested frame updates",()=>{
  const messages=[[],[],[]],peer=(i,frameCodec,bufferedAmount=0)=>({slot:i+1,frameCodec,channel:{bufferedAmount,send:x=>messages[i].push(x)}});
  const p=[peer(0,true),peer(1,false),peer(2,true,99999)],host={host:true,connected:()=>p};
  const msg={type:"frame",game:newGame([0,1,2,3,4,5,6,7],{map:"hospital"})};
  assert.equal(Lobby.prototype.send.call(host,msg),true);
- assert.deepEqual(decodeHospitalFrame(messages[0][0]),JSON.parse(JSON.stringify(msg)));
+ assert.equal(messages[0][0],JSON.stringify(msg)); // older advertised codec cannot decode both maps
  assert.equal(messages[1][0],JSON.stringify(msg));assert.equal(messages[2].length,0);
  const dorm={type:"frame",game:newGame()};
  assert.equal(Lobby.prototype.send.call(host,dorm,1),true);assert.equal(messages[0][1],JSON.stringify(dorm));
@@ -220,7 +220,7 @@ test("baseline dictionaries are isolated per actor and discarded across round ep
  const malformed=newKey.packet.slice();new DataView(malformed.buffer).setUint32(12,MAX_FRAME_BYTES+1);
  assert.equal(new HospitalFrameReceiver(11).receive(malformed).resync,true);
 });
-test("economical rate is owner-only, saved in room resume snapshot, adaptive without affecting dorm/inputs",()=>{
+test("economical rate is owner-only, saved in room resume snapshot, adaptive in either map without affecting inputs",()=>{
  const context={host:true,closed:false,inGame:false,events:{map:"hospital"},economy:false,peers:new Map(),save(){this.saved=true},connected:()=>[{baselineCodec:true,channel:{bufferedAmount:0}}]};
  assert.equal(Lobby.prototype.frameInterval.call(context),50);
  assert.equal(Lobby.prototype.setEconomy.call(context,true),true);assert.equal(context.saved,true);
@@ -232,14 +232,14 @@ test("economical rate is owner-only, saved in room resume snapshot, adaptive wit
  Lobby.prototype.noteFrameBytes.call(context,200,20000);
  assert.equal(Lobby.prototype.frameInterval.call(context),134);
  for(let i=3;i<12;i++)Lobby.prototype.noteFrameBytes.call(context,i*100,20000);
- assert.equal(Lobby.prototype.frameInterval.call(context),175);
+ assert.equal(Lobby.prototype.frameInterval.call(context),250);
  for(let i=12;i<40;i++)Lobby.prototype.noteFrameBytes.call(context,i*100,5000);
  assert.equal(Lobby.prototype.frameInterval.call(context),100);
  assert.equal(Lobby.prototype.snapshot.call(context).economy,true);
  assert.equal(Lobby.prototype.setEconomy.call({...context,host:false},false),false);
- assert.equal(Lobby.prototype.setEconomy.call({...context,events:{map:"dorm"}},true),false);
- assert.equal(Lobby.prototype.frameInterval.call({...context,events:{map:"dorm"}}),50);
- assert.equal(FRAME_BASELINE_CODEC,"hospital-baseline-2");
+ assert.equal(Lobby.prototype.setEconomy.call({...context,events:{map:"dorm"}},true),true);
+ assert.equal(Lobby.prototype.frameInterval.call({...context,events:{map:"dorm"}}),100);
+ assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-4");
 });
 test("baseline sender advances only after send succeeds and critical result remains reliable JSON",()=>{
  const game=newGame([0,1,2,3,4,5,6,7],{map:"hospital"}),sent=[],peer={slot:1,baselineCodec:true,frameCodec:true,frameEpoch:5,channel:{bufferedAmount:99999,send:x=>sent.push(x)}},host={host:true,connected:()=>[peer]};

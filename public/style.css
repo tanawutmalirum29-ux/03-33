@@ -704,6 +704,11 @@ input[type="checkbox"] {
   --top: max(4vmin, env(safe-area-inset-top), 12px);
   --bottom: max(3.6vmin, env(safe-area-inset-bottom), 12px);
   --gold: #ffda90;
+  /* Ghost-only 2×2 action positions share the largest circle's size.
+     Retain each button's own responsive diameter and a real hitbox gap. */
+  --ghost-main-size:clamp(58px,15vmin,82px);
+  --ghost-action-gap:clamp(8px,2vmin,12px);
+  --ghost-action-step:calc(var(--ghost-main-size) + var(--ghost-action-gap));
   pointer-events: none;
   color: white;
   text-shadow: 0 1px 5px #000, 0 0 12px #000;
@@ -1253,6 +1258,10 @@ input[type="checkbox"] {
     linear-gradient(#080604f7 0 26%, transparent 32% 67%, #080604fa 74%),
     repeating-linear-gradient(0deg, #100e09f7 0 2.7vmin, #50402a 2.8vmin, transparent 3vmin 9vmin);
 }
+#slats.underBed {
+  background: linear-gradient(180deg,#0b0908 8%,#110e0bfa 27%,transparent 37% 82%,#0b0908f2),
+              linear-gradient(90deg,#0b0908 2%,transparent 15% 85%,#0b0908 98%);
+}
 #hud.hiding #dot, #hud.hiding #stick, #hud.hiding #controls { display: none; }
 #hud.hiding #threat, #hud.hiding #prompt { background: #0c0b09eb; padding: 4px 12px; }
 #hud.hiding #threat { top: 27%; color: #ffda90; }
@@ -1279,7 +1288,7 @@ input[type="checkbox"] {
   min-width:var(--skill-size); min-height:var(--skill-size);
   max-width:var(--skill-size); max-height:var(--skill-size);
   box-sizing:border-box; padding:0; gap:0; border-radius:50%;
-  overflow:hidden; isolation:isolate; touch-action:manipulation;
+  overflow:visible; isolation:isolate; touch-action:manipulation;
   background:#102821e8; border:1px solid #86dbbf; color:#b6ffdf;
   transform:none; transition:background .16s,border-color .16s;
 }
@@ -1828,6 +1837,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #cameraMode svg{width:23px;height:23px}
 #cameraMode span{position:absolute;bottom:3px;right:4px;background:#142b24;border-radius:2px;padding:1px 3px;font:700 10px/1 var(--mono)}
 #cameraMode[data-mode="3"]{border-color:#9fe7c4;color:#caffdd}
+#cameraMode[data-mode="free"]{border-color:#9dd9ff;color:#ddf3ff}
+#cameraMode[data-mode="free"] span{font-size:9px;right:1px;background:#17384e}
 #hud.spectating #cameraMode{display:none!important}
 @media(max-width:600px) and (max-height:600px){#cameraMode{height:38px;width:36px;min-width:36px}#cameraMode svg{width:21px;height:21px}}
 @media(max-width:500px) and (orientation:portrait){html:not(.turned) #hud .hudTools{top:calc(var(--top) + 56px)}}
@@ -1879,7 +1890,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #nearGhost:not([hidden]) ~ #notice{top:max(18%,calc(var(--top) + 94px))}
 
 /* Ghost attack is independent of the skill and never changes size. */
-#attack{position:absolute;z-index:6;pointer-events:auto;--attack-size:clamp(58px,15vmin,82px);
+#attack{position:absolute;z-index:6;pointer-events:auto;--attack-size:var(--ghost-main-size);
   width:var(--attack-size);height:var(--attack-size);min-width:var(--attack-size);max-width:var(--attack-size);
   min-height:var(--attack-size);max-height:var(--attack-size);right:var(--gutter);bottom:var(--bottom);
   border-radius:50%;background:#351816e8;color:#ffd9b8;border:1px solid #e09c7d;display:grid;place-items:center;padding:0;touch-action:none;transform:none;font-weight:700}
@@ -1887,7 +1898,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #attack kbd{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px}
 #attack:disabled{opacity:1;background:#211b1c;color:#a9a0a1;border-color:#77696a}
 #attack[data-state="windup"],#attack[data-state="strike"]{background:#612c21;color:white;border-color:#ff9b6d}
-#hud:has(#attack:not([hidden])) #skill{bottom:calc(var(--bottom) + clamp(64px,15vmin,88px) + 6px)}
+#hud:has(#attack:not([hidden])) #skill{right:var(--gutter);bottom:calc(var(--bottom) + var(--ghost-action-step))}
 @media(pointer:coarse){#attack kbd{display:none}}
 
 /* Character portraits are the actual lobby selection controls. */
@@ -1930,7 +1941,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #choiceList .perkDetail{min-height:3em;padding:6px 3px;font-size:clamp(14px,2.8vmin,17px);line-height:1.4;color:#f2debb}
 #choiceList .perkConfirm{display:block;text-align:center;background:#59462a;color:#ffe6aa}
 #choiceList .perkConfirm:disabled{opacity:.45}
-#perkAction{--perk-size:clamp(44px,12vmin,65px);position:absolute;right:calc(var(--gutter) + clamp(66px,16vmin,90px));bottom:var(--bottom);z-index:6;pointer-events:auto;width:var(--perk-size);height:var(--perk-size);min-width:var(--perk-size);min-height:var(--perk-size);padding:0;border-radius:50%;background:#49391be8;border:1px solid #e4c48c;color:#ffe0a0;touch-action:none;transform:none}
+#perkAction{--perk-size:clamp(44px,12vmin,65px);position:absolute;right:calc(var(--gutter) + var(--ghost-action-step));bottom:var(--bottom);z-index:6;pointer-events:auto;width:var(--perk-size);height:var(--perk-size);min-width:var(--perk-size);min-height:var(--perk-size);padding:0;border-radius:50%;background:#49391be8;border:1px solid #e4c48c;color:#ffe0a0;touch-action:none;transform:none}
 #perkAction svg{position:absolute;inset:24%;width:52%;height:52%}
 #perkAction b{position:absolute;inset:0;display:grid;place-items:center;color:#fff4d0;text-shadow:0 1px 4px #000}
 #perkAction kbd{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:10px}
@@ -1939,6 +1950,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #perkAction[data-state=cooldown] svg{opacity:.3}
 @media(pointer:coarse){#perkAction kbd{display:none}}
 #perkAction[data-state=active] svg{opacity:.28}
+#perkAction[data-cancel=true] kbd{display:block;font-size:clamp(8px,2.4vmin,11px);bottom:2px;color:#fff5da;pointer-events:none}
 #perkAction b{font:700 clamp(14px,4.8vmin,23px)/1 var(--mono);pointer-events:none}
 
 /* The consent controls occupy the existing lobby help area; no popup or camera jump. */
@@ -2016,21 +2028,52 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #attack kbd{top:5px;bottom:auto}
 #attack>span{transform:translateY(-2px)}
 
-/* The plus has a forgiving hit area without growing the card or icon.
-   Only an add action gets this extra margin; removing/kicking keeps its
-   deliberate actual target. The rest of the card remains seat selection. */
-.panel.lobby .seatAction[data-action="add"]::before{
-  content:"";position:absolute;inset:-7px;pointer-events:auto;border-radius:50%;
+/* Empty host cards have two disjoint targets: a generous top-right
+   add-bot corner and the broad L-shaped left/centre/lower move target.
+   The narrow gap deliberately performs neither action. The visible plus
+   remains the same circle; only its rectangular hit area is enlarged. */
+.panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])){
+  --seat-plus-size:clamp(30px,7vmin,42px);
+  --seat-plus-inset:5px;
+  --seat-add-gap:4px;
+  --seat-add-cut-x:min(calc(50% - 2px),calc(var(--seat-plus-size) + 16px));
+  --seat-add-cut-y:min(calc(100% - 8px),calc(var(--seat-plus-size) + 16px));
+}
+@media(max-height:500px),(max-width:500px){
+  .panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])){--seat-plus-size:30px}
+}
+@container(max-width:480px){
+  .panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])){--seat-plus-inset:1px}
+}
+.panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])) .seatSelect{
+  clip-path:polygon(0 0,calc(100% - var(--seat-add-cut-x)) 0,
+    calc(100% - var(--seat-add-cut-x)) var(--seat-add-cut-y),
+    100% var(--seat-add-cut-y),100% 100%,0 100%);
+}
+.panel.lobby #room .seat:not(.present) .seatAction[data-action="add"]{
+  top:0;right:0;
+  width:calc(var(--seat-add-cut-x) - var(--seat-add-gap));
+  height:calc(var(--seat-add-cut-y) - var(--seat-add-gap));
+  border:0!important;border-radius:0;background:transparent!important;color:transparent!important;
+  transform:none;box-shadow:none;
+}
+.panel.lobby #room .seat:not(.present) .seatAction[data-action="add"]::before{
+  content:"+";position:absolute;top:var(--seat-plus-inset);right:var(--seat-plus-inset);
+  width:var(--seat-plus-size);height:var(--seat-plus-size);display:grid;place-items:center;
+  border-radius:50%;border:1px solid #8ec6b6;background:#172522e8;color:#f4fff8;
+  box-sizing:border-box;pointer-events:none;
 }
 
-#ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + clamp(70px,20vmin,104px));bottom:calc(var(--bottom) + clamp(64px,15vmin,88px) + 6px);width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}
-#ghostInteract[hidden]{display:none!important}#ghostInteract:disabled{opacity:.5}#ghostInteract kbd{position:absolute;bottom:3px;font-size:9px}@media(pointer:coarse){#ghostInteract kbd{display:none}}
+#ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + var(--ghost-action-step));bottom:calc(var(--bottom) + var(--ghost-action-step));width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}
+#ghostInteract:active{transform:none}#ghostInteract[hidden]{display:none!important}#ghostInteract:disabled{opacity:.5}#ghostInteract kbd{position:absolute;bottom:3px;font-size:9px}@media(pointer:coarse){#ghostInteract kbd{display:none}}
 
-#skill .skillUses{position:absolute;right:1px;top:1px;min-width:15px;height:15px;padding:0 2px;display:grid;place-items:center;border-radius:10px;background:#122827;color:#e2fff5;border:1px solid #92d3b4;font:700 10px/1 var(--mono);z-index:2;pointer-events:none}#skill .skillUses[hidden]{display:none!important}
+/* Independent charge badge: deliberately overlaps the bottom-right rim.
+   The radius is not clipped by the parent; active/cooldown shading remains circular. */
+#skill .skillUses{position:absolute;right:-3px;bottom:-3px;width:clamp(18px,4.6vmin,23px);height:clamp(18px,4.6vmin,23px);padding:0;box-sizing:border-box;display:grid;place-items:center;border-radius:50%;background:#102723;color:#eafff7;border:1.5px solid #92d3b4;font:800 clamp(11px,2.8vmin,14px)/1 var(--mono);z-index:3;pointer-events:none;box-shadow:0 1px 3px #000a}
+#skill .skillUses[hidden]{display:none!important}
 
 #crouch{position:absolute;left:var(--gutter);bottom:var(--bottom);z-index:5;width:clamp(42px,11vmin,54px);height:clamp(42px,11vmin,54px);min-width:0;min-height:0;border-radius:50%;padding:6px;background:#172b25e8;color:#d9fff0;border:1px solid #a0bdb2;pointer-events:auto;touch-action:none;display:grid;place-items:center}#crouch svg{width:22px;height:22px;fill:currentColor}#crouch kbd{position:absolute;bottom:1px;font-size:9px}#crouch[hidden]{display:none!important}#crouch[aria-pressed=true]{background:#3c664e;border-color:#c0f5cf}@media(pointer:coarse){#crouch kbd{display:none}}
 
-#decoy{position:absolute;left:var(--gutter);bottom:calc(var(--bottom) + clamp(48px,12vmin,61px));z-index:5;width:clamp(42px,11vmin,54px);height:clamp(42px,11vmin,54px);min-height:0;min-width:0;border-radius:50%;padding:0;background:#332b1be8;color:#ffe6ae;border:1px solid #cbb37c;pointer-events:auto;touch-action:none;display:grid;place-items:center;font-size:12px;font-weight:700}#decoy b{position:absolute;right:2px;top:0;font-size:10px}#decoy kbd{position:absolute;bottom:2px;font-size:9px}#decoy[hidden]{display:none!important}#decoy:disabled{opacity:.45}@media(pointer:coarse){#decoy kbd{display:none}}
 
 /* Local confirmed final-heart hit, stable lens and no camera shake or flash. */
 #impactShade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 24%,#17030488 70%,#160303e8 100%);box-shadow:inset 0 0 5vmax #92252288;}
@@ -2137,6 +2180,121 @@ body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-
 #entry { z-index:12; }
 #loading { z-index:13; }
 
+/* Room 312 — the case file and the live workbench share the game surface. */
+button.roundMode,#floorTabs button,#records .guideTask{
+  background:#172a28;border:1px solid #87bfab66;color:#c4e7d6;
+  min-height:32px;padding:4px 10px;font-size:13px;gap:9px
+}
+.roomScenario{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roomMode{display:flex;white-space:nowrap;justify-content:flex-start;min-height:26px;padding:2px 8px;font-size:inherit}
+.brief small.roundInfo{display:block;margin-top:-4px;font-size:clamp(10px,1.8vmin,13px)}
+#roomMode:disabled{opacity:1}
+#floorTabs{display:flex;gap:4px;margin:4px 0}
+#floorTabs button{flex:1;padding:2px;font-size:12px;white-space:nowrap}
+#floorTabs button[aria-pressed=true],#records .guideTask[aria-pressed=true]{border-color:#faac64;color:#ffda95;background:#33291e}
+#records .guideTask{display:block;text-align:left;width:100%;margin-bottom:5px}
+#plan .dormLabel.roomNumber{font-size:14px}
+#plan .dormLabel{font-size:10.5px;paint-order:stroke;stroke:#081214;stroke-width:1.8px}
+#floorTabs:not([hidden]) ~ #plan{max-height:clamp(144px,40vmin,375px)}
+#dormWork{
+  pointer-events:auto;position:absolute;inset:0;z-index:32;
+  display:grid;place-items:center;container-type:size;background:radial-gradient(#040d0e38,#02090788);
+  --amber:#f5ca84;--jade:#9fe3c9;--rule:#84ac9966
+}
+#workDesk{
+  width:min(92%,510px);max-height:96%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  color:#e5ece7;border:1px solid #739289;border-top:3px solid var(--amber);
+  background:linear-gradient(112deg,#132220fa,#091311fa);box-shadow:0 12px 56px #000a;
+  padding:clamp(9px,3cqh,23px) clamp(14px,4cqw,28px);font-size:clamp(13px,3.6cqh,17px);
+  line-height:1.35;text-shadow:none
+}
+.workHead{display:flex;gap:14px;align-items:center}
+.workHead div{flex:1;min-width:0}
+.workHead small{display:block;color:#9bb7ad;font-size:.79em}
+#workTitle{font-size:1.23em}
+#workCount{color:var(--amber);font:600 .92em var(--mono)}
+#workClose,#workKeys button{color:#e5f2ec;border:1px solid var(--rule);background:#203533;padding:5px 10px;font-size:1em;min-height:38px}
+#workClose{font-size:.85em}
+#workTrack{height:3px;background:linear-gradient(to right,var(--amber) var(--progress),#3b4842 var(--progress));margin:clamp(5px,1.8cqh,14px) 0}
+#workReadout{display:block;margin:clamp(5px,1.6cqh,12px) 0;color:var(--jade);font-weight:bold;text-align:center;
+  padding:clamp(5px,1.7cqh,14px) 5px;border:1px solid #435751;background:repeating-linear-gradient(#061210,#061210 3px,#0b1a16 4px);
+  font-variant-numeric:tabular-nums;white-space:pre-wrap}
+#workKeys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(4px,1.4cqh,9px)}
+#workKeys button{position:relative;min-width:0;min-height:clamp(38px,10cqh,58px);line-height:1.3;justify-content:center;white-space:normal}
+#workKeys small{position:absolute;left:6px;top:4px;color:#9aaba7;font:10px var(--mono)}
+#workKeys button:hover:not(:disabled),#workKeys button:focus-visible{border-color:var(--amber);color:var(--amber)}
+#workKeys button:disabled{opacity:.75}
+#workKeys .picked{color:var(--jade);background:#1a4438}
+#workKeys .lit{color:#181b16;background:var(--amber);box-shadow:0 0 20px #f8c28077;opacity:1}
+#workKeys[data-count="6"],#workKeys[data-count="12"],#workKeys[data-count="3"],
+#dormWork:is([data-type=echo],[data-type=circuit]) #workKeys{grid-template-columns:repeat(3,minmax(0,1fr))}
+#workKeys[data-count="12"] button{min-height:clamp(34px,9cqh,46px);font:600 1.05em var(--mono)}
+#dormWork[data-type=pairs] #workKeys button{font-size:1.6em;height:clamp(42px,14cqh,84px)}
+#dormWork[data-type=pins] #workKeys button{padding-top:clamp(45px,15cqh,84px);font-size:.92em}
+#dormWork[data-type=pins] #workKeys button:before{
+  content:"";position:absolute;inset:8px 30% 27px;border:1px solid #465b55;background:
+  linear-gradient(to top,transparent var(--goal),#ffd583 var(--goal) calc(var(--goal) + 3px),transparent calc(var(--goal) + 3px)),
+  linear-gradient(to top,#608c7c var(--pin),#d3efe0 var(--pin) calc(var(--pin) + 4px),#0a1514 calc(var(--pin) + 4px))
+}
+#dormWork[data-type=tune] #workKeys{grid-template-columns:repeat(4,minmax(0,1fr))}
+#workKeys[data-count="5"] button:last-child,#dormWork:is([data-type=echo],[data-type=circuit]) #workKeys[data-count="4"] button:last-child{grid-column:1/-1;color:var(--amber)}
+#dormWork[data-type=echo] #workKeys button:not(:last-child){font-size:1.55em}
+#workMeter{height:18px;position:relative;margin:8px 3px 12px;background:repeating-linear-gradient(90deg,#a9b8a9 0 1px,transparent 1px 3.33%);border-bottom:2px solid #738d83}
+#workMeter:after{content:"";background:#ff805b;position:absolute;left:var(--needle);top:-4px;height:24px;width:3px;box-shadow:0 0 9px #da543c}
+#workMessage{color:#ffab8e;font-weight:600;margin-top:6px}
+#workWarning{text-align:center;color:#a6bab1;font-size:.82em}
+#workWarning.danger{color:#ff9273;font-weight:bold}
+#hud:has(#dormWork:not([hidden])) > :not(#dormWork,#timer,#threat,#injury){visibility:hidden}
+@media(max-height:460px),(max-width:460px){
+  #floorTabs:not([hidden]) ~ #plan{max-height:max(115px,calc(97dvmin - 181px))}
+  #workDesk{padding:7px 14px}
+  #workTrack{margin:5px 0}
+  #workKeys button{padding:4px 12px}
+  #workKeys[data-count="12"] button{min-height:32px}
+  #workMeter{height:11px;margin:4px 4px 7px}
+  #workMeter:after{height:16px}
+  #workReadout{padding:4px;margin:5px 0}
+}
+/* Physical cues stay legible without distinguishing colours or hearing audio. */
+#plan:has(.dormLabel){cursor:zoom-in}
+#dormWork[data-type=timing] #workKeys{grid-template-columns:1fr}
+#dormWork[data-type=timing] #workMeter{
+  height:clamp(26px,9cqh,57px);margin:14px 5px;border-block:1px solid #5d7772;
+  background:linear-gradient(90deg,#0c1516 calc(var(--zone) - 12%),#f8cb70 calc(var(--zone) - 12%) calc(var(--zone) + 12%),#0c1516 calc(var(--zone) + 12%))
+}
+#dormWork[data-type=timing] #workMeter:after{height:calc(100% + 8px);background:white;width:4px;outline:2px solid #481f15}
+#dormWork[data-type=match] #workKeys:not([data-task=rearKey]) button span:before{
+  content:"";display:inline-block;width:2.3em;height:.7em;margin-right:.5em;vertical-align:middle;
+  border:1px solid #d8e4d47a;border-radius:2px;
+  background:linear-gradient(to right,#a9afa6 18%,transparent 18% 82%,#a9afa6 82%),
+             linear-gradient(transparent 37%,var(--fuse) 37% 60%,transparent 60%),#061410
+}
+#dormWork[data-type=match] #workKeys button{color:var(--fuse);font-variant-numeric:tabular-nums}
+#dormWork[data-type=register] #workKeys button:not(.picked){
+  color:#222e2b;border:1px solid #8f887b;background:repeating-linear-gradient(#d6ceb9 0 20px,#bdb8a8 20px 21px);
+  text-shadow:none;font-weight:600
+}
+#dormWork[data-type=register] #workKeys button:not(.picked) small{color:#564e42}
+#dormWork[data-type=pairs] #workKeys button{
+  color:#ffdea4;border:3px solid #d8d5bf;border-bottom-width:6px;
+  background:repeating-linear-gradient(45deg,#293e3c 0 4px,#243635 4px 8px)
+}
+#dormWork[data-type=pairs] #workKeys .picked{color:#eff9e6;background:#255342}
+#dormWork[data-type=frames] #workKeys button{
+  background:repeating-linear-gradient(#1b3430 0 2px,#243d37 2px 4px);
+  color:#cff8d7;font-variant-numeric:tabular-nums;letter-spacing:.01em
+}
+#dormWork[data-type=splice] #workKeys button{
+  padding:7px 16px;background:linear-gradient(90deg,#171c19 11px,#392d23 11px calc(100% - 11px),#171c19 calc(100% - 11px));
+  color:#f2d9b7;border-color:#816745
+}
+#dormWork[data-type=splice] #workKeys button:after{
+  content:"";position:absolute;right:3px;top:5px;bottom:5px;width:5px;
+  background:repeating-linear-gradient(#988c6f 0 4px,transparent 4px 8px)
+}
+#dormWork[data-type=circuit] #workKeys[data-count="4"] button:not(:last-child){font-size:1.4em}
+#dormWork[data-type=circuit] #workReadout{font-size:1.14em}
+#workKeys button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
 /* Scenario picker and the second row of hospital seats */
 .mapPicker,.hospitalOptions {display:flex;align-items:center;justify-content:center;gap:6px;margin:5px 0}
 .mapPicker button,.hospitalOptions button {min-height:36px;font-size:clamp(13px,2.3vmin,17px);padding:5px 14px}
@@ -2384,3 +2542,150 @@ body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-
 @container (max-width:850px){.roundTeamGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.roundTeams{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:7px}}
 @container (max-width:620px){.roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundPortrait{height:clamp(60px,21vmin,95px)}.roundTeams{gap:6px}.roundActorBody{padding:5px}.roundScore{padding:6px;gap:4px 8px}}
 @container (max-width:380px){.roundTeams{grid-template-columns:minmax(0,1fr)}.roundTeam[data-team=hunter] .roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundScore{grid-template-columns:1fr}.roundScoreRule{text-align:left}}
+
+/* Expanded V2 lobby: eight survivor cards and two separate hunter cards. */
+.panel.lobby #roster.expanded{grid-template-rows:repeat(2,minmax(0,1fr))}
+.panel.lobby #roster.expanded .seat:nth-child(9){grid-row:1;grid-column:5}
+.panel.lobby #roster.expanded .seat:nth-child(10){grid-row:2;grid-column:5}
+.panel.lobby #roster.expanded .caption{background:linear-gradient(transparent,#070d0df2 40%);padding-top:8px;bottom:0}
+.panel.lobby #roster.expanded .seat.selectable::after{display:none}
+.panel.lobby #lobbyEconomy{flex:none;white-space:nowrap;min-width:clamp(72px,18vmin,118px);padding-inline:7px}
+.panel.lobby #lobbyEconomy[aria-pressed="true"]{color:#b9eac4;border-color:#74b98c;background:#173a29da}
+.panel.lobby #lobbyEconomy[hidden]{display:none!important}
+@media(max-height:420px){
+ .panel.lobby #roster.expanded{min-height:158px}
+ .panel.lobby:has(#roster.expanded) #room{overflow-y:auto;touch-action:pan-y}
+ .panel.lobby #roster.expanded .role,.panel.lobby #roster.expanded .seatNo{display:none}
+ .panel.lobby #roster.expanded .vacantLabel,.panel.lobby #roster.expanded .caption{font-size:10px}
+}
+
+/* Eight-survivor V2 roster: show all hearts without pushing the quest/radar
+   down into the movement/skill controls. Classic 1–4 rows remain unchanged. */
+.mission.largeRoster{width:clamp(148px,34vw,250px);max-width:43vw}
+#playerRoster[data-large="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+#playerRoster[data-large="true"] .rosterPlayer{padding:2px 3px;min-width:0;gap:1px;font-size:clamp(9px,1.85vmin,12px)}
+
+/* Expanded grid owns its true minimum track height. At narrow logical
+   heights the whole lobby is the single scroller, never cards overflowing
+   a smaller grid track on top of difficulty/economy/start controls. */
+.panel.lobby:has(#roster.expanded){--expanded-grid-min:158px;overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
+.panel.lobby:has(#roster.expanded) #waiting{height:100%;min-height:0;overflow:visible}
+.panel.lobby:has(#roster.expanded) #room{
+  height:auto;min-height:100%;overflow:visible;
+  grid-template-rows:auto auto minmax(var(--expanded-grid-min),1fr) auto auto;
+  touch-action:pan-y
+}
+.panel.lobby #roster.expanded{min-height:var(--expanded-grid-min);overflow:hidden;isolation:isolate}
+@container(max-height:420px){
+ .panel.lobby:has(#roster.expanded){--expanded-grid-min:158px}
+ .panel.lobby #roster.expanded .role,.panel.lobby #roster.expanded .seatNo{display:none}
+}
+
+
+/* Hunter deaths are separate from survivor lives and ordinary stuns. */
+.hunterLife{display:flex;align-items:center;gap:6px;font-size:clamp(10px,2vmin,14px);line-height:1.25;white-space:nowrap;color:#ffd4c8;margin-bottom:3px}
+.hunterLife b{display:flex;gap:2px;font-size:clamp(15px,3.4vmin,22px);font-family:system-ui,sans-serif;letter-spacing:2px;color:#ff7264;line-height:1}
+.hunterLife[hidden],#ghostRespawn[hidden]{display:none!important}
+#ghostRespawn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(80%,340px);display:grid;justify-items:center;gap:7px;text-align:center;color:#ffcfbb;pointer-events:none}
+#ghostRespawn span{font-weight:700;font-size:clamp(18px,4vmin,28px)}
+#ghostRespawn strong{font:800 clamp(34px,9vmin,64px)/1 var(--mono);color:#ff7264}
+#ghostRespawn small{font-size:clamp(12px,2.5vmin,17px);color:#bfc9c3}
+#hud.ghostRespawning > :not(.mission,#timer,.hudTools,#ghostRespawn){display:none!important}
+#hud.ghostRespawning .hudTools > :not(#pause,#gameMic){display:none!important}
+#hud.ghostRespawning #radar,#hud.ghostRespawning #playerRoster{display:none!important}
+
+.hunterLife i{font-style:normal;display:inline-block;position:relative;width:1em;height:1.05em;color:#79534f;line-height:1.05em;letter-spacing:0}
+.hunterLife i::before,.hunterLife i::after{content:"♥";position:absolute;inset:0;text-align:center}
+.hunterLife i::after{color:#ff7264;clip-path:inset(0 calc(100% - var(--fill,100%)) 0 0)}
+.hunterLife.allyLife{margin-bottom:5px;opacity:.85}
+.hunterLife.allyLife b{font-size:clamp(12px,2.7vmin,17px)}
+
+
+/* Persistent, north-up map of this actor's current floor. Anchoring to the
+   actual HUD tool row works for the rotated logical mobile viewport too. */
+#liveMinimap{position:absolute;top:calc(100% + 6px);right:0;width:clamp(98px,29vmin,222px);max-width:35vw;
+  border:1px solid #91ad9b75;border-radius:5px;background:#071515e0;overflow:hidden;pointer-events:none;text-shadow:none}
+#liveMinimap[hidden],#liveMinimapCross[hidden]{display:none!important}
+#liveMinimap .minimapHeader{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:3px 5px;
+  font-size:clamp(9px,1.85vmin,13px);line-height:1.1;white-space:nowrap;color:#e9f9ef}
+#liveMinimap .minimapHeader span{color:#ffce75;font-size:.85em}
+#liveMinimapCanvas{display:block;width:100%;height:auto;aspect-ratio:340/270;background:#081515}
+#liveMinimapCross{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:3px 5px;
+  line-height:1.16;font-size:clamp(8px,1.7vmin,11px);color:#a7ede9;border-top:1px solid #78978b66}
+#hud.spectating #liveMinimap,#hud.monitoring #liveMinimap,#hud.ghostRespawning #liveMinimap,
+#hud:has(#dormWork:not([hidden])) #liveMinimap,#hud:has(#teamPanel:not([hidden])) #liveMinimap,
+body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
+@media(max-height:400px),(max-width:600px){
+ #liveMinimap{top:calc(100% + 4px)}
+ #liveMinimap .minimapHeader{padding:2px 3px}
+}
+
+/* Human right-hand controls: keep the left movement surface and centred
+   inventory unchanged; leave the hunter's independent controls untouched. */
+#rightHudStack{display:contents}
+@media(pointer:coarse){
+#hud.humanHud{
+  --human-action-edge:max(clamp(8px,1.5vmax,22px),var(--ui-safe-right,0px),env(safe-area-inset-right,0px));
+  --human-action-bottom:max(var(--bottom),var(--ui-safe-bottom,0px));
+  --human-small-size:clamp(42px,11.2vmin,54px);
+  --human-use-size:clamp(56px,15vmin,82px);
+  --human-skill-size:clamp(40px,11vmin,62px);
+  --human-action-gap:clamp(5px,1.6vmin,10px);
+  --human-action-width:calc(var(--human-small-size) + var(--human-use-size) + var(--human-skill-size) + 2 * var(--human-action-gap));
+}
+/* The signal follows the map's real height, including a two-line cross-floor
+   clue. Do not approximate map height with independent absolute offsets. */
+#hud.humanHud #rightHudStack{display:grid;position:absolute;top:calc(100% + 6px);right:0;justify-items:end;gap:var(--human-action-gap);pointer-events:none}
+#hud.humanHud #rightHudStack #liveMinimap{position:relative;right:auto;top:auto}
+#hud.humanHud #rightHudStack #team{position:relative;left:auto;right:auto;top:auto;bottom:auto;
+  display:grid;width:var(--human-small-size);height:var(--human-small-size);min-width:var(--human-small-size);min-height:var(--human-small-size);
+  padding:0;border-radius:50%;background:#40275de8;border:1px solid #c8a4ef;color:#f0e1ff;font-size:clamp(22px,4.8vmin,28px)}
+#hud.humanHud #team.teamPending{border-color:#ffdf9c;color:#ffdf9c}
+#hud.humanHud #calloutMenu{right:calc(var(--human-action-edge) + var(--human-action-width) + var(--human-action-gap));bottom:calc(var(--human-action-bottom) + 2 * var(--human-small-size) + var(--human-action-gap))}
+#hud.humanHud #touch #use,
+#hud.humanHud #torch{
+  position:absolute;z-index:6;display:grid;place-items:center;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;
+  box-sizing:border-box;transform:none;min-width:0;min-height:0;
+}
+#hud.humanHud #touch #use{
+  width:var(--human-use-size);height:var(--human-use-size);
+  right:calc(var(--human-action-edge) + var(--human-small-size) + var(--human-action-gap));
+  bottom:calc(var(--human-action-bottom) + .5 * var(--human-small-size));
+  background:#153954e8;color:#d3ecff;border:1.5px solid #7cbbec;font-size:clamp(12px,2.7vmin,17px);
+  line-height:1.1;white-space:normal;overflow-wrap:anywhere;padding:4px;text-align:center;
+}
+#hud.humanHud #touch #use.ready{background:#225c82ed;border-color:#bddefe;color:#f3faff}
+#hud.humanHud #torch{
+  right:var(--human-action-edge);bottom:calc(var(--human-action-bottom) + var(--human-small-size) + var(--human-action-gap));
+  width:var(--human-small-size);height:var(--human-small-size);border:1px solid #d4b554;
+}
+#hud.humanHud #torch:not(:disabled){background:#40351ae8;color:#ffe8a3}
+#hud.humanHud #torch[data-state="off"]:not(:disabled){background:#282416de;color:#cfbd81;border-color:#ab9553}
+#hud.humanHud #torch[data-state="on"]:not(:disabled){background:#65521ce8;color:#fff0b0;border-color:#ffda72}
+#hud.humanHud #torch:disabled{border-color:#515b5c}
+#hud.humanHud #torch svg{top:4px;width:clamp(17px,4.5vmin,24px);height:clamp(17px,4.5vmin,24px)}
+#hud.humanHud #torchCharge{bottom:10px;font-size:clamp(8px,2vmin,10px)}
+#hud.humanHud #torchBar{bottom:5px;height:3px}
+#hud.humanHud #crouch{
+  left:auto;right:var(--human-action-edge);bottom:var(--human-action-bottom);
+  width:var(--human-small-size);height:var(--human-small-size);min-width:0;min-height:0;z-index:6;
+  background:#183d2ae8;color:#c0f4d4;border-color:#75c596;
+}
+#hud.humanHud #crouch[aria-pressed=true]{background:#3c664e;border-color:#c0f5cf}
+#hud.humanHud #skill{
+  --skill-size:var(--human-skill-size);
+  right:calc(var(--human-action-edge) + var(--human-small-size) + var(--human-use-size) + 2 * var(--human-action-gap));
+  bottom:var(--human-action-bottom);background:#48282ce8;border-color:#e88b86;color:#ffe0d9;
+}
+#hud.humanHud #skill[data-state="blocked"]{background:#211a1ae8;border-color:#827573;color:#b1a3a0}
+#hud.humanHud #skill[data-state="cooldown"]{background:#2f2022e8;border-color:#a47a78;color:#d2b3af}
+#hud.humanHud #skill[data-state="active"]{background:#793b3be8;border-color:#ffd1c8;color:#fff3ee}
+#hud.humanHud #skill[data-state="active"] .skillShade{box-shadow:inset 0 0 0 3px #eaa6a3aa}
+#hud.humanHud #skill .skillUses{background:#301719;color:#fff5f0;border-color:#f0a4a0}
+/* Compact only on shallow screens so map + team button fit above torch;
+   preserve ordinary minimap size, geometry and all map semantics elsewhere. */
+@media(max-height:400px),(max-width:400px){
+ #hud.humanHud #rightHudStack{top:calc(100% + 4px)}
+ #hud.humanHud #rightHudStack #liveMinimap{width:clamp(88px,27vmin,116px)}
+}
+}

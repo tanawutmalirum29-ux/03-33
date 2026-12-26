@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {newGame,stateFor} from "../src/game.js";
+import {dormUse,tickDorm} from "../src/dorm-play.js";
+import {audibleDormEvents,DORM_SOUND_LIMIT,DORM_SOUND_LIFETIME} from "../src/dorm-audio-events.js";
+import {curtains} from "../src/dorm-plan.js";
+const copy=x=>JSON.parse(JSON.stringify(x));
+test("two host object cues in the same snapshot both reach a nearby survivor once",()=>{
+ const g=newGame([0,1,2],{dormV2:true,ghostSlot:2});
+ const c=curtains[0],p=g.players[0],ally=g.players[1];
+ Object.assign(p,{x:c.x,z:c.z,floor:c.floor,v2:true});
+ Object.assign(ally,p,{name:"teammate",items:[]});
+ dormUse(g,p,{kind:"curtain",idCurtain:c.id});
+ dormUse(g,ally,{kind:"curtain",idCurtain:c.id});
+ const s=copy(stateFor(g,0));
+ assert.deepEqual(s.dorm.sounds.map(e=>e.seq),[1,2]);
+ assert.equal(audibleDormEvents(s,s.players[0],0).length,2);
+ assert.equal(audibleDormEvents(s,s.players[0],1).length,1);
+ assert.equal(audibleDormEvents(s,s.players[0],2).length,0);
+ assert.equal(audibleDormEvents(s,{...s.players[0],floor:c.floor+1},0).length,0);
+ const ghost=copy(stateFor(g,2));assert.equal(ghost.dorm.sounds,undefined);
+ assert.equal(ghost.dorm.sound,undefined);
+});
+test("queue stays bounded, old sounds expire, and empty recent ring does not replay latest legacy sound",()=>{
+ const g=newGame([0],{dormV2:true}),p=g.players[0],c=curtains[0];
+ Object.assign(p,{x:c.x,z:c.z,floor:c.floor,v2:true});
+ for(let i=0;i<20;i++)dormUse(g,p,{kind:"curtain",idCurtain:c.id});
+ assert.equal(g.dorm.sounds.length,DORM_SOUND_LIMIT);
+ g.team.time=DORM_SOUND_LIFETIME+.01;tickDorm(g,.025);
+ assert.equal(g.dorm.sounds.length,0);
+ assert.equal(g.dorm.sound.seq,20);
+ assert.equal(audibleDormEvents(g,p,0).length,0);
+});

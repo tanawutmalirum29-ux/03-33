@@ -44,7 +44,7 @@ export function renderRoom(room, me, locked, portraits) {
   $("members").textContent="คน "+realSlots(room).length+"/" +capacity(room);
   $("invite").hidden=locked;$("closedRoom").hidden=!locked;
   const roster=$("roster");
-  roster.classList.toggle("hospital",!!room.second);
+  roster.classList.toggle("expanded",!!room.second);
   if(roster.children.length!==seatCount(room)||[...roster.children].some(seat=>!seat.classList.contains("seat")||!seat.querySelector(".seatSpeaking")))roster.replaceChildren();
   if(!roster.children.length)for(let i=0;i<seatCount(room);i++)roster.append($("seat").content.cloneNode(true));
   for(const [index,seat] of [...roster.children].entries()){

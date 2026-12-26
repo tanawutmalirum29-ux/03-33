@@ -43,9 +43,9 @@ export function hospitalSupportUse(game,p,q,input){
   if(q.kind==="switch"&&game.hospital.lights[q.roomCode])return null;
   return {...input,yaw,pitch,light:false,use:q.item?q.item.id:true};
 }
-const needs=(p,type)=>type==="light"?charge(p)<75:wardCount(p)===0;
+const needs=(p,type)=>type==="ward"&&wardCount(p)===0;
 function surplus(p,item){
-  return item.type==="ward"?wardCount(p)>1:item.type==="light"&&lightCharge(item)>45&&charge(p)-lightCharge(item)>=75;
+  return item.type==="ward"&&wardCount(p)>1;
 }
 // Select a real clear stand point whose normal interaction resolves to the
 // intended utility. This avoids accidentally closing a door or restarting work
@@ -115,7 +115,7 @@ export function hospitalSupportAssignments(game,primary){
     for(const point of plan.spots){
       if(h.used.includes(point.id)||distance(p,point)>22)continue;
       const heal=point.kind==="heal"&&p.lives<2;
-      const supply=point.kind==="supply"&&p.items.length<CAPACITY-1&&needs(p,point.id%2?"ward":"light");
+      const supply=point.kind==="supply"&&point.id%2!==0&&p.items.length<CAPACITY-1&&needs(p,point.id%2?"ward":"light");
       if(!heal&&!supply)continue;
       const q=utilityCandidate(game,p,point,heal?-80:-35);
       if(q)add(slot,q,q.priority+cost(p,q)+bias(q));

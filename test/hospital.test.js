@@ -136,10 +136,10 @@ test("hospital has up to eight people with one or two AI or player ghosts, keepi
   const dorm=createRoom();syncMembers(dorm,[1,2,3,4,5,6,7]);assert.equal(dorm.slots.length,5);
   const game=round();assert.equal(game.partner,undefined);
   const room=createRoom("normal","A","hospital");
-  assert.equal(capacity(room),8);assert.equal(canStart(room),false);
+  assert.equal(capacity(room),10);assert.equal(canStart(room),false);
   assert.ok(addGhostBot(room,0,8));assert.ok(canStart(room));
   assert.ok(addGhostBot(room,0,9));assert.equal(addGhostBot(room,0,10),false);
-  syncMembers(room,[1,2,3,4,5,6,7,8]);assert.equal(room.slots.length,8);
+  syncMembers(room,[1,2,3,4,5,6,7]);assert.equal(room.slots.length,8);
   const all=round(room.slots,roundHunters(room));assert.equal(Object.keys(all.players).length,8);
   assert.equal(all.ghost.slot,null);assert.equal(all.partner.slot,null);
   for(const [slot,index] of [[7,8],[0,9]]){

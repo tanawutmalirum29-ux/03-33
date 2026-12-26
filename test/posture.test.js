@@ -16,5 +16,5 @@ test("downed crawl is slow, consumes the existing rescue deadline, rejects items
  Object.assign(p,{x:0,z:-7,floor:3});h.active=false;beginDown(g,p,{x:p.x,z:p.z,floor:3});
  const items=p.items.map(i=>i.id);
  for(let i=0;i<40;i++)step(g,{0:{...idle,forward:1,run:true,light:true,ward:true,skill:true,use:true}},.025);
- assert(Math.abs(p.z-(-7-RESCUE_RULES.crawl))<1e-6);assert.equal(p.floor,3);assert(p.downed.remaining<11.001);assert(!p.light);assert.deepEqual(items,p.items.map(i=>i.id));assert(!p.power&&!p.running);
+ assert(Math.abs(p.z-(-7-RESCUE_RULES.crawl))<1e-6);assert.equal(p.floor,3);assert(p.downed.remaining<49.001);assert(!p.light);assert.deepEqual(items,p.items.map(i=>i.id));assert(!p.power&&!p.running);
 });

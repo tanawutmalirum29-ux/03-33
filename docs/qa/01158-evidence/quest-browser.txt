@@ -1,0 +1,1 @@
+{"state":{"mark":{"seq":1,"x":-16.25,"z":-6,"floor":1,"ttl":8},"found":{"x":-14.25,"z":-2.5358983848622456,"floor":1,"v2":true},"blocked":true,"markerCount":1},"classic":{"floor":3,"hunterFloor":2,"markers":1,"tabs":["ชั้น 3 ●","ชั้น 2"],"arrow":"none"},"expiry":{"host":0,"map":0},"hidden":0,"errors":[]}

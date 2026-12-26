@@ -38,7 +38,7 @@ test("hospital pilot reaches a narrow B1 waypoint without overshooting into a pa
 test("hospital bot clears a full belt for a real quest fuse without discarding another fuse",()=>{
   const g=round(),p=g.players[0];g.hospital.chapter=1;
   const target=chapters[1][0];place(p,target);
-  const carried=addItem(g,"fuse",p),empty=addItem(g,"light",p);empty.battery=0;
+  const carried=addItem(g,"fuse",p),empty=p.items.find(i=>i.type==="light");addItem(g,"ward",p);empty.battery=0;
   assert.equal(p.items.length,4);
   assert.equal(hospitalObjectiveInput(g,0,p,target,dt).drop,empty.id);
   step(g,{0:hospitalObjectiveInput(g,0,p,target,dt)},dt);
@@ -49,18 +49,18 @@ test("hospital bot clears a full belt for a real quest fuse without discarding a
   assert.ok(g.fuses[0].taken);assert.ok(p.items.some(i=>i.id===carried.id));
 });
 
-test("a real nearby charged lamp can be collected before depletion with room left for a fuse",()=>{
-  const g=round(),p=g.players[0],spare=g.drops.find(d=>d.floor===F1&&d.item.type==="light");
-  place(p,spare);p.items[0].battery=30;
-  const target=chapters[0][0];
-  const input=hospitalObjectiveInput(g,0,p,target,dt);
-  assert.equal(input.use,spare.item.id);
-  step(g,{0:input},dt);
-  assert.equal(p.items.length,3);assert.ok(p.items.some(i=>i.id===spare.item.id&&lightCharge(i)>100));
-  assert.ok(!g.drops.some(d=>d.item.id===spare.item.id));
-  const extra=g.drops.find(d=>d.floor===F1&&d.item.type==="ward");place(p,extra);
-  // The bot won't fill the last slot with an optional consumable.
-  assert.notEqual(hospitalObjectiveInput(g,0,p,target,dt).use,extra.item.id);
+test("one initial flashlight only: replacement stock cannot be collected or bait the hospital bot",()=>{
+  const g=round(),p=g.players[0],target=chapters[0][0];
+  assert.equal(g.drops.filter(d=>d.item.type==="light").length,0);
+  assert.equal(p.items.filter(i=>i.type==="light").length,1);
+  const light=p.items.find(i=>i.type==="light");light.battery=30;
+  assert.equal(addItem(g,"light",p),null);
+  const forged={x:p.x,z:p.z,floor:p.floor,item:{id:9999,type:"light",battery:120}};g.drops.push(forged);
+  assert.notEqual(hospitalObjectiveInput(g,0,p,target,dt).use,forged.item.id);
+  step(g,{0:{yaw:p.yaw,pitch:0,forward:0,right:0,use:forged.item.id}},dt);
+  assert.equal(p.items.filter(i=>i.type==="light").length,1);
+  assert.ok(g.drops.includes(forged));
+  assert.equal(light.battery,30);
 });
 
 test("defense aims only at a visible hunter, preserves wards against immunity and spends real battery",()=>{

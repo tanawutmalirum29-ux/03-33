@@ -10,7 +10,7 @@ const groundTime=.545;
 function scratch(r){return r.dollCombat??={
   phase:"idle",frame:q(),belt:v(),socket:v(),sleeve:q(),plug:v(),upper:q(),lower:q(),hand:q(),
   x:v(),y:v(),z:v(),matrix:new T.Matrix4(),rot:new T.Euler(),goal:q(),inverse:q(),
-  origin:v(),axis:v(),pole:v(),elbow:v(),grip:v(),target:v(),palm:q(),dir:v()
+  origin:v(),axis:v(),pole:v(),elbow:v(),grip:v(),target:v(),palm:q(),dir:v(),cleanTip:v(),tipLocal:v(),cleanDir:v()
 };}
 
 // Sample before the legs so the kneel, reach and socket share a clock.
@@ -29,7 +29,12 @@ export function dollAction(r,state,yaw){
   const contact=a.outcome==="miss"?strike:clamp(a.strikeElapsed||0,0,strike);
   const t=d.time=recovering?contact+clamp(duration-a.remaining,0,duration)
     :a.phase==="strike"?clamp(strike-(a.remaining??strike),0,strike):-clamp(a.remaining??windup,0,windup);
-  const span=duration+contact,rest=span-groundTime;
+  // The hit-only tail is reserved for cleaning the actual needle. A miss
+  // still rebuilds the arm but never stains or plays this gesture.
+  const hitClean=recovering&&a.outcome==="hit"&&!state.scare;
+  const repairDuration=hitClean?duration*.74:duration;
+  const span=repairDuration+contact,rest=span-groundTime;
+  d.clean=hitClean?clamp((duration-a.remaining-repairDuration)/(duration-repairDuration)):0;
   const u=d.repair=recovering?clamp((t-groundTime)/rest):0;
   d.load=step(t,-windup,-.19);
   d.jab=step(t,-.113,0);
@@ -50,11 +55,12 @@ export function dollAction(r,state,yaw){
     d.time=Math.min(t,0);d.repair=0;d.pop=d.fall=d.crouch=d.stepBack=d.reach=d.grasp=d.lift=0;
     d.click=1;d.weight=d.load;d.phase=t<0?"jab":"scare";
   }
+  if(d.clean>0)d.phase="needle-clean";
   // During a miss the player can turn the camera. Keep the dropped
   // piece on its tile, then unwind the visible body as she stands up.
   const turn=d.bearing-yaw;
   r.motion.rotation.y=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-step(u,.36,.96));
-  needleStain(r,a.outcome==="hit"?1-step(u,.73,.88):0);
+  needleStain(r,a.outcome==="hit"?1-step(d.clean,.32,.75):0);
   return d;
 }
 
@@ -193,10 +199,41 @@ function closeHand(arm,amount){
   arm.closure=amount;
 }
 
+// After the arm clicks back into the cuff, the doll draws the needle
+// across the stitched lips. Solve the tip against the moving mask instead
+// of translating the syringe or opening a second disconnected grip.
+function cleanNeedle(r,d){
+  const u=d.clean,w=step(u,0,.27)*(1-step(u,.78,1));
+  if(!w)return;
+  const held=r.arms[0],stroke=step(u,.30,.74);
+  r.neck.rotation.x+=.10*w;r.head.rotation.x+=.17*w;
+  r.head.rotation.y-=.16*w;
+  r.spine.updateWorldMatrix(true,true);
+  d.cleanTip.set(mix(-.034,.032,stroke),-.065,.126);
+  r.head.localToWorld(d.cleanTip);r.spine.worldToLocal(d.cleanTip);
+  // Needle points upward/inward; the barrel and clenched fingers remain
+  // outside the face. The opposite hand stays away from the point.
+  d.cleanDir.set(.13,.83,-.54).normalize();
+  pointNeedle(r,d,d.cleanDir.x,d.cleanDir.y,d.cleanDir.z);
+  d.tipLocal.set(0,-.232,0).applyQuaternion(r.syringe.quaternion).add(r.syringe.position).applyQuaternion(d.hand);
+  d.target.copy(d.cleanTip).sub(d.tipLocal);
+  d.origin.copy(held.shoulder.position);d.axis.subVectors(d.target,d.origin);
+  const upper=-held.socket.position.y-held.elbow.position.y,lower=-held.wrist.position.y;
+  const distance=clamp(d.axis.length(),Math.abs(upper-lower)+.005,upper+lower-.005);
+  d.axis.normalize();d.target.copy(d.origin).addScaledVector(d.axis,distance);
+  const along=(upper*upper-lower*lower+distance*distance)/(2*distance),bend=Math.sqrt(Math.max(0,upper*upper-along*along));
+  d.pole.set(-.86,-.34,.39).addScaledVector(d.axis,-d.pole.dot(d.axis)).normalize();
+  d.elbow.copy(d.origin).addScaledVector(d.axis,along).addScaledVector(d.pole,bend);
+  d.upper.setFromUnitVectors(down,d.dir.subVectors(d.elbow,d.origin).normalize());
+  d.lower.setFromUnitVectors(down,d.dir.subVectors(d.target,d.elbow).normalize().applyQuaternion(d.inverse.copy(d.upper).invert()));
+  d.goal.copy(d.upper).multiply(d.lower).invert().multiply(d.hand);
+  held.shoulder.quaternion.slerp(d.upper,w);held.elbow.quaternion.slerp(d.lower,w);held.wrist.quaternion.slerp(d.goal,w);
+}
 export function dollCombatPose(r,d){
   torso(r,d);
   looseArm(r,d);
   graspArm(r,d);
+  cleanNeedle(r,d);
 }
 function needleStain(r,amount){
  if(!r.needleStain&&!(amount>0))return;

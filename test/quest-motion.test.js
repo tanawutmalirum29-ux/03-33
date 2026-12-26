@@ -8,7 +8,7 @@ const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
 const kinds=["fuse","wires","bell","cctv","documents","safe","generator","radio","valve","computer","move","mechanism","flare","pickup"];
 const v=()=>new T.Vector3();
 test("every quest choreography preserves the real arm and leg lengths, finite transforms and natural elbow bend",()=>{
- for(const job of ["runner","medic","blind","guard"]){
+ for(const job of ["runner","medic","blind","guard","novice"]){
   const obj=makeHuman(mats,job),r=obj.userData.rig;
   for(const type of kinds){
    for(const progress of [.15,.28,.5,.79,.99]){
@@ -16,10 +16,10 @@ test("every quest choreography preserves the real arm and leg lengths, finite tr
     poseHuman(obj,{moving:0,questPose:q},1/60,progress*10);
     obj.updateMatrixWorld(true);
     for(const l of r.limbs){
-      assert(Math.abs(l.shoulder.getWorldPosition(v()).distanceTo(l.elbow.getWorldPosition(v()))-r.p.upperArm)<1e-6);
+      assert(Math.abs(l.upper.getWorldPosition(v()).distanceTo(l.elbow.getWorldPosition(v()))-r.p.upperArm)<1e-6);
       assert(Math.abs(l.elbow.getWorldPosition(v()).distanceTo(l.wrist.getWorldPosition(v()))-r.p.foreArm)<1e-6);
       assert(l.wrist.getWorldPosition(v()).toArray().every(Number.isFinite),type);
-      const a=l.shoulder.getWorldPosition(v()).sub(l.elbow.getWorldPosition(v())).normalize();
+      const a=l.upper.getWorldPosition(v()).sub(l.elbow.getWorldPosition(v())).normalize();
       const b=l.wrist.getWorldPosition(v()).sub(l.elbow.getWorldPosition(v())).normalize();
       assert(a.dot(b)<.70,"arm never doubles onto the upper segment");
     }
@@ -132,10 +132,10 @@ test("hospital flare is held upright and glows only on the active final ignition
  poseHuman(obj,{questPose:{...task,hospital:false}},1/60,1.4);
  assert.ok(flare.quaternion.angleTo(new T.Quaternion())<1e-7);
 });
-test("all four boarding careers plant feet at the step/cabin floor and clear the cabin roof",async()=>{
+test("all five boarding careers plant feet at the step/cabin floor and clear the cabin roof",async()=>{
  const {hospitalBoardingPose,helicopterLanding}=await import("../src/quest-motion.js");
  const {pad,ROOF}=await import("../src/hospital-plan.js");
- for(const job of ["runner","medic","blind","guard"]){
+ for(const job of ["runner","medic","blind","guard","novice"]){
   const obj=makeHuman(mats,job),actor={x:pad.x,z:pad.z,floor:ROOF};
   for(const progress of [.32,.38,.48,.59]){
    const q=hospitalBoardingPose(actor,progress);

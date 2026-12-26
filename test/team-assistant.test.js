@@ -33,7 +33,7 @@ test("old follow/stay packets cannot divert bots and removing a human preserves 
 test("team messages never reach the remote ghost or removed survivor; offers visible only to participants",()=>{
   const g=newGame([0,1,2,3],{ghostSlot:3,botSlots:[]});
   Object.assign(g.players[1],{x:g.players[0].x,z:g.players[0].z,floor:3});
-  const id=g.players[0].items[0].id;
+  const id=g.players[0].items.find(i=>i.type==="ward").id;
   assert(applyTeamMessage(g,0,{type:"offer",to:1,itemId:id}).ok);
   assert.equal(Object.keys(stateFor(g,0).team.offers).length,1);
   assert.equal(Object.keys(stateFor(g,2).team.offers).length,0);

@@ -10,8 +10,9 @@ export const IMPACT_SECONDS=.88;
 // shot on a clear ray from the actual victim. Camera never slides sideways.
 // Prefer the real attack bearing, even if the catch was point-blank.
 export function scareLayout(game,cue,type=cue?.type??game?.ghost?.type){
- if(!cue||(!isHospitalFloor(cue.floor)&&![2,3].includes(cue.floor))||![cue.x,cue.z,cue.gx,cue.gz].every(Number.isFinite))return null;
- const base=cue.floor===2?-RISE:0, y=height(cue)-base;
+ if(!cue||!(isHospitalFloor(cue.floor)||(game?.dorm?[1,2,3,4]:[2,3]).includes(cue.floor))||![cue.x,cue.z,cue.gx,cue.gz].every(Number.isFinite))return null;
+ const base=isHospitalFloor(cue.floor)?height({...cue,transit:null}):game?.dorm?(cue.floor-3)*RISE:cue.floor===2?-RISE:0;
+ const y=height(game?.dorm?{...cue,v2:true}:cue)-base;
  const range=Math.hypot(cue.gx-cue.x,cue.gz-cue.z);
  const facing=range>=.05?Math.atan2(cue.gx-cue.x,cue.gz-cue.z):
    Number.isFinite(cue.gyaw)?cue.gyaw+Math.PI:0;
@@ -29,6 +30,9 @@ export function scareLayout(game,cue,type=cue?.type??game?.ghost?.type){
    if(far!=null&&(!best||far>best.far+.30))best={angle,far};
    if(far>=1.35){best={angle,far};break;}
  }
+ // For authored V2 collision, do not stage a visible ghost in solid furniture
+ // if a tight corner supplies no clear ray. The story still ends normally.
+ if(!best&&game?.dorm)return null;
  if(!best)best={angle:facing,far:Math.max(.05,Math.min(1.55,range))};
  const {angle,far}=best;
  const desired=Math.min(far,Math.max(.68,far-.70));

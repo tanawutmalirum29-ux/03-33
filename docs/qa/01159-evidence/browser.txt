@@ -1,0 +1,4 @@
+{"viewport":[568,320],"winner":"draw","escaped":2,"total":4,"role":"human","portraits":5,"errors":[]}
+{"viewport":[390,844],"winner":"hunter","escaped":1,"total":4,"role":"hunter","portraits":5,"errors":[]}
+{"viewport":[1024,768],"winner":"survivors","escaped":3,"total":4,"role":"human","portraits":5,"errors":[]}
+{"viewport":[1280,720],"winner":"survivors","escaped":3,"total":4,"role":"hunter","portraits":5,"errors":[]}

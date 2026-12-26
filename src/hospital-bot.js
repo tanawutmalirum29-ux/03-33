@@ -7,6 +7,7 @@ import {questBotRequest,questView} from "./quest-work.js";
 import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount } from "./inventory.js";
+import { noviceBotReady } from "./novice-field.js";
 import { guardCanStun,boost } from "./abilities.js";
 import { asHunter,hunters } from "./hunters.js";
 import { isCloaked,dashProtected } from "./ghost-powers.js";
@@ -155,7 +156,7 @@ function nearbySupply(game,p,goal){
   if(goal?.kind==="pickup"&&goal.item?.type==="fuse")return null;
   const charge=p.items.reduce((n,i)=>n+lightCharge(i),0),wards=wardCount(p);
   return game.drops.filter(d=>d.floor===p.floor&&distance(p,d)<4&&sight(p,d,game)&&
-    (d.item.type==="light"&&lightCharge(d.item)>0&&charge<(game.questEnabled?75:45)||d.item.type==="ward"&&!wards))
+    (d.item.type==="ward"&&!wards))
     .sort((a,b)=>range(p,a)-range(p,b))[0]||null;
 }
 // A checkpoint is not worth standing still while a hunter closes in.
@@ -245,7 +246,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const d=distance(p,hunter);
     const guardReady=p.job==="guard"&&asHunter(game,hunter,()=>guardCanStun(game,{...p,yaw:aim}));
     const medicReady=p.job==="medic"&&!p.recharge&&!p.shield&&d<=4.5;
-    if(guardReady||medicReady)input.skill=true;
+    if(guardReady||medicReady||noviceBotReady(game,p))input.skill=true;
     if(d<4&&!guardReady&&!medicReady&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
       return {...input,ward:true,light:false};
     // All four roles use the same legitimate skill/torch inputs. A charged

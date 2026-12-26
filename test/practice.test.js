@@ -7,9 +7,11 @@ import { PERKS,eligiblePerks } from "../src/ghost-perks.js";
 import { HUMAN_PERKS,eligibleHumanPerks } from "../src/survivor-perks.js";
 import { addItem } from "../src/inventory.js";
 import { beginDown } from "../src/rescue.js";
+import { target } from "../src/dorm-quests.js";
+import { solveDormView } from "../src/dorm-ai.js";
 
 test("training validates role, professions, ghost, difficulty, bot count and eligible perk",()=>{
- assert.deepEqual(practiceOptions({side:"other",job:"bad",ghostType:"bad",difficulty:"no",count:99,perk:"golden"}),{side:"human",job:"runner",ghostType:"warden",difficulty:"normal",count:3,perk:null,humanPerk:"composure",opponentPerk:"random"});
+ assert.deepEqual(practiceOptions({side:"other",job:"bad",ghostType:"bad",difficulty:"no",count:99,perk:"golden"}),{side:"human",job:"runner",ghostType:"warden",difficulty:"normal",count:3,perk:null,humanPerk:"composure",map:"dorm",opponentPerk:"random"});
  assert.equal(practiceOptions({side:"ghost",count:0,perk:"doom"}).count,1);
  assert(!practicePerks({side:"ghost",count:1}).includes("doom"));
  assert(!practicePerks({side:"ghost",ghostType:"doll",count:4}).includes("restless"));
@@ -89,11 +91,16 @@ test("ghost practice sets one chosen perk for all survivor bots, keeps own choic
 });
 test("configured counterplay uses actual timed rescue and repair rules without changing ordinary rounds",()=>{
  const doom=createPracticeGame({side:"human",count:1,humanPerk:"endurance",opponentPerk:"doom"});
- beginDown(doom,doom.players[0],{});assert.equal(doom.players[0].downed.remaining,12);
+ beginDown(doom,doom.players[0],{});assert.equal(doom.players[0].perk,"composure");assert.equal(doom.players[0].downed.remaining,37.5);
  const repair=createPracticeGame({side:"human",humanPerk:"mechanic",opponentPerk:"machine",count:0});
- repair.ghost.active=false;Object.assign(repair.players[0],{x:panel.x,z:north,floor:3});addItem(repair,"fuse",repair.players[0]);
- step(repair,{0:{yaw:0,pitch:0,forward:0,right:0,use:true,light:false}},.025);
- assert(repair.players[0].repair);assert(Math.abs(repair.players[0].repair.total-2*1.25/1.2)<1e-9);
+ repair.ghost.active=false;repair.ghost.wakeRemaining=5000;
+ const p=repair.players[0],station=target(repair,"tools");
+ Object.assign(p,station.stand,{yaw:Math.atan2(station.dx,station.dz),pitch:0});
+ const tick=extra=>step(repair,{0:{yaw:p.yaw,pitch:0,forward:0,right:0,light:false,...extra}},.025);
+ tick({use:true});assert.equal(p.work?.id,"tools");
+ const visible={};for(let i=0;i<4800&&p.work;i++){visible.work=stateFor(repair,0).players[0].work;const work=solveDormView(repair,visible,.025);tick(work?{work}:{});}
+ assert(!p.work);assert(repair.dorm.done.includes("tools"));assert.equal(p.perk,"composure");assert.notEqual(repair.ghost.perk,"machine");
+ for(const map of ["dorm","hospital"]){const fixture=createPracticeGame({map,side:"human",count:1});assert.equal(!!fixture.hospital,map==="hospital");assert.equal(!!fixture.dorm,map==="dorm");assert(fixture.ghost.active);}
  const normal=newGame([0,1,2],{ghostSlot:2,ghostPerk:"doom",humanPerks:{0:"endurance"},rescuePilot:true});
  assert(!normal.practice);assert(!("practice" in stateFor(normal,2)));assert(!("perk" in stateFor(normal,0).ghost));assert(!("perk" in stateFor(normal,2).players[0]));
 });

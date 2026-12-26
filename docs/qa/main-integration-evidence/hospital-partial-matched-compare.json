@@ -1,0 +1,1966 @@
+{
+  "completed": 281,
+  "violations": [],
+  "changedKeys": {
+    "observation": 281,
+    "elapsed": 274,
+    "engineElapsed": 274,
+    "clockRemaining": 277,
+    "caseDone": 107,
+    "firstHit": 270,
+    "activeSeconds": 281,
+    "activePersonSeconds": 281,
+    "acceptedWorkPersonSeconds": 274,
+    "checkpointWorkingSeconds": 278,
+    "checkpointReadySeconds": 281,
+    "canceled": 233,
+    "maxAvailableTasks": 139,
+    "meanAvailableTasks": 275,
+    "floorPersonSamples": 281,
+    "floorPersonSeconds": 281,
+    "standingPersonSeconds": 277,
+    "workFloorSeconds": 277,
+    "taskTimings": 281,
+    "longestPreCaseStall": 276,
+    "interrupts": 22,
+    "actualInterrupts": 22,
+    "destroyedFlashlights": 281,
+    "chapterProgress": 274,
+    "chapterCounters": 281,
+    "result": 71,
+    "reason": 77,
+    "caseSeconds": 238,
+    "routeOpenedSeconds": 223,
+    "escape": 93,
+    "routeSteps": 81,
+    "catches": 245,
+    "readyWaitSeconds": 106,
+    "routeCountdownSeconds": 93,
+    "longestRouteStall": 227,
+    "idleNoTaskPersonSeconds": 242,
+    "unassignedPersonSeconds": 243,
+    "releasedItems": 35,
+    "recoveredReleasedItems": 12,
+    "takeovers": 172,
+    "idleNoTaskFraction": 218,
+    "peakClustering": 74,
+    "rescue": 170,
+    "ownInvalid": 23,
+    "meanCluster": 143,
+    "gateOnlySeconds": 32,
+    "peakConcurrency": 13,
+    "peakWorkingConcurrency": 13,
+    "actualRoute": 39,
+    "activeDisconnects": 4,
+    "attritionAt": 14,
+    "attritionRetained": 12,
+    "attritionActualChapter": 1,
+    "attritionAliveBefore": 9,
+    "attritionTakeovers": 4
+  },
+  "all": {
+    "new": {
+      "rounds": 281,
+      "mechanical": {
+        "lost": 88,
+        "won": 193
+      },
+      "teamScore": {
+        "hunter": 128,
+        "survivors": 134,
+        "draw": 19
+      },
+      "escapeCountDistribution": {
+        "0": 88,
+        "1": 40,
+        "2": 30,
+        "3": 30,
+        "4": 30,
+        "5": 23,
+        "6": 25,
+        "7": 7,
+        "8": 8
+      },
+      "earliest": 797.05,
+      "meanWin": 922.28,
+      "medianWin": 878.35,
+      "meanGateOnly": 3.5,
+      "maxGateOnly": 84.1,
+      "oldIdleWeightedPct": 28.56
+    },
+    "old": {
+      "rounds": 281,
+      "mechanical": {
+        "lost": 99,
+        "won": 182
+      },
+      "teamScore": {
+        "hunter": 151,
+        "survivors": 108,
+        "draw": 22
+      },
+      "escapeCountDistribution": {
+        "0": 99,
+        "1": 60,
+        "2": 33,
+        "3": 28,
+        "4": 18,
+        "5": 17,
+        "6": 16,
+        "7": 9,
+        "8": 1
+      },
+      "earliest": 797.05,
+      "meanWin": 976.66,
+      "medianWin": 918.78,
+      "meanGateOnly": 0.92,
+      "maxGateOnly": 52.9,
+      "oldIdleWeightedPct": 25.06
+    },
+    "resultFlips": {
+      "won->lost": 30,
+      "lost->won": 41
+    },
+    "elapsedChanged": 274
+  },
+  "suites": {
+    "primary": {
+      "new": {
+        "rounds": 256,
+        "mechanical": {
+          "lost": 77,
+          "won": 179
+        },
+        "teamScore": {
+          "hunter": 107,
+          "survivors": 130,
+          "draw": 19
+        },
+        "escapeCountDistribution": {
+          "0": 77,
+          "1": 30,
+          "2": 30,
+          "3": 28,
+          "4": 30,
+          "5": 22,
+          "6": 24,
+          "7": 7,
+          "8": 8
+        },
+        "earliest": 797.05,
+        "meanWin": 914.86,
+        "medianWin": 874.9,
+        "meanGateOnly": 3.85,
+        "maxGateOnly": 84.1,
+        "oldIdleWeightedPct": 28.67
+      },
+      "old": {
+        "rounds": 256,
+        "mechanical": {
+          "lost": 85,
+          "won": 171
+        },
+        "teamScore": {
+          "hunter": 129,
+          "survivors": 105,
+          "draw": 22
+        },
+        "escapeCountDistribution": {
+          "0": 85,
+          "1": 51,
+          "2": 33,
+          "3": 27,
+          "4": 18,
+          "5": 17,
+          "6": 15,
+          "7": 9,
+          "8": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 969.46,
+        "medianWin": 912.75,
+        "meanGateOnly": 1.01,
+        "maxGateOnly": 52.9,
+        "oldIdleWeightedPct": 25.07
+      },
+      "resultFlips": {
+        "won->lost": 27,
+        "lost->won": 35
+      },
+      "elapsedChanged": 249
+    },
+    "attrition": {
+      "new": {
+        "rounds": 13,
+        "mechanical": {
+          "lost": 6,
+          "won": 7
+        },
+        "teamScore": {
+          "hunter": 13
+        },
+        "escapeCountDistribution": {
+          "0": 6,
+          "1": 7
+        },
+        "earliest": 859.2,
+        "meanWin": 1015.21,
+        "medianWin": 928.95,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 26.29
+      },
+      "old": {
+        "rounds": 13,
+        "mechanical": {
+          "lost": 7,
+          "won": 6
+        },
+        "teamScore": {
+          "hunter": 13
+        },
+        "escapeCountDistribution": {
+          "0": 7,
+          "1": 6
+        },
+        "earliest": 897.1,
+        "meanWin": 1062.83,
+        "medianWin": 955.12,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 21.27
+      },
+      "resultFlips": {
+        "lost->won": 2,
+        "won->lost": 1
+      },
+      "elapsedChanged": 13
+    },
+    "stress": {
+      "new": {
+        "rounds": 10,
+        "mechanical": {
+          "won": 6,
+          "lost": 4
+        },
+        "teamScore": {
+          "hunter": 6,
+          "survivors": 4
+        },
+        "escapeCountDistribution": {
+          "3": 2,
+          "1": 2,
+          "0": 4,
+          "6": 1,
+          "5": 1
+        },
+        "earliest": 839.2,
+        "meanWin": 987.8,
+        "medianWin": 929.9,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 30.69
+      },
+      "old": {
+        "rounds": 10,
+        "mechanical": {
+          "lost": 6,
+          "won": 4
+        },
+        "teamScore": {
+          "hunter": 7,
+          "survivors": 3
+        },
+        "escapeCountDistribution": {
+          "0": 6,
+          "1": 2,
+          "6": 1,
+          "3": 1
+        },
+        "earliest": 837.85,
+        "meanWin": 1013.58,
+        "medianWin": 1046.72,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 32.88
+      },
+      "resultFlips": {
+        "lost->won": 3,
+        "won->lost": 1
+      },
+      "elapsedChanged": 10
+    },
+    "paired": {
+      "new": {
+        "rounds": 2,
+        "mechanical": {
+          "lost": 1,
+          "won": 1
+        },
+        "teamScore": {
+          "hunter": 2
+        },
+        "escapeCountDistribution": {
+          "0": 1,
+          "1": 1
+        },
+        "earliest": 1207.7,
+        "meanWin": 1207.7,
+        "medianWin": 1207.7,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 23.81
+      },
+      "old": {
+        "rounds": 2,
+        "mechanical": {
+          "won": 1,
+          "lost": 1
+        },
+        "teamScore": {
+          "hunter": 2
+        },
+        "escapeCountDistribution": {
+          "1": 1,
+          "0": 1
+        },
+        "earliest": 1542.7,
+        "meanWin": 1542.7,
+        "medianWin": 1542.7,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 18.06
+      },
+      "resultFlips": {
+        "won->lost": 1,
+        "lost->won": 1
+      },
+      "elapsedChanged": 2
+    }
+  },
+  "primaryByTeam": {
+    "1": {
+      "new": {
+        "rounds": 31,
+        "mechanical": {
+          "lost": 22,
+          "won": 9
+        },
+        "teamScore": {
+          "hunter": 22,
+          "survivors": 9
+        },
+        "escapeCountDistribution": {
+          "0": 22,
+          "1": 9
+        },
+        "earliest": 1103.4,
+        "meanWin": 1181.78,
+        "medianWin": 1154.6,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 0.0
+      },
+      "old": {
+        "rounds": 31,
+        "mechanical": {
+          "lost": 14,
+          "won": 17
+        },
+        "teamScore": {
+          "hunter": 14,
+          "survivors": 17
+        },
+        "escapeCountDistribution": {
+          "0": 14,
+          "1": 17
+        },
+        "earliest": 1107,
+        "meanWin": 1216.97,
+        "medianWin": 1218.55,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 0.0
+      },
+      "resultFlips": {
+        "won->lost": 8
+      },
+      "elapsedChanged": 31
+    },
+    "2": {
+      "new": {
+        "rounds": 33,
+        "mechanical": {
+          "lost": 21,
+          "won": 12
+        },
+        "teamScore": {
+          "hunter": 21,
+          "draw": 6,
+          "survivors": 6
+        },
+        "escapeCountDistribution": {
+          "0": 21,
+          "1": 6,
+          "2": 6
+        },
+        "earliest": 823.8,
+        "meanWin": 1034.34,
+        "medianWin": 970.65,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 6.46
+      },
+      "old": {
+        "rounds": 33,
+        "mechanical": {
+          "lost": 16,
+          "won": 17
+        },
+        "teamScore": {
+          "hunter": 16,
+          "draw": 10,
+          "survivors": 7
+        },
+        "escapeCountDistribution": {
+          "0": 16,
+          "1": 10,
+          "2": 7
+        },
+        "earliest": 847.65,
+        "meanWin": 1054.49,
+        "medianWin": 987.4,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 6.79
+      },
+      "resultFlips": {
+        "won->lost": 6,
+        "lost->won": 1
+      },
+      "elapsedChanged": 33
+    },
+    "3": {
+      "new": {
+        "rounds": 32,
+        "mechanical": {
+          "won": 19,
+          "lost": 13
+        },
+        "teamScore": {
+          "hunter": 17,
+          "survivors": 15
+        },
+        "escapeCountDistribution": {
+          "1": 4,
+          "0": 13,
+          "2": 9,
+          "3": 6
+        },
+        "earliest": 797.05,
+        "meanWin": 901.62,
+        "medianWin": 838.8,
+        "meanGateOnly": 3.74,
+        "maxGateOnly": 48.75,
+        "oldIdleWeightedPct": 15.42
+      },
+      "old": {
+        "rounds": 32,
+        "mechanical": {
+          "won": 21,
+          "lost": 11
+        },
+        "teamScore": {
+          "hunter": 20,
+          "survivors": 12
+        },
+        "escapeCountDistribution": {
+          "1": 9,
+          "0": 11,
+          "2": 10,
+          "3": 2
+        },
+        "earliest": 797.1,
+        "meanWin": 955.5,
+        "medianWin": 906.45,
+        "meanGateOnly": 0.53,
+        "maxGateOnly": 17,
+        "oldIdleWeightedPct": 10.05
+      },
+      "resultFlips": {
+        "lost->won": 4,
+        "won->lost": 6
+      },
+      "elapsedChanged": 31
+    },
+    "4": {
+      "new": {
+        "rounds": 34,
+        "mechanical": {
+          "won": 31,
+          "lost": 3
+        },
+        "teamScore": {
+          "hunter": 11,
+          "survivors": 17,
+          "draw": 6
+        },
+        "escapeCountDistribution": {
+          "1": 8,
+          "4": 11,
+          "0": 3,
+          "2": 6,
+          "3": 6
+        },
+        "earliest": 797.05,
+        "meanWin": 891.55,
+        "medianWin": 853.65,
+        "meanGateOnly": 6.05,
+        "maxGateOnly": 74.5,
+        "oldIdleWeightedPct": 26.21
+      },
+      "old": {
+        "rounds": 34,
+        "mechanical": {
+          "won": 21,
+          "lost": 13
+        },
+        "teamScore": {
+          "draw": 5,
+          "hunter": 17,
+          "survivors": 12
+        },
+        "escapeCountDistribution": {
+          "2": 5,
+          "1": 4,
+          "0": 13,
+          "4": 8,
+          "3": 4
+        },
+        "earliest": 797.05,
+        "meanWin": 904.91,
+        "medianWin": 866.9,
+        "meanGateOnly": 1.15,
+        "maxGateOnly": 39,
+        "oldIdleWeightedPct": 25.13
+      },
+      "resultFlips": {
+        "lost->won": 10
+      },
+      "elapsedChanged": 33
+    },
+    "5": {
+      "new": {
+        "rounds": 29,
+        "mechanical": {
+          "won": 23,
+          "lost": 6
+        },
+        "teamScore": {
+          "survivors": 21,
+          "hunter": 8
+        },
+        "escapeCountDistribution": {
+          "3": 5,
+          "5": 11,
+          "0": 6,
+          "4": 5,
+          "1": 1,
+          "2": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 858.37,
+        "medianWin": 818.95,
+        "meanGateOnly": 9.92,
+        "maxGateOnly": 84.1,
+        "oldIdleWeightedPct": 33.7
+      },
+      "old": {
+        "rounds": 29,
+        "mechanical": {
+          "won": 22,
+          "lost": 7
+        },
+        "teamScore": {
+          "survivors": 14,
+          "hunter": 15
+        },
+        "escapeCountDistribution": {
+          "3": 7,
+          "5": 3,
+          "2": 3,
+          "0": 7,
+          "4": 4,
+          "1": 5
+        },
+        "earliest": 797.05,
+        "meanWin": 917.32,
+        "medianWin": 877.4,
+        "meanGateOnly": 3.25,
+        "maxGateOnly": 52.9,
+        "oldIdleWeightedPct": 27.15
+      },
+      "resultFlips": {
+        "lost->won": 3,
+        "won->lost": 2
+      },
+      "elapsedChanged": 27
+    },
+    "6": {
+      "new": {
+        "rounds": 32,
+        "mechanical": {
+          "lost": 4,
+          "won": 28
+        },
+        "teamScore": {
+          "hunter": 8,
+          "survivors": 19,
+          "draw": 5
+        },
+        "escapeCountDistribution": {
+          "0": 4,
+          "1": 1,
+          "6": 8,
+          "5": 4,
+          "4": 7,
+          "3": 5,
+          "2": 3
+        },
+        "earliest": 797.05,
+        "meanWin": 874.86,
+        "medianWin": 841.45,
+        "meanGateOnly": 3.38,
+        "maxGateOnly": 34.55,
+        "oldIdleWeightedPct": 32.52
+      },
+      "old": {
+        "rounds": 32,
+        "mechanical": {
+          "lost": 5,
+          "won": 27
+        },
+        "teamScore": {
+          "hunter": 12,
+          "survivors": 15,
+          "draw": 5
+        },
+        "escapeCountDistribution": {
+          "0": 5,
+          "2": 3,
+          "4": 4,
+          "6": 6,
+          "1": 4,
+          "3": 5,
+          "5": 5
+        },
+        "earliest": 797.05,
+        "meanWin": 922.84,
+        "medianWin": 886.65,
+        "meanGateOnly": 1.41,
+        "maxGateOnly": 36.95,
+        "oldIdleWeightedPct": 31.58
+      },
+      "resultFlips": {
+        "won->lost": 2,
+        "lost->won": 3
+      },
+      "elapsedChanged": 30
+    },
+    "7": {
+      "new": {
+        "rounds": 32,
+        "mechanical": {
+          "lost": 7,
+          "won": 25
+        },
+        "teamScore": {
+          "hunter": 12,
+          "survivors": 20
+        },
+        "escapeCountDistribution": {
+          "0": 7,
+          "2": 2,
+          "6": 10,
+          "4": 5,
+          "3": 3,
+          "5": 3,
+          "7": 2
+        },
+        "earliest": 797.05,
+        "meanWin": 899.96,
+        "medianWin": 887.7,
+        "meanGateOnly": 1.76,
+        "maxGateOnly": 31.95,
+        "oldIdleWeightedPct": 30.98
+      },
+      "old": {
+        "rounds": 32,
+        "mechanical": {
+          "lost": 12,
+          "won": 20
+        },
+        "teamScore": {
+          "hunter": 20,
+          "survivors": 12
+        },
+        "escapeCountDistribution": {
+          "0": 12,
+          "6": 6,
+          "3": 5,
+          "7": 2,
+          "2": 2,
+          "5": 4,
+          "1": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 961.05,
+        "medianWin": 903.35,
+        "meanGateOnly": 0.41,
+        "maxGateOnly": 13.2,
+        "oldIdleWeightedPct": 25.14
+      },
+      "resultFlips": {
+        "lost->won": 8,
+        "won->lost": 3
+      },
+      "elapsedChanged": 31
+    },
+    "8": {
+      "new": {
+        "rounds": 33,
+        "mechanical": {
+          "won": 32,
+          "lost": 1
+        },
+        "teamScore": {
+          "survivors": 23,
+          "hunter": 8,
+          "draw": 2
+        },
+        "escapeCountDistribution": {
+          "7": 5,
+          "3": 3,
+          "2": 3,
+          "5": 4,
+          "6": 6,
+          "4": 2,
+          "0": 1,
+          "8": 8,
+          "1": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 912.65,
+        "medianWin": 880.08,
+        "meanGateOnly": 6.28,
+        "maxGateOnly": 78.55,
+        "oldIdleWeightedPct": 33.67
+      },
+      "old": {
+        "rounds": 33,
+        "mechanical": {
+          "won": 26,
+          "lost": 7
+        },
+        "teamScore": {
+          "survivors": 16,
+          "hunter": 15,
+          "draw": 2
+        },
+        "escapeCountDistribution": {
+          "7": 7,
+          "1": 1,
+          "0": 7,
+          "4": 2,
+          "5": 5,
+          "2": 3,
+          "3": 4,
+          "6": 3,
+          "8": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 914.48,
+        "medianWin": 906.45,
+        "meanGateOnly": 1.5,
+        "maxGateOnly": 49.65,
+        "oldIdleWeightedPct": 31.57
+      },
+      "resultFlips": {
+        "lost->won": 6
+      },
+      "elapsedChanged": 33
+    }
+  },
+  "primaryByPilot": {
+    "informed": {
+      "new": {
+        "rounds": 192,
+        "mechanical": {
+          "lost": 63,
+          "won": 129
+        },
+        "teamScore": {
+          "hunter": 89,
+          "survivors": 87,
+          "draw": 16
+        },
+        "escapeCountDistribution": {
+          "0": 63,
+          "1": 21,
+          "2": 25,
+          "3": 21,
+          "4": 24,
+          "5": 12,
+          "6": 19,
+          "7": 3,
+          "8": 4
+        },
+        "earliest": 797.1,
+        "meanWin": 937.04,
+        "medianWin": 896.05,
+        "meanGateOnly": 0.23,
+        "maxGateOnly": 21.8,
+        "oldIdleWeightedPct": 33.43
+      },
+      "old": {
+        "rounds": 192,
+        "mechanical": {
+          "lost": 67,
+          "won": 125
+        },
+        "teamScore": {
+          "hunter": 104,
+          "survivors": 69,
+          "draw": 19
+        },
+        "escapeCountDistribution": {
+          "0": 67,
+          "1": 40,
+          "2": 26,
+          "3": 18,
+          "4": 14,
+          "5": 11,
+          "6": 9,
+          "7": 7
+        },
+        "earliest": 797.1,
+        "meanWin": 982.13,
+        "medianWin": 931.05,
+        "meanGateOnly": 0.09,
+        "maxGateOnly": 17,
+        "oldIdleWeightedPct": 28.9
+      },
+      "resultFlips": {
+        "won->lost": 21,
+        "lost->won": 25
+      },
+      "elapsedChanged": 191
+    },
+    "native": {
+      "new": {
+        "rounds": 64,
+        "mechanical": {
+          "won": 50,
+          "lost": 14
+        },
+        "teamScore": {
+          "survivors": 43,
+          "hunter": 18,
+          "draw": 3
+        },
+        "escapeCountDistribution": {
+          "1": 9,
+          "0": 14,
+          "2": 5,
+          "3": 7,
+          "4": 6,
+          "5": 10,
+          "6": 5,
+          "8": 4,
+          "7": 4
+        },
+        "earliest": 797.05,
+        "meanWin": 857.61,
+        "medianWin": 797.05,
+        "meanGateOnly": 14.71,
+        "maxGateOnly": 84.1,
+        "oldIdleWeightedPct": 14.86
+      },
+      "old": {
+        "rounds": 64,
+        "mechanical": {
+          "won": 46,
+          "lost": 18
+        },
+        "teamScore": {
+          "survivors": 36,
+          "hunter": 25,
+          "draw": 3
+        },
+        "escapeCountDistribution": {
+          "1": 11,
+          "0": 18,
+          "2": 7,
+          "3": 9,
+          "4": 4,
+          "5": 6,
+          "6": 6,
+          "7": 2,
+          "8": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 935.04,
+        "medianWin": 855.55,
+        "meanGateOnly": 3.77,
+        "maxGateOnly": 52.9,
+        "oldIdleWeightedPct": 13.77
+      },
+      "resultFlips": {
+        "won->lost": 6,
+        "lost->won": 10
+      },
+      "elapsedChanged": 58
+    }
+  },
+  "primaryByHunters": {
+    "1": {
+      "new": {
+        "rounds": 126,
+        "mechanical": {
+          "lost": 17,
+          "won": 109
+        },
+        "teamScore": {
+          "hunter": 29,
+          "survivors": 85,
+          "draw": 12
+        },
+        "escapeCountDistribution": {
+          "0": 17,
+          "1": 20,
+          "2": 17,
+          "3": 15,
+          "5": 14,
+          "6": 16,
+          "4": 17,
+          "7": 5,
+          "8": 5
+        },
+        "earliest": 797.05,
+        "meanWin": 914.91,
+        "medianWin": 861.15,
+        "meanGateOnly": 5.16,
+        "maxGateOnly": 74.5,
+        "oldIdleWeightedPct": 31.02
+      },
+      "old": {
+        "rounds": 126,
+        "mechanical": {
+          "won": 107,
+          "lost": 19
+        },
+        "teamScore": {
+          "survivors": 77,
+          "hunter": 34,
+          "draw": 15
+        },
+        "escapeCountDistribution": {
+          "1": 29,
+          "0": 19,
+          "2": 19,
+          "3": 13,
+          "5": 12,
+          "4": 15,
+          "6": 12,
+          "7": 7
+        },
+        "earliest": 797.05,
+        "meanWin": 951.42,
+        "medianWin": 902.65,
+        "meanGateOnly": 1.33,
+        "maxGateOnly": 52.9,
+        "oldIdleWeightedPct": 27.99
+      },
+      "resultFlips": {
+        "won->lost": 11,
+        "lost->won": 13
+      },
+      "elapsedChanged": 120
+    },
+    "2": {
+      "new": {
+        "rounds": 130,
+        "mechanical": {
+          "lost": 60,
+          "won": 70
+        },
+        "teamScore": {
+          "hunter": 78,
+          "survivors": 45,
+          "draw": 7
+        },
+        "escapeCountDistribution": {
+          "0": 60,
+          "2": 13,
+          "1": 10,
+          "4": 13,
+          "3": 13,
+          "5": 8,
+          "6": 8,
+          "7": 2,
+          "8": 3
+        },
+        "earliest": 797.05,
+        "meanWin": 914.77,
+        "medianWin": 882.83,
+        "meanGateOnly": 2.58,
+        "maxGateOnly": 84.1,
+        "oldIdleWeightedPct": 26.09
+      },
+      "old": {
+        "rounds": 130,
+        "mechanical": {
+          "lost": 66,
+          "won": 64
+        },
+        "teamScore": {
+          "hunter": 95,
+          "survivors": 28,
+          "draw": 7
+        },
+        "escapeCountDistribution": {
+          "0": 66,
+          "1": 22,
+          "2": 14,
+          "4": 3,
+          "3": 14,
+          "5": 5,
+          "7": 2,
+          "6": 3,
+          "8": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 999.64,
+        "medianWin": 957.8,
+        "meanGateOnly": 0.7,
+        "maxGateOnly": 49.65,
+        "oldIdleWeightedPct": 21.48
+      },
+      "resultFlips": {
+        "won->lost": 16,
+        "lost->won": 22
+      },
+      "elapsedChanged": 129
+    }
+  },
+  "primaryByGhost": {
+    "warden": {
+      "new": {
+        "rounds": 86,
+        "mechanical": {
+          "lost": 30,
+          "won": 56
+        },
+        "teamScore": {
+          "hunter": 41,
+          "survivors": 40,
+          "draw": 5
+        },
+        "escapeCountDistribution": {
+          "0": 30,
+          "1": 12,
+          "3": 7,
+          "5": 7,
+          "4": 9,
+          "6": 8,
+          "7": 3,
+          "2": 8,
+          "8": 2
+        },
+        "earliest": 797.05,
+        "meanWin": 922.05,
+        "medianWin": 875.97,
+        "meanGateOnly": 4.46,
+        "maxGateOnly": 74.5,
+        "oldIdleWeightedPct": 29.27
+      },
+      "old": {
+        "rounds": 86,
+        "mechanical": {
+          "lost": 33,
+          "won": 53
+        },
+        "teamScore": {
+          "hunter": 46,
+          "survivors": 36,
+          "draw": 4
+        },
+        "escapeCountDistribution": {
+          "0": 33,
+          "1": 17,
+          "2": 8,
+          "3": 7,
+          "4": 7,
+          "5": 6,
+          "6": 4,
+          "7": 4
+        },
+        "earliest": 797.05,
+        "meanWin": 980.38,
+        "medianWin": 930.45,
+        "meanGateOnly": 1.7,
+        "maxGateOnly": 52.9,
+        "oldIdleWeightedPct": 25.32
+      },
+      "resultFlips": {
+        "won->lost": 10,
+        "lost->won": 13
+      },
+      "elapsedChanged": 82
+    },
+    "doll": {
+      "new": {
+        "rounds": 85,
+        "mechanical": {
+          "lost": 20,
+          "won": 65
+        },
+        "teamScore": {
+          "hunter": 27,
+          "survivors": 52,
+          "draw": 6
+        },
+        "escapeCountDistribution": {
+          "0": 20,
+          "1": 10,
+          "2": 11,
+          "4": 13,
+          "3": 9,
+          "5": 6,
+          "6": 9,
+          "7": 3,
+          "8": 4
+        },
+        "earliest": 797.05,
+        "meanWin": 908.91,
+        "medianWin": 878.35,
+        "meanGateOnly": 4.38,
+        "maxGateOnly": 84.1,
+        "oldIdleWeightedPct": 29.03
+      },
+      "old": {
+        "rounds": 85,
+        "mechanical": {
+          "lost": 21,
+          "won": 64
+        },
+        "teamScore": {
+          "hunter": 32,
+          "survivors": 42,
+          "draw": 11
+        },
+        "escapeCountDistribution": {
+          "0": 21,
+          "1": 16,
+          "2": 15,
+          "3": 9,
+          "4": 7,
+          "5": 6,
+          "7": 5,
+          "6": 5,
+          "8": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 965.94,
+        "medianWin": 908.33,
+        "meanGateOnly": 1.07,
+        "maxGateOnly": 49.65,
+        "oldIdleWeightedPct": 26.84
+      },
+      "resultFlips": {
+        "won->lost": 8,
+        "lost->won": 9
+      },
+      "elapsedChanged": 84
+    },
+    "blackout": {
+      "new": {
+        "rounds": 85,
+        "mechanical": {
+          "lost": 27,
+          "won": 58
+        },
+        "teamScore": {
+          "hunter": 39,
+          "draw": 8,
+          "survivors": 38
+        },
+        "escapeCountDistribution": {
+          "0": 27,
+          "1": 8,
+          "2": 11,
+          "3": 12,
+          "4": 8,
+          "5": 9,
+          "6": 7,
+          "8": 2,
+          "7": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 914.58,
+        "medianWin": 870.83,
+        "meanGateOnly": 2.7,
+        "maxGateOnly": 41.1,
+        "oldIdleWeightedPct": 27.65
+      },
+      "old": {
+        "rounds": 85,
+        "mechanical": {
+          "won": 54,
+          "lost": 31
+        },
+        "teamScore": {
+          "survivors": 27,
+          "hunter": 51,
+          "draw": 7
+        },
+        "escapeCountDistribution": {
+          "1": 18,
+          "0": 31,
+          "2": 10,
+          "5": 5,
+          "4": 4,
+          "6": 6,
+          "3": 11
+        },
+        "earliest": 797.05,
+        "meanWin": 962.93,
+        "medianWin": 908.5,
+        "meanGateOnly": 0.25,
+        "maxGateOnly": 13.2,
+        "oldIdleWeightedPct": 22.65
+      },
+      "resultFlips": {
+        "won->lost": 9,
+        "lost->won": 13
+      },
+      "elapsedChanged": 83
+    }
+  },
+  "primaryByDifficulty": {
+    "easy": {
+      "new": {
+        "rounds": 86,
+        "mechanical": {
+          "lost": 8,
+          "won": 78
+        },
+        "teamScore": {
+          "hunter": 11,
+          "survivors": 72,
+          "draw": 3
+        },
+        "escapeCountDistribution": {
+          "0": 8,
+          "1": 11,
+          "2": 10,
+          "4": 14,
+          "3": 8,
+          "5": 10,
+          "6": 15,
+          "7": 3,
+          "8": 7
+        },
+        "earliest": 797.05,
+        "meanWin": 902.1,
+        "medianWin": 852.5,
+        "meanGateOnly": 8.32,
+        "maxGateOnly": 84.1,
+        "oldIdleWeightedPct": 33.25
+      },
+      "old": {
+        "rounds": 86,
+        "mechanical": {
+          "won": 79,
+          "lost": 7
+        },
+        "teamScore": {
+          "survivors": 62,
+          "draw": 8,
+          "hunter": 16
+        },
+        "escapeCountDistribution": {
+          "1": 20,
+          "0": 7,
+          "2": 14,
+          "4": 11,
+          "5": 12,
+          "3": 7,
+          "6": 8,
+          "7": 6,
+          "8": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 978.56,
+        "medianWin": 915.3,
+        "meanGateOnly": 2.56,
+        "maxGateOnly": 52.9,
+        "oldIdleWeightedPct": 31.24
+      },
+      "resultFlips": {
+        "won->lost": 6,
+        "lost->won": 5
+      },
+      "elapsedChanged": 82
+    },
+    "normal": {
+      "new": {
+        "rounds": 87,
+        "mechanical": {
+          "lost": 33,
+          "won": 54
+        },
+        "teamScore": {
+          "hunter": 41,
+          "survivors": 37,
+          "draw": 9
+        },
+        "escapeCountDistribution": {
+          "0": 33,
+          "1": 6,
+          "3": 16,
+          "2": 6,
+          "4": 12,
+          "5": 6,
+          "6": 5,
+          "7": 3
+        },
+        "earliest": 797.05,
+        "meanWin": 894.33,
+        "medianWin": 867.17,
+        "meanGateOnly": 0.73,
+        "maxGateOnly": 18.45,
+        "oldIdleWeightedPct": 28.37
+      },
+      "old": {
+        "rounds": 87,
+        "mechanical": {
+          "lost": 33,
+          "won": 54
+        },
+        "teamScore": {
+          "hunter": 52,
+          "survivors": 29,
+          "draw": 6
+        },
+        "escapeCountDistribution": {
+          "0": 33,
+          "1": 15,
+          "3": 13,
+          "2": 10,
+          "4": 6,
+          "5": 3,
+          "7": 3,
+          "6": 4
+        },
+        "earliest": 797.1,
+        "meanWin": 938.26,
+        "medianWin": 900.15,
+        "meanGateOnly": 0.2,
+        "maxGateOnly": 17,
+        "oldIdleWeightedPct": 22.44
+      },
+      "resultFlips": {
+        "won->lost": 11,
+        "lost->won": 11
+      },
+      "elapsedChanged": 86
+    },
+    "hard": {
+      "new": {
+        "rounds": 83,
+        "mechanical": {
+          "lost": 36,
+          "won": 47
+        },
+        "teamScore": {
+          "hunter": 55,
+          "draw": 7,
+          "survivors": 21
+        },
+        "escapeCountDistribution": {
+          "0": 36,
+          "1": 13,
+          "2": 14,
+          "3": 4,
+          "5": 6,
+          "4": 4,
+          "6": 4,
+          "8": 1,
+          "7": 1
+        },
+        "earliest": 797.05,
+        "meanWin": 959.62,
+        "medianWin": 928.45,
+        "meanGateOnly": 2.48,
+        "maxGateOnly": 41.1,
+        "oldIdleWeightedPct": 22.75
+      },
+      "old": {
+        "rounds": 83,
+        "mechanical": {
+          "lost": 45,
+          "won": 38
+        },
+        "teamScore": {
+          "hunter": 61,
+          "survivors": 14,
+          "draw": 8
+        },
+        "escapeCountDistribution": {
+          "0": 45,
+          "1": 16,
+          "2": 9,
+          "3": 7,
+          "6": 3,
+          "4": 1,
+          "5": 2
+        },
+        "earliest": 797.05,
+        "meanWin": 994.89,
+        "medianWin": 956.12,
+        "meanGateOnly": 0.26,
+        "maxGateOnly": 13.2,
+        "oldIdleWeightedPct": 19.0
+      },
+      "resultFlips": {
+        "won->lost": 10,
+        "lost->won": 19
+      },
+      "elapsedChanged": 81
+    }
+  },
+  "attritionByChapter": {
+    "4": {
+      "new": {
+        "rounds": 4,
+        "mechanical": {
+          "lost": 4
+        },
+        "teamScore": {
+          "hunter": 4
+        },
+        "escapeCountDistribution": {
+          "0": 4
+        },
+        "earliest": null,
+        "meanWin": null,
+        "medianWin": null,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 15.51
+      },
+      "old": {
+        "rounds": 4,
+        "mechanical": {
+          "lost": 4
+        },
+        "teamScore": {
+          "hunter": 4
+        },
+        "escapeCountDistribution": {
+          "0": 4
+        },
+        "earliest": null,
+        "meanWin": null,
+        "medianWin": null,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 14.0
+      },
+      "resultFlips": {},
+      "elapsedChanged": 4
+    },
+    "7": {
+      "new": {
+        "rounds": 4,
+        "mechanical": {
+          "won": 3,
+          "lost": 1
+        },
+        "teamScore": {
+          "hunter": 4
+        },
+        "escapeCountDistribution": {
+          "1": 3,
+          "0": 1
+        },
+        "earliest": 1133.6,
+        "meanWin": 1192.15,
+        "medianWin": 1209.85,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 28.07
+      },
+      "old": {
+        "rounds": 4,
+        "mechanical": {
+          "won": 2,
+          "lost": 2
+        },
+        "teamScore": {
+          "hunter": 4
+        },
+        "escapeCountDistribution": {
+          "1": 2,
+          "0": 2
+        },
+        "earliest": 1230.5,
+        "meanWin": 1315.6,
+        "medianWin": 1315.6,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 24.3
+      },
+      "resultFlips": {
+        "lost->won": 2,
+        "won->lost": 1
+      },
+      "elapsedChanged": 4
+    },
+    "9": {
+      "new": {
+        "rounds": 5,
+        "mechanical": {
+          "won": 4,
+          "lost": 1
+        },
+        "teamScore": {
+          "hunter": 5
+        },
+        "escapeCountDistribution": {
+          "1": 4,
+          "0": 1
+        },
+        "earliest": 859.2,
+        "meanWin": 882.5,
+        "medianWin": 870.92,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 30.76
+      },
+      "old": {
+        "rounds": 5,
+        "mechanical": {
+          "won": 4,
+          "lost": 1
+        },
+        "teamScore": {
+          "hunter": 5
+        },
+        "escapeCountDistribution": {
+          "1": 4,
+          "0": 1
+        },
+        "earliest": 897.1,
+        "meanWin": 936.44,
+        "medianWin": 946.75,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 23.17
+      },
+      "resultFlips": {},
+      "elapsedChanged": 5
+    }
+  },
+  "stressByStrategy": {
+    "fastest-known": {
+      "new": {
+        "rounds": 4,
+        "mechanical": {
+          "won": 3,
+          "lost": 1
+        },
+        "teamScore": {
+          "survivors": 2,
+          "hunter": 2
+        },
+        "escapeCountDistribution": {
+          "5": 1,
+          "1": 1,
+          "0": 1,
+          "3": 1
+        },
+        "earliest": 875.9,
+        "meanWin": 1025.73,
+        "medianWin": 952.8,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 27.82
+      },
+      "old": {
+        "rounds": 4,
+        "mechanical": {
+          "won": 2,
+          "lost": 2
+        },
+        "teamScore": {
+          "hunter": 3,
+          "survivors": 1
+        },
+        "escapeCountDistribution": {
+          "3": 1,
+          "0": 2,
+          "1": 1
+        },
+        "earliest": 972.65,
+        "meanWin": 1046.72,
+        "medianWin": 1046.72,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 16.28
+      },
+      "resultFlips": {
+        "lost->won": 2,
+        "won->lost": 1
+      },
+      "elapsedChanged": 4
+    },
+    "rush": {
+      "new": {
+        "rounds": 4,
+        "mechanical": {
+          "won": 3,
+          "lost": 1
+        },
+        "teamScore": {
+          "hunter": 2,
+          "survivors": 2
+        },
+        "escapeCountDistribution": {
+          "3": 1,
+          "1": 1,
+          "0": 1,
+          "6": 1
+        },
+        "earliest": 839.2,
+        "meanWin": 949.87,
+        "medianWin": 907,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 30.66
+      },
+      "old": {
+        "rounds": 4,
+        "mechanical": {
+          "lost": 2,
+          "won": 2
+        },
+        "teamScore": {
+          "hunter": 2,
+          "survivors": 2
+        },
+        "escapeCountDistribution": {
+          "0": 2,
+          "1": 1,
+          "6": 1
+        },
+        "earliest": 837.85,
+        "meanWin": 980.42,
+        "medianWin": 980.42,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 29.76
+      },
+      "resultFlips": {
+        "lost->won": 1
+      },
+      "elapsedChanged": 4
+    },
+    "group": {
+      "new": {
+        "rounds": 2,
+        "mechanical": {
+          "lost": 2
+        },
+        "teamScore": {
+          "hunter": 2
+        },
+        "escapeCountDistribution": {
+          "0": 2
+        },
+        "earliest": null,
+        "meanWin": null,
+        "medianWin": null,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 33.63
+      },
+      "old": {
+        "rounds": 2,
+        "mechanical": {
+          "lost": 2
+        },
+        "teamScore": {
+          "hunter": 2
+        },
+        "escapeCountDistribution": {
+          "0": 2
+        },
+        "earliest": null,
+        "meanWin": null,
+        "medianWin": null,
+        "meanGateOnly": 0,
+        "maxGateOnly": 0,
+        "oldIdleWeightedPct": 49.43
+      },
+      "resultFlips": {},
+      "elapsedChanged": 2
+    }
+  },
+  "paired": [
+    {
+      "index": 1304,
+      "chapter": 4,
+      "new": {
+        "result": "lost",
+        "elapsed": 823.9,
+        "caseDone": 51,
+        "outcome": {
+          "winner": "hunter",
+          "total": 8,
+          "escaped": 0,
+          "survivors": [
+            {
+              "slot": 0,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 1",
+              "job": "runner",
+              "bot": false,
+              "perk": null,
+              "disconnected": false,
+              "status": "dead",
+              "lives": 0,
+              "hits": 2
+            },
+            {
+              "slot": 1,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 2",
+              "job": "medic",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 2,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 3",
+              "job": "blind",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 3,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 4",
+              "job": "guard",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 4,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 5",
+              "job": "runner",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 5,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 6",
+              "job": "medic",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 6,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 7",
+              "job": "blind",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 7,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 8",
+              "job": "guard",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            }
+          ],
+          "hunters": [
+            {
+              "slot": null,
+              "name": "\u0e1a\u0e2d\u0e17\u0e1c\u0e39\u0e49\u0e25\u0e48\u0e32",
+              "type": "warden",
+              "bot": true,
+              "perk": null,
+              "status": "active",
+              "disconnected": false,
+              "catches": 2
+            }
+          ]
+        }
+      },
+      "old": {
+        "result": "won",
+        "elapsed": 1542.7,
+        "caseDone": 64
+      }
+    },
+    {
+      "index": 1307,
+      "chapter": 7,
+      "new": {
+        "result": "won",
+        "elapsed": 1207.7,
+        "caseDone": 64,
+        "outcome": {
+          "winner": "hunter",
+          "total": 8,
+          "escaped": 1,
+          "survivors": [
+            {
+              "slot": 0,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 1",
+              "job": "runner",
+              "bot": false,
+              "perk": null,
+              "disconnected": false,
+              "status": "escaped",
+              "lives": 2,
+              "hits": 0,
+              "escapeRoute": 0
+            },
+            {
+              "slot": 1,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 2",
+              "job": "medic",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 2,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 3",
+              "job": "blind",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 3,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 4",
+              "job": "guard",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 4,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 5",
+              "job": "runner",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 5,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 6",
+              "job": "medic",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 1,
+              "hits": 1
+            },
+            {
+              "slot": 6,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 7",
+              "job": "blind",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            },
+            {
+              "slot": 7,
+              "name": "\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19 8",
+              "job": "guard",
+              "bot": false,
+              "perk": null,
+              "disconnected": true,
+              "status": "disconnected",
+              "lives": 2,
+              "hits": 0
+            }
+          ],
+          "hunters": [
+            {
+              "slot": null,
+              "name": "\u0e1a\u0e2d\u0e17\u0e1c\u0e39\u0e49\u0e25\u0e48\u0e32",
+              "type": "warden",
+              "bot": true,
+              "perk": null,
+              "status": "active",
+              "disconnected": false,
+              "catches": 1
+            }
+          ]
+        }
+      },
+      "old": {
+        "result": "lost",
+        "elapsed": 1126.55,
+        "caseDone": 64
+      }
+    }
+  ]
+}

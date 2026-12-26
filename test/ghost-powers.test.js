@@ -18,12 +18,12 @@ function fixture(type="warden"){
 function tick(g,seconds,change={},survivor=null){
  for(let i=0;i<Math.ceil(seconds/.025);i++)step(g,{2:{...idle,...(i===0?change:{})},...(survivor?{0:{...idle,...(i===0?survivor:{}),yaw:survivor.yaw??0,light:!!survivor.light}}:{})},.025);
 }
-test("Warden dash prepares, locks bearing for seven metres, and cannot capture from collision",()=>{
+test("Warden dash prepares, locks bearing, only auto-strike may wound at actual contact",()=>{
  const game=fixture(),g=game.ghost,p=game.players[0];
  tick(game,.25,{skill:true});assert.equal(g.z,-12);assert.equal(g.dash.phase,"windup");assert(!attackReady(g));
  tick(game,.2,{yaw:0,attack:true});assert(g.z>-12);assert(Math.abs(g.x)<1e-7);assert.equal(g.yaw,Math.PI*2);
- tick(game,.8,{yaw:Math.PI/2});assert(Math.abs(g.z-(-5))<1e-7);assert(Math.abs(g.x)<1e-7);
- assert.equal(game.ghost.catches,0);assert(!p.downed);assert.equal(g.floor,3);assert(!g.dash);assert(g.recharge>16);
+ tick(game,.8,{yaw:Math.PI/2});assert(g.z>-12&&g.z<-9);assert(Math.abs(g.x)<1e-7);
+ assert.equal(game.ghost.catches,1);assert.equal(g.attack.outcome,"hit");assert.equal(p.lives,1);assert(!p.downed);assert.equal(g.floor,3);assert(!g.dash);assert(g.recharge>16);
 });
 test("Warden dash stops at a solid barrier, pauses .8s, and stun cancels its motion",()=>{
  const game=fixture(),g=game.ghost;
@@ -90,7 +90,8 @@ test("dash cannot cross a locked bedroom door, CCTV shutter, or change floor on 
 
  test("Warden resists stun and beam only during travel, not windup or impact",()=>{
   const game=fixture(),g=game.ghost,p=game.players[0];tick(game,.1,{skill:true});assert.equal(g.dash.phase,"windup");assert(stunGhost(game,5));assert(!g.dash);
-  g.stun=0;g.recharge=0;tick(game,.45,{skill:true});assert.equal(g.dash.phase,"travel");p.light=true;assert(!beamHits(game,p));assert(!stunGhost(game,5));assert(!guardCanStun(game,p));
+  g.stun=0;g.recharge=0;tick(game,1.65);assert(attackReady(g));
+  p.z=-5;tick(game,.45,{skill:true});assert.equal(g.dash.phase,"travel");p.light=true;assert(!beamHits(game,p));assert(!stunGhost(game,5));assert(!guardCanStun(game,p));
   const count=wardCount(p);tick(game,.025,{}, {yaw:0,light:true,ward:true});assert.equal(wardCount(p),count-1);assert.equal(g.stun,0);assert.equal(g.dash.phase,"travel");tick(game,.8);assert(!g.dash);assert(stunGhost(game,5));
  });
 

@@ -12,6 +12,9 @@ export const GHOST_ATTACKS=Object.freeze({
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
 export const ATTACK_WALK_FACTOR=1;
+export const HIT_RECOVERY_SECONDS=2.8;
+// The loaded dash arm reaches its authored impact after .05s of the .15s swing.
+export const DASH_STRIKE_CONTACT=.05;
 export const recoveringAttack=g=>g?.attack?.phase==="recovery";
 export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
@@ -19,7 +22,7 @@ export const attackReady=g=>!g.transit&&!!g.active&&!g.delay&&!g.stun&&!g.frozen
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 export function attackTarget(game,yaw=game.ghost.yaw){
  const g=game.ghost,r=attackRules(g);
- if(!Number.isFinite(yaw))return null;
+ if(g.hearts===0||!Number.isFinite(yaw))return null;
  return Object.entries(game.players).filter(([,p])=>{
    if(p.eliminated||p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
@@ -34,15 +37,32 @@ export function beginAttack(g){
  g.windup=.001;g.victim=null;
  return true;
 }
+// Dash windup is a single committed attack, not a second tap. The
+// dash controller owns the preparation clock and physical travel.
+export function beginDashAttack(g){
+ if(g.type!=="warden"||!g.dash||g.attack)return false;
+ g.attack={phase:"windup",remaining:attackRules(g).windup,yaw:g.dash.yaw,fromDash:true};
+ g.attackSeq=(g.attackSeq||0)+1;g.windup=.001;g.victim=null;
+ return true;
+}
+export function dashAttackStrike(g){
+ if(!g.attack?.fromDash||g.attack.phase!=="windup")return false;
+ g.attack.phase="strike";g.attack.remaining=attackRules(g).strike;
+ return true;
+}
+export function dashAttackMiss(g){
+ if(g.attack?.fromDash&&g.attack.phase==="windup"){recover(g,"miss");return true;}
+ return false;
+}
 function recover(g,outcome="interrupted"){
  const r=attackRules(g);
  // Hit and miss cooldowns are 10% shorter; stun interruptions retain
  // their existing independent recovery, and Bloodlust still stacks on misses.
- const duration=(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
+ const duration=outcome==="hit"?HIT_RECOVERY_SECONDS:(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
  // The authored ghost visual follow-through resumes at the exact contact point,
  // even if a survivor enters the arc late. No change to hit timing/rules.
  const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
- g.attack={phase:"recovery",outcome,remaining:duration,duration,...(strikeElapsed===undefined?{}:{strikeElapsed})};
+ g.attack={phase:"recovery",outcome,remaining:duration,duration,...(g.attack.fromDash?{fromDash:true}:{}),...(strikeElapsed===undefined?{}:{strikeElapsed})};
  g.windup=0;g.victim=null;
 }
 export function cancelAttack(g){
@@ -68,6 +88,18 @@ export function tickAttack(game,dt){
    if(g.attack.remaining>1e-9)return null;
    g.attack.phase="strike";g.attack.remaining=r.strike;
  }
+ // Unlike an ordinary windup (which reaches its contact pose when
+ // strike starts), a prepared dash begins the short visible swing at
+ // strike start. No health loss before its authored contact instant.
+ if(g.attack.fromDash){
+   g.attack.remaining=Math.max(0,g.attack.remaining-time);
+   if(r.strike-g.attack.remaining+1e-9>=DASH_STRIKE_CONTACT){
+     const target=attackTarget(game,g.attack.yaw);
+     if(target){recover(g,"hit");return target;}
+   }
+   if(g.attack.remaining<=1e-9)recover(g,"miss");
+   return null;
+ }
  const target=attackTarget(game,g.attack.yaw);
  if(target){recover(g,"hit");return target;}
  g.attack.remaining-=time;
@@ -75,10 +107,9 @@ export function tickAttack(game,dt){
  return null;
 }
 
-// Real captures retain the existing post-catch delay/respawn rules; the wipe
-// spans that same time rather than imposing another independent timer.
-export function extendHitRecovery(g,seconds){
+// Shield and Last Chance are valid contacts but not damaging hits. Keep
+// the same ordinary blocked-contact recovery rather than a blood wipe.
+export function blockHitRecovery(g){
  if(!hitRecovery(g))return;
- const duration=Math.max(g.attack.remaining,seconds);
- g.attack.duration=g.attack.remaining=duration;
+ g.attack.outcome="blocked";g.attack.remaining=g.attack.duration=attackRules(g).recovery;
 }

@@ -1,3 +1,4 @@
+import { noviceSlow, applyNoviceField } from "./novice-field.js";
 import { DOOR_RULES, blockingDoor, doorApproach, forceRoomDoor } from "./room-door.js";
 import { BASE_SPEED, botSpeed, botChaseSpeed, ghostProfile, patrolInterval, teamHunt } from "./hunt-tuning.js";
 import { cctvDoor } from "./power.js";
@@ -180,9 +181,10 @@ export function pursue(game, team, dt,pace=1) {
     }
     next=approach;
   }
-  const k = Math.min(1, (botChaseSpeed(game) * boost(g) * dt * pace) / (distance(g, next) || 1));
+  const k = Math.min(1, (botChaseSpeed(game) * boost(g) * noviceSlow(game,g) * dt * pace) / (distance(g, next) || 1));
   g.yaw = Math.atan2(next.x - g.x, next.z - g.z);
   g.x += (next.x - g.x) * k;
   g.z += (next.z - g.z) * k;
   updateFloor(g);
+  applyNoviceField(game,g);
 }

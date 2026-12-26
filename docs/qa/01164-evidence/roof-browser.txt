@@ -1,0 +1,16 @@
+{"index":9,"external":false,"third":false,"q":{"name":"ปีก A","x":-6.65,"z":7.35,"floor":4,"v2":true,"y":2.7,"yaw":0,"pitch":-0.22,"mount":{"kind":"rail","x":-6,"z":8}}}
+{"index":9,"external":true,"third":false,"q":{"name":"ปีก A","x":-6.65,"z":7.35,"floor":4,"v2":true,"y":2.7,"yaw":0,"pitch":-0.22,"mount":{"kind":"rail","x":-6,"z":8}}}
+{"index":9,"external":true,"third":true,"q":{"name":"ปีก A","x":-6.65,"z":7.35,"floor":4,"v2":true,"y":2.7,"yaw":0,"pitch":-0.22,"mount":{"kind":"rail","x":-6,"z":8}}}
+{"index":10,"external":false,"third":false,"q":{"name":"ปีก B","x":6.65,"z":-7.35,"floor":4,"v2":true,"y":2.7,"yaw":3.141592653589793,"pitch":-0.22,"mount":{"kind":"rail","x":6,"z":-8}}}
+{"index":10,"external":true,"third":false,"q":{"name":"ปีก B","x":6.65,"z":-7.35,"floor":4,"v2":true,"y":2.7,"yaw":3.141592653589793,"pitch":-0.22,"mount":{"kind":"rail","x":6,"z":-8}}}
+{"index":10,"external":true,"third":true,"q":{"name":"ปีก B","x":6.65,"z":-7.35,"floor":4,"v2":true,"y":2.7,"yaw":3.141592653589793,"pitch":-0.22,"mount":{"kind":"rail","x":6,"z":-8}}}
+{"index":11,"external":false,"third":false,"q":{"name":"ทางเหนือ","x":-5.45,"z":-8.68,"floor":4,"v2":true,"y":2.7,"yaw":-1.5707963267948966,"pitch":-0.22,"mount":{"kind":"rail","x":-6,"z":-8}}}
+{"index":11,"external":true,"third":false,"q":{"name":"ทางเหนือ","x":-5.45,"z":-8.68,"floor":4,"v2":true,"y":2.7,"yaw":-1.5707963267948966,"pitch":-0.22,"mount":{"kind":"rail","x":-6,"z":-8}}}
+{"index":11,"external":true,"third":true,"q":{"name":"ทางเหนือ","x":-5.45,"z":-8.68,"floor":4,"v2":true,"y":2.7,"yaw":-1.5707963267948966,"pitch":-0.22,"mount":{"kind":"rail","x":-6,"z":-8}}}
+{"phase":0.032,"metres":2,"job":"runner","perspective":3,"strength":0.9446064139941692}
+{"phase":0.45,"metres":2,"job":"runner","perspective":3,"strength":0.9446064139941692}
+{"phase":0.032,"metres":10,"job":"runner","perspective":3,"strength":0.06938775510204082}
+{"phase":0.032,"metres":20,"job":"runner","perspective":3,"strength":0}
+{"phase":0.032,"metres":2,"job":"guard","perspective":3,"strength":0.9446064139941692}
+{"phase":0.032,"metres":2,"job":"runner","perspective":1,"strength":0.9446064139941692}
+RESULT 15 actual render fixtures passed, zero console errors

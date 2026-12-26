@@ -112,7 +112,7 @@ test("confirmed disconnect from actual bed/car/closet concealment drops unique a
  }
 });
 test("both hospital hunter slots receive only aimed real ward or guard hits, with passive/protection rules intact",()=>{
- for(const [type,perk,mult] of [["warden",null,1],["doll","lightborn",.32],["blackout",null,1]]){
+ for(const [type,perk,mult] of [["warden",null,1],["doll","lightborn",.36],["blackout",null,1]]){
   for(const kind of ["ward","guard"])for(const targetSlot of [8,9]){
    const g=setup([0,1],{careers:{0:"guard"},secondGhost:{slot:9,type,perk}}),p=g.players[0],k=targetSlot===8?g.ghost:g.partner,h=targetSlot===8?g.partner:g.ghost;
    g.installed=2;
@@ -148,7 +148,7 @@ test("fourth potential down kills the route worker immediately, releases the rea
  // Prior three rescues are a fixture to isolate the fourth fatal blow;
  // the blow itself is normal host melee, not direct elimination.
  Object.assign(a,{lives:1,hits:1,downCount:3,rescuesReceived:3,shield:0});
- const carried=a.items.map(i=>i.id);
+ const carried=a.items.map(i=>({id:i.id,type:i.type}));
  put(a,q);tick(g,{0:{use:true}});assert(questView(g,a));
  for(let i=0;i<1000&&questView(g,a)?.stage===0;i++)tick(g,{0:{use:questBotRequest(g,a)}});
  const old=questView(g,a);assert(old?.stage>=1);
@@ -159,7 +159,7 @@ test("fourth potential down kills the route worker immediately, releases the rea
  tick(g,{8:{yaw,attack:true}});
  for(let i=0;i<20&&!a.eliminated;i++)tick(g,{8:{yaw}});
  assert(a.eliminated);assert(!a.downed);assert.equal(a.downCount,3);assert.equal(questView(g,a),null);assert.equal(g.result,"");
- for(const id of carried){const found=g.drops.filter(d=>d.item.id===id);assert.equal(found.length,1);assert(hospitalClear(found[0].x,found[0].z,found[0].floor,g));}
+ for(const {id,type} of carried){const found=g.drops.filter(d=>d.item.id===id);if(type==="light"){assert.equal(found.length,0,"single-life torch is destroyed on elimination by the live global rule");continue;}assert.equal(found.length,1);assert(hospitalClear(found[0].x,found[0].z,found[0].floor,g));}
  put(b,q);tick(g,{1:{use:true},0:{use:"quest:"+old.nonce+":"+old.options[0].value}});
  assert.equal(questView(g,b)?.stage,old.stage);assert.notEqual(questView(g,b)?.nonce,old.nonce);
  for(let i=0;i<1800&&questView(g,b);i++)tick(g,{1:{use:questBotRequest(g,b)}});

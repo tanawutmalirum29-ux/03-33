@@ -188,4 +188,3 @@
 |ย้อนกลับจากจุดใช้งาน|![ก่อน ย้อนกลับจากจุดใช้งาน](before/RF-009-reverse-portrait.webp)|![หลัง ย้อนกลับจากจุดใช้งาน](after/RF-009-reverse-portrait.webp)|
 |ตัดฝ้ามองลง|![ก่อน ตัดฝ้ามองลง](before/RF-009-top-portrait.webp)|![หลัง ตัดฝ้ามองลง](after/RF-009-top-portrait.webp)|
 |แผงที่ใช้มือสัมผัส|![ก่อน แผงที่ใช้มือสัมผัส](before/RF-009-controls-portrait.webp)|![หลัง แผงที่ใช้มือสัมผัส](after/RF-009-controls-portrait.webp)|
-

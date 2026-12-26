@@ -35,8 +35,8 @@ export function wave(p, viewer) {
 }
 
 export function revealed(game, viewer, target = game.ghost) {
-  if (target.transit||isCloaked(target)||game.hospital&&!together(viewer,target))return false;
-  if (!viewer?.job || viewer.eliminated || target.eliminated || (target !== game.ghost && !together(viewer, target)) || target.hidden || target.delay) return false;
+  if (target.transit||isCloaked(target)||game?.hospital&&!together(viewer,target))return false;
+  if (!viewer?.job || viewer.eliminated || target.eliminated || (!target.type && !together(viewer, target)) || target.hidden || target.delay) return false;
   return Object.values(game.players).some((p) => {
     const pulse = wave(p, viewer);
     return pulse && echoDistance(pulse, target) <= pulse.radius;

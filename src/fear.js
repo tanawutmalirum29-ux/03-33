@@ -1,3 +1,5 @@
+import { poweredAt, placeName } from "./dorm-plan.js";
+import { roomLightOn } from "./map-interactions.js";
 import { hospitalPlans } from "./hospital-plan.js";
 import { roomLightPool } from "./map-interactions.js";
 // Shared fear calculation for local presentation and host-authoritative
@@ -19,6 +21,7 @@ export const FEAR_RULES=Object.freeze({
   breathAt:.34, breathInterval:5, captionSeconds:1.65, maxShade:.20,
 });
 export function ambientPool(game,p){
+ if(game?.dorm&&p){const r=placeName(p);return poweredAt(game,p)&&!(p.floor===3&&game.dorm.done.includes("unlock"))?typeof r?.id==="number"?(roomLightOn(game,r.id)?.88:.1):.76:.04;}
  if(game?.hospital&&p){
    const room=hospitalPlans[p.floor]?.rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
    if(room&&game.hospital.lights?.[room.code])return .65;

@@ -119,7 +119,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       uniform float hospital;
@@ -140,13 +140,20 @@ export function surface(map, mode, uniforms) {
         pos = p.xyz + vec3(0.,lower*3.8,0.);
         eye = (viewMatrix * p).xyz;
         vNormalWorld = normalize(mat3(modelMatrix) * normal);
-        vUv = uv; color = tint;
+        vUv = uv;
+        #ifdef USE_INSTANCING_COLOR
+          color = instanceColor;
+          vNormalWorld = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
+        #else
+          color = tint;
+        #endif
         #ifdef BLACKOUT_CLOTH
           fray=wear;
         #endif
         gl_Position = projectionMatrix * vec4(eye,1.);
       }`,
     fragmentShader: `
+      uniform vec3 dorm;
       uniform sampler2D image;
       uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
@@ -169,6 +176,7 @@ export function surface(map, mode, uniforms) {
         vec2 uv = vUv;
         vec3 norm = vNormalWorld;
         if(mode == 1.) uv = vec2((abs(norm.z) > .5 ? pos.x : pos.z)/3.4, pos.y/3.35);
+        if(mode == 1. && dorm.x>.5) uv.y=mod(pos.y+.01,3.8)/3.53;
         if(mode == 2.) uv = pos.xz/2.55;
         if(mode == 3.) uv = pos.xz/3.25;
         // B1 and F1 use these finishes vertically (cubicles, washable
@@ -246,7 +254,43 @@ export function surface(map, mode, uniforms) {
         float ao = smoothstep(0.,.43,pos.y)*(1.-smoothstep(3.03,3.35,pos.y));
         if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13+crossing);
         lit *= .56+.44*ao;
-        if(hospital>.5){
+        vec3 reflection=vec3(0.);
+        if(dorm.x>.5){
+          float level=clamp(floor((worldPos.y+.15)/3.8)+3.,1.,4.);
+          float zone=level<1.5?0.:level>3.5?5.:1.+2.*(level-2.)+step(0.,pos.x);
+          float enabled=mod(floor(dorm.y/exp2(zone)),2.);
+          float burnt=1.-step(.5,abs(level-3.));
+          // Dorm V2 private rooms: 5.5m radial depth, 4m longitudinal bays.
+          // Room masks use floor 3 low bits and floor 2 high bits; the six
+          // west/east bays start at z=-12. Classic lighting above is unchanged.
+          float room=step(10.,abs(pos.x))*step(abs(pos.x),15.5)*step(abs(pos.z),12.)*step(1.5,level)*step(level,3.5);
+          float bit=clamp(floor((pos.z+12.)/4.),0.,5.)+6.*step(0.,pos.x);
+          float on=mod(floor(mix(roomMask.y,roomMask.x,burnt)/exp2(bit)),2.);
+          float localY=worldPos.y-(level-3.)*3.8;
+          vec2 grid=vec2(abs(pos.x)-8.,mod(pos.z+2.5,5.)-2.5);
+          if(abs(pos.z)>8.)grid=vec2(mod(pos.x+2.5,5.)-2.5,abs(pos.z)-9.85);
+          float spread=1./(1.+dot(grid,grid)*.26);
+          float moon=max(step(3.5,level),max(step(22.9,abs(pos.x)),step(15.95,abs(pos.z))));
+          float sky=max(moon,step(abs(pos.x),6.)*step(abs(pos.z),8.));
+          vec3 ambient=mix(vec3(.25,.32,.34),vec3(.38,.28,.25),burnt);
+          vec3 daylight=vec3(.15,.22,.31)*sky*(1.+storm*2.);
+          vec3 lightColor=mix(vec3(.57,.85,.73),vec3(1.,.56,.31),burnt);
+          energized=enabled*mix(1.-burnt*dorm.z,on,room);
+          lit=(ambient+daylight+lightColor*(.12+.83*energized)*mix(.32+.68*spread,.86,room)*flicker)
+              *(.72+.28*smoothstep(0.,.38,localY)+.13*norm.y);
+          // Separate moonlight, warm gate/courtyard lamps and the narrow
+          // reflection of powered fixtures on worn tiles.
+          lit*=.81+.27*max(0.,dot(norm,vec3(-.34,.78,.52)))+.08*abs(norm.x);
+          vec3 entry=vec3(abs(pos.x),localY-3.,pos.z-17.6);
+          vec3 yard=vec3(pos.x-2.,localY-1.6,pos.z-2.);
+          lit+=vec3(.93,.62,.29)*(fall(entry*.55)+.54*fall(yard*.66))*step(level,1.5);
+          if(mode==2.){
+            float offset=(tex.r-.38)*.34;
+            vec2 stripe=vec2((grid.x+offset)*3.,grid.y*.68);
+            reflection=lightColor*(.12*energized/(1.+dot(stripe,stripe)))*tex.r;
+          }
+          hall=0.;
+        }else if(hospital>.5){
           // Hospital ceiling strips, amber emergency circuit and moonlight.
           float y=worldPos.y-(hospital<1.5?-4.:hospital<2.5?0.:hospital<3.5?4.8:9.);
           vec2 q = vec2(mod(pos.x+2.5,5.)-2.5,mod(pos.z+11.,22.)-11.);
@@ -319,7 +363,7 @@ export function surface(map, mode, uniforms) {
           float smear = fall(vec3((bulb.x+rough)*3.1,0.,dz*.53));
           float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
           if(hospital>.5)result+=vec3(.058,.104,.112)*fall(vec3(mod(pos.x+2.5,5.)*3.-7.5,0.,pos.z*.6));
-          else result = result*.70 + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
+          else result = result*mix(.70,.87,dorm.x) + reflection*(1.-.64*haunted) + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
         }
         if(mode == 4.) result = tex*glowGain*(1.-.88*haunted);
         if(mode == 5.) {
@@ -357,9 +401,7 @@ export function surface(map, mode, uniforms) {
           result+=tex*(.08+.49*rim)*(.48+.52*clamp(lit.g,0.,1.));
           result+=vec3(1.55,.29,.023)*heat+vec3(.35,.48,.14)*heat*heat*heat;
         #endif
-        float mist = 1. - exp(-.0028*d*d);
-        // Human, CCTV and cane views keep their original atmospheric fog.
-        // The hunter player's normal view is distance-independent.
+        float mist = 1. - exp(-mix(.0028,.0019,dorm.x)*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
         // A passing shadow across nearby surfaces, never a second actor.
         if (shadowPass >= 0. && mode != 4.) {
@@ -379,7 +421,8 @@ export function surface(map, mode, uniforms) {
           float voiceEcho=0., voiceBand=0.;
           for(int i=0;i<4;i++){
             vec4 v=voicePulses[i];
-            if(v.w<=0. || abs(lower-voiceFloors[i])>.5)continue;
+            float voiceLevel=hospital>.5?hospital+9.:dorm.x>.5?clamp(floor((worldPos.y+.15)/3.8)+3.,1.,4.):lower;
+            if(v.w<=0. || abs(voiceLevel-voiceFloors[i])>.5)continue;
             float dist=distance(pos.xz,v.xy);
             float mask=v.w*(1.-smoothstep(v.z*.55,v.z,dist));
             voiceEcho=max(voiceEcho,mask);

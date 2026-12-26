@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as T from "three";
+import { createBloodMarks, bloodFloorY, bindHeartGlow, updateHeartGlow, createOwnHeartAura, BLOOD_RENDER_CAP, BLOOD_RENDER_SCALE } from "../src/body-cues.js";
+import { surface } from "../src/materials.js";
+import { newGame } from "../src/game.js";
+import { tickBloodTrails } from "../src/blood-trail.js";
+test("heart glow binds only to opaque animated spine; no extra objects and no shared material mutation",()=>{
+ const source=surface(null,0,{}),spine=new T.Group(),root=new T.Group(),mesh=new T.Mesh(new T.BoxGeometry(),source);
+ spine.add(mesh);root.add(spine);
+ root.userData.rig={spine,p:{torso:[[240,56,41]],shoulder:200,waist:350,unit:.0025}};
+ bindHeartGlow(root);assert.equal(spine.children.length,1);
+ assert.notEqual(mesh.material,source);assert.equal(source.uniforms.heart,undefined);
+ assert.match(mesh.material.fragmentShader,/heartMask/);assert.equal(mesh.material.depthTest,true);
+ assert.equal(mesh.material.transparent,false);assert.ok(Math.abs(mesh.material.uniforms.heart.value.x-.0448)<1e-9);
+ const p={heartbeat:1,heartbeatPhase:.032};
+ updateHeartGlow(root,p,0,true);assert.ok(root.userData.heartGlow.w>.99);
+ updateHeartGlow(root,p,.017,false);assert.equal(root.userData.heartGlow.w,0);
+ updateHeartGlow(root,p,0,true,{intensity:.5,phase:.032});assert.ok(Math.abs(root.userData.heartGlow.w-.5)<1e-6);
+ updateHeartGlow(root,p,0,true,{intensity:1,phase:.50});assert.ok(Math.abs(root.userData.heartGlow.w-.18)<1e-6);
+ updateHeartGlow(root,{},0,true);assert.equal(root.userData.heartGlow.w,0);
+});
+test("bounded blood pool uses one draw, fades, never displays hidden/view blocked marks",()=>{
+ const scene=new T.Scene(),blood=createBloodMarks(scene);
+ const g=newGame([0,1],{dormV2:true,ghostSlot:1,careers:{0:"runner"}});
+ const p=g.players[0],h=g.ghost;
+ Object.assign(p,{x:-24,z:-20,floor:1,lives:1,hidden:false});
+ Object.assign(h,{x:-24,z:-18,floor:1,hidden:false});
+ tickBloodTrails(g,.1);
+ blood.update(g,h,true);assert.equal(blood.mesh.count,1);
+ assert.equal(scene.children.length,1);assert.equal(blood.mesh.material.depthTest,true);
+ const m=new T.Matrix4();blood.mesh.getMatrixAt(0,m);assert.ok(Math.abs(m.elements[13]-(-7.6+.012))<1e-5);
+ const scale=new T.Vector3().setFromMatrixScale(m);
+ assert.equal(BLOOD_RENDER_SCALE,1.2);assert.ok(Math.abs(scale.x-.09*1.35*1.2)<1e-6);assert.ok(Math.abs(scale.y-.09*.93*1.2)<1e-6);
+ const initial=blood.mesh.geometry.attributes.markAlpha.getX(0);
+ p.hidden=true;tickBloodTrails(g,2);blood.update(g,h,true);
+ assert.ok(blood.mesh.geometry.attributes.markAlpha.getX(0)<initial);
+ h.hidden=true;blood.update(g,h,true);assert.equal(blood.mesh.visible,false);
+ h.hidden=false;blood.update(g,h,false);assert.equal(blood.mesh.count,0);
+ assert.equal(blood.mesh.instanceMatrix.count,BLOOD_RENDER_CAP);
+});
+test("blood stair decals match discrete rendered tread heights in both layouts",()=>{
+ assert.ok(Math.abs(bloodFloorY({floor:1,x:-20,z:-6.10},true)-(-7.6+3.8/22))<1e-6);
+ assert.ok(Math.abs(bloodFloorY({floor:3,x:-.91,z:5.8},false)-(-3.8*.5/20))<1e-6);
+});
+
+test("own third-person heart aura follows anatomical left chest through the avatar, not walls or hidden actors",()=>{
+ const scene=new T.Scene(),root=new T.Group(),spine=new T.Group();root.position.set(4,2,-7);root.rotation.y=.48;
+ spine.position.set(0,1.1,0);spine.rotation.z=.15;root.add(spine);scene.add(root);
+ root.userData.rig={spine};root.userData.heartGlow=new T.Vector4(.07,.32,.14,1);
+ const aura=createOwnHeartAura(scene),p={heartbeat:1,heartbeatPhase:.032};
+ aura.update(root,p,true);assert(aura.sprite.visible);
+ const expected=spine.localToWorld(new T.Vector3(.07,.32,.14*.42));
+ assert(aura.sprite.position.distanceTo(expected)<1e-8);
+ assert.equal(aura.sprite.material.depthTest,false,"local body must not hide the heartbeat");
+ assert.equal(aura.sprite.material.depthWrite,false);
+ const peak=aura.sprite.material.opacity,peakScale=aura.sprite.scale.x;
+ assert(peak>.85);
+ aura.update(root,p,true,{intensity:1,phase:.5});assert(aura.sprite.material.opacity>.35);
+ assert(aura.sprite.material.opacity<peak);assert(aura.sprite.scale.x<peakScale);
+ aura.update(root,p,true,{intensity:.2,phase:.5});assert(aura.sprite.material.opacity<.1);
+ aura.update(root,{...p,hidden:301},true);assert(!aura.sprite.visible);
+ aura.update(root,p,false);assert(!aura.sprite.visible,"wall/camera LOS gate must hide the whole aura");
+ aura.update(root,{...p,eliminated:true},true);assert(!aura.sprite.visible);
+ aura.update(root,{heartbeat:0,heartbeatPhase:0},true);assert(!aura.sprite.visible);
+});

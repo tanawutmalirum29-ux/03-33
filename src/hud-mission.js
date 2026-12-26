@@ -24,7 +24,7 @@ export function beamStatus(game,player,hunting=false){
    if(Object.values(game.players).some(p=>p!==player&&beamCanStun(game,p)))return "เพื่อนหยุดผีด้วยไฟฉาย";
    return "ผีถูกไฟฉายหยุด";
  }
- const charge=hunting?g.beamCharge:player?.beamCharge;
+ const charge=hunting?g.beamCharge:g.secondary?player?.partnerCharge:player?.beamCharge;
  if(charge>0&&(hunting||beamCanStun(game,player)))return (hunting?"ระวังแสง ":"กำลังส่อง ")+charge.toFixed(1)+"/"+RULES.flashlightCharge+" วิ";
  return "";
 }

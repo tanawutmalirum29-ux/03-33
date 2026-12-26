@@ -1,0 +1,15 @@
+{"type":"warden","frame":"dash-load","age":0.3,"own":false,"secondary":false,"hostAttack":{"phase":"windup","remaining":0.05714285714285714,"fromDash":true,"yaw":0}}
+{"type":"warden","frame":"dash-hold","age":0.25,"own":false,"secondary":false,"hostAttack":{"phase":"windup","remaining":0,"fromDash":true,"yaw":0}}
+{"type":"warden","frame":"dash-strike","age":0.05,"own":false,"secondary":false,"hostAttack":{"phase":"strike","remaining":0.09999999999999999,"fromDash":true,"yaw":0}}
+{"type":"warden","frame":"wall","age":0.25,"own":false,"secondary":false,"hostAttack":{"phase":"recovery","duration":1.44,"remaining":1.19,"outcome":"miss","fromDash":true}}
+{"type":"warden","frame":"hit","age":1.2,"own":false,"secondary":false,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":1.5999999999999999,"outcome":"hit","strikeElapsed":0.05,"fromDash":true}}
+{"type":"warden","frame":"hit","age":1.7,"own":true,"secondary":true,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":1.0999999999999999,"outcome":"hit","strikeElapsed":0.05,"fromDash":true}}
+{"type":"doll","frame":"hit","age":1.05,"own":false,"secondary":false,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":1.7499999999999998,"outcome":"hit","strikeElapsed":0,"fromDash":false}}
+{"type":"doll","frame":"hit","age":2.4,"own":false,"secondary":false,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":0.3999999999999999,"outcome":"hit","strikeElapsed":0,"fromDash":false}}
+{"type":"doll","frame":"hit","age":2.45,"own":false,"secondary":true,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":0.34999999999999964,"outcome":"hit","strikeElapsed":0,"fromDash":false}}
+{"type":"doll","frame":"hit","age":2.5,"own":true,"secondary":true,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":0.2999999999999998,"outcome":"hit","strikeElapsed":0,"fromDash":false}}
+{"type":"doll","frame":"miss","age":0.65,"own":false,"secondary":false,"hostAttack":{"phase":"recovery","duration":1.35,"remaining":0.7000000000000001,"outcome":"miss"}}
+{"type":"blackout","frame":"hit","age":1.2,"own":false,"secondary":false,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":1.5999999999999999,"outcome":"hit","strikeElapsed":0,"fromDash":false}}
+{"type":"blackout","frame":"hit","age":1.8,"own":true,"secondary":true,"hostAttack":{"phase":"recovery","duration":2.8,"remaining":0.9999999999999998,"outcome":"hit","strikeElapsed":0,"fromDash":false}}
+{"type":"blackout","frame":"miss","age":0.58,"own":false,"secondary":false,"hostAttack":{"phase":"recovery","duration":1.26,"remaining":0.68,"outcome":"miss"}}
+RESULT 14 actual render fixtures passed, zero console errors

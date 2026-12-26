@@ -26,7 +26,8 @@ test("hospital guide describes gated alternatives, 4 preparations, minimum play 
  const hospital=html.split('id="hospitalInstructions"')[1].split('id="dormInstructions"')[0];
  assert.match(hospital,/ล็อกจนกว่าคดี 22–64 งาน/);assert.match(hospital,/4 จุด/);assert.match(hospital,/15 วิ/);assert.match(hospital,/12 วิ/);assert.match(hospital,/13:17/);assert.match(hospital,/เริ่มล่า 5 วิ/);
  assert.match(hospital,/ปลดพร้อมกัน/);assert.doesNotMatch(hospital,/เลือกได้ตั้งแต่เริ่ม/);
- assert.match(html.split('id="dormInstructions"')[1],/12 นาที 33 วินาที/);assert.doesNotMatch(html.split('id="dormInstructions"')[1],/6:17/);
+ const dorm=html.split('id="dormInstructions"')[1].split("</section>")[0];assert.match(dorm,/หอพักต้องห้าม · 18:33/);assert.doesNotMatch(dorm,/โหมดสั้น|12:33|6:17/);
+ const live=newGame([0],{map:"dorm",dormV2:true});assert.equal(live.seconds,1113);assert(live.dorm);
 });
 
 test("quest-mode journal has four preparations and distinguishes route countdown from minimum-play lock",()=>{

@@ -46,7 +46,7 @@ def stats(rows):
   allHuntersActuallyActive=sum(len(r['observation']['hunterActivity'])==r['hunters'] and all(g['activeSeconds']>0 for g in r['observation']['hunterActivity']) for r in rows),
   primaryActive=sum(r['activeHunter'] for r in rows),hitEvents=sum(len(r['observation']['hitEvents']) for r in rows),takeovers=sum(vals(rows,'takeovers')),observedTakeovers=sum(len(r['observation']['takeoverEvents']) for r in rows),
   activeDisconnects=sum(vals(rows,'activeDisconnects')),interruptions=sum(vals(rows,'actualInterrupts')),invalidPackets=sum(vals(rows,'ownInvalid')),rescues=sum((r.get('rescue') or {}).get('saved',0) for r in rows),
-  releasedItems=sum(vals(rows,'releasedItems')),releasedQuestItems=sum(vals(rows,'releasedQuestItems')),recoveredItems=sum(vals(rows,'recoveredReleasedItems')),recoveredQuestItems=sum(vals(rows,'recoveredQuestItems')),violations=bad)
+  destroyedFlashlights=sum(vals(rows,'destroyedFlashlights')),releasedItems=sum(vals(rows,'releasedItems')),releasedQuestItems=sum(vals(rows,'releasedQuestItems')),recoveredItems=sum(vals(rows,'recoveredReleasedItems')),recoveredQuestItems=sum(vals(rows,'recoveredQuestItems')),violations=bad)
 def breakdown(rows):
  return {'overall':stats(rows),'byPilot':{k:stats([r for r in rows if r['pilot']==k]) for k in sorted(set(r['pilot'] for r in rows))},
   'byTeam':{str(i):stats([r for r in rows if r['count']==i]) for i in range(1,9)},'byPilotTeam':{k:{str(i):stats([r for r in rows if r['pilot']==k and r['count']==i]) for i in range(1,9)} for k in sorted(set(r['pilot'] for r in rows))},

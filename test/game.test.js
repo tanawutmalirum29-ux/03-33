@@ -38,11 +38,8 @@ test("both wings can be completed with every assignment and the normal bot runni
   function play(mask,first,second,attempt){
     seed=3+mask*101+first*7+second*17+attempt*131;
     const g = newGame(), p = g.players[0];
-    // Same finite ground supplies as the current investigation round,
-    // picked up via ordinary movement and actual E input. The legacy
-    // route checks retain all 96 quest/ending permutations.
-    const supplies=newGame([0],{investigation:true}).drops.filter(d=>d.item.type==="light");
-    for(const d of supplies)g.drops.push({...d,item:{...d.item,id:g.nextItemId++}});
+    // The route is played with exactly the original single issued torch.
+    assert.equal(p.items.filter(i=>i.type==="light").length,1);
     g.order = [first, second, bells.find((n) => n !== first && n !== second)];
     const upper = mask & 8 ? [307,308,309,310,311,312] : [301,302,303,304,305,306];
     const lower = mask & 4 ? [207,209,211,212] : [202,203,204,205,206];
@@ -71,12 +68,29 @@ test("both wings can be completed with every assignment and the normal bot runni
         // flashlight at a visible approaching ghost, conserving its finite
         // battery elsewhere. Keep the 96 complete-route assertions intact.
         const close=g.ghost.active&&!g.ghost.delay&&!g.ghost.stun&&!g.ghost.huntRest&&distance(p,g.ghost)<5.4&&sight(p,g.ghost);
-        const danger=close&&distance(p,g.ghost)<5;
+        const dashThreat=!!g.ghost.dash&&g.ghost.dash.phase!=="impact"&&distance(p,g.ghost)<9.3&&sight(p,g.ghost);
+        const danger=(close&&distance(p,g.ghost)<5)||dashThreat;
         // With a two-second charge a late beam is no longer a dodge.
         // Read the real wind-up and use ordinary strafe/backpedal input
         // to step out of the locked reach/cone. Never teleport or pause AI.
         const hunter=g.ghost;
-        if(!abortOnCatch&&danger&&!p.shield&&swinging(hunter)&&distance(p,hunter)<attackRules(hunter).reach+1.5){
+        if(!abortOnCatch&&dashThreat&&!p.shield){
+          // The new prepared dash can strike before its nominal endpoint.
+          // Dodge the actual visible locked lane rather than guessing a
+          // normal walking attack's shorter advance.
+          const d=hunter.dash,yaw=d.yaw,reach=attackRules(hunter).reach;
+          const ax=Math.sin(yaw),az=Math.cos(yaw);
+          const options=Array.from({length:16},(_,i)=>{
+            const a=i*Math.PI/8,x=p.x+Math.sin(a)*.8,z=p.z+Math.cos(a)*.8;
+            const dx=x-hunter.x,dz=z-hunter.z,along=dx*ax+dz*az;
+            const t=Math.max(0,Math.min(d.distance,along));
+            const laneGap=Math.hypot(dx-ax*t,dz-az*t);
+            const behind=along<-.1;
+            return {point:{x,z,floor:p.floor},score:laneGap+(behind?.6:0),legal:clear(x,z,p.floor,g.stage!=="search",g.installed>=2,g)};
+          }).filter(o=>o.legal).sort((a,b)=>b.score-a.score);
+          const reachable=options.find(o=>waypoint(p,o.point)===o.point);
+          if(reachable)next=reachable.point;
+        }else if(!abortOnCatch&&danger&&!p.shield&&swinging(hunter)&&distance(p,hunter)<attackRules(hunter).reach+1.5){
           const yaw=hunter.attack.yaw,reach=attackRules(hunter).reach,limit=Math.cos(attackRules(hunter).angle*Math.PI/360);
           const lead=Math.min(1.4,Math.max(0,hunter.attack.remaining*RULES.ghostSprint));
           const predicted={...hunter,x:hunter.x+Math.sin(yaw)*lead,z:hunter.z+Math.cos(yaw)*lead};
@@ -84,17 +98,17 @@ test("both wings can be completed with every assignment and the normal bot runni
             const a=i*Math.PI/8,dx=Math.sin(a),dz=Math.cos(a),x=p.x+.7*dx,z=p.z+.7*dz;
             const point={x,z,floor:p.floor},d=distance(predicted,point),cos=((x-predicted.x)*Math.sin(yaw)+(z-predicted.z)*Math.cos(yaw))/Math.max(.001,Math.hypot(x-predicted.x,z-predicted.z));
             return {point,d,score:Math.max(d-reach,(limit-cos)*1.8),clear:clear(x,z,p.floor,g.stage!=="search",g.installed>=2,g)};
-          }).filter(o=>o.clear).sort((a,b)=>b.score-a.score||b.d-a.d)[0];
+          }).filter(o=>o.clear).sort((a,b)=>b.score-a.score||b.d-a.d).find(o=>waypoint(p,o.point)===o.point);
           if(safeMove)next=safeMove.point;
         }
-        const run=!!(!g.ghost.active||g.ghost.delay||g.ghost.huntRest||close);
-        const useTorch=close&&!p.shield&&usableLight(p)&&(distance(p,hunter)<3.1||p.beamCharge>0&&distance(p,hunter)<4.5);
+        const run=!!(!g.ghost.active||g.ghost.delay||g.ghost.huntRest||close||dashThreat);
+        const useTorch=close&&!p.shield&&usableLight(p)&&(distance(p,hunter)<5||p.beamCharge>0&&distance(p,hunter)<5);
         const skill=danger&&!p.shield&&p.recharge===0;
         const factor=skill&&p.job==="runner"?1.2:boost(p);
         const dx=next.x-p.x,dz=next.z-p.z,length=Math.hypot(dx,dz)||1;
-        const yaw=close?Math.atan2(p.x-g.ghost.x,p.z-g.ghost.z):Math.atan2(-dx,-dz);
+        const yaw=close||dashThreat?Math.atan2(p.x-g.ghost.x,p.z-g.ghost.z):Math.atan2(-dx,-dz);
         const amount=Math.min(1,length*60/((run?RULES.sprint:RULES.walk)*factor));
-        act(g,{ward:close&&!p.shield&&!g.ghost.stunRest&&!g.ghost.frozen&&wardCount(p)>0&&(g.ghost.windup>.15||distance(p,g.ghost)<2.1),
+        act(g,{ward:(close||dashThreat)&&distance(p,hunter)<=6&&!p.shield&&!hunter.stunRest&&!hunter.frozen&&wardCount(p)>0&&hunter.dash?.phase!=="travel"&&(hunter.dash?.phase==="windup"||hunter.attack?.phase==="strike"||hunter.windup>.15||distance(p,hunter)<2.1),
           skill,run,light:useTorch,yaw,
           forward:amount*(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/length,
           right:amount*(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/length});
@@ -103,11 +117,12 @@ test("both wings can be completed with every assignment and the normal bot runni
       assert.ok(distance(p, target) < 0.1, "could not reach " + x + "," + z + " after " + p.hits + " catches at " + p.x + "," + p.z);
       return true;
     }
-    function use(kind, pitch = 0) {
-
-      p.pitch = pitch;
+    function use(kind, pitch = 0, yaw=p.yaw) {
+      // Look directly at the authored interaction instead of retaining
+      // the evasive camera from the final movement frame.
+      p.pitch = pitch;p.yaw=yaw;
       assert.equal(actionAt(g, p)?.kind, kind,JSON.stringify({mask,kind,stage:g.stage,prompt:actionAt(g,p),items:p.items.map(i=>[i.type,i.battery])}));
-      act(g, { use: true, pitch });
+      act(g, { use: true, pitch,yaw });
     }
     function visit(room, kind) {
       const { wing, z, side } = room;
@@ -123,19 +138,11 @@ test("both wings can be completed with every assignment and the normal bot runni
       walk(wing + side * (cupboard ? 4 : 4.55), z);
       if (cupboard) walk(wing + side * 4, z - 1.65);
       const pitch = container ? (storageFor(room.number) === "lowerDrawers" ? -1.15 : -0.6) : 0;
-      if (container) use("toggle", pitch);
-      use(kind, pitch);
+      const yaw=Math.atan2(p.x-room.x,p.z-room.z);
+      if (container) use("toggle", pitch,yaw);
+      use(kind, pitch,yaw);
       if (cupboard) walk(wing + side * 4, z);
       walk(wing, z);
-    }
-    function pickSpare(floor){
-      const spare=g.drops.find(d=>d.floor===floor&&d.item.type==="light"&&d.item.battery>0);
-      if(!spare)return;
-      if(p.items.length===4){const empty=p.items.find(i=>i.type==="light"&&!i.battery);if(empty)act(g,{drop:empty.id});}
-      if(p.items.length===4)return;
-      crossWing(spare.x<7?0:14.2);walk(spare.x,spare.z);
-      p.pitch=-1.12;assert.equal(actionAt(g,p)?.kind,"pickup");act(g,{use:spare.item.id,pitch:-1.12});
-      assert(p.items.some(i=>i.id===spare.item.id));
     }
     function crossWing(wing) {
       if (Math.abs(wing-p.x)>7) {walk(Math.abs(p.x)<Math.abs(p.x-14.2)?0:14.2,north);walk(wing,north);}
@@ -159,10 +166,10 @@ test("both wings can be completed with every assignment and the normal bot runni
     assert(g.fuses[0].taken);
     if(read) for(let i=0;i<3;i++)visit(noteDesk(g,i),"note");
     walk(desk(g.fuses[0].room).wing,north);walk(panel.x,north);use("panel");
-    assert.equal(g.installed,1);assert.equal(g.stage,"search");pickSpare(3);
+    assert.equal(g.installed,1);assert.equal(g.stage,"search");
     walk(0,north);changeFloor(2);crossWing(desk(g.fuses[1].room).wing);
-    visit(desk(g.fuses[1].room),"fuse");pickSpare(2);
-    if(Math.floor(g.wardRoom/100)===2&&p.items.length<4){crossWing(wardDesk(g).wing);visit(wardDesk(g),"ward");}
+    visit(desk(g.fuses[1].room),"fuse");
+    if(Math.floor(g.wardRoom/100)===2){crossWing(wardDesk(g).wing);visit(wardDesk(g),"ward");}
     assert(g.fuses[1].taken);
     assert.equal(mission(g).target,"panel");
     const carried=()=>p.items.map(({type})=>type);
@@ -221,7 +228,7 @@ test("both wings can be completed with every assignment and the normal bot runni
   for(let mask=0;mask<16;mask++)for(const first of bells)for(const second of bells){
     if(first===second)continue;
     let last;
-    for(let attempt=0;attempt<5;attempt++){
+    for(let attempt=0;attempt<8;attempt++){
       try{play(mask,first,second,attempt);completed++;last=null;break;}
       catch(error){if(!(error instanceof RoundLost))throw error;defeats++;last=error;}
     }

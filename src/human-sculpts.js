@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  novice:{w:.91,d:.96,jaw:.83,chin:.86,cheek:1.07,nose:.89,brow:.72,mouth:.93,age:0,iris:0x38271d},
   runner:{w:.91,d:.97,jaw:.90,chin:.91,cheek:1.04,nose:1.0,brow:.88,mouth:.96,age:0,iris:0x493525},
   medic:{w:.88,d:.94,jaw:.83,chin:.89,cheek:.96,nose:.89,brow:.76,mouth:.92,age:.03,iris:0x49352b},
   blind:{w:.96,d:1.02,jaw:.90,chin:1.0,cheek:1.17,nose:1.15,brow:1.2,mouth:.94,age:.95,iris:0x4e4237},
@@ -143,7 +144,7 @@ function facialFeatures(b,p,job){
     const x=v*mw,y=center+arch*(1-Math.abs(v))+(i===0||i===6?.0015:0);
     return [x,y,zAt(x,y)+.0034];
   });
-  const lipTone=job==="medic"?0xb77e72:job==="runner"?0xa46d60:job==="blind"?0x9b6b5d:0x976453;
+  const lipTone=job==="novice"?0xa47560:job==="medic"?0xb77e72:job==="runner"?0xa46d60:job==="blind"?0x9b6b5d:0x976453;
   b.tube(lip(.065,.0016),.0029,.0015,tintColor(lipTone,.83));
   b.tube(lip(.060,-.0018),.0038,.0015,lipTone);
   b.tube(lip(.063,.0004),.0014,.0008,tintColor(skin,.48));
@@ -239,7 +240,7 @@ function hairSculpt(b,p,job,s,zAt){
 export function sculptFace(head,mats,p,job,c,helpers){
   const {modelPart,pivot}=helpers,b=modelPart(head,mats);
   const {s,zAt}=facialFeatures(b,p,job);
-  hairSculpt(b,p,job,s,zAt);
+  if(job!=="novice")hairSculpt(b,p,job,s,zAt);
   b.finish();
   const hairTail=pivot(head,"hair",0,.196,-.119);
   if(job==="runner"){
@@ -262,7 +263,7 @@ export function sculptHand(wrist,mats,skin,s,scale,job,helpers){
   sculpt(b,[
     [-.074*w,.030*w,.019*w,.007*w],[-.059*w,.036*w,.022*w,.004*w],
     [-.040*w,.033*w,.022*w,.003*w],[-.016*w,.023*w,.019*w],
-    [.012*w,.022*w,.018*w]
+    [.012*w,.022*w,.018*w],[.024*w,.020*w,.018*w]
   ],skin,{steps:20,shade:(x,y,z)=>.92+.095*Math.cos(18*x+y*40)+.025*Math.sin(93*x-y*82)});
   // Palm pads and a slender tendon line near the wrist, with a hint of
   // skin creases (much less bulky than detached spherical joints).
@@ -277,26 +278,15 @@ export function sculptHand(wrist,mats,skin,s,scale,job,helpers){
     const a=.0087*w,r=a*(inner===3?.85:1);
     // Curved distal phalanges already close slightly toward palm. Three
     // individual joint planes make finger lengths visible in close views.
-    const caneGrip=job==="blind"&&s<0;
-    const q=.77,pre=(x,y,z)=>[x,Math.cos(q)*y-Math.sin(q)*z,Math.sin(q)*y+Math.cos(q)*z];
-    // The cane user's index runs naturally along the handle to sense
-    // terrain while the remaining three fingers curl around the shaft.
-    // This is pre-shaped for the existing .77 radian grip pose.
-    const pts=caneGrip ? (inner===0?
-      [[x,0,0],pre(-.018*w,-.016*w,.015*w),pre(-.017*w,-.035*w,.023*w),pre(-.013*w,-.050*w,.024*w)]:
-      [[x,0,0],pre(x,-.017*w,.018*w),pre(x*.9-.004*w,-(.025+inner*.004)*w,.034*w),
-        pre(x*.48-.002*w,-(.020+inner*.006)*w,.042*w)]):
-      [[x,0,0],[x*1.035,-len*.39,.0018*w],[x*1.01,-len*.74,.0068*w],[x*.97,-len,.011*w]];
+    const pts=[[x,0,0],[x*1.035,-len*.39,.0018*w],[x*1.01,-len*.74,.0068*w],[x*.97,-len,.011*w]];
     f.tube(pts,r,r*.60,skin);
-    f.part(new T.SphereGeometry(1,9,6).scale(r*.91,r*.95,r*.86),...pts[1],skin);
-    if(!caneGrip)f.part(new T.SphereGeometry(1,10,7).scale(.0044*w,.0090*w,.0019*w),x*.97,-len*.88,.0041*w,nail,0,0,-.13);
+    f.part(new T.SphereGeometry(1,7,5).scale(r*.91,r*.95,r*.86),...pts[1],skin);
+    f.part(new T.SphereGeometry(1,7,5).scale(.0044*w,.0090*w,.0019*w),x*.97,-len*.88,.0041*w,nail,0,0,-.13);
   }
   f.finish();
   const thumb=pivot(wrist,"thumb",s*.027*w,-.025*w,.010*w),t=modelPart(thumb,mats);
-  const caneGrip=job==="blind"&&s<0;
-  t.tube(caneGrip?[[0,0,0],[-.009*w,-.015*w,.011*w],[.002*w,-.029*w,.023*w],[.013*w,-.036*w,.022*w]]:
-    [[0,0,0],[s*.013*w,-.016*w,.008*w],[s*.010*w,-.034*w,.017*w]],.012*w,.0072*w,skin);
-  t.part(new T.SphereGeometry(1,10,7).scale(.0054*w,.009*w,.0018*w),caneGrip?.005*w:s*.009*w,-.029*w,caneGrip?.019*w:.012*w,nail,0,s*.16,-s*.27);
+  t.tube([[0,0,0],[s*.013*w,-.016*w,.008*w],[s*.010*w,-.034*w,.017*w]],.012*w,.0072*w,skin);
+  t.part(new T.SphereGeometry(1,7,5).scale(.0054*w,.009*w,.0018*w),s*.009*w,-.029*w,.012*w,nail,0,s*.16,-s*.27);
   t.finish();
   return {fingers,thumb};
 }

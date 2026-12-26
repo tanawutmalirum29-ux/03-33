@@ -20,13 +20,13 @@ function world(perk="listen",type="warden"){
 }
 const tick=(g,player={},ghost={},dt=.025)=>step(g,{0:{...idle,...player},2:{...idle,yaw:Math.PI,...ghost}},dt);
 function pulse(g,dt=.6){tickTeam(g,dt);return tickListen(g,dt);}
-test("all ghosts can choose Listen, Machine, Fear; listens burn a charge and cooldown, no move/strike/skill while listening",()=>{
+test("all ghosts can choose Listen and Fear; listens burn a charge and cooldown, no move/strike/skill while listening",()=>{
  for(const type of ["warden","doll","blackout"]){
   const g=world("listen",type),h=g.ghost;assert(PERKS.listen.active);assert.equal(remainingListens(h),3);
   assert(perkReady(h));tick(g,{}, {perk:true,forward:1,right:1,run:true,attack:true,skill:true});
   assert(listening(h));assert.equal(remainingListens(h),2);assert.equal(h.perkRecharge,LISTEN.cooldown);
   assert.equal(h.x,0);assert.equal(h.z,-9);assert(!h.attack&&!h.dash&&!h.power);assert(!attackReady(h));
-  tick(g,{}, {perk:true,forward:1,attack:true,skill:true,yaw:1});
+  tick(g,{}, {forward:1,attack:true,skill:true,yaw:1});
   assert.equal(h.x,0);assert.equal(h.z,-9);assert.equal(h.yaw,1+Math.PI);assert(!h.attack&&!h.dash&&!h.power);assert.equal(remainingListens(h),2);
   assert(!perkReady(h));
  }
@@ -73,12 +73,12 @@ test("AI Listen uses an actual prior noise, not a visible actor or invented loca
  assert(!botWantsListen(h,false));assert(emitNoise(g,p,"run"));assert(botWantsListen(h,false));assert(!botWantsListen(h,true));
  step(g,{0:idle},.025);assert(listening(h));assert.equal(remainingListens(h),2);
 });
-test("Machine increases an actual timed install and Mechanic partially counters, with no item consumed on interruption",()=>{
+test("Removed Machine and Mechanic IDs cannot alter actual timed installation or bypass interruption",()=>{
  const g=world("machine"),p=g.players[0];g.ghost.active=false;
  Object.assign(p,{x:panel.x,z:north,floor:3});addItem(g,"fuse",p);
- tick(g,{use:true});assert.equal(p.repair.total,2.5);assert.equal(g.installed,0);
+ tick(g,{use:true});assert.equal(p.repair.total,2);assert.equal(g.installed,0);
  tick(g,{forward:1});assert(!p.repair);assert(p.items.some(i=>i.type==="fuse"));
- Object.assign(p,{x:panel.x,z:north,floor:3});p.perk="mechanic";tick(g,{use:true});assert.equal(p.repair.total,2.5/1.2);
+ Object.assign(p,{x:panel.x,z:north,floor:3});p.perk="mechanic";tick(g,{use:true});assert.equal(p.repair.total,2);
  for(let i=0;i<85;i++)tick(g);assert.equal(g.installed,1);assert(!p.items.some(i=>i.type==="fuse"));
 });
 test("Fear scent is host-derived from continuous darkness, limited and directional, not affected by cosmetic Composure",()=>{
@@ -89,4 +89,38 @@ test("Fear scent is host-derived from continuous darkness, limited and direction
  const s=stateFor(g,2);assert(s.ghost.noises.every(n=>!Object.hasOwn(n,"x")&&!Object.hasOwn(n,"z")));
  const prior=h.noiseSeq;p.light=true;for(let i=0;i<200;i++){tickFearAwareness(g,.1);ageNoise(h,.1);}
  assert.equal(h.noiseSeq,prior);p.light=false;p.hidden=301;for(let i=0;i<260;i++)tickFearAwareness(g,.1);assert.equal(h.noiseSeq,prior);
+});
+
+test("listen runs exactly five seconds; last-charge cancel drops markers without refund or new activation",()=>{
+ const g=world(),h=g.ghost;assert.equal(LISTEN.duration,5);
+ h.listenUses=2;tick(g,{}, {perk:true});assert.equal(h.listenUses,3);
+ assert.equal(h.listenTime,4.975);
+ for(let i=0;i<198;i++)tick(g);
+ assert(Math.abs(h.listenTime-.025)<1e-9);
+ tick(g);assert(!listening(h));assert.equal(h.listenTime,0);
+ h.listenUses=2;h.perkRecharge=0;tick(g,{}, {perk:true});assert.equal(h.listenUses,3);
+ recordListenActivity(g,g.players[1],"voice");pulse(g,.6);assert(h.listenMarks.length);
+ const cooldown=h.perkRecharge,x=h.x,z=h.z;
+ const input={...idle,perk:true,attack:true,skill:true,forward:1};
+ step(g,{2:input},.025);
+ assert(!input.perk);assert(!listening(h));assert(!h.listenMarks.length);assert(!h.listenOrigin&&!h.listenLead);assert.equal(h.listenUses,3);
+ assert(Math.abs(h.perkRecharge-(cooldown-.025))<1e-9);
+ assert.equal(h.x,x);assert.equal(h.z,z);assert(!h.attack&&!h.dash);
+ tick(g,{}, {perk:true});assert.equal(h.listenUses,3);assert(!listening(h));
+});
+
+test("each V2 hunter cancels only their own authoritative session and codec removes private markers",async()=>{
+ const {HospitalFrameSender,HospitalFrameReceiver}=await import("../src/frame-codec.js");
+ const g=newGame([0,1,2,3],{dormV2:true,ghostSlot:2,ghostPerk:"listen",secondGhost:{slot:3,type:"blackout",perk:"listen"}});
+ for(const h of [g.ghost,g.partner])Object.assign(h,{active:true,wakeRemaining:0,delay:0,x:0,z:0,floor:1});
+ step(g,{2:{...idle,perk:true},3:{...idle,perk:true}},.025);assert(listening(g.ghost)&&listening(g.partner));
+ recordListenActivity(g,g.players[0],"voice");
+ for(let i=0;i<25;i++)step(g,{},.025);
+ const tx=new HospitalFrameSender(1),rx=new HospitalFrameReceiver(1);
+ const send=at=>{const message={type:"frame",game:stateFor(g,3)},data=tx.prepare(JSON.stringify(message),at);assert(data);tx.commit(data,at);const decoded=rx.receive(data.packet);if(decoded.ack)assert(tx.ack(decoded.ack,1));return decoded.message.game;};
+ const initial=send(0);assert(initial.ghost.listenTime>0);assert(initial.ghost.listenMarks.length>0);assert(!Object.hasOwn(initial.partner,"listenMarks"));
+ step(g,{3:{...idle,perk:true}},.025);
+ assert(listening(g.ghost));assert(!listening(g.partner));
+ const cancelled=send(125);assert.equal(cancelled.ghost.listenTime,0);assert.deepEqual(cancelled.ghost.listenMarks,[]);assert(!Object.hasOwn(cancelled.partner,"listenMarks"));
+ for(const h of [stateFor(g,0).ghost,stateFor(g,0).partner])assert(!Object.hasOwn(h,"listenTime")&&!Object.hasOwn(h,"listenMarks"));
 });

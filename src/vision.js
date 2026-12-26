@@ -1,3 +1,4 @@
+import { plans } from "./dorm-plan.js";
 import { hospitalPlans,elevation,grounds,outlines } from "./hospital-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
@@ -6,6 +7,14 @@ import * as T from "three";
 import { distance, together, walls, sight } from "./floor.js";
 import { ECHO, revealed, wave, blindClarity } from "./echo.js";
 
+function mapViewFar(parts){
+  const minX=Math.min(...parts.map(q=>q.x-q.w/2)),maxX=Math.max(...parts.map(q=>q.x+q.w/2));
+  const minZ=Math.min(...parts.map(q=>q.z-q.d/2)),maxZ=Math.max(...parts.map(q=>q.z+q.d/2));
+  return Math.max(52,Math.ceil(Math.hypot(maxX-minX,maxZ-minZ)+16));
+}
+const CLASSIC_VIEW_FAR=mapViewFar(walls);
+const V2_VIEW_FAR=mapViewFar(Object.values(plans).flatMap(p=>p.walls));
+
 // Clip planes must enclose the finite authored map plus its scenery; they
 // are not a gameplay sight radius. Preserve the original human/cane lens.
 const extent=(points)=>{
@@ -13,8 +22,7 @@ const extent=(points)=>{
   return Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs));
 };
 const hospitalFar=Math.ceil(extent([...grounds,...Object.values(outlines).flat()])+64);
-const dormFar=Math.max(52,Math.ceil(extent(walls.flatMap(w=>[[w.x-w.w/2,w.z-w.d/2],[w.x+w.w/2,w.z+w.d/2]]))+12));
-export const hunterRenderFar=game=>game?.hospital?hospitalFar:dormFar;
+export function hunterRenderFar(game){return game?.hospital?hospitalFar:game?.dorm?V2_VIEW_FAR:CLASSIC_VIEW_FAR;}
 
 // The projected edges stay behind the actor silhouettes, even through walls.
 export function createVision(scene, camera, u) {
@@ -22,7 +30,7 @@ export function createVision(scene, camera, u) {
   u.voiceFloors??={value:new T.Vector4()};
   u.time??={value:0};
   const group = new T.Group();
-  function outline(boxes){
+  function outlineGeometry(boxes){
   const points = [];
   for (const { x,z,w,d,cos=1,sin=0 } of boxes) {
     const corners = [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+cos*u-sin*v,z+sin*u+cos*v]);
@@ -36,7 +44,7 @@ export function createVision(scene, camera, u) {
   geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
   return geometry;
   }
-  const geometry=outline(walls),hospitalWires={};
+  const geometry=outlineGeometry(walls),dormWires={},hospitalWires={};
   const wire = new T.LineSegments(geometry, new T.ShaderMaterial({
     uniforms: { pulse: u.pulse, voicePulses:u.voicePulses, voiceFloors:u.voiceFloors, viewerFloor:{value:0}, time:u.time }, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: `varying vec2 at;
@@ -155,16 +163,16 @@ export function createVision(scene, camera, u) {
     const scan=!blind&&self?.type?listenPulse(self):null;
     const pulse = (blind && wave(self, self))||scan;
     scanRing.visible=!!scan&&scan.radius>.1;
-    if(scanRing.visible){scanRing.position.set(scan.x,(elevation(scan.floor)??(scan.floor===2?-3.8:0))+.06,scan.z);scanRing.scale.setScalar(scan.radius);}
+    if(scanRing.visible){scanRing.position.set(scan.x,(hospitalPlans[scan.floor]?elevation(scan.floor):(scan.floor-3)*3.8)+.06,scan.z);scanRing.scale.setScalar(scan.radius);}
     group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
-    if(group.visible)wire.geometry=hospitalPlans[self.floor]?(hospitalWires[self.floor]??=outline(hospitalPlans[self.floor].walls)):geometry;
-    wire.material.uniforms.viewerFloor.value=Number(self?.floor===2);
+    wire.geometry=hospitalPlans[self?.floor]?(hospitalWires[self.floor]??=outlineGeometry(hospitalPlans[self.floor].walls)):self?.v2?(dormWires[self.floor]??=outlineGeometry(plans[self.floor].walls)):geometry;
+    wire.material.uniforms.viewerFloor.value=(self?.v2||hospitalPlans[self?.floor])?self.floor:Number(self?.floor===2);
     for(let i=0;i<4;i++){
       const v=blind?voices[i]:null;
       u.voicePulses.value[i].set(v?.x||0,v?.z||0,v?.radius||0,v?.strength||0);
-      u.voiceFloors.value.setComponent(i,Number(v?.floor===2));
+      u.voiceFloors.value.setComponent(i,(self?.v2||hospitalPlans[self?.floor])?(v?.floor||0):Number(v?.floor===2));
     }
-    group.position.y = elevation(self?.floor)??(self?.floor === 2 ? -3.8 : 0);
+    group.position.y = hospitalPlans[self?.floor]?elevation(self.floor):((self?.floor||3)-3)*3.8;
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
     cane.visible = blind && !third && !self.hidden && self.camera == null;

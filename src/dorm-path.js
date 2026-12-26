@@ -1,0 +1,166 @@
+import { flights, levels, plans, run, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
+
+export const sealed = (game,d) => d.number===312 && !game?.dorm?.done.includes("unlock");
+export const slab = d => ({x:d.x+d.side*.67,z:d.z-.59,w:1.26,d:.11,floor:d.floor});
+const contains = (b,x,z,r) => Math.abs(b.x-x)<b.w/2+r && Math.abs(b.z-z)<b.d/2+r;
+const solid = {},opaque = {};
+for(const f of levels){
+  const {props,walls}=plans[f];
+  solid[f]=[...walls,...props.filter(p=>!p.walkable)];
+  opaque[f]=[...walls.filter(w=>w.kind!=="rail"),
+    ...props.filter(b=>["fridge","mail","vending","pillar","closet","files","tank","shelf","booth","bunk","car","washer"].includes(b.kind))];
+}
+export function intersects(a,b,box,r=0){
+  const dx=b.x-a.x||1e-9,dz=b.z-a.z||1e-9;
+  const x1=(box.x-box.w/2-r-a.x)/dx,x2=(box.x+box.w/2+r-a.x)/dx;
+  const z1=(box.z-box.d/2-r-a.z)/dz,z2=(box.z+box.d/2+r-a.z)/dz;
+  return Math.max(0,Math.min(x1,x2),Math.min(z1,z2))<=Math.min(1,Math.max(x1,x2),Math.max(z1,z2));
+}
+const leaf = (game,d) => sealed(game,d)|| (d.number===303?game?.roomDoor:game?.roomDoors?.[d.number])?.closed ? d : slab(d);
+const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
+  Math.abs(x)<23&&Math.abs(z)<16&&(Math.abs(x)>6||Math.abs(z)>8)||x>=23&&x<27.8&&z>3.5&&z<15.5;
+export function dormClear(game,x,z,f,r=.23){
+  if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)))return false;
+  if(f===1&&contains(cartPosition(game.dorm),x,z,r))return false;
+  const s=stairAt({x,z});
+  if(s&&(s.id==="C"&&!game.dorm.done.includes("fireKey") ||
+    (z>s.z-run/2 ? f===4 : f===1)))return false;
+  return !plans[f].doors.some(d=>contains(leaf(game,d),x,z,r));
+}
+export function dormSight(game,a,b){
+  if(!a||!b||![a.x,a.z,b.x,b.z].every(Number.isFinite))return false;
+  const f=a.floor??b.floor;
+  if(!plans[f])return false;
+  if(a.floor&&b.floor&&a.floor!==b.floor){
+    const s=stairAt(a);
+    if(!s||s!==stairAt(b)||Math.abs(a.floor-b.floor)!==1||Math.abs(a.z-b.z)>=3.6)return false;
+  }
+  if(curtains.some(c=>c.floor===f&&game?.dorm?.curtains?.includes(c.id)&&intersects(a,b,c)))return false;
+  return !opaque[f].some(w=>intersects(a,b,w))&&!plans[f].doors.some(d=>intersects(a,b,leaf(game,d)));
+}
+
+// Bake only the traversable half-metre cells once. Replacing each flight by
+// a weighted edge avoids four overlapping sets of nodes inside the shaft.
+const W=121,H=97,area=W*H;
+const cell=(x,z,f)=>Math.round(x*2)+60+(Math.round(z*2)+48)*W+(f-1)*area;
+const position=n=>({x:(n%W-60)/2,z:(Math.floor(n/W)%H-48)/2,floor:1+Math.floor(n/area),v2:true});
+const edges=new Map(), links=new Map();
+let open;
+function bake(){
+  open=new Uint8Array(area*4);
+  for(const f of levels){
+    for(let iz=-47;iz<48;iz++)for(let ix=-59;ix<60;ix++)
+      if(bounds(ix/2,iz/2,f))open[cell(ix/2,iz/2,f)]=1;
+    for(const b of [...solid[f],...(f===1?[{...cart,z:1.5,d:cart.d+3}]:[]),...plans[f].doors.map(slab),...flights.map(s=>({x:s.x,z:s.z-run/2,w:s.w,d:run-.5}))]){
+      const w=b.w/2+.24,d=b.d/2+.24;
+      for(let i=Math.ceil((b.x-w)*2);i<=(b.x+w)*2;i++)
+        for(let j=Math.ceil((b.z-d)*2);j<=(b.z+d)*2;j++)
+          if(Math.abs(i)<60&&Math.abs(j)<48)open[cell(i/2,j/2,f)]=0;
+    }
+    if(f===4)continue;
+    for(const s of flights){
+      const a=cell(s.x,s.z,f),b=cell(s.x,s.z-run,f+1);
+      links.set(a,{to:b,s});links.set(b,{to:a,s});
+    }
+  }
+  for(let n=0;n<open.length;n++)if(open[n]){
+    const steps=[];
+    for(const i of [-1,1,-W,W])if(open[n+i])steps.push(n+i);
+    edges.set(n,steps);
+  }
+}
+const cache=new WeakMap();
+const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const estimate=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z)+Math.abs(a.floor-b.floor)*2;
+const nearest=p=>{
+  const n=cell(p.x,p.z,p.floor);
+  if(open[n])return n;
+  let choice,dist=Infinity;
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+    const m=n+i+j*W;
+    if(!open[m])continue;
+    const q=position(m),d=length(p,q);
+    if(d<dist&&q.floor===p.floor&&!solid[p.floor].some(w=>intersects(p,q,w,.225))){choice=m;dist=d;}
+  }
+  return choice;
+};
+// A* frontier. Entries may become stale when a shorter turn is found.
+function push(heap,e){
+  let i=heap.length;
+  while(i>0&&heap[(i-1)>>1].score>e.score){
+    const parent=(i-1)>>1;heap[i]=heap[parent];i=parent;
+  }
+  heap[i]=e;
+}
+function pop(heap){
+  const result=heap[0],last=heap.pop();
+  if(heap.length){
+    let i=0;
+    while(i*2+1<heap.length){
+      let j=i*2+1;
+      if(heap[j+1]?.score<heap[j].score)j++;
+      if(last.score<=heap[j].score)break;
+      heap[i]=heap[j];i=j;
+    }
+    heap[i]=last;
+  }
+  return result;
+}
+export function dormRoute(game,from,to){
+  if(!open)bake();
+  const onFlight=stairAt(to);
+  const landing=onFlight?stairFoot(onFlight,to.floor,to.z>onFlight.z-run/2):to;
+  const start=nearest(from),end=nearest(landing);
+  if(start==null||end==null)return [];
+  const locked=!game.dorm.done.includes("unlock"), fire=game.dorm.done.includes("fireKey");
+  const gate312=plans[3].doors.find(d=>d.number===312);
+  const cost=new Map([[start,0]]),prev=new Map(),queue=[{n:start,score:0,g:0}];
+  while(queue.length){
+    const {n,g}=pop(queue);
+    if(n===end){
+      const path=[];
+      for(let at=end;at!=null;at=prev.get(at)){
+        const p=position(at),last=path.at(-1),before=path.at(-2);
+        if(before&&before.floor===p.floor&&last.floor===p.floor&&
+          (before.x===last.x&&p.x===last.x||before.z===last.z&&p.z===last.z))path.pop();
+        path.push(p);
+      }
+      return path.reverse();
+    }
+    if(cost.get(n)<g)continue;
+    const relax=(m,step)=>{
+      const next=g+step;
+      if((cost.get(m)??Infinity)<=next)return;
+      const p=position(m);
+      if(locked&&p.floor===gate312.floor&&contains(gate312,p.x,p.z,.24))return;
+      cost.set(m,next);prev.set(m,n);push(queue,{n:m,score:next+estimate(p,to),g:next});
+    };
+    for(const m of edges.get(n))relax(m,.5);
+    const link=links.get(n);
+    if(link&&(link.s.id!=="C"||fire))relax(link.to,run+2);
+  }
+  return [];
+}
+export function nextTurn(game,p,to){
+  const s=stairAt(p);
+  if(s){
+    if(stairAt(to)===s&&p.floor===to.floor&&Math.abs(p.z-to.z)<3.6)return to;
+    const lower=p.floor-Number(p.z<=s.z-run/2);
+    const up=to.floor>lower;
+    return stairFoot(s,lower+Number(up),!up);
+  }
+  if(to.floor===p.floor&&length(p,to)<.35)return to;
+  // Leave a landing on the same side of the shaft as a moving target.
+  const dest=stairAt(to);
+  if(dest&&p.floor===to.floor&&Math.abs(p.x-dest.x)<.5&&Math.abs(p.z-to.z)<4.2)return to;
+  let entry=cache.get(p);
+  if(!entry||length(entry.goal,to)>.85||entry.goal.floor!==to.floor||entry.num!==game.dorm.done.length||
+    length(entry.at,p)>.45||entry.stuck>12){
+    entry={path:dormRoute(game,p,to),goal:{...to},at:{x:p.x,z:p.z},num:game.dorm.done.length,stuck:0};
+    cache.set(p,entry);
+  }
+  entry.stuck=length(entry.at,p)<.002?entry.stuck+1:0;
+  entry.at={x:p.x,z:p.z};
+  while(entry.path.length&&entry.path[0].floor===p.floor&&length(p,entry.path[0])<.09)entry.path.shift();
+  return entry.path[0]??(to.floor===p.floor?to:null);
+}

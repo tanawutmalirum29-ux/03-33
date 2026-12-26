@@ -1,9 +1,9 @@
-import { capacity,HOSPITAL_PLAYERS } from "./room.js";
+import { V2_PLAYERS,liveMap } from "./room.js";
 import { FRAME_CODEC, FRAME_BASELINE_CODEC, encodeHospitalFrame, decodeHospitalFrame, HospitalFrameSender, HospitalFrameReceiver, isBaselineFrame, frameEpoch } from "./frame-codec.js";
 import { VoiceChat } from "./voice.js";
 import { LOBBY_GRACE_MS, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
 
-const guestSlots=Array.from({length:HOSPITAL_PLAYERS-1},(_,i)=>i+1);
+const guestSlots=Array.from({length:V2_PLAYERS-1},(_,i)=>i+1);
 const HEARTBEAT_MS=10_000, ACK_MS=6_000, CONNECT_MS=20_000;
 const ECONOMY_TARGET_BYTES_PER_SEC=75_000; // 600 Kbps payload; voice/RTC overhead separate
 const terminal={
@@ -24,7 +24,13 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function sanitizeRemoteInput(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw)||
     ![raw.yaw,raw.pitch,raw.forward,raw.right].every(Number.isFinite))return null;
+ const w=raw.work,g=w?.gesture;
+ const gestureOK=g===undefined||g&&typeof g==="object"&&!Array.isArray(g)&&Object.keys(g).every(k=>k==="kind"||k==="direction")&&
+   (["turn","lift"].includes(g.kind)?[1,-1].includes(g.direction):["dock","pump"].includes(g.kind)&&g.direction===undefined);
+ const work=w&&Number.isSafeInteger(w.session)&&w.session>=0&&Number.isSafeInteger(w.step)&&w.step>=0&&Number.isInteger(w.button)&&w.button>=-1&&w.button<=64&&gestureOK?
+  {session:w.session,step:w.step,button:w.button,...(g?{gesture:{kind:g.kind,...(g.direction==null?{}:{direction:g.direction})}}:{})}:null;
  return {
+  ...(work?{work}:{}),
   // Key and touch input can add to ±2. The engine normalizes total movement.
   yaw:raw.yaw%(Math.PI*2),pitch:clamp(raw.pitch,-1.24,1.24),
   forward:clamp(raw.forward,-2,2),right:clamp(raw.right,-2,2),
@@ -47,13 +53,13 @@ export function roomCode(){
 export class Lobby {
  constructor(host,code,events,resume={}){
   this.host=host;this.code=code;this.events=events;this.token=resume.token||lobbyToken();
-  this.limit=capacity(events);
-  this.economy=host&&events.map==="hospital"&&resume.economy===true;
+  this.applyLiveMap(events.map);
+  this.economy=host&&resume.economy!==false;
   this.frameBatchAt=null;this.frameBatchBytes=this.frameBytesEMA=0;
   this.peers=new Map();this.kicked=new Set();this.earlyIce=new Map();
   this.inGame=false;this.closed=false;this.hostAway=false;this.everReady=!!resume.confirmed;this.signalReady=false;
   this.startedAt=Date.now();this.retryDelay=500;this.status="connecting";this.signalChain=Promise.resolve();
-  if(host)for(const row of sanitizePeerSeats(resume.peers))this.reserve(row.id,row.slot);
+  if(host)for(const row of sanitizePeerSeats(resume.peers,this.limit))this.reserve(row.id,row.slot);
   this.voice=new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
   this.wake=()=>{if(!document.hidden)this.foreground();};
   this.save=()=>this.events.state?.(this);
@@ -71,19 +77,19 @@ export class Lobby {
  // The owner may reduce only outbound state snapshots. Inputs, host
  // physics, voice activity and reliable round/result messages are unchanged.
  setEconomy(enabled){
-  if(!this.host||this.closed||this.inGame||this.events.map!=="hospital")return false;
+  if(!this.host||this.closed)return false;
   this.economy=enabled===true;this.frameBatchAt=null;this.frameBatchBytes=this.frameBytesEMA=0;this.save();return true;
  }
  frameInterval(){
-  if(!this.host||!this.economy||this.events.map!=="hospital")return 50;
+  if(!this.host||!this.economy)return 50;
   const congested=this.connected().some(p=>!p.baselineCodec||p.channel.bufferedAmount>16000);
   // Aggregate per-recipient payload actually accepted on the preceding
   // snapshot ticks. Use a conservative moving estimate so a keyframe
   // spike doesn't permanently penalize responsive movement. Limit economy
-  // to roughly 6–10Hz in a sustained expensive/queued round; no bandwidth
+  // to roughly 4–10Hz in a sustained expensive/queued round; no bandwidth
   // promise for unsupported peers or voice. Inputs and physics are unchanged.
   const bytes=Math.max(this.frameBytesEMA||0,(this.frameBatchBytes||0)*.5);
-  const budgetInterval=clamp(Math.ceil(1000*bytes/ECONOMY_TARGET_BYTES_PER_SEC),100,175);
+  const budgetInterval=clamp(Math.ceil(1000*bytes/ECONOMY_TARGET_BYTES_PER_SEC),100,250);
   return congested?Math.max(150,budgetInterval):budgetInterval;
  }
  noteFrameBytes(now,bytes){
@@ -94,6 +100,9 @@ export class Lobby {
   }
   this.frameBatchBytes+=bytes;
  }
+ applyLiveMap(map){this.events.map=liveMap(map);this.events.dormV2=this.events.map==="dorm";this.limit=V2_PLAYERS;}
+ // V1 is no longer selectable over the live signaling protocol.
+ requestDormMode(){return false;}
  error(text){if(!this.closed)this.events.error(text);}
  updateStatus(){
   const old=this.status;
@@ -124,7 +133,7 @@ export class Lobby {
   const url=new URL("/signal/"+this.code,location.href);
   url.protocol=location.protocol==="https:"?"wss:":"ws:";
   if(this.host)url.searchParams.set("host","1");
-  if(this.host&&this.events.map==="hospital")url.searchParams.set("map","hospital");
+  if(this.host){url.searchParams.set("map",this.events.map);url.searchParams.set("mode","v2");}
   url.searchParams.set("token",this.token);
   if(this.everReady)url.searchParams.set("resume","1");
   let socket;try{socket=new WebSocket(url);}catch{this.scheduleReconnect();return;}
@@ -262,7 +271,7 @@ export class Lobby {
      if(this.host&&message?.type==="frame-codec"){
       if(peer.codecAdvertised)return;
       peer.codecAdvertised=true;
-      peer.frameCodec=this.events.map==="hospital"&&message.codec===FRAME_CODEC;
+      peer.frameCodec=message.codec===FRAME_CODEC;
       peer.baselineCodec=peer.frameCodec&&message.baseline===FRAME_BASELINE_CODEC;
      }else if(this.host&&message?.type==="frame-ack"){
       if(peer.baselineCodec&&message.epoch===peer.frameEpoch)peer.frameSender?.ack(message.seq,message.epoch);
@@ -284,7 +293,7 @@ export class Lobby {
   else pc.ondatachannel=e=>attach(e.channel);
   return peer;
  }
- async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason}){
+ async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason,dormV2,ok,map}){
   if(this.inGame||this.closed||this.kicked.has(from))return;
   if(type==="terminal"){
    if(reason==="started"&&this.connected().length){
@@ -292,7 +301,9 @@ export class Lobby {
    }
    return this.error(terminal[reason]||"ห้องถูกปิดแล้ว");
   }
+  if(type==="mode")return;
   if(type==="ready"){
+   this.applyLiveMap(map??this.events.map);
    this.everReady=true;this.signalReady=true;this.retryDelay=500;this.reconnectSince=0;
    if(this.host&&Array.isArray(members)){
     const live=members.filter(validPeerId);
@@ -354,12 +365,12 @@ export class Lobby {
    if(slot!==undefined&&slot!==p.slot)continue;
    if(p.channel.bufferedAmount>=32768&&["frame","voice-activity"].includes(msg.type))continue;
    if(this.host&&msg.type==="begin"){p.frameEpoch=frameEpoch(msg.round);p.frameSender=null;}
-   if(this.host&&msg.type==="frame"&&msg.game?.map==="hospital"&&p.baselineCodec){
+   if(this.host&&msg.type==="frame"&&(!!msg.game?.dorm||msg.game?.map==="hospital")&&p.baselineCodec){
     p.frameSender??=new HospitalFrameSender(p.frameEpoch,Math.max(0,p.slot-1)*60);
     let out;try{out=p.frameSender.prepare(raw,now);}catch{}
     if(out)try{p.channel.send(out.packet);p.frameSender.commit(out,now);count(out.packet.byteLength);sent=true;continue;}catch{/* fall back to independent full frame */}
    }
-   if(this.host&&msg.type==="frame"&&msg.game?.map==="hospital"&&p.frameCodec){
+   if(this.host&&msg.type==="frame"&&(!!msg.game?.dorm||msg.game?.map==="hospital")&&p.frameCodec&&(msg.game?.map!=="hospital"||p.baselineCodec)){
     // Reuse compressed data only when the caller supplied the exact same
     // frame to multiple peers. stateFor() normally sends each private view
     // separately; no cross-recipient cache or dictionary is retained.

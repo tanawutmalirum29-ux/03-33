@@ -1,0 +1,46 @@
+launching
+viewport { width: 760, height: 428 }
+loaded navigation
+first scene loaded
+lobby ready
+filled 10 cards, start enabled
+BOUNDS { width: 760, height: 428 } {
+  vp: [ 760, 428 ],
+  room: [ 708, 708, 397, 397 ],
+  grid: [ 708, 708, 201 ],
+  button: [ 641.796875, 733.796875, 380.4375, 412.4375 ],
+  hit: true,
+  window: [ 760, 428 ]
+} []
+PASS bounds { width: 760, height: 428 }
+physical start click accepted true
+viewport { width: 390, height: 844 }
+loaded navigation
+first scene loaded
+lobby ready
+filled 10 cards, start enabled
+BOUNDS { width: 390, height: 844 } {
+  vp: [ 390, 844 ],
+  room: [ 788, 788, 360, 360 ],
+  grid: [ 788, 788, 166 ],
+  button: [ 14.8125, 46.8125, 724.109375, 816.109375 ],
+  hit: true,
+  window: [ 390, 844 ]
+} []
+PASS bounds { width: 390, height: 844 }
+physical start click accepted true
+viewport { width: 1280, height: 720 }
+loaded navigation
+first scene loaded
+lobby ready
+filled 10 cards, start enabled
+BOUNDS { width: 1280, height: 720 } {
+  vp: [ 1280, 720 ],
+  room: [ 942, 942, 653, 653 ],
+  grid: [ 942, 942, 403 ],
+  button: [ 988.609375, 1111, 640.59375, 686.59375 ],
+  hit: true,
+  window: [ 1280, 720 ]
+} []
+PASS bounds { width: 1280, height: 720 }
+physical start click accepted true

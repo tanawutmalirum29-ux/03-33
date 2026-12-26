@@ -1,3 +1,5 @@
+import { heartbeatBpm, heartbeatCrossing, HEARTBEAT_SECOND_PHASE } from "./heartbeat.js";
+import { plans } from "./dorm-plan.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { distance, roomsOn } from "./floor.js";
 import { nearDoor, audibleDoors } from "./room-door.js";
@@ -6,21 +8,24 @@ import { questAudioBand, questAudioCue } from "./quest-motion.js";
 export { composeScore } from "./music-box.js";
 // Procedural audio and the original music-box score; no downloads.
 const scoreCache = new Map();
+const FOOTSTEP_PLAYBACK_GAIN=.5; // Other audible footsteps only; not world noise or detection.
+const SELF_FOOTSTEP_PLAYBACK_GAIN=FOOTSTEP_PLAYBACK_GAIN*.2; // Own walk/run another 80% quieter.
 
 // Capture only fields needed for local presentation. Never persist audio
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
 export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
+  const foes=ghost?[actor]:[game.ghost,game.partner].filter(Boolean);
   return {
     decoyImpact:!ghost&&game.decoyImpact&&distance(actor,game.decoyImpact)<9?game.decoyImpact.id:0,
-    roomLightMask:game.roomLights,nearbyLightBits:roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
-    nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:nearDoor(actor,9),
-    ghost, huntActive:!!game.ghost.active, huntWaiting:waitingToHunt(game.ghost), skill:actor.job || actor.type, power:actor.power||0,questWork:ghost?null:questAudioBand(actor.questPose),
-    heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
-    hits:ghost?game.ghost.catches||0:actor.hits||0,
+    roomLightMask:game.roomLights,nearbyLightBits:(game.hospital?[]:game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
+    nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
+    ghost, huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,questWork:ghost?null:questAudioBand(actor.questPose),
+    heard:ghost?(actor.heard?.ttl||0):0, stun:Math.max(0,...foes.map(g=>g.stun||0)),
+    hits:ghost?actor.catches||0:actor.hits||0,
     downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
     items:ghost?[]:(actor.items||[]).map(i=>({id:i.id,type:i.type})),
     drops:game.drops.map(d=>d.item.id), camera:ghost?null:actor.camera??null,
-    stage:game.stage, taken:game.fuses.filter(f=>f.taken).length,
+    dorm:!!game.dorm,stage:game.stage, taken:game.fuses.filter(f=>f.taken).length,
     installed:game.installed||0,sent:game.sent.filter(Boolean).length,
     found:game.found.filter(Boolean).length, water:game.water.filter(Boolean).length,
     rung:game.rung||0, mistakes:game.mistakes||0, notes:game.notes.filter(Boolean).length,clues:game.investigation?.records.length||0,
@@ -34,7 +39,7 @@ export function gameSoundCues(previous, next) {
   const cues=new Set(), add=cue=>cues.add(cue);
   if(previous.huntWaiting&&next.huntActive)add("wake");
   if(next.power>previous.power){
-    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
+    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
   if(next.stun>previous.stun)add("ward");
   const workCue=questAudioCue(previous.questWork,next.questWork);if(workCue)add(workCue);
@@ -56,12 +61,12 @@ export function gameSoundCues(previous, next) {
     add("panel");if(next.stage==="bells" && previous.stage==="search"){add("power");add("doorOpen");}
   }
   if(next.rung>previous.rung)add("bell");
-  if(next.mistakes>previous.mistakes){add("bell");add("wrong");}
+  if(!next.dorm&&next.mistakes>previous.mistakes){add("bell");add("wrong");}
   if(next.stage!==previous.stage){
     if(next.stage==="case")add("key");
     if(next.stage==="radio")add("case");
     if(next.stage==="evidence")add("radio");
-    if(next.stage==="exit")add("pump");
+    if(next.stage==="exit")add(next.dorm?"radio":"pump");
   }
   if(next.sent>previous.sent)add("fax");
   if(next.found>previous.found)add("pickup");
@@ -77,7 +82,7 @@ export function gameSoundCues(previous, next) {
       else add("pickup");
     }
     if(next.drops.some(id=>previous.items.some(i=>i.id===id) && !previous.drops.includes(id)))add("drop");
-    if(next.storageMoves!==previous.storageMoves){
+    if(next.storageMoves!==previous.storageMoves&&!next.dorm){
       const before=cues.size;
       function storage(old,newValue,kind){
         const changed=old^newValue;
@@ -114,12 +119,14 @@ function silentMediaUrl(win) {
 export function createAudioEngine({
   win = globalThis.window, doc = globalThis.document, now = () => globalThis.performance?.now() ?? Date.now(),
 } = {}) {
+  let dryWeather=false, thunderVoices=[];
   let ctx, noise, volume, musicBus, ambienceBus, effectsBus, scoreBuffer, music, wind, rain, enabled = true, activated = false;
   let musicLevel = .65, scoreOffset = 0, musicMode = "menu", lastMusicTarget = null;
   let speechUntil=-Infinity, speechDucked=false;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
-  const transients = new Set(), hospitalTransients = new Set();
+  const transients = new Set(),heartbeatVoices=new Set(),hospitalTransients=new Set();
+  let heartClock=null;
   const nav = win?.navigator;
   const ios = /iPad|iPhone|iPod/.test(nav?.userAgent || "") ||
     (/Mac/.test(nav?.platform || "") && nav?.maxTouchPoints > 1);
@@ -260,7 +267,7 @@ export function createAudioEngine({
   function track(voice) {
     transients.add(voice);
     voice.source.onended = () => {
-      transients.delete(voice);hospitalTransients.delete(voice);
+      transients.delete(voice);heartbeatVoices.delete(voice);hospitalTransients.delete(voice);
       voice.stopped = true;
       disconnect(voice);
     };
@@ -270,7 +277,7 @@ export function createAudioEngine({
   // effects already sounding; independent ambience remains uninterrupted.
   function silenceEffects() {
     for (const voice of transients) stopVoice(voice);
-    transients.clear();hospitalTransients.clear();
+    transients.clear();hospitalTransients.clear();heartbeatVoices.clear();heartClock=null;
   }
 
   // Presentation-only hospital cues are independently cancellable: leaving
@@ -424,7 +431,7 @@ export function createAudioEngine({
     // A JS frame, a resume promise, and a statechange may all complete in
     // the same turn. These checks guarantee exactly one source per ambience layer/score.
     if (!wind) wind = burst(180, 0, 0.045, { loop: true });
-    if (!rain) rain = burst(2250, 0, 0.075, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
+    if (!dryWeather && !rain) rain = burst(2250, 0, 0.075, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
     if (!music) startMusic();
     master(1);
     if(testPending){
@@ -657,12 +664,52 @@ export function createAudioEngine({
       if(at&&ctx.createPanner)positioned(gain,voice,at);
       else if(pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
       else gain.connect(effectsBus);
-      track(voice); source.start(start); source.stop(start+seconds);
-      return voice;
+      track(voice); source.start(start); source.stop(start+seconds);return voice;
     } catch {
       if(voice) transients.delete(voice);
       stopVoice(voice);
     }
+  }
+
+  // Original short "lub-dub" effect: low pitch drops and soft tissue
+  // transients, on the SFX bus, not music. No timers, media downloads or
+  // persistent synth nodes. Phase follows the host scalar, extrapolated
+  // between snapshots so slow economy updates still produce both beats.
+  function stopHeartbeat(){
+    for(const voice of heartbeatVoices){transients.delete(voice);stopVoice(voice);}
+    heartbeatVoices.clear();heartClock=null;
+  }
+  function heartbeatPulse(intensity,second){
+    if(!ready())return;
+    const gain=.018+.064*intensity;
+    const pulse=tone(second?74:98,second?42:48,second?.105:.145,gain*(second?.68:1),{attack:.008});
+    const texture=burst(second?165:125,second?.055:.085,gain*.19,{q:.8});
+    for(const voice of [pulse,texture])if(voice)heartbeatVoices.add(voice);
+  }
+  function setHeartbeat(value,phase){
+    const intensity=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
+    if(intensity<.025||!Number.isFinite(phase)||phase<0||phase>=1){stopHeartbeat();return null;}
+    const at=now();
+    let crossing=null;
+    if(!heartClock||at-heartClock.at>350||at<heartClock.at){
+      stopHeartbeat();heartClock={at,raw:phase,phase,lastPulse:-Infinity};
+    }else{
+      const previous=heartClock.phase,dt=Math.min(.1,Math.max(0,(at-heartClock.at)/1000));
+      let estimate=(previous+dt*heartbeatBpm(intensity)/60)%1;
+      if(phase!==heartClock.raw){
+        const error=((phase-estimate+1.5)%1)-.5;
+        // Small nudges correct drift; a large gap re-anchors without
+        // catching up missed pulses or sounding a stale packet twice.
+        if(Math.abs(error)>.32){estimate=phase;crossing=null;}
+        else{
+          estimate=(estimate+Math.max(-.055,Math.min(.055,error)) +1)%1;
+          crossing=heartbeatCrossing(previous,estimate);
+        }
+      }else crossing=heartbeatCrossing(previous,estimate);
+      heartClock={at,raw:phase,phase:estimate,lastPulse:heartClock.lastPulse};
+    }
+    if(crossing!==null&&at-heartClock.lastPulse>=55){heartClock.lastPulse=at;heartbeatPulse(intensity,crossing===HEARTBEAT_SECOND_PHASE);}
+    return {intensity,phase:heartClock.phase};
   }
 
   function sound(name) {
@@ -718,8 +765,8 @@ export function createAudioEngine({
       case "cameraChannel": grit(2100,.19,.20); tone(810,510,.12,.07);break;
       // Different step rhythm is controlled by ambience(). Different
       // footfalls use distinct impact and shoe scuff profiles too.
-      case "walkStep": near(270,.21,.54); grit(1260,.13,.18);break;
-      case "runStep": near(185,.23,.75); grit(1520,.17,.27); near(320,.075,.22,.055);break;
+      case "walkStep": near(270,.21,.54*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1260,.13,.18*SELF_FOOTSTEP_PLAYBACK_GAIN);break;
+      case "runStep": near(185,.23,.75*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1520,.17,.27*SELF_FOOTSTEP_PLAYBACK_GAIN); near(320,.075,.22*SELF_FOOTSTEP_PLAYBACK_GAIN,.055);break;
       case "wake": near(370,1.38,.76); tone(82,54,1.1,.15,{type:"triangle"});break;
       case "ward": near(1500,1.2,.53); tone(440,660,.7,.10); tone(560,770,.55,.07);break;
       case "skillRunner": near(190,.61,.47); tone(220,310,.31,.09,{type:"triangle"});break;
@@ -762,8 +809,10 @@ export function createAudioEngine({
     const grit=(hz,t,amp)=>burst(hz,t,v*amp,{pan,type:"bandpass",q:.8});
     const ring=(hz,t,amp)=>tone(hz,hz,t,v*amp,{pan,type:"triangle"});
     switch(kind){
-      case "walk":thump(300,.22,.62);grit(1250,.13,.22);break;
-      case "run":thump(190,.26,.82);grit(1500,.18,.33);break;
+      case "water":grit(3400,.18,.19);ring(720,.11,.055);ring(570,.15,.085);break;
+      case "bottle":ring(1630,.24,.19);ring(970,.42,.23);thump(420,.2,.18);break;
+      case "walk":thump(300,.22,.62*FOOTSTEP_PLAYBACK_GAIN);grit(1250,.13,.22*FOOTSTEP_PLAYBACK_GAIN);break;
+      case "run":thump(190,.26,.82*FOOTSTEP_PLAYBACK_GAIN);grit(1500,.18,.33*FOOTSTEP_PLAYBACK_GAIN);break;
       case "storage":thump(480,.35,.58);grit(1750,.32,.35);break;
       case "drop":thump(210,.28,.75);grit(940,.21,.3);break;
       case "pickup":grit(2100,.18,.35);break;
@@ -777,7 +826,7 @@ export function createAudioEngine({
   }
 
   function ghostStep(distance,gain=1) {
-    const level = Math.max(0, 1 - distance / 8)*gain;
+    const level = Math.max(0, 1 - distance / 8)*gain*FOOTSTEP_PLAYBACK_GAIN;
     burst(190, 0.45, 0.8 * level);
     burst(860, 0.14, 0.16 * level);
   }
@@ -789,7 +838,7 @@ export function createAudioEngine({
       requestResume(false, false);
       return;
     }
-    if (!wind || !rain || (!music && musicLevel>0)) syncGraph();
+    if (!wind || (!dryWeather&&!rain) || (!music && musicLevel>0)) syncGraph();
     // Weather stays subtle even near a ghost; danger cannot amplify hiss.
     // The shared score-relative bus owns the entire background noise level.
     safe(() => wind?.gain.gain.setTargetAtTime(0.045 + 0.010 * Math.sin(time / 1900), ctx.currentTime, 0.14));
@@ -803,13 +852,19 @@ export function createAudioEngine({
   // weatherAt() owns the flash and delayed thunder identity. Do not repeat
   // a thunder strike while the 1-second window remains active, nor queue it
   // if the player is muted, suspended, or away from this page.
+  function setWeatherDry(dry){
+    dry=!!dry;
+    if(dry===dryWeather)return;
+    dryWeather=dry;
+    if(dry){stopVoice(rain);rain=null;for(const voice of thunderVoices)stopVoice(voice);thunderVoices=[];}
+    else if(ready())syncGraph();
+  }
+
   function weather({ thunderId = -1 } = {}) {
     if (thunderId < 0 || thunderId === lastThunder) return;
     lastThunder = thunderId;
-    if (!ready()) return;
-    burst(105, 3.8, 0.78, { q: 1.4 });
-    burst(260, 2.9, 0.42);
-    burst(1100, 0.72, 0.20);
+    if (dryWeather||!ready()) return;
+    thunderVoices=[burst(105, 3.8, 0.78, { q: 1.4 }),burst(260, 2.9, 0.42),burst(1100, 0.72, 0.20)].filter(Boolean);
   }
 
   function caneSound() {
@@ -817,9 +872,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } = engine;
 export const setupAudioLifecycle = engine.install;

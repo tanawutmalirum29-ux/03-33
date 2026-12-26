@@ -1,7 +1,7 @@
-import { remainingListens, listening, startListen } from "./listen-perk.js";
+import { remainingListens, listening, startListen, cancelListen } from "./listen-perk.js";
 // Authoritative perk definitions shared by lobby, host simulation and HUD.
 export const PERKS=Object.freeze({
- lightborn:{name:"พลังจากแสง",detail:"เมื่อระบบไฟของด่านทำงานครบ ลดเวลาสตั้น 20% (คูณกับสกิลติดตัว)"},
+ lightborn:{name:"พลังจากแสง",detail:"ลดเวลาสตั้น 10% ต่อระบบไฟหลักที่เปิดสำเร็จ สูงสุด 30% (คูณกับสกิลติดตัว)"},
  golden:{name:"ร่างทอง",detail:"ต้านสตั้นทุกชนิด 5 วิ ต้องกดก่อนถูกหยุด · คูลดาวน์ 45 วิ",active:true},
  bloodlust:{name:"กระหายการล่า",detail:"โจมตีพลาด ลดช่วงพักหลังโจมตี 25%"},
  silent:{name:"ฝีเท้าไร้เสียง",detail:"ระยะได้ยินฝีเท้าผีลดลง 50%"},
@@ -9,9 +9,8 @@ export const PERKS=Object.freeze({
  revenge:{name:"ความแค้น",detail:"หลังฟื้นจากสตั้น เดินเร็วขึ้น 15% นาน 3 วิ · พัก 20 วิ"},
  restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
- doom:{name:"เร่งอวสาน",detail:"เวลารอเพื่อนช่วยคนล้มลดจาก 12 เป็น 9 วิ"},
- listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 3.6 วิ สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
- machine:{name:"คำสาปเครื่องจักร",detail:"ซ่อมระบบไฟช้าลง 25% ไม่ล็อกภารกิจ · มือช่างแก้ทางบางส่วน"},
+ doom:{name:"เร่งอวสาน",detail:"ลดเวลารอเพื่อนช่วยคนล้ม 25%"},
+ listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
  fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนที่ความกลัวสูงในระยะ 9 ม. ผนังลดระยะ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type))&&(id!=="doom"||rescue));
@@ -20,10 +19,12 @@ export function resolvePerk(id,type,rescue,random=Math.random){
  return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";
 }
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
-export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
+export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
  (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash);
-export const machineMultiplier=g=>g?.perk==="machine"?1.25:1;
+// A second explicit tap is allowed during a listen even when the last charge is spent.
+export const perkActionReady=g=>listening(g)||perkReady(g);
 export function activatePerk(g,game){
+ if(listening(g)){cancelListen(g);return true;}
  if(!perkReady(g))return false;
  if(g.perk==="listen")return startListen(game);
  g.goldTime=5;g.perkRecharge=45;return true;
@@ -37,7 +38,21 @@ export function triggerRevenge(g){
 export const skillCooldown=(actor,base)=>base*(actor.perk==="restless"?.85:1);
 export const hearingMultiplier=g=>g?.perk==="hearing"?1.3:1;
 export const footstepMultiplier=g=>g?.perk==="silent"?.5:1;
-export const stunMultiplier=(g,fuses)=>(g.type==="doll"?.4:1)*(g.perk==="lightborn"&&fuses>=2?.8:1);
+// Count host-confirmed electrical objectives, not room switches or picked-up fuses.
+export function mainPowerCount(game){
+ if(game.hospital){
+   const log=game.hospital.log||[];
+   return Number(game.installed>=2)+Number(log.some(([c,i])=>c===4&&i===1))+Number(log.some(([c,i])=>c===7&&i===0));
+ }
+ if(game.dorm){
+   const zones=game.dorm.power&63;
+   let count=0;for(let i=0;i<6;i++)if(zones&(1<<i))count++;
+   return count;
+ }
+ return Number(game.installed>=2);
+}
+export const lightbornMultiplier=(g,game)=>g.perk==="lightborn"?1-.1*Math.min(3,mainPowerCount(game)):1;
+export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game);
 export function publicGhost(g){
  const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,...visible}=g;
  return {...visible,golden:goldProtected(g)};

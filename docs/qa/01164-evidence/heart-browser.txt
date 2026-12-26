@@ -1,0 +1,7 @@
+{"phase":0.032,"metres":2,"job":"runner","perspective":3,"strength":0.9446064139941692}
+{"phase":0.45,"metres":2,"job":"runner","perspective":3,"strength":0.9446064139941692}
+{"phase":0.032,"metres":10,"job":"runner","perspective":3,"strength":0.06938775510204082}
+{"phase":0.032,"metres":20,"job":"runner","perspective":3,"strength":0}
+{"phase":0.032,"metres":2,"job":"guard","perspective":3,"strength":0.9446064139941692}
+{"phase":0.032,"metres":2,"job":"runner","perspective":1,"strength":0.9446064139941692}
+RESULT 6 actual render fixtures passed, zero console errors
