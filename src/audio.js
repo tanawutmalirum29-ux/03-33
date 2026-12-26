@@ -37,7 +37,7 @@ export function gameSoundCues(previous, next) {
   const cues=new Set(), add=cue=>cues.add(cue);
   if(previous.huntWaiting&&next.huntActive)add("wake");
   if(next.power>previous.power){
-    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
+    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
   if(next.stun>previous.stun)add("ward");
   if(next.downed&&!previous.downed||next.hits>previous.hits&&!previous.downed)add("caught");

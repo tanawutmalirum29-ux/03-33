@@ -1,3 +1,4 @@
+import { noviceDress, noviceLeg, noviceSleeve } from "./survivors/novice.js";
 import { runnerHand } from "./survivors/runner-gear.js";
 import { guardHand } from "./survivors/guard-gear.js";
 import { layout } from "./survivors/layout.js";
@@ -20,7 +21,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="medic"&&options.archiveMother)Object.assign(p,{archiveMother:true,shirt:0x73928f,hair:0x201b20});
   if(job==="guard"&&options.archiveOwner)Object.assign(p,{archiveOwner:true,shirt:0x9b8261,hair:0x352b24,lower:0x37312c});
   const archive=p.archiveMother||p.archiveOwner;
-  const fabric=!archive&&materials[job];
+  const fabric=!archive&&job!=="novice"&&materials[job];
   const mats=fabric?{plain:fabric,neon:materials.neon,textured:true}:materials;
   p.atlas=layout(p);
   const root=new T.Group();
@@ -37,12 +38,12 @@ export function makeHuman(materials,job="runner",color,options={}){
   const spine=pivot(pelvis,"spine",0,(p.hip-p.waist)*k,0);
   const neck=pivot(spine,"neck",0,(p.waist-p.neck)*k,0);
   const head=pivot(neck,"head",0,(p.neck-p.chin)*k,.012);
-  const hem=job==="medic"||job==="blind"?pivot(pelvis,"coat-hem"):null;
+  const hem=job==="medic"||job==="blind"||job==="novice"?pivot(pelvis,"coat-hem"):null;
   const limbs=[];
   const r={root,job,p,hipY,pelvis,spine,neck,head,hem,limbs};
   root.userData.rig=r;
-  dress(r,mats);
-  if(archive){
+  if(job==="novice")noviceDress(r,mats);else dress(r,mats);
+  if(archive||job==="novice"){
     r.hair=sculptFace(head,mats,p,job,color,{modelPart,pivot});
   }else r.hair=survivorHead(head,mats,p);
   for(const side of [-1,1]){
@@ -56,9 +57,8 @@ export function makeHuman(materials,job="runner",color,options={}){
     const elbow=pivot(upper,"elbow"+suffix,0,-p.upperArm);
     const wrist=pivot(elbow,"wrist"+suffix,0,-p.foreArm);
     const l={side,thigh,knee,ankle,shoulder,upper,elbow,wrist};
-    leg(r,l,mats);
-    sleeve(r,l,mats);
-    const scale=job==="guard"?1.22:1.12;
+    if(job==="novice"){noviceLeg(r,l,mats);noviceSleeve(r,l,mats);}else{leg(r,l,mats);sleeve(r,l,mats);}
+    const scale=job==="novice"?.94:job==="guard"?1.22:1.12;
     const hand=job==="runner"?runnerHand(wrist,mats,p,side):
       job==="blind"?elderHand(wrist,mats,p.skin,side):
       job==="medic"&&!archive?medicHand(wrist,mats,p,side):

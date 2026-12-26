@@ -1,3 +1,4 @@
+import { initNovice, publicNoviceZones, noviceSlow, applyNoviceField, tickNoviceZones } from "./novice-field.js";
 import { tickHeartbeat } from "./heartbeat.js";
 import { tickBloodTrails,bloodMarksFor } from "./blood-trail.js";
 import { hunters,asHunter } from "./hunters.js";
@@ -105,6 +106,7 @@ export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSl
   for (const player of Object.values(players))
     for (const type of scenario.startingItems) type==="light"?issueInitialLight(game,player):addItem(game,type,player);
   if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
+  initNovice(game);
   initRoundOutcome(game,names);
   return game;
 }
@@ -152,7 +154,8 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function projectState(game,slot){
-  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,bloodMarks:cachedBloodMarks,...publicGame}=game;
+  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,...publicGame}=game;
+  if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
   if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
   // Anonymous physical traces are visible only through the actual
   // recipient's sight, even when the wounded owner is no longer visible.
@@ -200,7 +203,7 @@ function projectState(game,slot){
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
   const { yaw, forward, right, run } = input;
   const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run);
-  const amount = (pace * paceScale * dt) / Math.max(1, Math.hypot(forward, right));
+  const amount = (pace * paceScale * (player.type?noviceSlow(game,player):1) * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const targetZ = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   // A human-controlled ghost holds movement against the door to force it.
@@ -223,6 +226,7 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
     if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
     updateFloor(player);
   }
+  if(player.type)applyNoviceField(game,player);
 }
 
 // Physical beam aiming remains separate from the ghost-sight stun limit.
@@ -367,7 +371,8 @@ function haunt(game, inputs, dt) {
   if (!g.active) return;
   if(dashing(g)){
     cancelGhostInteraction(g);
-    tickDash(game,dt,()=>!!g.attack?.fromDash&&!!attackTarget(game,g.dash.yaw));
+    tickDash(game,dt,()=>!!g.attack?.fromDash&&!!attackTarget(game,g.dash.yaw),{scale:h=>noviceSlow(game,h),afterStep:h=>applyNoviceField(game,h)});
+    if(hunterDead(g))return;
     if(g.dash?.phase==="impact"){dashAttackMiss(g);return;}
     if(g.dash){
       if(g.attack?.fromDash)g.attack.remaining=g.dash.phase==="windup"?attackRules(g).windup*g.dash.remaining/DASH.windup:0;
@@ -435,6 +440,7 @@ function haunt(game, inputs, dt) {
     }
     if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),controlled?RULES.ghostSprint:ghostProfile(g).chase,false,ATTACK_WALK_FACTOR);
   }
+  if(hunterDead(g))return;
   const victim=tickAttack(game,dt);
   if(victim){applyHunterImpact(game,g,victim,dt,controlled);return;}
   if(heldSwing)return;
@@ -504,7 +510,7 @@ export function step(game, inputs, dt) {
   const dead=hunters(game).filter(hunterDead);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
@@ -671,6 +677,7 @@ export function step(game, inputs, dt) {
   else tickHaunts(game,elapsed);
   if(!game.result)tickBloodTrails(game,elapsed);
   tickHeartbeat(game,elapsed);
+  tickNoviceZones(game,elapsed);
   for(const g of waiting){
     g.wakeRemaining=Math.max(0,g.wakeRemaining-dt);
     if(g.wakeRemaining<=1e-9){g.wakeRemaining=0;g.active=true;}
@@ -680,6 +687,7 @@ export function step(game, inputs, dt) {
   for(const g of dead)tickHunterRespawn(game,g,dt);
 }
 function tickHunter(game,inputs,dt){
+  applyNoviceField(game,game.ghost);
   if(hunterDead(game.ghost)){
     const input=game.ghost.slot!=null&&inputs[game.ghost.slot];
     if(input)input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=input.decoy=false;
@@ -688,6 +696,7 @@ function tickHunter(game,inputs,dt){
   tickFearAwareness(game,dt);
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
+  if(hunterDead(game.ghost))return;
   // A private warning gives no position and cannot disclose a cloaked ghost.
   if(game.ghost.active&&!game.ghost.delay&&!isCloaked(game.ghost))
     for(const p of Object.values(game.players))

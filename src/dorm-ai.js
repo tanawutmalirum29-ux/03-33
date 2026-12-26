@@ -1,3 +1,4 @@
+import { noviceBotReady } from "./novice-field.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
 import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
@@ -345,7 +346,7 @@ export function dormSurvivor(game,p,dt){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
     if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
     if(canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};
-    if(p.job==="medic"&&!p.recharge)return {...idle,skill:true,yaw};
+    if(p.job==="medic"&&!p.recharge||noviceBotReady(game,p))return {...idle,skill:true,yaw};
     if(canStun&&usableLight(p)&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.

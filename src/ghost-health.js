@@ -31,7 +31,7 @@ function clearActiveHunterState(game,g){
 }
 
 export function damageHunter(game,g,amount){
-  if(!g?.active||hunterDead(g)||![.5,1].includes(amount)||game.result)return false;
+  if(!g?.active||hunterDead(g)||![.5,1,1.5].includes(amount)||game.result)return false;
   g.hearts=Math.max(0,(Number.isFinite(g.hearts)?g.hearts:HUNTER_HEARTS)-amount);
   if(g.hearts===0){
     g.deathSeq=(g.deathSeq||0)+1;
