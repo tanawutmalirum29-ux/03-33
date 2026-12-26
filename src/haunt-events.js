@@ -25,7 +25,7 @@ const eligible=(game,slot,p)=>!!p?.job&&!p.bot&&!p.eliminated&&!p.hidden&&p.came
   !(game.ghost?.windup>0&&String(game.ghost.victim)===String(slot));
 function threatNear(game,p){
  const g=game.ghost;
- return !!(g?.active&&!g.delay&&!g.stun&&distance(g,p)<4.5&&sight(g,p));
+ return !!(g?.active&&!g.delay&&!g.stun&&distance(g,p)<4.5&&sight(g,p,game));
 }
 function candidate(game,slot,p,id){
  if(p.floor!==MIMIC_CENTER.floor||Math.abs(p.x-MIMIC_CENTER.x)>1.45||!sight(p,MIMIC_CENTER))return null;

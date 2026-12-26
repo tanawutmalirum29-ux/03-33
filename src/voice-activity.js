@@ -20,7 +20,7 @@ export function voiceActivityFor(game, viewer, samples, slots) {
     const audible=level*gain;
     if(audible<.006)continue;
     if(listener===game.ghost&&!ghostCanSee(listener,source,game))continue;
-    if(listener.job!=="blind"&&listener!==game.ghost&&!sight(listener,source))continue;
+    if(listener.job!=="blind"&&listener!==game.ghost&&!sight(listener,source,game))continue;
     active.push({slot,level:Math.min(3,Math.max(1,Math.ceil(audible*24)))});
   }
   return active;

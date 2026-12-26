@@ -357,7 +357,7 @@ export function createScene(canvas) {
     vision.update(spectating ? null : self,echoes,third);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
-    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) && !dark(g,self) ? (spectating?.64:1) : 0;
+    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) && !dark(g,self,game) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const since = (time - view.effect?.at) / 1000;
@@ -426,10 +426,10 @@ export function createScene(canvas) {
       detailLevel(model,self&&g?distance(self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
-      const offset=victim && !victim.hidden && sight(g,victim) ?
+      const offset=victim && !victim.hidden && sight(g,victim,game) ?
         Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? -1.26 : 0;
       poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.37},dt,t);
-      if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g)))
+      if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
     for (let i=0;i<friends.length;i++) {
@@ -448,13 +448,13 @@ export function createScene(canvas) {
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = (ownThird?view.yaw:p.yaw) + PI;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!dark(g,p)&&!shadow;
-        const fear=g?.active&&!g.delay&&sight(p,g)?Math.max(0,1-distance(p,g)/6):0;
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!dark(g,p,game)&&!shadow;
+        const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear),dt,t);
         const voice=speaking.has(i)&&i!==me;
         const named=!hunting&&!blind&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
-        if(voice&&!named&&(echoSlots.has(i)||sight(self,p)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
+        if(voice&&!named&&(echoSlots.has(i)||sight(self,p,game)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
       }
     }
     // One local ephemeral actor; never add it to game.players, CCTV,

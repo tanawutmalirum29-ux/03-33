@@ -729,14 +729,14 @@ function toggle() {
   if (!carrying(player,"light")) {view.light=false;syncTorchButton($("torch"),player,false);return notice("ไม่มีไฟฉาย",1100);}
   if(!usableLight(player)){view.light=false;syncTorchButton($("torch"),player,false);return notice("แบตไฟฉายหมดแล้ว",1300);}
   view.light = !view.light;
-  syncTorchButton($("torch"),player,view.light,dark(game.ghost,player));
+  syncTorchButton($("torch"),player,view.light,dark(game.ghost,player,game));
   sound("switch");
   notice(view.light ? "เปิดไฟฉาย" : "ปิดไฟฉาย", 900);
 }
 function useWard() {
   if (spectating() || hiding()) return;
   const p = game.players[me];
-  if (canWard(p, game.ghost)) ward = belt.selectedWard(p)?.id ?? true;
+  if (canWard(p, game.ghost, game)) ward = belt.selectedWard(p)?.id ?? true;
   else notice(wardCount(p) ? "หันเล็งผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
 }
 function useItem() {
@@ -1070,7 +1070,7 @@ function refreshHUD() {
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : g.frozen ? beamStatus(game,self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
-    : dark(g,self) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
+    : dark(g,self,game) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
   if (hunting()) {
     $("use").hidden = true;
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
@@ -1107,9 +1107,9 @@ function refreshHUD() {
     view.light=false;
     if(hasLight){sound("switch");notice("แบตไฟฉายหมดแล้ว",1800);}
   }
-  const enabled=syncTorchButton(torch,p,view.light,dark(g,p));
+  const enabled=syncTorchButton(torch,p,view.light,dark(g,p,game));
   belt.show(p,enabled,action);
-  const danger = g.active && !status && !p.shield && sight(g, p);
+  const danger = g.active && !status && !p.shield && sight(g, p, game);
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = g.victim === String(me) ? "หนีเร็ว!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||

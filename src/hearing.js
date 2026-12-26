@@ -1,6 +1,5 @@
 import { huntPressure } from "./investigation.js";
 import { distance, sight } from "./floor.js";
-import { cctvDoor } from "./power.js";
 
 // All sensing originates in the host simulation. No live player position is
 // kept as a sound target: a cue is a short-lived point of impact.
@@ -21,18 +20,13 @@ export const HEARING = {
 const originalTtl={walk:1.65,run:2.1,storage:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2};
 const hearingScale={easy:.8,normal:1,hard:1.2};
 const memory={easy:1.8,normal:3.5,hard:5};
-function shutterBetween(game,a,b){
-  if(game?.installed>=2||a.floor!==2||b.floor!==2||(a.x-cctvDoor.x)*(b.x-cctvDoor.x)>=0)return false;
-  const t=(cctvDoor.x-a.x)/(b.x-a.x);
-  return Math.abs(a.z+t*(b.z-a.z)-cctvDoor.z)<cctvDoor.d/2;
-}
 export function ghostCanSee(g,p,game){
-  return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p)&&!shutterBetween(game,g,p);
+  return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
 }
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
   if(!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
-  const cover=sight(g,point)&&!shutterBetween(game,g,point);
+  const cover=sight(g,point,game);
   const range=profile.range*(g.slot===null?(hearingScale[g.difficulty]||1)*(1+huntPressure(game)):1)*(cover?1:.58);
   const d=distance(g,point);
   if(!Number.isFinite(d)||d>=range)return 0;

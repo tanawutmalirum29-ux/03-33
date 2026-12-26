@@ -29,7 +29,7 @@ export function createNameTags(scene,camera) {
   function hide(){for(const tag of [...tags.values(),...voices.values()])tag.sprite.visible=false;}
   function show(game,me,slot,obj,monitoring,speaking=false){
     const p=game?.players[slot],viewer=game?.players[me];
-    if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&sight(viewer,p),monitoring))return false;
+    if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&sight(viewer,p,game),monitoring))return false;
     let tag=tags.get(slot);
     if(!tag){
       const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;
