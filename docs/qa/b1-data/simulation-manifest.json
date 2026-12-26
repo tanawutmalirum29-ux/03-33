@@ -1,0 +1,17 @@
+{
+  "867c1d0": {
+    "sourceSha256": "a0f461d2f1a72264506da955b277f9357373e9f725042234a6d9077ea046ba2b",
+    "simulationBundleSha256": "7d3be1fa3173c318f273def7d2436bec5ad21510d719ca49a4e4e545a6d47419",
+    "inputs": 46
+  },
+  "candidate-50ms": {
+    "sourceSha256": "37065d93135b95bb71c4db0ab85301a9b2c90e6526d3e26aa1fe9be91e190e78",
+    "simulationBundleSha256": "08448fc6f87d213182999550ad9871e2f690d419cc5f03aef2c133bb62b2783b",
+    "inputs": 47
+  },
+  "652d44f": {
+    "sourceSha256": "cc99da9a2c969a18bdc9b1bdb9e1f47821ed2eaa06f46ac903f90eaaa119037b",
+    "simulationBundleSha256": "08448fc6f87d213182999550ad9871e2f690d419cc5f03aef2c133bb62b2783b",
+    "inputs": 47
+  }
+}
