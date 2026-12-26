@@ -1,3 +1,5 @@
+import { buildDormScene } from "./dorm-scene.js";
+import { cameras } from "./dorm-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -79,6 +81,7 @@ export function createScene(canvas) {
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
   const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  u.dorm={value:new T.Vector3()};
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
@@ -112,6 +115,8 @@ export function createScene(canvas) {
     return obj;
   }
 
+  const classic=new T.Group();scene.add(classic);
+  let dormScene;
   const shell = new T.Group();
   const architecture = builder(shell, materials);
   // Printed labels and room plates receive scene light; they do not emit it.
@@ -143,7 +148,7 @@ export function createScene(canvas) {
     const level = new T.Group();
     level.position.y = number === 2 ? -RISE : 0;
     level.add(number === 2 ? shell.clone() : shell);
-    scene.add(level);
+    classic.add(level);
     const sections = wings.map((wing) => {
       const group = new T.Group();
       group.position.x = wing;
@@ -173,10 +178,21 @@ export function createScene(canvas) {
   }
   mirror.part(new T.PlaneGeometry(mw,mh),mx-.024,my,mz,mirrorMaterial,0xffffff,-PI/2);
   mirror.finish();
-  const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
+  const security = buildSecurity(classic, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
-  const gates = buildStairwells(scene, build, sign, glow);
+  const gates = buildStairwells(classic, build, sign, glow);
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null) {
+    classic.visible=!game?.dorm;
+    if(game?.dorm){
+      dormScene??=buildDormScene(scene,build,materials,sign,glow);
+      dormScene.root.visible=true;
+      dormScene.update(game,self,t,hunting,shot);
+      u.dorm.value.set(1,game.dorm.power,Number(game.dorm.done.includes("unlock")));
+      drops(shot?null:game,self,t);
+      return;
+    }
+    u.dorm.value.set(0,0,0);
+    if(dormScene)dormScene.root.visible=false;
     const step = onStair(self), current = self?.floor || 3;
     const turn = step && depth(step,self) > 3.4;
     for (const [id, f] of floors) {
@@ -309,6 +325,7 @@ export function createScene(canvas) {
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
+    motes.visible=!game?.dorm;
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
@@ -326,6 +343,7 @@ export function createScene(canvas) {
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     if (shot) {
+      for(const mesh of decoyMeshes)mesh.visible=false;
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
       vision.update(null);
@@ -380,7 +398,7 @@ export function createScene(canvas) {
       motes.position.y=0;
       renderer.render(scene,camera);return true;
     }
-    const feed = !spectating && watching(player) && feeds[player.camera];
+    const feed = !spectating && watching(player) && (game.dorm?cameras:feeds)[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
@@ -416,7 +434,7 @@ export function createScene(canvas) {
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const mask=game?.roomLights||0;u.roomMask.value.set(mask&4095,(mask>>>12)&4095);
-    for(const [i,m] of decoyMeshes.entries()){const d=game?.decoys?.[i];m.visible=!!d&&d.end.floor===self?.floor&&!feed;if(m.visible){const p=decoyPosition(d);m.position.set(p.x,height(p)+p.y,p.z);m.rotation.z=d.landed?Math.PI/2:d.time*10;}}
+    for(const [i,m] of decoyMeshes.entries()){const d=game?.decoys?.[i];m.visible=!!d&&d.end.floor===self?.floor&&!feed;if(m.visible){const p=decoyPosition(d);m.position.set(p.x,height(game?.dorm?{...p,v2:true}:p)+p.y,p.z);m.rotation.z=d.landed?Math.PI/2:d.time*10;}}
     const since = (time - view.effect?.at) / 1000;
     if (game && since >= 0 && since < 2.1) {
       const strength = Math.sin(PI * since / 2.1);

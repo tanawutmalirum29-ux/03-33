@@ -1,3 +1,6 @@
+import { newDorm } from "./dorm-quests.js";
+import { tickDorm, tickWork } from "./dorm-play.js";
+import { dormHunt, dormSurvivor } from "./dorm-ai.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
@@ -26,7 +29,7 @@ import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { ATTACK_WALK_FACTOR, attackReady, attackRules, attackYaw, beginAttack, cancelAttack, extendHitRecovery, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
-import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, ghostProfile, teamHunt } from "./hunt-tuning.js";
+import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
 import { actionAt, interact, scenario, story } from "./story.js";
@@ -43,7 +46,7 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random } = {}) {
+export function newGame(slots = [0], { dormV2 = false, ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -76,7 +79,8 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
-  if(investigation){
+  if(dormV2)newDorm(game,spawnRandom);
+  else if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);game.roomDoors={};game.roomLights=0;game.decoys=[];
     if(archiveMode===true){game.archiveMode=true;game.archiveSeen=[false,false,false];}
     // Limited physical supplies at the two sides of the building, shared
@@ -89,7 +93,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   }
   for (const player of Object.values(players))
     for (const type of scenario.startingItems) addItem(game, type, player);
-  Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
+  if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
   return game;
 }
 
@@ -130,11 +134,20 @@ export function survivorRoster(game){
 }
 export function stateFor(game, slot) {
   const {roundPerkRoster,roundRoster,decoys,decoyImpact,...publicGame}=game;
-  const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{const {impactCue,...rest}=p;return [id,String(id)===String(slot)&&impactCue?{...rest,impactCue}:rest];}));
+  const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
+    const {impactCue,...rest}=p;
+    if(id!==String(slot)&&rest.work)rest.work={id:rest.work.id};
+    return [id,id===String(slot)&&impactCue?{...rest,impactCue}:rest];
+  }));
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
+  // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
+  if(game.dorm){
+    const {power,done,exit,curtains}=game.dorm;
+    publicGame.dorm={power,done,exit,curtains,spares:0};
+  }
   const noises=heardDirections(game.ghost);
   return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
@@ -156,9 +169,15 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
   const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   const powered = game.stage !== "search";
   if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x = x;
-  updateFloor(player);
-  if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
-  updateFloor(player);
+  if(game.dorm){
+    const next={x:player.x,z,floor:player.floor,v2:true};
+    updateFloor(next,player.z);
+    if(clear(next.x,z,next.floor,powered,true,game))Object.assign(player,next);
+  }else{
+    updateFloor(player);
+    if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
+    updateFloor(player);
+  }
 }
 
 // Physical beam aiming remains separate from the ghost-sight stun limit.
@@ -195,7 +214,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
-  delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
+  delete target.work;delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
@@ -213,7 +232,7 @@ function loseLife(game,target,at){
 function expireRescue(game,p){loseLife(game,p,p.downed?.at);}
 function injure(game,p){
  // The first clean hit consumes a heart here, without a respawn or fall.
- delete p.repair;delete p.guardDash;clearRescue(game,p);clearArchive(p);
+ delete p.work;delete p.repair;delete p.guardDash;clearRescue(game,p);clearArchive(p);
  p.lightEpoch=lightEpoch(p);p.hits++;p.lives=Math.max(1,p.lives-1);p.camera=null;
  p.injuryTime=RULES.injuryTime;p.shield=Math.max(p.shield||0,RULES.injuryTime);
  adrenalineImpact(p);animate(p,"injured");
@@ -277,7 +296,7 @@ function haunt(game, inputs, dt) {
     if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickAttack(game,dt);
-    if(!g.attack&&g.soloReturn){delete g.soloReturn;Object.assign(g,{x:0,z:-18.5,routeTo:null,trail:null,search:null,roam:null});}
+    if(!g.attack&&g.soloReturn){delete g.soloReturn;Object.assign(g,{...(game.dorm?{x:8,z:-9.8,floor:2}:{x:0,z:-18.5}),routeTo:null,trail:null,search:null,roam:null});}
     return;
   }
   // Listen starts only when free of beam/stun/attack and locks locomotion
@@ -361,13 +380,13 @@ function haunt(game, inputs, dt) {
     if(target.shield>0){adrenalineImpact(target);g.attack.outcome="blocked";return;}
     const finalHeart=(target.lives??RULES.lives)<=1;
     if(finalHeart&&surviveImpact(target)){g.attack.outcome="blocked";return;}
-    const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z};
+    const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
     if(finalHeart)target.impactCue={...at,seq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
     g.catches++;
     recordFearWitness(game,target);
     if(!finalHeart)injure(game,target);
     else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt&&beginDown(game,target,at)){
-      animate(target,"caught");
+      delete target.work;animate(target,"caught");
     }else{
       // If the last standing person is caught, all already downed people
       // lose one life together. Their capture penalties were paid earlier.
@@ -384,6 +403,7 @@ function haunt(game, inputs, dt) {
     if(recovering)g.rescueRecovery=true;else delete g.rescueRecovery;
     clearBeamCharge(game);
     Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: target.downed?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
+    if(game.dorm&&!recovering)Object.assign(g,{x:8,z:-9.8,floor:2});
     extendHitRecovery(g,g.delay);
     if(!controlled&&(game.investigation||!finalHeart))g.huntRest=ghostProfile(g).recover;
     // Solo already used a hunter reset after a life was lost. Keep that
@@ -406,7 +426,13 @@ function haunt(game, inputs, dt) {
       else if(g.type==="blackout"&&(nearby||(g.trail&&distance(g,g.trail)<7)))activate(game,g);
     }
     if(dashing(g))return;
-    pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
+    if(game.dorm){
+      const pace=soloCautious&&!g.beamResisting?.48:1;
+      const speed=botChaseSpeed(game)*pace;
+      const walk=dormHunt(game,team,dt,speed);
+      g.yaw=walk.yaw+Math.PI;
+      move(game,g,walk,dt,RULES.ghostSprint,false,speed/RULES.ghostSpeed);
+    }else pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
   }
 }
 
@@ -426,7 +452,7 @@ export function step(game, inputs, dt) {
   for (const [slot, player] of Object.entries(game.players)) {
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
     if (player.eliminated || player.downed) {
-      delete player.repair;
+      delete player.work;delete player.repair;
       const input = inputs[slot];
       // A downed survivor may crawl slowly on the current floor, never
       // use objects, sprint, hide or force a stair transition. Do not
@@ -458,7 +484,11 @@ export function step(game, inputs, dt) {
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
     tickPower(player, dt);
-    const input = player.bot ? survivorInput(game,slot,player,dt,RULES) : inputs[slot];
+    const input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    if(game.dorm){
+      tickWork(game,player,input,dt,slot);
+      if(game.result)return;
+    }
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
       delete player.repair;if(input)input.decoy=false;
@@ -578,7 +608,8 @@ export function step(game, inputs, dt) {
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
   if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
-  tickHaunts(game,elapsed);
+  if(game.dorm)tickDorm(game);
+  else tickHaunts(game,elapsed);
   if(waiting){
     game.ghost.wakeRemaining=Math.max(0,game.ghost.wakeRemaining-dt);
     if(game.ghost.wakeRemaining<=1e-9){game.ghost.wakeRemaining=0;game.ghost.active=true;}

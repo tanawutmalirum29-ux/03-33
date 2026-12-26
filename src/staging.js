@@ -255,7 +255,7 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
 
   function pose(frame, game, exposure) {
     const { action, lens, elapsed: t, progress: p, floor, lamp = 0 } = frame;
-    const base = floor === 2 ? -RISE : 0;
+    const base = (floor-3)*RISE;
     const [x,y,z,ax,ay,az,fov] = lens;
     camera.position.set(x,base+y,z);
     camera.lookAt(ax,base+ay,az);

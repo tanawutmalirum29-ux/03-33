@@ -4,9 +4,9 @@ import { sight } from "./floor.js";
 import { height, RISE } from "./stairs.js";
 export const IMPACT_SECONDS=.88;
 export function impactFrame(game,cue,seconds){
- if(!cue||seconds<0||seconds>=IMPACT_SECONDS||![2,3].includes(cue.floor))return null;
+ if(!cue||seconds<0||seconds>=IMPACT_SECONDS||!(game.dorm?[1,2,3,4]:[2,3]).includes(cue.floor))return null;
  if(![cue.x,cue.z,cue.gx,cue.gz,cue.gyaw].every(Number.isFinite))return null;
- const base=cue.floor===2?-RISE:0,y=height(cue)-base;
+ const base=(cue.floor-3)*RISE,y=height(cue)-base;
  let angle=Math.atan2(cue.gx-cue.x,cue.gz-cue.z);
  const range=Math.hypot(cue.gx-cue.x,cue.gz-cue.z);
  if(range<.05)angle=cue.gyaw+Math.PI;

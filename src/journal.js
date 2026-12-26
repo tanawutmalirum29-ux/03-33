@@ -1,3 +1,4 @@
+import { dormJournal, dormRadar } from "./dorm-ui.js";
 import { listenPulse } from "./listen-perk.js";
 import { bondTarget } from "./survivor-perks.js";
 import { archiveRecords, archiveEvidenceComplete } from "./archive.js";
@@ -24,6 +25,7 @@ const svg = (tag, attrs, text = "") => {
 };
 
 function drawPlan(floor) {
+  $("plan").setAttribute("viewBox","0 0 360 354");
   $("plan").replaceChildren();
   $("plan").setAttribute("aria-label", "แผนที่ชั้น " + floor);
   $("pauseTitle").textContent = "แผนที่ชั้น " + floor;
@@ -80,6 +82,11 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
 
   const ghost = game.ghost.slot === me;
   const p = ghost ? game.ghost : game.players[me];
+  $("floorTabs").hidden=!game.dorm;
+  if(game.dorm){
+    drawn=previous=null;
+    return dormJournal(game,p,yaw,opened,svg,entry,ghost?null:echoLocation(game,p));
+  }
   if (p.floor !== drawn) {
     drawn = p.floor;
     drawPlan(drawn);
@@ -189,6 +196,7 @@ export function radar(game, p, yaw) {
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
+  if(game.dorm)return dormRadar(c,game,p,yaw,pulse,signal);
   const target = signal;
   for (const floor of [3,2]) {
     c.save();

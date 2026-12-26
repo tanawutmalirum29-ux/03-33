@@ -1,3 +1,5 @@
+import { dormMission, tasks } from "./dorm-quests.js";
+import { dormAction, dormUse } from "./dorm-play.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
@@ -62,6 +64,7 @@ export function story() {
 }
 
 export function mission(game, actor) {
+  if(game.dorm)return dormMission(game,actor);
   // A dropped objective can be on the opposite floor, including when its
   // previous carrier left the room. Keep its location discoverable.
   const lost = game.drops.find((d) => !["light", "ward"].includes(d.item.type));
@@ -131,6 +134,8 @@ export function mission(game, actor) {
 }
 
 export function ending(game) {
+  if(game.dorm)return [game.notes.every(Boolean)?"แม่กลับมาแล้ว":"สองชื่อที่หายไป",
+    (game.dorm.exit?tasks[game.dorm.exit].record+" · ":"")+"พยาบาลส่งเทปและหลักฐานให้ตำรวจ ชื่อเมย์กับแม่กลับมาอยู่ในรายงาน"+(game.notes.every(Boolean)?" นาฬิกาเดินต่อที่ 03:34":" ยังมีบันทึกที่เล่าเรื่องนัดพบของทั้งคู่อยู่ในหอ")];
   return noteCount(game) === notes.length
     ? ["ปลายสายที่เงียบลง", "คุณนำบันทึกทั้งห้าหน้าออกมาได้ ชื่อของแม่กับเมย์กลับมาอยู่ในรายงาน นาฬิกาเดินต่อเป็นครั้งแรกในรอบสิบปี"]
     : ["สายที่ไม่ได้รับ", "คุณหนีออกมาได้ แต่พอถึงบ้าน โทรศัพท์ก็ดังขึ้นอีกครั้ง สายจากห้อง 312 ยังรอให้อ่านบันทึกของเมย์ครบทั้งห้าหน้า"];
@@ -140,7 +145,13 @@ export function ending(game) {
 export function actionAt(game, player) {
   if (player.eliminated||player.downed) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
-  if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
+  if (player.hidden) return { kind: "leave", text: game.dorm?"ออกจากที่ซ่อน":"ออกจากตู้" };
+  if(game.dorm){
+    const action=rescueAction(game,player)||roomLightAction(game,player)||dormAction(game,player)||roomDoorAction(game,player);
+    const drop=nearbyDrop(game,player);
+    if(drop&&!action)return full(player)?{kind:"locked",text:"ของเต็ม"}:{kind:"pickup",id:drop.item.id,text:"เก็บ"+itemTypes[drop.item.type].name};
+    return action;
+  }
   let action = rescueAction(game,player) || roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player);
   if(archiveRequired(game)&&action?.kind==="bell")action={kind:"locked",text:"ดูภาพย้อนหลังห้อง 210 ให้ครบก่อน"};
   if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))
@@ -159,6 +170,7 @@ export function actionAt(game, player) {
 export function actionButtonLabel(game, action, wardReady = false) {
   if (wardReady) return "ใช้ยันต์";
   if (!action) return "ใช้";
+  if(game.dorm&&action.verb)return action.verb;
   if(action.kind==="rescue")return "ช่วย";
   if(action.kind==="roomDoor"||action.kind==="roomLight")return action.verb;
   if (action.kind === "toggle")
@@ -274,6 +286,7 @@ export function interact(game, player, request = true) {
   // A late pickup request cannot take another object or trigger a nearby door.
   if (!action || action.kind==="locked" || (request !== true && request !== action.id)) return;
   animate(player,action.kind);
+  if(game.dorm&&dormUse(game,player,action))return action;
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {
     case "rescue":

@@ -1,3 +1,4 @@
+import { plans } from "./dorm-plan.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 // Interaction target selection never depends on whether a wardrobe is occupied.
 import { roomDoorAction, roomDoorSpec, nearDoor, forceRoomDoor, useRoomDoor, doorClosed } from "./room-door.js";
@@ -13,6 +14,8 @@ const facing=(g,p,cos=.65)=>{
  return len<.1||Number.isFinite(g.yaw)&&(dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw))>=len*cos;
 };
 export function wardrobeTarget(game,g,number=null){
+ if(game.dorm)return plans[g.floor].hides.find(p=>(number==null||p.number===number)&&distance(g,p)<=WARDROBE_SEARCH.reach&&facing(g,p)&&
+   sight(g,{...p,x:g.x+(p.x-g.x)*.35,z:g.z+(p.z-g.z)*.35},game))||null;
  return lockers.filter(p=>hideable(p.number)&&Math.floor(p.number/100)===g.floor&&(number==null||p.number===number))
  .map(p=>({number:p.number,x:p.x,z:p.z+.34,floor:g.floor}))
  .filter(p=>distance(g,p)<=WARDROBE_SEARCH.reach&&Math.abs(g.pitch||0)<=.85&&facing(g,p)&&sight(g,p,game))
@@ -30,14 +33,14 @@ export function ghostInteraction(game,g){
  const target=wardrobeTarget(game,g);
  if(!target)return null;
  if(g.wardrobeCooldown>0)return {kind:"locked",text:"รอค้นตู้ "+Math.ceil(g.wardrobeCooldown)+" วิ"};
- return {kind:"ghostWardrobe",number:target.number,text:"ค้นตู้ "+target.number};
+ return {kind:"ghostWardrobe",number:target.number,text:target.number>=1000?"ค้นใต้เตียง":"ค้นตู้ "+target.number};
 }
 export function beginGhostInteraction(game,g){
  const action=ghostInteraction(game,g);
  if(action?.kind==="roomLight")return toggleRoomLight(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="roomDoor")return useRoomDoor(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="doorForce"){
-  const d=roomDoorSpec(action.number);
+  const d=roomDoorSpec(action.number,game);
   if(!nearDoor(g,.85,d))return false;
   g.doorPush=d.number;return true;
  }
@@ -59,7 +62,7 @@ export function tickGhostInteraction(game,g,dt,input){
  if(!g.wardrobeSearch&&!g.doorPush)return false;
  if(!available(g)||input&&Math.hypot(input.forward||0,input.right||0)>.15){cancelGhostInteraction(g);return false;}
  if(g.doorPush){
-  const d=roomDoorSpec(g.doorPush);
+  const d=roomDoorSpec(g.doorPush,game);
   if(!d||!doorClosed(game,d.number)||!nearDoor(g,.85,d)||!facing(g,d)){delete g.doorPush;return false;}
   if(forceRoomDoor(game,g,dt,d))delete g.doorPush;
   return true;

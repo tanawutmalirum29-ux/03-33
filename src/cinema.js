@@ -125,7 +125,33 @@ const postscript = [
 ];
 export const postscriptSequence=game=>postscriptAvailable(game)?postscript:[];
 
+// The old camera track lives in a different coordinate system. These
+// lenses stay in the new lobby, inside 312 and beside the star on 2F.
+function dormSequence(game){
+  const desk=[13.8,1.42,7.45,16.4,1.14,7.5,46],tape=[15.15,1.34,7.42,16.4,1.11,7.38,41];
+  const lobby=[0,1.7,15,0,1.5,1,64],court=[-.6,1.58,10,-1,2.6,-3,68];
+  if(!game.result)return [
+    shot(lobby,court,[tell("พรุ่งนี้หอจะถูกรื้อ คืนนี้ครบสิบปีที่เกิดไฟไหม้ตอน 03:33 น."),
+      say("พยาบาลเวรดึก","รายงานบอกว่าทุกคนรอด แต่ฉันนับขาดไปสองคน เมย์กับแม่ของเธอ")],{floor:1,fadeIn:.7}),
+    shot(desk,tape,[say("พยาบาลเวรดึก","แม่ของเมย์เป็นแม่บ้านที่นี่ เธออัดเสียงคนสั่งปิดทางหนีไฟไว้ในห้อง 312"),
+      say("เมย์","พี่ช่วยเปิดไฟทีค่ะ กล้องถ่ายไว้ได้ว่าแม่ไปไหน")],{lamp:.66,cues:[[.3,"phone"],[5,"switch"]]}),
+    shot([3,1.55,13,4.6,1.3,13.5,52],lobby,[say("พยาบาลเวรดึก","ส่งเทปกับหลักฐานให้ฉันทางวิทยุในล็อบบี้ ก่อนไฟสำรองจะดับในอีก 18 นาที 33 วินาที")],{floor:1,fadeOut:.65})
+  ];
+  if(game.result!=="won")return [shot(tape,desk,[tell(game.lossReason==="lives"?"ไม่มีใครเหลืออยู่ในหอเพื่อส่งเสียงของเมย์ออกไป":"ไฟสำรองดับลง ประตูหอล็อกอีกครั้ง"),say("เมย์","พรุ่งนี้เขาจะรื้อหอแล้ว ยังมีใครจำหนูกับแม่ได้ไหม")],{cues:[[0,"wrong"],[3,"phone"]],lamp:.45,fadeOut:1})];
+  const all=game.notes.every(Boolean);
+  return [
+    shot([18.7,1.6,12,22.92,1.7,12,52],[21.3,1.55,12,22.92,1.7,12,46],
+      [tell("คืนนั้นแม่กลับมาหาเมย์ที่ประตูดาว แต่โซ่ที่เจ้าของหอสั่งให้ล่ามไว้ขวางทางหนี ทั้งคู่เสียชีวิตที่นี่"),
+      say("พยาบาล","ฉันส่งเทปกับหลักฐานให้ตำรวจแล้ว เขาจะแก้รายงาน ใส่ชื่อเมย์กับแม่กลับเข้าไป")],{floor:2,lamp:.63,cues:[[0,"bell"]]}),
+    shot(tape,desk,all?[say("เมย์","ได้ยินแล้วใช่ไหมคะว่าแม่กลับมาหาหนู"),say("แม่","กลับบ้านกันเถอะลูก"),
+      tell("เมื่ออ่านบันทึกครบทั้งห้าหน้า นาฬิกาเดินต่อเป็นครั้งแรกในรอบสิบปี")]:
+      [tell("คุณหนีออกมาได้พร้อมความจริง แต่ยังมีบันทึกบางหน้าหลงเหลืออยู่ในหอ"),say("เมย์","พี่เจอบันทึกของหนูครบหรือยังคะ")],
+      {lamp:.5,cues:[[.3,all?"switch":"phone"]],fadeOut:1.1})
+  ];
+}
+
 export function sequence(game) {
+  if(game.dorm)return dormSequence(game);
   if (!game.result) return intro;
   if (game.result === "lost") return loss(game);
   return game.notes.filter(Boolean).length === notes.length ? good : normal;

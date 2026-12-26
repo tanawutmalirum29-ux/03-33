@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, dorm:uniforms.dorm??{value:new T.Vector3()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       #ifdef BLACKOUT_CLOTH
@@ -129,18 +129,29 @@ export function surface(map, mode, uniforms) {
       varying float lower;
       varying vec2 vUv;
       void main() {
-        vec4 p = modelMatrix * vec4(position,1.);
+        #ifdef USE_INSTANCING
+          vec4 p = modelMatrix * instanceMatrix * vec4(position,1.);
+        #else
+          vec4 p = modelMatrix * vec4(position,1.);
+        #endif
         lower = step(p.y,-.23);
         pos = p.xyz + vec3(0.,lower*3.8,0.);
         eye = (viewMatrix * p).xyz;
         vNormalWorld = normalize(mat3(modelMatrix) * normal);
-        vUv = uv; color = tint;
+        vUv = uv;
+        #ifdef USE_INSTANCING_COLOR
+          color = instanceColor;
+          vNormalWorld = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);
+        #else
+          color = tint;
+        #endif
         #ifdef BLACKOUT_CLOTH
           fray=wear;
         #endif
         gl_Position = projectionMatrix * vec4(eye,1.);
       }`,
     fragmentShader: `
+      uniform vec3 dorm;
       uniform sampler2D image;
       uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
@@ -235,6 +246,28 @@ export function surface(map, mode, uniforms) {
         float ao = smoothstep(0.,.43,pos.y)*(1.-smoothstep(3.03,3.35,pos.y));
         if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13+crossing);
         lit *= .56+.44*ao;
+        if(dorm.x>.5){
+          float level=clamp(floor((worldPos.y+.15)/3.8)+3.,1.,4.);
+          float zone=level<1.5?0.:level>3.5?5.:1.+2.*(level-2.)+step(0.,pos.x);
+          float enabled=mod(floor(dorm.y/exp2(zone)),2.);
+          float burnt=1.-step(.5,abs(level-3.));
+          float room=step(10.,abs(pos.x))*step(abs(pos.x),17.)*step(abs(pos.z),9.)*step(1.5,level)*step(level,3.5);
+          float bit=clamp(floor((pos.z+9.)/3.),0.,5.)+6.*step(0.,pos.x);
+          float on=mod(floor(mix(roomMask.y,roomMask.x,burnt)/exp2(bit)),2.);
+          float localY=worldPos.y-(level-3.)*3.8;
+          vec2 grid=vec2(abs(pos.x)-8.,mod(pos.z+2.5,5.)-2.5);
+          if(abs(pos.z)>8.)grid=vec2(mod(pos.x+2.5,5.)-2.5,abs(pos.z)-9.85);
+          float spread=1./(1.+dot(grid,grid)*.26);
+          float moon=max(step(3.5,level),max(step(22.9,abs(pos.x)),step(15.95,abs(pos.z))));
+          float sky=max(moon,step(abs(pos.x),6.)*step(abs(pos.z),8.));
+          vec3 ambient=mix(vec3(.25,.32,.34),vec3(.38,.28,.25),burnt);
+          vec3 daylight=vec3(.15,.22,.31)*sky*(1.+storm*2.);
+          vec3 lightColor=mix(vec3(.57,.85,.73),vec3(1.,.56,.31),burnt);
+          energized=enabled*mix(1.-burnt*dorm.z,on,room);
+          lit=(ambient+daylight+lightColor*(.12+.83*energized)*mix(.32+.68*spread,.86,room)*flicker)
+              *(.72+.28*smoothstep(0.,.38,localY)+.13*norm.y);
+          hall=0.;
+        }
         // Only ambient fixture light dips. Torch still reveals the real scene.
         lit *= 1.-.64*haunted;
         float cone = length(eye.xy/ max(-eye.z,.01));
@@ -322,7 +355,8 @@ export function surface(map, mode, uniforms) {
           float voiceEcho=0., voiceBand=0.;
           for(int i=0;i<4;i++){
             vec4 v=voicePulses[i];
-            if(v.w<=0. || abs(lower-voiceFloors[i])>.5)continue;
+            float voiceLevel=dorm.x>.5?clamp(floor((worldPos.y+.15)/3.8)+3.,1.,4.):lower;
+            if(v.w<=0. || abs(voiceLevel-voiceFloors[i])>.5)continue;
             float dist=distance(pos.xz,v.xy);
             float mask=v.w*(1.-smoothstep(v.z*.55,v.z,dist));
             voiceEcho=max(voiceEcho,mask);
