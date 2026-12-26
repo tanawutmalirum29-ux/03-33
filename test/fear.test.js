@@ -88,7 +88,7 @@ test("actual host impact sends a one-shot witness token only to visible teammate
  Object.assign(r,{x:0,z:-6,floor:2});Object.assign(s,{x:14.2,z:-11,floor:3});
  Object.assign(h,{active:true,x:0,z:-8.5,floor:3,delay:0,yaw:0});
  h.yaw=attackYaw(h,p);assert(beginAttack(h));h.attack.remaining=.01;step(g,{},.025);
- assert(p.downed);assert.equal(witnessSequence(g,1),1);
+ assert(!p.downed);assert.equal(p.lives,1);assert.equal(witnessSequence(g,1),1);
  assert.equal(witnessSequence(g,0),0);assert.equal(witnessSequence(g,2),0);assert.equal(witnessSequence(g,3),0);
  assert(!Object.hasOwn(stateFor(g,4),"fearWitness"));
  const view=stateFor(g,1);assert.equal(view.fearWitness,1);assert.equal(stateFor(g,2).fearWitness,0);

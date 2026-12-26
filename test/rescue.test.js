@@ -15,6 +15,8 @@ const idle={forward:0,right:0,run:false,light:false,yaw:0,pitch:0};
 function fixture(options={},slots=[0,1,2]){
  const ghostSlot=slots.at(-1);
  const g=newGame(slots,{ghostSlot,rescuePilot:true,...options});
+ // Rescue paths are now entered only on a survivor’s remaining heart.
+ for(const q of Object.values(g.players))Object.assign(q,{lives:1,hits:1});
  const p=g.players[0];Object.assign(p,{x:0,z:-8,floor:3});
  for(const [id,q] of Object.entries(g.players))if(id!=="0")Object.assign(q,{x:14.2,z:-15,floor:3});
  Object.assign(g.ghost,{x:0,z:-8.5,floor:3,active:true,delay:0,stun:0});
@@ -32,12 +34,14 @@ function near(p,q){Object.assign(p,{...{x:q.x+.85,z:q.z,floor:q.floor},yaw:Math.
 function separateGhost(g){Object.assign(g.ghost,{active:false,x:14.2,z:-18,floor:2,delay:0,stun:0});}
 const close=(a,b)=>assert(Math.abs(a-b)<1e-5, a+" vs "+b);
 
-test("only a lobby explicitly opting in with at least two survivors changes existing lives behavior",()=>{
- const classic=fixture({rescuePilot:false});const p=capture(classic);
- assert.equal(p.hits,1);assert.equal(p.lives,1);assert(!p.downed);
+test("first hit wounds in place, only the final heart enters rescue when a helper is available",()=>{
+ const classic=fixture({rescuePilot:false});Object.assign(classic.players[0],{hits:0,lives:2});const p=capture(classic);
+ assert.equal(p.hits,1);assert.equal(p.lives,1);assert(!p.downed);assert.equal(p.z,-8);assert(p.injuryTime>0);
  const solo=newGame([0],{rescuePilot:true});assert(!solo.rescuePilot);
- const g=fixture();const q=capture(g);assert(q.downed);assert.equal(q.lives,2);assert.equal(q.hits,0);
- close(g.seconds,RULES.seconds-RULES.penalty-.025);assert.equal(g.ghost.catches,1);
+ const g=fixture();Object.assign(g.players[0],{hits:0,lives:2});const q=capture(g);
+ assert(!q.downed);assert.equal(q.lives,1);assert.equal(q.hits,1);
+ q.shield=0;capture(g);assert(q.downed);assert.equal(q.lives,1);assert.equal(q.hits,1);
+ close(g.seconds,RULES.seconds-2*RULES.penalty-.05);assert.equal(g.ghost.catches,2);
 });
 test("capture downs without dropping items, allows crawl only and rejects stale torch/skill/ward/drop/use input",()=>{
  const g=fixture();const p=g.players[0];const fuse=addItem(g,"fuse",p);
@@ -50,11 +54,11 @@ test("capture downs without dropping items, allows crawl only and rejects stale 
  assert(!actionAt(g,p));assert(!canWard(p,g.ghost,g));assert(!beamHits(g,p));
  near(g.players[1],p);assert(!canTransfer(g,0,1));assert(!canTransfer(g,1,0));
 });
-test("ordinary E rescue is continuous, preserves two hearts and items, applies two seconds shield and one time penalty",()=>{
+test("ordinary E rescue is continuous, preserves the remaining heart and items, applies two seconds shield and one time penalty",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];separateGhost(g);near(q,p);
  assert.equal(actionAt(g,q).kind,"rescue");const initial=g.seconds,ids=p.items.map(i=>i.id);
  ticks(g,1,{1:{...idle,use:true}});assert.equal(p.downed.helper,"1");
- ticks(g,119);assert(!p.downed);assert.equal(p.hits,0);assert.equal(p.lives,2);
+ ticks(g,119);assert(!p.downed);assert.equal(p.hits,1);assert.equal(p.lives,1);
  close(p.shield,2);close(p.rescueShield,2);assert.equal(p.animation,null);assert.deepEqual(p.items.map(i=>i.id),ids);assert.equal(g.rescueStats.saved,1);close(g.seconds,initial-3);
  ticks(g,1,{0:{...idle,light:true,lightLife:0}});assert(!p.light);
  ticks(g,1,{0:{...idle,light:false,lightLife:lightEpoch(p)}});
@@ -78,14 +82,14 @@ test("closed door and other floor block rescue even within geometric range; expi
  q.rescuing="0";Object.assign(p.downed,{helper:"1",remaining:.025,progress:2.975});
  tickRescue(g,.025,()=>assert.fail("exact successful deadline should rescue"));assert(!p.downed);assert.equal(g.rescueStats.saved,1);
 });
-test("twelve-second expiry removes one heart exactly once, retains items on respawn and drops them only on final life",()=>{
- const g=fixture();const p=g.players[0];const fuse=addItem(g,"fuse",p);
- capture(g);separateGhost(g);const initial=g.seconds;
- ticks(g,480);assert.equal(p.hits,1);assert.equal(p.lives,1);assert(!p.downed);
- assert(p.items.some(i=>i.id===fuse.id));close(g.seconds,initial-12);
+test("first wound retains items, final-heart expiry eliminates exactly once and drops items only then",()=>{
+ const g=fixture(),p=g.players[0];Object.assign(p,{lives:2,hits:0});
+ const fuse=addItem(g,"fuse",p);
+ capture(g);assert(!p.downed);assert.equal(p.hits,1);assert.equal(p.lives,1);assert(p.items.some(i=>i.id===fuse.id));assert.equal(g.drops.length,0);
  p.shield=0;capture(g);separateGhost(g);const next=g.seconds;
  ticks(g,480);assert(p.eliminated);assert.equal(p.lives,0);assert.equal(p.hits,2);close(g.seconds,next-12);
- assert(g.drops.some(d=>d.item.id===fuse.id));assert.equal(g.rescueStats.expired,2);
+ assert(g.drops.some(d=>d.item.id===fuse.id));assert.equal(g.rescueStats.expired,1);
+ ticks(g,20);assert.equal(g.rescueStats.expired,1);assert.equal(p.hits,2);
 });
 test("disconnecting a downed carrier preserves dropped quest item and cancels help; disconnecting the helper settles the remaining down",()=>{
  const g=fixture();const p=g.players[0],q=g.players[1];const fuse=addItem(g,"fuse",p);
@@ -93,11 +97,11 @@ test("disconnecting a downed carrier preserves dropped quest item and cancels he
  removePlayer(g,0);assert(g.drops.some(d=>d.item.id===fuse.id));assert.equal(q.rescuing,undefined);
  const other=fixture();const a=capture(other);separateGhost(other);near(other.players[1],a);
  ticks(other,10,{1:{...idle,use:true}});removePlayer(other,1);ticks(other,1);
- assert(!a.downed);assert.equal(a.hits,1);assert.equal(a.lives,1);
+ assert(!a.downed);assert.equal(a.hits,2);assert.equal(a.lives,0);assert(a.eliminated);
 });
 test("if all remaining survivors are caught, both pending lives settle without any duplicate time penalty",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];assert(p.downed);
- capture(g,1);assert(!p.downed);assert.equal(p.hits,1);assert.equal(q.hits,1);
+ capture(g,1);assert(!p.downed);assert.equal(p.hits,2);assert.equal(q.hits,2);
  assert.equal(g.ghost.catches,2);close(g.seconds,RULES.seconds-RULES.penalty*2-.05);
 });
 test("capture consuming the last available time ends immediately, not an extra rescue countdown",()=>{
@@ -108,7 +112,7 @@ test("autonomous bot approaches a downed friend and uses actual rescue action wi
  const g=fixture({botSlots:[1]}),p=capture(g),bot=g.players[1];separateGhost(g);
  Object.assign(bot,{x:0,z:-12,floor:3});
  for(let i=0;i<350&&p.downed;i++)step(g,{},.025);
- assert(!p.downed);assert.equal(p.hits,0);assert.equal(g.rescueStats.saved,1);
+ assert(!p.downed);assert.equal(p.hits,1);assert.equal(g.rescueStats.saved,1);
 });
 test("a remote ghost only receives the visible downed state, never hidden helper details",()=>{
  const g=fixture({},[0,1,2,3]),p=capture(g);near(g.players[1],p);
@@ -137,7 +141,7 @@ test("autonomous rescuer opens the closed room 303 leaf before helping; progress
    if(g.roomDoor.closed&&p.downed?.progress>0)progressThrough=true;
    if(!g.roomDoor.closed)opened=true;
  }
- assert(!progressThrough);assert(opened);assert.equal(g.rescueStats.saved,1);assert.equal(p.lives,2);
+ assert(!progressThrough);assert(opened);assert.equal(g.rescueStats.saved,1);assert.equal(p.lives,1);
 });
 
 test("only an optional temporary down leaves the ghost on the spot with a short recovery lock",()=>{
@@ -158,7 +162,7 @@ test("after recovery, a ghost can pressure the helper instead of capturing the d
  const g=fixture(),p=capture(g),q=g.players[1];near(q,p);
  g.ghost.x=q.x;g.ghost.z=q.z-.5;
  ticks(g,Math.ceil(RESCUE_RULES.recovery/.025)+Math.ceil(RULES.windup/.025)+3,{2:{...idle,yaw:Math.PI,attack:true}});
- assert.equal(g.ghost.catches,2);assert.equal(p.lives,1);assert.equal(q.lives,1);
+ assert.equal(g.ghost.catches,2);assert.equal(p.lives,0);assert.equal(q.lives,0);
  assert(!p.downed&&!q.downed);assert(!g.ghost.rescueRecovery);assert.equal(g.ghost.z,-18.5);
 });
 test("bot helping a downed friend uses its torch or ward when a visible active ghost approaches",()=>{
@@ -228,10 +232,10 @@ test("near helper beats recovery; late helper is threatened; new two-second flas
   }else ticks(g,Math.round(3.3/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
   return {g,p,q};
  };
- const early=run(0,false);assert.equal(early.g.rescueStats.saved,1);assert.equal(early.p.lives,2);
- const late=run(1.35,false);assert.equal(late.g.rescueStats.saved,0);assert.equal(late.p.lives,1);assert.equal(late.q.lives,1);
+ const early=run(0,false);assert.equal(early.g.rescueStats.saved,1);assert.equal(early.p.lives,1);
+ const late=run(1.35,false);assert.equal(late.g.rescueStats.saved,0);assert.equal(late.p.lives,0);assert.equal(late.q.lives,0);
  const tooLate=run(1.35,true);assert.equal(tooLate.g.rescueStats.saved,0);
- const covered=run(1.35,true,true);assert.equal(covered.g.rescueStats.saved,1);assert.equal(covered.p.lives,2);assert.equal(covered.g.ghost.catches,1);
+ const covered=run(1.35,true,true);assert.equal(covered.g.rescueStats.saved,1);assert.equal(covered.p.lives,1);assert.equal(covered.g.ghost.catches,1);
 });
 test("rescue feedback charges time once, distinguishes failure and tells a recovered player to leave",()=>{
  const standing={ghost:false,downed:false,hits:0},down={...standing,downed:true};
@@ -262,8 +266,8 @@ test("post-help shield expires after exactly two seconds, not the eight-second s
  const g=fixture(),p=capture(g);separateGhost(g);finishDown(g,p);
  ticks(g,79);assert(p.shield>0);assert(p.rescueShield>0);
  ticks(g,1);close(p.shield,0);assert(!(p.rescueShield>1e-9));
- const solo=fixture({rescuePilot:false}),q=capture(solo);close(q.shield,RULES.shield);
- ticks(solo,40,{0:{...idle,skill:true}});assert(q.shield>6.9);assert(!q.rescueShield);
+ const solo=fixture({rescuePilot:false});Object.assign(solo.players[0],{lives:2,hits:0});const q=capture(solo);close(q.shield,RULES.injuryTime);
+ ticks(solo,40,{0:{...idle,skill:true}});assert(q.shield>.9);assert(!q.rescueShield);
 });
 test("post-help shield cancels on successful jobs, a spent ward even if it misses, and an aimed live flashlight; not failed skills or ordinary light",()=>{
  const fresh=job=>{const g=fixture({careers:{0:job}}),p=capture(g);separateGhost(g);finishDown(g,p);return [g,p];};

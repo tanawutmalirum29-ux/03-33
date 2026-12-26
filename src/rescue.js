@@ -4,7 +4,7 @@ import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:12,crawl:.65,help:3,reach:1.65,shield:2,recovery:3.5});
+export const RESCUE_RULES=Object.freeze({down:12,repeatPenalty:3,minDown:4,crawl:.65,help:3,reach:1.65,shield:2,recovery:3.5});
 export const standing=p=>!!p&&!p.eliminated&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
 // Host-only memory for autonomous rescue planning; no game rules or
@@ -53,11 +53,16 @@ export function cancelRescueShield(p){
 export function tickRescueShield(p,dt){
  if(p.rescueShield>0){p.rescueShield=Math.max(0,p.rescueShield-dt);if(!p.rescueShield)delete p.rescueShield;}
 }
+export function rescueDuration(game,p){
+ const base=downSeconds(p,RESCUE_RULES.down)-RESCUE_RULES.repeatPenalty*(p.rescuesReceived||0);
+ return Math.max(RESCUE_RULES.minDown,base*(game.ghost.perk==="doom"?.75:1));
+}
 export function beginDown(game,p,at){
+ delete p.injuryTime;
  delete p.rescueShield;delete p.guardDash;
  clearRescue(game,p);clearArchive(p);delete p.repair;
  const repeated=repeatedAtCapture(game,p);
- Object.assign(p,{downed:{remaining:downSeconds(p,RESCUE_RULES.down)*(game.ghost.perk==="doom"?.75:1),progress:0,helper:null,at},motion:0,running:false,
+ Object.assign(p,{downed:{remaining:rescueDuration(game,p),progress:0,helper:null,at},motion:0,running:false,
   lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});
  if(repeated)repeatDowns.add(p.downed);
  game.rescueStats.downs++;
@@ -65,7 +70,7 @@ export function beginDown(game,p,at){
 export function finishDown(game,p){
  clearRescue(game,p);
  p.downed=null;p.animation=null;p.shield=p.rescueShield=RESCUE_RULES.shield;p.light=false;p.lightAwaitOff=true;p.motion=0;p.running=false;
- game.rescueStats.saved++;rescuedPerk(p);
+ game.rescueStats.saved++;p.rescuesReceived=(p.rescuesReceived||0)+1;rescuedPerk(p);
  lastRescue.set(p,{time:game.team.time,x:p.x,z:p.z,floor:p.floor,travel:0});
 }
 // Run only from the host after capture, movement and timer checks. The

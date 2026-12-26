@@ -1,8 +1,9 @@
 // Tactical survivor perks. Exactly one per survivor, resolved by the host
 // at round start. Selection and timers never leave to the opposing ghost.
+export const HIT_ESCAPE=Object.freeze({seconds:2,multiplier:1.15});
 export const HUMAN_PERKS=Object.freeze({
  adrenaline:{name:"อะดรีนาลีน",detail:"เมื่อรอดการโจมตีโดยไม่ล้ม วิ่งเร็วขึ้น 20% 3 วิ · พัก 30 วิ"},
- endurance:{name:"ยื้อชีวิต",detail:"เวลารอเพื่อนช่วยจาก 12 เป็น 16 วิ"},
+ endurance:{name:"ยื้อชีวิต",detail:"เวลารอช่วยครั้งแรก 16 วิ แทน 12 วิ (ลดลงเมื่อชุบซ้ำ)"},
  solidarity:{name:"ไม่ทิ้งใคร",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 30%"},
  economy:{name:"ประหยัดพลังงาน",detail:"ไฟฉายใช้แบตลดลง 25%"},
  quiet:{name:"ย่องเบา",detail:"ระยะได้ยินฝีเท้าของคุณลดลง 40%"},
@@ -56,7 +57,7 @@ export function instinctAlert(p){
  p.instinctTime=2;p.instinctWait=30;return true;
 }
 export function publicHuman(p){
- const {perk,adrenalineTime,adrenalineWait,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,...visible}=p;
+ const {perk,adrenalineTime,adrenalineWait,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,impactCue,...visible}=p;
  return visible;
 }
 export function revealedRoundPerks(game){

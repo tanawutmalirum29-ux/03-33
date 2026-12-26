@@ -4,7 +4,7 @@ import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
 import { tickFearAwareness } from "./fear-awareness.js";
-import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, repairSeconds } from "./survivor-perks.js";
+import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, repairSeconds, HIT_ESCAPE } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge, machineMultiplier } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
@@ -35,8 +35,8 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightGhostDrain: 5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 5,
-  wake: 4, respawn: 5, shield: 8, windup: 0.65,
+  flashlightReach: 14, flashlightDrain: 2.5, flashlightGhostDrain: 12.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 5,
+  wake: 4, respawn: 5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
 };
 function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
@@ -128,7 +128,8 @@ export function survivorRoster(game){
 }
 export function stateFor(game, slot) {
   const {roundPerkRoster,roundRoster,decoys,decoyImpact,...publicGame}=game;
-  if (game.ghost.slot !== slot) return { ...publicGame, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{const {impactCue,...rest}=p;return [id,String(id)===String(slot)&&impactCue?{...rest,impactCue}:rest];}));
+  if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
@@ -192,7 +193,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
-  delete target.repair;delete target.rescueShield;delete target.guardDash;
+  delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
@@ -208,6 +209,14 @@ function loseLife(game,target,at){
   if(game.result==="lost"&&at)game.lastCatch=at;
 }
 function expireRescue(game,p){loseLife(game,p,p.downed?.at);}
+function injure(game,p){
+ // The first clean hit consumes a heart here, without a respawn or fall.
+ delete p.repair;delete p.guardDash;clearRescue(game,p);clearArchive(p);
+ p.lightEpoch=lightEpoch(p);p.hits++;p.lives=Math.max(1,p.lives-1);p.camera=null;
+ p.injuryTime=RULES.injuryTime;p.shield=Math.max(p.shield||0,RULES.injuryTime);
+ adrenalineImpact(p);animate(p,"injured");
+}
+
 function haunt(game, inputs, dt) {
   const g = game.ghost;
   const controlled = g.slot !== null;if(!controlled)g.crouch=false;
@@ -257,13 +266,14 @@ function haunt(game, inputs, dt) {
     if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickAttack(game,dt);
+    if(!g.attack&&g.soloReturn){delete g.soloReturn;Object.assign(g,{x:0,z:-18.5,routeTo:null,trail:null,search:null,roam:null});}
     return;
   }
   // Listen starts only when free of beam/stun/attack and locks locomotion
   // and actions. The player may still turn to interpret private echoes.
   // A bot that just landed a hit pauses to listen before choosing its next target.
   // This is AI decision pacing, not a hidden speed reduction or player cooldown.
-  if(!controlled&&game.investigation&&g.huntRest>0){g.huntRest=Math.max(0,g.huntRest-dt);g.yaw+=dt*.32;tickAttack(game,dt);return;}
+  if(!controlled&&g.huntRest>0){g.huntRest=Math.max(0,g.huntRest-dt);g.yaw+=dt*.32;tickAttack(game,dt);return;}
   if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)))))activatePerk(g,game);
   if(listening(g)){
     cancelGhostInteraction(g);
@@ -305,12 +315,13 @@ function haunt(game, inputs, dt) {
   const heldSwing=swinging(g);
   if(heldSwing){
     // Move BEFORE impact validation, with the committed attack bearing.
-    // The swing can walk (including back/strafe) but cannot sprint, force
-    // a door, change attack yaw, or travel after recovery begins.
+    // The swing preserves the selected normal walk/sprint pace (including
+    // back/strafe), but cannot force a door, turn the committed bearing,
+    // or travel after recovery begins.
     const bearing=g.attack.yaw, r=attackRules(g);
     g.crouch=false;
     let walking;
-    if(controlled&&input)walking={...input,yaw:bearing-Math.PI,run:false,crouch:false};
+    if(controlled&&input)walking={...input,yaw:bearing-Math.PI,crouch:false};
     else if(!controlled){
       const ahead=team.find(([,p])=>{
         const d=distance(g,p);if(d<=.95||d>r.reach+.8||!ghostCanSee(g,p,game))return false;
@@ -327,11 +338,11 @@ function haunt(game, inputs, dt) {
         if(!hesitant){
           const dx=p.x-g.x,dz=p.z-g.z;
           walking={yaw,forward:g.difficulty==="hard"?(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/d:1,
-            right:g.difficulty==="hard"?(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d:0,run:false,crouch:false};
+            right:g.difficulty==="hard"?(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d:0,run:true,crouch:false};
         }
       }
     }
-    if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),RULES.ghostSprint,false,ATTACK_WALK_FACTOR);
+    if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),controlled?RULES.ghostSprint:ghostProfile(g).chase,false,ATTACK_WALK_FACTOR);
   }
   const victim=tickAttack(game,dt);
   if(victim){
@@ -340,11 +351,14 @@ function haunt(game, inputs, dt) {
     // consumes its one protection only at valid contact. Neither adds a
     // catch, removes a heart, or applies the time penalty.
     if(target.shield>0){adrenalineImpact(target);g.attack.outcome="blocked";return;}
-    if(surviveImpact(target)){g.attack.outcome="blocked";return;}
+    const finalHeart=(target.lives??RULES.lives)<=1;
+    if(finalHeart&&surviveImpact(target)){g.attack.outcome="blocked";return;}
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z};
+    if(finalHeart)target.impactCue={...at,seq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
     g.catches++;
     recordFearWitness(game,target);
-    if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt){
+    if(!finalHeart)injure(game,target);
+    else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt){
       beginDown(game,target,at);animate(target,"caught");
     }else{
       // If the last standing person is caught, all already downed people
@@ -355,15 +369,18 @@ function haunt(game, inputs, dt) {
     }
     if (game.result === "lost" || game.seconds <= RULES.penalty + dt)game.lastCatch=at;
     game.seconds -= RULES.penalty;
-    // A temporary down isn't a completed life loss. Recover right here so
-    // teammates must cover their rescue, rather than receiving a free trip
-    // across the map. Ordinary captures still use the original reset.
-    const recovering=!!target.downed;
+    // A wound or down stays at the real impact location. A wound grants
+    // the original five-second recovery window; down uses the existing
+    // shorter rescue window. Final elimination still resets the hunter.
+    const recovering=!finalHeart||!!target.downed;
     if(recovering)g.rescueRecovery=true;else delete g.rescueRecovery;
     clearBeamCharge(game);
-    Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: recovering?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
+    Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: target.downed?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     extendHitRecovery(g,g.delay);
-    if(!controlled&&game.investigation)g.huntRest=ghostProfile(g).recover;
+    if(!controlled&&(game.investigation||!finalHeart))g.huntRest=ghostProfile(g).recover;
+    // Solo already used a hunter reset after a life was lost. Keep that
+    // escape opportunity for the solo AI, but only after its visible wipe.
+    if(!controlled&&!teamHunt(game)&&!finalHeart)g.soloReturn=true;
     return;
   }
   if(heldSwing)return;
@@ -390,7 +407,7 @@ export function step(game, inputs, dt) {
   if (game.result) return;
   tickTeam(game,dt);tickRoomDoor(game,dt);ageGhostInteraction(game,dt);tickDecoys(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
-    if(!player.eliminated)tickHumanPerk(player,dt,game.installed>=2);
+    if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
     if (player.eliminated || player.downed) {
       delete player.repair;
       const input = inputs[slot];
@@ -524,7 +541,7 @@ export function step(game, inputs, dt) {
     const litSeconds = elapsed;
     const hits=beamHits(game,p)&&ghostCanSee(game.ghost,p,game);
     if(hits&&beamCanStun(game,p))cancelRescueShield(p);
-    const factor=hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):1;
+    const factor=hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):RULES.flashlightDrain;
     drainLight(p, litSeconds*batteryMultiplier(p)*factor);
   }
   tickFearAwareness(game,dt);

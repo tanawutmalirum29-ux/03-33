@@ -46,9 +46,9 @@ test("HUD attributes the extra battery expense only to the active aiming player"
  Object.assign(a,{x:0,z:-6,floor:3,yaw:0,pitch:0,light:false});
  Object.assign(b,{x:0,z:-7,floor:3,yaw:0,pitch:0,light:true});
  assert.equal(beamStatus(g,a),"เพื่อนหยุดผีด้วยไฟฉาย");
- assert.equal(beamStatus(g,b),"ไฟฉายคุณหยุดผี · แบต ×5");
+ assert.equal(beamStatus(g,b),"ไฟฉายคุณหยุดผี · แบต ×12.5");
  assert.equal(beamStatus(g,g.ghost,true),"ถูกไฟฉายหยุด");
- a.light=true;assert.equal(beamStatus(g,a),"ไฟฉายคุณหยุดผี · แบต ×5");
+ a.light=true;assert.equal(beamStatus(g,a),"ไฟฉายคุณหยุดผี · แบต ×12.5");
  b.light=false;a.light=false;assert.equal(beamStatus(g,a),"ผีถูกไฟฉายหยุด");
  g.ghost.frozen=false;assert.equal(beamStatus(g,a),"");
 });

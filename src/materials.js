@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
@@ -136,7 +136,7 @@ export function surface(map, mode, uniforms) {
     fragmentShader: `
       uniform sampler2D image;
       uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
-      uniform vec4 pulse, menuKey, hauntDimA, hauntDimB; uniform vec2 roomMask;
+      uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform float playerView; uniform vec3 playerEye, playerLook;
       varying vec3 pos, norm, color, eye;
@@ -305,6 +305,16 @@ export function surface(map, mode, uniforms) {
             float form=.66+.34*max(0.,dot(normalize(vec3(-.35,.82,.45)),norm));
             result=max(result,tex*form*.90+vec3(.025));
           }else result=mix(faded,vec3(.095,.105,.11)+shade*vec3(1.15,1.20,1.25),near);
+        }
+        // A contact shadow is painted onto real opaque floor fragments,
+        // not a glowing marker or a floating plane. Walls and objects
+        // retain their ordinary depth and lighting. Stair tread tops are
+        // included; the height tolerance covers the discrete step height.
+        if(cloakShadow.w>0. && norm.y>.85 && abs(worldPos.y-cloakShadow.z)<.13 && (mode==2.||mode==0.)){
+          vec2 delta=(worldPos.xz-cloakShadow.xy)/vec2(.53,.48);
+          float edge=length(delta)+.065*sin(delta.x*7.+delta.y*4.);
+          float contact=1.-smoothstep(.10,1.,edge);
+          result*=1.-cloakShadow.w*contact*contact;
         }
         gl_FragColor = vec4(result*exposure,1.);
       }`,

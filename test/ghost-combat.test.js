@@ -19,7 +19,7 @@ test("manual ghost cannot injure through contact, then a real attack captures on
  for(const type of Object.keys(GHOST_ATTACKS)){
   const g=world(type),p=g.players[0],r=attackRules(g.ghost);ticks(g,2);assert.equal(g.ghost.catches,0);
   ticks(g,r.windup/2,{attack:true});assert.equal(g.ghost.catches,0);assert.equal(g.ghost.attack.phase,"windup");
-  ticks(g,r.windup+r.strike);assert.equal(g.ghost.catches,1);assert(p.downed);assert.equal(p.hits,0);
+  ticks(g,r.windup+r.strike);assert.equal(g.ghost.catches,1);assert(!p.downed);assert.equal(p.hits,1);assert.equal(p.lives,1);assert(p.injuryTime>0);
   ticks(g,2,{attack:true});assert.equal(g.ghost.catches,1);
  }
 });
@@ -60,7 +60,7 @@ test("unprotected survivor bot responds to a visible windup and flees the longer
  assert.equal(g.ghost.catches,0);
 });
 
-test("all ghost types walk during windup and strike, then stop on miss and resume with held input",()=>{
+test("all ghost types preserve walk and sprint during windup and strike, then stop on miss and resume with held input",()=>{
  for(const type of Object.keys(GHOST_ATTACKS))for(const run of [false,true])for(const direction of [{forward:1,right:0},{forward:-1,right:0},{forward:0,right:1}]){
    const g=world(type),h=g.ghost;
    Object.assign(h,{x:0,z:-9,floor:3});
@@ -72,7 +72,7 @@ test("all ghost types walk during windup and strike, then stop on miss and resum
    const seq=h.attackSeq;
    step(g,{2:{...move,attack:true}},.025);
    assert.equal(h.attack.phase,"windup");assert.equal(h.attackSeq,seq+1);
-   assert(Math.abs(h.motion-RULES.ghostSpeed*.8)<1e-7,"swing walks, never sprints");
+   assert(Math.abs(h.motion-(run?RULES.ghostSprint:RULES.ghostSpeed))<1e-7,"full selected pace during swing");
    let strike=false;const facing=h.attack.yaw;
    while(h.attack?.phase==="windup"||h.attack?.phase==="strike"){
      step(g,{2:{...move,yaw:idle.yaw+.02}},.025);
@@ -95,7 +95,7 @@ test("all ghost types walk during windup and strike, then stop on miss and resum
 test("moving strike checks impact at the real new position, hit keeps existing capture delay and blocks movement until wipe ends",()=>{
  for(const type of Object.keys(GHOST_ATTACKS)){
   const g=world(type),h=g.ghost,p=g.players[0],r=attackRules(h);
-  p.z=h.z+r.reach+.15;
+  p.z=h.z+r.reach+.75;p.lives=1;p.hits=1;
   const movement={...idle,forward:1,run:true};
   step(g,{2:{...movement,attack:true}},.025);
   assert(h.motion>0);assert.equal(h.catches,0);

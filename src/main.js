@@ -1,3 +1,4 @@
+import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { decoyUsesLeft } from "./map-interactions.js";
 import { ghostInteraction } from "./ghost-interact.js";
 import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
@@ -403,7 +404,7 @@ function resetRound() {
   pendingVotes.clear();
   releasedFilms.clear();
   postscriptViewed=pendingPostscript=false;
-  game = latest = lastAudioState = null;
+  game = latest = lastAudioState = null;view.impact=null;view.impactSeq=0;$("impactShade").hidden=true;$("hud").classList.remove("localImpact");
   setMusicMode("menu");
   resetFear();
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
@@ -768,7 +769,8 @@ function begin(world, slot, round = ++roundSerial) {
   lastHauntCue="";hauntCaptionUntil=0;hauntCaptionText="";$("hauntCaption").hidden=true;resetFear();
   me = slot;
   syncVoiceUI();
-  view.effect = null;
+  view.effect = null;view.impact=null;view.impactSeq=game.players[me]?.impactCue?.seq||0;
+  $("hud").classList.remove("localImpact");$("impactShade").hidden=true;
   noticeUntil = 0;
   $("notice").textContent = "";
   latest = null;
@@ -1318,8 +1320,8 @@ function checkEvents() {
   } else if (scare && !events.scare) {
     // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
-    if(!ghost){clearControls();teamUI.close();view.yaw=p.yaw;view.pitch=p.pitch;}
-    notice(ghost ? "จับได้แล้ว! ลดเวลา "+RULES.penalty+" วินาที" : "เสียชีวิต! เหลือ "+(p.lives??RULES.lives)+"/"+RULES.lives+" · เสียเวลา "+RULES.penalty+" วินาที");
+    if(!ghost){teamUI.close();if(p.eliminated){clearControls();view.yaw=p.yaw;view.pitch=p.pitch;}}
+    notice(ghost ? "โจมตีโดน! ลดเวลา "+RULES.penalty+" วินาที" : "บาดเจ็บ! เหลือ "+(p.lives??RULES.lives)+"/"+RULES.lives+" หัวใจ · เร็วขึ้นชั่วครู่");
   } else if (groundItem) {
     notice("ทิ้ง" + itemTypes[groundItem.item.type].name + "ลงพื้น", 1200);
   } else if (ghost && g.frozen && !events.frozen) {
@@ -1583,8 +1585,15 @@ function follow(dt) {
   for (const [i, p] of Object.entries(latest.players)) players[i] = smooth(game.players[i], p);
   game = { ...latest, players, ghost: smooth(game.ghost, latest.ghost) };
 }
+function localImpactFrame(now){
+  if(!view.impact)return null;
+  const frame=impactFrame(game,view.impact.cue,(now-view.impact.at)/1000);
+  if(!frame){view.impact=null;$("hud").classList.remove("localImpact");$("impactShade").hidden=true;}
+  return frame;
+}
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
+  if(game.result&&localImpactFrame(now))return;
   if (immobilised()||(hunting()&&(swinging(game.ghost)||dashing(game.ghost)))) {
     view.yaw = game.ghost.yaw - Math.PI;
     view.pitch = game.ghost.pitch;
@@ -1634,8 +1643,16 @@ function update(now, dt) {
     view.lightLife = lightEpoch(game.players[me]);
     syncTorchButton($("torch"),game.players[me],false);
   }
+  const confirmed=!hunting()&&game.players[me]?.impactCue;
+  if(confirmed&&confirmed.seq!==view.impactSeq){
+    view.impactSeq=confirmed.seq;view.impact={cue:confirmed,at:now};
+    $("hud").classList.add("localImpact");$("impactShade").hidden=false;
+    clearControls();teamUI.close();sound("closet");
+    if(game.result)sound("caught");
+  }
   if (game.result === "abandoned") return end();
   if (game.result) {
+    if(localImpactFrame(now))return;
     teamUI.close();syncSpectator();
     if(game.practice)return end();
     enterFilm();
@@ -1698,6 +1715,6 @@ function frame(now) {
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;
   if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;
-  if (scene.render(now, game, me, view, shot())) $("loading").hidden = true;
+  if (scene.render(now, game, me, view, shot()||localImpactFrame(now))) $("loading").hidden = true;
 }
 requestAnimationFrame(frame);
