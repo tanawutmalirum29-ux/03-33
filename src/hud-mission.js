@@ -20,7 +20,7 @@ export function beamStatus(game,player,hunting=false){
  const g=game.ghost;
  if(g.frozen){
    if(hunting)return "ถูกไฟฉายหยุด";
-   if(player&&beamCanStun(game,player))return "ไฟฉายคุณหยุดผี · แบต ×12.5";
+   if(player&&beamCanStun(game,player))return "ไฟฉายคุณหยุดผี · แบต ×"+Number(RULES.flashlightGhostDrain.toFixed(2));
    if(Object.values(game.players).some(p=>p!==player&&beamCanStun(game,p)))return "เพื่อนหยุดผีด้วยไฟฉาย";
    return "ผีถูกไฟฉายหยุด";
  }

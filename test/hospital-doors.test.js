@@ -158,7 +158,7 @@ test("all rear and side leaves can be reached and opened from both sides",()=>{
 });
 test("both host AI roles open a closed leaf when their actual path requires it",()=>{
  const r=hospitalPlans[F1].rooms[3],d=hospitalPlans[F1].doors.find(q=>q.id===r.doors[0]);
- const g=newGame([0],{map:"hospital",ghostSlot:2,botSlots:[0]}),p=g.players[0];
+ const g=newGame([0],{map:"hospital",questEnabled:false,ghostSlot:2,botSlots:[0]}),p=g.players[0];
  at(p,r.entry);g.hospital.chapter=1;g.hospital.closed[d.id]=true;
  assert.ok(hospitalWaypoint(p,r.station,g));
  for(let i=0;i<700&&!g.fuses[0].taken;i++)step(g,{},.025);

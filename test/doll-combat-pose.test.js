@@ -22,7 +22,7 @@ test("doll draws needle low then thrusts forward and upward near belly height wi
   const tip=needle(r),bounds=new T.Box3().setFromObject(root,true);
   records.push(tip);
   assert(r.syringe.parent===r.arms[0].wrist&&r.syringe.position.equals(anchor));assert(root.position.equals(v()));
-  assert(bounds.min.y>-.01&&bounds.max.y<2.5);assert(!r.tongue.visible);
+  assert(bounds.min.y>-.01&&bounds.max.y<2.5);assert.equal(r.arms[0].link.parent,r.arms[0].socket);
  }
  const load=records[21],contact=records[36];
  assert(load.y<.88);assert(contact.y>1.02&&contact.y<1.34,"needle aims near belly, not head");
@@ -40,42 +40,49 @@ test("doll late hit metadata continues exact thrust phase unchanged",()=>{
   assert(before.distanceTo(r.spine.worldToLocal(needle(r)))<.002);
  }
 });
-test("doll performs two tongue contacts on the actual needle tip outside the mask and cleans stain",()=>{
- for(const duration of [3.5,5]){
-  const root=make(),r=root.userData.rig,geos=[];root.traverse(o=>{if(o.isMesh)geos.push(o.geometry);});
-  let strokes=0,was=false,worst=0,peaks=0,p=v();
-  for(let i=0;i<=duration*120;i++){
-   const e=i/120;pose(root,"recovery",e,{duration,strikeElapsed:0});
-   const bounds=new T.Box3().setFromObject(root,true);assert(bounds.min.y>-.01&&bounds.max.y<2.5);
-   assert(root.position.equals(v()));assert.equal(r.syringe.parent,r.arms[0].wrist);
-   const shown=r.tongue.visible;
-   if(shown&&!was)strokes++;
-   was=shown;
-   if(shown){
-    const tip=needle(r),local=r.head.worldToLocal(tip.clone());assert(local.z>.15,"needle always outside porcelain face");
-    if(r.tongue.scale.z>.95){
-     peaks++;let d=Infinity;r.tongue.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let j=0;j<a.count;j++){p.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld);d=Math.min(d,p.distanceTo(tip));}}});
-     worst=Math.max(worst,d);assert(d<.008,"actual tongue-tip surface contact");
-    }
+test("the actual needle arm falls, is grasped by the opposite hand and seats back in the cuff",()=>{
+ for(const [outcome,duration] of [["hit",3.5],["hit",5],["miss",1.125],["blocked",1.5]]){
+  const root=make(),r=root.userData.rig,[left,right]=r.arms,anchor=r.syringe.position.clone();
+  let floor=false,grips=0;
+  for(let i=0;i<=Math.ceil(duration*60);i++){
+   pose(root,"recovery",Math.min(i/60,duration),{duration,outcome,dt:1/60});
+   const gap=left.link.position.length(),d=r.dollCombat;
+   assert.equal(r.syringe.parent,left.wrist);assert(r.syringe.position.equals(anchor));
+   assert(root.position.equals(v()));
+   const low=new T.Box3().setFromObject(left.link,true).min.y;
+   assert(low>-.004);if(low<.008&&gap>.7)floor=true;
+   if(d.grasp===1){
+    const grip=left.link.localToWorld(new T.Vector3(0,-.067,0));
+    const palm=right.wrist.localToWorld(new T.Vector3(0,-.082,.051));
+    assert(grip.distanceTo(palm)<.003);grips++;
    }
   }
-  assert.equal(strokes,2);assert(peaks>12);assert(worst>0);
-  assert(!r.tongue.visible);assert.equal(r.needleStain.last,0);
-  assert(r.needleStain.tint.array.every((x,i)=>x===r.needleStain.base[i]));
-  const after=[];root.traverse(o=>{if(o.isMesh)after.push(o.geometry);});assert.deepEqual(after,geos);
+  assert(floor&&grips>10);
+  assert.equal(left.link.position.length(),0);assert(left.link.quaternion.equals(new T.Quaternion()));
+  assert.equal(right.closure,0);
+  if(outcome==="hit")assert.deepEqual(r.needleStain.tint.array,r.needleStain.base);
+  else assert(!r.needleStain);
  }
 });
-test("missed, blocked and interrupted strikes never show tongue or fresh stain; frozen pose holds exact tongue",()=>{
- const root=make(),r=root.userData.rig;
- for(const outcome of ["miss","blocked","interrupted"]){pose(root,"recovery",.45,{outcome,duration:rules.recovery});assert(!r.tongue.visible);assert(!r.needleStain);}
- for(let i=0;i<180;i++)pose(root,"recovery",i/120);
- assert(r.tongue.visible);const tip=needle(r),scale=r.tongue.scale.toArray(),stain=Array.from(r.needleStain.tint.array);
- poseGhost(root,{type:"doll",active:true,frozen:true,attack:{phase:"recovery",outcome:"hit",remaining:0,duration:3.5}},.12,3.5);
- assert.deepEqual(r.tongue.scale.toArray(),scale);assert.deepEqual(Array.from(r.needleStain.tint.array),stain);assert(tip.distanceTo(needle(r))<1e-8);
- pose(root,"recovery",1.5,{stun:1});assert(!r.tongue.visible);
+
+test("the dropped arm stays on its tile through a turn, freezes exactly and clears on interruption",()=>{
+ const root=make(),r=root.userData.rig,link=r.arms[0].link;
+ pose(root,"recovery",.75);
+ const before=needle(r);
+ root.rotation.y=1.1;
+ poseGhost(root,{active:true,modelYaw:1.1,attack:{phase:"recovery",outcome:"hit",duration:3.5,remaining:2.65}},1/60);
+ assert(before.distanceTo(needle(r))<.001);
+ pose(root,"recovery",2);
+ const saved=link.position.clone(),tip=needle(r);
+ poseGhost(root,{frozen:true},.1);
+ assert(link.position.equals(saved));assert(tip.distanceTo(needle(r))<1e-8);
+ pose(root,"recovery",2,{stun:1});
+ assert.equal(link.position.length(),0);assert.equal(r.needleStain.last,0);
+ pose(root,"recovery",.3,{outcome:"interrupted"});
+ assert.equal(link.position.length(),0);
 });
 
-test("needle hand rests lower at the waist while the authored thrust and lick remain at their intended contact heights",()=>{
+test("needle hand rests lower at the waist while the thrust remains at abdomen height",()=>{
  const root=make(),r=root.userData.rig;
  for(const speed of [0,3.65]){
   for(let i=0;i<120;i++)poseGhost(root,{type:"doll",active:true,moving:speed,motionZ:speed},1/60,i/60);

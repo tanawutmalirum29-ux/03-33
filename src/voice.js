@@ -31,6 +31,41 @@ const safe = fn => { try{return fn();}catch{return undefined;} };
 const ignore = p => Promise.resolve(p).catch(()=>{});
 const stop = stream => { for(const t of stream?.getTracks() || [])safe(()=>t.stop()); };
 const disconnect = node => safe(()=>node?.disconnect());
+const validTrack=track=>track&&!track.muted&&track.readyState!=="ended"&&track.enabled!==false;
+function signalRms(analyser,samples){
+  if(!analyser||!samples)return 0;
+  try{analyser.getFloatTimeDomainData(samples);let sum=0;for(const x of samples)sum+=x*x;return Math.sqrt(sum/samples.length);}
+  catch{return 0;}
+}
+// A guest receives the host's already proximity-attenuated mix. Analyse
+// that real stream and its own microphone locally, never reroute it or
+// transmit additional metadata. A zero-gain sink guarantees analyser pull
+// without sidetone or duplicate audio; the existing HTMLAudio keeps playing.
+class SpeechMonitor {
+  constructor(ctx,Stream){
+    this.ctx=ctx;this.Stream=Stream;this.sources=new Map();
+    this.sink=ctx.createGain();this.sink.gain.value=0;this.sink.connect(ctx.destination);
+  }
+  add(key,track){
+    this.remove(key);
+    let input,analyser;
+    try{
+      const stream=new this.Stream([track]);input=this.ctx.createMediaStreamSource(stream);
+      analyser=this.ctx.createAnalyser();analyser.fftSize=512;input.connect(analyser);analyser.connect(this.sink);
+      this.sources.set(key,{track,stream,input,analyser,samples:new Float32Array(analyser.fftSize),level:0});
+    }catch{disconnect(input);disconnect(analyser);}
+  }
+  remove(key){const s=this.sources.get(key);if(!s)return;disconnect(s.input);disconnect(s.analyser);this.sources.delete(key);}
+  speaking(now,audible){
+    if(this.ctx.state!=="running")return false;
+    if(now-(this.polled??-Infinity)>=40){
+      this.polled=now;
+      for(const s of this.sources.values())s.level=validTrack(s.track)?signalRms(s.analyser,s.samples):0;
+    }
+    return [...this.sources].some(([key,s])=>audible(key)&&validTrack(s.track)&&s.level>(key==="local"?.022:.006));
+  }
+  close(){for(const key of this.sources.keys())this.remove(key);disconnect(this.sink);}
+}
 
 // Per-recipient mix, not a single room-wide stream. Up to seven guests send
 // Opus audio to the host over their already-existing WebRTC connections;
@@ -40,6 +75,7 @@ export class VoiceMixer {
   constructor(ctx, Stream=globalThis.MediaStream) {
     this.ctx=ctx;this.Stream=Stream;
     this.sources=new Map();this.targets=new Map();this.edges=new Map();
+    this.monitorSink=ctx.createGain();this.monitorSink.gain.value=0;this.monitorSink.connect(ctx.destination);
     this.addTarget(0,ctx.destination);
   }
   addTarget(slot,node) {
@@ -51,8 +87,8 @@ export class VoiceMixer {
     const stream=new this.Stream([track]);
     const input=this.ctx.createMediaStreamSource(stream);
     let analyser=null,samples=null;
-    try{analyser=this.ctx.createAnalyser();analyser.fftSize=512;input.connect(analyser);samples=new Float32Array(analyser.fftSize);}catch{}
-    this.sources.set(slot,{input,stream,track,analyser,samples,above:0,lastSpeech:-Infinity,lastActive:-Infinity,level:0});
+    try{analyser=this.ctx.createAnalyser();analyser.fftSize=512;input.connect(analyser);analyser.connect(this.monitorSink);samples=new Float32Array(analyser.fftSize);}catch{}
+    this.sources.set(slot,{input,stream,track,analyser,samples,above:0,lastSpeech:-Infinity,lastActive:-Infinity,level:0,musicLevel:0});
     for(const to of this.targets.keys())this.link(slot,to);
   }
   link(from,to) {
@@ -92,10 +128,8 @@ export class VoiceMixer {
     const speaking=[];
     if(this.ctx.state!=="running")return speaking;
     for(const [slot,s] of this.sources){
-      if(!s.analyser||s.track.muted||s.track.readyState==="ended"||s.track.enabled===false){s.above=0;s.lastActive=-Infinity;s.level=0;continue;}
-      s.analyser.getFloatTimeDomainData(s.samples);
-      let sum=0;for(const x of s.samples)sum+=x*x;
-      const rms=Math.sqrt(sum/s.samples.length);
+      if(!s.analyser||!validTrack(s.track)){s.above=0;s.lastActive=-Infinity;s.level=s.musicLevel=0;continue;}
+      const rms=signalRms(s.analyser,s.samples);s.musicLevel=rms;
       s.above=rms>.022?s.above+1:0;
       if(s.above>=2){s.lastActive=now;s.level=rms;}
       if(s.above>=2&&now-s.lastSpeech>=550){s.lastSpeech=now;speaking.push({slot,level:rms});}
@@ -107,7 +141,13 @@ export class VoiceMixer {
     return [...this.sources].filter(([,s])=>!s.track.muted&&s.track.readyState!=="ended"&&s.track.enabled!==false&&now-s.lastActive<=280)
       .map(([slot,s])=>({slot,level:s.level}));
   }
+  musicSpeaking(){
+    if(this.ctx.state!=="running")return false;
+    return [...this.sources].some(([slot,s])=>validTrack(s.track)&&
+      (slot===0?s.musicLevel>.022:s.musicLevel*(this.edges.get(slot+":0")?.last||0)>.006));
+  }
   close(){
+    disconnect(this.monitorSink);
     for(const slot of [...this.sources.keys()])this.removeSource(slot);
     for(const slot of [...this.targets.keys()])this.removeTarget(slot);
   }
@@ -135,6 +175,24 @@ export class VoiceChat {
     doc?.addEventListener("visibilitychange",this.visibility);
     win?.addEventListener("pagehide",this.hide);win?.addEventListener("pageshow",this.show);win?.addEventListener("focus",this.focus);
     this.resume(true);
+  }
+  monitorTrack(key,track){
+    if(this.host)return;
+    try{
+      if(!this.monitor){
+        const Context=this.win.AudioContext||this.win.webkitAudioContext;
+        this.ctx=new Context();this.monitor=new SpeechMonitor(this.ctx,this.win.MediaStream);
+      }
+      this.monitor.add(key,track);this.resume(true);
+    }catch{}
+  }
+  musicSpeaking(){
+    if(this.hidden||this.closed)return false;
+    return this.host?!!this.mixer?.musicSpeaking():!!this.monitor?.speaking(this.now(),key=>{
+      if(key==="local")return !!this.capture;
+      const audio=this.peers.get(Number(key.slice(7)))?.audio;
+      return !!audio&&!audio.paused&&!audio.muted&&audio.volume!==0;
+    });
   }
   status(){return this.state;}
   notify(state){this.state=state;this.changed(state);}
@@ -195,6 +253,7 @@ export class VoiceChat {
           p.audio.setAttribute?.("playsinline","");
         }
         p.audio.srcObject=new this.win.MediaStream([track]);
+        this.monitorTrack("remote:"+slot,track);
         if(!this.hidden)ignore(safe(()=>p.audio.play()));
         track.addEventListener?.("unmute",()=>{if(!this.closed&&!this.hidden&&this.peers.get(slot)===p)this.resume(true);});
       }
@@ -221,6 +280,7 @@ export class VoiceChat {
         const p=[...this.peers.values()].find(p=>p.sender);
         if(!p)throw Error("No audio sender");
         await p.sender.replaceTrack(track);
+        if(!this.closed&&!this.hidden&&token===this.serial)this.monitorTrack("local",track);
       }
       if(this.closed||this.hidden||token!==this.serial){stop(stream);return;}
       track.addEventListener?.("ended",()=>{if(this.capture===stream){this.mute();this.notify("lost");}});
@@ -232,6 +292,7 @@ export class VoiceChat {
   }
   mute(){
     this.serial++;
+    this.monitor?.remove("local");
     stop(this.capture);this.capture=null;
     if(this.host)this.mixer?.removeSource(0);
     else for(const p of this.peers.values())if(p.sender)ignore(safe(()=>p.sender.replaceTrack(null)));
@@ -263,6 +324,7 @@ export class VoiceChat {
   remove(slot){
     const p=this.peers.get(slot);if(!p)return;
     this.peers.delete(slot);
+    this.monitor?.remove("remote:"+slot);
     this.mixer?.removeSource(slot);this.mixer?.removeTarget(slot);
     stop(p.dest?.stream);disconnect(p.dest);
     if(p.audio){safe(()=>p.audio.pause());p.audio.srcObject=null;}
@@ -272,7 +334,7 @@ export class VoiceChat {
     if(this.closed)return;
     this.closed=true;this.mute();
     for(const slot of [...this.peers.keys()])this.remove(slot);
-    this.mixer?.close();ignore(safe(()=>this.ctx?.close()));
+    this.mixer?.close();this.monitor?.close();ignore(safe(()=>this.ctx?.close()));
     for(const name of ["pointerdown","touchend","click","keydown"])this.doc?.removeEventListener(name,this.gesture,true);
     this.doc?.removeEventListener("visibilitychange",this.visibility);
     this.win?.removeEventListener("pagehide",this.hide);this.win?.removeEventListener("pageshow",this.show);this.win?.removeEventListener("focus",this.focus);

@@ -1,13 +1,17 @@
 import { outlines,grounds,cores,F1,pad,hospitalPlans,levelName,levelCode,ROOF } from "./hospital-plan.js";
-import { hospitalScenario,caseChapter,caseTotal,escapeTasks,escapePlans,hospitalCaseComplete,currentTasks,inCallStage,callOrder } from "./hospital.js";
+import { hospitalScenario,caseChapter,caseTotal,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
 import { hospitalRouteStatus } from "./hospital-guide.js";
 
 const $=id=>document.getElementById(id);
 const path=points=>points.map(p=>p.join(",")).join(" ");
-let last,selected,zoom;
-export function caseJournal(game,p,yaw,opened,svg,entry){
-  if(opened||!selected){selected=p.floor;zoom=false;}
+let last,selected,zoom,tracked;
+export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
+  const overview=p===game.ghost?[]:hospitalQuestOverview(game);
+  const target=overview.find(q=>q.id===selectedQuestId&&["open","working"].includes(q.status));
+  if(opened||!selected){selected=target?.floor??p.floor;zoom=false;}
+  if(selectedQuestId!==tracked&&target){selected=target.floor;zoom=false;last=null;}
+  tracked=selectedQuestId;
   const floor=selected;
   const h=game.hospital,ghost=p===game.ghost,plan=hospitalPlans[floor],outline=floor===F1?grounds:outlines[floor];
   const warp=ghost&&p.type==="blackout";
@@ -28,7 +32,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     button.setAttribute("aria-pressed",String(id?id===floor:!!zoom));
     button.onclick=()=>{
       if(id){selected=id;zoom=false;}else{zoom=!zoom;selected=p.floor;}
-      last=null;caseJournal(game,p,yaw,false,svg,entry);
+      last=null;caseJournal(game,p,yaw,false,svg,entry,selectedQuestId);
     };
   }
   const xs=outline.map(q=>q[0]),zs=outline.map(q=>q[1]);
@@ -38,7 +42,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
   const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(h);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),h.log.length,h.done,game.installed,tasks.map(t=>t.title),
+  const version=[p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),h.log.length,h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -70,19 +74,25 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     }
     for(const d of game.drops)if(!ghost&&d.floor===floor)svg("circle",{cx:X(d.x),cy:Y(d.z),r:3.3,fill:"#55dcff"});
     for(const t of tasks)if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:"#ffce70","stroke-width":2,fill:"none"});
+    if(!ghost&&target?.floor===floor)svg("circle",{cx:X(target.x),cy:Y(target.z),r:8,stroke:"#7dffe5","stroke-width":2,fill:"none"});
     if(!ghost)for(const t of escapeTasks(h))if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:"#ff8850","stroke-width":2,fill:"none"});
-    if(!ghost&&hospitalCaseComplete(h))for(const plan of escapePlans)if(plan.exit.floor===floor)label(plan.exit.x,plan.exit.z,"↗","#ffac70",13);
+    if(!ghost&&hospitalCaseComplete(h))for(const plan of hospitalEscapePlans(h))if(plan.exit.floor===floor)label(plan.exit.x,plan.exit.z,"↗","#ffac70",13);
     for(const q of pings)if(q.floor===floor)label(q.x,q.z,q.kind==="danger"?"!":"◎","#ff9670",16);
     svg("g",{id:"caseActors"});
     $("records").replaceChildren();
     if(!ghost){
       if(inCallStage(h))entry("คิวเรียกหัวเตียง",callOrder(h)+" · ผิดลำดับต้องเริ่มชุดนี้ใหม่");
-      for(const t of tasks)entry("◆ "+t.title,levelName(t.floor)+" · "+t.name);
+      for(const t of tasks){
+        const q=overview.find(q=>q.id===hospitalTaskId(game,t));
+        const owner=q?.owner!=null?game.players[q.owner]?.name:null;
+        const para=entry("◆ "+t.title,levelName(t.floor)+" · "+t.name+(owner?" · "+owner:""));
+        if(para&&q)para.dataset.hospitalWorkId=q.id;
+      }
       for(const r of routeStatus){
         const para=entry("ทางหนี · "+r.title,r.state+" · "+r.location+(r.destination&&r.destination!==r.location?" · จุดออก "+r.destination:""));
         if(para)para.dataset.escapeRoute=String(r.route);
       }
-      entry("แผนหนีฉุกเฉิน","ทำภารกิจหลักครบก่อนเปิดทั้ง 4 ทาง · ตรวจอุปกรณ์เฉพาะทาง 2 จุด แล้วเปิดทางหนีรอ 15 วิ (ฮ. 12 วิ)");
+      entry("แผนหนีฉุกเฉิน",h.questMode?"ทำคดีครบก่อนเลือก 4 ทาง · เตรียมเฉพาะทาง 4 จุดและทำกลไกเปิดทาง · หนีได้เมื่อเวลาเล่นครบ 13:17":"ทำภารกิจหลักครบก่อนเปิดทั้ง 4 ทาง · ตรวจอุปกรณ์เฉพาะทาง 2 จุด แล้วเปิดทางหนีรอ 15 วิ (ฮ. 12 วิ)");
       if(h.chapter===2)for(const q of Object.values(game.players))if(q.items?.some(i=>i.type==="fuse"))entry("ผู้ถือฟิวส์",q.name);
       for(const [c,i] of [...h.log].reverse()){
         const t=caseChapter(h,c)[i];entry("✓ "+t.title,t.line);
@@ -97,6 +107,12 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
   for(const r of routeStatus){
     const node=$("records").querySelector('[data-escape-route="'+r.route+'"]');
     if(node){const line=r.state+" · "+r.location+(r.destination&&r.destination!==r.location?" · จุดออก "+r.destination:"");if(node.textContent!==line)node.textContent=line;}
+  }
+  for(const t of tasks){
+    const q=overview.find(q=>q.id===hospitalTaskId(game,t));if(!q)continue;
+    const node=$("records").querySelector('[data-hospital-work-id="'+q.id+'"]');
+    const owner=q.owner!=null?game.players[q.owner]?.name:null;
+    if(node){const line=levelName(t.floor)+" · "+t.name+(owner?" · "+owner+" "+Math.round((q.progress||0)*100)+"%":"");if(node.textContent!==line)node.textContent=line;}
   }
   const layer=$("caseActors");layer.replaceChildren();
   for(const q of dots)if(q&&!q.transit&&q.floor===floor)

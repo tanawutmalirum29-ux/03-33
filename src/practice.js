@@ -45,13 +45,14 @@ export function createPracticeGame(raw={}){
  for(const [i,slot] of botSlots.entries())careers[slot]=available[i%available.length];
  const game=newGame(slots,{
    ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
-   ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,
+   ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,questEnabled:false,
  });
  // Practice starts already unlocked, so it does not require waiting for the
- // first fuse to try an attack or ability. No cooldown/health cheat: normal
+ // initial countdown to try an attack or ability. No cooldown/health cheat: normal
  // rules still own movement, aiming, stun, battery, rescue and time.
  game.practice={...o};
  game.ghost.active=true;
+ game.ghost.wakeRemaining=0;
  game.ghost.delay=0;
  // The corridor is closer to the team than the story-only spawn. Verify the
  // real collision geometry and fall back to the ordinary spawn if it changes.

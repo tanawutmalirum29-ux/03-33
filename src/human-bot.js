@@ -1,4 +1,5 @@
 import { ghostListeningMultiplier, helpSeconds } from "./survivor-perks.js";
+import { questEnabled,questBotRequest } from "./quest-work.js";
 import { ECHO } from "./echo.js";
 import { isCloaked, dashProtected } from "./ghost-powers.js";
 import { attackRules, swinging } from "./ghost-combat.js";
@@ -323,7 +324,7 @@ function forAction(game,slot,p,task,brain,team,input) {
     else if(action?.kind===task.kind)use=true;
   }else if(action?.kind===task.kind&&(task.kind!=="rescue"||action.slot===task.rescueSlot)&&(task.kind!=="bell"||action.room===task.room)&&
       (task.kind!=="water"||valves[action.i]===task.room))use=true;
-  if(use||input.drop){input.use=use;brain.interactAt=brain.time+.22;return true;}
+  if(use||input.drop){input.use=p.questPose&&questEnabled(game)?questBotRequest(game,p):use;brain.interactAt=brain.time+.22;return true;}
   if(task.kind==="search"&&team.searched.has(task.room)){
     brain.task=null;brain.nextDecision=0;return true;
   }
@@ -379,6 +380,16 @@ export function survivorInput(game,slot,p,dt,rules) {
   if(p.camera!=null){
     if(archiveRequired(game)){if(!archiveWatching(p))input.channel=2;}
     else input.use=true;
+    return input;
+  }
+  // During an active minigame, use the same checked choice tokens as a
+  // player. Keep the original interaction view, and don't force the bot
+  // to stay if the ghost is about to land a hit; moving cancels the session.
+  if(questEnabled(game)&&p.questPose&&
+      !(visibleThreat(game,p,profile)&&distance(p,game.ghost)<profile.caution+1.4)){
+    input.pitch=p.pitch;
+    input.use=questBotRequest(game,p);
+    if(game.team)p.botTask={kind:"quest",label:"กำลังทำภารกิจ"};
     return input;
   }
   if(brain.time>=brain.nextDecision||!brain.task){

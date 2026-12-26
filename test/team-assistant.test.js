@@ -16,7 +16,7 @@ test("20 formerly gated rounds now pick up the first fuse automatically, at norm
   for(const d of ["normal","hard"])for(let seed=1;seed<=10;seed++){
     const g=make(seed,d);
     assert.equal(g.botMode,"free");
-    for(let n=0;n<40*75&&!g.ghost.active;n++)step(g,{0:{...idle}},.025);
+    for(let n=0;n<40*75&&(!g.ghost.active||!g.fuses.some(f=>f.taken));n++)step(g,{0:{...idle}},.025);
     assert(g.ghost.active,d+" "+seed);assert(g.fuses.some(f=>f.taken));
     assert.deepEqual(g.team.waiting,{});assert.deepEqual(g.team.orders,{});
   }

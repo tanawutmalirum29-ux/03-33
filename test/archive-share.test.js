@@ -4,6 +4,7 @@ import { newGame, removePlayer, stateFor, step } from "../src/game.js";
 import { applyTeamMessage, archiveShareChoices, activeCallout, teamFor, tickTeam, TEAM_RULES, CALLOUT_SECONDS } from "../src/team-play.js";
 import { desk } from "../src/floor.js";
 import { terminal, atTerminal } from "../src/cameras.js";
+import { questView,questBotRequest } from "../src/quest-work.js";
 import { interact } from "../src/story.js";
 
 const dt=.025;
@@ -19,7 +20,9 @@ function setup(mode=true){
 }
 test("a finished clip can be shared from the actual terminal with only host-authoritative coordinates",()=>{
  const g=setup(),p=g.players[0];
- assert(atTerminal(g,p));interact(g,p);assert.equal(p.camera,0);
+ assert(atTerminal(g,p));interact(g,p);
+ for(let n=0;questView(g,p)&&n<2400;n++)step(g,{0:{yaw:p.yaw,pitch:p.pitch,forward:0,right:0,run:false,light:false,use:questBotRequest(g,p)}},dt);
+ assert.equal(p.camera,0);
  step(g,{0:{yaw:-Math.PI/2,pitch:0,forward:0,right:0,light:false,channel:2}},dt);
  assert.equal(p.camera,8);assert.equal(archiveShareChoices(g,0).length,0);
  for(let n=0;n<161;n++)step(g,{},dt);

@@ -102,10 +102,41 @@ function wipeShape(d,elapsed,duration,contactAge){
  return {twist:-.06*(1-smooth(f)),lean:.16*(1-smooth(f)),roll:.02*(1-smooth(f)),weight:1-smooth((f-.30)/.70),
    counter:0,wipe:1-smooth(f/.50),stabilize:1-smooth(f/.62),stroke:0,index:1,cleaning:2,ringYaw:mix(.18,1.48,smooth(f)),stage:"release"};
 }
+// Recoil away from the impact, then fold over the planted feet. The
+// empty hand shields the temple as the head sways. Resolve the contact
+// in spine space, just like the wipe, so looking up or down still works.
+function stunPose(r,d){
+ const {age,recoil,sag,guard,rock}=r.gait.stun;
+ const held=r.arms[0],free=r.arms[1];
+ r.spine.rotation.x+=-.43*recoil+.42*sag+rock*.47;
+ r.spine.rotation.y+=.19*recoil-.12*sag+rock;
+ r.spine.rotation.z+=.12*recoil-.15*sag+rock;
+ r.neck.rotation.x+=-.08*recoil+.075*sag;
+ r.head.rotation.x+=-.22*recoil+.18*sag+.6*rock;
+ r.head.rotation.y+=-.28*recoil+.19*sag;
+ r.head.rotation.z+=-.09*recoil-.14*sag+rock;
+ r.hair.rotation.x+=.18*recoil-.16*sag+.09*Math.sin(age*12)*guard;
+ held.shoulder.rotation.x-=.35*recoil+.46*sag;
+ held.shoulder.rotation.z-=.42*recoil+.11*sag+rock;
+ held.elbow.rotation.x-=.33*recoil+.12*sag;
+ held.wrist.rotation.x+=.15*recoil+.20*sag+rock;
+ const temple=d.target.set(.122,-.082,.108);
+ temple.applyQuaternion(r.head.quaternion).add(r.head.position)
+   .applyQuaternion(r.neck.quaternion).add(r.neck.position);
+ d.direction.set(-.10,.91,-.53).applyQuaternion(r.head.quaternion).applyQuaternion(r.neck.quaternion);
+ d.palm.set(-1,0,-.20);
+ solveArm(r,d,1,temple,d.direction,d.palm,d.normal.set(.74,-.84,.58),guard);
+ free.fingers.rotation.x=mix(free.fingers.rotation.x,.29+rock,guard);
+}
 export function wardenCombatPose(r,state,dt){
  const d=rigData(r),a=state.attack;
  d.mode="idle";let shape=null;
- if(state.active!==false&&!state.stun&&!state.frozen){
+ if(state.stun){
+   d.mode="stun";
+   stunPose(r,d);
+   return null;
+ }
+ if(state.active!==false&&!state.frozen){
    if(a?.phase==="windup")shape=attackShape(d,"windup",clamp(windup-(a.remaining??windup),0,windup));
    else if(a?.phase==="strike")shape=attackShape(d,"strike",clamp(strike-(a.remaining??strike),0,strike));
    else if(a?.phase==="recovery"&&a.outcome&&a.outcome!=="interrupted"){

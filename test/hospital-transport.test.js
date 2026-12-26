@@ -16,7 +16,7 @@ const tick=(g,slot,extra={})=>step(g,{[slot]:{...neutral,...extra}},dt);
 const advance=(g,seconds)=>{for(let i=0;i<Math.round(seconds/dt);i++)step(g,{},dt);};
 const put=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
 const port=(floor,id=0)=>({...hospitalPlans[floor].ports.find(p=>p.kind==="lift"&&p.id===id),floor});
-const lobby=(slots=[0],extra={})=>newGame(slots,{map:"hospital",ghostSlot:8, ...extra});
+const lobby=(slots=[0],extra={})=>newGame(slots,{map:"hospital",questEnabled:false,ghostSlot:8, ...extra});
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 test("a shared car admits six same-floor, same-destination passengers with synchronized motion and different safe landings",()=>{
@@ -173,12 +173,12 @@ test("all four routes require completing every chapter before ordinary route-spe
   }
 });
 
-test("ground escape preparation and countdown are team-wide, wake both hunters, and reject stale phase requests",()=>{
+test("ground escape preparation and countdown are team-wide, follow shared five-second hunter wake, and reject stale phase requests",()=>{
   const g=lobby([0,1],{secondGhost:{slot:9}}),h=g.hospital,route=escapePlans[0];
   const a=g.players[0],b=g.players[1];
   completeCaseFixture(h);g.installed=2;
   put(a,route.prep[0]);tick(g,0,{use:true});
-  assert.equal(h.routeProgress[0],1);assert.ok(g.ghost.active&&g.partner.active);
+  assert.equal(h.routeProgress[0],1);assert.ok(!g.ghost.active&&!g.partner.active);advance(g,5);assert.ok(g.ghost.active&&g.partner.active);
   assert.equal(hospitalInteract(g,a,route.prep[0],true),false);
   put(b,route.prep[1]);tick(g,1,{use:true});
   assert.deepEqual(h.routes,[0]);assert.equal(h.routeProgress[0],2);

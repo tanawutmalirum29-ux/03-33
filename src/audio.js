@@ -1,6 +1,8 @@
+import { waitingToHunt } from "./hunt-start.js";
 import { distance, roomsOn } from "./floor.js";
 import { nearDoor, audibleDoors } from "./room-door.js";
 import { SCORE_SECONDS, composeScore } from "./music-box.js";
+import { questAudioBand, questAudioCue } from "./quest-motion.js";
 export { composeScore } from "./music-box.js";
 // Procedural audio and the original music-box score; no downloads.
 const scoreCache = new Map();
@@ -12,7 +14,7 @@ export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
     decoyImpact:!ghost&&game.decoyImpact&&distance(actor,game.decoyImpact)<9?game.decoyImpact.id:0,
     roomLightMask:game.roomLights,nearbyLightBits:roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
     nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:nearDoor(actor,9),
-    ghost, skill:actor.job || actor.type, power:actor.power||0,
+    ghost, huntActive:!!game.ghost.active, huntWaiting:waitingToHunt(game.ghost), skill:actor.job || actor.type, power:actor.power||0,questWork:ghost?null:questAudioBand(actor.questPose),
     heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
     hits:ghost?game.ghost.catches||0:actor.hits||0,
     downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
@@ -30,10 +32,12 @@ export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
 export function gameSoundCues(previous, next) {
   if (!previous || !next) return [];
   const cues=new Set(), add=cue=>cues.add(cue);
+  if(previous.huntWaiting&&next.huntActive)add("wake");
   if(next.power>previous.power){
     add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
   if(next.stun>previous.stun)add("ward");
+  const workCue=questAudioCue(previous.questWork,next.questWork);if(workCue)add(workCue);
   if(next.downed&&!previous.downed||next.hits>previous.hits&&!previous.downed)add("caught");
   if(previous.downed&&!next.downed&&next.hits===previous.hits)add("ui");
   const doorCue={open:"doorOpen",close:"wardrobeClose",warning:"locked",force:"doorOpen"};
@@ -47,7 +51,7 @@ export function gameSoundCues(previous, next) {
     else {add("wardrobeClose");if(next.ejections>previous.ejections)add("caught");}
   }
   if(next.scare&&!previous.scare)add("closet");
-  if(next.taken>previous.taken){add("fuse");if(!previous.taken)add("wake");}
+  if(next.taken>previous.taken)add("fuse");
   if(next.installed>previous.installed){
     add("panel");if(next.stage==="bells" && previous.stage==="search"){add("power");add("doorOpen");}
   }
@@ -111,7 +115,8 @@ export function createAudioEngine({
   win = globalThis.window, doc = globalThis.document, now = () => globalThis.performance?.now() ?? Date.now(),
 } = {}) {
   let ctx, noise, volume, musicBus, ambienceBus, effectsBus, scoreBuffer, music, wind, rain, enabled = true, activated = false;
-  let musicLevel = .65, scoreOffset = 0, musicMode = "menu", musicDanger = 0, lastMusicTarget = null;
+  let musicLevel = .65, scoreOffset = 0, musicMode = "menu", lastMusicTarget = null;
+  let speechUntil=-Infinity, speechDucked=false;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
   const transients = new Set();
@@ -210,32 +215,38 @@ export function createAudioEngine({
     disconnect(voice);
   }
 
-  // The menu can carry the melody. During a round the score stays low
-  // even with the music slider at 100%; action cues duck it further.
+  // Keep the previous quietest gameplay mix (.10 × .65 × .25) as the
+  // fixed ceiling. No movement, danger or SFX can cause the score to swell.
+  // The existing menu score and slider are unchanged except during speech.
   function scoreTarget() {
-    return musicLevel*(musicMode === "game" ?
-      .10*(1-.35*musicDanger)*(transients.size ? .25 : 1) : .72);
+    return musicLevel*(musicMode==="game"?.01625:.72)*(speechDucked?.15:1);
+  }
+  function setSpeechDucking(speaking) {
+    const at=now();
+    if(speaking&&visible())speechUntil=at+350;
+    const next=visible()&&at<speechUntil;
+    if(next===speechDucked)return;
+    speechDucked=next;
+    updateMusicGain(next?.025:.22);
   }
   function updateMusicGain(seconds = .12) {
     if (!ctx || !musicBus) return;
     const value=scoreTarget();
-    if(lastMusicTarget!==null && Math.abs(value-lastMusicTarget)<.0005)return;
+    if(value===lastMusicTarget)return;
     safe(()=>{musicBus.gain.setTargetAtTime(value,ctx.currentTime,seconds);lastMusicTarget=value;});
   }
   function setMusicMode(mode) {
     const next=mode==="game"?"game":"menu";
     if(next===musicMode)return;
-    musicMode=next;musicDanger=0;
+    musicMode=next;
     // Never stop or re-create the buffer on a scene change.
     updateMusicGain(next==="game"?.08:.22);
   }
 
   function track(voice) {
     transients.add(voice);
-    if(musicMode==="game")updateMusicGain(.018);
     voice.source.onended = () => {
       transients.delete(voice);
-      updateMusicGain(.24);
       voice.stopped = true;
       disconnect(voice);
     };
@@ -246,7 +257,6 @@ export function createAudioEngine({
   function silenceEffects() {
     for (const voice of transients) stopVoice(voice);
     transients.clear();
-    updateMusicGain(.20);
   }
 
   function stopLoops() {
@@ -282,12 +292,23 @@ export function createAudioEngine({
       case "alarm":for(let i=0;i<4;i++)beep(1080,710,.43,.21,i*.45);break;
       case "drip":beep(853,1590,.19,.072);hiss(1800,.38,.17,.025);break;
       case "motor":hiss(124,3,.43);beep(58,53,2.6,.16);break;
+      case "helicopter":hiss(125,2.3,.32);beep(56,49,2.3,.12);for(let i=0;i<8;i++)hiss(390,.13,.13,i*.24);break;
       case "wind":hiss(361,3.5,.39);hiss(1600,2,.075,.48);break;
       case "pulse":beep(913,915,.19,.086);beep(913,915,.17,.064,.99);break;
       case "phone":for(let i=0;i<7;i++){beep(441,453,.117,.085,i*.109);beep(579,586,.11,.054,i*.11);}break;
       case "call":beep(1190,1190,.42,.081);beep(1190,1190,.26,.066,.56);break;
       case "speaker":case "radio":case "camera":hiss(2455,.25,.33);hiss(945,1.4,.23,.27);hiss(1870,.23,.26,1.2);break;
       case "door":case "hide":case "curtain":hiss(651,1,.32);hiss(240,.48,.34,.55);break;
+      case "fuse":hiss(2350,.13,.25);beep(740,450,.10,.055);break;
+      case "panel":hiss(1200,.10,.26);hiss(3600,.07,.18,.08);break;
+      case "bell":beep(760,755,.26,.12);hiss(2700,.09,.15);break;
+      case "cameraChannel":case "switch":hiss(3000,.08,.21);beep(780,620,.08,.055);break;
+      case "paper":hiss(3600,.20,.19);hiss(1450,.12,.12,.09);break;
+      case "case":hiss(930,.20,.24);beep(420,260,.13,.065);break;
+      case "valve":hiss(900,.27,.24);beep(173,280,.18,.055);break;
+      case "drawerOpen":hiss(470,.32,.22);hiss(1730,.13,.14,.17);break;
+      case "questFlare":hiss(4300,.28,.22);hiss(1600,.16,.16,.10);break;
+      case "pickup":hiss(1850,.16,.18);break;
       default:hiss(624,.32,.38);beep(287,105,.59,.065);
     }
   }
@@ -318,7 +339,6 @@ export function createAudioEngine({
       return voice;
     } catch {
       if (voice) transients.delete(voice);
-      updateMusicGain(.24);
       stopVoice(voice);
     }
   }
@@ -480,6 +500,7 @@ export function createAudioEngine({
   }
 
   function suspend() {
+    speechUntil=-Infinity;setSpeechDucking(false);
     // Disconnect prior loops and effects before suspending hardware: nothing
     // scheduled can become audible unexpectedly after a tab/app is restored.
     master(0);
@@ -578,8 +599,7 @@ export function createAudioEngine({
         metal.stop(start + decay);
       } catch {
         if (voice) transients.delete(voice);
-        updateMusicGain(.24);
-        stopVoice(voice);
+          stopVoice(voice);
       }
     }
   }
@@ -605,7 +625,6 @@ export function createAudioEngine({
       track(voice); source.start(start); source.stop(start+seconds);
     } catch {
       if(voice) transients.delete(voice);
-      updateMusicGain(.24);
       stopVoice(voice);
     }
   }
@@ -647,6 +666,7 @@ export function createAudioEngine({
       case "fuse": grit(2600,.21,.26); tone(710,440,.19,.07,{type:"triangle"});break;
       case "panel": near(820,.28,.50); grit(3700,.12,.37); tone(96,120,.54,.13);break;
       case "paper": grit(3900,.34,.21); grit(1450,.21,.17);break;
+      case "questFlare": grit(4300,.30,.24); grit(1600,.20,.16,.12);break;
       // Breaker, relay, valves, motor, valve-hall water and old electronics.
       case "switch": near(4100,.072,.29); tone(1300,790,.09,.043);break;
       case "power": near(3600,.16,.37); near(230,1.9,.73); tone(63,107,1.15,.13);break;
@@ -734,11 +754,10 @@ export function createAudioEngine({
       return;
     }
     if (!wind || !rain || (!music && musicLevel>0)) syncGraph();
-    musicDanger=Math.max(0,Math.min(1,danger||0));
+    const weatherDanger=Math.max(0,Math.min(1,danger||0));
     // Keep weather and threat texture audible, without the old loud wash
     // dominating the melody or the short, positional action cues.
-    safe(() => wind?.gain.gain.setTargetAtTime(0.045 + musicDanger * 0.28 + 0.010 * Math.sin(time / 1900), ctx.currentTime, 0.14));
-    updateMusicGain(.20);
+    safe(() => wind?.gain.gain.setTargetAtTime(0.045 + weatherDanger * 0.28 + 0.010 * Math.sin(time / 1900), ctx.currentTime, 0.14));
     safe(() => rain?.gain.gain.setTargetAtTime(0.075 + 0.012 * Math.sin(time / 2400) + 0.006 * Math.sin(time / 620), ctx.currentTime, 0.54));
     if (walking && time - lastStep > (run ? 288 : 440)) {
       sound(run ? "runStep" : "walkStep");
@@ -763,9 +782,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking } = engine;
 export const setupAudioLifecycle = engine.install;

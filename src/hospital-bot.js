@@ -1,9 +1,10 @@
 import { closedDoors,grounds,F1,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
-import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor } from "./hospital.js";
+import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile } from "./hunt-tuning.js";
-import { rescueAction } from "./rescue.js";
+import {questBotRequest,questView} from "./quest-work.js";
+import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount } from "./inventory.js";
 import { guardCanStun,boost } from "./abilities.js";
@@ -14,7 +15,7 @@ import { canWard,RULES } from "./game.js";
 
 // Cache geometry and steering only on the host. Every edge and every shortcut
 // is tested with the same expanded obstacles as the moving actor.
-const grids=new Map(),routes=new WeakMap();
+const grids=new Map(),routes=new WeakMap(),retreats=new WeakMap();
 const key=(x,z)=>x*256+z;
 function grid(floor){
   if(grids.has(floor))return grids.get(floor);
@@ -109,8 +110,60 @@ function nearbySupply(game,p,goal){
   if(goal?.kind==="pickup"&&goal.item?.type==="fuse")return null;
   const charge=p.items.reduce((n,i)=>n+lightCharge(i),0),wards=wardCount(p);
   return game.drops.filter(d=>d.floor===p.floor&&distance(p,d)<4&&sight(p,d,game)&&
-    (d.item.type==="light"&&lightCharge(d.item)>0&&charge<45||d.item.type==="ward"&&!wards))
+    (d.item.type==="light"&&lightCharge(d.item)>0&&charge<(game.questEnabled?75:45)||d.item.type==="ward"&&!wards))
     .sort((a,b)=>range(p,a)-range(p,b))[0]||null;
+}
+// A checkpoint is not worth standing still while a hunter closes in.
+// Choose a reachable nearby piece of cover using only a currently visible
+// enemy, real geometry and a short remembered retreat, never hidden poses.
+function retreatPoint(game,p,g){
+  const remembered=retreats.get(p);
+  if(remembered&&remembered.until>game.elapsedPlay&&range(p,remembered.target)>1)return remembered.target;
+  const candidates=[];
+  const add=(x,z)=>{
+    if(hospitalClear(x,z,p.floor,game))candidates.push({x,z,floor:p.floor});
+  };
+  for(const r of hospitalPlans[p.floor].rooms){
+    for(const a of [r.entry,r.spawn])if(a&&range(p,a)>3&&range(p,a)<15)add(a.x,a.z);
+  }
+  for(const radius of [5,9,13])for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;add(p.x+Math.cos(a)*radius,p.z+Math.sin(a)*radius);
+  }
+  const score=q=>range(g,q)-.65*range(p,q)+(sight(q,g,game)?0:5);
+  for(const q of candidates.sort((a,b)=>score(b)-score(a)).slice(0,12)){
+    if(range(g,q)<range(g,p)+1)continue;
+    const next=hospitalWaypoint(p,q,game);
+    if(!next||range(next,p)<.05)continue;
+    retreats.set(p,{target:q,until:game.elapsedPlay+3.2});return q;
+  }
+  return null;
+}
+// Reserve a single viable rescuer for each downed teammate, prioritising
+// an actual ongoing rescue. Other survivors remain on objectives instead
+// of converging on one danger area. No damage or revive rule is changed.
+export function hospitalRescueAssignment(game,p){
+  if(!game.rescuePilot||!standing(p))return null;
+  const pending=Object.entries(game.players).filter(([,q])=>q.downed&&!q.eliminated)
+    .sort(([,a],[,b])=>Number(repeatedRescue(a))-Number(repeatedRescue(b))||a.downed.remaining-b.downed.remaining);
+  const used=new Set(),assignments=new Map();
+  for(const [id,target] of pending){
+    const active=Object.entries(game.players).find(([,a])=>String(a.rescuing)===id&&canRescue(game,a,target));
+    if(active){used.add(active[0]);assignments.set(active[0],target);}
+  }
+  for(const [id,target] of pending){
+    if([...assignments.values()].includes(target))continue;
+    const candidates=Object.entries(game.players).filter(([slot,q])=>!used.has(slot)&&standing(q)&&q!==target&&
+      (!p.bot||q.bot)&&!q.hidden&&!q.transit&&q.camera==null&&distance(q,target)<13);
+    const ranked=candidates.filter(([,q])=>{
+      // Repeated falls at an unchanged spot while a hunter is actually
+      // visible are unsafe; prioritise another surviving objective.
+      if(repeatedRescue(target)&&visibleHunter(game,q))return false;
+      return true;
+    }).sort(([,a],[,b])=>distance(a,target)-distance(b,target)||Number(!!a.questPose)-Number(!!b.questPose));
+    const choice=ranked[0];if(choice){used.add(choice[0]);assignments.set(choice[0],target);}
+  }
+  const slot=Object.keys(game.players).find(id=>game.players[id]===p);
+  return assignments.get(slot)||null;
 }
 function matchingAction(action,goal){
   if(!action||!goal||action.kind!==goal.kind)return false;
@@ -141,7 +194,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   if(p.hidden)return {...input,use:true};
   if(p.camera!=null)return {...input,use:true};
   const hunter=visibleHunter(game,p);
-  let aim=null;
+  let aim=null,retreat=null;
   if(hunter){
     aim=yawTo(p,hunter);input.yaw=aim;
     const d=distance(p,hunter);
@@ -154,10 +207,29 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     // beam must really face the hunter; it is off outside perceived danger.
     if(!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
     input.light=usableLight(p)&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
+    if(game.questEnabled===true&&d<5.2&&!guardReady)retreat=retreatPoint(game,p,hunter);
   }
-  if(rescueAction(game,p))return {...input,use:true};
-  const ally=Object.values(game.players).find(q=>q.downed&&distance(p,q)<13);
+  if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
+  if(retreat){
+    // Prefer cover over a queued choice. The host cancels the session on
+    // actual motion; already committed checkpoints remain resumable.
+    const n=hospitalWaypoint(p,retreat,game),door=doorOnLeg(game,p,n);
+    if(door){const yaw=yawTo(p,door),action=actionAt(game,{...p,yaw});if(action?.kind==="door"&&action.point.door===door.id)return {...input,yaw,light:false,use:true};}
+    if(n)return steerHospital(p,n,input,aim,dt);
+  }
+  const ally=game.questEnabled===true?hospitalRescueAssignment(game,p):Object.values(game.players).find(q=>q.downed&&distance(p,q)<13);
+  if(game.questEnabled===true?(ally&&canRescue(game,p,ally)):rescueAction(game,p))return {...input,use:true};
   if(ally)goal=ally;
+  // An autonomous survivor may finish its own active physical checkpoint,
+  // following the same nonce and choices as a person. Never start a second
+  // job or keep a stale goal while someone else worked in parallel.
+  if(game.questEnabled===true&&!ally){
+    const view=questView(game,p);
+    if(view){
+      const own=hospitalAvailableTasks(game,p).find(t=>hospitalTaskId(game,t)===view.id);
+      if(own)goal=own;
+    }
+  }
   if(!goal||goal.kind==="panel"&&!hasFuse(p))return input;
   const nearGoal=p.floor===goal.floor&&range(p,goal)<1.1&&sight(p,goal,game);
   if(nearGoal&&(goal.kind==="fuse"||goal.kind==="pickup")&&p.items.length>=CAPACITY){
@@ -180,7 +252,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const action=actionAt(game,goal.item?{...p,pitch:-1,yaw:input.yaw}:p);
     if(use&&action?.port)return {...input,use};
     if(action?.kind==="pickup"&&goal.item&&action.id===goal.item.id)return {...input,use:action.id};
-    if(!use&&matchingAction(action,goal))return {...input,use:true};
+    if(!use&&matchingAction(action,goal))return {...input,use:game.questEnabled===true?questBotRequest(game,p):true};
   }
   let n=hospitalWaypoint(p,at,game);
   const door=doorOnLeg(game,p,n);
@@ -196,7 +268,12 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   return steerHospital(p,n,input,aim,dt);
 }
 export function hospitalBotInput(game,slot,p,dt=.025){
-  const tasks=currentTasks(game,p);
+  let tasks=currentTasks(game,p);
+  if(game.questEnabled===true&&tasks.length){
+    const active=Object.entries(game.questWork?.sessions||{});
+    const available=tasks.filter(t=>{const id=hospitalTaskId(game,t);return !active.some(([owner,q])=>q.id===id&&String(owner)!==String(slot));});
+    if(available.length)tasks=available;
+  }
   // If teammates have started an alternate route, help complete that work
   // rather than force them back into the main investigation. The initial AI
   // plan remains the full case, preserving the authored rooftop path.
@@ -212,7 +289,7 @@ function patrol(game){
   // An activated gate/flare is a real public environmental event. Merely
   // preparing a route does not give the hunter the next private objective.
   // Existing hearing and vision still determine actual survivor positions.
-  const tasks=(alternatives.length?alternatives:currentTasks(game)).filter(t=>!t.item);
+  const tasks=(alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlans[pick(levels)].rooms).station;
   return {x,z,floor};

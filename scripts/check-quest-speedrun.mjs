@@ -1,0 +1,242 @@
+// Deterministic hostile speedrun survey. The test never sets actor positions,
+// inventory, chapter state, clocks or game.result. It supplies the ordinary
+// host move/use inputs from the chosen-route pilot, or runs native bot AI.
+// It is NOT a human-player benchmark. Every round starts through newGame.
+// Full matrix: hospital, all four exits, 1-8 humans, 1-2 hunters, three
+// types, two seeds (384); dorm, 1-4 humans, one hunter, 128 seeded rounds.
+// Run: node scripts/check-quest-speedrun.mjs --workers=6 --dt=.05
+// Replay one fixture: --offset=31 --rounds=1 --workers=1 --dt=.025
+import { Worker,isMainThread,parentPort,workerData } from "node:worker_threads";
+import { availableParallelism } from "node:os";
+import { performance } from "node:perf_hooks";
+import assert from "node:assert/strict";
+import {readdirSync,readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import { newGame,step,removePlayer } from "../src/game.js";
+import * as Hospital from "../src/hospital.js";
+import * as Story from "../src/story.js";
+import { hospitalObjectiveInput } from "../src/hospital-bot.js";
+
+const jobs=["runner","medic","blind","guard"],ghosts=["warden","doll","blackout"];
+const arg=(key,fallback)=>process.argv.find(a=>a.startsWith("--"+key+"="))?.slice(key.length+3)??fallback;
+const bool=(key,defaultValue)=>arg(key,defaultValue?"1":"0")==="1";
+const round=(n)=>Math.round(n*100)/100;
+const idle=p=>({yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false});
+function matrix(){
+ const all=[];
+ // Interleave both maps so an early interruption still yields mixed data.
+ for(let seed=0;seed<2;seed++)for(let count=1;count<=8;count++)for(let route=0;route<4;route++)for(let type=0;type<3;type++)for(let hunters=1;hunters<=2;hunters++){
+  const i=all.length;
+  all.push({map:"hospital",count,hunters,route,ghostType:ghosts[type],partnerType:ghosts[(type+seed+1)%3],seed:5+seed*119+count*13+route*89+type*7+hunters*23,difficulty:["normal","hard","easy"][(seed+type+route)%3],mode:i%8===0?"disconnect":i%8===1?"interrupt":i%8===2?"invalid":"direct"});
+ }
+ for(let i=0;i<128;i++){
+  const count=1+i%4,type=i%3;
+  all.push({map:"dorm",count,hunters:1,route:null,ghostType:ghosts[type],seed:10001+i*31,difficulty:["normal","hard","easy"][Math.floor(i/4)%3],mode:i%8===0?"disconnect":"native"});
+ }
+ // Round ordering rotates hospital/dorm so every sample has map coverage.
+ const ordered=[];let dorm=384;
+ for(let i=0;i<384;i++){ordered.push(all[i]);if((i+1)%3===0)ordered.push(all[dorm++]);}
+ return ordered.map((row,index)=>({...row,index}));
+}
+const taskKey=t=>t.item?"item:"+t.item.id:`${t.kind}:${t.floor}:${t.x}:${t.z}:${t.route??""}:${t.phase??""}`;
+function estimate(p,t){return Math.hypot(p.x-t.x,p.z-t.z)+35*Math.abs(p.floor-t.floor);}
+function hospitalInputs(game,route,dt){
+ const actors=Object.entries(game.players).filter(([,p])=>!p.eliminated&&!p.downed&&!p.transit);
+ const escape=Hospital.escapeTasks(game.hospital)[route];
+ const owners=Object.fromEntries(Object.entries(game.questWork?.sessions||{}).map(([slot,session])=>[session.id,slot]));
+ const options=actors.map(([slot,p])=>{
+  const current=Hospital.currentTasks(game,p),goal=current.length?current:escape?[escape]:[];
+  // The chapter and known route are public. Prioritize own carried fuse
+  // and remaining non-overlapping tasks using nearest legitimate route.
+  const owned=t=>String(owners[Hospital.hospitalTaskId?.(game,t)])===String(slot);
+  const available=t=>owners[Hospital.hospitalTaskId?.(game,t)]==null||owned(t);
+  return {slot,p,goals:goal.filter(available).sort((a,b)=>Number(owned(b))-Number(owned(a))||Number(b.kind==="panel"&&p.items.some(i=>i.type==="fuse"))-Number(a.kind==="panel"&&p.items.some(i=>i.type==="fuse"))||estimate(p,a)-estimate(p,b))};
+ });
+ // Allow the nearest available player to claim each unique stage task,
+ // while multiple carriers can still approach the shared fuse panel.
+ options.sort((a,b)=>(a.goals[0]?estimate(a.p,a.goals[0]):Infinity)-(b.goals[0]?estimate(b.p,b.goals[0]):Infinity));
+ const assigned=new Set(),input={},noTask=[];
+ for(const {slot,p,goals} of options){
+  const pick=goals.find(t=>!assigned.has(taskKey(t))||t.kind==="panel"&&p.items.some(i=>i.type==="fuse"));
+  if(!pick)noTask.push(slot);
+  else assigned.add(taskKey(pick));
+  input[slot]=hospitalObjectiveInput(game,Number(slot),p,pick,dt);
+ }
+ return {input,noTask};
+}
+function projection(game){
+ const h=game.hospital;
+ return {stage:game.stage,chapter:h?.chapter,done:h?.done?.length||0,log:h?.log?.length||0,installed:game.installed,rung:game.rung,found:game.found?.filter(Boolean).length||0,sent:game.sent?.filter(Boolean).length||0,water:game.water?.filter(Boolean).length||0,clues:game.investigation?.records?.length||0,routes:JSON.stringify(h?.routeProgress??{}),ready:JSON.stringify(h?.routeReadyAt??{}),result:game.result};
+}
+function activeWorkers(game){
+ // Supported core state contract: per-player quest work, possibly a map of
+ // host sessions. We deliberately *read* only; no reflection-based writes.
+ return Object.values(game.players).filter(p=>p.questPose||p.questWork||p.quest||p.questSession);
+}
+function coreReport(game){
+ return game.questWork??game.questState??game.quests??null;
+}
+export function simulate(spec,{dt=.05,quest=true,limitSeconds=null}={}){
+ const {map,count,hunters,route,ghostType,partnerType,seed,difficulty,mode,index}=spec;
+ let rnd=seed>>>0;const old=Math.random;
+ Math.random=()=>((rnd=(Math.imul(rnd,1664525)+1013904223)>>>0)/4294967296);
+ const started=performance.now();
+ try{
+  const slots=Array.from({length:count},(_,i)=>i),careers=Object.fromEntries(slots.map(i=>[i,jobs[(i+seed)%jobs.length]]));
+  const native=map==="dorm";
+  const game=newGame(slots,{map,difficulty,careers,ghostType,botSlots:native?slots:[],investigation:map==="dorm",rescuePilot:true,questEnabled:quest,
+    ...(hunters===2?{secondGhost:{slot:null,type:partnerType,perk:"lightborn"}}:{})});
+  if(quest&&!game.questEnabled)throw new Error("questEnabled integration absent; run --quest=0 only for explicit legacy comparison");
+  let elapsed=0,activeTime=0,personTime=0,checkpointReadySeconds=0,checkpointWorkingSeconds=0,acceptedWorkPersonSeconds=0,takeovers=0,canceled=0,peakConcurrency=0,peakWorkingConcurrency=0,maxAvailableTasks=0,availableTaskSamples=0,availableTaskSum=0,idleNoTask=0,unassignedTime=0,readyWait=0,caseSeconds=null,routeOpenedSeconds=null,firstHit=null,activeHunter=false,disconnects=0,activeDisconnects=0,interrupts=0,actualInterrupts=0,nextInterrupt=48,ownInvalid=0,invalidAdvances=0,peakClustering=0,peakFloorPopulation=0,clusterSamples=0,clusterSum=0;
+  const floorTime={},chapterProgress=[],steps=Math.ceil((limitSeconds??game.seconds)/dt)+10;
+  const originalCount=Object.keys(game.players).length;
+  const initializedTotal=game.hospital?Hospital.caseTotal(game.hospital):null;
+  const authoredFloorCounts={};
+  if(game.hospital)for(let c=0;c<Hospital.chapters.length;c++)for(const task of Hospital.caseChapter(game.hospital,c))authoredFloorCounts[task.floor]=(authoredFloorCounts[task.floor]||0)+1;
+  const lastOwner=new Map(),taskTimings=new Map(),workFloorSeconds={};
+  let lastCommitAt=0,longestPreCaseStall=0,longestRouteStall=0;
+  let before=JSON.stringify(projection(game));
+  for(let frame=0;!game.result&&frame<steps;frame++){
+   const t=frame*dt;
+   const {input:inputs,noTask}=native?{input:{},noTask:[]}:hospitalInputs(game,route,dt);
+   // Deterministic, ordinary disconnection path. Never mutate inventory.
+   if(mode==="disconnect"&&count>=2&&!disconnects&&t>=120){
+    const at=Object.entries(game.players).filter(([slot,p])=>Number(slot)!==0&&!p.eliminated).sort((a,b)=>Number(!!(b[1].questPose||b[1].questWork))-Number(!!(a[1].questPose||a[1].questWork)))[0];
+    if(at&&(game.questWork?.sessions?.[at[0]]||t>=180)){
+      if(game.questWork?.sessions?.[at[0]])activeDisconnects++;
+      removePlayer(game,Number(at[0]));delete inputs[at[0]];disconnects++;
+    }
+   }
+   let interruptSlot=null;
+   if(mode==="interrupt"&&!native&&t>=nextInterrupt){
+    const at=Object.entries(game.players).find(([slot,p])=>inputs[slot]&&game.questWork?.sessions?.[slot]);
+    if(at){interruptSlot=at[0];inputs[at[0]]={...idle(at[1]),forward:.7,right:.2,use:false};interrupts++;nextInterrupt=t+48;}
+   }
+   let invalid=false;
+   // Invalid request is a different test from normal input: do not allow
+   // accidental valid use from another actor on the same step when
+   // attributing this packet's effect. No positions or quest fields touched.
+   if(mode==="invalid"&&!native&&frame%Math.round(41/dt)===20){
+    for(const [slot,p] of Object.entries(game.players))inputs[slot]={...idle(p),use:"quest:invalid:" + seed};
+    ownInvalid++;invalid=true;
+   }
+   const prev=projection(game),prevSessions=Object.entries(game.questWork?.sessions||{}).map(([slot,s])=>({slot,id:s.id,work:s.work??null,stage:game.questWork.tasks[s.id]?.stage}));
+   step(game,inputs,dt);elapsed=(frame+1)*dt;
+   const next=projection(game);
+   if(interruptSlot!=null&&!game.questWork?.sessions?.[interruptSlot])actualInterrupts++;
+   // Independently compare quest/checkpoint progress, not elapsed time or
+   // legitimate automatic combat/room effects.
+   if(invalid && (next.log>prev.log||next.installed>prev.installed||next.rung>prev.rung||next.routes!==prev.routes||next.result==="won"))invalidAdvances++;
+   if(game.hospital){
+    if(caseSeconds===null&&Hospital.hospitalCaseComplete(game.hospital))caseSeconds=elapsed;
+    if(routeOpenedSeconds===null&&game.hospital.routeReadyAt?.[route]!=null)routeOpenedSeconds=elapsed;
+    if(game.hospital.routeReadyAt?.[route]!=null&&(game.hospital.liftClock<game.hospital.routeReadyAt[route]||quest&&game.elapsedPlay<(Hospital.MINIMUM_ESCAPE_SECONDS??0)))readyWait+=dt;
+   }else if(game.stage==="exit"){
+    if(caseSeconds===null)caseSeconds=elapsed;
+    if(quest&&game.elapsedPlay<(Story.DORM_MIN_WIN_SECONDS??0))readyWait+=dt;
+   }
+   const progressing=activeWorkers(game);
+   const sessions=game.questWork?.sessions||{};
+   let committed=false;
+   for(const [slot,s] of Object.entries(sessions)){
+    if(lastOwner.has(s.id)&&lastOwner.get(s.id)!==slot)takeovers++;
+    lastOwner.set(s.id,slot);
+    const task=game.questWork.tasks[s.id],p=game.players[slot],rec=taskTimings.get(s.id)??{id:s.id,type:task.spec.type,floor:task.spec.floor,nominalSeconds:task.spec.seconds,firstAt:elapsed,doneAt:null,workSeconds:0,readySeconds:0,creditedSeconds:0,owners:new Set(),cancels:0};
+    rec.owners.add(slot);
+    if(p?.questPose?.phase==="working"){rec.workSeconds+=dt;workFloorSeconds[rec.floor]=(workFloorSeconds[rec.floor]||0)+dt;}
+    else if(p?.questPose?.phase==="ready")rec.readySeconds+=dt;
+    taskTimings.set(s.id,rec);
+   }
+   for(const {slot,id,work,stage} of prevSessions){
+    const rec=taskTimings.get(id),task=game.questWork?.tasks?.[id];
+    if(work!=null&&task){
+      const completed=task.stage>stage;
+      const delta=completed?Math.max(0,task.spec.seconds/task.checkpoints.length-work):sessions[slot]?.id===id?Math.max(0,(sessions[slot].work||0)-work):0;
+      acceptedWorkPersonSeconds+=delta;if(rec)rec.creditedSeconds+=delta;
+    }
+    if(sessions[slot]?.id!==id){
+      if(task?.done){if(rec)rec.doneAt=elapsed;committed=true;}
+      else {canceled++;if(rec)rec.cancels++;}
+    }
+   }
+   if(committed||next.log>prev.log||next.clues>prev.clues||next.installed>prev.installed||next.routes!==prev.routes){
+    if(caseSeconds===null)longestPreCaseStall=Math.max(longestPreCaseStall,elapsed-lastCommitAt);
+    else if(routeOpenedSeconds===null)longestRouteStall=Math.max(longestRouteStall,elapsed-lastCommitAt);
+    lastCommitAt=elapsed;
+   }
+   if(progressing.length)activeTime+=dt;
+   if(progressing.some(p=>p.questPose?.phase==="working"))checkpointWorkingSeconds+=dt;
+   if(progressing.some(p=>p.questPose?.phase==="ready"))checkpointReadySeconds+=dt;
+   personTime+=progressing.length*dt;peakConcurrency=Math.max(peakConcurrency,progressing.length);peakWorkingConcurrency=Math.max(peakWorkingConcurrency,progressing.filter(p=>p.questPose?.phase==="working").length);
+   if(native){
+    const waiting=Object.entries(game.players).filter(([,p])=>!p.eliminated&&!p.downed&&["stay","escort"].includes(p.botTask?.kind)).map(([slot])=>slot);
+    unassignedTime+=waiting.length*dt;idleNoTask+=waiting.filter(slot=>(game.players[slot]?.motion??0)<.1).length*dt;
+   }else if(noTask.length){unassignedTime+=noTask.length*dt;idleNoTask+=noTask.filter(slot=>(game.players[slot]?.motion??0)<.1).length*dt;}
+   const living=Object.values(game.players).filter(p=>!p.eliminated&&!p.downed);
+   if(frame%Math.max(1,Math.round(1/dt))===0){
+    const counts={};
+    for(const p of living){counts[p.floor]=(counts[p.floor]||0)+1;floorTime[p.floor]=(floorTime[p.floor]||0)+1;}
+    peakFloorPopulation=Math.max(peakFloorPopulation,0,...Object.values(counts));
+    if(t>10&&living.length){const cluster=Math.max(0,...living.map(p=>living.filter(q=>p.floor===q.floor&&Math.hypot(p.x-q.x,p.z-q.z)<3).length));peakClustering=Math.max(peakClustering,cluster);clusterSamples++;clusterSum+=cluster;}
+    if(game.hospital){const count=new Set(living.flatMap(p=>Hospital.currentTasks(game,p).map(taskKey))).size;availableTaskSamples++;availableTaskSum+=count;maxAvailableTasks=Math.max(maxAvailableTasks,count);}
+   }
+   const after=JSON.stringify(next);
+   if(after!==before){
+    if(prev.stage!==next.stage||prev.chapter!==next.chapter)chapterProgress.push({stage:next.stage,chapter:next.chapter,seconds:round(elapsed),log:next.log});
+    before=after;
+   }
+   activeHunter ||= game.ghost.active;
+   if(firstHit===null&&(game.ghost.catches||game.partner?.catches))firstHit=elapsed;
+  }
+  if(caseSeconds===null)longestPreCaseStall=Math.max(longestPreCaseStall,elapsed-lastCommitAt);
+  else if(routeOpenedSeconds===null)longestRouteStall=Math.max(longestRouteStall,elapsed-lastCommitAt);
+  const timing=[...taskTimings.values()].map(({owners,workSeconds,readySeconds,creditedSeconds,firstAt,doneAt,...other})=>({...other,owners:[...owners],workSeconds:round(workSeconds),readySeconds:round(readySeconds),creditedSeconds:round(creditedSeconds),firstAt:round(firstAt),doneAt:doneAt==null?null:round(doneAt),wallSeconds:doneAt==null?null:round(doneAt-firstAt)}));
+  const won=game.result==="won",minimum=game.hospital?(Hospital.MINIMUM_ESCAPE_SECONDS??0):(Story.DORM_MIN_WIN_SECONDS??0);
+  const noEarlyWin=!won||!quest||(elapsed+dt>=minimum&&(game.elapsedPlay??elapsed)+1e-7>=minimum);
+  const legitimateWin=!won||(game.hospital?Hospital.hospitalCaseComplete(game.hospital):game.stage==="exit"&&game.installed===2&&game.rung===game.order.length&&game.sent.every(Boolean)&&game.water.every(Boolean));
+  const expectedRoute=game.hospital?(Hospital.hospitalEscapePlans?.(game.hospital)??Hospital.escapePlans)[route]:null;
+  const completedRoute=!won||!game.hospital||game.hospital.escape===expectedRoute.name&&game.hospital.routeProgress[route]===expectedRoute.prep.length&&game.hospital.routeReadyAt[route]!=null&&game.hospital.liftClock+1e-7>=game.hospital.routeReadyAt[route];
+  const expectedTotal=game.hospital&&quest?22+6*(count-1):initializedTotal;
+  return {...spec,quest,dt,result:game.result||"unfinished",reason:game.lossReason??null,elapsed:round(elapsed),engineElapsed:round(game.elapsedPlay??elapsed),clockRemaining:round(game.seconds),
+   actualTotal:initializedTotal,expectedTotal,caseDone:game.hospital?.log.length??game.investigation?.records.length??null,caseSeconds:caseSeconds==null?null:round(caseSeconds),routeOpenedSeconds:routeOpenedSeconds==null?null:round(routeOpenedSeconds),route:spec.route,escape:game.hospital?.escape??null,routeSteps:game.hospital?.routeProgress?.[route]??null,
+   activeHunter,firstHit:firstHit==null?null:round(firstHit),catches:[game.ghost,game.partner].filter(Boolean).map(g=>g.catches),rescue:game.rescueStats??null,
+   activeSeconds:round(activeTime),activePersonSeconds:round(personTime),acceptedWorkPersonSeconds:round(acceptedWorkPersonSeconds),checkpointWorkingSeconds:round(checkpointWorkingSeconds),checkpointReadySeconds:round(checkpointReadySeconds),takeovers,canceled,readyWaitSeconds:round(readyWait),idleNoTaskPersonSeconds:round(idleNoTask),unassignedPersonSeconds:round(unassignedTime),peakConcurrency,peakWorkingConcurrency,maxAvailableTasks,meanAvailableTasks:availableTaskSamples?round(availableTaskSum/availableTaskSamples):null,peakClustering,meanCluster:clusterSamples?round(clusterSum/clusterSamples):null,peakFloorPopulation,floorPersonSamples:floorTime,authoredFloorCounts,workFloorSeconds:Object.fromEntries(Object.entries(workFloorSeconds).map(([f,t])=>[f,round(t)])),taskTimings:timing,longestPreCaseStall:round(longestPreCaseStall),longestRouteStall:round(longestRouteStall),
+   disconnects,activeDisconnects,interrupts,actualInterrupts,ownInvalid,invalidAdvances,originalCount,remainingCount:Object.keys(game.players).length,noEarlyWin,legitimateWin,completedRoute,chapterProgress,coreStateKeys:Object.keys(coreReport(game)||{}),runtimeMs:round(performance.now()-started)};
+ }finally{Math.random=old;}
+}
+function stats(rows){
+ const times=rows.filter(r=>r.result==="won").map(r=>r.elapsed).sort((a,b)=>a-b);
+ const mean=a=>a.length?round(a.reduce((s,x)=>s+x,0)/a.length):null;
+ const mid=times.length%2?times[(times.length-1)/2]:(times[times.length/2-1]+times[times.length/2])/2;
+ return {rounds:rows.length,wins:times.length,losses:rows.filter(r=>r.result==="lost").length,unfinished:rows.filter(r=>r.result==="unfinished").length,activeHunters:rows.filter(r=>r.activeHunter).length,earliestWinSeconds:times[0]??null,meanWinSeconds:mean(times),medianWinSeconds:times.length?round(mid):null,meanElapsedSeconds:mean(rows.map(r=>r.elapsed)),
+   meanActiveSeconds:mean(rows.map(r=>r.activeSeconds)),meanActivePersonSeconds:mean(rows.map(r=>r.activePersonSeconds)),meanAcceptedWorkPersonSeconds:mean(rows.map(r=>r.acceptedWorkPersonSeconds)),meanWaitSeconds:mean(rows.map(r=>r.readyWaitSeconds)),meanCheckpointWorkingSeconds:mean(rows.map(r=>r.checkpointWorkingSeconds)),meanCheckpointReadySeconds:mean(rows.map(r=>r.checkpointReadySeconds)),takeovers:rows.reduce((n,r)=>n+r.takeovers,0),canceled:rows.reduce((n,r)=>n+r.canceled,0),meanNoTaskPersonSeconds:mean(rows.map(r=>r.idleNoTaskPersonSeconds)),meanPreCaseStall:mean(rows.map(r=>r.longestPreCaseStall)),meanRouteStall:mean(rows.map(r=>r.longestRouteStall)),peakConcurrency:Math.max(0,...rows.map(r=>r.peakConcurrency)),peakWorkingConcurrency:Math.max(0,...rows.map(r=>r.peakWorkingConcurrency)),maxAvailableTasks:Math.max(0,...rows.map(r=>r.maxAvailableTasks)),meanClustering:mean(rows.filter(r=>r.meanCluster!=null).map(r=>r.meanCluster)),peakClustering:Math.max(0,...rows.map(r=>r.peakClustering)),
+   actualTotals:[...new Set(rows.map(r=>r.actualTotal))],expectedTotals:[...new Set(rows.map(r=>r.expectedTotal))],rescues:rows.reduce((n,r)=>n+(r.rescue?.saved||0),0),disconnects:rows.reduce((n,r)=>n+r.disconnects,0),activeDisconnects:rows.reduce((n,r)=>n+r.activeDisconnects,0),interrupts:rows.reduce((n,r)=>n+r.interrupts,0),actualInterrupts:rows.reduce((n,r)=>n+r.actualInterrupts,0),invalidAttempts:rows.reduce((n,r)=>n+r.ownInvalid,0),invalidAdvances:rows.reduce((n,r)=>n+r.invalidAdvances,0),
+   earlyWins:rows.filter(r=>!r.noEarlyWin).length,illegalWins:rows.filter(r=>!r.legitimateWin||!r.completedRoute).length,totalMismatches:rows.filter(r=>r.actualTotal!==r.expectedTotal).length};
+}
+function group(rows,key){return Object.fromEntries([...new Set(rows.map(key))].map(k=>[k,stats(rows.filter(r=>key(r)===k))]));}
+if(!isMainThread){
+ for(const spec of workerData.specs){try{parentPort.postMessage({row:simulate(spec,workerData.options)});}catch(e){parentPort.postMessage({error:String(e.stack),spec});}}
+}else if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
+ const dt=Number(arg("dt",".05")),threads=Number(arg("workers",Math.min(6,availableParallelism()))),offset=Number(arg("offset","0")),n=Number(arg("rounds","512")),quest=bool("quest",true);
+ const maps=arg("maps","hospital,dorm").split(","),teamFilter=arg("teams","1,2,3,4,5,6,7,8").split(",").map(Number),routeFilter=arg("routes","0,1,2,3").split(",").map(Number);
+ let pool=matrix().filter(m=>maps.includes(m.map)&&teamFilter.includes(m.count)&&(m.map==="dorm"||routeFilter.includes(m.route)));
+ if(bool("representative",false)){
+  const groups=new Map();
+  for(const s of pool){const key=s.map+":"+s.count+":"+s.route;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
+  pool=[...groups.values()].map(group=>group[(group[0].count+3*(group[0].route??0))%group.length]);
+ }
+ const selected=pool.slice(offset,offset+n);
+ assert(selected.length&&dt>0&&dt<=.1&&Number.isInteger(threads)&&threads>0&&threads<=16);
+ const options={dt,quest,limitSeconds:arg("limit-seconds",null)==null?null:Number(arg("limit-seconds",null))};
+ const rows=[],errors=[];
+ await Promise.all(Array.from({length:Math.min(threads,selected.length)},(_,i)=>new Promise((resolve,reject)=>{
+  const w=new Worker(new URL(import.meta.url),{workerData:{specs:selected.filter((_,j)=>j%threads===i),options}});
+  w.on("message",message=>{if(message.row){rows.push(message.row);console.log(JSON.stringify(message.row));}else {errors.push(message);console.error(JSON.stringify(message));}});
+  w.on("error",reject);w.on("exit",code=>code?reject(Error("worker exit "+code)):resolve());
+ })));
+ const files=readdirSync(new URL("../src/",import.meta.url)).filter(n=>n.endsWith(".js")).sort();
+ const hash=createHash("sha256");for(const file of files)hash.update(file).update(readFileSync(new URL("../src/"+file,import.meta.url)));
+ const summary={sourceSha256:hash.digest("hex"),expectedRounds:selected.length,completedRounds:rows.length,errors:errors.length,dt,quest,overall:stats(rows),byMap:group(rows,m=>m.map),byHospitalTeam:group(rows.filter(m=>m.map==="hospital"),m=>m.count),byHospitalExit:group(rows.filter(m=>m.map==="hospital"),m=>m.route),byGhost:group(rows,m=>m.ghostType),byHunterCount:group(rows,m=>m.hunters),byDifficulty:group(rows,m=>m.difficulty)};
+ console.error(JSON.stringify(summary));
+ if(errors.length||rows.some(r=>!r.noEarlyWin||!r.legitimateWin||!r.completedRoute||r.invalidAdvances||r.actualTotal!==r.expectedTotal))process.exitCode=1;
+}

@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {newGame,step,removePlayer,stateFor} from "../src/game.js";
+import {actionAt} from "../src/story.js";
+import {taskTotal,caseTotal,caseChapter,chapters,currentTasks,hospitalQuestSpecs,hospitalQuestOverview,hospitalCaseComplete,hospitalEscapePlans,escapeTasks,escapeClockWait,MINIMUM_ESCAPE_SECONDS,hospitalTaskId} from "../src/hospital.js";
+import {questBotRequest,questView,validQuestSpec} from "../src/quest-work.js";
+import {hospitalClear} from "../src/hospital-plan.js";
+import {hospitalObjectiveInput} from "../src/hospital-bot.js";
+
+const dt=.05;
+const neutral=(use=false)=>({yaw:0,pitch:0,forward:0,right:0,run:false,light:false,use});
+const game=(n=1)=>newGame(Array.from({length:n},(_,i)=>i),{map:"hospital",questEnabled:true,ghostSlot:8,spawnRandom:()=>.5});
+const put=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
+const advance=(g,secs)=>{for(let i=0;i<Math.ceil(secs/dt)&&!g.result;i++)step(g,Object.fromEntries(Object.keys(g.players).map(id=>[id,neutral()])),dt);};
+function solveAt(g,p,q,slot=0){
+ put(p,q);const id=hospitalTaskId(g,q),start=g.elapsedPlay;
+ step(g,{[slot]:neutral(true)},dt);
+ assert.equal(questView(g,p)?.id,id,JSON.stringify({q,action:actionAt(g,p),chapter:g.hospital.chapter,done:g.hospital.done}));
+ for(let i=0;i<1800&&questView(g,p);i++)step(g,{[slot]:neutral(questBotRequest(g,p))},dt);
+ assert.equal(questView(g,p),null);
+ assert.ok(g.elapsedPlay-start>=q.workSeconds-.1);
+}
+test("hospital has exactly 22 + six story-relevant extras for each initial survivor and fixed bounded windows",()=>{
+ for(let n=1;n<=8;n++){
+  const g=game(n),h=g.hospital,total=22+6*(n-1);
+  assert.equal(taskTotal,22);assert.equal(chapters.length,10);assert.equal(caseTotal(h),total);
+  const specs=hospitalQuestSpecs(g),story=specs.filter(q=>q.route==null),routes=specs.filter(q=>q.route!=null);
+  assert.equal(story.length,total);assert.equal(routes.length,20);
+  assert.equal(new Set(specs.map(x=>x.id)).size,specs.length);
+  assert.ok(specs.every(q=>validQuestSpec(q)&&hospitalClear(q.x,q.z,q.floor,g)));
+  assert.ok(routes.every(q=>q.status==="locked"));
+  assert.ok(story.filter(q=>q.status==="open").length<=Math.max(2,n));
+  assert.equal(hospitalQuestOverview(g).length,total+20);
+  if(n>1){removePlayer(g,n-1);assert.equal(caseTotal(h),total);assert.equal(h.parallelLimit,Math.max(2,n));}
+ }
+});
+test("two actual survivors work at independent physical stations concurrently; a locked future station cannot start",()=>{
+ const g=game(2),h=g.hospital,a=g.players[0],b=g.players[1],tasks=currentTasks(g,a);
+ assert.equal(tasks.length,2);
+ const future=caseChapter(h,0)[2];assert.ok(future);put(b,future);
+ step(g,{1:neutral(true)},dt);assert.equal(questView(g,b),null);
+ put(a,tasks[0]);put(b,tasks[1]);step(g,{0:neutral(true),1:neutral(true)},dt);
+ assert.ok(questView(g,a)&&questView(g,b));
+ const aId=questView(g,a).id,bId=questView(g,b).id;assert.notEqual(aId,bId);
+ // Real nonce choices cannot be borrowed across actors.
+ advance(g,9);
+ const cmd=questBotRequest(g,a);
+ step(g,{0:neutral(),1:neutral(cmd)},dt);
+ assert.equal(questView(g,b).stage,0);
+ for(let i=0;i<600&&h.log.length<2;i++)step(g,{0:neutral(questBotRequest(g,a)),1:neutral(questBotRequest(g,b))},dt);
+ assert.equal(h.log.length,2);assert.ok(hospitalQuestOverview(g).some(q=>q.id===aId&&q.status==="done"));assert.ok(hospitalQuestOverview(g).some(q=>q.id===bId&&q.status==="done"));
+ const snap=stateFor(g,1);assert.equal(snap.questWork,undefined);
+});
+test("quest-mode full main case and all four unique exits, with real host checkpoints at physical fixture stations and absolute 13:17 gate",()=>{
+ for(let route=0;route<4;route++){
+  const g=game(),h=g.hospital,p=g.players[0];
+  for(let i=0;i<60&&!hospitalCaseComplete(h);i++){
+   const tasks=currentTasks(g,p),q=tasks.find(t=>t.floor===p.floor)??tasks[0];assert.ok(q);
+   solveAt(g,p,q);
+   if(q.kind==="fuse")assert.equal(p.items.filter(x=>x.type==="fuse").length,1);
+   assert.equal(g.result,"");
+   if(!hospitalCaseComplete(h))assert.deepEqual(escapeTasks(h),[]);
+  }
+  assert.ok(hospitalCaseComplete(h));assert.equal(h.log.length,22);
+  const plan=hospitalEscapePlans(h)[route];assert.equal(plan.prep.length,4);assert.equal(escapeTasks(h).length,4);
+  for(const q of plan.prep)solveAt(g,p,q);
+  solveAt(g,p,plan.exit);assert.equal(g.result,"");assert.ok(h.routeReadyAt[route]>h.liftClock);
+  advance(g,plan.wait+.1);
+  if(g.elapsedPlay<MINIMUM_ESCAPE_SECONDS){
+    assert.ok(escapeClockWait(h)>0);
+    step(g,{0:neutral(true)},dt);assert.equal(g.result,"");
+    // Timer deductions are not elapsed play, so must not unlock the exit.
+    g.seconds-=30;assert.ok(escapeClockWait(h)>0);
+    advance(g,MINIMUM_ESCAPE_SECONDS-g.elapsedPlay+.1);
+  }
+  step(g,{0:neutral(true)},dt);assert.equal(g.result,"won");assert.equal(h.escape,plan.name);
+  assert.ok(g.elapsedPlay>=MINIMUM_ESCAPE_SECONDS);
+ }
+});
+test("one completed bed checkpoint persists after the wrong next physical station",()=>{
+ const g=game(),h=g.hospital,p=g.players[0];h.chapter=5;g.installed=2;
+ const first=currentTasks(g,p)[0];solveAt(g,p,first);assert.equal(h.done.length,1);
+ const wrong=chapters[5].find(t=>!h.done.includes(chapters[5].indexOf(t))&&t!==currentTasks(g,p)[0]);put(p,wrong);
+ step(g,{0:neutral(true)},dt);
+ assert.equal(questView(g,p),null);assert.equal(h.done.length,1);assert.equal(h.log.length,1);
+});
+test("hospital bot rescue assigns a single nearby helper while other survivors continue work",async()=>{
+ const {hospitalRescueAssignment}=await import("../src/hospital-bot.js");
+ const {beginDown}=await import("../src/rescue.js");
+ const g=newGame([0,1,2,3],{map:"hospital",questEnabled:true,ghostSlot:8,rescuePilot:true,botSlots:[0,1,2,3]});
+ const [a,b,c,d]=Object.values(g.players),target={x:0,z:0,floor:a.floor};
+ put(a,target);put(b,{...target,x:1});put(c,{...target,x:2});put(d,{...target,x:3});
+ a.lives=1;beginDown(g,a,{...target,gx:0,gz:0});
+ assert.equal(hospitalRescueAssignment(g,b),a);
+ assert.equal(hospitalRescueAssignment(g,c),null);assert.equal(hospitalRescueAssignment(g,d),null);
+ c.rescuing="0";put(c,{...target,x:.5});
+ assert.equal(hospitalRescueAssignment(g,c),a);assert.equal(hospitalRescueAssignment(g,b),null);
+});
+test("fuse search rooms vary once per quest round and stay authoritative across actions and snapshots",async()=>{
+ const {initHospital}=await import("../src/hospital.js");
+ const a=game(),b=game();initHospital(a,()=>0);initHospital(b,()=>.999);
+ assert.notDeepEqual(a.hospital.fuseRooms,b.hospital.fuseRooms);
+ for(const g of [a,b]){
+  const h=g.hospital,p=g.players[0];h.chapter=1;
+  const choices=caseChapter(h,1).filter(t=>t.kind==="fuse");
+  assert.deepEqual(choices.map(q=>q.id),h.fuseRooms);
+  assert.ok(choices.every(q=>hospitalClear(q.x,q.z,q.floor,g)));
+  const first=choices[0];solveAt(g,p,first);
+  assert.ok(g.fuses[0].taken);assert.equal(p.items.filter(q=>q.type==="fuse").length,1);
+  const second=choices[1];put(p,second);step(g,{0:neutral(true)},dt);
+  assert.equal(questView(g,p),null);assert.equal(g.fuses[1].taken,false);
+  solveAt(g,p,chapters[2][0]);solveAt(g,p,second);solveAt(g,p,chapters[2][0]);
+  assert.equal(g.installed,2);assert.equal(h.chapter,3);
+  assert.deepEqual(h.fuseRooms,choices.map(q=>q.id));
+ }
+});

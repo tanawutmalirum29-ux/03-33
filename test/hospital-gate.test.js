@@ -10,7 +10,7 @@ import {completeCaseFixture} from "./hospital-case-fixture.js";
 const input={yaw:0,pitch:0,forward:0,right:0,light:false,use:true};
 const put=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
 test("missing chapter, duplicate log, forged route state, remote controls, reconnect snapshot and AI cannot unlock four exits",()=>{
- const g=newGame([0,1],{map:"hospital",ghostSlot:8,secondGhost:{slot:9}}),h=g.hospital,p=g.players[1];
+ const g=newGame([0,1],{map:"hospital",questEnabled:false,ghostSlot:8,secondGhost:{slot:9}}),h=g.hospital,p=g.players[1];
  for(const {prep,exit} of escapePlans){
    for(const q of [...prep,exit]){
      put(p,q);
@@ -36,7 +36,7 @@ test("missing chapter, duplicate log, forged route state, remote controls, recon
  assert.equal(hospitalCaseComplete(h),true);
 });
 test("downed, hidden, transiting, non-survivor and stale route actions are rejected",()=>{
- const g=newGame([0,1],{map:"hospital",ghostSlot:8}),h=g.hospital,p=g.players[0],q=escapePlans[0].prep[0];
+ const g=newGame([0,1],{map:"hospital",questEnabled:false,ghostSlot:8}),h=g.hospital,p=g.players[0],q=escapePlans[0].prep[0];
  completeCaseFixture(h);g.installed=2;
  put(p,q);put(g.ghost,q);
  assert.equal(hospitalInteract(g,g.ghost,q,true),false);
@@ -50,7 +50,7 @@ test("downed, hidden, transiting, non-survivor and stale route actions are rejec
 });
 
 test("the final authored interaction clears stale route choices and opens all four at once",()=>{
- const g=newGame([0],{map:"hospital",ghostSlot:8}),h=g.hospital,p=g.players[0];
+ const g=newGame([0],{map:"hospital",questEnabled:false,ghostSlot:8}),h=g.hospital,p=g.players[0];
  completeCaseFixture(h);h.log.pop();h.chapter=9;g.installed=2;
  h.routeProgress={0:2,1:2,2:2,3:2};h.routeReadyAt={0:0,1:0,2:0,3:0};h.routes=[0,1,2,3];
  assert.deepEqual(escapeTasks(h),[]);
@@ -63,7 +63,7 @@ test("the final authored interaction clears stale route choices and opens all fo
 });
 test("actual host rescue permits a revived survivor to finish an already opened exit, not a downed survivor",async()=>{
  const {beginDown}=await import("../src/rescue.js");
- const g=newGame([0,1],{map:"hospital",ghostSlot:8,rescuePilot:true}),h=g.hospital,a=g.players[0],b=g.players[1],route=escapePlans[3];
+ const g=newGame([0,1],{map:"hospital",questEnabled:false,ghostSlot:8,rescuePilot:true}),h=g.hospital,a=g.players[0],b=g.players[1],route=escapePlans[3];
  completeCaseFixture(h);g.installed=2;
  for(const q of route.prep){put(a,q);step(g,{0:{...input}},.025);}
  put(a,route.exit);step(g,{0:{...input}},.025);
@@ -91,7 +91,7 @@ test("story ends at a neutral control station, without active helicopter prep or
 });
 
 test("malformed stale case snapshot cannot project an early successful ending",()=>{
- const g=newGame([0],{map:"hospital"});g.hospital.escape="ประตูหน้า";
+ const g=newGame([0],{map:"hospital",questEnabled:false});g.hospital.escape="ประตูหน้า";
  assert.match(ending(g)[0],/ยังไม่สิ้นสุด/);
  completeCaseFixture(g.hospital);
  assert.match(ending(g)[0],/หนีออกทางประตูหน้า/);

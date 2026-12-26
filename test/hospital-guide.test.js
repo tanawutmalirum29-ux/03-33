@@ -6,7 +6,7 @@ import {ESCAPE_WAIT_SECONDS} from "../src/hospital.js";
 import {completeCaseFixture} from "./hospital-case-fixture.js";
 import {readFileSync} from "node:fs";
 test("hospital journal reflects all gated exits, actual prerequisites, countdown and ready state",()=>{
- const game=newGame([0],{map:"hospital"}),h=game.hospital;
+ const game=newGame([0],{map:"hospital",questEnabled:false}),h=game.hospital;
  const start=hospitalRouteStatus(h);assert.equal(start.length,4);assert.ok(start.every(r=>r.phase==="locked"&&r.progress===0&&r.total===2));
  completeCaseFixture(h);const unlocked=hospitalRouteStatus(h);assert.ok(unlocked.every(r=>r.phase==="prepare"));assert.match(hospitalRouteNotice(start,unlocked),/เปิดทางหนีทั้ง 4/);
  h.routeProgress[1]=1;let next=hospitalRouteStatus(h);

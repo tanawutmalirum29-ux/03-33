@@ -9,7 +9,8 @@ import { setMaxListeners } from "node:events";
 import { Lobby } from "../src/online.js";
 import { createRoom, syncMembers, roomFor, requestSeat, seatIndex, seatToken, addGhostBot, roundHunters, resolveHumanPerks, canStart } from "../src/room.js";
 import { newGame, stateFor, step } from "../src/game.js";
-import { chapters } from "../src/hospital.js";
+import { chapters,currentTasks } from "../src/hospital.js";
+import { questBotRequest } from "../src/quest-work.js";
 import { B,F1,F2,ROOF,hospitalPlans,hospitalClear } from "../src/hospital-plan.js";
 
 const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"]});
@@ -191,7 +192,8 @@ try{
   const channels=slot=>host.connected().find(p=>p.slot===slot)?.channel;
   const neutral={yaw:0,pitch:0,forward:0,right:0,run:false,crouch:false,light:false,lightLife:0};
   const entropy=(()=>{let seed=931;return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);})();
-  let lastSend=-Infinity,lastVoice=-Infinity,lastSample=0,priorBytes=binaryBytes+plainBytes,minInterval=Infinity,maxInterval=0,questActions=0;
+  let lastSend=-Infinity,lastVoice=-Infinity,lastSample=0,priorBytes=binaryBytes+plainBytes,minInterval=Infinity,maxInterval=0,questActions=0,questPulseFrames=0,questCheckpointMax=0;
+  const workerSlots=[0,1,3,4,5].filter(slot=>game.players[slot]);
   const perSecond=[],moved=new Set();
   for(let tick=0;tick<dataSeconds*40;tick++){
    const time=tick/40,now=tick*25;
@@ -200,13 +202,19 @@ try{
     const taskUse=(slot,q)=>{
      put(game.players[slot],q);commands[slot]={...neutral,use:true};questActions++;
     };
-    if(tick===20){taskUse(0,chapters[0][0]);taskUse(1,chapters[0][1]);}
-    if(tick===40){taskUse(0,chapters[1][0]);taskUse(1,chapters[1][1]);}
-    if(tick===80){
-     // Use ordinary task controls; timed panel repair requires no movement.
-     const panel=chapters[2][0];taskUse(0,panel);taskUse(1,panel);
+    if(tick===20){
+     // Physical station fixture for network measurement only, not a playthrough.
+     // Different players begin distinct available case tasks simultaneously.
+     const tasks=currentTasks(game);
+     for(let i=0;i<Math.min(tasks.length,workerSlots.length);i++)taskUse(workerSlots[i],tasks[i]);
     }
-    if(tick>=80&&tick<200){for(const slot of [0,1])commands[slot]={...neutral,use:tick===80||tick===120||tick===160};}
+    if(tick>20&&tick<590){
+     for(const slot of workerSlots){
+      const p=game.players[slot];if(!p?.questPose)continue;
+      const use=questBotRequest(game,p);commands[slot]={...neutral,yaw:p.yaw,use};
+      if(use)questPulseFrames++;
+     }
+    }
     if(tick===220){
      // Focus the actual attack engine after the fuse wake-up delay. Both
      // player-controlled and AI hunters use their normal attack path.
@@ -231,6 +239,7 @@ try{
    }
    const old=Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,[p.x,p.z]]));
    step(game,inputs,.025);
+   questCheckpointMax=Math.max(questCheckpointMax,...Object.values(game.questWork?.tasks||{}).map(t=>t.stage||0));
    for(const [id,p] of Object.entries(game.players))if(Math.hypot(p.x-old[id][0],p.z-old[id][1])>.001)moved.add(id);
    if(now-lastVoice>=180){ // count outbound speech indicators, not microphone media
     for(const c of guests)host.send({type:"voice-activity",round:1,speakers:tick%80<40?[]:[{slot:(c.slot+1)%8,level:2}]},c.slot,now);
@@ -268,11 +277,11 @@ try{
    }
   }
   assert.equal(droppedFrames,1);assert.equal(corruptedFrames,1);assert.equal(droppedAcks,1);
-  assert.ok(game.hospital.log.length>=4,"actual quest logs");
+  assert.ok(questPulseFrames>0&&questCheckpointMax>0,"actual active quest checkpoint work over host channel");
   assert.ok(game.ghost.attackSeq>0,"actual ghost attack");
   assert.equal(moved.size,Object.keys(game.players).length,"all survivor actors moved");
   assert.ok(minInterval>=100&&maxInterval<=125);
-  events={movingSurvivors:moved.size,questActions,questLog:game.hospital.log.length,installed:game.installed,attackSeq:game.ghost.attackSeq+game.partner.attackSeq,
+  events={movingSurvivors:moved.size,questActions,questPulseFrames,questCheckpointMax,questLog:game.hospital.log.length,installed:game.installed,attackSeq:game.ghost.attackSeq+game.partner.attackSeq,
     catches:game.ghost.catches+game.partner.catches,roomLights:Object.keys(game.hospital.lights).length,roomDoorStates:Object.keys(game.hospital.closed).length,
     minInterval,maxInterval,peakSecondKbps,perSecondKbps:perSecond.map(x=>Math.round(x)),droppedFrames,corruptedFrames,droppedAcks};
  }
@@ -284,7 +293,8 @@ try{
   if(!allHuman&&(c.slot===6||c.slot===7))assert.equal(c.frames.at(-1).game.ghost.slot,c.slot);
   else assert.ok(c.frames.at(-1).game.players[c.slot]);
  }
- game.result="won";for(const c of guests)host.send({type:"result",game:stateFor(game,c.slot)},c.slot);
+ // Terminal transport fixture only, never counted as a speedrun win.
+ game.result="lost";for(const c of guests)host.send({type:"result",game:stateFor(game,c.slot)},c.slot);
  await until(()=>guests.every(c=>c.results.length===1));assert.deepEqual(failure,[]);
  console.log(JSON.stringify({status:"PASS",connections:8,survivors:allHuman?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
    reductionPercent:Math.round(100*(1-packedReference/rawReference)),idealHostUplinkMbps:packedReference*8/dataSeconds/1e6,events,

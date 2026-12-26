@@ -7,7 +7,7 @@ import {completeCaseFixture} from "./hospital-case-fixture.js";
 import { chapters,escapePlans,escapeTasks } from "../src/hospital.js";
 import { addItem,wardCount,lightCharge } from "../src/inventory.js";
 import { actionAt } from "../src/story.js";
-const round=(extra={})=>newGame([0],{map:"hospital",ghostSlot:8,...extra});
+const round=(extra={})=>newGame([0],{map:"hospital",questEnabled:false,ghostSlot:8,...extra});
 const place=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
 const dt=.05;
 

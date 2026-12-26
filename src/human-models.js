@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { sculptFace, sculptHand } from "./human-sculpts.js";
+import { sampleQuestMotion } from "./quest-motion.js";
 
 const PI = Math.PI, SIDES = [-1, 1];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi,v));
@@ -439,7 +440,7 @@ export function makeHuman(mats,job="runner",color,options={}) {
   lb.part(new T.SphereGeometry(1,14,9).scale(.016,.016,.006),0,0,.015,0xf9efba,0,0,0,"neon");
   lb.box(.023,.019,-.009,.009,.004,.011,0xb1a56f);
   lb.finish();
-  root.userData.rig={job,p,hipY,pelvis,spine,neck,head,hair,limbs,gear,harness,cane,lamp,phase:0,speed:0,look:0,reach:0,hurt:0,track:0};
+  root.userData.rig={job,p,hipY,pelvis,spine,neck,head,hair,limbs,gear,harness,cane,lamp,mats,questProps:new Map(),phase:0,speed:0,look:0,reach:0,hurt:0,track:0};
   poseHuman(root,{moving:0},0,0);
   return root;
 }
@@ -471,6 +472,105 @@ function legIK(l,p,h,z,raise,kneel=0){
   l.knee.rotation.x=clamp(k,0,1.50+.80*kneel);
   l.ankle.rotation.x=-l.thigh.rotation.x-l.knee.rotation.x;
 }
+// Work props are small rigid meshes in the character's actual palm. They
+// are allocated once per used prop, then reused; no per-frame geometry,
+// light source, texture, material or timer.
+function workProp(r,type,limb){
+  let obj=r.questProps.get(type);
+  if(obj){if(obj.parent!==limb.wrist)limb.wrist.add(obj);return obj;}
+  obj=pivot(limb.wrist,"quest-prop."+type,0,-.047,.034);
+  const b=modelPart(obj,r.mats),metal=0xa5aea9,dark=0x252c2c,orange=0xc47436;
+  const cyl=(x,y,z,a,bb,h,c,rz=0,m="plain")=>b.part(new T.CylinderGeometry(a,bb,h,10),x,y,z,c,0,rz,0,m);
+  if(type==="fuse"){
+    cyl(0,0,.012,.021,.021,.13,0xd7cdae,PI/2);
+    for(const s of SIDES){cyl(s*.067,0,.012,.022,.022,.030,metal,PI/2);cyl(s*.086,0,.012,.016,.016,.012,0xb59450,PI/2);}
+    b.box(0,.019,.012,.060,.005,.024,0x7e311f);
+  }else if(type==="wire"){
+    for(const s of SIDES){
+      const c=s<0?0xc54a3c:0x355681;
+      b.tube([[s*.065,.025,.01],[s*.065,-.034,.037],[s*.015,-.075,.060],[s*.022,-.04,.024]],.009,.009,c);
+      cyl(s*.065,.043,.01,.011,.009,.054,metal);
+      b.box(s*.064,.064,.010,.026,.024,.03,dark);
+    }
+  }else if(type==="clipboard"){
+    obj.position.set(0,-.09,.036);
+    b.box(0,-.025,0,.175,.245,.016,0x735841);
+    b.box(0,-.026,.012,.159,.221,.008,0xdbd7bd);
+    b.box(0,.068,.019,.076,.027,.018,metal);
+    // Text-like paper lines, not puzzle content or hidden hints.
+    for(let i=0;i<7;i++)b.box(-.018,-.008-i*.022,.018,.104-(i%3)*.015,.004,.0018,0x655c49);
+    b.box(.050,-.081,.021,.042,.034,.008,0x89483c);
+  }else if(type==="radio"){
+    b.box(0,-.016,.014,.076,.128,.043,dark);
+    b.box(0,.020,.038,.047,.027,.008,0x6d9385);
+    for(let i=0;i<5;i++)b.box(0,-.038+i*.008,.040,.048,.003,.004,metal);
+    cyl(.024,.062,.012,.012,.012,.024,0x828e85);
+    cyl(-.021,.119,.012,.005,.008,.145,dark);
+    b.box(.041,-.016,.009,.008,.031,.024,orange);
+  }else if(type==="tool"){
+    cyl(0,0,.015,.019,.019,.105,0x654039,PI/2);
+    for(let i=0;i<5;i++)cyl(-.04+i*.02,0,.015,.020,.020,.006,dark,PI/2);
+    cyl(.099,0,.015,.005,.005,.13,metal,PI/2);
+    b.box(.164,0,.015,.018,.003,.012,metal);
+  }else if(type==="flare"){
+    cyl(0,0,.013,.022,.022,.184,0x9f362c,PI/2);
+    for(const s of SIDES)cyl(s*.095,0,.013,.024,.024,.018,metal,PI/2);
+    cyl(.107,0,.013,.018,.018,.012,0xfcc06e,PI/2,"neon");
+    b.box(.01,.021,.013,.07,.004,.022,0xd4b49d);
+  }else{
+    b.box(0,-.012,.009,.095,.10,.035,0x776044);
+    b.box(0,.030,.015,.077,.02,.041,metal);
+    b.box(0,-.021,.029,.055,.027,.007,0xc6bfa3);
+  }
+  b.finish();r.questProps.set(type,obj);return obj;
+}
+const _armTarget=new T.Vector3(),_armDir=new T.Vector3(),_armOut=new T.Vector3(),_armUpper=new T.Vector3(),_armFore=new T.Vector3(),_ax=new T.Vector3(),_ay=new T.Vector3(),_az=new T.Vector3(),_armMatrix=new T.Matrix4(),_armQuat=new T.Quaternion(),_oldQuat=new T.Quaternion();
+// Solve each arm at its two original bone lengths. The upper link is
+// twisted into the elbow bend plane; the forearm bends ONLY at local X,
+// never backwards or dislocated. Wrist motion is independent.
+function workArm(root,l,p,target,amount,side,grip){
+  if(amount<=0)return;
+  l.shoulder.rotation.set(0,0,0);
+  root.updateWorldMatrix(true,false);
+  l.shoulder.worldToLocal(root.localToWorld(_armTarget.set(target.x,target.y,target.z)));
+  const a=p.upperArm,b=p.foreArm,dist=clamp(_armTarget.length(),Math.abs(a-b)+.042,a+b-.012);
+  _armDir.copy(_armTarget).normalize();
+  if(_armDir.lengthSq()<.1)_armDir.set(0,-1,0);
+  const along=(a*a-b*b+dist*dist)/(2*dist);
+  // Elbow folds down and slightly outward, not across the rib cage.
+  _armOut.set(side*.42,-.9,-.25).addScaledVector(_armDir,-_armDir.dot(_armOut)).normalize();
+  if(_armOut.lengthSq()<.1)_armOut.set(side,0,0).addScaledVector(_armDir,-_armDir.x*side).normalize();
+  _armUpper.copy(_armDir).multiplyScalar(along).addScaledVector(_armOut,Math.sqrt(Math.max(0,a*a-along*along)));
+  _armFore.copy(_armDir).multiplyScalar(dist).sub(_armUpper).normalize();
+  _ay.copy(_armUpper).normalize().negate();
+  _az.copy(_armFore).addScaledVector(_ay,-_armFore.dot(_ay)).normalize();
+  _ax.crossVectors(_ay,_az).normalize();
+  _armMatrix.makeBasis(_ax,_ay,_az);
+  _armQuat.setFromRotationMatrix(_armMatrix);
+  l.upper.quaternion.slerp(_armQuat,amount);
+  const bend=Math.acos(clamp(_armUpper.normalize().dot(_armFore),-1,1));
+  _oldQuat.setFromAxisAngle(_ax.set(1,0,0),-clamp(bend,.04,2.15));l.elbow.quaternion.slerp(_oldQuat,amount);
+  l.wrist.rotation.set(T.MathUtils.lerp(l.wrist.rotation.x,.04,amount),T.MathUtils.lerp(l.wrist.rotation.y,-side*(.72+target.roll*.38),amount),T.MathUtils.lerp(l.wrist.rotation.z,clamp(target.roll,-.43,.43),amount));
+  l.fingers.rotation.x=-T.MathUtils.lerp(-l.fingers.rotation.x,clamp(grip,.07,.84),amount);
+  l.thumb.rotation.z=-side*clamp(grip*.28,.025,.24);
+}
+// Expose only the player's actual arms/held prop in first person during
+// work. Never render another duplicate avatar or hide the rig parents.
+export function firstPersonQuestArms(group,on){
+  const r=group?.userData.rig;if(!r||r.firstPersonWork===on)return;
+  r.firstPersonWork=on;
+  if(on){
+    r.hiddenForWork=[];
+    group.traverse(node=>{
+      if(!node.isMesh)return;
+      let a=node,arm=false;while(a&&a!==group){if(r.limbs.some(l=>l.shoulder===a)){arm=true;break;}a=a.parent;}
+      if(!arm){r.hiddenForWork.push([node,node.visible]);node.visible=false;}
+    });
+  }else{
+    for(const [node,visible] of r.hiddenForWork||[])node.visible=visible;
+    r.hiddenForWork=[];
+  }
+}
 function envelope(progress) {
   const s=clamp(Number(progress)||0,0,1);
   return Math.sin(PI*s);
@@ -495,7 +595,8 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
   }
   const look=step?clamp(turn/step*.055,-.24,.24):0;
   r.look+=(look-r.look)*ease;
-  const action=state.action||"", progress=Number.isFinite(state.actionProgress)?state.actionProgress:.5;
+  const task=!state.downed&&!state.hurt&&!state.shelter?sampleQuestMotion(state.questPose):null;
+  const action=task?"":state.action||"", progress=Number.isFinite(state.actionProgress)?state.actionProgress:.5;
   const amount=action?envelope(progress):0;
   r.reach+=(amount-r.reach)*ease;
   const reach=r.reach;
@@ -505,20 +606,20 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
   // Catch does not lock gameplay or delay respawn. If the survivor stays
   // still, show a knee-first collapse and recovery; walking blends it out.
   const fall=state.downed?1:action==="caught"?Math.sin(PI*clamp(progress,0,1))*(1-walking):0;
-  const squat=reach*(lowerActions.has(action)? .035 : 0)+.055*hurt+.30*fall+(state.downed?.10:0)+(state.crouch?.23:0);
+  const squat=reach*(lowerActions.has(action)? .035 : 0)+.055*hurt+.30*fall+(state.downed?.10:0)+(state.crouch?.23:0)+(task?task.crouch*task.amount:0);
   const breath=.0028*Math.sin(t*2.3+p.hips*19);
   const bob=.016*walking*(.45+.55*run)*(.4+.6*Math.abs(Math.cos(r.phase)));
   // Feet are the floor reference; vertical bob does not change collision.
   pelvis.position.y=r.hipY-.012+bob-squat+breath;
   pelvis.rotation.set(0,0,0);
-  const bend=(job==="blind"?.105:job==="guard"?.022:0)+run*.14+reach*(lowerActions.has(action)?.19:.035)+hurt*.30+fall*.23+(state.crouch?.16:0);
+  const bend=(job==="blind"?.105:job==="guard"?.022:0)+run*.14+reach*(lowerActions.has(action)?.19:.035)+hurt*.30+fall*.23+(state.crouch?.16:0)+(task?task.bend*task.amount:0);
   spine.rotation.x=clamp(bend,-.10,.65);
-  spine.rotation.y=clamp(Math.sin(r.phase)*walking*.055+r.look*.52,-.22,.22);
+  spine.rotation.y=clamp(Math.sin(r.phase)*walking*.055+r.look*.52+(task?task.turn*task.amount:0),-.22,.22);
   spine.rotation.z=clamp(.018*Math.sin(r.phase)*walking-.053*hurt,-.12,.12);
   const lookPitch=clamp(Number(state.pitch)||0,-.48,.45);
   neck.rotation.x=-lookPitch*.4-bend*.32;
   neck.rotation.y=r.look*.5;
-  head.rotation.x=-lookPitch*.50-bend*.36;
+  head.rotation.x=-lookPitch*.50-bend*.36+(task?.amount||0)*.22;
   head.rotation.y=r.look+Math.sin(t*1.1)*.032*(1-walking);
   head.rotation.z=job==="blind"?.035+fear*.045:0;
   hair.rotation.x=.10*walking*Math.sin(r.phase-.8)+.16*run;
@@ -532,7 +633,7 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
     const stride=p.stride*(.30+.70*clamp(r.speed/2.4,0,1))*(1+.23*run)*walking;
     const z=Math.cos(phase)*stride*.5+s*.10*fall;
     const lift=Math.max(0,Math.sin(phase))*(.047+.035*run)*walking;
-    legIK(l,p,pelvis.position.y,z,lift,fall);
+    legIK(l,p,pelvis.position.y,z,lift,fall+(task?.crouch||0));
     const armAmount=walking*p.swing*(.48+.52*run);
     let arm=-Math.cos(phase)*armAmount;
     let elbow=-.16-.60*run-.18*walking;
@@ -573,6 +674,20 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
     const grip=job==="blind"&&i===0 ? .77 : active&&action? .66*reach : .14+.10*walking+.25*fear;
     l.fingers.rotation.x=-clamp(grip,.08,.82);l.thumb.rotation.z=-s*clamp(grip*.30,.02,.24);
   }
+  for(const prop of r.questProps.values())prop.visible=false;
+  if(task){
+    // Cane stays in the left hand for single-hand work; for two-handed
+    // work it rests out of the way until the task ends.
+    for(const [i,target] of [[0,task.L],[1,task.R]]){
+      if(job==="blind"&&i===0&&!task.two)continue;
+      workArm(group,limbs[i],p,target,task.amount,limbs[i].side,target.grip);
+    }
+    if(task.prop&&task.amount>.075&&state.questPropsVisible!==false){
+      const obj=workProp(r,task.prop,limbs[task.hand<0?0:1]);
+      obj.visible=true;
+    }
+  }
+  if(cane)cane.visible=!task?.two;
   // A separate shelter pose layer preserves the ordinary gait, combat and
   // legacy dorm cupboard animations. Crouch on the approach; for a bed or
   // vehicle rotate the articulated pelvis and crawl backward on bent elbows

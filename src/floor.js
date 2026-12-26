@@ -1,5 +1,5 @@
 import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor } from "./hospital-plan.js";
-import { doorBlocks, doorObstructs } from "./room-door.js";
+import { doorBlocks, doorObstructs, doorClosed } from "./room-door.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
 // All coordinates are in metres. The simulation, scene and journal share this plan.
@@ -28,7 +28,9 @@ for (const wing of wings) {
       const number = 301 + (wing ? 6 : 0) + i * 2 + Number(side > 0);
       rooms.push({ number, wing, side, z, x: at(6.14) });
       for (const end of sides) walls.push(block(at(1.9), z + end * 2.15, 0.2, 2.7));
-      furniture.push(block(at(3.4), z - 3.1, 1.65, 0.62), block(at(2.72), z - 0.61, 1.48, 0.12));
+      // The open hinged leaf is real geometry; its old footprint is
+      // kept for navigation, not a permanent invisible obstacle.
+      furniture.push(block(at(3.4), z - 3.1, 1.65, 0.62), {...block(at(2.72), z - 0.61, 1.48, 0.12),openDoor:number});
       furniture.push(block(at(6.14), z, 1, 1.5), block(at(5.56), z + 2.01, 2.72, 1.36));
     }
   }
@@ -77,7 +79,13 @@ export function clear(x, z, floor = 3, powered = true, cctvOpen = powered, game 
   if (stair != null) return stair;
   if (floor === 2 && !cctvOpen && Math.abs(cctvDoor.x-x)<cctvDoor.w/2+radius && Math.abs(cctvDoor.z-z)<cctvDoor.d/2+radius) return false;
   if(doorObstructs(game,x,z,floor,radius))return false;
-  return !solid.some((b) => Math.abs(b.x - x) < b.w / 2 + radius && Math.abs(b.z - z) < b.d / 2 + radius);
+  return !solid.some((b) => {
+    const n=b.openDoor&&(floor===2?b.openDoor-100:b.openDoor);
+    // No invisible slab when an ordinary leaf is closed, nor in the
+    // separate CCTV doorway (which has its own powered shutter).
+    if(n&&(n===210||doorClosed(game,n)))return false;
+    return Math.abs(b.x - x) < b.w / 2 + radius && Math.abs(b.z - z) < b.d / 2 + radius;
+  });
 }
 
 // Clip the ray against each wall. Widen obstacles for a moving body.

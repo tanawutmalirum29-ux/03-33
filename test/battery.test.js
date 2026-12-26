@@ -60,9 +60,9 @@ test("cloaked Blackout leaves torch usable at normal drain and cannot be frozen"
   for(let i=0;i<78;i++)step(g,{0:input()},.025);
   assert(!g.ghost.frozen);
   step(g,{0:input()},.025);assert(g.ghost.frozen);
-  approx(lightCharge(item),150.25);
+  approx(lightCharge(item),174.9375-79*.025*RULES.flashlightGhostDrain);
   step(g,{0:input()},.5);
-  approx(lightCharge(item),144);
+  approx(lightCharge(item),174.9375-(79*.025+.5)*RULES.flashlightGhostDrain);
 });
 
 test("multiple torches consume sequentially, stop at zero, and never freeze a ghost with forged input",()=>{
@@ -156,7 +156,7 @@ test("a survivor bot conserves charge between threats and can collect a real cha
   assert(!p.light);
 });
 
-test("a powered beam freezes each ghost, drains only the aiming torch at 12.5 units/s, and releases on exhaustion",()=>{
+test("a powered beam freezes each ghost, drains only the aiming torch at the reduced ghost-beam rate, and releases on exhaustion",()=>{
   for(const type of ["warden","doll","blackout"]){
     const game=newGame([0,1,2],{ghostSlot:2,ghostType:type});
     const a=game.players[0],b=game.players[1],g=game.ghost;
@@ -167,7 +167,7 @@ test("a powered beam freezes each ghost, drains only the aiming torch at 12.5 un
     assert(!g.frozen);
     step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:move},.025);
     assert(g.frozen);assert.equal(g.z,-10);
-    approx(lightCharge(activeLight(a)),155);approx(lightCharge(activeLight(b)),175);
+    approx(lightCharge(activeLight(a)),180-2*RULES.flashlightGhostDrain);approx(lightCharge(activeLight(b)),175);
     activeLight(a).battery=.5;
     step(game,{0:input(),1:input(false),2:move},.2);
     assert(!g.frozen&&!a.light&&g.z>-10);approx(lightCharge(activeLight(a)),0);
@@ -217,4 +217,12 @@ test("final-heart down switches off without recharging, rejects old-life input a
   step(game,{0:{...old,lightLife:1}},.1);
   assert.equal(p.light,true);
   approx(item.battery,remaining-.25);
+});
+
+// The new balance changes only the special aiming drain, not the ordinary
+// battery capacity, beam timing, or existing perk multipliers.
+test("ghost beam lasts 1.5 times its previous continuous duration while ordinary torch stays 72 seconds",()=>{
+ approx(LIGHT_BATTERY_SECONDS/RULES.flashlightDrain,72);
+ approx(LIGHT_BATTERY_SECONDS/RULES.flashlightGhostDrain,21.6);
+ approx(RULES.flashlightGhostDrain*1.5,12.5);
 });

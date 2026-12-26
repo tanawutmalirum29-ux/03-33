@@ -32,7 +32,7 @@ test("player ghost sees nearby actors in original color without exposing distant
   const u={pulse:{value:new Vector4()},blind:{value:0},ghostSight:{value:0}};
   const vision=createVision(scene,camera,u);
   const game=newGame([0,1],{ghostSlot:1}),p=game.players[0],g=game.ghost;
-  Object.assign(g,{x:0,z:-4,active:true});
+  Object.assign(g,{x:0,z:-4,floor:3,active:true});
   Object.assign(p,{x:0,z:-6,floor:3});
   const original=new ShaderMaterial({uniforms:{actorVision:{value:0},ghostSight:u.ghostSight}}),obj=new Mesh(undefined,original);
   vision.update(g);assert.equal(u.ghostSight.value,1);

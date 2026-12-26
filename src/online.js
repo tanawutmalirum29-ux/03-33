@@ -19,6 +19,7 @@ const closeSocket=(socket,reason)=>{try{socket?.close(1000,reason);}catch{}};
 // position, life, role, inventory, clock or arbitrary action payload.
 const itemId=value=>Number.isSafeInteger(value)&&value>0;
 const travelIntent=value=>typeof value==="string"&&/^(?:lift:(?:10|11|12|13)|warp:(?:B1|F1|F2|RF)-[0-9]{3})$/.test(value);
+const questIntent=value=>typeof value==="string" && value.length<=150 && /^quest:[a-z0-9-]{1,80}:[a-z0-9-]{1,48}$/.test(value);
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function sanitizeRemoteInput(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw)||
@@ -30,7 +31,7 @@ export function sanitizeRemoteInput(raw){
   run:raw.run===true,crouch:raw.crouch===true,light:raw.light===true,
   ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
   skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,decoy:raw.decoy===true,
-  use:raw.use===true||itemId(raw.use)||travelIntent(raw.use)?raw.use:false,
+  use:raw.use===true||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)?raw.use:false,
   ward:raw.ward===true||itemId(raw.ward)?raw.ward:false,
   drop:itemId(raw.drop)?raw.drop:false,channel:[-1,1,2,3,4].includes(raw.channel)?raw.channel:false,
  };

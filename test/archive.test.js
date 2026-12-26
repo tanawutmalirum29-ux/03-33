@@ -1,6 +1,7 @@
 import { beginAttack, attackYaw } from "../src/ghost-combat.js";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { questView,questBotRequest } from "../src/quest-work.js";
 import { newGame, step, stateFor, removePlayer } from "../src/game.js";
 import { archiveAvailable, archiveRequired, archiveRecords, archiveFrame, ARCHIVE_CHANNEL, ARCHIVE_DURATION } from "../src/archive.js";
 import { atTerminal, terminal, feeds, updateCamera } from "../src/cameras.js";
@@ -18,7 +19,15 @@ function world(mode=true,slots=[0,1]){
  return g;
 }
 function terminalAt(p){Object.assign(p,{floor:2,x:terminal.x-1.6,z:terminal.z,yaw:-Math.PI/2,pitch:0});}
-function openMonitor(g,p){terminalAt(p);assert(atTerminal(g,p));assert.equal(actionAt(g,p).kind,"camera");interact(g,p);assert.equal(p.camera,0);}
+function finishInteraction(g,p){
+ const slot=Number(Object.keys(g.players).find(id=>g.players[id]===p));
+ interact(g,p);
+ for(let n=0;questView(g,p)&&n<2400;n++){
+  step(g,{[slot]:{yaw:p.yaw,pitch:p.pitch,forward:0,right:0,run:false,light:false,use:questBotRequest(g,p)}},dt);
+ }
+ assert.equal(questView(g,p),null);
+}
+function openMonitor(g,p){terminalAt(p);assert(atTerminal(g,p));assert.equal(actionAt(g,p).kind,"camera");finishInteraction(g,p);assert.equal(p.camera,0);}
 function input(g,id=0,command={}){step(g,{[id]:{...idle,...command}},dt);}
 function ticks(g,n){for(let i=0;i<n;i++)step(g,{},dt);}
 function bellAt(p,n){
@@ -48,7 +57,7 @@ test("optional archive route gates bells and records each completed clip, all si
   assert(!archiveRequired(g));assert(Math.abs(p.archiveTime-ARCHIVE_DURATION)<1e-6);assert(p.archivePaused);
   assert(g.seconds<start-ARCHIVE_DURATION);
   input(g,0,{use:true});assert.equal(p.camera,null);assert.equal(p.archiveTime,undefined);
-  for(const n of order){bellAt(p,n);assert.equal(actionAt(g,p)?.kind,"bell");interact(g,p);}
+  for(const n of order){bellAt(p,n);assert.equal(actionAt(g,p)?.kind,"bell");finishInteraction(g,p);}
   assert.equal(g.stage,"key");assert.equal(g.rung,3);
  }
 });

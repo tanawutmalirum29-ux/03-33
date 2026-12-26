@@ -239,7 +239,7 @@ test("walls and furniture block movement but doorways are open", () => {
 });
 test("a ready guard can protect a nearby teammate even when someone else is closer to the ghost", () => {
   const g = newGame([0, 2],{careers:{2:"guard"}});
-  Object.assign(g.ghost, { active: true, z: -4 });
+  Object.assign(g.ghost, { active: true, floor:3, x:0, z: -4 });
   Object.assign(g.players[0], { z: -3, light: false });
   Object.assign(g.players[2], { x: 0, z:-1.5, light: true });
   step(g,{2:{...idle,light:true,skill:true}},0.02);
@@ -262,9 +262,10 @@ test("one pickup per fuse, progress survives getting caught", () => {
   assert(!f.taken);
   step(g, { 0: { ...idle, use: true }, 1: { ...idle, use: true } }, 0.02);
   assert.equal(g.fuses.filter((f) => f.taken).length, 1);
+  assert(!g.ghost.active);
+  Object.assign(g.ghost, { x: -4.6, z: -2,floor:3 });
+  for (let i = 0; i < 249; i++) step(g, {}, 0.02);
   assert(g.ghost.active);
-  Object.assign(g.ghost, { x: -4.6, z: -2 });
-  for (let i = 0; i < RULES.wake / 0.02; i++) step(g, {}, 0.02);
   assert.equal(g.players[0].hits, 0);
   for (let i = 0; i < 35; i++) step(g, {}, 0.02);
   assert.equal(g.players[0].hits, 1);
@@ -355,7 +356,7 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
 test("a ward spends on miss, but only a visible, aimed hit interrupts capture for both roles", () => {
   for (const ghostSlot of [null, 1]) {
     const g = newGame(ghostSlot ? [0, 1] : [0], { ghostSlot }), p = g.players[0];
-    Object.assign(g.ghost, { active: true, x: 0, z: -4 });
+    Object.assign(g.ghost, { active: true, floor:3, x: 0, z: -4 });
     Object.assign(p, { x: 4, z: -4 });
     act(g, { ward: true });
     assert.equal(wardCount(p), 0);assert.equal(g.ghost.stun,0);
@@ -382,7 +383,7 @@ test("a ward spends on miss, but only a visible, aimed hit interrupts capture fo
 
 test("a bot only tracks what it sees or hears and forgets the last position", () => {
   const g = newGame(), p = g.players[0];
-  Object.assign(g.ghost, { active: true, x: 0, z: -4 });
+  Object.assign(g.ghost, { active: true, floor:3, x: 0, z: -4 });
   Object.assign(p, { x: 3, z: -3.4 });
   act(g, {});
   assert.equal(g.ghost.trail, null);
@@ -398,7 +399,7 @@ test("a bot only tracks what it sees or hears and forgets the last position", ()
 
 test("a late flashlight cannot cancel a close attack before two seconds, and the wound shield and hit recovery prevent repeat catches", () => {
   const g = newGame(), p = g.players[0];
-  Object.assign(g.ghost, { active: true, z: p.z - 1 });
+  Object.assign(g.ghost, { active: true, floor:3, x:0, z: p.z - 1 });
   for (let i = 0; i < 12; i++) act(g, {});
   assert(g.ghost.windup > 0);
   const windup=g.ghost.windup;

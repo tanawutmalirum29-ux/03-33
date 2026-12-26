@@ -10,7 +10,7 @@ import { hospitalWaypoint } from "../src/hospital-bot.js";
 import { createRoom,syncMembers,capacity,canStart,addGhostBot,requestSeat,seatToken,seatIndex,roundHunters } from "../src/room.js";
 import { emitNoise } from "../src/hearing.js";
 
-const round=(slots=[0],options={})=>newGame(slots,{map:"hospital",...options});
+const round=(slots=[0],options={})=>newGame(slots,{map:"hospital",questEnabled:false,...options});
 const input=extra=>({forward:0,right:0,yaw:0,pitch:0,...extra});
 const at=(p,{x,z,floor})=>Object.assign(p,{x,z,floor});
 function advance(game,seconds,slot=0){
@@ -79,7 +79,7 @@ test("both stairs work before power, lift accepts only valid destinations at the
     advance(game,4.4);assert.equal(p.floor,port.to);
     assert.equal(hospitalTravel(game,p).port.to,floor);
   }
-  const game=round(),p=game.players[0];game.installed=2;
+  const game=round([0],{ghostSlot:8}),p=game.players[0];game.installed=2;
   assert.equal(startTravel(game,p,"lift:"+ROOF),false);
   for(const floor of levels)for(const target of levels){
     at(p,{floor,...lift});
@@ -94,7 +94,8 @@ test("shared fuses must actually be installed twice, with interrupted repairs an
   const game=round([0,1],{ghostSlot:2,secondGhost:{slot:3,perk:"lightborn"}}),p=game.players[0];
   for(const t of chapters[0])use(game,t);
   use(game,chapters[1][0],1);
-  assert.ok(game.ghost.active&&game.partner.active);
+  assert.ok(!game.ghost.active&&!game.partner.active);
+  advance(game,5);assert.ok(game.ghost.active&&game.partner.active);
   use(game,chapters[1][1]);
   assert.equal(game.hospital.chapter,2);
   const call=()=>use(game,{floor:B,...lift},"0","lift:"+F2);

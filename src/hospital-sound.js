@@ -1,6 +1,7 @@
 import { B,F1,F2,ROOF,hospitalPlans,pad } from "./hospital-plan.js";
 import { sight } from "./floor.js";
 import { height } from "./stairs.js";
+import { questAudioBand, questAudioCue } from "./quest-motion.js";
 
 // Fixed public emitters. Local-only ambience never gives the AI a target.
 const sources={
@@ -28,6 +29,27 @@ export function hospitalAudio(game,listener,yaw,now,state,play){
   if(h.event!==state.event){
     state.event=h.event;
     if(h.last)play(h.last.kind,hospitalAcoustics(game,listener,yaw,h.last));
+  }
+  // Heard work comes only from the shared ongoing task of a nearby
+  // survivor; the listener's own cue is already handled by audioSnapshot.
+  const previous=state.questWork||{},current={};
+  for(const [slot,p] of Object.entries(game.players||{})){
+    if(!p||p===listener||p.floor!==listener.floor||p.hidden||p.eliminated||p.transit||p.downed)continue;
+    const q=questAudioBand(p.questPose);if(!q)continue;
+    current[slot]=q;
+    const cue=questAudioCue(previous[slot],q);
+    if(cue&&Math.hypot(p.x-listener.x,p.z-listener.z)<12){
+      const sound=hospitalAcoustics(game,listener,yaw,{...p,y:1.12});
+      if(sound.gain>.015)play(cue,{...sound,gain:sound.gain*.64});
+    }
+  }
+  state.questWork=current;
+  const ready=h.routeReadyAt?.[3];
+  if(ready!=null&&listener.floor===ROOF&&now>=(state.rotorNext??0)){
+    state.rotorNext=now+2350;
+    const a=Math.max(0,Math.min(1,1-(ready-h.liftClock)/12)),away=1-a*a*(3-2*a);
+    const at={...pad,x:pad.x+away*34,z:pad.z-away*41,y:4.5+away*13};
+    const sound=hospitalAcoustics(game,listener,yaw,at);if(sound.gain>.015)play("helicopter",sound);
   }
   if(now<(state.next??0))return;
   state.next=now+3400+Math.random()*3700;

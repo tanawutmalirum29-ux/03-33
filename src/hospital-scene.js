@@ -712,7 +712,19 @@ export function hospitalLevel(floor,build,sign,glow){
   const ground=floor===F1?grounds:outlines[floor];
   part(slab(ground,parking?[]:floor===F1?[...shafts,...ramps]:shafts,false),0,0,0,parking||roof?"plaster":"tile",parking?0x787672:roof?0x879baa:0xdaece5,0,0,-PI/2);
   if(!roof)part(slab(outlines[floor],parking?[...shafts,...ramps]:shafts,true),0,h-.025,0,"plaster",0xb8c9c3,0,0,PI/2);
-  for(const w of plan.walls){
+  // The authored world boundary remains the simulation limit. Cut only
+  // its rendered section behind an exit gate, so a raised leaf leads to
+  // the short visible exterior apron instead of another concrete wall.
+  function renderedWall(w){
+    const gate=floor===F1&&w.edge&&Math.abs(w.z-60)<.01&&Math.abs(w.x)<.01?{x:0,z:60,width:7.5}:
+      floor===F1&&w.edge&&Math.abs(w.x+70)<.01&&Math.abs(w.z)<.01?{x:-70,z:-10,width:7.5}:
+      floor===B&&w.edge&&Math.abs(w.z-40)<.01&&Math.abs(w.x)<.01?{x:0,z:40,width:5}:null;
+    if(!gate)return [w];
+    const c=Math.cos(w.angle||0),s=-Math.sin(w.angle||0),mid=(gate.x-w.x)*c+(gate.z-w.z)*s;
+    const lo=mid-gate.width/2-.05,hi=mid+gate.width/2+.05;
+    return [[-w.w/2,lo],[hi,w.w/2]].filter(([a,b])=>b-a>.05).map(([a,b])=>({...w,x:w.x+c*(a+b)/2,z:w.z+s*(a+b)/2,w:b-a}));
+  }
+  for(const w of plan.walls.flatMap(renderedWall)){
     const H=w.fence?3:w.cover?2.15:w.edge&&roof?1.1:h;
     if(w.window){
       box(w.x,.5,w.z,w.w,1,w.d,"wall");
@@ -725,9 +737,76 @@ export function hospitalLevel(floor,build,sign,glow){
     if(!w.edge)box(w.x,.115,w.z,w.w+.02,.16,w.d+.03,"plain",dark);
   }
   const setDetail=fixtures(group,plan,floor,build);
-  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map();
+  // Public authored work types add their actual switches, terminal sockets
+  // and mechanical controls to the existing worktop. Secret answers and
+  // live puzzle state never affect this geometry. All hardware fits the
+  // station footprint; merged with the static floor batches.
+  const authoredWork=new Map();
+  const recordWork=q=>{if(q?.floor===floor&&q.questType&&Number.isInteger(q.id)){
+    if(!authoredWork.has(q.id))authoredWork.set(q.id,new Set());
+    authoredWork.get(q.id).add(q.questType);
+  }};
+  for(let c=0;c<(hospital.chapters?.length||0);c++)
+    for(const q of hospital.caseChapter({questMode:true,extra:42},c))recordWork(q);
+  for(const route of Reflect.get(hospital,"questEscapePlans")??hospital.escapePlans??[])for(const q of route.prep||[])recordWork(q);
+  const workHardware=(r,types)=>{
+    const p=plan.props.find(q=>q.kind==="station"&&q.roomName===r.name&&Math.abs(q.x-r.x)<r.w/2&&Math.abs(q.z-r.z)<r.d/2);
+    if(!p||!types)return;
+    const z=p.z-r.dir*(p.d/2-.105),x=p.x,dir=r.dir,y=r.style==="power"?1.32:1.09;
+    if(types.has("fuse")||types.has("wires")){
+      // Two ceramic fuse contacts / low-voltage terminal clips on a small
+      // insulated mounting plate, at the same playable station edge.
+      box(x,y,z,.43,.095,.19,"plain",dark);
+      for(const s of sides){box(x+s*.115,y+.06,z,.075,.034,.14,"plain",ivory);box(x+s*.115,y+.082,z-.03*dir,.035,.013,.07,"plain",0xbba259);}
+      if(types.has("wires"))for(const s of sides)wire([[x+s*.15,y+.065,z],[x+s*.20,y+.12,z+.10*dir],[x+s*.08,y+.10,z+.14*dir]],.011,s<0?0xa64b32:0x386c8b);
+    }
+    if(types.has("bell")){
+      box(x,1.087,z,.25,.087,.21,"plain",dark);
+      part(new T.CylinderGeometry(.058,.069,.043,14),x,1.149,z,"plain",red);
+      box(x+.075,1.125,z,.032,.022,.056,"plain",ivory);
+    }
+    if(types.has("safe")){
+      box(x,1.15,z+.045*dir,.36,.24,.23,"plain",0x576663);
+      box(x,1.15,z-.078*dir,.33,.20,.032,"plain",0x697b76);
+      part(new T.CylinderGeometry(.054,.054,.028,14),x,1.16,z-.103*dir,"plain",dark,0,0,PI/2);
+      box(x,1.188,z-.12*dir,.014,.05,.025,"plain",ivory);
+      box(x+.119,1.14,z-.11*dir,.043,.026,.035,"plain",steel);
+    }
+    if(types.has("valve")){
+      box(x,1.29,z,.27,.22,.18,"plain",dark);
+      part(arc(.16,.019,18),x,1.35,z-.105*dir,"plain",red);
+      for(const a of [0,PI/3,2*PI/3])box(x,1.35,z-.105*dir,.026,.30,.026,"plain",red,0,a);
+      box(x,1.35,z-.107*dir,.051,.051,.048,"plain",steel);
+    }
+    if(types.has("mechanism")){
+      const u=x+.23;
+      box(u,1.08,z,.24,.05,.22,"plain",steel);
+      box(u,1.19,z,.042,.21,.04,"plain",dark,0,0,-dir*.24);
+      box(u,1.29,z+.045*dir,.13,.051,.063,"plain",0x9b6c3c);
+    }
+  };
+  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map(),routeGates=[];
+  let aircraft=null;
+  function escapeGate(i,x,z,w,angle){
+    // Same authored gate footprint, but no static wall across the visual
+    // opening after the host's real exit countdown completes.
+    const obj=new T.Group(),m=build(obj);obj.position.set(x,0,z);obj.rotation.y=angle;
+    m.box(0,1.5,0,w,3,.23,"plaster",steel);
+    for(let k=0;k<18;k++)m.box(0,.10+k*.16,.13,w,.033,.043,"plain",dark);
+    m.box(0,.15,.16,w,.15,.09,"plain",0xa59766);m.finish();group.add(obj);
+    for(const side of sides)box(x+side*(w/2+.13)*Math.cos(angle),1.63,z-side*(w/2+.13)*Math.sin(angle),.24,3.26,.26,"plain",dark,angle);
+    box(x,3.17,z,w+.5,.33,.34,"plain",dark,angle);
+    routeGates.push({i,obj,fullHeight:3.18});
+    const outsideX=x-Math.sin(angle)*3.0,outsideZ=z-Math.cos(angle)*3.0;
+    box(outsideX,-.038,outsideZ,w+.03,.08,5.7,"plaster",0x505c5e,angle);
+    for(const s of sides){
+      box(outsideX+s*w*.44*Math.cos(angle),.012,outsideZ-s*w*.44*Math.sin(angle),.075,.018,5.3,"plain",0xc1ad77,angle);
+      if(i===2)box(outsideX+s*(w/2+.15)*Math.cos(angle),1.30,outsideZ-s*(w/2+.15)*Math.sin(angle),.23,2.6,5.7,"plaster",0x687675,angle);
+    }
+  }
   for(const r of plan.rooms){
     const {x,z,dir,name,front}=r;
+    workHardware(r,authoredWork.get(r.id));
     if(roof)box(x,h,z,r.w+.23,.16,r.d+.24,"plaster");
     // Every room has a switchable ceiling fixture. The shader uses a
     // bounded room mask; no point lights or shadow maps per room.
@@ -907,8 +986,7 @@ export function hospitalLevel(floor,build,sign,glow){
       const g=new T.Group(),c=build(g);c.part(arc(.83,.018),0,.028,0,"plain",ivory,0,0,PI/2);c.finish();
       g.position.set(q.x,0,q.z);group.add(g);ripple.push(g);
     }
-    box(0,1.55,39.78,5,3.1,.22,"plaster",steel);
-    for(let i=0;i<18;i++)box(0,.18+i*.16,39.63,5,.04,.07,"plain",dark);
+    escapeGate(2,0,39.78,5,PI);
     plate("P  ·  EXIT",0,3.45,39.58,3,.57,PI);
     for(const {x} of ramps){
       box(x,2,0,7,.14,28.28,"plaster",steel,0,0,-Math.atan2(4,28));
@@ -924,10 +1002,15 @@ export function hospitalLevel(floor,build,sign,glow){
     exitIndicators.push({i,mark,x:at.x,z:at.z});
   }
   const entrance=new T.Group();group.add(entrance);
+  const glassLeaves=[];let frontSlide=null;
   if(floor===F1){
-    const glass=build(entrance);
-    glass.box(0,1.39,40,6,2.78,.23,"window");
-    glass.box(0,1.28,39.84,6,.08,.09,"plain",steel);glass.finish();
+    for(const side of sides){
+      const leaf=new T.Group(),glass=build(leaf);
+      glass.box(0,1.39,0,2.96,2.78,.23,"window");
+      glass.box(0,1.28,-.16,2.96,.08,.09,"plain",steel);
+      for(const edge of sides)glass.box(edge*1.45,1.39,0,.05,2.78,.25,"plain",steel);
+      glass.finish();entrance.add(leaf);glassLeaves.push({leaf,side});
+    }
     box(0,3.8,40,6,2,.27,"plain",dark);
     plate("HOSPITAL   ·   03:33",0,3.74,40.16,5,.87);
     plate("ทางออก  ·  EXIT",0,3.42,39.84,4,.77,PI);
@@ -951,9 +1034,9 @@ export function hospitalLevel(floor,build,sign,glow){
     }
     for(let i=0;i<13;i++)box(2.74+Math.sin(i*1.65)*.13,.014,5-i*.5,.128,.01,.25,"plain",0x71372e,i%2?.35:-.2);
     wire([[-1.9,4.76,5],[-1.6,3.12,5],[-2,2.87,4.7],[-2.1,1.2,4.9]],.023,dark);
-    for(const [x,z,a,name] of [[0,59.7,PI,"ประตูหลัก"],[-69.7,-10,PI/2,"ฉุกเฉิน"]]){
-      box(x,1.5,z,7.5,3,.23,"plaster",steel,a);
-      plate(name,x+Math.sin(a)*.2,2.35,z+Math.cos(a)*.2,3.4,.74,a);
+    for(const [i,x,z,a,name] of [[0,0,59.7,PI,"ประตูหลัก"],[1,-69.7,-10,PI/2,"ฉุกเฉิน"]]){
+      escapeGate(i,x,z,7.5,a);
+      plate(name,x+Math.sin(a)*.25,3.43,z+Math.cos(a)*.25,3.4,.62,a);
     }
   }
   if(roof){
@@ -990,6 +1073,36 @@ export function hospitalLevel(floor,build,sign,glow){
       }
     }
     for(const x of [24,30])for(const z of [-22,-20,-18])box(x,.018,z,.08,.018,1.3,"plain",0x8f9e95);
+    // Lightweight original rescue helicopter. It only approaches when
+    // the host starts the real route countdown, and stays above actors
+    // (no invented collision, passenger or successful evacuation state).
+    const body=new T.Group(),m=build(body),hull=0x446c6d,trim=0xadb0a0;
+    m.part(new T.SphereGeometry(1,22,14).scale(1.23,.86,2.12),0,1.36,.18,"plain",hull);
+    m.part(new T.SphereGeometry(1,18,12).scale(1.01,.57,.97),0,1.56,1.63,"plain",0x293e49);
+    for(const s of sides){
+      m.box(s*1.03,1.56,.14,.085,.57,.93,"plain",0x344951,0,-s*.12);
+      m.box(s*1.15,1.10,.02,.09,.22,1.40,"plain",trim,0,0,.06);
+      m.box(s*.85,.50,.22,.085,.92,.12,"plain",steel,0,0,s*.23);
+      m.box(s*.97,.12,.21,.13,.10,3.65,"plain",steel);
+      m.box(s*.97,.24,2.06,.12,.28,.15,"plain",steel,0,0,-.44);
+      m.box(s*.51,.18,.22,.11,.10,1.14,"plain",steel,0,PI/2);
+    }
+    m.part(new T.CylinderGeometry(.24,.40,4.15,12),0,1.39,-3.0,"plain",hull,0,0,PI/2);
+    m.box(0,1.58,-4.91,.17,1.58,.74,"plain",hull,0,0,.24);
+    m.box(0,1.45,-3.96,2.03,.09,.65,"plain",trim);
+    m.box(0,2.27,.08,.40,.35,.68,"plain",dark);
+    m.part(new T.CylinderGeometry(.085,.085,.37,10),0,2.58,.08,"plain",steel);
+    m.box(-.74,1.85,1.82,.085,.047,.53,"plain",trim,0,0,.2);
+    m.box(.74,1.85,1.82,.085,.047,.53,"plain",trim,0,0,-.2);
+    m.box(0,1.04,2.05,.27,.11,.13,"neon",0xffd995);
+    m.finish();
+    const rotor=new T.Group(),r=build(rotor);rotor.position.set(0,2.81,.08);
+    r.part(new T.CylinderGeometry(.24,.24,.14,12),0,0,0,"plain",steel);
+    for(let k=0;k<4;k++){const a=k*PI/2;r.box(0+Math.sin(a)*2.22,0,Math.cos(a)*2.22,.30,.045,4.15,"plain",0x454c49,a);r.box(Math.sin(a)*4.12,.006,Math.cos(a)*4.12,.31,.047,.21,"plain",trim,a);}
+    r.finish();body.add(rotor);
+    const tail=new T.Group(),tailBlade=build(tail);tail.position.set(.16,1.78,-4.9);
+    for(const a of [0,PI/2])tailBlade.box(0,0,0,.06,1.35,.14,"plain",0x66706d,0,0,a);
+    tailBlade.finish();body.add(tail);group.add(body);body.visible=false;aircraft={body,rotor,tail};
   }
   if(roof||floor===F1)for(let i=0;i<52;i++){
     const a=i*PI/26,x=Math.sin(a)*83,z=Math.cos(a)*74,H=9+Math.sin(i*2.73)*6;
@@ -1051,7 +1164,27 @@ export function hospitalLevel(floor,build,sign,glow){
       const at=obj.position.x||pose.x;
       obj.position.set(at+(pose.x-at)*.18,0,pose.z);
     }
-    entrance.visible=!!state.closed.front;
+    const frontTarget=state.closed.front?0:1;
+    frontSlide=frontSlide==null?frontTarget:frontSlide+(frontTarget-frontSlide)*.26;
+    if(Math.abs(frontSlide-frontTarget)<.015)frontSlide=frontTarget;
+    entrance.visible=glassLeaves.length>0&&frontSlide<1;
+    for(const {leaf,side} of glassLeaves)leaf.position.set(side*(1.49+3.04*frontSlide),0,40);
+    const escapePhase=i=>{
+      const at=state.routeReadyAt?.[i],wait=hospital.escapePlans[i]?.wait||15;
+      if(at==null)return 0;return Math.max(0,Math.min(1,1-(at-(state.liftClock||0))/wait));
+    };
+    for(const {i,obj,fullHeight} of routeGates){
+      const a=Math.max(0,Math.min(1,(escapePhase(i)-.18)/.82)),lift=a*a*(3-2*a);
+      obj.position.y=fullHeight*lift;obj.visible=lift<.999;
+    }
+    if(aircraft){
+      const a=escapePhase(3);aircraft.body.visible=state.routeReadyAt?.[3]!=null;
+      if(aircraft.body.visible){
+        const k=a*a*(3-2*a),away=1-k;
+        aircraft.body.position.set(pad.x+away*34,2.16+away*13+.05*Math.sin(t*3),pad.z-away*41);
+        aircraft.body.rotation.y=.72*away+.10;aircraft.rotor.rotation.y=t*24;aircraft.tail.rotation.x=t*28;
+      }
+    }
     for(const [id,lamp] of theatreLights)lamp.visible=!!state.lights[id];
     for(const {r,lit} of roomLights)lit.visible=!!state.lights[r.code]&&Math.hypot(r.x-viewer.x,r.z-viewer.z)<55;
     for(const d of roomDoors){

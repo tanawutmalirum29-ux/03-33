@@ -1,0 +1,80 @@
+// Visual-only quest choreography. The host supplies progress and the public
+// station position; no puzzle answers or task state are read here.
+import { hospitalPlans } from "./hospital-plan.js";
+import { roomsOn, panel, radio } from "./floor.js";
+const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const TYPES=new Set(["fuse","wires","bell","cctv","documents","safe","generator","radio","valve","computer","move","mechanism","flare","pickup"]);
+const height={fuse:1.35,wires:1.25,bell:1.22,cctv:1.12,documents:1.05,safe:1.18,generator:1.30,radio:1.22,valve:1.40,computer:1.10,move:1.02,mechanism:1.18,flare:1.25,pickup:.94};
+export function questPresentation(game,p){
+  const q=p?.questPose;
+  if(!q||!TYPES.has(q.type)||!Number.isFinite(q.progress)||!Number.isFinite(q.x)||!Number.isFinite(q.z)||q.floor!==p.floor||p.hidden||p.downed||p.eliminated||p.transit||p.hospitalHide)return null;
+  const target={x:q.x,z:q.z,y:Number.isFinite(q.y)?q.y:height[q.type]};
+  // A hospital task station is a walkable stand point, not the physical
+  // counter. Use the authored front edge of the corresponding prop.
+  const plan=game?.hospital&&hospitalPlans[p.floor];
+  if(plan){
+    const room=plan.rooms.find(r=>Math.hypot(r.station.x-q.x,r.station.z-q.z)<.22);
+    const prop=room&&plan.props.find(a=>a.kind==="station"&&a.roomName===room.name&&Math.abs(a.x-room.x)<room.w*.5&&Math.abs(a.z-room.z)<room.d*.5);
+    if(prop){
+      target.x=prop.x;target.z=prop.z-room.dir*(prop.d*.5+.045);
+      if(!Number.isFinite(q.y)){
+        target.y=room.style==="power"?1.36:room.style==="lobby"?1.17:1.055;
+        if(q.type==="bell")target.y=1.17;
+        if(q.type==="safe")target.y=1.16;
+        if(q.type==="fuse")target.y=1.39;
+        if(q.type==="wires")target.y=room.style==="power"?1.39:1.15;
+        if(q.type==="valve")target.y=1.35;
+        if(q.type==="mechanism")target.y=1.26;
+      }
+    }
+  }else{
+    const room=roomsOn(p.floor).find(r=>Math.hypot(r.x-q.x,r.z-q.z)<.35);
+    if(room){
+      target.x=room.x-room.side*(q.type==="valve"?.37:q.type==="bell"?.29:.58);
+      if(!Number.isFinite(q.y))target.y=q.type==="valve"?1.40:q.type==="bell"?1.22:q.type==="pickup"?.72:height[q.type];
+    }else if(Math.hypot(q.x-panel.x,q.z-panel.z)<.7){target.x=panel.x;target.z=panel.z+.54;}
+    else if(Math.hypot(q.x-radio.x,q.z-radio.z)<.7){target.x=radio.x;target.z=radio.z-.51;}
+  }
+  const dx=target.x-p.x,dz=target.z-p.z,range=Math.hypot(dx,dz);
+  // Match the actual model's +Z facing convention. Portable work does not
+  // magically extend arms across a room, or shift the authoritative actor.
+  const yaw=range>.12?Math.atan2(dx,dz):Number.isFinite(q.yaw)?q.yaw:(p.yaw||0)+PI;
+  return {...q,progress:clamp(q.progress),yaw,contact:{x:0,y:target.y,z:range},near:range<=.77};
+}
+const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
+const arm=(x,y,z,grip=.4,roll=0)=>({x,y,z,grip,roll});
+export function sampleQuestMotion(q){
+  if(!q||!TYPES.has(q.type))return null;
+  const p=clamp(Number(q.progress)||0),ready=q.phase==="ready",enter=ready?1:ease(p/.14),finish=q.phase==="working"?1-ease((p-.92)/.08)*.15:1;
+  const amount=enter*finish,phase=p*2*PI,cycle=2*phase,pulse=(1-Math.cos(cycle))*.5;
+  const contact=q.contact||{x:0,y:height[q.type],z:.5},near=q.near!==false;
+  const z=near?Math.max(.26,contact.z-.065):.34,y=near?contact.y:1.13;
+  let L=arm(-.24,1.06,.22,.2),R=arm(.22,1.10,.29,.35),bend=.12,crouch=.04,prop=null,hand=1,two=false,turn=0;
+  switch(q.type){
+    case "fuse":two=true;prop="fuse";L=arm(-.15,y-.08,z-.10,.24,.2);R=arm(.12,y-.035,z-.04-.055*(1-pulse),.85,-.18);bend=.15;break;
+    case "wires":two=true;prop="wire";L=arm(-.12,y-.05,z-.065,.72,.30);R=arm(.06+.045*Math.sin(cycle),y+.025*Math.cos(cycle),z-.06,.83,-.40+.4*Math.sin(cycle));bend=.18;break;
+    case "bell":R=arm(.055,y+.055,z-.065-.08*(1-pulse),.10,-.1);L=arm(-.24,1.01,.12,.18);bend=.09;break;
+    case "cctv":case "computer":two=true;L=arm(-.15,y+.12+.023*Math.sin(cycle),z-.095,.12,.12);R=arm(.13,y+.12+.024*Math.sin(cycle+PI),z-.095,.14,-.13);bend=.19;break;
+    case "documents":two=true;prop="clipboard";hand=-1;L=arm(-.16,1.18,.30,.72,.52);R=arm(.04+.075*pulse,1.19+.025*Math.sin(phase),.35,.24,-.56);bend=.12;break;
+    case "safe":two=true;prop=near?null:"tool";L=arm(-.17,y-.08,z-.075,.40,.15);R=arm(.13+.068*Math.cos(phase),y+.06*Math.sin(phase),z-.045,.80,phase*.35);turn=.06*Math.sin(phase);bend=.16;break;
+    case "generator":two=true;prop="tool";L=arm(-.20,y-.18,z-.055,.55,.28);R=arm(.19,y-.16+.11*Math.sin(cycle),z-.065-.07*pulse,.83,-.35);bend=.24;crouch=.09;break;
+    case "radio":two=true;prop="radio";hand=-1;L=arm(-.12,1.39,.28,.84,.58);R=arm(.04+.04*Math.sin(cycle),1.25,.29,.32,-.40);bend=.075;break;
+    case "valve":{two=true;prop=near?null:"tool";const arc=.83*Math.sin(phase),s=Math.sin(arc),c=Math.cos(arc);L=arm(-.18*c,y-.16*s,z-.06,.76,.42*s);R=arm(.18*c,y+.16*s,z-.06,.76,-.42*s);bend=.16;turn=.09*s;break;}
+    case "move":two=true;L=arm(-.20,y+.075,z-.07,.13,0);R=arm(.20,y+.075,z-.07,.13,0);bend=.26;crouch=.10;break;
+    case "mechanism":two=true;L=arm(-.24,y-.13,z-.09,.35,.18);R=arm(.12,y-.16*pulse,z-.065,.80,-.28);bend=.17;break;
+    case "flare":prop="flare";R=arm(.17,1.38+.08*enter,.28,.85,-.13);L=arm(-.08,1.24,.30,.54,.35);two=true;bend=.035;break;
+    case "pickup":prop="pickup";R=arm(.13,near?Math.max(.56,y+.07):.78,near?z-.08:.34,.76,-.10);L=arm(-.25,.96,.20,.24);bend=.31;crouch=.18;break;
+  }
+  return {amount,L,R,bend,crouch,prop,hand,two,turn,ready,p,contact:near};
+}
+// Crossing discrete, host-observed progress bands creates one cue, never a
+// per-frame loop or an invented success. Stage changes count as a new step.
+const cueByType={fuse:"fuse",wires:"panel",bell:"bell",cctv:"cameraChannel",documents:"paper",safe:"case",generator:"panel",radio:"radio",valve:"valve",computer:"switch",move:"drawerOpen",mechanism:"switch",flare:"questFlare",pickup:"pickup"};
+export function questAudioBand(q){
+  if(!q||!TYPES.has(q.type)||!Number.isFinite(q.progress))return null;
+  return {key:q.type+":"+String(q.stage??0),band:q.phase==="ready"?4:Math.floor(clamp(q.progress)*4),cue:cueByType[q.type]};
+}
+export function questAudioCue(previous,next){
+  if(!next||next.band<=0)return null;
+  return !previous||previous.key!==next.key||next.band>previous.band?next.cue:null;
+}

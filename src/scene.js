@@ -16,7 +16,9 @@ import { orbitCamera } from "./spectator.js";
 import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
-import { makeHuman, poseHuman } from "./human-models.js";
+import { makeHuman, poseHuman, firstPersonQuestArms } from "./human-models.js";
+import { questPresentation, sampleQuestMotion } from "./quest-motion.js";
+import { dollAtlas } from "./doll-atlas.js";
 import { makeGhostModel, poseGhost } from "./ghost-models.js";
 import { visualHuman } from "./actor-motion.js";
 import { powerLevel } from "./power.js";
@@ -239,10 +241,8 @@ export function createScene(canvas) {
         halo.material.opacity=opacity*(1-.88*(dip||0));
       }
     }
-    for(const {number,leaf,open,closed} of rig.roomDoors||[]){
-      const at=doorClosed(game,number)?closed:open;
-      leaf.position.set(at.x,0,at.z);leaf.rotation.y=at.yaw;
-    }
+    for(const {number,hinge,open,closed} of rig.roomDoors||[])
+      hinge.rotation.y=doorClosed(game,number)?closed:open;
     security(game);
     gates(game);
     drops(shot ? null : game, self, t);
@@ -265,13 +265,18 @@ export function createScene(canvas) {
   const ghost = new T.Group();
   scene.add(ghost);
   const variants = new Map();
+  // Allocate the nurse atlas once, only if this scene needs her.
+  function ghostModel(type){
+    if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
+    return makeGhostModel(materials,type);
+  }
   let selectedGhost;
   function selectGhost(type="warden") {
     if (selectedGhost?.name === type) return selectedGhost;
     vision.appearance(ghost,null);
     if (selectedGhost) selectedGhost.visible=false;
     if(!variants.has(type)) {
-      const obj=makeGhostModel(materials,type);
+      const obj=ghostModel(type);
       obj.name=type;ghost.add(obj);variants.set(type,obj);
     }
     selectedGhost=variants.get(type);selectedGhost.visible=true;
@@ -317,7 +322,7 @@ export function createScene(canvas) {
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
   const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
-  let lastActorFrame;
+  let lastActorFrame,workEyeDrop=0;
   let filming = false;
   const dust = new T.BufferGeometry();
   const xyz = [];
@@ -431,7 +436,7 @@ export function createScene(canvas) {
           obj.visible=true;vision.appearance(obj,material);
           obj.position.set(q.x,height(q),q.z);obj.rotation.y=(q.transit.look??q.yaw)+PI;
           const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
-          detailLevel(obj,2);poseHuman(obj,visualHuman({...q,motion:0,running:false}),dt,t);
+          firstPersonQuestArms(obj,false);detailLevel(obj,2);poseHuman(obj,visualHuman({...q,motion:0,running:false},0,null),dt,t);
         }
         for(const [i,q] of [g,game.partner].entries()){
           if(!q?.active||isCloaked(q)||!sameLiftTrip(player,q))continue;
@@ -557,10 +562,13 @@ export function createScene(canvas) {
       }
     } else if (self) {
       const inspect=hunting?hospitalInspect(self.wardrobeSearch):0;
-      camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect, self.z);
+      const work=!hunting&&!spectating&&!feed?sampleQuestMotion(questPresentation(game,self)):null;
+      const targetDrop=work?work.amount*(.055+work.crouch+work.bend*.26):0;
+      workEyeDrop+=(targetDrop-workEyeDrop)*(1-Math.exp(-dt*14));
+      camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect-workEyeDrop, self.z);
       camera.rotation.set(view.pitch-.25*inspect, view.yaw, 0, "YXZ");
     } else {
-      camera.position.set(0.16, 1.27, 1.09);
+      workEyeDrop=0;camera.position.set(0.16, 1.27, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
       // still uses exactly the same rig and animation as the active round.
       u.menuKey.value.set(.93,2.05,-.22,.92);
@@ -652,16 +660,21 @@ export function createScene(canvas) {
         vision.appearance(obj,null);
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
       const ownThird=(third||shelterBoom?.third&&shelter.slide<.16)&&!hunting&&i===me;
-      if(ownThird){obj.visible=true;vision.appearance(obj,null);shadow=false;}
+      const work=questPresentation(game,p);
+      const ownWork=!!work&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
+      if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,null);shadow=false;}
+      // Restore body meshes before a camera change, cancellation or a
+      // different role. The first-person camera still uses normal depth.
+      firstPersonQuestArms(obj,ownWork);
       if(!hunting&&!spectating&&!feed&&!self.hidden&&i!==me)nameTags.showBond(self,i,p);
       if (obj.visible) {
         const shelterPose=hospitalHideVisual(p.hospitalHide);
         obj.position.set(shelterPose?.x??p.x, height(p), shelterPose?.z??p.z);
-        obj.rotation.y = (shelterPose?.yaw??(ownThird?view.yaw:p.yaw)) + PI;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
+        obj.rotation.y = work?.yaw??((shelterPose?.yaw??(ownThird?view.yaw:p.yaw)) + PI);
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
-        poseHuman(obj,visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear),dt,t);
+        poseHuman(obj,{...visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear,work),questPropsVisible:!shadow||hunting},dt,t);
         const voice=speaking.has(i)&&i!==me;
         const named=!hunting&&!blind&&assisting?.slot!==String(i)&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
         if(voice&&!named&&(echoSlots.has(i)||sight(self,p,game)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
@@ -750,7 +763,7 @@ export function createScene(canvas) {
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     const take=(type,human)=>{
-      const obj=human?makeHuman(materials,type):makeGhostModel(materials,type);
+      const obj=human?makeHuman(materials,type):ghostModel(type);
       scene.add(obj);
       const center=human ? .96 : 1.15;
       const z=human ? .35 : .80;
