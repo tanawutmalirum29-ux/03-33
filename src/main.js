@@ -23,7 +23,7 @@ import { PERKS, perkReady } from "./ghost-perks.js";
 import { createPracticeGame, practiceOptions, practicePerks } from "./practice.js";
 import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
-import { attackReady, attackRules, attackTarget, swinging } from "./ghost-combat.js";
+import { attackReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
@@ -119,6 +119,7 @@ const hiding = () => !spectating() && !!game?.players[me]?.hidden;
 const actor = () => hunting() ? game.ghost : game.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (game.ghost.stun || game.ghost.delay || game.ghost.frozen);
+const movementInterrupted=()=>hunting()&&(game.ghost.stun||game.ghost.frozen||(game.ghost.delay&&!hitRecovery(game.ghost)));
 function teamReply(result){
   const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
@@ -1035,7 +1036,7 @@ function dropSelected() {
 }
 function useSkill() {
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(game.ghost)) || actor().recharge) return;
-  if(hunting()&&skillOf(actor()).passive)return;
+  if(hunting()&&(skillOf(actor()).passive||recoveringAttack(game.ghost)&&!canBreakLight(game.ghost)||swinging(game.ghost)))return;
   if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
   if (actor().job === "guard" && !guardDashReady(game,{...actor(),yaw:view.yaw}))
     return notice("ยังพุ่งชนไม่ได้",1400);
@@ -1159,7 +1160,7 @@ function startMovement(e, point) {
 }
 function joystick(e) {
   if (movement?.id !== e.pointerId) return;
-  if (!active() || spectating() || hiding() || monitoring() || immobilised() || movement.turned !== turned()) {
+  if (!active() || spectating() || hiding() || monitoring() || movementInterrupted() || movement.turned !== turned()) {
     stopMovement();
     return;
   }
@@ -1172,7 +1173,7 @@ canvas.onpointerdown = (e) => {
   if (!active() || monitoring()) return;
   unlock();
   if (e.pointerType === "mouse" && !spectating()) lock();
-  if (touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !immobilised()) {
+  if (touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !movementInterrupted()) {
     const point = logicalPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), turned());
     if (movementSide(point)) {
       if (!movement) startMovement(e, point);
@@ -1278,7 +1279,8 @@ function checkEvents() {
     }
   }
   const frozen = !!immobilised();
-  if (frozen !== events.frozen) clearControls();
+  const controlBlocked=!!movementInterrupted();
+  if (controlBlocked !== (events.controlBlocked||false)) clearControls();
   if(rescueCue){
     if(rescueCue.kind!=="saved"){clearControls();teamUI.close();}
     if(rescueCue.kind==="expired"){view.yaw=p.yaw;view.pitch=p.pitch;}
@@ -1326,7 +1328,7 @@ function checkEvents() {
   }
   let lastStep;
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
-  events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
@@ -1426,11 +1428,11 @@ function refreshHUD() {
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
-    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g))));
+    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
 
   radar(game,self,view.yaw);
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
-  const status = g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
+  const status = hunting()&&recoveringAttack(g)?(hitRecovery(g)?"เช็ดเลือด ":g.attack.outcome==="miss"?"ตีพลาด · ตั้งหลัก ":"ตั้งหลัก ")+Math.ceil(g.attack.remaining)+" วิ": g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · ยืนนิ่ง"
     : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"

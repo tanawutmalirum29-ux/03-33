@@ -4,7 +4,7 @@ import { cancelListen, listening } from "./listen-perk.js";
 import { humanSpeedMultiplier, humanCooldownMultiplier } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
-import { cancelAttack, swinging } from "./ghost-combat.js";
+import { cancelAttack, recoveringAttack, swinging } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
 import { distance, sight, clear } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
@@ -93,7 +93,7 @@ export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay &&
 export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
-  if (actor === g && (!g.active || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (g.frozen&&!canBreakLight(g)))) return;
+  if (actor === g && (!g.active || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   const skill = skillOf(actor);
   if(skill.passive)return;

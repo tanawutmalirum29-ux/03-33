@@ -4,10 +4,10 @@ import { roomDoorAction, roomDoorSpec, nearDoor, forceRoomDoor, useRoomDoor, doo
 import { lockers, hideable } from "./storage.js";
 import { sight, distance } from "./floor.js";
 import { dashing, isCloaked } from "./ghost-powers.js";
-import { swinging } from "./ghost-combat.js";
+import { recoveringAttack, swinging } from "./ghost-combat.js";
 import { listening } from "./listen-perk.js";
 export const WARDROBE_SEARCH=Object.freeze({reach:1.6,duration:1.25,open:1.4,cooldown:4});
-const available=g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&!dashing(g)&&!swinging(g)&&!listening(g)&&!isCloaked(g);
+const available=g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&!dashing(g)&&!swinging(g)&&!recoveringAttack(g)&&!listening(g)&&!isCloaked(g);
 const facing=(g,p,cos=.65)=>{
  const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
  return len<.1||Number.isFinite(g.yaw)&&(dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw))>=len*cos;

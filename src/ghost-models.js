@@ -1,3 +1,4 @@
+import { recoveryPose, wipeContact } from "./ghost-recovery-pose.js";
 import { advanceBlackout } from "./blackout-gait.js";
 import { advanceDoll } from "./doll-gait.js";
 import { advanceWarden } from "./warden-gait.js";
@@ -273,6 +274,7 @@ export function poseGhost(group,state={},dt=0,t=0){
       a.fingers.rotation.x=holding?.02:clamp(.16+.17*Math.sin(phase*.61)+.32*reach,.04,.68);
     }
   }
+  const followThrough=recoveryPose(r,state);
   if(r.keyPose){
     const k=r.keyPose;
     r.chain.parent.getWorldQuaternion(k.parent);
@@ -281,6 +283,7 @@ export function poseGhost(group,state={},dt=0,t=0){
     k.swing.setFromEuler(k.euler);
     r.chain.quaternion.copy(k.parent.invert()).multiply(k.root).multiply(k.swing);
   }
+  wipeContact(r,followThrough);
   if(!gait)for(let i=0;i<r.legs.length;i++){
     const l=r.legs[i], wave=Math.sin(cycle+i*PI), strideAmp=isDoll?.33:.10;
     // Knees flex only in the backward direction and hands preserve rigid lengths.
