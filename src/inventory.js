@@ -64,7 +64,7 @@ function placeDrop(game, player) {
       for (let i = 0; i < 6; i++) {
         point.x += dx;
         point.z += dz;
-        if (!clear(point.x, point.z, point.floor, game.stage !== "search", cctvUnlocked(game))) {
+        if (!clear(point.x, point.z, point.floor, game.stage !== "search", cctvUnlocked(game),game)) {
           valid = false;
           break;
         }

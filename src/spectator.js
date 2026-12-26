@@ -32,7 +32,7 @@ export function spectatorClear(game, at, floor) {
   }
   const levelAt=height({...at,floor});
   return at.y >= levelAt+.30 && at.y <= levelAt+2.68 &&
-    clear(at.x,at.z,floor,game.stage!=="search",cctvUnlocked(game));
+    clear(at.x,at.z,floor,game.stage!=="search",cctvUnlocked(game),game);
 }
 const RADIUS=2.55, SHOULDER=1.18;
 export function orbitCamera(game, target, yaw, pitch, zoom=RADIUS) {

@@ -3,6 +3,7 @@ import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
+import { doorWarningNear } from "./room-door.js";
 import {voiceActivityFor,sanitizeSpeakers} from "./voice-activity.js";
 import { normalizeName } from "./player-name.js";
 import { FUSE_TOTAL } from "./power.js";
@@ -1070,6 +1071,7 @@ function refreshHUD() {
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : g.frozen ? beamStatus(game,self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
+    : doorWarningNear(game,self) ? "ผีกำลังทุบประตู 303"
     : dark(g,self,game) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
   if (hunting()) {
     $("use").hidden = true;

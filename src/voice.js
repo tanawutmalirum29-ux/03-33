@@ -1,3 +1,4 @@
+import { doorBlocks } from "./room-door.js";
 import { distance, sight, shutterBlocks } from "./floor.js";
 
 // Voice is a presentation layer only. The host uses its authoritative
@@ -18,7 +19,7 @@ export function voiceGain(game, from, to) {
   let gain=.85*fade*fade;
   if(!sight(a,b))gain*=.35;
   // A closed CCTV shutter is another real acoustic barrier.
-  if(shutterBlocks(a,b,game))gain*=.35;
+  if(shutterBlocks(a,b,game)||doorBlocks(game,a,b))gain*=.35;
   if(a.hidden || b.hidden)gain*=.25;
   return gain;
 }

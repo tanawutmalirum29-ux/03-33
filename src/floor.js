@@ -1,3 +1,4 @@
+import { doorBlocks, doorObstructs } from "./room-door.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
 // All coordinates are in metres. The simulation, scene and journal share this plan.
@@ -67,10 +68,11 @@ const dividers = stairs.flatMap((s) => [
 const barriers = [...walls,...dividers];
 const solid = [...barriers, ...furniture];
 const radius = 0.23;
-export function clear(x, z, floor = 3, powered = true, cctvOpen = powered) {
+export function clear(x, z, floor = 3, powered = true, cctvOpen = powered, game = null) {
   const stair = stairClear(x,z,floor,powered);
   if (stair != null) return stair;
   if (floor === 2 && !cctvOpen && Math.abs(cctvDoor.x-x)<cctvDoor.w/2+radius && Math.abs(cctvDoor.z-z)<cctvDoor.d/2+radius) return false;
+  if(doorObstructs(game,x,z,floor,radius))return false;
   return !solid.some((b) => Math.abs(b.x - x) < b.w / 2 + radius && Math.abs(b.z - z) < b.d / 2 + radius);
 }
 
@@ -92,7 +94,7 @@ export function shutterBlocks(a,b,game) {
   return !!game && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
     !unobstructed(a,b,[cctvDoor],0);
 }
-export const sight = (a, b, game) => together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game);
+export const sight = (a, b, game) => together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the

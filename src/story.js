@@ -1,3 +1,4 @@
+import { roomDoorAction, useRoomDoor } from "./room-door.js";
 import { pendingClue, readClue, nextValve } from "./investigation.js";
 import { animate } from "./actor-motion.js";
 import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
@@ -133,7 +134,7 @@ export function actionAt(game, player) {
   if (player.eliminated) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
-  let action = sceneryAction(game, player);
+  let action = roomDoorAction(game,player) || sceneryAction(game, player);
   if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))
     action={kind:"locked",text:"ตรวจเบาะแสที่ระบุก่อน"};
   const drop = nearbyDrop(game, player);
@@ -150,6 +151,7 @@ export function actionAt(game, player) {
 export function actionButtonLabel(game, action, wardReady = false) {
   if (wardReady) return "ใช้ยันต์";
   if (!action) return "ใช้";
+  if(action.kind==="roomDoor")return action.verb;
   if (action.kind === "toggle")
     return opened(game, action.type, action.number, action.index) ? "ปิด" : "เปิด";
   return ({
@@ -265,6 +267,9 @@ export function interact(game, player, request = true) {
   animate(player,action.kind);
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {
+    case "roomDoor":
+      if(!useRoomDoor(game,player))return;
+      break;
     case "camera":
       player.camera = 0;
       player.light = false;
