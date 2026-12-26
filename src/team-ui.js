@@ -61,7 +61,7 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   }
   function renderRoster(game,slot,hunter){
     roster.hidden=hunter;
-    const entries=hunter?[]:Object.entries(game?.players||{}),sig=JSON.stringify(entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,activeCallout(game,slot,id)?.kind,allowed]));
+    const entries=hunter?[]:Object.entries(game?.players||{}),sig=JSON.stringify(entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,activeCallout(game,slot,id)?.text,allowed]));
     if(sig===rosterSig)return;rosterSig=sig;roster.replaceChildren();
     for(const [id,p] of entries){
       const own=Number(id)===Number(slot),call=activeCallout(game,slot,id),lives=p.eliminated?0:Math.max(0,Math.min(2,p.lives??2));

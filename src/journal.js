@@ -3,7 +3,7 @@ import { clueText } from "./investigation.js";
 import { CONTROL_ROOM, feeds } from "./cameras.js";
 import { itemTypes } from "./inventory.js";
 import { stairs } from "./stairs.js";
-import { searchedLocations } from "./team-play.js";
+import { searchedLocations, archiveShareChoices, pingText } from "./team-play.js";
 import { revealed, wave, echoLocation } from "./echo.js";
 import { exit, panel, radio, roomsOn, north, south, wings, together, walls, bells } from "./floor.js";
 import { hideable } from "./storage.js";
@@ -74,7 +74,7 @@ function entry(heading, body) {
 }
 
 let previous, drawn;
-export function updateJournal(game, me, yaw, opened = false) {
+export function updateJournal(game, me, yaw, opened = false, share = null) {
 
   const ghost = game.ghost.slot === me;
   const p = ghost ? game.ghost : game.players[me];
@@ -103,9 +103,10 @@ export function updateJournal(game, me, yaw, opened = false) {
   }
   const task = mission(game,p);
   const drops = ghost ? [] : game.drops.filter((d) => d.floor === p.floor);
-  const pings=ghost?[]:Object.values(game.team?.pings||{});
+  const pings=ghost?[]:Object.values(game.team?.pings||{}).filter(p=>p.kind!=="archive"||!!share);
+  const shareable=share?archiveShareChoices(game,me):[];
   const searched=ghost?[]:searchedLocations(game);
-  const version = [JSON.stringify(searched),ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), JSON.stringify(archiveRecords(game)), game.fuses.map((f) => f.taken).join(),
+  const version = [JSON.stringify(searched),ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), JSON.stringify(archiveRecords(game)), JSON.stringify(shareable), game.fuses.map((f) => f.taken).join(),
     ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
@@ -119,8 +120,8 @@ export function updateJournal(game, me, yaw, opened = false) {
   const pingLayer=$("teamMarkers");pingLayer.replaceChildren();
   for(const ping of pings){
     if(ping.floor!==drawn)continue;
-    const icon=ping.kind==="danger"?"!":ping.kind==="item"?"◆":"◎";
-    const mark=svg("text",{x:X(ping.x),y:Y(ping.z)-4,fill:ping.kind==="danger"?"#ff8066":ping.kind==="item"?"#68c8ff":"#9fe9a8",class:"teamPing"},icon);
+    const icon=ping.kind==="archive"?String(ping.clip+1):ping.kind==="danger"?"!":ping.kind==="item"?"◆":"◎";
+    const mark=svg("text",{x:X(ping.x),y:Y(ping.z)-4,fill:ping.kind==="archive"?"#ffdb92":ping.kind==="danger"?"#ff8066":ping.kind==="item"?"#68c8ff":"#9fe9a8",class:"teamPing"},icon);
     mark.append(svg("title",{},(game.players[ping.owner]?.name||"เพื่อน")+" · "+ping.room));
     pingLayer.append(mark);
   }
@@ -130,6 +131,7 @@ export function updateJournal(game, me, yaw, opened = false) {
     const bell = task.target==="bells" && bells.includes(number) && game.order.indexOf(number)>=game.rung;
     const evidence = task.target === "evidence" && game.evidenceRooms.some((n,i) => number === n && !game.found[i]);
     const water = task.target === "valves" && valves.some((n,i) => number === n && !game.water[i]);
+    $("room" + number).classList.toggle("archiveMarked",pings.some(p=>p.kind==="archive"&&p.roomNumber===number&&p.floor===drawn));
     $("room" + number).classList.toggle("searched",searched.some(s=>s.room===number));
     $("room" + number).classList.toggle("target", !ghost && (search || bell || evidence || water || number === task.target));
   }
@@ -139,12 +141,28 @@ export function updateJournal(game, me, yaw, opened = false) {
   }
   $("noteTotal").textContent = noteCount(game) + " / " + notes.length;
   $("records").replaceChildren();
+  const completed=archiveRecords(game);
+  if(!ghost&&completed.length){
+    const title=document.createElement("b");title.textContent="ภาพย้อนหลัง 03:33";$("records").append(title);
+    if(shareable.length){
+      const list=document.createElement("div");list.className="archiveJournalShare";list.setAttribute("aria-label","ส่งเบาะแสกริ่ง");
+      for(const record of shareable){
+        const button=document.createElement("button");button.type="button";button.className="archiveJournalPing";
+        button.textContent="ส่ง "+(record.index+1)+" · "+record.room;
+        button.setAttribute("aria-label","ส่งกริ่งช่วง "+(record.index+1)+" ห้อง "+record.room);
+        const current=game.team?.pings?.[me];button.setAttribute("aria-pressed",String(current?.kind==="archive"&&current.clip===record.index));
+        button.onclick=()=>share(record.index);list.append(button);
+      }
+      $("records").append(list);
+    }
+    const para=document.createElement("p");
+    para.textContent=completed.map(c=>"ช่วง "+(c.index+1)+" · ห้อง "+c.room).join(" → ");$("records").append(para);
+  }
+  if(!ghost)for(const ping of pings)entry(pingText(ping)+" · "+(game.players[ping.owner]?.name||"เพื่อน"),"ชั้น "+ping.floor+" · "+ping.room);
   const index = stages.indexOf(game.stage);
   if(game.archiveMode&&game.stage==="bells"&&!ghost)entry(chapters[index][0],"ห้องกล้อง 210 มีภาพเก่าของแม่บ้าน ดูภาพย้อนหลังครบสามช่วง แล้วกดกริ่งตามลำดับที่บันทึกไว้");
   else entry(...chapters[index]);
   if(!ghost&&searched.length)entry("ทีมค้นแล้ว (เฉพาะช่วงภารกิจนี้)",searched.map(s=>"ห้อง "+s.room+" "+({drawers:"ลิ้นชักบน",lowerDrawers:"ลิ้นชักล่าง",cupboards:"ตู้",files:"แฟ้ม "+(s.index+1)})[s.type]).join(" · ")+" · ตรวจซ้ำได้เมื่อภารกิจเปลี่ยน");
-  if(!ghost)for(const ping of pings)entry(({danger:"ผู้ล่าอยู่ตรงนี้",item:"พบของตรงนี้",rally:"รวมตรงนี้"})[ping.kind]+" · "+(game.players[ping.owner]?.name||"เพื่อน"),"ชั้น "+ping.floor+" · "+ping.room);
-  if(!ghost&&archiveRecords(game).length)entry("ภาพย้อนหลัง 03:33",archiveRecords(game).map(c=>"ช่วง "+(c.index+1)+" · ห้อง "+c.room).join(" → "));
   if(!ghost&&archiveEvidenceComplete(game))entry("พบภาพเพิ่มเติม","หนีออกจากหอให้สำเร็จ แล้วเลือกดูภาพพิเศษในหน้าสรุปผล");
   if(!ghost)for(const clue of (game.investigation?.records||[]).slice().reverse())entry(clue.title+" · ห้อง "+clue.room,clueText(game,clue));
   game.found.forEach((found, i) => {

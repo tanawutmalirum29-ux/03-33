@@ -40,7 +40,7 @@ export function createNameTags(scene,camera) {
       tags.set(slot,tag={canvas,ctx,texture,sprite,name:""});
     }
     const name=displayName(p.name,slot);
-    const call=activeCallout(game,me,slot),key=name+"|"+(call?.kind||"")+"|"+Number(speaking);
+    const call=activeCallout(game,me,slot),key=name+"|"+(call?.text||"")+"|"+Number(speaking);
     if(tag.name!==key){
       tag.name=key;
       const {ctx,canvas,texture,sprite}=tag;

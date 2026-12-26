@@ -34,7 +34,7 @@ import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
-import { applyTeamMessage } from "./team-play.js";
+import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { ambience, enable, setMusic, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
@@ -113,14 +113,37 @@ const actor = () => hunting() ? game.ghost : game.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (game.ghost.stun || game.ghost.delay || game.ghost.frozen);
 function teamReply(result){
-  const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ"};
+  const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
   else notice(result.ping?"ส่งสัญญาณแล้ว":result.accepted?"ส่งไอเทมสำเร็จ":"ส่งรายการแล้ว",1100);
 }
 function sendTeamMessage(message){
-  if(!game||game.result||playing()||hunting()||spectating()||hiding()||monitoring())return;
+  if(!game||game.result||playing()||hunting()||spectating()||hiding()||downed()||(monitoring()&&message?.type!=="archivePing"))return;
   if(hosting())teamReply(applyTeamMessage(game,me,message));
   else lobby.send({type:"team-action",message});
+}
+function sendArchivePing(clip){
+  if(!archiveShareChoices(game,me).some(c=>c.index===clip))return;
+  sendTeamMessage({type:"archivePing",clip});
+}
+const shareButtons=[...$("archiveShare").querySelectorAll("button")];
+for(const button of shareButtons)button.onclick=()=>sendArchivePing(Number(button.dataset.clip));
+let archiveShareSignature;
+function syncArchiveShare(game,enabled){
+  const choices=enabled?archiveShareChoices(game,me):[],current=game.team?.pings?.[me];
+  const signature=JSON.stringify([choices,current?.kind==="archive"?current.clip:null]);
+  if(signature===archiveShareSignature)return;archiveShareSignature=signature;
+  $("archiveShare").hidden=!choices.length;
+  for(const button of shareButtons){
+    const record=choices.find(c=>c.index===Number(button.dataset.clip));
+    button.hidden=!record;
+    if(!record)continue;
+    const label=(record.index+1)+" · "+record.room;
+    if(button.textContent!==label)button.textContent=label;
+    button.setAttribute("aria-label","ส่งกริ่งช่วง "+(record.index+1)+" ห้อง "+record.room);
+    button.title="ส่งกริ่งช่วง "+(record.index+1)+" · "+(record.index+1);
+    button.setAttribute("aria-pressed",String(current?.kind==="archive"&&current.clip===record.index));
+  }
 }
 const teamUI=createTeamUI(sendTeamMessage,p=>belt.current(p),()=>{
   clearControls();if(document.pointerLockElement)document.exitPointerLock?.();
@@ -757,7 +780,7 @@ function pause() {
   $("pauseHelp").textContent = lobby
     ? "เวลายังเดินอยู่" + (hosting() ? " · ถ้าคุณออก ห้องจะปิด" : "")
     : "หยุดชั่วคราว";
-  if(!spectating()||view.spectateSlot!=null)updateJournal(game,spectating()?view.spectateSlot:me,view.yaw,true);
+  if(!spectating()||view.spectateSlot!=null)updateJournal(game,spectating()?view.spectateSlot:me,view.yaw,true,spectating()?null:sendArchivePing);
   dialog("paused", false);
 }
 function resume() {
@@ -768,8 +791,12 @@ function resume() {
 $("map").onclick = $("pause").onclick = pause;
 $("resume").onclick = resume;
 
+let monitorUnlockPending=false;
+function unlockMonitorPointer(){
+  if(document.pointerLockElement===canvas){monitorUnlockPending=true;document.exitPointerLock?.();}
+}
 function lock() {
-  if (!spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
+  if (!monitoring() && !spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
     try {
       canvas.requestPointerLock()?.catch(() => notice("ลากเมาส์เพื่อหมุนกล้อง"));
     } catch {
@@ -880,6 +907,7 @@ window.addEventListener("keydown", (e) => {
     if(e.code==="KeyB")channel=2;
     if(e.code==="Space"&&archiveWatching(actor())){e.preventDefault();channel=3;}
     if(e.code==="KeyR"&&archiveWatching(actor()))channel=4;
+    if(/^Digit[1-3]$/.test(e.code)&&archiveWatching(actor()))sendArchivePing(Number(e.code.at(-1))-1);
     if (e.code === "KeyE" || e.code === "Escape") use = true;
     if (e.code === "KeyP") pause();
     return;
@@ -910,7 +938,13 @@ window.addEventListener("blur", () => {
   if (!lobby) pause();
 });
 document.addEventListener("pointerlockchange", () => {
-  if (!document.pointerLockElement && active() && !spectating() && !teamUI.calloutOpen) pause();
+  if(document.pointerLockElement){
+    monitorUnlockPending=false;
+    if(monitoring())unlockMonitorPointer();
+    return;
+  }
+  if(monitorUnlockPending){monitorUnlockPending=false;return;}
+  if (active() && !spectating() && !monitoring() && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
   if (active() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
@@ -1106,7 +1140,7 @@ function refreshHUD() {
   if(!spectating())checkEvents();
   syncPerspectiveButton();
   ghostHearingHUD(game);
-  if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(game,spectating()?view.spectateSlot:me,view.yaw);
+  if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(game,spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing);
   $("carrierStatus").textContent="";
   teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing());
   if (performance.now() > noticeUntil) $("notice").textContent = "";
@@ -1124,12 +1158,13 @@ function refreshHUD() {
   }
   const self = actor(), task = mission(game,self);
   const live = watching(self);
-  if ($("monitor").hidden === live) clearControls();
+  if ($("monitor").hidden === live) {clearControls();if(live)unlockMonitorPointer();}
   $("monitor").hidden = !live;
   $("hud").classList.toggle("monitoring", live);
   if (live) {
     const recording=archiveWatching(self)?archiveFrame(game,self.archiveTime):null;
     const archive=!!recording;
+    syncArchiveShare(game,archive);
     $("archiveFeed").hidden=!archiveAvailable(game);$("archiveFeed").textContent=archive?"กลับสด":"ย้อนหลัง";
     $("archiveFeed").setAttribute("aria-pressed",String(archive));
     $("prevFeed").hidden=$("nextFeed").hidden=archive;
