@@ -289,9 +289,31 @@ function steer(p,goal,input,dt,rules,pace) {
 export function survivorInput(game,slot,p,dt,rules) {
   const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false};
   if(!p.bot||p.eliminated||p.downed)return input;
-  if(p.rescuing!=null&&canRescue(game,p,game.players[p.rescuing]))return input;
-  const {team,brain}=memory(game,slot);
   const profile=BOT_PROFILES[game.ghost.difficulty]||BOT_PROFILES.normal;
+  if(p.rescuing!=null&&canRescue(game,p,game.players[p.rescuing])){
+    // Don't abandon a teammate simply because the ghost is somewhere on
+    // the map. If it actually approaches, protect the pair or step away.
+    const g=game.ghost;
+    if(visibleThreat(game,p,profile)){
+      const d=distance(p,g);
+      input.yaw=yawTo(p,g);
+      input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(g)-height(p),Math.max(.1,xy(p,g)))));
+      input.light=usableLight(p);
+      const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
+      const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
+      input.skill=guardReady||medicReady;
+      const danger=d<(g.motion>.18?profile.caution+.8:1.4);
+      if(wardCount(p)&&!p.shield&&!input.skill&&danger)input.ward=true;
+      if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest)){
+        const threat={x:g.x,z:g.z,floor:g.floor,moving:g.motion>.18};
+        const at=fleeOrDodge(game,p,threat,null,profile.caution+.55);
+        input.run=!!at;
+        steer(p,at,input,dt,rules,profile.pace);
+      }
+    }
+    return input;
+  }
+  const {team,brain}=memory(game,slot);
   brain.time+=dt;
   if(brain.lastHits!==p.hits){
     brain.lastHits=p.hits;brain.task=null;brain.nextDecision=0;brain.stair=null;brain.stuck=0;brain.heard=null;brain.detour=null;

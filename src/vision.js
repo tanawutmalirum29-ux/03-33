@@ -142,7 +142,7 @@ export function createVision(scene, camera, u) {
       return true;
     }
     const voiceOutline=blind&&voiceEcho&&visible;
-    obj.visible = outline || voiceOutline || (visible && ((!ghost || (target.active && !target.delay)) &&
+    obj.visible = outline || voiceOutline || (visible && ((!ghost || (target.active && (!target.delay||target.rescueRecovery))) &&
       (!blind || distance(self, target) <= ECHO.range && sight(self,target,game))));
     if(blind&&obj.visible&&(outline||voiceOutline))appearance(obj,ghost?echoGhost:echoHuman);
     else if(blind&&obj.visible)impression(obj,ghost);

@@ -1,4 +1,4 @@
-import { beginDown, clearRescue, lightEpoch, potentialHelper, standing, tickRescue } from "./rescue.js";
+import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, standing, tickRescue } from "./rescue.js";
 import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
@@ -174,6 +174,7 @@ function haunt(game, inputs, dt) {
   // must not trigger a frame later when a survivor looks away.
   if (input) input.use = input.ward = input.skill = input.drop = false;
   g.delay = Math.max(0, g.delay - dt);
+  if(!g.delay&&g.rescueRecovery)delete g.rescueRecovery;
   g.stun = Math.max(0, g.stun - dt);
   const team = Object.entries(game.players).filter(([, p]) => standing(p) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
@@ -226,7 +227,12 @@ function haunt(game, inputs, dt) {
     }
     if (game.result === "lost" || game.seconds <= RULES.penalty + dt)game.lastCatch=at;
     game.seconds -= RULES.penalty;
-    Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
+    // A temporary down isn't a completed life loss. Recover right here so
+    // teammates must cover their rescue, rather than receiving a free trip
+    // across the map. Ordinary captures still use the original reset.
+    const recovering=!!target.downed;
+    if(recovering)g.rescueRecovery=true;else delete g.rescueRecovery;
+    Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: recovering?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
   }
   if (controlled) {

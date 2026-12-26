@@ -1,7 +1,7 @@
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:12,help:3,reach:1.65,shield:3});
+export const RESCUE_RULES=Object.freeze({down:12,help:3,reach:1.65,shield:3,recovery:3.5});
 export const standing=p=>!!p&&!p.eliminated&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
 const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);

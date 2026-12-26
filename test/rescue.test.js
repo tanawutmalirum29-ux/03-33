@@ -5,6 +5,7 @@ import { canRescue, RESCUE_RULES, tickRescue, lightEpoch } from "../src/rescue.j
 import { actionAt } from "../src/story.js";
 import { addItem } from "../src/inventory.js";
 import { canTransfer } from "../src/team-play.js";
+import { survivorInput } from "../src/human-bot.js";
 import { useRoomDoor } from "../src/room-door.js";
 
 const idle={forward:0,right:0,run:false,light:false,yaw:0,pitch:0};
@@ -133,4 +134,42 @@ test("autonomous rescuer opens the closed room 303 leaf before helping; progress
    if(!g.roomDoor.closed)opened=true;
  }
  assert(!progressThrough);assert(opened);assert.equal(g.rescueStats.saved,1);assert.equal(p.lives,2);
+});
+
+test("only an optional temporary down leaves the ghost on the spot with a short recovery lock",()=>{
+ const g=fixture(),p=capture(g),h=g.ghost,at={x:h.x,z:h.z,floor:h.floor};
+ assert(p.downed);assert.equal(h.rescueRecovery,true);close(h.delay,RESCUE_RULES.recovery);
+ assert.equal(h.x,0);assert.equal(h.z,-8.5);
+ // Stand a second person near the ghost, try move/skill for the entire lock.
+ const q=g.players[1];near(q,p);
+ ticks(g,Math.round((RESCUE_RULES.recovery-.1)/.025),{2:{...idle,forward:1,run:true,skill:true}});
+ assert.deepEqual({x:h.x,z:h.z,floor:h.floor},at);assert.equal(g.ghost.catches,1);
+ assert(h.rescueRecovery);assert(!h.power);
+ ticks(g,5);assert(!h.rescueRecovery);assert.equal(h.delay,0);
+ // Standard capture still resets to the original spawn and delay.
+ const old=fixture({rescuePilot:false});capture(old);
+ assert.equal(old.ghost.z,-18.5);assert.equal(old.ghost.delay,RULES.respawn);assert(!old.ghost.rescueRecovery);
+});
+test("after recovery, a ghost can pressure the helper instead of capturing the downed person again",()=>{
+ const g=fixture(),p=capture(g),q=g.players[1];near(q,p);
+ g.ghost.x=q.x;g.ghost.z=q.z-.5;
+ ticks(g,Math.ceil(RESCUE_RULES.recovery/.025)+Math.ceil(RULES.windup/.025)+3);
+ assert.equal(g.ghost.catches,2);assert.equal(p.lives,1);assert.equal(q.lives,1);
+ assert(!p.downed&&!q.downed);assert(!g.ghost.rescueRecovery);assert.equal(g.ghost.z,-18.5);
+});
+test("bot helping a downed friend uses its torch or ward when a visible active ghost approaches",()=>{
+ const g=fixture({botSlots:[1]}),p=capture(g),q=g.players[1];near(q,p);
+ q.rescuing="0";q.job="runner";q.recharge=50;q.shield=0;
+ Object.assign(g.ghost,{x:q.x,z:q.z-1.2,floor:3,active:true,delay:0,stun:0,motion:1,beamRest:0});
+ q.yaw=0;
+ const defending=survivorInput(g,"1",q,.025,RULES);assert(defending.light);assert(!defending.skill);
+ assert(q.rescuing==="0");
+ // No free defense through a wall/floor. The same hidden threat is ignored.
+ g.ghost.floor=2;
+ const quiet=survivorInput(g,"1",q,.025,RULES);assert(!quiet.light&&!quiet.ward&&!quiet.skill);
+ assert(!quiet.forward&&!quiet.right);
+ // Remove the torch and ward; a nearby visible threat makes it flee using normal movement.
+ q.items=[];g.ghost.floor=3;
+ const escape=survivorInput(g,"1",q,.025,RULES);
+ assert(escape.run&&Math.hypot(escape.forward,escape.right)>0);
 });

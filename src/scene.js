@@ -417,7 +417,7 @@ export function createScene(canvas) {
     const model = selectGhost(g?.type || "warden");
     let masked=false;
     if(spectating){
-      ghost.visible=!!g?.active&&!g.delay&&together(self,g);
+      ghost.visible=!!g?.active&&(!g.delay||g.rescueRecovery)&&together(self,g);
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
     if(third&&hunting){ghost.visible=true;vision.appearance(ghost,null);masked=false;}
