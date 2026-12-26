@@ -1,0 +1,16 @@
+{"code":"B1-004","mode":"entrance","at":{"x":27,"z":27.7,"floor":10},"yaw":3.141592653589793,"clear":true}
+{"code":"B1-004","mode":"right","at":{"x":27,"z":32.6,"floor":10},"yaw":-1.9106172032177628,"clear":true}
+{"code":"B1-004","mode":"left","at":{"x":27,"z":35.4,"floor":10},"yaw":1.2309754503720305,"clear":true}
+{"code":"B1-009","mode":"entrance","at":{"x":36,"z":-27.2,"floor":10},"yaw":0,"clear":true}
+{"code":"B1-009","mode":"right","at":{"x":36,"z":-32.1,"floor":10},"yaw":-1.20269981377736,"clear":true}
+{"code":"B1-009","mode":"left","at":{"x":36,"z":-34.9,"floor":10},"yaw":1.9388928398124334,"clear":true}
+{"code":"B1-014","mode":"entrance","at":{"x":-7,"z":28.2,"floor":10},"yaw":3.141592653589793,"clear":true}
+{"code":"B1-014","mode":"right","at":{"x":-7,"z":32.6,"floor":10},"yaw":-2.1862519856457485,"clear":true}
+{"code":"B1-014","mode":"left","at":{"x":-7,"z":35.4,"floor":10},"yaw":0.9553406679440447,"clear":true}
+{"code":"B1-015","mode":"entrance","at":{"x":15,"z":28.2,"floor":10},"yaw":3.141592653589793,"clear":true}
+{"code":"B1-015","mode":"right","at":{"x":15,"z":32.6,"floor":10},"yaw":-2.1862519856457485,"clear":true}
+{"code":"B1-015","mode":"left","at":{"x":15,"z":35.4,"floor":10},"yaw":0.9553406679440447,"clear":true}
+{"code":"B1-016","mode":"entrance","at":{"x":39,"z":34,"floor":10},"yaw":3.141592653589793,"clear":true}
+{"code":"B1-016","mode":"right","at":{"x":39,"z":32.6,"floor":10},"yaw":-2.1862519856457494,"clear":true}
+{"code":"B1-016","mode":"left","at":{"x":39,"z":35.4,"floor":10},"yaw":0.9553406679440439,"clear":true}
+{"errors":[]}

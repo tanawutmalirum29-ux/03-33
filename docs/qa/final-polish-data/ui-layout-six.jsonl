@@ -1,0 +1,7 @@
+{"server":"actual local Miniflare Worker","sizes":[[320,568],[390,844],[760,428],[768,1024],[1024,768],[1280,720]]}
+{"w":320,"h":568,"issues":[],"errors":[],"checks":42,"offscreenBefore":2,"body":[320,320]}
+{"w":390,"h":844,"issues":[],"errors":[],"checks":42,"offscreenBefore":1,"body":[390,390]}
+{"w":760,"h":428,"issues":[],"errors":[],"checks":42,"offscreenBefore":0,"body":[760,760]}
+{"w":768,"h":1024,"issues":[],"errors":[],"checks":42,"offscreenBefore":0,"body":[768,768]}
+{"w":1024,"h":768,"issues":[],"errors":[],"checks":42,"offscreenBefore":0,"body":[1024,1024]}
+{"w":1280,"h":720,"issues":[],"errors":[],"checks":42,"offscreenBefore":0,"body":[1280,1280]}
