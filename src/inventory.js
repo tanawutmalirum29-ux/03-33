@@ -11,25 +11,22 @@ export function lightCharge(item) {
     ? Math.max(0, Math.min(LIGHT_BATTERY_SECONDS, item.battery)) : 0;
 }
 export const lightPercent = item => lightCharge(item) * 100 / LIGHT_BATTERY_SECONDS;
+// The one initial flashlight is issued once by the round host. Its ID
+// stays reserved even after destruction; a new item cannot replace it.
+const issuedLight=new WeakMap();
 export function activeLight(player) {
-  const lights = player?.items?.filter(item => item.type === "light") || [];
-  return lights.find(item => lightCharge(item) > 0) || lights[0] || null;
+  const id=issuedLight.get(player);
+  return player?.items?.find(item=>item.type==="light"&&(id==null||item.id===id))||null;
 }
 export const usableLight = player => lightCharge(activeLight(player)) > 0;
 export function drainLight(player, seconds) {
-  // There is only one illuminated source. If it expires in this tick,
-  // switch to the next charged light in belt order and spend the remainder.
-  if (!player.light || player.eliminated || player.hidden || player.camera != null) return;
-  let remaining = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  for (const item of player.items) {
-    if (remaining <= 0) break;
-    const charge = lightCharge(item);
-    if (charge <= 0) continue;
-    const consumed = Math.min(charge, remaining);
-    item.battery = Math.max(0, charge - consumed);
-    remaining -= consumed;
+  if (!player?.light || player.eliminated || player.hidden || player.camera != null) return;
+  const item=activeLight(player);
+  if(item){
+    const elapsed=Number.isFinite(seconds)?Math.max(0,seconds):0;
+    item.battery=Math.max(0,lightCharge(item)-elapsed);
   }
-  if (!usableLight(player)) player.light = false;
+  if (!usableLight(player)) player.light=false;
 }
 // Definitions describe a type. Only the host creates item instances, in pickup order.
 export const itemTypes = {
@@ -45,9 +42,17 @@ export const itemTypes = {
 export const full = (player) => player.items.length >= CAPACITY;
 export const carrying = (player, type) => player.items.some((item) => item.type === type);
 
+export function issueInitialLight(game,player) {
+  if(!player||game.roundOutcomeRoster||issuedLight.has(player)||player.eliminated||full(player)||carrying(player,"light")||
+     !Object.values(game.players||{}).includes(player))return null;
+  const item={id:game.nextItemId++,type:"light",battery:LIGHT_BATTERY_SECONDS};
+  issuedLight.set(player,item.id);player.items.push(item);return item;
+}
 export function addItem(game, type, player) {
-  if (player.eliminated || full(player)) return null;
-  const item = { id: game.nextItemId++, type, ...(type === "light" ? { battery: LIGHT_BATTERY_SECONDS } : {}) };
+  // All other acquisition paths (drawers, quest rewards, bots) are barred
+  // from ever creating another flashlight.
+  if (type==="light"||player.eliminated || full(player)) return null;
+  const item = { id: game.nextItemId++, type };
   player.items.push(item);
   return item;
 }
@@ -81,8 +86,13 @@ export function dropItem(game, player, id) {
   const index = player.items.findIndex((item) => item.id === id);
   if (index < 0) return false;
   const [item] = player.items.splice(index, 1);
+  if(item.type==="light"){
+    // Destroy permanently, even for a disconnect/death inventory cleanup.
+    // Invalidate old torch-on packets from this ownership/life epoch.
+    player.light=false;player.lightEpoch=(player.lightEpoch??player.hits??0)+1;player.lightAwaitOff=true;
+    return true;
+  }
   game.drops.push({ ...placeDrop(game, player), item });
-  if (item.type === "light" && !usableLight(player)) player.light = false;
   return true;
 }
 
@@ -90,6 +100,7 @@ export function nearbyDrop(game, player) {
   if (player.eliminated || player.hidden) return null;
   let nearest = null, best = Infinity;
   for (const d of game.drops) {
+    if(d.item?.type==="light")continue; // stale/forged legacy ground item
     const range = distance(player, d);
     if (range > REACH.pickup || !sight(player, d, game)) continue;
     const ahead = (player.x - d.x) * Math.sin(player.yaw) + (player.z - d.z) * Math.cos(player.yaw);
@@ -106,7 +117,7 @@ export function nearbyDrop(game, player) {
 export function pickUpDrop(game, player, id) {
   if (player.eliminated || full(player)) return false;
   const d = nearbyDrop(game, player);
-  if (!d || d.item.id !== id) return false;
+  if (!d || d.item.type==="light" || d.item.id !== id) return false;
   game.drops.splice(game.drops.indexOf(d), 1);
   // Preserve identity, but a recovered item goes to the end of this belt.
   player.items.push(d.item);

@@ -1,3 +1,4 @@
+import { hunterRespawning, syncHunterLife, smoothRoundActor } from "./hunter-life-presentation.js";
 import { hunters,asHunter } from "./hunters.js";
 import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
 import { questCompletionNotices,questCompletionFloor } from "./quest-completion.js";
@@ -113,10 +114,10 @@ function syncPerspectiveButton(){
     perspectiveButton.dataset.mode=mode;perspectiveButton.querySelector("span").textContent=mode;
     perspectiveButton.setAttribute("aria-label","มุมมองบุคคลที่ "+mode+" · สลับเป็น "+(mode==="1"?3:1));
   }
-  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()));
+  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()||deadHunter()));
 }
 function togglePerspective(){
-  if(!active()||spectating()||downed()||hiding()||monitoring())return;
+  if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter())return;
   view.perspective=view.perspective===1?3:1;
   syncPerspectiveButton();
 }
@@ -128,6 +129,7 @@ const held = (code) => Number(keys.has(code));
 const active = () => game && !paused && !finished && !playing() && !teamUI.open;
 const ownHunter=()=>game&&me!=null?hunters(game).find(g=>g.slot===me):null;
 const hunting = () => !!ownHunter();
+const deadHunter=()=>hunterRespawning(ownHunter());
 const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:world.ghost}:world;
 const localWorld=()=>hunterWorld(game,ownHunter());
 const spectating = () => !!game?.players[me]?.eliminated && !hunting();
@@ -135,10 +137,10 @@ const downed = ()=>!!game?.players[me]?.downed&&!hunting();
 const hiding = () => !spectating() && !!game?.players[me]?.hidden;
 const actor = () => ownHunter() || game?.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
-const immobilised = () => hunting() && (waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
-const movementInterrupted=()=>hunting()&&(waitingToHunt(actor())||actor().stun||actor().frozen||(actor().delay&&!hitRecovery(actor())));
+const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
+const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||(actor().delay&&!hitRecovery(actor())));
 function teamReply(result){
-  const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
+  const reasons={reserved:"มีคนจองของแล้ว","light-locked":"ไฟฉายเป็นของประจำตัว ส่งต่อไม่ได้",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
   else notice(result.ping?"ส่งสัญญาณแล้ว":result.accepted?"ส่งไอเทมสำเร็จ":"ส่งรายการแล้ว",1100);
 }
@@ -899,7 +901,8 @@ function begin(world, slot, round = ++roundSerial) {
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
-  $("hud").classList.remove("hiding", "immobile", "monitoring", "downed");
+  $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning");
+  syncHunterLife(ghost?actor():null,$("hud"),$("ghostLife"),$("ghostRespawn"),localWorld()?.partner,$("allyGhostLife"));
   $("use").hidden = false;
   $("slats").hidden = true;
   $("use").textContent = "ใช้";
@@ -1160,7 +1163,7 @@ function useItem() {
 function dropSelected() {
   if (!active() || spectating() || downed() || hunting() || hiding()) return;
   const item = belt.current(game.players[me]);
-  if (item) drop = item.id;
+  if(item){if(item.type==="light")view.light=false;drop=item.id;}
 }
 function useSkill() {
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
@@ -1239,6 +1242,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyM" && !e.repeat && game && !finished) return paused ? resume() : pause();
   if (!active()) return;
   if (e.repeat) return;
+  if(deadHunter()){if(e.code==="Escape"||e.code==="KeyP")pause();return;}
   if(spectating()){
     if(e.code==="KeyA"||e.code==="BracketLeft"){switchSpectator(-1);return;}
     if(e.code==="KeyD"||e.code==="BracketRight"){switchSpectator(1);return;}
@@ -1274,7 +1278,7 @@ document.addEventListener("pointerlockchange", () => {
   if (active() && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
-  if (active() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
+  if (active() && !deadHunter() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
 });
 // The canvas owns two independent fingers. One starts a floating move pad
 // anywhere on the logical left half; the other drags the view on the right.
@@ -1299,7 +1303,7 @@ function joystick(e) {
   pad.firstElementChild.style.transform = "translate(" + thumbX + "px," + thumbY + "px)";
 }
 canvas.onpointerdown = (e) => {
-  if (!active() || monitoring()) return;
+  if (!active() || monitoring() || deadHunter()) return;
   unlock();
   if (e.pointerType === "mouse" && !spectating()) lock();
   if (touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !movementInterrupted()) {
@@ -1490,7 +1494,7 @@ function checkEvents() {
 
 const soundCards=[...$("soundDirections").children];
 function ghostHearingHUD(game){
-  const g=ownHunter()||game.ghost, enabled=hunting();
+  const g=ownHunter()||game.ghost, enabled=hunting()&&!deadHunter();
   const indicators=enabled?soundIndicators(g,view.yaw):[];
   $("soundDirections").hidden=!indicators.length;
   for(let i=0;i<soundCards.length;i++){
@@ -1512,6 +1516,7 @@ function ghostHearingHUD(game){
 }
 function refreshHUD() {
   const game=localWorld();
+  const life=syncHunterLife(ownHunter(),$("hud"),$("ghostLife"),$("ghostRespawn"),game?.partner,$("allyGhostLife"));
   const alertEnabled=!paused&&!playing()&&!finished&&!spectating();
   const alert=nearGhostSignal(game,actor(),nearWarningActive,alertEnabled);
   const instinct=alertEnabled&&!hunting()&&actor()?.instinctTime>0;
@@ -1536,6 +1541,16 @@ function refreshHUD() {
   $("pages").textContent = noteCount(game) + "/" + notes.length;
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
+  if(hunting()&&life.dead){
+    // The eliminated hunter cannot scout, swing, use equipment or show
+    // stale action cues during the respawn wait.
+    for(const id of ["attack","skill","perkAction","ghostInteract","use","crouch","decoy"])$(id).hidden=true;
+    $("objective").textContent=ghosts[g.type].name;
+    $("goal").textContent="กำลังเกิดใหม่";
+    $("place").textContent=$("prompt").textContent=$("threat").textContent="";
+    $("injury").style.opacity=0;
+    return;
+  }
   if(spectating()){
     $("objective").textContent=game.dorm&&game.players[me]?.escaped?"คุณหนีออกมาได้แล้ว":"หมดชีวิตแล้ว";
     $("goal").textContent=game.dorm&&game.players[me]?.escaped?"รอเพื่อนหนีออกมา · กำลังรับชมเพื่อน":"กำลังรับชมเพื่อน";
@@ -1718,10 +1733,7 @@ function follow(dt) {
   if (!latest) return;
   if (hunters(game).some(q=>q.slot!=null&&!hunters(latest).some(r=>r.slot===q.slot))) notice("ผู้เล่นผีออกแล้ว บอทรับช่วงต่อ");
   const k = 1 - Math.exp(-22 * dt);
-  function smooth(a, b) {
-    if (!a || !b || a.eliminated || b.eliminated || a.hidden || b.hidden || a.obscured || b.obscured || b.frozen || distance(a, b) > 1.4) return { ...b };
-    return { ...b, x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
-  }
+  const smooth=(a,b)=>smoothRoundActor(a,b,k);
   const players = {};
   for (const [i, p] of Object.entries(latest.players)) players[i] = smooth(game.players[i], p);
   game = { ...latest, players, ghost: smooth(game.ghost, latest.ghost), ...(latest.partner?{partner:smooth(game.partner,latest.partner)}:{}) };
@@ -1735,7 +1747,9 @@ function localImpactFrame(now){
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
   if(game.result&&localImpactFrame(now))return;
-  if ((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor())))) {
+  const priorRespawn=ownHunter()?.respawnSeq??0,priorDead=deadHunter();
+  if (priorDead) {clearControls();}
+  else if ((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor())))) {
     view.yaw = actor().yaw - Math.PI;
     view.pitch = actor().pitch;
   } else if (!monitoring()) {
@@ -1757,6 +1771,7 @@ function update(now, dt) {
     right: held("KeyD") - held("KeyA") + stick.right,
     crouch:view.crouch,run: !view.crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
+  if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
   if (hosting()) {
     if(!game.players[0]?.eliminated)inputs[0] = input;
@@ -1782,6 +1797,16 @@ function update(now, dt) {
       lastSend = now;
     }
     follow(dt);
+  }
+  const localHunter=ownHunter(),nowDead=deadHunter();
+  if(localHunter&&(nowDead!==priorDead||(localHunter.respawnSeq??0)!==priorRespawn)){
+    clearControls();
+    if(!nowDead){
+      view.yaw=(localHunter.yaw??Math.PI)-Math.PI;
+      view.pitch=localHunter.pitch??0;
+      view.crouch=false;
+      view.effect=null;
+    }
   }
   if (!hunting() && game.players[me] && view.lightLife !== lightEpoch(game.players[me])) {
     view.light = false;

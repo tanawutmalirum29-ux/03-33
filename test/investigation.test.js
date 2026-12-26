@@ -55,12 +55,12 @@ test("real investigation gates four phases, only current room advances, and clue
   }
 });
 
-test("finite physical backup lights preserve item IDs and charge; hunt pressure grows without changing human ghost rules",()=>{
+test("finite physical ward remains, no map flashlight spares; hunt pressure grows without changing human ghost rules",()=>{
   const game=make(2,[0,1],{}),p=game.players[0];
-  assert.equal(game.seconds,753);assert.equal(game.drops.length,3);
-  assert(game.drops.every(d=>clear(d.x,d.z,d.floor,false)));assert.equal(game.drops.filter(d=>d.item.type==="light").length,2);
+  assert.equal(game.seconds,753);assert.equal(game.drops.length,1);
+  assert(game.drops.every(d=>clear(d.x,d.z,d.floor,false)));assert.equal(game.drops.filter(d=>d.item.type==="light").length,0);
   const d=game.drops[0];Object.assign(p,{x:d.x,z:d.z,floor:d.floor});
-  assert(pickUpDrop(game,p,d.item.id));assert(p.items.includes(d.item));assert.equal(d.item.battery,90);
+  assert(pickUpDrop(game,p,d.item.id));assert(p.items.includes(d.item));assert.equal(d.item.type,"ward");
   assert(!game.drops.some(x=>x.item.id===d.item.id));
   let prev=0;
   for(const stage of ["search","bells","key","radio","evidence","fax","water","pump","exit"]){

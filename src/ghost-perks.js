@@ -22,7 +22,7 @@ export function resolvePerk(id,type,rescue,random=Math.random){
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
 export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
  (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash);
-export const machineMultiplier=g=>g?.perk==="machine"?1.25:1;
+export const machineMultiplier=g=>g?.hearts!==0&&g?.perk==="machine"?1.25:1;
 export function activatePerk(g,game){
  if(!perkReady(g))return false;
  if(g.perk==="listen")return startListen(game);

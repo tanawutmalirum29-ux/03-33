@@ -38,11 +38,8 @@ test("both wings can be completed with every assignment and the normal bot runni
   function play(mask,first,second,attempt){
     seed=3+mask*101+first*7+second*17+attempt*131;
     const g = newGame(), p = g.players[0];
-    // Same finite ground supplies as the current investigation round,
-    // picked up via ordinary movement and actual E input. The legacy
-    // route checks retain all 96 quest/ending permutations.
-    const supplies=newGame([0],{investigation:true}).drops.filter(d=>d.item.type==="light");
-    for(const d of supplies)g.drops.push({...d,item:{...d.item,id:g.nextItemId++}});
+    // The route is played with exactly the original single issued torch.
+    assert.equal(p.items.filter(i=>i.type==="light").length,1);
     g.order = [first, second, bells.find((n) => n !== first && n !== second)];
     const upper = mask & 8 ? [307,308,309,310,311,312] : [301,302,303,304,305,306];
     const lower = mask & 4 ? [207,209,211,212] : [202,203,204,205,206];
@@ -147,15 +144,6 @@ test("both wings can be completed with every assignment and the normal bot runni
       if (cupboard) walk(wing + side * 4, z);
       walk(wing, z);
     }
-    function pickSpare(floor){
-      const spare=g.drops.find(d=>d.floor===floor&&d.item.type==="light"&&d.item.battery>0);
-      if(!spare)return;
-      if(p.items.length===4){const empty=p.items.find(i=>i.type==="light"&&!i.battery);if(empty)act(g,{drop:empty.id});}
-      if(p.items.length===4)return;
-      crossWing(spare.x<7?0:14.2);walk(spare.x,spare.z);
-      p.pitch=-1.12;assert.equal(actionAt(g,p)?.kind,"pickup");act(g,{use:spare.item.id,pitch:-1.12});
-      assert(p.items.some(i=>i.id===spare.item.id));
-    }
     function crossWing(wing) {
       if (Math.abs(wing-p.x)>7) {walk(Math.abs(p.x)<Math.abs(p.x-14.2)?0:14.2,north);walk(wing,north);}
     }
@@ -178,11 +166,10 @@ test("both wings can be completed with every assignment and the normal bot runni
     assert(g.fuses[0].taken);
     if(read) for(let i=0;i<3;i++)visit(noteDesk(g,i),"note");
     walk(desk(g.fuses[0].room).wing,north);walk(panel.x,north);use("panel");
-    assert.equal(g.installed,1);assert.equal(g.stage,"search");pickSpare(3);
+    assert.equal(g.installed,1);assert.equal(g.stage,"search");
     walk(0,north);changeFloor(2);crossWing(desk(g.fuses[1].room).wing);
     visit(desk(g.fuses[1].room),"fuse");
     if(Math.floor(g.wardRoom/100)===2){crossWing(wardDesk(g).wing);visit(wardDesk(g),"ward");}
-    pickSpare(2);
     assert(g.fuses[1].taken);
     assert.equal(mission(g).target,"panel");
     const carried=()=>p.items.map(({type})=>type);

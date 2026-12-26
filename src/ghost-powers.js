@@ -31,7 +31,7 @@ export function tacticalDashYaw(game,p){
 
 export const dashProtected=g=>g?.type==="warden"&&g.dash?.phase==="travel";
 export function startDash(g){
- if(g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
+ if(g.hearts===0||g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
  g.dashSeq=(g.dashSeq||0)+1;
  g.dash={phase:"windup",remaining:DASH.windup,yaw:g.yaw,floor:g.floor,distance:DASH.distance};
  return true;
@@ -113,6 +113,6 @@ export function cloakShadowHint(game,p){
 }
 export function redactCloakedGhost(game,p){
  const g=game.ghost;
- return {slot:g.slot,type:g.type,active:g.active,catches:g.catches,cloaked:true,obscured:true,
+ return {slot:g.slot,type:g.type,active:g.active,catches:g.catches,hearts:g.hearts,respawnRemaining:g.respawnRemaining||0,respawnSeq:g.respawnSeq||0,deathSeq:g.deathSeq||0,cloaked:true,obscured:true,
    power:0,stun:0,delay:0,frozen:false,motion:0,attackSeq:g.attackSeq||0,cloakSound:cloakSound(game,p),goldHint:goldenHint(game,p),shadowHint:cloakShadowHint(game,p)};
 }

@@ -228,18 +228,18 @@ function rescuePlan(game,p,b){
   return null;
 }
 // Opportunistic scavenging is local, visible and never inspects hidden
-// supply indices. A light is not hoarded while a visible needed ward lies
-// in reach; discard only a spent/redundant light through normal drop input.
+// supply indices. Only seek finite wards; a spent sole flashlight may
+// be permanently destroyed to make room when needed.
 function localSupply(game,p,b,now){
   if(now<(b.nextSupply||0)||isFreshThreat(game,b))return null;
-  const needWard=!wardCount(p),needLight=!usableLight(p),needs=item=>needWard&&item.type==="ward"||needLight&&lightCharge(item)>0;
-  if(!needWard&&!needLight)return null;
+  const needWard=!wardCount(p),needs=item=>needWard&&item.type==="ward";
+  if(!needWard)return null;
   const drops=game.drops.filter(d=>d.floor===p.floor&&gap(p,d)<4&&needs(d.item)&&sight(p,d,game)&&!(b.avoid.get("drop:"+d.item.id)>now)).sort((a,b)=>gap(p,a)-gap(p,b));
   const redundant=p.items.filter(item=>item.type==="light").sort((a,b)=>lightCharge(a)-lightCharge(b))[0];
   if(drops.length){
     const d=drops[0];
     if(full(p)){
-      if(redundant&&(lightCharge(redundant)===0||d.item.type==="ward"&&p.items.some(item=>item.type==="light"&&item.id!==redundant.id&&lightCharge(item)>0))){
+      if(redundant&&lightCharge(redundant)===0){
         b.nextSupply=now+.3;
         return {...idleFor(p),drop:redundant.id};
       }

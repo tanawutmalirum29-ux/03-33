@@ -154,9 +154,9 @@ export function newDorm(game,rand=Math.random){
   const count=Math.max(1,Math.min(8,Object.values(game.players).length));
   // Defence caches rise slowly with the initial survivor count. More players
   // do not get proportionally more wards to chain-stun one hunter.
-  const supplies=shuffle(Array.from({length:drawers.length},(_,i)=>i),rand).slice(0,12+count*2);
+  const supplies=shuffle(Array.from({length:drawers.length},(_,i)=>i),rand).slice(0,Math.min(4,2+Math.floor(count/2)));
   game.dorm={done:[],humanCount:count,requiredTasks:18+6*(count-1),elapsed:0,escapedSlots:[],power:0,spares:0,opened:[],
-    supplies,wardCaches:supplies.slice(0,Math.min(4,2+Math.floor(count/2))),
+    supplies,wardCaches:[...supplies],
     incident:null,nextScare:22,serial:0,curtains:[],cartMoved:false,cartZ:0};
   game.order=shuffle(bellRooms,rand);
   game.fuses=[];

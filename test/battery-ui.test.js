@@ -46,13 +46,14 @@ test("inventory slot uses only the sculpted portrait and battery, never the old 
   assert.doesNotMatch(belt,/itemFallback|querySelector\("use"\)|itemLabel/);
 });
 
-test("torch control is dimmed and disabled only with no usable battery and skips empty spares",()=>{
+test("torch control is dimmed and disabled with no usable battery, never switches to an illicit second torch",()=>{
   const number={textContent:""},bar={dataset:{},style:{setProperty(){}}},attrs={};
   const button={dataset:{},setAttribute:(k,v)=>attrs[k]=v,querySelector:s=>s.includes("chargeBar")?bar:number};
   const empty={type:"light",battery:0},full={type:"light",battery:90},p={items:[]};
   assert(!syncTorchButton(button,p,true));assert(button.disabled);assert.equal(button.dataset.state,"missing");assert.equal(number.textContent,"–");
   p.items=[empty];assert(!syncTorchButton(button,p,true));assert(button.disabled);assert.equal(button.dataset.state,"empty");assert.equal(number.textContent,"0%");
-  p.items.push(full);assert(syncTorchButton(button,p,true));assert(!button.disabled);assert.equal(button.dataset.state,"on");assert.equal(number.textContent,"50%");assert.equal(attrs["aria-pressed"],"true");
+  p.items.push(full);assert(!syncTorchButton(button,p,true));assert(button.disabled);
+  p.items=[full];assert(syncTorchButton(button,p,true));assert(!button.disabled);assert.equal(button.dataset.state,"on");assert.equal(number.textContent,"50%");assert.equal(attrs["aria-pressed"],"true");
   assert(!syncTorchButton(button,p,false));assert(!button.disabled);assert.equal(button.dataset.state,"off");
   assert(!syncTorchButton(button,p,true,true));assert(!button.disabled);assert.equal(button.dataset.state,"suppressed");
   p.items=[empty];assert(!syncTorchButton(button,p,true));assert(button.disabled);assert.equal(number.textContent,"0%");

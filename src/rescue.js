@@ -59,7 +59,7 @@ export function tickRescueShield(p,dt){
 export function rescueDuration(game,p,episode=p?.downed?downCount(p):downCount(p)+1){
  const index=Math.max(0,Math.min(RESCUE_RULES.maxDowns-1,episode-1));
  const base=downSeconds(p,RESCUE_RULES.downByCount[index]);
- return base*((game.ghost.perk==="doom"||game.partner?.perk==="doom")?.75:1);
+ return base*((game.ghost.hearts!==0&&game.ghost.perk==="doom"||game.partner?.hearts!==0&&game.partner?.perk==="doom")?.75:1);
 }
 export function beginDown(game,p,at){
  if(!game.rescuePilot||game.result||!standing(p)||downCount(p)>=RESCUE_RULES.maxDowns)return false;

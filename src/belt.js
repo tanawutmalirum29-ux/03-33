@@ -16,8 +16,7 @@ export function updateBatteryMeter(root, percent, missing = false) {
     bar.dataset.level=p===0?"empty":p<=20?"critical":p<=45?"low":"good";
   }
 }
-// The button always represents the first charged torch, not the selected
-// belt slot. An empty torch never masks another usable one.
+// The button always represents this survivor's sole round-issued torch.
 export function syncTorchButton(button, player, requested, suppressed = false) {
   const item=activeLight(player), ready=usableLight(player);
   const on=ready&&!!requested&&!suppressed;
@@ -97,7 +96,9 @@ export function createBelt(select, hints = {}) {
       } : null;
     });
     discard.disabled = !manual;
-    discard.setAttribute("aria-label", manual ? "ทิ้ง" + itemTypes[manual.type].name : "ไม่มีของให้ทิ้ง");
+    const verb=manual?.type==="light"?"ทำลาย":"ทิ้ง";
+    discard.querySelector("span").textContent=verb;
+    discard.setAttribute("aria-label", manual ? verb + itemTypes[manual.type].name : "ไม่มีของให้ทิ้ง");
     if (!manual) {
       held.textContent = "มือว่าง";
     } else if (manual.type === "light") {
