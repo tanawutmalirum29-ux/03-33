@@ -1813,3 +1813,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 
 /* Gameplay controls keep their hit boxes and visible size during presses. */
 #hud button:active {transform:none}
+
+/* Speech marker is over the portrait; hidden/visible does not reflow the lobby. */
+.seatSpeaking{position:absolute;top:clamp(19px,6vmin,35px);right:5px;z-index:2;width:clamp(23px,5vmin,32px);height:clamp(23px,5vmin,32px);display:grid;place-items:center;border:1px solid #b8ffe4;background:#183a2de8;color:#b8ffe4;border-radius:50%;pointer-events:none;box-shadow:0 0 7px #7dffad44}
+.seatSpeaking[hidden]{display:none}
+.seatSpeaking svg{width:66%;height:66%;fill:none;stroke:currentColor;stroke-linecap:round}

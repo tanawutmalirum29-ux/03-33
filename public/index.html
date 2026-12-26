@@ -101,6 +101,7 @@
   <g id="i-copy"><rect x="8" y="8" width="12" height="13" rx="1"/><path d="M15 5V3H4v13h1"/></g>
   <g id="i-crown"><path d="M4 17 2 6l6 4 4-7 4 7 6-4-2 11ZM5 21h14"/></g>
   <g id="i-mic"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></g>
+  <g id="i-speech"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4" stroke-width="2.2"/></g>
   <g id="i-mic-off"><path d="M3 3l18 18M9 5V5a3 3 0 0 1 6 0v5M9 9v3a3 3 0 0 0 4 3M5 10v2a7 7 0 0 0 13 3M12 19v3m-4 0h8"/></g>
   <g id="i-sound"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 4q7 8 0 16"/></g>
   <g id="i-muted"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m-6 0 6-6"/></g>
@@ -162,7 +163,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.11</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.12</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -344,6 +345,7 @@
       <template id="seat">
         <div class="seat">
           <span class="seatNo"></span>
+          <span class="seatSpeaking" role="img" aria-label="กำลังพูด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-speech"/></svg></span>
           <div class="vacant">
             <svg viewBox="0 0 24 24"><use href="#i-person"/></svg>รอผู้เล่น
           </div>

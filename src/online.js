@@ -117,7 +117,7 @@ export class Lobby {
     const raw = JSON.stringify(msg);
     for (const p of this.connected()) {
       if (slot !== undefined && slot !== p.slot) continue;
-      if (p.channel.bufferedAmount < 32768 || msg.type !== "frame") p.channel.send(raw);
+      if (p.channel.bufferedAmount < 32768 || !["frame","voice-activity"].includes(msg.type)) p.channel.send(raw);
     }
   }
 

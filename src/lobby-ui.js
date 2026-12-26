@@ -32,6 +32,8 @@ export function renderRoom(room, me, locked, portraits) {
     const slot = ghost ? ghostSlot : humans[index];
     const present = slot !== undefined; // null is the automatic ghost.
     const ai = present && (slot === null || isBotSeat(room,slot));
+    seat.dataset.speakerSlot=present&&!ai?String(slot):"";
+    seat.querySelector(".seatSpeaking").hidden=true;
     seat.classList.toggle("present", present);
     seat.classList.toggle("spooky", ghost);
     seat.classList.toggle("botSeat", ai);
@@ -83,4 +85,14 @@ export function renderRoom(room, me, locked, portraits) {
   $("roomStatus").textContent = status;
   $("start").hidden = !host;
   $("start").disabled = !canStart(room);
+}
+
+// Absolute badge does not change lobby card sizes or text positions.
+export function syncLobbySpeaking(speakers, root=document.getElementById("roster")) {
+  const slots=new Set(speakers.map(s=>String(s.slot)));
+  for(const seat of root.children){
+    const icon=seat.querySelector(".seatSpeaking");
+    const hidden=!slots.has(seat.dataset.speakerSlot);
+    if(icon.hidden!==hidden)icon.hidden=hidden;
+  }
 }

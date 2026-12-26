@@ -1,3 +1,4 @@
+import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
 import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
@@ -75,6 +76,7 @@ export function createScene(canvas) {
   u.ghostSight = { value: 0 };
   u.menuKey = { value: new T.Vector4(0,0,0,0) };
   u.pulse = { value: new T.Vector4() };
+  u.voicePulses={value:Array.from({length:4},()=>new T.Vector4())};u.voiceFloors={value:new T.Vector4()};
   u.hauntDimA={value:new T.Vector4()};u.hauntDimB={value:new T.Vector4()};
   const tex = surfaces();
   const materials = {};
@@ -337,7 +339,10 @@ export function createScene(canvas) {
       });
     }
     showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null,localDim);
-    vision.update(spectating ? null : self);
+    const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
+    const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
+    const echoSlots=new Set(echoes.map(s=>s.slot));
+    vision.update(spectating ? null : self,echoes);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) && !dark(g,self) ? (spectating?.64:1) : 0;
@@ -385,7 +390,7 @@ export function createScene(canvas) {
     if(spectating){
       ghost.visible=!!g?.active&&!g.delay&&together(self,g);
       vision.appearance(ghost,null);
-    }else masked=g && self && vision.actor(ghost, game, self, g, true);
+    }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
@@ -400,6 +405,8 @@ export function createScene(canvas) {
       const offset=victim && !victim.hidden && sight(g,victim) ?
         Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? -1.26 : 0;
       poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.37},dt,t);
+      if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g)))
+        nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
     for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];
@@ -411,7 +418,7 @@ export function createScene(canvas) {
         // watched player uses them. All models use ordinary depth testing.
         obj.visible=!p.hidden&&together(self,p);
         vision.appearance(obj,null);
-      }else shadow=vision.actor(obj,game,self,p,false);
+      }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = p.yaw + PI;
@@ -419,7 +426,9 @@ export function createScene(canvas) {
         const fear=g?.active&&!g.delay&&sight(p,g)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(p,fear),dt,t);
-        if(!hunting&&!blind)nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed);
+        const voice=speaking.has(i)&&i!==me;
+        const named=!hunting&&!blind&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
+        if(voice&&!named&&(echoSlots.has(i)||sight(self,p)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
       }
     }
     // One local ephemeral actor; never add it to game.players, CCTV,
@@ -470,7 +479,7 @@ export function createScene(canvas) {
       const sprites = [];
       const point = new T.Vector3();
       scene.traverseVisible((obj) => {
-        if (obj.isSprite && obj.getWorldPosition(point).distanceTo(camera.position) > 5.5) {
+        if (obj.isSprite && !(blind&&obj.userData.voiceCue) && obj.getWorldPosition(point).distanceTo(camera.position) > 5.5) {
           sprites.push(obj);
           obj.visible = false;
         }

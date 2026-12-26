@@ -5,6 +5,9 @@ import { ECHO, revealed, wave } from "./echo.js";
 
 // The projected edges stay behind the actor silhouettes, even through walls.
 export function createVision(scene, camera, u) {
+  u.voicePulses??={value:Array.from({length:4},()=>new T.Vector4())};
+  u.voiceFloors??={value:new T.Vector4()};
+  u.time??={value:0};
   const group = new T.Group();
   const points = [];
   for (const { x,z,w,d } of walls) {
@@ -18,14 +21,21 @@ export function createVision(scene, camera, u) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
   const wire = new T.LineSegments(geometry, new T.ShaderMaterial({
-    uniforms: { pulse: u.pulse }, transparent: true, depthWrite: false, depthTest: false,
+    uniforms: { pulse: u.pulse, voicePulses:u.voicePulses, voiceFloors:u.voiceFloors, viewerFloor:{value:0}, time:u.time }, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: `varying vec2 at;
       void main(){ at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
-    fragmentShader: `uniform vec4 pulse; varying vec2 at;
+    fragmentShader: `uniform vec4 pulse, voicePulses[4], voiceFloors; uniform float viewerFloor, time; varying vec2 at;
       void main(){
         float wave = pulse.z - distance(at, pulse.xy);
-        if(wave < 0.) discard;
-        gl_FragColor = vec4(0.89,0.97,1.,pulse.w * (0.18 + 0.72 * exp(-wave*1.4)));
+        float a=wave>=0.?pulse.w*(0.18+0.72*exp(-wave*1.4)):0.;
+        for(int i=0;i<4;i++){
+          vec4 v=voicePulses[i];
+          if(v.w<=0.||abs(viewerFloor-voiceFloors[i])>.5)continue;
+          float d=distance(at,v.xy),mask=v.w*(1.-smoothstep(v.z*.48,v.z,d));
+          a=max(a,mask*(.22+.65*pow(.5+.5*cos(d*5.-time*10.),4.)));
+        }
+        if(a<.005)discard;
+        gl_FragColor=vec4(0.89,0.97,1.,a);
       }`,
   }));
   wire.renderOrder = 2;
@@ -101,11 +111,17 @@ export function createVision(scene, camera, u) {
     haze.renderOrder=0;
     haze.visible=true;
   }
-  function update(self) {
+  function update(self, voices=[]) {
     const blind = self?.job === "blind";
     if(u.ghostSight)u.ghostSight.value=Number(!!self?.type&&!self?.job);
     const pulse = blind && wave(self, self);
-    group.visible = !!pulse;
+    group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
+    wire.material.uniforms.viewerFloor.value=Number(self?.floor===2);
+    for(let i=0;i<4;i++){
+      const v=blind?voices[i]:null;
+      u.voicePulses.value[i].set(v?.x||0,v?.z||0,v?.radius||0,v?.strength||0);
+      u.voiceFloors.value.setComponent(i,Number(v?.floor===2));
+    }
     group.position.y = self?.floor === 2 ? -3.8 : 0;
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
@@ -114,7 +130,7 @@ export function createVision(scene, camera, u) {
     cane.position.set(0.29,-0.29 - strike*0.09,-0.69);
     cane.rotation.set(1.11 - strike * 0.42,0.24,-0.57);
   }
-  function actor(obj, game, self, target, ghost) {
+  function actor(obj, game, self, target, ghost, voiceEcho=false) {
     if (target?.eliminated) { obj.visible = false; appearance(obj,null); return false; }
     const visible = !!target && !target.hidden && together(self, target) && target !== self;
     // Only the timed cane echo is allowed to pass through walls or floors.
@@ -125,9 +141,10 @@ export function createVision(scene, camera, u) {
       appearance(obj,obj.visible?shadow:null);
       return true;
     }
-    obj.visible = outline || (visible && ((!ghost || (target.active && !target.delay)) &&
+    const voiceOutline=blind&&voiceEcho&&visible;
+    obj.visible = outline || voiceOutline || (visible && ((!ghost || (target.active && !target.delay)) &&
       (!blind || distance(self, target) <= ECHO.range && sight(self,target))));
-    if(blind&&obj.visible&&outline)appearance(obj,ghost?echoGhost:echoHuman);
+    if(blind&&obj.visible&&(outline||voiceOutline))appearance(obj,ghost?echoGhost:echoHuman);
     else if(blind&&obj.visible)impression(obj,ghost);
     else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;
