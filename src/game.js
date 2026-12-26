@@ -15,10 +15,10 @@ import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
 import { tickFearAwareness } from "./fear-awareness.js";
-import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
+import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, adrenalineImpact, clearAdrenaline, updateInstinct, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
-import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
+import { RESCUE_RULES, beginDown, downCount, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
 import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
@@ -269,6 +269,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
+  clearAdrenaline(target);delete target.teamspiritTime;
   delete target.work;delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
@@ -290,7 +291,7 @@ function injure(game,p){
  delete p.work;delete p.repair;delete p.guardDash;clearRescue(game,p);clearArchive(p);
  p.lightEpoch=lightEpoch(p);p.hits++;p.lives=Math.max(1,p.lives-1);p.camera=null;
  p.injuryTime=RULES.injuryTime;p.shield=Math.max(p.shield||0,RULES.injuryTime);
- adrenalineImpact(p);animate(p,"injured");
+ animate(p,"injured");
 }
 
 function haunt(game, inputs, dt) {
@@ -361,6 +362,15 @@ function haunt(game, inputs, dt) {
   // A bot that just landed a hit pauses to listen before choosing its next target.
   // This is AI decision pacing, not a hidden speed reduction or player cooldown.
   if(!controlled&&g.huntRest>0){g.yaw+=dt*.32;tickAttack(game,dt);return;}
+  // An explicit fresh tap cancels the existing session. Consume this frame's
+  // other taps as while listening, without refunding a charge or resetting cooldown.
+  if(controlled&&perk&&listening(g)){
+    activatePerk(g,game);
+    cancelGhostInteraction(g);
+    if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
+    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    return;
+  }
   if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)))))activatePerk(g,game);
   if(listening(g)){
     cancelGhostInteraction(g);
@@ -474,49 +484,68 @@ function haunt(game, inputs, dt) {
   }
 }
 
-function applyHunterImpact(game,g,victim,dt,controlled){
-    const [slot, target] = victim;
-    // An actual shielded impact can trigger Adrenaline; Last Chance
-    // consumes its one protection only at valid contact. Neither adds a
-    // catch, removes a heart, or applies the time penalty.
-    if(target.shield>0){adrenalineImpact(target);blockHitRecovery(g);return;}
-    const finalHeart=(target.lives??RULES.lives)<=1;
-    if(finalHeart&&surviveImpact(target)){blockHitRecovery(g);return;}
-    const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
-    if(finalHeart)target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
-    g.catches++;
-    recordFearWitness(game,target);
-    if(!finalHeart)injure(game,target);
-    else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt&&beginDown(game,target,at)){
+// Resolve an already charged final-heart impact. When adrenaline defers
+// collapse, this is called at the actual new location, never the old hit point.
+function settleFinalHeart(game,target,at,dt=0,penaltyPaid=false){
+    const hasTime=penaltyPaid?game.seconds>0:game.seconds>RULES.penalty+dt;
+    if(game.rescuePilot&&potentialHelper(game,target)&&hasTime&&beginDown(game,target,at)){
       delete target.work;animate(target,"caught");
     }else{
-      // If the last standing person is caught, all already downed people
-      // lose one life together. Their capture penalties were paid earlier.
       const others=game.rescuePilot&&!potentialHelper(game,target)?Object.values(game.players).filter(p=>p!==target&&p.downed&&!p.eliminated):[];
       loseLife(game,target,at);
       for(const p of others)expireRescue(game,p);
     }
-    if (game.result === "lost" || game.seconds <= RULES.penalty + dt)game.lastCatch=at;
-    game.seconds -= RULES.penalty;
-    // All impacts leave the hunter at the actual contact point. The
-    // 2.8s visible wipe is the entire mechanical recovery; never teleport
-    // either human-controlled or AI hunters when a survivor is hit or dies.
+}
+function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{v2:true}:{})}){
+    if(!p.adrenalinePending||p.eliminated||p.downed)return false;
+    clearAdrenaline(p);
+    settleFinalHeart(game,p,at,0,true);
+    return true;
+}
+function applyHunterImpact(game,g,victim,dt,controlled){
+    const [slot, target] = victim;
+    if(target.shield>0){blockHitRecovery(g);return;}
+    const finalHeart=(target.lives??RULES.lives)<=1;
+    const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
+    const pending=!!target.adrenalinePending;
+    // A genuine follow-up strike accelerates the already charged collapse;
+    // do not add another catch, penalty, heart loss, or rearm the perk.
+    if(pending){
+      target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
+      collapseAdrenaline(game,target,at);
+    }else{
+      g.catches++;
+      recordFearWitness(game,target);
+      if(!finalHeart)injure(game,target);
+      else if(downCount(target)<RESCUE_RULES.maxDowns&&adrenalineImpact(target)){
+        // Cancel conflicting final-heart jumpscare/camera and ordinary
+        // work, but leave the player mobile to find a safer collapse spot.
+        delete target.impactCue;delete target.work;delete target.repair;delete target.guardDash;delete target.injuryTime;
+        clearRescue(game,target);clearArchive(target);target.camera=null;
+        animate(target,"injured");
+      }else{
+        target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
+        settleFinalHeart(game,target,at,dt);
+      }
+      if(game.result==="lost"||game.seconds<=RULES.penalty+dt)game.lastCatch=at;
+      game.seconds-=RULES.penalty;
+    }
+    // Each physical contact still uses the ordinary 2.8s wipe at contact.
     g.rescueRecovery=true;
     clearBeamCharge(game);
     Object.assign(g, { delay: HIT_RECOVERY_SECONDS, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
-    // Preserve the existing AI-only tactical pacing, counted from impact.
     if(!controlled&&(game.investigation||!finalHeart))g.huntRest=ghostProfile(g).recover;
-    return;
 }
-
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result || !Number.isFinite(dt) || dt<=0) return;
   const waiting=hunters(game).filter(waitingToHunt);
   const dead=hunters(game).filter(hunterDead);
+  const deferred=Object.values(game.players).filter(p=>p.adrenalinePending&&!p.eliminated&&!p.downed);
+  const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
@@ -562,6 +591,9 @@ export function step(game, inputs, dt) {
     tickAnimation(player,dt);
     tickPower(player, dt);
     const input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    // Adrenaline is a brief escape sprint, not a way to finish/escape a
+    // quest or enter a camera/hide/rescue animation before mandatory collapse.
+    if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     if(game.dorm){
       tickWork(game,player,input,dt,slot);
       if(game.result)return;
@@ -691,6 +723,16 @@ export function step(game, inputs, dt) {
   // A lethal hit starts a fresh full 10-second timer at this tick; only
   // hunters already dead at slice entry accrue respawn time.
   for(const g of dead)tickHunterRespawn(game,g,dt);
+  // Fresh effects start at the impact tick; only already-active effects
+  // accrue elapsed time in this slice. No last-frame early collapse or boost loss.
+  for(const p of deferred)if(p.adrenalinePending&&!p.eliminated&&!p.downed&&!game.result){
+    p.adrenalineTime=Math.max(0,p.adrenalineTime-dt);
+    if(p.adrenalineTime<=1e-9)collapseAdrenaline(game,p);
+  }
+  for(const [p,seq] of buffed)if(!p.eliminated&&p.teamspiritSeq===seq){
+    p.teamspiritTime=Math.max(0,p.teamspiritTime-dt);if(p.teamspiritTime<=1e-9)p.teamspiritTime=0;
+  }
+  updateInstinct(game);
 }
 function tickHunter(game,inputs,dt){
   applyNoviceField(game,game.ghost);
@@ -703,10 +745,6 @@ function tickHunter(game,inputs,dt){
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
   if(hunterDead(game.ghost))return;
-  // A private warning gives no position and cannot disclose a cloaked ghost.
-  if(game.ghost.active&&!game.ghost.delay&&!isCloaked(game.ghost))
-    for(const p of Object.values(game.players))
-      if(standing(p)&&!p.hidden&&!watching(p)&&p.floor===game.ghost.floor&&distance(p,game.ghost)<=5)instinctAlert(p);
   game.ghost.cloakStepAge=Math.max(0,(game.ghost.cloakStepAge||0)-dt);
   if(game.ghost.active&&!game.ghost.delay&&!game.ghost.stun&&!game.ghost.frozen){
     const g=game.ghost;g.cloakTravel=(g.cloakTravel||0)+Math.hypot(g.x-gx,g.z-gz);

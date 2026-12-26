@@ -1948,6 +1948,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #perkAction[data-state=cooldown] svg{opacity:.3}
 @media(pointer:coarse){#perkAction kbd{display:none}}
 #perkAction[data-state=active] svg{opacity:.28}
+#perkAction[data-cancel=true] kbd{display:block;font-size:clamp(8px,2.4vmin,11px);bottom:2px;color:#fff5da;pointer-events:none}
 #perkAction b{font:700 clamp(14px,4.8vmin,23px)/1 var(--mono);pointer-events:none}
 
 /* The consent controls occupy the existing lobby help area; no popup or camera jump. */

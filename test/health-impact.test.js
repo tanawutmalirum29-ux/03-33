@@ -43,7 +43,7 @@ test("final-heart contact sends a private confirmed scare to just the victim and
  }
 });
 test("three rescue episodes shrink time and compose perks; fourth valid final-heart hit is immediate death",()=>{
- for(const [hp,gp,expected] of [[null,null,[50,30,20]],["endurance",null,[54,34,24]],[null,"doom",[37.5,22.5,15]],["endurance","doom",[40.5,25.5,18]]]){
+ for(const [hp,gp,expected] of [[null,null,[50,30,20]],["endurance",null,[50,30,20]],[null,"doom",[37.5,22.5,15]],["teamspirit","doom",[37.5,22.5,15]]]){
   const game=newGame([0,1,2],{ghostSlot:2,rescuePilot:true,ghostPerk:gp,humanPerks:{0:hp}}),p=game.players[0];
   Object.assign(p,{hits:1,lives:1});
   for(const duration of expected){

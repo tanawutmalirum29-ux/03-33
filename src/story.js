@@ -145,7 +145,7 @@ export function ending(game) {
 
 // The same context drives the visible prompt, suggested slot and host action.
 export function actionAt(game, player) {
-  if (player.eliminated||player.downed) return null;
+  if (player.eliminated||player.downed||player.adrenalinePending) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: game.dorm?"ออกจากที่ซ่อน":"ออกจากตู้" };
   if(game.dorm){

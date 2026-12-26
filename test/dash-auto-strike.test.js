@@ -77,7 +77,7 @@ test("empty Warden dash retains its full 7m then one miss, wall impact retains 0
  for(let i=0;i<32;i++)tick(b.g,b.slot,{attack:true,skill:true});
  assert.equal(b.h.dash,undefined);assert.equal(b.h.attackSeq,1);
 });
-test("preparation stun interrupts auto-swing; blocked shield/Last Chance retain normal recovery and no damage",()=>{
+test("preparation stun interrupts auto-swing; shield still blocks and retired Last Chance cannot absorb a hit",()=>{
  const a=setup();tick(a.g,a.slot,{skill:true});assert(a.h.dash);assert(stunGhost(a.g,.2));
  assert(!a.h.dash);assert.equal(a.h.attack.outcome,"interrupted");assert.equal(a.h.catches,0);
  for(const blocked of ["shield","last"]){
@@ -85,7 +85,8 @@ test("preparation stun interrupts auto-swing; blocked shield/Last Chance retain 
    if(blocked==="shield"){p.shield=3;p.perk="adrenaline";}
    else{p.lives=1;p.hits=1;p.perk="lastchance";}
    tick(g,slot,{skill:true});until(g,slot,()=>h.attack?.phase==="recovery");
-   assert.equal(h.catches,0);assert.equal(h.attack.outcome,"blocked");assert.equal(h.attack.duration,attackRules(h).recovery);
+   if(blocked==="shield"){assert.equal(h.catches,0);assert.equal(h.attack.outcome,"blocked");assert.equal(h.attack.duration,attackRules(h).recovery);assert(!p.adrenalinePending);}
+   else{assert.equal(h.catches,1);assert.equal(h.attack.outcome,"hit");assert(p.downed);}
  }
 });
 
