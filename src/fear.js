@@ -31,7 +31,7 @@ export function ambientPool(game,p){
 }
 export function fearConditions(game,slot,{light}={}){
  const p=game?.players?.[slot];
- if(!p||p.eliminated||p.hidden||p.camera!=null||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
+ if(!p||p.eliminated||p.downed||p.hidden||p.camera!=null||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
    return {eligible:false,lit:false,companion:false};
  // The local view may be one frame ahead of the network torch snapshot;
  // it still requires a real, usable battery and respects Blackout.

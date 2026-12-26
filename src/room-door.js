@@ -36,7 +36,7 @@ function changed(s,event){
 }
 export function roomDoorAction(game,p){
  const s=game?.roomDoor;
- if(!s||p.eliminated||p.hidden||p.camera!=null||!nearDoor(p)||Math.abs(p.pitch||0)>.72)return null;
+ if(!s||p.eliminated||p.downed||p.hidden||p.camera!=null||!nearDoor(p)||Math.abs(p.pitch||0)>.72)return null;
  const dx=d.x-p.x,dz=d.z-p.z,len=Math.hypot(dx,dz);
  const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);
  const t=Math.abs(fx)>1e-6?dx/fx:Infinity;

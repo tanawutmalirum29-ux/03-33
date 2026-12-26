@@ -1,3 +1,4 @@
+import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
 import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
@@ -352,7 +353,7 @@ export function createScene(canvas) {
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
-    const lens3=self&&!spectating&&!feed&&!self.hidden&&view.perspective===3?thirdPersonCamera(game,self,view.yaw,view.pitch):null;
+    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&view.perspective===3?thirdPersonCamera(game,self,view.yaw,view.pitch):null;
     const third=!!lens3?.third;
     if(third){
       u.playerView.value=1;
@@ -391,7 +392,7 @@ export function createScene(canvas) {
         aimWasOffset=true;
       }
     } else if (self) {
-      camera.position.set(self.x, height(self) + 1.57 + (view.reduceHaunt?0:0.029 * Math.sin(view.bob)), self.z);
+      camera.position.set(self.x, height(self) + (self.downed?.75:1.57) + (view.reduceHaunt?0:0.029 * Math.sin(view.bob)), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, 1.27 + Math.sin(t * 0.53) * 0.012, 1.09);
@@ -437,6 +438,7 @@ export function createScene(canvas) {
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
+    const assisting=!hunting&&!spectating&&!feed&&self?rescueAction(game,self):null;
     for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];
       if (!p?.job || !self || p.eliminated) {if(friends[i])friends[i].visible=false;continue;}
@@ -458,7 +460,7 @@ export function createScene(canvas) {
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear),dt,t);
         const voice=speaking.has(i)&&i!==me;
-        const named=!hunting&&!blind&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
+        const named=!hunting&&!blind&&assisting?.slot!==String(i)&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
         if(voice&&!named&&(echoSlots.has(i)||sight(self,p,game)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
       }
     }

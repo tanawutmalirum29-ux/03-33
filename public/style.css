@@ -1304,6 +1304,10 @@ input[type="checkbox"] {
 #skill[data-state="active"] #ability {opacity:.5}
 #skill[data-state="active"] .skillShade {display:block;box-shadow:inset 0 0 0 3px #adfcd7aa}
 #hud.immobile #stick { opacity: .25; pointer-events: none; }
+#hud.downed #touch,#hud.downed #belt,#hud.downed #skill,#hud.downed #controls,#hud.downed #team{visibility:hidden;pointer-events:none;}
+.rosterPlayer.downedPlayer{color:#ffd797;border-left:2px solid #f5b968;}
+#rescuePilot{white-space:nowrap;flex:none;}
+#rescuePilot[aria-pressed="true"]{color:#a6edbc;border-color:#74b98c;background:#173a29da;}
 .panel.prepare { width: min(92vmax, 710px); }
 .brief, .depart, .lobbySkills { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .roundInfo { color: #aecbc4; font-size: 14px; }

@@ -20,7 +20,7 @@ export const MIRROR_RULES=Object.freeze({dwell:1.15,duration:4.3,minRange:.75,ma
 export const MAY_RULES=Object.freeze({armed:65,duration:3.6,minRange:1.65,triggerRange:2.8,maxRange:5.7});
 export const CROSSING_RULES=Object.freeze({duration:4.45,minMotion:.26,range:7.8});
 export const MIMIC_CENTER=Object.freeze({x:14.2,z:-9,floor:3});
-const eligible=(game,slot,p)=>!!p?.job&&!p.bot&&!p.eliminated&&!p.hidden&&p.camera==null&&p.shield<=0&&
+const eligible=(game,slot,p)=>!!p?.job&&!p.bot&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&p.shield<=0&&
   !game.result&&String(game.ghost?.slot)!==String(slot)&&
   !(game.ghost?.windup>0&&String(game.ghost.victim)===String(slot));
 function threatNear(game,p){

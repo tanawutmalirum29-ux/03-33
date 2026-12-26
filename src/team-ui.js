@@ -61,16 +61,17 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   }
   function renderRoster(game,slot,hunter){
     roster.hidden=hunter;
-    const entries=hunter?[]:Object.entries(game?.players||{}),sig=JSON.stringify(entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,p.bot,activeCallout(game,slot,id)?.kind,allowed]));
+    const entries=hunter?[]:Object.entries(game?.players||{}),sig=JSON.stringify(entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,activeCallout(game,slot,id)?.kind,allowed]));
     if(sig===rosterSig)return;rosterSig=sig;roster.replaceChildren();
     for(const [id,p] of entries){
       const own=Number(id)===Number(slot),call=activeCallout(game,slot,id),lives=p.eliminated?0:Math.max(0,Math.min(2,p.lives??2));
-      const row=element("button",null,"rosterPlayer");row.type="button";row.disabled=!allowed||own||p.eliminated;
-      row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("own",own);
+      const row=element("button",null,"rosterPlayer");row.type="button";row.disabled=!allowed||own||p.eliminated||!!p.downed;
+      row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("downedPlayer",!!p.downed);row.classList.toggle("own",own);
       const name=element("span",own?(game?.players[slot]?.name||"คุณ"):displayName(p.name,id),"rosterName");
       if(p.bot)name.textContent="AI · "+displayName(p.name,id);
+      if(p.downed)name.textContent+=" · ล้ม";
       row.append(name,element("span","♥".repeat(lives)+"♡".repeat(2-lives),"rosterHearts"));
-      row.setAttribute("aria-label",name.textContent+" เหลือ "+lives+" หัวใจ"+(call?" · "+call.text:""));
+      row.setAttribute("aria-label",name.textContent+" เหลือ "+lives+" หัวใจ"+(p.downed?" · ล้มอยู่":"")+(call?" · "+call.text:""));
       if(call){const badge=element("span",call.text,"rosterCallout");badge.dataset.kind=call.kind;row.append(badge);}
       row.onclick=()=>openItems(Number(id));roster.append(row);
     }

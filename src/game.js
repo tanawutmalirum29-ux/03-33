@@ -1,3 +1,4 @@
+import { beginDown, clearRescue, lightEpoch, potentialHelper, standing, tickRescue } from "./rescue.js";
 import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
@@ -29,7 +30,7 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false, botMode = "free" } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false, botMode = "free", rescuePilot = false } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -52,6 +53,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       routeTo: null, destination: null, victim: null, windup: 0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
+  if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);
     // Limited physical supplies at the two sides of the building, shared
@@ -86,6 +88,7 @@ export function removePlayer(game, slot) {
   const leaving = game.players[slot];
   if (!leaving) return;
   // Never strand a unique quest item on a disconnected client.
+  clearRescue(game,leaving);
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
   delete game.players[slot];
   const g = game.ghost;
@@ -102,7 +105,7 @@ export function stateFor(game, slot) {
   if (game.ghost.slot !== slot) return { ...game, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? player : {obscured:true};
+    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...player,downed:{remaining:player.downed.remaining}}:player) : {obscured:true};
   const noises=heardDirections(game.ghost);
   return { ...game, team:teamFor(game,slot), haunt:null, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
@@ -132,7 +135,7 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
 export function beamHits(game, p, { ignoreDark = false } = {}) {
   const g=game.ghost;
   if (!g.active || g.delay || !p.light || !usableLight(p) || p.eliminated ||
-      p.hidden || watching(p) || !together(p,g) || (!ignoreDark && dark(g,p,game))) return false;
+      p.downed || p.hidden || watching(p) || !together(p,g) || (!ignoreDark && dark(g,p,game))) return false;
   const d=distance(p,g);
   if(d>RULES.flashlightReach||!sight(p,g,game))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
@@ -141,9 +144,25 @@ export function beamHits(game, p, { ignoreDark = false } = {}) {
 }
 
 export function canWard(p, g, game) {
-  return !p.eliminated && !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g, game);
+  return !p.eliminated && !p.downed && !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g, game);
 }
 
+function loseLife(game,target,at){
+  clearRescue(game,target);
+  const wasDown=!!target.downed;
+  if(wasDown){target.downed=null;game.rescueStats.expired++;}
+  if(target.lightEpoch!=null)target.lightEpoch=lightEpoch(target)+1;
+  target.hits++;
+  target.lives=Math.max(0,RULES.lives-target.hits);
+  animate(target,"caught");target.motion=0;
+  if(target.lives===0){
+    dropCarriedItems(game,target);
+    Object.assign(target,{eliminated:true,shield:0,running:false,light:false,power:0,recharge:0,camera:null,hidden:0,hideTime:0,quiet:0,noiseWait:0,echo:null});
+    concludeIfNoSurvivors(game);
+  }else Object.assign(target,respawnPoint(game,target),{shield:RULES.shield,running:false,light:false,lightAwaitOff:!target.bot,power:0,camera:null});
+  if(game.result==="lost"&&at)game.lastCatch=at;
+}
+function expireRescue(game,p){loseLife(game,p,p.downed?.at);}
 function haunt(game, inputs, dt) {
   const g = game.ghost;
   const controlled = g.slot !== null;
@@ -156,7 +175,7 @@ function haunt(game, inputs, dt) {
   if (input) input.use = input.ward = input.skill = input.drop = false;
   g.delay = Math.max(0, g.delay - dt);
   g.stun = Math.max(0, g.stun - dt);
-  const team = Object.entries(game.players).filter(([, p]) => !p.eliminated && !p.shield && !p.hidden && together(p, g))
+  const team = Object.entries(game.players).filter(([, p]) => standing(p) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
@@ -194,22 +213,18 @@ function haunt(game, inputs, dt) {
   // stun, protection or breaking line of sight interrupts the attack.
   if (victim && (g.windup += dt) >= RULES.windup) {
     const [slot, target] = victim;
-    target.hits++;
-    target.lives = Math.max(0, RULES.lives - target.hits);
-    animate(target,"caught");
-    target.motion=0;
+    const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z};
     g.catches++;
-    if (target.lives === 0) {
-      dropCarriedItems(game, target);
-      Object.assign(target, { eliminated: true, shield: 0, running: false, light: false,
-        power: 0, recharge: 0, camera: null, hidden: 0, hideTime: 0, quiet: 0, noiseWait: 0, echo: null });
-      concludeIfNoSurvivors(game);
+    if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt){
+      beginDown(game,target,at);animate(target,"caught");
+    }else{
+      // If the last standing person is caught, all already downed people
+      // lose one life together. Their capture penalties were paid earlier.
+      const others=game.rescuePilot&&!potentialHelper(game,target)?Object.values(game.players).filter(p=>p!==target&&p.downed&&!p.eliminated):[];
+      loseLife(game,target,at);
+      for(const p of others)expireRescue(game,p);
     }
-    // Preserve the last contact for the loss film before moving anyone.
-    if (game.result === "lost" || game.seconds <= RULES.penalty + dt)
-      game.lastCatch = { x: target.x, z: target.z, floor: target.floor, gx: g.x, gz: g.z };
-    if (!target.eliminated)
-      Object.assign(target, respawnPoint(game, target), { shield: RULES.shield, running: false, light: false, lightAwaitOff: !target.bot, power: 0, camera: null });
+    if (game.result === "lost" || game.seconds <= RULES.penalty + dt)game.lastCatch=at;
     game.seconds -= RULES.penalty;
     Object.assign(g, { x: 0, z: -18.5, delay: RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
@@ -228,7 +243,8 @@ export function step(game, inputs, dt) {
   if (game.result) return;
   tickTeam(game,dt);tickRoomDoor(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
-    if (player.eliminated) {
+    if (player.eliminated || player.downed) {
+      if(player.downed){tickAnimation(player,dt);tickPower(player,dt);}
       // The actor remains in snapshots for the spectator UI, not simulation.
       // Never queue a stale interaction if the eliminated guest sends input.
       const input = inputs[slot];
@@ -251,7 +267,7 @@ export function step(game, inputs, dt) {
     input.channel = false;
     // A packet from the previous life must not turn the torch back on.
     // Older input producers can re-arm by sending an explicit off state.
-    const sameLife = input.lightLife === player.hits;
+    const sameLife = input.lightLife === lightEpoch(player);
     if (sameLife || input.lightLife == null && !input.light) player.lightAwaitOff = false;
     const torchAllowed = player.bot || (input.lightLife == null ? !player.lightAwaitOff : sameLife);
     Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && usableLight(player) });
@@ -301,7 +317,7 @@ export function step(game, inputs, dt) {
   // remaining portion of its duration, even if somebody holds the switch on.
   const elapsed = Math.max(0, Math.min(dt, game.seconds));
   for (const p of Object.values(game.players)) {
-    if (p.eliminated || p.hidden || watching(p)) continue;
+    if (p.eliminated || p.downed || p.hidden || watching(p)) continue;
     const litSeconds = dark(game.ghost, p, game) ? Math.max(0, elapsed - game.ghost.power) : elapsed;
     const hits=beamHits(game,p,{ignoreDark:true});
     drainLight(p, litSeconds*(hits?RULES.flashlightGhostDrain:1));
@@ -311,5 +327,6 @@ export function step(game, inputs, dt) {
   game.ghost.motion=game.ghost.delay||game.ghost.stun||game.ghost.frozen ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
+  if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
   tickHaunts(game,elapsed);
 }

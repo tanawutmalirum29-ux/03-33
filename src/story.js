@@ -1,3 +1,4 @@
+import { rescueAction, startRescue } from "./rescue.js";
 import { roomDoorAction, useRoomDoor } from "./room-door.js";
 import { pendingClue, readClue, nextValve } from "./investigation.js";
 import { animate } from "./actor-motion.js";
@@ -131,10 +132,10 @@ export function ending(game) {
 
 // The same context drives the visible prompt, suggested slot and host action.
 export function actionAt(game, player) {
-  if (player.eliminated) return null;
+  if (player.eliminated||player.downed) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
-  let action = roomDoorAction(game,player) || sceneryAction(game, player);
+  let action = rescueAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player);
   if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))
     action={kind:"locked",text:"ตรวจเบาะแสที่ระบุก่อน"};
   const drop = nearbyDrop(game, player);
@@ -151,6 +152,7 @@ export function actionAt(game, player) {
 export function actionButtonLabel(game, action, wardReady = false) {
   if (wardReady) return "ใช้ยันต์";
   if (!action) return "ใช้";
+  if(action.kind==="rescue")return "ช่วย";
   if(action.kind==="roomDoor")return action.verb;
   if (action.kind === "toggle")
     return opened(game, action.type, action.number, action.index) ? "ปิด" : "เปิด";
@@ -267,6 +269,9 @@ export function interact(game, player, request = true) {
   animate(player,action.kind);
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {
+    case "rescue":
+      if(!startRescue(game,player,action.slot))return;
+      break;
     case "roomDoor":
       if(!useRoomDoor(game,player))return;
       break;

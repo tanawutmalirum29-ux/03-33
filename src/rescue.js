@@ -1,0 +1,72 @@
+// Optional host-owned rescue trial. A down is not a lost heart until
+// timeout or no helpers remain. No client can assert progress or revive.
+import { distance, sight } from "./floor.js";
+export const RESCUE_RULES=Object.freeze({down:12,help:3,reach:1.65,shield:3});
+export const standing=p=>!!p&&!p.eliminated&&!p.downed;
+export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
+const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);
+export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&standing(p));}
+export function canRescue(game,helper,target){
+ return !!game.rescuePilot&&!game.result&&standing(helper)&&!!target?.downed&&!target.eliminated&&helper!==target&&
+  !helper.hidden&&helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
+}
+export function rescueAction(game,p){
+ if(!game.rescuePilot||!standing(p)||p.hidden||p.camera!=null)return null;
+ const options=Object.entries(game.players).filter(([,q])=>canRescue(game,p,q))
+   .sort(([,a],[,b])=>distance(p,a)-distance(p,b));
+ const selected=options.find(([id])=>id===String(p.rescuing))||options[0];
+ if(!selected)return null;
+ const [id,q]=selected;
+ return {kind:"rescue",slot:id,text:"ช่วย "+(q.name||"เพื่อน")+" · "+Math.ceil(q.downed.remaining)+" วิ"};
+}
+export function startRescue(game,p,id){
+ const q=game.players[id];
+ if(!canRescue(game,p,q))return false;
+ p.rescuing=String(id);
+ return true;
+}
+export function clearRescue(game,p){
+ const id=slotOf(game,p);
+ delete p.rescuing;
+ if(id!=null)for(const other of Object.values(game.players))if(String(other.rescuing)===id)delete other.rescuing;
+}
+export function beginDown(game,p,at){
+ clearRescue(game,p);
+ Object.assign(p,{downed:{remaining:RESCUE_RULES.down,progress:0,helper:null,at},motion:0,running:false,
+  lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});
+ game.rescueStats.downs++;
+}
+export function finishDown(game,p){
+ clearRescue(game,p);
+ p.downed=null;p.animation=null;p.shield=RESCUE_RULES.shield;p.light=false;p.lightAwaitOff=true;p.motion=0;p.running=false;
+ game.rescueStats.saved++;
+}
+// Run only from the host after capture, movement and timer checks. The
+// actual survivor inputs start assistance; a single valid helper's progress
+// is counted even if several tap simultaneously. Leaving resets that attempt.
+export function tickRescue(game,dt,expire){
+ if(!game.rescuePilot||game.result)return;
+ const pending=Object.entries(game.players).filter(([,p])=>p.downed&&!p.eliminated);
+ if(!pending.length)return;
+ if(!Object.values(game.players).some(standing)){
+   for(const [,p] of pending)expire(p);
+   return;
+ }
+ for(const p of Object.values(game.players)){
+  if(p.rescuing!=null&&!canRescue(game,p,game.players[p.rescuing]))delete p.rescuing;
+ }
+ for(const [id,p] of pending){
+  if(game.result||!p.downed)continue;
+  const down=p.downed;
+  const helpers=Object.entries(game.players).filter(([,q])=>q.rescuing===id&&canRescue(game,q,p));
+  const chosen=helpers.find(([key])=>key===down.helper)||helpers[0];
+  const next=chosen?.[0]??null;
+  if(next!==down.helper){down.helper=next;down.progress=0;}
+  const available=Math.min(dt,Math.max(0,down.remaining));
+  if(next!=null)down.progress+=available;
+  down.remaining=Math.max(0,down.remaining-dt);
+  // At the exact deadline a completed three-second action wins the tie.
+  if(next!=null&&down.progress+1e-9>=RESCUE_RULES.help)finishDown(game,p);
+  else if(down.remaining<=1e-9)expire(p);
+ }
+}

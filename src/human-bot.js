@@ -1,5 +1,6 @@
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
+import { canRescue, RESCUE_RULES, standing } from "./rescue.js";
 import { ROOM_DOOR, DOOR_RULES, doorBlocks, doorApproach, roomDoorAction } from "./room-door.js";
 import { pendingClue, nextValve } from "./investigation.js";
 import { boost, guardCanStun } from "./abilities.js";
@@ -18,7 +19,7 @@ export const BOT_PROFILES = Object.freeze({
 });
 const minds = new WeakMap();
 const objective = type => !["light","ward"].includes(type);
-const alive = p => !!p && !p.eliminated;
+const alive = p => standing(p);
 const xy = (p,q) => Math.hypot(p.x-q.x,p.z-q.z);
 const yawTo = (p,q) => Math.atan2(p.x-q.x,p.z-q.z);
 const flat = p => ({x:p.x,z:p.z});
@@ -45,6 +46,10 @@ function inSearchWing(pending, room) {
 function tasks(game,slot,p,team) {
   const list=[];
   const add=(key,kind,priority,target,extras={})=>list.push({key,kind,priority,target,...extras});
+  if(game.rescuePilot)for(const [id,q] of Object.entries(game.players)){
+    if(q.downed&&!q.eliminated&&q.downed.remaining+1e-9>=RESCUE_RULES.help&&String(id)!==String(slot))
+      add("rescue:"+id,"rescue",130,{x:q.x,z:q.z,floor:q.floor},{rescueSlot:id});
+  }
   const room=(number,kind,priority,storage=false)=>{
     const type=storage?storageFor(number):"drawers";
     add(kind+":"+number,kind,priority,roomPoint(number,type==="cupboards"),{room:number,type});
@@ -259,7 +264,7 @@ function forAction(game,slot,p,task,brain,team,input) {
     }else if(task.kind==="search"&&["fuse","note","ward"].includes(action?.kind))use=true;
     else if(task.kind==="search"&&action?.kind==="locked")team.searched.add(task.room);
     else if(action?.kind===task.kind)use=true;
-  }else if(action?.kind===task.kind&&(task.kind!=="bell"||action.room===task.room)&&
+  }else if(action?.kind===task.kind&&(task.kind!=="rescue"||action.slot===task.rescueSlot)&&(task.kind!=="bell"||action.room===task.room)&&
       (task.kind!=="water"||valves[action.i]===task.room))use=true;
   if(use||input.drop){input.use=use;brain.interactAt=brain.time+.22;return true;}
   if(task.kind==="search"&&team.searched.has(task.room)){
@@ -283,7 +288,8 @@ function steer(p,goal,input,dt,rules,pace) {
 }
 export function survivorInput(game,slot,p,dt,rules) {
   const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false};
-  if(!p.bot||p.eliminated)return input;
+  if(!p.bot||p.eliminated||p.downed)return input;
+  if(p.rescuing!=null&&canRescue(game,p,game.players[p.rescuing]))return input;
   const {team,brain}=memory(game,slot);
   const profile=BOT_PROFILES[game.ghost.difficulty]||BOT_PROFILES.normal;
   brain.time+=dt;
@@ -298,7 +304,7 @@ export function survivorInput(game,slot,p,dt,rules) {
   }
   const task=brain.task;
   if(game.team){
-    const names={support:"ช่วยทีม",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
+    const names={support:"ช่วยทีม",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",rescue:"ช่วยเพื่อน",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
     p.botTask=task?{kind:task.kind,label:(names[task.kind]||"ช่วยทีม")+(task.room?" "+task.room:"")}:null;
   }
   if(task?.kind==="support"){
@@ -307,7 +313,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     else task.target={...flat(leader),floor:leader.floor};
   }
   let goal=task?.target;
-  const reached=goal&&p.floor===goal.floor&&xy(p,goal)<(task.kind==="support"?2.8+Number(slot)*.37:task.kind==="stay"?.22:.10);
+  const reached=goal&&p.floor===goal.floor&&(task.kind!=="rescue"||canRescue(game,p,game.players[task.rescueSlot]))&&xy(p,goal)<(task.kind==="support"?2.8+Number(slot)*.37:task.kind==="rescue"?RESCUE_RULES.reach-.15:task.kind==="stay"?.22:.10);
   let at=reached?null:goal&&nav(game,p,goal,brain);
   if(at&&xy(p,at)>.015)input.yaw=yawTo(p,at);
   input.run=!!at&&profile.pace>=.85&&(!game.ghost.active||(!game.investigation&&xy(p,at)>2.5));

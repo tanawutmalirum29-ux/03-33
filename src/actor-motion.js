@@ -19,7 +19,7 @@ export function visualHuman(p,fear=0) {
   return {
     moving:p.motion||0, running:!!p.running, yaw:p.yaw||0,pitch:p.pitch||0,
     action:a?.kind||"",actionProgress:a?1-a.remaining/a.duration:0,
-    hurt:a?.kind==="caught"?a.remaining/a.duration:0,
+    downed:!!p.downed,hurt:p.downed?1:a?.kind==="caught"?a.remaining/a.duration:0,
     skill:!!p.power,hidden:!!p.hidden,light:!!p.light,fear,
   };
 }

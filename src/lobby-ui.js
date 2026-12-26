@@ -23,6 +23,11 @@ export function renderRoom(room, me, locked, portraits) {
 
   // Seats are grouped by role. Keep the player's number and colour tied to the connection.
   const humans = slots.filter((slot) => slot !== ghostSlot);
+  const rescue=$("rescuePilot");
+  rescue.hidden=humans.length<2;rescue.disabled=!host||locked;
+  rescue.setAttribute("aria-pressed",String(room.rescuePilot===true));
+  rescue.textContent="ช่วยล้ม: "+(room.rescuePilot?"เปิด":"ปิด");
+  rescue.setAttribute("aria-label","ทดลองช่วยเพื่อนล้ม "+(room.rescuePilot?"เปิด":"ปิด"));
   const roster = $("roster");
   if (!roster.children.length) {
     for (let i = 0; i < MAX_PLAYERS; i++) roster.append($("seat").content.cloneNode(true));
