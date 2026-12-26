@@ -4,7 +4,7 @@ import { isCloaked, dashing } from "../src/ghost-powers.js";
 import { activate, guardCanStun, jobs } from "../src/abilities.js";
 import { ECHO, hearingChance, revealed, tap, wave } from "../src/echo.js";
 import { newGame, step } from "../src/game.js";
-import { chooseAbilities, chooseRole, createRoom, syncMembers } from "../src/room.js";
+import { addGhostBot, chooseAbilities, chooseRole, createRoom, syncMembers } from "../src/room.js";
 import { foot, height, onStair, point, stairs, START, RUN, TURN } from "../src/stairs.js";
 import { actionAt } from "../src/story.js";
 
@@ -18,6 +18,7 @@ function wait(game, seconds) {
 test("players pick their own career and only the current ghost or bot owner picks its skill", () => {
   const room = createRoom();
   syncMembers(room,[1,2]);
+  assert(addGhostBot(room));
   chooseAbilities(room,0,"guard","blackout");
   chooseAbilities(room,1,"blind","doll");
   assert.equal(room.ghostType,"blackout");
