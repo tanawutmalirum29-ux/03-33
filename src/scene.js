@@ -36,6 +36,7 @@ import { closetThreat } from "./storage.js";
 import { buildProps } from "./props.js";
 import { drawSignText } from "./sign-text.js";
 import { createViewportSync } from "./viewport.js";
+import { chooseTitleGhost, titleGhostPortrait } from "./title-ghost.js";
 
 const PI = Math.PI;
 const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d, 0xb893f9];
@@ -73,6 +74,7 @@ function builder(group, materials) {
 }
 
 export function createScene(canvas) {
+  const titleGhost=chooseTitleGhost(), titlePortrait=titleGhostPortrait(titleGhost);
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "low-power" });
   const scene = new T.Scene();
   scene.background = new T.Color(0x101d1e);
@@ -446,7 +448,7 @@ export function createScene(canvas) {
       camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
-      camera.position.set(0.16, 1.27, 1.09);
+      camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
       // still uses exactly the same rig and animation as the active round.
       u.menuKey.value.set(.93,2.05,-.22,.92);
@@ -465,7 +467,7 @@ export function createScene(canvas) {
       spirit.position.set((1 - approach) * 0.53, -0.055 + Math.sin(t * 2) * 0.009, -0.67 + 0.31 * approach);
       spirit.rotation.set(-0.14, -0.33 * (1 - approach), 0.26 * Math.sin(t * 1.5));
     }
-    const model = selectGhost(g?.type || "warden");
+    const model = selectGhost(g?.type || titleGhost);
     let masked=false;
     if(spectating){
       ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&together(self,g);
@@ -476,8 +478,8 @@ export function createScene(canvas) {
       ghost.visible = true;
       vision.appearance(ghost, null);
     }
-    ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
-    ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? 2.02),0);
+    ghost.position.set(g?.x ?? titlePortrait.x, g ? height(g) : 0, g?.z ?? titlePortrait.z);
+    ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
     veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
     const shadowAt=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHint(game,self):null;
     if(shadowAt){
@@ -497,8 +499,8 @@ export function createScene(canvas) {
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim,game) ?
-        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? -1.26 : 0;
-      poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.37},dt,t);
+        Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? titlePortrait.lookYaw : 0;
+      poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }

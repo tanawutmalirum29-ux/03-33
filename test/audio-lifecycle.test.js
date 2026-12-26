@@ -315,7 +315,7 @@ test("speech lowers the score and its linked background noise, holds across syll
   f.tick(51);f.engine.setSpeechDucking(false);assert.equal(bus.gain.value,.72);
   f.engine.setMusicMode("game");f.engine.setSpeechDucking(true);
   const duck=.01625*.15;assert.equal(bus.gain.value,duck);
-  assert.equal(f.ctx.gains[1].gain.value,duck*.5);assert.equal(f.ctx.gains[2].gain.value,.85);
+  assert.equal(f.ctx.gains[1].gain.value,duck*.3);assert.equal(f.ctx.gains[2].gain.value,.85);
   f.engine.sound("walkStep");f.engine.ambience(600,true,true,1);assert.equal(bus.gain.value,duck);
   f.tick(400);f.engine.setSpeechDucking(false);assert.equal(bus.gain.value,.01625);
   f.engine.setMusic(.01);assert.equal(bus.gain.value,.01625*.01);
@@ -521,11 +521,11 @@ test("near-ghost warning is a short non-looping local effect and stops with mute
  const stopped=effects(f.ctx).length;f.engine.sound("nearGhost");assert.equal(effects(f.ctx).length,stopped);
 });
 
-test("wind/rain mix remains at half score gain through slider, modes, speaking, and context restoration", async()=>{
+test("wind/rain mix remains at 30% score gain through slider, modes, speaking, and context restoration", async()=>{
   const f=fixture();f.gesture();await flush();
   const check=()=>{
     const [master,weather,effects,score]=f.ctx.gains;
-    assert.equal(weather.gain.value,score.gain.value*.5);
+    assert.equal(weather.gain.value,score.gain.value*.3);
     assert.equal(effects.gain.value,.85);
   };
   for(const mode of ["menu","game"]){
