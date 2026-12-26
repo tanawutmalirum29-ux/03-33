@@ -6,9 +6,9 @@ import { LOBBY_GRACE_MS, LOBBY_SESSION_KEY, lobbyToken, validLobbyToken,
 
 const store=()=>{const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};};
 test("public invite contains only the room code, never a secret or old query",()=>{
- const link=invitationURL("ABC123","https://example.test/game/?token=secret&name=private#text");
- assert.equal(link,"https://example.test/game/?room=ABC123");
- assert.equal(invitationCode(link),"ABC123");
+ const link=invitationURL("ABC123","https://example.test/game/?token=secret&name=private#text","วุฒิ3");
+ assert.equal(new URL(link).pathname,"/invite/ABC123");assert.equal(new URL(link).searchParams.get("by"),"วุฒิ3");assert.equal(new URL(link).searchParams.size,1);assert(!link.includes("secret"));
+ assert.equal(invitationCode("https://example.test/?room=ABC123"),"ABC123");
  assert.equal(invitationCode("https://example.test/?room=abc123"),"ABC123");
  for(const bad of ["","https://example.test/?room=ABC123&room=XYZ789","https://example.test/?room=ABC%20X","https://example.test/?room=ABC1234"])assert.equal(invitationCode(bad),null);
  assert.equal(invitationURL("AB-C12","https://example.test/"),null);
@@ -29,10 +29,10 @@ test("resume seat mapping cannot allocate duplicate slots, invalid IDs, or host 
 });
 
 test("native share passes only public link, cancellation does not copy, unavailable/failed share falls back",async()=>{
- const url="https://example.test/?room=ABC123",shares=[],copies=[];
+ const url=invitationURL("ABC123","https://example.test/?room=OLD123&token=secret","วุฒิ3"),shares=[],copies=[];
  const copy=async text=>{copies.push(text);return true;};
  assert.equal(await shareInvitation(url,{share:async data=>shares.push(data)},copy),"shared");
- assert.equal(shares[0].url,url);assert.deepEqual(copies,[]);
+ assert.equal(shares[0].url,url);assert.equal(shares[0].text,"มาไขปริศนา พร้อมกับ วุฒิ3 สิ");assert.deepEqual(copies,[]);
  assert.equal(await shareInvitation(url,{share:async()=>{throw new DOMException("cancel","AbortError");}},copy),"cancelled");
  assert.deepEqual(copies,[]);
  assert.equal(await shareInvitation(url,{},copy),"copied");
