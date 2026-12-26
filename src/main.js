@@ -20,7 +20,7 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { PERKS, perkReady } from "./ghost-perks.js";
-import { createPracticeGame, practiceOptions, practicePerks } from "./practice.js";
+import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
@@ -322,6 +322,15 @@ $("play").onclick = () => {
 // Practice loadouts belong to a fresh local round, never the online lobby.
 let practiceConfig=null;
 const practiceLevels={easy:"ง่าย",normal:"ปกติ",hard:"ยาก"};
+const practiceOpponentDefaults=[
+ {key:"random",name:"สุ่มเปิร์ก",detail:"สุ่มเหมือนการเล่นปกติ"},
+ {key:"none",name:"ไม่มีเปิร์ก",detail:"ใช้เพื่อฝึกเทียบกติกาพื้นฐานเท่านั้น"},
+];
+function opponentItems(cfg){
+ const perks=cfg.side==="ghost"?HUMAN_PERKS:PERKS;
+ const allowed=practiceOpponentPerks(cfg);
+ return [...practiceOpponentDefaults,...Object.entries(perks).map(([key,value])=>({key,...value,disabled:!allowed.includes(key)}))];
+}
 function renderPractice(){
   const cfg=practiceConfig=practiceOptions(practiceConfig||{}),ghost=cfg.side==="ghost";
   for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
@@ -333,6 +342,11 @@ function renderPractice(){
   $("practiceBotLabel").textContent=ghost?"คนบอท":"เพื่อนบอท";
   $("practiceCount").textContent=cfg.count+" คน";
   $("practiceLevel").textContent=practiceLevels[cfg.difficulty];
+  const opponent=$("practiceOpponentPerk"),opponentItem=opponentItems(cfg).find(item=>item.key===cfg.opponentPerk);
+  opponent.querySelector("use").setAttribute("href","#i-perk-"+cfg.opponentPerk);
+  const opponentName=(ghost?"เปิร์กคนบอททุกตัว":"เปิร์กผีบอท")+" · "+opponentItem.name;
+  opponent.title=opponentName;opponent.setAttribute("aria-label",opponentName);
+  opponent.dataset.side=ghost?"human":"ghost";
   if(!ghost)setHumanPerkIcon($("practiceHumanPerk"),cfg.humanPerk);
   if(ghost){
     $("practicePerk").querySelector("use").setAttribute("href","#i-perk-"+cfg.perk);
@@ -358,6 +372,11 @@ $("practiceCount").onclick=()=>{
  practiceChoice("practiceCount",ghost?"จำนวนคนบอท":"จำนวนเพื่อนบอท",counts.map(n=>({key:String(n),name:n+" คน"})),String(practiceConfig.count),key=>changePractice({count:Number(key)}));
 };
 $("practiceLevel").onclick=()=>practiceChoice("practiceLevel","ความยาก",Object.entries(practiceLevels).map(([key,name])=>({key,name})),practiceConfig.difficulty,key=>changePractice({difficulty:key}));
+$("practiceOpponentPerk").onclick=()=>{
+ const cfg=practiceConfig;
+ choosePerkPopup($("practiceOpponentPerk"),opponentItems(cfg),cfg.opponentPerk,key=>changePractice({opponentPerk:key}),
+   cfg.side==="ghost"?"เปิร์กคนบอททุกตัว · ห้องฝึก":"เปิร์กผีบอท · ห้องฝึก");
+};
 $("practicePerk").onclick=()=>{
  const allowed=practicePerks(practiceConfig);
  choosePerkPopup($("practicePerk"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),practiceConfig.perk,key=>changePractice({perk:key}));
