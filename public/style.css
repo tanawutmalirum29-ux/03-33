@@ -1205,7 +1205,7 @@ input[type="checkbox"] {
   position: fixed;
   width: var(--screen-height, 100dvh);
   height: var(--screen-width, 100dvw);
-  left: calc(var(--screen-left, 0px) + var(--screen-width, 100vw));
+  left: calc(var(--screen-left, 0px) + var(--screen-width, 100dvw));
   top: var(--screen-top, 0px);
   transform-origin: 0 0;
   transform: rotate(90deg);
