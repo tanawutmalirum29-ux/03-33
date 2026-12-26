@@ -65,6 +65,9 @@ const $ = (id) => document.getElementById(id);
 const canvas = $("world"),
   box = $("box");
 const touch = matchMedia("(pointer:coarse)").matches;
+// Only the touch layout stacks the signal under the minimap. Desktop keeps
+// its existing direct HUD button and keyboard-first controls.
+if(touch) $("rightHudStack").append($("team"));
 let scene;
 try {
   scene = createScene(canvas);
@@ -901,6 +904,7 @@ function begin(world, slot, round = ++roundSerial) {
   inputs = {};
   clearControls();
   const ghost = hunting();
+  $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
   Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, perspective:3, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;

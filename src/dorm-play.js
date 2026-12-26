@@ -6,8 +6,6 @@ import { advanceBoard, boardFor, press, puzzleView } from "./dorm-puzzles.js";
 import { animate } from "./actor-motion.js";
 import { addItem, full, nearbyDrop, itemTypes } from "./inventory.js";
 import { emitNoise, ghostCanSee } from "./hearing.js";
-import { machineMultiplier } from "./ghost-perks.js";
-import { repairSeconds } from "./survivor-perks.js";
 import { recordListenActivity } from "./listen-perk.js";
 import { hunters,asHunter } from "./hunters.js";
 
@@ -168,7 +166,7 @@ export function tickWork(g,p,input,dt,slot){
     const before=b.step,errors=b.errors;
     const solved=press(g,b,packet.button,packet.gesture);
     if(b.step!==before){
-      b.delay=b.type==="circuit"?repairSeconds(p,.32*Math.max(...hunters(g).map(machineMultiplier))):.12;
+      b.delay=b.type==="circuit"?.32:.12;
       recordListenActivity(g,p,"repair");
       animate(p,workCue(b.type));
       if(b.errors>errors){g.mistakes++;emitNoise(g,p,"bell",{slot});}

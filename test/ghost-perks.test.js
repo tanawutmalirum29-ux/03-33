@@ -21,7 +21,7 @@ function world(perk,type="warden"){
 }
 const tick=(game,dt,ghost={},human={})=>step(game,{2:{...idle,...ghost},0:{...idle,yaw:0,...human}},dt);
 test("lobby validates exactly one choice, owner only; hides from survivors, resets on new role",()=>{
- assert.equal(Object.keys(PERKS).length,12);
+ assert.equal(Object.keys(PERKS).length,11);
  const room=createRoom();syncMembers(room,[1,2]);chooseRole(room,2,"ghost");
  assert(!chooseGhostPerk(room,0,"golden"));
  assert(chooseGhostPerk(room,2,"golden"));

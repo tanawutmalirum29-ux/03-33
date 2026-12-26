@@ -11,7 +11,6 @@ export const PERKS=Object.freeze({
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
  doom:{name:"เร่งอวสาน",detail:"ลดเวลารอเพื่อนช่วยคนล้ม 25%"},
  listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 3.6 วิ สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
- machine:{name:"คำสาปเครื่องจักร",detail:"ซ่อมระบบไฟช้าลง 25% ไม่ล็อกภารกิจ · มือช่างแก้ทางบางส่วน"},
  fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนที่ความกลัวสูงในระยะ 9 ม. ผนังลดระยะ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type))&&(id!=="doom"||rescue));
@@ -22,7 +21,6 @@ export function resolvePerk(id,type,rescue,random=Math.random){
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
 export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
  (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash);
-export const machineMultiplier=g=>g?.hearts!==0&&g?.perk==="machine"?1.25:1;
 export function activatePerk(g,game){
  if(!perkReady(g))return false;
  if(g.perk==="listen")return startListen(game);

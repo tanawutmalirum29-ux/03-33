@@ -2422,3 +2422,73 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
  #liveMinimap{top:calc(100% + 4px)}
  #liveMinimap .minimapHeader{padding:2px 3px}
 }
+
+/* Human right-hand controls: keep the left movement surface and centred
+   inventory unchanged; leave the hunter's independent controls untouched. */
+#rightHudStack{display:contents}
+@media(pointer:coarse){
+#hud.humanHud{
+  --human-action-edge:max(clamp(8px,1.5vmax,22px),var(--ui-safe-right,0px),env(safe-area-inset-right,0px));
+  --human-action-bottom:max(var(--bottom),var(--ui-safe-bottom,0px));
+  --human-small-size:clamp(42px,11.2vmin,54px);
+  --human-use-size:clamp(56px,15vmin,82px);
+  --human-skill-size:clamp(40px,11vmin,62px);
+  --human-action-gap:clamp(5px,1.6vmin,10px);
+  --human-action-width:calc(var(--human-small-size) + var(--human-use-size) + var(--human-skill-size) + 2 * var(--human-action-gap));
+}
+/* The signal follows the map's real height, including a two-line cross-floor
+   clue. Do not approximate map height with independent absolute offsets. */
+#hud.humanHud #rightHudStack{display:grid;position:absolute;top:calc(100% + 6px);right:0;justify-items:end;gap:var(--human-action-gap);pointer-events:none}
+#hud.humanHud #rightHudStack #liveMinimap{position:relative;right:auto;top:auto}
+#hud.humanHud #rightHudStack #team{position:relative;left:auto;right:auto;top:auto;bottom:auto;
+  display:grid;width:var(--human-small-size);height:var(--human-small-size);min-width:var(--human-small-size);min-height:var(--human-small-size);
+  padding:0;border-radius:50%;background:#40275de8;border:1px solid #c8a4ef;color:#f0e1ff;font-size:clamp(22px,4.8vmin,28px)}
+#hud.humanHud #team.teamPending{border-color:#ffdf9c;color:#ffdf9c}
+#hud.humanHud #calloutMenu{right:calc(var(--human-action-edge) + var(--human-action-width) + var(--human-action-gap));bottom:calc(var(--human-action-bottom) + 2 * var(--human-small-size) + var(--human-action-gap))}
+#hud.humanHud #touch #use,
+#hud.humanHud #torch{
+  position:absolute;z-index:6;display:grid;place-items:center;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;
+  box-sizing:border-box;transform:none;min-width:0;min-height:0;
+}
+#hud.humanHud #touch #use{
+  width:var(--human-use-size);height:var(--human-use-size);
+  right:calc(var(--human-action-edge) + var(--human-small-size) + var(--human-action-gap));
+  bottom:calc(var(--human-action-bottom) + .5 * var(--human-small-size));
+  background:#153954e8;color:#d3ecff;border:1.5px solid #7cbbec;font-size:clamp(12px,2.7vmin,17px);
+  line-height:1.1;white-space:normal;overflow-wrap:anywhere;padding:4px;text-align:center;
+}
+#hud.humanHud #touch #use.ready{background:#225c82ed;border-color:#bddefe;color:#f3faff}
+#hud.humanHud #torch{
+  right:var(--human-action-edge);bottom:calc(var(--human-action-bottom) + var(--human-small-size) + var(--human-action-gap));
+  width:var(--human-small-size);height:var(--human-small-size);border:1px solid #d4b554;
+}
+#hud.humanHud #torch:not(:disabled){background:#40351ae8;color:#ffe8a3}
+#hud.humanHud #torch[data-state="off"]:not(:disabled){background:#282416de;color:#cfbd81;border-color:#ab9553}
+#hud.humanHud #torch[data-state="on"]:not(:disabled){background:#65521ce8;color:#fff0b0;border-color:#ffda72}
+#hud.humanHud #torch:disabled{border-color:#515b5c}
+#hud.humanHud #torch svg{top:4px;width:clamp(17px,4.5vmin,24px);height:clamp(17px,4.5vmin,24px)}
+#hud.humanHud #torchCharge{bottom:10px;font-size:clamp(8px,2vmin,10px)}
+#hud.humanHud #torchBar{bottom:5px;height:3px}
+#hud.humanHud #crouch{
+  left:auto;right:var(--human-action-edge);bottom:var(--human-action-bottom);
+  width:var(--human-small-size);height:var(--human-small-size);min-width:0;min-height:0;z-index:6;
+  background:#183d2ae8;color:#c0f4d4;border-color:#75c596;
+}
+#hud.humanHud #crouch[aria-pressed=true]{background:#3c664e;border-color:#c0f5cf}
+#hud.humanHud #skill{
+  --skill-size:var(--human-skill-size);
+  right:calc(var(--human-action-edge) + var(--human-small-size) + var(--human-use-size) + 2 * var(--human-action-gap));
+  bottom:var(--human-action-bottom);background:#48282ce8;border-color:#e88b86;color:#ffe0d9;
+}
+#hud.humanHud #skill[data-state="blocked"]{background:#211a1ae8;border-color:#827573;color:#b1a3a0}
+#hud.humanHud #skill[data-state="cooldown"]{background:#2f2022e8;border-color:#a47a78;color:#d2b3af}
+#hud.humanHud #skill[data-state="active"]{background:#793b3be8;border-color:#ffd1c8;color:#fff3ee}
+#hud.humanHud #skill[data-state="active"] .skillShade{box-shadow:inset 0 0 0 3px #eaa6a3aa}
+#hud.humanHud #skill .skillUses{background:#301719;color:#fff5f0;border-color:#f0a4a0}
+/* Compact only on shallow screens so map + team button fit above torch;
+   preserve ordinary minimap size, geometry and all map semantics elsewhere. */
+@media(max-height:400px),(max-width:400px){
+ #hud.humanHud #rightHudStack{top:calc(100% + 4px)}
+ #hud.humanHud #rightHudStack #liveMinimap{width:clamp(88px,27vmin,116px)}
+}
+}

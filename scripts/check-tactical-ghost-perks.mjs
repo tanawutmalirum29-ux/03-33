@@ -6,10 +6,10 @@ import { LISTEN, listening } from "../src/listen-perk.js";
 const type=process.argv[2]||"warden",count=Number(process.argv[3]||4);
 assert(["warden","doll","blackout"].includes(type)&&[2,4].includes(count));
 const jobs=["runner","medic","blind","guard"],slots=Array.from({length:count},(_,i)=>i);
-for(const perk of ["lightborn","listen","machine","fear"])for(const difficulty of ["easy","normal","hard"])for(let seed=1;seed<=3;seed++){
+for(const perk of ["lightborn","listen","bloodlust","fear"])for(const difficulty of ["easy","normal","hard"])for(let seed=1;seed<=3;seed++){
  let rng=seed,restore=Math.random;Math.random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  try{
-  const humanPerks=Object.fromEntries(slots.map((slot,i)=>[slot,["mechanic","composure","quiet","economy"][(i+seed-1)%4]]));
+  const humanPerks=Object.fromEntries(slots.map((slot,i)=>[slot,["hope","composure","quiet","economy"][(i+seed-1)%4]]));
   const g=newGame(slots,{ghostType:type,ghostPerk:perk,difficulty,careers:Object.fromEntries(slots.map((s,i)=>[s,jobs[i]])),botSlots:slots,humanPerks,rescuePilot:true,investigation:true});
   let frames=0,markedFrames=0,repairMax=0,scanFrames=0;const fearIds=new Set();
   while(!g.result&&frames<30122){

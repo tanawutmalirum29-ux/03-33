@@ -15,7 +15,7 @@ try{
  await build({stdin:{contents:source+`
 import {finishRound} from './round-outcome.js';
 window.__testRound=(count,role,escaped,legacy=false)=>{
- const jobsList=["runner","medic","blind","guard"],perks=["hope","composure","keen","mechanic","endurance","lastchance","devotion","mastery"];
+ const jobsList=["runner","medic","blind","guard"],perks=["hope","composure","keen","economy","endurance","lastchance","devotion","mastery"];
  const slots=Array.from({length:count+1},(_,i)=>i),ghostSlot=count;
  const world=newGame(slots,{dormV2:!legacy,ghostSlot,ghostType:"doll",ghostPerk:"golden",careers:Object.fromEntries(slots.map((s,i)=>[s,jobsList[i%4]])),humanPerks:Object.fromEntries(slots.map((s,i)=>[s,perks[i%8]])),names:Object.fromEntries(slots.map((s,i)=>[s,i===count?"ผู้ล่าทดสอบ":i===0?"ชื่อภาษาไทยยาวทดสอบ":"เพื่อน "+(i+1)])),botSlots:[1],rescuePilot:true,spawnRandom:()=>.3});
  const meSlot=role==="hunter"?ghostSlot:0;

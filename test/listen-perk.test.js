@@ -20,7 +20,7 @@ function world(perk="listen",type="warden"){
 }
 const tick=(g,player={},ghost={},dt=.025)=>step(g,{0:{...idle,...player},2:{...idle,yaw:Math.PI,...ghost}},dt);
 function pulse(g,dt=.6){tickTeam(g,dt);return tickListen(g,dt);}
-test("all ghosts can choose Listen, Machine, Fear; listens burn a charge and cooldown, no move/strike/skill while listening",()=>{
+test("all ghosts can choose Listen and Fear; listens burn a charge and cooldown, no move/strike/skill while listening",()=>{
  for(const type of ["warden","doll","blackout"]){
   const g=world("listen",type),h=g.ghost;assert(PERKS.listen.active);assert.equal(remainingListens(h),3);
   assert(perkReady(h));tick(g,{}, {perk:true,forward:1,right:1,run:true,attack:true,skill:true});
@@ -73,12 +73,12 @@ test("AI Listen uses an actual prior noise, not a visible actor or invented loca
  assert(!botWantsListen(h,false));assert(emitNoise(g,p,"run"));assert(botWantsListen(h,false));assert(!botWantsListen(h,true));
  step(g,{0:idle},.025);assert(listening(h));assert.equal(remainingListens(h),2);
 });
-test("Machine increases an actual timed install and Mechanic partially counters, with no item consumed on interruption",()=>{
+test("Removed Machine and Mechanic IDs cannot alter actual timed installation or bypass interruption",()=>{
  const g=world("machine"),p=g.players[0];g.ghost.active=false;
  Object.assign(p,{x:panel.x,z:north,floor:3});addItem(g,"fuse",p);
- tick(g,{use:true});assert.equal(p.repair.total,2.5);assert.equal(g.installed,0);
+ tick(g,{use:true});assert.equal(p.repair.total,2);assert.equal(g.installed,0);
  tick(g,{forward:1});assert(!p.repair);assert(p.items.some(i=>i.type==="fuse"));
- Object.assign(p,{x:panel.x,z:north,floor:3});p.perk="mechanic";tick(g,{use:true});assert.equal(p.repair.total,2.5/1.2);
+ Object.assign(p,{x:panel.x,z:north,floor:3});p.perk="mechanic";tick(g,{use:true});assert.equal(p.repair.total,2);
  for(let i=0;i<85;i++)tick(g);assert.equal(g.installed,1);assert(!p.items.some(i=>i.type==="fuse"));
 });
 test("Fear scent is host-derived from continuous darkness, limited and directional, not affected by cosmetic Composure",()=>{
