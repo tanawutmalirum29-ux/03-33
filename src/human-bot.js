@@ -1,6 +1,6 @@
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
-import { canRescue, RESCUE_RULES, standing } from "./rescue.js";
+import { canRescue, repeatedRescue, RESCUE_RULES, standing } from "./rescue.js";
 import { ROOM_DOOR, DOOR_RULES, doorBlocks, doorApproach, roomDoorAction } from "./room-door.js";
 import { pendingClue, nextValve } from "./investigation.js";
 import { boost, guardCanStun } from "./abilities.js";
@@ -43,12 +43,26 @@ function inSearchWing(pending, room) {
   // The UI tells survivors only the floor and wing, not the fuse room.
   return pending.some(f=>Math.floor(f.room/100)===Math.floor(room.number/100)&&desk(f.room).wing===room.wing);
 }
-function tasks(game,slot,p,team) {
+function tasks(game,slot,p,team,rules) {
   const list=[];
   const add=(key,kind,priority,target,extras={})=>list.push({key,kind,priority,target,...extras});
   if(game.rescuePilot)for(const [id,q] of Object.entries(game.players)){
-    if(q.downed&&!q.eliminated&&q.downed.remaining+1e-9>=RESCUE_RULES.help&&String(id)!==String(slot))
+    if(!q.downed||q.eliminated||q===p||q.downed.remaining+1e-9<RESCUE_RULES.help)continue;
+    // Respect an actual ongoing rescue (including a human helper).
+    const assisting=game.players[q.downed.helper];
+    if(assisting&&assisting!==p&&assisting.rescuing===id&&canRescue(game,assisting,q))continue;
+    if(repeatedRescue(q)){
+      // Don't send bots back across the building repeatedly for someone
+      // who hasn't left their previous rescue site. A nearby free bot
+      // can still help; active quest carriers keep progressing.
+      if(!canRescue(game,p,q))continue;
+      add("rescue:"+id,"rescue",35,{x:q.x,z:q.z,floor:q.floor},{rescueSlot:id});
+    }else{
+      // Even at full sprint the bot can't reach the person with enough
+      // time left. This is only a conservative lower bound.
+      if((Math.max(0,xy(p,q)-RESCUE_RULES.reach)/(rules.sprint*boost({...p,power:1})))+RESCUE_RULES.help>q.downed.remaining)continue;
       add("rescue:"+id,"rescue",130,{x:q.x,z:q.z,floor:q.floor},{rescueSlot:id});
+    }
   }
   const room=(number,kind,priority,storage=false)=>{
     const type=storage?storageFor(number):"drawers";
@@ -107,8 +121,8 @@ function tasks(game,slot,p,team) {
   return list;
 }
 const estimate = (p,q) => xy(p,q)+(p.floor===q.floor?0:16);
-function choice(game,slot,p,team,brain) {
-  const options=tasks(game,slot,p,team).filter(t=>(brain.avoid.get(t.key)||0)<=brain.time);
+function choice(game,slot,p,team,brain,rules) {
+  const options=tasks(game,slot,p,team,rules).filter(t=>(brain.avoid.get(t.key)||0)<=brain.time);
   const claimed=new Set(),claimedRooms=new Set();
   for(const [other,b] of team.brains)if(other!==slot&&alive(game.players[other])&&b.task&&b.task.kind!=="support"){
     claimed.add(b.task.key);if(b.task.room)claimedRooms.add(b.task.room);
@@ -320,7 +334,7 @@ export function survivorInput(game,slot,p,dt,rules) {
   }
   if(p.hidden||p.camera!=null){input.use=true;return input;}
   if(brain.time>=brain.nextDecision||!brain.task){
-    const next=choice(game,slot,p,team,brain);
+    const next=choice(game,slot,p,team,brain,rules);
     if(next?.key!==brain.task?.key){brain.stair=null;brain.stuck=0;brain.detour=null;}
     brain.task=next;brain.nextDecision=brain.time+profile.decision;
   }

@@ -1,4 +1,5 @@
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
+import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
@@ -960,6 +961,7 @@ function checkEvents() {
   const hits = ghost ? g.catches : p.hits;
   const scare = closetThreat(p);
   const nextAudio = audioSnapshot(game, actor(), {ghost,scare});
+  const rescueCue=rescueFeedback(lastAudioState,nextAudio,p?.lives,RULES.lives,RULES.penalty);
   for(const cue of gameSoundCues(lastAudioState,nextAudio))sound(cue);
   lastAudioState = nextAudio;
   const self = actor(), found = game.found.filter(Boolean).length, water = game.water.filter(Boolean).length;
@@ -987,7 +989,11 @@ function checkEvents() {
   }
   const frozen = !!immobilised();
   if (frozen !== events.frozen) clearControls();
-  if (self.power > events.power) {
+  if(rescueCue){
+    if(rescueCue.kind!=="saved"){clearControls();teamUI.close();}
+    if(rescueCue.kind==="expired"){view.yaw=p.yaw;view.pitch=p.pitch;}
+    notice(rescueCue.text,1800);
+  } else if (self.power > events.power) {
     notice(skillOf(self).name + " · " + skillOf(self).skill, 1500);
   } else if (p && p.hidden !== events.hidden) {
     clearControls();

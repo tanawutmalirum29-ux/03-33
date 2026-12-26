@@ -4,6 +4,18 @@ import { distance, sight } from "./floor.js";
 export const RESCUE_RULES=Object.freeze({down:12,help:3,reach:1.65,shield:3,recovery:3.5});
 export const standing=p=>!!p&&!p.eliminated&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
+// Host-only memory for autonomous rescue planning; no game rules or
+// player permissions change. Repeated assistance at the same spot matters
+// only to bot task priority.
+const lastRescue=new WeakMap(),repeatDowns=new WeakSet();
+export function recordRescueMovement(p,travel){
+ const last=lastRescue.get(p);if(last)last.travel+=travel;
+}
+function repeatedAtCapture(game,p){
+ const last=lastRescue.get(p);
+ return !!last&&game.team.time-last.time<=10&&last.travel<2&&p.floor===last.floor&&distance(p,last)<2;
+}
+export const repeatedRescue=p=>!!p.downed&&repeatDowns.has(p.downed);
 const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);
 export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&standing(p));}
 export function canRescue(game,helper,target){
@@ -32,14 +44,17 @@ export function clearRescue(game,p){
 }
 export function beginDown(game,p,at){
  clearRescue(game,p);
+ const repeated=repeatedAtCapture(game,p);
  Object.assign(p,{downed:{remaining:RESCUE_RULES.down,progress:0,helper:null,at},motion:0,running:false,
   lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});
+ if(repeated)repeatDowns.add(p.downed);
  game.rescueStats.downs++;
 }
 export function finishDown(game,p){
  clearRescue(game,p);
  p.downed=null;p.animation=null;p.shield=RESCUE_RULES.shield;p.light=false;p.lightAwaitOff=true;p.motion=0;p.running=false;
  game.rescueStats.saved++;
+ lastRescue.set(p,{time:game.team.time,x:p.x,z:p.z,floor:p.floor,travel:0});
 }
 // Run only from the host after capture, movement and timer checks. The
 // actual survivor inputs start assistance; a single valid helper's progress
