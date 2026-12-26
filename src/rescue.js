@@ -1,3 +1,4 @@
+import { downSeconds, helpSeconds, rescuedPerk } from "./survivor-perks.js";
 import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
@@ -44,9 +45,9 @@ export function clearRescue(game,p){
  if(id!=null)for(const other of Object.values(game.players))if(String(other.rescuing)===id)delete other.rescuing;
 }
 export function beginDown(game,p,at){
- clearRescue(game,p);clearArchive(p);
+ clearRescue(game,p);clearArchive(p);delete p.repair;
  const repeated=repeatedAtCapture(game,p);
- Object.assign(p,{downed:{remaining:RESCUE_RULES.down*(game.ghost.perk==="doom"?.75:1),progress:0,helper:null,at},motion:0,running:false,
+ Object.assign(p,{downed:{remaining:downSeconds(p,RESCUE_RULES.down)*(game.ghost.perk==="doom"?.75:1),progress:0,helper:null,at},motion:0,running:false,
   lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});
  if(repeated)repeatDowns.add(p.downed);
  game.rescueStats.downs++;
@@ -54,7 +55,7 @@ export function beginDown(game,p,at){
 export function finishDown(game,p){
  clearRescue(game,p);
  p.downed=null;p.animation=null;p.shield=RESCUE_RULES.shield;p.light=false;p.lightAwaitOff=true;p.motion=0;p.running=false;
- game.rescueStats.saved++;
+ game.rescueStats.saved++;rescuedPerk(p);
  lastRescue.set(p,{time:game.team.time,x:p.x,z:p.z,floor:p.floor,travel:0});
 }
 // Run only from the host after capture, movement and timer checks. The
@@ -82,7 +83,7 @@ export function tickRescue(game,dt,expire){
   if(next!=null)down.progress+=available;
   down.remaining=Math.max(0,down.remaining-dt);
   // At the exact deadline a completed three-second action wins the tie.
-  if(next!=null&&down.progress+1e-9>=RESCUE_RULES.help)finishDown(game,p);
+  if(next!=null&&down.progress+1e-9>=helpSeconds(chosen?.[1],RESCUE_RULES.help))finishDown(game,p);
   else if(down.remaining<=1e-9)expire(p);
  }
 }

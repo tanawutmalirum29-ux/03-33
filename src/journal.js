@@ -1,3 +1,4 @@
+import { bondTarget } from "./survivor-perks.js";
 import { archiveRecords, archiveEvidenceComplete } from "./archive.js";
 import { clueText } from "./investigation.js";
 import { CONTROL_ROOM, feeds } from "./cameras.js";
@@ -96,6 +97,7 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
   for (let i = 0; i < 5; i++) {
     const ally = !ghost && i !== me && !game.players[i]?.eliminated && game.players[i], marker = $("friend" + i);
     marker.style.display = ally && together(ally,p) ? "" : "none";
+    marker.classList.toggle("bondDown",!!ally&&bondTarget(p,ally));
     if (ally) {
       marker.setAttribute("cx", X(ally.x));
       marker.setAttribute("cy", Y(ally.z));

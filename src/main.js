@@ -1,3 +1,4 @@
+import { HUMAN_PERKS, eligibleHumanPerks, revealedRoundPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
 import { rescueFeedback } from "./rescue-feedback.js";
@@ -36,7 +37,7 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
+import { addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
@@ -250,7 +251,7 @@ function localFear(dt){
   const conditions=suppress?null:fearConditions(game,me,{light:view.light});
   fearState=advanceFear(fearState,dt,conditions,{paused:suspended,suppress});
   const present=fearPresentation(fearState,view.reduceHaunt,!suspended&&!suppress);
-  const opacity=Math.round(present.opacity*100)/100;
+  const opacity=Math.round(present.opacity*fearShadeMultiplier(game?.players?.[me])*100)/100;
   if(opacity!==fearOpacity){fearOpacity=opacity;$("fearShade").style.opacity=String(opacity);}
   if(!present.caption&&!present.breath)return "";
   // Preserve priority for actual haunt/audio and imminent capture. Do not
@@ -286,7 +287,18 @@ musicInput.oninput=()=>{
   setMusic(Number(musicInput.value)/100);
   try {localStorage.setItem("0333-music-volume",musicInput.value);} catch {}
 };
+let soloHumanPerk="composure";
+function setHumanPerkIcon(button,id){
+ const name=HUMAN_PERKS[id]?.name||"เลือกเปิร์ก";
+ button.querySelector("use").setAttribute("href","#i-perk-"+id);button.title=name;button.setAttribute("aria-label","เลือกเปิร์กมนุษย์ · "+name);
+}
+function humanPicker(button,job,current,onPick){
+ const allowed=eligibleHumanPerks(jobs[job]);
+ choosePerkPopup(button,Object.entries(HUMAN_PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),current,onPick,"เลือกเปิร์กมนุษย์");
+}
+$("soloHumanPerk").onclick=()=>humanPicker($("soloHumanPerk"),$("soloJob").value,soloHumanPerk,id=>{soloHumanPerk=id;setHumanPerkIcon($("soloHumanPerk"),id);});
 function showAbilities() {
+  setHumanPerkIcon($("soloHumanPerk"),soloHumanPerk);
   for (const [id, info] of [["job", jobs[$("soloJob").value]], ["ghost", ghosts[$("soloGhost").value]]]) {
     $(id + "Power").textContent = info.skill + (info.passive?" · ติดตัว":" · รอ " + info.cooldown + " วิ");
     $(id + "Hint").textContent = info.detail;
@@ -317,6 +329,7 @@ function renderPractice(){
   $("practiceBotLabel").textContent=ghost?"คนบอท":"เพื่อนบอท";
   $("practiceCount").textContent=cfg.count+" คน";
   $("practiceLevel").textContent=practiceLevels[cfg.difficulty];
+  if(!ghost)setHumanPerkIcon($("practiceHumanPerk"),cfg.humanPerk);
   if(ghost){
     $("practicePerk").querySelector("use").setAttribute("href","#i-perk-"+cfg.perk);
     $("practicePerk").querySelector("span").textContent=PERKS[cfg.perk].name;
@@ -324,7 +337,7 @@ function renderPractice(){
   }
 }
 function openPractice(){
-  if(!practiceConfig)practiceConfig=practiceOptions({job:$("soloJob").value,ghostType:$("soloGhost").value,difficulty:$("difficulty").value});
+  if(!practiceConfig)practiceConfig=practiceOptions({job:$("soloJob").value,ghostType:$("soloGhost").value,difficulty:$("difficulty").value,humanPerk:soloHumanPerk});
   renderPractice();dialog("practice");
 }
 function changePractice(patch){practiceConfig=practiceOptions({...practiceConfig,...patch});renderPractice();}
@@ -333,6 +346,7 @@ $("openPractice").onclick=openPractice;
 for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.onclick=()=>{
  const side=button.dataset.practiceSide;if(side!==practiceConfig.side)changePractice({side,count:side==="ghost"?3:1});
 };
+$("practiceHumanPerk").onclick=()=>humanPicker($("practiceHumanPerk"),practiceConfig.job,practiceConfig.humanPerk,id=>changePractice({humanPerk:id}));
 $("practiceJob").onclick=()=>practiceChoice("practiceJob","อาชีพของคุณ",Object.entries(jobs).map(([key,j])=>({key,name:j.name,detail:j.skill+" · "+j.detail})),practiceConfig.job,key=>changePractice({job:key}));
 $("practiceGhost").onclick=()=>practiceChoice("practiceGhost","ชนิดผี",Object.entries(ghosts).map(([key,g])=>({key,name:g.name,detail:g.skill+" · "+g.detail})),practiceConfig.ghostType,key=>changePractice({ghostType:key}));
 $("practiceCount").onclick=()=>{
@@ -353,7 +367,7 @@ $("practiceSetup").onclick=()=>{if(game?.practice&&!lobby){practiceConfig=practi
 function startSolo() {
   unlock();
   begin(newGame([0], { difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
-    ghostType: $("soloGhost").value, ghostPerk:"random", investigation:true,archiveMode:false }), 0);
+    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks:{0:soloHumanPerk}, investigation:true,archiveMode:false }), 0);
 }
 
 
@@ -525,6 +539,12 @@ $("roster").onclick=e=>{
   if(e.target.closest(".seatPerk")&&perm.ghost&&room.ghostSlot===me){
     const allowed=roomPerks(room);choosePerkPopup(e.target.closest("button"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),room.ghostPerk,id=>{if(!lobby||game||room.ghostSlot!==me)return;if(lobby.host){if(chooseGhostPerk(room,me,id))broadcastRoom();}else lobby.send({type:"perk-choice",id});});return;
   }
+  if(e.target.closest(".seatPerk")&&!perm.ghost&&perm.slot===me){
+    humanPicker(e.target.closest("button"),room.careers[me],room.humanPerks?.[me]||"composure",id=>{
+      if(!lobby||game||room.ghostSlot===me)return;
+      if(lobby.host){if(chooseHumanPerk(room,me,id))broadcastRoom();}else lobby.send({type:"human-perk-choice",id});
+    });return;
+  }
   if(e.target.closest(".seatAction")){
     if(!lobby.host||!perm.action)return;
     if(perm.action==="add"){if(perm.ghost?addGhostBot(room,0):addBot(room,index))broadcastRoom();}
@@ -624,6 +644,7 @@ function openLobby(host, code) {
         if(!game&&msg.type==="seat-move"){handleSeatMove(slot,msg);return;}
         if(!game&&msg.type==="seat-reply"){handleSeatReply(slot,msg);return;}
         if(!game&&msg.type==="perk-choice"&&chooseGhostPerk(room,slot,msg.id))broadcastRoom();
+        if(!game&&msg.type==="human-perk-choice"&&chooseHumanPerk(room,slot,msg.id))broadcastRoom();
         if (!game && msg.type === "abilities") {
           chooseAbilities(room, slot, msg.job, msg.ghostType);
           broadcastRoom();
@@ -690,7 +711,7 @@ $("start").onclick = () => {
   clearTimeout(seatExpiryTimer);
   lobby.start();
   const type=resolveGhostType(room);
-  const world = newGame(room.slots, {...room,ghostType:type,ghostPerk:resolveGhostPerk(room,type),rescuePilot:true,archiveMode:false,investigation:true});
+  const world = newGame(room.slots, {...room,ghostType:type,ghostPerk:resolveGhostPerk(room,type),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -866,6 +887,20 @@ function end() {
   $("retry").hidden = !hosting() || game.result === "abandoned";
   $("retry").textContent = lobby ? "กลับล็อบบี้" : game.practice?"ฝึกอีกครั้ง":"เล่นอีกครั้ง";
   $("practiceSetup").hidden=!game.practice;
+  const reveal=game.roundPerks||revealedRoundPerks(game),list=$("roundPerks");
+  list.replaceChildren();list.hidden=!reveal;
+  if(reveal){
+    const add=(name,id,ghost=false)=>{
+      if(!id)return;
+      const item=document.createElement("div");item.className="perkResult"+(ghost?" ghostPerk":"");
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg"),use=document.createElementNS("http://www.w3.org/2000/svg","use");
+      svg.setAttribute("viewBox","0 0 24 24");use.setAttribute("href","#i-perk-"+id);svg.append(use);
+      const label=document.createElement("span");label.textContent=name+" · "+(ghost?PERKS[id]?.name:HUMAN_PERKS[id]?.name);
+      item.append(svg,label);list.append(item);
+    };
+    add("ผี",reveal.ghost,true);
+    for(const [id,perk] of Object.entries(reveal.survivors))add(reveal.names?.[id]||game.players?.[id]?.name||"คน "+(Number(id)+1),perk);
+  }
   if(game.practice){
     $("outcome").textContent="จบการฝึก · "+outcome;
     $("epilogue").textContent="";
@@ -1298,9 +1333,14 @@ function ghostHearingHUD(game){
   }
 }
 function refreshHUD() {
-  const alert=nearGhostSignal(game,actor(),nearWarningActive,!paused&&!playing()&&!finished&&!spectating());
-  $("nearGhost").hidden=!alert.active;nearWarningActive=alert.active;
-  if(alert.play)sound("nearGhost");
+  const alertEnabled=!paused&&!playing()&&!finished&&!spectating();
+  const alert=nearGhostSignal(game,actor(),nearWarningActive,alertEnabled);
+  const instinct=alertEnabled&&!hunting()&&actor()?.instinctTime>0;
+  const visible=alert.active||instinct;
+  $("nearGhost").hidden=!visible;
+  $("nearGhost").textContent=alert.active?"ผีอยู่ใกล้ๆ !!":"สัญชาตญาณ · ผีอยู่ใกล้";
+  if(visible&&!nearWarningActive)sound("nearGhost");
+  nearWarningActive=visible;
   const g = game.ghost;
   syncSpectator();
   if(!spectating())checkEvents();
@@ -1397,7 +1437,7 @@ function refreshHUD() {
     view.light=false;
     $("objective").textContent="ล้มอยู่ · "+Math.ceil(p.downed.remaining)+" วิ";
     $("goal").textContent="รอเพื่อนช่วย";
-    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(RESCUE_RULES.help,Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+RESCUE_RULES.help+" วิ":"เพื่อนต้องอยู่ใกล้ "+RESCUE_RULES.help+" วิ";
+    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"เพื่อนต้องอยู่ใกล้ "+RESCUE_RULES.help+" วิ";
     $("threat").textContent=recoveryVisible?"ยังไม่เสียหัวใจ · "+status:"ยังไม่เสียหัวใจ";
     $("injury").style.opacity=.25;
     $("use").classList.remove("ready");
@@ -1442,10 +1482,15 @@ function refreshHUD() {
   const label = touch ? "" : "[ E ]  ";
   if(action?.kind==="rescue"&&p.rescuing===action.slot){
     const help=game.players[action.slot]?.downed;
-    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(RESCUE_RULES.help,Math.floor(help.progress*10)/10).toFixed(1)+"/"+RESCUE_RULES.help+" วิ";
+    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(helpSeconds(p,RESCUE_RULES.help),Math.floor(help.progress*10)/10).toFixed(1)+"/"+helpSeconds(p,RESCUE_RULES.help).toFixed(1)+" วิ";
     else action.text="รอช่วยเพื่อน";
   }
   const wardReady = belt.usingWard(game, p, action);
+  if(p.repair&&action?.kind==="panel"){
+    $("use").classList.add("ready");$("use").textContent="ติดตั้ง";
+    $("prompt").textContent="ติดตั้งฟิวส์ · "+Math.ceil(p.repair.remaining*10)/10+" วิ";
+    return;
+  }
   const ready = wardReady || (action && action.kind !== "locked");
   $("use").classList.toggle("ready", !!ready);
   $("use").textContent = actionButtonLabel(game, action, wardReady);

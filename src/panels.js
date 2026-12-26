@@ -63,8 +63,8 @@ export function askToLeave(button, text, onLeave, heading="ออกจากเ
   $("stay").focus({preventScroll:true});
 }
 
-export function choosePerkPopup(button,items,current,onPick){
- const list=$("choiceList");present(button,"เลือกเปิร์กผี (ส่วนตัว)",false);button.setAttribute("aria-expanded","true");list.replaceChildren();
+export function choosePerkPopup(button,items,current,onPick,heading="เลือกเปิร์กผี (ส่วนตัว)"){
+ const list=$("choiceList");present(button,heading,false);button.setAttribute("aria-expanded","true");list.replaceChildren();
  const grid=document.createElement("div");grid.className="perkGrid";
  const detail=document.createElement("div");detail.className="perkDetail";detail.setAttribute("aria-live","polite");
  const confirm=document.createElement("button");confirm.type="button";confirm.className="perkConfirm";confirm.textContent="ยืนยัน";

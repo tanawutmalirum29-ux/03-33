@@ -5,7 +5,7 @@ import { newGame, step } from "../src/game.js";
 import { clear } from "../src/floor.js";
 
 test("training validates role, professions, ghost, difficulty, bot count and eligible perk",()=>{
- assert.deepEqual(practiceOptions({side:"other",job:"bad",ghostType:"bad",difficulty:"no",count:99,perk:"golden"}),{side:"human",job:"runner",ghostType:"warden",difficulty:"normal",count:3,perk:null});
+ assert.deepEqual(practiceOptions({side:"other",job:"bad",ghostType:"bad",difficulty:"no",count:99,perk:"golden"}),{side:"human",job:"runner",ghostType:"warden",difficulty:"normal",count:3,perk:null,humanPerk:"composure"});
  assert.equal(practiceOptions({side:"ghost",count:0,perk:"doom"}).count,1);
  assert(!practicePerks({side:"ghost",count:1}).includes("doom"));
  assert(!practicePerks({side:"ghost",ghostType:"doll",count:4}).includes("restless"));

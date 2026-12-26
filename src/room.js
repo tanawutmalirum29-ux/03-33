@@ -1,3 +1,4 @@
+import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
 import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
 import { displayName } from "./player-name.js";
 import { jobs, ghosts } from "./abilities.js";
@@ -56,11 +57,12 @@ function normalizeSeats(room){
 export function createRoom(difficulty = "normal", name = "") {
   return { slots:[0], humanSeats:[0,null,null,null], botSlots:[], ghostSlot:null, ghostEnabled:false, seatRequests:[], seatRequestSerial:0,
     rescuePilot:true, archiveMode:false, botMode:"free", botModePreference:"free", difficulty,
-    careers:{0:"runner"}, names:{0:displayName(name,0)}, ghostType:"warden", ghostRandom:false, ghostPerk:"lightborn" };
+    careers:{0:"runner"}, names:{0:displayName(name,0)}, ghostType:"warden", ghostRandom:false, ghostPerk:"lightborn", humanPerks:{0:"composure"} };
 }
 
 function clearSeat(room, slot) {
   delete room.careers[slot];
+  if(room.humanPerks)delete room.humanPerks[slot];
   if (room.names) delete room.names[slot];
 }
 function setGhost(room,slot,enabled){
@@ -105,9 +107,21 @@ const roomPerks=room=>eligiblePerks(room.ghostRandom?"random":room.ghostType,hum
 export {roomPerks};
 function normalizeRoomPerk(room){if(!roomPerks(room).includes(room.ghostPerk))room.ghostPerk="lightborn";}
 export function chooseGhostPerk(room,slot,id){if(slot!==room.ghostSlot||slot===null||!room.slots.includes(slot)||!roomPerks(room).includes(id))return false;room.ghostPerk=id;return true;}
+export function chooseHumanPerk(room,slot,id){
+  if(!realSlots(room).includes(slot)||seatIndex(room,slot)<0||slot===room.ghostSlot||
+      !eligibleHumanPerks(jobs[room.careers[slot]]).includes(id))return false;
+  room.humanPerks??={};room.humanPerks[slot]=id;return true;
+}
+export function resolveHumanPerks(room,random=Math.random){
+  const choices={};
+  for(const slot of humans(room))if(slot!==null)
+    choices[slot]=resolveHumanPerk(isBotSeat(room,slot)?"random":room.humanPerks?.[slot]||"composure",jobs[room.careers[slot]],random)||"composure";
+  return choices;
+}
 export function roomFor(room,slot){
-  const {ghostPerk,seatRequests=[],seatRequestSerial,...rest}=room;
-  return {...rest,seatRequests:seatRequests.filter(r=>r.from===slot||r.to===slot),...(slot===room.ghostSlot?{ghostPerk}:{})};
+  const {ghostPerk,humanPerks={},seatRequests=[],seatRequestSerial,...rest}=room;
+  const sameSide=Object.fromEntries(humans(room).filter(id=>id!==null&&!isBotSeat(room,id)).map(id=>[id,humanPerks[id]||"composure"]));
+  return {...rest,seatRequests:seatRequests.filter(r=>r.from===slot||r.to===slot),...(slot===room.ghostSlot?{ghostPerk}:humans(room).includes(slot)?{humanPerks:sameSide}:{})};
 }
 export function resolveGhostPerk(room,type,random=Math.random){return resolvePerk(room.ghostSlot===null?"random":room.ghostPerk,type,humanCount(room)>=2,random);}
 

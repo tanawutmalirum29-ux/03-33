@@ -1,3 +1,4 @@
+import { humanSpeedMultiplier, humanCooldownMultiplier } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
 import { fuseCount } from "./story.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
@@ -24,9 +25,9 @@ export const ghosts = {
     detail: "ล่องหน 6 วิ ไฟฉายและ รปภ. หยุดไม่ได้ เหลือเสียงฝีเท้าเบา ยันต์เล็งโดนเท่านั้น กดตีเปิดเผยตัว" },
 };
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
-export function boost(actor) {
+export function boost(actor,running=true) {
   const slow=actor.beamResisting||1;
-  return slow*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1);
+  return slow*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor,running);
 }
 export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
@@ -64,7 +65,7 @@ export function activate(game, actor) {
   const skill = skillOf(actor);
   if(skill.passive)return;
   if(actor===g&&g.type==="warden"&&!startDash(g))return;
-  actor.recharge = skillCooldown(actor,skill.cooldown);
+  actor.recharge = skillCooldown(actor,skill.cooldown)*humanCooldownMultiplier(actor);
   actor.power = skill.duration;
   if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;g.frozen=false; g.beamHold=0; g.beamRest=0; g.beamResisting=false; }
   if (actor.job === "blind") tap(game, actor);
