@@ -10,9 +10,9 @@ import {gameSoundCues,audioSnapshot} from "../src/audio.js";
 const idle={yaw:0,pitch:0,light:false,forward:0,right:0,run:false};
 const tick=.025;
 function world(ghostSlot=null){const g=newGame(ghostSlot===null?[0]:[0,1,2],{ghostSlot});Object.assign(g.ghost,{active:true,x:0,z:-4,floor:3,roamSeed:77});Object.assign(g.players[0],{x:0,z:-8,floor:3,light:false});return g;}
-test("same three metre sight for human and bot ghosts, no seeing through walls/floors",()=>{
+test("same 3.6 metre sight for human and bot ghosts, no seeing through walls/floors",()=>{
   for(const slot of [null,1]){const g=world(slot),p=g.players[0],ghost=g.ghost;
-    assert(!ghostCanSee(ghost,p,g));p.z=-6.9;assert(ghostCanSee(ghost,p,g));
+    assert(!ghostCanSee(ghost,p,g));p.z=-7.59;assert(ghostCanSee(ghost,p,g));p.z=-7.61;assert(!ghostCanSee(ghost,p,g));
     p.x=2.7;p.z=-4;assert(!ghostCanSee(ghost,p,g));p.x=0;p.floor=2;assert(!ghostCanSee(ghost,p,g));
   }
 });

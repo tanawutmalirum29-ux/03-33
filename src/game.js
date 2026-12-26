@@ -15,7 +15,7 @@ import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower } fr
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
-import { isCloaked, dashing, tickDash, cancelDash, redactCloakedGhost } from "./ghost-powers.js";
+import { isCloaked, dashProtected, dashing, tickDash, cancelDash, redactCloakedGhost } from "./ghost-powers.js";
 import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
@@ -27,7 +27,7 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightGhostDrain: 5, flashlightHold: 2, flashlightRest: 1.5, wardReach: 6, wardTime: 5,
+  flashlightReach: 14, flashlightGhostDrain: 5, flashlightHold: 1.2, flashlightRest: 2.2, flashlightBreakRest:.6, wardReach: 6, wardTime: 5,
   wake: 4, respawn: 5, shield: 8, windup: 0.65,
 };
 function spawn(slot) {
@@ -139,7 +139,7 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
 // One authoritative beam test for both immobilization and battery expense.
 export function beamHits(game, p) {
   const g=game.ghost;
-  if (!g.active || g.delay || g.stunRest || isCloaked(g) || !p.light || !usableLight(p) || p.eliminated ||
+  if (!g.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || !p.light || !usableLight(p) || p.eliminated ||
       p.downed || p.hidden || watching(p) || !together(p,g)) return false;
   const d=distance(p,g);
   if(d>RULES.flashlightReach||!sight(p,g,game))return false;
@@ -149,7 +149,7 @@ export function beamHits(game, p) {
 }
 
 export function canWard(p, g, game) {
-  if(!p||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||!sight(p,g,game))return false;
+  if(!p||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||dashProtected(g)||!sight(p,g,game))return false;
   const d=distance(p,g);
   if(d>RULES.wardReach||!Number.isFinite(p.yaw))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
@@ -199,9 +199,13 @@ function haunt(game, inputs, dt) {
   if(lit&&!g.beamRest){
     g.beamHold=(g.beamHold||0)+dt;
     if(g.beamHold>=RULES.flashlightHold){g.beamRest=RULES.flashlightRest;g.beamHold=0;}
-  }else if(!lit)g.beamHold=Math.max(0,(g.beamHold||0)-dt*2);
+  }else if(!lit){
+    // A hand-off or flicker must not repeatedly re-freeze an already stopped ghost.
+    if(g.frozen&&!g.stun&&!g.delay)g.beamRest=Math.max(g.beamRest,RULES.flashlightBreakRest);
+    g.beamHold=0;
+  }
   g.frozen=lit&&!g.beamRest;
-  g.beamResisting=lit&&g.beamRest ? Math.min(.65,.30+.12*Object.values(game.players).filter(p=>!p.eliminated).length) : 0;
+  g.beamResisting=lit&&g.beamRest ? Math.min(.8,.58+.045*Object.values(game.players).filter(p=>!p.eliminated).length) : 0;
   // Blackout has a single cooldown-limited escape; wards and guard stun remain absolute.
   if(canBreakLight(g)&&(skill||(!controlled&&g.beamHold>=.5)))activate(game,g);
   if (g.stun || g.frozen) g.power = 0;

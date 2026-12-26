@@ -1,5 +1,5 @@
 import { ECHO } from "./echo.js";
-import { isCloaked } from "./ghost-powers.js";
+import { isCloaked, dashProtected } from "./ghost-powers.js";
 import { attackRules, swinging } from "./ghost-combat.js";
 import { archiveRequired, archiveWatching } from "./archive.js";
 // Survivor bots are ordinary host-owned actors. They generate the same
@@ -358,8 +358,8 @@ export function survivorInput(game,slot,p,dt,rules) {
       const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
       input.skill=guardReady||medicReady;
       const danger=d<(g.motion>.18?profile.caution+.8:swinging(g)?attackRules(g).reach+.3:1.4);
-      if(wardCount(p)&&!p.shield&&!input.skill&&danger)input.ward=true;
-      if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest)){
+      if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!p.shield&&!input.skill&&danger)input.ward=true;
+      if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest||dashProtected(g))){
         const threat={x:g.x,z:g.z,floor:g.floor,moving:g.motion>.18};
         const at=fleeOrDodge(game,p,threat,null,profile.caution+.55);
         input.run=!!at;
@@ -440,7 +440,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     if(guardReady||medicReady||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
     // A charged aimed torch buys time, but drains quickly; still use cover.
     // Use the renewable guard stun / medic shield before spending a ward.
-    if(wardCount(p)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
+    if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&visibleThreat(game,p,profile)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
     const protectedNow=p.shield||guardReady||medicReady||input.ward;
     if(!protectedNow&&!brain.detour&&(d<danger||approach&&d<4.7)){
       if(!threat.moving&&!threat.swing&&approach&&at)brain.detour=stationaryDetour(game,p,threat,at);

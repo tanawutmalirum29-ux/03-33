@@ -87,3 +87,9 @@ test("dash cannot cross a locked bedroom door, CCTV shutter, or change floor on 
  const initial={x:j.x,z:j.z};tick(stair,.65,{skill:true,yaw:Math.PI});
  assert(j.dash?.phase==="impact");assert.equal(j.x,initial.x);assert.equal(j.z,initial.z);assert.equal(j.floor,3);
 });
+
+ test("Warden resists stun and beam only during travel, not windup or impact",()=>{
+  const game=fixture(),g=game.ghost,p=game.players[0];tick(game,.1,{skill:true});assert.equal(g.dash.phase,"windup");assert(stunGhost(game,5));assert(!g.dash);
+  g.stun=0;g.recharge=0;tick(game,.45,{skill:true});assert.equal(g.dash.phase,"travel");p.light=true;assert(!beamHits(game,p));assert(!stunGhost(game,5));assert(!guardCanStun(game,p));
+  const count=wardCount(p);tick(game,.025,{}, {yaw:0,light:true,ward:true});assert.equal(wardCount(p),count-1);assert.equal(g.stun,0);assert.equal(g.dash.phase,"travel");tick(game,.8);assert(!g.dash);assert(stunGhost(game,5));
+ });

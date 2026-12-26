@@ -1,4 +1,4 @@
-import { DASH, isCloaked, dashing, startDash, cancelDash } from "./ghost-powers.js";
+import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
 import { cancelAttack, swinging } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
 import { distance, sight } from "./floor.js";
@@ -15,7 +15,7 @@ export const jobs = {
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
-    detail: "เตรียม 0.35 วิ พุ่งล็อกทิศ 7 เมตร ชนกำแพงเสียจังหวะ 0.8 วิ ต้องกดตีแยก" },
+    detail: "เตรียม 0.35 วิ พุ่งล็อกทิศ 7 เมตร ต้านสตั้นระหว่างพุ่ง ชนเสียจังหวะ 0.8 วิ ต้องกดตีแยก" },
   doll: { name: "หุ่นพยาบาล", skill: "ฟื้นคืนสภาพ", cooldown: 0, duration: 0, passive:true,
     detail: "ติดตัว ระยะสตั้นลดลง 60% เช่น ยันต์ 5 วิ เหลือ 2 วิ" },
   blackout: { name: "เงาไฟดับ", skill: "หายในความมืด", cooldown: 25, duration: 6,
@@ -33,7 +33,7 @@ export function tickPower(actor, dt) {
 export const GUARD_STUN_RANGE = 6;
 export function guardCanStun(game, actor) {
   const g = game?.ghost;
-  if (!g?.active || g.delay || g.stunRest || isCloaked(g) || game.result || !actor || actor.job !== "guard" || actor.eliminated ||
+  if (!g?.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || game.result || !actor || actor.job !== "guard" || actor.eliminated ||
       actor.hidden || actor.camera != null || actor.recharge > 0 ||
       ![2,3].includes(actor.floor) || actor.floor !== g.floor) return false;
   const range=distance(actor,g);
@@ -45,7 +45,7 @@ export function guardCanStun(game, actor) {
 }
 export function stunGhost(game, seconds) {
   const g = game.ghost;
-  if(g.stunRest>0)return false;
+  if(g.stunRest>0||dashProtected(g))return false;
   // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
   g.stun = Math.max(g.stun || 0, seconds*(g.type==="doll"?.4:1));
   cancelDash(g);

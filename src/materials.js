@@ -288,7 +288,7 @@ export function surface(map, mode, uniforms) {
         if(ghostSight>.5){
           // The ghost can navigate nearby surfaces, but far scenery and even
           // emissive signs disappear into the same low-contrast dark fog.
-          float near=1.-smoothstep(4.,7.,actorDist);
+          float near=1.-smoothstep(4.8,8.4,actorDist);
           float shade=dot(result,vec3(.29,.57,.14));
           vec3 faded=vec3(.018,.022,.024);
           // Keep walls, steps and door frames legible without amplifying distant actors.
