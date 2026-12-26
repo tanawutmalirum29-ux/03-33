@@ -1,3 +1,5 @@
+import { tickHeartbeat } from "./heartbeat.js";
+import { tickBloodTrails,bloodMarksFor } from "./blood-trail.js";
 import { hunters,asHunter } from "./hunters.js";
 import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { tickQuestCompletions,questCompletionNotices } from "./quest-completion.js";
@@ -154,8 +156,13 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function projectState(game,slot){
-  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,...publicGame}=game;
+  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,bloodMarks:cachedBloodMarks,...publicGame}=game;
   if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
+  // Anonymous physical traces are visible only through the actual
+  // recipient's sight, even when the wounded owner is no longer visible.
+  const viewer=game.ghost.slot===slot&&slot!=null?game.ghost:game.players[slot];
+  const marks=bloodMarksFor(game,viewer);
+  if(marks.length)publicGame.bloodMarks=marks;
   if(game.ghost.slot===slot&&slot!=null&&privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
   if(game.partner){
     const other=game.partner;
@@ -163,7 +170,10 @@ function projectState(game,slot){
       {...publicGhost(other),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null,victim:null,routeTo:null,destination:null});
   }
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
-    const {impactCue,...rest}=p;
+    const {impactCue,heartbeat,heartbeatPhase,...rest}=p;
+    const own=id===String(slot);
+    if(!game.result&&Number.isFinite(heartbeat)&&Number.isFinite(heartbeatPhase)&&
+      (own||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===p.floor&&!p.hidden&&!p.eliminated&&sight(viewer,p,game)))Object.assign(rest,{heartbeat,heartbeatPhase});
     if(id!==String(slot)&&rest.work)rest.work={id:rest.work.id};
     return [id,id===String(slot)&&impactCue?{...rest,impactCue}:rest];
   }));
@@ -173,8 +183,14 @@ function projectState(game,slot){
   }
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
-  for (const [id, player] of Object.entries(game.players))
-    players[id] = player.eliminated ? { eliminated: true, lives: 0, ...(game.dorm&&player.escaped?{escaped:true}:{} ) } : player.hidden ? { hidden: true } : hunterVisible(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
+  for (const [id, player] of Object.entries(game.players)){
+    if(player.eliminated){players[id]={eliminated:true,lives:0,...(game.dorm&&player.escaped?{escaped:true}:{})};continue;}
+    if(player.hidden){players[id]={hidden:true};continue;}
+    if(!hunterVisible(game.ghost,player,game)){players[id]={obscured:true};continue;}
+    const view=publicHuman(player);
+    if(game.result){delete view.heartbeat;delete view.heartbeatPhase;}
+    players[id]=player.downed?{...view,downed:{remaining:player.downed.remaining}}:view;
+  }
   // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
   if(game.dorm){
     const {power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed}=game.dorm;
@@ -270,8 +286,6 @@ function injure(game,p){
  adrenalineImpact(p);animate(p,"injured");
 }
 
-const dormHunterHome=g=>g.secondary?{x:-8,z:9.8,floor:3}:{x:8,z:-9.8,floor:2};
-
 function haunt(game, inputs, dt) {
   const g = game.ghost;
   const controlled = g.slot !== null;if(!controlled)g.crouch=false;
@@ -324,7 +338,7 @@ function haunt(game, inputs, dt) {
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);finishHunterWipe(game,g);return;}
+  if (stopped) {cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
   // player's input intact so they can walk again without releasing it.
@@ -333,7 +347,6 @@ function haunt(game, inputs, dt) {
     if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickAttack(game,dt);
-    finishHunterWipe(game,g);
     return;
   }
   // Listen starts only when free of beam/stun/attack and locks locomotion
@@ -452,12 +465,6 @@ function haunt(game, inputs, dt) {
   }
 }
 
-function finishHunterWipe(game,g){
- if(!g.attack&&!g.delay&&(g.soloReturn||g.wipeReturn)){
-   delete g.soloReturn;delete g.wipeReturn;
-   Object.assign(g,{...(game.dorm?dormHunterHome(g):{x:0,z:-18.5}),routeTo:null,trail:null,search:null,roam:null});
- }
-}
 function applyHunterImpact(game,g,victim,dt,controlled){
     const [slot, target] = victim;
     // An actual shielded impact can trigger Adrenaline; Last Chance
@@ -482,19 +489,14 @@ function applyHunterImpact(game,g,victim,dt,controlled){
     }
     if (game.result === "lost" || game.seconds <= RULES.penalty + dt)game.lastCatch=at;
     game.seconds -= RULES.penalty;
-    // Every real hit wipes at the actual contact point and remains visible
-    // to others. Final elimination retains the old reset *destination*,
-    // but only after the same 2.8 seconds, not before the visible wipe.
-    const recovering=!finalHeart||!!target.downed;
+    // All impacts leave the hunter at the actual contact point. The
+    // 2.8s visible wipe is the entire mechanical recovery; never teleport
+    // either human-controlled or AI hunters when a survivor is hit or dies.
     g.rescueRecovery=true;
-    if(!recovering)g.wipeReturn=true;else delete g.wipeReturn;
     clearBeamCharge(game);
     Object.assign(g, { delay: HIT_RECOVERY_SECONDS, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     // Preserve the existing AI-only tactical pacing, counted from impact.
     if(!controlled&&(game.investigation||!finalHeart))g.huntRest=ghostProfile(g).recover;
-    // Solo already used a hunter reset after a life was lost. Keep that
-    // escape opportunity for the solo AI, but only after its visible wipe.
-    if(!controlled&&!teamHunt(game)&&!finalHeart)g.soloReturn=true;
     return;
 }
 
@@ -668,6 +670,8 @@ export function step(game, inputs, dt) {
   if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
   if(game.dorm)tickDorm(game,dt);
   else tickHaunts(game,elapsed);
+  if(!game.result)tickBloodTrails(game,elapsed);
+  tickHeartbeat(game,elapsed);
   for(const g of waiting){
     g.wakeRemaining=Math.max(0,g.wakeRemaining-dt);
     if(g.wakeRemaining<=1e-9){g.wakeRemaining=0;g.active=true;}

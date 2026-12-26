@@ -1,0 +1,28 @@
+✔ actual wounded movement paints a distance-limited fading 5m trail, healthy movement paints none (80.897939ms)
+✔ standing wounded actor refreshes one small pool; hiding/escape/death never generate new marks (18.462684ms)
+✔ downed crawl uses the host movement path, a stationary helper stays healthy and makes no blood (2.195347ms)
+✔ both hunter recipients receive only visible same-floor anonymous marks, not a hidden current owner (14.256799ms)
+✔ large jumps and floor changes never paint a connecting line; clock and state stay host local (0.89271ms)
+✔ heartbeat snapshots expose only self or same-floor visible teammate, hunter unseen actor stays obscured (3.093626ms)
+✔ V2 ten actual slots, eight survivors and two real hunters; short remains 4+1 (2.141988ms)
+✔ 8 actual connections incl two human hunters + 2 survivor bots with slots 8/9 (1.536742ms)
+✔ mode change is explicit and safe; high virtual IDs must be removed before legacy shrink (0.427002ms)
+✔ new real actor never inherits virtual bot identity, seat swaps remain consensual (0.50038ms)
+✔ V2 private frame codec allows slot 8/9 and validates complete work gestures (3.014538ms)
+✔ negotiated v3 lossless compact cues, per-recipient acknowledged baseline, isolated corruption recovery (8.413553ms)
+✔ legacy independent codec keeps logical mark fields; new baseline ID does not change v1 (2.307413ms)
+✔ nonquantized future marks retain exact JSON; malformed heart phase safely falls back (1.531665ms)
+✔ rooftop floor4 marks round-trip; malformed floor5 tuple is rejected even with valid checksum (3.956461ms)
+✔ heartbeat same-floor nearest active hunter only, distance and actual wall dampening, no direction (72.816883ms)
+✔ wall obstruction causes at least 65% threat dampening, phase is compact, no cues when far (0.956554ms)
+✔ double pulse phase and BPM increase monotonically (0.221297ms)
+✔ original WebAudio heartbeat follows host phase, faster/stronger near, stops on mute/menu and no stale replay (56.85313ms)
+✔ economy snapshots at 175ms retain both lub/dub beats via local phase clock (4.352888ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 339.315997

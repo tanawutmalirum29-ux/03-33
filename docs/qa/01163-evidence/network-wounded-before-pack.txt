@@ -1,0 +1,16 @@
+DYNAMIC_NETWORK {"seconds":120,"connections":10,"survivors":8,"realHunters":2,"payloadKbps":810.1112666666667,"modeledWireKbps":895.7142,"rawReference":48312736,"accepted":4563,"received":4561,"questPulses":68,"completedTasks":["tools","zone0","zone4"],"movedSurvivors":7,"woundedStress":true,"stripCues":false,"actualWounded":["3","5","4","7","6"],"maxWoundedWalking":5,"maxMarksPerRecipient":70,"maxHeartFieldsPerRecipient":7,"rawCueBytes":17590797,"attackIntents":6,"autoDash":false,"dashPrepared":false,"dashHit":false,"actualAttacks":6,"catches":6,"minInterval":100,"maxInterval":175,"peakSecondKbps":1479.856,"link":{"capKbps":900,"oneWayNominalMs":55,"jitterMs":25,"estimatedWireBytes":13435713,"hostPayloadBytes":12150281,"retransmissions":388,"hostRetransmissions":93,"deliveredHostPayloadBytes":12150281,"p50DeliveryMs":2894.61,"p95DeliveryMs":3092.67,"maxBufferedBytes":36294,"maxSerializationWaitMs":3131.39},"explicitFaults":[1,1,1]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: payload exceeds economic target
+    at file:///tmp/0333-heart-blood-network/scripts/check-dorm-v2-network.mjs:255:2 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

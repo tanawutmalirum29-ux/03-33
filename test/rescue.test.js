@@ -144,7 +144,7 @@ test("autonomous rescuer opens the closed room 303 leaf before helping; progress
  assert(!progressThrough);assert(opened);assert.equal(g.rescueStats.saved,1);assert.equal(p.lives,1);
 });
 
-test("all genuine hits wipe at the contact point, final elimination resets only after recovery",()=>{
+test("all genuine hits wipe at contact and final elimination never teleports the hunter",()=>{
  const g=fixture(),p=capture(g),h=g.ghost,at={x:h.x,z:h.z,floor:h.floor};
  assert(p.downed);assert.equal(h.rescueRecovery,true);close(h.delay,2.8);
  assert.equal(h.x,0);assert.equal(h.z,-8.5);
@@ -154,10 +154,10 @@ test("all genuine hits wipe at the contact point, final elimination resets only 
  assert.deepEqual({x:h.x,z:h.z,floor:h.floor},at);assert.equal(g.ghost.catches,1);
  assert(h.rescueRecovery);assert(!h.power);
  ticks(g,5);assert(!h.rescueRecovery);assert.equal(h.delay,0);
- // Standard capture still resets to the original spawn and delay.
+ // A standard final elimination also remains at the contact point.
  const old=fixture({rescuePilot:false});capture(old);
  assert.equal(old.ghost.z,-8.5);assert.equal(old.ghost.delay,2.8);assert(old.ghost.rescueRecovery);
- ticks(old,112);assert.equal(old.ghost.z,-18.5);assert.equal(old.ghost.delay,0);assert(!old.ghost.rescueRecovery);
+ ticks(old,112);assert.equal(old.ghost.z,-8.5);assert.equal(old.ghost.delay,0);assert(!old.ghost.rescueRecovery);
 });
 test("after recovery, a ghost can pressure the helper instead of capturing the downed person again",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];near(q,p);

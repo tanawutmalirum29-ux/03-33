@@ -112,7 +112,7 @@ test("a lethal nonterminal impact stays visible at contact through the 2.8s wipe
   }
   for(let i=0;i<111;i++){step(game,{[slot]:{...idle,attack:true,skill:true}},dt);assert.deepEqual({x:h.x,z:h.z,floor:h.floor},at);assert(h.attack);}
   step(game,{[slot]:{...idle}},dt);
-  assert(attackReady(h));assert.notDeepEqual({x:h.x,z:h.z,floor:h.floor},at,"existing home reset occurs only after wipe");
+  assert(attackReady(h));assert.deepEqual({x:h.x,z:h.z,floor:h.floor},at,"hunter never teleports at wipe completion");
   for(const {v,frame} of views){const observed=actorIn(frame(game,v,2900),slot);assert(!observed.attack);assert(!observed.rescueRecovery);}
  }
 });

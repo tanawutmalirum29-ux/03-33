@@ -29,7 +29,7 @@ test("everyone's actual wound, rescue down and nonterminal death use exact 2.8s 
    assert.equal(h.attack.outcome,"hit");assert.equal(h.attack.duration,HIT_RECOVERY_SECONDS);assert.equal(h.delay,HIT_RECOVERY_SECONDS);
    const {x,z}=h;
    if(outcome==="death"){
-     assert.equal(h.rescueRecovery,true);assert.equal(h.wipeReturn,true);
+     assert.equal(h.rescueRecovery,true);
      const projected=stateFor(g,1),seen=dual?projected.partner:projected.ghost;
      assert.equal(seen.x,x);assert.equal(seen.z,z);assert.equal(seen.rescueRecovery,true);assert.equal(seen.attack.duration,2.8);
    }
@@ -37,7 +37,7 @@ test("everyone's actual wound, rescue down and nonterminal death use exact 2.8s 
    for(let i=0;i<111;i++){tick(g,slot,{attack:true,skill:true,forward:1});assert.equal(h.x,x);assert.equal(h.z,z);assert.equal(h.catches,1);assert(!attackReady(h));assert.equal(h.recharge,0);}
    tick(g,slot,{attack:true,skill:true});
    assert(attackReady(h),type+" "+outcome);assert.equal(h.delay,0);assert.equal(h.attack,null);
-   if(outcome==="death"){assert.equal(h.x,dual?-8:0);assert.equal(h.z,dual?9.8:-18.5);assert(!h.rescueRecovery);assert(!h.wipeReturn);}
+   assert.equal(h.x,x);assert.equal(h.z,z);assert(!h.rescueRecovery);
    // A new ordinary swing is now legal; no buffered attack from recovery.
    tick(g,slot,{attack:true});assert.equal(h.attack?.phase,"windup");
  }
@@ -117,4 +117,21 @@ test("a legal ward after dash travel but before visible contact interrupts the p
  step(g,{[slot]:{...idle},0:{...idle,yaw:0,ward:true}},dt);
  assert(p.wardHit);assert(h.stun>0);assert.equal(h.catches,0);
  assert.equal(h.attack.outcome,"interrupted");assert.equal(h.attackSeq,1);
+});
+
+test("AI hunter never teleports after either a first wound or a nonterminal lethal hit",()=>{
+ for(const dormV2 of [false,true])for(const type of ["warden","doll","blackout"])for(const final of [false,true]){
+  const g=newGame(final?[0,1]:[0],{dormV2,ghostType:type,rescuePilot:false,difficulty:"normal"});
+  const h=g.ghost,p=g.players[0],x=dormV2?8:0,floor=dormV2?2:3;
+  Object.assign(h,{x,z:-8,floor,active:true,wakeRemaining:0,yaw:0});
+  Object.assign(p,{x,z:-7,floor,shield:0,lives:final?1:2,hits:final?1:0});
+  if(final)Object.assign(g.players[1],{x,z:8,floor:dormV2?3:2,v2:dormV2});
+  for(let i=0;i<100&&!h.catches;i++)step(g,{},dt);
+  assert.equal(h.catches,1,[dormV2,type,final]);
+  assert(!g.result,"other living survivor or first wound");
+  assert.equal(h.attack.duration,2.8);
+  const at={x:h.x,z:h.z,floor:h.floor};
+  for(let i=0;i<112;i++){step(g,{},dt);assert.deepEqual({x:h.x,z:h.z,floor:h.floor},at);}
+  assert(!h.attack);assert(!h.delay);
+ }
 });

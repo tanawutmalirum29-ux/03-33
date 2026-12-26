@@ -81,9 +81,11 @@ test("a bot reacts to real nearby danger with ward and career skill; cannot act 
   assert(p.power>0,"runner uses its real skill, not a speed override");
   assert.equal(p.lives,2);
   Object.assign(p,{eliminated:true,hits:2,lives:0,items:[],power:0,light:false});
-  const before=structuredClone(p);
+  const {heartbeat,heartbeatPhase,...before}=structuredClone(p);
+  assert(Number.isFinite(heartbeat),"nearby hunter previously produced a visual/audio cue");
   for(let n=0;n<20;n++)step(g,{1:{yaw:1,forward:1,right:1,use:true,skill:true}},.05);
-  assert.deepEqual(p,before);
+  assert.equal(p.heartbeat,undefined);assert.equal(p.heartbeatPhase,undefined);
+  assert.deepEqual(p,before,"dead bot cannot act; only ephemeral heartbeat is cleared");
 });
 
 test("a bot can recover an actual quest drop on the stairs and install its fuse",()=>{
