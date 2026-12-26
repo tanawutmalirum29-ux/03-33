@@ -1,3 +1,4 @@
+import { remainingListens, listening, startListen } from "./listen-perk.js";
 // Authoritative perk definitions shared by lobby, host simulation and HUD.
 export const PERKS=Object.freeze({
  lightborn:{name:"พลังจากแสง",detail:"ฟิวส์ครบ 2 จุด ลดเวลาสตั้น 20% (คูณกับสกิลติดตัว)"},
@@ -9,6 +10,9 @@ export const PERKS=Object.freeze({
  restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
  doom:{name:"เร่งอวสาน",detail:"เวลารอเพื่อนช่วยคนล้มลดจาก 12 เป็น 9 วิ"},
+ listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 3.6 วิ สแกนกิจกรรมจริงใน 12 ม. ชั้นเดียวกัน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
+ machine:{name:"คำสาปเครื่องจักร",detail:"ติดตั้งฟิวส์ช้าลง 25% ไม่ล็อกภารกิจ · มือช่างแก้ทางบางส่วน"},
+ fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนมืดลำพังในระยะ 9 ม. ผนังลดระยะ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type))&&(id!=="doom"||rescue));
 export function resolvePerk(id,type,rescue,random=Math.random){
@@ -16,9 +20,12 @@ export function resolvePerk(id,type,rescue,random=Math.random){
  return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";
 }
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
-export const perkReady=g=>g?.perk==="golden"&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge;
-export function activatePerk(g){
+export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!listening(g)&&
+ (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash);
+export const machineMultiplier=g=>g?.perk==="machine"?1.25:1;
+export function activatePerk(g,game){
  if(!perkReady(g))return false;
+ if(g.perk==="listen")return startListen(game);
  g.goldTime=5;g.perkRecharge=45;return true;
 }
 export function tickPerks(g,dt){
@@ -32,6 +39,6 @@ export const hearingMultiplier=g=>g?.perk==="hearing"?1.3:1;
 export const footstepMultiplier=g=>g?.perk==="silent"?.5:1;
 export const stunMultiplier=(g,fuses)=>(g.type==="doll"?.4:1)*(g.perk==="lightborn"&&fuses>=2?.8:1);
 export function publicGhost(g){
- const {perk,goldTime,perkRecharge,rageTime,rageRecharge,...visible}=g;
+ const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,...visible}=g;
  return {...visible,golden:goldProtected(g)};
 }

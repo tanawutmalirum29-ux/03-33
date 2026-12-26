@@ -1,5 +1,8 @@
+import { LIGHT_RESIST_SECONDS, LIGHT_BREAK_RESIST_SECONDS } from "./light-rules.js";
+import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
+import { tickFearAwareness } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, repairSeconds } from "./survivor-perks.js";
-import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
+import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge, machineMultiplier } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue } from "./rescue.js";
 import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
@@ -29,7 +32,7 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightGhostDrain: 5, flashlightHold: 1.2, flashlightRest: 2.2, flashlightBreakRest:.6, wardReach: 6, wardTime: 5,
+  flashlightReach: 14, flashlightGhostDrain: 5, flashlightHold: 1.2, flashlightRest: LIGHT_RESIST_SECONDS, flashlightBreakRest:LIGHT_BREAK_RESIST_SECONDS, wardReach: 6, wardTime: 5,
   wake: 4, respawn: 5, shield: 8, windup: 0.65,
 };
 function spawn(slot) {
@@ -209,10 +212,10 @@ function haunt(game, inputs, dt) {
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
-  if(perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p))))activatePerk(g);
+  if(g.perk==="golden"&&perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p))))activatePerk(g,game);
   const lit=!g.stun&&!g.delay&&Object.values(game.players).some(p=>beamHits(game,p));
   g.beamRest=Math.max(0,(g.beamRest||0)-dt);
-  if(g.stun||g.delay){g.beamHold=0;g.beamRest=0;}
+  if(g.stun||g.delay)g.beamHold=0;
   if(lit&&!g.beamRest){
     g.beamHold=(g.beamHold||0)+dt;
     if(g.beamHold>=RULES.flashlightHold){g.beamRest=RULES.flashlightRest;g.beamHold=0;}
@@ -223,13 +226,25 @@ function haunt(game, inputs, dt) {
   }
   g.frozen=lit&&!g.beamRest;
   if((previousStun>0&&!g.stun)||(previousFrozen&&!g.frozen&&!g.stun))triggerRevenge(g);
-  g.beamResisting=lit&&g.beamRest ? Math.min(.8,.58+.045*Object.values(game.players).filter(p=>!p.eliminated).length) : 0;
+  // Player ghosts and team bots retain the existing movement fraction.
+  // Solo AI still resists freezing for all eight seconds but approaches
+  // more cautiously in direct light to keep the established solo routes viable.
+  g.beamResisting=lit&&g.beamRest ? (g.slot===null&&!teamHunt(game)?.48:Math.min(.8,.58+.045*Object.values(game.players).filter(p=>!p.eliminated).length)) : 0;
   // Blackout has a single cooldown-limited escape; wards and guard stun remain absolute.
   if(canBreakLight(g)&&(skill||(!controlled&&g.beamHold>=.5)))activate(game,g);
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {cancelDash(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  // Listen starts only when free of beam/stun/attack and locks locomotion
+  // and actions. The player may still turn to interpret private echoes.
+  if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)))))activatePerk(g,game);
+  if(listening(g)){
+    if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
+    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    tickListen(game,dt);
+    return;
+  }
   if (input) {
     if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
@@ -244,7 +259,10 @@ function haunt(game, inputs, dt) {
   if(attackReady(g)){
     if(controlled){if(attack)beginAttack(g);}
     else {
-      const target=team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach);
+      // In a solo encounter the bot chooses to wait out a directly aimed
+      // beam instead of lunging into it. The human-controlled ghost and
+      // team AI can attack normally throughout the eight-second resistance.
+      const target=!(g.beamResisting&&!teamHunt(game))&&team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach);
       if(target){g.yaw=attackYaw(g,target[1]);beginAttack(g);}
     }
   }
@@ -322,8 +340,8 @@ export function step(game, inputs, dt) {
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
       delete player.repair;
-      if(previousCamera!=null&&player.camera==null)animate(player,"stopCamera");
-      if(previousHidden&&!player.hidden)animate(player,"leave");
+      if(previousCamera!=null&&player.camera!==previousCamera){recordListenActivity(game,player,"camera");if(player.camera==null)animate(player,"stopCamera");}
+      if(previousHidden&&!player.hidden){recordListenActivity(game,player,"leave");animate(player,"leave");}
       continue;
     }
     input.channel = false;
@@ -332,17 +350,20 @@ export function step(game, inputs, dt) {
     const sameLife = input.lightLife === lightEpoch(player);
     if (sameLife || input.lightLife == null && !input.light) player.lightAwaitOff = false;
     const torchAllowed = player.bot || (input.lightLife == null ? !player.lightAwaitOff : sameLife);
+    const oldLight=player.light;
     Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && usableLight(player) });
+    if(oldLight!==player.light)recordListenActivity(game,player,"light");
     if (input.skill) {
       input.skill = false;
       const oldPower=player.power;
       activate(game, player);
-      if(player.power>oldPower){animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner")emitNoise(game,player,"skill",{slot});}
+      if(player.power>oldPower){recordListenActivity(game,player,"skill");animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner")emitNoise(game,player,"skill",{slot});}
     }
     const { x, z } = player;
     move(game, player, input, dt);
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
+    if(player.motion>.12)recordListenActivity(game,player,"movement");
     if(game.rescuePilot)recordRescueMovement(player,travel);
     player.running = !!input.run && (x !== player.x || z !== player.z);
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
@@ -350,7 +371,7 @@ export function step(game, inputs, dt) {
       player.noiseWait=player.running?.29:.44;
     }
     if (input.drop) {
-      if(dropItem(game, player, input.drop)){animate(player,"drop");emitNoise(game,player,"drop",{slot});}
+      if(dropItem(game, player, input.drop)){recordListenActivity(game,player,"drop");animate(player,"drop");emitNoise(game,player,"drop",{slot});}
       input.drop = input.use = input.ward = false;
     }
     if (input.ward) {
@@ -358,13 +379,13 @@ export function step(game, inputs, dt) {
       input.ward = false;
       const hit=canWard(player,game.ghost,game);
       if(spendWard(player,requested)){
-        animate(player,"ward");
+        recordListenActivity(game,player,"ward");animate(player,"ward");
         player.wardSeq=(player.wardSeq||0)+1;
         player.wardHit=hit&&stunGhost(game,RULES.wardTime);
       }
     }
     let use=input.use;input.use=false;
-    if(game.humanPerksEnabled){
+    if(game.humanPerksEnabled||game.ghost.perk==="machine"){
       const panelAction=player.repair||use?actionAt(game,player):null;
       const ids=panelAction?.kind==="panel"?panelAction.items.map(item=>item.id).join(","):null;
       const stationary=Math.hypot(input.forward||0,input.right||0)<.12&&travel<.025;
@@ -372,7 +393,7 @@ export function step(game, inputs, dt) {
       if(player.repair){
         if(!ids||ids!==player.repair.ids||!stationary)delete player.repair;
         else{
-          player.repair.remaining=Math.max(0,player.repair.remaining-dt);
+          recordListenActivity(game,player,"repair");player.repair.remaining=Math.max(0,player.repair.remaining-dt);
           if(player.repair.remaining<=1e-9){delete player.repair;use=true;done=true;}
           else use=false;
         }
@@ -380,12 +401,13 @@ export function step(game, inputs, dt) {
       if(!done&&use===true&&ids){
         // The tap begins a real timed install, and never consumes an item
         // before the host checks the same location and inventory at completion.
-        if(stationary){const total=repairSeconds(player,2);player.repair={remaining:total,total,ids};animate(player,"panel");}
+        if(stationary){const total=repairSeconds(player,2*machineMultiplier(game.ghost));recordListenActivity(game,player,"repair");player.repair={remaining:total,total,ids};animate(player,"panel");}
         use=false;
       }
     }
     if (use) {
       const action=interact(game, player, use);
+      if(action&&action.kind!=="locked")recordListenActivity(game,player,action.kind);
       notifyDrawerHaunt(game,slot,action);
       notifyNoteHaunt(game,slot,action);
       const noise=actionNoise(action?.kind);
@@ -406,6 +428,7 @@ export function step(game, inputs, dt) {
     const hits=beamHits(game,p);
     drainLight(p, litSeconds*batteryMultiplier(p)*(hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):1));
   }
+  tickFearAwareness(game,dt);
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
   // A private warning gives no position and cannot disclose a cloaked ghost.

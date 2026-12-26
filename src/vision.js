@@ -1,3 +1,4 @@
+import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
 import {ghostCanSee} from "./hearing.js";
 import * as T from "three";
@@ -42,6 +43,8 @@ export function createVision(scene, camera, u) {
   wire.renderOrder = 2;
   group.add(wire);
   scene.add(group);
+  const scanRing=new T.Mesh(new T.RingGeometry(.97,1,64),new T.MeshBasicMaterial({color:0x8bcbe0,transparent:true,opacity:.43,depthTest:false,depthWrite:false,side:T.DoubleSide}));
+  scanRing.rotation.x=-Math.PI/2;scanRing.renderOrder=3;scanRing.visible=false;scene.add(scanRing);
 
   const cane = new T.Group();
   for (const [y,length,r,color] of [[0,0.75,0.011,0xd8d8d8],[0.4,0.11,0.019,0x4a4a4a],[-0.45,0.16,0.012,0x5d5d5d]]) {
@@ -51,7 +54,17 @@ export function createVision(scene, camera, u) {
     cane.add(part);
   }
   camera.add(cane);
-  const shadow = new T.MeshBasicMaterial({ color: 0x292929, transparent: true, opacity: 0.88, depthWrite: true });
+  const ghostColor=Symbol("visible ghost-perspective actor");
+  const actorMaterials=new WeakMap();
+  function originalColor(mat){
+    if(Array.isArray(mat))return mat.map(originalColor);
+    if(!mat?.uniforms?.actorVision)return mat;
+    if(!actorMaterials.has(mat)){
+      const copy=mat.clone();copy.uniforms={...mat.uniforms,actorVision:{value:1}};
+      actorMaterials.set(mat,copy);
+    }
+    return actorMaterials.get(mat);
+  }
   const ally = new T.MeshBasicMaterial({ color: 0xb2cbd2, transparent: true, opacity: 0.90, depthTest: false, depthWrite: false });
   const spectre = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.94, depthTest: false, depthWrite: false });
   // Blind perception is a soft, anonymous impression rather than a
@@ -101,8 +114,8 @@ export function createVision(scene, camera, u) {
     obj.traverse((part) => {
       if (!part.isMesh || part.userData.blindImpression) return;
       if (!original.has(part)) original.set(part, part.material);
-      part.material = material || original.get(part);
-      part.renderOrder = material ? 4 : 0;
+      part.material = material===ghostColor?originalColor(original.get(part)):material || original.get(part);
+      part.renderOrder = material&&material!==ghostColor ? 4 : 0;
     });
   }
   function impression(obj,ghost,shape,hazeStrength) {
@@ -124,7 +137,10 @@ export function createVision(scene, camera, u) {
   function update(self, voices=[], third=false) {
     const blind = self?.job === "blind";
     if(u.ghostSight)u.ghostSight.value=Number(!!self?.type&&!self?.job);
-    const pulse = blind && wave(self, self);
+    const scan=!blind&&self?.type?listenPulse(self):null;
+    const pulse = (blind && wave(self, self))||scan;
+    scanRing.visible=!!scan&&scan.radius>.1;
+    if(scanRing.visible){scanRing.position.set(scan.x,scan.floor===2?-3.74:.06,scan.z);scanRing.scale.setScalar(scan.radius);}
     group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
     wire.material.uniforms.viewerFloor.value=Number(self?.floor===2);
     for(let i=0;i<4;i++){
@@ -136,7 +152,7 @@ export function createVision(scene, camera, u) {
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
     cane.visible = blind && !third && !self.hidden && self.camera == null;
-    const strike = pulse ? Math.max(0,1 - (ECHO.duration - self.power) * 2.8) : 0;
+    const strike = blind&&pulse ? Math.max(0,1 - (ECHO.duration - self.power) * 2.8) : 0;
     cane.position.set(0.29,-0.29 - strike*0.09,-0.69);
     cane.rotation.set(1.11 - strike * 0.42,0.24,-0.57);
   }
@@ -148,7 +164,7 @@ export function createVision(scene, camera, u) {
     const blind = self.job === "blind";
     if(self===game.ghost){
       obj.visible=!ghost&&target!==self&&ghostCanSee(self,target,game);
-      appearance(obj,obj.visible?shadow:null);
+      appearance(obj,obj.visible?ghostColor:null);
       return true;
     }
     const voiceOutline=blind&&voiceEcho&&visible;
@@ -164,5 +180,5 @@ export function createVision(scene, camera, u) {
     else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;
   }
-  return { update, actor, appearance };
+  return { update, actor, appearance, ghostColor };
 }

@@ -17,13 +17,16 @@ function setup(type="warden",slot=1){
  return g;
 }
 function advance(game,n,input={}){for(let i=0;i<n;i++)step(game,{0:{...idle},1:{...idle,...input}},dt);}
-test("beam stops for at most 1.2 seconds then long resistance and movement under illumination",()=>{
+test("beam stops for at most 1.2 seconds then eight-second resistance and movement under illumination",()=>{
  for(const type of ["warden","doll","blackout"]){
   const game=setup(type),g=game.ghost,p=game.players[0],initial=lightCharge(activeLight(p));
   advance(game,40,{forward:1,yaw:Math.PI});assert(g.frozen);assert.equal(g.z,-9);
   advance(game,12,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0&&g.z>-9);
   assert(initial-lightCharge(activeLight(p))>6.4);
-  advance(game,62);assert(!g.frozen&&g.beamRest>0); // respite remains longer than a stun
+  assert.equal(RULES.flashlightRest,8);
+  assert(g.beamRest>7.8);
+  advance(game,62);assert(!g.frozen&&g.beamRest>6); // full stop's eight-second resistance
+
  }
 });
 test("Blackout can trigger its own cooldown to break a beam, but cannot escape a ward",()=>{
@@ -75,6 +78,19 @@ test("actual open of an empty drawer shares only that inspected tray, not the un
 
 test("interrupted light gives a short respite even when another beam appears",()=>{
  const game=setup(),g=game.ghost;advance(game,12);assert(g.frozen);
- step(game,{0:{...idle,light:false},1:{...idle,forward:1,yaw:Math.PI}},dt);assert(!g.frozen&&g.beamRest>=RULES.flashlightBreakRest-.001);
+ step(game,{0:{...idle,light:false},1:{...idle,forward:1,yaw:Math.PI}},dt);assert(!g.frozen&&g.beamRest>=RULES.flashlightBreakRest-.001);assert.equal(RULES.flashlightBreakRest,.6);
  advance(game,12,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0);
+});
+
+test("eight seconds lasts from end of full flashlight hold, even across a second beam",()=>{
+ const g=setup(),ghost=g.ghost;
+ for(let n=0;n<60&&(!ghost.beamRest||ghost.frozen);n++)advance(g,1);
+ assert(!ghost.frozen);assert.equal(ghost.beamRest,8);
+ advance(g,319);assert(!ghost.frozen&&ghost.beamRest>0);advance(g,2);assert(ghost.frozen);
+});
+test("a manually controlled ghost can still strike while resisting a currently aimed light",()=>{
+ const game=setup(),g=game.ghost,p=game.players[0];p.shield=0;p.z=-7.6;
+ for(let i=0;i<80&&!g.beamRest;i++)advance(game,1);
+ assert(!g.frozen&&g.beamRest>0);advance(game,1,{yaw:Math.PI,attack:true});
+ assert(g.attack?.phase==="windup");advance(game,25,{yaw:Math.PI});assert.equal(g.catches,1);
 });

@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, actorVision:{value:0}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
@@ -135,7 +135,7 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, shadowPass, glowGain, storm;
+      uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform float playerView; uniform vec3 playerEye, playerLook;
@@ -292,7 +292,12 @@ export function surface(map, mode, uniforms) {
           float shade=dot(result,vec3(.29,.57,.14));
           vec3 faded=vec3(.018,.022,.024);
           // Keep walls, steps and door frames legible without amplifying distant actors.
-          result=mix(faded,vec3(.095,.105,.11)+shade*vec3(1.15,1.20,1.25),near);
+          if(actorVision>.5){
+            // The visible actor retains its actual skin, face and clothes.
+            // A restrained directional fill makes dark detail legible.
+            float form=.66+.34*max(0.,dot(normalize(vec3(-.35,.82,.45)),norm));
+            result=max(result,tex*form*.90+vec3(.025));
+          }else result=mix(faded,vec3(.095,.105,.11)+shade*vec3(1.15,1.20,1.25),near);
         }
         gl_FragColor = vec4(result*exposure,1.);
       }`,

@@ -678,6 +678,7 @@ export function createAudioEngine({
       case "bell":grit(2900,.15,.4);ring(760,1.3,.21);ring(1117,.8,.09);break;
       case "cane":thump(680,.25,.87);grit(2800,.13,.35);ring(415,.2,.17);break;
       case "skill":grit(2500,.2,.27);ring(710,.3,.15);break;
+      case "fear":grit(680,.38,.38);grit(940,.52,.28);thump(90,.3,.25);break;
     }
   }
 

@@ -1,3 +1,5 @@
+import { LIGHT_BREAK_RESIST_SECONDS } from "./light-rules.js";
+import { cancelListen, listening } from "./listen-perk.js";
 import { humanSpeedMultiplier, humanCooldownMultiplier } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
@@ -48,25 +50,27 @@ export function guardCanStun(game, actor) {
 export function stunGhost(game, seconds) {
   const g = game.ghost;
   if(g.stunRest>0||dashProtected(g)||goldProtected(g))return false;
+  const beamRest=g.frozen?Math.max(g.beamRest||0,LIGHT_BREAK_RESIST_SECONDS):g.beamRest||0;
   // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
   g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game.installed||0));
   cancelDash(g);
+  cancelListen(g);
   cancelAttack(g);
-  Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest:0, beamResisting:false});
+  Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest, beamResisting:false});
   return true;
 }
 export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay && !g.stun && !g.recharge && g.frozen;
 export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
-  if (actor === g && (!g.active || g.delay || g.stun || dashing(g) || swinging(g) || (g.frozen&&!canBreakLight(g)))) return;
+  if (actor === g && (!g.active || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (g.frozen&&!canBreakLight(g)))) return;
   if (actor.job === "guard" && !guardCanStun(game,actor)) return;
   const skill = skillOf(actor);
   if(skill.passive)return;
   if(actor===g&&g.type==="warden"&&!startDash(g))return;
   actor.recharge = skillCooldown(actor,skill.cooldown)*humanCooldownMultiplier(actor);
   actor.power = skill.duration;
-  if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;g.frozen=false; g.beamHold=0; g.beamRest=0; g.beamResisting=false; }
+  if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;if(g.frozen)g.beamRest=Math.max(g.beamRest||0,LIGHT_BREAK_RESIST_SECONDS);g.frozen=false; g.beamHold=0; g.beamResisting=false; }
   if (actor.job === "blind") tap(game, actor);
   if (actor.job === "medic") {
     for (const p of Object.values(game.players))

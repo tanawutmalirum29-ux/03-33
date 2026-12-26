@@ -1,3 +1,4 @@
+import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
 import {isCloaked,goldenHint} from "./ghost-powers.js";
 import { archiveFrame, archiveWatching } from "./archive.js";
@@ -199,6 +200,7 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
+  const attackGuideVisual=createAttackGuide(scene);
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
   let aimWasOffset=false;
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
@@ -298,7 +300,7 @@ export function createScene(canvas) {
     u.shadowPass.value = -1;
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();
+    nameTags.hide();attackGuideVisual.hide();
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
@@ -450,7 +452,7 @@ export function createScene(canvas) {
       ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&together(self,g);
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
-    if(third&&hunting){ghost.visible=true;vision.appearance(ghost,null);masked=false;}
+    if(third&&hunting){ghost.visible=true;vision.appearance(ghost,vision.ghostColor);masked=false;}
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
@@ -472,6 +474,10 @@ export function createScene(canvas) {
       poseGhost(model,{...g,portrait:!g,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.37},dt,t);
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
+    }
+    if(game&&self&&!feed&&!spectating)attackGuideVisual.update(game,self,hunting,view.yaw+PI);
+    if(hunting&&g?.perk==="listen"&&g.listenTime>0&&!spectating&&!feed){
+      for(const [index,mark] of (g.listenMarks||[]).entries())if(mark.floor===self.floor)nameTags.showListenMark(index,mark);
     }
     const assisting=!hunting&&!spectating&&!feed&&self?rescueAction(game,self):null;
     for (let i=0;i<friends.length;i++) {
