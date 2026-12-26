@@ -2,6 +2,7 @@ import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
 import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
+import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman } from "./human-models.js";
@@ -76,6 +77,7 @@ export function createScene(canvas) {
   u.ghostSight = { value: 0 };
   u.menuKey = { value: new T.Vector4(0,0,0,0) };
   u.pulse = { value: new T.Vector4() };
+  u.playerView={value:0};u.playerEye={value:new T.Vector3()};u.playerLook={value:new T.Vector3(0,0,-1)};
   u.voicePulses={value:Array.from({length:4},()=>new T.Vector4())};u.voiceFloors={value:new T.Vector4()};
   u.hauntDimA={value:new T.Vector4()};u.hauntDimB={value:new T.Vector4()};
   const tex = surfaces();
@@ -189,6 +191,8 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
+  const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
+  let aimWasOffset=false;
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
   const spirit = makeClosetSpirit({ ...materials, porcelain: surface(tex.plaster, 4, u) });
   spirit.visible = false;
@@ -281,6 +285,7 @@ export function createScene(canvas) {
     u.time.value = t;
     u.storm.value=view.reduceHaunt?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
+    u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     nameTags.hide();
     if(mimic)mimic.visible=false;
@@ -342,7 +347,14 @@ export function createScene(canvas) {
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
-    vision.update(spectating ? null : self,echoes);
+    const lens3=self&&!spectating&&!feed&&!self.hidden&&view.perspective===3?thirdPersonCamera(game,self,view.yaw,view.pitch):null;
+    const third=!!lens3?.third;
+    if(third){
+      u.playerView.value=1;
+      u.playerEye.value.set(lens3.eye.x,lens3.eye.y,lens3.eye.z);
+      u.playerLook.value.set(lens3.direction.x,lens3.direction.y,lens3.direction.z);
+    }
+    vision.update(spectating ? null : self,echoes,third);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) && !dark(g,self) ? (spectating?.64:1) : 0;
@@ -363,6 +375,16 @@ export function createScene(canvas) {
       camera.position.set(lens.position.x,lens.position.y,lens.position.z);
       if(lens.distance>.025)camera.lookAt(lens.aim.x,lens.aim.y,lens.aim.z);
       else camera.rotation.set(0,view.yaw,0,"YXZ");
+    } else if (third) {
+      camera.position.set(lens3.position.x,lens3.position.y,lens3.position.z);
+      camera.lookAt(lens3.framing.x,lens3.framing.y,lens3.framing.z);
+      camera.updateMatrixWorld();
+      aimScreen.set(lens3.aim.x,lens3.aim.y,lens3.aim.z).project(camera);
+      if(dot){
+        dot.style.left=(50+50*aimScreen.x).toFixed(2)+"%";
+        dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";
+        aimWasOffset=true;
+      }
     } else if (self) {
       camera.position.set(self.x, height(self) + 1.57 + (view.reduceHaunt?0:0.029 * Math.sin(view.bob)), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
@@ -378,6 +400,7 @@ export function createScene(canvas) {
         "YXZ",
       );
     }
+    if(!third&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
     const threat = spectating ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
@@ -391,12 +414,13 @@ export function createScene(canvas) {
       ghost.visible=!!g?.active&&!g.delay&&together(self,g);
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
+    if(third&&hunting){ghost.visible=true;vision.appearance(ghost,null);masked=false;}
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
     }
     ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
-    ghost.rotation.set(0,g?.yaw ?? 2.02,0);
+    ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? 2.02),0);
     wardGlow.visible = !!g?.stun && !masked;
     if(ghost.visible) {
       detailLevel(model,self&&g?distance(self,g):0);
@@ -419,13 +443,15 @@ export function createScene(canvas) {
         obj.visible=!p.hidden&&together(self,p);
         vision.appearance(obj,null);
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
+      const ownThird=third&&!hunting&&i===me;
+      if(ownThird){obj.visible=true;vision.appearance(obj,null);shadow=false;}
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
-        obj.rotation.y = p.yaw + PI;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=p.light&&usableLight(p)&&!dark(g,p)&&!shadow;
+        obj.rotation.y = (ownThird?view.yaw:p.yaw) + PI;
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!dark(g,p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
-        poseHuman(obj,visualHuman(p,fear),dt,t);
+        poseHuman(obj,visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear),dt,t);
         const voice=speaking.has(i)&&i!==me;
         const named=!hunting&&!blind&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
         if(voice&&!named&&(echoSlots.has(i)||sight(self,p)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
@@ -479,7 +505,7 @@ export function createScene(canvas) {
       const sprites = [];
       const point = new T.Vector3();
       scene.traverseVisible((obj) => {
-        if (obj.isSprite && !(blind&&obj.userData.voiceCue) && obj.getWorldPosition(point).distanceTo(camera.position) > 5.5) {
+        if (obj.isSprite && !(blind&&obj.userData.voiceCue) && obj.getWorldPosition(point).distanceTo(third?u.playerEye.value:camera.position) > 5.5) {
           sprites.push(obj);
           obj.visible = false;
         }
@@ -509,6 +535,7 @@ export function createScene(canvas) {
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);
     vision.update(null);
+    u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     const take=(type,human)=>{
       const obj=human?makeHuman(materials,type):makeGhostModel(materials,type);

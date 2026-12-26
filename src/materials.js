@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
@@ -138,6 +138,7 @@ export function surface(map, mode, uniforms) {
       uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB;
       uniform vec4 voicePulses[4], voiceFloors;
+      uniform float playerView; uniform vec3 playerEye, playerLook;
       varying vec3 pos, norm, color, eye;
       varying float lower;
       varying vec2 vUv;
@@ -150,6 +151,8 @@ export function surface(map, mode, uniforms) {
         if(mode == 3.) uv = pos.xz/3.25;
         vec3 tex = texture2D(image,uv).rgb * color;
         float d = length(eye);
+        vec3 worldPos=pos-vec3(0.,lower*3.8,0.);
+        float actorDist=playerView>.5?distance(worldPos,playerEye):d;
         float haunted=hauntDimA.z+hauntDimB.z>.001?max(localDim(hauntDimA),localDim(hauntDimB)):0.;
         float wing = step(7.1,pos.x);
         float localX = pos.x - wing*14.2;
@@ -194,8 +197,18 @@ export function surface(map, mode, uniforms) {
         // Only ambient fixture light dips. Torch still reveals the real scene.
         lit *= 1.-.64*haunted;
         float cone = length(eye.xy/ max(-eye.z,.01));
+        vec3 lampVector=cameraPosition-worldPos;
+        float lampDist=d;
+        if(playerView>.5){
+          // The third-person camera is not a flashlight. Start at the
+          // player's eyes and aim along the same authoritative direction.
+          vec3 ray=worldPos-playerEye;
+          float axial=dot(ray,playerLook);
+          cone=axial>0.?length(ray-playerLook*axial)/axial:99.;
+          lampVector=-ray;lampDist=length(ray);
+        }
         float torch = lamp*(.14*(1.-smoothstep(.38,.79,cone))+.83*(1.-smoothstep(.275,.43,cone)));
-        lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(-pos+cameraPosition+vec3(0.,lower*3.8,0.)))))/(1.+.026*d*d);
+        lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(lampVector))))/(1.+.026*lampDist*lampDist);
         // Title-screen key and cool rim make the real Warden model readable
         // in the corridor, but never affect gameplay, CCTV or cutscenes.
         if(menuKey.w>0.){
@@ -257,7 +270,7 @@ export function surface(map, mode, uniforms) {
           float delta = pulse.z - distance(pos.xz, pulse.xy);
           float echo = pulse.w * smoothstep(-.45,.5, delta);
           float shade = dot(result,vec3(.29,.57,.14));
-          float near = 1.-smoothstep(2.6,5.5,d);
+          float near = 1.-smoothstep(2.6,5.5,actorDist);
           float band = pulse.w * (exp(-abs(delta)*1.8) + .62*exp(-abs(delta-2.1)*3.)
                        + .29*exp(-abs(delta-4.3)*4.));
           float voiceEcho=0., voiceBand=0.;
@@ -275,7 +288,7 @@ export function surface(map, mode, uniforms) {
         if(ghostSight>.5){
           // The ghost can navigate nearby surfaces, but far scenery and even
           // emissive signs disappear into the same low-contrast dark fog.
-          float near=1.-smoothstep(4.,7.,d);
+          float near=1.-smoothstep(4.,7.,actorDist);
           float shade=dot(result,vec3(.29,.57,.14));
           vec3 faded=vec3(.018,.022,.024);
           // Keep walls, steps and door frames legible without amplifying distant actors.

@@ -75,7 +75,24 @@ const belt = createBelt((item, held) => {
   if (held && item.type === "light") return toggle();
   return true;
 }, scenario.itemHints);
-const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
+const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], perspective:1, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
+try{view.perspective=localStorage.getItem("0333-perspective")==="3"?3:1;}catch{}
+const perspectiveButton=$("cameraMode");
+function syncPerspectiveButton(){
+  const mode=String(view.perspective);
+  if(perspectiveButton.dataset.mode!==mode){
+    perspectiveButton.dataset.mode=mode;perspectiveButton.querySelector("span").textContent=mode;
+    perspectiveButton.setAttribute("aria-label","มุมมองบุคคลที่ "+mode+" · สลับเป็น "+(mode==="1"?3:1));
+  }
+  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()));
+}
+function togglePerspective(){
+  if(!active()||spectating()||hiding()||monitoring())return;
+  view.perspective=view.perspective===1?3:1;
+  try{localStorage.setItem("0333-perspective",String(view.perspective));}catch{}
+  syncPerspectiveButton();
+}
+perspectiveButton.onclick=togglePerspective;
 let wasSpectator = false;
 const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
@@ -786,6 +803,7 @@ window.addEventListener("keydown", (e) => {
   if(teamUI.open){if(e.code==="Escape"||e.code==="KeyT")teamUI.close();return;}
   if(teamUI.calloutOpen&&e.code==="Escape"){teamUI.quickClose();return;}
   if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {teamUI.toggle();return;}
+  if(e.code==="KeyC"&&!e.repeat&&game&&!e.target?.closest?.("input,textarea,select")){togglePerspective();return;}
   if(e.code==="KeyV"&&!e.repeat&&lobby&&game&&!e.target?.closest?.("input,textarea,select")){toggleVoice();return;}
   if (playing()) {
     if (e.code === "Space") {
@@ -1011,6 +1029,7 @@ function refreshHUD() {
   const g = game.ghost;
   syncSpectator();
   if(!spectating())checkEvents();
+  syncPerspectiveButton();
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(game,spectating()?view.spectateSlot:me,view.yaw);
   $("carrierStatus").textContent="";
