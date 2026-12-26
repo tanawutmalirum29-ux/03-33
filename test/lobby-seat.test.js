@@ -31,13 +31,14 @@ test("ghost and host bot allow random; nobody else changes it; rules forced to o
  const g=newGame(r.slots,{...r,investigation:true});assert(g.rescuePilot&&!g.archiveMode);
 });
 test("kick host only, no kick own slot or bot, closes exactly selected peer and blocks late signal",()=>{
- const messages=[],removed=[];
+ const messages=[],removed=[],signals=[];
  const peer={slot:1,channel:{readyState:"open"}},other={slot:2,channel:{readyState:"open"}};
- const mock={host:true,inGame:false,closed:false,peers:new Map([["peer",peer],["other",other]]),kicked:new Set(),send:(m,s)=>messages.push([m,s]),remove:id=>{removed.push(id);mock.peers.delete(id);}};
+ const mock={host:true,inGame:false,closed:false,signalReady:true,relay:(id,type)=>signals.push([id,type]),peers:new Map([["peer",peer],["other",other]]),kicked:new Set(),send:(m,s)=>messages.push([m,s]),remove:id=>{removed.push(id);mock.peers.delete(id);}};
  const kick=Lobby.prototype.kick;
  assert(!kick.call(mock,0));assert(!kick.call(mock,4));
  mock.host=false;assert(!kick.call(mock,1));mock.host=true;
+ mock.signalReady=false;assert(!kick.call(mock,1));mock.signalReady=true;
  assert(kick.call(mock,1));assert.deepEqual(removed,["peer"]);assert(mock.peers.has("other"));
- assert(mock.kicked.has("peer"));assert.deepEqual(messages,[[{type:"kicked"},1]]);
+ assert(mock.kicked.has("peer"));assert.deepEqual(messages,[[{type:"kicked"},1]]);assert.deepEqual(signals,[["peer","kick"]]);
  mock.inGame=true;assert(!kick.call(mock,2));assert(kick.call(mock,2,true));
 });

@@ -46,6 +46,7 @@ import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
+import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
 import { ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
@@ -193,11 +194,30 @@ function dialog(section, canBack = true) {
   if (section === "paused") $("resume").focus({ preventScroll: true });
 
 }
+const lobbyStore=()=>{try{return sessionStorage;}catch{return null;}};
+function forgetLobby(){clearLobbySession(lobbyStore());}
+function rememberLobby(current=lobby){
+  if(!current||current.closed||current.inGame||game)return;
+  saveLobbySession(lobbyStore(),{...current.snapshot(),room,slot:current.host?0:me});
+}
+let inviteTarget=invitationCode(location.href);
+function configureInvite(code){
+  inviteTarget=code;
+  $("inviteInfo").hidden=!code;$("inviteInfo").textContent=code?"คำเชิญเข้าห้อง "+code+" · ตั้งชื่อแล้วกดเข้าห้อง":"";
+  $("host").hidden=!!code;$("joinDivider").hidden=!!code;$("code").hidden=!!code;
+  $("join").querySelector("button").textContent=code?"เข้าห้องจากลิงก์":"เข้าห้อง";
+  $("playerName").required=!!code;
+}
+function clearInvite(){
+  if(!inviteTarget)return;
+  inviteTarget=null;configureInvite(null);
+  try{const url=new URL(location.href);url.searchParams.delete("room");history.replaceState(null,"",url.href);}catch{}
+}
 function dismiss() {
   if (paused) resume();
   else if(!game&&box.dataset.section==="practice"){dialog("prepare");}
   else if (!game) {
-    lobby?.close();
+    lobby?.close();forgetLobby();
     lobby = null;
     syncVoiceUI();
     closePanel();
@@ -420,7 +440,7 @@ function resetRound() {
 }
 function home() {
   teamUI.close();
-  lobby?.close();
+  lobby?.close();forgetLobby();
   lobby = null;
   syncVoiceUI();
   resetRound();
@@ -441,36 +461,62 @@ function showFriends(error = "") {
   home();
   dialog("friends");
   $("playerName").value=preferredName;
+  configureInvite(inviteTarget);
   const offline = location.protocol === "file:";
   $("host").disabled = offline;
   $("join").querySelector("button").disabled = offline;
   $("error").textContent = offline ? "ชุดดาวน์โหลดใช้เล่นคนเดียว เปิดเกมผ่านเว็บเพื่อเล่นกับเพื่อน" : error;
 }
-$("multi").onclick = () => showFriends();
+$("multi").onclick = () => {clearInvite();showFriends();};
 $("host").onclick = () => {saveName($("playerName").value);openLobby(true,roomCode());};
 $("join").onsubmit = (e) => {
   e.preventDefault();
-  const code = $("code").value.trim().toUpperCase();
+  const code = inviteTarget||$("code").value.trim().toUpperCase();
   if (!/^[A-Z0-9]{6}$/.test(code)) {
     $("error").textContent = "ใช้รหัสห้อง 6 ตัว เฉพาะ A–Z และ 0–9";
     $("code").focus();
     $("error").scrollIntoView({block: "nearest"});
     return;
   }
+  if(inviteTarget&&!normalizeName($("playerName").value)){
+    $("error").textContent="ตั้งชื่อก่อนเข้าห้อง";$("playerName").focus();return;
+  }
   $("error").textContent = "";
   saveName($("playerName").value);
   openLobby(false, code);
 };
+$("playerName").addEventListener("keydown",e=>{
+  if(inviteTarget&&e.key==="Enter"){e.preventDefault();$("join").requestSubmit();}
+});
 let copyTimer;
-$("copy").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($("number").textContent);
-    $("copyResult").textContent = "คัดลอกแล้ว";
-  } catch {
-    $("copyResult").textContent = "คัดลอกไม่ได้ กรุณาส่งรหัสให้เพื่อนเอง";
-  }
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => ($("copyResult").textContent = ""), 2400);
+function inviteFeedback(text){
+  $("copyResult").textContent=text;
+  clearTimeout(copyTimer);copyTimer=setTimeout(()=>$("copyResult").textContent="",2400);
+}
+async function copyText(text){
+  if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text);return true;}catch{}}
+  const field=document.createElement("textarea");field.value=text;field.readOnly=true;
+  Object.assign(field.style,{position:"fixed",left:"-9999px",top:0});document.body.append(field);
+  field.focus();field.select();let ok=false;try{ok=document.execCommand("copy");}catch{}field.remove();return ok;
+}
+$("copy").onclick=async()=>{
+  const ok=await copyText($("number").textContent);
+  inviteFeedback(ok?"คัดลอกแล้ว":"คัดลอกไม่ได้ กรุณาส่งรหัสให้เพื่อนเอง");
+};
+function publicInvite(){return invitationURL($("number").textContent,location.href);}
+function manualInvite(url){
+  const field=$("inviteFallback");field.hidden=false;field.value=url;field.focus();field.select();
+  inviteFeedback("คัดลอกลิงก์จากช่องที่แสดง");
+}
+$("copyInvite").onclick=async()=>{
+  const url=publicInvite();if(!url)return;
+  const ok=await copyText(url);if(ok)inviteFeedback("คัดลอกลิงก์แล้ว");else manualInvite(url);
+};
+$("shareInvite").onclick=async()=>{
+  const url=publicInvite(),result=await shareInvitation(url,navigator,copyText);
+  if(result==="shared")inviteFeedback("แชร์ลิงก์แล้ว");
+  else if(result==="copied")inviteFeedback("คัดลอกลิงก์แล้ว");
+  else if(result==="manual")manualInvite(url);
 };
 $("leave").onclick = dismiss;
 
@@ -481,6 +527,7 @@ function showRoom(snapshot, slot) {
   const incoming=snapshot.seatRequests?.find(r=>r.to===slot);
   if(incoming&&($("seatSwap").hidden||$("seatSwap").dataset.request!==String(incoming.id)))hidePopup();
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
+  syncLobbyConnection();rememberLobby();
   syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
 }
@@ -493,8 +540,17 @@ $("rename").onsubmit=e=>{
   else lobby.send({type:"name",name});
   $("roomName").blur();
 };
+function syncLobbyConnection(){
+  if(!lobby||game)return;
+  if($("room").hidden){$("connecting").textContent=lobby.everReady?"กำลังเชื่อมต่อห้องเดิม…":"กำลังเชื่อมต่อ…";return;}
+  const pending=lobby.status!=="ready";
+  if(pending){
+    $("roomStatus").textContent="กำลังเชื่อมต่อห้องเดิม… รอได้ 5 นาที";$("roomStatus").title=$("roomStatus").textContent;
+  }
+  if(lobby.host&&!lobby.canStart())$("start").disabled=true;
+}
 function broadcastRoom() {
-  const guests = lobby.connected().map((peer) => peer.slot);
+  const guests = lobby.members();
   syncMembers(room, guests);
   for (const slot of guests) lobby.send({ type: "room", room:roomFor(room,slot), slot }, slot);
   showRoom(room, 0);
@@ -577,8 +633,8 @@ $("roster").onclick=e=>{
     if(perm.action==="add"){if(perm.ghost?addGhostBot(room,0):addBot(room,index))broadcastRoom();}
     else if(perm.action==="remove"){if(perm.ghost?removeGhostBot(room,0):removeBot(room,perm.slot))broadcastRoom();}
     else if(perm.action==="kick"){
-      const slot=perm.slot,name=displayName(room.names?.[slot],slot),peer=lobby.connected().find(p=>p.slot===slot);
-      askToLeave(e.target.closest("button"),"นำ "+name+" ออกจากห้องหรือไม่?",()=>{if(lobby?.host&&!game&&peer&&lobby.connected().includes(peer))lobby.kick(slot,true);},"เตะผู้เล่นออก?");
+      const slot=perm.slot,name=displayName(room.names?.[slot],slot),ownerLobby=lobby;
+      askToLeave(e.target.closest("button"),"นำ "+name+" ออกจากห้องหรือไม่?",()=>{if(lobby===ownerLobby&&lobby.host&&!game&&lobby.members().includes(slot)&&!lobby.kick(slot,true))seatFeedback("รอให้การเชื่อมต่อกลับมาก่อน");},"เตะผู้เล่นออก?");
     }
     return;
   }
@@ -629,19 +685,23 @@ function onVoiceChanged(state){
     notice(state==="denied"?"เปิดไมค์ไม่ได้ · อนุญาตไมโครโฟนในเบราว์เซอร์แล้วลองใหม่":state==="lost"?"ไมค์ถูกตัด · กดเปิดใหม่":"อุปกรณ์นี้ไม่รองรับไมค์ในห้อง");
 }
 syncVoiceUI();
-function openLobby(host, code) {
-  unlock();
+function openLobby(host, code, saved=null) {
+  if(!saved)unlock();
   if (!window.RTCPeerConnection) return showFriends("เบราว์เซอร์นี้ไม่รองรับ WebRTC");
   $("connecting").hidden = false;
   $("room").hidden = true;
   dialog("waiting");
   $("number").textContent = code;
-  $("copyResult").textContent = "";
+  $("copyResult").textContent = "";$("inviteFallback").hidden=true;
   clearTimeout(seatExpiryTimer);seatFeedback("");
-  room = createRoom($("soloLevel").value,preferredName);
+  room = saved?.room||createRoom($("soloLevel").value,preferredName);
+  me=host?0:(saved?.slot??0);
   $("roomName").value=preferredName;
   lobby = new Lobby(host, code, {
-    ready: broadcastRoom,
+    ready() {if(host){clearInvite();broadcastRoom();}},
+    connection(){if(!lobby||game)return;if(host&&room&&!$("room").hidden)broadcastRoom();else syncLobbyConnection();},
+    state:rememberLobby,
+    started:forgetLobby,
     voiceSession:setVoiceSession,
     voiceChanged:onVoiceChanged,
     join() {
@@ -665,7 +725,7 @@ function openLobby(host, code) {
         // Only a live peer may request its own controls; bot IDs never
         // become remote input, even if a malformed message names a bot.
         if (!lobby.connected().some(p=>p.slot===slot)) return;
-        if(!game)syncMembers(room,lobby.connected().map(p=>p.slot));
+        if(!game)syncMembers(room,lobby.members());
         if(!game&&msg.type==="name"){
           if(chooseName(room,slot,msg.name))broadcastRoom();
         }
@@ -708,7 +768,7 @@ function openLobby(host, code) {
         if(!game&&room)syncLobbySpeaking(view.speakers);
       }
       if(msg.type==="team-reply")teamReply(msg.result);
-      if (msg.type === "room") showRoom(msg.room, msg.slot);
+      if (msg.type === "room") {clearInvite();showRoom(msg.room, msg.slot);}
       if (!game&&msg.type==="seat-result"&&typeof msg.text==="string")seatFeedback(msg.text);
       if (msg.type === "begin") {
         lobby.start();
@@ -729,11 +789,12 @@ function openLobby(host, code) {
       }
       if ((msg.type === "frame" || msg.type === "result") && game) latest = msg.game;
     },
-  });
-  syncVoiceUI();
+  },saved||{});
+  if(saved?.room&&saved.slot!=null)showRoom(room,me);
+  rememberLobby();syncVoiceUI();
 }
 $("start").onclick = () => {
-  if (!lobby.host || game) return;
+  if (!lobby.host || game || !lobby.canStart()) return;
   const members = lobby.connected();
   syncMembers(room, members.map((p) => p.slot));
   if (!canStart(room)) return broadcastRoom();
@@ -1718,3 +1779,12 @@ function frame(now) {
   if (scene.render(now, game, me, view, shot()||localImpactFrame(now))) $("loading").hidden = true;
 }
 requestAnimationFrame(frame);
+
+// sessionStorage survives a mobile tab discard/reload but does not let an
+// invite link obtain another tab's private room identity.
+const savedLobby=loadLobbySession(lobbyStore());
+if(location.protocol!=="file:"&&savedLobby&&!inviteTarget){
+  clearInvite();openLobby(savedLobby.host,savedLobby.code,savedLobby);
+}else if(inviteTarget){
+  forgetLobby();showFriends();$("playerName").focus({preventScroll:true});
+}else forgetLobby();

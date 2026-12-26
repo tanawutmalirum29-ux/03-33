@@ -53,7 +53,7 @@
     .panel, #popupCard { touch-action: pan-y; overscroll-behavior: contain; }
     button, input { touch-action: manipulation; }
     input[type="range"] { touch-action: none; }
-    #code, #playerName, #roomName { font-size: 16px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+    #code, #playerName, #roomName, #inviteFallback { font-size: 16px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   </style>
   <script>
     (() => {
@@ -67,7 +67,7 @@
       document.addEventListener("touchmove", (event) => {
         // Preserve the scrollable game panels and form controls, but do not
         // let a one-finger drag pan the page when browser chrome reappears.
-        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #teamPanel, #code, #playerName, #roomName, input[type=range]")) cancel(event);
+        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #teamPanel, #code, #playerName, #roomName, #inviteFallback, input[type=range]")) cancel(event);
       }, options);
       document.addEventListener("wheel", (event) => {
         if (event.ctrlKey || event.metaKey) cancel(event);
@@ -75,7 +75,7 @@
       document.addEventListener("keydown", (event) => {
         if ((event.ctrlKey || event.metaKey) && ["+", "-", "=", "0", "Add", "Subtract"].includes(event.key)) cancel(event);
       }, options);
-      const editable = (event) => event.target?.closest?.("#code, #playerName, #roomName");
+      const editable = (event) => event.target?.closest?.("#code, #playerName, #roomName, #inviteFallback");
       for (const name of ["contextmenu", "selectstart", "dragstart"]) {
         document.addEventListener(name, (event) => {
           if (!editable(event)) cancel(event);
@@ -87,7 +87,7 @@
       // Some iOS WebKit builds may still initiate word selection from
       // a long press. Clear that native selection before it can linger.
       document.addEventListener("selectionchange", () => {
-        if (["code","playerName","roomName"].includes(document.activeElement?.id)) return;
+        if (["code","playerName","roomName","inviteFallback"].includes(document.activeElement?.id)) return;
         const selection = document.getSelection();
         if (selection && !selection.isCollapsed) selection.removeAllRanges();
       });
@@ -199,7 +199,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.45</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.46</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -381,10 +381,11 @@
   <section id="friends" hidden>
     <h2>เล่นกับเพื่อน</h2>
     <div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
-    <p>ส่งรหัสให้เพื่อนที่ไว้ใจได้ 1–4 คน เกมใช้ Cloudflare จับคู่ แล้วเชื่อมเครื่องโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
+    <p>ส่งรหัสหรือลิงก์เชิญให้เพื่อนที่ไว้ใจได้ 1–4 คน เกมใช้ Cloudflare จับคู่ แล้วเชื่อมเครื่องโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
+    <p id="inviteInfo" hidden></p>
     <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ตั้งชื่อของคุณ" autocomplete="nickname" maxlength="48"></label>
     <button class="primary" id="host">สร้างห้อง</button>
-    <div class="divider">หรือเข้าห้องด้วยรหัส</div>
+    <div class="divider" id="joinDivider">หรือเข้าห้องด้วยรหัส</div>
     <form id="join" novalidate><input aria-label="รหัสห้อง" id="code" placeholder="รหัส 6 ตัว" autocomplete="off" maxlength="6"><button>เข้าห้อง</button></form>
     <p id="error" role="alert"></p>
   </section>
@@ -399,6 +400,9 @@
           <button id="copy" aria-label="คัดลอกรหัสห้อง">
             <span id="number"></span><svg><use href="#i-copy"/></svg>
           </button>
+          <button type="button" id="copyInvite" aria-label="คัดลอกลิงก์เชิญ" title="คัดลอกลิงก์เชิญ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 005.7 0l4-4a4 4 0 00-5.7-5.7l-2.3 2.3M14 11a4 4 0 00-5.7 0l-4 4a4 4 0 005.7 5.7l2.3-2.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>ลิงก์</span></button>
+          <button type="button" id="shareInvite" aria-label="แชร์ลิงก์เชิญ" title="แชร์ไปยังแอปอื่น"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5l5-5 5 5M7 11H5v10h14V11h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>แชร์</span></button>
+          <input id="inviteFallback" aria-label="ลิงก์เชิญ" readonly hidden>
           <span id="copyResult" role="status"></span>
         </div>
         <small id="closedRoom" hidden>เล่นต่อกับกลุ่มเดิม</small>

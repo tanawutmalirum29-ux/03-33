@@ -1,160 +1,287 @@
 import { MAX_PLAYERS } from "./room.js";
 import { VoiceChat } from "./voice.js";
+import { LOBBY_GRACE_MS, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
 
-const guestSlots = Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 1);
+const guestSlots=Array.from({length:MAX_PLAYERS-1},(_,i)=>i+1);
+const HEARTBEAT_MS=10_000, ACK_MS=6_000, CONNECT_MS=20_000;
+const terminal={
+ missing:"ไม่พบห้องนี้ ตรวจรหัสอีกครั้ง",taken:"รหัสซ้ำ ลองสร้างห้องอีกครั้ง",
+ full:"ห้องเต็มแล้ว",ended:"โฮสต์ปิดห้องแล้ว",expired:"ห้องเดิมหมดเวลารอเชื่อมต่อ หรือถูกนำออกจากห้อง",
+ kicked:"โฮสต์นำคุณออกจากห้อง",invalid:"การเชื่อมต่อห้องไม่ถูกต้อง",
+ superseded:"ห้องนี้กำลังใช้งานในอีกหน้าต่าง",left:"ออกจากห้องแล้ว"
+};
+const closeSocket=(socket,reason)=>{try{socket?.close(1000,reason);}catch{}};
 
-// Cloudflare only helps these browsers discover each other in the lobby.
-// Once the host starts, every message goes over a browser-to-browser channel.
-export function roomCode() {
-  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => letters[n % letters.length]).join("");
+// Cloudflare only helps browsers discover each other in the lobby.
+// Live game traffic remains over the existing browser-to-browser channel.
+export function roomCode(){
+ const letters="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>letters[n%letters.length]).join("");
 }
-
 export class Lobby {
-  constructor(host, code, events) {
-    this.host = host;
-    this.events = events;
-    this.peers = new Map();
-    this.kicked = new Set();
-    this.inGame = false;
-    this.closed = false;
-    this.voice = new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
-    const url = new URL("/signal/" + code, location.href);
-    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    if (host) url.searchParams.set("host", "1");
-    this.socket = new WebSocket(url);
-    this.timer = setTimeout(() => this.error("เชื่อมต่อห้องไม่ได้ ลองเปลี่ยนเครือข่าย"), 20000);
-    this.socket.onmessage = ({ data }) =>
-      this.signal(JSON.parse(data)).catch(() => this.error("จับคู่ไม่สำเร็จ ลองเข้าห้องอีกครั้ง"));
-    this.socket.onclose = ({ reason }) => {
-      if (this.closed || this.inGame || (!host && this.connected().length)) return;
-      this.error(
-        {
-          missing: "ไม่พบห้องนี้ ตรวจรหัสอีกครั้ง",
-          taken: "รหัสซ้ำ ลองสร้างห้องอีกครั้ง",
-          full: "ห้องเต็มแล้ว",
-          ended: "โฮสต์ปิดห้องแล้ว",
-        }[reason] || "ติดต่อห้องไม่ได้ กรุณาลองใหม่",
-      );
-    };
+ constructor(host,code,events,resume={}){
+  this.host=host;this.code=code;this.events=events;this.token=resume.token||lobbyToken();
+  this.peers=new Map();this.kicked=new Set();this.earlyIce=new Map();
+  this.inGame=false;this.closed=false;this.hostAway=false;this.everReady=!!resume.confirmed;this.signalReady=false;
+  this.startedAt=Date.now();this.retryDelay=500;this.status="connecting";this.signalChain=Promise.resolve();
+  if(host)for(const row of sanitizePeerSeats(resume.peers))this.reserve(row.id,row.slot);
+  this.voice=new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
+  this.wake=()=>{if(!document.hidden)this.foreground();};
+  this.save=()=>this.events.state?.(this);
+  this.visibility=()=>{this.save();this.wake();};
+  document.addEventListener("visibilitychange",this.visibility);
+  window.addEventListener("pagehide",this.save);window.addEventListener("pageshow",this.wake);window.addEventListener("focus",this.wake);
+  window.addEventListener("online",this.wake);
+  this.openSocket();
+  this.heartbeat=setInterval(()=>this.foreground(),HEARTBEAT_MS);
+ }
+ snapshot(){
+  return {code:this.code,host:this.host,token:this.token,confirmed:this.everReady,
+    peers:this.host?[...this.peers].map(([id,p])=>({id,slot:p.slot})):[]};
+ }
+ error(text){if(!this.closed)this.events.error(text);}
+ updateStatus(){
+  const old=this.status;
+  if(this.inGame)this.status="ready";
+  else if(!this.signalReady)this.status=this.everReady?"reconnecting":"connecting";
+  else if(this.host)this.status=this.canStart()?"ready":"reconnecting";
+  else this.status=this.connected().length&&!this.hostAway?"ready":this.everReady?"reconnecting":"connecting";
+  this.save();
+  if(old!==this.status)this.events.connection?.(this.status);
+ }
+ canStart(){return this.inGame||this.signalReady&&this.connected().length===this.peers.size&&![...this.peers.values()].some(p=>p.signalAway);}
+ // Seats are reserved independently of a temporarily lost data channel.
+ members(){return this.host?[...this.peers.values()].map(p=>p.slot):[];}
+ reserve(id,slot){
+  if(this.peers.has(id))return this.peers.get(id);
+  const next=this.host?(slot??guestSlots.find(n=>![...this.peers.values()].some(p=>p.slot===n))):0;
+  if(next===undefined)return null;
+  const peer={slot:next,pc:null,channel:null,pending:[],attempt:null,signalAway:true};
+  this.peers.set(id,peer);return peer;
+ }
+ openSocket(){
+  if(this.closed||this.inGame)return;
+  clearTimeout(this.reconnectTimer);clearTimeout(this.probeTimer);
+  const previous=this.socket;
+  this.signalReady=false;this.socket=null;this.lastAck=0;this.socketStarted=Date.now();
+  if(previous){previous.onmessage=previous.onclose=previous.onerror=null;closeSocket(previous,"retry");}
+  const url=new URL("/signal/"+this.code,location.href);
+  url.protocol=location.protocol==="https:"?"wss:":"ws:";
+  if(this.host)url.searchParams.set("host","1");
+  url.searchParams.set("token",this.token);
+  if(this.everReady)url.searchParams.set("resume","1");
+  let socket;try{socket=new WebSocket(url);}catch{this.scheduleReconnect();return;}
+  this.socket=socket;this.updateStatus();
+  socket.onmessage=({data})=>{
+   if(this.socket!==socket||this.closed||this.inGame)return;
+   let msg;try{msg=JSON.parse(data);}catch{return;}
+   this.lastAck=Date.now();clearTimeout(this.probeTimer);
+   // Keep ICE/offer operations in order despite async WebRTC methods.
+   this.signalChain=this.signalChain.then(()=>this.socket===socket&&this.signal(msg)).catch(()=>{
+    if(this.socket===socket&&!this.closed&&!this.inGame)this.scheduleReconnect();
+   });
+  };
+  socket.onclose=({reason})=>{
+   if(this.socket!==socket||this.closed||this.inGame)return;
+   this.signalReady=false;this.updateStatus();
+   if(reason==="started"&&this.connected().length){
+    if(this.startNotice)return;
+    // Reliable data channel delivers begin immediately after host closes
+    // signaling. Do not attempt to recreate the now-closed room.
+    clearTimeout(this.reconnectTimer);this.startNotice=setTimeout(()=>{if(!this.inGame)this.error("โฮสต์เริ่มเกมแล้ว แต่การเชื่อมต่อขาดหาย");},CONNECT_MS);
+    return;
+   }
+   if(Object.hasOwn(terminal,reason)){this.error(terminal[reason]);return;}
+   this.scheduleReconnect();
+  };
+  socket.onerror=()=>{if(this.socket===socket&&!this.closed&&!this.inGame)this.scheduleReconnect();};
+  this.probeTimer=setTimeout(()=>{if(this.socket===socket&&!this.signalReady&&!document.hidden)this.scheduleReconnect();},CONNECT_MS);
+ }
+ scheduleReconnect(){
+  if(this.closed||this.inGame||this.startNotice)return;
+  if(!this.reconnectSince)this.reconnectSince=Date.now();
+  if(Date.now()-this.reconnectSince>LOBBY_GRACE_MS){
+   this.error("กลับเข้าห้องไม่สำเร็จภายใน 5 นาที กรุณาเข้าห้องใหม่");return;
   }
-
-  error(text) {
-    if (!this.closed) this.events.error(text);
+  this.signalReady=false;this.updateStatus();
+  clearTimeout(this.reconnectTimer);
+  this.reconnectTimer=setTimeout(()=>this.openSocket(),this.retryDelay);
+  this.retryDelay=Math.min(5000,this.retryDelay*2);
+ }
+ foreground(){
+  if(this.closed||this.inGame||this.startNotice||document.hidden)return;
+  this.save();
+  if(!this.socket||this.socket.readyState>=WebSocket.CLOSING){this.openSocket();return;}
+  if(this.socket.readyState===WebSocket.CONNECTING){
+   if(Date.now()-this.socketStarted>CONNECT_MS)this.openSocket();return;
   }
-
-  relay(to, type, data) {
-    if (this.socket.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ to, type, data }));
+  if(this.probeTimer)clearTimeout(this.probeTimer);
+  this.relay(null,"ping");
+  const socket=this.socket,at=Date.now();
+  this.probeTimer=setTimeout(()=>{
+   if(this.socket===socket&&!document.hidden&&this.lastAck<at)this.openSocket();
+  },ACK_MS);
+  // A peer can lose RTC while the signaling socket is still healthy.
+  for(const [id,p] of this.peers)if(p.pc?.connectionState==="failed"||p.channel?.readyState==="closed"||(!p.pc&&this.signalReady))this.requestRecovery(id);
+ }
+ relay(to,type,data,attempt){
+  if(this.socket?.readyState!==WebSocket.OPEN)return false;
+  try{this.socket.send(JSON.stringify({to,type,data,...(attempt?{attempt}:{})}));return true;}catch{return false;}
+ }
+ disposePeer(peer){
+  clearTimeout(peer.disconnectTimer);
+  const pc=peer.pc,channel=peer.channel;
+  peer.pc=peer.channel=null;peer.pending=[];peer.attempt=null;
+  if(channel){channel.onclose=channel.onopen=channel.onmessage=null;try{channel.close();}catch{}}
+  if(pc){pc.onconnectionstatechange=pc.onicecandidate=pc.ontrack=pc.ondatachannel=null;try{pc.close();}catch{}}
+  this.voice.remove(peer.slot);
+ }
+ requestRecovery(id){
+  const p=this.peers.get(id);
+  if(this.closed||this.inGame||!p||this.kicked.has(id)||this.host&&p.signalAway||!this.host&&this.hostAway)return;
+  if(Date.now()-(p.lastRecovery||0)<1500)return;
+  p.lastRecovery=Date.now();
+  this.relay(id,"reconnect");
+ }
+ peerLost(id,pc){
+  const p=this.peers.get(id);if(!p||p.pc!==pc)return;
+  if(this.inGame)return this.remove(id);
+  this.disposePeer(p);this.updateStatus();this.requestRecovery(id);
+ }
+ connect(id,attempt){
+  const peer=this.reserve(id);if(!peer)return null;
+  if(peer.pc)this.disposePeer(peer);
+  const local=["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+  const pc=new RTCPeerConnection({iceServers:local?[]:[{urls:"stun:stun.cloudflare.com:3478"}]});
+  peer.pc=pc;peer.attempt=attempt;peer.pending=this.earlyIce.get(id+":"+attempt)||[];
+  this.earlyIce.delete(id+":"+attempt);
+  this.voice.offer(pc,peer.slot);
+  pc.ontrack=event=>{if(peer.pc===pc)this.voice.remote(peer.slot,event.track);};
+  pc.onicecandidate=({candidate})=>{if(candidate&&peer.pc===pc)this.relay(id,"ice",candidate,attempt);};
+  pc.onconnectionstatechange=()=>{
+   if(peer.pc!==pc)return;
+   clearTimeout(peer.disconnectTimer);
+   if(pc.connectionState==="failed")return this.peerLost(id,pc);
+   if(pc.connectionState==="disconnected")peer.disconnectTimer=setTimeout(()=>{
+    if(peer.pc===pc&&pc.connectionState==="disconnected")this.peerLost(id,pc);
+   },8000);
+  };
+  const attach=channel=>{
+   if(peer.pc!==pc){try{channel.close();}catch{}return;}
+   peer.channel=channel;
+   channel.onopen=()=>{if(peer.pc!==pc)return;this.updateStatus();this.events.join(peer.slot);};
+   channel.onmessage=event=>{
+    if(!this.closed&&peer.pc===pc)try{this.events.message(peer.slot,JSON.parse(event.data));}catch{}
+   };
+   channel.onclose=()=>this.peerLost(id,pc);
+  };
+  if(this.host)attach(pc.createDataChannel("dorm"));
+  else pc.ondatachannel=e=>attach(e.channel);
+  return peer;
+ }
+ async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason}){
+  if(this.inGame||this.closed||this.kicked.has(from))return;
+  if(type==="terminal"){
+   if(reason==="started"&&this.connected().length){
+    this.signalReady=false;this.updateStatus();this.startNotice=setTimeout(()=>{if(!this.inGame)this.error("โฮสต์เริ่มเกมแล้ว แต่การเชื่อมต่อขาดหาย");},CONNECT_MS);return;
+   }
+   return this.error(terminal[reason]||"ห้องถูกปิดแล้ว");
   }
-
-  connect(id) {
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-    const pc = new RTCPeerConnection({
-      iceServers: local ? [] : [{ urls: "stun:stun.cloudflare.com:3478" }],
-    });
-    const peer = { pc, pending: [], slot: 0 };
-    if (this.host) {
-      peer.slot = guestSlots.find((n) => ![...this.peers.values()].some((p) => p.slot === n));
-    }
-    this.peers.set(id, peer);
-    this.voice.offer(pc,peer.slot);
-    pc.ontrack=event=>this.voice.remote(peer.slot,event.track);
-    pc.onicecandidate = ({ candidate }) => {
-      if (candidate) this.relay(id, "ice", candidate);
-    };
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "failed") this.remove(id);
-    };
-    const attach = (channel) => {
-      peer.channel = channel;
-      channel.onopen = () => {
-        if (!this.host) clearTimeout(this.timer);
-        this.events.join(peer.slot);
-      };
-      channel.onmessage = (event) => {
-        if (!this.closed) this.events.message(peer.slot, JSON.parse(event.data));
-      };
-      channel.onclose = () => this.remove(id);
-    };
-    if (this.host) attach(pc.createDataChannel("dorm"));
-    else pc.ondatachannel = (e) => attach(e.channel);
-    return peer;
+  if(type==="ready"){
+   this.everReady=true;this.signalReady=true;this.retryDelay=500;this.reconnectSince=0;
+   if(this.host&&Array.isArray(members)){
+    const live=members.filter(validPeerId);
+    for(const id of [...this.peers.keys()])if(!live.includes(id))this.remove(id,false);
+    for(const id of live){const p=this.reserve(id);if(p)p.signalAway=Array.isArray(online)?!online.includes(id):true;}
+   }else if(!this.host)this.hostAway=hostOnline===false;
+   this.updateStatus();
+   if(this.host)this.events.ready();
+   // If an earlier handshake was interrupted, rebuild its data channel.
+   return;
   }
-
-  async signal({ type, from, data }) {
-    if (this.inGame || this.closed || this.kicked.has(from)) return;
-    if (type === "ready") {
-      if (this.host) {
-        clearTimeout(this.timer);
-        this.events.ready();
-      }
-      return;
-    }
-    if (type === "leave") return this.remove(from);
-    const peer = this.peers.get(from) || this.connect(from);
-    const { pc, pending } = peer;
-    if (type === "join") {
-      await pc.setLocalDescription(await pc.createOffer());
-      this.relay(from, "offer", pc.localDescription);
-    } else if (type === "ice") {
-      if (pc.remoteDescription) await pc.addIceCandidate(data);
-      else pending.push(data);
-    } else if (type === "offer" || type === "answer") {
-      await pc.setRemoteDescription(data);
-      for (const ice of pending.splice(0)) await pc.addIceCandidate(ice);
-      if (type === "offer") {
-        this.voice.answer(pc,peer.slot);
-        await pc.setLocalDescription(await pc.createAnswer());
-        this.relay(from, "answer", pc.localDescription);
-      }
-    }
+  if(type==="pong")return;
+  if(type==="waiting-host"){this.hostAway=true;this.updateStatus();return;}
+  if(type==="away"){const p=this.peers.get(from);if(p)p.signalAway=true;this.updateStatus();return;}
+  if(type==="leave")return this.remove(from);
+  if(type==="join"&&this.host){
+   const existing=this.peers.get(from);
+   if(existing)existing.signalAway=false;
+   if(existing?.channel?.readyState==="open"&&!reconnect){this.updateStatus();return this.events.join(existing.slot);}
+   const peer=this.connect(from,lobbyToken());if(!peer)return;
+   peer.signalAway=false;
+   const pc=peer.pc;
+   this.updateStatus();this.events.join(peer.slot);
+   await pc.setLocalDescription(await pc.createOffer());
+   if(peer.pc===pc)this.relay(from,"offer",pc.localDescription,peer.attempt);
+   return;
   }
-
-  connected() {
-    return [...this.peers.values()].filter((p) => p.channel?.readyState === "open");
+  if(type==="ice"){
+   const peer=this.peers.get(from);
+   if(peer?.pc&&(!attempt||peer.attempt===attempt)){
+    if(peer.pc.remoteDescription)await peer.pc.addIceCandidate(data);else if(peer.pending.length<64)peer.pending.push(data);
+   }else if(!this.host&&attempt&&this.earlyIce.size<16){
+    const key=from+":"+attempt,list=this.earlyIce.get(key)||[];
+    if(list.length<64)list.push(data);this.earlyIce.set(key,list);
+   }
+   return;
   }
-
-  send(msg, slot) {
-    const raw = JSON.stringify(msg);
-    for (const p of this.connected()) {
-      if (slot !== undefined && slot !== p.slot) continue;
-      if (p.channel.bufferedAmount < 32768 || !["frame","voice-activity"].includes(msg.type)) p.channel.send(raw);
-    }
+  if(type==="offer"&&!this.host){
+   this.hostAway=false;
+   const peer=this.connect(from,attempt||"legacy");if(!peer)return;
+   const pc=peer.pc;this.updateStatus();
+   await pc.setRemoteDescription(data);
+   for(const ice of peer.pending.splice(0))await pc.addIceCandidate(ice);
+   this.voice.answer(pc,peer.slot);
+   await pc.setLocalDescription(await pc.createAnswer());
+   if(peer.pc===pc)this.relay(from,"answer",pc.localDescription,attempt);
+  }else if(type==="answer"&&this.host){
+   const peer=this.peers.get(from);
+   if(!peer?.pc||attempt&&peer.attempt!==attempt)return;
+   await peer.pc.setRemoteDescription(data);
+   for(const ice of peer.pending.splice(0))await peer.pc.addIceCandidate(ice);
   }
-
-  start() {
-    this.inGame = true;
-    clearTimeout(this.timer);
-    this.socket.close();
-    for (const [id, p] of this.peers) if (p.channel?.readyState !== "open") this.remove(id);
+ }
+ connected(){return [...this.peers.values()].filter(p=>p.channel?.readyState==="open");}
+ send(msg,slot){
+  const raw=JSON.stringify(msg);let sent=false;
+  for(const p of this.connected()){
+   if(slot!==undefined&&slot!==p.slot)continue;
+   if(p.channel.bufferedAmount<32768||!["frame","voice-activity"].includes(msg.type))try{p.channel.send(raw);sent=true;}catch{}
   }
-
-  // Host-only lobby removal. Ignore late signaling from the same connection.
-  kick(slot,closedLobby=false){
-    if(!this.host||(this.inGame&&!closedLobby)||this.closed||!Number.isInteger(slot)||slot<=0)return false;
-    const entry=[...this.peers].find(([,p])=>p.slot===slot&&p.channel?.readyState==="open");
-    if(!entry)return false;
-    const [id]=entry;this.kicked.add(id);
-    try{this.send({type:"kicked"},slot);}catch{}this.remove(id);
-    return true;
-  }
-
-  remove(id) {
-    const p = this.peers.get(id);
-    if (!p) return;
-    this.peers.delete(id);
-    this.voice.remove(p.slot);
-    p.pc.close();
-    if (this.closed) return;
-    if (this.host) this.events.leave(p.slot);
-    else this.error("การเชื่อมต่อกับโฮสต์สิ้นสุดแล้ว");
-  }
-
-  close() {
-    this.closed = true;
-    this.voice.close();
-    clearTimeout(this.timer);
-    this.socket.close();
-    for (const id of this.peers.keys()) this.remove(id);
-  }
+  return sent;
+ }
+ stopSignals(){
+  clearInterval(this.heartbeat);clearTimeout(this.reconnectTimer);clearTimeout(this.probeTimer);clearTimeout(this.startNotice);
+  document.removeEventListener("visibilitychange",this.visibility);
+  window.removeEventListener("pagehide",this.save);window.removeEventListener("pageshow",this.wake);
+  window.removeEventListener("focus",this.wake);window.removeEventListener("online",this.wake);
+ }
+ start(){
+  this.inGame=true;this.stopSignals();this.events.started?.();
+  if(this.host)this.relay(null,"start");
+  closeSocket(this.socket,"started");
+  for(const [id,p] of this.peers)if(p.channel?.readyState!=="open")this.remove(id);
+ }
+ // Host-only removal invalidates even an unavailable guest's resume token.
+ kick(slot,closedLobby=false){
+  if(!this.host||(this.inGame&&!closedLobby)||(!this.inGame&&!this.signalReady)||this.closed||!Number.isInteger(slot)||slot<=0)return false;
+  const entry=[...this.peers].find(([,p])=>p.slot===slot);
+  if(!entry)return false;
+  const [id]=entry;this.kicked.add(id);this.send({type:"kicked"},slot);this.relay(id,"kick");this.remove(id);return true;
+ }
+ remove(id,notify=true){
+  const p=this.peers.get(id);if(!p)return;
+  this.peers.delete(id);this.disposePeer(p);this.updateStatus();
+  if(this.closed||!notify)return;
+  if(this.host)this.events.leave(p.slot);
+  else this.error("การเชื่อมต่อกับโฮสต์สิ้นสุดแล้ว");
+ }
+ close(){
+  if(this.closed)return;
+  this.closed=true;this.stopSignals();this.events.started?.();
+  if(!this.inGame)this.relay(null,"leave");
+  closeSocket(this.socket,"leave");
+  for(const id of [...this.peers.keys()])this.remove(id,false);
+  this.voice.close();
+ }
 }
