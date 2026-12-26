@@ -135,15 +135,16 @@ test("before power is restored a survivor bot cannot use the locked fire stair",
   }
 });
 
-test("a guard bot uses its actual renewable stun before spending a talisman",()=>{
+test("a guard bot uses its actual limited dash before spending a talisman",()=>{
   const g=make(193,[0,1],{ghostSlot:0,botSlots:[1],difficulty:"hard",careers:{1:"guard"}});
   const p=g.players[1];
   Object.assign(p,{x:0,z:-6,floor:3,yaw:0});
   Object.assign(g.ghost,{active:true,x:0,z:-9.8,floor:3,delay:0,stun:0,type:"doll"});
   const wards=wardCount(p);
-  step(g,{},.025);
+  step(g,{},.025);assert(p.guardDash);assert.equal(g.ghost.stun,0);
+  for(let i=0;i<24&&!g.ghost.stun;i++)step(g,{},.025);
   assert(g.ghost.stun>1.15&&g.ghost.stun<=1.2);
-  assert.equal(p.recharge,28);
+  assert(p.recharge>27);assert.equal(p.guardUses,1);
   assert.equal(wardCount(p),wards);
   assert(!g.ghost.frozen);
 });

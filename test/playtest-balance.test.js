@@ -16,7 +16,7 @@ function setup(type="warden",slot=1){
  Object.assign(g.ghost,{active:true,x:0,z:-9,floor:3});
  return g;
 }
-function advance(game,n,input={}){for(let i=0;i<n;i++)step(game,{0:{...idle},1:{...idle,...input}},dt);}
+function advance(game,n,input={}){for(let i=0;i<n;i++)step(game,{0:{...idle},1:{...idle,yaw:Math.PI,...input}},dt);}
 test("continuous 2-second beam stops for 1.2 seconds then eight-second resistance and movement under illumination",()=>{
  for(const type of ["warden","doll","blackout"]){
   const game=setup(type),g=game.ghost,p=game.players[0],initial=lightCharge(activeLight(p));
@@ -45,7 +45,8 @@ test("warden dash locks direction, and doll has a passive rather than a burst",(
 test("guard requires actual facing and same-tick input aims before skill",()=>{
  const game=setup(),p=game.players[0];p.job="guard";p.yaw=Math.PI;
  assert(!guardCanStun(game,p));step(game,{0:{...idle,skill:true}},dt);
- assert(game.ghost.stun>2.9);
+ assert(p.guardDash);assert.equal(game.ghost.stun,0);
+ for(let i=0;i<22&&!game.ghost.stun;i++)step(game,{0:{...idle}},dt);assert(game.ghost.stun>2.9);
 });
 test("medic protection cannot extend an already active shield",()=>{
  const game=setup(),p=game.players[0];p.job="medic";p.shield=1.5;
@@ -92,8 +93,8 @@ test("eight seconds lasts from end of full flashlight hold and charge only begin
 test("distant aim cannot stun, no beam handoff combines fractions of two independent two-second exposures",()=>{
  const game=newGame([0,1,2],{ghostSlot:2}),g=game.ghost,a=game.players[0],b=game.players[1];
  Object.assign(g,{active:true,x:0,z:-9,floor:3});
- Object.assign(a,{x:0,z:-3.8,floor:3});Object.assign(b,{x:0,z:-5.5,floor:3});
- const tick=(first,second)=>step(game,{0:{...idle,light:first},1:{...idle,light:second},2:{...idle,light:false}},dt);
+ Object.assign(a,{x:0,z:-3.4,floor:3});Object.assign(b,{x:0,z:-5.5,floor:3});
+ const tick=(first,second)=>step(game,{0:{...idle,light:first},1:{...idle,light:second},2:{...idle,light:false,yaw:Math.PI}},dt);
  const battery=lightCharge(activeLight(a));
  for(let i=0;i<100;i++)tick(true,false);assert(!g.frozen);assert.equal(g.beamCharge,0);
  assert(beamHits(game,a));assert(!beamCanStun(game,a));assert(Math.abs(lightCharge(activeLight(a))-(battery-2.5))<1e-7);
@@ -112,7 +113,7 @@ test("a manually controlled ghost can still strike while resisting a currently a
 test("stepping beyond the actual sight radius resets charge; returning requires another two full seconds",()=>{
  const game=setup(),g=game.ghost,p=game.players[0];
  advance(game,60);assert(g.beamCharge>1.49);
- p.z=-4.4;advance(game,1);assert.equal(g.beamCharge,0);assert(!g.frozen);
+ p.z=-3.5;advance(game,1);assert.equal(g.beamCharge,0);assert(!g.frozen);
  p.z=-5;advance(game,79);assert(!g.frozen);advance(game,1);assert(g.frozen);
 });
 test("only a fully charged beam interrupts a real locked windup, not a late flicker",()=>{
@@ -120,4 +121,20 @@ test("only a fully charged beam interrupts a real locked windup, not a late flic
  advance(game,70);assert(!g.frozen);advance(game,1,{yaw:Math.PI,attack:true});assert(g.attack?.phase==="windup");
  advance(game,8);assert(g.attack?.phase==="windup"&&!g.frozen);
  advance(game,1);assert(g.frozen);assert.equal(g.attack?.phase,"recovery");
+});
+
+test("back or side light cannot charge, and same-tick turn resets continuous exposure for every ghost",()=>{
+ for(const type of ["warden","doll","blackout"]){
+   const game=setup(type),g=game.ghost,p=game.players[0];
+   advance(game,79);assert(g.beamCharge>1.9);
+   advance(game,1,{yaw:0});assert.equal(g.beamCharge,0);assert(!g.frozen);assert(!beamCanStun(game,p));
+   advance(game,96,{yaw:0});assert(!g.frozen);
+   advance(game,96,{yaw:Math.PI/2});assert(!g.frozen);assert.equal(g.beamCharge,0);
+   advance(game,79);assert(!g.frozen);advance(game,1);assert(g.frozen);
+   advance(game,1,{yaw:0});assert(g.frozen,"turn is locked during actual stun");
+ }
+});
+test("ghost can backpedal away from direct torch without freezing",()=>{
+ const game=setup(),g=game.ghost,p=game.players[0];p.z=-5;
+ advance(game,20,{yaw:0,forward:-1});assert(g.z>-9);assert(!g.frozen);assert.equal(g.beamCharge,0);
 });

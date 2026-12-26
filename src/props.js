@@ -115,7 +115,7 @@ export function buildProps(scene, build, glow, sign, floor) {
       const { room, drawers, doors } = c;
       const n = room.number;
       // A ghost looking down the corridor sees identical wardrobe doors.
-      const swing = hideable(n) ? (!hunting && occupied(game, n) ? 0 : 0.18) : opened(game, "cupboards", n) ? 1.48 : 0;
+      const swing = hideable(n) ? (game.wardrobeOpened?.number===n?1.30:!hunting && occupied(game, n) ? 0 : 0.18) : opened(game, "cupboards", n) ? 1.48 : 0;
       c.swing += (swing - c.swing) * k;
       doors[0].rotation.y = -c.swing;
       doors[1].rotation.y = c.swing;

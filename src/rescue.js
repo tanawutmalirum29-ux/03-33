@@ -4,7 +4,7 @@ import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:12,help:3,reach:1.65,shield:2,recovery:3.5});
+export const RESCUE_RULES=Object.freeze({down:12,crawl:.65,help:3,reach:1.65,shield:2,recovery:3.5});
 export const standing=p=>!!p&&!p.eliminated&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
 // Host-only memory for autonomous rescue planning; no game rules or
@@ -54,7 +54,7 @@ export function tickRescueShield(p,dt){
  if(p.rescueShield>0){p.rescueShield=Math.max(0,p.rescueShield-dt);if(!p.rescueShield)delete p.rescueShield;}
 }
 export function beginDown(game,p,at){
- delete p.rescueShield;
+ delete p.rescueShield;delete p.guardDash;
  clearRescue(game,p);clearArchive(p);delete p.repair;
  const repeated=repeatedAtCapture(game,p);
  Object.assign(p,{downed:{remaining:downSeconds(p,RESCUE_RULES.down)*(game.ghost.perk==="doom"?.75:1),progress:0,helper:null,at},motion:0,running:false,

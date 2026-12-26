@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isCloaked, dashing } from "../src/ghost-powers.js";
-import { activate, guardCanStun, jobs } from "../src/abilities.js";
+import { activate, guardCanStun, guardDashReady, tickGuardDash, guardUsesLeft, jobs } from "../src/abilities.js";
 import { ECHO, hearingChance, revealed, tap, wave } from "../src/echo.js";
 import { newGame, step } from "../src/game.js";
 import { addGhostBot, chooseAbilities, chooseRole, createRoom, syncMembers } from "../src/room.js";
@@ -118,31 +118,23 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
   assert(p.shield && runner.shield && !guard.shield);
   act(game,{skill:true,run:true,forward:1},1);
   assert(runner.running && runner.power && runner.z < 1.42-4.7*dt);
-  activate(game,guard);
-  assert(!guardCanStun(game,guard) && !guard.recharge && !g.stun);
-  guard.floor = 3;
-  activate(game,g);
-  assert(isCloaked(g));
   assert(!guardCanStun(game,guard));
-  activate(game,guard);assert.equal(guard.recharge,0);assert.equal(g.stun,0);
-  g.power=0;
-  assert(guardCanStun(game,guard));
-  activate(game,guard);
-  assert.equal(g.stun,3);
-  assert.equal(guard.recharge,jobs.guard.cooldown);
-  assert(!isCloaked(g));
+  guard.floor=3;activate(game,g);assert(isCloaked(g));assert(!guardCanStun(game,guard));
+  // A mistimed dash spends a use but cannot stun an intangible ghost.
+  const start={x:guard.x,z:guard.z};activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,0);assert.equal(guardUsesLeft(guard),2);
+  g.power=0;guard.recharge=0;Object.assign(guard,start,{yaw:0});g.x=guard.x;g.z=guard.z-3;
+  assert(guardCanStun(game,guard));activate(game,guard);assert.equal(g.stun,0);tickGuardDash(game,guard,.6);assert.equal(g.stun,3);
+  assert.equal(guard.recharge,jobs.guard.cooldown);assert(!isCloaked(g));
   // A subsequent guard's valid stun does not shorten a longer ward.
-  guard.recharge=0;g.stun=5;
-  activate(game,guard);
-  assert.equal(g.stun,5);
-  assert.equal(guard.recharge,28);
+  guard.recharge=0;g.stun=5;Object.assign(guard,start,{yaw:0});
+  activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,5);assert.equal(guard.recharge,28);assert.equal(guardUsesLeft(guard),0);
   wait(game,5.1);
   assert.equal(g.stun,0);
   assert(guard.recharge>0);
   assert.equal(game.scan,undefined);
 });
 
-test("a guard cannot stun across floors, outside six metres, through walls or a closed shutter, or when unavailable",()=>{
+test("a guard cannot stun across floors, outside dash range, through walls or a closed shutter, or when unavailable",()=>{
   const game=newGame([0,1],{ghostSlot:1,careers:{0:"guard"}}),p=game.players[0],g=game.ghost;
   Object.assign(p,{x:0,z:-8,floor:3,yaw:Math.PI});
   Object.assign(g,{x:0,z:-4,floor:3,active:true});
@@ -152,10 +144,10 @@ test("a guard cannot stun across floors, outside six metres, through walls or a 
   ]){
     const before={...p};Object.assign(p,changed);
     assert(!guardCanStun(game,p),JSON.stringify(changed));
-    const recharge=p.recharge;activate(game,p);
-    assert.equal(p.recharge,recharge);
+    const recharge=p.recharge,ready=guardDashReady(game,p);activate(game,p);
+    if(ready){tickGuardDash(game,p,.7);assert(p.recharge>recharge);}else assert.equal(p.recharge,recharge);
     assert.equal(g.stun,0);
-    Object.assign(p,before);
+    Object.assign(p,before,{guardUses:before.guardUses||0});delete p.guardDash;
   }
   for(const changed of [{active:false},{delay:1}]){
     const before={...g};Object.assign(g,changed);
@@ -164,9 +156,9 @@ test("a guard cannot stun across floors, outside six metres, through walls or a 
   }
   Object.assign(p,{x:14.6,z:-9,floor:2,yaw:-Math.PI/2});Object.assign(g,{x:17.5,z:-9,floor:2});
   game.installed=1;
-  assert(!guardCanStun(game,p));activate(game,p);assert.equal(p.recharge,0);
-  game.installed=2;
-  assert(guardCanStun(game,p));activate(game,p);assert.equal(g.stun,3);
+  assert(!guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.7);assert.equal(g.stun,0);
+  Object.assign(p,{x:14.6,z:-9,floor:2,yaw:-Math.PI/2,recharge:0});game.installed=2;
+  assert(guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.6);assert.equal(g.stun,3);
 });
 
 test("both roles can stop, reverse and walk continuously up and down both flights without a floor jump", () => {
@@ -238,6 +230,7 @@ test("watching a ghost on stairs cannot stop it, but a guard's same-flight stun 
     assert(!g.frozen&&g.power===0&&height(g)!==before);
     assert(guardCanStun(game,p));
     act(game,{skill:true,yaw:p.yaw});
+    for(let i=0;i<24&&!g.stun;i++)act(game,{yaw:p.yaw});
     assert(g.stun>1.15&&g.stun<=1.2&&!g.power);
     const stopped=height(g);
     act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);
@@ -245,8 +238,8 @@ test("watching a ghost on stairs cannot stop it, but a guard's same-flight stun 
     Object.assign(g,point(s,0.91,0.5),{floor:2,stun:0});
     p.recharge=0;
     assert(!guardCanStun(game,p));
-    activate(game,p);
-    assert.equal(p.recharge,0);
+    activate(game,p);tickGuardDash(game,p,.6);
+    assert.equal(g.stun,0);
   }
 });
 

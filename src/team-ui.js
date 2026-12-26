@@ -1,3 +1,4 @@
+import { survivorRoster } from "./game.js";
 import { itemTypes } from "./inventory.js";
 import { displayName } from "./player-name.js";
 import { nearbyTeammates, canTransfer, activeCallout, CALLOUTS } from "./team-play.js";
@@ -60,11 +61,12 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
     quickClose();selected=slot;open=true;panel.hidden=false;previous="";onOpen();render();
   }
   function renderRoster(game,slot,hunter){
-    roster.hidden=hunter;
-    const entries=hunter?[]:Object.entries(game?.players||{}),sig=JSON.stringify(entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,activeCallout(game,slot,id)?.text,allowed]));
+    const entries=Object.entries(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
+    roster.hidden=!entries.length;
+    const sig=JSON.stringify([hunter,entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,hunter?null:activeCallout(game,slot,id)?.text,allowed])]);
     if(sig===rosterSig)return;rosterSig=sig;roster.replaceChildren();
     for(const [id,p] of entries){
-      const own=Number(id)===Number(slot),call=activeCallout(game,slot,id),lives=p.eliminated?0:Math.max(0,Math.min(2,p.lives??2));
+      const own=!hunter&&Number(id)===Number(slot),call=hunter?null:activeCallout(game,slot,id),lives=p.eliminated?0:Math.max(0,Math.min(2,p.lives??2));
       const row=element("button",null,"rosterPlayer");row.type="button";row.disabled=!allowed||own||p.eliminated||!!p.downed;
       row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("downedPlayer",!!p.downed);row.classList.toggle("own",own);
       const name=element("span",own?(game?.players[slot]?.name||"คุณ"):displayName(p.name,id),"rosterName");

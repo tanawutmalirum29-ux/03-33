@@ -1,4 +1,5 @@
-import { nearDoor } from "./room-door.js";
+import { distance, roomsOn } from "./floor.js";
+import { nearDoor, audibleDoors } from "./room-door.js";
 import { SCORE_SECONDS, composeScore } from "./music-box.js";
 export { composeScore } from "./music-box.js";
 // Procedural audio and the original music-box score; no downloads.
@@ -8,7 +9,9 @@ const scoreCache = new Map();
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
 export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   return {
-    roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:nearDoor(actor,9),
+    decoyImpact:!ghost&&game.decoyImpact&&distance(actor,game.decoyImpact)<9?game.decoyImpact.id:0,
+    roomLightMask:game.roomLights,nearbyLightBits:roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
+    nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:nearDoor(actor,9),
     ghost, skill:actor.job || actor.type, power:actor.power||0,
     heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
     hits:ghost?game.ghost.catches||0:actor.hits||0,
@@ -33,7 +36,11 @@ export function gameSoundCues(previous, next) {
   if(next.stun>previous.stun)add("ward");
   if(next.downed&&!previous.downed||next.hits>previous.hits&&!previous.downed)add("caught");
   if(previous.downed&&!next.downed&&next.hits===previous.hits)add("ui");
-  if(next.roomDoorAudible&&next.roomDoorSeq!==previous.roomDoorSeq)add(({open:"doorOpen",close:"wardrobeClose",warning:"locked",force:"doorOpen"})[next.roomDoorEvent]||"locked");
+  const doorCue={open:"doorOpen",close:"wardrobeClose",warning:"locked",force:"doorOpen"};
+  for(const d of next.nearbyDoors||[])if(d.seq>0&&previous.nearbyDoors?.some(old=>old.number===d.number&&old.seq!==d.seq))add(doorCue[d.event]||"locked");
+  if(next.roomDoorAudible&&next.roomDoorSeq!==previous.roomDoorSeq)add(doorCue[next.roomDoorEvent]||"locked");
+  if(((next.roomLightMask||0)^(previous.roomLightMask||0))&next.nearbyLightBits)add("switch");
+  if(next.decoyImpact&&previous.decoyImpact!==next.decoyImpact)add("drop");
   if(next.ghost)return [...cues];
   if(next.hidden!==previous.hidden) {
     if(next.hidden)add("wardrobeOpen");

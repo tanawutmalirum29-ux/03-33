@@ -1,3 +1,5 @@
+import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
+import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
@@ -6,7 +8,7 @@ import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge, machineMultiplier } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
-import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
+import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
 import { respawnPoint } from "./respawn.js";
@@ -17,7 +19,7 @@ import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
-import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
+import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tickGuardDash } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
@@ -74,7 +76,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(investigation){
-    game.investigation=createInvestigation(Object.keys(players).length);
+    game.investigation=createInvestigation(Object.keys(players).length);game.roomDoors={};game.roomLights=0;game.decoys=[];
     if(archiveMode===true){game.archiveMode=true;game.archiveSeen=[false,false,false];}
     // Limited physical supplies at the two sides of the building, shared
     // between the whole team. They use ordinary pickup/drop semantics.
@@ -121,19 +123,23 @@ export function removePlayer(game, slot) {
 }
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
+export function survivorRoster(game){
+ return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed}]));
+}
 export function stateFor(game, slot) {
-  const {roundPerkRoster,...publicGame}=game;
-  if (game.ghost.slot !== slot) return { ...publicGame, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  const {roundPerkRoster,roundRoster,decoys,decoyImpact,...publicGame}=game;
+  if (game.ghost.slot !== slot) return { ...publicGame, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
   const noises=heardDirections(game.ghost);
-  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
-function move(game, player, input, dt, sprint = RULES.sprint) {
+function move(game, player, input, dt, sprint = RULES.sprint, crawl=false) {
   const { yaw, forward, right, run } = input;
-  const amount = ((run ? sprint : RULES.walk) * boost(player,run) * dt) / Math.max(1, Math.hypot(forward, right));
+  const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:RULES.walk)*boost(player,run);
+  const amount = (pace * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const targetZ = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   // A human-controlled ghost holds movement against the door to force it.
@@ -142,7 +148,7 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
     // Check the intended direction, not only the sub-step touching the
     // leaf. This keeps pressure steady at the collision boundary.
     const ahead=len>0?{x:player.x+dx/len*.55,z:player.z+dz/len*.55,floor:player.floor}:player;
-    if(doorBlocks(game,player,ahead,DOOR_RULES.body))forceRoomDoor(game,player,dt);
+    const door=blockingDoor(game,player,ahead,DOOR_RULES.body);if(door)forceRoomDoor(game,player,dt,door);
   }
   const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   const powered = game.stage !== "search";
@@ -160,12 +166,20 @@ export function beamHits(game, p) {
   const d=distance(p,g);
   if(d>RULES.flashlightReach||!sight(p,g,game))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
-  const aim=forward*Math.cos(p.pitch)+(height(g)-height(p))*Math.sin(p.pitch);
-  return d<.05||aim>d*.928;
+  const dy=height(g)-height(p)+(p.crouch?.44:0),eyeDist=Math.hypot(p.x-g.x,p.z-g.z,dy);
+  const aim=forward*Math.cos(p.pitch)+dy*Math.sin(p.pitch);
+  return d<.05||aim>eyeDist*.928;
 }
 
+// A ghost's model points along +Z at yaw zero. Only frontal exposure
+// can charge a stun. Side/back beams still illuminate but reset charge.
+export function facesLight(g,p){
+ const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
+ return d<.05||Number.isFinite(g.yaw)&&(Math.sin(g.yaw)*dx+Math.cos(g.yaw)*dz)>d*1e-6;
+}
 export function beamCanStun(game,p){
- return !!p&&!game.ghost.stun&&beamHits(game,p)&&ghostCanSee(game.ghost,p,game);
+ const g=game.ghost;
+ return !!p&&!g.stun&&beamHits(game,p)&&ghostCanSee(g,p,game)&&facesLight(g,p);
 }
 
 export function canWard(p, g, game) {
@@ -178,7 +192,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
-  delete target.repair;delete target.rescueShield;
+  delete target.repair;delete target.rescueShield;delete target.guardDash;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
@@ -196,18 +210,19 @@ function loseLife(game,target,at){
 function expireRescue(game,p){loseLife(game,p,p.downed?.at);}
 function haunt(game, inputs, dt) {
   const g = game.ghost;
-  const controlled = g.slot !== null;
+  const controlled = g.slot !== null;if(!controlled)g.crouch=false;
   const input = controlled && inputs[g.slot];
   tickPower(g, dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
+  const use=input?.use===true;
   const skill = input?.skill;
   const attack = input?.attack === true;
   const perk = input?.perk === true;
   const previousFrozen=g.frozen;
   // Consume taps even while immobilised. A queued skill or interaction
   // must not trigger a frame later when a survivor looks away.
-  if (input) input.use = input.ward = input.skill = input.drop = input.attack = input.perk = false;
+  if (input) input.use = input.ward = input.skill = input.drop = input.attack = input.perk = input.decoy = false;
   g.delay = Math.max(0, g.delay - dt);
   if(!g.delay&&g.rescueRecovery)delete g.rescueRecovery;
   const previousStun=g.stun;
@@ -234,11 +249,12 @@ function haunt(game, inputs, dt) {
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // Listen starts only when free of beam/stun/attack and locks locomotion
   // and actions. The player may still turn to interpret private echoes.
   if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)))))activatePerk(g,game);
   if(listening(g)){
+    cancelGhostInteraction(g);
     if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickListen(game,dt);
@@ -247,13 +263,22 @@ function haunt(game, inputs, dt) {
   if (input) {
     if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
-    if (skill&&!swinging(g)) activate(game, g);
+    if (skill&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
   }
   if (!g.active) {
-    if (input) move(game, g, input, dt, RULES.ghostSprint);
+    if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
     return;
   }
-  if(dashing(g)){tickDash(game,dt);tickAttack(game,dt);return;}
+  if(dashing(g)){cancelGhostInteraction(g);tickDash(game,dt);tickAttack(game,dt);return;}
+  if(use&&!attack)beginGhostInteraction(game,g);
+  // A bot may inspect a wardrobe only at its actual remembered clue,
+  // never by scanning players' hidden IDs. Existing legacy rounds retain
+  // the authored look-around/leave escape window.
+  if(!controlled&&game.investigation&&g.search?.phase==="search"&&g.difficulty!=="easy"&&!g.wardrobeCooldown&&!g.wardrobeSearch){
+    const target=wardrobeTarget(game,g);
+    if(target&&Math.hypot(target.x-g.search.clue.x,target.z-g.search.clue.z)<1.5)beginGhostInteraction(game,g);
+  }
+  if(tickGhostInteraction(game,g,dt,input)){tickAttack(game,dt);return;}
   // Bots request the same attack only against a visible, in-range person.
   if(attackReady(g)){
     if(controlled){if(attack)beginAttack(g);}
@@ -299,7 +324,7 @@ function haunt(game, inputs, dt) {
   }
   if(heldSwing)return;
   if (controlled) {
-    if (input) move(game, g, input, dt, RULES.ghostSprint);
+    if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
   } else {
     const nearby = team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
@@ -319,20 +344,38 @@ function haunt(game, inputs, dt) {
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result) return;
-  tickTeam(game,dt);tickRoomDoor(game,dt);
+  tickTeam(game,dt);tickRoomDoor(game,dt);ageGhostInteraction(game,dt);tickDecoys(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
     if(!player.eliminated)tickHumanPerk(player,dt,game.installed>=2);
     if (player.eliminated || player.downed) {
       delete player.repair;
-      if(player.downed){tickAnimation(player,dt);tickPower(player,dt);}
-      // The actor remains in snapshots for the spectator UI, not simulation.
-      // Never queue a stale interaction if the eliminated guest sends input.
       const input = inputs[slot];
-      if (input) input.use = input.ward = input.skill = input.drop = input.channel = false;
+      // A downed survivor may crawl slowly on the current floor, never
+      // use objects, sprint, hide or force a stair transition. Do not
+      // accelerate or reset the existing rescue deadline.
+      if(player.downed){
+        tickAnimation(player,dt);tickPower(player,dt);player.running=false;player.crouch=false;player.motion=0;
+        let crawlInput=input;
+        if(player.bot&&!player.downed.helper){
+          const ally=Object.values(game.players).filter(q=>standing(q)&&q.floor===player.floor&&distance(player,q)>1.4&&distance(player,q)<6&&sight(player,q,game)).sort((a,b)=>distance(player,a)-distance(player,b))[0];
+          if(ally)crawlInput={yaw:Math.atan2(player.x-ally.x,player.z-ally.z),pitch:0,forward:1,right:0};
+        }
+        if(crawlInput&&Number.isFinite(crawlInput.yaw)&&Number.isFinite(crawlInput.forward)&&Number.isFinite(crawlInput.right)){
+          const old={x:player.x,z:player.z,floor:player.floor};
+          player.yaw=crawlInput.yaw;player.pitch=Number.isFinite(crawlInput.pitch)?crawlInput.pitch:0;
+          move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right,run:false},dt,RULES.sprint,true);
+          if(player.floor!==old.floor)Object.assign(player,old);
+          player.motion=Math.hypot(player.x-old.x,player.z-old.z)/Math.max(dt,.0001);
+          if(player.motion>.12)recordListenActivity(game,player,"movement");
+        }
+      }
+      // Consume all stale action taps even if the downed/removed player
+      // tries to send malicious inventory or skill input.
+      if (input) input.use = input.ward = input.skill = input.drop = input.channel = input.decoy = false;
       continue;
     }
     player.shield = Math.max(0, player.shield - dt);tickRescueShield(player,dt);
-    player.running = false;
+    player.running = false;player.crouch=false;
     player.motion=0;
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
@@ -340,12 +383,12 @@ export function step(game, inputs, dt) {
     const input = player.bot ? survivorInput(game,slot,player,dt,RULES) : inputs[slot];
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
-      delete player.repair;
+      delete player.repair;if(input)input.decoy=false;
       if(previousCamera!=null&&player.camera!==previousCamera){recordListenActivity(game,player,"camera");if(player.camera==null)animate(player,"stopCamera");}
       if(previousHidden&&!player.hidden){recordListenActivity(game,player,"leave");animate(player,"leave");}
       continue;
     }
-    input.channel = false;
+    input.channel = false;player.crouch=input.crouch===true;
     // A packet from the previous life must not turn the torch back on.
     // Older input producers can re-arm by sending an explicit off state.
     const sameLife = input.lightLife === lightEpoch(player);
@@ -361,16 +404,19 @@ export function step(game, inputs, dt) {
       if(player.power>oldPower){recordListenActivity(game,player,"skill");animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner")emitNoise(game,player,"skill",{slot});}
     }
     const { x, z } = player;
-    move(game, player, input, dt);
+    const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
+    if(!guardDashing)move(game, player, input, dt);
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
     if(player.motion>.12)recordListenActivity(game,player,"movement");
     if(game.rescuePilot)recordRescueMovement(player,travel);
-    player.running = !!input.run && (x !== player.x || z !== player.z);
+    player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
       emitNoise(game,player,player.running?"run":"walk",{slot});
-      player.noiseWait=player.running?.29:.44;
+      player.noiseWait=player.crouch?.72:player.running?.29:.44;
     }
+    if(guardDashing){input.use=input.ward=input.drop=input.decoy=false;delete player.repair;continue;}
+    if(input.decoy===true){input.decoy=false;throwDecoy(game,player);}
     if (input.drop) {
       if(dropItem(game, player, input.drop)){recordListenActivity(game,player,"drop");animate(player,"drop");emitNoise(game,player,"drop",{slot});}
       input.drop = input.use = input.ward = false;
@@ -421,6 +467,11 @@ export function step(game, inputs, dt) {
       }
     }
   }
+  // Apply the current legal look before checking beams, so turning away
+  // this very frame breaks the two-second charge. Committed attacks and
+  // dashes keep their locked direction and frozen ghosts cannot turn.
+  const look=game.ghost.slot!==null&&inputs[game.ghost.slot],hunter=game.ghost;
+  if(look&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!swinging(hunter)&&!dashing(hunter)&&Number.isFinite(look.yaw))hunter.yaw=look.yaw+Math.PI;
   // Torch stays on during Blackout cloak, but only a valid beam target
   // incurs extra battery drain.
   const elapsed = Math.max(0, Math.min(dt, game.seconds));

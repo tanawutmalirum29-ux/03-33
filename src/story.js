@@ -1,3 +1,4 @@
+import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
 import { roomDoorAction, useRoomDoor } from "./room-door.js";
@@ -140,7 +141,7 @@ export function actionAt(game, player) {
   if (player.eliminated||player.downed) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
-  let action = rescueAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player);
+  let action = rescueAction(game,player) || roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player);
   if(archiveRequired(game)&&action?.kind==="bell")action={kind:"locked",text:"ดูภาพย้อนหลังห้อง 210 ให้ครบก่อน"};
   if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))
     action={kind:"locked",text:"ตรวจเบาะแสที่ระบุก่อน"};
@@ -159,7 +160,7 @@ export function actionButtonLabel(game, action, wardReady = false) {
   if (wardReady) return "ใช้ยันต์";
   if (!action) return "ใช้";
   if(action.kind==="rescue")return "ช่วย";
-  if(action.kind==="roomDoor")return action.verb;
+  if(action.kind==="roomDoor"||action.kind==="roomLight")return action.verb;
   if (action.kind === "toggle")
     return opened(game, action.type, action.number, action.index) ? "ปิด" : "เปิด";
   return ({
@@ -277,6 +278,9 @@ export function interact(game, player, request = true) {
   switch (action.kind) {
     case "rescue":
       if(!startRescue(game,player,action.slot))return;
+      break;
+    case "roomLight":
+      if(!toggleRoomLight(game,player))return;
       break;
     case "roomDoor":
       if(!useRoomDoor(game,player))return;

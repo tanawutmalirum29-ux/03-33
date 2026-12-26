@@ -1,86 +1,89 @@
-// First physical room-door pilot. Only 303 uses this gate; existing quest
-// shutters and all other bedrooms retain their authored rules.
-export const ROOM_DOOR = Object.freeze({number:303,floor:3,x:-1.9,z:-9,w:.12,d:1.56});
-export const DOOR_RULES = Object.freeze({reach:1.55,latch:8,force:1.4,approach:.55,body:.23});
+// The room numbers and doorway dimensions follow the authored floor plan.
+// CCTV 210 remains a separate quest shutter; never unlock it via this path.
+import { roomsOn } from "./floor.js";
+export const ROOM_DOOR = Object.freeze({number:303,floor:3,x:-1.9,z:-9,w:.12,d:1.56,side:-1});
+export const DOOR_RULES = Object.freeze({reach:1.55,latch:8,force:2,approach:.55,body:.23});
 export const roomDoorState=()=>({closed:false,latch:0,warning:0,quiet:0,seq:0,event:""});
-const d=ROOM_DOOR;
-export const insideDoor = p => p.x<d.x;
-export const nearDoor = (p,reach=DOOR_RULES.reach) => !!p&&p.floor===d.floor&&
-  Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-d.x,p.z-d.z)<=reach;
-export const doorClosed = game => !!game?.roomDoor?.closed;
-function boxContains(x,z,r=0){
-  return Math.abs(x-d.x)<d.w/2+r&&Math.abs(z-d.z)<d.d/2+r;
+let layout;
+export function roomDoors(){
+ return layout??=Object.freeze([3,2].flatMap(floor=>roomsOn(floor).filter(r=>r.number!==210).map(r=>r.number===303?ROOM_DOOR:Object.freeze({number:r.number,floor,x:r.wing+r.side*1.9,z:r.z,w:.12,d:1.56,side:r.side}))));
 }
-export const doorObstructs=(game,x,z,floor,r=DOOR_RULES.body)=>doorClosed(game)&&floor===d.floor&&boxContains(x,z,r);
-// Same rectangular slab for sight, acoustics and navigation. Expand only
-// for moving bodies. Check the actual thickness rather than its centerline.
-export function doorBlocks(game,a,b,r=0) {
-  if(!doorClosed(game)||a.floor!==d.floor||b.floor!==d.floor)return false;
-  let lo=0,hi=1;
-  for(const [p,q,center,half] of [[a.x,b.x,d.x,d.w/2+r],[a.z,b.z,d.z,d.d/2+r]]){
-    const delta=q-p;
-    if(Math.abs(delta)<1e-9){if(Math.abs(p-center)>half)return false;continue;}
-    const t0=(center-half-p)/delta,t1=(center+half-p)/delta;
-    lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
-    if(lo>hi)return false;
-  }
-  return true;
+export const roomDoorSpec=n=>roomDoors().find(d=>d.number===n);
+export const doorState=(game,n=303)=>n===303?game?.roomDoor:game?.roomDoors?.[n];
+const supported=game=>game?.roomDoors?roomDoors():[ROOM_DOOR];
+const stored=game=>[...(game?.roomDoor?[[ROOM_DOOR,game.roomDoor]]:[]),...Object.entries(game?.roomDoors||{}).map(([n,s])=>[roomDoorSpec(Number(n)),s]).filter(([d])=>d)];
+export const insideDoor = (p,d=ROOM_DOOR) => (p.x-d.x)*d.side>0;
+export const nearDoor = (p,reach=DOOR_RULES.reach,d=ROOM_DOOR) => !!p&&p.floor===d.floor&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-d.x,p.z-d.z)<=reach;
+export const doorClosed = (game,n=303) => !!doorState(game,n)?.closed;
+function boxContains(d,x,z,r=0){
+ return Math.abs(x-d.x)<d.w/2+r&&Math.abs(z-d.z)<d.d/2+r;
 }
-export function doorApproach(p){
- return {x:d.x+(insideDoor(p)?-1:1)*DOOR_RULES.approach,z:d.z,floor:d.floor};
+export const doorObstructs=(game,x,z,floor,r=DOOR_RULES.body)=>stored(game).some(([d,s])=>s.closed&&floor===d.floor&&boxContains(d,x,z,r));
+function intersects(d,a,b,r){
+ if(a.floor!==d.floor||b.floor!==d.floor)return false;
+ let lo=0,hi=1;
+ for(const [p,q,center,half] of [[a.x,b.x,d.x,d.w/2+r],[a.z,b.z,d.z,d.d/2+r]]){
+  const delta=q-p;
+  if(Math.abs(delta)<1e-9){if(Math.abs(p-center)>half)return false;continue;}
+  const t0=(center-half-p)/delta,t1=(center+half-p)/delta;
+  lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
+  if(lo>hi)return false;
+ }
+ return true;
 }
-const occupied = game => [game.ghost,...Object.values(game.players)].some(p=>
-  !!p&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(p.x,p.z,DOOR_RULES.body+.08));
-function changed(s,event){
-  s.seq++;s.event=event;
+export function blockingDoor(game,a,b,r=0){
+ return stored(game).filter(([d,s])=>s.closed&&intersects(d,a,b,r)).map(([d])=>d).sort((x,y)=>Math.hypot(a.x-x.x,a.z-x.z)-Math.hypot(a.x-y.x,a.z-y.z))[0]||null;
+}
+export const doorBlocks=(game,a,b,r=0)=>!!blockingDoor(game,a,b,r);
+export function doorApproach(p,d=ROOM_DOOR){
+ return {x:d.x+(insideDoor(p,d)?d.side:-d.side)*DOOR_RULES.approach,z:d.z,floor:d.floor};
+}
+const occupied=(game,d)=>[game.ghost,...Object.values(game.players)].some(p=>!!p&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(d,p.x,p.z,DOOR_RULES.body+.08));
+function changed(s,event){s.seq++;s.event=event;}
+function aimDoor(p,d){
+ if(!nearDoor(p,DOOR_RULES.reach,d)||Math.abs(p.pitch||0)>.72||!Number.isFinite(p.yaw))return false;
+ const dx=d.x-p.x,dz=d.z-p.z,len=Math.hypot(dx,dz),fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);
+ const t=Math.abs(fx)>1e-6?dx/fx:Infinity;
+ return t>=0&&t<=DOOR_RULES.reach&&Math.abs(p.z+fz*t-d.z)<=d.d/2+.08||len<=.1||fx*dx+fz*dz>=len*.70;
 }
 export function roomDoorAction(game,p){
- const s=game?.roomDoor;
- if(!s||p.eliminated||p.downed||p.hidden||p.camera!=null||!nearDoor(p)||Math.abs(p.pitch||0)>.72)return null;
- const dx=d.x-p.x,dz=d.z-p.z,len=Math.hypot(dx,dz);
- const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);
- const t=Math.abs(fx)>1e-6?dx/fx:Infinity;
- // When pressed against one edge, looking straight at the actual panel
- // must work even though the center of its face is outside the aim cone.
- const panelAim=t>=0&&t<=DOOR_RULES.reach&&Math.abs(p.z+fz*t-d.z)<=d.d/2+.08;
- if(!panelAim&&len>.1&&fx*dx+fz*dz<len*.70)return null;
- if(!s.closed&&occupied(game))return {kind:"locked",text:"มีคนขวางประตู 303"};
- if(s.closed&&s.latch>0&&!insideDoor(p))return {kind:"locked",text:"ห้อง 303 ลงกลอน · "+Math.ceil(s.latch)+" วิ"};
- return {kind:"roomDoor",text:s.closed?"เปิดประตู 303"+(s.latch>0?" · กลอน "+Math.ceil(s.latch)+" วิ":""):insideDoor(p)?"ปิดและลงกลอน 303 · 8 วิ":"ปิดประตู 303",
-  verb:s.closed?"เปิด":"ปิด"};
+ if(!game?.roomDoor||!p||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
+ const d=supported(game).filter(d=>aimDoor(p,d)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
+ if(!d)return null;
+ const s=doorState(game,d.number)||roomDoorState(),n=d.number;
+ if(!s.closed&&occupied(game,d))return {kind:"locked",text:"มีคนขวางประตู "+n,number:n};
+ if(!s.closed&&game.roomDoors&&roomDoors().every(other=>other.number===n||doorClosed(game,other.number)))return {kind:"locked",text:"ต้องเหลือห้องเปิดอย่างน้อยหนึ่งห้อง",number:n};
+ if(s.closed&&s.latch>0&&!insideDoor(p,d))return {kind:"locked",text:"ห้อง "+n+" ลงกลอน · "+Math.ceil(s.latch)+" วิ",number:n};
+ return {kind:"roomDoor",number:n,text:s.closed?"เปิดประตู "+n+(s.latch>0?" · กลอน "+Math.ceil(s.latch)+" วิ":""):insideDoor(p,d)&&!p.type?"ปิดและลงกลอน "+n+" · 8 วิ":"ปิดประตู "+n,verb:s.closed?"เปิด":"ปิด"};
 }
 export function useRoomDoor(game,p){
  const action=roomDoorAction(game,p);
  if(action?.kind!=="roomDoor")return false;
- const s=game.roomDoor;
+ const d=roomDoorSpec(action.number),s=doorState(game,d.number)||(game.roomDoors[d.number]=roomDoorState());
  if(s.closed){s.closed=false;s.latch=s.warning=s.quiet=0;changed(s,"open");}
- else {s.closed=true;s.latch=insideDoor(p)?DOOR_RULES.latch:0;s.warning=s.quiet=0;changed(s,"close");}
+ else{s.closed=true;s.latch=insideDoor(p,d)&&!p.type?DOOR_RULES.latch:0;s.warning=s.quiet=0;changed(s,"close");}
  return true;
 }
-// Called once per host tick before the ghost tries its next movement.
-// Latch expiry never opens the leaf by itself; a survivor can open it from
-// inside throughout. A fresh round starts open and has no old warning.
 export function tickRoomDoor(game,dt){
- const s=game.roomDoor;if(!s)return;
- s.latch=Math.max(0,s.latch-dt);
- // The frame splitter can produce a tiny residue step. Require a genuine
- // break in pushing, not one rounding-sized missed contact, before clearing.
- if(!s.closed){s.warning=s.quiet=0;}
- else if(s.pushed)s.quiet=0;
- else if(s.warning>0&&(s.quiet=(s.quiet||0)+dt)>=.16)s.warning=s.quiet=0;
- s.pushed=false;
+ for(const [,s] of stored(game)){
+  s.latch=Math.max(0,s.latch-dt);
+  if(!s.closed){s.warning=s.quiet=0;}
+  else if(s.pushed)s.quiet=0;
+  else if(s.warning>0&&(s.quiet=(s.quiet||0)+dt)>=.16)s.warning=s.quiet=0;
+  s.pushed=false;
+ }
 }
-export function forceRoomDoor(game,g,dt){
- const s=game.roomDoor;
- if(!s?.closed||!nearDoor(g,.85)||Math.abs(g.z-d.z)>d.d/2||g.delay||g.stun||g.frozen)return false;
+export function forceRoomDoor(game,g,dt,d=ROOM_DOOR){
+ const s=doorState(game,d.number);
+ if(!s?.closed||!nearDoor(g,.85,d)||Math.abs(g.z-d.z)>d.d/2||g.delay||g.stun||g.frozen)return false;
  s.pushed=true;s.quiet=0;
  if(!s.warning)changed(s,"warning");
  s.warning+=dt;
- if(s.warning>=DOOR_RULES.force){
-  s.closed=false;s.latch=s.warning=s.quiet=0;changed(s,"force");return true;
- }
+ if(s.warning+1e-9>=DOOR_RULES.force){s.closed=false;s.latch=s.warning=s.quiet=0;changed(s,"force");return true;}
  return false;
 }
-export function doorWarningNear(game,p){
- return doorClosed(game)&&game.roomDoor.warning>0&&nearDoor(p,5);
+export function warningDoorNear(game,p){
+ return stored(game).find(([d,s])=>s.closed&&s.warning>0&&nearDoor(p,5,d))?.[0]||null;
 }
+export const doorWarningNear=(game,p)=>!!warningDoorNear(game,p);
+export function audibleDoors(game,p){return supported(game).filter(d=>nearDoor(p,9,d)).map(d=>({number:d.number,seq:doorState(game,d.number)?.seq||0,event:doorState(game,d.number)?.event||""}));}

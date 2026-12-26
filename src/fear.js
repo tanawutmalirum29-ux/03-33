@@ -1,3 +1,4 @@
+import { roomLightPool } from "./map-interactions.js";
 // Shared fear calculation for local presentation and host-authoritative
 // Fear-scent hearing. No movement, damage, quest or battery changes.
 // The light estimate follows the same permanent pools
@@ -29,7 +30,7 @@ export function ambientPool(game,p){
    id=circuit(clamp(Math.floor(p.x/3.55+.5),0,4),p.floor,0);
  }
  const pool=1/(1+(dx*.53)**2+(dy*.44)**2+(dz*.82)**2);
- return hall*pool*(powerLevel(game)>=id?1:.06);
+ return Math.max(hall*pool*(powerLevel(game)>=id?1:.06),roomLightPool(game,p));
 }
 // A private, monotonically increasing witness token, with no actor ID,
 // location, or information about unseen attacks sent over the wire.

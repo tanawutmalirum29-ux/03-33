@@ -1,3 +1,4 @@
+import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
 import {isCloaked,goldenHint} from "./ghost-powers.js";
@@ -74,7 +75,7 @@ export function createScene(canvas) {
   scene.background = new T.Color(0x101d1e);
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
-  const u = { lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
@@ -184,14 +185,14 @@ export function createScene(canvas) {
     }
     for (const fixture of rig.lamps){
       const {lamp,circuit,halo,opacity,x,z,floor}=fixture;
-      lamp.visible=powerLevel(game)>=circuit;
+      lamp.visible=fixture.roomNumber?roomLightOn(game,fixture.roomNumber):powerLevel(game)>=circuit;
       if(halo){
         const dip=localDim?.floor===floor&&localDim.z===z?localDim.lamps.find(d=>d.x===x)?.dim:0;
         halo.material.opacity=opacity*(1-.88*(dip||0));
       }
     }
-    if(rig.roomDoor){
-      const {leaf,open,closed}=rig.roomDoor,at=doorClosed(game)?closed:open;
+    for(const {number,leaf,open,closed} of rig.roomDoors||[]){
+      const at=doorClosed(game,number)?closed:open;
       leaf.position.set(at.x,0,at.z);leaf.rotation.y=at.yaw;
     }
     security(game);
@@ -201,6 +202,8 @@ export function createScene(canvas) {
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
   const attackGuideVisual=createAttackGuide(scene);
+  const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
+  const decoyMeshes=Array.from({length:8},()=>{const m=new T.Mesh(decoyGeometry,decoyMaterial);m.visible=false;scene.add(m);return m;});
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
   let aimWasOffset=false;
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
@@ -398,6 +401,8 @@ export function createScene(canvas) {
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
+    const mask=game?.roomLights||0;u.roomMask.value.set(mask&4095,(mask>>>12)&4095);
+    for(const [i,m] of decoyMeshes.entries()){const d=game?.decoys?.[i];m.visible=!!d&&d.end.floor===self?.floor&&!feed;if(m.visible){const p=decoyPosition(d);m.position.set(p.x,height(p)+p.y,p.z);m.rotation.z=d.landed?Math.PI/2:d.time*10;}}
     const since = (time - view.effect?.at) / 1000;
     if (game && since >= 0 && since < 2.1) {
       const strength = Math.sin(PI * since / 2.1);
@@ -424,7 +429,7 @@ export function createScene(canvas) {
         aimWasOffset=true;
       }
     } else if (self) {
-      camera.position.set(self.x, height(self) + (self.downed?.75:1.57), self.z);
+      camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, 1.27, 1.09);

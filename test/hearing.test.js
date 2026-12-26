@@ -9,10 +9,10 @@ import {gameSoundCues,audioSnapshot} from "../src/audio.js";
 
 const idle={yaw:0,pitch:0,light:false,forward:0,right:0,run:false};
 const tick=.025;
-function world(ghostSlot=null){const g=newGame(ghostSlot===null?[0]:[0,1,2],{ghostSlot});Object.assign(g.ghost,{active:true,x:0,z:-4,floor:3,roamSeed:77});Object.assign(g.players[0],{x:0,z:-8.7,floor:3,light:false});return g;}
-test("same 4.5 metre sight for human and bot ghosts, no seeing through walls/floors",()=>{
+function world(ghostSlot=null){const g=newGame(ghostSlot===null?[0]:[0,1,2],{ghostSlot});Object.assign(g.ghost,{active:true,x:0,z:-4,floor:3,roamSeed:77});Object.assign(g.players[0],{x:0,z:-9.5,floor:3,light:false});return g;}
+test("same 5.4 metre sight for human and bot ghosts, no seeing through walls/floors",()=>{
   for(const slot of [null,1]){const g=world(slot),p=g.players[0],ghost=g.ghost;
-    assert(!ghostCanSee(ghost,p,g));p.z=-8.49;assert(ghostCanSee(ghost,p,g));p.z=-8.51;assert(!ghostCanSee(ghost,p,g));
+    assert(!ghostCanSee(ghost,p,g));p.z=-9.39;assert(ghostCanSee(ghost,p,g));p.z=-9.41;assert(!ghostCanSee(ghost,p,g));
     p.x=2.7;p.z=-4;assert(!ghostCanSee(ghost,p,g));p.x=0;p.floor=2;assert(!ghostCanSee(ghost,p,g));
   }
 });
@@ -149,4 +149,15 @@ test("a bot approaching an audible point behind locked CCTV stops outside, then 
  let entered=false;
  for(let i=0;i<150;i++){pursue(g,[],tick);if(h.x>16.6){entered=true;break;}}
  assert(entered);
+});
+
+test("ghost roster includes hearts, names and down status but never hidden location, inventory, callout or perk",()=>{
+ const g=newGame([0,1,2,3],{ghostSlot:3,names:{0:"คนหนึ่ง",1:"คนสอง"},humanPerks:{0:"quiet"},botSlots:[2]});
+ Object.assign(g.players[0],{hidden:301,lives:1});Object.assign(g.players[1],{downed:{remaining:7},lives:2});Object.assign(g.players[2],{eliminated:true,lives:0});
+ const snapshot=stateFor(g,3);
+ assert.deepEqual(snapshot.players[0],{hidden:true});
+ assert.deepEqual(snapshot.roundRoster[0],{name:"คนหนึ่ง",bot:false,lives:1,eliminated:false,downed:false});
+ assert.equal(snapshot.roundRoster[1].downed,true);assert.equal(snapshot.roundRoster[2].lives,0);assert(snapshot.roundRoster[2].bot);
+ for(const r of Object.values(snapshot.roundRoster))assert.deepEqual(Object.keys(r).sort(),["bot","downed","eliminated","lives","name"]);
+ assert.equal(snapshot.team,null);assert(!("roundRoster" in stateFor(g,0)));
 });

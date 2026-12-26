@@ -6,7 +6,7 @@ export const HUMAN_PERKS=Object.freeze({
  solidarity:{name:"ไม่ทิ้งใคร",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 30%"},
  economy:{name:"ประหยัดพลังงาน",detail:"ไฟฉายใช้แบตลดลง 25%"},
  quiet:{name:"ย่องเบา",detail:"ระยะได้ยินฝีเท้าของคุณลดลง 40%"},
- mechanic:{name:"มือช่าง",detail:"ติดตั้งฟิวส์เร็วขึ้น 20% ไม่ข้ามขั้นตอน"},
+ mechanic:{name:"มือช่าง",detail:"ซ่อมระบบไฟเร็วขึ้น 20% ไม่ข้ามขั้นตอน"},
  keen:{name:"หูไว",detail:"ระยะได้ยินฝีเท้าผีเพิ่มขึ้น 30%"},
  composure:{name:"ตั้งสติ",detail:"ลดความเข้มขอบมืดจากความกลัว 50% ไม่ลดเสียง"},
  lastchance:{name:"โอกาสสุดท้าย",detail:"รอดการโจมตีที่จะทำให้ล้มหนึ่งครั้งต่อรอบ · วิ่งเร็วขึ้น 20% 2 วิ"},
@@ -14,7 +14,7 @@ export const HUMAN_PERKS=Object.freeze({
  recovery:{name:"ฟื้นกำลัง",detail:"เมื่อเพื่อนช่วยลุก วิ่งเร็วขึ้น 15% 4 วิ"},
  bond:{name:"สายสัมพันธ์",detail:"เห็นตำแหน่งเพื่อนที่ล้มผ่านกำแพง"},
  devotion:{name:"ศรัทธา",detail:"ระยะยันต์เพิ่ม 25% ต้องเล็งให้โดนจริง"},
- hope:{name:"ความหวัง",detail:"ฟิวส์ครบ 2 จุด เคลื่อนที่เร็วขึ้น 5% ตราบใดที่ไฟยังครบ"},
+ hope:{name:"ความหวัง",detail:"เมื่อระบบไฟของด่านทำงานครบ เคลื่อนที่เร็วขึ้น 5% ตราบใดที่ไฟยังครบ"},
  mastery:{name:"ผู้ชำนาญ",detail:"คูลดาวน์สกิลประจำอาชีพกดใช้ลด 15%"},
 });
 export const eligibleHumanPerks=({passive=false}={})=>Object.keys(HUMAN_PERKS).filter(id=>id!=="mastery"||!passive);

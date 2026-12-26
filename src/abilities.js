@@ -6,7 +6,9 @@ import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
 import { cancelAttack, swinging } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
-import { distance, sight } from "./floor.js";
+import { distance, sight, clear } from "./floor.js";
+import { cctvUnlocked } from "./power.js";
+import { updateFloor } from "./stairs.js";
 
 export const jobs = {
   runner: { name: "นักวิ่ง", skill: "ย่องไว", cooldown: 24, duration: 5,
@@ -14,9 +16,9 @@ export const jobs = {
   medic: { name: "พยาบาล", skill: "คุ้มกัน", cooldown: 38, duration: 4,
     detail: "ป้องกันตัวเองและเพื่อนที่มองเห็นในระยะ 6 เมตรจากการถูกจับ 4 วินาที" },
   blind: { name: "คนตาบอด", skill: "เคาะไม้เท้า", cooldown: 26, duration: ECHO.duration,
-    detail: "มองใกล้เป็นเงาสีเทา เคาะส่งคลื่นทะลุพื้น เห็นรูปทรงชัดของผีทั้ง 2 ชั้น 9 วินาที เพื่อนเห็น 4 วินาที ผีใกล้ ๆ อาจได้ยิน" },
-  guard: { name: "รปภ.", skill: "สตันผี", cooldown: 28, duration: 3,
-    detail: "เล็งผีที่มองเห็นบนชั้นเดียวกันในระยะ 6 เมตรหยุดนิ่ง 3 วินาที" },
+    detail: "มองใกล้เป็นเงาสีเทา เคาะส่งคลื่นผ่านพื้นและผนังภายในระยะคลื่น เห็นรูปทรงชัดของผี 9 วินาที เพื่อนเห็น 4 วินาที ผีใกล้ ๆ อาจได้ยิน" },
+  guard: { name: "รปภ.", skill: "พุ่งชน", cooldown: 28, duration: 5/9,
+    detail: "พุ่งตรง 5 เมตร หากชนผีจริงจะสตั้น 3 วินาที ไม่ทะลุสิ่งกีดขวาง · ใช้ได้ 3 ครั้งต่อรอบ" },
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -35,18 +37,44 @@ export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
   actor.power = Math.max(0, actor.power - dt);
 }
-export const GUARD_STUN_RANGE = 6;
-export function guardCanStun(game, actor) {
-  const g = game?.ghost;
-  if (!g?.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || goldProtected(g) || game.result || !actor || actor.job !== "guard" || actor.eliminated ||
-      actor.hidden || actor.camera != null || actor.recharge > 0 ||
-      ![2,3].includes(actor.floor) || actor.floor !== g.floor) return false;
-  const range=distance(actor,g);
-  if(!Number.isFinite(range)||range>GUARD_STUN_RANGE||!sight(actor,g,game))return false;
-  const horizontal=Math.hypot(actor.x-g.x,actor.z-g.z);
-  // Aim within a generous 100 degree cone; vertical stairs retain sight checks.
-  if(horizontal>.05&&(!Number.isFinite(actor.yaw)||((actor.x-g.x)*Math.sin(actor.yaw)+(actor.z-g.z)*Math.cos(actor.yaw))/horizontal < Math.cos(50*Math.PI/180)))return false;
-  return true;
+export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:3,uses:3});
+export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
+export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
+export function guardDashReady(game,p){
+ return !!game?.ghost?.active&&!game.ghost.delay&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&[2,3].includes(p.floor)&&Number.isFinite(p.yaw);
+}
+function guardTarget(game,p){
+ const g=game.ghost;
+ return !!g.active&&!g.delay&&!g.stunRest&&!isCloaked(g)&&!dashProtected(g)&&!goldProtected(g)&&p.floor===g.floor&&sight(p,g,game);
+}
+// AI can choose this prediction, but players can dash and miss. The actual
+// impact is evaluated on every host movement substep, never from input.
+export function guardCanStun(game,actor){
+ if(!guardDashReady(game,actor)||!guardTarget(game,actor))return false;
+ const g=game.ghost,dx=g.x-actor.x,dz=g.z-actor.z,d=Math.hypot(dx,dz);
+ if(d>GUARD_STUN_RANGE)return false;
+ if(d<=GUARD_DASH.contact)return true;
+ const front=-Math.sin(actor.yaw)*dx-Math.cos(actor.yaw)*dz;
+ const lateral=Math.abs(Math.cos(actor.yaw)*dx-Math.sin(actor.yaw)*dz);
+ return front>0&&lateral<=GUARD_DASH.contact;
+}
+export function tickGuardDash(game,p,dt){
+ const d=p.guardDash;if(!d)return false;
+ const end=hit=>{delete p.guardDash;p.power=0;p.guardHit=!!hit;};
+ if(p.eliminated||p.downed||p.hidden||game.result){end(false);return true;}
+ const hit=()=>guardTarget(game,p)&&distance(p,game.ghost)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun);
+ if(hit()){end(true);return true;}
+ let remaining=Math.min(d.remaining,GUARD_DASH.speed*dt);
+ while(remaining>1e-9){
+   const step=Math.min(.08,remaining),x=p.x-Math.sin(d.yaw)*step,z=p.z-Math.cos(d.yaw)*step;
+   if(!clear(x,z,p.floor,game.stage!=="search",cctvUnlocked(game),game)){end(false);return true;}
+   const floor=p.floor;p.x=x;p.z=z;p.yaw=d.yaw;updateFloor(p);d.remaining-=step;remaining-=step;
+   if(p.floor!==floor){end(false);return true;}
+   if(hit()){end(true);return true;}
+ }
+ p.power=d.remaining/GUARD_DASH.speed;
+ if(d.remaining<=1e-8)end(false);
+ return true;
 }
 export function stunGhost(game, seconds) {
   const g = game.ghost;
@@ -66,7 +94,7 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (g.frozen&&!canBreakLight(g)))) return;
-  if (actor.job === "guard" && !guardCanStun(game,actor)) return;
+  if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   const skill = skillOf(actor);
   if(skill.passive)return;
   if(actor===g&&g.type==="warden"&&!startDash(g))return;
@@ -79,5 +107,5 @@ export function activate(game, actor) {
     for (const p of Object.values(game.players))
       if (!p.eliminated && !p.downed && !p.hidden && distance(actor, p) <= 6 && sight(actor, p, game)) p.shield = p.rescueShield>0 ? Math.max(p.shield,skill.duration) : p.shield || skill.duration;
   }
-  if (actor.job === "guard") stunGhost(game,skill.duration);
+  if (actor.job === "guard"){actor.guardUses=(actor.guardUses||0)+1;actor.guardDash={yaw:actor.yaw,remaining:GUARD_DASH.distance};actor.guardHit=false;}
 }

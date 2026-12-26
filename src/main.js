@@ -1,3 +1,5 @@
+import { decoyUsesLeft } from "./map-interactions.js";
+import { ghostInteraction } from "./ghost-interact.js";
 import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
 import { HUMAN_PERKS, eligibleHumanPerks, revealedRoundPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
@@ -9,7 +11,7 @@ import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
-import { doorWarningNear } from "./room-door.js";
+import { warningDoorNear } from "./room-door.js";
 import {voiceActivityFor,sanitizeSpeakers} from "./voice-activity.js";
 import { normalizeName } from "./player-name.js";
 import { FUSE_TOTAL } from "./power.js";
@@ -23,7 +25,7 @@ import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoi
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackRules, attackTarget, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
-import { jobs, ghosts, skillOf, guardCanStun, canBreakLight } from "./abilities.js";
+import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed, nearGhostSignal } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
@@ -89,7 +91,7 @@ const belt = createBelt((item, held) => {
   return true;
 }, scenario.itemHints);
 let archiveCue=-1;
-const view = { yaw: 0, pitch: 0, light: false, lightLife: 0, speakers:[], perspective:3, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
+const view = { yaw: 0, pitch: 0, light: false, lightLife: 0, crouch:false, speakers:[], perspective:3, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 const perspectiveButton=$("cameraMode");
 function syncPerspectiveButton(){
   const mode=String(view.perspective);
@@ -509,7 +511,10 @@ function scheduleSeatExpiry(){
 }
 function handleSeatMove(slot,msg){
   const result=requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex);
-  if(result.ok){broadcastRoom();scheduleSeatExpiry();}
+  // A rejected stale request may have pruned an old consent or found a
+  // different occupant. Always send the current snapshot so the client
+  // is never left with locked cards or an outdated seat token.
+  broadcastRoom();scheduleSeatExpiry();
   seatResultTo(slot,result);
 }
 function handleSeatReply(slot,msg){
@@ -517,7 +522,7 @@ function handleSeatReply(slot,msg){
   if(result.ok){
     broadcastRoom();scheduleSeatExpiry();
     for(const id of [result.request.from,result.request.to])seatResultTo(id,result);
-  }else seatResultTo(slot,result);
+  }else{broadcastRoom();scheduleSeatExpiry();seatResultTo(slot,result);}
 }
 function moveToSeat(index,expected,fromIndex=seatIndex(room,me)){
   if(!lobby||game||!room)return;
@@ -563,7 +568,8 @@ $("roster").onclick=e=>{
   const choices=perm.ghost?[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม"}]:roleItems(jobs);
   if(perm.mode==="ai-configure")choices.unshift(take);
   chooseFrom(button,perm.ghost?"เลือกชนิดผี":"เลือกตัวละคร",choices,perm.ghost?(room.ghostRandom?"random":room.ghostType):room.careers[perm.slot],key=>{
-    if(!lobby||game||!room||seatToken(room,index)!==perm.token)return;
+    if(!lobby||game||!room)return;
+    if(seatToken(room,index)!==perm.token||seatIndex(room,me)!==source){seatFeedback(seatResultText.stale);return;}
     if(key==="take-seat"){moveToSeat(index,perm.token,source);return;}
     if(perm.ghost){
       if(lobby.host){chooseAbilities(room,0,null,key);broadcastRoom();}
@@ -664,6 +670,7 @@ function openLobby(host, code) {
         }
         if (game && !playing() && !game.result && msg.type === "input" && msg.input && (game.ghost.slot === slot || (game.players[slot] && !game.players[slot].bot && !game.players[slot].eliminated))) {
           msg.input.use ||= inputs[slot]?.use;
+          msg.input.decoy=msg.input.decoy===true||inputs[slot]?.decoy===true;
           msg.input.ward ||= inputs[slot]?.ward;
           msg.input.drop ||= inputs[slot]?.drop;
           msg.input.channel ||= inputs[slot]?.channel;
@@ -749,7 +756,7 @@ function begin(world, slot, round = ++roundSerial) {
   clearControls();
   const ghost = hunting();
   lastAudioState = audioSnapshot(game,actor(),{ghost});
-  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, perspective:3, light: false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
+  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, perspective:3, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
@@ -1010,7 +1017,7 @@ function useWard() {
 }
 function useItem() {
   if (!active() || spectating() || downed() || immobilised()) return;
-  if(hunting()){requestAttack();return;}
+  if(hunting()){const a=ghostInteraction(game,{...game.ghost,yaw:view.yaw+Math.PI,pitch:view.pitch});if(a){if(!["locked","busy"].includes(a.kind))use=true;}else requestAttack();return;}
   if (monitoring()) {
     use = true;
     return;
@@ -1030,13 +1037,15 @@ function useSkill() {
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(game.ghost)) || actor().recharge) return;
   if(hunting()&&skillOf(actor()).passive)return;
   if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
-  if (actor().job === "guard" && !guardCanStun(game,{...actor(),yaw:view.yaw}))
-    return notice("หันเล็งผีในระยะ 6 เมตร",1400);
+  if (actor().job === "guard" && !guardDashReady(game,{...actor(),yaw:view.yaw}))
+    return notice("ยังพุ่งชนไม่ได้",1400);
   skill = true;
 }
+function sendDecoy(){if(active()&&!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&game.decoys&&decoyUsesLeft(actor()))decoy=true;}
+function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!immobilised())view.crouch=!view.crouch;}
 function requestAttack(){if(active()&&hunting()&&attackReady(game.ghost))attack=true;}
 function requestPerk(){if(active()&&hunting()&&perkReady(game.ghost))perk=true;}
-let perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
+let decoy=false, perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
   movement = null;
@@ -1061,7 +1070,7 @@ function stopLook() {
 }
 function clearControls() {
   keys.clear();
-  use = ward = skill = drop = channel = attack = perk = false;
+  use = ward = skill = drop = channel = attack = perk = decoy = false;
   stopLook();
   stopMovement();
 }
@@ -1108,6 +1117,8 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   keys.add(e.code);
+  if(e.code==="KeyX")toggleCrouch();
+  if(e.code==="KeyB")sendDecoy();
   if (e.code === "KeyE") useItem();
   if (e.code === "Space"&&hunting()){e.preventDefault();requestAttack();}
   if (e.code === "KeyR") useSkill();
@@ -1194,6 +1205,12 @@ for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addE
 window.addEventListener("orientationchange", clearControls);
 window.visualViewport?.addEventListener("resize", () => { if (movement || look) clearControls(); });
 $("use").onpointerdown = useItem;
+$("decoy").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();sendDecoy();};
+$("decoy").onclick=e=>{if(e.detail===0)sendDecoy();};
+$("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
+$("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
+$("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem();};
+$("ghostInteract").onclick=e=>{if(e.detail===0)useItem();};
 $("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestAttack();};
 $("perkAction").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestPerk();};
 $("perkAction").onclick=e=>{if(e.detail===0)requestPerk();};
@@ -1400,10 +1417,13 @@ function refreshHUD() {
   const isDown=downed();
   if(isDown&&!$("hud").classList.contains("downed"))clearControls();
   $("hud").classList.toggle("downed",isDown);
+  const decoyButton=$("decoy");decoyButton.hidden=hunting()||isDown||hiding()||monitoring()||spectating()||!game.decoys;
+  if(!decoyButton.hidden){const n=decoyUsesLeft(self);decoyButton.disabled=!n;decoyButton.querySelector("b").textContent=n;decoyButton.setAttribute("aria-label","โยนของล่อเสียง · เหลือ "+n+" ครั้ง");}
+  const posture=$("crouch");posture.hidden=isDown||hiding()||monitoring()||spectating();posture.disabled=!!immobilised();posture.setAttribute("aria-pressed",String(view.crouch));posture.setAttribute("aria-label",view.crouch?"ยืน · X":"ย่อง · X");
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
-    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardCanStun(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g))));
+    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g))));
 
   radar(game,self,view.yaw);
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
@@ -1416,7 +1436,7 @@ function refreshHUD() {
     : g.dash?.phase==="impact"?"เสียจังหวะ"
     : (g.frozen||g.beamCharge>0) ? beamStatus(game,self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
-    : doorWarningNear(game,self) ? "ผีกำลังทุบประตู 303"
+    : warningDoorNear(game,self) ? "ผีกำลังทุบประตู "+warningDoorNear(game,self).number
     : "";
   $("perkAction").hidden=!(hunting()&&PERKS[g.perk]?.active);
   if(!$("perkAction").hidden){
@@ -1433,7 +1453,11 @@ function refreshHUD() {
     const label=PERKS[g.perk].name+" · "+(activeTime>0?"เหลือ "+time+" วิ":spent?"หมดจำนวนครั้ง":g.perkRecharge>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":"พร้อมใช้ · Q")+(left===null?"":" · เหลือ "+left+" ครั้ง");
     if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);
   }
+  $("ghostInteract").hidden=true;
   if (hunting()) {
+    const interaction=ghostInteraction(game,{...g,yaw:view.yaw+Math.PI,pitch:view.pitch});
+    const interactButton=$("ghostInteract");interactButton.hidden=!interaction;
+    if(interaction){interactButton.disabled=["locked","busy"].includes(interaction.kind);interactButton.querySelector("span").textContent=["roomDoor","roomLight"].includes(interaction.kind)?interaction.verb:interaction.kind==="doorForce"?"พัง":interaction.kind==="ghostWardrobe"?"ค้น":interaction.kind==="busy"?"รอ":"ล็อก";interactButton.setAttribute("aria-label",interaction.text);}
     $("use").hidden = true;
     const button=$("attack");
     button.hidden=false;
@@ -1447,7 +1471,7 @@ function refreshHUD() {
     button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":"ตามเสียง");
-    $("prompt").textContent = status || stairHint(game,g);
+    $("prompt").textContent = status || (interaction?.text||stairHint(game,g));
     $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;
   }
@@ -1457,7 +1481,7 @@ function refreshHUD() {
     view.light=false;
     $("objective").textContent="ล้มอยู่ · "+Math.ceil(p.downed.remaining)+" วิ";
     $("goal").textContent="รอเพื่อนช่วย";
-    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"เพื่อนต้องอยู่ใกล้ "+RESCUE_RULES.help+" วิ";
+    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"คลานหาเพื่อน · ช่วย "+RESCUE_RULES.help+" วิ";
     $("threat").textContent=recoveryVisible?"ยังไม่เสียหัวใจ · "+status:"ยังไม่เสียหัวใจ";
     $("injury").style.opacity=.25;
     $("use").classList.remove("ready");
@@ -1552,16 +1576,16 @@ function update(now, dt) {
     yaw: view.yaw,
     pitch: view.pitch,
     light: view.light, lightLife: view.lightLife,
-    use, ward, skill, drop, channel, attack, perk,
+    use, ward, skill, drop, channel, attack, perk, decoy,
     forward: held("KeyW") - held("KeyS") + stick.forward,
     right: held("KeyD") - held("KeyA") + stick.right,
-    run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
+    crouch:view.crouch,run: !view.crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  if(spectating()||downed())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
   if (hosting()) {
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
-    use = ward = skill = drop = channel = attack = perk = false;
+    use = ward = skill = drop = channel = attack = perk = decoy = false;
     let remain = dt;
     while (remain > 0) {
       step(game, inputs, Math.min(0.025, remain));
@@ -1574,9 +1598,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || use || ward || skill || drop || channel || attack || perk)) {
+    if (!spectating() && (now - lastSend > 50 || use || ward || skill || drop || channel || attack || perk || decoy)) {
       lobby.send({ type: "input", input });
-      use = ward = skill = drop = channel = attack = perk = false;
+      use = ward = skill = drop = channel = attack = perk = decoy = false;
       lastSend = now;
     }
     follow(dt);
