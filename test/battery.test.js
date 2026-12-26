@@ -173,3 +173,37 @@ test("dropping the active torch selects a charged backup instead of an empty one
   assert(dropItem(g,p,c.id));assert(!p.light&&!usableLight(p));assert.equal(activeLight(p),a);
   assert(dropItem(g,p,a.id));assert.equal(activeLight(p),null);
 });
+
+test("all survivors start with the torch switched off and retain full charge before input",()=>{
+  for(const options of [{},{ghostSlot:3,botSlots:[2],careers:{0:"runner",1:"medic",2:"blind"}},{careers:{0:"guard"}}]){
+    const game=newGame([0,1,2,3],options);
+    for(const p of Object.values(game.players)){
+      assert.equal(p.light,false);
+      assert.equal(lightCharge(activeLight(p)),180);
+    }
+    step(game,{},.5);
+    for(const p of Object.values(game.players)){
+      assert.equal(p.light,false);
+      assert.equal(lightCharge(activeLight(p)),180);
+    }
+  }
+});
+
+test("respawn switches off without recharging, rejects old-life input and permits a fresh manual toggle",()=>{
+  const game=newGame([0,1],{ghostSlot:1}),p=game.players[0],item=activeLight(p);
+  Object.assign(p,{x:0,z:-6,floor:3,yaw:Math.PI});
+  Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,delay:0});
+  const old={...input(true,{yaw:Math.PI}),lightLife:0};
+  step(game,{0:old},RULES.windup+.1);
+  assert.equal(p.hits,1);
+  assert.equal(p.light,false);
+  const remaining=item.battery;
+  for(let i=0;i<5;i++)step(game,{0:old},.1);
+  assert.equal(p.light,false);
+  approx(item.battery,remaining);
+  step(game,{0:{...old,light:false,lightLife:1}},.1);
+  assert.equal(p.light,false);
+  step(game,{0:{...old,lightLife:1}},.1);
+  assert.equal(p.light,true);
+  approx(item.battery,remaining-.1);
+});

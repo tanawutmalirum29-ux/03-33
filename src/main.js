@@ -72,7 +72,7 @@ const belt = createBelt((item, held) => {
   if (held && item.type === "light") return toggle();
   return true;
 }, scenario.itemHints);
-const view = { yaw: 0, pitch: 0, bob: 0, light: true, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
+const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 let wasSpectator = false;
 const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
@@ -497,7 +497,7 @@ function begin(world, slot, round = ++roundSerial) {
   clearControls();
   const ghost = hunting();
   lastAudioState = audioSnapshot(game,actor(),{ghost});
-  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: !ghost });
+  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: false, lightLife: ghost ? 0 : game.players[me].hits });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
   $("hud").classList.remove("hiding", "immobile", "monitoring");
@@ -1133,7 +1133,7 @@ function update(now, dt) {
   const input = {
     yaw: view.yaw,
     pitch: view.pitch,
-    light: view.light,
+    light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel,
     forward: held("KeyW") - held("KeyS") + stick.forward,
     right: held("KeyD") - held("KeyA") + stick.right,
@@ -1171,6 +1171,11 @@ function update(now, dt) {
       lastSend = now;
     }
     follow(dt);
+  }
+  if (!hunting() && game.players[me] && view.lightLife !== game.players[me].hits) {
+    view.light = false;
+    view.lightLife = game.players[me].hits;
+    syncTorchButton($("torch"),game.players[me],false);
   }
   if (game.result === "abandoned") return end();
   if (game.result) {
