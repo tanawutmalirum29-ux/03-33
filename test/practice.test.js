@@ -91,7 +91,7 @@ test("ghost practice sets one chosen perk for all survivor bots, keeps own choic
 });
 test("configured counterplay uses actual timed rescue and repair rules without changing ordinary rounds",()=>{
  const doom=createPracticeGame({side:"human",count:1,humanPerk:"endurance",opponentPerk:"doom"});
- beginDown(doom,doom.players[0],{});assert.equal(doom.players[0].perk,"composure");assert.equal(doom.players[0].downed.remaining,37.5);
+ beginDown(doom,doom.players[0],{});assert.equal(doom.players[0].perk,"composure");assert.equal(doom.players[0].downed.remaining,50);
  const repair=createPracticeGame({side:"human",humanPerk:"mechanic",opponentPerk:"machine",count:0});
  repair.ghost.active=false;repair.ghost.wakeRemaining=5000;
  const p=repair.players[0],station=target(repair,"tools");

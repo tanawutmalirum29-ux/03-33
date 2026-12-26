@@ -15,8 +15,6 @@ export const HUMAN_PERKS=Object.freeze({
  keen:{name:"หูไว",detail:"ระยะได้ยินฝีเท้าผีเพิ่มขึ้น 30%"},
  composure:{name:"ตั้งสติ",detail:"ลดความเข้มขอบมืดจากความกลัว 50% ไม่ลดเสียง"},
  instinct:{name:"สัญชาตญาณ",detail:"เตือนต่อเนื่องเมื่อผู้ล่าอยู่ชั้นเดียวกันในระยะ 15 ม. แม้หลังผนังหรือล่องหน · ไม่บอกทิศหรือตำแหน่ง · ไม่มีคูลดาวน์"},
- recovery:{name:"ฟื้นกำลัง",detail:"เมื่อเพื่อนช่วยลุก วิ่งเร็วขึ้น 15% 4 วิ"},
- bond:{name:"สายสัมพันธ์",detail:"เห็นตำแหน่งเพื่อนที่ล้มผ่านกำแพง"},
  devotion:{name:"ศรัทธา",detail:"ระยะยันต์เพิ่ม 25% ต้องเล็งให้โดนจริง"},
  hope:{name:"ความหวัง",detail:"เมื่อระบบไฟของด่านทำงานครบ เคลื่อนที่เร็วขึ้น 5% ตราบใดที่ไฟยังครบ"},
  mastery:{name:"ผู้ชำนาญ",detail:"คูลดาวน์สกิลประจำอาชีพกดใช้ลด 15%"},
@@ -37,7 +35,7 @@ export const wardReachMultiplier=p=>p?.perk==="devotion"?1.25:1;
 export const humanCooldownMultiplier=p=>p?.perk==="mastery"?.85:1;
 export function tickHumanPerk(p,dt,allFuses=false){
  if(!p?.perk)return;
- for(const k of ["adrenalineWait","recoveryTime"])
+ for(const k of ["adrenalineWait"])
   if(p[k]>0){p[k]=Math.max(0,p[k]-dt);if(p[k]<1e-9)p[k]=0;}
  if(p.perk==="hope")p.hopeActive=!!allFuses;
 }
@@ -45,7 +43,6 @@ export function humanSpeedMultiplier(p,running=true){
  if(!p||p.eliminated||p.downed)return 1;
  const runBoost=Math.max(
   p.adrenalinePending&&p.adrenalineTime>0&&p.perk==="adrenaline"?ADRENALINE.multiplier:1,
-  p.recoveryTime>0&&p.perk==="recovery"?1.15:1,
   p.teamspiritTime>0?TEAMSPIRIT.multiplier:1);
  return (p.hopeActive&&p.perk==="hope"?1.05:1)*(running?runBoost:1);
 }
@@ -67,7 +64,6 @@ export function triggerTeamSpirit(game,owner){
   p.teamspiritTime=TEAMSPIRIT.seconds;p.teamspiritSeq=(p.teamspiritSeq||0)+1;
  }
 }
-export function rescuedPerk(p){if(p.perk==="recovery")p.recoveryTime=4;}
 // Same floor only; actual world-space distance, no line-of-sight requirement.
 // Continuous recipient-only warning, no bearing, cooldown or cloak bypass data.
 export function updateInstinct(game){
@@ -88,5 +84,3 @@ export function revealedRoundPerks(game){
  if(game.roundPerkRoster)return game.roundPerkRoster;
  return {ghost:(game.ghost.secondary?game.partner:game.ghost).perk||null,...(game.partner?{partner:(game.ghost.secondary?game.ghost:game.partner).perk||null}:{}),survivors:Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,p.name||""]))};
 }
-
-export function bondTarget(viewer,target){return viewer?.perk==="bond"&&!viewer.eliminated&&!viewer.downed&&!viewer.hidden&&viewer.camera==null&&target&&target!==viewer&&!target.eliminated&&!!target.downed&&target.floor===viewer.floor&&Number.isFinite(target.x)&&Number.isFinite(target.z);}

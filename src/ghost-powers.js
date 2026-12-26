@@ -1,3 +1,4 @@
+import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { ghostListeningMultiplier } from "./survivor-perks.js";
 // Shared authoritative powers. No client can request a destination.
 import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
@@ -32,7 +33,7 @@ export function tacticalDashYaw(game,p){
 
 export const dashProtected=g=>g?.type==="warden"&&g.dash?.phase==="travel";
 export function startDash(g){
- if(g.hearts===0||g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
+ if(g.hearts===0||hunterSkillLocked(g)||g.traceAiming||g.traceChannel||g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
  g.dashSeq=(g.dashSeq||0)+1;
  g.dash={phase:"windup",remaining:DASH.windup,yaw:g.yaw,floor:g.floor,distance:DASH.distance};
  return true;

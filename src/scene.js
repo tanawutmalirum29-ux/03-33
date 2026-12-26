@@ -1,3 +1,6 @@
+import { createTeamHitSilhouettes } from "./team-hit-visual.js";
+import { teamHitRevealFor } from "./team-hit-reveal.js";
+import { createTraceVisual } from "./trace-perk-visual.js";
 import { createNoviceFields } from "./novice-field-visual.js";
 import { hunterRespawning } from "./hunter-life-presentation.js";
 import { bindHeartGlow, updateHeartGlow, createBloodMarks, createOwnHeartAura } from "./body-cues.js";
@@ -9,7 +12,7 @@ import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
 import { sameLiftTrip } from "./hospital.js";
 import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling } from "./hospital-plan.js";
-import { roomLightOn, decoyPosition } from "./map-interactions.js";
+import { roomLightOn } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
 import {isCloaked,goldenHint,cloakShadowHint,CLOAK_SHADOW_RANGE} from "./ghost-powers.js";
@@ -283,12 +286,11 @@ export function createScene(canvas) {
     drops(shot ? null : game, self, t);
   }
   const vision = createVision(scene, camera, u);
+  const teamHitSilhouettes=createTeamHitSilhouettes(renderer);
   const nameTags=createNameTags(scene,camera);
-  const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene);
+  const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene),traceVisual=createTraceVisual(scene);
   const questCompletionMarkers=createQuestCompletionMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
-  const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
-  const decoyMeshes=Array.from({length:8},()=>{const m=new T.Mesh(decoyGeometry,decoyMaterial);m.visible=false;scene.add(m);return m;});
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
   let aimWasOffset=false;
   // Only the occupant sees the spirit, at arm's length inside the wardrobe.
@@ -406,6 +408,7 @@ export function createScene(canvas) {
   function render(time, game, me, view, shot) {
     const bloodGame=game;
     if(dot)dot.style.visibility="";
+    traceVisual.hide();
     // A host may control either hunter; render that hunter as self without
     // ever changing the authoritative primary/partner ordering.
     if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
@@ -413,6 +416,7 @@ export function createScene(canvas) {
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
+    teamHitSilhouettes.observe(bloodGame,t);traceVisual.observe(bloodGame,t);
     motes.visible=!game?.dorm&&!game?.hospital;
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
@@ -439,7 +443,6 @@ export function createScene(canvas) {
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     if(partnerModel)partnerModel.visible=false;
     if (shot) {
-      for(const mesh of decoyMeshes)mesh.visible=false;
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
       vision.update(null);
@@ -599,7 +602,8 @@ export function createScene(canvas) {
         const lamp=localDim.lamps[i];uniform.value.set(lamp.x,localDim.z,lamp.dim,Number(localDim.floor===2));
       });
     }
-    const freeOrbit=!spectating&&!feed&&view.perspective===FREE_ORBIT;
+    const traceAim=!!(view.traceAim&&hunting&&!spectating&&!feed);
+    const freeOrbit=!traceAim&&!spectating&&!feed&&view.perspective===FREE_ORBIT;
     const aim=freeOrbit?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
     showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,...aim}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
@@ -610,7 +614,7 @@ export function createScene(canvas) {
     // approach. Blend into the low shelter lens before it enters the prop.
     const shelterBoom=shelter&&view.perspective===3&&shelter.phase!=="hidden"?
       thirdPersonCamera(game,{...self,hidden:0,crouch:shelter.bend>.35},shelter.yaw+PI,0):null;
-    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&(view.perspective===3||freeOrbit)?(freeOrbit?freeOrbitCamera(game,self,view.yaw,view.pitch):thirdPersonCamera(game,self,view.yaw,view.pitch)):null;
+    const lens3=self&&!traceAim&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&(view.perspective===3||freeOrbit)?(freeOrbit?freeOrbitCamera(game,self,view.yaw,view.pitch):thirdPersonCamera(game,self,view.yaw,view.pitch)):null;
     const third=!!lens3?.third;
     if(third){
       u.playerView.value=1;
@@ -624,7 +628,6 @@ export function createScene(canvas) {
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const mask=game?.roomLights||0;u.roomMask.value.set(mask&4095,(mask>>>12)&4095);
-    for(const [i,m] of decoyMeshes.entries()){const d=game?.decoys?.[i];m.visible=!!d&&d.end.floor===self?.floor&&!feed;if(m.visible){const p=decoyPosition(d);m.position.set(p.x,height(game?.dorm?{...p,v2:true}:p)+p.y,p.z);m.rotation.z=d.landed?Math.PI/2:d.time*10;}}
     const since = (time - view.effect?.at) / 1000;
     if (game && since >= 0 && since < 2.1) {
       const strength = Math.sin(PI * since / 2.1);
@@ -683,6 +686,7 @@ export function createScene(canvas) {
     }
     if((!third||freeOrbit)&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
     if(dot)dot.style.visibility=third&&freeOrbit?"hidden":"";
+    traceVisual.update(game,self,view,camera,!feed&&!spectating&&!self?.hidden,t);
     const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
@@ -779,7 +783,6 @@ export function createScene(canvas) {
       // different role. The first-person camera still uses normal depth.
       firstPersonQuestArms(obj,ownWork);
       updateHeartGlow(obj,p,dt,obj.visible&&(!shadow||hunting)&&!blind&&!feed&&!p.hidden&&(ownThird||sight(self,p,game)),ownThird?view.heartbeatPresentation:null);
-      if(!hunting&&!spectating&&!feed&&!self.hidden&&i!==me)nameTags.showBond(self,i,p);
       if (obj.visible) {
         const shelterPose=hospitalHideVisual(p.hospitalHide);
         obj.position.set(shelterPose?.x??p.x, height(p), shelterPose?.z??p.z);
@@ -856,6 +859,8 @@ export function createScene(canvas) {
       renderer.render(scene, camera);
       for (const obj of sprites) obj.visible = true;
     } else renderer.render(scene, camera);
+    if(game&&!game.result&&!hunting&&!spectating&&!feed&&player?.job)
+      teamHitSilhouettes.render(teamHitRevealFor(bloodGame,me),game,camera,dt,t);
     return true;
   }
 

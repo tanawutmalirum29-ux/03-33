@@ -1,3 +1,5 @@
+import { hunterSkillLocked } from "./hunter-skill-lock.js";
+import { traceReady } from "./trace-state.js";
 import { remainingListens, listening, startListen, cancelListen } from "./listen-perk.js";
 // Authoritative perk definitions shared by lobby, host simulation and HUD.
 export const PERKS=Object.freeze({
@@ -9,24 +11,25 @@ export const PERKS=Object.freeze({
  revenge:{name:"ความแค้น",detail:"หลังฟื้นจากสตั้น เดินเร็วขึ้น 15% นาน 3 วิ · พัก 20 วิ"},
  restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
- doom:{name:"เร่งอวสาน",detail:"ลดเวลารอเพื่อนช่วยคนล้ม 25%"},
+ trace:{name:"สะกดรอยอาถรรพ์",detail:"กดค้างเล็งจุดภารกิจแล้วปล่อย วาร์ปหลังเตือน 1.5 วิ · 3 ครั้ง/รอบ · พัก 45 วิ",active:true},
  listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
  fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนที่ความกลัวสูงในระยะ 9 ม. ผนังลดระยะ"},
 });
-export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type))&&(id!=="doom"||rescue));
+export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type)));
 export function resolvePerk(id,type,rescue,random=Math.random){
  const allowed=eligiblePerks(type,rescue);
  return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";
 }
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
-export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
- (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash);
+export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!hunterSkillLocked(g)&&!g.traceAiming&&!g.traceChannel&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
+ (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash)&&(g.perk!=="trace"||traceReady(g));
 // A second explicit tap is allowed during a listen even when the last charge is spent.
 export const perkActionReady=g=>listening(g)||perkReady(g);
 export function activatePerk(g,game){
  if(listening(g)){cancelListen(g);return true;}
  if(!perkReady(g))return false;
  if(g.perk==="listen")return startListen(game);
+ if(g.perk==="trace")return false; // hold/release is a separate host protocol
  g.goldTime=5;g.perkRecharge=45;return true;
 }
 export function tickPerks(g,dt){
@@ -54,6 +57,6 @@ export function mainPowerCount(game){
 export const lightbornMultiplier=(g,game)=>g.perk==="lightborn"?1-.1*Math.min(3,mainPowerCount(game)):1;
 export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game);
 export function publicGhost(g){
- const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,...visible}=g;
+ const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,traceAiming,traceAimRemaining,traceToken,traceChannel,traceUses,traceStations,skillLock,...visible}=g;
  return {...visible,golden:goldProtected(g)};
 }

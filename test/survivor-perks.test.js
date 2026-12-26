@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HUMAN_PERKS, eligibleHumanPerks, resolveHumanPerk, tickHumanPerk, humanSpeedMultiplier, fearShadeMultiplier, bondTarget, publicHuman } from "../src/survivor-perks.js";
+import { HUMAN_PERKS, eligibleHumanPerks, resolveHumanPerk, tickHumanPerk, humanSpeedMultiplier, fearShadeMultiplier, publicHuman } from "../src/survivor-perks.js";
 import { newGame, step, stateFor, canWard, removePlayer } from "../src/game.js";
 import { activate, boost } from "../src/abilities.js";
 import { beginDown, startRescue, tickRescue } from "../src/rescue.js";
@@ -20,15 +20,15 @@ function world(perk,opts={}){
 function ticks(game,seconds,player={},ghost={}){
  for(let i=0;i<Math.ceil(seconds/.025);i++)step(game,{0:{...idle,...(i===0?player:{})},2:{...idle,yaw:Math.PI,...(i===0?ghost:{})}},.025);
 }
-test("all 13 perks are available without unlocks and invalid choices never enter a round",()=>{
- assert.equal(Object.keys(HUMAN_PERKS).length,13);assert.equal(eligibleHumanPerks().length,13);
- assert.equal(eligibleHumanPerks({passive:true}).length,12);assert.equal(resolveHumanPerk("unknown"),null);assert.equal(resolveHumanPerk("lastchance"),null);assert.equal(resolveHumanPerk("endurance"),null);
+test("all 11 perks are available without unlocks and invalid choices never enter a round",()=>{
+ assert.equal(Object.keys(HUMAN_PERKS).length,11);assert.equal(eligibleHumanPerks().length,11);
+ assert.equal(eligibleHumanPerks({passive:true}).length,10);assert.equal(resolveHumanPerk("unknown"),null);assert.equal(resolveHumanPerk("lastchance"),null);assert.equal(resolveHumanPerk("endurance"),null);assert.equal(resolveHumanPerk("bond"),null);assert.equal(resolveHumanPerk("recovery"),null);
  for(const key of Object.keys(HUMAN_PERKS))assert.equal(world(key).players[0].perk,key);
 });
 test("private human selection belongs to its real actor and stays out of the ghost lobby and game snapshot",()=>{
  const r=createRoom();syncMembers(r,[1,2]);assert(chooseRole(r,2,"ghost"));
  assert(chooseHumanPerk(r,0,"hope"));assert(chooseHumanPerk(r,1,"economy"));
- assert(!chooseHumanPerk(r,2,"lastchance"));assert(!chooseHumanPerk(r,1,"lastchance"));assert(!chooseHumanPerk(r,1,"endurance"));assert(!chooseHumanPerk(r,1,"bad"));assert(addBot(r));
+ assert(!chooseHumanPerk(r,2,"lastchance"));assert(!chooseHumanPerk(r,1,"lastchance"));assert(!chooseHumanPerk(r,1,"endurance"));assert(!chooseHumanPerk(r,1,"bond"));assert(!chooseHumanPerk(r,1,"recovery"));assert(!chooseHumanPerk(r,1,"bad"));assert(addBot(r));
  assert.equal(roomFor(r,0).humanPerks[1],"economy");assert(!("ghostPerk" in roomFor(r,0)));
  assert(!("humanPerks" in roomFor(r,2)));assert(!chooseHumanPerk(r,r.botSlots[0],"hope"));
  assert.equal(resolveHumanPerks(r,()=>0)[r.botSlots[0]],"adrenaline");
@@ -36,13 +36,13 @@ test("private human selection belongs to its real actor and stays out of the gho
  assert.equal(stateFor(g,0).players[0].perk,"hope");assert(!("roundPerks" in stateFor(g,2)));assert(!("roundPerkRoster" in stateFor(g,0)));assert(!("roundPerkRoster" in stateFor(g,2)));removePlayer(g,1);
  g.result="won";assert.equal(stateFor(g,2).roundPerks.survivors[0],"hope");assert.equal(stateFor(g,0).roundPerks.survivors[1],"composure");
 });
-test("retired endurance no longer adds time; solidarity accelerates help and recovery triggers after help",()=>{
+test("retired endurance no longer adds time; solidarity accelerates help and removed recovery adds no movement",()=>{
  const g=world("endurance",{ghostPerk:"doom"}),p=g.players[0],q=g.players[1];
- beginDown(g,p,{...p});assert.equal(p.perk,"composure");assert.equal(p.downed.remaining,37.5);
+ beginDown(g,p,{...p});assert.equal(p.perk,"composure");assert.equal(p.downed.remaining,50);
  q.perk="solidarity";q.x=p.x+.2;q.z=p.z;assert(startRescue(g,q,0));
  tickRescue(g,2.2,()=>{});assert(p.downed);tickRescue(g,.12,()=>{});assert(!p.downed);
- p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,3,()=>{});assert.equal(p.recoveryTime,4);
- assert.equal(humanSpeedMultiplier(p,true),1.15);assert.equal(humanSpeedMultiplier(p,false),1);
+ p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,3,()=>{});assert.equal(p.recoveryTime,undefined);
+ assert.equal(humanSpeedMultiplier(p,true),1);assert.equal(humanSpeedMultiplier(p,false),1);
 });
 test("economy lowers actual flashlight drain and quiet/keen change range, not visibility",()=>{
  const a=world("economy"),b=world("composure");
@@ -68,12 +68,11 @@ test("retired Last Chance does not absorb a legitimate final-heart attack; shiel
  const a=world("adrenaline"),q=a.players[0];q.shield=8;ticks(a,.6,{}, {attack:true});
  assert(!q.adrenalinePending);assert(!q.adrenalineWait);assert.equal(a.ghost.catches,0);assert(!q.downed);
 });
-test("instinct stays private, reports nearby invisibility without cooldown; bond identifies a downed teammate",()=>{
+test("instinct stays private, reports nearby invisibility without cooldown",()=>{
  const g=world("instinct"),p=g.players[0],q=g.players[1];ticks(g,.025);assert.equal(p.instinctTime,1);
  assert(!("instinctTime" in publicHuman(p)));ticks(g,3);assert.equal(p.instinctTime,1);
  g.ghost.type="blackout";g.ghost.power=6;ticks(g,.025);assert.equal(p.instinctTime,1);
  g.ghost.active=false;g.ghost.wakeRemaining=5000;ticks(g,.025);assert.equal(p.instinctTime,0);
- p.perk="bond";q.downed={remaining:8};assert(bondTarget(p,q));q.floor=2;assert(!bondTarget(p,q));q.floor=3;q.downed=null;assert(!bondTarget(p,q));assert(!bondTarget(g.ghost,q));
 });
 test("fuse install uses real timed action, stale perk cannot alter duration, moving away preserves inventory",()=>{
  for(const perk of ["mechanic","composure"]){

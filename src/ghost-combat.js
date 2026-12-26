@@ -18,7 +18,7 @@ export const DASH_STRIKE_CONTACT=.05;
 export const recoveringAttack=g=>g?.attack?.phase==="recovery";
 export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
-export const attackReady=g=>!g.transit&&!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
+export const attackReady=g=>!g.transit&&!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 export function attackTarget(game,yaw=game.ghost.yaw){
  const g=game.ghost,r=attackRules(g);

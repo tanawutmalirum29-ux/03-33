@@ -2015,7 +2015,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby .seatPerk.humanPerk{color:#b8f0e1;border-color:#70b9a3;background:#193732e8}
 .panel.lobby .seatPerk.humanPerk:disabled{opacity:.8;pointer-events:none}
 
-#plan .ally.bondDown{fill:#ff694c;stroke:#ffe1bb;stroke-width:2.5;r:6px}
 
 #perkAction .perkUses{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 3px;display:grid;place-items:center;border-radius:12px;background:#102326;border:1px solid #92c6bc;color:#e1fff1;font:700 11px/1 var(--mono);pointer-events:none}
 #perkAction .perkUses[hidden]{display:none!important}
@@ -2309,7 +2308,7 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #hud.hospital #playerRoster:has(:nth-child(5)){display:grid;grid-template-columns:1fr 1fr}
 #hud.hospital #playerRoster:has(:nth-child(5)) .rosterPlayer{font-size:clamp(9px,1.65vmin,13px);padding:2px}
 #hud.transit #prompt{top:76%;background:#081615ea}
-#hud.transit :is(#dot,#use,#belt,#attack,#ghostInteract,#skill,#torch,#decoy,#crouch,#stick,#perkAction){visibility:hidden}
+#hud.transit :is(#dot,#use,#belt,#attack,#ghostInteract,#skill,#torch,#crouch,#stick,#perkAction){visibility:hidden}
 #liftMenu{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:12px;pointer-events:auto;background:#060e10c9}
 #liftMenu b{color:#a6ded6;font-size:20px}
 #liftFloors{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -2393,7 +2392,7 @@ button.roundMode,#floorTabs button,#records .guideTask{
 .questCameraStatus,.questMachine{display:flex;justify-content:center;gap:8px;align-items:center;background:#091613;border:1px solid #5c756b;border-radius:5px;padding:6px;font:600 .85em var(--mono);color:#b6dacc}
 .questMachine i{width:12px;height:12px;border:1px solid #a9b4a6;border-radius:50%;background:#753631}
 .questMachine i.complete{background:#80bc94}
-#hud.questOpen :is(#stick,#dot,#use,#torch,#skill,#belt,#controls,#attack,#ghostInteract,#decoy,#crouch,#perkAction,#team,#teamPanel,#calloutMenu,#calloutWheel){visibility:hidden;pointer-events:none}
+#hud.questOpen :is(#stick,#dot,#use,#torch,#skill,#belt,#controls,#attack,#ghostInteract,#crouch,#perkAction,#team,#teamPanel,#calloutMenu,#calloutWheel){visibility:hidden;pointer-events:none}
 #hud.questOpen #prompt{visibility:hidden}
 @media(max-height:450px),(max-width:450px){
  #questPanel{top:calc(var(--top) + 49px);max-height:calc(100% - var(--top) - var(--bottom) - 48px);gap:5px;padding:8px;width:min(330px,44%)}
@@ -2689,3 +2688,24 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
  #hud.humanHud #rightHudStack #liveMinimap{width:clamp(88px,27vmin,116px)}
 }
 }
+
+/* Trace aim overlay is deliberately display-only: a second touch keeps
+   manipulating the real canvas while the first touch owns the perk. */
+#traceMarkers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+#traceMarkers[hidden],#traceAimHint[hidden],#traceCancel[hidden]{display:none!important}
+.traceTarget{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;gap:2px;text-align:center;color:#e7c7ff;text-shadow:0 1px 3px #000;font-size:clamp(10px,2.6vmin,15px);white-space:nowrap}
+.traceTarget i{width:13px;height:13px;transform:rotate(45deg);background:#6842a8aa;border:2px solid #ead5ff;box-shadow:0 0 8px #ab82ff}
+.traceTarget b{background:#14202ce6;border:1px solid #9974d8;padding:1px 4px;border-radius:4px;font-weight:600;max-width:30vw;overflow:hidden;text-overflow:ellipsis}
+.traceTarget[data-selected=true]{color:#fff4c4;z-index:2}
+.traceTarget[data-selected=true] i{background:#f9ce6c;border-color:#fff4c0;box-shadow:0 0 12px #f9ce6c;scale:1.25}
+.traceTarget[data-selected=true] b{border-color:#ffe5a2}
+#traceAimHint{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);pointer-events:none;z-index:6;text-align:center;max-width:55%;background:#111a26b9;padding:4px 8px;border-radius:5px;border:1px solid #b196dc;color:#f5e9ff;font-size:clamp(11px,2.6vmin,16px)}
+#traceCancel{position:absolute;right:calc(var(--gutter) + var(--ghost-action-step));bottom:calc(var(--bottom) + clamp(60px,18vmin,86px));width:clamp(44px,12vmin,65px);height:clamp(44px,12vmin,65px);display:grid;place-content:center;text-align:center;border:1px solid #f69797;background:#521b20e8;color:#ffd0d0;border-radius:50%;z-index:7;pointer-events:none}
+#traceCancel b{font:700 clamp(20px,6vmin,32px)/.85 sans-serif}#traceCancel span{font-size:clamp(8px,2.4vmin,11px)}
+#traceCancel[data-hover=true]{background:#c51f31;border-color:white;box-shadow:0 0 12px #e84949}
+#perkAction[data-state=aiming]{background:#55318f;border-color:#e1c4ff;color:#fff}
+#perkAction[data-state=aiming] svg{opacity:1}
+#hud.traceAiming #dot{width:23px;height:23px;border:2px solid #d6b6ff;background:transparent;box-shadow:0 0 5px #ad78ff}
+#hud.traceAiming.traceTargeted #dot{border-color:#ffe4a2;box-shadow:0 0 6px #ffdb7d}
+
+#perkAction[data-state=aiming] kbd{display:block;font-size:clamp(8px,2.4vmin,11px);bottom:2px;color:#fff}

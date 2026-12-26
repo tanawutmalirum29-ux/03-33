@@ -1,3 +1,5 @@
+import { INITIAL_SKILL_LOCK } from "./hunter-skill-lock.js";
+import { cancelTrace } from "./trace-state.js";
 // The host alone owns hunter hearts and respawn. A ward or guard impact
 // calls damageHunter only after its ordinary range/visibility/stun check
 // actually succeeds. Death is not survivor elimination or round victory.
@@ -15,13 +17,13 @@ import { clearBeamCharge } from "./light-rules.js";
 
 export const HUNTER_HEARTS=4;
 export const HUNTER_RESPAWN_SECONDS=10;
-export const hunterHealth=()=>({hearts:HUNTER_HEARTS,respawnRemaining:0,deathSeq:0,respawnSeq:0});
+export const hunterHealth=()=>({hearts:HUNTER_HEARTS,respawnRemaining:0,deathSeq:0,respawnSeq:0,skillLock:INITIAL_SKILL_LOCK});
 export const hunterDead=g=>g?.hearts===0;
 const EPS=1e-9;
 
 function clearActiveHunterState(game,g){
   asHunter(game,g,()=>clearBeamCharge(game));
-  cancelDash(g);cancelListen(g);cancelGhostInteraction(g);
+  cancelDash(g);cancelListen(g);cancelTrace(g);cancelGhostInteraction(g);
   Object.assign(g,{
     transit:null,active:false,wakeRemaining:0,power:0,goldTime:0,golden:false,rageTime:0,cloaked:false,
     frozen:false,beamCharge:0,beamHold:0,beamRest:0,beamResisting:false,stun:0,stunRest:0,delay:0,
@@ -113,7 +115,7 @@ export function tickHunterRespawn(game,g,dt,random=Math.random){
     // The current authored maps have reachable candidates.
     g.respawnRemaining=.025;return false;
   }
-  Object.assign(g,at,{hearts:HUNTER_HEARTS,active:true,wakeRemaining:0,respawnRemaining:0,
+  Object.assign(g,at,{hearts:HUNTER_HEARTS,active:true,wakeRemaining:0,respawnRemaining:0,skillLock:INITIAL_SKILL_LOCK,traceToken:0,
     respawnSeq:(g.respawnSeq||0)+1,yaw:random()*Math.PI*2,pitch:0,motion:0,motionX:0,motionZ:0});
   return true;
 }

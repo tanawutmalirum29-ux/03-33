@@ -1,3 +1,5 @@
+import { hunterSkillLocked } from "./hunter-skill-lock.js";
+import { cancelTrace } from "./trace-state.js";
 import { noviceReady, castNoviceField, noviceUsesLeft } from "./novice-field.js";
 import { NOVICE_FIELD } from "./novice-rules.js";
 export { noviceUsesLeft } from "./novice-field.js";
@@ -95,16 +97,16 @@ export function stunGhost(game, seconds) {
   g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game));
   clearBeamCharge(game);
   cancelDash(g);
-  cancelListen(g);
+  cancelListen(g);cancelTrace(g);
   cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest, beamResisting:false});
   return true;
 }
-export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay && !g.stun && !g.recharge && g.frozen&&!hitRecovery(g);
+export const canBreakLight = g => g.type==="blackout" && g.active && !hunterSkillLocked(g) && !g.traceAiming && !g.traceChannel && !g.delay && !g.stun && !g.recharge && g.frozen&&!hitRecovery(g);
 export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
-  if (actor === g && (!g.active || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
+  if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);

@@ -14,7 +14,7 @@ import { beginAttack,tickAttack } from "../src/ghost-combat.js";
 const idle={yaw:Math.PI,pitch:0,forward:0,right:0,light:false,run:false};
 function world(perk,type="warden"){
  const game=newGame([0,1,2],{ghostSlot:2,ghostType:type,ghostPerk:perk,careers:{0:"guard",1:"blind"},rescuePilot:true});
- Object.assign(game.ghost,{x:0,z:-12,floor:3,yaw:0,active:true});
+ Object.assign(game.ghost,{x:0,z:-12,floor:3,yaw:0,active:true,skillLock:0});
  Object.assign(game.players[0],{x:0,z:-9,floor:3,yaw:0,pitch:0});
  Object.assign(game.players[1],{x:14.2,z:-9,floor:2});
  return game;
@@ -30,7 +30,7 @@ test("lobby validates exactly one choice, owner only; hides from survivors, rese
  assert.equal(roomFor(room,2).ghostPerk,"golden");
  assert(chooseGhostPerk(room,2,"restless"));chooseAbilities(room,2,null,"doll");assert.equal(room.ghostPerk,"lightborn");
  assert(!chooseGhostPerk(room,2,"restless"));chooseAbilities(room,2,null,"random");assert(!chooseGhostPerk(room,2,"restless"));
- assert(chooseGhostPerk(room,2,"doom"));syncMembers(room,[2]);assert.equal(room.ghostPerk,"lightborn");assert(!chooseGhostPerk(room,2,"doom"));
+ assert(chooseGhostPerk(room,2,"trace"));syncMembers(room,[2]);assert.equal(room.ghostPerk,"trace");assert(!chooseGhostPerk(room,2,"doom"));
  chooseRole(room,2,"human");assert(!("ghostPerk" in roomFor(room,2)));
  for(let i=0;i<eligiblePerks("doll",true).length;i++)assert(eligiblePerks("doll",true).includes(resolveGhostPerk(room,"doll",()=>i/eligiblePerks("doll",true).length)));
 });
@@ -83,15 +83,15 @@ test("Drain only increases battery use when valid beam is actually freezing ghos
  p.light=true;g.frozen=true;const start=battery();tick(game,.1,{}, {light:true});assert(Math.abs(start-battery()-.1*RULES.flashlightGhostDrain*1.3)<1e-7);
  g.frozen=false;g.beamRest=2;const before=battery();tick(game,.1,{}, {light:true});assert(Math.abs(before-battery()-.1*RULES.flashlightGhostDrain)<1e-7);
 });
-test("Doom shortens down window, not rescue channel; solo cannot pick it",()=>{
- const game=world("doom");beginDown(game,game.players[0],{});assert.equal(game.players[0].downed.remaining,37.5);
+test("Retired Doom cannot shorten down window; Trace is legal solo",()=>{
+ const game=world("doom");beginDown(game,game.players[0],{});assert.equal(game.players[0].downed.remaining,50);
  const ordinary=world(null);beginDown(ordinary,ordinary.players[0],{});assert.equal(ordinary.players[0].downed.remaining,50);
- const solo=newGame([0],{ghostPerk:"doom"});assert.notEqual(solo.ghost.perk,"doom");
+ const solo=newGame([0],{ghostPerk:"doom"});assert.notEqual(solo.ghost.perk,"doom");assert.equal(newGame([0],{ghostPerk:"trace"}).ghost.perk,"trace");
 });
 
 test("AI ghost activates golden through same gate and cannot use it while stunned",()=>{
  const game=newGame([0,1],{ghostSlot:null,ghostPerk:"golden",rescuePilot:true});
- Object.assign(game.ghost,{x:0,z:-12,floor:3,yaw:0,active:true});
+ Object.assign(game.ghost,{x:0,z:-12,floor:3,yaw:0,active:true,skillLock:0});
  Object.assign(game.players[0],{x:0,z:-9,floor:3,yaw:0,light:true});
  step(game,{0:{...idle,yaw:0,light:true}},.025);
  assert.equal(game.ghost.goldTime,5);assert.equal(game.ghost.perkRecharge,45);assert(!game.ghost.frozen);

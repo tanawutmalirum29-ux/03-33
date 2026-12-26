@@ -7,12 +7,12 @@ export function skillPresentation(actor, blocked=false) {
   const ability=skillOf(actor);
   const id=actor.job||actor.type;
   const power=Math.max(0,Number(actor.power)||0);
-  const recharge=Math.max(0,Number(actor.recharge)||0);
+  const recharge=Math.max(0,Number(actor.recharge)||0,actor.type?Number(actor.skillLock)||0:0);
   const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):null;
   blocked=blocked||remaining===0;
   const state=ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=Math.ceil(power||recharge);
-  const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/skillCooldown(actor,ability.cooldown))):0;
+  const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/Math.max(skillCooldown(actor,ability.cooldown),actor.type&&actor.skillLock>0?30:0))):0;
   const label=ability.skill+(ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
   return {id,state,seconds,remaining,range:fraction,disabled:!!(recharge||blocked||ability.passive),label:label+(remaining===null?"":" · เหลือ "+remaining+" ครั้ง"),title:ability.skill+" — "+ability.detail};
 }

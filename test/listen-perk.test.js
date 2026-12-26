@@ -13,7 +13,7 @@ import { ageNoise,emitNoise } from "../src/hearing.js";
 const idle={yaw:0,pitch:0,forward:0,right:0,run:false,light:false};
 function world(perk="listen",type="warden"){
  const g=newGame([0,1,2],{ghostSlot:2,ghostPerk:perk,ghostType:type,humanPerks:{0:"composure",1:"composure"}});
- Object.assign(g.ghost,{x:0,z:-9,floor:3,yaw:0,active:true});
+ Object.assign(g.ghost,{x:0,z:-9,floor:3,yaw:0,active:true,skillLock:0});
  Object.assign(g.players[0],{x:-4,z:-9,floor:3,yaw:0});
  Object.assign(g.players[1],{x:14.2,z:-9,floor:2});
  return g;
@@ -112,7 +112,7 @@ test("listen runs exactly five seconds; last-charge cancel drops markers without
 test("each V2 hunter cancels only their own authoritative session and codec removes private markers",async()=>{
  const {HospitalFrameSender,HospitalFrameReceiver}=await import("../src/frame-codec.js");
  const g=newGame([0,1,2,3],{dormV2:true,ghostSlot:2,ghostPerk:"listen",secondGhost:{slot:3,type:"blackout",perk:"listen"}});
- for(const h of [g.ghost,g.partner])Object.assign(h,{active:true,wakeRemaining:0,delay:0,x:0,z:0,floor:1});
+ for(const h of [g.ghost,g.partner])Object.assign(h,{active:true,skillLock:0,wakeRemaining:0,delay:0,x:0,z:0,floor:1});
  step(g,{2:{...idle,perk:true},3:{...idle,perk:true}},.025);assert(listening(g.ghost)&&listening(g.partner));
  recordListenActivity(g,g.players[0],"voice");
  for(let i=0;i<25;i++)step(g,{},.025);

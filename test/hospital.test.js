@@ -230,7 +230,7 @@ test("only an active Blackout can warp, never onto a survivor, to an invented co
   const g=game.ghost,p=game.players[0],room=hospitalPlans[F2].rooms.find(r=>r.name==="วอร์ด 201");
   const cmd="warp:"+room.code;
   assert.equal(hospitalWarp(game,g,cmd),false);
-  g.active=true;at(p,room.spawn);
+  g.active=true;assert.equal(hospitalWarp(game,g,cmd),false);g.skillLock=0;at(p,room.spawn);
   assert.equal(hospitalWarp(game,g,cmd),false);
   assert.equal(hospitalWarp(game,g,"warp:outside"),false);
   at(p,{x:0,z:0,floor:F1});

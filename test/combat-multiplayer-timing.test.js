@@ -12,8 +12,8 @@ function setup(type,secondary=false){
   secondGhost:{slot:9,type:secondary?type:"doll",perk:"golden"},rescuePilot:true
  });
  const h=secondary?game.partner:game.ghost,other=secondary?game.ghost:game.partner;
- Object.assign(h,{x:8,z:-8,floor:2,yaw:0,active:true,wakeRemaining:0,v2:true});
- Object.assign(other,{x:8,z:7,floor:3,yaw:0,active:true,wakeRemaining:0,v2:true});
+ Object.assign(h,{x:8,z:-8,floor:2,yaw:0,active:true,skillLock:0,wakeRemaining:0,v2:true});
+ Object.assign(other,{x:8,z:7,floor:3,yaw:0,active:true,skillLock:0,wakeRemaining:0,v2:true});
  Object.assign(game.players[0],{x:8,z:-6.75,floor:2,shield:0,v2:true});
  assert(clear(h.x,h.z,h.floor,true,true,game));
  assert(clear(game.players[0].x,game.players[0].z,2,true,true,game));

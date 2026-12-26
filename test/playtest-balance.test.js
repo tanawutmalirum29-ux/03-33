@@ -13,7 +13,7 @@ const idle={yaw:0,pitch:0,forward:0,right:0,light:true,run:false};
 function setup(type="warden",slot=1){
  const g=newGame(slot===null?[0]:[0,1],{ghostSlot:slot,ghostType:type});
  Object.assign(g.players[0],{x:0,z:-5,floor:3,shield:99});
- Object.assign(g.ghost,{active:true,x:0,z:-9,floor:3});
+ Object.assign(g.ghost,{active:true,skillLock:0,x:0,z:-9,floor:3});
  return g;
 }
 function advance(game,n,input={}){for(let i=0;i<n;i++)step(game,{0:{...idle},1:{...idle,yaw:Math.PI,...input}},dt);}
@@ -92,7 +92,7 @@ test("eight seconds lasts from end of full flashlight hold and charge only begin
 });
 test("distant aim cannot stun, no beam handoff combines fractions of two independent two-second exposures",()=>{
  const game=newGame([0,1,2],{ghostSlot:2}),g=game.ghost,a=game.players[0],b=game.players[1];
- Object.assign(g,{active:true,x:0,z:-9,floor:3});
+ Object.assign(g,{active:true,skillLock:0,x:0,z:-9,floor:3});
  Object.assign(a,{x:0,z:-3.4,floor:3});Object.assign(b,{x:0,z:-5.5,floor:3});
  const tick=(first,second)=>step(game,{0:{...idle,light:first},1:{...idle,light:second},2:{...idle,light:false,yaw:Math.PI}},dt);
  const battery=lightCharge(activeLight(a));

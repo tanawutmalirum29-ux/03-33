@@ -177,7 +177,7 @@ const hostEvents={
      noteRemoteInput(remoteAt,slot,remoteNow);
      // Match actual main.js pending edge merge, not a parallel mechanism.
      for(const name of ["use","ward","drop","channel","skill"])msg.input[name] ||= inputs[slot]?.[name];
-     for(const name of ["decoy","attack"])msg.input[name]=msg.input[name]===true||inputs[slot]?.[name]===true;
+     msg.input.attack=msg.input.attack===true||inputs[slot]?.attack===true;
      msg.input.perk=[game?.ghost,game?.partner].some(g=>g?.slot===slot)&&(msg.input.perk===true||inputs[slot]?.perk===true);
     }
     inputs[slot]=msg.input;

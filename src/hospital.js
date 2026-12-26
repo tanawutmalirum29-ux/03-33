@@ -1,3 +1,4 @@
+import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import { finishRound } from "./round-outcome.js";
 import { B,F1,F2,ROOF,hospitalPlans,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors } from "./hospital-plan.js";
 import { distance,sight,hospitalPassable } from "./floor.js";
@@ -302,7 +303,6 @@ export function initHospital(game,random=Math.random){
   game.stage="hospital";
   game.seconds=hospitalScenario.seconds;
   game.fuses=[{taken:false},{taken:false}];
-  game.decoys=[];
   for(const [i,p] of Object.values(game.players).entries()){
     Object.assign(p,{x:[0,-1.2,1.2,-2.4][i%4]+Math.floor(i/4)*.6,z:.4+Math.floor(i/4),floor:F1,yaw:Math.PI});
   }
@@ -486,7 +486,7 @@ const mix=(a,b,t)=>a+(b-a)*clamp(t);
 export function tickTravel(p,input,dt,game){
   const a=p.transit;
   if(!a)return false;
-  if(input)input.use=input.skill=input.perk=input.attack=input.ward=input.drop=input.channel=input.decoy=false;
+  if(input)input.use=input.skill=input.perk=input.attack=input.ward=input.drop=input.channel=false;
   if(a.kind==="lift"&&a.started!=null)a.remaining=a.duration-((game.hospital.liftClock||0)-a.started);
   else a.remaining-=dt;
   const elapsed=a.duration-a.remaining,t=elapsed/a.duration,from=a.origin,to=a.end;
@@ -776,7 +776,7 @@ export function tickHospitalHide(game,p,input,dt){
   if(!hide)return false;
   if(p.eliminated||p.downed){leaveHospitalHide(game,p,true);return false;}
   const use=input?.use===true;
-  if(input)input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=input.decoy=false;
+  if(input)input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;
   p.running=false;p.light=false;p.motion=0;delete p.repair;
   if(hide.phase==="hidden"){
     p.hideTime+=dt;
@@ -1039,7 +1039,7 @@ function advanceCase(h,game){
 // Only the host resolves the room code. Approaches and spawn points are
 // pre-authored walkable locations, never a coordinate sent by a client.
 export function hospitalWarp(game,g,request){
-  if(!game.hospital||g.type!=="blackout"||!g.active||g.delay||g.stun||g.frozen||g.power||g.attack||
+  if(!game.hospital||g.type!=="blackout"||!g.active||hunterSkillLocked(g)||g.traceAiming||g.traceChannel||g.delay||g.stun||g.frozen||g.power||g.attack||
     g.listenTime||g.wardrobeSearch||g.transit||g.warpWait>0||typeof request!=="string")return false;
   const room=levels.flatMap(f=>hospitalPlans[f].rooms).find(r=>request==="warp:"+r.code);
   if(!room)return false;

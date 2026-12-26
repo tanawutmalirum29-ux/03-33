@@ -11,7 +11,7 @@ function setup(type="warden",dual=false){
  const h=dual?g.partner:g.ghost;
  Object.assign(g.players[0],{x:dual?8:0,z:-7,floor:dual?2:3,shield:0,light:false});
  Object.assign(g.players[1],{x:dual?8:0,z:8,floor:dual?3:2,shield:0,light:false});
- Object.assign(h,{active:true,wakeRemaining:0,x:g.players[0].x,z:-8,floor:g.players[0].floor,yaw:0});
+ Object.assign(h,{active:true,skillLock:0,wakeRemaining:0,x:g.players[0].x,z:-8,floor:g.players[0].floor,yaw:0});
  return {g,h,p:g.players[0],q:g.players[1],slot:h.slot};
 }
 const tick=(g,slot,command={})=>step(g,{[slot]:{...idle,...command}},dt);
@@ -104,7 +104,7 @@ test("terminal last-survivor death commits the 2.8s wipe state without delaying 
  for(const type of ["warden","doll","blackout"]){
    const g=newGame([0,1],{ghostSlot:1,ghostType:type}),p=g.players[0],h=g.ghost;
    Object.assign(p,{x:0,z:-7,floor:3,lives:1,hits:1,shield:0});
-   Object.assign(h,{x:0,z:-8,floor:3,active:true,wakeRemaining:0,yaw:0});
+   Object.assign(h,{x:0,z:-8,floor:3,active:true,skillLock:0,wakeRemaining:0,yaw:0});
    tick(g,1,{attack:true});until(g,1,()=>g.result==="lost");
    assert.equal(h.catches,1);assert.equal(h.attack.outcome,"hit");assert.equal(h.attack.duration,2.8);assert.equal(h.attack.remaining,2.8);assert.equal(h.delay,2.8);
    assert.equal(p.eliminated,true);assert.equal(g.roundOutcome.winner,"hunter");
@@ -124,7 +124,7 @@ test("AI hunter never teleports after either a first wound or a nonterminal leth
  for(const dormV2 of [false,true])for(const type of ["warden","doll","blackout"])for(const final of [false,true]){
   const g=newGame(final?[0,1]:[0],{dormV2,ghostType:type,rescuePilot:false,difficulty:"normal"});
   const h=g.ghost,p=g.players[0],x=dormV2?8:0,floor=dormV2?2:3;
-  Object.assign(h,{x,z:-8,floor,active:true,wakeRemaining:0,yaw:0});
+  Object.assign(h,{x,z:-8,floor,active:true,skillLock:0,wakeRemaining:0,yaw:0});
   Object.assign(p,{x,z:-7,floor,shield:0,lives:final?1:2,hits:final?1:0});
   if(final)Object.assign(g.players[1],{x,z:8,floor:dormV2?3:2,v2:dormV2});
   for(let i=0;i<100&&!h.catches;i++)step(g,{},dt);
