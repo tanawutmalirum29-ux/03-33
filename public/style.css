@@ -2080,10 +2080,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
  .hospitalOptions{font-size:12px}
 }
 #hospitalLevels{display:flex;justify-content:center;align-items:center;gap:4px;margin-bottom:3px}
-#hospitalLevels button,#hospitalWarp button,#hospitalWarp select{font:inherit;color:#d6ebe6;padding:3px 8px;min-height:28px;background:#122627;border:1px solid #547570}
+#hospitalLevels button,#hospitalWarp button{font:inherit;color:#d6ebe6;padding:3px 8px;min-height:28px;background:#122627;border:1px solid #547570}
 #hospitalLevels button[aria-pressed=true]{background:#286253;color:#fff;border-color:#a3d5bf}
 #hospitalWarp{display:flex;gap:5px;margin-bottom:5px;flex-wrap:wrap;align-items:center}
-#hospitalWarp select{max-width:92%;flex:1 1 auto}
+#hospitalWarp #warpRoom{max-width:92%;flex:1 1 auto}
 #paused:has(#hospitalLevels:not([hidden])) #plan{max-height:39vmin}
 #hud.hospital #controls{left:calc(var(--gutter) + 65px)}
 #hud.hospital #place{max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

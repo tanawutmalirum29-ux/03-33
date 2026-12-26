@@ -42,7 +42,7 @@ import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { caseChapter, hospitalScenario, caseTotal, hospitalTravel } from "./hospital.js";
-import { levelName,levels,levelCode,hospitalFeeds } from "./hospital-plan.js";
+import { levelName,levels,levelCode,hospitalFeeds,hospitalPlans } from "./hospital-plan.js";
 import { hunters,asHunter } from "./hunters.js";
 import { ghostCard,hunterCard,roundHunters,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, roomFor, roomPerks, chooseGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
@@ -50,7 +50,8 @@ import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
-import { ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
+import { hospitalAudio } from "./hospital-sound.js";
+import { hospitalSound, ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
@@ -852,6 +853,7 @@ function begin(world, slot, round = ++roundSerial) {
   lastHauntCue="";hauntCaptionUntil=0;hauntCaptionText="";$("hauntCaption").hidden=true;resetFear();
   me = slot;
   syncVoiceUI();
+  view.hospitalSounds={};
   view.effect = null;view.impact=null;view.impactSeq=game.players[me]?.impactCue?.seq||0;
   $("hud").classList.remove("localImpact");$("impactShade").hidden=true;
   noticeUntil = 0;
@@ -1093,6 +1095,13 @@ function resume() {
 }
 $("map").onclick = $("pause").onclick = pause;
 $("resume").onclick = resume;
+$("warpRoom").onclick=()=>{
+  const button=$("warpRoom"),floor=Number(button.dataset.floor);
+  const items=hospitalPlans[floor].rooms.map(r=>({key:r.code,name:r.code+" · "+r.name}));
+  chooseFrom(button,levelName(floor),items,button.value,key=>{
+    button.value=key;button.textContent=items.find(q=>q.key===key).name;
+  });
+};
 $("warpNow").onclick=()=>{
   if(!paused||!game?.hospital||!hunting()||game.ghost.type!=="blackout"||!$("warpRoom").value)return;
   use="warp:"+$("warpRoom").value;resume();
@@ -1442,10 +1451,10 @@ function checkEvents() {
     if (p.hidden) {
       view.yaw = Math.PI;
       view.pitch = 0;
-      notice("ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
+      notice(game.hospital?"ซ่อนตัวแล้ว · ระวังผีมาค้นหา":"ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
     } else if (p.ejections > events.ejections) {
-      notice("ผีตู้ผลักคุณออกมาแล้ว!");
-    } else notice("ออกจากตู้แล้ว");
+      notice(game.hospital?"ถูกบังคับให้ออกจากที่ซ่อน!":"ผีตู้ผลักคุณออกมาแล้ว!");
+    } else notice(game.hospital?"ออกจากที่ซ่อนแล้ว":"ออกจากตู้แล้ว");
   } else if (scare && !events.scare) {
     // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
@@ -1679,7 +1688,8 @@ function refreshHUD() {
       g.search?.phase === "leave" && !g.stun ? "ผีกำลังเดินออกไป" : "ผีอยู่ใกล้ตู้";
     $("threat").textContent = scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
       clue + " · อีก " + Math.ceil(remaining) + " วิผีตู้จะมา";
-    $("prompt").textContent = touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
+    if(game.hospital)$("threat").textContent="ซ่อนอยู่ · เหลือ "+Math.max(0,Math.ceil(remaining+HIDE.grace))+" วิ";
+    $("prompt").textContent = game.hospital?(touch?"แตะเพื่อออกจากที่ซ่อน":"[ E ]  ออกจากที่ซ่อน"):touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
     $("use").textContent = actionButtonLabel(game, action);
     $("use").classList.add("ready");
     return;
@@ -1814,6 +1824,7 @@ function update(now, dt) {
   if(spectating()){ambience(now,false,false,0);return;}
   const g = game.ghost;
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting()?Math.max(...hunters(game).map(q=>q.active&&!q.delay&&!q.stun&&!isCloaked(q)?clamp(1-distance(game.players[me],q)/7,0,1):0)):0;
+  if(game.hospital&&!paused)hospitalAudio(game,actor(),view.yaw,now,view.hospitalSounds,hospitalSound);
   const moving = (actor().motion || 0) > 0.1;
   ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power && !actor().running), actor().running, danger);
 }

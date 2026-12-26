@@ -104,7 +104,8 @@ export function shutterBlocks(a,b,game,r=0) {
     !unobstructed(a,b,[cctvDoor],r);
 }
 export const sight = (a, b, game) => !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && (hospitalPlans[a.floor]?unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,true),0)&&unobstructed(a,b,closedDoors(game,a.floor),0):unobstructed(a,b,barriers,0)) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
-export const hospitalPassable=(a,b)=>unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b),radius);
+export const hospitalPassable=(a,b,obstacles=[])=>unobstructed(a,b,obstacles,radius)&&unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b),radius);
+export const blockedByDevice=(a,b,obstacles)=>!unobstructed(a,b,obstacles,radius);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the

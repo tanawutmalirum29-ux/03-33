@@ -263,7 +263,36 @@ export function createAudioEngine({
     });
   }
 
-  function burst(hz, seconds, strength, { loop = false, type = "lowpass", q = 0.707, offset = 0, delay = 0, pan = 0 } = {}) {
+  function positioned(gain,voice,at){
+    const node=ctx.createPanner();
+    node.panningModel="HRTF";node.distanceModel="inverse";node.rolloffFactor=0;
+    if(node.positionX){
+      node.positionX.value=at[0];node.positionY.value=at[1];node.positionZ.value=at[2];
+    }else node.setPosition(...at);
+    gain.connect(node);node.connect(effectsBus);voice.nodes.push(node);
+  }
+  function hospitalSound(kind,{gain,at}){
+    if(!ready()||gain<=.002)return;
+    const pan=at[0]/Math.max(1,Math.hypot(...at));
+    const hiss=(hz,duration,volume,delay=0)=>burst(hz,duration,gain*volume,{at,pan,delay,type:"bandpass",q:1.45});
+    const beep=(hz,end,duration,volume,delay=0)=>tone(hz,end,duration,gain*volume,{at,pan,delay});
+    switch(kind){
+      case "glass":hiss(4250,.86,.47);hiss(6781,.33,.54,.09);break;
+      case "water":hiss(1840,.52,.47);hiss(640,.65,.38,.12);break;
+      case "alarm":for(let i=0;i<4;i++)beep(1080,710,.43,.21,i*.45);break;
+      case "drip":beep(853,1590,.19,.072);hiss(1800,.38,.17,.025);break;
+      case "motor":hiss(124,3,.43);beep(58,53,2.6,.16);break;
+      case "wind":hiss(361,3.5,.39);hiss(1600,2,.075,.48);break;
+      case "pulse":beep(913,915,.19,.086);beep(913,915,.17,.064,.99);break;
+      case "phone":for(let i=0;i<7;i++){beep(441,453,.117,.085,i*.109);beep(579,586,.11,.054,i*.11);}break;
+      case "call":beep(1190,1190,.42,.081);beep(1190,1190,.26,.066,.56);break;
+      case "speaker":case "radio":case "camera":hiss(2455,.25,.33);hiss(945,1.4,.23,.27);hiss(1870,.23,.26,1.2);break;
+      case "door":case "hide":case "curtain":hiss(651,1,.32);hiss(240,.48,.34,.55);break;
+      default:hiss(624,.32,.38);beep(287,105,.59,.065);
+    }
+  }
+
+  function burst(hz, seconds, strength, { loop = false, type = "lowpass", q = 0.707, offset = 0, delay = 0, pan = 0, at = null } = {}) {
     if (!ready() || !(strength > 0)) return;
     let voice;
     try {
@@ -277,7 +306,8 @@ export function createAudioEngine({
       const start = ctx.currentTime + delay;
       gain.gain.setValueAtTime(Math.max(0.0001, strength), start);
       source.connect(filter); filter.connect(gain);
-      if(!loop&&pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
+      if(at&&ctx.createPanner)positioned(gain,voice,at);
+      else if(!loop&&pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
       else gain.connect(loop ? ambienceBus : effectsBus);
       if (!loop) track(voice);
       source.start(start, offset);
@@ -556,7 +586,7 @@ export function createAudioEngine({
 
   // Short bounded pitch ramps plus layered material noises distinguish
   // objects without adding long samples or any additional persistent nodes.
-  function tone(pitch, end, seconds, strength, {delay=0,type="sine",attack=.012,pan=0}={}) {
+  function tone(pitch, end, seconds, strength, {delay=0,type="sine",attack=.012,pan=0,at=null}={}) {
     if (!ready() || !(strength>0)) return;
     let voice;
     try {
@@ -569,7 +599,8 @@ export function createAudioEngine({
       gain.gain.exponentialRampToValueAtTime(strength,start+Math.min(attack,seconds*.3));
       gain.gain.exponentialRampToValueAtTime(.0001,start+seconds);
       source.connect(gain);
-      if(pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
+      if(at&&ctx.createPanner)positioned(gain,voice,at);
+      else if(pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
       else gain.connect(effectsBus);
       track(voice); source.start(start); source.stop(start+seconds);
     } catch {
@@ -732,9 +763,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
 export const setupAudioLifecycle = engine.install;

@@ -1,6 +1,6 @@
-import { grounds,F1,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
+import { closedDoors,grounds,F1,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
 import { currentTasks,hospitalTravel,startTravel } from "./hospital.js";
-import { distance,hospitalPassable,sight } from "./floor.js";
+import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile } from "./hunt-tuning.js";
 import { rescueAction } from "./rescue.js";
@@ -9,11 +9,11 @@ import { actionAt } from "./story.js";
 // Cache geometry and steering only on the host. Every edge and every shortcut
 // is tested with the same expanded obstacles as the moving actor.
 const grids=new Map(),routes=new WeakMap();
+const key=(x,z)=>x*256+z;
 function grid(floor){
   if(grids.has(floor))return grids.get(floor);
   const shape=floor===F1?grounds:outlines[floor];
   const nodes=new Map(),xs=shape.map(v=>v[0]),zs=shape.map(v=>v[1]);
-  const key=(x,z)=>x*256+z;
   for(let x=Math.min(...xs)+1;x<Math.max(...xs);x++){
     for(let z=Math.min(...zs)+1;z<Math.max(...zs);z++){
       if(!hospitalClear(x,z,floor))continue;
@@ -23,25 +23,33 @@ function grid(floor){
       }
     }
   }
-  grids.set(floor,[...nodes.values()]);
+  grids.set(floor,nodes);
   return grids.get(floor);
 }
 const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function hospitalWaypoint(p,target){
-  if(hospitalPassable(p,target))return target;
+export function hospitalWaypoint(p,target,game){
+  const devices=closedDoors(game,p.floor);
+  if(hospitalPassable(p,target,devices))return target;
   const cached=routes.get(p);
-  if(cached?.floor===p.floor&&range(cached,target)<.45&&range(p,cached.next)>.15&&hospitalPassable(p,cached.next))return cached.next;
+  if(cached?.floor===p.floor&&range(cached,target)<.45&&range(p,cached.next)>.15&&hospitalPassable(p,cached.next,devices))return cached.next;
   const nodes=grid(p.floor);
-  const nearest=a=>nodes.filter(n=>range(n,a)<2.1&&hospitalPassable(n,a)).sort((x,y)=>range(x,a)-range(y,a))[0];
+  const nearest=a=>{
+    let best=2.1,found;
+    for(let x=Math.floor(a.x)-2;x<=Math.ceil(a.x)+2;x++)for(let z=Math.floor(a.z)-2;z<=Math.ceil(a.z)+2;z++){
+      const n=nodes.get(key(x,z));
+      if(n&&range(n,a)<best&&hospitalPassable(n,a,devices)){best=range(n,a);found=n;}
+    }
+    return found;
+  };
   const start=nearest(p),end=nearest(target);
   if(!start||!end)return null;
   const queue=[start],prev=new Map([[start,null]]);
   for(let i=0;i<queue.length&&!prev.has(end);i++){
-    for(const n of queue[i].edges)if(!prev.has(n)){queue.push(n);prev.set(n,queue[i]);}
+    for(const n of queue[i].edges)if(!prev.has(n)&&!blockedByDevice(queue[i],n,devices)){queue.push(n);prev.set(n,queue[i]);}
   }
   if(!prev.has(end))return null;
   let next=end;
-  while(next&&!hospitalPassable(p,next))next=prev.get(next);
+  while(next&&!hospitalPassable(p,next,devices))next=prev.get(next);
   if(next)routes.set(p,{x:target.x,z:target.z,floor:p.floor,next});
   return next;
 }
@@ -71,11 +79,11 @@ export function hospitalBotInput(game,slot,p){
   }
   const g=[game.ghost,game.partner].find(g=>g?.active&&!g.delay&&!g.stun&&distance(p,g)<4&&sight(p,g,game));
   if(g&&p.items.some(i=>i.type==="ward"))return {...input,yaw:Math.atan2(p.x-g.x,p.z-g.z),ward:true};
-  const n=hospitalWaypoint(p,at);
+  const n=hospitalWaypoint(p,at,game);
   if(n){input.yaw=Math.atan2(p.x-n.x,p.z-n.z);input.forward=1;}
   return input;
 }
-function patrol(game,g){
+function patrol(game){
   // Visit public objectives and unrelated wards, never a hidden actor.
   const tasks=currentTasks(game).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -87,11 +95,11 @@ export function hospitalHunt(game,team,dt,scale){
   const target=team.find(([,p])=>ghostCanSee(g,p,game))?.[1];
   if(target)g.trail={x:target.x,z:target.z,floor:target.floor,ttl:ghostProfile(g).memory};
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
-  if(!g.roam||(g.roamClock-=dt)<=0||distance(g,g.roam)<1){g.roam=patrol(game,g);g.roamClock=24;}
+  if(!g.roam||(g.roamClock-=dt)<=0||distance(g,g.roam)<1){g.roam=patrol(game);g.roamClock=24;}
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
   const {at,use}=leg(game,g,g.trail||g.roam);
   if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port===at&&startTravel(game,g,use))return;
-  const n=hospitalWaypoint(g,at);
+  const n=hospitalWaypoint(g,at,game);
   if(!n){g.roam=null;g.trail=null;return;}
   const d=range(n,g);
   if(d<.01)return;

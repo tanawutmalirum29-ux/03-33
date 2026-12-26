@@ -1,5 +1,5 @@
 import * as T from "three";
-import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,cores,grounds,pad,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,cores,grounds,pad,devicePose,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
 import { currentTasks,escapeTasks } from "./hospital.js";
 
 const PI=Math.PI,sides=[-1,1],dark=0x18262a,steel=0x8caaa9,ivory=0xd7d8be,red=0xa23427,teal=0x236058;
@@ -217,6 +217,11 @@ export function hospitalLevel(floor,build,sign,glow){
   if(!roof)part(slab(outlines[floor],parking?[...shafts,...ramps]:shafts,true),0,h-.025,0,"plaster",0xb8c9c3,0,0,PI/2);
   for(const w of plan.walls){
     const H=w.fence?3:w.cover?2.15:w.edge&&roof?1.1:h;
+    if(w.window){
+      box(w.x,.5,w.z,w.w,1,w.d,"wall");
+      box(w.x,4.1,w.z,w.w,1.4,w.d,"wall");
+      continue;
+    }
     box(w.x,H/2,w.z,w.w,H,w.d,parking||roof?"plaster":"wall",floor===F2?0xc3cee4:0xffffff,w.angle);
     box(w.x,H===1.1?1.12:.89,w.z,w.w+.03,.093,w.d+.065,"plain",H===1.1?dark:accent,w.angle);
     if(!w.edge)box(w.x,.115,w.z,w.w+.02,.16,w.d+.03,"plain",dark);
@@ -356,7 +361,7 @@ export function hospitalLevel(floor,build,sign,glow){
       box(1.47*s,3.82,5.2,.04,1.96,.04,"plain",steel);
       box(0,2.94,5.2,3.6,.71,.16,"plain",dark);
       plate("ประชาสัมพันธ์",0,2.94,5.2+s*.105,3.45,.68,s>0?0:PI);
-      for(const z of [-40,40])for(let j=0;j<7;j++){
+      for(const z of [-40,40])for(let j=1;j<7;j++){
         const x=s*(7+5.4*j);
         box(x,2.1,z+Math.sign(z)*.16,4,2.35,.07,"window",0x597377);
         for(const k of sides)box(x+k*.84,2.1,z+Math.sign(z)*.21,.065,2.35,.07,"plain",steel);
@@ -408,6 +413,18 @@ export function hospitalLevel(floor,build,sign,glow){
     geometry.setAttribute("position",new T.Float32BufferAttribute(points,3));
     rain.add(new T.LineSegments(geometry,new T.LineBasicMaterial({color:0xbcdbef,transparent:true,opacity:.28,depthWrite:false})));
   }
+  const devices=plan.devices.map(q=>{
+    const obj=new T.Group(),part=build(obj);
+    if(q.kind==="glass"){
+      obj.add(new T.Mesh(new T.BoxGeometry(4,2.42,.12),new T.MeshBasicMaterial({transparent:true,opacity:.29,color:0x75bcc2,depthWrite:false})));
+      obj.children[0].position.y=2.18;
+      for(const s of sides)box(q.x+s*.97,2.2,q.z,.043,2.4,.16,"plain",steel);
+    }else if(q.kind==="push"){
+      furnishings(part,floor,{...q,kind:"cart",x:0,z:0});
+      for(const s of sides)part.box(.68*s,.19,0,.28,.38,.6,"plain",dark);
+    }else furnishings(part,floor,{...q,x:0,z:0});
+    part.finish();group.add(obj);return {obj,q};
+  });
   const supplies=[];
   for(const q of plan.spots){
     if(q.kind==="supply"||q.kind==="heal"){
@@ -432,6 +449,13 @@ export function hospitalLevel(floor,build,sign,glow){
     rain.visible=viewer.floor===floor&&(roof||floor===F1&&(Math.abs(viewer.x)>51||Math.abs(viewer.z)>41));
     if(rain.visible)rain.position.set(viewer.x,1.8-(t*8)%4,viewer.z);
     const state=game.hospital;
+    for(const {obj,q} of devices){
+      const pose=devicePose(q,state);
+      obj.visible=!state.used.includes(q.id);
+      if(q.kind==="curtain")obj.scale.x=pose.w/q.w;
+      const at=obj.position.x||pose.x;
+      obj.position.set(at+(pose.x-at)*.18,0,pose.z);
+    }
     entrance.visible=!!state.closed.front;
     for(const [id,lamp] of theatreLights)lamp.visible=!!state.lights[id];
     for(const obj of ripple)obj.scale.setScalar(.37+(t*.7)%1.55);

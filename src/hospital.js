@@ -1,4 +1,4 @@
-import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation,hospitalClear } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose } from "./hospital-plan.js";
 import { distance,sight } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
@@ -103,6 +103,7 @@ export function hospitalMission(game,p){
   const h=game.hospital,tasks=currentTasks(game,p);
   const next=tasks.find(t=>t.floor===p?.floor)??tasks[0];
   if(!next)return {title:"ส่งรายชื่อแล้ว",hint:""};
+  if(next.kind==="escape"&&h.rescueAt!=null)return {title:game.seconds>h.rescueAt?"เอาชีวิตรอดอีก "+Math.ceil(game.seconds-h.rescueAt)+" วิ":"ขึ้นเฮลิคอปเตอร์",hint:"RF · กลับไปที่ลาน ฮ.",target:next};
   const metres=p?.floor===next.floor?" · "+Math.ceil(Math.hypot(p.x-next.x,p.z-next.z))+" ม.":"";
   const hint=inCallStage(h)?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name+metres;
   return {title:next.title+(next.kind==="panel"?" "+game.installed+"/2":""),hint,target:next};
@@ -199,8 +200,9 @@ export function escapeTasks(h){
 }
 export function hospitalUtility(game,p){
   const h=game.hospital;
-  const point=hospitalPlans[p.floor].spots.filter(q=>!h.used.includes(q.id)&&distance(p,q)<1.36&&
-    (q.kind==="door"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+  const plan=hospitalPlans[p.floor];
+  const point=plan.spots.map(q=>q.kind==="push"?{...q,x:devicePose(plan.devices.find(d=>d.id===q.id),h).x}:q).filter(q=>!h.used.includes(q.id)&&distance(p,q)<1.36&&
+    (["door","curtain"].includes(q.kind)||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   if(!point)return null;
   const {kind,id}=point;
   if(kind==="hide"&&Object.values(game.players).some(a=>a.hidden===id))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
@@ -208,7 +210,7 @@ export function hospitalUtility(game,p){
   if(kind==="door"&&game.installed<2)return null;
   if(kind==="heal"&&p.lives>=2)return {kind:"locked",text:"พลังชีวิตเต็มแล้ว"};
   if(kind==="supply"&&full(p))return {kind:"locked",text:"ของเต็ม"};
-  const text={hide:"ซ่อน"+point.name,camera:"ดูกล้องสด · 15 วิ",switch:h.lights[point.room]?"ปิดไฟผ่าตัด":"เปิดไฟผ่าตัด",
+  const text={glass:"ทุบกระจก",push:"ผลักรถเข็น",curtain:h.closed[id]?"ปิดม่าน":"เปิดม่าน",hide:"ซ่อน"+point.name,camera:"ดูกล้องสด · 15 วิ",switch:h.lights[point.room]?"ปิดไฟผ่าตัด":"เปิดไฟผ่าตัด",
     heal:"ใช้ชุดปฐมพยาบาล",supply:"เก็บ"+(id%2?"ยันต์":"ไฟฉาย"),door:h.closed.front?"เปิดประตูอัตโนมัติ":"ปิดประตูอัตโนมัติ"}[kind];
   return {kind,text,point,verb:"ใช้"};
 }
@@ -218,6 +220,13 @@ function utility(game,p,q){
     case "hide":
       Object.assign(p,{hidden:q.id,hideTime:0,quiet:14,running:false,light:false});
       break;
+    case "push":case "curtain":{
+      const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
+      const next=devicePose(device,{closed:{[q.id]:!h.closed[q.id]}});
+      if([game.ghost,game.partner,...Object.values(game.players)].some(v=>v?.floor===p.floor&&Math.abs(v.x-next.x)<next.w/2+.23&&Math.abs(v.z-next.z)<next.d/2+.23))return false;
+      h.closed[q.id]=!h.closed[q.id];break;
+    }
+    case "glass":h.used.push(q.id);break;
     case "door":
       if(!h.closed.front&&[...Object.values(game.players),game.ghost,game.partner].some(v=>v?.floor===F1&&Math.abs(v.z-40)<.4&&Math.abs(v.x)<3.25))return false;
       h.closed.front=!h.closed.front;break;
@@ -244,6 +253,7 @@ export function hospitalAction(game,p){
   const index=tasks?.findIndex((q,i)=>near(q)&&(!h.done.includes(i)||inCallStage(h)));
   if(index==null||index<0)return hospitalUtility(game,p);
   const task=tasks[index];
+  if(task.kind==="escape"&&h.rescueAt!=null)return game.seconds>h.rescueAt?{kind:"locked",text:"รอเฮลิคอปเตอร์ · "+Math.ceil(game.seconds-h.rescueAt)+" วิ"}:{...task,index,text:"ขึ้นเฮลิคอปเตอร์",verb:"ขึ้น ฮ."};
   if(task.kind==="fuse"&&full(p))return {kind:"locked",text:"ของเต็ม · ทิ้งของก่อนเก็บฟิวส์"};
   return {kind:task.kind,text:task.title,index,verb:task.kind==="escape"?"จุดพลุ":task.kind==="fuse"?"หยิบ":"ตรวจ"};
 }
@@ -262,6 +272,10 @@ export function hospitalInteract(game,p,a,request){
   }
   if(inCallStage(h)&&a.index!==h.order[h.done.length]){
     h.done=[];game.mistakes++;
+    return true;
+  }
+  if(a.kind==="escape"&&!h.rescueAt){
+    h.rescueAt=game.seconds-12;
     return true;
   }
   if(a.kind==="fuse"){

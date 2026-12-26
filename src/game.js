@@ -132,10 +132,10 @@ export function removePlayer(game, slot) {
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
   delete game.players[slot];
   for(const g of hunters(game)){
-  if (String(g.victim) === String(slot)) { g.victim = null; g.windup = 0; }
-  if (g.trail && String(g.trail.slot) === String(slot)) g.trail = null;
-  g.noises = (g.noises || []).filter(noise => String(noise.slot) !== String(slot));
-  g.heard = g.noises.at(-1) || null;
+    if (String(g.victim) === String(slot)) { g.victim = null; g.windup = 0; }
+    if (g.trail && String(g.trail.slot) === String(slot)) g.trail = null;
+    g.noises = (g.noises || []).filter(noise => String(noise.slot) !== String(slot));
+    g.heard = g.noises.at(-1) || null;
   }
   concludeIfNoSurvivors(game);
   tickTeam(game,0);
@@ -157,6 +157,12 @@ function projectState(game,slot){
     const other=game.partner;
     publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
       {...publicGhost(other),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null});
+  }
+  if(game.hospital&&game.ghost.slot===slot){
+    // Do not include precise coordinates of a player's last sound in a
+    // hunter's snapshot. The hearing system supplies an audible bearing.
+    const {last,event,alarms,...hospital}=game.hospital;
+    publicGame.hospital=hospital;
   }
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{const {impactCue,...rest}=p;return [id,String(id)===String(slot)&&impactCue?{...rest,impactCue}:rest];}));
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),...(game.hospital?{noises:[],heard:null,trail:null,roam:null,search:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
@@ -513,7 +519,7 @@ export function step(game, inputs, dt) {
       if(game.hospital&&player.floor===B){
         const plan=hospitalPlans[B],pool=plan.pools.find(q=>distance(q,player)<1.95);
         const car=plan.props.find(q=>q.alarm&&Math.abs(q.x-player.x)<1.54&&Math.abs(q.z-player.z)<2.87);
-        const alarm=car&&!(game.hospital.alarms[car.x+","+car.z]<game.seconds+8);
+        const alarm=car&&(game.hospital.alarms[car.x+","+car.z]??Infinity)>=game.seconds+8;
         if(pool||alarm){
           if(alarm)game.hospital.alarms[car.x+","+car.z]=game.seconds;
           game.hospital.last={kind:alarm?"alarm":"water",x:player.x,z:player.z,floor:B};
@@ -567,7 +573,8 @@ export function step(game, inputs, dt) {
       if(action&&action.kind!=="locked")recordListenActivity(game,player,action.kind);
       notifyDrawerHaunt(game,slot,action);
       notifyNoteHaunt(game,slot,action);
-      const noise=game.hospital&&action?.kind==="task"?"device":actionNoise(action?.kind);
+      const noise=game.hospital&&(action?.kind==="glass"||action?.kind==="escape")?"bell":
+        game.hospital&&["task","switch","camera","push","door","curtain","unlock"].includes(action?.kind)?"device":actionNoise(action?.kind);
       if(noise)emitNoise(game,player,noise,{slot});
       if (game.result) return;
       if (!game.ghost.active && fuseCount(game)) {

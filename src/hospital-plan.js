@@ -38,7 +38,7 @@ export function insideHospital({x,z,floor}){
 }
 const sides=[-1,1];
 function plan(floor){
-  const walls=[],props=[],rooms=[],ports=[],spots=[],bays=[],pools=[],doors=[];
+  const walls=[],props=[],rooms=[],ports=[],spots=[],bays=[],pools=[],doors=[],devices=[];
   const wall=(x,z,w,d,more={})=>walls.push({x,z,w,d,...more});
   const prop=(kind,x,z,w,d,dir=1)=>{const p={kind,x,z,w,d,dir};props.push(p);return p;};
   const point=(x,z)=>({x,z,floor});
@@ -51,7 +51,15 @@ function plan(floor){
         if(i===5){
           wall(-50,-26,.3,28,{edge:true});wall(-50,13,.3,42,{edge:true});
         }else{
-          for(const s of sides)wall(s*(Math.abs(x)+3)/2,z,Math.abs(x)-3,.3,{edge:true});
+          for(const s of sides){
+            // Windowed elevations retain a sill and lintel. Side sections of
+            // the ground floor remain solid even when a pane is broken.
+            wall(s*4,z,2,.3,{edge:true});
+            wall(s*7,z,4,.3,{edge:true,window:true});
+            wall(s*(Math.abs(x)+9)/2,z,Math.abs(x)-9,.3,{edge:true});
+            const glass=spot("glass",s*7,z-Math.sign(z)*.7);
+            devices.push({...point(s*7,z),kind:"glass",id:glass.id});
+          }
         }
       }else wall((a+x)/2,(b+z)/2,len,.3,{edge:true,fence,angle:-Math.atan2(dz,dx),cos:dx/len,sin:dz/len});
     }
@@ -100,7 +108,8 @@ function plan(floor){
       }
     }
     if(w>=8&&d>=7&&(style==="surgery"||style==="bed")){
-      prop("curtain",x+w/2-1.7,front+dir*1.36,1.75,.8,dir);
+      const curtain=spot("curtain",x+w/2-1.83,front+dir*.66);
+      devices.push({...point(x+w/2-1.7,front+dir*1.36),dir,w:1.75,d:.24,id:curtain.id,kind:"curtain"});
       r.hides.push(spot("hide",x+w/2-2,front+dir*2.28,{name:"หลังม่าน"}));
     }
     return r;
@@ -197,6 +206,10 @@ function plan(floor){
       room("จุดพยาบาล 2",0,-6,8,6,-1,null,"nurse",true);
       for(const k of sides)for(const s of sides)room((s>0?"พักแพทย์ ":"พักพยาบาล ")+(k<0?1:2),k*9,s*6,7,6,s,null,"wait",true);
     }
+    for(const s of sides){
+      const push=spot("push",s*27,0);
+      devices.push({...point(s*27,1.42),kind:"push",id:push.id,w:1.64,d:.78,dir:s});
+    }
     // Paired rooms share a side door as well as an animated duct. Other
     // wings open onto a through corridor behind the treatment areas.
     let n=0;
@@ -238,7 +251,7 @@ function plan(floor){
     if(id%4===2)spot("supply",r.x,r.z+r.dir*.45);
   }
   const solid=[...walls,...props];
-  const opaque=solid.filter(b=>!["bed","cart","bench","station"].includes(b.kind));
+  const opaque=solid.filter(b=>!b.window&&!["bed","cart","bench","station"].includes(b.kind));
   // Eight metre collision buckets. Long rays fall back to the flat list.
   const buckets=new Map();
   for(const b of solid){
@@ -252,7 +265,7 @@ function plan(floor){
       }
     }
   }
-  return {rooms,walls,props,ports,solid,opaque,spots,bays,pools,doors,buckets};
+  return {rooms,walls,props,ports,solid,opaque,spots,bays,pools,doors,devices,buckets};
 }
 export const hospitalPlans=Object.fromEntries(levels.map(f=>[f,plan(f)]));
 const empty=[];
@@ -262,7 +275,19 @@ export function barriersNear(x,z,floor,to,opaque=false){
   if(to&&(a!==Math.floor(to.x/8)||b!==Math.floor(to.z/8)))return plan[key];
   return plan.buckets.get(a*100+b)?.[key]||empty;
 }
-export const closedDoors=(game,floor)=>hospitalPlans[floor].doors.filter(q=>game?.hospital?.closed?.[q.id]);
+export function devicePose(q,h){
+  const moved=h?.closed?.[q.id];
+  if(q.kind==="push"&&moved)return {...q,x:q.x+q.dir*2.25};
+  if(q.kind==="curtain"&&moved)return {...q,w:.25,x:q.x+.76};
+  return q;
+}
+export function closedDoors(game,floor){
+  if(!game?.hospital)return empty;
+  const plan=hospitalPlans[floor],h=game.hospital;
+  const result=plan.doors.filter(q=>h.closed[q.id]);
+  for(const device of plan.devices)if(device.kind!=="glass")result.push(devicePose(device,h));
+  return result;
+}
 export function hospitalClear(x,z,floor,game){
   if(game&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;
   return insideHospital({x,z,floor})&&!barriersNear(x,z,floor).some(b=>{

@@ -17,7 +17,8 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     const select=$("warpRoom");
     if(opened||select.dataset.floor!==String(floor)){
       select.dataset.floor=floor;
-      select.replaceChildren(...plan.rooms.map(r=>new Option(r.code+" · "+r.name,r.code)));
+      select.value=plan.rooms[0].code;
+      select.textContent=select.value+" · "+plan.rooms[0].name;
     }
   }
   const tabs=$("hospitalLevels");tabs.hidden=false;
@@ -31,7 +32,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
   }
   const xs=outline.map(q=>q[0]),zs=outline.map(q=>q[1]);
   const x0=(Math.min(...xs)+Math.max(...xs))/2,z0=(Math.min(...zs)+Math.max(...zs))/2;
-  const scale=zoom?7.7:Math.min(330/(Math.max(...xs)-Math.min(...xs)),302/(Math.max(...zs)-Math.min(...zs)));
+  const scale=zoom?9.4:Math.min(410/(Math.max(...xs)-Math.min(...xs)),300/(Math.max(...zs)-Math.min(...zs)));
   const X=x=>180+(x-(zoom?p.x:x0))*scale,Y=z=>178+(z-(zoom?p.z:z0))*scale;
   const tasks=ghost?[]:currentTasks(game,p);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
@@ -41,6 +42,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
   if(opened||last!==version){
     last=version;
     $("plan").replaceChildren();
+    $("plan").setAttribute("viewBox",zoom?"-64 18 488 320":floor===F1?"-6 18 372 320":"-42 18 444 320");
     $("plan").setAttribute("aria-label",levelName(floor));
     $("pauseTitle").textContent=levelName(floor);
     $("mapHint").textContent="คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
@@ -55,7 +57,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     for(const r of plan.rooms){
       const isGoal=tasks.some(q=>q.id===r.id&&q.floor===floor);
       if(zoom||isGoal||r.id<5||r.style==="lobby"||r.name==="CCTV")
-        label(r.x,r.z,zoom?r.name:r.name.replace("โถงประชาสัมพันธ์","โถง").replace("เครื่องกำเนิดไฟ","เครื่องไฟ").replace("เครื่องสำรอง","สำรอง").replace("ห้อง",""),isGoal?"#ffda88":"#e3efe8",zoom?10:8.4);
+        label(r.x,r.z,zoom?r.name:r.name.replace("โถงประชาสัมพันธ์","โถง").replace("เครื่องกำเนิดไฟ","เครื่องไฟ").replace("เครื่องสำรอง","สำรอง").replace("ห้อง",""),isGoal?"#ffda88":"#e3efe8",zoom?12:9.8);
     }
     if(floor===ROOF){svg("circle",{cx:X(pad.x),cy:Y(pad.z),r:13*scale,stroke:"#d68246",fill:"none"});label(pad.x,pad.z,"H");}
     for(const q of cores)label(q.x,q.z+q.dir*3.5,q.id,"#93ffe3",11);

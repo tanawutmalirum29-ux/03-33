@@ -167,3 +167,129 @@ test("each hunter has its own movement, perception, noise, ward and recovery whi
   step(game,{0:input({ward:true})},.025);
   assert.equal(a.stun,0);assert.ok(b.stun>0);
 });
+
+import { escapePlans,escapeTasks,caseTotal,hospitalWarp } from "../src/hospital.js";
+import { elevation,cores,shafts } from "../src/hospital-plan.js";
+import { height } from "../src/stairs.js";
+import { watching } from "../src/cameras.js";
+
+test("all four cores and lift cars line up; movement traverses a real intermediate elevation",()=>{
+  assert.deepEqual(levels.map(elevation),[-4,0,4.8,9]);
+  assert.equal(cores.length,4);assert.equal(shafts.length,4);
+  const ids=new Set();
+  assert.equal(hospitalPlans[B].bays.length,112);
+  for(const floor of levels){
+    const plan=hospitalPlans[floor];
+    assert.equal(new Set(plan.ports.filter(q=>q.core).map(q=>q.core.id)).size,4);
+    assert.deepEqual(plan.ports.filter(q=>q.kind==="lift").map(q=>q.x),shafts.map(q=>q.x));
+    for(const room of plan.rooms){
+      assert.ok(!ids.has(room.code));ids.add(room.code);
+      for(const q of [room.spawn,room.warp,room.station,...room.hides])assert.ok(clear(q.x,q.z,floor),room.code);
+    }
+  }
+  assert.equal(ids.size,134);
+  const game=round([0,1]),p=game.players[0],other=game.players[1];
+  const stairs=hospitalPlans[F1].ports.find(q=>q.to===F2&&q.kind==="stairs");
+  at(p,{...stairs,floor:F1});
+  step(game,{0:input({yaw:Math.PI,forward:1})},.12);
+  assert.equal(p.transit.kind,"stairs");advance(game,2.2);
+  assert.ok(Math.abs(height(p)-2.4)<.05);
+  advance(game,2.2);assert.equal(height(p),4.8);
+  game.installed=2;const car={...lift,floor:F1};
+  at(p,car);at(other,car);
+  assert.ok(startTravel(game,p,"lift:"+ROOF));assert.equal(startTravel(game,other,"lift:"+B),false);
+  advance(game,3.25);assert.ok(height(p)>0&&height(p)<9);
+  advance(game,5);assert.equal(game.hospital.cars[0],ROOF);
+});
+
+test("ramp gates, automatic door collision, ward hide spots and CCTV operate on the host",()=>{
+  const game=round([0,1]),p=game.players[0];
+  const plan=hospitalPlans[F1],spot=kind=>plan.spots.find(q=>q.kind===kind);
+  const ramp=plan.ports.find(q=>q.kind==="ramp");
+  use(game,{...ramp,floor:F1});assert.equal(p.transit,undefined);
+  use(game,spot("camera"));assert.equal(watching(p),false);
+  game.installed=2;use(game,spot("camera"));assert.ok(watching(p));
+  step(game,{0:input({channel:1})},.025);assert.equal(p.camera,1);
+  advance(game,15);assert.equal(watching(p),false);
+  const door={x:0,z:39,floor:F1};use(game,door);
+  assert.equal(clear(0,40,F1,true,true,game),false);
+  assert.equal(sight(door,{x:0,z:41,floor:F1},game),false);
+  use(game,door);assert.ok(clear(0,40,F1,true,true,game));
+  const hide=spot("hide");use(game,hide);assert.equal(p.hidden,hide.id);
+  use(game,hide,1);assert.equal(game.players[1].hidden,0);
+  step(game,{0:input({use:true})},.025);assert.equal(p.hidden,0);
+  use(game,{...ramp,floor:F1});advance(game,5.8);assert.equal(p.floor,B);
+});
+
+test("only an active Blackout can warp, never onto a survivor, to an invented code or during cooldown",()=>{
+  const game=round([0],{ghostType:"blackout",ghostSlot:1});
+  const g=game.ghost,p=game.players[0],room=hospitalPlans[F2].rooms.find(r=>r.name==="วอร์ด 201");
+  const cmd="warp:"+room.code;
+  assert.equal(hospitalWarp(game,g,cmd),false);
+  g.active=true;at(p,room.spawn);
+  assert.equal(hospitalWarp(game,g,cmd),false);
+  assert.equal(hospitalWarp(game,g,"warp:outside"),false);
+  at(p,{x:0,z:0,floor:F1});
+  step(game,{1:input({use:cmd})},.025);assert.equal(g.floor,F2);
+  assert.equal(g.warpWait,45);assert.ok(clear(g.x,g.z,F2));g.delay=0;
+  assert.equal(hospitalWarp(game,g,"warp:B1-001"),false);
+});
+
+test("a larger group receives more tasks, with three independent alternatives to the rooftop",()=>{
+  const large=round([0,1,2,3,4,5,6,7]);
+  assert.equal(caseTotal(large.hospital),26);removePlayer(large,7);assert.equal(caseTotal(large.hospital),26);
+  for(const {name,key,exit} of escapePlans){
+    const game=round(),h=game.hospital;game.installed=2;
+    assert.deepEqual(escapeTasks(h),[]);
+    use(game,key);use(game,exit);assert.equal(game.result,"");
+    h.chapter=7;
+    use(game,exit);assert.equal(game.result,"");
+    use(game,key);assert.ok(escapeTasks(h).includes(exit));
+    use(game,exit);assert.equal(game.result,"won");assert.equal(h.escape,name);
+  }
+});
+
+import { hospitalAcoustics } from "../src/hospital-sound.js";
+test("device sounds respect left/right, height, closed doors and the hunter's private hearing",()=>{
+  const game=round([0,1],{ghostSlot:1}),p=game.players[0];
+  at(p,{floor:F1,x:0,z:38});
+  const source={x:1,z:41,floor:F1};
+  const open=hospitalAcoustics(game,p,0,source);
+  assert.ok(open.at[0]>0&&hospitalAcoustics(game,p,Math.PI,source).at[0]<0);
+  assert.ok(hospitalAcoustics(game,p,0,{...source,floor:F2}).at[1]>0);
+  assert.ok(hospitalAcoustics(game,p,0,{...source,floor:B}).at[1]<0);
+  game.installed=2;use(game,{x:0,z:39,floor:F1});
+  at(p,{floor:F1,x:0,z:38});
+  assert.ok(hospitalAcoustics(game,p,0,source).gain<open.gain);
+  assert.equal(stateFor(game,1).hospital.last,undefined);
+});
+
+test("moving carts and curtains change host collision and broken panes cannot be reused",()=>{
+  const game=round(),h=game.hospital;
+  const q=kind=>hospitalPlans[F1].spots.find(s=>s.kind===kind);
+  const cart=q("push");use(game,cart);assert.ok(h.closed[cart.id]);
+  assert.equal(clear(cart.x,1.42,F1,true,true,game),true);
+  const curtain=q("curtain");use(game,curtain);assert.ok(h.closed[curtain.id]);
+  const pane=q("glass");use(game,pane);assert.ok(h.used.includes(pane.id));
+  assert.notEqual(actionAt(game,game.players[0])?.kind,"glass");
+});
+
+test("the roof flare starts a shared survival countdown before boarding",()=>{
+  const game=round(),h=game.hospital,helipad=chapters.at(-1)[0];
+  h.chapter=9;game.installed=2;
+  use(game,helipad);assert.equal(game.result,"");
+  advance(game,10);use(game,helipad);assert.equal(game.result,"");
+  advance(game,2);use(game,helipad);
+  assert.equal(game.result,"won");assert.equal(h.escape,"เฮลิคอปเตอร์");
+});
+
+test("the hunter plans a detour around both cart positions",()=>{
+  const game=round(),p={x:24,z:1.4,floor:F2},goal={...p,x:32};
+  const cart=hospitalPlans[F2].spots.find(q=>q.kind==="push"&&q.x>0);
+  for(const pushed of [false,true]){
+    game.hospital.closed[cart.id]=pushed;
+    const next=hospitalWaypoint({...p},goal,game);
+    assert.ok(next&&next.z!==p.z);
+    for(let i=0;i<=16;i++)assert.ok(clear(p.x+(next.x-p.x)*i/16,p.z+(next.z-p.z)*i/16,p.floor,true,true,game));
+  }
+});
