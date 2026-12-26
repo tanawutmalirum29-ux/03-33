@@ -2220,9 +2220,9 @@ body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-
 .questChoiceLabel{min-width:0}
 #questFeedback{color:#bdcbba;font-size:.87em;min-height:1.2em}
 #questPanel.questWaiting #questFeedback{color:#f2cc92}
-#questPanel:is([data-type=safe],[data-visual=keypad]) #questChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
-#questPanel:is([data-type=safe],[data-visual=keypad]) .questChoice{justify-content:center;text-align:center;font:700 clamp(15px,3vmin,22px) var(--mono)}
-#questPanel:is([data-type=safe],[data-visual=keypad]) .questOptionNumber{display:none}
+#questPanel[data-visual=keypad] #questChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#questPanel[data-visual=keypad] .questChoice{justify-content:center;text-align:center;font:700 clamp(15px,3vmin,22px) var(--mono)}
+#questPanel[data-visual=keypad] .questOptionNumber{display:none}
 .safeScreen{font:700 clamp(13px,2.8vmin,20px) var(--mono);letter-spacing:.15em;text-align:center;background:#09120e;color:#a4e6ac;padding:6px;border:2px solid #526759;border-radius:4px}
 .wireBoard{display:flex;align-items:center;gap:9px;font-size:.84em;color:#b8d2c7}
 .wireSocket{flex:none;min-width:70px;padding:8px;border:2px dashed #e7ce89;border-radius:7px;text-align:center;background:#554f292e;color:#ffe2a4}
@@ -2277,17 +2277,17 @@ body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-
 #questEvidence[hidden]{display:none!important}
 #questEvidence span{position:absolute;left:var(--mark-x);top:var(--mark-y);transform:translate(-50%,-50%);border:1px dashed #ffd888;background:#10201ce0;color:#ffe1a3;padding:5px 9px;font-size:clamp(12px,2.6vmin,18px);white-space:nowrap;border-radius:4px}
 @media(max-height:450px),(max-width:450px){
- #questPanel:is([data-type=safe],[data-visual=keypad]){grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"head head" "danger danger" "prompt keys" "clue keys" "progress keys" "visual keys" "feedback feedback";align-content:start}
- #questPanel:is([data-type=safe],[data-visual=keypad]) .questHeader{grid-area:head}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questDanger{grid-area:danger}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questPrompt{grid-area:prompt}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questClue{grid-area:clue;padding:4px}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questProgress{grid-area:progress;grid-template-columns:auto 1fr;gap:3px}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questCountdown{grid-column:1/-1}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questVisual{grid-area:visual}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questChoices{grid-area:keys}
- #questPanel:is([data-type=safe],[data-visual=keypad]) #questFeedback{grid-area:feedback}
- #questPanel:is([data-type=safe],[data-visual=keypad]) .questChoice{min-height:30px;padding:3px}
+ #questPanel[data-visual=keypad]{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"head head" "danger danger" "prompt keys" "clue keys" "progress keys" "visual keys" "feedback feedback";align-content:start}
+ #questPanel[data-visual=keypad] .questHeader{grid-area:head}
+ #questPanel[data-visual=keypad] #questDanger{grid-area:danger}
+ #questPanel[data-visual=keypad] #questPrompt{grid-area:prompt}
+ #questPanel[data-visual=keypad] #questClue{grid-area:clue;padding:4px}
+ #questPanel[data-visual=keypad] #questProgress{grid-area:progress;grid-template-columns:auto 1fr;gap:3px}
+ #questPanel[data-visual=keypad] #questCountdown{grid-column:1/-1}
+ #questPanel[data-visual=keypad] #questVisual{grid-area:visual}
+ #questPanel[data-visual=keypad] #questChoices{grid-area:keys}
+ #questPanel[data-visual=keypad] #questFeedback{grid-area:feedback}
+ #questPanel[data-visual=keypad] .questChoice{min-height:30px;padding:3px}
 }
 
 #questOverview .questTrackHeading{font-size:clamp(11px,2.1vmin,15px);color:#cde9d6;margin:4px 0 1px;padding:3px 4px;border-bottom:1px solid #628b82}
@@ -2304,3 +2304,6 @@ body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-
 #questPanel.questSpark::after{content:"✦";position:absolute;right:18px;top:49%;color:#fff1c8;font-size:25px;pointer-events:none;animation:questSparkFade 280ms ease-out both}
 @keyframes questSparkFade{from{opacity:.85;transform:scale(.65)}to{opacity:0;transform:scale(1.2)}}
 @media(prefers-reduced-motion:reduce){#questPanel.questSpark::after{animation:none;opacity:.55;transform:none}}
+
+.questSafeMechanism{display:flex;align-items:center;justify-content:center;gap:9px;padding:7px;border:1px solid #72857b;border-radius:5px;background:#263a34;color:#e4efdc}
+.questSafeMechanism b{font-size:1.6em;color:#c6dec8;line-height:1}

@@ -1,0 +1,9 @@
+revision,seed,type,partner,result,elapsed,caseAt,caseComplete,escape,routeProgress,active,hits,standing,idle,unassigned,routeStanding,routeIdle,routeUnassigned,routeAssigned,routeWork,peakRoutes
+baseline,4,warden,doll,won,1023.3,771.15,True,เฮลิคอปเตอร์,"{""3"": 4}",True,"[5, 8]",5960.75,2676.3,2878.3,1005.8,753.7,753.7,252.1,132.3,1
+baseline,6,doll,blackout,won,1096.5,893,True,เฮลิคอปเตอร์,"{""3"": 4}",True,"[6, 6]",5684.35,2618,2692.25,814.2,610.65,610.65,203.55,131.45,1
+baseline,13,blackout,warden,won,1101.65,817.1,True,เฮลิคอปเตอร์,"{""3"": 4}",True,"[9, 6]",4806.6,1547.65,1638.7,399.25,114.7,114.7,284.55,132.6,1
+baseline,29,warden,blackout,won,896.6,657.1,True,เฮลิคอปเตอร์,"{""3"": 4}",True,"[2, 8]",5328.45,2178.85,2395.65,811.15,550,571.65,239.5,131.45,1
+patch,4,warden,doll,won,968.2,771.15,True,ประตูหน้า,"{""0"": 4, ""1"": 4, ""2"": 3, ""3"": 4}",True,"[4, 9]",5776.75,2000.8,2206.15,821.8,78.2,81.55,740.25,449.5,4
+patch,6,doll,blackout,won,1088.4,893,True,ฉุกเฉิน,"{""0"": 4, ""1"": 4, ""2"": 4, ""3"": 2}",True,"[7, 6]",5569.4,2007.5,2081.75,699.25,0.15,0.15,699.1,416.8,4
+patch,13,blackout,warden,won,1014.3,817.1,True,ฉุกเฉิน,"{""0"": 3, ""1"": 4}",True,"[8, 7]",4799.3,1432.95,1524,391.95,0,0,391.95,220.05,2
+patch,29,warden,blackout,won,851.05,657.1,True,ฉุกเฉิน,"{""0"": 4, ""1"": 4, ""2"": 4, ""3"": 3}",True,"[2, 8]",5293.3,1629,1824.15,776,0.15,0.15,775.85,476.35,4

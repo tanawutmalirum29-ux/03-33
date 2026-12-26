@@ -29,7 +29,12 @@ test("haunt selects one private, nonphysical teammate imitation only after power
  event.age=999;assert.equal(hauntFor(g,0).age,0);
 });
 test("mimic does not affect items, player motion, damage, ghost hearing or result in real step loop",()=>{
- const a=world({solo:true}),b=structuredClone(a);
+ const a=world({solo:true});
+ // Isolate the cosmetic mimic comparison from a randomly spawned active
+ // hunter interrupting the grace period; separate tests below still assert
+ // that real combat prevents the apparition. This is not a match simulation.
+ a.ghost.delay=30;
+ const b=structuredClone(a);
  // Time the event with the same real HP, player coordinates and ghost state.
  const keys={0:{yaw:0,pitch:0,light:false,forward:0,right:0,run:false}};
  for(let i=0;i<350;i++)step(a,keys,.025);

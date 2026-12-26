@@ -22,9 +22,9 @@ let world,player,spec,last=0,ui;
 window.sent=[];window.tracks=[];window.mistakes=0;
 const update=()=>ui.update(questView(world,player));
 ui=createQuestUI(document,cmd=>{window.sent.push(cmd);questAttempt(world,player,spec,cmd);update();},{onMistake:()=>window.mistakes++});
-window.openQuest=(type,offline=false)=>{
+window.openQuest=(type,offline=false,extra={})=>{
  ui.close();world={questEnabled:true,elapsedPlay:0,players:{0:{job:"runner",x:0,z:0,floor:3,lives:2}}};player=world.players[0];
- spec={id:"test:"+type,type,title:"ทดสอบ "+type,x:0,z:0,floor:3,seconds:1.2,checkSight:false,...(type==="cctv"&&!offline?{cameraIndices:[0,1,2,3]}:{})};
+ spec={id:"test:"+type,type,title:"ทดสอบ "+type,x:0,z:0,floor:3,seconds:1.2,checkSight:false,...(type==="cctv"&&!offline?{cameraIndices:[0,1,2,3]}:{}),...extra};
  questAttempt(world,player,spec,true);update();return questView(world,player);
 };
 window.viewQuest=()=>questView(world,player);
@@ -112,6 +112,32 @@ try{
   assert.equal(await page.evaluate(()=>mistakes),mistakesBefore+1);
   assert(!await page.locator("#questPanel").evaluate(e=>e.classList.contains("questSpark")));
   await page.locator("#questCancel").click();
+  if(vp.width===568){
+    await page.evaluate(()=>openQuest("safe",false,{code:"309",baseSeconds:20}));
+    const digitLabels=()=>page.locator("#questChoices .questChoiceLabel").allTextContents();
+    assert.deepEqual(await digitLabels(),["1","2","3","4","5","6","7","8","9","0"]);
+    assert.equal(await page.locator(".safeScreen").getAttribute("aria-label"),"ใส่รหัสแล้ว 0 จาก 3 หลัก");
+    await page.keyboard.down("Digit3");await page.waitForTimeout(850);await page.keyboard.up("Digit3");
+    assert.equal((await page.evaluate(()=>viewQuest())).stage,1);
+    assert.equal(await page.locator(".safeScreen").getAttribute("aria-label"),"ใส่รหัสแล้ว 1 จาก 3 หลัก");
+    const zero=page.locator("#questChoices button").filter({has:page.locator(".questChoiceLabel",{hasText:/^0$/})});
+    await zero.scrollIntoViewIfNeeded();const rect=await zero.boundingBox();
+    const touch=await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2}]});
+    await page.waitForTimeout(850);await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await touch.detach();
+    assert.equal((await page.evaluate(()=>viewQuest())).stage,2);
+    assert.equal(await page.locator(".safeScreen").getAttribute("aria-label"),"ใส่รหัสแล้ว 2 จาก 3 หลัก");
+    if(output)await page.screenshot({path:path.join(output,"quest-safe-keypad-ordered.png")});
+    await page.keyboard.down("Numpad9");await page.waitForTimeout(850);await page.keyboard.up("Numpad9");
+    const unlocked=await page.evaluate(()=>viewQuest());assert.equal(unlocked.stage,3);assert.equal(unlocked.visual,"direction");
+    assert.equal(await page.locator("#questPanel").getAttribute("data-visual"),"direction");
+    assert.equal(await page.locator(".safeScreen").count(),0);assert(await page.locator(".questSafeMechanism").isVisible());
+    if(output)await page.screenshot({path:path.join(output,"quest-safe-mechanism.png")});
+    const next=unlocked.options.findIndex(o=>o.label===unlocked.clueKey);
+    await page.keyboard.down("Digit"+(next+1));await page.waitForTimeout(850);await page.keyboard.up("Digit"+(next+1));
+    assert.equal((await page.evaluate(()=>viewQuest())).stage,4);
+    await page.keyboard.press("Escape");assert.equal(await page.evaluate(()=>viewQuest()),null);
+  }
   // Local overview only. Selecting a teammate task sends no engine command;
   // locked/completed not selectable; showing notes retains local selection.
   await page.evaluate(()=>showOverview());assert.equal(await page.locator(".questTrackRow").count(),4);

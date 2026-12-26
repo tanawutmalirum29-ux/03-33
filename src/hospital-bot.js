@@ -271,6 +271,9 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
 // Preserve a bot's legal route and allocate each free station to exactly
 // one eligible nearby bot. A real pulse session always has precedence.
 const assignmentCache=new WeakMap();
+// QA only: copy the actual cached assignments without running the
+// allocator, changing routing, or publishing private reservations.
+export function hospitalBotAssignmentSnapshot(game){return new Map(assignmentCache.get(game)?.goals??[]);}
 const taskKey=(game,t)=>hospitalTaskId(game,t)??(t?.item?"pickup:"+t.item.id:null);
 const botReady=p=>standing(p)&&!p.hidden&&!p.hospitalHide&&p.camera==null;
 const taskCost=(p,q)=>range(p,q)+Math.abs(p.floor-q.floor)*24;
@@ -283,11 +286,16 @@ export function hospitalBotAssignments(game){
   const old=assignmentCache.get(game);
   if(old&&old.signature===signature&&game.elapsedPlay-old.time<.5)return old.goals;
   const objectives=new Map(),goals=new Map(),taken=new Set();
-  const activeRoute=escapeTasks(h).filter(t=>(h.routeProgress?.[t.route]||0)>0)
+  const unlocked=escapeTasks(h);
+  const activeRoute=unlocked.filter(t=>(h.routeProgress?.[t.route]||0)>0)
     .sort((a,b)=>(h.routeProgress[b.route]||0)-(h.routeProgress[a.route]||0)||a.route-b.route);
+  // The sole survivor keeps the familiar primary route; a larger native
+  // team can work independently on alternate exits after the case, without
+  // changing what a human player may choose. Existing active work first.
+  const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
+  const routes=entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:[unlocked[3]].filter(Boolean);
   for(const [slot,p] of entries){
     const tasks=currentTasks(game,p);
-    const routes=activeRoute.length?activeRoute:[escapeTasks(h)[3]].filter(Boolean);
     const list=tasks.length?tasks:routes;
     objectives.set(slot,list.filter(t=>taskKey(game,t)!=null));
   }
@@ -308,7 +316,7 @@ export function hospitalBotAssignments(game){
   }
   const pairs=[];
   for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
-    objectives.get(slot).forEach((q,index)=>{if(!taken.has(taskKey(game,q)))pairs.push({slot,q,cost:taskCost(p,q)+index*.2});});
+    objectives.get(slot).forEach((q,index)=>{if(!taken.has(taskKey(game,q)))pairs.push({slot,q,cost:taskCost(p,q)+index*.2+(q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)});});
   }
   pairs.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(taskKey(game,a.q)).localeCompare(String(taskKey(game,b.q))));
   for(const {slot,q} of pairs)assign(slot,q);

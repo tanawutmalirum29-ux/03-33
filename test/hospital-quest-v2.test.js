@@ -274,3 +274,22 @@ test("eight native hospital bots reserve eight distinct chapter jobs before puls
  assert.equal(new Set([...next.values()].map(t=>hospitalTaskId(g,t))).size,next.size);
  for(const [slot,session] of Object.entries(g.questWork?.sessions||{}))assert.equal(hospitalTaskId(g,next.get(slot)),session.id);
 });
+test("after the case, native team reserves four distinct unlocked routes, prioritises active work and leaves human choice free",async()=>{
+ const {hospitalBotAssignments}=await import("../src/hospital-bot.js");
+ const {completeCaseFixture}=await import("./hospital-case-fixture.js");
+ const slots=Array.from({length:8},(_,i)=>i);
+ const g=newGame(slots,{map:"hospital",questEnabled:true,ghostSlot:8,botSlots:slots});
+ const h=g.hospital;completeCaseFixture(h);let bell=0;h.log=h.log.map(([c,i])=>[c,c===5&&i<3?h.order[bell++]:i]);assert.ok(hospitalCaseComplete(h));g.installed=2;
+ const tasks=escapeTasks(h);assert.equal(tasks.length,4);
+ for(const [i,p] of Object.values(g.players).entries())put(p,tasks[i%4]);
+ const goals=hospitalBotAssignments(g);
+ assert.equal(goals.size,4);assert.equal(new Set([...goals.values()].map(t=>t.route)).size,4);
+ step(g,{},dt);const active=hospitalBotAssignments(g);
+ for(const [slot,session] of Object.entries(g.questWork?.sessions||{}))assert.equal(hospitalTaskId(g,active.get(slot)),session.id);
+ // A human can freely start any route; native reservations are not host locks.
+ const mixed=newGame([0,1,2,3],{map:"hospital",questEnabled:true,ghostSlot:8,botSlots:[1,2,3]});
+ const mh=mixed.hospital;completeCaseFixture(mh);bell=0;mh.log=mh.log.map(([c,i])=>[c,c===5&&i<3?mh.order[bell++]:i]);mixed.installed=2;
+ const chosen=escapeTasks(mh)[1],human=mixed.players[0];put(human,chosen);step(mixed,{0:neutral(true)},dt);
+ assert.equal(questView(mixed,human)?.id,hospitalTaskId(mixed,chosen));
+ assert.ok([...hospitalBotAssignments(mixed).values()].every(q=>q.route!==1));
+});

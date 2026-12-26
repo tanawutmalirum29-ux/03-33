@@ -10,6 +10,17 @@ const TYPES={
 const COLORS=[["แดง","#e66e70","●"],["เขียว","#80c89a","◆"],["น้ำเงิน","#6da4dc","■"],["ฟ้า","#6da4dc","■"],["เหลือง","#e5c05f","▲"],["ม่วง","#b69ae5","✦"],["ขาว","#dbe6e4","✚"],["ส้ม","#e7a161","⬟"]];
 function wireStyle(text){return COLORS.find(([word])=>String(text).includes(word));}
 const text=value=>typeof value==="string"?value:"";
+const digitPad=v=>v?.visual==="keypad"&&Array.isArray(v.options)&&v.options.length===10&&
+ new Set(v.options.map(o=>o.value)).size===10&&v.options.every(o=>/^digit-[0-9]$/.test(String(o.value)));
+const digitOrder=v=>Number(String(v).slice(-1))||10;
+// The clue already displays the full code and local digit number. Do not
+// count unrelated latch, direction or inspection stages as entered digits.
+function codeProgress(clue){
+ const match=/รหัสจากบันทึก\s+((?:[0-9]\s+){1,5}[0-9])\s*·\s*หลักที่\s+([0-9]+)/.exec(text(clue));
+ if(!match)return null;
+ const total=match[1].trim().split(/\s+/).length,entered=Math.max(0,Math.min(total,Number(match[2])-1));
+ return {total,entered};
+}
 export function questAction(nonce,choice){
  if(!["number","string"].includes(typeof nonce)||!/^[a-z0-9-]{1,80}$/.test(String(nonce)))return null;
  if(typeof choice!=="string"&&typeof choice!=="number")return null;
@@ -90,10 +101,16 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
    const socket=doc.createElement("div");socket.className="wireSocket";
    socket.textContent="ปลายสาย";board.append(socket);
    const hint=doc.createElement("span");hint.textContent="แตะสายหรือแตะค้างแล้วลากไปที่ช่องปลายสาย";board.append(hint);visual.append(board);
-  }else if(visualType==="keypad"||type==="safe"){
+  }else if(digitPad(state)){
    const screen=doc.createElement("div");screen.className="safeScreen";
-   screen.textContent=Array.from({length:Math.min(12,state.steps||1)},(_,i)=>i<state.stage?"●":"—").join(" ");
-   screen.setAttribute("aria-label","ใส่รหัสแล้ว "+state.stage+" จาก "+state.steps+" หลัก");visual.append(screen);
+   const count=codeProgress(state.clue);
+   screen.textContent=count?Array.from({length:count.total},(_,i)=>i<count.entered?"●":"—").join(" "):"ป้อนรหัส";
+   screen.setAttribute("aria-label",count?"ใส่รหัสแล้ว "+count.entered+" จาก "+count.total+" หลัก":"แป้นตัวเลข");visual.append(screen);
+  }else if(type==="safe"){
+   const symbol={direction:["↻","มือจับตู้"],lever:["⟷","คันปลดสลัก"],lock:["▣","กลไกล็อก"]}[visualType]||["◇","กลไกตู้"];
+   const mechanism=doc.createElement("div");mechanism.className="questSafeMechanism";mechanism.setAttribute("role","img");mechanism.setAttribute("aria-label",symbol[1]);
+   const icon=doc.createElement("b");icon.setAttribute("aria-hidden","true");icon.textContent=symbol[0];
+   const label=doc.createElement("span");label.textContent=symbol[1];mechanism.append(icon,label);visual.append(mechanism);
   }else if(visualType==="frequency"||visualType==="valve"){
    const dial=doc.createElement("div");dial.className="questDial";dial.setAttribute("role","img");
    dial.setAttribute("aria-label",type==="radio"?"หน้าปัดวิทยุ":"หน้าปัดวาล์ว");
@@ -146,12 +163,12 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
  }
  function render(){
    const type=state.type,[label,glyph]=TYPES[type]||["ภารกิจ","◇"];
-   const visualType=state.visual||type;panel.dataset.type=type;panel.dataset.visual=visualType;title.textContent=text(state.title)||label;kind.textContent=glyph+"  "+label;
+   const visualType=state.visual||type;panel.dataset.type=type;panel.dataset.visual=visualType==="keypad"&&!digitPad(state)?"record-id":visualType;title.textContent=text(state.title)||label;kind.textContent=glyph+"  "+label;
    prompt.textContent=text(state.prompt);clue.textContent=text(state.clue);clue.hidden=!clue.textContent||type==="documents";
    choices.replaceChildren();selected=-1;
    const opts=spec();
    const order=opts.map((opt,index)=>({opt,index}));
-   if(visualType==="keypad"||type==="safe")order.sort((a,b)=>(Number(a.opt.label)||10)-(Number(b.opt.label)||10));
+   if(digitPad(state))order.sort((a,b)=>digitOrder(a.opt.value)-digitOrder(b.opt.value));
    for(const {index,opt} of order){
     const style=visualType==="wire"||visualType==="fuse-slot"||type==="wires"?wireStyle(opt.label):null;
     const b=button(text(opt.label)||String(opt.value),index,style?{color:style[1],symbol:style[2]}:{});
@@ -213,7 +230,7 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
    if(/^Digit[0-9]$/.test(code)||/^Numpad[0-9]$/.test(code)){
     event.preventDefault();if(event.repeat)return true;
     const digit=code.at(-1);
-    const i=state.visual==="keypad"||state.type==="safe"?spec().findIndex(opt=>String(opt.value)===digit||String(opt.value)==="digit-"+digit||String(opt.label)===digit):Number(digit)-1;
+    const i=digitPad(state)?spec().findIndex(opt=>String(opt.value)==="digit-"+digit):Number(digit)-1;
     startHold(i,"key:"+code);return true;
    }
    if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(code)){
