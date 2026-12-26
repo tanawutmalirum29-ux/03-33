@@ -1898,3 +1898,28 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #attack[data-state="windup"],#attack[data-state="strike"]{background:#612c21;color:white;border-color:#ff9b6d}
 #hud:has(#attack:not([hidden])) #skill{bottom:calc(var(--bottom) + clamp(64px,15vmin,88px) + 6px)}
 @media(pointer:coarse){#attack kbd{display:none}}
+
+/* Character portraits are the actual lobby selection controls. */
+.panel.lobby #room{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.panel.lobby .setup.seatSetup{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:clamp(5px,1.3vmin,15px)}
+.seatHint{color:#b0ccc5;line-height:1.35;font-size:clamp(11px,2vmin,15px)}
+.panel.lobby .seatSelect{position:absolute;z-index:1;inset:0;width:100%;height:100%;min-height:0!important;border:0!important;border-radius:0;background:transparent!important;padding:0!important;box-shadow:none!important;cursor:pointer;touch-action:manipulation}
+.panel.lobby .seatSelect:disabled{cursor:default;opacity:1}
+.panel.lobby .seat.selectable:has(.seatSelect:focus-visible),.panel.lobby .seat.selectable:hover{border-color:var(--accent)}
+.panel.lobby .seatSelect:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.panel.lobby .seatAction{position:absolute;right:5px;top:5px;z-index:4;display:grid;place-items:center;width:clamp(30px,7vmin,42px);height:clamp(30px,7vmin,42px);min-height:0!important;padding:0!important;border-radius:50%;background:#172522e8;border:1px solid #8ec6b6;color:#f4fff8;font:700 clamp(20px,4vmin,27px)/1 var(--mono)!important;touch-action:manipulation}
+.panel.lobby .seatAction[data-action="kick"]{border-color:#bc7373;color:#ffb1a6;background:#3b2020e8}
+.panel.lobby .seatAction[hidden]{display:none!important}
+.panel.lobby .seat.selectable::after{content:"แตะเลือก";position:absolute;pointer-events:none;bottom:clamp(34px,8vmin,64px);right:5px;padding:2px 5px;font-size:clamp(9px,1.6vmin,12px);color:#e5fff0;background:#132821bb;border-radius:3px}
+.panel.lobby .seat:not(.present).selectable::after{content:"กลับเป็นคน"}
+.panel.lobby .randomPortrait{filter:grayscale(1) brightness(.35) blur(2px)}
+.panel.lobby .seatSpeaking{top:clamp(36px,9vmin,51px)}
+@media(max-height:500px),(max-width:500px){
+ .panel.lobby .setup.seatSetup{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .panel.lobby .seatHint{font-size:11px}
+ .panel.lobby #room .seatAction{min-width:0;width:30px;height:30px;border-radius:50%}
+}
+
+#choiceList button:has(.choicePortrait){display:grid;grid-template-columns:clamp(38px,10vmin,62px) minmax(0,1fr);grid-template-rows:auto auto;align-items:center;text-align:left;gap:2px 9px;}
+#choiceList .choicePortrait{width:100%;height:clamp(42px,11vmin,68px);object-fit:contain;grid-row:1/3}
+#choiceList button:has(.choicePortrait) b,#choiceList button:has(.choicePortrait) span{grid-column:2}

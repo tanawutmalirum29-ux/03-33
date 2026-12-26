@@ -18,7 +18,7 @@ const humanCount = room => room.slots.length - Number(room.ghostSlot !== null);
 export const canAddBot = room => humanCount(room) < MAX_HUMANS && room.slots.length < MAX_PLAYERS;
 
 export function createRoom(difficulty = "normal", name = "") {
-  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, rescuePilot:false, archiveMode:false, botMode: "free", botModePreference: "free", difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden" };
+  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, rescuePilot:true, archiveMode:false, botMode: "free", botModePreference: "free", difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden", ghostRandom:false };
 }
 
 function clearSeat(room, slot) {
@@ -45,9 +45,8 @@ export function addBot(room) {
   return true;
 }
 
-export function removeBot(room) {
-  const slot = bots(room).at(-1);
-  if (slot === undefined) return false;
+export function removeBot(room,slot=bots(room).at(-1)) {
+  if (!bots(room).includes(slot)) return false;
   room.botSlots = room.botSlots.filter(id=>id!==slot);
   room.slots = room.slots.filter(id=>id!==slot);
   clearSeat(room,slot);
@@ -55,6 +54,7 @@ export function removeBot(room) {
 }
 
 export function syncMembers(room, guests) {
+  room.rescuePilot=true;room.archiveMode=false;
   const previous = realSlots(room);
   const actual = [0, ...new Set(guests.filter(slot=>Number.isInteger(slot)&&slot>0&&slot<MAX_PLAYERS))].sort((a,b)=>a-b);
   // If a real connection joins a bot's ID, reset its name and career;
@@ -110,7 +110,10 @@ export function canStart(room) {
 export function chooseAbilities(room, slot, job, ghostType) {
   if (!room.slots.includes(slot) || isBotSeat(room,slot)) return;
   if (Object.hasOwn(jobs, job)) room.careers[slot] = job;
-  if (slot === (room.ghostSlot ?? 0) && Object.hasOwn(ghosts, ghostType)) room.ghostType = ghostType;
+  if (slot === (room.ghostSlot ?? 0)) {
+    if(ghostType==="random")room.ghostRandom=true;
+    else if(Object.hasOwn(ghosts,ghostType)){room.ghostType=ghostType;room.ghostRandom=false;}
+  }
 }
 
 // A name request affects only the connection that sent it.
@@ -119,4 +122,14 @@ export function chooseName(room,slot,name){
   room.names??={};
   room.names[slot]=displayName(name,slot);
   return true;
+}
+
+// Only the host may configure a real AI seat; nobody assigns another real player's job.
+export function chooseBotCareer(room,requester,slot,job){
+  if(requester!==0||!isBotSeat(room,slot)||!Object.hasOwn(jobs,job))return false;
+  room.careers[slot]=job;return true;
+}
+export function resolveGhostType(room,random=Math.random){
+  const types=Object.keys(ghosts);
+  return room.ghostRandom?types[Math.min(types.length-1,Math.max(0,Math.floor(random()*types.length)))]:room.ghostType;
 }
