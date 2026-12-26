@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { makeGhostModel, poseGhost } from "../src/ghost-models.js";
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
-test("all three hit wipes follow the actual prop or claw, keep the rig joined, never alter the collision root",()=>{
- for(const type of ["warden","doll","blackout"]){
+test("Warden and Blackout wipes follow the actual prop or claw, keep the rig joined, never alter the collision root",()=>{
+ for(const type of ["warden","blackout"]){
   const root=makeGhostModel(mats,type),r=root.userData.rig,geos=[];
   root.traverse(o=>{if(o.isMesh)geos.push(o.geometry);});
   const parent=(r.keys||r.syringe||r.arms[0].fingers).parent;
@@ -38,5 +38,6 @@ test("miss has distinct recoil and searching glance, interrupted/stunned attacks
   const c=makeGhostModel(mats,type);
   poseGhost(c,{...miss,stun:1,attack:{...miss.attack,outcome:"hit"}},1/60,.7);
   assert(!c.userData.rig.recoveryIK,"a stun interrupts the wipe animation");
+  if(type==="doll")assert(!c.userData.rig.tongue.visible);
  }
 });

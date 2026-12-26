@@ -157,7 +157,8 @@ test("haunted nurse has two dark sewn 3D buttons, an original ceramic rig and ex
   assert(rig.legs.every(l=>l.knee.parent===l.hip));
   let meshes=0,tri=0,vertices=0;
   root.traverse(o=>{if(o.isMesh){meshes++;tri+=o.geometry.index.count/3;vertices+=o.geometry.attributes.position.count;}});
-  assert.equal(meshes,21);
+  assert.equal(meshes,22,"the original articulated doll plus one normally hidden tongue mesh");
+  assert.equal(rig.tongue.parent,rig.head);assert(!rig.tongue.visible);
   assert(tri<25000&&vertices<30000,"maintain mobile geometry budget");
   const rolls=new Set();
   for(let i=0;i<100;i++){

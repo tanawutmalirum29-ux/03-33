@@ -251,6 +251,12 @@ export function buildDoll(root,mats,{joint,painter}){
   const head=joint(neck,"head",.009,.186,.013),h=painter(head,mats);
   mask(h);wig(h);h.finish();
   const buttons=sides.map(s=>button(head,mats,joint,painter,s));
+  // Small articulated porcelain-doll tongue emerges only for the
+  // post-hit lick. The original fixed stitched smile stays intact.
+  const tongue=joint(head,"tongue",.002,-.084,.125),tg=painter(tongue,mats);
+  tg.ball(0,0,.023,.019,.0065,.031,0xa45a58);
+  tg.tube([[0,.005,.005],[0,.006,.025],[0,.005,.042]],.0012,.0008,0x713a3b,"plain",6);
+  tg.finish();tongue.visible=false;tongue.scale.z=.01;
   const arms=sides.map(s=>dollArm(spine,mats,joint,painter,s,[s*.185,.262,0]));
   const legs=sides.map(s=>dollLeg(pelvis,mats,joint,painter,s,s*.092));
   // A nonfunctional stylized oversized horror-game medical prop, attached
@@ -263,5 +269,5 @@ export function buildDoll(root,mats,{joint,painter}){
   sy.box(0,.260,0,.070,.017,.052,0x787d75);
   sy.tube([[0,-.070,0],[0,-.232,0]],.007,.002,0xb7c5c5);
   sy.finish();
-  return {motion,pelvis,spine,neck,head,arms,legs,skirt,syringe,buttons};
+  return {motion,pelvis,spine,neck,head,arms,legs,skirt,syringe,buttons,tongue};
 }
