@@ -1,0 +1,563 @@
+index,suite,pilot,strategy,count,hunters,ghostType,partnerType,difficulty,seed,result,reason,elapsed,actualTotal,expectedTotal,caseDone,actualRoute,catches,gateOnlySeconds,idleNoTaskFraction,noEarlyWin,legitimateWin,completedRoute,totalStable,invalidAdvances,scoreEscaped,scoreTotal,scoreWinner
+465,primary,native,game-ai,3,2,warden,blackout,hard,51291,lost,lives,572.85,34,34,22,0,"[4, 2]",0,0,True,True,True,True,0,0,3,hunter
+232,primary,informed,fastest-known,2,1,blackout,doll,easy,365,won,,1354.1,28,28,28,2,[0],0,0.01,True,True,True,True,0,1,2,draw
+88,primary,informed,fastest-known,4,1,blackout,warden,hard,272,lost,lives,1199.15,40,40,37,2,[7],0,0.03,True,True,True,True,0,0,4,hunter
+1307,paired,informed,fastest-known,8,1,warden,doll,normal,132,lost,lives,1126.55,64,64,64,0,[3],0,0.24,True,True,True,True,0,0,8,hunter
+1304,paired,informed,fastest-known,8,1,warden,doll,normal,132,won,,1542.7,64,64,64,0,[1],0,0.11,True,True,True,True,0,1,8,hunter
+321,primary,informed,fastest-known,6,2,doll,warden,normal,344,won,,913.75,52,52,52,1,"[3, 5]",0,0.28,True,True,True,True,0,3,6,draw
+1020,attrition,informed,fastest-known,8,1,doll,blackout,normal,317,won,,955.1,64,64,64,2,[7],0,0.21,True,True,True,True,0,1,8,hunter
+410,primary,native,game-ai,4,1,warden,doll,easy,50511,won,,797.05,40,40,40,1,[0],39,0.09,True,True,True,True,0,4,4,survivors
+33,primary,informed,fastest-known,2,2,doll,blackout,easy,173,lost,lives,855.15,28,28,28,1,"[3, 1]",0,0.05,True,True,True,True,0,0,2,hunter
+266,primary,informed,fastest-known,4,1,doll,warden,easy,206,won,,866.9,40,40,40,0,[3],0,0.43,True,True,True,True,0,4,4,survivors
+211,primary,informed,fastest-known,1,2,warden,blackout,hard,450,lost,lives,45.35,22,22,0,3,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+177,primary,informed,fastest-known,8,2,doll,blackout,easy,251,won,,1026.45,64,64,64,1,"[9, 2]",0,0.43,True,True,True,True,0,5,8,survivors
+122,primary,informed,fastest-known,6,1,doll,blackout,hard,113,won,,923.2,52,52,52,0,[10],0,0.19,True,True,True,True,0,2,6,hunter
+67,primary,informed,fastest-known,3,2,warden,doll,normal,357,lost,lives,917.55,34,34,34,3,"[2, 4]",0,0.01,True,True,True,True,0,0,3,hunter
+499,primary,native,game-ai,7,2,blackout,doll,normal,51784,won,,889.05,58,58,58,3,"[9, 4]",0,0.1,True,True,True,True,0,3,7,hunter
+355,primary,informed,fastest-known,7,2,warden,blackout,hard,528,lost,lives,1093.95,58,58,43,3,"[3, 11]",0,0.09,True,True,True,True,0,0,7,hunter
+389,primary,native,game-ai,1,2,blackout,warden,normal,50230,lost,lives,215.7,22,22,3,2,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+300,primary,informed,fastest-known,5,1,warden,blackout,normal,390,lost,lives,1322.8,46,46,46,2,[10],0,0.24,True,True,True,True,0,0,5,hunter
+444,primary,native,game-ai,8,1,blackout,warden,hard,51004,lost,lives,1066.3,64,64,62,2,[17],0,0.09,True,True,True,True,0,0,8,hunter
+12,primary,informed,fastest-known,1,1,warden,doll,easy,219,won,,1173.2,22,22,22,2,[0],0,0,True,True,True,True,0,1,1,survivors
+245,primary,informed,fastest-known,3,2,blackout,doll,normal,223,won,,906.45,34,34,34,0,"[2, 2]",0,0.16,True,True,True,True,0,1,3,hunter
+478,primary,native,game-ai,4,1,warden,blackout,easy,51510,won,,818.15,40,40,40,3,[1],0,0.14,True,True,True,True,0,4,4,survivors
+156,primary,informed,fastest-known,7,1,warden,doll,easy,297,won,,877.85,58,58,58,2,[2],0,0.48,True,True,True,True,0,7,7,survivors
+101,primary,informed,fastest-known,5,2,blackout,warden,easy,130,won,,1061.35,46,46,46,0,"[4, 4]",0,0.26,True,True,True,True,0,2,5,hunter
+1012,attrition,informed,fastest-known,8,1,warden,blackout,normal,429,won,,1400.7,64,64,64,2,[6],0,0.26,True,True,True,True,0,1,8,hunter
+334,primary,informed,fastest-known,6,1,blackout,doll,normal,506,won,,830.05,52,52,52,3,[2],0,0.49,True,True,True,True,0,6,6,survivors
+46,primary,informed,fastest-known,2,1,blackout,warden,easy,335,won,,970.25,28,28,28,3,[2],0,0.11,True,True,True,True,0,1,2,draw
+423,primary,native,game-ai,5,2,doll,blackout,easy,50723,won,,1150.15,46,46,46,3,"[2, 11]",0,0.15,True,True,True,True,0,1,5,hunter
+190,primary,informed,fastest-known,8,1,blackout,warden,easy,413,won,,923.8,64,64,64,3,[4],0,0.48,True,True,True,True,0,6,8,survivors
+279,primary,informed,fastest-known,4,2,doll,warden,hard,407,lost,lives,978.15,40,40,40,2,"[4, 4]",0,0.18,True,True,True,True,0,0,4,hunter
+135,primary,informed,fastest-known,6,2,doll,blackout,normal,314,won,,860.4,52,52,52,2,"[2, 3]",0,0.4,True,True,True,True,0,5,6,survivors
+224,primary,informed,fastest-known,2,1,doll,warden,normal,269,lost,timeout,1593.05,28,28,11,1,[0],0,0.01,True,True,True,True,0,0,2,hunter
+457,primary,native,game-ai,2,2,blackout,doll,normal,51178,won,,1006.55,28,28,28,3,"[2, 0]",0,0.07,True,True,True,True,0,1,2,draw
+368,primary,informed,fastest-known,8,1,doll,warden,normal,347,won,,862.45,64,64,64,1,[3],0,0.44,True,True,True,True,0,7,8,survivors
+80,primary,informed,fastest-known,4,1,doll,blackout,easy,176,won,,931.05,40,40,40,1,[2],0,0.31,True,True,True,True,0,2,4,draw
+25,primary,informed,fastest-known,2,2,warden,doll,normal,77,lost,lives,649.25,28,28,19,0,"[2, 2]",0,0.02,True,True,True,True,0,0,2,hunter
+402,primary,native,game-ai,3,1,blackout,warden,hard,50398,won,,872.15,34,34,34,3,[2],0,0.05,True,True,True,True,0,2,3,survivors
+1423,stress,stress-invalid,fastest-known,8,2,warden,blackout,hard,541,lost,lives,650.55,64,64,55,3,"[7, 11]",0,0.11,True,True,True,True,0,0,8,hunter
+313,primary,informed,fastest-known,6,2,warden,blackout,hard,248,won,,987.35,52,52,52,0,"[4, 5]",0,0.33,True,True,True,True,0,2,6,hunter
+258,primary,informed,fastest-known,3,1,warden,blackout,hard,453,lost,lives,1027,34,34,34,3,[6],0,0.01,True,True,True,True,0,0,3,hunter
+114,primary,informed,fastest-known,5,1,warden,doll,normal,360,won,,1169.4,46,46,46,3,[9],0,0.06,True,True,True,True,0,1,5,hunter
+203,primary,informed,fastest-known,1,2,blackout,doll,hard,286,lost,lives,711.15,22,22,17,1,"[2, 0]",0,0,True,True,True,True,0,0,1,hunter
+347,primary,informed,fastest-known,7,2,blackout,doll,hard,364,lost,lives,628.5,58,58,38,1,"[7, 8]",0,0.15,True,True,True,True,0,0,7,hunter
+1402,stress,stress-rush,rush,1,1,doll,warden,normal,256,won,,1123,22,22,22,1,[0],0,0,True,True,True,True,0,1,1,survivors
+491,primary,native,game-ai,6,2,doll,warden,easy,51671,won,,918.2,52,52,52,0,"[2, 6]",0,0.13,True,True,True,True,0,4,6,survivors
+1410,stress,stress-group,group,4,1,blackout,warden,normal,183,lost,timeout,1557.05,40,40,6,1,[2],0,0.49,True,True,True,True,0,0,4,hunter
+59,primary,informed,fastest-known,3,2,blackout,warden,normal,193,won,,848.75,34,34,34,1,"[2, 2]",0,0.22,True,True,True,True,0,1,3,hunter
+292,primary,informed,fastest-known,5,1,blackout,doll,normal,226,won,,897.85,46,46,46,0,[7],0,0.27,True,True,True,True,0,3,5,survivors
+169,primary,informed,fastest-known,8,2,warden,doll,normal,155,won,,1168.6,64,64,64,0,"[5, 11]",0,0.19,True,True,True,True,0,1,8,hunter
+4,primary,informed,fastest-known,1,1,blackout,warden,easy,55,won,,1223.65,22,22,22,0,[1],0,0,True,True,True,True,0,1,1,survivors
+470,primary,native,game-ai,3,1,blackout,doll,hard,51397,won,,1213.95,34,34,34,3,[5],0,0.03,True,True,True,True,0,1,3,hunter
+148,primary,informed,fastest-known,7,1,blackout,warden,easy,133,won,,881.05,58,58,58,0,[4],0,0.45,True,True,True,True,0,6,7,survivors
+436,primary,native,game-ai,7,1,doll,blackout,normal,50891,won,,829.75,58,58,58,3,[6],0,0.19,True,True,True,True,0,6,7,survivors
+237,primary,informed,fastest-known,2,2,doll,warden,easy,470,won,,1318.95,28,28,28,3,"[3, 0]",0,0,True,True,True,True,0,1,2,draw
+93,primary,informed,fastest-known,4,2,doll,blackout,hard,377,lost,lives,834.55,40,40,35,3,"[5, 3]",0,0.07,True,True,True,True,0,0,4,hunter
+415,primary,native,game-ai,4,2,warden,doll,hard,50610,lost,lives,374.45,40,40,20,3,"[6, 2]",0,0,True,True,True,True,0,0,4,hunter
+381,primary,informed,fastest-known,8,2,doll,warden,easy,548,won,,864.1,64,64,64,3,"[2, 2]",0,0.46,True,True,True,True,0,7,8,survivors
+38,primary,informed,fastest-known,2,1,doll,blackout,normal,239,won,,962.15,28,28,28,2,[3],0,0.13,True,True,True,True,0,1,2,draw
+326,primary,informed,fastest-known,6,1,doll,warden,hard,410,won,,1025.25,52,52,52,2,[10],0,0.17,True,True,True,True,0,1,6,hunter
+1004,attrition,informed,fastest-known,8,1,blackout,warden,hard,324,lost,timeout,1539.05,64,64,64,2,[3],0,0.12,True,True,True,True,0,0,8,hunter
+271,primary,informed,fastest-known,4,2,warden,blackout,easy,311,won,,1005.1,40,40,40,1,"[6, 0]",0,0.04,True,True,True,True,0,1,4,hunter
+182,primary,informed,fastest-known,8,1,doll,blackout,normal,317,won,,906,64,64,64,2,[10],0,0.33,True,True,True,True,0,4,8,draw
+127,primary,informed,fastest-known,6,2,warden,doll,hard,218,won,,1103.85,52,52,52,1,"[8, 4]",0,0.19,True,True,True,True,0,1,6,hunter
+216,primary,informed,fastest-known,2,1,warden,blackout,hard,173,lost,lives,1399.1,28,28,28,0,[3],0,0.01,True,True,True,True,0,0,2,hunter
+449,primary,native,game-ai,1,2,doll,warden,easy,51065,won,,1298.35,22,22,22,3,"[0, 0]",0,0,True,True,True,True,0,1,1,survivors
+72,primary,informed,fastest-known,4,1,warden,doll,normal,80,won,,1018.75,40,40,40,0,[4],0,0.17,True,True,True,True,0,2,4,draw
+394,primary,native,game-ai,2,1,doll,blackout,normal,50285,won,,902.65,28,28,28,3,[1],0,0.08,True,True,True,True,0,2,2,survivors
+504,primary,native,game-ai,8,1,doll,warden,normal,51839,won,,853.35,64,64,64,3,[8],0,0.25,True,True,True,True,0,7,8,survivors
+305,primary,informed,fastest-known,5,2,blackout,doll,easy,427,won,,859.55,46,46,46,2,"[3, 3]",0,0.39,True,True,True,True,0,3,5,survivors
+17,primary,informed,fastest-known,1,2,blackout,warden,hard,256,lost,lives,642.1,22,22,12,2,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+161,primary,informed,fastest-known,7,2,blackout,warden,hard,334,lost,lives,665.7,58,58,46,2,"[9, 5]",0,0.1,True,True,True,True,0,0,7,hunter
+250,primary,informed,fastest-known,3,1,blackout,doll,hard,289,won,,1031.65,34,34,34,1,[5],0,0.01,True,True,True,True,0,1,3,hunter
+195,primary,informed,fastest-known,1,2,doll,warden,easy,190,won,,1285.05,22,22,22,0,"[1, 0]",0,0,True,True,True,True,0,1,1,survivors
+106,primary,informed,fastest-known,5,1,blackout,warden,normal,196,won,,874.2,46,46,46,1,[3],0,0.44,True,True,True,True,0,4,5,survivors
+483,primary,native,game-ai,5,2,warden,blackout,hard,51558,won,,863.1,46,46,46,3,"[4, 9]",0,0.17,True,True,True,True,0,3,5,survivors
+51,primary,informed,fastest-known,3,2,doll,blackout,hard,97,lost,lives,116.35,34,34,4,0,"[1, 6]",0,0.05,True,True,True,True,0,0,3,hunter
+284,primary,informed,fastest-known,4,1,doll,warden,easy,473,won,,843.2,40,40,40,3,[1],0,0.44,True,True,True,True,0,4,4,survivors
+428,primary,native,game-ai,6,1,warden,doll,easy,50778,won,,797.05,52,52,52,2,[1],36.95,0.18,True,True,True,True,0,6,6,survivors
+1017,attrition,informed,fastest-known,8,2,warden,blackout,hard,274,lost,lives,947.15,64,64,57,0,"[8, 8]",0,0.11,True,True,True,True,0,0,8,hunter
+339,primary,informed,fastest-known,7,2,doll,warden,easy,268,won,,1277.55,58,58,58,0,"[6, 5]",0,0.34,True,True,True,True,0,3,7,hunter
+140,primary,informed,fastest-known,6,1,doll,blackout,hard,380,won,,877.65,52,52,52,3,[7],0,0.34,True,True,True,True,0,3,6,draw
+229,primary,informed,fastest-known,2,2,warden,blackout,normal,374,won,,873.85,28,28,28,2,"[0, 0]",0,0.16,True,True,True,True,0,2,2,survivors
+462,primary,native,game-ai,2,1,doll,warden,normal,51284,won,,847.65,28,28,28,1,[1],0,0.02,True,True,True,True,0,2,2,survivors
+85,primary,informed,fastest-known,4,2,warden,doll,easy,281,won,,847.95,40,40,40,2,"[1, 1]",0,0.44,True,True,True,True,0,4,4,survivors
+373,primary,informed,fastest-known,8,2,warden,blackout,normal,452,won,,930.7,64,64,64,2,"[4, 8]",0,0.34,True,True,True,True,0,3,8,hunter
+318,primary,informed,fastest-known,6,1,warden,blackout,easy,314,won,,886.65,52,52,52,1,[2],0,0.5,True,True,True,True,0,6,6,survivors
+407,primary,native,game-ai,3,2,blackout,warden,normal,50497,lost,lives,907.3,34,34,30,3,"[1, 5]",0,0,True,True,True,True,0,0,3,hunter
+263,primary,informed,fastest-known,3,2,blackout,doll,normal,490,lost,lives,403.55,34,34,17,3,"[3, 3]",0,0,True,True,True,True,0,0,3,hunter
+30,primary,informed,fastest-known,2,1,warden,doll,hard,143,won,,1031,28,28,28,1,[3],0,0.04,True,True,True,True,0,1,2,draw
+174,primary,informed,fastest-known,8,1,warden,doll,hard,221,won,,930.45,64,64,64,1,[10],0,0.4,True,True,True,True,0,4,8,draw
+1407,stress,stress-rush,rush,8,2,doll,warden,easy,548,won,,837.85,64,64,64,0,"[2, 3]",0,0.44,True,True,True,True,0,6,8,survivors
+119,primary,informed,fastest-known,5,2,blackout,warden,easy,397,won,,940.95,46,46,46,3,"[3, 3]",0,0.36,True,True,True,True,0,2,5,hunter
+208,primary,informed,fastest-known,1,1,blackout,doll,easy,352,won,,1141.45,22,22,22,2,[0],0,0,True,True,True,True,0,1,1,survivors
+496,primary,native,game-ai,7,1,warden,blackout,easy,51726,won,,798.35,58,58,58,1,[2],0,0.21,True,True,True,True,0,7,7,survivors
+64,primary,informed,fastest-known,3,1,blackout,warden,hard,259,won,,962.85,34,34,34,2,[1],0,0.18,True,True,True,True,0,2,3,survivors
+352,primary,informed,fastest-known,7,1,blackout,doll,easy,430,won,,904.25,58,58,58,2,[4],0,0.41,True,True,True,True,0,6,7,survivors
+297,primary,informed,fastest-known,5,2,doll,warden,normal,331,lost,lives,655.35,46,46,35,1,"[6, 4]",0,0.08,True,True,True,True,0,0,5,hunter
+441,primary,native,game-ai,8,2,doll,blackout,easy,50939,won,,915.3,64,64,64,1,"[8, 4]",0,0.07,True,True,True,True,0,3,8,hunter
+386,primary,native,game-ai,1,1,warden,doll,easy,50172,won,,1426.9,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+360,primary,informed,fastest-known,8,1,warden,blackout,hard,251,lost,timeout,1359.05,64,64,61,0,[13],0,0.21,True,True,True,True,0,0,8,hunter
+9,primary,informed,fastest-known,1,2,doll,blackout,easy,160,won,,1218.55,22,22,22,1,"[0, 1]",0,0,True,True,True,True,0,1,1,survivors
+242,primary,informed,fastest-known,3,1,doll,warden,easy,193,won,,1011.2,34,34,34,0,[3],0,0.2,True,True,True,True,0,2,3,survivors
+1009,attrition,informed,fastest-known,8,2,blackout,warden,easy,169,won,,1230.5,64,64,64,0,"[2, 3]",0,0.25,True,True,True,True,0,1,8,hunter
+331,primary,informed,fastest-known,6,2,warden,blackout,hard,515,lost,lives,515.95,52,52,32,3,"[5, 7]",0,0.09,True,True,True,True,0,0,6,hunter
+98,primary,informed,fastest-known,5,1,doll,blackout,hard,100,won,,904.5,46,46,46,0,[4],0,0.38,True,True,True,True,0,3,5,survivors
+475,primary,native,game-ai,4,2,blackout,doll,normal,51445,lost,lives,849.45,40,40,40,1,"[5, 4]",0,0.05,True,True,True,True,0,0,4,hunter
+43,primary,informed,fastest-known,2,2,warden,doll,normal,344,lost,lives,441.95,28,28,12,3,"[2, 2]",0,0.04,True,True,True,True,0,0,2,hunter
+1420,stress,stress-invalid,fastest-known,1,1,doll,blackout,normal,226,lost,lives,757.1,22,22,14,2,[2],0,0,True,True,True,True,0,0,1,hunter
+420,primary,native,game-ai,5,1,blackout,warden,hard,50665,won,,933.65,46,46,46,3,[6],0,0.12,True,True,True,True,0,3,5,survivors
+276,primary,informed,fastest-known,4,1,warden,blackout,normal,377,won,,919.35,40,40,40,2,[3],0,0.4,True,True,True,True,0,3,4,survivors
+187,primary,informed,fastest-known,8,2,warden,doll,normal,422,lost,lives,1114.25,64,64,64,3,"[6, 10]",0,0.22,True,True,True,True,0,0,8,hunter
+132,primary,informed,fastest-known,6,1,warden,doll,easy,284,won,,893,52,52,52,2,[6],0,0.45,True,True,True,True,0,4,6,survivors
+221,primary,informed,fastest-known,2,2,blackout,doll,normal,210,lost,lives,445.15,28,28,11,0,"[0, 4]",0,0.03,True,True,True,True,0,0,2,hunter
+454,primary,native,game-ai,1,1,warden,blackout,easy,51171,won,,1252.6,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+509,primary,native,game-ai,8,2,doll,warden,easy,51938,won,,797.05,64,64,64,1,"[1, 1]",49.65,0.22,True,True,True,True,0,8,8,survivors
+77,primary,informed,fastest-known,4,2,blackout,warden,easy,117,won,,895.5,40,40,40,0,"[4, 2]",0,0.32,True,True,True,True,0,1,4,hunter
+365,primary,informed,fastest-known,8,2,blackout,doll,normal,288,won,,888.75,64,64,64,0,"[6, 7]",0,0.32,True,True,True,True,0,3,8,hunter
+310,primary,informed,fastest-known,5,1,blackout,doll,normal,493,won,,910.55,46,46,46,3,[5],0,0.41,True,True,True,True,0,3,5,survivors
+22,primary,informed,fastest-known,1,1,blackout,warden,easy,322,won,,1116.7,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+399,primary,native,game-ai,2,2,doll,blackout,easy,50384,won,,1197.2,28,28,28,3,"[2, 1]",0,0.02,True,True,True,True,0,1,2,draw
+153,primary,informed,fastest-known,7,2,doll,blackout,easy,238,won,,1255.95,58,58,58,1,"[7, 2]",0,0.25,True,True,True,True,0,3,7,hunter
+166,primary,informed,fastest-known,7,1,blackout,warden,easy,400,won,,912.75,58,58,58,3,[6],0,0.41,True,True,True,True,0,5,7,survivors
+255,primary,informed,fastest-known,3,2,doll,warden,hard,394,won,,1085.55,34,34,34,2,"[3, 1]",0,0,True,True,True,True,0,1,3,hunter
+111,primary,informed,fastest-known,5,2,doll,blackout,normal,301,lost,lives,509.7,46,46,34,2,"[4, 6]",0,0.15,True,True,True,True,0,0,5,hunter
+200,primary,informed,fastest-known,1,1,doll,warden,normal,256,won,,1123,22,22,22,1,[0],0,0,True,True,True,True,0,1,1,survivors
+488,primary,native,game-ai,6,1,blackout,doll,hard,51613,won,,797.05,52,52,52,1,[7],8.15,0.12,True,True,True,True,0,3,6,draw
+1022,attrition,informed,fastest-known,8,1,blackout,doll,normal,532,won,,955.15,64,64,64,3,[13],0,0.24,True,True,True,True,0,1,8,hunter
+56,primary,informed,fastest-known,3,1,doll,blackout,easy,163,won,,955.15,34,34,34,1,[2],0,0.16,True,True,True,True,0,2,3,survivors
+433,primary,native,game-ai,7,2,warden,doll,hard,50826,won,,1306.1,58,58,58,3,"[8, 6]",0,0.03,True,True,True,True,0,1,7,hunter
+289,primary,informed,fastest-known,5,2,warden,blackout,hard,235,won,,1042.55,46,46,46,0,"[4, 5]",0,0.17,True,True,True,True,0,1,5,hunter
+1,primary,informed,fastest-known,1,2,warden,doll,normal,64,lost,lives,663.2,22,22,10,0,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+145,primary,informed,fastest-known,7,2,warden,doll,normal,142,lost,lives,1090.95,58,58,58,0,"[5, 9]",0,0.18,True,True,True,True,0,0,7,hunter
+378,primary,informed,fastest-known,8,1,warden,blackout,hard,518,won,,906.9,64,64,64,3,[7],0,0.41,True,True,True,True,0,5,8,survivors
+234,primary,informed,fastest-known,2,1,warden,blackout,hard,440,lost,lives,656.7,28,28,24,3,[4],0,0.07,True,True,True,True,0,0,2,hunter
+1001,attrition,informed,fastest-known,8,2,doll,warden,easy,281,lost,lives,642.35,64,64,47,0,"[2, 1]",0,0.17,True,True,True,True,0,0,8,hunter
+90,primary,informed,fastest-known,4,1,warden,doll,normal,347,won,,886.9,40,40,40,3,[2],0,0.32,True,True,True,True,0,3,4,survivors
+467,primary,native,game-ai,3,2,doll,warden,easy,51332,won,,805.85,34,34,34,3,"[2, 1]",0,0.08,True,True,True,True,0,2,3,survivors
+35,primary,informed,fastest-known,2,2,blackout,warden,normal,180,lost,lives,477.15,28,28,16,1,"[2, 2]",0,0.02,True,True,True,True,0,0,2,hunter
+344,primary,informed,fastest-known,7,1,doll,warden,normal,334,lost,timeout,1485.05,58,58,57,1,[6],0,0.39,True,True,True,True,0,0,7,hunter
+323,primary,informed,fastest-known,6,2,blackout,doll,hard,351,won,,1355.45,52,52,52,1,"[7, 4]",0,0.16,True,True,True,True,0,1,6,hunter
+412,primary,native,game-ai,4,1,doll,blackout,normal,50552,won,,857.75,40,40,40,1,[4],0,0.09,True,True,True,True,0,3,4,survivors
+268,primary,informed,fastest-known,4,1,blackout,doll,normal,213,won,,816.6,40,40,40,0,[2],0,0.41,True,True,True,True,0,4,4,survivors
+501,primary,native,game-ai,7,2,warden,blackout,hard,51825,lost,lives,667.2,58,58,41,2,"[3, 11]",0,0.01,True,True,True,True,0,0,7,hunter
+179,primary,informed,fastest-known,8,2,blackout,warden,normal,258,won,,1065.25,64,64,64,1,"[8, 5]",0,0.21,True,True,True,True,0,2,8,hunter
+124,primary,informed,fastest-known,6,1,blackout,warden,easy,120,won,,932.7,52,52,52,0,[7],0,0.46,True,True,True,True,0,4,6,survivors
+213,primary,informed,fastest-known,1,2,doll,warden,easy,457,won,,1239.8,22,22,22,3,"[0, 0]",0,0,True,True,True,True,0,1,1,survivors
+69,primary,informed,fastest-known,3,2,doll,blackout,hard,364,lost,lives,391.5,34,34,19,3,"[2, 4]",0,0,True,True,True,True,0,0,3,hunter
+357,primary,informed,fastest-known,7,2,doll,warden,easy,535,won,,990.5,58,58,58,3,"[7, 1]",0,0.37,True,True,True,True,0,5,7,survivors
+302,primary,informed,fastest-known,5,1,doll,warden,hard,397,won,,848.4,46,46,46,2,[6],0,0.25,True,True,True,True,0,2,5,hunter
+391,primary,native,game-ai,1,2,warden,doll,hard,50271,lost,lives,124.8,22,22,2,3,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+14,primary,informed,fastest-known,1,1,doll,blackout,normal,226,won,,1195.7,22,22,22,2,[1],0,0,True,True,True,True,0,1,1,survivors
+446,primary,native,game-ai,8,1,warden,doll,easy,51045,won,,867.65,64,64,64,3,[9],0,0.2,True,True,True,True,0,5,8,survivors
+158,primary,informed,fastest-known,7,1,doll,blackout,normal,304,won,,949.95,58,58,58,2,[11],0,0.3,True,True,True,True,0,2,7,hunter
+247,primary,informed,fastest-known,3,2,warden,blackout,easy,298,won,,903.3,34,34,34,1,"[2, 1]",0,0.17,True,True,True,True,0,2,3,survivors
+103,primary,informed,fastest-known,5,2,warden,doll,hard,205,lost,lives,594.25,46,46,22,1,"[4, 6]",0,0.09,True,True,True,True,0,0,5,hunter
+480,primary,native,game-ai,5,1,doll,warden,normal,51500,won,,827.9,46,46,46,1,[5],0,0.13,True,True,True,True,0,4,5,survivors
+1014,attrition,informed,fastest-known,8,1,doll,blackout,hard,406,lost,lives,883.35,64,64,60,3,[11],0,0.23,True,True,True,True,0,0,8,hunter
+192,primary,informed,fastest-known,1,1,warden,blackout,hard,160,won,,1212.3,22,22,22,0,[1],0,0,True,True,True,True,0,1,1,survivors
+48,primary,informed,fastest-known,3,1,warden,doll,normal,67,won,,1049.45,34,34,34,0,[2],0,0.04,True,True,True,True,0,1,3,hunter
+281,primary,informed,fastest-known,4,2,blackout,doll,easy,414,won,,1216.45,40,40,40,2,"[3, 3]",0,0.06,True,True,True,True,0,1,4,hunter
+425,primary,native,game-ai,6,2,blackout,warden,normal,50713,won,,1127.55,52,52,52,3,"[5, 5]",0,0.02,True,True,True,True,0,1,6,hunter
+137,primary,informed,fastest-known,6,2,blackout,warden,hard,321,lost,lives,498.15,52,52,38,2,"[4, 8]",0,0.1,True,True,True,True,0,0,6,hunter
+1415,stress,stress-group,group,8,2,blackout,warden,easy,436,lost,timeout,1395.05,64,64,7,3,"[6, 5]",0,0.24,True,True,True,True,0,0,8,hunter
+1404,stress,stress-rush,rush,1,1,blackout,warden,hard,233,lost,lives,414.6,22,22,8,2,[2],0,0,True,True,True,True,0,0,1,hunter
+226,primary,informed,fastest-known,2,1,blackout,doll,hard,276,won,,1183,28,28,28,1,[2],0,0.01,True,True,True,True,0,1,2,draw
+459,primary,native,game-ai,2,2,warden,blackout,hard,51219,lost,lives,435.6,28,28,12,1,"[1, 3]",0,0,True,True,True,True,0,0,2,hunter
+82,primary,informed,fastest-known,4,1,blackout,warden,normal,183,lost,lives,566.6,40,40,23,1,[8],0,0.03,True,True,True,True,0,0,4,hunter
+370,primary,informed,fastest-known,8,1,blackout,doll,hard,354,won,,981.1,64,64,64,1,[14],0,0.21,True,True,True,True,0,2,8,hunter
+404,primary,native,game-ai,3,1,warden,doll,easy,50439,won,,834.8,34,34,34,1,[1],0,0.14,True,True,True,True,0,3,3,survivors
+27,primary,informed,fastest-known,2,2,doll,blackout,hard,84,lost,lives,459.3,28,28,10,0,"[4, 0]",0,0,True,True,True,True,0,0,2,hunter
+315,primary,informed,fastest-known,6,2,doll,warden,easy,255,lost,timeout,1503.05,52,52,27,0,"[5, 0]",0,0.57,True,True,True,True,0,0,6,hunter
+171,primary,informed,fastest-known,8,2,doll,blackout,hard,162,lost,lives,622.8,64,64,36,0,"[10, 9]",0,0.11,True,True,True,True,0,0,8,hunter
+260,primary,informed,fastest-known,3,1,doll,warden,easy,460,won,,826.4,34,34,34,3,[2],0,0.18,True,True,True,True,0,2,3,survivors
+116,primary,informed,fastest-known,5,1,doll,blackout,hard,367,won,,866.8,46,46,46,3,[10],0,0.28,True,True,True,True,0,1,5,hunter
+205,primary,informed,fastest-known,1,2,warden,blackout,normal,361,lost,lives,48.3,22,22,1,2,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+493,primary,native,game-ai,6,2,blackout,doll,normal,51712,lost,lives,682.3,52,52,40,2,"[6, 7]",0,0.01,True,True,True,True,0,0,6,hunter
+349,primary,informed,fastest-known,7,2,warden,blackout,normal,439,lost,lives,565.45,58,58,39,2,"[5, 9]",0,0.05,True,True,True,True,0,0,7,hunter
+1006,attrition,informed,fastest-known,8,1,warden,blackout,hard,518,lost,lives,666.45,64,64,46,3,[5],0,0.15,True,True,True,True,0,0,8,hunter
+61,primary,informed,fastest-known,3,2,warden,doll,easy,268,won,,1049.1,34,34,34,2,"[1, 2]",0,0.23,True,True,True,True,0,2,3,survivors
+294,primary,informed,fastest-known,5,1,warden,blackout,easy,301,won,,857.4,46,46,46,1,[2],0,0.47,True,True,True,True,0,4,5,survivors
+6,primary,informed,fastest-known,1,1,warden,doll,hard,130,won,,1107,22,22,22,1,[0],0,0,True,True,True,True,0,1,1,survivors
+239,primary,informed,fastest-known,2,2,blackout,doll,normal,477,lost,lives,403.6,28,28,13,3,"[3, 1]",0,0.03,True,True,True,True,0,0,2,hunter
+438,primary,native,game-ai,7,1,blackout,warden,hard,50932,won,,797.05,58,58,58,0,[4],13.2,0.19,True,True,True,True,0,6,7,survivors
+150,primary,informed,fastest-known,7,1,warden,doll,hard,208,won,,944.8,58,58,58,1,[6],0,0.44,True,True,True,True,0,6,7,survivors
+383,primary,informed,fastest-known,8,2,blackout,doll,normal,555,lost,lives,755.4,64,64,49,3,"[10, 6]",0,0.1,True,True,True,True,0,0,8,hunter
+95,primary,informed,fastest-known,4,2,blackout,warden,easy,384,won,,982.7,40,40,40,3,"[4, 2]",0,0.23,True,True,True,True,0,2,4,draw
+328,primary,informed,fastest-known,6,1,blackout,doll,easy,417,won,,883.5,52,52,52,2,[3],0,0.43,True,True,True,True,0,5,6,survivors
+1417,stress,stress-invalid,fastest-known,8,2,warden,doll,normal,155,won,,972.65,64,64,64,0,"[2, 10]",0,0.26,True,True,True,True,0,3,8,hunter
+184,primary,informed,fastest-known,8,1,blackout,warden,hard,324,won,,937.1,64,64,64,2,[9],0,0.25,True,True,True,True,0,3,8,hunter
+472,primary,native,game-ai,4,1,warden,blackout,easy,51387,lost,timeout,1557.05,40,40,33,0,[2],0,0.54,True,True,True,True,0,0,4,hunter
+417,primary,native,game-ai,5,2,doll,blackout,easy,50600,won,,797.05,46,46,46,3,"[2, 6]",41.45,0.14,True,True,True,True,0,3,5,survivors
+40,primary,informed,fastest-known,2,1,blackout,warden,hard,246,won,,1292.25,28,28,28,2,[0],0,0.01,True,True,True,True,0,1,2,draw
+273,primary,informed,fastest-known,4,2,doll,warden,normal,318,lost,lives,715.7,40,40,30,1,"[5, 3]",0,0.06,True,True,True,True,0,0,4,hunter
+218,primary,informed,fastest-known,2,1,doll,warden,easy,180,won,,987.4,28,28,28,0,[2],0,0.24,True,True,True,True,0,2,2,survivors
+451,primary,native,game-ai,1,2,blackout,doll,normal,51106,lost,lives,125.6,22,22,0,1,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+129,primary,informed,fastest-known,6,2,doll,blackout,easy,225,won,,1010.7,52,52,52,1,"[4, 5]",0,0.35,True,True,True,True,0,3,6,draw
+506,primary,native,game-ai,8,1,blackout,doll,hard,51880,won,,844.3,64,64,64,0,[7],0,0.14,True,True,True,True,0,5,8,survivors
+362,primary,informed,fastest-known,8,1,doll,warden,easy,258,won,,892.75,64,64,64,0,[4],0,0.38,True,True,True,True,0,6,8,survivors
+74,primary,informed,fastest-known,4,1,doll,blackout,hard,87,won,,949.4,40,40,40,0,[4],0,0.25,True,True,True,True,0,2,4,draw
+336,primary,informed,fastest-known,7,1,warden,blackout,hard,238,lost,timeout,1431.05,58,58,57,0,[9],0,0.14,True,True,True,True,0,0,7,hunter
+396,primary,native,game-ai,2,1,blackout,warden,hard,50326,lost,lives,561.9,28,28,17,2,[4],0,0,True,True,True,True,0,0,2,hunter
+19,primary,informed,fastest-known,1,2,warden,doll,normal,331,lost,lives,359.7,22,22,7,3,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+307,primary,informed,fastest-known,5,2,warden,blackout,hard,502,won,,1045.2,46,46,46,3,"[3, 6]",0,0.17,True,True,True,True,0,1,5,hunter
+1019,attrition,informed,fastest-known,8,2,doll,blackout,easy,251,won,,938.4,64,64,64,1,"[4, 4]",0,0.3,True,True,True,True,0,1,8,hunter
+163,primary,informed,fastest-known,7,2,warden,doll,normal,409,won,,1167.15,58,58,58,3,"[5, 7]",0,0.3,True,True,True,True,0,2,7,hunter
+197,primary,informed,fastest-known,1,2,blackout,doll,normal,197,lost,lives,44.65,22,22,0,0,"[2, 0]",0,0,True,True,True,True,0,0,1,hunter
+108,primary,informed,fastest-known,5,1,warden,doll,easy,271,won,,880.6,46,46,46,2,[1],0,0.52,True,True,True,True,0,5,5,survivors
+485,primary,native,game-ai,5,2,doll,warden,easy,51599,lost,lives,927.4,46,46,46,2,"[4, 6]",0,0.05,True,True,True,True,0,0,5,hunter
+341,primary,informed,fastest-known,7,2,blackout,doll,normal,275,won,,999.55,58,58,58,0,"[6, 4]",0,0.18,True,True,True,True,0,3,7,hunter
+53,primary,informed,fastest-known,3,2,blackout,warden,easy,104,lost,lives,1202.3,34,34,34,0,"[4, 2]",0,0,True,True,True,True,0,0,3,hunter
+1412,stress,stress-group,group,4,1,warden,blackout,normal,377,lost,timeout,1557.05,40,40,6,2,[2],0,0.5,True,True,True,True,0,0,4,hunter
+286,primary,informed,fastest-known,4,1,blackout,doll,normal,480,won,,803.15,40,40,40,3,[0],0,0.43,True,True,True,True,0,4,4,survivors
+430,primary,native,game-ai,6,1,doll,blackout,normal,50819,won,,852.6,52,52,52,3,[4],0,0.21,True,True,True,True,0,6,6,survivors
+252,primary,informed,fastest-known,3,1,warden,blackout,normal,364,won,,1186.9,34,34,34,2,[4],0,0,True,True,True,True,0,1,3,hunter
+464,primary,native,game-ai,3,1,blackout,doll,hard,51274,lost,lives,302.6,34,34,14,0,[6],0,0,True,True,True,True,0,0,3,hunter
+231,primary,informed,fastest-known,2,2,doll,warden,hard,381,lost,lives,693.65,28,28,26,2,"[3, 1]",0,0.02,True,True,True,True,0,0,2,hunter
+142,primary,informed,fastest-known,6,1,blackout,warden,easy,387,won,,863.8,52,52,52,3,[2],0,0.51,True,True,True,True,0,5,6,survivors
+375,primary,informed,fastest-known,8,2,doll,warden,hard,459,lost,lives,624.35,64,64,37,2,"[11, 6]",0,0.21,True,True,True,True,0,0,8,hunter
+87,primary,informed,fastest-known,4,2,doll,blackout,normal,288,won,,1036.7,40,40,40,2,"[1, 5]",0,0.12,True,True,True,True,0,1,4,hunter
+320,primary,informed,fastest-known,6,1,doll,warden,normal,321,won,,834.45,52,52,52,1,[2],0,0.43,True,True,True,True,0,5,6,survivors
+409,primary,native,game-ai,4,2,warden,doll,hard,50487,lost,lives,435.25,40,40,24,0,"[2, 6]",0,0,True,True,True,True,0,0,4,hunter
+265,primary,informed,fastest-known,4,2,warden,blackout,hard,222,lost,lives,271.05,40,40,9,0,"[5, 4]",0,0,True,True,True,True,0,0,4,hunter
+32,primary,informed,fastest-known,2,1,doll,blackout,easy,150,won,,1264.8,28,28,28,1,[0],0,0.01,True,True,True,True,0,1,2,draw
+176,primary,informed,fastest-known,8,1,doll,blackout,easy,228,won,,926.2,64,64,64,1,[3],0,0.46,True,True,True,True,0,7,8,survivors
+1011,attrition,informed,fastest-known,8,2,warden,blackout,easy,363,lost,lives,1170.45,64,64,64,1,"[2, 8]",0,0.23,True,True,True,True,0,0,8,hunter
+121,primary,informed,fastest-known,6,2,warden,doll,normal,129,lost,lives,807.5,52,52,44,0,"[7, 5]",0,0.02,True,True,True,True,0,0,6,hunter
+210,primary,informed,fastest-known,1,1,warden,blackout,hard,427,won,,1112.35,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+498,primary,native,game-ai,7,1,doll,warden,normal,51767,won,,843.75,58,58,58,1,[6],0,0.11,True,True,True,True,0,5,7,survivors
+354,primary,informed,fastest-known,7,1,warden,blackout,hard,505,lost,lives,1121.3,58,58,57,3,[14],0,0.18,True,True,True,True,0,0,7,hunter
+66,primary,informed,fastest-known,3,1,warden,doll,normal,334,won,,797.1,34,34,34,3,[1],17,0.33,True,True,True,True,0,3,3,survivors
+1422,stress,stress-invalid,fastest-known,1,1,blackout,doll,normal,441,won,,1120.8,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+299,primary,informed,fastest-known,5,2,blackout,doll,hard,338,lost,lives,679.45,46,46,37,1,"[8, 2]",0,0.14,True,True,True,True,0,0,5,hunter
+388,primary,native,game-ai,1,1,doll,blackout,normal,50213,won,,1279.15,22,22,22,3,[1],0,0,True,True,True,True,0,1,1,survivors
+11,primary,informed,fastest-known,1,2,blackout,warden,normal,167,lost,lives,871.55,22,22,17,1,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+244,primary,informed,fastest-known,3,1,blackout,doll,normal,200,won,,1102.75,34,34,34,0,[4],0,0.04,True,True,True,True,0,1,3,hunter
+477,primary,native,game-ai,4,2,warden,blackout,hard,51486,lost,lives,552.15,40,40,22,2,"[3, 5]",0,0.07,True,True,True,True,0,0,4,hunter
+443,primary,native,game-ai,8,2,blackout,warden,normal,50980,won,,807.9,64,64,64,3,"[7, 2]",0,0.16,True,True,True,True,0,6,8,survivors
+155,primary,informed,fastest-known,7,2,blackout,warden,normal,245,lost,lives,1207.55,58,58,58,1,"[13, 4]",0,0.1,True,True,True,True,0,0,7,hunter
+100,primary,informed,fastest-known,5,1,blackout,warden,easy,107,won,,819.1,46,46,46,0,[2],0,0.49,True,True,True,True,0,5,5,survivors
+45,primary,informed,fastest-known,2,2,doll,blackout,hard,351,lost,lives,106.3,28,28,1,3,"[4, 0]",0,0,True,True,True,True,0,0,2,hunter
+333,primary,informed,fastest-known,6,2,doll,warden,easy,522,won,,802.3,52,52,52,3,"[2, 0]",0,0.45,True,True,True,True,0,6,6,survivors
+278,primary,informed,fastest-known,4,1,doll,warden,hard,384,lost,lives,468.25,40,40,31,2,[8],0,0.13,True,True,True,True,0,0,4,hunter
+422,primary,native,game-ai,5,1,warden,doll,easy,50706,won,,797.05,46,46,46,2,[0],52.9,0.2,True,True,True,True,0,5,5,survivors
+1401,stress,stress-rush,rush,8,2,doll,blackout,hard,162,lost,lives,622.8,64,64,36,0,"[10, 9]",0,0.11,True,True,True,True,0,0,8,hunter
+134,primary,informed,fastest-known,6,1,doll,blackout,normal,291,won,,857.2,52,52,52,2,[5],0,0.35,True,True,True,True,0,4,6,survivors
+223,primary,informed,fastest-known,2,2,warden,blackout,easy,285,won,,929.75,28,28,28,1,"[0, 0]",0,0.23,True,True,True,True,0,2,2,survivors
+456,primary,native,game-ai,2,1,doll,warden,normal,51161,won,,894.05,28,28,28,3,[0],0,0.08,True,True,True,True,0,2,2,survivors
+511,primary,native,game-ai,8,2,blackout,doll,normal,51979,won,,804.4,64,64,64,1,"[9, 9]",0,0.06,True,True,True,True,0,2,8,hunter
+189,primary,informed,fastest-known,8,2,doll,blackout,hard,429,lost,timeout,1341.05,64,64,36,3,"[7, 7]",0,0.56,True,True,True,True,0,0,8,hunter
+79,primary,informed,fastest-known,4,2,warden,doll,hard,192,lost,lives,582.1,40,40,28,1,"[1, 7]",0,0.05,True,True,True,True,0,0,4,hunter
+367,primary,informed,fastest-known,8,2,warden,blackout,easy,363,won,,964.6,64,64,64,1,"[2, 8]",0,0.41,True,True,True,True,0,5,8,survivors
+401,primary,native,game-ai,3,2,blackout,warden,normal,50374,won,,904.9,34,34,34,1,"[3, 1]",0,0.1,True,True,True,True,0,2,3,survivors
+24,primary,informed,fastest-known,2,1,warden,doll,normal,54,lost,lives,1187.1,28,28,26,0,[2],0,0.01,True,True,True,True,0,0,2,hunter
+312,primary,informed,fastest-known,6,1,warden,blackout,hard,225,won,,1046.85,52,52,52,0,[8],0,0.17,True,True,True,True,0,2,6,hunter
+168,primary,informed,fastest-known,8,1,warden,doll,normal,132,won,,870.75,64,64,64,0,[2],0,0.44,True,True,True,True,0,7,8,survivors
+1003,attrition,informed,fastest-known,8,2,blackout,warden,normal,258,lost,lives,825.9,64,64,59,1,"[9, 4]",0,0.12,True,True,True,True,0,0,8,hunter
+202,primary,informed,fastest-known,1,1,blackout,doll,hard,263,lost,lives,53.55,22,22,1,1,[2],0,0,True,True,True,True,0,0,1,hunter
+257,primary,informed,fastest-known,3,2,blackout,doll,easy,401,won,,874.15,34,34,34,2,"[4, 0]",0,0.17,True,True,True,True,0,2,3,survivors
+113,primary,informed,fastest-known,5,2,blackout,warden,hard,308,lost,lives,673.1,46,46,41,2,"[5, 5]",0,0.19,True,True,True,True,0,0,5,hunter
+58,primary,informed,fastest-known,3,1,blackout,warden,normal,170,won,,843,34,34,34,1,[4],0,0.01,True,True,True,True,0,1,3,hunter
+490,primary,native,game-ai,6,1,warden,blackout,easy,51654,won,,802.05,52,52,52,1,[4],0,0.11,True,True,True,True,0,5,6,survivors
+346,primary,informed,fastest-known,7,1,blackout,doll,hard,341,lost,lives,966.85,58,58,58,1,[15],0,0.16,True,True,True,True,0,0,7,hunter
+291,primary,informed,fastest-known,5,2,doll,warden,easy,242,won,,833.75,46,46,46,0,"[2, 2]",0,0.46,True,True,True,True,0,4,5,survivors
+3,primary,informed,fastest-known,1,2,doll,blackout,hard,71,lost,lives,165.95,22,22,4,0,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+147,primary,informed,fastest-known,7,2,doll,blackout,hard,149,lost,lives,510.05,58,58,35,0,"[9, 5]",0,0.1,True,True,True,True,0,0,7,hunter
+236,primary,informed,fastest-known,2,1,doll,warden,easy,447,won,,910.65,28,28,28,3,[1],0,0.22,True,True,True,True,0,2,2,survivors
+469,primary,native,game-ai,3,2,blackout,doll,normal,51373,lost,lives,366.65,34,34,16,2,"[3, 3]",0,0,True,True,True,True,0,0,3,hunter
+435,primary,native,game-ai,7,2,doll,blackout,easy,50867,won,,820.35,58,58,58,0,"[4, 0]",0,0.21,True,True,True,True,0,6,7,survivors
+92,primary,informed,fastest-known,4,1,doll,blackout,hard,354,won,,847.85,40,40,40,3,[5],0,0.21,True,True,True,True,0,2,4,draw
+380,primary,informed,fastest-known,8,1,doll,warden,easy,525,won,,889.45,64,64,64,3,[3],0,0.46,True,True,True,True,0,7,8,survivors
+325,primary,informed,fastest-known,6,2,warden,blackout,normal,426,won,,907.3,52,52,52,2,"[1, 8]",0,0.33,True,True,True,True,0,3,6,draw
+37,primary,informed,fastest-known,2,2,warden,doll,easy,255,lost,lives,489.3,28,28,17,2,"[1, 3]",0,0.02,True,True,True,True,0,0,2,hunter
+414,primary,native,game-ai,4,1,blackout,warden,hard,50593,won,,809,40,40,40,3,[5],0,0.1,True,True,True,True,0,3,4,survivors
+270,primary,informed,fastest-known,4,1,warden,blackout,easy,288,won,,853.6,40,40,40,1,[2],0,0.43,True,True,True,True,0,4,4,survivors
+1414,stress,stress-group,group,4,1,doll,blackout,hard,354,lost,timeout,1557.05,40,40,6,3,[2],0,0.33,True,True,True,True,0,0,4,hunter
+181,primary,informed,fastest-known,8,2,warden,doll,easy,333,won,,951,64,64,64,2,"[2, 2]",0,0.45,True,True,True,True,0,7,8,survivors
+215,primary,informed,fastest-known,1,2,blackout,doll,normal,464,lost,lives,81.3,22,22,1,3,"[2, 0]",0,0,True,True,True,True,0,0,1,hunter
+1016,attrition,informed,fastest-known,8,1,blackout,warden,easy,146,won,,897.1,64,64,64,0,[5],0,0.26,True,True,True,True,0,1,8,hunter
+126,primary,informed,fastest-known,6,1,warden,doll,hard,195,won,,826.85,52,52,52,1,[1],0,0.49,True,True,True,True,0,6,6,survivors
+448,primary,native,game-ai,1,1,warden,blackout,easy,51048,won,,1282.7,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+503,primary,native,game-ai,7,2,doll,warden,easy,51866,won,,872.9,58,58,58,0,"[6, 3]",0,0.15,True,True,True,True,0,5,7,survivors
+71,primary,informed,fastest-known,3,2,blackout,warden,easy,371,lost,lives,675.7,34,34,21,3,"[4, 2]",0,0.01,True,True,True,True,0,0,3,hunter
+359,primary,informed,fastest-known,7,2,blackout,doll,normal,542,won,,902.45,58,58,58,3,"[4, 6]",0,0.34,True,True,True,True,0,3,7,hunter
+16,primary,informed,fastest-known,1,1,blackout,warden,hard,233,lost,lives,414.6,22,22,8,2,[2],0,0,True,True,True,True,0,0,1,hunter
+304,primary,informed,fastest-known,5,1,blackout,doll,easy,404,won,,835.7,46,46,46,2,[3],0,0.3,True,True,True,True,0,3,5,survivors
+160,primary,informed,fastest-known,7,1,blackout,warden,hard,311,lost,lives,508.25,58,58,37,2,[12],0,0.1,True,True,True,True,0,0,7,hunter
+393,primary,native,game-ai,2,2,doll,blackout,easy,50261,won,,1221,28,28,28,3,"[0, 2]",0,0,True,True,True,True,0,1,2,draw
+1406,stress,stress-rush,rush,1,1,warden,blackout,hard,427,won,,1104.35,22,22,22,1,[0],0,0,True,True,True,True,0,1,1,survivors
+194,primary,informed,fastest-known,1,1,doll,warden,easy,167,lost,lives,485.7,22,22,9,0,[2],0,0,True,True,True,True,0,0,1,hunter
+249,primary,informed,fastest-known,3,2,doll,warden,normal,305,lost,lives,718.2,34,34,34,1,"[2, 4]",0,0.07,True,True,True,True,0,0,3,hunter
+50,primary,informed,fastest-known,3,1,doll,blackout,hard,74,lost,lives,638.5,34,34,21,0,[6],0,0,True,True,True,True,0,0,3,hunter
+482,primary,native,game-ai,5,1,blackout,doll,hard,51541,won,,930.9,46,46,46,3,[6],0,0.11,True,True,True,True,0,3,5,survivors
+105,primary,informed,fastest-known,5,2,doll,blackout,easy,212,lost,lives,985.45,46,46,45,1,"[6, 4]",0,0.17,True,True,True,True,0,0,5,hunter
+283,primary,informed,fastest-known,4,2,warden,blackout,hard,489,lost,lives,434.7,40,40,14,3,"[5, 3]",0,0.06,True,True,True,True,0,0,4,hunter
+427,primary,native,game-ai,6,2,warden,doll,hard,50754,lost,lives,621.2,52,52,39,1,"[5, 8]",0,0.01,True,True,True,True,0,0,6,hunter
+338,primary,informed,fastest-known,7,1,doll,warden,easy,245,won,,809.15,58,58,58,0,[4],0,0.44,True,True,True,True,0,7,7,survivors
+228,primary,informed,fastest-known,2,1,warden,blackout,normal,351,won,,1003.45,28,28,28,2,[2],0,0.23,True,True,True,True,0,1,2,draw
+139,primary,informed,fastest-known,6,2,warden,doll,normal,396,won,,897.65,52,52,52,3,"[5, 2]",0,0.26,True,True,True,True,0,3,6,draw
+461,primary,native,game-ai,2,2,doll,warden,easy,51260,won,,1019.05,28,28,28,3,"[0, 2]",0,0,True,True,True,True,0,1,2,draw
+372,primary,informed,fastest-known,8,1,warden,blackout,normal,429,won,,925.75,64,64,64,2,[8],0,0.43,True,True,True,True,0,5,8,survivors
+84,primary,informed,fastest-known,4,1,warden,doll,easy,258,won,,840.3,40,40,40,2,[0],0,0.43,True,True,True,True,0,4,4,survivors
+1008,attrition,informed,fastest-known,8,1,doll,warden,easy,258,won,,1328.2,64,64,64,0,[7],0,0.18,True,True,True,True,0,1,8,hunter
+317,primary,informed,fastest-known,6,2,blackout,doll,normal,262,won,,884.25,52,52,52,0,"[1, 6]",0,0.37,True,True,True,True,0,3,6,draw
+29,primary,informed,fastest-known,2,2,blackout,warden,easy,91,lost,lives,1052.8,28,28,28,0,"[1, 3]",0,0,True,True,True,True,0,0,2,hunter
+406,primary,native,game-ai,3,1,doll,blackout,normal,50480,won,,900.35,34,34,34,1,[6],0,0.07,True,True,True,True,0,1,3,hunter
+262,primary,informed,fastest-known,3,1,blackout,doll,normal,467,won,,845.25,34,34,34,3,[3],0,0.31,True,True,True,True,0,2,3,survivors
+173,primary,informed,fastest-known,8,2,blackout,warden,easy,169,won,,881.6,64,64,64,0,"[1, 3]",0,0.44,True,True,True,True,0,7,8,survivors
+207,primary,informed,fastest-known,1,2,doll,warden,hard,368,lost,lives,102.7,22,22,0,2,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+118,primary,informed,fastest-known,5,1,blackout,warden,easy,374,won,,838.1,46,46,46,3,[5],0,0.4,True,True,True,True,0,3,5,survivors
+495,primary,native,game-ai,6,2,warden,blackout,hard,51753,lost,lives,1017.35,52,52,52,3,"[9, 4]",0,0.02,True,True,True,True,0,0,6,hunter
+63,primary,informed,fastest-known,3,2,doll,blackout,normal,275,lost,lives,757.45,34,34,32,2,"[4, 2]",0,0.08,True,True,True,True,0,0,3,hunter
+351,primary,informed,fastest-known,7,2,doll,warden,hard,446,won,,1213.4,58,58,58,2,"[8, 4]",0,0.05,True,True,True,True,0,1,7,hunter
+296,primary,informed,fastest-known,5,1,doll,warden,normal,308,won,,884.15,46,46,46,1,[3],0,0.4,True,True,True,True,0,3,5,survivors
+1419,stress,stress-invalid,fastest-known,8,2,doll,warden,normal,370,won,,950.25,64,64,64,1,"[9, 4]",0,0.39,True,True,True,True,0,3,8,hunter
+385,primary,native,game-ai,1,2,warden,doll,hard,50148,lost,lives,757.8,22,22,17,0,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+8,primary,informed,fastest-known,1,1,doll,blackout,easy,137,won,,1123.65,22,22,22,1,[0],0,0,True,True,True,True,0,1,1,survivors
+241,primary,informed,fastest-known,3,2,warden,blackout,hard,209,lost,lives,728.05,34,34,29,0,"[3, 3]",0,0.1,True,True,True,True,0,0,3,hunter
+440,primary,native,game-ai,8,1,warden,doll,easy,50922,won,,797.05,64,64,64,0,[1],13.05,0.22,True,True,True,True,0,8,8,survivors
+152,primary,informed,fastest-known,7,1,doll,blackout,easy,215,won,,943.25,58,58,58,1,[4],0,0.39,True,True,True,True,0,5,7,survivors
+474,primary,native,game-ai,4,1,doll,warden,normal,51428,won,,903.15,40,40,40,3,[4],0,0.08,True,True,True,True,0,2,4,draw
+97,primary,informed,fastest-known,5,2,warden,doll,normal,116,lost,lives,506.85,46,46,34,0,"[5, 5]",0,0.08,True,True,True,True,0,0,5,hunter
+330,primary,informed,fastest-known,6,1,warden,blackout,hard,492,won,,854.45,52,52,52,3,[7],0,0.42,True,True,True,True,0,4,6,survivors
+42,primary,informed,fastest-known,2,1,warden,doll,normal,321,won,,903.85,28,28,28,3,[2],0,0.12,True,True,True,True,0,1,2,draw
+1021,attrition,informed,fastest-known,8,2,blackout,doll,easy,466,won,,868.05,64,64,64,2,"[4, 2]",0,0.25,True,True,True,True,0,1,8,hunter
+419,primary,native,game-ai,5,2,blackout,warden,normal,50641,won,,877.2,46,46,46,3,"[3, 1]",0,0.16,True,True,True,True,0,4,5,survivors
+186,primary,informed,fastest-known,8,1,warden,doll,normal,399,won,,870.7,64,64,64,3,[7],0,0.42,True,True,True,True,0,7,8,survivors
+275,primary,informed,fastest-known,4,2,blackout,doll,hard,325,lost,lives,951.9,40,40,34,1,"[4, 4]",0,0.04,True,True,True,True,0,0,4,hunter
+220,primary,informed,fastest-known,2,1,blackout,doll,normal,187,lost,lives,499.55,28,28,11,0,[4],0,0,True,True,True,True,0,0,2,hunter
+131,primary,informed,fastest-known,6,2,blackout,warden,normal,232,won,,974.6,52,52,52,1,"[5, 5]",0,0.19,True,True,True,True,0,1,6,hunter
+453,primary,native,game-ai,1,2,warden,blackout,hard,51147,lost,lives,1067.8,22,22,22,2,"[2, 0]",0,0,True,True,True,True,0,0,1,hunter
+364,primary,informed,fastest-known,8,1,blackout,doll,normal,265,won,,867.05,64,64,64,0,[5],0,0.47,True,True,True,True,0,6,8,survivors
+508,primary,native,game-ai,8,1,warden,blackout,easy,51921,won,,797.05,64,64,64,1,[2],13.8,0.22,True,True,True,True,0,7,8,survivors
+76,primary,informed,fastest-known,4,1,blackout,warden,easy,94,won,,868.05,40,40,40,0,[4],0,0.31,True,True,True,True,0,2,4,draw
+1000,attrition,informed,fastest-known,8,1,warden,doll,normal,132,won,,1542.7,64,64,64,0,[1],0,0.11,True,True,True,True,0,1,8,hunter
+21,primary,informed,fastest-known,1,2,doll,blackout,hard,338,lost,lives,539.25,22,22,11,3,"[2, 0]",0,0,True,True,True,True,0,0,1,hunter
+309,primary,informed,fastest-known,5,2,doll,warden,easy,509,won,,909.4,46,46,46,3,"[2, 3]",0,0.44,True,True,True,True,0,3,5,survivors
+398,primary,native,game-ai,2,1,warden,doll,easy,50367,won,,1053.65,28,28,28,3,[3],0,0,True,True,True,True,0,1,2,draw
+254,primary,informed,fastest-known,3,1,doll,warden,hard,371,lost,lives,697.25,34,34,18,2,[6],0,0.01,True,True,True,True,0,0,3,hunter
+110,primary,informed,fastest-known,5,1,doll,blackout,normal,278,lost,lives,734.3,46,46,34,2,[10],0,0.04,True,True,True,True,0,0,5,hunter
+1409,stress,stress-group,group,8,2,blackout,doll,normal,288,lost,timeout,1539.05,64,64,5,0,"[1, 2]",0,0.51,True,True,True,True,0,0,8,hunter
+487,primary,native,game-ai,5,2,blackout,doll,normal,51640,won,,845.2,46,46,46,3,"[5, 5]",0,0.14,True,True,True,True,0,2,5,hunter
+199,primary,informed,fastest-known,1,2,warden,blackout,easy,272,lost,lives,851.05,22,22,20,1,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+55,primary,informed,fastest-known,3,2,warden,doll,hard,179,lost,lives,414.6,34,34,15,1,"[4, 2]",0,0,True,True,True,True,0,0,3,hunter
+165,primary,informed,fastest-known,7,2,doll,blackout,hard,416,lost,lives,836.3,58,58,43,3,"[7, 8]",0,0.07,True,True,True,True,0,0,7,hunter
+288,primary,informed,fastest-known,5,1,warden,blackout,hard,212,won,,970.4,46,46,46,0,[6],0,0.23,True,True,True,True,0,1,5,hunter
+0,primary,informed,fastest-known,1,1,warden,doll,normal,41,lost,lives,705.15,22,22,13,0,[2],0,0,True,True,True,True,0,0,1,hunter
+432,primary,native,game-ai,7,1,blackout,warden,hard,50809,won,,859.5,58,58,58,0,[3],0,0.2,True,True,True,True,0,6,7,survivors
+144,primary,informed,fastest-known,7,1,warden,doll,normal,119,won,,855.65,58,58,58,0,[3],0,0.3,True,True,True,True,0,5,7,survivors
+233,primary,informed,fastest-known,2,2,blackout,doll,easy,388,lost,lives,527.05,28,28,19,2,"[3, 1]",0,0,True,True,True,True,0,0,2,hunter
+466,primary,native,game-ai,3,1,warden,blackout,easy,51315,won,,797.05,34,34,34,0,[0],39.7,0.09,True,True,True,True,0,3,3,survivors
+89,primary,informed,fastest-known,4,2,blackout,warden,hard,295,lost,lives,1148.9,40,40,30,2,"[4, 4]",0,0.03,True,True,True,True,0,0,4,hunter
+377,primary,informed,fastest-known,8,2,blackout,doll,easy,466,won,,862.15,64,64,64,2,"[4, 2]",0,0.38,True,True,True,True,0,6,8,survivors
+322,primary,informed,fastest-known,6,1,blackout,doll,hard,328,won,,879.9,52,52,52,1,[7],0,0.39,True,True,True,True,0,3,6,draw
+411,primary,native,game-ai,4,2,doll,blackout,easy,50528,won,,817.3,40,40,40,3,"[0, 3]",0,0.07,True,True,True,True,0,3,4,survivors
+1013,attrition,informed,fastest-known,8,2,doll,blackout,normal,340,lost,timeout,1323.05,64,64,64,2,"[5, 10]",0,0.08,True,True,True,True,0,0,8,hunter
+34,primary,informed,fastest-known,2,1,blackout,warden,normal,157,won,,1131.95,28,28,28,1,[2],0,0.01,True,True,True,True,0,1,2,draw
+178,primary,informed,fastest-known,8,1,blackout,warden,normal,235,won,,841.75,64,64,64,1,[5],0,0.42,True,True,True,True,0,7,8,survivors
+267,primary,informed,fastest-known,4,2,doll,warden,easy,229,won,,1137,40,40,40,0,"[4, 2]",0,0.06,True,True,True,True,0,1,4,hunter
+123,primary,informed,fastest-known,6,2,doll,blackout,hard,136,lost,lives,786.05,52,52,47,0,"[6, 6]",0,0.11,True,True,True,True,0,0,6,hunter
+212,primary,informed,fastest-known,1,1,doll,warden,easy,434,won,,1195.6,22,22,22,3,[1],0,0,True,True,True,True,0,1,1,survivors
+500,primary,native,game-ai,7,1,blackout,doll,hard,51808,won,,805.65,58,58,58,3,[8],0,0.15,True,True,True,True,0,5,7,survivors
+445,primary,native,game-ai,8,2,warden,doll,hard,51021,lost,lives,551.95,64,64,38,2,"[3, 13]",0,0.01,True,True,True,True,0,0,8,hunter
+68,primary,informed,fastest-known,3,1,doll,blackout,hard,341,won,,849.25,34,34,34,3,[4],0,0.24,True,True,True,True,0,1,3,hunter
+1403,stress,stress-rush,rush,8,2,blackout,doll,hard,377,lost,lives,744,64,64,46,1,"[4, 12]",0,0.07,True,True,True,True,0,0,8,hunter
+301,primary,informed,fastest-known,5,2,warden,blackout,normal,413,lost,lives,460.65,46,46,35,2,"[5, 5]",0,0.11,True,True,True,True,0,0,5,hunter
+390,primary,native,game-ai,1,1,blackout,warden,hard,50254,lost,lives,740.65,22,22,16,3,[2],0,0,True,True,True,True,0,0,1,hunter
+13,primary,informed,fastest-known,1,2,warden,doll,easy,242,lost,lives,739.55,22,22,13,2,"[2, 0]",0,0,True,True,True,True,0,0,1,hunter
+356,primary,informed,fastest-known,7,1,doll,warden,easy,512,won,,1028.35,58,58,58,3,[8],0,0.31,True,True,True,True,0,4,7,survivors
+246,primary,informed,fastest-known,3,1,warden,blackout,easy,275,won,,985.35,34,34,34,1,[2],0,0.22,True,True,True,True,0,2,3,survivors
+479,primary,native,game-ai,4,2,doll,warden,easy,51527,won,,824.2,40,40,40,1,"[1, 0]",0,0.16,True,True,True,True,0,4,4,survivors
+102,primary,informed,fastest-known,5,1,warden,doll,hard,182,won,,842.95,46,46,46,1,[5],0,0.36,True,True,True,True,0,3,5,survivors
+157,primary,informed,fastest-known,7,2,warden,doll,easy,320,won,,1024.45,58,58,58,2,"[4, 5]",0,0.35,True,True,True,True,0,5,7,survivors
+335,primary,informed,fastest-known,6,2,blackout,doll,normal,529,won,,1060.9,52,52,52,3,"[6, 5]",0,0.12,True,True,True,True,0,1,6,hunter
+343,primary,informed,fastest-known,7,2,warden,blackout,easy,350,lost,timeout,1395.05,58,58,52,1,"[1, 10]",0,0.1,True,True,True,True,0,0,7,hunter
+47,primary,informed,fastest-known,2,2,blackout,warden,easy,358,lost,lives,1086.95,28,28,28,3,"[2, 2]",0,0,True,True,True,True,0,0,2,hunter
+1005,attrition,informed,fastest-known,8,2,warden,blackout,normal,452,lost,lives,856.85,64,64,51,2,"[2, 5]",0,0.2,True,True,True,True,0,0,8,hunter
+136,primary,informed,fastest-known,6,1,blackout,warden,hard,298,lost,lives,763.05,52,52,20,2,[10],0,0.12,True,True,True,True,0,0,6,hunter
+424,primary,native,game-ai,6,1,doll,blackout,normal,50696,won,,842.95,52,52,52,3,[7],0,0.14,True,True,True,True,0,4,6,survivors
+191,primary,informed,fastest-known,8,2,blackout,warden,easy,436,won,,894.5,64,64,64,3,"[3, 5]",0,0.42,True,True,True,True,0,5,8,survivors
+280,primary,informed,fastest-known,4,1,blackout,doll,easy,391,won,,980.55,40,40,40,2,[2],0,0.33,True,True,True,True,0,3,4,survivors
+458,primary,native,game-ai,2,1,blackout,doll,hard,51202,lost,lives,481.8,28,28,13,1,[4],0,0,True,True,True,True,0,0,2,hunter
+225,primary,informed,fastest-known,2,2,doll,warden,normal,292,won,,973.15,28,28,28,1,"[1, 0]",0,0.22,True,True,True,True,0,2,2,survivors
+81,primary,informed,fastest-known,4,2,doll,blackout,easy,199,won,,956.1,40,40,40,1,"[2, 4]",0,0.39,True,True,True,True,0,2,4,draw
+1416,stress,stress-invalid,fastest-known,1,1,blackout,warden,easy,55,won,,1160.4,22,22,22,0,[0],0,0,True,True,True,True,0,1,1,survivors
+314,primary,informed,fastest-known,6,1,doll,warden,easy,232,won,,867.05,52,52,52,0,[4],0,0.47,True,True,True,True,0,6,6,survivors
+26,primary,informed,fastest-known,2,1,doll,blackout,hard,61,lost,lives,686.2,28,28,15,0,[4],0,0,True,True,True,True,0,0,2,hunter
+259,primary,informed,fastest-known,3,2,warden,blackout,hard,476,lost,lives,326.5,34,34,13,3,"[1, 5]",0,0.07,True,True,True,True,0,0,3,hunter
+369,primary,informed,fastest-known,8,2,doll,warden,normal,370,lost,lives,1042.15,64,64,62,1,"[10, 6]",0,0.08,True,True,True,True,0,0,8,hunter
+170,primary,informed,fastest-known,8,1,doll,blackout,hard,139,won,,831,64,64,64,0,[7],0,0.41,True,True,True,True,0,6,8,survivors
+403,primary,native,game-ai,3,2,warden,doll,hard,50415,won,,975.95,34,34,34,3,"[5, 1]",0,0.05,True,True,True,True,0,1,3,hunter
+204,primary,informed,fastest-known,1,1,warden,blackout,normal,338,lost,lives,1024.15,22,22,19,2,[2],0,0,True,True,True,True,0,0,1,hunter
+115,primary,informed,fastest-known,5,2,warden,doll,normal,383,won,,876.9,46,46,46,3,"[1, 5]",0,0.3,True,True,True,True,0,3,5,survivors
+60,primary,informed,fastest-known,3,1,warden,doll,easy,245,won,,875.6,34,34,34,2,[2],0,0.33,True,True,True,True,0,2,3,survivors
+348,primary,informed,fastest-known,7,1,warden,blackout,normal,416,won,,829.1,58,58,58,2,[1],0,0.46,True,True,True,True,0,7,7,survivors
+492,primary,native,game-ai,6,1,doll,warden,normal,51695,won,,878.1,52,52,52,3,[9],0,0.17,True,True,True,True,0,4,6,survivors
+293,primary,informed,fastest-known,5,2,blackout,doll,normal,249,lost,lives,951.45,46,46,46,0,"[5, 5]",0,0.06,True,True,True,True,0,0,5,hunter
+437,primary,native,game-ai,7,2,blackout,warden,normal,50908,won,,976.25,58,58,58,0,"[9, 1]",0,0.14,True,True,True,True,0,4,7,survivors
+238,primary,informed,fastest-known,2,1,blackout,doll,normal,454,lost,lives,565.5,28,28,21,3,[4],0,0.02,True,True,True,True,0,0,2,hunter
+5,primary,informed,fastest-known,1,2,blackout,warden,easy,78,won,,1224.8,22,22,22,0,"[1, 0]",0,0,True,True,True,True,0,1,1,survivors
+1018,attrition,informed,fastest-known,8,1,warden,blackout,easy,340,won,,859.65,64,64,64,1,[0],0,0.33,True,True,True,True,0,1,8,hunter
+471,primary,native,game-ai,3,2,warden,blackout,hard,51414,lost,lives,430.2,34,34,24,3,"[3, 3]",0,0,True,True,True,True,0,0,3,hunter
+382,primary,informed,fastest-known,8,1,blackout,doll,normal,532,won,,951.4,64,64,64,3,[13],0,0.27,True,True,True,True,0,2,8,hunter
+94,primary,informed,fastest-known,4,1,blackout,warden,easy,361,won,,849.1,40,40,40,3,[4],0,0.32,True,True,True,True,0,3,4,survivors
+327,primary,informed,fastest-known,6,2,doll,warden,hard,433,lost,lives,778.05,52,52,44,2,"[5, 7]",0,0.09,True,True,True,True,0,0,6,hunter
+39,primary,informed,fastest-known,2,2,doll,blackout,normal,262,won,,992.2,28,28,28,2,"[2, 1]",0,0.12,True,True,True,True,0,1,2,draw
+416,primary,native,game-ai,5,1,warden,doll,easy,50583,won,,909.15,46,46,46,3,[5],0,0.08,True,True,True,True,0,3,5,survivors
+183,primary,informed,fastest-known,8,2,doll,blackout,normal,340,lost,lives,1317.25,64,64,64,2,"[6, 10]",0,0.08,True,True,True,True,0,0,8,hunter
+272,primary,informed,fastest-known,4,1,doll,warden,normal,295,won,,1226.45,40,40,40,1,[6],0,0.09,True,True,True,True,0,1,4,hunter
+149,primary,informed,fastest-known,7,2,blackout,warden,easy,156,won,,965.85,58,58,58,0,"[6, 3]",0,0.31,True,True,True,True,0,4,7,survivors
+361,primary,informed,fastest-known,8,2,warden,blackout,hard,274,lost,lives,550.1,64,64,39,0,"[9, 7]",0,0.11,True,True,True,True,0,0,8,hunter
+217,primary,informed,fastest-known,2,2,warden,blackout,hard,196,lost,lives,835.15,28,28,28,0,"[2, 2]",0,0.14,True,True,True,True,0,0,2,hunter
+505,primary,native,game-ai,8,2,blackout,doll,normal,51856,won,,830.3,64,64,64,0,"[7, 4]",0,0.14,True,True,True,True,0,5,8,survivors
+450,primary,native,game-ai,1,1,doll,warden,normal,51089,lost,lives,1097.85,22,22,22,1,[2],0,0,True,True,True,True,0,0,1,hunter
+128,primary,informed,fastest-known,6,1,doll,blackout,easy,202,lost,timeout,1485.05,52,52,49,1,[6],0,0.45,True,True,True,True,0,0,6,hunter
+395,primary,native,game-ai,2,2,blackout,warden,normal,50302,lost,lives,183.85,28,28,3,1,"[4, 0]",0,0,True,True,True,True,0,0,2,hunter
+73,primary,informed,fastest-known,4,2,warden,doll,normal,103,lost,lives,1052.85,40,40,36,0,"[3, 5]",0,0.04,True,True,True,True,0,0,4,hunter
+18,primary,informed,fastest-known,1,1,warden,doll,normal,308,won,,1129.9,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+251,primary,informed,fastest-known,3,2,blackout,doll,hard,312,lost,lives,474.05,34,34,23,1,"[2, 4]",0,0,True,True,True,True,0,0,3,hunter
+1010,attrition,informed,fastest-known,8,1,blackout,warden,normal,235,lost,lives,867.2,64,64,61,1,[8],0,0.26,True,True,True,True,0,0,8,hunter
+484,primary,native,game-ai,5,1,warden,blackout,easy,51582,won,,797.05,46,46,46,1,[4],5.05,0.13,True,True,True,True,0,3,5,survivors
+107,primary,informed,fastest-known,5,2,blackout,warden,normal,219,lost,lives,821.7,46,46,41,1,"[7, 3]",0,0.11,True,True,True,True,0,0,5,hunter
+196,primary,informed,fastest-known,1,1,blackout,doll,normal,174,lost,lives,382.6,22,22,8,0,[2],0,0,True,True,True,True,0,0,1,hunter
+306,primary,informed,fastest-known,5,1,warden,blackout,hard,479,won,,903.7,46,46,46,3,[3],0,0.23,True,True,True,True,0,4,5,survivors
+340,primary,informed,fastest-known,7,1,blackout,doll,normal,252,won,,901.35,58,58,58,0,[10],0,0.26,True,True,True,True,0,3,7,hunter
+52,primary,informed,fastest-known,3,1,blackout,warden,easy,81,won,,971.2,34,34,34,0,[3],0,0.18,True,True,True,True,0,2,3,survivors
+429,primary,native,game-ai,6,2,doll,blackout,easy,50795,won,,837.45,52,52,52,3,"[4, 6]",0,0.17,True,True,True,True,0,4,6,survivors
+285,primary,informed,fastest-known,4,2,doll,warden,easy,496,won,,946.15,40,40,40,3,"[3, 1]",0,0.36,True,True,True,True,0,3,4,survivors
+141,primary,informed,fastest-known,6,2,doll,blackout,hard,403,lost,lives,762.05,52,52,44,3,"[8, 4]",0,0.09,True,True,True,True,0,0,6,hunter
+230,primary,informed,fastest-known,2,1,doll,warden,hard,358,lost,lives,811.35,28,28,25,2,[4],0,0.02,True,True,True,True,0,0,2,hunter
+463,primary,native,game-ai,2,2,blackout,doll,normal,51301,lost,lives,933.75,28,28,23,3,"[4, 0]",0,0,True,True,True,True,0,0,2,hunter
+162,primary,informed,fastest-known,7,1,warden,doll,normal,386,lost,timeout,1449.05,58,58,55,3,[8],0,0.36,True,True,True,True,0,0,7,hunter
+374,primary,informed,fastest-known,8,1,doll,warden,hard,436,lost,timeout,1341.05,64,64,64,2,[14],0,0.09,True,True,True,True,0,0,8,hunter
+1421,stress,stress-invalid,fastest-known,8,2,blackout,warden,hard,347,lost,lives,1226.15,64,64,29,2,"[10, 7]",0,0.13,True,True,True,True,0,0,8,hunter
+86,primary,informed,fastest-known,4,1,doll,blackout,normal,265,won,,868.5,40,40,40,2,[4],0,0.43,True,True,True,True,0,3,4,survivors
+31,primary,informed,fastest-known,2,2,warden,doll,hard,166,lost,lives,382.5,28,28,11,1,"[3, 1]",0,0.04,True,True,True,True,0,0,2,hunter
+408,primary,native,game-ai,4,1,blackout,warden,hard,50470,won,,1191.05,40,40,40,3,[7],0,0,True,True,True,True,0,1,4,hunter
+319,primary,informed,fastest-known,6,2,warden,blackout,easy,337,won,,865.55,52,52,52,1,"[3, 3]",0,0.37,True,True,True,True,0,4,6,survivors
+1400,stress,stress-rush,rush,1,1,warden,doll,normal,41,lost,lives,705.15,22,22,13,0,[2],0,0,True,True,True,True,0,0,1,hunter
+264,primary,informed,fastest-known,4,1,warden,blackout,hard,199,lost,lives,961.8,40,40,40,0,[6],0,0.1,True,True,True,True,0,0,4,hunter
+120,primary,informed,fastest-known,6,1,warden,doll,normal,106,won,,974.6,52,52,52,0,[4],0,0.4,True,True,True,True,0,4,6,survivors
+497,primary,native,game-ai,7,2,doll,warden,easy,51743,won,,825.95,58,58,58,3,"[7, 4]",0,0.1,True,True,True,True,0,5,7,survivors
+209,primary,informed,fastest-known,1,2,blackout,doll,easy,375,lost,lives,615.15,22,22,11,2,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+65,primary,informed,fastest-known,3,2,blackout,warden,hard,282,lost,lives,484.05,34,34,22,2,"[1, 5]",0,0,True,True,True,True,0,0,3,hunter
+353,primary,informed,fastest-known,7,2,blackout,doll,easy,453,won,,952.1,58,58,58,2,"[4, 4]",0,0.33,True,True,True,True,0,4,7,survivors
+298,primary,informed,fastest-known,5,1,blackout,doll,hard,315,won,,907.55,46,46,46,1,[9],0,0.4,True,True,True,True,0,2,5,hunter
+387,primary,native,game-ai,1,2,doll,blackout,easy,50189,lost,lives,818.4,22,22,13,1,"[1, 1]",0,0,True,True,True,True,0,0,1,hunter
+10,primary,informed,fastest-known,1,1,blackout,warden,normal,144,lost,lives,485.25,22,22,10,1,[2],0,0,True,True,True,True,0,0,1,hunter
+442,primary,native,game-ai,8,1,doll,blackout,normal,50963,won,,799.85,64,64,64,3,[4],0,0.21,True,True,True,True,0,8,8,survivors
+154,primary,informed,fastest-known,7,1,blackout,warden,normal,222,won,,1320.55,58,58,58,1,[14],0,0.15,True,True,True,True,0,1,7,hunter
+243,primary,informed,fastest-known,3,2,doll,warden,easy,216,won,,849.65,34,34,34,0,"[1, 0]",0,0.32,True,True,True,True,0,3,3,survivors
+1411,stress,stress-group,group,8,2,warden,doll,hard,244,lost,timeout,1413.05,64,64,8,1,"[3, 7]",0,0.29,True,True,True,True,0,0,8,hunter
+476,primary,native,game-ai,4,1,blackout,doll,hard,51469,won,,797.05,40,40,40,2,[6],35.7,0.12,True,True,True,True,0,2,4,draw
+99,primary,informed,fastest-known,5,2,doll,blackout,hard,123,lost,lives,920.15,46,46,44,0,"[5, 5]",0,0.1,True,True,True,True,0,0,5,hunter
+1023,attrition,informed,fastest-known,8,2,warden,doll,normal,422,won,,1119.25,64,64,64,3,"[5, 7]",0,0.18,True,True,True,True,0,1,8,hunter
+44,primary,informed,fastest-known,2,1,doll,blackout,hard,328,lost,lives,724.55,28,28,19,3,[4],0,0,True,True,True,True,0,0,2,hunter
+421,primary,native,game-ai,5,2,warden,doll,hard,50682,lost,lives,810.1,46,46,46,3,"[3, 10]",0,0.12,True,True,True,True,0,0,5,hunter
+175,primary,informed,fastest-known,8,2,warden,doll,hard,244,lost,timeout,1377.05,64,64,61,1,"[7, 5]",0,0.22,True,True,True,True,0,0,8,hunter
+188,primary,informed,fastest-known,8,1,doll,blackout,hard,406,won,,971.7,64,64,64,3,[13],0,0.31,True,True,True,True,0,2,8,hunter
+277,primary,informed,fastest-known,4,2,warden,blackout,normal,400,lost,lives,757.05,40,40,37,2,"[5, 3]",0,0.15,True,True,True,True,0,0,4,hunter
+332,primary,informed,fastest-known,6,1,doll,warden,easy,499,lost,timeout,1457.4,52,52,52,3,[8],0,0.44,True,True,True,True,0,0,6,hunter
+133,primary,informed,fastest-known,6,2,warden,doll,easy,307,won,,992.7,52,52,52,2,"[2, 5]",0,0.46,True,True,True,True,0,4,6,survivors
+510,primary,native,game-ai,8,1,doll,warden,normal,51962,won,,828.45,64,64,64,3,[8],0,0.16,True,True,True,True,0,6,8,survivors
+1002,attrition,informed,fastest-known,8,1,doll,warden,normal,347,lost,lives,1281.5,64,64,59,1,[4],0,0.16,True,True,True,True,0,0,8,hunter
+366,primary,informed,fastest-known,8,1,warden,blackout,easy,340,won,,848.25,64,64,64,1,[0],0,0.48,True,True,True,True,0,8,8,survivors
+222,primary,informed,fastest-known,2,1,warden,blackout,easy,262,won,,943.6,28,28,28,1,[2],0,0.08,True,True,True,True,0,1,2,draw
+78,primary,informed,fastest-known,4,1,warden,doll,hard,169,lost,lives,347.9,40,40,12,1,[8],0,0.1,True,True,True,True,0,0,4,hunter
+455,primary,native,game-ai,1,2,doll,warden,easy,51188,won,,1419.75,22,22,22,3,"[0, 0]",0,0,True,True,True,True,0,1,1,survivors
+400,primary,native,game-ai,3,1,doll,blackout,normal,50357,won,,807,34,34,34,1,[4],0,0.04,True,True,True,True,0,1,3,hunter
+311,primary,informed,fastest-known,5,2,blackout,doll,normal,516,lost,lives,562.7,46,46,29,3,"[5, 5]",0,0.06,True,True,True,True,0,0,5,hunter
+23,primary,informed,fastest-known,1,2,blackout,warden,easy,345,won,,1185.35,22,22,22,3,"[0, 0]",0,0,True,True,True,True,0,1,1,survivors
+256,primary,informed,fastest-known,3,1,blackout,doll,easy,378,lost,lives,490.25,34,34,17,2,[4],0,0.03,True,True,True,True,0,0,3,hunter
+112,primary,informed,fastest-known,5,1,blackout,warden,hard,285,lost,lives,641.9,46,46,26,2,[9],0,0.09,True,True,True,True,0,0,5,hunter
+167,primary,informed,fastest-known,7,2,blackout,warden,easy,423,won,,898.7,58,58,58,3,"[3, 1]",0,0.43,True,True,True,True,0,6,7,survivors
+201,primary,informed,fastest-known,1,2,doll,warden,normal,279,won,,1178.3,22,22,22,1,"[0, 0]",0,0,True,True,True,True,0,1,1,survivors
+489,primary,native,game-ai,6,2,warden,blackout,hard,51630,lost,lives,1197.1,52,52,52,3,"[4, 9]",0,0.05,True,True,True,True,0,0,6,hunter
+57,primary,informed,fastest-known,3,2,doll,blackout,easy,186,lost,lives,332.6,34,34,16,1,"[3, 3]",0,0,True,True,True,True,0,0,3,hunter
+1408,stress,stress-group,group,4,1,doll,warden,easy,206,lost,timeout,1593.05,40,40,6,0,[0],0,0.13,True,True,True,True,0,0,4,hunter
+345,primary,informed,fastest-known,7,2,doll,warden,normal,357,won,,1101.3,58,58,58,1,"[5, 6]",0,0.19,True,True,True,True,0,2,7,hunter
+290,primary,informed,fastest-known,5,1,doll,warden,easy,219,won,,820.8,46,46,46,0,[2],0,0.46,True,True,True,True,0,5,5,survivors
+2,primary,informed,fastest-known,1,1,doll,blackout,hard,48,lost,lives,1078.4,22,22,22,0,[2],0,0,True,True,True,True,0,0,1,hunter
+235,primary,informed,fastest-known,2,2,warden,blackout,hard,463,lost,lives,312.15,28,28,10,3,"[2, 2]",0,0.03,True,True,True,True,0,0,2,hunter
+434,primary,native,game-ai,7,1,warden,doll,easy,50850,won,,869.2,58,58,58,3,[4],0,0.23,True,True,True,True,0,7,7,survivors
+146,primary,informed,fastest-known,7,1,doll,blackout,hard,126,won,,906,58,58,58,0,[6],0,0.35,True,True,True,True,0,4,7,survivors
+468,primary,native,game-ai,3,1,doll,warden,normal,51356,won,,884.3,34,34,34,1,[5],0,0.09,True,True,True,True,0,1,3,hunter
+379,primary,informed,fastest-known,8,2,warden,blackout,hard,541,lost,lives,612.8,64,64,42,3,"[10, 6]",0,0.15,True,True,True,True,0,0,8,hunter
+91,primary,informed,fastest-known,4,2,warden,doll,normal,370,won,,937.6,40,40,40,3,"[4, 4]",0,0.29,True,True,True,True,0,1,4,hunter
+413,primary,native,game-ai,4,2,blackout,warden,normal,50569,lost,lives,630.35,40,40,16,2,"[7, 1]",0,0,True,True,True,True,0,0,4,hunter
+1015,attrition,informed,fastest-known,8,2,blackout,doll,normal,555,lost,lives,755.4,64,64,49,3,"[10, 6]",0,0.1,True,True,True,True,0,0,8,hunter
+324,primary,informed,fastest-known,6,1,warden,blackout,normal,403,won,,826.1,52,52,52,2,[3],0,0.48,True,True,True,True,0,6,6,survivors
+36,primary,informed,fastest-known,2,1,warden,doll,easy,232,won,,1054.4,28,28,28,2,[2],0,0.03,True,True,True,True,0,1,2,draw
+269,primary,informed,fastest-known,4,2,blackout,doll,normal,236,won,,922.45,40,40,40,0,"[3, 4]",0,0.22,True,True,True,True,0,1,4,hunter
+180,primary,informed,fastest-known,8,1,warden,doll,easy,310,won,,924.95,64,64,64,2,[1],0,0.52,True,True,True,True,0,8,8,survivors
+214,primary,informed,fastest-known,1,1,blackout,doll,normal,441,won,,1120.05,22,22,22,3,[0],0,0,True,True,True,True,0,1,1,survivors
+125,primary,informed,fastest-known,6,2,blackout,warden,easy,143,won,,841,52,52,52,0,"[2, 0]",0,0.44,True,True,True,True,0,5,6,survivors
+358,primary,informed,fastest-known,7,1,blackout,doll,normal,519,won,,901.9,58,58,58,3,[10],0,0.31,True,True,True,True,0,4,7,survivors
+502,primary,native,game-ai,7,1,warden,blackout,easy,51849,won,,797.05,58,58,58,3,[1],6.4,0.21,True,True,True,True,0,7,7,survivors
+70,primary,informed,fastest-known,3,1,blackout,warden,easy,348,won,,835.55,34,34,34,3,[1],2.85,0.35,True,True,True,True,0,3,3,survivors
+303,primary,informed,fastest-known,5,2,doll,warden,hard,420,lost,lives,513.05,46,46,34,2,"[7, 3]",0,0.09,True,True,True,True,0,0,5,hunter
+392,primary,native,game-ai,2,1,warden,doll,easy,50244,won,,919.5,28,28,28,1,[1],0,0.08,True,True,True,True,0,2,2,survivors
+15,primary,informed,fastest-known,1,2,doll,blackout,normal,249,lost,lives,472.35,22,22,9,2,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+248,primary,informed,fastest-known,3,1,doll,warden,normal,282,lost,lives,741,34,34,30,1,[4],0,0,True,True,True,True,0,0,3,hunter
+1405,stress,stress-rush,rush,8,2,warden,doll,easy,333,won,,951,64,64,64,2,"[2, 2]",0,0.45,True,True,True,True,0,7,8,survivors
+447,primary,native,game-ai,8,2,doll,blackout,easy,51062,won,,954.3,64,64,64,1,"[5, 10]",0,0.1,True,True,True,True,0,3,8,hunter
+159,primary,informed,fastest-known,7,2,doll,blackout,normal,327,won,,1210.65,58,58,58,2,"[3, 9]",0,0.12,True,True,True,True,0,1,7,hunter
+193,primary,informed,fastest-known,1,2,warden,blackout,hard,183,lost,lives,267.7,22,22,7,0,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+481,primary,native,game-ai,5,2,blackout,doll,normal,51517,won,,924.95,46,46,46,3,"[3, 5]",0,0.09,True,True,True,True,0,2,5,hunter
+104,primary,informed,fastest-known,5,1,doll,blackout,easy,189,won,,936.1,46,46,46,1,[4],0,0.24,True,True,True,True,0,2,5,hunter
+49,primary,informed,fastest-known,3,2,warden,doll,normal,90,lost,lives,752.75,34,34,34,0,"[3, 3]",0,0.07,True,True,True,True,0,0,3,hunter
+282,primary,informed,fastest-known,4,1,warden,blackout,hard,466,won,,868.25,40,40,40,3,[2],0,0.44,True,True,True,True,0,3,4,survivors
+337,primary,informed,fastest-known,7,2,warden,blackout,hard,261,lost,lives,1028.8,58,58,56,0,"[8, 6]",0,0.11,True,True,True,True,0,0,7,hunter
+426,primary,native,game-ai,6,1,blackout,warden,hard,50737,won,,857.7,52,52,52,0,[11],0,0.12,True,True,True,True,0,3,6,draw
+138,primary,informed,fastest-known,6,1,warden,doll,normal,373,won,,860.55,52,52,52,3,[6],0,0.35,True,True,True,True,0,4,6,survivors
+371,primary,informed,fastest-known,8,2,blackout,doll,hard,377,lost,lives,744,64,64,46,1,"[4, 12]",0,0.07,True,True,True,True,0,0,8,hunter
+227,primary,informed,fastest-known,2,2,blackout,doll,hard,299,lost,lives,517.4,28,28,18,1,"[1, 3]",0,0,True,True,True,True,0,0,2,hunter
+1007,attrition,informed,fastest-known,8,2,doll,blackout,hard,429,lost,timeout,1341.05,64,64,36,3,"[7, 7]",0,0.56,True,True,True,True,0,0,8,hunter
+460,primary,native,game-ai,2,1,warden,blackout,easy,51243,won,,899.65,28,28,28,3,[1],0,0.05,True,True,True,True,0,2,2,survivors
+83,primary,informed,fastest-known,4,2,blackout,warden,normal,206,lost,lives,601.7,40,40,34,1,"[2, 6]",0,0.08,True,True,True,True,0,0,4,hunter
+1418,stress,stress-invalid,fastest-known,1,1,warden,blackout,easy,249,won,,1141,22,22,22,1,[0],0,0,True,True,True,True,0,1,1,survivors
+316,primary,informed,fastest-known,6,1,blackout,doll,normal,239,won,,897.3,52,52,52,0,[9],0,0.33,True,True,True,True,0,3,6,draw
+405,primary,native,game-ai,3,2,doll,blackout,easy,50456,won,,892.2,34,34,34,3,"[3, 2]",0,0.03,True,True,True,True,0,1,3,hunter
+172,primary,informed,fastest-known,8,1,blackout,warden,easy,146,won,,846.4,64,64,64,0,[5],0,0.39,True,True,True,True,0,6,8,survivors
+28,primary,informed,fastest-known,2,1,blackout,warden,easy,68,won,,958.65,28,28,28,0,[1],0,0.23,True,True,True,True,0,2,2,survivors
+261,primary,informed,fastest-known,3,2,doll,warden,easy,483,won,,995.4,34,34,34,3,"[4, 1]",0,0.17,True,True,True,True,0,1,3,hunter
+494,primary,native,game-ai,6,1,blackout,doll,hard,51736,won,,1164.5,52,52,52,1,[10],0,0.07,True,True,True,True,0,2,6,hunter
+117,primary,informed,fastest-known,5,2,doll,blackout,hard,390,won,,1247.5,46,46,46,3,"[3, 6]",0,0.34,True,True,True,True,0,1,5,hunter
+206,primary,informed,fastest-known,1,1,doll,warden,hard,345,lost,lives,1055.6,22,22,22,2,[2],0,0,True,True,True,True,0,0,1,hunter
+350,primary,informed,fastest-known,7,1,doll,warden,hard,423,won,,919.7,58,58,58,2,[9],0,0.37,True,True,True,True,0,4,7,survivors
+62,primary,informed,fastest-known,3,1,doll,blackout,normal,252,won,,1089.55,34,34,34,2,[4],0,0.23,True,True,True,True,0,2,3,survivors
+439,primary,native,game-ai,7,2,warden,doll,hard,50949,lost,lives,640.15,58,58,46,3,"[10, 5]",0,0.01,True,True,True,True,0,0,7,hunter
+295,primary,informed,fastest-known,5,2,warden,blackout,easy,324,won,,823.45,46,46,46,1,"[0, 5]",0,0.4,True,True,True,True,0,4,5,survivors
+384,primary,native,game-ai,1,1,blackout,warden,hard,50131,lost,lives,448.75,22,22,10,0,[2],0,0,True,True,True,True,0,0,1,hunter
+7,primary,informed,fastest-known,1,2,warden,doll,hard,153,lost,lives,598.2,22,22,9,1,"[0, 2]",0,0,True,True,True,True,0,0,1,hunter
+151,primary,informed,fastest-known,7,2,warden,doll,hard,231,lost,lives,803,58,58,50,1,"[7, 7]",0,0.08,True,True,True,True,0,0,7,hunter
+240,primary,informed,fastest-known,3,1,warden,blackout,hard,186,lost,lives,408.65,34,34,12,0,[4],0,0,True,True,True,True,0,0,3,hunter
+96,primary,informed,fastest-known,5,1,warden,doll,normal,93,won,,1392.1,46,46,46,0,[7],0,0.06,True,True,True,True,0,1,5,hunter
+473,primary,native,game-ai,4,2,doll,warden,easy,51404,won,,875.05,40,40,40,3,"[2, 3]",0,0.1,True,True,True,True,0,3,4,survivors
+329,primary,informed,fastest-known,6,2,blackout,doll,easy,440,won,,932.4,52,52,52,2,"[4, 4]",0,0.38,True,True,True,True,0,2,6,hunter
+185,primary,informed,fastest-known,8,2,blackout,warden,hard,347,lost,lives,787.25,64,64,57,2,"[9, 7]",0,0.12,True,True,True,True,0,0,8,hunter
+41,primary,informed,fastest-known,2,2,blackout,warden,hard,269,lost,lives,782.1,28,28,25,2,"[2, 2]",0,0.07,True,True,True,True,0,0,2,hunter
+418,primary,native,game-ai,5,1,doll,blackout,normal,50624,won,,797.05,46,46,46,1,[4],35.35,0.19,True,True,True,True,0,5,5,survivors
+274,primary,informed,fastest-known,4,1,blackout,doll,hard,302,lost,lives,689.7,40,40,27,1,[8],0,0.05,True,True,True,True,0,0,4,hunter
+130,primary,informed,fastest-known,6,1,blackout,warden,normal,209,won,,860.35,52,52,52,1,[7],0,0.29,True,True,True,True,0,3,6,draw
+507,primary,native,game-ai,8,2,warden,blackout,hard,51897,won,,863.25,64,64,64,1,"[3, 8]",0,0.15,True,True,True,True,0,3,8,hunter
+219,primary,informed,fastest-known,2,2,doll,warden,easy,203,won,,1101.25,28,28,28,0,"[2, 0]",0,0.13,True,True,True,True,0,1,2,draw
+452,primary,native,game-ai,1,1,blackout,doll,hard,51130,lost,lives,43.25,22,22,0,2,[2],0,0,True,True,True,True,0,0,1,hunter
+363,primary,informed,fastest-known,8,2,doll,warden,easy,281,won,,908.2,64,64,64,0,"[3, 1]",0,0.47,True,True,True,True,0,7,8,survivors
+75,primary,informed,fastest-known,4,2,doll,blackout,hard,110,lost,lives,380.05,40,40,20,0,"[1, 7]",0,0.11,True,True,True,True,0,0,4,hunter
+308,primary,informed,fastest-known,5,1,doll,warden,easy,486,won,,816.9,46,46,46,3,[2],0,0.48,True,True,True,True,0,5,5,survivors
+397,primary,native,game-ai,2,2,warden,doll,hard,50343,lost,lives,881.25,28,28,22,2,"[2, 2]",0,0,True,True,True,True,0,0,2,hunter
+164,primary,informed,fastest-known,7,1,doll,blackout,hard,393,won,,1035.65,58,58,58,3,[10],0,0.27,True,True,True,True,0,2,7,hunter
+1413,stress,stress-group,group,8,2,doll,warden,hard,459,lost,timeout,1503.05,64,64,7,2,"[2, 3]",0,0.31,True,True,True,True,0,0,8,hunter
+20,primary,informed,fastest-known,1,1,doll,blackout,hard,315,lost,lives,659.2,22,22,11,3,[2],0,0,True,True,True,True,0,0,1,hunter
+253,primary,informed,fastest-known,3,2,warden,blackout,normal,387,lost,lives,787.95,34,34,33,2,"[1, 5]",0,0.04,True,True,True,True,0,0,3,hunter
+109,primary,informed,fastest-known,5,2,warden,doll,easy,294,won,,814,46,46,46,2,"[1, 2]",0,0.46,True,True,True,True,0,4,5,survivors
+486,primary,native,game-ai,5,1,doll,warden,normal,51623,won,,797.05,46,46,46,3,[2],11.05,0.2,True,True,True,True,0,5,5,survivors
+198,primary,informed,fastest-known,1,1,warden,blackout,easy,249,won,,1131.35,22,22,22,1,[0],0,0,True,True,True,True,0,1,1,survivors
+54,primary,informed,fastest-known,3,1,warden,doll,hard,156,won,,797.1,34,34,34,1,[0],4.25,0.34,True,True,True,True,0,3,3,survivors
+431,primary,native,game-ai,6,2,blackout,warden,normal,50836,lost,lives,729.15,52,52,52,0,"[9, 5]",0,0.06,True,True,True,True,0,0,6,hunter
+287,primary,informed,fastest-known,4,2,blackout,doll,normal,503,won,,953.95,40,40,40,3,"[3, 3]",0,0.34,True,True,True,True,0,2,4,draw
+143,primary,informed,fastest-known,6,2,blackout,warden,easy,410,won,,797.1,52,52,52,3,"[2, 0]",11.65,0.47,True,True,True,True,0,6,6,survivors
+376,primary,informed,fastest-known,8,1,blackout,doll,easy,443,won,,850.65,64,64,64,2,[1],0,0.44,True,True,True,True,0,7,8,survivors
+342,primary,informed,fastest-known,7,1,warden,blackout,easy,327,won,,1428.75,58,58,58,1,[2],0,0.51,True,True,True,True,0,6,7,survivors
