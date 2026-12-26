@@ -13,25 +13,43 @@ function bind(node){
   g.boundingSphere.radius+=.20;
   return {g,position,normal,base:position.array.slice(),normals:normal.array.slice()};
 }
-function seam(r,node,joint,y,width,inverse,amount){
+// Bare elbows need a short turn around the bony tip and a longer fold
+// on the inside. A uniform falloff makes the inner surfaces cross over
+// the angle bisector as soon as the forearm is raised to the mouth.
+function elbowFold(distance,z){
+  const tip=(1-smoothstep(distance,0,.024))*(1-smoothstep(z,0,.02));
+  // Allow up to 130 degrees of flexion. Only the front of the arm
+  // needs the extra rotation to stay on its own side of the crease.
+  const inner=1-Math.atan2(distance,z)/(65*T.MathUtils.DEG2RAD);
+  return Math.max(tip,inner*(1-smoothstep(distance,.078,.092)));
+}
+function seam(r,node,joint,y,width,inverse,amount,falloff){
   const data=bind(node),weights=[];
   for(let i=0;i<data.position.count;i++){
     const distance=Math.abs(data.position.getY(i)-y);
-    if(distance<width)weights.push([i,amount*(1-smoothstep(distance,0,width))]);
+    if(distance>=width)continue;
+    const w=falloff?falloff(distance,data.position.getZ(i)):1-smoothstep(distance,0,width);
+    if(w>0)weights.push([i,amount*w]);
   }
   r.seams.push({...data,joint,y,inverse,weights});
 }
 export function bindClothing(r){
   r.seams=[];
+  function hinge(upper,lower,len,width,fold){
+    seam(r,upper,lower,-len,width,false,.5,fold);
+    seam(r,lower,lower,0,width,true,.5,fold);
+  }
   for(const l of r.limbs){
-    for(const [upper,lower,len,width] of [[l.thigh,l.knee,r.p.thigh,.105],[l.upper,l.elbow,r.p.upperArm,.078]]){
-      seam(r,upper,lower,-len,width,false,.5);
-      seam(r,lower,lower,0,width,true,.5);
+    hinge(l.thigh,l.knee,r.p.thigh,.105);
+    if(r.job==="runner"){
+      hinge(l.upper,l.elbow,r.p.upperArm,.092,elbowFold);
+      hinge(l.elbow,l.wrist,r.p.foreArm,.038);
+      // Anchor the short sleeve at the socket as the drink is raised.
+      seam(r,l.upper,l.upper,0,.15,true,.23);
+    }else{
+      hinge(l.upper,l.elbow,r.p.upperArm,.078);
+      seam(r,l.upper,l.upper,.053,.134,true,.78);
     }
-    // The short raglan sleeve turns about the shoulder socket. Anchoring
-    // its cap above the pivot drags it backwards when lifting the drink.
-    if(r.job==="runner")seam(r,l.upper,l.upper,0,.15,true,.23);
-    else seam(r,l.upper,l.upper,.053,.134,true,.78);
   }
   seam(r,r.spine,r.spine,-.032,.175,true,1);
   if(r.hem){

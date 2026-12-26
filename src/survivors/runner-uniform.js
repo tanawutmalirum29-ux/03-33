@@ -82,17 +82,17 @@ export function runnerSleeve(p,l,mats){
     const b=modelPart(upper?l.upper:l.elbow,mats);
     const {panel}=detail(b,p,upper?p.shoulder:p.elbow);
     const rows=p.arm.filter(([y])=>upper?y<=p.elbow:y>=p.elbow);
-    for(const s of sides)panel(10,rows.length-1,(u,v,j,i)=>{
-      const [y,w,d]=rows[i],a=PI*(u-.5),x=sin(a)*s,f=cos(a)*s;
+    // Keep the skin continuous over the sides and match the palm's rim.
+    panel(p.armSegments,rows.length-1,(u,v,j,i)=>{
+      const [y,w,d,z=0]=rows[i],a=2*PI*u,x=sin(a),f=cos(a);
       const drape=y<=262?(.94*sin(a*5+y*.057)+.54*cos(a*7))*f:0;
       const cap=-l.side*Math.max(0,p.shoulder-y)*.38;
-      return [x*(w+drape)+cap,y-(y<=262?1.3*l.side*x:0),f*(d+drape),
-        1+.061*drape-.23*bell((y-264)/4),uv(s>0?p.atlas.arm:p.atlas.sleeve,x,y)];
-    },upper?trim:p.skin);
-    if(!upper){
-      // Round the wrist inside the moving palm, even at full flexion.
-      detail(b,p,p.elbow).bead(0,p.wrist+1,0,8.35,8.4,8.8,p.skin);
-    }
+      // The triceps flattens into the small point behind the elbow.
+      const tip=bell((y-p.elbow)/4);
+      const ridge=1.25*tip*Math.max(0,-f)**5;
+      const shade=1+.061*drape-.23*bell((y-264)/4)-tip*(.045+.14*Math.max(0,f));
+      return [x*(w+drape)+cap,y-(y<=262?1.3*l.side*x:0),z+f*(d+drape)-ridge,shade,uv(p.atlas.arm,x,y)];
+    },upper?trim:p.skin,{loop:true});
     b.finish();
   }
 }

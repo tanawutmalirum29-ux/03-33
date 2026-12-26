@@ -163,13 +163,15 @@ export function poseHuman(group,state={},dt=1/60,t=0){
     (job==="blind"?.04:0)+.035*fear);
   if(job==="runner"){
     m.drink=drinkWeight(state);
-    const tilt=-.535-.21*smoothstep(state.actionProgress??.5,.35,.61)-spine.rotation.x;
+    const tilt=-.475-.27*smoothstep(state.actionProgress??.5,.35,.61)-spine.rotation.x;
     neck.rotation.x=lerp(neck.rotation.x,tilt*.46,m.drink);
     head.rotation.x=lerp(head.rotation.x,tilt*.54,m.drink);
+    neck.rotation.y*=1-.78*m.drink;
+    head.rotation.y*=1-.78*m.drink;
     // Pivot near the ears, keeping the jaw clear of the fixed collar.
     const lift=clamp(-neck.rotation.x-head.rotation.x,0,1.06);
-    head.position.z=.012+.063*sin(lift);
-    head.position.y=(r.p.neck-r.p.chin)*r.p.unit+.011*(1-cos(lift));
+    head.position.z=.012+.063*sin(lift)+.032*m.drink;
+    head.position.y=(r.p.neck-r.p.chin)*r.p.unit+.011*(1-cos(lift))-.023*m.drink;
   }
   hair.rotation.set(.12+.39*run+.19*sneak+.22*weight*sin(2*cycle-.87),0,.19*weight*sin(cycle-.9)-look*.81);
   if(job==="runner")hair.rotation.x+=.65*m.drink-.11*run;

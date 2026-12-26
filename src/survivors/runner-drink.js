@@ -26,7 +26,7 @@ export function drink(r,l,weight){
   mouth.sub(l.shoulder.position).applyQuaternion(upper).sub(l.upper.position);
 
   // Tilt the base up and out from the nose as she tips her head back.
-  x.set(-.25,-.675,.695).normalize();
+  x.set(-.25,-.655,.716).normalize();
   y.crossVectors(z.set(.94,-.29,.1),x).normalize();
   z.crossVectors(x,y);
   wrist.setFromRotationMatrix(basis.makeBasis(x,y,z)).premultiply(head);
@@ -39,7 +39,7 @@ export function drink(r,l,weight){
   const a=p.upperArm,b=p.foreArm,d=T.MathUtils.clamp(aim.length(),Math.abs(a-b)+.001,a+b-.001);
   const along=(d*d+a*a-b*b)/(2*d);
   aim.normalize();
-  pole.set(-.90,-1.54,.58);
+  pole.set(-1.12,-1.54,.78);
   pole.addScaledVector(aim,-pole.dot(aim)).normalize();
   y.copy(aim).multiplyScalar(-along).addScaledVector(pole,-Math.sqrt(a*a-along*along)).normalize();
   x.crossVectors(y,aim).normalize();

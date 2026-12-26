@@ -5,7 +5,7 @@ import { label } from "./runner-paint.js";
 
 const {PI,sin,cos,abs}=Math;
 const webbing=0x342c27,metal=0x91867b,black=0x1d191a;
-const round=x=>Math.sign(x)*abs(x)**.43;
+const round=(x,power=.43)=>Math.sign(x)*abs(x)**power;
 
 export function runnerBelt({p,harness},mats){
   const b=modelPart(harness,mats),mesh=detail(b,p,p.hip);
@@ -82,10 +82,12 @@ export const rim=[9.52,28.5,3.05];
 
 // The knuckles slope from index to little finger. Cant the cylinder
 // across the palm so the wrist need not fold to tip the drink.
-const gripAngle=.24;
+const gripAngle=.31;
 function energyDrink(wrist,mats,p){
   const k=p.unit,can=pivot(wrist,"energy-drink",0,-25*k,17*k);
   can.rotation.z=PI/2+gripAngle;
+  // Grip the lower half. This puts the wrist under the base when drinking.
+  can.translateY(10*k);
   const b=modelPart(can,mats),{panel,cord}=detail(b,p,0);
   const silver=0xcac4b8;
   function metalRings(rows){
@@ -117,14 +119,15 @@ function energyDrink(wrist,mats,p){
 export function runnerHand(wrist,mats,p,s){
   const k=p.unit,holding=s<0;
   const palm=modelPart(wrist,mats),{panel}=detail(palm,p,0);
-  const rows=[[-7,.1,.1,0],[-4,7.4,7,0],[1,8,8,0],[7,10,7.5,.3],[15,12.4,6.1,1.6],
+  const [,width,depth]=p.arm.at(-1);
+  const rows=[[0,width,depth,0],[3,8.4,8,0],[7,9.45,7.45,.3],[11,11,6.8,.8],[15,12.4,6.1,1.6],
     [22,13.6,5.64,1],[26,13,5.4,1.3],[29,11,4,2],[31,.1,.1,2]];
-  panel(16,rows.length-1,(u,v,j,i)=>{
+  panel(p.armSegments,rows.length-1,(u,v,j,i)=>{
     const a=2*PI*u,[y,w,d,z]=rows[i];
     const tilt=holding?gripAngle*Math.min(1,Math.max(0,(y-4)/18)):0;
     const x=w*sin(a),dy=y-25+s*v*sin(a);
     return [x*cos(tilt)+dy*sin(tilt),25+dy*cos(tilt)-x*sin(tilt),
-      z+d*round(cos(a)),.96+.055*sin(a*3)-.11*v**7];
+      z+d*round(cos(a),Math.max(.43,1-y*.038)),1+v*(.055*sin(a*3)-.08)-.08*v**7];
   },p.skin,{loop:true});
   palm.finish();
   const fingers=pivot(wrist,"fingers",0,-24*k,2*k),thumb=pivot(wrist,"thumb",s*8*k,-8*k,2*k);

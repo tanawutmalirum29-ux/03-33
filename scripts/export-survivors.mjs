@@ -45,9 +45,10 @@ async function exportActor(job){
     });
     boneOf.set(node,joint);
   });
-  // Preserve elbow and knee volume with a half-angle joint at each hinge.
+  // Preserve volume at the shared rings of articulated limbs.
   const hinges=new Map();
-  for(const l of r.limbs)for(const node of [l.knee,l.elbow]){
+  for(const {joint:node,inverse} of r.seams){
+    if(inverse)continue;
     hinges.set(node,addBone("Fold_"+node.name,boneOf.get(node.parent),b=>{
       b.position.copy(node.position);
       b.quaternion.identity().slerp(node.quaternion,.5);
