@@ -227,11 +227,25 @@ export function createAudioEngine({
     speechDucked=next;
     updateMusicGain(next?.025:.22);
   }
+  // Continuous wind/rain noise follows the score at half its mixer gain.
+  // This includes the slider, in-game ceiling, voice ducking and recovery.
+  // Positional action sounds and thunder remain on the independent effects bus.
+  const ambienceTarget = score => score * .5;
   function updateMusicGain(seconds = .12) {
-    if (!ctx || !musicBus) return;
+    if (!ctx || !musicBus || !ambienceBus) return;
     const value=scoreTarget();
     if(value===lastMusicTarget)return;
-    safe(()=>{musicBus.gain.setTargetAtTime(value,ctx.currentTime,seconds);lastMusicTarget=value;});
+    safe(()=>{
+      const at=ctx.currentTime;
+      if(value===0){
+        musicBus.gain.cancelScheduledValues(at);ambienceBus.gain.cancelScheduledValues(at);
+        musicBus.gain.setValueAtTime(0,at);ambienceBus.gain.setValueAtTime(0,at);
+      }else{
+        musicBus.gain.setTargetAtTime(value,at,seconds);
+        ambienceBus.gain.setTargetAtTime(ambienceTarget(value),at,seconds);
+      }
+      lastMusicTarget=value;
+    });
   }
   function setMusicMode(mode) {
     const next=mode==="game"?"game":"menu";
@@ -390,7 +404,7 @@ export function createAudioEngine({
         // Use Fishing's proven direct master-to-device route. Per-channel
         // gain limits still prevent the ambient layer drowning out effects.
         volume.connect(ctx.destination);
-        ambienceBus=ctx.createGain(); ambienceBus.gain.value=.82; ambienceBus.connect(volume);
+        ambienceBus=ctx.createGain(); ambienceBus.gain.value=ambienceTarget(scoreTarget()); ambienceBus.connect(volume);
         effectsBus=ctx.createGain(); effectsBus.gain.value=.85; effectsBus.connect(volume);
         musicBus=ctx.createGain(); musicBus.gain.value=scoreTarget(); lastMusicTarget=scoreTarget(); musicBus.connect(volume);
         noise = ctx.createBuffer(1, Math.max(1, Math.round(ctx.sampleRate * 4)), ctx.sampleRate);
@@ -709,10 +723,9 @@ export function createAudioEngine({
       return;
     }
     if (!wind || !rain || (!music && musicLevel>0)) syncGraph();
-    const weatherDanger=Math.max(0,Math.min(1,danger||0));
-    // Keep weather and threat texture audible, without the old loud wash
-    // dominating the melody or the short, positional action cues.
-    safe(() => wind?.gain.gain.setTargetAtTime(0.045 + weatherDanger * 0.28 + 0.010 * Math.sin(time / 1900), ctx.currentTime, 0.14));
+    // Weather stays subtle even near a ghost; danger cannot amplify hiss.
+    // The shared score-relative bus owns the entire background noise level.
+    safe(() => wind?.gain.gain.setTargetAtTime(0.045 + 0.010 * Math.sin(time / 1900), ctx.currentTime, 0.14));
     safe(() => rain?.gain.gain.setTargetAtTime(0.075 + 0.012 * Math.sin(time / 2400) + 0.006 * Math.sin(time / 620), ctx.currentTime, 0.54));
     if (walking && time - lastStep > (run ? 288 : 440)) {
       sound(run ? "runStep" : "walkStep");
