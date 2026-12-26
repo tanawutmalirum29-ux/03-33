@@ -90,9 +90,9 @@ function unobstructed(a, b, boxes, r) {
 // Use the actual thickness/width of a closed shutter, not just a centre-line
 // crossing. Static map queries remain valid without a round; live game
 // queries supply the authoritative game to include its current barriers.
-export function shutterBlocks(a,b,game) {
+export function shutterBlocks(a,b,game,r=0) {
   return !!game && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
-    !unobstructed(a,b,[cctvDoor],0);
+    !unobstructed(a,b,[cctvDoor],r);
 }
 export const sight = (a, b, game) => together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
 const passable = (a, b) => unobstructed(a, b, solid, radius);

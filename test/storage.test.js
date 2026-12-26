@@ -153,6 +153,10 @@ test("a searching bot checks the last clue, looks around, walks away and leaves 
     const budgets = [];
     for (const difficulty of ["easy", "normal", "hard"]) {
       const game = newGame([0], { difficulty }), p = game.players[0], g = game.ghost;
+      // Fixture starts inside room 210, which is reachable only after the
+      // CCTV shutter unlocks. Keep all twelve search/escape assertions; the
+      // hearing regression separately verifies the closed shutter boundary.
+      if(room.number===210)game.installed=2;
       p.floor = g.floor = Math.floor(room.number / 100);
       stand(p, room.number);
       const clue = { x: p.x, z: p.z };

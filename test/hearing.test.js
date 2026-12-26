@@ -4,6 +4,7 @@ import {newGame,step,stateFor} from "../src/game.js";
 import {actionNoise,ageNoise,emitNoise,ghostCanSee,heardDirections,noiseLevel,soundIndicators,directionFor} from "../src/hearing.js";
 import {clear,distance} from "../src/floor.js";
 import {pursue} from "../src/hunt.js";
+import {botSpeed,botChaseSpeed,patrolInterval,GHOST_SPRINT} from "../src/hunt-tuning.js";
 import {gameSoundCues,audioSnapshot} from "../src/audio.js";
 
 const idle={yaw:0,pitch:0,light:false,forward:0,right:0,run:false};
@@ -75,4 +76,77 @@ test("ghost receives no omniscient global action sounds; same-role skill and war
   game.storageMoves++;game.fuses[0].taken=true;game.installed=1;game.sent[0]=true;
   assert.deepEqual(gameSoundCues(prev,audioSnapshot(game,ghost,{ghost:true})),[]);
   ghost.stun=5;assert.deepEqual(gameSoundCues(prev,audioSnapshot(game,ghost,{ghost:true})),["ward"]);
+});
+
+test("a distant audible bell in a team room is remembered long enough to reach the actual impact, not a live hidden position",()=>{
+ const game=newGame([0,1],{difficulty:"normal",investigation:true}),h=game.ghost,p=game.players[0];
+ Object.assign(h,{active:true,x:0,z:-4,floor:3,roamClock:26});
+ Object.assign(p,{x:0,z:-20,floor:3});
+ assert(emitNoise(game,p,"bell",{slot:"0"}));
+ assert(h.trail.ttl>4&&h.trail.ttl<=14);assert.equal(h.roamClock,0);
+ assert.equal(h.noises[0].ttl,4);assert.equal(heardDirections(h)[0].duration,4);
+ const impact={x:h.trail.x,z:h.trail.z,floor:h.trail.floor};
+ p.x=14.2;p.z=-4;p.hidden=307;
+ let reached=false;
+ for(let i=0;i<600&&h.trail;i++){
+  ageNoise(h,tick);pursue(game,[],tick);
+  if(h.trail){assert.equal(h.trail.x,impact.x);assert.equal(h.trail.z,impact.z);}
+  if(distance(h,impact)<.1)reached=true;
+ }
+ assert(reached,"the ghost must investigate the actual bell impact before losing the clue");
+ assert(!h.trail);assert.equal(h.noises.length,0);
+});
+test("quiet team patrol stays on its floor after a sound, still changes floor without knowing survivors",()=>{
+ const a=newGame([0,1],{difficulty:"normal",investigation:true}),b=structuredClone(a);
+ for(const g of [a,b])Object.assign(g.ghost,{active:true,x:0,z:-4,floor:3,roamClock:0,roamSeed:77});
+ Object.assign(a.players[0],{floor:2,x:14.2,z:-19});Object.assign(b.players[0],{floor:3,x:0,z:0});
+ assert.equal(patrolInterval(a),27);
+ for(let i=0;i<800;i++){
+  pursue(a,[],tick);pursue(b,[],tick);
+  assert.deepEqual([a.ghost.x,a.ghost.z,a.ghost.floor],[b.ghost.x,b.ghost.z,b.ghost.floor]);
+  assert(!a.ghost.routeTo);assert.equal(a.ghost.floor,3);
+ }
+ let changed=false;
+ for(let i=0;i<2400;i++){pursue(a,[],tick);if(a.ghost.floor===2){changed=true;break;}}
+ assert(changed,"quiet roaming must still visit both floors");
+});
+test("only team ghost bots accelerate while a real clue exists; solo and human ghost rules stay unchanged",()=>{
+ const speeds=[];
+ for(const difficulty of ["easy","normal","hard"]){
+  const g=newGame([0,1],{difficulty,investigation:true});
+  const base=botSpeed(g);assert.equal(botChaseSpeed(g),base);
+  g.ghost.trail={x:0,z:-9,floor:3,ttl:4};
+  assert(botChaseSpeed(g)>base);assert(botChaseSpeed(g)<=GHOST_SPRINT);
+  speeds.push(botChaseSpeed(g));
+  g.ghost.search={phase:"search"};assert.equal(botChaseSpeed(g),base);
+  g.ghost.search=null;g.ghost.slot=1;assert.equal(botChaseSpeed(g),base);
+ }
+ assert(speeds[0]<speeds[1]&&speeds[1]<speeds[2]);
+ const solo=world();Object.assign(solo.ghost,{roamClock:7});
+ solo.players[0].z=-15;
+ assert(emitNoise(solo,solo.players[0],"bell",{slot:"0"}));
+ assert.equal(solo.ghost.trail.ttl,4);assert(!("budget" in solo.ghost.trail));
+ assert.equal(solo.ghost.roamClock,7);assert.equal(botChaseSpeed(solo),botSpeed(solo));
+ assert.equal(patrolInterval(solo),8);
+});
+test("public sound indicators retain their short lifetime and explicit cane memory is not overwritten",()=>{
+ const g=newGame([0,1],{difficulty:"hard",investigation:true});
+ Object.assign(g.ghost,{active:true,x:0,z:-2,floor:3});
+ Object.assign(g.players[0],{x:0,z:-19,floor:3});
+ assert(emitNoise(g,g.players[0],"cane",{slot:"0",level:.8,remember:8}));
+ assert.equal(g.ghost.trail.ttl,8);assert.equal(g.ghost.noises[0].ttl,4);
+ ageNoise(g.ghost,4.1);assert.equal(g.ghost.noises.length,0);
+ assert(g.ghost.trail,"private remembered acoustic point can outlast visible indicator");
+});
+test("a bot approaching an audible point behind locked CCTV stops outside, then can enter after actual power",()=>{
+ const g=newGame([0,1],{investigation:true}),h=g.ghost,p=g.players[0];
+ Object.assign(h,{active:true,x:14.2,z:-9,floor:2});
+ Object.assign(p,{x:17.2,z:-9,floor:2});
+ assert(emitNoise(g,p,"run",{slot:"0"}));
+ for(let i=0;i<100;i++){pursue(g,[],tick);assert(clear(h.x,h.z,h.floor,false,false,g));assert(h.x<16.1);}
+ g.installed=2;Object.assign(h,{x:14.2,z:-9,floor:2,trail:null,roam:null,routeTo:null,destination:null});
+ assert(emitNoise(g,p,"run",{slot:"0"}));
+ let entered=false;
+ for(let i=0;i<150;i++){pursue(g,[],tick);if(h.x>16.6){entered=true;break;}}
+ assert(entered);
 });
