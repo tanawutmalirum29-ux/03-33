@@ -1,3 +1,4 @@
+import { finishRound } from "./round-outcome.js";
 import { levelName, sites, zoneNames, drawers } from "./dorm-plan.js";
 import { distance, sight } from "./floor.js";
 import { publishQuestCompletion } from "./quest-completion.js";
@@ -171,7 +172,7 @@ export function record(g,id){
 }
 export function finishDormRound(g){
   if(g.result||Object.values(g.players).some(p=>!p.eliminated))return false;
-  if(g.dorm.escapedSlots.length){g.result="won";return true;}
+  if(g.dorm.escapedSlots.length)return finishRound(g,"won");
   return false;
 }
 export function finishDormEscape(g,p,id){

@@ -1,3 +1,4 @@
+import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
 import { questCompletionNotices,questCompletionFloor } from "./quest-completion.js";
 import { audibleDormEvents } from "./dorm-audio-events.js";
 import { makeDormPerfOverlay } from "./dorm-perf.js";
@@ -9,7 +10,7 @@ import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { decoyUsesLeft } from "./map-interactions.js";
 import { ghostInteraction } from "./ghost-interact.js";
 import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
-import { HUMAN_PERKS, eligibleHumanPerks, revealedRoundPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
+import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
 import { rescueFeedback } from "./rescue-feedback.js";
@@ -440,6 +441,7 @@ function startSolo() {
 
 function resetRound() {
   archiveCue=-1;nearWarningActive=false;stopFilm();
+  renderRoundSummary($("roundSummary"),null,me,null);
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating"); $("spectator").hidden=true;
   filmRound = activeFilm = filmVotes = null;
@@ -1010,22 +1012,11 @@ function end() {
   $("retry").hidden = !hosting() || game.result === "abandoned";
   $("retry").textContent = lobby ? "กลับล็อบบี้" : game.practice?"ฝึกอีกครั้ง":"เล่นอีกครั้ง";
   $("practiceSetup").hidden=!game.practice;
-  const reveal=game.roundPerks||revealedRoundPerks(game),list=$("roundPerks");
-  list.replaceChildren();list.hidden=!reveal;
-  if(reveal){
-    const add=(name,id,ghost=false)=>{
-      if(!id)return;
-      const item=document.createElement("div");item.className="perkResult"+(ghost?" ghostPerk":"");
-      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg"),use=document.createElementNS("http://www.w3.org/2000/svg","use");
-      svg.setAttribute("viewBox","0 0 24 24");use.setAttribute("href","#i-perk-"+id);svg.append(use);
-      const label=document.createElement("span");label.textContent=name+" · "+(ghost?PERKS[id]?.name:HUMAN_PERKS[id]?.name);
-      item.append(svg,label);list.append(item);
-    };
-    add("ผี",reveal.ghost,true);
-    for(const [id,perk] of Object.entries(reveal.survivors))add(reveal.names?.[id]||game.players?.[id]?.name||"คน "+(Number(id)+1),perk);
-  }
+  const summaryTitle=roundSummaryTitle(game,me);
+  if(summaryTitle) $("outcome").textContent=summaryTitle;
+  renderRoundSummary($("roundSummary"),game,me,game.roundOutcome?scene.lobbyPortraits():null);
   if(game.practice){
-    $("outcome").textContent="จบการฝึก · "+outcome;
+    $("outcome").textContent="จบการฝึก · "+(summaryTitle||outcome);
     $("epilogue").textContent="";
   }
   const bonus=!game.practice&&postscriptAvailable(game)&&!postscriptViewed;

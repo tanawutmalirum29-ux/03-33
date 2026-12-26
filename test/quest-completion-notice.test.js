@@ -32,13 +32,20 @@ test("V2 real host board completions emit one anonymous authored marker, not pro
  solve(g,"spare");solve(g,"breaker",4);solve(g,"breaker",2);
  for(const id of ["bell1","bell2","bell3","safe","unlock","tape","roofRelay"])solve(g,id);
  for(const id of activeAudits(g))solve(g,id);
- solve(g,"report");solve(g,"frontKey");solve(g,"front");solve(g,"rearKey");solve(g,"rear");solve(g,"fireKey");solve(g,"fire");
- const latest=questCompletionNotices(g).at(-1),fixed={x:latest.x,z:latest.z,floor:latest.floor};
- Object.assign(g.players[0],{x:10,z:10,floor:1});
- tick(g,0);
- assert.deepEqual(({x:questCompletionNotices(g).at(-1).x,z:questCompletionNotices(g).at(-1).z,floor:questCompletionNotices(g).at(-1).floor}),fixed);
- for(let i=0;i<Math.ceil(QUEST_COMPLETION_TTL/dt)+2;i++)tick(g);
- assert.equal(questCompletionNotices(g).length,0);assert.equal(stateFor(g,2).questCompletionNotices,undefined);
+ solve(g,"report");
+ // Branch from the same earned case completion. A real route may now
+ // allow this worker to escape, so do not reuse an eliminated actor for
+ // the other routes or reset the authoritative game clock.
+ for(const [key,route] of [["frontKey","front"],["rearKey","rear"],["fireKey","fire"]]){
+  const branch=structuredClone(g);
+  solve(branch,key);solve(branch,route);
+  const latest=questCompletionNotices(branch).at(-1),fixed={x:latest.x,z:latest.z,floor:latest.floor};
+  Object.assign(branch.players[1],{x:10,z:10,floor:1});
+  tick(branch,1);
+  assert.deepEqual(({x:questCompletionNotices(branch).at(-1).x,z:questCompletionNotices(branch).at(-1).z,floor:questCompletionNotices(branch).at(-1).floor}),fixed);
+  for(let i=0;i<Math.ceil(QUEST_COMPLETION_TTL/dt)+2;i++)tick(branch,1);
+  assert.equal(questCompletionNotices(branch).length,0);assert.equal(stateFor(branch,2).questCompletionNotices,undefined);
+ }
 });
 test("short dorm real fuse pickup and correct bell mark authored objects; opening container, wrong bell and stale use do not",()=>{
  const g=newGame([0,1,2],{ghostSlot:2,spawnRandom:()=>.38});g.ghost.wakeRemaining=5000;

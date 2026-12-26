@@ -1,3 +1,4 @@
+import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { tickQuestCompletions,questCompletionNotices } from "./quest-completion.js";
 import { newDorm } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
@@ -95,6 +96,7 @@ export function newGame(slots = [0], { dormV2 = false, ghostSlot = null, difficu
   for (const player of Object.values(players))
     for (const type of scenario.startingItems) addItem(game, type, player);
   if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
+  initRoundOutcome(game,names);
   return game;
 }
 
@@ -106,10 +108,11 @@ function dropCarriedItems(game, player) {
 }
 function concludeIfNoSurvivors(game) {
   if (game.result || Object.values(game.players).some(p => !p.eliminated)) return;
-  game.result = game.dorm?.escapedSlots?.length ? "won" : Object.keys(game.players).length ? "lost" : "abandoned";
-  if (game.result === "lost") game.lossReason = "lives";
+  const result=game.dorm?.escapedSlots?.length ? "won" : Object.keys(game.players).length ? "lost" : "abandoned";
+  finishRound(game,result,result==="lost"?"lives":undefined);
 }
 export function removePlayer(game, slot) {
+  noteRoundDeparture(game,slot);
   if (game.ghost.slot === slot) {
     game.ghost.slot = null;
     return;
@@ -134,7 +137,8 @@ export function survivorRoster(game){
  return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed,...(game.dorm&&p.escaped?{escaped:true}:{} )}]));
 }
 export function stateFor(game, slot) {
-  const {roundPerkRoster,roundRoster,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,...publicGame}=game;
+  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,...publicGame}=game;
+  if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
   if(game.ghost.slot===slot&&slot!=null&&privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
     const {impactCue,...rest}=p;
@@ -622,8 +626,8 @@ export function step(game, inputs, dt) {
   game.ghost.motionZ=travel?(game.ghost.z-gz)/Math.max(dt,.0001):0;
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) {
-    game.result = game.dorm?.escapedSlots?.length ? "won" : "lost";
-    if(game.result==="lost")game.lossReason = "timeout";
+    const result=game.dorm?.escapedSlots?.length ? "won" : "lost";
+    finishRound(game,result,result==="lost"?"timeout":undefined);
   }
   if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
   if(game.dorm)tickDorm(game,dt);

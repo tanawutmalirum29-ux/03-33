@@ -1,3 +1,4 @@
+import { finishRound } from "./round-outcome.js";
 import { dormMission, tasks } from "./dorm-quests.js";
 import { dormAction, dormUse } from "./dorm-play.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
@@ -387,7 +388,7 @@ export function interact(game, player, request = true) {
       game.stage = "evidence";
       break;
     case "escape":
-      game.result = "won";
+      finishRound(game,"won");
   }
   if(completedAt)publishQuestCompletion(game,completedAt);
   return action;

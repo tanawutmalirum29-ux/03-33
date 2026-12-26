@@ -1,0 +1,2 @@
+PASS classic {"winner":"draw","total":4,"escaped":2,"retainedGuestResults":3,"actualHostRoster":["escaped","escaped","dead","disconnected"],"pregameReconnect":true}
+PASS Dorm V2 {"winner":"draw","total":4,"escaped":2,"retainedGuestResults":3,"actualHostRoster":["escaped","escaped","not-escaped","disconnected"],"pregameReconnect":true}
