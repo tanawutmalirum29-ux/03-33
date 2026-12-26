@@ -1,3 +1,4 @@
+import { guardHand } from "./survivors/guard-gear.js";
 import { layout } from "./survivors/layout.js";
 import * as T from "three";
 import { sculptFace, sculptHand } from "./human-sculpts.js";
@@ -59,6 +60,7 @@ export function makeHuman(materials,job="runner",color,options={}){
     const scale=job==="guard"?1.22:1.12;
     const hand=job==="blind"?elderHand(wrist,mats,p.skin,side):
       job==="medic"&&!archive?medicHand(wrist,mats,p,side):
+      job==="guard"&&!archive?guardHand(wrist,mats,p,side):
       sculptHand(wrist,mats,p.skin,side,scale,job,{modelPart,pivot});
     Object.assign(l,hand);
     limbs.push(l);

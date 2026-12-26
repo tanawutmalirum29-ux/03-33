@@ -1,3 +1,6 @@
+import { guardLeg } from "./guard-boots.js";
+import { guardBelt } from "./guard-gear.js";
+import { guardUniform, guardSleeve } from "./guard-uniform.js";
 import { medicKit } from "./medic-gear.js";
 import { medicDress, medicSleeve, loafers } from "./medic-uniform.js";
 import { overcoat } from "./elder-coat.js";
@@ -23,31 +26,17 @@ function tailoring(b,p,origin){
   function seam(path,tone,width,raise){
     b.tube(path.map(([x,y])=>[x*k,(origin-y)*k,(depth(x,y)+raise)*k]),width,width*.83,tone);
   }
-  function flap(x,y,w,h,raise,skew=0,taper=1){
-    patch(b,p,origin,(u,v)=>{
-      const point=y<190?Math.pow(v,2.8):0;
-      const px=x+w*.5+(u-.5)*w*(1+(taper-1)*v-.38*point)+skew*v+Math.sign(x+w*.5)*w*.19*point;
-      const py=y+h*v+(y<190?h*(u-.5)*Math.sign(px)*v*.34:0);
-      return [px,py,depth(px,py)+1+raise*(.3+v*.7)];
-    },p.shirt,8,5,raise+1);
-  }
   if(p.job==="runner"){
     seam([[-28,181],[-19,192],[0,198],[19,192],[28,181]],0x372b29,.005,1);
     for(const s of sides)seam([[s*30,188],[s*43,198],[s*49,211],[s*54,229]],0xe1c39a,.002,1);
     for(const x of [-31,31])for(const y of [263,305])b.ball(x*k,(origin-y)*k,(depth(x,y)+5)*k,.0033,.0033,.0033,0x8c8078);
-  }else if(p.job==="guard"){
-    for(const s of sides){
-      flap(s<0?-49:17,174,32,32,5,0,.93);
-      flap(s<0?-80:27,242,53,21,4,0,.87);
-      seam([[s*25,262],[s*28,291],[s*40,304],[s*66,303],[s*73,290],[s*76,264]],0x364052,.002,1.4);
-    }
-    for(const y of [220,260,303,349])b.ball(0,(origin-y)*k,(depth(0,y)+2)*k,.008,.008,.004,0x553523);
   }
 }
 
 export function dress(r,mats){
   const {p,job,spine,pelvis,hem}=r, k=p.unit;
   if(job==="medic"&&!p.archiveMother)return medicDress(r,mats);
+  if(job==="guard"&&!p.archiveOwner)return guardUniform(r,mats);
   if(job==="blind")return overcoat(r,mats);
   const b=modelPart(spine,mats), origin=p.waist;
   loft(b,p,p.torso,origin,p.shirt,{steps:26,fold:.019,cap:true,map:(pt,u,v,sign)=>uv(sign>0?p.atlas.shirt:p.atlas.back,sign*pt.x,pt.y),shape(pt,u,v,sign){
@@ -64,15 +53,6 @@ export function dress(r,mats){
     [p.neck+23,neckR*1.45,neckR*1.24]],origin,p.skin,{
     steps:14
   });
-  if(job==="guard"&&!p.archiveOwner){
-    for(const s of sides){
-      b.box(s*.188,(origin-185)*k,.003,.127,.013,.053,0x39432a,0,-s*.34);
-      b.box(s*.219,(origin-192)*k,.004,.012,.015,.054,0xb9a16b,0,-s*.34);
-      b.ball(s*.14,(origin-175)*k,0,.011,.005,.011,0xcba458);
-    }
-    // The pass stands proud of the uniform pocket.
-    patch(b,p,origin,(u,v)=>[20+29*u,247+45*v,57-9*u+3*v],0xd9c6b3);
-  }
   if(job==="runner"){
     patch(b,p,origin,(u,v)=>[-34+68*u,260+49*v,41-6*v-7*(2*u-1)**2],0xe4cbbb);
   }
@@ -99,6 +79,7 @@ export function dress(r,mats){
 // deformation pass rotates both rings into the joint's bisecting plane.
 export function leg(r,l,mats){
   const {p,job}=r, {side:s}=l;
+  if(job==="guard"&&!p.archiveOwner)return guardLeg(p,l,mats);
   for(const upper of [true,false]){
     const b=modelPart(upper?l.thigh:l.knee,mats);
     const rows=p.leg.filter(([y])=>upper?y<=p.knee:y>=p.knee);
@@ -157,6 +138,7 @@ function footwear({job,p},l,mats){
 }
 
 export function sleeve({job,p},l,mats){
+  if(job==="guard"&&!p.archiveOwner)return guardSleeve(p,l,mats);
   if(job==="medic"&&!p.archiveMother)return medicSleeve(p,l,mats);
   const s=l.side;
   for(const upper of [true,false]){
@@ -191,21 +173,16 @@ function pouch(b,p,x,y,z,w,h,d,angle,color){
 }
 export function equipment(r,mats){
   const {job,p,harness,gear}=r, k=p.unit;
+  if(job==="guard"&&!p.archiveOwner)return guardBelt(r,mats);
   if(job==="medic"&&!p.archiveMother)return medicKit(r,mats);
   const b=modelPart(harness,mats);
-  if((job==="runner"||job==="guard")&&!p.archiveOwner&&!p.archiveMother){
-    const runner=job==="runner",guard=job==="guard";
-    const y=runner?354:388,w=runner?65:91,d=runner?43:57;
-    loft(b,p,[[y-13,w-4,d-4],[y-12,w,d],[y+11,w+1,d+1],[y+13,w-3,d-3]],p.hip,0x302923,{
-      steps:19,shape(pt,u,v,sign){
-        const slope=(guard?3:8)*u;
-        pt.y-=slope;
-      },map:(pt,u,v,sign,i)=>uv(p.atlas.belt,u,i/1.5-1)
-    });
-    b.box(0,(p.hip-y)*k,(d+1)*k,.062,.036,.009,guard?0x4b4035:0x332c26);
-    b.box(0,(p.hip-y)*k,(d+3)*k,.047,.023,.006,guard?0x231f1c:0x221e1b);
-  }
   if(job==="runner"){
+    const y=354,w=65,d=43;
+    loft(b,p,[[y-13,w-4,d-4],[y-12,w,d],[y+11,w+1,d+1],[y+13,w-3,d-3]],p.hip,0x302923,{
+      steps:19,shape(pt,u){pt.y-=8*u;},map:(pt,u,v,sign,i)=>uv(p.atlas.belt,u,i/1.5-1)
+    });
+    b.box(0,(p.hip-y)*k,(d+1)*k,.062,.036,.009,0x332c26);
+    b.box(0,(p.hip-y)*k,(d+3)*k,.047,.023,.006,0x221e1b);
     pouch(b,p,-46,371,34,46,46,24,-.61,0x4a3b32);
     b.tube([[-.18,.134,.084],[-.212,-.011,.102]],.014,.019,0x1b1919);
     b.ball(-.212,-.011,.102,.017,.006,.017,0xc3bfb6,0,0,-.22);
@@ -213,14 +190,6 @@ export function equipment(r,mats){
   }else if(job==="blind"){
     satchel(b,p);
     whiteCane(r,mats);
-  }else if(job==="guard"&&!p.archiveOwner){
-    pouch(b,p,-94,402,24,26,71,23,-.48,0x191819);
-    pouch(b,p,80,389,30,28,60,23,.68,0x211e20);
-    b.tube([[-.247,.121,.079],[-.247,.211,.079]],.005,.003,0x16151b);
-    b.tube([[.242,.15,.062],[.249,-.006,.062]],.016,.019,0x1e1c1f);
-    b.ring(-.129,.017,.124,.013,.003,0xc9b693);
-    b.box(-.129,-.017,.124,.007,.05,.004,0xb39872);
-    b.box(-.136,-.036,.124,.011,.011,.004,0xb39872);
   }
   b.finish();
 }
@@ -230,9 +199,10 @@ export function workLight(r,mats){
   const b=modelPart(lamp,mats);
   if(r.job==="runner")b.box(0,0,0,.043,.018,.005,0xfffbd9,0,0,0,"neon");
   else{
-    b.box(0,0,-.008,.04,.034,.03,0x292625);
-    b.ring(0,0,.007,.013,.003,0xaaa39d);
-    b.ball(0,0,.009,.012,.012,.004,0xffefbb,0,0,0,"neon");
+    const front=r.job==="guard"&&!r.p.archiveOwner?.051:0;
+    b.box(0,0,front-.008,.04,.034,.03,0x292625);
+    b.ring(0,0,front+.007,.013,.003,0xaaa39d);
+    b.ball(0,0,front+.009,.012,.012,.004,0xffefbb,0,0,0,"neon");
   }
   b.finish();
 }

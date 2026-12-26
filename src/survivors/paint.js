@@ -1,3 +1,4 @@
+import { guardPortrait, croppedHair, guardPatches } from "./guard-paint.js";
 // Pixel-free inputs: all paint is constructed from the tailoring measurements,
 // paths and seeded brush marks. The game and the GLB exporter share this file.
 import { medicPortrait } from "./medic-paint.js";
@@ -48,6 +49,7 @@ export function paintSurvivor(canvas,job){
   area(0,0,430,430,skin);
   c.translate(216,202);
   if(medic)medicPortrait({c,draw,line,fade,oval,path,rand});
+  else if(guard)guardPortrait({c,draw,line,oval,fade,path,rand},p);
   else genericPortrait();
   function genericPortrait(){
     const mouth=(p.lip-p.eye)*127/p.temple,nose=(p.nose-p.eye)*127/p.temple;
@@ -67,10 +69,10 @@ export function paintSurvivor(canvas,job){
       fade(19,nose,13,10,"#ffdcbb85");
       oval("#51231f",15,nose+4,6.5,2.9,-.19);
       line("#67332696",1.5,[[23,nose+4],[32,nose,23,nose-9]]);
-      if(guard||blind){
+      if(blind){
         line("#51281d82",1.6,[[29,nose+2],[52,nose+19,58,mouth+18]]);
         fade(48,mouth+26,42,34,"#29232468");
-        for(let i=0;i<450;i++)oval(blind?"#341e191a":"#1e16144d",rand()*94,mouth+rand()*44,.8,1);
+        for(let i=0;i<450;i++)oval("#341e191a",rand()*94,mouth+rand()*44,.8,1);
       }
       if(blind){
         // Sun spots, lower lid creases, jowls and the shadow from the frame.
@@ -91,9 +93,9 @@ export function paintSurvivor(canvas,job){
       }
       fade(59,-2,62,34,"#3d1716ca");
       fade(61,10,42,17,"#8d43396e");
-      const cx=60,slant=runner?5:guard?1:3;
+      const cx=60,slant=runner?5:3;
       c.translate(cx,0);c.rotate(-slant*.018);
-      const height=guard?8:10;
+      const height=10;
       const outline=[[-28,2],[-14,-height*1.56,13,-height*1.2,29,-1],[11,height, -11,height,-28,2]];
       draw(blind?"#513329":"#d7c0a4",outline);
       c.save();path(outline);c.clip();
@@ -110,8 +112,8 @@ export function paintSurvivor(canvas,job){
       line("#633a30",1.3,[[29,-1],[11,height,-11,height,-28,2]]);
       line("#673322aa",1.6,[[-24,-6],[-5,-height-11,14,-height-5,27,-5]]);
       line("#ffd0ab77",1.5,[[-16,9],[2,14,21,6]]);
-      if(blind||guard)for(let j=0;j<3;j++)line("#3c201d76",1.1,[[28,4+j*3],[41,6+j*5,48,11+j*6]]);
-      const arch=guard?6:11;
+      if(blind)for(let j=0;j<3;j++)line("#3c201d76",1.1,[[28,4+j*3],[41,6+j*5,48,11+j*6]]);
+      const arch=11;
       draw(blind?"#695449":"#311e19",[[-36,-21],[-19,-25-arch,12,-24-arch,24,-28],[39,-23],[10,-25,-9,-22,-35,-14]]);
       for(let i=0;i<30;i++){
         const x=i*2.2-34;
@@ -119,7 +121,7 @@ export function paintSurvivor(canvas,job){
       }
       c.restore();
     }
-    const lipW=guard?49:44;
+    const lipW=44;
     c.save();c.translate(0,mouth);c.scale(lipW/44,.91);
     draw("#733626",[[-44,-1],[-26,-4,-17,-12,-6,-7],[0,-4,7,-8],[20,-11,27,-4,44,-1],[0,6,-44,-1]]);
     draw("#ab6151",[[-44,-1],[-24,17,22,17,44,-1],[0,3,-44,-1]]);
@@ -142,7 +144,8 @@ export function paintSurvivor(canvas,job){
 
   // Combed hair, cap and lamp band.
   area(438,207,425,223,hair);
-  for(let i=0;i<760;i++){
+  if(guard)croppedHair({line,rand,fade});
+  else for(let i=0;i<760;i++){
     const x=rand()*440+430;
     if(medic){
       line(i%3?"#dda77724":"#130b0d6a",.45+rand()*1.7,[[x,204],[x+7,262,x-10,318,x+3,432]]);
@@ -278,24 +281,27 @@ export function paintSurvivor(canvas,job){
       }
     }else{
       for(const s of sides){
-        const stripes=[[s*73,166],[s*61,279],[s*55,386]];
-        line("#4f5832",19,stripes);line("#c2cc64",16,stripes);line("#d2d5b3",8,stripes);
+        const stripes=[[s*76,167],[s*61,264],[s*56,341],[s*53,380]];
+        line("#394029",17,stripes);line("#acbf4e",15,stripes);line("#b4b89b",8,stripes);
+        line("#e3e6b155",5,stripes);
       }
       if(back){
-        fill("#c0ca65",-115,203,230,20);fill("#cdceb1",-115,208,230,10);
+        fill("#43472f",-114,199,228,22);
+        fill("#afbd54",-114,201,228,18);fill("#c1c4aa",-114,205,228,10);
+        line("#3c4450",1.2,[[-103,226],[0,222,103,226]]);
       }else{
-        draw("#202331",[[-33,149],[33,149],[0,209]]);
-        line("#374053",2,[[0,209],[0,380]]);
+        fade(0,187,64,33,"#140d12a4");
         for(const s of sides){
-          const x=s*55-27;
-          fill("#415062",x,244,54,61);fill("#596777",x+1,245,52,58);fill("#687484",x,244,54,17);
-          oval("#694c35",s*56,257,4,4);
-          fill("#1d2637",x,217,54,19);
+          line("#354050",1.4,[[s*7,212],[s*7,381]]);
+          const x=s*53-29;
+          fill("#435163",x,241,58,65);fill("#556373",x+1,242,56,62);
+          line("#33404e",1.4,[[x+2,298],[x+6,303],[x+52,303],[x+56,298]]);
+          for(const dx of [22,35])fill("#374355",x+dx,244,1,58);
+          draw("#303849",[[x,243],[x+58,243],[x+58,263],[x+28,268],[x,263]]);
+          draw("#657486",[[x,242],[x+58,242],[x+58,261],[x+28,265],[x,261]]);
+          line("#9b9c9c",.58,[[x+1,259],[x+28,263],[x+57,259]]);
         }
-        text("SECURITY",55,229,8,gold);text("03 · 33",-55,229,7,cream);
-        fill("#d8d9d6",20,247,29,45);fill("#a5bbcd",23,253,23,25);
-        oval("#a27050",34,263,5,7);oval("#291c16",34,259,6,3);
-        fill("#3b495e",27,270,15,7);text("ID 0333",34,286,4,ink);
+        for(const y of [313,336,361,375])fade(0,y,92,6,"#1d1e2c5d");
       }
     }
     c.restore();
@@ -368,10 +374,12 @@ export function paintSurvivor(canvas,job){
       c.restore();
     }
     if(guard){
-      c.save();c.scale(.028,1);
-      draw("#202b41",[[-12,219],[12,219],[10,241],[0,248],[-10,241]]);
-      line(gold,1,[[-12,219],[12,219],[10,241],[0,248],[-10,241],[-12,219]]);
-      oval(gold,0,233,5,6);c.restore();
+      for(const y of [253,276,288]){
+        c.save();c.transform(1,y%2?8:-6,0,1,0,y);
+        fade(0,0,1.25,6,"#19202e72");fade(0,4,1.2,4,"#dadad339");c.restore();
+      }
+      fill("#3d4756",-1.3,289,2.6,3);fill("#748495",-1.3,292,2.6,2);
+      fill("#475468",-1.3,314,2.6,1.4);
     }
     fade(0,cuff+1,1.7,14,"#32160c94");
     fade(-.39,p.wrist-34,.31,52,"#ffdbad52");
@@ -384,23 +392,22 @@ export function paintSurvivor(canvas,job){
     }else{
       fill("#06091442",-.92,p.hip,.025,400);
       fill("#d4c4a324",-.88,p.hip,.009,400);
-      if(guard||runner){
-        const y=runner?449:474;
+      if(runner){
+        const y=449;
         fill("#ffffff0d",-.69,y,1.38,58);
         fill("#0809169a",-.79,y-.6,1.58,16);
         fill("#393948",-.79,y,1.58,12);
         fill("#ffffff25",-.79,y+10,1.58,1);
       }
       if(guard){
-        fill("#1a1818",-1.2,646,2.4,110);
-        fill("#363333",-1.2,652,2.4,9);
-        if(!rear){
-          c.save();c.scale(.03,1);
-          for(let y=663;y<714;y+=9)for(const s of sides){
-            line("#514837",2,[[s*13,y],[-s*13,y+8]]);oval("#8a7a65",s*13,y,1.8,2);
-          }
-          c.restore();
+        for(const y of [548,573,617,631,644]){
+          c.save();c.transform(1,8*Math.sin(y),0,1,0,y);
+          fade(0,0,1.45,5,"#080815ab");fade(0,5,1.1,4,"#dfcbb628");c.restore();
         }
+        fill("#12121c", -1.1,547,2.2,1.7);
+        fill("#3a3533", -1.1,549,2.2,.7);
+        fill("#242022",-1.2,645,2.4,110);
+        for(const y of [650,655,696,703])fill("#443932",-1.2,y,2.4,.74);
       }else if(runner){
         fill("#151722",-1.2,647,2.4,23);
         fill(skin,-1.2,666,2.4,59);
@@ -419,7 +426,9 @@ export function paintSurvivor(canvas,job){
   const leather=medic?"#bcaa96":blind?"#4b3025":runner?"#46382d":"#201f20";
   area(440,1234,420,300,leather);
   fade(637,1360,187,184,"#f8ddb629");
-  if(medic){
+  if(guard){
+    guardPatches({c,fill,oval,draw,line,text,use});
+  }else if(medic){
     // Canvas wear, double border and placket shadow. Only the large
     // dressing case carries the embroidered cross on its flap.
     fade(622,1472,227,91,"#49322460");
@@ -452,7 +461,7 @@ export function paintSurvivor(canvas,job){
       c.strokeRect(501+i*7,1274+i*6,298-i*14,210-i*12);
     }
     c.setLineDash([]);
-    if(guard)for(let i=0;i<6;i++)fill("#0b0a0a",563,1312+10*i,173,5);
+
     for(const x of [650]){
       fill("#251a15",x-14,1362,28,99);fill("#8d704c",x-15,1398,30,22);
       fill("#43302a",x-9,1402,18,14);
@@ -465,7 +474,7 @@ export function paintSurvivor(canvas,job){
   c.globalAlpha=.095;
   for(let j=0;j<5400;j++)oval(j%2?"#ead1ad":"#271d1c",rand()*1536,432+rand()*1060,rand()*2.8,rand()*1.3);
   c.restore();
-  if(blind||medic)weathering(c,canvas.width,rand,medic);
+  if(guard||blind||medic)weathering(c,canvas.width,rand,medic||guard);
   fill("#ffffff",1480,1485,56,51);
   return canvas;
 }
