@@ -1,6 +1,7 @@
 // The host is the only writer of team state. Incoming packets are intentions,
 // never assertions of position, inventory ownership, battery charge or identity.
-import { distance, locationLabel, sight } from "./floor.js";
+import { archiveRecords, archiveWatching } from "./archive.js";
+import { desk, distance, locationLabel, sight } from "./floor.js";
 import { full, usableLight, itemTypes } from "./inventory.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
@@ -38,7 +39,7 @@ function clean(game,team) {
   if(Object.keys(team.orders??{}).length)team.orders={};
   if(Object.keys(team.waiting??{}).length)team.waiting={};
   for (const [id,ping] of Object.entries(team.pings))
-    if (!eligible(game,+id) || ping.expires<=team.time) delete team.pings[id];
+    if (!eligible(game,+id) || ping.expires<=team.time || (ping.kind==="archive"&&(game.stage!=="bells"||ping.clip<game.rung))) delete team.pings[id];
   for (const [id] of Object.entries(team.lastPing))
     if (!eligible(game,+id)) delete team.lastPing[id];
   for (const [id,offer] of Object.entries(team.offers))
@@ -75,14 +76,25 @@ export function teamFor(game,slot) {
   return { ...team, offers:Object.fromEntries(Object.entries(team.offers).filter(([,offer])=>offer.from===id||offer.to===id)),lastPing:{} };
 }
 
+// The shared archive has only completed clips. Accept an index, never a
+// claimed room number/coordinate, and limit sharing to the live bell task.
+export function archiveShareChoices(game,sender){
+  const owner=slotId(sender),p=game?.players[owner];
+  if(!game||game.result||game.stage!=="bells"||!eligible(game,owner)||p.hidden||
+    (p.camera!=null&&!archiveWatching(p))||!Object.keys(game.players).some(id=>+id!==owner&&eligible(game,+id)))return [];
+  return archiveRecords(game).filter(c=>c.index>=game.rung&&c.index<3);
+}
+export function pingText(p){
+  return p?.kind==="archive"?"กริ่ง "+(p.clip+1)+" · "+p.roomNumber:CALLOUTS[p?.kind];
+}
 // A short sender-specific label; map markers have their own longer lifetime.
 // Host rendering must also apply this eligibility, not just guest projection.
 export function activeCallout(game,viewer,sender){
  const id=slotId(viewer),from=slotId(sender);
  if(!game||!eligible(game,id)||!eligible(game,from)||game.result)return null;
  const p=game.team?.pings?.[from];
- return p&&p.owner===from&&pingKinds.has(p.kind)&&game.team.time<(p.sentAt??p.expires-(p.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping))+CALLOUT_SECONDS
-   ? {kind:p.kind,text:CALLOUTS[p.kind],owner:from}:null;
+ return p&&p.owner===from&&(pingKinds.has(p.kind)||p.kind==="archive")&&game.team.time<(p.sentAt??p.expires-(p.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping))+CALLOUT_SECONDS
+   ? {kind:p.kind,text:pingText(p),owner:from}:null;
 }
 function ping(game,team,owner,msg) {
   if (!pingKinds.has(msg.kind)) return bad("invalid-ping");
@@ -94,6 +106,18 @@ function ping(game,team,owner,msg) {
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
       p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5) return bad("invalid-point");
   const marker={owner,kind:msg.kind,...p,room:locationLabel(p),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
+  team.pings[owner]=marker;team.lastPing[owner]=team.time;
+  return ok({ping:marker});
+}
+function archivePing(game,team,owner,msg){
+  if(!Number.isInteger(msg.clip)||msg.clip<0||msg.clip>2)return bad("archive-unseen");
+  const record=archiveShareChoices(game,owner).find(c=>c.index===msg.clip);
+  if(!record)return bad("archive-unseen");
+  if(team.lastPing[owner]!=null&&team.time-team.lastPing[owner]<TEAM_RULES.pingCooldown)return bad("cooldown");
+  const r=desk(record.room);
+  // Map pin is in the known room, not the viewer's location or arbitrary coordinates.
+  const marker={owner,kind:"archive",clip:record.index,roomNumber:record.room,room:"ห้อง "+record.room,
+    x:r.wing+r.side*4.5,z:r.z,floor:3,sentAt:team.time,expires:team.time+TEAM_RULES.ping};
   team.pings[owner]=marker;team.lastPing[owner]=team.time;
   return ok({ping:marker});
 }
@@ -141,6 +165,7 @@ export function applyTeamMessage(game,sender,msg) {
   switch (msg.type) {
     case "order": return bad("autonomous");
     case "ping": return ping(game,team,owner,msg);
+    case "archivePing": return archivePing(game,team,owner,msg);
     case "offer": return offer(game,team,owner,msg);
     case "requestItem": {
       const from=slotId(msg.from);
