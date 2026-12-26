@@ -1,3 +1,4 @@
+import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue } from "./rescue.js";
 import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
@@ -31,7 +32,7 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false, botMode = "free", rescuePilot = false } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -57,6 +58,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);
+    if(archiveMode===true){game.archiveMode=true;game.archiveSeen=[false,false,false];}
     // Limited physical supplies at the two sides of the building, shared
     // between the whole team. They use ordinary pickup/drop semantics.
     for(const [x,z,floor,battery] of [[.8,-10.2,3,90],[13.4,-12.2,2,120]]){
@@ -149,7 +151,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
-  clearRescue(game,target);
+  clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
   if(target.lightEpoch!=null)target.lightEpoch=lightEpoch(target)+1;
@@ -266,7 +268,7 @@ export function step(game, inputs, dt) {
     tickPower(player, dt);
     const input = player.bot ? survivorInput(game,slot,player,dt,RULES) : inputs[slot];
     const previousCamera=player.camera, previousHidden=player.hidden;
-    if (updateCamera(game, player, input) || updateHiding(player, input, dt) || !input) {
+    if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
       if(previousCamera!=null&&player.camera==null)animate(player,"stopCamera");
       if(previousHidden&&!player.hidden)animate(player,"leave");
       continue;

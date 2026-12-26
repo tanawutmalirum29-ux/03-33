@@ -79,7 +79,8 @@ export function storyEvents(game, prev) {
 
   for (const stage of passed) {
     if (stage === "fax") lines.push(...proofLines);
-    lines.push(...beats[stage]);
+    if(stage==="bells"&&game.archiveMode)lines.push(tell("ไฟกลับมา ห้องกล้อง 210 เปิดแล้ว · ดูภาพคืนเกิดเหตุเพื่อหาลำดับกริ่ง"),say("เมย์","ในจอเก่านั้น แม่ย้อนขึ้นไปปลุกทุกห้อง… ดูให้ครบสามช่วงนะ"));
+    else lines.push(...beats[stage]);
   }
   if (!passed.includes("fax")) lines.push(...proofLines);
   if (game.water.some(Boolean) && !prev.water && game.stage === "water")

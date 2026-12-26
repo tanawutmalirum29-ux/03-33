@@ -1,3 +1,4 @@
+import { archiveRecords } from "./archive.js";
 import { clueText } from "./investigation.js";
 import { CONTROL_ROOM, feeds } from "./cameras.js";
 import { itemTypes } from "./inventory.js";
@@ -104,7 +105,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   const drops = ghost ? [] : game.drops.filter((d) => d.floor === p.floor);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
   const searched=ghost?[]:searchedLocations(game);
-  const version = [JSON.stringify(searched),ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), game.fuses.map((f) => f.taken).join(),
+  const version = [JSON.stringify(searched),ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), JSON.stringify(archiveRecords(game)), game.fuses.map((f) => f.taken).join(),
     ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
@@ -139,9 +140,11 @@ export function updateJournal(game, me, yaw, opened = false) {
   $("noteTotal").textContent = noteCount(game) + " / " + notes.length;
   $("records").replaceChildren();
   const index = stages.indexOf(game.stage);
-  entry(...chapters[index]);
+  if(game.archiveMode&&game.stage==="bells"&&!ghost)entry(chapters[index][0],"ห้องกล้อง 210 มีภาพเก่าของแม่บ้าน ดูภาพย้อนหลังครบสามช่วง แล้วกดกริ่งตามลำดับที่บันทึกไว้");
+  else entry(...chapters[index]);
   if(!ghost&&searched.length)entry("ทีมค้นแล้ว (เฉพาะช่วงภารกิจนี้)",searched.map(s=>"ห้อง "+s.room+" "+({drawers:"ลิ้นชักบน",lowerDrawers:"ลิ้นชักล่าง",cupboards:"ตู้",files:"แฟ้ม "+(s.index+1)})[s.type]).join(" · ")+" · ตรวจซ้ำได้เมื่อภารกิจเปลี่ยน");
   if(!ghost)for(const ping of pings)entry(({danger:"ผู้ล่าอยู่ตรงนี้",item:"พบของตรงนี้",rally:"รวมตรงนี้"})[ping.kind]+" · "+(game.players[ping.owner]?.name||"เพื่อน"),"ชั้น "+ping.floor+" · "+ping.room);
+  if(!ghost&&archiveRecords(game).length)entry("ภาพย้อนหลัง 03:33",archiveRecords(game).map(c=>"ช่วง "+(c.index+1)+" · ห้อง "+c.room).join(" → "));
   if(!ghost)for(const clue of (game.investigation?.records||[]).slice().reverse())entry(clue.title+" · ห้อง "+clue.room,clueText(game,clue));
   game.found.forEach((found, i) => {
     if (found) entry("หลักฐาน · ห้อง " + game.evidenceRooms[i], discoveries[i].text);

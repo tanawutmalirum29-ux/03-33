@@ -1,3 +1,4 @@
+import { archiveRequired } from "./archive.js";
 import { pendingClue } from "./investigation.js";
 import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import * as T from "three";
@@ -299,7 +300,7 @@ export function buildProps(scene, build, glow, sign, floor) {
       tapeBox.position.z = desk(312).z + .016 * rattle * Math.sin(t*59);
       const rolling = shot?.action === "rewind" ? Math.max(0, shot.elapsed-5.4) : lowerStory(game) ? t : 0;
       for (const reel of spools) reel.rotation.z = rolling*3.2;
-      orderCard.visible = stage !== "search" && !(stage==="bells"&&pendingClue(game));
+      orderCard.visible = stage !== "search" && !(stage==="bells"&&(pendingClue(game)||archiveRequired(game)));
       if (orderCard.visible && !combination?.every((n,i) => game.order[i] === n)) {
         combination = [...game.order];
         const map = label.uniforms.image.value;

@@ -1,3 +1,4 @@
+import { ARCHIVE_CHANNEL, ARCHIVE_DURATION, archiveAvailable, archiveWatching, enterArchive, leaveArchive, tickArchive } from "./archive.js";
 import { CCTV_ROOM, cctvUnlocked } from "./power.js";
 import { desk, distance, sight } from "./floor.js";
 import { REACH } from "./reach.js";
@@ -15,18 +16,25 @@ export const feeds = [3, 2].flatMap((floor) => [
   floor, name, x, z, y: 2.56, yaw: Math.atan2(x - tx, z - tz), pitch: -0.21,
 })));
 
-export const watching = (p) => Number.isInteger(p?.camera) && !!feeds[p.camera];
-export const atTerminal = (game, p) => !!p?.job && !p.eliminated && !p.hidden && cctvUnlocked(game) &&
+export const watching = (p) => Number.isInteger(p?.camera) && (!!feeds[p.camera]||archiveWatching(p));
+export const atTerminal = (game, p) => !!p?.job && !p.eliminated && !p.downed && !p.hidden && cctvUnlocked(game) &&
   distance(p, terminal) < REACH.storage && sight(p, terminal);
 
 // Monitoring takes place in real time. The host keeps the viewer at the
 // console and ignores movement, gaze, drops and skills until they leave.
-export function updateCamera(game, p, input) {
+export function updateCamera(game, p, input, dt=0) {
   if (p.eliminated || !watching(p)) return false;
   p.light = false;
-  if (!atTerminal(game, p) || input?.use) p.camera = null;
-  else if (input?.channel === -1 || input?.channel === 1)
-    p.camera = (p.camera + input.channel + feeds.length) % feeds.length;
+  if (!atTerminal(game, p) || input?.use) leaveArchive(p);
+  else if(archiveWatching(p)){
+    if(!archiveAvailable(game)||input?.channel===2)leaveArchive(p,true);
+    else if(input?.channel===3&&p.archiveTime<ARCHIVE_DURATION)p.archivePaused=!p.archivePaused;
+    else if(input?.channel===4){p.archiveTime=0;p.archivePaused=false;}
+    if(archiveWatching(p))tickArchive(game,p,dt);
+  }else if(input?.channel===2){
+    enterArchive(game,p);
+  }else if(input?.channel===-1||input?.channel===1)
+    p.camera=(p.camera+input.channel+feeds.length)%feeds.length;
   if (input) input.use = input.ward = input.drop = input.channel = input.skill = false;
   return true;
 }

@@ -1839,3 +1839,18 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #hud.spectating #cameraMode{display:none!important}
 @media(max-width:600px) and (max-height:600px){#cameraMode{height:38px;width:36px;min-width:36px}#cameraMode svg{width:21px;height:21px}}
 @media(max-width:500px) and (orientation:portrait){html:not(.turned) #hud .hudTools{top:calc(var(--top) + 56px)}}
+
+/* Historical footage uses the single monitor; controls never resize canvas. */
+#archiveCaption { position:absolute; bottom:calc(var(--bottom) + 62px); left:50%; transform:translateX(-50%);
+ max-width:92%; width:max-content; padding:7px 13px; font-weight:700; text-align:center;
+ background:#041614e8; border:1px solid #b8dfce77; color:#eff9e9; pointer-events:none; }
+#archiveFeed[aria-pressed="true"], #archiveMode[aria-pressed="true"], #soloArchive[aria-pressed="true"] {border-color:#80c9b4;color:#d9fff3;}
+#archiveCaption[hidden], #monitor button[hidden] {display:none!important}
+#feedCount {min-width:5.4em;text-align:center}
+@media(max-width:850px),(max-height:560px){
+ #archiveCaption{bottom:calc(var(--bottom) + 55px);font-size:13px;padding:5px 9px;}
+ #monitor .feedControls{gap:4px;max-width:calc(100% - 2 * var(--gutter));}
+ #monitor .feedControls button{padding:4px 8px;font-size:12px;}
+ #feedCount{font-size:13px;min-width:4.5em}
+ #archiveMode,#soloArchive{padding:4px 7px;font-size:12px;white-space:nowrap}
+}

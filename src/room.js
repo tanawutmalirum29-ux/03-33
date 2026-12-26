@@ -18,7 +18,7 @@ const humanCount = room => room.slots.length - Number(room.ghostSlot !== null);
 export const canAddBot = room => humanCount(room) < MAX_HUMANS && room.slots.length < MAX_PLAYERS;
 
 export function createRoom(difficulty = "normal", name = "") {
-  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, rescuePilot:false, botMode: "free", botModePreference: "free", difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden" };
+  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, rescuePilot:false, archiveMode:false, botMode: "free", botModePreference: "free", difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden" };
 }
 
 function clearSeat(room, slot) {

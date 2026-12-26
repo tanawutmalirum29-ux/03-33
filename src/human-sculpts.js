@@ -197,6 +197,7 @@ function hairSculpt(b,p,job,s,zAt){
   } else if(long){
     // Neat low tucked bun with side-swept fringe + nurse cap profile.
     b.part(new T.SphereGeometry(1,14,10).scale(.052,.048,.044),0,.120,-.122,hair,0,0,-.1);
+    if(!p.archiveMother){
     sculpt(b,[[.243,.071,.049,-.010],[.255,.078,.048,-.008],[.283,.069,.045,-.012],[.294,.048,.030,-.014]],0xe9e6db,{steps:18,
       deform:([x,y,z],a)=>[x,y+.007*Math.cos(a)+.004*Math.sin(a),z],
       shade:()=>.98});
@@ -204,6 +205,7 @@ function hairSculpt(b,p,job,s,zAt){
     b.box(0,.272,.063,.123,.040,.022,0xece7dd,0,0,-.14);
     b.box(0,.274,.077,.040,.010,.004,0xb32e32);
     b.box(0,.274,.078,.010,.031,.004,0xb32e32);
+    }
   } else {
     // Low-crowned cap (blind) or structured peaked service cap (guard).
     const color=thin?0x514939:0x222c43;

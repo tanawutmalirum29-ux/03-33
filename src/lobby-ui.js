@@ -27,6 +27,7 @@ export function renderRoom(room, me, locked, portraits) {
   const rescue=$("rescuePilot");
   rescue.hidden=humans.length<2;rescue.disabled=!host||locked;
   rescue.setAttribute("aria-pressed",String(room.rescuePilot===true));
+  const archive=$("archiveMode");archive.disabled=!host||locked;archive.setAttribute("aria-pressed",String(room.archiveMode===true));archive.textContent="เรื่อง: "+(room.archiveMode?"กล้อง":"เดิม");
   rescue.textContent="ช่วยล้ม: "+(room.rescuePilot?"เปิด":"ปิด");
   rescue.setAttribute("aria-label","ทดลองช่วยเพื่อนล้ม "+(room.rescuePilot?"เปิด":"ปิด"));
   rescue.title="ทดลอง: ล้ม "+RESCUE_RULES.down+" วิ ช่วย "+RESCUE_RULES.help+" วิ ผีตั้งหลัก "+RESCUE_RULES.recovery+" วิ";
