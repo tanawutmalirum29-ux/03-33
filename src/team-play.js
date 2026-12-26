@@ -1,11 +1,12 @@
 // The host is the only writer of team state. Incoming packets are intentions,
 // never assertions of position, inventory ownership, battery charge or identity.
+import { insideHospital } from "./hospital-plan.js";
 import { archiveRecords, archiveWatching } from "./archive.js";
 import { desk, distance, locationLabel, sight } from "./floor.js";
 import { full, usableLight, itemTypes } from "./inventory.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
-const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-4]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 4 ? +v : null;
+const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-7]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 7 ? +v : null;
 const live = p => !!p && !p.eliminated && !p.downed && !p.obscured;
 const real = p => live(p) && !p.bot;
 const eligible = (game, slot) => slot !== null && game.ghost.slot !== slot && real(game.players[slot]);
@@ -103,8 +104,9 @@ function ping(game,team,owner,msg) {
   const p={x:msg.x??player.x,z:msg.z??player.z,floor:msg.floor??player.floor};
   // Map coordinates are not movement authority. Clamp accepted positions to
   // the actual building; room interiors may legitimately contain furniture.
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
-      p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5) return bad("invalid-point");
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || (game.hospital ?
+      !insideHospital(p) : ![2,3].includes(p.floor) ||
+      p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5)) return bad("invalid-point");
   const marker={owner,kind:msg.kind,...p,room:locationLabel(p),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
   team.pings[owner]=marker;team.lastPing[owner]=team.time;
   return ok({ping:marker});

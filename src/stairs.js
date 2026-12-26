@@ -1,3 +1,4 @@
+import { isHospitalFloor } from "./hospital-plan.js";
 // Metres. Both floors share X/Z. The two flights meet at the same elevation
 // across a U-shaped landing, so changing the logical floor cannot jump the eye.
 export const RISE = 3.8, START = 0.32, RUN = 3.32, TURN = 4.58, END = 5.6;
@@ -10,7 +11,7 @@ export const lane = (s, p) => (p.x - s.x) * s.dir;
 export const point = (s, side, d) => ({ x: s.x + s.dir * side, z: s.z + s.dir * d });
 export const sideOf = (floor) => floor === 2 ? 0.91 : -0.91;
 export const foot = (s, floor) => point(s, sideOf(floor), -0.85);
-export const onStair = (p) => p && stairs.find((s) => Math.abs(lane(s,p)) < 1.81 && depth(s,p) >= 0 && depth(s,p) <= END);
+export const onStair = (p) => p && !isHospitalFloor(p.floor) && stairs.find((s) => Math.abs(lane(s,p)) < 1.81 && depth(s,p) >= 0 && depth(s,p) <= END);
 export function height(p) {
   const floor = p.floor === 2 ? -RISE : 0;
   const s = onStair(p);
@@ -35,7 +36,7 @@ export function stairClear(x, z, floor, powered) {
 // Stairs are ordinary walkable space. Only the closed fire gate needs a prompt.
 export function stairHint(game, p) {
   const fire = stairs[1];
-  return game.stage === "search" && Math.abs(lane(fire, p)) < 1.8 && depth(fire, p) > -2.4
+  return !game.hospital && game.stage === "search" && Math.abs(lane(fire, p)) < 1.8 && depth(fire, p) > -2.4
     ? "บันไดหนีไฟล็อกอยู่ · คืนไฟที่ชั้น 3" : "";
 }
 export function stairLabel(p) {

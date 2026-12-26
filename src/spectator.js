@@ -25,7 +25,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 // simply testing its endpoint, prevents crossing a thin wall or shutter.
 export function spectatorClear(game, at, floor) {
   const s=onStair(at);
-  if(!s){
+  if(!s&&!game.hospital){
     if(at.z<north-1.74 || at.z>south+1.74) return false;
     const crossing=at.z<north+2.0 || at.z>south-2.0;
     if(at.x<(crossing?-1.68:-6.87)||at.x>(crossing?15.88:21.07)) return false;

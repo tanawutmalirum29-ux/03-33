@@ -1,4 +1,4 @@
-import { MAX_PLAYERS } from "../src/room.js";
+import { capacity } from "../src/room.js";
 import { LOBBY_GRACE_MS, validLobbyToken } from "../src/lobby-session.js";
 import { DurableObject } from "cloudflare:workers";
 import { inviteResponse } from "./invite-preview.js";
@@ -71,14 +71,15 @@ export class Room extends DurableObject {
       const members=await this.prune(await this.read());
       const match=token&&Object.entries(members).find(([id,p])=>p.token===token&&(id==="host")===hosting);
       const reject=raw&&!token?"invalid":resume&&!match?"expired":hosting&&members.host&&!match?"taken":
-        !hosting&&!members.host?"missing":!match&&Object.keys(members).length>=MAX_PLAYERS?"full":null;
+        !hosting&&!members.host?"missing":!match&&Object.keys(members).length>=capacity(members.host||{})?"full":null;
       if(reject){socket.accept();safeClose(socket,4000,reject);return;}
       const id=match?match[0]:hosting?"host":crypto.randomUUID();
       // Accept replacement first: the old close must not invalidate the
       // resumed identity even if it is delivered after the new handshake.
       const old=this.sockets(id);
       const generation=crypto.randomUUID();
-      members[id]={token,expires:0,generation};
+      const hospital=hosting&&(match?members.host.map==="hospital":params.get("map")==="hospital");
+      members[id]={token,expires:0,generation,...(hospital?{map:"hospital"}:{})};
       await this.persist(members);
       this.ctx.acceptWebSocket(socket,[id]);
       socket.serializeAttachment({generation});

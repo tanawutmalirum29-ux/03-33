@@ -135,7 +135,7 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform sampler2D image;
-      uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
+      uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform float playerView; uniform vec3 playerEye, playerLook;
@@ -201,6 +201,24 @@ export function surface(map, mode, uniforms) {
         float ao = smoothstep(0.,.43,pos.y)*(1.-smoothstep(3.03,3.35,pos.y));
         if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13+crossing);
         lit *= .56+.44*ao;
+        if(hospital>.5){
+          // Hospital ceiling strips, amber emergency circuit and moonlight.
+          vec2 q = vec2(mod(pos.x+2.5,5.)-2.5,pos.z);
+          vec2 room = vec2(mod(abs(pos.x)-1.,10.)-5.,abs(pos.z)-8.5);
+          if(length(q)>length(room))q=room;
+          if(pos.z>16.)q=vec2(abs(pos.x)-2.7,pos.z-20.);
+          vec3 ray=vec3(-q.x,3.2-pos.y,-q.y);
+          float fade=fall(ray*vec3(.49,.41,.59))*(.56+.78*max(0.,dot(normalize(ray),norm)));
+          float fl=.91+.06*sin(time*6.)+.03*sin(time*37.);
+          float supply=(.56+restored*.25)*fl;
+          vec3 overhead=mix(vec3(.42,.93,.93),vec3(1.,.58,.26),step(hospital,1.1));
+          lit=vec3(.16,.231,.257)+overhead*fade*supply;
+          lit+=vec3(.74,.075,.016)*fall(vec3(q.x*.74,(pos.y-2.5)*.8,pos.z))*.64;
+          if(hospital>3.5)lit=vec3(.235,.36,.48)*(.88+.32*norm.y)+vec3(.59,.69,.91)*storm+
+            vec3(.99,.21,.053)*fall(vec3(length(pos.xz-vec2(0.,17.))-5.5,pos.y,0.));
+          lit*=.76+.24*smoothstep(.05,.57,pos.y)+.15*max(norm.y,0.);
+          hall=0.;
+        }
         // Only ambient fixture light dips. Torch still reveals the real scene.
         lit *= 1.-.64*haunted;
         float cone = length(eye.xy/ max(-eye.z,.01));
@@ -230,7 +248,8 @@ export function surface(map, mode, uniforms) {
           float rough = (tex.r-.37)*.38;
           float smear = fall(vec3((bulb.x+rough)*3.1,0.,dz*.53));
           float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
-          result = result*.70 + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
+          if(hospital>.5)result+=vec3(.058,.104,.112)*fall(vec3(mod(pos.x+2.5,5.)*3.-7.5,0.,pos.z*.6));
+          else result = result*.70 + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
         }
         if(mode == 4.) result = tex*glowGain*(1.-.88*haunted);
         if(mode == 5.) {

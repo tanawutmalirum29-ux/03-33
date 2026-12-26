@@ -13,7 +13,7 @@ export function lobbyToken(random=globalThis.crypto){
 export function sanitizePeerSeats(seats){
  const slots=new Set(),result=[];
  for(const row of Array.isArray(seats)?seats:[]){
-  if(!validPeerId(row?.id)||!Number.isInteger(row.slot)||row.slot<1||row.slot>4||slots.has(row.slot)||result.some(p=>p.id===row.id))continue;
+  if(!validPeerId(row?.id)||!Number.isInteger(row.slot)||row.slot<1||row.slot>7||slots.has(row.slot)||result.some(p=>p.id===row.id))continue;
   slots.add(row.slot);result.push({id:row.id,slot:row.slot});
  }
  return result;
@@ -24,7 +24,7 @@ export function loadLobbySession(store,now=Date.now()){
   if(!saved||!validRoomCode(saved.code)||!validLobbyToken(saved.token)||typeof saved.host!=="boolean"||
     !Number.isFinite(saved.savedAt)||now-saved.savedAt>LOBBY_GRACE_MS||saved.savedAt>now+60_000)return null;
   const room=saved.room&&typeof saved.room==="object"&&Array.isArray(saved.room.slots)&&Array.isArray(saved.room.humanSeats)?saved.room:null;
-  return {...saved,room,peers:sanitizePeerSeats(saved.peers),slot:saved.host?0:(Number.isInteger(saved.slot)&&saved.slot>=1&&saved.slot<=4?saved.slot:null)};
+  return {...saved,room,peers:sanitizePeerSeats(saved.peers),slot:saved.host?0:(Number.isInteger(saved.slot)&&saved.slot>=1&&saved.slot<=7?saved.slot:null)};
  }catch{return null;}
 }
 export function saveLobbySession(store,session,now=Date.now()){

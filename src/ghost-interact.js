@@ -1,3 +1,4 @@
+import { hospitalTravel,startTravel } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 // Interaction target selection never depends on whether a wardrobe is occupied.
 import { roomDoorAction, roomDoorSpec, nearDoor, forceRoomDoor, useRoomDoor, doorClosed } from "./room-door.js";
@@ -20,6 +21,7 @@ export function wardrobeTarget(game,g,number=null){
 }
 export function ghostInteraction(game,g){
  if(!available(g))return null;
+ if(game.hospital)return hospitalTravel(game,g);
  if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นตู้"};
  if(g.doorPush)return {kind:"busy",text:"กำลังพังประตู"};
  const view={...g,yaw:g.yaw-Math.PI};const light=roomLightAction(game,view);if(light)return light;
@@ -32,8 +34,9 @@ export function ghostInteraction(game,g){
  if(g.wardrobeCooldown>0)return {kind:"locked",text:"รอค้นตู้ "+Math.ceil(g.wardrobeCooldown)+" วิ"};
  return {kind:"ghostWardrobe",number:target.number,text:"ค้นตู้ "+target.number};
 }
-export function beginGhostInteraction(game,g){
+export function beginGhostInteraction(game,g,request=true){
  const action=ghostInteraction(game,g);
+ if(action?.port)return startTravel(game,g,request);
  if(action?.kind==="roomLight")return toggleRoomLight(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="roomDoor")return useRoomDoor(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="doorForce"){

@@ -1,3 +1,4 @@
+import { caseJournal,hospitalRadar } from "./hospital-journal.js";
 import { listenPulse } from "./listen-perk.js";
 import { bondTarget } from "./survivor-perks.js";
 import { archiveRecords, archiveEvidenceComplete } from "./archive.js";
@@ -80,6 +81,8 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
 
   const ghost = game.ghost.slot === me;
   const p = ghost ? game.ghost : game.players[me];
+  if(game.hospital){drawn=previous=null;return caseJournal(game,p,yaw,opened,svg,entry);}
+  $("journalName").textContent="บันทึกของเมย์ ";
   if (p.floor !== drawn) {
     drawn = p.floor;
     drawPlan(drawn);
@@ -189,6 +192,7 @@ export function radar(game, p, yaw) {
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
+  if(game.hospital)return hospitalRadar(c,game,p,yaw,ghost);
   const target = signal;
   for (const floor of [3,2]) {
     c.save();

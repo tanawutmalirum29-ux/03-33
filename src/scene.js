@@ -1,3 +1,5 @@
+import { hospitalLevel,travelShot } from "./hospital-scene.js";
+import { ROOF,B } from "./hospital-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -35,7 +37,7 @@ import { drawSignText } from "./sign-text.js";
 import { createViewportSync } from "./viewport.js";
 
 const PI = Math.PI;
-const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d, 0xb893f9];
+const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d, 0xb893f9,0xdef69b,0xdb93d9,0x8ee6d0];
 
 // Batch all stationary shapes of a material into one draw call.
 function builder(group, materials) {
@@ -76,6 +78,7 @@ export function createScene(canvas) {
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
   const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  u.hospital={value:0};
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
@@ -170,11 +173,29 @@ export function createScene(canvas) {
   }
   mirror.part(new T.PlaneGeometry(mw,mh),mx-.024,my,mz,mirrorMaterial,0xffffff,-PI/2);
   mirror.finish();
-  const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
+  const dormExtras=new T.Group();scene.add(dormExtras);
+  const security = buildSecurity(dormExtras, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
-  const gates = buildStairwells(scene, build, sign, glow);
+  const hospitalFloors=new Map();
+  let transitScene;
+  const gates = buildStairwells(dormExtras, build, sign, glow);
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null) {
     const step = onStair(self), current = self?.floor || 3;
+    dormExtras.visible=!game?.hospital;
+    u.hospital.value=game?.hospital?current-B+1:0;
+    for(const level of hospitalFloors.values())level.group.visible=false;
+    if(game?.hospital){
+      for(const f of floors.values())f.level.visible=false;
+      if(!hospitalFloors.has(current)){
+        const level=hospitalLevel(current,build,sign,glow);
+        hospitalFloors.set(current,level);scene.add(level.group);
+      }
+      const level=hospitalFloors.get(current);
+      level.group.visible=true;
+      level.update(game,t,self);
+      drops(shot?null:game,self,t);
+      return;
+    }
     const turn = step && depth(step,self) > 3.4;
     for (const [id, f] of floors) {
       f.level.visible = id === current || !!turn;
@@ -214,6 +235,7 @@ export function createScene(canvas) {
   scene.add(camera);
   // Lazy role rigs: a slot owns at most one human model; all shaders are shared.
   // Keep the two narrative memory figures independent of playable models.
+  let partnerModel;
   const ghost = new T.Group();
   scene.add(ghost);
   const variants = new Map();
@@ -313,6 +335,7 @@ export function createScene(canvas) {
     if(archiveMother)archiveMother.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
+    if(partnerModel)partnerModel.visible=false;
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
@@ -344,6 +367,13 @@ export function createScene(canvas) {
     const spectating = !!game?.players[me]?.eliminated && !hunting;
     const watched = spectating ? game.players[view.spectateSlot] : null;
     const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
+    if(game?.hospital&&player?.transit){
+      transitScene??=travelShot(build,sign);
+      canvas.classList.remove("blind","surveillance");
+      transitScene.pose(camera,player,u);
+      renderer.render(transitScene.scene,camera);
+      return true;
+    }
     const blind = !spectating && player?.job === "blind";
     const recording=!spectating&&!hunting&&archiveWatching(player)?archiveFrame(game,player.archiveTime):null;
     if(recording){
@@ -398,7 +428,7 @@ export function createScene(canvas) {
       u.playerLook.value.set(lens3.direction.x,lens3.direction.y,lens3.direction.z);
     }
     vision.update(spectating ? null : self,echoes,third);
-    scene.background.setHex(hunting?0x080b0d:0x101d1e);
+    scene.background.setHex(hunting?0x080b0d:self?.floor===ROOF?0x182d43:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
@@ -488,6 +518,23 @@ export function createScene(canvas) {
       poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?.pitch??.37},dt,t);
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
+    }
+    const partner=game?.partner;
+    if(partner&&self&&partner.active&&!partner.transit&&!isCloaked(partner)&&together(self,partner)){
+      if(partnerModel?.name!==partner.type){
+        releaseModel(partnerModel);
+        partnerModel=makeGhostModel(materials,partner.type);partnerModel.name=partner.type;
+        scene.add(partnerModel);
+      }
+      if(hunting||spectating){
+        partnerModel.visible=!partner.delay||!!partner.rescueRecovery;
+        vision.appearance(partnerModel,hunting?vision.ghostColor:null);
+      }else vision.actor(partnerModel,game,self,partner,true,echoSlots.has(partner.slot));
+      if(partnerModel.visible){
+        partnerModel.position.set(partner.x,height(partner),partner.z);partnerModel.rotation.y=partner.yaw;
+        detailLevel(partnerModel,distance(self,partner));
+        poseGhost(partnerModel,{...partner,modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
+      }
     }
     if(game&&self&&!feed&&!spectating)attackGuideVisual.update(game,self,hunting,view.yaw+PI);
     if(hunting&&g?.perk==="listen"&&g.listenTime>0&&!spectating&&!feed){
@@ -597,6 +644,7 @@ export function createScene(canvas) {
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
+    if(partnerModel)partnerModel.visible=false;
     showFloor(null,null,0,false);
     vision.update(null);
     u.playerView.value=0;

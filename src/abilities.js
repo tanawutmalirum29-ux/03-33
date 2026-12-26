@@ -4,6 +4,7 @@ import { cancelListen, listening } from "./listen-perk.js";
 import { humanSpeedMultiplier, humanCooldownMultiplier, HIT_ESCAPE } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
+import { hunters,asHunter } from "./hunters.js";
 import { cancelAttack, recoveringAttack, swinging } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
 import { distance, sight, clear } from "./floor.js";
@@ -41,7 +42,7 @@ export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:3,use
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
 export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
 export function guardDashReady(game,p){
- return !!game?.ghost?.active&&!game.ghost.delay&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&[2,3].includes(p.floor)&&Number.isFinite(p.yaw);
+ return !!game?.ghost&&hunters(game).some(g=>g.active&&!g.delay)&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&(game.hospital||[2,3].includes(p.floor))&&Number.isFinite(p.yaw);
 }
 function guardTarget(game,p){
  const g=game.ghost;
@@ -62,7 +63,7 @@ export function tickGuardDash(game,p,dt){
  const d=p.guardDash;if(!d)return false;
  const end=hit=>{delete p.guardDash;p.power=0;p.guardHit=!!hit;};
  if(p.eliminated||p.downed||p.hidden||game.result){end(false);return true;}
- const hit=()=>guardTarget(game,p)&&distance(p,game.ghost)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun);
+ const hit=()=>hunters(game).some(g=>asHunter(game,g,()=>guardTarget(game,p)&&distance(p,g)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun)));
  if(hit()){end(true);return true;}
  let remaining=Math.min(d.remaining,GUARD_DASH.speed*dt);
  while(remaining>1e-9){

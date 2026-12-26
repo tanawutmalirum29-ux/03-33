@@ -1,3 +1,4 @@
+import { hospitalPlans } from "./hospital-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
 import {ghostCanSee} from "./hearing.js";
@@ -11,9 +12,10 @@ export function createVision(scene, camera, u) {
   u.voiceFloors??={value:new T.Vector4()};
   u.time??={value:0};
   const group = new T.Group();
+  function outline(boxes){
   const points = [];
-  for (const { x,z,w,d } of walls) {
-    const corners = [[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
+  for (const { x,z,w,d,cos=1,sin=0 } of boxes) {
+    const corners = [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+cos*u-sin*v,z+sin*u+cos*v]);
     corners.forEach(([a,b], i) => {
       const [c,e] = corners[(i+1)%4];
       for (const y of [0.03, 2.6]) points.push(a,y,b,c,y,e);
@@ -22,6 +24,9 @@ export function createVision(scene, camera, u) {
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  return geometry;
+  }
+  const geometry=outline(walls),hospitalWires={};
   const wire = new T.LineSegments(geometry, new T.ShaderMaterial({
     uniforms: { pulse: u.pulse, voicePulses:u.voicePulses, voiceFloors:u.voiceFloors, viewerFloor:{value:0}, time:u.time }, transparent: true, depthWrite: false, depthTest: false,
     vertexShader: `varying vec2 at;
@@ -142,6 +147,7 @@ export function createVision(scene, camera, u) {
     scanRing.visible=!!scan&&scan.radius>.1;
     if(scanRing.visible){scanRing.position.set(scan.x,scan.floor===2?-3.74:.06,scan.z);scanRing.scale.setScalar(scan.radius);}
     group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
+    if(group.visible)wire.geometry=hospitalPlans[self.floor]?(hospitalWires[self.floor]??=outline(hospitalPlans[self.floor].walls)):geometry;
     wire.material.uniforms.viewerFloor.value=Number(self?.floor===2);
     for(let i=0;i<4;i++){
       const v=blind?voices[i]:null;

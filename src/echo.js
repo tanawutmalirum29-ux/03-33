@@ -33,7 +33,7 @@ export function wave(p, viewer) {
 }
 
 export function revealed(game, viewer, target = game.ghost) {
-  if (target===game.ghost&&isCloaked(target))return false;
+  if (target.transit||isCloaked(target)||game.hospital&&!together(viewer,target))return false;
   if (!viewer?.job || viewer.eliminated || target.eliminated || (target !== game.ghost && !together(viewer, target)) || target.hidden || target.delay) return false;
   return Object.values(game.players).some((p) => {
     const pulse = wave(p, viewer);
@@ -72,6 +72,6 @@ export function nearbyGhost(game,p,previous=false){
 
 // The private HUD alert sounds once on transition, with small hysteresis.
 export function nearGhostSignal(game,p,previous=false,enabled=true){
- const active=enabled&&nearbyGhost(game,p,previous);
+ const active=enabled&&(nearbyGhost(game,p,previous)||!!game?.partner&&nearbyGhost({...game,ghost:game.partner},p,previous));
  return {active,play:active&&!previous};
 }

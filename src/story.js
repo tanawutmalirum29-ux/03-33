@@ -1,3 +1,4 @@
+import { hospitalMission,hospitalAction,hospitalInteract } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
@@ -62,6 +63,7 @@ export function story() {
 }
 
 export function mission(game, actor) {
+  if(game.hospital)return hospitalMission(game,actor);
   // A dropped objective can be on the opposite floor, including when its
   // previous carrier left the room. Keep its location discoverable.
   const lost = game.drops.find((d) => !["light", "ward"].includes(d.item.type));
@@ -131,6 +133,7 @@ export function mission(game, actor) {
 }
 
 export function ending(game) {
+  if(game.hospital)return ["เวรสุดท้ายสิ้นสุดลง","บนเฮลิคอปเตอร์ วิทยุเรียกชื่อทีละคน ดาว จันทร์ แสง และสายฝน คราวนี้ทั้งสี่ตอบรับพร้อมกัน ตีสามสามสิบสี่นาที นาฬิกาในโถงเดินต่อเป็นครั้งแรกในรอบสิบเจ็ดปี"];
   return noteCount(game) === notes.length
     ? ["ปลายสายที่เงียบลง", "คุณนำบันทึกทั้งห้าหน้าออกมาได้ ชื่อของแม่กับเมย์กลับมาอยู่ในรายงาน นาฬิกาเดินต่อเป็นครั้งแรกในรอบสิบปี"]
     : ["สายที่ไม่ได้รับ", "คุณหนีออกมาได้ แต่พอถึงบ้าน โทรศัพท์ก็ดังขึ้นอีกครั้ง สายจากห้อง 312 ยังรอให้อ่านบันทึกของเมย์ครบทั้งห้าหน้า"];
@@ -138,10 +141,10 @@ export function ending(game) {
 
 // The same context drives the visible prompt, suggested slot and host action.
 export function actionAt(game, player) {
-  if (player.eliminated||player.downed) return null;
+  if (player.eliminated||player.downed||player.transit) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
-  let action = rescueAction(game,player) || roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player);
+  let action = rescueAction(game,player) || (game.hospital ? hospitalAction(game,player) : roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player));
   if(archiveRequired(game)&&action?.kind==="bell")action={kind:"locked",text:"ดูภาพย้อนหลังห้อง 210 ให้ครบก่อน"};
   if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))
     action={kind:"locked",text:"ตรวจเบาะแสที่ระบุก่อน"};
@@ -159,6 +162,7 @@ export function actionAt(game, player) {
 export function actionButtonLabel(game, action, wardReady = false) {
   if (wardReady) return "ใช้ยันต์";
   if (!action) return "ใช้";
+  if(action.verb)return action.verb;
   if(action.kind==="rescue")return "ช่วย";
   if(action.kind==="roomDoor"||action.kind==="roomLight")return action.verb;
   if (action.kind === "toggle")
@@ -272,7 +276,9 @@ function sceneryAction(game, player) {
 export function interact(game, player, request = true) {
   const action = actionAt(game, player);
   // A late pickup request cannot take another object or trigger a nearby door.
-  if (!action || action.kind==="locked" || (request !== true && request !== action.id)) return;
+  if(!action||action.kind==="locked")return;
+  if(game.hospital&&!['rescue','pickup'].includes(action.kind))return hospitalInteract(game,player,action,request)?action:null;
+  if(request!==true&&request!==action.id)return;
   animate(player,action.kind);
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {

@@ -2,12 +2,12 @@ import { HUMAN_PERKS } from "./survivor-perks.js";
 import { PERKS } from "./ghost-perks.js";
 import { displayName } from "./player-name.js";
 import { jobs, ghosts } from "./abilities.js";
-import { canStart, canAddBot, difficultyLabels, isBotSeat, realSlots, ghostPresent, seatAt, seatToken, waitingSlots, pendingSeatRequest, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
+import { canStart, canAddBot, difficultyLabels, isBotSeat, realSlots, ghostPresent, seatAt, seatToken, waitingSlots, pendingSeatRequest, ghostCard, hunterCard, capacity, seatCount, survivorSeats } from "./room.js";
 const $ = id => document.getElementById(id);
 
 // Pure permissions shared by rendering and click dispatch.
 export function seatPermission(room,me,index,locked=false){
- const ghost=index===MAX_HUMANS;
+ const ghost=!!ghostCard(room,index);
  const slot=seatAt(room,index),present=slot!==undefined,ai=present&&(slot===null||isBotSeat(room,slot));
  const host=me===0, own=slot===me, pending=pendingSeatRequest(room,me);
  const mode=own?"configure":ai&&host?"ai-configure":present&&!ai?"swap":"move";
@@ -20,7 +20,7 @@ export function seatPermission(room,me,index,locked=false){
  }
  return {ghost,slot,present,ai,select,action,mode,token:seatToken(room,index)};
 }
-const seatLabel=index=>index===MAX_HUMANS?"ช่องผี":index<0?"รอที่นั่ง":"ที่นั่ง "+(index+1);
+const seatLabel=(room,index)=>index>=survivorSeats(room)?"ช่องผี "+(index-survivorSeats(room)+1):index<0?"รอที่นั่ง":"ที่นั่ง "+(index+1);
 
 export function renderSeatRequest(room,me){
  const request=pendingSeatRequest(room,me),card=$("seatSwap");
@@ -29,8 +29,8 @@ export function renderSeatRequest(room,me){
  if(!request)return;
  const incoming=request.to===me;
  const name=displayName(room.names?.[incoming?request.from:request.to],incoming?request.from:request.to);
- $("seatSwapText").textContent=incoming?name+" ขอแลกตำแหน่ง · คุณจะไป "+seatLabel(request.fromIndex):
-   "รอ "+name+" ยอมรับการสลับไป "+seatLabel(request.toIndex);
+ $("seatSwapText").textContent=incoming?name+" ขอแลกตำแหน่ง · คุณจะไป "+seatLabel(room,request.fromIndex):
+   "รอ "+name+" ยอมรับการสลับไป "+seatLabel(room,request.toIndex);
  $("seatAccept").hidden=!incoming;
  $("seatDecline").textContent=incoming?"ปฏิเสธ":"ยกเลิก";
  card.dataset.request=String(request.id);
@@ -38,14 +38,18 @@ export function renderSeatRequest(room,me){
 }
 export function renderRoom(room, me, locked, portraits) {
   const { slots, ghostSlot, difficulty, botSlots = [] } = room;
-  const bot=ghostPresent(room)&&ghostSlot===null,host=me===0,hunting=me===ghostSlot;
+  const cards=[room,room.second].filter(Boolean).filter(ghostPresent);
+  const bot=cards.some(c=>c.ghostSlot===null),host=me===0,hunting=!!hunterCard(room,me);
   $("connecting").hidden=true;$("room").hidden=false;
-  $("members").textContent="คน "+realSlots(room).length+"/"+MAX_PLAYERS;
+  $("members").textContent="คน "+realSlots(room).length+"/" +capacity(room);
   $("invite").hidden=locked;$("closedRoom").hidden=!locked;
   const roster=$("roster");
-  if(!roster.children.length)for(let i=0;i<MAX_PLAYERS;i++)roster.append($("seat").content.cloneNode(true));
+  roster.classList.toggle("hospital",!!room.second);
+  if(roster.children.length!==seatCount(room))roster.replaceChildren();
+  if(!roster.children.length)for(let i=0;i<seatCount(room);i++)roster.append($("seat").content.cloneNode(true));
   for(const [index,seat] of [...roster.children].entries()){
     const {ghost,slot,present,ai,select,action,mode}=seatPermission(room,me,index,false);
+    const card=ghostCard(room,index);
     seat.dataset.index=String(index);
     seat.dataset.mode=mode;
     seat.dataset.speakerSlot=present&&!ai?String(slot):"";
@@ -53,19 +57,19 @@ export function renderRoom(room, me, locked, portraits) {
     for(const [c,v] of [["present",present],["spooky",ghost],["botSeat",ai],["self",me===slot],["selectable",select]])seat.classList.toggle(c,v);
     const selectButton=seat.querySelector(".seatSelect"),actionButton=seat.querySelector(".seatAction");
     const perkButton=seat.querySelector(".seatPerk");
-    const ownHuman=!ghost&&slot===me,ownGhost=ghost&&hunting;
+    const ownHuman=!ghost&&slot===me,ownGhost=ghost&&slot===me;
     const teammate=!hunting&&!ghost&&present&&!ai&&slot!==me;
     perkButton.hidden=!(ownHuman||ownGhost||teammate);
     perkButton.disabled=teammate;
     if(!perkButton.hidden){
-      const id=ownGhost?room.ghostPerk||"lightborn":room.humanPerks?.[slot]||"composure";
+      const id=ownGhost?card.ghostPerk||"lightborn":room.humanPerks?.[slot]||"composure";
       perkButton.classList.toggle("humanPerk",!ownGhost);
       perkButton.querySelector("use").setAttribute("href","#i-perk-"+id);
       perkButton.title=(ownGhost?PERKS[id]:HUMAN_PERKS[id])?.name||"เลือกเปิร์ก";
       perkButton.setAttribute("aria-label",(teammate?"เปิร์กเพื่อน · ":"เลือกเปิร์ก · ")+perkButton.title);
     }
     selectButton.disabled=!select;
-    selectButton.setAttribute("aria-label",mode==="configure"?(ghost?"เลือกชนิดผี":"เลือกตัวละครของคุณ"):mode==="ai-configure"?"ตั้งค่าบอทหรือย้ายที่นั่ง":mode==="swap"?"ขอสลับตำแหน่งกับ "+displayName(room.names?.[slot],slot):"ย้ายไป "+seatLabel(index));
+    selectButton.setAttribute("aria-label",mode==="configure"?(ghost?"เลือกชนิดผี":"เลือกตัวละครของคุณ"):mode==="ai-configure"?"ตั้งค่าบอทหรือย้ายที่นั่ง":mode==="swap"?"ขอสลับตำแหน่งกับ "+displayName(room.names?.[slot],slot):"ย้ายไป "+seatLabel(room,index));
     if(mode==="configure"||mode==="ai-configure")selectButton.setAttribute("aria-haspopup","listbox");else selectButton.removeAttribute("aria-haspopup");
     actionButton.hidden=!action;actionButton.disabled=!action;actionButton.dataset.action=action;
     actionButton.textContent=action==="add"?"+":"−";
@@ -76,14 +80,14 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector(".occupied").hidden=!present;
     seat.querySelector(".vacantLabel").textContent=ghost?"ช่องผีว่าง":"ที่นั่งว่าง "+(index+1);
     if(!present)continue;
-    const random=ghost&&room.ghostRandom===true;
+    const random=ghost&&card.ghostRandom===true;
     seat.querySelector(".seatNo").textContent=ai?"AI":"P"+(slot+1);
-    seat.querySelector("img").src=ghost?portraits.ghosts[room.ghostType]:portraits.humans[room.careers[slot]];
+    seat.querySelector("img").src=ghost?portraits.ghosts[card.ghostType]:portraits.humans[room.careers[slot]];
     seat.querySelector("img").classList.toggle("randomPortrait",random);
     seat.querySelector(".you").hidden=me!==slot;
     seat.querySelector(".name svg").toggleAttribute("hidden",slot!==0);
     seat.querySelector(".name span").textContent=slot===null?"บอท":displayName(room.names?.[slot],slot);
-    seat.querySelector(".role").textContent=ghost?(random?"สุ่มชนิดผี":ghosts[room.ghostType].name):jobs[room.careers[slot]].name;
+    seat.querySelector(".role").textContent=ghost?(random?"สุ่มชนิดผี":ghosts[card.ghostType].name):jobs[room.careers[slot]].name;
   }
   const waiting=waitingSlots(room);
   $("roleSkill").textContent=waiting.includes(me)?"คุณกำลังรอที่นั่ง · แตะช่องว่างหรือขอสลับกับคนอื่น":hunting?"แตะกรอบตัวเองเลือกชนิดผี · สัญลักษณ์ทองเลือกเปิร์ก":"แตะกรอบตัวเองเลือกตัวละคร · ช่องว่างย้ายที่ · คนอื่นขอสลับ";
@@ -97,8 +101,8 @@ export function renderRoom(room, me, locked, portraits) {
   difficultyButton.title=host?"กดเพื่อเปลี่ยนความยาก":"โฮสต์เลือกความยาก";
   let status=botSlots.length?"บอท "+botSlots.length+" · อัตโนมัติ":bot?"บอทเป็นผี":"พร้อมเริ่มเกม";
   if(!host)status="รอโฮสต์เริ่มเกม";
-  if(slots.length<2)status=host?"ต้องมีเพื่อนหรือเพิ่มบอทคนอีก 1 คน":"รอโฮสต์เพิ่มคน";
-  if(!ghostPresent(room))status="เพิ่มผี หรือเลือกคนเล่นเป็นผีก่อน";
+  if(slots.length<2&&!room.second)status=host?"ต้องมีเพื่อนหรือเพิ่มบอทคนอีก 1 คน":"รอโฮสต์เพิ่มคน";
+  if(!cards.length)status="เพิ่มผี หรือเลือกคนเล่นเป็นผีก่อน";
   if(waiting.length)status="รอเลือกที่นั่ง "+waiting.map(slot=>displayName(room.names?.[slot],slot)).join(", ");
   if(pendingSeatRequest(room,me))status="รอการตอบรับสลับตำแหน่ง";
   if(host&&(room.seatRequests??[]).length)status="รอคำขอสลับตำแหน่ง";

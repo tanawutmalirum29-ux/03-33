@@ -55,7 +55,7 @@ export function tickRescueShield(p,dt){
 }
 export function rescueDuration(game,p){
  const base=downSeconds(p,RESCUE_RULES.down)-RESCUE_RULES.repeatPenalty*(p.rescuesReceived||0);
- return Math.max(RESCUE_RULES.minDown,base*(game.ghost.perk==="doom"?.75:1));
+ return Math.max(RESCUE_RULES.minDown,base*(game.ghost.perk==="doom"||game.partner?.perk==="doom"?.75:1));
 }
 export function beginDown(game,p,at){
  delete p.injuryTime;

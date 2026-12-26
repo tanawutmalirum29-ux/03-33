@@ -1,10 +1,11 @@
 // Host records only confirmed final-heart contact. The victim receives
 // a short local presentation; no position information is sent to others.
+import { isHospitalFloor } from "./hospital-plan.js";
 import { sight } from "./floor.js";
 import { height, RISE } from "./stairs.js";
 export const IMPACT_SECONDS=.88;
 export function impactFrame(game,cue,seconds){
- if(!cue||seconds<0||seconds>=IMPACT_SECONDS||![2,3].includes(cue.floor))return null;
+ if(!cue||seconds<0||seconds>=IMPACT_SECONDS||(!isHospitalFloor(cue.floor)&&![2,3].includes(cue.floor)))return null;
  if(![cue.x,cue.z,cue.gx,cue.gz,cue.gyaw].every(Number.isFinite))return null;
  const base=cue.floor===2?-RISE:0,y=height(cue)-base;
  let angle=Math.atan2(cue.gx-cue.x,cue.gz-cue.z);

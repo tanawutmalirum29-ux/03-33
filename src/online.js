@@ -1,8 +1,8 @@
-import { MAX_PLAYERS } from "./room.js";
+import { capacity,HOSPITAL_PLAYERS } from "./room.js";
 import { VoiceChat } from "./voice.js";
 import { LOBBY_GRACE_MS, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
 
-const guestSlots=Array.from({length:MAX_PLAYERS-1},(_,i)=>i+1);
+const guestSlots=Array.from({length:HOSPITAL_PLAYERS-1},(_,i)=>i+1);
 const HEARTBEAT_MS=10_000, ACK_MS=6_000, CONNECT_MS=20_000;
 const terminal={
  missing:"ไม่พบห้องนี้ ตรวจรหัสอีกครั้ง",taken:"รหัสซ้ำ ลองสร้างห้องอีกครั้ง",
@@ -21,6 +21,7 @@ export function roomCode(){
 export class Lobby {
  constructor(host,code,events,resume={}){
   this.host=host;this.code=code;this.events=events;this.token=resume.token||lobbyToken();
+  this.limit=capacity(events);
   this.peers=new Map();this.kicked=new Set();this.earlyIce=new Map();
   this.inGame=false;this.closed=false;this.hostAway=false;this.everReady=!!resume.confirmed;this.signalReady=false;
   this.startedAt=Date.now();this.retryDelay=500;this.status="connecting";this.signalChain=Promise.resolve();
@@ -54,8 +55,8 @@ export class Lobby {
  members(){return this.host?[...this.peers.values()].map(p=>p.slot):[];}
  reserve(id,slot){
   if(this.peers.has(id))return this.peers.get(id);
-  const next=this.host?(slot??guestSlots.find(n=>![...this.peers.values()].some(p=>p.slot===n))):0;
-  if(next===undefined)return null;
+  const next=this.host?(slot??guestSlots.find(n=>n<this.limit&&![...this.peers.values()].some(p=>p.slot===n))):0;
+  if(next===undefined||next>=this.limit)return null;
   const peer={slot:next,pc:null,channel:null,pending:[],attempt:null,signalAway:true};
   this.peers.set(id,peer);return peer;
  }
@@ -68,6 +69,7 @@ export class Lobby {
   const url=new URL("/signal/"+this.code,location.href);
   url.protocol=location.protocol==="https:"?"wss:":"ws:";
   if(this.host)url.searchParams.set("host","1");
+  if(this.host&&this.events.map==="hospital")url.searchParams.set("map","hospital");
   url.searchParams.set("token",this.token);
   if(this.everReady)url.searchParams.set("resume","1");
   let socket;try{socket=new WebSocket(url);}catch{this.scheduleReconnect();return;}
