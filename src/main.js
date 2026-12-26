@@ -30,7 +30,7 @@ import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } fro
 import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
-import { PERKS, perkReady } from "./ghost-perks.js";
+import { PERKS, perkActionReady } from "./ghost-perks.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
@@ -1187,7 +1187,7 @@ function useSkill() {
 function sendDecoy(){if(active()&&!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&game.decoys&&decoyUsesLeft(actor()))decoy=true;}
 function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!immobilised())view.crouch=!view.crouch;}
 function requestAttack(){if(active()&&hunting()&&attackReady(actor()))attack=true;}
-function requestPerk(){if(active()&&hunting()&&perkReady(actor()))perk=true;}
+function requestPerk(){if(active()&&hunting()&&perkActionReady(actor()))perk=true;}
 let decoy=false, perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
@@ -1621,7 +1621,7 @@ function refreshHUD() {
   const armRepair=g.type==="doll"&&!g.stun&&g.attack?.outcome&&g.attack.outcome!=="interrupted";
   const status = waitingToHunt(g)?"เริ่มล่าใน "+Math.ceil(g.wakeRemaining)+" วินาที":hunting()&&recoveringAttack(g)?(hitRecovery(g)?"เช็ดเลือด "+(Math.ceil((g.attack.remaining-1e-9)*10)/10).toFixed(1):(armRepair?"เก็บแขนมาต่อ ":g.attack.outcome==="miss"?"ตีพลาด · ตั้งหลัก ":"ตั้งหลัก ")+Math.ceil(g.attack.remaining))+" วิ": g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
-    : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · ยืนนิ่ง"
+    : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · กดซ้ำยกเลิก"
     : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"
     : hunting()&&isCloaked(g)?"ล่องหน "+Math.ceil(g.power)+" วิ"
     : hunting()&&g.dash?.phase==="travel"?"พุ่ง · ต้านสตั้น"
@@ -1634,7 +1634,9 @@ function refreshHUD() {
   if(!$("perkAction").hidden){
     const b=$("perkAction"),activeTime=g.perk==="listen"?g.listenTime:g.goldTime;
     const left=g.perk==="listen"?remainingListens(g):null,spent=left===0;
-    b.disabled=!perkReady(g);
+    b.disabled=!perkActionReady(g);
+    b.dataset.cancel=String(listening(g));
+    const key=b.querySelector("kbd");key.textContent=listening(g)?"ยกเลิก":"Q";
     b.dataset.state=activeTime>0?"active":spent?"spent":g.perkRecharge>0?"cooldown":"ready";
     const glyph="#i-perk-"+g.perk,use=b.querySelector("use");
     if(use.getAttribute("href")!==glyph)use.setAttribute("href",glyph);
@@ -1642,7 +1644,7 @@ function refreshHUD() {
     if(left!==null&&count.textContent!==String(left))count.textContent=String(left);
     const time=Math.ceil(activeTime||(!spent?g.perkRecharge:0)||0),number=b.querySelector("b");
     if(number.textContent!==String(time||""))number.textContent=time||"";
-    const label=PERKS[g.perk].name+" · "+(activeTime>0?"เหลือ "+time+" วิ":spent?"หมดจำนวนครั้ง":g.perkRecharge>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":"พร้อมใช้ · Q")+(left===null?"":" · เหลือ "+left+" ครั้ง");
+    const label=PERKS[g.perk].name+" · "+(activeTime>0?"เหลือ "+time+" วิ"+(listening(g)?" · กดซ้ำหรือ Q เพื่อยกเลิก":""):spent?"หมดจำนวนครั้ง":g.perkRecharge>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":"พร้อมใช้ · Q")+(left===null?"":" · เหลือ "+left+" ครั้ง");
     if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);
   }
   $("ghostInteract").hidden=true;
@@ -1682,6 +1684,12 @@ function refreshHUD() {
   const short=game.dorm?task:compactMission(game,p,task);
   $("objective").textContent = short.title;
   $("goal").textContent = short.hint+(game.rescuePilot&&downCount(p)>=RESCUE_RULES.maxDowns?" · ล้มอีกครั้งหมดชีวิต":"");
+  if(p.adrenalinePending){
+    $("objective").textContent="อะดรีนาลีน · จะล้มใน "+Math.ceil(p.adrenalineTime*10)/10+" วิ";
+    $("goal").textContent="วิ่ง +50% · หาที่ปลอดภัยก่อนล้ม";
+  }else if(p.teamspiritTime>0){
+    $("goal").textContent+=" · แรงใจเพื่อน +15% "+Math.ceil(p.teamspiritTime)+" วิ";
+  }
   const wanted=({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
   $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";

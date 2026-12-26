@@ -3,7 +3,7 @@
 // stream of live survivor positions. Both floors are scanned, hidden players are not.
 import { height } from "./stairs.js";
 const scanDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b));
-export const LISTEN=Object.freeze({duration:3.6,cooldown:35,uses:3,radius:48,interval:.6,memory:.75,hold:.85,grid:.5});
+export const LISTEN=Object.freeze({duration:5,cooldown:35,uses:3,radius:48,interval:.6,memory:.75,hold:.85,grid:.5});
 const activities=new WeakMap();
 const now=game=>game?.team?.time||0;
 const quantize=v=>Math.round(v/LISTEN.grid)*LISTEN.grid;
@@ -41,6 +41,7 @@ export function tickListen(game,dt){
  const g=game.ghost;if(!listening(g))return false;
  if(g.delay||g.stun||g.frozen||g.dash||g.attack||g.floor!==g.listenOrigin.floor){cancelListen(g);return false;}
  g.listenTime=Math.max(0,g.listenTime-dt);
+ if(g.listenTime<=1e-9)g.listenTime=0;
  if(!g.listenTime){
    const lead=g.listenLead;
    cancelListen(g);

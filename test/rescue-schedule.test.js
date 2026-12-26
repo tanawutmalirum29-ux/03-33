@@ -21,8 +21,8 @@ test("host uses 50/30/20 actual elapsed down seconds on both maps and never star
  const g=newGame([0,1,2],{ghostSlot:2,rescuePilot:true});g.players[0].downCount=3;
  assert.equal(RESCUE_RULES.maxDowns,3);assert(!beginDown(g,g.players[0],{}));
 });
-test("endurance retains a four-second bonus, doom multiplies by 75% once even with two doom hunters",()=>{
+test("retired endurance has no time bonus; doom multiplies by 75% once even with two doom hunters",()=>{
  const g=newGame([0,1,2,3],{dormV2:true,ghostSlot:2,secondGhost:{slot:3,type:"doll",perk:"doom"},ghostPerk:"doom",humanPerks:{0:"endurance"},rescuePilot:true});
- const p=g.players[0];assert.equal(rescueDuration(g,p,1),40.5);assert.equal(rescueDuration(g,p,2),25.5);assert.equal(rescueDuration(g,p,3),18);
+ const p=g.players[0];assert.equal(p.perk,"composure");assert.equal(rescueDuration(g,p,1),37.5);assert.equal(rescueDuration(g,p,2),22.5);assert.equal(rescueDuration(g,p,3),15);
  p.perk=null;assert.equal(rescueDuration(g,p,1),37.5);assert.equal(rescueDuration(g,p,2),22.5);assert.equal(rescueDuration(g,p,3),15);
 });

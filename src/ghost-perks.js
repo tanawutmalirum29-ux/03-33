@@ -1,4 +1,4 @@
-import { remainingListens, listening, startListen } from "./listen-perk.js";
+import { remainingListens, listening, startListen, cancelListen } from "./listen-perk.js";
 // Authoritative perk definitions shared by lobby, host simulation and HUD.
 export const PERKS=Object.freeze({
  lightborn:{name:"พลังจากแสง",detail:"เมื่อระบบไฟของด่านทำงานครบ ลดเวลาสตั้น 20% (คูณกับสกิลติดตัว)"},
@@ -10,7 +10,7 @@ export const PERKS=Object.freeze({
  restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
  doom:{name:"เร่งอวสาน",detail:"ลดเวลารอเพื่อนช่วยคนล้ม 25%"},
- listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 3.6 วิ สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
+ listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
  fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนที่ความกลัวสูงในระยะ 9 ม. ผนังลดระยะ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type))&&(id!=="doom"||rescue));
@@ -21,7 +21,10 @@ export function resolvePerk(id,type,rescue,random=Math.random){
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
 export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
  (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash);
+// A second explicit tap is allowed during a listen even when the last charge is spent.
+export const perkActionReady=g=>listening(g)||perkReady(g);
 export function activatePerk(g,game){
+ if(listening(g)){cancelListen(g);return true;}
  if(!perkReady(g))return false;
  if(g.perk==="listen")return startListen(game);
  g.goldTime=5;g.perkRecharge=45;return true;

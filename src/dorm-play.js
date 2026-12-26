@@ -42,6 +42,7 @@ export function floorNoise(g,p,slot){
 }
 export function dormAction(g,p){
   const d=g.dorm,plan=plans[p.floor];
+  if(p.adrenalinePending)return null;
   if(p.work)return {kind:"cancel",text:"พักงาน"};
   const drop=nearbyDrop(g,p);
   if(drop&&p.pitch<-.5&&!full(p))return {kind:"pickup",id:drop.item.id,text:"เก็บ"+itemTypes[drop.item.type].name};
@@ -101,7 +102,7 @@ export function dormAction(g,p){
 }
 const workCue=type=>({circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
 function begin(g,p,id){
-  if(!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.hidden||p.camera!=null)return;
+  if(!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return;
   let boards=host.get(g);
   if(!boards){boards=new Map();host.set(g,boards);}
   let b=boards.get(id);
@@ -116,6 +117,7 @@ function begin(g,p,id){
   animate(p,workCue(b.type));
 }
 export function dormUse(g,p,a){
+  if(p.adrenalinePending)return false;
   switch(a.kind){
     case "dormWork":begin(g,p,a.idTask);return true;
     case "dormEscape":
@@ -154,7 +156,7 @@ export function tickWork(g,p,input,dt,slot){
   if(input)delete input.work;
   if(!p.work)return;
   const {id,session,step}=p.work,b=host.get(g)?.get(id);
-  if(!b||p.eliminated||p.downed||p.hidden||p.camera!=null||p.guardDash||g.result||!atWork(g,p,id)||
+  if(!b||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null||p.guardDash||g.result||!atWork(g,p,id)||
     !available(g,id)||Math.hypot(input?.forward||0,input?.right||0)>.12||input?.drop||input?.skill||input?.ward){
     delete p.work;return;
   }

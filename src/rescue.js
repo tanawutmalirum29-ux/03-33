@@ -1,5 +1,5 @@
 import { recordListenActivity } from "./listen-perk.js";
-import { downSeconds, helpSeconds, rescuedPerk } from "./survivor-perks.js";
+import { downSeconds, helpSeconds, rescuedPerk, triggerTeamSpirit, clearAdrenaline } from "./survivor-perks.js";
 import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
@@ -25,11 +25,11 @@ export const repeatedRescue=p=>!!p.downed&&repeatDowns.has(p.downed);
 const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);
 export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&standing(p));}
 export function canRescue(game,helper,target){
- return !!game.rescuePilot&&!game.result&&standing(helper)&&!!target?.downed&&!target.eliminated&&helper!==target&&
+ return !!game.rescuePilot&&!game.result&&standing(helper)&&!helper.adrenalinePending&&!!target?.downed&&!target.eliminated&&helper!==target&&
   !helper.hidden&&helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
 }
 export function rescueAction(game,p){
- if(!game.rescuePilot||!standing(p)||p.hidden||p.camera!=null)return null;
+ if(!game.rescuePilot||!standing(p)||p.adrenalinePending||p.hidden||p.camera!=null)return null;
  const options=Object.entries(game.players).filter(([,q])=>canRescue(game,p,q))
    .sort(([,a],[,b])=>distance(p,a)-distance(p,b));
  const selected=options.find(([id])=>id===String(p.rescuing))||options[0];
@@ -64,6 +64,7 @@ export function rescueDuration(game,p,episode=p?.downed?downCount(p):downCount(p
 export function beginDown(game,p,at){
  if(!game.rescuePilot||game.result||!standing(p)||downCount(p)>=RESCUE_RULES.maxDowns)return false;
  const episode=downCount(p)+1;p.downCount=episode;
+ clearAdrenaline(p);
  delete p.injuryTime;
  delete p.rescueShield;delete p.guardDash;
  clearRescue(game,p);clearArchive(p);delete p.repair;
@@ -72,11 +73,12 @@ export function beginDown(game,p,at){
   lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});
  if(repeated)repeatDowns.add(p.downed);
  game.rescueStats.downs++;
+ triggerTeamSpirit(game,p);
  return true;
 }
 export function finishDown(game,p){
  if(!p?.downed||p.eliminated||game.result)return false;
- clearRescue(game,p);
+ clearRescue(game,p);clearAdrenaline(p);
  p.downed=null;p.animation=null;p.shield=p.rescueShield=RESCUE_RULES.shield;p.light=false;p.lightAwaitOff=true;p.motion=0;p.running=false;
  game.rescueStats.saved++;p.rescuesReceived=(p.rescuesReceived||0)+1;rescuedPerk(p);
  lastRescue.set(p,{time:game.team.time,x:p.x,z:p.z,floor:p.floor,travel:0});

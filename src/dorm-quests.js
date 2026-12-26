@@ -229,7 +229,7 @@ export function finishDormEscape(g,p,id){
   // Revalidate the key, power and actual elapsed time even for an
   // already-completed route; never use the completion flag as sole authority.
   if(!routes.includes(id)||!available(g,id)||!done(g,id)||
-     !p||p.eliminated||p.downed||p.hidden||p.camera!=null)return false;
+     !p||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return false;
   const at=target(g,id);
   if(p.floor!==at.floor||distance(p,at)>1.85||!sight(p,at,g))return false;
   const slot=Object.keys(g.players).find(key=>g.players[key]===p);
