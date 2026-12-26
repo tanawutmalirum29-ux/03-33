@@ -1105,7 +1105,8 @@ function refreshHUD() {
     (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardCanStun(game,{...self,yaw:view.yaw})) || (hunting()&&!g.active));
 
   radar(game,self,view.yaw);
-  const status = g.delay ? "เริ่มล่าใน " + Math.ceil(g.delay) + " วินาที"
+  const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
+  const status = g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : g.frozen ? beamStatus(game,self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
@@ -1124,8 +1125,8 @@ function refreshHUD() {
     view.light=false;
     $("objective").textContent="ล้มอยู่ · "+Math.ceil(p.downed.remaining)+" วิ";
     $("goal").textContent="รอเพื่อนช่วย";
-    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(3,Math.floor(p.downed.progress*10)/10).toFixed(1)+"/3 วิ":"เพื่อนต้องอยู่ใกล้ 3 วิ";
-    $("threat").textContent="ยังไม่เสียหัวใจ";
+    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(RESCUE_RULES.help,Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+RESCUE_RULES.help+" วิ":"เพื่อนต้องอยู่ใกล้ "+RESCUE_RULES.help+" วิ";
+    $("threat").textContent=recoveryVisible?"ยังไม่เสียหัวใจ · "+status:"ยังไม่เสียหัวใจ";
     $("injury").style.opacity=.25;
     $("use").classList.remove("ready");
     return;
@@ -1169,7 +1170,7 @@ function refreshHUD() {
   const label = touch ? "" : "[ E ]  ";
   if(action?.kind==="rescue"&&p.rescuing===action.slot){
     const help=game.players[action.slot]?.downed;
-    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(3,Math.floor(help.progress*10)/10).toFixed(1)+"/3 วิ";
+    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(RESCUE_RULES.help,Math.floor(help.progress*10)/10).toFixed(1)+"/"+RESCUE_RULES.help+" วิ";
     else action.text="รอช่วยเพื่อน";
   }
   const wardReady = belt.usingWard(game, p, action);

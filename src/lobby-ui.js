@@ -1,3 +1,4 @@
+import { RESCUE_RULES } from "./rescue.js";
 import { displayName } from "./player-name.js";
 import { setChoice } from "./panels.js";
 import { jobs, ghosts } from "./abilities.js";
@@ -28,6 +29,7 @@ export function renderRoom(room, me, locked, portraits) {
   rescue.setAttribute("aria-pressed",String(room.rescuePilot===true));
   rescue.textContent="ช่วยล้ม: "+(room.rescuePilot?"เปิด":"ปิด");
   rescue.setAttribute("aria-label","ทดลองช่วยเพื่อนล้ม "+(room.rescuePilot?"เปิด":"ปิด"));
+  rescue.title="ทดลอง: ล้ม "+RESCUE_RULES.down+" วิ ช่วย "+RESCUE_RULES.help+" วิ ผีตั้งหลัก "+RESCUE_RULES.recovery+" วิ";
   const roster = $("roster");
   if (!roster.children.length) {
     for (let i = 0; i < MAX_PLAYERS; i++) roster.append($("seat").content.cloneNode(true));
