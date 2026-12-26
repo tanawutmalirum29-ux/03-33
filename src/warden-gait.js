@@ -35,7 +35,7 @@ export function initWardenGait(r){
 }
 // Solve a two-link leg in the pelvis frame. The knee always bends in the
 // anatomical forward plane, without stretching either rigid link.
-function solveLeg(r,l,goal,g){
+export function solveGroundLeg(r,l,goal,g){
  const a=l.upperLen,b=l.lowerLen;
  g.inv.copy(r.pelvis.quaternion).invert();
  g.target.copy(goal).sub(r.pelvis.position).applyQuaternion(g.inv).sub(l.hip.position);
@@ -102,7 +102,7 @@ export function advanceWarden(r,state,dt,t,rootYaw){
   // and heel stay above the floor when the character faces away from travel.
   const pitch=f.roll*weight*Math.max(0,g.dirZ);
   g.footQ.setFromAxisAngle(g.x.set(1,0,0),pitch);
-  solveLeg(r,l,g.foot,g);
+  solveGroundLeg(r,l,g.foot,g);
  }
  // Weighted cloth and ring settle with momentum, separate from the arms.
  g.clothX=mix(g.clothX,-g.dirX*.07*weight+sway*.8,dt?1-Math.exp(-dt*6):1);
