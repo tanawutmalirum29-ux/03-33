@@ -1,5 +1,5 @@
 import { skillCooldown } from "./ghost-perks.js";
-import { skillOf, guardUsesLeft } from "./abilities.js";
+import { skillOf, guardUsesLeft, noviceUsesLeft } from "./abilities.js";
 
 // The icon, overlay and timer share one fixed circle. The timer does not
 // participate in layout, even when its value changes digit count.
@@ -8,7 +8,7 @@ export function skillPresentation(actor, blocked=false) {
   const id=actor.job||actor.type;
   const power=Math.max(0,Number(actor.power)||0);
   const recharge=Math.max(0,Number(actor.recharge)||0);
-  const remaining=actor.job==="guard"?guardUsesLeft(actor):null;
+  const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):null;
   blocked=blocked||remaining===0;
   const state=ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=Math.ceil(power||recharge);

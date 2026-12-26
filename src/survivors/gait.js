@@ -5,7 +5,7 @@ const {sin,cos,PI}=Math;
 const delta=new T.Vector3(),inverse=new T.Quaternion(),footQ=new T.Quaternion();
 const angles=new T.Euler();
 const profiles={
-  runner:[1.73,2.52,.57],medic:[1.61,2.30,.46],
+  novice:[1.58,2.30,.40],runner:[1.73,2.52,.57],medic:[1.61,2.30,.46],
   blind:[1.49,2.15,.34],guard:[1.69,2.44,.51]
 };
 
@@ -83,7 +83,7 @@ export function gait(r,m,state,dt,t){
     const roll=step.roll*weight*dz;
     l.roll=lerp(roll,1.13,down);
     const ankle=(p.sole-p.ankle)*p.unit;
-    const rise=ankle*cos(l.roll)+(l.roll>0?.172:-.074)*sin(l.roll);
+    const rise=ankle*cos(l.roll)+(l.roll>0?(job==="novice"?.143:.172):(job==="novice"?-.055:-.074))*sin(l.roll);
     const spread=lerp(1,.75,weight)+.29*sneak;
     const x=s*p.hips*spread+dx*along;
     // The passing foot steps around the stance foot instead of crossing it.

@@ -37,7 +37,7 @@ export function startDash(g){
  return true;
 }
 export function cancelDash(g){delete g.dash;if(g.type==="warden")g.power=0;}
-export function tickDash(game,dt,contact=()=>false){
+export function tickDash(game,dt,contact=()=>false,motionHooks=null){
  const g=game.ghost,d=g.dash;
  if(!d)return false;
  g.yaw=d.yaw;
@@ -55,14 +55,15 @@ export function tickDash(game,dt,contact=()=>false){
  // A legal melee reach reached before the endpoint commits the prepared strike.
  if(contact()){cancelDash(g);return true;}
  // A dash is strictly horizontal on its starting floor; never crosses stairs.
- let travel=Math.min(d.distance,DASH.speed*time);
- while(travel>1e-9){
-   const amount=Math.min(.09,travel),x=g.x+Math.sin(d.yaw)*amount,z=g.z+Math.cos(d.yaw)*amount;
+ while(time>1e-9&&d.distance>1e-9){
+   const speed=DASH.speed*(motionHooks?.scale?.(g)??1);
+   const amount=Math.min(.09,d.distance,speed*time),x=g.x+Math.sin(d.yaw)*amount,z=g.z+Math.cos(d.yaw)*amount;
    if(g.floor!==d.floor||onStair(g)||onStair({x,z,floor:d.floor,v2:g.v2})||!clear(x,z,d.floor,game.stage!=="search",cctvUnlocked(game),game)){
      d.phase="impact";d.remaining=DASH.impact;g.power=DASH.impact;
      return true;
    }
-   g.x=x;g.z=z;d.distance-=amount;travel-=amount;
+   g.x=x;g.z=z;d.distance-=amount;time-=amount/speed;
+   motionHooks?.afterStep?.(g);if(g.hearts===0)return true;
    if(contact()){cancelDash(g);return true;}
  }
  if(d.distance<=1e-9)cancelDash(g);

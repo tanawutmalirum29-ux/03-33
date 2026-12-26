@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  novice:{w:.91,d:.96,jaw:.83,chin:.86,cheek:1.07,nose:.89,brow:.72,mouth:.93,age:0,iris:0x38271d},
   runner:{w:.91,d:.97,jaw:.90,chin:.91,cheek:1.04,nose:1.0,brow:.88,mouth:.96,age:0,iris:0x493525},
   medic:{w:.88,d:.94,jaw:.83,chin:.89,cheek:.96,nose:.89,brow:.76,mouth:.92,age:.03,iris:0x49352b},
   blind:{w:.96,d:1.02,jaw:.90,chin:1.0,cheek:1.17,nose:1.15,brow:1.2,mouth:.94,age:.95,iris:0x4e4237},
@@ -143,7 +144,7 @@ function facialFeatures(b,p,job){
     const x=v*mw,y=center+arch*(1-Math.abs(v))+(i===0||i===6?.0015:0);
     return [x,y,zAt(x,y)+.0034];
   });
-  const lipTone=job==="medic"?0xb77e72:job==="runner"?0xa46d60:job==="blind"?0x9b6b5d:0x976453;
+  const lipTone=job==="novice"?0xa47560:job==="medic"?0xb77e72:job==="runner"?0xa46d60:job==="blind"?0x9b6b5d:0x976453;
   b.tube(lip(.065,.0016),.0029,.0015,tintColor(lipTone,.83));
   b.tube(lip(.060,-.0018),.0038,.0015,lipTone);
   b.tube(lip(.063,.0004),.0014,.0008,tintColor(skin,.48));
@@ -239,7 +240,7 @@ function hairSculpt(b,p,job,s,zAt){
 export function sculptFace(head,mats,p,job,c,helpers){
   const {modelPart,pivot}=helpers,b=modelPart(head,mats);
   const {s,zAt}=facialFeatures(b,p,job);
-  hairSculpt(b,p,job,s,zAt);
+  if(job!=="novice")hairSculpt(b,p,job,s,zAt);
   b.finish();
   const hairTail=pivot(head,"hair",0,.196,-.119);
   if(job==="runner"){

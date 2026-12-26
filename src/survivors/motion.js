@@ -1,3 +1,4 @@
+import { poseNovicePrayer } from "./novice.js";
 import { drinkWeight, drink } from "./runner-drink.js";
 import { lensY, lensZ } from "./runner-head.js";
 import * as T from "three";
@@ -85,6 +86,13 @@ function arms(r,m,t){
       spread=lerp(spread,dormActions.has(a)?(a==="dormArrange"?.24:.19):.055,reach);
       inward+=.21*reach;
     }
+    if(job==="novice"){
+      // Brief palms-inward blessing; the ground field stays behind rather
+      // than holding the character's hands frozen for its 8s lifetime.
+      const prayer=m.action==="skill"?m.reach:0;
+      arm=lerp(arm,-.63,prayer);elbow=lerp(elbow,-1.62,prayer);
+      spread=lerp(spread,.08,prayer);inward=lerp(inward,.48,prayer);
+    }
     if(job==="medic"){arm=lerp(arm,-1.03,skill);spread+=skill*.47;elbow-=.36*skill;}
     if(job==="runner"){
       // Limit backswing relative to the torso's forward lean.
@@ -142,7 +150,7 @@ function gear(r,m,t){
   harness.rotation.x+=.045*m.weight*sin(cycle-.8);
   harness.rotation.z+=.026*m.weight*sin(cycle-1.1);
   if(job==="runner")follow(r,lamp,r.head,0,(p.chin-lensY)*p.unit,lensZ*p.unit);
-  else follow(r,lamp,r.spine,job==="guard"?-.115:.107,(p.waist-p.shoulder)*p.unit-.11,job==="blind"?.114:.104);
+  else follow(r,lamp,r.spine,job==="guard"?-.115:job==="novice"?.072:.107,(p.waist-p.shoulder)*p.unit-.11,job==="blind"?.114:.104);
   if(cane){
     follow(r,cane,r.limbs[0].wrist,-.004,-.060,.027);
     const y=clamp(cane.position.y-.018,0,1.087);
@@ -188,6 +196,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   hair.rotation.set(.12+.39*run+.19*sneak+.22*weight*sin(2*cycle-.87),0,.19*weight*sin(cycle-.9)-look*.81);
   if(job==="runner")hair.rotation.x+=.65*m.drink-.11*run;
   arms(r,m,t);
+  if(job==="novice"&&m.action==="skill"&&!state.downed)poseNovicePrayer(r,m.reach);
   skinClothing(r,m);
   gear(r,m,t);
 }

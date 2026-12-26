@@ -1,3 +1,4 @@
+import { createNoviceFields } from "./novice-field-visual.js";
 import { hunterRespawning } from "./hunter-life-presentation.js";
 import { bindHeartGlow, updateHeartGlow, createBloodMarks, createOwnHeartAura } from "./body-cues.js";
 import { hunterVisible } from "./hearing.js";
@@ -229,7 +230,7 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
-  const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene);
+  const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene);
   const questCompletionMarkers=createQuestCompletionMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
@@ -365,7 +366,7 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    bloodMarks.hide();ownHeartAura.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
@@ -663,6 +664,7 @@ export function createScene(canvas) {
     const glass=!hunting&&!spectating&&!feed&&!blind&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mirrorVisible(game,me);
     if(glass)mirrorMaterial.uniforms.mirrorPresence.value=glass.presence;
     bloodMarks.update(bloodGame,self,!blind&&!feed&&!spectating);
+    noviceFields.update(game,self,t,!blind);
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
     if(hunting&&!spectating&&game?.ghost.slot===me)questCompletionMarkers.update(game,self,camera);
     if (blind || hunting) {
@@ -689,7 +691,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    bloodMarks.hide();ownHeartAura.hide();ghost.visible=false;veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -723,7 +725,7 @@ export function createScene(canvas) {
       return url;
     };
     portraits = {
-      humans:Object.fromEntries(["runner","medic","blind","guard"].map(k=>[k,take(k,true)])),
+      humans:Object.fromEntries(["runner","medic","blind","guard","novice"].map(k=>[k,take(k,true)])),
       ghosts:Object.fromEntries(["warden","doll","blackout"].map(k=>[k,take(k,false)])),
     };
     render(performance.now(), null, 0, { exposure: 1.05 });

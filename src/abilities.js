@@ -1,3 +1,6 @@
+import { noviceReady, castNoviceField, noviceUsesLeft } from "./novice-field.js";
+import { NOVICE_FIELD } from "./novice-rules.js";
+export { noviceUsesLeft } from "./novice-field.js";
 import { hunters,asHunter } from "./hunters.js";
 import { cancelRescueShield } from "./rescue.js";
 import { damageHunter,hunterDead } from "./ghost-health.js";
@@ -21,6 +24,8 @@ export const jobs = {
     detail: "มองใกล้เป็นเงาสีเทา เคาะส่งคลื่นผ่านพื้นและผนังภายในระยะคลื่น เห็นรูปทรงชัดของผี 9 วินาที เพื่อนเห็น 4 วินาที ผีใกล้ ๆ อาจได้ยิน" },
   guard: { name: "รปภ.", skill: "พุ่งชน", cooldown: 28, duration: 5/9,
     detail: "พุ่งตรง 5 เมตร หากชนผีจริงจะสตั้น 2 วินาที ไม่ทะลุสิ่งกีดขวาง · ใช้ได้ 3 ครั้งต่อรอบ" },
+  novice: { name:"สามเณร", skill:"วงศักดิ์สิทธิ์", cooldown:NOVICE_FIELD.cooldown, duration:NOVICE_FIELD.duration,
+    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง · คูลดาวน์ 30 วิ · ผี 1 ตัวใช้ได้ 3 ครั้ง ผี 2 ตัวใช้ได้ 5 ครั้ง" },
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -101,6 +106,7 @@ export function activate(game, actor) {
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
+  if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);
   if(skill.passive)return;
   if(actor===g&&g.type==="warden"){if(!startDash(g))return;beginDashAttack(g);}
