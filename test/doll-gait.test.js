@@ -33,7 +33,7 @@ test("nurse's asymmetric stride plants each shoe during forward/back/side/diagon
  assert.notEqual(sampleDollStep(.2,3.65,0).duty,sampleDollStep(.2,3.65,1).duty);
 });
 
-test("nurse apron and dress stay continuous and enclose the upper thighs in five travel directions at each speed",()=>{
+test("nurse pockets and dress stay continuous and enclose the upper thighs in five travel directions at each speed",()=>{
  const ray=new T.Raycaster(),pt=new T.Vector3(),local=new T.Vector3(),dir=new T.Vector3();
  for(const speed of [1.3,3.65,5.8])for(const [dx,dz] of directions){
   const root=makeGhostModel(mats,"doll"),r=root.userData.rig,skirt=r.skirt.children[0];
@@ -126,4 +126,23 @@ test("needle remains cradled in sculpted hand with visible contact, not embedded
  assert(idleRoll.size>=8,"subtle intermittent idle motion remains");
  for(let i=0;i<180;i++)poseGhost(root,{active:true,moving:0,stun:3},1/60,i/60);
  assert(Math.abs(r.dollGait.jolt)<.001,"stunned neck should settle, not continue twitching");
+});
+
+test("standing nurse measures 1.82 m in shoes and cap and shares the costume atlas",()=>{
+ const doll=new T.MeshBasicMaterial();
+ const root=makeGhostModel({...mats,doll},"doll"),r=root.userData.rig;
+ root.updateMatrixWorld(true);
+ const head=new T.Box3().setFromObject(r.head,true);
+ for(const {foot} of r.legs){
+   const floor=new T.Box3().setFromObject(foot,true).min.y;
+   assert(Math.abs(floor)<.002);
+   assert(Math.abs(head.max.y-floor-1.82)<.005);
+ }
+ root.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   assert.equal(mesh.material,doll);
+   const {uv,position}=mesh.geometry.attributes;
+   assert.equal(uv.count,position.count);
+   assert(uv.array.every(n=>n>=0&&n<=1),mesh.name);
+ });
 });

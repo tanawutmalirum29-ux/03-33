@@ -13,6 +13,7 @@ import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman } from "./human-models.js";
+import { dollAtlas } from "./doll-atlas.js";
 import { makeGhostModel, poseGhost } from "./ghost-models.js";
 import { visualHuman } from "./actor-motion.js";
 import { powerLevel } from "./power.js";
@@ -217,13 +218,18 @@ export function createScene(canvas) {
   const ghost = new T.Group();
   scene.add(ghost);
   const variants = new Map();
+  // Allocate the nurse atlas once, only if this scene needs her.
+  function ghostModel(type){
+    if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
+    return makeGhostModel(materials,type);
+  }
   let selectedGhost;
   function selectGhost(type="warden") {
     if (selectedGhost?.name === type) return selectedGhost;
     vision.appearance(ghost,null);
     if (selectedGhost) selectedGhost.visible=false;
     if(!variants.has(type)) {
-      const obj=makeGhostModel(materials,type);
+      const obj=ghostModel(type);
       obj.name=type;ghost.add(obj);variants.set(type,obj);
     }
     selectedGhost=variants.get(type);selectedGhost.visible=true;
@@ -602,7 +608,7 @@ export function createScene(canvas) {
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     const take=(type,human)=>{
-      const obj=human?makeHuman(materials,type):makeGhostModel(materials,type);
+      const obj=human?makeHuman(materials,type):ghostModel(type);
       scene.add(obj);
       const center=human ? .96 : 1.15;
       const z=human ? .35 : .80;

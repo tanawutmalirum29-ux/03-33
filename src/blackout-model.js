@@ -3,7 +3,7 @@
 // extra lights or particle allocations. All animated surfaces are local
 // to the same game rig and use the existing plain / neon materials.
 import * as T from "three";
-import { form } from "./warden-model.js";
+import { form } from "./ghost-geometry.js";
 
 const PI=Math.PI, sides=[-1,1];
 const soot=0x242126, char=0x302a2b, crust=0x413839, deep=0x100f13;

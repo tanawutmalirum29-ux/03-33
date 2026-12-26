@@ -38,6 +38,6 @@ test("miss has distinct recoil and searching glance, interrupted/stunned attacks
   const c=makeGhostModel(mats,type);
   poseGhost(c,{...miss,stun:1,attack:{...miss.attack,outcome:"hit"}},1/60,.7);
   assert(!c.userData.rig.recoveryIK,"a stun interrupts the wipe animation");
-  if(type==="doll")assert(!c.userData.rig.tongue.visible);
+  if(type==="doll")assert.equal(c.userData.rig.arms[0].link.position.length(),0);
  }
 });

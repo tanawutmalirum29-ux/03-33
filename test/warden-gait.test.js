@@ -7,6 +7,74 @@ import {newGame,step, RULES, stateFor} from "../src/game.js";
 import {botSpeed,botChaseSpeed, GHOST_PROFILES} from "../src/hunt-tuning.js";
 import {walkingDistance,waypoint} from "../src/floor.js";
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
+
+test("standing Warden measures 2.28 m from the soles to the crown",()=>{
+ const model=makeGhostModel(mats,"warden");
+ const bounds=new T.Box3().setFromObject(model,true);
+ assert(Math.abs(bounds.min.y)<.01);
+ assert(Math.abs(bounds.max.y-bounds.min.y-2.28)<.01);
+});
+
+test("pleats trail the stride, sleeves gather and the cloth settles after a sudden stop",()=>{
+ const model=makeGhostModel(mats,"warden"),g=model.userData.rig.gait;
+ const parts=[...g.cloth,g.blouse,...g.sleeves];
+ const buffers=parts.map(p=>p.attr.array);
+ const move=(speed,frames)=>{
+   for(let i=0;i<frames;i++)poseGhost(model,{active:true,moving:speed,motionX:0,motionZ:speed},1/60);
+ };
+ const hem=g.cloth[0];
+ function trail(){
+   let sum=0,count=0;
+   for(let i=0;i<hem.attr.count;i++){
+     const y=hem.base[3*i+1];
+     if(y< -1.15){sum+=hem.attr.getZ(i)-hem.base[3*i+2];count++;}
+     if(y>-.30)for(let j=3*i;j<3*i+3;j++)assert.equal(hem.attr.array[j],hem.base[j],"waist moved");
+   }
+   return sum/count;
+ }
+ move(3.65,70);
+ const walking=trail();
+ assert(walking<-.02);
+ move(5.8,70);
+ assert(trail()<walking-.01,"run should pull the hem farther behind");
+ for(const p of parts)assert(p.attr.array.some((x,i)=>Math.abs(x-p.base[i])>.002));
+ const frozen=parts.map(p=>p.attr.array.slice());
+ poseGhost(model,{active:true,frozen:true},.1);
+ parts.forEach((p,i)=>assert.deepEqual(p.attr.array,frozen[i]));
+ move(0,19);
+ assert(trail()>0,"hem should swing past neutral under braking");
+ move(0,120);
+ parts.forEach((p,i)=>{
+   assert.equal(p.attr.array,buffers[i]);
+   assert.deepEqual(p.attr.array,p.base);
+ });
+});
+
+test("stun interrupts a run, recoils, shields the temple and releases on the host clock",()=>{
+ for(const duration of [.8,3,5]){
+   const model=makeGhostModel(mats,"warden"),r=model.userData.rig;
+   const state={active:true,moving:5.8,motionZ:5.8,motionX:0};
+   for(let i=0;i<45;i++)poseGhost(model,state,1/60);
+   const wrist=new T.Vector3(),temple=new T.Vector3(.122,-.082,.108);
+   for(let i=0;i<duration*60;i++){
+     poseGhost(model,{...state,stun:duration-i/60,lookYaw:.32},1/60);
+     if(i===5)assert(r.spine.rotation.x<-.15,"missing initial recoil");
+     if(i===21||i===Math.floor(duration*30)-2){
+       model.updateMatrixWorld(true);
+       assert(r.spine.rotation.x>.4);
+       r.head.worldToLocal(r.arms[1].wrist.getWorldPosition(wrist));
+       assert(wrist.distanceTo(temple)<.02,"free hand lost contact with the turning head");
+       for(const l of r.legs)assert(Math.abs(new T.Box3().setFromObject(l.foot,true).min.y)<.015);
+     }
+   }
+   assert(r.spine.rotation.x<.13,"recovery should finish with the stun");
+   assert(r.arms[1].wrist.getWorldPosition(wrist).y<1.25);
+   assert.equal(model.position.length(),0);
+   poseGhost(model,state,1/60);
+   assert(r.gait.speed>0);
+ }
+});
+
 test("Warden walk/run/back/strafe are planted distance-driven cycles, with no floor penetration or stretched bones",()=>{
  for(const speed of [1.3,3.65,5.8])for(const [dx,dz] of [[0,1],[0,-1],[1,0]]){
   const model=makeGhostModel(mats,"warden"),r=model.userData.rig;
@@ -91,11 +159,24 @@ test("Warden closes a sprinting survivor gap, but capture still requires a valid
 test("closed dress remains continuous from every side and both visible boot cuffs stay tucked inside the hem",()=>{
  const clothMat=new T.MeshBasicMaterial({side:T.DoubleSide});
  const ray=new T.Raycaster(),pt=new T.Vector3(),local=new T.Vector3(),dir=new T.Vector3();
- const dirs=[[0,1],[0,-1],[1,0],[-1,0],[Math.SQRT1_2,Math.SQRT1_2]];
+ const dirs=[[0,1],[0,-1],[1,0],[-1,0],[Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,-Math.SQRT1_2]];
  for(const speed of [1.3,3.65,5.8])for(const [dx,dz] of dirs){
    const model=makeGhostModel({plain:clothMat,neon:mats.neon},"warden"),r=model.userData.rig;
    const skirt=r.skirt.children[0];
    const cuffs=r.gait.boots.map(c=>c.attr.array);
+   // Follow the actual stocking rim. Even with its centre hidden, the
+   // outer edge can emerge at an inward pleat during a diagonal sprint.
+   const rims=r.gait.boots.map(c=>{
+     const heights=c.base.filter((v,i)=>i%3===1),top=Math.max(...heights);
+     return Array.from(heights.keys()).filter(i=>heights[i]===top);
+   });
+   function checkInside(foot){
+     foot.localToWorld(pt);
+     local.copy(pt);r.skirt.worldToLocal(local);
+     dir.set(local.x,0,local.z).normalize().transformDirection(r.skirt.matrixWorld);
+     ray.set(pt,dir);ray.far=1;
+     assert(ray.intersectObject(skirt).length>0,"stocking must stay inside the opaque hem");
+   }
    for(let i=0;i<112;i++){
      poseGhost(model,{active:true,moving:speed,motionX:speed*dx,motionZ:speed*dz},1/60,i/60);
      if(i<36||i%4)continue;
@@ -112,11 +193,12 @@ test("closed dress remains continuous from every side and both visible boot cuff
      for(let j=0;j<r.legs.length;j++){
        const l=r.legs[j],cuff=r.gait.boots[j];
        for(const [x,z] of [[0,0],[.020,0],[-.020,0],[0,.020],[0,-.020]]){
-         pt.copy(cuff.top);pt.x+=x;pt.z+=z;l.foot.localToWorld(pt);
-         local.copy(pt);r.skirt.worldToLocal(local);
-         dir.set(local.x,0,local.z).normalize().transformDirection(r.skirt.matrixWorld);
-         ray.set(pt,dir);ray.far=1;
-         assert(ray.intersectObject(skirt).length>0,"boot cuff must overlap the opaque hem, not detach or project through cloth");
+         pt.copy(cuff.top);pt.x+=x;pt.z+=z;
+         checkInside(l.foot);
+       }
+       for(const k of rims[j]){
+         pt.fromBufferAttribute(cuff.attr,k);
+         checkInside(l.foot);
        }
        assert.equal(cuff.attr.array,cuffs[j]);
        assert(cuff.attr.array.every(Number.isFinite));
