@@ -1,3 +1,4 @@
+import { dormTaskClaims } from "./dorm-task-focus.js";
 import { initNovice, publicNoviceZones, noviceSlow, applyNoviceField, tickNoviceZones } from "./novice-field.js";
 import { tickHeartbeat } from "./heartbeat.js";
 import { tickBloodTrails,bloodMarksFor } from "./blood-trail.js";
@@ -5,7 +6,7 @@ import { hunters,asHunter } from "./hunters.js";
 import { hunterHealth,hunterDead,damageHunter,tickHunterRespawn } from "./ghost-health.js";
 import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { tickQuestCompletions,questCompletionNotices } from "./quest-completion.js";
-import { newDorm } from "./dorm-quests.js";
+import { newDorm,available } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
@@ -154,7 +155,7 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function projectState(game,slot){
-  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,...publicGame}=game;
+  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
   if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
   // Anonymous physical traces are visible only through the actual
@@ -179,6 +180,10 @@ function projectState(game,slot){
   if(game.dorm){
     const {supplies,wardCaches,...observable}=game.dorm;
     publicGame.dorm=observable;
+    if(game.ghost.slot!==slot&&game.players[slot]&&!game.result){
+      const claims=dormTaskClaims(game,id=>available(game,id));
+      if(claims.length)publicGame.dormTaskClaims=claims;
+    }
   }
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
