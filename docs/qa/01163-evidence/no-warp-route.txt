@@ -1,0 +1,20 @@
+✔ a fresh round is locked, has one fuse on each floor and no active ghost (74.807234ms)
+✔ both wings can be completed with every assignment and the normal bot running (41748.853854ms)
+ℹ normal-AI complete routes 96, actual defeated attempts 17
+✔ walls and furniture block movement but doorways are open (0.229239ms)
+✔ a ready guard can protect a nearby teammate even when someone else is closer to the ghost (2.325541ms)
+✔ one pickup per fuse, progress survives getting caught (2.875024ms)
+✔ time runs out and the game remains over until a restart (1.058186ms)
+✔ switching wings is possible from every room and the patrol never intersects furniture (19.513433ms)
+✔ missing items block later tasks, wrong bell resets only the circuit, and teammates can install different pieces (1.744071ms)
+✔ a ward spends on miss, but only a visible, aimed hit interrupts capture for both roles (4.120867ms)
+✔ a bot only tracks what it sees or hears and forgets the last position (5.2857ms)
+✔ a late flashlight cannot cancel a close attack before two seconds, and the wound shield and hit recovery prevent repeat catches (2.134629ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42041.274719

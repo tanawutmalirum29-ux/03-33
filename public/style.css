@@ -704,6 +704,11 @@ input[type="checkbox"] {
   --top: max(4vmin, env(safe-area-inset-top), 12px);
   --bottom: max(3.6vmin, env(safe-area-inset-bottom), 12px);
   --gold: #ffda90;
+  /* Ghost-only 2×2 action positions share the largest circle's size.
+     Retain each button's own responsive diameter and a real hitbox gap. */
+  --ghost-main-size:clamp(58px,15vmin,82px);
+  --ghost-action-gap:clamp(8px,2vmin,12px);
+  --ghost-action-step:calc(var(--ghost-main-size) + var(--ghost-action-gap));
   pointer-events: none;
   color: white;
   text-shadow: 0 1px 5px #000, 0 0 12px #000;
@@ -1883,7 +1888,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #nearGhost:not([hidden]) ~ #notice{top:max(18%,calc(var(--top) + 94px))}
 
 /* Ghost attack is independent of the skill and never changes size. */
-#attack{position:absolute;z-index:6;pointer-events:auto;--attack-size:clamp(58px,15vmin,82px);
+#attack{position:absolute;z-index:6;pointer-events:auto;--attack-size:var(--ghost-main-size);
   width:var(--attack-size);height:var(--attack-size);min-width:var(--attack-size);max-width:var(--attack-size);
   min-height:var(--attack-size);max-height:var(--attack-size);right:var(--gutter);bottom:var(--bottom);
   border-radius:50%;background:#351816e8;color:#ffd9b8;border:1px solid #e09c7d;display:grid;place-items:center;padding:0;touch-action:none;transform:none;font-weight:700}
@@ -1891,7 +1896,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #attack kbd{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px}
 #attack:disabled{opacity:1;background:#211b1c;color:#a9a0a1;border-color:#77696a}
 #attack[data-state="windup"],#attack[data-state="strike"]{background:#612c21;color:white;border-color:#ff9b6d}
-#hud:has(#attack:not([hidden])) #skill{bottom:calc(var(--bottom) + clamp(64px,15vmin,88px) + 6px)}
+#hud:has(#attack:not([hidden])) #skill{right:var(--gutter);bottom:calc(var(--bottom) + var(--ghost-action-step))}
 @media(pointer:coarse){#attack kbd{display:none}}
 
 /* Character portraits are the actual lobby selection controls. */
@@ -1934,7 +1939,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #choiceList .perkDetail{min-height:3em;padding:6px 3px;font-size:clamp(14px,2.8vmin,17px);line-height:1.4;color:#f2debb}
 #choiceList .perkConfirm{display:block;text-align:center;background:#59462a;color:#ffe6aa}
 #choiceList .perkConfirm:disabled{opacity:.45}
-#perkAction{--perk-size:clamp(44px,12vmin,65px);position:absolute;right:calc(var(--gutter) + clamp(66px,16vmin,90px));bottom:var(--bottom);z-index:6;pointer-events:auto;width:var(--perk-size);height:var(--perk-size);min-width:var(--perk-size);min-height:var(--perk-size);padding:0;border-radius:50%;background:#49391be8;border:1px solid #e4c48c;color:#ffe0a0;touch-action:none;transform:none}
+#perkAction{--perk-size:clamp(44px,12vmin,65px);position:absolute;right:calc(var(--gutter) + var(--ghost-action-step));bottom:var(--bottom);z-index:6;pointer-events:auto;width:var(--perk-size);height:var(--perk-size);min-width:var(--perk-size);min-height:var(--perk-size);padding:0;border-radius:50%;background:#49391be8;border:1px solid #e4c48c;color:#ffe0a0;touch-action:none;transform:none}
 #perkAction svg{position:absolute;inset:24%;width:52%;height:52%}
 #perkAction b{position:absolute;inset:0;display:grid;place-items:center;color:#fff4d0;text-shadow:0 1px 4px #000}
 #perkAction kbd{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:10px}
@@ -2027,8 +2032,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   content:"";position:absolute;inset:-7px;pointer-events:auto;border-radius:50%;
 }
 
-#ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + clamp(70px,20vmin,104px));bottom:calc(var(--bottom) + clamp(64px,15vmin,88px) + 6px);width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}
-#ghostInteract[hidden]{display:none!important}#ghostInteract:disabled{opacity:.5}#ghostInteract kbd{position:absolute;bottom:3px;font-size:9px}@media(pointer:coarse){#ghostInteract kbd{display:none}}
+#ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + var(--ghost-action-step));bottom:calc(var(--bottom) + var(--ghost-action-step));width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}
+#ghostInteract:active{transform:none}#ghostInteract[hidden]{display:none!important}#ghostInteract:disabled{opacity:.5}#ghostInteract kbd{position:absolute;bottom:3px;font-size:9px}@media(pointer:coarse){#ghostInteract kbd{display:none}}
 
 #skill .skillUses{position:absolute;right:1px;top:1px;min-width:15px;height:15px;padding:0 2px;display:grid;place-items:center;border-radius:10px;background:#122827;color:#e2fff5;border:1px solid #92d3b4;font:700 10px/1 var(--mono);z-index:2;pointer-events:none}#skill .skillUses[hidden]{display:none!important}
 

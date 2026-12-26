@@ -1,3 +1,4 @@
+import { bindHeartGlow, updateHeartGlow, createBloodMarks } from "./body-cues.js";
 import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
@@ -227,6 +228,7 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
+  const bloodMarks=createBloodMarks(scene);
   const questCompletionMarkers=createQuestCompletionMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
@@ -308,6 +310,7 @@ export function createScene(canvas) {
     if(old?.name===job)return old;
     releaseModel(old);
     const obj=makeHuman(materials,job,colors[slot]);
+    bindHeartGlow(obj);
     obj.name=job;scene.add(obj);friends[slot]=obj;
     return obj;
   }
@@ -341,6 +344,7 @@ export function createScene(canvas) {
     return syncViewport(lowQuality);
   }
   function render(time, game, me, view, shot) {
+    const bloodGame=game;
     // A host may control either hunter; render that hunter as self without
     // ever changing the authoritative primary/partner ordering.
     if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
@@ -360,7 +364,7 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    bloodMarks.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
@@ -578,7 +582,7 @@ export function createScene(canvas) {
     const assisting=!hunting&&!spectating&&!feed&&self?rescueAction(game,self):null;
     for (let i=0;i<friends.length;i++) {
       const p = game?.players[i];
-      if (!p?.job || !self || p.eliminated) {if(friends[i])friends[i].visible=false;continue;}
+      if (!p?.job || !self || p.eliminated) {if(friends[i]){friends[i].visible=false;updateHeartGlow(friends[i],null,dt,false);}continue;}
       const obj=friendAt(i,p.job);
       let shadow=false;
       if(spectating){
@@ -589,6 +593,7 @@ export function createScene(canvas) {
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
       const ownThird=third&&!hunting&&i===me;
       if(ownThird){obj.visible=true;vision.appearance(obj,null);shadow=false;}
+      updateHeartGlow(obj,p,dt,obj.visible&&(!shadow||hunting)&&!blind&&!feed&&!p.hidden&&(ownThird||sight(self,p,game)),ownThird?view.heartbeatPresentation:null);
       if(!hunting&&!spectating&&!feed&&!self.hidden&&i!==me)nameTags.showBond(self,i,p);
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
@@ -643,6 +648,7 @@ export function createScene(canvas) {
     }
     const glass=!hunting&&!spectating&&!feed&&!blind&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mirrorVisible(game,me);
     if(glass)mirrorMaterial.uniforms.mirrorPresence.value=glass.presence;
+    bloodMarks.update(bloodGame,self,!blind&&!feed&&!spectating);
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
     if(hunting&&!spectating&&game?.ghost.slot===me)questCompletionMarkers.update(game,self,camera);
     if (blind || hunting) {
@@ -669,7 +675,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    ghost.visible=false;veilFX?.hide();
+    bloodMarks.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;

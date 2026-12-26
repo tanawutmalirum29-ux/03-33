@@ -1,3 +1,4 @@
+import { heartbeatBpm, heartbeatCrossing, HEARTBEAT_SECOND_PHASE } from "./heartbeat.js";
 import { plans } from "./dorm-plan.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { distance, roomsOn } from "./floor.js";
@@ -120,7 +121,8 @@ export function createAudioEngine({
   let speechUntil=-Infinity, speechDucked=false;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
-  const transients = new Set();
+  const transients = new Set(),heartbeatVoices=new Set();
+  let heartClock=null;
   const nav = win?.navigator;
   const ios = /iPad|iPhone|iPod/.test(nav?.userAgent || "") ||
     (/Mac/.test(nav?.platform || "") && nav?.maxTouchPoints > 1);
@@ -261,7 +263,7 @@ export function createAudioEngine({
   function track(voice) {
     transients.add(voice);
     voice.source.onended = () => {
-      transients.delete(voice);
+      transients.delete(voice);heartbeatVoices.delete(voice);
       voice.stopped = true;
       disconnect(voice);
     };
@@ -271,7 +273,7 @@ export function createAudioEngine({
   // effects already sounding; independent ambience remains uninterrupted.
   function silenceEffects() {
     for (const voice of transients) stopVoice(voice);
-    transients.clear();
+    transients.clear();heartbeatVoices.clear();heartClock=null;
   }
 
   function stopLoops() {
@@ -595,11 +597,52 @@ export function createAudioEngine({
       source.connect(gain);
       if(pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
       else gain.connect(effectsBus);
-      track(voice); source.start(start); source.stop(start+seconds);
+      track(voice); source.start(start); source.stop(start+seconds);return voice;
     } catch {
       if(voice) transients.delete(voice);
       stopVoice(voice);
     }
+  }
+
+  // Original short "lub-dub" effect: low pitch drops and soft tissue
+  // transients, on the SFX bus, not music. No timers, media downloads or
+  // persistent synth nodes. Phase follows the host scalar, extrapolated
+  // between snapshots so slow economy updates still produce both beats.
+  function stopHeartbeat(){
+    for(const voice of heartbeatVoices){transients.delete(voice);stopVoice(voice);}
+    heartbeatVoices.clear();heartClock=null;
+  }
+  function heartbeatPulse(intensity,second){
+    if(!ready())return;
+    const gain=.018+.064*intensity;
+    const pulse=tone(second?74:98,second?42:48,second?.105:.145,gain*(second?.68:1),{attack:.008});
+    const texture=burst(second?165:125,second?.055:.085,gain*.19,{q:.8});
+    for(const voice of [pulse,texture])if(voice)heartbeatVoices.add(voice);
+  }
+  function setHeartbeat(value,phase){
+    const intensity=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
+    if(intensity<.025||!Number.isFinite(phase)||phase<0||phase>=1){stopHeartbeat();return null;}
+    const at=now();
+    let crossing=null;
+    if(!heartClock||at-heartClock.at>350||at<heartClock.at){
+      stopHeartbeat();heartClock={at,raw:phase,phase,lastPulse:-Infinity};
+    }else{
+      const previous=heartClock.phase,dt=Math.min(.1,Math.max(0,(at-heartClock.at)/1000));
+      let estimate=(previous+dt*heartbeatBpm(intensity)/60)%1;
+      if(phase!==heartClock.raw){
+        const error=((phase-estimate+1.5)%1)-.5;
+        // Small nudges correct drift; a large gap re-anchors without
+        // catching up missed pulses or sounding a stale packet twice.
+        if(Math.abs(error)>.32){estimate=phase;crossing=null;}
+        else{
+          estimate=(estimate+Math.max(-.055,Math.min(.055,error)) +1)%1;
+          crossing=heartbeatCrossing(previous,estimate);
+        }
+      }else crossing=heartbeatCrossing(previous,estimate);
+      heartClock={at,raw:phase,phase:estimate,lastPulse:heartClock.lastPulse};
+    }
+    if(crossing!==null&&at-heartClock.lastPulse>=55){heartClock.lastPulse=at;heartbeatPulse(intensity,crossing===HEARTBEAT_SECOND_PHASE);}
+    return {intensity,phase:heartClock.phase};
   }
 
   function sound(name) {
@@ -761,9 +804,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } = engine;
 export const setupAudioLifecycle = engine.install;

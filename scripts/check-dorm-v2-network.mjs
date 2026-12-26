@@ -143,7 +143,7 @@ class PeerConnection{
 }
 globalThis.RTCPeerConnection=PeerConnection;
 
-const inputs={};let game;const autoDash=process.argv.includes("--dash");
+const inputs={};let game;const woundedStress=process.argv.includes("--wounds"),stripCues=process.argv.includes("--without-cues");const autoDash=process.argv.includes("--dash");
 const lobbies=[],guests=[],failure=[],room=createRoom("normal","host",false);
 let host;
 function broadcast(){if(!host)return;syncMembers(room,host.members());for(const slot of host.members())host.send({type:"room",room:roomFor(room,slot),slot},slot);}
@@ -184,7 +184,7 @@ try{
  const digest=m=>createHash("sha256").update(typeof m==="string"?m:JSON.stringify(m)).digest("hex");
  const expected=new Map(guests.map(c=>[c.slot,[]]));
  const seconds=Number(process.argv.find(x=>x.startsWith("--seconds="))?.slice(10)||30);assert(Number.isInteger(seconds)&&seconds>=30&&seconds<=180);shaper=new ShapedLink();const initial=binaryBytes+plainBytes;let prior=initial,lastSend=-Infinity,lastVoice=-Infinity,questPulses=0,attackIntents=0,rawReference=0,accepted=0,minInterval=Infinity,maxInterval=0,peak=0;
- const perSecond=[],moved=new Set(),pilot={};let taskId="tools",taskStarted=false;let dashPrepared=false,dashHit=false;const taskSequence=["tools","breaker","roll","footage"];
+ const perSecond=[],moved=new Set(),pilot={},wounded=new Set();let maxWoundedWalking=0,maxMarks=0,maxHeartFields=0,rawCueBytes=0;let taskId="tools",taskStarted=false;let dashPrepared=false,dashHit=false;const taskSequence=["tools","breaker","roll","footage"];
  const neutral={yaw:0,pitch:0,forward:0,right:0,run:false,light:false};
  for(let tick=0;tick<seconds*40;tick++){
   const now=tick*25;shaper.advance(now);await Promise.resolve();
@@ -205,19 +205,21 @@ try{
     const p=game.players[1];pilot.work=stateFor(game,1).players[1].work;const work=solveDormView(game,pilot,.05);
     commands[1]={...neutral,yaw:p.yaw,...(work?{work}:{})};if(work)questPulses++;
    }
-   if(tick===240){
-    for(const [hunter,slot,z] of [[game.ghost,2,13],[game.partner,3,10]]){
+   if(tick===240||woundedStress&&[600,960].includes(tick)){
+    const offset=tick===240?0:tick===600?2:4;
+    for(const [hunter,slot,z] of [[game.ghost,2+offset,13],[game.partner,3+offset,10]]){
      const p=game.players[slot];Object.assign(hunter,{x:0,z,floor:1});Object.assign(p,{x:0,z:z+1.05,floor:1});
      commands[hunter.slot]={...neutral,yaw:Math.PI,...(autoDash&&hunter===game.ghost?{skill:true}:{attack:true})};commands[slot]={...neutral};attackIntents++;
     }
    }
-   if(tick>240&&tick<280){for(const slot of [2,3,8,9])commands[slot]={...neutral,yaw:slot>=8?Math.PI:0};}
+   const encounter=[240,...(woundedStress?[600,960]:[])].find(t=>tick>t&&tick<t+40);
+   if(encounter!=null){const offset=encounter===240?0:encounter===600?2:4;for(const slot of [2+offset,3+offset,8,9])commands[slot]={...neutral,yaw:slot>=8?Math.PI:0};}
    inputs[0]=commands[0];for(const c of guests)c.lobby.send({type:"input",input:commands[c.slot]});
   }
   const before=Object.fromEntries(Object.entries(game.players).map(([slot,p])=>[slot,[p.x,p.z]]));
   step(game,inputs,.025);
   if(game.ghost.attack?.fromDash){dashPrepared ||= game.ghost.attack.phase==="windup";dashHit ||= game.ghost.attack.outcome==="hit"&&game.ghost.attack.duration===2.8;}
-  for(const [slot,p] of Object.entries(game.players))if(Math.hypot(p.x-before[slot][0],p.z-before[slot][1])>.001)moved.add(slot);
+  let walking=0;for(const [slot,p] of Object.entries(game.players)){const travel=Math.hypot(p.x-before[slot][0],p.z-before[slot][1]);if(travel>.001)moved.add(slot);if(p.lives===1&&p.hits>0){wounded.add(slot);if(travel>.001)walking++;}}maxWoundedWalking=Math.max(maxWoundedWalking,walking);
   if(now-lastVoice>=180){for(const c of guests)host.send({type:"voice-activity",round:1,speakers:tick%80<40?[]:[{slot:(c.slot+1)%10,level:2}]},c.slot,now);lastVoice=now;}
   if(now-lastSend>=host.frameInterval()){
    if(Number.isFinite(lastSend)){minInterval=Math.min(minInterval,now-lastSend);maxInterval=Math.max(maxInterval,now-lastSend);}
@@ -225,16 +227,31 @@ try{
    if(!droppedFrames&&tick>=40)host.connected().find(p=>p.slot===1).channel.dropFrame=true;
    if(!corruptedFrames&&tick>=160)host.connected().find(p=>p.slot===3).channel.corruptFrame=true;
    if(!droppedAcks&&tick>=80&&tick<120)guests[1].lobby.connected()[0].channel.dropAck=true;
-   for(const c of guests){const msg={type:"frame",game:stateFor(game,c.slot)},raw=JSON.stringify(msg);if(host.send(msg,c.slot,now)){expected.get(c.slot).push(digest(raw));accepted++;rawReference+=Buffer.byteLength(raw);}}
+   for(const c of guests){
+    const msg={type:"frame",game:stateFor(game,c.slot)};
+    if(woundedStress){
+      const marks=msg.game.bloodMarks??[];
+      for(const mark of marks)assert.deepEqual(Object.keys(mark).sort(),["alpha","floor","id","size","x","z"]);
+      maxMarks=Math.max(maxMarks,marks.length);
+      const hearts=Object.values(msg.game.players).filter(p=>Number.isFinite(p.heartbeat));
+      for(const p of hearts){assert(p.heartbeat>=0&&p.heartbeat<=1);assert(Number.isInteger(p.heartbeat*64));assert(Number.isInteger(p.heartbeatPhase*64));}
+      maxHeartFields=Math.max(maxHeartFields,hearts.length);
+      const stripped={...msg,game:{...msg.game,players:Object.fromEntries(Object.entries(msg.game.players).map(([slot,{heartbeat,heartbeatPhase,...p}])=>[slot,p]))}};
+      delete stripped.game.bloodMarks;
+      rawCueBytes+=Buffer.byteLength(JSON.stringify(msg))-Buffer.byteLength(JSON.stringify(stripped));
+      if(stripCues)msg.game=stripped.game;
+    }
+    const raw=JSON.stringify(msg);if(host.send(msg,c.slot,now)){expected.get(c.slot).push(digest(raw));accepted++;rawReference+=Buffer.byteLength(raw);}
+   }
   }
   if(tick%40===39){const size=binaryBytes+plainBytes-prior;prior=binaryBytes+plainBytes;perSecond.push(size*8/1000);}
  }
  shaper.drain();await Promise.resolve();shaper.drain();
  let received=0;for(const c of guests){const list=expected.get(c.slot);let at=0;for(const msg of c.frames){const next=list.indexOf(digest(msg),at);assert(next>=0,"out-of-order or wrong recipient frame");at=next+1;assert.equal(msg.game.roundOutcomeRoster,undefined);if(c.slot>=8){assert.equal(msg.game.ghost.slot,c.slot);assert.equal(msg.game.questView,undefined);}}assert(c.frames.length>=list.length*.8);received+=c.frames.length;}
- assert.equal(droppedFrames,1);assert.equal(corruptedFrames,1);assert.equal(droppedAcks,1);assert.ok(moved.size>=7);assert.ok(questPulses>0);assert.ok(game.ghost.attackSeq+game.partner.attackSeq>0);
+ assert.equal(droppedFrames,1);assert.equal(corruptedFrames,1);assert.equal(droppedAcks,1);assert.ok(moved.size>=7);assert.ok(questPulses>0);assert.ok(game.ghost.attackSeq+game.partner.attackSeq>0);if(woundedStress){assert(wounded.size>=4);assert(maxWoundedWalking>=3);assert(maxMarks>=3);assert(maxHeartFields>=3);}
  if(autoDash){assert(dashPrepared,"Warden remote skill starts prepared auto attack");assert(dashHit,"Warden remote dash actually hits using fixed 2.8s recovery");assert.equal(game.ghost.attackSeq,1);}
  const stats=shaper.stats(),kbps=(binaryBytes+plainBytes-initial)*8/seconds/1000;
- console.log("DYNAMIC_NETWORK",JSON.stringify({seconds,connections:10,survivors:8,realHunters:2,payloadKbps:kbps,modeledWireKbps:stats.estimatedWireBytes*8/seconds/1000,rawReference,accepted,received,questPulses,completedTasks:game.dorm.done,movedSurvivors:moved.size,attackIntents,autoDash,dashPrepared,dashHit,actualAttacks:game.ghost.attackSeq+game.partner.attackSeq,catches:game.ghost.catches+game.partner.catches,minInterval,maxInterval,peakSecondKbps:Math.max(...perSecond),link:stats,explicitFaults:[droppedFrames,corruptedFrames,droppedAcks]}));
+ console.log("DYNAMIC_NETWORK",JSON.stringify({seconds,connections:10,survivors:8,realHunters:2,payloadKbps:kbps,modeledWireKbps:stats.estimatedWireBytes*8/seconds/1000,rawReference,accepted,received,questPulses,completedTasks:game.dorm.done,movedSurvivors:moved.size,woundedStress,stripCues,actualWounded:[...wounded],maxWoundedWalking,maxMarksPerRecipient:maxMarks,maxHeartFieldsPerRecipient:maxHeartFields,rawCueBytes,attackIntents,autoDash,dashPrepared,dashHit,actualAttacks:game.ghost.attackSeq+game.partner.attackSeq,catches:game.ghost.catches+game.partner.catches,minInterval,maxInterval,peakSecondKbps:Math.max(...perSecond),link:stats,explicitFaults:[droppedFrames,corruptedFrames,droppedAcks]}));
  assert(kbps<=700,"payload exceeds economic target");
  // True mid-round data-channel closure is not the reversible lobby socket
  // reconnect tested above. Existing behavior replaces a lost hunter with

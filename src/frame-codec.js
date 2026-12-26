@@ -43,7 +43,7 @@ export function decodeHospitalFrame(raw){
 // dictionary at each end. Each delta is a complete DEFLATE snapshot using
 // that dictionary, not a patch against the preceding frame. Dropping any
 // number of deltas therefore does not lose state or advance a baseline.
-export const FRAME_BASELINE_CODEC="hospital-baseline-2";
+export const FRAME_BASELINE_CODEC="dorm-baseline-3";
 export const KEYFRAME_INTERVAL_MS=2000;
 const DICT_HEADER=24, DICT_LIMIT=32768;
 const KEYFRAME=0, DICTIONARY=1, STANDALONE=2;
@@ -85,6 +85,50 @@ function validHospitalSnapshot(message){
  return entries.length<=8&&entries.every(([id,p])=>/^[0-9]$/.test(id)&&record(p));
 }
 
+// Negotiated v3 packs *already recipient-filtered* anonymous blood marks
+// into integer delta tuples. No marks/positions are synthesized or shared
+// across recipients; reconstruction is lossless at the host's precision.
+function packSnapshot(raw){
+ const msg=JSON.parse(raw),g=msg.game;
+ if(!g?.dorm)return raw;
+ if(Array.isArray(g.bloodMarks)&&g.bloodMarks.length){
+  const marks=g.bloodMarks,firstFloor=marks[0].floor;
+  if([1,2,3,4].includes(firstFloor)&&marks.length<=128&&marks.every(m=>m.floor===firstFloor&&Number.isSafeInteger(m.id)&&m.id>0&&[m.x,m.z,m.alpha,m.size].every(v=>Number.isFinite(v)&&Math.round(v*100)/100===v))){
+   let id=0,x=0,z=0;const packed=[firstFloor];
+   for(const mark of marks){
+    const nx=Math.round(mark.x*100),nz=Math.round(mark.z*100);
+    packed.push(mark.id-id,nx-x,nz-z,Math.round(mark.alpha*100),Math.round(mark.size*100));
+    id=mark.id;x=nx;z=nz;
+   }
+   g.bloodMarks=packed;
+  }
+ }
+ for(const p of Object.values(g.players??{}))if(p.heartbeat!==undefined||p.heartbeatPhase!==undefined){
+  if(!Number.isInteger(p.heartbeat*64)||p.heartbeat<0||p.heartbeat>1||!Number.isInteger(p.heartbeatPhase*64)||p.heartbeatPhase<0||p.heartbeatPhase>=1)throw Error("nonquantized heart scalar");
+  p.heartbeat=Math.round(p.heartbeat*64);p.heartbeatPhase=Math.round(p.heartbeatPhase*64);
+ }
+ return JSON.stringify(msg);
+}
+function unpackSnapshot(msg){
+ const g=msg?.game;if(!g?.dorm)return msg;
+ const marks=g.bloodMarks;
+ if(Array.isArray(marks)&&typeof marks[0]==="number"){
+  if(marks.length<6||marks.length>641||(marks.length-1)%5||![1,2,3,4].includes(marks[0]))throw Error("bad blood tuple");
+  const floor=marks[0],unpacked=[];let id=0,x=0,z=0;
+  for(let i=1;i<marks.length;i+=5){
+   const [di,dx,dz,a,size]=marks.slice(i,i+5);
+   if(![di,dx,dz,a,size].every(Number.isSafeInteger)||a<1||a>100||size<1||size>100)throw Error("bad blood tuple");
+   id+=di;x+=dx;z+=dz;if(id<=0||Math.abs(x)>100000||Math.abs(z)>100000)throw Error("bad blood tuple");
+   unpacked.push({id,x:x/100,z:z/100,floor,alpha:a/100,size:size/100});
+  }
+  g.bloodMarks=unpacked;
+ }
+ for(const p of Object.values(g.players??{}))if(p.heartbeat!==undefined||p.heartbeatPhase!==undefined){
+  if(!Number.isInteger(p.heartbeat)||p.heartbeat<0||p.heartbeat>64||!Number.isInteger(p.heartbeatPhase)||p.heartbeatPhase<0||p.heartbeatPhase>63)throw Error("bad heart scalar");
+  p.heartbeat/=64;p.heartbeatPhase/=64;
+ }
+ return msg;
+}
 export class HospitalFrameSender {
  constructor(epoch=0,stagger=0){
   this.epoch=frameEpoch(epoch);this.seq=0;this.base=null;this.pending=null;
@@ -93,7 +137,7 @@ export class HospitalFrameSender {
  }
  prepare(raw,now){
   if(typeof raw!=="string"||this.seq>=maxSequence||!Number.isFinite(now))return null;
-  const plain=strToU8(raw),seq=this.seq+1;
+  let plain;try{plain=strToU8(packSnapshot(raw));}catch{return null;}const seq=this.seq+1;
   if(plain.length>MAX_FRAME_BYTES)return null;
   // Never send a dictionary delta until its exact keyframe was decoded
   // and ACKed. While waiting, ordinary standalones keep movement current
@@ -145,7 +189,7 @@ export class HospitalFrameReceiver {
    if(kind===DICTIONARY?(!base||this.base?.seq!==base):base!==0)return {resync:true};
    const plain=inflateSync(p.subarray(DICT_HEADER),{out:new Uint8Array(length+1),...(kind===DICTIONARY?{dictionary:this.base.dict}:{})});
    if(plain.length!==length||checkBytes(plain)!==checksum)return {resync:true};
-   const message=JSON.parse(strFromU8(plain));
+   const message=unpackSnapshot(JSON.parse(strFromU8(plain)));
    if(!validHospitalSnapshot(message))return {resync:true};
    this.lastSeq=seq;
    if(kind===KEYFRAME){
