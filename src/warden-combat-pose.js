@@ -2,7 +2,7 @@
 // a pure rendering layer over the host's windup/strike/recovery clock.
 // Legs, collision, range, facing and movement rules remain unchanged.
 import * as T from "three";
-import { GHOST_ATTACKS } from "./ghost-combat.js";
+import { GHOST_ATTACKS,DASH_STRIKE_CONTACT } from "./ghost-combat.js";
 const {windup,strike,recovery}=GHOST_ATTACKS.warden;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
@@ -72,13 +72,35 @@ function attackShape(d,phase,elapsed){
  const t=clamp(elapsed/strike);poseBetween(d,impact,across,t);
  return {twist:mix(.03,.38,smooth(t)),lean:mix(.16,.08,smooth(t)),roll:mix(-.055,-.12,smooth(t)),weight:1,counter:.55*(1-smooth(t)),ringYaw:mix(.40,-.42,smooth(t))};
 }
-function wipeShape(d,elapsed,duration,contactAge){
+// Dash preparation continuously loads the key hand. At the travel
+// boundary the key is already raised; there is no second windup animation.
+function dashShape(d,elapsed,phase){
+ if(phase==="windup"){
+  const u=clamp(elapsed/windup);
+  poseBetween(d,ready,load,u);
+  return {twist:-.52*smooth(u),lean:mix(-.08,.22,smooth(u)),roll:.085*smooth(u),
+   weight:smooth(u/.17),counter:smooth(u),ringYaw:mix(1.48,1.95,smooth(u)),stage:"dash-load"};
+ }
+ const u=clamp(elapsed/strike),contactAt=DASH_STRIKE_CONTACT/strike;
+ if(u<contactAt){
+  const t=smooth(u/contactAt);poseBetween(d,load,impact,u/contactAt);
+  return {twist:mix(-.52,.03,t),lean:mix(.22,.16,t),roll:mix(.085,-.055,t),weight:1,
+    counter:mix(1,.55,t),ringYaw:mix(1.95,.40,t),stage:"dash-strike"};
+ }
+ const t=smooth((u-contactAt)/(1-contactAt));poseBetween(d,impact,across,(u-contactAt)/(1-contactAt));
+ return {twist:mix(.03,.38,t),lean:mix(.16,.08,t),roll:mix(-.055,-.12,t),weight:1,
+   counter:.55*(1-t),ringYaw:mix(.40,-.42,t),stage:"dash-strike"};
+}
+function strikeShape(d,elapsed,fromDash){
+ return fromDash?dashShape(d,elapsed,"strike"):attackShape(d,"strike",elapsed);
+}
+function wipeShape(d,elapsed,duration,contactAge,fromDash=false){
  // 0.15s of follow-through on a real hit, including instant contact at
  // the strike boundary. Gather keys against chest, support, two strokes,
  // inspect and shake off, then lower. These times scale with existing
  // recovery; there is no separate animation timer or extra immobilisation.
  const u=clamp(elapsed/duration),gatherEnd=.22,releaseStart=.80,followDuration=Math.max(0,strike-contactAge);
- if(elapsed<followDuration)return {...attackShape(d,"strike",contactAge+elapsed),wipe:0,stabilize:0,stroke:0,cleaning:0,stage:"follow"};
+ if(elapsed<followDuration)return {...strikeShape(d,contactAge+elapsed,fromDash),wipe:0,stabilize:0,stroke:0,cleaning:0,stage:"follow"};
  if(u<gatherEnd){
    const f=clamp((elapsed-followDuration)/(duration*gatherEnd-followDuration));poseBetween(d,across,close,f);
    return {twist:mix(.38,-.06,smooth(f)),lean:mix(.08,.16,smooth(f)),roll:mix(-.12,.02,smooth(f)),weight:1,counter:0,wipe:smooth((u-.12)/.10),stabilize:smooth(f),stroke:0,cleaning:0,ringYaw:mix(-.42,.18,smooth(f)),stage:"gather"};
@@ -137,14 +159,23 @@ export function wardenCombatPose(r,state,dt){
    return null;
  }
  if(state.active!==false&&!state.frozen){
-   if(a?.phase==="windup")shape=attackShape(d,"windup",clamp(windup-(a.remaining??windup),0,windup));
-   else if(a?.phase==="strike")shape=attackShape(d,"strike",clamp(strike-(a.remaining??strike),0,strike));
+   if(a?.phase==="windup"){
+     const elapsed=clamp(windup-(a.remaining??windup),0,windup);
+     shape=a.fromDash?dashShape(d,state.dash?.phase==="travel"?windup:elapsed,"windup"):attackShape(d,"windup",elapsed);
+   }else if(a?.phase==="strike")shape=strikeShape(d,clamp(strike-(a.remaining??strike),0,strike),a.fromDash);
    else if(a?.phase==="recovery"&&a.outcome&&a.outcome!=="interrupted"){
      const duration=a.duration||recovery,elapsed=clamp(duration-a.remaining,0,duration);
-     if(a.outcome==="hit")shape=wipeShape(d,elapsed,duration,clamp(a.strikeElapsed||0,0,strike));
-     else{
+     if(a.outcome==="hit")shape=wipeShape(d,elapsed,duration,clamp(a.strikeElapsed||0,0,strike),a.fromDash);
+     else if(a.fromDash&&state.dash?.phase==="impact"){
+       // A physical wall ends the loaded charge, not a blood-cleaning
+       // sequence. Lower the key safely while recoiling from the contact.
+       const f=smooth(elapsed/.38),shake=Math.sin(Math.PI*clamp(elapsed/duration));
+       poseBetween(d,load,ready,elapsed/.38);
+       shape={twist:-.52*(1-f),lean:mix(.22,-.17,shake),roll:.085*(1-f),weight:1-f,
+         counter:0,ringYaw:mix(1.95,1.48,f),stage:"dash-impact"};
+     }else{
        const follow=a.outcome==="blocked"?Math.max(0,strike-(a.strikeElapsed||0)):0;
-       if(elapsed<follow)shape=attackShape(d,"strike",(a.strikeElapsed||0)+elapsed);
+       if(elapsed<follow)shape=strikeShape(d,(a.strikeElapsed||0)+elapsed,a.fromDash);
        else {
          const f=clamp((elapsed-follow)/.32);poseBetween(d,across,ready,f);
          const e=Math.sin(Math.PI*elapsed/duration),look=Math.sin(elapsed/duration*3*Math.PI)*e;

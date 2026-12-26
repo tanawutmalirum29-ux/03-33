@@ -37,7 +37,7 @@ export function startDash(g){
  return true;
 }
 export function cancelDash(g){delete g.dash;if(g.type==="warden")g.power=0;}
-export function tickDash(game,dt){
+export function tickDash(game,dt,contact=()=>false){
  const g=game.ghost,d=g.dash;
  if(!d)return false;
  g.yaw=d.yaw;
@@ -52,6 +52,8 @@ export function tickDash(game,dt){
    if(d.remaining>1e-9)return true;
    d.phase="travel";
  }
+ // A legal melee reach reached before the endpoint commits the prepared strike.
+ if(contact()){cancelDash(g);return true;}
  // A dash is strictly horizontal on its starting floor; never crosses stairs.
  let travel=Math.min(d.distance,DASH.speed*time);
  while(travel>1e-9){
@@ -61,6 +63,7 @@ export function tickDash(game,dt){
      return true;
    }
    g.x=x;g.z=z;d.distance-=amount;travel-=amount;
+   if(contact()){cancelDash(g);return true;}
  }
  if(d.distance<=1e-9)cancelDash(g);
  return true;
