@@ -184,7 +184,7 @@ export function createScene(canvas) {
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null) {
     classic.visible=!game?.dorm;
     if(game?.dorm){
-      dormScene??=buildDormScene(scene,build,materials,sign,glow);
+      dormScene??=buildDormScene(scene,build,materials,sign,glow,u);
       dormScene.root.visible=true;
       dormScene.update(game,self,t,hunting,shot);
       u.dorm.value.set(1,game.dorm.power,Number(game.dorm.done.includes("unlock")));
@@ -461,7 +461,7 @@ export function createScene(canvas) {
         aimWasOffset=true;
       }
     } else if (self) {
-      camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
+      camera.position.set(self.x, height(self) + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, 1.27, 1.09);

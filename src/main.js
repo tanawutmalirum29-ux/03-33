@@ -1,5 +1,5 @@
 import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
-import { record, pages } from "./dorm-quests.js";
+import { record, pages, chapter } from "./dorm-quests.js";
 import { cameras, sites, levelName } from "./dorm-plan.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
@@ -988,6 +988,8 @@ function end() {
   let detail = (escaped ? "เหลือเวลา " + clock(Math.ceil(game.seconds)) : mission(game).title) +
     " · บันทึก " + noteCount(game) + "/" + notes.length + " · ถูกจับ " + game.ghost.catches + " ครั้ง";
   $("epilogue").textContent = hunting() || game.result === "abandoned" ? "" : escaped ? story :
+    game.dorm ? (game.dorm.done.includes("report") ? "พยาบาลรับเทปแล้ว แต่ไม่มีใครออกมาทันก่อนประตูหอจะปิด" :
+      "หอพักจะถูกรื้อในตอนเช้า หลักฐานของเมย์กับแม่ยังติดอยู่ข้างใน") :
     "โซ่คล้องประตูดังขึ้นอีกครั้ง เสียงปลายสายกระซิบว่า “พรุ่งนี้ ตอนตีสามสามสิบสาม ลองใหม่นะ”";
   if (hunting()) {
     outcome = escaped ? "คุณแพ้ คนหนีออกไปได้" : game.lossReason==="lives" ? "คุณชนะ ทุกคนหมดชีวิตแล้ว" : "คุณชนะ ประตูล็อกแล้ว";
@@ -1373,6 +1375,12 @@ function checkEvents() {
     if(game.dorm){
       game.notes.forEach((read,i)=>{if(read&&!events.notes[i])lines.push(say("เมย์",pages[i][1]));});
       if(game.dorm.done.includes("unlock")&&!events.unlocked){sound("bell");sound("power");}
+      const effect=game.dorm.sound;
+      if(effect&&effect.seq!==events.dormSound){
+        const range=effect.kind==="device"?13:7;
+        const volume=(1-distance(p,effect)/range)*(sight(p,effect,game)?1:.38);
+        if(volume>0)heardSound(effect.kind,volume);
+      }
       const scare=game.dorm.incident;
       if(scare&&scare.time!==events.incident&&distance(p,sites[scare.site])<(sight(p,sites[scare.site],game)?10:5)&&!view.reduceHaunt){
         sound(scare.cue);notice(scare.text,2000);
@@ -1380,7 +1388,7 @@ function checkEvents() {
     }
     if (scare && !events.scare) {
       captions.clear();
-      captions.add(say("เสียงในตู้", "ตรงนี้มีเจ้าของแล้ว"));
+      captions.add(say(p.hidden>=1000?"เสียงใต้เตียง":"เสียงในตู้", "ตรงนี้มีเจ้าของแล้ว"));
     }
     if(archiveEvidenceComplete(game)&&!events.archiveComplete){
       lines.push({text:"พบภาพเพิ่มเติม · ดูได้หลังหนีสำเร็จในหน้าสรุปผล"});
@@ -1405,12 +1413,12 @@ function checkEvents() {
   } else if (p && p.hidden !== events.hidden) {
     clearControls();
     if (p.hidden) {
-      view.yaw = Math.PI;
+      view.yaw = p.hideYaw??Math.PI;
       view.pitch = 0;
-      notice("ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
+      notice(p.hidden>=1000?"อยู่นิ่ง ๆ ใต้เตียง · ดูฝีเท้าก่อนออก":"ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
     } else if (p.ejections > events.ejections) {
-      notice("ผีตู้ผลักคุณออกมาแล้ว!");
-    } else notice("ออกจากตู้แล้ว");
+      notice(game.dorm?"คุณถูกไล่ออกจากที่ซ่อน!":"ผีตู้ผลักคุณออกมาแล้ว!");
+    } else notice(events.hidden>=1000?"ออกจากใต้เตียงแล้ว":"ออกจากตู้แล้ว");
   } else if (scare && !events.scare) {
     // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
@@ -1446,7 +1454,7 @@ function checkEvents() {
   let lastStep;
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
-    dormCount:game.dorm?.done.length,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
+    dormCount:game.dorm?.done.length,dormSound:game.dorm?.sound?.seq,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
@@ -1618,9 +1626,10 @@ function refreshHUD() {
   const wanted=({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
   $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";
-  if(game.dorm)$("carrierStatus").textContent="ไฟ "+game.installed+"/6 · ฟิวส์ "+game.dorm.spares+" · "+(game.dorm.done.includes("report")?"ส่งเทปแล้ว":"ตามหาเมย์");
+  if(game.dorm)$("carrierStatus").textContent=chapter(game)+" · ไฟ "+game.installed+"/6 · ฟิวส์ "+game.dorm.spares;
   $("hud").classList.toggle("hiding", !!p.hidden);
   $("slats").hidden = !p.hidden;
+  $("slats").classList.toggle("underBed",p.hidden>=1000);
   $("belt").hidden = $("torch").hidden = !!p.hidden;
   if (p.hidden) {
     const remaining = p.quiet - p.hideTime;
@@ -1628,7 +1637,7 @@ function refreshHUD() {
     $("injury").style.opacity = scare * 0.72;
     const clue = !events.lastStep ? "ซ่อนอยู่" : g.search?.phase === "search" ? "ผีกำลังค้นหา" :
       g.search?.phase === "leave" && !g.stun ? "ผีกำลังเดินออกไป" : "ผีอยู่ใกล้ตู้";
-    $("threat").textContent = scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
+    $("threat").textContent = p.hidden>=1000?(scare?"รีบออกจากใต้เตียง!":"ซ่อนใต้เตียง · อีก "+Math.ceil(remaining)+" วิ"):scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
       clue + " · อีก " + Math.ceil(remaining) + " วิผีตู้จะมา";
     $("prompt").textContent = game.dorm?(touch?"แตะ “ออก”":"[ E ]  ออกจากที่ซ่อน"):touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
     $("use").textContent = actionButtonLabel(game, action);
@@ -1702,7 +1711,8 @@ function update(now, dt) {
     view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()?-1:-1.24, spectating()?.55:1.24);
   }
   if (hiding()) {
-    view.yaw = clamp(view.yaw, Math.PI - 0.8, Math.PI + 0.8);
+    const center=actor().hideYaw??Math.PI;
+    view.yaw = clamp(view.yaw, center - 0.8, center + 0.8);
     view.pitch = clamp(view.pitch, -0.35, 0.35);
   }
   const input = {

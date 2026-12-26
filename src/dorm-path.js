@@ -1,4 +1,4 @@
-import { flights, levels, plans, run, stairAt, stairFoot } from "./dorm-plan.js";
+import { flights, levels, plans, run, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
 
 export const sealed = (game,d) => d.number===312 && !game?.dorm?.done.includes("unlock");
 export const slab = d => ({x:d.x+d.side*.67,z:d.z-.59,w:1.26,d:.11,floor:d.floor});
@@ -8,7 +8,7 @@ for(const f of levels){
   const {props,walls}=plans[f];
   solid[f]=[...walls,...props];
   opaque[f]=[...walls.filter(w=>w.kind!=="rail"),
-    ...props.filter(b=>["pillar","closet","files","tank","shelf","booth","bunk","car","washer"].includes(b.kind))];
+    ...props.filter(b=>["fridge","mail","vending","pillar","closet","files","tank","shelf","booth","bunk","car","washer"].includes(b.kind))];
 }
 export function intersects(a,b,box,r=0){
   const dx=b.x-a.x||1e-9,dz=b.z-a.z||1e-9;
@@ -18,9 +18,10 @@ export function intersects(a,b,box,r=0){
 }
 const leaf = (game,d) => sealed(game,d)|| (d.number===303?game?.roomDoor:game?.roomDoors?.[d.number])?.closed ? d : slab(d);
 const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
-  Math.abs(x)<23&&Math.abs(z)<16||x>=23&&x<27.8&&z>3.5&&z<15.5;
+  Math.abs(x)<23&&Math.abs(z)<16&&(Math.abs(x)>6||Math.abs(z)>8)||x>=23&&x<27.8&&z>3.5&&z<15.5;
 export function dormClear(game,x,z,f,r=.23){
   if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)))return false;
+  if(f===1&&contains(cartPosition(game.dorm),x,z,r))return false;
   const s=stairAt({x,z});
   if(s&&(s.id==="C"&&!game.dorm.done.includes("fireKey") ||
     (z>s.z-run/2 ? f===4 : f===1)))return false;
@@ -34,6 +35,7 @@ export function dormSight(game,a,b){
     const s=stairAt(a);
     if(!s||s!==stairAt(b)||Math.abs(a.floor-b.floor)!==1||Math.abs(a.z-b.z)>=3.6)return false;
   }
+  if(curtains.some(c=>c.floor===f&&game?.dorm?.curtains?.includes(c.id)&&intersects(a,b,c)))return false;
   return !opaque[f].some(w=>intersects(a,b,w))&&!plans[f].doors.some(d=>intersects(a,b,leaf(game,d)));
 }
 
@@ -49,7 +51,7 @@ function bake(){
   for(const f of levels){
     for(let iz=-47;iz<48;iz++)for(let ix=-59;ix<60;ix++)
       if(bounds(ix/2,iz/2,f))open[cell(ix/2,iz/2,f)]=1;
-    for(const b of [...solid[f],...plans[f].doors.map(slab),...flights.map(s=>({x:s.x,z:s.z-run/2,w:s.w,d:run-.5}))]){
+    for(const b of [...solid[f],...(f===1?[{...cart,z:1.5,d:cart.d+3}]:[]),...plans[f].doors.map(slab),...flights.map(s=>({x:s.x,z:s.z-run/2,w:s.w,d:run-.5}))]){
       const w=b.w/2+.24,d=b.d/2+.24;
       for(let i=Math.ceil((b.x-w)*2);i<=(b.x+w)*2;i++)
         for(let j=Math.ceil((b.z-d)*2);j<=(b.z+d)*2;j++)

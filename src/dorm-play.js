@@ -1,5 +1,5 @@
 import { distance, sight } from "./floor.js";
-import { plans, sites } from "./dorm-plan.js";
+import { plans, sites, curtains, cartPosition, floorSounds, drawers } from "./dorm-plan.js";
 import { available, complete, done, names, pages, target, tasks } from "./dorm-quests.js";
 import { advanceBoard, boardFor, press, puzzleView } from "./dorm-puzzles.js";
 import { animate } from "./actor-motion.js";
@@ -20,11 +20,32 @@ export function workOwner(g,id){
   return Object.values(g.players).find(p=>!p.eliminated&&!p.downed&&p.work?.id===id);
 }
 const locked=text=>({kind:"locked",text});
+function drawerAction(g,p){
+  const box=plans[p.floor].drawers.filter(q=>near(g,p,q,1.42)&&aimed(p,q)).sort((a,b)=>distance(a,p)-distance(b,p));
+  const next=box.find(q=>!g.dorm.opened.includes(q.index));
+  if(next)return full(p)?locked("ของเต็ม · เว้นช่องก่อนค้น"):{kind:"searchDrawer",index:next.index,verb:"ค้น",text:"ค้นลิ้นชัก"};
+  return box.length?locked("ค้นแล้ว · ว่าง"):null;
+}
+function localNoise(g,q,kind,slot=null){
+  emitNoise(g,q,kind==="water"?"walk":kind==="bottle"?"drop":kind,{slot});
+  g.dorm.sound={x:q.x,z:q.z,floor:q.floor,v2:true,kind,seq:(g.dorm.sound?.seq||0)+1};
+}
+export function floorNoise(g,p,slot){
+  const surface=floorSounds.find(q=>distance(q,p)<(q.kind==="water"?.92:.55));
+  if(!surface||p.crouch||g.dorm.nextStepSound>g.team.time)return;
+  localNoise(g,surface,surface.kind,slot);
+  g.dorm.nextStepSound=g.team.time+.42;
+}
 export function dormAction(g,p){
   const d=g.dorm,plan=plans[p.floor];
   if(p.work)return {kind:"cancel",text:"พักงาน"};
   const drop=nearbyDrop(g,p);
   if(drop&&p.pitch<-.5&&!full(p))return {kind:"pickup",id:drop.item.id,text:"เก็บ"+itemTypes[drop.item.type].name};
+  // Aiming down lets a player search the drawer underneath an active terminal.
+  if(p.pitch<-.45){
+    const box=drawerAction(g,p);
+    if(box)return box;
+  }
   const jobs=names.filter(id=>!done(g,id)&&atWork(g,p,id));
   for(const id of jobs){
     if(!available(g,id))continue;
@@ -42,22 +63,27 @@ export function dormAction(g,p){
     const missing=t.requires.find(k=>!done(g,k));
     return locked("ต้อง"+tasks[missing].title+"ก่อน");
   }
+  const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
+    sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
+  if(curtain)return {kind:"curtain",idCurtain:curtain.id,text:d.curtains.includes(curtain.id)?"เปิดม่าน":"รูดม่านบังสายตา",verb:"ม่าน"};
+  const cart=cartPosition(d);
+  if(near(g,p,cart,1.7)&&aimed(p,cart)){
+    if(d.cartUntil>g.team?.time)return locked("รถเข็นกำลังไหล");
+    if([g.ghost,...Object.values(g.players)].some(a=>!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
+      a.z>-.66&&a.z<3.66))return locked("มีคนขวางรถเข็น");
+    return {kind:"cart",verb:"ผลัก",text:"ผลักรถเข็นล่อผี"};
+  }
   const hide=plan.hides.find(q=>distance(p,q)<1.58&&aimed(p,q)&&sight(p,{...q,x:p.x+(q.x-p.x)*.35,z:p.z+(q.z-p.z)*.35},g));
   if(hide){
     if(Object.values(g.players).some(a=>a.hidden===hide.number))return locked("มีคนซ่อนอยู่");
     if(g.ghost.active&&distance(g.ghost,p)<2.5&&ghostCanSee(g.ghost,p,g))return locked("ผีอยู่ใกล้เกินไป");
     return {kind:"hide",number:hide.number,text:hide.number>=1000?"ซ่อนใต้เตียง":"ซ่อนในตู้"};
   }
-  const box=plan.drawers.filter(q=>near(g,p,q,1.42)&&aimed(p,q)).sort((a,b)=>distance(a,p)-distance(b,p));
-  const next=box.find(q=>!d.opened.includes(q.index));
-  if(next){
-    const supply=d.supplies.indexOf(next.index);
-    return {kind:"searchDrawer",index:next.index,verb:"ค้น",text:supply>=0&&full(p)?"ของเต็ม · เว้นช่องก่อนค้น":"ค้นลิ้นชัก"};
-  }
-  if(box.length)return locked("ค้นแล้ว · ว่าง");
+  const box=drawerAction(g,p);
+  if(box?.kind==="searchDrawer")return box;
   const lure=["ซักรีด","รปภ.",205,303].map(k=>sites[k]).find(q=>near(g,p,q,2.2));
-  if(lure)return d.lureUntil>g.team.time?locked("รอเครื่องหยุด"): {kind:"lure",text:"เปิดเสียงล่อผี",verb:"ล่อผี",site:lure.id};
-  return null;
+  if(lure)return d.lureUntil>g.team?.time?locked("รอเครื่องหยุด"): {kind:"lure",text:"เปิดเสียงล่อผี",verb:"ล่อผี",site:lure.id};
+  return box;
 }
 function begin(g,p,id){
   if(!available(g,id)||workOwner(g,id)||!atWork(g,p,id))return;
@@ -75,16 +101,30 @@ export function dormUse(g,p,a){
   switch(a.kind){
     case "dormWork":begin(g,p,a.idTask);return true;
     case "cancel":delete p.work;return true;
-    case "hide":Object.assign(p,{hidden:a.number,quiet:18,hideTime:0,light:false,running:false});return true;
+    case "hide":{
+      const spot=plans[p.floor].hides.find(q=>q.number===a.number);
+      const hideYaw=Math.atan2(spot.x-p.x,spot.z-p.z);
+      Object.assign(p,{hidden:a.number,hideYaw,quiet:18,hideTime:0,light:false,running:false});
+      return true;
+    }
     case "searchDrawer":{
       const index=g.dorm.supplies.indexOf(a.index);
       if(index>=0&&!addItem(g,index%3?"light":"ward",p))return true;
       g.dorm.opened.push(a.index);g.storageMoves++;animate(p,"toggle");
-      emitNoise(g,p,"storage");return true;
+      localNoise(g,drawers[a.index],"storage");return true;
     }
+    case "curtain":{
+      const ids=g.dorm.curtains;
+      if(ids.includes(a.idCurtain))ids.splice(ids.indexOf(a.idCurtain),1);
+      else ids.push(a.idCurtain);
+      localNoise(g,p,"paper");return true;
+    }
+    case "cart":
+      g.dorm.cartMoved=!g.dorm.cartMoved;g.dorm.cartUntil=g.team.time+2;
+      localNoise(g,cartPosition(g.dorm),"storage");return true;
     case "lure":
       g.dorm.lureUntil=g.team.time+12;g.dorm.lureSite=a.site;
-      emitNoise(g,sites[a.site],"device");return true;
+      g.dorm.nextLure=g.team.time+2;localNoise(g,sites[a.site],"device");return true;
     default:return false;
   }
 }
@@ -122,17 +162,29 @@ export function tickWork(g,p,input,dt,slot){
 // Local environmental events. The team clock is simulation time, unaffected
 // by time penalties. Never trigger a whole-floor phantom footstep.
 const incidents=[
-  [303,"phone","โทรศัพท์ห้อง 303 ดังขึ้นเอง"],[308,"bell","กริ่งห้อง 308"],[310,"bell","เสียงกริ่งขาดห้วง"],
+  [202,"hauntGlass","มีเงาในกระจก"],[307,"hauntBreath","เสียงหายใจหลังม่าน"],[303,"phone","โทรศัพท์ห้อง 303 ดังขึ้นเอง"],[308,"bell","กริ่งห้อง 308"],[310,"bell","เสียงกริ่งขาดห้วง"],
   [311,"bell","กริ่งสุดท้าย"],[208,"drop","น้ำหยดอยู่ข้างเตียง"],[302,"switch","เข็มนาฬิกาค้างที่ 03:33"],
   [205,"radio","วิทยุรับเสียงแทรก"],[306,"doorOpen","กลอนประตูขยับเอง"],[207,"paper","รูปถ่ายหล่นจากโต๊ะ"],
-  ["CCTV","switch","จอกล้องกะพริบ"],["ซักรีด","device","เครื่องซักผ้าเริ่มหมุน"],["รปภ.","radio","มีเสียงเรียกเวรยาม"],
+  ["CCTV","switch","จอกล้องกะพริบ"],["ซักรีด","hauntScrape","เครื่องซักผ้าเริ่มหมุน"],["รปภ.","radio","มีเสียงเรียกเวรยาม"],
   ["ล็อบบี้","phone","สายเรียกเข้าจาก 312"],["ห้องเครื่อง","locked","ลมตีบานประตู"],["ปั๊มน้ำ","drop","ท่อน้ำสั่น"],
   ["ห้องช่าง","drop","เครื่องมือตกจากชั้น"],["สำนักงาน","paper","หน้าสมุดพลิกเอง"]
 ];
-export function tickDorm(g){
+export function tickDorm(g,dt){
   const d=g.dorm,now=g.team.time;
+  const end=d.cartMoved?3:0;
+  if(d.cartZ!==end){
+    // Stop short of anyone entering the lane. Collision, noise and the
+    // model all use the same authoritative coordinate.
+    const pos=cartPosition(d);
+    const z=d.cartZ+Math.sign(end-d.cartZ)*Math.min(4*dt,Math.abs(end-d.cartZ));
+    if(![g.ghost,...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===1&&
+      Math.abs(p.x-pos.x)<.93&&Math.abs(p.z-z)<.66)){
+      d.cartZ=z;
+      if(z===end)localNoise(g,cartPosition(d),"device");
+    }
+  }
   if(d.lureUntil>now&&!(d.nextLure>now)){
-    d.nextLure=now+2;emitNoise(g,sites[d.lureSite],"device");
+    d.nextLure=now+2;localNoise(g,sites[d.lureSite],"device");
   }
   if(now<d.nextScare)return;
   const choices=incidents.filter(([id])=>id!==d.incident?.site&&Object.values(g.players).some(p=>
@@ -141,5 +193,10 @@ export function tickDorm(g){
   if(!choices.length)return;
   const [site,cue,text]=choices[Math.floor(Math.random()*choices.length)];
   d.incident={site,cue,text,time:now};
-  if(site===306&&g.roomDoors[306]?.closed&&g.roomDoors[306].latch<=0)g.roomDoors[306].closed=false;
+  if(site===306){
+    const door=g.roomDoors[306];
+    const obstructed=[g.ghost,...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===3&&
+      Math.abs(p.x+10.67)<1.1&&Math.abs(p.z-6.91)<.5);
+    if(door?.closed&&!door.latch&&!obstructed){door.closed=false;door.event="open";door.seq++;}
+  }
 }

@@ -25,6 +25,7 @@ const svg = (tag, attrs, text = "") => {
 };
 
 function drawPlan(floor) {
+  $("plan").onclick=null;
   $("plan").setAttribute("viewBox","0 0 360 354");
   $("plan").replaceChildren();
   $("plan").setAttribute("aria-label", "แผนที่ชั้น " + floor);

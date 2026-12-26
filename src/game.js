@@ -1,5 +1,5 @@
 import { newDorm } from "./dorm-quests.js";
-import { tickDorm, tickWork } from "./dorm-play.js";
+import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor } from "./dorm-ai.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
@@ -145,8 +145,8 @@ export function stateFor(game, slot) {
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
   // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
   if(game.dorm){
-    const {power,done,exit,curtains}=game.dorm;
-    publicGame.dorm={power,done,exit,curtains,spares:0};
+    const {power,done,exit,curtains,cartZ}=game.dorm;
+    publicGame.dorm={power,done,exit,curtains,cartZ,spares:0};
   }
   const noises=heardDirections(game.ghost);
   return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
@@ -323,9 +323,12 @@ function haunt(game, inputs, dt) {
   // A bot may inspect a wardrobe only at its actual remembered clue,
   // never by scanning players' hidden IDs. Existing legacy rounds retain
   // the authored look-around/leave escape window.
-  if(!controlled&&game.investigation&&g.search?.phase==="search"&&g.difficulty!=="easy"&&!g.wardrobeCooldown&&!g.wardrobeSearch){
+  const clue=game.dorm?g.trail:game.investigation&&g.search?.phase==="search"?g.search.clue:null;
+  if(!controlled&&clue&&g.difficulty!=="easy"&&!g.wardrobeCooldown&&!g.wardrobeSearch&&
+    (!game.dorm||!team.some(([,p])=>ghostCanSee(g,p,game)))){
     const target=wardrobeTarget(game,g);
-    if(target&&Math.hypot(target.x-g.search.clue.x,target.z-g.search.clue.z)<1.5)beginGhostInteraction(game,g);
+    if(target&&(!game.dorm||target.floor===clue.floor)&&Math.hypot(target.x-clue.x,target.z-clue.z)<1.5)
+      beginGhostInteraction(game,g);
   }
   if(tickGhostInteraction(game,g,dt,input)){tickAttack(game,dt);return;}
   // Bots request the same attack only against a visible, in-range person.
@@ -521,6 +524,7 @@ export function step(game, inputs, dt) {
     player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
       emitNoise(game,player,player.running?"run":"walk",{slot});
+      if(game.dorm)floorNoise(game,player,slot);
       player.noiseWait=player.crouch?.72:player.running?.29:.44;
     }
     if(guardDashing){input.use=input.ward=input.drop=input.decoy=false;delete player.repair;continue;}
@@ -608,7 +612,7 @@ export function step(game, inputs, dt) {
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
   if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
-  if(game.dorm)tickDorm(game);
+  if(game.dorm)tickDorm(game,dt);
   else tickHaunts(game,elapsed);
   if(waiting){
     game.ghost.wakeRemaining=Math.max(0,game.ghost.wakeRemaining-dt);

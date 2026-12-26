@@ -1253,6 +1253,10 @@ input[type="checkbox"] {
     linear-gradient(#080604f7 0 26%, transparent 32% 67%, #080604fa 74%),
     repeating-linear-gradient(0deg, #100e09f7 0 2.7vmin, #50402a 2.8vmin, transparent 3vmin 9vmin);
 }
+#slats.underBed {
+  background: linear-gradient(180deg,#0b0908 8%,#110e0bfa 27%,transparent 37% 82%,#0b0908f2),
+              linear-gradient(90deg,#0b0908 2%,transparent 15% 85%,#0b0908 98%);
+}
 #hud.hiding #dot, #hud.hiding #stick, #hud.hiding #controls { display: none; }
 #hud.hiding #threat, #hud.hiding #prompt { background: #0c0b09eb; padding: 4px 12px; }
 #hud.hiding #threat { top: 27%; color: #ffda90; }
@@ -2216,3 +2220,43 @@ button.roundMode,#floorTabs button,#records .guideTask{
   #workMeter:after{height:16px}
   #workReadout{padding:4px;margin:5px 0}
 }
+/* Physical cues stay legible without distinguishing colours or hearing audio. */
+#plan:has(.dormLabel){cursor:zoom-in}
+#dormWork[data-type=timing] #workKeys{grid-template-columns:1fr}
+#dormWork[data-type=timing] #workMeter{
+  height:clamp(26px,9cqh,57px);margin:14px 5px;border-block:1px solid #5d7772;
+  background:linear-gradient(90deg,#0c1516 calc(var(--zone) - 12%),#f8cb70 calc(var(--zone) - 12%) calc(var(--zone) + 12%),#0c1516 calc(var(--zone) + 12%))
+}
+#dormWork[data-type=timing] #workMeter:after{height:calc(100% + 8px);background:white;width:4px;outline:2px solid #481f15}
+#dormWork[data-type=match] #workKeys:not([data-task=rearKey]) button span:before{
+  content:"";display:inline-block;width:2.3em;height:.7em;margin-right:.5em;vertical-align:middle;
+  border:1px solid #d8e4d47a;border-radius:2px;
+  background:linear-gradient(to right,#a9afa6 18%,transparent 18% 82%,#a9afa6 82%),
+             linear-gradient(transparent 37%,var(--fuse) 37% 60%,transparent 60%),#061410
+}
+#dormWork[data-type=match] #workKeys button{color:var(--fuse);font-variant-numeric:tabular-nums}
+#dormWork[data-type=register] #workKeys button:not(.picked){
+  color:#222e2b;border:1px solid #8f887b;background:repeating-linear-gradient(#d6ceb9 0 20px,#bdb8a8 20px 21px);
+  text-shadow:none;font-weight:600
+}
+#dormWork[data-type=register] #workKeys button:not(.picked) small{color:#564e42}
+#dormWork[data-type=pairs] #workKeys button{
+  color:#ffdea4;border:3px solid #d8d5bf;border-bottom-width:6px;
+  background:repeating-linear-gradient(45deg,#293e3c 0 4px,#243635 4px 8px)
+}
+#dormWork[data-type=pairs] #workKeys .picked{color:#eff9e6;background:#255342}
+#dormWork[data-type=frames] #workKeys button{
+  background:repeating-linear-gradient(#1b3430 0 2px,#243d37 2px 4px);
+  color:#cff8d7;font-variant-numeric:tabular-nums;letter-spacing:.01em
+}
+#dormWork[data-type=splice] #workKeys button{
+  padding:7px 16px;background:linear-gradient(90deg,#171c19 11px,#392d23 11px calc(100% - 11px),#171c19 calc(100% - 11px));
+  color:#f2d9b7;border-color:#816745
+}
+#dormWork[data-type=splice] #workKeys button:after{
+  content:"";position:absolute;right:3px;top:5px;bottom:5px;width:5px;
+  background:repeating-linear-gradient(#988c6f 0 4px,transparent 4px 8px)
+}
+#dormWork[data-type=circuit] #workKeys[data-count="4"] button:not(:last-child){font-size:1.4em}
+#dormWork[data-type=circuit] #workReadout{font-size:1.14em}
+#workKeys button:focus-visible{outline:2px solid var(--amber);outline-offset:1px}

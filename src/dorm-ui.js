@@ -1,5 +1,6 @@
 import { levels, plans, levelName, zoneNames, flights, cameras } from "./dorm-plan.js";
-import { tasks, objectives, target, pages, siteName, introduction, record, dormMission, available } from "./dorm-quests.js";
+import { tasks, objectives, target, pages, siteName, introduction, chapter, record, dormMission, available } from "./dorm-quests.js";
+import { isCloaked } from "./ghost-powers.js";
 import { distance, sight } from "./floor.js";
 
 const $=id=>document.getElementById(id);
@@ -31,13 +32,18 @@ export function workPanel(send,sound,open){
     if(!v){current=null;last="";waiting=false;return;}
     const changed=v.session!==current?.session;
     if(changed){open();waiting=false;}
-    const threat=g.ghost.active&&!g.ghost.delay&&distance(p,g.ghost)<6&&sight(p,g.ghost,g);
-    $("workWarning").textContent=threat?"ผีอยู่ใกล้ · พักแล้วหนีได้ทันที":"เวลายังเดินอยู่ · กด Esc เพื่อพัก";
+    const threat=g.ghost.active&&!isCloaked(g.ghost)&&!g.ghost.delay&&distance(p,g.ghost)<6&&sight(p,g.ghost,g);
+    $("workWarning").textContent=threat?"ผีอยู่ใกล้ · พักแล้วหนีได้ทันที":"เวลายังเดินอยู่ · พักงานได้ทุกเมื่อ";
     $("workWarning").classList.toggle("danger",threat);
     const version=[v.session,v.step,v.readout,v.busy,v.buttons.join(),v.feedback].join("|");
+    const meter=$("workMeter");
+    if(v.type==="timing"){
+      meter.style.setProperty("--needle",v.needle+"%");
+      meter.style.setProperty("--zone",v.goal+"%");
+    }
     if(last===version)return;
     if(!changed&&v.step!==current.step){waiting=false;sound(v.errors>current.errors?"wrong":"switch");}
-    if(v.pulse>=0&&v.pulse!==current?.pulse)sound("bell");
+    if(v.pulse>=0&&v.pulse!==current?.pulse)sound(["switch","cameraChannel","bell"][v.pulse]);
     current=v;last=version;
     panel.dataset.type=v.type;
     $("workTitle").textContent=tasks[v.id].title;
@@ -48,6 +54,7 @@ export function workPanel(send,sound,open){
     $("workCount").textContent=v.count+" / "+v.total;
     $("workTrack").style.setProperty("--progress",v.count/v.total*100+"%");
     keys.dataset.count=v.buttons.length;
+    keys.dataset.task=v.id;
     if(changed||keys.children.length!==v.buttons.length)keys.replaceChildren(...v.buttons.map((_,i)=>{
       const el=document.createElement("button");el.type="button";el.onclick=()=>answer(i);
       const label=document.createElement("span"),index=document.createElement("small");
@@ -60,15 +67,15 @@ export function workPanel(send,sound,open){
       el.classList.toggle("picked",chosen>=0);
       el.classList.toggle("lit",v.pulse===i);
       el.lastChild.textContent=s?(chosen>=0?"✓  ":"")+s:v.type==="circuit"?zoneNames[i]+" ✓":"—";
+      if(v.type==="match")el.style.setProperty("--fuse",({"●":"#bde2ba","▲":"#eb986a","◆":"#83cbe5","■":"#ead171"})[s[0]]||"#ceb483");
       if(v.type==="pins"){
         el.style.setProperty("--pin",v.pins[i]*16+"%");
         el.style.setProperty("--goal",v.goal[i]*16+"%");
       }
       if(v.type==="pairs")el.setAttribute("aria-label","รูป "+marks[i]+" "+s);
     });
-    const meter=$("workMeter");
-    meter.hidden=!["tune","balance","splice","frames"].includes(v.type);
-    if(!meter.hidden)meter.style.setProperty("--needle",(v.dial!=null?v.dial/30:v.pressure!=null?v.pressure/14:v.count/4)*100+"%");
+    meter.hidden=!["tune","balance","splice","frames","timing"].includes(v.type);
+    if(!meter.hidden&&v.type!=="timing")meter.style.setProperty("--needle",(v.dial!=null?v.dial/30:v.pressure!=null?v.pressure/14:v.count/4)*100+"%");
   }
   return {update,keyboard};
 }
@@ -93,9 +100,17 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
     previous=version;
     $("pauseTitle").textContent="ผัง"+levelName(f);
     $("mapHint").textContent=ghost?"ตามเสียงที่ได้ยิน":task.title+" · "+task.hint;
-    $("legend").textContent=ghost?"ลูกศรขาวคือตัวคุณ":"ทอง • งานที่ทำได้　ฟ้า • ของตก　ขาว • ตัวคุณ";
+    $("legend").textContent=ghost?"ลูกศรขาวคือตัวคุณ · แตะผังเพื่อขยาย":"ทอง • งาน　ฟ้า • ของ　ขาว • คุณ　แตะผังเพื่อขยาย";
     $("plan").setAttribute("aria-label","หอพัก "+levelName(f));
-    $("plan").setAttribute("viewBox",f===1?"3 31 354 298":"0 65 360 230");
+    const map=$("plan");
+    const full=f===1?"3 31 354 298":"0 65 360 230";
+    map.setAttribute("viewBox",full);
+    map.onclick=e=>{
+      if(map.getAttribute("viewBox")!==full){map.setAttribute("viewBox",full);return;}
+      const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());
+      const left=Math.min(194,Math.max(0,pt.x-83)),top=Math.min(266,Math.max(0,pt.y-46));
+      map.setAttribute("viewBox",[left,top,166,92].join(" "));
+    };
     $("plan").replaceChildren();
     rect({x:0,z:0,w:46,d:32},{fill:"#18302f"});
     rect({x:0,z:0,w:12,d:16},{fill:f===1?"#293f32":"#081312"});
@@ -129,11 +144,13 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       el.setAttribute("aria-pressed",String(level===f));
       el.onclick=()=>{selected=level;dormJournal(game,who,yaw,false,svg,entry,signal);};return el;
     }));
-    $("noteTotal").textContent=game.notes.filter(Boolean).length+" / 5";
+    $("noteTotal").textContent=ghost?"":game.notes.filter(Boolean).length+" / 5";
     $("records").replaceChildren();
     if(ghost)entry("เส้นทางล่า","บันได A และ B เชื่อมทุกชั้น บันได C ใช้ได้เมื่อทีมเปิดกลอน ลองค้นตู้และใต้เตียงเมื่อได้ยินเสียงใกล้ห้องพัก");
     else{
-      entry(task.title,task.why);
+      entry(chapter(game)+" · "+task.title,task.why);
+      const latest=g.done.findLast(id=>tasks[id]&&!tasks[id].optional&&!tasks[id].supply);
+      if(latest)entry("เบาะแสล่าสุด",record(game,latest));
       const options=new Set([...list,...["fireKey","rearKey","breaker"].filter(k=>available(game,k))]);
       for(const id of options){
         const el=document.createElement("button");el.className="guideTask";
@@ -144,7 +161,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       }
       entry("ฟิวส์สำรอง "+g.spares+" · เปิดแล้ว "+game.installed+"/6",zoneNames.map((z,i)=>(g.power&(1<<i)?"✓ ":"○ ")+z).join("  "));
       entry("ทางหนีหลังส่งเทป","รั้วหน้าทางใต้ใช้ไฟส่วนกลาง • รั้วหลังทางเหนือใช้กุญแจจากครัว • ทางหนีดาดฟ้าใช้กุญแจห้องแม่บ้าน");
-      for(const id of g.done.slice().reverse())entry(id.startsWith("zone")?"ตู้ไฟ":tasks[id].title,record(game,id));
+      for(const id of g.done.slice().reverse())if(id!==latest)entry(id.startsWith("zone")?"ตู้ไฟ":tasks[id].title,record(game,id));
       entry("ภารกิจของพยาบาล",introduction);
       pages.forEach(([room,text],i)=>{if(game.notes[i])entry("เมย์ · หน้า "+(i+1)+" · "+room,text);});
     }

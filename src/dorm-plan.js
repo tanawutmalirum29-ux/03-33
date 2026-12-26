@@ -54,7 +54,8 @@ function room(f,id,name,x,z,w,d) {
   return r;
 }
 function station(f,id,x,z,dx=0,dz=1,kind="desk"){
-  const at=prop(f,kind,x,z,dx?.75:1.65,dx?1.25:.76,{id,dx,dz});
+  const at={kind,id,x,z,floor:f,v2:true,dx,dz,w:dx?.75:1.65,d:dx?1.25:.76};
+  if(kind!=="lock")plans[f].props.push(at);
   at.stand={floor:f,x:x+dx*1.23,z:z+dz*1.23,v2:true};
   sites[id]=at;
   return at;
@@ -99,7 +100,8 @@ for(const f of levels){
         line(f,"x",sign*11,...(s<0?[-16,-inner]:[inner,16]),[[x-1,x+1]]);
         const at=station(f,name,x,sign*15.1,0,-sign,name==="ไฟฟ้า"?"panel":name==="CCTV"?"monitor":"desk");
         drawer(at,0,-sign*.45);
-        prop(f,["พยาบาล","นั่งเล่น"].includes(name)?"sofa":name==="ซักรีด"?"washer":"shelf",x+s*3,z,1.2,2.8);
+        const furnishing=({"พยาบาล":"cot","นั่งเล่น":"sofa","ซักรีด":"washer","น้ำรวม":"sink","พื้นที่ไฟไหม้":"ruins","พิธีกรรม":"shrine"})[name]||"shelf";
+        prop(f,furnishing,x+s*3,z,1.2,2.8);
       }
     }
     if(f===1){
@@ -124,7 +126,7 @@ for(const [i,s] of [-1,1].entries()){
     line(1,"z",10*s,z-3,z+3,[[z-.94,z+.94]]);
     const at=station(1,name,16.25*s,z,-s,0,name==="รปภ."?"radio":"desk");
     drawer(at,-s*.42,0);
-    prop(1,["shelf","table","files","sink","cart","table"][i*3+j],12.3*s,z+1.7,2,1);
+    prop(1,["shelf","table","files","sink","stove","table"][i*3+j],12.3*s,z+1.7,2,1);
     hiding(1,"closet",15.8*s,z-2,1.65,.8,102+3*i+j);
   });
 }
@@ -156,9 +158,41 @@ for(const f of [2,3])for(const s of [-1,1]){
     if(r.layout===1)prop(f,"bed",14.1*s,z+.96,2.05,.87);
     if(r.layout===3&&!breach)prop(f,"table",s*13.04,z-.76,1.04,.88);
     if(r.layout===5&&id!==206)prop(f,"files",s*13.4,z-1.14,1.5,.54);
-    if(id===203||id===301||id===309)prop(f,"crate",s*14.4,z-.9,1,.78);
+    if(id===209)prop(f,"closet",13.6,z-1.03,1.32,.65);
+    if(id===203||id===301||id===309)prop(f,"crate",s*(id===203?14.14:14.4),z-.9,1,.78);
   }
 }
+// Soft cover interrupts sight without blocking movement. The cart only
+// rolls between two stops in the west service lane.
+export const curtains=[202,204,307,"พยาบาล"].map(id=>{
+  const r=rooms.get(id);
+  return {id,x:typeof id==="number"?Math.sign(r.x)*12.24:13,z:r.z,w:.08,d:typeof id==="number"?1.46:3,floor:r.floor,v2:true};
+});
+export const cart={x:-20,z:0,w:1.35,d:.82,floor:1,v2:true};
+export const cartPosition=dorm=>({...cart,z:dorm.cartZ});
+export const floorSounds=[
+  ["paper",1,-12,6],["bottle",1,8,-2],["water",1,11.8,-6],
+  ["paper",2,13.6,1.5],["water",2,14.84,-4.5],["bottle",2,-8,5],
+  ["paper",3,-13,4.5],["bottle",3,8,-4],["water",4,-14,10]
+].map(([kind,floor,x,z],id)=>({kind,floor,x,z,id,v2:true}));
+prop(1,"vending",15.9,8.17,1.38,1.03);
+prop(1,"fridge",11.11,-2.36,1.15,.97);
+prop(1,"shelf",-13.8,-8.37,2.1,.95);
+prop(1,"mail",6.56,13.4,.72,3.2);
+prop(1,"counter",4.6,11.95,.95,1.8);
+prop(1,"counter",4.6,14.98,.95,1.5);
+prop(1,"toilet",13.9,-8.15,1.06,1.39);
+prop(2,"toilet",-8.25,15,1.06,1.39);
+// Debris at the two damaged corners leaves a clear route around the courtyard.
+prop(3,"ruins",-9.2,-.10,1.15,1.18);
+prop(3,"ruins",6.87,4.02,1.1,1.7);
+prop(3,"shrine",-8.4,-14.93,1.15,1.5);
+for(const f of levels)for(const x of [-21.95,21.95]){
+  prop(f,"pipe",x,7,.55,.55);
+  if(f===2||f===3)prop(f,"bench",x,1,.72,3.2);
+}
+for(const x of [-6,6])prop(1,"pot",x,17.6,.86,.86);
+for(const x of [-8.8,9.6])prop(1,"lamp",x,21.95,.46,.46);
 // Courtyard, services, rooftop and grounds
 for(const x of [-3.5,3.5])prop(1,"pillar",x,10.63,.35,.35);
 prop(1,"tree",-2,-1,1.1,1.1);prop(1,"well",2,2,2.2,2.2);
@@ -187,8 +221,7 @@ station(1,"รั้วหลัง",0,-23.45,0,1,"gate");
 station(1,"ประตูหน้า",0,23.45,0,-1,"gate");
 station(4,"หนีไฟ",26.8,4.05,0,1,"gate");
 station(3,"312-lock",9.84,7.5,-1,0,"lock");
-// The lock is fixed to the shutter. Once unlatched the whole opening clears.
-plans[3].props.pop();
+
 for(const f of [1,2,3,4])for(const x of [-18,18]){
   const at=prop(f,"crate",x,6,.8,.85);
   drawer(at,0,-.46);drawer(at,0,.46);

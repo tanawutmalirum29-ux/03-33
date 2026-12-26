@@ -23,7 +23,7 @@ export function wardrobeTarget(game,g,number=null){
 }
 export function ghostInteraction(game,g){
  if(!available(g))return null;
- if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นตู้"};
+ if(g.wardrobeSearch)return {kind:"busy",text:g.wardrobeSearch.number>=1000?"กำลังค้นใต้เตียง":"กำลังค้นตู้"};
  if(g.doorPush)return {kind:"busy",text:"กำลังพังประตู"};
  const view={...g,yaw:g.yaw-Math.PI};const light=roomLightAction(game,view);if(light)return light;
  const door=roomDoorAction(game,view);
@@ -32,7 +32,7 @@ export function ghostInteraction(game,g){
  if(door)return door;
  const target=wardrobeTarget(game,g);
  if(!target)return null;
- if(g.wardrobeCooldown>0)return {kind:"locked",text:"รอค้นตู้ "+Math.ceil(g.wardrobeCooldown)+" วิ"};
+ if(g.wardrobeCooldown>0)return {kind:"locked",text:"รอค้นอีก "+Math.ceil(g.wardrobeCooldown)+" วิ"};
  return {kind:"ghostWardrobe",number:target.number,text:target.number>=1000?"ค้นใต้เตียง":"ค้นตู้ "+target.number};
 }
 export function beginGhostInteraction(game,g){

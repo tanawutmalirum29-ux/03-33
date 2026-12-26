@@ -1,6 +1,6 @@
 import { distance, sight } from "./floor.js";
 import { nextTurn } from "./dorm-path.js";
-import { plans } from "./dorm-plan.js";
+import { plans, sites } from "./dorm-plan.js";
 import { available, neededZone, objectives, pinCode, target } from "./dorm-quests.js";
 import { atWork, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach } from "./room-door.js";
@@ -24,6 +24,7 @@ function solve(game,p,dt){
   if(v.pulse>=0&&v.pulse!==m.last)m.echo.push(v.pulse);
   m.last=v.pulse;
   if(v.busy||(m.wait-=dt)>0)return;
+  if(v.type==="timing"&&Math.abs(v.needle-v.goal)>6)return;
   m.wait=.52;
   const free=i=>!v.marks.includes(i);
   const button=(()=>{
@@ -35,15 +36,20 @@ function solve(game,p,dt){
       case "keypad":return v.count===3?11:v.buttons.indexOf(pinCode(game)[v.count]);
       case "echo":return m.echo[v.count]??3;
       case "pins":return v.pins.findIndex((n,i)=>n!==v.goal[i]);
-      case "circuit":return v.buttons.length===6?neededZone(game):v.buttons.findIndex(s=>!s.includes("↑"));
+      case "circuit":{
+        if(!v.turns)return neededZone(game);
+        const next=v.turns.findIndex((t,i)=>t!==v.goal[i]);
+        return next===-1?3:next;
+      }
       case "pairs":{
         const revealed=v.buttons.findIndex((s,i)=>free(i)&&s!=="?");
         const pair=v.buttons.findIndex((s,i)=>free(i)&&i!==revealed&&m.seen[i]&&
           (revealed<0?v.buttons.some((_,j)=>free(j)&&i!==j&&m.seen[j]===m.seen[i]):m.seen[i]===m.seen[revealed]));
         return pair>=0?pair:v.buttons.findIndex((s,i)=>free(i)&&!m.seen[i]);
       }
-      case "balance":return v.pressure===Number(v.readout.match(/ต้องการ (\d+)/)[1])?2:v.pressure>9?0:1;
-      case "tune":return v.readout.endsWith(" 100%")?4:2;
+      case "balance":return v.pressure===v.goal?2:v.pressure>v.goal?0:1;
+      case "timing":return 0;
+      case "tune":return v.strength===100?4:v.strength<80?3:2;
     }
   })();
   return {session:v.session,step:v.step,button};
@@ -103,7 +109,8 @@ export function dormHunt(game,team,dt,speed){
       const floor=g.roamClock>25?g.floor%4+1:g.floor;
       if(floor!==g.floor)g.roamClock=0;
       const options=[...patrol,...plans[floor].rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))];
-      const {x,z}=options[g.roamSeed%options.length];
+      const destination=options[g.roamSeed%options.length];
+      const {x,z}=sites[destination.id]?.stand??destination;
       g.roam={x,z,floor,v2:true};
     }
   }

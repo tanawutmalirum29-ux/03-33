@@ -173,6 +173,7 @@ export function surface(map, mode, uniforms) {
         vec2 uv = vUv;
         vec3 norm = vNormalWorld;
         if(mode == 1.) uv = vec2((abs(norm.z) > .5 ? pos.x : pos.z)/3.4, pos.y/3.35);
+        if(mode == 1. && dorm.x>.5) uv.y=mod(pos.y+.01,3.8)/3.53;
         if(mode == 2.) uv = pos.xz/2.55;
         if(mode == 3.) uv = pos.xz/3.25;
         #ifdef BLACKOUT_CLOTH
@@ -246,6 +247,7 @@ export function surface(map, mode, uniforms) {
         float ao = smoothstep(0.,.43,pos.y)*(1.-smoothstep(3.03,3.35,pos.y));
         if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13+crossing);
         lit *= .56+.44*ao;
+        vec3 reflection=vec3(0.);
         if(dorm.x>.5){
           float level=clamp(floor((worldPos.y+.15)/3.8)+3.,1.,4.);
           float zone=level<1.5?0.:level>3.5?5.:1.+2.*(level-2.)+step(0.,pos.x);
@@ -266,6 +268,17 @@ export function surface(map, mode, uniforms) {
           energized=enabled*mix(1.-burnt*dorm.z,on,room);
           lit=(ambient+daylight+lightColor*(.12+.83*energized)*mix(.32+.68*spread,.86,room)*flicker)
               *(.72+.28*smoothstep(0.,.38,localY)+.13*norm.y);
+          // Separate moonlight, warm gate/courtyard lamps and the narrow
+          // reflection of powered fixtures on worn tiles.
+          lit*=.81+.27*max(0.,dot(norm,vec3(-.34,.78,.52)))+.08*abs(norm.x);
+          vec3 entry=vec3(abs(pos.x),localY-3.,pos.z-17.6);
+          vec3 yard=vec3(pos.x-2.,localY-1.6,pos.z-2.);
+          lit+=vec3(.93,.62,.29)*(fall(entry*.55)+.54*fall(yard*.66))*step(level,1.5);
+          if(mode==2.){
+            float offset=(tex.r-.38)*.34;
+            vec2 stripe=vec2((grid.x+offset)*3.,grid.y*.68);
+            reflection=lightColor*(.12*energized/(1.+dot(stripe,stripe)))*tex.r;
+          }
           hall=0.;
         }
         // Only ambient fixture light dips. Torch still reveals the real scene.
@@ -297,7 +310,7 @@ export function surface(map, mode, uniforms) {
           float rough = (tex.r-.37)*.38;
           float smear = fall(vec3((bulb.x+rough)*3.1,0.,dz*.53));
           float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
-          result = result*.70 + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
+          result = result*mix(.70,.87,dorm.x) + reflection*(1.-.64*haunted) + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
         }
         if(mode == 4.) result = tex*glowGain*(1.-.88*haunted);
         if(mode == 5.) {
@@ -335,7 +348,7 @@ export function surface(map, mode, uniforms) {
           result+=tex*(.08+.49*rim)*(.48+.52*clamp(lit.g,0.,1.));
           result+=vec3(1.55,.29,.023)*heat+vec3(.35,.48,.14)*heat*heat*heat;
         #endif
-        float mist = 1. - exp(-.0028*d*d);
+        float mist = 1. - exp(-mix(.0028,.0019,dorm.x)*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
         // A passing shadow across nearby surfaces, never a second actor.
         if (shadowPass >= 0. && mode != 4.) {
