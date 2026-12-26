@@ -1268,23 +1268,33 @@ input[type="checkbox"] {
   background: #061014d9;
   pointer-events: none;
 }
+/* Fixed-size action circle: no content-driven sizing or press transform. */
 #skill {
-  position: absolute;
-  pointer-events: auto;
-  bottom: calc(var(--bottom) + 76px);
-  right: var(--gutter);
-  min-height: 44px;
-  padding: 5px 12px;
-  gap: 8px;
-  background: #061011dc;
-  border: 1px solid #86dbbf;
-  color: #b6ffdf;
-  font-size: 14px;
+  --skill-size: clamp(44px, 13vmin, 68px);
+  --cooldown: 0deg;
+  position:absolute; pointer-events:auto; z-index:6;
+  bottom:calc(var(--bottom) + 76px); right:var(--gutter);
+  width:var(--skill-size); height:var(--skill-size);
+  min-width:var(--skill-size); min-height:var(--skill-size);
+  max-width:var(--skill-size); max-height:var(--skill-size);
+  box-sizing:border-box; padding:0; gap:0; border-radius:50%;
+  overflow:hidden; isolation:isolate; touch-action:manipulation;
+  background:#102821e8; border:1px solid #86dbbf; color:#b6ffdf;
+  transform:none; transition:background .16s,border-color .16s;
 }
-#skill kbd { font: bold 15px var(--mono); }
-#skill:disabled { color: #b1b6b4; border-color: #93a59b66; opacity: .9; }
-#skill b { font: bold 15px var(--mono); }
-#skill.powered { background: #254537; border-color: #94f6c8; color: white; }
+#skill:active {transform:none;background:#335344}
+#skill #ability {position:absolute;inset:24%;width:52%;height:52%;pointer-events:none}
+#skill .skillShade {position:absolute;inset:0;border-radius:50%;pointer-events:none;display:none}
+#skill #charge {position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(15px,5.1vmin,24px)/1 var(--mono);color:white;text-shadow:0 1px 4px #000,0 0 4px #000;pointer-events:none}
+#skill kbd {position:absolute;left:0;right:0;bottom:4px;font:700 10px/1 var(--mono);text-align:center;pointer-events:none}
+#skill:disabled {opacity:1;cursor:default}
+#skill[data-state="blocked"] {background:#101716d9;border-color:#798783;color:#8e9995}
+#skill[data-state="cooldown"] {background:#121b19e8;border-color:#81908b;color:#9bb4a9}
+#skill[data-state="cooldown"] #ability {opacity:.48}
+#skill[data-state="cooldown"] .skillShade {display:block;background:conic-gradient(#000b var(--cooldown),transparent 0deg)}
+#skill[data-state="active"] {background:#244c39;border-color:#b8ffd7;color:#d8ffe8}
+#skill[data-state="active"] #ability {opacity:.5}
+#skill[data-state="active"] .skillShade {display:block;box-shadow:inset 0 0 0 3px #adfcd7aa}
 #hud.immobile #stick { opacity: .25; pointer-events: none; }
 .panel.prepare { width: min(92vmax, 710px); }
 .brief, .depart, .lobbySkills { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -1306,7 +1316,7 @@ input[type="checkbox"] {
 .lobbySkills { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e3fff022; }
 #roleSkill { flex: 1; font-size: 13px; color: #aec9bc; }
 @media(pointer:coarse) {
-  #skill { bottom: calc(6% + 82px); right: calc(var(--gutter) + 70px); min-height: 52px; padding: 6px 9px; }
+  #skill { bottom: calc(6% + 82px + (58px - var(--skill-size))/2); right: calc(var(--gutter) + 70px); }
   #skill kbd { display: none; }
   #radar { top: calc(var(--top) + 64px); }
 }
@@ -1418,7 +1428,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   #choiceList { gap: 4px; padding-top: 7px; }
   #choiceList button { padding: 4px 11px; line-height: 1.4; }
   #choiceList span { font-size: 13px; }
-  #skill { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
 
@@ -1527,7 +1536,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 }
 #cinema[hidden] + #subtitle.dialogue { border-color: #ffcf8e; }
 #cinema[hidden] + #subtitle #speaker:not(:empty) { display: inline; margin-right: .65em; }
-#hud.reading #prompt { bottom: auto; top: 54%; max-width: 62%; }
+#hud #prompt { bottom: auto; top: 54%; max-width: 62%; }
+#hud.hiding #prompt {top:auto;bottom:15%;}
 #hud.reading.hiding ~ #subtitle { bottom: 9%; }
 @media (pointer:coarse) {
   #cinema[hidden] + #subtitle {
@@ -1536,9 +1546,8 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   }
 }
 @media (max-height: 560px), (max-width: 560px) {
-  #hud.reading #held, #hud.reading #skill kbd { display: none; }
-  #hud.reading #skill { flex-direction: column; gap: 0; padding-inline: 6px; }
-  #hud.reading #prompt { top: 52%; font-size: 13px; padding: 2px 8px; }
+  #hud.reading #held { visibility:hidden; }
+  #hud:not(.hiding) #prompt { top: 52%; font-size: 13px; padding: 2px 8px; }
   #cinema[hidden] + #subtitle {
     bottom: calc(max(8px, env(safe-area-inset-bottom)) + 72px);
     max-width: min(65%, calc(100% - 240px));
@@ -1546,8 +1555,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   }
 }
 @media (pointer:coarse) and (max-height: 600px), (pointer:coarse) and (max-width: 600px) {
-  #hud.reading #held { display: none; }
-  #hud.reading #skill { flex-direction: column; gap: 0; padding-inline: 6px; }
+  #hud.reading #held { visibility:hidden; }
   #cinema[hidden] + #subtitle {
     bottom: calc(max(3.6vmin, env(safe-area-inset-bottom), 12px) + 55px);
     max-width: calc(100% - 222px);
@@ -1555,14 +1563,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
     font-size: 14px;
     line-height: 1.46;
   }
-  #hud.reading #prompt { left: 43%; }
+  #hud #prompt { left: 43%; }
 }
 #world.waking { animation: returnFromBlack .62s ease-out; }
 @keyframes returnFromBlack { from { opacity: 0; } to { opacity: 1; } }
-@media (pointer:fine) and (max-width: 970px) {
-  #hud.reading #skill { flex-direction: column; gap: 0; padding-inline: 6px; }
-  #hud.reading #skill kbd { display: none; }
-}
 
 /* Names and lobby: a single fitted screen, independently of the browser bar. */
 #playerName,#roomName {
@@ -1806,3 +1810,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
  #team{width:38px;height:38px;font-size:22px}
  #calloutMenu button{min-height:28px;font-size:11px}
 }
+
+/* Gameplay controls keep their hit boxes and visible size during presses. */
+#hud button:active {transform:none}
