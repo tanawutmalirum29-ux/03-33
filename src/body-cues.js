@@ -52,6 +52,45 @@ export function updateHeartGlow(obj,p,dt,visible,presentation=null){
   heart.w=Math.max(0,Math.min(1,heartbeatGlow(p.heartbeat,phase)));
 }
 
+// A single *local* halo projects the self character's anatomical heart
+// through their own mesh in third-person, even when facing away. It is
+// never attached to another actor, a wall or a fixed screen coordinate.
+// The caller must verify that the actual third-person camera can see self.
+export function createOwnHeartAura(scene){
+  const size=64, pixels=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const r=Math.hypot((x+.5-size/2)/(size/2),(y+.5-size/2)/(size/2));
+    const outer=Math.max(0,Math.min(1,(1-r)/.27));
+    const alpha=Math.min(1,(.76*Math.exp(-28*r*r)+.47*Math.exp(-5*r*r))*outer);
+    const i=(y*size+x)*4;pixels[i]=255;pixels[i+1]=255;pixels[i+2]=255;pixels[i+3]=Math.round(alpha*255);
+  }
+  const texture=new T.DataTexture(pixels,size,size,T.RGBAFormat);
+  texture.minFilter=texture.magFilter=T.LinearFilter;texture.needsUpdate=true;
+  const material=new T.SpriteMaterial({map:texture,color:0xff2925,transparent:true,opacity:0,
+    blending:T.NormalBlending,depthWrite:false,depthTest:false,toneMapped:false});
+  const sprite=new T.Sprite(material);sprite.name="own-heart-aura";sprite.visible=false;sprite.renderOrder=100;
+  scene.add(sprite);
+  const at=new T.Vector3();
+  function hide(){sprite.visible=false;material.opacity=0;}
+  function update(obj,p,allowed,presentation=null){
+    const heart=obj?.userData?.heartGlow,spine=obj?.userData?.rig?.spine;
+    const intensity=presentation?.intensity??p?.heartbeat,phase=presentation?.phase??p?.heartbeatPhase;
+    if(!allowed||!heart||!spine||p?.hidden||p?.eliminated||!Number.isFinite(intensity)||intensity<.025||!Number.isFinite(phase)){
+      hide();return;
+    }
+    const strength=Math.min(1,Math.max(0,intensity)),pulse=heartbeatGlow(strength,phase);
+    // The shirt glow sits on its front surface. Position the local aura
+    // slightly inside the ribcage, anatomical left, so it tracks the same
+    // organ from either front or back instead of following the camera.
+    at.set(heart.x,heart.y,heart.z*.42);
+    spine.localToWorld(at);sprite.position.copy(at);
+    sprite.scale.set(.29+.23*strength+.06*pulse,.29+.23*strength+.06*pulse,1);
+    material.opacity=Math.min(.94,.25*strength+.8*pulse);
+    sprite.visible=true;
+  }
+  return {sprite,hide,update};
+}
+
 export const BLOOD_RENDER_CAP=128;
 // The locomotion height interpolates smoothly, but the physical treads
 // have discrete tops. Paint on their real elevation rather than the slope.

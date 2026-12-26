@@ -84,8 +84,8 @@ test("Drain only increases battery use when valid beam is actually freezing ghos
  g.frozen=false;g.beamRest=2;const before=battery();tick(game,.1,{}, {light:true});assert(Math.abs(before-battery()-.1*RULES.flashlightGhostDrain)<1e-7);
 });
 test("Doom shortens down window, not rescue channel; solo cannot pick it",()=>{
- const game=world("doom");beginDown(game,game.players[0],{});assert.equal(game.players[0].downed.remaining,9);
- const ordinary=world(null);beginDown(ordinary,ordinary.players[0],{});assert.equal(ordinary.players[0].downed.remaining,12);
+ const game=world("doom");beginDown(game,game.players[0],{});assert.equal(game.players[0].downed.remaining,37.5);
+ const ordinary=world(null);beginDown(ordinary,ordinary.players[0],{});assert.equal(ordinary.players[0].downed.remaining,50);
  const solo=newGame([0],{ghostPerk:"doom"});assert.notEqual(solo.ghost.perk,"doom");
 });
 

@@ -1,3 +1,4 @@
+import { addDormCamera } from "./dorm-cctv-models.js";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { deskDetails, equipment, interactiveDetails, signAtlas, facade, grounds, sanitary, dormMaterials, roomPalette, roomDetails } from "./dorm-details.js";
@@ -810,14 +811,16 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
         lamps.push({light,x,z,floor});
       }
       if(floor<4)plate("บันได "+(x<0?"A ←":"B →"),x,2.87,-10.82,2.42,0,true);
-      plate((x<0?"A":"B")+" • "+(floor===4?"ดาดฟ้า":floor),x,2.84,10.82,1.98,pi,true);
+      if(floor===4){
+        // Each roof label mounts flush against its service housing's
+        // north wall, outside the doorway at x±14. No unsupported sign.
+        const sx=Math.sign(x)*11.5;
+        b.box(sx,2.84,7.904,2.05,.68,.066,"plain",iron);
+        plate((x<0?"A":"B")+" • ดาดฟ้า",sx,2.84,7.868,1.98,pi,true);
+      }else plate((x<0?"A":"B")+" • "+floor,x,2.84,10.82,1.98,pi,true);
     }
     if(floor===2)plate("★",22.89,1.74,12.03,.75,-pi/2,true);
-    for(const q of cameras.filter(c=>c.floor===floor)){
-      b.box(q.x,q.y+.19,q.z,.21,.32,.21,"plain",iron);
-      b.box(q.x,q.y,q.z,.28,.23,.54,"plain",bone,q.yaw);
-      b.box(q.x-.27*Math.sin(q.yaw),q.y,q.z-.27*Math.cos(q.yaw),.22,.16,.12,"plain",dark,q.yaw);
-    }
+    for(const q of cameras.filter(c=>c.floor===floor))addDormCamera(b,q);
     for(const at of Object.values(sites).filter(q=>q.floor===floor)){
       const obj=new T.Group(),marker=build(obj);
       obj.position.set(at.x+.38*at.dx,1.88,at.z+.38*at.dz);

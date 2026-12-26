@@ -3,7 +3,7 @@
 export const HIT_ESCAPE=Object.freeze({seconds:2,multiplier:1.15});
 export const HUMAN_PERKS=Object.freeze({
  adrenaline:{name:"อะดรีนาลีน",detail:"เมื่อรอดการโจมตีโดยไม่ล้ม วิ่งเร็วขึ้น 20% 3 วิ · พัก 30 วิ"},
- endurance:{name:"ยื้อชีวิต",detail:"เวลารอช่วยครั้งแรก 16 วิ แทน 12 วิ (ลดลงเมื่อชุบซ้ำ)"},
+ endurance:{name:"ยื้อชีวิต",detail:"เพิ่มเวลารอเพื่อนช่วย 4 วิ ในแต่ละครั้งที่ล้ม"},
  solidarity:{name:"ไม่ทิ้งใคร",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 30%"},
  economy:{name:"ประหยัดพลังงาน",detail:"ไฟฉายใช้แบตลดลง 25%"},
  quiet:{name:"ย่องเบา",detail:"ระยะได้ยินฝีเท้าของคุณลดลง 40%"},
@@ -24,7 +24,7 @@ export function resolveHumanPerk(id,skill={},random=Math.random){
  if(id==="random")return allowed[Math.min(allowed.length-1,Math.max(0,Math.floor(random()*allowed.length)))];
  return allowed.includes(id)?id:null;
 }
-export const downSeconds=(p,base)=>p?.perk==="endurance"?16:base;
+export const downSeconds=(p,base)=>p?.perk==="endurance"?base+4:base;
 export const helpSeconds=(p,base)=>p?.perk==="solidarity"?base/1.3:base;
 export const repairSeconds=(p,base)=>p?.perk==="mechanic"?base/1.2:base;
 export const batteryMultiplier=p=>p?.perk==="economy"?.75:1;

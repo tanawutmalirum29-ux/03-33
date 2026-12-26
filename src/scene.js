@@ -1,4 +1,4 @@
-import { bindHeartGlow, updateHeartGlow, createBloodMarks } from "./body-cues.js";
+import { bindHeartGlow, updateHeartGlow, createBloodMarks, createOwnHeartAura } from "./body-cues.js";
 import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
@@ -228,7 +228,7 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
-  const bloodMarks=createBloodMarks(scene);
+  const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene);
   const questCompletionMarkers=createQuestCompletionMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
@@ -364,7 +364,7 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    bloodMarks.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
@@ -602,6 +602,10 @@ export function createScene(canvas) {
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear),dt,t);
+        if(ownThird&&!spectating&&!feed&&!game.result&&!p.hidden){
+          const cameraAt={...p,x:camera.position.x,z:camera.position.z};
+          ownHeartAura.update(obj,p,sight(cameraAt,p,game),view.heartbeatPresentation);
+        }
         const voice=speaking.has(i)&&i!==me;
         const named=!hunting&&!blind&&assisting?.slot!==String(i)&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
         if(voice&&!named&&(echoSlots.has(i)||sight(self,p,game)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
@@ -675,7 +679,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    bloodMarks.hide();ghost.visible=false;veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;

@@ -4,7 +4,7 @@ import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:12,maxDowns:3,repeatPenalty:3,minDown:4,crawl:.65,help:3,reach:1.65,shield:2,recovery:3.15});
+export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:.65,help:3,reach:1.65,shield:2,recovery:3.15});
 export const standing=p=>!!p&&!p.eliminated&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
 // Count actual downed episodes, never ordinary heart damage. The count is
@@ -56,18 +56,19 @@ export function cancelRescueShield(p){
 export function tickRescueShield(p,dt){
  if(p.rescueShield>0){p.rescueShield=Math.max(0,p.rescueShield-dt);if(!p.rescueShield)delete p.rescueShield;}
 }
-export function rescueDuration(game,p){
- const base=downSeconds(p,RESCUE_RULES.down)-RESCUE_RULES.repeatPenalty*(p.rescuesReceived||0);
- return Math.max(RESCUE_RULES.minDown,base*((game.ghost.perk==="doom"||game.partner?.perk==="doom")?.75:1));
+export function rescueDuration(game,p,episode=p?.downed?downCount(p):downCount(p)+1){
+ const index=Math.max(0,Math.min(RESCUE_RULES.maxDowns-1,episode-1));
+ const base=downSeconds(p,RESCUE_RULES.downByCount[index]);
+ return base*((game.ghost.perk==="doom"||game.partner?.perk==="doom")?.75:1);
 }
 export function beginDown(game,p,at){
  if(!game.rescuePilot||game.result||!standing(p)||downCount(p)>=RESCUE_RULES.maxDowns)return false;
- p.downCount=downCount(p)+1;
+ const episode=downCount(p)+1;p.downCount=episode;
  delete p.injuryTime;
  delete p.rescueShield;delete p.guardDash;
  clearRescue(game,p);clearArchive(p);delete p.repair;
  const repeated=repeatedAtCapture(game,p);
- Object.assign(p,{downed:{remaining:rescueDuration(game,p),progress:0,helper:null,at},motion:0,running:false,
+ Object.assign(p,{downed:{remaining:rescueDuration(game,p,episode),progress:0,helper:null,at},motion:0,running:false,
   lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});
  if(repeated)repeatDowns.add(p.downed);
  game.rescueStats.downs++;

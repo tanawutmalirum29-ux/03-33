@@ -243,6 +243,22 @@ test("CCTV camera switch/leave audio cues and remote observation use actual chan
   assert.equal(channel.players[0].camera,cameras.length-1);
   assert.equal(snapshot(g,1).players[0].camera,cameras.length-1);
   assert.ok(gameSoundCues(audioSnapshot(started,started.players[0]),audioSnapshot(channel,channel.players[0])).includes("cameraChannel"));
+  // Every physical V2 feed must remain selectable; a camera switch is
+  // a viewport change, never a player teleport or a skill/action bypass.
+  const at={x:p.x,z:p.z,floor:p.floor},count=cameras.length;
+  assert.equal(count,12);
+  const viewers=[];
+  for(let i=0;i<count;i++){
+    tick(g,0,{channel:1,forward:1,right:1,run:true,light:true,skill:true,drop:true});
+    assert.equal(p.camera,i);assert.equal(snapshot(g,1).players[0].camera,i);
+    assert.deepEqual({x:p.x,z:p.z,floor:p.floor},at);
+    assert.equal(p.light,false);
+    const {floor,name,x,y,z,yaw,pitch}=cameras[i];
+    assert.equal(floor,1+Math.floor(i/3));assert.equal(name,["ปีก A","ปีก B","ทางเหนือ"][i%3]);
+    assert([x,y,z,yaw,pitch].every(Number.isFinite));assert(dormClear(g,x,z,floor,.04),"physical lens clearance "+i);
+    viewers.push(i);
+  }
+  assert.equal(new Set(viewers).size,count);
   assert.equal(actionAt(g,p)?.kind,"stopCamera");
   tick(g,0,{use:true});
   const ended=snapshot(g,0);

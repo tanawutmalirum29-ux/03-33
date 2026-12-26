@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { createBloodMarks, bloodFloorY, bindHeartGlow, updateHeartGlow, BLOOD_RENDER_CAP } from "../src/body-cues.js";
+import { createBloodMarks, bloodFloorY, bindHeartGlow, updateHeartGlow, createOwnHeartAura, BLOOD_RENDER_CAP } from "../src/body-cues.js";
 import { surface } from "../src/materials.js";
 import { newGame } from "../src/game.js";
 import { tickBloodTrails } from "../src/blood-trail.js";
@@ -40,4 +40,25 @@ test("bounded blood pool uses one draw, fades, never displays hidden/view blocke
 test("blood stair decals match discrete rendered tread heights in both layouts",()=>{
  assert.ok(Math.abs(bloodFloorY({floor:1,x:-20,z:-6.10},true)-(-7.6+3.8/22))<1e-6);
  assert.ok(Math.abs(bloodFloorY({floor:3,x:-.91,z:5.8},false)-(-3.8*.5/20))<1e-6);
+});
+
+test("own third-person heart aura follows anatomical left chest through the avatar, not walls or hidden actors",()=>{
+ const scene=new T.Scene(),root=new T.Group(),spine=new T.Group();root.position.set(4,2,-7);root.rotation.y=.48;
+ spine.position.set(0,1.1,0);spine.rotation.z=.15;root.add(spine);scene.add(root);
+ root.userData.rig={spine};root.userData.heartGlow=new T.Vector4(.07,.32,.14,1);
+ const aura=createOwnHeartAura(scene),p={heartbeat:1,heartbeatPhase:.032};
+ aura.update(root,p,true);assert(aura.sprite.visible);
+ const expected=spine.localToWorld(new T.Vector3(.07,.32,.14*.42));
+ assert(aura.sprite.position.distanceTo(expected)<1e-8);
+ assert.equal(aura.sprite.material.depthTest,false,"local body must not hide the heartbeat");
+ assert.equal(aura.sprite.material.depthWrite,false);
+ const peak=aura.sprite.material.opacity,peakScale=aura.sprite.scale.x;
+ assert(peak>.85);
+ aura.update(root,p,true,{intensity:1,phase:.5});assert(aura.sprite.material.opacity>.35);
+ assert(aura.sprite.material.opacity<peak);assert(aura.sprite.scale.x<peakScale);
+ aura.update(root,p,true,{intensity:.2,phase:.5});assert(aura.sprite.material.opacity<.1);
+ aura.update(root,{...p,hidden:301},true);assert(!aura.sprite.visible);
+ aura.update(root,p,false);assert(!aura.sprite.visible,"wall/camera LOS gate must hide the whole aura");
+ aura.update(root,{...p,eliminated:true},true);assert(!aura.sprite.visible);
+ aura.update(root,{heartbeat:0,heartbeatPhase:0},true);assert(!aura.sprite.visible);
 });

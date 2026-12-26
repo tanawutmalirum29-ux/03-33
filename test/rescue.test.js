@@ -87,7 +87,7 @@ test("first wound retains items, final-heart expiry eliminates exactly once and 
  const fuse=addItem(g,"fuse",p);
  capture(g);assert(!p.downed);assert.equal(p.hits,1);assert.equal(p.lives,1);assert(p.items.some(i=>i.id===fuse.id));assert.equal(g.drops.length,0);
  p.shield=0;capture(g);separateGhost(g);const next=g.seconds;
- ticks(g,480);assert(p.eliminated);assert.equal(p.lives,0);assert.equal(p.hits,2);close(g.seconds,next-12);
+ ticks(g,2000);assert(p.eliminated);assert.equal(p.lives,0);assert.equal(p.hits,2);close(g.seconds,next-50);
  assert(g.drops.some(d=>d.item.id===fuse.id));assert.equal(g.rescueStats.expired,1);
  ticks(g,20);assert.equal(g.rescueStats.expired,1);assert.equal(p.hits,2);
 });
