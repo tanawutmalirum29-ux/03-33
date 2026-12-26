@@ -1,3 +1,4 @@
+import { questCompletionNotices } from "./quest-completion.js";
 import { outlines,grounds,cores,F1,pad,hospitalPlans,levelName,levelCode,ROOF } from "./hospital-plan.js";
 import { hospitalScenario,caseChapter,caseTotal,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
@@ -8,6 +9,7 @@ const path=points=>points.map(p=>p.join(",")).join(" ");
 let last,selected,zoom,tracked;
 export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const overview=p===game.ghost?[]:hospitalQuestOverview(game);
+  const completions=p===game.ghost?questCompletionNotices(game):[];
   const target=overview.find(q=>q.id===selectedQuestId&&["open","working"].includes(q.status));
   if(opened||!selected){selected=target?.floor??p.floor;zoom=false;}
   if(selectedQuestId!==tracked&&target){selected=target.floor;zoom=false;last=null;}
@@ -30,6 +32,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   for(const button of tabs.children){
     const id=Number(button.value);
     button.setAttribute("aria-pressed",String(id?id===floor:!!zoom));
+    if(id){const label=button.dataset.questBaseLabel??=button.textContent;button.textContent=label+(completions.some(q=>q.floor===id)?" ●":"");}
     button.onclick=()=>{
       if(id){selected=id;zoom=false;}else{zoom=!zoom;selected=p.floor;}
       last=null;caseJournal(game,p,yaw,false,svg,entry,selectedQuestId);
@@ -42,7 +45,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(h);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -51,7 +54,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     $("plan").setAttribute("aria-label",levelName(floor));
     $("pauseTitle").textContent=levelName(floor);
     $("mapHint").textContent="คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
-    $("legend").textContent=ghost?"▲ ตัวคุณ · A–D บันได · L ลิฟต์":"ทอง ภารกิจ · ส้ม ทางหนี · เส้นประ ท่อ";
+    $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ● ภารกิจสำเร็จ":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เส้นประ ท่อ";
     $("journalName").textContent="เวรสุดท้ายของสายฝน ";
     $("noteTotal").textContent=h.log.length+"/"+caseTotal(h);
     svg("polygon",{points:path(outline.map(([x,z])=>[X(x),Y(z)])),class:"route"});
@@ -78,6 +81,8 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     if(!ghost)for(const t of escapeTasks(h))if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:"#ff8850","stroke-width":2,fill:"none"});
     if(!ghost&&hospitalCaseComplete(h))for(const plan of hospitalEscapePlans(h))if(plan.exit.floor===floor)label(plan.exit.x,plan.exit.z,"↗","#ffac70",13);
     for(const q of pings)if(q.floor===floor)label(q.x,q.z,q.kind==="danger"?"!":"◎","#ff9670",16);
+    for(const q of completions.filter(q=>q.floor===floor))
+      svg("circle",{cx:X(q.x),cy:Y(q.z),r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
     svg("g",{id:"caseActors"});
     $("records").replaceChildren();
     if(!ghost){

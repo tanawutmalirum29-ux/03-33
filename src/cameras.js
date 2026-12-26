@@ -3,6 +3,7 @@ import { ARCHIVE_CHANNEL, ARCHIVE_DURATION, archiveAvailable, archiveWatching, e
 import { CCTV_ROOM, cctvUnlocked } from "./power.js";
 import { desk, distance, sight } from "./floor.js";
 import { REACH } from "./reach.js";
+import { publishQuestCompletion } from "./quest-completion.js";
 
 export const CONTROL_ROOM = CCTV_ROOM;
 export const terminal = { ...desk(CONTROL_ROOM), floor: 2 };
@@ -35,7 +36,11 @@ export function updateCamera(game, p, input, dt=0) {
     if(!archiveAvailable(game)||input?.channel===2)leaveArchive(p,true);
     else if(input?.channel===3&&p.archiveTime<ARCHIVE_DURATION)p.archivePaused=!p.archivePaused;
     else if(input?.channel===4){p.archiveTime=0;p.archivePaused=false;}
-    if(archiveWatching(p))tickArchive(game,p,dt);
+    if(archiveWatching(p)){
+      const required=game.archiveMode&&game.stage==="bells"&&!game.archiveSeen?.every(Boolean);
+      tickArchive(game,p,dt);
+      if(required&&game.archiveSeen?.length===3&&game.archiveSeen.every(Boolean))publishQuestCompletion(game,terminal);
+    }
   }else if(input?.channel===2){
     enterArchive(game,p);
   }else if(input?.channel===-1||input?.channel===1)

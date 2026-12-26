@@ -1,10 +1,12 @@
+import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
+import { questCompletionNotices,questCompletionFloor } from "./quest-completion.js";
 import { expireRemoteInput, expireRemoteInputs, noteRemoteInput } from "./remote-input.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { decoyUsesLeft } from "./map-interactions.js";
 import { ghostInteraction } from "./ghost-interact.js";
 import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
-import { HUMAN_PERKS, eligibleHumanPerks, revealedRoundPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
+import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
 import { rescueFeedback } from "./rescue-feedback.js";
@@ -458,6 +460,7 @@ function resetRound() {
   if(game?.hospital)silenceEffects();
   questUI.close();questTracker.reset();lastTrackerAt=-Infinity;lastTrackerEnabled=false;
   archiveCue=-1;nearWarningActive=false;stopFilm();
+  renderRoundSummary($("roundSummary"),null,me,null);
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating"); $("spectator").hidden=true;
   filmRound = activeFilm = filmVotes = null;
@@ -1050,23 +1053,11 @@ function end() {
   $("retry").hidden = !hosting() || game.result === "abandoned";
   $("retry").textContent = lobby ? "กลับล็อบบี้" : game.practice?"ฝึกอีกครั้ง":"เล่นอีกครั้ง";
   $("practiceSetup").hidden=!game.practice;
-  const reveal=game.roundPerks||revealedRoundPerks(game),list=$("roundPerks");
-  list.replaceChildren();list.hidden=!reveal;
-  if(reveal){
-    const add=(name,id,ghost=false)=>{
-      if(!id)return;
-      const item=document.createElement("div");item.className="perkResult"+(ghost?" ghostPerk":"");
-      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg"),use=document.createElementNS("http://www.w3.org/2000/svg","use");
-      svg.setAttribute("viewBox","0 0 24 24");use.setAttribute("href","#i-perk-"+id);svg.append(use);
-      const label=document.createElement("span");label.textContent=name+" · "+(ghost?PERKS[id]?.name:HUMAN_PERKS[id]?.name);
-      item.append(svg,label);list.append(item);
-    };
-    add("ผี",reveal.ghost,true);
-    if(reveal.partner)add("ผี",reveal.partner,true);
-    for(const [id,perk] of Object.entries(reveal.survivors))add(reveal.names?.[id]||game.players?.[id]?.name||"คน "+(Number(id)+1),perk);
-  }
+  const summaryTitle=roundSummaryTitle(game,me);
+  if(summaryTitle) $("outcome").textContent=summaryTitle;
+  renderRoundSummary($("roundSummary"),game,me,game.roundOutcome?scene.lobbyPortraits():null);
   if(game.practice){
-    $("outcome").textContent="จบการฝึก · "+outcome;
+    $("outcome").textContent="จบการฝึก · "+(summaryTitle||outcome);
     $("epilogue").textContent="";
   }
   const bonus=!game.practice&&postscriptAvailable(game)&&!postscriptViewed;
@@ -1545,7 +1536,12 @@ function checkEvents() {
   const transit=self.transit?.kind;
   if(transit&&!events.transit){clearControls();if(game.hospital&&transit==="lift"){stopHospitalSounds();hospitalSound("liftStart",{gain:.48,at:[0,0,-1.5]});}else sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
   if(events.transit&&!transit){view.pitch=0;view.yaw=events.arrivalYaw;if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else sound("doorOpen");}
-  events = { routeStatus,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,otherStep:events.otherStep,otherAttack:partner?.attackSeq,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  const completion=ghost?questCompletionNotices(game).at(-1):null;
+  if(completion&&completion.seq>(events.completionSeq||0)){
+    events.completionSeq=completion.seq;
+    notice("ทำภารกิจสำเร็จ · "+questCompletionFloor(completion.floor)+" · ดูจุดที่ทำเสร็จ",3000);
+  }
+  events = { completionSeq:events.completionSeq, routeStatus,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,otherStep:events.otherStep,otherAttack:partner?.attackSeq,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }

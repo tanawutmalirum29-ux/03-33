@@ -1,0 +1,19 @@
+v2 {"kind":"warden","person":1,"mode":"clear","los":true,"visible":true,"gameplay":false,"projected":true,"distance":49}
+v2 {"kind":"doll","person":3,"mode":"clear","los":true,"visible":true,"gameplay":false,"projected":true,"distance":50}
+v2 {"kind":"blackout","person":1,"mode":"clear","los":true,"visible":false,"gameplay":false,"projected":false,"distance":50.01}
+v2 {"kind":"warden","person":1,"mode":"clear","los":true,"visible":false,"gameplay":false,"projected":false,"distance":51}
+v2 {"kind":"warden","person":3,"mode":"blocked","los":false,"visible":false,"gameplay":false,"projected":false,"distance":8}
+v2 {"kind":"warden","person":1,"mode":"hidden","los":true,"visible":false,"gameplay":false,"projected":false,"distance":49}
+hospital {"kind":"warden","person":1,"mode":"clear","los":true,"visible":true,"gameplay":false,"projected":true,"distance":49}
+hospital {"kind":"doll","person":3,"mode":"clear","los":true,"visible":true,"gameplay":false,"projected":true,"distance":50}
+hospital {"kind":"blackout","person":1,"mode":"clear","los":true,"visible":false,"gameplay":false,"projected":false,"distance":50.01}
+hospital {"kind":"warden","person":1,"mode":"clear","los":true,"visible":false,"gameplay":false,"projected":false,"distance":51}
+hospital {"kind":"warden","person":3,"mode":"blocked","los":false,"visible":false,"gameplay":false,"projected":false,"distance":25}
+hospital {"kind":"warden","person":1,"mode":"hidden","los":true,"visible":false,"gameplay":false,"projected":false,"distance":49}
+hospital {"kind":"doll","person":3,"mode":"clear","los":true,"visible":false,"gameplay":false,"projected":false,"distance":130}
+classic {"kind":"warden","person":1,"mode":"clear","los":true,"visible":true,"gameplay":false,"projected":true,"distance":14}
+classic {"kind":"doll","person":3,"mode":"clear","los":true,"visible":true,"gameplay":false,"projected":true,"distance":14}
+classic {"kind":"blackout","person":1,"mode":"clear","los":true,"visible":true,"gameplay":false,"projected":true,"distance":14}
+classic {"kind":"warden","person":1,"mode":"blocked","los":false,"visible":false,"gameplay":false,"projected":false,"distance":2.7}
+classic {"kind":"warden","person":1,"mode":"hidden","los":true,"visible":false,"gameplay":false,"projected":false,"distance":14}
+RESULT all renders passed

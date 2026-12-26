@@ -1,3 +1,4 @@
+import { finishRound } from "./round-outcome.js";
 import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors } from "./hospital-plan.js";
 import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
@@ -944,7 +945,7 @@ export function hospitalInteract(game,p,a,request){
     }
     if(request!==true||h.liftClock<readiness[a.route]||
       game.questEnabled===true&&(!(game.elapsedPlay>=MINIMUM_ESCAPE_SECONDS)||escapeClockWait(h)))return false;
-    h.escape=plan.name;h.escapedRoute=a.route;h.escapedBy=Number(Object.keys(game.players).find(slot=>game.players[slot]===p));game.result="won";return true;
+    h.escape=plan.name;h.escapedRoute=a.route;h.escapedBy=Number(Object.keys(game.players).find(slot=>game.players[slot]===p));finishRound(game,"won");return true;
   }
   // No stale chapter index, invented item, or hidden/transiting actor
   // can advance the main case via a queued host action.

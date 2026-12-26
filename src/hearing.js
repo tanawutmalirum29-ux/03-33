@@ -1,3 +1,4 @@
+import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { hunters,asHunter } from "./hunters.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
@@ -35,6 +36,13 @@ function routeMemory(game,point,kind){
  const route=walkingDistance(game.ghost,point);
  const length=Number.isFinite(route)?Math.max(straight,route):straight;
  return Math.max(minimum,Math.min(profile.maxSoundMemory,length/Math.max(.5,botSpeed(game))+.5));
+}
+// The simulation sensing and combat checks retain their original 5.4m
+// gameplay envelope. A hunter player's camera and recipient projection
+// instead use ordinary unobstructed sight across the authored map.
+export function hunterVisible(g,p,game){
+  return !!g&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
+    [g.x,g.z,p.x,p.z].every(Number.isFinite)&&distance(g,p)<=HUNTER_VISUAL_RANGE&&sight(g,p,game);
 }
 export function ghostCanSee(g,p,game){
   return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);

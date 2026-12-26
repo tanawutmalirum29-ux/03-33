@@ -1999,15 +1999,9 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 /* Human perk icons occupy the existing label row; the game canvas and lobby cards remain fixed. */
 .perkLabelRow{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:4px;height:clamp(26px,6.5vmin,34px)}
 .humanPerkChoice{width:clamp(26px,6.5vmin,34px);height:clamp(26px,6.5vmin,34px);min-height:0!important;padding:4px!important;border-radius:50%;color:#b8f0e1;border-color:#70b9a3;background:#193732;flex:none}
-.humanPerkChoice svg,.roundPerks svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.humanPerkChoice svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .panel.lobby .seatPerk.humanPerk{color:#b8f0e1;border-color:#70b9a3;background:#193732e8}
 .panel.lobby .seatPerk.humanPerk:disabled{opacity:.8;pointer-events:none}
-.roundPerks{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0;max-width:100%}
-.roundPerks[hidden]{display:none!important}
-.roundPerks .perkResult{display:flex;align-items:center;gap:3px;font-size:clamp(10px,1.8vmin,13px);border:1px solid #427165;border-radius:3px;padding:3px 5px;color:#c8f3df;max-width:100%;white-space:nowrap}
-.roundPerks .perkResult svg{width:20px;height:20px;flex:none}
-.roundPerks .perkResult span{overflow:hidden;text-overflow:ellipsis}
-.roundPerks .perkResult.ghostPerk{color:#ffe3a6;border-color:#a7884e}
 
 #plan .ally.bondDown{fill:#ff694c;stroke:#ffe1bb;stroke-width:2.5;r:6px}
 
@@ -2338,3 +2332,55 @@ body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-
 #questOverview .questRecommendation{font-size:clamp(10px,1.9vmin,14px);min-height:32px;padding:5px 8px;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#d7f3c2;border:1px solid #9fc38e;background:#2d4834}
 #questOverview .questLockReason{grid-column:1/-1;color:#e1c79d;font-size:.82em}
 #questOverview .questLockReason[hidden],#questOverview .questRecommendation[hidden]{display:none!important}
+
+/* Terminal-only scoreboard: lobby character portraits, clear team result,
+   responsive cards; natural modal scrolling keeps footer/actions reachable. */
+.panel.result{width:min(96%,1160px);max-height:96%;padding:clamp(9px,2.2vmin,24px);overflow-x:hidden;}
+#finish{min-width:0;}
+#roundSummary[hidden]{display:none!important}
+#roundSummary{display:grid;gap:10px;margin:8px 0 12px;min-width:0}
+.roundScore{background:#0c1917;border:1px solid #5f8476;border-radius:5px;padding:8px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
+.roundScoreMetric{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;color:#cbe8d9}
+.roundScoreMetric b{font-size:clamp(20px,4.8vmin,30px);white-space:nowrap}
+.roundScoreMetric span,.roundScoreRule{font-size:clamp(11px,2.5vmin,14px);line-height:1.4}
+.roundScoreRule{text-align:right;color:#bad2c7;overflow-wrap:anywhere}
+.roundScoreBar{grid-column:1/-1;position:relative;height:7px;border-radius:6px;background:#421f25;overflow:hidden}
+.roundScoreBar:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff9}
+.roundScoreBar i{height:100%;display:block;background:#75c6a4;border-radius:6px}
+#roundSummary[data-winner=draw] .roundScore{border-color:#d0b06d}
+#roundSummary[data-winner=hunter] .roundScore{border-color:#a35359}
+.roundTeams{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px;align-items:start;min-width:0}
+.roundTeam{min-width:0;display:grid;gap:6px}
+.roundTeamHead{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.roundTeamHead h3{font-size:clamp(13px,2.8vmin,17px);margin:0;color:#d2e6db}
+.roundTeamBadge{font-size:12px;font-weight:700;padding:3px 8px;border-radius:4px;color:#cff8e2;background:#214838;border:1px solid #527f69;white-space:nowrap}
+.roundTeamBadge[data-result=loss]{color:#ffe0df;background:#592e31;border-color:#aa6669}
+.roundTeamBadge[data-result=draw]{color:#ffe7af;background:#5b4829;border-color:#ac905f}
+.roundTeamGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;min-width:0}
+.roundTeam[data-team=hunter] .roundTeamGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
+.roundActor{min-width:0;overflow:hidden;display:grid;grid-template-rows:auto 1fr;background:#101e1b;border:1px solid #48675a;border-radius:5px}
+.roundTeam[data-team=hunter] .roundActor{background:#211817;border-color:#79564d}
+.roundActor.roundSelf{border-color:#e9ce8c;box-shadow:inset 0 0 0 1px #e9ce8c}
+.roundPortrait{position:relative;min-width:0;height:clamp(64px,16vmin,138px);background:radial-gradient(ellipse at 50% 65%,#243d34,#0a1311)}
+.roundTeam[data-team=hunter] .roundPortrait{background:radial-gradient(ellipse at 50% 65%,#49312a,#140e0d)}
+.roundPortrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center 42%;}
+.roundPortraitFallback{display:grid;place-items:center;height:100%;font-size:13px;color:#b0c6bd}
+.roundBadges{position:absolute;top:4px;left:4px;right:4px;display:flex;justify-content:space-between;gap:2px}
+.roundBadges span{font-size:10px;font-weight:700;color:#d5e8df;background:#081611d9;border:1px solid #7ba69188;padding:1px 4px;border-radius:3px;white-space:nowrap}
+.roundBadges .roundYou{color:#ffdf94;border-color:#e9ce8c}
+.roundActorBody{min-width:0;padding:6px;display:grid;grid-auto-rows:max-content;align-content:start;gap:3px}
+.roundActorName{font-size:clamp(12px,2.7vmin,15px);overflow-wrap:anywhere;line-height:1.25}
+.roundActorRole{color:#b3c6ba;font-size:clamp(10px,2.1vmin,12px)}
+.roundStatus{justify-self:start;background:#323a37;color:#dce8e1;padding:2px 5px;border-radius:3px;font-size:clamp(10px,2.1vmin,12px);line-height:1.25;font-weight:700}
+.roundActor[data-status=escaped] .roundStatus{color:#c3ffdf;background:#1e4a35}
+.roundActor[data-status=dead] .roundStatus,.roundActor[data-status=not-escaped] .roundStatus{color:#ffc8c5;background:#542b31}
+.roundActor[data-status=disconnected] .roundStatus{color:#e2d4bc;background:#494238}
+.roundActorStats,.roundEscapeRoute{font-size:10px;color:#b4c9be;overflow-wrap:anywhere}
+.roundActorPerk{border-top:1px solid #889e8d33;padding-top:6px;margin-top:3px;min-width:0}
+.roundPerkHead{display:flex;align-items:center;gap:4px;color:#d9be82;min-width:0}
+.roundPerkHead b{font-size:clamp(11px,2.3vmin,13px);line-height:1.25;color:#ffe2a8;overflow-wrap:anywhere}
+.roundPerkHead svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.roundPerkDescription,.roundNoPerk{display:block;font-size:clamp(10px,2vmin,12px);line-height:1.4;color:#c0d0c7;overflow-wrap:anywhere;margin-top:3px}
+@container (max-width:850px){.roundTeamGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.roundTeams{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:7px}}
+@container (max-width:620px){.roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundPortrait{height:clamp(60px,21vmin,95px)}.roundTeams{gap:6px}.roundActorBody{padding:5px}.roundScore{padding:6px;gap:4px 8px}}
+@container (max-width:380px){.roundTeams{grid-template-columns:minmax(0,1fr)}.roundTeam[data-team=hunter] .roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundScore{grid-template-columns:1fr}.roundScoreRule{text-align:left}}

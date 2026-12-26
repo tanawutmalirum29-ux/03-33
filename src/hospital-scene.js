@@ -1,3 +1,4 @@
+import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import {finishDepartment,finishGarage} from "./hospital-b1-finish.js";
 import { basementModel } from "./hospital-b1-models.js";
 import { basementControlOffset } from "./hospital-basement.js";
@@ -710,7 +711,7 @@ function fixtures(group,plan,floor,build){
         }
         else inactive.push(c);
       }
-      c.simple.visible=!close&&d<55;
+      c.simple.visible=!close&&d<(viewer.type?HUNTER_VISUAL_RANGE+15:55);
     }
     // Prewarm only one extra cell each frame, not every distant zone.
     if(warm.length){warm.sort((a,b)=>a.d-b.d);makeDetail(warm[0].c);warm[0].c.detail.visible=false;}
@@ -1489,7 +1490,7 @@ export function hospitalLevel(floor,build,sign,glow){
       }
     }
     for(const [id,lamp] of theatreLights)lamp.visible=!!state.lights[id];
-    for(const {r,lit} of roomLights)lit.visible=!!state.lights[r.code]&&Math.hypot(r.x-viewer.x,r.z-viewer.z)<55;
+    for(const {r,lit} of roomLights)lit.visible=!!state.lights[r.code]&&Math.hypot(r.x-viewer.x,r.z-viewer.z)<(viewer.type?HUNTER_VISUAL_RANGE+15:55);
     for(const d of roomDoors){
       const {q,leaf,W,A}=d,target=state.closed[q.id]?0:W+.04;
       d.slide+=(target-d.slide)*.42;
@@ -1501,7 +1502,7 @@ export function hospitalLevel(floor,build,sign,glow){
       const prepared=state.routes?.includes(i),at=state.routeReadyAt?.[i];
       const ready=at!=null&&(state.liftClock??0)>=at&&(i!==2||prepared);
       mark.material.color.setHex(ready?0x68bc82:prepared?0xc49e59:0x9b442d);
-      mark.visible=Math.hypot(viewer.x-x,viewer.z-z)<42;
+      mark.visible=Math.hypot(viewer.x-x,viewer.z-z)<(viewer.type?HUNTER_VISUAL_RANGE:42);
     }
     for(const gate of rampGates)gate.visible=game.installed<2;
     for(const obj of ripple)obj.scale.setScalar(.37+(t*.7)%1.55);

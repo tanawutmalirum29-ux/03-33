@@ -1,4 +1,6 @@
+import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
+import { tickQuestCompletions,questCompletionNotices } from "./quest-completion.js";
 import { B,hospitalPlans,hospitalClear } from "./hospital-plan.js";
 import { initHospital,tickHospitalLifts,tickTravel,enterFlight,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview } from "./hospital.js";
 import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
@@ -19,7 +21,7 @@ import { createTeamState, tickTeam, teamFor } from "./team-play.js";
 import { HUNT_START_SECONDS, waitingToHunt } from "./hunt-start.js";
 import { respawnPoint, hunterSpawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
-import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
+import { actionNoise, ageNoise, emitNoise, ghostCanSee, hunterVisible, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
@@ -41,7 +43,7 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
+  flashlightReach: 14, flashlightStunReach: 5, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
   wake: HUNT_START_SECONDS, respawn: 4.5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
 };
 function spawn(slot) {
@@ -117,6 +119,7 @@ export function newGame(slots = [0], { map="dorm", secondGhost=null, ghostSlot =
       Object.assign(hunter,{x,z,floor});placed.push(hunter);
     }
   }else Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
+  initRoundOutcome(game,names);
   return game;
 }
 
@@ -134,10 +137,11 @@ function dropCarriedItems(game, player) {
 }
 function concludeIfNoSurvivors(game) {
   if (game.result || Object.values(game.players).some(p => !p.eliminated)) return;
-  game.result = Object.keys(game.players).length ? "lost" : "abandoned";
-  if (game.result === "lost") game.lossReason = "lives";
+  const result=Object.keys(game.players).length ? "lost" : "abandoned";
+  finishRound(game,result,result==="lost"?"lives":undefined);
 }
 export function removePlayer(game, slot) {
+  noteRoundDeparture(game,slot);
   const hunter=hunters(game).find(g=>g.slot===slot);
   if (hunter) {
     hunter.slot = null;
@@ -168,7 +172,9 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function projectState(game,slot){
-  const {roundPerkRoster,roundRoster,decoys,decoyImpact,questWork,...publicGame}=game;
+  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,decoys,decoyImpact,questWork,questCompletionNotices:privateCompletions,questCompletionSeq,...publicGame}=game;
+  if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
+  if(game.ghost.slot===slot&&slot!=null&&privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
   // Private puzzle solutions / nonces never cross into another actor’s frame.
   if(game.questEnabled && !hunters(game).some(g=>g.slot===slot)){
     publicGame.questView=questView(game,game.players[slot]);
@@ -191,9 +197,9 @@ function projectState(game,slot){
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),...(game.hospital?{noises:[],heard:null,trail:null,roam:null,search:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ((game.result==="won"&&game.hospital?.escapedRoute===3&&String(game.hospital.escapedBy)===id)||sameLiftTrip(game.ghost,player)||ghostCanSee(game.ghost,player,game)) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
+    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ((game.result==="won"&&game.hospital?.escapedRoute===3&&String(game.hospital.escapedBy)===id)||sameLiftTrip(game.ghost,player)||hunterVisible(game.ghost,player,game)) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
   const noises=heardDirections(game.ghost);
-  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&hunterVisible(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
@@ -240,7 +246,7 @@ export function facesLight(g,p){
 }
 export function beamCanStun(game,p){
  const g=game.ghost;
- return !!p&&!g.stun&&beamHits(game,p)&&ghostCanSee(g,p,game)&&facesLight(g,p);
+ return !!p&&!g.stun&&beamHits(game,p)&&distance(g,p)<=RULES.flashlightStunReach&&ghostCanSee(g,p,game)&&facesLight(g,p);
 }
 
 export function canWard(p, g, game) {
@@ -486,6 +492,7 @@ export function step(game, inputs, dt) {
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
+  tickQuestCompletions(game,Math.min(dt,Math.max(0,game.seconds)));
   for(const g of hunters(game))if(g.active&&g.wakeRemaining)g.wakeRemaining=0;
   if(game.hospital)game.elapsedPlay=(game.elapsedPlay||0)+Math.min(dt,Math.max(0,game.seconds));
   if(game.hospital)tickHospitalLifts(game,dt);
@@ -650,7 +657,7 @@ export function step(game, inputs, dt) {
     const litSeconds = elapsed;
     let factor=RULES.flashlightDrain;
     for(const g of hunters(game))asHunter(game,g,()=>{
-      if(!beamHits(game,p)||!ghostCanSee(g,p,game))return;
+      if(!beamHits(game,p)||distance(g,p)>RULES.flashlightStunReach||!ghostCanSee(g,p,game))return;
       if(beamCanStun(game,p))cancelRescueShield(p);
       factor=Math.max(factor,RULES.flashlightGhostDrain*(g.perk==="drain"&&g.frozen?1.3:1));
     });
@@ -660,7 +667,7 @@ export function step(game, inputs, dt) {
     if(!game.result)asHunter(game,g,()=>tickHunter(game,inputs,dt));
   }
   game.seconds = Math.max(0, game.seconds - dt);
-  if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
+  if (game.seconds === 0 && !game.result) finishRound(game,"lost","timeout");
   if(!game.result){tickRescue(game,elapsed,p=>expireRescue(game,p));tickQuestWork(game,elapsed);}
   if(!game.hospital)tickHaunts(game,elapsed);
   for(const g of waiting){

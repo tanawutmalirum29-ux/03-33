@@ -1,10 +1,20 @@
-import { hospitalPlans,elevation } from "./hospital-plan.js";
+import { hospitalPlans,elevation,grounds,outlines } from "./hospital-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
-import {ghostCanSee} from "./hearing.js";
+import {hunterVisible} from "./hearing.js";
 import * as T from "three";
 import { distance, together, walls, sight } from "./floor.js";
 import { ECHO, revealed, wave, blindClarity } from "./echo.js";
+
+// Clip planes must enclose the finite authored map plus its scenery; they
+// are not a gameplay sight radius. Preserve the original human/cane lens.
+const extent=(points)=>{
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  return Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs));
+};
+const hospitalFar=Math.ceil(extent([...grounds,...Object.values(outlines).flat()])+64);
+const dormFar=Math.max(52,Math.ceil(extent(walls.flatMap(w=>[[w.x-w.w/2,w.z-w.d/2],[w.x+w.w/2,w.z+w.d/2]]))+12));
+export const hunterRenderFar=game=>game?.hospital?hospitalFar:dormFar;
 
 // The projected edges stay behind the actor silhouettes, even through walls.
 export function createVision(scene, camera, u) {
@@ -169,7 +179,7 @@ export function createVision(scene, camera, u) {
     const outline = !!target && target !== self && revealed(game,self,target);
     const blind = self.job === "blind";
     if(self===game.ghost){
-      obj.visible=!ghost&&target!==self&&ghostCanSee(self,target,game);
+      obj.visible=!ghost&&target!==self&&hunterVisible(self,target,game);
       appearance(obj,obj.visible?ghostColor:null);
       return true;
     }
