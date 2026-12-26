@@ -1,3 +1,4 @@
+import { advanceWarden } from "./warden-gait.js";
 import { attackRules } from "./ghost-combat.js";
 import * as T from "three";
 import { buildWarden } from "./warden-model.js";
@@ -183,7 +184,8 @@ export function poseGhost(group,state={},dt=0,t=0){
   r.slump+=((state.stun?1:0)-r.slump)*blend;
   const isDoll=r.type==="doll", isSmoke=r.type==="blackout";
   r.phase+=dt*(isDoll?2.8:isSmoke?1.3:1.0)*(0.35+2.1*r.speed);
-  const cycle=isDoll?Math.floor(r.phase*5)/5:r.phase;
+  const gait=r.type==="warden"?advanceWarden(r,state,dt,t,state.modelYaw??((group.parent?.rotation.y||0)+group.rotation.y)):null;
+  const cycle=gait?gait.cycle:isDoll?Math.floor(r.phase*5)/5:r.phase;
   const stride=Math.sin(cycle), pulse=Math.sin(r.phase*.73), active=state.active!==false?1:.35;
   const s=r.speed, reach=r.attack, stun=r.slump;
   const dashLean=state.dash?.phase==="windup"?.24:state.dash?.phase==="travel"?.42:state.dash?.phase==="impact"?-.23:0;
@@ -193,17 +195,18 @@ export function poseGhost(group,state={},dt=0,t=0){
   const jerk=isDoll?Math.sin(Math.floor(r.phase*2.6)*2.9):0;
   const twitch=isDoll?Math.sin(Math.floor(r.phase*1.35)*4.1):0;
 
-  r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
+  if(!gait)r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     (isDoll?.006:.012)+Math.abs(stride)*s*.012;
-  r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
+  if(!gait)r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
   r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12+dashLean,
-    -stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038:(portrait?.035:0)+Math.sin(r.phase*.7)*.017);
+    gait?-gait.twist*.82+(portrait?-.23:0):-stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038:(portrait?.035:0)+(gait?gait.sway*.7:Math.sin(r.phase*.7)*.017));
+  if(gait)r.spine.rotation.x+=.12*gait.run+.045*gait.footfall*gait.weight;
   r.neck.rotation.set(targetPitch*.33+(isDoll?.055:r.type==="warden"?.045:0), targetYaw*.33, isDoll?-.105:0);
   r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0),
     targetYaw*.67+(isDoll?.20*jerk:isSmoke?.15*Math.sin(r.phase*.41):.075*Math.sin(r.phase*.62))*active,
     isDoll?-.30+.155*jerk:isSmoke?-.11+.075*Math.sin(r.phase*.63)-.10*stun:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
-  if(r.skirt)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
-  if(r.hair)r.hair.rotation.set(.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
+  if(r.skirt&&!gait)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
+  if(r.hair)r.hair.rotation.set(gait?.08*gait.weight*Math.sin(cycle-.5):.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
   if(r.chain&&!r.keyPose)r.chain.rotation.set(.10*stride*s+.08*pulse, .12*stride*s,.065*stride);
   if(r.keys)r.keys.rotation.set(.06*stride*s+.05*reach,.06*pulse,.09*stride*s);
   if(r.fissures){
@@ -231,14 +234,14 @@ export function poseGhost(group,state={},dt=0,t=0){
       a.wrist.rotation.set(needle?.15:jerk*.22,side*.06,side*.09);
       a.fingers.rotation.x=needle?.58:clamp(.10+.34*reach+.17*jerk,0,.68);
     }else{
-      const holding=i===0;
+      const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;
       // Asymmetrical weight and slightly stooped shoulders: the key arm
       // hangs almost straight; the free hand trails behind the torso.
-      a.shoulder.rotation.set((holding?-.05:.17)+.15*wave*s-.70*reach+stun*.13+(portrait&&!holding?.07:0),side*.06,side*((holding?.155:.15)+.08*reach));
-      a.elbow.rotation.set((holding?-.045:-.08)-.20*reach-.035*wave*s,0,0);
+      a.shoulder.rotation.set((holding?-.05:.17)+(holding?.18:.36)*wave*walk*(1+.35*run)-.70*reach+stun*.13-(holding?.11:.30)*run+(portrait&&!holding?.07:0),side*.06,side*((holding?.155:.15)+.08*reach));
+      a.elbow.rotation.set((holding?-.045:-.08)-.20*reach-(holding?.065:.19)*wave*walk-(holding?.10:.50)*run,0,0);
       // Local +Z is the palm and the thumb is on the outer X edge.
       // Rotate the palms toward the thighs, thumb pointing forward.
-      a.wrist.rotation.set((holding?-.025:.10)+.10*pulse+.15*reach,-side*(holding?1.10:.83),side*.025);
+      a.wrist.rotation.set((holding?-.025:.10)+(holding?.04:.10)*pulse+.15*reach,-side*(holding?1.10:.83),side*.025);
       a.fingers.rotation.x=holding?.02:clamp(.16+.17*Math.sin(phase*.61)+.32*reach,.04,.68);
     }
   }
@@ -246,11 +249,11 @@ export function poseGhost(group,state={},dt=0,t=0){
     const k=r.keyPose;
     r.chain.parent.getWorldQuaternion(k.parent);
     group.getWorldQuaternion(k.root);
-    k.euler.set(.07*stride*s+.015*pulse,1.48+.08*stride*s,.07*stride*s+.02*pulse);
+    k.euler.set(gait?gait.pendulumX+.012*pulse:.07*stride*s+.015*pulse,1.48+.08*stride*(gait?.weight??s),gait?gait.pendulumZ+.012*pulse:.07*stride*s+.02*pulse);
     k.swing.setFromEuler(k.euler);
     r.chain.quaternion.copy(k.parent.invert()).multiply(k.root).multiply(k.swing);
   }
-  for(let i=0;i<r.legs.length;i++){
+  if(!gait)for(let i=0;i<r.legs.length;i++){
     const l=r.legs[i], wave=Math.sin(cycle+i*PI), strideAmp=isDoll?.33:.10;
     // Knees flex only in the backward direction and hands preserve rigid lengths.
     const hipX=wave*s*strideAmp;
@@ -259,7 +262,7 @@ export function poseGhost(group,state={},dt=0,t=0){
     l.knee.rotation.x=kneeX;
     l.foot.rotation.x=clamp(-hipX-kneeX,-.35,.25);
   }
-  if(r.legs.length){
+  if(r.legs.length&&!gait){
     // Keep at least one sole at the floor as the knees bend. This corrects
     // the visual rig only; the authoritative physics position is unchanged.
     let floor=Infinity;

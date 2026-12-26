@@ -13,13 +13,14 @@ const iron=0x3b3835, brass=0xb29b61, keyEdge=0x77633c;
 // face restrained baked color variation. Sequential indices allow batching
 // with existing indexed meshes and all shared Three.js materials.
 export function form(p,rings,color,{
-  segments=24,fold=0,seed=1,facets=true,deform=null,shade=null,mat="plain"
+  segments=24,fold=0,seed=1,facets=true,deform=null,shade=null,mat="plain",arc=null
 }={}){
   const points=[],uv=[],indices=[];
   for(let i=0;i<rings.length;i++){
     const [y,w,d,z=0]=rings[i];
     for(let j=0;j<=segments;j++){
-      const a=j*2*PI/segments,lower=1-i/(rings.length-1);
+      const [start,end]=arc?arc(y):[0,2*PI];
+      const a=start+j*(end-start)/segments,lower=1-i/(rings.length-1);
       const r=1+fold*(.8*Math.cos(7*a+.22*i)+.45*Math.sin(11*a-.18*i))*(.25+.75*lower);
       let v=[Math.sin(a)*w*r,y,z+Math.cos(a)*d*r];
       if(deform)v=deform(v,a,i,j,lower);
@@ -271,18 +272,20 @@ export function buildWarden(root,mats,{joint,painter,leg}){
   const motion=joint(root,"motion"),pelvis=joint(motion,"pelvis",0,1.15,0);
   const skirt=joint(pelvis,"skirt"),p=painter(skirt,mats);
   skirt.scale.y=1.047;
-  // Fitted waist, a weighted flared skirt with sculpted long pleats, uneven
-  // cloth hem, and dark lining to conceal the animated legs.
-  form(p,[[-1.07,.332,.240],[-.99,.338,.247],[-.83,.305,.213],[-.60,.258,.182],
-    [-.41,.212,.146],[-.22,.168,.118],[-.06,.137,.095],[.045,.136,.101]],fabric,{
-      segments:32,fold:.145,seed:33,
-      deform:([x,y,z],a,i)=>[x,y+(i===0?.015+.036*(.5+.5*Math.sin(a*9+.3)):0),z],
-      shade:(x,y,z)=>.88+.16*(.5+.5*Math.cos(Math.atan2(x,z)*7))+.045*Math.abs(z)
-    });
-  form(p,[[-1.057,.306,.211],[-1.01,.306,.210],[-.89,.265,.185]],lining,{segments:24,fold:.065});
+  // Long fitted dress with worn front/back vents, like a real split
+  // skirt. At the waist both panels meet; from mid-thigh the vents open
+  // progressively to permit full strides without inflating the cloth.
+  const skirtRings=[[-.90,.282,.210],[-.83,.280,.209],[-.69,.261,.198],[-.53,.237,.186],
+    [-.40,.209,.157],[-.28,.182,.132],[-.14,.151,.111],[-.06,.137,.095],[.045,.136,.101]];
+  for(const side of sides){
+    const arc=y=>{const t=Math.max(0,Math.min(1,(-y-.19)/.71)),v=.70*t*t+.24*t;const q=side>0?0:PI;return [q+v,q+PI-v];};
+    form(p,skirtRings,fabric,{arc,segments:22,fold:.063,seed:33,
+      deform:([x,y,z],a,i)=>[x,y+(i===0?.012+.018*(.5+.5*Math.sin(a*9+.3)):0),z],
+      shade:(x,y,z)=>.90+.13*(.5+.5*Math.cos(Math.atan2(x,z)*7))+.04*Math.abs(z)});
+    form(p,[[-.89,.264,.193],[-.83,.264,.193],[-.71,.245,.181]],lining,{arc,segments:18,fold:.032});
+  }
   for(const s of sides){
-    p.tube([[s*.105,-.045,.081],[s*.153,-.35,.126],[s*.235,-.73,.171],[s*.290,-1.036,.126]],.0045,.0028,seam,"plain",10);
-    p.tube([[s*.060,-.045,-.094],[s*.115,-.42,-.125],[s*.196,-.82,-.171]],.0035,.0021,lining,"plain",8);
+    p.tube([[s*.105,-.045,.081],[s*.153,-.35,.126],[s*.216,-.60,.162],[s*.242,-.79,.116]],.0035,.0023,seam,"plain",10);
   }
   p.finish();
 

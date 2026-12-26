@@ -120,6 +120,7 @@ test("difficulty changes bot pursuit speed, with the configured speed at normal"
   }
   assert(speed("easy") < speed("normal"));
   assert(Math.abs(speed("normal") - RULES.ghostSpeed) < 1e-9);
+  assert(speed("easy")>RULES.walk);
   assert(speed("hard") > speed("normal"));
 });
 

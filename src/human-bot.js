@@ -365,7 +365,7 @@ export function survivorInput(game,slot,p,dt,rules) {
         const threat={x:g.x,z:g.z,floor:g.floor,moving:g.motion>.18};
         const at=fleeOrDodge(game,p,threat,null,profile.caution+.55);
         input.run=!!at;
-        steer(p,at,input,dt,rules,profile.pace);
+        steer(p,at,input,dt,rules,1);
       }
     }
     return input;
@@ -471,8 +471,8 @@ export function survivorInput(game,slot,p,dt,rules) {
       input.yaw=yawTo(p,door);input.pitch=0;input.run=false;
       if(roomDoorAction(game,{...p,yaw:input.yaw,pitch:0})?.kind==="roomDoor")input.use=true;
       at=null;brain.stuck=0;
-    }else steer(p,approach,input,dt,rules,profile.pace);
-  }else steer(p,at,input,dt,rules,profile.pace);
+    }else steer(p,approach,input,dt,rules,threat?1:profile.pace);
+  }else steer(p,at,input,dt,rules,threat?1:profile.pace);
   if(at&&xy(p,at)>.25){
     if(brain.lastX!==null&&Math.hypot(p.x-brain.lastX,p.z-brain.lastZ)<.006)brain.stuck+=dt;else brain.stuck=0;
     if(brain.stuck>2&&task){brain.avoid.set(task.key,brain.time+2.5);brain.task=null;brain.stair=null;brain.nextDecision=0;brain.stuck=0;}
