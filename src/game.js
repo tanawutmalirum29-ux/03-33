@@ -11,10 +11,11 @@ import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
-import { activate, boost, canBreakLight, dark, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
+import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
+import { isCloaked, dashing, tickDash, cancelDash, redactCloakedGhost } from "./ghost-powers.js";
 import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
@@ -52,7 +53,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
       catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
-      frozen: false, beamHold:0, beamRest:0, active: false, delay: 0, stun: 0,
+      frozen: false, beamHold:0, beamRest:0, active: false, delay: 0, stun: 0, stunRest:0, cloakStep:0, cloakTravel:0,
       routeTo: null, destination: null, victim: null, windup: 0, attack:null, attackSeq:0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
@@ -106,7 +107,7 @@ export function removePlayer(game, slot) {
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function stateFor(game, slot) {
-  if (game.ghost.slot !== slot) return { ...game, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...game, ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):game.ghost, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...player,downed:{remaining:player.downed.remaining}}:player) : {obscured:true};
@@ -136,10 +137,10 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
 }
 
 // One authoritative beam test for both immobilization and battery expense.
-export function beamHits(game, p, { ignoreDark = false } = {}) {
+export function beamHits(game, p) {
   const g=game.ghost;
-  if (!g.active || g.delay || !p.light || !usableLight(p) || p.eliminated ||
-      p.downed || p.hidden || watching(p) || !together(p,g) || (!ignoreDark && dark(g,p,game))) return false;
+  if (!g.active || g.delay || g.stunRest || isCloaked(g) || !p.light || !usableLight(p) || p.eliminated ||
+      p.downed || p.hidden || watching(p) || !together(p,g)) return false;
   const d=distance(p,g);
   if(d>RULES.flashlightReach||!sight(p,g,game))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
@@ -148,7 +149,12 @@ export function beamHits(game, p, { ignoreDark = false } = {}) {
 }
 
 export function canWard(p, g, game) {
-  return !p.eliminated && !p.downed && !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g, game);
+  if(!p||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||!sight(p,g,game))return false;
+  const d=distance(p,g);
+  if(d>RULES.wardReach||!Number.isFinite(p.yaw))return false;
+  const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
+  const pitch=Number(p.pitch)||0,aim=forward*Math.cos(pitch)+(height(g)-height(p))*Math.sin(pitch);
+  return d<.05||aim>=d*Math.cos(Math.PI/4);
 }
 
 function loseLife(game,target,at){
@@ -180,7 +186,9 @@ function haunt(game, inputs, dt) {
   if (input) input.use = input.ward = input.skill = input.drop = input.attack = false;
   g.delay = Math.max(0, g.delay - dt);
   if(!g.delay&&g.rescueRecovery)delete g.rescueRecovery;
-  g.stun = Math.max(0, g.stun - dt);
+  const previousStun=g.stun;
+  g.stun = Math.max(0,g.stun-dt);
+  g.stunRest=previousStun>0&&!g.stun?1:Math.max(0,(g.stunRest||0)-dt);
   const team = Object.entries(game.players).filter(([, p]) => standing(p) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
@@ -199,9 +207,9 @@ function haunt(game, inputs, dt) {
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {cancelDash(g);cancelAttack(g);tickAttack(game,dt);return;}
   if (input) {
-    if(!swinging(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
+    if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
     if (skill&&!swinging(g)) activate(game, g);
   }
@@ -209,6 +217,7 @@ function haunt(game, inputs, dt) {
     if (input) move(game, g, input, dt, RULES.ghostSprint);
     return;
   }
+  if(dashing(g)){tickDash(game,dt);tickAttack(game,dt);return;}
   // Bots request the same attack only against a visible, in-range person.
   if(attackReady(g)){
     if(controlled){if(attack)beginAttack(g);}
@@ -247,7 +256,12 @@ function haunt(game, inputs, dt) {
     if (input) move(game, g, input, dt, RULES.ghostSprint);
   } else {
     const nearby = team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
-    if ((nearby || (g.trail && distance(g,g.trail)<7)) && !g.search && !g.recharge) activate(game, g);
+    // Dash only along a visible target bearing, not toward a hidden player.
+    if(!g.search&&!g.recharge){
+      if(g.type==="warden"&&nearby&&nearby[1].motion>.5&&distance(g,nearby[1])>2.1){g.yaw=attackYaw(g,nearby[1]);activate(game,g);}
+      else if(g.type==="blackout"&&(nearby||(g.trail&&distance(g,g.trail)<7)))activate(game,g);
+    }
+    if(dashing(g))return;
     pursue(game, team, dt);
   }
 }
@@ -308,9 +322,11 @@ export function step(game, inputs, dt) {
     if (input.ward) {
       const requested = input.ward;
       input.ward = false;
-      if (canWard(player, game.ghost, game) && spendWard(player, requested)) {
+      const hit=canWard(player,game.ghost,game);
+      if(spendWard(player,requested)){
         animate(player,"ward");
-        stunGhost(game,RULES.wardTime);
+        player.wardSeq=(player.wardSeq||0)+1;
+        player.wardHit=hit&&stunGhost(game,RULES.wardTime);
       }
     }
     if (input.use) {
@@ -328,18 +344,22 @@ export function step(game, inputs, dt) {
       }
     }
   }
-  // Spend battery only on actual, visible illumination while the host
-  // advances the running round. A Blackout skill suppresses light for the
-  // remaining portion of its duration, even if somebody holds the switch on.
+  // Torch stays on during Blackout cloak, but only a valid beam target
+  // incurs extra battery drain.
   const elapsed = Math.max(0, Math.min(dt, game.seconds));
   for (const p of Object.values(game.players)) {
     if (p.eliminated || p.downed || p.hidden || watching(p)) continue;
-    const litSeconds = dark(game.ghost, p, game) ? Math.max(0, elapsed - game.ghost.power) : elapsed;
-    const hits=beamHits(game,p,{ignoreDark:true});
+    const litSeconds = elapsed;
+    const hits=beamHits(game,p);
     drainLight(p, litSeconds*(hits?RULES.flashlightGhostDrain:1));
   }
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
+  game.ghost.cloakStepAge=Math.max(0,(game.ghost.cloakStepAge||0)-dt);
+  if(isCloaked(game.ghost)){
+    const g=game.ghost;g.cloakTravel=(g.cloakTravel||0)+Math.hypot(g.x-gx,g.z-gz);
+    if(g.cloakTravel>=.8){g.cloakTravel%=.8;g.cloakStep=(g.cloakStep||0)+1;g.cloakStepAge=.35;}
+  }else game.ghost.cloakTravel=0;
   game.ghost.motion=game.ghost.delay||game.ghost.stun||game.ghost.frozen ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }

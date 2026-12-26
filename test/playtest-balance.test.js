@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, step, RULES, stateFor } from "../src/game.js";
+import { DASH } from "../src/ghost-powers.js";
 import { activate, boost, guardCanStun, stunGhost } from "../src/abilities.js";
 import { activeLight, lightCharge } from "../src/inventory.js";
 import { echoLocation } from "../src/echo.js";
@@ -30,11 +31,13 @@ test("Blackout can trigger its own cooldown to break a beam, but cannot escape a
  advance(game,1,{skill:true,forward:1,yaw:Math.PI});assert(g.power>0&&g.recharge>0&&!g.frozen);
  stunGhost(game,5);g.recharge=0;advance(game,1,{skill:true});assert(g.stun>4.9&&!g.power&&!g.recharge);
 });
-test("warden burst overtakes sprint, doll telegraphs then accelerates and can stop",()=>{
+test("warden dash locks direction, and doll has a passive rather than a burst",()=>{
  const w=setup(),g=w.ghost;activate(w,g);
- assert.equal(g.power,3);assert(RULES.ghostSprint*boost(g)>RULES.sprint);
+ assert.equal(g.dash.phase,"windup");assert.equal(g.dash.remaining,DASH.windup);
+ assert.equal(g.recharge,18);
  const d=setup("doll");activate(d,d.ghost);assert.equal(boost(d.ghost),1);
- d.ghost.power=1.19;assert.equal(boost(d.ghost),2);
+ assert.equal(d.ghost.power,0);assert.equal(d.ghost.recharge,0);
+ stunGhost(d,5);assert.equal(d.ghost.stun,2);
 });
 test("guard requires actual facing and same-tick input aims before skill",()=>{
  const game=setup(),p=game.players[0];p.job="guard";p.yaw=Math.PI;

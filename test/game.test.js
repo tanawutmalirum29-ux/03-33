@@ -4,7 +4,7 @@ import { stairs, point, foot, TURN } from "../src/stairs.js";
 import { hideable, storageFor } from "../src/storage.js";
 import { newGame, RULES, step } from "../src/game.js";
 import { clear, distance, exit, panel, radio, desk, north, south, bells, wings, patrol, waypoint, rooms, sight } from "../src/floor.js";
-import { wardCount } from "../src/inventory.js";
+import { wardCount, addItem } from "../src/inventory.js";
 import { boost } from "../src/abilities.js";
 import { actionAt, ending, mission, noteDesk, wardDesk } from "../src/story.js";
 
@@ -292,13 +292,14 @@ test("missing items block later tasks, wrong bell resets only the circuit, and t
   assert.equal(g.result, "won");
 });
 
-test("a ward only fires on a visible, nearby ghost and interrupts capture for both roles", () => {
+test("a ward spends on miss, but only a visible, aimed hit interrupts capture for both roles", () => {
   for (const ghostSlot of [null, 1]) {
     const g = newGame(ghostSlot ? [0, 1] : [0], { ghostSlot }), p = g.players[0];
     Object.assign(g.ghost, { active: true, x: 0, z: -4 });
     Object.assign(p, { x: 4, z: -4 });
     act(g, { ward: true });
-    assert.equal(wardCount(p), 1);
+    assert.equal(wardCount(p), 0);assert.equal(g.ghost.stun,0);
+    addItem(g,"ward",p);
     Object.assign(p, { x: 0, z: -3.5 });
     if(ghostSlot!==null)act(g,{attack:true,yaw:Math.PI},ghostSlot);
     for (let i = 0; i < 12; i++) act(g, {});

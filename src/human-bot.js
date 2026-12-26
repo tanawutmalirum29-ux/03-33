@@ -1,4 +1,5 @@
 import { ECHO } from "./echo.js";
+import { isCloaked } from "./ghost-powers.js";
 import { attackRules, swinging } from "./ghost-combat.js";
 import { archiveRequired, archiveWatching } from "./archive.js";
 // Survivor bots are ordinary host-owned actors. They generate the same
@@ -228,7 +229,7 @@ function nav(game,p,target,brain) {
 }
 function visibleThreat(game,p,profile) {
   const g=game.ghost;
-  if(!g.active||g.delay||g.stun||distance(g,p)>(p.job==="blind"?Math.max(ECHO.ghostRange,profile.vision):profile.vision)||!sight(g,p,game))return false;
+  if(!g.active||g.delay||g.stun||isCloaked(g)||distance(g,p)>(p.job==="blind"?Math.max(ECHO.ghostRange,profile.vision):profile.vision)||!sight(g,p,game))return false;
   // In the open, close footsteps are audible. Farther away, only react
   // to the part of the corridor currently in the survivor's view cone.
   return distance(p,g)<3.8||Math.cos(yawTo(p,g)-p.yaw)>.38;

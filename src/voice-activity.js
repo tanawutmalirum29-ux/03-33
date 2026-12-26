@@ -1,3 +1,4 @@
+import { isCloaked } from "./ghost-powers.js";
 import { voiceActor, voiceGain } from "./voice.js";
 import { sight, together } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
@@ -15,7 +16,7 @@ export function voiceActivityFor(game, viewer, samples, slots) {
     if(slot===viewer)continue;
     const source=voiceActor(game,slot);
     if(!source||source.eliminated||source.hidden||source.bot||source.obscured||
-      (source===game.ghost&&(!source.active||source.delay)))continue;
+      (source===game.ghost&&(!source.active||source.delay||isCloaked(source))))continue;
     const gain=voiceGain(game,slot,viewer);
     const audible=level*gain;
     if(audible<.006)continue;
@@ -46,7 +47,7 @@ export function speechEchoes(game,viewer,speakers) {
   for(const s of sanitizeSpeakers(speakers)){
     const source=voiceActor(game,s.slot);
     if(!source||source===viewer||source.hidden||source.eliminated||source.bot||source.obscured||
-      (source===game.ghost&&(!source.active||source.delay))||!together(viewer,source)||
+      (source===game.ghost&&(!source.active||source.delay||isCloaked(source)))||!together(viewer,source)||
       !Number.isFinite(source.x)||!Number.isFinite(source.z)||voiceGain(game,s.slot,viewerSlot)<=0)continue;
     out.push({...s,x:source.x,z:source.z,floor:source.floor,radius:2.3+s.level*.7,strength:.42+s.level*.15});
   }

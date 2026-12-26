@@ -5,7 +5,6 @@
 import { circuit, powerLevel } from "./power.js";
 import { distance, sight } from "./floor.js";
 import { usableLight } from "./inventory.js";
-import { dark } from "./abilities.js";
 import { onStair } from "./stairs.js";
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -35,7 +34,7 @@ export function fearConditions(game,slot,{light}={}){
    return {eligible:false,lit:false,companion:false};
  // The local view may be one frame ahead of the network torch snapshot;
  // it still requires a real, usable battery and respects Blackout.
- const torch=(light??p.light)&&usableLight(p)&&!dark(game.ghost,p,game);
+ const torch=(light??p.light)&&usableLight(p);
  const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.hidden&&
    q.camera==null&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
  return {eligible:true,lit:!!torch||ambientPool(game,p)>=FEAR_RULES.litPool,companion};

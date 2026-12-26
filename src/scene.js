@@ -1,3 +1,4 @@
+import {isCloaked} from "./ghost-powers.js";
 import { archiveFrame, archiveWatching } from "./archive.js";
 import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
@@ -20,7 +21,6 @@ import { usableLight } from "./inventory.js";
 import { createVision } from "./vision.js";
 import { buildStairwells } from "./stairwell.js";
 import { RISE, depth, height, onStair } from "./stairs.js";
-import { dark } from "./abilities.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
@@ -388,7 +388,7 @@ export function createScene(canvas) {
     vision.update(spectating ? null : self,echoes,third);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
-    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) && !dark(g,self,game) ? (spectating?.64:1) : 0;
+    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const since = (time - view.effect?.at) / 1000;
@@ -442,7 +442,7 @@ export function createScene(canvas) {
     const model = selectGhost(g?.type || "warden");
     let masked=false;
     if(spectating){
-      ghost.visible=!!g?.active&&(!g.delay||g.rescueRecovery)&&together(self,g);
+      ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&together(self,g);
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
     if(third&&hunting){ghost.visible=true;vision.appearance(ghost,null);masked=false;}
@@ -452,7 +452,7 @@ export function createScene(canvas) {
     }
     ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
     ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? 2.02),0);
-    wardGlow.visible = !!g?.stun && !masked;
+    wardGlow.visible = !!g?.stun && !masked && !isCloaked(g);
     if(ghost.visible) {
       detailLevel(model,self&&g?distance(self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
@@ -480,7 +480,7 @@ export function createScene(canvas) {
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
         obj.rotation.y = (ownThird?view.yaw:p.yaw) + PI;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!dark(g,p,game)&&!shadow;
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
         poseHuman(obj,visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear),dt,t);

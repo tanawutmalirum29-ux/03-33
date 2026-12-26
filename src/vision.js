@@ -1,3 +1,4 @@
+import {isCloaked} from "./ghost-powers.js";
 import {ghostCanSee} from "./hearing.js";
 import * as T from "three";
 import { distance, together, walls, sight } from "./floor.js";
@@ -140,7 +141,7 @@ export function createVision(scene, camera, u) {
     cane.rotation.set(1.11 - strike * 0.42,0.24,-0.57);
   }
   function actor(obj, game, self, target, ghost, voiceEcho=false) {
-    if (target?.eliminated) { obj.visible = false; appearance(obj,null); return false; }
+    if ((ghost&&target!==self&&isCloaked(target))||target?.eliminated) { obj.visible = false; appearance(obj,null); return false; }
     const visible = !!target && !target.hidden && together(self, target) && target !== self;
     // Only the timed cane echo is allowed to pass through walls or floors.
     const outline = !!target && target !== self && revealed(game,self,target);

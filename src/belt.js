@@ -1,5 +1,4 @@
 import { CAPACITY, itemTypes, activeLight, lightPercent, usableLight } from "./inventory.js";
-import { canWard } from "./game.js";
 
 // Keep the visual charge number, progress stripe, and accessible state
 // consistent on the hotbar and the separate mobile torch control.
@@ -112,7 +111,7 @@ export function createBelt(select, hints = {}) {
 
   const selectedWard = (p) => p.items.find(({ id, type }) => id === selected && type === "ward");
   function usingWard(game, p, action) {
-    return !!selectedWard(p) && (!action || action.kind === "locked") && canWard(p, game.ghost, game);
+    return !!selectedWard(p) && (!action || action.kind === "locked");
   }
   return { choose, cycle, show, current, usingWard, selectedWard };
 }

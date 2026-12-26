@@ -16,7 +16,7 @@ test("fear's real light pools share the visible ceiling circuit, dark bedrooms a
  Object.assign(p,{x:7.1,z:3.5,floor:3});assert(ambientPool(game,p)>FEAR_RULES.litPool);
  Object.assign(p,{x:0,z:7,floor:3});assert.equal(ambientPool(game,p),0);
 });
-test("actual battery and Blackout decide torch light regardless of blind or third-person camera appearance",()=>{
+test("actual battery decides torch light; cloaked Blackout does not turn it off",()=>{
  const game=newGame([0],{careers:{0:"blind"},ghostType:"blackout"});
  const p=game.players[0];Object.assign(p,{x:-4,z:-9,floor:3,light:false});
  assert(!fearConditions(game,0).lit);
@@ -24,7 +24,7 @@ test("actual battery and Blackout decide torch light regardless of blind or thir
  p.light=true;const torch=p.items.find(i=>i.type==="light");torch.battery=0;
  assert(!fearConditions(game,0,{light:true}).lit);torch.battery=100;
  Object.assign(game.ghost,{x:-4,z:-8,floor:3,power:3,active:true});
- assert(!fearConditions(game,0,{light:true}).lit);
+ assert(fearConditions(game,0,{light:true}).lit);
  game.ghost.power=0;assert(fearConditions(game,0).lit);
 });
 test("only actually nearby, visible teammates soothe fear; closed door, other floor, hidden and eliminated do not",()=>{

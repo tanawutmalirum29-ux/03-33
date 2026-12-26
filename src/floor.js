@@ -57,7 +57,7 @@ export function locationLabel(p) {
 }
 
 export function distance(a,b) {
-  if (!together(a,b)) return Infinity;
+  if (!a||!b||![a.x,a.z,b.x,b.z].every(Number.isFinite)||!together(a,b)) return Infinity;
   const dy = a.floor && b.floor ? height(a) - height(b) : 0;
   return Math.hypot(a.x-b.x, a.z-b.z, dy);
 }
@@ -94,7 +94,7 @@ export function shutterBlocks(a,b,game,r=0) {
   return !!game && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
     !unobstructed(a,b,[cctvDoor],r);
 }
-export const sight = (a, b, game) => together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
+export const sight = (a, b, game) => !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the

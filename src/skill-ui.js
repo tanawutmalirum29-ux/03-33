@@ -7,11 +7,11 @@ export function skillPresentation(actor, blocked=false) {
   const id=actor.job||actor.type;
   const power=Math.max(0,Number(actor.power)||0);
   const recharge=Math.max(0,Number(actor.recharge)||0);
-  const state=power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
+  const state=ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=Math.ceil(power||recharge);
-  const fraction=Math.min(1,Math.max(0,recharge/ability.cooldown));
-  const label=ability.skill+(power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
-  return {id,state,seconds,range:fraction,disabled:!!(recharge||blocked),label,title:ability.skill+" — "+ability.detail};
+  const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/ability.cooldown)):0;
+  const label=ability.skill+(ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
+  return {id,state,seconds,range:fraction,disabled:!!(recharge||blocked||ability.passive),label,title:ability.skill+" — "+ability.detail};
 }
 export function syncSkillButton(button,actor,blocked=false) {
   const info=skillPresentation(actor,blocked);
