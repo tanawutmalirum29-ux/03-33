@@ -287,6 +287,17 @@ function plan(floor){
     const sw=choices.find(q=>staticClear(q.x,q.z));
     if(sw)spot("switch",sw.x,sw.z,{roomCode:r.code});
     if(r.style==="lobby")continue;
+    // The three story ward call panels are attached to the actual aisle-side
+    // headboard, not the generic room desk. Keep the free approach separate
+    // from the physical interaction surface used by the rig and renderer.
+    if(floor===F2&&["วอร์ด 201","วอร์ด 202","วอร์ด 203"].includes(r.name)){
+      const bed=props.find(p=>p.kind==="bed"&&p.roomName===r.name&&p.x<r.x);
+      if(bed){
+        const side=Math.sign(r.x-bed.x),z=bed.z+bed.dir*1.09;
+        r.bedsideBell={side,bedX:bed.x,bedZ:bed.z,contact:{x:bed.x+side*.67,z,y:1.02,floor},
+          station:point(bed.x+side*1.22,z)};
+      }
+    }
     if(r.name==="CCTV")spot("camera",r.station.x,r.station.z);
     if(r.style==="pharmacy"||r.style==="nurse")spot("heal",r.x+1.72,r.front+r.dir*.62);
     if(id%4===2)spot("supply",r.x,r.z+r.dir*.45);

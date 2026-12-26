@@ -114,3 +114,163 @@ test("fuse search rooms vary once per quest round and stay authoritative across 
   assert.deepEqual(h.fuseRooms,choices.map(q=>q.id));
  }
 });
+test("ordered ward calls require a collision-clear approach at real bedside headboards, not desks",async()=>{
+ const {hospitalPlans,F2}=await import("../src/hospital-plan.js");
+ const {sight,hospitalPassable}=await import("../src/floor.js");
+ const {questPresentation}=await import("../src/quest-motion.js");
+ const g=game(),h=g.hospital,p=g.players[0];h.chapter=5;g.installed=2;
+ const tasks=chapters[5],specs=hospitalQuestSpecs(g).filter(q=>q.chapter===5&&q.type==="bell");
+ for(const [i,t] of tasks.entries()){
+  const room=hospitalPlans[F2].rooms[t.id],bell=room.bedsideBell;
+  const bed=hospitalPlans[F2].props.find(b=>b.kind==="bed"&&b.x===bell.bedX&&b.z===bell.bedZ);
+  assert.ok(bed&&bed.roomName===room.name);
+  assert.deepEqual({x:t.x,z:t.z,floor:t.floor},bell.station);
+  assert.ok(Math.abs(bell.contact.x-bed.x)<bed.w/2+.1&&Math.abs(bell.contact.z-(bed.z+bed.dir*1.09))<.01);
+  assert.equal(specs[i].reach,.65);
+  assert.ok(hospitalClear(t.x,t.z,F2,g)&&sight(t,bell.contact,g));
+  const aisle={x:room.x,z:t.z,floor:F2};
+  assert.ok(hospitalPassable({x:room.x,z:room.z,floor:F2},aisle)&&hospitalPassable(aisle,t));
+  put(p,t);p.questPose={...t,type:"bell",phase:"working",progress:.4};
+  const pose=questPresentation(g,p);
+  assert.ok(pose.near&&Math.abs(pose.contact.z-.55)<.001&&Math.abs(pose.yaw+Math.PI/2)<.001);
+  delete p.questPose;
+  assert.ok(Math.hypot(room.station.x-t.x,room.station.z-t.z)>.65);
+ }
+ const first=currentTasks(g,p)[0],room=hospitalPlans[F2].rooms[first.id];
+ put(p,room.station);step(g,{0:neutral(true)},dt);assert.equal(questView(g,p),null);
+ solveAt(g,p,first);assert.equal(h.done.length,1);
+ const wrong=tasks.find(t=>t!==first&&t!==currentTasks(g,p)[0]);
+ put(p,wrong);step(g,{0:neutral(true)},dt);assert.equal(questView(g,p),null);assert.equal(h.done.length,1);
+ for(let i=0;i<2;i++)solveAt(g,p,currentTasks(g,p)[0]);
+ assert.equal(h.chapter,6);
+});
+test("emergency route physically clears and secures the existing west trolley only after active route work",async()=>{
+ const {hospitalPlans,F1,devicePose}=await import("../src/hospital-plan.js");
+ const {hospitalInteract}=await import("../src/hospital.js");
+ const {completeCaseFixture}=await import("./hospital-case-fixture.js");
+ for(const preMoved of [false,true]){
+  const g=game(2),h=g.hospital,[p,b]=Object.values(g.players),route=hospitalEscapePlans(h)[1],task=route.prep[3];
+  const device=hospitalPlans[F1].devices.find(q=>q.id===task.deviceId),spot=hospitalPlans[F1].spots.find(q=>q.id===device.id);
+  const park=devicePose(device,{closed:{[device.id]:true}});
+  assert.equal(device.id,11043);assert.equal(task.questType,"move");assert.equal(route.prep.length,4);
+  assert.ok(hospitalClear(task.x,task.z,F1,g));
+  assert.equal(hospitalClear(device.x,device.z,F1,g),false);
+  put(p,task);assert.equal(hospitalInteract(g,p,task,true),false);assert.deepEqual(h.routeProgress,{});
+  assert.equal(questView(g,p),null);
+  if(preMoved){
+   // Ordinary utility movement can be used before the case, but never
+   // completes the route's work. It must still be secured afterward.
+   put(p,spot);assert.equal(actionAt(g,p).kind,"push");step(g,{0:neutral(true)},dt);
+   assert.equal(h.closed[device.id],true);assert.deepEqual(h.routeProgress,{});
+  }
+  completeCaseFixture(h);let bell=0;h.log=h.log.map(([c,i])=>[c,c===5&&i<3?h.order[bell++]:i]);assert.ok(hospitalCaseComplete(h));g.installed=2;h.routeProgress[1]=3;put(p,task);
+  if(!preMoved){
+   put(b,park);assert.equal(actionAt(g,p).kind,"locked");
+   step(g,{0:neutral(true)},dt);assert.equal(questView(g,p),null);assert.equal(h.routeProgress[1],3);
+   put(b,{x:0,z:.4,floor:F1});
+  }
+  const before=g.elapsedPlay;step(g,{0:neutral(true)},dt);assert.equal(questView(g,p)?.id,hospitalTaskId(g,task));
+  for(let i=0;i<120;i++)step(g,{0:neutral(questBotRequest(g,p))},dt);
+  assert.equal(h.routeProgress[1],3);assert.equal(!!h.closed[device.id],preMoved);
+  if(!preMoved){
+   // Destination becomes occupied after work starts; no checkpoint may
+   // commit the physical change until it clears.
+   put(b,park);
+   for(let i=0;i<600;i++)step(g,{0:neutral(questBotRequest(g,p))},dt);
+   assert.equal(h.routeProgress[1],3);assert.equal(!!h.closed[device.id],false);
+   put(b,{x:0,z:.4,floor:F1});
+  }
+  for(let i=0;i<1800&&h.routeProgress[1]!==4;i++)step(g,{0:neutral(questBotRequest(g,p))},dt);
+  assert.equal(h.routeProgress[1],4);assert.ok(g.elapsedPlay-before>=task.workSeconds-.1);
+  assert.equal(h.closed[device.id],true);assert.ok(h.routes.includes(1));
+  const rendered=devicePose(device,h);
+  assert.equal(rendered.x,park.x);assert.equal(rendered.z,park.z);
+  assert.ok(hospitalClear(device.x,device.z,F1,g));assert.equal(hospitalClear(rendered.x,rendered.z,F1,g),false);
+  assert.equal(h.last.kind,"push");
+  // Generic interaction is now locked; cannot move it back over the route.
+  put(p,{...spot,x:park.x});assert.equal(actionAt(g,p).kind,"locked");
+  step(g,{0:neutral(true)},dt);assert.equal(h.closed[device.id],true);
+ }
+});
+test("emergency objective pilot walks from previous physical preparation to trolley and completes real move work",async()=>{
+ const {completeCaseFixture}=await import("./hospital-case-fixture.js");
+ const g=game(),h=g.hospital,p=g.players[0],route=hospitalEscapePlans(h)[1],task=route.prep[3];
+ completeCaseFixture(h);let bell=0;h.log=h.log.map(([c,i])=>[c,c===5&&i<3?h.order[bell++]:i]);assert.ok(hospitalCaseComplete(h));
+ g.installed=2;h.routeProgress[1]=3;put(p,route.prep[2]);
+ const start={x:p.x,z:p.z};let travel=0,attempts=0;
+ for(;attempts<5000&&h.routeProgress[1]===3;attempts++){
+  const x=p.x,z=p.z;step(g,{0:hospitalObjectiveInput(g,0,p,task,dt)},dt);
+  travel+=Math.hypot(p.x-x,p.z-z);
+ }
+ assert.ok(travel>=Math.hypot(task.x-start.x,task.z-start.z)-1.1);
+ assert.equal(h.routeProgress[1],4,JSON.stringify({attempts,travel,p:{x:p.x,z:p.z},target:task,action:actionAt(g,p)}));
+ assert.ok(h.closed[task.deviceId]);assert.equal(g.result,"");
+});
+test("round-fixed keycard, handle, starter and flare searches vary across real room alternatives",async()=>{
+ const {initHospital,hospitalInteract}=await import("../src/hospital.js");
+ const {completeCaseFixture}=await import("./hospital-case-fixture.js");
+ const a=game(),b=game();initHospital(a,()=>0);initHospital(b,()=>.999);
+ assert.equal(a.hospital.routeSearchRooms.length,4);assert.equal(b.hospital.routeSearchRooms.length,4);
+ for(let i=0;i<4;i++)assert.notEqual(a.hospital.routeSearchRooms[i],b.hospital.routeSearchRooms[i]);
+ for(const g of [a,b]){
+  const h=g.hospital,p=g.players[0],choices=hospitalEscapePlans(h),ids=[...h.routeSearchRooms];
+  assert.equal(choices.length,4);
+  for(const [i,plan] of choices.entries()){
+   const first=plan.prep[0];assert.equal(first.id,ids[i]);assert.ok(first.title.includes(first.name));
+   assert.equal(plan.prep.length,4);
+   assert.ok(plan.prep.slice(1).every(q=>q.floor!==first.floor||q.x!==first.x||q.z!==first.z));
+   assert.ok(hospitalClear(first.x,first.z,first.floor,g));
+   put(p,first);assert.equal(hospitalInteract(g,p,first,true),false);
+   assert.equal(questView(g,p),null);assert.deepEqual(h.routeProgress,{});
+   const spec=hospitalQuestSpecs(g).find(q=>q.id==="hospital:route:"+i+":0");
+   assert.deepEqual([spec.x,spec.z,spec.floor],[first.x,first.z,first.floor]);assert.equal(spec.status,"locked");
+  }
+  completeCaseFixture(h);let bell=0;h.log=h.log.map(([c,i])=>[c,c===5&&i<3?h.order[bell++]:i]);assert.ok(hospitalCaseComplete(h));g.installed=2;
+  for(const [i,plan] of choices.entries()){
+   const task=escapeTasks(h)[i];assert.equal(task,hospitalEscapePlans(h)[i].prep[0]);
+   solveAt(g,p,task);assert.equal(h.routeProgress[i],1);
+   assert.equal(escapeTasks(h)[i],plan.prep[1]);
+  }
+  assert.deepEqual(h.routeSearchRooms,ids);
+  assert.equal(g.result,"");
+ }
+});
+test("cumulative six-task additions distribute work over distinct chapters; eight-player graph stays balanced and powered jobs stay legal",()=>{
+ const expected=[6,6,6,8,7,7,6,6,6,6];
+ let previous=chapters.map(c=>c.length);
+ for(let n=1;n<=8;n++){
+  const g=game(n),h=g.hospital,counts=chapters.map((_,c)=>caseChapter(h,c).length);
+  assert.equal(counts.reduce((a,b)=>a+b,0),22+6*(n-1));
+  if(n>1){const delta=counts.map((x,i)=>x-previous[i]);assert.equal(delta.filter(x=>x===1).length,6);assert.ok(delta.every(x=>x===0||x===1));}
+  if(n===8){
+   assert.deepEqual(counts,expected);
+   const all=chapters.flatMap((_,c)=>caseChapter(h,c)),types=all.reduce((out,q)=>(out[q.questType]=(out[q.questType]||0)+1,out),{});
+   assert.ok(types.documents<=18);assert.ok(types.valve>=3&&types.pickup>=7);assert.ok(Object.keys(types).length>=12);
+   // Work before power is physical or recorded/offline; no live computer/CCTV at unpowered stations.
+   assert.ok(caseChapter(h,0).filter(q=>q.questType==="cctv").every(q=>q.name!=="CCTV"));
+   assert.ok(caseChapter(h,1).every(q=>!["computer","cctv","radio"].includes(q.questType)));
+   h.chapter=2;g.installed=0;
+   const early=currentTasks(g,g.players[0]);
+   assert.ok(early.length>=4&&early.every(q=>!["computer","cctv","radio"].includes(q.questType)));
+   h.chapter=5;const bells=currentTasks(g,g.players[0]);assert.equal(bells.filter(q=>q.questType==="bell").length,1);
+   assert.equal(bells.length,5);
+  }
+  previous=counts;
+ }
+});
+test("eight native hospital bots reserve eight distinct chapter jobs before pulse ownership",async()=>{
+ const {hospitalBotAssignments}=await import("../src/hospital-bot.js");
+ const slots=Array.from({length:8},(_,i)=>i),g=newGame(slots,{map:"hospital",questEnabled:true,ghostSlot:8,botSlots:slots});
+ const h=g.hospital;h.chapter=3;g.installed=2;
+ const tasks=currentTasks(g,g.players[0]);assert.equal(tasks.length,8);
+ // Actors begin next to distinct actual stations; the allocator must
+ // match nearest eligible work without duplicated unclaimed assignments.
+ for(const [i,p] of Object.values(g.players).entries())put(p,tasks[i]);
+ const goals=hospitalBotAssignments(g);assert.equal(goals.size,8);
+ assert.equal(new Set([...goals.values()].map(t=>hospitalTaskId(g,t))).size,8);
+ for(const [i,p] of Object.values(g.players).entries())assert.equal(goals.get(String(i)),tasks[i]);
+ // Acquiring an actual host session reserves it for the same owner.
+ step(g,{},dt);const next=hospitalBotAssignments(g);
+ assert.equal(new Set([...next.values()].map(t=>hospitalTaskId(g,t))).size,next.size);
+ for(const [slot,session] of Object.entries(g.questWork?.sessions||{}))assert.equal(hospitalTaskId(g,next.get(slot)),session.id);
+});

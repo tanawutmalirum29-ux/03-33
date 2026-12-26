@@ -760,10 +760,48 @@ export function hospitalLevel(floor,build,sign,glow){
       for(const s of sides){box(x+s*.115,y+.06,z,.075,.034,.14,"plain",ivory);box(x+s*.115,y+.082,z-.03*dir,.035,.013,.07,"plain",0xbba259);}
       if(types.has("wires"))for(const s of sides)wire([[x+s*.15,y+.065,z],[x+s*.20,y+.12,z+.10*dir],[x+s*.08,y+.10,z+.14*dir]],.011,s<0?0xa64b32:0x386c8b);
     }
-    if(types.has("bell")){
+    if(types.has("bell")&&r.bedsideBell){
+      const {contact:c,side}=r.bedsideBell;
+      // Three marked call buttons on the aisle face of the real bed's
+      // headboard. Bracket extends down into the rail so it cannot float.
+      box(c.x-side*.14,.925,c.z,.18,.19,.13,"plain",steel);
+      box(c.x-side*.055,c.y,c.z,.095,.19,.31,"plain",dark);
+      box(c.x-side*.009,c.y,c.z,.018,.16,.285,"plain",ivory);
+      for(const [n,tint] of [red,0xc8aa5b,0x679883].entries()){
+        const bz=c.z+(n-1)*.091;
+        part(new T.CylinderGeometry(.032,.036,.024,12),c.x,c.y,bz,"plain",tint,0,side*PI/2);
+        box(c.x+side*.013,c.y+.058,bz,.014,.009,.030,"plain",dark);
+      }
+    }else if(types.has("bell")){
       box(x,1.087,z,.25,.087,.21,"plain",dark);
       part(new T.CylinderGeometry(.058,.069,.043,14),x,1.149,z,"plain",red);
       box(x+.075,1.125,z,.032,.022,.056,"plain",ivory);
+    }
+    if(types.has("cctv")&&r.name!=="CCTV"){
+      // Offline recorder: no false promise of live video, just a four-channel
+      // display, recording deck, play/seek buttons and knob.
+      box(x,1.13,z+.10*dir,.61,.19,.31,"plain",dark);
+      box(x,1.145,z-.065*dir,.54,.12,.025,"plain",steel);
+      for(let i=0;i<4;i++)box(x-.17+i*.09,1.152,z-.081*dir,.052,.041,.013,"neon",i===0?red:0x6b9e90);
+      box(x,1.32,z+.17*dir,.56,.29,.06,"plain",dark);
+      for(const u of sides)for(const v of sides)box(x+u*.128,1.32+v*.063,z+.125*dir,.232,.104,.013,"plain",0x456161);
+      box(x,1.064,z-.07*dir,.48,.035,.13,"plain",dark);
+      for(let i=0;i<5;i++)box(x-.16+i*.08,1.09,z-.07*dir,.048,.016,.053,"plain",steel);
+    }
+    if(types.has("computer")&&r.style==="power"){
+      // Service terminal mounted over the equipment console, with a panel
+      // at the near edge that a hand can actually reach.
+      box(x,1.58,z+.13*dir,.57,.34,.08,"plain",dark);
+      box(x,1.59,z+.078*dir,.49,.245,.02,"plain",0x486668);
+      for(let i=0;i<3;i++)box(x-.05,1.65-i*.06,z+.065*dir,.32,.014,.012,"neon",0x6baf9b);
+      box(x,1.155,z-.065*dir,.57,.065,.17,"plain",dark);
+      for(let i=0;i<8;i++)for(const row of [-1,1])box(x-.22+i*.063,1.199,z-.065*dir+row*.04,.043,.016,.034,"plain",steel);
+    }
+    if(types.has("generator")){
+      box(x,1.25,z-.045*dir,.46,.22,.055,"plain",dark);
+      for(const u of [-.16,.16])box(x+u,1.29,z-.082*dir,.08,.065,.024,"neon",u<0?0x739e8b:red);
+      box(x,1.235,z-.085*dir,.21,.052,.03,"plain",steel);
+      part(new T.CylinderGeometry(.047,.047,.025,12),x,1.30,z-.096*dir,"plain",ivory,0,0,PI/2);
     }
     if(types.has("safe")){
       box(x,1.15,z+.045*dir,.36,.24,.23,"plain",0x576663);

@@ -86,7 +86,9 @@ test("real host step refuses instant/wrong/stolen and stale quest commands; disc
  perform(g,0,token);assert.equal(questView(g,g.players[0]).stage,1);
  const hidden=stateFor(g,1);
  assert(!("questWork" in hidden));assert(!hidden.questView);
+ const initialCount=caseTotal(g.hospital);
  removePlayer(g,0);
+ assert.equal(caseTotal(g.hospital),initialCount,"disconnect cannot reduce the authored case");
  perform(g,1,true);
  const takeover=questView(g,g.players[1]);assert(takeover&&takeover.stage===1);
  assert.notEqual(takeover.nonce,second.nonce);

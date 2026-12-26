@@ -21,10 +21,19 @@ test("hospital journal reflects all gated exits, actual prerequisites, countdown
  assert.equal(ready[1].phase,"ready");assert.ok(hospitalRouteNotice(waiting,ready).includes("พร้อมหนี"));
  assert.equal(hospitalRouteNotice(ready,ready),"");assert.equal(hospitalActiveExit(h).route,1);
 });
-test("hospital guide describes gated alternatives, 2 preparations and each countdown without changing dorm instructions",()=>{
+test("hospital guide describes gated alternatives, 4 preparations, minimum play and each countdown while retaining dorm duration",()=>{
  const html=readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
  const hospital=html.split('id="hospitalInstructions"')[1].split('id="dormInstructions"')[0];
- assert.match(hospital,/ล็อกจนกว่าไขคดีหลักครบ 22 ขั้น/);assert.match(hospital,/2 จุด/);assert.match(hospital,/15 วิ/);assert.match(hospital,/12 วิ/);
- assert.match(hospital,/ปลดล็อกพร้อมกัน/);assert.doesNotMatch(hospital,/เลือกได้ตั้งแต่เริ่ม/);
- assert.match(html.split('id="dormInstructions"')[1],/12 นาที 33 วินาที/);
+ assert.match(hospital,/ล็อกจนกว่าคดี 22–64 งาน/);assert.match(hospital,/4 จุด/);assert.match(hospital,/15 วิ/);assert.match(hospital,/12 วิ/);assert.match(hospital,/13:17/);assert.match(hospital,/เริ่มล่า 5 วิ/);
+ assert.match(hospital,/ปลดพร้อมกัน/);assert.doesNotMatch(hospital,/เลือกได้ตั้งแต่เริ่ม/);
+ assert.match(html.split('id="dormInstructions"')[1],/12 นาที 33 วินาที/);assert.match(html.split('id="dormInstructions"')[1],/6:17/);
+});
+
+test("quest-mode journal has four preparations and distinguishes route countdown from minimum-play lock",()=>{
+ const g=newGame([0,1],{map:"hospital",questEnabled:true}),h=g.hospital;
+ assert(hospitalRouteStatus(h).every(r=>r.total===4&&r.phase==="locked"));
+ completeCaseFixture(h);h.routeProgress[3]=4;h.liftClock=600;h.elapsedPlay=600;h.routeReadyAt[3]=612;
+ assert.equal(hospitalRouteStatus(h)[3].phase,"waiting");
+ h.liftClock=612;h.elapsedPlay=612;assert.equal(hospitalRouteStatus(h)[3].phase,"timeLock");
+ h.liftClock=797;h.elapsedPlay=797;assert.equal(hospitalRouteStatus(h)[3].phase,"ready");
 });

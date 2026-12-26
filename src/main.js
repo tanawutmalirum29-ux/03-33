@@ -917,7 +917,7 @@ function begin(world, slot, round = ++roundSerial) {
     if(!ghost)view.yaw=Math.PI;
     refreshHUD();canvas.classList.add("waking");
     if(!ghost)captions.add({text:hospitalScenario.intro});
-    notice(ghost?"เริ่มล่าเมื่อมีคนเก็บฟิวส์ · E ใช้บันไดและลิฟต์":"M แผนที่และบันทึก · E โต้ตอบ · คลิกจอเพื่อหมุนกล้อง",4500);
+    notice(ghost?"ผู้ล่าเริ่มล่าใน 5 วิ · ระหว่างรอเดินไม่ได้ · E ใช้บันไดและลิฟต์":"M แผนที่และบันทึก · E โต้ตอบ · คลิกจอเพื่อหมุนกล้อง",4500);
   }else if(world.practice){
     // Practice bypasses the story cutscene but uses all ordinary HUD/input.
     closePanel();lastFrame=performance.now();$("hud").hidden=false;refreshHUD();

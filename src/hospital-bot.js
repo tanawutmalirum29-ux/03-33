@@ -267,7 +267,76 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   // instead of turning the torch away to move. No collision bypass.
   return steerHospital(p,n,input,aim,dt);
 }
+// Host-private reservations, never transmitted as completed/owned work.
+// Preserve a bot's legal route and allocate each free station to exactly
+// one eligible nearby bot. A real pulse session always has precedence.
+const assignmentCache=new WeakMap();
+const taskKey=(game,t)=>hospitalTaskId(game,t)??(t?.item?"pickup:"+t.item.id:null);
+const botReady=p=>standing(p)&&!p.hidden&&!p.hospitalHide&&p.camera==null;
+const taskCost=(p,q)=>range(p,q)+Math.abs(p.floor-q.floor)*24;
+export function hospitalBotAssignments(game){
+  const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p));
+  const sessions=Object.entries(game.questWork?.sessions||{});
+  const signature=[h.chapter,h.done.join(","),JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),game.installed,
+    game.fuses.map(x=>Number(x.taken)).join(""),game.drops.filter(d=>d.item.type==="fuse").map(d=>d.item.id).join(","),
+    sessions.map(([slot,q])=>slot+":"+q.id).join("|"),entries.map(([slot,p])=>slot+":"+Number(hasFuse(p))+":"+String(p.rescuing??"")).join("|")].join(";");
+  const old=assignmentCache.get(game);
+  if(old&&old.signature===signature&&game.elapsedPlay-old.time<.5)return old.goals;
+  const objectives=new Map(),goals=new Map(),taken=new Set();
+  const activeRoute=escapeTasks(h).filter(t=>(h.routeProgress?.[t.route]||0)>0)
+    .sort((a,b)=>(h.routeProgress[b.route]||0)-(h.routeProgress[a.route]||0)||a.route-b.route);
+  for(const [slot,p] of entries){
+    const tasks=currentTasks(game,p);
+    const routes=activeRoute.length?activeRoute:[escapeTasks(h)[3]].filter(Boolean);
+    const list=tasks.length?tasks:routes;
+    objectives.set(slot,list.filter(t=>taskKey(game,t)!=null));
+  }
+  const assign=(slot,t)=>{const key=taskKey(game,t);if(!key||taken.has(key)||goals.has(slot))return false;
+    taken.add(key);goals.set(slot,t);return true;};
+  // Reserve work already begun even if its owner is a human.
+  for(const [slot,q] of sessions){
+    const own=objectives.get(slot)?.find(t=>taskKey(game,t)===q.id);
+    if(own)assign(slot,own);else taken.add(q.id);
+  }
+  // Existing safe reservations avoid changing directions at every step.
+  // A rescuer temporarily releases unstarted work for another survivor.
+  for(const [slot,p] of entries){
+    if(goals.has(slot)||p.rescuing!=null)continue;
+    const previous=old?.goals.get(slot),key=taskKey(game,previous);
+    const t=objectives.get(slot).find(q=>taskKey(game,q)===key);
+    if(t)assign(slot,t);
+  }
+  const pairs=[];
+  for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
+    objectives.get(slot).forEach((q,index)=>{if(!taken.has(taskKey(game,q)))pairs.push({slot,q,cost:taskCost(p,q)+index*.2});});
+  }
+  pairs.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(taskKey(game,a.q)).localeCompare(String(taskKey(game,b.q))));
+  for(const {slot,q} of pairs)assign(slot,q);
+  assignmentCache.set(game,{signature,time:game.elapsedPlay,goals,idle:old?.idle??new Map()});
+  return goals;
+}
+function idleHospitalGoal(game,slot,p,assignments){
+  const supply=nearbySupply(game,p,null);
+  if(supply&&p.items.length<CAPACITY-1)return {...supply,kind:"pickup"};
+  const cache=assignmentCache.get(game),key=String(slot),previous=cache?.idle.get(key);
+  // Stand aside in a reachable local position, not on another actor's
+  // task station. Never follow a human or bunch at someone else's panel.
+  const reserved=[...assignments.values(),...[...(cache?.idle??[])].filter(([s])=>s!==key).map(([,q])=>q)];
+  const clearOf=q=>reserved.every(t=>t.floor!==q.floor||range(t,q)>2.4);
+  if(previous&&previous.floor===p.floor&&hospitalClear(previous.x,previous.z,p.floor,game)&&clearOf(previous))return previous;
+  const options=[];
+  const add=(x,z)=>{const q={x,z,floor:p.floor,kind:"guard"};if(hospitalClear(x,z,p.floor,game)&&clearOf(q)&&sight(p,q,game))options.push(q);};
+  add(p.x,p.z);
+  for(const r of [3,5,7])for(let i=0;i<8;i++){const angle=(i+Number(slot)*.45)*Math.PI/4;add(p.x+Math.cos(angle)*r,p.z+Math.sin(angle)*r);}
+  options.sort((a,b)=>range(p,a)-range(p,b));
+  const target=options[0]??{x:p.x,z:p.z,floor:p.floor,kind:"guard"};
+  cache?.idle.set(key,target);return target;
+}
 export function hospitalBotInput(game,slot,p,dt=.025){
+  if(game.questEnabled===true&&p.bot){
+    const assigned=hospitalBotAssignments(game),goal=assigned.get(String(slot))??idleHospitalGoal(game,slot,p,assigned);
+    return hospitalObjectiveInput(game,slot,p,goal,dt);
+  }
   let tasks=currentTasks(game,p);
   if(game.questEnabled===true&&tasks.length){
     const active=Object.entries(game.questWork?.sessions||{});

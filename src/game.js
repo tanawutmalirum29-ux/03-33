@@ -184,7 +184,7 @@ function projectState(game,slot){
   if(game.hospital&&game.ghost.slot===slot){
     // Do not include precise coordinates of a player's last sound in a
     // hunter's snapshot. The hearing system supplies an audible bearing.
-    const {last,event,alarms,fuseRooms,...hospital}=game.hospital;
+    const {last,event,alarms,fuseRooms,routeSearchRooms,...hospital}=game.hospital;
     publicGame.hospital=hospital;
   }
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{const {impactCue,...rest}=p;return [id,String(id)===String(slot)&&impactCue?{...rest,impactCue}:rest];}));

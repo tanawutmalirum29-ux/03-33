@@ -73,7 +73,13 @@ const storyMechanics=[
   [["documents",22]],
 ];
 for(const [c,chapter] of chapters.entries())for(const [i,task] of chapter.entries())
-  Object.assign(task,{questType:storyMechanics[c][i][0],workSeconds:storyMechanics[c][i][1]});
+  {
+    Object.assign(task,{questType:storyMechanics[c][i][0],workSeconds:storyMechanics[c][i][1]});
+    if(task.questType==="bell"){
+      const bell=hospitalPlans[task.floor].rooms[task.id]?.bedsideBell;
+      if(bell)Object.assign(task,bell.station);
+    }
+  }
 // More survivors can investigate extra wings in parallel. Keep this choice
 // for the whole round so a disconnect cannot invalidate an active task.
 const additional=[
@@ -86,49 +92,56 @@ const additional=[
 // The groups are cumulative and distributed across the investigation, with
 // distinct physical rooms and evidence/mechanics rather than repeated clicks.
 const questAdditional=[
+  // Initial extra survivor 1: six different narrative chapters.
   [0,F1,"รอตรวจ 1","ตรวจคิวรถกู้ภัย","คิวสำรองยืนยันเวลาที่รถคันที่สามเข้ามา","documents"],
-  [3,F1,"ธนาคารเลือด","ตรวจเลือดสำรอง","สามถุงที่เบิกคืนนั้นยังอยู่ครบ ไม่มีใครมารับ","documents"],
-  [4,F2,"ห้องแยก","ปลดล็อกห้องแยก","เสียงเคาะในห้องว่างดังตามคิวไฟเรียกพยาบาล","mechanism"],
-  [6,B,"ห้องเก็บศพ","ตรวจป้ายชื่อในห้องศพ","ในลิ้นชักที่สี่มีป้ายชื่อสายฝนและบัตรพนักงานที่ยังไม่ถูกเจาะคืน","documents"],
-  [7,ROOF,"เครื่องลิฟต์","สับสวิตช์สื่อสารฉุกเฉิน","เสียงในช่องลิฟต์เงียบลง ไฟรับส่งข้อมูลกลับมาแล้ว","wires"],
+  [2,ROOF,"ถังน้ำ","ตรวจวาล์วแรงดันระบบอาคาร","มาตรวัดยืนยันวงจรปั๊มน้ำแยกจากวงจรสื่อสาร","valve"],
   [5,F2,"พักแพทย์ 1","ตรวจบันทึกรับรองแพทย์","ลายเซ็นแพทย์ยืนยันว่ารายชื่อทั้งสี่ไม่ได้ถูกส่งออกจากตึก","documents"],
-  [0,F1,"รอตรวจ 2","ค้นใบนัดผู้ป่วยที่ถูกทิ้ง","ใบนัดสามใบระบุหมายเลขรถเดียวกัน","safe"],
-  [1,F1,"เจาะเลือด 1","เทียบเลขหลอดเลือด","เลขหลอดเลือดตรงกับรหัสป้ายข้อมือ","documents"],
-  [4,F2,"ICU 2","ตรวจเครื่องช่วยหายใจ","เครื่องเก็บเวลาสุดท้ายก่อนสายออกซิเจนถูกถอด","computer"],
-  [6,B,"ชันสูตร","ตรวจทะเบียนการชันสูตร","ทะเบียนว่างทั้งที่เคยสั่งให้บันทึกผลสามราย","documents"],
-  [2,ROOF,"ถังน้ำ","ตรวจวงจรไฟสำรองระบบอาคาร","ไฟแสดงสถานะยืนยันวงจรสื่อสารแยกจากไฟปั๊มน้ำ","wires"],
-  [5,F2,"พักพยาบาล 1","เปิดตารางเจ้าหน้าที่เวร","รายชื่อเวรยืนยันเวลาที่สายฝนยังปฏิบัติงาน","safe"],
-  [3,F1,"CCTV","ค้นกล้องทางเดินรับตัว","กล้องสำรองบันทึกเพียงเงาเปลสามคัน","cctv"],
-  [3,F1,"เจาะเลือด 2","จับคู่รหัสผลตรวจเลือด","ผลตรวจหยุดลงพร้อมกันเวลา 03:33","computer"],
-  [4,F2,"ผ่าตัด 2","ตรวจตู้บันทึกเครื่องมือผ่าตัด","ในตู้มีเลขเคสที่ไม่ลงทะเบียนไว้","safe"],
-  [6,B,"ซักรีด","ค้นป้ายผ้าห่มที่ส่งกลับ","ผ้าห่มทั้งสามปักชื่อผู้ป่วยที่สูญหาย","documents"],
-  [2,ROOF,"ระบบปรับอากาศ 1","ตรวจสัญญาณอุปกรณ์ควบคุม","เครื่องควบคุมส่งข้อมูลการขัดข้องไปยังศูนย์กลางได้แล้ว","computer"],
-  [5,F2,"พักแพทย์ 2","อ่านการแก้ไขเวลาในใบสรุป","ใบสรุปยืนยันว่าเวลาออกจากตึกถูกแก้ย้อนหลัง","documents"],
-  [1,F1,"รอตรวจ 3","ตรวจเลขคิวท้ายสุด","คิวท้ายสุดยังไม่ได้รับการเรียกเข้าห้องตรวจ","documents"],
-  [3,F1,"MRI","เปิดบันทึกการสแกนสำรอง","ระบบค้นพบหมายเลขเคสที่เคยถูกลบ","computer"],
-  [4,F2,"ผ่าตัด 3","ต่อวงจรอ่านเครื่องบันทึกชีพจร","ข้อมูลชีพจรทั้งสามหยุดถูกบันทึกพร้อมกัน","wires"],
-  [6,B,"อุปกรณ์ 3","ค้นกล่องเก็บบัตรพนักงานเก่า","พบสำเนาบัตรประจำตัวสายฝนพร้อมเวลาเข้าตึก","safe"],
-  [5,F2,"พักพยาบาล 2","ยืนยันเวรที่ไม่มีผู้รับช่วง","ตารางเวรฉบับสำรองไม่มีลายเซ็นผู้รับเวร","documents"],
+  [7,B,"อุปกรณ์ 1","ค้นเทปสำรองจากห้องยาม","เสียงวิทยุบอกว่ามีคนติดอยู่ขณะปิดประตูลิฟต์","radio"],
+  [8,F1,"แล็บ 2","ปลดสลักตู้ตัวอย่างสำรองเพื่อเทียบเลข","เลขตัวอย่างตรงกับผลตรวจที่ถูกลบออกจากระบบ","mechanism"],
   [9,F1,"ห้องพักเวร","ลงสำเนารายงานไว้ที่แผนก","รายงานถูกพิมพ์ครบและเก็บสำเนาไว้ในอาคาร","computer"],
-  [0,F1,"ตรวจ 1","เปิดแฟ้มตรวจเบื้องต้น","บันทึกยืนยันว่ามีผู้ป่วยกลุ่มหนึ่งไม่ถูกส่งเข้าห้อง","safe"],
-  [3,F1,"CT Scan","จับคู่เวลาภาพสแกน","เวลาภาพตรงกับเวลาที่บันทึกรถกู้ภัยหายไป","computer"],
-  [4,F2,"ผ่าตัด 4","กู้สัญญาณเครื่องเสียงในห้องผ่าตัด","เสียงประกาศขอความช่วยเหลือถูกบันทึกอีกหนึ่งจุด","radio"],
-  [6,B,"อุปกรณ์ 4","ค้นทะเบียนเครื่องมือช่าง","ทะเบียนระบุวันที่ปิดระบบลิฟต์แบบผิดปกติ","documents"],
-  [5,F2,"จุดพยาบาล 2","ตรวจช่องผู้รับแจ้งคนสูญหาย","สมุดแจ้งเหตุมีช่องว่างตรงช่วงเวรสายฝน","documents"],
-  [9,F1,"ตรวจ 2","ตรวจตราประทับสำเนารายงาน","ตราประทับยืนยันเอกสารไม่ได้ถูกแก้ไขในภายหลัง","mechanism"],
-  [1,F1,"ตรวจ 3","ค้นรายการผู้ป่วยไม่ครบชื่อ","ใบรายการมีช่องชื่อว่างสามรายการ","documents"],
-  [3,F1,"แล็บ 2","เทียบเลขตัวอย่างสำรอง","เลขตัวอย่างตรงกับผลตรวจที่ถูกลบออกจากระบบ","safe"],
-  [4,F2,"พักฟื้น 1","ตรวจบันทึกเวลาพักฟื้น","สามเตียงถูกจองไว้แต่ไม่มีบันทึกย้ายผู้ป่วยออก","computer"],
-  [6,B,"อุปกรณ์ 1","ค้นเทปสำรองจากห้องยาม","เสียงวิทยุบอกว่ามีคนติดอยู่ขณะปิดประตูลิฟต์","radio"],
-  [5,F2,"แยกโรค 2","ตรวจบันทึกห้องที่ถูกปิด","บันทึกการปิดห้องระบุเวลาตรงกับกะเวร","documents"],
+  // Initial extra survivor 2: six different narrative chapters.
+  [1,F1,"เจาะเลือด 1","ตรวจฉลากและหยิบหลอดเลือดสำรอง","เลขหลอดเลือดตรงกับรหัสป้ายข้อมือ","pickup"],
+  [2,ROOF,"เครื่องลิฟต์","เตรียมวงจรสื่อสารฉุกเฉิน","ป้ายวงจรยืนยันว่าระบบรับส่งข้อมูลในช่องลิฟต์เคยถูกตัด","wires"],
+  [4,F2,"ห้องแยก","ปลดล็อกห้องแยก","เสียงเคาะในห้องว่างดังตามคิวไฟเรียกพยาบาล","mechanism"],
+  [6,B,"ห้องเก็บศพ","เปิดลิ้นชักเก็บป้ายชื่อในห้องศพ","ในลิ้นชักที่สี่มีป้ายชื่อสายฝนและบัตรพนักงานที่ยังไม่ถูกเจาะคืน","pickup"],
+  [8,F1,"ตรวจ 6","เปรียบเทียบรายชื่อผลวินิจฉัย","รายชื่อผู้ป่วยทั้งสามตรงกับเลขเตียงที่พบ","documents"],
   [9,F1,"ตรวจ 4","เก็บแฟ้มสรุปคำให้การ","สำเนาคำให้การยืนยันข้อมูลจากหลายแผนกตรงกัน","safe"],
-  [2,F1,"ตรวจ 5","ตรวจเครื่องบันทึกหมายเลขคนไข้","เครื่องยังเก็บลำดับผู้ป่วยที่ไม่ถูกลงทะเบียน","computer"],
-  [3,F1,"ตรวจ 6","เปรียบเทียบรายชื่อผลวินิจฉัย","รายชื่อผู้ป่วยทั้งสามตรงกับเลขเตียงที่พบ","documents"],
-  [4,F2,"พักฟื้น 2","ต่อวงจรบันทึกสายเรียกเจ้าหน้าที่","สัญญาณเรียกสุดท้ายถูกกู้คืนจากแผงวงจร","wires"],
-  [6,F2,"คลังผ้า","ตรวจป้ายชุดพนักงานที่ไม่ถูกคืน","ชื่อสายฝนยังอยู่ในรายการชุดรอคืน","documents"],
-  [5,F2,"แยกโรค 3","เปิดกล่องรายงานเวรก่อนปิดตึก","กล่องเก็บสำเนาใบส่งเวรฉบับสุดท้าย","safe"],
+  // Initial extra survivor 3: six different narrative chapters.
+  [0,F1,"รอตรวจ 2","ค้นและหยิบใบนัดผู้ป่วยที่ถูกทิ้ง","ใบนัดสามใบระบุหมายเลขรถเดียวกัน","pickup"],
+  [2,F2,"ผ่าตัด 3","ตรวจสายเครื่องบันทึกชีพจรขาด","รหัสบนสายชี้ว่ามีการตัดวงจรบันทึกชีพจรพร้อมกันสามชุด","wires"],
+  [3,F1,"CCTV","ค้นกล้องทางเดินรับตัว","กล้องสำรองบันทึกเพียงเงาเปลสามคัน","cctv"],
+  [5,F2,"พักพยาบาล 1","เปิดตารางเจ้าหน้าที่เวร","รายชื่อเวรยืนยันเวลาที่สายฝนยังปฏิบัติงาน","safe"],
+  [7,F2,"พักแพทย์ 2","อ่านการแก้ไขเวลาในใบสรุป","ใบสรุปยืนยันว่าเวลาออกจากตึกถูกแก้ย้อนหลัง","documents"],
   [9,F1,"ตรวจ 7","ตรวจสรุปเหตุการณ์ตามเวลา","รายงานเรียงเหตุการณ์ตรงกันตั้งแต่รถมาถึงจนตึกถูกปิด","computer"],
-].map(([chapter,floor,name,title,line,questType])=>({chapter,...station(floor,hospitalPlans[floor].rooms.find(r=>r.name===name).id),title,line,kind:"task",questType,workSeconds:20}));
+  // Initial extra survivor 4: six different narrative chapters.
+  [1,F1,"ธนาคารเลือด","ตรวจและหยิบป้ายถุงเลือดสำรอง","สามถุงที่เบิกคืนนั้นยังอยู่ครบ ไม่มีใครมารับ","pickup"],
+  [2,F2,"พักฟื้น 2","ต่อวงจรสำรองสายเรียกเจ้าหน้าที่","ป้ายขั้วสายระบุจุดที่วงจรเรียกเจ้าหน้าที่เคยหยุดทำงาน","wires"],
+  [3,F1,"เจาะเลือด 2","จับคู่รหัสผลตรวจเลือด","ผลตรวจหยุดลงพร้อมกันเวลา 03:33","computer"],
+  [4,F2,"ICU 2","ตรวจวาล์วแรงดันเครื่องช่วยหายใจ","มาตรวัดบันทึกเวลาสุดท้ายก่อนสายออกซิเจนถูกถอด","valve"],
+  [6,B,"ชันสูตร","ตรวจทะเบียนการชันสูตร","ทะเบียนว่างทั้งที่เคยสั่งให้บันทึกผลสามราย","documents"],
+  [8,F2,"พักฟื้น 1","ฟังบันทึกสายเรียกผู้ป่วยพักฟื้น","สามเตียงถูกจองไว้แต่ไม่มีบันทึกย้ายผู้ป่วยออก","radio"],
+  // Initial extra survivor 5: six different narrative chapters.
+  [0,F1,"รอตรวจ 3","ตรวจเลขคิวท้ายสุด","คิวท้ายสุดยังไม่ได้รับการเรียกเข้าห้องตรวจ","documents"],
+  [2,ROOF,"ระบบปรับอากาศ 1","ปรับวาล์วระบายอากาศห้องเครื่อง","ป้ายระบบยืนยันว่าการระบายอากาศแยกจากวงจรส่งข้อมูล","valve"],
+  [4,F2,"ผ่าตัด 2","ตรวจตู้บันทึกเครื่องมือผ่าตัด","ในตู้มีเลขเคสที่ไม่ลงทะเบียนไว้","safe"],
+  [5,F2,"จุดพยาบาล 2","ฟังบันทึกการแจ้งคนสูญหายผ่านเครื่องรับสาย","เครื่องรับสายยืนยันว่าข้อมูลช่วงเวรสายฝนไม่ถูกบันทึกไว้","radio"],
+  [7,F2,"พักพยาบาล 2","ยืนยันเวรที่ไม่มีผู้รับช่วง","ตารางเวรฉบับสำรองไม่มีลายเซ็นผู้รับเวร","documents"],
+  [9,B,"อุปกรณ์ 3","ค้นกล่องเก็บบัตรพนักงานเก่า","พบสำเนาบัตรประจำตัวสายฝนพร้อมเวลาเข้าตึก","safe"],
+  // Initial extra survivor 6: six different narrative chapters.
+  [1,F1,"ตรวจ 1","เปิดแฟ้มตรวจเบื้องต้น","บันทึกยืนยันว่ามีผู้ป่วยกลุ่มหนึ่งไม่ถูกส่งเข้าห้อง","documents"],
+  [3,F1,"MRI","เปิดบันทึกการสแกนสำรอง","ระบบค้นพบหมายเลขเคสที่เคยถูกลบ","computer"],
+  [4,F2,"ผ่าตัด 4","กู้สัญญาณเครื่องเสียงในห้องผ่าตัด","เสียงประกาศขอความช่วยเหลือถูกบันทึกอีกหนึ่งจุด","radio"],
+  [6,B,"ซักรีด","ค้นและหยิบป้ายผ้าห่มที่ส่งกลับ","ผ้าห่มทั้งสามปักชื่อผู้ป่วยที่สูญหาย","pickup"],
+  [8,F1,"ตรวจ 5","ตรวจเครื่องบันทึกหมายเลขคนไข้","เครื่องยังเก็บลำดับผู้ป่วยที่ไม่ถูกลงทะเบียน","computer"],
+  [9,F2,"คลังผ้า","ค้นป้ายชุดพนักงานที่ไม่ถูกคืน","ชื่อสายฝนยังอยู่ในรายการชุดรอคืน","pickup"],
+  // Initial extra survivor 7: six different narrative chapters.
+  [0,F1,"ตรวจ 3","ค้นรายการผู้ป่วยไม่ครบชื่อ","ใบรายการมีช่องชื่อว่างสามรายการ","documents"],
+  [1,B,"อุปกรณ์ 4","ค้นทะเบียนเครื่องมือช่าง","ทะเบียนระบุวันที่ปิดระบบลิฟต์แบบผิดปกติ","documents"],
+  [3,F1,"CT Scan","จับคู่เวลาภาพสแกน","เวลาภาพตรงกับเวลาที่บันทึกรถกู้ภัยหายไป","computer"],
+  [5,F2,"แยกโรค 2","ตรวจบันทึกห้องที่ถูกปิด","บันทึกการปิดห้องระบุเวลาตรงกับกะเวร","documents"],
+  [7,F2,"แยกโรค 3","เปิดกล่องรายงานเวรก่อนปิดตึก","กล่องเก็บสำเนาใบส่งเวรฉบับสุดท้าย","safe"],
+  [8,F1,"ตรวจ 2","ตรวจตราประทับสำเนารายงาน","ตราประทับยืนยันเอกสารไม่ได้ถูกแก้ไขในภายหลัง","mechanism"],
+].map(([chapter,floor,name,title,line,questType])=>({chapter,...station(floor,hospitalPlans[floor].rooms.find(r=>r.name===name).id),title,line,kind:"task",questType,workSeconds:20,...(chapter===2&&questType==="computer"?{requiresPower:true}:{})}));
 // Stable per-round fuse room choices, each from genuine accessible
 // storage rooms appropriate to the original story. Static objects preserve
 // identity across all host checks without regenerating a station on a tap.
@@ -169,7 +182,10 @@ export function initHospital(game,random=Math.random){
   game.map="hospital";
   game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],liftClock:0,liftTrips:{},routeProgress:{},routeReadyAt:{},alarms:{}};
   game.hospital.questMode=game.questEnabled===true;
-  if(game.hospital.questMode)game.hospital.fuseRooms=fuseLocations.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].id);
+  if(game.hospital.questMode){
+    game.hospital.fuseRooms=fuseLocations.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].id);
+    game.hospital.routeSearchRooms=routeSearchAlternatives.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].prep[0].id);
+  }
   const initialHumans=Object.keys(game.players).length;
   game.hospital.initialHumans=initialHumans;
   game.hospital.parallelLimit=Math.max(2,initialHumans);
@@ -217,7 +233,7 @@ export function currentTasks(game,p){
     if(game.questEnabled===true){
       const carrier=p?.items?.some(item=>item.type==="fuse"),anyCarrier=Object.values(game.players).some(a=>a.items?.some(item=>item.type==="fuse"));
       if(carrier)return [chapters[2][0]];
-      const pending=caseChapter(h,h.chapter).filter((q,i)=>!h.done.includes(i)&&q.kind!=="panel"&&!(q.kind==="fuse"&&game.fuses[i].taken));
+      const pending=caseChapter(h,h.chapter).filter((q,i)=>!h.done.includes(i)&&q.kind!=="panel"&&!(q.kind==="fuse"&&game.fuses[i].taken)&&(!q.requiresPower||game.installed>=2));
       const slots=Math.max(0,(h.parallelLimit||2)-(anyCarrier?1:0));
       const drops=game.drops.filter(d=>d.item.type==="fuse").map(d=>({...d,title:"เก็บฟิวส์ที่ตก",name:"จุดสีฟ้า",kind:"pickup"}));
       return [...drops,...pending.slice(0,slots)];
@@ -416,6 +432,13 @@ export const escapePlans=[
 // Extended route work uses existing actual room stations, not fabricated
 // coordinates. Old fixture scenarios deliberately use the legacy 2-step
 // authored plans; ordinary quest-enabled rounds use these four preparations.
+// Real west-wing wheeled trolley already simulated by the hospital
+// collision and renderer. Use a fixed walkable approach between its two
+// legal poses so retries and early ordinary pushes cannot relocate a quest.
+const emergencyObstruction=hospitalPlans[F1].devices.find(q=>q.kind==="push"&&q.x<0);
+const emergencyApproach=hospitalPlans[F1].spots.find(q=>q.id===emergencyObstruction.id);
+const emergencyMoveStation={...emergencyApproach,x:emergencyApproach.x+emergencyObstruction.dir*1.125,
+  name:"ทางเดินปีกฉุกเฉิน",deviceId:emergencyObstruction.id,title:"เข็นรถเข็นให้พ้นทางและล็อกล้อ",questType:"move",workSeconds:27};
 const extendedStations=[
   [
     [B,"อุปกรณ์ 2","ค้นบัตรผ่านสำรองในคลัง","safe",22],
@@ -426,7 +449,7 @@ const extendedStations=[
     [F2,"เวชภัณฑ์","ค้นมือจับปลดล็อกฉุกเฉิน","pickup",20],
     [F2,"เตรียมผ่าตัด 1","ตรวจแผนทางหนีฉุกเฉิน","documents",22],
     [F1,"กู้ชีพ 1","ต่อมือจับปลดสลักฉุกเฉิน","mechanism",28],
-    [F1,"ฉุกเฉิน","ทดสอบสัญญาณเปิดทางฉุกเฉิน","wires",27],
+    [F1,null,"เข็นรถเข็นให้พ้นทางและล็อกล้อ","move",27],
   ],[
     [F1,"เก็บของ 1","หาอุปกรณ์สตาร์ตเครื่องไฟ","pickup",20],
     [B,"คลังช่าง","ต่อสายแบตเตอรี่เครื่องสตาร์ต","wires",28],
@@ -440,10 +463,43 @@ const extendedStations=[
   ],
 ];
 export const questEscapePlans=escapePlans.map((plan,route)=>{
-  const prep=extendedStations[route].map(([floor,name,title,questType,workSeconds],phase)=>({...escapeStation(floor,name,title),kind:"unlock",route,phase,questType,workSeconds}));
+  const prep=extendedStations[route].map(([floor,name,title,questType,workSeconds],phase)=>({...name?escapeStation(floor,name,title):emergencyMoveStation,kind:"unlock",route,phase,questType,workSeconds}));
   return {...plan,prep,key:prep[0],exit:{...plan.exit,questType:route===3?"flare":"mechanism",workSeconds:route===3?24:22}};
 });
-export const hospitalEscapePlans=h=>h.questMode?questEscapePlans:escapePlans;
+// Each escape's first tool/card search is chosen once at round start.
+ // Alternatives use real accessible storage/service stations and never
+ // overlap another preparation in that same route. Precompute immutable
+ // variants to avoid station identity changing between host action checks.
+const routeSearchNames=[
+  ["อุปกรณ์ 2","อุปกรณ์ 1","อุปกรณ์ 3","อุปกรณ์ 4"],
+  ["เวชภัณฑ์","ฆ่าเชื้อ","คลังผ้า"],
+  ["เก็บของ 1","เก็บของ 3","เก็บของ 4","เก็บของ 5"],
+  ["อุปกรณ์ 1","เครื่องลิฟต์","ระบบปรับอากาศ 1"],
+];
+const routeSearchAlternatives=questEscapePlans.map((plan,route)=>routeSearchNames[route].map(name=>{
+  const q=plan.prep[0],first={...q,...escapeStation(q.floor,name,q.title+" · "+name)};
+  return {...plan,key:first,prep:[first,...plan.prep.slice(1)]};
+}));
+function emergencyRouteSecured(h,id){
+  return h.questMode&&id===emergencyObstruction.id&&(h.routeProgress?.[1]||0)>=questEscapePlans[1].prep.length;
+}
+function obstructionCanSecure(game){
+  const h=game.hospital;
+  // Already physically moved by ordinary gameplay? Still require actual
+  // post-case minigame to secure the wheels, never toggle it back.
+  if(h.closed[emergencyObstruction.id])return true;
+  const target=devicePose(emergencyObstruction,{closed:{[emergencyObstruction.id]:true}});
+  return ![game.ghost,game.partner,...Object.values(game.players)].some(v=>leafOccupies(v,target));
+}
+function secureObstruction(game,p){
+  const h=game.hospital;
+  h.closed[emergencyObstruction.id]=true;
+  const target=devicePose(emergencyObstruction,h);
+  h.event=(h.event||0)+1;h.last={kind:"push",x:target.x,z:target.z,floor:target.floor};
+  animate(p,"push");
+}
+export const hospitalEscapePlans=h=>h.questMode?
+  (Array.isArray(h.routeSearchRooms)?routeSearchAlternatives.map((group,i)=>group.find(plan=>plan.prep[0].id===h.routeSearchRooms[i])??questEscapePlans[i]):questEscapePlans):escapePlans;
 export const MINIMUM_ESCAPE_SECONDS=797;
 export function escapeClockWait(h){
   return h.questMode?Math.max(0,Math.ceil(MINIMUM_ESCAPE_SECONDS-(h.elapsedPlay||0))):0;
@@ -453,7 +509,7 @@ export function escapeTasks(h){
 }
 const ownsFuse=p=>p.items.some(i=>i.type==="fuse");
 function questSpec(point,id,type=point.questType,seconds=point.workSeconds){
-  return {id,type,title:point.title,seconds,baseSeconds:point.workSeconds,floor:point.floor,x:point.x,z:point.z,reach:1.65,hint:type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
+  return {id,type,title:point.title,seconds,baseSeconds:point.workSeconds,floor:point.floor,x:point.x,z:point.z,reach:type==="bell"?.65:1.65,hint:type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
 }
 export function hospitalTaskId(game,task){
   if(!task)return null;
@@ -553,6 +609,7 @@ export function hospitalUtility(game,p,ghost=false){
     (q.kind==="curtain"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
+  if(kind==="push"&&emergencyRouteSecured(h,id))return {kind:"locked",text:"ล็อกล้อรถเข็นเพื่อเปิดทางฉุกเฉินแล้ว"};
   if(kind==="hide"&&Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
   if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
     return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
@@ -637,6 +694,7 @@ export function utility(game,p,q){
       animate(p,"hide");
       break;
     case "push":case "curtain":{
+      if(q.kind==="push"&&emergencyRouteSecured(h,q.id))return false;
       const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
       const next=devicePose(device,{closed:{[q.id]:!h.closed[q.id]}});
       if([game.ghost,game.partner,...Object.values(game.players)].some(v=>leafOccupies(v,next)))return false;
@@ -661,7 +719,7 @@ export function hospitalAction(game,p){
   const h=game.hospital;
   const door=hospitalDoorAction(game,p);
   if(door?.kind==="door"&&h.closed[door.point.door])return door;
-  const near=q=>distance(p,q)<1.65&&sight(p,q,game);
+  const near=q=>distance(p,q)<(q.questType==="bell"?.65:1.65)&&sight(p,q,game);
   if(near(panel)&&game.installed<2){
     if(h.chapter!==1&&h.chapter!==2)return {kind:"locked",text:"ตรวจเบาะแสก่อนเก็บฟิวส์"};
     const item=p.items.find(i=>i.type==="fuse");
@@ -682,16 +740,20 @@ export function hospitalAction(game,p){
   if(p.job){
     const routeTask=escapeTasks(h).find(t=>near(t));
     if(routeTask){
+      if(routeTask.deviceId===emergencyObstruction.id&&!obstructionCanSecure(game))return {kind:"locked",text:"มีคนขวางจุดเข็นรถเข็น · รอให้ทางโล่ง"};
       if(routeTask.kind==="leaveSite"){
         const ready=h.routeReadyAt?.[routeTask.route],plan=hospitalEscapePlans(h)[routeTask.route];
         if(ready!=null&&ready>h.liftClock)return {kind:"locked",text:"รอ"+plan.name+" · "+Math.ceil(ready-h.liftClock)+" วิ"};
         if(ready!=null&&escapeClockWait(h))return {kind:"locked",text:"ทางหนีพร้อม · เวลาเล่นยังไม่ครบ 13:17 ("+escapeClockWait(h)+" วิ)"};
         return {...routeTask,text:ready==null?(routeTask.route===3?"จุดพลุ":"เปิดทางหนี")+" · "+plan.wait+" วิ":routeTask.title,verb:ready==null?(routeTask.route===3?"จุดพลุ":"เปิด"):"หนี"};
       }
-      return {...routeTask,text:routeTask.title,verb:"ตรวจ"};
+      return {...routeTask,text:routeTask.title,verb:routeTask.deviceId===emergencyObstruction.id?"เข็น":"ตรวจ"};
     }
-    if(!hospitalCaseComplete(h)&&hospitalEscapePlans(h).some(plan=>[...plan.prep,plan.exit].some(near)))
+    if(!hospitalCaseComplete(h)&&hospitalEscapePlans(h).some(plan=>[...plan.prep,plan.exit].some(near))){
+      const utilityAction=hospitalUtility(game,p);
+      if(utilityAction?.kind==="push"&&utilityAction.point.id===emergencyObstruction.id)return utilityAction;
       return {kind:"locked",text:"ทางหนีล็อก · ทำภารกิจหลัก "+h.log.length+"/"+caseTotal(h)};
+    }
     if(game.questEnabled===true&&hospitalCaseComplete(h)){
       const pending=hospitalEscapePlans(h).find((plan,i)=>(h.routeProgress[i]||0)<plan.prep.length&&near(plan.exit));
       if(pending)return {kind:"locked",text:"เตรียมอุปกรณ์เฉพาะทางให้ครบ · ดูสมุด M"};
@@ -711,16 +773,21 @@ export function hospitalInteract(game,p,a,request){
     if(!target||!p.job||p.eliminated||p.downed||p.transit||p.hidden||p.hospitalHide||p.camera!=null||distance(p,target)>=1.65||!sight(p,target,game))return false;
     const plan=hospitalEscapePlans(h)[a.route];
     if(a.kind==="unlock"){
+      // Preflight before consuming any final checkpoint; destination may
+      // become occupied during the active minigame.
+      if(target.deviceId===emergencyObstruction.id&&!obstructionCanSecure(game))return false;
       if(!performQuest(game,p,target,"hospital:route:"+a.route+":"+a.phase,request))return false;
+      if(target.deviceId===emergencyObstruction.id)secureObstruction(game,p);
       const progress=(h.routeProgress??={});
       progress[a.route]=(progress[a.route]||0)+1;
       if(progress[a.route]===plan.prep.length){
         (h.routes??=[]).push(a.route);
         if(a.route===0)h.closed.front=false;
       }
-      animate(p,"clue");
+      if(target.deviceId!==emergencyObstruction.id)animate(p,"clue");
       return true;
     }
+    if(h.questMode&&a.route===1&&!h.closed[emergencyObstruction.id])return false;
     const readiness=h.routeReadyAt??={};
     if(readiness[a.route]==null){
       if(!performQuest(game,p,target,"hospital:route:"+a.route+":open",request))return false;

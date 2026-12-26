@@ -37,6 +37,10 @@ test("recipient quest view and nonce private, task ownership transferable on dis
  assert.equal(stateFor(g,1).questView,null);
  assert.equal(stateFor(g,2).questView,undefined);
  assert.equal(stateFor(g,2).questOverview,undefined);
+ assert.equal(stateFor(g,2).hospital.fuseRooms,undefined);
+ assert.equal(stateFor(g,2).hospital.routeSearchRooms,undefined);
+ assert.ok(stateFor(g,1).hospital.fuseRooms);
+ assert.ok(stateFor(g,1).hospital.routeSearchRooms);
  assert.equal(questAttempt(g,b,spec,true),false);
  assert.equal(questView(g,b),null);
  removePlayer(g,0);

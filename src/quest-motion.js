@@ -13,7 +13,9 @@ export function questPresentation(game,p){
   // counter. Use the authored front edge of the corresponding prop.
   const plan=game?.hospital&&hospitalPlans[p.floor];
   if(plan){
-    const room=plan.rooms.find(r=>Math.hypot(r.station.x-q.x,r.station.z-q.z)<.22);
+    const bell=q.type==="bell"&&plan.rooms.find(r=>r.bedsideBell&&Math.hypot(r.bedsideBell.station.x-q.x,r.bedsideBell.station.z-q.z)<.22)?.bedsideBell;
+    if(bell)Object.assign(target,bell.contact);
+    const room=!bell&&plan.rooms.find(r=>Math.hypot(r.station.x-q.x,r.station.z-q.z)<.22);
     const prop=room&&plan.props.find(a=>a.kind==="station"&&a.roomName===room.name&&Math.abs(a.x-room.x)<room.w*.5&&Math.abs(a.z-room.z)<room.d*.5);
     if(prop){
       target.x=prop.x;target.z=prop.z-room.dir*(prop.d*.5+.045);
@@ -25,6 +27,8 @@ export function questPresentation(game,p){
         if(q.type==="wires")target.y=room.style==="power"?1.39:1.15;
         if(q.type==="valve")target.y=1.35;
         if(q.type==="mechanism")target.y=1.26;
+        if(q.type==="cctv"||q.type==="computer")target.y=room.style==="power"?1.19:1.075;
+        if(q.type==="generator")target.y=1.28;
       }
     }
   }else{
@@ -53,8 +57,8 @@ export function sampleQuestMotion(q){
   switch(q.type){
     case "fuse":two=true;prop="fuse";L=arm(-.15,y-.08,z-.10,.24,.2);R=arm(.12,y-.035,z-.04-.055*(1-pulse),.85,-.18);bend=.15;break;
     case "wires":two=true;prop="wire";L=arm(-.12,y-.05,z-.065,.72,.30);R=arm(.06+.045*Math.sin(cycle),y+.025*Math.cos(cycle),z-.06,.83,-.40+.4*Math.sin(cycle));bend=.18;break;
-    case "bell":R=arm(.055,y+.055,z-.065-.08*(1-pulse),.10,-.1);L=arm(-.24,1.01,.12,.18);bend=.09;break;
-    case "cctv":case "computer":two=true;L=arm(-.15,y+.12+.023*Math.sin(cycle),z-.095,.12,.12);R=arm(.13,y+.12+.024*Math.sin(cycle+PI),z-.095,.14,-.13);bend=.19;break;
+    case "bell":R=arm(.055+.07*Math.sin(cycle),y+.015,z-.025-.06*(1-pulse),.10,-.35);L=arm(-.24,1.01,.12,.18);bend=.09;break;
+    case "cctv":case "computer":two=true;L=arm(-.15,y+.025+.023*Math.sin(cycle),z-.04,.12,.12);R=arm(.13,y+.025+.024*Math.sin(cycle+PI),z-.04,.14,-.13);bend=.19;break;
     case "documents":two=true;prop="clipboard";hand=-1;L=arm(-.16,1.18,.30,.72,.52);R=arm(.04+.075*pulse,1.19+.025*Math.sin(phase),.35,.24,-.56);bend=.12;break;
     case "safe":two=true;prop=near?null:"tool";L=arm(-.17,y-.08,z-.075,.40,.15);R=arm(.13+.068*Math.cos(phase),y+.06*Math.sin(phase),z-.045,.80,phase*.35);turn=.06*Math.sin(phase);bend=.16;break;
     case "generator":two=true;prop="tool";L=arm(-.20,y-.18,z-.055,.55,.28);R=arm(.19,y-.16+.11*Math.sin(cycle),z-.065-.07*pulse,.83,-.35);bend=.24;crouch=.09;break;

@@ -77,7 +77,7 @@ function coreReport(game){
  return game.questWork??game.questState??game.quests??null;
 }
 export function simulate(spec,{dt=.05,quest=true,limitSeconds=null}={}){
- const {map,count,hunters,route,ghostType,partnerType,seed,difficulty,mode,index}=spec;
+ const {map,count,hunters,route,ghostType,partnerType,seed,difficulty,mode,index,attritionChapter}=spec;
  let rnd=seed>>>0;const old=Math.random;
  Math.random=()=>((rnd=(Math.imul(rnd,1664525)+1013904223)>>>0)/4294967296);
  const started=performance.now();
@@ -87,8 +87,8 @@ export function simulate(spec,{dt=.05,quest=true,limitSeconds=null}={}){
   const game=newGame(slots,{map,difficulty,careers,ghostType,botSlots:native?slots:[],investigation:map==="dorm",rescuePilot:true,questEnabled:quest,
     ...(hunters===2?{secondGhost:{slot:null,type:partnerType,perk:"lightborn"}}:{})});
   if(quest&&!game.questEnabled)throw new Error("questEnabled integration absent; run --quest=0 only for explicit legacy comparison");
-  let elapsed=0,activeTime=0,personTime=0,checkpointReadySeconds=0,checkpointWorkingSeconds=0,acceptedWorkPersonSeconds=0,takeovers=0,canceled=0,peakConcurrency=0,peakWorkingConcurrency=0,maxAvailableTasks=0,availableTaskSamples=0,availableTaskSum=0,idleNoTask=0,unassignedTime=0,readyWait=0,caseSeconds=null,routeOpenedSeconds=null,firstHit=null,activeHunter=false,disconnects=0,activeDisconnects=0,interrupts=0,actualInterrupts=0,nextInterrupt=48,ownInvalid=0,invalidAdvances=0,peakClustering=0,peakFloorPopulation=0,clusterSamples=0,clusterSum=0;
-  const floorTime={},chapterProgress=[],steps=Math.ceil((limitSeconds??game.seconds)/dt)+10;
+  let elapsed=0,activeTime=0,personTime=0,checkpointReadySeconds=0,checkpointWorkingSeconds=0,acceptedWorkPersonSeconds=0,takeovers=0,canceled=0,peakConcurrency=0,peakWorkingConcurrency=0,maxAvailableTasks=0,availableTaskSamples=0,availableTaskSum=0,idleNoTask=0,unassignedTime=0,readyWait=0,caseSeconds=null,routeOpenedSeconds=null,firstHit=null,activeHunter=false,disconnects=0,activeDisconnects=0,interrupts=0,actualInterrupts=0,nextInterrupt=48,ownInvalid=0,invalidAdvances=0,peakClustering=0,peakFloorPopulation=0,clusterSamples=0,clusterSum=0,standingPersonSeconds=0,attritionAt=null,attritionRetained=null,attritionRemoved=0,attritionAliveBefore=0;
+  const floorTime={},exactFloorSeconds={},chapterProgress=[],steps=Math.ceil((limitSeconds??game.seconds)/dt)+10;
   const originalCount=Object.keys(game.players).length;
   const initializedTotal=game.hospital?Hospital.caseTotal(game.hospital):null;
   const authoredFloorCounts={};
@@ -99,6 +99,20 @@ export function simulate(spec,{dt=.05,quest=true,limitSeconds=null}={}){
   for(let frame=0;!game.result&&frame<steps;frame++){
    const t=frame*dt;
    const {input:inputs,noTask}=native?{input:{},noTask:[]}:hospitalInputs(game,route,dt);
+   // Separate attrition scenarios: an eight-player case remains fixed,
+   // even if seven teammates disconnect after a chosen completed chapter.
+   // Retain the healthiest surviving actor; no teleport/inventory edit.
+   if(mode==="attrition"&&game.hospital&&attritionAt==null&&game.hospital.chapter>=attritionChapter){
+    const alive=Object.entries(game.players).filter(([,p])=>!p.eliminated);
+    const retained=alive.sort((a,b)=>Number(!b[1].downed)-Number(!a[1].downed)||(b[1].lives??0)-(a[1].lives??0)||Number(!!game.questWork?.sessions?.[b[0]])-Number(!!game.questWork?.sessions?.[a[0]])||b[1].items.length-a[1].items.length)[0];
+    if(retained){
+      attritionAt=round(t);attritionRetained=Number(retained[0]);attritionAliveBefore=alive.length;
+      for(const slot of Object.keys(game.players))if(slot!==retained[0]){
+        if(game.questWork?.sessions?.[slot])activeDisconnects++;
+        removePlayer(game,Number(slot));delete inputs[slot];disconnects++;attritionRemoved++;
+      }
+    }
+   }
    // Deterministic, ordinary disconnection path. Never mutate inventory.
    if(mode==="disconnect"&&count>=2&&!disconnects&&t>=120){
     const at=Object.entries(game.players).filter(([slot,p])=>Number(slot)!==0&&!p.eliminated).sort((a,b)=>Number(!!(b[1].questPose||b[1].questWork))-Number(!!(a[1].questPose||a[1].questWork)))[0];
@@ -173,6 +187,8 @@ export function simulate(spec,{dt=.05,quest=true,limitSeconds=null}={}){
     unassignedTime+=waiting.length*dt;idleNoTask+=waiting.filter(slot=>(game.players[slot]?.motion??0)<.1).length*dt;
    }else if(noTask.length){unassignedTime+=noTask.length*dt;idleNoTask+=noTask.filter(slot=>(game.players[slot]?.motion??0)<.1).length*dt;}
    const living=Object.values(game.players).filter(p=>!p.eliminated&&!p.downed);
+   standingPersonSeconds+=living.length*dt;
+   for(const p of living)exactFloorSeconds[p.floor]=(exactFloorSeconds[p.floor]||0)+dt;
    if(frame%Math.max(1,Math.round(1/dt))===0){
     const counts={};
     for(const p of living){counts[p.floor]=(counts[p.floor]||0)+1;floorTime[p.floor]=(floorTime[p.floor]||0)+1;}
@@ -198,24 +214,32 @@ export function simulate(spec,{dt=.05,quest=true,limitSeconds=null}={}){
   const completedRoute=!won||!game.hospital||game.hospital.escape===expectedRoute.name&&game.hospital.routeProgress[route]===expectedRoute.prep.length&&game.hospital.routeReadyAt[route]!=null&&game.hospital.liftClock+1e-7>=game.hospital.routeReadyAt[route];
   const expectedTotal=game.hospital&&quest?22+6*(count-1):initializedTotal;
   return {...spec,quest,dt,result:game.result||"unfinished",reason:game.lossReason??null,elapsed:round(elapsed),engineElapsed:round(game.elapsedPlay??elapsed),clockRemaining:round(game.seconds),
-   actualTotal:initializedTotal,expectedTotal,caseDone:game.hospital?.log.length??game.investigation?.records.length??null,caseSeconds:caseSeconds==null?null:round(caseSeconds),routeOpenedSeconds:routeOpenedSeconds==null?null:round(routeOpenedSeconds),route:spec.route,escape:game.hospital?.escape??null,routeSteps:game.hospital?.routeProgress?.[route]??null,
+   actualTotal:initializedTotal,finalTotal:game.hospital?Hospital.caseTotal(game.hospital):null,expectedTotal,totalStable:!game.hospital||Hospital.caseTotal(game.hospital)===initializedTotal,caseDone:game.hospital?.log.length??game.investigation?.records.length??null,caseSeconds:caseSeconds==null?null:round(caseSeconds),routeOpenedSeconds:routeOpenedSeconds==null?null:round(routeOpenedSeconds),route:spec.route,escape:game.hospital?.escape??null,routeSteps:game.hospital?.routeProgress?.[route]??null,
    activeHunter,firstHit:firstHit==null?null:round(firstHit),catches:[game.ghost,game.partner].filter(Boolean).map(g=>g.catches),rescue:game.rescueStats??null,
-   activeSeconds:round(activeTime),activePersonSeconds:round(personTime),acceptedWorkPersonSeconds:round(acceptedWorkPersonSeconds),checkpointWorkingSeconds:round(checkpointWorkingSeconds),checkpointReadySeconds:round(checkpointReadySeconds),takeovers,canceled,readyWaitSeconds:round(readyWait),idleNoTaskPersonSeconds:round(idleNoTask),unassignedPersonSeconds:round(unassignedTime),peakConcurrency,peakWorkingConcurrency,maxAvailableTasks,meanAvailableTasks:availableTaskSamples?round(availableTaskSum/availableTaskSamples):null,peakClustering,meanCluster:clusterSamples?round(clusterSum/clusterSamples):null,peakFloorPopulation,floorPersonSamples:floorTime,authoredFloorCounts,workFloorSeconds:Object.fromEntries(Object.entries(workFloorSeconds).map(([f,t])=>[f,round(t)])),taskTimings:timing,longestPreCaseStall:round(longestPreCaseStall),longestRouteStall:round(longestRouteStall),
-   disconnects,activeDisconnects,interrupts,actualInterrupts,ownInvalid,invalidAdvances,originalCount,remainingCount:Object.keys(game.players).length,noEarlyWin,legitimateWin,completedRoute,chapterProgress,coreStateKeys:Object.keys(coreReport(game)||{}),runtimeMs:round(performance.now()-started)};
+   activeSeconds:round(activeTime),activePersonSeconds:round(personTime),acceptedWorkPersonSeconds:round(acceptedWorkPersonSeconds),checkpointWorkingSeconds:round(checkpointWorkingSeconds),checkpointReadySeconds:round(checkpointReadySeconds),takeovers,canceled,readyWaitSeconds:round(readyWait),idleNoTaskPersonSeconds:round(idleNoTask),unassignedPersonSeconds:round(unassignedTime),peakConcurrency,peakWorkingConcurrency,maxAvailableTasks,meanAvailableTasks:availableTaskSamples?round(availableTaskSum/availableTaskSamples):null,peakClustering,meanCluster:clusterSamples?round(clusterSum/clusterSamples):null,peakFloorPopulation,floorPersonSamples:floorTime,floorPersonSeconds:Object.fromEntries(Object.entries(exactFloorSeconds).map(([f,t])=>[f,round(t)])),standingPersonSeconds:round(standingPersonSeconds),idleNoTaskFraction:standingPersonSeconds?round(idleNoTask/standingPersonSeconds):0,authoredFloorCounts,workFloorSeconds:Object.fromEntries(Object.entries(workFloorSeconds).map(([f,t])=>[f,round(t)])),taskTimings:timing,longestPreCaseStall:round(longestPreCaseStall),longestRouteStall:round(longestRouteStall),
+   disconnects,activeDisconnects,interrupts,actualInterrupts,ownInvalid,invalidAdvances,originalCount,attritionAt,attritionRetained,attritionAliveBefore,attritionRemoved,remainingCount:Object.keys(game.players).length,noEarlyWin,legitimateWin,completedRoute,chapterProgress,coreStateKeys:Object.keys(coreReport(game)||{}),runtimeMs:round(performance.now()-started)};
  }finally{Math.random=old;}
 }
 function stats(rows){
+ const floorCounts={};for(const r of rows)for(const [floor,sec] of Object.entries(r.floorPersonSeconds||{}))floorCounts[floor]=(floorCounts[floor]||0)+sec;
  const times=rows.filter(r=>r.result==="won").map(r=>r.elapsed).sort((a,b)=>a-b);
  const mean=a=>a.length?round(a.reduce((s,x)=>s+x,0)/a.length):null;
  const mid=times.length%2?times[(times.length-1)/2]:(times[times.length/2-1]+times[times.length/2])/2;
  return {rounds:rows.length,wins:times.length,losses:rows.filter(r=>r.result==="lost").length,unfinished:rows.filter(r=>r.result==="unfinished").length,activeHunters:rows.filter(r=>r.activeHunter).length,earliestWinSeconds:times[0]??null,meanWinSeconds:mean(times),medianWinSeconds:times.length?round(mid):null,meanElapsedSeconds:mean(rows.map(r=>r.elapsed)),
-   meanActiveSeconds:mean(rows.map(r=>r.activeSeconds)),meanActivePersonSeconds:mean(rows.map(r=>r.activePersonSeconds)),meanAcceptedWorkPersonSeconds:mean(rows.map(r=>r.acceptedWorkPersonSeconds)),meanWaitSeconds:mean(rows.map(r=>r.readyWaitSeconds)),meanCheckpointWorkingSeconds:mean(rows.map(r=>r.checkpointWorkingSeconds)),meanCheckpointReadySeconds:mean(rows.map(r=>r.checkpointReadySeconds)),takeovers:rows.reduce((n,r)=>n+r.takeovers,0),canceled:rows.reduce((n,r)=>n+r.canceled,0),meanNoTaskPersonSeconds:mean(rows.map(r=>r.idleNoTaskPersonSeconds)),meanPreCaseStall:mean(rows.map(r=>r.longestPreCaseStall)),meanRouteStall:mean(rows.map(r=>r.longestRouteStall)),peakConcurrency:Math.max(0,...rows.map(r=>r.peakConcurrency)),peakWorkingConcurrency:Math.max(0,...rows.map(r=>r.peakWorkingConcurrency)),maxAvailableTasks:Math.max(0,...rows.map(r=>r.maxAvailableTasks)),meanClustering:mean(rows.filter(r=>r.meanCluster!=null).map(r=>r.meanCluster)),peakClustering:Math.max(0,...rows.map(r=>r.peakClustering)),
+   meanActiveSeconds:mean(rows.map(r=>r.activeSeconds)),meanActivePersonSeconds:mean(rows.map(r=>r.activePersonSeconds)),meanAcceptedWorkPersonSeconds:mean(rows.map(r=>r.acceptedWorkPersonSeconds)),meanWaitSeconds:mean(rows.map(r=>r.readyWaitSeconds)),meanCheckpointWorkingSeconds:mean(rows.map(r=>r.checkpointWorkingSeconds)),meanCheckpointReadySeconds:mean(rows.map(r=>r.checkpointReadySeconds)),takeovers:rows.reduce((n,r)=>n+r.takeovers,0),canceled:rows.reduce((n,r)=>n+r.canceled,0),meanNoTaskPersonSeconds:mean(rows.map(r=>r.idleNoTaskPersonSeconds)),meanUnassignedPersonSeconds:mean(rows.map(r=>r.unassignedPersonSeconds)),meanStandingPersonSeconds:mean(rows.map(r=>r.standingPersonSeconds)),meanIdleFraction:mean(rows.map(r=>r.idleNoTaskFraction)),meanFloorPersonSeconds:Object.fromEntries(Object.entries(floorCounts).map(([f,seconds])=>[f,round(seconds/Math.max(1,rows.length))])),meanPreCaseStall:mean(rows.map(r=>r.longestPreCaseStall)),meanRouteStall:mean(rows.map(r=>r.longestRouteStall)),peakConcurrency:Math.max(0,...rows.map(r=>r.peakConcurrency)),peakWorkingConcurrency:Math.max(0,...rows.map(r=>r.peakWorkingConcurrency)),maxAvailableTasks:Math.max(0,...rows.map(r=>r.maxAvailableTasks)),meanClustering:mean(rows.filter(r=>r.meanCluster!=null).map(r=>r.meanCluster)),peakClustering:Math.max(0,...rows.map(r=>r.peakClustering)),
    actualTotals:[...new Set(rows.map(r=>r.actualTotal))],expectedTotals:[...new Set(rows.map(r=>r.expectedTotal))],rescues:rows.reduce((n,r)=>n+(r.rescue?.saved||0),0),disconnects:rows.reduce((n,r)=>n+r.disconnects,0),activeDisconnects:rows.reduce((n,r)=>n+r.activeDisconnects,0),interrupts:rows.reduce((n,r)=>n+r.interrupts,0),actualInterrupts:rows.reduce((n,r)=>n+r.actualInterrupts,0),invalidAttempts:rows.reduce((n,r)=>n+r.ownInvalid,0),invalidAdvances:rows.reduce((n,r)=>n+r.invalidAdvances,0),
-   earlyWins:rows.filter(r=>!r.noEarlyWin).length,illegalWins:rows.filter(r=>!r.legitimateWin||!r.completedRoute).length,totalMismatches:rows.filter(r=>r.actualTotal!==r.expectedTotal).length};
+   earlyWins:rows.filter(r=>!r.noEarlyWin).length,illegalWins:rows.filter(r=>!r.legitimateWin||!r.completedRoute).length,totalMismatches:rows.filter(r=>r.actualTotal!==r.expectedTotal||!r.totalStable).length,attritionReached:rows.filter(r=>r.attritionAt!=null).length,attritionWins:rows.filter(r=>r.attritionAt!=null&&r.result==="won").length};
 }
 function group(rows,key){return Object.fromEntries([...new Set(rows.map(key))].map(k=>[k,stats(rows.filter(r=>key(r)===k))]));}
 if(!isMainThread){
- for(const spec of workerData.specs){try{parentPort.postMessage({row:simulate(spec,workerData.options)});}catch(e){parentPort.postMessage({error:String(e.stack),spec});}}
+ // Work queue, not static shards: a fast dorm/replayed scenario immediately
+ // takes the next hospital row so no workers idle merely because maps differ.
+ parentPort.on("message",spec=>{
+  if(spec===null){parentPort.close();return;}
+  try{parentPort.postMessage({row:simulate(spec,workerData.options)});}
+  catch(e){parentPort.postMessage({error:String(e.stack),spec});}
+ });
+ parentPort.postMessage({ready:true});
 }else if(process.argv[1]&&new URL(import.meta.url).pathname===process.argv[1]){
  const dt=Number(arg("dt",".05")),threads=Number(arg("workers",Math.min(6,availableParallelism()))),offset=Number(arg("offset","0")),n=Number(arg("rounds","512")),quest=bool("quest",true);
  const maps=arg("maps","hospital,dorm").split(","),teamFilter=arg("teams","1,2,3,4,5,6,7,8").split(",").map(Number),routeFilter=arg("routes","0,1,2,3").split(",").map(Number);
@@ -225,18 +249,46 @@ if(!isMainThread){
   for(const s of pool){const key=s.map+":"+s.count+":"+s.route;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
   pool=[...groups.values()].map(group=>group[(group[0].count+3*(group[0].route??0))%group.length]);
  }
+ if(bool("stratified",false)){
+  // Exactly two different type/seed rows per hospital team × hunter count
+  // × exit (128 for full coverage); different scenarios rather than
+  // cherry-picking only wins. Each group is ordered by two seeds × types.
+  const groups=new Map();
+  for(const s of pool){const key=s.map+":"+s.count+":"+s.hunters+":"+s.route;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);}
+  pool=[...groups.values()].flatMap(group=>{
+    const first=(group[0].count+(group[0].route??0)+group[0].hunters)%3;
+    if(group[0].map!=="hospital")return group.slice(0,2);
+    assert.equal(group.length,6,"stratified hospital group requires 2 seeds × 3 ghost types");
+    return [group[first],group[3+(first+1)%3]];
+  });
+ }
+ if(bool("attrition",false)){
+  const all=matrix();
+  pool=[4,7,9].flatMap((chapter,step)=>[0,1,2,3].map(route=>{
+    const hunterCount=1+(route+step)%2,type=ghosts[(route+step)%3];
+    const candidates=all.filter(s=>s.map==="hospital"&&s.count===8&&s.hunters===hunterCount&&s.route===route&&s.ghostType===type);
+    const spec=candidates[(route+step)%2];
+    return {...spec,index:1000+step*4+route,mode:"attrition",attritionChapter:chapter};
+  }));
+ }
+ const indices=arg("indices",null)?.split(",").map(Number);
+ if(indices)pool=pool.filter(spec=>indices.includes(spec.index));
  const selected=pool.slice(offset,offset+n);
  assert(selected.length&&dt>0&&dt<=.1&&Number.isInteger(threads)&&threads>0&&threads<=16);
  const options={dt,quest,limitSeconds:arg("limit-seconds",null)==null?null:Number(arg("limit-seconds",null))};
- const rows=[],errors=[];
- await Promise.all(Array.from({length:Math.min(threads,selected.length)},(_,i)=>new Promise((resolve,reject)=>{
-  const w=new Worker(new URL(import.meta.url),{workerData:{specs:selected.filter((_,j)=>j%threads===i),options}});
-  w.on("message",message=>{if(message.row){rows.push(message.row);console.log(JSON.stringify(message.row));}else {errors.push(message);console.error(JSON.stringify(message));}});
+ const rows=[],errors=[];let cursor=0;
+ await Promise.all(Array.from({length:Math.min(threads,selected.length)},()=>new Promise((resolve,reject)=>{
+  const w=new Worker(new URL(import.meta.url),{workerData:{options}});
+  w.on("message",message=>{
+    if(message.row){rows.push(message.row);console.log(JSON.stringify(message.row));}
+    else if(message.error){errors.push(message);console.error(JSON.stringify(message));}
+    w.postMessage(cursor<selected.length?selected[cursor++]:null);
+  });
   w.on("error",reject);w.on("exit",code=>code?reject(Error("worker exit "+code)):resolve());
  })));
  const files=readdirSync(new URL("../src/",import.meta.url)).filter(n=>n.endsWith(".js")).sort();
  const hash=createHash("sha256");for(const file of files)hash.update(file).update(readFileSync(new URL("../src/"+file,import.meta.url)));
- const summary={sourceSha256:hash.digest("hex"),expectedRounds:selected.length,completedRounds:rows.length,errors:errors.length,dt,quest,overall:stats(rows),byMap:group(rows,m=>m.map),byHospitalTeam:group(rows.filter(m=>m.map==="hospital"),m=>m.count),byHospitalExit:group(rows.filter(m=>m.map==="hospital"),m=>m.route),byGhost:group(rows,m=>m.ghostType),byHunterCount:group(rows,m=>m.hunters),byDifficulty:group(rows,m=>m.difficulty)};
+ const summary={sourceSha256:hash.digest("hex"),expectedRounds:selected.length,completedRounds:rows.length,errors:errors.length,dt,quest,overall:stats(rows),byMap:group(rows,m=>m.map),byHospitalTeam:group(rows.filter(m=>m.map==="hospital"),m=>m.count),byHospitalExit:group(rows.filter(m=>m.map==="hospital"),m=>m.route),byGhost:group(rows,m=>m.ghostType),byHunterCount:group(rows,m=>m.hunters),byDifficulty:group(rows,m=>m.difficulty),byAttritionChapter:group(rows.filter(m=>m.mode==="attrition"),m=>m.attritionChapter)};
  console.error(JSON.stringify(summary));
- if(errors.length||rows.some(r=>!r.noEarlyWin||!r.legitimateWin||!r.completedRoute||r.invalidAdvances||r.actualTotal!==r.expectedTotal))process.exitCode=1;
+ if(errors.length||rows.some(r=>!r.noEarlyWin||!r.legitimateWin||!r.completedRoute||r.invalidAdvances||r.actualTotal!==r.expectedTotal||!r.totalStable))process.exitCode=1;
 }

@@ -40,7 +40,7 @@ function completeQuest(g,p,s){
  assert.fail("quest never completed");
 }
 
-test("all thirteen real minigames have active checkpoints, distinct prompts, options, host minimum durations, and final exactly once",()=>{
+test("all fourteen real minigames have active checkpoints, distinct prompts, options, host minimum durations, and final exactly once",()=>{
  const visuals=new Set(),prompts=new Set();
  for(const type of QUEST_TYPES){
    const g=world(),p=g.players[0],s=spec(type);
