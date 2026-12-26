@@ -25,3 +25,30 @@ test("HUD concise while journal keeps full clue information and room",()=>{
  const task=mission(game,p),short=compactMission(game,p,task);
  assert(short.title.includes("เบาะแส"));assert(short.hint.includes("301"));assert(short.hint.length<task.hint.length);
 });
+
+test("clue progress counts documents read instead of numbering the next target",()=>{
+ const game=newGame([0,1],{investigation:true}),p=game.players[0];
+ game.stage="bells";
+ assert.equal(compactMission(game,p,mission(game,p)).title,"เบาะแส 0/3");
+ game.investigation.progress.bells=2;
+ const short=compactMission(game,p,mission(game,p));
+ assert.equal(short.title,"เบาะแส 2/3");assert(short.hint.includes("204"));
+ game.drops.push({floor:2,x:0,z:-5,item:{id:99,type:"key"}});
+ const recovered=compactMission(game,p,mission(game,p));
+ assert(recovered.title.includes("กุญแจ")&&recovered.title.includes("ตกอยู่"));
+ assert(recovered.hint.includes("ชั้น 2"));
+});
+
+test("HUD attributes the extra battery expense only to the active aiming player",async()=>{
+ const {beamStatus}=await import("../src/hud-mission.js");
+ const g=newGame([0,1,2],{ghostSlot:2}),a=g.players[0],b=g.players[1];
+ Object.assign(g.ghost,{x:0,z:-9,floor:3,active:true,delay:0,frozen:true});
+ Object.assign(a,{x:0,z:-6,floor:3,yaw:0,pitch:0,light:false});
+ Object.assign(b,{x:0,z:-7,floor:3,yaw:0,pitch:0,light:true});
+ assert.equal(beamStatus(g,a),"เพื่อนหยุดผีด้วยไฟฉาย");
+ assert.equal(beamStatus(g,b),"ไฟฉายคุณหยุดผี · แบต ×5");
+ assert.equal(beamStatus(g,g.ghost,true),"ถูกไฟฉายหยุด");
+ a.light=true;assert.equal(beamStatus(g,a),"ไฟฉายคุณหยุดผี · แบต ×5");
+ b.light=false;a.light=false;assert.equal(beamStatus(g,a),"ผีถูกไฟฉายหยุด");
+ g.ghost.frozen=false;assert.equal(beamStatus(g,a),"");
+});
