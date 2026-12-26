@@ -1,7 +1,7 @@
 import { remainingListens, listening, startListen, cancelListen } from "./listen-perk.js";
 // Authoritative perk definitions shared by lobby, host simulation and HUD.
 export const PERKS=Object.freeze({
- lightborn:{name:"พลังจากแสง",detail:"เมื่อระบบไฟของด่านทำงานครบ ลดเวลาสตั้น 20% (คูณกับสกิลติดตัว)"},
+ lightborn:{name:"พลังจากแสง",detail:"ลดเวลาสตั้น 10% ต่อระบบไฟหลักที่เปิดสำเร็จ สูงสุด 30% (คูณกับสกิลติดตัว)"},
  golden:{name:"ร่างทอง",detail:"ต้านสตั้นทุกชนิด 5 วิ ต้องกดก่อนถูกหยุด · คูลดาวน์ 45 วิ",active:true},
  bloodlust:{name:"กระหายการล่า",detail:"โจมตีพลาด ลดช่วงพักหลังโจมตี 25%"},
  silent:{name:"ฝีเท้าไร้เสียง",detail:"ระยะได้ยินฝีเท้าผีลดลง 50%"},
@@ -38,7 +38,21 @@ export function triggerRevenge(g){
 export const skillCooldown=(actor,base)=>base*(actor.perk==="restless"?.85:1);
 export const hearingMultiplier=g=>g?.perk==="hearing"?1.3:1;
 export const footstepMultiplier=g=>g?.perk==="silent"?.5:1;
-export const stunMultiplier=(g,fuses)=>(g.type==="doll"?.4:1)*(g.perk==="lightborn"&&fuses>=2?.8:1);
+// Count host-confirmed electrical objectives, not room switches or picked-up fuses.
+export function mainPowerCount(game){
+ if(game.hospital){
+   const log=game.hospital.log||[];
+   return Number(game.installed>=2)+Number(log.some(([c,i])=>c===4&&i===1))+Number(log.some(([c,i])=>c===7&&i===0));
+ }
+ if(game.dorm){
+   const zones=game.dorm.power&63;
+   let count=0;for(let i=0;i<6;i++)if(zones&(1<<i))count++;
+   return count;
+ }
+ return Number(game.installed>=2);
+}
+export const lightbornMultiplier=(g,game)=>g.perk==="lightborn"?1-.1*Math.min(3,mainPowerCount(game)):1;
+export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game);
 export function publicGhost(g){
  const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,...visible}=g;
  return {...visible,golden:goldProtected(g)};

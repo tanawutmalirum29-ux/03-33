@@ -14,7 +14,7 @@ export const HUMAN_PERKS=Object.freeze({
  quiet:{name:"ย่องเบา",detail:"ระยะได้ยินฝีเท้าของคุณลดลง 40%"},
  keen:{name:"หูไว",detail:"ระยะได้ยินฝีเท้าผีเพิ่มขึ้น 30%"},
  composure:{name:"ตั้งสติ",detail:"ลดความเข้มขอบมืดจากความกลัว 50% ไม่ลดเสียง"},
- instinct:{name:"สัญชาตญาณ",detail:"เตือนต่อเนื่องเมื่อผู้ล่าอยู่ในระยะ 15 ม. แม้ต่างชั้น หลังผนัง หรือล่องหน · ไม่บอกทิศหรือตำแหน่ง · ไม่มีคูลดาวน์"},
+ instinct:{name:"สัญชาตญาณ",detail:"เตือนต่อเนื่องเมื่อผู้ล่าอยู่ชั้นเดียวกันในระยะ 15 ม. แม้หลังผนังหรือล่องหน · ไม่บอกทิศหรือตำแหน่ง · ไม่มีคูลดาวน์"},
  recovery:{name:"ฟื้นกำลัง",detail:"เมื่อเพื่อนช่วยลุก วิ่งเร็วขึ้น 15% 4 วิ"},
  bond:{name:"สายสัมพันธ์",detail:"เห็นตำแหน่งเพื่อนที่ล้มผ่านกำแพง"},
  devotion:{name:"ศรัทธา",detail:"ระยะยันต์เพิ่ม 25% ต้องเล็งให้โดนจริง"},
@@ -68,13 +68,13 @@ export function triggerTeamSpirit(game,owner){
  }
 }
 export function rescuedPerk(p){if(p.perk==="recovery")p.recoveryTime=4;}
-// Use actual world-space height, not same-floor sight or walking distance.
+// Same floor only; actual world-space distance, no line-of-sight requirement.
 // Continuous recipient-only warning, no bearing, cooldown or cloak bypass data.
 export function updateInstinct(game){
  for(const p of Object.values(game.players)){
   if(p.perk!=="instinct"||p.eliminated||p.escaped||p.downed||game.result){delete p.instinctTime;continue;}
   const threshold=p.instinctTime>0?INSTINCT_RELEASE:INSTINCT_RANGE;
-  const danger=hunters(game).some(g=>g?.active&&g.hearts!==0&&[g.x,g.z,p.x,p.z].every(Number.isFinite)&&
+  const danger=hunters(game).some(g=>g?.active&&g.hearts!==0&&g.floor===p.floor&&[g.x,g.z,p.x,p.z].every(Number.isFinite)&&
     Math.hypot(g.x-p.x,g.z-p.z,height(g)-height(p))<=threshold+1e-9);
   p.instinctTime=danger?1:0;
  }
