@@ -369,7 +369,7 @@ export function facade({x,z,w,d,floor}, {box}){
     put(u,2.34,.01,frame,.42,.075,dark);
     for(let j=0;j<3;j++)put(u,2.2+.13*j,.075,frame,.042,.1,iron);
     const halfOpen=floor===3&&(i+side)%3===0;
-    put(u-(halfOpen?frame/4:0),1.61,0,halfOpen?frame/2:frame,1.08,.04,paper,"window");
+    put(u-(halfOpen?frame/4:0),1.61,0,halfOpen?frame/2:frame,1.08,.022,0x77928d,"dryGlass");
     for(let j=-3;j<=3;j++)put(u+j*frame/8,1.61,.073,j?.04:.085,1.08,.068,iron);
     put(u,1.49,.08,frame,.044,.073,iron);
     if(i===0||i===count-1){
@@ -458,7 +458,12 @@ export function dormMaterials(base,uniforms){
   }),0,uniforms);
   sootDecal.transparent=true;sootDecal.depthWrite=false;
   sootDecal.fragmentShader=sootDecal.fragmentShader.replace("vec4(result*exposure,1.)","vec4(result*exposure,texture2D(image,uv).a)");
-  return {...base,sootDecal,
+  // Thin clear panes show the actual scene through the real facade openings.
+  // Batch across each floor; no reflection/render targets, synthetic sky or weather.
+  const dryGlass=surface(texture(8,8,c=>{c.fillStyle="#a5b8b4";c.fillRect(0,0,8,8);}),0,uniforms);
+  dryGlass.transparent=true;dryGlass.depthWrite=false;
+  dryGlass.fragmentShader=dryGlass.fragmentShader.replace("vec4(result*exposure,1.)","vec4(result*exposure,.12)");
+  return {...base,sootDecal,dryGlass,
     wall:architectural(307,1,(c,r)=>{
       c.fillStyle="#b6b4a0";c.fillRect(0,0,256,256);
       c.fillStyle="#66877d";c.fillRect(0,132,256,124);
@@ -486,6 +491,10 @@ export function dormMaterials(base,uniforms){
       }
       for(let i=0;i<85;i++){c.fillStyle=i%3?"#504a3b20":"#c8c4ab28";c.fillRect(r()*256,r()*256,1+r()*8,1+r()*4);}
       for(let i=0;i<8;i++){let x=r()*256,y=r()*256;c.strokeStyle="#54544b60";c.beginPath();c.moveTo(x,y);for(let j=0;j<5;j++){x+=r()*7-3.5;y+=r()*7-3.5;c.lineTo(x,y);}c.stroke();}
+    }),
+    vehicleGlass:swatch(100,"#25383b",(c,r)=>{
+      const g=c.createLinearGradient(0,0,128,128);g.addColorStop(0,"#718683");g.addColorStop(.45,"#3c5354");g.addColorStop(1,"#203335");c.fillStyle=g;c.fillRect(0,0,128,128);
+      for(let i=0;i<18;i++){c.fillStyle="#a3b6b51d";c.fillRect(r()*128,r()*128,1+r()*3,1+r()*5);}
     }),
     mirror:swatch(212,"#9ba7a5",(c,r)=>{
       const grad=c.createLinearGradient(0,0,128,128);grad.addColorStop(0,"#bcc8c3");grad.addColorStop(.48,"#849696");grad.addColorStop(1,"#627b7a");
@@ -629,7 +638,7 @@ export function roomDetails(r,b,art,plate,mats=null){
     }
   }else if([202,204,208,209,305,312].includes(id)){
     at(u,1.83,end+.039,.58,.76,.06,"wood",secondary);
-    at(u,1.83,end+.078,.48,.66,.018,id===202?"window":"fabric",color);
+    at(u,1.83,end+.078,.48,.66,.018,id===202?"mirror":"fabric",color);
     if(id===312){
       for(let i=0;i<5;i++)at(u+.19*Math.sin(i*2.513),1.83+.19*Math.cos(i*2.513),end+.09,.12,.12,.013,"plain",brass,0,i*.4);
     }else for(let k=-1;k<=1;k++)at(u,1.83+k*.17,end+.09,.43,.034,.014,"plain",0xc4b9a4);
@@ -651,22 +660,18 @@ export function roomDetails(r,b,art,plate,mats=null){
       art.part(new T.PlaneGeometry(W,H),u,y,end+.029+i*.001,mats?.sootDecal??"plain",severe?0x8b7967:0xa39b86,0,.08*Math.sin(i*3.1));
     }
     if(severe){
-      for(let i=0;i<6;i++)at(x-side*(w/2-.19)+side*i*.16,.013,z-.92+i*.116,.14,.019,.37,"soot",0x4a4940, i*.22);
+      // Soot belongs to the burned dry living zone. A shallow alpha
+      // stain instead of six rotated black blocks keeps wet tiles intact.
+      for(let i=0;i<4;i++)art.part(new T.PlaneGeometry(.42,.29),
+        x+side*(.83+i*.27),.014,z-.89+i*.11,mats?.sootDecal??"plain",0x877c6c,i*.21,0,-half);
       for(let i=0;i<5;i++)art.wire([[back-side*.08,3.24,z-.85+i*.08],[back-side*.17,3.03,z-.74+i*.1],[back-side*.16,2.8,z-.51+i*.06]],.014,0x383933);
     }
   }
   if(r.bathroom){
     const q=r.bathroom;
-    at(q.x,.012,q.z,q.w-.17,.014,q.d-.17,"ceramic",0x9aaba7);
-    if(q.door){
-      const hinge=q.door.x,openingWidth=1.32,side=Math.sign(x),threshold=q.z+q.d/2;
-      // Fixed open door aperture, with a real header and tiled threshold.
-      const center=hinge+side*(openingWidth*.5-.055);
-      at(center,2.89,threshold,openingWidth,1.25,.15,"ceramic",0xa7b4a6);
-      at(center,2.25,threshold,openingWidth,.085,.20,"wood",0x776b57);
-      for(const end of [-1,1])at(center+end*openingWidth*.48,1.12,threshold,.045,2.24,.20,"wood",0x776b57);
-      at(center,.016,threshold,openingWidth,.02,.14,"enamel",0x5f7269);
-    }
+    // The shared plan opening and sole doorway/tiled threshold are now
+    // rendered in dorm-scene. A hinge-derived second frame would put
+    // floating jambs into the living area when the parked leaf moves.
     // Ceiling exhaust and moisture discoloration above the shower.
     at(q.x,3.31,q.z,.47,.11,.47,"enamel",0x9caaa4);
     for(let i=-2;i<=2;i++)at(q.x+i*.071,3.237,q.z,.026,.02,.36,"plain",iron);

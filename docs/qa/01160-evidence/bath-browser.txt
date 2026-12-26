@@ -1,0 +1,4 @@
+wc {"name":"wc-station","x":14.5,"z":-6,"tx":16.25,"tz":-6,"t":4100}
+wc {"name":"valve-station","x":-11,"z":13.87,"tx":-11,"tz":15.1,"t":4100}
+wc {"name":"bath312-floor","x":11.9,"z":9.5,"tx":10.9,"tz":8.8,"t":4100}
+RESULT 3 renders passed

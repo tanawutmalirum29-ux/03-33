@@ -93,19 +93,22 @@ for(const f of levels){
     const south=f===1?["CCTV","พยาบาล"]:f===2?["น้ำรวม","แม่บ้าน"]:["พื้นที่ไฟไหม้","ทางขึ้นดาดฟ้า"];
     for(const [i,s] of [-1,1].entries()){
       for(const [names,sign] of [[north,-1],[south,1]]){
-        const name=names[i],x=s*11,z=sign*(f===1?13.5:14);
-        const inner=sign<0?6:7, depth=f===1?5:4;
+        const name=names[i],x=s*11,z=sign*(f===1?13.5:14.8);
+        const inner=sign<0?6:7, depth=f===1?5:2.4;
         // On the bedroom floors the service rooms terminate the corridor
         // without intruding into any of the six 4 m-wide private rooms.
-        room(f,name,name,s*(16+inner)/2,z,16-inner,depth);
+        const r=room(f,name,name,s*(16+inner)/2,z,16-inner,depth);
+        r.portal={x,z:sign*(f===1?11:13.6),width:f===1?2:1.9,axis:"x",floor:f};
         if(f===1){
           for(const a of [inner,16])wall(f,s*a,z,.16,depth);
           line(f,"x",sign*11,...(s<0?[-16,-inner]:[inner,16]),[[x-1,x+1]]);
         }else{
-          // Internal and external passage at the same landing; no blocked
-          // doorway into the adjacent private bedroom.
-          for(const a of [inner,16])line(f,"z",s*a,z-2,z+2,[[sign*13.3-1.0,sign*13.3+1.0]]);
+          // The upper-floor return walkway is a separate 1.6m corridor
+          // (|z|=12..13.6), not a hole through a service room. A single
+          // entrance leads from the corridor to the named private room.
+          for(const a of [inner,16])wall(f,s*a,z,.16,depth);
           line(f,"x",sign*12,...(s<0?[-16,-inner]:[inner,16]));
+          line(f,"x",sign*13.6,...(s<0?[-16,-inner]:[inner,16]),[[x-.95,x+.95]]);
         }
         const at=station(f,name,x,sign*15.1,0,-sign,name==="ไฟฟ้า"?"panel":name==="CCTV"?"monitor":"desk");
         drawer(at,0,-sign*.45);
@@ -114,7 +117,8 @@ for(const f of levels){
       }
     }
     if(f===1){
-      room(f,"เก็บของ","เก็บของ",-3.75,-13.5,4.5,5);
+      const store=room(f,"เก็บของ","เก็บของ",-3.75,-13.5,4.5,5);
+      store.portal={x:-3.85,z:-11,width:1.7,axis:"x",floor:f};
       wall(f,-1.5,-13.5,.16,5);
       line(f,"x",-11,-6,-1.5,[[-4.7,-3]]);
       hiding(1,"closet",-5.2,-15,1,1.4,101);
@@ -128,15 +132,28 @@ for(const f of levels){
 for(const [i,s] of [-1,1].entries()){
   const names=i?["ห้องน้ำ","ครัว","โรงอาหาร"]:["ห้องช่าง","รปภ.","สำนักงาน"];
   wall(1,s*17,0,.16,18);
-  for(const z of [-9,-3,3,9])line(1,"x",z,...(s<0?[-17,-10]:[10,17]),Math.abs(z)===3?[[s*13-1,s*13+1]]:[]);
+  // Separate service rooms. Each has its own corridor entrance; there is no
+  // unmarked direct opening between the bathroom/kitchen/dining or offices.
+  for(const z of [-9,-3,3,9])line(1,"x",z,...(s<0?[-17,-10]:[10,17]));
   names.forEach((name,j)=>{
     const z=-6+j*6;
-    room(1,name,name,13.5*s,z,7,6);
+    const r=room(1,name,name,13.5*s,z,7,6);
+    r.portal={x:10*s,z,width:1.88,axis:"z",floor:1};
     line(1,"z",10*s,z-3,z+3,[[z-.94,z+.94]]);
     const at=station(1,name,16.25*s,z,-s,0,name==="รปภ."?"radio":"desk");
     drawer(at,-s*.42,0);
-    prop(1,["shelf","table","files","sink","stove","table"][i*3+j],12.3*s,z+1.7,2,1);
-    hiding(1,"closet",15.8*s,z-2,1.65,.8,102+3*i+j);
+    if(name==="ห้องน้ำ"){
+      // Public bathroom: separate WC cubicles and wash basin, with
+      // front aisle and original search station/closet still reachable.
+      prop(1,"bathroom-sink",12.0,-4.0,.58,.68,{dx:0,dz:-1});
+      prop(1,"toilet",13.1,-8.35,.69,.74,{dx:0,dz:1});
+      prop(1,"toilet",15.2,-8.35,.69,.74,{dx:0,dz:1});
+      for(const wx of [12.05,14.15,16.25])wall(1,wx,-8.0,.14,1.9,"bathroom");
+      hiding(1,"closet",15.8,-4.12,1.65,.8,102+3*i+j);
+    }else{
+      prop(1,["shelf","table","files","sink","stove","table"][i*3+j],12.3*s,z+1.7,2,1);
+      hiding(1,"closet",15.8*s,z-2,1.65,.8,102+3*i+j);
+    }
   });
 }
 // Authored private room dimensions in metres: clear footprint is 5.5 m
@@ -158,8 +175,11 @@ for(const f of [2,3])for(const s of [-1,1]){
     const rx=u=>s*(10+u);
     const doorZ=z+.7,doorWidth=1.32;
     line(f,"z",inner,z-2,z+2,[[doorZ-doorWidth/2,doorZ+doorWidth/2]]);
-    line(f,"z",outer,z-2,z+2,[[z-.84,z+.84]]);
-    wall(f,outer,z,.14,1.68,id===312?"boards":"window");
+    // This is the wall onto the enclosed outer circulation corridor, NOT
+    // the building facade at |x|=23. Keep bedrooms private. The locked
+    // final room retains a boarded warning on its solid wall.
+    if(id===312){line(f,"z",outer,z-2,z+2,[[z-.84,z+.84]]);wall(f,outer,z,.16,1.68,"boards");}
+    else line(f,"z",outer,z-2,z+2);
     const door={x:inner,z:doorZ,floor:f,number:id,side:s,w:.12,d:doorWidth,v2:true};
     doors.push(door);plans[f].doors.push(door);
     // 2.40 × 1.95 m en-suite on the interior/quiet side: hard partition,
@@ -172,15 +192,16 @@ for(const f of [2,3])for(const s of [-1,1]){
     wall(f,rx(bathW),z-2+bathD/2,.14,bathD,"bathroom");
     // The bathroom door is an open physical leaf and never closes over a
     // player; its frame/hinge are authored for the renderer.
-    const bathDoor={x:rx(uGap[0]+.055),z:bathEnd+.46,w:.10,d:.92,floor:f,room:id,v2:true};
+    const bathDoor={x:rx(uGap[1]+.055),z:bathEnd+.46,w:.10,d:.92,floor:f,room:id,v2:true};
     // Place leaf at the jamb and along the bathroom interior, rather than
     // across the entry corridor.
     bathDoor.z=bathEnd-.46;
     r.bathroom={x:rx(bathW/2),z:z-2+bathD/2,w:bathW,d:bathD,door:bathDoor,
+      opening:{x:rx((uGap[0]+uGap[1])/2),z:bathEnd,w:uGap[1]-uGap[0]},
       entry:{x:rx(1.90),z:bathEnd+.36,floor:f,v2:true},
       stand:{x:rx(1.90),z:bathEnd-.45,floor:f,v2:true}};
     wall(f,bathDoor.x,bathDoor.z,bathDoor.w,bathDoor.d,"bath-door");
-    prop(f,"toilet",rx(1.85),z-1.54,.69,.74,{room:id,dx:0,dz:1});
+    prop(f,"toilet",rx(1.82),z-1.54,.69,.74,{room:id,dx:0,dz:1});
     prop(f,"bathroom-sink",rx(.33),z-.52,.5,.55,{room:id,dx:s,dz:0});
     prop(f,"shower",rx(.43),z-1.53,.72,.78,{room:id,dx:0,dz:1,walkable:true});
     // Keep independent living/study circulation on the opposite side of
@@ -222,8 +243,9 @@ prop(1,"shelf",-13.8,-8.37,2.1,.95);
 prop(1,"mail",6.56,13.4,.72,3.2);
 prop(1,"counter",4.6,11.95,.95,1.8);
 prop(1,"counter",4.6,14.98,.95,1.5);
-prop(1,"toilet",13.9,-8.15,1.06,1.39);
-prop(2,"toilet",-8.25,15,1.06,1.39);
+// Common washroom keeps the valve station and a WC cubicle off the walkway.
+prop(2,"toilet",-8.25,15.47,.69,.74,{dx:0,dz:-1});
+wall(2,-9.18,15.28,.14,1.44,"bathroom");
 // Debris at the two damaged corners leaves a clear route around the courtyard.
 prop(3,"ruins",-9.2,-.10,1.15,1.18);
 prop(3,"ruins",6.87,4.02,1.1,1.7);
@@ -239,7 +261,7 @@ for(const x of [-3.5,3.5])prop(1,"pillar",x,10.63,.35,.35);
 prop(1,"tree",-2,-1,1.1,1.1);prop(1,"well",2,2,2.2,2.2);
 for(const s of [-1,1])prop(1,"bench",s*3.8,-4,2.6,.7);
 for(const [x,name] of [[-14,"ปั๊มน้ำ"],[14,"ห้องเครื่อง"]]){
-  room(4,name,name,x,12,9,8);
+  const r=room(4,name,name,x,12,9,8);r.portal={x,z:8,width:2,axis:"x",floor:4};
   for(const d of [-4.5,4.5])wall(4,x+d,12,.16,8);
   line(4,"x",8,x-4.5,x+4.5,[[x-1,x+1]]);
   const at=station(4,name,x,14.8,0,-1,"panel");drawer(at,0,-.42);

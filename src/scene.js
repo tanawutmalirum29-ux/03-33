@@ -340,7 +340,7 @@ export function createScene(canvas) {
     const normalHunterView=!!game&&!game.result&&!shot&&me!=null&&game.ghost?.slot===me;
     const far=normalHunterView?hunterRenderFar(game):52;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
-    u.storm.value=view.reduceHaunt?0:weatherAt(t).flash;
+    u.storm.value=view.reduceHaunt||game?.dorm?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;

@@ -222,10 +222,13 @@ test("visual LOS extends beyond gameplay sensing, preserving privacy",()=>{
   }
 });
 
-test("Dorm V2 hunter sees the 40m clear north corridor, not through intervening room walls",()=>{
+test("Dorm V2 hunter sees across the new 32m north return corridor, not through intervening service rooms",()=>{
  const g=newGame([0,1],{ghostSlot:1,dormV2:true}),p=g.players[0];
- Object.assign(g.ghost,{x:-20,z:-14,floor:3});Object.assign(p,{x:20,z:-14,floor:3});
- assert(hunterVisible(g.ghost,p,g));assert(!ghostCanSee(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].x,20);
+ Object.assign(g.ghost,{x:-16,z:-12.8,floor:3});Object.assign(p,{x:16,z:-12.8,floor:3});
+ assert(clear(g.ghost.x,g.ghost.z,3,true,true,g));assert(clear(p.x,p.z,3,true,true,g));
+ assert(hunterVisible(g.ghost,p,g));assert(!ghostCanSee(g.ghost,p,g));assert.equal(stateFor(g,1).players[0].x,16);
+ Object.assign(g.ghost,{x:-20,z:-14});Object.assign(p,{x:20,z:-14});
+ assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
  g.ghost.z=0;p.z=0;assert(!hunterVisible(g.ghost,p,g));assert.deepEqual(stateFor(g,1).players[0],{obscured:true});
 });
 

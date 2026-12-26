@@ -55,7 +55,7 @@ import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
-import { ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking } from "./audio.js";
+import { ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, setWeatherDry, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
@@ -450,7 +450,7 @@ function resetRound() {
   releasedFilms.clear();
   postscriptViewed=pendingPostscript=false;
   game = latest = lastAudioState = null;view.impact=null;view.impactSeq=0;$("impactShade").hidden=true;$("hud").classList.remove("localImpact");
-  setMusicMode("menu");
+  setWeatherDry(false);setMusicMode("menu");
   resetFear();
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   syncVoiceUI();
@@ -849,7 +849,7 @@ function notice(text, ms = 2800) {
 }
 function begin(world, slot, round = ++roundSerial) {
   workInput=null;work.update(null,null);resetDormGuide();
-  teamUI.close();game = world;setMusicMode("game");
+  teamUI.close();game = world;setWeatherDry(!!game.dorm);setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating");$("spectator").hidden=true;
@@ -1810,7 +1810,8 @@ function frame(now) {
   syncScreen();
   const dt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
-  // The storm clock also runs in menus, paused rounds and cinematic shots.
+  setWeatherDry(!!game?.dorm);
+  // The legacy storm clock also runs in menus, paused rounds and cinematic shots.
   // Gameplay/film updates below may override the neutral walking/danger mix.
   if (!playing() && (!active() || paused)) ambience(now, false, false, 0);
   weather(weatherAt(now / 1000));

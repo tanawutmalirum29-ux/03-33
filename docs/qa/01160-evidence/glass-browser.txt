@@ -1,0 +1,13 @@
+corrected {"name":"partition201","x":-13,"z":-9.8,"tx":-15.5,"tz":-10,"t":4100}
+corrected {"name":"partition312","x":13.75,"z":10.3,"tx":15.5,"tz":10,"t":4100}
+corrected {"name":"vanity202","x":-13.1,"z":-5.9,"tx":-14.86,"tz":-6.43,"t":4100}
+corrected {"name":"bath-mirror202","x":-11.9,"z":-6.5,"tx":-10.3,"tz":-6.52,"t":4100}
+corrected {"name":"exterior-west","x":-20.4,"z":0,"tx":-23,"tz":0,"t":4100}
+corrected {"name":"foyer","x":0,"z":12.2,"tx":0,"tz":16,"t":4100}
+corrected {"name":"breach304","x":-13.95,"z":2.8,"tx":-13.95,"tz":4,"t":4100}
+corrected {"name":"public-wc","x":12.9,"z":-5.6,"tx":12,"tz":-4,"t":4100}
+corrected {"name":"wc-portal","x":7.8,"z":-6,"tx":10,"tz":-6,"t":4100}
+corrected {"name":"water-portal","x":-11,"z":12.55,"tx":-11,"tz":13.6,"t":4100}
+corrected {"name":"bath201-entry","x":-11.9,"z":-9.37,"tx":-11.64,"tz":-10.05,"t":4100}
+corrected {"name":"bath312-entry","x":11.9,"z":10.4,"tx":11.64,"tz":9.95,"t":4100}
+RESULT 12 renders passed

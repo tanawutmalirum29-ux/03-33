@@ -113,6 +113,7 @@ function silentMediaUrl(win) {
 export function createAudioEngine({
   win = globalThis.window, doc = globalThis.document, now = () => globalThis.performance?.now() ?? Date.now(),
 } = {}) {
+  let dryWeather=false, thunderVoices=[];
   let ctx, noise, volume, musicBus, ambienceBus, effectsBus, scoreBuffer, music, wind, rain, enabled = true, activated = false;
   let musicLevel = .65, scoreOffset = 0, musicMode = "menu", lastMusicTarget = null;
   let speechUntil=-Infinity, speechDucked=false;
@@ -361,7 +362,7 @@ export function createAudioEngine({
     // A JS frame, a resume promise, and a statechange may all complete in
     // the same turn. These checks guarantee exactly one source per ambience layer/score.
     if (!wind) wind = burst(180, 0, 0.045, { loop: true });
-    if (!rain) rain = burst(2250, 0, 0.075, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
+    if (!dryWeather && !rain) rain = burst(2250, 0, 0.075, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
     if (!music) startMusic();
     master(1);
     if(testPending){
@@ -725,7 +726,7 @@ export function createAudioEngine({
       requestResume(false, false);
       return;
     }
-    if (!wind || !rain || (!music && musicLevel>0)) syncGraph();
+    if (!wind || (!dryWeather&&!rain) || (!music && musicLevel>0)) syncGraph();
     // Weather stays subtle even near a ghost; danger cannot amplify hiss.
     // The shared score-relative bus owns the entire background noise level.
     safe(() => wind?.gain.gain.setTargetAtTime(0.045 + 0.010 * Math.sin(time / 1900), ctx.currentTime, 0.14));
@@ -739,13 +740,19 @@ export function createAudioEngine({
   // weatherAt() owns the flash and delayed thunder identity. Do not repeat
   // a thunder strike while the 1-second window remains active, nor queue it
   // if the player is muted, suspended, or away from this page.
+  function setWeatherDry(dry){
+    dry=!!dry;
+    if(dry===dryWeather)return;
+    dryWeather=dry;
+    if(dry){stopVoice(rain);rain=null;for(const voice of thunderVoices)stopVoice(voice);thunderVoices=[];}
+    else if(ready())syncGraph();
+  }
+
   function weather({ thunderId = -1 } = {}) {
     if (thunderId < 0 || thunderId === lastThunder) return;
     lastThunder = thunderId;
-    if (!ready()) return;
-    burst(105, 3.8, 0.78, { q: 1.4 });
-    burst(260, 2.9, 0.42);
-    burst(1100, 0.72, 0.20);
+    if (dryWeather||!ready()) return;
+    thunderVoices=[burst(105, 3.8, 0.78, { q: 1.4 }),burst(260, 2.9, 0.42),burst(1100, 0.72, 0.20)].filter(Boolean);
   }
 
   function caneSound() {
@@ -753,9 +760,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking } = engine;
 export const setupAudioLifecycle = engine.install;

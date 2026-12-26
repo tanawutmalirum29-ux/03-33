@@ -545,3 +545,21 @@ test("wind/rain mix remains at 30% score gain through slider, modes, speaking, a
   f.engine.setMusic(0);check();assert.equal(f.ctx.gains[1].gain.value,0);
   f.engine.sound("drawerOpen");assert(effects(f.ctx).length>0);
 });
+
+test("dry Dorm V2 stops only rain and thunder, including existing thunder, and classic mode restores one rain loop", async()=>{
+  const f=fixture();f.gesture();await flush();
+  assert.equal(loops(f.ctx).length,3);
+  f.engine.weather({thunderId:70});
+  const thunder=effects(f.ctx);assert.equal(thunder.length,3);
+  f.engine.setWeatherDry(true);
+  assert.equal(loops(f.ctx).length,2);
+  assert(thunder.every(s=>s.stopped));
+  f.engine.weather({thunderId:71});f.engine.ambience(2000,false,false,0);
+  assert.equal(effects(f.ctx).length,0);assert.equal(loops(f.ctx).length,2);
+  f.hidden(true);await flush();f.hidden(false);await flush();
+  assert.equal(loops(f.ctx).length,2);
+  f.engine.setWeatherDry(false);f.engine.setWeatherDry(false);
+  assert.equal(loops(f.ctx).length,3);
+  f.engine.weather({thunderId:71});assert.equal(effects(f.ctx).length,0);
+  f.engine.weather({thunderId:72});assert.equal(effects(f.ctx).length,3);
+});

@@ -86,12 +86,12 @@ function wallSet(f,b){
       continue;
     }
     if(kind==="window"||kind==="boards"){
-      box(x,.5,z,width,1,d,"wall");
-      box(x,3.03,z,width,1,d,"wall");
-      box(x,1.76,z,.045,1.53,d,"window");
-      for(const y of [1,1.78,2.52])box(x,y,z,.22,.08,d,"plain",iron);
-      for(const dz of [-.8,0,.8])box(x,1.76,z+dz,.2,1.55,.055,"plain",iron);
-      if(kind==="boards")for(let i=0;i<5;i++)box(x-.14,1.08+i*.3,z,.1,.27,1.87,"wood",wood,0,0,i%2?.14:-.12);
+      // These private-room boundaries face the internal outer corridor,
+      // not the outdoors. Match the existing solid collision/LOS partition.
+      box(x,1.765,z,width,3.53,d,"wall",f===3?0x89736c:0xecebdc);
+      box(x,.11,z,width+.025,.22,d+.025,"plain",0x303735);
+      if(kind==="boards")for(const side of [-1,1])for(let i=0;i<5;i++)
+        box(x+side*.13,1.08+i*.3,z,.10,.23,d-.08,"wood",wood,0,0,i%2?.08:-.08);
       continue;
     }
     if(kind==="bath-door"){
@@ -257,13 +257,13 @@ function furnishings(p,b,art,plate,mats){
       art.ball(x,1.11,z,w*.32,.034,d*.31,"plain",0x435552);
       at(0,1.25,-d*.39,.065,.27,.065,iron);
       at(0,1.36,-d*.25,.065,.05,d*.3,iron);
-      at(0,1.62,-d*.46,w*.74,.74,.044,0x849b97,"window");
+      at(0,1.62,-d*.46,w*.74,.74,.044,0xa8c3c1,"mirror");
     }
     if(kind==="booth"){
       at(0,2.18,0,w,.18,d,0x67736e,"enamel");
       for(const k of [-1,1]){
         at(k*(w/2-.04),1.58,0,.085,.09,d,iron);
-        at(k*(w/2+.013),1.55,0,.026,.79,d*.72,0x617a76,"window");
+        at(k*(w/2+.013),1.55,0,.026,.79,d*.72,0x617a76,"vehicleGlass");
         for(const t of [-1,1])at(k*(w/2+.02),1.55,t*d*.36,.045,.85,.04,iron);
         at(0,1.58,k*(d/2-.05),w,.08,.085,iron);
       }
@@ -331,7 +331,7 @@ function furnishings(p,b,art,plate,mats){
       at(.18,.31,.32,.055,.105,.57,iron);
       for(const k of [-1,1]){
         at(k*.22,1.22,-.46,.05,.09,.055,iron);
-        at(k*.25,1.32,-.48,.19,.12,.043,0x72827d,"window");
+        at(k*.25,1.32,-.48,.19,.12,.043,0x72827d,"mirror");
       }
       return;
     }
@@ -339,14 +339,14 @@ function furnishings(p,b,art,plate,mats){
     at(0,1.14,0,w*.87,.57,d*.55,0x243238);
     at(0,1.44,0,w*.88,.07,d*.51,iron);
     for(const k of [-1,1]){
-      at(k*w*.445,1.14,0,.041,.40,d*.42,0x53696b,"window");
+      at(k*w*.445,1.14,0,.041,.40,d*.42,0x53696b,"vehicleGlass");
       at(k*w*.45,1.14,0,.048,.39,.07,dark);
       at(k*w*.5,.87,0,.044,.04,d*.76,iron);
       for(const j of [-1,1]){
         at(k*w*.50,.84,j*d*.17,.048,.035,.15,0xb9b8ad);
         at(k*w*.50,.57,j*d*.27,.033,.043,d*.28,rust,"soot");
       }
-      at(0,1.17,k*d*.277,w*.77,.44,.036,0x526669,"window");
+      at(0,1.17,k*d*.277,w*.77,.44,.036,0x526669,"vehicleGlass");
       at(0,.51,k*d*.495,w*.75,.105,.065,0x4a5555);
       at(0,.64,k*d*.50,.43,.16,.027,0xc2c2b3);
       if(k<0)for(let n=-2;n<=2;n++)at(n*.12,.74,-d*.51,.08,.045,.02,dark);
@@ -399,6 +399,42 @@ function furnishings(p,b,art,plate,mats){
       at(dx,y,0,.14,.13,d+.14,i%2?brass:ember);
     }
     at(0,2.16,0,w*.8,.08,d+.025,brass);return;
+  }
+  if(id==="ห้องน้ำ"||id==="น้ำรวม"){
+    // Same station footprint, stand, drawer anchors and interaction height.
+    // These are maintenance/search cabinets, not bedroom desks and chairs.
+    const dx=p.dx||0,dz=p.dz||0,side=!!dx;
+    const W=side?d:w,D=side?w:d,angle=Math.atan2(dx,dz);
+    const put=(u,y,v,A,H,B,tint,mat="plain")=>at(dx*v+dz*u,y,dz*v-dx*u,side?B:A,H,side?A:B,tint,mat);
+    put(0,.08,0,W-.12,.16,D-.12,iron);
+    put(0,.49,-.025,W-.07,.74,D-.08,0x768780,"enamel");
+    put(0,.88,0,W,.08,D,0xaebbb1,"enamel");
+    for(const k of [-1,1]){
+      put(k*W*.235,.36,D/2-.027,W*.44,.37,.035,0x66766e,"enamel");
+      put(k*W*.105,.39,D/2-.008,.035,.15,.018,iron);
+      for(let i=0;i<3;i++)put(k*W*.235,.23+i*.045,D/2-.002,W*.28,.019,.012,dark);
+    }
+    if(id==="น้ำรวม"){
+      // The fire-water task has a visible pipe/manifold and actual valve
+      // wheel at its existing work surface; don't expose minigame answers.
+      for(const k of [-1,1]){
+        put(k*W*.36,1.20,-D*.29,.076,.58,.076,iron);
+        put(k*W*.36,1.10,-D*.25,.13,.09,.13,brass);
+      }
+      put(0,1.44,-D*.29,W*.74,.074,.074,iron);
+      put(0,1.30,-.035,.13,.13,.14,iron);
+      const ox=x+dx*.08,oz=z+dz*.08;
+      art.part(new T.TorusGeometry(.143,.024,6,18),ox,1.30,oz,"plain",rust,angle);
+      put(0,1.30,.08,.27,.025,.025,rust);put(0,1.30,.08,.025,.27,.025,rust);
+      plate("วาล์วน้ำ",x-dx*D*.29,1.56,z-dz*D*.29,Math.min(.58,W*.44),angle);
+    }else{
+      for(let i=0;i<3;i++){
+        put((i-1)*W*.22,1.04,-D*.22,.11,.24,.11,i%2?0x9eb5a8:0xbfbca4,"enamel");
+        put((i-1)*W*.22,1.18,-D*.22,.08,.055,.08,iron);
+      }
+      put(0,.96,D*.13,W*.40,.065,.22,0x626e66,"enamel");
+    }
+    return;
   }
   legs(.84,iron);
   at(0,.85,0,w,.13,d,wood,"wood");
@@ -534,7 +570,7 @@ function drawerBatch(detail,b,materials,floor){
   }
   for(let i=0;i<rows.length;i++){
     const r=rows[i];
-    faces.setColorAt(i,color.setHex(r.parent.kind==="panel"?0x71847d:0x977855).convertLinearToSRGB());
+    faces.setColorAt(i,color.setHex(r.parent.kind==="panel"||["ห้องน้ำ","น้ำรวม"].includes(r.parent.id)?0x71847d:0x977855).convertLinearToSRGB());
     handles.setColorAt(i,color.setHex(brass).convertLinearToSRGB());
   }
   return (game,hunting,shot)=>{
@@ -655,6 +691,18 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     interactiveDetails(floor,b,art,detail,build,updates);
     parts.push({floor,detail});
     deck(shell.box,floor);wallSet(floor,shell);
+    if(floor===3){
+      // Broken 304/305 shared wall: frame the authored 1.3m opening with
+      // exposed masonry entirely outside its standing/walking clearance.
+      const bx=-13.95,bz=4;
+      shell.box(bx,2.90,bz,1.30,1.26,.16,"soot",0x9b8277);
+      for(const side of [-1,1])for(let i=0;i<7;i++){
+        const x=bx+side*(.65+.045+(i%3)*.023);
+        shell.box(x,.18+i*.33,bz,.085,.18,.19,"plain",i%2?0x6b4d40:0x847565);
+      }
+      for(let i=0;i<9;i++)shell.box(bx-.58+i*.145,2.34+.024*Math.sin(i*2.3),bz,.12,.13,.19,"plain",i%2?0x6b4d40:0x847565);
+      plate("ช่องผนังพัง",bx,2.71,bz-.10,.95,pi);
+    }
     for(const p of plans[floor].props)furnishings(p,b,art,plate,materials);
     bedroomLights.push(bedroomLightBatch(detail,materials,floor));
     drawerUpdates.push(drawerBatch(detail,b,materials,floor));
@@ -665,6 +713,18 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     }
     for(const r of plans[floor].rooms){
       roomDetails(r,b,art,plate,materials);
+      if(r.bathroom){
+        const {x:bx,z:bz,w:bw,d:bd,opening}=r.bathroom;
+        const op=opening??{x:bx+Math.sign(bx)*.44,z:bz+bd/2,w:1.32};
+        // Finish the physical opening without narrowing the traversable gap.
+        b.box(bx,.008,bz,bw-.045,.014,bd-.045,"ceramic",0xa3b5ad);
+        b.box(op.x,2.91,op.z,op.w+.035,1.24,.16,"wall",0xc2c3af);
+        for(const side of [-1,1]){
+          b.box(op.x+side*(op.w/2+.037),1.14,op.z,.065,2.28,.18,"enamel",0x707a72);
+        }
+        b.box(op.x,2.27,op.z,op.w+.14,.065,.18,"enamel",0x707a72);
+        b.box(op.x,.009,op.z,op.w,.014,.16,"ceramic",0x879b93);
+      }
       let {x,z,name,id}=r,angle=0;
       if(typeof id==="number"){
         const dor=plans[floor].doors.find(door=>door.number===id);
@@ -676,6 +736,20 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
         // Switch location matches the interior approach used by roomLightAction.
         b.box(x+side*.11,1.30,z+.96,.055,.15,.12,"enamel",bone);
         b.box(x+side*.145,1.30,z+.96,.025,.067,.045,"plain",iron);
+      }else if(r.portal){
+        // A real authored doorway connects the service room to its
+        // corridor. A lintel spans overhead; jambs sit OUTSIDE the clear
+        // physical width so the frame never narrows navigation clearance.
+        const q=r.portal,alongX=q.axis==="x",side=Math.sign(alongX?q.z:q.x);
+        const put=(u,y,v,w,h,d,mat,tint)=>alongX?b.box(q.x+u,y,q.z+v,w,h,d,mat,tint):
+          b.box(q.x+v,y,q.z+u,d,h,w,mat,tint);
+        put(0,2.91,0,q.width+.035,1.24,.16,"wall",floor===3?0x796464:0xcecebb);
+        for(const k of [-1,1])put(k*(q.width/2+.037),1.14,0,.065,2.28,.18,"enamel",0x707a72);
+        put(0,2.27,0,q.width+.14,.065,.18,"enamel",0x707a72);
+        plate(name,alongX?q.x:q.x-side*.106,2.65,alongX?q.z-side*.106:q.z,
+          Math.min(q.width*.9,1.9),alongX?(side>0?pi:0):-side*pi/2);
+        // Rooftop service housings already had a ceiling cap.
+        if(floor===4)b.box(x,3.54,12,9.3,.18,8.2,"plaster");
       }else if(Math.abs(z)===13.5&&name!=="ล็อบบี้"){
         angle=z>0?pi:0;z=Math.sign(z)*10.87;
         b.box(x,2.98,z,.01+2,1.1,.21,"wall");

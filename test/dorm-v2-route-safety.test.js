@@ -47,12 +47,19 @@ function routeMetres(g,a,b){
   return path.slice(1).reduce((sum,q,i)=>sum+gap(q,path[i]),0);
 }
 
-test("all existing shortcuts are real traversable openings usable by both teams, not teleport links",()=>{
-  const cases=[];
-  for(const s of [-1,1])for(const z of [-3,3]){
-    const a=P(s*13,z-.5),b=P(s*13,z+.5);
-    cases.push({name:"service "+s+"/"+z,a,b,via:[P(s*9.5,z-3),P(s*9.5,z+3)]});
+test("ordinary service rooms have complete partitions; each remains accessible through its corridor",()=>{
+  const g=fixture();
+  for(const side of [-1,1])for(const z of [-3,3]){
+    const a=P(side*13,z-.5),b=P(side*13,z+.5);
+    assert.equal(dormClear(g,side*13,z,1),false);
+    assert.equal(dormSight(g,a,b),false);
+    assert.ok(routeMetres(g,a,b)>10,"detour through corridor");
+    for(let x=10.4;x<=16.6;x+=.2)assert.equal(dormClear(g,side*x,z,1),false,"no inter-room bypass");
   }
+});
+
+test("sole deliberate 304–305 shortcut is a real traversable opening usable by both teams",()=>{
+  const cases=[];
   const aDoor=doors.find(d=>d.number===304),bDoor=doors.find(d=>d.number===305);
   cases.push({name:"304–305",a:P(-14,3.5,3),b:P(-14,4.5,3),via:[
     P(aDoor.x-aDoor.side*.52,aDoor.z,3),P(bDoor.x-bDoor.side*.52,bDoor.z,3)
