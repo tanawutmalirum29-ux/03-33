@@ -1,4 +1,4 @@
-import {B,F1,closedDoors} from "./hospital-plan.js";
+import {B,F1,F2,closedDoors} from "./hospital-plan.js";
 import { clear, north, south, hospitalPassable } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
 import { height, onStair } from "./stairs.js";
@@ -36,10 +36,10 @@ export function spectatorClear(game, at, floor) {
     clear(at.x,at.z,floor,game.stage!=="search",cctvUnlocked(game),game);
 }
 // A diagonal can graze a cubicle corner between two 5 cm samples.
-// On B1 and F1, test the complete expanded segment and bisect only
+// On B1, F1 and F2, test the complete expanded segment and bisect only
 // when needed. Keep the usual camera distances and fallback behaviour.
 export function hospitalBoom(game,floor,eye,desired,length){
-  if(!game.hospital||(floor!==B&&floor!==F1))return null;
+  if(!game.hospital||(floor!==B&&floor!==F1&&floor!==F2))return null;
   const from={...eye,floor},obstacles=closedDoors(game,floor);
   const steps=Math.floor(length/.05);
   let near=0,far=steps,position=eye;
@@ -61,8 +61,8 @@ export function orbitCamera(game, target, yaw, pitch, zoom=RADIUS) {
   zoom=clamp(Number.isFinite(zoom)?zoom:RADIUS,1.45,3.3);
   function sweep(angle) {
     const vx=Math.sin(angle)*Math.cos(pitch), vz=Math.cos(angle)*Math.cos(pitch), vy=-Math.sin(pitch);
-    if(target.floor===F1&&game.hospital){
-      const reach=hospitalBoom(game,F1,aim,{x:vx*zoom,y:vy*zoom,z:vz*zoom},zoom);
+    if((target.floor===F1||target.floor===F2)&&game.hospital){
+      const reach=hospitalBoom(game,target.floor,aim,{x:vx*zoom,y:vy*zoom,z:vz*zoom},zoom);
       return {...reach,aim,yaw:angle};
     }
     let position={...aim}, distance=0;

@@ -1,4 +1,4 @@
-import { closedDoors,grounds,F1,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
+import { closedDoors,grounds,F1,F2,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
@@ -36,14 +36,22 @@ function grid(floor){
   return grids.get(floor);
 }
 const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// The automatic first tread extends 54 cm beyond each F2 stair wall.
+// A diagonal shortcut across it can board the opposite flight. Integer
+// grid edges already miss the treads. Exclude them from smoothing too.
+// blockedByDevice expands each side by the actor's 0.23 m radius.
+const treads=hospitalPlans[F2].ports.filter(q=>q.kind==="stairs").map(q=>
+  ({x:q.x,z:q.core.z-q.dir*.27,w:2-.46,d:.54-.46}));
 export function hospitalWaypoint(p,target,game){
   // Ordinary room leaves may be opened by either role, so plan through
   // them, but still steer to and operate the leaf before crossing. Other
   // closed devices remain real path obstacles.
   const devices=closedDoors(game,p.floor).filter(d=>d.kind!=="room");
-  if(hospitalPassable(p,target,devices))return target;
+  const avoidSteps=p.floor===F2&&!blockedByDevice(p,p,treads);
+  const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
+  if(legClear(target))return target;
   const cached=routes.get(p);
-  if(cached?.floor===p.floor&&range(cached,target)<.45&&range(p,cached.next)>.15&&hospitalPassable(p,cached.next,devices))return cached.next;
+  if(cached?.floor===p.floor&&range(cached,target)<.45&&range(p,cached.next)>.15&&legClear(cached.next))return cached.next;
   const nodes=grid(p.floor);
   const nearest=a=>{
     let best=2.1,found;
@@ -61,7 +69,7 @@ export function hospitalWaypoint(p,target,game){
   }
   if(!prev.has(end))return null;
   let next=end;
-  while(next&&!hospitalPassable(p,next,devices))next=prev.get(next);
+  while(next&&!legClear(next))next=prev.get(next);
   if(next)routes.set(p,{x:target.x,z:target.z,floor:p.floor,next});
   return next;
 }
@@ -80,7 +88,16 @@ export function hospitalDoorApproach(game,p,d){
       if(hospitalDoorAction(game,{...p,...q},d.id)?.kind==="door")candidates.push(q);
     }
   }
-  return candidates.sort((a,b)=>range(p,a)-range(p,b))[0]||null;
+  candidates.sort((a,b)=>range(p,a)-range(p,b));
+  if(p.floor===F2&&p.job&&game.hospital.closed[d.id]){
+    // Across the narrow staff gallery the opposite leaf can own Use.
+    // A legal request by ID is insufficient: bots send ordinary input.
+    return candidates.find(q=>{
+      const a=actionAt(game,{...p,...q,yaw:yawTo(q,d),pitch:0});
+      return a?.kind==="door"&&a.point.door===d.id;
+    })??null;
+  }
+  return candidates[0]??null;
 }
 function leg(game,p,goal){
   if(p.floor===goal.floor)return {at:goal};

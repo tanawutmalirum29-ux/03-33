@@ -1,5 +1,5 @@
 import { questCompletionNotices } from "./quest-completion.js";
-import { outlines,grounds,cores,F1,pad,hospitalPlans,levelName,levelCode,ROOF } from "./hospital-plan.js";
+import { outlines,grounds,cores,F1,F2,pad,hospitalPlans,levelName,levelCode,ROOF } from "./hospital-plan.js";
 import { hospitalScenario,caseChapter,caseTotal,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
 import { hospitalRouteStatus } from "./hospital-guide.js";
@@ -45,7 +45,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(h);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[floor===F2?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -62,8 +62,14 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     const label=(x,z,text,color="#e3efe8",size=10)=>svg("text",{x:X(x),y:Y(z)+3,style:"fill:"+color+";font-size:"+size+"px"},text);
     for(const w of plan.walls)if(!w.edge)svg("rect",{x:X(w.x-w.w/2),y:Y(w.z-w.d/2),width:Math.max(1.25,w.w*scale),height:Math.max(1.25,w.d*scale),fill:"#8caaa7"});
     for(const b of plan.props)svg("rect",{x:X(b.x-b.w/2),y:Y(b.z-b.d/2),width:b.w*scale,height:b.d*scale,fill:"#101d1c"});
+    if(floor===F2)for(const d of plan.doors)if(h.closed[d.id])
+      svg("rect",{x:X(d.x-d.w/2),y:Y(d.z-d.d/2),width:Math.max(1.3,d.w*scale),height:Math.max(1.3,d.d*scale),fill:"#de8563"});
     for(const r of plan.rooms){
       const isGoal=tasks.some(q=>q.id===r.id&&q.floor===floor);
+      if(floor===F2&&!zoom&&r.name.startsWith("วอร์ด")){
+        label(r.x,r.z,r.name.slice(-3),isGoal?"#ffda88":"#e3efe8",9.5);
+        continue;
+      }
       if(zoom||isGoal||r.id<5||r.style==="lobby"||r.name==="CCTV")
         label(r.x,r.z,zoom?r.name:r.name.replace("โถงประชาสัมพันธ์","โถง").replace("เครื่องกำเนิดไฟ","เครื่องไฟ").replace("เครื่องสำรอง","สำรอง").replace("ห้อง",""),isGoal?"#ffda88":"#e3efe8",zoom?12:9.8);
     }
@@ -72,7 +78,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     for(const q of plan.ports){
       if(q.kind==="vent"){
         if(ghost||q.dir<0)continue;
-        svg("line",{x1:X(q.x),y1:Y(q.z),x2:X(q.end.x-.6),y2:Y(q.end.z),stroke:"#7effe5","stroke-width":2,"stroke-dasharray":"3 2"});
+        svg("line",{x1:X(q.x),y1:Y(q.z),x2:X(q.mate?.x??q.end.x-.6),y2:Y(q.end.z),stroke:"#7effe5","stroke-width":2,"stroke-dasharray":"3 2"});
       }else if(q.kind!=="stairs"||zoom)label(q.x,q.z,q.kind==="ramp"?"P":q.kind==="lift"?"L":q.to>floor?"▲":"▼","#83eff5",10);
     }
     for(const d of game.drops)if(!ghost&&d.floor===floor)svg("circle",{cx:X(d.x),cy:Y(d.z),r:3.3,fill:"#55dcff"});

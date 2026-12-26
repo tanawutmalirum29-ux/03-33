@@ -838,6 +838,13 @@ export function utility(game,p,q){
 }
 export function hospitalAction(game,p){
   const travel=hospitalTravel(game,p);
+  if(travel?.kind==="vent"&&p.floor===F2){
+    // The duct and bed foot share an approach in four bays. At the foot
+    // itself prefer the nearer, host-approved hide. Retain all visibility,
+    // occupancy and hunter restrictions, and the full duct trigger.
+    const shelter=hospitalUtility(game,p);
+    if(shelter?.kind==="hide"&&distance(p,shelter.point)<Math.min(.3,distance(p,travel.port)))return shelter;
+  }
   if(travel)return travel;
   const h=game.hospital;
   const door=hospitalDoorAction(game,p);

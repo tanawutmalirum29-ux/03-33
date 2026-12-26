@@ -70,7 +70,8 @@ test("every toilet has a real WC without overwriting a host-authorized shelter",
   }
   assert.equal(count,8);
   const side=fixtures(hospitalPlans[F2],hospitalPlans[F2].rooms.find(r=>r.code==="F2-059"));
-  assert.ok(side.some(p=>p.role==="sink-wc"&&p.kind==="station"));
+  assert.ok(side.some(p=>p.model==="basin"&&p.kind==="station"));
+  assert.ok(side.some(p=>p.model==="porcelain"&&p.role==="wc"&&!p.shelter));
 });
 
 test("all real cabinet/bed shelters retain their physical model, including procedure beds",()=>{

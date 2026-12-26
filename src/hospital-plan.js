@@ -1,3 +1,4 @@
+import {inpatientEquipment,newService,serviceOffset} from "./hospital-inpatients.js";
 import {outpatientLayout} from "./hospital-outpatients.js";
 import {basementEquipment,parkingZone} from "./hospital-basement.js";
 // One metre per unit. The renderer, navigation, journal and host use the
@@ -82,6 +83,7 @@ function plan(floor){
   // service passage. Internal openings make loops between adjacent wards.
   function room(name,x,z,w,d,dir,id,style="store",rear=false,side=0){
     const front=z-dir*d/2,back=z+dir*d/2;
+    const rearX=rear&&floor===F2?x+serviceOffset({name,w}):x;
     const width=name==="ฉุกเฉิน"?2.4:style==="bed"?1.55:1.52;
     const entry=point(x,front-dir*.74);
     const r={name,x,z,w,d,dir,floor,style,front,entry,links:[entry],hides:[],
@@ -98,10 +100,15 @@ function plan(floor){
         wall(x+s*(width/2+.31),front,.62,.17);
         wall(x+s*(w+width+1.24)/4,front,(w-width)/2-.62,.17,{window:true,guard:true});
       }else wall(x+s*(w+width)/4,front,(w-width)/2,.17);
-      if(rear)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
+      if(rear&&floor!==F2)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
+      else if(rear){
+        const jamb=rearX+s*.875;
+        wall((sx+jamb)/2,back,Math.abs(sx-jamb),.17);
+      }
     }
-    if(rear)r.links.push(point(x,back+dir*.74));else wall(x,back,w,.17);
+    if(rear)r.links.push(point(rearX,back+dir*.74));else wall(x,back,w,.17);
     if(floor===B)basementEquipment(r,prop,spot);
+    else if(floor===F2)inpatientEquipment(r,prop,spot);
     else{
       const table=prop("station",x,back-dir*.78,2,.8,dir);Object.assign(table,{style,roomName:name});
       const equipment=style==="bed"||style==="surgery"?"bed":style==="scan"?"scanner":style==="power"?"unit":style==="wait"?"bench":"shelf";
@@ -222,7 +229,7 @@ function plan(floor){
       }
       room("ห้องพยาบาล",0,6,8,6,1,7,"nurse",true);
       room("จุดพยาบาล 2",0,-6,8,6,-1,null,"nurse",true);
-      for(const k of sides)for(const s of sides)room((s>0?"พักแพทย์ ":"พักพยาบาล ")+(k<0?1:2),k*9,s*6,7,6,s,null,"wait",true);
+      for(const k of sides)for(const s of sides)room((s>0?"พักแพทย์ ":"พักพยาบาล ")+(k<0?1:2),k*9,s*6,k>0?5.3:7,6,s,null,"wait",true);
     }
     for(const s of sides){
       const push=spot("push",s*27,0);
@@ -236,12 +243,22 @@ function plan(floor){
       const row=[];
       for(let i=0;i<5;i++){
         const name=upper?extras[n]:n<12?"ตรวจ "+(n+1):n<15?"ทำแผล "+(n-11):"เก็บของ "+(n-14);
-        row.push(room(name,wing*(16.5+i*6.4),dir*5.4,6.4,5.6,dir,null,n<15?"bed":"store",i===4,i===2?wing:i===3?-wing:0));
+        // Only the family suite retains a connecting door upstairs.
+        // Convert the other three pairs into separate corridor exits.
+        const pair=!upper||n<4,side=pair?(i===2?wing:i===3?-wing:0):0;
+        const rear=i===4||upper&&(i===2&&!pair||newService.has(name));
+        row.push(room(name,wing*(16.5+i*6.4),dir*5.4,6.4,5.6,dir,null,n<15?"bed":"store",rear,side));
         n++;
       }
+      // The abandoned return duct now joins two observation bays.
+      // No ventilation or door crosses the isolation boundary.
+      const pairStart=upper&&dir>0&&wing<0?1:0;
       for(const s of sides){
-        const from=row[s===wing?0:1],dest=row[s===wing?1:0];
-        ports.push({kind:"vent",x:from.x+s*2.58,z:from.z-1.87*dir,dir:s,name:dest.name,end:point(dest.x-s*1.23,from.z-1.87*dir)});
+        const from=row[pairStart+(s===wing?0:1)],dest=row[pairStart+(s===wing?1:0)];
+        const z=from.z-1.87*dir;
+        const vent={kind:"vent",x:from.x+s*2.58,z,dir:s,name:dest.name,end:point(dest.x-s*1.23,z)};
+        if(upper)vent.mate=point(dest.x-s*2.58,z);
+        ports.push(vent);
       }
     }
   }else{
@@ -271,7 +288,7 @@ function plan(floor){
   // another floor must never toggle this room's light. Doors are authored
   // from actual openings, not duplicate arbitrary positions. A shared side
   // entrance has just one physical leaf and one authoritative state key.
-  const doorAt=new Map();
+  const doorAt=new Map(),extraLeaves=[];
   const staticClear=(x,z)=>insideHospital({x,z,floor})&&![...walls,...props].some(b=>{
     const dx=x-b.x,dz=z-b.z;
     return b.cos!=null?Math.abs(dx*b.cos+dz*b.sin)<b.w/2+.23&&Math.abs(dz*b.cos-dx*b.sin)<.38:
@@ -282,7 +299,11 @@ function plan(floor){
     let leaf=doorAt.get(k);
     if(!leaf){
       leaf={...point(x,z),w,d,id:r.code+"-door-"+n,kind:"room",roomCode:r.code,dir:r.dir};
-      doorAt.set(k,leaf);doors.push(leaf);spot("door",x,z,{door:leaf.id,roomCode:r.code});
+      doorAt.set(k,leaf);doors.push(leaf);
+      // Append new prompts after the original numeric spot IDs (network,
+      // saves, switches and supply stock). Relocated leaves keep their key.
+      if(floor===F2&&n>0&&newService.has(r.name))extraLeaves.push(leaf);
+      else spot("door",x,z,{door:leaf.id,roomCode:r.code});
     }
     return leaf.id;
   }
@@ -295,7 +316,7 @@ function plan(floor){
         if(n===0)continue;
         if(Math.abs(q.x-r.x)>r.w/2-.03&&Math.abs(q.z-r.z)<.04)
           r.doors.push(addRoomDoor(r,n,q.x,q.z,.17,1.8));
-        else r.doors.push(addRoomDoor(r,n,r.x,r.z+r.dir*r.d/2,1.75,.17));
+        else r.doors.push(addRoomDoor(r,n,q.x,r.z+r.dir*r.d/2,1.75,.17));
       }
     }
     // Use a walkable approach next to the front frame. If that point is
@@ -319,6 +340,7 @@ function plan(floor){
     if(r.style==="pharmacy"||r.style==="nurse")spot("heal",r.x+1.72,r.front+r.dir*.62);
     if(id%4===2)spot("supply",r.x,r.z+r.dir*.45);
   }
+  for(const q of extraLeaves)spot("door",q.x,q.z,{door:q.id,roomCode:q.roomCode});
   // The interaction point stays in free space next to a real shelter.
   // The actor and first-person lens move into the actual shelter centre.
   // Scanner/solid equipment cannot masquerade as a cupboard.
@@ -328,7 +350,7 @@ function plan(floor){
     if(q.name==="หลังม่าน"){
       kind="curtain";place={x:q.x,z:q.z,w:.24,d:.24};
     }else{
-      const kinds=q.name==="ใต้เตียง"?["bed"]:q.name==="ใต้รถ"?["car","ambulance"]:q.name==="ใต้เคาน์เตอร์"?["bench"]:["shelf"];
+      const kinds=q.name==="ใต้เตียง"?["bed"]:q.name==="ใต้รถ"?["car","ambulance"]:q.name==="ใต้เคาน์เตอร์"||q.name==="ใต้เตียงพักเวร"?["bench"]:["shelf"];
       place=props.filter(p=>kinds.includes(p.kind)&&(!room||Math.abs(p.x-room.x)<room.w/2&&Math.abs(p.z-room.z)<room.d/2)&&Math.hypot(p.x-q.x,p.z-q.z)<4)
         .sort((a,b)=>{
           // A wide room may put two cupboards against the same wall.

@@ -1,3 +1,5 @@
+import {inpatientModel} from "./hospital-inpatient-models.js";
+import {finishInpatient,finishInpatientRoutes,zoneColors} from "./hospital-inpatient-finish.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import {clinicGraphic,finishClinic,finishOutpatientRoutes,outpatientSign} from "./hospital-opd-finish.js";
 import {outpatientModel} from "./hospital-opd-models.js";
@@ -86,6 +88,7 @@ export function furnishingContext(p,plan){
   return {...p,dept:dep,wallSide,role,shelter:shelter?.id};
 }
 export function furnishings(b,floor,p){
+  if(p.model&&floor===F2)return inpatientModel(b,p);
   if(p.model)return floor===F1?outpatientModel(b,p):basementModel(b,p);
   const {kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1,role="default",shelter,route}=p;
 
@@ -615,7 +618,7 @@ function fixtures(group,plan,floor,build){
   for(const source of plan.props){
     if(["stairwell","lift","ramp"].includes(source.kind))continue;
     const p=["scanner","station","shelf","unit","bed","bench","cart"].includes(source.kind)?furnishingContext(source,plan):source;
-    const key=[p.kind,p.model,p.w,p.d,p.dir,p.variant,p.route,p.dept,p.role,p.model||p.kind==="shelf"||p.kind==="unit"?p.wallSide:0,p.model==="partition"||p.model==="stallDoor"?p.roomName:"",!!p.shelter].join("/");
+    const key=[p.kind,p.model,p.w,p.d,p.dir,p.variant,p.bell,p.route,p.dept,p.role,p.model||p.kind==="shelf"||p.kind==="unit"?p.wallSide:0,p.model==="partition"||p.model==="stallDoor"?p.roomName:"",!!p.shelter].join("/");
     const zone=[Math.floor(p.x/20),Math.floor(p.z/20)].join("/");
     if(!cells.has(zone))cells.set(zone,{x:Math.floor(p.x/20)*20+10,z:Math.floor(p.z/20)*20+10,items:new Map(),used:0});
     const items=cells.get(zone).items;if(!items.has(key))items.set(key,[]);
@@ -732,7 +735,7 @@ function slab(outline,holes,ceilingFace){
 export function hospitalLevel(floor,build,sign,glow){
   const group=new T.Group(),b=build(group),{box,part,wire}=b,plan=hospitalPlans[floor];
   group.position.y=elevation(floor);
-  const roof=floor===ROOF,parking=floor===B,opd=floor===F1,h=ceiling(floor);
+  const ward=floor===F2,roof=floor===ROOF,parking=floor===B,opd=floor===F1,h=ceiling(floor);
   const accent=[0xe7a948,0x79d1be,0x99badd,0xef8051][floor-B];
   // One texture/material atlas per hospital floor. All 134 unique room
   // and route labels used to be separate materials and individual draws.
@@ -750,8 +753,8 @@ export function hospitalLevel(floor,build,sign,glow){
       if(!cells.has(key))cells.set(key,cells.size);
       q.cell=cells.get(key);
     }
-    const cols=opd?10:parking?12:8,rows=Math.ceil(cells.size/cols);
-    const tileW=opd?204:parking?168:256,tileH=opd?Math.min(86,Math.floor(2048/rows)):parking?64:96;
+    const cols=opd||ward?10:parking?12:8,rows=Math.ceil(cells.size/cols);
+    const tileW=opd||ward?204:parking?168:256,tileH=opd||ward?Math.min(86,Math.floor(2048/rows)):parking?64:96;
     const canvas=document.createElement("canvas");canvas.width=cols*tileW;canvas.height=rows*tileH;
     const c=canvas.getContext("2d");
     const painted=new Set();
@@ -762,7 +765,7 @@ export function hospitalLevel(floor,build,sign,glow){
       c.strokeStyle=q.ink;c.lineWidth=2;c.strokeRect(6,6,tileW-12,tileH-12);
       c.fillStyle=q.ink;
       if(opd&&clinicGraphic(c,q.text,tileW,tileH,plan)){c.restore();continue;}
-      if(parking||opd){
+      if(parking||opd||ward){
         // Compensate for tall, narrow pillar numbers and long signboards.
         const aspect=q.w/q.h;
         c.scale(tileW/(aspect*96),tileH/96);
@@ -834,6 +837,8 @@ export function hospitalLevel(floor,build,sign,glow){
   // consume the public work pose, never choice/nonce or secret outcomes.
   // Either the randomized fuse search or the gate-card search can be
   // assigned to any B1 equipment store. Fit both to the same worktop.
+  if(ward)for(const r of plan.rooms.filter(r=>r.zone==="clean"))
+    recordWork({floor,id:r.id,questType:"pickup"});
   if(opd)for(const id of [3,14])recordWork({floor,id,questType:"pickup"});
   if(parking)for(const r of plan.rooms.slice(9,13)){
     for(const questType of ["pickup","safe"])recordWork({floor,id:r.id,questType});
@@ -982,15 +987,16 @@ export function hospitalLevel(floor,build,sign,glow){
     workHardware(r,authoredWork.get(r.id));
     if(parking)finishDepartment(b,r,plan,plate);
     if(opd)finishClinic(b,r,plate);
+    if(ward)finishInpatient(b,r,plan,plate);
     if(roof)box(x,h,z,r.w+.23,.16,r.d+.24,"plaster");
     // Every room has a switchable ceiling fixture. The shader uses a
     // bounded room mask; no point lights or shadow maps per room.
-    const lampTint=r.id%3?0x97b9ac:0xc29e69;
+    const lampTint=ward?zoneColors[r.zone].light:r.id%3?0x97b9ac:0xc29e69;
     if(!roomLampModels.has(lampTint)){
       const model=new T.Group(),lb=build(model);lb.box(0,h-.287,0,1.76,.026,.25,"neon",lampTint);lb.finish();roomLampModels.set(lampTint,model);
     }
     const lit=roomLampModels.get(lampTint).clone();lit.position.set(x,0,z);
-    if(parking||opd)for(const k of sides)box(x+k*.73,h-.075,z,.046,.145,.12,"plain",steel);
+    if(parking||opd||ward)for(const k of sides)box(x+k*.73,h-.075,z,.046,.145,.12,"plain",steel);
     box(x,h-.19,z,1.84,.14,.32,"plain",dark);
     box(x,h-.27,z,1.76,.029,.25,"plain",0x485b59);
     group.add(lit);roomLights.push({r,lit});
@@ -1002,13 +1008,13 @@ export function hospitalLevel(floor,build,sign,glow){
       for(const s of sides)box(x+s*width/2,1.18,front,.089,2.36,.24,"plain",teal);
     box(x,(h+2.34)/2,front,width+.04,h-2.34,.2,"wall");
     box(x,2.76,front,2.47,.7,.24,"plain",dark);
-    plate(opd?outpatientSign(r):r.code+" · "+(parking&&r.id===3?"เตรียมรถกู้ชีพ":name),x,2.76,front-dir*.13,2.42,.67,dir>0?PI:0);
+    plate(opd?outpatientSign(r):r.code+" · "+(parking&&r.id===3?"เตรียมรถกู้ชีพ":name),x,2.76,front-dir*.13,2.42,.67,dir>0?PI:0,ward?zoneColors[r.zone].sign:undefined);
     box(x,2.39,front-dir*.14,2.37,.036,.06,"plain",accent);
-    if(!parking&&!opd)for(let i=0;i<5;i++)box(x+Math.sin(i*1.71)*1.35,.008+i*.001,z+Math.cos(i*3.1)*1.19,.29,.006,.38,"plain",i%2?ivory:0x7f7962,i*1.26);
-    if(!parking&&!opd&&r.id%4===1)wire([[x-1,h,z],[x-.5,h-1.05,z-.55],[x+.44,h-1.43,z],[x+1.1,h+.1,z+.11]],.024,dark);
+    if(!parking&&!opd&&!ward)for(let i=0;i<5;i++)box(x+Math.sin(i*1.71)*1.35,.008+i*.001,z+Math.cos(i*3.1)*1.19,.29,.006,.38,"plain",i%2?ivory:0x7f7962,i*1.26);
+    if(!parking&&!opd&&!ward&&r.id%4===1)wire([[x-1,h,z],[x-.5,h-1.05,z-.55],[x+.44,h-1.43,z],[x+1.1,h+.1,z+.11]],.024,dark);
     const dep=department(r);
     const zone=({surgery:0x6f9d97,icu:0x7ca3a4,isolation:0xb5a271,lab:0x798f93,pharmacy:0x9d9c69,toilet:0x7d8f8d,morgue:0x787b80,security:0x836d58})[dep];
-    if(zone!=null&&!parking&&!opd){
+    if(zone!=null&&!parking&&!opd&&!ward){
       // A department's painted threshold, clean-room flooring and broad
       // washable wall liner. These are surface trims, not furniture.
       const sterile=["surgery","icu","isolation","lab","toilet","morgue"].includes(dep);
@@ -1023,7 +1029,7 @@ export function hospitalLevel(floor,build,sign,glow){
       }
     }
     if(r.style==="surgery"){
-      const x0=parking?plan.props.find(p=>p.model==="autopsy").x:x-r.w/2+1.24;
+      const x0=ward?plan.props.find(p=>p.roomName===name&&p.model==="theatre").x:parking?plan.props.find(p=>p.model==="autopsy").x:x-r.w/2+1.24;
       box(x0,(h+2.7)/2,z,.055,h-2.7,.055,"plain",steel);
       part(new T.CylinderGeometry(.42,.56,.22,12),x0,2.68,z,"plain",ivory);
       for(let i=0;i<6;i++)box(x0+.28*Math.cos(i*PI/3),2.55,z+.28*Math.sin(i*PI/3),.14,.05,.14,"neon",ivory);
@@ -1047,7 +1053,9 @@ export function hospitalLevel(floor,build,sign,glow){
       p.finish();roomLeafModels.set(key,model);
     }
     const leaf=roomLeafModels.get(key).clone();group.add(leaf);leaf.position.set(q.x,0,q.z);leaf.rotation.y=A;
-    roomDoors.push({q,leaf,W,A,slide:W+.04});
+    // Retract into the longer partition on offset service doors.
+    const slideSign=ward&&horizontal&&q.x>plan.rooms.find(r=>r.code===q.roomCode).x?-1:1;
+    roomDoors.push({q,leaf,W,A,slideSign,slide:W+.04});
     for(const k of sides){
       const v=k*(W/2+.035);
       box(q.x+Math.cos(A)*v,1.18,q.z-Math.sin(A)*v,.065,2.36,.24,"plain",steel,A);
@@ -1090,14 +1098,20 @@ export function hospitalLevel(floor,build,sign,glow){
       if(roof)box(x,h,z+3.45*dir,5.8,.12,7.4,"plaster");
     }
   }
+  const grilles=[];
   for(const q of plan.ports){
     const {x,z,dir:s,kind}=q;
     if(kind==="vent"){
       box(x+s*.54,.56,z,.08,1.09,1.46,"plain",steel);
       box(x+s*.48,.56,z,.038,.93,1.3,"plain",dark);
-      for(let i=0;i<7;i++)box(x+s*.45,.16+i*.13,z,.06,.038,1.23,"plain",steel);
+      if(q.mate){
+        const grille=new T.Group(),m=build(grille);
+        for(let i=0;i<7;i++)m.box(0,-.13-i*.13,0,.06,.038,1.23,"plain",steel);
+        m.finish();grille.position.set(x+s*.45,1.07,z);group.add(grille);
+        grilles.push({grille,q});
+      }else for(let i=0;i<7;i++)box(x+s*.45,.16+i*.13,z,.06,.038,1.23,"plain",steel);
       box(x+s*.43,1.08,z,.034,.046,.85,"neon",0x5ff5cd);
-      plate("VENT",x+s*.42,1.33,z,.87,.29,-s*PI/2);
+      plate(ward?"ท่อ • "+q.name:"VENT",x+s*.42,1.33,z,ward?1.42:.87,.29,-s*PI/2);
     }else if(kind==="stairs"){
       plate((q.to>floor?"▲ ":"▼ ")+levelCode(q.to),x,2.64,q.core.z-s*.12,1.37,.54,s>0?PI:0);
       box(x,2.63,q.core.z-s*.08,1.45,.6,.03,"plain",dark);
@@ -1113,7 +1127,7 @@ export function hospitalLevel(floor,build,sign,glow){
         doors.push({q,side,leaf});
       }
       box(x,(h+2.52)/2,24,3.6,h-2.52,.2,"plain",dark);
-      plate(q.name+" · "+levelCode(floor),x,2.95,23.88,2.74,.59,PI);
+      plate((ward?"ลิฟต์":"")+q.name+" · "+levelCode(floor),x,2.95,23.88,2.74,.59,PI);
       for(let i=0;i<4;i++){
         const pos=x-.87+i*.58;
         plate(levelCode(B+i),pos,2.41,23.82,.48,.27,PI,"#111515");
@@ -1131,22 +1145,24 @@ export function hospitalLevel(floor,build,sign,glow){
   }
   if(!roof)for(const z of [0,21.6,-22]){
     for(let x=-45;x<=45;x+=5){
-      if(parking||opd){
+      if(parking||opd||ward){
         if(Math.abs(x)>=40&&z!==0)continue;
         box(x,h-.083,z,.185,.147,1.38,"plain",steel);
       }
       box(x,h-.19,z,.48,.17,2.16,"plain",dark);
       for(const s of sides)box(x+s*.11,h-.29,z,.093,.03,2.1,"neon",x%3?0xb4d7c9:0xce573d);
     }
-    if(!parking&&!opd)for(const s of sides)box(0,.011,z+1.63*s,79,.013,.077,"plain",accent);
+    if(!parking&&!opd&&!ward)for(const s of sides)box(0,.011,z+1.63*s,79,.013,.077,"plain",accent);
+    if(ward)continue;
     for(let j=0;j<3;j++)box(0,h-.22-j*.105,z-1.85,88,.087,.087,"plain",j?steel:red);
     for(let i=0;i<36;i++)box(-43+i*2.45,h-.26,z-1.85,.033,.53,.13,"plain",dark);
-    if(!parking&&!opd)for(const s of sides){
+    if(!parking&&!opd&&!ward)for(const s of sides){
       const x=10*s;
       box(x,2.97,z,.12,.62,3.89,"plain",dark);
       for(const k of sides)plate("STAIRS  ·  "+levelCode(floor)+"  ·  LIFT",x+.073*k,2.97,z,3.8,.56,k*PI/2);
     }
   }
+  if(ward)finishInpatientRoutes(b,plate);
   const ripple=[],rampGates=[];
   if(parking){
     finishGarage(b,plan,plate);
@@ -1444,6 +1460,21 @@ export function hospitalLevel(floor,build,sign,glow){
       if(wheels)for(const wheel of wheels)wheel.rotation.z-=(next-at)/.115;
     }
     if(consolePower)consolePower.visible=game.installed>=2&&Math.hypot(viewer.x-41,viewer.z+34)<12;
+    for(const {grille,q} of grilles){
+      grille.visible=Math.hypot(q.x-viewer.x,q.z-viewer.z)<range+7;
+      if(!grille.visible)continue;
+      // Only authorized transit data already visible to this viewer.
+      let open=0;
+      for(const a of Object.values(game.players)){
+        const t=a?.transit;
+        if(t?.kind!=="vent"||t.end.floor!==floor||Math.abs(t.end.z-q.z)>.01)continue;
+        if(Math.abs(t.end.x-q.x)>2.61)continue;
+        const v=1-t.remaining/t.duration;
+        const phase=q.dir===t.dir?v:1-v;
+        open=Math.max(open,Math.min(1,phase*10,(.42-phase)*8));
+      }
+      grille.scale.y=1-open*.91;
+    }
     const frontTarget=state.closed.front?0:1;
     frontSlide=frontSlide==null?frontTarget:frontSlide+(frontTarget-frontSlide)*.26;
     if(Math.abs(frontSlide-frontTarget)<.015)frontSlide=frontTarget;
@@ -1500,7 +1531,7 @@ export function hospitalLevel(floor,build,sign,glow){
       d.slide+=(target-d.slide)*.42;
       if(Math.abs(target-d.slide)<.015)d.slide=target;
       leaf.visible=target===0||d.slide<W;
-      if(leaf.visible)leaf.position.set(q.x+Math.cos(A)*d.slide,0,q.z-Math.sin(A)*d.slide);
+      if(leaf.visible)leaf.position.set(q.x+Math.cos(A)*d.slide*d.slideSign,0,q.z-Math.sin(A)*d.slide);
     }
     for(const {i,mark,x,z} of exitIndicators){
       const prepared=state.routes?.includes(i),at=state.routeReadyAt?.[i];
@@ -1579,7 +1610,10 @@ export function travelShot(build,sign){
     }
     u.lamp.value=1.25;u.power.value=.35;u.blind.value=u.ghostSight.value=0;
     u.exposure.value=1.65*Math.min(1,v*10,(1-v)*10);
-    const z=.7-8.44*v;
+    // Host holds the body at the entry until emergence. The first-person
+    // inset travels the actual distance between the two F2 anchors.
+    const length=p.floor===F2?Math.hypot(a.end.x-p.x,a.end.z-p.z):8.44;
+    const z=.7-length*v;
     camera.position.set(.033*Math.sin(phase),.425+.037*Math.cos(phase*2),z);
     camera.rotation.set(-.24-.084*Math.sin(phase),0,.026*Math.sin(phase),"YXZ");
     hands.forEach((hand,i)=>{

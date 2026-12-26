@@ -62,7 +62,7 @@ test("all 134 unique room footprints fit their own building outline, with no two
 
 test("the authored paired room passages really connect both sides without furniture blocking the opening",()=>{
   const game=newGame([0],{map:"hospital"});
-  let paired=0;
+  const pairs=[];
   for(const floor of [F1,F2]){
     const rooms=hospitalPlans[floor].rooms;
     for(const [i,r] of rooms.entries())for(const other of rooms.slice(i+1)){
@@ -72,10 +72,13 @@ test("the authored paired room passages really connect both sides without furnit
       assert.ok(hospitalPassable(link,other.spawn,closedDoors(game,floor)),other.code);
       assert.ok(hospitalPassable(other.spawn,link,closedDoors(game,floor)),other.code);
       assert.ok(hospitalPassable(link,r.spawn,closedDoors(game,floor)),r.code);
-      paired++;
+      pairs.push([r.code,other.code]);
     }
   }
-  assert.equal(paired,8);
+  assert.deepEqual(pairs,[
+    ["F1-032","F1-033"],["F1-037","F1-038"],["F1-042","F1-043"],["F1-047","F1-048"],
+    ["F2-043","F2-044"]
+  ]);
 });
 
 test("every room entrance, spawn, warp, mission station, utility and port has a complete body-clear walking route",()=>{

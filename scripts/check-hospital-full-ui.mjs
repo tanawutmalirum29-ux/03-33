@@ -1,6 +1,6 @@
 // Actual local game app + Miniflare Worker, no GPU stub. Run after npm run build:
 // node scripts/check-hospital-full-ui.mjs <checkout> <output-dir>
-// optional POLISH_SHOTS=0, POLISH_SIZES, PLAYWRIGHT_MODULE, CHROMIUM_MODULE or CHROMIUM_EXECUTABLE.
+// optional POLISH_FLOOR=12, POLISH_SHOTS=0, POLISH_SIZES, PLAYWRIGHT_MODULE, CHROMIUM_MODULE or CHROMIUM_EXECUTABLE.
 import fs from "node:fs/promises";
 import path from "node:path";
 import {createRequire} from "node:module";
@@ -61,7 +61,7 @@ try{
  for(const s of ["#pause","#torch","#use",".belt", "#skill"])await check(s,{required:false});
  await shot("hud");await tap("#pause");await p.locator("#hospitalLevels").waitFor({state:"visible",timeout:60000});
  for(const s of ['#hospitalLevels button[value="10"]','#hospitalLevels button[value="11"]','#hospitalLevels button[value="12"]','#hospitalLevels button[value="13"]',"#questTasksTab","#questNotesTab","#resume"])await check(s);
- for(const f of [10,11,12,13])await tap('#hospitalLevels button[value="'+f+'"]');await tap("#questNotesTab");await tap("#questTasksTab");
+ for(const f of process.env.POLISH_FLOOR?[Number(process.env.POLISH_FLOOR)]:[10,11,12,13])await tap('#hospitalLevels button[value="'+f+'"]');await tap("#questNotesTab");await tap("#questTasksTab");
  await shot("journal");await tap("#resume");
  console.log(JSON.stringify({w,h,issues,errors,checks:checks.length,offscreenBefore:checks.filter(c=>c.before[0]<0||c.before[1]<0).length,body:[await p.evaluate(()=>document.documentElement.scrollWidth),await p.evaluate(()=>innerWidth)]}));
  }catch(e){console.log(JSON.stringify({w,h,issues,errors,checks:checks.length,exception:e.stack.slice(0,600)}))}
