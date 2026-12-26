@@ -106,6 +106,31 @@ function visibleHunter(game,p){
   return hunters(game).filter(g=>g.active&&!g.delay&&!g.stun&&!g.frozen&&!isCloaked(g)&&distance(p,g)<5.4&&sight(p,g,game))
     .sort((a,b)=>distance(p,a)-distance(p,b))[0]||null;
 }
+// A pickup can be visible through an F1 service door even when the first
+// waypoint to reach it leads out of sight. Alternate acquisition and loss
+// at the same spot otherwise reverses a survivor's heading every tick.
+// Only abandon an optional detour after repeated failed approaches. The
+// item, explicit objectives and the host pickup check remain untouched.
+const detours=new WeakMap();
+function loopingDetour(game,p,drop){
+  let prior=detours.get(p);
+  if(prior&&(range(p,prior.drop)>=4||prior.attempts<3&&range(prior,p)>1)){
+    detours.delete(p);prior=null;
+  }
+  if(!drop){
+    if(prior)prior.tracking=false;
+    return false;
+  }
+  if(range(p,drop)<1.1||hospitalPassable(p,drop,closedDoors(game,F1))){
+    detours.delete(p);return false;
+  }
+  if(!prior||prior.drop.item.id!==drop.item.id){
+    detours.set(p,{x:p.x,z:p.z,drop,attempts:1,tracking:true});
+    return false;
+  }
+  if(!prior.tracking){prior.tracking=true;prior.attempts++;}
+  return prior.attempts>=3;
+}
 function nearbySupply(game,p,goal){
   // Leave a slot for a future fuse instead of exhausting the belt. Only
   // actual visible charged drops are candidates, never synthesized stock.
@@ -240,7 +265,8 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   }
   if(!nearGoal&&!hunter&&!ally&&!isHospitalSupport(goal)){
     const spare=nearbySupply(game,p,goal);
-    if(spare){
+    const loop=p.floor===F1&&p.items.length<CAPACITY-1&&loopingDetour(game,p,spare);
+    if(spare&&!loop){
       if(p.items.length<CAPACITY-1)goal={...spare,kind:"pickup"};
       else{
         const empty=p.items.find(i=>i.type==="light"&&!lightCharge(i));

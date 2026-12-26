@@ -238,3 +238,23 @@ test("every painted OPD path can be walked without passing through furniture or 
     }
   }
 });
+
+test("F1 optional ward behind a service opening cannot strand a bot en route to the pharmacy",async()=>{
+  const {hospitalObjectiveInput}=await import("../src/hospital-bot.js");
+  for(const dt of [.025,.05]){
+    const g=game(),p=g.players[0];
+    place(g,0,point(43.19,9.12));p.items=[];
+    const goal={...plan.rooms[3].station,kind:"fuse"};
+    const ward=g.drops.find(q=>q.floor===F1&&q.item.type==="ward"&&q.x===42.1&&q.z===5.4);
+    assert(ward);
+    assert(!hospitalPassable(p,ward,closedDoors(g,F1)));
+    for(let j=0;j<12/dt&&Math.hypot(p.x-goal.x,p.z-goal.z)>1.1;j++){
+      step(g,{0:hospitalObjectiveInput(g,0,p,goal,dt)},dt);
+      assert(hospitalClear(p.x,p.z,F1,g));
+    }
+    assert(Math.hypot(p.x-goal.x,p.z-goal.z)<1.1);
+    assert(g.drops.includes(ward));
+    Object.assign(p,point(ward.x,ward.z+.3));
+    assert.equal(hospitalObjectiveInput(g,0,p,goal,dt).use,ward.item.id);
+  }
+});
