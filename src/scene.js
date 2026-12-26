@@ -255,7 +255,7 @@ export function createScene(canvas) {
   }
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
-  const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex });
+  const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
   let lastActorFrame;
   let filming = false;
   const dust = new T.BufferGeometry();

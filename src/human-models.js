@@ -149,8 +149,8 @@ function shoe(b,w,job,c){
 
 export function makeHuman(mats,job="runner",color,options={}) {
   job=Object.hasOwn(palette,job)?job:"runner";
-  const p=options.archiveMother&&job==="medic"?{...palette.medic,archiveMother:true,skin:0xdba37b,hair:0x201b20,color:0x6f9290}:palette[job], c=color??p.color, root=new T.Group();root.name=job;
-  const hipY=p.shin+p.thigh+.068, headBase=p.stature-(job==="guard"?.30:.25), chestColor=job==="guard"?0x8fa6bd:job==="blind"?0x4b423b:job==="medic"?(p.archiveMother?0x73928f:0xe4e6df):c;
+  const p=options.archiveMother&&job==="medic"?{...palette.medic,archiveMother:true,skin:0xdba37b,hair:0x201b20,color:0x6f9290}:options.archiveOwner&&job==="guard"?{...palette.guard,archiveOwner:true,skin:0xc28d69,hair:0x352b24,lower:0x37312c,color:0x9b8261}:palette[job], c=color??p.color, root=new T.Group();root.name=job;
+  const hipY=p.shin+p.thigh+.068, headBase=p.stature-(job==="guard"?.30:.25), chestColor=job==="guard"?(p.archiveOwner?0x9b8261:0x8fa6bd):job==="blind"?0x4b423b:job==="medic"?(p.archiveMother?0x73928f:0xe4e6df):c;
   const pelvis=pivot(root,"hips",0,hipY,0), spine=pivot(pelvis,"spine",0,.06,0);
   const bottom=modelPart(pelvis,mats), body=modelPart(spine,mats);
   const hipWidth=p.hips+(job==="guard"?.06:.036), depth=p.chest*.82;
@@ -258,7 +258,16 @@ export function makeHuman(mats,job="runner",color,options={}) {
     garmentPatch(body,torsoRings,.031,.081,ty*.30,ty-.024,scarf,{offset:.014,taper:.77,skew:-.009});
     garmentLine(body,torsoRings,[[.037,ty*.32],[.044,ty*.56],[.030,ty*.75],[.028,ty-.024]],0xad7750,.0027,.018);
   }
-  if(job==="guard"){
+  if(p.archiveOwner){
+    const ty=torsoHeight,trim=0x6d5847;
+    body.profile([[-.017,waist+.012,.105],[.002,waist+.013,.106],[.042,waist+.010,.108]],0x372f28,.01);
+    body.box(0,.014,.120,.053,.036,.012,0x84745e);
+    garmentLine(body,torsoRings,[[0,.044],[0,ty*.38],[0,ty*.69],[0,ty-.023]],trim,.0035,.004);
+    for(const side of SIDES)garmentLine(body,torsoRings,[[side*.056,ty-.013],[side*.099,ty-.059],[side*.071,ty-.114],[side*.031,ty-.065]],trim,.0045,.007);
+    garmentPatch(body,torsoRings,-.155,-.083,ty*.43,ty*.64,0x93765a,{offset:.004});
+    for(const y of [ty*.18,ty*.34,ty*.50,ty*.66])body.part(new T.SphereGeometry(.0045,9,6),0,y,z(0,y)+.004,0xb3a186);
+  }
+  if(job==="guard"&&!p.archiveOwner){
     const ty=torsoHeight,navy=0x243047;
     body.profile([[-.017,waist+.012,.105],[.002,waist+.013,.106],[.042,waist+.010,.108]],0x252528,.01);
     body.box(0,.014,.120,.070,.038,.012,0xb49a64);
@@ -345,7 +354,7 @@ export function makeHuman(mats,job="runner",color,options={}) {
         [.040,armR*.57,armR*.53,0,-s*armR*.35],[.051,.001,.001,0,-s*armR*.46]],chestColor,.022,true);
       if(!longSleeve)ub.profile([[-p.upperArm*.5,armR*1.06,armR*1.1],[-p.upperArm*.42,armR*1.07,armR*1.1]],colorFrom(chestColor,.73));
     }
-    if(job==="guard"){
+    if(job==="guard"&&!p.archiveOwner){
       // Shoulder-tab sits against the contoured sleeve and rotates with
       // it; the narrow metallic strip does not hover over the upper arm.
       ub.box(-s*.024,.041,-.001,.062,.009,.045,0x243047,0,-s*.18);

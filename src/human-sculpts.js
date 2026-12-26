@@ -206,7 +206,7 @@ function hairSculpt(b,p,job,s,zAt){
     b.box(0,.274,.077,.040,.010,.004,0xb32e32);
     b.box(0,.274,.078,.010,.031,.004,0xb32e32);
     }
-  } else {
+  } else if(!p.archiveOwner){
     // Low-crowned cap (blind) or structured peaked service cap (guard).
     const color=thin?0x514939:0x222c43;
     if(thin){

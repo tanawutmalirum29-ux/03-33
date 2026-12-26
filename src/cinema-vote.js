@@ -1,6 +1,6 @@
 // The host is the only authority on film skips. The identity includes both
 // the round and film phase so a delayed vote can't skip a later cinematic.
-export const filmId = (round, result) => round + ":" + (result ? "ending" : "intro");
+export const filmId = (round, result) => round + ":" + (result === "postscript" ? "postscript" : result ? "ending" : "intro");
 
 export function createFilmVotes(id, members) {
   const eligible = new Set(members);

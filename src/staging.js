@@ -1,3 +1,4 @@
+import { makeHuman, poseHuman } from "./human-models.js";
 import { powerLevel } from "./power.js";
 import * as T from "three";
 import { texture } from "./materials.js";
@@ -116,7 +117,7 @@ function handset(build, glow) {
   return { phone, display, halo, showCall };
 }
 
-export function createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends, tex }) {
+export function createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends, tex, materials }) {
   const outside = exterior(build,sign,glow);
   const { phone, display, halo, showCall } = handset(build,glow);
   const light = new T.Group();
@@ -171,7 +172,70 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
       }`,
   }));
   const backlight = glow(scene,exit.x,1.25-RISE,4.85,5.6,4.9,0xffb465,.55);
+  // Only create the owner and the chain if the optional film plays. All
+  // objects belong to the staged reconstruction, never the playable map.
+  let owner,chain,lockBody,links;
+  const chainStart = new T.Vector3(exit.x-.31,1.01-RISE,exit.z-.24);
+  const chainEnd = new T.Vector3(exit.x+.31,1.01-RISE,exit.z-.24);
+  const tip=new T.Vector3(), toward=new T.Vector3(), across=new T.Vector3();
+  const chainAxis=new T.Vector3(1,0,0),upChain=new T.Vector3(0,1,0);
+  function ensureChain(){
+    if(owner)return;
+    owner=makeHuman(materials,"guard",0x9b8261,{archiveOwner:true});
+    owner.name="archive-owner";owner.visible=false;scene.add(owner);
+    chain=new T.Group();chain.name="archive-chain";scene.add(chain);
+    const geo=new T.TorusGeometry(.034,.008,7,16).scale(1.38,.81,1);
+    const mat=materials.plain;
+    const paint=new T.Color(0xa49a85).convertLinearToSRGB(),rgb=new Float32Array(geo.attributes.position.count*3);
+    for(let i=0;i<rgb.length;i+=3)paint.toArray(rgb,i);
+    geo.setAttribute("tint",new T.BufferAttribute(rgb,3));
+    // Small individual links, only visible during the two bonus shots.
+    links=Array.from({length:14},()=>{const m=new T.Mesh(geo,mat);chain.add(m);return m;});
+    lockBody=new T.Group();const b=build(lockBody);
+    b.part(new T.TorusGeometry(.045,.009,8,22).scale(.78,1,1),0,.035,0,"plain",0x969184);
+    b.box(0,-.015,0,.088,.083,.036,"plain",0xa58442);
+    b.box(0,-.028,-.020,.012,.024,.004,"plain",0x242122);
+    b.finish();chain.add(lockBody);
+    chain.visible=false;
+  }
+  function poseChain(action,t){
+    ensureChain();
+    const proof=action==="chainProof";
+    const arrival=ease(t/1.8),fasten=ease((t-2.05)/1.45),leave=ease((t-4.15)/2.2);
+    owner.visible=!proof&&leave<.999;
+    chain.visible=true;
+    if(owner.visible){
+      owner.position.set(exit.x-.24-.35*leave,-RISE,3.43+.93*arrival-.82*leave);
+      owner.rotation.set(0,PI*leave,0);
+      poseHuman(owner,{moving:t<1.8?.65:leave>0?1.05:0,yaw:PI*leave,action:t>=1.85&&t<3.85?"panel":"",actionProgress:ease((t-1.85)/2)},.08,t);
+      owner.getObjectByName("gear").visible=false;
+      owner.getObjectByName("lamp").visible=false;
+      owner.updateMatrixWorld(true);
+      owner.userData.rig.limbs[1].wrist.localToWorld(tip.set(0,-.055,.015));
+    }else tip.copy(chainEnd);
+    // One end follows the actor's wrist until it meets the second handle.
+    tip.lerp(chainEnd,proof?1:fasten);
+    const installed=proof||fasten>.99;
+    const from=installed?chainStart:across.copy(tip).addScaledVector(upChain,-.47).lerp(chainStart,arrival);
+    for(let i=0;i<links.length;i++){
+      const q=i/(links.length-1);
+      const m=links[i];
+      m.position.copy(from).lerp(tip,q);
+      m.position.y-=Math.sin(q*PI)*(.08+(1-fasten)*.045);
+      toward.copy(tip).sub(from);
+      toward.y-=Math.cos(q*PI)*.13;
+      if(toward.lengthSq()<.0001)toward.set(1,0,0);
+      m.quaternion.setFromUnitVectors(chainAxis,toward.normalize());
+      m.rotateX(i%2?PI/2:0);
+    }
+    lockBody.visible=installed;
+    lockBody.position.copy(chainStart).lerp(chainEnd,.5);
+    lockBody.position.y-=.10;
+    lockBody.position.z-=.015;
+  }
+
   function reset() {
+    if(owner)owner.visible=chain.visible=false;
     outside.visible = phone.visible = light.visible = backlight.visible = false;
     for (const { pivot, angle } of rig.hands) pivot.rotation.x = angle;
     for (const { leaf } of rig.doors) leaf.rotation.y = 0;
@@ -200,6 +264,9 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
     u.lamp.value = lamp;
     u.power.value = 1;
     u.restored.value = powerLevel(game);
+    const chainShot=action==="chainOwner"||action==="chainProof";
+    if(chainShot)poseChain(action,t);
+    else if(owner)owner.visible=chain.visible=false;
     outside.visible = action === "outside";
     if (outside.visible) u.exposure.value *= .72 + .55 * Math.exp(-Math.pow((t-5.1)*6,2));
     if (action === "locked") {

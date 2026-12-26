@@ -2,6 +2,7 @@
 // node scripts/check-rescue.js [--ghost=warden|doll|blackout] [--bots=0|1|3] [--rescue] [--trace] [--active-host] [--hunt-trace] [--archive] (Node.js 22+).
 // Host is idle and torch off by default; --active-host makes it an ordinary bot.
 // Compare same seeds with and without opt-in.
+import { postscriptAvailable } from "../src/archive.js";
 import { newGame, step, RULES } from "../src/game.js";
 import { createRoom, addBot, syncMembers } from "../src/room.js";
 import { rescueTrace } from "./rescue-trace.js";
@@ -32,7 +33,7 @@ function simulate(bots,difficulty,seed){
     }
     if(!game.result)throw Error("missing result");
     return {seed,catches:game.ghost.catches,won:game.result==="won",good:game.result==="won"&&game.notes.every(Boolean),
-      seconds:ticks*dt,firstFuse,stage:game.stage,reason:game.lossReason,clues:game.investigation?.records.length||0,...(archiveMode?{archiveSeen:game.archiveSeen}:{}),...(game.rescueStats?{rescue:game.rescueStats}:{}),...(trace?{trace:trace.finish()}:{}),...(hunt?{hunt:hunt.finish()}:{})};
+      seconds:ticks*dt,firstFuse,stage:game.stage,reason:game.lossReason,clues:game.investigation?.records.length||0,...(archiveMode?{archiveSeen:game.archiveSeen}:{}),...(process.argv.includes("--postscript")?{postscript:postscriptAvailable(game)}:{}),...(game.rescueStats?{rescue:game.rescueStats}:{}),...(trace?{trace:trace.finish()}:{}),...(hunt?{hunt:hunt.finish()}:{})};
   }finally{Math.random=original;}
 }
 const botCount=Number(process.argv.find(v=>v.startsWith("--bots="))?.slice(7)||3);

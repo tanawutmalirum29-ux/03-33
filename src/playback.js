@@ -1,4 +1,4 @@
-import { director, sequence } from "./cinema.js";
+import { director, sequence, postscriptSequence } from "./cinema.js";
 import { captionQueue } from "./narration.js";
 import { ambience, silenceEffects, sound } from "./audio.js";
 
@@ -26,9 +26,9 @@ export function stopFilm() {
   silenceEffects();
   ambience(performance.now(), false, false, 0);
 }
-export function startFilm(game, team) {
+export function startFilm(game, team, phase="") {
   stopFilm();
-  advance = director(sequence(game),sound);
+  advance = director(phase==="postscript"?postscriptSequence(game):sequence(game),sound);
   $("cinema").hidden = false;
   $("hud").hidden = $("waitingForHost").hidden = true;
   $("injury").style.opacity = 0;

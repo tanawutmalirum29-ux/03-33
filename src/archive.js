@@ -2,6 +2,7 @@
 // of the round's bell sequence using the real map, not saved live player data.
 import { desk, bells } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
+import { notes } from "./narration.js";
 import { pendingClue } from "./investigation.js";
 
 export const ARCHIVE_CHANNEL=8;
@@ -17,6 +18,13 @@ export function archiveAvailable(game){
 export function archiveRecords(game){
  return (game.archiveSeen||[]).flatMap((seen,i)=>seen&&bells.includes(game.order?.[i])?[{index:i,room:game.order[i]}]:[]);
 }
+// Team evidence, independent of the selected story route or individual viewer.
+export function archiveEvidenceComplete(game){
+ return !!game&&Array.isArray(game.archiveSeen)&&[0,1,2].every(i=>game.archiveSeen[i]===true)&&
+  Array.isArray(game.order)&&game.order.length===3&&new Set(game.order).size===3&&game.order.every(n=>bells.includes(n))&&
+  Array.isArray(game.notes)&&notes.every((_,i)=>game.notes[i]===true);
+}
+export const postscriptAvailable=game=>game?.result==="won"&&game.stage==="exit"&&archiveEvidenceComplete(game);
 export const archiveWatching=p=>p?.camera===ARCHIVE_CHANNEL;
 export function enterArchive(game,p){
  if(!archiveAvailable(game))return false;
