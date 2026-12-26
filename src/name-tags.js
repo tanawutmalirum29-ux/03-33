@@ -25,6 +25,54 @@ export function fitNameTag(camera, anchor, sprite, width=1.42, height=.31) {
   sprite.position.copy(ndc.unproject(camera));
   return true;
 }
+const NAME_FONT='600 46px "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
+const CALLOUT_FONT='700 38px "Noto Sans Thai", Tahoma, sans-serif';
+
+// Measure *ink*, not only the advance width; Thai vowels/tone marks can
+// extend above/below the alphabetic baseline. Explicit left alignment and
+// geometric scaling also avoid Safari's fillText(maxWidth) centering bug.
+function lineMetrics(ctx,text,font,size){
+  ctx.font=font;ctx.direction="ltr";ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  const m=ctx.measureText(text);
+  const left=m.actualBoundingBoxLeft??0,right=m.actualBoundingBoxRight??m.width;
+  const ascent=m.actualBoundingBoxAscent??size*.85,descent=m.actualBoundingBoxDescent??size*.25;
+  return {left,right,ascent,descent,width:Math.max(m.width,left+right)};
+}
+function drawFittedLine(ctx,text,metrics,x0,y0,x1,y1){
+  const {left,right,ascent,descent}=metrics;
+  const scale=Math.min(1,(x1-x0)/Math.max(1,left+right,metrics.width),(y1-y0)/Math.max(1,ascent+descent));
+  ctx.save();
+  // Hard safety boundary even if a fallback font reports unreliable metrics.
+  ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+  ctx.translate((x0+x1)/2,(y0+y1)/2);ctx.scale(scale,scale);
+  ctx.fillText(text,(left-right)/2,(ascent-descent)/2);
+  ctx.restore();
+}
+export function drawNameTag(ctx,canvas,name,call,speaking=false){
+  canvas.height=call?176:112;ctx.clearRect(0,0,canvas.width,canvas.height);
+  const metrics=lineMetrics(ctx,name,NAME_FONT,46);
+  const width=call?500:Math.min(500,Math.max(90,Math.ceil(metrics.width+46+(speaking?64:0))));
+  const left=(canvas.width-width)/2,right=left+width;
+  ctx.fillStyle="rgba(3,15,14,.86)";ctx.fillRect(left,10,width,canvas.height-20);
+  ctx.strokeStyle="#87d7bd";ctx.lineWidth=3;ctx.strokeRect(left+2,12,width-4,canvas.height-24);
+  ctx.fillStyle="#effff5";
+  drawFittedLine(ctx,name,metrics,left+18,call?18:22,right-18-(speaking?64:0),call?82:90);
+  if(speaking)drawSpeech(ctx,right-37,call?50:56,43);
+  if(call){
+    const detail=lineMetrics(ctx,call.text,CALLOUT_FONT,38);
+    ctx.fillStyle=call.kind==="danger"?"#ffad9b":"#fff0bc";
+    drawFittedLine(ctx,call.text,detail,left+18,92,right-18,156);
+  }
+  return {left,right,top:10,bottom:canvas.height-10};
+}
+function drawSpeech(ctx,x,y,size){
+  ctx.strokeStyle="#b8ffe4";ctx.lineCap="round";ctx.lineWidth=size*.10;
+  for(const [i,len] of [ .28,.6,1,.6,.28 ].entries()){
+    const dx=x+(i-2)*size*.19;
+    ctx.beginPath();ctx.moveTo(dx,y-size*len/2);ctx.lineTo(dx,y+size*len/2);ctx.stroke();
+  }
+}
+
 export function createNameTags(scene,camera) {
   const tags=new Map(),voices=new Map(),bonds=new Map(),listenMarks=new Map(),point=new T.Vector3();
   function hide(){for(const tag of [...tags.values(),...voices.values(),...bonds.values(),...listenMarks.values()])tag.sprite.visible=false;}
@@ -44,17 +92,8 @@ export function createNameTags(scene,camera) {
     const call=activeCallout(game,me,slot),key=name+"|"+(call?.text||"")+"|"+Number(speaking);
     if(tag.name!==key){
       tag.name=key;
-      const {ctx,canvas,texture,sprite}=tag;
-      canvas.height=call?176:112;ctx.clearRect(0,0,canvas.width,canvas.height);
-      ctx.font='600 46px "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
-      const width=call?500:Math.min(500,Math.ceil(ctx.measureText(name).width+46+(speaking?64:0)));
-      const left=(512-width)/2;
-      ctx.fillStyle="rgba(3,15,14,.86)";ctx.fillRect(left,10,width,canvas.height-20);
-      ctx.strokeStyle="#87d7bd";ctx.lineWidth=3;ctx.strokeRect(left+2,12,width-4,canvas.height-24);
-      ctx.fillStyle="#effff5";ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText(name,256-(speaking?31:0),call?50:57,width-30-(speaking?64:0));
-      if(speaking)drawSpeech(ctx,512-left-37,call?50:57,43);
-      if(call){ctx.font='700 38px "Noto Sans Thai", Tahoma, sans-serif';ctx.fillStyle=call.kind==="danger"?"#ffad9b":"#fff0bc";ctx.fillText(call.text,256,119,470);}
+      const {ctx,canvas,texture}=tag;
+      drawNameTag(ctx,canvas,name,call,speaking);
       texture.needsUpdate=true;
 
     }
@@ -63,13 +102,6 @@ export function createNameTags(scene,camera) {
     else tag.sprite.position.set(p.x,height(p)+2.03,p.z);
     tag.sprite.visible=fitNameTag(camera,tag.sprite.position,tag.sprite,call?1.7:1.42,call? .56:.31);
     return tag.sprite.visible;
-  }
-  function drawSpeech(ctx,x,y,size){
-    ctx.strokeStyle="#b8ffe4";ctx.lineCap="round";ctx.lineWidth=size*.10;
-    for(const [i,len] of [ .28,.6,1,.6,.28 ].entries()){
-      const dx=x+(i-2)*size*.19;
-      ctx.beginPath();ctx.moveTo(dx,y-size*len/2);ctx.lineTo(dx,y+size*len/2);ctx.stroke();
-    }
   }
   // Anonymous icon for a visible ghost, hunters, or a blind listener.
   // Only an explicitly audible blind echo gets a depth-independent sprite.

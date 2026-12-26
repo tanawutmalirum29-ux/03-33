@@ -40,7 +40,7 @@ test("all three ghosts stop under a charged beam but retain movement and abiliti
     const game=newGame(ghostSlot===null?[0]:[0,1],{ghostSlot,ghostType});
     const p=game.players[ghostSlot===0?1:0],g=game.ghost;
     Object.assign(p,{x:0,z:-4,yaw:0,pitch:0,light:true,shield:8});
-    Object.assign(g,{x:0,z:-6,yaw:1,pitch:.13,active:true});
+    Object.assign(g,{floor:3,x:0,z:-6,yaw:1,pitch:.13,active:true});
     if(ghostSlot===null)p.shield=0;
     if(ghostSlot===null)g.recharge=99;
     wait(game,2);
@@ -62,10 +62,10 @@ test("all three ghosts stop under a charged beam but retain movement and abiliti
 });
 
 test("pulse expands from the cane, crosses walls and shares only four out of nine seconds across both floors", () => {
-  const game = newGame([0,1,2],{careers:{0:"blind"}});
+  const game = newGame([0,1,2,3],{careers:{0:"blind"},ghostSlot:3});
   const [p, ally, other] = Object.values(game.players);
   other.floor = 2;
-  Object.assign(game.ghost,{x:-4,z:-9});
+  Object.assign(game.ghost,{x:-4,z:-9,floor:3,active:true});
   act(game,{skill:true});
   assert.equal(p.power,ECHO.duration);
   assert(!revealed(game,p));
@@ -88,7 +88,7 @@ test("pulse expands from the cane, crosses walls and shares only four out of nin
 test("cane hearing falls off with distance and cover, reveals only the impact and respects floors", () => {
   const game = newGame([0],{careers:{0:"blind"}});
   const g = game.ghost,p = game.players[0];
-  Object.assign(g,{x:0,z:-4,active:true});
+  Object.assign(g,{x:0,z:-4,floor:3,active:true});
   Object.assign(p,{x:0,z:-3});
   const near = hearingChance(g,p);
   assert(near > hearingChance(g,{...p,z:1}));
@@ -112,7 +112,7 @@ test("cane hearing falls off with distance and cover, reveals only the impact an
 test("personal powers retain separate cooldowns and the guard stuns without shortening wards", () => {
   const game = newGame([0,1,2,3],{careers:{0:"medic",1:"runner",2:"guard"},ghostSlot:3,ghostType:"blackout"});
   const g = game.ghost,[p,runner,guard] = Object.values(game.players);
-  Object.assign(g,{active:true,z:-3});
+  Object.assign(g,{active:true,floor:3,x:0,z:-3});
   guard.floor = 2;
   act(game,{skill:true});
   assert(p.shield && runner.shield && !guard.shield);
@@ -165,6 +165,7 @@ test("both roles can stop, reverse and walk continuously up and down both flight
   for (const s of stairs) for (const slot of [0,1]) {
     const game = newGame([0,1],{ghostSlot:1});
     const p = slot ? game.ghost : game.players[0];
+    game.ghost.active=true;game.ghost.floor=3;
     function walk(target) {
       for (let n=0; n<160 && Math.hypot(p.x-target.x,p.z-target.z) > 0.06; n++) {
         const h = height(p);
@@ -207,7 +208,7 @@ test("a bot changes levels by a staircase, and containers on different levels do
   act(game,{ use:true });
   assert.equal(actionAt(game,q).text,"เปิดลิ้นชักบน");
   p.floor=2;
-  Object.assign(g,{active:true,x:0,z:-6});
+  Object.assign(g,{active:true,x:0,z:-6,floor:3});
   wait(game,1);
   assert.equal(g.floor,3);
   let sawStair=false;
@@ -224,7 +225,7 @@ test("watching a ghost on stairs cannot stop it, but a guard's same-flight stun 
     game.stage="bells";
     const p = game.players[0], g = game.ghost;
     Object.assign(p,point(s,-0.91,0.5),{ yaw:s.dir===1? Math.PI : 0, pitch:-0.52, light:false });
-    Object.assign(g,point(s,-0.91,2.9),{ active:true });
+    Object.assign(g,point(s,-0.91,2.9),{ active:true,floor:3 });
     const before = height(g);
     act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);
     assert(!g.frozen&&g.power===0&&height(g)!==before);
@@ -248,6 +249,7 @@ test("every tread accepts normal look, strafe, stop and backpedal controls witho
     const game = newGame([0, 1], { ghostSlot: 1 });
     game.stage = "bells";
     const p = slot ? game.ghost : game.players[0];
+    game.ghost.active=true;game.ghost.floor=3;
     for (let i = 0; i < 10; i++) {
       const start = point(s, floor === 3 ? -0.91 : 0.91, START + (i + 0.5) * RUN / 10);
       Object.assign(p, start, { floor });

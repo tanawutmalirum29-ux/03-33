@@ -107,7 +107,7 @@ test("forced ejection retains the scare and permits immediate return to an avail
 test("a ghost in reach can block entry, but a wall hides the wardrobe and keeps the clue in the hall", () => {
   const game = newGame(), p = game.players[0], g = game.ghost;
   stand(p, 301);
-  Object.assign(g, { active: true, x: -4, z: -2 });
+  Object.assign(g, { active: true, floor:3, x: -4, z: -2 });
   assert.equal(actionAt(game, p).kind, "locked");
   use(game);
   assert.equal(p.hidden, 0);
@@ -202,7 +202,7 @@ test("a searching bot checks the last clue, looks around, walks away and leaves 
 test("a player ghost controls its own search and cannot catch an occupant or receive a closet signal", () => {
   const game = newGame([0, 1], { ghostSlot: 1 }), p = game.players[0], g = game.ghost;
   stand(p, 305);
-  Object.assign(g, { active: true, x: 0, z: -16 });
+  Object.assign(g, { active: true, floor:3, x: 0, z: -16 });
   use(game);
   assert(p.hidden);
   Object.assign(g, { x: p.x, z: p.z });

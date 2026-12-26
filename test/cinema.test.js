@@ -16,7 +16,7 @@ function won(pages) {
 function loss(caught) {
   const g = newGame();
   if (caught) {
-    Object.assign(g.ghost, { active: true, victim: "0", windup: RULES.windup, x: .1, z: 2 });
+    Object.assign(g.ghost, { active: true, floor:3, victim: "0", windup: RULES.windup, x: .1, z: 2 });
     g.ghost.yaw=attackYaw(g.ghost,g.players[0]);assert(beginAttack(g.ghost));g.ghost.attack.remaining=.01;
     g.seconds = 17;
   } else g.seconds = .01;

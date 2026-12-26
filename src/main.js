@@ -1,3 +1,4 @@
+import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { decoyUsesLeft } from "./map-interactions.js";
 import { ghostInteraction } from "./ghost-interact.js";
@@ -47,7 +48,7 @@ import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
-import { ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
+import { ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking } from "./audio.js";
 import { weatherAt } from "./weather.js";
 
 const $ = (id) => document.getElementById(id);
@@ -120,8 +121,8 @@ const downed = ()=>!!game?.players[me]?.downed&&!hunting();
 const hiding = () => !spectating() && !!game?.players[me]?.hidden;
 const actor = () => hunting() ? game.ghost : game.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
-const immobilised = () => hunting() && (game.ghost.stun || game.ghost.delay || game.ghost.frozen);
-const movementInterrupted=()=>hunting()&&(game.ghost.stun||game.ghost.frozen||(game.ghost.delay&&!hitRecovery(game.ghost)));
+const immobilised = () => hunting() && (waitingToHunt(game.ghost) || game.ghost.stun || game.ghost.delay || game.ghost.frozen);
+const movementInterrupted=()=>hunting()&&(waitingToHunt(game.ghost)||game.ghost.stun||game.ghost.frozen||(game.ghost.delay&&!hitRecovery(game.ghost)));
 function teamReply(result){
   const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
@@ -934,7 +935,7 @@ function finishFilm(gesture = false) {
   refreshHUD();
   if (gesture) lock();
   else canvas.classList.add("waking");
-  const hint = hunting() ? "คุณเป็นผี เดินสำรวจก่อนเริ่มล่าได้" : "คืนไฟแล้วตามหาเทป ก่อนประตูหนีไฟล็อก";
+  const hint = hunting() ? "ผู้ล่า · เริ่มล่าใน 5 วินาที ระหว่างนี้ยังเดินไม่ได้" : "คืนไฟแล้วตามหาเทป ก่อนประตูหนีไฟล็อก";
   notice(!gesture && !touch ? hint + " · คลิกจอเพื่อหมุนกล้อง" : hint, 4100);
   lastFrame = performance.now();
 }
@@ -1076,7 +1077,7 @@ function lock() {
   }
 }
 function rotate(x, y) {
-  if (immobilised() || monitoring()) return;
+  if ((immobilised()&&!waitingToHunt(game.ghost)) || monitoring()) return;
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
@@ -1119,7 +1120,7 @@ function dropSelected() {
 function useSkill() {
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(game.ghost)) || actor().recharge) return;
   if(hunting()&&(skillOf(actor()).passive||recoveringAttack(game.ghost)&&!canBreakLight(game.ghost)||swinging(game.ghost)))return;
-  if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
+  if (hunting() && !game.ghost.active) return notice("รอเริ่มล่า", 1400);
   if (actor().job === "guard" && !guardDashReady(game,{...actor(),yaw:view.yaw}))
     return notice("ยังพุ่งชนไม่ได้",1400);
   skill = true;
@@ -1515,7 +1516,7 @@ function refreshHUD() {
   radar(game,self,view.yaw);
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const armRepair=g.type==="doll"&&!g.stun&&g.attack?.outcome&&g.attack.outcome!=="interrupted";
-  const status = hunting()&&recoveringAttack(g)?(armRepair?"เก็บแขนมาต่อ ":hitRecovery(g)?"เช็ดเลือด ":g.attack.outcome==="miss"?"ตีพลาด · ตั้งหลัก ":"ตั้งหลัก ")+Math.ceil(g.attack.remaining)+" วิ": g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
+  const status = waitingToHunt(g)?"เริ่มล่าใน "+Math.ceil(g.wakeRemaining)+" วินาที":hunting()&&recoveringAttack(g)?(armRepair?"เก็บแขนมาต่อ ":hitRecovery(g)?"เช็ดเลือด ":g.attack.outcome==="miss"?"ตีพลาด · ตั้งหลัก ":"ตั้งหลัก ")+Math.ceil(g.attack.remaining)+" วิ": g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · ยืนนิ่ง"
     : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"
@@ -1656,7 +1657,7 @@ function localImpactFrame(now){
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
   if(game.result&&localImpactFrame(now))return;
-  if (immobilised()||(hunting()&&(swinging(game.ghost)||dashing(game.ghost)))) {
+  if ((immobilised()&&!waitingToHunt(game.ghost))||(hunting()&&(swinging(game.ghost)||dashing(game.ghost)))) {
     view.yaw = game.ghost.yaw - Math.PI;
     view.pitch = game.ghost.pitch;
   } else if (!monitoring()) {
@@ -1769,6 +1770,7 @@ function frame(now) {
   updateAudioStatus();
   lobby?.voice.update(game);
   updateVoiceActivity(now);
+  setSpeechDucking(lobby?.voice.musicSpeaking()||false);
   if (playing()) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting())) finishFilm();
   } else if (game) update(now, dt);

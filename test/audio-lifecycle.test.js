@@ -284,37 +284,46 @@ test("music box phrases resolve over the circular boundary, and low/high device 
   }
 });
 
-test("round entry keeps the same music buffer and lowers the score beneath action cues",async()=>{
+test("round entry keeps the same score permanently at the previous quietest action mix",async()=>{
   const f=fixture();f.gesture();await flush();
   f.engine.setMusic(1);
   const score=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
   const bus=score.target;
   assert.equal(bus.gain.value,.72);
-  f.ctx.currentTime=12;
-  f.engine.setMusicMode("game");
-  assert.equal(bus.gain.value,.10);
+  f.ctx.currentTime=12;f.engine.setMusicMode("game");
+  const quiet=.01625;
+  assert.equal(bus.gain.value,quiet);
   assert.equal(loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40),score);
   assert.equal(score.starts,1);
-  f.engine.ambience(0,false,false,1);
-  assert(Math.abs(bus.gain.value-.065)<1e-9);
+  for(const danger of [1,.5,0,1]){f.engine.ambience(0,false,false,danger);assert.equal(bus.gain.value,quiet);}
   f.engine.sound("drawerOpen");
-  assert(bus.gain.value<.017);
-  // All component transients keep the score ducked until the last one ends.
-  const action=effects(f.ctx);
-  assert(action.length>=3);
-  action[0].onended();
-  assert(bus.gain.value<.017);
-  for(const voice of action.slice(1))voice.onended();
-  assert(Math.abs(bus.gain.value-.065)<1e-9);
-  f.engine.ambience(20,true,false,0); // ordinary footsteps also duck the melody
-  // LastStep starts at 0; request a real step after its normal cadence.
-  f.engine.ambience(600,true,false,0);
-  assert(bus.gain.value<=.025);
-  f.engine.silenceEffects();
-  assert.equal(bus.gain.value,.10);
-  f.engine.setMusicMode("menu");
-  assert.equal(bus.gain.value,.72);
-  assert.equal(score.starts,1);
+  const action=effects(f.ctx);assert(action.length>=3);
+  for(const voice of action){voice.onended();assert.equal(bus.gain.value,quiet);}
+  f.engine.ambience(600,true,false,0);assert.equal(bus.gain.value,quiet);
+  f.engine.silenceEffects();assert.equal(bus.gain.value,quiet);
+  f.engine.setMusicMode("menu");assert.equal(bus.gain.value,.72);assert.equal(score.starts,1);
+});
+
+test("speech lowers only the music bus, holds across syllables and restores exactly the baseline",async()=>{
+  const f=fixture();f.gesture();await flush();f.engine.setMusic(1);
+  const score=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
+  const bus=score.target;
+  f.engine.setSpeechDucking(true);assert.equal(bus.gain.value,.72*.15);
+  f.tick(200);f.engine.setSpeechDucking(false);assert.equal(bus.gain.value,.72*.15);
+  f.tick(100);f.engine.setSpeechDucking(true);f.tick(300);f.engine.setSpeechDucking(false);
+  assert.equal(bus.gain.value,.72*.15);
+  f.tick(51);f.engine.setSpeechDucking(false);assert.equal(bus.gain.value,.72);
+  f.engine.setMusicMode("game");f.engine.setSpeechDucking(true);
+  const duck=.01625*.15;assert.equal(bus.gain.value,duck);
+  assert.equal(f.ctx.gains[1].gain.value,.82);assert.equal(f.ctx.gains[2].gain.value,.85);
+  f.engine.sound("walkStep");f.engine.ambience(600,true,true,1);assert.equal(bus.gain.value,duck);
+  f.tick(400);f.engine.setSpeechDucking(false);assert.equal(bus.gain.value,.01625);
+  f.engine.setMusic(.01);assert.equal(bus.gain.value,.01625*.01);
+  f.engine.setSpeechDucking(true);assert.equal(bus.gain.value,.01625*.01*.15);
+  f.hidden(true);await flush();f.hidden(false);await flush();
+  const resumed=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
+  assert.equal(resumed.target.gain.value,.01625*.01);
+  f.engine.setMusic(0);assert.equal(loops(f.ctx).length,2);
 });
 
 test("round mix survives mute, volume changes, background recovery and resumes musical time",async()=>{
@@ -322,18 +331,18 @@ test("round mix survives mute, volume changes, background recovery and resumes m
   f.engine.setMusicMode("game");
   f.engine.setMusic(.8);
   const score=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
-  assert(Math.abs(score.target.gain.value-.08)<1e-9);
+  assert(Math.abs(score.target.gain.value-.01625*.8)<1e-9);
   f.ctx.currentTime=8.25;
   const elapsed=f.ctx.currentTime-score.startArgs[0];
   f.engine.setMusic(0);
   assert(score.stopped);assert.equal(loops(f.ctx).length,2);
   f.engine.setMusic(1);
   let resumed=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
-  assert(Math.abs(resumed.startArgs[1]-elapsed)<1e-9);assert.equal(resumed.target.gain.value,.10);
+  assert(Math.abs(resumed.startArgs[1]-elapsed)<1e-9);assert.equal(resumed.target.gain.value,.01625);
   f.hidden(true);await flush();
   f.hidden(false);await flush();
   resumed=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
-  assert.equal(resumed.target.gain.value,.10);
+  assert.equal(resumed.target.gain.value,.01625);
   f.engine.setMusicMode("menu");
   assert.equal(resumed.target.gain.value,.72);
 });
@@ -382,7 +391,7 @@ test("material, action, footsteps and menu recipes generate distinctly different
 
 test("authoritative snapshot diffs distinguish real opened/closed objects and task actions once",()=>{
   const actor={job:"runner",power:0,items:[],camera:null,hidden:0};
-  const game={ghost:{stun:0},drops:[],stage:"search",fuses:[{taken:false},{taken:false}],installed:0,
+  const game={ghost:{stun:0,active:false,wakeRemaining:5},drops:[],stage:"search",fuses:[{taken:false},{taken:false}],installed:0,
     sent:[false,false],found:[false,false],water:[false,false],rung:0,mistakes:0,notes:[false],
     storageMoves:0,drawers:0,lowerDrawers:0,cupboards:0,files:[0]};
   let before=audioSnapshot(game,actor);
@@ -398,7 +407,8 @@ test("authoritative snapshot diffs distinguish real opened/closed objects and ta
   changed(()=>{game.files[0]=4;game.storageMoves++;},["fileOpen"]);
   changed(()=>{actor.hidden=201;},["wardrobeOpen"]);
   changed(()=>{actor.hidden=0;},["wardrobeClose"]);
-  changed(()=>{game.fuses[0].taken=true;actor.items=[{id:1,type:"fuse"}];},["fuse","wake"]);
+  changed(()=>{game.fuses[0].taken=true;actor.items=[{id:1,type:"fuse"}];},["fuse"]);
+  changed(()=>{game.ghost.active=true;game.ghost.wakeRemaining=0;},["wake"]);
   changed(()=>{game.installed=1;actor.items=[];},["panel"]);
   changed(()=>{game.fuses[1].taken=true;},["fuse"]);
   changed(()=>{game.installed=2;game.stage="bells";},["panel","power","doorOpen"]);

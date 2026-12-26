@@ -152,7 +152,7 @@ test("stair landings and steps keep a dropped item in reach on both routes", () 
 test("the host spends the selected ward exactly once and rejects another player's or an obsolete ID", () => {
   const game = newGame([0,1]), [a,b] = Object.values(game.players);
   const first = a.items[1], second = addItem(game,"ward",a);
-  Object.assign(game.ghost, { x:a.x, z:a.z-3, active:true });
+  Object.assign(game.ghost, { x:a.x, z:a.z-3, floor:a.floor, active:true });
   function use(ward) {
     game.ghost.stun = 0;
     step(game, { 0: { ward, forward:0, right:0, yaw:0, pitch:0, light:false } }, 0.01);

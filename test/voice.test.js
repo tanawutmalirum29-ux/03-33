@@ -35,7 +35,7 @@ class Context {
   state="suspended";currentTime=1;destination=node();
   createGain(){return Object.assign(node(),{gain:{value:0,cancelScheduledValues(){},setValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v}}});}
   createMediaStreamDestination(){return Object.assign(node(),{stream:new Stream()});}
-  createMediaStreamSource(){return node();}
+  createMediaStreamSource(stream){return Object.assign(node(),{stream});}
   resume(){this.state="running";return Promise.resolve();}
   suspend(){this.state="suspended";return Promise.resolve();}
   close(){this.state="closed";return Promise.resolve();}
@@ -141,4 +141,45 @@ test("voice activity follows actual audio above threshold, clears on silence/mut
  amplitude=0;mix.speech(195);assert.equal(mix.activity(200).length,1);assert.deepEqual(mix.activity(411),[]);
  amplitude=.11;mix.speech(450);mix.speech(515);t.muted=true;assert.deepEqual(mix.activity(516),[]);
  t.muted=false;mix.removeSource(1);assert.deepEqual(mix.activity(517),[]);
+});
+
+test("host music follows local speech or actually audible remote speech, never silent or distant microphone",async()=>{
+  const f=fixture(true),a=pc();f.vc.offer(a,1);
+  let rms=0;f.vc.ctx.createAnalyser=()=>Object.assign(node(),{fftSize:512,getFloatTimeDomainData(a){a.fill(rms);}});
+  const other=track();f.vc.remote(1,other);f.vc.update(null);
+  f.vc.speech();assert.equal(f.vc.musicSpeaking(),false);
+  rms=.1;f.tick(65);f.vc.speech();assert.equal(f.vc.musicSpeaking(),true);
+  const game={ghost:{slot:null},players:{0:p(0,0),1:p(0,-12)},installed:2};
+  f.tick(65);f.vc.update(game);f.vc.speech();assert.equal(f.vc.musicSpeaking(),false);
+  await f.vc.toggle();f.tick(65);f.vc.speech();assert.equal(f.vc.musicSpeaking(),true);
+  f.vc.mute();assert.equal(f.vc.musicSpeaking(),false);
+  f.vc.close();assert.equal(f.vc.musicSpeaking(),false);
+});
+
+test("guest measures its own microphone and the received opaque mix without audio duplication or permission changes",async()=>{
+  const f=fixture(false),a=pc();f.vc.offer(a,0);f.vc.answer(a,0);
+  const other=track(),levels=new Map([[other,0]]);
+  // The mock analyses each stream independently, as real MediaStreamSource.
+  let input;
+  class GuestContext extends Context {
+    createMediaStreamSource(stream){input=stream.getAudioTracks()[0];return node();}
+    createAnalyser(){const t=input;return Object.assign(node(),{fftSize:512,getFloatTimeDomainData(a){a.fill(levels.get(t)||0);}});}
+  }
+  f.win.AudioContext=GuestContext;
+  f.vc.remote(0,other);assert.equal(f.calls,0);
+  assert.equal(f.vc.musicSpeaking(),false);
+  levels.set(other,.02);f.tick(45);assert.equal(f.vc.musicSpeaking(),true);
+  assert.equal(f.vc.monitor.sink.gain.value,0);
+  assert.equal(f.vc.peers.get(0).audio.paused,false);
+  f.vc.peers.get(0).audio.pause();assert.equal(f.vc.musicSpeaking(),false);
+  f.vc.resume(true);assert.equal(f.vc.musicSpeaking(),true);
+  levels.set(other,0);f.tick(45);assert.equal(f.vc.musicSpeaking(),false);
+  await f.vc.toggle();assert.equal(f.calls,1);
+  levels.set(f.stream.getAudioTracks()[0],.1);f.tick(45);assert.equal(f.vc.musicSpeaking(),true);
+  f.vc.mute();assert.equal(f.vc.musicSpeaking(),false);
+  f.doc.hidden=true;f.doc.emit("visibilitychange");assert.equal(f.vc.musicSpeaking(),false);
+  f.doc.hidden=false;f.doc.emit("visibilitychange");levels.set(other,.02);f.tick(45);
+  assert.equal(f.vc.musicSpeaking(),true);
+  f.vc.remove(0);assert.equal(f.vc.musicSpeaking(),false);
+  f.vc.close();assert.equal(f.vc.monitor.sources.size,0);
 });

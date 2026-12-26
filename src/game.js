@@ -11,7 +11,8 @@ import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, reco
 import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
-import { respawnPoint } from "./respawn.js";
+import { HUNT_START_SECONDS, waitingToHunt } from "./hunt-start.js";
+import { respawnPoint, hunterSpawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
 import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
@@ -28,21 +29,21 @@ import { ATTACK_WALK_FACTOR, attackReady, attackRules, attackYaw, beginAttack, c
 import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, ghostProfile, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
-import { actionAt, fuseCount, interact, scenario, story } from "./story.js";
+import { actionAt, interact, scenario, story } from "./story.js";
 
 // Seconds and metres. Ghost patrol and chase speeds exceed ordinary human movement.
 export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightDrain: 2.5, flashlightGhostDrain: 12.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 5,
-  wake: 4, respawn: 5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
+  flashlightReach: 14, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 5,
+  wake: HUNT_START_SECONDS, respawn: 5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
 };
 function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -67,7 +68,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
       catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
-      frozen: false, beamCharge:0, beamHold:0, beamRest:0, active: false, delay: 0, stun: 0, stunRest:0, cloakStep:0, cloakTravel:0,
+      frozen: false, beamCharge:0, beamHold:0, beamRest:0, active: false, wakeRemaining: RULES.wake, delay: 0, stun: 0, stunRest:0, cloakStep:0, cloakTravel:0,
       routeTo: null, destination: null, victim: null, windup: 0, attack:null, attackSeq:0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
@@ -88,6 +89,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   }
   for (const player of Object.values(players))
     for (const type of scenario.startingItems) addItem(game, type, player);
+  Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
   return game;
 }
 
@@ -221,6 +223,15 @@ function haunt(game, inputs, dt) {
   const g = game.ghost;
   const controlled = g.slot !== null;if(!controlled)g.crouch=false;
   const input = controlled && inputs[g.slot];
+  if(waitingToHunt(g)){
+    // The countdown consumes all action taps; AI and locomotion
+    // cannot execute even on the exact release tick. Looking is allowed.
+    if(input)input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=input.decoy=false;
+    if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
+    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    g.motion=g.motionX=g.motionZ=0;
+    return;
+  }
   tickPower(g, dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
@@ -287,10 +298,7 @@ function haunt(game, inputs, dt) {
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
     if (skill&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
   }
-  if (!g.active) {
-    if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
-    return;
-  }
+  if (!g.active) return;
   if(dashing(g)){cancelGhostInteraction(g);tickDash(game,dt);tickAttack(game,dt);return;}
   if(use&&!attack)beginGhostInteraction(game,g);
   // A bot may inspect a wardrobe only at its actual remembered clue,
@@ -405,6 +413,15 @@ function haunt(game, inputs, dt) {
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result) return;
+  const waiting=waitingToHunt(game.ghost);
+  // Split a larger tick at the boundary rather than starting movement
+  // early or delaying the release until the next arbitrary frame.
+  if(waiting&&dt>game.ghost.wakeRemaining+1e-9){
+    const first=game.ghost.wakeRemaining;
+    step(game,inputs,first);
+    return step(game,inputs,dt-first);
+  }
+  if(game.ghost.active&&game.ghost.wakeRemaining)game.ghost.wakeRemaining=0;
   tickTeam(game,dt);tickRoomDoor(game,dt);ageGhostInteraction(game,dt);tickDecoys(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
@@ -522,17 +539,13 @@ export function step(game, inputs, dt) {
       const noise=actionNoise(action?.kind);
       if(noise)emitNoise(game,player,noise,{slot});
       if (game.result) return;
-      if (!game.ghost.active && fuseCount(game)) {
-        game.ghost.active = true;
-        game.ghost.delay = RULES.wake;
-      }
     }
   }
   // Apply the current legal look before checking beams, so turning away
   // this very frame breaks the two-second charge. Committed attacks and
   // dashes keep their locked direction and frozen ghosts cannot turn.
   const look=game.ghost.slot!==null&&inputs[game.ghost.slot],hunter=game.ghost;
-  if(look&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!swinging(hunter)&&!dashing(hunter)&&Number.isFinite(look.yaw))hunter.yaw=look.yaw+Math.PI;
+  if(look&&hunter.active&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!swinging(hunter)&&!dashing(hunter)&&Number.isFinite(look.yaw))hunter.yaw=look.yaw+Math.PI;
   // Torch stays on during Blackout cloak, but only a valid beam target
   // incurs extra battery drain.
   const elapsed = Math.max(0, Math.min(dt, game.seconds));
@@ -566,4 +579,8 @@ export function step(game, inputs, dt) {
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
   if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
   tickHaunts(game,elapsed);
+  if(waiting){
+    game.ghost.wakeRemaining=Math.max(0,game.ghost.wakeRemaining-dt);
+    if(game.ghost.wakeRemaining<=1e-9){game.ghost.wakeRemaining=0;game.ghost.active=true;}
+  }
 }

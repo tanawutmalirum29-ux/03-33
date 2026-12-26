@@ -41,7 +41,7 @@ test("leaving frees the ghost role before a new player takes the same seat", () 
   assert.equal(game.ghost.slot, null);
 });
 
-test("host and guest ghosts can scout but never use a fuse, shine a light or unlock the exit", () => {
+test("host and guest ghosts wait before hunting and never use a fuse, shine a light or unlock the exit", () => {
   for (const ghostSlot of [0, 1]) {
     const game = newGame([0, 1], { ghostSlot });
     const g = game.ghost;
@@ -50,10 +50,10 @@ test("host and guest ghosts can scout but never use a fuse, shine a light or unl
     const start = g.z;
     const inputs = { [ghostSlot]: { ...forward, light: true, use: true } };
     step(game, inputs, tick);
-    assert(g.z > start);
+    assert.equal(g.z,start);
     assert.equal(g.light, undefined);
     const f = game.fuses[0];
-    Object.assign(g, { x: -4.6, z: -2 });
+    Object.assign(g, { x: -4.6, z: -2,floor:3 });
     step(game, inputs, tick);
     assert(!f.taken);
     assert(!g.active);
@@ -65,18 +65,18 @@ test("host and guest ghosts can scout but never use a fuse, shine a light or unl
   }
 });
 
-test("human pickup activates a player ghost, which can catch players once their beam goes out after the respawn delay", () => {
+test("player ghost releases after five seconds independently of pickup, then can catch players once their beam goes out", () => {
   const game = newGame([0, 3], { ghostSlot: 0 });
   const p = game.players[3], g = game.ghost, f = game.fuses[0];
   f.room=301;game.keyRoom=309;game.noteRooms=[302,304,306];game.wardRoom=307;game.evidenceRooms=[202,211];
   Object.assign(p,{x:-4.6,z:-2});
-  Object.assign(g, { x: p.x, z: p.z - 0.4 });
+  Object.assign(g, { x: p.x, z: p.z - 0.4,floor:3 });
   const inputs = { 0: { ...forward, forward: 0 }, 3: { ...forward, forward: 0, light: true, yaw: 0, use: true } };
   step(game, inputs, tick);
   assert(!g.active && !f.taken);
   inputs[3].use = true;
   step(game, inputs, tick);
-  assert(g.active && g.delay > 0);
+  assert(!g.active && !g.delay && f.taken);
   for (let i = 0; i < (RULES.wake+RULES.flashlightCharge+.05) / tick; i++) step(game, inputs, tick);
   assert(g.frozen);
   assert.equal(g.z, p.z - 0.4);

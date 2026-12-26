@@ -42,3 +42,21 @@ export function respawnPoint(game, player, random = Math.random) {
   // back to an unchecked tile if its layout is modified in future.
   throw new Error("ไม่มีตำแหน่งเกิดใหม่ที่เดินถึงได้");
 }
+
+// Draw a room before drawing a point. All candidates connect to the hall;
+// the locked CCTV room and blocked room entrances are never eligible.
+export function hunterSpawnPoint(game, random = Math.random) {
+  const powered = game.stage !== "search", cctvOpen = cctvUnlocked(game);
+  const players = Object.values(game.players).filter(p => !p.eliminated);
+  const rooms = accessibleRooms(powered,cctvOpen).filter(({room})=>!doorClosed(game,room.number));
+  for (const gap of [8,4,2,0.8]) {
+    const candidates=rooms.map(({points})=>points.filter(p=>
+      clear(p.x,p.z,p.floor,powered,cctvOpen,game)&&players.every(q=>distance(p,q)>=gap)
+    )).filter(points=>points.length);
+    if(candidates.length){
+      const points=candidates[Math.floor(random()*candidates.length)];
+      return {...points[Math.floor(random()*points.length)]};
+    }
+  }
+  throw new Error("ไม่มีตำแหน่งเกิดผู้ล่าที่ปลอดภัย");
+}
