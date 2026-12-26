@@ -1,3 +1,4 @@
+import { doorClosed } from "./room-door.js";
 import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
 import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
@@ -184,6 +185,10 @@ export function createScene(canvas) {
         const dip=localDim?.floor===floor&&localDim.z===z?localDim.lamps.find(d=>d.x===x)?.dim:0;
         halo.material.opacity=opacity*(1-.88*(dip||0));
       }
+    }
+    if(rig.roomDoor){
+      const {leaf,open,closed}=rig.roomDoor,at=doorClosed(game)?closed:open;
+      leaf.position.set(at.x,0,at.z);leaf.rotation.y=at.yaw;
     }
     security(game);
     gates(game);

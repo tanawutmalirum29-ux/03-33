@@ -1,5 +1,6 @@
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
+import { ROOM_DOOR, DOOR_RULES, doorBlocks, doorApproach, roomDoorAction } from "./room-door.js";
 import { pendingClue, nextValve } from "./investigation.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { clear, desk, distance, exit, north, panel, radio, sight, south, waypoint } from "./floor.js";
@@ -187,7 +188,7 @@ function stationaryDetour(game,p,g,goal) {
     const n=Math.max(1,Math.ceil(xy(a,b)/.18));
     for(let i=1;i<=n;i++){
       const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
-      if(!clear(x,z,p.floor,game.stage!=="search",cctvUnlocked(game)))return false;
+      if(!clear(x,z,p.floor,game.stage!=="search",cctvUnlocked(game),game))return false;
     }
     return true;
   };
@@ -211,9 +212,9 @@ function fleeOrDodge(game,p,g,goal,clearance) {
   let best=null,score=-Infinity;
   for(const angle of [0,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4,1.75,-1.75,2.3,-2.3,Math.PI]){
     const yaw=desired+angle,at={x:p.x-Math.sin(yaw)*1.15,z:p.z-Math.cos(yaw)*1.15};
-    if(!clear(at.x,at.z,p.floor,game.stage!=="search",cctvUnlocked(game)))continue;
+    if(!clear(at.x,at.z,p.floor,game.stage!=="search",cctvUnlocked(game),game))continue;
     const mid={x:(p.x+at.x)/2,z:(p.z+at.z)/2};
-    if(!clear(mid.x,mid.z,p.floor,game.stage!=="search",cctvUnlocked(game)))continue;
+    if(!clear(mid.x,mid.z,p.floor,game.stage!=="search",cctvUnlocked(game),game))continue;
     const current=xy(p,g),end=xy(at,g),nearest=segmentClearance(p,at,g);
     // If already inside the preferred buffer, a direction is safe only
     // if it immediately leads outward rather than cutting through.
@@ -357,6 +358,16 @@ export function survivorInput(game,slot,p,dt,rules) {
   }else if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;
   if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&(p.job==="guard"||p.job==="medic")||distance(p,threat)>=(threat.moving?profile.caution+.8:1.4))){
     forAction(game,slot,p,task,brain,team,input);
+  }else if(at&&doorBlocks(game,p,{...at,floor:p.floor},DOOR_RULES.body)){
+    // Static routes intentionally include this openable edge. When closed,
+    // resolve the current leaf at its approach point instead of walking
+    // into it or losing the task. The latch can expire or open from inside.
+    const approach=doorApproach(p);
+    if(xy(p,approach)<=.10){
+      input.yaw=yawTo(p,ROOM_DOOR);input.pitch=0;input.run=false;
+      if(roomDoorAction(game,{...p,yaw:input.yaw,pitch:0})?.kind==="roomDoor")input.use=true;
+      at=null;brain.stuck=0;
+    }else steer(p,approach,input,dt,rules,profile.pace);
   }else steer(p,at,input,dt,rules,profile.pace);
   if(at&&xy(p,at)>.25){
     if(brain.lastX!==null&&Math.hypot(p.x-brain.lastX,p.z-brain.lastZ)<.006)brain.stuck+=dt;else brain.stuck=0;

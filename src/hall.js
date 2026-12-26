@@ -1,3 +1,4 @@
+import { ROOM_DOOR } from "./room-door.js";
 import { circuit } from "./power.js";
 import * as T from "three";
 import { exit, north, panel, radio, rows, sides, south, wings, exteriorFacing } from "./floor.js";
@@ -51,8 +52,30 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
       box(a, 2.51, z, 0.36, 0.14, 1.72, "wood", 0x735f53);
       const number = floor * 100 + (wing ? 7 : 1) + n * 2 + (side > 0 ? 1 : 0);
       if(number !== CONTROL_ROOM) {
-        box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
-        box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
+        if(number===ROOM_DOOR.number){
+          const leaf=new T.Group();scene.add(leaf);const b=build(leaf);
+          b.box(0,1.2,0,1.56,2.4,.12,"wood",0xa69075);
+          for(const y of [.48,1.61])b.box(0,y,0,1.31,.75,.135,"wood",0x8b795d);
+          for(const face of [-1,1]){
+            b.box(.58,1.03,face*.085,.11,.21,.034,"plain",0x665b48);
+            b.box(.51,1.04,face*.12,.22,.046,.066,"plain",0xab854a);
+          }
+          b.finish();
+          // Slide into the solid partition instead of swinging into a body
+          // standing just inside. The panel and the collision slab share x/z.
+          // A fixed half-height privacy divider keeps the existing
+          // footprint of the former open leaf. Its visible collision
+          // prevents a body standing in the doorway's old swing space.
+          box(side*2.72,.63,z-.61,1.48,1.26,.12,"wood",0x75664f);
+          box(side*2.72,1.29,z-.61,1.50,.06,.16,"plain",0x625b4d);
+          for(const e of [-1,1])box(side*2.72+e*.69,.63,z-.61,.10,1.26,.16,"plain",0x625b4d);
+          box(a+side*.10,2.48,z-.78,.13,.085,3.24,"plain",0x5e554b);
+          box(a+side*.10,.045,z-.78,.10,.055,3.24,"plain",0x5e554b);
+          rig.roomDoor={leaf,open:{x:a,z:z-1.61,yaw:PI/2},closed:{x:a,z,yaw:PI/2}};
+        }else{
+          box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
+          box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
+        }
       } else {
         box(a,2.62,z,.38,.36,1.78,"plain",0x394743);
         for(const e of sides) box(a,1.25,z+e*.78,.36,2.5,.10,"plain",0x46534c);

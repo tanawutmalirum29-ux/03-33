@@ -8,6 +8,7 @@ export const HEARING = {
   walk:{range:5,ttl:3.2,label:"ฝีเท้า"},
   run:{range:10,ttl:3.5,label:"วิ่ง"},
   storage:{range:8,ttl:3.5,label:"เปิด/ปิดตู้"},
+  door:{range:10,ttl:3.5,label:"ประตู"},
   drop:{range:9,ttl:3.5,label:"ของตก"},
   pickup:{range:5,ttl:3.2,label:"หยิบของ"},
   paper:{range:4,ttl:3,label:"กระดาษ"},
@@ -17,7 +18,7 @@ export const HEARING = {
   voice:{range:10,ttl:3,label:"เสียงพูด"},
   skill:{range:7,ttl:3.2,label:"ใช้สกิล"},
 };
-const originalTtl={walk:1.65,run:2.1,storage:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2};
+const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2};
 const hearingScale={easy:.8,normal:1,hard:1.2};
 const memory={easy:1.8,normal:3.5,hard:5};
 export function ghostCanSee(g,p,game){
@@ -93,6 +94,6 @@ export function soundIndicators(g,yaw){
   return [...bySector.values()].slice(0,3);
 }
 export const actionNoise = kind => ({
-  toggle:"storage",pickup:"pickup",collect:"pickup",fuse:"pickup",key:"pickup",ward:"pickup",note:"paper",clue:"paper",
+  toggle:"storage",roomDoor:"door",pickup:"pickup",collect:"pickup",fuse:"pickup",key:"pickup",ward:"pickup",note:"paper",clue:"paper",
   panel:"device",case:"storage",radio:"device",fax:"device",water:"device",pump:"device",bell:"bell",camera:"device",
 })[kind];

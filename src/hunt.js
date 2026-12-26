@@ -1,3 +1,4 @@
+import { DOOR_RULES, doorBlocks, doorApproach, forceRoomDoor } from "./room-door.js";
 import { huntPressure } from "./investigation.js";
 import { ghostCanSee } from "./hearing.js";
 import { boost } from "./abilities.js";
@@ -145,10 +146,18 @@ export function pursue(game, team, dt) {
   }
   const target = g.search ? investigate(g,dt) : g.trail || g.roam || patrol[g.patrol];
   if (!target) return;
-  const next = g.routeTo ? stairTarget(g,g.routeTo) : waypoint(g,target);
+  let next = g.routeTo ? stairTarget(g,g.routeTo) : waypoint(g,target);
   if (!next) {
     g.trail = g.search = g.routeTo = g.destination = g.roam = null;
     return;
+  }
+  if(doorBlocks(game,g,{...next,floor:g.floor},DOOR_RULES.body)){
+    const approach=doorApproach(g);
+    if(distance(g,approach)<=.10){
+      forceRoomDoor(game,g,dt);
+      return;
+    }
+    next=approach;
   }
   const k = Math.min(1, (botSpeed(game) * boost(g) * dt) / (distance(g, next) || 1));
   g.yaw = Math.atan2(next.x - g.x, next.z - g.z);

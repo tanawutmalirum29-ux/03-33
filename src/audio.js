@@ -1,3 +1,4 @@
+import { nearDoor } from "./room-door.js";
 // Procedural audio and an original ambient instrumental score; no downloads.
 const SCORE_SECONDS = 40;
 const scoreCache = new Map();
@@ -57,6 +58,7 @@ export function composeScore(rate = 12000) {
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
 export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   return {
+    roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:nearDoor(actor,9),
     ghost, skill:actor.job || actor.type, power:actor.power||0,
     heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
     hits:ghost?game.ghost.catches||0:actor.hits||0,
@@ -80,6 +82,7 @@ export function gameSoundCues(previous, next) {
   }
   if(next.stun>previous.stun)add("ward");
   if(next.hits>previous.hits)add("caught");
+  if(next.roomDoorAudible&&next.roomDoorSeq!==previous.roomDoorSeq)add(({open:"doorOpen",close:"wardrobeClose",warning:"locked",force:"doorOpen"})[next.roomDoorEvent]||"locked");
   if(next.ghost)return [...cues];
   if(next.hidden!==previous.hidden) {
     if(next.hidden)add("wardrobeOpen");

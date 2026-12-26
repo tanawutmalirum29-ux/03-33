@@ -1,3 +1,4 @@
+import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
 import { respawnPoint } from "./respawn.js";
@@ -42,7 +43,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, seconds: RULES.seconds, result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
+    players, roomDoor:roomDoorState(), seconds: RULES.seconds, result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: {
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
@@ -110,11 +111,20 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
   const { yaw, forward, right, run } = input;
   const amount = ((run ? sprint : RULES.walk) * boost(player) * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
+  const targetZ = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
+  // A human-controlled ghost holds movement against the door to force it.
+  if(player===game.ghost&&Math.hypot(forward,right)>.05){
+    const dx=x-player.x,dz=targetZ-player.z,len=Math.hypot(dx,dz);
+    // Check the intended direction, not only the sub-step touching the
+    // leaf. This keeps pressure steady at the collision boundary.
+    const ahead=len>0?{x:player.x+dx/len*.55,z:player.z+dz/len*.55,floor:player.floor}:player;
+    if(doorBlocks(game,player,ahead,DOOR_RULES.body))forceRoomDoor(game,player,dt);
+  }
   const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   const powered = game.stage !== "search";
-  if (clear(x, player.z, player.floor, powered, cctvUnlocked(game))) player.x = x;
+  if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x = x;
   updateFloor(player);
-  if (clear(player.x, z, player.floor, powered, cctvUnlocked(game))) player.z = z;
+  if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
   updateFloor(player);
 }
 
@@ -216,7 +226,7 @@ function haunt(game, inputs, dt) {
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result) return;
-  tickTeam(game,dt);
+  tickTeam(game,dt);tickRoomDoor(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
     if (player.eliminated) {
       // The actor remains in snapshots for the spectator UI, not simulation.
