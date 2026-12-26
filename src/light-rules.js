@@ -1,6 +1,32 @@
-// One shared resistance duration after a real flashlight stop. Flickering,
-// handing off beams, or another stun cannot immediately renew the stop.
+// Host-authoritative, continuous exposure by one survivor. No charge is
+// accumulated during resistance; an interrupted beam starts over from zero.
+export const LIGHT_CHARGE_SECONDS=2;
+export const LIGHT_STOP_SECONDS=1.2;
 export const LIGHT_RESIST_SECONDS=8;
-
-// A broken flash before the full stop still gets only its anti-flicker gap.
-export const LIGHT_BREAK_RESIST_SECONDS=.6;
+const EPS=1e-9;
+export function clearBeamCharge(game){
+ game.ghost.beamCharge=0;
+ for(const p of Object.values(game.players))p.beamCharge=0;
+}
+export function tickBeamStop(game,dt,canStun){
+ const g=game.ghost,eligible=Object.values(game.players).filter(canStun),lit=eligible.length>0;
+ if(g.beamRest>0){
+   g.beamRest=Math.max(0,g.beamRest-dt);
+   if(g.beamRest<EPS)g.beamRest=0;
+   g.frozen=false;g.beamHold=0;clearBeamCharge(game);return lit;
+ }
+ if(g.frozen){
+   if(lit)g.beamHold=(g.beamHold||0)+dt;
+   if(!lit||g.beamHold+EPS>=LIGHT_STOP_SECONDS){
+     g.frozen=false;g.beamHold=0;g.beamRest=LIGHT_RESIST_SECONDS;
+   }
+   clearBeamCharge(game);return lit;
+ }
+ for(const p of Object.values(game.players))
+   p.beamCharge=eligible.includes(p)?Math.min(LIGHT_CHARGE_SECONDS,(p.beamCharge||0)+dt):0;
+ g.beamCharge=Math.max(0,...eligible.map(p=>p.beamCharge));
+ if(g.beamCharge+EPS>=LIGHT_CHARGE_SECONDS){
+   g.frozen=true;g.beamHold=0;clearBeamCharge(game);
+ }
+ return lit;
+}

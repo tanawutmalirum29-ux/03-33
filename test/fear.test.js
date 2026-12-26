@@ -1,8 +1,9 @@
+import { beginAttack, attackYaw } from "../src/ghost-combat.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newGame } from "../src/game.js";
+import { newGame, stateFor, step } from "../src/game.js";
 import { useRoomDoor } from "../src/room-door.js";
-import { FEAR_RULES, ambientPool, fearConditions, initialFear, advanceFear, fearPresentation } from "../src/fear.js";
+import { FEAR_RULES, ambientPool, fearConditions, initialFear, advanceFear, fearPresentation, witnessSequence } from "../src/fear.js";
 const alone={eligible:true,lit:false,companion:false},safe={...alone,lit:true};
 test("fear's real light pools share the visible ceiling circuit, dark bedrooms and cross-floor lighting",()=>{
  const game=newGame([0]);
@@ -63,4 +64,36 @@ test("local fear calculation cannot mutate shared world, AI noises, timer, batte
  let s=initialFear();
  for(let i=0;i<500;i++){s=advanceFear(s,.1,fearConditions(game,0));fearPresentation(s);}
  assert.deepEqual(game,original);assert.equal(game.ghost.noises.length,0);
+});
+
+test("visible nearby ghost raises fear even in light and with a friend, while a hidden or cross-floor ghost cannot",()=>{
+ const g=newGame([0,1,2],{ghostSlot:2,ghostType:"blackout"}),p=g.players[0],q=g.players[1],h=g.ghost;
+ Object.assign(p,{x:0,z:-8,floor:3,light:true});Object.assign(q,{x:0,z:-6,floor:3});
+ Object.assign(h,{active:true,x:0,z:-11,floor:3,delay:0,stun:0,power:0});
+ const near=fearConditions(g,0);assert(near.nearby&&near.lit&&near.companion);
+ const fear=advanceFear(initialFear(),4,near);assert(fear.level>=.4);assert(fear.breath);
+ h.power=4;assert(!fearConditions(g,0).nearby);h.power=0;h.floor=2;assert(!fearConditions(g,0).nearby);
+ Object.assign(p,{x:-4,z:-9});Object.assign(h,{x:0,z:-11,floor:3});assert(!fearConditions(g,0).nearby);
+ assert(advanceFear(fear,4,fearConditions(g,0)).level<fear.level);
+});
+test("last heart raises fear in darkness without changing speed, and light still helps",()=>{
+ const g=newGame([0],{careers:{0:"runner"}}),p=g.players[0];Object.assign(p,{x:-4,z:-9,floor:3,lives:1,hits:1,light:false});
+ const a=fearConditions(g,0);assert(a.lastHeart&&!a.lit);
+ const s=advanceFear(initialFear(),6,a);assert(s.level>0&&s.level<.3);
+ p.light=true;assert(advanceFear(s,2,fearConditions(g,0)).level<s.level);
+});
+test("actual host impact sends a one-shot witness token only to visible teammates, not victims, hidden, distant or opposite-floor players, or ghost",()=>{
+ const g=newGame([0,1,2,3,4],{ghostSlot:4,rescuePilot:true}),p=g.players[0],q=g.players[1],r=g.players[2],s=g.players[3],h=g.ghost;
+ Object.assign(p,{x:0,z:-8,floor:3});Object.assign(q,{x:0,z:-6,floor:3});
+ Object.assign(r,{x:0,z:-6,floor:2});Object.assign(s,{x:14.2,z:-11,floor:3});
+ Object.assign(h,{active:true,x:0,z:-8.5,floor:3,delay:0,yaw:0});
+ h.yaw=attackYaw(h,p);assert(beginAttack(h));h.attack.remaining=.01;step(g,{},.025);
+ assert(p.downed);assert.equal(witnessSequence(g,1),1);
+ assert.equal(witnessSequence(g,0),0);assert.equal(witnessSequence(g,2),0);assert.equal(witnessSequence(g,3),0);
+ assert(!Object.hasOwn(stateFor(g,4),"fearWitness"));
+ const view=stateFor(g,1);assert.equal(view.fearWitness,1);assert.equal(stateFor(g,2).fearWitness,0);
+ const conditions=fearConditions(view,1),first=advanceFear(initialFear(),0,conditions);assert(first.level>=FEAR_RULES.witnessRise);
+ const next=advanceFear(first,0,conditions);assert.equal(next.level,first.level);
+ const suppressed=advanceFear(initialFear(),0,conditions,{suppress:true});assert.equal(advanceFear(suppressed,0,conditions).level,0);
+ const paused=advanceFear(initialFear(),0,conditions,{paused:true});assert.equal(advanceFear(paused,0,conditions).level,0);
 });

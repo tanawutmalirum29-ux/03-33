@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newGame, step, RULES, stateFor } from "../src/game.js";
+import { newGame, step, RULES, stateFor, beamHits, beamCanStun } from "../src/game.js";
 import { DASH } from "../src/ghost-powers.js";
 import { activate, boost, guardCanStun, stunGhost } from "../src/abilities.js";
 import { activeLight, lightCharge } from "../src/inventory.js";
@@ -17,20 +17,20 @@ function setup(type="warden",slot=1){
  return g;
 }
 function advance(game,n,input={}){for(let i=0;i<n;i++)step(game,{0:{...idle},1:{...idle,...input}},dt);}
-test("beam stops for at most 1.2 seconds then eight-second resistance and movement under illumination",()=>{
+test("continuous 2-second beam stops for 1.2 seconds then eight-second resistance and movement under illumination",()=>{
  for(const type of ["warden","doll","blackout"]){
   const game=setup(type),g=game.ghost,p=game.players[0],initial=lightCharge(activeLight(p));
-  advance(game,40,{forward:1,yaw:Math.PI});assert(g.frozen);assert.equal(g.z,-9);
-  advance(game,12,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0&&g.z>-9);
-  assert(initial-lightCharge(activeLight(p))>6.4);
-  assert.equal(RULES.flashlightRest,8);
-  assert(g.beamRest>7.8);
-  advance(game,62);assert(!g.frozen&&g.beamRest>6); // full stop's eight-second resistance
-
+  advance(game,79);assert(!g.frozen&&g.beamCharge>1.9);
+  advance(game,1);assert(g.frozen);assert.equal(g.z,-9);
+  advance(game,47,{forward:1,yaw:Math.PI});assert(g.frozen);assert.equal(g.z,-9);
+  advance(game,1,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0&&g.z>-9);
+  assert(initial-lightCharge(activeLight(p))>15.9);
+  assert.equal(RULES.flashlightRest,8);assert.equal(g.beamRest,8);
+  advance(game,62);assert(!g.frozen&&g.beamRest>6);
  }
 });
-test("Blackout can trigger its own cooldown to break a beam, but cannot escape a ward",()=>{
- const game=setup("blackout"),g=game.ghost;advance(game,1);assert(g.frozen);
+test("Blackout can trigger its own cooldown to break a fully charged beam, but cannot escape a ward",()=>{
+ const game=setup("blackout"),g=game.ghost;advance(game,80);assert(g.frozen);
  advance(game,1,{skill:true,forward:1,yaw:Math.PI});assert(g.power>0&&g.recharge>0&&!g.frozen);
  stunGhost(game,5);g.recharge=0;advance(game,1,{skill:true});assert(g.stun>4.9&&!g.power&&!g.recharge);
 });
@@ -76,21 +76,48 @@ test("actual open of an empty drawer shares only that inspected tray, not the un
  interact(game,p);assert.equal(searchedLocations(game).length,1);
 });
 
-test("interrupted light gives a short respite even when another beam appears",()=>{
- const game=setup(),g=game.ghost;advance(game,12);assert(g.frozen);
- step(game,{0:{...idle,light:false},1:{...idle,forward:1,yaw:Math.PI}},dt);assert(!g.frozen&&g.beamRest>=RULES.flashlightBreakRest-.001);assert.equal(RULES.flashlightBreakRest,.6);
+test("interrupted aim resets the timer; a stopped ghost gets eight seconds even when the beam breaks early",()=>{
+ const game=setup(),g=game.ghost;advance(game,40);assert(!g.frozen);assert(g.beamCharge>.99);
+ step(game,{0:{...idle,yaw:Math.PI}},dt);assert(!g.frozen);assert.equal(g.beamCharge,0);assert.equal(g.beamRest,0);
+ advance(game,79);assert(!g.frozen);advance(game,1);assert(g.frozen);
+ step(game,{0:{...idle,light:false},1:{...idle,forward:1,yaw:Math.PI}},dt);assert(!g.frozen);assert.equal(g.beamRest,8);
  advance(game,12,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0);
 });
-
-test("eight seconds lasts from end of full flashlight hold, even across a second beam",()=>{
+test("eight seconds lasts from end of full flashlight hold and charge only begins after immunity",()=>{
  const g=setup(),ghost=g.ghost;
- for(let n=0;n<60&&(!ghost.beamRest||ghost.frozen);n++)advance(g,1);
- assert(!ghost.frozen);assert.equal(ghost.beamRest,8);
- advance(g,319);assert(!ghost.frozen&&ghost.beamRest>0);advance(g,2);assert(ghost.frozen);
+ advance(g,128);assert(!ghost.frozen);assert.equal(ghost.beamRest,8);
+ advance(g,319);assert(!ghost.frozen&&ghost.beamRest>0);advance(g,1);assert.equal(ghost.beamRest,0);
+ assert.equal(ghost.beamCharge,0);advance(g,79);assert(!ghost.frozen);advance(g,1);assert(ghost.frozen);
+});
+test("distant aim cannot stun, no beam handoff combines fractions of two independent two-second exposures",()=>{
+ const game=newGame([0,1,2],{ghostSlot:2}),g=game.ghost,a=game.players[0],b=game.players[1];
+ Object.assign(g,{active:true,x:0,z:-9,floor:3});
+ Object.assign(a,{x:0,z:-3.8,floor:3});Object.assign(b,{x:0,z:-5.5,floor:3});
+ const tick=(first,second)=>step(game,{0:{...idle,light:first},1:{...idle,light:second},2:{...idle,light:false}},dt);
+ const battery=lightCharge(activeLight(a));
+ for(let i=0;i<100;i++)tick(true,false);assert(!g.frozen);assert.equal(g.beamCharge,0);
+ assert(beamHits(game,a));assert(!beamCanStun(game,a));assert(Math.abs(lightCharge(activeLight(a))-(battery-2.5))<1e-7);
+ a.z=-5.5;
+ for(let i=0;i<40;i++)tick(true,false);assert(!g.frozen);
+ for(let i=0;i<79;i++)tick(false,true);assert(!g.frozen);assert(g.beamCharge>1.9);
+ tick(false,true);assert(g.frozen);
 });
 test("a manually controlled ghost can still strike while resisting a currently aimed light",()=>{
  const game=setup(),g=game.ghost,p=game.players[0];p.shield=0;p.z=-7.6;
- for(let i=0;i<80&&!g.beamRest;i++)advance(game,1);
+ for(let i=0;i<140&&!g.beamRest;i++)advance(game,1);
  assert(!g.frozen&&g.beamRest>0);advance(game,1,{yaw:Math.PI,attack:true});
  assert(g.attack?.phase==="windup");advance(game,25,{yaw:Math.PI});assert.equal(g.catches,1);
+});
+
+test("stepping beyond the actual sight radius resets charge; returning requires another two full seconds",()=>{
+ const game=setup(),g=game.ghost,p=game.players[0];
+ advance(game,60);assert(g.beamCharge>1.49);
+ p.z=-4.4;advance(game,1);assert.equal(g.beamCharge,0);assert(!g.frozen);
+ p.z=-5;advance(game,79);assert(!g.frozen);advance(game,1);assert(g.frozen);
+});
+test("only a fully charged beam interrupts a real locked windup, not a late flicker",()=>{
+ const game=setup(),g=game.ghost,p=game.players[0];p.z=-7.6;p.shield=99;
+ advance(game,70);assert(!g.frozen);advance(game,1,{yaw:Math.PI,attack:true});assert(g.attack?.phase==="windup");
+ advance(game,8);assert(g.attack?.phase==="windup"&&!g.frozen);
+ advance(game,1);assert(g.frozen);assert.equal(g.attack?.phase,"recovery");
 });

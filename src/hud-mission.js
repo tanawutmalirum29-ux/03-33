@@ -1,6 +1,6 @@
 // Compact on-screen objective only; the journal retains the complete hint.
 import { pendingClue } from "./investigation.js";
-import { beamHits } from "./game.js";
+import { beamCanStun, RULES } from "./game.js";
 export function compactMission(game,player,task){
  const clue=pendingClue(game);
  if(clue&&task.title.startsWith("ตรวจเบาะแส ")&&(task.target===clue.room||task.target==="stairs")){
@@ -17,9 +17,14 @@ export function compactMission(game,player,task){
 // The ghost being stopped is public status, but the extra battery drain
 // applies only to a survivor actually aiming a charged beam at the ghost.
 export function beamStatus(game,player,hunting=false){
- if(!game.ghost.frozen)return "";
- if(hunting)return "ถูกไฟฉายหยุด";
- if(player&&beamHits(game,player))return "ไฟฉายคุณหยุดผี · แบต ×5";
- if(Object.values(game.players).some(p=>p!==player&&beamHits(game,p)))return "เพื่อนหยุดผีด้วยไฟฉาย";
- return "ผีถูกไฟฉายหยุด";
+ const g=game.ghost;
+ if(g.frozen){
+   if(hunting)return "ถูกไฟฉายหยุด";
+   if(player&&beamCanStun(game,player))return "ไฟฉายคุณหยุดผี · แบต ×5";
+   if(Object.values(game.players).some(p=>p!==player&&beamCanStun(game,p)))return "เพื่อนหยุดผีด้วยไฟฉาย";
+   return "ผีถูกไฟฉายหยุด";
+ }
+ const charge=hunting?g.beamCharge:player?.beamCharge;
+ if(charge>0&&(hunting||beamCanStun(game,player)))return (hunting?"ระวังแสง ":"กำลังส่อง ")+charge.toFixed(1)+"/"+RULES.flashlightCharge+" วิ";
+ return "";
 }

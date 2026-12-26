@@ -50,12 +50,12 @@ test("capture downs without dropping items, freezes movement and rejects stale t
  assert(!actionAt(g,p));assert(!canWard(p,g.ghost,g));assert(!beamHits(g,p));
  near(g.players[1],p);assert(!canTransfer(g,0,1));assert(!canTransfer(g,1,0));
 });
-test("ordinary E rescue is continuous, preserves two hearts and items, applies three seconds shield and one time penalty",()=>{
+test("ordinary E rescue is continuous, preserves two hearts and items, applies two seconds shield and one time penalty",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];separateGhost(g);near(q,p);
  assert.equal(actionAt(g,q).kind,"rescue");const initial=g.seconds,ids=p.items.map(i=>i.id);
  ticks(g,1,{1:{...idle,use:true}});assert.equal(p.downed.helper,"1");
  ticks(g,119);assert(!p.downed);assert.equal(p.hits,0);assert.equal(p.lives,2);
- assert(p.shield>=2.99);assert.equal(p.animation,null);assert.deepEqual(p.items.map(i=>i.id),ids);assert.equal(g.rescueStats.saved,1);close(g.seconds,initial-3);
+ close(p.shield,2);close(p.rescueShield,2);assert.equal(p.animation,null);assert.deepEqual(p.items.map(i=>i.id),ids);assert.equal(g.rescueStats.saved,1);close(g.seconds,initial-3);
  ticks(g,1,{0:{...idle,light:true,lightLife:0}});assert(!p.light);
  ticks(g,1,{0:{...idle,light:false,lightLife:lightEpoch(p)}});
  ticks(g,1,{0:{...idle,light:true,lightLife:lightEpoch(p)}});assert(p.light);
@@ -214,19 +214,24 @@ test("a live human helper already making progress is not duplicated by a bot's r
  survivorInput(g,"2",bot,.025,RULES);
  assert.notEqual(bot.botTask?.kind,"rescue");
 });
-test("near helper beats recovery; late unprotected helper is threatened, but actual flashlight cover works",()=>{
- const run=(delay,cover)=>{
+test("near helper beats recovery; late helper is threatened; new two-second flashlight charge needs preparation or a ward",()=>{
+ const run=(delay,cover,ward=false)=>{
   const g=fixture(),p=capture(g),q=g.players[1];
   Object.assign(q,{x:0,z:-9,floor:3,yaw:Math.PI,pitch:0});
   const lamp={...idle,yaw:Math.PI,light:cover};
   ticks(g,Math.round(delay/.025),{1:lamp});
   ticks(g,1,{1:{...lamp,use:true}});
-  ticks(g,Math.round(3.3/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
+  if(ward){
+   const item=addItem(g,"ward",q);ticks(g,Math.round(2.25/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
+   ticks(g,1,{1:{...lamp,ward:item.id},2:{...idle,yaw:0,attack:true}});
+   ticks(g,Math.round(1.025/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});assert(q.wardHit);
+  }else ticks(g,Math.round(3.3/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
   return {g,p,q};
  };
  const early=run(0,false);assert.equal(early.g.rescueStats.saved,1);assert.equal(early.p.lives,2);
  const late=run(1.35,false);assert.equal(late.g.rescueStats.saved,0);assert.equal(late.p.lives,1);assert.equal(late.q.lives,1);
- const covered=run(1.35,true);assert.equal(covered.g.rescueStats.saved,1);assert.equal(covered.p.lives,2);assert.equal(covered.g.ghost.catches,1);
+ const tooLate=run(1.35,true);assert.equal(tooLate.g.rescueStats.saved,0);
+ const covered=run(1.35,true,true);assert.equal(covered.g.rescueStats.saved,1);assert.equal(covered.p.lives,2);assert.equal(covered.g.ghost.catches,1);
 });
 test("rescue feedback charges time once, distinguishes failure and tells a recovered player to leave",()=>{
  const standing={ghost:false,downed:false,hits:0},down={...standing,downed:true};
@@ -251,4 +256,34 @@ test("local trace counts attempts, repeat downs, and the next real quest change 
  assert.equal(result.repeat10,1);assert.equal(result.attempts,1);
  assert.equal(result.events[0].result,"saved");assert.equal(result.events[1].result,"unresolved");
  assert.equal(result.nextStep,3.05);assert.equal(g.rescueStats.saved,1);
+});
+
+test("post-help shield expires after exactly two seconds, not the eight-second spawn shield",()=>{
+ const g=fixture(),p=capture(g);separateGhost(g);finishDown(g,p);
+ ticks(g,79);assert(p.shield>0);assert(p.rescueShield>0);
+ ticks(g,1);close(p.shield,0);assert(!(p.rescueShield>1e-9));
+ const solo=fixture({rescuePilot:false}),q=capture(solo);close(q.shield,RULES.shield);
+ ticks(solo,40,{0:{...idle,skill:true}});assert(q.shield>6.9);assert(!q.rescueShield);
+});
+test("post-help shield cancels on successful jobs, a spent ward even if it misses, and an aimed live flashlight; not failed skills or ordinary light",()=>{
+ const fresh=job=>{const g=fixture({careers:{0:job}}),p=capture(g);separateGhost(g);finishDown(g,p);return [g,p];};
+ for(const job of ["runner","blind"]){
+   const [g,p]=fresh(job);ticks(g,1,{0:{...idle,skill:true}});
+   assert(p.power>0);assert.equal(p.shield,0);assert.equal(p.rescueShield,undefined);
+ }
+ const [g,p]=fresh("guard");
+ ticks(g,1,{0:{...idle,skill:true}});assert(p.shield>1.9);assert.equal(p.power,0);
+ p.recharge=3;ticks(g,1,{0:{...idle,skill:true}});assert(p.shield>1.9);
+ ticks(g,1,{0:{...idle,light:true,lightLife:lightEpoch(p)}});assert(p.light);assert(p.shield>1.8);
+ p.recharge=0;Object.assign(g.ghost,{active:true,floor:3,x:p.x,z:p.z-3,delay:0,stun:0,stunRest:0});
+ ticks(g,1,{0:{...idle,light:true,lightLife:lightEpoch(p)}});assert.equal(p.shield,0);
+ const [w,q]=fresh("runner");const ward=addItem(w,"ward",q);
+ ticks(w,1,{0:{...idle,ward:ward.id}});assert.equal(q.shield,0);assert(!q.items.some(i=>i.id===ward.id));assert.equal(q.wardHit,false);
+});
+test("medic may cast real independent protection after rescue; other medic protection survives rescue cancellation",()=>{
+ const g=fixture({careers:{0:"medic",1:"medic"}}),p=capture(g),q=g.players[1];separateGhost(g);finishDown(g,p);near(q,p);
+ ticks(g,1,{0:{...idle,skill:true}});assert.equal(p.rescueShield,undefined);close(p.shield,4);assert(q.shield>3.9);
+ const h=fixture({careers:{0:"runner",1:"medic"}}),r=capture(h),s=h.players[1];separateGhost(h);finishDown(h,r);near(s,r);
+ ticks(h,1,{1:{...idle,skill:true}});assert(r.shield>3.9);assert(r.rescueShield>0);
+ ticks(h,1,{0:{...idle,skill:true}});assert.equal(r.rescueShield,undefined);assert(r.shield>3.9);
 });

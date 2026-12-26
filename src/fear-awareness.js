@@ -1,5 +1,5 @@
 // Host-side fear sampling for the ghost's passive perk. The breathing signal
-// derives from the same real dark/alone calculation as the survivor HUD,
+// derives from the same real environmental and witness calculation as the survivor HUD,
 // never from a client-reported meter. State is kept off the wire.
 import { initialFear, fearConditions, advanceFear } from "./fear.js";
 import { emitNoise } from "./hearing.js";

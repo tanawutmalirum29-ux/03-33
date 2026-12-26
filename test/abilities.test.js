@@ -37,12 +37,13 @@ test("players pick their own career and only the current ghost or bot owner pick
 
 test("all three ghosts stop under a charged beam but retain movement and abilities under gaze alone", () => {
   for(const ghostType of ["warden","doll","blackout"])for(const ghostSlot of [1,0,null]){
-    const game=newGame([0,1],{ghostSlot,ghostType});
+    const game=newGame(ghostSlot===null?[0]:[0,1],{ghostSlot,ghostType});
     const p=game.players[ghostSlot===0?1:0],g=game.ghost;
-    if(ghostSlot===null)Object.assign(game.players[1],{floor:2,light:false});
     Object.assign(p,{x:0,z:-4,yaw:0,pitch:0,light:true,shield:8});
     Object.assign(g,{x:0,z:-6,yaw:1,pitch:.13,active:true});
     if(ghostSlot===null)p.shield=0;
+    if(ghostSlot===null)g.recharge=99;
+    wait(game,2);
     const start=g.z;
     if(ghostSlot!==null)act(game,{forward:1,run:true,yaw:Math.PI,pitch:.7,skill:ghostType!=="blackout"},ghostSlot);
     else step(game,{},dt);
@@ -54,7 +55,7 @@ test("all three ghosts stop under a charged beam but retain movement and abiliti
       act(game,{forward:1,run:true,yaw:Math.PI,pitch:.7,skill:true},ghostSlot);
       if(ghostType==="doll")assert.equal(g.power,0);else assert(g.power>0);assert.equal(g.pitch,.7);
       if(ghostType==="warden"){assert(dashing(g));wait(game,1);}
-    }else step(game,{},dt);
+    }else wait(game,.4);
     assert(!g.frozen,"gaze is not a stun condition");
     assert.notEqual(g.z,start);
   }

@@ -1,3 +1,4 @@
+import { attackRules, swinging } from "../src/ghost-combat.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { stairs, point, foot, TURN } from "../src/stairs.js";
@@ -58,13 +59,26 @@ test("both wings can be completed with every assignment and the normal bot runni
         // A room respawn may be on the other floor. Use the actual stairs
         // and doors to recover; no fixture teleports.
         if(!abortOnCatch&&p.floor!==initialFloor)changeFloor(initialFloor);
-        const next = abortOnCatch ? target : waypoint(p,target);
+        let next = abortOnCatch ? target : waypoint(p,target);
         assert.ok(next);
         // A genuine player can move sideways/backwards while aiming the
         // flashlight at a visible approaching ghost, conserving its finite
         // battery elsewhere. Keep the 96 complete-route assertions intact.
         const close=g.ghost.active&&distance(p,g.ghost)<7&&sight(p,g.ghost);
         const danger=close&&distance(p,g.ghost)<5;
+        // With a two-second charge a late beam is no longer a dodge.
+        // Read the real wind-up and use ordinary strafe/backpedal input
+        // to step out of the locked reach/cone. Never teleport or pause AI.
+        const hunter=g.ghost;
+        if(!abortOnCatch&&danger&&!p.shield&&swinging(hunter)&&distance(p,hunter)<attackRules(hunter).reach+.55){
+          const yaw=hunter.attack.yaw,reach=attackRules(hunter).reach,limit=Math.cos(attackRules(hunter).angle*Math.PI/360);
+          const safeMove=Array.from({length:16},(_,i)=>{
+            const a=i*Math.PI/8,dx=Math.sin(a),dz=Math.cos(a),x=p.x+.7*dx,z=p.z+.7*dz;
+            const point={x,z,floor:p.floor},d=distance(hunter,point),cos=((x-hunter.x)*Math.sin(yaw)+(z-hunter.z)*Math.cos(yaw))/Math.max(.001,Math.hypot(x-hunter.x,z-hunter.z));
+            return {point,d,score:Math.max(d-reach,(limit-cos)*1.8),clear:clear(x,z,p.floor,g.stage!=="search",g.installed>=2,g)};
+          }).filter(o=>o.clear).sort((a,b)=>b.score-a.score||b.d-a.d)[0];
+          if(safeMove)next=safeMove.point;
+        }
         const skill=danger&&p.recharge===0;
         const factor=skill&&p.job==="runner"?1.2:boost(p);
         const dx=next.x-p.x,dz=next.z-p.z,length=Math.hypot(dx,dz)||1;
@@ -336,14 +350,14 @@ test("a bot only tracks what it sees or hears and forgets the last position", ()
   assert.equal(g.ghost.trail, null);
 });
 
-test("turning the flashlight on cancels a close attack, and the spawn shield prevents repeat catches", () => {
+test("a late flashlight cannot cancel a close attack before two seconds, and the spawn shield prevents repeat catches", () => {
   const g = newGame(), p = g.players[0];
   Object.assign(g.ghost, { active: true, z: p.z - 1 });
   for (let i = 0; i < 12; i++) act(g, {});
   assert(g.ghost.windup > 0);
   const windup=g.ghost.windup;
   act(g, { light: true });
-  assert(g.ghost.windup===0&&g.ghost.frozen&&windup>0);
+  assert(g.ghost.windup>0&&!g.ghost.frozen&&windup>0);
   for (let i = 0; i < 145; i++) act(g, {light:false});
   assert.equal(p.hits, 1);
   assert(p.shield > 0);
