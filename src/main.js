@@ -15,7 +15,7 @@ import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } fro
 import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
-import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
+import { chooseFrom, askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound } from "./ghost-powers.js";
 import { attackReady, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
@@ -34,10 +34,10 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
+import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
-import { renderRoom, syncLobbySpeaking } from "./lobby-ui.js";
+import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { ambience, enable, setMusic, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession } from "./audio.js";
 import { weatherAt } from "./weather.js";
@@ -84,7 +84,7 @@ const belt = createBelt((item, held) => {
   if (held && item.type === "light") return toggle();
   return true;
 }, scenario.itemHints);
-let soloArchive=false, archiveCue=-1;
+let archiveCue=-1;
 const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], perspective:1, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 try{view.perspective=localStorage.getItem("0333-perspective")==="3"?3:1;}catch{}
 const perspectiveButton=$("cameraMode");
@@ -300,11 +300,11 @@ $("play").onclick = () => {
   setChoice("soloLevel",$("difficulty").value);
   startSolo();
 };
-$("soloArchive").onclick=()=>{soloArchive=!soloArchive;$("soloArchive").setAttribute("aria-pressed",String(soloArchive));$("soloArchive").textContent="เรื่อง: "+(soloArchive?"กล้อง":"เดิม");};
+
 function startSolo() {
   unlock();
   begin(newGame([0], { difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
-    ghostType: $("soloGhost").value, investigation:true,archiveMode:soloArchive }), 0);
+    ghostType: $("soloGhost").value, investigation:true,archiveMode:false }), 0);
 }
 
 
@@ -388,7 +388,7 @@ $("leave").onclick = dismiss;
 function showRoom(snapshot, slot) {
   // Rematches use the same peer connections. The signaling socket stays closed.
   if (game) resetRound();
-  room = snapshot;
+  room = snapshot;me=slot;
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
   syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
@@ -408,32 +408,51 @@ function broadcastRoom() {
   for (const slot of guests) lobby.send({ type: "room", room, slot }, slot);
   showRoom(room, 0);
 }
-$("roomJob").onchange = $("roomGhost").onchange = () => {
-  const job = $("roomJob").value, ghostType = $("roomGhost").value;
-  if (!lobby.host) return lobby.send({ type: "abilities", job, ghostType });
-  chooseAbilities(room, 0, job, ghostType);
+function ownRole(role,type){
+  if(!lobby||game)return;
+  if(!lobby.host){lobby.send({type:"role",role,ghostType:type});return;}
+  chooseRole(room,0,role);
+  if(role==="ghost"&&room.ghostSlot===0&&type)chooseAbilities(room,0,null,type);
   broadcastRoom();
-};
-for (const button of $("roles").children) {
-  button.onclick = () => {
-    const role = button.dataset.role;
-    if (!lobby.host) return lobby.send({ type: "role", role });
-    chooseRole(room, 0, role);
-    broadcastRoom();
-  };
 }
-$("rescuePilot").onclick=()=>{
-  if(!lobby?.host||game||!room||room.slots.filter(s=>s!==room.ghostSlot).length<2)return;
-  room.rescuePilot=!room.rescuePilot;broadcastRoom();
-};
-$("archiveMode").onclick=()=>{if(!lobby?.host||game||!room)return;room.archiveMode=!room.archiveMode;broadcastRoom();};
-$("addBot").onclick = () => {
-  if (!lobby?.host || game || !room) return;
-  if (addBot(room)) broadcastRoom();
-};
-$("removeBot").onclick = () => {
-  if (!lobby?.host || game || !room) return;
-  if (removeBot(room)) broadcastRoom();
+const roleItems=(data,prefix="")=>Object.entries(data).map(([key,item])=>({key:prefix+key,name:item.name,detail:item.skill+" · "+item.detail,image:(data===ghosts?scene.lobbyPortraits().ghosts:scene.lobbyPortraits().humans)[key]}));
+$("roster").onclick=e=>{
+  const seat=e.target.closest(".seat");if(!seat||!lobby||game||!room)return;
+  const index=Number(seat.dataset.index),perm=seatPermission(room,me,index,false);
+  if(e.target.closest(".seatAction")){
+    if(!lobby.host||!perm.action)return;
+    if(perm.action==="add"){if(addBot(room))broadcastRoom();}
+    else if(perm.action==="remove"){if(removeBot(room,perm.slot))broadcastRoom();}
+    else if(perm.action==="kick"){
+      const slot=perm.slot,name=displayName(room.names?.[slot],slot),peer=lobby.connected().find(p=>p.slot===slot);
+      askToLeave(e.target.closest("button"),"นำ "+name+" ออกจากห้องหรือไม่?",()=>{if(lobby?.host&&!game&&peer&&lobby.connected().includes(peer))lobby.kick(slot,true);},"เตะผู้เล่นออก?");
+    }
+    return;
+  }
+  const button=e.target.closest(".seatSelect");if(!button||!perm.select)return;
+  if(!perm.ghost){
+    if(!perm.present){ownRole("human");return;}
+    chooseFrom(button,"เลือกตัวละคร",roleItems(jobs),room.careers[perm.slot],job=>{
+      if(!lobby||game||!room)return;
+      if(lobby.host){if(perm.ai)chooseBotCareer(room,0,perm.slot,job);else chooseAbilities(room,0,job,null);broadcastRoom();}
+      else if(perm.slot===me)lobby.send({type:"abilities",job});
+    });return;
+  }
+  const hunting=room.ghostSlot===me,bot=room.ghostSlot===null;
+  const items=[];
+  const selections=[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม"}];
+  if(hunting)items.push({key:"human",name:"กลับเป็นคน",detail:"ให้บอทเล่นผีแทน"},...selections);
+  else if(bot&&lobby.host)items.push({key:"take",name:"เล่นเป็นผีเอง",detail:"สลับบทจากคนเป็นผี"},...selections.map(i=>({...i,key:"bot:"+i.key})));
+  else items.push(...selections.map(i=>({...i,key:"take:"+i.key})));
+  chooseFrom(button,"เลือกชนิดผี",items,(bot&&lobby.host?"bot:":"")+(room.ghostRandom?"random":room.ghostType),key=>{
+    if(!lobby||game||!room)return;
+    if(key==="human"){ownRole("human");return;}
+    if(key==="take"){ownRole("ghost");return;}
+    if(key.startsWith("take:")){ownRole("ghost",key.slice(5));return;}
+    const type=key.replace(/^bot:/,"");
+    if(lobby.host){chooseAbilities(room,0,null,type);broadcastRoom();}
+    else if(room.ghostSlot===me)lobby.send({type:"abilities",ghostType:type});
+  });
 };
 for (const button of $("levels").children) {
   button.onclick = () => {
@@ -510,6 +529,7 @@ function openLobby(host, code) {
         }
         if (!game && msg.type === "role") {
           chooseRole(room, slot, msg.role);
+          if(msg.role==="ghost"&&room.ghostSlot===slot&&msg.ghostType)chooseAbilities(room,slot,null,msg.ghostType);
           broadcastRoom();
         }
         if (game && playing() && msg.type === "cinema-vote" && filmVotes?.cast(slot, msg.id))
@@ -530,6 +550,7 @@ function openLobby(host, code) {
         }
         return;
       }
+      if(msg.type==="kicked"){showFriends("โฮสต์นำคุณออกจากห้อง");return;}
       if(msg.type==="voice-activity"&&msg.round===(game?filmRound:null)){
         view.speakers=sanitizeSpeakers(msg.speakers);voiceReceivedAt=performance.now();
         if(!game&&room)syncLobbySpeaking(view.speakers);
@@ -564,7 +585,7 @@ $("start").onclick = () => {
   syncMembers(room, members.map((p) => p.slot));
   if (!canStart(room)) return broadcastRoom();
   lobby.start();
-  const world = newGame(room.slots, {...room,investigation:true});
+  const world = newGame(room.slots, {...room,ghostType:resolveGhostType(room),rescuePilot:true,archiveMode:false,investigation:true});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);

@@ -5,7 +5,7 @@ const labels = {
   easy: { name: "ง่าย" }, normal: { name: "ปกติ" }, hard: { name: "ยาก" },
 };
 const choices = {
-  soloJob: jobs, soloGhost: ghosts, roomJob: jobs, roomGhost: ghosts, difficulty: labels, soloLevel: labels,
+  soloJob: jobs, soloGhost: ghosts, difficulty: labels, soloLevel: labels,
   quality: { normal: { name: "ปกติ" }, low: { name: "ประหยัดเครื่อง" } },
 };
 export function setChoice(id, key) {
@@ -55,12 +55,28 @@ function present(button, heading, question) {
   $("popupCard").setAttribute("role", question ? "alertdialog" : "dialog");
   $("popupCard").scrollTop = 0;
 }
-export function askToLeave(button, text, onLeave) {
-  present(button, "ออกจากเกม?", true);
+export function askToLeave(button, text, onLeave, heading="ออกจากเกม?") {
+  present(button, heading, true);
   $("questionText").textContent = text;
+  $("leaveNow").textContent=heading==="เตะผู้เล่นออก?"?"เตะออก":"ออกจากเกม";
   accept = onLeave;
   $("stay").focus({preventScroll:true});
 }
+
+export function chooseFrom(button,heading,items,current,onPick){
+  const list=$("choiceList");
+  present(button,heading,false);button.setAttribute("aria-expanded","true");list.replaceChildren();
+  for(const item of items){
+    const choice=document.createElement("button");choice.type="button";choice.value=item.key;
+    choice.setAttribute("role","option");choice.setAttribute("aria-selected",String(item.key===current));
+    if(item.image){const picture=document.createElement("img");picture.src=item.image;picture.alt="";picture.className="choicePortrait";choice.append(picture);}
+    const name=document.createElement("b");name.textContent=item.name;choice.append(name);
+    if(item.detail){const detail=document.createElement("span");detail.textContent=item.detail;choice.append(detail);}
+    choice.onclick=()=>{hidePopup();onPick(item.key);};list.append(choice);
+  }
+  (list.querySelector('[aria-selected="true"]')||list.firstElementChild)?.focus();
+}
+
 function pick(button) {
   const list = $("choiceList");
   const id = button.id;

@@ -15,6 +15,7 @@ export class Lobby {
     this.host = host;
     this.events = events;
     this.peers = new Map();
+    this.kicked = new Set();
     this.inGame = false;
     this.closed = false;
     this.voice = new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
@@ -81,7 +82,7 @@ export class Lobby {
   }
 
   async signal({ type, from, data }) {
-    if (this.inGame || this.closed) return;
+    if (this.inGame || this.closed || this.kicked.has(from)) return;
     if (type === "ready") {
       if (this.host) {
         clearTimeout(this.timer);
@@ -126,6 +127,16 @@ export class Lobby {
     clearTimeout(this.timer);
     this.socket.close();
     for (const [id, p] of this.peers) if (p.channel?.readyState !== "open") this.remove(id);
+  }
+
+  // Host-only lobby removal. Ignore late signaling from the same connection.
+  kick(slot,closedLobby=false){
+    if(!this.host||(this.inGame&&!closedLobby)||this.closed||!Number.isInteger(slot)||slot<=0)return false;
+    const entry=[...this.peers].find(([,p])=>p.slot===slot&&p.channel?.readyState==="open");
+    if(!entry)return false;
+    const [id]=entry;this.kicked.add(id);
+    try{this.send({type:"kicked"},slot);}catch{}this.remove(id);
+    return true;
   }
 
   remove(id) {
