@@ -1,7 +1,8 @@
 // Warden-only, distance-driven locomotion. Root/physics stay authoritative.
 // Analytic legs plant the sole against the local ground plane, including
-// lateral and backwards travel; the coat follows its own weighted lag.
+// lateral and backwards travel; the skirt follows its own weighted lag.
 import * as T from "three";
+import { advanceHem, wardenCloth } from "./warden-cloth.js";
 const TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
@@ -26,10 +27,18 @@ export function sampleWardenStep(phase,speed){
  return {z:lerp(-stride,stride,smooth(t)),raise:Math.sin(Math.PI*t)*lerp(.055,.085,run)+(roll>=0?.145*Math.sin(roll):.06*Math.sin(-roll)),roll,contact:false,cycleLength,run,duty};
 }
 export function initWardenGait(r){
- const g={phase:0,weight:0,speed:0,dirX:0,dirZ:1,lastSpeed:0,pendulumX:0,pendulumZ:0,velX:0,velZ:0,clothX:0,clothZ:0,hipHeight:1.144,clothDirty:false,
+ const g={phase:0,weight:0,speed:0,dirX:0,dirZ:1,lastSpeed:0,pendulumX:0,pendulumZ:0,velX:0,velZ:0,hipHeight:1.144,
+   ...wardenCloth(r),stun:{age:0,recoil:0,sag:0,guard:0,rock:0},
    inv:new T.Quaternion(),q:new T.Quaternion(),footQ:new T.Quaternion(),mat:new T.Matrix4(),target:new T.Vector3(),direction:new T.Vector3(),bend:new T.Vector3(),knee:new T.Vector3(),
-   x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),foot:new T.Vector3(),hip:new T.Vector3(),cloth:[],boots:r.legs.map(l=>{const geometry=l.boot.children[0].geometry,attr=geometry.attributes.position;attr.setUsage(T.DynamicDrawUsage);l.boot.children[0].frustumCulled=false;return {geometry,attr,base:new Float32Array(attr.array),top:new T.Vector3()};}),legPoints:r.legs.map(()=>({hip:new T.Vector3(),knee:new T.Vector3(),ankle:new T.Vector3()}))};
- r.skirt.traverse(o=>{if(!o.isMesh)return;const attr=o.geometry.attributes.position;g.cloth.push({geometry:o.geometry,attr,base:new Float32Array(attr.array)});attr.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;});
+   x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),foot:new T.Vector3(),
+   boots:r.legs.map(l=>{
+     const mesh=l.boot.children[0],geometry=mesh.geometry,attr=geometry.attributes.position;
+     attr.setUsage(T.DynamicDrawUsage);
+     mesh.frustumCulled=false;
+     return {geometry,attr,base:new Float32Array(attr.array),top:new T.Vector3()};
+   }),
+   legPoints:r.legs.map(()=>({hip:new T.Vector3(),knee:new T.Vector3(),ankle:new T.Vector3()}))
+ };
  r.gait=g;
  return g;
 }
@@ -57,13 +66,27 @@ export function solveGroundLeg(r,l,goal,g){
  g.q.copy(r.pelvis.quaternion).multiply(l.hip.quaternion).multiply(l.knee.quaternion).invert();
  l.foot.quaternion.copy(g.q).multiply(g.footQ);
 }
+// Only the onset clock is local. Ease out on the actual remaining host
+// time so guard, ward and perk-shortened stuns share one animation.
+function stagger(s,remaining,dt){
+ const step=T.MathUtils.smoothstep;
+ s.age=remaining>0?s.age+dt:0;
+ const t=s.age,hold=step(remaining,0,.44);
+ s.recoil=step(t,0,.11)*(1-step(t,.11,.37))*hold;
+ s.sag=step(t,.13,.47)*hold;
+ s.guard=step(t,.035,.32)*hold;
+ s.rock=s.sag*(Math.sin(t*5.3)*.065+Math.sin(t*17)*.062*Math.exp(-t*2));
+}
 export function advanceWarden(r,state,dt,t,rootYaw){
  const g=r.gait||initWardenGait(r);
  const blocked=!!(state.stun||state.delay||state.wardrobeSearch||state.doorPush||state.listenTime||state.active===false);
  const requested=blocked?0:Math.max(0,Number(state.moving)||0);
  const speed=clamp(requested,0,8.5);
  const k=dt?1-Math.exp(-dt*12):1;
- const acceleration=dt?clamp((speed-g.lastSpeed)/dt,-25,25):0;
+ const speedChange=dt?speed-g.lastSpeed:0;
+ const acceleration=dt?clamp(speedChange/dt,-25,25):0;
+ const {stun}=g;
+ stagger(stun,state.stun||0,dt);
  g.lastSpeed=speed;g.speed=mix(g.speed,speed,k);
  g.weight=mix(g.weight,clamp(speed/.6,0,1),k);
  // Travel, not facing, drives steps. Model forward is +Z.
@@ -88,11 +111,11 @@ export function advanceWarden(r,state,dt,t,rootYaw){
  // enough for both anklebones to remain reachable at stride extremes.
  const maxZ=Math.max(Math.abs(left.z*weight),Math.abs(right.z*weight));
  const reach=Math.max(.65,Math.sqrt(Math.max(.65,(r.legs[0].upperLen+r.legs[0].lowerLen-.022)**2-(maxZ+.045)**2)));
- const preferred=1.144-.055*weight-.045*run+bob;
+ const preferred=1.144-.055*weight-.045*run+bob-.065*stun.recoil-.117*stun.sag;
  g.hipHeight=mix(g.hipHeight,Math.min(preferred,reach),k);
  r.motion.position.set(0,0,0);
- r.pelvis.position.set(sway,g.hipHeight,-.025*run*g.dirZ);
- r.pelvis.rotation.set(0,twist*g.dirZ,.028*Math.sin(cycle)*weight);
+ r.pelvis.position.set(sway+stun.rock*.32,g.hipHeight,-.025*run*g.dirZ-.055*stun.recoil-.039*stun.sag);
+ r.pelvis.rotation.set(0,twist*g.dirZ,.028*Math.sin(cycle)*weight+stun.rock*.27);
  for(let i=0;i<r.legs.length;i++){
   const l=r.legs[i],f=i===0?left:right;
   const z=f.z*weight,side=i===0?-1:1;
@@ -104,10 +127,8 @@ export function advanceWarden(r,state,dt,t,rootYaw){
   g.footQ.setFromAxisAngle(g.x.set(1,0,0),pitch);
   solveGroundLeg(r,l,g.foot,g);
  }
- // Weighted cloth and ring settle with momentum, separate from the arms.
- g.clothX=mix(g.clothX,-g.dirX*.07*weight+sway*.8,dt?1-Math.exp(-dt*6):1);
- g.clothZ=mix(g.clothZ,-g.dirZ*(.075+.05*run)*weight,dt?1-Math.exp(-dt*5):1);
- const rise=clamp(1.144-g.hipHeight,0,.30);
+ advanceHem(g,dt,cycle,run,speedChange);
+ const rise=clamp(1.127-g.hipHeight,0,.30);
  // The feet pass *under* the gown. The cloth has a nearly static
  // waist and knee outline; only the bottom half follows the advancing
  // ankle with a smooth fabric fold, using a very small radial allowance.
@@ -117,55 +138,35 @@ export function advanceWarden(r,state,dt,t,rootYaw){
    p.knee.set(0,-l.upperLen,0).applyQuaternion(l.hip.quaternion).add(p.hip);
    g.q.copy(l.hip.quaternion).multiply(l.knee.quaternion);
    p.ankle.set(0,-l.lowerLen,0).applyQuaternion(g.q).add(p.knee);
-   // Correct only the short cuff inside the opaque hem. Its base is always
+   // Keep each stocking inside the opaque hem. Its base is always
    // part of the shoe and its upper edge always lies inside the garment,
    // even in fast side steps. The actual leg bones and world foot plant
-   // are untouched. This avoids a boot shaft poking through the pleats.
-   const cuff=g.boots[i],topY=Math.max(p.ankle.y+.075,-.855+rise*.88);
+   // are untouched. The top clears the inward fold of each pleat.
+   const cuff=g.boots[i],topY=Math.max(p.ankle.y+.12,-.67+rise*.88);
    const u=clamp((topY-p.ankle.y)/(p.knee.y-p.ankle.y||.001),0,1);
    let bx=lerp(p.ankle.x,p.knee.x,u),bz=lerp(p.ankle.z,p.knee.z,u);
-   const inset=Math.hypot(bx/.218,bz/.223);
-   if(inset>1){bx/=inset;bz/=inset;}
+   // Constrain against the travelling hem, not the resting silhouette.
+   const cx=g.clothX*.91,cz=g.clothZ*.91;
+   const inset=Math.hypot((bx-cx)/.185,(bz-cz)/.128);
+   if(inset>1){bx=cx+(bx-cx)/inset;bz=cz+(bz-cz)/inset;}
    g.q.multiply(l.foot.quaternion).invert();
    cuff.top.set(bx,topY,bz).sub(p.ankle).applyQuaternion(g.q);
    for(let j=0;j<cuff.attr.count;j++){
-     const k=j*3,baseY=cuff.base[k+1],v=clamp((baseY-.025)/.175,0,1);
-     cuff.attr.setXYZ(j,cuff.base[k]+cuff.top.x*v,lerp(.025,cuff.top.y,v),cuff.base[k+2]+cuff.top.z*v);
+     const k=j*3,baseY=cuff.base[k+1],v=clamp((baseY-.060)/.370,0,1);
+     cuff.attr.setXYZ(j,cuff.base[k]+cuff.top.x*v,lerp(.060,cuff.top.y,v),cuff.base[k+2]+cuff.top.z*v);
    }
    cuff.attr.needsUpdate=true;cuff.geometry.computeVertexNormals();
  }
- if(weight>.002||g.clothDirty)for(const {geometry,attr,base} of g.cloth){
-   if(weight<=.002){attr.array.set(base);attr.needsUpdate=true;geometry.computeVertexNormals();continue;}
-   for(let i=0;i<attr.count;i++){
-     const j=i*3,x=base[j],y=base[j+1],z=base[j+2],radial=Math.hypot(x,z);
-     const lower=smooth(clamp((-y-.22)/.82,0,1)),hem=smooth(clamp((-y-.60)/.44,0,1));
-     let cx=x+g.clothX*lower*.30,cz=z+g.clothZ*lower*.24;
-     if(radial>.001&&hem>0){
-       const nx=x/radial,nz=z/radial;
-       const a=g.legPoints[0].ankle,b=g.legPoints[1].ankle;
-       const support=Math.max(nx*a.x+nz*a.z,nx*b.x+nz*b.z)+.055;
-       const ref=1/Math.hypot(nx/.33,nz/.348);
-       const push=clamp(support-ref,0,.115)*hem*weight;
-       cx+=nx*push;cz+=nz*push;
-       // A small, continuous travelling ripple, never a split panel.
-       const fold=.009*Math.sin(Math.atan2(x,z)*4-cycle*.55)*hem*weight;
-       cx+=nx*fold;cz+=nz*fold;
-     }
-     attr.setXYZ(i,cx,y+rise*lower*.97,cz);
-   }
-   attr.needsUpdate=true;geometry.computeVertexNormals();
- }
- g.clothDirty=weight>.002;
- r.skirt.rotation.set(0,.012*Math.sin(cycle-.7)*weight,.007*Math.sin(cycle-.65)*weight);
+ r.skirt.rotation.set(0,.024*Math.sin(cycle-.7)*weight+.04*stun.recoil,.007*Math.sin(cycle-.65)*weight);
  // Damped pendulum responds to footfall and acceleration. Bounded to keep
  // the ring dangling in the sculpted fingers even on a sharp stop.
- const springX=.10*Math.sin(cycle-.65)*weight-.045*g.dirZ*clamp(acceleration/10,-1,1);
- const springZ=.075*Math.sin(cycle-.9)*weight-.04*g.dirX*clamp(acceleration/10,-1,1);
+ const springX=.28*stun.recoil-.065*stun.sag+.10*Math.sin(cycle-.65)*weight-.045*g.dirZ*clamp(acceleration/10,-1,1);
+ const springZ=-.13*stun.recoil+stun.rock+.075*Math.sin(cycle-.9)*weight-.04*g.dirX*clamp(acceleration/10,-1,1);
  if(dt){
    for(let remain=dt;remain>1e-8;){const d=Math.min(remain,1/60);remain-=d;
      g.velX+=(springX-g.pendulumX)*38*d-g.velX*7*d;g.velZ+=(springZ-g.pendulumZ)*38*d-g.velZ*7*d;
      g.pendulumX=clamp(g.pendulumX+g.velX*d,-.22,.22);g.pendulumZ=clamp(g.pendulumZ+g.velZ*d,-.18,.18);
    }
  }else{g.pendulumX=springX;g.pendulumZ=springZ;g.velX=g.velZ=0;}
- return {cycle,weight,run,twist,sway,footfall:impact,pendulumX:g.pendulumX,pendulumZ:g.pendulumZ};
+ return {cycle,run,weight,twist,sway,rise,footfall:impact,pendulumX:g.pendulumX,pendulumZ:g.pendulumZ};
 }

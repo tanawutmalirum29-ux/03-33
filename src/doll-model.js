@@ -1,5 +1,5 @@
 import * as T from "three";
-import { form, panel } from "./warden-model.js";
+import { form, panel } from "./ghost-geometry.js";
 
 // Original 03:33 haunted nurse automaton. Genuine 3D sewing buttons on a
 // cracked ceramic mask, articulated doll sockets and a stained old uniform.
