@@ -1,6 +1,5 @@
 import { humanSpeedMultiplier, humanCooldownMultiplier } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
-import { fuseCount } from "./story.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
 import { cancelAttack, swinging } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
@@ -50,7 +49,7 @@ export function stunGhost(game, seconds) {
   const g = game.ghost;
   if(g.stunRest>0||dashProtected(g)||goldProtected(g))return false;
   // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
-  g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,fuseCount(game)));
+  g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game.installed||0));
   cancelDash(g);
   cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest:0, beamResisting:false});
