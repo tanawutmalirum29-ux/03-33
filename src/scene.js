@@ -1,5 +1,5 @@
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
-import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible } from "./haunt-events.js";
+import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
@@ -75,6 +75,7 @@ export function createScene(canvas) {
   u.ghostSight = { value: 0 };
   u.menuKey = { value: new T.Vector4(0,0,0,0) };
   u.pulse = { value: new T.Vector4() };
+  u.hauntDimA={value:new T.Vector4()};u.hauntDimB={value:new T.Vector4()};
   const tex = surfaces();
   const materials = {};
   for (const [name, mode] of Object.entries({ plain: 0, wall: 1, tile: 2, plaster: 3, wood: 0, neon: 4, window: 5 })) {
@@ -161,7 +162,7 @@ export function createScene(canvas) {
   const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(scene, build, sign, glow);
-  function showFloor(self, game, t, hunting, shot, viewer=null) {
+  function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null) {
     const step = onStair(self), current = self?.floor || 3;
     const turn = step && depth(step,self) > 3.4;
     for (const [id, f] of floors) {
@@ -172,7 +173,14 @@ export function createScene(canvas) {
       f.props.visible = id === current;
       if (f.props.visible) f.update(game,t,hunting,shot,viewer);
     }
-    for (const {lamp,circuit} of rig.lamps) lamp.visible = powerLevel(game) >= circuit;
+    for (const fixture of rig.lamps){
+      const {lamp,circuit,halo,opacity,x,z,floor}=fixture;
+      lamp.visible=powerLevel(game)>=circuit;
+      if(halo){
+        const dip=localDim?.floor===floor&&localDim.z===z?localDim.lamps.find(d=>d.x===x)?.dim:0;
+        halo.material.opacity=opacity*(1-.88*(dip||0));
+      }
+    }
     security(game);
     gates(game);
     drops(shot ? null : game, self, t);
@@ -278,6 +286,7 @@ export function createScene(canvas) {
     if(underbedHaze)underbedHaze.visible=false;
     if(may)may.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
+    u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
@@ -321,7 +330,13 @@ export function createScene(canvas) {
       renderer.setClearColor(0x080b0d,1);renderer.clear(true,true,true);
       return true;
     }
-    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null);
+    const localDim=!hunting&&!spectating&&!feed&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job?crossingVisible(game,me):null;
+    if(localDim){
+      [u.hauntDimA,u.hauntDimB].forEach((uniform,i)=>{
+        const lamp=localDim.lamps[i];uniform.value.set(lamp.x,localDim.z,lamp.dim,Number(localDim.floor===2));
+      });
+    }
+    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null,localDim);
     vision.update(spectating ? null : self);
     scene.background.setHex(hunting?0x080b0d:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
@@ -480,6 +495,7 @@ export function createScene(canvas) {
     if(underbedHaze)underbedHaze.visible=false;
     if(may)may.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
+    u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);

@@ -1,7 +1,7 @@
 // Host-only, presentation-only haunt director. Nothing here changes actor
 // position, items, quest answers, damage, real acoustics or navigation.
 // WeakMap storage keeps all private events out of ordinary world snapshots.
-import { clear, desk, distance, sight } from "./floor.js";
+import { clear, desk, distance, sight, south } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
 import { pendingClue } from "./investigation.js";
 import { opened } from "./storage.js";
@@ -9,7 +9,7 @@ import { opened } from "./storage.js";
 const directors=new WeakMap();
 function director(game){
  let state=directors.get(game);
- if(!state){state={time:0,poweredAt:null,awakeAt:null,sequence:0,active:new Map(),next:new Map(),seenBeds:new Map(),mirrorDwell:new Map(),seenMirrors:new Set(),mayArmed:new Map(),seenMay:new Set()};directors.set(game,state);}
+ if(!state){state={time:0,poweredAt:null,awakeAt:null,sequence:0,active:new Map(),next:new Map(),seenBeds:new Map(),mirrorDwell:new Map(),seenMirrors:new Set(),mayArmed:new Map(),seenMay:new Set(),seenCrossing:new Set()};directors.set(game,state);}
  return state;
 }
 export const HAUNT_RULES=Object.freeze({grace:8,cooldown:45,duration:3.4,minRange:2.2,maxRange:5.5});
@@ -18,6 +18,7 @@ export const BED_HAUNT_RULES=Object.freeze({grace:4,duration:4.1,range:4.5});
 export const MIRROR_SITE=Object.freeze({room:304,x:6.965,y:1.64,z:-11.2,floor:3,width:.78,height:1.18});
 export const MIRROR_RULES=Object.freeze({dwell:1.15,duration:4.3,minRange:.75,maxRange:3.2});
 export const MAY_RULES=Object.freeze({armed:65,duration:3.6,minRange:1.65,triggerRange:2.8,maxRange:5.7});
+export const CROSSING_RULES=Object.freeze({duration:4.45,minMotion:.26,range:7.8});
 export const MIMIC_CENTER=Object.freeze({x:14.2,z:-9,floor:3});
 const eligible=(game,slot,p)=>!!p?.job&&!p.bot&&!p.eliminated&&!p.hidden&&p.camera==null&&p.shield<=0&&
   !game.result&&String(game.ghost?.slot)!==String(slot)&&
@@ -143,6 +144,34 @@ function tickMay(game,state,slot,p){
  state.next.set(slot,state.time+HAUNT_RULES.cooldown);state.seenMay.add(slot);state.mayArmed.delete(slot);
  return true;
 }
+// Only two authored ceiling lamps in the south passage dim, one after
+// another. This is a private visual cue; installed fuses and the physical
+// light / ghost detection rules never get changed.
+function eligibleCrossing(game,slot,p,event){
+ return eligible(game,slot,p)&&p.floor===event.floor&&Math.abs(p.z-south)<1.65&&p.x>1.8&&p.x<12.8&&
+   distance(p,event)<=CROSSING_RULES.range&&sight(p,event)&&!threatNear(game,p)&&
+   !Object.entries(game.players).some(([id,q])=>Number(id)!==slot&&!q.eliminated&&!q.hidden&&distance(p,q)<5&&sight(p,q));
+}
+function crossingCandidate(game,slot,p,id){
+ if(Math.abs(p.z-south)>.98||p.x<2.5||p.x>12||(p.motion??0)<CROSSING_RULES.minMotion)return null;
+ const aim=-Math.sin(p.yaw);
+ if(Math.abs(aim)<.78)return null;
+ const direction=Math.sign(aim),lamps=direction>0?[3.55,7.1,10.65]:[10.65,7.1,3.55];
+ for(let i=0;i<lamps.length-1;i++){
+   const x=lamps[i],ahead=(x-p.x)*direction;
+   if(ahead<1.65||ahead>4.8)continue;
+   const event={id,kind:"crossing",viewer:slot,x,z:south,secondX:lamps[i+1],floor:p.floor,
+     age:0,duration:CROSSING_RULES.duration,moving:true,followed:false,stopAt:null};
+   if(eligibleCrossing(game,slot,p,event)&&clear(x,south,p.floor)&&clear(event.secondX,south,p.floor))return event;
+ }
+ return null;
+}
+function tickCrossingMotion(event,p){
+ const moving=(p?.motion??0)>=CROSSING_RULES.minMotion;
+ if(event.age>=.88&&event.age<3.55&&moving)event.followed=true;
+ if(event.followed&&!moving&&event.stopAt==null)event.stopAt=event.age;
+ event.moving=moving;
+}
 // Called only from the host after a successful drawer interaction. An
 // already-open drawer being closed, a cupboard or a rejected action cannot
 // start an event. The event is not an interactable or a noise source.
@@ -170,9 +199,10 @@ export function tickHaunts(game,dt){
  for(const [slot,event] of state.active){
    const p=game.players[slot];
    event.age+=dt;
-   const still=event.kind==="underbed"?eligibleBed(game,slot,p,event):event.kind==="mirror"?powered&&eligibleMirror(game,slot,p):event.kind==="may"?eligibleMay(game,slot,p,event):
+   const still=event.kind==="underbed"?eligibleBed(game,slot,p,event):event.kind==="mirror"?powered&&eligibleMirror(game,slot,p):event.kind==="may"?eligibleMay(game,slot,p,event):event.kind==="crossing"?powered&&eligibleCrossing(game,slot,p,event):
      powered&&eligible(game,slot,p)&&p.floor===event.floor&&!threatNear(game,p)&&distance(p,MIMIC_CENTER)<=HAUNT_RULES.maxRange+1.5;
    if(event.age>=event.duration||!still)state.active.delete(slot);
+   else if(event.kind==="crossing")tickCrossingMotion(event,p);
  }
  // A read page can haunt either floor even before full power; all three
  // other events still obey their existing power/awake conditions.
@@ -188,6 +218,13 @@ export function tickHaunts(game,dt){
      state.mirrorDwell.delete(slot);continue;
    }
    if(tickMirror(game,state,slot,p,dt))continue;
+   if(!state.seenCrossing.has(slot)){
+     const cross=crossingCandidate(game,slot,p,state.sequence+1);
+     if(cross){
+       state.sequence++;state.active.set(slot,cross);state.next.set(slot,state.time+HAUNT_RULES.cooldown);
+       state.seenCrossing.add(slot);continue;
+     }
+   }
    const event=candidate(game,slot,p,state.sequence+1);
    if(!event)continue;
    state.sequence++;
@@ -201,11 +238,12 @@ export function hauntFor(game,slot){
  if(!game||!eligible(game,slot,game.players?.[slot]))return null;
  const state=directors.get(game);
  const event=state?state.active.get(Number(slot)):game.haunt;
- if(!event||event.viewer!==Number(slot)||!["mimic","underbed","mirror","may"].includes(event.kind)||event.age>=event.duration||
+ if(!event||event.viewer!==Number(slot)||!["mimic","underbed","mirror","may","crossing"].includes(event.kind)||event.age>=event.duration||
     game.players[slot].floor!==event.floor)return null;
  if(event.kind==="underbed"&&!eligibleBed(game,slot,game.players[slot],event))return null;
  if(event.kind==="mirror"&&(!cctvUnlocked(game)||!eligibleMirror(game,slot,game.players[slot])))return null;
  if(event.kind==="may"&&!eligibleMay(game,slot,game.players[slot],event))return null;
+ if(event.kind==="crossing"&&(!cctvUnlocked(game)||!eligibleCrossing(game,Number(slot),game.players[slot],event)))return null;
  return {...event};
 }
 export function mimicAt(event){
@@ -255,7 +293,28 @@ export function mayVisible(game,slot){
  const event=hauntFor(game,slot),p=game?.players?.[slot],at=mayAt(event);
  return at&&distance(p,at)<=MAY_RULES.maxRange&&sight(p,at)?{event,at}:null;
 }
+// A slow dim-and-return at each lamp, never a full black frame or
+// rapid flash. Normal player flashlight and actual fuse state are unchanged.
+export function crossingAt(event){
+ if(event?.kind!=="crossing"||event.age>=event.duration)return null;
+ const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+ const dip=start=>.86*smooth((event.age-start)/.5)*smooth((start+1.36-event.age)/.5);
+ return {floor:event.floor,z:event.z,lamps:[{x:event.x,dim:dip(.55)},{x:event.secondX,dim:dip(2.12)}]};
+}
+export function crossingVisible(game,slot){
+ return crossingAt(hauntFor(game,slot));
+}
 export function hauntCue(event){
+ if(event?.kind==="crossing"){
+   if(event.age<.54)return {id:event.id+":knock",label:"เสียงเคาะจากทางเชื่อม",sound:"hauntCrossKnock"};
+   if(event.stopAt!=null&&event.age>=event.stopAt&&event.age<event.stopAt+.65)
+     return {id:event.id+":stop",label:"เสียงฝีเท้าหยุดพร้อมคุณ",silent:true};
+   if(event.moving&&event.stopAt==null&&event.age>=.88&&event.age<3.55){
+     const beat=(event.age-.88)/.68,i=Math.floor(beat);
+     if(beat-i<.44)return {id:event.id+":follow:"+i,label:"เสียงฝีเท้าตามหลัง",sound:"hauntStep"};
+   }
+   return null;
+ }
  if(event?.kind==="may"){
    if(event.age<.58)return {id:event.id+":knock",label:"เสียงเคาะเบา ๆ ตรงประตู",sound:"hauntMayKnock"};
    if(event.age>=.9&&event.age<1.45)return {id:event.id+":steps",label:"เสียงฝีเท้าเล็ก ๆ ผ่านหน้าห้อง",sound:"hauntStep"};

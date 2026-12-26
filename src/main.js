@@ -186,7 +186,7 @@ function localHaunt(now){
   const caption=$("hauntCaption"),event=view.suppressHaunt?null:hauntFor(game,me),cue=hauntCue(event);
   if(cue&&cue.id!==lastHauntCue){
     lastHauntCue=cue.id;
-    if(!view.reduceHaunt)sound(cue.sound||"hauntStep");
+    if(!view.reduceHaunt&&!cue.silent)sound(cue.sound||"hauntStep");
     caption.textContent=cue.label;hauntCaptionUntil=now+1100;
   }
   caption.hidden=!event||now>=hauntCaptionUntil;

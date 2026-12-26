@@ -253,8 +253,8 @@ export function buildCrossings(scene, { part, box, wire }, glow, sign, floor, bu
       box(x,2.92,z,1.53,.04,.13,"plain",0x737b72);
       const lamp = new T.Group(); scene.add(lamp);
       const b=build(lamp); b.box(x,2.91,z,1.53,.04,.13,"neon",0xc9ffe5); b.finish();
-      glow(lamp,x,2.88,z,2.5,1.36,0xa9ffde,.43);
-      rig.lamps.push({lamp,circuit:circuit(i,floor,0)});
+      const halo=glow(lamp,x,2.88,z,2.5,1.36,0xa9ffde,.43);
+      rig.lamps.push({lamp,circuit:circuit(i,floor,0),halo,x,z,floor,opacity:.43});
     }
     for (const side of sides) {
       box(7.1, 2.93, z + 1.45 * side, 17.8, 0.1, 0.1, "plain", 0x603426);
