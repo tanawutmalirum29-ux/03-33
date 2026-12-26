@@ -1,109 +1,196 @@
-// Procedural visual choreography for the haunted doll, using the real
-// existing hand-mounted prop, real mouth and exact host attack time.
-// No hitbox, damage, reach or recovery timing is modified.
+// All times come from the replicated attack. The real left arm, curled
+// fingers and syringe stay together, even when the cuff is empty.
 import * as T from "three";
-import {GHOST_ATTACKS} from "./ghost-combat.js";
+import { GHOST_ATTACKS } from "./ghost-combat.js";
 const {windup,strike,recovery}=GHOST_ATTACKS.doll;
-const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
-const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
+const {smoothstep:step,lerp:mix}=T.MathUtils;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const v=()=>new T.Vector3(),q=()=>new T.Quaternion(),down=new T.Vector3(0,-1,0);
-const needleLocalTip=new T.Vector3(0,-.232,0);
+const groundTime=.545;
 function scratch(r){return r.dollCombat??={
- target:v(),direction:v(),palm:v(),origin:v(),axis:v(),elbow:v(),pole:v(),upper:v(),lower:v(),goal:v(),x:v(),y:v(),z:v(),
- tip:v(),wristOffset:v(),mouth:v(),headDirection:v(),headPalm:v(),
- upperQ:q(),lowerQ:q(),wristQ:q(),absoluteQ:q(),inv:q(),worldQ:q(),headQ:q(),carryQ:q(),matrix:new T.Matrix4(),phase:"idle"
+  phase:"idle",frame:q(),belt:v(),socket:v(),sleeve:q(),plug:v(),upper:q(),lower:q(),hand:q(),
+  x:v(),y:v(),z:v(),matrix:new T.Matrix4(),rot:new T.Euler(),goal:q(),inverse:q(),
+  origin:v(),axis:v(),pole:v(),elbow:v(),grip:v(),target:v(),palm:q(),dir:v()
 };}
-function orient(d,dir,palm){
- d.y.copy(dir).normalize().multiplyScalar(-1);d.z.copy(palm).addScaledVector(d.y,-palm.dot(d.y));
- if(d.z.lengthSq()<1e-6)d.z.set(1,0,0).addScaledVector(d.y,-d.y.x);
- d.z.normalize();d.x.crossVectors(d.y,d.z).normalize();d.z.crossVectors(d.x,d.y);
- // Basis describes the actual prop, not the diagonally curled hand.
- return d.absoluteQ.setFromRotationMatrix(d.matrix.makeBasis(d.x,d.y,d.z));
+
+// Sample before the legs so the kneel, reach and socket share a clock.
+// The strike can transfer to recovery at any point inside its hit window.
+export function dollAction(r,state,yaw){
+  const d=scratch(r),a=state.attack,held=r.arms[0];
+  held.link.position.set(0,0,0);held.link.quaternion.identity();
+  r.motion.rotation.y=0;
+  d.phase="idle";
+  const recovering=a?.phase==="recovery";
+  if(!a||state.active===false||state.stun||recovering&&!["hit","blocked","miss"].includes(a.outcome)){
+    d.bearing=undefined;closeHand(r.arms[1],0);needleStain(r,0);return null;
+  }
+  if(!recovering||d.bearing===undefined)d.bearing=yaw;
+  const duration=a.duration||recovery;
+  const contact=a.outcome==="miss"?strike:clamp(a.strikeElapsed||0,0,strike);
+  const t=d.time=recovering?contact+clamp(duration-a.remaining,0,duration)
+    :a.phase==="strike"?clamp(strike-(a.remaining??strike),0,strike):-clamp(a.remaining??windup,0,windup);
+  const span=duration+contact,rest=span-groundTime;
+  const u=d.repair=recovering?clamp((t-groundTime)/rest):0;
+  d.load=step(t,-windup,-.19);
+  d.jab=step(t,-.113,0);
+  d.pop=step(t,-.015,.095);
+  d.fall=step(t,.095,groundTime);
+  d.crouch=step(t,.23+.04*rest,groundTime+.265*rest)*(1-step(u,.355,.645));
+  d.stepBack=step(d.crouch,.12,.86);
+  d.reach=step(t,.15,groundTime+.112*rest)*(1-step(u,.81,.964));
+  d.grasp=step(u,.23,.317)*(1-step(u,.785,.852));
+  d.lift=step(u,.335,.665);
+  d.click=step(u,.724,.771);
+  d.weight=d.load*(1-step(u,.821,1));
+  d.phase=t<-.113?"wind":t<0?"jab":t<.095?"release":t<groundTime?"fall":
+    u<.31?"reach":u<.335?"grasp":u<.665?"lift":u<.771?"align":"lock";
+  // During a miss the player can turn the camera. Keep the dropped
+  // piece on its tile, then unwind the visible body as she stands up.
+  const turn=d.bearing-yaw;
+  r.motion.rotation.y=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-step(u,.36,.96));
+  needleStain(r,a.outcome==="hit"?1-step(u,.73,.88):0);
+  return d;
 }
-function arm(r,d,weight){
- if(weight<=.001)return;
- const a=r.arms[0],upper=-a.elbow.position.y,lower=-a.wrist.position.y;
- d.origin.copy(a.shoulder.position);d.axis.subVectors(d.target,d.origin);
- const len=clamp(d.axis.length(),Math.abs(upper-lower)+.008,upper+lower-.008);
- d.axis.normalize();d.goal.copy(d.origin).addScaledVector(d.axis,len);
- const along=(upper*upper-lower*lower+len*len)/(2*len),height=Math.sqrt(Math.max(0,upper*upper-along*along));
- d.pole.set(-.75,-.38,.20).addScaledVector(d.axis,-d.pole.dot(d.axis)).normalize();
- d.elbow.copy(d.origin).addScaledVector(d.axis,along).addScaledVector(d.pole,height);
- d.upper.subVectors(d.elbow,d.origin).normalize();d.lower.subVectors(d.goal,d.elbow).normalize();
- d.upperQ.setFromUnitVectors(down,d.upper);d.inv.copy(d.upperQ).invert();
- d.lowerQ.setFromUnitVectors(down,d.lower.applyQuaternion(d.inv));
- // Blend the prop orientation in spine space, then remove the actual
- // blended arm rotations. Blending wrist-local quaternions directly
- // can flip the diagonal grip as the elbow passes a half-turn.
- d.carryQ.copy(a.shoulder.quaternion).multiply(a.elbow.quaternion).multiply(a.wrist.quaternion).multiply(r.syringe.quaternion);
- orient(d,d.direction,d.palm);
- d.carryQ.slerp(d.absoluteQ,weight);
- a.shoulder.quaternion.slerp(d.upperQ,weight);a.elbow.quaternion.slerp(d.lowerQ,weight);
- d.worldQ.copy(a.shoulder.quaternion).multiply(a.elbow.quaternion);
- d.wristQ.copy(d.worldQ).invert().multiply(d.carryQ).multiply(d.inv.copy(r.syringe.quaternion).invert());
- a.wrist.quaternion.copy(d.wristQ);
- // Four fingers never change their grip on the mounted barrel.
- a.fingers.rotation.x=-.03;
+
+function poseJoint(joint,x,y,z,w,d){
+  joint.quaternion.slerp(d.goal.setFromEuler(d.rot.set(x,y,z)),w);
 }
-// Wrist targets relative to the new belt pivot, preserving the low stab.
-const ready=[-.24,-.251,.17,0,.24,.97,0,.97,-.24];
-const load=[-.245,-.369,.105,.02,-.33,.94,0,.94,.34];
-const impact=[-.09,-.171,.405,.03,.39,.92,0,.92,-.39];
-const follow=[-.045,-.091,.32,.04,.63,.77,0,.77,-.63];
-const gather=[-.19,-.206,.23,.04,.88,.43,0,.43,-.88];
-function between(d,a,b,t){
- const f=ease(t);d.target.set(mix(a[0],b[0],f),mix(a[1],b[1],f),mix(a[2],b[2],f));
- d.direction.set(mix(a[3],b[3],f),mix(a[4],b[4],f),mix(a[5],b[5],f)).normalize();
- d.palm.set(mix(a[6],b[6],f),mix(a[7],b[7],f),mix(a[8],b[8],f)).normalize();
+
+function torso(r,d){
+  const {time:t,repair:u,jab,pop,fall,crouch,lift,weight:w}=d;
+  const recoil=pop*(1-fall),wind=1-jab;
+  const watch=step(t,.18,.55)*(1-lift);
+  const click=Math.sin(Math.PI*step(u,.734,.84));
+  // Head locks a beat before the wrist fires. After the pin breaks,
+  // follow the falling arm with the eyes before dropping onto one knee.
+  poseJoint(r.spine,.066+.132*wind-.14*recoil+.17*watch+1.19*crouch-.09*click,
+    -.28*wind+.19*jab-.38*fall-.48*crouch+.34*lift,
+    -.025-.1*wind+.14*recoil-.08*watch+.09*click,w,d);
+  poseJoint(r.neck,.04+.13*watch-.43*crouch,.1*wind-.14*recoil,-.045-.15*click,w,d);
+  poseJoint(r.head,.11-.19*step(t,-.174,-.134)+.49*watch-.75*crouch+.15*lift+.17*click,
+    .23*wind-.18*pop+.41*crouch-.37*lift,
+    -.21+.22*jab+.21*recoil-.36*watch-.14*lift+.21*click,w,d);
+  const held=r.arms[0],free=r.arms[1];
+  // Ratchet the upper arm back, pause, then kick the elbow straight.
+  poseJoint(held.shoulder,.35-.91*jab+.32*fall-.82*crouch-1.07*lift+.105*click,
+    .20*jab-.23*fall,-.44+.51*jab-.61*fall-.36*crouch+.34*lift,w,d);
+  poseJoint(free.shoulder,-.48+.9*jab-.57*fall,.12-.38*wind,.64+.24*pop-.52*fall,w,d);
+  poseJoint(free.elbow,-.63+.46*jab-.23*fall,0,0,w,d);
+  poseJoint(free.wrist,.51-.75*jab,-.67,.27*wind,w,d);
+  free.fingers.rotation.x=mix(free.fingers.rotation.x,.36*wind-.12*jab,w);
+  d.frame.copy(r.pelvis.quaternion).multiply(r.spine.quaternion);
+  d.belt.copy(r.spine.position).applyQuaternion(r.pelvis.quaternion).add(r.pelvis.position);
+  d.sleeve.copy(d.frame).multiply(held.shoulder.quaternion);
+  d.socket.copy(held.socket.position).applyQuaternion(held.shoulder.quaternion)
+    .add(held.shoulder.position).applyQuaternion(d.frame).add(d.belt);
 }
-function thrust(d,phase,age){
- if(phase==="windup"){
-  const u=clamp(age/windup);
-  if(u<.60){const f=u/.60;between(d,ready,load,f);
-   return {weight:ease(u/.38),lean:mix(.06,.19,ease(f)),twist:-.12*ease(f),head:.13*ease(f),stage:"load",free:.6*ease(f)};}
-  const f=(u-.60)/.4;between(d,load,impact,f);
-  return {weight:1,lean:mix(.19,.04,ease(f)),twist:mix(-.12,.07,ease(f)),head:mix(.13,-.06,ease(f)),stage:"thrust",free:.60};
- }
- const u=clamp(age/strike);between(d,impact,follow,u);
- return {weight:1,lean:mix(.04,.11,ease(u)),twist:mix(.07,.14,ease(u)),head:mix(-.06,.04,ease(u)),stage:"follow",free:.6*(1-ease(u))};
+
+// Convert desired needle direction to wrist orientation, respecting the
+// diagonal mounting across the palm. Local -Y is the needle axis.
+function pointNeedle(r,d,x,y,z){
+  d.y.set(-x,-y,-z).normalize();
+  d.x.set(-d.y.z,0,d.y.x).normalize();
+  d.z.crossVectors(d.x,d.y);
+  d.hand.setFromRotationMatrix(d.matrix.makeBasis(d.x,d.y,d.z))
+    .multiply(d.inverse.copy(r.syringe.quaternion).invert());
 }
-// Pose needle relative to the head. The axis points up toward the tongue
-// from below/in front, leaving the tip outside the ceramic face. Solve
-// the desired wrist by subtracting the rigid actual prop's tip offset.
-function mouthTarget(r,d,extend,side,stroke){
- r.spine.updateWorldMatrix(true,true);
- const h=r.head,tipZ=.044+.005*extend;
- d.mouth.set(r.tongue.position.x+side*.008,r.tongue.position.y-.003+.005*stroke,r.tongue.position.z+tipZ);
- h.localToWorld(d.mouth);r.spine.worldToLocal(d.mouth);
- h.getWorldQuaternion(d.headQ);r.spine.getWorldQuaternion(d.inv);d.headQ.premultiply(d.inv.invert());
- d.headDirection.set(.10,.94,-.32).applyQuaternion(d.headQ).normalize();
- d.headPalm.set(.12,.25,1).applyQuaternion(d.headQ).normalize();
- orient(d,d.headDirection,d.headPalm);
- d.absoluteQ.multiply(d.inv.copy(r.syringe.quaternion).invert());
- d.wristOffset.copy(needleLocalTip).applyQuaternion(r.syringe.quaternion).add(r.syringe.position).applyQuaternion(d.absoluteQ);
- d.tip.copy(d.mouth).sub(d.wristOffset);
+
+function looseArm(r,d){
+  const {time:t,repair:u,pop,fall,lift,click}=d;
+  const held=r.arms[0];
+  // Travel along the strike, tumble, then make a small damped bounce.
+  // Use actual seconds for gravity even in a shortened miss recovery.
+  const gravity=clamp((t-.095)/(groundTime-.095));
+  const bounce=clamp((t-groundTime)/.136);
+  const hop=.030*4*bounce*(1-bounce);
+  d.plug.copy(d.socket).lerp(d.target.set(-.106,1.19,.486),pop);
+  d.plug.x+=.264*fall;d.plug.y-=1.15*gravity*gravity-hop;d.plug.z-=.018*fall;
+  // Lift clear of the skirt before drawing the plug towards the cuff.
+  const arc=Math.sin(lift*Math.PI);
+  const tilt=d.grasp*(1-lift);
+  d.plug.y+=.023*tilt;
+  const gap=(1-click)*(.138-.04*step(u,.66,.72));
+  d.target.set(0,-gap,0).applyQuaternion(d.sleeve).add(d.socket);
+  const align=step(u,.625,.708);
+  d.plug.lerp(d.dir.set(-.157,1.29,.264),lift);
+  d.plug.z+=.107*arc;
+  d.plug.x+=.065*arc;
+  d.plug.lerp(d.target,align);
+  d.upper.copy(d.sleeve).slerp(d.goal.setFromUnitVectors(down,d.dir.set(.09,-.16,1).normalize()),pop);
+  d.upper.slerp(d.goal.setFromUnitVectors(down,d.dir.set(-.977+.76*lift,-.012-.24*lift-.12*tilt,.21+.75*lift).normalize()),fall);
+  d.upper.slerp(d.sleeve,align);
+  // Keep every transform relative to the real cuff. Neither the actor
+  // root nor the scene graph is reparented, including on late snapshots.
+  d.inverse.copy(d.sleeve).invert();
+  if(click<1){
+    held.link.position.subVectors(d.plug,d.socket).applyQuaternion(d.inverse);
+    held.link.quaternion.multiplyQuaternions(d.inverse,d.upper);
+  }
+  const flip=step(t,-.184,-.143);
+  const fold=step(u,.41,.67);
+  d.lower.copy(d.upper).multiply(d.goal.setFromEuler(d.rot.set(-1.04-.14*flip+.55*d.jab,0,0)));
+  d.lower.slerp(d.goal.setFromUnitVectors(down,d.dir.set(.04,.025,1).normalize()),pop);
+  d.lower.slerp(d.goal.setFromUnitVectors(down,d.dir.set(-.86,-.045,.51).normalize()),fall);
+  d.lower.slerp(d.goal.setFromUnitVectors(down,d.dir.set(-.45,-.85,.29).normalize()),fold);
+  held.elbow.quaternion.slerp(d.inverse.copy(d.upper).invert().multiply(d.lower),d.weight);
+  pointNeedle(r,d,.07-.04*d.jab,-.74+.24*flip+.88*d.jab,.81+.12*d.jab);
+  d.hand.premultiply(d.frame);
+  d.goal.copy(d.hand);
+  pointNeedle(r,d,-.947,-.112,.31);
+  d.hand.slerp(d.goal,1-fall);
+  d.goal.copy(d.hand);
+  pointNeedle(r,d,-.76,-.49,.42);
+  d.hand.slerp(d.goal,1-fold);
+  held.wrist.quaternion.slerp(d.inverse.copy(d.lower).invert().multiply(d.hand),d.weight);
+  held.fingers.rotation.x=-.03;
 }
-function lickPose(r,d,elapsed,duration,contactAge){
- const u=clamp(elapsed/duration),fend=Math.max(0,strike-contactAge);
- if(elapsed<fend)return {...thrust(d,"strike",contactAge+elapsed),blood:1,stage:"follow"};
- if(u<.19){const f=clamp((elapsed-fend)/(duration*.19-fend));between(d,follow,gather,f);
-  return {weight:1,lean:.11+.03*ease(f),twist:mix(.14,-.08,ease(f)),head:.07+.10*ease(f),free:.5*ease(f),blood:1,stage:"gather"};}
- // A very deliberate lift, two short tongue strokes and a final tilted
- // look. The needle remains held and the tongue retracts between strokes.
- if(u<.34){
-   between(d,gather,gather,0);
-   const lift=ease((u-.19)/.15);
-   return {weight:1,mouth:lift,extend:0,side:-1,stroke:0,lean:.08,twist:-.08,head:.18,free:.48,blood:1,stage:"raise"};
- }
- if(u<.76){
-   between(d,gather,gather,0);
-   const c=clamp((u-.34)/.36)*2,index=Math.min(1,Math.floor(c)),p=c-index;
-   const extend=p<.30?ease(p/.30):p<.62?1:1-ease((p-.62)/.38);
-   const slide=ease(clamp((p-.24)/.48)),clean=clamp(index+slide,0,2)/2;
-   return {weight:1,mouth:1,extend,side:index===0?-1:1,stroke:slide,lean:.08,twist:-.08,head:.18+.055*extend,free:.48,blood:1-clean,stage:u<.70?"lick":"inspect"};
- }
- const f=clamp((u-.76)/.24);between(d,gather,ready,ease(f));
- return {weight:1-ease((f-.40)/.60),mouth:1-ease(f/.70),extend:0,side:1,stroke:1,lean:.08*(1-ease(f)),twist:-.08*(1-ease(f)),head:.18*(1-ease(f)),free:.48*(1-ease(f)),blood:0,stage:"lower"};
+
+// Reach for the brass end with two fixed-length links. The target is
+// derived from the moving arm itself, so the grasp follows it up to lock.
+function graspArm(r,d){
+  const a=r.arms[1],w=d.reach;
+  closeHand(a,d.grasp);
+  if(!w)return;
+  const upper=-a.elbow.position.y,lower=-a.wrist.position.y;
+  d.origin.copy(a.shoulder.position).applyQuaternion(d.frame).add(d.belt);
+  d.x.copy(down).applyQuaternion(d.upper);
+  d.grip.copy(d.plug).addScaledVector(d.x,.067);
+  d.y.set(d.lift,.82-.64*d.lift,-.57+.84*d.lift);
+  d.z.crossVectors(d.x,d.y).normalize();d.y.crossVectors(d.z,d.x);
+  d.palm.setFromRotationMatrix(d.matrix.makeBasis(d.x,d.y,d.z));
+  d.target.copy(d.grip).addScaledVector(d.y,.082).addScaledVector(d.z,-.051);
+  // Hover while the fingers open. Hook under the plug only after
+  // the wrist has cleared the tile.
+  d.target.y+=.14*(1-step(d.repair,.18,.311));
+  d.target.addScaledVector(d.z,-.065*step(d.repair,.781,.846));
+  d.axis.subVectors(d.target,d.origin);
+  const distance=clamp(d.axis.length(),Math.abs(upper-lower)+.002,upper+lower-.002);
+  d.axis.normalize();
+  const along=(upper*upper-lower*lower+distance*distance)/(2*distance);
+  const height=Math.sqrt(Math.max(0,upper*upper-along*along));
+  d.pole.set(1,-.72,.41).addScaledVector(d.axis,-d.pole.dot(d.axis)).normalize();
+  d.elbow.copy(d.axis).multiplyScalar(along).addScaledVector(d.pole,height);
+  d.lower.setFromUnitVectors(down,d.dir.copy(d.axis).multiplyScalar(distance).sub(d.elbow).normalize());
+  d.upper.setFromUnitVectors(down,d.elbow.normalize());
+  a.shoulder.quaternion.slerp(d.inverse.copy(d.frame).invert().multiply(d.upper),w);
+  a.elbow.quaternion.slerp(d.inverse.copy(d.upper).invert().multiply(d.lower),w);
+  a.wrist.quaternion.slerp(d.inverse.copy(d.lower).invert().multiply(d.palm),w);
+  a.fingers.rotation.x=mix(a.fingers.rotation.x,0,w);
+}
+
+function closeHand(arm,amount){
+  if((arm.closure||0)===amount)return;
+  for(const {attr,start,base,closed} of arm.grip){
+    for(let i=0;i<base.length;i++)attr.array[start+i]=mix(base[i],closed[i],amount);
+    attr.needsUpdate=true;
+  }
+  arm.closure=amount;
+}
+
+export function dollCombatPose(r,d){
+  torso(r,d);
+  looseArm(r,d);
+  graspArm(r,d);
 }
 function needleStain(r,amount){
  if(!r.needleStain&&!(amount>0))return;
@@ -117,44 +204,3 @@ function needleStain(r,amount){
  s.tint.array[i]=mix(s.base[i],s.color.r,f);s.tint.array[i+1]=mix(s.base[i+1],s.color.g,f);s.tint.array[i+2]=mix(s.base[i+2],s.color.b,f);}
  s.tint.needsUpdate=true;
 }
-export function dollCombatPose(r,state){
- const d=scratch(r),a=state.attack;let p=null;
- r.tongue.visible=false;r.tongue.scale.z=.01;d.phase="idle";
- if(!state.stun&&!state.frozen&&state.active!==false){
-   if(a?.phase==="windup")p=thrust(d,"windup",clamp(windup-(a.remaining??windup),0,windup));
-   else if(a?.phase==="strike")p=thrust(d,"strike",clamp(strike-(a.remaining??strike),0,strike));
-   else if(a?.phase==="recovery"&&a.outcome&&a.outcome!=="interrupted"){
-     const duration=a.duration||recovery,elapsed=clamp(duration-a.remaining,0,duration),contact=clamp(a.strikeElapsed||0,0,strike);
-     if(a.outcome==="hit")p=lickPose(r,d,elapsed,duration,contact);
-     else {
-       const end=a.outcome==="blocked"?Math.max(0,strike-contact):0;
-       if(elapsed<end)p=thrust(d,"strike",contact+elapsed);
-       else{
-        const f=clamp((elapsed-end)/.24),e=Math.sin(Math.PI*elapsed/duration),jerk=Math.sin(elapsed/duration*4*Math.PI)*e;
-        between(d,follow,ready,f);p={weight:1-ease(f),lean:.11*(1-ease(f)),twist:.14*(1-ease(f)),head:.04,free:0,stage:"miss"};
-        r.head.rotation.y+=.30*jerk;r.head.rotation.z+=.16*jerk;r.spine.rotation.x-=.09*e*smoothMiss(f);
-       }
-     }
-   }
- }
- if(!p){needleStain(r,0);return;}
- d.phase=p.stage;
- const w=p.weight;
- r.spine.rotation.x=mix(r.spine.rotation.x,p.lean,w);r.spine.rotation.y=mix(r.spine.rotation.y,p.twist,w);
- r.head.rotation.x+=p.head*w;r.head.rotation.y-=p.twist*.65*w;
- // The idle porcelain doll tilt remains; add a tiny deliberate hinge
- // motion while she inspects the needle, not random camera shaking.
- if(p.mouth){
-   const m=p.mouth; r.head.rotation.y-=.18*m;r.head.rotation.z+=.12*m;r.neck.rotation.x+=.08*m;
-   r.tongue.visible=(p.extend||0)>.04;r.tongue.scale.z=Math.max(.01,p.extend||0);
-   mouthTarget(r,d,p.extend||0,p.side||0,p.stroke||0);
-   d.target.lerp(d.tip,m);d.direction.lerp(d.headDirection,m).normalize();d.palm.lerp(d.headPalm,m).normalize();
- }
- arm(r,d,w);
- const free=r.arms[1],counter=p.free*w;
- free.shoulder.rotation.x-=.45*counter;free.shoulder.rotation.z+=.36*counter;
- free.elbow.rotation.x-=.65*counter;free.wrist.rotation.x+=.16*counter;
- free.fingers.rotation.x+=.12*counter;
- needleStain(r,p.blood||0);
-}
-function smoothMiss(x){return ease(x);}

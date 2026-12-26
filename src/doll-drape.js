@@ -148,5 +148,5 @@ export function drapeDoll(r,g,dt,yaw){
   const hairMoving=advance(hair,.017*stride-dirX*trail*.52+.021*stun.hang,
     .011*g.load*weight-dirZ*trail*.55-.019*stun.kick+.024*stun.hang,dt,310,17,.043);
   swingHair(g.bob,hair,hairMoving);
-  swingDress(r,g,skirtMoving||weight>.002||stun.drop>0||stun.kick>0);
+  swingDress(r,g,skirtMoving||weight>.002||stun.drop>0||stun.kick>0||g.crouch>0);
 }

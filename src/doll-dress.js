@@ -79,6 +79,9 @@ export function skirtDress(p){
     [belt-.015,.115,.089,0,1.21],[belt-.012,.115,.089,0,.76],
     [belt+.012,.115,.089],[belt+.017,.115,.089,0,1.20],[belt+.020,.096,.071]],
     24,0x735c4b,"linen");
+  // Rounded inner facing and overlapping shirttail close the waist
+  // joint even at the deepest bend of the arm pickup.
+  profile(p,[[belt,.101,.078],[belt+.036,.085,.062],[belt+.066,0,0]],12,0xae9d92,"linen");
   buckle(p);p.finish();
 }
 
@@ -114,6 +117,7 @@ function collar(p){
 }
 
 export function bodice(p){
+  profile(p,[[-.077,0,0],[-.053,.068,.048],[-.026,.085,.061]],12,linen,"linen");
   const rows=[[-.028,.084,.061],[.017,.094,.072],[.050,.107,.080],
     [.095,.119,.090,.006],[.132,.134,.096,.007],[.159,.143,.094,.006],
     [.187,.151,.087,.002],[.208,.147,.080],[.223,.128,.070],

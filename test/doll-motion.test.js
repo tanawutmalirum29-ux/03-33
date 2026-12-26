@@ -56,7 +56,7 @@ test("stun kicks back, catches on one shoe, buckles and releases on the host cou
         const feet=r.legs.map(l=>l.foot.getWorldPosition(new T.Vector3()));
         assert(feet[0].z-feet[1].z>.12);
         for(const l of r.legs)assert(Math.abs(new T.Box3().setFromObject(l.foot,true).min.y)<.003);
-        assert.equal(r.syringe.parent,r.arms[0].wrist);assert(!r.tongue.visible);
+        assert.equal(r.syringe.parent,r.arms[0].wrist);assert.equal(r.arms[0].link.position.length(),0);
       }
       if(g.stun>0&&g.stun<.07)assert(r.pelvis.position.y>.91);
     }

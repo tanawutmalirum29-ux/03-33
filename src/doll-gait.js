@@ -65,11 +65,11 @@ function initDoll(r){
  r.dollGait=g;return g;
 }
 
-export function advanceDoll(r,state,dt,rootYaw){
+export function advanceDoll(r,state,dt,rootYaw,action){
  const g=r.dollGait||initDoll(r);
  const {stun}=g;
  stagger(stun,state.stun||0,dt);
- const blocked=state.stun||state.delay||state.wardrobeSearch||state.doorPush||state.listenTime||state.active===false;
+ const blocked=state.attack?.phase==="recovery"||state.stun||state.delay||state.wardrobeSearch||state.doorPush||state.listenTime||state.active===false;
  const speed=blocked?0:clamp(typeof state.moving==="number"?state.moving:(state.moving?1.35:0),0,8.5);
  const k=dt?1-Math.exp(-dt*(state.stun?20:14)):1;
  g.speed=mix(g.speed,speed,k);g.weight=mix(g.weight,unit(speed/.75),k);
@@ -111,6 +111,12 @@ export function advanceDoll(r,state,dt,rootYaw){
    -.022*run*g.dirZ-.041*stun.kick-.093*stun.drop);
  r.pelvis.rotation.set(0,twist*g.dirZ+.122*stun.drop,
    -.034*support*weight-.065*stun.drop+.32*stun.rock);
+ // The rear leg folds under the doll as the empty hand reaches down.
+ // Keep the supporting shoe on the floor and solve both hinges as usual.
+ const crouch=action?.crouch||0,stepBack=action?.stepBack||0;
+ g.crouch=crouch;
+ r.pelvis.position.y-=.499*crouch;
+ r.pelvis.position.z+=.055*crouch;
  for(let i=0;i<r.legs.length;i++){
    const l=r.legs[i],f=i===0?left:right,z=f.z*weight;
    if(f.contact&&!g.contacts[i]&&weight>.65){
@@ -126,10 +132,13 @@ export function advanceDoll(r,state,dt,rootYaw){
    // toward the waist; lateral travel also clears the floor less high.
    const liftFactor=f.contact?Math.max(0,g.dirZ):(.58+.42*Math.max(0,g.dirZ));
    let fx=l.x+lateral+g.dirX*z,fz=g.dirZ*z;
-   if(i===1){fx+=.046*stun.brace;fz-=.145*stun.brace;}
+   if(i===1){
+     fx+=.046*stun.brace+.071*stepBack;
+     fz-=.145*stun.brace+.382*stepBack;
+   }
    const lock=g.plants[i],nomX=cYaw*fx+sYaw*fz,nomZ=-sYaw*fx+cYaw*fz;
    const priorX=lock.lastX-worldVx*dt,priorZ=lock.lastZ-worldVz*dt;
-   let landed=false,replantLift=i===1?stun.lift:0;
+   let landed=false,replantLift=i===1?stun.lift+.21*stepBack*(1-stepBack):0;
    lock.replant=Math.max(0,lock.replant-dt);
    if(weight>.90&&speed>.15&&dt>0){
      if(f.contact){
@@ -181,7 +190,9 @@ export function advanceDoll(r,state,dt,rootYaw){
    lock.lastX=wx;lock.lastZ=wz;lock.valid=true;
    // Roll the sole about the toe or heel and solve to the ankle above it.
    // The ceramic shin now terminates inside the moving shoe even in a sprint.
-   const roll=f.roll*weight*Math.max(0,g.dirZ);
+   const toe=i===1?.82*stepBack:0;
+   const roll=f.roll*weight*Math.max(0,g.dirZ)+toe;
+   replantLift+=.151*Math.sin(toe);
    g.foot.set(fx,.010+f.raise*weight*liftFactor+replantLift+l.ankleHeight*Math.cos(roll),fz+l.ankleHeight*Math.sin(roll));
    g.footQ.setFromAxisAngle(g.x.set(1,0,0),roll);
    solveGroundLeg(r,l,g.foot,g);
@@ -189,7 +200,7 @@ export function advanceDoll(r,state,dt,rootYaw){
  }
  // On a long stop the doll can remain eerily still, then its neck
  // briefly catches at a worn joint. Never jitter during stun or freeze.
- if(speed<.04&&!blocked&&weight<.08){
+ if(speed<.04&&!blocked&&!action&&weight<.08){
    g.idleClock+=dt;
    const beat=Math.floor((g.idleClock+.8)/2.65);
    if(beat!==g.idleBeat){g.idleBeat=beat;g.joltVelocity+=beat%2?1.0:-.85;}

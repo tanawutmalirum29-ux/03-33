@@ -19,6 +19,50 @@ function gripPoint(along,angle,radius=.046){
     .add(new T.Vector3(0,0,sin(angle)*radius)).toArray();
 }
 
+// Closure is built from the same thumb and phalanx topology as the
+// relaxed hand. Only those two buffer ranges change while picking up the
+// arm. The alternate surfaces are never added to the actor or rendered.
+function closure(mesh,paint,draw){
+  const target=new T.Group(),p=paint(target);
+  draw(p,true);p.finish();
+  const pose=target.children[0].geometry;
+  const ranges=["position","normal"].map(name=>{
+    const attr=mesh.geometry.attributes[name],closed=pose.attributes[name].array;
+    const start=attr.array.length-closed.length;
+    attr.setUsage(T.DynamicDrawUsage);
+    return {attr,start,base:attr.array.slice(start),closed};
+  });
+  pose.dispose();
+  return ranges;
+}
+
+function thumb(p,closed){
+  const path=closed?[[.021,-.031,.003],[.040,-.034,.026],[.045,-.036,.052],[.046,-.042,.070]]
+    :[[.021,-.031,.003],[.042,-.052,.011],[.051,-.078,.025],[.045,-.097,.039]];
+  p.tube(path,.013,.006,china,"plain",8,6);
+  bead(p,...path.at(-1),.006,.006,.006,china,7,4);
+}
+
+function freeFingers(f,closed){
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.019,len=[.071,.086,.094,.082][i],curl=.041-.006*i;
+    bead(f,x,0,0,.009,.009,.008,hinge,8,4);
+    // Wrap the three segments around the tapered upper arm. The thumb
+    // opposes the tips on the far side of the ceramic.
+    const radius=.0435-.043*x;
+    const arc=t=>[x,-.007-radius*sin(t),.048-radius*cos(t)];
+    const endAngle=len*23;
+    const knuckle=closed?arc(.56):[x*1.15,-len*.44,.004];
+    const middle=closed?arc(1.21):[x*1.22,-len*.76,curl*.46];
+    const tip=closed?arc(endAngle):[x*1.18,-len,curl];
+    f.tube([[x,0,0],knuckle,middle,tip],.009,.0058,china,"plain",8,6);
+    for(const [k,a] of [[knuckle,closed?-.56:-.25],[middle,closed?-1.21:-.64]]){
+      f.part(new T.TorusGeometry(.007,.001,3,7),...k,jointDark,"plain",a);
+    }
+    bead(f,...tip,.0058,.006,.0058,china,7,4);
+  }
+}
+
 function hand(wrist,side,name,{joint,paint}){
   const h=paint(wrist);
   bead(h,0,0,0,.020,.022,.021,hinge);
@@ -29,47 +73,52 @@ function hand(wrist,side,name,{joint,paint}){
     h.tube([[-.023,-.029,.008],[-.046,-.033,.029],gripPoint(-.034,3.75,.047),
       gripPoint(-.040,3.0,.046),gripPoint(-.045,2.15,.044),gripPoint(-.047,1.65,.044)],.012,.007,china,"plain",12);
     bead(h,...gripPoint(-.047,1.65,.044),.007,.007,.007,china,7,4);
-  }else{
-    h.tube([[.021,-.031,.003],[.042,-.052,.011],[.051,-.078,.025],[.045,-.097,.039]],.013,.006,china,"plain",8,6);
-    bead(h,.045,-.097,.039,.006,.007,.006,china,7,4);
-  }
+  }else thumb(h,false);
   h.finish();
   const fingers=joint(wrist,"fingers."+name,0,-.075,.003),f=paint(fingers);
-  for(let i=0;i<4;i++){
-    const x=(i-1.5)*.019,len=[.071,.086,.094,.082][i];
+  if(side>0)freeFingers(f,false);
+  else for(let i=0;i<4;i++){
+    const x=(i-1.5)*.019;
     bead(f,x,0,0,.009,.009,.008,hinge,8,4);
-    if(side<0){
-      const local=(angle,radius)=>{
-        const p=gripPoint(x*1.10,angle,radius);p[1]+=.075;p[2]-=.003;return p;
-      };
-      const middle=local(-.55,.046);
-      f.tube([[x,-.003,0],local(-1.22,.050),middle,local(.18,.045),
-        local(.87,.044),local(1.40,.043)],.0096,.0062,china,"plain",12);
-      f.part(new T.TorusGeometry(.0065,.0017,4,8),...middle,jointDark,"plain",PI/2);
-      bead(f,...local(1.40,.043),.006,.006,.006,china,7,4);
-    }else{
-      const curl=.041-.006*i;
-      const base=[x,-.003,0],knuckle=[x*1.15,-len*.44,.004];
-      const middle=[x*1.22,-len*.76,curl*.46],tip=[x*1.18,-len,curl];
-      f.tube([base,knuckle,middle,tip],.009,.0058,china,"plain",8,6);
-      for(const [k,a] of [[knuckle,-.25],[middle,-.64]]){
-        f.part(new T.TorusGeometry(.007,.001,3,7),...k,jointDark,"plain",a);
-      }
-      bead(f,...tip,.0058,.006,.0058,china,7,4);
-    }
+    const local=(angle,radius)=>{
+      const p=gripPoint(x*1.10,angle,radius);p[1]+=.075;p[2]-=.003;return p;
+    };
+    const middle=local(-.55,.046);
+    f.tube([[x,-.003,0],local(-1.22,.050),middle,local(.18,.045),
+      local(.87,.044),local(1.40,.043)],.0096,.0062,china,"plain",12);
+    f.part(new T.TorusGeometry(.0065,.0017,4,8),...middle,jointDark,"plain",PI/2);
+    bead(f,...local(1.40,.043),.006,.006,.006,china,7,4);
   }
-  f.finish();return fingers;
+  f.finish();
+  const grip=side>0?[...closure(wrist.children[0],paint,thumb),
+    ...closure(fingers.children[0],paint,freeFingers)]:null;
+  return {fingers,grip};
 }
 
 function arm(parent,side,tools){
   const {joint,paint}=tools,name=side<0?"L":"R";
-  const shoulder=joint(parent,"shoulder."+name,side*.148,.181,0),a=paint(shoulder);
-  sleeve(a,side);
+  const shoulder=joint(parent,"shoulder."+name,side*.148,.181,0),cloth=paint(shoulder);
+  sleeve(cloth,side);
+  // The needle arm unseats just below the cuff. The empty sleeve and its
+  // recessed brass socket stay on the body. The plug travels with the arm.
+  const cuff=side<0?.105:0;
+  const socket=side<0?joint(shoulder,"socket.L",0,-cuff,0):null;
+  const link=socket?joint(socket,"upperArm.L"):shoulder;
+  const a=socket?paint(link):cloth;
+  if(socket){
+    profile(cloth,[[-.096,.040,.039,0,.64],[-.110,.041],[-.113,.035,.035,0,1.35],
+      [-.112,.025,.025,0,.56],[-.085,.022,.022,0,.18],[-.082,0,0,0,.09]].reverse(),10,brass);
+    cloth.finish();
+    profile(a,[[-.023,.036,.035,0,.58],[-.020,.038],[-.013,.038,.038,0,1.4],
+      [-.011,.034],[-.008,.016,.016,0,.7],[.014,.015]],10,brass);
+    bead(a,0,.020,0,.023,.022,.023,hinge,10,5);
+  }
   profile(a,[[-.283,.019,.018,0,.38],[-.275,.029,.028,0,.52],[-.272,.030,.029],
-    [-.224,.031,.032],[-.13,.036,.035],[-.107,.037,.036,0,.82],[-.072,.034,.034,0,.44]],
-    14,china,"china",([x,y,z,l,u,v])=>[x,y,z,l,glaze(side,u),v]);
+    [-.224,.031,.032],[-.13,.036,.035],[socket?-.121:-.107,.037,.036,0,.82],
+    [socket?-.120:-.072,.034,.034,0,.44]],
+    14,china,"china",([x,y,z,l,u,v])=>[x,y+cuff,z,l,glaze(side,u),v]);
   a.finish();
-  const elbow=joint(shoulder,"elbow."+name,0,-.293,0),b=paint(elbow);
+  const elbow=joint(link,"elbow."+name,0,cuff-.293,0),b=paint(elbow);
   bead(b,0,0,0,.028,.028,.028,hinge,14,7);
   bead(b,side*.026,0,0,.003,.011,.011,jointDark,8,4);
   profile(b,[[-.264,.014,.014,0,.47],[-.262,.019,.019,0,.54],
@@ -78,7 +127,7 @@ function arm(parent,side,tools){
     14,china,"china",([x,y,z,l,u,v])=>[x,y,z,l,glaze(-side,u),v]);
   b.finish();
   const wrist=joint(elbow,"wrist."+name,0,-.275,0);
-  return {side,shoulder,elbow,wrist,fingers:hand(wrist,side,name,tools)};
+  return {side,shoulder,socket,link,elbow,wrist,...hand(wrist,side,name,tools)};
 }
 
 function shoe(p,side){
@@ -146,7 +195,7 @@ function syringe(wrist,{joint,paint}){
   const mount=gripCenter.clone().addScaledVector(gripAxis,-gripAxial);
   const prop=joint(wrist,"syringe",...mount.toArray()),p=paint(prop);
   prop.rotation.z=DOLL_GRIP_ANGLE;
-  // Hand, stain and tongue all use the same 37 mm shell and tip position.
+  // Hand and needle stain all use the same 37 mm shell and tip position.
   profile(p,[[-.064,.037],[.181,.037]],24,0xf7efe7,"glass");
   const metal=([x,y,z,l],a)=>[x,y,z,l*(.84+.17*cos(4*a)+.13*sin(7*a))];
   profile(p,[[-.115,.005],[-.107,.011],[-.094,.011],[-.091,.019],
@@ -176,8 +225,8 @@ export function buildDoll(root,mats,{joint,painter}){
     [.099,.039,.040,.012,.78],[.137,.047,.048,.014,.45]],18,china,"china");
   n.finish();
   const head=joint(neck,"head",0,.175,.015);
-  const {buttons,tongue,bobRange}=dollHead(head,tools);
+  const {buttons,bobRange}=dollHead(head,tools);
   const arms=sides.map(side=>arm(spine,side,tools));
   const legs=sides.map(side=>leg(pelvis,side,tools));
-  return {motion,pelvis,spine,neck,head,arms,legs,skirt,syringe:syringe(arms[0].wrist,tools),buttons,tongue,bobRange};
+  return {motion,pelvis,spine,neck,head,arms,legs,skirt,syringe:syringe(arms[0].wrist,tools),buttons,bobRange};
 }

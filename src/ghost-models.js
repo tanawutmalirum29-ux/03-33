@@ -1,4 +1,4 @@
-import { dollCombatPose } from "./doll-combat-pose.js";
+import { dollAction, dollCombatPose } from "./doll-combat-pose.js";
 import { wardenCombatPose, wardenKeySwing, wardenWipeContact, wardenKeyStain } from "./warden-combat-pose.js";
 import { recoveryPose, wipeContact } from "./ghost-recovery-pose.js";
 import { advanceBlackout } from "./blackout-gait.js";
@@ -164,9 +164,10 @@ export function poseGhost(group,state={},dt=0,t=0){
   r.phase+=dt*(isDoll?2.8:isSmoke?1.3:1.0)*(0.35+2.1*r.speed);
   const yaw=state.modelYaw??((group.parent?.rotation.y||0)+group.rotation.y);
   if(isDoll){
-    const gait=advanceDoll(r,state,dt,yaw);
-    dollCombatPose(r,state);
-    drapeDoll(r,gait,dt,yaw);
+    const action=dollAction(r,state,yaw);
+    const gait=advanceDoll(r,state,dt,yaw,action);
+    if(action)dollCombatPose(r,action);
+    drapeDoll(r,gait,dt,yaw+r.motion.rotation.y);
     return;
   }
   const gait=r.type==="warden"?advanceWarden(r,state,dt,t,yaw):null;
