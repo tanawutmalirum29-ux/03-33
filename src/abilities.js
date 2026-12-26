@@ -1,6 +1,5 @@
 import { ECHO, tap } from "./echo.js";
 import { distance, sight } from "./floor.js";
-import { cctvDoor, cctvUnlocked } from "./power.js";
 
 export const jobs = {
   runner: { name: "นักวิ่ง", skill: "ย่องไว", cooldown: 24, duration: 5,
@@ -21,7 +20,7 @@ export const ghosts = {
     detail: "ดับไฟฉายผู้เล่นที่มองเห็นในระยะ 9 เมตรนาน 3 วินาที ใช้ฝ่าไฟฉายได้ แต่ไม่ฝ่ายันต์หรือสตัน" },
 };
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
-export const dark = (g, p) => g.type === "blackout" && g.power > 0 && distance(g, p) <= 9 && sight(g, p);
+export const dark = (g, p, game) => g.type === "blackout" && g.power > 0 && distance(g, p) <= 9 && sight(g, p, game);
 export function boost(actor) {
   const slow=actor.beamResisting||1;
   if (!actor.power) return slow;
@@ -39,15 +38,10 @@ export function guardCanStun(game, actor) {
       actor.hidden || actor.camera != null || actor.recharge > 0 ||
       ![2,3].includes(actor.floor) || actor.floor !== g.floor) return false;
   const range=distance(actor,g);
-  if(!Number.isFinite(range)||range>GUARD_STUN_RANGE||!sight(actor,g))return false;
+  if(!Number.isFinite(range)||range>GUARD_STUN_RANGE||!sight(actor,g,game))return false;
   const horizontal=Math.hypot(actor.x-g.x,actor.z-g.z);
   // Aim within a generous 100 degree cone; vertical stairs retain sight checks.
   if(horizontal>.05&&(!Number.isFinite(actor.yaw)||((actor.x-g.x)*Math.sin(actor.yaw)+(actor.z-g.z)*Math.cos(actor.yaw))/horizontal < Math.cos(50*Math.PI/180)))return false;
-  // The closed CCTV shutter is a physical obstruction as well as a wall.
-  if (!cctvUnlocked(game) && actor.floor === 2 && (actor.x-cctvDoor.x)*(g.x-cctvDoor.x)<0) {
-    const t = (cctvDoor.x-actor.x)/(g.x-actor.x);
-    if (Math.abs(actor.z+t*(g.z-actor.z)-cctvDoor.z)<cctvDoor.d/2) return false;
-  }
   return true;
 }
 export function stunGhost(game, seconds) {
@@ -69,7 +63,7 @@ export function activate(game, actor) {
   if (actor.job === "blind") tap(game, actor);
   if (actor.job === "medic") {
     for (const p of Object.values(game.players))
-      if (!p.eliminated && !p.hidden && distance(actor, p) <= 6 && sight(actor, p)) p.shield = p.shield || skill.duration;
+      if (!p.eliminated && !p.hidden && distance(actor, p) <= 6 && sight(actor, p, game)) p.shield = p.shield || skill.duration;
   }
   if (actor.job === "guard") stunGhost(game,skill.duration);
 }

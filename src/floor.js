@@ -1,4 +1,4 @@
-import { cctvDoor } from "./power.js";
+import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
 // All coordinates are in metres. The simulation, scene and journal share this plan.
 export const wings = [0, 14.2];
@@ -85,7 +85,14 @@ function unobstructed(a, b, boxes, r) {
   }
   return true;
 }
-export const sight = (a, b) => together(a, b) && unobstructed(a, b, barriers, 0);
+// Use the actual thickness/width of a closed shutter, not just a centre-line
+// crossing. Static map queries remain valid without a round; live game
+// queries supply the authoritative game to include its current barriers.
+export function shutterBlocks(a,b,game) {
+  return !!game && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
+    !unobstructed(a,b,[cctvDoor],0);
+}
+export const sight = (a, b, game) => together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the

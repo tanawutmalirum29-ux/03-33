@@ -2,7 +2,6 @@
 // never assertions of position, inventory ownership, battery charge or identity.
 import { distance, locationLabel, sight } from "./floor.js";
 import { full, usableLight, itemTypes } from "./inventory.js";
-import { cctvDoor, cctvUnlocked } from "./power.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
 const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-4]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 4 ? +v : null;
@@ -21,12 +20,7 @@ function near(game, from, to) {
   if (from===null || game.ghost.slot===from || !live(game.players[from]) || to===null || game.ghost.slot===to || !live(game.players[to]) || from === to) return false;
   const a=game.players[from], b=game.players[to];
   if (a.hidden || b.hidden || a.camera != null || b.camera != null || a.floor!==b.floor ||
-      !(distance(a,b)<=TEAM_RULES.reach) || !sight(a,b)) return false;
-  // floor.sight handles static walls, but the powered CCTV door is dynamic.
-  if (a.floor===2 && !cctvUnlocked(game) && (a.x-cctvDoor.x)*(b.x-cctvDoor.x)<=0 && a.x!==b.x) {
-    const t=(cctvDoor.x-a.x)/(b.x-a.x);
-    if (Math.abs(a.z+(b.z-a.z)*t-cctvDoor.z)<cctvDoor.d/2) return false;
-  }
+      !(distance(a,b)<=TEAM_RULES.reach) || !sight(a,b,game)) return false;
   return true;
 }
 export function canTransfer(game,from,to) { return near(game,slotId(from),slotId(to)); }

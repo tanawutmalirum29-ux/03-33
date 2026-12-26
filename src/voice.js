@@ -1,5 +1,4 @@
-import { distance, sight } from "./floor.js";
-import { cctvDoor } from "./power.js";
+import { distance, sight, shutterBlocks } from "./floor.js";
 
 // Voice is a presentation layer only. The host uses its authoritative
 // positions, never a guest's claimed position; no new position is sent to
@@ -19,10 +18,7 @@ export function voiceGain(game, from, to) {
   let gain=.85*fade*fade;
   if(!sight(a,b))gain*=.35;
   // A closed CCTV shutter is another real acoustic barrier.
-  if(game.installed<2 && a.floor===2 && b.floor===2 && (a.x-cctvDoor.x)*(b.x-cctvDoor.x)<0){
-    const t=(cctvDoor.x-a.x)/(b.x-a.x);
-    if(Math.abs(a.z+(b.z-a.z)*t-cctvDoor.z)<cctvDoor.d/2)gain*=.35;
-  }
+  if(shutterBlocks(a,b,game))gain*=.35;
   if(a.hidden || b.hidden)gain*=.25;
   return gain;
 }

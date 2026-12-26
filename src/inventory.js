@@ -70,7 +70,7 @@ function placeDrop(game, player) {
         }
         updateFloor(point);
       }
-      if (valid && sight(player, point) && game.drops.every((d) => distance(d, point) > 0.44)) return point;
+      if (valid && sight(player, point, game) && game.drops.every((d) => distance(d, point) > 0.44)) return point;
     }
   }
   return { x, z, floor };
@@ -91,7 +91,7 @@ export function nearbyDrop(game, player) {
   let nearest = null, best = Infinity;
   for (const d of game.drops) {
     const range = distance(player, d);
-    if (range > REACH.pickup || !sight(player, d)) continue;
+    if (range > REACH.pickup || !sight(player, d, game)) continue;
     const ahead = (player.x - d.x) * Math.sin(player.yaw) + (player.z - d.z) * Math.cos(player.yaw);
     // Prefer what the player faces when several items are in reach.
     const score = range - 0.75 * ahead;

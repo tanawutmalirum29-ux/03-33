@@ -5,7 +5,7 @@ import { survivorInput } from "./human-bot.js";
 import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
-import { cctvDoor, cctvUnlocked } from "./power.js";
+import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
 import { activate, boost, canBreakLight, dark, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
@@ -122,20 +122,16 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
 export function beamHits(game, p, { ignoreDark = false } = {}) {
   const g=game.ghost;
   if (!g.active || g.delay || !p.light || !usableLight(p) || p.eliminated ||
-      p.hidden || watching(p) || !together(p,g) || (!ignoreDark && dark(g,p))) return false;
+      p.hidden || watching(p) || !together(p,g) || (!ignoreDark && dark(g,p,game))) return false;
   const d=distance(p,g);
-  if(d>RULES.flashlightReach||!sight(p,g))return false;
-  if(!cctvUnlocked(game)&&p.floor===2&&(p.x-cctvDoor.x)*(g.x-cctvDoor.x)<0){
-    const t=(cctvDoor.x-p.x)/(g.x-p.x);
-    if(Math.abs(p.z+t*(g.z-p.z)-cctvDoor.z)<cctvDoor.d/2)return false;
-  }
+  if(d>RULES.flashlightReach||!sight(p,g,game))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
   const aim=forward*Math.cos(p.pitch)+(height(g)-height(p))*Math.sin(p.pitch);
   return d<.05||aim>d*.928;
 }
 
-export function canWard(p, g) {
-  return !p.eliminated && !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g);
+export function canWard(p, g, game) {
+  return !p.eliminated && !p.hidden && wardCount(p) > 0 && g.active && !g.delay && !g.stun && distance(p, g) <= RULES.wardReach && sight(p, g, game);
 }
 
 function haunt(game, inputs, dt) {
@@ -167,7 +163,7 @@ function haunt(game, inputs, dt) {
   if(canBreakLight(g)&&(skill||(!controlled&&g.beamHold>=.5)))activate(game,g);
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
-  const victim = g.active && !stopped && team.find(([, p]) => distance(p, g) < 1.1 && sight(g, p));
+  const victim = g.active && !stopped && team.find(([, p]) => distance(p, g) < 1.1 && sight(g, p, game));
   if (!victim || victim[0] !== g.victim) {
     g.victim = victim ? victim[0] : null;
     g.windup = 0;
@@ -270,7 +266,7 @@ export function step(game, inputs, dt) {
     if (input.ward) {
       const requested = input.ward;
       input.ward = false;
-      if (canWard(player, game.ghost) && spendWard(player, requested)) {
+      if (canWard(player, game.ghost, game) && spendWard(player, requested)) {
         animate(player,"ward");
         stunGhost(game,RULES.wardTime);
       }
@@ -296,7 +292,7 @@ export function step(game, inputs, dt) {
   const elapsed = Math.max(0, Math.min(dt, game.seconds));
   for (const p of Object.values(game.players)) {
     if (p.eliminated || p.hidden || watching(p)) continue;
-    const litSeconds = dark(game.ghost, p) ? Math.max(0, elapsed - game.ghost.power) : elapsed;
+    const litSeconds = dark(game.ghost, p, game) ? Math.max(0, elapsed - game.ghost.power) : elapsed;
     const hits=beamHits(game,p,{ignoreDark:true});
     drainLight(p, litSeconds*(hits?RULES.flashlightGhostDrain:1));
   }

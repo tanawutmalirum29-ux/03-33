@@ -24,14 +24,14 @@ export function storageState() {
 }
 
 // Aim at a stable slot in the cabinet, even while its tray is moving.
-function fileAt(p) {
+function fileAt(p,game) {
   const forward = -Math.cos(p.yaw);
   if (p.floor !== 2 || forward < 0.5) return;
   const dx = -Math.sin(p.yaw), dy = Math.tan(p.pitch);
   return fileDrawers.find((tray) => {
     const depth = (tray.z - p.z) / forward;
     return depth > 0 && depth < REACH.files && Math.abs(p.x + dx * depth - tray.x) <= 0.435 &&
-      Math.abs(1.57 + dy * depth - tray.y) <= 0.23 && sight(p, tray);
+      Math.abs(1.57 + dy * depth - tray.y) <= 0.23 && sight(p, {...tray,floor:2}, game);
   });
 }
 export const bit = (n) => 1 << (n >= 300 ? n - 301 : n - 201 + 12);
@@ -41,7 +41,7 @@ export const occupied = (game, n) => Object.values(game.players).some((p) => !p.
 
 export function containerAt(game, player) {
   if (player.eliminated || player.hidden) return null;
-  const file = fileAt(player);
+  const file = fileAt(player,game);
   if (file) return { type: "files", number: file.number, index: file.index };
   const floor = roomsOn(player.floor);
   // The slightly wider range can overlap a desk and wardrobe at the edges.
@@ -51,7 +51,7 @@ export function containerAt(game, player) {
   for (const room of floor) {
     for (const [p, isCabinet] of [[room, false], [locker(room.number), true]]) {
       const d = distance(p, player);
-      if (d < nearest && sight(player, p)) {
+      if (d < nearest && sight(player, {...p,floor:player.floor}, game)) {
         nearest = d;
         target = p;
         cabinet = isCabinet ? p : null;
@@ -63,7 +63,7 @@ export function containerAt(game, player) {
     if (!hideable(n)) return { type: "cupboards", number: n };
     if (occupied(game, n)) return { kind: "locked", text: "มีคนซ่อนอยู่ในตู้นี้แล้ว" };
     const g = game.ghost;
-    if (g.active && !g.delay && !g.stun && !g.frozen && distance(player, g) < 2.5 && sight(player, g))
+    if (g.active && !g.delay && !g.stun && !g.frozen && distance(player, g) < 2.5 && sight(player, g, game))
       return { kind: "locked", text: "ผีมองอยู่ สลัดให้หลุดก่อน" };
     return { kind: "hide", number: n, text: "เข้าไปซ่อนในตู้" };
   }

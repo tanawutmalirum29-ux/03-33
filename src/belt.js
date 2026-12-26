@@ -112,7 +112,7 @@ export function createBelt(select, hints = {}) {
 
   const selectedWard = (p) => p.items.find(({ id, type }) => id === selected && type === "ward");
   function usingWard(game, p, action) {
-    return !!selectedWard(p) && (!action || action.kind === "locked") && canWard(p, game.ghost);
+    return !!selectedWard(p) && (!action || action.kind === "locked") && canWard(p, game.ghost, game);
   }
   return { choose, cycle, show, current, usingWard, selectedWard };
 }

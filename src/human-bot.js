@@ -4,7 +4,7 @@ import { pendingClue, nextValve } from "./investigation.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { clear, desk, distance, exit, north, panel, radio, sight, south, waypoint } from "./floor.js";
 import { carrying, full, lightCharge, usableLight, wardCount } from "./inventory.js";
-import { cctvDoor, cctvUnlocked } from "./power.js";
+import { cctvUnlocked } from "./power.js";
 import { depth, foot, height, lane, onStair, point, sideOf, stairs, TURN } from "./stairs.js";
 import { opened, storageFor } from "./storage.js";
 import { actionAt, noteDesk, records, valves, wingRooms } from "./story.js";
@@ -168,11 +168,7 @@ function nav(game,p,target,brain) {
 }
 function visibleThreat(game,p,profile) {
   const g=game.ghost;
-  if(!g.active||g.delay||g.stun||distance(g,p)>Math.min(profile.vision,p.job==="blind"?5.5:Infinity)||!sight(g,p))return false;
-  if (!cctvUnlocked(game)&&p.floor===2&&g.floor===2&&(p.x-cctvDoor.x)*(g.x-cctvDoor.x)<0) {
-    const t=(cctvDoor.x-p.x)/(g.x-p.x);
-    if(Math.abs(p.z+t*(g.z-p.z)-cctvDoor.z)<cctvDoor.d/2)return false;
-  }
+  if(!g.active||g.delay||g.stun||distance(g,p)>Math.min(profile.vision,p.job==="blind"?5.5:Infinity)||!sight(g,p,game))return false;
   // In the open, close footsteps are audible. Farther away, only react
   // to the part of the corridor currently in the survivor's view cone.
   return distance(p,g)<3.8||Math.cos(yawTo(p,g)-p.yaw)>.38;
