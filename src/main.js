@@ -1,3 +1,4 @@
+import { questCompletionNotices,questCompletionFloor } from "./quest-completion.js";
 import { audibleDormEvents } from "./dorm-audio-events.js";
 import { makeDormPerfOverlay } from "./dorm-perf.js";
 import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
@@ -1453,7 +1454,12 @@ function checkEvents() {
   }
   let lastStep;
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
-  events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  const completion=ghost?questCompletionNotices(game).at(-1):null;
+  if(completion&&completion.seq>(events.completionSeq||0)){
+    events.completionSeq=completion.seq;
+    notice("ทำภารกิจสำเร็จ · "+questCompletionFloor(completion.floor)+" · ดูจุดที่ทำเสร็จ",3000);
+  }
+  events = { completionSeq:events.completionSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };

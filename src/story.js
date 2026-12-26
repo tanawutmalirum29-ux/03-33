@@ -12,8 +12,9 @@ export { notes, stages, chapters } from "./narration.js";
 import { CONTROL_ROOM, atTerminal, watching } from "./cameras.js";
 import { addItem, carrying, full, itemTypes, nearbyDrop, pickUpDrop } from "./inventory.js";
 import { recordSearched } from "./team-play.js";
-import { containerAt, opened, storageFor, useStorage } from "./storage.js";
+import { containerAt, opened, storageFor, useStorage, locker } from "./storage.js";
 import { bells, desk, distance, exit, panel, radio, roomsOn, sight } from "./floor.js";
+import { publishQuestCompletion } from "./quest-completion.js";
 
 export const scenario = {
   map: "หอพักต้องห้าม", mode: "เนื้อเรื่อง", episode: "เสียงจากห้อง 312",
@@ -281,10 +282,24 @@ function sceneryAction(game, player) {
   return { kind: "toggle", type, number, text: open ? "ปิด" + name + " · " + hint : "เปิด" + name };
 }
 
+// Resolve a fixed authored object before the state mutation. Never mark
+// where the worker happened to stand or their subsequent position.
+function objectivePoint(game,action){
+  if(action.kind==="panel"||action.kind==="pump")return {...panel,floor:action.kind==="panel"?3:2};
+  if(action.kind==="radio"||action.kind==="fax")return {...radio,floor:action.kind==="radio"?3:2};
+  if(action.kind==="bell"&&game.order[game.rung]!==action.room)return null;
+  const number={fuse:game.fuses[action.i]?.room,key:game.keyRoom,collect:game.evidenceRooms[action.i],
+    clue:action.clue?.room,bell:action.room,water:valves[action.i],case:312}[action.kind];
+  if(!Number.isInteger(number))return null;
+  const container=["fuse","key","collect","clue"].includes(action.kind);
+  const point=container&&storageFor(number)==="cupboards"?locker(number):desk(number);
+  return point?{x:point.x,z:point.z,floor:Math.floor(number/100)}:null;
+}
 export function interact(game, player, request = true) {
   const action = actionAt(game, player);
   // A late pickup request cannot take another object or trigger a nearby door.
   if (!action || action.kind==="locked" || (request !== true && request !== action.id)) return;
+  const completedAt=game.dorm?null:objectivePoint(game,action);
   animate(player,action.kind);
   if(game.dorm&&dormUse(game,player,action))return action;
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
@@ -374,5 +389,6 @@ export function interact(game, player, request = true) {
     case "escape":
       game.result = "won";
   }
+  if(completedAt)publishQuestCompletion(game,completedAt);
   return action;
 }

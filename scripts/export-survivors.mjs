@@ -1,0 +1,192 @@
+// Optional authoring export. Run from the repo root with Node.
+// The game itself uses the smaller procedural rig in src/human-models.js.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { createCanvas } from "@napi-rs/canvas";
+import { paintSurvivor } from "../src/survivors/paint.js";
+import * as T from "three";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { makeHuman, poseHuman } from "../src/human-models.js";
+import { lengths } from "../src/actor-motion.js";
+import { patterns } from "../src/survivors/patterns.js";
+
+globalThis.FileReader??=class {
+  async readAsArrayBuffer(blob){
+    this.result=await blob.arrayBuffer();
+    this.onloadend();
+  }
+};
+
+const output="dist/survivors";
+mkdirSync(output,{recursive:true});
+for(const job of Object.keys(patterns))await exportActor(job);
+
+async function exportActor(job){
+  const model=makeHuman({[job]:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()},job);
+  const r=model.userData.rig;
+  const scene=new T.Scene();
+  const joints=[],boneOf=new Map(),updates=[];
+  function addBone(name,parent,update){
+    const bone=new T.Bone();
+    bone.name=name;
+    parent.add(bone);
+    joints.push(bone);
+    updates.push(()=>update(bone));
+    return bone;
+  }
+  model.traverse(node=>{
+    if(node.isMesh)return;
+    let name=node.name;
+    if(node===model)name="Root";
+    if(name==="thumb"||name==="fingers")name+=node.parent.name.slice(-2);
+    const joint=addBone(name,boneOf.get(node.parent)||scene,b=>{
+      b.position.copy(node.position);
+      b.quaternion.copy(node.quaternion);
+    });
+    boneOf.set(node,joint);
+  });
+  // Preserve volume at the shared rings of articulated limbs.
+  const hinges=new Map();
+  for(const {joint:node,inverse} of r.seams){
+    if(inverse)continue;
+    hinges.set(node,addBone("Fold_"+node.name,boneOf.get(node.parent),b=>{
+      b.position.copy(node.position);
+      b.quaternion.identity().slerp(node.quaternion,.5);
+    }));
+  }
+  // Nine independently animated skirt bones approximate the continuous
+  // drape field used in the game. Each vertex interpolates up to four.
+  const panels=[];
+  if(r.hem)for(let i=0;i<9;i++){
+    const side=(i%3)/2,front=Math.floor(i/3)/2;
+    panels.push(addBone("Hem_"+i,boneOf.get(r.hem),b=>{
+      const [a,c]=r.limbs.map(l=>l.thigh.rotation.x);
+      const edge=T.MathUtils.lerp(Math.max(a,c),Math.min(a,c),front);
+      const bend=T.MathUtils.lerp(T.MathUtils.lerp(a,c,side),edge,.36+.57*(1-Math.abs(2*side-1)));
+      const {phase,weight,run}=r.motion;
+      const flutter=(.008+run*.019)*weight;
+      const wave=Math.sin(phase*2*Math.PI-1.12+(side-.5)*3);
+      b.rotation.x=T.MathUtils.clamp(bend,-1.68,.94);
+      b.position.set(wave*flutter*.44,Math.abs(wave)*flutter*.5,(wave+front-1.5)*flutter);
+    }));
+  }
+  const update=()=>updates.forEach(fn=>fn());
+  update();
+  scene.updateMatrixWorld(true);
+  model.updateMatrixWorld(true);
+  const parts=[];
+  model.traverse(node=>{
+    if(!node.isMesh||node.parent===r.lamp)return;
+    const g=node.geometry.clone().applyMatrix4(node.matrixWorld);
+    const {position,uv,tint}=g.attributes;
+    const weights=new Float32Array(position.count*4),ids=new Uint16Array(weights.length);
+    const main=joints.indexOf(boneOf.get(node.parent));
+    const color=new T.Color();
+    for(let i=0;i<position.count;i++){
+      weights[i*4]=1;ids[i*4]=main;
+      uv.setY(i,1-uv.getY(i));
+      color.fromBufferAttribute(tint,i).convertSRGBToLinear();
+      tint.setXYZ(i,Math.min(1,color.r),Math.min(1,color.g),Math.min(1,color.b));
+    }
+    for(const s of r.seams){
+      if(s.g!==node.geometry)continue;
+      const helper=hinges.get(s.joint);
+      const target=joints.indexOf(helper||boneOf.get(s.joint.parent));
+      for(const [i,w] of s.weights){
+        const t=helper?2*w:w;
+        ids[i*4+1]=target;
+        weights[i*4]=1-t;
+        weights[i*4+1]=t;
+      }
+    }
+    if(node.geometry===r.cloth?.g){
+      r.cloth.weights.forEach(({side,front,flex},i)=>{
+        const col=side*2,row=front*2;
+        // Two triangles per cell leave one influence for the pinned waist.
+        const x=Math.min(1,Math.floor(col)),y=Math.min(1,Math.floor(row));
+        const u=col-x,v=row-y,first=x+3*y;
+        const tri=u>v?[[0,1-u],[1,u-v],[4,v]]:[[0,1-v],[3,v-u],[4,u]];
+        weights[i*4]=1-flex;
+        tri.forEach(([offset,w],j)=>{
+          ids[i*4+j+1]=joints.indexOf(panels[first+offset]);
+          weights[i*4+j+1]=w*flex;
+        });
+      });
+    }
+    g.setAttribute("skinIndex",new T.Uint16BufferAttribute(ids,4));
+    g.setAttribute("skinWeight",new T.Float32BufferAttribute(weights,4));
+    g.setAttribute("color",tint);
+    g.deleteAttribute("tint");
+    parts.push(g);
+  });
+  const geometry=mergeGeometries(parts);
+  const mesh=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial({
+    name:job+" uniform",vertexColors:true,side:T.DoubleSide,roughness:.79
+  }));
+  mesh.name=job;
+  scene.add(mesh);
+  mesh.bind(new T.Skeleton(joints));
+  const clips=[];
+  function bake(name,seconds,stateAt,loop=false){
+    const count=Math.max(12,Math.ceil(seconds*30)),times=[];
+    const frames=joints.map(()=>({position:[],quaternion:[]}));
+    for(let i=0;i<=count;i++){
+      const u=i/count;
+      times.push(seconds*u);
+      const frame=loop&&i===count?0:u;
+      r.motion.phase=frame;
+      poseHuman(model,stateAt(frame),0,frame*seconds);
+      update();
+      joints.forEach((b,j)=>{
+        const {position,quaternion}=frames[j];
+        position.push(...b.position.toArray());
+        // A change of quaternion sign must not spin the joint on import.
+        const q=b.quaternion.toArray(),prev=quaternion.length-4;
+        const flip=prev>=0&&q.reduce((sum,n,k)=>sum+n*quaternion[prev+k],0)<0;
+        quaternion.push(...(flip?q.map(v=>-v):q));
+      });
+    }
+    const tracks=[];
+    joints.forEach((b,i)=>{
+      for(const key of ["position","quaternion"]){
+        const values=frames[i][key];
+        const Type=key==="position"?T.VectorKeyframeTrack:T.QuaternionKeyframeTrack;
+        tracks.push(new Type(b.uuid+"."+key,times,values).optimize());
+      }
+    });
+    clips.push(new T.AnimationClip(name,seconds,tracks));
+  }
+  bake("Idle",2*Math.PI/2.45,()=>({}),true);
+  for(const [name,state] of [
+    ["Walk",{moving:2.9}],["Run",{moving:4.7,running:true}],
+    ["Sneak",{moving:1.3,crouch:true}],["Backpedal",{moving:2,motionX:0,motionZ:-2}],
+    ["Strafe_L",{moving:2,motionX:2,motionZ:0}],["Strafe_R",{moving:2,motionX:-2,motionZ:0}],
+    ["Crawl",{moving:.65,downed:true,hurt:1}]
+  ]){
+    poseHuman(model,state,0,0);
+    bake(name,r.motion.stride/state.moving,()=>state,true);
+  }
+  bake("Crouch",2.55,()=>({crouch:true}),true);
+  bake("Fear",1.5,()=>({fear:1}),true);
+  bake("Downed",2.55,()=>({downed:true,hurt:1}),true);
+  bake("Rescue",Math.PI/3,()=>({rescuing:true}),true);
+  bake("Repair",2*Math.PI/9,()=>({repairing:true}),true);
+  for(const [action,seconds] of Object.entries(lengths)){
+    bake(action[0].toUpperCase()+action.slice(1),seconds,u=>({
+      action,actionProgress:u,hurt:action==="caught"||action==="injured"?Math.sin(Math.PI*u):0
+    }));
+  }
+  const png=paintSurvivor(createCanvas(1536,1536),job).toBuffer("image/png");
+  const exporter=new GLTFExporter();
+  exporter.register(writer=>({afterParse(){
+    writer.pending.push(writer.processBufferViewImage(new Blob([png])).then(bufferView=>{
+      const j=writer.json;
+      j.images=[{bufferView,mimeType:"image/png"}];
+      j.textures=[{source:0}];
+      j.materials[0].pbrMetallicRoughness.baseColorTexture={index:0};
+    }));
+  }}));
+  const binary=await exporter.parseAsync(scene,{binary:true,animations:clips});
+  writeFileSync(output+"/"+job+".glb",Buffer.from(binary));
+  console.log(job,joints.length,"joints",geometry.index.count/3,"triangles",clips.length,"clips");
+}

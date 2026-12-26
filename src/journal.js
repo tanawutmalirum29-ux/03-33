@@ -1,3 +1,4 @@
+import { questCompletionNotices } from "./quest-completion.js";
 import { dormJournal, dormRadar } from "./dorm-ui.js";
 import { listenPulse } from "./listen-perk.js";
 import { bondTarget } from "./survivor-perks.js";
@@ -78,18 +79,23 @@ function entry(heading, body) {
   $("records").append(title, para);
 }
 
-let previous, drawn;
+let previous, drawn, classicSelected;
 export function updateJournal(game, me, yaw, opened = false, share = null) {
 
   const ghost = game.ghost.slot === me;
   const p = ghost ? game.ghost : game.players[me];
-  $("floorTabs").hidden=!game.dorm;
+  $("floorTabs").hidden=!game.dorm&&!ghost;
   if(game.dorm){
-    drawn=previous=null;
+    drawn=previous=classicSelected=null;
     return dormJournal(game,p,yaw,opened,svg,entry,ghost?null:echoLocation(game,p));
   }
-  if (p.floor !== drawn) {
-    drawn = p.floor;
+  const completions=ghost?questCompletionNotices(game):[];
+  if(!ghost)classicSelected=null;
+  else if(opened||![2,3].includes(classicSelected))classicSelected=completions.at(-1)?.floor??p.floor;
+  const floor=ghost?classicSelected:p.floor;
+  if (floor !== drawn) {
+    drawn = floor;
+    previous=null;
     drawPlan(drawn);
   }
   const rooms = roomsOn(drawn);
@@ -102,6 +108,7 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
     $("signal").setAttribute("cx", X(signal.x));
     $("signal").setAttribute("cy", Y(signal.z));
   }
+  $("you").style.display=p.floor===drawn?"":"none";
   $("you").setAttribute("transform", "translate(" + X(p.x) + " " + Y(p.z) + ") rotate(" + -yaw * 180 / Math.PI + ")");
   for (let i = 0; i < 5; i++) {
     const ally = !ghost && i !== me && !game.players[i]?.eliminated && game.players[i], marker = $("friend" + i);
@@ -117,10 +124,16 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
   const pings=ghost?[]:Object.values(game.team?.pings||{}).filter(p=>p.kind!=="archive"||!!share);
   const shareable=share?archiveShareChoices(game,me):[];
   const searched=ghost?[]:searchedLocations(game);
-  const version = [JSON.stringify(searched),ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), JSON.stringify(archiveRecords(game)), JSON.stringify(shareable), game.fuses.map((f) => f.taken).join(),
+  const version = [completions.map(q=>q.seq).join(),drawn,JSON.stringify(searched),ghost,p.floor, task.hint, JSON.stringify(pings), game.notes.join(), JSON.stringify(archiveRecords(game)), JSON.stringify(shareable), game.fuses.map((f) => f.taken).join(),
     ...drops.map((d) => [d.item.id, d.x, d.z].join())].join();
   if (!opened && previous === version) return;
   previous = version;
+  if(ghost)$("floorTabs").replaceChildren(...[3,2].map(level=>{
+    const el=document.createElement("button");el.type="button";
+    el.textContent="ชั้น "+level+(completions.some(q=>q.floor===level)?" ●":"");
+    el.setAttribute("aria-pressed",String(level===drawn));
+    el.onclick=()=>{classicSelected=level;updateJournal(game,me,yaw,false,share);};return el;
+  }));
   const markers = $("groundItems");
   markers.replaceChildren();
   for (const d of drops) {
@@ -136,7 +149,11 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
     mark.append(svg("title",{},(game.players[ping.owner]?.name||"เพื่อน")+" · "+ping.room));
     pingLayer.append(mark);
   }
-  $("mapHint").textContent = ghost ? "ใช้แผนที่ดูทางเดินเท่านั้น · เสียงจะบอกทิศทาง" : task.hint;
+  for(const q of completions.filter(q=>q.floor===drawn)){
+    const marker=svg("circle",{cx:X(q.x),cy:Y(q.z),r:7,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
+    marker.append(svg("title",{},"จุดที่ภารกิจสำเร็จ"));pingLayer.append(marker);
+  }
+  $("mapHint").textContent = ghost ? (completions.length?"จุดสีส้ม · ภารกิจที่สำเร็จล่าสุด":"ใช้แผนที่ดูทางเดินเท่านั้น · เสียงจะบอกทิศทาง") : task.hint;
   for (const { number } of rooms) {
     const search = task.target === "fuses" && game.fuses.some(f=>!f.taken && Math.floor(f.room/100)===drawn && wingName(f.room)===wingName(number)) && number!==CONTROL_ROOM;
     const bell = task.target==="bells" && bells.includes(number) && game.order.indexOf(number)>=game.rung;

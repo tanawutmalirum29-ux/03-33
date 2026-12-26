@@ -1,3 +1,4 @@
+import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import * as T from "three";
 
 // Reproducible wear, stains and cracks. All textures are made on this device.
@@ -381,19 +382,11 @@ export function surface(map, mode, uniforms) {
           shade = mix(.052,shade*1.22+.061,max(max(near,echo),voiceEcho));
           result = vec3(shade + echo*.14 + band*.65 + voiceEcho*.14 + voiceBand*.16);
         }
-        if(ghostSight>.5){
-          // The ghost can navigate nearby surfaces, but far scenery and even
-          // emissive signs disappear into the same low-contrast dark fog.
-          float near=1.-smoothstep(4.8,8.4,actorDist);
-          float shade=dot(result,vec3(.29,.57,.14));
-          vec3 faded=vec3(.018,.022,.024);
-          // Keep walls, steps and door frames legible without amplifying distant actors.
-          if(actorVision>.5){
-            // The visible actor retains its actual skin, face and clothes.
-            // A restrained directional fill makes dark detail legible.
-            float form=.66+.34*max(0.,dot(normalize(vec3(-.35,.82,.45)),norm));
-            result=max(result,tex*form*.90+vec3(.025));
-          }else result=mix(faded,vec3(.095,.105,.11)+shade*vec3(1.15,1.20,1.25),near);
+        if(ghostSight>.5&&actorVision<.5){
+          // Same scene lighting, surface color and atmosphere as a human;
+          // only fade at the outer edge of the 50m player-hunter view.
+          float limit=smoothstep(${(HUNTER_VISUAL_RANGE-1).toFixed(1)},${HUNTER_VISUAL_RANGE.toFixed(1)},actorDist);
+          result=mix(result,vec3(.066,.142,.156)*power,limit);
         }
         // A contact shadow is painted onto real opaque floor fragments,
         // not a glowing marker or a floating plane. Walls and objects

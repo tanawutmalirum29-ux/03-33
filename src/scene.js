@@ -1,3 +1,4 @@
+import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
 import { cameras } from "./dorm-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
@@ -14,7 +15,9 @@ import { orbitCamera } from "./spectator.js";
 import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
+import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
 import { makeHuman, poseHuman } from "./human-models.js";
+import { loadWardrobe } from "./survivors/textures.js";
 import { dollAtlas } from "./doll-atlas.js";
 import { createVeilFX } from "./blackout-veil.js";
 import { blackoutMaterials } from "./blackout-weave.js";
@@ -26,7 +29,7 @@ import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
 import { usableLight } from "./inventory.js";
-import { createVision } from "./vision.js";
+import { createVision,hunterRenderFar } from "./vision.js";
 import { buildStairwells } from "./stairwell.js";
 import { RISE, depth, height, onStair } from "./stairs.js";
 import * as T from "three";
@@ -97,6 +100,8 @@ export function createScene(canvas) {
   u.hauntDimA={value:new T.Vector4()};u.hauntDimB={value:new T.Vector4()};
   const tex = surfaces();
   const materials = {};
+  let portraits;
+  loadWardrobe(materials,u);
   for (const [name, mode] of Object.entries({ plain: 0, wall: 1, tile: 2, plaster: 3, wood: 0, neon: 4, window: 5 })) {
     materials[name] = surface(tex[name] || tex.plain, mode, u);
   }
@@ -221,6 +226,7 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
+  const questCompletionMarkers=createQuestCompletionMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene);
   const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
   const decoyMeshes=Array.from({length:8},()=>{const m=new T.Mesh(decoyGeometry,decoyMaterial);m.visible=false;scene.add(m);return m;});
@@ -331,12 +337,15 @@ export function createScene(canvas) {
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
+    const normalHunterView=!!game&&!game.result&&!shot&&me!=null&&game.ghost?.slot===me;
+    const far=normalHunterView?hunterRenderFar(game):52;
+    if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     u.storm.value=view.reduceHaunt?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();attackGuideVisual.hide();veilFX?.hide();
+    nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -431,8 +440,8 @@ export function createScene(canvas) {
       u.playerLook.value.set(lens3.direction.x,lens3.direction.y,lens3.direction.z);
     }
     vision.update(spectating ? null : self,echoes,third);
-    scene.background.setHex(hunting?0x080b0d:0x101d1e);
-    u.exposure.value = view.exposure * (feed ? 1.65 : hunting ? 1.05 : 1);
+    scene.background.setHex(0x101d1e);
+    u.exposure.value = view.exposure * (feed ? 1.65 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
@@ -599,13 +608,14 @@ export function createScene(canvas) {
     const glass=!hunting&&!spectating&&!feed&&!blind&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mirrorVisible(game,me);
     if(glass)mirrorMaterial.uniforms.mirrorPresence.value=glass.presence;
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
+    if(hunting&&!spectating&&game?.ghost.slot===me)questCompletionMarkers.update(game,self,camera);
     if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
-      // Hide distant halos so they cannot give away rooms beyond the cane.
+      // Respect the current viewer radius for ordinary halos.
       const sprites = [];
       const point = new T.Vector3();
       scene.traverseVisible((obj) => {
-        if (obj.isSprite && !(blind&&obj.userData.voiceCue) && obj.getWorldPosition(point).distanceTo(third?u.playerEye.value:camera.position) > 5.5) {
+        if (obj.isSprite && !(blind&&obj.userData.voiceCue) && obj.getWorldPosition(point).distanceTo(third?u.playerEye.value:camera.position) > (blind?5.5:HUNTER_VISUAL_RANGE)) {
           sprites.push(obj);
           obj.visible = false;
         }
@@ -618,7 +628,6 @@ export function createScene(canvas) {
 
   // Use actual job/type portraits, not a generic old mesh per slot.
   // Each temporary model is disposed after the one-time photograph.
-  let portraits;
   function lobbyPortraits() {
     if (portraits) return portraits;
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);

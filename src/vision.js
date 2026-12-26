@@ -1,10 +1,19 @@
 import { plans } from "./dorm-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
-import {ghostCanSee} from "./hearing.js";
+import {hunterVisible} from "./hearing.js";
 import * as T from "three";
 import { distance, together, walls, sight } from "./floor.js";
 import { ECHO, revealed, wave, blindClarity } from "./echo.js";
+
+function mapViewFar(parts){
+  const minX=Math.min(...parts.map(q=>q.x-q.w/2)),maxX=Math.max(...parts.map(q=>q.x+q.w/2));
+  const minZ=Math.min(...parts.map(q=>q.z-q.d/2)),maxZ=Math.max(...parts.map(q=>q.z+q.d/2));
+  return Math.max(52,Math.ceil(Math.hypot(maxX-minX,maxZ-minZ)+16));
+}
+const CLASSIC_VIEW_FAR=mapViewFar(walls);
+const V2_VIEW_FAR=mapViewFar(Object.values(plans).flatMap(p=>p.walls));
+export function hunterRenderFar(game){return game?.dorm?V2_VIEW_FAR:CLASSIC_VIEW_FAR;}
 
 // The projected edges stay behind the actor silhouettes, even through walls.
 export function createVision(scene, camera, u) {
@@ -169,7 +178,7 @@ export function createVision(scene, camera, u) {
     const outline = !!target && target !== self && revealed(game,self,target);
     const blind = self.job === "blind";
     if(self===game.ghost){
-      obj.visible=!ghost&&target!==self&&ghostCanSee(self,target,game);
+      obj.visible=!ghost&&target!==self&&hunterVisible(self,target,game);
       appearance(obj,obj.visible?ghostColor:null);
       return true;
     }

@@ -27,7 +27,7 @@ test("cane temporarily reveals ghost across both floors and walls, with crisp an
  blind.power=0;vision.actor(obj,game,blind,g,true);assert(!obj.visible);
  const self=new Group();vision.actor(self,game,blind,blind,false);assert(!self.visible);
 });
-test("player ghost sees nearby actors in original color without exposing distant, concealed or cross-floor players",()=>{
+test("player ghost sees near and distant unobstructed actors in original color, not wall-blocked, concealed or cross-floor players",()=>{
   const scene=new Scene(),camera=new PerspectiveCamera();
   const u={pulse:{value:new Vector4()},blind:{value:0},ghostSight:{value:0}};
   const vision=createVision(scene,camera,u);
@@ -39,8 +39,9 @@ test("player ghost sees nearby actors in original color without exposing distant
   vision.actor(obj,game,g,p,false);assert(obj.visible&&obj.material!==original);
   assert.equal(obj.material.uniforms.actorVision.value,1);assert.equal(original.uniforms.actorVision.value,0);
   assert.equal(obj.material.uniforms.ghostSight,u.ghostSight);assert(obj.material.depthTest);
-  p.z=-9.5;vision.actor(obj,game,g,p,false);assert(!obj.visible);
-  p.z=-6;p.floor=2;vision.actor(obj,game,g,p,false);assert(!obj.visible);
+  p.z=-18;vision.actor(obj,game,g,p,false);assert(obj.visible);assert.equal(obj.material.uniforms.actorVision.value,1);assert(obj.material.depthTest);
+  p.x=2.7;p.z=-4;vision.actor(obj,game,g,p,false);assert(!obj.visible);
+  p.x=0;p.z=-6;p.floor=2;vision.actor(obj,game,g,p,false);assert(!obj.visible);
   p.floor=3;p.hidden=301;vision.actor(obj,game,g,p,false);assert(!obj.visible);
   p.hidden=0;vision.update(p);assert.equal(u.ghostSight.value,0);
 });

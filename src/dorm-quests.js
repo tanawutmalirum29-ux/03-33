@@ -1,5 +1,6 @@
 import { levelName, sites, zoneNames, drawers } from "./dorm-plan.js";
 import { distance, sight } from "./floor.js";
+import { publishQuestCompletion } from "./quest-completion.js";
 
 // Each discovery belongs to the team's case file. A disconnect cannot strand
 // half a recording or the only key on someone else's belt.
@@ -204,6 +205,8 @@ export function complete(g,id,zone,p){
     if(id.startsWith("bell"))g.rung++;
     if(routes.includes(id)&&escapeReady(g)&&p)finishDormEscape(g,p,id);
   }
+  const station=target(g,id);
+  if(station)publishQuestCompletion(g,station);
   g.stage=done(g,"report")?"exit":done(g,"tape")?"radio":done(g,"unlock")?"case":allBells(g)?"key":
     done(g,"footage")&&done(g,"roll")&&done(g,"photo")?"bells":d.power&1?"evidence":"search";
   return true;

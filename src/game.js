@@ -1,3 +1,4 @@
+import { tickQuestCompletions,questCompletionNotices } from "./quest-completion.js";
 import { newDorm } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
@@ -17,7 +18,7 @@ import { createTeamState, tickTeam, teamFor } from "./team-play.js";
 import { HUNT_START_SECONDS, waitingToHunt } from "./hunt-start.js";
 import { respawnPoint, hunterSpawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
-import { actionNoise, ageNoise, emitNoise, ghostCanSee, heardDirections } from "./hearing.js";
+import { actionNoise, ageNoise, emitNoise, ghostCanSee, hunterVisible, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
@@ -39,7 +40,7 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
+  flashlightReach: 14, flashlightStunReach: 5, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
   wake: HUNT_START_SECONDS, respawn: 4.5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
 };
 function spawn(slot) {
@@ -133,7 +134,8 @@ export function survivorRoster(game){
  return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed,...(game.dorm&&p.escaped?{escaped:true}:{} )}]));
 }
 export function stateFor(game, slot) {
-  const {roundPerkRoster,roundRoster,decoys,decoyImpact,...publicGame}=game;
+  const {roundPerkRoster,roundRoster,decoys,decoyImpact,questCompletionNotices:privateCompletions,questCompletionSeq,...publicGame}=game;
+  if(game.ghost.slot===slot&&slot!=null&&privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
     const {impactCue,...rest}=p;
     if(id!==String(slot)&&rest.work)rest.work={id:rest.work.id};
@@ -146,14 +148,14 @@ export function stateFor(game, slot) {
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.eliminated ? { eliminated: true, lives: 0, ...(game.dorm&&player.escaped?{escaped:true}:{} ) } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
+    players[id] = player.eliminated ? { eliminated: true, lives: 0, ...(game.dorm&&player.escaped?{escaped:true}:{} ) } : player.hidden ? { hidden: true } : hunterVisible(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
   // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
   if(game.dorm){
     const {power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed}=game.dorm;
     publicGame.dorm={power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed,spares:0};
   }
   const noises=heardDirections(game.ghost);
-  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&hunterVisible(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
@@ -205,7 +207,7 @@ export function facesLight(g,p){
 }
 export function beamCanStun(game,p){
  const g=game.ghost;
- return !!p&&!g.stun&&beamHits(game,p)&&ghostCanSee(g,p,game)&&facesLight(g,p);
+ return !!p&&!g.stun&&beamHits(game,p)&&distance(g,p)<=RULES.flashlightStunReach&&ghostCanSee(g,p,game)&&facesLight(g,p);
 }
 
 export function canWard(p, g, game) {
@@ -455,6 +457,7 @@ export function step(game, inputs, dt) {
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
+  tickQuestCompletions(game,Math.min(dt,Math.max(0,game.seconds)));
   if(game.ghost.active&&game.ghost.wakeRemaining)game.ghost.wakeRemaining=0;
   tickTeam(game,dt);tickRoomDoor(game,dt);ageGhostInteraction(game,dt);tickDecoys(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
@@ -466,7 +469,7 @@ export function step(game, inputs, dt) {
       // use objects, sprint, hide or force a stair transition. Do not
       // accelerate or reset the existing rescue deadline.
       if(player.downed){
-        tickAnimation(player,dt);tickPower(player,dt);player.running=false;player.crouch=false;player.motion=0;
+        tickAnimation(player,dt);tickPower(player,dt);player.running=false;player.crouch=false;player.motion=player.motionX=player.motionZ=0;
         let crawlInput=input;
         if(player.bot&&!player.downed.helper){
           const ally=Object.values(game.players).filter(q=>standing(q)&&q.floor===player.floor&&distance(player,q)>1.4&&distance(player,q)<6&&sight(player,q,game)).sort((a,b)=>distance(player,a)-distance(player,b))[0];
@@ -478,6 +481,7 @@ export function step(game, inputs, dt) {
           move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right,run:false},dt,RULES.sprint,true);
           if(player.floor!==old.floor)Object.assign(player,old);
           player.motion=Math.hypot(player.x-old.x,player.z-old.z)/Math.max(dt,.0001);
+          player.motionX=(player.x-old.x)/Math.max(dt,.0001);player.motionZ=(player.z-old.z)/Math.max(dt,.0001);
           if(player.motion>.12)recordListenActivity(game,player,"movement");
         }
       }
@@ -488,7 +492,7 @@ export function step(game, inputs, dt) {
     }
     player.shield = Math.max(0, player.shield - dt);tickRescueShield(player,dt);
     player.running = false;player.crouch=false;
-    player.motion=0;
+    player.motion=player.motionX=player.motionZ=0;
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
     tickPower(player, dt);
@@ -525,6 +529,7 @@ export function step(game, inputs, dt) {
     if(!guardDashing)move(game, player, input, dt);
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
+    player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
     if(player.motion>.12)recordListenActivity(game,player,"movement");
     if(game.rescuePilot)recordRescueMovement(player,travel);
     player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
@@ -592,7 +597,7 @@ export function step(game, inputs, dt) {
   for (const p of Object.values(game.players)) {
     if (p.eliminated || p.downed || p.hidden || watching(p)) continue;
     const litSeconds = elapsed;
-    const hits=beamHits(game,p)&&ghostCanSee(game.ghost,p,game);
+    const hits=beamHits(game,p)&&distance(game.ghost,p)<=RULES.flashlightStunReach&&ghostCanSee(game.ghost,p,game);
     if(hits&&beamCanStun(game,p))cancelRescueShield(p);
     const factor=hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):RULES.flashlightDrain;
     drainLight(p, litSeconds*batteryMultiplier(p)*factor);

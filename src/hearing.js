@@ -1,3 +1,4 @@
+import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { huntPressure } from "./investigation.js";
@@ -37,6 +38,10 @@ function routeMemory(game,point,kind){
 }
 export function ghostCanSee(g,p,game){
   return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
+}
+export function hunterVisible(g,p,game){
+  return !!g&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
+    [g.x,g.z,p.x,p.z].every(Number.isFinite)&&distance(g,p)<=HUNTER_VISUAL_RANGE&&sight(g,p,game);
 }
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];

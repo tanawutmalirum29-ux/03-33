@@ -1,3 +1,4 @@
+import { questCompletionNotices } from "./quest-completion.js";
 import { levels, plans, levelName, zoneNames, flights, cameras, sites } from "./dorm-plan.js";
 import { tasks, objectives, target, pages, siteName, introduction, chapter, record, dormMission, available, escapeReady } from "./dorm-quests.js";
 import { isCloaked } from "./ghost-powers.js";
@@ -229,6 +230,7 @@ export function trackedMission(game,p){
 }
 export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const g=game.dorm,ghost=who===game.ghost;
+  const completions=ghost?questCompletionNotices(game):[];
   if(opened||!selected){selected=who.floor;previous=null;}
   const task=trackedMission(game,who),list=objectives(game);
   const early=!ghost&&g.done.includes("report")&&!escapeReady(game);
@@ -237,11 +239,11 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const label=(x,z,text,cls="")=>svg("text",{x:X(x),y:Z(z)+3,class:"dormLabel "+cls},text);
   const rect=(r,attrs)=>svg("rect",{x:X(r.x-r.w/2),y:Z(r.z-r.d/2),width:r.w*scale,height:r.d*scale,...attrs});
   const dot=(p,fill,r=3)=>svg("circle",{cx:X(p.x),cy:Z(p.z),r,fill,stroke:"#06110f","stroke-width":1});
-  const version=[f,who.floor,ghost,task.id,task.title,list.join(),g.done.join(),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
+  const version=[completions.map(q=>q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),g.done.join(),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
   if(previous!==version){
     previous=version;
     $("pauseTitle").textContent="ผัง"+levelName(f);
-    $("mapHint").textContent=ghost?"ตามเสียงที่ได้ยิน":task.title+" · "+task.hint;
+    $("mapHint").textContent=ghost?(completions.length?"จุดสีส้ม · ภารกิจที่สำเร็จล่าสุด":"ตามเสียงที่ได้ยิน"):task.title+" · "+task.hint;
     $("legend").textContent=ghost?"ลูกศรขาวคือตัวคุณ · แตะผังเพื่อขยาย":"ทอง • งาน　ฟ้า • ของ　ขาว • คุณ　แตะผังเพื่อขยาย";
     $("plan").setAttribute("aria-label","หอพัก "+levelName(f));
     const map=$("plan");
@@ -284,10 +286,12 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       for(const p of game.drops)if(p.floor===f)dot(p,"#51d2ef");
       for(const ping of Object.values(game.team?.pings||{}))if(ping.floor===f)label(ping.x,ping.z,"!","planStore");
     }
+    for(const q of completions.filter(q=>q.floor===f))
+      svg("circle",{cx:X(q.x),cy:Z(q.z),r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
     label(-25,f===1?-21:-14,"↑ N","planWing");
     $("floorTabs").replaceChildren(...levels.map(level=>{
       const el=document.createElement("button");
-      el.textContent=levelName(level)+(!ghost&&task.target.floor===level?" ◆":"");
+      el.textContent=levelName(level)+(!ghost&&task.target.floor===level?" ◆":completions.some(q=>q.floor===level)?" ●":"");
       el.setAttribute("aria-pressed",String(level===f));
       el.onclick=()=>{selected=level;dormJournal(game,who,yaw,false,svg,entry,signal);};return el;
     }));
