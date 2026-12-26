@@ -319,7 +319,7 @@
   <button id="back" class="flat"><svg><use href="#i-back"/></svg>กลับ</button>
   <section id="prepare" hidden>
     <div class="brief">
-      <h2 data-map></h2>
+      <div><h2 data-map></h2><small class="roundInfo"><span data-mode></span> · <span data-episode></span></small></div>
       <button type="button" class="roundInfo roundMode" id="soloMode" aria-label="สลับโหมดหอพัก"><span>เต็ม · V2</span><time id="roundTime"></time> ⇄</button>
     </div>
     <div class="loadouts">
@@ -422,7 +422,10 @@
         </div>
         <small id="closedRoom" hidden>เล่นต่อกับกลุ่มเดิม</small>
       </div>
-      <div class="roomDetails"><button type="button" class="roundInfo roundMode" id="roomMode">หอพัก V2</button>
+      <div class="roomDetails"><div class="roundInfo roomScenario">
+          <span data-map></span> · <span data-mode></span> · <span data-episode></span>
+          <button type="button" class="roundMode" id="roomMode">หอพัก V2</button>
+        </div>
         <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อของคุณ" maxlength="48" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
       </div>
       <div id="roster" aria-label="ผู้เล่นในห้อง"></div>

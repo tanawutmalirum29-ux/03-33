@@ -2152,7 +2152,9 @@ button.roundMode,#floorTabs button,#records .guideTask{
   background:#172a28;border:1px solid #87bfab66;color:#c4e7d6;
   min-height:32px;padding:4px 10px;font-size:13px;gap:9px
 }
-#roomMode{white-space:nowrap;justify-content:flex-start}
+.roomScenario{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roomMode{display:flex;white-space:nowrap;justify-content:flex-start;min-height:26px;padding:2px 8px;font-size:inherit}
+.brief small.roundInfo{display:block;margin-top:-4px;font-size:clamp(10px,1.8vmin,13px)}
 #roomMode:disabled{opacity:1}
 #floorTabs{display:flex;gap:4px;margin:4px 0}
 #floorTabs button{flex:1;padding:2px;font-size:12px;white-space:nowrap}
