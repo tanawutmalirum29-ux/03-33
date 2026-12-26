@@ -5,7 +5,7 @@ import { newGame, stateFor } from "../src/game.js";
 import { beginAttack, tickAttack } from "../src/ghost-combat.js";
 import { makeGhostModel, poseGhost } from "../src/ghost-models.js";
 import { blackoutMaterials } from "../src/blackout-weave.js";
-import { veilCue } from "../src/blackout-veil.js";
+import { createVeilFX, veilCue } from "../src/blackout-veil.js";
 
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
 function hall(){
@@ -121,4 +121,31 @@ test("cloak smoke stays at the last visible position, expires and only returns a
   g.power=6;
   update(false);
   assert.equal(cue.life,0);
+});
+
+test("lighter Blackout smoke stays bounded and near-camera opacity is local presentation only",()=>{
+ const material=blackoutMaterials({exposure:{value:1},glowGain:{value:1}},new T.Texture());
+ const model=makeGhostModel(material,"blackout"),r=model.userData.rig;
+ assert.equal(r.ash.particles.length,30);
+ const v={active:true,moving:5.8,motionZ:5.8,type:"blackout"};
+ for(let i=0;i<90;i++)poseGhost(model,v,1/60,i/60);
+ for(let i=0;i<r.ash.tint.count;i++){
+   assert(r.ash.tint.getX(i)<=.408,"no oversized smoke quad");
+   assert(r.ash.tint.getZ(i)>=0&&r.ash.tint.getZ(i)<=.64);
+   assert(r.ash.position.getY(i)<=1.69);
+ }
+ assert.equal(material.ash.uniforms.ownView.value,0);
+ assert(material.ash.vertexShader.includes("closeFade*mix(1.,.32,ownView)"));
+ assert(material.ash.vertexShader.includes("length(p.xyz)"));
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera();
+ scene.add(model,camera);const fx=createVeilFX(scene,camera,material),lens=camera.children[0];
+ assert(lens.material.fragmentShader.includes("smoothstep(.83,1.08,rim)"));
+ assert(lens.material.fragmentShader.includes(".43*edge"));
+ const game=hall(),g=game.ghost;
+ fx.update(game,g,model,true,true,false,.016,false);
+ g.power=6;fx.update(game,g,model,false,true,false,.016,false);
+ assert(lens.visible,"first person still receives a narrow transition cue");
+ fx.update(game,g,model,false,true,false,.7,false);
+ assert(!lens.visible,"transition does not persist");
+ assert.equal(g.power,6,"presentation did not change cloak duration");
 });

@@ -177,7 +177,7 @@ export function poseGhost(group,state={},dt=0,t=0){
   const stride=Math.sin(cycle), pulse=Math.sin(r.phase*.73), active=state.active!==false?1:.35;
   const s=r.speed, reach=r.attack;
   const dashLean=state.dash?.phase==="windup"?.24:state.dash?.phase==="travel"?.42:state.dash?.phase==="impact"?-.23:0;
-  const portrait=state.portrait&&r.type==="warden";
+  const portrait=!!state.portrait;
   const targetYaw=clamp(state.lookYaw||0,portrait?-1.37:-.78,portrait?1.37:.78);
   const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,portrait?.48:.32);
 

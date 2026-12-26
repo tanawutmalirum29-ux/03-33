@@ -73,11 +73,11 @@ export function createVeilFX(scene,camera,materials){
       void main(){
         vec2 p=coord*(.67+.17*direction*progress);
         float n=texture2D(image,p+vec2(.0,.23*progress)).b;
-        float rim=max(abs(coord.x),abs(coord.y))+.29*(n-.5);
+        float rim=max(abs(coord.x),abs(coord.y))+.18*(n-.5);
         float wave=sin(3.14159*progress);
-        float edge=smoothstep(.67,1.1,rim)*wave;
+        float edge=smoothstep(.83,1.08,rim)*wave;
         vec3 ash=mix(vec3(.016,.012,.02),vec3(.89,.22,.036),smoothstep(.61,.92,n));
-        gl_FragColor=vec4(ash,.87*edge);
+        gl_FragColor=vec4(ash,.43*edge);
       }`
   }));
   lens.frustumCulled=false;lens.renderOrder=9;camera.add(lens);
@@ -102,12 +102,12 @@ export function createVeilFX(scene,camera,materials){
     const spread=cue.entering?t:1-t;
     for(let i=0;i<particles.length;i++){
       const p=particles[i],a=p.angle+spread*2.41;
-      const radius=.09+p.radius*.18+spread*.44;
+      const radius=.07+p.radius*.13+spread*.30;
       const x=Math.sin(a)*radius,z=Math.cos(a)*radius;
-      const y=.23+p.phase*1.77+spread*.34;
+      const y=.23+p.phase*1.57+spread*.23;
       const spark=i%3===0;
-      const width=spark?.018+.029*p.size:.35+.20*p.size+spread*.19;
-      const alpha=Math.sin(t*Math.PI)*(spark?-1:1);
+      const width=spark?.018+.029*p.size:.23+.13*p.size+spread*.12;
+      const alpha=Math.sin(t*Math.PI)*(spark?-.85:.58);
       for(let j=i*4;j<i*4+4;j++){
         position.setXYZ(j,x,y,z);
         tint.setXYZ(j,width,a,alpha);

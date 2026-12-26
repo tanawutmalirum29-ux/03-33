@@ -222,11 +222,12 @@ function poseHinges(r,g,state){
  const wrist=weight*swing(cycle-.98),jolt=g.jolt;
  const lean=.043*weight+.237*run;
  const track=1-Math.max(kick,hang);
- const yaw=clamp(state.lookYaw||0,-.78,.78)*track;
+ const portrait=!!state.portrait;
+ const yaw=clamp(state.lookYaw||0,portrait?-1.25:-.78,portrait?1.25:.78)*track;
  const pitch=clamp(state.lookPitch??-(state.pitch||0),-.35,.32)*track;
  const snap=.047*load*weight;
  r.spine.rotation.set(.045+lean*dirZ+snap-.12*r.attack-.37*kick+.49*drop,
-   -g.twist*.84+drive*(.072+.094*run)*dirZ-.20*kick-.26*drop,
+   -g.twist*.84+drive*(.072+.094*run)*dirZ-.20*kick-.26*drop+(portrait?-.18:0),
    -.035-.49*lean*dirX+.048*elbow+.19*jolt+.13*kick+.171*drop+rock);
  r.neck.rotation.set(.015+pitch*.33-.26*lean*dirZ-.16*kick+.13*hang,
    yaw*.33-.058*drive+.19*kick,-.051-.042*elbow-.19*kick-.19*hang);

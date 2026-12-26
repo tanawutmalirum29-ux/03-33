@@ -228,10 +228,10 @@ export function createAudioEngine({
     speechDucked=next;
     updateMusicGain(next?.025:.22);
   }
-  // Continuous wind/rain noise follows the score at half its mixer gain.
+  // Continuous wind/rain noise follows the score at 30% of its mixer gain.
   // This includes the slider, in-game ceiling, voice ducking and recovery.
   // Positional action sounds and thunder remain on the independent effects bus.
-  const ambienceTarget = score => score * .5;
+  const ambienceTarget = score => score * .3;
   function updateMusicGain(seconds = .12) {
     if (!ctx || !musicBus || !ambienceBus) return;
     const value=scoreTarget();

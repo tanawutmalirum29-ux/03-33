@@ -1,4 +1,4 @@
-import { GHOST_ATTACKS } from "./ghost-combat.js";
+import { poseScare } from "./scare-visual.js";
 import { makeHuman, poseHuman } from "./human-models.js";
 import { powerLevel } from "./power.js";
 import * as T from "three";
@@ -335,27 +335,12 @@ export function createStage({ scene, build, glow, sign, rig, camera, u, vision, 
       shadow.material.opacity = .9*(1-stride);
     }
     ghost.visible = action === "caught" || action === "localImpact";
-    if(action==="localImpact"){
+    if(ghost.visible) {
       vision.appearance(ghost,null);wardGlow.visible=false;
-      const type=frame.impactType,model=selectGhost(type),rules=GHOST_ATTACKS[type]||GHOST_ATTACKS.warden;
-      const age=frame.impactAge+t;
-      const attack=age<rules.strike?{phase:"strike",remaining:rules.strike-age}:
-        {phase:"recovery",outcome:"hit",duration:3.5,remaining:3.5-(age-rules.strike),strikeElapsed:frame.impactAge};
-      ghost.position.set(frame.point.x,base+frame.ghostY,frame.point.z);
-      ghost.rotation.set(0,frame.angle+PI,0);
-      poseGhost(model,{type,active:true,delay:0,frozen:false,stun:0,attack,moving:0},1/60,t);
-      u.lamp.value=.65;u.exposure.value=exposure*1.15;
-    }else if (ghost.visible) {
-      vision.appearance(ghost,null);
-      const model=selectGhost(game.ghost.type);
-      poseGhost(model,{...game.ghost,active:true,delay:0,frozen:false,stun:0,windup:.65*p,moving:0},.08,t);
-      wardGlow.visible = false;
-      const dist = 1.1 - .48*ease(t/2.6);
-      const angle = frame.angle;
-      ghost.position.set(x+Math.sin(angle)*dist, base+frame.from[1]-1.46-.16*p, z+Math.cos(angle)*dist);
-      ghost.rotation.set(.09*p,angle+PI,.16*Math.sin(5*t),"YXZ");
-      camera.rotateZ(.28*p);
-      u.lamp.value = .53 + .15*Math.sin(t*13);
+      const model=selectGhost(frame.impactType||game.ghost.type);
+      poseScare(ghost,model,camera,frame);
+      u.lamp.value=action==="localImpact"?.65:.61;
+      u.exposure.value=exposure*1.15;
     }
   }
   return { pose, reset };

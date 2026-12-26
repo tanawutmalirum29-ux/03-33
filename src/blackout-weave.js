@@ -44,10 +44,11 @@ export function blackoutMaterials(uniforms,white){
   // All quads have coincident corners in object space. Only this shader
   // expands them, so switching to an echo silhouette cannot reveal squares.
   const ash=new T.ShaderMaterial({
-    uniforms:{image:{value:map},exposure:uniforms.exposure},
+    uniforms:{image:{value:map},exposure:uniforms.exposure,ownView:{value:0}},
     transparent:true,depthWrite:false,
     vertexShader:`
       attribute vec3 tint;
+      uniform float ownView;
       varying vec2 point, sampleUV;
       varying float opacity;
       void main(){
@@ -55,8 +56,11 @@ export function blackoutMaterials(uniforms,white){
         point=uv*2.-1.;
         float c=cos(tint.y),s=sin(tint.y);
         sampleUV=mat2(c,s,-s,c)*point*.42+vec2(.23,.37)*tint.y;
-        opacity=tint.z;
-        p.xy+=point*tint.x;
+        // Gradually clear billboards near a retracted shoulder camera.
+        // The owner gets a stricter fade and less coverage even at full boom.
+        float closeFade=smoothstep(mix(.55,1.15,ownView),mix(1.65,2.65,ownView),length(p.xyz));
+        opacity=tint.z*closeFade*mix(1.,.32,ownView);
+        p.xy+=point*tint.x*mix(1.,.78,ownView);
         gl_Position=projectionMatrix*p;
       }`,
     fragmentShader:`

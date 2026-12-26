@@ -1,8 +1,7 @@
 import { sites as dormSites } from "./dorm-plan.js";
 import { postscriptAvailable } from "./archive.js";
 import { beats, notes, readingTime, say, tell } from "./narration.js";
-import { sight } from "./floor.js";
-import { height, RISE } from "./stairs.js";
+import { scareLayout } from "./impact.js";
 
 // Each lens key is [eye x,y,z, focus x,y,z, vertical fov] in floor space.
 // Lines set the minimum length of the shot; sound cues run on the same clock.
@@ -94,18 +93,14 @@ function loss(game) {
     tell(depleted ? "ทุกคนหมดชีวิตแล้ว… ไม่มีใครหนีออกจากหอพักได้" : "หมดเวลาแล้ว… เข็มนาฬิกาไม่เคยขยับเลย"),
   ], { lamp: 0.26, cues: [[0,"switch"],[1,"switch"],[2,"wrong"]], danger: 0.84 });
   let first = timeout;
-  if (hit) {
-    const { x, z, floor, gx, gz } = hit;
-    // A point-blank catch can leave less than a head's width between
-    // the victim and a wall. Stage the approach on the clear side.
-    const facing = Math.atan2(gx - x, gz - z);
-    const angle = [facing, facing+Math.PI/2, facing-Math.PI/2, facing+Math.PI].find(a =>
-      sight(hit, {x:x+Math.sin(a)*1.12, z:z+Math.cos(a)*1.12, floor})) ?? facing;
-    const dx = Math.sin(angle), dz = Math.cos(angle);
-    const y = height(hit) - (floor === 2 ? -RISE : 0);
-    first = shot([x,y+1.46,z, x+dx,y+1.61,z+dz, 71], [x,y+1.16,z, x+dx,y+1.73,z+dz, 60], [
+  const layout=scareLayout(game,hit,game.ghost.type);
+  if (layout) {
+    const {lens}=layout;
+    // The dialogue timing and ending remain unchanged. A deliberate
+    // close-up follows the actual rig's head, even for the tall ghosts.
+    first = shot(lens, [...lens.slice(0,6),50], [
       tell(depleted ? "มือเย็นจัดคว้าคุณไว้ ชีวิตสุดท้ายของทีมดับลง" : "มือเย็นจัดคว้าคุณไว้ เวลาที่เหลือหายไปในพริบตา"),
-    ], { floor, action: "caught", angle, danger: 1, cues: [[0,"caught"],[1.7,"closet"]], fadeOut: 1.15 });
+    ], { ...layout, floor:hit.floor, action:"caught", danger:1, cues:[[0,"caught"],[.62,"closet"]], fadeOut:1.15 });
   }
   return [first, shot(star, escape, [
     tell("โซ่คล้องกลับ ประตูหนีไฟล็อกอีกครั้ง"),

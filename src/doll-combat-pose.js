@@ -44,6 +44,12 @@ export function dollAction(r,state,yaw){
   d.weight=d.load*(1-step(u,.821,1));
   d.phase=t<-.113?"wind":t<0?"jab":t<.095?"release":t<groundTime?"fall":
     u<.31?"reach":u<.335?"grasp":u<.665?"lift":u<.771?"align":"lock";
+  // The local close-up holds the syringe in her real grip. The ordinary
+  // gameplay miss/hit arm-drop and repair animation stays exactly as before.
+  if(state.scare){
+    d.time=Math.min(t,0);d.repair=0;d.pop=d.fall=d.crouch=d.stepBack=d.reach=d.grasp=d.lift=0;
+    d.click=1;d.weight=d.load;d.phase=t<0?"jab":"scare";
+  }
   // During a miss the player can turn the camera. Keep the dropped
   // piece on its tile, then unwind the visible body as she stands up.
   const turn=d.bearing-yaw;
