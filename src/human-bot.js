@@ -1,4 +1,5 @@
 import { ECHO } from "./echo.js";
+import { attackRules, swinging } from "./ghost-combat.js";
 import { archiveRequired, archiveWatching } from "./archive.js";
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
@@ -355,7 +356,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
       const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
       input.skill=guardReady||medicReady;
-      const danger=d<(g.motion>.18?profile.caution+.8:1.4);
+      const danger=d<(g.motion>.18?profile.caution+.8:swinging(g)?attackRules(g).reach+.3:1.4);
       if(wardCount(p)&&!p.shield&&!input.skill&&danger)input.ward=true;
       if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest)){
         const threat={x:g.x,z:g.z,floor:g.floor,moving:g.motion>.18};
@@ -400,15 +401,18 @@ export function survivorInput(game,slot,p,dt,rules) {
   if(at&&xy(p,at)>.015)input.yaw=yawTo(p,at);
   input.run=!!at&&profile.pace>=.85&&(!game.ghost.active||(!game.investigation&&xy(p,at)>2.5));
   const g=game.ghost;
-  if(brain.time>=brain.nextSense){
-    if(visibleThreat(game,p,profile))brain.heard={x:g.x,z:g.z,floor:g.floor,at:brain.time,moving:g.motion>.18};
+  // A visible nearby swing is a clear movement/sound cue, not a hidden
+  // target coordinate. React before impact on the next host step.
+  const swingCue=swinging(g)&&distance(p,g)<=attackRules(g).reach+.75&&visibleThreat(game,p,profile);
+  if(brain.time>=brain.nextSense||swingCue){
+    if(visibleThreat(game,p,profile))brain.heard={x:g.x,z:g.z,floor:g.floor,at:brain.time,moving:g.motion>.18,swing:swinging(g)};
     else brain.heard=null;
     brain.nextSense=brain.time+profile.reaction;
   }
   const threat=brain.heard&&g.active&&!g.delay&&!g.stun&&brain.time-brain.heard.at<=profile.reaction+.05?brain.heard:null;
   if(brain.detour){
     if(p.floor!==brain.detour.floor||!g.active||g.delay||g.stun||
-        threat&&(threat.moving||xy(threat,brain.detour)>.3))brain.detour=null;
+        threat&&(threat.moving||threat.swing||xy(threat,brain.detour)>.3))brain.detour=null;
     else {
       while(brain.detour.points.length&&xy(p,brain.detour.points[0])<.09)brain.detour.points.shift();
       if(!brain.detour.points.length)brain.detour=null;
@@ -424,8 +428,9 @@ export function survivorInput(game,slot,p,dt,rules) {
     // cannot illuminate the hallway; rely on skills, wards and escape.
     input.light=usableLight(p);
     const d=distance(p,threat);
-    const clearance=threat.moving?profile.caution+.55:1.27;
-    const danger=threat.moving?profile.caution+.8:1.4;
+    const reach=attackRules(g).reach;
+    const clearance=threat.moving?profile.caution+.55:threat.swing?reach+.22:1.27;
+    const danger=threat.moving?profile.caution+.8:threat.swing?reach+.35:1.4;
     const approach=at&&xy(at,threat)<xy(p,threat)-.15&&segmentClearance(p,at,threat)<clearance;
     input.yaw=yawTo(p,threat);
     input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(threat)-height(p),Math.max(.1,xy(p,threat)))));
@@ -437,8 +442,8 @@ export function survivorInput(game,slot,p,dt,rules) {
     if(wardCount(p)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
     const protectedNow=p.shield||guardReady||medicReady||input.ward;
     if(!protectedNow&&!brain.detour&&(d<danger||approach&&d<4.7)){
-      if(!threat.moving&&approach&&at)brain.detour=stationaryDetour(game,p,threat,at);
-      at=brain.detour?.points[0]||fleeOrDodge(game,p,threat,at||goal,clearance)||fleeOrDodge(game,p,threat,null,clearance);
+      if(!threat.moving&&!threat.swing&&approach&&at)brain.detour=stationaryDetour(game,p,threat,at);
+      at=brain.detour?.points[0]||fleeOrDodge(game,p,{...threat,moving:threat.moving||threat.swing},threat.swing?null:at||goal,clearance)||fleeOrDodge(game,p,threat,null,clearance);
     }
     // An autonomous standby bot should not burn its entire flashlight in
     // one place. On real danger, retreat rather than wait for a capture.
@@ -451,7 +456,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       at=fleeOrDodge(game,p,threat,null,clearance);input.run=!!at;goal=null;
     }
   }else {brain.threatSince=null;if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;}
-  if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&(p.job==="guard"||p.job==="medic")||distance(p,threat)>=(threat.moving?profile.caution+.8:1.4))){
+  if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&(p.job==="guard"||p.job==="medic")||distance(p,threat)>=(threat.moving?profile.caution+.8:threat.swing?attackRules(g).reach+.35:1.4))){
     forAction(game,slot,p,task,brain,team,input);
   }else if(at&&doorBlocks(game,p,{...at,floor:p.floor},DOOR_RULES.body)){
     // Static routes intentionally include this openable edge. When closed,

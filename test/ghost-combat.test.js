@@ -45,3 +45,17 @@ test("bot requests the same windup and can be dodged",()=>{
  const g=world("warden",true);ticks(g,.1);assert.equal(g.ghost.attack.phase,"windup");assert.equal(g.ghost.catches,0);
  g.players[0].z=-4;ticks(g,.5);assert.equal(g.ghost.catches,0);assert.equal(g.ghost.attack.phase,"recovery");
 });
+
+test("unprotected survivor bot responds to a visible windup and flees the longer melee reach",()=>{
+ const g=newGame([0,1],{ghostSlot:0,botSlots:[1],difficulty:"easy",ghostType:"warden"});
+ const p=g.players[1];
+ Object.assign(p,{x:0,z:-6.2,floor:3,yaw:0,items:[],recharge:5});
+ Object.assign(g.ghost,{x:0,z:-8,floor:3,yaw:0,active:true});
+ ticks(g,.025,{attack:true});
+ assert.equal(g.ghost.attack.phase,"windup");
+ const before=p.z;
+ ticks(g,.15);
+ assert(p.z>before+.10,"bot must move outward during the visible windup");
+ ticks(g,.35);
+ assert.equal(g.ghost.catches,0);
+});
