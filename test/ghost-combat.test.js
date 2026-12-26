@@ -60,28 +60,62 @@ test("unprotected survivor bot responds to a visible windup and flees the longer
  assert.equal(g.ghost.catches,0);
 });
 
-test("held movement never blocks an attack; all ghost types stop on the attack tick and resume with the same held input",()=>{
+test("all ghost types walk during windup and strike, then stop on miss and resume with held input",()=>{
  for(const type of Object.keys(GHOST_ATTACKS))for(const run of [false,true])for(const direction of [{forward:1,right:0},{forward:-1,right:0},{forward:0,right:1}]){
    const g=world(type),h=g.ghost;
-   // Clear central corridor, no victim within reach: uninterrupted miss.
    Object.assign(h,{x:0,z:-9,floor:3});
    Object.assign(g.players[0],{x:14.2,z:-7,floor:2});
    Object.assign(g.players[1],{x:14.2,z:-10,floor:2});
    const move={...idle,...direction,run};
    step(g,{2:{...move}},.025);
-   assert(h.motion>0, type+" initial move");
-   const x=h.x,z=h.z,seq=h.attackSeq;
+   assert(h.motion>0,type+" initial move");
+   const seq=h.attackSeq;
    step(g,{2:{...move,attack:true}},.025);
-   assert.equal(h.attack.phase,"windup");
-   assert.equal(h.attackSeq,seq+1);
-   assert.equal(h.motion,0);assert.equal(h.x,x);assert.equal(h.z,z);
+   assert.equal(h.attack.phase,"windup");assert.equal(h.attackSeq,seq+1);
+   assert(Math.abs(h.motion-RULES.ghostSpeed*.8)<1e-7,"swing walks, never sprints");
+   let strike=false;const facing=h.attack.yaw;
    while(h.attack?.phase==="windup"||h.attack?.phase==="strike"){
-     step(g,{2:{...move}},.025);
-     assert.equal(h.motion,0);assert.equal(h.x,x);assert.equal(h.z,z);
+     step(g,{2:{...move,yaw:idle.yaw+.02}},.025);
+     if(h.attack?.phase==="strike")strike=true;
+     if(h.attack?.phase!=="recovery")assert(h.motion>0,"moving during active swing");
+     assert.equal(h.yaw,facing);
    }
-   assert.equal(h.attack.phase,"recovery");
-   step(g,{2:{...move}},.025);
-   assert(h.motion>0,type+" resumes without releasing direction");
+   assert(strike);assert.equal(h.attack.phase,"recovery");assert.equal(h.attack.outcome,"miss");
+   const x=h.x,z=h.z,seconds=h.attack.remaining;
+   for(let t=0;t<seconds-.05;t+=.025){
+     step(g,{2:{...move,attack:true,skill:true,use:true}},.025);
+     assert.equal(h.x,x);assert.equal(h.z,z);assert.equal(h.motion,0);assert(!h.dash);assert.equal(h.attackSeq,seq+1);
+   }
+   while(h.attack)step(g,{2:{...move}},.025);
+   step(g,{2:{...move}},.025);assert(h.motion>0,type+" resumes without releasing direction");
    assert.equal(h.attackSeq,seq+1);assert.equal(h.catches,0);
  }
+});
+
+test("moving strike checks impact at the real new position, hit keeps existing capture delay and blocks movement until wipe ends",()=>{
+ for(const type of Object.keys(GHOST_ATTACKS)){
+  const g=world(type),h=g.ghost,p=g.players[0],r=attackRules(h);
+  p.z=h.z+r.reach+.15;
+  const movement={...idle,forward:1,run:true};
+  step(g,{2:{...movement,attack:true}},.025);
+  assert(h.motion>0);assert.equal(h.catches,0);
+  for(let i=0;i<40&&!h.catches;i++)step(g,{2:{...movement}},.025);
+  assert.equal(h.catches,1,type);assert(p.downed);
+  assert.equal(h.attack.outcome,"hit");assert.equal(h.attack.duration,3.5);assert.equal(h.delay,3.5);
+  const x=h.x,z=h.z;
+  for(let i=0;i<120;i++){step(g,{2:{...movement,attack:true,skill:true}},.025);assert.equal(h.x,x);assert.equal(h.z,z);assert.equal(h.motion,0);assert.equal(h.attack.outcome,"hit");}
+  for(let i=0;i<30;i++)step(g,{2:{...movement}},.025);
+  assert(!h.attack);assert(!h.delay);assert(h.motion>0);assert.equal(h.catches,1);
+ }
+});
+
+test("failed attack while moving respects a closed barrier and recovery cannot be bypassed by skills",()=>{
+ const g=world("warden"),h=g.ghost;
+ // Solid middle partition of the two wings; cannot phase or force it by attacking.
+ Object.assign(h,{x:6.75,z:-9,floor:3,yaw:Math.PI/2});
+ Object.assign(g.players[0],{x:7.45,z:-9,floor:3});g.players[1].floor=2;
+ const command={...idle,yaw:-Math.PI/2,forward:1,run:true};
+ step(g,{2:{...command,attack:true}},.025);
+ for(let i=0;i<35;i++)step(g,{2:{...command,skill:true}},.025);
+ assert(h.x<6.79);assert.equal(h.catches,0);assert.equal(h.attack.outcome,"miss");assert(!h.dash);
 });

@@ -24,7 +24,7 @@ import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
-import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swinging, tickAttack } from "./ghost-combat.js";
+import { ATTACK_WALK_FACTOR, attackReady, attackRules, attackYaw, beginAttack, cancelAttack, extendHitRecovery, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, ghostProfile, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
@@ -136,14 +136,14 @@ export function stateFor(game, slot) {
   return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
-function move(game, player, input, dt, sprint = RULES.sprint, crawl=false) {
+function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
   const { yaw, forward, right, run } = input;
   const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run);
-  const amount = (pace * dt) / Math.max(1, Math.hypot(forward, right));
+  const amount = (pace * paceScale * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const targetZ = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   // A human-controlled ghost holds movement against the door to force it.
-  if(player===game.ghost&&Math.hypot(forward,right)>.05){
+  if(player===game.ghost&&!swinging(player)&&Math.hypot(forward,right)>.05){
     const dx=x-player.x,dz=targetZ-player.z,len=Math.hypot(dx,dz);
     // Check the intended direction, not only the sub-step touching the
     // leaf. This keeps pressure steady at the collision boundary.
@@ -250,6 +250,15 @@ function haunt(game, inputs, dt) {
   const stopped = g.delay || g.stun || g.frozen;
   // A stopped ghost cannot bank an attack; recovery still counts down.
   if (stopped) {cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  // A miss, blocked hit or completed strike has a committed recovery.
+  // Ignore held movement and action taps until it completes, but keep the
+  // player's input intact so they can walk again without releasing it.
+  if(recoveringAttack(g)){
+    if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
+    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    tickAttack(game,dt);
+    return;
+  }
   // Listen starts only when free of beam/stun/attack and locks locomotion
   // and actions. The player may still turn to interpret private echoes.
   // A bot that just landed a hit pauses to listen before choosing its next target.
@@ -294,14 +303,44 @@ function haunt(game, inputs, dt) {
     }
   }
   const heldSwing=swinging(g);
+  if(heldSwing){
+    // Move BEFORE impact validation, with the committed attack bearing.
+    // The swing can walk (including back/strafe) but cannot sprint, force
+    // a door, change attack yaw, or travel after recovery begins.
+    const bearing=g.attack.yaw, r=attackRules(g);
+    g.crouch=false;
+    let walking;
+    if(controlled&&input)walking={...input,yaw:bearing-Math.PI,run:false,crouch:false};
+    else if(!controlled){
+      const ahead=team.find(([,p])=>{
+        const d=distance(g,p);if(d<=.95||d>r.reach+.8||!ghostCanSee(g,p,game))return false;
+        const alignment=((p.x-g.x)*Math.sin(bearing)+(p.z-g.z)*Math.cos(bearing))/d;
+        return alignment>=Math.cos(r.angle*Math.PI/360);
+      });
+      if(ahead){
+        const p=ahead[1],yaw=bearing-Math.PI,d=distance(g,p);
+        // Easy AI hesitates before following a target during a swing;
+        // hard AI can also step sideways toward a visible evasive player.
+        // Everyone still uses exactly the same legal walking speed, locked
+        // bearing, range, collision, strike timing and recovery restriction.
+        const hesitant=g.difficulty==="easy"&&(d>r.reach||(g.attack.phase==="windup"&&g.attack.remaining>r.windup*.4));
+        if(!hesitant){
+          const dx=p.x-g.x,dz=p.z-g.z;
+          walking={yaw,forward:g.difficulty==="hard"?(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/d:1,
+            right:g.difficulty==="hard"?(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d:0,run:false,crouch:false};
+        }
+      }
+    }
+    if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),RULES.ghostSprint,false,ATTACK_WALK_FACTOR);
+  }
   const victim=tickAttack(game,dt);
   if(victim){
     const [slot, target] = victim;
     // An actual shielded impact can trigger Adrenaline; Last Chance
     // consumes its one protection only at valid contact. Neither adds a
     // catch, removes a heart, or applies the time penalty.
-    if(target.shield>0){adrenalineImpact(target);return;}
-    if(surviveImpact(target))return;
+    if(target.shield>0){adrenalineImpact(target);g.attack.outcome="blocked";return;}
+    if(surviveImpact(target)){g.attack.outcome="blocked";return;}
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z};
     g.catches++;
     recordFearWitness(game,target);
@@ -323,6 +362,7 @@ function haunt(game, inputs, dt) {
     if(recovering)g.rescueRecovery=true;else delete g.rescueRecovery;
     clearBeamCharge(game);
     Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: recovering?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
+    extendHitRecovery(g,g.delay);
     if(!controlled&&game.investigation)g.huntRest=ghostProfile(g).recover;
     return;
   }

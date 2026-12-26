@@ -9,6 +9,9 @@ export const GHOST_ATTACKS=Object.freeze({
  blackout:Object.freeze({reach:1.6,angle:100,windup:.25,strike:.15,recovery:1.4}),
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
+export const ATTACK_WALK_FACTOR=.80;
+export const recoveringAttack=g=>g?.attack?.phase==="recovery";
+export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
 export const attackReady=g=>!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
@@ -29,9 +32,10 @@ export function beginAttack(g){
  g.windup=.001;g.victim=null;
  return true;
 }
-function recover(g,miss=false){
+function recover(g,outcome="interrupted"){
  const r=attackRules(g);
- g.attack={phase:"recovery",remaining:r.recovery*(miss&&g.perk==="bloodlust"?.75:1)};
+ const duration=r.recovery*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
+ g.attack={phase:"recovery",outcome,remaining:duration,duration};
  g.windup=0;g.victim=null;
 }
 export function cancelAttack(g){
@@ -58,8 +62,16 @@ export function tickAttack(game,dt){
    g.attack.phase="strike";g.attack.remaining=r.strike;
  }
  const target=attackTarget(game,g.attack.yaw);
- if(target){recover(g);return target;}
+ if(target){recover(g,"hit");return target;}
  g.attack.remaining-=time;
- if(g.attack.remaining<=1e-9)recover(g,true);
+ if(g.attack.remaining<=1e-9)recover(g,"miss");
  return null;
+}
+
+// Real captures retain the existing post-catch delay/respawn rules; the wipe
+// spans that same time rather than imposing another independent timer.
+export function extendHitRecovery(g,seconds){
+ if(!hitRecovery(g))return;
+ const duration=Math.max(g.attack.remaining,seconds);
+ g.attack.duration=g.attack.remaining=duration;
 }
