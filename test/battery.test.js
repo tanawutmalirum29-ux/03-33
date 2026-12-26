@@ -162,7 +162,7 @@ test("a powered beam freezes each ghost, drains only the aiming torch at 5×, an
     Object.assign(a,{x:0,z:-7,floor:3});Object.assign(b,{x:.5,z:-7,floor:3});
     Object.assign(g,{x:0,z:-10,floor:3,active:true,delay:0});
     const move=input(false,{forward:1,yaw:Math.PI});
-    for(let i=0;i<79;i++)step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:input(false)},.025);
+    for(let i=0;i<79;i++)step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:input(false,{yaw:Math.PI})},.025);
     assert(!g.frozen);
     step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:move},.025);
     assert(g.frozen);assert.equal(g.z,-10);

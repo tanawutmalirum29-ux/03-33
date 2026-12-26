@@ -1297,7 +1297,7 @@ input[type="checkbox"] {
 #skill[data-state="active"] #ability {opacity:.5}
 #skill[data-state="active"] .skillShade {display:block;box-shadow:inset 0 0 0 3px #adfcd7aa}
 #hud.immobile #stick { opacity: .25; pointer-events: none; }
-#hud.downed #touch,#hud.downed #belt,#hud.downed #skill,#hud.downed #controls,#hud.downed #team{visibility:hidden;pointer-events:none;}
+#hud.downed #torch,#hud.downed #use,#hud.downed #belt,#hud.downed #skill,#hud.downed #controls,#hud.downed #team{visibility:hidden;pointer-events:none;}
 .rosterPlayer.downedPlayer{color:#ffd797;border-left:2px solid #f5b968;}
 #rescuePilot{white-space:nowrap;flex:none;}
 #rescuePilot[aria-pressed="true"]{color:#a6edbc;border-color:#74b98c;background:#173a29da;}
@@ -2009,3 +2009,19 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #attack[data-hit="true"] .attackRange{color:#b3ffda}
 #attack kbd{top:5px;bottom:auto}
 #attack>span{transform:translateY(-2px)}
+
+/* The plus has a forgiving hit area without growing the card or icon.
+   Only an add action gets this extra margin; removing/kicking keeps its
+   deliberate actual target. The rest of the card remains seat selection. */
+.panel.lobby .seatAction[data-action="add"]::before{
+  content:"";position:absolute;inset:-7px;pointer-events:auto;border-radius:50%;
+}
+
+#ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + clamp(70px,20vmin,104px));bottom:calc(var(--bottom) + clamp(64px,15vmin,88px) + 6px);width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}
+#ghostInteract[hidden]{display:none!important}#ghostInteract:disabled{opacity:.5}#ghostInteract kbd{position:absolute;bottom:3px;font-size:9px}@media(pointer:coarse){#ghostInteract kbd{display:none}}
+
+#skill .skillUses{position:absolute;right:1px;top:1px;min-width:15px;height:15px;padding:0 2px;display:grid;place-items:center;border-radius:10px;background:#122827;color:#e2fff5;border:1px solid #92d3b4;font:700 10px/1 var(--mono);z-index:2;pointer-events:none}#skill .skillUses[hidden]{display:none!important}
+
+#crouch{position:absolute;left:var(--gutter);bottom:var(--bottom);z-index:5;width:clamp(42px,11vmin,54px);height:clamp(42px,11vmin,54px);min-width:0;min-height:0;border-radius:50%;padding:6px;background:#172b25e8;color:#d9fff0;border:1px solid #a0bdb2;pointer-events:auto;touch-action:none;display:grid;place-items:center}#crouch svg{width:22px;height:22px;fill:currentColor}#crouch kbd{position:absolute;bottom:1px;font-size:9px}#crouch[hidden]{display:none!important}#crouch[aria-pressed=true]{background:#3c664e;border-color:#c0f5cf}@media(pointer:coarse){#crouch kbd{display:none}}
+
+#decoy{position:absolute;left:var(--gutter);bottom:calc(var(--bottom) + clamp(48px,12vmin,61px));z-index:5;width:clamp(42px,11vmin,54px);height:clamp(42px,11vmin,54px);min-height:0;min-width:0;border-radius:50%;padding:0;background:#332b1be8;color:#ffe6ae;border:1px solid #cbb37c;pointer-events:auto;touch-action:none;display:grid;place-items:center;font-size:12px;font-weight:700}#decoy b{position:absolute;right:2px;top:0;font-size:10px}#decoy kbd{position:absolute;bottom:2px;font-size:9px}#decoy[hidden]{display:none!important}#decoy:disabled{opacity:.45}@media(pointer:coarse){#decoy kbd{display:none}}

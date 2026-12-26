@@ -75,7 +75,7 @@ export function cloakSound(game,p){
  if(!g.cloakStep||!g.cloakStepAge)return null;
  const dist=distance(p,g);
  const audible=dist+(sight(p,g,game)?0:2);
- if(!Number.isFinite(audible)||audible>=6*footstepMultiplier(g)*ghostListeningMultiplier(p))return null;
+ if(!Number.isFinite(audible)||audible>=6*(g.crouch?.45:1)*footstepMultiplier(g)*ghostListeningMultiplier(p))return null;
  return {id:g.cloakStep,distance:Math.min(7,Math.max(2,Math.ceil(audible/2)*2))};
 }
 export function normalStepCue(game,p){
@@ -83,7 +83,7 @@ export function normalStepCue(game,p){
  if(g.obscured||isCloaked(g)||!g.active||g.delay||!p?.job||p.eliminated||!g.cloakStepAge)return null;
  if(g.stepCue!==undefined)return g.stepCue;
  const d=distance(p,g)+(sight(p,g,game)?0:2);
- return Number.isFinite(d)&&d<7*footstepMultiplier(g)*ghostListeningMultiplier(p)?{id:g.cloakStep,distance:Math.max(1,Math.ceil(d))}:null;
+ return Number.isFinite(d)&&d<7*(g.crouch?.45:1)*footstepMultiplier(g)*ghostListeningMultiplier(p)?{id:g.cloakStep,distance:Math.max(1,Math.ceil(d))}:null;
 }
 // Golden cloak reveals a light-only clue, never the hidden body or location through walls.
 export function goldenHint(game,p){

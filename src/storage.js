@@ -31,7 +31,7 @@ function fileAt(p,game) {
   return fileDrawers.find((tray) => {
     const depth = (tray.z - p.z) / forward;
     return depth > 0 && depth < REACH.files && Math.abs(p.x + dx * depth - tray.x) <= 0.435 &&
-      Math.abs(1.57 + dy * depth - tray.y) <= 0.23 && sight(p, {...tray,floor:2}, game);
+      Math.abs((p.crouch?1.13:1.57) + dy * depth - tray.y) <= 0.23 && sight(p, {...tray,floor:2}, game);
   });
 }
 export const bit = (n) => 1 << (n >= 300 ? n - 301 : n - 201 + 12);
@@ -71,7 +71,7 @@ export function containerAt(game, player) {
   if (!room) return;
   // Project the centre of the screen onto the divider between the trays.
   const front = { x: room.x - room.side * 0.52, z: room.z };
-  const split = -Math.atan2(1.57 - 0.47, Math.max(0.57, distance(player, front)));
+  const split = -Math.atan2((player.crouch?1.13:1.57) - 0.47, Math.max(0.57, distance(player, front)));
   return { type: player.pitch < split ? "lowerDrawers" : "drawers", number: room.number };
 }
 

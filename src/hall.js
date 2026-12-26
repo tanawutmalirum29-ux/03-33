@@ -1,4 +1,3 @@
-import { ROOM_DOOR } from "./room-door.js";
 import { circuit } from "./power.js";
 import * as T from "three";
 import { exit, north, panel, radio, rows, sides, south, wings, exteriorFacing } from "./floor.js";
@@ -52,7 +51,7 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
       box(a, 2.51, z, 0.36, 0.14, 1.72, "wood", 0x735f53);
       const number = floor * 100 + (wing ? 7 : 1) + n * 2 + (side > 0 ? 1 : 0);
       if(number !== CONTROL_ROOM) {
-        if(number===ROOM_DOOR.number){
+        {
           const leaf=new T.Group();scene.add(leaf);const b=build(leaf);
           b.box(0,1.2,0,1.56,2.4,.12,"wood",0xa69075);
           for(const y of [.48,1.61])b.box(0,y,0,1.31,.75,.135,"wood",0x8b795d);
@@ -71,14 +70,16 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
           for(const e of [-1,1])box(side*2.72+e*.69,.63,z-.61,.10,1.26,.16,"plain",0x625b4d);
           box(a+side*.10,2.48,z-.78,.13,.085,3.24,"plain",0x5e554b);
           box(a+side*.10,.045,z-.78,.10,.055,3.24,"plain",0x5e554b);
-          rig.roomDoor={leaf,open:{x:a,z:z-1.61,yaw:PI/2},closed:{x:a,z,yaw:PI/2}};
-        }else{
-          box(side * 2.72, 1.2, z - 0.61, 1.5, 2.4, 0.09, "wood", 0xb2a299, -side * 0.14);
-          box(side * 3.29, 1.02, z - 0.43, 0.084, 0.19, 0.12, "plain", 0xab854a);
+          (rig.roomDoors??=[]).push({number,leaf,open:{x:a,z:z-1.61,yaw:PI/2},closed:{x:a,z,yaw:PI/2}});
         }
       } else {
         box(a,2.62,z,.38,.36,1.78,"plain",0x394743);
         for(const e of sides) box(a,1.25,z+e*.78,.36,2.5,.10,"plain",0x46534c);
+      }
+      if(number!==CONTROL_ROOM){
+        box(side*4.4,3.06,z,.45,.11,.65,"plain",0x5a5d55);
+        const lamp=new T.Group();scene.add(lamp);const bulb=build(lamp);bulb.box(side*4.4,2.99,z,.32,.06,.52,"neon",0xe6e2c1);bulb.finish();rig.lamps.push({lamp,roomNumber:number});
+        box(side*2.07,1.22,z+1.22,.12,.20,.14,"plain",0x79786b);box(side*2.145,1.24,z+1.22,.035,.08,.07,"plain",0xe0d8c1);
       }
       const plate = sign(String(number), lower ? "#a5a99a" : "#a9a195", "#252b29");
       box(side * 1.77, 1.77, z + 1.16, 0.066, 0.29, 0.73, "plain", 0x6c7169);

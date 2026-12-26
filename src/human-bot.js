@@ -6,7 +6,7 @@ import { archiveRequired, archiveWatching } from "./archive.js";
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
 import { canRescue, repeatedRescue, RESCUE_RULES, standing } from "./rescue.js";
-import { ROOM_DOOR, DOOR_RULES, doorBlocks, doorApproach, roomDoorAction } from "./room-door.js";
+import { DOOR_RULES, blockingDoor, doorApproach, roomDoorAction } from "./room-door.js";
 import { pendingClue, nextValve } from "./investigation.js";
 import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
 import { boost, guardCanStun } from "./abilities.js";
@@ -441,7 +441,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
     if(guardReady||medicReady||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
     // A charged aimed torch buys time, but drains quickly; still use cover.
-    // Use the renewable guard stun / medic shield before spending a ward.
+    // Use the limited guard dash / renewable medic shield before spending a ward.
     if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&visibleThreat(game,p,profile)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
     const protectedNow=p.shield||guardReady||medicReady||input.ward;
     if(!protectedNow&&!brain.detour&&(d<danger||approach&&d<4.7)){
@@ -461,13 +461,14 @@ export function survivorInput(game,slot,p,dt,rules) {
   }else {brain.threatSince=null;if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;}
   if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&(p.job==="guard"||p.job==="medic")||distance(p,threat)>=(threat.moving?profile.caution+.8:threat.swing?attackRules(g).reach+.35:1.4))){
     forAction(game,slot,p,task,brain,team,input);
-  }else if(at&&doorBlocks(game,p,{...at,floor:p.floor},DOOR_RULES.body)){
+  }else if(at&&blockingDoor(game,p,{...at,floor:p.floor},DOOR_RULES.body)){
     // Static routes intentionally include this openable edge. When closed,
     // resolve the current leaf at its approach point instead of walking
     // into it or losing the task. The latch can expire or open from inside.
-    const approach=doorApproach(p);
+    const door=blockingDoor(game,p,{...at,floor:p.floor},DOOR_RULES.body);
+    const approach=doorApproach(p,door);
     if(xy(p,approach)<=.10){
-      input.yaw=yawTo(p,ROOM_DOOR);input.pitch=0;input.run=false;
+      input.yaw=yawTo(p,door);input.pitch=0;input.run=false;
       if(roomDoorAction(game,{...p,yaw:input.yaw,pitch:0})?.kind==="roomDoor")input.use=true;
       at=null;brain.stuck=0;
     }else steer(p,approach,input,dt,rules,profile.pace);

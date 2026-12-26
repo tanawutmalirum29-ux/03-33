@@ -197,13 +197,15 @@ test("a ready guard can protect a nearby teammate even when someone else is clos
   const g = newGame([0, 2],{careers:{2:"guard"}});
   Object.assign(g.ghost, { active: true, z: -4 });
   Object.assign(g.players[0], { z: -3, light: false });
-  Object.assign(g.players[2], { x: 0, light: true });
+  Object.assign(g.players[2], { x: 0, z:-1.5, light: true });
   step(g,{2:{...idle,light:true,skill:true}},0.02);
+  assert(g.players[2].guardDash);
+  for(let i=0;i<26&&!g.ghost.stun;i++)step(g,{2:{...idle,light:true}},.02);
   assert(g.ghost.stun>2.9);
   assert(!g.ghost.frozen);
-  assert.equal(g.ghost.z,-4);
   assert.equal(g.ghost.windup,0);
-  assert.equal(g.players[2].recharge,28);
+  assert(g.players[2].recharge>27);
+  assert.equal(g.players[2].guardUses,1);
   assert(g.players[0].hits===0);
 });
 

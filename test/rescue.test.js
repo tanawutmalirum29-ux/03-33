@@ -39,13 +39,13 @@ test("only a lobby explicitly opting in with at least two survivors changes exis
  const g=fixture();const q=capture(g);assert(q.downed);assert.equal(q.lives,2);assert.equal(q.hits,0);
  close(g.seconds,RULES.seconds-RULES.penalty-.025);assert.equal(g.ghost.catches,1);
 });
-test("capture downs without dropping items, freezes movement and rejects stale torch/skill/ward/drop/use input",()=>{
+test("capture downs without dropping items, allows crawl only and rejects stale torch/skill/ward/drop/use input",()=>{
  const g=fixture();const p=g.players[0];const fuse=addItem(g,"fuse",p);
  const life=lightEpoch(p),x=p.x,z=p.z;
  capture(g);assert(p.downed);assert.equal(lightEpoch(p),life+1);p.recharge=5;
  const itemIds=p.items.map(i=>i.id);separateGhost(g);
  ticks(g,25,{0:{...idle,forward:1,run:true,light:true,lightLife:life,use:true,ward:true,skill:true,drop:fuse.id}});
- assert.equal(p.x,x);assert.equal(p.z,z);assert.equal(p.light,false);assert.equal(p.power,0);assert(p.recharge<5);
+ assert.equal(p.x,x);close(p.z,z-RESCUE_RULES.crawl*.625);assert.equal(p.light,false);assert.equal(p.power,0);assert(p.recharge<5);
  assert.deepEqual(p.items.map(i=>i.id),itemIds);assert.equal(g.drops.length,0);
  assert(!actionAt(g,p));assert(!canWard(p,g.ghost,g));assert(!beamHits(g,p));
  near(g.players[1],p);assert(!canTransfer(g,0,1));assert(!canTransfer(g,1,0));

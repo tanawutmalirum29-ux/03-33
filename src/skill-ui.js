@@ -1,5 +1,5 @@
 import { skillCooldown } from "./ghost-perks.js";
-import { skillOf } from "./abilities.js";
+import { skillOf, guardUsesLeft } from "./abilities.js";
 
 // The icon, overlay and timer share one fixed circle. The timer does not
 // participate in layout, even when its value changes digit count.
@@ -8,15 +8,18 @@ export function skillPresentation(actor, blocked=false) {
   const id=actor.job||actor.type;
   const power=Math.max(0,Number(actor.power)||0);
   const recharge=Math.max(0,Number(actor.recharge)||0);
+  const remaining=actor.job==="guard"?guardUsesLeft(actor):null;
+  blocked=blocked||remaining===0;
   const state=ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=Math.ceil(power||recharge);
   const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/skillCooldown(actor,ability.cooldown))):0;
   const label=ability.skill+(ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
-  return {id,state,seconds,range:fraction,disabled:!!(recharge||blocked||ability.passive),label,title:ability.skill+" — "+ability.detail};
+  return {id,state,seconds,remaining,range:fraction,disabled:!!(recharge||blocked||ability.passive),label:label+(remaining===null?"":" · เหลือ "+remaining+" ครั้ง"),title:ability.skill+" — "+ability.detail};
 }
 export function syncSkillButton(button,actor,blocked=false) {
   const info=skillPresentation(actor,blocked);
   const icon=button.querySelector("use"),number=button.querySelector("#charge");
+  const uses=button.querySelector(".skillUses");if(uses){uses.hidden=info.remaining===null;uses.textContent=info.remaining??"";}
   const href="#i-skill-"+info.id;
   if(icon.getAttribute("href")!==href)icon.setAttribute("href",href);
   if(button.dataset.state!==info.state)button.dataset.state=info.state;

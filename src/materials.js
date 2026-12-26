@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, actorVision:{value:0}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
@@ -136,7 +136,7 @@ export function surface(map, mode, uniforms) {
     fragmentShader: `
       uniform sampler2D image;
       uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
-      uniform vec4 pulse, menuKey, hauntDimA, hauntDimB;
+      uniform vec4 pulse, menuKey, hauntDimA, hauntDimB; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform float playerView; uniform vec3 playerEye, playerLook;
       varying vec3 pos, norm, color, eye;
@@ -177,6 +177,13 @@ export function surface(map, mode, uniforms) {
         if (crossing > .5) tint = vec3(.72,.93,.83);
         if (lower > .5) tint = mix(vec3(.59,1.,.77),vec3(1.04,.52,.38),wing);
         lit += tint*pool*hall*flicker*(.06+.94*energized);
+        float ri=clamp(floor((-2.-pos.z)/7.+.5),0.,2.);
+        float bi=wing*6.+ri*2.+step(0.,localX);
+        float mask=mix(roomMask.x,roomMask.y,lower);
+        float switched=mod(floor(mask/exp2(bi)),2.)*step(mod(ri+1.+lower+wing,3.),restored);
+        float inside=step(1.98,x)*(1.-crossing);
+        vec3 roomBulb=vec3(sign(localX)*4.4-localX,3.0-pos.y,-2.-ri*7.-pos.z);
+        lit+=vec3(.78,.76,.60)*switched*inside*fall(roomBulb*vec3(.6,.44,.72))*(.45+.8*max(0.,dot(normalize(roomBulb),norm)));
         // Only the real window edge contributes cold ambient spill. Rooms
         // stay dim between strikes, rather than glowing uniformly.
         float roomZ = abs(mod(pos.z+5.5,7.)-3.5);

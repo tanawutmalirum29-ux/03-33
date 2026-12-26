@@ -1,4 +1,4 @@
-import { ROOM_DOOR, doorClosed } from "./room-door.js";
+import { doorClosed } from "./room-door.js";
 import { clear, distance, roomsOn, walkingDistance } from "./floor.js";
 import { CCTV_ROOM, cctvUnlocked } from "./power.js";
 
@@ -25,7 +25,7 @@ export function respawnPoint(game, player, random = Math.random) {
   const ghost = game.ghost;
   const resetGhost = { x:0,z:-18.5,floor:ghost.floor };
   const teammates = Object.values(game.players).filter(p => p !== player && !p.eliminated);
-  const rooms=accessibleRooms(powered,cctvOpen).filter(({room})=>!doorClosed(game)||room.number!==ROOM_DOOR.number);
+  const rooms=accessibleRooms(powered,cctvOpen).filter(({room})=>!doorClosed(game,room.number));
   // Prefer a different room distant from the old and reset ghost, never
   // standing on an ally. Relax only these preferences, NEVER map validity.
   for (const [ghostGap,teamGap,deathGap] of [[7,1.2,4],[4,.8,3],[2,.6,2],[0,.35,0],[0,0,0]]) {

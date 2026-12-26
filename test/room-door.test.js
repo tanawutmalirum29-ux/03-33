@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, step, stateFor, beamHits, canWard } from "../src/game.js";
 import { clear, sight } from "../src/floor.js";
-import { roomDoorAction, useRoomDoor, doorClosed, doorWarningNear, DOOR_RULES, ROOM_DOOR } from "../src/room-door.js";
+import { roomDoorAction, useRoomDoor, doorClosed, doorWarningNear, DOOR_RULES, ROOM_DOOR, roomDoors, roomDoorSpec, doorState, blockingDoor } from "../src/room-door.js";
 import { actionAt, interact } from "../src/story.js";
 import { canTransfer } from "../src/team-play.js";
 import { nearbyDrop } from "../src/inventory.js";
@@ -66,7 +66,7 @@ test("a controlled ghost pushing from the hall must warn then break the latch; s
  assert(gameSoundCues(before,audioSnapshot(g,p)).includes("locked"));
  update(g,9,{1:idle});assert.equal(g.roomDoor.warning,0);
  update(g,40,{1:push});assert(doorClosed(g));assert(ghost.x>ROOM_DOOR.x);
- update(g,25,{1:push});assert(!doorClosed(g));assert.equal(g.roomDoor.event,"force");assert.equal(g.roomDoor.latch,0);assert.equal(g.roomDoor.seq,4);
+ update(g,41,{1:push});assert(!doorClosed(g));assert.equal(g.roomDoor.event,"force");assert.equal(g.roomDoor.latch,0);assert.equal(g.roomDoor.seq,4);
 });
 test("bot survivor opens a closed door to a real objective and exits from the inside; an 8 second latch expires",()=>{
  const g=newGame([0,1],{ghostSlot:0,botSlots:[1]});const p=g.players[1];
@@ -122,7 +122,7 @@ test("ghost can force an unlatched door from the inside too, without reaching th
  assert(useRoomDoor(g,p));assert.equal(g.roomDoor.latch,0);
  update(g,30,{1:{...idle,yaw:-Math.PI/2,forward:1}});
  assert(doorClosed(g));assert.equal(p.hits,0);assert(ghost.x<ROOM_DOOR.x);
- update(g,35,{1:{...idle,yaw:-Math.PI/2,forward:1}});
+ update(g,51,{1:{...idle,yaw:-Math.PI/2,forward:1}});
  assert(!doorClosed(g));assert.equal(g.roomDoor.event,"force");
 });
 
@@ -133,7 +133,27 @@ test("ghost can press the actual panel at a valid doorway edge, not only its cen
   assert(useRoomDoor(g,p));
   update(g,30,{1:{...idle,yaw:Math.PI/2,forward:1}});
   assert(doorClosed(g));assert(g.roomDoor.warning>0);
-  update(g,40,{1:{...idle,yaw:Math.PI/2,forward:1}});
+  update(g,51,{1:{...idle,yaw:Math.PI/2,forward:1}});
   assert(!doorClosed(g));assert.equal(g.roomDoor.event,"force");assert.equal(g.roomDoor.seq,3);
  }
+});
+
+test("every ordinary tactical bedroom has independent physical doors except the CCTV quest shutter",()=>{
+ const game=newGame([0,1],{ghostSlot:1,investigation:true}),p=game.players[0],h=game.ghost;
+ assert.equal(roomDoors().length,23);assert(!roomDoorSpec(210));
+ Object.assign(h,{floor:3,x:14.2,z:-20});
+ for(const n of [302,307,205,212]){
+  const d=roomDoorSpec(n),a={x:d.x+d.side*.6,z:d.z,floor:d.floor,yaw:d.side*Math.PI/2,pitch:0},b={x:d.x-d.side*.6,z:d.z,floor:d.floor,yaw:-d.side*Math.PI/2,pitch:0};
+  Object.assign(p,a);
+  assert.equal(roomDoorAction(game,p)?.number,n);
+  assert(useRoomDoor(game,p));assert(doorClosed(game,n));
+  assert.equal(blockingDoor(game,a,b)?.number,n);assert(!sight(a,b,game));assert(!clear(d.x,d.z,d.floor,true,true,game));
+  assert(useRoomDoor(game,p));assert(!doorClosed(game,n));assert(sight(a,b,game));
+ }
+ assert(!doorClosed(game,303));
+});
+test("tactical respawn excludes every closed ordinary room, not just 303",()=>{
+ const g=newGame([0,1],{ghostSlot:1,investigation:true}),p=g.players[0];g.installed=2;
+ for(const n of [301,303,205,212]){const d=roomDoorSpec(n);Object.assign(p,{x:d.x+d.side*.6,z:d.z,floor:d.floor,yaw:d.side*Math.PI/2,pitch:0});assert(useRoomDoor(g,p));}
+ for(let i=0;i<100;i++){const q=respawnPoint(g,p,()=>i/100);assert(![301,303,205,212].some(n=>{const d=roomDoorSpec(n);return q.floor===d.floor&&(q.x-d.x)*d.side>0&&Math.abs(q.x-d.x)<5.2&&Math.abs(q.z-d.z)<3.5}));}
 });

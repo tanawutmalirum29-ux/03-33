@@ -39,7 +39,7 @@ test("player ghost sees nearby actors in original color without exposing distant
   vision.actor(obj,game,g,p,false);assert(obj.visible&&obj.material!==original);
   assert.equal(obj.material.uniforms.actorVision.value,1);assert.equal(original.uniforms.actorVision.value,0);
   assert.equal(obj.material.uniforms.ghostSight,u.ghostSight);assert(obj.material.depthTest);
-  p.z=-9;vision.actor(obj,game,g,p,false);assert(!obj.visible);
+  p.z=-9.5;vision.actor(obj,game,g,p,false);assert(!obj.visible);
   p.z=-6;p.floor=2;vision.actor(obj,game,g,p,false);assert(!obj.visible);
   p.floor=3;p.hidden=301;vision.actor(obj,game,g,p,false);assert(!obj.visible);
   p.hidden=0;vision.update(p);assert.equal(u.ghostSight.value,0);

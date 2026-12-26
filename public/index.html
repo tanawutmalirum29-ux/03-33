@@ -191,7 +191,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.34</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.35</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -257,7 +257,7 @@
   </div>
   <div id="dot"></div>
   <div id="soundDirections" aria-label="ทิศเสียงที่ผีได้ยิน" hidden><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div></div>
-  <button id="skill" type="button" aria-label="สกิล" data-state="ready" hidden><svg id="ability" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-skill-runner"/></svg><span class="skillShade" aria-hidden="true"></span><b id="charge" aria-hidden="true"></b><kbd aria-hidden="true">R</kbd></button>
+  <button id="skill" type="button" aria-label="สกิล" data-state="ready" hidden><svg id="ability" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-skill-runner"/></svg><span class="skillShade" aria-hidden="true"></span><b id="charge" aria-hidden="true"></b><small class="skillUses" aria-hidden="true" hidden></small><kbd aria-hidden="true">R</kbd></button>
   <div id="notice" role="status"></div>
   <div id="hauntCaption" role="status" aria-live="polite" hidden></div>
   <div id="threat"></div>
@@ -271,12 +271,15 @@
     <template id="slot"><button class="slot" type="button"><b aria-hidden="true"></b><img class="itemPortrait" alt="" hidden><small class="chargeNumber" hidden></small><div class="chargeBar" hidden aria-hidden="true"><i></i></div></button></template>
   </div>
   <div id="controls">
-    <div><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง<br><b>M</b> แผนที่ &nbsp; <b>Esc</b> เมนู</div>
-    <div id="humanKeys"><b>E</b> ใช้ &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์<br><b>1–4</b> สลับของ &nbsp; <b>G</b> ทิ้ง</div>
-    <div id="ghostKeys" hidden>ตามลูกศรทิศเสียง · มองใกล้เท่านั้น<br><b>E / Space</b> โจมตี · เล็งแล้วง้าง</div>
+    <div><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง · <b>X</b> ย่อง<br><b>M</b> แผนที่ &nbsp; <b>Esc</b> เมนู</div>
+    <div id="humanKeys"><b>E</b> ใช้ &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์<br><b>1–4</b> สลับของ &nbsp; <b>G</b> ทิ้ง · <b>B</b> โยนล่อเสียง</div>
+    <div id="ghostKeys" hidden>ตามลูกศรทิศเสียง · มองใกล้เท่านั้น<br><b>E</b> โต้ตอบ / โจมตี · <b>Space</b> โจมตี</div>
   </div>
   <button id="perkAction" type="button" aria-label="เปิร์กผี · กด Q" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-golden"/></svg><b aria-hidden="true"></b><small class="perkUses" aria-hidden="true" hidden></small><kbd>Q</kbd></button>
+  <button id="ghostInteract" type="button" hidden aria-label="โต้ตอบ"><span>เปิด</span><kbd>E</kbd></button>
   <button id="attack" type="button" aria-label="โจมตี" data-state="ready" hidden><span>โจมตี</span><small class="attackRange" aria-hidden="true">1.9 ม.</small><kbd>E</kbd></button>
+  <button id="decoy" type="button" hidden aria-label="โยนของล่อเสียง"><span>โยน</span><b>2</b><kbd>B</kbd></button>
+  <button id="crouch" type="button" hidden aria-pressed="false" aria-label="ย่อง · X"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M11 7 8 12l7 2 3 5M8 12l-3 7M11 8l5 3 4-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><kbd>X</kbd></button>
   <div id="touch"><div id="stick" hidden aria-hidden="true"><span></span></div>
     <button id="torch" aria-label="ไฟฉาย"><svg aria-hidden="true"><use href="#i-light"/></svg><small id="torchCharge">100%</small><div id="torchBar" class="chargeBar" aria-hidden="true"><i></i></div></button>
     <button id="use">ใช้</button>
@@ -346,7 +349,7 @@
     <p><strong>ตู้ป้ายเขียวซ่อนได้คนเดียว</strong> กด E หรือปุ่มใช้เพื่อเข้าและออก ถ้าถูกตาม ผีจะค้นจุดสุดท้ายที่พบคุณแล้วเดินออกไป เวลาซ่อนเงียบขึ้นกับระยะเดินและความเร็วผี เมื่อผีตู้ปรากฏ คุณมีเวลา 6 วินาทีก่อนถูกผลักออก กลับเข้าตู้เดิมหรือเปลี่ยนตู้ได้ทันทีเมื่อออก หากตู้ยังว่างและผีหลักไม่ได้ขวางการเข้า ผีตู้ไม่บอกตำแหน่งคุณให้ผีหลักรู้</p>
     <p><strong>ถือได้คนละ 4 ชิ้น</strong> รวมไฟฉายและยันต์ ของแต่ละชิ้นเรียงตามที่เก็บ เลือกช่องสีทองแล้วกด G หรือแตะ “ทิ้ง” เพื่อวางของบนพื้น เดินเข้าใกล้แล้วกดใช้เพื่อเก็บ หากอยู่หน้าโต๊ะให้ก้มมองพื้น จุดสีฟ้าบนแผนที่แสดงของที่ตกอยู่</p>
     <p>คนถือของต้องนำไปใช้เองหรือทิ้งให้เพื่อนเก็บ แถบสีเขียวบอกของที่ใช้ได้ตรงจุดนั้น ทุกคนช่วยกันทยอยนำของไปส่งได้ ความคืบหน้านับรวมทั้งทีม</p>
-    <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–4</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>G</b> ทิ้ง &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก &nbsp; <b>C</b> สลับมุมมอง 1/3</p>
+    <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง · <b>X</b> ย่อง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–4</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>G</b> ทิ้ง &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก &nbsp; <b>C</b> สลับมุมมอง 1/3</p>
     <p class="mobile">แตะค้างแล้วลากที่จอซ้ายเพื่อเดิน ลากสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง แตะช่องเพื่อถือของแล้วกด “ใช้” แตะช่องยันต์ซ้ำเพื่อใช้ทันทีหลังเล็ง (เสียแม้พลาด) แตะรูปแผนที่เพื่อดูตำแหน่งและอ่านบันทึก</p>
     <p><strong>แชทเสียง</strong> กดรูปไมค์หรือ V เพื่อเปิด/ปิดไมโครโฟนได้ทั้งคนและผี ในล็อบบี้ได้ยินกันทุกคน ในเกมเสียงจะเบาลงตามระยะ สูงสุด 10 เมตร ผนังและตู้ลดความดัง ต่างชั้นไม่ได้ยินยกเว้นบันไดที่เชื่อมกัน ไมค์ปิดเริ่มต้นและหยุดเมื่อสลับแอปหรือออกห้อง</p>
     <p><strong>เล่นกับเพื่อน</strong> ตั้งชื่อก่อนเข้าห้องหรือแก้ชื่อในล็อบบี้ ชื่อบนหัวแสดงเฉพาะคนฝั่งเดียวกัน เลือกได้สูงสุด 4 คนกับผี 1 ตัว แตะกรอบของตัวเองเลือกอาชีพ/ชนิดผี แตะช่องว่างเพื่อย้าย หรือแตะช่องคนอื่นเพื่อส่งคำขอสลับตำแหน่งให้อีกฝ่ายยอมรับก่อน โฮสต์เพิ่มหรือลบบอทจาก +/− มุมกรอบ และนำคนอื่นออกจากห้องได้ บอททำภารกิจอัตโนมัติเสมอ ใช้ความยากชุดเดียวทั้งคนและผี แตะ ! (T) เพื่อส่งสัญญาณ หรือกดค้างแล้วลากเลือก แตะชื่อเพื่อนเพื่อรับส่งไอเทม บอทเดินทำภารกิจ ช่วยทีม และมี 2 หัวใจเหมือนคนจริง ช่องผีเริ่มว่าง ต้องเพิ่มบอทผีหรือให้ผู้เล่นเลือกช่องผีก่อนเริ่มเกม ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก ระวังยันต์และสกิล รปภ. แล้วเล็งและกดโจมตี E / Space หรือตรงปุ่ม โจมตี จับคนให้หมดชีวิตหรือถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>

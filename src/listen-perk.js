@@ -8,7 +8,7 @@ const activities=new WeakMap();
 const now=game=>game?.team?.time||0;
 const quantize=v=>Math.round(v/LISTEN.grid)*LISTEN.grid;
 export function recordListenActivity(game,p,kind){
- if(game?.ghost?.perk!=="listen"||!p?.job||p.eliminated||p.downed||p.hidden||![2,3].includes(p.floor)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+ if(game?.ghost?.perk!=="listen"||!p?.job||p.eliminated||p.downed&&kind!=="movement"||p.hidden||![2,3].includes(p.floor)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
  let entries=activities.get(game);if(!entries)activities.set(game,entries=new WeakMap());
  entries.set(p,{x:p.x,z:p.z,floor:p.floor,at:now(game),kind});
  return true;
@@ -57,9 +57,9 @@ export function tickListen(game,dt){
  g.listenNext+=LISTEN.interval;
  const entries=activities.get(game),time=now(game),origin=g.listenOrigin,marks=[];
  for(const p of Object.values(game.players)){
-   if(!p.job||p.eliminated||p.downed||p.hidden||![2,3].includes(p.floor))continue;
+   if(!p.job||p.eliminated||p.hidden||![2,3].includes(p.floor))continue;
    const event=entries?.get(p);
-   if(!event||event.floor!==p.floor||event.at+1e-9<g.listenStart||time-event.at>LISTEN.memory)continue;
+   if(!event||p.downed&&event.kind!=="movement"||event.floor!==p.floor||event.at+1e-9<g.listenStart||time-event.at>LISTEN.memory)continue;
    marks.push({x:quantize(event.x),z:quantize(event.z),floor:event.floor,ttl:LISTEN.hold});
  }
  // A bounded frame of anonymous impacts. No names, slot, motion, or live references.

@@ -1,4 +1,4 @@
-import { DOOR_RULES, doorBlocks, doorApproach, forceRoomDoor } from "./room-door.js";
+import { DOOR_RULES, blockingDoor, doorApproach, forceRoomDoor } from "./room-door.js";
 import { BASE_SPEED, botSpeed, botChaseSpeed, ghostProfile, patrolInterval, teamHunt } from "./hunt-tuning.js";
 import { cctvDoor } from "./power.js";
 import { ghostCanSee } from "./hearing.js";
@@ -154,10 +154,11 @@ export function pursue(game, team, dt,pace=1) {
       return;
     }
   }
-  if(doorBlocks(game,g,{...next,floor:g.floor},DOOR_RULES.body)){
-    const approach=doorApproach(g);
+  const blocking=blockingDoor(game,g,{...next,floor:g.floor},DOOR_RULES.body);
+  if(blocking){
+    const approach=doorApproach(g,blocking);
     if(distance(g,approach)<=.10){
-      forceRoomDoor(game,g,dt);
+      forceRoomDoor(game,g,dt,blocking);
       return;
     }
     next=approach;
