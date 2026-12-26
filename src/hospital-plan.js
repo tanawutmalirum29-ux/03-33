@@ -1,3 +1,4 @@
+import {basementEquipment,parkingZone} from "./hospital-basement.js";
 // One metre per unit. The renderer, navigation, journal and host use the
 // same coordinates. A room's station, entry and warp point are free space.
 export const B=10,F1=11,F2=12,ROOF=13;
@@ -91,24 +92,31 @@ function plan(floor){
         for(const k of sides)wall(sx,z+k*(d+1.8)/4,.17,(d-1.8)/2);
         r.links.push(point(sx,z));
       }else wall(sx,z,.17,d);
-      wall(x+s*(w+width)/4,front,(w-width)/2,.17);
+      if(floor===B&&style==="security"){
+        // Retain solid jambs and a load-bearing sill at the guard windows.
+        wall(x+s*(width/2+.31),front,.62,.17);
+        wall(x+s*(w+width+1.24)/4,front,(w-width)/2-.62,.17,{window:true,guard:true});
+      }else wall(x+s*(w+width)/4,front,(w-width)/2,.17);
       if(rear)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
     }
     if(rear)r.links.push(point(x,back+dir*.74));else wall(x,back,w,.17);
-    const table=prop("station",x,back-dir*.78,2,.8,dir);Object.assign(table,{style,roomName:name});
-    const equipment=style==="bed"||style==="surgery"?"bed":style==="scan"?"scanner":style==="power"?"unit":style==="wait"?"bench":"shelf";
-    const count=w>=11?2:1;
-    for(let j=0;j<count;j++)for(const s of sides){
-      // A shared passage must stay clear one body-width on both approaches.
-      // The door-side furniture had blocked the opening despite a clear
-      // centre point. Keep one real usable prop on the other wall instead.
-      if(side===s)continue;
-      const u=x+s*(w/2-1.04-j*2.2);
-      const type=s===1&&j===0&&equipment!=="bed"&&w<8&&side!==-1?"cart":equipment;
-      Object.assign(prop(type,u,z,1.25,type==="cart"||type==="bench"?.9:2.35,dir),{style,roomName:name});
-      if(!j&&s===(side===-1?1:-1)&&equipment!=="unit"){
-        const hide=spot("hide",u,z-dir*1.73,{name:equipment==="bed"?"ใต้เตียง":equipment==="bench"?"ใต้เคาน์เตอร์":"ในตู้"});
-        r.hides.push(hide);
+    if(floor===B)basementEquipment(r,prop,spot);
+    else{
+      const table=prop("station",x,back-dir*.78,2,.8,dir);Object.assign(table,{style,roomName:name});
+      const equipment=style==="bed"||style==="surgery"?"bed":style==="scan"?"scanner":style==="power"?"unit":style==="wait"?"bench":"shelf";
+      const count=w>=11?2:1;
+      for(let j=0;j<count;j++)for(const s of sides){
+        // A shared passage must stay clear one body-width on both approaches.
+        // The door-side furniture had blocked the opening despite a clear
+        // centre point. Keep one real usable prop on the other wall instead.
+        if(side===s)continue;
+        const u=x+s*(w/2-1.04-j*2.2);
+        const type=s===1&&j===0&&equipment!=="bed"&&w<8&&side!==-1?"cart":equipment;
+        Object.assign(prop(type,u,z,1.25,type==="cart"||type==="bench"?.9:2.35,dir),{style,roomName:name});
+        if(!j&&s===(side===-1?1:-1)&&equipment!=="unit"){
+          const hide=spot("hide",u,z-dir*1.73,{name:equipment==="bed"?"ใต้เตียง":equipment==="bench"?"ใต้เคาน์เตอร์":"ในตู้"});
+          r.hides.push(hide);
+        }
       }
     }
     if(w>=8&&d>=7&&(style==="surgery"||style==="bed")){
@@ -138,9 +146,10 @@ function plan(floor){
         const z=s*(5.9+row*11.8);
         for(let i=0;i<14;i++){
           const x=k*(3.25+i*2.65);
-          bays.push({x,z});
+          const zone=parkingZone(x,z),number=1+row*14+i;
+          const ambulance=i===0&&row===1&&k>0&&s>0;
+          bays.push({x,z,zone,number,code:zone+String(number).padStart(2,"0"),ambulance});
           if((i+row*3+s+k+4)%4===0||i===6)continue;
-          const ambulance=(i===0&&row===1&&k>0&&s>0);
           const car=prop(ambulance?"ambulance":"car",x,z,2.28,4.91,s);
           car.alarm=(i+row)%5===1;car.variant=(i+row)%3;
           if(i===4)spot("hide",x,z-s*3.16,{name:"ใต้รถ"});

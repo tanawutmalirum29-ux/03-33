@@ -109,7 +109,15 @@ for(const [name,root] of Object.entries(variants)){
  await build({stdin:{contents:source(root),resolveDir:out,loader:"js"},bundle:true,format:"iife",outfile:out+"/"+name+".js",plugins:[{name:"readonly-renderer-diagnostics",setup(b){b.onLoad({filter:/\/src\/scene\.js$/},async args=>{const s=await fs.readFile(args.path,"utf8");assert(s.includes(seam));return {contents:s.replace(seam,"return { resize, render, lobbyPortraits,qaInfo:()=>({render:{...renderer.info.render},memory:{...renderer.info.memory},pixelRatio:renderer.getPixelRatio(),width:renderer.domElement.width,height:renderer.domElement.height}),qaFinish:()=>renderer.getContext().finish() };"),loader:"js"};});}}]});
  await fs.writeFile(out+"/"+name+".html",`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;background:#151b20}</style></head><body><canvas></canvas><script src="${name}.js"></script></body></html>`);
 }
-const server=http.createServer(async(req,res)=>{try{const p=path.join(out,new URL(req.url,"http://localhost").pathname);res.writeHead(200,{"content-type":p.endsWith(".js")?"application/javascript; charset=utf-8":"text/html; charset=utf-8"});res.end(await fs.readFile(p));}catch(e){res.writeHead(404);res.end();}});
+const server=http.createServer(async(req,res)=>{
+  const pathname=new URL(req.url,"http://localhost").pathname;
+  if(pathname==="/favicon.ico"){res.writeHead(204);res.end();return;}
+  try{
+    const data=await fs.readFile(path.join(out,pathname));
+    res.writeHead(200,{"content-type":pathname.endsWith(".js")?"application/javascript; charset=utf-8":"text/html; charset=utf-8"});
+    res.end(data);
+  }catch{res.writeHead(404);res.end();}
+});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port;
 const browser=await chromium.launch({...launchOptions,headless:true});
 try{

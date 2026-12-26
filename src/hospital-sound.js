@@ -1,11 +1,12 @@
 import { B,F1,F2,ROOF,hospitalPlans,pad } from "./hospital-plan.js";
 import { sight } from "./floor.js";
 import { height } from "./stairs.js";
-import { questAudioBand, questAudioCue, hospitalAircraftPose } from "./quest-motion.js";
+import {escapePlans} from "./hospital.js";
+import { parkingShutter,questAudioBand, questAudioCue, hospitalAircraftPose } from "./quest-motion.js";
 
 // Fixed public emitters. Local-only ambience never gives the AI a target.
 const sources={
-  [B]:[["drip",14,0,2.9],["motor",-36,-32,.5],["drip",-23,-22,3],["metal",3,9,3.4]],
+  [B]:[["drip",14,0,2.9],["motor",-38.55,-32.04,.84],["drip",-23,-22,3],["metal",3,9,3.4]],
   [F1]:[["phone",0,5,1.1],["metal",-25,-15,3.8],["speaker",12,20,3.7]],
   [F2]:[["pulse",-39,-15,1.3],["call",-22,-35,1.1],["pulse",5,-15,1.6],["call",0,6,1]],
   [ROOF]:[["wind",pad.x,pad.z,3.4],["radio",1,17,1.3],["wind",32,-8,4]],
@@ -29,6 +30,7 @@ const radioSource=roomSource("สถานีวิทยุ")||{...pad,floor:RO
 function forgetAudibleState(h,state){
   state.event=h.event;state.questWork={};
   state.roofProgress=h.routeProgress?.[3]||0;state.flareReady=h.routeReadyAt?.[3];
+  state.shutter=parkingShutter(h,escapePlans[2].wait);
   state.floor=null;state.initialized=true;
 }
 export function hospitalAudio(game,listener,yaw,now,state,play,{enabled=true}={}){
@@ -44,6 +46,14 @@ export function hospitalAudio(game,listener,yaw,now,state,play,{enabled=true}={}
     const n=hospitalAcoustics(game,listener,yaw,q,range);
     if(n.gain*scale>.002)play(kind,{...n,gain:n.gain*scale});
   };
+  const shutter=parkingShutter(h,escapePlans[2].wait);
+  if(listener.floor===B&&oldFloor===B&&shutter>0&&shutter<1&&now>=(state.motorNext??0)){
+    playAt("motor",{x:1.84,z:39.46,y:3.5,floor:B},26,.78);
+    state.motorNext=now+2850;
+  }
+  if(listener.floor===B&&oldFloor===B&&state.shutter>0&&state.shutter<1&&shutter===1)
+    playAt("metal",{x:0,z:39.46,y:3.2,floor:B},26,.66);
+  state.shutter=shutter;
   if(h.event!==state.event){
     state.event=h.event;
     if(h.last)playAt(h.last.kind,h.last);

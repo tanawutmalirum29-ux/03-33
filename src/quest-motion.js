@@ -1,3 +1,4 @@
+import {basementControlOffset} from "./hospital-basement.js";
 // Visual-only quest choreography. The host supplies progress and the public
 // station position; no puzzle answers or task state are read here.
 import { hospitalPlans, devicePose, pad, ROOF } from "./hospital-plan.js";
@@ -55,6 +56,13 @@ export function hospitalFlarePose(h,boarding=null){
   const glow=1-ease((age-10)/4),smoke=1-ease((age-13)/5);
   return {x,y:Math.max(.6,y),z,age,glow,smoke};
 }
+// The motor starts after the relay delay. The sound and steel leaf share
+// this host-clocked fraction. Stale timestamps alone cannot open the bay.
+export function parkingShutter(h,wait){
+  const at=h?.routeReadyAt?.[2];
+  if(!Number.isFinite(at)||!h.routes?.includes(2))return 0;
+  return ease(1-(at-h.liftClock)/(.82*wait));
+}
 const height={fuse:1.35,wires:1.25,bell:1.22,cctv:1.12,documents:1.05,safe:1.18,generator:1.30,radio:1.22,valve:1.40,computer:1.10,move:1.02,mechanism:1.18,flare:1.25,pickup:.94};
 export function questPresentation(game,p){
   const q=p?.questPose;
@@ -78,7 +86,7 @@ export function questPresentation(game,p){
     const room=!bell&&plan.rooms.find(r=>Math.hypot(r.station.x-q.x,r.station.z-q.z)<.22);
     const prop=room&&plan.props.find(a=>a.kind==="station"&&a.roomName===room.name&&Math.abs(a.x-room.x)<room.w*.5&&Math.abs(a.z-room.z)<room.d*.5);
     if(prop){
-      target.x=prop.x;target.z=prop.z-room.dir*(prop.d*.5+.045);
+      target.x=prop.x+basementControlOffset(prop,q.type);target.z=prop.z-room.dir*(prop.d*.5+.045);
       if(!Number.isFinite(q.y)){
         target.y=room.style==="power"?1.36:room.style==="lobby"?1.17:1.055;
         if(q.type==="bell")target.y=1.17;
@@ -92,7 +100,7 @@ export function questPresentation(game,p){
         const stage=hospitalWorkPhase(q)?.motion;
         if(stage==="drawer"&&(q.type==="fuse"||q.type==="wires"))target.y=room.style==="power"?1.49:1.26;
         if(q.type==="pickup"&&stage==="drawer")target.y=room.style==="power"?1.37:1.11;
-        if(q.type==="safe"&&stage==="keypad"){target.x=prop.x+.10;target.y=1.15;}
+        if(q.type==="safe"&&stage==="keypad"){target.x+=.10;target.y=1.15;}
         if(q.type==="mechanism")target.x=prop.x+.23;
       }
     }

@@ -508,7 +508,10 @@ export function tickTravel(p,input,dt,game){
     a.look=Math.PI*(1-clamp((elapsed-a.enterStart-.2)/.5));
     a.pitch=.29;
   }else if(a.kind==="ramp"){
-    p.x=mix(from.x,to.x,t);p.z=mix(from.z,to.z,t);a.y=mix(y,top,t);a.look=a.yaw;a.pitch=-.1;
+    p.x=mix(from.x,to.x,t);p.z=mix(from.z,to.z,t);
+    // The approach and exit tiles are level. Feet follow the 28 m deck
+    // even when the rider pressed use at the edge of the trigger.
+    a.y=mix(elevation(B),elevation(F1),(p.z+14)/28);a.look=a.yaw;a.pitch=-.1;
   }
   if(a.remaining<=1e-8){
     Object.assign(p,to,{yaw:a.yaw+(p.job?0:Math.PI),pitch:0});

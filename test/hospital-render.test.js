@@ -94,7 +94,7 @@ test("actual procedural furniture body bounds fit authored solid footprint on ev
     const plan=hospitalPlans[floor];
     for(const q of plan.props){
       if(ignored.has(q.kind))continue;
-      const p=furnishingContext(q,plan),key=[floor,p.kind,p.w,p.d,p.dir,p.variant,p.dept,p.role,p.wallSide,!!p.shelter].join("/");
+      const p=furnishingContext(q,plan),key=[floor,p.model,p.kind,p.w,p.d,p.dir,p.variant,p.dept,p.role,p.wallSide,!!p.shelter].join("/");
       if(seen.has(key))continue;seen.add(key);checked++;
       const b=bounds(p,floor);
       // Tiny handles, trim and lens faces can protrude a few centimetres;

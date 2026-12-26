@@ -1,5 +1,5 @@
 import { height } from "./stairs.js";
-import { spectatorClear } from "./spectator.js";
+import { spectatorClear,basementBoom } from "./spectator.js";
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 // Same direction as the server's movement, guard aim and flashlight.
@@ -22,8 +22,9 @@ export function thirdPersonCamera(game,actor,yaw,pitch) {
     y:-Math.sin(boomPitch)*behind+.31,
     z:Math.cos(angle)*Math.cos(boomPitch)*behind-Math.sin(angle)*.68};
   const length=Math.hypot(desired.x,desired.y,desired.z);
-  let position=eye,distance=0;
-  for(let d=.05;d<=length+1e-7;d+=.05){
+  const b1=basementBoom(game,actor.floor,eye,desired,length);
+  let position=b1?.position??eye,distance=b1?.distance??0;
+  if(!b1)for(let d=.05;d<=length+1e-7;d+=.05){
     const t=d/length, at={x:eye.x+desired.x*t,y:eye.y+desired.y*t,z:eye.z+desired.z*t};
     if(!spectatorClear(game,at,actor.floor))break;
     position=at;distance=d;

@@ -1,4 +1,5 @@
-import { clear, north, south } from "./floor.js";
+import {B,closedDoors} from "./hospital-plan.js";
+import { clear, north, south, hospitalPassable } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
 import { height, onStair } from "./stairs.js";
 
@@ -33,6 +34,24 @@ export function spectatorClear(game, at, floor) {
   const levelAt=height({...at,floor});
   return at.y >= levelAt+.30 && at.y <= levelAt+2.68 &&
     clear(at.x,at.z,floor,game.stage!=="search",cctvUnlocked(game),game);
+}
+// A diagonal can graze a cubicle corner between two 5 cm samples.
+// B1 is flat, so test the complete expanded segment and bisect only
+// when needed. Keep the usual camera distances and fallback behaviour.
+export function basementBoom(game,floor,eye,desired,length){
+  if(!game.hospital||floor!==B)return null;
+  const from={...eye,floor},obstacles=closedDoors(game,floor);
+  const steps=Math.floor(length/.05);
+  let near=0,far=steps,position=eye;
+  while(near<far){
+    const sample=far===steps?far:Math.ceil((near+far)/2);
+    const t=sample*.05/length;
+    const at={x:eye.x+desired.x*t,y:eye.y+desired.y*t,z:eye.z+desired.z*t};
+    if(spectatorClear(game,at,floor)&&hospitalPassable(from,at,obstacles)){
+      position=at;near=sample;
+    }else far=sample-1;
+  }
+  return {position,distance:near*.05};
 }
 const RADIUS=2.55, SHOULDER=1.18;
 export function orbitCamera(game, target, yaw, pitch, zoom=RADIUS) {
