@@ -28,3 +28,20 @@ test("button uses absolute icon/countdown layers and no note-specific rules for 
  assert.equal(count.textContent,"24");assert.equal(iconAttrs.get("href"),"#i-skill-runner");assert.equal(style.get("--cooldown"),"360deg");assert(btn.disabled);
  p.recharge=0;syncSkillButton(btn,p);assert.equal(count.textContent,"");assert.equal(style.get("--cooldown"),"0deg");assert(!btn.disabled);
 });
+
+test("limited skill badge is distinct from cooldown and remains at zero",()=>{
+ const attrs=new Map(),iconAttrs=new Map(),style=new Map(),count={textContent:""},uses={hidden:true,textContent:""};
+ const btn={dataset:{},style:{getPropertyValue:k=>style.get(k),setProperty:(k,v)=>style.set(k,v)},getAttribute:k=>attrs.get(k),setAttribute:(k,v)=>attrs.set(k,v),querySelector:s=>s==="use"?{getAttribute:k=>iconAttrs.get(k),setAttribute:(k,v)=>iconAttrs.set(k,v)}:s===".skillUses"?uses:count,disabled:false,title:""};
+ for(const p of [{job:"novice",noviceCharges:5,noviceUses:1},{job:"guard",guardUses:1}]){
+  Object.assign(p,{power:0,recharge:0});
+  const start=syncSkillButton(btn,p);assert.equal(uses.hidden,false);assert.equal(uses.textContent,start.remaining);assert.equal(count.textContent,"");
+  p.power=8;p.recharge=30;syncSkillButton(btn,p);assert.equal(count.textContent,"8");assert.equal(uses.textContent,start.remaining);
+  p.power=0;p.recharge=19.25;syncSkillButton(btn,p);assert.equal(count.textContent,"20");assert.equal(uses.textContent,start.remaining);
+  p.guardUses=3;p.noviceUses=5;p.recharge=0;syncSkillButton(btn,p);assert.equal(uses.textContent,0);assert.equal(uses.hidden,false);assert.equal(count.textContent,"");assert.equal(btn.disabled,true);
+ }
+ syncSkillButton(btn,{job:"runner"});assert.equal(uses.hidden,true);
+ const css=readFileSync(new URL("../public/style.css",import.meta.url),"utf8");
+ assert.match(css,/#skill\s*\{[^}]*overflow:visible/);
+ assert.match(css,/#skill \.skillUses\s*\{[^}]*right:-3px;bottom:-3px/);
+ assert.match(css,/#skill \.skillUses\s*\{[^}]*border-radius:50%/);
+});
