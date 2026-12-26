@@ -119,7 +119,7 @@ export function createAudioEngine({
   let speechUntil=-Infinity, speechDucked=false;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
-  const transients = new Set();
+  const transients = new Set(), hospitalTransients = new Set();
   const nav = win?.navigator;
   const ios = /iPad|iPhone|iPod/.test(nav?.userAgent || "") ||
     (/Mac/.test(nav?.platform || "") && nav?.maxTouchPoints > 1);
@@ -260,7 +260,7 @@ export function createAudioEngine({
   function track(voice) {
     transients.add(voice);
     voice.source.onended = () => {
-      transients.delete(voice);
+      transients.delete(voice);hospitalTransients.delete(voice);
       voice.stopped = true;
       disconnect(voice);
     };
@@ -270,7 +270,14 @@ export function createAudioEngine({
   // effects already sounding; independent ambience remains uninterrupted.
   function silenceEffects() {
     for (const voice of transients) stopVoice(voice);
-    transients.clear();
+    transients.clear();hospitalTransients.clear();
+  }
+
+  // Presentation-only hospital cues are independently cancellable: leaving
+  // a floor, closing a round or pausing does not disturb the score.
+  function stopHospitalSounds(){
+    for(const voice of hospitalTransients){stopVoice(voice);transients.delete(voice);}
+    hospitalTransients.clear();
   }
 
   function stopLoops() {
@@ -296,17 +303,29 @@ export function createAudioEngine({
     gain.connect(node);node.connect(effectsBus);voice.nodes.push(node);
   }
   function hospitalSound(kind,{gain,at}){
-    if(!ready()||gain<=.002)return;
+    if(!ready()||!Number.isFinite(gain)||gain<=.002||!Array.isArray(at)||at.length!==3||!at.every(Number.isFinite))return;
     const pan=at[0]/Math.max(1,Math.hypot(...at));
-    const hiss=(hz,duration,volume,delay=0)=>burst(hz,duration,gain*volume,{at,pan,delay,type:"bandpass",q:1.45});
-    const beep=(hz,end,duration,volume,delay=0)=>tone(hz,end,duration,gain*volume,{at,pan,delay});
+    const keep=voice=>{if(voice)hospitalTransients.add(voice);};
+    const hiss=(hz,duration,volume,delay=0)=>keep(burst(hz,duration,gain*volume,{at,pan,delay,type:"bandpass",q:1.45}));
+    const beep=(hz,end,duration,volume,delay=0)=>keep(tone(hz,end,duration,gain*volume,{at,pan,delay}));
     switch(kind){
       case "glass":hiss(4250,.86,.47);hiss(6781,.33,.54,.09);break;
       case "water":hiss(1840,.52,.47);hiss(640,.65,.38,.12);break;
       case "alarm":for(let i=0;i<4;i++)beep(1080,710,.43,.21,i*.45);break;
       case "drip":beep(853,1590,.19,.072);hiss(1800,.38,.17,.025);break;
       case "motor":hiss(124,3,.43);beep(58,53,2.6,.16);break;
-      case "helicopter":hiss(125,2.3,.32);beep(56,49,2.3,.12);for(let i=0;i<8;i++)hiss(390,.13,.13,i*.24);break;
+      case "helicopter":hiss(125,2.25,.30);beep(56,49,2.25,.11);for(let i=0;i<8;i++)hiss(390,.12,.12,i*.24);break;
+      case "flareLaunch":hiss(2650,.15,.55);hiss(1200,.85,.38,.05);beep(715,220,.36,.12,.09);break;
+      case "landingLight":beep(140,95,.26,.17);hiss(1200,.13,.18,.03);break;
+      case "rescueRadio":hiss(1900,.22,.19);beep(530,620,.16,.12,.15);beep(660,550,.23,.11,.39);hiss(940,.48,.20,.60);break;
+      case "cabinDoor":hiss(510,.36,.30);beep(105,68,.17,.18,.31);break;
+      case "flightLift":hiss(145,1.25,.29);beep(54,77,1.25,.10);for(let i=0;i<6;i++)hiss(420,.12,.11,i*.18);break;
+      case "flightAway":hiss(110,1.65,.30);beep(74,39,1.65,.12);for(let i=0;i<6;i++)hiss(330,.12,.10,i*.21);break;
+      case "liftStart":beep(550,700,.18,.16);hiss(155,1.25,.20,.21);beep(70,63,1.25,.08,.21);break;
+      case "liftArrive":hiss(156,.35,.18);beep(690,885,.23,.13,.17);break;
+      case "push":hiss(290,.48,.25);hiss(650,.38,.18,.27);beep(96,70,.22,.11,.40);break;
+      case "supply":hiss(1350,.23,.22);beep(470,370,.11,.08,.17);break;
+      case "heal":hiss(3600,.24,.15);beep(390,560,.21,.09,.17);break;
       case "wind":hiss(361,3.5,.39);hiss(1600,2,.075,.48);break;
       case "pulse":beep(913,915,.19,.086);beep(913,915,.17,.064,.99);break;
       case "phone":for(let i=0;i<7;i++){beep(441,453,.117,.085,i*.109);beep(579,586,.11,.054,i*.11);}break;
@@ -637,6 +656,7 @@ export function createAudioEngine({
       else if(pan&&ctx.createStereoPanner){const stereo=ctx.createStereoPanner();stereo.pan.value=pan;gain.connect(stereo);stereo.connect(effectsBus);voice.nodes.push(stereo);}
       else gain.connect(effectsBus);
       track(voice); source.start(start); source.stop(start+seconds);
+      return voice;
     } catch {
       if(voice) transients.delete(voice);
       stopVoice(voice);
@@ -795,9 +815,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, hospitalSound, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking } = engine;
 export const setupAudioLifecycle = engine.install;

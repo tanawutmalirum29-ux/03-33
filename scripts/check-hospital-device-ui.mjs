@@ -62,7 +62,7 @@ try{
    await page.waitForTimeout(210);
   };
   const types=await page.evaluate(()=>window.types);
-  const tested=mobile?types:["wires","radio","safe","cctv","documents","move"];
+  const tested=types;
   const modes=new Set(),screens=new Set();let checkpoints=0;
   for(const type of tested){
    const initial=await page.evaluate(t=>openQuest(t),type);assert(initial.control);

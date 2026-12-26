@@ -1,0 +1,35 @@
+✔ audio remains blocked until a trusted gesture; prefixed Safari constructor is supported (167.35648ms)
+✔ trusted touchend can recover even when the earlier pointerdown resume promise is pending (14.12762ms)
+✔ hide and pagehide cancel wind/rain/score and all pending effects; visibility restore resumes only three independent layers (10.204559ms)
+✔ Safari interrupted/closed sessions recover after foreground and honor mute intent (30.451026ms)
+✔ late suspend after rapid hide/show recovers the visible session (7.977376ms)
+✔ thunder is scheduled once per visual storm event and no muted thunder or effects are replayed (7.070074ms)
+✔ the original score has continuous tonal audio, bounded peaks and a seamless wrap (318.320081ms)
+✔ music box phrases resolve over the circular boundary, and low/high device rates remain click-free (156.63678ms)
+✔ round entry keeps the same score permanently at the previous quietest action mix (10.349482ms)
+✔ speech lowers the score and its linked background noise, holds across syllables and restores exactly the baseline (3.005594ms)
+✔ round mix survives mute, volume changes, background recovery and resumes musical time (1.022832ms)
+✔ music slider mutes score and continuous noise, leaves action sounds audible; master mute stops all layers (0.90618ms)
+✔ material, action, footsteps and menu recipes generate distinctly different sound layers (1.588239ms)
+✔ authoritative snapshot diffs distinguish real opened/closed objects and task actions once (1.831018ms)
+✔ Fishing-style iOS media playback category is set before graph creation, released on mute and restored on foreground (1.17043ms)
+✔ legacy iPad without audioSession uses a foreground-only, unmuted media bridge (2.06974ms)
+✔ Fishing foreground watchdog rebuilds the falsely running but stalled context and explicit test plays two notes (9.087607ms)
+✔ a never-resolving resume promise retries automatically instead of permanently blocking game audio (1.618463ms)
+✔ voice capture retains play-and-record while game audio is muted, then returns to playback (4.791315ms)
+✔ self-fear breath is a short local effect using the same mute/background lifecycle (0.883997ms)
+✔ near-ghost warning is a short non-looping local effect and stops with mute/background (0.537775ms)
+✔ wind/rain mix remains at 30% score gain through slider, modes, speaking, and context restoration (1.558705ms)
+✔ hospital-specific sound cancellation clears scheduled rotor/flare voices without stopping the score or dorm effects (1.615239ms)
+✔ hospital sounds use host-owned door state and never give another floor a live voice or pursuit cue (11.76127ms)
+✔ hospital lit-room fear state uses unique room code and not the same ID on another floor (1.708316ms)
+✔ roof signal, light, radio and approach have one host-derived cue each and no stale replay after transit (2.131682ms)
+✔ boarding presentation emits phase cues once; no host result/clock writes (1.631282ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1156.16955

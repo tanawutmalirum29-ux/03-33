@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       uniform float hospital;
@@ -150,7 +150,7 @@ export function surface(map, mode, uniforms) {
       uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
-      uniform vec4 hospitalRoomRects[4], hospitalRoomLayers;
+      uniform vec4 hospitalRoomRects[4], hospitalRoomLayers, hospitalSignal;
       uniform float playerView; uniform vec3 playerEye, playerLook;
       varying vec3 pos, vNormalWorld, color, eye;
       varying float lower;
@@ -256,8 +256,19 @@ export function surface(map, mode, uniforms) {
           lit=vec3(.18,.25,.27)+overhead*fade*supply;
           if(hospital<1.5&&distance(pos.xz,vec2(23.,-33.))<7.)lit*=.54;
           lit+=vec3(.74,.075,.016)*fall(vec3(q.x*.74,(y-2.5)*.8,q.y))*.64;
-          if(hospital>3.5)lit=vec3(.235,.36,.48)*(.88+.32*norm.y)+vec3(.59,.69,.91)*storm+
-            vec3(.99,.21,.053)*fall(vec3(length(pos.xz-vec2(-19.,-9.))-13.7,y,0.));
+          if(hospital>3.5){
+            // Packed w=2*completed real landing-light wiring + flare glow.
+            // Only roof surfaces receive the bounded red signal reflection.
+            float wired=step(1.5,hospitalSignal.w);
+            float flare=clamp(hospitalSignal.w-2.*wired,0.,1.);
+            lit=vec3(.235,.36,.48)*(.88+.32*norm.y)+vec3(.59,.69,.91)*storm+
+              wired*vec3(.25,.66,.48)*fall(vec3(length(pos.xz-vec2(-19.,-9.))-13.7,y,0.));
+            if(flare>.001){
+              vec3 signal=hospitalSignal.xyz-worldPos;
+              float dist=length(signal);
+              lit+=vec3(1.52,.21,.044)*flare*fall(signal*.36)*(1.-smoothstep(7.,13.,dist))*(.30+.70*max(0.,dot(signal/max(.001,dist),norm)));
+            }
+          }
           // Switches affect the actual surface light, not only a glowing prop.
           // Rectangular room bounds and a physical floor interval prevent
           // lamps from bleeding through a partition or onto another storey.

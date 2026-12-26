@@ -460,7 +460,7 @@ function localPoseFrom(parent,target,point,position,orientation){
 // Analytic two-segment leg IK. The target is ankle-height above the ground;
 // bending the knee (only in its natural direction) keeps a planted foot level
 // even as the hips breathe, turn, or dip for an interaction.
-function legIK(l,p,h,z,raise,kneel=0){
+function legIK(l,p,h,z,raise,kneel=0,boarding=false){
   const a=p.thigh,b=p.shin;
   let y=h-.068-raise;
   let d=Math.hypot(y,z), max=a+b-.004, min=Math.abs(a-b)+.01;
@@ -468,8 +468,8 @@ function legIK(l,p,h,z,raise,kneel=0){
   if(d<min)d=min;
   const k=Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
   const x=Math.atan2(-z,y)-Math.atan2(b*Math.sin(k),a+b*Math.cos(k));
-  l.thigh.rotation.set(clamp(x,-1.1,.7),0,0);
-  l.knee.rotation.x=clamp(k,0,1.50+.80*kneel);
+  l.thigh.rotation.set(clamp(x,boarding?-1.43:-1.1,.7),0,0);
+  l.knee.rotation.x=clamp(k,0,boarding?Math.min(2.43,1.50+.80*kneel):1.50+.80*kneel);
   l.ankle.rotation.x=-l.thigh.rotation.x-l.knee.rotation.x;
 }
 // Work props are small rigid meshes in the character's actual palm. They
@@ -522,7 +522,9 @@ function workProp(r,type,limb){
     b.box(0,.030,.015,.077,.02,.041,metal);
     b.box(0,-.021,.029,.055,.027,.007,0xc6bfa3);
   }
-  b.finish();r.questProps.set(type,obj);return obj;
+  b.finish();
+  if(type==="flare")obj.userData.flareTip=obj.children.find(mesh=>mesh.material===r.mats.neon);
+  r.questProps.set(type,obj);return obj;
 }
 const _toolAim=new T.Vector3(),_toolX=new T.Vector3(1,0,0);
 const _armTarget=new T.Vector3(),_armDir=new T.Vector3(),_armOut=new T.Vector3(),_armUpper=new T.Vector3(),_armFore=new T.Vector3(),_ax=new T.Vector3(),_ay=new T.Vector3(),_az=new T.Vector3(),_armMatrix=new T.Matrix4(),_armQuat=new T.Quaternion(),_oldQuat=new T.Quaternion();
@@ -607,13 +609,14 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
   // Catch does not lock gameplay or delay respawn. If the survivor stays
   // still, show a knee-first collapse and recovery; walking blends it out.
   const fall=state.downed?1:action==="caught"?Math.sin(PI*clamp(progress,0,1))*(1-walking):0;
-  const squat=reach*(lowerActions.has(action)? .035 : 0)+.055*hurt+.30*fall+(state.downed?.10:0)+(state.crouch?.23:0)+(task?task.crouch*task.amount:0);
+  const boardingDuck=clamp(Number(state.boardingDuck)||0,0,1),boardingSeat=clamp(Number(state.boardingSeat)||0,0,1);
+  const squat=reach*(lowerActions.has(action)? .035 : 0)+.055*hurt+.30*fall+(state.downed?.10:0)+(state.crouch?.23:0)+(task?task.crouch*task.amount:0)+.135*boardingDuck+.075*boardingSeat;
   const breath=.0028*Math.sin(t*2.3+p.hips*19);
   const bob=.016*walking*(.45+.55*run)*(.4+.6*Math.abs(Math.cos(r.phase)));
   // Feet are the floor reference; vertical bob does not change collision.
   pelvis.position.y=r.hipY-.012+bob-squat+breath;
   pelvis.rotation.set(0,0,0);
-  const bend=(job==="blind"?.105:job==="guard"?.022:0)+run*.14+reach*(lowerActions.has(action)?.19:.035)+hurt*.30+fall*.23+(state.crouch?.16:0)+(task?task.bend*task.amount:0);
+  const bend=(job==="blind"?.105:job==="guard"?.022:0)+run*.14+reach*(lowerActions.has(action)?.19:.035)+hurt*.30+fall*.23+(state.crouch?.16:0)+(task?task.bend*task.amount:0)+.12*boardingDuck;
   spine.rotation.x=clamp(bend,-.10,.65);
   spine.rotation.y=clamp(Math.sin(r.phase)*walking*.055+r.look*.52+(task?task.turn*task.amount:0),-.22,.22);
   spine.rotation.z=clamp(.018*Math.sin(r.phase)*walking-.053*hurt,-.12,.12);
@@ -634,7 +637,7 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
     const stride=p.stride*(.30+.70*clamp(r.speed/2.4,0,1))*(1+.23*run)*walking;
     const z=Math.cos(phase)*stride*.5+s*.10*fall;
     const lift=Math.max(0,Math.sin(phase))*(.047+.035*run)*walking;
-    legIK(l,p,pelvis.position.y,z,lift,fall+(task?.crouch||0));
+    legIK(l,p,pelvis.position.y,z,lift,fall+(task?.crouch||0)+.82*boardingDuck+.40*boardingSeat,boardingDuck>.05);
     const armAmount=walking*p.swing*(.48+.52*run);
     let arm=-Math.cos(phase)*armAmount;
     let elbow=-.16-.60*run-.18*walking;
@@ -688,15 +691,26 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
       obj.visible=true;
       // The hospital screwdriver's shaft points at the actual panel trim
       // screw, not diagonally skyward with the generic portable grip.
-      if(task.prop==="tool"&&task.toolAim){
+      const aimed=task.prop==="tool"?task.toolAim:task.prop==="flare"?task.flareAim:null;
+      if(aimed){
         group.updateWorldMatrix(true,true);
-        const {x,y,z}=task.toolAim;
+        const {x,y,z}=aimed;
         limb.wrist.worldToLocal(group.localToWorld(_toolAim.set(x,y,z))).sub(obj.position).normalize();
         obj.quaternion.setFromUnitVectors(_toolX,_toolAim);
-      }else if(task.prop==="tool")obj.quaternion.identity();
+      }else if(task.prop==="tool"||task.prop==="flare")obj.quaternion.identity();
+      if(task.prop==="flare"){
+        // Do not make an unignited hospital flare glow during preparation.
+        // Dorm keeps its original material and grip.
+        if(obj.userData.flareTip)obj.userData.flareTip.visible=task.flareLit!==false;
+      }
     }
   }
-  if(cane)cane.visible=!task?.two;
+  // Brief boarding hand support while climbing the low rescue step.
+  // These fields exist only in the post-victory hospital presentation.
+  if(boardingDuck>.05&&boardingSeat<.8&&!task){
+    workArm(group,limbs[1],p,{x:.17,y:1.08,z:.30,grip:.72,roll:-.15},boardingDuck*(1-boardingSeat),limbs[1].side,.72);
+  }
+  if(cane)cane.visible=!task?.two&&boardingDuck<.1;
   // A separate shelter pose layer preserves the ordinary gait, combat and
   // legacy dorm cupboard animations. Crouch on the approach; for a bed or
   // vehicle rotate the articulated pelvis and crawl backward on bent elbows

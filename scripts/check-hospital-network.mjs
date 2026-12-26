@@ -2,14 +2,30 @@
 // Miniflare Durable Object signaling service. The RTC data channel is an
 // in-memory, reliable ordered surrogate: this does not claim ICE, mobile
 // hardware, actual audio, or cross-network connectivity.
+// Full round (accelerated deterministic 40Hz host, 20Hz controls):
+//   node scripts/check-hospital-network.mjs --economy --stress --shaped --full-round [--all-human]
+// The full-round mode uses legal movement/quest/attack intentions from the
+// existing objective steering helper, never teleports or forces a result.
+// A 900 Kbps modeled link leaves 100 Kbps headroom under a 1 Mbps plan;
+// framing/retry amounts are estimates, not captured real RTC media bytes.
+// --disconnect-check verifies naturally carried items drop on real channel
+// close, separately from the sustained eight-connection round.
+// --watchdog-check --all-human verifies the actual Lobby input receipt
+// boundary with a controlled lost-packet interval and fresh packet. Voice tests
+// are standalone mock mic lifecycle tests; speech indicator packets count
+// toward transport, but microphone media does not.
 import { build } from "esbuild";
+import {expireRemoteInput,expireRemoteInputs,noteRemoteInput,REMOTE_INPUT_TTL_MS} from "../src/remote-input.js";
 import { Miniflare,convertV4MiniflareOptions } from "miniflare";
 import assert from "node:assert/strict";
 import { setMaxListeners } from "node:events";
 import { Lobby } from "../src/online.js";
 import { createRoom, syncMembers, roomFor, requestSeat, seatIndex, seatToken, addGhostBot, roundHunters, resolveHumanPerks, canStart } from "../src/room.js";
-import { newGame, stateFor, step } from "../src/game.js";
-import { chapters,currentTasks } from "../src/hospital.js";
+import { newGame, stateFor, step, removePlayer } from "../src/game.js";
+import { chapters,currentTasks,escapeTasks,hospitalTaskId } from "../src/hospital.js";
+import { hospitalObjectiveInput,hospitalWaypoint } from "../src/hospital-bot.js";
+import { ghostCanSee } from "../src/hearing.js";
+import { createHash } from "node:crypto";
 import { questBotRequest } from "../src/quest-work.js";
 import { B,F1,F2,ROOF,hospitalPlans,hospitalClear } from "../src/hospital-plan.js";
 
@@ -142,15 +158,28 @@ class PeerConnection{
 }
 globalThis.RTCPeerConnection=PeerConnection;
 
+const fullRound=process.argv.includes("--full-round"),disconnectCheck=process.argv.includes("--disconnect-check"),watchdogCheck=process.argv.includes("--watchdog-check");
 const lobbies=[],failure=[],room=createRoom("normal","Host","hospital");
 const allHuman=process.argv.includes("--all-human"),economy=process.argv.includes("--economy"),stress=process.argv.includes("--stress"),shaped=process.argv.includes("--shaped");
 assert(!shaped||economy,"--shaped requires --economy");
 const code="MED987",guests=[],inputs={};let game=null,host;
+const remoteAt=new Map();let remoteNow=0;
+const digest=msg=>createHash("sha256").update(typeof msg==="string"?msg:JSON.stringify(msg)).digest("hex");
 const hostEvents={
  map:"hospital",
- ready:()=>broadcast(),join:()=>broadcast(),leave:()=>broadcast(),error:text=>failure.push(text),
+ ready:()=>broadcast(),join:()=>broadcast(),leave:slot=>{if(game)removePlayer(game,slot);else broadcast()},error:text=>failure.push(text),
  message(slot,msg){
-  if(msg?.type==="input")inputs[slot]=msg.input;
+  if(msg?.type==="input"){
+    if(watchdogCheck){
+     expireRemoteInput(inputs,remoteAt,slot,remoteNow);
+     noteRemoteInput(remoteAt,slot,remoteNow);
+     // Match actual main.js pending edge merge, not a parallel mechanism.
+     for(const name of ["use","ward","drop","channel","skill"])msg.input[name] ||= inputs[slot]?.[name];
+     for(const name of ["decoy","attack"])msg.input[name]=msg.input[name]===true||inputs[slot]?.[name]===true;
+     msg.input.perk=[game?.ghost,game?.partner].some(g=>g?.slot===slot)&&(msg.input.perk===true||inputs[slot]?.perk===true);
+    }
+    inputs[slot]=msg.input;
+  }
   if(!game&&msg?.type==="seat-move"){
    const result=requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex);assert(result.ok);
    broadcast();
@@ -167,12 +196,12 @@ try{
  await until(()=>host.signalReady);
  if(economy){assert.ok(host.setEconomy(true));assert.equal(host.snapshot().economy,true);}
  for(let i=1;i<=7;i++){
-  const client={slot:null,room:null,frames:[],results:[],begins:[]};
+  const client={slot:null,room:null,frames:[],results:[],begins:[],expected:[],next:0,received:0};
   client.lobby=new Lobby(false,code,{voiceSession:()=>{},join:()=>{},error:text=>failure.push(text),
    message(_from,msg){
     if(msg.type==="room"){client.slot=msg.slot;client.room=msg.room;}
     if(msg.type==="begin"){client.begins.push(msg);client.lobby.start();}
-    if(msg.type==="frame")client.frames.push(msg);
+    if(msg.type==="frame"){if(fullRound){const key=digest(msg),i=client.expected.indexOf(key,client.next);if(i<0){failure.push("wrong snapshot "+client.slot);return;}client.next=i+1;client.received++;client.frames[0]=msg;}else client.frames.push(msg);}
     if(msg.type==="result")client.results.push(msg);
    }});
   lobbies.push(client.lobby);guests.push(client);
@@ -217,7 +246,130 @@ try{
  let rawReference=0,packedReference=0,frameCount=0,voiceCount=0;
  const startBinary=binaryBytes,startCount=binaryCount,startPlain=plainBytes;
  let dataSeconds=1,peakSecondKbps=0,events={};
- if(!economy){
+ if(watchdogCheck){
+  assert(allHuman);assert.equal(REMOTE_INPUT_TTL_MS,500);
+  const peer=guests[0],actor=game.players[peer.slot],start=[actor.x,actor.z];
+  const moving={...control,right:0,forward:1,light:true};
+  peer.lobby.send({type:"input",input:moving});
+  await until(()=>inputs[peer.slot]?.forward===1);
+  for(let tick=0;tick<=20;tick++){remoteNow=tick*25;expireRemoteInputs(inputs,remoteAt,remoteNow);step(game,inputs,.025);}
+  const stopped=[actor.x,actor.z];assert(Math.hypot(stopped[0]-start[0],stopped[1]-start[1])>.1,"legal movement occurred");
+  for(let tick=21;tick<61;tick++){remoteNow=tick*25;expireRemoteInputs(inputs,remoteAt,remoteNow);step(game,inputs,.025);}
+  assert.deepEqual([actor.x,actor.z],stopped);assert.equal(actor.motion,0);assert.equal(inputs[peer.slot],undefined);
+  const before=actor.x+":"+actor.z;
+  // A new packet through the still-open data channel resumes movement.
+  remoteNow=1600;peer.lobby.send({type:"input",input:{...moving,use:false,attack:false}});
+  await until(()=>inputs[peer.slot]?.forward===1);
+  assert(!inputs[peer.slot].use&&!inputs[peer.slot].attack);
+  expireRemoteInputs(inputs,remoteAt,remoteNow);step(game,inputs,.025);
+  assert.notEqual(actor.x+":"+actor.z,before);
+  // If a pending action arrives just before a stalled host update, expiry
+  // must discard it before the next fresh control merges old pending edges.
+  remoteNow=1625;peer.lobby.send({type:"input",input:{...control,use:true,attack:true}});
+  await until(()=>inputs[peer.slot]?.use===true&&inputs[peer.slot]?.attack===true);
+  remoteNow=2126;peer.lobby.send({type:"input",input:moving});
+  await until(()=>inputs[peer.slot]?.forward===1);
+  assert(!inputs[peer.slot].use&&!inputs[peer.slot].attack);
+  assert.equal(host.connected().length,7);assert.deepEqual(failure,[]);
+  console.log("PASS actual Lobby remote input receipt watchdog",JSON.stringify({ttlMs:REMOTE_INPUT_TTL_MS,slot:peer.slot,start,stopped,resumed:[actor.x,actor.z],packetGapMs:1025,clearedStaleEdges:true,retainedConnection:true}));
+ }else if(fullRound){
+  assert(economy&&shaped);
+  shaper=new ShapedLink();
+  const neutral={yaw:0,pitch:0,forward:0,right:0,run:false,crouch:false,light:false};
+  const secondsAtStart=game.seconds,perSecond=[],moved=new Set(),floorTransitions={},lastFloor={};
+  const motion=new Map(),goalCost=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)+35*Math.abs(p.floor-q.floor);
+  let lastSend=-Infinity,lastVoice=-Infinity,priorBytes=binaryBytes+plainBytes,minInterval=Infinity,maxInterval=0,questPulses=0,attacks=0,framesSkipped=0,tick=0;
+  const available=()=>Object.entries(game.players).filter(([,p])=>!p.eliminated&&!p.downed&&!p.transit);
+  function commands(){
+   const result={},owners=Object.fromEntries(Object.entries(game.questWork?.sessions||{}).map(([slot,s])=>[s.id,slot])),taken=new Set();
+   const route=escapeTasks(game.hospital).sort((a,b)=>(game.hospital.routeProgress[b.route]||0)-(game.hospital.routeProgress[a.route]||0)||a.route-b.route)[0];
+   const actors=available().map(([slot,p])=>{
+    const tasks=currentTasks(game,p),list=tasks.length?tasks:route?[route]:[];
+    const key=q=>hospitalTaskId(game,q),own=q=>String(owners[key(q)])===slot;
+    return {slot,p,goals:list.filter(q=>owners[key(q)]==null||own(q)).sort((a,b)=>Number(own(b))-Number(own(a))||Number(b.kind==="panel"&&p.items.some(i=>i.type==="fuse"))-Number(a.kind==="panel"&&p.items.some(i=>i.type==="fuse"))||goalCost(p,a)-goalCost(p,b))};
+   }).sort((a,b)=>(a.goals[0]?goalCost(a.p,a.goals[0]):Infinity)-(b.goals[0]?goalCost(b.p,b.goals[0]):Infinity));
+   for(const {slot,p,goals} of actors){
+    const q=goals.find(q=>!taken.has(hospitalTaskId(game,q))||q.kind==="panel"&&p.items.some(i=>i.type==="fuse"));
+    if(q)taken.add(hospitalTaskId(game,q));
+    const input=hospitalObjectiveInput(game,Number(slot),p,q,.05);
+    result[slot]={...neutral,...input};
+    if(typeof input.use==="string"&&input.use.startsWith("quest:"))questPulses++;
+   }
+   for(const g of [game.ghost,game.partner])if(g?.slot!=null){
+    const seen=Object.values(game.players).filter(p=>!p.eliminated&&!p.downed&&ghostCanSee(g,p,game)).sort((a,b)=>goalCost(g,a)-goalCost(g,b))[0];
+    const route=motion.get(g.slot)||{x:g.x,z:g.z,floor:g.floor,until:0};
+    if(!seen&&(game.elapsedPlay>=route.until||goalCost(g,route)<1)){
+     const rooms=hospitalPlans[g.floor].rooms,q=rooms[Math.floor(Math.random()*rooms.length)].station;
+     Object.assign(route,q,{until:game.elapsedPlay+18});motion.set(g.slot,route);
+    }
+    const target=seen||route,n=hospitalWaypoint(g,target,game);
+    const yaw=Math.atan2((n||target).x-g.x,(n||target).z-g.z)-Math.PI;
+    const attack=!!seen&&goalCost(g,seen)<1.8&&!g.attack;
+    result[g.slot]={...neutral,yaw,forward:attack?0:1,attack,use:!seen&&tick%40===0};
+    if(attack)attacks++;
+   }
+   return result;
+  }
+  for(;!game.result&&tick<Math.ceil(secondsAtStart*40)+5;tick++){
+   const now=tick*25;shaper.advance(now);
+   if(tick%2===0){
+    const requests=commands();inputs[0]=requests[0]||{...neutral};
+    for(const c of guests)c.lobby.send({type:"input",input:requests[c.slot]||neutral});
+   }
+   const old=Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,[p.x,p.z]]));
+   step(game,inputs,.025);
+   for(const [id,p] of Object.entries(game.players)){
+    if(Math.hypot(p.x-old[id][0],p.z-old[id][1])>.001)moved.add(id);
+    if(lastFloor[id]!=null&&lastFloor[id]!==p.floor)floorTransitions[id]=(floorTransitions[id]||0)+1;
+    lastFloor[id]=p.floor;
+   }
+   if(now-lastVoice>=180){
+    for(const c of guests)host.send({type:"voice-activity",round:1,speakers:tick%80<40?[]:[{slot:(c.slot+1)%8,level:2}]},c.slot,now);
+    voiceCount+=guests.length;lastVoice=now;
+   }
+   if(now-lastSend>=host.frameInterval()){
+    if(Number.isFinite(lastSend)){minInterval=Math.min(minInterval,now-lastSend);maxInterval=Math.max(maxInterval,now-lastSend);}
+    lastSend=now;
+    if(!droppedFrames&&tick>=40)host.connected().find(p=>p.slot===1).channel.dropFrame=true;
+    if(!corruptedFrames&&tick>=160)host.connected().find(p=>p.slot===3).channel.corruptFrame=true;
+    if(!droppedAcks&&tick>=80&&tick<120)guests[1].lobby.connected()[0].channel.dropAck=true;
+    for(const c of guests){
+     const msg={type:"frame",game:stateFor(game,c.slot)},raw=JSON.stringify(msg);
+     if(host.send(msg,c.slot,now)){c.expected.push(digest(raw));rawReference+=Buffer.byteLength(raw);frameCount++;}
+     else framesSkipped++;
+    }
+   }
+   if(disconnectCheck){
+    const carrier=guests.find(c=>game.players[c.slot]&&!game.players[c.slot].eliminated&&game.players[c.slot].items.some(i=>i.type==="fuse"));
+    if(carrier){
+     const p=game.players[carrier.slot],items=p.items.map(i=>i.id);
+     assert(items.length>0&&game.installed<2);const beforeTotal=game.hospital.initialHumans;
+     carrier.lobby.connected()[0].channel.close();
+     await until(()=>!game.players[carrier.slot]&&host.connected().length===6);
+     for(const id of items)assert(game.drops.some(d=>d.item.id===id),"disconnect stranded carried item "+id);
+     assert.equal(game.hospital.initialHumans,beforeTotal);
+     assert.equal(carrier.lobby.connected().length,0);
+     assert.equal(carrier.lobby.inGame,true);assert.equal(carrier.lobby.socket.readyState,3);
+     console.log("DISCONNECT_PASSED",JSON.stringify({slot:carrier.slot,elapsed:game.elapsedPlay,dropped:items,initialHumans:beforeTotal,remaining:host.connected().length+1,guestError:failure.at(-1),resumeSupported:false}));
+     break;
+    }
+   }
+   if(tick%40===39){const size=binaryBytes+plainBytes-priorBytes;priorBytes=binaryBytes+plainBytes;perSecond.push(size*8/1000);}
+   if(tick%2400===0){console.log("ROUND_PROGRESS",Math.round(tick/40),game.seconds.toFixed(1),game.hospital.chapter,game.hospital.log.length,game.result,binaryBytes+plainBytes);await sleep(0);}
+  }
+  if(disconnectCheck){assert.equal(host.connected().length,6);console.log("PASS actual data channel closure, host item recovery, no in-round reconnect");}else {
+  assert.ok(game.result,"round must end naturally");
+  shaper.drain();
+  for(const c of guests)assert(c.received>=c.expected.length*.8,"recipient lost too many frames");
+  assert.equal(droppedFrames,1);assert.equal(corruptedFrames,1);assert.equal(droppedAcks,1);
+  assert.ok(questPulses>0);assert.ok(game.hospital.log.length>0);
+  assert.ok(game.ghost.attackSeq+game.partner.attackSeq>0);
+  dataSeconds=(tick)/40;
+  peakSecondKbps=Math.max(...perSecond);
+  const sorted=perSecond.slice().sort((a,b)=>a-b);
+  events={naturalResult:game.result,lossReason:game.lossReason,simulatedSeconds:dataSeconds,secondsAtStart,secondsRemaining:game.seconds,chapter:game.hospital.chapter,questLog:game.hospital.log.length,installed:game.installed,routeProgress:{...game.hospital.routeProgress},routeReadyAt:{...game.hospital.routeReadyAt},questPulses,movingSurvivors:moved.size,floorTransitions,doorStates:Object.keys(game.hospital.closed).length,lightStates:Object.keys(game.hospital.lights).length,attacksRequested:attacks,attackSeq:game.ghost.attackSeq+game.partner.attackSeq,catches:game.ghost.catches+game.partner.catches,minInterval,maxInterval,peakSecondKbps,p95SecondKbps:sorted[Math.floor(sorted.length*.95)],framesSkipped,droppedFrames,corruptedFrames,droppedAcks,link:shaper.stats(),recipientFrames:Object.fromEntries(guests.map(c=>[c.slot,c.received])),recipientExpected:Object.fromEntries(guests.map(c=>[c.slot,c.expected.length]))};
+ }
+ }else if(!economy){
   for(let frame=0;frame<20;frame++){
    step(game,inputs,.025);step(game,inputs,.025);
    for(const c of guests){
@@ -351,6 +503,7 @@ try{
     minInterval,maxInterval,peakSecondKbps,perSecondKbps:perSecond.map(x=>Math.round(x)),droppedFrames,corruptedFrames,droppedAcks,
     ...(shaper?{link:shaper.stats(),recipientFrames:Object.fromEntries(guests.map(c=>[c.slot,c.frames.length]))}:{})};
  }
+ if(!disconnectCheck&&!watchdogCheck){
  packedReference=binaryBytes-startBinary+(plainBytes-startPlain);
  assert.equal(binaryCount-startCount,frameCount);
  assert.ok(packedReference<rawReference*.45);
@@ -361,12 +514,15 @@ try{
   else assert.ok(c.frames.at(-1).game.players[c.slot]);
  }
  // Terminal transport fixture only, never counted as a speedrun win.
- game.result="lost";for(const c of guests)host.send({type:"result",game:stateFor(game,c.slot)},c.slot);
+ if(!fullRound)game.result="lost";for(const c of guests)host.send({type:"result",game:stateFor(game,c.slot)},c.slot);
  if(shaper){shaper.drain();await Promise.resolve();shaper.drain();}
- await until(()=>guests.every(c=>c.results.length===1));assert.deepEqual(failure,[]);
- console.log(JSON.stringify({status:"PASS",connections:8,survivors:allHuman?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,shaped,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
+ await until(()=>guests.every(c=>c.results.length===1));
+ for(const c of guests)assert.deepEqual(c.results[0],JSON.parse(JSON.stringify({type:"result",game:stateFor(game,c.slot)})),"terminal result projection exact");
+ assert.deepEqual(failure,[]);
+ console.log(JSON.stringify({status:"PASS",connections:8,survivors:allHuman?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,shaped,fullRound,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
    reductionPercent:Math.round(100*(1-packedReference/rawReference)),idealHostUplinkMbps:packedReference*8/dataSeconds/1e6,events,
    actualTransport:shaped?"real local Durable Object signaling; deterministic 900 Kbps ordered RTC surrogate with modeled framing, jitter and retransmissions; no real WAN/ICE/mobile":"real local Durable Object signaling; reliable ordered in-memory RTC surrogate; no physical mobile/cross-network/ICE"}));
+ }
 }finally{
  for(const lobby of lobbies)lobby.close();
  await mf.dispose();

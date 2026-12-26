@@ -1,0 +1,5 @@
+ROUND_PROGRESS 0 1593.0 0 0  175737
+ROUND_PROGRESS 60 1533.0 0 9  4326899
+ROUND_PROGRESS 120 1437.0 0 11  8497359
+DISCONNECT_PASSED {"slot":2,"elapsed":154.9250000000181,"dropped":[21,22,34],"initialHumans":8,"remaining":7,"guestError":"การเชื่อมต่อกับโฮสต์สิ้นสุดแล้ว","resumeSupported":false}
+PASS actual data channel closure, host item recovery, no in-round reconnect

@@ -13,13 +13,47 @@ export function hospitalWorkPhase(q){
   return {motion:q.motion,fraction:local,working:q.phase==="working"};
 }
 export const helicopterLanding={x:pad.x-3.2,z:pad.z,y:.0,floor:ROOF};
+export const helicopterSequence=Object.freeze({approachEnd:.24,climbEnd:.40,settled:.48,closed:.60,turned:.76});
+const mix=(a,b,t)=>a+(b-a)*t;
+const lerpAngle=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
+// Visual-only path: start at the actual winning actor, climb onto the
+// .3325m platform, step onto the .67m cabin floor and remain inside until
+// the sliding door has completely closed. No actor state is changed.
 export function hospitalBoardingPose(actor,progress){
   if(!actor||actor.floor!==ROOF||![actor.x,actor.z,progress].every(Number.isFinite))return null;
-  const p=clamp(progress),start={x:actor.x,z:actor.z},step={x:helicopterLanding.x+1.48,z:pad.z},inside={x:helicopterLanding.x+.37,z:pad.z};
-  const a=clamp(p/.55),b=clamp((p-.55)/.33);
-  return {x:start.x+(step.x-start.x)*a+(inside.x-step.x)*b,z:start.z+(step.z-start.z)*a,
-    y:.34*ease(clamp((p-.40)/.15))+.33*ease(b),yaw:p<.55?Math.atan2(step.x-start.x,step.z-start.z):-PI/2,
-    moving:p<.88?1:0,crouch:p>.54,visible:p<.96};
+  const p=clamp(progress),s=helicopterSequence,start={x:actor.x,z:actor.z};
+  const approach={x:helicopterLanding.x+1.77,z:pad.z},step={x:helicopterLanding.x+1.26,z:pad.z},inside={x:helicopterLanding.x+.12,z:pad.z};
+  const a=ease(p/s.approachEnd),b=ease((p-s.approachEnd)/(.32-s.approachEnd)),c=ease((p-.35)/(s.climbEnd-.35)),rise=ease((p-.32)/.035),d=ease((p-s.climbEnd)/(s.settled-s.climbEnd));
+  const initialYaw=Math.hypot(approach.x-start.x,approach.z-start.z)>.05?Math.atan2(approach.x-start.x,approach.z-start.z):-PI/2;
+  return {x:mix(start.x,approach.x,a)+(step.x-approach.x)*b+(inside.x-step.x)*c,z:mix(start.z,approach.z,a),
+    y:.3325*b+.3375*rise,yaw:lerpAngle(initialYaw,-PI/2,ease((p-.16)/.10)),
+    moving:p<s.climbEnd?1:0,crouch:p>.27,duck:ease((p-.27)/.07),settled:d,visible:p<s.closed};
+}
+// One authoritative clock drives approach and touchdown. Departure can
+// only be requested by the renderer's explicit post-victory shot.
+export function hospitalAircraftPose(h,boarding=null){
+  const at=h?.routeReadyAt?.[3];if(!Number.isFinite(at))return null;
+  const elapsed=clamp(12-(at-(h.liftClock||0)),0,12),a=elapsed/12;
+  const s=helicopterSequence,land=helicopterLanding;
+  const flight=1-ease(a/.68),descent=1-ease((a-.34)/.54);
+  const ready=a>=1,post=ready&&Number.isFinite(boarding)?clamp(boarding):null;
+  const lift=post==null?0:ease((post-s.closed)/(s.turned-s.closed));
+  const away=post==null?0:ease((post-s.turned)/(1-s.turned));
+  return {elapsed,arrival:a,landed:a>=.88,x:land.x+flight*23-away*23,y:land.y+descent*14+lift*4.8+away*11,
+    z:land.z-flight*31-away*38,yaw:-.64*flight-2.59*lift,door:post==null?ease((a-.88)/.12):1-ease((post-s.settled)/(s.closed-s.settled)),
+    boarding:post,departing:post!=null&&post>=s.closed};
+}
+// A finite host timestamp is the only trigger for a launched signal.
+// After the ordinary countdown, the glow/smoke expires instead of hanging
+// forever in a paused or late-boarding world state.
+export function hospitalFlarePose(h,boarding=null){
+  const at=h?.routeReadyAt?.[3];if(!Number.isFinite(at))return null;
+  const age=Math.max(0,12-(at-(h.liftClock||0)))+(Number.isFinite(boarding)?clamp(boarding)*6:0);
+  if(age>18)return null;
+  const x=pad.x+.25+age*.14,z=pad.z-.25-age*.09;
+  const y=1.55+5.1*ease(age/1.7)-Math.max(0,age-1.7)*.28;
+  const glow=1-ease((age-10)/4),smoke=1-ease((age-13)/5);
+  return {x,y:Math.max(.6,y),z,age,glow,smoke};
 }
 const height={fuse:1.35,wires:1.25,bell:1.22,cctv:1.12,documents:1.05,safe:1.18,generator:1.30,radio:1.22,valve:1.40,computer:1.10,move:1.02,mechanism:1.18,flare:1.25,pickup:.94};
 export function questPresentation(game,p){
@@ -84,7 +118,7 @@ export function sampleQuestMotion(q){
   let amount=enter*finish;const phase=p*2*PI,cycle=2*phase,pulse=(1-Math.cos(cycle))*.5;
   const contact=q.contact||{x:0,y:height[q.type],z:.5},near=q.near!==false;
   const z=near?Math.max(.26,contact.z-.065):.34,y=near?contact.y:1.13;
-  let L=arm(-.24,1.06,.22,.2),R=arm(.22,1.10,.29,.35),bend=.12,crouch=.04,prop=null,hand=1,two=false,turn=0,toolAim=null;
+  let L=arm(-.24,1.06,.22,.2),R=arm(.22,1.10,.29,.35),bend=.12,crouch=.04,prop=null,hand=1,two=false,turn=0,toolAim=null,flareAim=null,flareLit=null;
   switch(q.type){
     case "fuse":two=true;prop="fuse";L=arm(-.15,y-.08,z-.10,.24,.2);R=arm(.12,y-.035,z-.04-.055*(1-pulse),.85,-.18);bend=.15;break;
     case "wires":two=true;prop="wire";L=arm(-.12,y-.05,z-.065,.72,.30);R=arm(.06+.045*Math.sin(cycle),y+.025*Math.cos(cycle),z-.06,.83,-.40+.4*Math.sin(cycle));bend=.18;break;
@@ -126,13 +160,22 @@ export function sampleQuestMotion(q){
       if(stage.motion==="lever"||stage.motion==="lock"){
         R=arm(.18,.56,z-.025,.65,-.30);L=arm(-.18,y+.025,z-.025,.65,.02);crouch=.18;bend=.36;
       }else{L=arm(-.15,y+.07,z-.025,.62,.07);R=arm(.15,y+.07,z-.025,.62,-.07);}
+    }else if(q.type==="radio"){
+      // Tune with the spare hand; raise the handset toward the mouth
+      // during actual send/confirm stages rather than holding it at hip.
+      const sending=["switch","confirm"].includes(stage.motion),raise=sending?.13*press:0;
+      prop="radio";hand=-1;two=true;L=arm(-.12,1.40+raise,.27,.84,.45);
+      R=arm(sending?-.02:.045,1.34+.04*beat+raise,.30,sending?.12:.40,-.38);bend=.025;
     }else if(q.type==="flare"){
-      prop="flare";two=true;R=arm(.16,1.42+.12*press,.31,.85,-.13);L=arm(-.03,1.33,.32,.57,.25);bend=.02;
+      const ignite=stage.motion==="switch"&&w;
+      prop="flare";hand=1;two=true;R=arm(.16,1.41+.12*press,.31,.85,-.13);
+      L=arm(-.035,ignite?1.39:1.32,.32,.57,.25);bend=.02;
+      flareAim={x:.18,y:2.20,z:.38};flareLit=ignite&&a>=.68;
     }else if(["switch","lock","confirm"].includes(stage.motion)&&["fuse","wires","generator","mechanism","cctv","computer"].includes(q.type)){
       prop=null;R=arm(.04,y+.09,z-.015-.04*(1-press),.08,-.40);L=arm(-.24,y-.15,z-.14,.19,.1);bend=.065;crouch=.01;
     }
   }
-  return {amount,L,R,bend,crouch,prop,hand,two,turn,ready,p,contact:near,...(toolAim?{toolAim}:{})};
+  return {amount,L,R,bend,crouch,prop,hand,two,turn,ready,p,contact:near,...(toolAim?{toolAim}:{}),...(q.hospital&&q.type==="flare"?{flareAim:flareAim||{x:.18,y:2.0,z:.38},flareLit:!!flareLit}:{})};
 }
 // Crossing discrete, host-observed progress bands creates one cue, never a
 // per-frame loop or an invented success. Stage changes count as a new step.

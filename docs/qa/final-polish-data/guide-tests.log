@@ -1,0 +1,13 @@
+✔ hospital preview does not enable dorm minigames or minimum win gate (90.390022ms)
+✔ ordinary dorm timing and five-second hunter start remain unchanged (5.081043ms)
+✔ hospital journal reflects all gated exits, actual prerequisites, countdown and ready state (10.818001ms)
+✔ hospital guide describes gated alternatives, 4 preparations, minimum play and each countdown while retaining dorm duration (1.103838ms)
+✔ quest-mode journal has four preparations and distinguishes route countdown from minimum-play lock (3.323811ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 477.707733

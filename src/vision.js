@@ -186,5 +186,13 @@ export function createVision(scene, camera, u) {
     else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;
   }
-  return { update, actor, appearance, ghostColor };
+  // Actor-view shaders cloned from model-owned materials must be disposed
+  // when that model is replaced. Shared world material clones stay cached.
+  function releaseOwnedMaterials(obj){
+    for(const source of obj.userData.ownedMaterials||[]){
+      const copy=actorMaterials.get(source);
+      if(copy){copy.dispose();actorMaterials.delete(source);}
+    }
+  }
+  return { update, actor, appearance, ghostColor, releaseOwnedMaterials };
 }

@@ -9,7 +9,7 @@ import { FUSE_TOTAL, cctvDoor, cctvUnlocked } from "./power.js";
 import { notes, stages } from "./narration.js";
 export { notes, stages, chapters } from "./narration.js";
 import { CONTROL_ROOM, atTerminal, watching } from "./cameras.js";
-import { addItem, carrying, full, itemTypes, nearbyDrop, pickUpDrop } from "./inventory.js";
+import { addItem, carrying, full, itemTypes, nearbyDrop, pickUpDrop, itemLimitAllows } from "./inventory.js";
 import { recordSearched } from "./team-play.js";
 import { containerAt, opened, storageFor, useStorage } from "./storage.js";
 import { bells, desk, distance, exit, panel, radio, roomsOn, sight } from "./floor.js";
@@ -156,7 +156,9 @@ export function actionAt(game, player) {
   const drop = nearbyDrop(game, player);
   // Near a desk, aim down to deliberately choose the floor over the drawer.
   if (drop && (!action || action.kind === "locked" || (player.pitch < -0.78 && !full(player))))
-    action = { kind: "pickup", id: drop.item.id, text: "เก็บ" + itemTypes[drop.item.type].name + "จากพื้น" };
+    action = !itemLimitAllows(game,player,drop.item.type)
+      ? { kind: "locked", text: "ถือฟิวส์ทีละตัว · นำไปติดตั้งก่อน" }
+      : { kind: "pickup", id: drop.item.id, text: "เก็บ" + itemTypes[drop.item.type].name + "จากพื้น" };
   if (action && ["pickup", "collect", "ward", "fuse", "key"].includes(action.kind) && full(player))
     return { kind: "locked", text: "ของเต็ม 4 ช่อง · เลือกของแล้วกดทิ้ง" };
   return action;

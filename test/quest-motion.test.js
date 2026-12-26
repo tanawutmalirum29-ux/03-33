@@ -71,11 +71,11 @@ test("landing boarding pose is restricted to a real roof actor and reaches the c
  const {hospitalBoardingPose,helicopterLanding}=await import("../src/quest-motion.js");
  const {pad,ROOF}=await import("../src/hospital-plan.js");
  const actor={x:pad.x,z:pad.z,floor:ROOF,job:"runner"},original={...actor};
- const start=hospitalBoardingPose(actor,0),step=hospitalBoardingPose(actor,.55),finish=hospitalBoardingPose(actor,.88);
+ const start=hospitalBoardingPose(actor,0),step=hospitalBoardingPose(actor,.32),finish=hospitalBoardingPose(actor,.48);
  assert.equal(start.x,actor.x);assert.equal(start.y,0);
- assert.ok(Math.abs(step.x-(helicopterLanding.x+1.48))<1e-8);assert.ok(step.y>.30&&step.y<.36);
- assert.ok(Math.abs(finish.x-(helicopterLanding.x+.37))<1e-8);assert.ok(finish.y>.65&&finish.y<.69);
- assert.equal(hospitalBoardingPose(actor,1).visible,false);
+ assert.ok(Math.abs(step.x-(helicopterLanding.x+1.26))<1e-8);assert.ok(step.y>.30&&step.y<.36);
+ assert.ok(Math.abs(finish.x-(helicopterLanding.x+.12))<1e-8);assert.ok(finish.y>.65&&finish.y<.69);
+ assert.equal(hospitalBoardingPose(actor,.59).visible,true);assert.equal(hospitalBoardingPose(actor,.60).visible,false);assert.equal(hospitalBoardingPose(actor,1).visible,false);
  assert.equal(hospitalBoardingPose({...actor,floor:F1},.5),null);
  assert.deepEqual(actor,original);
 });
@@ -101,4 +101,50 @@ test("hospital screwdriver shaft aims at trim screw, uses wrist pivot and return
  assert.ok(direction.dot(desired)>.999);
  poseHuman(obj,{questPose:{...task,hospital:false}},.016,1.1);
  assert.ok(prop.quaternion.angleTo(new T.Quaternion())<1e-7);
+});
+
+test("rescue aircraft uses only the committed flare clock, lands before opening, closes before departure",async()=>{
+ const {hospitalAircraftPose,helicopterLanding,hospitalFlarePose}=await import("../src/quest-motion.js");
+ assert.equal(hospitalAircraftPose({routeReadyAt:{},liftClock:40}),null);
+ assert.equal(hospitalFlarePose({routeReadyAt:{},liftClock:40}),null);
+ const h={routeReadyAt:{3:52},liftClock:40};
+ const start=hospitalAircraftPose(h);assert.equal(start.arrival,0);assert.ok(start.y>10);assert.equal(start.door,0);
+ const mid=hospitalAircraftPose({...h,liftClock:47},.9);assert.ok(mid.y>0);assert.equal(mid.boarding,null);
+ const touchdown=hospitalAircraftPose({...h,liftClock:50.56});assert.ok(touchdown.y<.0001);assert.ok(touchdown.door<.0001);
+ const ready=hospitalAircraftPose({...h,liftClock:52});assert.deepEqual([ready.x,ready.y,ready.z],[helicopterLanding.x,0,helicopterLanding.z]);assert.equal(ready.door,1);
+ const closing=hospitalAircraftPose({...h,liftClock:52},.54);assert.equal(closing.y,0);assert.ok(closing.door>0&&closing.door<1);
+ const lift=hospitalAircraftPose({...h,liftClock:52},.70);assert.ok(lift.y>0);assert.equal(lift.door,0);
+ const departing=hospitalAircraftPose({...h,liftClock:52},1);assert.ok(departing.z<helicopterLanding.z-30&&departing.y>12);assert.equal(departing.door,0);
+ assert.equal(hospitalFlarePose(h).age,0);assert.ok(hospitalFlarePose({...h,liftClock:45}).y>4);
+ assert.equal(hospitalFlarePose({...h,liftClock:59}),null);assert.equal(h.liftClock,40);
+});
+test("hospital flare is held upright and glows only on the active final ignition checkpoint, legacy unchanged",()=>{
+ const task={type:"flare",hospital:true,motion:"direction",stage:2,steps:5,progress:.52,phase:"working",contact:{x:0,y:1.25,z:.56},near:true};
+ const prepare=sampleQuestMotion(task);assert.ok(prepare.flareAim.y>1.8);assert.equal(prepare.flareLit,false);
+ assert.equal(sampleQuestMotion({...task,motion:"switch",stage:4,progress:.96}).flareLit,true);
+ assert.equal(sampleQuestMotion({...task,motion:"switch",stage:4,progress:.96,phase:"ready"}).flareLit,false);
+ assert.equal(sampleQuestMotion({...task,hospital:false}).flareLit,undefined);
+ const obj=makeHuman(mats,"runner"),rig=obj.userData.rig;
+ poseHuman(obj,{questPose:task},1/60,1);const flare=rig.questProps.get("flare");
+ assert.ok(flare?.visible&&flare.children.filter(x=>x.material===mats.neon).every(x=>!x.visible));
+ poseHuman(obj,{questPose:{...task,motion:"switch",stage:4,progress:.96}},1/60,1.2);
+ assert.ok(flare.children.filter(x=>x.material===mats.neon).every(x=>x.visible));
+ poseHuman(obj,{questPose:{...task,hospital:false}},1/60,1.4);
+ assert.ok(flare.quaternion.angleTo(new T.Quaternion())<1e-7);
+});
+test("all four boarding careers plant feet at the step/cabin floor and clear the cabin roof",async()=>{
+ const {hospitalBoardingPose,helicopterLanding}=await import("../src/quest-motion.js");
+ const {pad,ROOF}=await import("../src/hospital-plan.js");
+ for(const job of ["runner","medic","blind","guard"]){
+  const obj=makeHuman(mats,job),actor={x:pad.x,z:pad.z,floor:ROOF};
+  for(const progress of [.32,.38,.48,.59]){
+   const q=hospitalBoardingPose(actor,progress);
+   obj.position.set(q.x-helicopterLanding.x,q.y,q.z-helicopterLanding.z);obj.rotation.y=q.yaw;
+   poseHuman(obj,{moving:q.moving,crouch:q.crouch,boardingDuck:q.duck,boardingSeat:q.settled},.016,progress*6);
+   obj.updateMatrixWorld(true);const bounds=new T.Box3();
+   obj.traverseVisible(node=>{if(node.isMesh)bounds.union(new T.Box3().setFromObject(node,true));});
+   assert.ok(bounds.min.y>=q.y-.025&&bounds.min.y<=q.y+.035,job+" feet at "+progress+": "+bounds.min.y+" vs "+q.y);
+   if(progress>=.38)assert.ok(bounds.max.y<2.105,job+" cabin clearance "+bounds.max.y);
+  }
+ }
 });

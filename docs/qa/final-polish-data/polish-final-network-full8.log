@@ -1,0 +1,19 @@
+ROUND_PROGRESS 0 1593.0 0 0  181143
+ROUND_PROGRESS 60 1533.0 0 9  4330407
+ROUND_PROGRESS 120 1455.0 0 11  8487946
+ROUND_PROGRESS 180 1395.0 1 18  12702793
+ROUND_PROGRESS 240 1299.0 2 25  16917243
+ROUND_PROGRESS 300 1221.0 3 31  21106686
+ROUND_PROGRESS 360 1143.0 3 38  25317677
+ROUND_PROGRESS 420 1047.0 4 45  29508345
+ROUND_PROGRESS 480 987.0 5 50  33693316
+ROUND_PROGRESS 540 927.0 5 54  37815476
+ROUND_PROGRESS 600 831.0 8 56  41922821
+ROUND_PROGRESS 660 771.0 8 61  46082705
+ROUND_PROGRESS 720 693.0 9 63  50157295
+ROUND_PROGRESS 780 615.0 10 64  54273487
+ROUND_PROGRESS 840 537.0 10 64  58346470
+ROUND_PROGRESS 900 477.0 10 64  62391453
+ROUND_PROGRESS 960 417.0 10 64  66463586
+PAYLOAD_KBPS 552.5247906807426 LINK {"capKbps":900,"oneWayNominalMs":55,"jitterMs":25,"estimatedWireBytes":76433347,"hostPayloadBytes":66402121,"retransmissions":2719,"hostRetransmissions":1084,"deliveredHostPayloadBytes":66402121,"p50DeliveryMs":91.96,"p95DeliveryMs":161.44,"maxBufferedBytes":8105,"maxSerializationWaitMs":247.04}
+{"status":"PASS","connections":8,"survivors":8,"realHunters":0,"aiHunters":2,"economy":true,"stress":false,"shaped":true,"fullRound":true,"frames":55265,"voiceCount":33656,"dataSeconds":961.45,"rawReference":997089401,"packedReference":66403120,"reductionPercent":93,"idealHostUplinkMbps":0.5525247906807426,"events":{"naturalResult":"won","simulatedSeconds":961.45,"secondsAtStart":1593,"secondsRemaining":415.57499999886,"chapter":10,"questLog":64,"installed":2,"routeProgress":{"0":4},"routeReadyAt":{"0":961.2999999994132},"questPulses":14392,"movingSurvivors":8,"floorTransitions":{"0":6,"1":8,"2":3,"3":2,"4":2,"5":5,"6":7,"7":7},"doorStates":1,"lightStates":0,"attacksRequested":0,"attackSeq":36,"catches":12,"minInterval":100,"maxInterval":175,"peakSecondKbps":755.848,"p95SecondKbps":661.616,"framesSkipped":0,"droppedFrames":1,"corruptedFrames":1,"droppedAcks":1,"link":{"capKbps":900,"oneWayNominalMs":55,"jitterMs":25,"estimatedWireBytes":76433347,"hostPayloadBytes":66402121,"retransmissions":2719,"hostRetransmissions":1084,"deliveredHostPayloadBytes":66402121,"p50DeliveryMs":91.96,"p95DeliveryMs":161.44,"maxBufferedBytes":8105,"maxSerializationWaitMs":247.04},"recipientFrames":{"1":7894,"2":7895,"3":7894,"4":7895,"5":7895,"6":7895,"7":7895},"recipientExpected":{"1":7895,"2":7895,"3":7895,"4":7895,"5":7895,"6":7895,"7":7895}},"actualTransport":"real local Durable Object signaling; deterministic 900 Kbps ordered RTC surrogate with modeled framing, jitter and retransmissions; no real WAN/ICE/mobile"}

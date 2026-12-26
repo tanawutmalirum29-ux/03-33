@@ -1,3 +1,4 @@
+import { expireRemoteInput, expireRemoteInputs, noteRemoteInput } from "./remote-input.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { decoyUsesLeft } from "./map-interactions.js";
@@ -52,8 +53,8 @@ import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
-import { hospitalAudio } from "./hospital-sound.js";
-import { hospitalSound, ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking } from "./audio.js";
+import { hospitalAudio, hospitalBoardingAudio } from "./hospital-sound.js";
+import { hospitalSound, stopHospitalSounds, silenceEffects, ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking } from "./audio.js";
 import { weatherAt } from "./weather.js";
 import { questView } from "./quest-work.js";
 import { createQuestUI,createQuestTracker } from "./quest-ui.js";
@@ -77,6 +78,7 @@ let game = null,
   me = 0,
   paused = false,
   finished = false;
+const remoteInputAt=new Map();
 let inputs = {},
   latest = null,
   lastSend = 0,
@@ -131,7 +133,7 @@ const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (waitingToHunt(game.ghost) || game.ghost.stun || game.ghost.delay || game.ghost.frozen);
 const movementInterrupted=()=>hunting()&&(waitingToHunt(game.ghost)||game.ghost.stun||game.ghost.frozen||(game.ghost.delay&&!hitRecovery(game.ghost)));
 function teamReply(result){
-  const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
+  const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม","fuse-limit":"ถือฟิวส์ทีละตัว · นำไปติดตั้งก่อน",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
   else notice(result.ping?"ส่งสัญญาณแล้ว":result.accepted?"ส่งไอเทมสำเร็จ":"ส่งรายการแล้ว",1100);
 }
@@ -452,6 +454,8 @@ function startSolo() {
 
 
 function resetRound() {
+  remoteInputAt.clear();
+  if(game?.hospital)silenceEffects();
   questUI.close();questTracker.reset();lastTrackerAt=-Infinity;lastTrackerEnabled=false;
   archiveCue=-1;nearWarningActive=false;stopFilm();
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
@@ -707,7 +711,7 @@ function syncLobbyEconomy(){
   const economy=available&&lobby.economy;
   button.textContent=economy?"เน็ตประหยัด":"เน็ตปกติ";
   button.setAttribute("aria-pressed",String(!!economy));
-  button.setAttribute("aria-label",economy?"โหมดประหยัดเครือข่าย 8–10 ครั้งต่อวินาที":"โหมดเครือข่ายปกติ 20 ครั้งต่อวินาที");
+  button.setAttribute("aria-label",economy?"โหมดประหยัดเครือข่ายประมาณ 6–10 ครั้งต่อวินาที":"โหมดเครือข่ายปกติ 20 ครั้งต่อวินาที");
   button.title="ลดข้อมูลสถานะที่โฮสต์ส่งให้เพื่อน โดยไม่ลดความถี่คำสั่งควบคุมหรือฟิสิกส์";
 }
 $("lobbyEconomy").onclick=()=>{
@@ -768,7 +772,7 @@ function openLobby(host, code, saved=null) {
       if (!game) return broadcastRoom();
       const wasGhost = hunters(game).some(g=>g.slot===slot);
       removePlayer(game, slot);
-      delete inputs[slot];
+      delete inputs[slot];remoteInputAt.delete(String(slot));
       notice(wasGhost ? "ผู้เล่นผีออกแล้ว บอทรับช่วงต่อ" : "เพื่อนออกจากเกมแล้ว");
       // Leaving does not hold a cinematic hostage or leave a stale vote
       // in the numerator.
@@ -805,6 +809,7 @@ function openLobby(host, code, saved=null) {
           return;
         }
         if (game && !playing() && !game.result && msg.type === "input" && msg.input && (hunters(game).some(g=>g.slot===slot) || (game.players[slot] && !game.players[slot].bot && !game.players[slot].eliminated))) {
+          if(game.hospital){const at=performance.now();expireRemoteInput(inputs,remoteInputAt,slot,at);noteRemoteInput(remoteInputAt,slot,at);}
           msg.input.use ||= inputs[slot]?.use;
           msg.input.decoy=msg.input.decoy===true||inputs[slot]?.decoy===true;
           msg.input.ward ||= inputs[slot]?.ward;
@@ -871,6 +876,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  if(game?.hospital||world?.hospital)silenceEffects();
   teamUI.close();stopFilm();game = world;setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
@@ -890,7 +896,7 @@ function begin(world, slot, round = ++roundSerial) {
   noticeUntil = 0;
   $("notice").textContent = "";
   latest = null;
-  inputs = {};
+  inputs = {};remoteInputAt.clear();
   clearControls();
   const ghost = hunting();
   lastAudioState = audioSnapshot(game,actor(),{ghost});
@@ -964,7 +970,7 @@ function requestFilmSkip() {
 function enterFilm(phase="") {
   paused = false;
   clearControls();
-  inputs = {};
+  inputs = {};remoteInputAt.clear();
   closePanel();
   lastFrame = performance.now();
   canvas.classList.remove("waking");
@@ -1012,6 +1018,7 @@ function beginPostscript(){
 }
 $("postscript").onclick=()=>{if(hosting())beginPostscript();};
 function end() {
+  if(game?.hospital)silenceEffects();
   questUI.close();questTracker.reset();
   teamUI.close();
   if (game.result === "abandoned") stopFilm();
@@ -1110,6 +1117,7 @@ $("watchPrev").onclick=()=>switchSpectator(-1);
 $("watchNext").onclick=()=>switchSpectator(1);
 function pause() {
   if (!active()) return;
+  if(game?.hospital)stopHospitalSounds();
   questUI.close();
   paused = true;
   readLines(0, true);
@@ -1535,8 +1543,8 @@ function checkEvents() {
     if(routeNotice)notice(routeNotice,3800);
   }
   const transit=self.transit?.kind;
-  if(transit&&!events.transit){clearControls();sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
-  if(events.transit&&!transit){view.pitch=0;view.yaw=events.arrivalYaw;sound("doorOpen");}
+  if(transit&&!events.transit){clearControls();if(game.hospital&&transit==="lift"){stopHospitalSounds();hospitalSound("liftStart",{gain:.48,at:[0,0,-1.5]});}else sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
+  if(events.transit&&!transit){view.pitch=0;view.yaw=events.arrivalYaw;if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else sound("doorOpen");}
   events = { routeStatus,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,otherStep:events.otherStep,otherAttack:partner?.attackSeq,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
@@ -1817,7 +1825,8 @@ function update(now, dt) {
   if (finished || (paused && !lobby)) return;
   if(game.result&&localImpactFrame(now))return;
   if(view.boardingAt!=null){
-    view.hospitalBoarding=clamp((now-view.boardingAt)/2800,0,1);
+    view.hospitalBoarding=clamp((now-view.boardingAt)/6000,0,1);
+    hospitalBoardingAudio(view.hospitalBoarding,view.hospitalSounds,hospitalSound);
     if(view.hospitalBoarding>=1){view.boardingAt=null;view.hospitalBoarding=null;return end();}
     return;
   }
@@ -1845,6 +1854,7 @@ function update(now, dt) {
   if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
   if (hosting()) {
+    if(game.hospital&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
     use = ward = skill = drop = channel = attack = perk = decoy = false;
@@ -1884,7 +1894,7 @@ function update(now, dt) {
     if(localImpactFrame(now))return;
     teamUI.close();syncSpectator();
     if(game.hospital&&game.result==="won"&&game.hospital.escapedRoute===3&&game.players[game.hospital.escapedBy]){
-      clearControls();questUI.close();$("hud").hidden=true;view.boardingAt=now;view.hospitalBoarding=0;sound("doorOpen");return;
+      clearControls();questUI.close();silenceEffects();$("hud").hidden=true;view.boardingAt=now;view.hospitalBoarding=0;hospitalBoardingAudio(0,view.hospitalSounds,hospitalSound);return;
     }
     if(game.practice||game.hospital)return end();
     enterFilm();
@@ -1896,7 +1906,7 @@ function update(now, dt) {
   if(spectating()){ambience(now,false,false,0);return;}
   const g = game.ghost;
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting()?Math.max(...hunters(game).map(q=>q.active&&!q.delay&&!q.stun&&!isCloaked(q)?clamp(1-distance(game.players[me],q)/7,0,1):0)):0;
-  if(game.hospital&&!paused)hospitalAudio(game,actor(),view.yaw,now,view.hospitalSounds,hospitalSound);
+  if(game.hospital)hospitalAudio(game,actor(),view.yaw,now,view.hospitalSounds,hospitalSound,{enabled:!paused});
   const moving = (actor().motion || 0) > 0.1;
   ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power && !actor().running), actor().running, danger);
 }

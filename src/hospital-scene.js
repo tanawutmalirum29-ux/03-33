@@ -1,4 +1,4 @@
-import {hospitalWorkPhase,helicopterLanding} from "./quest-motion.js";
+import {hospitalWorkPhase,helicopterLanding,hospitalAircraftPose,hospitalFlarePose} from "./quest-motion.js";
 import * as T from "three";
 import { mergeGeometries,mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,cores,grounds,pad,devicePose,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
@@ -879,7 +879,7 @@ export function hospitalLevel(floor,build,sign,glow){
     lever.rotation.y=east?PI/2:0;
   }
   const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map(),routeGates=[];
-  let aircraft=null;
+  let aircraft=null,landingLamps=null,signalFlare=null;
   function escapeGate(i,x,z,w,angle){
     // Same authored gate footprint, but no static wall across the visual
     // opening after the host's real exit countdown completes.
@@ -1136,10 +1136,31 @@ export function hospitalLevel(floor,build,sign,glow){
     part(arc(13.7,.16,72),pad.x,.026,pad.z,"plain",0xf2bd62,0,0,PI/2);
     for(const s of sides)box(pad.x+3.67*s,.02,pad.z,1.68,.03,11,"plain",ivory);
     box(pad.x,.021,pad.z,7,.03,1.66,"plain",ivory);
+    // The authored lamp fixtures exist before power, but only the actual
+    // completed wiring preparation energizes their lenses and halos.
+    const live=new T.Group(),lb=build(live),halos=[];
     for(let i=0;i<20;i++){
       const x=pad.x+14*Math.sin(i*PI/10),z=pad.z+14*Math.cos(i*PI/10);
-      box(x,.13,z,.24,.24,.24,"neon",0xff532e);glow(group,x,.23,z,1.8,1.8,0xff4523,.72);
+      box(x,.075,z,.24,.15,.24,"plain",0x596661);
+      box(x,.162,z,.19,.043,.19,"plain",0x4a5751);
+      const color=i%5===0?0xf2bb70:0x9de6c6;
+      lb.box(x,.194,z,.17,.022,.17,"neon",color);
+      halos.push(glow(group,x,.23,z,1.16,1.16,color,.62));
     }
+    lb.finish();group.add(live);live.visible=false;for(const halo of halos)halo.visible=false;
+    landingLamps={live,halos};
+    // Reusable, bounded signal light and smoke; no per-frame geometry
+    // creation or fake host trigger. The renderer only draws when the
+    // committed route timestamp exists and the signal has not expired.
+    const signal=new T.Group(),sb=build(signal);
+    sb.ball(0,0,0,.082,.082,.082,"neon",0xffb677);
+    sb.finish();group.add(signal);
+    const flareHalo=glow(signal,0,0,0,2.5,2.5,0xff3f14,.92);
+    const smokeGeometry=new T.BufferGeometry(),smokePositions=new Float32Array(28*3);
+    smokeGeometry.setAttribute("position",new T.BufferAttribute(smokePositions,3));
+    const plume=new T.Points(smokeGeometry,new T.PointsMaterial({map:flareHalo.material.map,color:0xb9b0a2,size:.43,opacity:.23,transparent:true,depthWrite:false}));
+    plume.frustumCulled=false;group.add(plume);signal.visible=plume.visible=false;
+    signalFlare={signal,flareHalo,plume,smokeGeometry,smokePositions};
     for(const s of sides){
       box(36*s,5.9,-12,.18,11.8,.18,"plain",steel);
       for(const k of sides){
@@ -1201,6 +1222,16 @@ export function hospitalLevel(floor,build,sign,glow){
     m.box(-.74,1.85,1.82,.085,.047,.53,"plain",trim,0,0,.2);
     m.box(.74,1.85,1.82,.085,.047,.53,"plain",trim,0,0,-.2);
     m.box(0,1.04,2.05,.27,.11,.13,"neon",0xffd995);
+    m.box(-1.10,1.61,.42,.045,.42,.78,"plain",0x344b54);
+    m.box(-1.10,1.58,-.57,.045,.40,.58,"plain",0x344b54);
+    // Rescue livery stripe, nose search lamp and tail navigation lamps.
+    m.box(-1.153,.95,0,.048,.14,2.19,"plain",0xdfad70);
+    m.box(1.09,.94,-1.09,.045,.11,.23,"plain",0xdfad70);
+    m.box(0,.80,2.18,.30,.17,.13,"plain",dark);
+    m.box(0,.80,2.254,.21,.102,.021,"neon",0xffecbb);
+    m.box(-1.04,1.11,-1.87,.07,.08,.075,"neon",0xff7758);
+    m.box(1.04,1.11,-1.87,.07,.08,.075,"neon",0x90d6a5);
+    m.box(0,2.33,-4.91,.085,.075,.075,"neon",0xe7a858);
     m.finish();
     const door=new T.Group(),dm=build(door);dm.box(0,0,0,.097,1.40,1.76,"plain",hull);
     dm.box(.057,.16,0,.027,.54,1.19,"plain",0x283f47);
@@ -1210,6 +1241,10 @@ export function hospitalLevel(floor,build,sign,glow){
     r.part(new T.CylinderGeometry(.24,.24,.14,12),0,0,0,"plain",steel);
     for(let k=0;k<4;k++){const a=k*PI/2;r.box(0+Math.sin(a)*2.22,0,Math.cos(a)*2.22,.30,.045,4.15,"plain",0x454c49,a);r.box(Math.sin(a)*4.12,.006,Math.cos(a)*4.12,.31,.047,.21,"plain",trim,a);}
     r.finish();body.add(rotor);
+    // Rotor sweep is a subtle single transparent annulus, so under sparse
+    // mobile frames the moving blades still read as a spinning rotor.
+    const rotorBlur=new T.Mesh(new T.RingGeometry(2.1,4.15,32),new T.MeshBasicMaterial({color:0x8eaaab,transparent:true,opacity:.065,depthWrite:false,side:T.DoubleSide}));
+    rotorBlur.rotation.x=-PI/2;rotorBlur.position.set(0,2.813,.08);body.add(rotorBlur);
     const tail=new T.Group(),tailBlade=build(tail);tail.position.set(.16,1.78,-4.9);
     for(const a of [0,PI/2])tailBlade.box(0,0,0,.06,1.35,.14,"plain",0x66706d,0,0,a);
     tailBlade.finish();body.add(tail);group.add(body);body.visible=false;aircraft={body,rotor,tail,door};
@@ -1317,15 +1352,40 @@ export function hospitalLevel(floor,build,sign,glow){
       const a=Math.max(0,Math.min(1,(escapePhase(i)-.18)/.82)),lift=a*a*(3-2*a);
       obj.position.y=fullHeight*lift;obj.visible=lift<.999;
     }
+    const post=game.result==="won"&&state.escapedRoute===3?viewer?.hospitalBoarding:null;
+    if(landingLamps){
+      const lit=(state.routeProgress?.[3]||0)>=2;
+      landingLamps.live.visible=lit;
+      for(const halo of landingLamps.halos){
+        halo.visible=lit;halo.material.opacity=.54+.065*Math.sin(t*1.55);
+      }
+    }
+    if(signalFlare){
+      const pose=hospitalFlarePose(state,post),{signal,flareHalo,plume,smokeGeometry,smokePositions}=signalFlare;
+      signal.visible=!!pose&&pose.glow>.01;plume.visible=!!pose&&pose.smoke>.01;
+      if(pose){
+        signal.position.set(pose.x,pose.y,pose.z);
+        flareHalo.material.opacity=pose.glow*(.77+.07*Math.sin(t*6));
+        plume.material.opacity=.25*pose.smoke;
+        for(let i=0;i<28;i++){
+          const age=Math.max(0,pose.age-i*.19),spread=.14+.019*i;
+          // Trail grows only behind the already launched signal; capped
+          // at 28 reusable points, with slow deterministic wind drift.
+          const y=1.55+5.1*(Math.min(1,age/1.7)**2)*(3-2*Math.min(1,age/1.7))-.28*Math.max(0,age-1.7);
+          smokePositions[i*3]=pad.x+.25+age*.14+Math.sin(i*2.17+t*.4)*spread;
+          smokePositions[i*3+1]=Math.max(.6,y)+.018*i;
+          smokePositions[i*3+2]=pad.z-.25-age*.09+Math.cos(i*1.67+t*.36)*spread;
+        }
+        smokeGeometry.setDrawRange(0,Math.min(28,1+Math.floor(pose.age/.19)));
+        smokeGeometry.attributes.position.needsUpdate=true;
+      }
+    }
     if(aircraft){
-      const a=escapePhase(3);aircraft.body.visible=state.routeReadyAt?.[3]!=null;
-      if(aircraft.body.visible){
-        const k=a*a*(3-2*a),away=1-k;
-        // Two-leg approach: descend above the pad, settle on actual skids
-        // as countdown completes. Open the sliding cabin door only landed.
-        aircraft.body.position.set(helicopterLanding.x+away*34,helicopterLanding.y+away*15,pad.z-away*41);
-        aircraft.body.rotation.y=.72*away;
-        aircraft.door.position.z=-1.58*Math.max(0,Math.min(1,(a-.83)/.17));
+      const pose=hospitalAircraftPose(state,post);aircraft.body.visible=!!pose;
+      if(pose){
+        aircraft.body.position.set(pose.x,pose.y,pose.z);
+        aircraft.body.rotation.y=pose.yaw;
+        aircraft.door.position.z=-1.58*pose.door;
         aircraft.rotor.rotation.y=t*24;aircraft.tail.rotation.x=t*28;
       }
     }

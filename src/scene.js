@@ -17,7 +17,7 @@ import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman, firstPersonQuestArms } from "./human-models.js";
-import { questPresentation, sampleQuestMotion, hospitalBoardingPose, helicopterLanding } from "./quest-motion.js";
+import { questPresentation, sampleQuestMotion, hospitalBoardingPose, helicopterLanding, hospitalAircraftPose, hospitalFlarePose } from "./quest-motion.js";
 import { dollAtlas } from "./doll-atlas.js";
 import { createVeilFX } from "./blackout-veil.js";
 import { blackoutMaterials } from "./blackout-weave.js";
@@ -91,6 +91,7 @@ export function createScene(canvas) {
   // so no additional light objects or shadow-map render passes are needed.
   u.hospitalRoomRects={value:Array.from({length:4},()=>new T.Vector4())};
   u.hospitalRoomLayers={value:new T.Vector4()};
+  u.hospitalSignal={value:new T.Vector4()};
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
@@ -205,6 +206,11 @@ export function createScene(canvas) {
     u.hospital.value=game?.hospital?current-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.hospital){
+      if(current===ROOF){
+        const h=game.hospital,post=game.result==="won"&&h.escapedRoute===3?self.hospitalBoarding:null;
+        const signal=hospitalFlarePose(h,post),wired=(h.routeProgress?.[3]||0)>=2?2:0;
+        u.hospitalSignal.value.set(signal?.x??0,signal?elevation(ROOF)+signal.y:0,signal?.z??0,wired+(signal?.glow??0));
+      }
       const nearLights=(hospitalPlans[current]?.rooms||[]).filter(r=>game.hospital.lights[r.code])
         .sort((a,b)=>Math.hypot(a.x-self.x,a.z-self.z)-Math.hypot(b.x-self.x,b.z-self.z)).slice(0,4);
       for(let i=0;i<4;i++){
@@ -309,6 +315,7 @@ export function createScene(canvas) {
     const geometries=new Set();
     obj.traverse(part=>{if(part.geometry)geometries.add(part.geometry);});
     for(const geo of geometries)geo.dispose();
+    vision.releaseOwnedMaterials(obj);
     for(const mat of obj.userData.ownedMaterials || [])mat.dispose();
     obj.removeFromParent();
   }
@@ -367,6 +374,7 @@ export function createScene(canvas) {
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
+    u.hospitalSignal.value.set(0,0,0,0);
     u.storm.value=view.reduceHaunt?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);
@@ -419,18 +427,23 @@ export function createScene(canvas) {
       ghost.visible=wardGlow.visible=goldGlow.visible=spirit.visible=false;
       vision.update(null);canvas.classList.remove("blind","surveillance");
       scene.background.setHex(0x182d43);
-      const at={floor:ROOF,x:helicopterLanding.x,z:helicopterLanding.z};
+      const at={floor:ROOF,x:helicopterLanding.x,z:helicopterLanding.z,hospitalBoarding:view.hospitalBoarding};
       showFloor(at,game,t,false,{action:"boarding"});
       u.lamp.value=.55;u.power.value=1;u.restored.value=2;u.exposure.value=(view.exposure||1)*1.20;
       const y=elevation(ROOF),obj=friendAt(Number(boardingSlot),boardingActor.job);
       if(obj){
         firstPersonQuestArms(obj,false);vision.appearance(obj,null);obj.visible=boarding.visible;
         obj.position.set(boarding.x,y+boarding.y,boarding.z);obj.rotation.y=boarding.yaw;
-        detailLevel(obj,3);poseHuman(obj,{...visualHuman(boardingActor),questPose:null,moving:boarding.moving,crouch:boarding.crouch,fear:0},dt,t);
+        detailLevel(obj,3);poseHuman(obj,{...visualHuman(boardingActor),questPose:null,moving:boarding.moving,crouch:boarding.crouch,boardingDuck:boarding.duck,boardingSeat:boarding.settled,fear:0},dt,t);
         const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
       }
-      camera.position.set(helicopterLanding.x+5.8,y+2.4,helicopterLanding.z+5.3);
-      camera.lookAt(helicopterLanding.x+.65,y+1.21,helicopterLanding.z);
+      const craft=hospitalAircraftPose(game.hospital,view.hospitalBoarding);
+      // Continuous roof-side camera: follow the real cinematic aircraft
+      // as it climbs and flies away; no gameplay position or camera teleport.
+      const k=Math.max(0,Math.min(1,(view.hospitalBoarding-.60)/.16)),track=k*k*(3-2*k);
+      camera.position.set(helicopterLanding.x+5.15+1.35*track,y+2.1+.6*track,helicopterLanding.z+4.3+1.4*track);
+      camera.lookAt((craft?.x??helicopterLanding.x)+.65*(1-track),
+        y+1.40+(craft?.y??0),craft?.z??helicopterLanding.z);
       renderer.render(scene,camera);return true;
     }
     const g = game?.ghost;

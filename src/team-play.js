@@ -3,7 +3,7 @@
 import { insideHospital } from "./hospital-plan.js";
 import { archiveRecords, archiveWatching } from "./archive.js";
 import { desk, distance, locationLabel, sight } from "./floor.js";
-import { full, usableLight, itemTypes } from "./inventory.js";
+import { full, usableLight, itemTypes, itemLimitAllows } from "./inventory.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
 const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-7]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 7 ? +v : null;
@@ -45,7 +45,7 @@ function clean(game,team) {
     if (!eligible(game,+id)) delete team.lastPing[id];
   for (const [id,offer] of Object.entries(team.offers))
     if (offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
-        full(game.players[offer.to])) delete team.offers[id];
+        full(game.players[offer.to]) || !itemLimitAllows(game,game.players[offer.to],offer.type)) delete team.offers[id];
 
 }
 export function searchPhase(game) {
@@ -130,6 +130,7 @@ function offer(game,team,from,msg) {
   if (team.offers[from]) return bad("reserved");
   const item=game.players[from].items.find(item=>item.id===msg.itemId);
   if (!item||!Object.hasOwn(itemTypes,item.type)) return bad("item-missing");
+  if (!itemLimitAllows(game,game.players[to],item.type)) return bad("fuse-limit");
   const o={id:team.nextOfferId++,from,to,itemId:item.id,type:item.type,expires:team.time+TEAM_RULES.offer};
   team.offers[from]=o;
   // An AI recipient explicitly accepts a valid offer on the host; human
@@ -152,6 +153,7 @@ function respond(game,team,slot,msg) {
   const from=game.players[o.from],to=game.players[o.to],item=reservedItem(game,o);
   if (!item) return bad("item-missing");
   if (full(to)) return bad("full");
+  if (!itemLimitAllows(game,to,item.type)) return bad("fuse-limit");
   // Move the exact object, not a clone constructed from an untrusted packet.
   // Battery may have drained since the offer; preserve its current charge.
   from.items.splice(from.items.indexOf(item),1);
