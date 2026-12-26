@@ -1,5 +1,6 @@
+import {roofLanes} from "./hospital-roof.js";
 import { questCompletionNotices } from "./quest-completion.js";
-import { outlines,grounds,cores,F1,F2,pad,hospitalPlans,levelName,levelCode,ROOF } from "./hospital-plan.js";
+import { outlines,grounds,cores,F1,F2,pad,hospitalPlans,hospitalStationLabel,levelName,levelCode,ROOF } from "./hospital-plan.js";
 import { hospitalScenario,caseChapter,caseTotal,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
 import { hospitalRouteStatus } from "./hospital-guide.js";
@@ -25,7 +26,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     if(opened||select.dataset.floor!==String(floor)){
       select.dataset.floor=floor;
       select.value=plan.rooms[0].code;
-      select.textContent=select.value+" · "+plan.rooms[0].name;
+      select.textContent=select.value+" · "+(plan.rooms[0].display??plan.rooms[0].name);
     }
   }
   const tabs=$("hospitalLevels");tabs.hidden=false;
@@ -45,7 +46,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(h);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[floor===F2?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[floor===F2||floor===ROOF?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -62,10 +63,18 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     const label=(x,z,text,color="#e3efe8",size=10)=>svg("text",{x:X(x),y:Y(z)+3,style:"fill:"+color+";font-size:"+size+"px"},text);
     for(const w of plan.walls)if(!w.edge)svg("rect",{x:X(w.x-w.w/2),y:Y(w.z-w.d/2),width:Math.max(1.25,w.w*scale),height:Math.max(1.25,w.d*scale),fill:"#8caaa7"});
     for(const b of plan.props)svg("rect",{x:X(b.x-b.w/2),y:Y(b.z-b.d/2),width:b.w*scale,height:b.d*scale,fill:"#101d1c"});
-    if(floor===F2)for(const d of plan.doors)if(h.closed[d.id])
+    if(floor===ROOF)for(const [,zone,points] of roofLanes)
+      svg("polyline",{points:path(points.map(([x,z])=>[X(x),Y(z)])),fill:"none",stroke:["#d6a452","#73cab4","#639ac8"][zone],"stroke-width":zoom?1.65:1,opacity:.72});
+    if(floor===F2||floor===ROOF)for(const d of plan.doors)if(h.closed[d.id])
       svg("rect",{x:X(d.x-d.w/2),y:Y(d.z-d.d/2),width:Math.max(1.3,d.w*scale),height:Math.max(1.3,d.d*scale),fill:"#de8563"});
     for(const r of plan.rooms){
       const isGoal=tasks.some(q=>q.id===r.id&&q.floor===floor);
+      if(floor===ROOF){
+        const size=zoom?15:12.8,color=isGoal?"#ffda88":"#f0fffa";
+        svg("text",{x:X(r.x),y:Y(r.z)+4-(zoom?7:0),style:"paint-order:stroke;stroke:#102221;stroke-width:3px;fill:"+color+";font-size:"+size+"px"},r.code);
+        if(zoom)label(r.x,r.z+1.07,r.display,"#abcfcb",10.2);
+        continue;
+      }
       if(floor===F2&&!zoom&&r.name.startsWith("วอร์ด")){
         label(r.x,r.z,r.name.slice(-3),isGoal?"#ffda88":"#e3efe8",9.5);
         continue;
@@ -73,7 +82,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
       if(zoom||isGoal||r.id<5||r.style==="lobby"||r.name==="CCTV")
         label(r.x,r.z,zoom?r.name:r.name.replace("โถงประชาสัมพันธ์","โถง").replace("เครื่องกำเนิดไฟ","เครื่องไฟ").replace("เครื่องสำรอง","สำรอง").replace("ห้อง",""),isGoal?"#ffda88":"#e3efe8",zoom?12:9.8);
     }
-    if(floor===ROOF){svg("circle",{cx:X(pad.x),cy:Y(pad.z),r:13*scale,stroke:"#d68246",fill:"none"});label(pad.x,pad.z,"H");}
+    if(floor===ROOF){svg("circle",{cx:X(pad.x),cy:Y(pad.z),r:13.7*scale,stroke:"#d68246",fill:"none"});label(pad.x,pad.z,"H");}
     for(const q of cores)label(q.x,q.z+q.dir*3.5,q.id,"#93ffe3",11);
     for(const q of plan.ports){
       if(q.kind==="vent"){
@@ -96,7 +105,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
       for(const t of tasks){
         const q=overview.find(q=>q.id===hospitalTaskId(game,t));
         const owner=q?.owner!=null?game.players[q.owner]?.name:null;
-        const para=entry("◆ "+t.title,levelName(t.floor)+" · "+t.name+(owner?" · "+owner:""));
+        const para=entry("◆ "+t.title,levelName(t.floor)+" · "+hospitalStationLabel(t)+(owner?" · "+owner:""));
         if(para&&q)para.dataset.hospitalWorkId=q.id;
       }
       if(h.questMode){
@@ -131,7 +140,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     const q=overview.find(q=>q.id===hospitalTaskId(game,t));if(!q)continue;
     const node=$("records").querySelector('[data-hospital-work-id="'+q.id+'"]');
     const owner=q.owner!=null?game.players[q.owner]?.name:null;
-    if(node){const line=levelName(t.floor)+" · "+t.name+(owner?" · "+owner+" "+Math.round((q.progress||0)*100)+"%":"");if(node.textContent!==line)node.textContent=line;}
+    if(node){const line=levelName(t.floor)+" · "+hospitalStationLabel(t)+(owner?" · "+owner+" "+Math.round((q.progress||0)*100)+"%":"");if(node.textContent!==line)node.textContent=line;}
   }
   const layer=$("caseActors");layer.replaceChildren();
   for(const q of dots)if(q&&!q.transit&&q.floor===floor)

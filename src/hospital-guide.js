@@ -1,5 +1,5 @@
 import {hospitalEscapePlans,escapeTasks,hospitalCaseComplete,caseTotal,escapeClockWait} from "./hospital.js";
-import {levelName} from "./hospital-plan.js";
+import {levelName,hospitalStationLabel} from "./hospital-plan.js";
 
 // One read-only projection for journal and HUD. Route progress comes from
 // authoritative host state. None of this changes the actual exit rules.
@@ -16,7 +16,7 @@ export function hospitalRouteStatus(h){
   const state=phase==="locked"?"ล็อก · ภารกิจหลัก "+h.log.length+"/"+caseTotal(h):phase==="prepare"?progress+"/"+total+" · "+t.title:
    phase==="open"?"เตรียมครบ · กดเปิดทางหนี ("+plan.wait+" วิ)":
    phase==="waiting"?"รอเปิดทางหนี "+wait+" วิ":phase==="timeLock"?"ทางพร้อม · เวลาเล่นยังไม่ครบ 13:17 ("+escapeClockWait(h)+" วิ)":"พร้อมหนี · กดใช้ที่ทางออก";
-  return {route,title,progress:unlocked?progress:0,total,phase,wait:unlocked?(phase==="timeLock"?escapeClockWait(h):wait):null,location:unlocked?levelName(t.floor)+" · "+t.name:"ภารกิจหลักยังไม่ครบ",destination:unlocked?levelName(plan.exit.floor)+" · "+plan.exit.name:null,state};
+  return {route,title,progress:unlocked?progress:0,total,phase,wait:unlocked?(phase==="timeLock"?escapeClockWait(h):wait):null,location:unlocked?levelName(t.floor)+" · "+hospitalStationLabel(t):"ภารกิจหลักยังไม่ครบ",destination:unlocked?levelName(plan.exit.floor)+" · "+plan.exit.name:null,state};
  });
 }
 export function hospitalRouteNotice(previous,current){

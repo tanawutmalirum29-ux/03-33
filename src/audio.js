@@ -313,6 +313,8 @@ export function createAudioEngine({
       case "water":hiss(1840,.52,.47);hiss(640,.65,.38,.12);break;
       case "alarm":for(let i=0;i<4;i++)beep(1080,710,.43,.21,i*.45);break;
       case "drip":beep(853,1590,.19,.072);hiss(1800,.38,.17,.025);break;
+      case "pump":hiss(302,1.27,.21);beep(77,71,1.55,.15);hiss(606,.32,.11,.68);break;
+      case "fan":hiss(180,2.76,.26);hiss(728,2.04,.09,.24);break;
       case "motor":hiss(124,3,.43);beep(58,53,2.6,.16);break;
       case "helicopter":hiss(125,2.25,.30);beep(56,49,2.25,.11);for(let i=0;i<8;i++)hiss(390,.12,.12,i*.24);break;
       case "flareLaunch":hiss(2650,.15,.55);hiss(1200,.85,.38,.05);beep(715,220,.36,.12,.09);break;

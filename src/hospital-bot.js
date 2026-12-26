@@ -1,4 +1,4 @@
-import { closedDoors,grounds,F1,F2,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
+import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
@@ -36,18 +36,19 @@ function grid(floor){
   return grids.get(floor);
 }
 const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-// The automatic first tread extends 54 cm beyond each F2 stair wall.
+// The automatic first tread extends 54 cm beyond each upper stair wall.
 // A diagonal shortcut across it can board the opposite flight. Integer
 // grid edges already miss the treads. Exclude them from smoothing too.
 // blockedByDevice expands each side by the actor's 0.23 m radius.
-const treads=hospitalPlans[F2].ports.filter(q=>q.kind==="stairs").map(q=>
-  ({x:q.x,z:q.core.z-q.dir*.27,w:2-.46,d:.54-.46}));
+const flightTreads=new Map([F2,ROOF].map(f=>[f,hospitalPlans[f].ports.filter(q=>q.kind==="stairs").map(q=>
+  ({x:q.x,z:q.core.z-q.dir*.27,w:2-.46,d:.54-.46}))]));
 export function hospitalWaypoint(p,target,game){
   // Ordinary room leaves may be opened by either role, so plan through
   // them, but still steer to and operate the leaf before crossing. Other
   // closed devices remain real path obstacles.
   const devices=closedDoors(game,p.floor).filter(d=>d.kind!=="room");
-  const avoidSteps=p.floor===F2&&!blockedByDevice(p,p,treads);
+  const treads=flightTreads.get(p.floor);
+  const avoidSteps=treads&&!blockedByDevice(p,p,treads);
   const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
   if(legClear(target))return target;
   const cached=routes.get(p);

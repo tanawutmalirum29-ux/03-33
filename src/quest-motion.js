@@ -71,6 +71,7 @@ export function questPresentation(game,p){
   // A hospital task station is a walkable stand point, not the physical
   // counter. Use the authored front edge of the corresponding prop.
   const plan=game?.hospital&&hospitalPlans[p.floor];
+  let fascia=null;
   if(plan){
     // Move tasks use the real cart pose and the nearest point on its
     // aisle-facing continuous rail. Never pretend it has moved pre-commit.
@@ -85,7 +86,11 @@ export function questPresentation(game,p){
     if(bell)Object.assign(target,bell.contact);
     const room=!bell&&plan.rooms.find(r=>Math.hypot(r.station.x-q.x,r.station.z-q.z)<.22);
     const prop=room&&plan.props.find(a=>a.kind==="station"&&a.roomName===room.name&&Math.abs(a.x-room.x)<room.w*.5&&Math.abs(a.z-room.z)<room.d*.5);
-    if(prop){
+    if(prop?.contacts?.[q.type]){
+      Object.assign(target,prop.contacts[q.type]);
+      fascia={dir:room.dir};
+    }
+    else if(prop){
       target.x=prop.x+basementControlOffset(prop,q.type);target.z=prop.z-room.dir*(prop.d*.5+.045);
       if(!Number.isFinite(q.y)){
         target.y=room.style==="power"?1.36:room.style==="lobby"?1.17:1.055;
@@ -116,7 +121,7 @@ export function questPresentation(game,p){
   // Match the actual model's +Z facing convention. Portable work does not
   // magically extend arms across a room, or shift the authoritative actor.
   const yaw=range>.12?Math.atan2(dx,dz):Number.isFinite(q.yaw)?q.yaw:(p.yaw||0)+PI;
-  return {...q,hospital:!!plan,progress:clamp(q.progress),yaw,contact:{x:0,y:target.y,z:range},near:range<=.77};
+  return {...q,hospital:!!plan,...(fascia?{fascia}:{}),progress:clamp(q.progress),yaw,contact:{x:0,y:target.y,z:range},near:range<=.77};
 }
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 const arm=(x,y,z,grip=.4,roll=0)=>({x,y,z,grip,roll});
@@ -181,6 +186,30 @@ export function sampleQuestMotion(q){
       flareAim={x:.18,y:2.20,z:.38};flareLit=ignite&&a>=.68;
     }else if(["switch","lock","confirm"].includes(stage.motion)&&["fuse","wires","generator","mechanism","cctv","computer"].includes(q.type)){
       prop=null;R=arm(.04,y+.09,z-.015-.04*(1-press),.08,-.40);L=arm(-.24,y-.15,z-.14,.19,.1);bend=.065;crouch=.01;
+    }
+  }
+  // A split RF station has two differently offset controls. Transform
+  // grips in the plane of its fascia into the actor's local frame so both
+  // hands follow the wheel even when the operator is off centre.
+  if(near&&q.fascia){
+    const v=stage?.fraction??p,angle=stage?.working?.8*Math.sin(2*PI*v):0;
+    const grip=(u,h,curl=.64)=>{
+      const dx=u*q.fascia.dir,dz=-.027*q.fascia.dir;
+      return arm(dx*Math.cos(q.yaw)-dz*Math.sin(q.yaw),y+h,
+        contact.z+dx*Math.sin(q.yaw)+dz*Math.cos(q.yaw),curl,angle*.36);
+    };
+    if(q.type==="valve"){
+      const dx=.195*Math.cos(angle),dy=q.fascia.dir*.195*Math.sin(angle);
+      L=grip(-dx,-dy);R=grip(dx,dy);prop=null;
+    }else if(q.type==="radio"){
+      R=grip(0,stage?.motion==="frequency"?0:.045,.34);
+    }else if(q.type==="computer"){
+      L=grip(-.112,-.035,.14);R=grip(.092,.04,.12);
+    }else if(q.type==="safe"){
+      R=grip(0,stage?.motion==="keypad"?.083:-.084,.23);
+    }else if(["generator","wires"].includes(q.type)){
+      if(stage?.motion==="wire"){L=grip(-.158,.02);R=grip(.158,.02);}
+      else if(stage?.motion!=="pressure")R=grip(0,.085,.18);
     }
   }
   return {amount,L,R,bend,crouch,prop,hand,two,turn,ready,p,contact:near,...(toolAim?{toolAim}:{}),...(q.hospital&&q.type==="flare"?{flareAim:flareAim||{x:.18,y:2.0,z:.38},flareLit:!!flareLit}:{})};

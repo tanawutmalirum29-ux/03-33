@@ -1,3 +1,4 @@
+import {roofPower} from "./hospital-roof.js";
 import { B,F1,F2,ROOF,hospitalPlans,pad } from "./hospital-plan.js";
 import { sight } from "./floor.js";
 import { height } from "./stairs.js";
@@ -8,9 +9,18 @@ import { parkingShutter,questAudioBand, questAudioCue, hospitalAircraftPose } fr
 const sources={
   [B]:[["drip",14,0,2.9],["motor",-38.55,-32.04,.84],["drip",-23,-22,3],["metal",3,9,3.4]],
   [F1]:[["phone",0,5,1.1],["metal",-25,-15,3.8],["speaker",12,20,3.7]],
-  [ROOF]:[["wind",pad.x,pad.z,3.4],["radio",1,17,1.3],["wind",32,-8,4]],
+  [ROOF]:[["wind",pad.x,pad.z,3.4],["wind",32,-8,4]],
 };
 const emitters=Object.entries(sources).flatMap(([f,items])=>items.map(([kind,x,z,y])=>({floor:+f,kind,x,z,y})));
+// Sample a single nearby roof emitter on the existing ambience clock.
+const roofSounds={dispatch:"radio",pumpPair:"pump",airHandler:"fan",diesel:"motor"};
+for(const p of hospitalPlans[ROOF].props)if(roofSounds[p.model]){
+  // Put the source on the public face, so the machine does not occlude
+  // its own sound. Keep attenuation from walls and closed doors.
+  const room=hospitalPlans[ROOF].rooms.find(r=>r.name===p.roomName);
+  const x=p.x+Math.sign(room.x-p.x)*(p.w/2+.035);
+  emitters.push({floor:ROOF,x,z:p.z,y:1.31,kind:roofSounds[p.model],local:true,powered:p.model==="diesel"});
+}
 // Anchor F2 cues to the real monitors, intercom and call panels.
 const ward=hospitalPlans[F2];
 for(const r of ward.rooms){
@@ -103,10 +113,12 @@ export function hospitalAudio(game,listener,yaw,now,state,play,{enabled=true}={}
   state.roofProgress=roofProgress;state.flareReady=ready;
   if(now<(state.next??0))return;
   state.next=now+3400+Math.random()*3700;
-  const options=emitters.map(q=>({q,...hospitalAcoustics(game,listener,yaw,q)}))
+  const options=emitters.filter(q=>listener.floor===ROOF?q.floor===ROOF&&(!q.powered||roofPower(h)):!q.local)
+    .map(q=>({q,...hospitalAcoustics(game,listener,yaw,q,q.local?12:32)}))
     .filter(q=>q.gain>.025).sort((a,b)=>b.gain-a.gain);
   if(!options.length)return;
   const cue=options[Math.floor(Math.random()*Math.min(options.length,3))];
+  if(cue.q.floor===ROOF)cue.gain*=cue.q.local?.36:.58;
   play(cue.q.kind,cue);
 }
 // Post-result local sequence only: one set of cues at the actual rendered

@@ -47,7 +47,7 @@ import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { caseChapter, hospitalScenario, caseTotal, hospitalTravel, hospitalCaseComplete, hospitalQuestOverview } from "./hospital.js";
 import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
-import { levelName,levels,levelCode,hospitalFeeds,hospitalPlans } from "./hospital-plan.js";
+import { levelName,levels,levelCode,hospitalFeeds,hospitalPlans,hospitalStationLabel } from "./hospital-plan.js";
 import { hunters,asHunter } from "./hunters.js";
 import { ghostCard,hunterCard,roundHunters,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, roomFor, roomPerks, chooseGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
@@ -178,7 +178,7 @@ let lastTrackerAt=-Infinity,lastTrackerEnabled=false;
 const questTracker=createQuestTracker(document,{
   onJournal:()=>{if(active()&&!hunting())pause();},
   onTrack:id=>{if(paused&&game)updateJournal(game,me,view.yaw,true,sendArchivePing,id);},
-  labelLocation:t=>Number.isFinite(t.floor)?levelName(t.floor)+(t.name?" · "+t.name:Number.isFinite(t.x)&&Number.isFinite(t.z)?" · "+locationLabel(t):""):"",
+  labelLocation:t=>Number.isFinite(t.floor)?levelName(t.floor)+(t.name?" · "+hospitalStationLabel(t):Number.isFinite(t.x)&&Number.isFinite(t.z)?" · "+locationLabel(t):""):"",
   labelOwner:slot=>displayName(game?.players[slot]?.name,slot),
 });
 const turned = () => document.documentElement.classList.contains("turned");
@@ -1129,7 +1129,7 @@ $("map").onclick = $("pause").onclick = pause;
 $("resume").onclick = resume;
 $("warpRoom").onclick=()=>{
   const button=$("warpRoom"),floor=Number(button.dataset.floor);
-  const items=hospitalPlans[floor].rooms.map(r=>({key:r.code,name:r.code+" · "+r.name}));
+  const items=hospitalPlans[floor].rooms.map(r=>({key:r.code,name:r.code+" · "+(r.display??r.name)}));
   chooseFrom(button,levelName(floor),items,button.value,key=>{
     button.value=key;button.textContent=items.find(q=>q.key===key).name;
   });

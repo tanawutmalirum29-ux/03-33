@@ -1,3 +1,4 @@
+import {roofMasts,roofEquipment} from "./hospital-roof.js";
 import {inpatientEquipment,newService,serviceOffset} from "./hospital-inpatients.js";
 import {outpatientLayout} from "./hospital-outpatients.js";
 import {basementEquipment,parkingZone} from "./hospital-basement.js";
@@ -27,7 +28,7 @@ export const hospitalFeeds=[
   [B,"ทางรถกู้ชีพ",1,20,0,5],[B,"ห้องไฟ",-7,-21,-20,-21],
   [F1,"โถงกลาง",6,5,-5,-2],[F1,"ฉุกเฉิน",-47,-10,-31,-10],
   [F2,"หอผู้ป่วย",-43,-29,-25,-29],[F2,"ลิฟต์ขนของ",22,21,8,21],
-  [ROOF,"ลาน ฮ.",-5,4,-21,-10],[ROOF,"เสาสัญญาณ",28,-3,36,-12],
+  [ROOF,"ลาน ฮ.",-5,4,-21,-10],[ROOF,"เสาสัญญาณ",26.86,-7.93,29,-12],
 ].map(([floor,name,x,z,tx,tz])=>({floor,name,x,z,y:2.8,yaw:Math.atan2(x-tx,z-tz),pitch:-.22}));
 export function insideHospital({x,z,floor}){
   const points=floor===F1?grounds:outlines[floor];
@@ -83,7 +84,7 @@ function plan(floor){
   // service passage. Internal openings make loops between adjacent wards.
   function room(name,x,z,w,d,dir,id,style="store",rear=false,side=0){
     const front=z-dir*d/2,back=z+dir*d/2;
-    const rearX=rear&&floor===F2?x+serviceOffset({name,w}):x;
+    const rearX=!rear?x:floor===F2?x+serviceOffset({name,w}):floor===ROOF?x+2.16:x;
     const width=name==="ฉุกเฉิน"?2.4:style==="bed"?1.55:1.52;
     const entry=point(x,front-dir*.74);
     const r={name,x,z,w,d,dir,floor,style,front,entry,links:[entry],hides:[],
@@ -100,7 +101,7 @@ function plan(floor){
         wall(x+s*(width/2+.31),front,.62,.17);
         wall(x+s*(w+width+1.24)/4,front,(w-width)/2-.62,.17,{window:true,guard:true});
       }else wall(x+s*(w+width)/4,front,(w-width)/2,.17);
-      if(rear&&floor!==F2)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
+      if(rear&&floor!==F2&&floor!==ROOF)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
       else if(rear){
         const jamb=rearX+s*.875;
         wall((sx+jamb)/2,back,Math.abs(sx-jamb),.17);
@@ -108,6 +109,7 @@ function plan(floor){
     }
     if(rear)r.links.push(point(rearX,back+dir*.74));else wall(x,back,w,.17);
     if(floor===B)basementEquipment(r,prop,spot);
+    else if(floor===ROOF)roofEquipment(r,id??rooms.length-1,prop,spot);
     else if(floor===F2)inpatientEquipment(r,prop,spot);
     else{
       const table=prop("station",x,back-dir*.78,2,.8,dir);Object.assign(table,{style,roomName:name});
@@ -271,11 +273,12 @@ function plan(floor){
     room("ระบบปรับอากาศ 1",13,-11,16,12,-1,null,"power",true);
     room("ระบบปรับอากาศ 2",17,8,16,12,1,null,"power",true);
     for(const s of sides)room("อุปกรณ์ "+(s<0?1:2),s*31,27,6,6,1);
-    for(const x of [-8,0,8,16])prop("tank",x,-28,4,4);
+    roofMasts(rooms[1],prop);
+    for(const x of [-8,0,8,16])prop("tank",x,-28,4,4).model="cistern";
     for(const [x,z,w,d] of [[-38,3,1,12],[-9,12,1,9],[-23,7,10,.25],[-31.5,-28,8,.25],[0,-9,.25,14],[27,-3,.25,9],[36,4,11,.25],[4,29,10,.25]]){
       wall(x,z,w,d,{cover:true});
     }
-    for(const x of [-34,-29,25,29])prop("unit",x,x===29?20.5:20,3,4);
+    for(const x of [-34,-29,25,29])prop("unit",x,x===29?20.5:20,3,4).model="condenser";
   }
   // Ground exits use fixed interaction points inside the playable rim.
   // Give each visual control light a tangible, collision-matched pedestal
@@ -441,8 +444,15 @@ export function hospitalClear(x,z,floor,game){
       :Math.abs(dx)<b.w/2+.23&&Math.abs(dz)<b.d/2+.23;
   });
 }
+// Quest records use string IDs, host tasks use room indices. Resolve
+// both from the stable station instead of overloading either ID.
+export function hospitalStationLabel(q){
+  if(q.floor!==ROOF)return q.name;
+  const r=hospitalPlans[ROOF].rooms.find(r=>r.station.x===q.x&&r.station.z===q.z);
+  return r?r.code+" · "+r.display:q.name;
+}
 export function hospitalLocation(p){
   const r=hospitalPlans[p.floor].rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
-  return r?r.code+" · "+r.name:p.floor===F1&&(Math.abs(p.x)>50||Math.abs(p.z)>40)?"ลานด้านนอก":
+  return r?r.code+" · "+(r.display??r.name):p.floor===F1&&(Math.abs(p.x)>50||Math.abs(p.z)>40)?"ลานด้านนอก":
     p.floor===B?"ลานจอดรถ":Math.abs(p.z)<3.5?"ทางเดินกลาง":p.z<0?"ปีกเหนือ":"ปีกใต้";
 }

@@ -1,5 +1,5 @@
 import { finishRound } from "./round-outcome.js";
-import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors } from "./hospital-plan.js";
 import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
@@ -376,10 +376,10 @@ export function hospitalMission(game,p){
     const ready=h.routeReadyAt?.[t.route],wait=ready==null?0:Math.max(0,Math.ceil(ready-h.liftClock));
     const gate=escapeClockWait(h);
     if(ready!=null&&!wait&&gate)return {title:"ทางหนีพร้อม · เหลือ "+gate+" วิ",hint:"เปิดได้เมื่อเวลาเล่นครบ 13:17",target:t};
-    return {title:wait?"รอ "+hospitalEscapePlans(h)[t.route].name+" "+wait+" วิ":t.title,hint:levelCode(t.floor)+" · "+t.name,target:t};
+    return {title:wait?"รอ "+hospitalEscapePlans(h)[t.route].name+" "+wait+" วิ":t.title,hint:hospitalTaskLocation(t),target:t};
   }
   const metres=p?.floor===next.floor?" · "+Math.ceil(Math.hypot(p.x-next.x,p.z-next.z))+" ม.":"";
-  const hint=((h.questMode?next.questType==="bell":inCallStage(h))?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name+metres)+" · ทางหนีล็อก "+h.log.length+"/"+caseTotal(h);
+  const hint=((h.questMode?next.questType==="bell":inCallStage(h))?levelCode(F2)+" · "+callOrder(h):hospitalTaskLocation(next)+metres)+" · ทางหนีล็อก "+h.log.length+"/"+caseTotal(h);
   return {title:next.title+(next.kind==="panel"?" "+game.installed+"/2":""),hint,target:next};
 }
 // All passengers of a car share a single host clock and trip. Unlike the
@@ -631,8 +631,12 @@ export function escapeTasks(h){
   return hospitalCaseComplete(h)?hospitalEscapePlans(h).map((plan,i)=>plan.prep[h.routeProgress?.[i]||0]||plan.exit):[];
 }
 const ownsFuse=p=>p.items.some(i=>i.type==="fuse");
+function hospitalTaskLocation(q){
+  const name=hospitalStationLabel(q);
+  return name===q.name?levelCode(q.floor)+" · "+name:name;
+}
 function questSpec(point,id,type=point.questType,seconds=point.workSeconds){
-  return {id,type,title:point.title,seconds,baseSeconds:point.workSeconds,...(point.verificationTier?{verificationTier:point.verificationTier}:{}),floor:point.floor,x:point.x,z:point.z,reach:type==="bell"?.65:1.65,hint:type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
+  return {id,type,title:point.title,seconds,baseSeconds:point.workSeconds,...(point.verificationTier?{verificationTier:point.verificationTier}:{}),floor:point.floor,x:point.x,z:point.z,reach:type==="bell"?.65:1.65,hint:point.floor===ROOF?hospitalTaskLocation(point):type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
 }
 export function hospitalTaskId(game,task){
   if(!task)return null;
