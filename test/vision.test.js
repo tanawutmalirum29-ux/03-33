@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Group, Mesh, PerspectiveCamera, Scene, Vector4 } from "three";
 import { activate } from "../src/abilities.js";
 import { newGame } from "../src/game.js";
-import { echoLocation } from "../src/echo.js";
+import { echoLocation, blindClarity, nearbyGhost, nearGhostSignal } from "../src/echo.js";
 import { createVision } from "../src/vision.js";
 
 test("cane temporarily reveals ghost across both floors and walls, with crisp anonymous geometry for blind",()=>{
@@ -18,7 +18,7 @@ test("cane temporarily reveals ghost across both floors and walls, with crisp an
  vision.update(blind);vision.actor(obj,game,blind,g,true);assert(obj.visible);
  assert.equal(obj.getObjectByName("blind-impression"),undefined);
  assert(body.material.colorWrite&&!body.material.depthTest&&!body.material.depthWrite);
- assert.equal(body.material.opacity,1);assert.equal(body.material.color.getHex(),0xffffff);
+ assert(body.material.opacity>=.65&&body.material.opacity<1);assert.equal(body.material.color.getHex(),0xffffff);
  vision.actor(obj,game,ally,g,true);assert(obj.visible&&!body.material.depthTest);
  g.floor=3;g.x=5;vision.actor(obj,game,blind,g,true);assert(obj.visible);
  g.floor=2;g.x=18;
@@ -53,7 +53,7 @@ test("blind perception uses a soft anonymous impression and restores actual mode
   assert(obj.visible);
   const haze=obj.getObjectByName("blind-impression");
   assert(haze.visible&&haze.material.transparent&&haze.material.depthTest);
-  assert.equal(body.material.colorWrite,false);
+  assert(body.material.colorWrite&&body.material.depthTest&&body.material.opacity<1);
   vision.appearance(obj,null);
   assert.equal(body.material,original);assert.equal(haze.visible,false);
   vision.actor(obj,game,p,ally,false);
@@ -83,14 +83,45 @@ test("blind ally silhouette follows real geometry only while cane wave reaches i
  const original=body.material;
  vision.actor(obj,game,p,ally,false);
  const haze=obj.getObjectByName("blind-impression");
- assert(haze.visible);assert.equal(body.material.colorWrite,false);
+ assert(haze.visible);assert(body.material.depthTest&&body.material.opacity<1);
  activate(game,p);p.power-=.15;
  vision.actor(obj,game,p,ally,false);
  assert(obj.visible&&!haze.visible);assert.equal(body.material,hand.material);
  assert.equal(body.material.color.getHex(),0xb2cbd2);
  assert(body.material.colorWrite&&!body.material.depthTest&&!body.material.depthWrite);
- assert.equal(body.material.opacity,1);
+ assert(body.material.opacity>.9&&body.material.opacity<=1);
  p.power=0;vision.actor(obj,game,p,ally,false);
- assert(haze.visible);assert.equal(body.material.colorWrite,false);
+ assert(haze.visible);assert(body.material.depthTest&&body.material.opacity<1);
  vision.appearance(obj,null);assert.equal(body.material,original);assert(!haze.visible);
+});
+
+test("blind ghost perception extends farther than ally perception; clarity increases at close range without passive x-ray",()=>{
+ const scene=new Scene(),v=createVision(scene,new PerspectiveCamera(),{pulse:{value:new Vector4()},blind:{value:0}});
+ const game=newGame([0,1],{careers:{0:"blind"}}),p=game.players[0],q=game.players[1],g=game.ghost;
+ Object.assign(p,{x:0,z:-2,floor:3});Object.assign(q,{x:0,z:-12,floor:3});
+ Object.assign(g,{x:0,z:-12,floor:3,active:true,delay:0});
+ const obj=new Group(),body=new Mesh();obj.add(body);
+ v.actor(obj,game,p,q,false);assert(!obj.visible);
+ v.actor(obj,game,p,g,true);assert(obj.visible);
+ for(const ghost of [false,true]){
+   const far=blindClarity(10,ghost,false),middle=blindClarity(3,ghost,false),near=blindClarity(.8,ghost,false);
+   assert(near.shape>middle.shape&&middle.shape>=far.shape);assert.equal(near.shape,1);assert.equal(near.haze,0);
+   assert(blindClarity(10,ghost,true).shape<blindClarity(.8,ghost,true).shape);
+ }
+ g.z=-2.8;v.actor(obj,game,p,g,true);assert(obj.visible&&body.material.depthTest&&body.material.opacity===1);
+ q.z=-2.8;v.actor(obj,game,p,q,false);assert(obj.visible&&body.material.depthTest&&body.material.opacity===1);
+ g.floor=2;v.actor(obj,game,p,g,true);assert(!obj.visible);
+ g.floor=3;g.z=-8;assert(nearbyGhost(game,p));p.job="runner";assert(!nearbyGhost(game,p));
+ g.z=-4;assert(nearbyGhost(game,p));p.hidden=301;assert(!nearbyGhost(game,p));
+});
+
+test("near warning plays once on entry, ignores repeated frames and rearms after leaving",()=>{
+ const g=newGame(),p=g.players[0];Object.assign(p,{x:0,z:-3,floor:3});Object.assign(g.ghost,{x:0,z:-7,floor:3,active:true,delay:0});
+ assert.deepEqual(nearGhostSignal(g,p),{active:true,play:true});
+ assert.deepEqual(nearGhostSignal(g,p,true),{active:true,play:false});
+ g.ghost.z=-8.4;assert.deepEqual(nearGhostSignal(g,p,true),{active:true,play:false});
+ g.ghost.z=-9;assert.deepEqual(nearGhostSignal(g,p,true),{active:false,play:false});
+ g.ghost.z=-7;assert.deepEqual(nearGhostSignal(g,p,false),{active:true,play:true});
+ assert.deepEqual(nearGhostSignal(g,p,true,false),{active:false,play:false});
+ p.camera=8;assert.deepEqual(nearGhostSignal(g,p),{active:false,play:false});
 });

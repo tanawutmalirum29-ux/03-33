@@ -295,7 +295,7 @@ test("material, action, footsteps and menu recipes generate distinctly different
   const names=["drawerOpen","drawerClose","cupboardOpen","cupboardClose","fileOpen","fileClose",
     "wardrobeOpen","wardrobeClose","doorOpen","locked","pickup","drop","key","case","fuse","panel",
     "valve","pump","radio","fax","bell","cameraOn","cameraOff","cameraChannel","skillRunner","skillMedic",
-    "skillGuard","skillWarden","skillDoll","skillBlackout","ward","caught","closet","walkStep","runStep","ui"];
+    "skillGuard","skillWarden","skillDoll","skillBlackout","ward","caught","closet","walkStep","runStep","ui","nearGhost"];
   const seen=new Set();
   for(const name of names){
     const from=f.ctx.sources.length; f.engine.sound(name);
@@ -430,4 +430,11 @@ test("self-fear breath is a short local effect using the same mute/background li
  f.hidden(true);await flush();assert(voices.every(v=>v.stopped));
  const stopped=effects(f.ctx).length;f.engine.sound("fearBreath");assert.equal(effects(f.ctx).length,stopped);
  f.hidden(false);await flush();assert.equal(loops(f.ctx).length,3);
+});
+
+test("near-ghost warning is a short non-looping local effect and stops with mute/background",async()=>{
+ const f=fixture();f.gesture();await flush();const count=effects(f.ctx).length;f.engine.sound("nearGhost");
+ const voices=effects(f.ctx).slice(count);assert.equal(voices.length,2);assert(voices.every(v=>v.starts===1&&!v.loop&&v.stopTime>f.ctx.currentTime));
+ f.hidden(true);await flush();assert(voices.every(v=>v.stopped));
+ const stopped=effects(f.ctx).length;f.engine.sound("nearGhost");assert.equal(effects(f.ctx).length,stopped);
 });

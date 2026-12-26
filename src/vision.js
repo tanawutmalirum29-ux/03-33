@@ -1,7 +1,7 @@
 import {ghostCanSee} from "./hearing.js";
 import * as T from "three";
 import { distance, together, walls, sight } from "./floor.js";
-import { ECHO, revealed, wave } from "./echo.js";
+import { ECHO, revealed, wave, blindClarity } from "./echo.js";
 
 // The projected edges stay behind the actor silhouettes, even through walls.
 export function createVision(scene, camera, u) {
@@ -59,17 +59,25 @@ export function createVision(scene, camera, u) {
   const muted = new T.MeshBasicMaterial({colorWrite:false, depthWrite:false, depthTest:false});
   // A cane hit reveals the actual animated geometry as a crisp, uniform
   // silhouette, not the ordinary soft impression. No textures or labels.
-  const echoHuman = new T.MeshBasicMaterial({color:0xb2cbd2,transparent:true,opacity:1,depthTest:false,depthWrite:false});
-  const echoGhost = new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthTest:false,depthWrite:false});
+  const blindMaterials=new Map();
+  function blindMaterial(ghost,echo,alpha){
+    // Quantize the distance fade into shared materials; no allocations per
+    // frame or per actor. Passive models still respect real wall depth.
+    const level=Math.max(1,Math.min(16,Math.round(alpha*16))),key=[ghost,echo,level].join(":");
+    if(!blindMaterials.has(key))blindMaterials.set(key,new T.MeshBasicMaterial({
+      color:ghost?0xffffff:0xb2cbd2,transparent:true,opacity:level/16,depthTest:!echo,depthWrite:false
+    }));
+    return blindMaterials.get(key);
+  }
   const hazeMaterial = new T.ShaderMaterial({
-    transparent:true,depthTest:true,depthWrite:false,
+    transparent:true,depthTest:true,depthWrite:false,uniforms:{strength:{value:1}},
     vertexShader:`varying vec2 v;
       void main(){
         v=uv*2.-1.;
         vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
         gl_Position=projectionMatrix*(center+vec4(position.xy,0.,0.));
       }`,
-    fragmentShader:`varying vec2 v;
+    fragmentShader:`uniform float strength; varying vec2 v;
       float form(vec2 p,vec2 c,vec2 r){
         return 1.-smoothstep(.68,1.28,length((p-c)/r));
       }
@@ -80,7 +88,7 @@ export function createVision(scene, camera, u) {
         float lower=form(v,vec2(0.,-.48),vec2(.37,.43));
         float mask=max(head,max(body,lower*.84));
         float depthFade=1.-.46*smoothstep(2.,5.5,gl_FragCoord.w>0.?1./gl_FragCoord.w:8.);
-        gl_FragColor=vec4(vec3(.47),mask*depthFade*.37);
+        gl_FragColor=vec4(vec3(.47),mask*depthFade*.37*strength);
       }`,
   });
   const original = new WeakMap(), impressions=new WeakMap();
@@ -96,8 +104,8 @@ export function createVision(scene, camera, u) {
       part.renderOrder = material ? 4 : 0;
     });
   }
-  function impression(obj,ghost) {
-    appearance(obj,muted);
+  function impression(obj,ghost,shape,hazeStrength) {
+    appearance(obj,shape>0.04?blindMaterial(ghost,false,shape):muted);
     let haze=impressions.get(obj);
     if(!haze) {
       const [w,h,y]=obj.userData.blindSize??(ghost?[1.7,2.65,1.20]:[1.3,2.16,.94]);
@@ -106,10 +114,11 @@ export function createVision(scene, camera, u) {
       haze.name="blind-impression";
       haze.position.y=y;
       haze.frustumCulled=false;
+      haze.onBeforeRender=()=>{hazeMaterial.uniforms.strength.value=haze.userData.strength;hazeMaterial.uniformsNeedUpdate=true;};
       obj.add(haze);impressions.set(obj,haze);
     }
     haze.renderOrder=0;
-    haze.visible=true;
+    haze.userData.strength=hazeStrength;haze.visible=hazeStrength>.02;
   }
   function update(self, voices=[], third=false) {
     const blind = self?.job === "blind";
@@ -143,9 +152,14 @@ export function createVision(scene, camera, u) {
     }
     const voiceOutline=blind&&voiceEcho&&visible;
     obj.visible = outline || voiceOutline || (visible && ((!ghost || (target.active && (!target.delay||target.rescueRecovery))) &&
-      (!blind || distance(self, target) <= ECHO.range && sight(self,target,game))));
-    if(blind&&obj.visible&&(outline||voiceOutline))appearance(obj,ghost?echoGhost:echoHuman);
-    else if(blind&&obj.visible)impression(obj,ghost);
+      (!blind || distance(self, target) <= (ghost?ECHO.ghostRange:ECHO.range) && sight(self,target,game))));
+    if(blind&&obj.visible){
+      const metres=outline?Math.hypot(self.x-target.x,self.z-target.z,(self.floor-target.floor)*3.8):distance(self,target);
+      const clarity=blindClarity(metres,ghost,outline||voiceOutline);
+      if(outline||voiceOutline)appearance(obj,blindMaterial(ghost,true,clarity.shape));
+      else if(obj.userData.blindSize)impression(obj,ghost,0,1);
+      else impression(obj,ghost,clarity.shape,clarity.haze);
+    }
     else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;
   }

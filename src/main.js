@@ -19,7 +19,7 @@ import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./pan
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, dark, guardCanStun, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
-import { echoDistance, revealed } from "./echo.js";
+import { echoDistance, revealed, nearGhostSignal } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
 import { logicalPoint, movementSide, stickMotion } from "./touch-stick.js";
 import { HIDE } from "./hunt.js";
@@ -73,6 +73,7 @@ let roundSerial = 0, filmRound = null, activeFilm = null, filmVotes = null;
 let sentFilmVote = false, filmTotal = 1, filmCount = 0;
 let postscriptViewed=false,pendingPostscript=false;
 const pendingVotes = new Map(), releasedFilms = new Set();
+let nearWarningActive=false;
 let noticeUntil = 0,
   events = {}, lastAudioState = null;
 const belt = createBelt((item, held) => {
@@ -306,7 +307,7 @@ function startSolo() {
 
 
 function resetRound() {
-  archiveCue=-1;stopFilm();
+  archiveCue=-1;nearWarningActive=false;stopFilm();
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating"); $("spectator").hidden=true;
   filmRound = activeFilm = filmVotes = null;
@@ -603,7 +604,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("use").hidden = false;
   $("slats").hidden = true;
   $("use").textContent = "ใช้";
-  paused = finished = false;
+  paused = finished = false;nearWarningActive=false;
   $("torch").setAttribute("aria-pressed", String(view.light));
   events = { proofs: [...game.found], items: ghost ? [] : game.players[me].items.slice(), installed: 0, sent: 0, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, storageMoves: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0 };
   if (!ghost) {belt.choose(game.players[me],0);syncTorchButton($("torch"),game.players[me],view.light);}
@@ -1016,7 +1017,14 @@ $("archiveFeed").onclick=()=>channel=2;
 $("archivePause").onclick=()=>channel=3;
 $("archiveRestart").onclick=()=>channel=4;
 $("leaveFeed").onclick = useItem;
-$("torch").onclick = toggle;
+// Secondary touch does not reliably synthesize click on iOS while the
+// primary finger holds the movement pad. Act on the actual pointer press.
+let torchPressAt=-Infinity;
+$("torch").onpointerdown=e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  e.preventDefault();torchPressAt=performance.now();toggle();
+};
+$("torch").onclick=e=>{if(e.detail===0&&performance.now()-torchPressAt>400)toggle();};
 
 function checkEvents() {
   const g = game.ghost, ghost = hunting(), p = game.players[me];
@@ -1135,6 +1143,9 @@ function ghostHearingHUD(game){
   }
 }
 function refreshHUD() {
+  const alert=nearGhostSignal(game,actor(),nearWarningActive,!paused&&!playing()&&!finished&&!spectating());
+  $("nearGhost").hidden=!alert.active;nearWarningActive=alert.active;
+  if(alert.play)sound("nearGhost");
   const g = game.ghost;
   syncSpectator();
   if(!spectating())checkEvents();
@@ -1259,7 +1270,7 @@ function refreshHUD() {
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
     (revealed(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
     danger && distance(g,p)<6 && g.type==="doll"&&g.power>1.2?"ระวัง! ผีกำลังพุ่ง":
-    danger && distance(g, p) < 5 ? "ผีอยู่ใกล้!" : "");
+    "");
   const label = touch ? "" : "[ E ]  ";
   if(action?.kind==="rescue"&&p.rescuing===action.slot){
     const help=game.players[action.slot]?.downed;

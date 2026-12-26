@@ -164,7 +164,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.24</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.25</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -195,8 +195,8 @@
     <div id="archiveShare" hidden aria-label="ส่งเบาะแสกริ่งให้ทีม"><span>ส่งกริ่ง</span><button type="button" data-clip="0" hidden></button><button type="button" data-clip="1" hidden></button><button type="button" data-clip="2" hidden></button></div>
     <div id="archiveCaption" hidden aria-live="polite"></div>
   </div>
-  <div class="mission"><div id="playerRoster" aria-label="ผู้เล่นและหัวใจ"></div><div class="questShort"><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div></div></div>
-  <div id="timer"></div><div id="place"></div>
+  <div class="mission"><div id="playerRoster" aria-label="ผู้เล่นและหัวใจ"></div><div class="questShort"><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div></div><canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas></div>
+  <div id="timer"></div><div id="place"></div><div id="nearGhost" hidden>ผีอยู่ใกล้ๆ !!</div>
   <div class="hudTools">
     <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
     <button type="button" id="cameraMode" aria-label="มุมมองบุคคลที่ 1 สลับเป็นบุคคลที่ 3" title="สลับมุมมอง · C"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera-view"/></svg><span>1</span></button>
@@ -230,7 +230,6 @@
   </div>
   <div id="dot"></div>
   <div id="soundDirections" aria-label="ทิศเสียงที่ผีได้ยิน" hidden><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div></div>
-  <canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas>
   <button id="skill" type="button" aria-label="สกิล" data-state="ready" hidden><svg id="ability" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-skill-runner"/></svg><span class="skillShade" aria-hidden="true"></span><b id="charge" aria-hidden="true"></b><kbd aria-hidden="true">R</kbd></button>
   <div id="notice" role="status"></div>
   <div id="hauntCaption" role="status" aria-live="polite" hidden></div>
