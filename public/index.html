@@ -199,7 +199,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.47</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.48</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -381,12 +381,14 @@
   <section id="friends" hidden>
     <h2>เล่นกับเพื่อน</h2>
     <div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
-    <p>ส่งรหัสหรือลิงก์เชิญให้เพื่อนที่ไว้ใจได้ 1–4 คน เกมใช้ Cloudflare จับคู่ แล้วเชื่อมเครื่องโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
+    <p class="friendPrivacy">ชวนเพื่อนที่ไว้ใจได้ 1–4 คนด้วยรหัสหรือลิงก์เชิญ · เชื่อมต่อโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
     <p id="inviteInfo" hidden></p>
     <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ตั้งชื่อของคุณ" autocomplete="nickname" maxlength="48"></label>
-    <button class="primary" id="host">สร้างห้อง</button>
-    <div class="divider" id="joinDivider">หรือเข้าห้องด้วยรหัส</div>
-    <form id="join" novalidate><input aria-label="รหัสห้อง" id="code" placeholder="รหัส 6 ตัว" autocomplete="off" maxlength="6"><button>เข้าห้อง</button></form>
+    <div class="friendActions">
+      <button class="primary" id="host">สร้างห้อง</button>
+      <div class="friendJoin"><div id="joinDivider">หรือเข้าห้องด้วยรหัส</div>
+      <form id="join" novalidate><input aria-label="รหัสห้อง" id="code" placeholder="รหัส 6 ตัว" autocomplete="off" maxlength="6"><button>เข้าห้อง</button></form></div>
+    </div>
     <p id="error" role="alert"></p>
   </section>
   <section id="waiting" hidden>

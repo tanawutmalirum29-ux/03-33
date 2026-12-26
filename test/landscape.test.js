@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { setupLandscape, visibleScreen, toggleFullscreen } from "../src/landscape.js";
+import { setupLandscape, visibleScreen, toggleFullscreen, panelScrollDelta } from "../src/landscape.js";
 
 function fixture(w, h) {
   const eventTarget = () => {
@@ -119,4 +119,18 @@ test("all text inputs intentionally use keyboard-reduced geometry, restore CSS b
     f.doc.activeElement=null;f.sync();
     assert.equal(f.values["--screen-height"],"100dvh");assert.equal(f.values["--screen-top"],"0px");assert(f.values.turned);
   }
+});
+
+test("modal swipe follows logical vertical axis on real and rotated screen",()=>{
+  assert.equal(panelScrollDelta(0,-80,false),80);
+  assert.equal(panelScrollDelta(80,0,true),80);
+  assert.equal(panelScrollDelta(-80,0,true),-80);
+  assert.equal(panelScrollDelta(0,100,true),0);
+});
+
+test("direct invite in portrait waits for the orientation gesture before making a modal interactive",()=>{
+ const f=fixture(360,713);f.els.get("panels").hidden=false;f.sync();
+ assert.equal(f.els.get("entry").hidden,false);assert.equal(f.els.get("panels").inert,true);
+ f.els.get("enter").onclick();assert.equal(f.els.get("entry").hidden,true);
+ assert.equal(f.els.get("panels").inert,false);assert.equal(f.els.get("home").inert,true);
 });

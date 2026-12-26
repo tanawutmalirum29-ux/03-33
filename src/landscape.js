@@ -4,6 +4,9 @@ export function logicalDelta(x, y, turned) {
   return turned ? [y, -x] : [x, y];
 }
 
+// A finger moves content in the opposite direction of scrollTop.
+export function panelScrollDelta(dx, dy, turned) { return -logicalDelta(dx, dy, turned)[1]; }
+
 // Screen orientation is independent of fullscreen. Never enter fullscreen
 // just to rotate; browsers that require it for locking use the CSS fallback.
 export async function enterLandscape(orientation) {
@@ -82,6 +85,7 @@ export function setupLandscape(onResize, unlock, win = window, doc = document) {
     }
     entry.hidden = accepted;
     home.inert = !accepted || !panels.hidden;
+    panels.inert = !accepted;
     root.classList.toggle("turned", turned);
     for (const button of buttons) {
       const label = full ? "ออกจากเต็มจอ" : "เต็มจอ";

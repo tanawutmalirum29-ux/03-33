@@ -1,4 +1,5 @@
 import { jobs, ghosts } from "./abilities.js";
+import { panelScrollDelta } from "./landscape.js";
 
 const $ = (id) => document.getElementById(id);
 const labels = {
@@ -119,7 +120,39 @@ function pick(button) {
   list.querySelector('[aria-selected="true"]').focus();
 }
 
+// The game surface disables browser panning/zooming at the root. A modal
+// must still be scrollable by a single finger, including the clockwise
+// portrait fallback where logical Y corresponds to physical -X.
+function installPanelScroll() {
+  let drag = null;
+  const scrollable = target => {
+    if (target.closest?.("input, textarea, select, [contenteditable]")) return null;
+    for (let el = target; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+      if (el === box || el.id === "popupCard") break;
+    }
+    return null;
+  };
+  document.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || !e.target.closest?.("#box, #popupCard")) { drag = null; return; }
+    const el = scrollable(e.target), t = e.touches[0];
+    drag = el ? { el, id:t.identifier, x:t.clientX, y:t.clientY, moved:false } : null;
+  }, {passive:true,capture:true});
+  document.addEventListener("touchmove", e => {
+    if (!drag || e.touches.length !== 1) { drag = null; return; }
+    const t = e.touches[0]; if (t.identifier !== drag.id) return;
+    const delta = panelScrollDelta(t.clientX-drag.x,t.clientY-drag.y,document.documentElement.classList.contains("turned"));
+    if (!drag.moved && Math.abs(delta) < 5) return;
+    drag.moved = true; drag.x=t.clientX; drag.y=t.clientY;
+    if(e.cancelable)e.preventDefault(); drag.el.scrollTop += delta;
+  }, {passive:false,capture:true});
+  for(const type of ["touchend","touchcancel"]) document.addEventListener(type,e=>{
+    if(drag?.moved && e.cancelable)e.preventDefault();drag=null;
+  }, {passive:false,capture:true});
+}
+
 export function setupPanels(dismiss) {
+  installPanelScroll();
   for (const [id, data] of Object.entries(choices)) {
     const button = $(id);
     setChoice(id,button.value || Object.keys(data)[0]);

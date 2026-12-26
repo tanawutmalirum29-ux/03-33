@@ -1786,5 +1786,8 @@ const savedLobby=loadLobbySession(lobbyStore());
 if(location.protocol!=="file:"&&savedLobby&&!inviteTarget){
   clearInvite();openLobby(savedLobby.host,savedLobby.code,savedLobby);
 }else if(inviteTarget){
-  forgetLobby();showFriends();$("playerName").focus({preventScroll:true});
+  forgetLobby();showFriends();
+  // On a portrait invite, let the orientation interstitial receive the first
+  // gesture before activating the name field or opening the soft keyboard.
+  if($("entry").hidden)$("playerName").focus({preventScroll:true});
 }else forgetLobby();
