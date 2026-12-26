@@ -14,7 +14,7 @@ import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.
 import {voiceGain} from "./voice.js";
 import { warningDoorNear } from "./room-door.js";
 import {voiceActivityFor,sanitizeSpeakers} from "./voice-activity.js";
-import { normalizeName } from "./player-name.js";
+import { normalizeName, displayName } from "./player-name.js";
 import { FUSE_TOTAL } from "./power.js";
 import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } from "./playback.js";
 import { createFilmVotes, filmId } from "./cinema-vote.js";
@@ -503,7 +503,7 @@ $("copy").onclick=async()=>{
   const ok=await copyText($("number").textContent);
   inviteFeedback(ok?"คัดลอกแล้ว":"คัดลอกไม่ได้ กรุณาส่งรหัสให้เพื่อนเอง");
 };
-function publicInvite(){return invitationURL($("number").textContent,location.href);}
+function publicInvite(){return invitationURL($("number").textContent,location.href,displayName(room?.names?.[me]||preferredName,me));}
 function manualInvite(url){
   const field=$("inviteFallback");field.hidden=false;field.value=url;field.focus();field.select();
   inviteFeedback("คัดลอกลิงก์จากช่องที่แสดง");

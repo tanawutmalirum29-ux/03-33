@@ -5,11 +5,11 @@ workers_dev = true
 
 [build]
 command = "npm run build"
-watch_dir = ["src", "public"]
+watch_dir = ["src", "public", "worker"]
 
 [assets]
 directory = "./dist"
-run_worker_first = ["/signal/*"]
+run_worker_first = ["/signal/*", "/invite/*"]
 not_found_handling = "404-page"
 
 [[durable_objects.bindings]]

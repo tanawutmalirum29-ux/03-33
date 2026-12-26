@@ -1,3 +1,4 @@
+import { normalizeName } from "./player-name.js";
 // A room code is public; a separate 256-bit, tab-local bearer is required
 // to reclaim a temporarily disconnected seat. Never copy this token into
 // the invite URL, room snapshot broadcast, or player settings.
@@ -30,13 +31,13 @@ export function saveLobbySession(store,session,now=Date.now()){
  try{store?.setItem(LOBBY_SESSION_KEY,JSON.stringify({...session,savedAt:now}));}catch{}
 }
 export function clearLobbySession(store){try{store?.removeItem(LOBBY_SESSION_KEY);}catch{}}
-// Public invitation carries only the six-character room code. It never
-// serializes the private token, profile, name, or the current page query.
-export function invitationURL(code,base){
+// Public invitation contains only the room code and opted-in public lobby
+// display name, never the private token, profile or previous page query.
+export function invitationURL(code,base,name){
  if(!validRoomCode(code))return null;
  const url=new URL(base);
  if(!["http:","https:"].includes(url.protocol))return null;
- url.search="";url.hash="";url.searchParams.set("room",code);
+ url.pathname="/invite/"+code;url.search="";url.hash="";url.searchParams.set("by",normalizeName(name)||"เพื่อน");
  return url.href;
 }
 export function invitationCode(href){
@@ -52,7 +53,8 @@ export function invitationCode(href){
 export async function shareInvitation(url,nav,copy){
  if(!url)return "invalid";
  if(typeof nav?.share==="function"){
-  try{await nav.share({title:"03:33 · ชวนเพื่อนเล่นเกม",text:"เข้าห้อง 03:33 แล้วตั้งชื่อ",url});return "shared";}
+  let name="เพื่อน";try{name=normalizeName(new URL(url).searchParams.get("by"))||name;}catch{return "invalid";}
+  try{await nav.share({title:"03:33 · ชวนเพื่อนเล่นเกม",text:"มาไขปริศนา พร้อมกับ "+name+" สิ",url});return "shared";}
   catch(error){if(error?.name==="AbortError")return "cancelled";}
  }
  try{return await copy(url)?"copied":"manual";}catch{return "manual";}

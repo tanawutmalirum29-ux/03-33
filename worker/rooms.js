@@ -1,11 +1,13 @@
 import { MAX_PLAYERS } from "../src/room.js";
 import { LOBBY_GRACE_MS, validLobbyToken } from "../src/lobby-session.js";
 import { DurableObject } from "cloudflare:workers";
+import { inviteResponse } from "./invite-preview.js";
 
 // One short-lived signaling socket per player. Keep an authenticated
 // disconnected identity during the grace window; the game never runs here.
 export default {
   fetch(request, env) {
+    const invite=inviteResponse(request);if(invite)return invite;
     const url = new URL(request.url);
     if (!/^\/signal\/[A-Z0-9]{6}$/.test(url.pathname)) return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("WebSocket required", { status:426 });
