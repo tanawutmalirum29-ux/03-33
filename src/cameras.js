@@ -1,3 +1,4 @@
+import { F1,hospitalPlans,hospitalFeeds } from "./hospital-plan.js";
 import { ARCHIVE_CHANNEL, ARCHIVE_DURATION, archiveAvailable, archiveWatching, enterArchive, leaveArchive, tickArchive } from "./archive.js";
 import { CCTV_ROOM, cctvUnlocked } from "./power.js";
 import { desk, distance, sight } from "./floor.js";
@@ -25,7 +26,11 @@ export const atTerminal = (game, p) => !!p?.job && !p.eliminated && !p.downed &&
 export function updateCamera(game, p, input, dt=0) {
   if (p.eliminated || !watching(p)) return false;
   p.light = false;
-  if (!atTerminal(game, p) || input?.use) leaveArchive(p);
+  if(game.hospital){
+    const terminal=hospitalPlans[F1].spots.find(q=>q.kind==="camera");
+    if(input?.use||!p.monitorTime||(p.monitorTime-=dt)<=0||distance(p,terminal)>1.4){p.camera=null;delete p.monitorTime;}
+    else if(input?.channel===-1||input?.channel===1)p.camera=(p.camera+input.channel+hospitalFeeds.length)%hospitalFeeds.length;
+  }else if (!atTerminal(game, p) || input?.use) leaveArchive(p);
   else if(archiveWatching(p)){
     if(!archiveAvailable(game)||input?.channel===2)leaveArchive(p,true);
     else if(input?.channel===3&&p.archiveTime<ARCHIVE_DURATION)p.archivePaused=!p.archivePaused;

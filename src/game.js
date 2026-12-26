@@ -1,4 +1,5 @@
-import { initHospital,tickTravel } from "./hospital.js";
+import { B,hospitalPlans } from "./hospital-plan.js";
+import { initHospital,tickTravel,enterFlight } from "./hospital.js";
 import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
 import { hunters,asHunter } from "./hunters.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
@@ -151,10 +152,10 @@ function projectState(game,slot){
   if(game.partner){
     const other=game.partner;
     publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
-      {...publicGhost(other),trail:null,noises:[],heard:null,roam:null,search:null});
+      {...publicGhost(other),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null});
   }
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{const {impactCue,...rest}=p;return [id,String(id)===String(slot)&&impactCue?{...rest,impactCue}:rest];}));
-  if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),...(game.hospital?{noises:[],heard:null,trail:null,roam:null,search:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
@@ -182,6 +183,7 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
   updateFloor(player);
   if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
   updateFloor(player);
+  if(game.hospital&&!crawl&&player.motion!==null&&(input.forward||input.right))enterFlight(game,player);
 }
 
 // Physical beam aiming remains separate from the ghost-sight stun limit.
@@ -249,7 +251,7 @@ function haunt(game, inputs, dt) {
   tickPower(g, dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
-  if(tickTravel(g,input,dt))return;
+  if(tickTravel(g,input,dt,game))return;
   const use=game.hospital?input?.use:input?.use===true;
   const skill = input?.skill;
   const attack = input?.attack === true;
@@ -468,7 +470,7 @@ export function step(game, inputs, dt) {
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
     tickPower(player, dt);
-    if(tickTravel(player,inputs[slot],dt))continue;
+    if(tickTravel(player,inputs[slot],dt,game))continue;
     const input = !player.bot ? inputs[slot] : game.hospital ? hospitalBotInput(game,slot,player) : survivorInput(game,slot,player,dt,RULES);
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
@@ -495,12 +497,24 @@ export function step(game, inputs, dt) {
     const { x, z } = player;
     const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
     if(!guardDashing)move(game, player, input, dt);
+    if(player.transit)continue;
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
     if(player.motion>.12)recordListenActivity(game,player,"movement");
     if(game.rescuePilot)recordRescueMovement(player,travel);
     player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
+      if(game.hospital&&player.floor===B){
+        const plan=hospitalPlans[B],pool=plan.pools.find(q=>distance(q,player)<1.95);
+        const car=plan.props.find(q=>q.alarm&&Math.abs(q.x-player.x)<1.54&&Math.abs(q.z-player.z)<2.87);
+        const alarm=car&&!(game.hospital.alarms[car.x+","+car.z]<game.seconds+8);
+        if(pool||alarm){
+          if(alarm)game.hospital.alarms[car.x+","+car.z]=game.seconds;
+          game.hospital.last={kind:alarm?"alarm":"water",x:player.x,z:player.z,floor:B};
+          game.hospital.event=(game.hospital.event||0)+1;
+          emitNoise(game,player,alarm?"bell":"device",{slot});
+        }
+      }
       emitNoise(game,player,player.running?"run":"walk",{slot});
       player.noiseWait=player.crouch?.72:player.running?.29:.44;
     }

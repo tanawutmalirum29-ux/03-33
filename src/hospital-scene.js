@@ -1,15 +1,29 @@
 import * as T from "three";
-import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode } from "./hospital-plan.js";
-import { currentTasks } from "./hospital.js";
+import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,cores,grounds,pad,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
+import { currentTasks,escapeTasks } from "./hospital.js";
 
 const PI=Math.PI,sides=[-1,1],dark=0x18262a,steel=0x8caaa9,ivory=0xd7d8be,red=0xa23427,teal=0x236058;
 const arc=(r,t,n=24)=>new T.TorusGeometry(r,t,5,n);
-function furnishings(b,floor,{kind,x,z,w,d,dir}){
+function furnishings(b,floor,{kind,x,z,w,d,dir,variant}){
   const {box,part,ball,wire}=b;
   const block=(u,y,v,a,h,c,color,mat="plain",angle=0)=>box(x+u,y,z+v*dir,a,h,c,mat,color,angle);
   const wheel=(u,v,r)=>part(new T.CylinderGeometry(r,r,.13,12),x+u,r,z+v,"plain",0x161b1e,0,PI/2);
   const lamp=(u,y,v,a,h,c,color)=>block(u,y,v,a,h,c,color,"neon");
   switch(kind){
+    case "tree":
+      block(0,2,0,.49,4,.46,0x433929);
+      for(const s of sides)ball(s*.64,4.16+s*.5,.07,1.83,2.13,1.81,"plaster",0x244234);
+      break;
+    case "booth":
+      block(0,1.52,0,w,3.04,d,teal,"plaster");
+      block(0,1.84,0,w+.1,1.13,d+.09,0x192531);
+      block(0,3.1,0,w+.43,.21,d+.42,steel);
+      break;
+    case "scanner":
+      part(arc(.78,.26,32),x,1.11,z,"plain",ivory);
+      block(0,.58,0,1,.71,2.36,steel);
+      block(0,.96,0,.92,.12,2.37,ivory);
+      break;
     case "bed":
       for(const s of sides){
         for(const k of sides){
@@ -89,7 +103,7 @@ function furnishings(b,floor,{kind,x,z,w,d,dir}){
       break;
     case "car":
     case "ambulance":{
-      const van=kind==="ambulance",paint=van?ivory:x<0?0x426273:0x815648;
+      const van=kind==="ambulance",paint=van?ivory:[0x426273,0x815648,0x939f9b][variant||0];
       block(0,.69,0,2.24,.78,4.87,paint,"plaster");
       block(0,1.28,.12,2.04,.74,3.1,0x182126);
       block(0,1.65,.12,2.09,.12,3.13,paint);
@@ -104,6 +118,8 @@ function furnishings(b,floor,{kind,x,z,w,d,dir}){
         }
       }
       block(0,.39,-2.45,2.28,.16,.12,dark);
+      if(variant===1)block(0,1.47,0,2.12,.86,3.91,paint);
+      if(variant===2)block(0,1.51,1.37,2.15,.74,1.31,0x20252b);
       if(van){
         block(0,1.53,.87,2.25,1.77,3.09,ivory);
         block(0,1.13,.87,2.27,.24,3.1,red);
@@ -121,22 +137,12 @@ function furnishings(b,floor,{kind,x,z,w,d,dir}){
       for(const s of sides)block(.5,.9,2.8*s,.24,1.8,.24,0xffb43b);
       break;
     case "pillar":
-      block(0,1.68,0,w,3.36,d,0x827d6a,"plaster");
-      for(let i=0;i<4;i++)block(0,.52+i*.22,0,1.02,.17,1.02,i%2?dark:0xdca939);
-      break;
-    case "lift":
-      block(0,1.67,0,w,3.35,d,dark);
-      for(const s of sides){
-        block(s*.597,1.29,.66,1.17,2.58,.07,steel,"plaster");
-        block(s*1.26,1.3,.67,.12,2.6,.11,teal);
-        block(s*.62,1.12,.71,1.1,.04,.03,ivory);
-      }
-      block(1.5,1.31,.68,.19,.52,.07,steel);
-      for(const s of sides)lamp(1.5,1.31+.11*s,.72,.07,.07,.03,0xff9c48);
+      block(0,ceiling(floor)/2,0,w,ceiling(floor),d,0x827d6a,"plaster");
+      for(let i=0;i<4;i++)block(0,.52+i*.22,0,w+.02,.17,d+.02,i%2?dark:0xdca939);
       break;
     case "tank":
-      part(new T.CylinderGeometry(1.19,1.22,2.9,16),x,1.48,z,"plain",steel);
-      for(const y of [.1,.39,1.2,2.1,2.88])part(arc(1.21,.039),x,y,z,"plain",dark,0,0,PI/2);
+      part(new T.CylinderGeometry(1.96,2,2.9,16),x,1.48,z,"plain",steel);
+      for(const y of [.1,.39,1.2,2.1,2.88])part(arc(2.0,.039),x,y,z,"plain",dark,0,0,PI/2);
       break;
     case "unit":
       block(0,.82,0,w,1.64,d,steel,"plaster");
@@ -150,154 +156,292 @@ function furnishings(b,floor,{kind,x,z,w,d,dir}){
   }
 }
 
+// Shared meshes are batched by 20 m zones. Build one full model per type
+// and instance its material batches. Distant furniture falls back to silhouettes.
+function fixtures(group,plan,floor,build){
+  const assets=new Map(),cells=new Map();
+  for(const p of plan.props){
+    if(["stairwell","lift","ramp"].includes(p.kind))continue;
+    const key=[p.kind,p.w,p.d,p.dir,p.variant].join("/");
+    const zone=[Math.floor(p.x/20),Math.floor(p.z/20)].join("/");
+    if(!cells.has(zone))cells.set(zone,{x:Math.floor(p.x/20)*20+10,z:Math.floor(p.z/20)*20+10,items:new Map()});
+    const items=cells.get(zone).items;if(!items.has(key))items.set(key,[]);
+    items.get(key).push(p);
+  }
+  const matrix=new T.Matrix4();
+  for(const cell of cells.values()){
+    const detail=new T.Group(),simple=new T.Group(),lod=build(simple);
+    group.add(detail,simple);Object.assign(cell,{detail,simple});
+    for(const [key,items] of cell.items){
+      if(!assets.has(key)){
+        const model=new T.Group(),b=build(model);
+        furnishings(b,floor,{...items[0],x:0,z:0});b.finish();assets.set(key,model);
+      }
+      for(const mesh of assets.get(key).children){
+        const copies=new T.InstancedMesh(mesh.geometry,mesh.material,items.length);
+        items.forEach((p,i)=>copies.setMatrixAt(i,matrix.makeTranslation(p.x,0,p.z)));
+        detail.add(copies);
+      }
+      for(const p of items){
+        const h=({car:1.6,ambulance:2.4,bed:.85,shelf:2.2,tank:3,tree:5,pillar:ceiling(floor),unit:1.65})[p.kind]||1;
+        lod.box(p.x,h/2,p.z,p.w,h,p.d,"plain",p.kind==="bed"?ivory:steel);
+      }
+    }
+    lod.finish();
+  }
+  return (p,range)=>{
+    for(const c of cells.values()){
+      const d=Math.hypot(c.x-p.x,c.z-p.z);
+      c.detail.visible=d<range;c.simple.visible=!c.detail.visible&&d<55;
+    }
+  };
+}
+function slab(outline,holes,ceilingFace){
+  const s=ceilingFace?1:-1;
+  const shape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,s*z)));
+  for(const {x,z,w,d} of holes)shape.holes.push(new T.Path([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>new T.Vector2(x+i*w/2,(z+j*d/2)*s))));
+  return new T.ShapeGeometry(shape);
+}
 export function hospitalLevel(floor,build,sign,glow){
   const group=new T.Group(),b=build(group),{box,part,wire}=b,plan=hospitalPlans[floor];
-  const roof=floor===ROOF,parking=floor===B;
+  group.position.y=elevation(floor);
+  const roof=floor===ROOF,parking=floor===B,h=ceiling(floor);
   const accent=[0xe7a948,0x79d1be,0x99badd,0xef8051][floor-B];
   const plate=(text,x,y,z,w,h,angle=0,bg="#123e3a",ink="#e5ffed")=>{
     part(new T.PlaneGeometry(w,h),x,y,z,sign(text,bg,ink),0xffffff,angle);
   };
-  const shape=new T.Shape(outlines[floor].map(([x,z])=>new T.Vector2(x,-z)));
-  part(new T.ShapeGeometry(shape),0,0,0,parking||roof?"plaster":"tile",parking?0x85847c:roof?0x708594:0xdaece5,0,0,-PI/2);
-  if(!roof)part(new T.ShapeGeometry(new T.Shape(outlines[floor].map(([x,z])=>new T.Vector2(x,z)))),0,3.35,0,"plaster",0xb8c9c3,0,0,PI/2);
+  const shafts=plan.props.filter(p=>p.kind==="stairwell"||p.kind==="lift");
+  const ramps=plan.props.filter(p=>p.kind==="ramp");
+  const ground=floor===F1?grounds:outlines[floor];
+  part(slab(ground,parking?[]:floor===F1?[...shafts,...ramps]:shafts,false),0,0,0,parking||roof?"plaster":"tile",parking?0x787672:roof?0x879baa:0xdaece5,0,0,-PI/2);
+  if(!roof)part(slab(outlines[floor],parking?[...shafts,...ramps]:shafts,true),0,h-.025,0,"plaster",0xb8c9c3,0,0,PI/2);
   for(const w of plan.walls){
-    const h=w.edge&&roof?1.03:3.35;
-    box(w.x,h/2,w.z,w.w,h,w.d,parking||roof?"plaster":"wall",floor===F2?0xc3cee4:0xffffff,w.angle);
-    box(w.x,h===1.03?1.04:.89,w.z,w.w+.03,.093,w.d+.065,"plain",h===1.03?dark:accent,w.angle);
-    if(!w.edge){
-      box(w.x,.115,w.z,w.w+.02,.16,w.d+.03,"plain",dark);
-      if(roof)box(w.x,3.35,w.z,w.w+.3,.16,w.d+.23,"plain",steel);
-    }
+    const H=w.fence?3:w.cover?2.15:w.edge&&roof?1.1:h;
+    box(w.x,H/2,w.z,w.w,H,w.d,parking||roof?"plaster":"wall",floor===F2?0xc3cee4:0xffffff,w.angle);
+    box(w.x,H===1.1?1.12:.89,w.z,w.w+.03,.093,w.d+.065,"plain",H===1.1?dark:accent,w.angle);
+    if(!w.edge)box(w.x,.115,w.z,w.w+.02,.16,w.d+.03,"plain",dark);
   }
-  for(const q of plan.props)furnishings(b,floor,q);
+  const setDetail=fixtures(group,plan,floor,build);
+  const theatreLights=[],doors=[],signs=[];
   for(const r of plan.rooms){
-    const {x,z,dir,name}=r;
-    if(Math.abs(x)>24||z>17)continue;
-    if(roof)box(x,3.35,z,8.35,.14,10.35,"plaster");
-    for(const s of sides)box(x+s,1.22,dir*3.5,.1,2.44,.31,"plain",teal);
-    box(x,2.91,dir*3.5,2.1,.91,.24,"plain",dark);
-    plate(name,x,2.81,dir*3.357,2,.59,dir>0?PI:0);
-    box(x,2.46,dir*3.37,1.88,.037,.04,"neon",accent);
-    box(x,3.22,z,1.76,.11,.3,"plain",dark);
-    box(x,3.15,z,1.68,.03,.23,"neon",r.id%3?0x81b5a7:0xc29e69);
-    // Aging patient charts, water marks and interrupted lifelines.
-    for(let i=0;i<6;i++)box(x+Math.sin(i*1.71)*1.65,.008+i*.001,z+Math.cos(i*3.1)*1.19,.29,.006,.38,"plain",i%2?ivory:0x7f7962,i*1.26);
-    if(r.id%2===1)wire([[x-1,3.36,z],[x-.5,2.55,z-.55],[x+.44,2.43,z],[x+1.1,3.34,z+.11]],.024,dark);
-    if(floor===F2&&z>0&&r.id!==7){
-      plate("BED  "+(197+r.id),x,1.94,dir*12.95,1.6,.49,PI,"#56261d");
-      box(x,1.96,13.06,1.71,.62,.13,"plain",dark);
+    if(r.style==="lobby")continue;
+    const {x,z,dir,name,front}=r;
+    if(roof)box(x,h,z,r.w+.23,.16,r.d+.24,"plaster");
+    const width=name==="ฉุกเฉิน"?2.4:r.style==="bed"?1.55:1.52;
+    for(const s of sides)box(x+s*width/2,1.18,front,.089,2.36,.24,"plain",teal);
+    box(x,(h+2.34)/2,front,width+.04,h-2.34,.2,"wall");
+    box(x,2.76,front,2.47,.7,.24,"plain",dark);
+    plate(name,x,2.76,front-dir*.13,2.42,.67,dir>0?PI:0);
+    box(x,2.39,front-dir*.14,2.37,.036,.06,"neon",accent);
+    box(x,h-.19,z,1.84,.14,.32,"plain",dark);
+    box(x,h-.27,z,1.76,.03,.25,"neon",r.id%3?0x81b5a7:0xc29e69);
+    for(let i=0;i<5;i++)box(x+Math.sin(i*1.71)*1.35,.008+i*.001,z+Math.cos(i*3.1)*1.19,.29,.006,.38,"plain",i%2?ivory:0x7f7962,i*1.26);
+    if(r.id%4===1)wire([[x-1,h,z],[x-.5,h-1.05,z-.55],[x+.44,h-1.43,z],[x+1.1,h+.1,z+.11]],.024,dark);
+    if(r.style==="surgery"){
+      const x0=x-r.w/2+1.24;
+      box(x0,(h+2.7)/2,z,.055,h-2.7,.055,"plain",steel);
+      part(new T.CylinderGeometry(.42,.56,.22,12),x0,2.68,z,"plain",ivory);
+      for(let i=0;i<6;i++)box(x0+.28*Math.cos(i*PI/3),2.55,z+.28*Math.sin(i*PI/3),.14,.05,.14,"neon",ivory);
+      theatreLights.push([r.id,glow(group,x0,2.53,z,3,3,0xc4ffe6,.68)]);
+      box(x+1.43,1.31,front-dir*.14,.24,.35,.14,"plain",steel);
+      box(x+1.43,1.34,front-dir*.22,.11,.15,.04,"neon",0x78c1ae);
     }
-  }
-  plate("LIFT  /  "+levelCode(floor),0,2.91,-16.66,2.07,.51);
-  for(const port of plan.ports){
-    const {x,z,dir:s,kind}=port;
-    if(kind==="vent"){
-      box(x+s*.58,.56,z,.08,1.09,1.46,"plain",steel);
-      box(x+s*.53,.56,z,.038,.93,1.3,"plain",dark);
-      for(let i=0;i<7;i++)box(x+s*.499,.16+i*.13,z,.06,.038,1.23,"plain",steel);
-      box(x+s*.48,1.08,z,.034,.046,.85,"neon",0x5ff5cd);
-      plate("VENT",x+s*.49,1.33,z,.87,.29,-s*PI/2);
-    }else if(kind==="stairs"){
-      const face=-s*PI/2;
-      box(s*23.75,1.45,z,.24,2.9,2.38,"plain",dark);
-      box(s*23.6,1.18,z,.12,2.36,2.14,"plain",teal);
-      box(s*23.5,1.04,z,.1,.1,1.78,"plain",steel);
-      plate((port.to>floor?"▲ ":"▼ ")+levelCode(port.to),s*23.49,1.77,z,1.32,.6,face);
-      box(s*23.51,2.58,z,.12,.097,1.77,"neon",0x8fe6b8);
-      glow(group,s*23.37,2.58,z,2,1,0x79ffbb,.4);
-    }
-  }
-  if(!roof){
-    for(let x=-20;x<=20;x+=5){
-      box(x,3.21,0,.46,.16,2.4,"plain",dark);
-      for(const s of sides)box(x+s*.102,3.12,0,.094,.039,2.26,"neon",x%3?0xb4d7c9:0xce573d);
-      glow(group,x,3,0,2.4,1.15,x%3?0x81ffea:0xff5231,.21);
-    }
-    for(const s of sides){
-      box(0,.008,2.68*s,45,.009,.102,"plain",accent);
-      for(let j=0;j<3;j++)box(0,3.21-j*.105,2.94*s,46,.087,.087,"plain",j?steel:red);
-      for(let i=0;i<19;i++)box(-22+i*2.45,3.13,2.94*s,.033,.35,.13,"plain",dark);
-      const x=8.4*s;
-      box(x,2.72,0,.12,.59,3.88,"plain",dark);
-      for(const k of sides)plate("←  STAIRS   "+levelCode(floor)+"   STAIRS  →",x+.073*k,2.72,0,3.8,.53,k*PI/2);
-    }
-    if(parking){
-      plate("B1   /   EXIT",-30.99,2.45,-7.5,3.4,.78,PI/2,"#582815");
-      for(let i=0;i<7;i++)box(-30+i,.018,-7.5,.27,.024,6,"plain",0xdbb258);
-    }else{
-      for(const s of sides){
-        box(1.38*s,.015,-8.6,.08,.01,16,"plain",accent);
-        box(s*.87,2.89,-2.7,.017,.85,.017,"plain",steel);
+    if(r.style==="morgue"){
+      for(const s of sides)for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+        const u=x+s*(2.32+1.29*i);
+        box(u,.52+j*.83,z-4.4,1.24,.78,.96,"plaster",steel);
+        box(u,.54+j*.83,z-3.9,.43,.056,.05,"plain",dark);
       }
-      for(const s of sides)plate("↑  LIFT  ·  ลิฟต์",0,2.6,-2.7+.05*s,2.25,.55,s>0?0:PI,"#204b4a");
-      box(0,2.6,-2.7,2.29,.6,.08,"plain",dark);
     }
   }
-  if(floor===F1){
+  // Each pair of flights is built once in world coordinates. The upper
+  // and lower slabs have matching holes at exactly the same four cores.
+  for(const {x,z,dir,id} of cores){
+    for(const s of sides)box(x+s*2.8,h/2,z+dir*3.5,.17,h,7,"wall");
+    box(x,h/2,z+dir*7,5.7,h,.18,"wall");
+    box(x,h-.47,z,5.7,.94,.16,"plain",dark);
+    plate("STAIRS  "+id+"  ·  "+levelCode(floor),x,h-.44,z-dir*.094,4,.76,dir>0?PI:0);
+    box(x,1.1,z+dir*2,.13,2.2,4,"plain",teal);
+    if(!parking)box(x+1.35,-.06,z+dir*.34,2.7,.12,.69,"tile");
+    if(!roof){
+      const n=Math.round(h/.34),rise=h/(2*n),run=4/n;
+      for(let j=0;j<n;j++)for(const s of sides){
+        const y=(s<0?j+1:2*n-j-1)*rise,at=z+dir*(j+.5)*run;
+        box(x+s*1.36,y-rise/2,at,2.66,rise,run+.01,"plaster",steel);
+        box(x+s*1.36,y+.008,at-dir*run*.4,2.66,.015,.053,"plain",0xffc074);
+      }
+      box(x,h/2-.09,z+dir*5.5,5.6,.18,3,"plaster");
+      box(x,h/2+1.9,z+dir*6.85,2,.06,.08,"neon",accent);
+      for(const s of sides)wire([[x+s*2.55,(s<0?0:h)+.93,z],[x+s*2.55,h/2+.93,z+dir*4],[x+s*2.55,h/2+.93,z+dir*6]],.044,ivory);
+    }
+    if(roof||parking){
+      const offset=roof?-1.37:1.37;
+      box(x+offset,1.4,z+dir*.1,2.69,2.8,.19,"wall");
+      box(x,h,z+3.45*dir,5.8,.12,7.4,"plaster");
+    }
+  }
+  for(const q of plan.ports){
+    const {x,z,dir:s,kind}=q;
+    if(kind==="vent"){
+      box(x+s*.54,.56,z,.08,1.09,1.46,"plain",steel);
+      box(x+s*.48,.56,z,.038,.93,1.3,"plain",dark);
+      for(let i=0;i<7;i++)box(x+s*.45,.16+i*.13,z,.06,.038,1.23,"plain",steel);
+      box(x+s*.43,1.08,z,.034,.046,.85,"neon",0x5ff5cd);
+      plate("VENT",x+s*.42,1.33,z,.87,.29,-s*PI/2);
+    }else if(kind==="stairs"){
+      plate((q.to>floor?"▲ ":"▼ ")+levelCode(q.to),x,2.64,q.core.z-s*.12,1.37,.54,s>0?PI:0);
+      box(x,2.63,q.core.z-s*.08,1.45,.6,.03,"plain",dark);
+    }else if(kind==="lift"){
+      box(x,h/2,26.63,3.6,h,.15,"plaster",steel);
+      for(const side of sides){
+        box(x+side*1.76,h/2,25.3,.13,h,2.7,"plaster",steel);
+        box(x+side*1.56,1.26,24,.43,2.52,.18,"plain",teal);
+        const leaf=new T.Group(),half=build(leaf);
+        half.box(0,1.26,0,1.33,2.52,.11,"plaster",steel);
+        half.box(0,1.05,0,1.33,.06,.16,"plain",ivory);
+        half.finish();group.add(leaf);
+        doors.push({q,side,leaf});
+      }
+      box(x,(h+2.52)/2,24,3.6,h-2.52,.2,"plain",dark);
+      plate(q.name+" · "+levelCode(floor),x,2.95,23.88,2.74,.59,PI);
+      for(let i=0;i<4;i++){
+        const pos=x-.87+i*.58;
+        plate(levelCode(B+i),pos,2.41,23.82,.48,.27,PI,"#111515");
+        const led=glow(group,pos,2.29,23.74,.43,.27,0xff7630,1);signs.push({id:q.id,floor:B+i,led});
+      }
+      box(x,2.42,23.88,2.4,.28,.07,"plain",dark);
+      if(roof)box(x,h,25.3,3.72,.16,2.86,"plaster");
+    }
+  }
+  if(!roof)for(const z of [0,21.6,-22]){
+    for(let x=-45;x<=45;x+=5){
+      box(x,h-.19,z,.48,.17,2.16,"plain",dark);
+      for(const s of sides)box(x+s*.11,h-.29,z,.093,.03,2.1,"neon",x%3?0xb4d7c9:0xce573d);
+    }
+    for(const s of sides)box(0,.011,z+1.63*s,79,.013,.077,"plain",accent);
+    for(let j=0;j<3;j++)box(0,h-.22-j*.105,z-1.85,88,.087,.087,"plain",j?steel:red);
+    for(let i=0;i<36;i++)box(-43+i*2.45,h-.26,z-1.85,.033,.53,.13,"plain",dark);
     for(const s of sides){
-      box(3.4*s,1.39,24.79,3.5,2.78,.23,"window");
-      box(3.4*s,1.28,24.57,3.5,.065,.1,"plain",steel);
-      box(3.4*s,1.34,24.56,.084,2.68,.1,"plain",steel);
-      box(2.7*s,3.23,20,2,.15,.39,"neon",0xa5d5c8);
+      const x=10*s;
+      box(x,2.97,z,.12,.62,3.89,"plain",dark);
+      for(const k of sides)plate("STAIRS  ·  "+levelCode(floor)+"  ·  LIFT",x+.073*k,2.97,z,3.8,.56,k*PI/2);
     }
-    box(0,2.18,24.78,3.24,2.25,.21,"plain",teal);
-    for(const [w,h] of [[.82,.24],[.24,.82]])box(0,2.76,24.633,w,h,.06,"neon",0xf55443);
-    plate("ห้องฉุกเฉิน",0,2.05,24.64,2.61,.58,PI);
-    for(let i=0;i<16;i++){
-      const x=2.6+Math.sin(i*1.65)*.13,z=22-i*.5;
-      box(x,.012,z,.128,.01,.25,"plain",0x71372e,i%2?.35:-.2);
+  }
+  const ripple=[];
+  if(parking){
+    for(const bay of plan.bays)for(const s of sides)box(bay.x+s*1.3,.009,bay.z,.075,.014,5.2,"plain",ivory);
+    for(const q of plan.pools){
+      part(new T.CircleGeometry(1.95,32),q.x,.017,q.z,"plain",0x293f47,0,0,-PI/2);
+      const g=new T.Group(),c=build(g);c.part(arc(.83,.018),0,.028,0,"plain",ivory,0,0,PI/2);c.finish();
+      g.position.set(q.x,0,q.z);group.add(g);ripple.push(g);
     }
-    wire([[-1.9,3.37,22],[-1.6,2.12,22],[-2,1.87,21.7],[-2.1,1.2,21.9]],.023,dark);
+    box(0,1.55,39.78,5,3.1,.22,"plaster",steel);
+    for(let i=0;i<18;i++)box(0,.18+i*.16,39.63,5,.04,.07,"plain",dark);
+    plate("P  ·  EXIT",0,3.45,39.58,3,.57,PI);
+    for(const {x} of ramps){
+      box(x,2,0,7,.14,28.28,"plaster",steel,0,0,-Math.atan2(4,28));
+      for(const s of sides)box(x+s*3.5,2.7,0,.21,1.4,28.28,"plaster",ivory,0,0,-Math.atan2(4,28));
+    }
+  }
+  const entrance=new T.Group();group.add(entrance);
+  if(floor===F1){
+    const glass=build(entrance);
+    glass.box(0,1.39,40,6,2.78,.23,"window");
+    glass.box(0,1.28,39.84,6,.08,.09,"plain",steel);glass.finish();
+    box(0,3.8,40,6,2,.27,"plain",dark);
+    plate("HOSPITAL   ·   03:33",0,3.74,40.16,5,.87);
+    plate("ทางออก  ·  EXIT",0,3.42,39.84,4,.77,PI);
+    for(const s of sides){
+      box(3*s,1.67,40,.25,3.34,.31,"plain",steel);
+      box(1.47*s,3.82,5.2,.04,1.96,.04,"plain",steel);
+      box(0,2.86,5.2,3.6,.95,.16,"plain",dark);
+      plate("ประชาสัมพันธ์",0,2.87,5.3+s*.21,3.45,.82,s>0?0:PI);
+      for(const z of [-40,40])for(let j=0;j<7;j++){
+        const x=s*(7+5.4*j);
+        box(x,2.1,z+Math.sign(z)*.16,4,2.35,.07,"window",0x597377);
+        for(const k of sides)box(x+k*.84,2.1,z+Math.sign(z)*.21,.065,2.35,.07,"plain",steel);
+      }
+      for(const x of [-60,60])box(x,.012,0,6,.02,100,"plaster",0x596461);
+      box(0,.012,s*47,124,.02,7,"plaster",0x606864);
+      for(let i=-4;i<=4;i++){
+        const x=i*13;
+        box(x,2.7,s*52,.14,5.4,.14,"plain",dark);
+        box(x,5.42,s*52,1.3,.1,.46,"neon",0xd1bd77);
+      }
+    }
+    for(const [w,H] of [[1.08,.29],[.29,1.08]])box(0,2.32,5.35,w,H,.1,"neon",0xe04d34);
+    for(let i=0;i<13;i++)box(2.74+Math.sin(i*1.65)*.13,.014,5-i*.5,.128,.01,.25,"plain",0x71372e,i%2?.35:-.2);
+    wire([[-1.9,4.76,5],[-1.6,3.12,5],[-2,2.87,4.7],[-2.1,1.2,4.9]],.023,dark);
+    for(const [x,z,a,name] of [[0,59.7,PI,"ประตูหลัก"],[-69.7,-10,PI/2,"ฉุกเฉิน"]]){
+      box(x,1.5,z,7.5,3,.23,"plaster",steel,a);
+      plate(name,x+Math.sin(a)*.2,2.35,z+Math.cos(a)*.2,3.4,.74,a);
+    }
   }
   if(roof){
-    part(arc(5.5,.12,64),0,.026,17,"plain",0xf2bd62,0,0,PI/2);
-    for(const s of sides)box(1.54*s,.02,17,.69,.03,5,"plain",ivory);
-    box(0,.021,17,3,.03,.63,"plain",ivory);
-    for(let i=0;i<12;i++){
-      const x=5.6*Math.sin(i*PI/6),z=17+5.6*Math.cos(i*PI/6);
-      box(x,.125,z,.16,.22,.16,"neon",0xff532e);glow(group,x,.23,z,1.6,1.6,0xff4523,.68);
+    part(arc(13.7,.16,72),pad.x,.026,pad.z,"plain",0xf2bd62,0,0,PI/2);
+    for(const s of sides)box(pad.x+3.67*s,.02,pad.z,1.68,.03,11,"plain",ivory);
+    box(pad.x,.021,pad.z,7,.03,1.66,"plain",ivory);
+    for(let i=0;i<20;i++){
+      const x=pad.x+14*Math.sin(i*PI/10),z=pad.z+14*Math.cos(i*PI/10);
+      box(x,.13,z,.24,.24,.24,"neon",0xff532e);glow(group,x,.23,z,1.8,1.8,0xff4523,.72);
     }
     for(const s of sides){
-      box(17*s,7,-10,.17,9,.17,"plain",steel);
-      for(let i=0;i<5;i++)box(17*s,7+i,-10,3-.42*i,.064,.065,"plain",steel);
-      box(17*s,11.55,-10,.25,.3,.25,"neon",0xe34337);
-      glow(group,17*s,11.6,-10,2.5,2.5,0xff4b2a,.9);
-    }
-    // Distant city silhouettes, navigation lights and rooftop silhouettes.
-    for(let i=0;i<36;i++){
-      const a=i*PI/18,x=Math.sin(a)*33,z=3+Math.cos(a)*33,h=4+Math.sin(i*2.73)*4;
-      box(x,h/2-1,z,6,h+2,5,"plain",0x142333);
-      for(let j=0;j<6;j++)box(x*.908+Math.sin(j*4),h-j*.75,z*.91,.46,.31,.37,"neon",j%3?0x436671:0xbb7945);
+      box(36*s,6,-12,.18,12,.18,"plain",steel);
+      for(let i=0;i<6;i++)box(36*s,7+i,-12,3-.42*i,.064,.065,"plain",steel);
+      box(36*s,12.4,-12,.25,.3,.25,"neon",0xe34337);
+      glow(group,36*s,12.4,-12,2.5,2.5,0xff4b2a,.9);
     }
   }
+  if(roof||floor===F1)for(let i=0;i<52;i++){
+    const a=i*PI/26,x=Math.sin(a)*83,z=Math.cos(a)*74,H=9+Math.sin(i*2.73)*6;
+    box(x,H/2-1,z,7,H+2,6,"plain",0x142333);
+    for(let j=0;j<7;j++)box(x*.953+Math.sin(j*4),H-j*.75,z*.948,.46,.31,.37,"neon",j%3?0x436671:0xbb7945);
+  }
+  const supplies=[];
+  for(const q of plan.spots){
+    if(q.kind==="supply"||q.kind==="heal"){
+      const obj=new T.Group(),m=build(obj);m.box(0,.16,0,.43,.32,.29,"plain",q.kind==="heal"?red:teal);
+      m.box(0,.33,0,.35,.04,.06,"neon",ivory);m.box(0,.33,0,.064,.044,.23,"neon",ivory);
+      m.finish();group.add(obj);obj.position.set(q.x,0,q.z);supplies.push({obj,q});
+    }
+  }
+  for(const q of hospitalFeeds.filter(q=>q.floor===floor)){
+    box(q.x,3.19,q.z,.053,.82,.053,"plain",steel);
+    box(q.x,2.83,q.z,.31,.23,.47,"plain",dark,q.yaw);
+    box(q.x,2.68,q.z,.08,.055,.08,"neon",red);
+  }
   b.finish();
-  const points=plan.rooms.map(r=>r.station);
-  if(roof)points.push({x:0,z:17});
-  const lights=points.map(q=>{
+  const lights=Array.from({length:10},()=>{
     const mark=new T.Group(),m=build(mark);
-    m.part(new T.OctahedronGeometry(.116),0,0,0,"neon",0xffd571);
-    glow(mark,0,0,0,1.2,1.2,0xffbd38,.78);m.finish();
-    group.add(mark);mark.position.set(q.x,1.5,q.z);return mark;
+    m.part(new T.OctahedronGeometry(.147),0,0,0,"neon",0xffc65a);
+    glow(mark,0,0,0,1.2,1.2,0xffbd38,.78);m.finish();group.add(mark);return mark;
   });
-  const powered=glow(group,0,2.91,-16.58,2.8,1.7,0x69ffdc,.52);
-  return {group,update(game,t,viewer){
-    powered.visible=game.installed>=2;
-    const tasks=viewer?.job?currentTasks(game,viewer):[];
-    for(const mark of lights){
-      mark.visible=tasks.some(q=>q.floor===floor&&q.x===mark.position.x&&q.z===mark.position.z);
-      mark.position.y=1.46+.09*Math.sin(t*3);mark.rotation.y=t*2;
+  return {group,update(game,t,viewer,range){
+    setDetail(viewer,range);
+    const state=game.hospital;
+    entrance.visible=!!state.closed.front;
+    for(const [id,lamp] of theatreLights)lamp.visible=!!state.lights[id];
+    for(const obj of ripple)obj.scale.setScalar(.37+(t*.7)%1.55);
+    for(const {obj,q} of supplies)obj.visible=!state.used.includes(q.id);
+    const riders=[game.ghost,game.partner,...Object.values(game.players)].map(p=>p?.transit).filter(a=>a?.kind==="lift");
+    for(const {q,side,leaf} of doors){
+      const ride=riders.find(a=>a.car===q.id&&Math.abs(a.y-elevation(floor))<.1);
+      leaf.position.set(q.x+side*(.67+(ride?.open||0)*1.25),1e-3,24);
+    }
+    for(const {id,floor,led} of signs)led.visible=game.installed>=2&&state.cars[id]===floor;
+    const tasks=viewer?.job?[...currentTasks(game,viewer),...escapeTasks(state)].filter(q=>q.floor===floor):[];
+    for(const [i,mark] of lights.entries()){
+      const q=tasks[i];mark.visible=!!q;
+      if(q){mark.position.set(q.x,1.46+.09*Math.sin(t*3),q.z);mark.rotation.y=t*2;}
     }
   }};
 }
-
-// A cut to a physical duct, lift car or service stair. Host time drives
-// the whole shot, including the camera and hands. There is no steerable
-// tunnel and the first and last frames return to the two fixed ports.
+// Only the duct is a cutaway. The lift car moves inside the hospital scene.
 export function travelShot(build,sign){
-  const scene=new T.Scene(),tunnel=new T.Group(),cab=new T.Group(),stairs=new T.Group();
+  const scene=new T.Scene(),tunnel=new T.Group(),cab=new T.Group();
   scene.background=new T.Color(0x020606);
-  scene.add(tunnel,cab,stairs);
-  const duct=build(tunnel),lift=build(cab),flight=build(stairs);
+  scene.add(tunnel);
+  const duct=build(tunnel),lift=build(cab);
   const hands=[],doors=[];
   for(const s of sides){
     duct.box(s*.62,.56,-4,.06,1.15,11,"plaster",steel);
@@ -315,20 +459,18 @@ export function travelShot(build,sign){
     arm.ball(-s*.061,-.007,-.063,.021,.028,.048,"plain",0xc89672);
     arm.finish();tunnel.add(hand);hands.push(hand);
 
-    lift.box(s*1.34,1.6,0,.08,3.2,4,"plaster",steel);
-    lift.box(s*1.27,1,0,.05,.08,4,"plain",ivory);
+    lift.box(s*1.34,1.6,-.43,.08,3.2,2.43,"plaster",steel);
+    lift.box(s*1.27,1,-.43,.05,.08,2.43,"plain",ivory);
     const door=new T.Group(),leaf=build(door);
     leaf.box(0,1.45,0,1.33,2.9,.08,"plaster",steel);
     leaf.box(-s*.65,1.45,.052,.035,2.9,.04,"plain",dark);
     leaf.box(0,.83,.052,1.29,.047,.04,"plain",teal);
     leaf.finish();cab.add(door);doors.push(door);
-    flight.box(s*1.36,3,-2.5,.12,11,11,"wall");
-    flight.box(s*1.21,2.93,-2.5,.065,.063,6.35,"plain",ivory,0,0,.65);
   }
   duct.box(0,.54,-9,1.22,1.1,.06,"neon",0x8bc4a9);
   for(let i=0;i<8;i++)duct.box(0,.08+i*.135,-8.89,1.2,.085,.06,"plain",dark);
-  lift.box(0,0,0,3,.08,5,"tile");lift.box(0,3,0,3,.08,5,"plain",dark);
-  lift.box(0,1.56,-2.2,2.7,3.12,.12,"neon",0x6f9c97);
+  lift.box(0,0,-.43,3,.08,2.43,"tile");lift.box(0,3,-.43,3,.08,2.43,"plain",dark);
+  lift.box(0,1.56,.77,2.7,3.12,.12,"plaster",steel);
   lift.box(0,2.6,-1.5,2.62,.72,.12,"plain",dark);
   const indicators=[];
   for(let i=0;i<4;i++){
@@ -336,35 +478,25 @@ export function travelShot(build,sign){
     m.position.set(-.81+i*.54,2.38,-1.41);cab.add(m);indicators.push(m);
     lift.part(new T.PlaneGeometry(.46,.32),-.81+i*.54,2.61,-1.42,sign(levelCode(i+B),"#1a2220","#eeffea"));
   }
-  for(let i=0;i<20;i++){
-    flight.box(0,i*.19-.1,-i*.25,2.76,.2,.26,"plaster");
-    flight.box(0,i*.19,-i*.25+.11,2.76,.02,.04,"plain",0xf5bb61);
-  }
-  for(const s of sides)flight.box(0,3.4,-2+s*4,2.7,12,.2,"wall");
-  duct.finish();lift.finish();flight.finish();
-  return {scene,pose(camera,p,u){
+  duct.finish();lift.finish();
+  return {scene,cab,pose(camera,p,u){
     const a=p.transit,v=1-a.remaining/a.duration,phase=v*PI*6;
-    tunnel.visible=a.kind==="vent";cab.visible=a.kind==="lift";stairs.visible=a.kind==="stairs";
-    u.lamp.value=.86;u.power.value=.25;u.blind.value=u.ghostSight.value=0;
-    u.exposure.value=Math.min(1,v*10,(1-v)*10);
-    if(tunnel.visible){
-      const z=.7-8.44*v;
-      camera.position.set(.033*Math.sin(phase),.425+.037*Math.cos(phase*2),z);
-      camera.rotation.set(-.24-.084*Math.sin(phase),0,.026*Math.sin(phase),"YXZ");
-      hands.forEach((hand,i)=>{
-        const t=phase+i*PI;
-        hand.position.set((i?1:-1)*.238,.124+.06*Math.sin(t),z-.47-.161*Math.cos(t));
-        hand.rotation.x=.35+.13*Math.sin(t);
-      });
-    }else if(cab.visible){
-      const opening=1-Math.min(1,v*5,(1-v)*5);
-      doors.forEach((door,i)=>door.position.set((i?1:-1)*(.668+opening),0,-1.65));
+    if(a.kind==="lift"){
+      cab.visible=a.remaining>=.6&&a.duration-a.remaining>=a.wait+.6;
+      cab.position.set(a.end.x,a.y??elevation(p.floor),25.76);
+      doors.forEach((door,i)=>door.position.set((i?1:-1)*(.668+1.35*(a.open||0)),0,-1.65));
       indicators.forEach((m,i)=>m.visible=i+B===Math.round(p.floor+v*(a.end.floor-p.floor)));
-      camera.position.set(0,1.57+.046*Math.sin(v*PI*2),.64);camera.rotation.set(.1,0,0);
-    }else{
-      const up=a.end.floor>p.floor,t=up?v:1-v;
-      camera.position.set(0,1.52+t*3.8+.053*Math.sin(phase*4),-4.8*t);
-      camera.rotation.set(up?.27:-.79,up?0:PI,0,"YXZ");
+      return;
     }
+    u.lamp.value=1.25;u.power.value=.35;u.blind.value=u.ghostSight.value=0;
+    u.exposure.value=1.65*Math.min(1,v*10,(1-v)*10);
+    const z=.7-8.44*v;
+    camera.position.set(.033*Math.sin(phase),.425+.037*Math.cos(phase*2),z);
+    camera.rotation.set(-.24-.084*Math.sin(phase),0,.026*Math.sin(phase),"YXZ");
+    hands.forEach((hand,i)=>{
+      const t=phase+i*PI;
+      hand.position.set((i?1:-1)*.238,.124+.06*Math.sin(t),z-.47-.161*Math.cos(t));
+      hand.rotation.x=.35+.13*Math.sin(t);
+    });
   }};
 }

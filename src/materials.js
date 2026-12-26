@@ -121,12 +121,17 @@ export function surface(map, mode, uniforms) {
     uniforms: { ...uniforms, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
+      uniform float hospital;
       varying vec3 pos, norm, color, eye;
       varying float lower;
       varying vec2 vUv;
       void main() {
-        vec4 p = modelMatrix * vec4(position,1.);
-        lower = step(p.y,-.23);
+        vec4 localPoint=vec4(position,1.);
+        #ifdef USE_INSTANCING
+          localPoint=instanceMatrix*localPoint;
+        #endif
+        vec4 p = modelMatrix * localPoint;
+        lower = hospital>.5?0.:step(p.y,-.23);
         pos = p.xyz + vec3(0.,lower*3.8,0.);
         eye = (viewMatrix * p).xyz;
         norm = normalize(mat3(modelMatrix) * normal);
@@ -203,20 +208,22 @@ export function surface(map, mode, uniforms) {
         lit *= .56+.44*ao;
         if(hospital>.5){
           // Hospital ceiling strips, amber emergency circuit and moonlight.
-          vec2 q = vec2(mod(pos.x+2.5,5.)-2.5,pos.z);
+          float y=worldPos.y-(hospital<1.5?-4.:hospital<2.5?0.:hospital<3.5?4.8:9.);
+          vec2 q = vec2(mod(pos.x+2.5,5.)-2.5,mod(pos.z+11.,22.)-11.);
           vec2 room = vec2(mod(abs(pos.x)-1.,10.)-5.,abs(pos.z)-8.5);
           if(length(q)>length(room))q=room;
-          if(pos.z>16.)q=vec2(abs(pos.x)-2.7,pos.z-20.);
-          vec3 ray=vec3(-q.x,3.2-pos.y,-q.y);
+          if(abs(pos.z)>26.)q=vec2(mod(pos.x+4.,8.)-4.,abs(pos.z)-34.);
+          vec3 ray=vec3(-q.x,3.2-y,-q.y);
           float fade=fall(ray*vec3(.49,.41,.59))*(.56+.78*max(0.,dot(normalize(ray),norm)));
           float fl=.91+.06*sin(time*6.)+.03*sin(time*37.);
           float supply=(.56+restored*.25)*fl;
           vec3 overhead=mix(vec3(.42,.93,.93),vec3(1.,.58,.26),step(hospital,1.1));
-          lit=vec3(.16,.231,.257)+overhead*fade*supply;
-          lit+=vec3(.74,.075,.016)*fall(vec3(q.x*.74,(pos.y-2.5)*.8,pos.z))*.64;
+          lit=vec3(.18,.25,.27)+overhead*fade*supply;
+          if(hospital<1.5&&distance(pos.xz,vec2(23.,-33.))<7.)lit*=.54;
+          lit+=vec3(.74,.075,.016)*fall(vec3(q.x*.74,(y-2.5)*.8,q.y))*.64;
           if(hospital>3.5)lit=vec3(.235,.36,.48)*(.88+.32*norm.y)+vec3(.59,.69,.91)*storm+
-            vec3(.99,.21,.053)*fall(vec3(length(pos.xz-vec2(0.,17.))-5.5,pos.y,0.));
-          lit*=.76+.24*smoothstep(.05,.57,pos.y)+.15*max(norm.y,0.);
+            vec3(.99,.21,.053)*fall(vec3(length(pos.xz-vec2(-19.,-9.))-13.7,y,0.));
+          lit*=.76+.24*smoothstep(.05,.57,y)+.15*max(norm.y,0.);
           hall=0.;
         }
         // Only ambient fixture light dips. Torch still reveals the real scene.

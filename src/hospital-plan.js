@@ -1,20 +1,33 @@
-// Hospital floors use separate IDs from the dormitory. Only the occupied
-// level is rendered. The lift, stair doors and ducts connect fixed landings.
-export const B=10, F1=11, F2=12, ROOF=13;
+// One metre per unit. The renderer, navigation, journal and host use the
+// same coordinates. A room's station, entry and warp point are free space.
+export const B=10,F1=11,F2=12,ROOF=13;
 export const levels=[B,F1,F2,ROOF];
 export const isHospitalFloor=floor=>levels.includes(floor);
 export const levelName=floor=>["B1 ลานจอดรถ","ชั้น 1","ชั้น 2","ดาดฟ้า"][floor-B];
 export const levelCode=floor=>["B1","1F","2F","RF"][floor-B];
-// Clockwise outlines in XZ. Both the floor mesh and the collision perimeter
-// come from these vertices, including the angled ambulance bay and roof.
+export const elevation=floor=>[-4,0,4.8,9,12.5][floor-B];
+export const ceiling=floor=>elevation(floor+1)-elevation(floor);
+export const pad={x:-19,z:-9,floor:ROOF};
+export const grounds=[[-70,-60],[70,-60],[70,60],[-70,60]];
 export const outlines={
-  [B]:[[-24,-18],[24,-18],[24,18],[-24,18],[-24,-3],[-33,-3],[-33,-12],[-24,-12]],
-  [F1]:[[-24,-18],[24,-18],[24,17],[10,17],[10,21],[6,25],[-6,25],[-10,21],[-10,17],[-24,17]],
-  [F2]:[[-21,-15],[-3,-15],[-3,-18],[3,-18],[3,-15],[21,-15],[21,-3],[24,-3],[24,3],[21,3],[21,17],[1.65,17],[1.65,4],[-1.65,4],[-1.65,17],[-21,17],[-21,3],[-24,3],[-24,-3],[-21,-3]],
-  [ROOF]:[[-18,-18],[18,-18],[22,-14],[24,-3],[24,3],[22,14],[18,17],[7,17],[7,21],[4,24],[-4,24],[-7,21],[-7,17],[-18,17],[-22,14],[-24,3],[-24,-3],[-22,-14]],
+  [B]:[[-47,-40],[47,-40],[50,-37],[50,-20],[60,-20],[60,15],[50,15],[50,37],[47,40],[-47,40],[-50,37],[-50,15],[-60,15],[-60,-20],[-50,-20],[-50,-37]],
+  [F1]:[[-50,-40],[50,-40],[50,34],[44,40],[-44,40],[-50,34]],
+  [F2]:[[-45,-40],[45,-40],[45,-31],[50,-26],[50,26],[45,31],[45,40],[3,40],[3,30],[-3,30],[-3,40],[-45,40],[-45,31],[-50,26],[-50,-26],[-45,-31]],
+  [ROOF]:[[-35,-37],[35,-37],[48,-28],[48,27],[40,34],[8,34],[8,39],[-8,39],[-8,34],[-40,34],[-48,27],[-48,-28]],
 };
+export const cores=[[-41,21,1,"A"],[41,21,1,"B"],[-41,-21,-1,"C"],[41,-21,-1,"D"]]
+  .map(([x,z,dir,id])=>({x,z,dir,id}));
+export const shafts=[-17,-13,13,17].map((x,i)=>({x,z:24,id:i,name:["โดยสาร A","โดยสาร B","ขนเตียง","ขนของ"][i]}));
+export const lift={x:shafts[0].x,z:22.6};
+export const elevators=shafts.map(q=>({...q,z:q.z-1.4,kind:"lift",dir:-1}));
+export const hospitalFeeds=[
+  [B,"ทางรถกู้ชีพ",1,20,0,5],[B,"ห้องไฟ",-7,-21,-20,-21],
+  [F1,"โถงกลาง",6,5,-5,-2],[F1,"ฉุกเฉิน",-47,-10,-31,-10],
+  [F2,"หอผู้ป่วย",-43,-29,-25,-29],[F2,"ลิฟต์ขนของ",22,21,8,21],
+  [ROOF,"ลาน ฮ.",-5,4,-21,-10],[ROOF,"เสาสัญญาณ",28,-3,36,-12],
+].map(([floor,name,x,z,tx,tz])=>({floor,name,x,z,y:2.8,yaw:Math.atan2(x-tx,z-tz),pitch:-.22}));
 export function insideHospital({x,z,floor}){
-  const points=outlines[floor];
+  const points=floor===F1?grounds:outlines[floor];
   if(!points)return false;
   let inside=false;
   for(let i=0,j=points.length-1;i<points.length;j=i++){
@@ -23,100 +36,243 @@ export function insideHospital({x,z,floor}){
   }
   return inside;
 }
-export const lift={x:0,z:-16.1};
-const names=[
-  ["ห้องไฟ","ป้อมยาม","คลังช่าง","รถกู้ชีพ"],
-  ["เอกซเรย์","เวชระเบียน","ธนาคารเลือด","ห้องยา","ฉุกเฉิน","จุดคัดกรอง","ห้องพักเวร","ห้องแล็บ"],
-  ["ไอซียู","ห้องผ่าตัด","ห้องควบคุม","ห้องแยก","วอร์ด 201","วอร์ด 202","วอร์ด 203","ห้องพยาบาล"],
-  ["สถานีวิทยุ","เสาอากาศ","ถังน้ำ","เครื่องสำรอง"],
-];
 const sides=[-1,1];
 function plan(floor){
-  const wards=floor===F1||floor===F2, roof=floor===ROOF;
-  const walls=[],props=[],rooms=[],ports=[];
-  const wall=(x,z,w,d,edge=false)=>walls.push({x,z,w,d,edge});
-  const prop=(kind,x,z,w,d,dir=1)=>props.push({kind,x,z,w,d,dir});
-  const outline=outlines[floor];
-  for(const [i,[x,z]] of outline.entries()){
-    const [a,b]=outline[(i+1)%outline.length],dx=a-x,dz=b-z;
-    const edge={x:(a+x)/2,z:(b+z)/2,w:Math.hypot(dx,dz),d:.24,edge:true,
-      angle:-Math.atan2(dz,dx),cos:dx/Math.hypot(dx,dz),sin:dz/Math.hypot(dx,dz)};
-    walls.push(edge);
-  }
-  for(const dir of sides){
-    for(const step of sides){
-      const to=floor+step;
-      if(!levels.includes(to))continue;
-      ports.push({kind:"stairs",x:22.7*dir,z:-1.55*step,to,dir,
-        end:{x:21.7*dir,z:1.55*step,floor:to},name:levelName(to)});
-    }
-  }
-  ports.push({...lift,kind:"lift"});
-  prop("lift",0,-17.35,3.6,1.3);
-  for(const dir of sides){
-    const row=[];
-    for(const x of wards?[-16,-6,6,16]:[-17,17]){
-      const z=8.5*dir,id=rooms.length,name=names[floor-B][id];
-      const room={id,name,x,z,dir,floor};
-      rooms.push(room);row.push(room);
-      for(const s of sides){
-        wall(x+4*s,z,.2,10);
-        wall(x+2.5*s,3.5*dir,3,.2);
-        if((id%3===0||!wards))wall(x+2.5*s,13.5*dir,3,.2);
-      }
-      if(id%3!==0&&wards)wall(x,13.5*dir,8,.2);
-      // A distinct interaction face is kept clear in front of each station.
-      room.station={x,z:10.35*dir,floor};
-      prop("station",x,11.7*dir,2,.8,dir);
-      if(wards){
-        const bed=floor===F2||[0,4,5].includes(id);
-        for(const s of sides){
-          prop(bed?"bed":"shelf",x+s*2.52,9.6*dir,1.15,2.35,dir);
-          prop(s===1?"cart":bed?"curtain":"bench",x+s*2.55,5.15*dir,1.75,.8,dir);
+  const walls=[],props=[],rooms=[],ports=[],spots=[],bays=[],pools=[],doors=[];
+  const wall=(x,z,w,d,more={})=>walls.push({x,z,w,d,...more});
+  const prop=(kind,x,z,w,d,dir=1)=>{const p={kind,x,z,w,d,dir};props.push(p);return p;};
+  const point=(x,z)=>({x,z,floor});
+  const spot=(kind,x,z,extra={})=>{const p={...point(x,z),id:floor*1000+spots.length,kind,...extra};spots.push(p);return p;};
+  const rim=(outline,fence=false)=>{
+    for(const [i,[x,z]] of outline.entries()){
+      const [a,b]=outline[(i+1)%outline.length],dx=a-x,dz=b-z,len=Math.hypot(dx,dz);
+      if(floor===F1&&!fence&&(i===0||i===3||i===5)){
+        // Full openings onto the emergency apron, forecourt and service road.
+        if(i===5){
+          wall(-50,-26,.3,28,{edge:true});wall(-50,13,.3,42,{edge:true});
+        }else{
+          for(const s of sides)wall(s*(Math.abs(x)+3)/2,z,Math.abs(x)-3,.3,{edge:true});
         }
-      }else{
-        for(const s of sides)prop(roof?"unit":"shelf",x+s*2.6,9.7*dir,1.45,2.65,dir);
+      }else wall((a+x)/2,(b+z)/2,len,.3,{edge:true,fence,angle:-Math.atan2(dz,dx),cos:dx/len,sin:dz/len});
+    }
+  };
+  rim(outlines[floor]);if(floor===F1)rim(grounds,true);
+  for(const core of cores){
+    const {x,z,dir,id}=core;
+    prop("stairwell",x,z+dir*3.5,5.6,7,dir);
+    for(const step of sides){
+      const to=floor+step;if(!levels.includes(to))continue;
+      ports.push({kind:"stairs",x:x-1.35*step,z:z-dir*.82,to,dir,core,
+        end:point(x+1.35*step,z-dir*.95),name:id+" · "+levelName(to)});
+      ports.at(-1).end.floor=to;
+    }
+  }
+  for(const q of elevators){ports.push(q);prop("lift",q.x,25.3,3.6,2.6,-1);}
+  // Door widths vary by department. A second entrance leads to the rear
+  // service passage. Internal openings make loops between adjacent wards.
+  function room(name,x,z,w,d,dir,id,style="store",rear=false,side=0){
+    const front=z-dir*d/2,back=z+dir*d/2;
+    const width=name==="ฉุกเฉิน"?2.4:style==="bed"?1.55:1.52;
+    const entry=point(x,front-dir*.74);
+    const r={name,x,z,w,d,dir,floor,style,front,entry,links:[entry],hides:[],
+      station:point(x,z+dir*(d/2-2.08)),warp:point(x,front+dir*1.3),spawn:point(x,z)};
+    if(id==null)rooms.push(r);else rooms[id]=r;
+    for(const s of sides){
+      const sx=x+s*w/2;
+      if(side===s){
+        for(const k of sides)wall(sx,z+k*(d+1.8)/4,.17,(d-1.8)/2);
+        r.links.push(point(sx,z));
+      }else wall(sx,z,.17,d);
+      wall(x+s*(w+width)/4,front,(w-width)/2,.17);
+      if(rear)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
+    }
+    if(rear)r.links.push(point(x,back+dir*.74));else wall(x,back,w,.17);
+    const table=prop("station",x,back-dir*.78,2,.8,dir);table.style=style;
+    const equipment=style==="bed"||style==="surgery"?"bed":style==="scan"?"scanner":style==="power"?"unit":style==="wait"?"bench":"shelf";
+    const count=w>=11?2:1;
+    for(let j=0;j<count;j++)for(const s of sides){
+      const u=x+s*(w/2-1.04-j*2.2);
+      const type=s===1&&j===0&&equipment!=="bed"&&w<8?"cart":equipment;
+      prop(type,u,z,1.25,type==="cart"||type==="bench"?.9:2.35,dir);
+      if(!j&&s<0&&equipment!=="unit"){
+        const hide=spot("hide",u,z-dir*1.73,{name:equipment==="bed"?"ใต้เตียง":equipment==="bench"?"ใต้เคาน์เตอร์":"ในตู้"});
+        r.hides.push(hide);
       }
     }
-    if(wards){
-      // Ducts cross a service corridor. They have no walkable geometry.
-      for(const i of [0,2])for(const s of sides){
-        const from=row[s===1?i:i+1],dest=row[s===1?i+1:i];
-        ports.push({kind:"vent",x:from.x+s*3.28,z:7*dir,dir:s,name:dest.name,
-          end:{x:dest.x-s*2.6,z:7*dir,floor}});
-      }
-    }else if(roof){
-      for(const x of [-8,8]){
-        prop("unit",x,9*dir,3.5,3.8);
-        prop("tank",x,14*dir,2.5,2.5);
-      }
-    }else{
-      for(const x of [-10,-3,3,10])prop(x===10&&dir===1?"ambulance":"car",x,8*dir,2.4,5,dir);
-      for(const x of [-6.5,6.5])for(const k of [4.4,12.7])prop("pillar",x,k*dir,1,1);
+    if(w>=8&&d>=7&&(style==="surgery"||style==="bed")){
+      prop("curtain",x+w/2-1.7,front+dir*1.36,1.75,.8,dir);
+      r.hides.push(spot("hide",x+w/2-2,front+dir*2.28,{name:"หลังม่าน"}));
     }
+    return r;
   }
   if(floor===B){
-    rooms.push({id:4,name:"ทางลาด",floor,x:-28.5,z:-7.5,dir:-1,station:{x:-30,z:-7.5,floor}});
-    prop("gate",-31.45,-7.5,.75,6);
+    rooms.length=5;
+    room("เครื่องกำเนิดไฟ",-36,-33,14,10,-1,1,"power",true);
+    room("ห้องไฟ",-23,-33,10,8,-1,0,"power",true);
+    room("คลังช่าง",-12,-33,8,8,-1,2);
+    room("ปั๊มน้ำ",-2,-33,10,8,-1,null,"power",true);
+    room("ชันสูตร",10,-33,8,8,-1,null,"surgery");
+    room("ห้องเก็บศพ",23,-33,14,10,-1,null,"morgue",true);
+    room("ซักรีด",36,-33,11,10,-1,null,"power");
+    room("รถกู้ชีพ",27,34,12,9,1,3,"wait",true);
+    room("ป้อมยาม",6,34,6,6,1,4,"security");
+    for(const [i,x] of [-39,-31,-23,-15,-7,15,39].entries())
+      room(["อุปกรณ์ 1","อุปกรณ์ 2","อุปกรณ์ 3","อุปกรณ์ 4","ขยะติดเชื้อ","ห้องน้ำชาย","ห้องน้ำหญิง"][i],x,34,6,8,1);
+    for(const s of sides){
+      prop("ramp",s*56,0,7,28);
+      ports.push({x:s*56,z:-14.9,kind:"ramp",dir:s,to:F1,end:{x:s*56,z:14.9,floor:F1},name:"ลานด้านข้าง"});
+      for(const k of sides)for(let row=0;row<2;row++){
+        const z=s*(5.9+row*11.8);
+        for(let i=0;i<14;i++){
+          const x=k*(3.25+i*2.65);
+          bays.push({x,z});
+          if((i+row*3+s+k+4)%4===0||i===6)continue;
+          const ambulance=(i===0&&row===1&&k>0&&s>0);
+          const car=prop(ambulance?"ambulance":"car",x,z,2.28,4.91,s);
+          car.alarm=(i+row)%5===1;car.variant=(i+row)%3;
+          if(i===4)spot("hide",x,z-s*3.16,{name:"ใต้รถ"});
+        }
+      }
+      for(const k of sides)for(let x=6;x<38;x+=8)prop("pillar",k*x,11.8*s,.6,.6);
+      pools.push(point(s*14,0),point(s*23,s*22));
+    }
+  }else if(floor===F1||floor===F2){
+    const upper=floor===F2;
+    rooms.length=upper?8:9;
+    if(!upper){
+      room("ฉุกเฉิน",-32,-15.5,22,8,-1,4,"surgery",true);
+      room("เอกซเรย์",-13,-15.5,11,8,-1,0,"scan",true);
+      room("CT Scan",0,-15.5,10,8,-1,null,"scan");
+      room("MRI",12,-15.5,10,8,-1,null,"scan");
+      room("ห้องแล็บ",26,-15.5,12,8,-1,7,"lab",true);
+      room("แล็บ 2",40,-15.5,12,8,-1,null,"lab");
+      room("ห้องอาหาร",-36,15,18,9,1,null,"wait",true);
+      room("ห้องครัว",-20,15,11,9,1);
+      room("เวชระเบียน",-7,15,12,9,1,1,"store",true);
+      room("ห้องพักเวร",7,15,10,9,1,6,"wait",true);
+      room("ห้องยา",22,15,15,9,1,3,"pharmacy",true);
+      room("คลังยา",38,15,12,9,1,null,"pharmacy");
+      room("ธนาคารเลือด",20,-34,8,8,-1,2,"lab");
+      room("จุดคัดกรอง",-20,-34,8,8,-1,5,"bed");
+      for(const s of sides){
+        for(const [j,x] of [9,31,41].entries())room(s<0?["เจาะเลือด 1","กู้ชีพ 1","กู้ชีพ 2"][j]:["เจาะเลือด 2","ร้านสะดวกซื้อ","CCTV"][j],x*s,-34,8,8,-1,null,j===2&&s>0?"security":s<0?"bed":"store",true);
+        for(const [j,x] of [10,21,32,40].entries())room(s<0?["รอตรวจ 1","รอตรวจ 2","ห้องน้ำ 1","ห้องน้ำ 2"][j]:["รอตรวจ 3","ลงทะเบียน","ห้องน้ำ 3","ห้องน้ำ 4"][j],s*x,33.5,j<2?10:6,7,1,null,j<2?"wait":"store",true);
+      }
+      const entry=point(0,6);
+      rooms[8]={name:"โถงประชาสัมพันธ์",x:0,z:0,w:22,d:18,dir:1,floor,style:"lobby",station:point(0,3.9),
+        entry,links:[entry,point(0,-8),point(-11,0),point(11,0)],hides:[],warp:point(0,2),spawn:point(0,0)};
+      prop("station",0,5.2,2,.8);
+      for(const s of sides){
+        prop("bench",s*6,5,3.2,.8);
+        prop("bench",s*6,-5,3.2,.8);
+        prop("pillar",s*9,-6,.6,.6);
+        prop("pillar",s*9,6,.6,.6);
+        prop("ramp",s*56,0,7,28);
+        ports.push({kind:"ramp",x:s*56,z:14.9,dir:s,to:B,end:{x:s*56,z:-14.9,floor:B},name:"ลานจอดรถ"});
+        prop("ambulance",s*27,47,2.4,5,s);
+        for(let i=0;i<7;i++){
+          prop("tree",s*(12+i*7),-52,1,1);
+          prop("tree",s*64,-38+i*13,1,1);
+          prop("bench",s*(14+i*6),54,3,.8);
+        }
+        prop("gate",s*5,57,.7,3);
+      }
+      prop("booth",11,50,5,4);
+      for(let i=0;i<5;i++)prop("unit",38+3*i,-49,2,3);
+      const door={...point(0,40),w:6,d:.28,id:"front"};
+      doors.push(door);spot("door",0,39.95,{door:door.id});
+    }else{
+      room("ห้องผ่าตัด",-39,-15,9,8,-1,1,"surgery",true);
+      for(let i=0;i<3;i++)room("ผ่าตัด "+(i+2),-29+i*10,-15,9,8,-1,null,"surgery",true);
+      room("ไอซียู",5,-15,16,9,-1,0,"bed",true);
+      room("ICU 2",22,-15,15,9,-1,null,"bed",true);
+      room("ห้องแยก",36,-15,8,8,-1,3,"bed");
+      room("ห้องควบคุม",44,-15,6,8,-1,2,"security");
+      for(let i=0;i<6;i++)room("ผู้ป่วยรวม "+(i+1),-35+14*i,15,12,9,1,null,"bed",true);
+      for(const s of sides)for(let i=0;i<10;i++){
+        const ward=(s<0?0:10)+i;
+        room("วอร์ด "+(201+ward),Math.sign(i-4.5)*(6+Math.floor(Math.abs(i-4.5))*8),s*34,7,7,s,ward<3?4+ward:null,"bed",i%3===0);
+      }
+      room("ห้องพยาบาล",0,6,8,6,1,7,"nurse",true);
+      room("จุดพยาบาล 2",0,-6,8,6,-1,null,"nurse",true);
+      for(const k of sides)for(const s of sides)room((s>0?"พักแพทย์ ":"พักพยาบาล ")+(k<0?1:2),k*9,s*6,7,6,s,null,"wait",true);
+    }
+    // Paired rooms share a side door as well as an animated duct. Other
+    // wings open onto a through corridor behind the treatment areas.
+    let n=0;
+    const extras=["VIP 1","VIP 2","VIP 3","VIP 4","เตรียมผ่าตัด 1","เตรียมผ่าตัด 2","พักฟื้น 1","พักฟื้น 2","แยกโรค 2","แยกโรค 3","แยกโรค 4","จิตเวช 1","จิตเวช 2","จิตเวช 3","จิตเวช 4","ฆ่าเชื้อ","เวชภัณฑ์","คลังผ้า","ห้องน้ำ 1","ห้องน้ำ 2"];
+    for(const dir of sides)for(const wing of sides){
+      const row=[];
+      for(let i=0;i<5;i++){
+        const name=upper?extras[n]:n<12?"ตรวจ "+(n+1):n<15?"ทำแผล "+(n-11):"เก็บของ "+(n-14);
+        row.push(room(name,wing*(16.5+i*6.4),dir*5.4,6.4,5.6,dir,null,n<15?"bed":"store",i===4,i===2?wing:i===3?-wing:0));
+        n++;
+      }
+      for(const s of sides){
+        const from=row[s===wing?0:1],dest=row[s===wing?1:0];
+        ports.push({kind:"vent",x:from.x+s*2.58,z:from.z-1.87*dir,dir:s,name:dest.name,end:point(dest.x-s*1.23,from.z-1.87*dir)});
+      }
+    }
+  }else{
+    rooms.length=4;
+    room("สถานีวิทยุ",1,17,10,8,1,0,"security",true);
+    room("เสาอากาศ",37,-12,8,8,-1,1,"power",true);
+    room("ถังน้ำ",26,-29,10,8,-1,2,"power");
+    room("เครื่องสำรอง",34,14,10,8,1,3,"power",true);
+    room("เครื่องลิฟต์",-20,15,10,8,1,null,"power",true);
+    room("ระบบปรับอากาศ 1",13,-11,16,12,-1,null,"power",true);
+    room("ระบบปรับอากาศ 2",17,8,16,12,1,null,"power",true);
+    for(const s of sides)room("อุปกรณ์ "+(s<0?1:2),s*31,27,6,6,1);
+    for(const x of [-8,0,8,16])prop("tank",x,-28,4,4);
+    for(const [x,z,w,d] of [[-38,3,1,12],[-9,12,1,9],[-23,7,10,.25],[-34,-28,12,.25],[0,-9,.25,14],[27,-3,.25,9],[36,4,11,.25],[4,29,10,.25]]){
+      wall(x,z,w,d,{cover:true});
+    }
+    for(const x of [-34,-26,25,34])prop("unit",x,20,3,4);
   }
-  if(floor===F1){
-    rooms.push({id:8,name:"โถงรับผู้ป่วย",floor,x:0,z:21,dir:1,station:{x:0,z:21.1,floor}});
-    prop("station",0,22.45,2,.8);
-    for(const side of sides)for(const z of [18,20.2])prop("bench",side*5,z,3.2,.78);
+  for(const [id,r] of rooms.entries()){
+    r.id=id;r.code=["B1","F1","F2","RF"][floor-B]+"-"+String(id+1).padStart(3,"0");
+    if(r.style==="lobby")continue;
+    if(r.name==="CCTV")spot("camera",r.station.x,r.station.z);
+    else if(r.style==="surgery")spot("switch",r.x+1.44,r.front-r.dir*.48,{room:id});
+    if(r.style==="pharmacy"||r.style==="nurse")spot("heal",r.x+1.72,r.front+r.dir*.62);
+    if(id%4===2)spot("supply",r.x,r.z+r.dir*.45);
   }
   const solid=[...walls,...props];
   const opaque=solid.filter(b=>!["bed","cart","bench","station"].includes(b.kind));
-  return {rooms,walls,props,ports,solid,opaque};
+  // Eight metre collision buckets. Long rays fall back to the flat list.
+  const buckets=new Map();
+  for(const b of solid){
+    const ex=(b.cos!=null?Math.abs(b.w*b.cos)+Math.abs(b.d*b.sin):b.w)/2+.5;
+    const ez=(b.cos!=null?Math.abs(b.w*b.sin)+Math.abs(b.d*b.cos):b.d)/2+.5;
+    for(let i=Math.floor((b.x-ex)/8);i<=Math.floor((b.x+ex)/8);i++){
+      for(let j=Math.floor((b.z-ez)/8);j<=Math.floor((b.z+ez)/8);j++){
+        const id=i*100+j;
+        if(!buckets.has(id))buckets.set(id,{solid:[],opaque:[]});
+        const cell=buckets.get(id);cell.solid.push(b);if(opaque.includes(b))cell.opaque.push(b);
+      }
+    }
+  }
+  return {rooms,walls,props,ports,solid,opaque,spots,bays,pools,doors,buckets};
 }
 export const hospitalPlans=Object.fromEntries(levels.map(f=>[f,plan(f)]));
-export function hospitalClear(x,z,floor){
-  return insideHospital({x,z,floor})&&!hospitalPlans[floor].solid.some(b=>{
+const empty=[];
+export function barriersNear(x,z,floor,to,opaque=false){
+  const plan=hospitalPlans[floor],key=opaque?"opaque":"solid";
+  const a=Math.floor(x/8),b=Math.floor(z/8);
+  if(to&&(a!==Math.floor(to.x/8)||b!==Math.floor(to.z/8)))return plan[key];
+  return plan.buckets.get(a*100+b)?.[key]||empty;
+}
+export const closedDoors=(game,floor)=>hospitalPlans[floor].doors.filter(q=>game?.hospital?.closed?.[q.id]);
+export function hospitalClear(x,z,floor,game){
+  if(game&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;
+  return insideHospital({x,z,floor})&&!barriersNear(x,z,floor).some(b=>{
     const dx=x-b.x,dz=z-b.z;
-    return b.edge? Math.abs(dx*b.cos+dz*b.sin)<b.w/2+.23&&Math.abs(dz*b.cos-dx*b.sin)<.35
+    return b.cos!=null?Math.abs(dx*b.cos+dz*b.sin)<b.w/2+.23&&Math.abs(dz*b.cos-dx*b.sin)<.38
       :Math.abs(dx)<b.w/2+.23&&Math.abs(dz)<b.d/2+.23;
   });
 }
 export function hospitalLocation(p){
-  return hospitalPlans[p.floor].rooms.find(r=>Math.abs(p.x-r.x)<4&&Math.abs(p.z-r.z)<5)?.name
-    ||(Math.abs(p.x)>20?"บันได"+(p.x<0?"ตะวันตก":"ตะวันออก"):Math.abs(p.z)<3.5?"ทางเดินกลาง":p.z<0?"ปีกเหนือ":"ปีกใต้");
+  const r=hospitalPlans[p.floor].rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
+  return r?r.code+" · "+r.name:p.floor===F1&&(Math.abs(p.x)>50||Math.abs(p.z)>40)?"ลานด้านนอก":
+    p.floor===B?"ลานจอดรถ":Math.abs(p.z)<3.5?"ทางเดินกลาง":p.z<0?"ปีกเหนือ":"ปีกใต้";
 }

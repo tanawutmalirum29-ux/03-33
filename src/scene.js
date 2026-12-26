@@ -1,5 +1,5 @@
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
-import { ROOF,B } from "./hospital-plan.js";
+import { ROOF,B,F1,hospitalFeeds,cores } from "./hospital-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -178,6 +178,14 @@ export function createScene(canvas) {
   const drops = buildDrops(scene, build, glow, sign);
   const hospitalFloors=new Map();
   let transitScene;
+  function showHospitalLevel(floor,game,t,viewer){
+    if(!hospitalFloors.has(floor)){
+      const level=hospitalLevel(floor,build,sign,glow);
+      hospitalFloors.set(floor,level);scene.add(level.group);
+    }
+    const level=hospitalFloors.get(floor);level.group.visible=true;
+    level.update(game,t,viewer,qualityRange);
+  }
   const gates = buildStairwells(dormExtras, build, sign, glow);
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null) {
     const step = onStair(self), current = self?.floor || 3;
@@ -186,13 +194,14 @@ export function createScene(canvas) {
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.hospital){
       for(const f of floors.values())f.level.visible=false;
-      if(!hospitalFloors.has(current)){
-        const level=hospitalLevel(current,build,sign,glow);
-        hospitalFloors.set(current,level);scene.add(level.group);
+      showHospitalLevel(current,game,t,self);
+      const ride=self.transit;
+      if(ride&&ride.kind!=="vent"){
+        showHospitalLevel(ride.end.floor,game,t,self);
+      }else if(current>B&&(cores.some(q=>Math.hypot(q.x-self.x,q.z-self.z)<6)||
+        current===F1&&Math.abs(self.x)>48&&Math.abs(self.z)<23)){
+        showHospitalLevel(current-1,game,t,self);
       }
-      const level=hospitalFloors.get(current);
-      level.group.visible=true;
-      level.update(game,t,self);
       drops(shot?null:game,self,t);
       return;
     }
@@ -223,7 +232,7 @@ export function createScene(canvas) {
   }
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
-  const attackGuideVisual=createAttackGuide(scene);
+  const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
   const decoyMeshes=Array.from({length:8},()=>{const m=new T.Mesh(decoyGeometry,decoyMaterial);m.visible=false;scene.add(m);return m;});
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
@@ -307,10 +316,11 @@ export function createScene(canvas) {
   );
   scene.add(motes);
 
-  let lowQuality = false;
+  let lowQuality = false,qualityRange=28;
   const syncViewport = createViewportSync(canvas, renderer, camera, () => document.hidden,
     () => document.documentElement.classList.contains("turned"));
-  function resize(low) {
+  function resize(low,quality) {
+    qualityRange=({low:19,normal:28,high:39,ultra:53})[quality]??28;
     lowQuality = low;
     return syncViewport(lowQuality);
   }
@@ -327,7 +337,8 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();attackGuideVisual.hide();
+    nameTags.hide();attackGuideVisual.hide();partnerGuide.hide();
+    if(transitScene)transitScene.cab.visible=false;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
@@ -367,13 +378,28 @@ export function createScene(canvas) {
     const spectating = !!game?.players[me]?.eliminated && !hunting;
     const watched = spectating ? game.players[view.spectateSlot] : null;
     const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
-    if(game?.hospital&&player?.transit){
-      transitScene??=travelShot(build,sign);
+    const ride=game?.hospital&&player?.transit;
+    if(ride&&!transitScene){transitScene=travelShot(build,sign);scene.add(transitScene.cab);transitScene.cab.visible=false;}
+    if(ride?.kind==="vent"){
+      u.hospital.value=2;
       canvas.classList.remove("blind","surveillance");
       transitScene.pose(camera,player,u);
       // The camera belongs to the main scene, outside this cutaway's graph.
       camera.updateMatrixWorld();
       renderer.render(transitScene.scene,camera);
+      return true;
+    }
+    if(ride){
+      canvas.classList.remove("blind","surveillance");
+      showFloor(player,game,t,hunting);
+      if(ride.kind==="lift")transitScene.pose(camera,player,u);
+      u.blind.value=u.ghostSight.value=0;u.exposure.value=view.exposure*1.17;u.lamp.value=.56;
+      camera.position.set(player.x,height(player)+1.58,player.z);
+      camera.rotation.set(ride.pitch??0,ride.look??view.yaw,0,"YXZ");
+      const hidden=[...friends,ghost,spirit,wardGlow,goldGlow].filter(o=>o?.visible);
+      for(const o of hidden)o.visible=false;
+      renderer.render(scene,camera);
+      for(const o of hidden)o.visible=true;
       return true;
     }
     const blind = !spectating && player?.job === "blind";
@@ -400,7 +426,7 @@ export function createScene(canvas) {
       motes.position.y=0;
       renderer.render(scene,camera);return true;
     }
-    const feed = !spectating && watching(player) && feeds[player.camera];
+    const feed = !spectating && watching(player) && (game.hospital?hospitalFeeds:feeds)[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
@@ -538,7 +564,10 @@ export function createScene(canvas) {
         poseGhost(partnerModel,{...partner,modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
       }
     }
-    if(game&&self&&!feed&&!spectating)attackGuideVisual.update(game,self,hunting,view.yaw+PI);
+    if(game&&self&&!feed&&!spectating){
+      attackGuideVisual.update(game,self,hunting,view.yaw+PI);
+      if(partner&&!hunting)partnerGuide.update({...game,ghost:partner},self,false,view.yaw+PI);
+    }
     if(hunting&&g?.perk==="listen"&&g.listenTime>0&&!spectating&&!feed){
       for(const [index,mark] of (g.listenMarks||[]).entries())if(mark.floor===self.floor)nameTags.showListenMark(index,mark);
     }

@@ -6,7 +6,7 @@ const labels = {
 };
 const choices = {
   soloJob: jobs, soloGhost: ghosts, difficulty: labels, soloLevel: labels,
-  quality: { normal: { name: "ปกติ" }, low: { name: "ประหยัดเครื่อง" } },
+  quality: { normal: { name: "ปกติ" }, low: { name: "ประหยัดเครื่อง" }, high:{name:"สูง"}, ultra:{name:"สูงสุด"} },
 };
 export function setChoice(id, key) {
   const button = $(id);

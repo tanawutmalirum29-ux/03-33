@@ -1,4 +1,4 @@
-import { hospitalPlans } from "./hospital-plan.js";
+import { hospitalPlans,elevation } from "./hospital-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
 import {ghostCanSee} from "./hearing.js";
@@ -145,7 +145,7 @@ export function createVision(scene, camera, u) {
     const scan=!blind&&self?.type?listenPulse(self):null;
     const pulse = (blind && wave(self, self))||scan;
     scanRing.visible=!!scan&&scan.radius>.1;
-    if(scanRing.visible){scanRing.position.set(scan.x,scan.floor===2?-3.74:.06,scan.z);scanRing.scale.setScalar(scan.radius);}
+    if(scanRing.visible){scanRing.position.set(scan.x,(elevation(scan.floor)??(scan.floor===2?-3.8:0))+.06,scan.z);scanRing.scale.setScalar(scan.radius);}
     group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
     if(group.visible)wire.geometry=hospitalPlans[self.floor]?(hospitalWires[self.floor]??=outline(hospitalPlans[self.floor].walls)):geometry;
     wire.material.uniforms.viewerFloor.value=Number(self?.floor===2);
@@ -154,7 +154,7 @@ export function createVision(scene, camera, u) {
       u.voicePulses.value[i].set(v?.x||0,v?.z||0,v?.radius||0,v?.strength||0);
       u.voiceFloors.value.setComponent(i,Number(v?.floor===2));
     }
-    group.position.y = self?.floor === 2 ? -3.8 : 0;
+    group.position.y = elevation(self?.floor)??(self?.floor === 2 ? -3.8 : 0);
     u.blind.value = Number(blind);
     u.pulse.value.set(pulse?.x || 0, pulse?.z || 0, pulse?.radius || 0, pulse ? Math.min(1,pulse.remaining * 2) : 0);
     cane.visible = blind && !third && !self.hidden && self.camera == null;

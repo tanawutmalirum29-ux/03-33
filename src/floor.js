@@ -1,4 +1,4 @@
-import { hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor } from "./hospital-plan.js";
+import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor } from "./hospital-plan.js";
 import { doorBlocks, doorObstructs } from "./room-door.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
@@ -72,7 +72,7 @@ const barriers = [...walls,...dividers];
 const solid = [...barriers, ...furniture];
 const radius = 0.23;
 export function clear(x, z, floor = 3, powered = true, cctvOpen = powered, game = null) {
-  if(isHospitalFloor(floor))return hospitalClear(x,z,floor);
+  if(isHospitalFloor(floor))return hospitalClear(x,z,floor,game);
   const stair = stairClear(x,z,floor,powered);
   if (stair != null) return stair;
   if (floor === 2 && !cctvOpen && Math.abs(cctvDoor.x-x)<cctvDoor.w/2+radius && Math.abs(cctvDoor.z-z)<cctvDoor.d/2+radius) return false;
@@ -84,7 +84,7 @@ export function clear(x, z, floor = 3, powered = true, cctvOpen = powered, game 
 function unobstructed(a, b, boxes, r) {
   const dx = b.x - a.x || 1e-8, dz = b.z - a.z || 1e-8;
   for (const box of boxes) {
-    if(box.edge){
+    if(box.cos!=null){
       const local=p=>({x:(p.x-box.x)*box.cos+(p.z-box.z)*box.sin,z:(p.z-box.z)*box.cos-(p.x-box.x)*box.sin});
       if(!unobstructed(local(a),local(b),[{x:0,z:0,w:box.w,d:box.d}],r))return false;
       continue;
@@ -103,8 +103,8 @@ export function shutterBlocks(a,b,game,r=0) {
   return !!game && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
     !unobstructed(a,b,[cctvDoor],r);
 }
-export const sight = (a, b, game) => !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && unobstructed(a, b, hospitalPlans[a.floor]?.opaque ?? barriers, 0) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
-export const hospitalPassable=(a,b)=>unobstructed(a,b,hospitalPlans[a.floor].solid,radius);
+export const sight = (a, b, game) => !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && (hospitalPlans[a.floor]?unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,true),0)&&unobstructed(a,b,closedDoors(game,a.floor),0):unobstructed(a,b,barriers,0)) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
+export const hospitalPassable=(a,b)=>unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b),radius);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the

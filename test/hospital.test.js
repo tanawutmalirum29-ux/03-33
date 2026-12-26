@@ -28,12 +28,12 @@ test("hospital has four distinct playable outlines and a walking path to every o
     },0)/2;
   });
   assert.equal(new Set(areas).size,4);
-  assert.equal(clear(-30,-7,B),true);
-  assert.equal(clear(-30,-7,F1),false);
+  assert.equal(clear(-44,18,B),true);
+  assert.equal(clear(-72,-7,F1),false);
   assert.equal(clear(0,19,F1),true);
-  assert.equal(clear(9,24,F1),false);
-  assert.equal(clear(0,13,F2),false);
-  assert.equal(clear(0,19,ROOF),true);
+  assert.equal(clear(13,25,F1),false);
+  assert.equal(clear(0,34,F2),false);
+  assert.equal(clear(-19,-9,ROOF),true);
   assert.equal(sight({x:0,z:0,floor:F1},{x:0,z:0,floor:F2}),false);
   for(const floor of levels){
     const {rooms,ports}=hospitalPlans[floor];
@@ -75,7 +75,7 @@ test("both stairs work before power, lift accepts only valid destinations at the
   for(const floor of levels)for(const port of hospitalPlans[floor].ports.filter(q=>q.kind==="stairs")){
     const game=round(),p=game.players[0];
     use(game,{...port,floor});assert.equal(p.transit.kind,"stairs");
-    advance(game,1.35);assert.equal(p.floor,port.to);
+    advance(game,4.4);assert.equal(p.floor,port.to);
     assert.equal(hospitalTravel(game,p).port.to,floor);
   }
   const game=round(),p=game.players[0];game.installed=2;
@@ -85,7 +85,7 @@ test("both stairs work before power, lift accepts only valid destinations at the
     assert.equal(startTravel(game,p,"lift:999"),false);
     assert.equal(startTravel(game,p,true),false);
     assert.equal(startTravel(game,p,"lift:"+target),floor!==target);
-    advance(game,3.25);assert.equal(p.floor,target);
+    advance(game,9);assert.equal(p.floor,target);
   }
 });
 
@@ -110,7 +110,7 @@ test("shared fuses must actually be installed twice, with interrupted repairs an
   use(game,panel);advance(game,2);
   assert.equal(game.installed,2);assert.equal(game.hospital.chapter,3);
   assert.ok(!p.items.some(i=>i.type==="fuse"));
-  call();assert.equal(p.transit.kind,"lift");advance(game,3);assert.equal(p.floor,F2);
+  call();assert.equal(p.transit.kind,"lift");advance(game,9);assert.equal(p.floor,F2);
 });
 
 test("ward puzzle resets on a wrong call and cannot duplicate the journal",()=>{

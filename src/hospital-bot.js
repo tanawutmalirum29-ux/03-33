@@ -1,4 +1,4 @@
-import { hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
+import { grounds,F1,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
 import { currentTasks,hospitalTravel,startTravel } from "./hospital.js";
 import { distance,hospitalPassable,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
@@ -11,8 +11,9 @@ import { actionAt } from "./story.js";
 const grids=new Map(),routes=new WeakMap();
 function grid(floor){
   if(grids.has(floor))return grids.get(floor);
-  const nodes=new Map(),xs=outlines[floor].map(v=>v[0]),zs=outlines[floor].map(v=>v[1]);
-  const key=(x,z)=>x*100+z;
+  const shape=floor===F1?grounds:outlines[floor];
+  const nodes=new Map(),xs=shape.map(v=>v[0]),zs=shape.map(v=>v[1]);
+  const key=(x,z)=>x*256+z;
   for(let x=Math.min(...xs)+1;x<Math.max(...xs);x++){
     for(let z=Math.min(...zs)+1;z<Math.max(...zs);z++){
       if(!hospitalClear(x,z,floor))continue;
@@ -62,7 +63,8 @@ export function hospitalBotInput(game,slot,p){
   if(!goal||goal.kind==="panel"&&!fuse)return input;
   const {at,use}=leg(game,p,goal);
   if(range(p,at)<1.1&&sight(p,at,game)){
-    const action=actionAt(game,p);
+    if(goal.item)input.pitch=-1;
+    const action=actionAt(game,goal.item?{...p,pitch:-1}:p);
     if(use&&action?.port)return {...input,use};
     if(action?.kind==="pickup"&&goal.item)return {...input,use:action.id};
     if(["task","panel","fuse","escape"].includes(action?.kind))return {...input,use:true};

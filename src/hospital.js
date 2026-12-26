@@ -1,10 +1,10 @@
-import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,lift } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation } from "./hospital-plan.js";
 import { distance,sight } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
 
 export const hospitalScenario={
-  map:"โรงพยาบาลร้าง",episode:"เวรสุดท้ายของสายฝน",mode:"เนื้อเรื่อง",seconds:1233,
+  map:"โรงพยาบาลร้าง",episode:"เวรสุดท้ายของสายฝน",mode:"เนื้อเรื่อง",seconds:1593,
   intro:"สิบเจ็ดปีหลังโรงพยาบาลปิด วิทยุกู้ภัยรับเสียงพยาบาลสายฝนอีกครั้ง “รถคันที่สามยังไม่ได้ออกจากตึก ช่วยดูรายชื่อให้ที”",
 };
 const station=(floor,id)=>{
@@ -12,7 +12,7 @@ const station=(floor,id)=>{
   return {...r.station,name:r.name,id};
 };
 const panel=station(B,0);
-const landing={x:0,z:17,floor:ROOF,name:"ลาน ฮ."};
+const landing={...pad,name:"ลาน ฮ."};
 // Independent objectives within a chapter can be split between teammates.
 // Keep narrative text and coordinates out of network snapshots.
 export const chapters=[
@@ -59,21 +59,21 @@ export function initHospital(game,random=Math.random){
   const order=[0,1,2];
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   game.map="hospital";
-  game.hospital={chapter:0,done:[],log:[],order};
+  game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],alarms:{}};
   game.stage="hospital";
   game.seconds=hospitalScenario.seconds;
   game.fuses=[{taken:false},{taken:false}];
   game.decoys=[];
   for(const [i,p] of Object.values(game.players).entries()){
-    Object.assign(p,{x:[0,-1.2,1.2,-2.4][i%4]+Math.floor(i/4)*.6,z:17.9+Math.floor(i/4),floor:F1,yaw:Math.PI});
+    Object.assign(p,{x:[0,-1.2,1.2,-2.4][i%4]+Math.floor(i/4)*.6,z:.4+Math.floor(i/4),floor:F1,yaw:Math.PI});
   }
   for(const [i,g] of [game.ghost,game.partner].entries()){
-    if(g)Object.assign(g,{x:i?18:-18,z:0,floor:i?F2:B});
+    if(g)Object.assign(g,{x:i?12:-12,z:0,floor:i?F2:B});
   }
   for(const floor of levels)for(const x of [-10.9,11]){
     const item={type:x<0?"light":"ward",id:game.nextItemId++};
     if(item.type==="light")item.battery=180;
-    game.drops.push({x,z:-2.5,floor,item});
+    game.drops.push({x,z:-1.65,floor,item});
   }
 }
 export const inCallStage=h=>h.chapter===callStage;
@@ -101,33 +101,121 @@ export function hospitalTravel(game,p){
   if(!port)return null;
   if(port.kind==="vent"&&!p.job)return null;
   if(port.kind==="lift"&&game.installed<2)return {kind:"locked",text:"ลิฟต์ดับ · ติดตั้งฟิวส์ที่ B1 ("+game.installed+"/2)"};
-  const verb=port.kind==="lift"?"ลิฟต์":port.kind==="stairs"?"บันได":"มุดท่อ";
-  return {kind:port.kind,verb,port,text:port.kind==="lift"?"เรียกลิฟต์ · เลือกชั้น":verb+" → "+port.name};
+  const verb=({lift:"ลิฟต์",stairs:"บันได",ramp:"ทางลาด",vent:"มุดท่อ"})[port.kind];
+  if(port.kind==="lift"&&[game.ghost,game.partner,...Object.values(game.players)].some(q=>q?.transit?.car===port.id))
+    return {kind:"locked",text:"ลิฟต์กำลังเดินทาง · ใช้ตัวข้าง ๆ"};
+  if(port.kind==="ramp"&&game.installed<2)return {kind:"locked",text:"ประตูเหล็กล็อกอยู่ · คืนไฟก่อน"};
+  return {kind:port.kind,verb,port,text:port.kind==="lift"?"ลิฟต์"+port.name+" · "+levelCode(game.hospital.cars[port.id])+" · เลือกชั้น":verb+" → "+port.name};
 }
 // Recompute the origin from the host's actor. No packet may supply coordinates.
 export function startTravel(game,p,request){
   const a=hospitalTravel(game,p);
   if(!a?.port)return false;
-  let end=a.port.end,duration=a.kind==="vent"?2.65:1.35;
-  if(a.kind==="lift"){
+  const q=a.port,kind=q.kind;
+  let end=q.end,duration=kind==="vent"?2.65:kind==="ramp"?5.8:4.4;
+  const ride={kind,origin:{x:p.x,z:p.z,floor:p.floor},dir:q.dir};
+  if(kind==="lift"){
     const floor=levels.find(n=>request==="lift:"+n);
     if(!floor||floor===p.floor)return false;
-    end={...lift,z:-14.85,floor};
-    duration=1.6+.55*Math.abs(floor-p.floor);
+    ride.car=q.id;
+    ride.wait=.55+.65*Math.abs(game.hospital.cars[q.id]-p.floor);
+    end={x:q.x,z:q.z-.2,floor};
+    duration=ride.wait+3.4+.75*Math.abs(floor-p.floor);
   }else if(request!==true)return false;
-  const yaw=a.kind==="lift"?Math.PI:(a.kind==="vent"?-1:1)*a.port.dir*Math.PI/2;
-  p.transit={kind:a.kind,yaw,duration,remaining:duration,end,name:a.port.name??levelName(end.floor)};
+  if(kind==="stairs")ride.core=q.core;
+  const yaw=kind==="lift"?0:kind==="ramp"?(end.floor===B?0:Math.PI):kind==="vent"?-q.dir*Math.PI/2:q.dir>0?0:Math.PI;
+  p.transit={...ride,yaw,duration,remaining:duration,end,name:kind==="lift"?levelName(end.floor):q.name};
   p.motion=0;p.running=false;p.light=false;
   delete p.repair;
   return true;
 }
-export function tickTravel(p,input,dt){
-  if(!p.transit)return false;
+const clamp=t=>Math.max(0,Math.min(1,t));
+const mix=(a,b,t)=>a+(b-a)*clamp(t);
+export function tickTravel(p,input,dt,game){
+  const a=p.transit;
+  if(!a)return false;
   if(input)input.use=input.skill=input.perk=input.attack=input.ward=input.drop=input.channel=input.decoy=false;
-  if((p.transit.remaining-=dt)<=1e-8){
-    Object.assign(p,p.transit.end,{yaw:p.transit.yaw+(p.job?0:Math.PI),pitch:0});
+  a.remaining-=dt;
+  const elapsed=a.duration-a.remaining,t=elapsed/a.duration,from=a.origin,to=a.end;
+  const y=elevation(from.floor),top=elevation(to.floor);
+  if(a.kind==="stairs"){
+    // Two flights in the same shaft, joined by a level half-landing.
+    const {x,z,dir}=a.core,k=Math.sign(top-y);
+    const u=clamp((t-.42)/.16),first=clamp((t-.1)/.32),last=clamp((t-.58)/.31);
+    p.x=mix(from.x,x-1.35*k,t/.1)+2.7*k*u;
+    p.z=mix(from.z,z,t/.1)+dir*(first-last)*5.36-.95*dir*clamp((t-.89)/.11);
+    a.y=mix(y,top,(clamp(first*1.35)+clamp((last-.26)*1.35))/2);
+    a.look=(dir>0?Math.PI:0)+dir*k*Math.PI*clamp((t-.37)/.26);
+    a.pitch=k>0?.18:-.68;
+  }else if(a.kind==="lift"){
+    const v=elapsed-a.wait;
+    a.open=clamp(Math.min(v/.35,(1.45-v)/.35))+clamp(Math.min((a.remaining-.1)/.38,(1.48-a.remaining)/.38));
+    const enter=clamp((v-.35)/.65),leave=clamp((1-a.remaining)/.74);
+    a.y=mix(y,top,(v-1.55)/(a.duration-a.wait-3.1));
+    p.x=mix(from.x,to.x,enter);p.z=mix(from.z,25.75,enter)+(to.z-25.75)*leave;
+    a.look=Math.PI*(1-clamp((v-.8)/.5));
+    a.pitch=.12;
+    if(a.remaining<1.5)game.hospital.cars[a.car]=to.floor;
+  }else if(a.kind==="ramp"){
+    p.x=mix(from.x,to.x,t);p.z=mix(from.z,to.z,t);a.y=mix(y,top,t);a.look=a.yaw;a.pitch=-.1;
+  }
+  if(a.remaining<=1e-8){
+    Object.assign(p,to,{yaw:a.yaw+(p.job?0:Math.PI),pitch:0});
     delete p.transit;
   }
+  return true;
+}
+// A forward step onto the first tread also starts the flight. E is an
+// alternative for touch users and allows bots to use exactly the same path.
+export function enterFlight(game,p){
+  const q=hospitalPlans[p.floor].ports.find(q=>q.core&&Math.abs(p.x-q.x)<1&&
+    (q.core.z-p.z)*q.dir<.54&&(q.core.z-p.z)*q.dir>0);
+  if(q)startTravel(game,p,true);
+}
+// The ambulance manifest unlocks three independent ground escape plans.
+// The rooftop is the fourth path and requires the complete transmission.
+export const escapePlans=[
+  ["ประตูหน้า",F1,1,"รับคีย์การ์ดเวชระเบียน",0,56,"ประตูรั้วหน้า"],
+  ["ฉุกเฉิน",F1,4,"ถอนสลักประตูฉุกเฉิน",-67,-10,"ทางออกฉุกเฉิน"],
+  ["ลานจอดรถ",B,1,"เดินเครื่องเปิดประตูเหล็ก",0,37,"ประตูเหล็ก B1"],
+].map(([name,floor,id,title,x,z,where],i)=>({
+  name,key:{...station(floor,id),title,kind:"unlock",route:i},
+  exit:{floor,x,z,name:where,title:"หนีทาง"+name,kind:"leaveSite",route:i}
+}));
+export function escapeTasks(h){
+  return h.chapter<7?[]:escapePlans.map((plan,i)=>h.routes?.includes(i)?plan.exit:plan.key);
+}
+export function hospitalUtility(game,p){
+  const h=game.hospital;
+  const point=hospitalPlans[p.floor].spots.filter(q=>!h.used.includes(q.id)&&distance(p,q)<1.36&&
+    (q.kind==="door"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+  if(!point)return null;
+  const {kind,id}=point;
+  if(kind==="hide"&&Object.values(game.players).some(a=>a.hidden===id))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
+  if(kind==="camera"&&game.installed<2)return {kind:"locked",text:"กล้องดับ · คืนไฟลิฟต์ก่อน"};
+  if(kind==="door"&&game.installed<2)return null;
+  if(kind==="heal"&&p.lives>=2)return {kind:"locked",text:"พลังชีวิตเต็มแล้ว"};
+  if(kind==="supply"&&full(p))return {kind:"locked",text:"ของเต็ม"};
+  const text={hide:"ซ่อน"+point.name,camera:"ดูกล้องสด · 15 วิ",switch:h.lights[point.room]?"ปิดไฟผ่าตัด":"เปิดไฟผ่าตัด",
+    heal:"ใช้ชุดปฐมพยาบาล",supply:"เก็บ"+(id%2?"ยันต์":"ไฟฉาย"),door:h.closed.front?"เปิดประตูอัตโนมัติ":"ปิดประตูอัตโนมัติ"}[kind];
+  return {kind,text,point,verb:"ใช้"};
+}
+function utility(game,p,q){
+  const h=game.hospital;
+  switch(q.kind){
+    case "hide":
+      Object.assign(p,{hidden:q.id,hideTime:0,quiet:14,running:false,light:false});
+      break;
+    case "door":
+      if(!h.closed.front&&[...Object.values(game.players),game.ghost,game.partner].some(v=>v?.floor===F1&&Math.abs(v.z-40)<.4&&Math.abs(v.x)<3.25))return false;
+      h.closed.front=!h.closed.front;break;
+    case "camera":p.camera=0;p.monitorTime=15;break;
+    case "switch":h.lights[q.room]=!h.lights[q.room];break;
+    case "heal":p.lives=Math.min(2,p.lives+1);h.used.push(q.id);break;
+    case "supply":if(!addItem(game,q.id%2?"ward":"light",p))return false;h.used.push(q.id);break;
+  }
+  h.event=(h.event||0)+1;
+  h.last={kind:q.kind,x:q.x,z:q.z,floor:q.floor};
   return true;
 }
 export function hospitalAction(game,p){
@@ -139,9 +227,10 @@ export function hospitalAction(game,p){
     const item=p.items.find(i=>i.type==="fuse");
     return item?{kind:"panel",items:[item],text:"ติดตั้งฟิวส์ "+(game.installed+1)+"/2"}:{kind:"locked",text:"ต้องใช้ฟิวส์ · "+game.installed+"/2"};
   }
+  for(const t of escapeTasks(h))if(near(t))return {...t,text:t.title,verb:"ใช้"};
   const tasks=chapters[h.chapter];
   const index=tasks?.findIndex((q,i)=>near(q)&&(!h.done.includes(i)||inCallStage(h)));
-  if(index==null||index<0)return null;
+  if(index==null||index<0)return hospitalUtility(game,p);
   const task=tasks[index];
   if(task.kind==="fuse"&&full(p))return {kind:"locked",text:"ของเต็ม · ทิ้งของก่อนเก็บฟิวส์"};
   return {kind:task.kind,text:task.title,index,verb:task.kind==="escape"?"จุดพลุ":task.kind==="fuse"?"หยิบ":"ตรวจ"};
@@ -150,6 +239,9 @@ export function hospitalInteract(game,p,a,request){
   if(a.port)return startTravel(game,p,request);
   if(request!==true)return false;
   const h=game.hospital;
+  if(a.point)return utility(game,p,a.point);
+  if(a.kind==="unlock"){(h.routes??=[]).push(a.route);return true;}
+  if(a.kind==="leaveSite"){h.escape=escapePlans[a.route].name;game.result="won";return true;}
   if(a.kind==="panel"){
     p.items=p.items.filter(i=>i!==a.items[0]);game.installed++;
     animate(p,"panel");
@@ -168,6 +260,6 @@ export function hospitalInteract(game,p,a,request){
   h.done.push(a.index);
   if(!inCallStage(h)||!h.log.some(([c,i])=>c===h.chapter&&i===a.index))h.log.push([h.chapter,a.index]);
   if(h.done.length===chapters[h.chapter].length){h.chapter++;h.done=[];}
-  if(a.kind==="escape")game.result="won";
+  if(a.kind==="escape"){h.escape="เฮลิคอปเตอร์";game.result="won";}
   return true;
 }

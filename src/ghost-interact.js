@@ -1,3 +1,4 @@
+import { hospitalPlans } from "./hospital-plan.js";
 import { hospitalTravel,startTravel } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 // Interaction target selection never depends on whether a wardrobe is occupied.
@@ -14,6 +15,7 @@ const facing=(g,p,cos=.65)=>{
  return len<.1||Number.isFinite(g.yaw)&&(dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw))>=len*cos;
 };
 export function wardrobeTarget(game,g,number=null){
+ if(game.hospital)return hospitalPlans[g.floor].spots.find(q=>q.kind==="hide"&&(number==null||number===q.id)&&distance(g,q)<1.65&&facing(g,q)&&sight(g,q,game));
  return lockers.filter(p=>hideable(p.number)&&Math.floor(p.number/100)===g.floor&&(number==null||p.number===number))
  .map(p=>({number:p.number,x:p.x,z:p.z+.34,floor:g.floor}))
  .filter(p=>distance(g,p)<=WARDROBE_SEARCH.reach&&Math.abs(g.pitch||0)<=.85&&facing(g,p)&&sight(g,p,game))
@@ -21,7 +23,11 @@ export function wardrobeTarget(game,g,number=null){
 }
 export function ghostInteraction(game,g){
  if(!available(g))return null;
- if(game.hospital)return hospitalTravel(game,g);
+ if(game.hospital){
+  const target=wardrobeTarget(game,g);
+  if(target&&!g.wardrobeCooldown)return {kind:"ghostWardrobe",text:"ค้น"+target.name,number:target.id};
+  return hospitalTravel(game,g);
+ }
  if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นตู้"};
  if(g.doorPush)return {kind:"busy",text:"กำลังพังประตู"};
  const view={...g,yaw:g.yaw-Math.PI};const light=roomLightAction(game,view);if(light)return light;

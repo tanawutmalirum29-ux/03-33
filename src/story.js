@@ -133,6 +133,7 @@ export function mission(game, actor) {
 }
 
 export function ending(game) {
+  if(game.hospital&&game.hospital.escape&&game.hospital.escape!=="เฮลิคอปเตอร์")return ["หนีออกทาง"+game.hospital.escape,"คุณส่งสมุดเวรและเสียงทั้งสี่ให้หน่วยกู้ภัย ตีสามสามสิบสี่นาที โทรศัพท์ที่เคาน์เตอร์ดังขึ้นเป็นครั้งสุดท้าย สายฝนฝากคำขอบคุณไว้ก่อนวางสาย"];
   if(game.hospital)return ["เวรสุดท้ายสิ้นสุดลง","บนเฮลิคอปเตอร์ วิทยุเรียกชื่อทีละคน ดาว จันทร์ แสง และสายฝน คราวนี้ทั้งสี่ตอบรับพร้อมกัน ตีสามสามสิบสี่นาที นาฬิกาในโถงเดินต่อเป็นครั้งแรกในรอบสิบเจ็ดปี"];
   return noteCount(game) === notes.length
     ? ["ปลายสายที่เงียบลง", "คุณนำบันทึกทั้งห้าหน้าออกมาได้ ชื่อของแม่กับเมย์กลับมาอยู่ในรายงาน นาฬิกาเดินต่อเป็นครั้งแรกในรอบสิบปี"]
@@ -143,7 +144,7 @@ export function ending(game) {
 export function actionAt(game, player) {
   if (player.eliminated||player.downed||player.transit) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
-  if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
+  if (player.hidden) return { kind: "leave", text: game.hospital?"ออกจากที่ซ่อน":"ออกจากตู้" };
   let action = rescueAction(game,player) || (game.hospital ? hospitalAction(game,player) : roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player));
   if(archiveRequired(game)&&action?.kind==="bell")action={kind:"locked",text:"ดูภาพย้อนหลังห้อง 210 ให้ครบก่อน"};
   if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))

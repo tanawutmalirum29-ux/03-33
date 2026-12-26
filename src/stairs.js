@@ -1,4 +1,4 @@
-import { isHospitalFloor } from "./hospital-plan.js";
+import { isHospitalFloor,elevation } from "./hospital-plan.js";
 // Metres. Both floors share X/Z. The two flights meet at the same elevation
 // across a U-shaped landing, so changing the logical floor cannot jump the eye.
 export const RISE = 3.8, START = 0.32, RUN = 3.32, TURN = 4.58, END = 5.6;
@@ -13,6 +13,7 @@ export const sideOf = (floor) => floor === 2 ? 0.91 : -0.91;
 export const foot = (s, floor) => point(s, sideOf(floor), -0.85);
 export const onStair = (p) => p && !isHospitalFloor(p.floor) && stairs.find((s) => Math.abs(lane(s,p)) < 1.81 && depth(s,p) >= 0 && depth(s,p) <= END);
 export function height(p) {
+  if(isHospitalFloor(p.floor))return p.transit?.y??elevation(p.floor);
   const floor = p.floor === 2 ? -RISE : 0;
   const s = onStair(p);
   if (!s) return floor;

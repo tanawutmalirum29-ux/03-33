@@ -42,7 +42,7 @@ import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { chapters as caseNotes, hospitalScenario, taskTotal, hospitalTravel } from "./hospital.js";
-import { levelName,levels,levelCode } from "./hospital-plan.js";
+import { levelName,levels,levelCode,hospitalFeeds } from "./hospital-plan.js";
 import { hunters,asHunter } from "./hunters.js";
 import { ghostCard,hunterCard,roundHunters,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, roomFor, roomPerks, chooseGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
@@ -167,7 +167,7 @@ const clock = (seconds) =>
   [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 function resize() {
-  scene.resize($("quality").value === "low");
+  scene.resize($("quality").value === "low",$("quality").value);
 }
 const syncScreen = setupLandscape(resize, unlock);
 setupAudioLifecycle();
@@ -838,7 +838,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
-  teamUI.close();game = world;setMusicMode("game");
+  teamUI.close();stopFilm();game = world;setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating");$("spectator").hidden=true;
@@ -865,7 +865,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[game.ghost.perk]?.active);
-  $("hud").classList.remove("hiding", "immobile", "monitoring", "downed");
+  $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "transit");
   $("use").hidden = false;
   $("slats").hidden = true;
   $("use").textContent = "ใช้";
@@ -1546,7 +1546,7 @@ function refreshHUD() {
     $("prevFeed").hidden=$("nextFeed").hidden=archive;
     $("archivePause").hidden=$("archiveRestart").hidden=$("archiveCaption").hidden=!archive;
     $("feedMode").textContent=archive?"ARCHIVE":"LIVE";
-    const feed=feeds[self.camera];
+    const feed=(game.hospital?hospitalFeeds:feeds)[self.camera];
     if(recording){
       $("feedName").textContent="ภาพย้อนหลัง · 03:33";
       $("feedCount").textContent=(recording.index+1)+"/3 · "+Math.ceil(Math.max(0,ARCHIVE_DURATION-recording.time))+" วิ";
@@ -1555,12 +1555,12 @@ function refreshHUD() {
       if(recording.pressed&&archiveCue!==recording.index){sound("bell");archiveCue=recording.index;}
       if(!recording.pressed&&archiveCue===recording.index)archiveCue=-1;
     }else if(feed){
-      archiveCue=-1;$("feedName").textContent="ชั้น "+feed.floor+" · "+feed.name;
+      archiveCue=-1;$("feedName").textContent=(game.hospital?levelCode(feed.floor):"ชั้น "+feed.floor)+" · "+feed.name;
       $("feedCount").textContent="CAM 0"+(self.camera+1)+" / "+feeds.length;
     }else{
       $("feedName").textContent="กำลังกลับกล้องสด";$("feedCount").textContent="";
     }
-    $("feedWarning").textContent=g.windup&&g.victim===String(me)?"ผีกำลังจับคุณ!":"ตัวคุณยังอยู่ที่ห้อง 210";
+    $("feedWarning").textContent=g.windup&&g.victim===String(me)?"ผีกำลังจับคุณ!":game.hospital?"ห้อง CCTV · เหลือ "+Math.ceil(self.monitorTime)+" วิ":"ตัวคุณยังอยู่ที่ห้อง 210";
     return;
   }
   archiveCue=-1;
@@ -1568,7 +1568,7 @@ function refreshHUD() {
   if(!$("liftMenu").hidden&&hospitalTravel(game,self)?.kind!=="lift")$("liftMenu").hidden=true;
   $("hud").classList.toggle("transit",!!self.transit);
   if(self.transit){
-    $("prompt").textContent=({stairs:"บันได",lift:"ลิฟต์",vent:"มุดท่อ"})[self.transit.kind]+" → "+self.transit.name;
+    $("prompt").textContent=({stairs:"บันได",ramp:"ทางลาด",lift:"ลิฟต์",vent:"มุดท่อ"})[self.transit.kind]+" → "+self.transit.name;
     $("threat").textContent="";
     return;
   }
