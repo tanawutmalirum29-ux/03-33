@@ -10,7 +10,6 @@ import { cameras, sites, levelName } from "./dorm-plan.js";
 import { expireRemoteInput, expireRemoteInputs, noteRemoteInput } from "./remote-input.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
-import { decoyUsesLeft } from "./map-interactions.js";
 import { ghostInteraction } from "./ghost-interact.js";
 import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
 import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
@@ -33,6 +32,8 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { PERKS, perkActionReady } from "./ghost-perks.js";
+import { TRACE,remainingTraces,traceReady,traceAimTarget } from "./trace-perk.js";
+import { createTraceGesture } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
@@ -132,10 +133,10 @@ function syncPerspectiveButton(){
     perspectiveButton.setAttribute("aria-label",label(view.perspective)+" · สลับเป็น "+label(nextCameraMode(view.perspective)));
     perspectiveButton.title=label(view.perspective)+" · C";
   }
-  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()||deadHunter()||actor()?.transit||questUI.open));
+  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()||deadHunter()||actor()?.transit||questUI.open||view.traceAim||actor()?.traceChannel));
 }
 function togglePerspective(){
-  if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter()||actor()?.work||actor()?.transit||questUI.open)return;
+  if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter()||actor()?.work||actor()?.transit||questUI.open||view.traceAim||actor()?.traceChannel)return;
   const previous=view.perspective;
   view.perspective=nextCameraMode(previous);
   if(previous===FREE_ORBIT)Object.assign(view,actorAimAngles(actor()));
@@ -161,7 +162,7 @@ const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.player
 const actor = () => ownHunter() || game?.players[me];
 const motionAxes=()=>({forward:held("KeyW")-held("KeyS")+stick.forward,right:held("KeyD")-held("KeyA")+stick.right});
 const aimingWhileMoving=axes=>Math.hypot(axes.forward,axes.right)>.05&&!immobilised()&&!hiding()&&!monitoring()&&!spectating()&&!downed()&&(!hunting()||!listening(actor()));
-const aimForControls=(moving=false)=>controlAim(view,actor(),moving);
+const aimForControls=(moving=false)=>view.traceAim?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving);
 const nextControlAim=()=>aimForControls(aimingWhileMoving(motionAxes()));
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
@@ -856,12 +857,17 @@ function openLobby(host, code, saved=null) {
           }
           if(game.hospital){const at=performance.now();expireRemoteInput(inputs,remoteInputAt,slot,at);noteRemoteInput(remoteInputAt,slot,at);}
           msg.input.use ||= inputs[slot]?.use;
-          msg.input.decoy=msg.input.decoy===true||inputs[slot]?.decoy===true;
           msg.input.ward ||= inputs[slot]?.ward;
           msg.input.drop ||= inputs[slot]?.drop;
           msg.input.channel ||= inputs[slot]?.channel;
           msg.input.skill ||= inputs[slot]?.skill;
-          msg.input.perk = hunters(game).some(g=>g.slot===slot)&&(msg.input.perk===true||inputs[slot]?.perk===true);
+          const remoteHunter=hunters(game).some(g=>g.slot===slot);
+          msg.input.perk = remoteHunter&&(msg.input.perk===true||inputs[slot]?.perk===true);
+          const asTraceList=q=>Array.isArray(q)?q.slice(0,2):q&&typeof q==="object"?[q]:[];
+          if(remoteHunter){
+            const pending=[...asTraceList(inputs[slot]?.trace),...asTraceList(msg.input.trace)].slice(0,2);
+            if(pending.length)msg.input.trace=pending;else delete msg.input.trace;
+          }else delete msg.input.trace;
           msg.input.attack = msg.input.attack === true || inputs[slot]?.attack === true;
           inputs[slot] = msg.input;
         }
@@ -943,7 +949,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("notice").textContent = "";
   latest = null;
   inputs = {};remoteInputAt.clear();
-  clearControls();
+  clearControls();traceCommands=[];traceSequence=0;traceHold=null;traceReleaseAim=null;view.traceAim=false;
   const ghost = hunting();
   $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
@@ -1204,7 +1210,8 @@ function rotate(x, y) {
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
-  view.pitch = clamp(view.pitch - y * factor, spectating()||view.perspective===FREE_ORBIT?-1.0:-1.24, (spectating()||view.perspective===FREE_ORBIT) ? .55 : 1.24);
+  const orbit=!view.traceAim&&view.perspective===FREE_ORBIT;
+  view.pitch = clamp(view.pitch - y * factor, spectating()||orbit?-1.0:-1.24, (spectating()||orbit) ? .55 : 1.24);
 }
 function toggle() {
   if (!active() || spectating() || downed() || hunting() || hiding()) return;
@@ -1242,6 +1249,7 @@ function openLift(){
   }));
 }
 function useItem() {
+  if(view.traceAim||actor()?.traceChannel)return;
   if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
   if(actor().transit||actor().hospitalHide&&actor().hospitalHide.phase!=="hidden")return;
   if(game.hospital&&(hunting()?ghostInteraction(localWorld(),actor()):actionAt(game,actor()))?.kind==="lift")return openLift();
@@ -1262,6 +1270,7 @@ function dropSelected() {
   if(item){if(item.type==="light")view.light=false;drop=item.id;}
 }
 function useSkill() {
+  if(view.traceAim||actor()?.traceChannel||hunting()&&actor()?.skillLock>0)return;
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
   if(hunting()&&(skillOf(actor()).passive||recoveringAttack(actor())&&!canBreakLight(actor())||swinging(actor())))return;
   if (hunting() && !actor().active) return notice("รอเริ่มล่า", 1400);
@@ -1269,11 +1278,51 @@ function useSkill() {
     return notice("ยังพุ่งชนไม่ได้",1400);
   skill = true;
 }
-function sendDecoy(){if(active()&&!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&game.decoys&&decoyUsesLeft(actor()))decoy=true;}
 function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!immobilised())view.crouch=!view.crouch;}
-function requestAttack(){if(active()&&hunting()&&attackReady(actor()))attack=true;}
-function requestPerk(){if(active()&&hunting()&&perkActionReady(actor()))perk=true;}
-let decoy=false, perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
+function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackReady(actor()))attack=true;}
+function requestPerk(){if(active()&&hunting()&&actor()?.perk!=="trace"&&perkActionReady(actor()))perk=true;}
+let traceSequence=0,traceCommands=[],traceHold=null,traceReleaseAim=null;
+const traceButton=$("perkAction"),traceCancel=$("traceCancel");
+function queueTrace(command){
+  if(traceCommands.length<2)traceCommands.push(command);
+}
+function traceCommand(action,id){
+  if(!traceHold)return;
+  queueTrace({action,token:traceHold.token,life:traceHold.life,...(id?{id}:{})});
+}
+const traceGesture=createTraceGesture({
+  toLocalDelta:(x,y)=>logicalDelta(x,y,turned()),
+  onStart(){
+    const g=actor();if(!active()||!hunting()||g?.perk!=="trace"||!traceReady(g))return false;
+    traceSequence=Math.max(traceSequence,g.traceToken||0)+1;
+    traceHold={token:traceSequence,life:g.respawnSeq||0,at:performance.now(),ack:false};
+    stopMovement();use=skill=attack=perk=false;
+    traceCommand("start");return true;
+  },
+  onChange(info){
+    view.traceAim=info.active;
+    traceCancel.hidden=!info.active||info.source!=="pointer";
+    traceCancel.dataset.hover=String(info.cancel);
+    if(!info.active){
+      $("traceMarkers").hidden=true;$("traceAimHint").hidden=true;$("hud").classList.remove("traceAiming","traceTargeted");
+    }
+  },
+  onFinish(cancel,state){
+    const g=actor(),selected=!cancel&&g?.traceAiming&&g.traceToken===traceHold?.token?traceAimTarget(localWorld(),g,view.yaw,view.pitch):null;
+    if(selected)traceReleaseAim={yaw:view.yaw,pitch:view.pitch};
+    traceCommand(selected?"release":"cancel",selected?.id);
+    traceHold=null;
+    if(state.id!=null&&traceButton.hasPointerCapture?.(state.id))try{traceButton.releasePointerCapture(state.id);}catch{}
+  }
+});
+function syncTraceHold(){
+  if(!traceGesture.active)return;
+  const g=actor(),now=performance.now();
+  if(g?.traceAiming&&g.traceToken===traceHold?.token)traceHold.ack=true;
+  if(!active()||!hunting()||g?.perk!=="trace"||g?.traceChannel||deadHunter()||g.stun||g.frozen||g.delay||(g.respawnSeq||0)!==traceHold?.life||
+    (traceHold?.ack&&!g.traceAiming)||(!traceHold?.ack&&now-(traceHold?.at||0)>1300)||now-(traceHold?.at||0)>TRACE.aimSeconds*1000+500)traceGesture.cancel();
+}
+let perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
   movement = null;
@@ -1299,8 +1348,9 @@ function stopLook() {
 function clearControls() {
   questUI.stopHold();
   $("liftMenu").hidden=true;
+  traceGesture.cancel();
   keys.clear();
-  use = ward = skill = drop = channel = attack = perk = decoy = false;
+  use = ward = skill = drop = channel = attack = perk = false;
   stopLook();
   stopMovement();
 }
@@ -1313,6 +1363,7 @@ window.addEventListener("wheel", (e) => {
     belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
+  if(e.code==="Escape"&&traceGesture.active){e.preventDefault();traceGesture.cancel();return;}
   if(active()&&work.keyboard(e)){e.preventDefault();return;}
   if(questUI.open&&questUI.key(e))return;
   if(!$("liftMenu").hidden){
@@ -1357,18 +1408,17 @@ window.addEventListener("keydown", (e) => {
   }
   keys.add(e.code);
   if(e.code==="KeyX")toggleCrouch();
-  if(e.code==="KeyB")sendDecoy();
   if (e.code === "KeyE") useItem();
   if (e.code === "Space"&&hunting()){e.preventDefault();requestAttack();}
   if (e.code === "KeyR") useSkill();
-  if(e.code==="KeyQ"){if(hunting())requestPerk();else useWard();}
+  if(e.code==="KeyQ"){if(hunting()){if(actor()?.perk==="trace"){e.preventDefault();traceGesture.begin("key");}else requestPerk();}else useWard();}
   if (e.code === "KeyG") dropSelected();
   if (/^Digit[1-4]$/.test(e.code) && canSelectBelt())
     belt.choose(game.players[me], Number(e.code.at(-1)) - 1);
   if (e.code === "KeyF" && !hunting()) toggle();
   if (e.code === "Escape" || e.code === "KeyP") pause();
 });
-window.addEventListener("keyup", (e) => {keys.delete(e.code);questUI.keyUp(e);});
+window.addEventListener("keyup", (e) => {keys.delete(e.code);questUI.keyUp(e);if(e.code==="KeyQ")traceGesture.finish("key");});
 window.addEventListener("blur", () => {
   clearControls();
   if (!lobby) pause();
@@ -1383,7 +1433,7 @@ document.addEventListener("pointerlockchange", () => {
   if (active() && !questUI.open && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
-  if (active() && !deadHunter() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
+  if (active() && !deadHunter() && (document.pointerLockElement === canvas||traceGesture.source==="key"&&!look)) rotate(e.movementX, e.movementY);
 });
 // The canvas owns two independent fingers. One starts a floating move pad
 // anywhere on the logical left half; the other drags the view on the right.
@@ -1411,7 +1461,7 @@ canvas.onpointerdown = (e) => {
   if (questUI.open || !active() || monitoring() || deadHunter()) return;
   unlock();
   if (e.pointerType === "mouse" && !spectating()) lock();
-  if (touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !movementInterrupted()) {
+  if (!traceGesture.active && touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !movementInterrupted()) {
     const point = logicalPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), turned());
     if (movementSide(point)) {
       if (!movement) startMovement(e, point);
@@ -1442,15 +1492,25 @@ canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = rele
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearControls(); });
 for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(name, clearControls);
 window.addEventListener("orientationchange", clearControls);
-window.visualViewport?.addEventListener("resize", () => { if (movement || look) clearControls(); });
+window.visualViewport?.addEventListener("resize", () => { if (movement || look || traceGesture.active) clearControls(); });
 $("use").onpointerdown = useItem;
 $("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
 $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
 $("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem();};
 $("ghostInteract").onclick=e=>{if(e.detail===0)useItem();};
 $("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestAttack();};
-$("perkAction").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestPerk();};
-$("perkAction").onclick=e=>{if(e.detail===0)requestPerk();};
+traceButton.onpointerdown=e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
+  if(actor()?.perk!=="trace")return requestPerk();
+  if(traceGesture.begin("pointer",e.pointerId,e.clientX,e.clientY))traceButton.setPointerCapture(e.pointerId);
+};
+traceButton.onpointermove=e=>traceGesture.move(e.pointerId,e.clientX,e.clientY,Math.max(26,traceButton.getBoundingClientRect().height*.92));
+traceButton.onpointerup=e=>{
+  traceGesture.move(e.pointerId,e.clientX,e.clientY,Math.max(26,traceButton.getBoundingClientRect().height*.92));
+  traceGesture.finish("pointer",e.pointerId);
+};
+traceButton.onpointercancel=traceButton.onlostpointercapture=e=>traceGesture.finish("pointer",e.pointerId,true);
+traceButton.onclick=e=>{if(e.detail===0&&actor()?.perk!=="trace")requestPerk();};
 $("attack").onclick=e=>{if(e.detail===0)requestAttack();};
 $("skill").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useSkill();};
 $("skill").onclick=e=>{if(e.detail===0)useSkill();};
@@ -1741,11 +1801,11 @@ function refreshHUD() {
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden || !!self.hospitalHide || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
-    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
+    (hunting()&&(g.skillLock>0||view.traceAim||!!g.traceChannel)) || (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
 
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const armRepair=g.type==="doll"&&!g.stun&&g.attack?.outcome&&g.attack.outcome!=="interrupted";
-  const status = waitingToHunt(g)?"เริ่มล่าใน "+Math.ceil(g.wakeRemaining)+" วินาที":hunting()&&recoveringAttack(g)?(hitRecovery(g)?"เช็ดเลือด "+(Math.ceil((g.attack.remaining-1e-9)*10)/10).toFixed(1):(armRepair?"เก็บแขนมาต่อ ":g.attack.outcome==="miss"?"ตีพลาด · ตั้งหลัก ":"ตั้งหลัก ")+Math.ceil(g.attack.remaining))+" วิ": g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
+  const status = hunting()&&g.traceChannel?"กำลังวาร์ป · "+Math.ceil(g.traceChannel.remaining*10)/10+" วิ":hunting()&&view.traceAim?"เล็งจุดภารกิจเพื่อวาร์ป":waitingToHunt(g)?"เริ่มล่าใน "+Math.ceil(g.wakeRemaining)+" วินาที":hunting()&&recoveringAttack(g)?(hitRecovery(g)?"เช็ดเลือด "+(Math.ceil((g.attack.remaining-1e-9)*10)/10).toFixed(1):(armRepair?"เก็บแขนมาต่อ ":g.attack.outcome==="miss"?"ตีพลาด · ตั้งหลัก ":"ตั้งหลัก ")+Math.ceil(g.attack.remaining))+" วิ": g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · กดซ้ำยกเลิก"
     : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"
@@ -1758,19 +1818,20 @@ function refreshHUD() {
     : "";
   $("perkAction").hidden=!(hunting()&&PERKS[g.perk]?.active);
   if(!$("perkAction").hidden){
-    const b=$("perkAction"),activeTime=g.perk==="listen"?g.listenTime:g.goldTime;
-    const left=g.perk==="listen"?remainingListens(g):null,spent=left===0;
-    b.disabled=!perkActionReady(g);
+    const b=$("perkAction"),isTrace=g.perk==="trace",channelTime=g.traceChannel?.remaining||0,activeTime=g.perk==="listen"?g.listenTime:isTrace?(channelTime||traceGesture.active&&g.traceAimRemaining||0):g.goldTime;
+    const lockTime=Math.max(g.perkRecharge||0,g.skillLock||0);
+    const left=g.perk==="listen"?remainingListens(g):isTrace?remainingTraces(g):null,spent=left===0;
+    b.disabled=isTrace?!traceGesture.active&&(!traceReady(g)||!!g.traceChannel):!perkActionReady(g)||g.skillLock>0;
     b.dataset.cancel=String(listening(g));
-    const key=b.querySelector("kbd");key.textContent=listening(g)?"ยกเลิก":"Q";
-    b.dataset.state=activeTime>0?"active":spent?"spent":g.perkRecharge>0?"cooldown":"ready";
+    const key=b.querySelector("kbd");key.textContent=listening(g)?"ยกเลิก":isTrace&&traceGesture.active?"ปล่อย":"Q";
+    b.dataset.state=isTrace&&traceGesture.active?"aiming":activeTime>0?"active":spent?"spent":lockTime>0?"cooldown":"ready";
     const glyph="#i-perk-"+g.perk,use=b.querySelector("use");
     if(use.getAttribute("href")!==glyph)use.setAttribute("href",glyph);
     const count=b.querySelector(".perkUses");count.hidden=left===null;
     if(left!==null&&count.textContent!==String(left))count.textContent=String(left);
-    const time=Math.ceil(activeTime||(!spent?g.perkRecharge:0)||0),number=b.querySelector("b");
+    const time=Math.ceil(activeTime||(!spent&&!traceGesture.active?lockTime:0)||0),number=b.querySelector("b");
     if(number.textContent!==String(time||""))number.textContent=time||"";
-    const label=PERKS[g.perk].name+" · "+(activeTime>0?"เหลือ "+time+" วิ"+(listening(g)?" · กดซ้ำหรือ Q เพื่อยกเลิก":""):spent?"หมดจำนวนครั้ง":g.perkRecharge>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":"พร้อมใช้ · Q")+(left===null?"":" · เหลือ "+left+" ครั้ง");
+    const label=PERKS[g.perk].name+" · "+(isTrace&&traceGesture.active?"เล็งภารกิจ · ปล่อยวาร์ป · "+Math.ceil(g.traceAimRemaining||TRACE.aimSeconds)+" วิ":activeTime>0?"เหลือ "+time+" วิ"+(listening(g)?" · กดซ้ำหรือ Q เพื่อยกเลิก":""):spent?"หมดจำนวนครั้ง":lockTime>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":isTrace?"กดค้างเพื่อเล็ง · Q":"พร้อมใช้ · Q")+(left===null?"":" · เหลือ "+left+" ครั้ง");
     if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);
   }
   $("ghostInteract").hidden=true;
@@ -1781,7 +1842,7 @@ function refreshHUD() {
     $("use").hidden = true;
     const button=$("attack");
     button.hidden=false;
-    button.disabled=!attackReady(g);
+    button.disabled=!attackReady(g)||view.traceAim||!!g.traceChannel;
     button.dataset.state=g.attack?.phase||(!attackReady(g)?"blocked":"ready");
     const targetHit=attackReady(g)&&!!attackTarget(game,aimForControls().yaw+Math.PI);
     button.dataset.hit=String(targetHit);
@@ -1906,6 +1967,7 @@ function localImpactFrame(now){
 }
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
+  syncTraceHold();
   if(game.result&&localImpactFrame(now))return;
   if(view.boardingAt!=null){
     view.hospitalBoarding=clamp((now-view.boardingAt)/6000,0,1);
@@ -1920,7 +1982,7 @@ function update(now, dt) {
     view.pitch = actor().pitch;
   } else if (!monitoring()) {
     view.yaw += (held("ArrowLeft") - held("ArrowRight")) * dt * 2.1;
-    view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()||view.perspective===FREE_ORBIT?-1:-1.24, (spectating()||view.perspective===FREE_ORBIT) ? .55 : 1.24);
+    view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()||!view.traceAim&&view.perspective===FREE_ORBIT?-1:-1.24, (spectating()||!view.traceAim&&view.perspective===FREE_ORBIT) ? .55 : 1.24);
   }
   if (hiding()) {
     const shelter=game.players[me]?.hospitalHide;
@@ -1931,24 +1993,26 @@ function update(now, dt) {
     }
   }
   const axes=motionAxes();
-  const aim=aimForControls(aimingWhileMoving(axes));
+  const aim=traceReleaseAim??aimForControls(aimingWhileMoving(axes));
   const input = {
     ...aim,
     light: view.light, lightLife: view.lightLife,
-    use, ward, skill, drop, channel, attack, perk, decoy,
+    use, ward, skill, drop, channel, attack, perk,
     ...(workInput?{work:workInput}:{}),
+    ...(traceCommands.length?{trace:traceCommands.slice(0,2)}:{}),
     ...axes,
     crouch:view.crouch,run: !view.crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
-  if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
-  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});
+  if(view.traceAim||actor()?.traceChannel)Object.assign(input,{forward:0,right:0,run:false,use:false,skill:false,attack:false,perk:false});
+  if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if (hosting()) {
     if(game.hospital&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
-    if(dt>0)workInput=null;
-    use = ward = skill = drop = channel = attack = perk = decoy = false;
+    if(dt>0){workInput=null;traceCommands=[];traceReleaseAim=null;}
+    use = ward = skill = drop = channel = attack = perk = false;
     let remain = dt;
     while (remain > 0) {
       step(game, inputs, Math.min(0.025, remain));
@@ -1961,10 +2025,10 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || workInput || use || ward || skill || drop || channel || attack || perk || decoy)) {
+    if (!spectating() && (now - lastSend > 50 || workInput || traceCommands.length || use || ward || skill || drop || channel || attack || perk)) {
       lobby.send({ type: "input", input });
-      workInput=null;
-      use = ward = skill = drop = channel = attack = perk = decoy = false;
+      workInput=null;traceCommands=[];traceReleaseAim=null;
+      use = ward = skill = drop = channel = attack = perk = false;
       lastSend = now;
     }
     follow(dt);

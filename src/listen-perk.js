@@ -1,3 +1,4 @@
+import { hunterSkillLocked } from "./hunter-skill-lock.js";
 // Host-authoritative echoes. A pulse produces anonymous, quantized impact
 // markers from actual activity during the current listening session, not a
 // stream of live survivor positions. Both floors are scanned, hidden players are not.
@@ -18,7 +19,7 @@ export const remainingListens=g=>Math.max(0,LISTEN.uses-(g?.listenUses||0));
 export const listening=g=>g?.perk==="listen"&&g.listenTime>0;
 export function startListen(game){
  const g=game?.ghost;
- if(!g||g.perk!=="listen"||!g.active||g.delay||g.stun||g.frozen||g.dash||g.attack||g.perkRecharge||listening(g)||!remainingListens(g))return false;
+ if(!g||g.perk!=="listen"||!g.active||hunterSkillLocked(g)||g.traceAiming||g.traceChannel||g.delay||g.stun||g.frozen||g.dash||g.attack||g.perkRecharge||listening(g)||!remainingListens(g))return false;
  g.listenUses=(g.listenUses||0)+1;
  g.listenTime=LISTEN.duration;g.perkRecharge=LISTEN.cooldown;
  g.listenStart=now(game);g.listenNext=0;g.listenMarks=[];

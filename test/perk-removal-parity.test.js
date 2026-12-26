@@ -12,9 +12,9 @@ import { jobs } from "../src/abilities.js";
 import { addItem } from "../src/inventory.js";
 import { panel, north } from "../src/floor.js";
 
-test("only 24 perks remain, random pools and stale lobby choices exclude retired IDs",()=>{
- assert.equal(Object.keys(PERKS).length,11);assert.equal(Object.keys(HUMAN_PERKS).length,13);
- assert(!Object.hasOwn(PERKS,"machine"));for(const id of ["mechanic","lastchance","endurance"])assert(!Object.hasOwn(HUMAN_PERKS,id));assert(Object.hasOwn(HUMAN_PERKS,"teamspirit"));
+test("only 22 perks remain, random pools and stale lobby choices exclude retired IDs",()=>{
+ assert.equal(Object.keys(PERKS).length,11);assert.equal(Object.keys(HUMAN_PERKS).length,11);
+ assert(!Object.hasOwn(PERKS,"machine"));for(const id of ["mechanic","lastchance","endurance","recovery","bond"])assert(!Object.hasOwn(HUMAN_PERKS,id));assert(Object.hasOwn(HUMAN_PERKS,"teamspirit"));
  for(const type of ["warden","doll","blackout"])for(const rescue of [false,true]){
    const allowed=eligiblePerks(type,rescue);
    for(let i=0;i<allowed.length;i++)assert.equal(resolvePerk("random",type,rescue,()=>i/allowed.length+1e-9),allowed[i]);

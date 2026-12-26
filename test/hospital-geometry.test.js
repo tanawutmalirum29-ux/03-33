@@ -162,7 +162,7 @@ test("each room code resolves to a collision-safe Blackout arrival through actua
     // Keep the sole survivor far from arrival points so warp's legitimate
     // three-metre player exclusion cannot mask a geometry failure.
     Object.assign(game.players[0],{x:0,z:55,floor:F1});
-    g.active=true;g.delay=0;
+    g.active=true;g.skillLock=0;g.delay=0;
     step(game,{1:idle({use:"warp:"+r.code})},.025);
     assert.equal(g.floor,floor,r.code);
     assert.equal(g.warpWait,45,r.code);

@@ -7,7 +7,7 @@ import { newGame,stateFor,step } from "../src/game.js";
 import { F1,F2 } from "../src/hospital-plan.js";
 
 const controls={yaw:.193,pitch:-.5,forward:1,right:.5,run:true,crouch:false,light:true,lightLife:0,
-  use:true,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false};
+  use:true,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false};
 test("remote controls preserve real movement, numbered items, camera taps and named hospital travel",()=>{
  assert.deepEqual(sanitizeRemoteInput(controls),controls);
  for(const use of [true,false,17,"lift:10","lift:11","lift:12","lift:13","warp:B1-001","warp:F1-134","warp:F2-010","warp:RF-002"]){

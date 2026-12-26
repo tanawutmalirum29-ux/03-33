@@ -16,7 +16,6 @@ const SELF_FOOTSTEP_PLAYBACK_GAIN=FOOTSTEP_PLAYBACK_GAIN*.2; // Own walk/run ano
 export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   const foes=ghost?[actor]:[game.ghost,game.partner].filter(Boolean);
   return {
-    decoyImpact:!ghost&&game.decoyImpact&&distance(actor,game.decoyImpact)<9?game.decoyImpact.id:0,
     roomLightMask:game.roomLights,nearbyLightBits:(game.hospital?[]:game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
     nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
     ghost, huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,questWork:ghost?null:questAudioBand(actor.questPose),
@@ -49,7 +48,6 @@ export function gameSoundCues(previous, next) {
   for(const d of next.nearbyDoors||[])if(d.seq>0&&previous.nearbyDoors?.some(old=>old.number===d.number&&old.seq!==d.seq))add(doorCue[d.event]||"locked");
   if(next.roomDoorAudible&&next.roomDoorSeq!==previous.roomDoorSeq)add(doorCue[next.roomDoorEvent]||"locked");
   if(((next.roomLightMask||0)^(previous.roomLightMask||0))&next.nearbyLightBits)add("switch");
-  if(next.decoyImpact&&previous.decoyImpact!==next.decoyImpact)add("drop");
   if(next.ghost)return [...cues];
   if(next.hidden!==previous.hidden) {
     if(next.hidden)add("wardrobeOpen");

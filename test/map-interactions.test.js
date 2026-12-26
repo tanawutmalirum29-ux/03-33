@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame,step,stateFor } from "../src/game.js";
-import { roomLightAction, roomLightOn, roomLightPool, toggleRoomLight, decoyUsesLeft, throwDecoy, DECOY } from "../src/map-interactions.js";
+import { roomLightAction, roomLightOn, roomLightPool, toggleRoomLight } from "../src/map-interactions.js";
 import { fearConditions } from "../src/fear.js";
-import { sight, clear } from "../src/floor.js";
+import { sight, clear,distance } from "../src/floor.js";
+import { sanitizeRemoteInput } from "../src/online.js";
 import { actionAt, interact } from "../src/story.js";
 const idle={forward:0,right:0,yaw:0,pitch:0,light:false,run:false};
 test("independent powered room switches are actual aimed interactions for both teams and never override quest lock",()=>{
@@ -18,14 +19,37 @@ test("independent powered room switches are actual aimed interactions for both t
  assert(roomLightOn(g,302));
  p.floor=2;p.x=17.3;p.z=-7.78;p.yaw=Math.PI/2;assert(!roomLightAction(g,p)); // CCTV room 210
 });
-test("throw uses real aim and bounded collision path, spends only decoy charges and emits a delayed directional impact",()=>{
- const g=newGame([0,1],{ghostSlot:1,investigation:true}),p=g.players[0],h=g.ghost;
- Object.assign(p,{x:0,z:-6,floor:3,yaw:0});Object.assign(h,{x:0,z:-12,floor:3,active:true});
- const items=p.items.map(i=>i.id);
- assert(throwDecoy(g,p));assert.equal(decoyUsesLeft(p),1);assert.deepEqual(p.items.map(i=>i.id),items);
- const d=g.decoys[0];assert(sight(d.start,d.end,g));assert(clear(d.end.x,d.end.z,d.end.floor,false,false,g));
- assert.equal(h.noises.length,0);assert.equal(stateFor(g,1).decoys.length,0);
- for(let i=0;i<18;i++)step(g,{},.025);
- assert(h.noises.some(n=>n.kind==="drop"));assert(!("decoyImpact" in stateFor(g,1)));assert(stateFor(g,1).ghost.noises.every(n=>!("x" in n)));
- assert(throwDecoy(g,p));assert(!throwDecoy(g,p));assert.equal(decoyUsesLeft(p),0);
+test("removed throw controls are ignored by the host and stripped from remote packets on every map",()=>{
+ const options=[{investigation:true},{map:"dorm",dormV2:true},{map:"hospital"}];
+ for(const config of options){
+  const g=newGame([0,1,2],{...config,ghostSlot:2}),p=g.players[0],h=g.ghost;
+  const beforeItems=p.items.map(i=>i.id),beforeDrops=g.drops.map(d=>d.item.id);
+  const forged={...idle,decoy:true,throw:true,throwTo:1,targetSlot:1,throwItem:p.items[1].id};
+  const safe=sanitizeRemoteInput(forged);
+  for(const key of ["decoy","throw","throwTo","targetSlot","throwItem"])assert(!Object.hasOwn(safe,key));
+  for(let i=0;i<24;i++){
+   step(g,{0:{...forged},1:{...idle}},.025);
+   step(g,{0:{...safe},1:{...idle}},.025);
+  }
+  assert.deepEqual(p.items.map(i=>i.id),beforeItems);
+  assert.deepEqual(g.drops.map(d=>d.item.id),beforeDrops);
+  for(const key of ["decoys","decoyImpact","decoySerial","decoyUses"]){
+   assert(!Object.hasOwn(g,key));assert(!Object.hasOwn(p,key));
+   assert(!Object.hasOwn(stateFor(g,0),key));assert(!Object.hasOwn(stateFor(g,2),key));
+  }
+  assert(!h.noises.some(n=>n.kind==="drop"));
+ }
+});
+test("real drop, ground pickup and irreversible flashlight destruction still work",()=>{
+ const g=newGame([0,1,2],{ghostSlot:2,investigation:true}),p=g.players[0],q=g.players[1],h=g.ghost;
+ Object.assign(p,{x:0,z:-6,floor:3,yaw:0});Object.assign(h,{x:0,z:-12,floor:3,active:true,wakeRemaining:0});
+ const ward=p.items.find(i=>i.type==="ward"),light=p.items.find(i=>i.type==="light");
+ step(g,{0:sanitizeRemoteInput({...idle,drop:ward.id})},.025);
+ const d=g.drops.find(d=>d.item.id===ward.id);assert(d);assert(distance(p,d)<2&&sight(p,d,g)&&clear(d.x,d.z,d.floor,false,false,g));
+ assert(!p.items.some(i=>i.id===ward.id));assert(h.noises.some(n=>n.kind==="drop"));
+ Object.assign(q,{x:d.x,z:d.z,floor:d.floor,yaw:0,pitch:0});
+ step(g,{1:sanitizeRemoteInput({...idle,use:ward.id})},.025);
+ assert(q.items.some(i=>i.id===ward.id));assert(!g.drops.some(d=>d.item.id===ward.id));
+ step(g,{0:sanitizeRemoteInput({...idle,drop:light.id})},.025);
+ assert(!p.items.some(i=>i.id===light.id));assert(!g.drops.some(d=>d.item.id===light.id));assert.equal(p.light,false);
 });

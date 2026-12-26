@@ -161,7 +161,7 @@ export function newDorm(game,rand=Math.random){
     incident:null,nextScare:22,serial:0,curtains:[],cartMoved:false,cartZ:0};
   game.order=shuffle(bellRooms,rand);
   game.fuses=[];
-  game.roomDoors={};game.roomLights=0;game.decoys=[];game.drops=[];
+  game.roomDoors={};game.roomLights=0;game.drops=[];
   for(const [i,p] of Object.values(game.players).entries())Object.assign(p,{v2:true,x:(i%4-1.5)*.7,z:i<4?14:12.7,floor:1});
   Object.assign(game.ghost,{v2:true,x:8,z:-9.8,floor:2});
   if(game.partner)Object.assign(game.partner,{v2:true,x:-8,z:9.8,floor:3});

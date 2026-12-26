@@ -1,0 +1,34 @@
+✔ negotiated v3 lossless compact cues, per-recipient acknowledged baseline, isolated corruption recovery (14.874687ms)
+✔ legacy independent codec keeps logical mark fields; new baseline ID does not change v1 (1.573568ms)
+✔ nonquantized future marks retain exact JSON; malformed heart phase safely falls back (28.074684ms)
+✔ rooftop floor4 marks round-trip; malformed floor5 tuple is rejected even with valid checksum (13.919613ms)
+✔ full eight-survivor trail budget (128 marks) keeps every exact visible tuple (1.968522ms)
+✔ hospital Trace supports real legal stations on each of four floors, private markers and actual public warning/landing (67.070284ms)
+✔ hospital retains existing Blackout room warp after spawn lock but cannot bypass trace hold/channel, sanitize remote queue (6.48889ms)
+✔ both canonical live maps support ten slots, exactly eight survivors and two hunters (9.917081ms)
+✔ saved legacy live room migrations preserve seats, never start V1 (0.693255ms)
+✔ hospital map uses same bounded v4 baseline, slots 8/9 and B1 redaction without mixing peers (9.926686ms)
+✔ voice recognizes slot 9 in either live map and never lets a dead hunter listen or speak (14.470267ms)
+✔ genuine classic strike reveals both live actors to teammate on different floor for exactly two seconds (236.652556ms)
+✔ genuine V2 strike reveals both live actors to teammate on different floor for exactly two seconds (22.099103ms)
+✔ actual down reveals victim 10 seconds, attacker 2 seconds; no stale viewer disclosure after elimination (42.910843ms)
+✔ adrenaline delays real down disclosure; distinct attacking hunter event not extended (28.720249ms)
+✔ miss and shielded attacks create no reveal; unrelated member disconnection drops stale victim record (2.371018ms)
+✔ two distinct hunters attacking different teammates have independent windows and recipient filters (29.962837ms)
+✔ hospital authoritative second-hunter hit uses same cross-floor rules (16.366142ms)
+✔ retired doom cannot change down duration, trace replaces it everywhere including solo (2.389576ms)
+✔ every active native/perk is blocked until 30 seconds after actual wake; movement and melee remain legal (250.44126ms)
+✔ host target aim, two hunters, private marker list, static public warning and cross-floor actual arrival (9.532523ms)
+✔ cancels, forged ID/coordinates/angle, stale hold token and life, interrupted or occupied arrival cannot warp (21.641457ms)
+✔ both hunters have independent 30s locks after actual death/respawn; old-life command rejected (30.627451ms)
+✔ classic active quest stations are legal; no arbitrary coordinates or locked stages (258.399329ms)
+✔ guest warning expires even if interpolation repeatedly reuses a stalled snapshot (8.380978ms)
+✔ host warning remains entirely governed by live authoritative channel (1.915584ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1079.589973

@@ -10,7 +10,7 @@ import { revealed,nearbyGhost } from "../src/echo.js";
 const idle={yaw:Math.PI,pitch:0,forward:0,right:0,light:false,run:false};
 function fixture(type="warden"){
  const g=newGame([0,1,2],{ghostSlot:2,ghostType:type,careers:{0:"guard",1:"blind"},rescuePilot:true});
- Object.assign(g.ghost,{x:0,z:-12,floor:3,yaw:0,active:true});
+ Object.assign(g.ghost,{x:0,z:-12,floor:3,yaw:0,active:true,skillLock:0});
  Object.assign(g.players[0],{x:0,z:-9,floor:3,yaw:0});
  Object.assign(g.players[1],{x:14.2,z:-9,floor:2});
  return g;

@@ -14,8 +14,8 @@ function setup(dual=false,classic=false,bot=false){
  const g=newGame(classic?[0,1]:dual?[0,1,2]:[0,1],{dormV2:!classic,ghostSlot:bot?null:1,secondGhost:dual?{slot:2,type:"doll"}:null,careers:{0:"novice"}});
  const p=g.players[0],x=classic?0:-24,z=classic?-9:-20,floor=classic?3:1;
  Object.assign(p,{x,z,floor,hidden:0,recharge:0});
- Object.assign(g.ghost,{x,z:z+3,floor,active:true,delay:0,wakeRemaining:0,hearts:4,stun:0});
- if(g.partner)Object.assign(g.partner,{x,z:z+4,floor,active:true,delay:0,wakeRemaining:0,hearts:4,stun:0});
+ Object.assign(g.ghost,{x,z:z+3,floor,active:true,skillLock:0,delay:0,wakeRemaining:0,hearts:4,stun:0});
+ if(g.partner)Object.assign(g.partner,{x,z:z+4,floor,active:true,skillLock:0,delay:0,wakeRemaining:0,hearts:4,stun:0});
  return {g,p,h:g.ghost};
 }
 test("novice is playable, fixed 5m field lasts 8s, uses/cooldown scale by round-start ghost count",()=>{

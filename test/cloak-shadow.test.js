@@ -11,7 +11,7 @@ function fixture(){
   const [p,q]=Object.values(game.players),g=game.ghost;
   Object.assign(p,{x:0,z:-9,floor:3});
   Object.assign(q,{x:0,z:-9,floor:2});
-  Object.assign(g,{x:.022,z:-12.022,floor:3,active:true});
+  Object.assign(g,{x:.022,z:-12.022,floor:3,active:true,skillLock:0});
   activate(game,g);
   return {game,p,q,g};
 }

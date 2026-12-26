@@ -40,7 +40,7 @@ test("all three ghosts stop under a charged beam but retain movement and abiliti
     const game=newGame(ghostSlot===null?[0]:[0,1],{ghostSlot,ghostType});
     const p=game.players[ghostSlot===0?1:0],g=game.ghost;
     Object.assign(p,{x:0,z:-4,yaw:0,pitch:0,light:true,shield:8});
-    Object.assign(g,{floor:3,x:0,z:-6,yaw:1,pitch:.13,active:true});
+    Object.assign(g,{floor:3,x:0,z:-6,yaw:1,pitch:.13,active:true,skillLock:0});
     if(ghostSlot===null)p.shield=0;
     if(ghostSlot===null)g.recharge=99;
     wait(game,2);
@@ -112,7 +112,7 @@ test("cane hearing falls off with distance and cover, reveals only the impact an
 test("personal powers retain separate cooldowns and the guard stuns without shortening wards", () => {
   const game = newGame([0,1,2,3],{careers:{0:"medic",1:"runner",2:"guard"},ghostSlot:3,ghostType:"blackout"});
   const g = game.ghost,[p,runner,guard] = Object.values(game.players);
-  Object.assign(g,{active:true,floor:3,x:0,z:-3});
+  Object.assign(g,{active:true,skillLock:0,floor:3,x:0,z:-3});
   guard.floor = 2;
   act(game,{skill:true});
   assert(p.shield && runner.shield && !guard.shield);

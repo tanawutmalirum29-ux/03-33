@@ -34,11 +34,11 @@ window.__fixture=(job="novice",cross=false,hunter=false)=>{
  if(hunter){fixture.ghost.active=true;fixture.ghost.wakeRemaining=0;}
  refreshHUD();return window.__state();
 };
-window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLight:view.light,crouch:view.crouch,skill:p.recharge,uses:p.noviceUses??0,decoys:p.decoyUses??0,items:p.items.map(i=>i.type),ping:fixture.team.pings[0]?.kind??null,action:actionAt(fixture,p)?.kind??null};};
+window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLight:view.light,crouch:view.crouch,skill:p.recharge,uses:p.noviceUses??0,hasThrow:("decoys" in fixture)||("decoyUses" in p),items:p.items.map(i=>i.type),ping:fixture.team.pings[0]?.kind??null,action:actionAt(fixture,p)?.kind??null};};
 `,resolveDir:path.resolve("src")},bundle:true,format:"iife",outfile:path.join(folder,"game.js")});
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:JSON.parse(process.env.CHROMIUM_ARGS||"[]"),headless:true});
  try{
- const cases=[[568,320,true],[760,428,true],[1024,768,true],[1280,720,true],[390,844,true],[1280,720,false]];
+ const cases=process.env.HUD_DESKTOP_ONLY==="1"?[[1280,720,false]]:[[568,320,true],[760,428,true],[1024,768,true],[1280,720,true],[390,844,true],[1280,720,false]];
  for(const [width,height,mobile] of cases){
   const page=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile});page.setDefaultTimeout(30000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -86,7 +86,7 @@ window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLi
    if(output)await page.screenshot({path:path.join(output,`human-${width}x${height}-cross.png`)});
   }else{
    assert(!data.rows.use&&!data.rows.torch,"desktop keeps keyboard-first controls");
-   await page.keyboard.press("KeyB");await page.waitForFunction(()=>window.__state().decoys===1);
+   await page.keyboard.press("KeyB");await page.waitForTimeout(100);assert.equal((await state()).hasThrow,false,"B does not create throw state");
    await page.keyboard.press("KeyE");await page.waitForFunction(()=>window.__state().items.includes("key"));
    await page.keyboard.press("KeyF");await page.waitForFunction(()=>window.__state().requestedLight);
    await page.keyboard.press("KeyX");assert((await state()).crouch);

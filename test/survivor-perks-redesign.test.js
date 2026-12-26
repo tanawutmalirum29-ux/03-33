@@ -49,11 +49,11 @@ test("solo final strike permits four seconds but cannot avert mandatory death; f
  finalHeart(r);r.downCount=3;hit(q,r);assert(r.eliminated);assert(!r.adrenalinePending);
 });
 test("team spirit genuine down grants other living teammates one running-only timed boost",()=>{
- const g=newGame([0,1,2,3,4],{dormV2:true,ghostSlot:4,ghostPerk:"silent",humanPerks:{0:"teamspirit",1:"teamspirit",2:"recovery"},rescuePilot:true});
+ const g=newGame([0,1,2,3,4],{dormV2:true,ghostSlot:4,ghostPerk:"silent",humanPerks:{0:"teamspirit",1:"teamspirit",2:"composure"},rescuePilot:true});
  const [p,q,r,s]=Object.values(g.players);s.eliminated=true;finalHeart(p);hit(g,p);deactivate(g.ghost);
  assert(p.downed);assert(!p.teamspiritTime);assert.equal(q.teamspiritTime,4);assert.equal(r.teamspiritTime,4);assert(!s.teamspiritTime);
  assert.equal(humanSpeedMultiplier(r,true),1.15);assert.equal(humanSpeedMultiplier(r,false),1);
- r.recoveryTime=3;assert.equal(humanSpeedMultiplier(r,true),1.15);assert(!("teamspiritTime" in publicHuman(r)));
+ r.recoveryTime=3;r.perk="recovery";assert.equal(humanSpeedMultiplier(r,true),1.15);assert(!("teamspiritTime" in publicHuman(r)));
  ticks(g,80);near(r.teamspiritTime,2);assert(beginDown(g,q,{...q}));assert.equal(r.teamspiritTime,4);assert.equal(humanSpeedMultiplier(r,true),1.15);
  ticks(g,159);near(r.teamspiritTime,.025);ticks(g,1);assert.equal(r.teamspiritTime,0);assert.equal(humanSpeedMultiplier(r,true),1);
 });

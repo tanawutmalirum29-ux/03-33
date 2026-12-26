@@ -1,4 +1,3 @@
-import { bondTarget } from "./survivor-perks.js";
 import * as T from "three";
 import { displayName, canShowNameTag } from "./player-name.js";
 import { sight } from "./floor.js";
@@ -74,8 +73,8 @@ function drawSpeech(ctx,x,y,size){
 }
 
 export function createNameTags(scene,camera) {
-  const tags=new Map(),voices=new Map(),bonds=new Map(),listenMarks=new Map(),point=new T.Vector3();
-  function hide(){for(const tag of [...tags.values(),...voices.values(),...bonds.values(),...listenMarks.values()])tag.sprite.visible=false;}
+  const tags=new Map(),voices=new Map(),listenMarks=new Map(),point=new T.Vector3();
+  function hide(){for(const tag of [...tags.values(),...voices.values(),...listenMarks.values()])tag.sprite.visible=false;}
   function show(game,me,slot,obj,monitoring,speaking=false){
     const p=game?.players[slot],viewer=game?.players[me];
     if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&sight(viewer,p,game),monitoring))return false;
@@ -126,22 +125,6 @@ export function createNameTags(scene,camera) {
     sprite.visible=fitNameTag(camera,sprite.position,sprite,.42,.42);
     return sprite.visible;
   }
-  function showBond(viewer,slot,target){
-    if(!bondTarget(viewer,target))return false;
-    let marker=bonds.get(slot);
-    if(!marker){
-      const canvas=document.createElement("canvas");canvas.width=canvas.height=128;
-      const ctx=canvas.getContext("2d");ctx.beginPath();ctx.arc(64,64,55,0,Math.PI*2);
-      ctx.fillStyle="#4a201edb";ctx.fill();ctx.lineWidth=5;ctx.strokeStyle="#ffd2ab";ctx.stroke();
-      ctx.fillStyle="#ffe3c3";ctx.fillRect(53,27,22,74);ctx.fillRect(27,53,74,22);
-      const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-      const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:true}));
-      sprite.renderOrder=8;scene.add(sprite);bonds.set(slot,marker={sprite});
-    }
-    marker.sprite.position.set(target.x,height(target)+1.1,target.z);
-    marker.sprite.visible=fitNameTag(camera,marker.sprite.position,marker.sprite,.52,.52);
-    return marker.sprite.visible;
-  }
   function showListenMark(slot,mark){
     if(!mark||mark.ttl<=0)return false;
     let item=listenMarks.get(slot);
@@ -160,5 +143,5 @@ export function createNameTags(scene,camera) {
     item.sprite.visible=fitNameTag(camera,item.sprite.position,item.sprite,.62,.62);
     return item.sprite.visible;
   }
-  return {hide,show,showVoice,showBond,showListenMark};
+  return {hide,show,showVoice,showListenMark};
 }

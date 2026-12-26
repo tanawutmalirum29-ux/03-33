@@ -1,5 +1,5 @@
 import { recordListenActivity } from "./listen-perk.js";
-import { downSeconds, helpSeconds, rescuedPerk, triggerTeamSpirit, clearAdrenaline } from "./survivor-perks.js";
+import { downSeconds, helpSeconds, triggerTeamSpirit, clearAdrenaline } from "./survivor-perks.js";
 import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
@@ -59,7 +59,7 @@ export function tickRescueShield(p,dt){
 export function rescueDuration(game,p,episode=p?.downed?downCount(p):downCount(p)+1){
  const index=Math.max(0,Math.min(RESCUE_RULES.maxDowns-1,episode-1));
  const base=downSeconds(p,RESCUE_RULES.downByCount[index]);
- return base*((game.ghost.hearts!==0&&game.ghost.perk==="doom"||game.partner?.hearts!==0&&game.partner?.perk==="doom")?.75:1);
+ return base;
 }
 export function beginDown(game,p,at){
  if(!game.rescuePilot||game.result||!standing(p)||downCount(p)>=RESCUE_RULES.maxDowns)return false;
@@ -80,7 +80,7 @@ export function finishDown(game,p){
  if(!p?.downed||p.eliminated||game.result)return false;
  clearRescue(game,p);clearAdrenaline(p);
  p.downed=null;p.animation=null;p.shield=p.rescueShield=RESCUE_RULES.shield;p.light=false;p.lightAwaitOff=true;p.motion=0;p.running=false;
- game.rescueStats.saved++;p.rescuesReceived=(p.rescuesReceived||0)+1;rescuedPerk(p);
+ game.rescueStats.saved++;p.rescuesReceived=(p.rescuesReceived||0)+1;
  lastRescue.set(p,{time:game.team.time,x:p.x,z:p.z,floor:p.floor,travel:0});
  return true;
 }

@@ -63,18 +63,18 @@ test("every hunter role and type waits exactly five seconds despite hostile inpu
    const start=pos(g);
    assert(!attackReady(g));assert(!perkReady(g));
    for(let i=0;i<200;i++){
-      const packet={...idle,yaw:.8,pitch:.2,forward:1,right:1,run:true,crouch:true,attack:true,skill:true,perk:true,use:true,ward:true,drop:1,channel:1,decoy:true};
+      const packet={...idle,yaw:.8,pitch:.2,forward:1,right:1,run:true,crouch:true,attack:true,skill:true,perk:true,use:true,ward:true,drop:1,channel:1};
       if(slot!==null)assert(voiceGain(game,slot,slot===0?1:0)>0);
       assert(!emitNoise(game,p,"run",{slot:slot===0?1:0}));
       step(game,slot===null?{}:{[slot]:packet},.025);
-      if(slot!==null){assert.equal(g.yaw,.8+Math.PI);assert.equal(g.pitch,.2);for(const k of ["attack","skill","perk","use","ward","drop","channel","decoy"])assert.equal(packet[k],false);}
+      if(slot!==null){assert.equal(g.yaw,.8+Math.PI);assert.equal(g.pitch,.2);for(const k of ["attack","skill","perk","use","ward","drop","channel"])assert.equal(packet[k],false);}
       assert.deepEqual(pos(g),start);
       assert(!g.attack&&!g.power&&!g.goldTime&&!g.perkRecharge&&!g.doorPush&&!g.wardrobeSearch);
       assert.equal(g.catches,0);assert.equal(p.hits,0);assert(!g.trail&&!g.search&&g.noises.length===0);
       if(i<199)assert(!g.active);
       if(slot!==null)assert.equal(stateFor(game,slot).ghost.wakeRemaining,g.wakeRemaining);
    }
-   assert(g.active);assert(attackReady(g));assert(perkReady(g));
+   assert(g.active);assert(attackReady(g));assert(!perkReady(g));assert.equal(g.skillLock,30);
    if(slot!==null){step(game,{[slot]:{...idle,yaw:Math.PI,forward:1}},.025);assert.notDeepEqual(pos(g),start);}
    else {step(game,{},.025);assert(g.attack||distance(g,p)<1||g.motion>0);}
  }

@@ -1,11 +1,7 @@
 import { plans, rooms, poweredAt } from "./dorm-plan.js";
-import { roomsOn, distance, sight, clear } from "./floor.js";
-import { circuit, powerLevel, cctvUnlocked, CCTV_ROOM } from "./power.js";
-import { onStair } from "./stairs.js";
-import { emitNoise } from "./hearing.js";
-import { recordListenActivity } from "./listen-perk.js";
+import { roomsOn, sight } from "./floor.js";
+import { circuit, powerLevel, CCTV_ROOM } from "./power.js";
 
-export const DECOY=Object.freeze({uses:2,range:5,flight:.45,linger:1.2});
 const lightBit=n=>1<<(n>=300?n-301:n-201+12);
 const lampCircuit=r=>circuit(Math.round((-2-r.z)/7)+1,Math.floor(r.number/100),Number(!!r.wing));
 export function roomLightOn(game,n){
@@ -46,37 +42,4 @@ export function roomLightAction(game,p){
 export function toggleRoomLight(game,p){
  const action=roomLightAction(game,p);if(action?.kind!=="roomLight")return false;
  game.roomLights^=lightBit(action.number);return true;
-}
-export const decoyUsesLeft=p=>Math.max(0,DECOY.uses-(p.decoyUses||0));
-export function throwDecoy(game,p){
- if(!Array.isArray(game.decoys)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null||p.guardDash||!decoyUsesLeft(p)||onStair(p)||!Number.isFinite(p.yaw))return false;
- const start={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{v2:true}:{})};
- let end=start;
- for(let d=.15;d<=DECOY.range+1e-9;d+=.15){
-   const at={x:p.x-Math.sin(p.yaw)*d,z:p.z-Math.cos(p.yaw)*d,floor:p.floor,...(game.dorm?{v2:true}:{})};
-   if(!sight(start,at,game)||!clear(at.x,at.z,at.floor,game.stage!=="search",cctvUnlocked(game),game)||onStair(at))break;
-   end=at;
- }
- if(distance(start,end)<.3)return false;
- p.decoyUses=(p.decoyUses||0)+1;game.decoySerial=(game.decoySerial||0)+1;
- game.decoys.push({id:game.decoySerial,start,end,time:0,landed:false});
- recordListenActivity(game,p,"drop");
- return true;
-}
-export function tickDecoys(game,dt){
- if(game.decoyImpact){game.decoyImpact.remaining-=dt;if(game.decoyImpact.remaining<=0)delete game.decoyImpact;}
- if(!game.decoys?.length)return;
- for(const d of game.decoys){
-  d.time+=dt;
-  if(!d.landed&&d.time>=DECOY.flight){
-   d.landed=true;game.decoyImpact={...d.end,id:d.id,remaining:.5};
-   // Real impact, not an imaginary player position. No source ID is sent.
-   emitNoise(game,d.end,"drop");
-  }
- }
- game.decoys=game.decoys.filter(d=>d.time<DECOY.flight+DECOY.linger);
-}
-export function decoyPosition(d){
- const t=Math.min(1,d.time/DECOY.flight);
- return {x:d.start.x+(d.end.x-d.start.x)*t,z:d.start.z+(d.end.z-d.start.z)*t,floor:d.end.floor,y:.13+(1-t)*.85+Math.sin(Math.PI*t)*.6};
 }
