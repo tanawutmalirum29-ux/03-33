@@ -493,8 +493,8 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
   const hurt=r.hurt;
   // Catch does not lock gameplay or delay respawn. If the survivor stays
   // still, show a knee-first collapse and recovery; walking blends it out.
-  const fall=action==="caught"?Math.sin(PI*clamp(progress,0,1))*(1-walking):0;
-  const squat=reach*(lowerActions.has(action)? .035 : 0)+.055*hurt+.30*fall;
+  const fall=state.downed?1:action==="caught"?Math.sin(PI*clamp(progress,0,1))*(1-walking):0;
+  const squat=reach*(lowerActions.has(action)? .035 : 0)+.055*hurt+.30*fall+(state.downed?.10:0);
   const breath=.0028*Math.sin(t*2.3+p.hips*19);
   const bob=.016*walking*(.45+.55*run)*(.4+.6*Math.abs(Math.cos(r.phase)));
   // Feet are the floor reference; vertical bob does not change collision.

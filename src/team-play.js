@@ -5,7 +5,7 @@ import { full, usableLight, itemTypes } from "./inventory.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
 const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-4]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 4 ? +v : null;
-const live = p => !!p && !p.eliminated && !p.obscured;
+const live = p => !!p && !p.eliminated && !p.downed && !p.obscured;
 const real = p => live(p) && !p.bot;
 const eligible = (game, slot) => slot !== null && game.ghost.slot !== slot && real(game.players[slot]);
 const point = p => ({ x:p.x,z:p.z,floor:p.floor });

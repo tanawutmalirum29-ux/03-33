@@ -53,7 +53,7 @@ export function stunGhost(game, seconds) {
 export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay && !g.stun && !g.recharge && g.frozen;
 export function activate(game, actor) {
   const g = game.ghost;
-  if (actor.eliminated || actor.recharge || actor.hidden) return;
+  if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || g.delay || g.stun || (g.frozen&&!canBreakLight(g)))) return;
   if (actor.job === "guard" && !guardCanStun(game,actor)) return;
   const skill = skillOf(actor);
@@ -63,7 +63,7 @@ export function activate(game, actor) {
   if (actor.job === "blind") tap(game, actor);
   if (actor.job === "medic") {
     for (const p of Object.values(game.players))
-      if (!p.eliminated && !p.hidden && distance(actor, p) <= 6 && sight(actor, p, game)) p.shield = p.shield || skill.duration;
+      if (!p.eliminated && !p.downed && !p.hidden && distance(actor, p) <= 6 && sight(actor, p, game)) p.shield = p.shield || skill.duration;
   }
   if (actor.job === "guard") stunGhost(game,skill.duration);
 }

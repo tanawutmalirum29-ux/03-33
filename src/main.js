@@ -1,4 +1,5 @@
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
+import { lightEpoch, RESCUE_RULES } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
@@ -72,7 +73,7 @@ const pendingVotes = new Map(), releasedFilms = new Set();
 let noticeUntil = 0,
   events = {}, lastAudioState = null;
 const belt = createBelt((item, held) => {
-  if (!active() || spectating() || hunting() || hiding()) return;
+  if (!active() || spectating() || downed() || hunting() || hiding()) return;
   if (held && item.type === "ward") return useWard();
   if (held && item.type === "light") return toggle();
   return true;
@@ -86,10 +87,10 @@ function syncPerspectiveButton(){
     perspectiveButton.dataset.mode=mode;perspectiveButton.querySelector("span").textContent=mode;
     perspectiveButton.setAttribute("aria-label","มุมมองบุคคลที่ "+mode+" · สลับเป็น "+(mode==="1"?3:1));
   }
-  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()));
+  perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()));
 }
 function togglePerspective(){
-  if(!active()||spectating()||hiding()||monitoring())return;
+  if(!active()||spectating()||downed()||hiding()||monitoring())return;
   view.perspective=view.perspective===1?3:1;
   try{localStorage.setItem("0333-perspective",String(view.perspective));}catch{}
   syncPerspectiveButton();
@@ -102,6 +103,7 @@ const held = (code) => Number(keys.has(code));
 const active = () => game && !paused && !finished && !playing() && !teamUI.open;
 const hunting = () => game?.ghost.slot === me;
 const spectating = () => !!game?.players[me]?.eliminated && !hunting();
+const downed = ()=>!!game?.players[me]?.downed&&!hunting();
 const hiding = () => !spectating() && !!game?.players[me]?.hidden;
 const actor = () => hunting() ? game.ghost : game.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
@@ -227,7 +229,7 @@ function localFear(dt){
   return competing?"":present.caption;
 }
 function localHaunt(now,fearCaption=""){
-  view.suppressHaunt=!!(!active()||hunting()||spectating()||monitoring()||hiding());
+  view.suppressHaunt=!!(!active()||hunting()||spectating()||downed()||monitoring()||hiding());
   const caption=$("hauntCaption"),event=view.suppressHaunt?null:hauntFor(game,me),cue=hauntCue(event);
   if(cue&&cue.id!==lastHauntCue){
     lastHauntCue=cue.id;
@@ -387,6 +389,10 @@ for (const button of $("roles").children) {
     broadcastRoom();
   };
 }
+$("rescuePilot").onclick=()=>{
+  if(!lobby?.host||game||!room||room.slots.filter(s=>s!==room.ghostSlot).length<2)return;
+  room.rescuePilot=!room.rescuePilot;broadcastRoom();
+};
 $("addBot").onclick = () => {
   if (!lobby?.host || game || !room) return;
   if (addBot(room)) broadcastRoom();
@@ -554,10 +560,10 @@ function begin(world, slot, round = ++roundSerial) {
   clearControls();
   const ghost = hunting();
   lastAudioState = audioSnapshot(game,actor(),{ghost});
-  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: false, lightLife: ghost ? 0 : game.players[me].hits });
+  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
-  $("hud").classList.remove("hiding", "immobile", "monitoring");
+  $("hud").classList.remove("hiding", "immobile", "monitoring", "downed");
   $("use").hidden = false;
   $("slats").hidden = true;
   $("use").textContent = "ใช้";
@@ -754,7 +760,7 @@ function rotate(x, y) {
   view.pitch = clamp(view.pitch - y * factor, spectating()?-1.0:-1.24, spectating()?.55:1.24);
 }
 function toggle() {
-  if (!active() || spectating() || hunting() || hiding()) return;
+  if (!active() || spectating() || downed() || hunting() || hiding()) return;
   const player=game.players[me];
   if (!carrying(player,"light")) {view.light=false;syncTorchButton($("torch"),player,false);return notice("ไม่มีไฟฉาย",1100);}
   if(!usableLight(player)){view.light=false;syncTorchButton($("torch"),player,false);return notice("แบตไฟฉายหมดแล้ว",1300);}
@@ -764,13 +770,13 @@ function toggle() {
   notice(view.light ? "เปิดไฟฉาย" : "ปิดไฟฉาย", 900);
 }
 function useWard() {
-  if (spectating() || hiding()) return;
+  if (spectating() || downed() || hiding()) return;
   const p = game.players[me];
   if (canWard(p, game.ghost, game)) ward = belt.selectedWard(p)?.id ?? true;
   else notice(wardCount(p) ? "หันเล็งผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
 }
 function useItem() {
-  if (!active() || spectating() || immobilised()) return;
+  if (!active() || spectating() || downed() || immobilised()) return;
   if (hunting() || monitoring()) {
     use = true;
     return;
@@ -782,12 +788,12 @@ function useItem() {
   else use = action?.kind === "pickup" ? action.id : true;
 }
 function dropSelected() {
-  if (!active() || spectating() || hunting() || hiding()) return;
+  if (!active() || spectating() || downed() || hunting() || hiding()) return;
   const item = belt.current(game.players[me]);
   if (item) drop = item.id;
 }
 function useSkill() {
-  if (!active() || spectating() || hiding() || (immobilised()&&!canBreakLight(game.ghost)) || actor().recharge) return;
+  if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(game.ghost)) || actor().recharge) return;
   if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
   if (actor().job === "guard" && !guardCanStun(game,{...actor(),yaw:view.yaw}))
     return notice("หันเล็งผีในระยะ 6 เมตร",1400);
@@ -1063,7 +1069,7 @@ function refreshHUD() {
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(game,spectating()?view.spectateSlot:me,view.yaw);
   $("carrierStatus").textContent="";
-  teamUI.refresh(game,me,!hunting()&&!spectating()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing());
+  teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing());
   if (performance.now() > noticeUntil) $("notice").textContent = "";
   $("pages").textContent = noteCount(game) + "/" + notes.length;
   $("timer").textContent = clock(Math.ceil(game.seconds));
@@ -1090,6 +1096,9 @@ function refreshHUD() {
     return;
   }
   $("place").textContent = stairLabel(self) || "ชั้น " + self.floor + " · " + locationLabel(self);
+  const isDown=downed();
+  if(isDown&&!$("hud").classList.contains("downed"))clearControls();
+  $("hud").classList.toggle("downed",isDown);
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden;
   syncSkillButton($("skill"),self,
@@ -1111,6 +1120,16 @@ function refreshHUD() {
     return;
   }
   const p = game.players[me], action = actionAt(game, p);
+  if(p.downed){
+    view.light=false;
+    $("objective").textContent="ล้มอยู่ · "+Math.ceil(p.downed.remaining)+" วิ";
+    $("goal").textContent="รอเพื่อนช่วย";
+    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(3,Math.floor(p.downed.progress*10)/10).toFixed(1)+"/3 วิ":"เพื่อนต้องอยู่ใกล้ 3 วิ";
+    $("threat").textContent="ยังไม่เสียหัวใจ";
+    $("injury").style.opacity=.25;
+    $("use").classList.remove("ready");
+    return;
+  }
   const short=compactMission(game,p,task);
   $("objective").textContent = short.title;
   $("goal").textContent = short.hint;
@@ -1148,6 +1167,11 @@ function refreshHUD() {
     danger && distance(g,p)<6 && g.type==="doll"&&g.power>1.2?"ระวัง! ผีกำลังพุ่ง":
     danger && distance(g, p) < 5 ? "ผีอยู่ใกล้!" : "");
   const label = touch ? "" : "[ E ]  ";
+  if(action?.kind==="rescue"&&p.rescuing===action.slot){
+    const help=game.players[action.slot]?.downed;
+    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(3,Math.floor(help.progress*10)/10).toFixed(1)+"/3 วิ";
+    else action.text="รอช่วยเพื่อน";
+  }
   const wardReady = belt.usingWard(game, p, action);
   const ready = wardReady || (action && action.kind !== "locked");
   $("use").classList.toggle("ready", !!ready);
@@ -1195,8 +1219,8 @@ function update(now, dt) {
     right: held("KeyD") - held("KeyA") + stick.right,
     run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  if(spectating())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false});
-  const walking = !spectating() && !hiding() && Math.hypot(input.forward, input.right) > 0.1 &&
+  if(spectating()||downed())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false});
+  const walking = !spectating() && !downed() && !hiding() && Math.hypot(input.forward, input.right) > 0.1 &&
     (!hunting() || (!game.ghost.delay && !game.ghost.stun && !game.ghost.frozen));
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
@@ -1222,9 +1246,9 @@ function update(now, dt) {
     }
     follow(dt);
   }
-  if (!hunting() && game.players[me] && view.lightLife !== game.players[me].hits) {
+  if (!hunting() && game.players[me] && view.lightLife !== lightEpoch(game.players[me])) {
     view.light = false;
-    view.lightLife = game.players[me].hits;
+    view.lightLife = lightEpoch(game.players[me]);
     syncTorchButton($("torch"),game.players[me],false);
   }
   if (game.result === "abandoned") return end();

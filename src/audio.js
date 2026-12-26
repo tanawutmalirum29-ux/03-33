@@ -62,7 +62,7 @@ export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
     ghost, skill:actor.job || actor.type, power:actor.power||0,
     heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
     hits:ghost?game.ghost.catches||0:actor.hits||0,
-    hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
+    downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
     items:ghost?[]:(actor.items||[]).map(i=>({id:i.id,type:i.type})),
     drops:game.drops.map(d=>d.item.id), camera:ghost?null:actor.camera??null,
     stage:game.stage, taken:game.fuses.filter(f=>f.taken).length,
@@ -81,7 +81,8 @@ export function gameSoundCues(previous, next) {
     add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
   if(next.stun>previous.stun)add("ward");
-  if(next.hits>previous.hits)add("caught");
+  if(next.downed&&!previous.downed||next.hits>previous.hits&&!previous.downed)add("caught");
+  if(previous.downed&&!next.downed&&next.hits===previous.hits)add("ui");
   if(next.roomDoorAudible&&next.roomDoorSeq!==previous.roomDoorSeq)add(({open:"doorOpen",close:"wardrobeClose",warning:"locked",force:"doorOpen"})[next.roomDoorEvent]||"locked");
   if(next.ghost)return [...cues];
   if(next.hidden!==previous.hidden) {
