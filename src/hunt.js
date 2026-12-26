@@ -96,7 +96,7 @@ function stairTarget(g, s) {
   return point(s,sideOf(wanted),TURN);
 }
 
-export function pursue(game, team, dt) {
+export function pursue(game, team, dt,pace=1) {
   const g = game.ghost;
   const sensed = team.find(([, p]) => ghostCanSee(g,p,game));
   if (sensed) {
@@ -162,7 +162,7 @@ export function pursue(game, team, dt) {
     }
     next=approach;
   }
-  const k = Math.min(1, (botChaseSpeed(game) * boost(g) * dt) / (distance(g, next) || 1));
+  const k = Math.min(1, (botChaseSpeed(game) * boost(g) * dt * pace) / (distance(g, next) || 1));
   g.yaw = Math.atan2(next.x - g.x, next.z - g.z);
   g.x += (next.x - g.x) * k;
   g.z += (next.z - g.z) * k;

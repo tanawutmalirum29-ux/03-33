@@ -249,7 +249,7 @@ function resetFear(){
 function localFear(dt){
   const suspended=!!(paused||teamUI.open||document.hidden);
   const suppress=!game||game.result||finished||playing()||hunting()||spectating()||hiding()||monitoring();
-  const conditions=suppress?null:fearConditions(game,me,{light:view.light});
+  const conditions=fearConditions(game,me,{light:view.light});
   fearState=advanceFear(fearState,dt,conditions,{paused:suspended,suppress});
   const present=fearPresentation(fearState,view.reduceHaunt,!suspended&&!suppress);
   const opacity=Math.round(present.opacity*fearShadeMultiplier(game?.players?.[me])*100)/100;
@@ -1414,7 +1414,7 @@ function refreshHUD() {
     : hunting()&&isCloaked(g)?"ล่องหน "+Math.ceil(g.power)+" วิ"
     : hunting()&&g.dash?.phase==="travel"?"พุ่ง · ต้านสตั้น"
     : g.dash?.phase==="impact"?"เสียจังหวะ"
-    : g.frozen ? beamStatus(game,self,hunting())
+    : (g.frozen||g.beamCharge>0) ? beamStatus(game,self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : doorWarningNear(game,self) ? "ผีกำลังทุบประตู 303"
     : "";

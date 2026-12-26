@@ -1,16 +1,19 @@
-// Local presentation only: no host state, AI hearing, input, damage, quest
-// or battery changes. The light estimate follows the same permanent pools
+// Shared fear calculation for local presentation and host-authoritative
+// Fear-scent hearing. No movement, damage, quest or battery changes.
+// The light estimate follows the same permanent pools
 // and circuits as materials.js, not the blind player's grayscale shader,
 // a third-person camera, or any private hallucination.
 import { circuit, powerLevel } from "./power.js";
 import { distance, sight } from "./floor.js";
 import { usableLight } from "./inventory.js";
 import { onStair } from "./stairs.js";
+import { isCloaked } from "./ghost-powers.js";
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const smooth=(lo,hi,v)=>{const t=clamp((v-lo)/(hi-lo),0,1);return t*t*(3-2*t);};
 export const FEAR_RULES=Object.freeze({
   delay:8, rise:.042, recover:.17, companion:4.5, litPool:.25,
+  nearGhost:7,ghostRise:.105,lastHeartRise:.022,witnessRange:7,witnessRise:.38,
   breathAt:.34, breathInterval:5, captionSeconds:1.65, maxShade:.20,
 });
 export function ambientPool(game,p){
@@ -28,48 +31,75 @@ export function ambientPool(game,p){
  const pool=1/(1+(dx*.53)**2+(dy*.44)**2+(dz*.82)**2);
  return hall*pool*(powerLevel(game)>=id?1:.06);
 }
-export function fearConditions(game,slot,{light}={}){
+// A private, monotonically increasing witness token, with no actor ID,
+// location, or information about unseen attacks sent over the wire.
+const witnesses=new WeakMap();
+export function witnessSequence(game,slot){
  const p=game?.players?.[slot];
- if(!p||p.eliminated||p.downed||p.hidden||p.camera!=null||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
-   return {eligible:false,lit:false,companion:false};
- // The local view may be one frame ahead of the network torch snapshot;
- // it still requires a real, usable battery and respects Blackout.
- const torch=(light??p.light)&&usableLight(p);
- const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.hidden&&
-   q.camera==null&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
- return {eligible:true,lit:!!torch||ambientPool(game,p)>=FEAR_RULES.litPool,companion};
+ if(!p)return 0;
+ return witnesses.get(game)?.get(p)??(Number.isSafeInteger(game.fearWitness)?game.fearWitness:0);
 }
-export const initialFear=()=>({alone:0,level:0,breathWait:0,caption:0});
+export function recordFearWitness(game,target){
+ const g=game.ghost;
+ if(!g.active||isCloaked(g))return;
+ let records=witnesses.get(game);
+ if(!records)witnesses.set(game,records=new WeakMap());
+ for(const p of Object.values(game.players)){
+   if(p===target||p.eliminated||p.downed||p.hidden||p.camera!=null||p.floor!==target.floor||
+      distance(p,target)>FEAR_RULES.witnessRange||!sight(p,target,game)||!sight(p,g,game))continue;
+   records.set(p,(records.get(p)||0)+1);
+ }
+}
+export function fearConditions(game,slot,{light}={}){
+ const p=game?.players?.[slot],witness=witnessSequence(game,slot);
+ if(!p||p.eliminated||p.downed||p.hidden||p.camera!=null||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
+   return {eligible:false,lit:false,companion:false,witness};
+ const torch=(light??p.light)&&usableLight(p);
+ const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.downed&&!q.hidden&&
+   q.camera==null&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
+ const g=game.ghost;
+ const nearby=!!(g?.active&&!g.delay&&!g.stun&&!g.obscured&&!isCloaked(g)&&p.floor===g.floor&&distance(p,g)<=FEAR_RULES.nearGhost&&sight(p,g,game));
+ return {eligible:true,lit:!!torch||ambientPool(game,p)>=FEAR_RULES.litPool,companion,nearby,lastHeart:p.lives===1,witness};
+}
+export const initialFear=()=>({alone:0,level:0,breathWait:0,caption:0,witness:0,cause:""});
 export function advanceFear(previous,dt,conditions,{paused=false,suppress=false}={}){
  const p=previous||initialFear();
- let {alone,level,breathWait,caption}=p;
+ let {alone,level,breathWait,caption,cause=""}=p;
+ const witness=Math.max(p.witness||0,conditions?.witness||0);
+ const witnessed=witness>(p.witness||0);
  dt=Number.isFinite(dt)?Math.max(0,dt):0;
- // Pause is not time spent in a dark room. Excluded modes reset, so neither
- // a CCTV feed, wardrobe spirit nor spectating inherits a stale breath.
- if(suppress||!conditions?.eligible)return {...initialFear(),breath:false};
- if(paused)return {...p,caption:0,breath:false};
+ // Consume event IDs in excluded modes, so returning from a camera or
+ // paused menu cannot play an old witness shock as a fresh event.
+ if(suppress||!conditions?.eligible)return {...initialFear(),witness,breath:false};
+ if(paused)return {...p,witness,caption:0,breath:false};
  let breath=false;
  breathWait=Math.max(0,breathWait-dt);caption=Math.max(0,caption-dt);
- if(conditions.lit||conditions.companion){
-   alone=0;level=Math.max(0,level-dt*FEAR_RULES.recover);
-   // A safe state stops future breath cues immediately; do not override
-   // current warnings with stale fear captions.
-   caption=0;
- }else{
+ const safe=conditions.lit||conditions.companion;
+ if(safe)alone=0;
+ else{
    const grow=Math.max(0,alone+dt-FEAR_RULES.delay)-Math.max(0,alone-FEAR_RULES.delay);
    alone=Math.min(FEAR_RULES.delay+1/FEAR_RULES.rise,alone+dt);
-   level=Math.min(1,level+grow*FEAR_RULES.rise);
-   if(level>=FEAR_RULES.breathAt&&!breathWait){
-     breath=true;breathWait=FEAR_RULES.breathInterval;caption=FEAR_RULES.captionSeconds;
-   }
+   level+=grow*FEAR_RULES.rise;
  }
- return {alone,level,breathWait,caption,breath};
+ if(witnessed){level+=FEAR_RULES.witnessRise;cause="witness";}
+ if(conditions.nearby){level+=dt*FEAR_RULES.ghostRise;if(!witnessed)cause="ghost";}
+ if(conditions.lastHeart&&!safe){level+=dt*FEAR_RULES.lastHeartRise;if(!witnessed&&!conditions.nearby)cause="heart";}
+ if(!witnessed&&!conditions.nearby){
+   if(safe){level-=dt*FEAR_RULES.recover;caption=0;}
+   else if(!conditions.lastHeart&&alone<=FEAR_RULES.delay){level-=dt*.025;}
+   else if(!conditions.lastHeart&&caption<=0)cause="dark";
+ }
+ level=clamp(level,0,1);
+ if((witnessed||conditions.nearby||!safe)&&level>=FEAR_RULES.breathAt&&!breathWait){
+   breath=true;breathWait=FEAR_RULES.breathInterval;caption=FEAR_RULES.captionSeconds;
+ }
+ return {alone,level,breathWait,caption,witness,cause,breath};
 }
 export function fearPresentation(state,reduced=false,active=true){
  if(!active||!state)return {opacity:0,caption:"",breath:false};
  return {
    opacity:reduced?0:FEAR_RULES.maxShade*smooth(.18,1,state.level),
-   caption:state.caption>0?"หายใจถี่ · อยู่ลำพังในที่มืด":"",
+   caption:state.caption>0?("หายใจถี่ · "+({witness:"เพื่อนถูกโจมตี",ghost:"ผีอยู่ใกล้",heart:"หัวใจสุดท้าย"}[state.cause]||"อยู่ลำพังในที่มืด")):"",
    breath:!reduced&&!!state.breath,
  };
 }

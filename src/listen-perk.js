@@ -1,8 +1,9 @@
 // Host-authoritative echoes. A pulse produces anonymous, quantized impact
 // markers from actual activity during the current listening session, not a
-// stream of live survivor positions. No hidden/other-floor player is revealed.
-import { distance } from "./floor.js";
-export const LISTEN=Object.freeze({duration:3.6,cooldown:35,uses:3,range:12,interval:.6,memory:.75,hold:.85,grid:.5});
+// stream of live survivor positions. Both floors are scanned, hidden players are not.
+import { height } from "./stairs.js";
+const scanDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b));
+export const LISTEN=Object.freeze({duration:3.6,cooldown:35,uses:3,radius:48,interval:.6,memory:.75,hold:.85,grid:.5});
 const activities=new WeakMap();
 const now=game=>game?.team?.time||0;
 const quantize=v=>Math.round(v/LISTEN.grid)*LISTEN.grid;
@@ -32,8 +33,8 @@ export function cancelListen(g,{keepLead=false}={}){
 export function listenPulse(g){
  if(!listening(g)||!g.listenOrigin)return null;
  const elapsed=Math.max(0,LISTEN.duration-g.listenTime);
- // A short radar wave expands to 12 m and restarts with each discrete sample.
- const radius=Math.min(LISTEN.range,(elapsed%LISTEN.interval)/LISTEN.interval*LISTEN.range);
+ // A short radar wave expands beyond the building and restarts with each discrete sample.
+ const radius=Math.min(LISTEN.radius,(elapsed%LISTEN.interval)/LISTEN.interval*LISTEN.radius);
  return {...g.listenOrigin,radius,remaining:g.listenTime};
 }
 export function tickListen(game,dt){
@@ -56,13 +57,13 @@ export function tickListen(game,dt){
  g.listenNext+=LISTEN.interval;
  const entries=activities.get(game),time=now(game),origin=g.listenOrigin,marks=[];
  for(const p of Object.values(game.players)){
-   if(!p.job||p.eliminated||p.downed||p.hidden||p.floor!==origin.floor)continue;
+   if(!p.job||p.eliminated||p.downed||p.hidden||![2,3].includes(p.floor))continue;
    const event=entries?.get(p);
-   if(!event||event.floor!==origin.floor||event.at+1e-9<g.listenStart||time-event.at>LISTEN.memory||distance(origin,event)>LISTEN.range)continue;
+   if(!event||event.floor!==p.floor||event.at+1e-9<g.listenStart||time-event.at>LISTEN.memory)continue;
    marks.push({x:quantize(event.x),z:quantize(event.z),floor:event.floor,ttl:LISTEN.hold});
  }
  // A bounded frame of anonymous impacts. No names, slot, motion, or live references.
- marks.sort((a,b)=>distance(origin,a)-distance(origin,b));
+ marks.sort((a,b)=>scanDistance(origin,a)-scanDistance(origin,b));
  for(const m of marks.slice(0,4)){
    const old=g.listenMarks.find(e=>e.floor===m.floor&&e.x===m.x&&e.z===m.z);
    if(old)old.ttl=LISTEN.hold;else g.listenMarks.push(m);
@@ -74,5 +75,5 @@ export function tickListen(game,dt){
 export function botWantsListen(g,visible){
  if(g.perk!=="listen"||visible)return false;
  const cue=g.heard||g.trail;
- return !!cue&&cue.floor===g.floor&&Number.isFinite(cue.x)&&distance(g,cue)<=LISTEN.range;
+ return !!cue&&[2,3].includes(cue.floor)&&Number.isFinite(cue.x)&&Number.isFinite(cue.z);
 }

@@ -10,9 +10,9 @@ export const PERKS=Object.freeze({
  restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
  doom:{name:"เร่งอวสาน",detail:"เวลารอเพื่อนช่วยคนล้มลดจาก 12 เป็น 9 วิ"},
- listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 3.6 วิ สแกนกิจกรรมจริงใน 12 ม. ชั้นเดียวกัน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
+ listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 3.6 วิ สแกนกิจกรรมจริงทั่วแมพทั้งสองชั้น · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
  machine:{name:"คำสาปเครื่องจักร",detail:"ติดตั้งฟิวส์ช้าลง 25% ไม่ล็อกภารกิจ · มือช่างแก้ทางบางส่วน"},
- fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนมืดลำพังในระยะ 9 ม. ผนังลดระยะ"},
+ fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนที่ความกลัวสูงในระยะ 9 ม. ผนังลดระยะ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type))&&(id!=="doom"||rescue));
 export function resolvePerk(id,type,rescue,random=Math.random){

@@ -1,10 +1,11 @@
-import { LIGHT_RESIST_SECONDS, LIGHT_BREAK_RESIST_SECONDS } from "./light-rules.js";
+import { recordFearWitness, witnessSequence } from "./fear.js";
+import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
 import { tickFearAwareness } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, repairSeconds } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge, machineMultiplier } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
-import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue } from "./rescue.js";
+import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
 import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
@@ -32,7 +33,7 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: 2.9, sprint: 4.7,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightGhostDrain: 5, flashlightHold: 1.2, flashlightRest: LIGHT_RESIST_SECONDS, flashlightBreakRest:LIGHT_BREAK_RESIST_SECONDS, wardReach: 6, wardTime: 5,
+  flashlightReach: 14, flashlightGhostDrain: 5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 5,
   wake: 4, respawn: 5, shield: 8, windup: 0.65,
 };
 function spawn(slot) {
@@ -64,7 +65,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
       catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
-      frozen: false, beamHold:0, beamRest:0, active: false, delay: 0, stun: 0, stunRest:0, cloakStep:0, cloakTravel:0,
+      frozen: false, beamCharge:0, beamHold:0, beamRest:0, active: false, delay: 0, stun: 0, stunRest:0, cloakStep:0, cloakTravel:0,
       routeTo: null, destination: null, victim: null, windup: 0, attack:null, attackSeq:0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
@@ -122,7 +123,7 @@ export function removePlayer(game, slot) {
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function stateFor(game, slot) {
   const {roundPerkRoster,...publicGame}=game;
-  if (game.ghost.slot !== slot) return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...publicGame, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
@@ -151,7 +152,7 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
   updateFloor(player);
 }
 
-// One authoritative beam test for both immobilization and battery expense.
+// Physical beam aiming remains separate from the ghost-sight stun limit.
 export function beamHits(game, p) {
   const g=game.ghost;
   if (!g.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || goldProtected(g) || !p.light || !usableLight(p) || p.eliminated ||
@@ -161,6 +162,10 @@ export function beamHits(game, p) {
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
   const aim=forward*Math.cos(p.pitch)+(height(g)-height(p))*Math.sin(p.pitch);
   return d<.05||aim>d*.928;
+}
+
+export function beamCanStun(game,p){
+ return !!p&&!game.ghost.stun&&beamHits(game,p)&&ghostCanSee(game.ghost,p,game);
 }
 
 export function canWard(p, g, game) {
@@ -173,7 +178,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
-  delete target.repair;
+  delete target.repair;delete target.rescueShield;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
@@ -213,18 +218,12 @@ function haunt(game, inputs, dt) {
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
   if(g.perk==="golden"&&perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p))))activatePerk(g,game);
-  const lit=!g.stun&&!g.delay&&Object.values(game.players).some(p=>beamHits(game,p));
-  g.beamRest=Math.max(0,(g.beamRest||0)-dt);
-  if(g.stun||g.delay)g.beamHold=0;
-  if(lit&&!g.beamRest){
-    g.beamHold=(g.beamHold||0)+dt;
-    if(g.beamHold>=RULES.flashlightHold){g.beamRest=RULES.flashlightRest;g.beamHold=0;}
-  }else if(!lit){
-    // A hand-off or flicker must not repeatedly re-freeze an already stopped ghost.
-    if(g.frozen&&!g.stun&&!g.delay)g.beamRest=Math.max(g.beamRest,RULES.flashlightBreakRest);
-    g.beamHold=0;
-  }
-  g.frozen=lit&&!g.beamRest;
+  // A distant beam can still spend battery, but only the ghost's real
+  // sight range and a single uninterrupted 2s beam can stop it.
+  const lit=tickBeamStop(game,dt,p=>beamCanStun(game,p));
+  // Solo AI chooses to approach an aimed light cautiously, without any
+  // mechanical stun or additional immunity; human/team ghosts stay mobile.
+  const soloCautious=!controlled&&!teamHunt(game)&&Object.values(game.players).some(p=>beamHits(game,p));
   if((previousStun>0&&!g.stun)||(previousFrozen&&!g.frozen&&!g.stun))triggerRevenge(g);
   // Player ghosts and team bots retain the existing movement fraction.
   // Solo AI still resists freezing for all eight seconds but approaches
@@ -262,7 +261,7 @@ function haunt(game, inputs, dt) {
       // In a solo encounter the bot chooses to wait out a directly aimed
       // beam instead of lunging into it. The human-controlled ghost and
       // team AI can attack normally throughout the eight-second resistance.
-      const target=!(g.beamResisting&&!teamHunt(game))&&team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach);
+      const target=!soloCautious&&team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach);
       if(target){g.yaw=attackYaw(g,target[1]);beginAttack(g);}
     }
   }
@@ -277,6 +276,7 @@ function haunt(game, inputs, dt) {
     if(surviveImpact(target))return;
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z};
     g.catches++;
+    recordFearWitness(game,target);
     if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt){
       beginDown(game,target,at);animate(target,"caught");
     }else{
@@ -293,6 +293,7 @@ function haunt(game, inputs, dt) {
     // across the map. Ordinary captures still use the original reset.
     const recovering=!!target.downed;
     if(recovering)g.rescueRecovery=true;else delete g.rescueRecovery;
+    clearBeamCharge(game);
     Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: recovering?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
     return;
   }
@@ -302,7 +303,7 @@ function haunt(game, inputs, dt) {
   } else {
     const nearby = team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
-    if(!g.search&&!g.recharge){
+    if(!g.search&&!g.recharge&&!soloCautious){
       if(g.type==="warden"&&nearby){
         // Preserve the established solo route difficulty; improve tactics in teams only.
         const p=nearby[1],bearing=teamHunt(game)?tacticalDashYaw(game,p):p.motion>.5&&distance(g,p)>2.1?attackYaw(g,p):null;
@@ -311,7 +312,7 @@ function haunt(game, inputs, dt) {
       else if(g.type==="blackout"&&(nearby||(g.trail&&distance(g,g.trail)<7)))activate(game,g);
     }
     if(dashing(g))return;
-    pursue(game, team, dt);
+    pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
   }
 }
 
@@ -330,7 +331,7 @@ export function step(game, inputs, dt) {
       if (input) input.use = input.ward = input.skill = input.drop = input.channel = false;
       continue;
     }
-    player.shield = Math.max(0, player.shield - dt);
+    player.shield = Math.max(0, player.shield - dt);tickRescueShield(player,dt);
     player.running = false;
     player.motion=0;
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
@@ -379,6 +380,7 @@ export function step(game, inputs, dt) {
       input.ward = false;
       const hit=canWard(player,game.ghost,game);
       if(spendWard(player,requested)){
+        cancelRescueShield(player);
         recordListenActivity(game,player,"ward");animate(player,"ward");
         player.wardSeq=(player.wardSeq||0)+1;
         player.wardHit=hit&&stunGhost(game,RULES.wardTime);
@@ -425,8 +427,10 @@ export function step(game, inputs, dt) {
   for (const p of Object.values(game.players)) {
     if (p.eliminated || p.downed || p.hidden || watching(p)) continue;
     const litSeconds = elapsed;
-    const hits=beamHits(game,p);
-    drainLight(p, litSeconds*batteryMultiplier(p)*(hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):1));
+    const hits=beamHits(game,p)&&ghostCanSee(game.ghost,p,game);
+    if(hits&&beamCanStun(game,p))cancelRescueShield(p);
+    const factor=hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):1;
+    drainLight(p, litSeconds*batteryMultiplier(p)*factor);
   }
   tickFearAwareness(game,dt);
   const gx=game.ghost.x,gz=game.ghost.z;

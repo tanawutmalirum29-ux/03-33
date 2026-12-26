@@ -1,3 +1,4 @@
+import { listenPulse } from "./listen-perk.js";
 import { bondTarget } from "./survivor-perks.js";
 import { archiveRecords, archiveEvidenceComplete } from "./archive.js";
 import { clueText } from "./investigation.js";
@@ -181,9 +182,10 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
 // An overhead view follows the same expanding wave as the world shader.
 export function radar(game, p, yaw) {
   const canvas = $("radar");
-  const pulse = wave(p,p);
-  const signal = echoLocation(game,p);
-  canvas.hidden = game.ghost===p || !!p.hidden || !(pulse || signal);
+  const ghost=game.ghost===p;
+  const pulse = ghost?listenPulse(p):wave(p,p);
+  const signal = ghost?null:echoLocation(game,p);
+  canvas.hidden = !!p.hidden || !(pulse || signal);
   if (canvas.hidden) return;
   const c = canvas.getContext("2d");
   c.clearRect(0,0,720,390);
@@ -208,14 +210,17 @@ export function radar(game, p, yaw) {
       c.strokeStyle = "#fff";
       c.lineWidth = 4;
       c.stroke();
-      c.clip();
+      if(!ghost)c.clip();
     }
-    c.fillStyle = floor === p.floor ? "#cbd7d8" : "#7e8989";
+    c.fillStyle = ghost?(floor===p.floor?"#879d9f":"#617578"):(floor === p.floor ? "#cbd7d8" : "#7e8989");
     for (const wall of walls)
       c.fillRect(X(wall.x-wall.w/2),Y(wall.z-wall.d/2),Math.max(4,wall.w*11),Math.max(4,wall.d*10.5));
-    if (pulse) for (const friend of Object.values(game.players))
+    if (pulse&&!ghost) for (const friend of Object.values(game.players))
       if (!friend.eliminated && friend.floor === floor && friend !== p && revealed(game,p,friend)) circle(friend,8,"#9aa3a5");
     c.restore();
+    if(ghost&&pulse)for(const mark of p.listenMarks||[])if(mark.floor===floor&&mark.ttl>0){
+      c.save();c.globalAlpha=Math.min(1,mark.ttl*2);circle(mark,13,"#b6edfc");circle(mark,6,"#152831");c.restore();
+    }
     if (target && target.floor === floor) {
       circle(target,20,pulse ? "#fff" : "#ff5d43");
       circle(target,10,"#131313");

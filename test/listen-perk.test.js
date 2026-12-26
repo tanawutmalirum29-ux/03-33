@@ -31,7 +31,7 @@ test("all ghosts can choose Listen, Machine, Fear; listens burn a charge and coo
   assert(!perkReady(h));
  }
 });
-test("actual movement creates an anonymous wall-penetrating sample; still, hidden, remote-floor, and out-of-range activity cannot appear",()=>{
+test("actual movement creates an anonymous wall-penetrating sample; still and hidden do not appear; distant activity on both floors does",()=>{
  const g=world(),h=g.ghost,p=g.players[0],q=g.players[1];
  tick(g,{}, {perk:true});assert.deepEqual(h.listenMarks,[]);
  // A real nonzero displacement is recorded exactly by step, even with a quiet perk.
@@ -46,9 +46,13 @@ test("actual movement creates an anonymous wall-penetrating sample; still, hidde
  // Do not issue a live update when the target is still or appears elsewhere.
  const original=structuredClone(h.listenMarks);
  p.x=-4;p.z=-12;p.hidden=301;assert(!recordListenActivity(g,p,"voice"));
- assert(recordListenActivity(g,q,"voice"));pulse(g,.6);assert(h.listenMarks.every(m=>original.some(o=>o.x===m.x&&o.z===m.z)));
- pulse(g,.6);assert.equal(h.listenMarks.length,0);
- p.hidden=0;p.x=14.2;p.z=-9;p.floor=3;recordListenActivity(g,p,"movement");pulse(g,.3);assert.equal(h.listenMarks.length,0);
+ // Real voice on the other floor is now part of this same limited scan.
+ assert(recordListenActivity(g,q,"voice"));pulse(g,.6);assert(h.listenMarks.some(m=>m.floor===2&&m.x===14&&m.z===-9));
+ assert(h.listenMarks.filter(m=>m.floor===3).every(m=>original.some(o=>o.x===m.x&&o.z===m.z)));
+ pulse(g,.6);pulse(g,.6);assert.equal(h.listenMarks.length,0);
+ // Far side of the building, same floor, and no positional cap.
+ p.hidden=0;p.x=19;p.z=-21;p.floor=3;recordListenActivity(g,p,"movement");pulse(g,.6);
+ assert(h.listenMarks.some(m=>m.floor===3&&m.x===19&&m.z===-21));
 });
 test("pre-session activity isn't a reveal, sampled positions persist only briefly and never follow stale actors",()=>{
  const g=world(),h=g.ghost,p=g.players[0];recordListenActivity(g,p,"voice");tickTeam(g,.2);
@@ -65,7 +69,7 @@ test("stun cancels, cooldown and maximum three charges never reset, and no start
  assert.equal(remainingListens(h),0);h.perkRecharge=0;assert(!activatePerk(h,g));
 });
 test("AI Listen uses an actual prior noise, not a visible actor or invented location",()=>{
- const g=world(),h=g.ghost,p=g.players[0];h.slot=null;
+ const g=world(),h=g.ghost,p=g.players[0];h.slot=null;h.z=-11;
  assert(!botWantsListen(h,false));assert(emitNoise(g,p,"run"));assert(botWantsListen(h,false));assert(!botWantsListen(h,true));
  step(g,{0:idle},.025);assert(listening(h));assert.equal(remainingListens(h),2);
 });
@@ -78,7 +82,7 @@ test("Machine increases an actual timed install and Mechanic partially counters,
  for(let i=0;i<85;i++)tick(g);assert.equal(g.installed,1);assert(!p.items.some(i=>i.type==="fuse"));
 });
 test("Fear scent is host-derived from continuous darkness, limited and directional, not affected by cosmetic Composure",()=>{
- const g=world("fear"),h=g.ghost,p=g.players[0];p.perk="composure";p.light=false;
+ const g=world("fear"),h=g.ghost,p=g.players[0];p.perk="composure";p.light=false;h.z=-11; // wall separates the ghost; test darkness alone
  let cues=0,last=0;
  for(let i=0;i<260;i++){tickFearAwareness(g,.1);ageNoise(h,.1);if(h.noiseSeq!==last){last=h.noiseSeq;cues++;}}
  assert(cues>=1&&cues<=3);assert(!("fear" in p));assert(h.noises.every(n=>n.kind==="fear"));

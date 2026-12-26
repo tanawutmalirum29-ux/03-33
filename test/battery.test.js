@@ -54,10 +54,14 @@ test("cloaked Blackout leaves torch usable at normal drain and cannot be frozen"
   approx(lightCharge(item),178);
   // Cross the floating-point expiry on the next host tick.
   step(g,{0:input()},.025);
-  assert(g.ghost.frozen);
+  assert(!g.ghost.frozen);
   approx(lightCharge(item),177.975);
+  for(let i=0;i<78;i++)step(g,{0:input()},.025);
+  assert(!g.ghost.frozen);
+  step(g,{0:input()},.025);assert(g.ghost.frozen);
+  approx(lightCharge(item),168.1);
   step(g,{0:input()},.5);
-  approx(lightCharge(item),175.475);
+  approx(lightCharge(item),165.6);
 });
 
 test("multiple torches consume sequentially, stop at zero, and never freeze a ghost with forged input",()=>{
@@ -158,9 +162,11 @@ test("a powered beam freezes each ghost, drains only the aiming torch at 5×, an
     Object.assign(a,{x:0,z:-7,floor:3});Object.assign(b,{x:.5,z:-7,floor:3});
     Object.assign(g,{x:0,z:-10,floor:3,active:true,delay:0});
     const move=input(false,{forward:1,yaw:Math.PI});
-    step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:move},.2);
+    for(let i=0;i<79;i++)step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:input(false)},.025);
+    assert(!g.frozen);
+    step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:move},.025);
     assert(g.frozen);assert.equal(g.z,-10);
-    approx(lightCharge(activeLight(a)),179);approx(lightCharge(activeLight(b)),179.8);
+    approx(lightCharge(activeLight(a)),170);approx(lightCharge(activeLight(b)),178);
     activeLight(a).battery=.5;
     step(game,{0:input(),1:input(false),2:move},.2);
     assert(!g.frozen&&!a.light&&g.z>-10);approx(lightCharge(activeLight(a)),0);

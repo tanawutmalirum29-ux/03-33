@@ -77,7 +77,7 @@ test("human pickup activates a player ghost, which can catch players once their 
   inputs[3].use = true;
   step(game, inputs, tick);
   assert(g.active && g.delay > 0);
-  for (let i = 0; i < RULES.wake / tick; i++) step(game, inputs, tick);
+  for (let i = 0; i < (RULES.wake+RULES.flashlightCharge+.05) / tick; i++) step(game, inputs, tick);
   assert(g.frozen);
   assert.equal(g.z, p.z - 0.4);
   assert.equal(p.hits, 0);
