@@ -72,7 +72,7 @@ export function tickRoomDoor(game,dt){
 }
 export function forceRoomDoor(game,g,dt){
  const s=game.roomDoor;
- if(!s?.closed||!nearDoor(g,.85)||Math.abs(g.z-d.z)>.45||g.delay||g.stun||g.frozen)return false;
+ if(!s?.closed||!nearDoor(g,.85)||Math.abs(g.z-d.z)>d.d/2||g.delay||g.stun||g.frozen)return false;
  s.pushed=true;s.quiet=0;
  if(!s.warning)changed(s,"warning");
  s.warning+=dt;

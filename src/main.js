@@ -1,3 +1,4 @@
+import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
@@ -202,16 +203,43 @@ reduceHaunt.onchange=()=>{
   view.reduceHaunt=reduceHaunt.checked;
   try{localStorage.setItem("0333-reduce-haunt",reduceHaunt.checked?"1":"0");}catch{}
 };
-let lastHauntCue="",hauntCaptionUntil=0;
-function localHaunt(now){
+let lastHauntCue="",hauntCaptionUntil=0,hauntCaptionText="";
+let fearState=initialFear(),fearOpacity=-1;
+function resetFear(){
+  fearState=initialFear();fearOpacity=0;
+  $("fearShade").style.opacity="0";
+}
+function localFear(dt){
+  const suspended=!!(paused||teamUI.open||document.hidden);
+  const suppress=!game||game.result||finished||playing()||hunting()||spectating()||hiding()||monitoring();
+  const conditions=suppress?null:fearConditions(game,me,{light:view.light});
+  fearState=advanceFear(fearState,dt,conditions,{paused:suspended,suppress});
+  const present=fearPresentation(fearState,view.reduceHaunt,!suspended&&!suppress);
+  const opacity=Math.round(present.opacity*100)/100;
+  if(opacity!==fearOpacity){fearOpacity=opacity;$("fearShade").style.opacity=String(opacity);}
+  if(!present.caption&&!present.breath)return "";
+  // Preserve priority for actual haunt/audio and imminent capture. Do not
+  // infer danger through a wall to avoid leaking hidden ghost position.
+  const g=game?.ghost,p=game?.players?.[me];
+  const urgent=!!(p&&g?.active&&!g.delay&&!g.stun&&distance(p,g)<=4.5&&sight(p,g,game));
+  const competing=!!(!suppress&&(urgent||hauntFor(game,me)));
+  if(present.breath&&!competing)sound("fearBreath");
+  return competing?"":present.caption;
+}
+function localHaunt(now,fearCaption=""){
   view.suppressHaunt=!!(!active()||hunting()||spectating()||monitoring()||hiding());
   const caption=$("hauntCaption"),event=view.suppressHaunt?null:hauntFor(game,me),cue=hauntCue(event);
   if(cue&&cue.id!==lastHauntCue){
     lastHauntCue=cue.id;
     if(!view.reduceHaunt&&!cue.silent)sound(cue.sound||"hauntStep");
-    caption.textContent=cue.label;hauntCaptionUntil=now+1100;
+    hauntCaptionText=cue.label;hauntCaptionUntil=now+1100;
   }
-  caption.hidden=!event||now>=hauntCaptionUntil;
+  // Actual haunt captions have priority. The self-breath caption is a
+  // short fallback only, with no additional element or HUD layout shift.
+  const hauntVisible=!!event&&now<hauntCaptionUntil;
+  const text=hauntVisible?hauntCaptionText:!event?fearCaption:"";
+  if(text&&caption.textContent!==text)caption.textContent=text;
+  caption.hidden=!text;
 }
 const musicInput=$("musicVolume");
 try {
@@ -255,6 +283,7 @@ function resetRound() {
   pendingVotes.clear();
   releasedFilms.clear();
   game = latest = lastAudioState = null;
+  resetFear();
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   syncVoiceUI();
   finished = paused = false;
@@ -514,7 +543,7 @@ function begin(world, slot, round = ++roundSerial) {
   pendingVotes.clear();
   releasedFilms.clear();
   lastHeardSeq=0;
-  lastHauntCue="";hauntCaptionUntil=0;$("hauntCaption").hidden=true;
+  lastHauntCue="";hauntCaptionUntil=0;hauntCaptionText="";$("hauntCaption").hidden=true;resetFear();
   me = slot;
   syncVoiceUI();
   view.effect = null;
@@ -1256,7 +1285,7 @@ function frame(now) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting())) finishFilm();
   } else if (game) update(now, dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
-  localHaunt(now);
+  localHaunt(now,localFear(dt));
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;
   if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;
