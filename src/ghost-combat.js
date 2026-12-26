@@ -35,7 +35,10 @@ export function beginAttack(g){
 function recover(g,outcome="interrupted"){
  const r=attackRules(g);
  const duration=r.recovery*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
- g.attack={phase:"recovery",outcome,remaining:duration,duration};
+ // The Warden's visual follow-through resumes at the exact contact point,
+ // even if a survivor enters the arc late. No change to hit timing/rules.
+ const strikeElapsed=g.type==="warden"&&outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
+ g.attack={phase:"recovery",outcome,remaining:duration,duration,...(strikeElapsed===undefined?{}:{strikeElapsed})};
  g.windup=0;g.victim=null;
 }
 export function cancelAttack(g){

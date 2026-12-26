@@ -126,27 +126,38 @@ test("a ghost in reach can block entry, but a wall hides the wardrobe and keeps 
 });
 
 test("the closet spirit scares and ejects only its occupant, with no change to the main patrol", () => {
-  const game = newGame();
-  const p = game.players[0];
-  stand(p, 301);
-  game.ghost.active = true;
-  use(game);
-  assert.equal(game.ghost.search, null);
-  wait(game, p.quiet - 0.5);
-  assert.equal(closetThreat(p), 0);
-  p.shield=HIDE.grace+2;
-  const control = structuredClone(game);
-  control.players[0].hideTime = 0;
-  wait(game, 1);
-  assert(closetThreat(p) > 0);
-  wait(game, HIDE.grace - 0.5);
-  wait(control, HIDE.grace + 0.5);
-  assert.deepEqual(game.ghost, control.ghost);
-  assert.equal(p.ejections, 1);
-  assert.equal(p.hits, 0);
-  assert(!p.hidden);
-  assert(!("cooldown" in p));
-  assert.equal(closetThreat(p), 0);
+  // Clone before the patrol warmup so both actors compute their own route
+  // cache over the identical history. Cloning halfway through a route
+  // gives only one actor a WeakMap waypoint cache and can change its
+  // legal path independently of the wardrobe spirit. Include reproduced
+  // formerly flaky seeds, without weakening the full ghost equality.
+  for(const seed of [1, 166, 178, 940]){
+    const game = newGame();
+    const p = game.players[0];
+    stand(p, 301);
+    game.ghost.active = true;
+    game.ghost.roamSeed=(Math.imul(seed,2654435761)>>>0);
+    use(game);
+    assert.equal(game.ghost.search, null);
+    const control = structuredClone(game);
+    wait(game, p.quiet - 0.5);
+    wait(control, p.quiet - 0.5);
+    assert.deepEqual(game.ghost, control.ghost,"identical patrol warmup");
+    assert.equal(closetThreat(p), 0);
+    p.shield=HIDE.grace+2;
+    control.players[0].shield=p.shield;
+    control.players[0].hideTime = 0;
+    wait(game, 1);
+    assert(closetThreat(p) > 0);
+    wait(game, HIDE.grace - 0.5);
+    wait(control, HIDE.grace + 0.5);
+    assert.deepEqual(game.ghost, control.ghost);
+    assert.equal(p.ejections, 1);
+    assert.equal(p.hits, 0);
+    assert(!p.hidden);
+    assert(!("cooldown" in p));
+    assert.equal(closetThreat(p), 0);
+  }
 });
 
 test("a searching bot checks the last clue, looks around, walks away and leaves an exit window in all twelve wardrobes", () => {
