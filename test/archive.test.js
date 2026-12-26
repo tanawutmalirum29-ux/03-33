@@ -1,3 +1,4 @@
+import { beginAttack, attackYaw } from "../src/ghost-combat.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, step, stateFor, removePlayer } from "../src/game.js";
@@ -67,6 +68,7 @@ test("unreachable terminal, capture and disconnect cancel archive viewing withou
  const g=world(true,[0,1,2]),p=g.players[0];terminalAt(p);input(g,0,{channel:2});assert.equal(p.camera,null);
  openMonitor(g,p);input(g,0,{channel:2});ticks(g,40);
  Object.assign(g.ghost,{active:true,delay:0,stun:0,x:p.x,z:p.z-.5,floor:2,victim:"0",windup:.64});
+ g.ghost.yaw=attackYaw(g.ghost,p);assert(beginAttack(g.ghost));g.ghost.attack.remaining=.01;
  step(g,{},dt);assert.equal(p.camera,null);assert.equal(p.archiveTime,undefined);assert.deepEqual(g.archiveSeen,[false,false,false]);
  const q=g.players[1];g.ghost.active=false;g.ghost.delay=999;openMonitor(g,q);input(g,1,{channel:2});ticks(g,161);
  assert(g.archiveSeen[0]);removePlayer(g,1);assert.deepEqual(g.archiveSeen,[true,false,false]);

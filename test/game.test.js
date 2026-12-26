@@ -300,7 +300,8 @@ test("a ward only fires on a visible, nearby ghost and interrupts capture for bo
     act(g, { ward: true });
     assert.equal(wardCount(p), 1);
     Object.assign(p, { x: 0, z: -3.5 });
-    for (let i = 0; i < 25; i++) act(g, {});
+    if(ghostSlot!==null)act(g,{attack:true,yaw:Math.PI},ghostSlot);
+    for (let i = 0; i < 12; i++) act(g, {});
     assert(g.ghost.windup > 0);
     act(g, { ward: true });
     assert.equal(wardCount(p), 0);
@@ -337,12 +338,12 @@ test("a bot only tracks what it sees or hears and forgets the last position", ()
 test("turning the flashlight on cancels a close attack, and the spawn shield prevents repeat catches", () => {
   const g = newGame(), p = g.players[0];
   Object.assign(g.ghost, { active: true, z: p.z - 1 });
-  for (let i = 0; i < 24; i++) act(g, {});
+  for (let i = 0; i < 12; i++) act(g, {});
   assert(g.ghost.windup > 0);
   const windup=g.ghost.windup;
   act(g, { light: true });
   assert(g.ghost.windup===0&&g.ghost.frozen&&windup>0);
-  for (let i = 0; i < 45; i++) act(g, {light:false});
+  for (let i = 0; i < 145; i++) act(g, {light:false});
   assert.equal(p.hits, 1);
   assert(p.shield > 0);
   Object.assign(g.ghost, { x:p.x, z:p.z, floor:p.floor, delay: 0 });

@@ -16,6 +16,7 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
+import { attackReady, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, dark, guardCanStun, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
@@ -523,6 +524,7 @@ function openLobby(host, code) {
           msg.input.drop ||= inputs[slot]?.drop;
           msg.input.channel ||= inputs[slot]?.channel;
           msg.input.skill ||= inputs[slot]?.skill;
+          msg.input.attack = msg.input.attack === true || inputs[slot]?.attack === true;
           inputs[slot] = msg.input;
         }
         return;
@@ -600,6 +602,7 @@ function begin(world, slot, round = ++roundSerial) {
   Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
+  $("attack").hidden = !ghost;
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed");
   $("use").hidden = false;
   $("slats").hidden = true;
@@ -830,7 +833,8 @@ function useWard() {
 }
 function useItem() {
   if (!active() || spectating() || downed() || immobilised()) return;
-  if (hunting() || monitoring()) {
+  if(hunting()){requestAttack();return;}
+  if (monitoring()) {
     use = true;
     return;
   }
@@ -852,7 +856,8 @@ function useSkill() {
     return notice("หันเล็งผีในระยะ 6 เมตร",1400);
   skill = true;
 }
-let skill = false, use = false, drop = false, channel = false,
+function requestAttack(){if(active()&&hunting()&&attackReady(game.ghost))attack=true;}
+let attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
   movement = null;
@@ -877,7 +882,7 @@ function stopLook() {
 }
 function clearControls() {
   keys.clear();
-  use = ward = skill = drop = channel = false;
+  use = ward = skill = drop = channel = attack = false;
   stopLook();
   stopMovement();
 }
@@ -925,6 +930,7 @@ window.addEventListener("keydown", (e) => {
   }
   keys.add(e.code);
   if (e.code === "KeyE") useItem();
+  if (e.code === "Space"&&hunting()){e.preventDefault();requestAttack();}
   if (e.code === "KeyR") useSkill();
   if (e.code === "KeyQ" && !hunting()) useWard();
   if (e.code === "KeyG") dropSelected();
@@ -1009,6 +1015,8 @@ for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addE
 window.addEventListener("orientationchange", clearControls);
 window.visualViewport?.addEventListener("resize", () => { if (movement || look) clearControls(); });
 $("use").onpointerdown = useItem;
+$("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestAttack();};
+$("attack").onclick=e=>{if(e.detail===0)requestAttack();};
 $("skill").onclick = useSkill;
 $("drop").onclick = dropSelected;
 $("prevFeed").onclick = () => channel = -1;
@@ -1029,6 +1037,10 @@ $("torch").onclick=e=>{if(e.detail===0&&performance.now()-torchPressAt>400)toggl
 function checkEvents() {
   const g = game.ghost, ghost = hunting(), p = game.players[me];
   const taken = fuseCount(game);
+  if((g.attackSeq||0)!==(events.attackSeq||0)&&g.attackSeq){
+    const listener=actor();
+    if(ghost||listener&&listener.floor===g.floor&&distance(listener,g)<=7)sound("windup-"+g.type);
+  }
   const page = game.notes.findIndex((found, i) => found && !events.notes[i]);
   const hits = ghost ? g.catches : p.hits;
   const scare = closetThreat(p);
@@ -1120,7 +1132,7 @@ function checkEvents() {
   }
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
-    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game) };
+    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0 };
 }
 
 const soundCards=[...$("soundDirections").children];
@@ -1218,12 +1230,18 @@ function refreshHUD() {
     : dark(g,self,game) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
   if (hunting()) {
     $("use").hidden = true;
+    const button=$("attack");
+    button.hidden=false;
+    button.disabled=!attackReady(g);
+    button.dataset.state=g.attack?.phase||(!attackReady(g)?"blocked":"ready");
+    button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":"ตามเสียง");
     $("prompt").textContent = status || stairHint(game,g);
-    $("threat").textContent = g.windup ? "กำลังจับ!" : "";
+    $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;
   }
+  $("attack").hidden=true;
   const p = game.players[me], action = actionAt(game, p);
   if(p.downed){
     view.light=false;
@@ -1266,7 +1284,7 @@ function refreshHUD() {
   belt.show(p,enabled,action);
   const danger = g.active && !status && !p.shield && sight(g, p, game);
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
-  $("threat").textContent = g.victim === String(me) ? "หนีเร็ว!" :
+  $("threat").textContent = swinging(g)&&g.victim === String(me) ? "หลบการโจมตี!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
     (revealed(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
     danger && distance(g,p)<6 && g.type==="doll"&&g.power>1.2?"ระวัง! ผีกำลังพุ่ง":
@@ -1304,7 +1322,7 @@ function follow(dt) {
 }
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
-  if (immobilised()) {
+  if (immobilised()||(hunting()&&swinging(game.ghost))) {
     view.yaw = game.ghost.yaw - Math.PI;
     view.pitch = game.ghost.pitch;
   } else if (!monitoring()) {
@@ -1319,19 +1337,19 @@ function update(now, dt) {
     yaw: view.yaw,
     pitch: view.pitch,
     light: view.light, lightLife: view.lightLife,
-    use, ward, skill, drop, channel,
+    use, ward, skill, drop, channel, attack,
     forward: held("KeyW") - held("KeyS") + stick.forward,
     right: held("KeyD") - held("KeyA") + stick.right,
     run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  if(spectating()||downed())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false});
+  if(spectating()||downed())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false});
   const walking = !spectating() && !downed() && !hiding() && Math.hypot(input.forward, input.right) > 0.1 &&
     (!hunting() || (!game.ghost.delay && !game.ghost.stun && !game.ghost.frozen));
   if (walking) view.bob += dt * (input.run ? 11 : 7);
   if (hosting()) {
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
-    use = ward = skill = drop = channel = false;
+    use = ward = skill = drop = channel = attack = false;
     let remain = dt;
     while (remain > 0) {
       step(game, inputs, Math.min(0.025, remain));
@@ -1344,9 +1362,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || use || ward || skill || drop || channel)) {
+    if (!spectating() && (now - lastSend > 50 || use || ward || skill || drop || channel || attack)) {
       lobby.send({ type: "input", input });
-      use = ward = skill = drop = channel = false;
+      use = ward = skill = drop = channel = attack = false;
       lastSend = now;
     }
     follow(dt);

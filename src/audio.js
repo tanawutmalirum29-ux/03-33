@@ -669,6 +669,9 @@ export function createAudioEngine({
       case "hauntCrossKnock": near(370,.11,.18);near(310,.13,.11,.18);tone(590,430,.22,.038,{type:"sine",delay:.18});break;
       case "hauntStep": near(310,.18,.28);grit(1050,.12,.12);near(260,.16,.17,.21);break;
       case "closet": near(330,1.65,.84); grit(2400,.77,.36); tone(210,93,.95,.13,{type:"triangle"});break;
+      case "windup-warden": tone(490,210,.14,.10,{type:"triangle"});tone(270,145,.23,.10,{type:"triangle",delay:.07});break;
+      case "windup-doll": tone(730,380,.10,.08,{type:"square"});tone(280,155,.18,.08,{type:"triangle",delay:.06});break;
+      case "windup-blackout": tone(160,70,.23,.15,{type:"sawtooth"});break;
       case "nearGhost": tone(285,190,.16,.13,{type:"triangle"});tone(340,235,.19,.095,{type:"triangle",delay:.20});break;
       case "caught": near(810,.92,.87); near(140,.36,.69); tone(300,83,.63,.17,{type:"triangle"});break;
       case "wrong": near(460,.62,.76); tone(240,120,.28,.12,{type:"triangle"});break;

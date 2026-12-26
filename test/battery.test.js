@@ -102,7 +102,7 @@ test("drop, pickup and respawn keep the exact item identity and its remaining ch
   assert.equal(activeLight(b),item);
   Object.assign(b,{x:0,z:-9,floor:3,yaw:0,light:false,shield:0});
   Object.assign(g.ghost,{x:0,z:-9.4,floor:3,type:"warden",active:true,delay:0,stun:0});
-  step(g,{0:input(false),1:input(false)},RULES.windup+.1);
+  step(g,{0:input(false),1:input(false),2:input(false,{yaw:Math.PI,attack:true})},RULES.windup+.1);
   assert.equal(b.hits,1);
   assert.equal(b.lives,1);
   assert.equal(activeLight(b),item);
@@ -194,7 +194,7 @@ test("respawn switches off without recharging, rejects old-life input and permit
   Object.assign(p,{x:0,z:-6,floor:3,yaw:Math.PI});
   Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,delay:0});
   const old={...input(true,{yaw:Math.PI}),lightLife:0};
-  step(game,{0:old},RULES.windup+.1);
+  step(game,{0:old,1:input(false,{yaw:Math.PI,attack:true})},RULES.windup+.1);
   assert.equal(p.hits,1);
   assert.equal(p.light,false);
   const remaining=item.battery;

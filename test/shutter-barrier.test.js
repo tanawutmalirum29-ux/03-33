@@ -28,7 +28,7 @@ test("the same closed shutter blocks legal positions on either side, but not oth
 test("host cannot capture across closed shutter; unlocked doorway allows normal capture",()=>{
  for(const open of [false,true]){
   const g=fixture();delete g.players[1];g.installed=open?2:0;
-  for(let i=0;i<40;i++)step(g,{0:{...idle},2:{...idle}},.025);
+  for(let i=0;i<40;i++)step(g,{0:{...idle},2:{...idle,yaw:Math.PI/2,attack:i===0}},.025);
   assert.equal(g.players[0].hits,open?1:0);assert.equal(g.ghost.catches,open?1:0);
   if(!open){assert.equal(g.ghost.victim,null);assert.equal(g.ghost.windup,0);}
  }

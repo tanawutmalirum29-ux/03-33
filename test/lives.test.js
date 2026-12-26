@@ -19,8 +19,8 @@ const idle = { yaw: 0, pitch: 0, light: false, forward: 0, right: 0, run: false 
 function encounter(game, slot) {
   const p=game.players[slot], before=p.hits;
   Object.assign(p,{x:0,z:-6,floor:3,shield:0,light:false,yaw:Math.PI,pitch:0});
-  Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,stun:0,delay:0,frozen:false,power:0,victim:null,windup:0});
-  for(let i=0;i<45&&p.hits===before;i++)step(game,{[slot]:{...idle,yaw:Math.PI}},.02);
+  Object.assign(game.ghost,{x:0,z:-6.4,floor:3,active:true,stun:0,delay:0,frozen:false,power:0,victim:null,windup:0,attack:null,yaw:0});
+  for(let i=0;i<45&&p.hits===before;i++)step(game,{[slot]:{...idle,yaw:Math.PI},...(game.ghost.slot!==null?{[game.ghost.slot]:{...idle,yaw:Math.PI,attack:i===0}}:{})},.02);
   assert.equal(p.hits,before+1);
   return p;
 }
