@@ -5,6 +5,16 @@ export const MAX_HUMANS = 4;
 export const MAX_PLAYERS = MAX_HUMANS + 1;
 export const GHOST_SEAT=MAX_HUMANS;
 export const SEAT_REQUEST_MS=15000;
+const ROOM_DIFFICULTIES=Object.freeze(["easy","normal","hard"]);
+export const difficultyLabels=Object.freeze({easy:"ง่าย",normal:"ปกติ",hard:"ยาก"});
+// The host can choose before adding any opponent, and the selection survives roster edits.
+export function cycleRoomDifficulty(room,slot){
+ if(slot!==0||!room?.slots?.includes(0))return false;
+ const i=ROOM_DIFFICULTIES.indexOf(room.difficulty);
+ room.difficulty=ROOM_DIFFICULTIES[(i+1)%ROOM_DIFFICULTIES.length];
+ return true;
+}
+
 
 // Actor/connection IDs must not change when a player moves between cards.
 // Human seats are ordered explicitly; null means empty. The ghost is an

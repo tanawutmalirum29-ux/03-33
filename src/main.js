@@ -16,6 +16,7 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { PERKS, perkReady } from "./ghost-perks.js";
+import { createPracticeGame, practiceOptions, practicePerks } from "./practice.js";
 import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, swinging } from "./ghost-combat.js";
@@ -35,7 +36,7 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
+import { addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
@@ -177,7 +178,8 @@ function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
   box.classList.toggle("lobby", section === "waiting" && !$("room").hidden);
   box.classList.toggle("guide", section === "paused");
-  box.classList.toggle("prepare", section === "prepare");
+  box.classList.toggle("prepare", section === "prepare"||section==="practice");
+  box.classList.toggle("practice", section==="practice");
   box.classList.toggle("instructions",section==="instructions");
   box.classList.toggle("result",section==="finish");
   $("back").hidden = !canBack;
@@ -187,6 +189,7 @@ function dialog(section, canBack = true) {
 }
 function dismiss() {
   if (paused) resume();
+  else if(!game&&box.dataset.section==="practice"){dialog("prepare");}
   else if (!game) {
     lobby?.close();
     lobby = null;
@@ -300,6 +303,53 @@ $("play").onclick = () => {
   startSolo();
 };
 
+// Practice loadouts belong to a fresh local round, never the online lobby.
+let practiceConfig=null;
+const practiceLevels={easy:"ง่าย",normal:"ปกติ",hard:"ยาก"};
+function renderPractice(){
+  const cfg=practiceConfig=practiceOptions(practiceConfig||{}),ghost=cfg.side==="ghost";
+  for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
+  $("practiceJobWrap").hidden=ghost;$("practicePerkWrap").hidden=!ghost;
+  $("practiceJob").textContent=jobs[cfg.job].name;$("practiceJobDetail").textContent=jobs[cfg.job].skill+" · "+jobs[cfg.job].detail;
+  $("practiceGhostLabel").textContent=ghost?"ผีของคุณ":"ชนิดผีที่เจอ";
+  $("practiceGhost").textContent=ghosts[cfg.ghostType].name;
+  $("practiceGhostDetail").textContent=ghosts[cfg.ghostType].skill+" · "+ghosts[cfg.ghostType].detail;
+  $("practiceBotLabel").textContent=ghost?"คนบอท":"เพื่อนบอท";
+  $("practiceCount").textContent=cfg.count+" คน";
+  $("practiceLevel").textContent=practiceLevels[cfg.difficulty];
+  if(ghost){
+    $("practicePerk").querySelector("use").setAttribute("href","#i-perk-"+cfg.perk);
+    $("practicePerk").querySelector("span").textContent=PERKS[cfg.perk].name;
+    $("practicePerkDetail").textContent=PERKS[cfg.perk].detail;
+  }
+}
+function openPractice(){
+  if(!practiceConfig)practiceConfig=practiceOptions({job:$("soloJob").value,ghostType:$("soloGhost").value,difficulty:$("difficulty").value});
+  renderPractice();dialog("practice");
+}
+function changePractice(patch){practiceConfig=practiceOptions({...practiceConfig,...patch});renderPractice();}
+function practiceChoice(id,title,items,current,onPick){chooseFrom($(id),title,items,current,onPick);}
+$("openPractice").onclick=openPractice;
+for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.onclick=()=>{
+ const side=button.dataset.practiceSide;if(side!==practiceConfig.side)changePractice({side,count:side==="ghost"?3:1});
+};
+$("practiceJob").onclick=()=>practiceChoice("practiceJob","อาชีพของคุณ",Object.entries(jobs).map(([key,j])=>({key,name:j.name,detail:j.skill+" · "+j.detail})),practiceConfig.job,key=>changePractice({job:key}));
+$("practiceGhost").onclick=()=>practiceChoice("practiceGhost","ชนิดผี",Object.entries(ghosts).map(([key,g])=>({key,name:g.name,detail:g.skill+" · "+g.detail})),practiceConfig.ghostType,key=>changePractice({ghostType:key}));
+$("practiceCount").onclick=()=>{
+ const ghost=practiceConfig.side==="ghost",counts=ghost?[1,2,3,4]:[0,1,2,3];
+ practiceChoice("practiceCount",ghost?"จำนวนคนบอท":"จำนวนเพื่อนบอท",counts.map(n=>({key:String(n),name:n+" คน"})),String(practiceConfig.count),key=>changePractice({count:Number(key)}));
+};
+$("practiceLevel").onclick=()=>practiceChoice("practiceLevel","ความยาก",Object.entries(practiceLevels).map(([key,name])=>({key,name})),practiceConfig.difficulty,key=>changePractice({difficulty:key}));
+$("practicePerk").onclick=()=>{
+ const allowed=practicePerks(practiceConfig);
+ choosePerkPopup($("practicePerk"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),practiceConfig.perk,key=>changePractice({perk:key}));
+};
+function startPractice(cfg=practiceConfig){
+ unlock();practiceConfig=practiceOptions(cfg||{});begin(createPracticeGame(practiceConfig),0);
+}
+$("practicePlay").onclick=()=>startPractice();
+$("practiceReset").onclick=()=>{if(game?.practice&&!lobby)startPractice(game.practice);};
+$("practiceSetup").onclick=()=>{if(game?.practice&&!lobby){practiceConfig=practiceOptions(game.practice);home();openPractice();}};
 function startSolo() {
   unlock();
   begin(newGame([0], { difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
@@ -328,6 +378,7 @@ function resetRound() {
   $("injury").style.opacity = 0;
   $("home").hidden = false;
   $("hud").hidden = true;
+  $("practiceTag").hidden=true;
 }
 function home() {
   teamUI.close();
@@ -502,13 +553,10 @@ $("roster").onclick=e=>{
     }else if(perm.slot===me)lobby.send({type:"abilities",job:key});
   });
 };
-for (const button of $("levels").children) {
-  button.onclick = () => {
-    if (!lobby?.host || game || !room || !hasBots(room)) return;
-    room.difficulty = button.dataset.level;
-    broadcastRoom();
-  };
-}
+$("lobbyDifficulty").onclick=()=>{
+  if(!lobby?.host||game||!room)return;
+  if(cycleRoomDifficulty(room,me))broadcastRoom();
+};
 const voiceButtons=[...document.querySelectorAll(".voiceToggle")];
 const voiceLabels={off:"ไมค์ปิด",on:"ไมค์เปิด",requesting:"ขอสิทธิ์ไมค์…",denied:"ไมค์ไม่พร้อม",unsupported:"ไมค์ใช้ไม่ได้",lost:"ไมค์ขาดการเชื่อมต่อ"};
 function syncVoiceUI(state=lobby?.voice.status()||"off"){
@@ -649,6 +697,7 @@ $("start").onclick = () => {
 };
 $("retry").onclick = () => {
   if (lobby) broadcastRoom();
+  else if(game?.practice)startPractice(game.practice);
   else startSolo();
 };
 
@@ -692,7 +741,14 @@ function begin(world, slot, round = ++roundSerial) {
   events = { proofs: [...game.found], items: ghost ? [] : game.players[me].items.slice(), installed: 0, sent: 0, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, storageMoves: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0 };
   if (!ghost) {belt.choose(game.players[me],0);syncTorchButton($("torch"),game.players[me],view.light);}
   $("home").hidden = true;
-  enterFilm();
+  $("practiceTag").hidden=!world.practice;
+  $("practiceReset").hidden=!world.practice;
+  if(world.practice){
+    // Practice bypasses the story cutscene but uses all ordinary HUD/input.
+    closePanel();lastFrame=performance.now();$("hud").hidden=false;refreshHUD();
+    canvas.classList.add("waking");
+    notice(hunting()?"ห้องฝึก · เริ่มล่าได้ทันที":"ห้องฝึก · ลองสกิล ยันต์ และไฟฉาย",3500);
+  }else enterFilm();
 }
 const filmMembers = () => [0, ...lobby.connected().map(p => p.slot)];
 const matchingFilm = id => game && (id === filmId(filmRound, "") || id === filmId(filmRound, "ending") || id === filmId(filmRound,"postscript"));
@@ -808,8 +864,13 @@ function end() {
   $("outcome").textContent = outcome;
   $("detail").textContent = detail + (hosting() ? "" : " · รอโฮสต์กลับล็อบบี้");
   $("retry").hidden = !hosting() || game.result === "abandoned";
-  $("retry").textContent = lobby ? "กลับล็อบบี้" : "เล่นอีกครั้ง";
-  const bonus=postscriptAvailable(game)&&!postscriptViewed;
+  $("retry").textContent = lobby ? "กลับล็อบบี้" : game.practice?"ฝึกอีกครั้ง":"เล่นอีกครั้ง";
+  $("practiceSetup").hidden=!game.practice;
+  if(game.practice){
+    $("outcome").textContent="จบการฝึก · "+outcome;
+    $("epilogue").textContent="";
+  }
+  const bonus=!game.practice&&postscriptAvailable(game)&&!postscriptViewed;
   $("postscript").hidden=!bonus||!hosting();
   $("postscriptHint").hidden=!bonus||hosting();
   dialog("finish", false);
@@ -1463,6 +1524,7 @@ function update(now, dt) {
   if (game.result === "abandoned") return end();
   if (game.result) {
     teamUI.close();syncSpectator();
+    if(game.practice)return end();
     enterFilm();
     if (game.result === "won") sound("doorOpen");
     return;

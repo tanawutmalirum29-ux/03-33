@@ -93,3 +93,16 @@ test("dash cannot cross a locked bedroom door, CCTV shutter, or change floor on 
   g.stun=0;g.recharge=0;tick(game,.45,{skill:true});assert.equal(g.dash.phase,"travel");p.light=true;assert(!beamHits(game,p));assert(!stunGhost(game,5));assert(!guardCanStun(game,p));
   const count=wardCount(p);tick(game,.025,{}, {yaw:0,light:true,ward:true});assert.equal(wardCount(p),count-1);assert.equal(g.stun,0);assert.equal(g.dash.phase,"travel");tick(game,.8);assert(!g.dash);assert(stunGhost(game,5));
  });
+
+test("Warden AI only commits a fixed seven-metre dash toward a clear fleeing target",async()=>{
+ const {tacticalDashYaw}=await import("../src/ghost-powers.js");
+ const game=fixture(),g=game.ghost,p=game.players[0];
+ g.slot=null;
+ Object.assign(g,{x:0,z:-12,floor:3});Object.assign(p,{x:0,z:-9,floor:3,yaw:Math.PI,motion:4.7});
+ assert.equal(tacticalDashYaw(game,p),0);
+ p.yaw=0;assert.equal(tacticalDashYaw(game,p),null,"target moving toward ghost");
+ p.yaw=Math.PI;p.motion=.5;assert.equal(tacticalDashYaw(game,p),null,"slow target would be overshot");
+ Object.assign(g,{x:0,z:-9});Object.assign(p,{x:3,z:-9,floor:3,yaw:-Math.PI/2,motion:4.7});
+ assert.equal(tacticalDashYaw(game,p),null,"do not dash into the end wall");
+ g.slot=2;assert.equal(tacticalDashYaw(game,p),null,"manual skill is not constrained by AI rule");
+});
