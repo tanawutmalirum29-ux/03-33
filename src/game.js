@@ -36,8 +36,8 @@ export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 5,
-  wake: HUNT_START_SECONDS, respawn: 5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
+  flashlightReach: 14, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
+  wake: HUNT_START_SECONDS, respawn: 4.5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
 };
 function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };

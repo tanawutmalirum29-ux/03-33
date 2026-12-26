@@ -46,7 +46,7 @@ test("guard requires actual facing and same-tick input aims before skill",()=>{
  const game=setup(),p=game.players[0];p.job="guard";p.yaw=Math.PI;
  assert(!guardCanStun(game,p));step(game,{0:{...idle,skill:true}},dt);
  assert(p.guardDash);assert.equal(game.ghost.stun,0);
- for(let i=0;i<22&&!game.ghost.stun;i++)step(game,{0:{...idle}},dt);assert(game.ghost.stun>2.9);
+ for(let i=0;i<22&&!game.ghost.stun;i++)step(game,{0:{...idle}},dt);assert(game.ghost.stun>1.9&&game.ghost.stun<=2);
 });
 test("medic protection cannot extend an already active shield",()=>{
  const game=setup(),p=game.players[0];p.job="medic";p.shield=1.5;

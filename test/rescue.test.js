@@ -226,9 +226,9 @@ test("near helper beats recovery; late helper is threatened; new two-second flas
   ticks(g,Math.round(delay/.025),{1:lamp});
   ticks(g,1,{1:{...lamp,use:true}});
   if(ward){
-   const item=addItem(g,"ward",q);ticks(g,Math.round(2.25/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
+   const item=addItem(g,"ward",q);ticks(g,Math.round(2.0/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
    ticks(g,1,{1:{...lamp,ward:item.id},2:{...idle,yaw:0,attack:true}});
-   ticks(g,Math.round(1.025/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});assert(q.wardHit);
+   ticks(g,Math.round(1.275/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});assert(q.wardHit);
   }else ticks(g,Math.round(3.3/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
   return {g,p,q};
  };

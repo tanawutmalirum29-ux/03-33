@@ -30,12 +30,12 @@ test("closed doorway blocks both damage targeting and survivor range warning; hi
  const a=world("blackout");a.ghost.power=6;assert(!attackGuide(a,a.players[0],false,0));assert(attackGuide(a,a.ghost,true,0));assert(beginAttack(a.ghost));assert(attackGuide(a,a.players[0],false,0));
 });
 
-test("v0.11.53 all three real swings extend 20% of reach and 10% of total arc, including aim preview",()=>{
- const old={warden:[1.9,90],doll:[1.7,75],blackout:[1.6,100]};
- for(const [kind,[oldReach,oldArc]] of Object.entries(old)){
+test("v0.11.54 authored ranges retain the wider arc at impact and in the aim preview",()=>{
+ const old={warden:[1.9,90,2.2],doll:[1.7,75,2],blackout:[1.6,100,2.1]};
+ for(const [kind,[oldReach,oldArc,newReach]] of Object.entries(old)){
   const fresh=()=>{const g=world(kind);g.players[0].shield=0;return g;};
   const g=fresh(),r=attackRules(g.ghost);
-  assert(Math.abs(r.reach-oldReach*1.2)<1e-9);
+  assert.equal(r.reach,newReach);
   assert(Math.abs(r.angle-oldArc*1.1)<1e-9);
   g.players[0].z=g.ghost.z+(oldReach+r.reach)/2;
   assert(attackGuide(g,g.ghost,true,0).hit,kind+" newly reachable");

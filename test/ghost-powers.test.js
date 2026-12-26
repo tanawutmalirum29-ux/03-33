@@ -64,7 +64,7 @@ test("Blackout attack reveals first; mis-aimed ward is consumed, aimed ward canc
  activate(game,g);assert(isCloaked(g));
  const count=wardCount(p);tick(game,.025,{}, {yaw:Math.PI,ward:true});assert.equal(wardCount(p),count-1);assert(isCloaked(g));assert.equal(g.stun,0);
  addItem(game,"ward",p);assert(!canWard(p,g,game));
- tick(game,.025,{}, {yaw:0,ward:true});assert.equal(wardCount(p),0);assert(!isCloaked(g));assert(g.stun>4.9);
+ tick(game,.025,{}, {yaw:0,ward:true});assert.equal(wardCount(p),0);assert(!isCloaked(g));assert(g.stun>3.4&&g.stun<=3.5);
  const game2=fixture("blackout"),g2=game2.ghost;
  activate(game2,g2);tick(game2,.025,{attack:true});assert(!isCloaked(g2));assert.equal(g2.attack.phase,"windup");assert.equal(g2.catches,0);
 });

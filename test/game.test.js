@@ -245,7 +245,7 @@ test("a ready guard can protect a nearby teammate even when someone else is clos
   step(g,{2:{...idle,light:true,skill:true}},0.02);
   assert(g.players[2].guardDash);
   for(let i=0;i<26&&!g.ghost.stun;i++)step(g,{2:{...idle,light:true}},.02);
-  assert(g.ghost.stun>2.9);
+  assert(g.ghost.stun>1.9&&g.ghost.stun<=2);
   assert(!g.ghost.frozen);
   assert.equal(g.ghost.windup,0);
   assert(g.players[2].recharge>27);
@@ -368,7 +368,7 @@ test("a ward spends on miss, but only a visible, aimed hit interrupts capture fo
     act(g, { ward: true });
     assert.equal(wardCount(p), 0);
     assert.equal(g.ghost.windup, 0);
-    assert(g.ghost.stun > 4.9);
+    assert(g.ghost.stun > 3.4&&g.ghost.stun<=3.5);
     for (let i = 0; i < 100; i++) act(g, {});
     assert.equal(p.hits, 0);
     const room = wardDesk(g);
