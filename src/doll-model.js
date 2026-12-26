@@ -5,6 +5,19 @@ import { form, panel } from "./warden-model.js";
 // cracked ceramic mask, articulated doll sockets and a stained old uniform.
 // Geometry is built once and batched per moving joint, as for the Warden.
 const PI=Math.PI, sides=[-1,1];
+// Grip spans the rear third of the barrel, not the plunger. The barrel
+// crosses the fingers diagonally; fingers and opposed thumb wrap its
+// circumference. The same rigid transform is used by the combat solver.
+export const DOLL_GRIP_ANGLE=-PI/3;
+const gripAxis=new T.Vector3(-Math.sin(DOLL_GRIP_ANGLE),Math.cos(DOLL_GRIP_ANGLE),0);
+const gripAcross=new T.Vector3(gripAxis.y,-gripAxis.x,0);
+const gripCenter=new T.Vector3(0,-.059,.063);
+const gripAxial=.125;
+function gripPoint(along,angle,radius=.046){
+  return gripCenter.clone().addScaledVector(gripAxis,along).addScaledVector(gripAcross,Math.cos(angle)*radius)
+    .add(new T.Vector3(0,0,Math.sin(angle)*radius)).toArray();
+}
+
 const porcelain=0xb9b6a9, chip=0x878278, crackColor=0x4b4540;
 const dress=0x989b90, apron=0xb0b2a4, hem=0x797565, lining=0x585950;
 const red=0x743635, seam=0x736e61, jointDark=0x48433d;
@@ -158,9 +171,10 @@ function dollArm(parent,mats,joint,painter,side,anchor){
   h.ball(0,0,0,.028,.029,.027,jointDark);
   form(h,[[-.081,.032,.021,.004],[-.061,.038,.024,.003],[-.026,.028,.024],[-.013,.022,.020]],porcelain,{segments:14,seed:28});
   if(side<0){
-    // Wide medical prop is cradled along the palm, not floating above an
-    // open hand. Thumb curls around the outer barrel side.
-    h.tube([[-.023,-.029,.008],[-.045,-.052,.033],[-.049,-.071,.054],[-.040,-.086,.074]],.011,.006,porcelain,"plain",10);
+    // Opposed thumb winds around the upper side of the barrel; it
+    // contacts the cylinder independently of the four curled fingers.
+    h.tube([[-.023,-.029,.008],[-.046,-.033,.029],gripPoint(-.034,3.75,.047),
+      gripPoint(-.040,3.0,.046),gripPoint(-.045,2.15,.044),gripPoint(-.047,1.65,.044)],.011,.006,porcelain,"plain",12);
   }else h.tube([[side*.023,-.029,.008],[side*.042,-.057,.018],[side*.032,-.081,.031]],.012,.006,porcelain);
   h.finish();
   const fingers=joint(wrist,"fingers."+sideName,0,-.075,.003),f=painter(fingers,mats);
@@ -168,14 +182,14 @@ function dollArm(parent,mats,joint,painter,side,anchor){
     const x=(i-1.5)*.019,len=[.070,.086,.090,.069][i];
     f.ball(x,0,0,.010,.010,.009,jointDark);
     if(side<0){
-      // Four porcelain fingers hook under the real cylinder and its front
-      // flange. Their longitudinal centreline follows its outside radius
-      // rather than intersecting a solid barrel when the wrist moves.
-      const outer=x*(i===0||i===3?1.18:1.12);
-      const tangency=.059-Math.sqrt(Math.max(.0001,.045**2-outer**2));
-      const middle=[outer,-.036,tangency],tip=[outer*1.04,-len*.84,tangency+.010];
-      f.tube([[x,-.003,0],[x*1.06,-.017,tangency*.58],middle,tip,[outer*1.06,-len*.78,tangency+.019]],.0085,.0045,porcelain,"plain",9);
-      f.part(new T.TorusGeometry(.0065,.0017,4,10),middle[0],middle[1],middle[2],jointDark,"plain",PI/2);
+      // Finger roots stay at the anatomical knuckles. Each finger
+      // curves around the barrel, at a separate axial position.
+      const along=x*1.10;
+      const local=(angle,radius)=>{const p=gripPoint(along,angle,radius);p[1]+=.075;p[2]-=.003;return p;};
+      const middle=local(-.55,.046);
+      f.tube([[x,-.003,0],local(-1.22,.050),middle,local(.18,.045),
+        local(.87,.044),local(1.40,.043)],.0085,.005,porcelain,"plain",12);
+      f.part(new T.TorusGeometry(.0065,.0017,4,10),...middle,jointDark,"plain",PI/2);
     }else{
       const bend=.020;
       f.tube([[x,-.003,0],[x*1.14,-len*.40,.007],[x*1.13,-len*.72,bend*.60],[x*1.03,-len,bend]],.009,.0047,porcelain,"plain",7);
@@ -261,7 +275,9 @@ export function buildDoll(root,mats,{joint,painter}){
   const legs=sides.map(s=>dollLeg(pelvis,mats,joint,painter,s,s*.092));
   // A nonfunctional stylized oversized horror-game medical prop, attached
   // to the same hand for all animations. No separate projectile mechanic.
-  const syringe=joint(arms[0].wrist,"syringe",0,-.075,.062),sy=painter(syringe,mats);
+  const mount=gripCenter.clone().addScaledVector(gripAxis,-gripAxial);
+  const syringe=joint(arms[0].wrist,"syringe",...mount.toArray()),sy=painter(syringe,mats);
+  syringe.rotation.z=DOLL_GRIP_ANGLE;
   sy.cone(0,.060,0,.037,.037,.255,0x617976,.95);
   sy.cone(0,.028,.004,.029,.029,.135,0x647b60,.89);
   for(const y of [-.067,.187])sy.cone(0,y,0,.044,.044,.020,0x8d8e83);

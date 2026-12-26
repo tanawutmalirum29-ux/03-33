@@ -260,9 +260,9 @@ export function poseGhost(group,state={},dt=0,t=0){
       // Needle arm stays braced; the empty arm counter-swings from its shoulder,
       // with a slight hinge rebound on footfall. Keep attack offsets unchanged.
       const swing=Math.sin(phase-.35);
-      a.shoulder.rotation.set((needle?-.36:.14)+(needle?.075:.33)*swing*walk-(needle?.09:.14)*run,.05*side,side*(.21+.055*jerk));
-      a.elbow.rotation.set(needle?-.60-.06*swing*walk:-.27-.20*swing*walk-.18*run,0,0);
-      a.wrist.rotation.set(needle?.15-.035*swing*walk:jerk*.16,side*.06,side*.09);
+      a.shoulder.rotation.set((needle?-.20:.14)+(needle?.075:.33)*swing*walk-(needle?.09:.14)*run,.05*side,side*(.21+.055*jerk));
+      a.elbow.rotation.set(needle?-.46-.06*swing*walk:-.27-.20*swing*walk-.18*run,0,0);
+      a.wrist.rotation.set(needle?.15-.035*swing*walk:jerk*.16,side*.06,needle?.42:side*.09);
       a.fingers.rotation.x=needle?-.03:clamp(.10+.10*jerk,0,.68);
     }else{
       const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;
