@@ -1,3 +1,4 @@
+import { PERKS } from "./ghost-perks.js";
 import { displayName } from "./player-name.js";
 import { jobs, ghosts } from "./abilities.js";
 import { canStart, canAddBot, hasBots, isBotSeat, realSlots, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
@@ -28,6 +29,9 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector(".seatSpeaking").hidden=true;
     for(const [c,v] of [["present",present],["spooky",ghost],["botSeat",ai],["self",me===slot],["selectable",select]])seat.classList.toggle(c,v);
     const selectButton=seat.querySelector(".seatSelect"),actionButton=seat.querySelector(".seatAction");
+    const perkButton=seat.querySelector(".seatPerk");
+    perkButton.hidden=!(ghost&&hunting&&!locked);
+    if(!perkButton.hidden){const id=room.ghostPerk||"lightborn";perkButton.querySelector("use").setAttribute("href","#i-perk-"+id);perkButton.title=PERKS[id]?.name||"เลือกเปิร์ก";perkButton.setAttribute("aria-label","เลือกเปิร์ก · "+perkButton.title);}
     selectButton.disabled=!select;
     selectButton.setAttribute("aria-label",ghost?"เลือกผี":present?"เลือกตัวละคร":"กลับเป็นคน");
     actionButton.hidden=!action;actionButton.disabled=!action;actionButton.dataset.action=action;
@@ -47,7 +51,7 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector(".name span").textContent=slot===null?"บอท":displayName(room.names?.[slot],slot);
     seat.querySelector(".role").textContent=ghost?(random?"สุ่มชนิดผี":ghosts[room.ghostType].name):jobs[room.careers[slot]].name;
   }
-  $("roleSkill").textContent=hunting?"แตะกรอบผีเพื่อเปลี่ยนชนิดหรือกลับเป็นคน":"แตะกรอบของคุณเพื่อเลือกตัวละคร · แตะกรอบผีเพื่อสลับบท";
+  $("roleSkill").textContent=hunting?"แตะกรอบผีเพื่อเปลี่ยนชนิด · สัญลักษณ์ทองเลือกเปิร์ก":"แตะกรอบของคุณเพื่อเลือกตัวละคร · แตะกรอบผีเพื่อสลับบท";
   const difficultyEnabled=hasBots(room);
   $("bot").hidden=!difficultyEnabled;
   $("botTitle").textContent=host?"ความยากบอท":"ความยากบอท · โฮสต์เลือก";

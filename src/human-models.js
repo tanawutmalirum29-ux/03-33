@@ -518,7 +518,7 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
   const lookPitch=clamp(Number(state.pitch)||0,-.48,.45);
   neck.rotation.x=-lookPitch*.4-bend*.32;
   neck.rotation.y=r.look*.5;
-  head.rotation.x=-lookPitch*.50-bend*.36+Math.sin(t*8)*fear*.025;
+  head.rotation.x=-lookPitch*.50-bend*.36;
   head.rotation.y=r.look+Math.sin(t*1.1)*.032*(1-walking);
   head.rotation.z=job==="blind"?.035+fear*.045:0;
   hair.rotation.x=.10*walking*Math.sin(r.phase-.8)+.16*run;

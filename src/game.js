@@ -1,3 +1,4 @@
+import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue } from "./rescue.js";
 import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
@@ -15,7 +16,7 @@ import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower } fr
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
-import { isCloaked, dashProtected, dashing, tickDash, cancelDash, redactCloakedGhost } from "./ghost-powers.js";
+import { isCloaked, dashProtected, dashing, tickDash, cancelDash, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
@@ -34,7 +35,7 @@ function spawn(slot) {
   return { x: [0, -0.82, 0.82, -0.42, 0.42][slot], z: slot >= 3 ? 2.25 : 1.42 };
 }
 
-export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false } = {}) {
+export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false } = {}) {
   const players = {};
   const bots = new Set(Array.isArray(botSlots) ? botSlots.map(Number) : []);
   for (const slot of slots) {
@@ -57,6 +58,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       routeTo: null, destination: null, victim: null, windup: 0, attack:null, attackSeq:0, patrol: 0, trail: null, search: null, noises:[], noiseSeq:0, roam:null, roamClock:0, roamSeed:(Math.random()*4294967296)>>>0,
     },
   };
+  if(ghostPerk)game.ghost.perk=resolvePerk(ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);
@@ -107,7 +109,7 @@ export function removePlayer(game, slot) {
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function stateFor(game, slot) {
-  if (game.ghost.slot !== slot) return { ...game, ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):game.ghost, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...game, ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
     players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...player,downed:{remaining:player.downed.remaining}}:player) : {obscured:true};
@@ -139,7 +141,7 @@ function move(game, player, input, dt, sprint = RULES.sprint) {
 // One authoritative beam test for both immobilization and battery expense.
 export function beamHits(game, p) {
   const g=game.ghost;
-  if (!g.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || !p.light || !usableLight(p) || p.eliminated ||
+  if (!g.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || goldProtected(g) || !p.light || !usableLight(p) || p.eliminated ||
       p.downed || p.hidden || watching(p) || !together(p,g)) return false;
   const d=distance(p,g);
   if(d>RULES.flashlightReach||!sight(p,g,game))return false;
@@ -149,7 +151,7 @@ export function beamHits(game, p) {
 }
 
 export function canWard(p, g, game) {
-  if(!p||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||dashProtected(g)||!sight(p,g,game))return false;
+  if(!p||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||dashProtected(g)||goldProtected(g)||!sight(p,g,game))return false;
   const d=distance(p,g);
   if(d>RULES.wardReach||!Number.isFinite(p.yaw))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
@@ -178,12 +180,15 @@ function haunt(game, inputs, dt) {
   const controlled = g.slot !== null;
   const input = controlled && inputs[g.slot];
   tickPower(g, dt);
+  tickPerks(g,dt);
   ageNoise(g,dt);
   const skill = input?.skill;
   const attack = input?.attack === true;
+  const perk = input?.perk === true;
+  const previousFrozen=g.frozen;
   // Consume taps even while immobilised. A queued skill or interaction
   // must not trigger a frame later when a survivor looks away.
-  if (input) input.use = input.ward = input.skill = input.drop = input.attack = false;
+  if (input) input.use = input.ward = input.skill = input.drop = input.attack = input.perk = false;
   g.delay = Math.max(0, g.delay - dt);
   if(!g.delay&&g.rescueRecovery)delete g.rescueRecovery;
   const previousStun=g.stun;
@@ -193,6 +198,7 @@ function haunt(game, inputs, dt) {
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
+  if(perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p))))activatePerk(g);
   const lit=!g.stun&&!g.delay&&Object.values(game.players).some(p=>beamHits(game,p));
   g.beamRest=Math.max(0,(g.beamRest||0)-dt);
   if(g.stun||g.delay){g.beamHold=0;g.beamRest=0;}
@@ -205,6 +211,7 @@ function haunt(game, inputs, dt) {
     g.beamHold=0;
   }
   g.frozen=lit&&!g.beamRest;
+  if((previousStun>0&&!g.stun)||(previousFrozen&&!g.frozen&&!g.stun))triggerRevenge(g);
   g.beamResisting=lit&&g.beamRest ? Math.min(.8,.58+.045*Object.values(game.players).filter(p=>!p.eliminated).length) : 0;
   // Blackout has a single cooldown-limited escape; wards and guard stun remain absolute.
   if(canBreakLight(g)&&(skill||(!controlled&&g.beamHold>=.5)))activate(game,g);
@@ -355,12 +362,12 @@ export function step(game, inputs, dt) {
     if (p.eliminated || p.downed || p.hidden || watching(p)) continue;
     const litSeconds = elapsed;
     const hits=beamHits(game,p);
-    drainLight(p, litSeconds*(hits?RULES.flashlightGhostDrain:1));
+    drainLight(p, litSeconds*(hits?RULES.flashlightGhostDrain*(game.ghost.perk==="drain"&&game.ghost.frozen?1.3:1):1));
   }
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);
   game.ghost.cloakStepAge=Math.max(0,(game.ghost.cloakStepAge||0)-dt);
-  if(isCloaked(game.ghost)){
+  if(game.ghost.active&&!game.ghost.delay&&!game.ghost.stun&&!game.ghost.frozen){
     const g=game.ghost;g.cloakTravel=(g.cloakTravel||0)+Math.hypot(g.x-gx,g.z-gz);
     if(g.cloakTravel>=.8){g.cloakTravel%=.8;g.cloakStep=(g.cloakStep||0)+1;g.cloakStepAge=.35;}
   }else game.ghost.cloakTravel=0;

@@ -7,6 +7,7 @@ import { archiveRequired, archiveWatching } from "./archive.js";
 import { canRescue, repeatedRescue, RESCUE_RULES, standing } from "./rescue.js";
 import { ROOM_DOOR, DOOR_RULES, doorBlocks, doorApproach, roomDoorAction } from "./room-door.js";
 import { pendingClue, nextValve } from "./investigation.js";
+import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { clear, desk, distance, exit, north, panel, radio, sight, south, waypoint } from "./floor.js";
 import { carrying, full, lightCharge, usableLight, wardCount } from "./inventory.js";
@@ -232,7 +233,7 @@ function visibleThreat(game,p,profile) {
   if(!g.active||g.delay||g.stun||isCloaked(g)||distance(g,p)>(p.job==="blind"?Math.max(ECHO.ghostRange,profile.vision):profile.vision)||!sight(g,p,game))return false;
   // In the open, close footsteps are audible. Farther away, only react
   // to the part of the corridor currently in the survivor's view cone.
-  return distance(p,g)<3.8||Math.cos(yawTo(p,g)-p.yaw)>.38;
+  return distance(p,g)<3.8*footstepMultiplier(g)||Math.cos(yawTo(p,g)-p.yaw)>.38;
 }
 function segmentClearance(a,b,threat) {
   const dx=b.x-a.x,dz=b.z-a.z;
@@ -358,8 +359,8 @@ export function survivorInput(game,slot,p,dt,rules) {
       const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
       input.skill=guardReady||medicReady;
       const danger=d<(g.motion>.18?profile.caution+.8:swinging(g)?attackRules(g).reach+.3:1.4);
-      if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!p.shield&&!input.skill&&danger)input.ward=true;
-      if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest||dashProtected(g))){
+      if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&!p.shield&&!input.skill&&danger)input.ward=true;
+      if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest||dashProtected(g)||goldProtected(g))){
         const threat={x:g.x,z:g.z,floor:g.floor,moving:g.motion>.18};
         const at=fleeOrDodge(game,p,threat,null,profile.caution+.55);
         input.run=!!at;
@@ -440,7 +441,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     if(guardReady||medicReady||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
     // A charged aimed torch buys time, but drains quickly; still use cover.
     // Use the renewable guard stun / medic shield before spending a ward.
-    if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&visibleThreat(game,p,profile)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
+    if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&visibleThreat(game,p,profile)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
     const protectedNow=p.shield||guardReady||medicReady||input.ward;
     if(!protectedNow&&!brain.detour&&(d<danger||approach&&d<4.7)){
       if(!threat.moving&&!threat.swing&&approach&&at)brain.detour=stationaryDetour(game,p,threat,at);

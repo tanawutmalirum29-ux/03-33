@@ -1,3 +1,5 @@
+import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
+import { fuseCount } from "./story.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
 import { cancelAttack, swinging } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
@@ -24,7 +26,7 @@ export const ghosts = {
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
 export function boost(actor) {
   const slow=actor.beamResisting||1;
-  return slow*(actor.job==="runner"&&actor.power>0?1.2:1);
+  return slow*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1);
 }
 export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
@@ -33,7 +35,7 @@ export function tickPower(actor, dt) {
 export const GUARD_STUN_RANGE = 6;
 export function guardCanStun(game, actor) {
   const g = game?.ghost;
-  if (!g?.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || game.result || !actor || actor.job !== "guard" || actor.eliminated ||
+  if (!g?.active || g.delay || g.stunRest || isCloaked(g) || dashProtected(g) || goldProtected(g) || game.result || !actor || actor.job !== "guard" || actor.eliminated ||
       actor.hidden || actor.camera != null || actor.recharge > 0 ||
       ![2,3].includes(actor.floor) || actor.floor !== g.floor) return false;
   const range=distance(actor,g);
@@ -45,9 +47,9 @@ export function guardCanStun(game, actor) {
 }
 export function stunGhost(game, seconds) {
   const g = game.ghost;
-  if(g.stunRest>0||dashProtected(g))return false;
+  if(g.stunRest>0||dashProtected(g)||goldProtected(g))return false;
   // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
-  g.stun = Math.max(g.stun || 0, seconds*(g.type==="doll"?.4:1));
+  g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,fuseCount(game)));
   cancelDash(g);
   cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest:0, beamResisting:false});
@@ -62,7 +64,7 @@ export function activate(game, actor) {
   const skill = skillOf(actor);
   if(skill.passive)return;
   if(actor===g&&g.type==="warden"&&!startDash(g))return;
-  actor.recharge = skill.cooldown;
+  actor.recharge = skillCooldown(actor,skill.cooldown);
   actor.power = skill.duration;
   if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;g.frozen=false; g.beamHold=0; g.beamRest=0; g.beamResisting=false; }
   if (actor.job === "blind") tap(game, actor);

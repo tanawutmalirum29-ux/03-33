@@ -63,6 +63,17 @@ export function askToLeave(button, text, onLeave, heading="ออกจากเ
   $("stay").focus({preventScroll:true});
 }
 
+export function choosePerkPopup(button,items,current,onPick){
+ const list=$("choiceList");present(button,"เลือกเปิร์กผี (ส่วนตัว)",false);button.setAttribute("aria-expanded","true");list.replaceChildren();
+ const grid=document.createElement("div");grid.className="perkGrid";
+ const detail=document.createElement("div");detail.className="perkDetail";detail.setAttribute("aria-live","polite");
+ const confirm=document.createElement("button");confirm.type="button";confirm.className="perkConfirm";confirm.textContent="ยืนยัน";
+ let selected=current;
+ function update(id){const item=items.find(x=>x.key===id);selected=id;for(const b of grid.children)b.setAttribute("aria-selected",String(b.value===id));detail.textContent=item.name+" · "+item.detail+(item.disabled?" (ใช้กับตัวละครหรือจำนวนคนปัจจุบันไม่ได้)":"");confirm.disabled=!!item.disabled;}
+ for(const item of items){const b=document.createElement("button");b.type="button";b.value=item.key;b.setAttribute("role","option");b.setAttribute("aria-label",item.name);b.title=item.name;b.dataset.unavailable=String(!!item.disabled);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-perk-'+item.key+'"/></svg>';b.onclick=()=>update(item.key);grid.append(b);}
+ confirm.onclick=()=>{hidePopup();onPick(selected);};list.append(grid,detail,confirm);update(items.some(x=>x.key===current)?current:items[0].key);grid.querySelector('[aria-selected="true"]')?.focus();
+}
+
 export function chooseFrom(button,heading,items,current,onPick){
   const list=$("choiceList");
   present(button,heading,false);button.setAttribute("aria-expanded","true");list.replaceChildren();
@@ -136,7 +147,8 @@ export function setupPanels(dismiss) {
       e.stopPropagation();
       if (!$("choiceList").hidden && ["ArrowUp","ArrowDown","Home","End"].includes(e.code)) {
         e.preventDefault();
-        const options = Array.from($("choiceList").children);
+        const options = Array.from($("choiceList").querySelectorAll('[role="option"]:not(:disabled)'));
+        if(!options.length)return;
         const i = options.indexOf(document.activeElement);
         const next = e.code === "Home" ? 0 : e.code === "End" ? options.length-1 : i+(e.code === "ArrowUp" ? -1 : 1);
         options[(next+options.length)%options.length].focus();

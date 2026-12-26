@@ -1,3 +1,4 @@
+import { hearingMultiplier } from "./ghost-perks.js";
 import { isCloaked } from "./ghost-powers.js";
 import { emitNoise } from "./hearing.js";
 import { height } from "./stairs.js";
@@ -5,9 +6,10 @@ import { distance, sight, together, walkingDistance } from "./floor.js";
 
 export const ECHO = { ghostRange:12, nearRange:1.25, duration: 9, shared: 4, speed: 24, hearing: 20, range: 5.5 };
 export function hearingChance(g, p) {
-  if (p.eliminated || !together(g, p) || distance(g, p) >= ECHO.hearing) return 0;
+  const range=ECHO.hearing*hearingMultiplier(g);
+  if (p.eliminated || !together(g, p) || distance(g, p) >= range) return 0;
   const path = walkingDistance(g, p);
-  return Math.max(0, 1 - path / ECHO.hearing) * (sight(g, p) ? 1 : 0.55);
+  return Math.max(0, 1 - path / range) * (sight(g, p) ? 1 : 0.55);
 }
 
 // The host rolls once at the impact. A heard tap marks the point of impact,

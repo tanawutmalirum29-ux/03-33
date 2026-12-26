@@ -11,6 +11,7 @@ import { huntTrace } from "./hunt-trace.js";
 const investigation=true;
 const activeHost=process.argv.includes("--active-host");
 const archiveMode=process.argv.includes("--archive");
+const ghostPerk=process.argv.find(v=>v.startsWith("--perk="))?.slice(7)||null;
 const ghostType=process.argv.find(v=>v.startsWith("--ghost="))?.slice(8)||"warden";
 function simulate(bots,difficulty,seed){
   const original=Math.random;let value=seed;
@@ -21,7 +22,7 @@ function simulate(bots,difficulty,seed){
     syncMembers(room,[]);
     // An active host uses the ordinary survivor bot inputs. The default
     // intentionally keeps the host motionless as a reproducible stress case.
-    const game=newGame(room.slots,{...room,rescuePilot:process.argv.includes("--rescue"),archiveMode,botSlots:activeHost?[0,...room.botSlots]:room.botSlots,investigation,botMode:"free",ghostType});
+    const game=newGame(room.slots,{...room,rescuePilot:process.argv.includes("--rescue"),archiveMode,botSlots:activeHost?[0,...room.botSlots]:room.botSlots,investigation,botMode:"free",ghostType,ghostPerk});
     const input={0:{yaw:0,pitch:0,light:false,forward:0,right:0,run:false}};
     const trace=process.argv.includes("--trace")?rescueTrace(game):null;
     const hunt=process.argv.includes("--hunt-trace")?huntTrace(game):null;
@@ -32,7 +33,7 @@ function simulate(bots,difficulty,seed){
       if(firstFuse===null&&game.ghost.active)firstFuse=ticks*dt;
     }
     if(!game.result)throw Error("missing result");
-    return {seed,catches:game.ghost.catches,won:game.result==="won",good:game.result==="won"&&game.notes.every(Boolean),
+    return {seed,perk:game.ghost.perk||null,catches:game.ghost.catches,won:game.result==="won",good:game.result==="won"&&game.notes.every(Boolean),
       seconds:ticks*dt,firstFuse,stage:game.stage,reason:game.lossReason,clues:game.investigation?.records.length||0,...(archiveMode?{archiveSeen:game.archiveSeen}:{}),...(process.argv.includes("--postscript")?{postscript:postscriptAvailable(game)}:{}),...(game.rescueStats?{rescue:game.rescueStats}:{}),...(trace?{trace:trace.finish()}:{}),...(hunt?{hunt:hunt.finish()}:{})};
   }finally{Math.random=original;}
 }

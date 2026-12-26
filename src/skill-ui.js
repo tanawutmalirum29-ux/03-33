@@ -1,3 +1,4 @@
+import { skillCooldown } from "./ghost-perks.js";
 import { skillOf } from "./abilities.js";
 
 // The icon, overlay and timer share one fixed circle. The timer does not
@@ -9,7 +10,7 @@ export function skillPresentation(actor, blocked=false) {
   const recharge=Math.max(0,Number(actor.recharge)||0);
   const state=ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=Math.ceil(power||recharge);
-  const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/ability.cooldown)):0;
+  const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/skillCooldown(actor,ability.cooldown))):0;
   const label=ability.skill+(ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
   return {id,state,seconds,range:fraction,disabled:!!(recharge||blocked||ability.passive),label,title:ability.skill+" — "+ability.detail};
 }
