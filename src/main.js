@@ -7,7 +7,7 @@ import { HUMAN_PERKS, eligibleHumanPerks, revealedRoundPerks, fearShadeMultiplie
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
 import { rescueFeedback } from "./rescue-feedback.js";
-import { lightEpoch, RESCUE_RULES } from "./rescue.js";
+import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
@@ -1569,7 +1569,7 @@ function refreshHUD() {
   if(p.downed){
     view.light=false;
     $("objective").textContent="ล้มอยู่ · "+Math.ceil(p.downed.remaining)+" วิ";
-    $("goal").textContent="รอเพื่อนช่วย";
+    $("goal").textContent="รอเพื่อนช่วย · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
     $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"คลานหาเพื่อน · ช่วย "+RESCUE_RULES.help+" วิ";
     $("threat").textContent=recoveryVisible?"ยังไม่เสียหัวใจ · "+status:"ยังไม่เสียหัวใจ";
     $("injury").style.opacity=.25;
@@ -1578,7 +1578,7 @@ function refreshHUD() {
   }
   const short=compactMission(game,p,task);
   $("objective").textContent = short.title;
-  $("goal").textContent = short.hint;
+  $("goal").textContent = short.hint+(game.rescuePilot&&downCount(p)>=RESCUE_RULES.maxDowns?" · ล้มอีกครั้งหมดชีวิต":"");
   const wanted=({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
   $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";

@@ -51,7 +51,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
       players[slot] = {
         ...spawn(slot), floor: 3, name:displayName(names[slot],slot), bot: bots.has(Number(slot)),
         job: Object.hasOwn(jobs, careers[slot]) ? careers[slot] : "runner", power: 0, recharge: 0,
-        yaw: 0, pitch: 0, light: false, hits: 0, lives: RULES.lives, eliminated: false, shield: 0, items: [],
+        yaw: 0, pitch: 0, light: false, hits: 0, downCount:0, lives: RULES.lives, eliminated: false, shield: 0, items: [],
         motion: 0, noiseWait:0, animation: null, camera: null, hidden: 0, hideTime: 0, quiet: 0, ejections: 0,
       };
   }
@@ -366,8 +366,8 @@ function haunt(game, inputs, dt) {
     g.catches++;
     recordFearWitness(game,target);
     if(!finalHeart)injure(game,target);
-    else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt){
-      beginDown(game,target,at);animate(target,"caught");
+    else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt&&beginDown(game,target,at)){
+      animate(target,"caught");
     }else{
       // If the last standing person is caught, all already downed people
       // lose one life together. Their capture penalties were paid earlier.

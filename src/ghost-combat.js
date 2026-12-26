@@ -3,10 +3,12 @@ import { listening } from "./listen-perk.js";
 import { isCloaked, dashing } from "./ghost-powers.js";
 import { distance, sight, together } from "./floor.js";
 
+// v0.11.53: 20% longer physical reach and 10% wider total swing arc.
+// Literal metre/degree values avoid rounding artifacts in the HUD.
 export const GHOST_ATTACKS=Object.freeze({
- warden:Object.freeze({reach:1.9,angle:90,windup:.40,strike:.15,recovery:1.6}),
- doll:Object.freeze({reach:1.7,angle:75,windup:.30,strike:.15,recovery:1.5}),
- blackout:Object.freeze({reach:1.6,angle:100,windup:.25,strike:.15,recovery:1.4}),
+ warden:Object.freeze({reach:2.28,angle:99,windup:.40,strike:.15,recovery:1.6}),
+ doll:Object.freeze({reach:2.04,angle:82.5,windup:.30,strike:.15,recovery:1.5}),
+ blackout:Object.freeze({reach:1.92,angle:110,windup:.25,strike:.15,recovery:1.4}),
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
 export const ATTACK_WALK_FACTOR=1;

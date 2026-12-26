@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,RULES,stateFor} from "../src/game.js";
 import {beginAttack,attackYaw} from "../src/ghost-combat.js";
-import {finishDown,rescueDuration} from "../src/rescue.js";
+import {beginDown,finishDown,rescueDuration,RESCUE_RULES,downCount} from "../src/rescue.js";
 import {boost} from "../src/abilities.js";
 import {visualHuman} from "../src/actor-motion.js";
 import {impactFrame,IMPACT_SECONDS} from "../src/impact.js";
@@ -18,7 +18,7 @@ const near=(game,slot=0)=>{
 test("confirmed first heart damage preserves position, torch, inventory and motion control; boost disappears at two seconds",()=>{
  const game=newGame([0,1,2],{ghostSlot:2,rescuePilot:true}),p=game.players[0];
  p.light=true;const battery=activeLight(p).battery,ids=p.items.map(i=>i.id);
- near(game);assert.equal(p.lives,1);assert.equal(p.hits,1);assert.equal(p.z,-7);assert(!p.downed&&!p.eliminated);assert(!p.impactCue);
+ near(game);assert.equal(p.lives,1);assert.equal(p.hits,1);assert.equal(p.z,-7);assert(!p.downed&&!p.eliminated);assert(!p.impactCue);assert.equal(downCount(p),0);
  assert.equal(p.animation.kind,"injured");assert(!visualHuman(p).downed);
  assert.equal(p.injuryTime,RULES.injuryTime);assert.equal(boost(p),RULES.injuryBoost);
  assert.equal(p.light,true);assert.deepEqual(p.items.map(i=>i.id),ids);assert(activeLight(p).battery<battery);
@@ -42,14 +42,21 @@ test("final-heart contact sends a private confirmed scare to just the victim and
   assert.equal(impactFrame(receiver,null,.1),null);
  }
 });
-test("repeat rescue time shrinks only after successful help; endurance and doom compose with a fair 4-second floor",()=>{
- for(const [hp,gp,expected] of [[null,null,[12,9,6,4,4]],["endurance",null,[16,13,10,7,4]],[null,"doom",[9,6.75,4.5,4,4]],["endurance","doom",[12,9.75,7.5,5.25,4]]]){
+test("three rescue episodes shrink time and compose perks; fourth valid final-heart hit is immediate death",()=>{
+ for(const [hp,gp,expected] of [[null,null,[12,9,6]],["endurance",null,[16,13,10]],[null,"doom",[9,6.75,4.5]],["endurance","doom",[12,9.75,7.5]]]){
   const game=newGame([0,1,2],{ghostSlot:2,rescuePilot:true,ghostPerk:gp,humanPerks:{0:hp}}),p=game.players[0];
   Object.assign(p,{hits:1,lives:1});
   for(const duration of expected){
    near(game);assert(p.downed);assert.equal(p.downed.remaining,duration-.025);assert.equal(rescueDuration(game,p),duration);assert.equal(p.lives,1);
+   assert.equal(downCount(p),game.rescueStats.downs);
    finishDown(game,p);assert(!p.downed);assert.equal(p.lives,1);assert.equal(p.hits,1);
   }
-  assert.equal(p.rescuesReceived,expected.length);assert.equal(game.rescueStats.saved,expected.length);
+  assert.equal(p.rescuesReceived,RESCUE_RULES.maxDowns);assert.equal(game.rescueStats.saved,RESCUE_RULES.maxDowns);
+  const before=game.seconds,items=p.items.map(q=>q.id);
+  near(game);assert(p.eliminated);assert.equal(p.lives,0);assert.equal(p.hits,2);assert(!p.downed);
+  assert.equal(downCount(p),RESCUE_RULES.maxDowns);assert.equal(game.rescueStats.downs,3);assert.equal(game.rescueStats.expired,0);
+  assert.equal(game.ghost.catches,4);assert.ok(Math.abs(game.seconds-(before-RULES.penalty-.025))<1e-8);
+  assert.ok(items.every(id=>game.drops.some(q=>q.item.id===id)));assert.deepEqual(p.items,[]);
+  assert.equal(finishDown(game,p),false);assert.equal(beginDown(game,p,{}),false);
  }
 });
