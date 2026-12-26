@@ -118,7 +118,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       varying vec3 pos, norm, color, eye;
@@ -136,10 +136,11 @@ export function surface(map, mode, uniforms) {
     fragmentShader: `
       uniform sampler2D image;
       uniform float mode, lamp, power, time, exposure, restored, blind, ghostSight, shadowPass, glowGain, storm;
-      uniform vec4 pulse, menuKey;
+      uniform vec4 pulse, menuKey, hauntDimA, hauntDimB;
       varying vec3 pos, norm, color, eye;
       varying float lower;
       varying vec2 vUv;
+      float localDim(vec4 lampDim){ return lampDim.z*(1.-step(.5,abs(lower-lampDim.w)))*(1.-smoothstep(.85,3.1,distance(pos.xz,lampDim.xy))); }
       float fall(vec3 p) { return 1. / (1. + dot(p,p)); }
       void main(){
         vec2 uv = vUv;
@@ -148,6 +149,7 @@ export function surface(map, mode, uniforms) {
         if(mode == 3.) uv = pos.xz/3.25;
         vec3 tex = texture2D(image,uv).rgb * color;
         float d = length(eye);
+        float haunted=hauntDimA.z+hauntDimB.z>.001?max(localDim(hauntDimA),localDim(hauntDimB)):0.;
         float wing = step(7.1,pos.x);
         float localX = pos.x - wing*14.2;
         float x = abs(localX);
@@ -188,6 +190,8 @@ export function surface(map, mode, uniforms) {
         float ao = smoothstep(0.,.43,pos.y)*(1.-smoothstep(3.03,3.35,pos.y));
         if (mode==2. || mode==3.) ao = min(1.,abs(x-1.82)*2.8+.13+crossing);
         lit *= .56+.44*ao;
+        // Only ambient fixture light dips. Torch still reveals the real scene.
+        lit *= 1.-.64*haunted;
         float cone = length(eye.xy/ max(-eye.z,.01));
         float torch = lamp*(.14*(1.-smoothstep(.38,.79,cone))+.83*(1.-smoothstep(.275,.43,cone)));
         lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(-pos+cameraPosition+vec3(0.,lower*3.8,0.)))))/(1.+.026*d*d);
@@ -205,9 +209,9 @@ export function surface(map, mode, uniforms) {
           float rough = (tex.r-.37)*.38;
           float smear = fall(vec3((bulb.x+rough)*3.1,0.,dz*.53));
           float shine = fall(vec3((localX-1.38+rough)*3.2,0.,(dz-2.18)*.64));
-          result = result*.70 + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44);
+          result = result*.70 + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
         }
-        if(mode == 4.) result = tex*glowGain;
+        if(mode == 4.) result = tex*glowGain*(1.-.88*haunted);
         if(mode == 5.) {
           vec2 p = vUv;
           // Distant roofs / trees obscure the low horizon, with rain running
