@@ -277,26 +277,15 @@ export function sculptHand(wrist,mats,skin,s,scale,job,helpers){
     const a=.0087*w,r=a*(inner===3?.85:1);
     // Curved distal phalanges already close slightly toward palm. Three
     // individual joint planes make finger lengths visible in close views.
-    const caneGrip=job==="blind"&&s<0;
-    const q=.77,pre=(x,y,z)=>[x,Math.cos(q)*y-Math.sin(q)*z,Math.sin(q)*y+Math.cos(q)*z];
-    // The cane user's index runs naturally along the handle to sense
-    // terrain while the remaining three fingers curl around the shaft.
-    // This is pre-shaped for the existing .77 radian grip pose.
-    const pts=caneGrip ? (inner===0?
-      [[x,0,0],pre(-.018*w,-.016*w,.015*w),pre(-.017*w,-.035*w,.023*w),pre(-.013*w,-.050*w,.024*w)]:
-      [[x,0,0],pre(x,-.017*w,.018*w),pre(x*.9-.004*w,-(.025+inner*.004)*w,.034*w),
-        pre(x*.48-.002*w,-(.020+inner*.006)*w,.042*w)]):
-      [[x,0,0],[x*1.035,-len*.39,.0018*w],[x*1.01,-len*.74,.0068*w],[x*.97,-len,.011*w]];
+    const pts=[[x,0,0],[x*1.035,-len*.39,.0018*w],[x*1.01,-len*.74,.0068*w],[x*.97,-len,.011*w]];
     f.tube(pts,r,r*.60,skin);
     f.part(new T.SphereGeometry(1,7,5).scale(r*.91,r*.95,r*.86),...pts[1],skin);
-    if(!caneGrip)f.part(new T.SphereGeometry(1,7,5).scale(.0044*w,.0090*w,.0019*w),x*.97,-len*.88,.0041*w,nail,0,0,-.13);
+    f.part(new T.SphereGeometry(1,7,5).scale(.0044*w,.0090*w,.0019*w),x*.97,-len*.88,.0041*w,nail,0,0,-.13);
   }
   f.finish();
   const thumb=pivot(wrist,"thumb",s*.027*w,-.025*w,.010*w),t=modelPart(thumb,mats);
-  const caneGrip=job==="blind"&&s<0;
-  t.tube(caneGrip?[[0,0,0],[-.009*w,-.015*w,.011*w],[.002*w,-.029*w,.023*w],[.013*w,-.036*w,.022*w]]:
-    [[0,0,0],[s*.013*w,-.016*w,.008*w],[s*.010*w,-.034*w,.017*w]],.012*w,.0072*w,skin);
-  t.part(new T.SphereGeometry(1,7,5).scale(.0054*w,.009*w,.0018*w),caneGrip?.005*w:s*.009*w,-.029*w,caneGrip?.019*w:.012*w,nail,0,s*.16,-s*.27);
+  t.tube([[0,0,0],[s*.013*w,-.016*w,.008*w],[s*.010*w,-.034*w,.017*w]],.012*w,.0072*w,skin);
+  t.part(new T.SphereGeometry(1,7,5).scale(.0054*w,.009*w,.0018*w),s*.009*w,-.029*w,.012*w,nail,0,s*.16,-s*.27);
   t.finish();
   return {fingers,thumb};
 }

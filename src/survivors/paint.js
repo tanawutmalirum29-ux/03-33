@@ -66,7 +66,24 @@ export function paintSurvivor(canvas,job){
     if(guard||blind){
       line("#51281d82",1.6,[[29,nose+2],[52,nose+19,58,mouth+18]]);
       fade(48,mouth+26,42,34,"#29232468");
-      for(let i=0;i<450;i++)oval("#1e16144d",rand()*94,mouth+rand()*44,.8,1);
+      for(let i=0;i<450;i++)oval(blind?"#341e191a":"#1e16144d",rand()*94,mouth+rand()*44,.8,1);
+    }
+    if(blind){
+      // Sun spots, lower lid creases, jowls and the shadow from the frame.
+      fade(69,22,68,29,"#290e0b88");
+      fade(63,67,12,39,"#5428149f");
+      fade(76,79,10,41,"#f8c39477");
+      fade(94,93,27,63,"#381b1585");
+      fade(84,43,36,18,"#ffca9572");
+      for(let j=0;j<3;j++){
+        line("#3c1a1570",1.15,[[50,24+j*4],[92,37+j*3,111,15+j*6]]);
+        line("#ffd8b153",1,[[50,25+j*4],[92,38+j*3,111,16+j*6]]);
+      }
+      line("#592c1e99",2,[[28,nose-1],[63,nose+17,64,mouth+5],[61,mouth+15,51,mouth+20]]);
+      line("#461c1670",1.4,[[80,78],[95,105,70,127]]);
+      line("#3718119f",1.8,[[6,-28],[11,-42,5,-52]]);
+      for(let i=0;i<170;i++)oval("#551b0e33",68+rand()*65,25+rand()*72,rand()*2,rand()*2.2);
+      fade(16,nose-3,16,9,"#ffd7a38b");
     }
     fade(59,-2,62,34,"#3d1716ca");
     fade(61,10,42,17,"#8d43396e");
@@ -74,7 +91,7 @@ export function paintSurvivor(canvas,job){
     c.translate(cx,0);c.rotate(-slant*.018);
     const height=medic?12:guard?8:10;
     const outline=[[-28,2],[-14,-height*1.56,13,-height*1.2,29,-1],[11,height, -11,height,-28,2]];
-    draw("#d7c0a4",outline);
+    draw(blind?"#513329":"#d7c0a4",outline);
     c.save();path(outline);c.clip();
     oval("#251515",-2,0,12.7,13.4);
     oval("#573525",-2,.3,10,11);
@@ -83,7 +100,7 @@ export function paintSurvivor(canvas,job){
       line("#ab73436b",.68,[[-2+Math.cos(a)*6,Math.sin(a)*6],[-2+Math.cos(a)*10,Math.sin(a)*10]]);
     }
     oval("#120f0f",-2,0,6.8,7.6);
-    oval("#fff8da",-2-4*s,-3,2.5,2.5);oval("#f3b687ad",3,3,1.3,1);
+    if(!blind)oval("#fff8da",-2-4*s,-3,2.5,2.5);oval("#f3b687ad",3,3,1.3,1);
     c.restore();
     line("#301819",3.1,outline.slice(0,2));
     line("#633a30",1.3,[[29,-1],[11,height,-11,height,-28,2]]);
@@ -104,7 +121,17 @@ export function paintSurvivor(canvas,job){
   draw(medic?"#c67262":"#ab6151",[[-44,-1],[-24,17,22,17,44,-1],[0,3,-44,-1]]);
   line("#49201e",2.8,[[-43,medic?-4:-1],[-18,1,-9,-2,0,0],[16,-2,30,2,43,medic?-4:-1]]);
   fade(-4,5,20,4,"#ffd2b9ba");c.restore();
-  if(blind)for(let j=0;j<4;j++)line("#572f2277",1.5,[[-70,-57-j*9],[2,-50-j*10,69,-60-j*9]]);
+  if(blind){
+    fade(0,-81,195,69,"#30140fc9");
+    for(let j=0;j<4;j++){
+      const y=-46-j*10;
+      const wrinkle=[[-94,y+4],[-46,y-10,-30,y+2,-4,y], [36,y-6,44,y-6,81,y-3]];
+      line("#51291990",1.7,wrinkle);
+      c.save();c.translate(0,1.6);line("#f7bf8b67",1.25,wrinkle);c.restore();
+    }
+    fade(0,mouth+18,43,10,"#3a1913b8");
+    line("#3f1d12a6",2.4,[[-46,mouth+3],[-29,mouth-3,29,mouth-3,46,mouth+3]]);
+  }
   for(let i=0;i<1400;i++)oval("#62312027",rand()*260-130,rand()*270-118,rand(),rand());
   c.restore();
 
@@ -112,13 +139,18 @@ export function paintSurvivor(canvas,job){
   area(438,207,425,223,hair);
   for(let i=0;i<760;i++){
     const x=rand()*440+430;
+    if(blind){
+      const y=190+rand()*162;
+      line(i%3?"#efe7e451":"#160e1366",.5+rand()*1.8,[[x,y],[x+12,y+34,x-13,y+70,x-6,y+118]]);
+      continue;
+    }
     line(i%3?"#fbd5a721":"#130b0d55",.45+rand()*2,[[x,204],[x-35,266,x+27,360,x+6,432]]);
   }
   c.restore();
-  const hat=runner?hair:medic?"#f1ece5":guard?"#1c2131":"#69513a";
+  const hat=runner?hair:medic?"#f1ece5":guard?"#1c2131":"#604c3b";
   area(438,0,425,202,hat);
-  fade(620,43,207,143,"#ffebc43f");
-  for(const s of sides){
+  fade(620,43,207,143,blind?"#ffebc427":"#ffebc43f");
+  if(!blind)for(const s of sides){
     line("#251b173f",2,[[650,3],[650+s*119,32,650+s*129,182]]);
     line("#fff4ce3a",1,[[651,3],[651+s*119,32,651+s*129,182]]);
   }
@@ -130,7 +162,25 @@ export function paintSurvivor(canvas,job){
     cross(650,78,31);
     for(const s of sides)for(let i=0;i<7;i++)oval("#c7bdb160",650+s*(83+i*10),91+i*8,4,10,-s*.55);
   }else{
-    line("#ccad79",5,[[587,92],[630,52],[649,72],[673,52],[707,92]]);
+    for(const x of [515,583,717,785]){
+      line("#20181299",4,[[x,15],[x,137]]);
+      for(const d of [-4,4]){
+        c.setLineDash([2,2]);line("#dfc89b8a",1.3,[[x+d,16],[x+d,137]]);c.setLineDash([]);
+      }
+    }
+    // Two-tone mountain embroidery and double rows of bill stitching.
+    c.save();c.translate(650,18);c.scale(.72,.76);c.translate(-650,-18);
+    const peaks=[[619,122],[642,86],[651,101],[659,90],[681,122]];
+    draw("#35271f",peaks);line("#382419",3,[...peaks,peaks[0]]);
+    draw("#d7aa70",peaks);
+    draw("#48423e",[[620,121],[641,97],[649,111],[659,101],[680,121]]);
+    line("#efca95",1.4,[[621,119],[642,87],[651,102],[659,91],[680,120]]);
+    line("#997a58",1,[[619,122],[681,122]]);
+    c.restore();
+    for(const y of [181,185,189]){
+      line("#2819129a",1.5,[[440,y],[860,y]]);
+      c.setLineDash([1,1]);line("#e1ba88ab",1,[[440,y+1],[860,y+1]]);c.setLineDash([]);
+    }
   }
   c.restore();
 
@@ -176,16 +226,27 @@ export function paintSurvivor(canvas,job){
       fill("#c4bcb1",-68,280,136,17);fill("#eee8de",-69,282,138,13);
     }else if(blind){
       if(!back){
-        draw("#51374a",[[-40,105],[40,105],[18,254],[23,420],[-24,420],[-21,254]]);
-        for(const s of sides){
-          draw("#765b45",[[s*28,142],[s*76,181],[s*47,175],[s*21,250]]);
-          line("#b19069",1.8,[[s*28,142],[s*76,181],[s*47,175],[s*21,250],[s*23,411]]);
-        }
-      }else line("#423125",2,[[0,127],[0,410]]);
-      const d=back?1:-1;
-      line("#371f17",16,[[d*67,147],[-d*75,402]]);
-      line("#70503a",12,[[d*67,147],[-d*75,402]]);
-      line("#b18960",.8,[[d*62,147],[-d*80,402]]);
+        // Reserve the left edge of this panel for the exposed knitwear.
+        fill("#483148",-139,120,90,300);
+        fade(-91,216,41,143,"#a275983f");
+        fade(-90,155,41,41,"#170e1ca0");
+        fill("#362336",-138,377,85,26);
+        for(let x=-133;x<-54;x+=2)fill("#af8aaa58",x,377,.7,25);
+        line("#10081178",1.4,[[-132,376],[-55,376]]);
+        for(const y of [324,352,366])fade(-75,y,25,7,"#0d081c6e");
+      }
+      const y=back?194:222,x=back?0:55;
+      line("#1f130fbe",2.2,[[x-110,y+8],[x,y-5,x+110,y+8]]);
+      line("#dab5887a",.95,[[x-110,y+6],[x,y-7,x+110,y+6]]);
+      if(back){
+        line("#39271d",1.5,[[0,152],[0,402]]);
+        fill("#2a1916",-53,327,106,22);fill(fabric,-53,327,106,18);
+        for(const y of [329,343])fill("#ddbc8861",-52,y,104,.85);
+      }else{
+        fade(34,181,45,39,"#241512ee");
+        fade(-6,268,11,149,"#190a0777");
+        fade(48,259,13,107,"#23130e87");
+      }
     }else{
       for(const s of sides){
         const stripes=[[s*73,166],[s*61,279],[s*55,386]];
@@ -220,7 +281,19 @@ export function paintSurvivor(canvas,job){
       line("#91877c",1,[[-97,497],[0,506,97,497]]);
     }else if(blind){
       line("#34251e",2,[[0,360],[0,610]]);
-      line("#87664c",2,[[-116,596],[116,596]]);
+      line("#b69a7777",1.1,[[-116,596],[116,596]]);
+      c.setLineDash([2,1]);line("#d4ae7a80",1,[[-116,600],[116,600]]);c.setLineDash([]);
+      for(const s of sides){
+        if(!back){
+          const pocket=[[s*54,375],[s*56,450],[s*60,457,s*89,457],[s*95,452,s*94,375]];
+          line("#241712",3,pocket);line("#997656",.8,pocket);
+          fade(s*74,393,29,14,"#110909cd");
+        }
+        for(let i=0;i<115;i++){
+          const x=s*(35+rand()*55),y=550+rand()*57;
+          line(i%4?"#dfbd882f":"#200e0cb3",.3+rand(),[[x,y],[x+rand()*2,y+rand()*3]]);
+        }
+      }
     }else{
       line("#15161b",1.5,[[0,p.hip-28],[0,p.hip+49]]);
       if(back)for(const s of sides)line("#62616a",.8,[[s*18,p.hip-7],[s*21,p.hip+21],[s*45,p.hip+28],[s*58,p.hip+18],[s*59,p.hip-7],[s*18,p.hip-7]]);
@@ -237,6 +310,21 @@ export function paintSurvivor(canvas,job){
     fill(sleeve,-1.3,120,2.6,cuff-120);
     fill("#1b141549",-1.3,cuff-7,2.6,7);
     fill(runner?"#ca7433":blind?"#312224":medic?"#c2d0cd":"#82929f",-1.3,cuff-10,2.6,1.7);
+    if(blind){
+      fill("#3e293b",-1.3,417,2.6,25);
+      for(let i=-1;i<1;i+=.064)fill("#b190ab68",i,417,.019,21);
+      for(const y of [380,397,412]){
+        fill("#27170fc2",-1.3,y,2.6,1.6);
+        fill("#dcb78089",-1.3,y-1,2.6,.75);
+      }
+      for(const y of [275,289,307,332]){
+        c.save();c.translate(0,y);c.transform(1,(rand()-.5)*22,0,1,0,0);
+        fade(0,0,1.2,7,"#210f0dac");fade(0,6,1.2,5,"#d8b5824f");c.restore();
+      }
+      c.save();c.scale(.028,1);
+      oval("#261a18",12,388,5,5);oval("#705d47",12,388,4,4);oval("#34251e",12,388,3,3);
+      c.restore();
+    }
     if(guard){
       c.save();c.scale(.028,1);
       draw("#202b41",[[-12,219],[12,219],[10,241],[0,248],[-10,241]]);
@@ -247,7 +335,7 @@ export function paintSurvivor(canvas,job){
     fade(-.39,p.wrist-34,.31,52,"#ffdbad52");
     c.restore();
     area(x,830,330,685,medic?skin:pants);
-    if(!medic)weave(x,1160,330,281,29);
+    if(!medic&&!blind)weave(x,1160,330,281,29);
     use(rear?atlas.calf:atlas.leg);
     if(medic){
       fade(-.27,574,.44,89,"#ffe6c25b");fade(.2,520,1.9,27,"#62291e62");
@@ -289,25 +377,62 @@ export function paintSurvivor(canvas,job){
   const leather=medic?"#b09b82":blind?"#4b3025":runner?"#46382d":"#201f20";
   area(440,1234,420,300,leather);
   fade(637,1360,187,184,"#f8ddb629");
-  fill("#07060777",449,1360,402,16);
-  for(let i=0;i<2;i++){
-    c.strokeStyle=i?"#d0ad7770":"#190d0b86";c.lineWidth=3;c.setLineDash(i?[6,4]:[]);
-    c.strokeRect(501+i*7,1274+i*6,298-i*14,210-i*12);
-  }
-  c.setLineDash([]);
-  if(medic)cross(650,1318,33);
-  if(guard)for(let i=0;i<6;i++)fill("#0b0a0a",563,1312+10*i,173,5);
-  for(const x of blind?[565,735]:[650]){
-    fill("#251a15",x-14,1362,28,99);fill("#8d704c",x-15,1398,30,22);
-    fill("#43302a",x-9,1402,18,14);
+  if(blind){
+    fade(665,1349,165,37,"#140709bb");
+    for(const s of sides){
+      fade(650+s*129,1447,43,58,"#d0925c71");
+      fade(650+s*83,1398,22,60,"#1d0a099c");
+      line("#321712",3,[[650+s*137,1260],[650+s*141,1442],[650+s*140,1471,650+s*120,1477]]);
+    }
+    c.setLineDash([4,3]);
+    line("#e2b47799",1.3,[[509,1343],[527,1356,643,1356],[773,1356,793,1343]]);
+    c.setLineDash([]);
+    for(let i=0;i<330;i++){
+      const x=rand()*325+489,y=rand()*220+1270;
+      line("#f7cd9629",rand()*1.5,[[x,y],[x+rand()*9,y-rand()*6]]);
+    }
+  }else{
+    fill("#07060777",449,1360,402,16);
+    for(let i=0;i<2;i++){
+      c.strokeStyle=i?"#d0ad7770":"#190d0b86";c.lineWidth=3;c.setLineDash(i?[6,4]:[]);
+      c.strokeRect(501+i*7,1274+i*6,298-i*14,210-i*12);
+    }
+    c.setLineDash([]);
+    if(medic)cross(650,1318,33);
+    if(guard)for(let i=0;i<6;i++)fill("#0b0a0a",563,1312+10*i,173,5);
+    for(const x of [650]){
+      fill("#251a15",x-14,1362,28,99);fill("#8d704c",x-15,1398,30,22);
+      fill("#43302a",x-9,1402,18,14);
+    }
   }
   c.restore();
   // Reproducible weave and weathering independent of gameplay random state.
-  c.save();c.globalAlpha=.07;
+  c.save();c.globalAlpha=blind?.017:.07;
   for(let j=430;j<1510;j+=3)fill(j%2?"#ffffff":"#100e13",0,j,1536,.8);
   c.globalAlpha=.095;
   for(let j=0;j<5400;j++)oval(j%2?"#ead1ad":"#271d1c",rand()*1536,432+rand()*1060,rand()*2.8,rand()*1.3);
   c.restore();
+  if(blind)weathering(c,canvas.width,rand);
   fill("#ffffff",1480,1485,56,51);
   return canvas;
+}
+
+// Multi-scale wear: coarse sun bleaching beneath the fine grain of the
+// canvas, suede and leather. Generated once at the actual atlas resolution.
+function weathering(c,width,rand){
+  const pixels=c.getImageData(0,0,width,width),data=pixels.data;
+  const noise=Float32Array.from({length:65536},()=>rand()-.5);
+  function cloud(x,y){
+    const i=x|0,j=y|0,u=x-i,v=y-j,k=i+256*j;
+    return (noise[k&65535]*(1-u)+noise[(k+1)&65535]*u)*(1-v)
+      +(noise[(k+256)&65535]*(1-u)+noise[(k+257)&65535]*u)*v;
+  }
+  for(let y=0;y<width;y++)for(let x=0;x<width;x++){
+    const i=(y*width+x)*4;
+    const face=x<width*.28&&y<width*.28;
+    const grain=(rand()-.5)*26+cloud(x*.43,y*.43)*18+cloud(x*.11,y*.11)*15;
+    const shade=face?grain*.57:grain+cloud(x*.027,y*.027)*19;
+    data[i]+=shade;data[i+1]+=shade*.91;data[i+2]+=shade*.76;
+  }
+  c.putImageData(pixels,0,0);
 }

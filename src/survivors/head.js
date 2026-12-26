@@ -1,3 +1,4 @@
+import { elderHead } from "./elder-head.js";
 import { uv } from "./layout.js";
 import * as T from "three";
 import { modelPart, pivot, loft, patch } from "./geometry.js";
@@ -9,8 +10,9 @@ const clamp=T.MathUtils.clamp;
 // philtrum, lips and jaw in depth. The same metric space locates the hats,
 // ear rims, swept hair, lamp and spectacles.
 export function survivorHead(head,mats,p){
+  if(p.job==="blind")return elderHead(head,mats,p);
   const b=modelPart(head,mats),{job,temple:w,eye,nose,lip,chin,unit:k}=p;
-  const runner=job==="runner",medic=job==="medic",blind=job==="blind",guard=job==="guard";
+  const runner=job==="runner",medic=job==="medic",guard=job==="guard";
   const atlas=p.atlas;
   const rows=[
     [eye-w*1.34,.05,.08,-.21],[eye-w*1.27,.44,.61,-.18],[eye-w*1.1,.78,.91,-.17],
@@ -37,7 +39,7 @@ export function survivorHead(head,mats,p){
         +.027*bell(x-.43,orbit+.071,.18,.032)-.023*bell(x-.43,orbit+.118,.174,.028)
         -.027*bell(x,mouth,.22,.022)+.074*bell(x-.44,orbit+.21,.29,.105)
         +.078*bell(x-.62,orbit-.29,.2,.18)+.17*bell(x,orbit-.25,.114,.32)
-        +(blind||guard?.31:.26)*bell(x,snout+.044,.156,.137)
+        +(guard?.31:.26)*bell(x,snout+.044,.156,.137)
         +.108*bell(x-.15,snout,.08,.078)-.055*bell(x-.105,snout-.067,.054,.032)
         +.045*bell(x,mouth+.058,.25,.05)+.059*bell(x,mouth-.055,.24,.05)
         +.049*bell(x,(y-chin)/w+.175,.31,.115));
@@ -61,14 +63,14 @@ export function survivorHead(head,mats,p){
       (x,y)=>uv(atlas.face,x/k,chin-y/k));
   }
   const points=[-1,-.66,-.33,0,.33,.66,1];
-  if(!blind)for(const s of [-1,1]){
+  for(const s of [-1,1]){
     const cx=.433*s*w;
     const curve=h=>points.map(u=>[cx+u*w*.195,eye+w*(h*(1-u*u)-s*u*.022)]);
     ridge(curve(-.069),.0018,0x392621);
     ridge(curve(.061),.0013,p.skin);
     ridge(points.map(u=>[cx+.245*w*u,eye-w*(.203+.04*(1-u*u)+s*u*.016)]),guard?.0034:.0024,p.hair);
   }
-  ridge(points.map(u=>[u*.34*w,lip-.057*w*(1-u*u)+.029*w*bell(u,0,.22,1)]),.0028,guard||blind?0x744633:0x914e43);
+  ridge(points.map(u=>[u*.34*w,lip-.057*w*(1-u*u)+.029*w*bell(u,0,.22,1)]),.0028,guard?0x744633:0x914e43);
   ridge(points.map(u=>[u*.32*w,lip+.051*w*(1-u*u)]),.003,medic?0xb87065:0x925644);
   ridge(points.map(u=>[u*.34*w,lip-.012*w*u*u]),.0013,0x502c27);
   for(const s of [-1,1]){
@@ -93,7 +95,7 @@ export function survivorHead(head,mats,p){
       pt.z+=Math.sin(u*28+i*.3)*.48;
     }
   });
-  loft(b,p,p.cap,chin,medic?0xe7e4dd:guard?0x202133:blind?0x5c4938:p.hair,{
+  loft(b,p,p.cap,chin,medic?0xe7e4dd:guard?0x202133:p.hair,{
     steps:26,cap:true,map:(pt,u,v,sign,i)=>uv(atlas.cap,sign>0?u:u*.18+.72,i/(p.cap.length-1)),shape(pt,u,v,side,i){
       if(medic){
         const edge=1-Math.abs(u)**1.7;
@@ -113,19 +115,11 @@ export function survivorHead(head,mats,p){
     b.ring(0,(chin-60)*k,.137,.016,.003,0xe3bf76);
     b.ball(0,(chin-60)*k,.137,.009,.012,.004,0x927140);
   }
-  if(blind||guard){
-    const y=(chin-(blind?62:95))*k;
-    b.ball(0,y,.096,.099,.009,.069,blind?0x503925:0x17171a,0,0,.125);
+  if(guard){
+    const y=(chin-95)*k;
+    b.ball(0,y,.096,.099,.009,.069,0x17171a,0,0,.125);
     b.tube([[-.091,y,.116],[-.061,y-.004,.152],[0,y-.006,.164],[.061,y-.004,.152],[.091,y,.116]],
-      .0024,.0024,blind?0x987258:0x454342);
-  }
-  if(blind){
-    for(const s of [-1,1]){
-      b.ball(s*.039,(chin-eye)*k,.085,.037,.023,.009,0x191516,s*.22);
-      b.part(new T.TorusGeometry(.03,.0022,5,22).scale(1.22,.76,1),s*.039,(chin-eye)*k,.089,0x392b24,s*.22);
-      b.tube([[s*.071,.13,.082],[s*.085,.132,.043],[s*.09,.12,-.01]],.0037,.0028,0x34261f);
-    }
-    b.tube([[-.016,.124,.096],[0,.128,.103],[.016,.124,.096]],.0038,.0035,0x302722);
+      .0024,.0024,0x454342);
   }
   if(medic||runner){
     for(const s of [-1,1]){
@@ -141,10 +135,10 @@ export function survivorHead(head,mats,p){
     }
   }
   // Sculpted tapered whisker ridges stand above the lip.
-  if(blind||guard)for(const s of [-1,1]){
+  if(guard)for(const s of [-1,1]){
     const y=(chin-lip)*k;
     b.tube([[s*.002,y+.017,w*k*1.103],[s*.014,y+.014,w*k*1.087],
-      [s*.028,y+.01,w*k*1.002],[s*.037,y+.001,w*k*.925]],.006,.002,blind?0xaca69c:0x281c19);
+      [s*.028,y+.01,w*k*1.002],[s*.037,y+.001,w*k*.925]],.006,.002,0x281c19);
   }
   b.finish();
   const tail=pivot(head,"hair",0,.194,-.096);

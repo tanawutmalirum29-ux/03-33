@@ -1,3 +1,5 @@
+import { overcoat } from "./elder-coat.js";
+import { satchel, whiteCane } from "./elder-gear.js";
 import { uv } from "./layout.js";
 import * as T from "three";
 import { modelPart, loft, patch, pivot } from "./geometry.js";
@@ -27,19 +29,7 @@ function tailoring(b,p,origin){
       return [px,py,depth(px,py)+1+raise*(.3+v*.7)];
     },p.shirt,8,5,raise+1);
   }
-  if(p.job==="blind"){
-    for(const s of sides){
-      flap(s<0?-76:32,146,44,32,7,s*5);
-      flap(s<0?-52:24,176,28,78,5,-s*11,.12);
-      seam([[s*32,151],[s*22,198],[s*17,258],[s*21,367]],0x39251e,.003,2);
-      for(const y of [250,310,369])seam([[s*46,y-2],[s*37,y],[s*32,y+3],[s*31,y+7],[s*38,y+3]],0x8f6e4d,.0026,3);
-    }
-    // The stitched strap follows the diagonal of the torso, including depth.
-    patch(b,p,origin,(u,v)=>{
-      const x=-59+13*u+122*v,y=169+201*v;
-      return [x,y,depth(x,y)+5];
-    },0x432820,3,18,4);
-  }else if(p.job==="runner"){
+  if(p.job==="runner"){
     seam([[-28,181],[-19,192],[0,198],[19,192],[28,181]],0x372b29,.005,1);
     for(const s of sides)seam([[s*30,188],[s*43,198],[s*49,211],[s*54,229]],0xe1c39a,.002,1);
     for(const x of [-31,31])for(const y of [263,305])b.ball(x*k,(origin-y)*k,(depth(x,y)+5)*k,.0033,.0033,.0033,0x8c8078);
@@ -62,6 +52,7 @@ function tailoring(b,p,origin){
 
 export function dress(r,mats){
   const {p,job,spine,pelvis,hem}=r, k=p.unit;
+  if(job==="blind")return overcoat(r,mats);
   const b=modelPart(spine,mats), origin=p.waist;
   loft(b,p,p.torso,origin,p.shirt,{steps:26,fold:.019,cap:true,map:(pt,u,v,sign)=>uv(sign>0?p.atlas.shirt:p.atlas.back,sign*pt.x,pt.y),shape(pt,u,v,sign){
     // Cloth bunches immediately above the waistband.
@@ -69,12 +60,9 @@ export function dress(r,mats){
     if(job==="runner"||job==="medic"){
       pt.z+=Math.max(0,v)*2.6*Math.exp(-(((pt.y-242)/22)**2+((Math.abs(pt.x)-23)/14)**2));
     }
-    if(job==="blind"&&sign===1&&pt.y<156){
-      pt.y+=Math.max(0,1-Math.abs(u)*1.5)*(156-pt.y);
-    }
   }});
   // Neck joins the base of the skull behind the jaw.
-  const neckR=job==="guard"?28:job==="blind"?26:19;
+  const neckR=job==="guard"?28:19;
   loft(b,p,[[p.chin-25,neckR,neckR,-3],[p.chin-10,neckR,neckR,-2],
     [p.chin+4,neckR*.95,neckR],[p.neck+6,neckR*1.12,neckR*1.12],
     [p.neck+23,neckR*1.45,neckR*1.24]],origin,p.skin,{
@@ -100,17 +88,11 @@ export function dress(r,mats){
   if(!p.archiveMother&&!p.archiveOwner)tailoring(b,p,origin);
   b.finish();
   const skirt=modelPart(hem||pelvis,mats);
-  loft(skirt,p,p.seat,p.hip,job==="blind"?p.shirt:p.lower,{
-    steps:job==="blind"?27:hem?24:18,open:job==="blind",cap:!hem,
+  loft(skirt,p,p.seat,p.hip,p.lower,{
+    steps:hem?24:18,cap:!hem,
     map(pt,u,v,sign){
       return uv(sign>0?p.atlas.seat:p.atlas.rear,sign*pt.x,pt.y);
     },fold:hem?.018:.012,shape(pt,u,v,sign){
-      if(job==="blind"&&sign===1){
-        // Two separate fronts below the last fastener; an inner trouser
-        // seat fills the opening. Both edges move with the nearest thigh.
-        const split=24+.067*(pt.y-409), side=u<0?-1:1;
-        pt.x+=side*Math.max(0,1-Math.abs(u)*1.16)*split;
-      }
       if(job==="medic")pt.y+=4*v*v*clamp((pt.y-464)/42,0,1);
     }
   });
@@ -122,13 +104,6 @@ export function dress(r,mats){
     },0xe4dfd6,20,7,2,p.atlas.seat);
   }
   skirt.finish();
-  if(job==="blind"){
-    const seat=modelPart(pelvis,mats);
-    loft(seat,p,[[392,79,54],[405,81,57],[426,85,59],[448,85,58],[469,57,46],[477,14,33]],p.hip,p.lower,{
-      steps:14,cap:true
-    });
-    seat.finish();
-  }
 }
 
 // Each side of a hinge uses exactly the same ring at the seam. The
@@ -143,7 +118,7 @@ export function leg(r,l,mats){
       rows.unshift([y-20,1,1],[y-16,w*.63,d*.65],[y-8,w*.87,d*.90]);
     }
     loft(b,p,rows,upper?p.hip:p.knee,job==="medic"?p.skin:p.lower,{
-      steps:18,fold:job==="medic"?.006:.031,
+      steps:job==="blind"?12:18,fold:job==="medic"?.006:.031,
       map:(pt,u,v,sign)=>uv(sign>0?p.atlas.leg:p.atlas.calf,u,Math.max(p.hip,pt.y))
     });
     if(upper&&(job==="runner"||job==="guard")){
@@ -170,7 +145,7 @@ function footwear({job,p},l,mats){
   const rows=[[a-13,w*.49,heel*.58,-2],[a-10,w*.75,heel*.82,-3],[a-6,w*.84,heel,-2],
     [a+3,w*.91,depth*.77,dz*.61],[y-17,w*.97,depth*.92,dz*.87],
     [y-12,w,depth,dz],[y-7,w,depth,dz],[y-2,w,depth,dz],[y,w*.93,depth*.96,dz],[y,.01,.01,dz]];
-  loft(b,p,rows,a,p.shoe,{steps:18,cap:true,
+  loft(b,p,rows,a,p.shoe,{steps:job==="blind"?12:18,cap:true,
     map:(pt,u,v,sign,i)=>uv(p.atlas.shoe,u,i/(rows.length-1)),
     shape(pt,u,v,sign,i){
       if(i===0)pt.y-=boot?5:0;
@@ -198,7 +173,7 @@ export function sleeve({job,p},l,mats){
     const rows=p.arm.filter(([y])=>upper?y<=p.elbow:y>=p.elbow)
       .map(([y,w,d])=>[y,w,d]);
     loft(b,p,rows,upper?p.shoulder:p.elbow,upper||job==="blind"?p.shirt:p.skin,{
-      steps:18,fold:.019,
+      steps:job==="blind"?12:18,fold:.019,
       map:(pt,u,v,sign)=>uv(sign>0?p.atlas.arm:p.atlas.sleeve,u,pt.y),
       shape(pt){pt.x-=s*Math.max(0,p.shoulder-pt.y)*.35;}
     });
@@ -250,15 +225,8 @@ export function equipment(r,mats){
     }
     b.part(new T.TorusGeometry(.011,.0024,5,13).scale(1,2.4,1),.153,-.103,.09,0x473c39);
   }else if(job==="blind"){
-    pouch(b,p,93,396,31,81,102,41,1.02,0x432b21);
-    b.tube([[.112,.198,.112],[.13,.144,.124],[.167,.108,.111]],.014,.016,0x53362a);
-    b.box(.229,.053,.095,.014,.031,.018,0xb59362,1.1);
-    const cane=r.cane=pivot(gear,"cane"),c=modelPart(cane,mats);
-    c.tube([[.035,-.064,0],[.044,.011,0],[.021,.037,0],[0,.026,0],[0,-.184,0]],.014,.013,0x2e211e);
-    c.tube([[0,-.18,0],[0,-1.06,0]],.009,.008,0xece6dd);
-    c.tube([[0,-1.05,0],[0,-1.087,0]],.011,.013,0xa52a24);
-    c.ball(0,-1.087,0,.013,.013,.013,0xb82021);
-    c.finish();
+    satchel(b,p);
+    whiteCane(r,mats);
   }else if(job==="guard"&&!p.archiveOwner){
     pouch(b,p,-94,402,24,26,71,23,-.48,0x191819);
     pouch(b,p,80,389,30,28,60,23,.68,0x211e20);
