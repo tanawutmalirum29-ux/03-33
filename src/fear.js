@@ -18,6 +18,11 @@ export const FEAR_RULES=Object.freeze({
   breathAt:.34, breathInterval:5, captionSeconds:1.65, maxShade:.20,
 });
 export function ambientPool(game,p){
+ if(game?.hospital&&p){
+   if(p.floor===13)return .33;
+   const dx=p.x-Math.round(p.x/5)*5,dz=p.z-Math.round(p.z/22)*22;
+   return (.32+.16*game.installed)/(1+.28*(dx*dx+dz*dz));
+ }
  if(!p||![2,3].includes(p.floor)||!Number.isFinite(p.x)||!Number.isFinite(p.z)||onStair(p))return 0;
  const wing=Number(p.x>=7.1),localX=p.x-wing*14.2,lower=Number(p.floor===2);
  const crossing=Math.abs(p.z+9)>=10.6;
@@ -58,8 +63,7 @@ export function fearConditions(game,slot,{light}={}){
  const torch=(light??p.light)&&usableLight(p);
  const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.downed&&!q.hidden&&
    q.camera==null&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
- const g=game.ghost;
- const nearby=!!(g?.active&&!g.delay&&!g.stun&&!g.obscured&&!isCloaked(g)&&p.floor===g.floor&&distance(p,g)<=FEAR_RULES.nearGhost&&sight(p,g,game));
+ const nearby=[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.obscured&&!isCloaked(g)&&p.floor===g.floor&&distance(p,g)<=FEAR_RULES.nearGhost&&sight(p,g,game));
  return {eligible:true,lit:!!torch||ambientPool(game,p)>=FEAR_RULES.litPool,companion,nearby,lastHeart:p.lives===1,witness};
 }
 export const initialFear=()=>({alone:0,level:0,breathWait:0,caption:0,witness:0,cause:""});

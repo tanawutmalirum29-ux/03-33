@@ -1,4 +1,4 @@
-import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation,hospitalClear } from "./hospital-plan.js";
 import { distance,sight } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
@@ -53,6 +53,16 @@ export const chapters=[
   ...(id<0?landing:station(floor,id)),title,line,kind,
 })));
 export const taskTotal=chapters.flat().length;
+// More survivors can investigate extra wings in parallel. Keep this choice
+// for the whole round so a disconnect cannot invalidate an active task.
+const additional=[
+  [3,F1,"ธนาคารเลือด","ตรวจเลือดสำรอง","สามถุงที่เบิกคืนนั้นยังอยู่ครบ ไม่มีใครมารับ"],
+  [4,F2,"ห้องแยก","ปลดล็อกห้องแยก","เสียงเคาะในห้องว่างดังตามคิวไฟเรียกพยาบาล"],
+  [6,B,"ห้องเก็บศพ","ตรวจป้ายชื่อในห้องศพ","ในลิ้นชักที่สี่มีป้ายชื่อสายฝนและบัตรพนักงานที่ยังไม่ถูกเจาะคืน"],
+  [7,ROOF,"เครื่องลิฟต์","สับสวิตช์สื่อสารฉุกเฉิน","เสียงในช่องลิฟต์เงียบลง ไฟรับส่งสัญญาณกลับมาแล้ว"],
+].map(([chapter,floor,name,title,line])=>({chapter,...station(floor,hospitalPlans[floor].rooms.find(r=>r.name===name).id),title,line,kind:"task"}));
+export const caseChapter=(h,id)=>[...(chapters[id]||[]),...additional.slice(0,h.extra||0).filter(q=>q.chapter===id)];
+export const caseTotal=h=>taskTotal+(h.extra||0);
 const callStage=5;
 export const callOrder=h=>h.order.map(i=>201+i).join(" → ");
 export function initHospital(game,random=Math.random){
@@ -60,6 +70,7 @@ export function initHospital(game,random=Math.random){
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   game.map="hospital";
   game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],alarms:{}};
+  game.hospital.extra=Math.min(4,Math.floor(Object.keys(game.players).length/2));
   game.stage="hospital";
   game.seconds=hospitalScenario.seconds;
   game.fuses=[{taken:false},{taken:false}];
@@ -86,17 +97,18 @@ export function currentTasks(game,p){
     if(p?.items?.some(item=>item.type==="fuse")||!tasks.length)tasks.unshift(chapters[2][0]);
     return tasks;
   }
-  return (chapters[h.chapter]||[]).filter((_,i)=>!h.done.includes(i));
+  return caseChapter(h,h.chapter).filter((_,i)=>!h.done.includes(i));
 }
 export function hospitalMission(game,p){
   const h=game.hospital,tasks=currentTasks(game,p);
   const next=tasks.find(t=>t.floor===p?.floor)??tasks[0];
   if(!next)return {title:"ส่งรายชื่อแล้ว",hint:""};
-  const hint=inCallStage(h)?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name;
+  const metres=p?.floor===next.floor?" · "+Math.ceil(Math.hypot(p.x-next.x,p.z-next.z))+" ม.":"";
+  const hint=inCallStage(h)?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name+metres;
   return {title:next.title+(next.kind==="panel"?" "+game.installed+"/2":""),hint,target:next};
 }
 export function hospitalTravel(game,p){
-  if(!p||p.transit||p.eliminated||p.downed)return null;
+  if(!p||p.transit||p.hidden||p.camera!=null||p.eliminated||p.downed)return null;
   const port=hospitalPlans[p.floor]?.ports.find(q=>distance(p,q)<1.46&&sight(p,q,game));
   if(!port)return null;
   if(port.kind==="vent"&&!p.job)return null;
@@ -146,7 +158,7 @@ export function tickTravel(p,input,dt,game){
     p.z=mix(from.z,z,t/.1)+dir*(first-last)*5.36-.95*dir*clamp((t-.89)/.11);
     a.y=mix(y,top,(clamp(first*1.35)+clamp((last-.26)*1.35))/2);
     a.look=(dir>0?Math.PI:0)+dir*k*Math.PI*clamp((t-.37)/.26);
-    a.pitch=k>0?.18:-.68;
+    a.pitch=k>0?-.21:-.76;
   }else if(a.kind==="lift"){
     const v=elapsed-a.wait;
     a.open=clamp(Math.min(v/.35,(1.45-v)/.35))+clamp(Math.min((a.remaining-.1)/.38,(1.48-a.remaining)/.38));
@@ -154,7 +166,7 @@ export function tickTravel(p,input,dt,game){
     a.y=mix(y,top,(v-1.55)/(a.duration-a.wait-3.1));
     p.x=mix(from.x,to.x,enter);p.z=mix(from.z,25.75,enter)+(to.z-25.75)*leave;
     a.look=Math.PI*(1-clamp((v-.8)/.5));
-    a.pitch=.12;
+    a.pitch=.29;
     if(a.remaining<1.5)game.hospital.cars[a.car]=to.floor;
   }else if(a.kind==="ramp"){
     p.x=mix(from.x,to.x,t);p.z=mix(from.z,to.z,t);a.y=mix(y,top,t);a.look=a.yaw;a.pitch=-.1;
@@ -228,7 +240,7 @@ export function hospitalAction(game,p){
     return item?{kind:"panel",items:[item],text:"ติดตั้งฟิวส์ "+(game.installed+1)+"/2"}:{kind:"locked",text:"ต้องใช้ฟิวส์ · "+game.installed+"/2"};
   }
   for(const t of escapeTasks(h))if(near(t))return {...t,text:t.title,verb:"ใช้"};
-  const tasks=chapters[h.chapter];
+  const tasks=caseChapter(h,h.chapter);
   const index=tasks?.findIndex((q,i)=>near(q)&&(!h.done.includes(i)||inCallStage(h)));
   if(index==null||index<0)return hospitalUtility(game,p);
   const task=tasks[index];
@@ -240,7 +252,7 @@ export function hospitalInteract(game,p,a,request){
   if(request!==true)return false;
   const h=game.hospital;
   if(a.point)return utility(game,p,a.point);
-  if(a.kind==="unlock"){(h.routes??=[]).push(a.route);return true;}
+  if(a.kind==="unlock"){(h.routes??=[]).push(a.route);if(a.route===0)h.closed.front=false;return true;}
   if(a.kind==="leaveSite"){h.escape=escapePlans[a.route].name;game.result="won";return true;}
   if(a.kind==="panel"){
     p.items=p.items.filter(i=>i!==a.items[0]);game.installed++;
@@ -259,7 +271,22 @@ export function hospitalInteract(game,p,a,request){
   animate(p,a.kind==="task"?"clue":a.kind);
   h.done.push(a.index);
   if(!inCallStage(h)||!h.log.some(([c,i])=>c===h.chapter&&i===a.index))h.log.push([h.chapter,a.index]);
-  if(h.done.length===chapters[h.chapter].length){h.chapter++;h.done=[];}
+  if(h.done.length===caseChapter(h,h.chapter).length){h.chapter++;h.done=[];}
   if(a.kind==="escape"){h.escape="เฮลิคอปเตอร์";game.result="won";}
+  return true;
+}
+
+// Only the host resolves the room code. Approaches and spawn points are
+// pre-authored walkable locations, never a coordinate sent by a client.
+export function hospitalWarp(game,g,request){
+  if(!game.hospital||g.type!=="blackout"||!g.active||g.delay||g.stun||g.frozen||g.power||g.attack||
+    g.listenTime||g.wardrobeSearch||g.transit||g.warpWait>0||typeof request!=="string")return false;
+  const room=levels.flatMap(f=>hospitalPlans[f].rooms).find(r=>request==="warp:"+r.code);
+  if(!room)return false;
+  const actors=[game.ghost,game.partner,...Object.values(game.players)];
+  const point=[room.warp,room.spawn,room.station].find(q=>hospitalClear(q.x,q.z,q.floor,game)&&
+    !actors.some(p=>p&&p!==g&&!p.eliminated&&[p,p.transit?.end].some(a=>a?.floor===q.floor&&Math.hypot(q.x-a.x,q.z-a.z)<3)));
+  if(!point)return false;
+  Object.assign(g,point,{warpWait:45,delay:1.5,trail:null,roam:null,heard:null,noises:[],motion:0});
   return true;
 }

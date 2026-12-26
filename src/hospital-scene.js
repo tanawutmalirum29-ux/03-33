@@ -118,7 +118,7 @@ function furnishings(b,floor,{kind,x,z,w,d,dir,variant}){
         }
       }
       block(0,.39,-2.45,2.28,.16,.12,dark);
-      if(variant===1)block(0,1.47,0,2.12,.86,3.91,paint);
+      if(variant===1){block(0,1.47,.81,2.12,.86,2.65,paint);block(0,1.94,.08,2.14,.11,3.57,paint);}
       if(variant===2)block(0,1.51,1.37,2.15,.74,1.31,0x20252b);
       if(van){
         block(0,1.53,.87,2.25,1.77,3.09,ivory);
@@ -354,8 +354,8 @@ export function hospitalLevel(floor,build,sign,glow){
     for(const s of sides){
       box(3*s,1.67,40,.25,3.34,.31,"plain",steel);
       box(1.47*s,3.82,5.2,.04,1.96,.04,"plain",steel);
-      box(0,2.86,5.2,3.6,.95,.16,"plain",dark);
-      plate("ประชาสัมพันธ์",0,2.87,5.3+s*.21,3.45,.82,s>0?0:PI);
+      box(0,2.94,5.2,3.6,.71,.16,"plain",dark);
+      plate("ประชาสัมพันธ์",0,2.94,5.2+s*.105,3.45,.68,s>0?0:PI);
       for(const z of [-40,40])for(let j=0;j<7;j++){
         const x=s*(7+5.4*j);
         box(x,2.1,z+Math.sign(z)*.16,4,2.35,.07,"window",0x597377);
@@ -369,7 +369,7 @@ export function hospitalLevel(floor,build,sign,glow){
         box(x,5.42,s*52,1.3,.1,.46,"neon",0xd1bd77);
       }
     }
-    for(const [w,H] of [[1.08,.29],[.29,1.08]])box(0,2.32,5.35,w,H,.1,"neon",0xe04d34);
+    for(const [w,H] of [[1.08,.29],[.29,1.08]])box(0,2,5.05,w,H,.11,"neon",0xe04d34);
     for(let i=0;i<13;i++)box(2.74+Math.sin(i*1.65)*.13,.014,5-i*.5,.128,.01,.25,"plain",0x71372e,i%2?.35:-.2);
     wire([[-1.9,4.76,5],[-1.6,3.12,5],[-2,2.87,4.7],[-2.1,1.2,4.9]],.023,dark);
     for(const [x,z,a,name] of [[0,59.7,PI,"ประตูหลัก"],[-69.7,-10,PI/2,"ฉุกเฉิน"]]){
@@ -397,6 +397,17 @@ export function hospitalLevel(floor,build,sign,glow){
     box(x,H/2-1,z,7,H+2,6,"plain",0x142333);
     for(let j=0;j<7;j++)box(x*.953+Math.sin(j*4),H-j*.75,z*.948,.46,.31,.37,"neon",j%3?0x436671:0xbb7945);
   }
+  const rain=new T.Group();group.add(rain);
+  if(roof||floor===F1){
+    const points=[];
+    for(let i=0;i<640;i++){
+      const x=Math.sin(i*31.71)*14,z=Math.cos(i*3.89)*14,y=-3+13*((i*.618)%1);
+      points.push(x,y,z,x+.035,y+.172,z);
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute("position",new T.Float32BufferAttribute(points,3));
+    rain.add(new T.LineSegments(geometry,new T.LineBasicMaterial({color:0xbcdbef,transparent:true,opacity:.28,depthWrite:false})));
+  }
   const supplies=[];
   for(const q of plan.spots){
     if(q.kind==="supply"||q.kind==="heal"){
@@ -418,6 +429,8 @@ export function hospitalLevel(floor,build,sign,glow){
   });
   return {group,update(game,t,viewer,range){
     setDetail(viewer,range);
+    rain.visible=viewer.floor===floor&&(roof||floor===F1&&(Math.abs(viewer.x)>51||Math.abs(viewer.z)>41));
+    if(rain.visible)rain.position.set(viewer.x,1.8-(t*8)%4,viewer.z);
     const state=game.hospital;
     entrance.visible=!!state.closed.front;
     for(const [id,lamp] of theatreLights)lamp.visible=!!state.lights[id];

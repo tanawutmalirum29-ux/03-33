@@ -82,6 +82,7 @@ export function updateJournal(game, me, yaw, opened = false, share = null) {
   const ghost = game.ghost.slot === me;
   const p = ghost ? game.ghost : game.players[me];
   if(game.hospital){drawn=previous=null;return caseJournal(game,p,yaw,opened,svg,entry);}
+  $("hospitalLevels").hidden=$("hospitalWarp").hidden=true;
   $("journalName").textContent="บันทึกของเมย์ ";
   if (p.floor !== drawn) {
     drawn = p.floor;

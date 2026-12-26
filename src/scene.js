@@ -1,5 +1,5 @@
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
-import { ROOF,B,F1,hospitalFeeds,cores } from "./hospital-plan.js";
+import { ROOF,B,F1,F2,hospitalFeeds,cores } from "./hospital-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -195,6 +195,9 @@ export function createScene(canvas) {
     if(game?.hospital){
       for(const f of floors.values())f.level.visible=false;
       showHospitalLevel(current,game,t,self);
+      if(current===F1&&(Math.abs(self.x)>46||Math.abs(self.z)>36)){
+        showHospitalLevel(F2,game,t,self);showHospitalLevel(ROOF,game,t,self);
+      }
       const ride=self.transit;
       if(ride&&ride.kind!=="vent"){
         showHospitalLevel(ride.end.floor,game,t,self);

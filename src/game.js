@@ -1,5 +1,5 @@
 import { B,hospitalPlans } from "./hospital-plan.js";
-import { initHospital,tickTravel,enterFlight } from "./hospital.js";
+import { initHospital,tickTravel,enterFlight,hospitalWarp } from "./hospital.js";
 import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
 import { hunters,asHunter } from "./hunters.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
@@ -108,6 +108,10 @@ function dropCarriedItems(game, player) {
   // Release unique quest items before flipping the eliminated flag. Their
   // existing IDs and location remain authoritative and teammates can recover.
   player.hidden = 0;
+  if(player.transit){
+    // On disconnect release the inventory at a walkable landing.
+    Object.assign(player,player.transit.origin);delete player.transit;
+  }
   for (const { id } of [...player.items]) dropItem(game, player, id);
 }
 function concludeIfNoSurvivors(game) {
@@ -183,7 +187,7 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
   updateFloor(player);
   if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
   updateFloor(player);
-  if(game.hospital&&!crawl&&player.motion!==null&&(input.forward||input.right))enterFlight(game,player);
+  if(game.hospital&&!crawl&&!player.guardDash&&!player.attack&&(input.forward||input.right))enterFlight(game,player);
 }
 
 // Physical beam aiming remains separate from the ghost-sight stun limit.
@@ -249,6 +253,7 @@ function haunt(game, inputs, dt) {
   const controlled = g.slot !== null;if(!controlled)g.crouch=false;
   const input = controlled && inputs[g.slot];
   tickPower(g, dt);
+  if(g.warpWait>0)g.warpWait=Math.max(0,g.warpWait-dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
   if(tickTravel(g,input,dt,game))return;
@@ -320,6 +325,7 @@ function haunt(game, inputs, dt) {
     return;
   }
   if(dashing(g)){cancelGhostInteraction(g);tickDash(game,dt);tickAttack(game,dt);return;}
+  if(use&&!attack&&hospitalWarp(game,g,use))return;
   if(use&&!attack&&beginGhostInteraction(game,g,use)&&g.transit)return;
   // A bot may inspect a wardrobe only at its actual remembered clue,
   // never by scanning players' hidden IDs. Existing legacy rounds retain
