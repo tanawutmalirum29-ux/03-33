@@ -7,7 +7,6 @@ export const HUMAN_PERKS=Object.freeze({
  solidarity:{name:"ไม่ทิ้งใคร",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 30%"},
  economy:{name:"ประหยัดพลังงาน",detail:"ไฟฉายใช้แบตลดลง 25%"},
  quiet:{name:"ย่องเบา",detail:"ระยะได้ยินฝีเท้าของคุณลดลง 40%"},
- mechanic:{name:"มือช่าง",detail:"ซ่อมระบบไฟเร็วขึ้น 20% ไม่ข้ามขั้นตอน"},
  keen:{name:"หูไว",detail:"ระยะได้ยินฝีเท้าผีเพิ่มขึ้น 30%"},
  composure:{name:"ตั้งสติ",detail:"ลดความเข้มขอบมืดจากความกลัว 50% ไม่ลดเสียง"},
  lastchance:{name:"โอกาสสุดท้าย",detail:"รอดการโจมตีที่จะทำให้ล้มหนึ่งครั้งต่อรอบ · วิ่งเร็วขึ้น 20% 2 วิ"},
@@ -26,7 +25,6 @@ export function resolveHumanPerk(id,skill={},random=Math.random){
 }
 export const downSeconds=(p,base)=>p?.perk==="endurance"?base+4:base;
 export const helpSeconds=(p,base)=>p?.perk==="solidarity"?base/1.3:base;
-export const repairSeconds=(p,base)=>p?.perk==="mechanic"?base/1.2:base;
 export const batteryMultiplier=p=>p?.perk==="economy"?.75:1;
 export const playerFootstepMultiplier=p=>p?.perk==="quiet"?.60:1;
 export const ghostListeningMultiplier=p=>p?.perk==="keen"?1.30:1;

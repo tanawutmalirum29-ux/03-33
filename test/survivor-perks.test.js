@@ -20,9 +20,9 @@ function world(perk,opts={}){
 function ticks(game,seconds,player={},ghost={}){
  for(let i=0;i<Math.ceil(seconds/.025);i++)step(game,{0:{...idle,...(i===0?player:{})},2:{...idle,yaw:Math.PI,...(i===0?ghost:{})}},.025);
 }
-test("all 15 perks are available without unlocks and invalid choices never enter a round",()=>{
- assert.equal(Object.keys(HUMAN_PERKS).length,15);assert.equal(eligibleHumanPerks().length,15);
- assert.equal(eligibleHumanPerks({passive:true}).length,14);assert.equal(resolveHumanPerk("unknown"),null);
+test("all 14 perks are available without unlocks and invalid choices never enter a round",()=>{
+ assert.equal(Object.keys(HUMAN_PERKS).length,14);assert.equal(eligibleHumanPerks().length,14);
+ assert.equal(eligibleHumanPerks({passive:true}).length,13);assert.equal(resolveHumanPerk("unknown"),null);
  for(const key of Object.keys(HUMAN_PERKS))assert.equal(world(key).players[0].perk,key);
 });
 test("private human selection belongs to its real actor and stays out of the ghost lobby and game snapshot",()=>{
@@ -73,13 +73,13 @@ test("instinct is private, cooldown limited and never triggers through cloak; bo
  p.instinctWait=0;g.ghost.type="blackout";g.ghost.power=6;ticks(g,.025);assert.equal(p.instinctTime,0);
  p.perk="bond";q.downed={remaining:8};assert(bondTarget(p,q));q.floor=2;assert(!bondTarget(p,q));q.floor=3;q.downed=null;assert(!bondTarget(p,q));assert(!bondTarget(g.ghost,q));
 });
-test("fuse install uses real timed action, mechanic is faster, moving away preserves inventory",()=>{
+test("fuse install uses real timed action, stale perk cannot alter duration, moving away preserves inventory",()=>{
  for(const perk of ["mechanic","composure"]){
   const g=world(perk),p=g.players[0];g.ghost.active=false;Object.assign(p,{x:panel.x,z:north,floor:3});
-  addItem(g,"fuse",p);ticks(g,.025,{use:true});assert(p.repair);assert.equal(g.installed,0);assert.equal(p.repair.total,perk==="mechanic"?2/1.2:2);
+  addItem(g,"fuse",p);ticks(g,.025,{use:true});assert(p.repair);assert.equal(g.installed,0);assert.equal(p.repair.total,2);
   ticks(g,.025,{forward:1});assert(!p.repair);assert(p.items.some(i=>i.type==="fuse"));assert.equal(g.installed,0);
   Object.assign(p,{x:panel.x,z:north,floor:3});ticks(g,.025,{use:true});ticks(g,1.7);
-  assert.equal(g.installed,perk==="mechanic"?1:0);
+  assert.equal(g.installed,0);
   ticks(g,.4);assert.equal(g.installed,1);assert(!p.items.some(i=>i.type==="fuse"));
  }
 });

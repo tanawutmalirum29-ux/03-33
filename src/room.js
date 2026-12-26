@@ -124,6 +124,7 @@ export function addBot(room,index=humans(room).indexOf(null)) {
 const roomPerks=(room,card=room)=>eligiblePerks(card.ghostRandom?"random":card.ghostType,humanCount(room)>=2);
 export {roomPerks};
 function normalizeRoomPerk(room){
+  for(const slot of humans(room))if(slot!==null&&room.humanPerks?.[slot]&&!eligibleHumanPerks(jobs[room.careers[slot]]).includes(room.humanPerks[slot]))room.humanPerks[slot]="composure";
   for(const c of ghostCards(room))if(!roomPerks(room,c).includes(c.ghostPerk))c.ghostPerk="lightborn";
 }
 export function chooseGhostPerk(room,slot,id){
@@ -143,6 +144,7 @@ export function resolveHumanPerks(room,random=Math.random){
   return choices;
 }
 export function roomFor(room,slot){
+  normalizeRoomPerk(room);
   const {ghostPerk,humanPerks={},seatRequests=[],seatRequestSerial,...rest}=room;
   if(room.second&&slot!==room.second.ghostSlot){
     const {ghostPerk,...publicCard}=room.second;

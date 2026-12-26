@@ -15,8 +15,8 @@ import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
 import { tickFearAwareness } from "./fear-awareness.js";
-import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, repairSeconds, HIT_ESCAPE } from "./survivor-perks.js";
-import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge, machineMultiplier } from "./ghost-perks.js";
+import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, surviveImpact, adrenalineImpact, instinctAlert, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
+import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
 import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
@@ -71,7 +71,8 @@ export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSl
   // No loadout is synthesized for legacy callers. The lobby/practice will
   // pass explicit choices for the new tactical round.
   for(const [slot,p] of Object.entries(players)){
-    const id=resolveHumanPerk(humanPerks?.[slot],jobs[p.job]);
+    const selected=humanPerks?.[slot];
+    const id=resolveHumanPerk(selected,jobs[p.job])||(typeof selected==="string"&&selected?"composure":null);
     if(id)p.perk=id;
   }
   const game = {
@@ -620,7 +621,7 @@ export function step(game, inputs, dt) {
       }
     }
     let use=input.use;input.use=false;
-    if(game.humanPerksEnabled||game.ghost.perk==="machine"){
+    if(game.humanPerksEnabled){
       const panelAction=player.repair||use?actionAt(game,player):null;
       const ids=panelAction?.kind==="panel"?panelAction.items.map(item=>item.id).join(","):null;
       const stationary=Math.hypot(input.forward||0,input.right||0)<.12&&travel<.025;
@@ -636,7 +637,7 @@ export function step(game, inputs, dt) {
       if(!done&&use===true&&ids){
         // The tap begins a real timed install, and never consumes an item
         // before the host checks the same location and inventory at completion.
-        if(stationary){const total=repairSeconds(player,2*Math.max(...hunters(game).map(machineMultiplier)));recordListenActivity(game,player,"repair");player.repair={remaining:total,total,ids};animate(player,"panel");}
+        if(stationary){const total=2;recordListenActivity(game,player,"repair");player.repair={remaining:total,total,ids};animate(player,"panel");}
         use=false;
       }
     }

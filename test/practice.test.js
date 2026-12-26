@@ -93,7 +93,7 @@ test("configured counterplay uses actual timed rescue and repair rules without c
  const repair=createPracticeGame({side:"human",humanPerk:"mechanic",opponentPerk:"machine",count:0});
  repair.ghost.active=false;Object.assign(repair.players[0],{x:panel.x,z:north,floor:3});addItem(repair,"fuse",repair.players[0]);
  step(repair,{0:{yaw:0,pitch:0,forward:0,right:0,use:true,light:false}},.025);
- assert(repair.players[0].repair);assert(Math.abs(repair.players[0].repair.total-2*1.25/1.2)<1e-9);
+ assert(repair.players[0].repair);assert.equal(repair.players[0].repair.total,2);assert.equal(repair.players[0].perk,"composure");assert.notEqual(repair.ghost.perk,"machine");
  const normal=newGame([0,1,2],{ghostSlot:2,ghostPerk:"doom",humanPerks:{0:"endurance"},rescuePilot:true});
  assert(!normal.practice);assert(!("practice" in stateFor(normal,2)));assert(!("perk" in stateFor(normal,0).ghost));assert(!("perk" in stateFor(normal,2).players[0]));
 });
