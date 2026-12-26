@@ -1,5 +1,5 @@
-import { makeUnderbedHand, poseUnderbedHand } from "./haunt-visuals.js";
-import { mimicVisible, underbedVisible } from "./haunt-events.js";
+import { makeUnderbedHand, poseUnderbedHand, paintMirror } from "./haunt-visuals.js";
+import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
@@ -143,6 +143,21 @@ export function createScene(canvas) {
     level.add(props);
     floors.set(number, { level, sections, props, update: buildProps(props, build, glow, sign, number) });
   }
+  const mirrorMaterial=surface(texture(256,384,(c,w,h)=>paintMirror(c,w,h)),0,u);
+  mirrorMaterial.uniforms.mirrorImage={value:texture(256,384,(c,w,h)=>paintMirror(c,w,h,true))};
+  mirrorMaterial.uniforms.mirrorPresence={value:0};
+  mirrorMaterial.fragmentShader=mirrorMaterial.fragmentShader
+    .replace("uniform sampler2D image;","uniform sampler2D image, mirrorImage; uniform float mirrorPresence;")
+    .replace("texture2D(image,uv).rgb * color","mix(texture2D(image,uv).rgb,texture2D(mirrorImage,uv).rgb,mirrorPresence) * color");
+  const mirror=build(floors.get(3).level);
+  const {x:mx,y:my,z:mz,width:mw,height:mh}=MIRROR_SITE;
+  mirror.box(mx+.014,my,mz,.065,mh+.12,mw+.12,"wood",0x423a2e);
+  for(const side of sides){
+    mirror.box(mx-.023,my+side*(mh/2+.023),mz,.055,.045,mw+.09,"plain",0x7b7360);
+    mirror.box(mx-.023,my,mz+side*(mw/2+.023),.055,mh,.045,"plain",0x716957);
+  }
+  mirror.part(new T.PlaneGeometry(mw,mh),mx-.024,my,mz,mirrorMaterial,0xffffff,-PI/2);
+  mirror.finish();
   const security = buildSecurity(scene, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(scene, build, sign, glow);
@@ -261,6 +276,7 @@ export function createScene(canvas) {
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
+    mirrorMaterial.uniforms.mirrorPresence.value=0;
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
       canvas.classList.remove("blind", "surveillance");
@@ -419,6 +435,8 @@ export function createScene(canvas) {
         poseUnderbedHand(underbed,at);underbed.visible=true;
       }
     }
+    const glass=!hunting&&!spectating&&!feed&&!blind&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mirrorVisible(game,me);
+    if(glass)mirrorMaterial.uniforms.mirrorPresence.value=glass.presence;
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
     if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
@@ -449,6 +467,7 @@ export function createScene(canvas) {
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
+    mirrorMaterial.uniforms.mirrorPresence.value=0;
     nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
     showFloor(null,null,0,false);

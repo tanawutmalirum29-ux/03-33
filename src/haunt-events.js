@@ -8,11 +8,14 @@ import { opened } from "./storage.js";
 const directors=new WeakMap();
 function director(game){
  let state=directors.get(game);
- if(!state){state={time:0,poweredAt:null,awakeAt:null,sequence:0,active:new Map(),next:new Map(),seenBeds:new Map()};directors.set(game,state);}
+ if(!state){state={time:0,poweredAt:null,awakeAt:null,sequence:0,active:new Map(),next:new Map(),seenBeds:new Map(),mirrorDwell:new Map(),seenMirrors:new Set()};directors.set(game,state);}
  return state;
 }
 export const HAUNT_RULES=Object.freeze({grace:8,cooldown:45,duration:3.4,minRange:2.2,maxRange:5.5});
 export const BED_HAUNT_RULES=Object.freeze({grace:4,duration:4.1,range:4.5});
+// One wall-mounted mirror, inside room 304 on its solid interior wall.
+export const MIRROR_SITE=Object.freeze({room:304,x:6.965,y:1.64,z:-11.2,floor:3,width:.78,height:1.18});
+export const MIRROR_RULES=Object.freeze({dwell:1.15,duration:4.3,minRange:.75,maxRange:3.2});
 export const MIMIC_CENTER=Object.freeze({x:14.2,z:-9,floor:3});
 const eligible=(game,slot,p)=>!!p?.job&&!p.bot&&!p.eliminated&&!p.hidden&&p.camera==null&&p.shield<=0&&
   !game.result&&String(game.ghost?.slot)!==String(slot)&&
@@ -64,6 +67,28 @@ function eligibleBed(game,slot,p,event){
  return eligible(game,slot,p)&&inBedroom(p,event.room)&&aloneInRoom(game,p,slot,event.room)&&
    distance(p,event)<=BED_HAUNT_RULES.range&&sight(p,event)&&!threatNear(game,p);
 }
+function eligibleMirror(game,slot,p){
+ const site=MIRROR_SITE,d=distance(p??{},site);
+ return eligible(game,slot,p)&&inBedroom(p,site.room)&&aloneInRoom(game,p,slot,site.room)&&
+   d>=MIRROR_RULES.minRange&&d<=MIRROR_RULES.maxRange&&p.x<site.x&&sight(p,site)&&!threatNear(game,p);
+}
+function lookingAtMirror(p){
+ const dx=MIRROR_SITE.x-p.x,dz=MIRROR_SITE.z-p.z,d=Math.hypot(dx,dz);
+ return (-(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw)))>=d*.94&&Math.abs(p.pitch??0)<.3&&
+   (p.motion??0)<.18;
+}
+function tickMirror(game,state,slot,p,dt){
+ if(state.seenMirrors.has(slot)||!eligibleMirror(game,slot,p)||!lookingAtMirror(p)){
+   state.mirrorDwell.delete(slot);return false;
+ }
+ const held=(state.mirrorDwell.get(slot)||0)+Math.min(dt,.1);
+ state.mirrorDwell.set(slot,held);
+ if(held<MIRROR_RULES.dwell)return false;
+ state.mirrorDwell.delete(slot);state.seenMirrors.add(slot);
+ state.active.set(slot,{...MIRROR_SITE,id:++state.sequence,kind:"mirror",viewer:slot,age:0,duration:MIRROR_RULES.duration});
+ state.next.set(slot,state.time+HAUNT_RULES.cooldown);
+ return true;
+}
 // Called only from the host after a successful drawer interaction. An
 // already-open drawer being closed, a cupboard or a rejected action cannot
 // start an event. The event is not an interactable or a noise source.
@@ -91,14 +116,17 @@ export function tickHaunts(game,dt){
  for(const [slot,event] of state.active){
    const p=game.players[slot];
    event.age+=dt;
-   const still=event.kind==="underbed"?eligibleBed(game,slot,p,event):
+   const still=event.kind==="underbed"?eligibleBed(game,slot,p,event):event.kind==="mirror"?powered&&eligibleMirror(game,slot,p):
      powered&&eligible(game,slot,p)&&p.floor===event.floor&&!threatNear(game,p)&&distance(p,MIMIC_CENTER)<=HAUNT_RULES.maxRange+1.5;
    if(event.age>=event.duration||!still)state.active.delete(slot);
  }
- if(!powered||state.time-state.poweredAt<HAUNT_RULES.grace)return;
+ if(!powered||state.time-state.poweredAt<HAUNT_RULES.grace){state.mirrorDwell.clear();return;}
  for(const [key,p] of Object.entries(game.players)){
    const slot=Number(key);
-   if(state.active.has(slot)||state.time<(state.next.get(slot)||0)||!eligible(game,slot,p)||threatNear(game,p))continue;
+   if(state.active.has(slot)||state.time<(state.next.get(slot)||0)||!eligible(game,slot,p)||threatNear(game,p)){
+     state.mirrorDwell.delete(slot);continue;
+   }
+   if(tickMirror(game,state,slot,p,dt))continue;
    const event=candidate(game,slot,p,state.sequence+1);
    if(!event)continue;
    state.sequence++;
@@ -112,9 +140,10 @@ export function hauntFor(game,slot){
  if(!game||!eligible(game,slot,game.players?.[slot]))return null;
  const state=directors.get(game);
  const event=state?state.active.get(Number(slot)):game.haunt;
- if(!event||event.viewer!==Number(slot)||!["mimic","underbed"].includes(event.kind)||event.age>=event.duration||
+ if(!event||event.viewer!==Number(slot)||!["mimic","underbed","mirror"].includes(event.kind)||event.age>=event.duration||
     game.players[slot].floor!==event.floor)return null;
  if(event.kind==="underbed"&&!eligibleBed(game,slot,game.players[slot],event))return null;
+ if(event.kind==="mirror"&&(!cctvUnlocked(game)||!eligibleMirror(game,slot,game.players[slot])))return null;
  return {...event};
 }
 export function mimicAt(event){
@@ -147,7 +176,19 @@ export function underbedVisible(game,slot){
  const event=hauntFor(game,slot),at=underbedAt(event);
  return at?{event,at}:null;
 }
+export function mirrorVisible(game,slot){
+ const event=hauntFor(game,slot);
+ if(event?.kind!=="mirror")return null;
+ const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
+ const presence=smooth((event.age-.38)/.65)*smooth((event.duration-event.age)/.6);
+ return presence>0?{event,presence}:null;
+}
 export function hauntCue(event){
+ if(event?.kind==="mirror"){
+   if(event.age<.55)return {id:event.id+":glass",label:"เสียงกระจกสั่นเบา ๆ",sound:"hauntGlass"};
+   if(event.age>=1.6&&event.age<2.1)return {id:event.id+":breath",label:"เสียงหายใจจากหลังกระจก",sound:"hauntBreath"};
+   return null;
+ }
  if(event?.kind!=="underbed")return mimicCue(event);
  if(event.age<.6)return {id:event.id+":scrape",label:"เสียงครูดเบา ๆ ใต้เตียง",sound:"hauntScrape"};
  if(event.age>=1.55&&event.age<2.2)return {id:event.id+":tap",label:"เสียงเคาะขอบเตียง",sound:"hauntTap"};
