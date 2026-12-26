@@ -45,11 +45,12 @@ function arm(r,d,weight){
  // Four fingers never change their grip on the mounted barrel.
  a.fingers.rotation.x=-.03;
 }
-const ready=[-.24,-.055,.17,0,.24,.97,0,.97,-.24];
-const load=[-.245,-.173,.105,.02,-.33,.94,0,.94,.34];
-const impact=[-.09,.025,.405,.03,.39,.92,0,.92,-.39];
-const follow=[-.045,.105,.32,.04,.63,.77,0,.77,-.63];
-const gather=[-.19,-.01,.23,.04,.88,.43,0,.43,-.88];
+// Wrist targets relative to the new belt pivot, preserving the low stab.
+const ready=[-.24,-.251,.17,0,.24,.97,0,.97,-.24];
+const load=[-.245,-.369,.105,.02,-.33,.94,0,.94,.34];
+const impact=[-.09,-.171,.405,.03,.39,.92,0,.92,-.39];
+const follow=[-.045,-.091,.32,.04,.63,.77,0,.77,-.63];
+const gather=[-.19,-.206,.23,.04,.88,.43,0,.43,-.88];
 function between(d,a,b,t){
  const f=ease(t);d.target.set(mix(a[0],b[0],f),mix(a[1],b[1],f),mix(a[2],b[2],f));
  d.direction.set(mix(a[3],b[3],f),mix(a[4],b[4],f),mix(a[5],b[5],f)).normalize();

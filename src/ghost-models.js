@@ -27,10 +27,11 @@ function joint(parent, name, x=0, y=0, z=0) {
   return g;
 }
 
-function painter(group, mats) {
+function painter(group, mats, prepare) {
   const batches = new Map();
   function part(geo,x,y,z,color,mat="plain",rx=0,ry=0,rz=0) {
     geo.rotateX(rx); geo.rotateY(ry); geo.rotateZ(rz); geo.translate(x,y,z);
+    prepare?.(geo);
     if(!geo.attributes.tint) {
       const c = new T.Color(color).convertLinearToSRGB();
       const tint = new Float32Array(geo.attributes.position.count*3);
@@ -171,14 +172,14 @@ export function poseGhost(group,state={},dt=0,t=0){
   if(!gait&&!glide)r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     (isDoll?.006:.012)+Math.abs(stride)*s*.012;
   if(!gait&&!glide)r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
-  r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12+dashLean,
+  r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.045:portrait?.13:.095)+stun*.27-reach*.12+dashLean,
     gait?-gait.twist*.82+(portrait?-.23:0):-stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038+(gait?.sway??0)*.4:(portrait?.035:0)+(gait?gait.sway*.7:Math.sin(r.phase*.7)*.017));
   if(gait)r.spine.rotation.x+=(isDoll?.17:.12)*gait.run+.045*gait.footfall*gait.weight;
   if(glide){r.spine.rotation.x+=glide.leanX;r.spine.rotation.z+=glide.leanZ;r.spine.rotation.y+=.07*glide.localX;}
-  r.neck.rotation.set(targetPitch*.33+(isDoll?.055:r.type==="warden"?-.064:0), targetYaw*.33, isDoll?-.105:0);
-  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0)-(glide?.leanX??0)*.42,
+  r.neck.rotation.set(targetPitch*.33+(isDoll?.015:r.type==="warden"?-.064:0), targetYaw*.33, isDoll?-.051:0);
+  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.021+.065*twitch:0)-(glide?.leanX??0)*.42,
     targetYaw*.67+(isDoll?.20*jerk:isSmoke?.15*Math.sin(r.phase*.41):.075*Math.sin(r.phase*.62))*active,
-    isDoll?-.30+.155*jerk+(gait?.tilt??0):isSmoke?-.11+.075*Math.sin(r.phase*.63)-.10*stun:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
+    isDoll?-.13+.155*jerk+(gait?.tilt??0):isSmoke?-.11+.075*Math.sin(r.phase*.63)-.10*stun:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
   if(r.skirt&&!gait)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
   if(r.hair)r.hair.rotation.set(gait?.08*gait.weight*Math.sin(cycle-.5):.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
   if(r.chain&&!r.keyPose)r.chain.rotation.set(.10*stride*s+.08*pulse, .12*stride*s,.065*stride);
@@ -213,9 +214,9 @@ export function poseGhost(group,state={},dt=0,t=0){
       // Needle arm stays braced; the empty arm counter-swings from its shoulder,
       // with a slight hinge rebound on footfall. Keep attack offsets unchanged.
       const swing=Math.sin(phase-.35);
-      a.shoulder.rotation.set((needle?-.20:.14)+(needle?.075:.33)*swing*walk-(needle?.09:.14)*run,.05*side,side*(.21+.055*jerk));
-      a.elbow.rotation.set(needle?-.46-.06*swing*walk:-.27-.20*swing*walk-.18*run,0,0);
-      a.wrist.rotation.set(needle?.15-.035*swing*walk:jerk*.16,side*.06,needle?.42:side*.09);
+      a.shoulder.rotation.set((needle?-.13:.085)+(needle?.075:.33)*swing*walk-(needle?.09:.14)*run,.05*side,side*(.261+.044*jerk));
+      a.elbow.rotation.set(needle?-.32-.06*swing*walk:-.18-.20*swing*walk-.18*run,0,0);
+      a.wrist.rotation.set(needle?.385-.035*swing*walk:jerk*.16,needle?-.25:-1.06,needle?.61:side*.06);
       a.fingers.rotation.x=needle?-.03:clamp(.10+.10*jerk,0,.68);
     }else{
       const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;

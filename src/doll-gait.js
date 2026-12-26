@@ -3,6 +3,7 @@
 // through stance. Upper-body timing is deliberately asymmetric; no change
 // to the host's collision, movement, skill, attack or stun rules.
 import * as T from "three";
+import { skirtRadius } from "./doll-dress.js";
 import { solveGroundLeg } from "./warden-gait.js";
 
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
@@ -29,11 +30,20 @@ export function sampleDollStep(phase,speed,side=0){
 }
 
 function initDoll(r){
- const g={phase:0,speed:0,weight:0,dirX:0,dirZ:1,hipHeight:.854,contacts:[true,true],plants:[{locked:false,x:0,z:0,swingX:0,swingZ:0,lastX:0,lastZ:0,valid:false,replant:0},{locked:false,x:0,z:0,swingX:0,swingZ:0,lastX:0,lastZ:0,valid:false,replant:0}],stepCount:0,jolt:0,joltVelocity:0,idleClock:0,idleBeat:0,
+ const g={phase:0,speed:0,weight:0,dirX:0,dirZ:1,hipHeight:.924,contacts:[true,true],plants:[{locked:false,x:0,z:0,swingX:0,swingZ:0,lastX:0,lastZ:0,valid:false,replant:0},{locked:false,x:0,z:0,swingX:0,swingZ:0,lastX:0,lastZ:0,valid:false,replant:0}],stepCount:0,jolt:0,joltVelocity:0,idleClock:0,idleBeat:0,
    clothX:0,clothZ:0,clothDirty:false,cloth:[],legs:r.legs.map(()=>({hip:new T.Vector3(),knee:new T.Vector3()})),
    inv:new T.Quaternion(),q:new T.Quaternion(),footQ:new T.Quaternion(),mat:new T.Matrix4(),
    target:new T.Vector3(),direction:new T.Vector3(),bend:new T.Vector3(),knee:new T.Vector3(),x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),foot:new T.Vector3()};
- r.skirt.traverse(o=>{if(!o.isMesh)return;const attr=o.geometry.attributes.position;g.cloth.push({geometry:o.geometry,attr,base:new Float32Array(attr.array)});attr.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;});
+ r.skirt.traverse(o=>{
+   if(!o.isMesh)return;
+   const attr=o.geometry.attributes.position,radii=new Float32Array(attr.count);
+   for(let i=0;i<attr.count;i++){
+     const [w,d]=skirtRadius(attr.getY(i)),x=attr.getX(i),z=attr.getZ(i);
+     radii[i]=.93*Math.hypot(x,z)/(Math.hypot(x/w,z/d)||1);
+   }
+   g.cloth.push({geometry:o.geometry,attr,base:new Float32Array(attr.array),radii});
+   attr.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;
+ });
  r.dollGait=g;return g;
 }
 
@@ -64,9 +74,10 @@ export function advanceDoll(r,state,dt,t,rootYaw){
  // Narrow puppet hips shift toward the supporting side, not a broad sway.
  // Small motion at the torso; enough flex to keep both rigid leg links legal.
  const sway=.021*Math.sin(cycle-.15)*weight,twist=.087*Math.sin(cycle+.32)*weight;
+ const reach=r.legs[0].upperLen+r.legs[0].lowerLen;
  const maxZ=Math.max(Math.abs(left.z*weight),Math.abs(right.z*weight));
- const limit=Math.sqrt(Math.max(.45,(r.legs[0].upperLen+r.legs[0].lowerLen-.018)**2-(maxZ+.05)**2));
- const desired=.854-.048*weight-.036*run+(.013+.012*run)*fall*weight;
+ const limit=r.legs[0].ankleHeight+.010+Math.sqrt(Math.max(.32,(reach-.022*weight)**2-(maxZ+.05*weight)**2));
+ const desired=.924-.059*weight-.036*run+(.013+.012*run)*fall*weight;
  g.hipHeight=mix(g.hipHeight,Math.min(desired,limit),k);
  r.motion.position.set(0,0,0);
  r.pelvis.position.set(sway,g.hipHeight,-.015*run*g.dirZ);
@@ -100,7 +111,7 @@ export function advanceDoll(r,state,dt,t,rootYaw){
          lock.x-=worldVx*dt;lock.z-=worldVz*dt;
          const ax=cYaw*lock.x-sYaw*lock.z,az=sYaw*lock.x+cYaw*lock.z;
          const h=Math.hypot(ax-l.x,az);
-         const maxReach=Math.sqrt(Math.max(.025,(l.upperLen+l.lowerLen-.009)**2-(g.hipHeight-.010)**2));
+         const maxReach=Math.sqrt(Math.max(.025,(l.upperLen+l.lowerLen-.009)**2-(g.hipHeight-l.ankleHeight-.010)**2));
          if(h>maxReach+.035){
            const q=(maxReach+.035)/h;fx=l.x+(ax-l.x)*q;fz=az*q;
            lock.replant=.105;lock.locked=false;
@@ -138,8 +149,11 @@ export function advanceDoll(r,state,dt,t,rootYaw){
      lock.locked=false;replantLift=.052*Math.sin(Math.PI*unit(1-lock.replant/.105));
    }
    lock.lastX=wx;lock.lastZ=wz;lock.valid=true;
-   g.foot.set(fx,.010+f.raise*weight*liftFactor+replantLift,fz);
-   g.footQ.setFromAxisAngle(g.x.set(1,0,0),f.roll*weight*Math.max(0,g.dirZ));
+   // Roll the sole about the toe or heel and solve to the ankle above it.
+   // The ceramic shin now terminates inside the moving shoe even in a sprint.
+   const roll=f.roll*weight*Math.max(0,g.dirZ);
+   g.foot.set(fx,.010+f.raise*weight*liftFactor+replantLift+l.ankleHeight*Math.cos(roll),fz+l.ankleHeight*Math.sin(roll));
+   g.footQ.setFromAxisAngle(g.x.set(1,0,0),roll);
    solveGroundLeg(r,l,g.foot,g);
    const p=g.legs[i];p.hip.copy(l.hip.position);
    p.knee.set(0,-l.upperLen,0).applyQuaternion(l.hip.quaternion).add(p.hip);
@@ -156,10 +170,10 @@ export function advanceDoll(r,state,dt,t,rootYaw){
  }
  // The tailored nurse skirt is short: only the portion above the garment
  // hem encloses the hip/thigh. Lightly ease the corresponding cloth folds
- // so porcelain cannot pass through the apron; preserve a continuous skirt.
+ // so porcelain cannot pass through the pockets; preserve a continuous skirt.
  g.clothX=mix(g.clothX,-g.dirX*.022*weight,dt?1-Math.exp(-dt*9):1);
  g.clothZ=mix(g.clothZ,-g.dirZ*.030*weight,dt?1-Math.exp(-dt*8):1);
- if(weight>.002||g.clothDirty)for(const {geometry,attr,base} of g.cloth){
+ if(weight>.002||g.clothDirty)for(const {geometry,attr,base,radii} of g.cloth){
    if(weight<=.002){attr.array.set(base);attr.needsUpdate=true;geometry.computeVertexNormals();continue;}
    for(let i=0;i<attr.count;i++){
      const j=i*3,x=base[j],y=base[j+1],z=base[j+2],rad=Math.hypot(x,z);
@@ -167,16 +181,15 @@ export function advanceDoll(r,state,dt,t,rootYaw){
      if(rad>.001&&lower>0){
        const nx=x/rad,nz=z/rad;
        // Match the tailored ring profile, including the inward creases.
-       // Use the same offset for the outer dress, lining and sewn apron.
-       const h=unit((-y-.015)/.273);
-       const ref=.88/Math.hypot(nx/mix(.183,.272,h),nz/mix(.124,.207,h))+nx*g.clothX*lower+nz*g.clothZ*lower;
-       const release=ease(unit((-y-.025)/.13));
+       // Use the same offset for the outer dress, lining and sewn pockets.
+       const ref=radii[i]+nx*g.clothX*lower+nz*g.clothZ*lower;
+       const release=ease(unit((-y+.031)/.12));
        let needed=0;
        for(const p of g.legs){
          const f=unit((y+r.skirt.position.y-p.hip.y)/(p.knee.y-p.hip.y||-.001));
          needed=Math.max(needed,nx*mix(p.hip.x,p.knee.x,f)+nz*mix(p.hip.z,p.knee.z,f)+.075-ref);
        }
-       const push=clamp(needed,0,.165)*release*weight;
+       const push=clamp(needed,0,.234)*release*weight;
        cx+=nx*push;cz+=nz*push;
      }
      attr.setXYZ(i,cx,y+Math.sin(cycle+.6)*.012*lower*weight,cz);
