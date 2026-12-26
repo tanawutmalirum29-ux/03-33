@@ -237,10 +237,10 @@ function sceneryAction(game, player) {
     if (open) {
       if (lower) {
         const page = records.indexOf(number) + 3;
-        if (page >= 3 && !game.notes[page]) return { kind: "note", i: page, text: "อ่านบันทึกของเมย์" };
+        if (page >= 3 && !game.notes[page]) return { kind: "note", i: page, number, text: "อ่านบันทึกของเมย์" };
       } else {
         const i = game.noteRooms.indexOf(number);
-        if (i >= 0 && !game.notes[i]) return { kind: "note", i, text: "อ่านบันทึกของเมย์" };
+        if (i >= 0 && !game.notes[i]) return { kind: "note", i, number, text: "อ่านบันทึกของเมย์" };
       }
       const proof = game.evidenceRooms.indexOf(number);
       if (proof >= 0 && !game.found[proof]) return stage === "evidence"

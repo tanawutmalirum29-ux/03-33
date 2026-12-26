@@ -93,3 +93,53 @@ export function paintMirror(c,w,h,haunted=false){
    c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x*w,y*h):c.moveTo(x*w,y*h));c.stroke();
  }
 }
+
+// Small narrative apparition in its own hierarchy. No player rig, collision,
+// light or nameplate is attached. Geometry is light-aware, not neon.
+export function makeMay(build){
+ const root=new T.Group();root.name="may-apparition";
+ const body=new T.Group();root.add(body);
+ const b=build(body),dress=0x667b83,trim=0xa6aca2,skin=0x969a89,hair=0x22292a;
+ b.part(new T.CylinderGeometry(.105,.2,.38,18,3).scale(1,1,.73),0,.61,0,"plain",dress);
+ b.part(new T.CylinderGeometry(.15,.108,.27,18).scale(1,1,.74),0,.915,0,"plain",dress);
+ b.ball(0,1.03,0,.145,.061,.101,"plain",dress);
+ b.box(0,.79,.088,.23,.048,.014,"plain",0x304c53);
+ for(const side of [-1,1]){
+   b.box(side*.053,.989,.103,.105,.043,.015,"plain",trim,side*.28,side*.45);
+   b.wire([[side*.05,.75,.094],[side*.09,.60,.124],[side*.13,.44,.123]],.006,0x465b64);
+ }
+ b.ball(0,1.095,0,.044,.055,.045,"plain",skin);
+ b.ball(0,1.19,.01,.108,.126,.106,"plain",skin);
+ b.ball(0,1.265,-.025,.125,.097,.124,"plain",hair);
+ b.ball(0,1.175,-.061,.122,.123,.082,"plain",hair);
+ for(const side of [-1,1]){
+   b.ball(side*.102,1.167,-.019,.036,.12,.069,"plain",hair);
+   b.ball(side*.039,1.20,.109,.014,.011,.004,"plain",0x343c3a);
+ }
+ b.ball(-.041,1.253,.083,.072,.031,.044,"plain",hair,0,0,.25);
+ b.ball(0,1.17,.11,.011,.019,.011,"plain",skin);
+ b.box(0,1.14,.105,.031,.006,.006,"plain",0x4b5650);
+ b.finish();
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+   const arm=new T.Group();arm.position.set(side*.146,1.01,0);body.add(arm);arms.push(arm);
+   const a=build(arm);
+   a.ball(0,-.045,0,.056,.076,.056,"plain",dress);
+   a.wire([[0,-.09,0],[side*.021,-.16,.005],[side*.009,-.265,.04]],.025,skin);
+   a.ball(side*.009,-.28,.043,.027,.039,.027,"plain",skin);a.finish();
+   const leg=new T.Group();leg.position.set(side*.081,.49,0);body.add(leg);legs.push(leg);
+   const l=build(leg);
+   l.wire([[0,0,0],[0,-.22,.01],[0,-.424,.005]],.032,skin);
+   l.ball(0,-.43,.035,.044,.050,.072,"plain",0x293232);
+   l.box(0,-.477,.036,.088,.024,.14,"plain",0x252c2b);l.finish();
+ }
+ root.userData={body,arms,legs,blindSize:[.85,1.52,.67]};
+ return root;
+}
+export function poseMay(root,at,y){
+ const wave=Math.sin(at.phase);
+ root.position.set(at.x,y+.012+.025*Math.abs(wave),at.z);root.rotation.y=at.yaw;
+ root.userData.body.rotation.x=.10;
+ root.userData.arms.forEach((arm,i)=>{arm.rotation.x=(i?1:-1)*wave*.72-.12;arm.rotation.z=(i?1:-1)*.12;});
+ root.userData.legs.forEach((leg,i)=>{leg.rotation.x=(i?-1:1)*wave*.68;});
+}

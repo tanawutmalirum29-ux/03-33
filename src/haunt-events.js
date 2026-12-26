@@ -3,12 +3,13 @@
 // WeakMap storage keeps all private events out of ordinary world snapshots.
 import { clear, desk, distance, sight } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
+import { pendingClue } from "./investigation.js";
 import { opened } from "./storage.js";
 
 const directors=new WeakMap();
 function director(game){
  let state=directors.get(game);
- if(!state){state={time:0,poweredAt:null,awakeAt:null,sequence:0,active:new Map(),next:new Map(),seenBeds:new Map(),mirrorDwell:new Map(),seenMirrors:new Set()};directors.set(game,state);}
+ if(!state){state={time:0,poweredAt:null,awakeAt:null,sequence:0,active:new Map(),next:new Map(),seenBeds:new Map(),mirrorDwell:new Map(),seenMirrors:new Set(),mayArmed:new Map(),seenMay:new Set()};directors.set(game,state);}
  return state;
 }
 export const HAUNT_RULES=Object.freeze({grace:8,cooldown:45,duration:3.4,minRange:2.2,maxRange:5.5});
@@ -16,6 +17,7 @@ export const BED_HAUNT_RULES=Object.freeze({grace:4,duration:4.1,range:4.5});
 // One wall-mounted mirror, inside room 304 on its solid interior wall.
 export const MIRROR_SITE=Object.freeze({room:304,x:6.965,y:1.64,z:-11.2,floor:3,width:.78,height:1.18});
 export const MIRROR_RULES=Object.freeze({dwell:1.15,duration:4.3,minRange:.75,maxRange:3.2});
+export const MAY_RULES=Object.freeze({armed:65,duration:3.6,minRange:1.65,triggerRange:2.8,maxRange:5.7});
 export const MIMIC_CENTER=Object.freeze({x:14.2,z:-9,floor:3});
 const eligible=(game,slot,p)=>!!p?.job&&!p.bot&&!p.eliminated&&!p.hidden&&p.camera==null&&p.shield<=0&&
   !game.result&&String(game.ghost?.slot)!==String(slot)&&
@@ -89,6 +91,58 @@ function tickMirror(game,state,slot,p,dt){
  state.next.set(slot,state.time+HAUNT_RULES.cooldown);
  return true;
 }
+// Only an actual acquired page can arm May. No clue, drawer toggle,
+// dropped item or client-provided actor coordinates can arm a false page.
+export function notifyNoteHaunt(game,slot,action){
+ if(action?.kind!=="note"||!game?.notes?.[action.i])return false;
+ const p=game.players[slot],room=desk(action.number),id=Number(slot);
+ if(!room||!eligible(game,slot,p)||p.floor!==Math.floor(room.number/100))return false;
+ const state=director(game);
+ if(state.seenMay.has(id))return false;
+ state.mayArmed.set(id,{room:room.number,until:state.time+MAY_RULES.armed});
+ return true;
+}
+function inNoteRoom(p,r){
+ return p?.floor===Math.floor(r.number/100)&&Math.abs(p.x-(r.wing+r.side*4.5))<2.6&&Math.abs(p.z-r.z)<3.5;
+}
+function maySite(room){
+ return {room:room.number,x:room.wing+room.side*1.25,z:room.z,floor:Math.floor(room.number/100)};
+}
+function aloneAtMay(game,slot,p,room){
+ return !Object.entries(game.players).some(([id,q])=>Number(id)!==Number(slot)&&!q.eliminated&&
+  (q.hidden===room.number||inNoteRoom(q,room)||distance(p,q)<4.5&&sight(p,q)));
+}
+function eligibleMay(game,slot,p,event){
+ const room=desk(event.room);
+ return !!room&&eligible(game,slot,p)&&p.floor===event.floor&&distance(p,event)>.85&&distance(p,event)<=MAY_RULES.maxRange+1.4&&
+   aloneAtMay(game,slot,p,room)&&!threatNear(game,p);
+}
+function tickMay(game,state,slot,p){
+ const armed=state.mayArmed.get(slot);
+ if(!armed)return false;
+ if(state.time>=armed.until||state.seenMay.has(slot)){state.mayArmed.delete(slot);return false;}
+ const room=desk(armed.room),site=maySite(room),d=distance(p,site);
+ if(!game.ghost.active||game.ghost.delay||state.awakeAt==null||state.time-state.awakeAt<BED_HAUNT_RULES.grace||
+   !inNoteRoom(p,room)||!eligibleMay(game,slot,p,site)||d<MAY_RULES.minRange||d>MAY_RULES.triggerRange||!sight(p,site))return false;
+ const aim=(p.x-site.x)*Math.sin(p.yaw)+(p.z-site.z)*Math.cos(p.yaw);
+ if(aim<d*.65||Math.abs(p.pitch??0)>.65)return false;
+ // Move along the real corridor in the direction of an already-published
+ // clue on this wing/floor. Otherwise the figure just crosses the doorway;
+ // never inspect a hidden quest answer or create a new marker.
+ const clue=pendingClue(game),next=clue&&desk(clue.room);
+ const toward=next&&next.wing===room.wing&&Math.floor(next.number/100)===site.floor?
+   Math.sign(next.z-room.z):0;
+ const direction=toward||((state.sequence+1)%2?1:-1);
+ const fromZ=site.z-direction*1.42,toZ=site.z+direction*1.42;
+ for(let i=0;i<=8;i++){
+   const z=fromZ+(toZ-fromZ)*i/8;
+   if(!clear(site.x,z,site.floor,cctvUnlocked(game),cctvUnlocked(game)))return false;
+   if(Object.values(game.players).some(q=>!q.hidden&&!q.eliminated&&q.floor===site.floor&&Math.hypot(q.x-site.x,q.z-z)<.7))return false;
+ }
+ state.active.set(slot,{...site,id:++state.sequence,kind:"may",viewer:slot,fromZ,toZ,age:0,duration:MAY_RULES.duration});
+ state.next.set(slot,state.time+HAUNT_RULES.cooldown);state.seenMay.add(slot);state.mayArmed.delete(slot);
+ return true;
+}
 // Called only from the host after a successful drawer interaction. An
 // already-open drawer being closed, a cupboard or a rejected action cannot
 // start an event. The event is not an interactable or a noise source.
@@ -116,9 +170,16 @@ export function tickHaunts(game,dt){
  for(const [slot,event] of state.active){
    const p=game.players[slot];
    event.age+=dt;
-   const still=event.kind==="underbed"?eligibleBed(game,slot,p,event):event.kind==="mirror"?powered&&eligibleMirror(game,slot,p):
+   const still=event.kind==="underbed"?eligibleBed(game,slot,p,event):event.kind==="mirror"?powered&&eligibleMirror(game,slot,p):event.kind==="may"?eligibleMay(game,slot,p,event):
      powered&&eligible(game,slot,p)&&p.floor===event.floor&&!threatNear(game,p)&&distance(p,MIMIC_CENTER)<=HAUNT_RULES.maxRange+1.5;
    if(event.age>=event.duration||!still)state.active.delete(slot);
+ }
+ // A read page can haunt either floor even before full power; all three
+ // other events still obey their existing power/awake conditions.
+ if(state.mayArmed.size)for(const [key,p] of Object.entries(game.players)){
+   const slot=Number(key);
+   if(state.active.has(slot)||state.time<(state.next.get(slot)||0)||!eligible(game,slot,p)||threatNear(game,p))continue;
+   tickMay(game,state,slot,p);
  }
  if(!powered||state.time-state.poweredAt<HAUNT_RULES.grace){state.mirrorDwell.clear();return;}
  for(const [key,p] of Object.entries(game.players)){
@@ -140,10 +201,11 @@ export function hauntFor(game,slot){
  if(!game||!eligible(game,slot,game.players?.[slot]))return null;
  const state=directors.get(game);
  const event=state?state.active.get(Number(slot)):game.haunt;
- if(!event||event.viewer!==Number(slot)||!["mimic","underbed","mirror"].includes(event.kind)||event.age>=event.duration||
+ if(!event||event.viewer!==Number(slot)||!["mimic","underbed","mirror","may"].includes(event.kind)||event.age>=event.duration||
     game.players[slot].floor!==event.floor)return null;
  if(event.kind==="underbed"&&!eligibleBed(game,slot,game.players[slot],event))return null;
  if(event.kind==="mirror"&&(!cctvUnlocked(game)||!eligibleMirror(game,slot,game.players[slot])))return null;
+ if(event.kind==="may"&&!eligibleMay(game,slot,game.players[slot],event))return null;
  return {...event};
 }
 export function mimicAt(event){
@@ -183,7 +245,22 @@ export function mirrorVisible(game,slot){
  const presence=smooth((event.age-.38)/.65)*smooth((event.duration-event.age)/.6);
  return presence>0?{event,presence}:null;
 }
+export function mayAt(event){
+ if(event?.kind!=="may"||event.age<.65||event.age>=event.duration-.45)return null;
+ const progress=(event.age-.65)/(event.duration-1.1);
+ return {x:event.x,z:event.fromZ+(event.toZ-event.fromZ)*progress,floor:event.floor,
+   yaw:event.toZ>event.fromZ?0:Math.PI,phase:progress*4*Math.PI};
+}
+export function mayVisible(game,slot){
+ const event=hauntFor(game,slot),p=game?.players?.[slot],at=mayAt(event);
+ return at&&distance(p,at)<=MAY_RULES.maxRange&&sight(p,at)?{event,at}:null;
+}
 export function hauntCue(event){
+ if(event?.kind==="may"){
+   if(event.age<.58)return {id:event.id+":knock",label:"เสียงเคาะเบา ๆ ตรงประตู",sound:"hauntMayKnock"};
+   if(event.age>=.9&&event.age<1.45)return {id:event.id+":steps",label:"เสียงฝีเท้าเล็ก ๆ ผ่านหน้าห้อง",sound:"hauntStep"};
+   return null;
+ }
  if(event?.kind==="mirror"){
    if(event.age<.55)return {id:event.id+":glass",label:"เสียงกระจกสั่นเบา ๆ",sound:"hauntGlass"};
    if(event.age>=1.6&&event.age<2.1)return {id:event.id+":breath",label:"เสียงหายใจจากหลังกระจก",sound:"hauntBreath"};

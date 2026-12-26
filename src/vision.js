@@ -90,10 +90,11 @@ export function createVision(scene, camera, u) {
     appearance(obj,muted);
     let haze=impressions.get(obj);
     if(!haze) {
-      haze=new T.Mesh(new T.PlaneGeometry(ghost?1.7:1.3,ghost?2.65:2.16),hazeMaterial);
+      const [w,h,y]=obj.userData.blindSize??(ghost?[1.7,2.65,1.20]:[1.3,2.16,.94]);
+      haze=new T.Mesh(new T.PlaneGeometry(w,h),hazeMaterial);
       haze.userData.blindImpression=true;
       haze.name="blind-impression";
-      haze.position.y=ghost?1.20:.94;
+      haze.position.y=y;
       haze.frustumCulled=false;
       obj.add(haze);impressions.set(obj,haze);
     }

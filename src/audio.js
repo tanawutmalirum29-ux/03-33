@@ -659,6 +659,7 @@ export function createAudioEngine({
       case "hauntTap": near(430,.12,.16);near(310,.11,.12,.17);break;
       case "hauntGlass": tone(1020,965,.52,.065,{type:"sine"});tone(1590,1520,.31,.026,{type:"sine",delay:.04});grit(2280,.14,.06);break;
       case "hauntBreath": grit(620,.52,.12);grit(970,.43,.09,.10);grit(390,.32,.065,.28);break;
+      case "hauntMayKnock": near(510,.08,.14);near(410,.09,.105,.14);grit(1330,.11,.045,.18);break;
       case "hauntStep": near(310,.18,.28);grit(1050,.12,.12);near(260,.16,.17,.21);break;
       case "closet": near(330,1.65,.84); grit(2400,.77,.36); tone(210,93,.95,.13,{type:"triangle"});break;
       case "caught": near(810,.92,.87); near(140,.36,.69); tone(300,83,.63,.17,{type:"triangle"});break;

@@ -1,5 +1,5 @@
-import { makeUnderbedHand, poseUnderbedHand, paintMirror } from "./haunt-visuals.js";
-import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE } from "./haunt-events.js";
+import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
+import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
@@ -205,7 +205,7 @@ export function createScene(canvas) {
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
   const friends = colors.map(() => null);
-  let mimic=null,underbed=null,underbedHaze=null;
+  let mimic=null,underbed=null,underbedHaze=null,may=null;
   // Geometry is private to the model; materials are shared across the entire world.
   function releaseModel(obj) {
     if(!obj)return;
@@ -276,6 +276,7 @@ export function createScene(canvas) {
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
+    if(may)may.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     if (shot) {
       for(const obj of friends)if(obj)obj.visible=false;
@@ -435,6 +436,16 @@ export function createScene(canvas) {
         poseUnderbedHand(underbed,at);underbed.visible=true;
       }
     }
+    const memoryChild=!hunting&&!spectating&&!feed&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mayVisible(game,me);
+    if(memoryChild){
+      const {at}=memoryChild,y=height(at);
+      if(!may){may=makeMay(build);scene.add(may);}
+      poseMay(may,at,y);
+      // An apparition is not a real actor. Even during cane echo, use
+      // ordinary nearby anonymous blind perception only, with child-sized haze.
+      vision.actor(may,{players:{},ghost:g},self,at,false);
+
+    }
     const glass=!hunting&&!spectating&&!feed&&!blind&&!view.suppressHaunt&&!view.reduceHaunt&&self?.job&&mirrorVisible(game,me);
     if(glass)mirrorMaterial.uniforms.mirrorPresence.value=glass.presence;
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
@@ -467,6 +478,7 @@ export function createScene(canvas) {
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
+    if(may)may.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
