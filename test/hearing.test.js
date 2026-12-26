@@ -182,3 +182,31 @@ test("arrow hue and intensity depend on physical distance to a recorded sound, n
  ageNoise(g,1);assert(soundIndicators(g,0)[0].opacity<green.opacity);
  ageNoise(g,10);assert.equal(soundIndicators(g,0).length,0);
 });
+
+test("controlled ghost hears through a locked shutter but cannot walk through it; real power opens a legal route",()=>{
+ const g=newGame([0,1,2],{ghostSlot:2,investigation:true}),h=g.ghost,p=g.players[0];
+ Object.assign(h,{active:true,x:14.2,z:-9,floor:2,yaw:Math.PI/2});
+ Object.assign(p,{x:17.2,z:-9,floor:2});g.players[1].floor=3;
+ assert(emitNoise(g,p,"run",{slot:"0"}));
+ const a=soundIndicators(h,-Math.PI/2)[0];assert(a);assert(a.hue>60);
+ const move={...idle,yaw:-Math.PI/2,forward:1};
+ for(let i=0;i<55;i++){step(g,{2:{...move}},tick);assert(h.x<16.1);assert(clear(h.x,h.z,h.floor,false,false,g));}
+ g.installed=2;
+ for(let i=0;i<50&&h.x<16.7;i++)step(g,{2:{...move}},tick);
+ assert(h.x>16.6,"actual shutter unlock allows walking through the doorway");
+});
+test("same-sector sound uses strongest real cue, not loudness for hue; separated cues show both directions",()=>{
+ const game=world(1),h=game.ghost,p=game.players[0];
+ Object.assign(h,{x:0,z:-9,floor:3});
+ Object.assign(p,{x:0,z:-10,floor:3});
+ assert(emitNoise(game,p,"walk",{slot:0,level:.2}));
+ Object.assign(p,{x:0,z:-18,floor:3});
+ assert(emitNoise(game,p,"bell",{slot:0,level:.9}));
+ let arrows=soundIndicators(h,0);assert.equal(arrows.length,1);
+ assert.equal(arrows[0].kind,"bell");assert(arrows[0].hue<40);
+ Object.assign(p,{x:-1,z:-9,floor:3});
+ assert(emitNoise(game,p,"walk",{slot:0,level:.2}));
+ arrows=soundIndicators(h,0);assert.equal(arrows.length,2);
+ assert(arrows.some(a=>a.kind==="walk"&&a.hue>100));
+ assert(arrows.some(a=>a.kind==="bell"&&a.hue<40));
+});

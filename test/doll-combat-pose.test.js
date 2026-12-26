@@ -74,3 +74,14 @@ test("missed, blocked and interrupted strikes never show tongue or fresh stain; 
  assert.deepEqual(r.tongue.scale.toArray(),scale);assert.deepEqual(Array.from(r.needleStain.tint.array),stain);assert(tip.distanceTo(needle(r))<1e-8);
  pose(root,"recovery",1.5,{stun:1});assert(!r.tongue.visible);
 });
+
+test("needle hand rests lower at the waist while the authored thrust and lick remain at their intended contact heights",()=>{
+ const root=make(),r=root.userData.rig;
+ for(const speed of [0,3.65]){
+  for(let i=0;i<120;i++)poseGhost(root,{type:"doll",active:true,moving:speed,motionZ:speed},1/60,i/60);
+  root.updateMatrixWorld(true);const y=r.arms[0].wrist.getWorldPosition(v()).y;
+  assert(y>.76&&y<.92,"relaxed lower grip");
+ }
+ pose(root,"strike",0,{moving:2.92});assert(needle(r).y>1.02&&needle(r).y<1.26,"thrust still aims at abdomen");
+ assert(r.syringe.parent===r.arms[0].wrist);
+});

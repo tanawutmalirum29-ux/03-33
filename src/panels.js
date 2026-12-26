@@ -65,6 +65,7 @@ export function askToLeave(button, text, onLeave, heading="ออกจากเ
 
 export function choosePerkPopup(button,items,current,onPick,heading="เลือกเปิร์กผี (ส่วนตัว)"){
  const list=$("choiceList");present(button,heading,false);button.setAttribute("aria-expanded","true");list.replaceChildren();
+ list.classList.toggle("practiceOpponentList",button.id==="practiceOpponentPerk");
  const grid=document.createElement("div");grid.className="perkGrid";
  const detail=document.createElement("div");detail.className="perkDetail";detail.setAttribute("aria-live","polite");
  const confirm=document.createElement("button");confirm.type="button";confirm.className="perkConfirm";confirm.textContent="ยืนยัน";

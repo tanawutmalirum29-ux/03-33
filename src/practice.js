@@ -1,4 +1,4 @@
-import { resolveHumanPerk } from "./survivor-perks.js";
+import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
 // Offline rehearsal uses the actual game simulation, map, attacks, abilities,
 // AI and inventory. Its options are kept separate from a normal story round.
 import { newGame } from "./game.js";
@@ -7,6 +7,17 @@ import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
 import { clear } from "./floor.js";
 
 const levels=["easy","normal","hard"];
+const survivorBotJobs=o=>Object.keys(jobs).filter(job=>o.side==="ghost"||job!==o.job);
+function allowedOpponent(o){
+ // All survivor bots share the same selected training perk. Availability
+ // is the intersection of their careers; future passive careers cannot
+ // accidentally receive an ineligible active-skill perk.
+ if(o.side==="ghost")return eligibleHumanPerks().filter(id=>survivorBotJobs(o).slice(0,o.count).every(job=>eligibleHumanPerks(jobs[job]).includes(id)));
+ return eligiblePerks(o.ghostType,o.count>=1);
+}
+export function practiceOpponentPerks(raw){
+ const o=practiceOptions(raw);return allowedOpponent(o);
+}
 const integer=(n,fallback,min,max)=>Number.isInteger(n)?Math.max(min,Math.min(max,n)):fallback;
 export function practiceOptions(raw={}){
  if(!raw||typeof raw!=="object")raw={};
@@ -18,7 +29,9 @@ export function practiceOptions(raw={}){
  const count=side==="ghost"?integer(raw.count,3,1,4):integer(raw.count,1,0,3);
  const perk=side==="ghost"?resolvePerk(raw.perk,ghostType,count>=2):null;
  const humanPerk=side==="human"?resolveHumanPerk(raw.humanPerk||"composure",jobs[job])||"composure":null;
- return {side,job,ghostType,difficulty,count,perk,humanPerk};
+ const o={side,job,ghostType,difficulty,count,perk,humanPerk};
+ const opponentPerk=raw.opponentPerk==="none"||allowedOpponent(o).includes(raw.opponentPerk)?raw.opponentPerk:"random";
+ return {...o,opponentPerk};
 }
 export function practicePerks(raw){
  const o=practiceOptions(raw);
@@ -27,12 +40,12 @@ export function practicePerks(raw){
 export function createPracticeGame(raw={}){
  const o=practiceOptions(raw), ghost=o.side==="ghost";
  const botSlots=Array.from({length:o.count},(_,i)=>i+1),slots=[0,...botSlots];
- const careers={[0]:o.job}, available=Object.keys(jobs).filter(job=>ghost||job!==o.job);
+ const careers={[0]:o.job}, available=survivorBotJobs(o);
  // A mixed cast uses ordinary career abilities and bot decisions.
  for(const [i,slot] of botSlots.entries())careers[slot]=available[i%available.length];
  const game=newGame(slots,{
    ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
-   ghostPerk:ghost?o.perk:"random", humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,
+   ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,
  });
  // Practice starts already unlocked, so it does not require waiting for the
  // first fuse to try an attack or ability. No cooldown/health cheat: normal
