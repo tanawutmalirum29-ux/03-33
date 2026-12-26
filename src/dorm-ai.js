@@ -1,3 +1,4 @@
+import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
 import { noviceBotReady } from "./novice-field.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
@@ -327,6 +328,7 @@ function choose(game,p,b){
   return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at))[0]||null;
 }
 export function dormSurvivor(game,p,dt){
+  clearDormBotIntent(p);
   const b=brainOf(p),now=game.team.time,idle=idleFor(p);
   // Only real, bounded visibility is used. Do not use an unseen second
   // hunter's exact coordinates as a shortcut for navigation or rescue.
@@ -425,7 +427,7 @@ export function dormSurvivor(game,p,dt){
     // Use the interaction the user would see (room lights, doors and a
     // second workbench may be within reach); don't assert a hidden action.
     const a=dormAction(game,{...p,yaw});
-    if(a?.idTask===job.key||a?.kind==="dormEscape")return {...idle,yaw,use:true};
+    if(a?.idTask===job.key||a?.kind==="dormEscape"){markDormBotIntent(p,job.key);return {...idle,yaw,use:true};}
   }
   if(job.kind==="rescue"&&rescueAction(game,p))return {...idle,use:true};
   if(job.kind==="rescue")job.at=point(job.object);
@@ -445,6 +447,7 @@ export function dormSurvivor(game,p,dt){
   const cue=roundHunters(game).map(h=>asHunter(game,h,()=>isCloaked(h)?cloakSound(game,p):normalStepCue(game,p))).filter(Boolean).sort((a,b)=>a.distance-b.distance)[0];
   const quiet=!!cue&&!seen&&cue.distance<=5;
   const walk=direction(game,p,job.at,dt,quiet?1.3:4.7);
+  if(job.kind==="work"&&b.job===job&&available(game,job.key)&&(walk.use||Math.hypot(walk.forward||0,walk.right||0)>.01))markDormBotIntent(p,job.key);
   return {...walk,run:!quiet,crouch:quiet};
 }
 const activeAnimation=new Set(["clue","panel","bell","case","radio","water","key","escape","toggle"]);

@@ -50,7 +50,8 @@ import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, not
 import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
-import { radar, updateJournal } from "./journal.js";
+import { updateJournal } from "./journal.js";
+import { createLiveMinimap } from "./live-minimap.js";
 import { ghostCard,hunterCard,roundHunters,canChangeDormMode,changeDormMode,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
@@ -99,8 +100,11 @@ const pendingVotes = new Map(), releasedFilms = new Set();
 let nearWarningActive=false;
 let noticeUntil = 0,
   events = {}, lastAudioState = null;
+// All belt input methods share the same gameplay availability. Walking
+// and running are deliberately allowed; downed/spectating are not.
+const canSelectBelt = () => active() && !spectating() && !downed() && !hunting() && !hiding() && !monitoring();
 const belt = createBelt((item, held) => {
-  if (!active() || spectating() || downed() || hunting() || hiding()) return;
+  if (!canSelectBelt()) return;
   if (held && item.type === "ward") return useWard();
   if (held && item.type === "light") return toggle();
   return true;
@@ -122,6 +126,7 @@ function togglePerspective(){
   syncPerspectiveButton();
 }
 perspectiveButton.onclick=togglePerspective;
+const liveMinimap=createLiveMinimap($("liveMinimap"),$("liveMinimapCanvas"),$("liveMinimapFloor"),$("liveMinimapCross"));
 let wasSpectator = false;
 const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
@@ -873,6 +878,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  liveMinimap.hide();
   workInput=null;work.update(null,null);resetDormGuide();
   teamUI.close();game = world;setWeatherDry(!!game.dorm);setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
@@ -1093,6 +1099,7 @@ $("watchPrev").onclick=()=>switchSpectator(-1);
 $("watchNext").onclick=()=>switchSpectator(1);
 function pause() {
   if (!active()) return;
+  liveMinimap.hide();
   paused = true;
   readLines(0, true);
   clearControls();
@@ -1210,7 +1217,7 @@ window.addEventListener("wheel", (e) => {
   if(active() && spectating() && !e.ctrlKey && !e.metaKey && e.deltaY){
     view.spectateZoom=clamp(view.spectateZoom+Math.sign(e.deltaY)*.25,1.45,3.3);return;
   }
-  if (active() && !monitoring() && !hunting() && !hiding() && !e.ctrlKey && !e.metaKey && e.deltaY)
+  if (canSelectBelt() && !e.ctrlKey && !e.metaKey && e.deltaY)
     belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
@@ -1258,7 +1265,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyR") useSkill();
   if(e.code==="KeyQ"){if(hunting())requestPerk();else useWard();}
   if (e.code === "KeyG") dropSelected();
-  if (/^Digit[1-4]$/.test(e.code) && !hunting() && !hiding())
+  if (/^Digit[1-4]$/.test(e.code) && canSelectBelt())
     belt.choose(game.players[me], Number(e.code.at(-1)) - 1);
   if (e.code === "KeyF" && !hunting()) toggle();
   if (e.code === "Escape" || e.code === "KeyP") pause();
@@ -1541,7 +1548,7 @@ function refreshHUD() {
   $("pages").textContent = noteCount(game) + "/" + notes.length;
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
-  if(hunting()&&life.dead){
+  if(hunting()&&life.dead){liveMinimap.hide();
     // The eliminated hunter cannot scout, swing, use equipment or show
     // stale action cues during the respawn wait.
     for(const id of ["attack","skill","perkAction","ghostInteract","use","crouch","decoy"])$(id).hidden=true;
@@ -1552,6 +1559,7 @@ function refreshHUD() {
     return;
   }
   if(spectating()){
+    liveMinimap.hide();
     $("objective").textContent=game.dorm&&game.players[me]?.escaped?"คุณหนีออกมาได้แล้ว":"หมดชีวิตแล้ว";
     $("goal").textContent=game.dorm&&game.players[me]?.escaped?"รอเพื่อนหนีออกมา · กำลังรับชมเพื่อน":"กำลังรับชมเพื่อน";
     $("place").textContent=view.spectateSlot==null?"": "ดูเพื่อน · ชั้น "+game.players[view.spectateSlot].floor;
@@ -1562,6 +1570,7 @@ function refreshHUD() {
   }
   const self = actor(), task = game.dorm?trackedMission(game,self):mission(game,self);
   const live = watching(self);
+  liveMinimap.update(game,self,task,view.yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!teamUI.open);
   if ($("monitor").hidden === live) {clearControls();if(live)unlockMonitorPointer();}
   $("monitor").hidden = !live;
   $("hud").classList.toggle("monitoring", live);
@@ -1604,7 +1613,6 @@ function refreshHUD() {
   syncSkillButton($("skill"),self,
     (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
 
-  radar(game,self,view.yaw);
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const armRepair=g.type==="doll"&&!g.stun&&g.attack?.outcome&&g.attack.outcome!=="interrupted";
   const status = waitingToHunt(g)?"เริ่มล่าใน "+Math.ceil(g.wakeRemaining)+" วินาที":hunting()&&recoveringAttack(g)?(hitRecovery(g)?"เช็ดเลือด "+(Math.ceil((g.attack.remaining-1e-9)*10)/10).toFixed(1):(armRepair?"เก็บแขนมาต่อ ":g.attack.outcome==="miss"?"ตีพลาด · ตั้งหลัก ":"ตั้งหลัก ")+Math.ceil(g.attack.remaining))+" วิ": g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")

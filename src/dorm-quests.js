@@ -1,3 +1,4 @@
+import { recommendDormTask } from "./dorm-task-focus.js";
 import { finishRound } from "./round-outcome.js";
 import { levelName, sites, zoneNames, drawers } from "./dorm-plan.js";
 import { distance, sight } from "./floor.js";
@@ -191,15 +192,20 @@ export function chapter(g){
   if(g.dorm.power&1)return "2/5 สองชื่อที่หายไป";
   return "1/5 คืนไฟให้หอ";
 }
-export function dormMission(g,p){
-  const list=objectives(g);
-  const id=p?.work?.id||list.find(k=>!Object.values(g.players).some(ally=>ally.work?.id===k))||list[0]||g.dorm.exit||"front";
+export function dormMission(g,p,preferred=null){
+  const list=objectives(g),id=recommendDormTask(g,p,list,k=>available(g,k),preferred);
+  if(!id){
+    const ready=done(g,"report");
+    return {id:null,title:g.result?"จบรอบ":ready&&!escapeReady(g)?"รอเวลาเปิดทางหนี":"ยังไม่มีงานพร้อม",
+      hint:g.result?"ดูผลรอบ":ready&&!escapeReady(g)?"ทางหนีเปิดหลัง 09:17":"ตรวจงานในแผนที่",
+      target:null,why:ready?"เตรียมตัวออกจากหอเมื่อถึงเวลาที่กำหนด":"ตรวจสอบงานที่เหลือในสมุดภารกิจ"};
+  }
   const t=tasks[id],zone=neededZone(g);
   const hint=siteName(g,id);
   let title=t.title;
   if(id==="breaker"&&zone!=null)title="เปิดไฟ "+zoneNames[zone];
   if(id.startsWith("bell"))title+=" · ห้อง "+target(g,id).id;
-  if(done(g,"report")&&!p?.work)title=escapeReady(g)?"เลือกทางหนีในแผนที่":"เตรียมทางหนี · ประตูเปิดหลัง 09:17";
+  if(routes.includes(id)&&done(g,id))title="หนีออกทาง"+t.site;
   if(id==="report"&&!p?.work&&pendingEvidence(g).length)title="รวบรวมหลักฐานจากทีม";
   return {id,title,hint,target:target(g,id),why:t.why};
 }

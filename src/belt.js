@@ -91,9 +91,21 @@ export function createBelt(select, hints = {}) {
       b.setAttribute("aria-pressed", String(!!item && item.id === selected));
       b.classList.toggle("off", item?.type === "light" && (!light||active?.id!==item.id));
       b.classList.toggle("required", !!item && required.some((r) => r.id === item.id));
-      b.onclick = item ? () => {
+      const activate = item ? () => {
         if (select(item, item.id === selected)) selected = item.id;
       } : null;
+      // The joystick already owns the primary touch. Secondary fingers
+      // often generate pointerdown but no synthetic click. Handle physical
+      // presses directly, never requiring isPrimary or releasing movement.
+      b.onpointerdown = activate ? e => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        activate();
+      } : null;
+      // Keyboard/assistive activation still emits a detail-zero click.
+      // Ignore a physical follow-up click: reselecting a ward or torch
+      // would otherwise spend/toggle it twice with one tap.
+      b.onclick = activate ? e => { if (e.detail === 0) activate(); } : null;
     });
     discard.disabled = !manual;
     const verb=manual?.type==="light"?"ทำลาย":"ทิ้ง";

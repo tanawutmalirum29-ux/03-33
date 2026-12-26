@@ -1,3 +1,4 @@
+import { dormTaskClaims } from "./dorm-task-focus.js";
 import { questCompletionNotices } from "./quest-completion.js";
 import { levels, plans, levelName, zoneNames, flights, cameras, sites } from "./dorm-plan.js";
 import { tasks, objectives, target, pages, siteName, introduction, chapter, record, dormMission, available, escapeReady, completedWork, pendingEvidence, plannedWork } from "./dorm-quests.js";
@@ -227,14 +228,18 @@ let selected,previous,focus;
 export function resetDormGuide(){selected=previous=focus=null;}
 export function trackedMission(game,p){
   if(focus&&!available(game,focus))focus=null;
-  return focus&&!p?.work?{id:focus,target:target(game,focus),title:tasks[focus].title,hint:siteName(game,focus),why:tasks[focus].why}:dormMission(game,p);
+  const task=dormMission(game,p,focus);
+  if(focus&&!p?.work&&task.id!==focus)focus=null;
+  return task;
 }
 export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const g=game.dorm,ghost=who===game.ghost||who===game.partner;
   const completions=ghost?questCompletionNotices(game):[];
   if(opened||!selected){selected=who.floor;previous=null;}
   const task=trackedMission(game,who),list=objectives(game);
-  const owners=new Map(Object.values(game.players).filter(p=>p.work?.id&&!p.eliminated&&!p.downed).map(p=>[p.work.id,p.name]));
+  const claims=dormTaskClaims(game,id=>available(game,id));
+  const owners=new Map(claims.map(([slot,id,working])=>[id,{name:game.players[slot]?.name,working}]));
+  const labelOwner=id=>{const owner=owners.get(id);return owner?" · "+(owner.name||"เพื่อน")+(owner.working?" กำลังทำ":" กำลังไปทำ"):"";};
   const early=!ghost&&g.done.includes("report")&&!escapeReady(game);
   const f=selected,plan=plans[f],scale=f===1?5.65:6.7;
   const X=x=>180+scale*(x-(f===1?0:2)),Z=z=>180+scale*z;
@@ -272,7 +277,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
     }
     for(const c of cameras.filter(c=>c.floor===f))dot(c,"#88b2af",1.9);
     if(!ghost){
-      const points=new Set([...list,task.id,...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
+      const points=new Set([...list,...(task.id?[task.id]:[]),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
       for(const id of points){
         const at=target(game,id);
         if(at.floor!==f)continue;
@@ -293,7 +298,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
     label(-25,f===1?-21:-14,"↑ N","planWing");
     $("floorTabs").replaceChildren(...levels.map(level=>{
       const el=document.createElement("button");
-      el.textContent=levelName(level)+(!ghost&&task.target.floor===level?" ◆":completions.some(q=>q.floor===level)?" ●":"");
+      el.textContent=levelName(level)+(!ghost&&task.target?.floor===level?" ◆":completions.some(q=>q.floor===level)?" ●":"");
       el.setAttribute("aria-pressed",String(level===f));
       el.onclick=()=>{selected=level;dormJournal(game,who,yaw,false,svg,entry,signal);};return el;
     }));
@@ -307,7 +312,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
         // preparations or inactive audit units as required work.
         entry("งานตามคดี "+completedWork(game)+" / "+plannedWork(game),
           "เริ่มรอบ "+g.humanCount+" ผู้รอดชีวิต (รวมบอท) · หลักฐานเพิ่มเหลือ "+pendingEvidence(game).length+" จุด · จำนวนงานไม่ลดเมื่อคนออก");
-        entry("งานที่พร้อม "+list.length,"ทีมกำลังทำ "+list.filter(id=>owners.has(id)).length+" · เลือกงานที่ยังไม่มีคนทำ");
+        entry("งานที่พร้อม "+list.length,"ทีมทำ/กำลังไป "+list.filter(id=>owners.has(id)).length+" · ว่าง "+list.filter(id=>!owners.has(id)).length);
       }
       if(early){
         entry("เตรียมตัวระหว่างทางหนี","ทางออกยังเปิดไม่ได้จนถึง 09:17 ของเวลารอบจริง ช่วยเพื่อน เปิดทางหนีสำรอง เก็บไฟ/ยันต์ที่มีอยู่ และหาบันทึกที่เหลือเพื่อจบเรื่องเมย์ให้ครบ");
@@ -326,7 +331,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       for(const id of options){
         const el=document.createElement("button");el.className="guideTask";
         el.setAttribute("aria-pressed",String(task.id===id));
-        el.textContent=(task.id===id?"◆ ":"")+tasks[id].title+" · "+siteName(game,id)+(owners.has(id)?" · "+owners.get(id)+" กำลังทำ":"");
+        el.textContent=(task.id===id?"◆ ":"")+tasks[id].title+" · "+siteName(game,id)+labelOwner(id);
         el.onclick=()=>{focus=id;selected=target(game,id).floor;dormJournal(game,who,yaw,false,svg,entry,signal);};
         $("records").append(el);
       }
