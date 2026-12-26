@@ -1,6 +1,7 @@
 import { outlines,grounds,cores,F1,pad,hospitalPlans,levelName,levelCode,ROOF } from "./hospital-plan.js";
 import { hospitalScenario,caseChapter,caseTotal,escapeTasks,currentTasks,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
+import { hospitalRouteStatus } from "./hospital-guide.js";
 
 const $=id=>document.getElementById(id);
 const path=points=>points.map(p=>p.join(",")).join(" ");
@@ -34,7 +35,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
   const x0=(Math.min(...xs)+Math.max(...xs))/2,z0=(Math.min(...zs)+Math.max(...zs))/2;
   const scale=zoom?9.4:Math.min(410/(Math.max(...xs)-Math.min(...xs)),300/(Math.max(...zs)-Math.min(...zs)));
   const X=x=>180+(x-(zoom?p.x:x0))*scale,Y=z=>178+(z-(zoom?p.z:z0))*scale;
-  const tasks=ghost?[]:currentTasks(game,p);
+  const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(h);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
   const version=[p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),h.log.length,h.done,game.installed,tasks.map(t=>t.title),
@@ -76,7 +77,10 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     if(!ghost){
       if(inCallStage(h))entry("คิวเรียกหัวเตียง",callOrder(h)+" · ผิดลำดับต้องเริ่มชุดนี้ใหม่");
       for(const t of tasks)entry("◆ "+t.title,levelName(t.floor)+" · "+t.name);
-      for(const t of escapeTasks(h))entry("ทางหนี · "+t.title,levelName(t.floor)+" · "+t.name);
+      for(const r of routeStatus){
+        const para=entry("ทางหนี · "+r.title,r.state+" · "+r.location);
+        if(para)para.dataset.escapeRoute=String(r.route);
+      }
       entry("แผนหนีฉุกเฉิน","เลือกทางหนีได้ตั้งแต่เริ่ม ตรวจอุปกรณ์ 2 จุดตามเส้นทาง แล้วรอเปิดทางหนี 15 วิ · ดาดฟ้าต้องไขคดีครบ");
       if(h.chapter===2)for(const q of Object.values(game.players))if(q.items?.some(i=>i.type==="fuse"))entry("ผู้ถือฟิวส์",q.name);
       for(const [c,i] of [...h.log].reverse()){
@@ -87,6 +91,11 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     entry("03:33",hospitalScenario.intro);
     entry("การเดินทาง","กด E ที่ประตูบันได ▲ ขึ้น ▼ ลง หรือ L ลิฟต์หลังติดตั้งฟิวส์ 2 ตัว คนมุดท่อข้ามห้องที่ชั้น 1 และ 2 ได้");
     if(opened)$("records").scrollTop=0;
+  }
+  // Update the countdown in place, without redrawing the map or jumping the scroll.
+  for(const r of routeStatus){
+    const node=$("records").querySelector('[data-escape-route="'+r.route+'"]');
+    if(node){const line=r.state+" · "+r.location;if(node.textContent!==line)node.textContent=line;}
   }
   const layer=$("caseActors");layer.replaceChildren();
   for(const q of dots)if(q&&!q.transit&&q.floor===floor)

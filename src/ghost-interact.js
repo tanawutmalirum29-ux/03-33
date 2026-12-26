@@ -57,7 +57,7 @@ export function beginGhostInteraction(game,g,request=true){
   g.doorPush=d.number;return true;
  }
  if(action?.kind==="ghostWardrobe"){
-  g.wardrobeSearch={number:action.number,remaining:WARDROBE_SEARCH.duration};
+  g.wardrobeSearch={number:action.number,remaining:WARDROBE_SEARCH.duration,...(game.hospital?{duration:WARDROBE_SEARCH.duration}: {})};
   g.motion=0;return true;
  }
  return false;
@@ -87,7 +87,7 @@ export function tickGhostInteraction(game,g,dt,input){
  // Open the actual door whether empty or occupied. No automatic capture;
  // someone found may run, use a ward, or receive help under ordinary rules.
  game.wardrobeOpened={number:s.number,remaining:WARDROBE_SEARCH.open};
- for(const p of Object.values(game.players))if(!p.eliminated&&p.hidden===s.number){
+ for(const p of Object.values(game.players))if(!p.eliminated&&(p.hidden===s.number||game.hospital&&p.hospitalHide?.id===s.number&&p.hospitalHide.phase==="enter")){
   if(game.hospital&&p.hospitalHide&&!leaveHospitalHide(game,p))continue;
   p.hidden=0;p.hideTime=0;p.ejections=(p.ejections||0)+1;
  }

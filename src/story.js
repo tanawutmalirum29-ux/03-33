@@ -146,6 +146,7 @@ export function ending(game) {
 export function actionAt(game, player) {
   if (player.eliminated||player.downed||player.transit) return null;
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
+  if (player.hospitalHide&&player.hospitalHide.phase!=="hidden")return {kind:"busy",text:player.hospitalHide.phase==="enter"?"กำลังซ่อนตัว":"กำลังออกจากที่ซ่อน"};
   if (player.hidden) return { kind: "leave", text: game.hospital?"ออกจากที่ซ่อน":"ออกจากตู้" };
   let action = rescueAction(game,player) || (game.hospital ? hospitalAction(game,player) : roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player));
   if(archiveRequired(game)&&action?.kind==="bell")action={kind:"locked",text:"ดูภาพย้อนหลังห้อง 210 ให้ครบก่อน"};

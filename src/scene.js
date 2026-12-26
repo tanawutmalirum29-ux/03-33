@@ -1,3 +1,4 @@
+import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
 import { sameLiftTrip } from "./hospital.js";
 import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling } from "./hospital-plan.js";
@@ -497,7 +498,12 @@ export function createScene(canvas) {
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
-    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&view.perspective===3?thirdPersonCamera(game,self,view.yaw,view.pitch):null;
+    const shelter=self?.hospitalHide&&!feed&&!spectating?hospitalHideVisual(self.hospitalHide):null;
+    // Keep the last shoulder view only while the player is on a free
+    // approach. Blend into the low shelter lens before it enters the prop.
+    const shelterBoom=shelter&&view.perspective===3&&shelter.phase!=="hidden"?
+      thirdPersonCamera(game,{...self,hidden:0,crouch:shelter.bend>.35},shelter.yaw+PI,0):null;
+    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&view.perspective===3?thirdPersonCamera(game,self,view.yaw,view.pitch):null;
     const third=!!lens3?.third;
     if(third){
       u.playerView.value=1;
@@ -537,11 +543,22 @@ export function createScene(canvas) {
         dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";
         aimWasOffset=true;
       }
+    } else if(shelter) {
+      const y=height(self)+shelter.eye;
+      camera.position.set(shelter.x,y,shelter.z);
+      camera.rotation.set(0,shelter.yaw,0,"YXZ");
+      // Shoulder lens is collision-tested at the real approach; never use
+      // a third-person boom inside furniture. Blend only while on the aisle.
+      const blend=shelterBoom?.third?Math.max(0,1-shelter.slide*5):0;
+      if(blend>.001){
+        const q=new T.Quaternion().setFromEuler(new T.Euler(0,shelter.yaw+PI,0,"YXZ"));
+        camera.position.lerp(new T.Vector3(shelterBoom.position.x,shelterBoom.position.y,shelterBoom.position.z),blend);
+        camera.quaternion.slerp(q,blend);
+      }
     } else if (self) {
-      camera.position.set(self.x, height(self) + (self.hospitalHide?.eye??(self.downed?.75:self.crouch&&!self.type?1.13:1.57)), self.z);
-      // Shelter camera remains low and faces the physical opening. Unlike
-      // the legacy wardrobe overlay, a bed/vehicle has a clear underside.
-      camera.rotation.set(self.hospitalHide?0:view.pitch, self.hospitalHide?.yaw??view.yaw, 0, "YXZ");
+      const inspect=hunting?hospitalInspect(self.wardrobeSearch):0;
+      camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect, self.z);
+      camera.rotation.set(view.pitch-.25*inspect, view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, 1.27, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
@@ -634,12 +651,13 @@ export function createScene(canvas) {
         obj.visible=!p.hidden&&together(self,p);
         vision.appearance(obj,null);
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
-      const ownThird=third&&!hunting&&i===me;
+      const ownThird=(third||shelterBoom?.third&&shelter.slide<.16)&&!hunting&&i===me;
       if(ownThird){obj.visible=true;vision.appearance(obj,null);shadow=false;}
       if(!hunting&&!spectating&&!feed&&!self.hidden&&i!==me)nameTags.showBond(self,i,p);
       if (obj.visible) {
-        obj.position.set(p.x, height(p), p.z);
-        obj.rotation.y = (ownThird?view.yaw:p.yaw) + PI;
+        const shelterPose=hospitalHideVisual(p.hospitalHide);
+        obj.position.set(shelterPose?.x??p.x, height(p), shelterPose?.z??p.z);
+        obj.rotation.y = (shelterPose?.yaw??(ownThird?view.yaw:p.yaw)) + PI;
         const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));

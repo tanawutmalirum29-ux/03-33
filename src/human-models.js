@@ -573,6 +573,36 @@ export function poseHuman(group,state={},dt=1/60,t=0) {
     const grip=job==="blind"&&i===0 ? .77 : active&&action? .66*reach : .14+.10*walking+.25*fear;
     l.fingers.rotation.x=-clamp(grip,.08,.82);l.thumb.rotation.z=-s*clamp(grip*.30,.02,.24);
   }
+  // A separate shelter pose layer preserves the ordinary gait, combat and
+  // legacy dorm cupboard animations. Crouch on the approach; for a bed or
+  // vehicle rotate the articulated pelvis and crawl backward on bent elbows
+  // so the head remains toward the opening. A shelf uses a hand reach and
+  // tucked stance, rather than an implausible horizontal body.
+  const shelter=state.shelter;
+  if(shelter){
+    const bend=shelter.bend||0,prone=shelter.crawl||0,wave=shelter.crawlCycle||0;
+    const mix=(a,b,t)=>a+(b-a)*t;
+    pelvis.position.y=mix(pelvis.position.y-.23*bend,.19,prone);
+    pelvis.rotation.x=1.48*prone;
+    spine.rotation.x=mix(.20*bend,-.12,prone);
+    spine.rotation.y=.045*wave*prone;
+    neck.rotation.x=-.27*prone;
+    head.rotation.x=-.22*prone;
+    for(let i=0;i<limbs.length;i++){
+      const l=limbs[i],w=i===0?wave:-wave;
+      if(prone<.001)legIK(l,p,pelvis.position.y,0,0,.28*bend);
+      else{
+        l.thigh.rotation.set(mix(l.thigh.rotation.x,.08+.22*w,prone),0,.04*l.side*prone);
+        l.knee.rotation.x=mix(l.knee.rotation.x,.16+.20*Math.max(0,w),prone);
+        l.ankle.rotation.x=mix(l.ankle.rotation.x,-.12,prone);
+      }
+      l.upper.rotation.x=mix(-.45*bend-(i===1?.80*(shelter.reach||0):0),-1.45+.25*w,prone);
+      l.upper.rotation.z=l.side*(.125+.14*prone);
+      l.elbow.rotation.x=mix(-.48-.42*bend,-1.18+.22*w,prone);
+      l.wrist.rotation.x=mix(.12,.20,prone);
+      l.wrist.rotation.y=-l.side*(.91-.40*prone);
+    }
+  }
   localPoseFrom(gear,pelvis,_tip.set(0,0,0),harness.position,harness.quaternion);
   // Put the head lamp exactly on its animated forehead, and other work
   // lights on their upper chest; position + direction follow their parent.

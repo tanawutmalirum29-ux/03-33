@@ -2089,3 +2089,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #hud.hospital #place{max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1100px){#hud.hospital #controls{display:none}}
 @media(max-height:510px){#hospitalLevels button{font-size:11px;min-height:21px;padding:1px 7px}#paused:has(#hospitalLevels:not([hidden])) #plan{max-height:33vmin}}
+
+
+/* Hospital network mode is independent of graphics quality and gameplay.
+   Keep one compact host toggle; dorm and guests retain the existing layout. */
+.panel.lobby #lobbyEconomy{flex:none;white-space:nowrap;min-width:clamp(72px,18vmin,118px);padding-inline:7px}
+.panel.lobby #lobbyEconomy[aria-pressed="true"]{color:#b9eac4;border-color:#74b98c;background:#173a29da}
+.panel.lobby #lobbyEconomy[hidden]{display:none!important}

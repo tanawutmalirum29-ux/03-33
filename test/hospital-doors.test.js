@@ -10,6 +10,7 @@ import { hospitalDoorApproach,hospitalHunt,hospitalWaypoint } from "../src/hospi
 const at=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
 const input=(extra={})=>({forward:0,right:0,yaw:0,pitch:0,...extra});
 const make=()=>newGame([0,1],{map:"hospital",ghostSlot:2});
+const advance=(g,t)=>{for(let i=0;i<Math.ceil(t/.025);i++)step(g,{},.025);};
 const sides=[-1,1];
 function approach(d,side){
   return {x:d.x+(d.w>d.d?0:side*.62),z:d.z+(d.w>d.d?side*.62:0),floor:d.floor};
@@ -110,6 +111,8 @@ test("a hiding actor moves below a real bed or vehicle and emerges to a free til
     at(p,q);p.yaw=0;
     assert.equal(actionAt(g,p)?.kind,"hide",type);
     assert.equal(interact(g,p,true)?.kind,"hide");
+    assert.equal(p.hospitalHide.phase,"enter");assert.equal(p.hidden,0);
+    advance(g,p.hospitalHide.duration+.025);
     assert.equal(p.hidden,q.id);
     assert.equal(p.x,box.x);assert.equal(p.z,box.z);
     assert.ok(p.hospitalHide.eye<.40);
@@ -118,16 +121,18 @@ test("a hiding actor moves below a real bed or vehicle and emerges to a free til
     at(other,q);
     assert.equal(interact(g,other,true),undefined);
     step(g,{0:input({use:true})},.025);
-    assert.equal(p.hidden,0);
+    assert.equal(p.hidden,0);assert.equal(p.hospitalHide.phase,"exit");
+    advance(g,p.hospitalHide.duration+.025);
     assert.equal(p.hospitalHide,undefined);
     assert.ok(hospitalClear(p.x,p.z,p.floor,g));
     // Searching a shelter ejects the hidden actor at the same real exit.
-    at(p,q);interact(g,p,true);assert.equal(p.hidden,q.id);
+    at(p,q);interact(g,p,true);advance(g,p.hospitalHide.duration+.025);assert.equal(p.hidden,q.id);
     at(hunter,q);hunter.active=true;hunter.delay=0;hunter.yaw=ghostAim(hunter,q);
     assert.equal(beginGhostInteraction(g,hunter,true),true);
     assert.ok(hunter.wardrobeSearch);
     tickGhostInteraction(g,hunter,1.3);
-    assert.equal(p.hidden,0);
+    assert.equal(p.hidden,0);assert.equal(p.hospitalHide.phase,"exit");
+    advance(g,p.hospitalHide.duration+.025);
     assert.equal(p.hospitalHide,undefined);
     assert.ok(hospitalClear(p.x,p.z,p.floor,g));
   }

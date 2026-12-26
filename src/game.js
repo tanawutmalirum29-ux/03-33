@@ -107,7 +107,7 @@ export function newGame(slots = [0], { map="dorm", secondGhost=null, ghostSlot =
 function dropCarriedItems(game, player) {
   // Release unique quest items before flipping the eliminated flag. Their
   // existing IDs and location remain authoritative and teammates can recover.
-  if(player.hospitalHide)leaveHospitalHide(game,player);
+  if(player.hospitalHide)leaveHospitalHide(game,player,true);
   player.hidden = 0;delete player.hospitalHide;
   if(player.transit){
     // On disconnect release the inventory at a walkable landing.
@@ -398,6 +398,7 @@ function haunt(game, inputs, dt) {
     if(finalHeart)target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
     g.catches++;
     recordFearWitness(game,target);
+    if(target.hospitalHide)leaveHospitalHide(game,target,true);
     if(!finalHeart)injure(game,target);
     else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt){
       beginDown(game,target,at);animate(target,"caught");
@@ -485,7 +486,7 @@ export function step(game, inputs, dt) {
     tickAnimation(player,dt);
     tickPower(player, dt);
     if(tickTravel(player,inputs[slot],dt,game))continue;
-    const input = !player.bot ? inputs[slot] : game.hospital ? hospitalBotInput(game,slot,player) : survivorInput(game,slot,player,dt,RULES);
+    const input = !player.bot ? inputs[slot] : game.hospital ? hospitalBotInput(game,slot,player,dt) : survivorInput(game,slot,player,dt,RULES);
     const previousCamera=player.camera, previousHidden=player.hidden;
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt, game) || !input) {
       delete player.repair;if(input)input.decoy=false;

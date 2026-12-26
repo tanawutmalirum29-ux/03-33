@@ -1,3 +1,4 @@
+import { hospitalHideVisual } from "./hospital-hide-motion.js";
 // Visual-only host cues. They never delay actions, alter collision, or affect AI.
 // Cues live on the shared players so guests see the same animation as the host.
 const lengths = {
@@ -21,5 +22,6 @@ export function visualHuman(p,fear=0) {
     action:a?.kind||"",actionProgress:a?1-a.remaining/a.duration:0,
     crouch:!!p.crouch,downed:!!p.downed,hurt:p.downed?1:(a?.kind==="caught"||a?.kind==="injured")?a.remaining/a.duration:0,
     skill:!!p.power,hidden:!!p.hidden,light:!!p.light,fear,
+    ...(p.hospitalHide?{shelter:hospitalHideVisual(p.hospitalHide)}:{}),
   };
 }

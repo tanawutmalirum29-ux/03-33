@@ -74,6 +74,7 @@ function entry(heading, body) {
   const para = document.createElement("p");
   para.textContent = body;
   $("records").append(title, para);
+  return para;
 }
 
 let previous, drawn;

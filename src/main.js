@@ -42,6 +42,7 @@ import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
 import { caseChapter, hospitalScenario, caseTotal, hospitalTravel } from "./hospital.js";
+import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
 import { levelName,levels,levelCode,hospitalFeeds,hospitalPlans } from "./hospital-plan.js";
 import { hunters,asHunter } from "./hunters.js";
 import { ghostCard,hunterCard,roundHunters,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, roomFor, roomPerks, chooseGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
@@ -121,7 +122,7 @@ const active = () => game && !paused && !finished && !playing() && !teamUI.open;
 const hunting = () => game?.ghost.slot === me;
 const spectating = () => !!game?.players[me]?.eliminated && !hunting();
 const downed = ()=>!!game?.players[me]?.downed&&!hunting();
-const hiding = () => !spectating() && !!game?.players[me]?.hidden;
+const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.players[me]?.hospitalHide);
 const actor = () => hunting() ? game.ghost : game.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (game.ghost.stun || game.ghost.delay || game.ghost.frozen);
@@ -549,6 +550,7 @@ function showRoom(snapshot, slot) {
   const incoming=snapshot.seatRequests?.find(r=>r.to===slot);
   if(incoming&&($("seatSwap").hidden||$("seatSwap").dataset.request!==String(incoming.id)))hidePopup();
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
+  syncLobbyEconomy();
   syncLobbyConnection();rememberLobby();
   syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
@@ -684,6 +686,20 @@ $("lobbyDifficulty").onclick=()=>{
   if(!lobby?.host||game||!room)return;
   if(cycleRoomDifficulty(room,me))broadcastRoom();
 };
+function syncLobbyEconomy(){
+  const button=$("lobbyEconomy"),available=lobby?.host&&room?.map==="hospital";
+  button.hidden=!available;button.disabled=!available||lobby.inGame;
+  const economy=available&&lobby.economy;
+  button.textContent=economy?"เน็ตประหยัด":"เน็ตปกติ";
+  button.setAttribute("aria-pressed",String(!!economy));
+  button.setAttribute("aria-label",economy?"โหมดประหยัดเครือข่าย 8–10 ครั้งต่อวินาที":"โหมดเครือข่ายปกติ 20 ครั้งต่อวินาที");
+  button.title="ลดข้อมูลสถานะที่โฮสต์ส่งให้เพื่อน โดยไม่ลดความถี่คำสั่งควบคุมหรือฟิสิกส์";
+}
+$("lobbyEconomy").onclick=()=>{
+  if(!lobby?.host||game||room?.map!=="hospital")return;
+  if(lobby.setEconomy(!lobby.economy))syncLobbyEconomy();
+};
+
 const voiceButtons=[...document.querySelectorAll(".voiceToggle")];
 const voiceLabels={off:"ไมค์ปิด",on:"ไมค์เปิด",requesting:"ขอสิทธิ์ไมค์…",denied:"ไมค์ไม่พร้อม",unsupported:"ไมค์ใช้ไม่ได้",lost:"ไมค์ขาดการเชื่อมต่อ"};
 function syncVoiceUI(state=lobby?.voice.status()||"off"){
@@ -1164,7 +1180,7 @@ function openLift(){
 }
 function useItem() {
   if (!active() || spectating() || downed() || immobilised()) return;
-  if(actor().transit)return;
+  if(actor().transit||actor().hospitalHide&&actor().hospitalHide.phase!=="hidden")return;
   if(game.hospital&&(hunting()?ghostInteraction(game,actor()):actionAt(game,actor()))?.kind==="lift")return openLift();
   if(hunting()){const a=ghostInteraction(game,{...game.ghost,yaw:view.yaw+Math.PI,pitch:view.pitch});if(a){if(!["locked","busy"].includes(a.kind))use=true;}else requestAttack();return;}
   if (monitoring()) {
@@ -1491,15 +1507,17 @@ function checkEvents() {
   }
   let lastStep;
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
+  const routeStatus=game.hospital&&!ghost?hospitalRouteStatus(game.hospital):[];
   if(game.hospital&&!ghost){
     const h=game.hospital;
-    if(h.chapter===7&&events.chapter!==7)notice("เปิดทางหนีได้ 4 ทาง · ดูเงื่อนไขในสมุด M",4800);
-    if(h.routes?.length>(events.routes||0))notice("ปลดล็อกทางออกแล้ว · ดูวงสีส้มในสมุด M",3800);
+    if(h.chapter===7&&events.chapter!==7)notice("เรื่องราวใกล้สมบูรณ์ · ไปตรวจดาดฟ้า",3800);
+    const routeNotice=hospitalRouteNotice(events.routeStatus,routeStatus);
+    if(routeNotice)notice(routeNotice,3800);
   }
   const transit=self.transit?.kind;
   if(transit&&!events.transit){clearControls();sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
   if(events.transit&&!transit){view.pitch=0;view.yaw=events.arrivalYaw;sound("doorOpen");}
-  events = { chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,otherStep:events.otherStep,otherAttack:partner?.attackSeq,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  events = { routeStatus,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,otherStep:events.otherStep,otherAttack:partner?.attackSeq,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
@@ -1607,7 +1625,7 @@ function refreshHUD() {
   if(!decoyButton.hidden){const n=decoyUsesLeft(self);decoyButton.disabled=!n;decoyButton.querySelector("b").textContent=n;decoyButton.setAttribute("aria-label","โยนของล่อเสียง · เหลือ "+n+" ครั้ง");}
   const posture=$("crouch");posture.hidden=isDown||hiding()||monitoring()||spectating();posture.disabled=!!immobilised();posture.setAttribute("aria-pressed",String(view.crouch));posture.setAttribute("aria-label",view.crouch?"ยืน · X":"ย่อง · X");
   $("hud").classList.toggle("immobile", !!immobilised());
-  $("skill").hidden = !!self.hidden || !!skillOf(self).passive;
+  $("skill").hidden = !!self.hidden || !!self.hospitalHide || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
     (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
 
@@ -1679,9 +1697,21 @@ function refreshHUD() {
   const wanted=game.hospital?"fuse":({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
   $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";
-  $("hud").classList.toggle("hiding", !!p.hidden);
+  if(game.hospital){
+    const route=hospitalActiveExit(game.hospital);
+    if(route)$("carrierStatus").textContent=route.title+" · "+(route.phase==="ready"?"พร้อมหนี":"รอ "+route.wait+" วิ");
+  }
+  $("hud").classList.toggle("hiding", !!p.hidden||!!p.hospitalHide);
+  $("use").disabled=false;
   $("slats").hidden = !p.hidden || !!p.hospitalHide;
-  $("belt").hidden = $("torch").hidden = !!p.hidden;
+  $("belt").hidden = $("torch").hidden = !!p.hidden||!!p.hospitalHide;
+  if(p.hospitalHide&&p.hospitalHide.phase!=="hidden"){
+    const enter=p.hospitalHide.phase==="enter";
+    $("threat").textContent=enter?"กำลังซ่อนตัว · ยังหลบการโจมตีไม่ได้":"กำลังออกจากที่ซ่อน";
+    $("prompt").textContent=enter?"รอซ่อนตัวให้เสร็จ":"รอออกจากที่ซ่อน";
+    $("use").textContent="รอสักครู่";$("use").classList.remove("ready");$("use").disabled=true;
+    return;
+  }
   if (p.hidden) {
     const remaining = p.quiet - p.hideTime;
     const scare = closetThreat(p);
@@ -1693,7 +1723,7 @@ function refreshHUD() {
     if(game.hospital)$("threat").textContent="ซ่อนอยู่ · เหลือ "+Math.max(0,Math.ceil(remaining+HIDE.grace))+" วิ";
     $("prompt").textContent = game.hospital?(touch?"แตะเพื่อออกจากที่ซ่อน":"[ E ]  ออกจากที่ซ่อน"):touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
     $("use").textContent = actionButtonLabel(game, action);
-    $("use").classList.add("ready");
+    $("use").disabled=false;$("use").classList.add("ready");
     return;
   }
   const torch=$("torch"),hasLight=carrying(p,"light"), charged=usableLight(p);
@@ -1764,8 +1794,9 @@ function update(now, dt) {
     view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()?-1:-1.24, spectating()?.55:1.24);
   }
   if (hiding()) {
-    view.yaw = clamp(view.yaw, Math.PI - 0.8, Math.PI + 0.8);
-    view.pitch = clamp(view.pitch, -0.35, 0.35);
+    const shelter=game.players[me]?.hospitalHide;
+    if(shelter){view.yaw=shelter.yaw;view.pitch=0;view.light=false;}
+    else{view.yaw=clamp(view.yaw,Math.PI-.8,Math.PI+.8);view.pitch=clamp(view.pitch,-.35,.35);}
   }
   const input = {
     yaw: view.yaw,
@@ -1786,10 +1817,10 @@ function update(now, dt) {
       step(game, inputs, Math.min(0.025, remain));
       remain -= 0.025;
     }
-    if (lobby && (now - lastSend > 50 || game.result)) {
+    if (lobby && (now - lastSend >= lobby.frameInterval() || game.result)) {
       // Unlike interpolated frames, a result must never be dropped under backpressure.
       const type = game.result ? "result" : "frame";
-      for (const { slot } of lobby.connected()) lobby.send({ type, game: stateFor(game, slot) }, slot);
+      for (const { slot } of lobby.connected()) lobby.send({ type, game: stateFor(game, slot) }, slot,now);
       lastSend = now;
     }
   } else {

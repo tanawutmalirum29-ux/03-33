@@ -169,3 +169,84 @@ test("voice activity ignores placeholder/empty roster during a hospital reconnec
  assert.equal(vacant.icon.hidden,true);assert.equal(bot.icon.hidden,true);assert.equal(human.icon.hidden,false);assert.equal(other.icon.hidden,true);
  syncLobbySpeaking([],{children:[human,other]});assert.equal(human.icon.hidden,true);
 });
+
+import { HospitalFrameSender, HospitalFrameReceiver, FRAME_BASELINE_CODEC, KEYFRAME_INTERVAL_MS, isBaselineFrame } from "../src/frame-codec.js";
+const snapshotRaw=(game,slot=1)=>JSON.stringify({type:"frame",game:stateFor(game,slot)});
+function moveFrame(game,n=1){
+ for(let i=0;i<n;i++)step(game,Object.fromEntries(Object.keys(game.players).map((id,j)=>[id,{yaw:.13*j+i*.17,pitch:.3*Math.sin(i),forward:.2,right:.3,run:false,light:i%2===0}])),.025);
+}
+const sentFrame=(sender,raw,now)=>{const out=sender.prepare(raw,now);assert.ok(out);assert.ok(sender.commit(out,now));return out;};
+test("baseline compression waits for exact ACK; dropped keyframe and lost ACK do not freeze standalone snapshots",()=>{
+ const game=newGame([0,1,2,3,4,5,6,7],{map:"hospital",secondGhost:{}}),tx=new HospitalFrameSender(1),rx=new HospitalFrameReceiver(1);
+ const lost=sentFrame(tx,snapshotRaw(game),0);assert.equal(lost.packet[3],0);assert.equal(tx.base,null);
+ moveFrame(game,1);const raw=snapshotRaw(game),full=sentFrame(tx,raw,100);
+ assert.equal(full.packet[3],2);assert.deepEqual(rx.receive(full.packet).message,JSON.parse(raw));assert.equal(rx.base,null);
+ // An ACK for another round or arbitrary number cannot select a dictionary.
+ assert.equal(tx.ack(lost.seq,2),false);assert.equal(tx.ack(999,1),false);
+ moveFrame(game,1);const nextRaw=snapshotRaw(game),fresh=sentFrame(tx,nextRaw,KEYFRAME_INTERVAL_MS);
+ assert.equal(fresh.packet[3],0);const key=rx.receive(fresh.packet);assert.equal(key.ack,fresh.seq);
+ assert.equal(tx.ack(lost.seq,1),false);assert.ok(tx.ack(key.ack,1));
+ moveFrame(game,1);const deltaRaw=snapshotRaw(game),delta=sentFrame(tx,deltaRaw,KEYFRAME_INTERVAL_MS+100);
+ assert.equal(delta.packet[3],1);assert.deepEqual(rx.receive(delta.packet).message,JSON.parse(deltaRaw));
+ assert.ok(delta.packet.length<fresh.packet.length*.7);
+});
+test("dictionary packets are independent of each other; a dropped, corrupted or delayed delta cannot corrupt future state",()=>{
+ const game=newGame([0,1,2,3,4,5,6,7],{map:"hospital",secondGhost:{}}),tx=new HospitalFrameSender(3),rx=new HospitalFrameReceiver(3);
+ const key=sentFrame(tx,snapshotRaw(game),0);assert.ok(tx.ack(rx.receive(key.packet).ack,3));
+ const skipped=sentFrame(tx,snapshotRaw(game),100);moveFrame(game,2);
+ const corrupted=sentFrame(tx,snapshotRaw(game),200).packet.slice();corrupted[16]^=0xff;
+ assert.equal(rx.receive(corrupted).resync,true);
+ moveFrame(game,5);const raw=snapshotRaw(game),current=sentFrame(tx,raw,300);
+ assert.deepEqual(rx.receive(current.packet).message,JSON.parse(raw));assert.equal(rx.receive(skipped.packet).stale,true);
+ const missing=new HospitalFrameReceiver(3);
+ assert.equal(missing.receive(current.packet).resync,true);
+ assert.ok(tx.resync(400,3));assert.equal(tx.resync(401,3),false);
+ assert.equal(tx.resync(1000,2),false);
+ moveFrame(game,1);const recovery=sentFrame(tx,snapshotRaw(game),500);
+ assert.equal(recovery.packet[3],0);assert.ok(tx.ack(missing.receive(recovery.packet).ack,3));
+ assert.ok(isBaselineFrame(recovery.packet));
+});
+test("baseline dictionaries are isolated per actor and discarded across round epochs",()=>{
+ const game=newGame([0,1,2,3,4,5,6,7],{map:"hospital",ghostSlot:6,secondGhost:{slot:7},humanPerks:{1:"composure"}});
+ const a=new HospitalFrameSender(10),b=new HospitalFrameSender(10),ar=new HospitalFrameReceiver(10),br=new HospitalFrameReceiver(10);
+ const ak=sentFrame(a,snapshotRaw(game,1),0),bk=sentFrame(b,snapshotRaw(game,6),0);
+ assert.ok(a.ack(ar.receive(ak.packet).ack,10));assert.ok(b.ack(br.receive(bk.packet).ack,10));
+ moveFrame(game,1);const deltaRaw=snapshotRaw(game,1),ad=sentFrame(a,deltaRaw,100),bd=sentFrame(b,snapshotRaw(game,6),100);
+ assert.equal(ar.receive(bd.packet).resync,true);
+ assert.deepEqual(ar.receive(ad.packet).message,JSON.parse(deltaRaw));
+ const newRound=new HospitalFrameReceiver(11);assert.equal(newRound.receive(ak.packet).stale,true);
+ const newSender=new HospitalFrameSender(11),newKey=sentFrame(newSender,snapshotRaw(game,1),0);
+ assert.equal(newSender.ack(ak.seq,10),false);assert.ok(newSender.ack(newRound.receive(newKey.packet).ack,11));
+ const malformed=newKey.packet.slice();new DataView(malformed.buffer).setUint32(12,MAX_FRAME_BYTES+1);
+ assert.equal(new HospitalFrameReceiver(11).receive(malformed).resync,true);
+});
+test("economical rate is owner-only, saved in room resume snapshot, adaptive without affecting dorm/inputs",()=>{
+ const context={host:true,closed:false,inGame:false,events:{map:"hospital"},economy:false,peers:new Map(),save(){this.saved=true},connected:()=>[{baselineCodec:true,channel:{bufferedAmount:0}}]};
+ assert.equal(Lobby.prototype.frameInterval.call(context),50);
+ assert.equal(Lobby.prototype.setEconomy.call(context,true),true);assert.equal(context.saved,true);
+ assert.equal(Lobby.prototype.frameInterval.call(context),100);
+ context.connected=()=>[{baselineCodec:true,channel:{bufferedAmount:20000}}];assert.equal(Lobby.prototype.frameInterval.call(context),125);
+ context.connected=()=>[{baselineCodec:false,channel:{bufferedAmount:0}}];assert.equal(Lobby.prototype.frameInterval.call(context),125);
+ context.connected=()=>[{baselineCodec:true,channel:{bufferedAmount:0}}];
+ Lobby.prototype.noteFrameBytes.call(context,100,20000);
+ Lobby.prototype.noteFrameBytes.call(context,200,20000);
+ assert.equal(Lobby.prototype.frameInterval.call(context),125);
+ for(let i=3;i<20;i++)Lobby.prototype.noteFrameBytes.call(context,i*100,5000);
+ assert.equal(Lobby.prototype.frameInterval.call(context),100);
+ assert.equal(Lobby.prototype.snapshot.call(context).economy,true);
+ assert.equal(Lobby.prototype.setEconomy.call({...context,host:false},false),false);
+ assert.equal(Lobby.prototype.setEconomy.call({...context,events:{map:"dorm"}},true),false);
+ assert.equal(Lobby.prototype.frameInterval.call({...context,events:{map:"dorm"}}),50);
+ assert.equal(FRAME_BASELINE_CODEC,"hospital-baseline-2");
+});
+test("baseline sender advances only after send succeeds and critical result remains reliable JSON",()=>{
+ const game=newGame([0,1,2,3,4,5,6,7],{map:"hospital"}),sent=[],peer={slot:1,baselineCodec:true,frameCodec:true,frameEpoch:5,channel:{bufferedAmount:99999,send:x=>sent.push(x)}},host={host:true,connected:()=>[peer]};
+ const msg={type:"frame",game};
+ assert.equal(Lobby.prototype.send.call(host,msg,1,0),false);assert.equal(peer.frameSender,undefined);
+ peer.channel.bufferedAmount=0;assert.ok(Lobby.prototype.send.call(host,msg,1,100));
+ assert.equal(peer.frameSender.seq,1);assert.ok(isBaselineFrame(sent[0]));
+ peer.channel.send=x=>{if(typeof x!=="string")throw Error("send failed");sent.push(x);};
+ assert.ok(Lobby.prototype.send.call(host,msg,1,200));assert.equal(peer.frameSender.seq,1);assert.equal(typeof sent.at(-1),"string");
+ peer.channel.bufferedAmount=99999;assert.ok(Lobby.prototype.send.call(host,{type:"result",game:{...game,result:"won"}},1,300));
+ assert.equal(JSON.parse(sent.at(-1)).type,"result");
+});

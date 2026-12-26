@@ -215,9 +215,11 @@ test("ramp gates, automatic door collision, ward hide spots and CCTV operate on 
   assert.equal(clear(0,40,F1,true,true,game),false);
   assert.equal(sight(door,{x:0,z:41,floor:F1},game),false);
   use(game,door);assert.ok(clear(0,40,F1,true,true,game));
-  const hide=spot("hide");use(game,hide);assert.equal(p.hidden,hide.id);
+  const hide=spot("hide");use(game,hide);assert.equal(p.hospitalHide.phase,"enter");
+  advance(game,p.hospitalHide.duration+.025);assert.equal(p.hidden,hide.id);
   use(game,hide,1);assert.equal(game.players[1].hidden,0);
   step(game,{0:input({use:true})},.025);assert.equal(p.hidden,0);
+  assert.equal(p.hospitalHide.phase,"exit");advance(game,p.hospitalHide.duration+.025);
   use(game,{...ramp,floor:F1});advance(game,5.8);assert.equal(p.floor,B);
 });
 

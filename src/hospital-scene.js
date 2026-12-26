@@ -1,7 +1,9 @@
 import * as T from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries,mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,cores,grounds,pad,devicePose,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
 import * as hospital from "./hospital.js";
+import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
+import { drawSignText } from "./sign-text.js";
 const { currentTasks,escapeTasks }=hospital;
 
 const PI=Math.PI,sides=[-1,1],dark=0x18262a,steel=0x8caaa9,ivory=0xd7d8be,red=0xa23427,teal=0x236058;
@@ -15,10 +17,16 @@ function department(r={}) {
   if(/ซักรีด|คลังผ้า/.test(name))return "laundry";
   if(/ห้องครัว/.test(name))return "kitchen";
   if(/ห้องอาหาร|ร้านสะดวกซื้อ/.test(name))return "canteen";
-  if(/เครื่องกำเนิดไฟ|ห้องไฟ|เครื่องสำรอง|ปั๊มน้ำ/.test(name))return "generator";
+  if(/ฉุกเฉิน|กู้ชีพ|รถกู้ชีพ/.test(name))return "emergency";
+  if(/ขยะติดเชื้อ/.test(name))return "waste";
+  if(/เครื่องกำเนิดไฟ|เครื่องสำรอง/.test(name))return "generator";
+  if(/ห้องไฟ|ห้องควบคุมเครื่องลิฟต์|เครื่องลิฟต์/.test(name))return "electrical";
+  if(/ปั๊มน้ำ|ถังน้ำ/.test(name))return "pump";
+  if(/เสาอากาศ/.test(name))return "radio";
   if(/ห้องเก็บศพ/.test(name))return "morgue";
   if(/ชันสูตร/.test(name))return "autopsy";
   if(/ไอซียู|ICU/.test(name))return "icu";
+  if(/เตรียมผ่าตัด|พักฟื้น/.test(name))return "recovery";
   if(/ผ่าตัด/.test(name))return "surgery";
   if(/ห้องแยก|แยกโรค|ฆ่าเชื้อ/.test(name))return "isolation";
   if(/แล็บ|เลือด/.test(name))return "lab";
@@ -32,17 +40,42 @@ function department(r={}) {
   if(/CCTV|ห้องควบคุม|ป้อมยาม|สถานีวิทยุ/.test(name))return "security";
   if(/ห้องพยาบาล|จุดพยาบาล/.test(name))return "nurse";
   if(/พักแพทย์|พักพยาบาล|ห้องพักเวร/.test(name))return "staff";
-  if(/วอร์ด|ผู้ป่วยรวม|พักฟื้น|จิตเวช/.test(name))return "ward";
+  if(/จิตเวช/.test(name))return "psychiatric";
+  if(/วอร์ด|ผู้ป่วยรวม/.test(name))return "ward";
   return r.style||"store";
 }
-function furnishingContext(p,plan){
-  const r=plan.rooms.find(r=>Math.abs(p.x-r.x)<r.w/2+.01&&Math.abs(p.z-r.z)<r.d/2+.01);
-  const dep=department(r);
-  // Left-side shelves retain a hollow lower cupboard for the hide system.
-  // Right-side stations can instead be specialised equipment.
-  return {...p,dept:dep,wallSide:r&&p.x<r.x?-1:1};
+// Authoritative shelter metadata takes precedence over appearance. A
+// cupboard cannot become a toilet, freezer or stove when the host still
+// permits a survivor to occupy it.
+export function furnishingContext(p,plan){
+  const r=plan.rooms.find(r=>(!p.roomName||p.roomName===r.name)&&Math.abs(p.x-r.x)<r.w/2+.01&&Math.abs(p.z-r.z)<r.d/2+.01);
+  const dep=department(r),shelter=plan.spots.find(q=>q.kind==="hide"&&q.shelter?.kind===p.kind&&q.shelter.x===p.x&&q.shelter.z===p.z);
+  const family=r?plan.props.filter(q=>q.roomName===r.name&&Math.abs(q.x-r.x)<r.w/2+.01&&Math.abs(q.z-r.z)<r.d/2+.01):[];
+  const shelterAt=q=>plan.spots.some(s=>s.kind==="hide"&&s.shelter?.kind===q.kind&&s.shelter.x===q.x&&s.shelter.z===q.z);
+  const wallSide=r&&p.x<r.x?-1:1;
+  let role="default";
+  if(p.kind==="scanner"){
+    const scanners=family.filter(q=>q.kind==="scanner");
+    role=scanners.indexOf(p)===0?"primary":scanners.indexOf(p)%2?"console":"film";
+  }
+  if(dep==="toilet"){
+    const sanitary=family.find(q=>(q.kind==="cart"||q.kind==="shelf")&&!shelterAt(q));
+    if(p===sanitary)role="wc";
+    else if(p.kind==="station"&&!sanitary)role="sink-wc";
+  }
+  if((dep==="surgery"||dep==="autopsy")&&p.kind==="bed"){
+    const beds=family.filter(q=>q.kind==="bed"),main=beds.find(shelterAt)??beds[0];
+    role=p===main?"procedure":shelter?"default":"anesthesia";
+  }
+  if(dep==="kitchen"&&p.kind==="shelf"&&!shelter){
+    const shelves=family.filter(q=>q.kind==="shelf"&&!shelterAt(q));
+    role=shelves.indexOf(p)===0?"coldstore":wallSide>0?"range":"prep";
+  }
+  if(dep==="morgue"&&p.kind==="shelf"&&!shelter)role=wallSide>0?"mortuary":"records";
+  if(dep==="laundry"&&p.kind==="unit")role=family.filter(q=>q.kind==="unit").indexOf(p)%2?"dryer":"washer";
+  return {...p,dept:dep,wallSide,role,shelter:shelter?.id};
 }
-function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1}){
+export function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1,role="default",shelter}){
 
   const {box,part,ball,wire}=b;
   const block=(u,y,v,a,h,c,color,mat="plain",angle=0,rz=0,rx=0)=>box(x+u,y,z+v*dir,a,h,c,mat,color,angle,rz,rx);
@@ -50,10 +83,21 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
   const cable=(pts,width,color)=>wire(pts.map(([u,y,v])=>[x+u,y,z+dir*v]),width,color);
   const wheel=(u,v,r)=>part(new T.CylinderGeometry(r,r,.13,12),x+u,r,z+v,"plain",0x161b1e,0,PI/2);
   const lamp=(u,y,v,a,h,c,color)=>block(u,y,v,a,h,c,color,"neon");
+  const toilet=(u=0,v=0)=>{
+    const porcelain=0xb8c7be;
+    block(u,.17,v+.02,.42,.32,.53,porcelain);
+    ball(x+u,.42,z+(v+.14)*dir,.3,.14,.268,"plain",porcelain);
+    part(arc(.21,.041,20).scale(1.15,1,1),x+u,.54,z+(v+.14)*dir,"plain",porcelain,0,0,PI/2);
+    part(new T.CircleGeometry(.17,20).scale(1.15,1,1),x+u,.522,z+(v+.14)*dir,"plain",0x30484a,0,0,-PI/2);
+    block(u,.68,v-.207,.56,.59,.29,porcelain);
+    block(u,.985,v-.207,.61,.061,.32,porcelain);
+    block(u+.19,.85,v-.365,.10,.027,.04,steel);
+    block(u,.42,v-.19,.16,.28,.19,porcelain);
+  };
   switch(kind){
     case "tree":
       block(0,2,0,.49,4,.46,0x433929);
-      for(const s of sides)ball(s*.64,4.16+s*.5,.07,1.83,2.13,1.81,"plaster",0x244234);
+      for(const s of sides)ball(s*.64,4.60+s*.5,.07,1.83,2.13,1.81,"plaster",0x244234);
       break;
     case "booth":
       block(0,1.52,0,w,3.04,d,teal,"plaster");
@@ -61,32 +105,76 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
       block(0,3.1,0,w+.43,.21,d+.42,steel);
       break;
     case "scanner":{
-      const a=Math.min(.97,w*.79),r=Math.min(.61,w*.46);
-      if(dept==="xray"){
-        block(0,.36,.2,a,.66,d*.75,steel);
-        block(0,.76,.2,a,.14,d*.81,ivory);
+      const a=w*.83,glass=0x66877e;
+      if(role!=="primary"){
+        // One examination machine per room. The spare authored equipment
+        // footprints instead contain the console and film/storage cabinets.
+        block(0,.48,0,w-.12,.93,d-.10,steel,"plaster");
+        block(0,.965,0,w,.065,d,ivory);
+        for(const k of sides)for(let j=0;j<3;j++){
+          block(k*(w/2-.035),.22+j*.28,0,.056,.24,d*.82,0x7f958e);
+          block(k*(w/2-.008),.29+j*.28,0,.024,.037,d*.34,dark);
+        }
+        if(role==="console"){
+          block(0,1.15,-d*.28,.12,.32,.15,steel);
+          block(0,1.48,-d*.28,a,.49,.16,dark);
+          block(0,1.49,-d*.28-dir*.09,a-.11,.37,.02,glass);
+          for(let j=0;j<4;j++)block(0,1.39+j*.06,-d*.28-dir*.103,a*.67,.016,.012,dark);
+          block(0,1.04,-d*.07,a*.79,.05,.34,dark);
+          block(.28,1.04,d*.23,.12,.053,.24,0x5e6f67);
+        }else{
+          for(const k of sides){
+            block(k*w*.24,1.49,0,w*.39,1.04,d*.86,0x788b82,"plaster");
+            for(let j=0;j<7;j++)block(k*w*.43,1.07+j*.125,0,.04,.025,d*.71,steel);
+          }
+        }
+      }else if(dept==="xray"){
+        block(0,.35,0,a,.62,d*.72,steel);
+        block(0,.76,0,a,.14,d*.81,ivory);
         block(-a*.40,1.94,-d*.30,.16,2.06,.21,steel);
         block(0,2.87,-d*.30,a,.14,.58,steel);
         block(.21,2.64,-d*.25,.48,.31,.44,ivory);
         block(.21,2.47,-d*.25,.32,.05,.34,dark);
         cable([[-a*.4,2.55,-d*.27],[-.16,2.94,-d*.32],[.21,2.79,-d*.25]],.016,dark);
       }else{
-        // CT is a thin rounded scanner, MRI is a deep shielded tunnel.
-        const length=dept==="mri"?.88:.37;
-        for(let k=0;k<(dept==="mri"?3:2);k++){
-          const tube=arc(r*.68,r*.24,24);
-          part(tube,x,1.18,z+dir*(-d*.30+k*length*.56),"plaster",dept==="mri"?0xbcc8ca:ivory);
+        // Actual annular gantry. Its bore is aligned with the patient
+        // couch; the support base bears the gantry, not a floating torus.
+        const depth=dept==="mri"?.88:.37,outer=Math.min(.555,w*.445),inner=.37;
+        const annulus=new T.Shape();annulus.absarc(0,0,outer,0,PI*2,false);
+        const hole=new T.Path();hole.absarc(0,0,inner,0,PI*2,true);annulus.holes.push(hole);
+        const geo=new T.ExtrudeGeometry(annulus,{depth,bevelEnabled:true,bevelThickness:.025,bevelSize:.018,bevelSegments:1,curveSegments:18});
+        geo.translate(0,0,-depth/2);
+        const indexed=mergeVertices(geo);geo.dispose();
+        part(indexed,x,1.31,z+d*.29*dir,"plain",dept==="mri"?0xaab9bb:0xc4cbb8);
+        block(0,.35,d*.29,a,.68,Math.min(d*.62,depth+.10),steel,"plaster");
+        for(const k of sides){
+          const v=d*.29+k*(depth/2+.03);
+          part(arc(inner+.025,.024,24),x,1.31,z+v*dir,"plain",dept==="mri"?0x697e7b:0x587f7b);
+          block(k*(outer-.07),1.00,d*.29,.10,.37,depth+.08,steel);
         }
-        block(0,.35,-d*.32,a,.64,.92,steel,"plaster");
-        block(0,.79,.21,a*.82,.11,d*.76,ivory);
-        block(0,.43,.21,a*.58,.58,d*.55,steel);
-        for(const k of sides)block(k*(a/2-.11),.86,.25,.11,.16,d*.65,0xa6b0a9);
-        block(-a*.31,1.57,-d*.31,.14,.24,.06,dark);
-        lamp(-a*.31,1.59,-d*.34,.08,.08,.025,0x64bea0);
+        block(0,.42,-d*.12,.53,.76,d*.59,steel,"plaster");
+        block(0,.855,-d*.12,.66,.105,d*.74,0xb7c5ba);
+        block(0,.925,-d*.34,.60,.041,.35,0xaab8b0);
+        block(-outer*.75,1.65,d*.29-depth*.60,.14,.19,.05,dark);
+        lamp(-outer*.75,1.68,d*.29-depth*.65,.072,.052,.025,0x72a78f);
       }
       break;
     }
     case "bed":
+      if(role==="anesthesia"){
+        // The other footprint supports a machine/tray; no duplicate
+        // operating table. Only the procedure bed remains a shelter.
+        block(0,.11,0,w*.83,.12,d*.79,steel);
+        block(0,.52,.18,w*.80,.82,d*.46,0x809590,"plaster");
+        block(0,.97,.18,w*.86,.09,d*.49,steel);
+        block(0,1.34,.34,w*.68,.50,.36,0xb0b9ab);
+        block(0,1.39,.10,w*.53,.29,.025,dark);
+        for(let i=0;i<8;i++)lamp(-.27+i*.076,1.39+Math.sin(i*2.2)*.043,.08,.07,.021,.012,0x6aab8e);
+        for(const v of [-.71,-.42])round(-.28,.70,v,.13,.13,1.18,0x7c8e79);
+        block(.30,1.22,-.47,.25,.08,.51,steel);
+        cable([[.16,1.24,.34],[.41,1.10,.12],[.36,.89,-.48]],.021,0x9eaba3);
+        break;
+      }
       for(const s of sides){
         for(const k of sides){
           wheel(.46*s,.96*k,.095);
@@ -97,7 +185,7 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
       }
       block(0,.51,0,1.1,.1,2.14,steel);
       block(0,.646,0,1,.18,2.1,ivory,"plaster");
-      const sheet=({icu:0x7aabaa,isolation:0x8ea6a1,vip:0x9db2b5,exam:0xd3d2b3,surgery:0x407d79,autopsy:0x5b726f})[dept]??(floor===F2?0x849992:0x537e85);
+      const sheet=({icu:0x7aabaa,isolation:0x8ea6a1,vip:0x9db2b5,exam:0xd3d2b3,surgery:0x407d79,autopsy:0x5b726f,recovery:0x9ba7ac,psychiatric:0xb2ad96,emergency:0x819f93})[dept]??(floor===F2?0x849992:0x537e85);
       block(0,.75,-.34,1.025,.078,1.3,sheet,"plaster");
       // Folded linen, stainless rail and head-end monitor fixtures differ by ward.
       for(const v of [-.84,-.67,.23])block(0,.791,v,1.03,.015,.04,0x4b6d6b);
@@ -108,6 +196,13 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
         cable([[-.38,1.24,.92],[-.38,1.05,.73],[-.15,.86,.35]],.016,0xa3b3af);
         round(-.44,1.06,.90,.085,.085,.46,0x819f8f);
         block(-.44,1.34,.9,.11,.08,.12,steel);
+      }
+      if(role==="procedure"){
+        // Operating/postmortem table uses a fitted dark pad and positioning
+        // supports; underside is kept clear at .30 m for real hiding.
+        block(0,.80,.03,.88,.10,1.88,dept==="autopsy"?0x9bafaa:0x416f69);
+        for(const k of sides)block(k*.44,.79,-.17,.24,.056,.66,steel);
+        block(0,.84,-.80,.62,.07,.34,dept==="autopsy"?steel:0x769a92);
       }
       if(dept==="vip")block(0,.81,.63,.9,.08,.44,0xddd8c4,"plaster");
       if(dept==="exam")for(const k of sides)block(k*.46,.71,.28,.05,.12,.68,ivory);
@@ -139,19 +234,19 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
     }
     case "cart":
     case "station":
-      if(kind==="cart"&&dept==="toilet"){
-        // Narrow rooms use a short right-hand cart footprint in the plan.
-        // Replace its visible model with the actual sanitary fitting rather
-        // than leave a medical cart in a public toilet.
-        const porcelain=0xb8c7be;
-        block(0,.17,.02,.42,.32,.57,porcelain);
-        ball(x,.42,z+.14*dir,.31,.14,.28,"plain",porcelain);
-        part(arc(.218,.046,20).scale(1.15,1,1),x,.54,z+.14*dir,"plain",porcelain,0,0,PI/2);
-        part(new T.CircleGeometry(.171,20).scale(1.15,1,1),x,.522,z+.14*dir,"plain",0x30484a,0,0,-PI/2);
-        block(0,.68,-.225,.56,.59,.31,porcelain);
-        block(0,.985,-.225,.61,.061,.34,porcelain);
-        block(.19,.85,-.40,.10,.027,.04,steel);
-        block(0,.42,-.19,.16,.28,.19,porcelain);
+      if(kind==="cart"&&role==="wc"){toilet();break;}
+      if(kind==="station"&&role==="sink-wc"){
+        // A side-door room may have only a cupboard; keep its genuine
+        // shelter and fit the sink/porcelain toilet in the 2x.8 station.
+        const u=-.48;
+        block(u,.47,0,.87,.91,d-.055,steel,"plaster");
+        block(u,.95,0,.89,.075,d-.035,ivory);
+        block(u,.99,0,.60,.024,.50,0x617b76);
+        block(u,.996,0,.43,.018,.34,0x3a5556);
+        round(u,1.10,.18,.026,.024,.23,steel);
+        block(u,1.21,.10,.039,.04,.15,steel);
+        block(u,1.39,.31,.59,.50,.045,0x5c787b);
+        toilet(.49,-.018);
         break;
       }
       if(kind==="station"&&dept==="lobby"){
@@ -181,8 +276,8 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
       block(0,.49,0,w-.08,.92,d-.08,kind==="station"?0x608b89:ivory,"plaster");
       block(0,.99,0,w,.075,d,ivory);
       for(const s of sides)for(const y of [.25,.53,.81]){
-        block(s*.44,y,-.37,.81,.23,.025,steel);
-        block(s*.44,y+.04,-.398,.23,.028,.025,dark);
+        block(s*w*.23,y,-d*.46,w*.41,.23,.025,steel);
+        block(s*w*.23,y+.04,-d*.49,Math.min(.23,w*.22),.028,.025,dark);
       }
       if(kind==="cart"){
         for(let i=0;i<6;i++){
@@ -250,10 +345,15 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
           block(0,1.19,.12,1.69,.36,.51,steel);
           for(let i=0;i<5;i++){block(-.64+i*.31,1.40,.035,.22,.055,.18,dark);lamp(-.64+i*.31,1.43,.035,.066,.028,.055,i%3?0x719989:red);}
           block(.72,1.42,-.18,.06,.27,.07,red);
+          if(dept==="pump")for(const u of [-.35,.15]){part(arc(.11,.016,14),x+u,1.39,z+.05*dir,"plain",ivory,0,0,PI/2);block(u,1.40,.05,.026,.022,.125,red,"plain",u*.7);}
+          if(dept==="electrical")for(let i=0;i<6;i++)block(-.73+i*.25,1.34,.26,.14,.12,.08,i%2?dark:steel);
+          if(dept==="radio")block(.61,1.65,.17,.025,.64,.028,steel);
         }else if(dept==="morgue"){
           block(0,1.03,0,w*.93,.055,d*.86,steel);block(-.68,1.08,.22,.37,.07,.28,ivory);
           block(.40,1.08,-.02,.47,.035,.29,0x727c73);
-        }else if(dept==="canteen"||dept==="staff"||dept==="wait"){
+        }else if(dept==="waste"){
+          for(const k of sides){block(k*.45,1.14,0,.69,.27,.68,k>0?0xb39e48:0x8f4d3e);block(k*.45,1.29,0,.72,.045,.70,dark);}
+        }else if(dept==="canteen"||dept==="staff"||dept==="wait"||dept==="emergency"){
           for(let i=0;i<3;i++){
             const u=-.54+i*.48;
             round(u,1.045,.03,.18,.15,.028,ivory);
@@ -277,32 +377,33 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
       break;
     case "shelf":{
       const a=w-.055,c=d-.055;
-      if(dept==="toilet"&&wallSide>0){
-        // Real sanitary fitting within the old cabinet footprint.
-        block(0,.21,.05,.42,.4,.61,ivory,"plaster");
-        ball(x,.49,z+.36*dir,.38,.15,.41,"plain",ivory);
-        ball(x,.57,z+.36*dir,.28,.05,.32,"plain",0x4f655f);
-        block(0,.88,-.27,.67,.68,.4,ivory,"plaster");
-        block(0,1.235,-.27,.70,.07,.44,ivory);
-        block(.24,1.10,-.485,.14,.035,.055,steel);
-        block(-.42,.88,.52,.05,.14,.14,steel);
-      }else if(dept==="kitchen"&&wallSide>0){
-        block(0,.54,0,a,1.08,c,steel,"plaster");
-        block(0,1.11,0,w,.055,d,dark);
-        for(const v of [-.73,-.22,.32,.79])part(arc(.24,.024,14),x,1.16,z+v*dir,"plain",steel,0,0,PI/2);
-        for(let j=0;j<3;j++)block(w*.48,.73,-d*.32+j*d*.32,.045,.49,d*.27,dark);
-        round(0,1.34,.79,.22,.21,.35,steel);
-      }else if(dept==="morgue"&&wallSide>0){
-        block(0,1.14,0,a,2.28,c,steel,"plaster");
+      if(role==="wc"){toilet();break;}
+      if(role==="coldstore"){
+        // Full-height refrigeration and smaller prep table, not four
+        // identical stovetops. Cabinet stays inside the authored footprint.
+        block(0,1.12,0,a,2.24,c,0xb8c4bb,"plain");
+        for(const k of sides)block(-wallSide*a*.49,1.13,k*c*.245,.035,2.12,c*.46,0x93aaa0);
+        for(const k of sides)block(-wallSide*(a*.5+.024),1.28,k*c*.054,.043,.33,.049,dark);
+        block(-wallSide*a*.51,2.08,0,.039,.075,c*.29,steel);
+      }else if(role==="range"||role==="prep"){
+        block(0,.52,0,a,1.04,c,steel,"plaster");
+        block(0,1.09,0,w,.055,d,role==="range"?dark:ivory);
+        if(role==="range"){
+          for(const v of [-d*.34,-d*.12,d*.12,d*.34])part(arc(.205,.023,16),x,1.135,z+v*dir,"plain",steel,0,0,PI/2);
+          round(0,1.31,d*.34,.16,.15,.31,steel);
+        }else{block(0,1.12,0,.70,.03,.81,0x84674e);block(.19,1.16,.07,.10,.033,.57,steel,"plain",.31);}
+        for(let j=0;j<3;j++)block(-wallSide*w*.49,.73,-d*.32+j*d*.32,.035,.49,d*.27,dark);
+      }else if(role==="mortuary"){
+        block(0,1.14,0,a,2.28,c,0x8fa29f,"plain");
         const face=-wallSide*(a/2+.012);
         for(let row=0;row<3;row++)for(const k of sides){
           const v=k*c*.235,y=.39+row*.745;
-          block(face,y,v,.044,.68,c*.445,0x8caaa7,"plaster");
+          block(face,y,v,.044,.68,c*.445,0x9bafaa,"plain");
           block(face-wallSide*.03,y+.05,v,.055,.055,c*.16,dark);
           block(face-wallSide*.03,y+.245,v+.13,.02,.075,.13,ivory);
           for(const t of sides)block(face-wallSide*.038,y+.24*t,v,.04,.029,c*.30,steel);
         }
-      }else if(dept==="laundry"&&wallSide>0){
+      }else if(dept==="laundry"&&wallSide>0&&!shelter){
         block(0,.66,0,a,1.32,c,ivory,"plaster");
         for(const v of [-d*.23,d*.23]){
           part(arc(.31,.046,18),x+w*.5,.72,z+v*dir,"plain",steel,PI/2);
@@ -316,7 +417,7 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
         for(const k of sides)block(0,1.13,k*(c*.5-.05),a,2.26,.075,steel,"plaster");
         block(0,2.26,0,a,.08,c,steel);
         block(0,1.20,0,a,.065,c,steel);
-        for(const k of sides){
+        if(!shelter)for(const k of sides){
           block(-wallSide*(a/2-.035),.61,k*c*.31,.055,1.14,c*.32,dept==="pharmacy"?ivory:0x627d76,"plaster");
           block(-wallSide*(a/2+.005),.78,k*c*.17,.044,.18,.044,dark);
         }
@@ -385,8 +486,8 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
     }
     case "gate":
       block(0,1.55,0,w,3.1,d,dark);
-      for(let j=0;j<26;j++)block(.38,.08+j*.117,0,.05,.08,d,steel);
-      for(const s of sides)block(.5,.9,2.8*s,.24,1.8,.24,0xffb43b);
+      for(let j=0;j<26;j++)block(w*.49,.08+j*.117,0,.05,.08,d,steel);
+      for(const s of sides)block(w*.31,.9,(d/2-.13)*s,.24,1.8,.24,0xffb43b);
       break;
     case "pillar":
       block(0,ceiling(floor)/2,0,w,ceiling(floor),d,0x827d6a,"plaster");
@@ -419,8 +520,25 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
         for(let j=0;j<3;j++)lamp(w*.50,1.11-j*.13,d*.13,.035,.045,.07,j?0x7fb3a4:red);
         cable([[w*.24,1.92,-d*.31],[w*.34,2.25,-d*.16],[w*.36,1.55,d*.31]],.025,0x785943);
       }else if(tall){
-        part(arc(Math.min(.34,w*.29),.05,18),x+w*.5,.8,z,"plain",steel,PI/2);
-        part(new T.CircleGeometry(Math.min(.30,w*.25),16),x+w*.52,.8,z,"plain",dark,PI/2);
+        block(0,.88,0,w-.09,1.48,d-.045,role==="washer"?ivory:steel);
+        for(const v of [-d*.23,d*.23]){
+          part(arc(Math.min(.34,w*.29),.05,18),x-wallSide*w*.49,.79,z+v*dir,"plain",steel,-wallSide*PI/2);
+          part(new T.CircleGeometry(Math.min(.29,w*.25),18),x-wallSide*w*.51,.79,z+v*dir,"plain",dark,-wallSide*PI/2);
+          block(-wallSide*w*.46,1.38,v,.045,.08,.4,0x4c6967);
+        }
+      }else if(dept==="electrical"){
+        block(0,1.10,0,w-.06,2.04,d-.065,0x718780,"plain");
+        for(const k of sides){
+          const face=-wallSide*w*.49;
+          block(face,1.48,k*d*.23,.025,.46,d*.34,dark);
+          for(let j=0;j<4;j++)block(face-wallSide*.02,1.39+j*.092,k*d*.23,.028,.037,d*.21,0xa9b9ab);
+          block(face,1.05,k*d*.23,.04,.14,.10,red);
+        }
+      }else if(dept==="pump"){
+        round(0,1.72,d*.21,.22,.22,.41,steel);
+        round(0,1.92,d*.21,.25,.25,.055,dark);
+        block(0,1.55,-d*.21,w*.55,.32,.34,0x456e68);
+        part(arc(.21,.034,18),x,1.77,z-d*.21*dir,"plain",red,0,0,PI/2);
       }else{
         part(arc(w*.35,.042,20),x,1.55,z,"plain",dark,0,0,PI/2);
         for(let j=0;j<3;j++)block(0,1.56,0,w*.69,.03,.11,dark,"plain",j*PI/3);
@@ -433,33 +551,57 @@ function furnishings(b,floor,{kind,x,z,w,d,dir=1,variant,dept="store",wallSide=1
 
 // Shared meshes are batched by 20 m zones. Build one full model per type
 // and instance its material batches. Distant furniture falls back to silhouettes.
+// Shared meshes are batched by 20 m zones. Only silhouette geometry
+// is built for the whole floor. Detailed cells are built as they enter
+// the active viewing range, and distant inactive detail can be reclaimed.
 function fixtures(group,plan,floor,build){
-  const assets=new Map(),cells=new Map();
+  const assets=new Map(),cells=new Map(),cupboardModels=new Map();
+  const matrix=new T.Matrix4(),owned=new Set();
+  let updateNo=0;
   for(const source of plan.props){
     if(["stairwell","lift","ramp"].includes(source.kind))continue;
     const p=["scanner","station","shelf","unit","bed","bench","cart"].includes(source.kind)?furnishingContext(source,plan):source;
-    const key=[p.kind,p.w,p.d,p.dir,p.variant,p.dept,p.kind==="shelf"?p.wallSide:0].join("/");
+    const key=[p.kind,p.w,p.d,p.dir,p.variant,p.dept,p.role,p.kind==="shelf"||p.kind==="unit"?p.wallSide:0,!!p.shelter].join("/");
     const zone=[Math.floor(p.x/20),Math.floor(p.z/20)].join("/");
-    if(!cells.has(zone))cells.set(zone,{x:Math.floor(p.x/20)*20+10,z:Math.floor(p.z/20)*20+10,items:new Map()});
+    if(!cells.has(zone))cells.set(zone,{x:Math.floor(p.x/20)*20+10,z:Math.floor(p.z/20)*20+10,items:new Map(),used:0});
     const items=cells.get(zone).items;if(!items.has(key))items.set(key,[]);
     items.get(key).push(p);
   }
-  const matrix=new T.Matrix4(),instanced=new Set();
   for(const cell of cells.values()){
-    const detail=new T.Group(),simple=new T.Group(),lod=build(simple);
-    group.add(detail,simple);Object.assign(cell,{detail,simple});
-    const merged=new Map();
+    const simple=new T.Group(),lod=build(simple);
+    group.add(simple);cell.simple=simple;
+    for(const items of cell.items.values())for(const p of items){
+      const h=({car:1.6,ambulance:2.4,bed:p.role==="anesthesia"?1.60:.85,shelf:2.2,tank:3,tree:5,pillar:ceiling(floor),unit:1.65,scanner:p.role==="primary"?1.95:1.55})[p.kind]||1;
+      const tint=p.kind==="bed"?ivory:p.kind==="car"?0x536d70:p.kind==="shelf"?0x627d76:steel;
+      lod.box(p.x,h/2,p.z,p.w,h,p.d,"plain",tint);
+    }
+    lod.finish();
+  }
+  function cupboardModel(p){
+    const key=[p.w,p.d,p.wallSide,p.dept].join("/");
+    if(cupboardModels.has(key))return cupboardModels.get(key);
+    // Two real leaves hinge from the lower compartment. A 10 cm
+    // central gap preserves a narrow, believable peek from inside.
+    const c=p.d-.055,depth=c/2-.085,models=[];
+    for(const k of sides){
+      const leaf=new T.Group(),lb=build(leaf);
+      lb.box(0,.61,-k*depth/2,.052,1.14,depth,"plaster",p.dept==="pharmacy"?ivory:0x627d76);
+      lb.box(-p.wallSide*.046,.83,-k*(depth-.13),.042,.18,.045,"plain",dark);
+      lb.finish();models.push({k,leaf});
+    }
+    cupboardModels.set(key,models);return models;
+  }
+  function makeDetail(cell){
+    if(cell.detail)return;
+    const detail=new T.Group(),merged=new Map();
+    cell.detail=detail;cell.cupboards=[];group.add(detail);cell.used=updateNo;
     for(const [key,items] of cell.items){
       if(!assets.has(key)){
         const model=new T.Group(),b=build(model);
         furnishings(b,floor,{...items[0],x:0,z:0});b.finish();assets.set(key,model);
       }
       for(const mesh of assets.get(key).children){
-        // Large groups (especially garage cars and regular ward beds)
-        // keep instance sharing. Rare room-specific variants are merged
-        // into a single material batch per zone, not a draw per prop.
         if(items.length>=4){
-          instanced.add(mesh.geometry);
           const copies=new T.InstancedMesh(mesh.geometry,mesh.material,items.length);
           items.forEach((p,i)=>copies.setMatrixAt(i,matrix.makeTranslation(p.x,0,p.z)));
           detail.add(copies);
@@ -468,24 +610,63 @@ function fixtures(group,plan,floor,build){
           for(const p of items)merged.get(mesh.material).push(mesh.geometry.clone().translate(p.x,0,p.z));
         }
       }
-      for(const p of items){
-        const h=({car:1.6,ambulance:2.4,bed:.85,shelf:2.2,tank:3,tree:5,pillar:ceiling(floor),unit:1.65})[p.kind]||1;
-        lod.box(p.x,h/2,p.z,p.w,h,p.d,"plain",p.kind==="bed"?ivory:steel);
+      for(const p of items)if(p.kind==="shelf"&&p.shelter!=null){
+        const leaves=cupboardModel(p).map(({k,leaf})=>{
+          const copy=leaf.clone();copy.position.set(p.x-p.wallSide*(p.w/2-.045),0,p.z+k*(p.d/2-.075));detail.add(copy);return {k,copy};
+        });
+        cell.cupboards.push({id:p.shelter,wallSide:p.wallSide,leaves});
       }
     }
     for(const [material,shapes] of merged){
       const geometry=mergeGeometries(shapes);
-      if(geometry){detail.add(new T.Mesh(geometry,material));for(const shape of shapes)shape.dispose();}
-      else for(const shape of shapes)detail.add(new T.Mesh(shape,material));
+      if(geometry){detail.add(new T.Mesh(geometry,material));owned.add(geometry);for(const shape of shapes)shape.dispose();}
+      else for(const shape of shapes){detail.add(new T.Mesh(shape,material));owned.add(shape);}
     }
-    lod.finish();
   }
-  for(const model of assets.values())for(const mesh of model.children)if(!instanced.has(mesh.geometry))mesh.geometry.dispose();
-  return (p,range)=>{
-    for(const c of cells.values()){
-      const d=Math.hypot(c.x-p.x,c.z-p.z);
-      c.detail.visible=d<range;c.simple.visible=!c.detail.visible&&d<55;
+  function releaseDetail(cell){
+    if(!cell.detail)return;
+    cell.detail.traverse(mesh=>{
+      if(owned.delete(mesh.geometry))mesh.geometry.dispose();
+      if(mesh.isInstancedMesh)mesh.dispose();
+    });
+    group.remove(cell.detail);cell.detail=null;cell.cupboards=[];
+  }
+  return (viewer,range,game)=>{
+    updateNo++;
+    const sameFloor=viewer.floor===floor||viewer.transit?.end?.floor===floor;
+    const activeRange=sameFloor?range:0;
+    const warm=[],inactive=[];
+    const openings=new Map();
+    for(const p of Object.values(game?.players||{})){
+      const hide=p?.hospitalHide;
+      if(hide?.kind==="shelf"&&hide.phase!=="hidden")openings.set(hide.id,hospitalHideVisual(hide)?.door||0);
     }
+    for(const hunter of [game?.ghost,game?.partner]){
+      const search=hunter?.wardrobeSearch;
+      if(hunter?.floor===floor&&search){
+        openings.set(search.number,Math.max(openings.get(search.number)||0,hospitalInspect(search)));
+      }
+    }
+    for(const c of cells.values()){
+      const d=Math.hypot(c.x-viewer.x,c.z-viewer.z),close=d<activeRange;
+      if(close){makeDetail(c);c.used=updateNo;}
+      else if(activeRange&&d<activeRange+7&&!c.detail)warm.push({c,d});
+      if(c.detail){
+        c.detail.visible=close;
+        if(close)for(const {id,wallSide,leaves} of c.cupboards){
+          const open=openings.get(id)||0;
+          for(const {k,copy} of leaves)copy.rotation.y=wallSide*k*open*PI*.48;
+        }
+        else inactive.push(c);
+      }
+      c.simple.visible=!close&&d<55;
+    }
+    // Prewarm only one extra cell each frame, not every distant zone.
+    if(warm.length){warm.sort((a,b)=>a.d-b.d);makeDetail(warm[0].c);warm[0].c.detail.visible=false;}
+    // A viewer can cross all 134 rooms without retaining every merged
+    // detail geometry indefinitely. Keep the recent 8 inactive cells.
+    inactive.sort((a,b)=>b.used-a.used);
+    for(const c of inactive.slice(8))releaseDetail(c);
   };
 }
 function slab(outline,holes,ceilingFace){
@@ -499,9 +680,33 @@ export function hospitalLevel(floor,build,sign,glow){
   group.position.y=elevation(floor);
   const roof=floor===ROOF,parking=floor===B,h=ceiling(floor);
   const accent=[0xe7a948,0x79d1be,0x99badd,0xef8051][floor-B];
+  // One texture/material atlas per hospital floor. All 134 unique room
+  // and route labels used to be separate materials and individual draws.
+  const plates=[];
   const plate=(text,x,y,z,w,h,angle=0,bg="#123e3a",ink="#e5ffed")=>{
-    part(new T.PlaneGeometry(w,h),x,y,z,sign(text,bg,ink),0xffffff,angle);
+    plates.push({text,x,y,z,w,h,angle,bg,ink});
   };
+  function finishPlates(){
+    if(!plates.length)return;
+    const cols=8,rows=Math.ceil(plates.length/cols),tileW=256,tileH=96;
+    const canvas=document.createElement("canvas");canvas.width=cols*tileW;canvas.height=rows*tileH;
+    const c=canvas.getContext("2d");
+    for(const [i,q] of plates.entries()){
+      c.save();c.translate((i%cols)*tileW,Math.floor(i/cols)*tileH);
+      c.fillStyle=q.bg;c.fillRect(0,0,tileW,tileH);
+      c.strokeStyle=q.ink;c.lineWidth=2;c.strokeRect(6,6,tileW-12,tileH-12);
+      c.fillStyle=q.ink;drawSignText(c,q.text,tileW,tileH);c.restore();
+    }
+    const mat=sign("","#123e3a","#e5ffed"),old=mat.uniforms.image.value,tex=new T.CanvasTexture(canvas);
+    // No mipmaps: adjacent atlas cells should never bleed into a sign.
+    tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;
+    mat.uniforms.image.value=tex;old?.dispose();
+    for(const [i,q] of plates.entries()){
+      const geo=new T.PlaneGeometry(q.w,q.h),uv=geo.attributes.uv,col=i%cols,row=Math.floor(i/cols);
+      for(let j=0;j<uv.count;j++)uv.setXY(j,(col+(1+uv.getX(j)*(tileW-2))/tileW)/cols,(rows-row-1+(1+uv.getY(j)*(tileH-2))/tileH)/rows);
+      part(geo,q.x,q.y,q.z,mat,0xffffff,q.angle);
+    }
+  }
   const shafts=plan.props.filter(p=>p.kind==="stairwell"||p.kind==="lift");
   const ramps=plan.props.filter(p=>p.kind==="ramp");
   const ground=floor===F1?grounds:outlines[floor];
@@ -520,17 +725,20 @@ export function hospitalLevel(floor,build,sign,glow){
     if(!w.edge)box(w.x,.115,w.z,w.w+.02,.16,w.d+.03,"plain",dark);
   }
   const setDetail=fixtures(group,plan,floor,build);
-  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[];
+  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map();
   for(const r of plan.rooms){
     const {x,z,dir,name,front}=r;
     if(roof)box(x,h,z,r.w+.23,.16,r.d+.24,"plaster");
     // Every room has a switchable ceiling fixture. The shader uses a
     // bounded room mask; no point lights or shadow maps per room.
-    const lit=new T.Group(),lb=build(lit);
+    const lampTint=r.id%3?0x97b9ac:0xc29e69;
+    if(!roomLampModels.has(lampTint)){
+      const model=new T.Group(),lb=build(model);lb.box(0,h-.287,0,1.76,.026,.25,"neon",lampTint);lb.finish();roomLampModels.set(lampTint,model);
+    }
+    const lit=roomLampModels.get(lampTint).clone();lit.position.set(x,0,z);
     box(x,h-.19,z,1.84,.14,.32,"plain",dark);
     box(x,h-.27,z,1.76,.029,.25,"plain",0x485b59);
-    lb.box(x,h-.287,z,1.76,.026,.25,"neon",r.id%3?0x97b9ac:0xc29e69);
-    lb.finish();group.add(lit);roomLights.push({r,lit});
+    group.add(lit);roomLights.push({r,lit});
     if(r.style==="lobby")continue;
     const width=name==="ฉุกเฉิน"?2.4:r.style==="bed"?1.55:1.52;
     // Legacy room front frame fallback when testing this renderer by
@@ -573,17 +781,17 @@ export function hospitalLevel(floor,build,sign,glow){
   // physical rectangle. Frames and handles are fixed-size, batched trim.
   for(const q of plan.doors)if(q.id!=="front"){
     const horizontal=q.w>q.d,W=horizontal?q.w:q.d,A=horizontal?0:PI/2;
-    const leaf=new T.Group(),part=build(leaf),height=2.34;
-    const tint=q.kind==="room"?0x5d8079:steel;
-    part.box(0,height/2,0,W,height,.12,"plaster",tint);
-    part.box(0,.27,0,W-.08,.29,.14,"plain",0x485c58);
-    part.box(0,1.68,.065,Math.min(.38,W*.32),.57,.027,"plain",dark);
-    part.box(0,1.68,.084,Math.min(.32,W*.27),.50,.014,"plain",0x4d656a);
-    for(const k of sides){
-      part.box(W*.38,1.05,k*.082,.13,.034,.058,"plain",steel);
-      part.box(W*.39,1.05,k*.145,.035,.19,.04,"plain",dark);
+    const height=2.34,tint=q.kind==="room"?0x5d8079:steel,key=W+"/"+tint;
+    if(!roomLeafModels.has(key)){
+      const model=new T.Group(),p=build(model);
+      p.box(0,height/2,0,W,height,.12,"plain",tint);
+      p.box(0,.27,0,W-.08,.29,.14,"plain",0x485c58);
+      p.box(0,1.68,.065,Math.min(.38,W*.32),.57,.027,"plain",dark);
+      p.box(0,1.68,.084,Math.min(.32,W*.27),.50,.014,"plain",0x4d656a);
+      for(const k of sides){p.box(W*.38,1.05,k*.082,.13,.034,.058,"plain",steel);p.box(W*.39,1.05,k*.145,.035,.19,.04,"plain",dark);}
+      p.finish();roomLeafModels.set(key,model);
     }
-    part.finish();group.add(leaf);leaf.position.set(q.x,0,q.z);leaf.rotation.y=A;
+    const leaf=roomLeafModels.get(key).clone();group.add(leaf);leaf.position.set(q.x,0,q.z);leaf.rotation.y=A;
     roomDoors.push({q,leaf,W,A,slide:W+.04});
     for(const k of sides){
       const v=k*(W/2+.035);
@@ -824,6 +1032,7 @@ export function hospitalLevel(floor,build,sign,glow){
     box(q.x,2.83,q.z,.31,.23,.47,"plain",dark,q.yaw);
     box(q.x,2.68,q.z,.08,.055,.08,"neon",red);
   }
+  finishPlates();
   b.finish();
   const lights=Array.from({length:10},()=>{
     const mark=new T.Group(),m=build(mark);
@@ -831,7 +1040,7 @@ export function hospitalLevel(floor,build,sign,glow){
     glow(mark,0,0,0,1.2,1.2,0xffbd38,.78);m.finish();group.add(mark);return mark;
   });
   return {group,update(game,t,viewer,range){
-    setDetail(viewer,range);
+    setDetail(viewer,range,game);
     rain.visible=viewer.floor===floor&&(roof||floor===F1&&(Math.abs(viewer.x)>51||Math.abs(viewer.z)>41));
     if(rain.visible)rain.position.set(viewer.x,1.8-(t*8)%4,viewer.z);
     const state=game.hospital;

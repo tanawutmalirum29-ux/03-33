@@ -1,7 +1,8 @@
-import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose } from "./hospital-plan.js";
-import { distance,sight } from "./floor.js";
+import { B,F1,F2,ROOF,hospitalPlans,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors } from "./hospital-plan.js";
+import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
+import { hideDuration } from "./hospital-hide-motion.js";
 
 export const hospitalScenario={
   map:"โรงพยาบาลร้าง",episode:"เวรสุดท้ายของสายฝน",mode:"เนื้อเรื่อง",seconds:1593,
@@ -151,7 +152,7 @@ export function tickHospitalLifts(game,dt){
   }
 }
 export function hospitalTravel(game,p){
-  if(!p||p.transit||p.hidden||p.camera!=null||p.eliminated||p.downed)return null;
+  if(!p||p.transit||p.hidden||p.hospitalHide||p.camera!=null||p.eliminated||p.downed)return null;
   const port=hospitalPlans[p.floor]?.ports.find(q=>distance(p,q)<1.46&&sight(p,q,game));
   if(!port)return null;
   if(port.kind==="vent"&&!p.job)return null;
@@ -285,7 +286,7 @@ const leafOccupies=(p,d)=>!!p&&!p.eliminated&&(
   !p.hidden&&!p.transit&&insideLeaf(p,d)||
   p.hospitalHide&&[p.hospitalHide.exit,p.hospitalHide.entered].some(q=>insideLeaf(q,d)));
 export function hospitalDoorAction(game,p,requested=null){
-  if(!game.hospital||!p||p.transit||p.hidden||p.eliminated||p.downed)return null;
+  if(!game.hospital||!p||p.transit||p.hidden||p.hospitalHide||p.eliminated||p.downed)return null;
   const h=game.hospital,plan=hospitalPlans[p.floor];
   if(!plan)return null;
   const door=plan.doors.filter(d=>(requested==null||d.id===requested)&&distance(p,d)<1.36&&sight(p,doorFace(p,d),game))
@@ -321,7 +322,7 @@ export function hospitalUtility(game,p,ghost=false){
     (q.kind==="curtain"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
-  if(kind==="hide"&&Object.values(game.players).some(a=>!a.eliminated&&a.hidden===id))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
+  if(kind==="hide"&&Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
   if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
     return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
   if(kind==="camera"&&game.installed<2)return {kind:"locked",text:"กล้องดับ · คืนไฟลิฟต์ก่อน"};
@@ -331,27 +332,78 @@ export function hospitalUtility(game,p,ghost=false){
     heal:"ใช้ชุดปฐมพยาบาล",supply:"เก็บ"+(id%2?"ยันต์":"ไฟฉาย"),door:h.closed.front?"เปิดประตูอัตโนมัติ":"ปิดประตูอัตโนมัติ"}[kind];
   return {kind,text,point,verb:kind==="switch"?(h.lights[point.roomCode]?"ปิด":"เปิด"):"ใช้"};
 }
-// Leave through the same authored approach, or the actual free point at
-// which the player entered. Never emerge inside a bed/car or through a wall.
-export function leaveHospitalHide(game,p){
-  if(!p.hospitalHide)return false;
+// Leave through the same authored approach. The actor becomes targetable
+// in the clear tile at exit START and stays there until the visual crawl
+// finishes. No immunity, collision bypass, duplicated item or stale input.
+export function leaveHospitalHide(game,p,immediate=false){
   const hide=p.hospitalHide;
+  if(!hide)return false;
   const exit=[hide.exit,hide.entered].find(q=>q&&hospitalClear(q.x,q.z,q.floor,game));
   if(!exit)return false;
-  Object.assign(p,exit,{hidden:0,hideTime:0,yaw:hide.yaw,pitch:0});
-  delete p.hospitalHide;
+  if(hide.phase==="enter"){
+    // Hit/disconnect before concealment: the current body position is
+    // already a valid approach, so do not grant a free teleport.
+    if(!hospitalClear(p.x,p.z,p.floor,game))Object.assign(p,exit);
+  }else Object.assign(p,exit,{yaw:hide.yaw,pitch:0});
+  Object.assign(p,{hidden:0,hideTime:0,running:false,light:false});
+  if(immediate||hide.phase==="enter"||hide.phase==="exit"){
+    delete p.hospitalHide;
+  }else{
+    const duration=hideDuration(hide.kind,"exit");
+    Object.assign(hide,{phase:"exit",duration,remaining:duration,exit:{...exit}});
+    animate(p,"leave");
+  }
+  return true;
+}
+export function tickHospitalHide(game,p,input,dt){
+  const hide=p.hospitalHide;
+  if(!hide)return false;
+  if(p.eliminated||p.downed){leaveHospitalHide(game,p,true);return false;}
+  const use=input?.use===true;
+  if(input)input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=input.decoy=false;
+  p.running=false;p.light=false;p.motion=0;delete p.repair;
+  if(hide.phase==="hidden"){
+    p.hideTime+=dt;
+    if(use||p.hideTime+1e-9>=p.quiet+6){
+      const timed=!use;
+      if(leaveHospitalHide(game,p)&&timed)p.ejections=(p.ejections||0)+1;
+    }
+    return true;
+  }
+  hide.remaining=Math.max(0,hide.remaining-dt);
+  if(hide.phase==="enter"){
+    // First move only along the verified free segment to the authored
+    // approach. Keep the actual hitbox in the aisle, visible to hunters,
+    // until the entire crawl/closet motion is finished.
+    const t=Math.min(1,(1-hide.remaining/hide.duration)/.28),v=t*t*(3-2*t);
+    const q={x:hide.entered.x+(hide.exit.x-hide.entered.x)*v,z:hide.entered.z+(hide.exit.z-hide.entered.z)*v,floor:p.floor};
+    if(!hospitalClear(q.x,q.z,q.floor,game)||!hospitalPassable(p,q,closedDoors(game,p.floor))){
+      leaveHospitalHide(game,p,true);return true;
+    }
+    Object.assign(p,q,{yaw:hide.yaw,pitch:0});
+    if(hide.remaining<=1e-9){
+      // Concealment is a single authorized host event at the actual prop.
+      Object.assign(p,{x:hide.x,z:hide.z,hidden:hide.id,hideTime:0});
+      hide.phase="hidden";hide.remaining=0;
+    }
+  }else if(hide.phase==="exit"&&hide.remaining<=1e-9)delete p.hospitalHide;
   return true;
 }
 export function utility(game,p,q){
+  if(p.hospitalHide)return false;
   const h=game.hospital;
   switch(q.kind){
     case "hide":
-      if(!q.shelter||Object.values(game.players).some(a=>!a.eliminated&&a.hidden===q.id))return false;
-      if(!hospitalClear(q.shelter.exit.x,q.shelter.exit.z,q.floor,game))return false;
-      // Store both safe approaches on the authoritative host. The actor's
-      // x/z now refers to the real prop, not the label standing beside it.
-      p.hospitalHide={...q.shelter,entered:{x:p.x,z:p.z,floor:p.floor}};
-      Object.assign(p,{x:q.shelter.x,z:q.shelter.z,yaw:q.shelter.yaw,pitch:0,hidden:q.id,hideTime:0,quiet:14,running:false,light:false});
+      if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;
+      if(!hospitalClear(q.shelter.exit.x,q.shelter.exit.z,q.floor,game)||!hospitalPassable(p,q.shelter.exit,closedDoors(game,p.floor)))return false;
+      // Host owns the actual approach and shelter anchor. During the
+      // animation the survivor remains attackable at a valid free tile.
+      const duration=hideDuration(q.shelter.kind,"enter");
+      p.hospitalHide={...q.shelter,id:q.id,phase:"enter",duration,remaining:duration,enterYaw:p.yaw,
+        entered:{x:p.x,z:p.z,floor:p.floor}};
+      Object.assign(p,{hidden:0,hideTime:0,quiet:14,running:false,light:false});
+      delete p.guardDash;delete p.repair;
+      animate(p,"hide");
       break;
     case "push":case "curtain":{
       const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
