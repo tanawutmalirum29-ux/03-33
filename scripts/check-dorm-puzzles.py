@@ -23,22 +23,29 @@ origin=f"http://127.0.0.1:{server.server_port}"
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox'])
     results=[]
-    for viewport in ({'width':390,'height':844},{'width':844,'height':390},{'width':768,'height':1024}):
+    for w,h in [(390,844),(844,390),(768,1024),(568,320),(320,568),(800,450)]:
+        viewport={'width':w,'height':h}
         ctx=browser.new_context(viewport=viewport,has_touch=True,is_mobile=True)
         page=ctx.new_page()
         errors=[]
         page.on('pageerror',lambda err:errors.append(str(err)))
-        page.goto(origin+'/package.json'); page.set_content('<meta name=viewport content="width=device-width, initial-scale=1"><link rel=stylesheet href="/public/style.css">')
+        page.goto(origin+'/package.json'); page.set_content('<meta name=viewport content="width=device-width, initial-scale=1"><link rel=stylesheet href="/public/style.css"><link rel=stylesheet href="/public/work.css">')
         page.evaluate('''async () => {
-          document.body.innerHTML = '<section id="hud" style="position:fixed;inset:0"><div id="dormWork" hidden><div id="workDesk"><div class="workHead"><div><small id="workSite"></small><b id="workTitle"></b></div><span id="workCount"></span><button id="workClose">พักงาน</button></div><div id="workTrack"></div><div id="workInstruction"></div><output id="workReadout"></output><div id="workMeter" hidden></div><div id="workKeys"></div><div id="workMessage"></div><div id="workWarning"></div></div></div></section>';
+          const html=await (await fetch('/public/index.html')).text();
+          const doc=new DOMParser().parseFromString(html,'text/html');
+          const hud=document.createElement('section');
+          hud.id='hud';hud.append(doc.getElementById('dormWork'));document.body.replaceChildren(hud);
           const {boardFor, press, puzzleView,advanceBoard}=await import('/src/dorm-puzzles.js');
           const {workPanel}=await import('/src/dorm-ui.js');
-          window.g={order:[308,310,311],dorm:{spares:6,power:0,done:[]},ghost:{active:false}};
+          const {nextDuct}=await import('/src/dorm-vent.js');
+          window.nextDuct=()=>nextDuct(player.work);
+          window.g={seconds:1012,order:[308,310,311],dorm:{spares:6,power:0,done:[]},ghost:{active:false}};
           window.packets=[]; window.session=1;
           window.present=()=>{window.player={work:puzzleView(g,b,session)};panel.update(g,player)};
           window.openBoard=id=>{panel.update(g,null);window.b=boardFor(g,id);session++;present()};
           window.advance=dt=>{advanceBoard(b,dt);present()};
           window.panel=workPanel(packet=>{packets.push(packet);if(packet.button===-1){panel.update(g,null);return;}press(g,b,packet.button,packet.gesture);if(!b.finished)present()},()=>{},()=>{});
+          window.addEventListener('keydown',e=>{if(panel.keyboard(e))e.preventDefault()});
           openBoard('tools');
         }''')
         # touch-drag a fuse onto the actual socket readout.
@@ -164,12 +171,30 @@ with sync_playwright() as p:
         assert page.evaluate("Math.abs(player.work.needle-player.work.goal)")<=5
         button_tap(0)
         assert page.evaluate("player.work.count")==1
-        # Check each visible mode renders and doesn't horizontally overflow.
-        for id in ['tools','breaker','roll','footage','photo','bell1','safe','unlock','tape','report','front','fire']:
+        # Timing must remain playable on the next needle sweep via Space.
+        page.evaluate("""() => {for(let i=0;i<220&&Math.abs(player.work.needle-player.work.goal)>5;i++)advance(.025)}""")
+        page.keyboard.press("Space")
+        assert page.evaluate("player.work.count")==2
+        fresh("roofRelay")
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement === document.querySelector('#workKeys button')")
+        for k in range(27):
+            if page.evaluate("player.work.type")!="vent":break
+            i=page.evaluate("nextDuct()")
+            assert i>=0
+            page.locator("#workKeys button").nth(i).tap()
+            assert page.evaluate("player.work.step")==k+1
+            if page.evaluate("player.work.type")=="vent":
+                assert page.locator("#workKeys .flow").count()==page.evaluate("player.work.count")
+        assert page.evaluate("player.work.type")=="pins"
+        # No horizontal overflow or scrolling to reach the last action.
+        for id in ['tools','breaker','roll','footage','photo','bell1','safe','unlock','tape','report','front','fire','roofRelay']:
             page.evaluate('(id)=>openBoard(id)',id)
-            dims=page.locator('#workDesk').evaluate('(el)=>({scroll:el.scrollWidth,width:el.clientWidth})')
-            assert dims['scroll']<=dims['width']+2,(id,viewport,dims)
-            if os.environ.get('DORM_PUZZLE_SCREENSHOTS') and id in ('roll','footage','tape','photo'):
+            overflow=page.locator('#workDesk').evaluate("""el=>[el,...el.querySelectorAll('#workMachine,#workReadout,#workKeys,button')]
+              .filter(x=>x.scrollWidth>x.clientWidth+2 || x.scrollHeight>x.clientHeight+2)
+              .map(x=>[x.id||x.innerText,x.clientHeight,x.scrollHeight,x.clientWidth,x.scrollWidth])""")
+            assert not overflow,(id,viewport,overflow)
+            if os.environ.get('DORM_PUZZLE_SCREENSHOTS'):
                 directory=Path(os.environ['DORM_PUZZLE_SCREENSHOTS']);directory.mkdir(parents=True,exist_ok=True)
                 page.screenshot(path=str(directory/f"{id}-{viewport['width']}x{viewport['height']}.png"))
         page.evaluate("openBoard('bell1')")
@@ -178,8 +203,43 @@ with sync_playwright() as p:
         assert packet()['button']==-1
         assert page.locator('#dormWork').is_hidden()
         assert not errors, errors
-        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'ledger_rows':count,'types_with_touch_operation':12,'panel_modes_checked':12,'errors':errors})
+        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'ledger_rows':count,'types_with_touch_operation':13,'panel_modes_checked':13,'errors':errors})
         ctx.close()
+
+    # Run each single-stage practice exercise through its DOM buttons. Give
+    # the bot only the same view as the player and advance a simulated clock.
+    page=browser.new_page()
+    page.goto(origin+'/package.json')
+    completed=page.evaluate('''async () => {
+      const html=await (await fetch('/public/index.html')).text();
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const $=id=>document.getElementById(id);
+      document.body.replaceChildren(doc.getElementById('hud'),doc.getElementById('panels'));
+      $('panels').hidden=$('drillMenu').hidden=$('box').hidden=false;
+      const {setupDormDrills}=await import('/src/dorm-drills.js');
+      const {workPanel}=await import('/src/dorm-ui.js');
+      const {solveDormView}=await import('/src/dorm-ai.js');
+      const player={};
+      let game;
+      const panel=workPanel(packet=>drills.input(packet),()=>{},()=>{});
+      const drills=setupDormDrills({update(g,p){
+        game=g;player.work=p?.work;panel.update(g,p);
+      }},()=>{});
+      for(const opener of $('drillGrid').children){
+        opener.click();
+        for(let tick=0;tick<1250 && drills.active;tick++){
+          const action=solveDormView(game,player,.08);
+          if(action)$('workKeys').children[action.button].click();
+          drills.tick(.08);
+        }
+        if(drills.active || !opener.classList.contains('passed') ||
+           document.activeElement!==opener || !$('dormWork').hidden ||
+           $('dormWork').parentNode!==$('hud'))throw Error('Failed practice '+opener.value);
+      }
+      return document.querySelectorAll('#drillGrid .passed').length;
+    }''')
+    assert completed==13,completed
+    results.append({'drills_completed':completed})
     print(json.dumps(results,ensure_ascii=False,indent=2))
     browser.close()
 server.shutdown()

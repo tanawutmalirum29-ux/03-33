@@ -1,3 +1,4 @@
+import { newVent, turnDuct, ventFlow } from "./dorm-vent.js";
 import { pinCode, shuffle, tasks, target, neededZone } from "./dorm-quests.js";
 import { zoneNames } from "./dorm-plan.js";
 
@@ -27,6 +28,7 @@ const roman=["I","II","III","IV","V","VI"];
 // Each phase represents a distinct element of the physical work. No
 // completion gate is driven by a fixed elapsed-time counter.
 const stagePlans={
+  vent:["vent","pins"],
   match:["match","pins","timing"],
   circuit:["circuit","timing","circuit"],
   register:["register","register"],
@@ -41,6 +43,7 @@ const stagePlans={
   balance:["balance","timing","balance","pins"]
 };
 const stages={
+  vent:["ต่อท่อระบายควัน","ปลดสลักพัดลม"],
   match:["จำแนกอะไหล่","ปรับหน้าสัมผัส","ทดสอบความต่อเนื่อง"],
   circuit:["ต่อสายจ่าย","ทดสอบโหลด","ต่อสายกลับ"],
   register:["สมุดทะเบียนชั้นสอง","สมุดทะเบียนชั้นสาม"],
@@ -95,6 +98,7 @@ function initPhase(b,type){
   b={...b,type,chosen:[],feedback:"",wait:0,phase:0};
   delete b.second;
   switch(type){
+    case "vent":return {...b,...newVent(random)};
     case "match":{
       const choices=isKeyMatch(b.id)?keyTags:isAudit(b.id)?tags:socket;
       return {...b,order:shuffle(choices),options:shuffle(choices)};
@@ -118,6 +122,7 @@ function initPhase(b,type){
 function optionsFor(game,b){
   const n=b.chosen.length;
   switch(b.type){
+    case "vent":return ["หมุนท่อให้ควันผ่านครบ 9 ช่อง จากทางเข้าซ้ายไปพัดลมขวา","ทางเข้าแถว "+(1+b.inlet/3)+" · พัดลมแถว "+(1+Math.floor(b.outlet/3)),b.tiles.slice(),9];
     case "match":return isKeyMatch(b.id)
       ?["จับคู่กุญแจกับป้ายให้ครบเพื่อหาดอกรั้วหลัง","ป้าย "+b.order[n],b.options,4]
       :isAudit(b.id)?["เทียบเครื่องหมายบนอะไหล่และนำเข้าช่องให้ตรงกัน","ช่อง "+b.order[n],b.options,4]
@@ -125,21 +130,21 @@ function optionsFor(game,b){
     case "circuit":
       if(b.zone===null)return ["เลือกวงจรที่จะจ่ายไฟ","ฟิวส์ของทีม "+game.dorm.spares+" · แนะนำ "+(zoneNames[neededZone(game)]||"ตามต้องการ"),
         zoneNames.map((z,i)=>game.dorm.power&(1<<i)?null:z),6];
-      return ["หมุนขั้วตามลูกศรบนแผงจากซ้ายไปขวา แล้วตรวจวงจร",zoneNames[b.zone]+"   ·   "+b.goal.map(t=>bearings[t]).join("     "),
+      return ["หมุนขั้วให้ตรงกับลูกศรด้านบน แล้วกดตรวจวงจร",zoneNames[b.zone]+"   ·   "+b.goal.map(t=>bearings[t]).join("     "),
         [...b.turns.map((t,i)=>roman[i]+"  "+bearings[t]),"ตรวจวงจร"],b.turns.length];
     case "register":{
       const entry=b.ledger[b.row];
-      return ["เทียบชื่อและเลขห้องของผู้เช่ากับรายการอพยพ เลือกผลตรวจแต่ละคน",
+      return ["ตรวจว่ารายชื่ออพยพตรงกับทะเบียนผู้เช่าหรือไม่",
         "ทะเบียน "+entry.source.room+" · "+entry.source.name+"  |  บัญชีอพยพ: "+entry.records.map(r=>r.room+" "+r.name).join(" · "),
         ["ตรงทั้งชื่อและห้อง","ไม่พบชื่อ","พบชื่อแต่ผิดห้อง"],b.ledger.length];
     }
-    case "frames":return ["ลากภาพเข้ารางจากเวลาที่เก่าสุดไปใหม่สุด เพื่อกู้เส้นทางจากกล้องแต่ละตัว",
+    case "frames":return ["เรียงภาพจากเวลาเก่าสุดไปใหม่สุด",
       "CAM "+["03","09","12"][b.phaseIndex]+"   /   คืนเกิดเหตุ",
       b.order.map(i=>cctvStreams[b.phaseIndex][i]),b.order.length];
-    case "splice":return ["ประกอบเทปเสียหายตามตัวเลขเคาน์เตอร์บนแต่ละชิ้น",
+    case "splice":return ["ต่อเสียงตามเวลาบนเทป จากน้อยไปมาก",
       ["ม้วนต้นฉบับ","ม้วนสำรอง","เครื่องรับของพยาบาล"][b.phaseIndex]+" · ต่อจากเคาน์เตอร์ต่ำไปสูง",
       b.order.map(i=>tapeReels[b.phaseIndex][i]),b.order.length];
-    case "pairs":return ["เปิดรูปทีละคู่ จับคู่ลายฉีกที่เหมือนกัน",
+    case "pairs":return ["เปิดรูปทีละสองใบ จับคู่สัญลักษณ์ที่เหมือนกัน",
       (isAudit(b.id)?"หลักฐาน "+tasks[b.id].site:"ฟิล์ม "+(b.phaseIndex?"ม้วนสำรอง":"207"))+"   /   "+n/2+" จาก "+b.tiles.length/2+" คู่",
       b.tiles.map((t,i)=>b.first===i||b.second===i||b.chosen.includes(i)?t:"?"),b.tiles.length];
     case "echo":{
@@ -150,12 +155,12 @@ function optionsFor(game,b){
         b.chosen.map(i=>signals[i]).join("  ")+"  "+Array(b.sequence.length-n).fill("·").join("  "),
         [...signals,"ดูอีกครั้ง"],b.sequence.length];
     }
-    case "keypad":return ["กดเลขท้ายห้องตามลำดับกริ่ง แล้วกดยืนยัน",game.order.join("  ›  ")+"    /    "+b.code.padEnd(3,"_"),digitPad,3];
+    case "keypad":return ["กดเลขหลักหน่วยของแต่ละห้องตามลำดับกริ่ง แล้วกดยืนยัน",game.order.join("  ›  ")+"    /    "+b.code.padEnd(3,"_"),digitPad,3];
     case "pins":return [b.phaseIndex?"เลื่อนตัวปรับหรือสลักให้ตรงขีดทองของชุดนี้":"เลื่อนแต่ละสลักขึ้นหรือลงให้ตรงขีดทอง","แนวปรับ   /   "+b.goal.join("     "),
       b.pins.map((v,i)=>roman[i]+"   "+v+" / "+b.goal[i]),b.pins.length];
     case "tune":return [isAudit(b.id)?"หมุนคลื่นจนรับสัญญาณได้เต็ม แล้วล็อกช่อง":"หมุนคลื่นหาจุดที่สัญญาณเต็ม แล้วส่งหลักฐาน",freq(b.dial)+" MHz   ·   สัญญาณ "+Math.max(0,100-4*Math.abs(b.dial-b.signal))+"%",
       ["− 0.5","− 0.1","+ 0.1","+ 0.5",isAudit(b.id)?"ล็อกช่อง":b.phaseIndex?"รับยืนยัน":"ส่งเทป"],1];
-    case "timing":return ["ทดสอบกระแสทีละหน้าสัมผัส เมื่อเข็มอยู่ในแถบสีทองจึงกด","หน้าสัมผัส "+(n+1)+"   /   "+b.targets.length,["ต่อวงจร"],b.targets.length];
+    case "timing":return ["กดต่อวงจรเมื่อเข็มอยู่ในแถบสีทอง","หน้าสัมผัส "+(n+1)+"   /   "+b.targets.length,["ต่อวงจร"],b.targets.length];
     case "balance":return ["ปรับแรงดันให้พอดีก่อนดึงคันปลด","เกจ "+b.pressure+" bar    /    ต้องการ "+b.goal+" bar",
       ["ระบาย −2","อัด +3","ดึงคันปลด"],1];
   }
@@ -165,17 +170,21 @@ const needle=b=>Math.round(100-Math.abs(100-b.phase));
 export function puzzleView(game,b,session){
   const [instruction,readout,buttons,total]=optionsFor(game,b);
   const busy=b.wait>0||b.type==="echo"&&b.play<b.sequence.length*.74;
-  const count=b.type==="circuit"?(b.zone===null?0:b.turns.filter((t,i)=>t===b.goal[i]).length):b.type==="keypad"?b.code.length:
+  const flow=b.type==="vent"?ventFlow(b):null;
+  const count=flow?flow.length:b.type==="circuit"?(b.zone===null?0:b.turns.filter((t,i)=>t===b.goal[i]).length):b.type==="keypad"?b.code.length:
     b.type==="pins"?b.pins.filter((v,i)=>v===b.goal[i]).length:b.type==="register"?b.row:b.chosen.length;
   const marks=["echo","keypad","timing","register"].includes(b.type)?[]:b.chosen.slice();
   return {session,id:b.id,type:b.type,step:b.step,phaseIndex:b.phaseIndex,phaseTotal:b.plan.length,phaseLabel:isKeyMatch(b.id)&&b.phaseIndex===2?"ตรวจกลอนกุญแจ":stages[b.rootType][b.phaseIndex],instruction,readout,buttons,total,count,marks,busy,
+    ...(flow?{flow,inlet:b.inlet,outlet:b.outlet}:{}),
+    ...(b.type==="keypad"?{rooms:game.order.slice(),code:b.code}:{}),
+    ...(b.type==="echo"?{echoed:b.chosen.slice()}:{}),
     gestures:buttons.map((_,i)=>gestureMode(b.type,i,b.zone!=null,b.turns?.length||3)),
     feedback:b.feedback,errors:b.errors,...(b.type==="register"?{ledger:{source:{...b.ledger[b.row].source},records:b.ledger[b.row].records.map(r=>({...r}))}}:{}),...(b.type==="pins"?{pins:b.pins.slice(),goal:b.goal.slice()}:{}),
-    ...(b.type==="circuit"&&b.zone!=null?{turns:b.turns.slice(),goal:b.goal.slice()}:{}),
+    ...(b.type==="circuit"&&b.zone!=null?{zone:b.zone,turns:b.turns.slice(),goal:b.goal.slice()}:{}),
     ...(b.type==="tune"?{dial:b.dial,strength:Math.max(0,100-4*Math.abs(b.dial-b.signal))}:{}),
     ...(b.type==="balance"?{pressure:b.pressure,goal:b.goal}:{}),
     ...(b.type==="timing"?{needle:needle(b),goal:b.targets[b.chosen.length]}:{}),
-    ...(b.type==="echo"&&busy?{pulse:b.play%.74<.58?b.sequence[Math.floor(b.play/.74)]:-1}:{})};
+    ...(b.type==="echo"&&busy?{beat:Math.floor(b.play/.74),pulse:b.play%.74<.58?b.sequence[Math.floor(b.play/.74)]:-1}:{})};
 }
 export function advanceBoard(b,dt){
   b.wait=Math.max(0,b.wait-dt);
@@ -188,7 +197,7 @@ export function advanceBoard(b,dt){
 // destination, submit a different operation, or mutate the host board.
 export function gestureMode(type,i,connected=true,terminalCount=3){
   if(["match","frames","splice"].includes(type))return "dock";
-  if(type==="circuit"&&connected&&i<terminalCount||type==="tune"&&i<4)return "turn";
+  if(type==="vent"||type==="circuit"&&connected&&i<terminalCount||type==="tune"&&i<4)return "turn";
   if(type==="pins")return "lift";
   if(type==="balance"&&i<2)return "pump";
   return "tap";
@@ -229,6 +238,9 @@ function pressStage(game,b,i,gesture){
   const wrong=text=>{b.errors++;b.feedback=text;b.wait=.7;return false;};
   const n=b.chosen.length;
   switch(b.type){
+    case "vent":
+      b.tiles[i]=turnDuct(b.tiles[i],direction);
+      return ventFlow(b).length===9;
     case "match":
       if(b.options[i]!==b.order[n])return wrong(isKeyMatch(b.id)?"ดูทรงกุญแจกับเลขบนป้ายอีกครั้ง":isAudit(b.id)?"เครื่องหมายไม่ตรง ตรวจรูปและตัวอักษร":"ขั้วไม่ตรง ดูทั้งรูปและจำนวนโวลต์");
       b.chosen.push(i);return n===3;
@@ -237,7 +249,7 @@ function pressStage(game,b,i,gesture){
       if(i===b.turns.length)return b.turns.every((t,i)=>t===b.goal[i])||wrong("ทิศของขั้วยังไม่ตรงกับผัง");
       b.turns[i]=(b.turns[i]+direction+4)%4;return false;
     case "register":
-      if(i!==answerForLedger(b.ledger[b.row]))return wrong("ตรวจชื่อและเลขห้องอีกครั้ง แล้วเลือกผลให้ตรงทั้งสองรายการ");
+      if(i!==answerForLedger(b.ledger[b.row]))return wrong("ลองตรวจชื่อและเลขห้องอีกครั้ง");
       b.row++;return b.row===b.ledger.length;
     case "frames":case "splice":
       if(b.order[i]!==n)return wrong(b.type==="frames"?"ข้ามเวลาไปหนึ่งช่วง ลองดูนาฬิกาอีกครั้ง":"ยังขาดเสียงก่อนหน้านี้");
