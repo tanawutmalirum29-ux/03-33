@@ -11,6 +11,7 @@ import { uv } from "./layout.js";
 import * as T from "three";
 import { modelPart, loft, pivot } from "./geometry.js";
 
+const clamp=T.MathUtils.clamp;
 const sides=[-1,1];
 
 export function dress(r,mats){
