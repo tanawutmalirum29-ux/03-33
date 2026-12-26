@@ -30,3 +30,66 @@ export function poseUnderbedHand(root,at){
  root.rotation.z=(1-at.reach)*-.075;
  root.scale.setScalar(1);
 }
+
+// A tarnished mirror, not a real-time reflection. Two original, hand-painted
+// canvas textures share one light-aware plane; the ghost never leaves the glass.
+export function paintMirror(c,w,h,haunted=false){
+ const g=c.createLinearGradient(0,0,w,h);
+ g.addColorStop(0,"#58666a");g.addColorStop(.35,"#323e40");g.addColorStop(.7,"#4a5553");g.addColorStop(1,"#252e30");
+ c.fillStyle=g;c.fillRect(0,0,w,h);
+ const glow=c.createRadialGradient(w*.45,h*.35,8,w*.45,h*.35,h*.67);
+ glow.addColorStop(0,"rgba(202,216,210,.24)");glow.addColorStop(1,"rgba(5,11,12,.66)");
+ c.fillStyle=glow;c.fillRect(0,0,w,h);
+ // Faded room reflection and angled bloom on the old silvering.
+ c.fillStyle="rgba(18,27,28,.30)";c.fillRect(w*.08,h*.10,w*.19,h*.86);
+ c.fillStyle="rgba(139,154,143,.12)";c.fillRect(w*.29,h*.08,w*.04,h*.87);
+ c.fillStyle="rgba(8,16,16,.23)";c.fillRect(w*.72,h*.20,w*.22,h*.71);
+ if(haunted){
+   c.save();c.scale(w/256,h/384);
+   const path=(fill,parts)=>{c.fillStyle=fill;c.beginPath();parts(c);c.closePath();c.fill();};
+   // A motionless figure with unnaturally straight head; the face is a
+   // restrained pale shape, not a bright billboard or a second actor.
+   path("#172125",p=>{p.moveTo(21,384);p.quadraticCurveTo(20,258,93,239);p.lineTo(95,196);p.quadraticCurveTo(48,161,64,89);p.quadraticCurveTo(72,34,127,32);p.quadraticCurveTo(190,30,193,104);p.quadraticCurveTo(204,170,162,202);p.lineTo(164,236);p.quadraticCurveTo(235,256,239,384);});
+   const cloth=c.createLinearGradient(20,260,230,380);cloth.addColorStop(0,"#263330");cloth.addColorStop(.42,"#59635b");cloth.addColorStop(1,"#263331");
+   path(cloth,p=>{p.moveTo(43,384);p.quadraticCurveTo(43,280,94,255);p.lineTo(128,290);p.lineTo(165,253);p.quadraticCurveTo(213,281,218,384);});
+   const face=c.createLinearGradient(79,90,181,207);face.addColorStop(0,"#c2c3ae");face.addColorStop(.35,"#9b9b8a");face.addColorStop(.73,"#6c7b72");face.addColorStop(1,"#3a4a46");
+   path(face,p=>{p.moveTo(81,98);p.quadraticCurveTo(92,60,128,66);p.quadraticCurveTo(166,55,181,99);p.lineTo(172,151);p.quadraticCurveTo(164,190,128,205);p.quadraticCurveTo(93,191,84,151);});
+   for(const x of [105,151]){
+     path("#242e2b",p=>{p.moveTo(x-17,114);p.quadraticCurveTo(x,105,x+17,115);p.quadraticCurveTo(x+11,137,x,140);p.quadraticCurveTo(x-12,136,x-17,114);});
+     const shadow=c.createRadialGradient(x,129,2,x,135,23);
+     shadow.addColorStop(0,"rgba(11,24,22,.56)");shadow.addColorStop(1,"rgba(18,28,24,0)");
+     c.fillStyle=shadow;c.fillRect(x-24,112,48,48);
+     c.fillStyle="#78877c";c.beginPath();c.ellipse(x,121,2.6,4,0,0,Math.PI*2);c.fill();
+     c.fillStyle="#172422";c.beginPath();c.arc(x,122,2,0,Math.PI*2);c.fill();
+     c.fillStyle="rgba(200,211,196,.36)";c.fillRect(x-.5,119,1.1,1.4);
+   }
+   path("#6a786c",p=>{p.moveTo(129,118);p.lineTo(120,155);p.lineTo(136,155);p.lineTo(133,150);});
+   path("#253330",p=>{p.moveTo(105,175);p.quadraticCurveTo(128,162,151,176);p.quadraticCurveTo(128,188,105,175);});
+   path("#1a2727",p=>{p.moveTo(62,96);p.quadraticCurveTo(70,29,129,36);p.quadraticCurveTo(185,33,198,110);p.lineTo(181,150);p.quadraticCurveTo(181,82,151,71);p.quadraticCurveTo(120,91,79,95);p.lineTo(81,150);});
+   // Soft shadow around temples, chin, and upper neck; loose strands obscure
+   // part of the face, so the shape reads as a blurred reflection, not a sticker.
+   for(const [x,y,r] of [[81,149,37],[175,145,28],[127,193,26],[127,224,40]]){
+     const sh=c.createRadialGradient(x,y,1,x,y,r);
+     sh.addColorStop(0,"rgba(18,30,28,.38)");sh.addColorStop(1,"rgba(18,30,28,0)");
+     c.fillStyle=sh;c.fillRect(x-r,y-r,r*2,r*2);
+   }
+   for(let i=0;i<13;i++){
+     c.strokeStyle=i%3?"rgba(100,112,107,.14)":"rgba(13,24,22,.42)";c.lineWidth=1.3;
+     c.beginPath();c.moveTo(78+i*7,54+Math.abs(i-6)*2);
+     c.bezierCurveTo(52+i*12,79,57+i*11,127,68+i*10,166+(i%4)*11);c.stroke();
+   }
+   c.fillStyle="rgba(73,83,80,.18)";c.fillRect(0,0,256,384);
+   c.restore();
+ }
+ // Identical cracks, grime and small highlights obscure both images. No RNG
+ // shared with architecture or gameplay; stable across clients and rounds.
+ let seed=304;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let i=0;i<165;i++){
+   const x=rnd()*w,y=rnd()*h,r=1+rnd()*3;
+   c.fillStyle=i%4?"rgba(18,24,24,.12)":"rgba(193,202,190,.12)";c.fillRect(x,y,r,2+rnd()*h*.07);
+ }
+ c.strokeStyle="rgba(205,215,205,.25)";c.lineWidth=1;
+ for(const points of [[[.98,.10],[.79,.23],[.85,.38],[.59,.49]],[[.79,.23],[.62,.21],[.51,.30]],[[.85,.38],[.96,.52]],[[.04,.91],[.18,.78],[.12,.62]]]){
+   c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x*w,y*h):c.moveTo(x*w,y*h));c.stroke();
+ }
+}
