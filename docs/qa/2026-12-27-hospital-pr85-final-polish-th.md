@@ -39,7 +39,7 @@ Commit ซอร์ส Final Polish ใน Draft: `ffc935117ac1d208e6b175ec6eacf
 
 ## ประสิทธิภาพ
 
-Actual Chromium software renderer 8 rounds/157 frames across 4 levels, 0 errors. 8+2 warm fixture draws256–274 เหมือนเดิม, triangles291.6–297.1k. Indoor sampled counts exact pre/post, RF 24→22 draws และ17,924→18,614 triangles (+690 polish). Geometry reachable42.87→42.93 MiB, JS heap GC32.42→32.52 MiB, textures18 คงที่ช่วงรอบ6–8. Full 134-room ×3 traversal baseline all 402 positions/804 draws, texture9 stable, no runtime error. ทดสอบ repeated partner swap ก่อน/หลัง leak fix 18 rounds, clone refs plateau 15/16, per-rig counts identical. Timings CPU/GL software concurrent with simulations, ห้ามสรุปว่าเทียบเท่า FPS มือถือหรือพิสูจน์ไม่มี leak ทั้งหมด. [Full diagnostic report](final-polish-data/performance-report-th.md).
+Actual Chromium software renderer 8 rounds/157 frames across 4 levels, 0 errors. 8+2 warm fixture draws256–274 เหมือนเดิม, triangles291.6–297.1k. Indoor sampled counts exact pre/post, RF 24→22 draws และ17,924→18,614 triangles (+690 polish). Geometry reachable42.87→42.93 MiB, JS heap GC32.42→32.54 MiB, textures18 คงที่ช่วงรอบ6–8. Full 134-room ×3 traversal baseline all 402 positions/804 draws, texture9 stable, no runtime error. ทดสอบ repeated partner swap ก่อน/หลัง leak fix 18 rounds, clone refs plateau 15/16, per-rig counts identical. Timings CPU/GL software concurrent with simulations, ห้ามสรุปว่าเทียบเท่า FPS มือถือหรือพิสูจน์ไม่มี leak ทั้งหมด. [Full diagnostic report](final-polish-data/performance-report-th.md) · [Exact final-freeze rerun raw](final-polish-data/performance-final-freeze.jsonl).
 
 ## ตรวจผัง B1 ตามคำขอเพิ่มเติม (อ่านและตรวจภาพ ไม่เปลี่ยนผัง)
 
