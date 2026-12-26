@@ -155,7 +155,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.8</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.9</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -181,10 +181,9 @@
     </div>
     <div id="feedWarning">ตัวคุณยังอยู่ที่ห้อง 210</div>
   </div>
-  <div class="mission"><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div><div id="lifeStatus" hidden></div></div>
+  <div class="mission"><div id="playerRoster" aria-label="ผู้เล่นและหัวใจ"></div><div class="questShort"><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div></div></div>
   <div id="timer"></div><div id="place"></div>
   <div class="hudTools">
-    <button id="team" type="button" disabled aria-expanded="false" aria-controls="teamPanel"></button>
     <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
     <button id="map" aria-label="แผนที่และบันทึก"><svg><use href="#i-map"/></svg><span id="pages"></span></button>
     <button id="pause" aria-label="เมนู"><svg><use href="#i-pause"/></svg></button>
@@ -199,12 +198,21 @@
     <div class="watchHint"><span class="desktop">ลากเมาส์ / ลูกศร หมุนกล้อง · ล้อเมาส์ปรับระยะ</span><span class="mobile">ลากที่หน้าจอเพื่อหมุนกล้องรอบเพื่อน</span></div>
   </div>
   <section id="teamPanel" hidden role="dialog" aria-label="จัดการทีม">
-    <div class="teamHeader"><strong>ทีมผู้รอดชีวิต</strong><button id="teamClose" aria-label="ปิด" type="button">×</button></div>
+    <div class="teamHeader"><strong>ส่งของ</strong><button id="teamClose" aria-label="ปิด" type="button">×</button></div>
     <div id="teamMembers"></div>
     <div id="teamDetails"></div>
     <div id="teamOffers"></div>
-    <div id="teamPings"><button type="button" data-ping="danger">ระวังผี</button><button type="button" data-ping="item">พบของ</button><button type="button" data-ping="rally">รวมตัว</button></div>
   </section>
+  <button id="team" type="button" aria-label="ส่งสัญญาณ" aria-expanded="false" aria-controls="calloutMenu" hidden>!</button>
+  <div id="calloutMenu" role="group" aria-label="ส่งสัญญาณ" hidden>
+    <button type="button" data-ping="danger">ผู้ล่าอยู่ตรงนี้</button>
+    <button type="button" data-ping="item">พบของตรงนี้</button>
+    <button type="button" data-ping="rally">รวมตรงนี้</button>
+  </div>
+  <div id="calloutWheel" aria-hidden="true" hidden>
+    <span data-ping="danger">ผู้ล่าอยู่ตรงนี้</span><span data-ping="item">พบของตรงนี้</span><span data-ping="rally">รวมตรงนี้</span>
+    <div class="wheelCenter">!</div>
+  </div>
   <div id="dot"></div>
   <div id="soundDirections" aria-label="ทิศเสียงที่ผีได้ยิน" hidden><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div><div class="soundDirection" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg><span></span></div></div>
   <canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas>
@@ -281,7 +289,7 @@
     <p class="desktop"><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง &nbsp; <b>เมาส์</b> หมุนกล้อง<br><b>1–4</b> หรือเลื่อนล้อเมาส์เพื่อถือของ &nbsp; <b>G</b> ทิ้ง &nbsp; <b>E</b> ใช้<br><b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์ &nbsp; <b>M</b> แผนที่และบันทึก</p>
     <p class="mobile">แตะค้างแล้วลากที่จอซ้ายเพื่อเดิน ลากสุดเพื่อวิ่ง ลากจอขวาเพื่อมอง แตะช่องเพื่อถือของแล้วกด “ใช้” แตะช่องยันต์ซ้ำเพื่อใช้ทันทีเมื่อผีอยู่ใกล้ แตะรูปแผนที่เพื่อดูตำแหน่งและอ่านบันทึก</p>
     <p><strong>แชทเสียง</strong> กดรูปไมค์หรือ V เพื่อเปิด/ปิดไมโครโฟนได้ทั้งคนและผี ในล็อบบี้ได้ยินกันทุกคน ในเกมเสียงจะเบาลงตามระยะ สูงสุด 10 เมตร ผนังและตู้ลดความดัง ต่างชั้นไม่ได้ยินยกเว้นบันไดที่เชื่อมกัน ไมค์ปิดเริ่มต้นและหยุดเมื่อสลับแอปหรือออกห้อง</p>
-    <p><strong>เล่นกับเพื่อน</strong> ตั้งชื่อก่อนเข้าห้องหรือแก้ชื่อในล็อบบี้ ชื่อบนหัวแสดงเฉพาะคนฝั่งเดียวกัน เลือกได้สูงสุด 4 คนกับผี 1 ตัว โฮสต์เพิ่มหรือลบบอทคนได้ด้วย +/− เลือกผู้ช่วยหรืออิสระ ใช้ความยากชุดเดียวทั้งคนและผี แตะทีม (T) เพื่อสั่งงาน ปักหมุด และรับส่งไอเทม บอทเดินทำภารกิจ ช่วยทีม และมี 2 หัวใจเหมือนคนจริง หากไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก ระวังยันต์และสกิล รปภ. แล้วเข้าใกล้ค้างไว้เพื่อจับคน จับคนให้หมดชีวิตหรือถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
+    <p><strong>เล่นกับเพื่อน</strong> ตั้งชื่อก่อนเข้าห้องหรือแก้ชื่อในล็อบบี้ ชื่อบนหัวแสดงเฉพาะคนฝั่งเดียวกัน เลือกได้สูงสุด 4 คนกับผี 1 ตัว โฮสต์เพิ่มหรือลบบอทคนได้ด้วย +/− บอททำภารกิจอัตโนมัติเสมอ ใช้ความยากชุดเดียวทั้งคนและผี แตะ ! (T) เพื่อส่งสัญญาณ หรือกดค้างแล้วลากเลือก แตะชื่อเพื่อนเพื่อรับส่งไอเทม บอทเดินทำภารกิจ ช่วยทีม และมี 2 หัวใจเหมือนคนจริง หากไม่มีใครเลือกผี บอทจะเล่นแทน ผีเริ่มล่าหลังมีคนหยิบของภารกิจชิ้นแรก ระวังยันต์และสกิล รปภ. แล้วเข้าใกล้ค้างไว้เพื่อจับคน จับคนให้หมดชีวิตหรือถ่วงเวลาจนประตูล็อกเพื่อชนะ</p>
     </div>
     <button class="primary" id="try">เริ่มเล่นคนเดียว</button>
   </section>
@@ -356,13 +364,6 @@
             <button type="button" id="removeBot" aria-label="นำบอทคนออก" title="นำบอทคนออก">−</button>
             <output id="botCount" aria-live="polite">0</output>
             <button type="button" id="addBot" aria-label="เพิ่มบอทคน" title="เพิ่มบอทคน">+</button>
-          </div>
-        </div>
-        <div id="botModeControl" hidden>
-          <div class="settingTitle" id="botModeTitle">โหมดบอทคน</div>
-          <div class="segments" id="botModes" role="group" aria-labelledby="botModeTitle">
-            <button type="button" data-bot-mode="assistant" aria-label="ผู้ช่วย รอคำสั่งคน" aria-pressed="true">ผู้ช่วย</button>
-            <button type="button" data-bot-mode="free" aria-label="อิสระ ทำภารกิจเอง" aria-pressed="false">อิสระ</button>
           </div>
         </div>
         <div class="hunter">

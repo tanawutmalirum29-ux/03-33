@@ -1,25 +1,26 @@
 import * as T from "three";
 import { displayName, canShowNameTag } from "./player-name.js";
 import { sight } from "./floor.js";
+import { activeCallout } from "./team-play.js";
 import { height } from "./stairs.js";
 
 // One small canvas/texture per seat. Repaint only when a name changes.
 // Depth testing and the existing sight gate prevent labels behind walls.
 // Keep the full plate inside the camera viewport without creating indicators
 // for off-screen players. Use the sprite's actual projected bounds.
-export function fitNameTag(camera, anchor, sprite) {
+export function fitNameTag(camera, anchor, sprite, width=1.42, height=.31) {
   camera.updateMatrixWorld();
   const eye=anchor.clone().applyMatrix4(camera.matrixWorldInverse);
   if(eye.z>=-camera.near)return false;
   const ndc=anchor.clone().project(camera);
   if(Math.abs(ndc.x)>1||Math.abs(ndc.y)>1||ndc.z < -1||ndc.z>1)return false;
   const m=camera.projectionMatrix.elements, depth=-eye.z;
-  const halfX=1.42*m[0]/(2*depth),halfY=.31*m[5]/(2*depth);
+  const halfX=width*m[0]/(2*depth),halfY=height*m[5]/(2*depth);
   const scale=Math.min(1,.62/halfX,.16/halfY);
   const bx=halfX*scale+.025,by=halfY*scale+.035;
   ndc.x=T.MathUtils.clamp(ndc.x,-1+bx,1-bx);
   ndc.y=T.MathUtils.clamp(ndc.y,-1+by,1-by);
-  sprite.scale.set(1.42*scale,.31*scale,1);
+  sprite.scale.set(width*scale,height*scale,1);
   sprite.position.copy(ndc.unproject(camera));
   return true;
 }
@@ -39,24 +40,26 @@ export function createNameTags(scene,camera) {
       tags.set(slot,tag={canvas,ctx,texture,sprite,name:""});
     }
     const name=displayName(p.name,slot);
-    if(tag.name!==name){
-      tag.name=name;
+    const call=activeCallout(game,me,slot),key=name+"|"+(call?.kind||"");
+    if(tag.name!==key){
+      tag.name=key;
       const {ctx,canvas,texture,sprite}=tag;
-      ctx.clearRect(0,0,canvas.width,canvas.height);
+      canvas.height=call?176:112;ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.font='600 46px "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif';
-      const width=Math.min(500,Math.ceil(ctx.measureText(name).width+46));
+      const width=call?500:Math.min(500,Math.ceil(ctx.measureText(name).width+46));
       const left=(512-width)/2;
-      ctx.fillStyle="rgba(3,15,14,.86)";ctx.fillRect(left,10,width,92);
-      ctx.strokeStyle="#87d7bd";ctx.lineWidth=3;ctx.strokeRect(left+2,12,width-4,88);
+      ctx.fillStyle="rgba(3,15,14,.86)";ctx.fillRect(left,10,width,canvas.height-20);
+      ctx.strokeStyle="#87d7bd";ctx.lineWidth=3;ctx.strokeRect(left+2,12,width-4,canvas.height-24);
       ctx.fillStyle="#effff5";ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText(name,256,57,width-30);
+      ctx.fillText(name,256,call?50:57,width-30);
+      if(call){ctx.font='700 38px "Noto Sans Thai", Tahoma, sans-serif';ctx.fillStyle=call.kind==="danger"?"#ffad9b":"#fff0bc";ctx.fillText(call.text,256,119,470);}
       texture.needsUpdate=true;
 
     }
     const head=obj.getObjectByName("head");
-    if(head){head.getWorldPosition(point);tag.sprite.position.copy(point);tag.sprite.position.y+=.40;}
+    if(head){head.getWorldPosition(point);tag.sprite.position.copy(point);tag.sprite.position.y+=call? .5:.40;}
     else tag.sprite.position.set(p.x,height(p)+2.03,p.z);
-    tag.sprite.visible=fitNameTag(camera,tag.sprite.position,tag.sprite);
+    tag.sprite.visible=fitNameTag(camera,tag.sprite.position,tag.sprite,call?1.7:1.42,call? .56:.31);
   }
   return {hide,show};
 }

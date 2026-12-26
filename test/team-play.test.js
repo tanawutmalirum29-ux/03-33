@@ -10,35 +10,20 @@ const setup = () => {
   for (const [id,p] of Object.entries(g.players)) Object.assign(p,{x:Number(id)*.4,z:-2,floor:3,hidden:0,camera:null});
   return g;
 };
-test("only live real survivors can command; first owner wins, cancel and expiry release",()=>{
-  const g=setup(), command={type:"order",bot:3,kind:"follow"};
-  assert.equal(send(g,4,command).ok,false);
-  assert.equal(send(g,3,command).ok,false);
-  assert.equal(send(g,0,{...command,bot:1}).ok,false);
-  assert.equal(send(g,0,{...command,bot:"__proto__"}).ok,false);
-  assert.equal(send(g,0,command).order.owner,0);
-  assert.equal(send(g,1,command).reason,"reserved");
-  assert.equal(send(g,1,{...command,kind:"cancel"}).ok,false);
-  assert.equal(send(g,0,{...command,kind:"cancel"}).ok,true);
-  assert.equal(send(g,1,{...command,kind:"stay"}).order.target.x,g.players[3].x);
-  tickTeam(g,91);assert.equal(g.team.orders[3],undefined);
-  assert.equal(send(g,0,{...command,kind:"help",friend:3}).ok,false);
-  assert.equal(send(g,0,{...command,kind:"help",friend:1}).ok,true);
-  g.players[1].eliminated=true;tickTeam(g,0);assert.equal(g.team.orders[3],undefined);
-  assert.equal(send(g,0,command).ok,true);
-  removePlayer(g,0);tickTeam(g,0);assert.equal(g.team.orders[3],undefined);
+test("legacy orders rejected for every participant and cannot leave a stale reservation",()=>{
+ const g=setup();
+ for(const sender of [0,1,3,4])for(const kind of ["follow","stay","help","search","approve","cancel"]){
+   assert.equal(send(g,sender,{type:"order",bot:3,kind}).ok,false);
+ }
+ g.botMode="assistant";g.team.orders[3]={kind:"stay",owner:0};g.team.waiting[3]={kind:"fuse"};
+ tickTeam(g,.025);assert.equal(g.botMode,"free");assert.deepEqual(g.team.orders,{});assert.deepEqual(g.team.waiting,{});
 });
-test("search regions and approval depend on public clue and exact waiting task",()=>{
-  const g=setup(), base={type:"order",bot:3};
-  g.fuses=[{room:201,taken:false},{room:307,taken:false}];
-  assert.equal(send(g,0,{...base,kind:"search",floor:2,wing:14.2}).reason,"no-clue");
-  assert.equal(send(g,0,{...base,kind:"search",floor:2,wing:0}).ok,true);
-  assert.equal(send(g,0,{...base,kind:"approve"}).reason,"not-waiting");
-  g.team.waiting[3]={bot:3,kind:"search",room:201,key:"search:201",stage:g.stage};
-  assert.equal(send(g,0,{...base,kind:"approve"}).order.key,"search:201");
-  g.team.waiting[3].key="search:203";
-  tickTeam(g,0);assert.equal(g.team.orders[3],undefined);
-  g.stage="bells";tickTeam(g,0);assert.equal(g.team.waiting[3],undefined);
+test("short cue belongs to actual sender, expires before map marker, never exposes survivor pings to ghost",async()=>{
+ const {activeCallout,CALLOUT_SECONDS}=await import("../src/team-play.js"),g=setup();
+ const p=send(g,1,{type:"ping",kind:"rally",owner:0}).ping;
+ assert.equal(p.owner,1);assert.equal(activeCallout(g,0,1).text,"รวมตรงนี้");
+ assert.equal(activeCallout(g,0,0),null);assert.equal(activeCallout(g,4,1),null);
+ tickTeam(g,CALLOUT_SECONDS);assert.equal(activeCallout(g,0,1),null);assert(g.team.pings[1]);
 });
 test("temporary pings replace per sender, are rate limited, and never reach ghost/spectators",()=>{
   const g=setup();

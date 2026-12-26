@@ -227,50 +227,8 @@ function fleeOrDodge(game,p,g,goal,clearance) {
   }
   return best;
 }
-// Assistant bots physically find objects but leave important story decisions
-// to real survivors. With no real survivor left, ordinary AI play resumes.
-export function assistantMode(game){
-  return game.botMode==="assistant"&&Object.values(game.players).some(p=>!p.bot&&!p.eliminated);
-}
-function gateDecision(game,slot,p,task,action){
-  if(!game.team)return false;
-  const waiting=game.team.waiting??=( {});
-  const key=action.kind+"|"+(task.room??"")+"|"+game.stage;
-  const storyChoice=assistantMode(game)&&(
-    action.kind==="fuse"&&!game.fuses.some(f=>f.taken)||
-    ["note","case","radio","escape"].includes(action.kind)
-  );
-  if(!storyChoice){delete waiting[slot];return false;}
-  const approval=game.team.orders?.[slot];
-  if(approval?.kind==="approve"&&approval.key===key){
-    delete game.team.orders[slot];delete waiting[slot];return false;
-  }
-  waiting[slot]={bot:Number(slot),kind:action.kind,room:task.room??null,stage:game.stage,key,
-    label:({fuse:"พบฟิวส์แรก · รอผู้เล่น",note:"พบบันทึก · รอให้อ่าน",case:"รอเปิดกล่องเมย์",radio:"รอเปิดเทปเสียง",escape:"รอเปิดประตูดาว"})[action.kind]};
-  return true;
-}
-function orderedTask(game,slot,p,team,brain){
-  const order=game.team?.orders?.[slot];
-  if(!order||order.kind==="approve")return null;
-  const target=order.friend!=null?game.players[order.friend]:game.players[order.owner];
-  if(order.kind==="follow"||order.kind==="help"){
-    return alive(target)?{key:"order:"+order.kind+":"+order.owner,kind:"support",target:{...flat(target),floor:target.floor},leader:String(order.friend??order.owner)}:null;
-  }
-  if(order.kind==="stay")return order.target?{key:"order:stay:"+order.owner,kind:"stay",target:{...order.target}}:null;
-  if(order.kind==="search"){
-    // Use only the existing visible/current-stage destinations; prefer
-    // the requested region and defer to teammates already working there.
-    const available=tasks(game,slot,p,team).filter(t=>t.target?.floor===(order.floor??target?.floor));
-    const filtered=available.filter(t=>order.wing==null||Math.abs(t.target.x-order.wing)<7);
-    const candidates=filtered;
-    const claimed=new Set([...team.brains.entries()].filter(([id,b])=>id!==slot&&b.task).map(([,b])=>b.task.key));
-    const unclaimed=candidates.filter(t=>!claimed.has(t.key)||t.priority===110);
-    unclaimed.sort((a,b)=>b.priority-a.priority||estimate(p,a.target)-estimate(p,b.target));
-    if(unclaimed.length)return unclaimed[0];
-    return alive(target)?{key:"order:search-wait:"+order.owner,kind:"support",target:{...flat(target),floor:target.floor},leader:String(order.owner)}:null;
-  }
-  return null;
-}
+// Kept as a compatibility query for older clients; no assistant mode.
+export const assistantMode = () => false;
 function forAction(game,slot,p,task,brain,team,input) {
   if(["support","stay"].includes(task.kind))return false;
   const storage=["search","key","collect","note","clue"].includes(task.kind);
@@ -306,7 +264,6 @@ function forAction(game,slot,p,task,brain,team,input) {
     else if(action?.kind===task.kind)use=true;
   }else if(action?.kind===task.kind&&(task.kind!=="bell"||action.room===task.room)&&
       (task.kind!=="water"||valves[action.i]===task.room))use=true;
-  if(use&&gateDecision(game,slot,p,task,action)){brain.interactAt=brain.time+.25;return true;}
   if(use||input.drop){input.use=use;brain.interactAt=brain.time+.22;return true;}
   if(task.kind==="search"&&team.searched.has(task.room)){
     brain.task=null;brain.nextDecision=0;return true;
@@ -330,7 +287,6 @@ function steer(p,goal,input,dt,rules,pace) {
 export function survivorInput(game,slot,p,dt,rules) {
   const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false};
   if(!p.bot||p.eliminated)return input;
-  if(!assistantMode(game)&&game.team?.waiting)delete game.team.waiting[slot];
   const {team,brain}=memory(game,slot);
   const profile=BOT_PROFILES[game.ghost.difficulty]||BOT_PROFILES.normal;
   brain.time+=dt;
@@ -339,13 +295,13 @@ export function survivorInput(game,slot,p,dt,rules) {
   }
   if(p.hidden||p.camera!=null){input.use=true;return input;}
   if(brain.time>=brain.nextDecision||!brain.task){
-    const next=orderedTask(game,slot,p,team,brain)||choice(game,slot,p,team,brain);
-    if(next?.key!==brain.task?.key){brain.stair=null;brain.stuck=0;brain.detour=null;if(game.team?.waiting)delete game.team.waiting[slot];}
+    const next=choice(game,slot,p,team,brain);
+    if(next?.key!==brain.task?.key){brain.stair=null;brain.stuck=0;brain.detour=null;}
     brain.task=next;brain.nextDecision=brain.time+profile.decision;
   }
   const task=brain.task;
   if(game.team){
-    const names={support:"ตามเพื่อน",stay:"รอตรงนี้",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
+    const names={support:"ช่วยทีม",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
     p.botTask=task?{kind:task.kind,label:(names[task.kind]||"ช่วยทีม")+(task.room?" "+task.room:"")}:null;
   }
   if(task?.kind==="support"){

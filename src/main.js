@@ -1,3 +1,4 @@
+import { compactMission } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
@@ -24,7 +25,7 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, chooseBotMode, createRoom, syncMembers } from "./room.js";
+import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage } from "./team-play.js";
 import { renderRoom } from "./lobby-ui.js";
@@ -84,9 +85,9 @@ const actor = () => hunting() ? game.ghost : game.players[me];
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (game.ghost.stun || game.ghost.delay || game.ghost.frozen);
 function teamReply(result){
-  const reasons={reserved:"มีคนจองงานหรือของแล้ว","not-waiting":"บอทไม่ได้รอคำอนุญาต","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม","no-clue":"ไม่มีเบาะแสในปีกนี้",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","no-order":"ยังไม่มีคำสั่ง"};
+  const reasons={reserved:"มีคนจองของแล้ว",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
-  else notice(result.accepted?"ส่งไอเทมสำเร็จ":"ทีมรับคำสั่งแล้ว",1100);
+  else notice(result.ping?"ส่งสัญญาณแล้ว":result.accepted?"ส่งไอเทมสำเร็จ":"ส่งรายการแล้ว",1100);
 }
 function sendTeamMessage(message){
   if(!game||game.result||playing()||hunting()||spectating()||hiding()||monitoring())return;
@@ -95,7 +96,7 @@ function sendTeamMessage(message){
 }
 const teamUI=createTeamUI(sendTeamMessage,p=>belt.current(p),()=>{
   clearControls();if(document.pointerLockElement)document.exitPointerLock?.();
-},text=>notice(text,3200));
+},text=>notice(text,3200),()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
 const turned = () => document.documentElement.classList.contains("turned");
 const hosting = () => !lobby || lobby.host;
 const clock = (seconds) =>
@@ -227,7 +228,7 @@ function startSolo() {
 function resetRound() {
   stopFilm();
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
-  $("hud").classList.remove("spectating"); $("spectator").hidden=true; $("lifeStatus").hidden=true;
+  $("hud").classList.remove("spectating"); $("spectator").hidden=true;
   filmRound = activeFilm = filmVotes = null;
   sentFilmVote = false;
   pendingVotes.clear();
@@ -342,10 +343,6 @@ $("removeBot").onclick = () => {
   if (!lobby?.host || game || !room) return;
   if (removeBot(room)) broadcastRoom();
 };
-for (const button of $("botModes").children) button.onclick=()=>{
-  if(!lobby?.host||game||!room)return;
-  if(chooseBotMode(room,button.dataset.botMode))broadcastRoom();
-};
 for (const button of $("levels").children) {
   button.onclick = () => {
     if (!lobby?.host || game || !room || !hasBots(room)) return;
@@ -427,7 +424,7 @@ function openLobby(host, code) {
           publishFilmVotes();
         if(game&&!playing()&&!game.result&&msg.type==="team-action"){
           const result=applyTeamMessage(game,slot,msg.message);
-          lobby.send({type:"team-reply",result:{ok:result.ok,reason:result.reason,accepted:result.accepted}},slot);
+          lobby.send({type:"team-reply",result:{ok:result.ok,reason:result.reason,accepted:result.accepted,ping:!!result.ping}},slot);
           return;
         }
         if (game && !playing() && !game.result && msg.type === "input" && msg.input && (game.ghost.slot === slot || (game.players[slot] && !game.players[slot].bot && !game.players[slot].eliminated))) {
@@ -777,6 +774,7 @@ window.addEventListener("wheel", (e) => {
 });
 window.addEventListener("keydown", (e) => {
   if(teamUI.open){if(e.code==="Escape"||e.code==="KeyT")teamUI.close();return;}
+  if(teamUI.calloutOpen&&e.code==="Escape"){teamUI.quickClose();return;}
   if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {teamUI.toggle();return;}
   if(e.code==="KeyV"&&!e.repeat&&lobby&&game&&!e.target?.closest?.("input,textarea,select")){toggleVoice();return;}
   if (playing()) {
@@ -820,7 +818,7 @@ window.addEventListener("blur", () => {
   if (!lobby) pause();
 });
 document.addEventListener("pointerlockchange", () => {
-  if (!document.pointerLockElement && active() && !spectating()) pause();
+  if (!document.pointerLockElement && active() && !spectating() && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
   if (active() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
@@ -1006,12 +1004,7 @@ function refreshHUD() {
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(game,spectating()?view.spectateSlot:me,view.yaw);
   $("carrierStatus").textContent="";
-  $("lifeStatus").hidden=hunting();
-  const hearts=hunting()?0:(game.players[me].lives??RULES.lives);
-  $("lifeStatus").textContent=hunting()?"":"♥".repeat(hearts)+"♡".repeat(Math.max(0,RULES.lives-hearts));
-  $("lifeStatus").setAttribute("aria-label","เหลือ "+hearts+" จาก "+RULES.lives+" หัวใจ");
   teamUI.refresh(game,me,!hunting()&&!spectating()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing());
-  $("lifeStatus").classList.toggle("critical",!hunting()&&(game.players[me].lives??RULES.lives)<=1);
   if (performance.now() > noticeUntil) $("notice").textContent = "";
   $("pages").textContent = noteCount(game) + "/" + notes.length;
   $("timer").textContent = clock(Math.ceil(game.seconds));
@@ -1019,7 +1012,6 @@ function refreshHUD() {
   if(spectating()){
     $("objective").textContent="หมดชีวิตแล้ว";
     $("goal").textContent="กำลังรับชมเพื่อน";
-    $("team").textContent="รอด "+livingCount(game)+" คน";
     $("place").textContent=view.spectateSlot==null?"": "ดูเพื่อน · ชั้น "+game.players[view.spectateSlot].floor;
     $("watchTeam").textContent="รอด "+livingCount(game)+" คน"+(game.botMode==="free"&&Object.values(game.players).every(p=>p.eliminated||p.bot)?" · บอทเล่นอิสระ":"");
     $("prompt").textContent=$("threat").textContent="";
@@ -1057,19 +1049,18 @@ function refreshHUD() {
   if (hunting()) {
     $("use").hidden = true;
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
-    $("team").textContent = "เหลือคน " + livingCount(game) + " คน";
-    $("goal").textContent = !g.active ? "เริ่มล่าเมื่อคนพบของภารกิจชิ้นแรก" : "มองเห็นใกล้ ๆ · ตามทิศเสียง";
+    $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":"ตามเสียง");
     $("prompt").textContent = status || stairHint(game,g);
     $("threat").textContent = g.windup ? "กำลังจับ!" : "";
     return;
   }
   const p = game.players[me], action = actionAt(game, p);
-  $("objective").textContent = task.title;
-  $("goal").textContent = task.hint;
+  const short=compactMission(game,p,task);
+  $("objective").textContent = short.title;
+  $("goal").textContent = short.hint;
   const wanted=({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
-  $("carrierStatus").textContent=carriers.length?carriers.map(q=>q.name+" ถือ "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join(" · "):"";
-  $("team").textContent = Object.keys(game.players).length>1 ? "ทีม " + livingCount(game) + " คน" : "";
+  $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";
   $("hud").classList.toggle("hiding", !!p.hidden);
   $("slats").hidden = !p.hidden;
   $("belt").hidden = $("torch").hidden = !!p.hidden;

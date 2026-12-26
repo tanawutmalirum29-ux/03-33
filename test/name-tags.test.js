@@ -6,9 +6,9 @@ test("whole projected name plate stays inside all viewport edges; offscreen head
   for(const aspect of [360/640,568/320,844/390,1280/720]){
     const camera=new PerspectiveCamera(70,aspect,.045,52),sprite=new Sprite();
     camera.updateMatrixWorld();
-    for(const [x,y] of [[.99,.98],[-.99,-.98],[0,0]]){
+    for(const [w,h] of [[1.42,.31],[1.7,.56]])for(const [x,y] of [[.99,.98],[-.99,-.98],[0,0]]){
       const anchor=new Vector3(x,y,-.8).unproject(camera);
-      assert(fitNameTag(camera,anchor,sprite));
+      assert(fitNameTag(camera,anchor,sprite,w,h));
       const center=sprite.position.clone().project(camera);
       const depth=-sprite.position.clone().applyMatrix4(camera.matrixWorldInverse).z;
       assert(Math.abs(center.x)+sprite.scale.x*camera.projectionMatrix.elements[0]/(2*depth)<1);

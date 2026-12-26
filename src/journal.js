@@ -141,7 +141,7 @@ export function updateJournal(game, me, yaw, opened = false) {
   const index = stages.indexOf(game.stage);
   entry(...chapters[index]);
   if(!ghost&&searched.length)entry("ทีมค้นแล้ว (เฉพาะช่วงภารกิจนี้)",searched.map(s=>"ห้อง "+s.room+" "+({drawers:"ลิ้นชักบน",lowerDrawers:"ลิ้นชักล่าง",cupboards:"ตู้",files:"แฟ้ม "+(s.index+1)})[s.type]).join(" · ")+" · ตรวจซ้ำได้เมื่อภารกิจเปลี่ยน");
-  if(!ghost)for(const ping of pings)entry(({danger:"ระวังผี",item:"พบของ",rally:"รวมตัว"})[ping.kind]+" · "+(game.players[ping.owner]?.name||"เพื่อน"),"ชั้น "+ping.floor+" · "+ping.room);
+  if(!ghost)for(const ping of pings)entry(({danger:"ผู้ล่าอยู่ตรงนี้",item:"พบของตรงนี้",rally:"รวมตรงนี้"})[ping.kind]+" · "+(game.players[ping.owner]?.name||"เพื่อน"),"ชั้น "+ping.floor+" · "+ping.room);
   if(!ghost)for(const clue of (game.investigation?.records||[]).slice().reverse())entry(clue.title+" · ห้อง "+clue.room,clueText(game,clue));
   game.found.forEach((found, i) => {
     if (found) entry("หลักฐาน · ห้อง " + game.evidenceRooms[i], discoveries[i].text);

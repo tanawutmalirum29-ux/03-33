@@ -12,29 +12,23 @@ const make=(seed,difficulty)=>{
     return newGame(r.slots,{...r,investigation:true});
   }finally{Math.random=old}
 };
-test("20 assistant rounds find but never take the first fuse when real survivors do nothing",()=>{
+test("20 formerly gated rounds now pick up the first fuse automatically, at normal and hard",()=>{
   for(const d of ["normal","hard"])for(let seed=1;seed<=10;seed++){
     const g=make(seed,d);
-    for(let n=0;n<40*55;n++)step(g,{0:{...idle}},.025);
-    assert(g.team.waiting&&Object.values(g.team.waiting).some(w=>w.kind==="fuse"),d+" "+seed);
-    assert(!g.fuses.some(f=>f.taken),d+" "+seed);assert(!g.ghost.active);
-    const w=Object.values(g.team.waiting).find(w=>w.kind==="fuse");
-    const res=applyTeamMessage(g,0,{type:"order",bot:w.bot,kind:"approve"});
-    assert(res.ok);for(let n=0;n<40*4&&!g.ghost.active;n++)step(g,{0:{...idle}},.025);
-    assert(g.ghost.active,"the actual approved input picked up first fuse");
+    assert.equal(g.botMode,"free");
+    for(let n=0;n<40*75&&!g.ghost.active;n++)step(g,{0:{...idle}},.025);
+    assert(g.ghost.active,d+" "+seed);assert(g.fuses.some(f=>f.taken));
+    assert.deepEqual(g.team.waiting,{});assert.deepEqual(g.team.orders,{});
   }
 });
-test("manual order follow/stay uses real movement, disconnection releases ownership and assistant becomes autonomous",()=>{
-  const g=make(17,"normal"),p=g.players[0],slot=Object.keys(g.players).map(Number).find(i=>i!==0),b=g.players[slot];
-  assert(assistantMode(g));
-  const follow=applyTeamMessage(g,0,{type:"order",bot:slot,kind:"follow"});assert(follow.ok);
-  Object.assign(p,{x:0,z:-8,floor:3});
+test("old follow/stay packets cannot divert bots and removing a human preserves autonomy",()=>{
+  const g=make(17,"normal"),slot=Object.keys(g.players).map(Number).find(i=>i!==0);
+  assert(!assistantMode(g));
+  for(const kind of ["follow","stay"])assert(!applyTeamMessage(g,0,{type:"order",bot:slot,kind}).ok);
+  g.team.orders[slot]={kind:"stay",owner:0};g.team.waiting[slot]={kind:"fuse"};g.botMode="assistant";
   for(let n=0;n<40*5;n++)step(g,{0:{...idle}},.025);
-  assert(Math.hypot(p.x-b.x,p.z-b.z)<5.5);
-  const stay=applyTeamMessage(g,0,{type:"order",bot:slot,kind:"stay"});assert(stay.ok);
-  const pos={x:b.x,z:b.z};for(let n=0;n<80;n++)step(g,{0:{...idle}},.025);
-  assert(Math.hypot(b.x-pos.x,b.z-pos.z)<.6);
-  removePlayer(g,0);assert(!assistantMode(g));assert(!g.team.orders[slot]);
+  assert.equal(g.botMode,"free");assert.equal(g.team.orders[slot],undefined);assert.equal(g.team.waiting[slot],undefined);
+  removePlayer(g,0);assert(!assistantMode(g));assert.equal(g.botMode,"free");
 });
 test("team messages never reach the remote ghost or removed survivor; offers visible only to participants",()=>{
   const g=newGame([0,1,2,3],{ghostSlot:3,botSlots:[]});
