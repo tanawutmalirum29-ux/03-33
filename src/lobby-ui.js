@@ -1,7 +1,7 @@
 import { displayName } from "./player-name.js";
 import { setChoice } from "./panels.js";
 import { jobs, ghosts } from "./abilities.js";
-import { canStart, canAddBot, hasBots, hasRealSurvivor, effectiveBotMode, isBotSeat, realSlots, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
+import { canStart, canAddBot, hasBots, isBotSeat, realSlots, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,18 +18,6 @@ export function renderRoom(room, me, locked, portraits) {
   $("addBot").hidden = $("removeBot").hidden = !host;
   $("addBot").disabled = !host || !canAddBot(room);
   $("removeBot").disabled = !host || !botSlots.length;
-  const mode = effectiveBotMode(room);
-  const forced = !hasRealSurvivor(room);
-  $("botModeControl").hidden = !botSlots.length;
-  $("botModeControl").closest(".setup").classList.toggle("withBotMode", botSlots.length > 0);
-  $("botModeTitle").textContent = forced ? "โหมดบอท · อัตโนมัติ" : "โหมดบอทคน";
-  for (const button of $("botModes").children) {
-    button.disabled = !host || !botSlots.length || forced;
-    button.setAttribute("aria-pressed", String(button.dataset.botMode === mode));
-    button.title = forced ? "ไม่มีคนจริงฝั่งผู้รอดชีวิต บอทเล่นอิสระ" :
-      !host ? "โฮสต์เลือกโหมดบอท" : button.dataset.botMode === "assistant" ?
-      "ช่วยค้นหา รอคนเริ่มภารกิจและสั่งงาน" : "บอทค้นหาและเล่นภารกิจเอง";
-  }
   $("invite").hidden = locked;
   $("closedRoom").hidden = !locked;
 
@@ -88,7 +76,7 @@ export function renderRoom(room, me, locked, portraits) {
     }
     $("hunterHint").textContent = hint;
   }
-  let status = botSlots.length ? "บอท " + botSlots.length + " · " + (mode === "free" ? "อิสระ" : "ผู้ช่วย") : bot ? "บอทจะเป็นผีในรอบนี้" : "พร้อมเริ่มเกม";
+  let status = botSlots.length ? "บอท " + botSlots.length + " · อัตโนมัติ" : bot ? "บอทจะเป็นผีในรอบนี้" : "พร้อมเริ่มเกม";
   if (!host) status = "รอโฮสต์เริ่มเกม";
   if (swapRequested) status = "รอผู้เล่นสลับบท";
   if (slots.length < 2) status = host ? "เพิ่มบอทหรือรอเพื่อน" : "รอโฮสต์เพิ่มคน";

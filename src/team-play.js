@@ -1,6 +1,6 @@
 // The host is the only writer of team state. Incoming packets are intentions,
 // never assertions of position, inventory ownership, battery charge or identity.
-import { desk, distance, locationLabel, sight, wings } from "./floor.js";
+import { distance, locationLabel, sight } from "./floor.js";
 import { full, usableLight, itemTypes } from "./inventory.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 
@@ -12,8 +12,9 @@ const eligible = (game, slot) => slot !== null && game.ghost.slot !== slot && re
 const point = p => ({ x:p.x,z:p.z,floor:p.floor });
 const bad = reason => ({ ok:false,reason });
 const ok = details => ({ ok:true,...details });
-const kinds = new Set(["follow","stay","search","help","cancel","approve"]);
-const pingKinds = new Set(["danger","item","rally"]);
+export const CALLOUTS=Object.freeze({danger:"ผู้ล่าอยู่ตรงนี้",item:"พบของตรงนี้",rally:"รวมตรงนี้"});
+const pingKinds=new Set(Object.keys(CALLOUTS));
+export const CALLOUT_SECONDS=5;
 export const createTeamState = () => ({ time:0, orders:{}, pings:{}, offers:{}, waiting:{}, lastPing:{}, searched:{}, nextOfferId:1 });
 
 function near(game, from, to) {
@@ -39,13 +40,9 @@ function clean(game,team) {
     team.orders={};team.pings={};team.offers={};team.waiting={};team.lastPing={};
     return;
   }
-  for (const [id,order] of Object.entries(team.orders)) {
-    const bot=game.players[id];
-    if (!eligible(game,order.owner) || !live(bot) || !bot.bot || order.expires<=team.time ||
-        order.kind==="help" && !live(game.players[order.friend]) ||
-        order.kind==="search" && order.stage!==game.stage ||
-        order.kind==="approve" && (order.stage!==game.stage || team.waiting[id]?.key!==order.key)) delete team.orders[id];
-  }
+  // Discard any legacy order/approval state; no command can steer a bot.
+  if(Object.keys(team.orders??{}).length)team.orders={};
+  if(Object.keys(team.waiting??{}).length)team.waiting={};
   for (const [id,ping] of Object.entries(team.pings))
     if (!eligible(game,+id) || ping.expires<=team.time) delete team.pings[id];
   for (const [id] of Object.entries(team.lastPing))
@@ -53,8 +50,7 @@ function clean(game,team) {
   for (const [id,offer] of Object.entries(team.offers))
     if (offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
         full(game.players[offer.to])) delete team.offers[id];
-  for (const [id,wait] of Object.entries(team.waiting))
-    if (!live(game.players[id]) || !game.players[id].bot || wait.stage!==game.stage) delete team.waiting[id];
+
 }
 export function searchPhase(game) {
   return game.stage+":"+(game.investigation?.records?.length||0);
@@ -72,7 +68,7 @@ export function tickTeam(game,dt=0) {
   const team=game.team??=createTeamState();
   team.time += Number.isFinite(dt) ? Math.max(0,dt) : 0;
   clean(game,team);
-  if(game.botMode==="assistant"&&!Object.values(game.players).some(real))game.botMode="free";
+  game.botMode="free";
   return team;
 }
 // Deliberately return no team data for ghosts, spectators or AI.
@@ -85,41 +81,14 @@ export function teamFor(game,slot) {
   return { ...team, offers:Object.fromEntries(Object.entries(team.offers).filter(([,offer])=>offer.from===id||offer.to===id)),lastPing:{} };
 }
 
-function order(game,team,owner,msg) {
-  const bot=slotId(msg.bot), p=game.players[bot], kind=msg.kind;
-  if (!kinds.has(kind) || !live(p) || !p.bot) return bad("invalid-bot");
-  const current=team.orders[bot];
-  if (current && current.owner!==owner) return bad("reserved");
-  if (kind==="cancel") {
-    if (!current) return bad("no-order");
-    delete team.orders[bot];
-    return ok({});
-  }
-  const o={owner,bot,kind,target:null,friend:null,floor:null,wing:null,stage:game.stage,expires:team.time+TEAM_RULES.order};
-  if (kind==="stay") o.target=point(p);
-  if (kind==="help") {
-    const friend=msg.friend==null?owner:slotId(msg.friend);
-    if (friend===bot || !live(game.players[friend])) return bad("invalid-friend");
-    o.friend=friend;
-  }
-  if (kind==="follow") o.friend=owner;
-  if (kind==="search") {
-    const a=game.players[owner];
-    o.floor=msg.floor??a.floor;
-    o.wing=msg.wing??(a.x<7.1?wings[0]:wings[1]);
-    if (![2,3].includes(o.floor) || !wings.includes(o.wing)) return bad("invalid-region");
-    // Restrict the early search to already disclosed floor/wing clues, not
-    // hidden exact rooms. A search target cannot unlock a closed stair/door.
-    if (game.stage==="search"&&!game.fuses.some(f=>!f.taken&&Math.floor(f.room/100)===o.floor&&desk(f.room)?.wing===o.wing))
-      return bad("no-clue");
-  }
-  if (kind==="approve") {
-    const wait=team.waiting[bot];
-    if (!wait || wait.stage!==game.stage || typeof wait.key!=="string" || !wait.key.length) return bad("not-waiting");
-    o.key=wait.key;o.approvalKind=wait.kind;o.room=wait.room??null;o.expires=team.time+TEAM_RULES.approval;
-  }
-  team.orders[bot]=o;
-  return ok({order:o});
+// A short sender-specific label; map markers have their own longer lifetime.
+// Host rendering must also apply this eligibility, not just guest projection.
+export function activeCallout(game,viewer,sender){
+ const id=slotId(viewer),from=slotId(sender);
+ if(!game||!eligible(game,id)||!eligible(game,from)||game.result)return null;
+ const p=game.team?.pings?.[from];
+ return p&&p.owner===from&&pingKinds.has(p.kind)&&game.team.time<(p.sentAt??p.expires-(p.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping))+CALLOUT_SECONDS
+   ? {kind:p.kind,text:CALLOUTS[p.kind],owner:from}:null;
 }
 function ping(game,team,owner,msg) {
   if (!pingKinds.has(msg.kind)) return bad("invalid-ping");
@@ -130,7 +99,7 @@ function ping(game,team,owner,msg) {
   // the actual building; room interiors may legitimately contain furniture.
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
       p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5) return bad("invalid-point");
-  const marker={owner,kind:msg.kind,...p,room:locationLabel(p),expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
+  const marker={owner,kind:msg.kind,...p,room:locationLabel(p),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
   team.pings[owner]=marker;team.lastPing[owner]=team.time;
   return ok({ping:marker});
 }
@@ -176,7 +145,7 @@ export function applyTeamMessage(game,sender,msg) {
   if (!msg || typeof msg!=="object" || Array.isArray(msg)) return bad("invalid-message");
   const team=tickTeam(game,0);
   switch (msg.type) {
-    case "order": return order(game,team,owner,msg);
+    case "order": return bad("autonomous");
     case "ping": return ping(game,team,owner,msg);
     case "offer": return offer(game,team,owner,msg);
     case "requestItem": {

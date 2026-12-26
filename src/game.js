@@ -42,7 +42,7 @@ export function newGame(slots = [0], { ghostSlot = null, difficulty = "normal", 
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, seconds: RULES.seconds, result: "", botMode:botMode==="assistant"?"assistant":"free", team:createTeamState(), ...storageState(), ...story(),
+    players, seconds: RULES.seconds, result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: {
       slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,

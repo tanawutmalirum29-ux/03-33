@@ -1,57 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {addBot,chooseBotMode,chooseRole,createRoom,effectiveBotMode,hasRealSurvivor,syncMembers} from "../src/room.js";
-
-test("assistant is default with real survivors, shared difficulty unchanged",()=>{
-  const room=createRoom("hard");
-  assert.equal(room.botMode,"assistant");
-  assert(hasRealSurvivor(room));
-  assert(!chooseBotMode(room,"free"),"mode hidden before adding humans");
-  addBot(room);
-  assert.equal(room.botMode,"assistant");
-  assert(chooseBotMode(room,"free"));
-  assert.equal(room.botMode,"free");
-  assert.equal(room.difficulty,"hard");
-  assert(chooseBotMode(room,"assistant"));
-  assert(!chooseBotMode(room,"untrusted"));
-  assert.equal(room.botMode,"assistant");
+import {newGame} from "../src/game.js";
+test("new room always uses independent bots even after adding seats",()=>{
+ const r=createRoom();assert.equal(r.botMode,"free");addBot(r);assert.equal(r.botMode,"free");
+ for(const mode of ["assistant","free","untrusted"]){assert(!chooseBotMode(r,mode));assert.equal(r.botMode,"free");}
 });
-test("sole real ghost forces autonomous play, joining survivor restores helper, ghost relinquishing role reuses preference",()=>{
-  const room=createRoom("easy");
-  addBot(room);
-  chooseBotMode(room,"assistant");
-  chooseRole(room,0,"ghost");
-  assert(!hasRealSurvivor(room));
-  assert.equal(room.botMode,"free");
-  assert.equal(room.botModePreference,"assistant");
-  assert(!chooseBotMode(room,"assistant"));
-  syncMembers(room,[1]);
-  assert(hasRealSurvivor(room));
-  assert.equal(room.botMode,"assistant");
-  chooseBotMode(room,"free");
-  syncMembers(room,[]);
-  assert.equal(room.botMode,"free");
-  chooseRole(room,0,"human");
-  assert.equal(room.botMode,"free");
-  assert.equal(room.difficulty,"easy");
+test("role changes, joins or departures never restore assistant settings",()=>{
+ const r=createRoom();addBot(r);syncMembers(r,[1]);assert.equal(r.botMode,"free");
+ chooseRole(r,0,"ghost");assert.equal(r.botMode,"free");syncMembers(r,[]);assert(!hasRealSurvivor(r));
+ assert.equal(r.botMode,"free");syncMembers(r,[2]);assert.equal(r.botMode,"free");
+ chooseRole(r,0,"human");assert.equal(r.botMode,"free");
 });
-test("helper mode adapts to losing the last real survivor before round start",()=>{
-  const room=createRoom();
-  addBot(room); chooseRole(room,0,"ghost");
-  syncMembers(room,[1]); assert.equal(room.botMode,"assistant");
-  syncMembers(room,[]);assert.equal(room.botMode,"free");
-  syncMembers(room,[2]);assert.equal(room.botMode,"assistant");
-});
-test("old snapshots use defaults safely and explicit mode snapshots retain chosen behavior",()=>{
-  const room=createRoom();
-  delete room.botMode;delete room.botModePreference;
-  assert.equal(effectiveBotMode(room),"assistant");
-  chooseRole(room,0,"ghost");
-  assert.equal(room.botMode,"free");
-  chooseRole(room,0,"human");
-  assert.equal(room.botMode,"assistant");
-  delete room.botModePreference;room.botMode="free";
-  addBot(room);
-  assert.equal(room.botModePreference,"free");
-  assert.equal(room.botMode,"free");
+test("old rooms and game constructor explicitly normalize assistant preference",()=>{
+ const r=createRoom();delete r.botMode;delete r.botModePreference;
+ assert.equal(effectiveBotMode(r),"free");addBot(r);r.botMode="assistant";r.botModePreference="assistant";
+ syncMembers(r,[]);assert.equal(r.botMode,"free");assert.equal(r.botModePreference,"free");
+ const g=newGame(r.slots,{...r,botMode:"assistant"});assert.equal(g.botMode,"free");
 });
