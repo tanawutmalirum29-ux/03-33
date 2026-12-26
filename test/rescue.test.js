@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, step, removePlayer, RULES, stateFor, canWard, beamHits } from "../src/game.js";
-import { canRescue, RESCUE_RULES, tickRescue, lightEpoch } from "../src/rescue.js";
+import { canRescue, finishDown, repeatedRescue, RESCUE_RULES, tickRescue, lightEpoch } from "../src/rescue.js";
 import { actionAt } from "../src/story.js";
 import { addItem } from "../src/inventory.js";
 import { canTransfer } from "../src/team-play.js";
+import { rescueTrace } from "../scripts/rescue-trace.js";
+import { rescueFeedback } from "../src/rescue-feedback.js";
 import { survivorInput } from "../src/human-bot.js";
 import { useRoomDoor } from "../src/room-door.js";
 
@@ -172,4 +174,79 @@ test("bot helping a downed friend uses its torch or ward when a visible active g
  q.items=[];g.ghost.floor=3;
  const escape=survivorInput(g,"1",q,.025,RULES);
  assert(escape.run&&Math.hypot(escape.forward,escape.right)>0);
+});
+
+test("repeat rescue planning is fixed at capture, only for a player who has not left their rescue site",()=>{
+ const g=fixture(),p=capture(g),q=g.players[1];separateGhost(g);near(q,p);
+ ticks(g,1,{1:{...idle,use:true}});ticks(g,119);
+ assert(!p.downed);
+ p.shield=0;capture(g);assert(repeatedRescue(p));
+ g.team.time+=20;assert(repeatedRescue(p),"only classify the new down once, not a moving time threshold");
+ // A real helper remains allowed to rescue, even in a repeated down.
+ separateGhost(g);near(q,p);assert(canRescue(g,q,p));
+ ticks(g,1,{1:{...idle,use:true}});ticks(g,119);assert(!p.downed);
+ // Actual movement after rising makes the next rescue a new opportunity.
+ const at=p.z;ticks(g,38,{0:{...idle,forward:1}});assert(Math.abs(p.z-at)>2);p.shield=0;capture(g);assert(!repeatedRescue(p));
+});
+test("bots do not abandon distant missions for impossible or repeat stationary rescues",()=>{
+ const g=fixture({botSlots:[1]}),p=capture(g),q=g.players[1];separateGhost(g);
+ Object.assign(p.downed,{remaining:3.2});Object.assign(q,{x:0,z:-16,floor:3});
+ survivorInput(g,"1",q,.025,RULES);
+ assert.notEqual(q.botTask?.kind,"rescue");
+ // Repeat at the same location after a successful previous rescue.
+ const other=fixture({botSlots:[1]}),v=capture(other),bot=other.players[1];
+ finishDown(other,v);v.shield=0;capture(other);separateGhost(other);
+ assert(repeatedRescue(v));Object.assign(bot,{x:0,z:-14,floor:3});
+ survivorInput(other,"1",bot,.025,RULES);
+ assert.notEqual(bot.botTask?.kind,"rescue");
+ // A nearby bot with no higher task can help the repeat. Humans can too.
+ near(bot,v);other.stage="radio"; // no tape carried, so no active mission task
+ for(let i=0;i<60&&!bot.rescuing;i++)step(other,{},.025);
+ assert(bot.rescuing==="0"||other.rescueStats.saved>1);
+});
+test("a live human helper already making progress is not duplicated by a bot's rescue task",()=>{
+ const g=fixture({botSlots:[2]},[0,1,2,3]),p=capture(g),q=g.players[1],bot=g.players[2];
+ separateGhost(g);near(q,p);near(bot,p);q.rescuing="0";
+ tickRescue(g,.025,()=>assert.fail("unexpected expiry"));
+ assert.equal(p.downed.helper,"1");
+ survivorInput(g,"2",bot,.025,RULES);
+ assert.notEqual(bot.botTask?.kind,"rescue");
+});
+test("near helper beats recovery; late unprotected helper is threatened, but actual flashlight cover works",()=>{
+ const run=(delay,cover)=>{
+  const g=fixture(),p=capture(g),q=g.players[1];
+  Object.assign(q,{x:0,z:-9,floor:3,yaw:Math.PI,pitch:0});
+  const lamp={...idle,yaw:Math.PI,light:cover};
+  ticks(g,Math.round(delay/.025),{1:lamp});
+  ticks(g,1,{1:{...lamp,use:true}});
+  ticks(g,Math.round(3.3/.025),{1:lamp});
+  return {g,p,q};
+ };
+ const early=run(0,false);assert.equal(early.g.rescueStats.saved,1);assert.equal(early.p.lives,2);
+ const late=run(1.35,false);assert.equal(late.g.rescueStats.saved,0);assert.equal(late.p.lives,1);assert.equal(late.q.lives,1);
+ const covered=run(1.35,true);assert.equal(covered.g.rescueStats.saved,1);assert.equal(covered.p.lives,2);assert.equal(covered.g.ghost.catches,1);
+});
+test("rescue feedback charges time once, distinguishes failure and tells a recovered player to leave",()=>{
+ const standing={ghost:false,downed:false,hits:0},down={...standing,downed:true};
+ assert.equal(rescueFeedback(standing,down,2,2,18).text,"ล้มแล้ว · หักเวลา 18 วิ");
+ assert.equal(rescueFeedback(down,down,2,2,18),null);
+ assert.equal(rescueFeedback(down,standing,2,2,18).kind,"saved");
+ const expired=rescueFeedback(down,{...standing,hits:1},1,2,18);
+ assert.equal(expired.kind,"expired");assert(!expired.text.includes("18"));assert(expired.text.includes("1/2"));
+ assert.equal(rescueFeedback(standing,{...standing,hits:1},1,2,18),null);
+ assert.equal(rescueFeedback({...standing,ghost:true},{...down,ghost:true},2,2,18),null);
+});
+
+test("local trace counts attempts, repeat downs, and the next real quest change without affecting the game",()=>{
+ const g=fixture(),trace=rescueTrace(g);
+ const p=capture(g),q=g.players[1];trace.tick(.025);
+ separateGhost(g);near(q,p);ticks(g,1,{1:{...idle,use:true}});trace.tick(.05);
+ ticks(g,119);trace.tick(3.025);
+ p.shield=0;capture(g);trace.tick(3.05);
+ g.fuses[0].taken=true;trace.tick(3.075);
+ const result=trace.finish();
+ assert.equal(result.people.find(p=>p.id==="0").captures,2);
+ assert.equal(result.repeat10,1);assert.equal(result.attempts,1);
+ assert.equal(result.events[0].result,"saved");assert.equal(result.events[1].result,"unresolved");
+ assert.equal(result.nextStep,3.05);assert.equal(g.rescueStats.saved,1);
 });

@@ -1,4 +1,4 @@
-import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, standing, tickRescue } from "./rescue.js";
+import { RESCUE_RULES, beginDown, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue } from "./rescue.js";
 import { DOOR_RULES, doorBlocks, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor } from "./team-play.js";
@@ -285,7 +285,9 @@ export function step(game, inputs, dt) {
     }
     const { x, z } = player;
     move(game, player, input, dt);
-    player.motion=Math.hypot(player.x-x,player.z-z)/Math.max(dt,.0001);
+    const travel=Math.hypot(player.x-x,player.z-z);
+    player.motion=travel/Math.max(dt,.0001);
+    if(game.rescuePilot)recordRescueMovement(player,travel);
     player.running = !!input.run && (x !== player.x || z !== player.z);
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
       emitNoise(game,player,player.running?"run":"walk",{slot});
