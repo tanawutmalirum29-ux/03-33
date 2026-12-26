@@ -1,7 +1,7 @@
 // One local, north-up floor map. The world/journal already provide the
 // geometry and quest targets; no additional network position is requested.
 import { plans, flights, levelName, stairFoot } from "./dorm-plan.js";
-import { objectives, available, target } from "./dorm-quests.js";
+import { recommendationObjectives, available, target } from "./dorm-quests.js";
 import { walls, roomsOn, desk, panel, radio, exit, bells, locationLabel } from "./floor.js";
 import { stairs } from "./stairs.js";
 import { valves } from "./story.js";
@@ -28,7 +28,7 @@ export function liveMapData(game,viewer,task){
  if(ghost){
    for(const q of questCompletionNotices(game))push(map.quest,q,{kind:"completion"});
  }else if(game.dorm){
-   const ids=new Set([...objectives(game),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
+   const ids=new Set([...recommendationObjectives(game),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
    if(task?.id&&(available(game,task.id)||viewer.work?.id===task.id))ids.add(task.id);
    for(const id of ids){
      const at=target(game,id);if(!at)continue;

@@ -564,7 +564,7 @@ test("dry Dorm V2 stops only rain and thunder, including existing thunder, and c
   f.engine.weather({thunderId:72});assert.equal(effects(f.ctx).length,3);
 });
 
-test("footstep playback only is exactly 50% at every local, heard and ghost layer",async()=>{
+test("self footsteps alone are another 80% quieter (10% original); other footsteps stay at 50%",async()=>{
   const f=fixture();f.gesture();await flush();
   const levels=play=>{
     const start=f.ctx.sources.length;play();
@@ -575,15 +575,15 @@ test("footstep playback only is exactly 50% at every local, heard and ghost laye
     actual.forEach((v,i)=>assert(Math.abs(v-expected[i])<1e-9,JSON.stringify({actual,expected})));
   };
   // Direct local walk/run recipes, including delayed run heel impact.
-  exact(levels(()=>f.engine.sound("walkStep")),[.54*.5,.18*.5]);
-  exact(levels(()=>f.engine.sound("runStep")),[.75*.5,.27*.5,.22*.5]);
+  exact(levels(()=>f.engine.sound("walkStep")),[.54*.1,.18*.1]);
+  exact(levels(()=>f.engine.sound("runStep")),[.75*.1,.27*.1,.22*.1]);
   // The cadence path uses identical local recipes, and its 440/288ms
   // thresholds remain untouched.
-  exact(levels(()=>f.engine.ambience(441,true,false,0)),[.54*.5,.18*.5]);
+  exact(levels(()=>f.engine.ambience(441,true,false,0)),[.54*.1,.18*.1]);
   exact(levels(()=>f.engine.ambience(881,true,false,0)),[]);
-  exact(levels(()=>f.engine.ambience(882,true,false,0)),[.54*.5,.18*.5]);
+  exact(levels(()=>f.engine.ambience(882,true,false,0)),[.54*.1,.18*.1]);
   exact(levels(()=>f.engine.ambience(1170,true,true,0)),[]);
-  exact(levels(()=>f.engine.ambience(1171,true,true,0)),[.75*.5,.27*.5,.22*.5]);
+  exact(levels(()=>f.engine.ambience(1171,true,true,0)),[.75*.1,.27*.1,.22*.1]);
   // Direction/distance attenuation is applied as before, then the local
   // heard walking/running layer is lowered, not the hearing system itself.
   exact(levels(()=>f.engine.heardSound("walk",.5,-.8)),[.62*.5*.5,.22*.5*.5]);

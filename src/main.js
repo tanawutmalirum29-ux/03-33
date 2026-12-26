@@ -20,6 +20,7 @@ import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
+import { FREE_ORBIT, nextCameraMode, controlAim, actorAimAngles } from "./player-camera.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
 import { warningDoorNear } from "./room-door.js";
@@ -116,16 +117,22 @@ let archiveCue=-1;
 const view = { yaw: 0, pitch: 0, light: false, lightLife: 0, crouch:false, speakers:[], perspective:3, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 const perspectiveButton=$("cameraMode");
 function syncPerspectiveButton(){
-  const mode=String(view.perspective);
+  const mode=String(view.perspective),free=view.perspective===FREE_ORBIT;
   if(perspectiveButton.dataset.mode!==mode){
-    perspectiveButton.dataset.mode=mode;perspectiveButton.querySelector("span").textContent=mode;
-    perspectiveButton.setAttribute("aria-label","มุมมองบุคคลที่ "+mode+" · สลับเป็น "+(mode==="1"?3:1));
+    perspectiveButton.dataset.mode=mode;perspectiveButton.querySelector("span").textContent=free?"360°":mode;
+    const label=m=>m===FREE_ORBIT?"มุมมองอิสระ 360 องศา":"มุมมองบุคคลที่ "+m;
+    perspectiveButton.setAttribute("aria-label",label(view.perspective)+" · สลับเป็น "+label(nextCameraMode(view.perspective)));
+    perspectiveButton.title=label(view.perspective)+" · C";
   }
   perspectiveButton.disabled=!!(game&&(hiding()||monitoring()||spectating()||downed()||deadHunter()));
 }
 function togglePerspective(){
-  if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter())return;
-  view.perspective=view.perspective===1?3:1;
+  if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter()||actor()?.work)return;
+  const previous=view.perspective;
+  view.perspective=nextCameraMode(previous);
+  if(previous===FREE_ORBIT)Object.assign(view,actorAimAngles(actor()));
+  if(view.perspective===FREE_ORBIT){view.pitch=clamp(view.pitch,-1,.55);notice("มุมมองอิสระ · ลากหมุนรอบตัว · เดินเพื่อหันหน้า",2300);}
+
   syncPerspectiveButton();
 }
 perspectiveButton.onclick=togglePerspective;
@@ -144,6 +151,10 @@ const spectating = () => !!game?.players[me]?.eliminated && !hunting();
 const downed = ()=>!!game?.players[me]?.downed&&!hunting();
 const hiding = () => !spectating() && !!game?.players[me]?.hidden;
 const actor = () => ownHunter() || game?.players[me];
+const motionAxes=()=>({forward:held("KeyW")-held("KeyS")+stick.forward,right:held("KeyD")-held("KeyA")+stick.right});
+const aimingWhileMoving=axes=>Math.hypot(axes.forward,axes.right)>.05&&!immobilised()&&!hiding()&&!monitoring()&&!spectating()&&!downed()&&(!hunting()||!listening(actor()));
+const aimForControls=(moving=false)=>controlAim(view,actor(),moving);
+const nextControlAim=()=>aimForControls(aimingWhileMoving(motionAxes()));
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
 const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||(actor().delay&&!hitRecovery(actor())));
@@ -1140,7 +1151,7 @@ function rotate(x, y) {
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
-  view.pitch = clamp(view.pitch - y * factor, spectating()?-1.0:-1.24, spectating()?.55:1.24);
+  view.pitch = clamp(view.pitch - y * factor, spectating()||view.perspective===FREE_ORBIT?-1.0:-1.24, (spectating()||view.perspective===FREE_ORBIT) ? .55 : 1.24);
 }
 function toggle() {
   if (!active() || spectating() || downed() || hunting() || hiding()) return;
@@ -1160,7 +1171,7 @@ function useWard() {
 }
 function useItem() {
   if (!active() || spectating() || downed() || immobilised()) return;
-  if(hunting()){const a=ghostInteraction(localWorld(),{...actor(),yaw:view.yaw+Math.PI,pitch:view.pitch});if(a){if(!["locked","busy"].includes(a.kind))use=true;}else requestAttack();return;}
+  if(hunting()){const a=ghostInteraction(localWorld(),{...actor(),yaw:nextControlAim().yaw+Math.PI,pitch:nextControlAim().pitch});if(a){if(!["locked","busy"].includes(a.kind))use=true;}else requestAttack();return;}
   if (monitoring()) {
     use = true;
     return;
@@ -1180,7 +1191,7 @@ function useSkill() {
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
   if(hunting()&&(skillOf(actor()).passive||recoveringAttack(actor())&&!canBreakLight(actor())||swinging(actor())))return;
   if (hunting() && !actor().active) return notice("รอเริ่มล่า", 1400);
-  if (actor().job === "guard" && !guardDashReady(game,{...actor(),yaw:view.yaw}))
+  if (actor().job === "guard" && !guardDashReady(game,{...actor(),yaw:nextControlAim().yaw}))
     return notice("ยังพุ่งชนไม่ได้",1400);
   skill = true;
 }
@@ -1350,8 +1361,6 @@ for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addE
 window.addEventListener("orientationchange", clearControls);
 window.visualViewport?.addEventListener("resize", () => { if (movement || look) clearControls(); });
 $("use").onpointerdown = useItem;
-$("decoy").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();sendDecoy();};
-$("decoy").onclick=e=>{if(e.detail===0)sendDecoy();};
 $("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
 $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
 $("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem();};
@@ -1555,7 +1564,7 @@ function refreshHUD() {
   if(hunting()&&life.dead){liveMinimap.hide();
     // The eliminated hunter cannot scout, swing, use equipment or show
     // stale action cues during the respawn wait.
-    for(const id of ["attack","skill","perkAction","ghostInteract","use","crouch","decoy"])$(id).hidden=true;
+    for(const id of ["attack","skill","perkAction","ghostInteract","use","crouch"])$(id).hidden=true;
     $("objective").textContent=ghosts[g.type].name;
     $("goal").textContent="กำลังเกิดใหม่";
     $("place").textContent=$("prompt").textContent=$("threat").textContent="";
@@ -1574,7 +1583,7 @@ function refreshHUD() {
   }
   const self = actor(), task = game.dorm?trackedMission(game,self):mission(game,self);
   const live = watching(self);
-  liveMinimap.update(game,self,task,view.yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!teamUI.open);
+  liveMinimap.update(game,self,task,aimForControls().yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!teamUI.open);
   if ($("monitor").hidden === live) {clearControls();if(live)unlockMonitorPointer();}
   $("monitor").hidden = !live;
   $("hud").classList.toggle("monitoring", live);
@@ -1609,13 +1618,11 @@ function refreshHUD() {
   const isDown=downed();
   if(isDown&&!$("hud").classList.contains("downed"))clearControls();
   $("hud").classList.toggle("downed",isDown);
-  const decoyButton=$("decoy");decoyButton.hidden=hunting()||isDown||hiding()||monitoring()||spectating()||!game.decoys;
-  if(!decoyButton.hidden){const n=decoyUsesLeft(self);decoyButton.disabled=!n;decoyButton.querySelector("b").textContent=n;decoyButton.setAttribute("aria-label","โยนของล่อเสียง · เหลือ "+n+" ครั้ง");}
   const posture=$("crouch");posture.hidden=isDown||hiding()||monitoring()||spectating();posture.disabled=!!immobilised();posture.setAttribute("aria-pressed",String(view.crouch));posture.setAttribute("aria-label",view.crouch?"ยืน · X":"ย่อง · X");
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
-    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
+    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
 
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const armRepair=g.type==="doll"&&!g.stun&&g.attack?.outcome&&g.attack.outcome!=="interrupted";
@@ -1649,7 +1656,7 @@ function refreshHUD() {
   }
   $("ghostInteract").hidden=true;
   if (hunting()) {
-    const interaction=ghostInteraction(game,{...g,yaw:view.yaw+Math.PI,pitch:view.pitch});
+    const interaction=ghostInteraction(game,{...g,yaw:aimForControls().yaw+Math.PI,pitch:aimForControls().pitch});
     const interactButton=$("ghostInteract");interactButton.hidden=!interaction;
     if(interaction){interactButton.disabled=["locked","busy"].includes(interaction.kind);interactButton.querySelector("span").textContent=["roomDoor","roomLight"].includes(interaction.kind)?interaction.verb:interaction.kind==="doorForce"?"พัง":interaction.kind==="ghostWardrobe"?"ค้น":interaction.kind==="busy"?"รอ":"ล็อก";interactButton.setAttribute("aria-label",interaction.text);}
     $("use").hidden = true;
@@ -1657,7 +1664,7 @@ function refreshHUD() {
     button.hidden=false;
     button.disabled=!attackReady(g);
     button.dataset.state=g.attack?.phase||(!attackReady(g)?"blocked":"ready");
-    const targetHit=attackReady(g)&&!!attackTarget(game,view.yaw+Math.PI);
+    const targetHit=attackReady(g)&&!!attackTarget(game,aimForControls().yaw+Math.PI);
     button.dataset.hit=String(targetHit);
     const reach=attackRules(g).reach;
     button.setAttribute("aria-label","โจมตี · ระยะ "+reach+" ม. · "+(targetHit?"อยู่ในระยะ":g.attack?.phase==="windup"?"กำลังง้าง":"เล็งเป้าหมาย"));
@@ -1774,21 +1781,21 @@ function update(now, dt) {
     view.pitch = actor().pitch;
   } else if (!monitoring()) {
     view.yaw += (held("ArrowLeft") - held("ArrowRight")) * dt * 2.1;
-    view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()?-1:-1.24, spectating()?.55:1.24);
+    view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()||view.perspective===FREE_ORBIT?-1:-1.24, (spectating()||view.perspective===FREE_ORBIT) ? .55 : 1.24);
   }
   if (hiding()) {
     const center=actor().hideYaw??Math.PI;
     view.yaw = clamp(view.yaw, center - 0.8, center + 0.8);
     view.pitch = clamp(view.pitch, -0.35, 0.35);
   }
+  const axes=motionAxes();
+  const aim=aimForControls(aimingWhileMoving(axes));
   const input = {
-    yaw: view.yaw,
-    pitch: view.pitch,
+    ...aim,
     light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel, attack, perk, decoy,
     ...(workInput?{work:workInput}:{}),
-    forward: held("KeyW") - held("KeyS") + stick.forward,
-    right: held("KeyD") - held("KeyA") + stick.right,
+    ...axes,
     crouch:view.crouch,run: !view.crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,decoy:false});

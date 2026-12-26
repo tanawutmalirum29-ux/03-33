@@ -185,6 +185,19 @@ export function objectives(g){
   const story=names.filter(k=>!tasks[k].optional&&!tasks[k].supply&&k!=="breaker"&&available(g,k));
   return zone===0?[...power,...story]:[...story,...power];
 }
+// A recommendation must consider every meaningful legal board. The
+// primary list is deliberately narrower for AI/story pacing (e.g. the
+// breaker takes priority once any fuse exists), but that must not hide
+// a still-useful supply or route preparation from an idle teammate.
+export function recommendationObjectives(g){
+  const primary=objectives(g);
+  const missing=6-Array.from({length:6},(_,i)=>i).filter(i=>g.dorm.power&(1<<i)).length;
+  const supplemental=names.filter(id=>available(g,id)&&(
+    tasks[id].supply?g.dorm.spares<missing:
+    id==="breaker"?missing>0:
+    tasks[id].optional||routes.includes(id)));
+  return [...new Set([...primary,...supplemental])];
+}
 export function chapter(g){
   if(done(g,"report"))return "5/5 หนีออกจากหอ";
   if(allBells(g))return "4/5 เทปของแม่";
@@ -193,7 +206,7 @@ export function chapter(g){
   return "1/5 คืนไฟให้หอ";
 }
 export function dormMission(g,p,preferred=null){
-  const list=objectives(g),id=recommendDormTask(g,p,list,k=>available(g,k),preferred);
+  const list=recommendationObjectives(g),id=recommendDormTask(g,p,list,k=>available(g,k),preferred,objectives(g));
   if(!id){
     const ready=done(g,"report");
     return {id:null,title:g.result?"จบรอบ":ready&&!escapeReady(g)?"รอเวลาเปิดทางหนี":"ยังไม่มีงานพร้อม",

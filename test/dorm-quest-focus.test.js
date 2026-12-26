@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor,removePlayer} from "../src/game.js";
-import {dormMission,objectives,available,target,EARLIEST_ESCAPE,routes} from "../src/dorm-quests.js";
+import {dormMission,objectives,recommendationObjectives,available,target,EARLIEST_ESCAPE,routes} from "../src/dorm-quests.js";
 import {dormTaskClaims} from "../src/dorm-task-focus.js";
 import {trackedMission,resetDormGuide} from "../src/dorm-ui.js";
 import {solveDormView} from "../src/dorm-ai.js";
@@ -90,8 +90,8 @@ test("completed real host puzzle never remains the recommendation; last availabl
  // Set a deterministic pre-power fixture with all other initial tasks
  // finished, leaving only the actually available fuse panel.
  const one=world(4);
- one.dorm.done.push(...objectives(one));one.dorm.spares=1;
- assert.deepEqual(objectives(one),["breaker"]);
+ one.dorm.done.push(...objectives(one),...routes.map(r=>r+"Key"));one.dorm.spares=1;
+ assert.deepEqual(recommendationObjectives(one),["breaker"]);
  for(const slot of Object.keys(one.players))assert.equal(choose(one,slot),"breaker");
  start(one,2,"breaker");
  for(const slot of Object.keys(one.players))assert.equal(choose(one,slot),"breaker");
@@ -152,4 +152,50 @@ test("actual negotiated frame key/delta and reconnect carry only the current sur
  const joined=send(newSender,newcomer,100);
  assert.equal(joined.view.dormTaskClaims,undefined);
  assert.equal(choose(joined.view,0),choose(g,0));
+});
+
+test("occupied breaker no longer hides real available supply/route work, host and wire guest select same free board and map",async()=>{
+ const {liveMapData}=await import("../src/live-minimap.js");
+ const g=world(2);g.dorm.done.push("tools","spare","audit6");g.dorm.spares=1;
+ // Primary list after completing prior supply contains just the breaker;
+ // extra is another legal real board. Previously that board was hidden.
+ assert.deepEqual(objectives(g),["breaker"]);assert(available(g,"extra"));
+ const worker=start(g,1,"breaker");
+ assert.deepEqual(stateFor(g,0).dormTaskClaims,[[1,"breaker",1]]);
+ const owner=g.players[0],current=trackedMission(g,owner);
+ assert.equal(current.id,"extra");assert.notEqual(current.id,worker.work.id);
+ assert.equal(dormMission(g,owner,"breaker").id,"extra");
+ const guest=JSON.parse(JSON.stringify(stateFor(g,0)));
+ const snap=trackedMission(guest,guest.players[0]);assert.equal(snap.id,current.id);
+ const map=liveMapData(guest,guest.players[0],snap);
+ assert.equal(map.quest.find(q=>q.selected)?.id,current.id);
+ assert(map.quest.some(q=>q.id==="breaker"&&!q.selected));
+ // The suggested job is physically actionable, not an invented marker.
+ start(g,0,current.id);assert.equal(trackedMission(g,g.players[0]).id,"extra");
+ assert.equal(trackedMission(g,g.players[1]).id,"breaker");
+});
+
+test("if all free jobs have enroute claims, never choose an actively worked task while a legal unworked job remains",async()=>{
+ const {markDormBotIntent}=await import("../src/dorm-task-focus.js");
+ const g=world(3);
+ g.dorm.done.push(...objectives(g),"tools","spare","extra","fireKey","rearKey");g.dorm.spares=1;
+ assert.deepEqual(recommendationObjectives(g),["breaker","frontKey"]);
+ start(g,1,"breaker");
+ g.players[2].bot=true;
+ markDormBotIntent(g.players[2],"frontKey",g.team.time);
+ assert.deepEqual(dormTaskClaims(g,id=>available(g,id)),[[1,"breaker",1],[2,"frontKey",0]]);
+ assert.equal(dormMission(g,g.players[0],"breaker").id,"frontKey");
+ const guest=stateFor(g,0);assert.equal(dormMission(guest,guest.players[0]).id,"frontKey");
+ // Intent recorded on a prior host tick is not a real current claim.
+ g.team.time+=.025;
+ assert.deepEqual(dormTaskClaims(g,id=>available(g,id)),[[1,"breaker",1]]);
+});
+
+test("no exhausted supply recommendation and no false early escape; all available primary boards respected",()=>{
+ const g=world(8);g.dorm.power=63;g.dorm.spares=0;
+ assert(recommendationObjectives(g).every(id=>!["tools","spare","extra","breaker"].includes(id)));
+ g.dorm.done.push("report",...routes,...routes.map(r=>r+"Key"));
+ g.team.time=EARLIEST_ESCAPE-1;
+ assert.deepEqual(recommendationObjectives(g),[]);
+ assert.equal(trackedMission(g,g.players[0]).id,null);
 });
