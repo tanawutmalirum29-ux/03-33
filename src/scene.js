@@ -13,6 +13,7 @@ import { thirdPersonCamera } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman } from "./human-models.js";
+import { loadWardrobe } from "./survivors/textures.js";
 import { dollAtlas } from "./doll-atlas.js";
 import { createVeilFX } from "./blackout-veil.js";
 import { blackoutMaterials } from "./blackout-weave.js";
@@ -94,6 +95,8 @@ export function createScene(canvas) {
   u.hauntDimA={value:new T.Vector4()};u.hauntDimB={value:new T.Vector4()};
   const tex = surfaces();
   const materials = {};
+  let portraits;
+  loadWardrobe(materials,u);
   for (const [name, mode] of Object.entries({ plain: 0, wall: 1, tile: 2, plaster: 3, wood: 0, neon: 4, window: 5 })) {
     materials[name] = surface(tex[name] || tex.plain, mode, u);
   }
@@ -600,7 +603,6 @@ export function createScene(canvas) {
 
   // Use actual job/type portraits, not a generic old mesh per slot.
   // Each temporary model is disposed after the one-time photograph.
-  let portraits;
   function lobbyPortraits() {
     if (portraits) return portraits;
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);

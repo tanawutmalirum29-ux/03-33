@@ -262,7 +262,7 @@ export function sculptHand(wrist,mats,skin,s,scale,job,helpers){
   sculpt(b,[
     [-.074*w,.030*w,.019*w,.007*w],[-.059*w,.036*w,.022*w,.004*w],
     [-.040*w,.033*w,.022*w,.003*w],[-.016*w,.023*w,.019*w],
-    [.012*w,.022*w,.018*w]
+    [.012*w,.022*w,.018*w],[.024*w,.020*w,.018*w]
   ],skin,{steps:20,shade:(x,y,z)=>.92+.095*Math.cos(18*x+y*40)+.025*Math.sin(93*x-y*82)});
   // Palm pads and a slender tendon line near the wrist, with a hint of
   // skin creases (much less bulky than detached spherical joints).
@@ -288,15 +288,15 @@ export function sculptHand(wrist,mats,skin,s,scale,job,helpers){
         pre(x*.48-.002*w,-(.020+inner*.006)*w,.042*w)]):
       [[x,0,0],[x*1.035,-len*.39,.0018*w],[x*1.01,-len*.74,.0068*w],[x*.97,-len,.011*w]];
     f.tube(pts,r,r*.60,skin);
-    f.part(new T.SphereGeometry(1,9,6).scale(r*.91,r*.95,r*.86),...pts[1],skin);
-    if(!caneGrip)f.part(new T.SphereGeometry(1,10,7).scale(.0044*w,.0090*w,.0019*w),x*.97,-len*.88,.0041*w,nail,0,0,-.13);
+    f.part(new T.SphereGeometry(1,7,5).scale(r*.91,r*.95,r*.86),...pts[1],skin);
+    if(!caneGrip)f.part(new T.SphereGeometry(1,7,5).scale(.0044*w,.0090*w,.0019*w),x*.97,-len*.88,.0041*w,nail,0,0,-.13);
   }
   f.finish();
   const thumb=pivot(wrist,"thumb",s*.027*w,-.025*w,.010*w),t=modelPart(thumb,mats);
   const caneGrip=job==="blind"&&s<0;
   t.tube(caneGrip?[[0,0,0],[-.009*w,-.015*w,.011*w],[.002*w,-.029*w,.023*w],[.013*w,-.036*w,.022*w]]:
     [[0,0,0],[s*.013*w,-.016*w,.008*w],[s*.010*w,-.034*w,.017*w]],.012*w,.0072*w,skin);
-  t.part(new T.SphereGeometry(1,10,7).scale(.0054*w,.009*w,.0018*w),caneGrip?.005*w:s*.009*w,-.029*w,caneGrip?.019*w:.012*w,nail,0,s*.16,-s*.27);
+  t.part(new T.SphereGeometry(1,7,5).scale(.0054*w,.009*w,.0018*w),caneGrip?.005*w:s*.009*w,-.029*w,caneGrip?.019*w:.012*w,nail,0,s*.16,-s*.27);
   t.finish();
   return {fingers,thumb};
 }

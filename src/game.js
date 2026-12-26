@@ -444,6 +444,7 @@ export function step(game, inputs, dt) {
           move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right,run:false},dt,RULES.sprint,true);
           if(player.floor!==old.floor)Object.assign(player,old);
           player.motion=Math.hypot(player.x-old.x,player.z-old.z)/Math.max(dt,.0001);
+          player.motionX=(player.x-old.x)/Math.max(dt,.0001);player.motionZ=(player.z-old.z)/Math.max(dt,.0001);
           if(player.motion>.12)recordListenActivity(game,player,"movement");
         }
       }
@@ -486,6 +487,7 @@ export function step(game, inputs, dt) {
     if(!guardDashing)move(game, player, input, dt);
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
+    player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
     if(player.motion>.12)recordListenActivity(game,player,"movement");
     if(game.rescuePilot)recordRescueMovement(player,travel);
     player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
