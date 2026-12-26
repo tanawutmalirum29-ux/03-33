@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createAudioEngine} from "../src/audio.js";
-import {heartbeatTarget,tickHeartbeat,heartbeatBpm,heartbeatGlow,heartbeatCrossing,HEARTBEAT_SECOND_PHASE} from "../src/heartbeat.js";
+import {heartbeatTarget,tickHeartbeat,heartbeatBpm,heartbeatGlow,heartbeatCrossing,HEARTBEAT_SECOND_PHASE,HEARTBEAT_RANGE} from "../src/heartbeat.js";
 import {newGame} from "../src/game.js";
 import {sight} from "../src/floor.js";
 const near=(g,p,d=1)=>Object.assign(g.ghost,{active:true,wakeRemaining:0,x:p.x+d,z:p.z,floor:p.floor,delay:0});
@@ -92,4 +92,12 @@ test("economy snapshots at 175ms retain both lub/dub beats via local phase clock
  assert(pulses.length>=32&&pulses.length<=43,pulses.length);
  const lub=pulses.filter(s=>s.frequency.value===98).length,dub=pulses.filter(s=>s.frequency.value===74).length;
  assert(lub>=15&&dub>=15,{lub,dub});
+});
+
+test("heartbeat nominal detection extends one meter to 15m, with same hard floor/range cutoff",()=>{
+ const g=newGame([0],{dormV2:true}),p=g.players[0];
+ assert.equal(HEARTBEAT_RANGE,15);
+ near(g,p,14.5);assert(heartbeatTarget(g,p)>0);
+ near(g,p,15);assert.equal(heartbeatTarget(g,p),0);
+ near(g,p,14.5);g.ghost.floor=p.floor+1;assert.equal(heartbeatTarget(g,p),0);
 });

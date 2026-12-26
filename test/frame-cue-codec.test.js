@@ -46,3 +46,10 @@ test("rooftop floor4 marks round-trip; malformed floor5 tuple is rejected even w
  h.setUint32(4,2);h.setUint32(8,0);h.setUint32(12,plain.length);h.setUint32(16,hash>>>0);h.setUint32(20,5);packet.set(compressed,24);
  assert(receiver.receive(packet).resync);assert.equal(receiver.lastSeq,1);
 });
+
+test("full eight-survivor trail budget (128 marks) keeps every exact visible tuple",()=>{
+ const m=create();m.game.bloodMarks=Array.from({length:128},(_,i)=>({id:i+100,x:Math.round((-16+i*.15)*100)/100,z:Math.round((i%16)*.67*100)/100,floor:3,alpha:((i%99)+1)/100,size:.09}));
+ const sender=new HospitalFrameSender(7),receiver=new HospitalFrameReceiver(7);
+ const key=sender.prepare(JSON.stringify(m),0);assert(key);sender.commit(key,0);
+ const result=receiver.receive(key.packet);assert.deepEqual(result.message,m);assert(result.ack);
+});

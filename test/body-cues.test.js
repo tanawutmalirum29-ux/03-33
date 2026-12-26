@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { createBloodMarks, bloodFloorY, bindHeartGlow, updateHeartGlow, createOwnHeartAura, BLOOD_RENDER_CAP } from "../src/body-cues.js";
+import { createBloodMarks, bloodFloorY, bindHeartGlow, updateHeartGlow, createOwnHeartAura, BLOOD_RENDER_CAP, BLOOD_RENDER_SCALE } from "../src/body-cues.js";
 import { surface } from "../src/materials.js";
 import { newGame } from "../src/game.js";
 import { tickBloodTrails } from "../src/blood-trail.js";
@@ -30,6 +30,8 @@ test("bounded blood pool uses one draw, fades, never displays hidden/view blocke
  blood.update(g,h,true);assert.equal(blood.mesh.count,1);
  assert.equal(scene.children.length,1);assert.equal(blood.mesh.material.depthTest,true);
  const m=new T.Matrix4();blood.mesh.getMatrixAt(0,m);assert.ok(Math.abs(m.elements[13]-(-7.6+.012))<1e-5);
+ const scale=new T.Vector3().setFromMatrixScale(m);
+ assert.equal(BLOOD_RENDER_SCALE,1.2);assert.ok(Math.abs(scale.x-.09*1.35*1.2)<1e-6);assert.ok(Math.abs(scale.y-.09*.93*1.2)<1e-6);
  const initial=blood.mesh.geometry.attributes.markAlpha.getX(0);
  p.hidden=true;tickBloodTrails(g,2);blood.update(g,h,true);
  assert.ok(blood.mesh.geometry.attributes.markAlpha.getX(0)<initial);

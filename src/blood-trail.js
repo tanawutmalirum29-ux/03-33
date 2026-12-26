@@ -3,7 +3,9 @@
 import { distance,sight } from "./floor.js";
 import { height } from "./stairs.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
-export const BLOOD_TRAIL=Object.freeze({path:5,spacing:.35,ttl:12,standingInterval:1.2,limit:16,minSize:.07,maxSize:.18});
+// Spread the same bounded 16 droplets over the longer physical path.
+// At .67m spacing, 15 intervals cover 10.05m: no extra wire or render slots.
+export const BLOOD_TRAIL=Object.freeze({path:10,spacing:.67,ttl:12,standingInterval:1.2,limit:16,minSize:.07,maxSize:.18});
 const states=new WeakMap();
 const EPS=1e-7;
 const quantize=(n,resolution)=>Math.round(n*resolution)/resolution;

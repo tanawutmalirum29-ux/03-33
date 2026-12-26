@@ -1,7 +1,7 @@
 // A local, non-directional threat cue. No ghost coordinates or bearing are
 // added to snapshots: the host exposes only this person's strength/phase.
 import { distance, sight } from "./floor.js";
-export const HEARTBEAT_RANGE=14;
+export const HEARTBEAT_RANGE=15;
 export const HEARTBEAT_SECOND_PHASE=.22;
 const clamp=value=>Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
 const smooth=value=>value*value*(3-2*value);

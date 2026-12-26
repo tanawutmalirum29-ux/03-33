@@ -92,6 +92,7 @@ export function createOwnHeartAura(scene){
 }
 
 export const BLOOD_RENDER_CAP=128;
+export const BLOOD_RENDER_SCALE=1.2; // 20% wider actual floor decals, unchanged wire sizes.
 // The locomotion height interpolates smoothly, but the physical treads
 // have discrete tops. Paint on their real elevation rather than the slope.
 export function bloodFloorY(mark,v2){
@@ -149,7 +150,7 @@ export function createBloodMarks(scene){
       const seed=((mark.x*13.7+mark.z*7.1)%6.28);
       tmp.position.set(mark.x,y,mark.z);
       tmp.rotation.set(-Math.PI/2,0,seed);
-      tmp.scale.set(Math.min(.25,mark.size*1.35),Math.min(.25,mark.size*.93),1);
+      tmp.scale.set(Math.min(.25,mark.size*1.35)*BLOOD_RENDER_SCALE,Math.min(.25,mark.size*.93)*BLOOD_RENDER_SCALE,1);
       tmp.updateMatrix();mesh.setMatrixAt(i,tmp.matrix);
       alpha.setX(i,Math.max(0,Math.min(1,mark.alpha)));i++;
     }
