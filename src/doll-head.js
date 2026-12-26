@@ -213,12 +213,18 @@ function cap(p){
 
 export function dollHead(head,tools){
   const p=tools.paint(head);
-  mask(p);bob(p);cap(p);p.finish();
+  mask(p);
+  // The bob stays in the head batch. Only this interval may move relative
+  // to the skull, leaving the cap, porcelain and stitches rigid.
+  const start=p.vertexCount();
+  bob(p);
+  const end=p.vertexCount();
+  cap(p);p.finish();
   const buttons=sides.map(s=>button(head,s,tools));
   const tongue=tools.joint(head,"tongue",0,smile(0),depth(0,smile(0))+.002);
   const tg=tools.paint(tongue);
   bead(tg,0,0,.023,.018,.0065,.031,0xa45a58,14,8);
   tg.tube([[0,.005,.005],[0,.006,.025],[0,.005,.042]],.0012,.0008,0x713a3b,"plain",6,4);
   tg.finish();tongue.visible=false;tongue.scale.z=.01;
-  return {buttons,tongue};
+  return {buttons,tongue,bobRange:{start,end}};
 }

@@ -176,8 +176,8 @@ export function buildDoll(root,mats,{joint,painter}){
     [.099,.039,.040,.012,.78],[.137,.047,.048,.014,.45]],18,china,"china");
   n.finish();
   const head=joint(neck,"head",0,.175,.015);
-  const {buttons,tongue}=dollHead(head,tools);
+  const {buttons,tongue,bobRange}=dollHead(head,tools);
   const arms=sides.map(side=>arm(spine,side,tools));
   const legs=sides.map(side=>leg(pelvis,side,tools));
-  return {motion,pelvis,spine,neck,head,arms,legs,skirt,syringe:syringe(arms[0].wrist,tools),buttons,tongue};
+  return {motion,pelvis,spine,neck,head,arms,legs,skirt,syringe:syringe(arms[0].wrist,tools),buttons,tongue,bobRange};
 }

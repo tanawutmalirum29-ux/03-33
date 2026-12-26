@@ -3,18 +3,19 @@
 // through stance. Upper-body timing is deliberately asymmetric; no change
 // to the host's collision, movement, skill, attack or stun rules.
 import * as T from "three";
-import { skirtRadius } from "./doll-dress.js";
+import { initDollDrape } from "./doll-drape.js";
 import { solveGroundLeg } from "./warden-gait.js";
 
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t),unit=t=>clamp(t,0,1);
-export const DOLL_GAIT=Object.freeze({walk:3.65,run:5.8,cycleWalk:1.28,cycleRun:1.64});
+export const DOLL_GAIT=Object.freeze({walk:3.65,run:5.8,cycleWalk:1.32,cycleRun:1.78});
 export function sampleDollStep(phase,speed,side=0){
  const u=((phase%1)+1)%1,run=unit((speed-DOLL_GAIT.walk)/(DOLL_GAIT.run-DOLL_GAIT.walk));
  const low=unit(speed/DOLL_GAIT.walk);
  const cycleLength=mix(.76,DOLL_GAIT.cycleWalk,low)+(DOLL_GAIT.cycleRun-DOLL_GAIT.cycleWalk)*run;
  // Left (needle arm) side takes weight slightly longer, right lifts sharply.
- const duty=mix(side===0?.66:.62,side===0?.60:.55,low)-run*(side===0?.075:.045);
+ // Double support at a walk gives way to a short airborne interval.
+ const duty=mix(side===0?.66:.62,side===0?.59:.55,low)-run*(side===0?.13:.115);
  const extent=cycleLength*duty*.5;
  if(u<duty){
    const f=u/duty;
@@ -22,36 +23,55 @@ export function sampleDollStep(phase,speed,side=0){
    const roll=f<.20?-.19*(1-ease(f/.20)):f>.79?.23*ease((f-.79)/.21):0;
    return {z:extent*(1-2*f),raise:roll>=0?.151*Math.sin(roll):.063*Math.sin(-roll),roll,contact:true,cycleLength,run,duty};
  }
- const f=(u-duty)/(1-duty),travel=ease(f);
- // A brisk hinge lift, a short controlled swing, then a precise heel set.
- const lift=f<.28?ease(f/.28):f<.58?1-.14*ease((f-.28)/.30):.86*(1-ease((f-.58)/.42));
- const roll=mix(.23,-.19,ease(f));
- return {z:mix(-extent,extent,travel),raise:lift*mix(side===0?.105:.145,side===0?.155:.185,run)+(roll>=0?.151*Math.sin(roll):.063*Math.sin(-roll)),roll,contact:false,cycleLength,run,duty};
+ const f=(u-duty)/(1-duty);
+ // Lift before advancing. The free heel hangs on its hinge at a walk,
+ // whereas the sprint folds it back and releases it in one longer arc.
+ const release=mix(.21,.135,run);
+ const travel=ease(unit((f-release)/(1-release-.045)));
+ const lift=ease(unit(f/mix(.27,.32,run)))*ease(unit((1-f)/mix(.31,.66,run)));
+ const roll=mix(.23,-.19,ease(unit((f-.29)/(.60-.10*run))))
+   +(.16+.21*run)*Math.sin(unit(f/(1-.14*run))*Math.PI)**2;
+ const height=mix(side===0?.105:.137,side===0?.166:.180,run);
+ const raise=lift*height+(roll>=0?.151*Math.sin(roll):.063*Math.sin(-roll));
+ return {z:mix(-extent,extent,travel),raise,roll,contact:false,cycleLength,run,duty};
+}
+
+// Only the onset is timed locally. Each release reads the authoritative
+// countdown, including the shortened guard stun and extensions by a ward.
+function stagger(s,remaining,dt){
+ s.age=remaining>0?s.age+dt:0;
+ const t=s.age,step=T.MathUtils.smoothstep;
+ s.kick=step(t,0,.09)*(1-step(t,.11,.28))*step(remaining,0,.16);
+ s.drop=step(t,.10,.36)*step(remaining,.085,.41);
+ s.hang=step(t,.16,.43)*step(remaining,0,.255);
+ // One shoe catches behind the body. Lift it again to reset before
+ // control returns, keeping the other foot under the bearing hip.
+ s.brace=step(t,.058,.265)*step(remaining,.095,.32);
+ s.lift=.044*4*s.brace*(1-s.brace);
+ const rebound=Math.max(0,t-.29);
+ s.rock=s.hang*(.084*Math.sin(13*rebound)*Math.exp(-3.6*rebound)+.026*Math.sin(t*5));
+ s.catch=step(t,.38,.55)*step(remaining,0,.075)*(1-step(remaining,.075,.19));
 }
 
 function initDoll(r){
- const g={phase:0,speed:0,weight:0,dirX:0,dirZ:1,hipHeight:.924,contacts:[true,true],plants:[{locked:false,x:0,z:0,swingX:0,swingZ:0,lastX:0,lastZ:0,valid:false,replant:0},{locked:false,x:0,z:0,swingX:0,swingZ:0,lastX:0,lastZ:0,valid:false,replant:0}],stepCount:0,jolt:0,joltVelocity:0,idleClock:0,idleBeat:0,
-   clothX:0,clothZ:0,clothDirty:false,cloth:[],legs:r.legs.map(()=>({hip:new T.Vector3(),knee:new T.Vector3()})),
+ const g={
+   phase:0,speed:0,weight:0,dirX:0,dirZ:1,hipHeight:.924,contacts:[true,true],
+   plants:r.legs.map(()=>({locked:false,x:0,z:0,swingX:0,swingZ:0,lastX:0,lastZ:0,valid:false,replant:0})),
+   stepCount:0,jolt:0,joltVelocity:0,idleClock:0,idleBeat:0,
+   ...initDollDrape(r),stun:{age:0},
+   legs:r.legs.map(l=>({hip:l.hip.position,knee:new T.Vector3(),length:l.upperLen})),
    inv:new T.Quaternion(),q:new T.Quaternion(),footQ:new T.Quaternion(),mat:new T.Matrix4(),
    target:new T.Vector3(),direction:new T.Vector3(),bend:new T.Vector3(),knee:new T.Vector3(),x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),foot:new T.Vector3()};
- r.skirt.traverse(o=>{
-   if(!o.isMesh)return;
-   const attr=o.geometry.attributes.position,radii=new Float32Array(attr.count);
-   for(let i=0;i<attr.count;i++){
-     const [w,d]=skirtRadius(attr.getY(i)),x=attr.getX(i),z=attr.getZ(i);
-     radii[i]=.93*Math.hypot(x,z)/(Math.hypot(x/w,z/d)||1);
-   }
-   g.cloth.push({geometry:o.geometry,attr,base:new Float32Array(attr.array),radii});
-   attr.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;
- });
  r.dollGait=g;return g;
 }
 
-export function advanceDoll(r,state,dt,t,rootYaw){
+export function advanceDoll(r,state,dt,rootYaw){
  const g=r.dollGait||initDoll(r);
+ const {stun}=g;
+ stagger(stun,state.stun||0,dt);
  const blocked=state.stun||state.delay||state.wardrobeSearch||state.doorPush||state.listenTime||state.active===false;
  const speed=blocked?0:clamp(typeof state.moving==="number"?state.moving:(state.moving?1.35:0),0,8.5);
- const k=dt?1-Math.exp(-dt*14):1;
+ const k=dt?1-Math.exp(-dt*(state.stun?20:14)):1;
  g.speed=mix(g.speed,speed,k);g.weight=mix(g.weight,unit(speed/.75),k);
  const weight=g.weight, vx=Number(state.motionX),vz=Number(state.motionZ);
  if(speed>.04&&Number.isFinite(vx)&&Number.isFinite(vz)&&Math.hypot(vx,vz)>.04){
@@ -63,7 +83,12 @@ export function advanceDoll(r,state,dt,t,rootYaw){
  const base=sampleDollStep(g.phase,g.speed);
  g.phase=(g.phase+dt*(speed>0?speed:g.speed*.25)/base.cycleLength)%1;
  const left=sampleDollStep(g.phase,g.speed,0),right=sampleDollStep(g.phase+.5,g.speed,1);
- const cycle=g.phase*TAU,run=left.run*weight,fall=Math.sin(cycle*2)**2;
+ const cycle=g.phase*TAU,run=left.run*weight;
+ // One load per planted heel, delayed from contact by the pin joint.
+ const beat=(g.phase*2)%1;
+ const load=ease(unit(beat/.19))*(1-ease(unit((beat-.19)/.43)));
+ const support=Math.sin(cycle-.14);
+ g.cycle=cycle;g.run=run;g.load=load;
  // World-oriented stance anchors are advected by the measured host
  // displacement, not by the character's facing. A planted shoe can stay
  // put when the player rotates or reverses. On swing the previous anchor
@@ -73,15 +98,19 @@ export function advanceDoll(r,state,dt,t,rootYaw){
  const worldVz=speed>.04?(Number.isFinite(vx)&&Number.isFinite(vz)?vz:(-sYaw*g.dirX+cYaw*g.dirZ)*speed):0;
  // Narrow puppet hips shift toward the supporting side, not a broad sway.
  // Small motion at the torso; enough flex to keep both rigid leg links legal.
- const sway=.021*Math.sin(cycle-.15)*weight,twist=.087*Math.sin(cycle+.32)*weight;
+ const sway=-.022*support*weight,twist=.096*Math.cos(cycle+.16)*weight;
+ g.twist=twist;
  const reach=r.legs[0].upperLen+r.legs[0].lowerLen;
  const maxZ=Math.max(Math.abs(left.z*weight),Math.abs(right.z*weight));
  const limit=r.legs[0].ankleHeight+.010+Math.sqrt(Math.max(.32,(reach-.022*weight)**2-(maxZ+.05*weight)**2));
- const desired=.924-.059*weight-.036*run+(.013+.012*run)*fall*weight;
+ const desired=.924-.044*weight-.034*run-(.020*weight+.015*run)*load;
  g.hipHeight=mix(g.hipHeight,Math.min(desired,limit),k);
  r.motion.position.set(0,0,0);
- r.pelvis.position.set(sway,g.hipHeight,-.015*run*g.dirZ);
- r.pelvis.rotation.set(0,twist*g.dirZ,.024*Math.sin(cycle)*weight);
+ r.pelvis.position.set(sway+.039*stun.drop+.26*stun.rock,
+   g.hipHeight-.035*stun.kick-.142*stun.drop,
+   -.022*run*g.dirZ-.041*stun.kick-.093*stun.drop);
+ r.pelvis.rotation.set(0,twist*g.dirZ+.122*stun.drop,
+   -.034*support*weight-.065*stun.drop+.32*stun.rock);
  for(let i=0;i<r.legs.length;i++){
    const l=r.legs[i],f=i===0?left:right,z=f.z*weight;
    if(f.contact&&!g.contacts[i]&&weight>.65){
@@ -97,9 +126,10 @@ export function advanceDoll(r,state,dt,t,rootYaw){
    // toward the waist; lateral travel also clears the floor less high.
    const liftFactor=f.contact?Math.max(0,g.dirZ):(.58+.42*Math.max(0,g.dirZ));
    let fx=l.x+lateral+g.dirX*z,fz=g.dirZ*z;
+   if(i===1){fx+=.046*stun.brace;fz-=.145*stun.brace;}
    const lock=g.plants[i],nomX=cYaw*fx+sYaw*fz,nomZ=-sYaw*fx+cYaw*fz;
    const priorX=lock.lastX-worldVx*dt,priorZ=lock.lastZ-worldVz*dt;
-   let landed=false,replantLift=0;
+   let landed=false,replantLift=i===1?stun.lift:0;
    lock.replant=Math.max(0,lock.replant-dt);
    if(weight>.90&&speed>.15&&dt>0){
      if(f.contact){
@@ -155,8 +185,7 @@ export function advanceDoll(r,state,dt,t,rootYaw){
    g.foot.set(fx,.010+f.raise*weight*liftFactor+replantLift+l.ankleHeight*Math.cos(roll),fz+l.ankleHeight*Math.sin(roll));
    g.footQ.setFromAxisAngle(g.x.set(1,0,0),roll);
    solveGroundLeg(r,l,g.foot,g);
-   const p=g.legs[i];p.hip.copy(l.hip.position);
-   p.knee.set(0,-l.upperLen,0).applyQuaternion(l.hip.quaternion).add(p.hip);
+   g.legs[i].knee.set(0,-l.upperLen,0).applyQuaternion(l.hip.quaternion).add(l.hip.position);
  }
  // On a long stop the doll can remain eerily still, then its neck
  // briefly catches at a worn joint. Never jitter during stun or freeze.
@@ -168,35 +197,47 @@ export function advanceDoll(r,state,dt,t,rootYaw){
  for(let remaining=dt;remaining>1e-8;){const d=Math.min(remaining,1/60);remaining-=d;
    g.joltVelocity+=(-g.jolt*96-g.joltVelocity*13)*d;g.jolt=clamp(g.jolt+g.joltVelocity*d,-.15,.15);
  }
- // The tailored nurse skirt is short: only the portion above the garment
- // hem encloses the hip/thigh. Lightly ease the corresponding cloth folds
- // so porcelain cannot pass through the pockets; preserve a continuous skirt.
- g.clothX=mix(g.clothX,-g.dirX*.022*weight,dt?1-Math.exp(-dt*9):1);
- g.clothZ=mix(g.clothZ,-g.dirZ*.030*weight,dt?1-Math.exp(-dt*8):1);
- if(weight>.002||g.clothDirty)for(const {geometry,attr,base,radii} of g.cloth){
-   if(weight<=.002){attr.array.set(base);attr.needsUpdate=true;geometry.computeVertexNormals();continue;}
-   for(let i=0;i<attr.count;i++){
-     const j=i*3,x=base[j],y=base[j+1],z=base[j+2],rad=Math.hypot(x,z);
-     const lower=ease(unit((-y-.02)/.27));let cx=x+g.clothX*lower,cz=z+g.clothZ*lower;
-     if(rad>.001&&lower>0){
-       const nx=x/rad,nz=z/rad;
-       // Match the tailored ring profile, including the inward creases.
-       // Use the same offset for the outer dress, lining and sewn pockets.
-       const ref=radii[i]+nx*g.clothX*lower+nz*g.clothZ*lower;
-       const release=ease(unit((-y+.031)/.12));
-       let needed=0;
-       for(const p of g.legs){
-         const f=unit((y+r.skirt.position.y-p.hip.y)/(p.knee.y-p.hip.y||-.001));
-         needed=Math.max(needed,nx*mix(p.hip.x,p.knee.x,f)+nz*mix(p.hip.z,p.knee.z,f)+.075-ref);
-       }
-       const push=clamp(needed,0,.234)*release*weight;
-       cx+=nx*push;cz+=nz*push;
-     }
-     attr.setXYZ(i,cx,y+Math.sin(cycle+.6)*.012*lower*weight,cz);
-   }
-   attr.needsUpdate=true;geometry.computeVertexNormals();
- }
- g.clothDirty=weight>.002;
- r.skirt.rotation.set(0,.018*Math.sin(cycle-.4)*weight,.012*Math.sin(cycle)*weight);
- return {cycle,weight,run,sway,twist,footfall:fall,jolt:g.jolt,armWave:Math.sin(cycle-.35),tilt:Math.sin(cycle-.8)*.020*weight};
+ poseHinges(r,g,state);
+ return g;
+}
+
+// Round the ends of the swing into short holds, without discontinuous
+// pose changes. Shoulder, elbow, loose wrist and head catch in sequence.
+const swing=angle=>T.MathUtils.smoothstep(Math.cos(angle),-.86,.86)*2-1;
+function poseHinges(r,g,state){
+ const {cycle,weight,run,load,stun,dirZ,dirX}=g;
+ const {kick,drop,hang,rock}=stun;
+ const drive=weight*swing(cycle+.19),elbow=weight*swing(cycle-.39);
+ const wrist=weight*swing(cycle-.98),jolt=g.jolt;
+ const lean=.043*weight+.237*run;
+ const track=1-Math.max(kick,hang);
+ const yaw=clamp(state.lookYaw||0,-.78,.78)*track;
+ const pitch=clamp(state.lookPitch??-(state.pitch||0),-.35,.32)*track;
+ const snap=.047*load*weight;
+ r.spine.rotation.set(.045+lean*dirZ+snap-.12*r.attack-.37*kick+.49*drop,
+   -g.twist*.84+drive*(.072+.094*run)*dirZ-.20*kick-.26*drop,
+   -.035-.49*lean*dirX+.048*elbow+.19*jolt+.13*kick+.171*drop+rock);
+ r.neck.rotation.set(.015+pitch*.33-.26*lean*dirZ-.16*kick+.13*hang,
+   yaw*.33-.058*drive+.19*kick,-.051-.042*elbow-.19*kick-.19*hang);
+ r.head.rotation.set(.021+pitch*.67+.08*r.attack+.26*jolt-.43*lean*dirZ-.52*snap
+   -.23*kick+.255*hang-.14*stun.catch,
+   yaw*.67+jolt*(state.active===false?.35:1)-.095*wrist+.24*hang,
+   -.13+.775*jolt+.081*wrist+.42*kick-.32*hang+1.6*rock+.19*stun.catch);
+
+ // The carrying wrist and four fingers keep the same diagonal grip.
+ const held=r.arms[0],free=r.arms[1],brace=weight-run;
+ held.shoulder.rotation.set(-.13+.068*drive*dirZ-.143*brace-.31*run+.20*kick-.36*drop,
+   -.05-.12*run,-.261-.10*run-.38*kick-.11*hang-.08*rock);
+ held.elbow.rotation.set(-.32-.097*elbow-.122*brace-.34*run-.55*kick+.19*hang,0,0);
+ held.wrist.rotation.set(.385+.069*wrist+.13*hang,-.25,.61+.062*elbow+.21*hang);
+ held.fingers.rotation.x=-.03;
+ // The unloaded arm winds up higher at speed. At impact its shoulder
+ // flies open, then the forearm drops and the fingers curl last.
+ free.shoulder.rotation.set(.085+.24*run-(.41+.32*run)*drive*dirZ
+   -.97*kick-.48*drop+.12*rock,.05+.18*drive+.31*kick,
+   .261+.082*drive+.14*run+.73*kick+.10*hang);
+ free.elbow.rotation.set(-.18-.18*weight-.52*run-.275*elbow-.61*kick+.11*hang,0,0);
+ free.wrist.rotation.set(.8*jolt+.31*wrist+.22*run-.45*kick+.54*hang,
+   -1.06+.23*elbow+.28*hang,.06-.21*wrist+.15*kick-.24*hang);
+ free.fingers.rotation.x=clamp(.10+.5*jolt+.085*(weight-wrist)+.16*run+.36*hang,0,.68);
 }

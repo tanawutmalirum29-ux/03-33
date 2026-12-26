@@ -3,6 +3,7 @@ import { wardenCombatPose, wardenKeySwing, wardenWipeContact, wardenKeyStain } f
 import { recoveryPose, wipeContact } from "./ghost-recovery-pose.js";
 import { advanceBlackout } from "./blackout-gait.js";
 import { advanceDoll } from "./doll-gait.js";
+import { drapeDoll } from "./doll-drape.js";
 import { drapeWarden } from "./warden-cloth.js";
 import { advanceWarden } from "./warden-gait.js";
 import { attackRules } from "./ghost-combat.js";
@@ -95,7 +96,12 @@ function painter(group, mats, prepare) {
     }
     batches.clear();
   }
-  return {part,ball,box,cone,ring,tube,loft,finish};
+  function vertexCount(mat="plain"){
+    let count=0;
+    for(const g of batches.get(mat)||[])count+=g.attributes.position.count;
+    return count;
+  }
+  return {part,ball,box,cone,ring,tube,loft,vertexCount,finish};
 }
 
 function warden(root,mats) {
@@ -157,7 +163,13 @@ export function poseGhost(group,state={},dt=0,t=0){
   const isDoll=r.type==="doll", isSmoke=r.type==="blackout";
   r.phase+=dt*(isDoll?2.8:isSmoke?1.3:1.0)*(0.35+2.1*r.speed);
   const yaw=state.modelYaw??((group.parent?.rotation.y||0)+group.rotation.y);
-  const gait=r.type==="warden"?advanceWarden(r,state,dt,t,yaw):isDoll?advanceDoll(r,state,dt,t,yaw):null;
+  if(isDoll){
+    const gait=advanceDoll(r,state,dt,yaw);
+    dollCombatPose(r,state);
+    drapeDoll(r,gait,dt,yaw);
+    return;
+  }
+  const gait=r.type==="warden"?advanceWarden(r,state,dt,t,yaw):null;
   const glide=isSmoke?advanceBlackout(r,state,dt,t,yaw):null;
   const cycle=gait?gait.cycle:glide?glide.clock:r.phase;
   const stride=Math.sin(cycle), pulse=Math.sin(r.phase*.73), active=state.active!==false?1:.35;
@@ -166,20 +178,18 @@ export function poseGhost(group,state={},dt=0,t=0){
   const portrait=state.portrait&&r.type==="warden";
   const targetYaw=clamp(state.lookYaw||0,portrait?-1.37:-.78,portrait?1.37:.78);
   const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,portrait?.48:.32);
-  const jerk=isDoll?(gait?.jolt??0)*5:0;
-  const twitch=isDoll?(gait?.jolt??0)*4:0;
 
   if(!gait&&!glide)r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
-    (isDoll?.006:.012)+Math.abs(stride)*s*.012;
-  if(!gait&&!glide)r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
-  r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.045:portrait?.13:.095)+stun*.27-reach*.12+dashLean,
-    gait?-gait.twist*.82+(portrait?-.23:0):-stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038+(gait?.sway??0)*.4:(portrait?.035:0)+(gait?gait.sway*.7:Math.sin(r.phase*.7)*.017));
-  if(gait)r.spine.rotation.x+=(isDoll?.17:.12)*gait.run+.045*gait.footfall*gait.weight;
+    .012+Math.abs(stride)*s*.012;
+  if(!gait&&!glide)r.pelvis.rotation.set(0,stride*s*.08,stride*s*.025);
+  r.spine.rotation.set((isSmoke?.30+.03*pulse:portrait?.13:.095)+stun*.27-reach*.12+dashLean,
+    gait?-gait.twist*.82+(portrait?-.23:0):-stride*s*.10+(portrait?-.23:0),(portrait?.035:0)+(gait?gait.sway*.7:Math.sin(r.phase*.7)*.017));
+  if(gait)r.spine.rotation.x+=.12*gait.run+.045*gait.footfall*gait.weight;
   if(glide){r.spine.rotation.x+=glide.leanX;r.spine.rotation.z+=glide.leanZ;r.spine.rotation.y+=.07*glide.localX;}
-  r.neck.rotation.set(targetPitch*.33+(isDoll?.015:r.type==="warden"?-.064:0), targetYaw*.33, isDoll?-.051:0);
-  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.021+.065*twitch:0)-(glide?.leanX??0)*.42,
-    targetYaw*.67+(isDoll?.20*jerk:isSmoke?.15*Math.sin(r.phase*.41):.075*Math.sin(r.phase*.62))*active,
-    isDoll?-.13+.155*jerk+(gait?.tilt??0):isSmoke?-.11+.075*Math.sin(r.phase*.63)-.10*stun:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
+  r.neck.rotation.set(targetPitch*.33+(r.type==="warden"?-.064:0), targetYaw*.33, 0);
+  r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08-(glide?.leanX??0)*.42,
+    targetYaw*.67+(isSmoke?.15*Math.sin(r.phase*.41):.075*Math.sin(r.phase*.62))*active,
+    isSmoke?-.11+.075*Math.sin(r.phase*.63)-.10*stun:(portrait?-.025:0)+.027*Math.sin(r.phase*.78)-.10*stun);
   if(r.skirt&&!gait)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
   if(r.hair)r.hair.rotation.set(gait?.08*gait.weight*Math.sin(cycle-.5):.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
   if(r.chain&&!r.keyPose)r.chain.rotation.set(.10*stride*s+.08*pulse, .12*stride*s,.065*stride);
@@ -207,17 +217,6 @@ export function poseGhost(group,state={},dt=0,t=0){
       a.elbow.rotation.set(-.11-(i===0?.27:.13)*run-.32*reach-.08*drift,side*.04,0);
       a.wrist.rotation.set(.06+.12*drift+.14*run+.29*reach,-side*.74+.085*lateral,side*.065);
       a.fingers.rotation.x=clamp(.06+.12*Math.sin(phase*.75)+.22*run+.44*reach,-.08,.72);
-    }else if(isDoll){
-      // Horribly abrupt, segmented puppet gait; the nurse raises its syringe.
-      const needle=i===0;
-      const walk=gait?.weight??s,run=gait?.run??0;
-      // Needle arm stays braced; the empty arm counter-swings from its shoulder,
-      // with a slight hinge rebound on footfall. Keep attack offsets unchanged.
-      const swing=Math.sin(phase-.35);
-      a.shoulder.rotation.set((needle?-.13:.085)+(needle?.075:.33)*swing*walk-(needle?.09:.14)*run,.05*side,side*(.261+.044*jerk));
-      a.elbow.rotation.set(needle?-.32-.06*swing*walk:-.18-.20*swing*walk-.18*run,0,0);
-      a.wrist.rotation.set(needle?.385-.035*swing*walk:jerk*.16,needle?-.25:-1.06,needle?.61:side*.06);
-      a.fingers.rotation.x=needle?-.03:clamp(.10+.10*jerk,0,.68);
     }else{
       const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;
       // Asymmetrical weight and slightly stooped shoulders: the key arm
@@ -235,7 +234,6 @@ export function poseGhost(group,state={},dt=0,t=0){
     wardenAction=wardenCombatPose(r,state,dt);
     drapeWarden(r,gait);
   }
-  if(isDoll)dollCombatPose(r,state);
   const followThrough=r.type==="blackout"?recoveryPose(r,state):null;
   if(r.keyPose){
     const k=r.keyPose;
@@ -244,10 +242,10 @@ export function poseGhost(group,state={},dt=0,t=0){
   }
   if(r.type==="warden"){wardenWipeContact(r,wardenAction);wardenKeyStain(r,wardenAction);}else wipeContact(r,followThrough);
   if(!gait)for(let i=0;i<r.legs.length;i++){
-    const l=r.legs[i], wave=Math.sin(cycle+i*PI), strideAmp=isDoll?.33:.10;
+    const l=r.legs[i], wave=Math.sin(cycle+i*PI), strideAmp=.10;
     // Knees flex only in the backward direction and hands preserve rigid lengths.
     const hipX=wave*s*strideAmp;
-    const kneeX=Math.max(0,-wave*s*(isDoll?.48:.16));
+    const kneeX=Math.max(0,-wave*s*.16);
     l.hip.rotation.set(hipX,0,0);
     l.knee.rotation.x=kneeX;
     l.foot.rotation.x=clamp(-hipX-kneeX,-.35,.25);
