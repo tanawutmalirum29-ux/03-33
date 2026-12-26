@@ -320,6 +320,7 @@ export function createScene(canvas) {
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     nameTags.hide();attackGuideVisual.hide();veilFX?.hide();
+    if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
@@ -468,6 +469,9 @@ export function createScene(canvas) {
       spirit.rotation.set(-0.14, -0.33 * (1 - approach), 0.26 * Math.sin(t * 1.5));
     }
     const model = selectGhost(g?.type || titleGhost);
+    // This is purely a local render setting. Never reduce smoke for another
+    // observer, nor carry the owner opacity into a menu or lobby portrait.
+    if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=Number(!!(g?.type==="blackout"&&hunting&&self&&!spectating&&!feed));
     let masked=false;
     if(spectating){
       ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&together(self,g);
@@ -603,6 +607,7 @@ export function createScene(canvas) {
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
     ghost.visible=false;veilFX?.hide();
+    if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
