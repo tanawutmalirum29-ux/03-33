@@ -20,7 +20,7 @@ export function resolvePerk(id,type,rescue,random=Math.random){
  return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";
 }
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
-export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
+export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
  (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash);
 export const machineMultiplier=g=>g?.perk==="machine"?1.25:1;
 export function activatePerk(g,game){

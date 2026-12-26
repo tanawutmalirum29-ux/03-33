@@ -5,7 +5,7 @@ import { cancelListen, listening } from "./listen-perk.js";
 import { humanSpeedMultiplier, humanCooldownMultiplier, HIT_ESCAPE } from "./survivor-perks.js";
 import { goldProtected, skillCooldown, stunMultiplier } from "./ghost-perks.js";
 import { DASH, isCloaked, dashProtected, dashing, startDash, cancelDash } from "./ghost-powers.js";
-import { cancelAttack, recoveringAttack, swinging } from "./ghost-combat.js";
+import { cancelAttack, recoveringAttack, swinging, hitRecovery, beginDashAttack } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
 import { distance, sight, clear } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
@@ -23,7 +23,7 @@ export const jobs = {
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
-    detail: "เตรียม 0.35 วิ พุ่งล็อกทิศ 7 เมตร ต้านสตั้นระหว่างพุ่ง ชนเสียจังหวะ 0.8 วิ ต้องกดตีแยก" },
+    detail: "เตรียม 0.35 วิ พุ่งล็อกทิศ 7 เมตร ต้านสตั้นระหว่างพุ่ง ชนเสียจังหวะ 0.8 วิ ง้างพร้อมพุ่ง ฟาดอัตโนมัติเมื่อเข้าเขตโจมตีหรือสุดระยะ" },
   doll: { name: "หุ่นพยาบาล", skill: "ฟื้นคืนสภาพ", cooldown: 0, duration: 0, passive:true,
     detail: "ติดตัว ระยะสตั้นลดลง 60% เช่น ยันต์ 3.5 วิ เหลือ 1.4 วิ" },
   blackout: { name: "เงาไฟดับ", skill: "หายในความมืด", cooldown: 25, duration: 6,
@@ -94,7 +94,7 @@ export function stunGhost(game, seconds) {
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest, beamResisting:false});
   return true;
 }
-export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay && !g.stun && !g.recharge && g.frozen;
+export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay && !g.stun && !g.recharge && g.frozen&&!hitRecovery(g);
 export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
@@ -102,7 +102,7 @@ export function activate(game, actor) {
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   const skill = skillOf(actor);
   if(skill.passive)return;
-  if(actor===g&&g.type==="warden"&&!startDash(g))return;
+  if(actor===g&&g.type==="warden"){if(!startDash(g))return;beginDashAttack(g);}
   if(actor!==g)cancelRescueShield(actor);
   actor.recharge = skillCooldown(actor,skill.cooldown)*humanCooldownMultiplier(actor);
   actor.power = skill.duration;

@@ -30,8 +30,8 @@ import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tic
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
-import { isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
-import { ATTACK_WALK_FACTOR, attackReady, attackRules, attackYaw, beginAttack, cancelAttack, extendHitRecovery, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
+import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
+import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
@@ -296,7 +296,9 @@ function haunt(game, inputs, dt) {
   // Consume taps even while immobilised. A queued skill or interaction
   // must not trigger a frame later when a survivor looks away.
   if (input) input.use = input.ward = input.skill = input.drop = input.attack = input.perk = input.decoy = false;
-  g.delay = Math.max(0, g.delay - dt);
+  g.delay = Math.max(0, g.delay - dt);if(g.delay<=1e-9)g.delay=0;
+  // Existing AI decision pacing starts at impact and ages alongside the wipe.
+  if(!controlled&&g.huntRest>0)g.huntRest=Math.max(0,g.huntRest-dt);
   if(!g.delay&&g.rescueRecovery)delete g.rescueRecovery;
   const previousStun=g.stun;
   g.stun = Math.max(0,g.stun-dt);
@@ -322,22 +324,23 @@ function haunt(game, inputs, dt) {
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);finishHunterWipe(game,g);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
   // player's input intact so they can walk again without releasing it.
   if(recoveringAttack(g)){
+    if(g.dash?.phase==="impact")tickDash(game,dt);
     if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickAttack(game,dt);
-    if(!g.attack&&g.soloReturn){delete g.soloReturn;Object.assign(g,{...(game.dorm?dormHunterHome(g):{x:0,z:-18.5}),routeTo:null,trail:null,search:null,roam:null});}
+    finishHunterWipe(game,g);
     return;
   }
   // Listen starts only when free of beam/stun/attack and locks locomotion
   // and actions. The player may still turn to interpret private echoes.
   // A bot that just landed a hit pauses to listen before choosing its next target.
   // This is AI decision pacing, not a hidden speed reduction or player cooldown.
-  if(!controlled&&g.huntRest>0){g.huntRest=Math.max(0,g.huntRest-dt);g.yaw+=dt*.32;tickAttack(game,dt);return;}
+  if(!controlled&&g.huntRest>0){g.yaw+=dt*.32;tickAttack(game,dt);return;}
   if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)))))activatePerk(g,game);
   if(listening(g)){
     cancelGhostInteraction(g);
@@ -352,7 +355,20 @@ function haunt(game, inputs, dt) {
     if (skill&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
   }
   if (!g.active) return;
-  if(dashing(g)){cancelGhostInteraction(g);tickDash(game,dt);tickAttack(game,dt);return;}
+  if(dashing(g)){
+    cancelGhostInteraction(g);
+    tickDash(game,dt,()=>!!g.attack?.fromDash&&!!attackTarget(game,g.dash.yaw));
+    if(g.dash?.phase==="impact"){dashAttackMiss(g);return;}
+    if(g.dash){
+      if(g.attack?.fromDash)g.attack.remaining=g.dash.phase==="windup"?attackRules(g).windup*g.dash.remaining/DASH.windup:0;
+      return;
+    }
+    if(dashAttackStrike(g)){
+      const victim=tickAttack(game,0);
+      if(victim)applyHunterImpact(game,g,victim,dt,controlled);
+    }
+    return;
+  }
   if(use&&!attack)beginGhostInteraction(game,g);
   // A bot may inspect a wardrobe only at its actual remembered clue,
   // never by scanning players' hidden IDs. Existing legacy rounds retain
@@ -410,45 +426,7 @@ function haunt(game, inputs, dt) {
     if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),controlled?RULES.ghostSprint:ghostProfile(g).chase,false,ATTACK_WALK_FACTOR);
   }
   const victim=tickAttack(game,dt);
-  if(victim){
-    const [slot, target] = victim;
-    // An actual shielded impact can trigger Adrenaline; Last Chance
-    // consumes its one protection only at valid contact. Neither adds a
-    // catch, removes a heart, or applies the time penalty.
-    if(target.shield>0){adrenalineImpact(target);g.attack.outcome="blocked";return;}
-    const finalHeart=(target.lives??RULES.lives)<=1;
-    if(finalHeart&&surviveImpact(target)){g.attack.outcome="blocked";return;}
-    const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
-    if(finalHeart)target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
-    g.catches++;
-    recordFearWitness(game,target);
-    if(!finalHeart)injure(game,target);
-    else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt&&beginDown(game,target,at)){
-      delete target.work;animate(target,"caught");
-    }else{
-      // If the last standing person is caught, all already downed people
-      // lose one life together. Their capture penalties were paid earlier.
-      const others=game.rescuePilot&&!potentialHelper(game,target)?Object.values(game.players).filter(p=>p!==target&&p.downed&&!p.eliminated):[];
-      loseLife(game,target,at);
-      for(const p of others)expireRescue(game,p);
-    }
-    if (game.result === "lost" || game.seconds <= RULES.penalty + dt)game.lastCatch=at;
-    game.seconds -= RULES.penalty;
-    // A wound or down stays at the real impact location. A wound grants
-    // the original five-second recovery window; down uses the existing
-    // shorter rescue window. Final elimination still resets the hunter.
-    const recovering=!finalHeart||!!target.downed;
-    if(recovering)g.rescueRecovery=true;else delete g.rescueRecovery;
-    clearBeamCharge(game);
-    Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: target.downed?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
-    if(game.dorm&&!recovering)Object.assign(g,dormHunterHome(g));
-    extendHitRecovery(g,g.delay);
-    if(!controlled&&(game.investigation||!finalHeart))g.huntRest=ghostProfile(g).recover;
-    // Solo already used a hunter reset after a life was lost. Keep that
-    // escape opportunity for the solo AI, but only after its visible wipe.
-    if(!controlled&&!teamHunt(game)&&!finalHeart)g.soloReturn=true;
-    return;
-  }
+  if(victim){applyHunterImpact(game,g,victim,dt,controlled);return;}
   if(heldSwing)return;
   if (controlled) {
     if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
@@ -472,6 +450,52 @@ function haunt(game, inputs, dt) {
       move(game,g,walk,dt,RULES.ghostSprint,false,speed/RULES.ghostSpeed);
     }else pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
   }
+}
+
+function finishHunterWipe(game,g){
+ if(!g.attack&&!g.delay&&(g.soloReturn||g.wipeReturn)){
+   delete g.soloReturn;delete g.wipeReturn;
+   Object.assign(g,{...(game.dorm?dormHunterHome(g):{x:0,z:-18.5}),routeTo:null,trail:null,search:null,roam:null});
+ }
+}
+function applyHunterImpact(game,g,victim,dt,controlled){
+    const [slot, target] = victim;
+    // An actual shielded impact can trigger Adrenaline; Last Chance
+    // consumes its one protection only at valid contact. Neither adds a
+    // catch, removes a heart, or applies the time penalty.
+    if(target.shield>0){adrenalineImpact(target);blockHitRecovery(g);return;}
+    const finalHeart=(target.lives??RULES.lives)<=1;
+    if(finalHeart&&surviveImpact(target)){blockHitRecovery(g);return;}
+    const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
+    if(finalHeart)target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
+    g.catches++;
+    recordFearWitness(game,target);
+    if(!finalHeart)injure(game,target);
+    else if(game.rescuePilot&&potentialHelper(game,target)&&game.seconds>RULES.penalty+dt&&beginDown(game,target,at)){
+      delete target.work;animate(target,"caught");
+    }else{
+      // If the last standing person is caught, all already downed people
+      // lose one life together. Their capture penalties were paid earlier.
+      const others=game.rescuePilot&&!potentialHelper(game,target)?Object.values(game.players).filter(p=>p!==target&&p.downed&&!p.eliminated):[];
+      loseLife(game,target,at);
+      for(const p of others)expireRescue(game,p);
+    }
+    if (game.result === "lost" || game.seconds <= RULES.penalty + dt)game.lastCatch=at;
+    game.seconds -= RULES.penalty;
+    // Every real hit wipes at the actual contact point and remains visible
+    // to others. Final elimination retains the old reset *destination*,
+    // but only after the same 2.8 seconds, not before the visible wipe.
+    const recovering=!finalHeart||!!target.downed;
+    g.rescueRecovery=true;
+    if(!recovering)g.wipeReturn=true;else delete g.wipeReturn;
+    clearBeamCharge(game);
+    Object.assign(g, { delay: HIT_RECOVERY_SECONDS, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
+    // Preserve the existing AI-only tactical pacing, counted from impact.
+    if(!controlled&&(game.investigation||!finalHeart))g.huntRest=ghostProfile(g).recover;
+    // Solo already used a hunter reset after a life was lost. Keep that
+    // escape opportunity for the solo AI, but only after its visible wipe.
+    if(!controlled&&!teamHunt(game)&&!finalHeart)g.soloReturn=true;
+    return;
 }
 
 // Runs on the solo player or the friend's computer that created the room.

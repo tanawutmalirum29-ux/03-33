@@ -144,26 +144,27 @@ test("autonomous rescuer opens the closed room 303 leaf before helping; progress
  assert(!progressThrough);assert(opened);assert.equal(g.rescueStats.saved,1);assert.equal(p.lives,1);
 });
 
-test("only an optional temporary down leaves the ghost on the spot with a short recovery lock",()=>{
+test("all genuine hits wipe at the contact point, final elimination resets only after recovery",()=>{
  const g=fixture(),p=capture(g),h=g.ghost,at={x:h.x,z:h.z,floor:h.floor};
- assert(p.downed);assert.equal(h.rescueRecovery,true);close(h.delay,RESCUE_RULES.recovery);
+ assert(p.downed);assert.equal(h.rescueRecovery,true);close(h.delay,2.8);
  assert.equal(h.x,0);assert.equal(h.z,-8.5);
  // Stand a second person near the ghost, try move/skill for the entire lock.
  const q=g.players[1];near(q,p);
- ticks(g,Math.round((RESCUE_RULES.recovery-.1)/.025),{2:{...idle,forward:1,run:true,skill:true}});
+ ticks(g,Math.round((2.8-.1)/.025),{2:{...idle,forward:1,run:true,skill:true}});
  assert.deepEqual({x:h.x,z:h.z,floor:h.floor},at);assert.equal(g.ghost.catches,1);
  assert(h.rescueRecovery);assert(!h.power);
  ticks(g,5);assert(!h.rescueRecovery);assert.equal(h.delay,0);
  // Standard capture still resets to the original spawn and delay.
  const old=fixture({rescuePilot:false});capture(old);
- assert.equal(old.ghost.z,-18.5);assert.equal(old.ghost.delay,RULES.respawn);assert(!old.ghost.rescueRecovery);
+ assert.equal(old.ghost.z,-8.5);assert.equal(old.ghost.delay,2.8);assert(old.ghost.rescueRecovery);
+ ticks(old,112);assert.equal(old.ghost.z,-18.5);assert.equal(old.ghost.delay,0);assert(!old.ghost.rescueRecovery);
 });
 test("after recovery, a ghost can pressure the helper instead of capturing the downed person again",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];near(q,p);
  g.ghost.x=q.x;g.ghost.z=q.z-.5;
  ticks(g,Math.ceil(RESCUE_RULES.recovery/.025)+Math.ceil(RULES.windup/.025)+3,{2:{...idle,yaw:Math.PI,attack:true}});
  assert.equal(g.ghost.catches,2);assert.equal(p.lives,0);assert.equal(q.lives,0);
- assert(!p.downed&&!q.downed);assert(!g.ghost.rescueRecovery);assert.equal(g.ghost.z,-18.5);
+ assert(!p.downed&&!q.downed);assert(g.ghost.rescueRecovery);assert.equal(g.ghost.attack.duration,2.8);assert(g.result);
 });
 test("bot helping a downed friend uses its torch or ward when a visible active ghost approaches",()=>{
  const g=fixture({botSlots:[1]}),p=capture(g),q=g.players[1];near(q,p);
@@ -226,9 +227,9 @@ test("near helper beats recovery; late helper is threatened; new two-second flas
   ticks(g,Math.round(delay/.025),{1:lamp});
   ticks(g,1,{1:{...lamp,use:true}});
   if(ward){
-   const item=addItem(g,"ward",q);ticks(g,Math.round(2.0/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
+   const item=addItem(g,"ward",q);ticks(g,Math.round(1.55/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
    ticks(g,1,{1:{...lamp,ward:item.id},2:{...idle,yaw:0,attack:true}});
-   ticks(g,Math.round(1.275/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});assert(q.wardHit);
+   ticks(g,Math.round(1.725/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});assert(q.wardHit);
   }else ticks(g,Math.round(3.3/.025),{1:lamp,2:{...idle,yaw:0,attack:true}});
   return {g,p,q};
  };
