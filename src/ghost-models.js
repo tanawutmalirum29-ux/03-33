@@ -1,3 +1,4 @@
+import { dollCombatPose } from "./doll-combat-pose.js";
 import { wardenCombatPose, wardenKeySwing, wardenWipeContact, wardenKeyStain } from "./warden-combat-pose.js";
 import { recoveryPose, wipeContact } from "./ghost-recovery-pose.js";
 import { advanceBlackout } from "./blackout-gait.js";
@@ -259,10 +260,10 @@ export function poseGhost(group,state={},dt=0,t=0){
       // Needle arm stays braced; the empty arm counter-swings from its shoulder,
       // with a slight hinge rebound on footfall. Keep attack offsets unchanged.
       const swing=Math.sin(phase-.35);
-      a.shoulder.rotation.set((needle?-.48:.14)+(needle?.075:.33)*swing*walk-(needle?.09:.14)*run-.66*reach,.05*side,side*(.21+.055*jerk));
-      a.elbow.rotation.set(needle?-.85-.06*swing*walk-.37*reach:-.27-.20*swing*walk-.18*run-.4*reach,0,0);
+      a.shoulder.rotation.set((needle?-.48:.14)+(needle?.075:.33)*swing*walk-(needle?.09:.14)*run,.05*side,side*(.21+.055*jerk));
+      a.elbow.rotation.set(needle?-.85-.06*swing*walk:-.27-.20*swing*walk-.18*run,0,0);
       a.wrist.rotation.set(needle?.15-.035*swing*walk:jerk*.16,side*.06,side*.09);
-      a.fingers.rotation.x=needle?-.03:clamp(.10+.34*reach+.10*jerk,0,.68);
+      a.fingers.rotation.x=needle?-.03:clamp(.10+.10*jerk,0,.68);
     }else{
       const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;
       // Asymmetrical weight and slightly stooped shoulders: the key arm
@@ -276,7 +277,8 @@ export function poseGhost(group,state={},dt=0,t=0){
     }
   }
   const wardenAction=r.type==="warden"?wardenCombatPose(r,state,dt):null;
-  const followThrough=r.type==="warden"?null:recoveryPose(r,state);
+  if(isDoll)dollCombatPose(r,state);
+  const followThrough=r.type==="blackout"?recoveryPose(r,state):null;
   if(r.keyPose){
     const k=r.keyPose;
     wardenKeySwing(group,r,wardenAction,dt,gait?gait.pendulumX+.012*pulse:.07*stride*s+.015*pulse,
