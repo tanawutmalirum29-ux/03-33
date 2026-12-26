@@ -1,3 +1,4 @@
+import { postscriptAvailable } from "./archive.js";
 import { beats, notes, readingTime, say, tell } from "./narration.js";
 import { sight } from "./floor.js";
 import { height, RISE } from "./stairs.js";
@@ -110,6 +111,19 @@ function loss(game) {
     say("เมย์ · ห้อง 312", "พรุ่งนี้… ตีสามสามสิบสาม ลองใหม่นะ"),
   ], { floor: 2, action: "locked", danger: 0.76, cues: [[0,"drawer"],[0.34,"wrong"],[3.1,"phone"]], fadeOut: 1.4 })];
 }
+
+// An optional bonus film AFTER the ordinary result, never an altered ending.
+const postscript = [
+  shot([15.37,1.70,2.84,14.13,1.17,4.75,50],[15.38,1.46,3.25,14.20,1.08,4.84,47],[
+    tell("ภาพสุดท้ายที่กู้คืนมา · ชั้น 2 · ก่อนเกิดเหตุ"),
+    say("เจ้าของหอ","คืนนี้ห้ามใครออกไป ไม่ต้องลงชื่อฉันในสมุดเวร"),
+  ],{floor:2,action:"chainOwner",lead:.85,fadeIn:.75,cues:[[.6,"drawer"],[3.2,"switch"]],lamp:.42}),
+  shot([13.48,1.21,4.06,14.2,1.01,4.97,40],[13.68,1.24,4.18,14.2,1.04,4.97,35],[
+    tell("โซ่ถูกคล้องกับประตูดาวจากด้านใน ก่อนแม่กับเมย์จะมาถึง"),
+    tell("ภาพนี้กับเทปยืนยันว่าใครเป็นผู้ปิดทางหนีไฟ"),
+  ],{floor:2,action:"chainProof",lamp:.45,cues:[[.25,"drawer"]],fadeOut:1.0})
+];
+export const postscriptSequence=game=>postscriptAvailable(game)?postscript:[];
 
 export function sequence(game) {
   if (!game.result) return intro;

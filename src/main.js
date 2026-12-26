@@ -1,4 +1,4 @@
-import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching } from "./archive.js";
+import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
 import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES } from "./rescue.js";
@@ -71,6 +71,7 @@ let voiceReceivedAt=-Infinity,lastVoiceSend=-Infinity;
 // guest has applied the matching result snapshot.
 let roundSerial = 0, filmRound = null, activeFilm = null, filmVotes = null;
 let sentFilmVote = false, filmTotal = 1, filmCount = 0;
+let postscriptViewed=false,pendingPostscript=false;
 const pendingVotes = new Map(), releasedFilms = new Set();
 let noticeUntil = 0,
   events = {}, lastAudioState = null;
@@ -153,6 +154,7 @@ function dialog(section, canBack = true) {
   box.classList.toggle("guide", section === "paused");
   box.classList.toggle("prepare", section === "prepare");
   box.classList.toggle("instructions",section==="instructions");
+  box.classList.toggle("result",section==="finish");
   $("back").hidden = !canBack;
   showPanel(section);
   if (section === "paused") $("resume").focus({ preventScroll: true });
@@ -288,6 +290,7 @@ function resetRound() {
   sentFilmVote = false;
   pendingVotes.clear();
   releasedFilms.clear();
+  postscriptViewed=pendingPostscript=false;
   game = latest = lastAudioState = null;
   resetFear();
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
@@ -510,6 +513,10 @@ function openLobby(host, code) {
         lobby.start();
         begin(msg.game, msg.slot, msg.round);
       }
+      if (msg.type === "cinema-postscript" && game && msg.id===filmId(filmRound,"postscript") && !postscriptViewed) {
+        pendingPostscript=true;
+        if(finished&&!playing())beginPostscript();
+      }
       if (msg.type === "cinema-votes" && matchingFilm(msg.id) && !releasedFilms.has(msg.id)) {
         pendingVotes.set(msg.id, msg);
         if (activeFilm === msg.id) applyFilmVotes(msg);
@@ -553,6 +560,7 @@ function begin(world, slot, round = ++roundSerial) {
   activeFilm = filmVotes = null;
   pendingVotes.clear();
   releasedFilms.clear();
+  postscriptViewed=pendingPostscript=false;
   lastHeardSeq=0;
   lastHauntCue="";hauntCaptionUntil=0;hauntCaptionText="";$("hauntCaption").hidden=true;resetFear();
   me = slot;
@@ -580,7 +588,7 @@ function begin(world, slot, round = ++roundSerial) {
   enterFilm();
 }
 const filmMembers = () => [0, ...lobby.connected().map(p => p.slot)];
-const matchingFilm = id => game && (id === filmId(filmRound, "") || id === filmId(filmRound, "ending"));
+const matchingFilm = id => game && (id === filmId(filmRound, "") || id === filmId(filmRound, "ending") || id === filmId(filmRound,"postscript"));
 
 function applyFilmVotes(info) {
   filmTotal = info.total;
@@ -615,20 +623,20 @@ function requestFilmSkip() {
     lobby.send({ type: "cinema-vote", id: activeFilm });
   }
 }
-function enterFilm() {
+function enterFilm(phase="") {
   paused = false;
   clearControls();
   inputs = {};
   closePanel();
   lastFrame = performance.now();
   canvas.classList.remove("waking");
-  activeFilm = filmId(filmRound, game.result);
+  activeFilm = filmId(filmRound, phase||game.result);
   sentFilmVote = false;
   filmCount = 0;
   filmTotal = Object.entries(game.players).filter(([slot,p])=>
     !p.bot && !isBotSeat(room ?? { slots: [] },Number(slot))
   ).length + Number(game.ghost.slot !== null);
-  startFilm(game, !!lobby);
+  startFilm(game, !!lobby, phase);
   document.exitPointerLock?.();
   if (lobby?.host) {
     filmVotes = createFilmVotes(activeFilm, filmMembers());
@@ -657,6 +665,14 @@ function finishFilm(gesture = false) {
 }
 $("skip").onclick = requestFilmSkip;
 
+function beginPostscript(){
+  if(!finished||playing()||postscriptViewed||!postscriptAvailable(game))return false;
+  postscriptViewed=true;pendingPostscript=false;
+  if(lobby?.host)lobby.send({type:"cinema-postscript",id:filmId(filmRound,"postscript")});
+  enterFilm("postscript");
+  return true;
+}
+$("postscript").onclick=()=>{if(hosting())beginPostscript();};
 function end() {
   teamUI.close();
   if (game.result === "abandoned") stopFilm();
@@ -686,7 +702,11 @@ function end() {
   $("detail").textContent = detail + (hosting() ? "" : " · รอโฮสต์กลับล็อบบี้");
   $("retry").hidden = !hosting() || game.result === "abandoned";
   $("retry").textContent = lobby ? "กลับล็อบบี้" : "เล่นอีกครั้ง";
+  const bonus=postscriptAvailable(game)&&!postscriptViewed;
+  $("postscript").hidden=!bonus||!hosting();
+  $("postscriptHint").hidden=!bonus||hosting();
   dialog("finish", false);
+  if(pendingPostscript&&!hosting())beginPostscript();
 }
 function switchSpectator(delta=0) {
   if(!spectating())return;
@@ -989,6 +1009,9 @@ function checkEvents() {
       captions.clear();
       captions.add(say("เสียงในตู้", "ตรงนี้มีเจ้าของแล้ว"));
     }
+    if(archiveEvidenceComplete(game)&&!events.archiveComplete){
+      lines.push({text:"พบภาพเพิ่มเติม · ดูได้หลังหนีสำเร็จในหน้าสรุปผล"});
+    }
     if (lines.length) {
       noticeUntil = 0;
       captions.add(...lines);
@@ -1055,7 +1078,7 @@ function checkEvents() {
   }
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
-    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0 };
+    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game) };
 }
 
 const soundCards=[...$("soundDirections").children];
