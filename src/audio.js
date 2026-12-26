@@ -7,7 +7,8 @@ import { SCORE_SECONDS, composeScore } from "./music-box.js";
 export { composeScore } from "./music-box.js";
 // Procedural audio and the original music-box score; no downloads.
 const scoreCache = new Map();
-const FOOTSTEP_PLAYBACK_GAIN=.5; // Audio only; not world noise or detection.
+const FOOTSTEP_PLAYBACK_GAIN=.5; // Other audible footsteps only; not world noise or detection.
+const SELF_FOOTSTEP_PLAYBACK_GAIN=FOOTSTEP_PLAYBACK_GAIN*.2; // Own walk/run another 80% quieter.
 
 // Capture only fields needed for local presentation. Never persist audio
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
@@ -698,8 +699,8 @@ export function createAudioEngine({
       case "cameraChannel": grit(2100,.19,.20); tone(810,510,.12,.07);break;
       // Different step rhythm is controlled by ambience(). Different
       // footfalls use distinct impact and shoe scuff profiles too.
-      case "walkStep": near(270,.21,.54*FOOTSTEP_PLAYBACK_GAIN); grit(1260,.13,.18*FOOTSTEP_PLAYBACK_GAIN);break;
-      case "runStep": near(185,.23,.75*FOOTSTEP_PLAYBACK_GAIN); grit(1520,.17,.27*FOOTSTEP_PLAYBACK_GAIN); near(320,.075,.22*FOOTSTEP_PLAYBACK_GAIN,.055);break;
+      case "walkStep": near(270,.21,.54*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1260,.13,.18*SELF_FOOTSTEP_PLAYBACK_GAIN);break;
+      case "runStep": near(185,.23,.75*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1520,.17,.27*SELF_FOOTSTEP_PLAYBACK_GAIN); near(320,.075,.22*SELF_FOOTSTEP_PLAYBACK_GAIN,.055);break;
       case "wake": near(370,1.38,.76); tone(82,54,1.1,.15,{type:"triangle"});break;
       case "ward": near(1500,1.2,.53); tone(440,660,.7,.10); tone(560,770,.55,.07);break;
       case "skillRunner": near(190,.61,.47); tone(220,310,.31,.09,{type:"triangle"});break;

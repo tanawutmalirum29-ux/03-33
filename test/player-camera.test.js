@@ -41,3 +41,36 @@ test("third-person swept boom never leaves usable map, closed CCTV, stairs, ceil
  assert(cam.third&&cam.position.x>actor.x&&cam.position.z>actor.z&&sight(actor,cam.position));
  for(const override of [{hidden:301},{camera:0},{eliminated:true}])assert(!thirdPersonCamera(game,{...actor,...override},0,0).third);
 });
+
+test("free camera cycles separately, preserves native survivor and hunter aim when standing",async()=>{
+ const {FREE_ORBIT,nextCameraMode,controlAim,actorAimAngles}=await import("../src/player-camera.js");
+ assert.equal(nextCameraMode(3),1);assert.equal(nextCameraMode(1),FREE_ORBIT);assert.equal(nextCameraMode(FREE_ORBIT),3);
+ for(const actor of [{job:"runner",yaw:.2,pitch:.3},{type:"warden",yaw:.2+Math.PI,pitch:.3}]){
+  const view={perspective:FREE_ORBIT,yaw:4.3,pitch:-.9};
+  assert(Math.abs(actorAimAngles(actor).yaw-.2)<1e-8);
+  assert(Math.abs(controlAim(view,actor).yaw-.2)<1e-8);assert.equal(controlAim(view,actor).pitch,.3);
+  assert.equal(controlAim(view,actor,true).yaw,4.3);assert.equal(controlAim(view,actor,true).pitch,.3);
+  assert.deepEqual(controlAim({...view,perspective:3},actor),{yaw:4.3,pitch:-.9});
+ }
+});
+test("free orbit never exits either map, never changes physical aim, retracts on every wall/stair angle",async()=>{
+ const {freeOrbitCamera,orbitActorOccluded}=await import("../src/player-camera.js");
+ for(const dormV2 of [false,true]){
+  const g=newGame([0,1],{dormV2,ghostSlot:1});
+  const rooms=dormV2?[{x:0,z:0,floor:1,v2:true},{x:1.2,z:13.1,floor:2,v2:true},{x:-11,z:1,floor:4,v2:true}]:[{x:0,z:-9,floor:3},{x:1.45,z:-7,floor:3},{x:-6.65,z:-3.1,floor:3},...([.4,2,3.25].map(d=>({...point(stairs[0],sideOf(2),d),floor:2})))];
+  let full=0,compressed=0;
+  for(const room of rooms)for(let i=0;i<72;i++)for(const pitch of [-1,-.25,0,.55]){
+   const a={...room,job:"runner",yaw:.1,pitch:.22},yaw=i*Math.PI/36,c=freeOrbitCamera(g,a,yaw,pitch);
+   assert.deepEqual(c.direction,playerAim(a,a.yaw,a.pitch).direction);
+   if(!c.third){compressed++;assert.deepEqual(c.position,c.eye);continue;}
+   full++;for(let d=.05;d<=c.distance+1e-8;d+=.05){
+    const t=d/c.distance,at=Object.fromEntries(["x","y","z"].map(k=>[k,c.eye[k]+(c.position[k]-c.eye[k])*t]));
+    assert(spectatorClear(g,at,a.floor));
+   }
+   assert(Math.abs(c.position.x-c.eye.x-Math.sin(yaw)*Math.cos(pitch)*c.distance)<1e-7);
+  }
+  assert(full>0&&compressed>0);
+  for(const restricted of [{hidden:301},{camera:0},{eliminated:true},{downed:{remaining:12}},{type:"warden",hearts:0}])assert(!freeOrbitCamera(g,{...rooms[0],...restricted},1,0).third);
+  const target={...rooms[0],floor:rooms[0].floor+1};assert(orbitActorOccluded(g,rooms[0],target));assert(!orbitActorOccluded(g,rooms[0],target,true));
+ }
+});

@@ -1,7 +1,7 @@
 import { dormTaskClaims } from "./dorm-task-focus.js";
 import { questCompletionNotices } from "./quest-completion.js";
 import { levels, plans, levelName, zoneNames, flights, cameras, sites } from "./dorm-plan.js";
-import { tasks, objectives, target, pages, siteName, introduction, chapter, record, dormMission, available, escapeReady, completedWork, pendingEvidence, plannedWork } from "./dorm-quests.js";
+import { tasks, recommendationObjectives, target, pages, siteName, introduction, chapter, record, dormMission, available, escapeReady, completedWork, pendingEvidence, plannedWork } from "./dorm-quests.js";
 import { isCloaked } from "./ghost-powers.js";
 import { distance, sight } from "./floor.js";
 import { hunters } from "./hunters.js";
@@ -236,7 +236,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const g=game.dorm,ghost=who===game.ghost||who===game.partner;
   const completions=ghost?questCompletionNotices(game):[];
   if(opened||!selected){selected=who.floor;previous=null;}
-  const task=trackedMission(game,who),list=objectives(game);
+  const task=trackedMission(game,who),list=recommendationObjectives(game);
   const claims=dormTaskClaims(game,id=>available(game,id));
   const owners=new Map(claims.map(([slot,id,working])=>[id,{name:game.players[slot]?.name,working}]));
   const labelOwner=id=>{const owner=owners.get(id);return owner?" · "+(owner.name||"เพื่อน")+(owner.working?" กำลังทำ":" กำลังไปทำ"):"";};

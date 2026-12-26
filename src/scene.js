@@ -16,7 +16,7 @@ import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
 import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
-import { thirdPersonCamera } from "./player-camera.js";
+import { thirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, orbitActorOccluded } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
@@ -347,6 +347,7 @@ export function createScene(canvas) {
   }
   function render(time, game, me, view, shot) {
     const bloodGame=game;
+    if(dot)dot.style.visibility="";
     // A host may control either hunter; render that hunter as self without
     // ever changing the authoritative primary/partner ordering.
     if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
@@ -458,11 +459,13 @@ export function createScene(canvas) {
         const lamp=localDim.lamps[i];uniform.value.set(lamp.x,localDim.z,lamp.dim,Number(localDim.floor===2));
       });
     }
-    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
+    const freeOrbit=!spectating&&!feed&&view.perspective===FREE_ORBIT;
+    const aim=freeOrbit?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
+    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,...aim}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
-    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&view.perspective===3?thirdPersonCamera(game,self,view.yaw,view.pitch):null;
+    const lens3=self&&!spectating&&!feed&&!self.hidden&&!self.downed&&(view.perspective===3||freeOrbit)?(freeOrbit?freeOrbitCamera(game,self,view.yaw,view.pitch):thirdPersonCamera(game,self,view.yaw,view.pitch)):null;
     const third=!!lens3?.third;
     if(third){
       u.playerView.value=1;
@@ -497,14 +500,14 @@ export function createScene(canvas) {
       camera.lookAt(lens3.framing.x,lens3.framing.y,lens3.framing.z);
       camera.updateMatrixWorld();
       aimScreen.set(lens3.aim.x,lens3.aim.y,lens3.aim.z).project(camera);
-      if(dot){
+      if(dot&&!freeOrbit){
         dot.style.left=(50+50*aimScreen.x).toFixed(2)+"%";
         dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";
         aimWasOffset=true;
       }
     } else if (self) {
       camera.position.set(self.x, height(self) + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
-      camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
+      camera.rotation.set(aim.pitch, aim.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
@@ -517,7 +520,8 @@ export function createScene(canvas) {
         "YXZ",
       );
     }
-    if(!third&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
+    if((!third||freeOrbit)&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
+    if(dot)dot.style.visibility=third&&freeOrbit?"hidden":"";
     const threat = spectating ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
@@ -535,13 +539,13 @@ export function createScene(canvas) {
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
     if(third&&hunting&&!hunterRespawning(g)){ghost.visible=true;vision.appearance(ghost,vision.ghostColor);masked=false;}
-    if(hunterRespawning(g))ghost.visible=false;
+    if(hunterRespawning(g)||third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,g,masked))ghost.visible=false;
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
     }
     ghost.position.set(g?.x ?? titlePortrait.x, g ? height(g) : 0, g?.z ?? titlePortrait.z);
-    ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
+    ghost.rotation.set(0,third&&hunting?aim.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
     veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
     const shadowAt=game&&self&&!hunting&&!spectating&&!feed?[game.ghost,game.partner].filter(Boolean)
       .map(g=>cloakShadowHint({...game,ghost:g},self)).filter(Boolean).sort((a,b)=>distance(self,a)-distance(self,b))[0]:null;
@@ -573,7 +577,10 @@ export function createScene(canvas) {
       const other=partnerGhost(partner.type);
       if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
       else if(spectating){other.visible=!partner.delay||!!partner.rescueRecovery;vision.appearance(other,null);}
-      else vision.actor(other,game,self,partner,true,echoSlots.has(partner.slot));
+      else {
+        const outline=vision.actor(other,game,self,partner,true,echoSlots.has(partner.slot));
+        if(third&&freeOrbit&&orbitActorOccluded(game,self,partner,outline))other.visible=false;
+      }
       if(other.visible){
         other.position.set(partner.x,height(partner),partner.z);other.rotation.y=partner.yaw;
         detailLevel(other,distance(self,partner));
@@ -584,8 +591,8 @@ export function createScene(canvas) {
       }
     }
     if(game&&self&&!feed&&!spectating){
-      attackGuideVisual.update(game,self,hunting,view.yaw+PI);
-      if(partner&&!hunting)partnerGuide.update({...game,ghost:partner},self,false,view.yaw+PI);
+      attackGuideVisual.update(game,self,hunting,aim.yaw+PI);
+      if(partner&&!hunting)partnerGuide.update({...game,ghost:partner},self,false,aim.yaw+PI);
     }
     if(hunting&&g?.perk==="listen"&&g.listenTime>0&&!spectating&&!feed){
       for(const [index,mark] of (g.listenMarks||[]).entries())if(mark.floor===self.floor)nameTags.showListenMark(index,mark);
@@ -604,15 +611,16 @@ export function createScene(canvas) {
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
       const ownThird=third&&!hunting&&i===me;
       if(ownThird){obj.visible=true;vision.appearance(obj,null);shadow=false;}
+      else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       updateHeartGlow(obj,p,dt,obj.visible&&(!shadow||hunting)&&!blind&&!feed&&!p.hidden&&(ownThird||sight(self,p,game)),ownThird?view.heartbeatPresentation:null);
       if(!hunting&&!spectating&&!feed&&!self.hidden&&i!==me)nameTags.showBond(self,i,p);
       if (obj.visible) {
         obj.position.set(p.x, height(p), p.z);
-        obj.rotation.y = (ownThird?view.yaw:p.yaw) + PI;
+        obj.rotation.y = (ownThird?aim.yaw:p.yaw) + PI;
         const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
-        poseHuman(obj,visualHuman(ownThird?{...p,yaw:view.yaw,pitch:view.pitch}:p,fear),dt,t);
+        poseHuman(obj,visualHuman(ownThird?{...p,...aim}:p,fear),dt,t);
         if(ownThird&&!spectating&&!feed&&!game.result&&!p.hidden){
           const cameraAt={...p,x:camera.position.x,z:camera.position.z};
           ownHeartAura.update(obj,p,sight(cameraAt,p,game),view.heartbeatPresentation);

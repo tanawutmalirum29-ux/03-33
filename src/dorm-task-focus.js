@@ -2,9 +2,9 @@
 // otherwise change a host quest. Real active boards take priority; bots
 // publish an intention only from the tick that actually follows a job.
 const botIntent=new WeakMap();
-const live=p=>!!p&&!p.eliminated&&!p.escaped&&!p.downed&&!p.hidden&&p.camera==null;
+const live=p=>!!p&&!p.eliminated&&!p.escaped&&!p.downed&&!p.hidden&&!p.adrenalinePending&&!p.guardDash&&p.camera==null;
 export function clearDormBotIntent(p){botIntent.delete(p);}
-export function markDormBotIntent(p,id){if(p?.bot&&typeof id==="string")botIntent.set(p,id);}
+export function markDormBotIntent(p,id,time){if(p?.bot&&typeof id==="string"&&Number.isFinite(time))botIntent.set(p,{id,time});}
 
 // Compact, advisory survivor-only state. Never serialize bot brain/path,
 // puzzle answers or other private actor data.
@@ -17,7 +17,8 @@ export function dormTaskClaims(game,isAvailable=()=>true){
      result.push([Number(slot),p.work.id,1]);continue;
    }
    if(!p.bot)continue;
-   const key=botIntent.get(p)??projected.find(row=>Array.isArray(row)&&row[0]===Number(slot)&&row[2]===0)?.[1];
+   const intent=botIntent.get(p);
+   const key=intent&&intent.time===game.team?.time?intent?.id:projected.find(row=>Array.isArray(row)&&row[0]===Number(slot)&&row[2]===0)?.[1];
    if(key&&isAvailable(key))result.push([Number(slot),key,0]);
  }
  // Human may start a board later in the same host frame as an earlier
@@ -30,27 +31,29 @@ export function dormTaskClaims(game,isAvailable=()=>true){
  return [...byTask.values()].sort((a,b)=>a[0]-b[0]);
 }
 
-export function recommendDormTask(game,p,ids,isAvailable,preferred=null){
+export function recommendDormTask(game,p,ids,isAvailable,preferred=null,primary=ids){
  const list=[...new Set(ids)].filter(isAvailable);
- // A viewer actually working keeps that task, even if it is an optional
- // board outside the usual suggested list.
+ // Own real board always wins, but a remote ally's board never wins over
+ // an available unworked job. A bot walking toward a board is advisory.
  if(live(p)&&p.work?.id&&isAvailable(p.work.id))return p.work.id;
  const claims=dormTaskClaims(game,isAvailable);
  const slot=Object.entries(game.players||{}).find(([,a])=>a===p)?.[0];
- const mine=claims.find(([owner])=>String(owner)===slot);
- if(p?.bot&&mine)return mine[1];
- const occupied=new Set(claims.filter(([owner])=>String(owner)!==slot).map(([,id])=>id));
+ const others=claims.filter(([owner])=>String(owner)!==slot);
+ const occupied=new Set(others.map(([,id])=>id));
+ const working=new Set(others.filter(row=>row[2]===1).map(([,id])=>id));
  const free=list.filter(id=>!occupied.has(id));
- // The user's own journal selection is helpful only while it remains a
- // real free task, or no other unclaimed available objective remains.
- if(preferred&&isAvailable(preferred)&&(!occupied.has(preferred)||!free.length))return preferred;
- if(!list.length)return null;
- // Stable distribution among human slots without creating a fake claim.
- // At scarcity, reuse an available recommendation rather than a blank
- // HUD. A single final task is correctly shown to everyone who needs it.
+ const notWorking=list.filter(id=>!working.has(id));
+ const options=free.length?free:notWorking.length?notWorking:list;
+ // Manual focus must obey the same priority, including supplemental
+ // boards not in the narrower story/AI list.
+ if(preferred&&options.includes(preferred))return preferred;
+ if(!options.length)return null;
+ const core=new Set(primary),priority=options.filter(id=>core.has(id)),extra=options.filter(id=>!core.has(id));
+ // Distribute across primary first, then more useful open jobs, rather
+ // than modulo-wrapping onto an already assigned board unnecessarily.
+ const ordered=[...priority,...extra];
  const idle=Object.entries(game.players||{}).filter(([,a])=>live(a)&&!a.bot&&!(a.work?.id&&isAvailable(a.work.id))&&a.rescuing==null)
    .sort(([a],[b])=>Number(a)-Number(b));
  const index=Math.max(0,idle.findIndex(([id])=>id===slot));
- const options=free.length?free:list;
- return options[index%options.length];
+ return ordered[index%ordered.length];
 }

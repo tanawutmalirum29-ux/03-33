@@ -197,7 +197,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.71</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.72</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -246,7 +246,7 @@
   <div id="timer"></div><div id="place"></div><div id="nearGhost" hidden>ผีอยู่ใกล้ๆ !!</div>
   <div class="hudTools">
     <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
-    <button type="button" id="cameraMode" aria-label="มุมมองบุคคลที่ 1 สลับเป็นบุคคลที่ 3" title="สลับมุมมอง · C"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera-view"/></svg><span>1</span></button>
+    <button type="button" id="cameraMode" aria-label="มุมมองบุคคลที่ 3 · สลับเป็นมุมมองบุคคลที่ 1" title="สลับมุมมอง · C"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera-view"/></svg><span>3</span></button>
     <button id="map" aria-label="แผนที่และบันทึก"><svg><use href="#i-map"/></svg><span id="pages"></span></button>
     <button id="pause" aria-label="เมนู"><svg><use href="#i-pause"/></svg></button>
     <div id="rightHudStack">
@@ -299,13 +299,12 @@
   </div>
   <div id="controls">
     <div><b>W A S D</b> เดิน &nbsp; <b>Shift</b> วิ่ง · <b>X</b> ย่อง<br><b>M</b> แผนที่ &nbsp; <b>Esc</b> เมนู</div>
-    <div id="humanKeys"><b>E</b> ใช้ &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์<br><b>1–4</b> สลับของ &nbsp; <b>G</b> ทิ้ง/ทำลาย · <b>B</b> โยนล่อเสียง</div>
+    <div id="humanKeys"><b>E</b> ใช้ &nbsp; <b>F</b> ไฟฉาย &nbsp; <b>Q</b> ยันต์<br><b>1–4</b> สลับของ &nbsp; <b>G</b> ทิ้ง/ทำลาย</div>
     <div id="ghostKeys" hidden>ลูกศรชี้จุดเสียง · เขียวใกล้ แดงไกล · อ้อมสิ่งกีดขวาง<br><b>E</b> โต้ตอบ / โจมตี · <b>Space</b> โจมตี</div>
   </div>
   <button id="perkAction" type="button" aria-label="เปิร์กผี · กด Q" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-golden"/></svg><b aria-hidden="true"></b><small class="perkUses" aria-hidden="true" hidden></small><kbd>Q</kbd></button>
   <button id="ghostInteract" type="button" hidden aria-label="โต้ตอบ"><span>เปิด</span><kbd>E</kbd></button>
   <button id="attack" type="button" aria-label="โจมตี" data-state="ready" hidden><span>โจมตี</span><small class="attackRange" aria-hidden="true">2.2 ม.</small><kbd>E</kbd></button>
-  <button id="decoy" type="button" hidden aria-label="โยนของล่อเสียง"><span>โยน</span><b>2</b><kbd>B</kbd></button>
   <button id="crouch" type="button" hidden aria-pressed="false" aria-label="ย่อง · X"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M11 7 8 12l7 2 3 5M8 12l-3 7M11 8l5 3 4-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><kbd>X</kbd></button>
   <div id="touch"><div id="stick" hidden aria-hidden="true"><span></span></div>
     <button id="torch" aria-label="ไฟฉาย"><svg aria-hidden="true"><use href="#i-light"/></svg><small id="torchCharge">100%</small><div id="torchBar" class="chargeBar" aria-hidden="true"><i></i></div></button>

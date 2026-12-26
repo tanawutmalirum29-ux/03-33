@@ -34,7 +34,7 @@ window.__fixture=(job="novice",cross=false,hunter=false)=>{
  if(hunter){fixture.ghost.active=true;fixture.ghost.wakeRemaining=0;}
  refreshHUD();return window.__state();
 };
-window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLight:view.light,crouch:view.crouch,skill:p.recharge,uses:p.noviceUses??0,items:p.items.map(i=>i.type),ping:fixture.team.pings[0]?.kind??null,action:actionAt(fixture,p)?.kind??null};};
+window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLight:view.light,crouch:view.crouch,skill:p.recharge,uses:p.noviceUses??0,decoys:p.decoyUses??0,items:p.items.map(i=>i.type),ping:fixture.team.pings[0]?.kind??null,action:actionAt(fixture,p)?.kind??null};};
 `,resolveDir:path.resolve("src")},bundle:true,format:"iife",outfile:path.join(folder,"game.js")});
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:JSON.parse(process.env.CHROMIUM_ARGS||"[]"),headless:true});
  try{
@@ -47,7 +47,7 @@ window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLi
   await page.waitForFunction(()=>document.querySelector("#loading").hidden);
   const state=()=>page.evaluate(()=>window.__state()),tap=async(id)=>{const b=await page.locator(id).boundingBox();assert(b);const x=b.x+b.width/2,y=b.y+b.height/2;if(mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);};
   const measure=()=>page.evaluate(()=>{
-    const ids=["use","torch","crouch","skill","team","liveMinimap","belt","pockets","stick","decoy","calloutMenu"],h=document.querySelector("#hud").getBoundingClientRect(),turned=document.documentElement.classList.contains("turned");
+    const ids=["use","torch","crouch","skill","team","liveMinimap","belt","pockets","stick","calloutMenu"],h=document.querySelector("#hud").getBoundingClientRect(),turned=document.documentElement.classList.contains("turned");
     const rows={};for(const id of ids){const e=document.getElementById(id),r=e.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(e).visibility==="hidden")continue;
       const logical=turned?{x:r.y-h.y,y:h.right-r.right,width:r.height,height:r.width}:{x:r.x-h.x,y:r.y-h.y,width:r.width,height:r.height};rows[id]={...logical,hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("button")?.id??null};}
     return {turned,W:turned?h.height:h.width,H:turned?h.width:h.height,rows};
@@ -56,13 +56,15 @@ window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLi
   function geometry(data,all=true){
    const r=data.rows,ids=all?["use","torch","crouch","skill","team"]:["crouch","skill","team"];
    for(const id of ids){assert(r[id],id+" missing");assert.equal(r[id].hit,id,id+" own hitbox");assert(r[id].x>=0&&r[id].y>=0&&r[id].x+r[id].width<=data.W+.5&&r[id].y+r[id].height<=data.H+.5,id+" viewport");
-     for(const b of [...ids,"liveMinimap","pockets","stick","decoy"].filter(b=>b!==id&&r[b]))assert(!overlap(r[id],r[b]),JSON.stringify({width,height,id,b,r}));
+     for(const b of [...ids,"liveMinimap","pockets","stick"].filter(b=>b!==id&&r[b]))assert(!overlap(r[id],r[b]),JSON.stringify({width,height,id,b,r}));
    }
    if(all){assert(r.team.y>=r.liveMinimap.y+r.liveMinimap.height-.5,"signal below actual minimap");assert(r.use.width>r.torch.width&&r.use.width>r.skill.width);assert(r.torch.x>r.use.x&&r.torch.y<r.use.y);assert(r.crouch.x>r.use.x&&r.crouch.y>r.use.y);assert(r.skill.x<r.use.x&&r.skill.y>r.use.y);}
   }
   const initial=await page.evaluate(()=>window.__fixture());assert.equal(initial.action,"pickup");
   await page.locator("#liveMinimap").waitFor({state:"visible"});
   const data=await measure();geometry(data,mobile);
+  assert.equal(await page.locator("#decoy").count(),0,"throw button removed from DOM");
+  assert(!((await page.locator("#humanKeys").textContent()).includes("โยน")),"no outdated HUD throw instruction");
   if(mobile){
    const cdp=await page.context().newCDPSession(page);
    const point=await page.evaluate(()=>{const h=document.querySelector("#hud").getBoundingClientRect(),turn=document.documentElement.classList.contains("turned"),W=turn?h.height:h.width,H=turn?h.width:h.height,x=W*.17,y=H*.70;return turn?{x:h.right-y,y:h.top+x}:{x:h.left+x,y:h.top+y};});
@@ -84,6 +86,7 @@ window.__state=()=>{const p=fixture.players[0];return {light:p.light,requestedLi
    if(output)await page.screenshot({path:path.join(output,`human-${width}x${height}-cross.png`)});
   }else{
    assert(!data.rows.use&&!data.rows.torch,"desktop keeps keyboard-first controls");
+   await page.keyboard.press("KeyB");await page.waitForFunction(()=>window.__state().decoys===1);
    await page.keyboard.press("KeyE");await page.waitForFunction(()=>window.__state().items.includes("key"));
    await page.keyboard.press("KeyF");await page.waitForFunction(()=>window.__state().requestedLight);
    await page.keyboard.press("KeyX");assert((await state()).crouch);
