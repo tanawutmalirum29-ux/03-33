@@ -1,0 +1,176 @@
+{
+  "high": {
+    "before-perf": {
+      "ms": 103.96,
+      "fps": 9.62,
+      "calls": 24.5,
+      "heap": 12.48,
+      "topHeap": 12.62,
+      "triangles": 25425,
+      "max_ms": 142.59
+    },
+    "after-perf": {
+      "ms": 203.61,
+      "fps": 4.91,
+      "calls": 23.5,
+      "heap": 14.34,
+      "topHeap": 14.58,
+      "triangles": 33874,
+      "max_ms": 285.83
+    },
+    "before-repeat": {
+      "ms": 97.27,
+      "fps": 10.28,
+      "calls": 24.5,
+      "heap": 12.48,
+      "topHeap": 12.62,
+      "triangles": 25425,
+      "max_ms": 133.46
+    },
+    "after-repeat": {
+      "ms": 165.3,
+      "fps": 6.05,
+      "calls": 23.5,
+      "heap": 14.33,
+      "topHeap": 14.47,
+      "triangles": 33874,
+      "max_ms": 223.31
+    },
+    "before-all87": {
+      "calls": [
+        24.72,
+        79
+      ],
+      "triangles": [
+        24155.7,
+        76262
+      ]
+    },
+    "after-all87": {
+      "calls": [
+        23.62,
+        71
+      ],
+      "triangles": [
+        32985.43,
+        85550
+      ]
+    }
+  },
+  "low": {
+    "before-perf": {
+      "ms": 68.49,
+      "fps": 14.6,
+      "calls": 23.38,
+      "heap": 12.42,
+      "topHeap": 12.53,
+      "triangles": 21038,
+      "max_ms": 98.48
+    },
+    "after-perf": {
+      "ms": 93.53,
+      "fps": 10.69,
+      "calls": 22.62,
+      "heap": 14.23,
+      "topHeap": 14.34,
+      "triangles": 29071,
+      "max_ms": 128.03
+    },
+    "before-repeat": {
+      "ms": 64.31,
+      "fps": 15.55,
+      "calls": 23.38,
+      "heap": 12.42,
+      "topHeap": 12.53,
+      "triangles": 21038,
+      "max_ms": 90.41
+    },
+    "after-repeat": {
+      "ms": 99.8,
+      "fps": 10.02,
+      "calls": 22.62,
+      "heap": 14.23,
+      "topHeap": 14.34,
+      "triangles": 29071,
+      "max_ms": 135.28
+    },
+    "before-all87": {
+      "calls": [
+        23.43,
+        68
+      ],
+      "triangles": [
+        22339.43,
+        76658
+      ]
+    },
+    "after-all87": {
+      "calls": [
+        22.75,
+        65
+      ],
+      "triangles": [
+        30648.97,
+        85946
+      ]
+    }
+  },
+  "portrait": {
+    "before-perf": {
+      "ms": 46.15,
+      "fps": 21.67,
+      "calls": 14.88,
+      "heap": 12.32,
+      "topHeap": 12.49,
+      "triangles": 19629,
+      "max_ms": 74.11
+    },
+    "after-perf": {
+      "ms": 66.3,
+      "fps": 15.08,
+      "calls": 14.62,
+      "heap": 14.15,
+      "topHeap": 14.31,
+      "triangles": 28028,
+      "max_ms": 92.34
+    },
+    "before-repeat": {
+      "ms": 42.99,
+      "fps": 23.26,
+      "calls": 14.88,
+      "heap": 12.33,
+      "topHeap": 12.5,
+      "triangles": 19629,
+      "max_ms": 63.76
+    },
+    "after-repeat": {
+      "ms": 62.08,
+      "fps": 16.11,
+      "calls": 14.62,
+      "heap": 14.15,
+      "topHeap": 14.31,
+      "triangles": 28028,
+      "max_ms": 82.79
+    },
+    "before-all87": {
+      "calls": [
+        16.61,
+        68
+      ],
+      "triangles": [
+        20678.18,
+        74170
+      ]
+    },
+    "after-all87": {
+      "calls": [
+        16.36,
+        65
+      ],
+      "triangles": [
+        28947.13,
+        81170
+      ]
+    }
+  }
+}

@@ -1,0 +1,218 @@
+{"slot":0,"from":"A","id":"RF-001","steps":838,"out":49.2,"round":98.38,"arrived":12}
+{"slot":0,"from":"A","id":"RF-002","steps":1578,"out":94.78,"round":185.37,"arrived":12}
+{"slot":0,"from":"A","id":"RF-003","steps":1552,"out":92.82,"round":182.36,"arrived":12}
+{"slot":0,"from":"A","id":"RF-004","steps":1421,"out":83.26,"round":166.87,"arrived":12}
+{"slot":0,"from":"A","id":"RF-005","steps":499,"out":28.5,"round":58.57,"arrived":12}
+{"slot":0,"from":"A","id":"RF-006","steps":1213,"out":73.44,"round":142.52,"arrived":12}
+{"slot":0,"from":"A","id":"RF-007","steps":1136,"out":66.57,"round":133.4,"arrived":12}
+{"slot":0,"from":"A","id":"RF-008","steps":257,"out":15.04,"round":30.17,"arrived":12}
+{"slot":0,"from":"A","id":"RF-009","steps":1313,"out":77.08,"round":154.24,"arrived":12}
+{"slot":0,"from":"A","id":"H","steps":608,"out":35.72,"round":71.43,"arrived":12}
+{"slot":0,"from":"A","id":"hide13000","steps":894,"out":52.52,"round":104.99,"arrived":12}
+{"slot":0,"from":"A","id":"hide13001","steps":244,"out":14.33,"round":28.64,"arrived":12}
+{"slot":0,"from":"A","id":"hide13002","steps":1300,"out":76.38,"round":152.7,"arrived":12}
+{"slot":0,"from":"A","id":"door13003","steps":813,"out":46.47,"round":95.45,"arrived":12}
+{"slot":0,"from":"A","id":"door13004","steps":766,"out":45.09,"round":89.94,"arrived":12}
+{"slot":0,"from":"A","id":"switch13005","steps":834,"out":47.12,"round":97.98,"arrived":12}
+{"slot":0,"from":"A","id":"door13006","steps":1471,"out":88.65,"round":172.78,"arrived":12}
+{"slot":0,"from":"A","id":"door13007","steps":1638,"out":96.35,"round":192.41,"arrived":12}
+{"slot":0,"from":"A","id":"switch13008","steps":1501,"out":89.54,"round":176.31,"arrived":12}
+{"slot":0,"from":"A","id":"door13009","steps":1445,"out":86.66,"round":169.66,"arrived":12}
+{"slot":0,"from":"A","id":"switch13010","steps":1430,"out":84.01,"round":168.02,"arrived":12}
+{"slot":0,"from":"A","id":"supply13011","steps":1527,"out":91.25,"round":179.36,"arrived":12}
+{"slot":0,"from":"A","id":"door13012","steps":1380,"out":80.37,"round":162.12,"arrived":12}
+{"slot":0,"from":"A","id":"door13013","steps":1356,"out":79.72,"round":159.22,"arrived":12}
+{"slot":0,"from":"A","id":"switch13014","steps":1400,"out":80.96,"round":164.48,"arrived":12}
+{"slot":0,"from":"A","id":"door13015","steps":392,"out":23.1,"round":46.02,"arrived":12}
+{"slot":0,"from":"A","id":"door13016","steps":428,"out":24.5,"round":50.22,"arrived":12}
+{"slot":0,"from":"A","id":"switch13017","steps":405,"out":23.85,"round":47.58,"arrived":12}
+{"slot":0,"from":"A","id":"door13018","steps":1039,"out":63.29,"round":122.01,"arrived":12}
+{"slot":0,"from":"A","id":"door13019","steps":1251,"out":75.67,"round":146.99,"arrived":12}
+{"slot":0,"from":"A","id":"switch13020","steps":1020,"out":60.15,"round":119.72,"arrived":12}
+{"slot":0,"from":"A","id":"door13021","steps":1112,"out":66.01,"round":130.59,"arrived":12}
+{"slot":0,"from":"A","id":"door13022","steps":1070,"out":62.96,"round":125.67,"arrived":12}
+{"slot":0,"from":"A","id":"switch13023","steps":1130,"out":66.36,"round":132.75,"arrived":12}
+{"slot":0,"from":"A","id":"supply13024","steps":1169,"out":68.91,"round":137.25,"arrived":12}
+{"slot":0,"from":"A","id":"door13025","steps":179,"out":10.98,"round":20.96,"arrived":12}
+{"slot":0,"from":"A","id":"switch13026","steps":192,"out":11.54,"round":22.42,"arrived":12}
+{"slot":0,"from":"A","id":"door13027","steps":1240,"out":72.96,"round":145.66,"arrived":12}
+{"slot":0,"from":"A","id":"switch13028","steps":1252,"out":73.54,"round":147.07,"arrived":12}
+{"slot":0,"from":"B","id":"RF-001","steps":770,"out":45.69,"round":90.43,"arrived":12}
+{"slot":0,"from":"B","id":"RF-002","steps":620,"out":35.07,"round":72.79,"arrived":12}
+{"slot":0,"from":"B","id":"RF-003","steps":1017,"out":58.87,"round":119.5,"arrived":12}
+{"slot":0,"from":"B","id":"RF-004","steps":181,"out":10.92,"round":21.26,"arrived":12}
+{"slot":0,"from":"B","id":"RF-005","steps":1154,"out":68.61,"round":135.48,"arrived":12}
+{"slot":0,"from":"B","id":"RF-006","steps":918,"out":52.16,"round":107.82,"arrived":12}
+{"slot":0,"from":"B","id":"RF-007","steps":604,"out":37.58,"round":70.85,"arrived":12}
+{"slot":0,"from":"B","id":"RF-008","steps":1347,"out":79.55,"round":158.12,"arrived":12}
+{"slot":0,"from":"B","id":"RF-009","steps":301,"out":17.59,"round":35.23,"arrived":12}
+{"slot":0,"from":"B","id":"H","steps":1258,"out":74.14,"round":147.8,"arrived":12}
+{"slot":0,"from":"C","id":"RF-001","steps":992,"out":58.16,"round":116.53,"arrived":12}
+{"slot":0,"from":"C","id":"RF-002","steps":1416,"out":83.15,"round":166.32,"arrived":12}
+{"slot":0,"from":"C","id":"RF-003","steps":1227,"out":72.14,"round":144.17,"arrived":12}
+{"slot":0,"from":"C","id":"RF-004","steps":1497,"out":88.12,"round":175.9,"arrived":12}
+{"slot":0,"from":"C","id":"RF-005","steps":795,"out":46.76,"round":93.41,"arrived":12}
+{"slot":0,"from":"C","id":"RF-006","steps":1006,"out":59.18,"round":118.11,"arrived":12}
+{"slot":0,"from":"C","id":"RF-007","steps":1222,"out":71.79,"round":143.59,"arrived":12}
+{"slot":0,"from":"C","id":"RF-008","steps":832,"out":48.88,"round":97.76,"arrived":12}
+{"slot":0,"from":"C","id":"RF-009","steps":1656,"out":105.28,"round":194.58,"arrived":12}
+{"slot":0,"from":"C","id":"H","steps":400,"out":23.48,"round":46.95,"arrived":12}
+{"slot":0,"from":"D","id":"RF-001","steps":1281,"out":75.51,"round":150.48,"arrived":12}
+{"slot":0,"from":"D","id":"RF-002","steps":149,"out":8.91,"round":17.49,"arrived":12}
+{"slot":0,"from":"D","id":"RF-003","steps":424,"out":24.76,"round":49.79,"arrived":12}
+{"slot":0,"from":"D","id":"RF-004","steps":715,"out":40.28,"round":83.99,"arrived":12}
+{"slot":0,"from":"D","id":"RF-005","steps":1514,"out":93.41,"round":177.89,"arrived":12}
+{"slot":0,"from":"D","id":"RF-006","steps":539,"out":31.94,"round":63.28,"arrived":12}
+{"slot":0,"from":"D","id":"RF-007","steps":814,"out":47.43,"round":95.61,"arrived":12}
+{"slot":0,"from":"D","id":"RF-008","steps":1964,"out":115.5,"round":230.76,"arrived":12}
+{"slot":0,"from":"D","id":"RF-009","steps":934,"out":53.7,"round":109.69,"arrived":12}
+{"slot":0,"from":"D","id":"H","steps":1072,"out":62.98,"round":125.92,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-001","steps":415,"out":24.52,"round":48.73,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-002","steps":1298,"out":76.37,"round":152.51,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-003","steps":1415,"out":81.55,"round":166.26,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-004","steps":1003,"out":58.59,"round":117.77,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-005","steps":122,"out":7.27,"round":14.32,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-006","steps":953,"out":56.63,"round":111.96,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-007","steps":718,"out":41.9,"round":84.27,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-008","steps":312,"out":18.33,"round":36.6,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"RF-009","steps":891,"out":52.4,"round":104.64,"arrived":12}
+{"slot":0,"from":"โดยสาร A","id":"H","steps":564,"out":33.19,"round":66.21,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-001","steps":346,"out":20.39,"round":40.6,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-002","steps":1230,"out":72.38,"round":144.52,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-003","steps":1375,"out":83.78,"round":161.51,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-004","steps":935,"out":54.59,"round":109.78,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-005","steps":166,"out":9.72,"round":19.43,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-006","steps":825,"out":48.53,"round":96.93,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-007","steps":650,"out":37.9,"round":76.28,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-008","steps":379,"out":22.32,"round":44.53,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"RF-009","steps":823,"out":48.41,"round":96.65,"arrived":12}
+{"slot":0,"from":"โดยสาร B","id":"H","steps":548,"out":32.19,"round":64.36,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-001","steps":241,"out":14.45,"round":28.32,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-002","steps":800,"out":47.35,"round":93.97,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-003","steps":1027,"out":60.15,"round":120.61,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-004","steps":491,"out":28.51,"round":57.65,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-005","steps":613,"out":36.46,"round":71.95,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-006","steps":703,"out":42.18,"round":82.53,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-007","steps":241,"out":13.95,"round":28.25,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-008","steps":823,"out":48.41,"round":96.65,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"RF-009","steps":379,"out":22.32,"round":44.53,"arrived":12}
+{"slot":0,"from":"ขนเตียง","id":"H","steps":909,"out":53.34,"round":106.79,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-001","steps":309,"out":18.45,"round":36.29,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-002","steps":746,"out":44.18,"round":87.62,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-003","steps":973,"out":57.08,"round":114.3,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-004","steps":423,"out":24.51,"round":49.66,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-005","steps":682,"out":40.46,"round":80.05,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-006","steps":684,"out":38.89,"round":80.37,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-007","steps":212,"out":12.21,"round":24.87,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-008","steps":891,"out":52.4,"round":104.64,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"RF-009","steps":312,"out":18.33,"round":36.6,"arrived":12}
+{"slot":0,"from":"ขนของ","id":"H","steps":978,"out":57.34,"round":114.87,"arrived":12}
+{"slot":1,"from":"A","id":"RF-001","steps":678,"out":49.16,"round":98.28,"arrived":12}
+{"slot":1,"from":"A","id":"RF-002","steps":1279,"out":94.78,"round":185.38,"arrived":12}
+{"slot":1,"from":"A","id":"RF-003","steps":1258,"out":92.8,"round":182.38,"arrived":12}
+{"slot":1,"from":"A","id":"RF-004","steps":1151,"out":83.23,"round":166.83,"arrived":12}
+{"slot":1,"from":"A","id":"RF-005","steps":404,"out":28.56,"round":58.58,"arrived":12}
+{"slot":1,"from":"A","id":"RF-006","steps":982,"out":73.37,"round":142.39,"arrived":12}
+{"slot":1,"from":"A","id":"RF-007","steps":921,"out":66.63,"round":133.44,"arrived":12}
+{"slot":1,"from":"A","id":"RF-008","steps":203,"out":15.08,"round":29.44,"arrived":12}
+{"slot":1,"from":"A","id":"RF-009","steps":1064,"out":77.14,"round":154.25,"arrived":12}
+{"slot":1,"from":"A","id":"H","steps":494,"out":35.76,"round":71.53,"arrived":12}
+{"slot":1,"from":"A","id":"hide13000","steps":724,"out":52.49,"round":104.95,"arrived":12}
+{"slot":1,"from":"A","id":"hide13001","steps":200,"out":14.5,"round":28.93,"arrived":12}
+{"slot":1,"from":"A","id":"hide13002","steps":1054,"out":76.41,"round":152.79,"arrived":12}
+{"slot":1,"from":"A","id":"door13003","steps":659,"out":46.52,"round":95.53,"arrived":12}
+{"slot":1,"from":"A","id":"door13004","steps":621,"out":45.1,"round":89.98,"arrived":12}
+{"slot":1,"from":"A","id":"switch13005","steps":676,"out":47.2,"round":97.95,"arrived":12}
+{"slot":1,"from":"A","id":"door13006","steps":1193,"out":88.67,"round":172.86,"arrived":12}
+{"slot":1,"from":"A","id":"door13007","steps":1321,"out":96.28,"round":191.52,"arrived":12}
+{"slot":1,"from":"A","id":"switch13008","steps":1218,"out":89.59,"round":176.55,"arrived":12}
+{"slot":1,"from":"A","id":"door13009","steps":1171,"out":86.65,"round":169.7,"arrived":12}
+{"slot":1,"from":"A","id":"switch13010","steps":1161,"out":84.08,"round":168.15,"arrived":12}
+{"slot":1,"from":"A","id":"supply13011","steps":1238,"out":91.33,"round":179.45,"arrived":12}
+{"slot":1,"from":"A","id":"door13012","steps":1120,"out":80.4,"round":162.26,"arrived":12}
+{"slot":1,"from":"A","id":"door13013","steps":1099,"out":79.75,"round":159.28,"arrived":12}
+{"slot":1,"from":"A","id":"switch13014","steps":1136,"out":81.03,"round":164.63,"arrived":12}
+{"slot":1,"from":"A","id":"door13015","steps":317,"out":23.05,"round":45.97,"arrived":12}
+{"slot":1,"from":"A","id":"door13016","steps":346,"out":24.5,"round":50.17,"arrived":12}
+{"slot":1,"from":"A","id":"switch13017","steps":329,"out":23.89,"round":47.67,"arrived":12}
+{"slot":1,"from":"A","id":"door13018","steps":842,"out":63.33,"round":122.06,"arrived":12}
+{"slot":1,"from":"A","id":"door13019","steps":1014,"out":75.69,"round":147.03,"arrived":12}
+{"slot":1,"from":"A","id":"switch13020","steps":826,"out":60.15,"round":119.74,"arrived":12}
+{"slot":1,"from":"A","id":"door13021","steps":901,"out":65.98,"round":130.59,"arrived":12}
+{"slot":1,"from":"A","id":"door13022","steps":868,"out":63,"round":125.74,"arrived":12}
+{"slot":1,"from":"A","id":"switch13023","steps":916,"out":66.4,"round":132.81,"arrived":12}
+{"slot":1,"from":"A","id":"supply13024","steps":948,"out":69,"round":137.38,"arrived":12}
+{"slot":1,"from":"A","id":"door13025","steps":145,"out":11.01,"round":21.01,"arrived":12}
+{"slot":1,"from":"A","id":"switch13026","steps":155,"out":11.6,"round":22.47,"arrived":12}
+{"slot":1,"from":"A","id":"door13027","steps":1005,"out":72.93,"round":145.66,"arrived":12}
+{"slot":1,"from":"A","id":"switch13028","steps":1015,"out":73.51,"round":147.1,"arrived":12}
+{"slot":1,"from":"B","id":"RF-001","steps":625,"out":45.75,"round":90.43,"arrived":12}
+{"slot":1,"from":"B","id":"RF-002","steps":503,"out":35.09,"round":72.89,"arrived":12}
+{"slot":1,"from":"B","id":"RF-003","steps":825,"out":58.87,"round":119.46,"arrived":12}
+{"slot":1,"from":"B","id":"RF-004","steps":148,"out":10.97,"round":21.35,"arrived":12}
+{"slot":1,"from":"B","id":"RF-005","steps":931,"out":67.79,"round":134.72,"arrived":12}
+{"slot":1,"from":"B","id":"RF-006","steps":744,"out":52.2,"round":107.83,"arrived":12}
+{"slot":1,"from":"B","id":"RF-007","steps":490,"out":37.64,"round":70.99,"arrived":12}
+{"slot":1,"from":"B","id":"RF-008","steps":1091,"out":79.61,"round":158.15,"arrived":12}
+{"slot":1,"from":"B","id":"RF-009","steps":245,"out":17.62,"round":35.33,"arrived":12}
+{"slot":1,"from":"B","id":"H","steps":1021,"out":74.2,"round":147.96,"arrived":12}
+{"slot":1,"from":"C","id":"RF-001","steps":805,"out":58.21,"round":116.64,"arrived":12}
+{"slot":1,"from":"C","id":"RF-002","steps":1147,"out":83.08,"round":166.32,"arrived":12}
+{"slot":1,"from":"C","id":"RF-003","steps":995,"out":72.21,"round":144.27,"arrived":12}
+{"slot":1,"from":"C","id":"RF-004","steps":1214,"out":88.16,"round":176,"arrived":12}
+{"slot":1,"from":"C","id":"RF-005","steps":645,"out":46.83,"round":93.52,"arrived":12}
+{"slot":1,"from":"C","id":"RF-006","steps":815,"out":59.23,"round":118.1,"arrived":12}
+{"slot":1,"from":"C","id":"RF-007","steps":992,"out":71.84,"round":143.72,"arrived":12}
+{"slot":1,"from":"C","id":"RF-008","steps":674,"out":48.86,"round":97.73,"arrived":12}
+{"slot":1,"from":"C","id":"RF-009","steps":1342,"out":105.27,"round":194.58,"arrived":12}
+{"slot":1,"from":"C","id":"H","steps":324,"out":23.49,"round":46.98,"arrived":12}
+{"slot":1,"from":"D","id":"RF-001","steps":1039,"out":75.51,"round":150.58,"arrived":12}
+{"slot":1,"from":"D","id":"RF-002","steps":122,"out":8.93,"round":17.61,"arrived":12}
+{"slot":1,"from":"D","id":"RF-003","steps":344,"out":24.79,"round":49.86,"arrived":12}
+{"slot":1,"from":"D","id":"RF-004","steps":581,"out":40.29,"round":84.2,"arrived":12}
+{"slot":1,"from":"D","id":"RF-005","steps":1227,"out":93.38,"round":177.92,"arrived":12}
+{"slot":1,"from":"D","id":"RF-006","steps":438,"out":31.98,"round":63.43,"arrived":12}
+{"slot":1,"from":"D","id":"RF-007","steps":661,"out":47.48,"round":95.65,"arrived":12}
+{"slot":1,"from":"D","id":"RF-008","steps":1592,"out":115.52,"round":230.79,"arrived":12}
+{"slot":1,"from":"D","id":"RF-009","steps":758,"out":53.78,"round":109.89,"arrived":12}
+{"slot":1,"from":"D","id":"H","steps":870,"out":63.05,"round":126.08,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-001","steps":335,"out":24.36,"round":48.57,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-002","steps":1052,"out":76.41,"round":152.54,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-003","steps":1148,"out":81.64,"round":166.46,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-004","steps":812,"out":58.58,"round":117.74,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-005","steps":100,"out":7.29,"round":14.39,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-006","steps":773,"out":56.7,"round":112.06,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-007","steps":581,"out":41.9,"round":84.24,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-008","steps":253,"out":18.42,"round":36.68,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"RF-009","steps":721,"out":52.34,"round":104.54,"arrived":12}
+{"slot":1,"from":"โดยสาร A","id":"H","steps":459,"out":33.29,"round":66.41,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-001","steps":281,"out":20.44,"round":40.7,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-002","steps":998,"out":72.5,"round":144.65,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-003","steps":1114,"out":83.81,"round":161.53,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-004","steps":758,"out":54.6,"round":109.78,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-005","steps":134,"out":9.68,"round":19.4,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-006","steps":670,"out":48.65,"round":97.08,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-007","steps":527,"out":37.92,"round":76.3,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-008","steps":307,"out":22.33,"round":44.52,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"RF-009","steps":667,"out":48.43,"round":96.66,"arrived":12}
+{"slot":1,"from":"โดยสาร B","id":"H","steps":444,"out":32.19,"round":64.37,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-001","steps":197,"out":14.58,"round":28.48,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-002","steps":649,"out":47.42,"round":94.1,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-003","steps":832,"out":60.17,"round":120.64,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-004","steps":399,"out":28.57,"round":57.77,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-005","steps":498,"out":36.61,"round":72.13,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-006","steps":570,"out":42.14,"round":82.58,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-007","steps":196,"out":14,"round":28.32,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-008","steps":667,"out":48.43,"round":96.66,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"RF-009","steps":307,"out":22.33,"round":44.52,"arrived":12}
+{"slot":1,"from":"ขนเตียง","id":"H","steps":737,"out":53.36,"round":106.85,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-001","steps":251,"out":18.51,"round":36.34,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-002","steps":605,"out":44.23,"round":87.68,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-003","steps":790,"out":57.13,"round":114.43,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-004","steps":344,"out":24.58,"round":49.8,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-005","steps":554,"out":40.54,"round":80.23,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-006","steps":556,"out":38.97,"round":80.58,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-007","steps":172,"out":12.3,"round":24.92,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-008","steps":721,"out":52.34,"round":104.54,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"RF-009","steps":253,"out":18.42,"round":36.68,"arrived":12}
+{"slot":1,"from":"ขนของ","id":"H","steps":793,"out":57.42,"round":114.98,"arrived":12}
