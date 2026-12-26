@@ -87,3 +87,41 @@ test("Warden closes a sprinting survivor gap, but capture still requires a valid
  for(let i=0;i<26;i++)step(game,{0:{...still},1:{...still}},.025);
  assert.equal(g.catches,1,"valid windup and impact captures when target remains in reach");
 });
+
+test("closed dress remains continuous from every side and both visible boot cuffs stay tucked inside the hem",()=>{
+ const clothMat=new T.MeshBasicMaterial({side:T.DoubleSide});
+ const ray=new T.Raycaster(),pt=new T.Vector3(),local=new T.Vector3(),dir=new T.Vector3();
+ const dirs=[[0,1],[0,-1],[1,0],[-1,0],[Math.SQRT1_2,Math.SQRT1_2]];
+ for(const speed of [1.3,3.65,5.8])for(const [dx,dz] of dirs){
+   const model=makeGhostModel({plain:clothMat,neon:mats.neon},"warden"),r=model.userData.rig;
+   const skirt=r.skirt.children[0];
+   const cuffs=r.gait.boots.map(c=>c.attr.array);
+   for(let i=0;i<112;i++){
+     poseGhost(model,{active:true,moving:speed,motionX:speed*dx,motionZ:speed*dz},1/60,i/60);
+     if(i<36||i%4)continue;
+     model.updateMatrixWorld(true);skirt.geometry.computeBoundingSphere();
+     // No split seam/panel opening from any camera direction at the knee
+     // and lower skirt. The top ends of both cuffs are concealed.
+     for(const y of [-.51,-.86])for(let a=0;a<16;a++){
+       const angle=a*Math.PI/8;
+       pt.set(0,y,0);r.skirt.localToWorld(pt);
+       dir.set(Math.sin(angle),0,Math.cos(angle)).transformDirection(r.skirt.matrixWorld);
+       ray.set(pt,dir);ray.far=1;
+       assert(ray.intersectObject(skirt).length>0,"open skirt seam");
+     }
+     for(let j=0;j<r.legs.length;j++){
+       const l=r.legs[j],cuff=r.gait.boots[j];
+       for(const [x,z] of [[0,0],[.020,0],[-.020,0],[0,.020],[0,-.020]]){
+         pt.copy(cuff.top);pt.x+=x;pt.z+=z;l.foot.localToWorld(pt);
+         local.copy(pt);r.skirt.worldToLocal(local);
+         dir.set(local.x,0,local.z).normalize().transformDirection(r.skirt.matrixWorld);
+         ray.set(pt,dir);ray.far=1;
+         assert(ray.intersectObject(skirt).length>0,"boot cuff must overlap the opaque hem, not detach or project through cloth");
+       }
+       assert.equal(cuff.attr.array,cuffs[j]);
+       assert(cuff.attr.array.every(Number.isFinite));
+     }
+   }
+ }
+ clothMat.dispose();
+});

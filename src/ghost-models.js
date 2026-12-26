@@ -106,12 +106,16 @@ function leg(parent,mats,side,x,upperLen,lowerLen,colors,kind){
   const hip=joint(parent,side<0?"hip.L":"hip.R",x,0,0);
   const a=painter(hip,mats), [cloth,skin,shoe]=colors;
   const r=kind==="doll"?.057:.045;
-  sleeve(a,upperLen-.02,r,r*.67,cloth);
+  // The Warden skirt is opaque and floor-length. Keep both segment
+  // joints for IK without rendering body surfaces hidden by the dress.
+  if(kind!=="warden")sleeve(a,upperLen-.02,r,r*.67,cloth);
   a.finish();
   const knee=joint(hip,side<0?"knee.L":"knee.R",0,-upperLen,0);
   const b=painter(knee,mats);
-  b.ball(0,0,0,r*.76,r*.76,r*.75,kind==="doll"?0x473b36:cloth);
-  sleeve(b,lowerLen-.01,r*.70,r*.48,skin);
+  if(kind!=="warden"){
+    b.ball(0,0,0,r*.76,r*.76,r*.75,kind==="doll"?0x473b36:cloth);
+    sleeve(b,lowerLen-.01,r*.70,r*.48,skin);
+  }
   if(kind==="doll") cracks(b,[[[0,-.075,.038],[.021,-.125,.031],[.014,-.19,.029]]]);
   b.finish();
   const foot=joint(knee,side<0?"ankle.L":"ankle.R",0,-lowerLen,0);
@@ -123,7 +127,16 @@ function leg(parent,mats,side,x,upperLen,lowerLen,colors,kind){
     c.ball(.043,.073,.045,.011,.012,.008,0x998778);
   }
   c.finish();
-  return {hip,knee,foot,upperLen,lowerLen,x};
+  let boot=null;
+  if(kind==="warden"){
+    // A short, flexible dark gaiter is attached to the shoe. Its hidden top
+    // is tucked under the dress by locomotion; no detached shin can emerge.
+    boot=joint(foot,"boot.cuff");
+    const shaft=painter(boot,mats);
+    shaft.loft([[.025,.035,.032],[.06,.032,.029],[.105,.029,.027],[.15,.027,.026],[.20,.026,.025]],shoe,.015,0,17,14);
+    shaft.finish();
+  }
+  return {hip,knee,foot,boot,upperLen,lowerLen,x};
 }
 
 function warden(root,mats) {
@@ -237,8 +250,8 @@ export function poseGhost(group,state={},dt=0,t=0){
       const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;
       // Asymmetrical weight and slightly stooped shoulders: the key arm
       // hangs almost straight; the free hand trails behind the torso.
-      a.shoulder.rotation.set((holding?-.05:.17)+(holding?.18:.36)*wave*walk*(1+.35*run)-.70*reach+stun*.13-(holding?.11:.30)*run+(portrait&&!holding?.07:0),side*.06,side*((holding?.155:.15)+.08*reach));
-      a.elbow.rotation.set((holding?-.045:-.08)-.20*reach-(holding?.065:.19)*wave*walk-(holding?.10:.50)*run,0,0);
+      a.shoulder.rotation.set((holding?-.05:.17)+(holding?.16:.29)*wave*walk*(1+.20*run)-.70*reach+stun*.13-(holding?.11:.30)*run+(portrait&&!holding?.07:0),side*.06,side*((holding?.155:.15)+.08*reach));
+      a.elbow.rotation.set((holding?-.045:-.08)-.20*reach-(holding?.055:.14)*wave*walk-(holding?.10:.50)*run,0,0);
       // Local +Z is the palm and the thumb is on the outer X edge.
       // Rotate the palms toward the thighs, thumb pointing forward.
       a.wrist.rotation.set((holding?-.025:.10)+(holding?.04:.10)*pulse+.15*reach,-side*(holding?1.10:.83),side*.025);

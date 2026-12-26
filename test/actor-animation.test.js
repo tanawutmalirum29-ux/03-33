@@ -107,7 +107,7 @@ test("new Warden is a complete articulated faceted model, with gravity-aligned k
     const tint=o.geometry.attributes.tint.array;
     if(tint.some((v,i)=>Math.abs(v-tint[i%3])>.025))varied=true;
   });
-  assert.equal(meshes,22,"complete articulated leg surfaces and skirt mesh budget");
+  assert.equal(meshes,20,"hidden thighs omitted under continuous dress; lower boots and complete rig remain");
   assert(rig.legs.every(l=>l.knee.parent===l.hip&&l.foot.parent===l.knee));
   assert(vertices<30000 && triangles<25448,"mobile geometry budget");
   assert(varied,"sculpted face/cloth planes need baked surface variations");

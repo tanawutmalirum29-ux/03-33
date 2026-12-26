@@ -7,7 +7,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
 const mix=(a,b,k)=>a+(b-a)*k;
 
-export const WARDEN_GAIT=Object.freeze({walk:3.65,run:5.8,stepWalk:1.64,stepRun:1.96,stanceWalk:.56,stanceRun:.50});
+export const WARDEN_GAIT=Object.freeze({walk:3.65,run:5.8,stepWalk:1.34,stepRun:1.63,stanceWalk:.56,stanceRun:.50});
 export function sampleWardenStep(phase,speed){
  const u=((phase%1)+1)%1,run=clamp((speed-WARDEN_GAIT.walk)/(WARDEN_GAIT.run-WARDEN_GAIT.walk),0,1);
  const low=clamp(speed/WARDEN_GAIT.walk,0,1);
@@ -23,12 +23,12 @@ export function sampleWardenStep(phase,speed){
  }
  const t=(u-duty)/(1-duty);
  const roll=.20*(1-smooth(t))-.15*smooth(t);
- return {z:lerp(-stride,stride,smooth(t)),raise:Math.sin(Math.PI*t)*lerp(.08,.12,run)+(roll>=0?.145*Math.sin(roll):.06*Math.sin(-roll)),roll,contact:false,cycleLength,run,duty};
+ return {z:lerp(-stride,stride,smooth(t)),raise:Math.sin(Math.PI*t)*lerp(.055,.085,run)+(roll>=0?.145*Math.sin(roll):.06*Math.sin(-roll)),roll,contact:false,cycleLength,run,duty};
 }
 export function initWardenGait(r){
  const g={phase:0,weight:0,speed:0,dirX:0,dirZ:1,lastSpeed:0,pendulumX:0,pendulumZ:0,velX:0,velZ:0,clothX:0,clothZ:0,hipHeight:1.144,clothDirty:false,
    inv:new T.Quaternion(),q:new T.Quaternion(),footQ:new T.Quaternion(),mat:new T.Matrix4(),target:new T.Vector3(),direction:new T.Vector3(),bend:new T.Vector3(),knee:new T.Vector3(),
-   x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),foot:new T.Vector3(),hip:new T.Vector3(),cloth:[],legPoints:r.legs.map(()=>({hip:new T.Vector3(),knee:new T.Vector3(),ankle:new T.Vector3()}))};
+   x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),foot:new T.Vector3(),hip:new T.Vector3(),cloth:[],boots:r.legs.map(l=>{const geometry=l.boot.children[0].geometry,attr=geometry.attributes.position;attr.setUsage(T.DynamicDrawUsage);l.boot.children[0].frustumCulled=false;return {geometry,attr,base:new Float32Array(attr.array),top:new T.Vector3()};}),legPoints:r.legs.map(()=>({hip:new T.Vector3(),knee:new T.Vector3(),ankle:new T.Vector3()}))};
  r.skirt.traverse(o=>{if(!o.isMesh)return;const attr=o.geometry.attributes.position;g.cloth.push({geometry:o.geometry,attr,base:new Float32Array(attr.array)});attr.setUsage(T.DynamicDrawUsage);o.frustumCulled=false;});
  r.gait=g;
  return g;
@@ -81,9 +81,9 @@ export function advanceWarden(r,state,dt,t,rootYaw){
  g.phase=(g.phase+dt*(speed>0?speed:g.speed*.38)/gait.cycleLength)%1;
  const left=sampleWardenStep(g.phase,g.speed),right=sampleWardenStep(g.phase+.5,g.speed);
  const run=left.run*g.weight,cycle=g.phase*TAU,weight=g.weight;
- const sway=Math.sin(cycle)*.032*weight,twist=Math.sin(cycle)*.12*weight;
+ const sway=Math.sin(cycle)*.018*weight,twist=Math.sin(cycle)*.055*weight;
  const impact=Math.abs(Math.sin(cycle))**2;
- const bob=(.018+.025*run)*impact*weight;
+ const bob=(.009+.014*run)*impact*weight;
  // Shift into the loaded hip before planting; lower the centre of mass
  // enough for both anklebones to remain reachable at stride extremes.
  const maxZ=Math.max(Math.abs(left.z*weight),Math.abs(right.z*weight));
@@ -108,50 +108,59 @@ export function advanceWarden(r,state,dt,t,rootYaw){
  g.clothX=mix(g.clothX,-g.dirX*.07*weight+sway*.8,dt?1-Math.exp(-dt*6):1);
  g.clothZ=mix(g.clothZ,-g.dirZ*(.075+.05*run)*weight,dt?1-Math.exp(-dt*5):1);
  const rise=clamp(1.144-g.hipHeight,0,.30);
- // Keep the dress continuous and tailored; use knee-level cloth
- // response only. The lower shins and shoes may emerge below its hem.
+ // The feet pass *under* the gown. The cloth has a nearly static
+ // waist and knee outline; only the bottom half follows the advancing
+ // ankle with a smooth fabric fold, using a very small radial allowance.
  for(let i=0;i<r.legs.length;i++){
    const l=r.legs[i],p=g.legPoints[i];
    p.hip.copy(l.hip.position);
    p.knee.set(0,-l.upperLen,0).applyQuaternion(l.hip.quaternion).add(p.hip);
    g.q.copy(l.hip.quaternion).multiply(l.knee.quaternion);
    p.ankle.set(0,-l.lowerLen,0).applyQuaternion(g.q).add(p.knee);
+   // Correct only the short cuff inside the opaque hem. Its base is always
+   // part of the shoe and its upper edge always lies inside the garment,
+   // even in fast side steps. The actual leg bones and world foot plant
+   // are untouched. This avoids a boot shaft poking through the pleats.
+   const cuff=g.boots[i],topY=Math.max(p.ankle.y+.075,-.855+rise*.88);
+   const u=clamp((topY-p.ankle.y)/(p.knee.y-p.ankle.y||.001),0,1);
+   let bx=lerp(p.ankle.x,p.knee.x,u),bz=lerp(p.ankle.z,p.knee.z,u);
+   const inset=Math.hypot(bx/.218,bz/.223);
+   if(inset>1){bx/=inset;bz/=inset;}
+   g.q.multiply(l.foot.quaternion).invert();
+   cuff.top.set(bx,topY,bz).sub(p.ankle).applyQuaternion(g.q);
+   for(let j=0;j<cuff.attr.count;j++){
+     const k=j*3,baseY=cuff.base[k+1],v=clamp((baseY-.025)/.175,0,1);
+     cuff.attr.setXYZ(j,cuff.base[k]+cuff.top.x*v,lerp(.025,cuff.top.y,v),cuff.base[k+2]+cuff.top.z*v);
+   }
+   cuff.attr.needsUpdate=true;cuff.geometry.computeVertexNormals();
  }
  if(weight>.002||g.clothDirty)for(const {geometry,attr,base} of g.cloth){
    if(weight<=.002){attr.array.set(base);attr.needsUpdate=true;geometry.computeVertexNormals();continue;}
    for(let i=0;i<attr.count;i++){
-     const j=i*3,x=base[j],y=base[j+1],z=base[j+2],level=y*r.skirt.scale.y;
-     const lower=smooth(clamp((-y-.13)/.70,0,1)),radial=Math.hypot(x,z);
-     let cx=x+g.clothX*lower*.35,cz=z+g.clothZ*lower*.38+Math.sin(cycle+.7)*.016*lower*weight;
-     if(radial>.001&&y<-.12){
+     const j=i*3,x=base[j],y=base[j+1],z=base[j+2],radial=Math.hypot(x,z);
+     const lower=smooth(clamp((-y-.22)/.82,0,1)),hem=smooth(clamp((-y-.60)/.44,0,1));
+     let cx=x+g.clothX*lower*.30,cz=z+g.clothZ*lower*.24;
+     if(radial>.001&&hem>0){
        const nx=x/radial,nz=z/radial;
-       // Shared smooth envelope instead of moving two independent panels.
-       // Radius reference uses the continuous tailored profile (same
-       // offset for lining/seams, preserving cloth thickness and folds).
-       const w=lerp(.137,.279,clamp((-y-.06)/.76,0,1)),d=lerp(.095,.208,clamp((-y-.06)/.76,0,1));
-       const reference=.89/Math.hypot(nx/w,nz/d);
-       let pressure=0;
-       for(const p of g.legPoints){
-         const a=level>p.knee.y?p.hip:p.knee,b=level>p.knee.y?p.knee:p.ankle;
-         const f=clamp((level-a.y)/(b.y-a.y||-.001),0,1);
-         const lx=lerp(a.x,b.x,f),lz=lerp(a.z,b.z,f);
-         const support=nx*lx+nz*lz+.062;
-         pressure=Math.max(pressure,support-reference);
-       }
-       // Limit spread to a graceful cloth fold, with fewer changes at waist.
-       const push=Math.min(.085,pressure)*weight*smooth(clamp((-y-.10)/.35,0,1));
+       const a=g.legPoints[0].ankle,b=g.legPoints[1].ankle;
+       const support=Math.max(nx*a.x+nz*a.z,nx*b.x+nz*b.z)+.055;
+       const ref=1/Math.hypot(nx/.33,nz/.348);
+       const push=clamp(support-ref,0,.115)*hem*weight;
        cx+=nx*push;cz+=nz*push;
+       // A small, continuous travelling ripple, never a split panel.
+       const fold=.009*Math.sin(Math.atan2(x,z)*4-cycle*.55)*hem*weight;
+       cx+=nx*fold;cz+=nz*fold;
      }
-     attr.setXYZ(i,cx,y+rise*lower*.77,cz);
+     attr.setXYZ(i,cx,y+rise*lower*.97,cz);
    }
    attr.needsUpdate=true;geometry.computeVertexNormals();
  }
  g.clothDirty=weight>.002;
- r.skirt.rotation.set(0,.02*Math.sin(cycle-.7)*weight,.012*Math.sin(cycle-.65)*weight);
+ r.skirt.rotation.set(0,.012*Math.sin(cycle-.7)*weight,.007*Math.sin(cycle-.65)*weight);
  // Damped pendulum responds to footfall and acceleration. Bounded to keep
  // the ring dangling in the sculpted fingers even on a sharp stop.
- const springX=.13*Math.sin(cycle-.65)*weight-.045*g.dirZ*clamp(acceleration/10,-1,1);
- const springZ=.10*Math.sin(cycle-.9)*weight-.04*g.dirX*clamp(acceleration/10,-1,1);
+ const springX=.10*Math.sin(cycle-.65)*weight-.045*g.dirZ*clamp(acceleration/10,-1,1);
+ const springZ=.075*Math.sin(cycle-.9)*weight-.04*g.dirX*clamp(acceleration/10,-1,1);
  if(dt){
    for(let remain=dt;remain>1e-8;){const d=Math.min(remain,1/60);remain-=d;
      g.velX+=(springX-g.pendulumX)*38*d-g.velX*7*d;g.velZ+=(springZ-g.pendulumZ)*38*d-g.velZ*7*d;
