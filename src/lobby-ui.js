@@ -1,7 +1,7 @@
 import { PERKS } from "./ghost-perks.js";
 import { displayName } from "./player-name.js";
 import { jobs, ghosts } from "./abilities.js";
-import { canStart, canAddBot, hasBots, isBotSeat, realSlots, ghostPresent, seatAt, seatToken, waitingSlots, pendingSeatRequest, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
+import { canStart, canAddBot, difficultyLabels, isBotSeat, realSlots, ghostPresent, seatAt, seatToken, waitingSlots, pendingSeatRequest, MAX_HUMANS, MAX_PLAYERS } from "./room.js";
 const $ = id => document.getElementById(id);
 
 // Pure permissions shared by rendering and click dispatch.
@@ -78,18 +78,13 @@ export function renderRoom(room, me, locked, portraits) {
   const waiting=waitingSlots(room);
   $("roleSkill").textContent=waiting.includes(me)?"คุณกำลังรอที่นั่ง · แตะช่องว่างหรือขอสลับกับคนอื่น":hunting?"แตะกรอบตัวเองเลือกชนิดผี · สัญลักษณ์ทองเลือกเปิร์ก":"แตะกรอบตัวเองเลือกตัวละคร · ช่องว่างย้ายที่ · คนอื่นขอสลับ";
   renderSeatRequest(room,me);
-  const difficultyEnabled=hasBots(room);
-  $("bot").hidden=!difficultyEnabled;
-  $("botTitle").textContent=host?"ความยากบอท":"ความยากบอท · โฮสต์เลือก";
-  for(const button of $("levels").children){
-    button.disabled=!host||!difficultyEnabled;
-    button.setAttribute("aria-pressed",String(button.dataset.level===difficulty));
-  }
-  $("hunterInfo").hidden=difficultyEnabled;
-  if(!difficultyEnabled){
-    $("hunterName").textContent=!ghostPresent(room)?"ยังไม่มีผี":hunting?"คุณเป็นผี":displayName(room.names?.[ghostSlot],ghostSlot)+" เป็นผี";
-    $("hunterHint").textContent=!ghostPresent(room)?"แตะช่องผี หรือโฮสต์กด +":"มีผี 1 คนต่อห้อง";
-  }
+  const difficultyButton=$("lobbyDifficulty");
+  const level=Object.hasOwn(difficultyLabels,difficulty)?difficulty:"normal";
+  difficultyButton.disabled=!host;
+  difficultyButton.dataset.level=level;
+  difficultyButton.textContent=difficultyLabels[level];
+  difficultyButton.setAttribute("aria-label","ความยาก : "+difficultyLabels[level]);
+  difficultyButton.title=host?"กดเพื่อเปลี่ยนความยาก":"โฮสต์เลือกความยาก";
   let status=botSlots.length?"บอท "+botSlots.length+" · อัตโนมัติ":bot?"บอทเป็นผี":"พร้อมเริ่มเกม";
   if(!host)status="รอโฮสต์เริ่มเกม";
   if(slots.length<2)status=host?"ต้องมีเพื่อนหรือเพิ่มบอทคนอีก 1 คน":"รอโฮสต์เพิ่มคน";
@@ -97,7 +92,7 @@ export function renderRoom(room, me, locked, portraits) {
   if(waiting.length)status="รอเลือกที่นั่ง "+waiting.map(slot=>displayName(room.names?.[slot],slot)).join(", ");
   if(pendingSeatRequest(room,me))status="รอการตอบรับสลับตำแหน่ง";
   if(host&&(room.seatRequests??[]).length)status="รอคำขอสลับตำแหน่ง";
-  $("roomStatus").textContent=status;
+  $("roomStatus").textContent=status;$("roomStatus").title=status;
   $("start").hidden=!host;$("start").disabled=!canStart(room);
 }
 export function syncLobbySpeaking(speakers,root=document.getElementById("roster")){

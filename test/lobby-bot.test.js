@@ -97,3 +97,18 @@ test("a real ghost retains their role while arriving real humans replace bot IDs
   assert(room.botSlots.includes(1));
   assert.equal(room.ghostSlot,0);
 });
+
+test("lobby difficulty cycles as one permanent host control before and after adding bots",async()=>{
+  const {cycleRoomDifficulty,roomFor}=await import("../src/room.js");
+  const room=createRoom("normal");
+  assert(!hasBots(room));
+  assert(cycleRoomDifficulty(room,0));assert.equal(room.difficulty,"hard");
+  assert(!cycleRoomDifficulty(room,1));assert.equal(room.difficulty,"hard");
+  assert(addBot(room,2));assert(addGhostBot(room));assert.equal(room.difficulty,"hard");
+  assert(cycleRoomDifficulty(room,0));assert.equal(room.difficulty,"easy");
+  assert(removeBot(room));assert(removeGhostBot(room));assert.equal(room.difficulty,"easy");
+  assert(cycleRoomDifficulty(room,0));assert.equal(room.difficulty,"normal");
+  syncMembers(room,[1]);
+  assert(cycleRoomDifficulty(room,0));assert.equal(roomFor(room,1).difficulty,"hard");
+  assert(!cycleRoomDifficulty(room,1));assert.equal(roomFor(room,1).difficulty,"hard");
+});

@@ -3,10 +3,31 @@ import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
 import { clear, distance, sight } from "./floor.js";
 import { onStair } from "./stairs.js";
 import { cctvUnlocked } from "./power.js";
+import { ghostCanSee } from "./hearing.js";
 
 export const DASH=Object.freeze({distance:7,windup:.35,speed:12,impact:.8});
 export const isCloaked=g=>!!g&&(g.cloaked===true||(g.type==="blackout"&&g.power>0));
 export const dashing=g=>!!g?.dash;
+// Fixed-distance dashes are not a short-range attack. A bot uses one only if
+// a visible, moving target is likely to end near its landing point and the
+// whole corridor is clear. The human-controlled skill itself is unchanged.
+export function tacticalDashYaw(game,p){
+ const g=game.ghost,range=distance(g,p);
+ if(g.type!=="warden"||g.slot!==null||!p||g.floor!==p.floor||!Number.isFinite(range)||range<=2.1||
+    !Number.isFinite(p.yaw)||!Number.isFinite(p.motion)||p.motion<2.6||p.downed||p.shield||onStair(g)||!ghostCanSee(g,p,game))return null;
+ const dx=p.x-g.x,dz=p.z-g.z;
+ const radial=-(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/Math.hypot(dx,dz);
+ if(radial<.6)return null;
+ const predicted=range+p.motion*radial*(DASH.windup+DASH.distance/DASH.speed);
+ if(Math.abs(predicted-DASH.distance)>1.7)return null;
+ const yaw=Math.atan2(dx,dz),floor=g.floor;
+ for(let travel=.2;travel<=DASH.distance+.01;travel+=.2){
+   const x=g.x+Math.sin(yaw)*travel,z=g.z+Math.cos(yaw)*travel;
+   if(onStair({x,z,floor})||!clear(x,z,floor,game.stage!=="search",cctvUnlocked(game),game))return null;
+ }
+ return yaw;
+}
+
 export const dashProtected=g=>g?.type==="warden"&&g.dash?.phase==="travel";
 export function startDash(g){
  if(g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;

@@ -405,18 +405,9 @@
           </div>
           <div id="seatFeedback" role="status" hidden></div>
         </div>
-        <div class="hunter">
-          <div id="bot">
-            <div class="settingTitle" id="botTitle">ความยากบอท</div>
-            <div class="segments" id="levels" role="group" aria-labelledby="botTitle">
-              <button data-level="easy">ง่าย</button>
-              <button data-level="normal">ปกติ</button>
-              <button data-level="hard">ยาก</button>
-            </div>
-          </div>
-          <div id="hunterInfo" aria-live="polite" hidden>
-            <b id="hunterName"></b><div id="hunterHint"></div>
-          </div>
+        <div class="hunter difficultySetting">
+          <span id="difficultyLabel">ความยาก :</span>
+          <button id="lobbyDifficulty" type="button" data-level="normal" aria-label="ความยาก : ปกติ">ปกติ</button>
         </div>
       </div>
       <div class="roomFooter">

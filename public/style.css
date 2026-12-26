@@ -374,7 +374,7 @@ input[type="checkbox"] {
 .roomHeader h2 {
   margin: 0;
 }
-#members, #invite, #closedRoom, #roomStatus, #hunterHint {
+#members, #invite, #closedRoom, #roomStatus {
   font-size: 14px;
   color: #b9c8c4;
 }
@@ -560,15 +560,7 @@ input[type="checkbox"] {
   padding-left: 24px;
   border-left: 1px solid var(--line);
 }
-#bot {
-  flex: 1;
-}
-#levels [aria-pressed="true"]:disabled {
-  opacity: 1;
-}
-#hunterName {
-  color: #ffad9e;
-}
+
 .roomFooter {
   border-top: 1px solid #cddfdc25;
   margin-top: 24px;
@@ -1626,7 +1618,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   .panel.lobby #room button {min-height:32px;font-size:12px;padding:3px 7px;gap:4px;}
   .panel.lobby #roomName {min-height:32px;height:32px;}
   .panel.lobby .roomHeader h2 {font-size:19px;}
-  .panel.lobby #members,.panel.lobby #closedRoom,.panel.lobby #roomStatus,.panel.lobby #hunterHint {font-size:11px;}
+  .panel.lobby #members,.panel.lobby #closedRoom,.panel.lobby #roomStatus {font-size:11px;}
   .panel.lobby .settingTitle {font-size:11px;margin-bottom:2px;}
   .panel.lobby .lobbySkills label {font-size:11px;}
   .panel.lobby .lobbySkills .choice {min-height:32px;font-size:12px;}
@@ -1702,7 +1694,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   .panel.lobby .setup {grid-template-columns:minmax(0,2fr) minmax(70px,1fr) minmax(0,2.6fr);gap:6px;}
   .panel.lobby .hunter {padding-left:6px;}
   .panel.lobby #room .botStepper button {font-size:18px;min-height:32px;padding-inline:3px;}
-  .panel.lobby #botTitle {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .panel.lobby #room .segments button {gap:3px;min-width:0;padding-inline:3px;}
 }
 
@@ -1985,3 +1976,10 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
  .practiceOptions button{min-height:32px;padding:3px 6px;font-size:12px}
  .depart #openPractice{font-size:13px;padding:4px 8px;white-space:nowrap}
 }
+
+/* The lobby difficulty control is a permanent one-button slot. Roster changes
+   and short/long notices may not change the height of the card grid. */
+.panel.lobby .difficultySetting{justify-content:flex-end;gap:clamp(4px,1.2vmin,10px);white-space:nowrap;min-width:0;font-size:clamp(11px,2vmin,15px)}
+.panel.lobby #lobbyDifficulty{flex:0 0 clamp(62px,19vmin,112px);width:clamp(62px,19vmin,112px);min-width:0;height:clamp(32px,8vmin,44px);min-height:0;padding:0 6px;display:grid;place-items:center;white-space:nowrap;touch-action:manipulation}
+.panel.lobby #lobbyDifficulty:disabled{opacity:1;color:#b9c8c4;cursor:default}
+.panel.lobby #roomStatus{flex:1 1 0;min-width:0;height:2.6em;min-height:2.6em;max-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}

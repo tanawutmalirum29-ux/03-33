@@ -16,9 +16,9 @@ import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower } fr
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
-import { isCloaked, dashProtected, dashing, tickDash, cancelDash, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
+import { isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swinging, tickAttack } from "./ghost-combat.js";
-import { BASE_SPEED, GHOST_SPRINT } from "./hunt-tuning.js";
+import { BASE_SPEED, GHOST_SPRINT, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
 import { fuseCount, interact, scenario, story } from "./story.js";
@@ -269,7 +269,11 @@ function haunt(game, inputs, dt) {
     const nearby = team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
     if(!g.search&&!g.recharge){
-      if(g.type==="warden"&&nearby&&nearby[1].motion>.5&&distance(g,nearby[1])>2.1){g.yaw=attackYaw(g,nearby[1]);activate(game,g);}
+      if(g.type==="warden"&&nearby){
+        // Preserve the established solo route difficulty; improve tactics in teams only.
+        const p=nearby[1],bearing=teamHunt(game)?tacticalDashYaw(game,p):p.motion>.5&&distance(g,p)>2.1?attackYaw(g,p):null;
+        if(bearing!==null){g.yaw=bearing;activate(game,g);}
+      }
       else if(g.type==="blackout"&&(nearby||(g.trail&&distance(g,g.trail)<7)))activate(game,g);
     }
     if(dashing(g))return;

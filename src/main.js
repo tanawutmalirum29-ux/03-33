@@ -36,7 +36,7 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
+import { addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
@@ -553,13 +553,10 @@ $("roster").onclick=e=>{
     }else if(perm.slot===me)lobby.send({type:"abilities",job:key});
   });
 };
-for (const button of $("levels").children) {
-  button.onclick = () => {
-    if (!lobby?.host || game || !room || !hasBots(room)) return;
-    room.difficulty = button.dataset.level;
-    broadcastRoom();
-  };
-}
+$("lobbyDifficulty").onclick=()=>{
+  if(!lobby?.host||game||!room)return;
+  if(cycleRoomDifficulty(room,me))broadcastRoom();
+};
 const voiceButtons=[...document.querySelectorAll(".voiceToggle")];
 const voiceLabels={off:"ไมค์ปิด",on:"ไมค์เปิด",requesting:"ขอสิทธิ์ไมค์…",denied:"ไมค์ไม่พร้อม",unsupported:"ไมค์ใช้ไม่ได้",lost:"ไมค์ขาดการเชื่อมต่อ"};
 function syncVoiceUI(state=lobby?.voice.status()||"off"){
