@@ -1,26 +1,27 @@
-import {escapePlans,escapeTasks,ESCAPE_WAIT_SECONDS} from "./hospital.js";
+import {escapePlans,escapeTasks,hospitalCaseComplete,caseTotal} from "./hospital.js";
 import {levelName} from "./hospital-plan.js";
 
 // One read-only projection for journal and HUD. Route progress comes from
 // authoritative host state. None of this changes the actual exit rules.
 export function hospitalRouteStatus(h){
  if(!h)return [];
- const tasks=escapeTasks(h);
+ const tasks=escapeTasks(h),unlocked=hospitalCaseComplete(h);
  return escapePlans.map((plan,route)=>{
   const total=plan.prep.length,progress=Math.min(total,Math.max(0,h.routeProgress?.[route]||0));
   const ready=h.routeReadyAt?.[route];
   const wait=ready==null?null:Math.max(0,Math.ceil(ready-(h.liftClock||0)));
   const t=tasks.find(q=>q.route===route)??plan.exit;
-  const phase=progress<total?"prepare":wait==null?"open":wait>0?"waiting":"ready";
+  const phase=!unlocked?"locked":progress<total?"prepare":wait==null?"open":wait>0?"waiting":"ready";
   const title=plan.name;
-  const state=phase==="prepare"?progress+"/"+total+" · "+t.title:
-   phase==="open"?"เตรียมครบ · กดเปิดทางหนี ("+ESCAPE_WAIT_SECONDS+" วิ)":
+  const state=phase==="locked"?"ล็อก · ภารกิจหลัก "+h.log.length+"/"+caseTotal(h):phase==="prepare"?progress+"/"+total+" · "+t.title:
+   phase==="open"?"เตรียมครบ · กดเปิดทางหนี ("+plan.wait+" วิ)":
    phase==="waiting"?"รอเปิดทางหนี "+wait+" วิ":"พร้อมหนี · กดใช้ที่ทางออก";
-  return {route,title,progress,total,phase,wait,location:levelName(t.floor)+" · "+t.name,state};
+  return {route,title,progress:unlocked?progress:0,total,phase,wait:unlocked?wait:null,location:unlocked?levelName(t.floor)+" · "+t.name:"ภารกิจหลักยังไม่ครบ",destination:unlocked?levelName(plan.exit.floor)+" · "+plan.exit.name:null,state};
  });
 }
 export function hospitalRouteNotice(previous,current){
  if(!Array.isArray(previous)||!Array.isArray(current))return "";
+ if(previous.some(r=>r.phase==="locked")&&current.every(r=>r.phase!=="locked"))return "ภารกิจหลักครบ · เปิดทางหนีทั้ง 4 แล้ว";
  for(const now of current){
   const before=previous.find(x=>x.route===now.route);
   if(!before)continue;

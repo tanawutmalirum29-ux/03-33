@@ -4,6 +4,7 @@ import { newGame, step, removePlayer, stateFor } from "../src/game.js";
 import { actionAt, interact } from "../src/story.js";
 import { distance, sight, clear } from "../src/floor.js";
 import { B,F1,F2,ROOF,hospitalPlans,levels,lift,outlines } from "../src/hospital-plan.js";
+import {completeCaseFixture} from "./hospital-case-fixture.js";
 import { chapters, currentTasks, startTravel, taskTotal, hospitalTravel } from "../src/hospital.js";
 import { hospitalWaypoint } from "../src/hospital-bot.js";
 import { createRoom,syncMembers,capacity,canStart,addGhostBot,requestSeat,seatToken,seatIndex,roundHunters } from "../src/room.js";
@@ -237,19 +238,20 @@ test("only an active Blackout can warp, never onto a survivor, to an invented co
   assert.equal(hospitalWarp(game,g,"warp:B1-001"),false);
 });
 
-test("a larger group receives more tasks, with three independent alternatives to the rooftop",()=>{
+test("a larger group receives more tasks, with all four routes gated by the complete case",()=>{
   const large=round([0,1,2,3,4,5,6,7]);
   assert.equal(caseTotal(large.hospital),26);removePlayer(large,7);assert.equal(caseTotal(large.hospital),26);
-  for(const {name,prep,exit} of escapePlans){
+  for(const {name,prep,exit,wait} of escapePlans){
     const game=round([0],{ghostSlot:1}),h=game.hospital;
-    assert.ok(escapeTasks(h).includes(prep[0]));
+    assert.deepEqual(escapeTasks(h),[]);
     use(game,prep[1]);use(game,exit);assert.equal(game.result,"");
+    completeCaseFixture(h);game.installed=2;
     assert.ok(escapeTasks(h).includes(prep[0]));
     use(game,prep[0]);assert.ok(escapeTasks(h).includes(prep[1]));
     use(game,prep[1]);assert.ok(escapeTasks(h).includes(exit));
     use(game,exit);assert.equal(game.result,"");
-    advance(game,15);use(game,exit);assert.equal(game.result,"won");assert.equal(h.escape,name);
-    assert.equal(h.chapter,0); // ground routes don't silently finish the investigation
+    advance(game,wait+.1);use(game,exit);assert.equal(game.result,"won");assert.equal(h.escape,name);
+    assert.equal(h.chapter,10);
   }
 });
 
@@ -279,8 +281,9 @@ test("moving carts and curtains change host collision and broken panes cannot be
 });
 
 test("the roof flare starts a shared survival countdown before boarding",()=>{
-  const game=round(),h=game.hospital,helipad=chapters.at(-1)[0];
-  h.chapter=9;game.installed=2;
+  const game=round(),h=game.hospital,route=escapePlans[3],helipad=route.exit;
+  completeCaseFixture(h);game.installed=2;
+  for(const q of route.prep)use(game,q);
   use(game,helipad);assert.equal(game.result,"");
   advance(game,10);use(game,helipad);assert.equal(game.result,"");
   advance(game,2);use(game,helipad);

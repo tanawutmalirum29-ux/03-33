@@ -41,7 +41,7 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { caseChapter, hospitalScenario, caseTotal, hospitalTravel } from "./hospital.js";
+import { caseChapter, hospitalScenario, caseTotal, hospitalTravel, hospitalCaseComplete } from "./hospital.js";
 import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
 import { levelName,levels,levelCode,hospitalFeeds,hospitalPlans } from "./hospital-plan.js";
 import { hunters,asHunter } from "./hunters.js";
@@ -1700,6 +1700,7 @@ function refreshHUD() {
   if(game.hospital){
     const route=hospitalActiveExit(game.hospital);
     if(route)$("carrierStatus").textContent=route.title+" · "+(route.phase==="ready"?"พร้อมหนี":"รอ "+route.wait+" วิ");
+    else if(hospitalCaseComplete(game.hospital))$("carrierStatus").textContent="4 ทางหนี · ดูสมุด M";
   }
   $("hud").classList.toggle("hiding", !!p.hidden||!!p.hospitalHide);
   $("use").disabled=false;

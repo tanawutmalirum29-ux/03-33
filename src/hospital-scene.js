@@ -915,8 +915,8 @@ export function hospitalLevel(floor,build,sign,glow){
       for(const s of sides)box(x+s*3.5,2.7,0,.21,1.4,28.28,"plaster",ivory,0,0,-Math.atan2(4,28));
     }
   }
-  // Ground escape indicators correspond to authoritative route state.
-  for(const [i,f,x,z,angle] of [[0,F1,0,56,PI],[1,F1,-67,-10,PI/2],[2,B,0,37,PI]])if(f===floor){
+  // Escape indicators correspond to authoritative route state.
+  for(const [i,f,x,z,angle] of [[0,F1,0,56,PI],[1,F1,-67,-10,PI/2],[2,B,0,37,PI],[3,ROOF,pad.x,pad.z,0]])if(f===floor){
     for(const s of sides)box(x+s*.85*Math.cos(angle),.024,z-s*.85*Math.sin(angle),.14,.02,2.2,"plain",0xc0b47a,angle);
     box(x,.027,z,1.66,.021,.15,"plain",0xc0b47a,angle);
     const at={x:x+Math.sin(angle)*-.7,z:z+Math.cos(angle)*-.7};

@@ -1,4 +1,4 @@
-import { hospitalMission,hospitalAction,hospitalInteract } from "./hospital.js";
+import { hospitalMission,hospitalAction,hospitalInteract,hospitalCaseComplete } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
@@ -133,9 +133,10 @@ export function mission(game, actor) {
 }
 
 export function ending(game) {
-  if(game.hospital&&game.hospital.escape&&game.hospital.escape!=="เฮลิคอปเตอร์")return game.hospital.chapter>=9
-    ? ["หนีออกทาง"+game.hospital.escape,"คุณส่งสมุดเวรและเสียงทั้งสี่ให้หน่วยกู้ภัย ตีสามสามสิบสี่นาที โทรศัพท์ที่เคาน์เตอร์ดังขึ้นเป็นครั้งสุดท้าย สายฝนฝากคำขอบคุณไว้ก่อนวางสาย"]
-    : ["รอดชีวิตทาง"+game.hospital.escape,"คุณหนีออกมาได้ก่อนเวรสุดท้ายจะจบ แต่คดียังไม่คลี่คลาย เสียงโทรศัพท์จากโรงพยาบาลดังขึ้นอีกครั้ง"];
+  if(game.hospital&&(!hospitalCaseComplete(game.hospital)||!game.hospital.escape))
+    return ["เวรสุดท้ายยังไม่สิ้นสุด","ภารกิจหลักหรือทางหนียังไม่ครบ"];
+  if(game.hospital&&game.hospital.escape!=="เฮลิคอปเตอร์")
+    return ["หนีออกทาง"+game.hospital.escape,"คุณส่งสมุดเวรและเสียงทั้งสี่ให้หน่วยกู้ภัย ตีสามสามสิบสี่นาที โทรศัพท์ที่เคาน์เตอร์ดังขึ้นเป็นครั้งสุดท้าย สายฝนฝากคำขอบคุณไว้ก่อนวางสาย"];
   if(game.hospital)return ["เวรสุดท้ายสิ้นสุดลง","บนเฮลิคอปเตอร์ วิทยุเรียกชื่อทีละคน ดาว จันทร์ แสง และสายฝน คราวนี้ทั้งสี่ตอบรับพร้อมกัน ตีสามสามสิบสี่นาที นาฬิกาในโถงเดินต่อเป็นครั้งแรกในรอบสิบเจ็ดปี"];
   return noteCount(game) === notes.length
     ? ["ปลายสายที่เงียบลง", "คุณนำบันทึกทั้งห้าหน้าออกมาได้ ชื่อของแม่กับเมย์กลับมาอยู่ในรายงาน นาฬิกาเดินต่อเป็นครั้งแรกในรอบสิบปี"]

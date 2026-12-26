@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { newGame,step,removePlayer,stateFor,RULES } from "../src/game.js";
 import { actionAt,interact,ending } from "../src/story.js";
 import { B,F1,F2,ROOF,hospitalPlans,levels,hospitalClear,elevation } from "../src/hospital-plan.js";
-import { currentTasks,escapeTasks,escapePlans,chapters,caseTotal,hospitalTravel,startTravel,hospitalInteract,
+import {completeCaseFixture} from "./hospital-case-fixture.js";
+import { currentTasks,escapeTasks,escapePlans,chapters,caseTotal,hospitalCaseComplete,hospitalTravel,startTravel,hospitalInteract,
   HOSPITAL_LIFT_CAPACITY,ESCAPE_WAIT_SECONDS,liftDoorOpen,sameLiftTrip } from "../src/hospital.js";
 import { hospitalWaypoint } from "../src/hospital-bot.js";
 import { height } from "../src/stairs.js";
@@ -138,36 +139,44 @@ function useTarget(g,target,kind){
   tick(g,0,{use:true});
 }
 
-test("all three ground routes can be completed from chapter zero through ordinary movement and distinct preparations",()=>{
+test("all four routes require completing every chapter before ordinary route-specific movement and interaction",()=>{
   for(const route of escapePlans){
     const g=lobby(),h=g.hospital,p=g.players[0];
-    assert.ok(escapeTasks(h).includes(route.prep[0]));
+    assert.deepEqual(escapeTasks(h),[]);
     assert.equal(hospitalInteract(g,p,route.prep[0],true),false);
-    // Future prerequisites cannot be forged or skipped.
+    // Walk to an exit before solving the case; still blocked.
+    travelTo(g,0,route.exit);assert.equal(actionAt(g,p)?.kind,"locked");
+    tick(g,0,{use:true});assert.equal(g.result,"");
+    for(let attempt=0;attempt<80&&!hospitalCaseComplete(h);attempt++){
+      assert.deepEqual(escapeTasks(h),[]);
+      const tasks=currentTasks(g,p),q=tasks.find(q=>q.floor===p.floor)??tasks[0];
+      useTarget(g,q,q.kind);
+      if(q.kind==="panel")for(let i=0;i<84;i++)tick(g,0);
+      assert.equal(g.result,"");
+    }
+    assert.ok(hospitalCaseComplete(h),JSON.stringify({chapter:h.chapter,done:h.done,log:h.log,items:p.items,installed:g.installed}));assert.equal(h.log.length,caseTotal(h));
+    assert.equal(escapeTasks(h).length,4);
     assert.equal(hospitalInteract(g,p,route.prep[1],true),false);
     assert.equal(hospitalInteract(g,p,route.exit,true),false);
     for(const q of route.prep){
       useTarget(g,q,"unlock");
       assert.equal(hospitalInteract(g,p,q,true),false);
     }
-    assert.ok(g.ghost.active);
-    assert.equal(g.installed,0);assert.equal(h.chapter,0);
     useTarget(g,route.exit,"leaveSite");
     assert.equal(g.result,"");assert.equal(actionAt(g,p).kind,"locked");
-    advance(g,ESCAPE_WAIT_SECONDS-.25);
-    assert.equal(actionAt(g,p).kind,"locked");
-    advance(g,.35);
-    assert.equal(actionAt(g,p).kind,"leaveSite");
+    advance(g,route.wait-.25);assert.equal(actionAt(g,p).kind,"locked");
+    advance(g,.35);assert.equal(actionAt(g,p).kind,"leaveSite");
     tick(g,0,{use:true});
     assert.equal(g.result,"won");assert.equal(h.escape,route.name);
-    assert.equal(h.log.length,0);
-    assert.match(ending(g)[0],/รอดชีวิต/);
+    assert.equal(h.log.length,caseTotal(h));
+    assert.match(ending(g)[0],route.name==="เฮลิคอปเตอร์"?/เวรสุดท้าย/:/หนีออกทาง/);
   }
 });
 
 test("ground escape preparation and countdown are team-wide, wake both hunters, and reject stale phase requests",()=>{
   const g=lobby([0,1],{secondGhost:{slot:9}}),h=g.hospital,route=escapePlans[0];
   const a=g.players[0],b=g.players[1];
+  completeCaseFixture(h);g.installed=2;
   put(a,route.prep[0]);tick(g,0,{use:true});
   assert.equal(h.routeProgress[0],1);assert.ok(g.ghost.active&&g.partner.active);
   assert.equal(hospitalInteract(g,a,route.prep[0],true),false);
@@ -182,23 +191,4 @@ test("ground escape preparation and countdown are team-wide, wake both hunters, 
   assert.equal(actionAt(g,b).kind,"locked");
   advance(g,15.1);tick(g,1,{use:true});
   assert.equal(g.result,"won");assert.equal(h.escape,route.name);
-});
-
-test("rooftop route still completes every chapter and the 12-second flare via ordinary movement",()=>{
-  const g=lobby(),h=g.hospital;
-  for(let attempt=0;attempt<80&&!g.result;attempt++){
-    const p=g.players[0],tasks=currentTasks(g,p);
-    assert.ok(tasks.length);
-    const q=tasks.find(q=>q.floor===p.floor)??tasks[0];
-    const target=q.kind==="panel"?chapters[2][0]:q;
-    useTarget(g,target,target.kind);
-    if(target.kind==="panel")for(let i=0;i<84;i++)tick(g,0);
-    if(target.kind==="escape"){
-      assert.equal(g.result,"");
-      advance(g,12.1);useTarget(g,target,"escape");
-    }
-  }
-  assert.equal(g.result,"won");assert.equal(h.escape,"เฮลิคอปเตอร์");
-  assert.equal(h.log.length,caseTotal(h));
-  assert.equal(g.players[0].floor,ROOF);
 });

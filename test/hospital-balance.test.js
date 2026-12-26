@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { newGame,step } from "../src/game.js";
 import { hospitalObjectiveInput,hospitalBotInput,hospitalHunt,hospitalWaypoint } from "../src/hospital-bot.js";
 import { B,F1,hospitalClear,hospitalPlans } from "../src/hospital-plan.js";
+import {completeCaseFixture} from "./hospital-case-fixture.js";
 import { chapters,escapePlans,escapeTasks } from "../src/hospital.js";
 import { addItem,wardCount,lightCharge } from "../src/inventory.js";
 import { actionAt } from "../src/story.js";
@@ -84,14 +85,15 @@ test("defense aims only at a visible hunter, preserves wards against immunity an
   assert.equal(hospitalObjectiveInput(g,0,p,goal,dt).light,false);
 });
 
-test("teammate-started emergency preparation becomes a bot goal; a hunter patrols the public station, not live coordinates",()=>{
+test("teammate-started emergency preparation becomes a survivor bot goal; hunter patrol responds only to activated exits",()=>{
   const g=round(),p=g.players[0],route=escapePlans[1];
-  g.hospital.routeProgress[1]=1;
+  completeCaseFixture(g.hospital);g.hospital.routeProgress[1]=1;
   const target=escapeTasks(g.hospital)[1];assert.equal(target,route.prep[1]);
   place(p,target);
   assert.equal(hospitalBotInput(g,0,p,dt).use,true);
-  g.ghost.active=true;g.ghost.roam=null;
+  g.hospital.routeProgress[1]=2;g.hospital.routeReadyAt[1]=15;
+  const exit=route.exit;g.ghost.active=true;g.ghost.roam=null;
   const random=Math.random;Math.random=()=>0;
   try{hospitalHunt(g,[],dt,1);}finally{Math.random=random;}
-  assert.deepEqual(g.ghost.roam,{x:target.x,z:target.z,floor:target.floor});
+  assert.deepEqual(g.ghost.roam,{x:exit.x,z:exit.z,floor:exit.floor});
 });

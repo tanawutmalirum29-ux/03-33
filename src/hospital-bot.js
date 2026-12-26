@@ -203,15 +203,15 @@ export function hospitalBotInput(game,slot,p,dt=.025){
   const route=escapeTasks(game.hospital)
     .filter(t=>(game.hospital.routeProgress?.[t.route]||0)>0)
     .sort((a,b)=>(game.hospital.routeProgress[b.route]||0)-(game.hospital.routeProgress[a.route]||0)||range(p,a)-range(p,b))[0];
-  const goal=hasFuse(p)?tasks[0]:route??tasks[Number(slot)%tasks.length];
+  const goal=tasks.length?(hasFuse(p)?tasks[0]:tasks[Number(slot)%tasks.length]):route??escapeTasks(game.hospital)[3];
   return hospitalObjectiveInput(game,slot,p,goal,dt);
 }
 function patrol(game){
   // Visit public objectives and unrelated wards, never a hidden actor.
-  const alternatives=escapeTasks(game.hospital).filter(t=>(game.hospital.routeProgress?.[t.route]||0)>0);
-  // Started emergency controls are shared public map state, not a survivor
-  // location. Patrol their stations just like story objectives; otherwise
-  // hunters keep searching a completely unrelated unfinished story route.
+  const alternatives=escapeTasks(game.hospital).filter(t=>t.kind==="leaveSite"&&game.hospital.routeReadyAt?.[t.route]!=null);
+  // An activated gate/flare is a real public environmental event. Merely
+  // preparing a route does not give the hunter the next private objective.
+  // Existing hearing and vision still determine actual survivor positions.
   const tasks=(alternatives.length?alternatives:currentTasks(game)).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
   const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlans[pick(levels)].rooms).station;

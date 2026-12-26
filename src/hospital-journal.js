@@ -1,5 +1,5 @@
 import { outlines,grounds,cores,F1,pad,hospitalPlans,levelName,levelCode,ROOF } from "./hospital-plan.js";
-import { hospitalScenario,caseChapter,caseTotal,escapeTasks,currentTasks,inCallStage,callOrder } from "./hospital.js";
+import { hospitalScenario,caseChapter,caseTotal,escapeTasks,escapePlans,hospitalCaseComplete,currentTasks,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
 import { hospitalRouteStatus } from "./hospital-guide.js";
 
@@ -71,6 +71,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     for(const d of game.drops)if(!ghost&&d.floor===floor)svg("circle",{cx:X(d.x),cy:Y(d.z),r:3.3,fill:"#55dcff"});
     for(const t of tasks)if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:"#ffce70","stroke-width":2,fill:"none"});
     if(!ghost)for(const t of escapeTasks(h))if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:"#ff8850","stroke-width":2,fill:"none"});
+    if(!ghost&&hospitalCaseComplete(h))for(const plan of escapePlans)if(plan.exit.floor===floor)label(plan.exit.x,plan.exit.z,"↗","#ffac70",13);
     for(const q of pings)if(q.floor===floor)label(q.x,q.z,q.kind==="danger"?"!":"◎","#ff9670",16);
     svg("g",{id:"caseActors"});
     $("records").replaceChildren();
@@ -78,10 +79,10 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
       if(inCallStage(h))entry("คิวเรียกหัวเตียง",callOrder(h)+" · ผิดลำดับต้องเริ่มชุดนี้ใหม่");
       for(const t of tasks)entry("◆ "+t.title,levelName(t.floor)+" · "+t.name);
       for(const r of routeStatus){
-        const para=entry("ทางหนี · "+r.title,r.state+" · "+r.location);
+        const para=entry("ทางหนี · "+r.title,r.state+" · "+r.location+(r.destination&&r.destination!==r.location?" · จุดออก "+r.destination:""));
         if(para)para.dataset.escapeRoute=String(r.route);
       }
-      entry("แผนหนีฉุกเฉิน","เลือกทางหนีได้ตั้งแต่เริ่ม ตรวจอุปกรณ์ 2 จุดตามเส้นทาง แล้วรอเปิดทางหนี 15 วิ · ดาดฟ้าต้องไขคดีครบ");
+      entry("แผนหนีฉุกเฉิน","ทำภารกิจหลักครบก่อนเปิดทั้ง 4 ทาง · ตรวจอุปกรณ์เฉพาะทาง 2 จุด แล้วเปิดทางหนีรอ 15 วิ (ฮ. 12 วิ)");
       if(h.chapter===2)for(const q of Object.values(game.players))if(q.items?.some(i=>i.type==="fuse"))entry("ผู้ถือฟิวส์",q.name);
       for(const [c,i] of [...h.log].reverse()){
         const t=caseChapter(h,c)[i];entry("✓ "+t.title,t.line);
@@ -95,7 +96,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
   // Update the countdown in place, without redrawing the map or jumping the scroll.
   for(const r of routeStatus){
     const node=$("records").querySelector('[data-escape-route="'+r.route+'"]');
-    if(node){const line=r.state+" · "+r.location;if(node.textContent!==line)node.textContent=line;}
+    if(node){const line=r.state+" · "+r.location+(r.destination&&r.destination!==r.location?" · จุดออก "+r.destination:"");if(node.textContent!==line)node.textContent=line;}
   }
   const layer=$("caseActors");layer.replaceChildren();
   for(const q of dots)if(q&&!q.transit&&q.floor===floor)
