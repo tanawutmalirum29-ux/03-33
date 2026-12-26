@@ -67,7 +67,7 @@
       document.addEventListener("touchmove", (event) => {
         // Preserve the scrollable game panels and form controls, but do not
         // let a one-finger drag pan the page when browser chrome reappears.
-        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #teamPanel, #code, #playerName, #roomName, #inviteFallback, input[type=range]")) cancel(event);
+        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #teamPanel, #workDesk, #code, #playerName, #roomName, #inviteFallback, input[type=range]")) cancel(event);
       }, options);
       document.addEventListener("wheel", (event) => {
         if (event.ctrlKey || event.metaKey) cancel(event);
@@ -94,6 +94,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="work.css">
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -196,7 +197,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.75</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.76</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -211,16 +212,27 @@
 </div>
 <section id="hud" hidden>
   <div id="dormWork" hidden>
-    <div id="workDesk" role="dialog" aria-modal="true" aria-labelledby="workTitle">
-      <div class="workHead"><div><small id="workSite"></small><b id="workTitle"></b></div>
-        <span id="workCount"></span><button id="workClose" type="button">พักงาน ×</button></div>
-      <div id="workTrack"></div>
+    <div id="workDesk" role="dialog" aria-modal="true" aria-labelledby="workTitle" aria-describedby="workInstruction" tabindex="-1">
+      <div class="workHead">
+        <span id="workIcon"></span>
+        <div class="workName"><small id="workSite"></small><b id="workTitle"></b></div>
+        <span id="workClock"></span>
+        <button id="workClose" type="button"><span>พักงาน</span><kbd>Esc</kbd></button>
+      </div>
+      <div class="workStage">
+        <span id="workPhase"></span><div id="workTrack" aria-hidden="true"></div><span id="workCount"></span>
+      </div>
       <div id="workInstruction"></div>
-      <output id="workReadout" aria-live="polite"></output>
-      <div id="workMeter" hidden></div>
-      <div id="workKeys"></div>
-      <div id="workMessage" role="status"></div>
-      <div id="workWarning"></div>
+      <div id="workMachine">
+        <output id="workReadout" aria-live="polite"></output>
+        <div id="workMeter" hidden></div>
+        <div id="workKeys"></div>
+      </div>
+      <div class="workFoot">
+        <span id="workHint"></span>
+        <span id="workMessage" role="status"></span>
+        <span id="workWarning" role="alert"></span>
+      </div>
     </div>
   </div>
   <div id="slats" hidden></div>
@@ -375,6 +387,11 @@
       <button type="button" class="primary" id="practicePlay"><svg><use href="#i-play"/></svg>เริ่มฝึก</button>
     </div>
   </section>
+  <section id="drillMenu" hidden>
+    <h2>ฝึกมินิเกม</h2>
+    <div id="drillStatus" role="status">ฝึกทีละขั้น ไม่มีผีและไม่จับเวลา</div>
+    <div id="drillGrid"></div>
+  </section>
   <section id="instructions" hidden>
     <h2 data-episode></h2>
     <div class="mapPicker" role="group" aria-label="เลือกคู่มือแผนที่">
@@ -390,6 +407,7 @@
       <p><strong>ทางออก</strong> มี 4 ทาง ล็อกจนกว่าคดี 22–64 งานตามจำนวนมนุษย์เริ่มรอบจะครบ (22 งานหลัก + งานเสริมบังคับ) แล้วปลดพร้อมกัน: ประตูหน้า ฉุกเฉิน ลานจอดรถ หรือดาดฟ้า ทำงานเฉพาะทาง 4 จุดและกลไกเปิดทาง รอ 15 วิ (ดาดฟ้า 12 วิ) กดหนีเมื่อเวลาเล่นจริงครบ 13:17 และทางนั้นพร้อม ดาดฟ้ารอ ฮ. ลงจอดแล้วกดขึ้นเครื่อง</p>
       <p><strong>มนุษย์ 1–8 คน</strong> เลือกผี 1–2 ตัว รวมผู้เล่นจริงสูงสุด 10 คน ผีสุ่มจุดเกิดและเริ่มล่า 5 วิหลังเริ่มเกม ระหว่างรอเดินหรือโจมตีไม่ได้ เงาไฟดับเลือกชั้นและห้องวาร์ปจากสมุด M ได้เมื่อพร้อม ตัวละครเดินด้วย WASD วิ่งด้วย Shift โต้ตอบด้วย E และใช้สกิลด้วย R กด C หรือปุ่มกล้องเพื่อเลือกบุคคลที่ 3, บุคคลที่ 1 หรืออิสระ 360° บนมือถือใช้ปุ่มบนจอ หากหลุดจนออกจากรอบแล้ว เพื่อนรับช่วงของได้ แต่ยังกลับเข้าแมตช์เดิมไม่ได้</p>
     </div>
+    <button class="drillLink" id="openDrills" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>ฝึกมินิเกม <small>13 แบบ · ไม่จับเวลา</small></button>
     <div class="instructionGrid" id="dormInstructions">
     <p><strong>หอพักต้องห้าม · 18:33</strong> พยาบาลขอให้คุณตามหาสองชื่อที่หายจากรายงานไฟไหม้ เริ่มที่ล็อบบี้ เดินไปหาฟิวส์ที่ห้องช่าง แล้วเปิดไฟส่วนกลางที่ตู้ไฟด้านเหนือ</p>
     <p>กด E หรือแตะ “ลงมือ” ที่จุดสีทอง ใช้ปุ่มบนจอหรือแป้นตัวเลข กด Esc เพื่อพักงานและหนีผี เปิดแผนที่ด้วย M เพื่อเลือกจุดหมาย ดูผังทั้งสี่ชั้นและอ่านสิ่งที่ทีมพบ</p>

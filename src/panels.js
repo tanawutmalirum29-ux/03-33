@@ -169,7 +169,7 @@ export function setupPanels(dismiss) {
   };
   popup.onclick = (e) => { if (e.target === popup) hidePopup(); };
   document.addEventListener("keydown", (e) => {
-    if (layer.hidden) return;
+    if (layer.hidden || box.hidden) return; // A practice puzzle handles its own Tab and Escape.
     if (e.code === "Escape") {
       e.preventDefault();
       e.stopPropagation();

@@ -1,3 +1,4 @@
+import { nextDuct } from "./dorm-vent.js";
 import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
 import { noviceBotReady } from "./novice-field.js";
 import { distance, sight } from "./floor.js";
@@ -40,6 +41,7 @@ export function solveDormView(game,p,dt){
   const free=i=>!v.marks.includes(i);
   const button=(()=>{
     switch(v.type){
+      case "vent":return nextDuct(v);
       case "match":return v.buttons.findIndex((s,i)=>free(i)&&typeof s==="string"&&v.readout.endsWith(s));
       case "register":{
         if(v.ledger){
