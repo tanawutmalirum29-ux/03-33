@@ -22,8 +22,7 @@ function setup(opts={}){
 const update=(g,n,inputs={})=>{for(let i=0;i<n;i++)step(g,structuredClone(inputs),.025);};
 test("room 303 starts open; close from inside latches temporarily and reopens immediately from inside",()=>{
  const g=setup(),p=g.players[0];assert(!doorClosed(g));
- // The sliding leaf parks inside the partition; a visible fixed divider
- // keeps the previous open-leaf footprint, so no new invisible obstacle.
+ // The open, inward-swinging leaf occupies the authored footprint.
  assert(!clear(-2.72,-9.61,3,true,true,g));assert(!clear(-2.72,-9.61,2,true,true,g));
  assert.equal(actionAt(g,p).kind,"roomDoor");assert.equal(interact(g,p).kind,"roomDoor");
  assert(doorClosed(g));assert.equal(g.roomDoor.latch,8);

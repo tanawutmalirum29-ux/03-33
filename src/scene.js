@@ -193,10 +193,8 @@ export function createScene(canvas) {
         halo.material.opacity=opacity*(1-.88*(dip||0));
       }
     }
-    for(const {number,leaf,open,closed} of rig.roomDoors||[]){
-      const at=doorClosed(game,number)?closed:open;
-      leaf.position.set(at.x,0,at.z);leaf.rotation.y=at.yaw;
-    }
+    for(const {number,hinge,open,closed} of rig.roomDoors||[])
+      hinge.rotation.y=doorClosed(game,number)?closed:open;
     security(game);
     gates(game);
     drops(shot ? null : game, self, t);

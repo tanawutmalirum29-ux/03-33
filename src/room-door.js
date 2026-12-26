@@ -1,6 +1,7 @@
 // The room numbers and doorway dimensions follow the authored floor plan.
 // CCTV 210 remains a separate quest shutter; never unlock it via this path.
-import { roomsOn } from "./floor.js";
+import { roomsOn, clear } from "./floor.js";
+import { cctvUnlocked } from "./power.js";
 export const ROOM_DOOR = Object.freeze({number:303,floor:3,x:-1.9,z:-9,w:.12,d:1.56,side:-1});
 export const DOOR_RULES = Object.freeze({reach:1.55,latch:8,force:2,approach:.55,body:.23});
 export const roomDoorState=()=>({closed:false,latch:0,warning:0,quiet:0,seq:0,event:""});
@@ -8,6 +9,7 @@ let layout;
 export function roomDoors(){
  return layout??=Object.freeze([3,2].flatMap(floor=>roomsOn(floor).filter(r=>r.number!==210).map(r=>r.number===303?ROOM_DOOR:Object.freeze({number:r.number,floor,x:r.wing+r.side*1.9,z:r.z,w:.12,d:1.56,side:r.side}))));
 }
+export const openDoorSlab=d=>({x:d.x+d.side*.82,z:d.z-.61,w:1.48,d:.12,floor:d.floor});
 export const roomDoorSpec=n=>roomDoors().find(d=>d.number===n);
 export const doorState=(game,n=303)=>n===303?game?.roomDoor:game?.roomDoors?.[n];
 const supported=game=>game?.roomDoors?roomDoors():[ROOM_DOOR];
@@ -38,7 +40,28 @@ export const doorBlocks=(game,a,b,r=0)=>!!blockingDoor(game,a,b,r);
 export function doorApproach(p,d=ROOM_DOOR){
  return {x:d.x+(insideDoor(p,d)?d.side:-d.side)*DOOR_RULES.approach,z:d.z,floor:d.floor};
 }
-const occupied=(game,d)=>[game.ghost,...Object.values(game.players)].some(p=>!!p&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(d,p.x,p.z,DOOR_RULES.body+.08));
+const occupiedActors=(game,d,r=DOOR_RULES.body+.08)=>[game.ghost,...Object.values(game.players)].filter(p=>!!p&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(d,p.x,p.z,r));
+const occupied=(game,d)=>occupiedActors(game,d).length>0;
+// Forced opening must not be prevented indefinitely by standing behind
+// the panel. Move only actors in the newly solid open slab, a few cm
+// sideways to its nearest free edge, along a clear same-floor path.
+// Compute all moves before applying any; otherwise wait safely.
+function clearOpenSwing(game,d){
+ const slab=openDoorSlab(d),moves=[];
+ const radius=DOOR_RULES.body,margin=radius+.04;
+ for(const p of occupiedActors(game,slab,radius)){
+  const targets=[slab.z-slab.d/2-margin,slab.z+slab.d/2+margin].sort((a,b)=>Math.abs(a-p.z)-Math.abs(b-p.z));
+  const safe=targets.find(z=>{
+   const steps=Math.max(1,Math.ceil(Math.abs(z-p.z)/.045));
+   for(let i=1;i<=steps;i++)if(!clear(p.x,p.z+(z-p.z)*i/steps,p.floor,game.stage!=="search",cctvUnlocked(game),game))return false;
+   return true;
+  });
+  if(safe===undefined)return false;
+  moves.push([p,safe]);
+ }
+ for(const [p,z] of moves)p.z=z;
+ return true;
+}
 function changed(s,event){s.seq++;s.event=event;}
 function aimDoor(p,d){
  if(!nearDoor(p,DOOR_RULES.reach,d)||Math.abs(p.pitch||0)>.72||!Number.isFinite(p.yaw))return false;
@@ -54,6 +77,7 @@ export function roomDoorAction(game,p){
  if(!s.closed&&occupied(game,d))return {kind:"locked",text:"มีคนขวางประตู "+n,number:n};
  if(!s.closed&&game.roomDoors&&roomDoors().every(other=>other.number===n||doorClosed(game,other.number)))return {kind:"locked",text:"ต้องเหลือห้องเปิดอย่างน้อยหนึ่งห้อง",number:n};
  if(s.closed&&s.latch>0&&!insideDoor(p,d))return {kind:"locked",text:"ห้อง "+n+" ลงกลอน · "+Math.ceil(s.latch)+" วิ",number:n};
+ if(s.closed&&occupiedActors(game,openDoorSlab(d),DOOR_RULES.body).length)return {kind:"locked",text:"มีคนขวางทางเปิดประตู "+n,number:n};
  return {kind:"roomDoor",number:n,text:s.closed?"เปิดประตู "+n+(s.latch>0?" · กลอน "+Math.ceil(s.latch)+" วิ":""):insideDoor(p,d)&&!p.type?"ปิดและลงกลอน "+n+" · 8 วิ":"ปิดประตู "+n,verb:s.closed?"เปิด":"ปิด"};
 }
 export function useRoomDoor(game,p){
@@ -79,7 +103,10 @@ export function forceRoomDoor(game,g,dt,d=ROOM_DOOR){
  s.pushed=true;s.quiet=0;
  if(!s.warning)changed(s,"warning");
  s.warning+=dt;
- if(s.warning+1e-9>=DOOR_RULES.force){s.closed=false;s.latch=s.warning=s.quiet=0;changed(s,"force");return true;}
+ if(s.warning+1e-9>=DOOR_RULES.force){
+  if(!clearOpenSwing(game,d)){s.warning=DOOR_RULES.force;return false;}
+  s.closed=false;s.latch=s.warning=s.quiet=0;changed(s,"force");return true;
+ }
  return false;
 }
 export function warningDoorNear(game,p){

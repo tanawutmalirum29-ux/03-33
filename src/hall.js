@@ -52,25 +52,30 @@ export function buildWing(wing, scene, { part, box, wire, finish }, glow, sign, 
       const number = floor * 100 + (wing ? 7 : 1) + n * 2 + (side > 0 ? 1 : 0);
       if(number !== CONTROL_ROOM) {
         {
-          const leaf=new T.Group();scene.add(leaf);const b=build(leaf);
-          b.box(0,1.2,0,1.56,2.4,.12,"wood",0xa69075);
+          // One ordinary wooden door, attached to a fixed jamb hinge.
+          // Its closed centre is x=1.9,z=0; a quarter turn into the
+          // room puts the panel at the authored open-leaf footprint
+          // (x=2.72,z=-.61). No sliding into the wall, half-height
+          // stand-in or floor/ceiling sliding rails.
+          const hinge=new T.Group();scene.add(hinge);
+          hinge.position.set(side*2.005,0,z-.715);
+          const leaf=new T.Group();hinge.add(leaf);
+          leaf.position.set(-side*.105,0,.715);
+          leaf.rotation.y=PI/2;
+          const b=build(leaf);
+          b.box(0,1.20,0,1.48,2.38,.12,"wood",0xa69075);
           for(const y of [.48,1.61])b.box(0,y,0,1.31,.75,.135,"wood",0x8b795d);
           for(const face of [-1,1]){
-            b.box(.58,1.03,face*.085,.11,.21,.034,"plain",0x665b48);
-            b.box(.51,1.04,face*.12,.22,.046,.066,"plain",0xab854a);
+            // The handle is at +Z in the closed doorway, opposite the hinge.
+            b.box(-.55,1.03,face*.075,.11,.21,.024,"plain",0x665b48);
+            b.box(-.49,1.04,face*.108,.22,.046,.06,"plain",0xab854a);
           }
           b.finish();
-          // Slide into the solid partition instead of swinging into a body
-          // standing just inside. The panel and the collision slab share x/z.
-          // A fixed half-height privacy divider keeps the existing
-          // footprint of the former open leaf. Its visible collision
-          // prevents a body standing in the doorway's old swing space.
-          box(side*2.72,.63,z-.61,1.48,1.26,.12,"wood",0x75664f);
-          box(side*2.72,1.29,z-.61,1.50,.06,.16,"plain",0x625b4d);
-          for(const e of [-1,1])box(side*2.72+e*.69,.63,z-.61,.10,1.26,.16,"plain",0x625b4d);
-          box(a+side*.10,2.48,z-.78,.13,.085,3.24,"plain",0x5e554b);
-          box(a+side*.10,.045,z-.78,.10,.055,3.24,"plain",0x5e554b);
-          (rig.roomDoors??=[]).push({number,leaf,open:{x:a,z:z-1.61,yaw:PI/2},closed:{x:a,z,yaw:PI/2}});
+          for(const y of [.28,1.18,2.10]){
+            part(new T.CylinderGeometry(.028,.028,.16,9),side*2.005,y,z-.715,"plain",0x615b4d);
+            box(side*2.03,y,z-.755,.074,.12,.10,"plain",0x605b4c);
+          }
+          (rig.roomDoors??=[]).push({number,hinge,leaf,open:side*PI/2,closed:0});
         }
       } else {
         box(a,2.62,z,.38,.36,1.78,"plain",0x394743);
