@@ -1,3 +1,4 @@
+import { archiveFrame, archiveWatching } from "./archive.js";
 import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
 import {speechEchoes} from "./voice-activity.js";
@@ -225,7 +226,7 @@ export function createScene(canvas) {
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
   const friends = colors.map(() => null);
-  let mimic=null,underbed=null,underbedHaze=null,may=null;
+  let mimic=null,underbed=null,underbedHaze=null,may=null,archiveMother=null;
   // Geometry is private to the model; materials are shared across the entire world.
   function releaseModel(obj) {
     if(!obj)return;
@@ -298,6 +299,7 @@ export function createScene(canvas) {
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
     if(may)may.visible=false;
+    if(archiveMother)archiveMother.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     if (shot) {
@@ -331,6 +333,29 @@ export function createScene(canvas) {
     const watched = spectating ? game.players[view.spectateSlot] : null;
     const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
     const blind = !spectating && player?.job === "blind";
+    const recording=!spectating&&!hunting&&archiveWatching(player)?archiveFrame(game,player.archiveTime):null;
+    if(recording){
+      // Hide every live actor, item, label and effect; the recording is
+      // recreated from the shared architectural scene with one local actor.
+      for(const obj of [...friends,...memory])if(obj)obj.visible=false;
+      ghost.visible=wardGlow.visible=spirit.visible=false;
+      if(!archiveMother){archiveMother=makeHuman(materials,"medic",undefined,{archiveMother:true});scene.add(archiveMother);}
+      const {camera:feed,look,actor}=recording;
+      const archived={...game,stage:"search",installed:2,roomDoor:{closed:false},players:{},drops:[]};
+      showFloor(feed,archived,t,false,{action:"archive"});
+      floors.get(3).props.visible=false;
+      vision.update(blind?{...feed,job:"blind"}:null);
+      canvas.classList.toggle("blind",blind);canvas.classList.add("surveillance");
+      scene.background.setHex(0x101d1e);u.lamp.value=0;u.power.value=1;u.restored.value=2;
+      u.storm.value=0;u.exposure.value=view.exposure*1.33;
+      camera.position.set(feed.x,feed.y,feed.z);camera.lookAt(look.x,look.y,look.z);
+      archiveMother.position.set(actor.x,0,actor.z);archiveMother.rotation.y=actor.yaw+PI;
+      archiveMother.getObjectByName("gear").visible=false;archiveMother.getObjectByName("lamp").visible=false;
+      poseHuman(archiveMother,actor,player.archivePaused?0:dt,recording.time);
+      archiveMother.visible=true;
+      motes.position.y=0;
+      renderer.render(scene,camera);return true;
+    }
     const feed = !spectating && watching(player) && feeds[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
@@ -536,6 +561,7 @@ export function createScene(canvas) {
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
     if(may)may.visible=false;
+    if(archiveMother)archiveMother.visible=false;
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     nameTags.hide();

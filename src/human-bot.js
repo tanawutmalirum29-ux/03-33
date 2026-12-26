@@ -1,3 +1,4 @@
+import { archiveRequired, archiveWatching } from "./archive.js";
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
 import { canRescue, repeatedRescue, RESCUE_RULES, standing } from "./rescue.js";
@@ -76,6 +77,13 @@ function tasks(game,slot,p,team,rules) {
       const reserve=!!game.investigation&&d.item.type==="ward"&&!wardCount(p)&&d.floor===p.floor&&xy(p,d)<6;
       if(objective(d.item.type)||backup||reserve)add("drop:"+d.item.id,"pickup",backup?86:reserve?78:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
     }
+  }
+  if(archiveRequired(game)){
+    // A watcher can finish the recording without another person crowding
+    // the terminal. If they leave or get caught, another bot can take over.
+    if(!Object.values(game.players).some(q=>q!==p&&archiveWatching(q)&&!q.downed&&!q.eliminated))
+      room(210,"camera",105);
+    return list;
   }
   const clue=pendingClue(game);
   if(clue){
@@ -332,7 +340,12 @@ export function survivorInput(game,slot,p,dt,rules) {
   if(brain.lastHits!==p.hits){
     brain.lastHits=p.hits;brain.task=null;brain.nextDecision=0;brain.stair=null;brain.stuck=0;brain.heard=null;brain.detour=null;
   }
-  if(p.hidden||p.camera!=null){input.use=true;return input;}
+  if(p.hidden){input.use=true;return input;}
+  if(p.camera!=null){
+    if(archiveRequired(game)){if(!archiveWatching(p))input.channel=2;}
+    else input.use=true;
+    return input;
+  }
   if(brain.time>=brain.nextDecision||!brain.task){
     const next=choice(game,slot,p,team,brain,rules);
     if(next?.key!==brain.task?.key){brain.stair=null;brain.stuck=0;brain.detour=null;}
@@ -340,7 +353,7 @@ export function survivorInput(game,slot,p,dt,rules) {
   }
   const task=brain.task;
   if(game.team){
-    const names={support:"ช่วยทีม",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",rescue:"ช่วยเพื่อน",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
+    const names={support:"ช่วยทีม",search:"กำลังค้น",clue:"ตรวจเบาะแส",key:"ค้นกุญแจ",collect:"ค้นหลักฐาน",note:"ค้นบันทึก",pickup:"เก็บของ",camera:"ดูภาพย้อนหลัง",rescue:"ช่วยเพื่อน",panel:"ติดตั้งฟิวส์",bell:"กดกริ่ง",case:"ไขกล่อง",radio:"ไปเปิดเทป",fax:"ส่งหลักฐาน",water:"หมุนวาล์ว",pump:"เปิดปั๊ม",escape:"ไปประตูดาว"};
     p.botTask=task?{kind:task.kind,label:(names[task.kind]||"ช่วยทีม")+(task.room?" "+task.room:"")}:null;
   }
   if(task?.kind==="support"){

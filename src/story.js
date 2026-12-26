@@ -1,3 +1,4 @@
+import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
 import { roomDoorAction, useRoomDoor } from "./room-door.js";
 import { pendingClue, readClue, nextValve } from "./investigation.js";
@@ -68,6 +69,10 @@ export function mission(game, actor) {
     hint: "ชั้น " + lost.floor + " · ดูจุดสีฟ้าบนแผนที่",
     target: lost.floor === actor.floor ? "drop" : "stairs",
   };
+  if(archiveRequired(game)){
+    const floor=actor?.floor===2, count=archiveRecords(game).length;
+    return {title:"ภาพย้อนหลัง "+count+"/3",hint:"ห้อง 210 · ดูลำดับกริ่ง"+(floor?"":" · ใช้บันได"),target:floor?210:"stairs"};
+  }
   const clue=pendingClue(game);
   if(clue){
     const floor=Math.floor(clue.room/100),stairs=actor&&actor.floor!==floor;
@@ -103,7 +108,7 @@ export function mission(game, actor) {
   }
   switch (game.stage) {
     case "bells":
-      return { title: "02  กริ่ง " + game.rung + " / 3", hint: game.investigation?"ใช้ลำดับจากบันทึก · กริ่งปีก B ชั้น 3":"กดตามลำดับ " + game.order.slice(game.rung).join(" → "), target: game.investigation?"bells":game.order[game.rung] };
+      return { title: "02  กริ่ง " + game.rung + " / 3", hint: game.investigation?(game.archiveMode?"ลำดับจากภาพย้อนหลัง · กริ่งปีก B ชั้น 3":"ใช้ลำดับจากบันทึก · กริ่งปีก B ชั้น 3"):"กดตามลำดับ " + game.order.slice(game.rung).join(" → "), target: game.investigation?"bells":game.order[game.rung] };
     case "key":
       return { title: "02  ตามหากุญแจ", hint: "ชั้น "+Math.floor(game.keyRoom/100)+" ปีก "+wingName(game.keyRoom)+" · ห้อง " + game.keyRoom, target: game.keyRoom };
     case "case":
@@ -136,6 +141,7 @@ export function actionAt(game, player) {
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if (player.hidden) return { kind: "leave", text: "ออกจากตู้" };
   let action = rescueAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player);
+  if(archiveRequired(game)&&action?.kind==="bell")action={kind:"locked",text:"ดูภาพย้อนหลังห้อง 210 ให้ครบก่อน"};
   if(pendingClue(game)&&["bell","key","collect","water"].includes(action?.kind))
     action={kind:"locked",text:"ตรวจเบาะแสที่ระบุก่อน"};
   const drop = nearbyDrop(game, player);
@@ -280,7 +286,7 @@ export function interact(game, player, request = true) {
       player.light = false;
       break;
     case "stopCamera":
-      player.camera = null;
+      player.camera = null;clearArchive(player);
       break;
     case "pickup":
       pickUpDrop(game, player, action.id);

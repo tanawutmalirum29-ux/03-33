@@ -164,7 +164,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.21</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.22</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -180,15 +180,19 @@
 <section id="hud" hidden>
   <div id="slats" hidden></div>
   <div id="monitor" hidden>
-    <div id="feedStatus"><span class="rec"><i></i> LIVE</span><strong id="feedName"></strong></div>
+    <div id="feedStatus"><span class="rec"><i></i> <span id="feedMode">LIVE</span></span><strong id="feedName"></strong></div>
     <div class="feedControls">
       <button id="prevFeed" aria-label="กล้องก่อนหน้า"><svg><use href="#i-back"/></svg><kbd>A</kbd></button>
       <span id="feedCount"></span>
+      <button type="button" id="archiveFeed" hidden>ย้อนหลัง</button>
+      <button type="button" id="archivePause" hidden>หยุด</button>
+      <button type="button" id="archiveRestart" hidden>ดูใหม่</button>
       <button id="nextFeed" aria-label="กล้องถัดไป"><kbd>D</kbd><svg><use href="#i-arrow"/></svg></button>
       <button type="button" id="feedMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
       <button id="leaveFeed"><kbd>E</kbd> ออกจากจอ</button>
     </div>
     <div id="feedWarning">ตัวคุณยังอยู่ที่ห้อง 210</div>
+    <div id="archiveCaption" hidden aria-live="polite"></div>
   </div>
   <div class="mission"><div id="playerRoster" aria-label="ผู้เล่นและหัวใจ"></div><div class="questShort"><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div></div></div>
   <div id="timer"></div><div id="place"></div>
@@ -278,6 +282,7 @@
       </div>
     </div>
     <div class="depart"><label>ความยาก <button type="button" class="choice" id="difficulty" value="normal" data-label="ความยาก"></button></label>
+      <button type="button" id="soloArchive" aria-pressed="false" title="เลือกเบาะแสกริ่งแบบเดิมหรือภาพย้อนหลัง">เรื่อง: เดิม</button>
       <button class="primary" id="play"><svg><use href="#i-play"/></svg>เริ่มเล่น</button>
     </div>
   </section>
@@ -401,6 +406,7 @@
         <button id="leave" class="flat"><svg><use href="#i-back"/></svg>ออกจากห้อง</button>
         <button type="button" id="lobbyMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg><span class="voiceLabel">ไมค์ปิด</span></button>
         <button type="button" id="rescuePilot" title="ทดลองช่วยเพื่อนล้ม" aria-pressed="false" hidden>ช่วยล้ม: ปิด</button>
+        <button type="button" id="archiveMode" aria-pressed="false" title="เลือกเบาะแสกริ่งแบบเดิมหรือภาพย้อนหลัง">เรื่อง: เดิม</button>
         <span id="roomStatus" role="status"></span>
         <button id="start" class="primary" disabled><svg><use href="#i-play"/></svg>เริ่มเกม</button>
       </div>

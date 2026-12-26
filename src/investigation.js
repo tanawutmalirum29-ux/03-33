@@ -33,6 +33,7 @@ const compactRoutes={bells:[0,1,3],key:[0,2],evidence:[0,1,3],water:[0,2]};
 const soloRoutes={bells:[0,3],key:[0,2],evidence:[0,3],water:[0,2]};
 const standardRoutes={bells:[0,1,3],key:[0,1,2],evidence:[0,1,3],water:[0,1,2]};
 function route(game,stage){
+  if(game.archiveMode&&stage==="bells")return [];
   const size=game.investigation?.teamSize;
   const selection=size===1?soloRoutes:size===2?compactRoutes:size===3?standardRoutes:null;
   return selection?.[stage]?.map(i=>fieldwork[stage][i])??fieldwork[stage];

@@ -1,3 +1,4 @@
+import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
@@ -43,7 +44,7 @@ export function clearRescue(game,p){
  if(id!=null)for(const other of Object.values(game.players))if(String(other.rescuing)===id)delete other.rescuing;
 }
 export function beginDown(game,p,at){
- clearRescue(game,p);
+ clearRescue(game,p);clearArchive(p);
  const repeated=repeatedAtCapture(game,p);
  Object.assign(p,{downed:{remaining:RESCUE_RULES.down,progress:0,helper:null,at},motion:0,running:false,
   lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});

@@ -147,10 +147,10 @@ function shoe(b,w,job,c){
   }
 }
 
-export function makeHuman(mats,job="runner",color) {
+export function makeHuman(mats,job="runner",color,options={}) {
   job=Object.hasOwn(palette,job)?job:"runner";
-  const p=palette[job], c=color??p.color, root=new T.Group();root.name=job;
-  const hipY=p.shin+p.thigh+.068, headBase=p.stature-(job==="guard"?.30:.25), chestColor=job==="guard"?0x8fa6bd:job==="blind"?0x4b423b:job==="medic"?0xe4e6df:c;
+  const p=options.archiveMother&&job==="medic"?{...palette.medic,archiveMother:true,skin:0xdba37b,hair:0x201b20,color:0x6f9290}:palette[job], c=color??p.color, root=new T.Group();root.name=job;
+  const hipY=p.shin+p.thigh+.068, headBase=p.stature-(job==="guard"?.30:.25), chestColor=job==="guard"?0x8fa6bd:job==="blind"?0x4b423b:job==="medic"?(p.archiveMother?0x73928f:0xe4e6df):c;
   const pelvis=pivot(root,"hips",0,hipY,0), spine=pivot(pelvis,"spine",0,.06,0);
   const bottom=modelPart(pelvis,mats), body=modelPart(spine,mats);
   const hipWidth=p.hips+(job==="guard"?.06:.036), depth=p.chest*.82;
@@ -165,7 +165,7 @@ export function makeHuman(mats,job="runner",color) {
       [-length*.62,medic?.169:.188,depth*1.04],[-.065,.159,depth*.98],[.01,.154,depth*.94],[.07,.142,depth*.90]];
     m.profile(coatRings,chestColor,medic?.035:.058);
     if(medic){
-      const apronColor=0xede9dc;
+      const apronColor=p.archiveMother?0xcac1a6:0xede9dc;
       garmentPatch(m,coatRings,-.115,.115,-length+.020,.040,apronColor,{offset:.007,taper:.83});
       for(const side of SIDES){
         garmentLine(m,coatRings,[[side*.115,-length+.024],[side*.112,-.163],[side*.102,-.032],[side*.096,.03]],0xc4c1b5,.002,.009);
@@ -221,10 +221,11 @@ export function makeHuman(mats,job="runner",color) {
   if(job==="medic"){
     const ty=torsoHeight;
     garmentLine(body,torsoRings,[[-.068,ty-.032],[-.106,ty-.086],[-.063,ty-.157],[0,ty-.180],[.063,ty-.157],[.106,ty-.086],[.068,ty-.032]],0xadbebd,.004,.005);
-    garmentPatch(body,torsoRings,-.098,.098,.010,ty*.58,0xece9dc,{offset:.005,taper:.87});
+    garmentPatch(body,torsoRings,-.098,.098,.010,ty*.58,p.archiveMother?0xcac1a6:0xece9dc,{offset:.005,taper:.87});
     garmentLine(body,torsoRings,[[-.095,.018],[-.090,ty*.42],[-.087,ty*.58]],0xbec5bf,.0025,.008);
     garmentLine(body,torsoRings,[[.095,.018],[.090,ty*.42],[.087,ty*.58]],0xbec5bf,.0025,.008);
     const yy=ty*.46;
+    if(!p.archiveMother){
     garmentPatch(body,torsoRings,-.027,.027,yy-.008,yy+.008,0xb62f33,{offset:.009});
     garmentPatch(body,torsoRings,-.008,.008,yy-.027,yy+.027,0xb62f33,{offset:.010});
     // Name badge and breast pocket, blue role accent and stethoscope
@@ -235,6 +236,7 @@ export function makeHuman(mats,job="runner",color) {
     garmentLine(body,torsoRings,[[-.075,ty*.43],[-.033,ty*.32],[.017,ty*.29],[.052,ty*.35],[.075,ty*.43]],0x333c40,.0055,.012);
     body.part(new T.SphereGeometry(1,14,8).scale(.020,.022,.007),.070,ty*.38,z(.070,ty*.38)+.018,0x9ba8a9);
     body.part(new T.SphereGeometry(1,12,7).scale(.013,.014,.006),.070,ty*.38,z(.070,ty*.38)+.023,0x52626a);
+    }
     garmentLine(body,torsoRings,[[-waist*.84,.025],[0,.024],[waist*.84,.025]],0xbac5c1,.004,.004);
   }
   if(job==="blind"){

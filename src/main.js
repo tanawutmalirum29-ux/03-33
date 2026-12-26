@@ -1,3 +1,4 @@
+import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
 import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES } from "./rescue.js";
@@ -79,6 +80,7 @@ const belt = createBelt((item, held) => {
   if (held && item.type === "light") return toggle();
   return true;
 }, scenario.itemHints);
+let soloArchive=false, archiveCue=-1;
 const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], perspective:1, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 try{view.perspective=localStorage.getItem("0333-perspective")==="3"?3:1;}catch{}
 const perspectiveButton=$("cameraMode");
@@ -270,15 +272,16 @@ $("play").onclick = () => {
   setChoice("soloLevel",$("difficulty").value);
   startSolo();
 };
+$("soloArchive").onclick=()=>{soloArchive=!soloArchive;$("soloArchive").setAttribute("aria-pressed",String(soloArchive));$("soloArchive").textContent="เรื่อง: "+(soloArchive?"กล้อง":"เดิม");};
 function startSolo() {
   unlock();
   begin(newGame([0], { difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
-    ghostType: $("soloGhost").value, investigation:true }), 0);
+    ghostType: $("soloGhost").value, investigation:true,archiveMode:soloArchive }), 0);
 }
 
 
 function resetRound() {
-  stopFilm();
+  archiveCue=-1;stopFilm();
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
   $("hud").classList.remove("spectating"); $("spectator").hidden=true;
   filmRound = activeFilm = filmVotes = null;
@@ -394,6 +397,7 @@ $("rescuePilot").onclick=()=>{
   if(!lobby?.host||game||!room||room.slots.filter(s=>s!==room.ghostSlot).length<2)return;
   room.rescuePilot=!room.rescuePilot;broadcastRoom();
 };
+$("archiveMode").onclick=()=>{if(!lobby?.host||game||!room)return;room.archiveMode=!room.archiveMode;broadcastRoom();};
 $("addBot").onclick = () => {
   if (!lobby?.host || game || !room) return;
   if (addBot(room)) broadcastRoom();
@@ -853,6 +857,9 @@ window.addEventListener("keydown", (e) => {
     if (e.repeat) return;
     if (e.code === "KeyA" || e.code === "ArrowLeft") channel = -1;
     if (e.code === "KeyD" || e.code === "ArrowRight") channel = 1;
+    if(e.code==="KeyB")channel=2;
+    if(e.code==="Space"&&archiveWatching(actor())){e.preventDefault();channel=3;}
+    if(e.code==="KeyR"&&archiveWatching(actor()))channel=4;
     if (e.code === "KeyE" || e.code === "Escape") use = true;
     if (e.code === "KeyP") pause();
     return;
@@ -951,6 +958,9 @@ $("skill").onclick = useSkill;
 $("drop").onclick = dropSelected;
 $("prevFeed").onclick = () => channel = -1;
 $("nextFeed").onclick = () => channel = 1;
+$("archiveFeed").onclick=()=>channel=2;
+$("archivePause").onclick=()=>channel=3;
+$("archiveRestart").onclick=()=>channel=4;
 $("leaveFeed").onclick = useItem;
 $("torch").onclick = toggle;
 
@@ -1095,12 +1105,31 @@ function refreshHUD() {
   $("monitor").hidden = !live;
   $("hud").classList.toggle("monitoring", live);
   if (live) {
-    const feed = feeds[self.camera];
-    $("feedName").textContent = "ชั้น " + feed.floor + " · " + feed.name;
-    $("feedCount").textContent = "CAM 0" + (self.camera + 1) + " / " + feeds.length;
-    $("feedWarning").textContent = g.windup && g.victim === String(me) ? "ผีกำลังจับคุณ!" : "ตัวคุณยังอยู่ที่ห้อง 210";
+    const recording=archiveWatching(self)?archiveFrame(game,self.archiveTime):null;
+    const archive=!!recording;
+    $("archiveFeed").hidden=!archiveAvailable(game);$("archiveFeed").textContent=archive?"กลับสด":"ย้อนหลัง";
+    $("archiveFeed").setAttribute("aria-pressed",String(archive));
+    $("prevFeed").hidden=$("nextFeed").hidden=archive;
+    $("archivePause").hidden=$("archiveRestart").hidden=$("archiveCaption").hidden=!archive;
+    $("feedMode").textContent=archive?"ARCHIVE":"LIVE";
+    const feed=feeds[self.camera];
+    if(recording){
+      $("feedName").textContent="ภาพย้อนหลัง · 03:33";
+      $("feedCount").textContent=(recording.index+1)+"/3 · "+Math.ceil(Math.max(0,ARCHIVE_DURATION-recording.time))+" วิ";
+      $("archivePause").textContent=self.archivePaused?"เล่น":"หยุด";$("archivePause").disabled=recording.ended;
+      $("archiveCaption").textContent=recording.ended?"จบภาพย้อนหลัง · ดูใหม่ได้":recording.pressed?"ช่วง "+(recording.index+1)+" · แม่บ้านกดกริ่งห้อง "+recording.room:"ช่วง "+(recording.index+1)+" · แม่บ้านกำลังปลุกเด็กในหอ";
+      if(recording.pressed&&archiveCue!==recording.index){sound("bell");archiveCue=recording.index;}
+      if(!recording.pressed&&archiveCue===recording.index)archiveCue=-1;
+    }else if(feed){
+      archiveCue=-1;$("feedName").textContent="ชั้น "+feed.floor+" · "+feed.name;
+      $("feedCount").textContent="CAM 0"+(self.camera+1)+" / "+feeds.length;
+    }else{
+      $("feedName").textContent="กำลังกลับกล้องสด";$("feedCount").textContent="";
+    }
+    $("feedWarning").textContent=g.windup&&g.victim===String(me)?"ผีกำลังจับคุณ!":"ตัวคุณยังอยู่ที่ห้อง 210";
     return;
   }
+  archiveCue=-1;
   $("place").textContent = stairLabel(self) || "ชั้น " + self.floor + " · " + locationLabel(self);
   const isDown=downed();
   if(isDown&&!$("hud").classList.contains("downed"))clearControls();
@@ -1266,7 +1295,7 @@ function update(now, dt) {
     return;
   }
   refreshHUD();
-  readLines(dt,paused||spectating());
+  readLines(dt,paused||spectating()||archiveWatching(actor()));
   if(spectating()){ambience(now,false,false,0);return;}
   const g = game.ghost;
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting() && g.active && !g.delay && !g.stun ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
