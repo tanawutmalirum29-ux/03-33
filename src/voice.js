@@ -1,3 +1,4 @@
+import { hearingMultiplier } from "./ghost-perks.js";
 import { doorBlocks } from "./room-door.js";
 import { distance, sight, shutterBlocks } from "./floor.js";
 
@@ -13,9 +14,10 @@ export function voiceGain(game, from, to) {
   if (!game) return .85; // lobby
   const a=voiceActor(game,from), b=voiceActor(game,to);
   if(!a || !b || a.eliminated || b.eliminated || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
+  const range=VOICE_RANGE*(b===game.ghost?hearingMultiplier(b):1);
   const d=distance(a,b);
-  if(!Number.isFinite(d)||d>=VOICE_RANGE)return 0;
-  const fade=Math.max(0,Math.min(1,(VOICE_RANGE-d)/(VOICE_RANGE-2)));
+  if(!Number.isFinite(d)||d>=range)return 0;
+  const fade=Math.max(0,Math.min(1,(range-d)/(range-2)));
   let gain=.85*fade*fade;
   if(!sight(a,b))gain*=.35;
   // A closed CCTV shutter is another real acoustic barrier.

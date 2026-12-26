@@ -1,3 +1,4 @@
+import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
 import { displayName } from "./player-name.js";
 import { jobs, ghosts } from "./abilities.js";
 export const MAX_HUMANS = 4;
@@ -18,7 +19,7 @@ const humanCount = room => room.slots.length - Number(room.ghostSlot !== null);
 export const canAddBot = room => humanCount(room) < MAX_HUMANS && room.slots.length < MAX_PLAYERS;
 
 export function createRoom(difficulty = "normal", name = "") {
-  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, rescuePilot:true, archiveMode:false, botMode: "free", botModePreference: "free", difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden", ghostRandom:false };
+  return { slots: [0], botSlots: [], ghostSlot: null, swapRequested: false, rescuePilot:true, archiveMode:false, botMode: "free", botModePreference: "free", difficulty, careers: { 0: "runner" }, names: {0:displayName(name,0)}, ghostType: "warden", ghostRandom:false, ghostPerk:"lightborn" };
 }
 
 function clearSeat(room, slot) {
@@ -45,17 +46,24 @@ export function addBot(room) {
   return true;
 }
 
+const roomPerks=room=>eligiblePerks(room.ghostRandom?"random":room.ghostType,humanCount(room)>=2);
+export {roomPerks};
+function normalizeRoomPerk(room){if(!roomPerks(room).includes(room.ghostPerk))room.ghostPerk="lightborn";}
+export function chooseGhostPerk(room,slot,id){if(slot!==room.ghostSlot||slot===null||!room.slots.includes(slot)||!roomPerks(room).includes(id))return false;room.ghostPerk=id;return true;}
+export function roomFor(room,slot){const {ghostPerk,...rest}=room;return slot===room.ghostSlot?room:rest;}
+export function resolveGhostPerk(room,type,random=Math.random){return resolvePerk(room.ghostSlot===null?"random":room.ghostPerk,type,humanCount(room)>=2,random);}
 export function removeBot(room,slot=bots(room).at(-1)) {
   if (!bots(room).includes(slot)) return false;
   room.botSlots = room.botSlots.filter(id=>id!==slot);
   room.slots = room.slots.filter(id=>id!==slot);
   clearSeat(room,slot);
+  normalizeRoomPerk(room);
   return true;
 }
 
 export function syncMembers(room, guests) {
   room.rescuePilot=true;room.archiveMode=false;
-  const previous = realSlots(room);
+  const previous = realSlots(room),previousGhost=room.ghostSlot;
   const actual = [0, ...new Set(guests.filter(slot=>Number.isInteger(slot)&&slot>0&&slot<MAX_PLAYERS))].sort((a,b)=>a-b);
   // If a real connection joins a bot's ID, reset its name and career;
   // retaining either from the bot (or a disconnected peer) is misleading.
@@ -77,11 +85,13 @@ export function syncMembers(room, guests) {
   room.names ??= {};
   for(const key of Object.keys(room.names))if(!room.slots.includes(Number(key)))delete room.names[key];
   for(const slot of room.slots)room.names[slot]??=displayName("",slot);
-  refreshBotMode(room);
+  if(previousGhost!==room.ghostSlot)room.ghostPerk="lightborn";
+  normalizeRoomPerk(room);refreshBotMode(room);
 }
 
 export function chooseRole(room, slot, role) {
   if (!room.slots.includes(slot) || isBotSeat(room,slot)) return;
+  const previousGhost=room.ghostSlot;
   if (role === "ghost" && (room.ghostSlot === null || room.swapRequested)) {
     room.ghostSlot = slot;
     room.swapRequested = false;
@@ -96,7 +106,8 @@ export function chooseRole(room, slot, role) {
       room.swapRequested = false;
     }
   }
-  refreshBotMode(room);
+  if(previousGhost!==room.ghostSlot)room.ghostPerk="lightborn";
+  normalizeRoomPerk(room);refreshBotMode(room);
 }
 
 export function canStart(room) {
@@ -113,6 +124,7 @@ export function chooseAbilities(room, slot, job, ghostType) {
   if (slot === (room.ghostSlot ?? 0)) {
     if(ghostType==="random")room.ghostRandom=true;
     else if(Object.hasOwn(ghosts,ghostType)){room.ghostType=ghostType;room.ghostRandom=false;}
+    normalizeRoomPerk(room);
   }
 }
 

@@ -46,7 +46,7 @@ export function clearRescue(game,p){
 export function beginDown(game,p,at){
  clearRescue(game,p);clearArchive(p);
  const repeated=repeatedAtCapture(game,p);
- Object.assign(p,{downed:{remaining:RESCUE_RULES.down,progress:0,helper:null,at},motion:0,running:false,
+ Object.assign(p,{downed:{remaining:RESCUE_RULES.down*(game.ghost.perk==="doom"?.75:1),progress:0,helper:null,at},motion:0,running:false,
   lightEpoch:lightEpoch(p)+1,light:false,lightAwaitOff:true,power:0,camera:null,hidden:0,hideTime:0,quiet:0,echo:null,shield:0});
  if(repeated)repeatDowns.add(p.downed);
  game.rescueStats.downs++;

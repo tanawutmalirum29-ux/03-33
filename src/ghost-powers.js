@@ -1,4 +1,5 @@
 // Shared authoritative powers. No client can request a destination.
+import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
 import { clear, distance, sight } from "./floor.js";
 import { onStair } from "./stairs.js";
 import { cctvUnlocked } from "./power.js";
@@ -52,11 +53,25 @@ export function cloakSound(game,p){
  if(!g.cloakStep||!g.cloakStepAge)return null;
  const dist=distance(p,g);
  const audible=dist+(sight(p,g,game)?0:2);
- if(!Number.isFinite(audible)||audible>=6)return null;
+ if(!Number.isFinite(audible)||audible>=6*footstepMultiplier(g))return null;
  return {id:g.cloakStep,distance:Math.min(7,Math.max(2,Math.ceil(audible/2)*2))};
+}
+export function normalStepCue(game,p){
+ const g=game.ghost;
+ if(g.obscured||isCloaked(g)||!g.active||g.delay||!p?.job||p.eliminated||!g.cloakStepAge)return null;
+ if(g.stepCue!==undefined)return g.stepCue;
+ const d=distance(p,g)+(sight(p,g,game)?0:2);
+ return Number.isFinite(d)&&d<7*footstepMultiplier(g)?{id:g.cloakStep,distance:Math.max(1,Math.ceil(d))}:null;
+}
+// Golden cloak reveals a light-only clue, never the hidden body or location through walls.
+export function goldenHint(game,p){
+ const g=game.ghost;
+ if(g.obscured)return g.goldHint??null;
+ if(!isCloaked(g)||!goldProtected(g)||!p?.job||p.eliminated||p.hidden||p.camera!=null||distance(p,g)>12||!sight(p,g,game))return null;
+ return {x:g.x,z:g.z,floor:g.floor};
 }
 export function redactCloakedGhost(game,p){
  const g=game.ghost;
  return {slot:g.slot,type:g.type,active:g.active,catches:g.catches,cloaked:true,obscured:true,
-   power:0,stun:0,delay:0,frozen:false,motion:0,attackSeq:g.attackSeq||0,cloakSound:cloakSound(game,p)};
+   power:0,stun:0,delay:0,frozen:false,motion:0,attackSeq:g.attackSeq||0,cloakSound:cloakSound(game,p),goldHint:goldenHint(game,p)};
 }

@@ -15,8 +15,9 @@ import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } fro
 import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
-import { chooseFrom, askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
-import { isCloaked, dashing, cloakSound } from "./ghost-powers.js";
+import { PERKS, perkReady } from "./ghost-perks.js";
+import { choosePerkPopup, chooseFrom, askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
+import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardCanStun, canBreakLight } from "./abilities.js";
@@ -34,7 +35,7 @@ import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { radar, updateJournal } from "./journal.js";
-import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType } from "./room.js";
+import { addBot, removeBot, hasBots, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk } from "./room.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
@@ -85,7 +86,7 @@ const belt = createBelt((item, held) => {
   return true;
 }, scenario.itemHints);
 let archiveCue=-1;
-const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], perspective:3, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
+const view = { yaw: 0, pitch: 0, light: false, lightLife: 0, speakers:[], perspective:3, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 const perspectiveButton=$("cameraMode");
 function syncPerspectiveButton(){
   const mode=String(view.perspective);
@@ -302,7 +303,7 @@ $("play").onclick = () => {
 function startSolo() {
   unlock();
   begin(newGame([0], { difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
-    ghostType: $("soloGhost").value, investigation:true,archiveMode:false }), 0);
+    ghostType: $("soloGhost").value, ghostPerk:"random", investigation:true,archiveMode:false }), 0);
 }
 
 
@@ -403,7 +404,7 @@ $("rename").onsubmit=e=>{
 function broadcastRoom() {
   const guests = lobby.connected().map((peer) => peer.slot);
   syncMembers(room, guests);
-  for (const slot of guests) lobby.send({ type: "room", room, slot }, slot);
+  for (const slot of guests) lobby.send({ type: "room", room:roomFor(room,slot), slot }, slot);
   showRoom(room, 0);
 }
 function ownRole(role,type){
@@ -417,6 +418,9 @@ const roleItems=(data,prefix="")=>Object.entries(data).map(([key,item])=>({key:p
 $("roster").onclick=e=>{
   const seat=e.target.closest(".seat");if(!seat||!lobby||game||!room)return;
   const index=Number(seat.dataset.index),perm=seatPermission(room,me,index,false);
+  if(e.target.closest(".seatPerk")&&perm.ghost&&room.ghostSlot===me){
+    const allowed=roomPerks(room);choosePerkPopup(e.target.closest("button"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),room.ghostPerk,id=>{if(!lobby||game||room.ghostSlot!==me)return;if(lobby.host){if(chooseGhostPerk(room,me,id))broadcastRoom();}else lobby.send({type:"perk-choice",id});});return;
+  }
   if(e.target.closest(".seatAction")){
     if(!lobby.host||!perm.action)return;
     if(perm.action==="add"){if(addBot(room))broadcastRoom();}
@@ -521,6 +525,7 @@ function openLobby(host, code) {
         if(!game&&msg.type==="name"){
           if(chooseName(room,slot,msg.name))broadcastRoom();
         }
+        if(!game&&msg.type==="perk-choice"&&chooseGhostPerk(room,slot,msg.id))broadcastRoom();
         if (!game && msg.type === "abilities") {
           chooseAbilities(room, slot, msg.job, msg.ghostType);
           broadcastRoom();
@@ -543,6 +548,7 @@ function openLobby(host, code) {
           msg.input.drop ||= inputs[slot]?.drop;
           msg.input.channel ||= inputs[slot]?.channel;
           msg.input.skill ||= inputs[slot]?.skill;
+          msg.input.perk = game.ghost.slot===slot&&(msg.input.perk===true||inputs[slot]?.perk===true);
           msg.input.attack = msg.input.attack === true || inputs[slot]?.attack === true;
           inputs[slot] = msg.input;
         }
@@ -583,7 +589,8 @@ $("start").onclick = () => {
   syncMembers(room, members.map((p) => p.slot));
   if (!canStart(room)) return broadcastRoom();
   lobby.start();
-  const world = newGame(room.slots, {...room,ghostType:resolveGhostType(room),rescuePilot:true,archiveMode:false,investigation:true});
+  const type=resolveGhostType(room);
+  const world = newGame(room.slots, {...room,ghostType:type,ghostPerk:resolveGhostPerk(room,type),rescuePilot:true,archiveMode:false,investigation:true});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -619,10 +626,11 @@ function begin(world, slot, round = ++roundSerial) {
   clearControls();
   const ghost = hunting();
   lastAudioState = audioSnapshot(game,actor(),{ghost});
-  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, perspective:3, light: false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
+  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, perspective:3, light: false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
+  $("perkAction").hidden=!(ghost&&game.ghost.perk==="golden");
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed");
   $("use").hidden = false;
   $("slats").hidden = true;
@@ -761,7 +769,7 @@ function switchSpectator(delta=0) {
   if(next!==view.spectateSlot){
     view.spectateSlot=next;
     const p=next==null?null:game.players[next];
-    if(p){view.yaw=p.yaw||0;view.pitch=-.25;view.bob=0;}
+    if(p){view.yaw=p.yaw||0;view.pitch=-.25;}
     if(paused&&p)updateJournal(game,next,view.yaw,true);
   }
   if(next!=null){
@@ -878,7 +886,8 @@ function useSkill() {
   skill = true;
 }
 function requestAttack(){if(active()&&hunting()&&attackReady(game.ghost))attack=true;}
-let attack=false, skill = false, use = false, drop = false, channel = false,
+function requestPerk(){if(active()&&hunting()&&perkReady(game.ghost))perk=true;}
+let perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
   movement = null;
@@ -903,7 +912,7 @@ function stopLook() {
 }
 function clearControls() {
   keys.clear();
-  use = ward = skill = drop = channel = attack = false;
+  use = ward = skill = drop = channel = attack = perk = false;
   stopLook();
   stopMovement();
 }
@@ -953,7 +962,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyE") useItem();
   if (e.code === "Space"&&hunting()){e.preventDefault();requestAttack();}
   if (e.code === "KeyR") useSkill();
-  if (e.code === "KeyQ" && !hunting()) useWard();
+  if(e.code==="KeyQ"){if(hunting())requestPerk();else useWard();}
   if (e.code === "KeyG") dropSelected();
   if (/^Digit[1-4]$/.test(e.code) && !hunting() && !hiding())
     belt.choose(game.players[me], Number(e.code.at(-1)) - 1);
@@ -1037,6 +1046,8 @@ window.addEventListener("orientationchange", clearControls);
 window.visualViewport?.addEventListener("resize", () => { if (movement || look) clearControls(); });
 $("use").onpointerdown = useItem;
 $("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestAttack();};
+$("perkAction").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestPerk();};
+$("perkAction").onclick=e=>{if(e.detail===0)requestPerk();};
 $("attack").onclick=e=>{if(e.detail===0)requestAttack();};
 $("skill").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useSkill();};
 $("skill").onclick=e=>{if(e.detail===0)useSkill();};
@@ -1061,8 +1072,8 @@ function checkEvents() {
   const taken = fuseCount(game);
   if(g.dashSeq&&g.dashSeq!==(events.dashSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("dash-warden");
   if(ghost&&g.cloakSeq&&g.cloakSeq!==(events.cloakSeq||0))sound("cloak-blackout");
-  const stepCue=!ghost&&cloakSound(game,p);
-  if(stepCue&&stepCue.id!==events.cloakStep){ghostStep(stepCue.distance,.45);events.cloakStep=stepCue.id;}
+  const stepCue=!ghost&&(isCloaked(g)?cloakSound(game,p):normalStepCue(game,p));
+  if(stepCue&&stepCue.id!==events.cloakStep){ghostStep(stepCue.distance,isCloaked(g)?.45:1);events.cloakStep=stepCue.id;}
   if((g.attackSeq||0)!==(events.attackSeq||0)&&g.attackSeq){
     const listener=actor();
     if(ghost||listener&&listener.floor===g.floor&&distance(listener,g)<=7)sound("windup-"+g.type);
@@ -1147,15 +1158,7 @@ function checkEvents() {
   } else if (recovered) {
     notice("เก็บ" + itemTypes[recovered.type].name + "แล้ว", 1200);
   }
-  // The occupant hears footsteps only while the main ghost actually moves nearby.
   let lastStep;
-  if (p?.hidden && g.active && !g.delay && !isCloaked(g) && distance(p, g) < 7) {
-    lastStep = events.lastStep;
-    if (!lastStep || distance(g, lastStep) >= 0.9) {
-      if (lastStep) ghostStep(distance(p, g));
-      lastStep = { x: g.x, z: g.z };
-    }
-  }
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
@@ -1192,6 +1195,7 @@ function refreshHUD() {
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(game,spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing);
   $("carrierStatus").textContent="";
+  if(!hunting())$("perkAction").hidden=true;
   teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing());
   if (performance.now() > noticeUntil) $("notice").textContent = "";
   $("pages").textContent = noteCount(game) + "/" + notes.length;
@@ -1259,6 +1263,8 @@ function refreshHUD() {
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : doorWarningNear(game,self) ? "ผีกำลังทุบประตู 303"
     : "";
+  $("perkAction").hidden=!(hunting()&&g.perk==="golden");
+  if(!$("perkAction").hidden){const b=$("perkAction");b.disabled=!perkReady(g);b.dataset.state=g.goldTime>0?"active":g.perkRecharge>0?"cooldown":"ready";const time=Math.ceil(g.goldTime||g.perkRecharge||0);const number=b.querySelector("b");if(number.textContent!==String(time||""))number.textContent=time||"";const label="ร่างทอง · "+(g.goldTime>0?"เหลือ "+time+" วิ":g.perkRecharge>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":"พร้อมใช้ · Q");if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);}
   if (hunting()) {
     $("use").hidden = true;
     const button=$("attack");
@@ -1368,19 +1374,16 @@ function update(now, dt) {
     yaw: view.yaw,
     pitch: view.pitch,
     light: view.light, lightLife: view.lightLife,
-    use, ward, skill, drop, channel, attack,
+    use, ward, skill, drop, channel, attack, perk,
     forward: held("KeyW") - held("KeyS") + stick.forward,
     right: held("KeyD") - held("KeyA") + stick.right,
     run: !!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  if(spectating()||downed())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false});
-  const walking = !spectating() && !downed() && !hiding() && Math.hypot(input.forward, input.right) > 0.1 &&
-    (!hunting() || (!game.ghost.delay && !game.ghost.stun && !game.ghost.frozen));
-  if (walking) view.bob += dt * (input.run ? 11 : 7);
+  if(spectating()||downed())Object.assign(input,{forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if (hosting()) {
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
-    use = ward = skill = drop = channel = attack = false;
+    use = ward = skill = drop = channel = attack = perk = false;
     let remain = dt;
     while (remain > 0) {
       step(game, inputs, Math.min(0.025, remain));
@@ -1393,9 +1396,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || use || ward || skill || drop || channel || attack)) {
+    if (!spectating() && (now - lastSend > 50 || use || ward || skill || drop || channel || attack || perk)) {
       lobby.send({ type: "input", input });
-      use = ward = skill = drop = channel = attack = false;
+      use = ward = skill = drop = channel = attack = perk = false;
       lastSend = now;
     }
     follow(dt);

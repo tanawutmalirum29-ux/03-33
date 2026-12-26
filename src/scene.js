@@ -1,4 +1,5 @@
-import {isCloaked} from "./ghost-powers.js";
+import {goldProtected} from "./ghost-perks.js";
+import {isCloaked,goldenHint} from "./ghost-powers.js";
 import { archiveFrame, archiveWatching } from "./archive.js";
 import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
@@ -225,6 +226,9 @@ export function createScene(canvas) {
   }
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
+  const goldGlow=new T.Group();scene.add(goldGlow);goldGlow.visible=false;
+  glow(goldGlow,0,1.1,0,1.65,2.65,0xffd35e,.66);
+  const goldSparks=Array.from({length:6},(_,i)=>glow(goldGlow,Math.sin(i*1.7)*.48,.38+i*.29,Math.cos(i*1.7)*.48,.23,.23,0xfff2b0,.9));
   const friends = colors.map(() => null);
   let mimic=null,underbed=null,underbedHaze=null,may=null,archiveMother=null;
   // Geometry is private to the model; materials are shared across the entire world.
@@ -318,6 +322,7 @@ export function createScene(canvas) {
         for (const part of lower.sections) part.visible = true;
       }
       motes.position.y = (self.floor === 2 ? -RISE : 0) + .11*Math.sin(t*.61);
+      goldGlow.visible=false;
       stage.pose(shot,game,view.exposure);
       renderer.render(scene, camera);
       filming = true;
@@ -338,7 +343,7 @@ export function createScene(canvas) {
       // Hide every live actor, item, label and effect; the recording is
       // recreated from the shared architectural scene with one local actor.
       for(const obj of [...friends,...memory])if(obj)obj.visible=false;
-      ghost.visible=wardGlow.visible=spirit.visible=false;
+      ghost.visible=wardGlow.visible=goldGlow.visible=spirit.visible=false;
       if(!archiveMother){archiveMother=makeHuman(materials,"medic",undefined,{archiveMother:true});scene.add(archiveMother);}
       const {camera:feed,look,actor}=recording;
       const archived={...game,stage:"search",installed:2,roomDoor:{closed:false},players:{},drops:[]};
@@ -417,17 +422,17 @@ export function createScene(canvas) {
         aimWasOffset=true;
       }
     } else if (self) {
-      camera.position.set(self.x, height(self) + (self.downed?.75:1.57) + (view.reduceHaunt?0:0.029 * Math.sin(view.bob)), self.z);
+      camera.position.set(self.x, height(self) + (self.downed?.75:1.57), self.z);
       camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
     } else {
-      camera.position.set(0.16, 1.27 + Math.sin(t * 0.53) * 0.012, 1.09);
+      camera.position.set(0.16, 1.27, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
       // still uses exactly the same rig and animation as the active round.
       u.menuKey.value.set(.93,2.05,-.22,.92);
       camera.rotation.set(
         -0.012,
-        Math.min(0.39, camera.aspect * (camera.aspect < 1 ? 0.463 : 0.23)) + 0.006 * Math.sin(t * 0.35),
-        -0.029,
+        Math.min(0.39, camera.aspect * (camera.aspect < 1 ? 0.463 : 0.23)),
+        0,
         "YXZ",
       );
     }
@@ -452,6 +457,11 @@ export function createScene(canvas) {
     }
     ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
     ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? 2.02),0);
+    const goldAt=g&&self&&(isCloaked(g)&&!hunting?goldenHint(game,self):goldProtected(g)&&(ghost.visible||hunting&&third)&&!masked?g:null);
+    goldGlow.visible=!!goldAt;
+    if(goldAt){goldGlow.position.set(goldAt.x,height(goldAt),goldAt.z);
+      for(const [i,spark] of goldSparks.entries())spark.material.opacity=.48+.42*(.5+.5*Math.sin(t*3+i*1.7));
+    }
     wardGlow.visible = !!g?.stun && !masked && !isCloaked(g);
     if(ghost.visible) {
       detailLevel(model,self&&g?distance(self,g):0);

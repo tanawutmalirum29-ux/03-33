@@ -1,0 +1,37 @@
+// Authoritative perk definitions shared by lobby, host simulation and HUD.
+export const PERKS=Object.freeze({
+ lightborn:{name:"พลังจากแสง",detail:"ฟิวส์ครบ 2 จุด ลดเวลาสตั้น 20% (คูณกับสกิลติดตัว)"},
+ golden:{name:"ร่างทอง",detail:"ต้านสตั้นทุกชนิด 5 วิ ต้องกดก่อนถูกหยุด · คูลดาวน์ 45 วิ",active:true},
+ bloodlust:{name:"กระหายการล่า",detail:"โจมตีพลาด ลดช่วงพักหลังโจมตี 25%"},
+ silent:{name:"ฝีเท้าไร้เสียง",detail:"ระยะได้ยินฝีเท้าผีลดลง 50%"},
+ hearing:{name:"ประสาทหลอน",detail:"ระยะได้ยินเสียงคนเพิ่ม 30% ไม่เห็นพิกัดผ่านกำแพง"},
+ revenge:{name:"ความแค้น",detail:"หลังฟื้นจากสตั้น เดินเร็วขึ้น 15% นาน 3 วิ · พัก 20 วิ"},
+ restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
+ drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
+ doom:{name:"เร่งอวสาน",detail:"เวลารอเพื่อนช่วยคนล้มลดจาก 12 เป็น 9 วิ"},
+});
+export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type))&&(id!=="doom"||rescue));
+export function resolvePerk(id,type,rescue,random=Math.random){
+ const allowed=eligiblePerks(type,rescue);
+ return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";
+}
+export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
+export const perkReady=g=>g?.perk==="golden"&&g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge;
+export function activatePerk(g){
+ if(!perkReady(g))return false;
+ g.goldTime=5;g.perkRecharge=45;return true;
+}
+export function tickPerks(g,dt){
+ for(const key of ["goldTime","perkRecharge","rageTime","rageRecharge"])if(g[key]>0)g[key]=Math.max(0,g[key]-dt);
+}
+export function triggerRevenge(g){
+ if(g.perk==="revenge"&&!g.rageRecharge){g.rageTime=3;g.rageRecharge=20;}
+}
+export const skillCooldown=(actor,base)=>base*(actor.perk==="restless"?.85:1);
+export const hearingMultiplier=g=>g?.perk==="hearing"?1.3:1;
+export const footstepMultiplier=g=>g?.perk==="silent"?.5:1;
+export const stunMultiplier=(g,fuses)=>(g.type==="doll"?.4:1)*(g.perk==="lightborn"&&fuses>=2?.8:1);
+export function publicGhost(g){
+ const {perk,goldTime,perkRecharge,rageTime,rageRecharge,...visible}=g;
+ return {...visible,golden:goldProtected(g)};
+}
