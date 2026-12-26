@@ -1,3 +1,4 @@
+import { plans } from "./dorm-plan.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { distance, roomsOn } from "./floor.js";
 import { nearDoor, audibleDoors } from "./room-door.js";
@@ -11,15 +12,15 @@ const scoreCache = new Map();
 export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   return {
     decoyImpact:!ghost&&game.decoyImpact&&distance(actor,game.decoyImpact)<9?game.decoyImpact.id:0,
-    roomLightMask:game.roomLights,nearbyLightBits:roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
-    nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:nearDoor(actor,9),
+    roomLightMask:game.roomLights,nearbyLightBits:(game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
+    nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
     ghost, huntActive:!!game.ghost.active, huntWaiting:waitingToHunt(game.ghost), skill:actor.job || actor.type, power:actor.power||0,
     heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
     hits:ghost?game.ghost.catches||0:actor.hits||0,
     downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
     items:ghost?[]:(actor.items||[]).map(i=>({id:i.id,type:i.type})),
     drops:game.drops.map(d=>d.item.id), camera:ghost?null:actor.camera??null,
-    stage:game.stage, taken:game.fuses.filter(f=>f.taken).length,
+    dorm:!!game.dorm,stage:game.stage, taken:game.fuses.filter(f=>f.taken).length,
     installed:game.installed||0,sent:game.sent.filter(Boolean).length,
     found:game.found.filter(Boolean).length, water:game.water.filter(Boolean).length,
     rung:game.rung||0, mistakes:game.mistakes||0, notes:game.notes.filter(Boolean).length,clues:game.investigation?.records.length||0,
@@ -54,12 +55,12 @@ export function gameSoundCues(previous, next) {
     add("panel");if(next.stage==="bells" && previous.stage==="search"){add("power");add("doorOpen");}
   }
   if(next.rung>previous.rung)add("bell");
-  if(next.mistakes>previous.mistakes){add("bell");add("wrong");}
+  if(!next.dorm&&next.mistakes>previous.mistakes){add("bell");add("wrong");}
   if(next.stage!==previous.stage){
     if(next.stage==="case")add("key");
     if(next.stage==="radio")add("case");
     if(next.stage==="evidence")add("radio");
-    if(next.stage==="exit")add("pump");
+    if(next.stage==="exit")add(next.dorm?"radio":"pump");
   }
   if(next.sent>previous.sent)add("fax");
   if(next.found>previous.found)add("pickup");
@@ -75,7 +76,7 @@ export function gameSoundCues(previous, next) {
       else add("pickup");
     }
     if(next.drops.some(id=>previous.items.some(i=>i.id===id) && !previous.drops.includes(id)))add("drop");
-    if(next.storageMoves!==previous.storageMoves){
+    if(next.storageMoves!==previous.storageMoves&&!next.dorm){
       const before=cues.size;
       function storage(old,newValue,kind){
         const changed=old^newValue;
@@ -695,6 +696,8 @@ export function createAudioEngine({
     const grit=(hz,t,amp)=>burst(hz,t,v*amp,{pan,type:"bandpass",q:.8});
     const ring=(hz,t,amp)=>tone(hz,hz,t,v*amp,{pan,type:"triangle"});
     switch(kind){
+      case "water":grit(3400,.18,.19);ring(720,.11,.055);ring(570,.15,.085);break;
+      case "bottle":ring(1630,.24,.19);ring(970,.42,.23);thump(420,.2,.18);break;
       case "walk":thump(300,.22,.62);grit(1250,.13,.22);break;
       case "run":thump(190,.26,.82);grit(1500,.18,.33);break;
       case "storage":thump(480,.35,.58);grit(1750,.32,.35);break;

@@ -1,0 +1,29 @@
+{
+  "usedJSHeapBytes": 42100000,
+  "environment": "Chromium headless SwiftShader, 768×432",
+  "note": "CPU submission time is not FPS; usedJSHeapBytes is a browser-only estimate, not process RAM or mobile memory. Camera placement is a visual inspection fixture, not a complete playthrough.",
+  "complete": true,
+  "errors": [],
+  "frames": [
+    {
+      "key": "front-relay",
+      "label": "แผงฉุกเฉินลานหน้า",
+      "floor": 1,
+      "kind": "relay",
+      "lens": {
+        "x": -24.62,
+        "z": 17.2,
+        "floor": 1
+      },
+      "aim": {
+        "x": -26.5,
+        "z": 17.2
+      },
+      "draw": 27,
+      "tri": 84114,
+      "submitMs": 1383.5,
+      "width": 768,
+      "height": 432
+    }
+  ]
+}

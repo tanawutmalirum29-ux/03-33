@@ -11,7 +11,7 @@ export const ARCHIVE_DURATION=3*ARCHIVE_SHOT_SECONDS;
 export const ARCHIVE_PRESS=2.15;
 export const archiveRequired=game=>!!game.archiveMode&&game.stage==="bells"&&!([0,1,2].every(i=>game.archiveSeen?.[i]));
 export function archiveAvailable(game){
- return !!game&&!game.result&&cctvUnlocked(game)&&game.stage!=="search"&&
+ return !!game&&!game.dorm&&!game.result&&cctvUnlocked(game)&&game.stage!=="search"&&
   (game.archiveMode||game.stage!=="bells"||!pendingClue(game))&&Array.isArray(game.order)&&
   game.order.length===3&&new Set(game.order).size===3&&game.order.every(n=>bells.includes(n));
 }
@@ -25,7 +25,7 @@ export function archiveEvidenceComplete(game){
   Array.isArray(game.notes)&&notes.every((_,i)=>game.notes[i]===true);
 }
 export const postscriptAvailable=game=>game?.result==="won"&&game.stage==="exit"&&archiveEvidenceComplete(game);
-export const archiveWatching=p=>p?.camera===ARCHIVE_CHANNEL;
+export const archiveWatching=p=>!p?.v2&&p?.camera===ARCHIVE_CHANNEL;
 export function enterArchive(game,p){
  if(!archiveAvailable(game))return false;
  p.archiveReturn=p.camera;

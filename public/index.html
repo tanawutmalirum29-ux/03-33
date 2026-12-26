@@ -213,6 +213,19 @@
   <button class="primary" id="enter">แตะเพื่อเล่นแนวนอน</button>
 </div>
 <section id="hud" hidden>
+  <div id="dormWork" hidden>
+    <div id="workDesk" role="dialog" aria-modal="true" aria-labelledby="workTitle">
+      <div class="workHead"><div><small id="workSite"></small><b id="workTitle"></b></div>
+        <span id="workCount"></span><button id="workClose" type="button">พักงาน ×</button></div>
+      <div id="workTrack"></div>
+      <div id="workInstruction"></div>
+      <output id="workReadout" aria-live="polite"></output>
+      <div id="workMeter" hidden></div>
+      <div id="workKeys"></div>
+      <div id="workMessage" role="status"></div>
+      <div id="workWarning"></div>
+    </div>
+  </div>
   <div id="slats" hidden></div>
   <div id="monitor" hidden>
     <div id="feedStatus"><span class="rec"><i></i> <span id="feedMode">LIVE</span></span><strong id="feedName"></strong></div>
@@ -306,8 +319,8 @@
   <button id="back" class="flat"><svg><use href="#i-back"/></svg>กลับ</button>
   <section id="prepare" hidden>
     <div class="brief">
-      <h2 data-map></h2>
-      <span class="roundInfo"><span data-mode></span> · <span data-episode></span>　<time id="roundTime"></time></span>
+      <div><h2 data-map></h2><small class="roundInfo"><span data-mode></span> · <span data-episode></span></small></div>
+      <button type="button" class="roundInfo roundMode" id="soloMode" aria-label="สลับโหมดหอพัก"><span>เต็ม · V2</span><time id="roundTime"></time> ⇄</button>
     </div>
     <div class="loadouts">
       <div>
@@ -346,11 +359,11 @@
     <h2 data-episode></h2>
     <div class="roundInfo"><span data-map></span> · <span data-mode></span></div>
     <div class="instructionGrid">
-    <p>ตีสามสามสิบสาม สายจากห้องที่ถูกปิดตายดังขึ้น “ช่วยเปิดเทปให้แม่ฟังที” คุณมีเวลา <strong>12 นาที 33 วินาที</strong> ก่อนประตูหนีไฟจะล็อกถาวร เริ่มนับเมื่อจบฉากเปิด กด Space หรือแตะข้ามได้ เมื่อเล่นกับเพื่อนต้องโหวตครบผู้เล่นจริงทุกคน (ไม่นับบอท) ทั้งฉากเปิดและฉากจบ</p>
-    <p>ค้นฟิวส์ 2 ตัวตามชั้นและปีกที่ภารกิจระบุ เปิดลิ้นชักและตู้ป้ายทอง แล้วกดใช้อีกครั้งเพื่อหยิบของข้างใน เดินตามเบาะแสและดูเป้าหมายปัจจุบันบนแผนที่ อ่านเบาะแสจากลิ้นชักหรือตู้ที่ระบุ แล้วเปิดแผนที่/บันทึกเพื่อจำลำดับกริ่งและวาล์ว บันทึกของเมย์ทั้งห้าหน้าจะเปลี่ยนตอนจบ</p>
-    <p><strong>ห้องกล้อง 210</strong> อยู่ชั้น 2 ปีก B ตรงข้ามห้อง 209 ติดตั้งฟิวส์ครบ 2 ตัวเพื่อเปิดประตูกล แล้วกดใช้ที่จอเพื่อดูภาพสด 8 จุด สลับกล้องด้วย A / D หรือลูกศร กด E เพื่อออก ระหว่างดูผียังจับคุณที่ห้องกล้องได้</p>
-    <p><strong>บันไดหลัก</strong> อยู่ทางใต้ของปีก A บันไดหนีไฟทางเหนือของปีก B ปลดล็อกเมื่อคืนไฟ ใช้จอยหรือปุ่มเดินปกติ หยุด ถอยหลัง หรือหันกลับได้ทุกขั้น ข้ามชานพักไปอีกฝั่งเมื่อต้องการเปลี่ยนชั้น</p>
-    <p><strong>กด R หรือปุ่มสกิล</strong> เพื่อใช้ความสามารถของอาชีพหรือผี คนตาบอดเห็นเงาราง ๆ ตามปกติ ไม่เห็นชื่อเพื่อน ใช้ไม้เท้าส่งคลื่นเห็นรูปทรงชัดของผีทะลุห้องทั้งสองชั้น 9 วินาที เพื่อนเห็นผี 4 วินาที ระวังเสียงเคาะจะบอกจุดที่ยืน รปภ. พุ่งชนผีจริง 5 เมตร สตั้น 2 วินาที · 3 ครั้งต่อรอบ</p>
+    <p><strong>หอพัก V2 · 18:33</strong> พยาบาลขอให้คุณตามหาสองชื่อที่หายจากรายงานไฟไหม้ เริ่มที่ล็อบบี้ เดินไปหาฟิวส์ที่ห้องช่าง แล้วเปิดไฟส่วนกลางที่ตู้ไฟด้านเหนือ</p>
+    <p>กด E หรือแตะ “ลงมือ” ที่จุดสีทอง ใช้ปุ่มบนจอหรือแป้นตัวเลข กด Esc เพื่อพักงานและหนีผี เปิดแผนที่ด้วย M เพื่อเลือกจุดหมาย ดูผังทั้งสี่ชั้นและอ่านสิ่งที่ทีมพบ</p>
+    <p><strong>บันได A และ B</strong> อยู่ริมอาคารด้านเหนือ กุญแจที่ห้องแม่บ้านเปิดบันได C ด้านนอก ส่งเทปที่ล็อบบี้แล้วเลือกออกทางรั้วหน้า รั้วหลัง หรือดาดฟ้า บันทึกห้าหน้าของเมย์เปลี่ยนตอนจบ</p>
+    <p><strong>โหมดสั้น · 12:33</strong> สลับที่ปุ่มเวลาเพื่อเล่นผังเดิมชั้น 2–3 ติดฟิวส์สองตัว เปิดกล้องห้อง 210 ตามกริ่งและวาล์วในสมุด แล้วออกทางประตูดาว ทั้งสองโหมดเริ่มจับเวลาหลังฉากเปิด กด Space หรือแตะข้ามได้ เมื่อเล่นกับเพื่อนต้องโหวตครบทุกคน</p>
+    <p><strong>กด R หรือปุ่มสกิล</strong> เพื่อใช้ความสามารถของอาชีพหรือผี คนตาบอดเห็นเงาราง ๆ ตามปกติ ไม่เห็นชื่อเพื่อน ใช้ไม้เท้าส่งคลื่นเห็นรูปทรงชัดของผีข้ามชั้น 9 วินาที เพื่อนเห็นผี 4 วินาที ระวังเสียงเคาะจะบอกจุดที่ยืน รปภ. พุ่งชนผีจริง 5 เมตร สตั้น 2 วินาที · 3 ครั้งต่อรอบ</p>
     <p><strong>ไฟฉายเต็มใช้ได้ 72 วิ</strong> ไฟฉายสำรองบนแผนที่สีฟ้ามีแบตบางส่วน เปิดเฉพาะตอนจำเป็น ดูแถบและเปอร์เซ็นต์ในช่องของและปุ่มไฟฉาย ปิดแล้วไม่สิ้นเปลืองแบต ถ้าแบตหมดจะเปิดไม่ได้ การทิ้ง เก็บ หรือถูกจับไม่เติมแบตใหม่</p>
     <p><strong>ส่องไฟฉายด้านหน้าผีในระยะเห็น 5.4 ม. ต่อเนื่อง 2 วิ</strong> หยุดได้สูงสุด 1.2 วิ แล้วต้านแสง 8 วิ หันหนีเริ่มนับใหม่ ส่องโดนผีต่อเนื่องใช้ได้ประมาณ 21.6 วิ แค่มองไม่หยุดผี ผู้เฝ้าชั้นต้านสตั้นระหว่างพุ่งจริง เล็งยันต์ให้โดนผีในระยะ 6 เมตรหยุด 3.5 วิ (กดแล้วเสียแม้พลาด) หรือสกิล รปภ. เงาไฟดับขณะล่องหนหยุดได้ด้วยยันต์ที่เล็งโดนเท่านั้น เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงวิ่งและกริ่งจะดึงดูดผี แต่ละคนมี <strong>2 หัวใจ</strong> โจมตีโดนแต่ละครั้งเสียเวลา 18 วิ ครั้งแรกเสียหัวใจทันที ไม่ล้ม ไม่ย้ายห้อง วิ่งไวขึ้น 15% 2 วิ ครั้งถัดไปที่เหลือหัวใจเดียวจะล้ม รอเพื่อนช่วย (ครั้งแรก 12 วิ ลดลง 3 วิหลังช่วยสำเร็จ ขั้นต่ำ 4 วิ) ช่วยให้ลุกได้สูงสุด 3 ครั้ง ล้มครั้งที่ 4 ตายทันที หากไม่มีเพื่อน/ช่วยไม่ทันจะหมดชีวิตและของตกให้เพื่อนเก็บ</p>
     <p><strong>มุมมอง</strong> แตะปุ่มรูปกล้อง 1/3 ที่มุมบนขวา หรือกด C สลับมุมมองของตัวเองได้ทั้งคนและผี กล้องหดเมื่อใกล้ผนังและกลับมุมเดิมเมื่อมีพื้นที่ ในตู้ซ่อนยังใช้บุคคลที่หนึ่ง</p>
@@ -409,7 +422,10 @@
         </div>
         <small id="closedRoom" hidden>เล่นต่อกับกลุ่มเดิม</small>
       </div>
-      <div class="roomDetails"><div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
+      <div class="roomDetails"><div class="roundInfo roomScenario">
+          <span data-map></span> · <span data-mode></span> · <span data-episode></span>
+          <button type="button" class="roundMode" id="roomMode">หอพัก V2</button>
+        </div>
         <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อของคุณ" maxlength="48" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
       </div>
       <div id="roster" aria-label="ผู้เล่นในห้อง"></div>
@@ -459,7 +475,7 @@
     <div class="guideHeader"><h2 id="pauseTitle">แผนที่ชั้น 3</h2><span id="pauseHelp"></span></div>
     <div class="guideGrid">
       <div>
-        <div id="mapHint"></div>
+        <div id="mapHint"></div><div id="floorTabs" hidden></div>
         <svg id="plan" viewBox="0 0 360 354" role="img" aria-label="แผนที่ห้อง 301 ถึง 312 พร้อมตำแหน่งของคุณ"></svg>
         <div id="legend">ลูกศรคือตัวคุณ · สีทองคือจุดหมาย</div>
       </div>

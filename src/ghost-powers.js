@@ -24,7 +24,7 @@ export function tacticalDashYaw(game,p){
  const yaw=Math.atan2(dx,dz),floor=g.floor;
  for(let travel=.2;travel<=DASH.distance+.01;travel+=.2){
    const x=g.x+Math.sin(yaw)*travel,z=g.z+Math.cos(yaw)*travel;
-   if(onStair({x,z,floor})||!clear(x,z,floor,game.stage!=="search",cctvUnlocked(game),game))return null;
+   if(onStair({x,z,floor,v2:g.v2})||!clear(x,z,floor,game.stage!=="search",cctvUnlocked(game),game))return null;
  }
  return yaw;
 }
@@ -56,7 +56,7 @@ export function tickDash(game,dt){
  let travel=Math.min(d.distance,DASH.speed*time);
  while(travel>1e-9){
    const amount=Math.min(.09,travel),x=g.x+Math.sin(d.yaw)*amount,z=g.z+Math.cos(d.yaw)*amount;
-   if(g.floor!==d.floor||onStair(g)||onStair({x,z,floor:d.floor})||!clear(x,z,d.floor,game.stage!=="search",cctvUnlocked(game),game)){
+   if(g.floor!==d.floor||onStair(g)||onStair({x,z,floor:d.floor,v2:g.v2})||!clear(x,z,d.floor,game.stage!=="search",cctvUnlocked(game),game)){
      d.phase="impact";d.remaining=DASH.impact;g.power=DASH.impact;
      return true;
    }
@@ -100,7 +100,7 @@ export function cloakShadowHint(game,p){
  const g=game?.ghost;
  if(g?.type!=="blackout"||!g.active||g.delay||!isCloaked(g)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
  const at=g.obscured?g.shadowHint:g;
- if(!at||![at.x,at.z].every(Number.isFinite)||![2,3].includes(at.floor)||
+ if(!at||![at.x,at.z].every(Number.isFinite)||!(game?.dorm?[1,2,3,4]:[2,3]).includes(at.floor)||
     distance(p,at)>=CLOAK_SHADOW_RANGE||!sight(p,at,game))return null;
  // The contact shadow is soft and wide; centimetre-scale precision is
  // unnecessary. Never attach approximate coordinates to the hidden actor.

@@ -1,3 +1,8 @@
+import { audibleDormEvents } from "./dorm-audio-events.js";
+import { makeDormPerfOverlay } from "./dorm-perf.js";
+import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
+import { record, pages, chapter } from "./dorm-quests.js";
+import { cameras, sites, levelName } from "./dorm-plan.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { decoyUsesLeft } from "./map-interactions.js";
@@ -64,6 +69,9 @@ try {
   throw e;
 }
 
+// Opt-in only, local diagnostics. Ordinary 12:33/V2 has no overlay or sampling.
+const dormQA=new URLSearchParams(location.search).get("dormqa")==="1"?makeDormPerfOverlay():null;
+if(dormQA)globalThis.__dormQAReport=()=>dormQA.report();
 let game = null,
   lobby = null,
   room = null,
@@ -180,7 +188,20 @@ document.addEventListener("click",event=>{
 for (const el of document.querySelectorAll("[data-map]")) el.textContent = scenario.map;
 for (const el of document.querySelectorAll("[data-mode]")) el.textContent = "โหมด" + scenario.mode;
 for (const el of document.querySelectorAll("[data-episode]")) el.textContent = scenario.episode;
-$("roundTime").textContent = clock(scenario.seconds);
+let soloV2=true,workInput=null;
+const work=workPanel(packet=>workInput=packet,sound,()=>{
+  clearControls();unlockMonitorPointer();teamUI.close();
+});
+function showMode(){
+  $("soloMode").querySelector("span").textContent=soloV2?"เต็ม · V2":"สั้น · เดิม";
+  $("roundTime").textContent=clock(soloV2?1113:scenario.seconds);
+}
+$("soloMode").onclick=()=>{soloV2=!soloV2;showMode();};
+$("roomMode").onclick=()=>{
+  if(!lobby?.host||game)return;
+  room.dormV2=room.dormV2===false;broadcastRoom();
+};
+showMode();
 
 function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
@@ -411,7 +432,7 @@ $("practiceReset").onclick=()=>{if(game?.practice&&!lobby)startPractice(game.pra
 $("practiceSetup").onclick=()=>{if(game?.practice&&!lobby){practiceConfig=practiceOptions(game.practice);home();openPractice();}};
 function startSolo() {
   unlock();
-  begin(newGame([0], { difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
+  begin(newGame([0], { dormV2:soloV2,difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
     ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks:{0:soloHumanPerk}, investigation:true,archiveMode:false }), 0);
 }
 
@@ -528,6 +549,8 @@ function showRoom(snapshot, slot) {
   const incoming=snapshot.seatRequests?.find(r=>r.to===slot);
   if(incoming&&($("seatSwap").hidden||$("seatSwap").dataset.request!==String(incoming.id)))hidePopup();
   renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
+  $("roomMode").disabled=!lobby.host;
+  $("roomMode").textContent=(snapshot.dormV2===false?"หอพักสั้น · 12:33":"หอพัก V2 · 18:33")+(lobby.host?" ⇄":"");
   syncLobbyConnection();rememberLobby();
   syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
@@ -751,6 +774,10 @@ function openLobby(host, code, saved=null) {
           return;
         }
         if (game && !playing() && !game.result && msg.type === "input" && msg.input && (game.ghost.slot === slot || (game.players[slot] && !game.players[slot].bot && !game.players[slot].eliminated))) {
+          if(game.dorm){
+            if(![msg.input.yaw,msg.input.pitch,msg.input.forward,msg.input.right].every(Number.isFinite))return;
+            msg.input.work??=inputs[slot]?.work;
+          }
           msg.input.use ||= inputs[slot]?.use;
           msg.input.decoy=msg.input.decoy===true||inputs[slot]?.decoy===true;
           msg.input.ward ||= inputs[slot]?.ward;
@@ -802,7 +829,7 @@ $("start").onclick = () => {
   clearTimeout(seatExpiryTimer);
   lobby.start();
   const type=resolveGhostType(room);
-  const world = newGame(room.slots, {...room,ghostType:type,ghostPerk:resolveGhostPerk(room,type),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true});
+  const world = newGame(room.slots, {...room,dormV2:room.dormV2!==false,ghostType:type,ghostPerk:resolveGhostPerk(room,type),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -818,6 +845,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  workInput=null;work.update(null,null);resetDormGuide();
   teamUI.close();game = world;setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
@@ -935,7 +963,7 @@ function finishFilm(gesture = false) {
   refreshHUD();
   if (gesture) lock();
   else canvas.classList.add("waking");
-  const hint = hunting() ? "ผู้ล่า · เริ่มล่าใน 5 วินาที ระหว่างนี้ยังเดินไม่ได้" : "คืนไฟแล้วตามหาเทป ก่อนประตูหนีไฟล็อก";
+  const hint = hunting() ? "ผู้ล่า · เริ่มล่าใน 5 วินาที ระหว่างนี้ยังเดินไม่ได้" : game.dorm?"ไปห้องช่างด้านซ้าย · แตะแผนที่เพื่อเลือกจุดหมาย":"คืนไฟแล้วตามหาเทป ก่อนประตูหนีไฟล็อก";
   notice(!gesture && !touch ? hint + " · คลิกจอเพื่อหมุนกล้อง" : hint, 4100);
   lastFrame = performance.now();
 }
@@ -961,10 +989,12 @@ function end() {
   $("injury").style.opacity = 0;
   const escaped = game.result === "won";
   const [title, story] = ending(game);
-  let outcome = escaped ? (spectating() ? "ทีมหนีออกไปได้ · คุณหมดชีวิต" : title) : game.lossReason==="lives" ? (lobby ? "ทุกคนหมดชีวิตแล้ว" : "ชีวิตหมดแล้ว") : "ประตูล็อกแล้ว";
+  let outcome = escaped ? (spectating() && !game.players[me]?.escaped ? "ทีมหนีออกไปได้ · คุณหมดชีวิต" : title) : game.lossReason==="lives" ? (lobby ? "ทุกคนหมดชีวิตแล้ว" : "ชีวิตหมดแล้ว") : "ประตูล็อกแล้ว";
   let detail = (escaped ? "เหลือเวลา " + clock(Math.ceil(game.seconds)) : mission(game).title) +
     " · บันทึก " + noteCount(game) + "/" + notes.length + " · ถูกจับ " + game.ghost.catches + " ครั้ง";
   $("epilogue").textContent = hunting() || game.result === "abandoned" ? "" : escaped ? story :
+    game.dorm ? (game.dorm.done.includes("report") ? "พยาบาลรับเทปแล้ว แต่ไม่มีใครออกมาทันก่อนประตูหอจะปิด" :
+      "หอพักจะถูกรื้อในตอนเช้า หลักฐานของเมย์กับแม่ยังติดอยู่ข้างใน") :
     "โซ่คล้องประตูดังขึ้นอีกครั้ง เสียงปลายสายกระซิบว่า “พรุ่งนี้ ตอนตีสามสามสิบสาม ลองใหม่นะ”";
   if (hunting()) {
     outcome = escaped ? "คุณแพ้ คนหนีออกไปได้" : game.lossReason==="lives" ? "คุณชนะ ทุกคนหมดชีวิตแล้ว" : "คุณชนะ ประตูล็อกแล้ว";
@@ -1166,6 +1196,7 @@ window.addEventListener("wheel", (e) => {
     belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
+  if(active()&&work.keyboard(e)){e.preventDefault();return;}
   if(teamUI.open){if(e.code==="Escape"||e.code==="KeyT")teamUI.close();return;}
   if(teamUI.calloutOpen&&e.code==="Escape"){teamUI.quickClose();return;}
   if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {teamUI.toggle();return;}
@@ -1221,11 +1252,11 @@ window.addEventListener("blur", () => {
 document.addEventListener("pointerlockchange", () => {
   if(document.pointerLockElement){
     monitorUnlockPending=false;
-    if(monitoring())unlockMonitorPointer();
+    if(monitoring()||!$("dormWork").hidden)unlockMonitorPointer();
     return;
   }
   if(monitorUnlockPending){monitorUnlockPending=false;return;}
-  if (active() && !spectating() && !monitoring() && !teamUI.calloutOpen) pause();
+  if (active() && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
   if (active() && document.pointerLockElement === canvas) rotate(e.movementX, e.movementY);
@@ -1345,10 +1376,19 @@ function checkEvents() {
     if(freshClues.length)captions.add(...freshClues.map(clue=>({text:clueText(game,clue)})));
     const changed = page >= 0 || taken !== events.fuses || found !== events.found ||
       game.installed !== events.installed || water !== events.water || game.stage !== events.stage || game.mistakes !== events.mistakes;
-    const lines = changed ? storyEvents(game, events) : [];
+    const lines = game.dorm ? game.dorm.done.slice(events.dormCount||0).map(id=>({text:record(game,id)})) : changed ? storyEvents(game, events) : [];
+    if(game.dorm){
+      game.notes.forEach((read,i)=>{if(read&&!events.notes[i])lines.push(say("เมย์",pages[i][1]));});
+      if(game.dorm.done.includes("unlock")&&!events.unlocked){sound("bell");sound("power");}
+      for(const effect of audibleDormEvents(game,p,events.dormSound??0))heardSound(effect.kind,effect.volume);
+      const scare=game.dorm.incident;
+      if(scare&&scare.time!==events.incident&&distance(p,sites[scare.site])<(sight(p,sites[scare.site],game)?10:5)&&!view.reduceHaunt){
+        sound(scare.cue);notice(scare.text,2000);
+      }
+    }
     if (scare && !events.scare) {
       captions.clear();
-      captions.add(say("เสียงในตู้", "ตรงนี้มีเจ้าของแล้ว"));
+      captions.add(say(p.hidden>=1000?"เสียงใต้เตียง":"เสียงในตู้", "ตรงนี้มีเจ้าของแล้ว"));
     }
     if(archiveEvidenceComplete(game)&&!events.archiveComplete){
       lines.push({text:"พบภาพเพิ่มเติม · ดูได้หลังหนีสำเร็จในหน้าสรุปผล"});
@@ -1373,12 +1413,12 @@ function checkEvents() {
   } else if (p && p.hidden !== events.hidden) {
     clearControls();
     if (p.hidden) {
-      view.yaw = Math.PI;
+      view.yaw = p.hideYaw??Math.PI;
       view.pitch = 0;
-      notice("ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
+      notice(p.hidden>=1000?"อยู่นิ่ง ๆ ใต้เตียง · ดูฝีเท้าก่อนออก":"ค่อย ๆ หายใจ · ออกก่อนผีตู้มา");
     } else if (p.ejections > events.ejections) {
-      notice("ผีตู้ผลักคุณออกมาแล้ว!");
-    } else notice("ออกจากตู้แล้ว");
+      notice(game.dorm?"คุณถูกไล่ออกจากที่ซ่อน!":"ผีตู้ผลักคุณออกมาแล้ว!");
+    } else notice(events.hidden>=1000?"ออกจากใต้เตียงแล้ว":"ออกจากตู้แล้ว");
   } else if (scare && !events.scare) {
     // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
@@ -1396,13 +1436,15 @@ function checkEvents() {
       taken === FUSE_TOTAL ? "ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก" : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
     if (ghost) notice("คนทำภารกิจคืบหน้า");
+  } else if(game.dorm&&game.installed>events.installed){
+    notice("เปิดไฟ "+game.installed+"/6 · ฟิวส์เหลือ "+game.dorm.spares,1600);
   } else if (game.installed > events.installed || sent > events.sent) {
     notice(game.installed > events.installed ? "ติดตั้งฟิวส์แล้ว " + game.installed + " / " + FUSE_TOTAL + " · ไฟบางส่วนกลับมา" : "ส่งหลักฐานแล้ว " + sent + " / 2");
   } else if (found > events.found || water > events.water) {
     if (ghost) notice("คนทำภารกิจคืบหน้า");
-  } else if (game.mistakes > events.mistakes) {
+  } else if (!game.dorm&&game.mistakes > events.mistakes) {
     notice(ghost?"คนกดกริ่งผิดลำดับ":game.investigation?"ผิดลำดับ · ดูบันทึกแล้วเริ่มใหม่":"ผิดลำดับ เริ่มกดกริ่งใหม่ตั้งแต่ห้อง " + game.order[0]);
-  } else if (game.rung > events.rung) {
+  } else if (!game.dorm&&game.rung > events.rung) {
     notice(ghost?"คนกดกริ่งสำเร็จ":game.investigation?"กริ่งดังแล้ว · ดูลำดับถัดไปในบันทึก":"กริ่งดังแล้ว ต่อไปห้อง " + game.order[game.rung]);
   } else if (page >= 0) {
     // The discovered page is shown by storyEvents above.
@@ -1412,6 +1454,7 @@ function checkEvents() {
   let lastStep;
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+    dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
@@ -1450,6 +1493,7 @@ function refreshHUD() {
   const g = game.ghost;
   syncSpectator();
   if(!spectating())checkEvents();
+  work.update(game,game.dorm&&!spectating()&&!hunting()&&!downed()?actor():null);
   syncPerspectiveButton();
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(game,spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing);
@@ -1461,15 +1505,15 @@ function refreshHUD() {
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
   if(spectating()){
-    $("objective").textContent="หมดชีวิตแล้ว";
-    $("goal").textContent="กำลังรับชมเพื่อน";
+    $("objective").textContent=game.dorm&&game.players[me]?.escaped?"คุณหนีออกมาได้แล้ว":"หมดชีวิตแล้ว";
+    $("goal").textContent=game.dorm&&game.players[me]?.escaped?"รอเพื่อนหนีออกมา · กำลังรับชมเพื่อน":"กำลังรับชมเพื่อน";
     $("place").textContent=view.spectateSlot==null?"": "ดูเพื่อน · ชั้น "+game.players[view.spectateSlot].floor;
     $("watchTeam").textContent="รอด "+livingCount(game)+" คน"+(game.botMode==="free"&&Object.values(game.players).every(p=>p.eliminated||p.bot)?" · บอทเล่นอิสระ":"");
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=0;
     return;
   }
-  const self = actor(), task = mission(game,self);
+  const self = actor(), task = game.dorm?trackedMission(game,self):mission(game,self);
   const live = watching(self);
   if ($("monitor").hidden === live) {clearControls();if(live)unlockMonitorPointer();}
   $("monitor").hidden = !live;
@@ -1483,7 +1527,7 @@ function refreshHUD() {
     $("prevFeed").hidden=$("nextFeed").hidden=archive;
     $("archivePause").hidden=$("archiveRestart").hidden=$("archiveCaption").hidden=!archive;
     $("feedMode").textContent=archive?"ARCHIVE":"LIVE";
-    const feed=feeds[self.camera];
+    const feedList=game.dorm?cameras:feeds,feed=feedList[self.camera];
     if(recording){
       $("feedName").textContent="ภาพย้อนหลัง · 03:33";
       $("feedCount").textContent=(recording.index+1)+"/3 · "+Math.ceil(Math.max(0,ARCHIVE_DURATION-recording.time))+" วิ";
@@ -1493,15 +1537,15 @@ function refreshHUD() {
       if(!recording.pressed&&archiveCue===recording.index)archiveCue=-1;
     }else if(feed){
       archiveCue=-1;$("feedName").textContent="ชั้น "+feed.floor+" · "+feed.name;
-      $("feedCount").textContent="CAM 0"+(self.camera+1)+" / "+feeds.length;
+      $("feedCount").textContent="CAM 0"+(self.camera+1)+" / "+feedList.length;
     }else{
       $("feedName").textContent="กำลังกลับกล้องสด";$("feedCount").textContent="";
     }
-    $("feedWarning").textContent=g.windup&&g.victim===String(me)?"ผีกำลังจับคุณ!":"ตัวคุณยังอยู่ที่ห้อง 210";
+    $("feedWarning").textContent=g.windup&&g.victim===String(me)?"ผีกำลังจับคุณ!":game.dorm?"ตัวคุณยังอยู่ห้อง CCTV ชั้น 1":"ตัวคุณยังอยู่ที่ห้อง 210";
     return;
   }
   archiveCue=-1;
-  $("place").textContent = stairLabel(self) || "ชั้น " + self.floor + " · " + locationLabel(self);
+  $("place").textContent = stairLabel(self) || levelName(self.floor) + " · " + locationLabel(self);
   const isDown=downed();
   if(isDown&&!$("hud").classList.contains("downed"))clearControls();
   $("hud").classList.toggle("downed",isDown);
@@ -1576,14 +1620,16 @@ function refreshHUD() {
     $("use").classList.remove("ready");
     return;
   }
-  const short=compactMission(game,p,task);
+  const short=game.dorm?task:compactMission(game,p,task);
   $("objective").textContent = short.title;
   $("goal").textContent = short.hint+(game.rescuePilot&&downCount(p)>=RESCUE_RULES.maxDowns?" · ล้มอีกครั้งหมดชีวิต":"");
   const wanted=({search:"fuse",case:"key",radio:"tape",evidence:"log",fax:"log"})[game.stage];
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
   $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";
+  if(game.dorm)$("carrierStatus").textContent=chapter(game)+" · ไฟ "+game.installed+"/6 · ฟิวส์ "+game.dorm.spares;
   $("hud").classList.toggle("hiding", !!p.hidden);
   $("slats").hidden = !p.hidden;
+  $("slats").classList.toggle("underBed",p.hidden>=1000);
   $("belt").hidden = $("torch").hidden = !!p.hidden;
   if (p.hidden) {
     const remaining = p.quiet - p.hideTime;
@@ -1591,9 +1637,9 @@ function refreshHUD() {
     $("injury").style.opacity = scare * 0.72;
     const clue = !events.lastStep ? "ซ่อนอยู่" : g.search?.phase === "search" ? "ผีกำลังค้นหา" :
       g.search?.phase === "leave" && !g.stun ? "ผีกำลังเดินออกไป" : "ผีอยู่ใกล้ตู้";
-    $("threat").textContent = scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
+    $("threat").textContent = p.hidden>=1000?(scare?"รีบออกจากใต้เตียง!":"ซ่อนใต้เตียง · อีก "+Math.ceil(remaining)+" วิ"):scare ? "ผีตู้มาแล้ว!  " + Math.ceil(remaining + HIDE.grace) + " วิ" :
       clue + " · อีก " + Math.ceil(remaining) + " วิผีตู้จะมา";
-    $("prompt").textContent = touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
+    $("prompt").textContent = game.dorm?(touch?"แตะ “ออก”":"[ E ]  ออกจากที่ซ่อน"):touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
     $("use").textContent = actionButtonLabel(game, action);
     $("use").classList.add("ready");
     return;
@@ -1665,7 +1711,8 @@ function update(now, dt) {
     view.pitch = clamp(view.pitch + (held("ArrowUp") - held("ArrowDown")) * dt * 1.5, spectating()?-1:-1.24, spectating()?.55:1.24);
   }
   if (hiding()) {
-    view.yaw = clamp(view.yaw, Math.PI - 0.8, Math.PI + 0.8);
+    const center=actor().hideYaw??Math.PI;
+    view.yaw = clamp(view.yaw, center - 0.8, center + 0.8);
     view.pitch = clamp(view.pitch, -0.35, 0.35);
   }
   const input = {
@@ -1673,6 +1720,7 @@ function update(now, dt) {
     pitch: view.pitch,
     light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel, attack, perk, decoy,
+    ...(workInput?{work:workInput}:{}),
     forward: held("KeyW") - held("KeyS") + stick.forward,
     right: held("KeyD") - held("KeyA") + stick.right,
     crouch:view.crouch,run: !view.crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
@@ -1681,6 +1729,7 @@ function update(now, dt) {
   if (hosting()) {
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
+    if(dt>0)workInput=null;
     use = ward = skill = drop = channel = attack = perk = decoy = false;
     let remain = dt;
     while (remain > 0) {
@@ -1694,8 +1743,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || use || ward || skill || drop || channel || attack || perk || decoy)) {
+    if (!spectating() && (now - lastSend > 50 || workInput || use || ward || skill || drop || channel || attack || perk || decoy)) {
       lobby.send({ type: "input", input });
+      workInput=null;
       use = ward = skill = drop = channel = attack = perk = decoy = false;
       lastSend = now;
     }
@@ -1723,7 +1773,7 @@ function update(now, dt) {
     return;
   }
   refreshHUD();
-  readLines(dt,paused||spectating()||archiveWatching(actor()));
+  readLines(dt,paused||spectating()||archiveWatching(actor())||!!actor()?.work);
   if(spectating()){ambience(now,false,false,0);return;}
   const g = game.ghost;
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting() && g.active && !g.delay && !g.stun && !isCloaked(g) ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
@@ -1779,7 +1829,19 @@ function frame(now) {
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;
   if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;
-  if (scene.render(now, game, me, view, shot()||localImpactFrame(now))) $("loading").hidden = true;
+  const profile=!!dormQA&&!!game?.dorm;
+  if(profile)scene.profileStart();
+  const cpuStart=profile?performance.now():0;
+  const film=shot()||localImpactFrame(now);
+  const rendered=scene.render(now,game,me,view,film);
+  if(rendered)$("loading").hidden=true;
+  if(profile){
+    const at=performance.now(),stats=scene.profileEnd(),p=actor();
+    const live=!!rendered&&!!active()&&!document.hidden&&!film&&!spectating();
+    dormQA.record({...stats,at,cpuMs:at-cpuStart,key:filmRound??roundSerial,floor:p?.floor,
+      quality:$("quality").value,role:hunting()?"hunter":"survivor",scene:p?.work?"work":monitoring()?"CCTV":game.ghost.active?"hunt-active":"walk",
+      active:live,jsHeapBytes:performance.memory?.usedJSHeapSize??null});
+  }else dormQA?.pause();
 }
 requestAnimationFrame(frame);
 

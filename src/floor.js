@@ -1,3 +1,5 @@
+import { dormClear, dormSight } from "./dorm-path.js";
+import { location, stairAt } from "./dorm-plan.js";
 import { doorBlocks, doorObstructs, doorClosed } from "./room-door.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
@@ -48,10 +50,12 @@ export const allRooms = [...rooms, ...lower];
 export const desk = (number) => allRooms.find((r) => r.number === number);
 export function together(a, b) {
   if (a.floor == null || b.floor == null || a.floor === b.floor) return true;
+  if(a.v2||b.v2)return Math.abs(a.floor-b.floor)===1&&!!stairAt(a)&&stairAt(a)===stairAt(b)&&Math.abs(a.z-b.z)<3.6;
   const s = onStair(a);
   return !!s && s === onStair(b);
 }
 export function locationLabel(p) {
+  if(p.v2)return location(p);
   if (p.z < north + 1.9) return "ทางเชื่อมเหนือ";
   if (p.z > south - 1.9) return "ทางเชื่อมใต้";
   const room = roomsOn(p.floor).find((r) => Math.abs(p.x - (r.wing + r.side * 4.5)) < 2.6 && Math.abs(r.z - p.z) < 3.5);
@@ -71,6 +75,7 @@ const barriers = [...walls,...dividers];
 const solid = [...barriers, ...furniture];
 const radius = 0.23;
 export function clear(x, z, floor = 3, powered = true, cctvOpen = powered, game = null) {
+  if(game?.dorm)return dormClear(game,x,z,floor);
   const stair = stairClear(x,z,floor,powered);
   if (stair != null) return stair;
   if (floor === 2 && !cctvOpen && Math.abs(cctvDoor.x-x)<cctvDoor.w/2+radius && Math.abs(cctvDoor.z-z)<cctvDoor.d/2+radius) return false;
@@ -99,10 +104,10 @@ function unobstructed(a, b, boxes, r) {
 // crossing. Static map queries remain valid without a round; live game
 // queries supply the authoritative game to include its current barriers.
 export function shutterBlocks(a,b,game,r=0) {
-  return !!game && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
+  return !!game && !game.dorm && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
     !unobstructed(a,b,[cctvDoor],r);
 }
-export const sight = (a, b, game) => !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
+export const sight = (a, b, game) => game?.dorm||a?.v2||b?.v2 ? dormSight(game,a,b) : !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && unobstructed(a, b, barriers, 0) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 
 // The four corners form a patrol loop. Doorways and the aisle between the
@@ -163,6 +168,7 @@ export function waypoint(from, to) {
 // Measure a walk via the very same turns the bot uses, including the detour
 // around an open bedroom door. Never use a straight line through a wall.
 export function walkingDistance(from, to) {
+  if(from.v2||to.v2)return distance(from,to);
   const point = { x: from.x, z: from.z };
   let length = 0;
   for (let i = 0; i <= nodes.length+4; i++) {
