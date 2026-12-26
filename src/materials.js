@@ -121,7 +121,11 @@ export function surface(map, mode, uniforms) {
     uniforms: { ...uniforms, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
-      varying vec3 pos, norm, color, eye;
+      #ifdef BLACKOUT_CLOTH
+        attribute vec2 wear;
+        varying vec2 fray;
+      #endif
+      varying vec3 pos, vNormalWorld, color, eye;
       varying float lower;
       varying vec2 vUv;
       void main() {
@@ -129,8 +133,11 @@ export function surface(map, mode, uniforms) {
         lower = step(p.y,-.23);
         pos = p.xyz + vec3(0.,lower*3.8,0.);
         eye = (viewMatrix * p).xyz;
-        norm = normalize(mat3(modelMatrix) * normal);
+        vNormalWorld = normalize(mat3(modelMatrix) * normal);
         vUv = uv; color = tint;
+        #ifdef BLACKOUT_CLOTH
+          fray=wear;
+        #endif
         gl_Position = projectionMatrix * vec4(eye,1.);
       }`,
     fragmentShader: `
@@ -139,19 +146,46 @@ export function surface(map, mode, uniforms) {
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform float playerView; uniform vec3 playerEye, playerLook;
-      varying vec3 pos, norm, color, eye;
+      varying vec3 pos, vNormalWorld, color, eye;
       varying float lower;
       varying vec2 vUv;
+      #ifdef BLACKOUT_CLOTH
+        varying vec2 fray;
+      #endif
+      #ifdef BLACKOUT_BODY
+        uniform vec4 veil;
+        uniform sampler2D sootMap;
+      #endif
       float localDim(vec4 lampDim){ return lampDim.z*(1.-step(.5,abs(lower-lampDim.w)))*(1.-smoothstep(.85,3.1,distance(pos.xz,lampDim.xy))); }
       float fall(vec3 p) { return 1. / (1. + dot(p,p)); }
       void main(){
         vec2 uv = vUv;
+        vec3 norm = vNormalWorld;
         if(mode == 1.) uv = vec2((abs(norm.z) > .5 ? pos.x : pos.z)/3.4, pos.y/3.35);
         if(mode == 2.) uv = pos.xz/2.55;
         if(mode == 3.) uv = pos.xz/3.25;
-        vec3 tex = texture2D(image,uv).rgb * color;
+        #ifdef BLACKOUT_CLOTH
+          // Distances to real torn borders are in metres. Perforate the
+          // burnt yarn, keeping only isolated hot spots along the edge.
+          vec4 yarn=texture2D(image,uv);
+          float edge=fray.x-.014*(yarn.a-.32)-.012*(yarn.g-.5);
+          float holes=yarn.g+.20*yarn.a+.09*yarn.b;
+          if(edge<0. || holes>1.01+min(.14,edge*2.))discard;
+          float singe=(1.-smoothstep(.0,.024,edge));
+          float heat=fray.y*smoothstep(.54,.83,yarn.b+.34*(yarn.a-.5));
+          heat*=1.-smoothstep(.0,.006+.006*yarn.a,edge);
+          vec3 tex=color*(.29+.93*yarn.r+.39*yarn.g+.36*(yarn.a-.5));
+          tex=mix(tex,tex*vec3(.86,.53,.38),singe);
+        #else
+          vec3 tex = texture2D(image,uv).rgb * color;
+        #endif
         float d = length(eye);
         vec3 worldPos=pos-vec3(0.,lower*3.8,0.);
+        #ifdef BLACKOUT_CLOTH
+          vec3 viewDir=normalize(cameraPosition-worldPos);
+          norm=normalize(norm);
+          if(dot(norm,viewDir)<0.)norm=-norm;
+        #endif
         float actorDist=playerView>.5?distance(worldPos,playerEye):d;
         float haunted=hauntDimA.z+hauntDimB.z>.001?max(localDim(hauntDimA),localDim(hauntDimB)):0.;
         float wing = step(7.1,pos.x);
@@ -263,6 +297,11 @@ export function surface(map, mode, uniforms) {
           float fork= (1.-smoothstep(.001,.006,abs(p.x-boltX-(p.y-.55)*.51)))*smoothstep(.42,.54,p.y)*(1.-smoothstep(.79,.91,p.y));
           result+=storm*(vec3(.16,.21,.29)+vec3(.72,.81,.95)*(bolt+fork*.60));
         }
+        #ifdef BLACKOUT_CLOTH
+          float rim=pow(1.-clamp(dot(norm,viewDir),0.,1.),3.);
+          result+=tex*(.08+.49*rim)*(.48+.52*clamp(lit.g,0.,1.));
+          result+=vec3(1.55,.29,.023)*heat+vec3(.35,.48,.14)*heat*heat*heat;
+        #endif
         float mist = 1. - exp(-.0028*d*d);
         result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
         // A passing shadow across nearby surfaces, never a second actor.
@@ -316,6 +355,20 @@ export function surface(map, mode, uniforms) {
           float contact=1.-smoothstep(.10,1.,edge);
           result*=1.-cloakShadow.w*contact*contact;
         }
+        #ifdef BLACKOUT_BODY
+          if(veil.w>0.){
+            // An uneven burning edge climbs from the torn hem to the
+            // eyes. Reverse the same field to reform the hood first.
+            vec3 q=worldPos-veil.xyz;
+            vec2 at=vec2(q.x+.59*q.z,q.y);
+            float billow=texture2D(sootMap,at*1.57).b;
+            float speck=texture2D(sootMap,at*3.55).a;
+            float d=q.y+.75*(billow-.5)+.23*(speck-.5)+.32-veil.w*3.25;
+            if(d<0.)discard;
+            float line=1.-smoothstep(0.,.115,d);
+            result+=vec3(1.44,.31,.034)*line*line*(.32+speck);
+          }
+        #endif
         gl_FragColor = vec4(result*exposure,1.);
       }`,
   });

@@ -14,6 +14,8 @@ import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { makeHuman, poseHuman } from "./human-models.js";
 import { dollAtlas } from "./doll-atlas.js";
+import { createVeilFX } from "./blackout-veil.js";
+import { blackoutMaterials } from "./blackout-weave.js";
 import { makeGhostModel, poseGhost } from "./ghost-models.js";
 import { visualHuman } from "./actor-motion.js";
 import { powerLevel } from "./power.js";
@@ -217,7 +219,13 @@ export function createScene(canvas) {
   scene.add(ghost);
   const variants = new Map();
   // Allocate the nurse atlas once, only if this scene needs her.
+  let blackoutMats,veilFX;
   function ghostModel(type){
+    if(type==="blackout"){
+      blackoutMats??=blackoutMaterials(u,tex.plain);
+      veilFX??=createVeilFX(scene,camera,blackoutMats);
+      return makeGhostModel(blackoutMats,type);
+    }
     if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
     return makeGhostModel(materials,type);
   }
@@ -309,7 +317,7 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();attackGuideVisual.hide();
+    nameTags.hide();attackGuideVisual.hide();veilFX?.hide();
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
@@ -470,6 +478,7 @@ export function createScene(canvas) {
     }
     ghost.position.set(g?.x ?? .39, g ? height(g) : 0, g?.z ?? -1.44);
     ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? 2.02),0);
+    veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
     const shadowAt=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHint(game,self):null;
     if(shadowAt){
       // Maximum ~18% darkening at the centre, fading smoothly near the
@@ -591,7 +600,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    ghost.visible=false;
+    ghost.visible=false;veilFX?.hide();
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;

@@ -37,7 +37,7 @@ function recover(g,outcome="interrupted"){
  const duration=r.recovery*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
  // The authored ghost visual follow-through resumes at the exact contact point,
  // even if a survivor enters the arc late. No change to hit timing/rules.
- const strikeElapsed=(g.type==="warden"||g.type==="doll")&&outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
+ const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;
  g.attack={phase:"recovery",outcome,remaining:duration,duration,...(strikeElapsed===undefined?{}:{strikeElapsed})};
  g.windup=0;g.victim=null;
 }
