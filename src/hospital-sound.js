@@ -54,6 +54,18 @@ export function hospitalAudio(game,listener,yaw,now,state,play,{enabled=true}={}
   if(listener.floor===B&&oldFloor===B&&state.shutter>0&&state.shutter<1&&shutter===1)
     playAt("metal",{x:0,z:39.46,y:3.2,floor:B},26,.66);
   state.shutter=shutter;
+  if(listener.floor===F1){
+    state.frontMotors??=[{},{}];
+    for(const [i,motor] of state.frontMotors.entries()){
+      const phase=parkingShutter(h,escapePlans[i].wait,i);
+      const q=i?{x:-69.45,z:-10,y:3.5,floor:F1}:{x:0,z:59.45,y:3.5,floor:F1};
+      if(oldFloor===F1&&phase>0&&phase<1&&now>=(motor.next??0)){
+        playAt("motor",q,26,.78);motor.next=now+2850;
+      }
+      if(oldFloor===F1&&motor.phase>0&&motor.phase<1&&phase===1)playAt("metal",q,26,.66);
+      motor.phase=phase;
+    }
+  }
   if(h.event!==state.event){
     state.event=h.event;
     if(h.last)playAt(h.last.kind,h.last);

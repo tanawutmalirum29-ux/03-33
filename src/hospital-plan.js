@@ -1,3 +1,4 @@
+import {outpatientLayout} from "./hospital-outpatients.js";
 import {basementEquipment,parkingZone} from "./hospital-basement.js";
 // One metre per unit. The renderer, navigation, journal and host use the
 // same coordinates. A room's station, entry and warp point are free space.
@@ -362,6 +363,7 @@ function plan(floor){
       for(const r of rooms)r.hides=r.hides.filter(h=>h!==q);
     }
   }
+  if(floor===F1)outpatientLayout(rooms,props);
   // Shared partitions are one physical wall, not two coincident meshes
   // with identical faces. Deduplicate exact partitions before rendering and
   // collision indexing; preserve the intentional paired doorway gaps.

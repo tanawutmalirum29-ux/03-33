@@ -58,9 +58,9 @@ export function hospitalFlarePose(h,boarding=null){
 }
 // The motor starts after the relay delay. The sound and steel leaf share
 // this host-clocked fraction. Stale timestamps alone cannot open the bay.
-export function parkingShutter(h,wait){
-  const at=h?.routeReadyAt?.[2];
-  if(!Number.isFinite(at)||!h.routes?.includes(2))return 0;
+export function parkingShutter(h,wait,index=2){
+  const at=h?.routeReadyAt?.[index];
+  if(!Number.isFinite(at)||!h.routes?.includes(index))return 0;
   return ease(1-(at-h.liftClock)/(.82*wait));
 }
 const height={fuse:1.35,wires:1.25,bell:1.22,cctv:1.12,documents:1.05,safe:1.18,generator:1.30,radio:1.22,valve:1.40,computer:1.10,move:1.02,mechanism:1.18,flare:1.25,pickup:.94};

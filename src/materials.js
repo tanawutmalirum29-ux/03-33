@@ -171,9 +171,9 @@ export function surface(map, mode, uniforms) {
         if(mode == 1.) uv = vec2((abs(norm.z) > .5 ? pos.x : pos.z)/3.4, pos.y/3.35);
         if(mode == 2.) uv = pos.xz/2.55;
         if(mode == 3.) uv = pos.xz/3.25;
-        // B1 also uses these finishes vertically (cubicles, washable
+        // B1 and F1 use these finishes vertically (cubicles, washable
         // liners, bodywork). Floor projection would stretch a single row.
-        if(hospital==1. && abs(norm.y)<.5 && (mode==2.||mode==3.))
+        if((hospital==1.||hospital==2.) && abs(norm.y)<.5 && (mode==2.||mode==3.))
           uv=vec2(abs(norm.z)>.5?pos.x:pos.z,pos.y)/(mode==2.?2.55:3.25);
         #ifdef BLACKOUT_CLOTH
           // Distances to real torn borders are in metres. Perforate the
