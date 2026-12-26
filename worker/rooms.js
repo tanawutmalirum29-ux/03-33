@@ -117,7 +117,8 @@ export class Room extends DurableObject {
       if(typeof id==="string"&&id!=="host"&&this.sockets(id).length)this.send("host",{type:"join",from:id,reconnect:true});
       return;
     }
-    if(!["offer","answer","ice"].includes(msg?.type))return;
+    if(!["offer","answer","ice"].includes(msg?.type)||
+      (from==="host"?msg.type==="answer":msg.type==="offer"))return;
     const to=from==="host"?msg.to:"host";
     if(typeof to!=="string"||to.length>36)return;
     this.send(to,{type:msg.type,from,data:msg.data,...(typeof msg.attempt==="string"&&msg.attempt.length<=64?{attempt:msg.attempt}:{})});

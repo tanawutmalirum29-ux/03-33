@@ -95,14 +95,18 @@ function plan(floor){
       if(rear)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
     }
     if(rear)r.links.push(point(x,back+dir*.74));else wall(x,back,w,.17);
-    const table=prop("station",x,back-dir*.78,2,.8,dir);table.style=style;
+    const table=prop("station",x,back-dir*.78,2,.8,dir);Object.assign(table,{style,roomName:name});
     const equipment=style==="bed"||style==="surgery"?"bed":style==="scan"?"scanner":style==="power"?"unit":style==="wait"?"bench":"shelf";
     const count=w>=11?2:1;
     for(let j=0;j<count;j++)for(const s of sides){
+      // A shared passage must stay clear one body-width on both approaches.
+      // The door-side furniture had blocked the opening despite a clear
+      // centre point. Keep one real usable prop on the other wall instead.
+      if(side===s)continue;
       const u=x+s*(w/2-1.04-j*2.2);
-      const type=s===1&&j===0&&equipment!=="bed"&&w<8?"cart":equipment;
-      prop(type,u,z,1.25,type==="cart"||type==="bench"?.9:2.35,dir);
-      if(!j&&s<0&&equipment!=="unit"){
+      const type=s===1&&j===0&&equipment!=="bed"&&w<8&&side!==-1?"cart":equipment;
+      Object.assign(prop(type,u,z,1.25,type==="cart"||type==="bench"?.9:2.35,dir),{style,roomName:name});
+      if(!j&&s===(side===-1?1:-1)&&equipment!=="unit"){
         const hide=spot("hide",u,z-dir*1.73,{name:equipment==="bed"?"ใต้เตียง":equipment==="bench"?"ใต้เคาน์เตอร์":"ในตู้"});
         r.hides.push(hide);
       }
@@ -116,13 +120,13 @@ function plan(floor){
   }
   if(floor===B){
     rooms.length=5;
-    room("เครื่องกำเนิดไฟ",-36,-33,14,10,-1,1,"power",true);
+    room("เครื่องกำเนิดไฟ",-36,-33.5,14,9,-1,1,"power",true);
     room("ห้องไฟ",-23,-33,10,8,-1,0,"power",true);
     room("คลังช่าง",-12,-33,8,8,-1,2);
     room("ปั๊มน้ำ",-2,-33,10,8,-1,null,"power",true);
     room("ชันสูตร",10,-33,8,8,-1,null,"surgery");
     room("ห้องเก็บศพ",23,-33,14,10,-1,null,"morgue",true);
-    room("ซักรีด",36,-33,11,10,-1,null,"power");
+    room("ซักรีด",36,-33.5,11,9,-1,null,"power");
     room("รถกู้ชีพ",27,34,12,9,1,3,"wait",true);
     room("ป้อมยาม",6,34,6,6,1,4,"security");
     for(const [i,x] of [-39,-31,-23,-15,-7,15,39].entries())
@@ -170,7 +174,7 @@ function plan(floor){
       const entry=point(0,6);
       rooms[8]={name:"โถงประชาสัมพันธ์",x:0,z:0,w:22,d:18,dir:1,floor,style:"lobby",station:point(0,3.9),
         entry,links:[entry,point(0,-8),point(-11,0),point(11,0)],hides:[],warp:point(0,2),spawn:point(0,0)};
-      prop("station",0,5.2,2,.8);
+      Object.assign(prop("station",0,5.2,4.8,.8),{style:"lobby",roomName:"โถงประชาสัมพันธ์"});
       for(const s of sides){
         prop("bench",s*6,5,3.2,.8);
         prop("bench",s*6,-5,3.2,.8);
@@ -200,7 +204,11 @@ function plan(floor){
       for(let i=0;i<6;i++)room("ผู้ป่วยรวม "+(i+1),-35+14*i,15,12,9,1,null,"bed",true);
       for(const s of sides)for(let i=0;i<10;i++){
         const ward=(s<0?0:10)+i;
-        room("วอร์ด "+(201+ward),Math.sign(i-4.5)*(6+Math.floor(Math.abs(i-4.5))*8),s*34,7,7,s,ward<3?4+ward:null,"bed",i%3===0);
+        const inner=i===4||i===5;
+        // The south façade has a six-metre notch: the inner wards must
+        // finish outside its rim, with their beds and outer walkways clear.
+        const x=Math.sign(i-4.5)*(inner&&s>0?6.75:6+Math.floor(Math.abs(i-4.5))*8);
+        room("วอร์ด "+(201+ward),x,s*34,inner&&s>0?6.5:7,7,s,ward<3?4+ward:null,"bed",i%3===0);
       }
       room("ห้องพยาบาล",0,6,8,6,1,7,"nurse",true);
       room("จุดพยาบาล 2",0,-6,8,6,-1,null,"nurse",true);
@@ -237,18 +245,104 @@ function plan(floor){
     room("ระบบปรับอากาศ 2",17,8,16,12,1,null,"power",true);
     for(const s of sides)room("อุปกรณ์ "+(s<0?1:2),s*31,27,6,6,1);
     for(const x of [-8,0,8,16])prop("tank",x,-28,4,4);
-    for(const [x,z,w,d] of [[-38,3,1,12],[-9,12,1,9],[-23,7,10,.25],[-34,-28,12,.25],[0,-9,.25,14],[27,-3,.25,9],[36,4,11,.25],[4,29,10,.25]]){
+    for(const [x,z,w,d] of [[-38,3,1,12],[-9,12,1,9],[-23,7,10,.25],[-31.5,-28,8,.25],[0,-9,.25,14],[27,-3,.25,9],[36,4,11,.25],[4,29,10,.25]]){
       wall(x,z,w,d,{cover:true});
     }
-    for(const x of [-34,-26,25,34])prop("unit",x,20,3,4);
+    for(const x of [-34,-29,25,29])prop("unit",x,x===29?20.5:20,3,4);
+  }
+  // All keys include the floor and room; the same local room slot on
+  // another floor must never toggle this room's light. Doors are authored
+  // from actual openings, not duplicate arbitrary positions. A shared side
+  // entrance has just one physical leaf and one authoritative state key.
+  const doorAt=new Map();
+  const staticClear=(x,z)=>insideHospital({x,z,floor})&&![...walls,...props].some(b=>{
+    const dx=x-b.x,dz=z-b.z;
+    return b.cos!=null?Math.abs(dx*b.cos+dz*b.sin)<b.w/2+.23&&Math.abs(dz*b.cos-dx*b.sin)<.38:
+      Math.abs(dx)<b.w/2+.23&&Math.abs(dz)<b.d/2+.23;
+  });
+  function addRoomDoor(r,n,x,z,w,d){
+    const k=[x.toFixed(3),z.toFixed(3),w>d?"x":"z"].join("/");
+    let leaf=doorAt.get(k);
+    if(!leaf){
+      leaf={...point(x,z),w,d,id:r.code+"-door-"+n,kind:"room",roomCode:r.code,dir:r.dir};
+      doorAt.set(k,leaf);doors.push(leaf);spot("door",x,z,{door:leaf.id,roomCode:r.code});
+    }
+    return leaf.id;
   }
   for(const [id,r] of rooms.entries()){
     r.id=id;r.code=["B1","F1","F2","RF"][floor-B]+"-"+String(id+1).padStart(3,"0");
+    const width=r.name==="ฉุกเฉิน"?2.4:r.style==="bed"?1.55:1.52;
+    if(r.style!=="lobby"){
+      r.doors=[addRoomDoor(r,0,r.x,r.front,width,.17)];
+      for(const [n,q] of r.links.entries()){
+        if(n===0)continue;
+        if(Math.abs(q.x-r.x)>r.w/2-.03&&Math.abs(q.z-r.z)<.04)
+          r.doors.push(addRoomDoor(r,n,q.x,q.z,.17,1.8));
+        else r.doors.push(addRoomDoor(r,n,r.x,r.z+r.dir*r.d/2,1.75,.17));
+      }
+    }
+    // Use a walkable approach next to the front frame. If that point is
+    // occupied by furniture, try the opposite jamb/inside without a wall ray.
+    const choices=r.style==="lobby"?[point(r.x-1.6,r.entry.z)]:[1,-1].flatMap(k=>[-1,1].map(v=>point(r.x+k*(width/2+.48),r.front+r.dir*v*.5)));
+    const sw=choices.find(q=>staticClear(q.x,q.z));
+    if(sw)spot("switch",sw.x,sw.z,{roomCode:r.code});
     if(r.style==="lobby")continue;
     if(r.name==="CCTV")spot("camera",r.station.x,r.station.z);
-    else if(r.style==="surgery")spot("switch",r.x+1.44,r.front-r.dir*.48,{room:id});
     if(r.style==="pharmacy"||r.style==="nurse")spot("heal",r.x+1.72,r.front+r.dir*.62);
     if(id%4===2)spot("supply",r.x,r.z+r.dir*.45);
+  }
+  // The interaction point stays in free space next to a real shelter.
+  // The actor and first-person lens move into the actual shelter centre.
+  // Scanner/solid equipment cannot masquerade as a cupboard.
+  for(const q of spots.filter(q=>q.kind==="hide")){
+    const room=rooms.find(r=>r.hides.includes(q));
+    let kind,place;
+    if(q.name==="หลังม่าน"){
+      kind="curtain";place={x:q.x,z:q.z,w:.24,d:.24};
+    }else{
+      const kinds=q.name==="ใต้เตียง"?["bed"]:q.name==="ใต้รถ"?["car","ambulance"]:q.name==="ใต้เคาน์เตอร์"?["bench"]:["shelf"];
+      place=props.filter(p=>kinds.includes(p.kind)&&(!room||Math.abs(p.x-room.x)<room.w/2&&Math.abs(p.z-room.z)<room.d/2)&&Math.hypot(p.x-q.x,p.z-q.z)<4)
+        .sort((a,b)=>{
+          // A wide room may put two cupboards against the same wall.
+          // Hide in the inner one so the opening leads into the actual
+          // centre aisle, not a narrow slot between two cabinets.
+          if(room&&kinds[0]==="shelf"){
+            const side=Math.sign(q.x-room.x),aMatch=Math.sign(a.x-room.x)===side,bMatch=Math.sign(b.x-room.x)===side;
+            if(aMatch!==bMatch)return bMatch-aMatch;
+            return Math.abs(a.x-room.x)-Math.abs(b.x-room.x);
+          }
+          return Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z);
+        })[0];
+      if(!place)continue;
+      kind=place.kind;
+    }
+    const facingShelf=kind==="shelf"&&room?point(place.x+Math.sign(room.x-place.x)*(place.w/2+.48),place.z):null;
+    // A cupboard only has a central opening on its aisle-facing X face.
+    // Do not place the camera looking directly into its opaque end panel.
+    const candidates=facingShelf?[facingShelf]:[q,...sides.flatMap(s=>[point(place.x,place.z+s*(place.d/2+.48)),point(place.x+s*(place.w/2+.48),place.z)])];
+    const approach=candidates.find(p=>staticClear(p.x,p.z));
+    if(!approach)continue;
+    q.x=approach.x;q.z=approach.z;
+    const eye=kind==="bed"?.30:kind==="car"||kind==="ambulance"?.18:kind==="bench"?.25:kind==="curtain"?1.05:.75;
+    q.shelter={x:place.x,z:place.z,floor,kind,eye,
+      exit:point(approach.x,approach.z),
+      yaw:Math.atan2(place.x-approach.x,place.z-approach.z)};
+  }
+  for(let i=spots.length-1;i>=0;i--){
+    const q=spots[i];
+    if(q.kind==="hide"&&!q.shelter){
+      spots.splice(i,1);
+      for(const r of rooms)r.hides=r.hides.filter(h=>h!==q);
+    }
+  }
+  // Shared partitions are one physical wall, not two coincident meshes
+  // with identical faces. Deduplicate exact partitions before rendering and
+  // collision indexing; preserve the intentional paired doorway gaps.
+  const wallKeys=new Set();
+  for(let i=walls.length-1;i>=0;i--){
+    const w=walls[i],key=[w.x,w.z,w.w,w.d,w.angle??0,!!w.edge,!!w.fence,!!w.window,!!w.cover]
+      .map(v=>typeof v==="number"?v.toFixed(5):v).join(":");
+    if(wallKeys.has(key))walls.splice(i,1);else wallKeys.add(key);
   }
   const solid=[...walls,...props];
   const opaque=solid.filter(b=>!b.window&&!["bed","cart","bench","station"].includes(b.kind));

@@ -1,3 +1,4 @@
+import { leaveHospitalHide } from "./hospital.js";
 import { allRooms, distance, roomsOn, sight } from "./floor.js";
 import { HIDE, hideWindow } from "./hunt.js";
 import { REACH } from "./reach.js";
@@ -98,25 +99,25 @@ export function useStorage(game, p, { kind, number, type, index }) {
   }
 }
 
-export function updateHiding(p, input, dt) {
+export function updateHiding(p, input, dt, game) {
   if (p.eliminated || !p.hidden) return false;
   const exit = input?.use;
   if (input) input.use = input.ward = input.skill = input.drop = false;
   if (exit) {
-    leave(p);
+    if(p.hospitalHide)leaveHospitalHide(game,p);else leave(p);
     return true;
   }
   // A separate spirit lives inside the wardrobe. Its timer, scare and
   // eviction never create a sound clue or change the main ghost's route.
   p.hideTime += dt;
   if (p.hideTime + 1e-9 >= p.quiet + HIDE.grace) {
-    p.ejections++;
-    leave(p);
+    if(p.hospitalHide){if(leaveHospitalHide(game,p))p.ejections++;}
+    else{p.ejections++;leave(p);}
   }
   return true;
 }
 
 export function closetThreat(p) {
-  if (p?.eliminated || !p?.hidden || p.hideTime + 1e-9 < p.quiet) return 0;
+  if (p?.eliminated || !p?.hidden || p.hospitalHide || p.hideTime + 1e-9 < p.quiet) return 0;
   return Math.min(1, (p.hideTime - p.quiet) / HIDE.grace + 0.01);
 }

@@ -1,5 +1,6 @@
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
-import { ROOF,B,F1,F2,hospitalFeeds,cores } from "./hospital-plan.js";
+import { sameLiftTrip } from "./hospital.js";
+import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling } from "./hospital-plan.js";
 import { roomLightOn, decoyPosition } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -79,6 +80,10 @@ export function createScene(canvas) {
   camera.rotation.order = "YXZ";
   const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.hospital={value:0};
+  // Four nearby switched room pools, bounded by authored room rectangles,
+  // so no additional light objects or shadow-map render passes are needed.
+  u.hospitalRoomRects={value:Array.from({length:4},()=>new T.Vector4())};
+  u.hospitalRoomLayers={value:new T.Vector4()};
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
@@ -193,6 +198,14 @@ export function createScene(canvas) {
     u.hospital.value=game?.hospital?current-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.hospital){
+      const nearLights=(hospitalPlans[current]?.rooms||[]).filter(r=>game.hospital.lights[r.code])
+        .sort((a,b)=>Math.hypot(a.x-self.x,a.z-self.z)-Math.hypot(b.x-self.x,b.z-self.z)).slice(0,4);
+      for(let i=0;i<4;i++){
+        const r=nearLights[i];
+        if(r)u.hospitalRoomRects.value[i].set(r.x,r.z,r.w/2,r.d/2);
+        else u.hospitalRoomRects.value[i].set(0,0,0,0);
+      }
+      u.hospitalRoomLayers.value.set(elevation(current),ceiling(current),nearLights.length,0);
       for(const f of floors.values())f.level.visible=false;
       showHospitalLevel(current,game,t,self);
       if(current===F1&&(Math.abs(self.x)>46||Math.abs(self.z)>36)){
@@ -270,6 +283,9 @@ export function createScene(canvas) {
   glow(goldGlow,0,1.1,0,1.65,2.65,0xffd35e,.66);
   const goldSparks=Array.from({length:6},(_,i)=>glow(goldGlow,Math.sin(i*1.7)*.48,.38+i*.29,Math.cos(i*1.7)*.48,.23,.23,0xfff2b0,.9));
   const friends = colors.map(() => null);
+  // Anonymous, depth-tested shapes for a blind passenger. Do not reveal
+  // names/faces through a lift's walls, or any actor in another car.
+  const liftEcho=new T.MeshBasicMaterial({color:0xb2cbd2,transparent:true,opacity:.72,depthTest:true,depthWrite:false});
   let mimic=null,underbed=null,underbedHaze=null,may=null,archiveMother=null;
   // Geometry is private to the model; materials are shared across the entire world.
   function releaseModel(obj) {
@@ -384,7 +400,10 @@ export function createScene(canvas) {
     const ride=game?.hospital&&player?.transit;
     if(ride&&!transitScene){transitScene=travelShot(build,sign);scene.add(transitScene.cab);transitScene.cab.visible=false;}
     if(ride?.kind==="vent"){
+      vision.update(null);
       u.hospital.value=2;
+      for(const rect of u.hospitalRoomRects.value)rect.set(0,0,0,0);
+      u.hospitalRoomLayers.value.z=0;
       canvas.classList.remove("blind","surveillance");
       transitScene.pose(camera,player,u);
       // The camera belongs to the main scene, outside this cutaway's graph.
@@ -396,13 +415,40 @@ export function createScene(canvas) {
       canvas.classList.remove("blind","surveillance");
       showFloor(player,game,t,hunting);
       if(ride.kind==="lift")transitScene.pose(camera,player,u);
+      vision.update(null); // A new cabin cannot inherit an old cane/listen overlay.
       u.blind.value=u.ghostSight.value=0;u.exposure.value=view.exposure*1.17;u.lamp.value=.56;
       camera.position.set(player.x,height(player)+1.58,player.z);
       camera.rotation.set(ride.pitch??0,ride.look??view.yaw,0,"YXZ");
-      const hidden=[...friends,ghost,spirit,wardGlow,goldGlow].filter(o=>o?.visible);
-      for(const o of hidden)o.visible=false;
+      for(const o of [...friends,ghost,partnerModel,spirit,wardGlow,goldGlow])if(o)o.visible=false;
+      if(ride.kind==="lift"){
+        const material=player.job==="blind"?liftEcho:hunting?vision.ghostColor:null;
+        // World-positioned fellow riders stay synchronized with the shared
+        // cabin, not with whichever actor first opened this local view.
+        for(const [slot,q] of Object.entries(game.players)){
+          if(!q?.job||q.eliminated||!sameLiftTrip(player,q))continue;
+          const obj=friendAt(Number(slot),q.job);
+          obj.visible=true;vision.appearance(obj,material);
+          obj.position.set(q.x,height(q),q.z);obj.rotation.y=(q.transit.look??q.yaw)+PI;
+          const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
+          detailLevel(obj,2);poseHuman(obj,visualHuman({...q,motion:0,running:false}),dt,t);
+        }
+        for(const [i,q] of [g,game.partner].entries()){
+          if(!q?.active||isCloaked(q)||!sameLiftTrip(player,q))continue;
+          let obj,model;
+          if(!i){obj=ghost;model=selectGhost(q.type);}
+          else{
+            if(partnerModel?.name!==q.type){
+              releaseModel(partnerModel);partnerModel=makeGhostModel(materials,q.type);
+              partnerModel.name=q.type;scene.add(partnerModel);
+            }
+            obj=model=partnerModel;
+          }
+          obj.visible=true;vision.appearance(obj,material);
+          obj.position.set(q.x,height(q),q.z);obj.rotation.y=q.yaw;
+          detailLevel(model,2);poseGhost(model,{...q,modelYaw:q.yaw,moving:0},dt,t);
+        }
+      }
       renderer.render(scene,camera);
-      for(const o of hidden)o.visible=true;
       return true;
     }
     const blind = !spectating && player?.job === "blind";
@@ -492,8 +538,10 @@ export function createScene(canvas) {
         aimWasOffset=true;
       }
     } else if (self) {
-      camera.position.set(self.x, height(self) + (self.downed?.75:self.crouch&&!self.type?1.13:1.57), self.z);
-      camera.rotation.set(view.pitch, view.yaw, 0, "YXZ");
+      camera.position.set(self.x, height(self) + (self.hospitalHide?.eye??(self.downed?.75:self.crouch&&!self.type?1.13:1.57)), self.z);
+      // Shelter camera remains low and faces the physical opening. Unlike
+      // the legacy wardrobe overlay, a bed/vehicle has a clear underside.
+      camera.rotation.set(self.hospitalHide?0:view.pitch, self.hospitalHide?.yaw??view.yaw, 0, "YXZ");
     } else {
       camera.position.set(0.16, 1.27, 1.09);
       // A nearby cinematic portrait, only on the title screen. The ghost
@@ -507,7 +555,7 @@ export function createScene(canvas) {
       );
     }
     if(!third&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
-    const threat = spectating ? 0 : closetThreat(self);
+    const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
       const approach = 1 - (1 - threat) ** 2;

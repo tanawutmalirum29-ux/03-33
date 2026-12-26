@@ -39,6 +39,17 @@ await run(false,async open=>{
  await until(()=>h.messages.filter(m=>m.type==="join").length===2);
  h.ws.send(JSON.stringify({type:"offer",to:id,data:{sdp:"test"},attempt:"a1"}));
  assert.equal((await g.got("offer")).attempt,"a1");
+ // Only the host originates offers. A guest cannot spoof a host offer
+ // or close/kick an entire room, and the host cannot forge guest answers.
+ g.ws.send(JSON.stringify({type:"offer",to:"host",data:{sdp:"fake"},attempt:"rogue"}));
+ g.ws.send(JSON.stringify({type:"start"}));
+ g.ws.send(JSON.stringify({type:"kick",to:ready2.id}));
+ g.ws.send(JSON.stringify({type:"ping"}));await g.got("pong");
+ h.ws.send(JSON.stringify({type:"answer",to:id,data:{sdp:"fake"},attempt:"rogue"}));
+ h.ws.send(JSON.stringify({type:"ping"}));await h.got("pong");
+ assert(!h.messages.some(m=>m.type==="offer"&&m.from===id));
+ assert(!g.messages.some(m=>m.type==="answer"&&m.attempt==="rogue"));
+ assert(!g2.messages.some(m=>m.type==="terminal"));
  g.ws.close(1001,"network");await h.got("away",m=>m.from===id);
  g=await open("ABC123",false,2,true);assert.equal((await g.ready()).id,id);
  await h.got("join",m=>m.from===id&&m.reconnect);

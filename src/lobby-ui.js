@@ -45,7 +45,7 @@ export function renderRoom(room, me, locked, portraits) {
   $("invite").hidden=locked;$("closedRoom").hidden=!locked;
   const roster=$("roster");
   roster.classList.toggle("hospital",!!room.second);
-  if(roster.children.length!==seatCount(room))roster.replaceChildren();
+  if(roster.children.length!==seatCount(room)||[...roster.children].some(seat=>!seat.classList.contains("seat")||!seat.querySelector(".seatSpeaking")))roster.replaceChildren();
   if(!roster.children.length)for(let i=0;i<seatCount(room);i++)roster.append($("seat").content.cloneNode(true));
   for(const [index,seat] of [...roster.children].entries()){
     const {ghost,slot,present,ai,select,action,mode}=seatPermission(room,me,index,false);
@@ -111,5 +111,12 @@ export function renderRoom(room, me, locked, portraits) {
 }
 export function syncLobbySpeaking(speakers,root=document.getElementById("roster")){
   const slots=new Set(speakers.map(s=>String(s.slot)));
-  for(const seat of root.children){const icon=seat.querySelector(".seatSpeaking");const hidden=!slots.has(seat.dataset.speakerSlot);if(icon.hidden!==hidden)icon.hidden=hidden;}
+  // While joining/resuming, the roster may still have old/placeholder
+  // nodes. Do not let a missing cosmetic badge abort the game loop.
+  for(const seat of root?.children??[]){
+    const icon=seat.querySelector(".seatSpeaking");
+    if(!icon)continue;
+    const hidden=!slots.has(seat.dataset.speakerSlot);
+    if(icon.hidden!==hidden)icon.hidden=hidden;
+  }
 }

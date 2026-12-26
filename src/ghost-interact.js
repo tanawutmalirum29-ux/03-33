@@ -1,5 +1,5 @@
 import { hospitalPlans } from "./hospital-plan.js";
-import { hospitalTravel,startTravel } from "./hospital.js";
+import { hospitalTravel,startTravel,hospitalUtility,utility,leaveHospitalHide } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 // Interaction target selection never depends on whether a wardrobe is occupied.
 import { roomDoorAction, roomDoorSpec, nearDoor, forceRoomDoor, useRoomDoor, doorClosed } from "./room-door.js";
@@ -24,9 +24,13 @@ export function wardrobeTarget(game,g,number=null){
 export function ghostInteraction(game,g){
  if(!available(g))return null;
  if(game.hospital){
+  if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นที่ซ่อน"};
+  const travel=hospitalTravel(game,g);if(travel)return travel;
+  const utility=hospitalUtility(game,g,true);
+  if(utility?.kind==="door"&&game.hospital.closed[utility.point.door])return utility;
   const target=wardrobeTarget(game,g);
   if(target&&!g.wardrobeCooldown)return {kind:"ghostWardrobe",text:"ค้น"+target.name,number:target.id};
-  return hospitalTravel(game,g);
+  return utility;
  }
  if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นตู้"};
  if(g.doorPush)return {kind:"busy",text:"กำลังพังประตู"};
@@ -43,6 +47,8 @@ export function ghostInteraction(game,g){
 export function beginGhostInteraction(game,g,request=true){
  const action=ghostInteraction(game,g);
  if(action?.port)return startTravel(game,g,request);
+ if(game.hospital&&request!==true)return false;
+ if(game.hospital&&["door","switch"].includes(action?.kind))return utility(game,g,action.point);
  if(action?.kind==="roomLight")return toggleRoomLight(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="roomDoor")return useRoomDoor(game,{...g,yaw:g.yaw-Math.PI});
  if(action?.kind==="doorForce"){
@@ -82,6 +88,7 @@ export function tickGhostInteraction(game,g,dt,input){
  // someone found may run, use a ward, or receive help under ordinary rules.
  game.wardrobeOpened={number:s.number,remaining:WARDROBE_SEARCH.open};
  for(const p of Object.values(game.players))if(!p.eliminated&&p.hidden===s.number){
+  if(game.hospital&&p.hospitalHide&&!leaveHospitalHide(game,p))continue;
   p.hidden=0;p.hideTime=0;p.ejections=(p.ejections||0)+1;
  }
  return true;

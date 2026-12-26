@@ -6,11 +6,11 @@ import { height } from "./stairs.js";
 import { distance, sight, together, walkingDistance } from "./floor.js";
 
 export const ECHO = { ghostRange:12, nearRange:1.25, duration: 9, shared: 4, speed: 24, hearing: 20, range: 5.5 };
-export function hearingChance(g, p) {
+export function hearingChance(g, p, game) {
   const range=ECHO.hearing*hearingMultiplier(g);
   if (p.eliminated || !together(g, p) || distance(g, p) >= range) return 0;
   const path = walkingDistance(g, p);
-  return Math.max(0, 1 - path / range) * (sight(g, p) ? 1 : 0.55);
+  return Math.max(0, 1 - path / range) * (sight(g, p, game?.hospital?game:undefined) ? 1 : 0.55);
 }
 
 // The host rolls once at the impact. A heard tap marks the point of impact,
@@ -19,8 +19,8 @@ export function tap(game, p, random = Math.random) {
   if (p.eliminated) return;
   p.echo = { x: p.x, z: p.z, floor: p.floor };
   for(const g of hunters(game))asHunter(game,g,()=>{
-  if (!g.active || g.delay || g.stun || random() >= hearingChance(g, p)) return;
-  emitNoise(game,p,"cane",{level:Math.max(.1,hearingChance(g,p)),remember:8,slot:Object.keys(game.players).find(i=>game.players[i]===p)??null});
+  if (!g.active || g.delay || g.stun || random() >= hearingChance(g, p, game)) return;
+  emitNoise(game,p,"cane",{level:Math.max(.1,hearingChance(g,p,game)),remember:8,slot:Object.keys(game.players).find(i=>game.players[i]===p)??null});
   });
 }
 

@@ -1145,17 +1145,19 @@ function useWard() {
 }
 function selectLift(floor){
   $("liftMenu").hidden=true;
-  if(floor&&floor!==actor().floor)use="lift:"+floor;
+  const access=hospitalTravel(game,actor());
+  if(floor&&floor!==actor().floor&&access?.kind==="lift"&&(!access.destination||access.destination===floor))use="lift:"+floor;
   lock();
 }
 $("liftCancel").onclick=()=>selectLift(null);
 function openLift(){
   clearControls();unlockMonitorPointer();
   $("liftMenu").hidden=false;
+  const destination=hospitalTravel(game,actor())?.destination;
   $("liftFloors").replaceChildren(...levels.map((floor,i)=>{
     const el=document.createElement("button");
     el.textContent=(i+1)+" · "+levelName(floor);
-    el.disabled=floor===actor().floor;
+    el.disabled=floor===actor().floor||!!destination&&destination!==floor;
     el.onclick=()=>selectLift(floor);
     return el;
   }));
@@ -1678,7 +1680,7 @@ function refreshHUD() {
   const carriers=Object.values(game.players).filter(q=>!q.eliminated&&q!==p&&q.items?.some(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")));
   $("carrierStatus").textContent=carriers.length?carriers.slice(0,1).map(q=>q.name+": "+q.items.filter(i=>i.type===wanted||(["evidence","fax"].includes(game.stage)&&i.type==="film")).map(i=>itemTypes[i.type].name).join("/")).join("")+(carriers.length>1?" +"+(carriers.length-1):""):"";
   $("hud").classList.toggle("hiding", !!p.hidden);
-  $("slats").hidden = !p.hidden;
+  $("slats").hidden = !p.hidden || !!p.hospitalHide;
   $("belt").hidden = $("torch").hidden = !!p.hidden;
   if (p.hidden) {
     const remaining = p.quiet - p.hideTime;

@@ -143,6 +143,7 @@ export function surface(map, mode, uniforms) {
       uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
+      uniform vec4 hospitalRoomRects[4], hospitalRoomLayers;
       uniform float playerView; uniform vec3 playerEye, playerLook;
       varying vec3 pos, norm, color, eye;
       varying float lower;
@@ -223,6 +224,18 @@ export function surface(map, mode, uniforms) {
           lit+=vec3(.74,.075,.016)*fall(vec3(q.x*.74,(y-2.5)*.8,q.y))*.64;
           if(hospital>3.5)lit=vec3(.235,.36,.48)*(.88+.32*norm.y)+vec3(.59,.69,.91)*storm+
             vec3(.99,.21,.053)*fall(vec3(length(pos.xz-vec2(-19.,-9.))-13.7,y,0.));
+          // Switches affect the actual surface light, not only a glowing prop.
+          // Rectangular room bounds and a physical floor interval prevent
+          // lamps from bleeding through a partition or onto another storey.
+          float roomLight=0.;
+          if(hospitalRoomLayers.z>.5 && worldPos.y>=hospitalRoomLayers.x-.015 && worldPos.y<hospitalRoomLayers.x+hospitalRoomLayers.y-.04){
+            for(int i=0;i<4;i++){
+              vec4 rect=hospitalRoomRects[i];
+              vec2 uv=abs(pos.xz-rect.xy)/max(rect.zw,vec2(.01));
+              if(rect.z>.01)roomLight=max(roomLight,1.-smoothstep(.86,.995,max(uv.x,uv.y)));
+            }
+          }
+          lit+=vec3(.48,.62,.61)*roomLight*(.88+.12*max(norm.y,0.));
           lit*=.76+.24*smoothstep(.05,.57,y)+.15*max(norm.y,0.);
           hall=0.;
         }

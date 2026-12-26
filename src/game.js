@@ -1,5 +1,5 @@
 import { B,hospitalPlans } from "./hospital-plan.js";
-import { initHospital,tickTravel,enterFlight,hospitalWarp } from "./hospital.js";
+import { initHospital,tickHospitalLifts,tickTravel,enterFlight,hospitalWarp,sameLiftTrip,leaveHospitalHide } from "./hospital.js";
 import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
 import { hunters,asHunter } from "./hunters.js";
 import { throwDecoy, tickDecoys, decoyPosition } from "./map-interactions.js";
@@ -107,7 +107,8 @@ export function newGame(slots = [0], { map="dorm", secondGhost=null, ghostSlot =
 function dropCarriedItems(game, player) {
   // Release unique quest items before flipping the eliminated flag. Their
   // existing IDs and location remain authoritative and teammates can recover.
-  player.hidden = 0;
+  if(player.hospitalHide)leaveHospitalHide(game,player);
+  player.hidden = 0;delete player.hospitalHide;
   if(player.transit){
     // On disconnect release the inventory at a walkable landing.
     Object.assign(player,player.transit.origin);delete player.transit;
@@ -168,7 +169,7 @@ function projectState(game,slot){
   if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, ...(decoys?{decoys,decoyImpact}:{}), fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),...(game.hospital?{noises:[],heard:null,trail:null,roam:null,search:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players))
-    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : ghostCanSee(game.ghost,player,game) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
+    players[id] = player.eliminated ? { eliminated: true, lives: 0 } : player.hidden ? { hidden: true } : (sameLiftTrip(game.ghost,player)||ghostCanSee(game.ghost,player,game)) ? (player.downed?{...publicHuman(player),downed:{remaining:player.downed.remaining}}:publicHuman(player)) : {obscured:true};
   const noises=heardDirections(game.ghost);
   return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), ...(decoys?{decoys:decoys.filter(d=>d.landed&&ghostCanSee(game.ghost,decoyPosition(d),game)).map(d=>({...d,start:d.end}))}:{}), players, ghost:{...game.ghost,noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
@@ -446,6 +447,7 @@ function haunt(game, inputs, dt) {
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
   if (game.result) return;
+  if(game.hospital)tickHospitalLifts(game,dt);
   tickTeam(game,dt);tickRoomDoor(game,dt);ageGhostInteraction(game,dt);tickDecoys(game,dt);
   for (const [slot, player] of Object.entries(game.players)) {
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
@@ -485,7 +487,7 @@ export function step(game, inputs, dt) {
     if(tickTravel(player,inputs[slot],dt,game))continue;
     const input = !player.bot ? inputs[slot] : game.hospital ? hospitalBotInput(game,slot,player) : survivorInput(game,slot,player,dt,RULES);
     const previousCamera=player.camera, previousHidden=player.hidden;
-    if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt) || !input) {
+    if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt, game) || !input) {
       delete player.repair;if(input)input.decoy=false;
       if(previousCamera!=null&&player.camera!==previousCamera){recordListenActivity(game,player,"camera");if(player.camera==null)animate(player,"stopCamera");}
       if(previousHidden&&!player.hidden){recordListenActivity(game,player,"leave");animate(player,"leave");}
@@ -573,11 +575,11 @@ export function step(game, inputs, dt) {
       if(action&&action.kind!=="locked")recordListenActivity(game,player,action.kind);
       notifyDrawerHaunt(game,slot,action);
       notifyNoteHaunt(game,slot,action);
-      const noise=game.hospital&&(action?.kind==="glass"||action?.kind==="escape")?"bell":
+      const noise=game.hospital&&(action?.kind==="glass"||action?.kind==="escape"||action?.kind==="leaveSite")?"bell":
         game.hospital&&["task","switch","camera","push","door","curtain","unlock"].includes(action?.kind)?"device":actionNoise(action?.kind);
       if(noise)emitNoise(game,player,noise,{slot});
       if (game.result) return;
-      if (!game.ghost.active && fuseCount(game)) {
+      if (!game.ghost.active && (fuseCount(game)||game.hospital&&action?.kind==="unlock")) {
         for(const g of hunters(game)){g.active=true;g.delay=RULES.wake;}
       }
     }

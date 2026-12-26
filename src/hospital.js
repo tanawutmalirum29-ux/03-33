@@ -69,7 +69,7 @@ export function initHospital(game,random=Math.random){
   const order=[0,1,2];
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   game.map="hospital";
-  game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],alarms:{}};
+  game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],liftClock:0,liftTrips:{},routeProgress:{},routeReadyAt:{},alarms:{}};
   game.hospital.extra=Math.min(4,Math.floor(Object.keys(game.players).length/2));
   game.stage="hospital";
   game.seconds=hospitalScenario.seconds;
@@ -108,6 +108,48 @@ export function hospitalMission(game,p){
   const hint=inCallStage(h)?levelCode(F2)+" · "+callOrder(h):levelCode(next.floor)+" · "+next.name+metres;
   return {title:next.title+(next.kind==="panel"?" "+game.installed+"/2":""),hint,target:next};
 }
+// All passengers of a car share a single host clock and trip. Unlike the
+// round timer, this clock cannot jump when a player is caught. No relay or
+// client chooses coordinates, arrival time, or a seat.
+export const HOSPITAL_LIFT_CAPACITY=6;
+const liftActors=game=>[game.ghost,game.partner,...Object.values(game.players)].filter(Boolean);
+// Transit is normally private and unattackable across floors. Only actors
+// sharing this physical cabin can see each other while in the ride.
+export function sameLiftTrip(a,b){
+  const x=a?.transit,y=b?.transit;
+  return !!a&&!!b&&a!==b&&x?.kind==="lift"&&y?.kind==="lift"&&x.car===y.car&&Number.isFinite(x.started)&&x.started===y.started;
+}
+const liftElapsed=(h,trip)=>(h.liftClock||0)-trip.started;
+function liftBoarding(h,trip,floor){
+  return trip.origin===floor&&liftElapsed(h,trip)<=trip.departure-.9&&
+    (trip.seats||[]).length<HOSPITAL_LIFT_CAPACITY;
+}
+export function liftCanBoard(game,floor,id,destination){
+  if(game.installed<2)return false;
+  const h=game.hospital,trip=h.liftTrips?.[id];
+  return !trip||liftBoarding(h,trip,floor)&&(destination==null||destination===trip.destination);
+}
+export function liftDoorOpen(h,id,floor){
+  const trip=h.liftTrips?.[id];
+  if(!trip)return 0;
+  const t=liftElapsed(h,trip);
+  if(floor===trip.origin)return clamp(Math.min((t-trip.wait)/.35,(trip.departure-t)/.35));
+  if(floor===trip.destination)return clamp(Math.min((t-trip.arrive)/.35,(trip.duration-t)/.35));
+  return 0;
+}
+export function tickHospitalLifts(game,dt){
+  const h=game.hospital;
+  if(!h)return;
+  h.liftClock=(h.liftClock||0)+dt;
+  // A car still completes its course when every passenger disconnects.
+  // Seats are occupancy only, not player identities.
+  for(const [id,trip] of Object.entries(h.liftTrips||{})){
+    trip.seats=liftActors(game).filter(p=>p.transit?.kind==="lift"&&p.transit.car===Number(id)).map(p=>p.transit.seat);
+    const elapsed=liftElapsed(h,trip);
+    if(elapsed>=trip.arrive)h.cars[id]=trip.destination;
+    if(elapsed>=trip.duration-1e-8)delete h.liftTrips[id];
+  }
+}
 export function hospitalTravel(game,p){
   if(!p||p.transit||p.hidden||p.camera!=null||p.eliminated||p.downed)return null;
   const port=hospitalPlans[p.floor]?.ports.find(q=>distance(p,q)<1.46&&sight(p,q,game));
@@ -115,10 +157,12 @@ export function hospitalTravel(game,p){
   if(port.kind==="vent"&&!p.job)return null;
   if(port.kind==="lift"&&game.installed<2)return {kind:"locked",text:"ลิฟต์ดับ · ติดตั้งฟิวส์ที่ B1 ("+game.installed+"/2)"};
   const verb=({lift:"ลิฟต์",stairs:"บันได",ramp:"ทางลาด",vent:"มุดท่อ"})[port.kind];
-  if(port.kind==="lift"&&[game.ghost,game.partner,...Object.values(game.players)].some(q=>q?.transit?.car===port.id))
-    return {kind:"locked",text:"ลิฟต์กำลังเดินทาง · ใช้ตัวข้าง ๆ"};
+  if(port.kind==="lift"&&!liftCanBoard(game,p.floor,port.id))
+    return {kind:"locked",text:"ลิฟต์เต็มหรือกำลังเดินทาง · ใช้ตัวข้าง ๆ"};
   if(port.kind==="ramp"&&game.installed<2)return {kind:"locked",text:"ประตูเหล็กล็อกอยู่ · คืนไฟก่อน"};
-  return {kind:port.kind,verb,port,text:port.kind==="lift"?"ลิฟต์"+port.name+" · "+levelCode(game.hospital.cars[port.id])+" · เลือกชั้น":verb+" → "+port.name};
+  const trip=port.kind==="lift"?game.hospital.liftTrips?.[port.id]:null;
+  return {kind:port.kind,verb,port,...(trip?{destination:trip.destination}:{}),
+    text:port.kind==="lift"?"ลิฟต์"+port.name+" · "+(trip?"ขึ้นร่วมไป "+levelCode(trip.destination):levelCode(game.hospital.cars[port.id])+" · เลือกชั้น"):verb+" → "+port.name};
 }
 // Recompute the origin from the host's actor. No packet may supply coordinates.
 export function startTravel(game,p,request){
@@ -129,15 +173,34 @@ export function startTravel(game,p,request){
   const ride={kind,origin:{x:p.x,z:p.z,floor:p.floor},dir:q.dir};
   if(kind==="lift"){
     const floor=levels.find(n=>request==="lift:"+n);
-    if(!floor||floor===p.floor)return false;
-    ride.car=q.id;
-    ride.wait=.55+.65*Math.abs(game.hospital.cars[q.id]-p.floor);
-    end={x:q.x,z:q.z-.2,floor};
-    duration=ride.wait+3.4+.75*Math.abs(floor-p.floor);
+    if(!floor||floor===p.floor||!liftCanBoard(game,p.floor,q.id,floor))return false;
+    const h=game.hospital;
+    const trips=h.liftTrips??={};
+    let trip=trips[q.id];
+    const occupied=new Set(liftActors(game).filter(a=>a.transit?.kind==="lift"&&a.transit.car===q.id).map(a=>a.transit.seat));
+    const seat=Array.from({length:HOSPITAL_LIFT_CAPACITY},(_,i)=>i).find(i=>!occupied.has(i));
+    if(seat==null)return false;
+    if(!trip){
+      const wait=.55+.65*Math.abs(h.cars[q.id]-p.floor),departure=wait+3;
+      const arrive=departure+1.1+.7*Math.abs(floor-p.floor);
+      trip={origin:p.floor,destination:floor,started:h.liftClock||0,wait,departure,arrive,duration:arrive+1.6,seats:[]};
+    }
+    const column=[0,-.8,.8][seat%3],row=Math.floor(seat/3);
+    end={x:q.x+column,z:q.z-.2-row*.65,floor};
+    if(!hospitalClear(end.x,end.z,floor,game))return false;
+    trips[q.id]=trip;
+    trip.seats=[...occupied,seat];
+    const elapsed=liftElapsed(h,trip);
+    Object.assign(ride,{car:q.id,cabX:q.x,seat,seatZ:25.32+row*.83,started:trip.started,
+      wait:trip.wait,departure:trip.departure,arrive:trip.arrive,
+      enterStart:Math.max(trip.wait+.25,elapsed)});
+    duration=trip.duration;
   }else if(request!==true)return false;
   if(kind==="stairs")ride.core=q.core;
   const yaw=kind==="lift"?0:kind==="ramp"?(end.floor===B?0:Math.PI):kind==="vent"?-q.dir*Math.PI/2:q.dir>0?0:Math.PI;
-  p.transit={...ride,yaw,duration,remaining:duration,end,name:kind==="lift"?levelName(end.floor):q.name};
+  const elapsed=kind==="lift"?(game.hospital.liftClock||0)-ride.started:0;
+  p.transit={...ride,yaw,duration,remaining:duration-elapsed,end,name:kind==="lift"?levelName(end.floor):q.name,
+    ...(kind==="lift"?{y:elevation(p.floor),open:0}:{})};
   p.motion=0;p.running=false;p.light=false;
   delete p.repair;
   return true;
@@ -148,7 +211,8 @@ export function tickTravel(p,input,dt,game){
   const a=p.transit;
   if(!a)return false;
   if(input)input.use=input.skill=input.perk=input.attack=input.ward=input.drop=input.channel=input.decoy=false;
-  a.remaining-=dt;
+  if(a.kind==="lift"&&a.started!=null)a.remaining=a.duration-((game.hospital.liftClock||0)-a.started);
+  else a.remaining-=dt;
   const elapsed=a.duration-a.remaining,t=elapsed/a.duration,from=a.origin,to=a.end;
   const y=elevation(from.floor),top=elevation(to.floor);
   if(a.kind==="stairs"){
@@ -161,14 +225,14 @@ export function tickTravel(p,input,dt,game){
     a.look=(dir>0?Math.PI:0)+dir*k*Math.PI*clamp((t-.37)/.26);
     a.pitch=k>0?-.21:-.76;
   }else if(a.kind==="lift"){
-    const v=elapsed-a.wait;
-    a.open=clamp(Math.min(v/.35,(1.45-v)/.35))+clamp(Math.min((a.remaining-.1)/.38,(1.48-a.remaining)/.38));
-    const enter=clamp((v-.35)/.65),leave=clamp((1-a.remaining)/.74);
-    a.y=mix(y,top,(v-1.55)/(a.duration-a.wait-3.1));
-    p.x=mix(from.x,to.x,enter);p.z=mix(from.z,25.75,enter)+(to.z-25.75)*leave;
-    a.look=Math.PI*(1-clamp((v-.8)/.5));
+    const boarding=clamp(Math.min((elapsed-a.wait)/.35,(a.departure-elapsed)/.35));
+    const exiting=clamp(Math.min((elapsed-a.arrive)/.35,a.remaining/.35));
+    a.open=Math.max(boarding,exiting);
+    const enter=clamp((elapsed-a.enterStart)/.65),leave=clamp((elapsed-a.arrive-.35)/.9);
+    a.y=mix(y,top,(elapsed-a.departure)/(a.arrive-a.departure));
+    p.x=mix(from.x,to.x,enter);p.z=mix(from.z,a.seatZ,enter)+(to.z-a.seatZ)*leave;
+    a.look=Math.PI*(1-clamp((elapsed-a.enterStart-.2)/.5));
     a.pitch=.29;
-    if(a.remaining<1.5)game.hospital.cars[a.car]=to.floor;
   }else if(a.kind==="ramp"){
     p.x=mix(from.x,to.x,t);p.z=mix(from.z,to.z,t);a.y=mix(y,top,t);a.look=a.yaw;a.pitch=-.1;
   }
@@ -185,53 +249,122 @@ export function enterFlight(game,p){
     (q.core.z-p.z)*q.dir<.54&&(q.core.z-p.z)*q.dir>0);
   if(q)startTravel(game,p,true);
 }
-// The ambulance manifest unlocks three independent ground escape plans.
-// The rooftop is the fourth path and requires the complete transmission.
+// Three independent emergency routes can be planned as soon as a round
+// starts. Each needs two distinct, remote preparations and a defended
+// evacuation window. Only the rooftop resolves the complete investigation.
+const escapeStation=(floor,name,title)=>({...station(floor,hospitalPlans[floor].rooms.find(r=>r.name===name).id),title});
+export const ESCAPE_WAIT_SECONDS=15;
 export const escapePlans=[
-  ["ประตูหน้า",F1,1,"รับคีย์การ์ดเวชระเบียน",0,56,"ประตูรั้วหน้า"],
-  ["ฉุกเฉิน",F1,4,"ถอนสลักประตูฉุกเฉิน",-67,-10,"ทางออกฉุกเฉิน"],
-  ["ลานจอดรถ",B,1,"เดินเครื่องเปิดประตูเหล็ก",0,37,"ประตูเหล็ก B1"],
-].map(([name,floor,id,title,x,z,where],i)=>({
-  name,key:{...station(floor,id),title,kind:"unlock",route:i},
-  exit:{floor,x,z,name:where,title:"หนีทาง"+name,kind:"leaveSite",route:i}
-}));
+  ["ประตูหน้า",[
+    escapeStation(B,"อุปกรณ์ 2","ค้นบัตรผ่านสำรองในคลัง"),
+    escapeStation(F1,"ลงทะเบียน","ปลดล็อกระบบควบคุมประตูรั้ว"),
+  ],F1,0,56,"ประตูรั้วหน้า"],
+  ["ฉุกเฉิน",[
+    escapeStation(F2,"เวชภัณฑ์","ค้นมือจับปลดล็อกฉุกเฉิน"),
+    escapeStation(F1,"กู้ชีพ 1","ต่อมือจับปลดสลักฉุกเฉิน"),
+  ],F1,-67,-10,"ทางออกฉุกเฉิน"],
+  ["ลานจอดรถ",[
+    escapeStation(F1,"เก็บของ 1","หาอุปกรณ์สตาร์ตเครื่องไฟ"),
+    escapeStation(B,"เครื่องกำเนิดไฟ","เดินเครื่องเปิดประตูเหล็ก"),
+  ],B,0,37,"ประตูเหล็ก B1"],
+].map(([name,stations,floor,x,z,where],i)=>{
+  const prep=stations.map((point,phase)=>({...point,kind:"unlock",route:i,phase}));
+  return {name,key:prep[0],prep,exit:{floor,x,z,name:where,title:"หนีทาง"+name,kind:"leaveSite",route:i}};
+});
 export function escapeTasks(h){
-  return h.chapter<7?[]:escapePlans.map((plan,i)=>h.routes?.includes(i)?plan.exit:plan.key);
+  return escapePlans.map((plan,i)=>plan.prep[h.routeProgress?.[i]||0]||plan.exit);
 }
-export function hospitalUtility(game,p){
+// A closed door occludes an aim ray to its centre. Test the near face,
+// not the opposite side of a wall; require a real, adjacent actor.
+function doorFace(p,d){
+  const alongX=d.w>d.d,side=Math.sign(alongX?p.z-d.z:p.x-d.x)||1;
+  return {...d,x:d.x+(alongX?0:side*(d.w/2+.06)),z:d.z+(alongX?side*(d.d/2+.06):0)};
+}
+const insideLeaf=(p,d)=>p?.floor===d.floor&&Math.abs(p.x-d.x)<d.w/2+.23&&Math.abs(p.z-d.z)<d.d/2+.23;
+const leafOccupies=(p,d)=>!!p&&!p.eliminated&&(
+  !p.hidden&&!p.transit&&insideLeaf(p,d)||
+  p.hospitalHide&&[p.hospitalHide.exit,p.hospitalHide.entered].some(q=>insideLeaf(q,d)));
+export function hospitalDoorAction(game,p,requested=null){
+  if(!game.hospital||!p||p.transit||p.hidden||p.eliminated||p.downed)return null;
+  const h=game.hospital,plan=hospitalPlans[p.floor];
+  if(!plan)return null;
+  const door=plan.doors.filter(d=>(requested==null||d.id===requested)&&distance(p,d)<1.36&&sight(p,doorFace(p,d),game))
+    .sort((a,b)=>distance(p,a)-distance(p,b))[0];
+  if(!door)return null;
+  if(door.id==="front"&&game.installed<2&&!h.routes?.includes(0))return null;
+  const closed=!!h.closed[door.id];
+  const forward=p.job?-1:1;
+  const dx=door.x-p.x,dz=door.z-p.z,range=Math.hypot(dx,dz);
+  // Open a closed leaf while walking up to it, but do not let an open
+  // door's prompt mask a switch or task behind the player.
+  if(door.id!=="front"&&!closed&&requested==null&&range>.15&&(forward*(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz))<range*.55)return null;
+  if(!closed&&[game.ghost,game.partner,...Object.values(game.players)].some(q=>leafOccupies(q,door)))
+    return {kind:"locked",text:"มีคนขวางประตู"};
+  return{kind:"door",text:(closed?"เปิด":"ปิด")+(door.id==="front"?"ประตูอัตโนมัติ":"ประตู "+door.roomCode),verb:closed?"เปิด":"ปิด",
+    point:{...door,kind:"door",door:door.id}};
+}
+export function toggleHospitalDoor(game,p,id){
+  const action=hospitalDoorAction(game,p,id);
+  if(action?.kind!=="door")return false;
+  const h=game.hospital,q=action.point;
+  h.closed[id]=!h.closed[id];
+  h.event=(h.event||0)+1;h.last={kind:"door",x:q.x,z:q.z,floor:q.floor};
+  return true;
+}
+export function hospitalUtility(game,p,ghost=false){
   const h=game.hospital;
   const plan=hospitalPlans[p.floor];
-  const point=plan.spots.map(q=>q.kind==="push"?{...q,x:devicePose(plan.devices.find(d=>d.id===q.id),h).x}:q).filter(q=>!h.used.includes(q.id)&&distance(p,q)<1.36&&
-    (["door","curtain"].includes(q.kind)||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
-  if(!point)return null;
+  const door=hospitalDoorAction(game,p);
+  // Opening a blocked path is more important than nearby furnishings.
+  if(door?.kind==="door"&&h.closed[door.point.door])return door;
+  const point=plan.spots.map(q=>q.kind==="push"?{...q,x:devicePose(plan.devices.find(d=>d.id===q.id),h).x}:q).filter(q=>q.kind!=="door"&&(!ghost||q.kind==="switch")&&!h.used.includes(q.id)&&distance(p,q)<1.36&&
+    (q.kind==="curtain"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
+  if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
-  if(kind==="hide"&&Object.values(game.players).some(a=>a.hidden===id))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
+  if(kind==="hide"&&Object.values(game.players).some(a=>!a.eliminated&&a.hidden===id))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
+  if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
+    return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
   if(kind==="camera"&&game.installed<2)return {kind:"locked",text:"กล้องดับ · คืนไฟลิฟต์ก่อน"};
-  if(kind==="door"&&game.installed<2)return null;
   if(kind==="heal"&&p.lives>=2)return {kind:"locked",text:"พลังชีวิตเต็มแล้ว"};
   if(kind==="supply"&&full(p))return {kind:"locked",text:"ของเต็ม"};
-  const text={glass:"ทุบกระจก",push:"ผลักรถเข็น",curtain:h.closed[id]?"ปิดม่าน":"เปิดม่าน",hide:"ซ่อน"+point.name,camera:"ดูกล้องสด · 15 วิ",switch:h.lights[point.room]?"ปิดไฟผ่าตัด":"เปิดไฟผ่าตัด",
+  const text={glass:"ทุบกระจก",push:"ผลักรถเข็น",curtain:h.closed[id]?"ปิดม่าน":"เปิดม่าน",hide:"ซ่อน"+point.name,camera:"ดูกล้องสด · 15 วิ",switch:(h.lights[point.roomCode]?"ปิดไฟ ":"เปิดไฟ ")+point.roomCode,
     heal:"ใช้ชุดปฐมพยาบาล",supply:"เก็บ"+(id%2?"ยันต์":"ไฟฉาย"),door:h.closed.front?"เปิดประตูอัตโนมัติ":"ปิดประตูอัตโนมัติ"}[kind];
-  return {kind,text,point,verb:"ใช้"};
+  return {kind,text,point,verb:kind==="switch"?(h.lights[point.roomCode]?"ปิด":"เปิด"):"ใช้"};
 }
-function utility(game,p,q){
+// Leave through the same authored approach, or the actual free point at
+// which the player entered. Never emerge inside a bed/car or through a wall.
+export function leaveHospitalHide(game,p){
+  if(!p.hospitalHide)return false;
+  const hide=p.hospitalHide;
+  const exit=[hide.exit,hide.entered].find(q=>q&&hospitalClear(q.x,q.z,q.floor,game));
+  if(!exit)return false;
+  Object.assign(p,exit,{hidden:0,hideTime:0,yaw:hide.yaw,pitch:0});
+  delete p.hospitalHide;
+  return true;
+}
+export function utility(game,p,q){
   const h=game.hospital;
   switch(q.kind){
     case "hide":
-      Object.assign(p,{hidden:q.id,hideTime:0,quiet:14,running:false,light:false});
+      if(!q.shelter||Object.values(game.players).some(a=>!a.eliminated&&a.hidden===q.id))return false;
+      if(!hospitalClear(q.shelter.exit.x,q.shelter.exit.z,q.floor,game))return false;
+      // Store both safe approaches on the authoritative host. The actor's
+      // x/z now refers to the real prop, not the label standing beside it.
+      p.hospitalHide={...q.shelter,entered:{x:p.x,z:p.z,floor:p.floor}};
+      Object.assign(p,{x:q.shelter.x,z:q.shelter.z,yaw:q.shelter.yaw,pitch:0,hidden:q.id,hideTime:0,quiet:14,running:false,light:false});
       break;
     case "push":case "curtain":{
       const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
       const next=devicePose(device,{closed:{[q.id]:!h.closed[q.id]}});
-      if([game.ghost,game.partner,...Object.values(game.players)].some(v=>v?.floor===p.floor&&Math.abs(v.x-next.x)<next.w/2+.23&&Math.abs(v.z-next.z)<next.d/2+.23))return false;
+      if([game.ghost,game.partner,...Object.values(game.players)].some(v=>leafOccupies(v,next)))return false;
       h.closed[q.id]=!h.closed[q.id];break;
     }
     case "glass":h.used.push(q.id);break;
-    case "door":
-      if(!h.closed.front&&[...Object.values(game.players),game.ghost,game.partner].some(v=>v?.floor===F1&&Math.abs(v.z-40)<.4&&Math.abs(v.x)<3.25))return false;
-      h.closed.front=!h.closed.front;break;
+    case "door":return toggleHospitalDoor(game,p,q.door);
     case "camera":p.camera=0;p.monitorTime=15;break;
-    case "switch":h.lights[q.room]=!h.lights[q.room];break;
+    case "switch":
+      if(!hospitalPlans[q.floor]?.rooms.some(r=>r.code===q.roomCode))return false;
+      h.lights[q.roomCode]=!h.lights[q.roomCode];break;
     case "heal":p.lives=Math.min(2,p.lives+1);h.used.push(q.id);break;
     case "supply":if(!addItem(game,q.id%2?"ward":"light",p))return false;h.used.push(q.id);break;
   }
@@ -243,12 +376,22 @@ export function hospitalAction(game,p){
   const travel=hospitalTravel(game,p);
   if(travel)return travel;
   const h=game.hospital;
+  const door=hospitalDoorAction(game,p);
+  if(door?.kind==="door"&&h.closed[door.point.door])return door;
   const near=q=>distance(p,q)<1.65&&sight(p,q,game);
   if(near(panel)&&game.installed<2){
     const item=p.items.find(i=>i.type==="fuse");
     return item?{kind:"panel",items:[item],text:"ติดตั้งฟิวส์ "+(game.installed+1)+"/2"}:{kind:"locked",text:"ต้องใช้ฟิวส์ · "+game.installed+"/2"};
   }
-  for(const t of escapeTasks(h))if(near(t))return {...t,text:t.title,verb:"ใช้"};
+  const groundEscape=p.job&&escapeTasks(h).find(t=>near(t));
+  if(groundEscape){
+    if(groundEscape.kind==="leaveSite"){
+      const ready=h.routeReadyAt?.[groundEscape.route];
+      if(ready!=null&&ready>h.liftClock)return {kind:"locked",text:"รอเปิดทางหนี · "+Math.ceil(ready-h.liftClock)+" วิ"};
+      return {...groundEscape,text:ready==null?"เปิดทางหนี · "+ESCAPE_WAIT_SECONDS+" วิ":groundEscape.title,verb:ready==null?"เปิด":"หนี"};
+    }
+    return {...groundEscape,text:groundEscape.title,verb:"ตรวจ"};
+  }
   const tasks=caseChapter(h,h.chapter);
   const index=tasks?.findIndex((q,i)=>near(q)&&(!h.done.includes(i)||inCallStage(h)));
   if(index==null||index<0)return hospitalUtility(game,p);
@@ -262,8 +405,25 @@ export function hospitalInteract(game,p,a,request){
   if(request!==true)return false;
   const h=game.hospital;
   if(a.point)return utility(game,p,a.point);
-  if(a.kind==="unlock"){(h.routes??=[]).push(a.route);if(a.route===0)h.closed.front=false;return true;}
-  if(a.kind==="leaveSite"){h.escape=escapePlans[a.route].name;game.result="won";return true;}
+  if(a.kind==="unlock"||a.kind==="leaveSite"){
+    const target=escapeTasks(h).find(t=>t.route===a.route&&t.kind===a.kind&&t.phase===a.phase);
+    // Re-check even if a stale action was queued by another player.
+    if(!target||!p.job||p.eliminated||p.downed||p.transit||p.hidden||distance(p,target)>=1.65||!sight(p,target,game))return false;
+    if(a.kind==="unlock"){
+      const progress=(h.routeProgress??={});
+      progress[a.route]=(progress[a.route]||0)+1;
+      if(progress[a.route]===escapePlans[a.route].prep.length){
+        (h.routes??=[]).push(a.route);
+        if(a.route===0)h.closed.front=false;
+      }
+      animate(p,"clue");
+      return true;
+    }
+    const readiness=h.routeReadyAt??={};
+    if(readiness[a.route]==null){readiness[a.route]=h.liftClock+ESCAPE_WAIT_SECONDS;return true;}
+    if(h.liftClock<readiness[a.route])return false;
+    h.escape=escapePlans[a.route].name;game.result="won";return true;
+  }
   if(a.kind==="panel"){
     p.items=p.items.filter(i=>i!==a.items[0]);game.installed++;
     animate(p,"panel");

@@ -1,4 +1,5 @@
 import { capacity,HOSPITAL_PLAYERS } from "./room.js";
+import { FRAME_CODEC, encodeHospitalFrame, decodeHospitalFrame } from "./frame-codec.js";
 import { VoiceChat } from "./voice.js";
 import { LOBBY_GRACE_MS, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
 
@@ -11,6 +12,29 @@ const terminal={
  superseded:"ห้องนี้กำลังใช้งานในอีกหน้าต่าง",left:"ออกจากห้องแล้ว"
 };
 const closeSocket=(socket,reason)=>{try{socket?.close(1000,reason);}catch{}};
+// Input is intent only. Validate the complete remote packet before it can
+// reach the host simulation. Keep legacy numeric pickup/ward IDs, camera
+// taps and the hospital’s named travel requests, but never accept a supplied
+// position, life, role, inventory, clock or arbitrary action payload.
+const itemId=value=>Number.isSafeInteger(value)&&value>0;
+const travelIntent=value=>typeof value==="string"&&/^(?:lift:(?:10|11|12|13)|warp:(?:B1|F1|F2|RF)-[0-9]{3})$/.test(value);
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+export function sanitizeRemoteInput(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw)||
+    ![raw.yaw,raw.pitch,raw.forward,raw.right].every(Number.isFinite))return null;
+ return {
+  // Key and touch input can add to ±2. The engine normalizes total movement.
+  yaw:raw.yaw%(Math.PI*2),pitch:clamp(raw.pitch,-1.24,1.24),
+  forward:clamp(raw.forward,-2,2),right:clamp(raw.right,-2,2),
+  run:raw.run===true,crouch:raw.crouch===true,light:raw.light===true,
+  ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
+  skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,decoy:raw.decoy===true,
+  use:raw.use===true||itemId(raw.use)||travelIntent(raw.use)?raw.use:false,
+  ward:raw.ward===true||itemId(raw.ward)?raw.ward:false,
+  drop:itemId(raw.drop)?raw.drop:false,channel:[-1,1,2,3,4].includes(raw.channel)?raw.channel:false,
+ };
+}
+
 
 // Cloudflare only helps browsers discover each other in the lobby.
 // Live game traffic remains over the existing browser-to-browser channel.
@@ -56,8 +80,9 @@ export class Lobby {
  reserve(id,slot){
   if(this.peers.has(id))return this.peers.get(id);
   const next=this.host?(slot??guestSlots.find(n=>n<this.limit&&![...this.peers.values()].some(p=>p.slot===n))):0;
-  if(next===undefined||next>=this.limit)return null;
-  const peer={slot:next,pc:null,channel:null,pending:[],attempt:null,signalAway:true};
+  if(!Number.isInteger(next)||next<0||next>=this.limit||
+     (this.host&&(!validPeerId(id)||next===0||[...this.peers.values()].some(p=>p.slot===next))))return null;
+  const peer={slot:next,pc:null,channel:null,pending:[],attempt:null,signalAway:true,frameCodec:false};
   this.peers.set(id,peer);return peer;
  }
  openSocket(){
@@ -133,7 +158,7 @@ export class Lobby {
  disposePeer(peer){
   clearTimeout(peer.disconnectTimer);
   const pc=peer.pc,channel=peer.channel;
-  peer.pc=peer.channel=null;peer.pending=[];peer.attempt=null;
+  peer.pc=peer.channel=null;peer.pending=[];peer.attempt=null;peer.frameCodec=false;
   if(channel){channel.onclose=channel.onopen=channel.onmessage=null;try{channel.close();}catch{}}
   if(pc){pc.onconnectionstatechange=pc.onicecandidate=pc.ontrack=pc.ondatachannel=null;try{pc.close();}catch{}}
   this.voice.remove(peer.slot);
@@ -171,9 +196,34 @@ export class Lobby {
   const attach=channel=>{
    if(peer.pc!==pc){try{channel.close();}catch{}return;}
    peer.channel=channel;
-   channel.onopen=()=>{if(peer.pc!==pc)return;this.updateStatus();this.events.join(peer.slot);};
+   // Old peers keep their original JSON data messages. A new guest can
+   // opt in, one connection at a time; only hospital sends binary frames.
+   // Set arraybuffer rather than Blob so ordered delivery stays synchronous.
+   channel.binaryType="arraybuffer";
+   channel.onopen=()=>{
+    if(peer.pc!==pc)return;
+    if(!this.host)try{channel.send(JSON.stringify({type:"frame-codec",codec:FRAME_CODEC}));}catch{}
+    this.updateStatus();this.events.join(peer.slot);
+   };
    channel.onmessage=event=>{
-    if(!this.closed&&peer.pc===pc)try{this.events.message(peer.slot,JSON.parse(event.data));}catch{}
+    if(this.closed||peer.pc!==pc)return;
+    try{
+     if(typeof event.data!=="string"){
+      // Only owner-to-recipient snapshots have this representation. Guests
+      // cannot send compressed control packets or game authority messages.
+      if(!this.host){const frame=decodeHospitalFrame(event.data);if(frame)this.events.message(peer.slot,frame);}
+      return;
+     }
+     if(this.host&&event.data.length>32768)return;
+     const message=JSON.parse(event.data);
+     if(this.host&&message?.type==="frame-codec"){
+      peer.frameCodec=this.events.map==="hospital"&&message.codec===FRAME_CODEC;
+     }else if(this.host&&message?.type==="input"){
+      const input=sanitizeRemoteInput(message.input);
+      if(!input)return;
+      this.events.message(peer.slot,{type:"input",input});
+     }else this.events.message(peer.slot,message);
+    }catch{}
    };
    channel.onclose=()=>this.peerLost(id,pc);
   };
@@ -245,10 +295,18 @@ export class Lobby {
  }
  connected(){return [...this.peers.values()].filter(p=>p.channel?.readyState==="open");}
  send(msg,slot){
-  const raw=JSON.stringify(msg);let sent=false;
+  const raw=JSON.stringify(msg);let sent=false,packed;
   for(const p of this.connected()){
    if(slot!==undefined&&slot!==p.slot)continue;
-   if(p.channel.bufferedAmount<32768||!["frame","voice-activity"].includes(msg.type))try{p.channel.send(raw);sent=true;}catch{}
+   if(p.channel.bufferedAmount>=32768&&["frame","voice-activity"].includes(msg.type))continue;
+   if(this.host&&msg.type==="frame"&&msg.game?.map==="hospital"&&p.frameCodec){
+    // Reuse compressed data only when the caller supplied the exact same
+    // frame to multiple peers. stateFor() normally sends each private view
+    // separately; no cross-recipient cache or dictionary is retained.
+    if(packed===undefined)try{packed=encodeHospitalFrame(raw);}catch{packed=null;}
+    if(packed)try{p.channel.send(packed);sent=true;continue;}catch{/* retain legacy JSON fallback */}
+   }
+   try{p.channel.send(raw);sent=true;}catch{}
   }
   return sent;
  }

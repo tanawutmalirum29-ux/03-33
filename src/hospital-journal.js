@@ -37,7 +37,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
   const tasks=ghost?[]:currentTasks(game,p);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[p.floor,floor,ghost,zoom,h.routes,h.log.length,h.done,game.installed,tasks.map(t=>t.title),
+  const version=[p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),h.log.length,h.done,game.installed,tasks.map(t=>t.title),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -76,7 +76,8 @@ export function caseJournal(game,p,yaw,opened,svg,entry){
     if(!ghost){
       if(inCallStage(h))entry("คิวเรียกหัวเตียง",callOrder(h)+" · ผิดลำดับต้องเริ่มชุดนี้ใหม่");
       for(const t of tasks)entry("◆ "+t.title,levelName(t.floor)+" · "+t.name);
-      if(h.chapter>=7)for(const t of escapeTasks(h))entry("ทางหนี · "+t.title,levelName(t.floor)+" · "+t.name);
+      for(const t of escapeTasks(h))entry("ทางหนี · "+t.title,levelName(t.floor)+" · "+t.name);
+      entry("แผนหนีฉุกเฉิน","เลือกทางหนีได้ตั้งแต่เริ่ม ตรวจอุปกรณ์ 2 จุดตามเส้นทาง แล้วรอเปิดทางหนี 15 วิ · ดาดฟ้าต้องไขคดีครบ");
       if(h.chapter===2)for(const q of Object.values(game.players))if(q.items?.some(i=>i.type==="fuse"))entry("ผู้ถือฟิวส์",q.name);
       for(const [c,i] of [...h.log].reverse()){
         const t=caseChapter(h,c)[i];entry("✓ "+t.title,t.line);

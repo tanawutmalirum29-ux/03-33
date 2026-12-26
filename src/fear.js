@@ -1,3 +1,4 @@
+import { hospitalPlans } from "./hospital-plan.js";
 import { roomLightPool } from "./map-interactions.js";
 // Shared fear calculation for local presentation and host-authoritative
 // Fear-scent hearing. No movement, damage, quest or battery changes.
@@ -19,6 +20,8 @@ export const FEAR_RULES=Object.freeze({
 });
 export function ambientPool(game,p){
  if(game?.hospital&&p){
+   const room=hospitalPlans[p.floor]?.rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
+   if(room&&game.hospital.lights?.[room.code])return .65;
    if(p.floor===13)return .33;
    const dx=p.x-Math.round(p.x/5)*5,dz=p.z-Math.round(p.z/22)*22;
    return (.32+.16*game.installed)/(1+.28*(dx*dx+dz*dz));

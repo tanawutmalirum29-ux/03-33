@@ -85,7 +85,7 @@ test("both stairs work before power, lift accepts only valid destinations at the
     assert.equal(startTravel(game,p,"lift:999"),false);
     assert.equal(startTravel(game,p,true),false);
     assert.equal(startTravel(game,p,"lift:"+target),floor!==target);
-    advance(game,9);assert.equal(p.floor,target);
+    advance(game,12);assert.equal(p.floor,target);
   }
 });
 
@@ -198,8 +198,8 @@ test("all four cores and lift cars line up; movement traverses a real intermedia
   game.installed=2;const car={...lift,floor:F1};
   at(p,car);at(other,car);
   assert.ok(startTravel(game,p,"lift:"+ROOF));assert.equal(startTravel(game,other,"lift:"+B),false);
-  advance(game,3.25);assert.ok(height(p)>0&&height(p)<9);
-  advance(game,5);assert.equal(game.hospital.cars[0],ROOF);
+  advance(game,4.75);assert.ok(height(p)>0&&height(p)<9);
+  advance(game,8);assert.equal(game.hospital.cars[0],ROOF);
 });
 
 test("ramp gates, automatic door collision, ward hide spots and CCTV operate on the host",()=>{
@@ -238,14 +238,16 @@ test("only an active Blackout can warp, never onto a survivor, to an invented co
 test("a larger group receives more tasks, with three independent alternatives to the rooftop",()=>{
   const large=round([0,1,2,3,4,5,6,7]);
   assert.equal(caseTotal(large.hospital),26);removePlayer(large,7);assert.equal(caseTotal(large.hospital),26);
-  for(const {name,key,exit} of escapePlans){
-    const game=round(),h=game.hospital;game.installed=2;
-    assert.deepEqual(escapeTasks(h),[]);
-    use(game,key);use(game,exit);assert.equal(game.result,"");
-    h.chapter=7;
+  for(const {name,prep,exit} of escapePlans){
+    const game=round([0],{ghostSlot:1}),h=game.hospital;
+    assert.ok(escapeTasks(h).includes(prep[0]));
+    use(game,prep[1]);use(game,exit);assert.equal(game.result,"");
+    assert.ok(escapeTasks(h).includes(prep[0]));
+    use(game,prep[0]);assert.ok(escapeTasks(h).includes(prep[1]));
+    use(game,prep[1]);assert.ok(escapeTasks(h).includes(exit));
     use(game,exit);assert.equal(game.result,"");
-    use(game,key);assert.ok(escapeTasks(h).includes(exit));
-    use(game,exit);assert.equal(game.result,"won");assert.equal(h.escape,name);
+    advance(game,15);use(game,exit);assert.equal(game.result,"won");assert.equal(h.escape,name);
+    assert.equal(h.chapter,0); // ground routes don't silently finish the investigation
   }
 });
 

@@ -250,6 +250,9 @@ export function syncMembers(room, guests, now=Date.now()) {
     if(index>=0)room.humanSeats[index]=slot;
   }
   for (const key of Object.keys(room.careers)) if (!room.slots.includes(Number(key))) delete room.careers[key];
+  // Reset departed identities as well as names/jobs; a later connection
+  // reusing the actor's numeric ID must not inherit a prior chosen perk.
+  for(const key of Object.keys(room.humanPerks??{}))if(!room.slots.includes(Number(key)))delete room.humanPerks[key];
   for (const slot of room.slots) room.careers[slot] ??= "runner";
   room.names ??= {};
   for(const key of Object.keys(room.names))if(!room.slots.includes(Number(key)))delete room.names[key];
