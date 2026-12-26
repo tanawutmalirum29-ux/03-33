@@ -134,6 +134,7 @@ test("the closet spirit scares and ejects only its occupant, with no change to t
   assert.equal(game.ghost.search, null);
   wait(game, p.quiet - 0.5);
   assert.equal(closetThreat(p), 0);
+  p.shield=HIDE.grace+2;
   const control = structuredClone(game);
   control.players[0].hideTime = 0;
   wait(game, 1);

@@ -94,7 +94,7 @@ test("a distant audible bell in a team room is remembered long enough to reach t
   if(distance(h,impact)<.1)reached=true;
  }
  assert(reached,"the ghost must investigate the actual bell impact before losing the clue");
- assert(!h.trail);assert.equal(h.noises.length,0);
+ assert(!h.trail);ageNoise(h,4);assert.equal(h.noises.length,0);
 });
 test("quiet team patrol stays on its floor after a sound, still changes floor without knowing survivors",()=>{
  const a=newGame([0,1],{difficulty:"normal",investigation:true}),b=structuredClone(a);
@@ -110,7 +110,7 @@ test("quiet team patrol stays on its floor after a sound, still changes floor wi
  for(let i=0;i<2400;i++){pursue(a,[],tick);if(a.ghost.floor===2){changed=true;break;}}
  assert(changed,"quiet roaming must still visit both floors");
 });
-test("only team ghost bots accelerate while a real clue exists; solo and human ghost rules stay unchanged",()=>{
+test("solo and team ghost bots accelerate on real clues without changing controlled ghost rules",()=>{
  const speeds=[];
  for(const difficulty of ["easy","normal","hard"]){
   const g=newGame([0,1],{difficulty,investigation:true});
@@ -126,7 +126,7 @@ test("only team ghost bots accelerate while a real clue exists; solo and human g
  solo.players[0].z=-15;
  assert(emitNoise(solo,solo.players[0],"bell",{slot:"0"}));
  assert.equal(solo.ghost.trail.ttl,4);assert(!("budget" in solo.ghost.trail));
- assert.equal(solo.ghost.roamClock,7);assert.equal(botChaseSpeed(solo),botSpeed(solo));
+ assert.equal(solo.ghost.roamClock,7);assert(botChaseSpeed(solo)>botSpeed(solo));
  assert.equal(patrolInterval(solo),8);
 });
 test("public sound indicators retain their short lifetime and explicit cane memory is not overwritten",()=>{

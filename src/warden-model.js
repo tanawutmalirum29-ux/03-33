@@ -270,19 +270,22 @@ function wardenArm(parent,mats,joint,painter,side,anchor){
 export function buildWarden(root,mats,{joint,painter,leg}){
   const motion=joint(root,"motion"),pelvis=joint(motion,"pelvis",0,1.15,0);
   const skirt=joint(pelvis,"skirt"),p=painter(skirt,mats);
-  skirt.scale.y=1.047;
-  // Fitted waist, a weighted flared skirt with sculpted long pleats, uneven
-  // cloth hem, and dark lining to conceal the animated legs.
-  form(p,[[-1.07,.332,.240],[-.99,.338,.247],[-.83,.305,.213],[-.60,.258,.182],
-    [-.41,.212,.146],[-.22,.168,.118],[-.06,.137,.095],[.045,.136,.101]],fabric,{
-      segments:32,fold:.145,seed:33,
-      deform:([x,y,z],a,i)=>[x,y+(i===0?.015+.036*(.5+.5*Math.sin(a*9+.3)):0),z],
-      shade:(x,y,z)=>.88+.16*(.5+.5*Math.cos(Math.atan2(x,z)*7))+.045*Math.abs(z)
-    });
-  form(p,[[-1.057,.306,.211],[-1.01,.306,.210],[-.89,.265,.185]],lining,{segments:24,fold:.065});
+  skirt.scale.y=1.012;
+  // One unbroken, close-waisted A-line dress. A low continuous hem and
+  // soft vertical folds hide the stride beneath the gown; no open vents,
+  // trouser-like panels, floating shins or radial expansion at the knees.
+  const skirtRings=[[-1.04,.330,.348],[-.99,.327,.336],[-.89,.302,.306],[-.78,.280,.276],
+    [-.66,.252,.244],[-.53,.225,.207],[-.40,.197,.171],[-.27,.173,.138],
+    [-.14,.150,.113],[-.06,.137,.095],[.045,.136,.101]];
+  form(p,skirtRings,fabric,{
+    segments:40,fold:.082,seed:33,facets:false,
+    deform:([x,y,z],a,i)=>[x,y+(i===0?.013+.018*(.5+.5*Math.sin(a*9+.3)):0),z],
+    shade:(x,y,z)=>.90+.12*(.5+.5*Math.cos(Math.atan2(x,z)*7))+.04*Math.abs(z)
+  });
+  // Inward-facing hem lining conceals the interior from low player cameras.
+  form(p,[[-1.033,.306,.320],[-.99,.307,.319],[-.89,.276,.280]],lining,{segments:32,fold:.045,facets:false});
   for(const s of sides){
-    p.tube([[s*.105,-.045,.081],[s*.153,-.35,.126],[s*.235,-.73,.171],[s*.290,-1.036,.126]],.0045,.0028,seam,"plain",10);
-    p.tube([[s*.060,-.045,-.094],[s*.115,-.42,-.125],[s*.196,-.82,-.171]],.0035,.0021,lining,"plain",8);
+    p.tube([[s*.105,-.045,.081],[s*.153,-.35,.126],[s*.20,-.62,.178],[s*.258,-.90,.175],[s*.279,-1.018,.175]],.0035,.0023,seam,"plain",12);
   }
   p.finish();
 

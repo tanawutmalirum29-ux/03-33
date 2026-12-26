@@ -130,6 +130,24 @@ export function waypoint(from, to) {
       }
     }
   }
+  if(!next){
+    // After a legal dodge or slide along furniture, the actor can be just
+    // outside a collider but have no straight segment to a fixed graph
+    // node. Find a small local escape corner before rejoining the graph.
+    // All legs still use the same expanded-body collision geometry.
+    for(const radius of [.28,.55,.85,1.15])for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8,p={x:from.x+Math.cos(angle)*radius,z:from.z+Math.sin(angle)*radius};
+      if(!passable(from,p))continue;
+      if(passable(p,to)){const length=radius+distance(p,to);if(length<best){best=length;next=p;}continue;}
+      for(const [j,node] of nodes.entries()){
+        if(!passable(p,node))continue;
+        for(const [k,end] of last.entries()){
+          const length=radius+distance(p,node)+costs[j][k]+end;
+          if(length<best){best=length;next=p;}
+        }
+      }
+    }
+  }
   if (next) routes.set(from, { x: to.x, z: to.z, next });
   return next;
 }
@@ -139,7 +157,7 @@ export function waypoint(from, to) {
 export function walkingDistance(from, to) {
   const point = { x: from.x, z: from.z };
   let length = 0;
-  for (let i = 0; i <= nodes.length; i++) {
+  for (let i = 0; i <= nodes.length+4; i++) {
     const next = waypoint(point, to);
     if (!next) return Infinity;
     length += distance(point, next);

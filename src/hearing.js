@@ -71,7 +71,7 @@ export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={
     if(!old||old.slot===slot||score >= (old.score||0)*.8*freshness){
       const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,originalTtl[kind]));
       g.trail={x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(grouped?{budget:ttl}:{})};
-      g.search=null;g.roam=null;if(grouped)g.roamClock=0;
+      g.search=null;g.roam=null;g.roamRest=0;g.patrolScan=0;if(grouped)g.roamClock=0;
     }
   }
   return true;

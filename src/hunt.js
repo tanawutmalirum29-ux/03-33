@@ -17,6 +17,7 @@ export function hideWindow(game, p, number, door) {
   const { wing: x, z } = desk(number);
   const towardSouth = z < -9;
   const away = { x, z: z + (towardSouth ? 5 : -5) };
+  let searchStarted=false;
   let length = walkingDistance({ x, z }, door) + walkingDistance(door, away);
   const bot = g.slot === null;
   if (bot && g.active && !g.delay && !g.stun && !p.shield) {
@@ -25,6 +26,7 @@ export function hideWindow(game, p, number, door) {
       const travel = walkingDistance(g, track) + walkingDistance(track, away);
       if (Number.isFinite(travel)) {
         length = travel;
+        searchStarted=true;
         g.search = {
           clue: { x: track.x, z: track.z }, away, phase: "approach",
           wait: SEARCH_SECONDS, patrol: x ? (towardSouth ? 1 : 2) : (towardSouth ? 0 : 3),
@@ -37,11 +39,15 @@ export function hideWindow(game, p, number, door) {
   // time must not depend on an unrelated bot difficulty setting in that case.
   const speed = bot ? botSpeed(game) : BASE_SPEED;
   const budget = Math.ceil(length / speed + SEARCH_SECONDS + HIDE.escape);
-  return Math.min(HIDE.maxQuiet, Math.max(HIDE.minQuiet, budget));
+  const minimum=bot?({easy:19,normal:17,hard:15}[g.difficulty]??17):HIDE.minQuiet;
+  const quiet=Math.min(HIDE.maxQuiet, Math.max(minimum, budget));
+  if(searchStarted)g.search.exitUntil=quiet;
+  return quiet;
 }
 
 function investigate(g, dt) {
   const s = g.search;
+  if(s.exitUntil>0)s.exitUntil=Math.max(0,s.exitUntil-dt);
   if (s.phase === "approach") {
     if (distance(g, s.clue) > 0.08) return s.clue;
     s.phase = "search";
@@ -60,6 +66,7 @@ function investigate(g, dt) {
   // wardrobe escape window that was budgeted when the player entered.
   g.roam={...patrol[g.patrol],floor:g.floor};
   g.roamClock=-HIDE.escape;
+  g.roamRest=Math.max(0,(s.exitUntil||0));
   return g.roam;
 }
 
@@ -100,10 +107,11 @@ export function pursue(game, team, dt,pace=1) {
   const g = game.ghost;
   const sensed = team.find(([, p]) => ghostCanSee(g,p,game));
   if (sensed) {
+    g.patrolScan=0;
     const [slot, p] = sensed;
     // Remember a position, never a reference to a hidden player.
     g.trail = { x: p.x, z: p.z, floor: p.floor, slot, ttl: ghostProfile(g).memory, score:1 };
-    g.search = null;g.roam=null;if(teamHunt(game))g.roamClock=0;
+    g.search = null;g.roam=null;g.roamRest=0;if(teamHunt(game))g.roamClock=0;
   } else if (g.trail && ((g.trail.ttl -= dt) <= 0 || distance(g, g.trail) < 0.08)) {
     g.trail = null;
   }
@@ -120,16 +128,25 @@ export function pursue(game, team, dt,pace=1) {
     g.routeTo = g.destination = g.roam = null;
   }
   if (!g.search && !g.trail && !g.routeTo) {
+    // Finish inspecting the far end before re-entering an old search area.
+    // Actual new sight/sound overrides this deliberate search pattern.
+    if(g.roamRest>0){g.roamRest=Math.max(0,g.roamRest-dt);if(g.roam&&distance(g,g.roam)<.12)return;}
     g.roamClock=(g.roamClock||0)+dt;
     // Visit floors independently of where survivors actually are. A seeded
     // random sequence keeps simulated worlds reproducible through snapshots.
-    if(g.roamClock>patrolInterval(game)){
+    // Search the hallway at each reached waypoint instead of constantly
+    // sweeping both floors at sprint speed. New real cues interrupt.
+    if(!game.investigation)g.patrolScan=0;
+    if(game.investigation && g.roam && distance(g,g.roam)<.12 && g.patrolScan===undefined)g.patrolScan=ghostProfile(g).scan;
+    if(g.patrolScan>0){g.patrolScan=Math.max(0,g.patrolScan-dt);g.yaw+=dt*.50;return;}
+    if(!(g.roamRest>0)&&g.roamClock>patrolInterval(game)){
       g.routeTo=nearestStair(game);g.destination=5-g.floor;g.roamClock=0;g.roam=null;
     }else if(!g.roam||distance(g,g.roam)<.12){
       const options=[...patrol,...rooms.map(r=>({x:r.wing,z:r.z}))]
         .filter(p=>distance(g,p)>3);
       g.roamSeed=(Math.imul(g.roamSeed||1,1664525)+1013904223)>>>0;
       g.roam={...options[g.roamSeed%options.length],floor:g.floor};
+      delete g.patrolScan;
     }
   }
   const target = g.search ? investigate(g,dt) : g.trail || g.roam || patrol[g.patrol];

@@ -25,15 +25,15 @@ import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { attackReady, attackRules, attackYaw, beginAttack, cancelAttack, swinging, tickAttack } from "./ghost-combat.js";
-import { BASE_SPEED, GHOST_SPRINT, teamHunt } from "./hunt-tuning.js";
+import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, ghostProfile, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
 import { actionAt, fuseCount, interact, scenario, story } from "./story.js";
 
-// Seconds and metres. A fully alerted bot is still slower than a walking survivor.
+// Seconds and metres. Ghost patrol and chase speeds exceed ordinary human movement.
 export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
-  walk: 2.9, sprint: 4.7,
+  walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
   flashlightReach: 14, flashlightGhostDrain: 5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 5,
   wake: 4, respawn: 5, shield: 8, windup: 0.65,
@@ -138,7 +138,7 @@ export function stateFor(game, slot) {
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false) {
   const { yaw, forward, right, run } = input;
-  const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:RULES.walk)*boost(player,run);
+  const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run);
   const amount = (pace * dt) / Math.max(1, Math.hypot(forward, right));
   const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
   const targetZ = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
@@ -252,6 +252,9 @@ function haunt(game, inputs, dt) {
   if (stopped) {cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // Listen starts only when free of beam/stun/attack and locks locomotion
   // and actions. The player may still turn to interpret private echoes.
+  // A bot that just landed a hit pauses to listen before choosing its next target.
+  // This is AI decision pacing, not a hidden speed reduction or player cooldown.
+  if(!controlled&&game.investigation&&g.huntRest>0){g.huntRest=Math.max(0,g.huntRest-dt);g.yaw+=dt*.32;tickAttack(game,dt);return;}
   if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)))))activatePerk(g,game);
   if(listening(g)){
     cancelGhostInteraction(g);
@@ -320,6 +323,7 @@ function haunt(game, inputs, dt) {
     if(recovering)g.rescueRecovery=true;else delete g.rescueRecovery;
     clearBeamCharge(game);
     Object.assign(g, { x: recovering?g.x:0, z: recovering?g.z:-18.5, delay: recovering?RESCUE_RULES.recovery:RULES.respawn, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
+    if(!controlled&&game.investigation)g.huntRest=ghostProfile(g).recover;
     return;
   }
   if(heldSwing)return;
@@ -495,7 +499,12 @@ export function step(game, inputs, dt) {
     const g=game.ghost;g.cloakTravel=(g.cloakTravel||0)+Math.hypot(g.x-gx,g.z-gz);
     if(g.cloakTravel>=.8){g.cloakTravel%=.8;g.cloakStep=(g.cloakStep||0)+1;g.cloakStepAge=.35;}
   }else game.ghost.cloakTravel=0;
-  game.ghost.motion=game.ghost.delay||game.ghost.stun||game.ghost.frozen ? 0 : Math.hypot(game.ghost.x-gx,game.ghost.z-gz)/Math.max(dt,.0001);
+  const ghostTravel=Math.hypot(game.ghost.x-gx,game.ghost.z-gz);
+  game.ghost.motion=game.ghost.delay||game.ghost.stun||game.ghost.frozen||ghostTravel>20*dt ? 0 : ghostTravel/Math.max(dt,.0001);
+  // Measured host travel (including lateral/back movement) drives the Warden rig.
+  const travel=game.ghost.motion > 0;
+  game.ghost.motionX=travel?(game.ghost.x-gx)/Math.max(dt,.0001):0;
+  game.ghost.motionZ=travel?(game.ghost.z-gz)/Math.max(dt,.0001):0;
   game.seconds = Math.max(0, game.seconds - dt);
   if (game.seconds === 0 && !game.result) { game.result = "lost"; game.lossReason = "timeout"; }
   if(!game.result)tickRescue(game,elapsed,p=>expireRescue(game,p));
