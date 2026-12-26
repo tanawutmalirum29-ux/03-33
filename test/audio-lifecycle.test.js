@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createAudioEngine, composeScore, audioSnapshot, gameSoundCues } from "../src/audio.js";
+import { BOX_MELODY, SCORE_SECONDS } from "../src/music-box.js";
 
 class Events {
   listeners = new Map();
@@ -80,7 +81,7 @@ function fixture({ prefix = false, pending = false, deferSuspend = false, ios = 
       const owner = this;
       const voice = Object.assign(node(), {
         loop: false, starts: 0, stopped: false, stopTime: null,
-        start() { this.starts++; },
+        start(...args) { this.starts++; this.startArgs=args; },
         stop(at = owner.currentTime) {
           this.stopTime = at;
           if (at <= owner.currentTime) this.stopped = true;
@@ -264,6 +265,77 @@ test("the original score has continuous tonal audio, bounded peaks and a seamles
     variance+=Math.abs(Math.sqrt(e/12000)-rms);
   }
   assert(variance>.35);
+});
+
+test("music box phrases resolve over the circular boundary, and low/high device rates remain click-free",()=>{
+  assert.equal(BOX_MELODY.length,16);assert.equal(SCORE_SECONDS,40);
+  const first=BOX_MELODY[0],last=BOX_MELODY.at(-1);
+  assert.deepEqual(first,BOX_MELODY[12]); // clear returning motif, not random pings
+  assert.equal(last.at(-1)[1]+1,first[0][1]); // leading note resolves across the wrap
+  for(const rate of [8000,24000]){
+    const a=composeScore(rate);
+    assert.equal(a.length,rate*40);
+    assert(Math.abs(a[0]-a.at(-1))<.025);
+    // Tines and the last phrase's tail carry through the seam; the loop is
+    // not rendered as a pair of fades to silence.
+    let left=0,right=0;
+    for(let i=0;i<rate/10;i++){left+=a[a.length-1-i]**2;right+=a[i]**2;}
+    assert(left/rate>.00002 && right/rate>.00002);
+  }
+});
+
+test("round entry keeps the same music buffer and lowers the score beneath action cues",async()=>{
+  const f=fixture();f.gesture();await flush();
+  f.engine.setMusic(1);
+  const score=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
+  const bus=score.target;
+  assert.equal(bus.gain.value,.72);
+  f.ctx.currentTime=12;
+  f.engine.setMusicMode("game");
+  assert.equal(bus.gain.value,.10);
+  assert.equal(loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40),score);
+  assert.equal(score.starts,1);
+  f.engine.ambience(0,false,false,1);
+  assert(Math.abs(bus.gain.value-.065)<1e-9);
+  f.engine.sound("drawerOpen");
+  assert(bus.gain.value<.017);
+  // All component transients keep the score ducked until the last one ends.
+  const action=effects(f.ctx);
+  assert(action.length>=3);
+  action[0].onended();
+  assert(bus.gain.value<.017);
+  for(const voice of action.slice(1))voice.onended();
+  assert(Math.abs(bus.gain.value-.065)<1e-9);
+  f.engine.ambience(20,true,false,0); // ordinary footsteps also duck the melody
+  // LastStep starts at 0; request a real step after its normal cadence.
+  f.engine.ambience(600,true,false,0);
+  assert(bus.gain.value<=.025);
+  f.engine.silenceEffects();
+  assert.equal(bus.gain.value,.10);
+  f.engine.setMusicMode("menu");
+  assert.equal(bus.gain.value,.72);
+  assert.equal(score.starts,1);
+});
+
+test("round mix survives mute, volume changes, background recovery and resumes musical time",async()=>{
+  const f=fixture();f.gesture();await flush();
+  f.engine.setMusicMode("game");
+  f.engine.setMusic(.8);
+  const score=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
+  assert(Math.abs(score.target.gain.value-.08)<1e-9);
+  f.ctx.currentTime=8.25;
+  const elapsed=f.ctx.currentTime-score.startArgs[0];
+  f.engine.setMusic(0);
+  assert(score.stopped);assert.equal(loops(f.ctx).length,2);
+  f.engine.setMusic(1);
+  let resumed=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
+  assert(Math.abs(resumed.startArgs[1]-elapsed)<1e-9);assert.equal(resumed.target.gain.value,.10);
+  f.hidden(true);await flush();
+  f.hidden(false);await flush();
+  resumed=loops(f.ctx).find(s=>s.buffer?.length===f.ctx.sampleRate*40);
+  assert.equal(resumed.target.gain.value,.10);
+  f.engine.setMusicMode("menu");
+  assert.equal(resumed.target.gain.value,.72);
 });
 
 test("music slider independently stops and restarts only the score, master mute still stops all layers",async()=>{

@@ -1,58 +1,8 @@
 import { nearDoor } from "./room-door.js";
-// Procedural audio and an original ambient instrumental score; no downloads.
-const SCORE_SECONDS = 40;
+import { SCORE_SECONDS, composeScore } from "./music-box.js";
+export { composeScore } from "./music-box.js";
+// Procedural audio and the original music-box score; no downloads.
 const scoreCache = new Map();
-const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-const smooth = x => { x = Math.max(0, Math.min(1,x)); return x*x*(3-2*x); };
-
-// An original four-part, slow-moving score. Sustain the dark close intervals,
-// let a distant keyboard voice answer in uneven phrases, and use a muted low
-// pulse rather than a constant drum beat. Notes cross the wrap point with
-// smooth envelopes so the recording loops without a reset/click.
-export function composeScore(rate = 12000) {
-  const length = Math.round(rate * SCORE_SECONDS), samples = new Float32Array(length);
-  const add = (start, seconds, fn) => {
-    const offset = Math.round(start*rate), n = Math.round(seconds*rate);
-    for(let i=0; i<n; i++) {
-      let at=(offset+i)%length; if(at<0) at+=length;
-      samples[at] += fn(i/rate, i/n);
-    }
-  };
-  const voicings = [[33,40,46,57], [35,42,48,53], [31,38,45,54], [34,41,47,55]];
-  voicings.forEach((notes, section) => {
-    notes.forEach((note, voice) => {
-      const f=midi(note), phase=(section*1.27+voice*.89);
-      add(section*10-1.5,13,(t,p)=>{
-        const e=smooth(t/3)*smooth((13-t)/3);
-        const swell=.72+.28*Math.sin(t*.61+phase), a=2*Math.PI*f*t;
-        return e*swell*.095*(.62*Math.sin(a+phase)+.22*Math.sin(a*2.003+phase*.66)+.11*Math.sin(a*.997+phase*2)+.05*Math.sin(a*3+phase));
-      });
-    });
-  });
-  const lead = [[1.75,58,2.8],[5.2,63,2.6],[8.8,49,2.8],[12.2,54,3.2],[16.0,60,2.7],
-    [18.5,47,3.0],[23.4,66,2.5],[26.0,53,3.4],[31.1,55,2.7],[35.7,62,3.3],[38.2,51,3.4]];
-  lead.forEach(([start,note,duration],i)=>{
-    const f=midi(note), weight=i%3===1?.108:.135;
-    add(start,duration,(t,p)=>{
-      const e=smooth(t/.07)*Math.exp(-t*1.55)*smooth((duration-t)/.55);
-      const a=2*Math.PI*f*t;
-      return weight*e*(.64*Math.sin(a)+.22*Math.exp(-t*2.0)*Math.sin(a*2.01)+.14*Math.exp(-t*3.3)*Math.sin(a*3.89));
-    });
-  });
-  for(const start of [.6,4.4,8.05,11.4,15.2,19.0,21.8,25.9,29.1,32.2,36.6,39.5]){
-    const f=midi(voicings[Math.floor(start/10)][0]+12);
-    add(start,2.2,(t,p)=>{
-      const e=smooth(t/.16)*Math.exp(-t*2.0)*smooth((2.2-t)/.35);
-      const a=2*Math.PI*f*t;
-      return .083*e*(.78*Math.sin(a)+.22*Math.sin(a*2.001));
-    });
-  }
-  let peak=0, square=0;
-  for(const v of samples){peak=Math.max(peak,Math.abs(v));square+=v*v;}
-  const norm=Math.min(.70/Math.max(.001,peak), .19/Math.max(.001,Math.sqrt(square/length)));
-  for(let i=0;i<length;i++) samples[i]*=norm;
-  return samples;
-}
 
 // Capture only fields needed for local presentation. Never persist audio
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
@@ -154,7 +104,7 @@ export function createAudioEngine({
   win = globalThis.window, doc = globalThis.document, now = () => globalThis.performance?.now() ?? Date.now(),
 } = {}) {
   let ctx, noise, volume, musicBus, ambienceBus, effectsBus, scoreBuffer, music, wind, rain, enabled = true, activated = false;
-  let musicLevel = .65, scoreOffset = 0;
+  let musicLevel = .65, scoreOffset = 0, musicMode = "menu", musicDanger = 0, lastMusicTarget = null;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
   const transients = new Set();
@@ -253,10 +203,32 @@ export function createAudioEngine({
     disconnect(voice);
   }
 
+  // The menu can carry the melody. During a round the score stays low
+  // even with the music slider at 100%; action cues duck it further.
+  function scoreTarget() {
+    return musicLevel*(musicMode === "game" ?
+      .10*(1-.35*musicDanger)*(transients.size ? .25 : 1) : .72);
+  }
+  function updateMusicGain(seconds = .12) {
+    if (!ctx || !musicBus) return;
+    const value=scoreTarget();
+    if(lastMusicTarget!==null && Math.abs(value-lastMusicTarget)<.0005)return;
+    safe(()=>{musicBus.gain.setTargetAtTime(value,ctx.currentTime,seconds);lastMusicTarget=value;});
+  }
+  function setMusicMode(mode) {
+    const next=mode==="game"?"game":"menu";
+    if(next===musicMode)return;
+    musicMode=next;musicDanger=0;
+    // Never stop or re-create the buffer on a scene change.
+    updateMusicGain(next==="game"?.08:.22);
+  }
+
   function track(voice) {
     transients.add(voice);
+    if(musicMode==="game")updateMusicGain(.018);
     voice.source.onended = () => {
       transients.delete(voice);
+      updateMusicGain(.24);
       voice.stopped = true;
       disconnect(voice);
     };
@@ -267,6 +239,7 @@ export function createAudioEngine({
   function silenceEffects() {
     for (const voice of transients) stopVoice(voice);
     transients.clear();
+    updateMusicGain(.20);
   }
 
   function stopLoops() {
@@ -308,6 +281,7 @@ export function createAudioEngine({
       return voice;
     } catch {
       if (voice) transients.delete(voice);
+      updateMusicGain(.24);
       stopVoice(voice);
     }
   }
@@ -323,7 +297,7 @@ export function createAudioEngine({
     let voice;
     try {
       if (!scoreBuffer) {
-        const rate = Math.min(ctx.sampleRate, 12000);
+        const rate = Math.min(ctx.sampleRate, 24000);
         if (!scoreCache.has(rate)) scoreCache.set(rate, composeScore(rate));
         const samples = scoreCache.get(rate);
         scoreBuffer=ctx.createBuffer(1,samples.length,rate);
@@ -342,7 +316,7 @@ export function createAudioEngine({
     const value=Number(level);
     if(!Number.isFinite(value))return;
     musicLevel=Math.max(0,Math.min(1,value));
-    if(musicBus && ctx) safe(()=>musicBus.gain.setTargetAtTime(musicLevel*.66,ctx.currentTime,.12));
+    updateMusicGain(.12);
     if(musicLevel===0)stopMusic();
     else startMusic();
   }
@@ -357,8 +331,8 @@ export function createAudioEngine({
     resumePending = null;
     // A JS frame, a resume promise, and a statechange may all complete in
     // the same turn. These checks guarantee exactly one source per ambience layer/score.
-    if (!wind) wind = burst(180, 0, 0.11, { loop: true });
-    if (!rain) rain = burst(2250, 0, 0.21, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
+    if (!wind) wind = burst(180, 0, 0.045, { loop: true });
+    if (!rain) rain = burst(2250, 0, 0.075, { loop: true, type: "bandpass", q: 0.56, offset: 0.79 });
     if (!music) startMusic();
     master(1);
     if(testPending){
@@ -383,6 +357,7 @@ export function createAudioEngine({
       }
     }
     ctx = noise = volume = musicBus = ambienceBus = effectsBus = scoreBuffer = null;
+    lastMusicTarget=null;
     resumePending = suspendPending = null;
     lastResume = -Infinity; resetClock();
   }
@@ -403,7 +378,7 @@ export function createAudioEngine({
         volume.connect(ctx.destination);
         ambienceBus=ctx.createGain(); ambienceBus.gain.value=.82; ambienceBus.connect(volume);
         effectsBus=ctx.createGain(); effectsBus.gain.value=.85; effectsBus.connect(volume);
-        musicBus=ctx.createGain(); musicBus.gain.value=musicLevel*.66; musicBus.connect(volume);
+        musicBus=ctx.createGain(); musicBus.gain.value=scoreTarget(); lastMusicTarget=scoreTarget(); musicBus.connect(volume);
         noise = ctx.createBuffer(1, Math.max(1, Math.round(ctx.sampleRate * 4)), ctx.sampleRate);
         const channel = noise.getChannelData(0);
         for (let i = 0; i < channel.length; i++) channel[i] = Math.random() * 2 - 1;
@@ -566,6 +541,7 @@ export function createAudioEngine({
         metal.stop(start + decay);
       } catch {
         if (voice) transients.delete(voice);
+        updateMusicGain(.24);
         stopVoice(voice);
       }
     }
@@ -591,6 +567,7 @@ export function createAudioEngine({
       track(voice); source.start(start); source.stop(start+seconds);
     } catch {
       if(voice) transients.delete(voice);
+      updateMusicGain(.24);
       stopVoice(voice);
     }
   }
@@ -718,9 +695,12 @@ export function createAudioEngine({
       return;
     }
     if (!wind || !rain || (!music && musicLevel>0)) syncGraph();
-    safe(() => wind?.gain.gain.setTargetAtTime(0.10 + danger * 0.62 + 0.026 * Math.sin(time / 1900), ctx.currentTime, 0.14));
-    safe(() => musicBus?.gain.setTargetAtTime(musicLevel*(.66-.15*danger),ctx.currentTime,.5));
-    safe(() => rain?.gain.gain.setTargetAtTime(0.21 + 0.030 * Math.sin(time / 2400) + 0.014 * Math.sin(time / 620), ctx.currentTime, 0.54));
+    musicDanger=Math.max(0,Math.min(1,danger||0));
+    // Keep weather and threat texture audible, without the old loud wash
+    // dominating the melody or the short, positional action cues.
+    safe(() => wind?.gain.gain.setTargetAtTime(0.045 + musicDanger * 0.28 + 0.010 * Math.sin(time / 1900), ctx.currentTime, 0.14));
+    updateMusicGain(.20);
+    safe(() => rain?.gain.gain.setTargetAtTime(0.075 + 0.012 * Math.sin(time / 2400) + 0.006 * Math.sin(time / 620), ctx.currentTime, 0.54));
     if (walking && time - lastStep > (run ? 288 : 440)) {
       sound(run ? "runStep" : "walkStep");
       lastStep = time;
@@ -744,9 +724,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession } = engine;
 export const setupAudioLifecycle = engine.install;
