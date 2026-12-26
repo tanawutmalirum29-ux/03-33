@@ -1,3 +1,4 @@
+import { wardenCombatPose, wardenKeySwing, wardenWipeContact, wardenKeyStain } from "./warden-combat-pose.js";
 import { recoveryPose, wipeContact } from "./ghost-recovery-pose.js";
 import { advanceBlackout } from "./blackout-gait.js";
 import { advanceDoll } from "./doll-gait.js";
@@ -266,24 +267,22 @@ export function poseGhost(group,state={},dt=0,t=0){
       const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;
       // Asymmetrical weight and slightly stooped shoulders: the key arm
       // hangs almost straight; the free hand trails behind the torso.
-      a.shoulder.rotation.set((holding?-.05:.17)+(holding?.16:.29)*wave*walk*(1+.20*run)-.70*reach+stun*.13-(holding?.11:.30)*run+(portrait&&!holding?.07:0),side*.06,side*((holding?.155:.15)+.08*reach));
-      a.elbow.rotation.set((holding?-.045:-.08)-.20*reach-(holding?.055:.14)*wave*walk-(holding?.10:.50)*run,0,0);
+      a.shoulder.rotation.set((holding?-.05:.17)+(holding?.16:.29)*wave*walk*(1+.20*run)+stun*.13-(holding?.11:.30)*run+(portrait&&!holding?.07:0),side*.06,side*(holding?.155:.15));
+      a.elbow.rotation.set((holding?-.045:-.08)-(holding?.055:.14)*wave*walk-(holding?.10:.50)*run,0,0);
       // Local +Z is the palm and the thumb is on the outer X edge.
       // Rotate the palms toward the thighs, thumb pointing forward.
-      a.wrist.rotation.set((holding?-.025:.10)+(holding?.04:.10)*pulse+.15*reach,-side*(holding?1.10:.83),side*.025);
-      a.fingers.rotation.x=holding?.02:clamp(.16+.17*Math.sin(phase*.61)+.32*reach,.04,.68);
+      a.wrist.rotation.set((holding?-.025:.10)+(holding?.04:.10)*pulse,-side*(holding?1.10:.83),side*.025);
+      a.fingers.rotation.x=holding?.02:clamp(.16+.17*Math.sin(phase*.61),.04,.68);
     }
   }
-  const followThrough=recoveryPose(r,state);
+  const wardenAction=r.type==="warden"?wardenCombatPose(r,state,dt):null;
+  const followThrough=r.type==="warden"?null:recoveryPose(r,state);
   if(r.keyPose){
     const k=r.keyPose;
-    r.chain.parent.getWorldQuaternion(k.parent);
-    group.getWorldQuaternion(k.root);
-    k.euler.set(gait?gait.pendulumX+.012*pulse:.07*stride*s+.015*pulse,1.48+.08*stride*(gait?.weight??s),gait?gait.pendulumZ+.012*pulse:.07*stride*s+.02*pulse);
-    k.swing.setFromEuler(k.euler);
-    r.chain.quaternion.copy(k.parent.invert()).multiply(k.root).multiply(k.swing);
+    wardenKeySwing(group,r,wardenAction,dt,gait?gait.pendulumX+.012*pulse:.07*stride*s+.015*pulse,
+      1.48+.08*stride*(gait?.weight??s),gait?gait.pendulumZ+.012*pulse:.07*stride*s+.02*pulse);
   }
-  wipeContact(r,followThrough);
+  if(r.type==="warden"){wardenWipeContact(r,wardenAction);wardenKeyStain(r,wardenAction);}else wipeContact(r,followThrough);
   if(!gait)for(let i=0;i<r.legs.length;i++){
     const l=r.legs[i], wave=Math.sin(cycle+i*PI), strideAmp=isDoll?.33:.10;
     // Knees flex only in the backward direction and hands preserve rigid lengths.
