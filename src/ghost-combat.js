@@ -22,7 +22,7 @@ export const attackReady=g=>!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.attack&
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 export function attackTarget(game,yaw=game.ghost.yaw){
  const g=game.ghost,r=attackRules(g);
- if(!Number.isFinite(yaw))return null;
+ if(g.hearts===0||!Number.isFinite(yaw))return null;
  return Object.entries(game.players).filter(([,p])=>{
    if(p.eliminated||p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);

@@ -1,0 +1,37 @@
+import { distance } from "./floor.js";
+
+export const hunterRespawning=g=>!!g&&g.hearts===0;
+export function hunterLife(g){
+  const hearts=Math.max(0,Math.min(4,Math.round((g?.hearts??4)*2)/2));
+  return {hearts,fill:Array.from({length:4},(_,i)=>Math.max(0,Math.min(1,hearts-i))),
+    dead:hunterRespawning(g),seconds:Math.max(0,Math.ceil(Number(g?.respawnRemaining)||0))};
+}
+function syncHearts(node,g,label){
+  const status=hunterLife(g);
+  node.hidden=!g;
+  if(!g)return status;
+  const icons=node.querySelectorAll("[data-heart]"),aria=label+" "+status.hearts+"/4";
+  icons.forEach((icon,i)=>{
+    const fill=String(status.fill[i]*100)+"%";
+    if(icon.style.getPropertyValue("--fill")!==fill)icon.style.setProperty("--fill",fill);
+  });
+  if(node.getAttribute("aria-label")!==aria)node.setAttribute("aria-label",aria);
+  return status;
+}
+export function syncHunterLife(g,hud,life,respawn,ally=null,allyLife=null){
+  const status=syncHearts(life,g,"หัวใจผู้ล่า");
+  if(allyLife)syncHearts(allyLife,g&&ally,"หัวใจผู้ล่าร่วมทีม");
+  respawn.hidden=!g||!status.dead;
+  hud.classList.toggle("ghostRespawning",!!g&&status.dead);
+  if(g&&status.dead){
+    const time=respawn.querySelector("strong"),message=status.seconds+" วิ";
+    if(time.textContent!==message)time.textContent=message;
+  }
+  return status;
+}
+export function smoothRoundActor(a,b,k){
+  if(!a||!b||a.eliminated||b.eliminated||a.hidden||b.hidden||a.obscured||b.obscured||b.frozen||
+    a.floor!==b.floor||hunterRespawning(a)||hunterRespawning(b)||
+    (a.respawnSeq??0)!==(b.respawnSeq??0)||distance(a,b)>1.4)return {...b};
+  return {...b,x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k};
+}

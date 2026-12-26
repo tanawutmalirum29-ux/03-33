@@ -2,7 +2,7 @@
 // never assertions of position, inventory ownership, battery charge or identity.
 import { archiveRecords, archiveWatching } from "./archive.js";
 import { desk, distance, locationLabel, sight } from "./floor.js";
-import { full, usableLight, itemTypes } from "./inventory.js";
+import { full, itemTypes } from "./inventory.js";
 
 export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
 const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-9]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 9 ? +v : null;
@@ -43,7 +43,7 @@ function clean(game,team) {
   for (const [id] of Object.entries(team.lastPing))
     if (!eligible(game,+id)) delete team.lastPing[id];
   for (const [id,offer] of Object.entries(team.offers))
-    if (offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
+    if (offer.type==="light"||offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
         full(game.players[offer.to])) delete team.offers[id];
 
 }
@@ -131,6 +131,7 @@ function offer(game,team,from,msg) {
   if (team.offers[from]) return bad("reserved");
   const item=game.players[from].items.find(item=>item.id===msg.itemId);
   if (!item||!Object.hasOwn(itemTypes,item.type)) return bad("item-missing");
+  if(item.type==="light")return bad("light-locked");
   const o={id:team.nextOfferId++,from,to,itemId:item.id,type:item.type,expires:team.time+TEAM_RULES.offer};
   team.offers[from]=o;
   // An AI recipient explicitly accepts a valid offer on the host; human
@@ -152,12 +153,11 @@ function respond(game,team,slot,msg) {
   if (!near(game,o.from,o.to)) return bad("out-of-reach");
   const from=game.players[o.from],to=game.players[o.to],item=reservedItem(game,o);
   if (!item) return bad("item-missing");
+  if(item.type==="light")return bad("light-locked");
   if (full(to)) return bad("full");
   // Move the exact object, not a clone constructed from an untrusted packet.
-  // Battery may have drained since the offer; preserve its current charge.
   from.items.splice(from.items.indexOf(item),1);
   to.items.push(item);
-  if (item.type==="light"&&!usableLight(from)) from.light=false;
   return ok({offer:o,accepted:true});
 }
 export function applyTeamMessage(game,sender,msg) {

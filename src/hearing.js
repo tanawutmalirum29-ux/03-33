@@ -38,15 +38,15 @@ function routeMemory(game,point,kind){
  return Math.max(minimum,Math.min(profile.maxSoundMemory,length/Math.max(.5,botSpeed(game))+.5));
 }
 export function ghostCanSee(g,p,game){
-  return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
+  return g?.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
 }
 export function hunterVisible(g,p,game){
-  return !!g&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
+  return !!g&&g.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
     [g.x,g.z,p.x,p.z].every(Number.isFinite)&&distance(g,p)<=HUNTER_VISUAL_RANGE&&sight(g,p,game);
 }
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
-  if(!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+  if(g.hearts===0||!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
   const cover=sight(g,point,game);
   const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(g.slot===null?(hearingScale[g.difficulty]||1)*(1+huntPressure(game)):1)*(cover?1:.58);
   const d=distance(g,point);
@@ -125,6 +125,7 @@ export function soundArrowStyle(rangeRatio,ttl,duration){
 // type, loudness, bounded colour-distance scalar and lifetime, never the
 // coordinates or exact distance of the underlying short-lived impact.
 export function heardDirections(g){
+  if(g?.hearts===0)return [];
   return (g.noises||[]).filter(e=>e.ttl>0).map(e=>{
     const bearing=Number.isFinite(e.bearing)?e.bearing:
       Math.round(Math.atan2(g.x-e.x,g.z-e.z)/(TAU/8))*(TAU/8);

@@ -78,9 +78,8 @@ function tasks(game,slot,p,team,rules) {
   // Deliver what we hold first; then recover otherwise stranded objectives.
   if (!full(p) || p.items.some(i=>i.type==="ward"||i.type==="light"&&lightCharge(i)===0)) {
     for(const d of game.drops) {
-      const backup = d.item.type==="light"&&lightCharge(d.item)>0&&!usableLight(p);
       const reserve=!!game.investigation&&d.item.type==="ward"&&!wardCount(p)&&d.floor===p.floor&&xy(p,d)<6;
-      if(objective(d.item.type)||backup||reserve)add("drop:"+d.item.id,"pickup",backup?86:reserve?78:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
+      if(objective(d.item.type)||reserve)add("drop:"+d.item.id,"pickup",reserve?78:80,{x:d.x,z:d.z,floor:d.floor},{id:d.item.id});
     }
   }
   const addNotes=()=>{

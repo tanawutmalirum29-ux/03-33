@@ -45,13 +45,14 @@ export function respawnPoint(game, player, random = Math.random) {
 
 // Draw a room before drawing a point. All candidates connect to the hall;
 // the locked CCTV room and blocked room entrances are never eligible.
-export function hunterSpawnPoint(game, random = Math.random) {
+export function hunterSpawnPoint(game, random = Math.random, previous = null) {
   const powered = game.stage !== "search", cctvOpen = cctvUnlocked(game);
   const players = Object.values(game.players).filter(p => !p.eliminated);
   const rooms = accessibleRooms(powered,cctvOpen).filter(({room})=>!doorClosed(game,room.number));
   for (const gap of [8,4,2,0.8]) {
     const candidates=rooms.map(({points})=>points.filter(p=>
-      clear(p.x,p.z,p.floor,powered,cctvOpen,game)&&players.every(q=>distance(p,q)>=gap)
+      clear(p.x,p.z,p.floor,powered,cctvOpen,game)&&players.every(q=>distance(p,q)>=gap)&&
+      (!previous||distance(p,previous)>=Math.min(gap,4))
     )).filter(points=>points.length);
     if(candidates.length){
       const points=candidates[Math.floor(random()*candidates.length)];

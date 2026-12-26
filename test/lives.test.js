@@ -69,13 +69,14 @@ test("eliminated teammate drops unique quest items, cannot act, target, see, or 
   encounter(game,0);
   const key=addItem(game,"key",dead);
   const fuse=addItem(game,"fuse",dead);
-  const ids=dead.items.map(i=>i.id);
+  const lightId=dead.items.find(i=>i.type==="light").id,ids=dead.items.filter(i=>i.type!=="light").map(i=>i.id);
   encounter(game,0);
   assert.equal(game.result,"");
   assert.equal(dead.eliminated,true);
   assert.equal(ally.lives,2);
   assert.deepEqual(dead.items,[]);
   assert.deepEqual(game.drops.map(d=>d.item.id).sort((a,b)=>a-b),ids.sort((a,b)=>a-b));
+  assert(!game.drops.some(d=>d.item.id===lightId));
   for(const drop of game.drops){
     assert(clear(drop.x,drop.z,drop.floor,false));
     assert(sight(dead,drop));

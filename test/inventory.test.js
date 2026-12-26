@@ -58,34 +58,34 @@ test("a full belt refuses a fifth pickup and leaves it in the open drawer", () =
 
 test("drops have a single owner, can transfer once, and append to the recipient even for an older item", () => {
   const g = newGame([0,1,2]), [a,b,c] = Object.values(g.players);
-  const light = a.items[0];
-  const command = { ...idle, drop:light.id, use:true };
+  const ward=a.items[1],light=a.items[0];
+  const command = { ...idle, drop:ward.id, use:true };
   step(g,{0:command},0.01);
   assert.equal(command.drop,false);
-  assert(!a.light);
+  assert(a.light);
   act(g,0,{light:true});
-  assert(!a.light);
+  assert(a.light);
   assert.equal(g.drops.length,1);
   const d = g.drops[0];
   assert(clear(d.x,d.z,d.floor) && sight(a,d));
   Object.assign(b,{x:d.x,z:d.z+0.3});
   Object.assign(c,{x:d.x,z:d.z+0.3});
   const snapshot = JSON.parse(JSON.stringify(g));
-  assert.equal(actionAt(snapshot,snapshot.players[1]).id,light.id);
-  step(g, { 1:{...idle,use:light.id}, 2:{...idle,use:light.id} },0.01);
-  assert.deepEqual(types(b), ["light","ward","light"]);
-  assert.equal(b.items.at(-1).id,light.id);
+  assert.equal(actionAt(snapshot,snapshot.players[1]).id,ward.id);
+  step(g, { 1:{...idle,use:ward.id}, 2:{...idle,use:ward.id} },0.01);
+  assert.deepEqual(types(b), ["light","ward","ward"]);
+  assert.equal(b.items.at(-1).id,ward.id);
   assert.deepEqual(types(c),["light","ward"]);
   assert.equal(g.drops.length,0);
-  act(g,2,{drop:light.id});
+  act(g,2,{drop:ward.id});
   assert.equal(g.drops.length,0);
-  act(g,1,{drop:light.id});
+  act(g,1,{drop:ward.id});
   assert(b.light);
   a.z = g.drops[0].z + 1;
-  act(g,0,{use:light.id});
+  act(g,0,{use:ward.id});
   act(g,0,{light:true});
   assert(a.light);
-  assert.deepEqual(types(a),["ward","light"]);
+  assert.deepEqual(types(a),["light","ward"]);
 });
 
 test("capacity, floor, walls, reach, hiding and ghost role are checked by the host", () => {
@@ -121,7 +121,7 @@ test("a disconnect releases items even from a closet and another player can fini
   g.stage="case";
   Object.assign(a,{x:-3.4,z:-4.16,hidden:301});
   removePlayer(g,0);
-  assert.equal(g.drops.length,3);
+  assert.equal(g.drops.length,2);assert(!g.drops.some(d=>d.item.type==="light"));
   const d=g.drops.find((d)=>d.item.id===key.id);
   Object.assign(b,{x:d.x,z:d.z,pitch:-1});
   assert(pickUpDrop(g,b,key.id));

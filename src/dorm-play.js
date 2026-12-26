@@ -85,7 +85,7 @@ export function dormAction(g,p){
   const cart=cartPosition(d);
   if(near(g,p,cart,1.7)&&aimed(p,cart)){
     if(d.cartUntil>g.team?.time)return locked("รถเข็นกำลังไหล");
-    if([...hunters(g),...Object.values(g.players)].some(a=>!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
+    if([...hunters(g),...Object.values(g.players)].some(a=>a.hearts!==0&&!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
       a.z>-.66&&a.z<3.66))return locked("มีคนขวางรถเข็น");
     return {kind:"cart",verb:"ผลัก",text:"ผลักรถเข็นล่อผี"};
   }
@@ -131,8 +131,8 @@ export function dormUse(g,p,a){
       return true;
     }
     case "searchDrawer":{
-      const index=g.dorm.supplies.indexOf(a.index);
-      if(index>=0&&!addItem(g,g.dorm.wardCaches.includes(a.index)?"ward":"light",p))return true;
+      // Only the original finite ward cache remains; former light caches are empty.
+      if(g.dorm.wardCaches.includes(a.index)&&!addItem(g,"ward",p))return true;
       g.dorm.opened.push(a.index);g.storageMoves++;animate(p,"toggle");
       localNoise(g,drawers[a.index],"storage");return true;
     }
@@ -202,7 +202,7 @@ export function tickDorm(g,dt){
     // model all use the same authoritative coordinate.
     const pos=cartPosition(d);
     const z=d.cartZ+Math.sign(end-d.cartZ)*Math.min(4*dt,Math.abs(end-d.cartZ));
-    if(![...hunters(g),...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===1&&
+    if(![...hunters(g),...Object.values(g.players)].some(p=>p.hearts!==0&&!p.eliminated&&p.floor===1&&
       Math.abs(p.x-pos.x)<.93&&Math.abs(p.z-z)<.66)){
       d.cartZ=z;
       if(z===end)localNoise(g,cartPosition(d),"device");
@@ -213,14 +213,14 @@ export function tickDorm(g,dt){
   }
   if(now<d.nextScare)return;
   const choices=incidents.filter(([id])=>id!==d.incident?.site&&Object.values(g.players).some(p=>
-    !p.eliminated&&!p.downed&&!p.hidden&&distance(p,sites[id])<10&&hunters(g).every(h=>distance(p,h)>6)));
+    !p.eliminated&&!p.downed&&!p.hidden&&distance(p,sites[id])<10&&hunters(g).every(h=>h.hearts===0||distance(p,h)>6)));
   d.nextScare=now+(choices.length?20+Math.random()*21:4);
   if(!choices.length)return;
   const [site,cue,text]=choices[Math.floor(Math.random()*choices.length)];
   d.incident={site,cue,text,time:now};
   if(site===306){
     const door=g.roomDoors[306],leaf=plans[3].doors.find(q=>q.number===306);
-    const obstructed=!leaf||[...hunters(g),...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===leaf.floor&&
+    const obstructed=!leaf||[...hunters(g),...Object.values(g.players)].some(p=>p.hearts!==0&&!p.eliminated&&p.floor===leaf.floor&&
       Math.abs(p.x-leaf.x)<1.1&&Math.abs(p.z-leaf.z)<leaf.d/2+.45);
     if(door?.closed&&!door.latch&&!obstructed){door.closed=false;door.event="open";door.seq++;}
   }

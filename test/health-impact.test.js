@@ -52,11 +52,11 @@ test("three rescue episodes shrink time and compose perks; fourth valid final-he
    finishDown(game,p);assert(!p.downed);assert.equal(p.lives,1);assert.equal(p.hits,1);
   }
   assert.equal(p.rescuesReceived,RESCUE_RULES.maxDowns);assert.equal(game.rescueStats.saved,RESCUE_RULES.maxDowns);
-  const before=game.seconds,items=p.items.map(q=>q.id);
+  const before=game.seconds,torch=p.items.find(q=>q.type==="light").id,items=p.items.filter(q=>q.type!=="light").map(q=>q.id);
   near(game);assert(p.eliminated);assert.equal(p.lives,0);assert.equal(p.hits,2);assert(!p.downed);
   assert.equal(downCount(p),RESCUE_RULES.maxDowns);assert.equal(game.rescueStats.downs,3);assert.equal(game.rescueStats.expired,0);
   assert.equal(game.ghost.catches,4);assert.ok(Math.abs(game.seconds-(before-RULES.penalty-.025))<1e-8);
-  assert.ok(items.every(id=>game.drops.some(q=>q.item.id===id)));assert.deepEqual(p.items,[]);
+  assert.ok(items.every(id=>game.drops.some(q=>q.item.id===id)));assert(!game.drops.some(q=>q.item.id===torch));assert.deepEqual(p.items,[]);
   assert.equal(finishDown(game,p),false);assert.equal(beginDown(game,p,{}),false);
  }
 });

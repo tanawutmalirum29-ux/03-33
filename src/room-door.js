@@ -42,7 +42,7 @@ export const doorBlocks=(game,a,b,r=0)=>!!blockingDoor(game,a,b,r);
 export function doorApproach(p,d=ROOM_DOOR){
  return {x:d.x+(insideDoor(p,d)?d.side:-d.side)*DOOR_RULES.approach,z:d.z,floor:d.floor};
 }
-const occupiedActors=(game,d,r=DOOR_RULES.body+.08)=>[game.ghost,game.partner,...Object.values(game.players)].filter(p=>!!p&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(d,p.x,p.z,r));
+const occupiedActors=(game,d,r=DOOR_RULES.body+.08)=>[game.ghost,game.partner,...Object.values(game.players)].filter(p=>!!p&&p.hearts!==0&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(d,p.x,p.z,r));
 const occupied=(game,d)=>occupiedActors(game,d).length>0;
 // Forced opening must not be prevented indefinitely by standing behind
 // the panel. Move only actors in the newly solid open slab, a few cm
@@ -72,7 +72,7 @@ function aimDoor(p,d){
  return t>=0&&t<=DOOR_RULES.reach&&Math.abs(p.z+fz*t-d.z)<=d.d/2+.08||len<=.1||fx*dx+fz*dz>=len*.70;
 }
 export function roomDoorAction(game,p){
- if(!game?.roomDoor||!p||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
+ if(!game?.roomDoor||!p||p.hearts===0||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
  const d=supported(game).filter(d=>(!game.dorm||!sealed(game,d))&&aimDoor(p,d)).sort((a,b)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(p.x-b.x,p.z-b.z))[0];
  if(!d)return null;
  const s=doorState(game,d.number)||roomDoorState(),n=d.number;

@@ -86,10 +86,10 @@ export class Lobby {
   // Aggregate per-recipient payload actually accepted on the preceding
   // snapshot ticks. Use a conservative moving estimate so a keyframe
   // spike doesn't permanently penalize responsive movement. Limit economy
-  // to roughly 6–10Hz in a sustained expensive/queued round; no bandwidth
+  // to roughly 4–10Hz in a sustained expensive/queued round; no bandwidth
   // promise for unsupported peers or voice. Inputs and physics are unchanged.
   const bytes=Math.max(this.frameBytesEMA||0,(this.frameBatchBytes||0)*.5);
-  const budgetInterval=clamp(Math.ceil(1000*bytes/ECONOMY_TARGET_BYTES_PER_SEC),100,175);
+  const budgetInterval=clamp(Math.ceil(1000*bytes/ECONOMY_TARGET_BYTES_PER_SEC),100,250);
   return congested?Math.max(150,budgetInterval):budgetInterval;
  }
  noteFrameBytes(now,bytes){

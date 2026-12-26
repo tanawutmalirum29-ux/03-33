@@ -1,3 +1,4 @@
+import { hunterRespawning } from "./hunter-life-presentation.js";
 import { bindHeartGlow, updateHeartGlow, createBloodMarks, createOwnHeartAura } from "./body-cues.js";
 import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
@@ -403,6 +404,14 @@ export function createScene(canvas) {
     }
     const g = game?.ghost;
     const hunting = g?.slot === me;
+    if(hunting&&hunterRespawning(g)){
+      // No free scouting from an eliminated hunter camera. Keep the
+      // normal renderer alive while HUD shows the authoritative countdown.
+      ghost.visible=wardGlow.visible=goldGlow.visible=spirit.visible=false;
+      for(const obj of friends)if(obj)obj.visible=false;
+      renderer.setClearColor(0x080b0d,1);renderer.clear(true,true,true);
+      return true;
+    }
     const spectating = !!game?.players[me]?.eliminated && !hunting;
     const watched = spectating ? game.players[view.spectateSlot] : null;
     const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
@@ -524,7 +533,8 @@ export function createScene(canvas) {
       ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&together(self,g);
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
-    if(third&&hunting){ghost.visible=true;vision.appearance(ghost,vision.ghostColor);masked=false;}
+    if(third&&hunting&&!hunterRespawning(g)){ghost.visible=true;vision.appearance(ghost,vision.ghostColor);masked=false;}
+    if(hunterRespawning(g))ghost.visible=false;
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
@@ -545,7 +555,7 @@ export function createScene(canvas) {
     if(goldAt){goldGlow.position.set(goldAt.x,height(goldAt),goldAt.z);
       for(const [i,spark] of goldSparks.entries())spark.material.opacity=.48+.42*(.5+.5*Math.sin(t*3+i*1.7));
     }
-    wardGlow.visible = !!g?.stun && !masked && !isCloaked(g);
+    wardGlow.visible = !hunterRespawning(g)&&!!g?.stun && !masked && !isCloaked(g);
     if(ghost.visible) {
       detailLevel(model,self&&g?distance(self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
@@ -557,7 +567,7 @@ export function createScene(canvas) {
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
     const partner=game?.partner;
-    if(partner&&self&&partner.active&&!partner.obscured&&!isCloaked(partner)&&
+    if(partner&&self&&partner.active&&!hunterRespawning(partner)&&!partner.obscured&&!isCloaked(partner)&&
       Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&together(self,partner)){
       const other=partnerGhost(partner.type);
       if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}

@@ -1,5 +1,6 @@
 import { hunters,asHunter } from "./hunters.js";
 import { cancelRescueShield } from "./rescue.js";
+import { damageHunter,hunterDead } from "./ghost-health.js";
 import { LIGHT_RESIST_SECONDS, clearBeamCharge } from "./light-rules.js";
 import { cancelListen, listening } from "./listen-perk.js";
 import { humanSpeedMultiplier, humanCooldownMultiplier, HIT_ESCAPE } from "./survivor-perks.js";
@@ -46,7 +47,7 @@ export function guardDashReady(game,p){
 }
 function guardTarget(game,p){
  const g=game.ghost;
- return !!g.active&&!g.delay&&!g.stunRest&&!isCloaked(g)&&!dashProtected(g)&&!goldProtected(g)&&p.floor===g.floor&&sight(p,g,game);
+ return !!g.active&&!g.delay&&!g.stun&&!g.stunRest&&!isCloaked(g)&&!dashProtected(g)&&!goldProtected(g)&&p.floor===g.floor&&sight(p,g,game);
 }
 // AI can choose this prediction, but players can dash and miss. The actual
 // impact is evaluated on every host movement substep, never from input.
@@ -67,7 +68,7 @@ export function tickGuardDash(game,p,dt){
  const d=p.guardDash;if(!d)return false;
  const end=hit=>{delete p.guardDash;p.power=0;p.guardHit=!!hit;};
  if(p.eliminated||p.downed||p.hidden||game.result){end(false);return true;}
- const hit=()=>hunters(game).some(g=>asHunter(game,g,()=>guardTarget(game,p)&&distance(p,g)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun)));
+ const hit=()=>hunters(game).some(g=>asHunter(game,g,()=>guardTarget(game,p)&&distance(p,g)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun)&&damageHunter(game,g,.5)));
  if(hit()){end(true);return true;}
  let remaining=Math.min(d.remaining,GUARD_DASH.speed*dt);
  while(remaining>1e-9){
@@ -83,7 +84,7 @@ export function tickGuardDash(game,p,dt){
 }
 export function stunGhost(game, seconds) {
   const g = game.ghost;
-  if(g.stunRest>0||dashProtected(g)||goldProtected(g))return false;
+  if(hunterDead(g)||g.stunRest>0||dashProtected(g)||goldProtected(g))return false;
   const beamRest=g.frozen?Math.max(g.beamRest||0,LIGHT_RESIST_SECONDS):g.beamRest||0;
   // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
   g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game.installed||0));

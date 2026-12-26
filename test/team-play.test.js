@@ -40,11 +40,12 @@ test("temporary pings replace per sender, are rate limited, and never reach ghos
   g.players[0].eliminated=true;tickTeam(g,0);
   assert.equal(teamFor(g,0),null);assert.equal(g.team.pings[0],undefined);
 });
-test("offer reserves exact item once; only recipient accepts; real charge follows item",()=>{
+test("offer reserves exact non-light item once; recipient accepts; flashlight stays with its owner",()=>{
   const g=setup(), a=g.players[0], b=g.players[1];
-  const light=a.items.find(i=>i.type==="light");light.battery=75;
+  const light=a.items.find(i=>i.type==="light"),item=a.items.find(i=>i.type==="ward");light.battery=75;
   assert.deepEqual(nearbyTeammates(g,0),[1,2,3]);
-  const request={type:"offer",to:1,itemId:light.id};
+  assert.equal(send(g,0,{type:"offer",to:1,itemId:light.id}).reason,"light-locked");
+  const request={type:"offer",to:1,itemId:item.id};
   const offer=send(g,0,request).offer;
   assert.ok(offer);
   assert.equal(send(g,0,{...request,to:2}).reason,"reserved");
@@ -53,15 +54,15 @@ test("offer reserves exact item once; only recipient accepts; real charge follow
   a.light=true; // Explicitly switch on before draining; new rounds start off.
   drainLight(a,5);assert.equal(light.battery,70);
   assert.equal(send(g,1,{type:"accept",id:offer.id,battery:180}).ok,true);
-  assert.equal(b.items.find(i=>i.id===light.id),light);
+  assert.equal(b.items.find(i=>i.id===item.id),item);
   assert.equal(light.battery,70);
-  assert.equal(a.items.includes(light),false);
+  assert(a.items.includes(light));assert(!a.items.includes(item));
   assert.equal(send(g,1,{type:"accept",id:offer.id}).ok,false);
-  assert.equal(a.light,false);
+  assert.equal(a.light,true);
 });
 test("offers revalidate range, floor, visibility, ownership, capacity, expiry and cleanup",()=>{
   const g=setup(), a=g.players[0], b=g.players[1];
-  const id=a.items[0].id;
+  const id=a.items.find(i=>i.type==="ward").id;
   const make=()=>send(g,0,{type:"offer",to:1,itemId:id}).offer;
   let o=make();b.floor=2;
   assert.equal(send(g,1,{type:"accept",id:o.id}).ok,false);assert.ok(a.items.some(i=>i.id===id));b.floor=3;
@@ -72,7 +73,7 @@ test("offers revalidate range, floor, visibility, ownership, capacity, expiry an
   o=make();tickTeam(g,12);assert.equal(g.team.offers[0],undefined);
   o=make();dropItem(g,a,id);tickTeam(g,0);assert.equal(g.team.offers[0],undefined);
   assert.ok(g.drops.some(d=>d.item.id===id));
-  const other=a.items[0].id;
+  const other=addItem(g,"key",a).id;
   o=send(g,0,{type:"offer",to:1,itemId:other}).offer;
   assert.ok(o);
   removePlayer(g,0);tickTeam(g,0);assert.equal(g.team.offers[0],undefined);
@@ -80,7 +81,7 @@ test("offers revalidate range, floor, visibility, ownership, capacity, expiry an
   g.result="lost";tickTeam(g,0);assert.deepEqual(g.team.waiting,{});
 });
 test("a nearby bot can make an offer only in response to a human's item request",()=>{
-  const g=setup(), bot=g.players[3], human=g.players[0], item=bot.items[0];
+  const g=setup(), bot=g.players[3], human=g.players[0], item=bot.items.find(i=>i.type==="ward");
   const request={type:"requestItem",from:3,itemId:item.id};
   assert.equal(send(g,0,{...request,from:1}).ok,false);
   const o=send(g,0,request).offer;
@@ -92,7 +93,7 @@ test("a nearby bot can make an offer only in response to a human's item request"
 });
 test("item transfer cannot cross a close wall or the locked CCTV door",()=>{
   const g=setup(), a=g.players[0], b=g.players[1];
-  const offer=()=>send(g,0,{type:"offer",to:1,itemId:a.items[0].id});
+  const offer=()=>send(g,0,{type:"offer",to:1,itemId:a.items.find(i=>i.type==="ward").id});
   Object.assign(a,{x:1.5,z:-4,floor:3});
   Object.assign(b,{x:2.3,z:-4,floor:3});
   assert.equal(offer().reason,"out-of-reach");
@@ -103,8 +104,18 @@ test("item transfer cannot cross a close wall or the locked CCTV door",()=>{
 });
 
 test("a real player may pass an exact item to a nearby bot who accepts on the host",()=>{
- const g=setup(),a=g.players[0],b=g.players[3],item=a.items[0];item.battery=42;
+ const g=setup(),a=g.players[0],b=g.players[3],item=a.items.find(i=>i.type==="ward");
  const r=send(g,0,{type:"offer",to:3,itemId:item.id});assert(r.ok&&r.accepted);
- assert(b.items.includes(item)&&!a.items.includes(item));assert.equal(item.battery,42);
+ assert(b.items.includes(item)&&!a.items.includes(item));assert.equal(item.type,"ward");
  assert(!send(g,0,{type:"offer",to:3,itemId:item.id}).ok);
+});
+
+test("light transfer is rejected for human and bot requests, and forged stale offers are discarded",()=>{
+ const g=setup(),a=g.players[0],b=g.players[1],bot=g.players[3],light=a.items.find(i=>i.type==="light"),botLight=bot.items.find(i=>i.type==="light");
+ assert.equal(send(g,0,{type:"offer",to:1,itemId:light.id}).reason,"light-locked");
+ assert.equal(send(g,0,{type:"offer",to:3,itemId:light.id}).reason,"light-locked");
+ assert.equal(send(g,0,{type:"requestItem",from:3,itemId:botLight.id}).reason,"light-locked");
+ g.team.offers[0]={id:123,from:0,to:1,itemId:light.id,type:"light",expires:g.team.time+20};
+ assert(!send(g,1,{type:"accept",id:123}).ok);
+ assert(a.items.includes(light));assert(!b.items.includes(light));assert(bot.items.includes(botLight));
 });

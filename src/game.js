@@ -1,6 +1,7 @@
 import { tickHeartbeat } from "./heartbeat.js";
 import { tickBloodTrails,bloodMarksFor } from "./blood-trail.js";
 import { hunters,asHunter } from "./hunters.js";
+import { hunterHealth,hunterDead,damageHunter,tickHunterRespawn } from "./ghost-health.js";
 import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { tickQuestCompletions,questCompletionNotices } from "./quest-completion.js";
 import { newDorm } from "./dorm-quests.js";
@@ -27,7 +28,7 @@ import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
-import { addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
+import { issueInitialLight, addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
 import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tickGuardDash } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
@@ -75,7 +76,7 @@ export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSl
     drops: [], nextItemId: 1,
     players, roomDoor:roomDoorState(), seconds: RULES.seconds, result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: {
-      slot: ghostSlot, difficulty, floor: 3,
+      ...hunterHealth(),slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
       catches: 0, motion: 0, x: 0, z: -18.5, yaw: 0,
       frozen: false, beamCharge:0, beamHold:0, beamRest:0, active: false, wakeRemaining: RULES.wake, delay: 0, stun: 0, stunRest:0, cloakStep:0, cloakTravel:0,
@@ -98,16 +99,11 @@ export function newGame(slots = [0], { dormV2 = false, secondGhost=null, ghostSl
   else if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);game.roomDoors={};game.roomLights=0;game.decoys=[];
     if(archiveMode===true){game.archiveMode=true;game.archiveSeen=[false,false,false];}
-    // Limited physical supplies at the two sides of the building, shared
-    // between the whole team. They use ordinary pickup/drop semantics.
-    for(const [x,z,floor,battery] of [[.8,-10.2,3,90],[13.4,-12.2,2,120]]){
-      if(clear(x,z,floor,false))game.drops.push({x,z,floor,item:{id:game.nextItemId++,type:"light",battery}});
-    }
     if(game.investigation.teamSize<=2&&clear(-.8,-2,3,false))
       game.drops.push({x:-.8,z:-2,floor:3,item:{id:game.nextItemId++,type:"ward"}});
   }
   for (const player of Object.values(players))
-    for (const type of scenario.startingItems) addItem(game, type, player);
+    for (const type of scenario.startingItems) type==="light"?issueInitialLight(game,player):addItem(game,type,player);
   if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
   initRoundOutcome(game,names);
   return game;
@@ -161,9 +157,9 @@ function projectState(game,slot){
   // Anonymous physical traces are visible only through the actual
   // recipient's sight, even when the wounded owner is no longer visible.
   const viewer=game.ghost.slot===slot&&slot!=null?game.ghost:game.players[slot];
-  const marks=bloodMarksFor(game,viewer);
+  const marks=hunterDead(viewer)?[]:bloodMarksFor(game,viewer);
   if(marks.length)publicGame.bloodMarks=marks;
-  if(game.ghost.slot===slot&&slot!=null&&privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
+  if(game.ghost.slot===slot&&slot!=null&&!hunterDead(game.ghost)&&privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
   if(game.partner){
     const other=game.partner;
     publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
@@ -185,6 +181,7 @@ function projectState(game,slot){
   const players = {};
   for (const [id, player] of Object.entries(game.players)){
     if(player.eliminated){players[id]={eliminated:true,lives:0,...(game.dorm&&player.escaped?{escaped:true}:{})};continue;}
+    if(hunterDead(game.ghost)){players[id]={obscured:true};continue;}
     if(player.hidden){players[id]={hidden:true};continue;}
     if(!hunterVisible(game.ghost,player,game)){players[id]={obscured:true};continue;}
     const view=publicHuman(player);
@@ -504,10 +501,12 @@ function applyHunterImpact(game,g,victim,dt,controlled){
 export function step(game, inputs, dt) {
   if (game.result || !Number.isFinite(dt) || dt<=0) return;
   const waiting=hunters(game).filter(waitingToHunt);
+  const dead=hunters(game).filter(hunterDead);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  if(waiting.length&&dt>Math.min(...waiting.map(g=>g.wakeRemaining))+1e-9){
-    const first=Math.min(...waiting.map(g=>g.wakeRemaining));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0));
+  if(Number.isFinite(boundary)&&dt>boundary+1e-9){
+    const first=boundary;
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
@@ -606,7 +605,7 @@ export function step(game, inputs, dt) {
         cancelRescueShield(player);
         recordListenActivity(game,player,"ward");animate(player,"ward");
         player.wardSeq=(player.wardSeq||0)+1;
-        player.wardHit=!!hit&&asHunter(game,hit,()=>stunGhost(game,RULES.wardTime));
+        player.wardHit=!!hit&&asHunter(game,hit,()=>stunGhost(game,RULES.wardTime)&&damageHunter(game,hit,1));
       }
     }
     let use=input.use;input.use=false;
@@ -676,8 +675,16 @@ export function step(game, inputs, dt) {
     g.wakeRemaining=Math.max(0,g.wakeRemaining-dt);
     if(g.wakeRemaining<=1e-9){g.wakeRemaining=0;g.active=true;}
   }
+  // A lethal hit starts a fresh full 10-second timer at this tick; only
+  // hunters already dead at slice entry accrue respawn time.
+  for(const g of dead)tickHunterRespawn(game,g,dt);
 }
 function tickHunter(game,inputs,dt){
+  if(hunterDead(game.ghost)){
+    const input=game.ghost.slot!=null&&inputs[game.ghost.slot];
+    if(input)input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=input.decoy=false;
+    return;
+  }
   tickFearAwareness(game,dt);
   const gx=game.ghost.x,gz=game.ghost.z;
   haunt(game, inputs, dt);

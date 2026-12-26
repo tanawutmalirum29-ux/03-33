@@ -91,8 +91,8 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
       row.onclick=()=>{selected=Number(id);previous="";render();};list.append(row);
     }
     if(chosen&&!chosen.eliminated){
-      const group=element("div",null,"teamActions");action(group,heldItem?"ส่ง "+itemName(heldItem):"เลือกของก่อน",{type:"offer",to:selected,itemId:heldItem?.id},!heldItem||!nearby.includes(selected));
-      if(chosen.bot&&canTransfer(world,selected,me))for(const i of chosen.items||[])action(group,"ขอ "+itemName(i),{type:"requestItem",from:selected,itemId:i.id});
+      const group=element("div",null,"teamActions");action(group,heldItem?.type==="light"?"ไฟฉายส่งต่อไม่ได้":heldItem?"ส่ง "+itemName(heldItem):"เลือกของก่อน",{type:"offer",to:selected,itemId:heldItem?.id},!heldItem||heldItem.type==="light"||!nearby.includes(selected));
+      if(chosen.bot&&canTransfer(world,selected,me))for(const i of (chosen.items||[]).filter(item=>item.type!=="light"))action(group,"ขอ "+itemName(i),{type:"requestItem",from:selected,itemId:i.id});
       details.append(group);
       if(!nearby.includes(selected))details.append(element("small","ต้องอยู่ใกล้ 2 ม.","teamStatus"));
     }
