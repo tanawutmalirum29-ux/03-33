@@ -42,7 +42,7 @@ export const doorBlocks=(game,a,b,r=0)=>!!blockingDoor(game,a,b,r);
 export function doorApproach(p,d=ROOM_DOOR){
  return {x:d.x+(insideDoor(p,d)?d.side:-d.side)*DOOR_RULES.approach,z:d.z,floor:d.floor};
 }
-const occupiedActors=(game,d,r=DOOR_RULES.body+.08)=>[game.ghost,...Object.values(game.players)].filter(p=>!!p&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(d,p.x,p.z,r));
+const occupiedActors=(game,d,r=DOOR_RULES.body+.08)=>[game.ghost,game.partner,...Object.values(game.players)].filter(p=>!!p&&!p.eliminated&&!p.hidden&&p.floor===d.floor&&boxContains(d,p.x,p.z,r));
 const occupied=(game,d)=>occupiedActors(game,d).length>0;
 // Forced opening must not be prevented indefinitely by standing behind
 // the panel. Move only actors in the newly solid open slab, a few cm

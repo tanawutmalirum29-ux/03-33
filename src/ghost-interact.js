@@ -54,7 +54,7 @@ export function cancelGhostInteraction(g){delete g.doorPush;delete g.wardrobeSea
 export function ageGhostInteraction(game,dt){
  const g=game.ghost;
  if(g.wardrobeCooldown>0)g.wardrobeCooldown=Math.max(0,g.wardrobeCooldown-dt);
- if(game.wardrobeOpened){game.wardrobeOpened.remaining-=dt;if(game.wardrobeOpened.remaining<=0)delete game.wardrobeOpened;}
+ if(!g.secondary&&game.wardrobeOpened){game.wardrobeOpened.remaining-=dt;if(game.wardrobeOpened.remaining<=0)delete game.wardrobeOpened;}
 }
 // Returns true while the ghost commits to a search/force attempt; moving
 // away, turning off the target or being stunned cancels without any reveal.

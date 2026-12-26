@@ -5,6 +5,17 @@ import { jobs, ghosts } from "./abilities.js";
 export const MAX_HUMANS = 4;
 export const MAX_PLAYERS = MAX_HUMANS + 1;
 export const GHOST_SEAT=MAX_HUMANS;
+export const V2_PLAYERS=10,V2_ACTORS=10,V2_HUMANS=8;
+export const capacity=room=>room.dormV2===true?V2_PLAYERS:MAX_PLAYERS;
+export const actorCapacity=room=>room.dormV2===true?V2_ACTORS:MAX_PLAYERS;
+export const survivorSeats=room=>room.dormV2===true?V2_HUMANS:MAX_HUMANS;
+export const seatCount=room=>survivorSeats(room)+(room.second?2:1);
+export function ghostCard(room,index){
+  const first=survivorSeats(room);
+  return index===first?room:index===first+1?room.second:undefined;
+}
+const ghostCards=room=>room.second?[room,room.second]:[room];
+export const hunterCard=(room,slot)=>ghostCards(room).find(card=>slot!=null&&card.ghostSlot===slot);
 export const SEAT_REQUEST_MS=15000;
 const ROOM_DIFFICULTIES=Object.freeze(["easy","normal","hard"]);
 export const difficultyLabels=Object.freeze({easy:"ง่าย",normal:"ปกติ",hard:"ยาก"});
@@ -24,14 +35,15 @@ const bots = room => room.botSlots ?? [];
 export const isBotSeat = (room, slot) => bots(room).includes(slot);
 export const realSlots = room => room.slots.filter(slot => !isBotSeat(room,slot));
 export const ghostPresent=room=>room.ghostSlot!=null||room.ghostEnabled!==false;
-const validIndex=index=>Number.isInteger(index)&&index>=0&&index<MAX_PLAYERS;
+const validIndex=(room,index)=>Number.isInteger(index)&&index>=0&&index<seatCount(room);
 const humans=room=>room.humanSeats??[
-  ...room.slots.filter(id=>id!==room.ghostSlot),
-  ...Array(MAX_HUMANS).fill(null)
-].slice(0,MAX_HUMANS);
+  ...room.slots.filter(id=>!hunterCard(room,id)),
+  ...Array(survivorSeats(room)).fill(null)
+].slice(0,survivorSeats(room));
 export function seatAt(room,index){
-  if(!validIndex(index))return undefined;
-  if(index===GHOST_SEAT)return ghostPresent(room)?room.ghostSlot:undefined;
+  if(!validIndex(room,index))return undefined;
+  const card=ghostCard(room,index);
+  if(card)return ghostPresent(card)?card.ghostSlot:undefined;
   return humans(room)[index]??undefined;
 }
 // Wire tokens explicitly distinguish an empty seat from the anonymous AI ghost.
@@ -39,23 +51,27 @@ export const seatToken=(room,index)=>{
   const id=seatAt(room,index);
   return id===undefined?"empty":id===null?"ghost-bot":id;
 };
-export const seatIndex=(room,slot)=>room.ghostSlot===slot&&slot!==null?GHOST_SEAT:humans(room).indexOf(slot);
+export const seatIndex=(room,slot)=>slot!=null&&room.ghostSlot===slot?survivorSeats(room):
+  slot!=null&&room.second?.ghostSlot===slot?survivorSeats(room)+1:humans(room).indexOf(slot);
 export const waitingSlots=room=>realSlots(room).filter(slot=>seatIndex(room,slot)<0);
-export const hasBots = room => (ghostPresent(room)&&room.ghostSlot === null) || bots(room).length > 0;
+export const hasBots = room => ghostCards(room).some(c=>ghostPresent(c)&&c.ghostSlot===null) || bots(room).length > 0;
 export const hasRealSurvivor = room => realSlots(room).some(slot=>humans(room).includes(slot));
 export const effectiveBotMode = () => "free";
 function refreshBotMode(room){room.botMode="free";room.botModePreference="free";}
 export function chooseBotMode(room){refreshBotMode(room);return false;}
 const humanCount = room => humans(room).filter(id=>id!==null).length;
-export const canAddBot = room => humanCount(room) < MAX_HUMANS && room.slots.length < MAX_PLAYERS && !waitingSlots(room).length;
+export const canAddBot = room => humanCount(room) < survivorSeats(room) && room.slots.length < actorCapacity(room) && !waitingSlots(room).length;
 function normalizeSeats(room){
   if(!Array.isArray(room.humanSeats))room.humanSeats=humans(room);
+  if(room.dormV2===true){room.second??=secondCard();while(room.humanSeats.length<V2_HUMANS)room.humanSeats.push(null);}
   room.ghostEnabled=ghostPresent(room);
   room.seatRequests??=[];
   room.seatRequestSerial??=0;
 }
-export function createRoom(difficulty = "normal", name = "") {
-  return { slots:[0], humanSeats:[0,null,null,null], botSlots:[], ghostSlot:null, ghostEnabled:false, seatRequests:[], seatRequestSerial:0,
+const secondCard=()=>({ghostEnabled:false,ghostSlot:null,ghostType:"doll",ghostRandom:false,ghostPerk:"lightborn"});
+export function createRoom(difficulty = "normal", name = "", dormV2 = false) {
+  const extra=dormV2?{dormV2:true,second:secondCard()}:{dormV2:false};
+  return { ...extra,slots:[0], humanSeats:[0,...Array(survivorSeats(extra)-1).fill(null)], botSlots:[], ghostSlot:null, ghostEnabled:false, seatRequests:[], seatRequestSerial:0,
     rescuePilot:true, archiveMode:false, botMode:"free", botModePreference:"free", difficulty,
     careers:{0:"runner"}, names:{0:displayName(name,0)}, ghostType:"warden", ghostRandom:false, ghostPerk:"lightborn", humanPerks:{0:"composure"} };
 }
@@ -70,25 +86,27 @@ function setGhost(room,slot,enabled){
   room.ghostSlot=slot;
   room.ghostEnabled=enabled;
 }
-export function addGhostBot(room,requester=0){
+export function addGhostBot(room,requester=0,index=survivorSeats(room)){
   normalizeSeats(room);
-  if(requester!==0||ghostPresent(room))return false;
-  setGhost(room,null,true);
+  const card=ghostCard(room,index);
+  if(requester!==0||!card||ghostPresent(card))return false;
+  setGhost(card,null,true);
   return true;
 }
-export function removeGhostBot(room,requester=0){
+export function removeGhostBot(room,requester=0,index=survivorSeats(room)){
   normalizeSeats(room);
-  if(requester!==0||!ghostPresent(room)||room.ghostSlot!==null)return false;
-  setGhost(room,null,false);
+  const card=ghostCard(room,index);
+  if(requester!==0||!card||!ghostPresent(card)||card.ghostSlot!==null)return false;
+  setGhost(card,null,false);
   return true;
 }
 
 export function addBot(room,index=humans(room).indexOf(null)) {
   normalizeSeats(room);
-  if(!canAddBot(room)||!Number.isInteger(index)||index<0||index>=MAX_HUMANS||seatAt(room,index)!==undefined)return false;
+  if(!canAddBot(room)||!Number.isInteger(index)||index<0||index>=survivorSeats(room)||seatAt(room,index)!==undefined)return false;
   // IDs remain independent from visual placement. A real connection always
   // takes precedence over a bot in its actor ID.
-  const slot = Array.from({length: MAX_PLAYERS - 1}, (_,i)=>MAX_PLAYERS-1-i).find(id=>!room.slots.includes(id));
+  const slot = Array.from({length: actorCapacity(room) - 1}, (_,i)=>actorCapacity(room)-1-i).find(id=>!room.slots.includes(id));
   if (slot === undefined) return false;
   room.botSlots ??= [];
   room.botSlots.push(slot);
@@ -97,18 +115,24 @@ export function addBot(room,index=humans(room).indexOf(null)) {
   room.names ??= {};
   room.names[slot] = "บอท " + (slot + 1);
   room.careers[slot] = Object.keys(jobs).find(job =>
-    !room.slots.some(id => id !== slot && id !== room.ghostSlot && room.careers[id] === job)
+    !room.slots.some(id => id !== slot && !hunterCard(room,id) && room.careers[id] === job)
   ) ?? Object.keys(jobs)[slot % Object.keys(jobs).length];
   refreshBotMode(room);
   return true;
 }
 
-const roomPerks=room=>eligiblePerks(room.ghostRandom?"random":room.ghostType,humanCount(room)>=2);
+const roomPerks=(room,card=room)=>eligiblePerks(card.ghostRandom?"random":card.ghostType,humanCount(room)>=2);
 export {roomPerks};
-function normalizeRoomPerk(room){if(!roomPerks(room).includes(room.ghostPerk))room.ghostPerk="lightborn";}
-export function chooseGhostPerk(room,slot,id){if(slot!==room.ghostSlot||slot===null||!room.slots.includes(slot)||!roomPerks(room).includes(id))return false;room.ghostPerk=id;return true;}
+function normalizeRoomPerk(room){
+  for(const c of ghostCards(room))if(!roomPerks(room,c).includes(c.ghostPerk))c.ghostPerk="lightborn";
+}
+export function chooseGhostPerk(room,slot,id){
+  const card=hunterCard(room,slot);
+  if(!card||!room.slots.includes(slot)||!roomPerks(room,card).includes(id))return false;
+  card.ghostPerk=id;return true;
+}
 export function chooseHumanPerk(room,slot,id){
-  if(!realSlots(room).includes(slot)||seatIndex(room,slot)<0||slot===room.ghostSlot||
+  if(!realSlots(room).includes(slot)||seatIndex(room,slot)<0||hunterCard(room,slot)||
       !eligibleHumanPerks(jobs[room.careers[slot]]).includes(id))return false;
   room.humanPerks??={};room.humanPerks[slot]=id;return true;
 }
@@ -120,6 +144,10 @@ export function resolveHumanPerks(room,random=Math.random){
 }
 export function roomFor(room,slot){
   const {ghostPerk,humanPerks={},seatRequests=[],seatRequestSerial,...rest}=room;
+  if(room.second&&slot!==room.second.ghostSlot){
+    const {ghostPerk,...publicCard}=room.second;
+    rest.second=publicCard;
+  }
   const sameSide=Object.fromEntries(humans(room).filter(id=>id!==null&&!isBotSeat(room,id)).map(id=>[id,humanPerks[id]||"composure"]));
   return {...rest,seatRequests:seatRequests.filter(r=>r.from===slot||r.to===slot),...(slot===room.ghostSlot?{ghostPerk}:humans(room).includes(slot)?{humanPerks:sameSide}:{})};
 }
@@ -151,18 +179,19 @@ export const pendingSeatRequest=(room,slot)=>(room.seatRequests??[]).find(r=>r.f
 function moveSeat(room,from,index){
   const old=seatIndex(room,from),other=seatAt(room,index);
   if(old===index)return false;
-  if(old===GHOST_SEAT){
+  const oldCard=ghostCard(room,old),newCard=ghostCard(room,index);
+  if(oldCard){
     // A human replacing a real ghost keeps their own actor/identity. A
     // survivor AI can take over the ghost role without an extra actor ID.
     if(typeof other==="number"&&isBotSeat(room,other)){
-      removeBot(room,other);setGhost(room,null,true);
-    }else setGhost(room,typeof other==="number"?other:null,typeof other==="number");
+      removeBot(room,other);setGhost(oldCard,null,true);
+    }else setGhost(oldCard,typeof other==="number"?other:null,typeof other==="number"||other===null);
   }else if(old>=0){
     room.humanSeats[old]=typeof other==="number"?other:null;
   }else if(typeof other==="number"&&isBotSeat(room,other)){
     removeBot(room,other);
   }
-  if(index===GHOST_SEAT)setGhost(room,from,true);
+  if(newCard)setGhost(newCard,from,true);
   else room.humanSeats[index]=from;
   normalizeRoomPerk(room);
   return true;
@@ -172,7 +201,7 @@ function moveSeat(room,from,index){
 // position. Reject a stale click instead of targeting a replacement occupant.
 export function requestSeat(room,from,index,expected,fromIndex,now=Date.now()){
   normalizeSeats(room);pruneSeatRequests(room,now);
-  if(!validIndex(index)||!realSlots(room).includes(from)||seatIndex(room,from)!==fromIndex||
+  if(!validIndex(room,index)||!realSlots(room).includes(from)||seatIndex(room,from)!==fromIndex||
     seatToken(room,index)!==expected||index===fromIndex)return {ok:false,reason:"stale"};
   const other=seatAt(room,index);
   if(pendingSeatRequest(room,from))return {ok:false,reason:"pending"};
@@ -203,14 +232,14 @@ export function syncMembers(room, guests, now=Date.now()) {
   normalizeSeats(room);
   room.rescuePilot=true;room.archiveMode=false;
   const previous = realSlots(room);
-  const actual = [0, ...new Set(guests.filter(slot=>Number.isInteger(slot)&&slot>0&&slot<MAX_PLAYERS))].sort((a,b)=>a-b);
+  const actual = [0, ...new Set(guests.filter(slot=>Number.isInteger(slot)&&slot>0&&slot<capacity(room)))].sort((a,b)=>a-b);
   // Preserve the position of a bot whose ID was taken by a real guest, but
   // reset its personal data. Departures cannot leave a phantom occupant.
   for (const slot of bots(room)) if (actual.includes(slot)) clearSeat(room,slot);
   room.botSlots = bots(room).filter(slot=>!actual.includes(slot));
   room.slots = [...actual,...room.botSlots].sort((a,b)=>a-b);
   room.humanSeats=room.humanSeats.map(id=>room.slots.includes(id)?id:null);
-  if(room.ghostSlot!==null&&!actual.includes(room.ghostSlot))setGhost(room,null,false);
+  for(const card of ghostCards(room))if(card.ghostSlot!==null&&!actual.includes(card.ghostSlot))setGhost(card,null,false);
   // New arrivals sit in a vacant human seat when possible, displacing a
   // companion AI if necessary. A fifth real arrival waits and selects a
   // role; they must never be assigned the ghost involuntarily.
@@ -224,6 +253,9 @@ export function syncMembers(room, guests, now=Date.now()) {
     if(index>=0)room.humanSeats[index]=slot;
   }
   for (const key of Object.keys(room.careers)) if (!room.slots.includes(Number(key))) delete room.careers[key];
+  // Reset departed identities as well as names/jobs; a later connection
+  // reusing the actor's numeric ID must not inherit a prior chosen perk.
+  for(const key of Object.keys(room.humanPerks??{}))if(!room.slots.includes(Number(key)))delete room.humanPerks[key];
   for (const slot of room.slots) room.careers[slot] ??= "runner";
   room.names ??= {};
   for(const key of Object.keys(room.names))if(!room.slots.includes(Number(key)))delete room.names[key];
@@ -238,8 +270,8 @@ export function chooseRole(room, slot, role) {
   normalizeSeats(room);
   if (!realSlots(room).includes(slot)||pendingSeatRequest(room,slot)) return false;
   const from=seatIndex(room,slot);
-  const index=role==="ghost"?GHOST_SEAT:role==="human"?room.humanSeats.indexOf(null):-1;
-  if(role==="human"&&from>=0&&from<GHOST_SEAT)return true;
+  const index=role==="ghost"?survivorSeats(room):role==="human"?room.humanSeats.indexOf(null):-1;
+  if(role==="human"&&from>=0&&from<survivorSeats(room))return true;
   if(index<0||index===from)return false;
   const other=seatAt(room,index);
   if(typeof other==="number"&&!isBotSeat(room,other))return false;
@@ -248,18 +280,19 @@ export function chooseRole(room, slot, role) {
 
 export function canStart(room) {
   const count = humanCount(room);
-  return realSlots(room).includes(0)&&room.slots.length>=2&&ghostPresent(room)&&
-    count>0&&count<=MAX_HUMANS&&!waitingSlots(room).length&&!(room.seatRequests??[]).length&&
-    (room.ghostSlot===null||realSlots(room).includes(room.ghostSlot));
+  return realSlots(room).includes(0)&&(room.second||room.slots.length>=2)&&ghostCards(room).some(ghostPresent)&&
+    count>0&&count<=survivorSeats(room)&&!waitingSlots(room).length&&!(room.seatRequests??[]).length&&
+    ghostCards(room).every(c=>c.ghostSlot===null||realSlots(room).includes(c.ghostSlot));
 }
 
 // A peer may choose only its own profession. The host sets a bot's type.
-export function chooseAbilities(room, slot, job, ghostType) {
+export function chooseAbilities(room, slot, job, ghostType, index) {
   if (!room.slots.includes(slot) || isBotSeat(room,slot)) return;
   if (Object.hasOwn(jobs, job)) room.careers[slot] = job;
-  if (ghostPresent(room)&&slot === (room.ghostSlot ?? 0)) {
-    if(ghostType==="random")room.ghostRandom=true;
-    else if(Object.hasOwn(ghosts,ghostType)){room.ghostType=ghostType;room.ghostRandom=false;}
+  const card=index==null?(hunterCard(room,slot)??room):ghostCard(room,index);
+  if (card&&ghostPresent(card)&&slot === (card.ghostSlot ?? 0)) {
+    if(ghostType==="random")card.ghostRandom=true;
+    else if(Object.hasOwn(ghosts,ghostType)){card.ghostType=ghostType;card.ghostRandom=false;}
     normalizeRoomPerk(room);
   }
 }
@@ -280,4 +313,32 @@ export function chooseBotCareer(room,requester,slot,job){
 export function resolveGhostType(room,random=Math.random){
   const types=Object.keys(ghosts);
   return room.ghostRandom?types[Math.min(types.length-1,Math.max(0,Math.floor(random()*types.length)))]:room.ghostType;
+}
+
+// Keep the host's own ghost as the primary actor for local HUD and input.
+// Every guest gets the same orientation for their own role in stateFor.
+export function roundHunters(room,random=Math.random){
+  const cards=ghostCards(room).filter(ghostPresent).sort((a,b)=>Number(b.ghostSlot===0)-Number(a.ghostSlot===0));
+  const [first,second]=cards.map(card=>{
+    const type=resolveGhostType(card,random);
+    const perk=resolvePerk(card.ghostSlot===null?"random":card.ghostPerk,type,humanCount(room)>=2,random);
+    return {slot:card.ghostSlot,type,perk};
+  });
+  return {ghostSlot:first.slot,ghostType:first.type,ghostPerk:first.perk,secondGhost:second};
+}
+
+export function canChangeDormMode(room,dormV2){
+ if(typeof dormV2!=="boolean")return false;
+ if(dormV2)return true;
+ return room.slots.every(id=>id<MAX_PLAYERS)&&humanCount(room)<=MAX_HUMANS&&
+   (!room.second||!ghostPresent(room.second))&&!(room.seatRequests??[]).length;
+}
+export function changeDormMode(room,dormV2){
+ if(!canChangeDormMode(room,dormV2))return false;
+ const seats=humans(room).filter(id=>id!==null);
+ room.dormV2=dormV2;
+ if(dormV2)room.second??=secondCard();else delete room.second;
+ room.humanSeats=[...seats,...Array(survivorSeats(room)-seats.length).fill(null)];
+ room.seatRequests=[];
+ normalizeRoomPerk(room);return true;
 }

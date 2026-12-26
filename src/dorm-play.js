@@ -9,6 +9,7 @@ import { emitNoise, ghostCanSee } from "./hearing.js";
 import { machineMultiplier } from "./ghost-perks.js";
 import { repairSeconds } from "./survivor-perks.js";
 import { recordListenActivity } from "./listen-perk.js";
+import { hunters,asHunter } from "./hunters.js";
 
 const host=new WeakMap();
 const near=(g,p,q,r=1.85)=>distance(p,q)<=r&&sight(p,q,g);
@@ -51,7 +52,10 @@ export function dormAction(g,p){
     const box=drawerAction(g,p);
     if(box)return box;
   }
-  const jobs=names.filter(id=>activeTask(g,id)&&(!done(g,id)||routes.includes(id))&&atWork(g,p,id));
+  // In a room with more than one physical terminal, the nearby aimed
+  // station wins instead of whichever task happened to be declared first.
+  const jobs=names.filter(id=>activeTask(g,id)&&(!done(g,id)||routes.includes(id))&&atWork(g,p,id))
+    .sort((a,b)=>Number(aimed(p,target(g,b)))-Number(aimed(p,target(g,a)))||distance(p,target(g,a))-distance(p,target(g,b)));
   for(const id of jobs){
     if(!available(g,id))continue;
     if(routes.includes(id)&&done(g,id)){
@@ -81,14 +85,14 @@ export function dormAction(g,p){
   const cart=cartPosition(d);
   if(near(g,p,cart,1.7)&&aimed(p,cart)){
     if(d.cartUntil>g.team?.time)return locked("รถเข็นกำลังไหล");
-    if([g.ghost,...Object.values(g.players)].some(a=>!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
+    if([...hunters(g),...Object.values(g.players)].some(a=>!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
       a.z>-.66&&a.z<3.66))return locked("มีคนขวางรถเข็น");
     return {kind:"cart",verb:"ผลัก",text:"ผลักรถเข็นล่อผี"};
   }
   const hide=plan.hides.find(q=>distance(p,q)<1.58&&aimed(p,q)&&sight(p,{...q,x:p.x+(q.x-p.x)*.35,z:p.z+(q.z-p.z)*.35},g));
   if(hide){
     if(Object.values(g.players).some(a=>a.hidden===hide.number))return locked("มีคนซ่อนอยู่");
-    if(g.ghost.active&&distance(g.ghost,p)<2.5&&ghostCanSee(g.ghost,p,g))return locked("ผีอยู่ใกล้เกินไป");
+    if(hunters(g).some(h=>h.active&&distance(h,p)<2.5&&asHunter(g,h,()=>ghostCanSee(h,p,g))))return locked("ผีอยู่ใกล้เกินไป");
     return {kind:"hide",number:hide.number,text:hide.number>=1000?"ซ่อนใต้เตียง":"ซ่อนในตู้"};
   }
   const box=drawerAction(g,p);
@@ -164,7 +168,7 @@ export function tickWork(g,p,input,dt,slot){
     const before=b.step,errors=b.errors;
     const solved=press(g,b,packet.button,packet.gesture);
     if(b.step!==before){
-      b.delay=b.type==="circuit"?repairSeconds(p,.32*machineMultiplier(g.ghost)):.12;
+      b.delay=b.type==="circuit"?repairSeconds(p,.32*Math.max(...hunters(g).map(machineMultiplier))):.12;
       recordListenActivity(g,p,"repair");
       animate(p,workCue(b.type));
       if(b.errors>errors){g.mistakes++;emitNoise(g,p,"bell",{slot});}
@@ -198,7 +202,7 @@ export function tickDorm(g,dt){
     // model all use the same authoritative coordinate.
     const pos=cartPosition(d);
     const z=d.cartZ+Math.sign(end-d.cartZ)*Math.min(4*dt,Math.abs(end-d.cartZ));
-    if(![g.ghost,...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===1&&
+    if(![...hunters(g),...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===1&&
       Math.abs(p.x-pos.x)<.93&&Math.abs(p.z-z)<.66)){
       d.cartZ=z;
       if(z===end)localNoise(g,cartPosition(d),"device");
@@ -209,14 +213,14 @@ export function tickDorm(g,dt){
   }
   if(now<d.nextScare)return;
   const choices=incidents.filter(([id])=>id!==d.incident?.site&&Object.values(g.players).some(p=>
-    !p.eliminated&&!p.downed&&!p.hidden&&distance(p,sites[id])<10&&distance(p,g.ghost)>6));
+    !p.eliminated&&!p.downed&&!p.hidden&&distance(p,sites[id])<10&&hunters(g).every(h=>distance(p,h)>6)));
   d.nextScare=now+(choices.length?20+Math.random()*21:4);
   if(!choices.length)return;
   const [site,cue,text]=choices[Math.floor(Math.random()*choices.length)];
   d.incident={site,cue,text,time:now};
   if(site===306){
     const door=g.roomDoors[306],leaf=plans[3].doors.find(q=>q.number===306);
-    const obstructed=!leaf||[g.ghost,...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===leaf.floor&&
+    const obstructed=!leaf||[...hunters(g),...Object.values(g.players)].some(p=>!p.eliminated&&p.floor===leaf.floor&&
       Math.abs(p.x-leaf.x)<1.1&&Math.abs(p.z-leaf.z)<leaf.d/2+.45);
     if(door?.closed&&!door.latch&&!obstructed){door.closed=false;door.event="open";door.seq++;}
   }

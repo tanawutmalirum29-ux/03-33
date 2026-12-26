@@ -29,7 +29,7 @@ test("browser, iOS and legacy favicon files are real, resolvable assets",()=>{
 });
 test("share crawlers receive static absolute image metadata and an appropriately sized JPEG",()=>{
   assert.equal(meta("og:type"),"website");assert.equal(meta("og:locale"),"th_TH");
-  assert(meta("og:title").includes("03:33"));assert(meta("og:description").includes("2–5"));
+  assert(meta("og:title").includes("03:33"));assert(meta("og:description").includes("2–10"));
   const url=new URL(meta("og:url")),image=new URL(meta("og:image"));
   assert.equal(url.protocol,"https:");assert.equal(image.origin,url.origin);
   assert.equal(meta("og:image:secure_url"),image.href);

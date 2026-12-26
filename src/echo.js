@@ -1,3 +1,4 @@
+import { hunters,asHunter } from "./hunters.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { isCloaked } from "./ghost-powers.js";
 import { emitNoise } from "./hearing.js";
@@ -16,10 +17,11 @@ export function hearingChance(g, p) {
 // never a reference to the survivor or a later wardrobe.
 export function tap(game, p, random = Math.random) {
   if (p.eliminated) return;
-  const g = game.ghost;
   p.echo = { x: p.x, z: p.z, floor: p.floor };
+  for(const g of hunters(game))asHunter(game,g,()=>{
   if (!g.active || g.delay || g.stun || random() >= hearingChance(g, p)) return;
   emitNoise(game,p,"cane",{level:Math.max(.1,hearingChance(g,p)),remember:8,slot:Object.keys(game.players).find(i=>game.players[i]===p)??null});
+  });
 }
 
 // Each cane owns its own pulse. Overlapping pulses do not extend a teammate's
@@ -33,8 +35,8 @@ export function wave(p, viewer) {
 }
 
 export function revealed(game, viewer, target = game.ghost) {
-  if (target===game.ghost&&isCloaked(target))return false;
-  if (!viewer?.job || viewer.eliminated || target.eliminated || (target !== game.ghost && !together(viewer, target)) || target.hidden || target.delay) return false;
+  if (isCloaked(target))return false;
+  if (!viewer?.job || viewer.eliminated || target.eliminated || (!target.type && !together(viewer, target)) || target.hidden || target.delay) return false;
   return Object.values(game.players).some((p) => {
     const pulse = wave(p, viewer);
     return pulse && echoDistance(pulse, target) <= pulse.radius;
@@ -72,6 +74,6 @@ export function nearbyGhost(game,p,previous=false){
 
 // The private HUD alert sounds once on transition, with small hysteresis.
 export function nearGhostSignal(game,p,previous=false,enabled=true){
- const active=enabled&&nearbyGhost(game,p,previous);
+ const active=enabled&&(nearbyGhost(game,p,previous)||!!game?.partner&&nearbyGhost({...game,ghost:game.partner},p,previous));
  return {active,play:active&&!previous};
 }

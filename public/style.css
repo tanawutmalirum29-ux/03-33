@@ -2308,3 +2308,41 @@ button.roundMode,#floorTabs button,#records .guideTask{
 @container (max-width:850px){.roundTeamGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.roundTeams{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:7px}}
 @container (max-width:620px){.roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundPortrait{height:clamp(60px,21vmin,95px)}.roundTeams{gap:6px}.roundActorBody{padding:5px}.roundScore{padding:6px;gap:4px 8px}}
 @container (max-width:380px){.roundTeams{grid-template-columns:minmax(0,1fr)}.roundTeam[data-team=hunter] .roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundScore{grid-template-columns:1fr}.roundScoreRule{text-align:left}}
+
+/* Expanded V2 lobby: eight survivor cards and two separate hunter cards. */
+.panel.lobby #roster.expanded{grid-template-rows:repeat(2,minmax(0,1fr))}
+.panel.lobby #roster.expanded .seat:nth-child(9){grid-row:1;grid-column:5}
+.panel.lobby #roster.expanded .seat:nth-child(10){grid-row:2;grid-column:5}
+.panel.lobby #roster.expanded .caption{background:linear-gradient(transparent,#070d0df2 40%);padding-top:8px;bottom:0}
+.panel.lobby #roster.expanded .seat.selectable::after{display:none}
+.panel.lobby #lobbyEconomy{flex:none;white-space:nowrap;min-width:clamp(72px,18vmin,118px);padding-inline:7px}
+.panel.lobby #lobbyEconomy[aria-pressed="true"]{color:#b9eac4;border-color:#74b98c;background:#173a29da}
+.panel.lobby #lobbyEconomy[hidden]{display:none!important}
+@media(max-height:420px){
+ .panel.lobby #roster.expanded{min-height:158px}
+ .panel.lobby:has(#roster.expanded) #room{overflow-y:auto;touch-action:pan-y}
+ .panel.lobby #roster.expanded .role,.panel.lobby #roster.expanded .seatNo{display:none}
+ .panel.lobby #roster.expanded .vacantLabel,.panel.lobby #roster.expanded .caption{font-size:10px}
+}
+
+/* Eight-survivor V2 roster: show all hearts without pushing the quest/radar
+   down into the movement/skill controls. Classic 1–4 rows remain unchanged. */
+.mission.largeRoster{width:clamp(148px,34vw,250px);max-width:43vw}
+#playerRoster[data-large="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+#playerRoster[data-large="true"] .rosterPlayer{padding:2px 3px;min-width:0;gap:1px;font-size:clamp(9px,1.85vmin,12px)}
+
+/* Expanded grid owns its true minimum track height. At narrow logical
+   heights the whole lobby is the single scroller, never cards overflowing
+   a smaller grid track on top of difficulty/economy/start controls. */
+.panel.lobby:has(#roster.expanded){--expanded-grid-min:158px;overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
+.panel.lobby:has(#roster.expanded) #waiting{height:100%;min-height:0;overflow:visible}
+.panel.lobby:has(#roster.expanded) #room{
+  height:auto;min-height:100%;overflow:visible;
+  grid-template-rows:auto auto minmax(var(--expanded-grid-min),1fr) auto auto;
+  touch-action:pan-y
+}
+.panel.lobby #roster.expanded{min-height:var(--expanded-grid-min);overflow:hidden;isolation:isolate}
+@container(max-height:420px){
+ .panel.lobby:has(#roster.expanded){--expanded-grid-min:158px}
+ .panel.lobby #roster.expanded .role,.panel.lobby #roster.expanded .seatNo{display:none}
+}

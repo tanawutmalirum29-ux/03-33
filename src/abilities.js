@@ -1,3 +1,4 @@
+import { hunters,asHunter } from "./hunters.js";
 import { cancelRescueShield } from "./rescue.js";
 import { LIGHT_RESIST_SECONDS, clearBeamCharge } from "./light-rules.js";
 import { cancelListen, listening } from "./listen-perk.js";
@@ -41,7 +42,7 @@ export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2,use
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
 export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
 export function guardDashReady(game,p){
- return !!game?.ghost?.active&&!game.ghost.delay&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)&&Number.isFinite(p.yaw);
+ return !!game?.ghost&&hunters(game).some(g=>g.active&&!g.delay)&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)&&Number.isFinite(p.yaw);
 }
 function guardTarget(game,p){
  const g=game.ghost;
@@ -50,7 +51,11 @@ function guardTarget(game,p){
 // AI can choose this prediction, but players can dash and miss. The actual
 // impact is evaluated on every host movement substep, never from input.
 export function guardCanStun(game,actor){
- if(!guardDashReady(game,actor)||!guardTarget(game,actor))return false;
+ if(!guardDashReady(game,actor))return false;
+ return hunters(game).some(g=>asHunter(game,g,()=>guardPredict(game,actor)));
+}
+function guardPredict(game,actor){
+ if(!guardTarget(game,actor))return false;
  const g=game.ghost,dx=g.x-actor.x,dz=g.z-actor.z,d=Math.hypot(dx,dz);
  if(d>GUARD_STUN_RANGE)return false;
  if(d<=GUARD_DASH.contact)return true;
@@ -62,7 +67,7 @@ export function tickGuardDash(game,p,dt){
  const d=p.guardDash;if(!d)return false;
  const end=hit=>{delete p.guardDash;p.power=0;p.guardHit=!!hit;};
  if(p.eliminated||p.downed||p.hidden||game.result){end(false);return true;}
- const hit=()=>guardTarget(game,p)&&distance(p,game.ghost)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun);
+ const hit=()=>hunters(game).some(g=>asHunter(game,g,()=>guardTarget(game,p)&&distance(p,g)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun)));
  if(hit()){end(true);return true;}
  let remaining=Math.min(d.remaining,GUARD_DASH.speed*dt);
  while(remaining>1e-9){

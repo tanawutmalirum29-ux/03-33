@@ -10,13 +10,14 @@ const scoreCache = new Map();
 // Capture only fields needed for local presentation. Never persist audio
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
 export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
+  const foes=ghost?[actor]:[game.ghost,game.partner].filter(Boolean);
   return {
     decoyImpact:!ghost&&game.decoyImpact&&distance(actor,game.decoyImpact)<9?game.decoyImpact.id:0,
     roomLightMask:game.roomLights,nearbyLightBits:(game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
     nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
-    ghost, huntActive:!!game.ghost.active, huntWaiting:waitingToHunt(game.ghost), skill:actor.job || actor.type, power:actor.power||0,
-    heard:ghost?(game.ghost.heard?.ttl||0):0, stun:game.ghost.stun||0,
-    hits:ghost?game.ghost.catches||0:actor.hits||0,
+    ghost, huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,
+    heard:ghost?(actor.heard?.ttl||0):0, stun:Math.max(0,...foes.map(g=>g.stun||0)),
+    hits:ghost?actor.catches||0:actor.hits||0,
     downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
     items:ghost?[]:(actor.items||[]).map(i=>({id:i.id,type:i.type})),
     drops:game.drops.map(d=>d.item.id), camera:ghost?null:actor.camera??null,

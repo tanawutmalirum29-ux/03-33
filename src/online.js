@@ -1,9 +1,11 @@
-import { MAX_PLAYERS } from "./room.js";
+import { capacity,V2_PLAYERS } from "./room.js";
+import { FRAME_CODEC, FRAME_BASELINE_CODEC, encodeHospitalFrame, decodeHospitalFrame, HospitalFrameSender, HospitalFrameReceiver, isBaselineFrame, frameEpoch } from "./frame-codec.js";
 import { VoiceChat } from "./voice.js";
 import { LOBBY_GRACE_MS, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
 
-const guestSlots=Array.from({length:MAX_PLAYERS-1},(_,i)=>i+1);
+const guestSlots=Array.from({length:V2_PLAYERS-1},(_,i)=>i+1);
 const HEARTBEAT_MS=10_000, ACK_MS=6_000, CONNECT_MS=20_000;
+const ECONOMY_TARGET_BYTES_PER_SEC=75_000; // 600 Kbps payload; voice/RTC overhead separate
 const terminal={
  missing:"ไม่พบห้องนี้ ตรวจรหัสอีกครั้ง",taken:"รหัสซ้ำ ลองสร้างห้องอีกครั้ง",
  full:"ห้องเต็มแล้ว",ended:"โฮสต์ปิดห้องแล้ว",expired:"ห้องเดิมหมดเวลารอเชื่อมต่อ หรือถูกนำออกจากห้อง",
@@ -11,6 +13,36 @@ const terminal={
  superseded:"ห้องนี้กำลังใช้งานในอีกหน้าต่าง",left:"ออกจากห้องแล้ว"
 };
 const closeSocket=(socket,reason)=>{try{socket?.close(1000,reason);}catch{}};
+// Input is intent only. Validate the complete remote packet before it can
+// reach the host simulation. Keep legacy numeric pickup/ward IDs, camera
+// taps and the hospital’s named travel requests, but never accept a supplied
+// position, life, role, inventory, clock or arbitrary action payload.
+const itemId=value=>Number.isSafeInteger(value)&&value>0;
+const travelIntent=value=>typeof value==="string"&&/^(?:lift:(?:10|11|12|13)|warp:(?:B1|F1|F2|RF)-[0-9]{3})$/.test(value);
+const questIntent=value=>typeof value==="string" && value.length<=150 && /^quest:[a-z0-9-]{1,80}:[a-z0-9-]{1,48}$/.test(value);
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+export function sanitizeRemoteInput(raw){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw)||
+    ![raw.yaw,raw.pitch,raw.forward,raw.right].every(Number.isFinite))return null;
+ const w=raw.work,g=w?.gesture;
+ const gestureOK=g===undefined||g&&typeof g==="object"&&!Array.isArray(g)&&Object.keys(g).every(k=>k==="kind"||k==="direction")&&
+   (["turn","lift"].includes(g.kind)?[1,-1].includes(g.direction):["dock","pump"].includes(g.kind)&&g.direction===undefined);
+ const work=w&&Number.isSafeInteger(w.session)&&w.session>=0&&Number.isSafeInteger(w.step)&&w.step>=0&&Number.isInteger(w.button)&&w.button>=-1&&w.button<=64&&gestureOK?
+  {session:w.session,step:w.step,button:w.button,...(g?{gesture:{kind:g.kind,...(g.direction==null?{}:{direction:g.direction})}}:{})}:null;
+ return {
+  ...(work?{work}:{}),
+  // Key and touch input can add to ±2. The engine normalizes total movement.
+  yaw:raw.yaw%(Math.PI*2),pitch:clamp(raw.pitch,-1.24,1.24),
+  forward:clamp(raw.forward,-2,2),right:clamp(raw.right,-2,2),
+  run:raw.run===true,crouch:raw.crouch===true,light:raw.light===true,
+  ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
+  skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,decoy:raw.decoy===true,
+  use:raw.use===true||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)?raw.use:false,
+  ward:raw.ward===true||itemId(raw.ward)?raw.ward:false,
+  drop:itemId(raw.drop)?raw.drop:false,channel:[-1,1,2,3,4].includes(raw.channel)?raw.channel:false,
+ };
+}
+
 
 // Cloudflare only helps browsers discover each other in the lobby.
 // Live game traffic remains over the existing browser-to-browser channel.
@@ -21,10 +53,13 @@ export function roomCode(){
 export class Lobby {
  constructor(host,code,events,resume={}){
   this.host=host;this.code=code;this.events=events;this.token=resume.token||lobbyToken();
+  this.limit=capacity(events);
+  this.economy=host&&events.dormV2===true&&resume.economy!==false;
+  this.frameBatchAt=null;this.frameBatchBytes=this.frameBytesEMA=0;
   this.peers=new Map();this.kicked=new Set();this.earlyIce=new Map();
   this.inGame=false;this.closed=false;this.hostAway=false;this.everReady=!!resume.confirmed;this.signalReady=false;
   this.startedAt=Date.now();this.retryDelay=500;this.status="connecting";this.signalChain=Promise.resolve();
-  if(host)for(const row of sanitizePeerSeats(resume.peers))this.reserve(row.id,row.slot);
+  if(host)for(const row of sanitizePeerSeats(resume.peers,this.limit))this.reserve(row.id,row.slot);
   this.voice=new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
   this.wake=()=>{if(!document.hidden)this.foreground();};
   this.save=()=>this.events.state?.(this);
@@ -36,8 +71,40 @@ export class Lobby {
   this.heartbeat=setInterval(()=>this.foreground(),HEARTBEAT_MS);
  }
  snapshot(){
-  return {code:this.code,host:this.host,token:this.token,confirmed:this.everReady,
+  return {code:this.code,host:this.host,token:this.token,confirmed:this.everReady,economy:this.economy,
     peers:this.host?[...this.peers].map(([id,p])=>({id,slot:p.slot})):[]};
+ }
+ // The owner may reduce only outbound state snapshots. Inputs, host
+ // physics, voice activity and reliable round/result messages are unchanged.
+ setEconomy(enabled){
+  if(!this.host||this.closed||this.events.dormV2!==true)return false;
+  this.economy=enabled===true;this.frameBatchAt=null;this.frameBatchBytes=this.frameBytesEMA=0;this.save();return true;
+ }
+ frameInterval(){
+  if(!this.host||!this.economy||this.events.dormV2!==true)return 50;
+  const congested=this.connected().some(p=>!p.baselineCodec||p.channel.bufferedAmount>16000);
+  // Aggregate per-recipient payload actually accepted on the preceding
+  // snapshot ticks. Use a conservative moving estimate so a keyframe
+  // spike doesn't permanently penalize responsive movement. Limit economy
+  // to roughly 6–10Hz in a sustained expensive/queued round; no bandwidth
+  // promise for unsupported peers or voice. Inputs and physics are unchanged.
+  const bytes=Math.max(this.frameBytesEMA||0,(this.frameBatchBytes||0)*.5);
+  const budgetInterval=clamp(Math.ceil(1000*bytes/ECONOMY_TARGET_BYTES_PER_SEC),100,175);
+  return congested?Math.max(150,budgetInterval):budgetInterval;
+ }
+ noteFrameBytes(now,bytes){
+  if(!this.economy||!Number.isFinite(now)||!Number.isFinite(bytes)||bytes<0)return;
+  if(this.frameBatchAt!==now){
+   if(this.frameBatchAt!==null)this.frameBytesEMA=this.frameBytesEMA*.75+this.frameBatchBytes*.25;
+   this.frameBatchAt=now;this.frameBatchBytes=0;
+  }
+  this.frameBatchBytes+=bytes;
+ }
+ applyDormMode(mode){if(mode!==this.events.dormV2)this.economy=mode;this.events.dormV2=mode;this.limit=capacity(this.events);if(!mode)this.economy=false;}
+ requestDormMode(mode){
+  if(!this.host||this.closed||typeof mode!=="boolean"||(!mode&&this.members().some(slot=>slot>=5)))return false;
+  if(this.inGame){this.applyDormMode(mode);this.events.mode?.(true,mode);return true;}
+  return this.signalReady&&this.relay(null,"mode",{dormV2:mode});
  }
  error(text){if(!this.closed)this.events.error(text);}
  updateStatus(){
@@ -54,9 +121,10 @@ export class Lobby {
  members(){return this.host?[...this.peers.values()].map(p=>p.slot):[];}
  reserve(id,slot){
   if(this.peers.has(id))return this.peers.get(id);
-  const next=this.host?(slot??guestSlots.find(n=>![...this.peers.values()].some(p=>p.slot===n))):0;
-  if(next===undefined)return null;
-  const peer={slot:next,pc:null,channel:null,pending:[],attempt:null,signalAway:true};
+  const next=this.host?(slot??guestSlots.find(n=>n<this.limit&&![...this.peers.values()].some(p=>p.slot===n))):0;
+  if(!Number.isInteger(next)||next<0||next>=this.limit||
+     (this.host&&(!validPeerId(id)||next===0||[...this.peers.values()].some(p=>p.slot===next))))return null;
+  const peer={slot:next,pc:null,channel:null,pending:[],attempt:null,signalAway:true,frameCodec:false,baselineCodec:false,codecAdvertised:false,frameEpoch:0,frameSender:null,frameReceiver:null,resyncAt:-Infinity};
   this.peers.set(id,peer);return peer;
  }
  openSocket(){
@@ -68,6 +136,7 @@ export class Lobby {
   const url=new URL("/signal/"+this.code,location.href);
   url.protocol=location.protocol==="https:"?"wss:":"ws:";
   if(this.host)url.searchParams.set("host","1");
+  if(this.host&&this.events.dormV2===true)url.searchParams.set("mode","v2");
   url.searchParams.set("token",this.token);
   if(this.everReady)url.searchParams.set("resume","1");
   let socket;try{socket=new WebSocket(url);}catch{this.scheduleReconnect();return;}
@@ -131,7 +200,7 @@ export class Lobby {
  disposePeer(peer){
   clearTimeout(peer.disconnectTimer);
   const pc=peer.pc,channel=peer.channel;
-  peer.pc=peer.channel=null;peer.pending=[];peer.attempt=null;
+  peer.pc=peer.channel=null;peer.pending=[];peer.attempt=null;peer.frameCodec=peer.baselineCodec=peer.codecAdvertised=false;peer.frameEpoch=0;peer.frameSender=peer.frameReceiver=null;peer.resyncAt=-Infinity;
   if(channel){channel.onclose=channel.onopen=channel.onmessage=null;try{channel.close();}catch{}}
   if(pc){pc.onconnectionstatechange=pc.onicecandidate=pc.ontrack=pc.ondatachannel=null;try{pc.close();}catch{}}
   this.voice.remove(peer.slot);
@@ -169,9 +238,57 @@ export class Lobby {
   const attach=channel=>{
    if(peer.pc!==pc){try{channel.close();}catch{}return;}
    peer.channel=channel;
-   channel.onopen=()=>{if(peer.pc!==pc)return;this.updateStatus();this.events.join(peer.slot);};
+   // Old peers keep their original JSON data messages. A new guest can
+   // opt in, one connection at a time; only hospital sends binary frames.
+   // Set arraybuffer rather than Blob so ordered delivery stays synchronous.
+   channel.binaryType="arraybuffer";
+   channel.onopen=()=>{
+    if(peer.pc!==pc)return;
+    if(!this.host)try{channel.send(JSON.stringify({type:"frame-codec",codec:FRAME_CODEC,baseline:FRAME_BASELINE_CODEC}));}catch{}
+    this.updateStatus();this.events.join(peer.slot);
+   };
    channel.onmessage=event=>{
-    if(!this.closed&&peer.pc===pc)try{this.events.message(peer.slot,JSON.parse(event.data));}catch{}
+    if(this.closed||peer.pc!==pc)return;
+    try{
+     if(typeof event.data!=="string"){
+      // Only owner-to-recipient snapshots have this representation. Guests
+      // cannot send compressed control packets or game authority messages.
+      if(!this.host){
+       if(isBaselineFrame(event.data)){
+        peer.frameReceiver??=new HospitalFrameReceiver(peer.frameEpoch);
+        const decoded=peer.frameReceiver.receive(event.data);
+        if(decoded.message)this.events.message(peer.slot,decoded.message);
+        if(decoded.ack)try{channel.send(JSON.stringify({type:"frame-ack",seq:decoded.ack,epoch:peer.frameEpoch}));}catch{}
+        if(decoded.resync&&performance.now()-peer.resyncAt>=500){
+         peer.resyncAt=performance.now();
+         try{channel.send(JSON.stringify({type:"frame-resync",epoch:peer.frameEpoch}));}catch{}
+        }
+       }else{
+        const frame=decodeHospitalFrame(event.data);if(frame)this.events.message(peer.slot,frame);
+       }
+      }
+      return;
+     }
+     if(this.host&&event.data.length>32768)return;
+     const message=JSON.parse(event.data);
+     if(this.host&&message?.type==="frame-codec"){
+      if(peer.codecAdvertised)return;
+      peer.codecAdvertised=true;
+      peer.frameCodec=message.codec===FRAME_CODEC;
+      peer.baselineCodec=peer.frameCodec&&message.baseline===FRAME_BASELINE_CODEC;
+     }else if(this.host&&message?.type==="frame-ack"){
+      if(peer.baselineCodec&&message.epoch===peer.frameEpoch)peer.frameSender?.ack(message.seq,message.epoch);
+     }else if(this.host&&message?.type==="frame-resync"){
+      if(peer.baselineCodec&&message.epoch===peer.frameEpoch)peer.frameSender?.resync(performance.now(),message.epoch);
+     }else if(this.host&&message?.type==="input"){
+      const input=this.events.dormV2===true?sanitizeRemoteInput(message.input):message.input;
+      if(!input)return;
+      this.events.message(peer.slot,{type:"input",input});
+     }else {
+      if(!this.host&&message?.type==="begin"){peer.frameEpoch=frameEpoch(message.round);peer.frameReceiver=null;peer.resyncAt=-Infinity;}
+      this.events.message(peer.slot,message);
+     }
+    }catch{}
    };
    channel.onclose=()=>this.peerLost(id,pc);
   };
@@ -179,7 +296,7 @@ export class Lobby {
   else pc.ondatachannel=e=>attach(e.channel);
   return peer;
  }
- async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason}){
+ async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason,dormV2,ok}){
   if(this.inGame||this.closed||this.kicked.has(from))return;
   if(type==="terminal"){
    if(reason==="started"&&this.connected().length){
@@ -187,7 +304,9 @@ export class Lobby {
    }
    return this.error(terminal[reason]||"ห้องถูกปิดแล้ว");
   }
+  if(type==="mode"&&this.host){if(ok&&typeof dormV2==="boolean")this.applyDormMode(dormV2);this.events.mode?.(ok,dormV2);return;}
   if(type==="ready"){
+   if(this.host&&typeof dormV2==="boolean")this.applyDormMode(dormV2);
    this.everReady=true;this.signalReady=true;this.retryDelay=500;this.reconnectSince=0;
    if(this.host&&Array.isArray(members)){
     const live=members.filter(validPeerId);
@@ -242,11 +361,26 @@ export class Lobby {
   }
  }
  connected(){return [...this.peers.values()].filter(p=>p.channel?.readyState==="open");}
- send(msg,slot){
-  const raw=JSON.stringify(msg);let sent=false;
+ send(msg,slot,now=performance.now()){
+  const raw=JSON.stringify(msg);let sent=false,packed,plainBytes;
+  const count=bytes=>{if(this.host&&this.economy&&msg.type==="frame")this.noteFrameBytes(now,bytes);};
   for(const p of this.connected()){
    if(slot!==undefined&&slot!==p.slot)continue;
-   if(p.channel.bufferedAmount<32768||!["frame","voice-activity"].includes(msg.type))try{p.channel.send(raw);sent=true;}catch{}
+   if(p.channel.bufferedAmount>=32768&&["frame","voice-activity"].includes(msg.type))continue;
+   if(this.host&&msg.type==="begin"){p.frameEpoch=frameEpoch(msg.round);p.frameSender=null;}
+   if(this.host&&msg.type==="frame"&&!!msg.game?.dorm&&p.baselineCodec){
+    p.frameSender??=new HospitalFrameSender(p.frameEpoch,Math.max(0,p.slot-1)*60);
+    let out;try{out=p.frameSender.prepare(raw,now);}catch{}
+    if(out)try{p.channel.send(out.packet);p.frameSender.commit(out,now);count(out.packet.byteLength);sent=true;continue;}catch{/* fall back to independent full frame */}
+   }
+   if(this.host&&msg.type==="frame"&&!!msg.game?.dorm&&p.frameCodec){
+    // Reuse compressed data only when the caller supplied the exact same
+    // frame to multiple peers. stateFor() normally sends each private view
+    // separately; no cross-recipient cache or dictionary is retained.
+    if(packed===undefined)try{packed=encodeHospitalFrame(raw);}catch{packed=null;}
+    if(packed)try{p.channel.send(packed);count(packed.byteLength);sent=true;continue;}catch{/* retain legacy JSON fallback */}
+   }
+   try{p.channel.send(raw);if(this.host&&this.economy&&msg.type==="frame")count(plainBytes??=new TextEncoder().encode(raw).byteLength);sent=true;}catch{}
   }
   return sent;
  }

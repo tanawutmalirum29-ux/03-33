@@ -61,8 +61,7 @@ export function fearConditions(game,slot,{light}={}){
  const torch=(light??p.light)&&usableLight(p);
  const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.downed&&!q.hidden&&
    q.camera==null&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
- const g=game.ghost;
- const nearby=!!(g?.active&&!g.delay&&!g.stun&&!g.obscured&&!isCloaked(g)&&p.floor===g.floor&&distance(p,g)<=FEAR_RULES.nearGhost&&sight(p,g,game));
+ const nearby=[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.obscured&&!isCloaked(g)&&p.floor===g.floor&&distance(p,g)<=FEAR_RULES.nearGhost&&sight(p,g,game));
  return {eligible:true,lit:!!torch||ambientPool(game,p)>=FEAR_RULES.litPool,companion,nearby,lastHeart:p.lives===1,witness};
 }
 export const initialFear=()=>({alone:0,level:0,breathWait:0,caption:0,witness:0,cause:""});

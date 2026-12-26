@@ -1,3 +1,4 @@
+import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
 import { cameras } from "./dorm-plan.js";
@@ -44,7 +45,7 @@ import { createViewportSync } from "./viewport.js";
 import { chooseTitleGhost, titleGhostPortrait } from "./title-ghost.js";
 
 const PI = Math.PI;
-const colors = [0xf3ad43, 0x6dc8ec, 0xe78276, 0x97cd6d, 0xb893f9];
+const colors = [0xf3ad43,0x6dc8ec,0xe78276,0x97cd6d,0xb893f9,0xdef69b,0xdb93d9,0x8ee6d0,0xd29963,0xa9c2fa];
 
 // Batch all stationary shapes of a material into one draw call.
 function builder(group, materials) {
@@ -227,7 +228,7 @@ export function createScene(canvas) {
   const vision = createVision(scene, camera, u);
   const nameTags=createNameTags(scene,camera);
   const questCompletionMarkers=createQuestCompletionMarkers(scene);
-  const attackGuideVisual=createAttackGuide(scene);
+  const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const decoyGeometry=new T.CylinderGeometry(.065,.065,.16,8),decoyMaterial=new T.MeshBasicMaterial({color:0x77756e});
   const decoyMeshes=Array.from({length:8},()=>{const m=new T.Mesh(decoyGeometry,decoyMaterial);m.visible=false;scene.add(m);return m;});
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
@@ -243,7 +244,7 @@ export function createScene(canvas) {
   scene.add(ghost);
   const variants = new Map();
   // Allocate the nurse atlas once, only if this scene needs her.
-  let blackoutMats,veilFX;
+  let blackoutMats,veilFX,partnerModel,partnerBlackoutMats;
   function ghostModel(type){
     if(type==="blackout"){
       blackoutMats??=blackoutMaterials(u,tex.plain);
@@ -252,6 +253,14 @@ export function createScene(canvas) {
     }
     if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
     return makeGhostModel(materials,type);
+  }
+  function partnerGhost(type){
+    if(partnerModel?.name===type)return partnerModel;
+    if(partnerModel)releaseModel(partnerModel);
+    if(type==="blackout")partnerBlackoutMats??=blackoutMaterials(u,tex.plain);
+    else if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
+    partnerModel=makeGhostModel(type==="blackout"?partnerBlackoutMats:materials,type);
+    scene.add(partnerModel);return partnerModel;
   }
   let selectedGhost;
   function selectGhost(type="warden") {
@@ -268,6 +277,8 @@ export function createScene(canvas) {
   }
   const wardGlow = glow(ghost, 0, 1.1, 0, 1.86, 2.78, 0xff9944, 0.72);
   wardGlow.visible = false;
+  const partnerWard=glow(scene,0,1.1,0,1.86,2.78,0xff9944,.72),partnerGold=glow(scene,0,1.1,0,1.65,2.65,0xffd35e,.66);
+  partnerWard.visible=partnerGold.visible=false;
   const goldGlow=new T.Group();scene.add(goldGlow);goldGlow.visible=false;
   glow(goldGlow,0,1.1,0,1.65,2.65,0xffd35e,.66);
   const goldSparks=Array.from({length:6},(_,i)=>glow(goldGlow,Math.sin(i*1.7)*.48,.38+i*.29,Math.cos(i*1.7)*.48,.23,.23,0xfff2b0,.9));
@@ -279,6 +290,7 @@ export function createScene(canvas) {
     const geometries=new Set();
     obj.traverse(part=>{if(part.geometry)geometries.add(part.geometry);});
     for(const geo of geometries)geo.dispose();
+    vision.releaseOwnedMaterials(obj);
     for(const mat of obj.userData.ownedMaterials || [])mat.dispose();
     obj.removeFromParent();
   }
@@ -329,6 +341,9 @@ export function createScene(canvas) {
     return syncViewport(lowQuality);
   }
   function render(time, game, me, view, shot) {
+    // A host may control either hunter; render that hunter as self without
+    // ever changing the authoritative primary/partner ordering.
+    if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
     // Recheck the real element right before each draw. Some WebKit resume
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
@@ -345,7 +360,8 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
-    nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();veilFX?.hide();
+    nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -512,7 +528,8 @@ export function createScene(canvas) {
     ghost.position.set(g?.x ?? titlePortrait.x, g ? height(g) : 0, g?.z ?? titlePortrait.z);
     ghost.rotation.set(0,third&&hunting?view.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
     veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
-    const shadowAt=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHint(game,self):null;
+    const shadowAt=game&&self&&!hunting&&!spectating&&!feed?[game.ghost,game.partner].filter(Boolean)
+      .map(g=>cloakShadowHint({...game,ghost:g},self)).filter(Boolean).sort((a,b)=>distance(self,a)-distance(self,b))[0]:null;
     if(shadowAt){
       // Maximum ~18% darkening at the centre, fading smoothly near the
       // edge of the limited observational range. No body, glow or HUD.
@@ -535,7 +552,26 @@ export function createScene(canvas) {
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
-    if(game&&self&&!feed&&!spectating)attackGuideVisual.update(game,self,hunting,view.yaw+PI);
+    const partner=game?.partner;
+    if(partner&&self&&partner.active&&!partner.obscured&&!isCloaked(partner)&&
+      Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&together(self,partner)){
+      const other=partnerGhost(partner.type);
+      if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
+      else if(spectating){other.visible=!partner.delay||!!partner.rescueRecovery;vision.appearance(other,null);}
+      else vision.actor(other,game,self,partner,true,echoSlots.has(partner.slot));
+      if(other.visible){
+        other.position.set(partner.x,height(partner),partner.z);other.rotation.y=partner.yaw;
+        detailLevel(other,distance(self,partner));
+        poseGhost(other,{...partner,modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
+        partnerWard.visible=!!partner.stun;partnerWard.position.set(partner.x,height(partner)+1.1,partner.z);
+        partnerGold.visible=goldProtected(partner);partnerGold.position.set(partner.x,height(partner)+1.1,partner.z);
+        if(partner.slot!=null&&speaking.has(partner.slot)&&(echoSlots.has(partner.slot)||sight(self,partner,game)))nameTags.showVoice(partner.slot,partner,other,echoSlots.has(partner.slot));
+      }
+    }
+    if(game&&self&&!feed&&!spectating){
+      attackGuideVisual.update(game,self,hunting,view.yaw+PI);
+      if(partner&&!hunting)partnerGuide.update({...game,ghost:partner},self,false,view.yaw+PI);
+    }
     if(hunting&&g?.perk==="listen"&&g.listenTime>0&&!spectating&&!feed){
       for(const [index,mark] of (g.listenMarks||[]).entries())if(mark.floor===self.floor)nameTags.showListenMark(index,mark);
     }
@@ -644,6 +680,7 @@ export function createScene(canvas) {
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     nameTags.hide();
     for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
+    if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     showFloor(null,null,0,false);
     vision.update(null);
     u.playerView.value=0;

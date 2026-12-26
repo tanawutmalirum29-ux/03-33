@@ -1,3 +1,4 @@
+import { hunters,asHunter } from "./hunters.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
@@ -54,7 +55,13 @@ export function noiseLevel(game,point,kind){
 }
 // Cane probability and voice volume are calculated by their existing systems.
 // Their confirmed strength can be supplied here instead of recomputing it.
-export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={}){
+export function emitNoise(game,point,kind,options={}){
+  if(!game.partner||options.level!=null||kind==="fear")return listenForNoise(game,point,kind,options);
+  let heard=false;
+  for(const g of hunters(game))if(asHunter(game,g,()=>listenForNoise(game,point,kind,options)))heard=true;
+  return heard;
+}
+function listenForNoise(game,point,kind,{slot=null,level=null,remember=null}){
   const g=game.ghost,profile=HEARING[kind];
   if(!profile||!g.active||g.delay||g.stun||!point||point.eliminated||game.players?.[slot]?.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
   const volume=level==null?noiseLevel(game,point,kind):Math.max(0,Math.min(1,level));

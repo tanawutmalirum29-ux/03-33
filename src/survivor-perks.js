@@ -63,7 +63,7 @@ export function publicHuman(p){
 export function revealedRoundPerks(game){
  if(!game?.result)return undefined;
  if(game.roundPerkRoster)return game.roundPerkRoster;
- return {ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,p.name||""]))};
+ return {ghost:(game.ghost.secondary?game.partner:game.ghost).perk||null,...(game.partner?{partner:(game.ghost.secondary?game.ghost:game.partner).perk||null}:{}),survivors:Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,p.name||""]))};
 }
 
 export function bondTarget(viewer,target){return viewer?.perk==="bond"&&!viewer.eliminated&&!viewer.downed&&!viewer.hidden&&viewer.camera==null&&target&&target!==viewer&&!target.eliminated&&!!target.downed&&target.floor===viewer.floor&&Number.isFinite(target.x)&&Number.isFinite(target.z);}

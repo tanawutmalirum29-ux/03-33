@@ -195,5 +195,11 @@ export function createVision(scene, camera, u) {
     else appearance(obj, outline ? (ghost ? spectre : ally) : null);
     return !!outline || blind;
   }
-  return { update, actor, appearance, ghostColor };
+  function releaseOwnedMaterials(obj){
+    for(const source of obj.userData.ownedMaterials||[]){
+      const copy=actorMaterials.get(source);
+      if(copy){copy.dispose();actorMaterials.delete(source);}
+    }
+  }
+  return { update, actor, appearance, ghostColor, releaseOwnedMaterials };
 }

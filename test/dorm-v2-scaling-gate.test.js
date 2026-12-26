@@ -27,8 +27,8 @@ function relocateForInteraction(g,id,slot=0){
   assert.ok(atWork(g,p,id),id+" physical fixture");
   return p;
 }
-test("initial human count freezes a work graph of 18-42 distinct units, excluding bot roles",()=>{
-  for(let n=1;n<=5;n++){
+test("initial human count freezes a work graph of 18-60 distinct units, including initial survivor bots",()=>{
+  for(let n=1;n<=8;n++){
     const g=round(n),ids=activeAudits(g);
     assert.equal(g.dorm.humanCount,n);
     assert.equal(g.dorm.requiredTasks,18+6*(n-1));
@@ -52,12 +52,12 @@ test("initial human count freezes a work graph of 18-42 distinct units, excludin
     }
   }
   const bots=round(5,{botSlots:[1,2,3,4]});
-  assert.equal(bots.dorm.humanCount,1);
-  assert.equal(plannedWork(bots),18);
+  assert.equal(bots.dorm.humanCount,5);
+  assert.equal(plannedWork(bots),42);
   assert.equal(round(3,{ghostSlot:2}).dorm.humanCount,2);
 });
 test("every scaled evidence unit must be finished before report, and extra work isn't fake progress",()=>{
-  for(let n=1;n<=5;n++){
+  for(let n=1;n<=8;n++){
     const g=round(n);
     caseBeforeReport(g);
     const extra=activeAudits(g);

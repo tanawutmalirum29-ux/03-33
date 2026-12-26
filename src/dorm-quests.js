@@ -53,9 +53,29 @@ export const tasks={
 for(const [i,n] of bellRooms.entries())tasks["bell"+(i+1)]=task(n,"คืนสัญญาณกริ่ง "+(i+1)+"/3","echo",
   "กดตามไฟที่กะพริบเพื่อกู้เลขท้ายห้อง ตู้กุญแจ 212 ใช้เลขทั้งสามเรียงตามเวลากดกริ่ง","กริ่งจุดที่ "+(i+1)+" ส่งสัญญาณกลับมา",
   ["roll","footage","photo"],{zone:4});
-// Six independently actionable evidence / equipment checks per additional
-// human-controlled survivor. Bots help but never inflate the assignment size.
-// Each station is physical and distinct; these are completed jobs, not taps.
+// Six independently actionable evidence / equipment checks per initial
+// survivor (including bots). A disconnect cannot lower the frozen quota.
+// Each job uses a distinct physical station, not repeated completion taps.
+// Secondary evidence stations reuse actual authored equipment footprints.
+// The interaction point is just in front of the fixture, outside its solid
+// boundary; stand is further forward in a clear aisle.  No extra meshes,
+// invisible collision or teleports.  Thai labels remain unique in the journal.
+const auditStation=(id,floor,x,z,dx,dz,reach=.8)=>({id,x,z,dx,dz,floor,v2:true,kind:"evidence",stand:{x:x+dx*reach,z:z+dz*reach,floor,v2:true}});
+const secondaryStations=Object.fromEntries([
+  auditStation("เครื่องซักผ้า",1,13.31,-13.5,-1,0),
+  auditStation("ตู้จดหมายล็อบบี้",1,6.56,11.64,0,-1),
+  auditStation("บ่อน้ำลานกลาง",1,.82,2,-1,0),
+  auditStation("ถังขยะลานหลัง",1,-25.19,-12,1,0),
+  auditStation("ถังน้ำข้างหอ",1,-27.03,4,-1,0),
+  auditStation("ป้อมยามหน้าหอ",1,7,18.18,0,-1),
+  auditStation("ตู้ควบคุมไฟผนัง",1,-13.31,-13.5,1,0),
+  auditStation("ชั้นเครื่องมือ",1,-12.3,-4.86,0,-1),
+  auditStation("เตียงห้องพยาบาล",1,13.31,13.5,-1,0),
+  auditStation("ถังน้ำดาดฟ้าฝั่ง A",4,-7,-10.91,0,1),
+  auditStation("มอเตอร์ระบายควัน",4,11.86,-3,-1,0),
+  auditStation("เสาส่งสัญญาณ",4,3,13.39,0,1),
+  auditStation("ชุดมอเตอร์ปั๊มน้ำ",4,-11.89,12.8,-1,0),
+].map(at=>[at.id,at]));
 const audits=[
   [2,201,"ตรวจกลอนห้องพยาน","pins","roll","มือจับที่เสียรูปยืนยันแรงกระแทกจากภายใน"],
   [2,202,"ประกอบชิ้นส่วนกระจก","pairs","roll","เศษกระจกจากทางหนีตรงกับภาพในรายงาน"],
@@ -81,6 +101,27 @@ const audits=[
   [5,"นั่งเล่น","กู้สัญญาณเครื่องรับส่วนรวม","tune","roll","ได้ข้อมูลเสียงแจ้งเตือนที่ขาดช่วง"],
   [5,"น้ำรวม","ทดสอบวาล์วดับเพลิง","balance","photo","วาล์วห้องน้ำรวมปิดค้าง"],
   [5,"พื้นที่ไฟไหม้","ประกอบชิ้นส่วนหลักฐานไหม้","pairs","footage","ยืนยันว่าร่องรอยสอดคล้องกับเทปของแม่"],
+  // Sizes 6–8 broaden this case across the existing dorm and grounds.
+  // The early safety/equipment checks are independent; later forensic
+  // checks follow evidence already discovered by the team.
+  [6,"ห้องน้ำ","ตรวจบันทึกการจ่ายน้ำ","balance",null,"แรงดันน้ำตกก่อนประกาศอพยพ"],
+  [6,"พยาบาล","จับคู่ใบเวรกับบัญชีผู้พัก","pairs",null,"ใบเวรยืนยันว่าพยาบาลอยู่ในหอตอนเกิดเหตุ"],
+  [6,"พิธีกรรม","ตรวจเครื่องหมายบนเศษกระดาษ","match","roll","รอยดาวใช้ชี้ทางนัดพบ ไม่ใช่รหัสกุญแจ"],
+  [6,"เก็บหลักฐาน","เทียบภาพกับบัญชีพยาน","pairs","photo","ภาพและบันทึกพยาบาลยืนยันว่าคู่แม่ลูกอยู่ในหอ"],
+  [6,"ทางขึ้นดาดฟ้า","ตรวจสลักป้ายทางขึ้น","pins","footage","ป้ายหนีไฟถูกเปลี่ยนหลังเกิดเหตุ"],
+  [6,"เครื่องซักผ้า","ทดสอบวงจรเครื่องซัก","timing",null,"วงจรซักรีดไม่ได้เป็นต้นเพลิง"],
+  [7,"ตู้จดหมายล็อบบี้","จับคู่ตราใบแจ้งซ่อม","match",null,"ใบแจ้งซ่อมกลอนทางหนีถูกส่งก่อนคืนเกิดเหตุ"],
+  [7,"บ่อน้ำลานกลาง","ทดสอบระดับน้ำสำรอง","balance",null,"บ่อน้ำยังมีน้ำ แต่ระบบจ่ายไปชั้นบนไม่ทำงาน"],
+  [7,"ถังขยะลานหลัง","จับคู่รอยฉีกใบสั่งงาน","pairs",null,"เศษใบสั่งงานระบบกลอนตรงกับแฟ้มช่าง"],
+  [7,"ถังน้ำข้างหอ","ตรวจแรงดันถังสำรอง","balance","photo","ถังสำรองมีแรงดันไม่พอจ่ายให้ทางหนี"],
+  [7,"ป้อมยามหน้าหอ","ตรวจหน้าสัมผัสสัญญาณยาม","timing","roll","สัญญาณเวรยามขาดช่วงหลังประตูปิด"],
+  [7,"ตู้ควบคุมไฟผนัง","เทียบตราวงจรแจ้งเตือน","match","footage","ตราวงจรเตือนแยกจากสายไฟห้องพัก"],
+  [8,"ชั้นเครื่องมือ","จัดชิ้นส่วนกลอนที่ถอดไว้","pins",null,"มีชิ้นส่วนปลดฉุกเฉินถูกถอดเก็บไว้ในชั้นเครื่องมือ"],
+  [8,"เตียงห้องพยาบาล","ประกอบฉลากปฐมพยาบาล","pairs",null,"เวลาบนฉลากตรงกับการช่วยเหลือหลังสัญญาณเตือน"],
+  [8,"ถังน้ำดาดฟ้าฝั่ง A","ตรวจแรงดันท่อเหนือชั้นสาม","balance","photo","ท่อสำรองด้าน A ยังจ่ายน้ำไม่ถึงชั้นสาม"],
+  [8,"มอเตอร์ระบายควัน","ตรวจจังหวะรีเลย์มอเตอร์","timing","footage","รีเลย์ตัดการระบายควันก่อนแม่กลับขึ้นไป"],
+  [8,"เสาส่งสัญญาณ","กู้คลื่นวิทยุฉุกเฉิน","tune","roll","คลื่นบันทึกเวลาการเรียกความช่วยเหลือ"],
+  [8,"ชุดมอเตอร์ปั๊มน้ำ","ปรับชุดสลักปลดปั๊ม","pins","photo","สลักปลดถูกตรึงค้างในตำแหน่งปิด"],
 ];
 for(const [i,[scale,site,title,type,req,clue]] of audits.entries()){
   tasks["audit"+(i+1)]=task(site,title,type,
@@ -102,7 +143,7 @@ export function completedWork(g){
     Number(routes.some(id=>done(g,id+"Key")))+Number(routes.some(id=>done(g,id)));
 }
 export const done=(g,id)=>g.dorm.done.includes(id);
-export const target=(g,id)=>sites[/^bell[1-3]$/.test(id)?g.order[Number(id.at(-1))-1]:tasks[id]?.site];
+export const target=(g,id)=>sites[/^bell[1-3]$/.test(id)?g.order[Number(id.at(-1))-1]:tasks[id]?.site]??secondaryStations[tasks[id]?.site];
 export const siteName=(g,id)=>{
   const at=target(g,id);
   return levelName(at.floor)+" · "+(typeof at.id==="number"?"ห้อง "+at.id:at.id==="312-lock"?"หน้าห้อง 312":at.id);
@@ -110,8 +151,8 @@ export const siteName=(g,id)=>{
 export const pinCode=g=>g.order.map(n=>n%10).join("");
 export function newDorm(game,rand=Math.random){
   game.seconds=ROUND_SECONDS;
-  const count=Math.max(1,Math.min(5,Object.values(game.players).filter(p=>!p.bot).length));
-  // Defence caches rise slowly with the real survivor count. More players
+  const count=Math.max(1,Math.min(8,Object.values(game.players).length));
+  // Defence caches rise slowly with the initial survivor count. More players
   // do not get proportionally more wards to chain-stun one hunter.
   const supplies=shuffle(Array.from({length:drawers.length},(_,i)=>i),rand).slice(0,12+count*2);
   game.dorm={done:[],humanCount:count,requiredTasks:18+6*(count-1),elapsed:0,escapedSlots:[],power:0,spares:0,opened:[],
@@ -120,8 +161,9 @@ export function newDorm(game,rand=Math.random){
   game.order=shuffle(bellRooms,rand);
   game.fuses=[];
   game.roomDoors={};game.roomLights=0;game.decoys=[];game.drops=[];
-  for(const [i,p] of Object.values(game.players).entries())Object.assign(p,{v2:true,x:(i-1.5)*.7,z:14,floor:1});
+  for(const [i,p] of Object.values(game.players).entries())Object.assign(p,{v2:true,x:(i%4-1.5)*.7,z:i<4?14:12.7,floor:1});
   Object.assign(game.ghost,{v2:true,x:8,z:-9.8,floor:2});
+  if(game.partner)Object.assign(game.partner,{v2:true,x:-8,z:9.8,floor:3});
 }
 export const available=(g,id)=>{
   const t=tasks[id];

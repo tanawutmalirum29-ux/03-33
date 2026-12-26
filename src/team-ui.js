@@ -62,7 +62,7 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   }
   function renderRoster(game,slot,hunter){
     const entries=Object.entries(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
-    roster.hidden=!entries.length;
+    roster.hidden=!entries.length;roster.dataset.large=String(entries.length>4);roster.parentElement?.classList.toggle("largeRoster",entries.length>4);
     const sig=JSON.stringify([hunter,entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,hunter?null:activeCallout(game,slot,id)?.text,allowed])]);
     if(sig===rosterSig)return;rosterSig=sig;roster.replaceChildren();
     for(const [id,p] of entries){
@@ -103,7 +103,7 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
     }
   }
   function refresh(game,slot,permitted){
-    world=game;me=slot;const hunter=game?.ghost.slot===slot,team=game?.team,real=game?.players[slot],others=Object.keys(game?.players||{}).length>1;
+    world=game;me=slot;const hunter=game?.ghost.slot===slot||game?.partner?.slot===slot,team=game?.team,real=game?.players[slot],others=Object.keys(game?.players||{}).length>1;
     allowed=!!(permitted&&team&&real&&others&&!hunter);
     button.disabled=!allowed;button.hidden=!allowed;
     renderRoster(game,slot,hunter);

@@ -4,9 +4,10 @@ export const LIGHT_CHARGE_SECONDS=2;
 export const LIGHT_STOP_SECONDS=1.2;
 export const LIGHT_RESIST_SECONDS=8;
 const EPS=1e-9;
+const charge=game=>game.ghost.secondary?'partnerCharge':'beamCharge';
 export function clearBeamCharge(game){
  game.ghost.beamCharge=0;
- for(const p of Object.values(game.players))p.beamCharge=0;
+ for(const p of Object.values(game.players))p[charge(game)]=0;
 }
 export function tickBeamStop(game,dt,canStun){
  const g=game.ghost,eligible=Object.values(game.players).filter(canStun),lit=eligible.length>0;
@@ -23,8 +24,8 @@ export function tickBeamStop(game,dt,canStun){
    clearBeamCharge(game);return lit;
  }
  for(const p of Object.values(game.players))
-   p.beamCharge=eligible.includes(p)?Math.min(LIGHT_CHARGE_SECONDS,(p.beamCharge||0)+dt):0;
- g.beamCharge=Math.max(0,...eligible.map(p=>p.beamCharge));
+   p[charge(game)]=eligible.includes(p)?Math.min(LIGHT_CHARGE_SECONDS,(p[charge(game)]||0)+dt):0;
+ g.beamCharge=Math.max(0,...eligible.map(p=>p[charge(game)]));
  if(g.beamCharge+EPS>=LIGHT_CHARGE_SECONDS){
    g.frozen=true;g.beamHold=0;clearBeamCharge(game);
  }

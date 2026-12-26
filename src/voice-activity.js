@@ -11,17 +11,17 @@ export function voiceActivityFor(game, viewer, samples, slots) {
   if(game&&(game.result||!listener||listener.eliminated||listener.hidden||listener.camera!=null))return [];
   const active=[];
   for(const {slot,level} of samples){
-    if(!Number.isInteger(slot)||slot<0||slot>4||!allowed.has(slot)||!Number.isFinite(level)||level<=0)continue;
+    if(!Number.isInteger(slot)||slot<0||slot>9||!allowed.has(slot)||!Number.isFinite(level)||level<=0)continue;
     if(!game){active.push({slot,level:Math.min(3,Math.max(1,Math.ceil(level*18)))});continue;}
     if(slot===viewer)continue;
     const source=voiceActor(game,slot);
     if(!source||source.eliminated||source.hidden||source.bot||source.obscured||
-      (source===game.ghost&&(!source.active||source.delay||isCloaked(source))))continue;
+      (source.type&&(!source.active||source.delay||isCloaked(source))))continue;
     const gain=voiceGain(game,slot,viewer);
     const audible=level*gain;
     if(audible<.006)continue;
-    if(listener===game.ghost&&!ghostCanSee(listener,source,game))continue;
-    if(listener.job!=="blind"&&listener!==game.ghost&&!sight(listener,source,game))continue;
+    if(listener.type&&!ghostCanSee(listener,source,game))continue;
+    if(listener.job!=="blind"&&!listener.type&&!sight(listener,source,game))continue;
     active.push({slot,level:Math.min(3,Math.max(1,Math.ceil(audible*24)))});
   }
   return active;
@@ -30,8 +30,8 @@ export function voiceActivityFor(game, viewer, samples, slots) {
 export function sanitizeSpeakers(value) {
   if(!Array.isArray(value))return [];
   const found=new Set(),out=[];
-  for(const s of value.slice(0,5)){
-    if(!Number.isInteger(s?.slot)||s.slot<0||s.slot>4||found.has(s.slot)||!Number.isInteger(s.level)||s.level<1||s.level>3)continue;
+  for(const s of value.slice(0,10)){
+    if(!Number.isInteger(s?.slot)||s.slot<0||s.slot>9||found.has(s.slot)||!Number.isInteger(s.level)||s.level<1||s.level>3)continue;
     found.add(s.slot);out.push({slot:s.slot,level:s.level});
   }
   return out;
@@ -47,7 +47,7 @@ export function speechEchoes(game,viewer,speakers) {
   for(const s of sanitizeSpeakers(speakers)){
     const source=voiceActor(game,s.slot);
     if(!source||source===viewer||source.hidden||source.eliminated||source.bot||source.obscured||
-      (source===game.ghost&&(!source.active||source.delay||isCloaked(source)))||!together(viewer,source)||
+      (source.type&&(!source.active||source.delay||isCloaked(source)))||!together(viewer,source)||
       !Number.isFinite(source.x)||!Number.isFinite(source.z)||voiceGain(game,s.slot,viewerSlot)<=0)continue;
     out.push({...s,x:source.x,z:source.z,floor:source.floor,radius:2.3+s.level*.7,strength:.42+s.level*.15});
   }

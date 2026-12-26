@@ -12,6 +12,7 @@ import { full, lightCharge, usableLight, wardCount } from "./inventory.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { helpSeconds } from "./survivor-perks.js";
+import { hunters as roundHunters,asHunter } from "./hunters.js";
 
 // The bot remembers only symbols it actually saw. It submits the same
 // per-revision button packet as a touch player and never calls complete().
@@ -218,7 +219,8 @@ function rescuePlan(game,p,b){
     const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
     // A visible down/recovery cue, an actual shield or a ready nearby
     // medic gives a short rescue window. Do not read an unseen position.
-    const recovery=game.ghost.active&&!isCloaked(game.ghost)?Math.max(game.ghost.delay||0,game.ghost.stun||0):0;
+    const visibleThreats=roundHunters(game).filter(h=>h.active&&!isCloaked(h)&&distance(p,h)<8&&sight(p,h,game));
+    const recovery=visibleThreats.length?Math.min(...visibleThreats.map(h=>Math.max(h.delay||0,h.stun||0))):0;
     const needsShield=recentlyDangerous&&p.job==="medic"&&!p.recharge&&(p.shield||0)<travel+remainingHelp&&travel+remainingHelp<=4;
     if(recentlyDangerous&&!needsShield&&Math.max(recovery,p.shield||0)<travel+remainingHelp+.1)continue;
     return {kind:"rescue",key:"rescue:"+q.name,at:point(q),object:q,needsShield};
@@ -294,7 +296,13 @@ function choose(game,p,b){
     if(game.dorm.done.includes("report")){
       return ranked.map(o=>({o,cost:escapeCost(game,p,o,b)})).sort((a,b)=>a.cost-b.cost||String(a.o.key).localeCompare(String(b.o.key)))[0].o;
     }
-    return ranked.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at)||String(a.key).localeCompare(String(b.key)))[0];
+    // Large teams can spread across many public jobs. Keep one worker on
+    // the case-opening lane rather than all eight choosing nearby audits,
+    // without sending extra workers to an already-reserved terminal.
+    const urgency=id=>game.dorm.humanCount>5?
+      (id==="breaker"?22:id==="tools"||id==="spare"?12:
+        ["roll","footage","photo","safe","unlock","tape","roofRelay","report"].includes(id)?9:0):0;
+    return ranked.sort((a,b)=>(estimate(p,a.at)-urgency(a.key))-(estimate(p,b.at)-urgency(b.key))||String(a.key).localeCompare(String(b.key)))[0];
   }
   // Drawers are selected solely by the published map and observed opened
   // state. Never inspect the hidden supply index or hidden puzzle state.
@@ -318,9 +326,12 @@ function choose(game,p,b){
   return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at))[0]||null;
 }
 export function dormSurvivor(game,p,dt){
-  const g=game.ghost,b=brainOf(p),now=game.team.time,idle=idleFor(p);
-  // Humans see a ghost only at a bounded line of sight (blackout invisible).
-  const seen=!p.hidden&&g.active&&!g.delay&&!isCloaked(g)&&distance(g,p)<8&&sight(p,g,game);
+  const b=brainOf(p),now=game.team.time,idle=idleFor(p);
+  // Only real, bounded visibility is used. Do not use an unseen second
+  // hunter's exact coordinates as a shortcut for navigation or rescue.
+  const visible=roundHunters(game).filter(h=>!p.hidden&&h.active&&!h.delay&&!isCloaked(h)&&distance(h,p)<8&&sight(p,h,game))
+    .sort((a,b)=>Number(!!(a.stun||a.frozen))-Number(!!(b.stun||b.frozen))||distance(a,p)-distance(b,p));
+  const g=visible[0]??game.ghost,seen=visible.length>0;
   const dangerous=seen&&!g.stun&&!g.frozen&&!p.shield;
   if(seen)b.threat={...point(g),time:now};
   const escaping=b.threat&&now-b.threat.time<3.3&&!p.shield;
@@ -333,7 +344,7 @@ export function dormSurvivor(game,p,dt){
     b.job=null;
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
     if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
-    if(canStun&&p.job==="guard"&&guardCanStun(game,{...p,yaw}))return {...idle,skill:true,yaw};
+    if(canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};
     if(p.job==="medic"&&!p.recharge)return {...idle,skill:true,yaw};
     if(canStun&&usableLight(p)&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
       // Interpose a light while retreating, rather than hold indefinitely
@@ -430,7 +441,7 @@ export function dormSurvivor(game,p,dt){
   if(job.kind==="standby"&&d<.25)return idle;
   // An audible but unseen ghost yields no usable bearing. Walk quietly
   // past that area instead of deriving its exact coordinates from the host.
-  const cue=isCloaked(g)?cloakSound(game,p):normalStepCue(game,p);
+  const cue=roundHunters(game).map(h=>asHunter(game,h,()=>isCloaked(h)?cloakSound(game,p):normalStepCue(game,p))).filter(Boolean).sort((a,b)=>a.distance-b.distance)[0];
   const quiet=!!cue&&!seen&&cue.distance<=5;
   const walk=direction(game,p,job.at,dt,quiet?1.3:4.7);
   return {...walk,run:!quiet,crouch:quiet};

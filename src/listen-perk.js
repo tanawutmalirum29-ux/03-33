@@ -8,7 +8,7 @@ const activities=new WeakMap();
 const now=game=>game?.team?.time||0;
 const quantize=v=>Math.round(v/LISTEN.grid)*LISTEN.grid;
 export function recordListenActivity(game,p,kind){
- if(game?.ghost?.perk!=="listen"||!p?.job||p.eliminated||p.downed&&kind!=="movement"||p.hidden||!(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+ if((game?.ghost?.perk!=="listen"&&game?.partner?.perk!=="listen")||!p?.job||p.eliminated||p.downed&&kind!=="movement"||p.hidden||!(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
  let entries=activities.get(game);if(!entries)activities.set(game,entries=new WeakMap());
  entries.set(p,{x:p.x,z:p.z,floor:p.floor,at:now(game),kind});
  return true;
