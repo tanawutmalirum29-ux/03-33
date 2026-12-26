@@ -3,6 +3,7 @@ import * as T from "three";
 import { sculptFace, sculptHand } from "./human-sculpts.js";
 import { modelPart, pivot } from "./survivors/geometry.js";
 import { patterns } from "./survivors/patterns.js";
+import { medicHand } from "./survivors/medic-gear.js";
 import { elderHand } from "./survivors/elder-gear.js";
 import { survivorHead } from "./survivors/head.js";
 import { dress, leg, sleeve, equipment, workLight } from "./survivors/wardrobe.js";
@@ -56,7 +57,10 @@ export function makeHuman(materials,job="runner",color,options={}){
     leg(r,l,mats);
     sleeve(r,l,mats);
     const scale=job==="guard"?1.22:1.12;
-    Object.assign(l,job==="blind"?elderHand(wrist,mats,p.skin,side):sculptHand(wrist,mats,p.skin,side,scale,job,{modelPart,pivot}));
+    const hand=job==="blind"?elderHand(wrist,mats,p.skin,side):
+      job==="medic"&&!archive?medicHand(wrist,mats,p,side):
+      sculptHand(wrist,mats,p.skin,side,scale,job,{modelPart,pivot});
+    Object.assign(l,hand);
     limbs.push(l);
   }
   r.gear=pivot(root,"gear",0,0,0,T.Group);

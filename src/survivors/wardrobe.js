@@ -1,3 +1,5 @@
+import { medicKit } from "./medic-gear.js";
+import { medicDress, medicSleeve, loafers } from "./medic-uniform.js";
 import { overcoat } from "./elder-coat.js";
 import { satchel, whiteCane } from "./elder-gear.js";
 import { uv } from "./layout.js";
@@ -40,18 +42,12 @@ function tailoring(b,p,origin){
       seam([[s*25,262],[s*28,291],[s*40,304],[s*66,303],[s*73,290],[s*76,264]],0x364052,.002,1.4);
     }
     for(const y of [220,260,303,349])b.ball(0,(origin-y)*k,(depth(0,y)+2)*k,.008,.008,.004,0x553523);
-  }else{
-    for(const s of sides){
-      flap(s<0?-34:9,164,25,26,4,0,.89);
-      seam([[s*45,213],[s*47,233],[s*47,251],[s*45,280]],0x8fa6ae,.004,2);
-    }
-    flap(12,221,33,32,3);
-    seam([[-45,211],[-25,208],[0,207],[25,208],[45,211]],0x91aab5,.005,2);
   }
 }
 
 export function dress(r,mats){
   const {p,job,spine,pelvis,hem}=r, k=p.unit;
+  if(job==="medic"&&!p.archiveMother)return medicDress(r,mats);
   if(job==="blind")return overcoat(r,mats);
   const b=modelPart(spine,mats), origin=p.waist;
   loft(b,p,p.torso,origin,p.shirt,{steps:26,fold:.019,cap:true,map:(pt,u,v,sign)=>uv(sign>0?p.atlas.shirt:p.atlas.back,sign*pt.x,pt.y),shape(pt,u,v,sign){
@@ -96,13 +92,6 @@ export function dress(r,mats){
       if(job==="medic")pt.y+=4*v*v*clamp((pt.y-464)/42,0,1);
     }
   });
-  if(job==="medic"&&!p.archiveMother){
-    // Separate apron layer, bound to the same hem weights.
-    patch(skirt,p,p.hip,(u,v)=>{
-      const y=374+v*95,x=(2*u-1)*(64+v*13);
-      return [x,y,51*Math.sqrt(1-(x/(75+v*12))**2)+2];
-    },0xe4dfd6,20,7,2,p.atlas.seat);
-  }
   skirt.finish();
 }
 
@@ -118,7 +107,7 @@ export function leg(r,l,mats){
       rows.unshift([y-20,1,1],[y-16,w*.63,d*.65],[y-8,w*.87,d*.90]);
     }
     loft(b,p,rows,upper?p.hip:p.knee,job==="medic"?p.skin:p.lower,{
-      steps:job==="blind"?12:18,fold:job==="medic"?.006:.031,
+      steps:job==="blind"||job==="medic"&&!p.archiveMother?12:18,fold:job==="medic"?.006:.031,
       map:(pt,u,v,sign)=>uv(sign>0?p.atlas.leg:p.atlas.calf,u,Math.max(p.hip,pt.y))
     });
     if(upper&&(job==="runner"||job==="guard")){
@@ -133,7 +122,8 @@ export function leg(r,l,mats){
     }
     b.finish();
   }
-  footwear(r,l,mats);
+  if(job==="medic"&&!p.archiveMother)loafers(p,l,mats);
+  else footwear(r,l,mats);
 }
 
 function footwear({job,p},l,mats){
@@ -167,6 +157,7 @@ function footwear({job,p},l,mats){
 }
 
 export function sleeve({job,p},l,mats){
+  if(job==="medic"&&!p.archiveMother)return medicSleeve(p,l,mats);
   const s=l.side;
   for(const upper of [true,false]){
     const b=modelPart(upper?l.upper:l.elbow,mats);
@@ -200,30 +191,25 @@ function pouch(b,p,x,y,z,w,h,d,angle,color){
 }
 export function equipment(r,mats){
   const {job,p,harness,gear}=r, k=p.unit;
+  if(job==="medic"&&!p.archiveMother)return medicKit(r,mats);
   const b=modelPart(harness,mats);
-  if((job==="runner"||job==="guard"||job==="medic")&&!p.archiveOwner&&!p.archiveMother){
+  if((job==="runner"||job==="guard")&&!p.archiveOwner&&!p.archiveMother){
     const runner=job==="runner",guard=job==="guard";
-    const y=runner?354:guard?388:315,w=runner?65:guard?91:62,d=runner?43:guard?57:44;
+    const y=runner?354:388,w=runner?65:91,d=runner?43:57;
     loft(b,p,[[y-13,w-4,d-4],[y-12,w,d],[y+11,w+1,d+1],[y+13,w-3,d-3]],p.hip,0x302923,{
       steps:19,shape(pt,u,v,sign){
         const slope=(guard?3:8)*u;
         pt.y-=slope;
       },map:(pt,u,v,sign,i)=>uv(p.atlas.belt,u,i/1.5-1)
     });
-    b.box(0,(p.hip-y)*k,(d+1)*k,.062,.036,.009,guard?0x4b4035:runner?0x332c26:0x967d65);
-    b.box(0,(p.hip-y)*k,(d+3)*k,.047,.023,.006,guard?0x231f1c:runner?0x221e1b:0xb59c81);
+    b.box(0,(p.hip-y)*k,(d+1)*k,.062,.036,.009,guard?0x4b4035:0x332c26);
+    b.box(0,(p.hip-y)*k,(d+3)*k,.047,.023,.006,guard?0x231f1c:0x221e1b);
   }
   if(job==="runner"){
     pouch(b,p,-46,371,34,46,46,24,-.61,0x4a3b32);
     b.tube([[-.18,.134,.084],[-.212,-.011,.102]],.014,.019,0x1b1919);
     b.ball(-.212,-.011,.102,.017,.006,.017,0xc3bfb6,0,0,-.22);
     b.part(new T.TorusGeometry(.014,.0026,5,12).scale(1,2,1),.111,.012,.104,0xb0a08e);
-  }else if(job==="medic"&&!p.archiveMother){
-    for(const s of sides){
-      pouch(b,p,s*51,s>0?336:346,37,50,56,29,s*.73,0xb59e85);
-      b.tube([[s*.12,.051,.12],[s*.13,-.027,.12]],.017,.018,0xd7c8af);
-    }
-    b.part(new T.TorusGeometry(.011,.0024,5,13).scale(1,2.4,1),.153,-.103,.09,0x473c39);
   }else if(job==="blind"){
     satchel(b,p);
     whiteCane(r,mats);

@@ -1,3 +1,4 @@
+import { medicHead } from "./medic-head.js";
 import { elderHead } from "./elder-head.js";
 import { uv } from "./layout.js";
 import * as T from "three";
@@ -10,9 +11,10 @@ const clamp=T.MathUtils.clamp;
 // philtrum, lips and jaw in depth. The same metric space locates the hats,
 // ear rims, swept hair, lamp and spectacles.
 export function survivorHead(head,mats,p){
+  if(p.job==="medic")return medicHead(head,mats,p);
   if(p.job==="blind")return elderHead(head,mats,p);
   const b=modelPart(head,mats),{job,temple:w,eye,nose,lip,chin,unit:k}=p;
-  const runner=job==="runner",medic=job==="medic",guard=job==="guard";
+  const runner=job==="runner",guard=job==="guard";
   const atlas=p.atlas;
   const rows=[
     [eye-w*1.34,.05,.08,-.21],[eye-w*1.27,.44,.61,-.18],[eye-w*1.1,.78,.91,-.17],
@@ -71,7 +73,7 @@ export function survivorHead(head,mats,p){
     ridge(points.map(u=>[cx+.245*w*u,eye-w*(.203+.04*(1-u*u)+s*u*.016)]),guard?.0034:.0024,p.hair);
   }
   ridge(points.map(u=>[u*.34*w,lip-.057*w*(1-u*u)+.029*w*bell(u,0,.22,1)]),.0028,guard?0x744633:0x914e43);
-  ridge(points.map(u=>[u*.32*w,lip+.051*w*(1-u*u)]),.003,medic?0xb87065:0x925644);
+  ridge(points.map(u=>[u*.32*w,lip+.051*w*(1-u*u)]),.003,0x925644);
   ridge(points.map(u=>[u*.34*w,lip-.012*w*u*u]),.0013,0x502c27);
   for(const s of [-1,1]){
     const x=s*.126*w,y=nose+.055*w;
@@ -95,16 +97,11 @@ export function survivorHead(head,mats,p){
       pt.z+=Math.sin(u*28+i*.3)*.48;
     }
   });
-  loft(b,p,p.cap,chin,medic?0xe7e4dd:guard?0x202133:p.hair,{
+  loft(b,p,p.cap,chin,guard?0x202133:p.hair,{
     steps:26,cap:true,map:(pt,u,v,sign,i)=>uv(atlas.cap,sign>0?u:u*.18+.72,i/(p.cap.length-1)),shape(pt,u,v,side,i){
-      if(medic){
-        const edge=1-Math.abs(u)**1.7;
-        pt.y-=Math.max(0,(pt.y-66)/45)*edge*(side===1?37:19);
-      }
       if(runner){
         pt.y-=Math.max(0,(pt.y-91)/24)*Math.max(0,v)*11;
       }
-      if(medic&&i>=4)pt.z-=Math.max(0,v)*5;
     }
   });
   if(guard){
@@ -121,18 +118,13 @@ export function survivorHead(head,mats,p){
     b.tube([[-.091,y,.116],[-.061,y-.004,.152],[0,y-.006,.164],[.061,y-.004,.152],[.091,y,.116]],
       .0024,.0024,0x454342);
   }
-  if(medic||runner){
+  if(runner){
     for(const s of [-1,1]){
       b.tube([[s*.063,.138,.049],[s*.073,.118,.043],[s*.074,.079,.032],[s*.076,.041,.02]],
         .007,.0009,p.hair);
     }
-    if(medic){
-      b.ball(0,.089,-.109,.056,.054,.046,p.hair);
-      for(let i=-2;i<=2;i++)b.tube([[-.035,.121,-.133],[i*.011,.096,-.155],[.036,.058,-.132]],.003,.001,0x482c22);
-    }else{
-      b.box(0,.185,.098,.065,.034,.02,0x19171a);
-      b.box(0,.186,.111,.045,.018,.005,0xbeb8a3);
-    }
+    b.box(0,.185,.098,.065,.034,.02,0x19171a);
+    b.box(0,.186,.111,.045,.018,.005,0xbeb8a3);
   }
   // Sculpted tapered whisker ridges stand above the lip.
   if(guard)for(const s of [-1,1]){
