@@ -14,10 +14,10 @@ function fixture(dual=false){
  if(g.partner)Object.assign(g.partner,{x:p.x,z:p.z+2,floor:3,wakeRemaining:500});
  return {g,p,q};
 }
-test("actual wounded movement paints a distance-limited fading 5m trail, healthy movement paints none",()=>{
+test("actual wounded movement paints a distance-limited fading 10m trail, healthy movement paints none",()=>{
  const {g,p,q}=fixture();
  p.lives=2;p.hits=0;tick(g,15,{0:{forward:1}});assert.equal(bloodMarksFor(g,p).length,0);
- p.lives=1;p.hits=1;tick(g,80,{0:{forward:1,run:true}});
+ p.lives=1;p.hits=1;tick(g,96,{0:{forward:1,run:true}});
  const marks=bloodMarksFor(g,p);
  assert(marks.length>=10&&marks.length<=BLOOD_TRAIL.limit);
  assert(marks.every(m=>m.floor===p.floor&&Math.hypot(m.x-p.x,m.z-p.z)<=BLOOD_TRAIL.path+.02));
@@ -25,10 +25,14 @@ test("actual wounded movement paints a distance-limited fading 5m trail, healthy
  assert(ordered[0].alpha>ordered.at(-1).alpha);
  assert(Object.keys(ordered[0]).sort().join(",")==="alpha,floor,id,size,x,z");
  assert.equal(g.bloodMarks,undefined,"no owner list or public state on host");
- // Actual turn and return: cumulative travelled path, not a 5m radius
+ assert(BLOOD_TRAIL.path===10);
+ const oldestDistance=Math.max(...marks.map(m=>Math.hypot(m.x-p.x,m.z-p.z)));
+ assert(oldestDistance>=9.3&&oldestDistance<=10.02,"actual oldest mark distance "+oldestDistance);
+ assert.equal(BLOOD_TRAIL.limit,16);
+ // Actual turn and return: cumulative travelled path, not a 10m radius
  // retaining old blood after a player walks back over it.
  const old=new Set(marks.map(m=>m.id));
- tick(g,50,{0:{forward:-1,run:true}});
+ tick(g,90,{0:{forward:-1,run:true}});
  const recent=bloodMarksFor(g,p);assert(recent.length<=BLOOD_TRAIL.limit);
  assert(recent.filter(m=>old.has(m.id)).length<marks.length/2);
 });
@@ -50,8 +54,8 @@ test("downed crawl uses the host movement path, a stationary helper stays health
  const {g,p,q}=fixture();
  p.downed={remaining:12,at:{x:p.x,z:p.z,floor:p.floor},helper:null,progress:0};
  const old=p.z;
- tick(g,40,{0:{forward:1}});
- assert(p.z<old);const marks=bloodMarksFor(g,q);assert(marks.length>=2);
+ tick(g,80,{0:{forward:1}});
+ assert(p.z<old-BLOOD_TRAIL.spacing);const marks=bloodMarksFor(g,q);assert(marks.length>=2);
  assert(marks.every(m=>m.floor===p.floor&&m.z<q.z));
 });
 test("both hunter recipients receive only visible same-floor anonymous marks, not a hidden current owner",()=>{
@@ -84,7 +88,10 @@ test("large jumps and floor changes never paint a connecting line; clock and sta
  const {g,p,q}=fixture(true);
  tickBloodTrails(g,.025);
  p.z=-10;tickBloodTrails(g,.025);
- const m=bloodMarksFor(g,p);assert(m.every(mark=>Math.abs(mark.z+10)<.02));
+ const m=bloodMarksFor(g,p);assert(m.some(mark=>Math.abs(mark.z+10)<.02));
+ // Older physical endpoint can persist with the now-longer range,
+ // but a discontinuous move must never paint intervening blood.
+ assert(m.every(mark=>Math.abs(mark.z+10)<.02||Math.abs(mark.z+4)<.02));
  p.floor=3;tickBloodTrails(g,.025);
  assert(bloodMarksFor(g,p).every(mark=>mark.floor===3));
  const other=newGame([0,1],{ghostSlot:1,dormV2:true});

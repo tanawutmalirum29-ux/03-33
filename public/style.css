@@ -2025,11 +2025,40 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #attack kbd{top:5px;bottom:auto}
 #attack>span{transform:translateY(-2px)}
 
-/* The plus has a forgiving hit area without growing the card or icon.
-   Only an add action gets this extra margin; removing/kicking keeps its
-   deliberate actual target. The rest of the card remains seat selection. */
-.panel.lobby .seatAction[data-action="add"]::before{
-  content:"";position:absolute;inset:-7px;pointer-events:auto;border-radius:50%;
+/* Empty host cards have two disjoint targets: a generous top-right
+   add-bot corner and the broad L-shaped left/centre/lower move target.
+   The narrow gap deliberately performs neither action. The visible plus
+   remains the same circle; only its rectangular hit area is enlarged. */
+.panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])){
+  --seat-plus-size:clamp(30px,7vmin,42px);
+  --seat-plus-inset:5px;
+  --seat-add-gap:4px;
+  --seat-add-cut-x:min(calc(50% - 2px),calc(var(--seat-plus-size) + 16px));
+  --seat-add-cut-y:min(calc(100% - 8px),calc(var(--seat-plus-size) + 16px));
+}
+@media(max-height:500px),(max-width:500px){
+  .panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])){--seat-plus-size:30px}
+}
+@container(max-width:480px){
+  .panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])){--seat-plus-inset:1px}
+}
+.panel.lobby .seat:not(.present):has(.seatAction[data-action="add"]:not([hidden])) .seatSelect{
+  clip-path:polygon(0 0,calc(100% - var(--seat-add-cut-x)) 0,
+    calc(100% - var(--seat-add-cut-x)) var(--seat-add-cut-y),
+    100% var(--seat-add-cut-y),100% 100%,0 100%);
+}
+.panel.lobby #room .seat:not(.present) .seatAction[data-action="add"]{
+  top:0;right:0;
+  width:calc(var(--seat-add-cut-x) - var(--seat-add-gap));
+  height:calc(var(--seat-add-cut-y) - var(--seat-add-gap));
+  border:0!important;border-radius:0;background:transparent!important;color:transparent!important;
+  transform:none;box-shadow:none;
+}
+.panel.lobby #room .seat:not(.present) .seatAction[data-action="add"]::before{
+  content:"+";position:absolute;top:var(--seat-plus-inset);right:var(--seat-plus-inset);
+  width:var(--seat-plus-size);height:var(--seat-plus-size);display:grid;place-items:center;
+  border-radius:50%;border:1px solid #8ec6b6;background:#172522e8;color:#f4fff8;
+  box-sizing:border-box;pointer-events:none;
 }
 
 #ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + var(--ghost-action-step));bottom:calc(var(--bottom) + var(--ghost-action-step));width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}

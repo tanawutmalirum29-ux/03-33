@@ -7,7 +7,7 @@ import { SCORE_SECONDS, composeScore } from "./music-box.js";
 export { composeScore } from "./music-box.js";
 // Procedural audio and the original music-box score; no downloads.
 const scoreCache = new Map();
-const FOOTSTEP_PLAYBACK_GAIN=.7; // Audio only; not world noise or detection.
+const FOOTSTEP_PLAYBACK_GAIN=.5; // Audio only; not world noise or detection.
 
 // Capture only fields needed for local presentation. Never persist audio
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
