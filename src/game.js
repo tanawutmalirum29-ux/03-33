@@ -13,7 +13,8 @@ import { addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from
 import { activate, boost, canBreakLight, dark, ghosts, jobs, stunGhost, tickPower } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
-import { BASE_SPEED, pursue } from "./hunt.js";
+import { pursue } from "./hunt.js";
+import { BASE_SPEED, GHOST_SPRINT } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
 import { fuseCount, interact, scenario, story } from "./story.js";
@@ -22,7 +23,7 @@ import { fuseCount, interact, scenario, story } from "./story.js";
 export const RULES = {
   seconds: scenario.seconds, penalty: 18, lives: 2,
   walk: 2.9, sprint: 4.7,
-  ghostSpeed: BASE_SPEED, ghostSprint: 3.65,
+  ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
   flashlightReach: 14, flashlightGhostDrain: 5, flashlightHold: 2, flashlightRest: 1.5, wardReach: 6, wardTime: 5,
   wake: 4, respawn: 5, shield: 8, windup: 0.65,
 };

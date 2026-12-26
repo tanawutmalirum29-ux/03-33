@@ -1,5 +1,6 @@
 import { huntPressure } from "./investigation.js";
-import { distance, sight } from "./floor.js";
+import { distance, sight, walkingDistance } from "./floor.js";
+import { botSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 
 // All sensing originates in the host simulation. No live player position is
 // kept as a sound target: a cue is a short-lived point of impact.
@@ -20,7 +21,16 @@ export const HEARING = {
 };
 const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2};
 const hearingScale={easy:.8,normal:1,hard:1.2};
-const memory={easy:1.8,normal:3.5,hard:5};
+function routeMemory(game,point,kind){
+ const profile=ghostProfile(game.ghost);
+ const minimum=Math.max(profile.soundMemory,originalTtl[kind]);
+ // Remember the audible impact for a bounded travel time, not the
+ // player's live location. The HUD's sound lifetime is kept separate.
+ const straight=Math.hypot(game.ghost.x-point.x,game.ghost.z-point.z);
+ const route=walkingDistance(game.ghost,point);
+ const length=Number.isFinite(route)?Math.max(straight,route):straight;
+ return Math.max(minimum,Math.min(profile.maxSoundMemory,length/Math.max(.5,botSpeed(game))+.5));
+}
 export function ghostCanSee(g,p,game){
   return !!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
 }
@@ -53,9 +63,12 @@ export function emitNoise(game,point,kind,{slot=null,level=null,remember=null}={
     const old=g.trail;
     // A louder fresh event can interrupt the route; a faint sound does not
     // erase a more convincing recent clue from another player.
-    if(!old||old.slot===slot||score >= (old.score||0)*.8){
-      g.trail={x:event.x,z:event.z,floor:event.floor,slot,ttl:remember??Math.max(memory[g.difficulty]||3.5,originalTtl[kind]),score};
-      g.search=null;g.roam=null;
+    const grouped=teamHunt(game);
+    const freshness=grouped&&old?.budget>0 ? .55+.45*Math.max(0,old.ttl/old.budget) : 1;
+    if(!old||old.slot===slot||score >= (old.score||0)*.8*freshness){
+      const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,originalTtl[kind]));
+      g.trail={x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(grouped?{budget:ttl}:{})};
+      g.search=null;g.roam=null;if(grouped)g.roamClock=0;
     }
   }
   return true;

@@ -1,26 +1,14 @@
 import { DOOR_RULES, doorBlocks, doorApproach, forceRoomDoor } from "./room-door.js";
-import { huntPressure } from "./investigation.js";
+import { BASE_SPEED, botSpeed, botChaseSpeed, ghostProfile, patrolInterval, teamHunt } from "./hunt-tuning.js";
+import { cctvDoor } from "./power.js";
 import { ghostCanSee } from "./hearing.js";
 import { boost } from "./abilities.js";
 import { TURN, depth, foot, lane, onStair, point, sideOf, stairs, updateFloor } from "./stairs.js";
-import { desk, distance, patrol, rooms, walkingDistance, waypoint } from "./floor.js";
+import { desk, distance, patrol, rooms, shutterBlocks, walkingDistance, waypoint } from "./floor.js";
 
-export const BASE_SPEED = 1.52;
+export { BASE_SPEED, botSpeed } from "./hunt-tuning.js";
 export const SEARCH_SECONDS = 3;
 export const HIDE = { minQuiet: 15, maxQuiet: 28, escape: 5, grace: 6 };
-const profiles = {
-  easy:   { speed: 0.76, memory: 1.8 },
-  normal: { speed: 1,    memory: 3.2 },
-  hard:   { speed: 1.28, memory: 4.5 },
-};
-
-export function botSpeed(game) {
-  const base = BASE_SPEED + (game.stage === "search" ? 0 : 0.14) + (game.stage === "exit" ? 0.14 : 0);
-  const solo=game.investigation?.teamSize===1;
-  // A lone survivor has no ally to cover the light-resistance window.
-  const relief=solo?({easy:.85,normal:.93,hard:1}[game.ghost.difficulty]||1):1;
-  return base * profiles[game.ghost.difficulty].speed * (1+huntPressure(game))*relief;
-}
 
 // Work out how long the bot needs to approach the last clue, search, then
 // walk out and continue five metres down the hall. A blind entry is silent.
@@ -114,8 +102,8 @@ export function pursue(game, team, dt) {
   if (sensed) {
     const [slot, p] = sensed;
     // Remember a position, never a reference to a hidden player.
-    g.trail = { x: p.x, z: p.z, floor: p.floor, slot, ttl: profiles[g.difficulty].memory, score:1 };
-    g.search = null;g.roam=null;
+    g.trail = { x: p.x, z: p.z, floor: p.floor, slot, ttl: ghostProfile(g).memory, score:1 };
+    g.search = null;g.roam=null;if(teamHunt(game))g.roamClock=0;
   } else if (g.trail && ((g.trail.ttl -= dt) <= 0 || distance(g, g.trail) < 0.08)) {
     g.trail = null;
   }
@@ -135,7 +123,7 @@ export function pursue(game, team, dt) {
     g.roamClock=(g.roamClock||0)+dt;
     // Visit floors independently of where survivors actually are. A seeded
     // random sequence keeps simulated worlds reproducible through snapshots.
-    if(g.roamClock>8){
+    if(g.roamClock>patrolInterval(game)){
       g.routeTo=nearestStair(game);g.destination=5-g.floor;g.roamClock=0;g.roam=null;
     }else if(!g.roam||distance(g,g.roam)<.12){
       const options=[...patrol,...rooms.map(r=>({x:r.wing,z:r.z}))]
@@ -151,6 +139,21 @@ export function pursue(game, team, dt) {
     g.trail = g.search = g.routeTo = g.destination = g.roam = null;
     return;
   }
+  // The graph shares the floor plan; its static route may cross the
+  // still-locked CCTV quest shutter. Investigate the outside, not the wall
+  // or the room behind it. Unlike bedroom 303, the ghost cannot force it.
+  if(shutterBlocks(g,{...next,floor:g.floor},game,.23)){
+    const approach={x:cctvDoor.x+(g.x<cctvDoor.x?-.55:.55),z:cctvDoor.z,floor:2};
+    if(distance(g,approach)<=.10){
+      g.trail=g.search=g.routeTo=g.destination=g.roam=null;
+      return;
+    }
+    next=waypoint(g,approach);
+    if(!next||shutterBlocks(g,{...next,floor:g.floor},game,.23)){
+      g.trail=g.search=g.routeTo=g.destination=g.roam=null;
+      return;
+    }
+  }
   if(doorBlocks(game,g,{...next,floor:g.floor},DOOR_RULES.body)){
     const approach=doorApproach(g);
     if(distance(g,approach)<=.10){
@@ -159,7 +162,7 @@ export function pursue(game, team, dt) {
     }
     next=approach;
   }
-  const k = Math.min(1, (botSpeed(game) * boost(g) * dt) / (distance(g, next) || 1));
+  const k = Math.min(1, (botChaseSpeed(game) * boost(g) * dt) / (distance(g, next) || 1));
   g.yaw = Math.atan2(next.x - g.x, next.z - g.z);
   g.x += (next.x - g.x) * k;
   g.z += (next.z - g.z) * k;
