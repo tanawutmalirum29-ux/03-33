@@ -183,12 +183,12 @@ export function createScene(canvas) {
   const security = buildSecurity(classic, build, sign, glow, surface(cctvTexture(texture), 4, u));
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(classic, build, sign, glow);
-  function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null) {
+  function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null, reduceDormEffects=false) {
     classic.visible=!game?.dorm;
     if(game?.dorm){
       dormScene??=buildDormScene(scene,build,materials,sign,glow,u);
       dormScene.root.visible=true;
-      dormScene.update(game,self,t,hunting,shot);
+      dormScene.update(game,self,t,hunting,shot,reduceDormEffects);
       u.dorm.value.set(1,game.dorm.power,Number(game.dorm.done.includes("unlock")));
       drops(shot?null:game,self,t);
       return;
@@ -419,7 +419,7 @@ export function createScene(canvas) {
         const lamp=localDim.lamps[i];uniform.value.set(lamp.x,localDim.z,lamp.dim,Number(localDim.floor===2));
       });
     }
-    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null,localDim);
+    showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,yaw:view.yaw,pitch:view.pitch}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
@@ -663,7 +663,17 @@ export function createScene(canvas) {
     render(performance.now(), null, 0, { exposure: 1.05 });
     return portraits;
   }
-  return { resize, render, lobbyPortraits };
+  // Only the opt-in V2 QA overlay calls these. Count every renderer pass
+  // in that frame; restore the default auto-reset for ordinary rendering.
+  function profileStart(){renderer.info.autoReset=false;renderer.info.reset();}
+  function profileEnd(){
+    const {render:r,memory:m}=renderer.info;
+    const stats={calls:r.calls,triangles:r.triangles,geometries:m.geometries,textures:m.textures,
+      programs:renderer.info.programs?.length??null,width:canvas.width,height:canvas.height};
+    renderer.info.autoReset=true;
+    return stats;
+  }
+  return { resize, render, lobbyPortraits, profileStart, profileEnd };
 }
 
 // A cracked, elongated porcelain mask with black sockets and hooked fingers.

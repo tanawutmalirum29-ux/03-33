@@ -1,5 +1,5 @@
 import * as T from "three";
-import { floorSounds, curtains, cart, rooms } from "./dorm-plan.js";
+import { floorSounds, curtains, cart, rooms, sites } from "./dorm-plan.js";
 import { texture, surface } from "./materials.js";
 import { drawSignText } from "./sign-text.js";
 
@@ -161,6 +161,7 @@ export function deskDetails(p,b,art,plate){
     const side=Math.sign(x);
     art.wire([[x+side*.25,2.31,z-1.28],[x+side*.25,2.15,z],[x+side*.25,2.31,z+1.28]],.012,dark);
     for(let i=-2;i<=2;i++){
+      if(id===207&&i===2)continue; // event-capable clipped photo is built separately
       const y=1.99+.037*i*i;
       put(side*.24,y,i*.44,.03,.39,.34,paper);
       put(side*.21,y+.02,i*.44,.03,.28,.28,i%2?0x71685a:0x434c4b);
@@ -292,14 +293,49 @@ export function interactiveDetails(f,b,art,detail,build,updates){
     a.box(.19,1,0,.8,.27,.43,"plain",red);a.finish();detail.add(trolley);
     updates.push(d=>trolley.position.set(cart.x,0,d.cartZ));
   }
-  if(f===2){
-    const shadow=new T.Group(),a=build(shadow);
-    const r=rooms.get(202),x=r.x-r.w*.5+.10,z=r.z;
-    a.ball(x,1.53,z,.04,.185,.13,"plain",dark);
-    a.ball(x,1.17,z,.04,.23,.22,"plain",dark);
-    a.finish();detail.add(shadow);
-    updates.push((d,t,scare)=>{shadow.visible=scare===202;});
-  }
+  // Environmental-only effects use the same sparse host incident; they
+  // do not create sound, movement collision, an item, or a new event.
+  const motion=(site,paint,pose,always=false)=>{
+    const at=sites[site];if(at.floor!==f)return;
+    const root=new T.Group(),a=build(root);paint(a,at);a.finish();
+    root.position.set(at.x,0,at.z);root.visible=always;detail.add(root);
+    updates.push((d,t,event)=>{
+      const live=event?.site===site;
+      root.visible=always||live;
+      pose(root,at,live?event.age:0,live);
+    });
+  };
+  // The existing receiver is part of the desk; only its handset rocks.
+  motion(303,a=>a.box(0,0,0,.12,.09,.47,"plain",0x191a18),
+    (g,at,age,live)=>{g.position.set(at.x,1.15+(live?.014*Math.sin(age*18):0),at.z+.38);g.rotation.y=live?.14*Math.sin(age*15):0;},true);
+  motion(202,(a,at)=>{
+    // An anonymous head-and-shoulder shadow, not a second actor model.
+    // The low-contrast profile is confined to the vanity glass.
+    const s=new T.Shape();
+    s.moveTo(-.15,-.19);s.quadraticCurveTo(-.14,-.10,-.07,-.079);
+    s.lineTo(-.032,-.045);s.quadraticCurveTo(-.085,.009,-.074,.069);
+    s.quadraticCurveTo(-.068,.148,.006,.158);s.quadraticCurveTo(.082,.148,.082,.071);
+    s.quadraticCurveTo(.095,.026,.038,-.047);s.lineTo(.072,-.084);
+    s.quadraticCurveTo(.14,-.1,.146,-.19);s.closePath();
+    a.part(new T.ShapeGeometry(s),0,0,0,"plain",0x43514c,-Math.sign(at.x)*half);
+  },(g,at,age,live)=>{g.position.set(at.x+Math.sign(at.x)*.065,1.49,at.z+.025);g.scale.setScalar(live?Math.min(1,.35+age*3):0);});
+  motion(208,a=>a.ball(0,0,0,.023,.045,.023,"plain",0x99b3b1),
+    (g,at,age)=>{g.position.set(at.x-at.dx*.18,2.45-(age*1.25%2.25),at.z+.24);});
+  motion(205,(a,at)=>a.box(0,0,0,.025,.045,.055,"plain",brass),
+    (g,at,age)=>{g.position.set(at.x+.322,1.28,at.z+.43);g.scale.setScalar(.76+.24*Math.sin(age*10));});
+  // A brief monitor scan failure, visibly separate from the neutral work cue.
+  motion("CCTV",a=>{
+    for(const k of [-1,1])a.box(k*.92,0,0,.47,.018,.015,"plain",0xd8c29b);
+  },(g,at,age)=>{g.position.set(at.x,1.84+.11*Math.sin(age*12),at.z-.205);});
+  // An existing clipped photo lifts and settles, not an extra collectable.
+  motion(207,(a,at)=>{
+    a.box(0,0,0,.03,.39,.34,"plain",paper);
+    a.box(-Math.sign(at.x)*.029,.02,0,.022,.28,.28,"plain",0x434c4b);
+    a.box(-Math.sign(at.x)*.029,.21,0,.045,.092,.04,"plain",wood);
+  },(g,at,age,live)=>{
+    g.position.set(at.x+Math.sign(at.x)*.24,1.99+.037*4-(live?.14*Math.sin(age*Math.PI/2.6):0),at.z+.88);
+    g.rotation.z=live?.22*Math.sin(age*5):0;
+  },true);
 }
 
 // A recessed sliding window in each bay. The security grille keeps the
@@ -399,7 +435,64 @@ export function dormMaterials(base,uniforms){
       ctx.putImageData(px,0,0);
     }),0,uniforms);
   }
-  return {...base,
+  function architectural(seed,mode,paint){
+    let n=seed>>>0;
+    const r=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+    return surface(texture(256,256,c=>paint(c,r)),mode,uniforms);
+  }
+  // True faded decal: an alpha texture prevents a soot blotch becoming a
+  // hard-edged floating poster (the mesh stays flush against the wall).
+  const sootDecal=surface(texture(128,128,c=>{
+    let n=49;const r=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+    for(let i=0;i<32;i++){
+      const x=32+r()*64,y=26+r()*76,rad=8+r()*24,g=c.createRadialGradient(x,y,0,x,y,rad);
+      g.addColorStop(0,i%3?"rgba(47,36,27,.42)":"rgba(80,57,39,.31)");
+      g.addColorStop(1,"rgba(47,36,27,0)");
+      c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);
+    }
+    // Fade the outer 8 pixels so overlapping patches have no straight edge.
+    c.globalCompositeOperation="destination-in";
+    const edge=c.createRadialGradient(64,64,22,64,64,64);
+    edge.addColorStop(0,"#fff");edge.addColorStop(1,"#fff0");c.fillStyle=edge;c.fillRect(0,0,128,128);
+    c.globalCompositeOperation="source-over";
+  }),0,uniforms);
+  sootDecal.transparent=true;sootDecal.depthWrite=false;
+  sootDecal.fragmentShader=sootDecal.fragmentShader.replace("vec4(result*exposure,1.)","vec4(result*exposure,texture2D(image,uv).a)");
+  return {...base,sootDecal,
+    wall:architectural(307,1,(c,r)=>{
+      c.fillStyle="#b6b4a0";c.fillRect(0,0,256,256);
+      c.fillStyle="#66877d";c.fillRect(0,132,256,124);
+      c.fillStyle="#6c8a7c";c.fillRect(0,132,256,4);
+      c.fillStyle="#475d55";c.fillRect(0,246,256,10);
+      for(let i=0;i<37;i++){
+        const x=r()*256,y=r()*256,rad=4+r()*34,g=c.createRadialGradient(x,y,0,x,y,rad);
+        g.addColorStop(0,i%3?"#463e2c39":"#eff1de2d");g.addColorStop(1,"#242c2500");
+        c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);
+      }
+      for(let i=0;i<130;i++){
+        const x=r()*256,y=r()*256;c.fillStyle=i%4?"#493e303b":"#ddddc64a";c.fillRect(x,y,1+r()*2,2+r()*26);
+      }
+      for(let i=0;i<18;i++){
+        let x=r()*256,y=r()*256;c.strokeStyle="#615b4a55";c.beginPath();c.moveTo(x,y);
+        for(let j=0;j<5;j++){x+=r()*8-4;y+=r()*5+1;c.lineTo(x,y);}c.stroke();
+      }
+    }),
+    tile:architectural(251,2,(c,r)=>{
+      c.fillStyle="#59615d";c.fillRect(0,0,256,256);
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const shade=131+Math.floor(r()*23);c.fillStyle=`rgb(${shade-4},${shade+3},${shade})`;
+        c.fillRect(i*64+1,j*64+1,62,62);
+        c.strokeStyle="#c8cbb64d";c.strokeRect(i*64+2,j*64+2,60,60);
+      }
+      for(let i=0;i<85;i++){c.fillStyle=i%3?"#504a3b20":"#c8c4ab28";c.fillRect(r()*256,r()*256,1+r()*8,1+r()*4);}
+      for(let i=0;i<8;i++){let x=r()*256,y=r()*256;c.strokeStyle="#54544b60";c.beginPath();c.moveTo(x,y);for(let j=0;j<5;j++){x+=r()*7-3.5;y+=r()*7-3.5;c.lineTo(x,y);}c.stroke();}
+    }),
+    mirror:swatch(212,"#9ba7a5",(c,r)=>{
+      const grad=c.createLinearGradient(0,0,128,128);grad.addColorStop(0,"#bcc8c3");grad.addColorStop(.48,"#849696");grad.addColorStop(1,"#627b7a");
+      c.fillStyle=grad;c.fillRect(0,0,128,128);
+      for(let i=0;i<30;i++){c.fillStyle="#a5ada740";c.fillRect(r()*128,r()*128,1+r()*3,1+r()*5);}
+      c.strokeStyle="#34414340";c.lineWidth=3;c.strokeRect(2,2,124,124);
+    }),
     fabric:swatch(13,"#b2b0a2",(c,r)=>{
       for(let i=0;i<128;i+=2){c.fillStyle=i%4?"#ffffff18":"#25252120";c.fillRect(i,0,1,128);c.fillRect(0,i,128,1);}
       for(let i=0;i<24;i++){c.fillStyle="#554c4130";c.fillRect(r()*128,r()*128,1+r()*6,1+r()*9);}
@@ -455,7 +548,7 @@ export function sanitary(p,b,art){
     box(0,1.075,-D*.29,.065,.18,.07,"plain",metal);
     box(0,1.16,-D*.13,.065,.065,D*.29,"plain",metal);
     box(0,1.48,-D*.48,W*.85,.7,.055,"enamel",metal);
-    box(0,1.48,-D*.435,W*.76,.62,.024,"window",0xa8c3c1);
+    box(0,1.48,-D*.435,W*.76,.62,.024,"mirror",0xa8c3c1);
     box(0,1.12,-D*.392,W*.93,.04,.11,"plain",metal);
     box(W*.28,1.15,-D*.28,.1,.11,.12,"plain",0xb6907a);
   }else{
@@ -487,19 +580,29 @@ export function roomPalette(id){return dormIdentity[(Math.floor(id/100)-2)*12+id
 
 // Room identity reads through the props themselves, even without signage.
 // Thin decorations are surface-mounted; no object grows into the walking aisle.
-export function roomDetails(r,b,art,plate){
+export function roomDetails(r,b,art,plate,mats=null){
   if(typeof r.id!=="number")return;
   const {id,x,z,w,d}=r;
   const side=Math.sign(x),[color,secondary]=roomPalette(id),back=x+side*(w/2-.103);
   const end=z-d/2+.105;
   const at=(u,y,v,W,H,D,material,tint,ry=0,rz=0,rx=0)=>b.box(u,y,v,W,H,D,material,tint,ry,rz,rx);
-  // Narrow wall strips catch grime where residents once put their furniture.
-  at(x, .55,end,w-.24,.77,.018,"wood",secondary);
-  for(let i=0;i<6;i++)at(x+(i/5-.5)*(w-.65),.56,end+.012,.025,.75,.016,"plain",0x464643);
+  // Dry-zone furniture paneling stops at the bathroom boundary. The wet
+  // zone instead has ceramic splash protection on its original room walls.
+  const dryW=w-(r.bathroom?.w??0),dryX=x+side*(r.bathroom?.w??0)/2;
+  at(dryX,.55,end,dryW-.24,.77,.018,"wood",secondary);
+  for(let i=0;i<5;i++)at(dryX+(i/4-.5)*(dryW-.5),.56,end+.012,.025,.75,.016,"plain",0x464643);
+  if(r.bathroom){
+    const q=r.bathroom,inner=x-side*(w/2-.095);
+    at(q.x,.85,end+.02,q.w-.16,1.68,.018,"ceramic",0x9eb5ac);
+    at(inner+side*.014,.85,q.z,.018,1.68,q.d-.16,"ceramic",0xa0b3a3);
+    at(q.x,1.705,end+.025,q.w-.16,.04,.026,"plain",0x606e65);
+    at(inner+side*.023,1.705,q.z,.026,.04,q.d-.16,"plain",0x606e65);
+  }
   // Electrical fan, ceiling junction, light conduit and AC on room wall.
   const cx=x-side*.38,cz=z+(id%2?.27:-.39);
   art.part(new T.CylinderGeometry(.055,.055,.35,9),cx,3.34,cz,"plain",iron);
   art.part(new T.CylinderGeometry(.23,.19,.12,12),cx,3.15,cz,"plain",0xabb2a4);
+  art.part(new T.CylinderGeometry(.16,.15,.085,12),cx,3.08,cz,"plain",0xbac2af);
   for(let i=0;i<3;i++){
     const a=id*.09+i*2*Math.PI/3;
     at(cx+Math.cos(a)*.53,3.12,cz-Math.sin(a)*.53,.8,.043,.19,"plain",secondary,a,.025);
@@ -540,9 +643,12 @@ export function roomDetails(r,b,art,plate){
     const severe=[301,309,312].includes(id);
     const spots=severe?10:3;
     for(let i=0;i<spots;i++){
-      const u=x+Math.sin(i*2.23+id)*(w*.32);
-      const y=severe?2.2+.88*Math.cos(i*.75):.35+i*.39;
-      at(u,y,end+.017+i*.001,.35+(i%3)*.23,.46+(i%4)*.21,.018,"soot",severe?0x514941:0x80725f,0,.12*Math.sin(i*3.1));
+      // Soft-edged soot decal follows the wall surface; a small overlap
+      // blends naturally instead of leaving a crisp star-shaped burn.
+      const u=dryX+Math.sin(i*2.23+id)*(dryW*.24);
+      const y=severe?2.55+.47*Math.cos(i*.72):.35+i*.31;
+      const W=.43+(i%3)*.18,H=.57+(i%4)*.19;
+      art.part(new T.PlaneGeometry(W,H),u,y,end+.029+i*.001,mats?.sootDecal??"plain",severe?0x8b7967:0xa39b86,0,.08*Math.sin(i*3.1));
     }
     if(severe){
       for(let i=0;i<6;i++)at(x-side*(w/2-.19)+side*i*.16,.013,z-.92+i*.116,.14,.019,.37,"soot",0x4a4940, i*.22);

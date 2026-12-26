@@ -140,9 +140,16 @@ function dormSequence(game){
       say("เมย์","พี่ช่วยเปิดไฟทีค่ะ กล้องถ่ายไว้ได้ว่าแม่ไปไหน")],{lamp:.66,cues:[[.3,"phone"],[5,"switch"]]}),
     shot(lens(reportSite,.1),lobby,[say("พยาบาลเวรดึก","ส่งเทปกับหลักฐานให้ฉันทางวิทยุในล็อบบี้ ก่อนไฟสำรองจะดับในอีก 18 นาที 33 วินาที")],{floor:1,fadeOut:.65})
   ];
-  if(game.result!=="won")return [shot(tape,desk,game.dorm.done.includes("report")?
+  if(game.result!=="won"){
+    const hit=game.lastCatch,layout=scareLayout(game,hit,game.ghost.type);
+    const caught=layout?shot(layout.lens,[...layout.lens.slice(0,6),50],
+      [tell(game.lossReason==="lives"?"ชีวิตสุดท้ายของทีมดับลงก่อนออกจากหอ":"เสียงฝีเท้าหยุดลงเมื่อไฟสำรองหมด")],
+      {...layout,floor:hit.floor,action:"caught",danger:1,cues:[[0,"caught"],[.62,"closet"]],fadeOut:.8}):null;
+    const aftermath=shot(tape,desk,game.dorm.done.includes("report")?
     [say("พยาบาลเวรดึก","ฉันได้รับเทปแล้ว ได้ยินฉันไหม ออกมาหรือยัง"),tell("ความจริงออกไปถึงข้างนอกแล้ว แต่ไม่มีเสียงใครตอบกลับมา")]:
-    [tell(game.lossReason==="lives"?"ไม่มีใครเหลืออยู่ในหอเพื่อส่งเสียงของเมย์ออกไป":"ไฟสำรองดับลง ประตูหอล็อกอีกครั้ง"),say("เมย์","พรุ่งนี้เขาจะรื้อหอแล้ว ยังมีใครจำหนูกับแม่ได้ไหม")],{cues:[[0,"wrong"],[3,"phone"]],lamp:.45,fadeOut:1})];
+    [tell(game.lossReason==="lives"?"ไม่มีใครเหลืออยู่ในหอเพื่อส่งเสียงของเมย์ออกไป":"ไฟสำรองดับลง ประตูหอล็อกอีกครั้ง"),say("เมย์","พรุ่งนี้เขาจะรื้อหอแล้ว ยังมีใครจำหนูกับแม่ได้ไหม")],{cues:[[0,"wrong"],[3,"phone"]],lamp:.45,fadeOut:1});
+    return caught?[caught,aftermath]:[aftermath];
+  }
   const all=game.notes.every(Boolean);
   return [
     shot(lens(exitSite,.15,1.58,58),lens(exitSite,-.12,1.52,51),

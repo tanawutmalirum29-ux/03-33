@@ -253,8 +253,11 @@ export function surface(map, mode, uniforms) {
           float zone=level<1.5?0.:level>3.5?5.:1.+2.*(level-2.)+step(0.,pos.x);
           float enabled=mod(floor(dorm.y/exp2(zone)),2.);
           float burnt=1.-step(.5,abs(level-3.));
-          float room=step(10.,abs(pos.x))*step(abs(pos.x),17.)*step(abs(pos.z),9.)*step(1.5,level)*step(level,3.5);
-          float bit=clamp(floor((pos.z+9.)/3.),0.,5.)+6.*step(0.,pos.x);
+          // Dorm V2 private rooms: 5.5m radial depth, 4m longitudinal bays.
+          // Room masks use floor 3 low bits and floor 2 high bits; the six
+          // west/east bays start at z=-12. Classic lighting above is unchanged.
+          float room=step(10.,abs(pos.x))*step(abs(pos.x),15.5)*step(abs(pos.z),12.)*step(1.5,level)*step(level,3.5);
+          float bit=clamp(floor((pos.z+12.)/4.),0.,5.)+6.*step(0.,pos.x);
           float on=mod(floor(mix(roomMask.y,roomMask.x,burnt)/exp2(bit)),2.);
           float localY=worldPos.y-(level-3.)*3.8;
           vec2 grid=vec2(abs(pos.x)-8.,mod(pos.z+2.5,5.)-2.5);

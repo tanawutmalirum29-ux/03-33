@@ -29,6 +29,9 @@ export function scareLayout(game,cue,type=cue?.type??game?.ghost?.type){
    if(far!=null&&(!best||far>best.far+.30))best={angle,far};
    if(far>=1.35){best={angle,far};break;}
  }
+ // For authored V2 collision, do not stage a visible ghost in solid furniture
+ // if a tight corner supplies no clear ray. The story still ends normally.
+ if(!best&&game?.dorm)return null;
  if(!best)best={angle:facing,far:Math.max(.05,Math.min(1.55,range))};
  const {angle,far}=best;
  const desired=Math.min(far,Math.max(.68,far-.70));

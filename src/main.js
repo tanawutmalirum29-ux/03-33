@@ -1,3 +1,5 @@
+import { audibleDormEvents } from "./dorm-audio-events.js";
+import { makeDormPerfOverlay } from "./dorm-perf.js";
 import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
 import { record, pages, chapter } from "./dorm-quests.js";
 import { cameras, sites, levelName } from "./dorm-plan.js";
@@ -67,6 +69,9 @@ try {
   throw e;
 }
 
+// Opt-in only, local diagnostics. Ordinary 12:33/V2 has no overlay or sampling.
+const dormQA=new URLSearchParams(location.search).get("dormqa")==="1"?makeDormPerfOverlay():null;
+if(dormQA)globalThis.__dormQAReport=()=>dormQA.report();
 let game = null,
   lobby = null,
   room = null,
@@ -1375,12 +1380,7 @@ function checkEvents() {
     if(game.dorm){
       game.notes.forEach((read,i)=>{if(read&&!events.notes[i])lines.push(say("เมย์",pages[i][1]));});
       if(game.dorm.done.includes("unlock")&&!events.unlocked){sound("bell");sound("power");}
-      const effect=game.dorm.sound;
-      if(effect&&effect.seq!==events.dormSound){
-        const range=effect.kind==="device"?13:7;
-        const volume=(1-distance(p,effect)/range)*(sight(p,effect,game)?1:.38);
-        if(volume>0)heardSound(effect.kind,volume);
-      }
+      for(const effect of audibleDormEvents(game,p,events.dormSound??0))heardSound(effect.kind,effect.volume);
       const scare=game.dorm.incident;
       if(scare&&scare.time!==events.incident&&distance(p,sites[scare.site])<(sight(p,sites[scare.site],game)?10:5)&&!view.reduceHaunt){
         sound(scare.cue);notice(scare.text,2000);
@@ -1454,7 +1454,7 @@ function checkEvents() {
   let lastStep;
   if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
-    dormCount:game.dorm?.done.length,dormSound:game.dorm?.sound?.seq,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
+    dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
@@ -1829,7 +1829,19 @@ function frame(now) {
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;
   if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;
-  if (scene.render(now, game, me, view, shot()||localImpactFrame(now))) $("loading").hidden = true;
+  const profile=!!dormQA&&!!game?.dorm;
+  if(profile)scene.profileStart();
+  const cpuStart=profile?performance.now():0;
+  const film=shot()||localImpactFrame(now);
+  const rendered=scene.render(now,game,me,view,film);
+  if(rendered)$("loading").hidden=true;
+  if(profile){
+    const at=performance.now(),stats=scene.profileEnd(),p=actor();
+    const live=!!rendered&&!!active()&&!document.hidden&&!film&&!spectating();
+    dormQA.record({...stats,at,cpuMs:at-cpuStart,key:filmRound??roundSerial,floor:p?.floor,
+      quality:$("quality").value,role:hunting()?"hunter":"survivor",scene:p?.work?"work":monitoring()?"CCTV":game.ghost.active?"hunt-active":"walk",
+      active:live,jsHeapBytes:performance.memory?.usedJSHeapSize??null});
+  }else dormQA?.pause();
 }
 requestAnimationFrame(frame);
 

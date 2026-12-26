@@ -1,14 +1,14 @@
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
 import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
-import { available, neededZone, objectives, target } from "./dorm-quests.js";
+import { available, neededZone, objectives, target, routes } from "./dorm-quests.js";
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
 import { ghostProfile } from "./hunt-tuning.js";
-import { rescueAction, RESCUE_RULES } from "./rescue.js";
+import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
-import { full, usableLight, wardCount } from "./inventory.js";
+import { full, lightCharge, usableLight, wardCount } from "./inventory.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { helpSeconds } from "./survivor-perks.js";
@@ -115,6 +115,41 @@ function brainOf(p){let b=brains.get(p);if(!b){b=fresh();brains.set(p,b);}return
 const yawTo=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
 const idleFor=p=>({yaw:p.yaw,pitch:0,forward:0,right:0});
 const usable=(game,p,q)=>dormClear(game,q.x,q.z,q.floor);
+const walkLength=path=>path.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q.x-path[i].x,q.z-path[i].z,(q.floor-path[i].floor)*3.8),0);
+function measuredRoute(game,p,q){
+  if(p.floor===q.floor&&gap(p,q)<.25)return {path:[p,q],length:gap(p,q)};
+  const path=dormRoute(game,p,q);
+  return {path,length:path.length?walkLength(path)+gap(p,path[0])+gap(q,path.at(-1)):Infinity};
+}
+function isFreshThreat(game,b){return b.threat&&game.team.time-b.threat.time<4;}
+function routeTouchesThreat(path,threat){
+  // Segments are compressed by A*, so test distance to the whole corridor,
+  // not just endpoints. The threat is always the last visible location.
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],q=path[i];
+    if(a.floor!==threat.floor||q.floor!==threat.floor)continue;
+    const dx=q.x-a.x,dz=q.z-a.z,t=Math.max(0,Math.min(1,((threat.x-a.x)*dx+(threat.z-a.z)*dz)/Math.max(.001,dx*dx+dz*dz)));
+    if(Math.hypot(threat.x-a.x-dx*t,threat.z-a.z-dz*t)<5)return true;
+  }
+  return false;
+}
+function escapeCost(game,p,o,b){
+  const id=o.key.replace(/Key$/,""),first=measuredRoute(game,p,o.at);
+  let length=first.length,danger=isFreshThreat(game,b)&&routeTouchesThreat(first.path,b.threat);
+  const complete=game.dorm.done.includes(id);
+  if(o.key.endsWith("Key")){
+    // FireKey visibly opens stair C. Evaluate that known future route
+    // on a shallow hypothetical map-state copy, never the live round.
+    const plan=id==="fire"&&!game.dorm.done.includes("fireKey")?{...game,dorm:{...game.dorm,done:[...game.dorm.done,"fireKey"]}}:game;
+    const next=measuredRoute(plan,o.at,target(game,id).stand);
+    length+=next.length;danger||=isFreshThreat(game,b)&&routeTouchesThreat(next.path,b.threat);
+  }
+  // Completed routes need no further puzzle. Remaining work estimates are
+  // public minigame types, not the secret board contents or opponent state.
+  // Avoid speculative exact board timing, use one approximate work unit.
+  const work=complete?0:o.key.endsWith("Key")?40:20;
+  return length/4.7+work+(danger?12:0);
+}
 
 function approach(game,p,prop,range,kind){
   // A target inside furniture is not a walkable destination. Search the
@@ -170,20 +205,85 @@ function rescuePlan(game,p,b){
   const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&(!q.downed.helper||game.players[q.downed.helper]===p));
   const own=allies.find(q=>String(p.rescuing)===String(Object.keys(game.players).find(k=>game.players[k]===q)));
   for(const q of own?[own]:allies.sort((a,b)=>estimate(p,a)-estimate(p,b))){
-    const time=helpSeconds(p,RESCUE_RULES.help);
-    if(estimate(p,q)/4.7+time>q.downed.remaining)continue;
-    if(b.threat&&game.team.time-b.threat.time<4&&estimate(q,b.threat)<6)continue;
+    const help=helpSeconds(p,RESCUE_RULES.help);
+    const remainingHelp=own?Math.max(.1,help-(q.downed.progress||0)):help;
+    if(q.downed.remaining+1e-9<remainingHelp)continue;
+    // Never assign a helper that cannot reach the patient before expiry.
+    // Short-circuit the cheap lower bound, then use actual navigable length.
+    const adjacent=canRescue(game,p,q);
+    if(!adjacent&&estimate(p,q)/4.7+remainingHelp>q.downed.remaining+1.2)continue;
+    const travel=adjacent?0:Math.max(0,measuredRoute(game,p,q).length-RESCUE_RULES.reach)/4.7;
+    if(travel+remainingHelp+.12>q.downed.remaining)continue;
     if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
-    return {kind:"rescue",key:"rescue:"+q.name,at:point(q),object:q};
+    const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
+    // A visible down/recovery cue, an actual shield or a ready nearby
+    // medic gives a short rescue window. Do not read an unseen position.
+    const recovery=game.ghost.active&&!isCloaked(game.ghost)?Math.max(game.ghost.delay||0,game.ghost.stun||0):0;
+    const needsShield=recentlyDangerous&&p.job==="medic"&&!p.recharge&&(p.shield||0)<travel+remainingHelp&&travel+remainingHelp<=4;
+    if(recentlyDangerous&&!needsShield&&Math.max(recovery,p.shield||0)<travel+remainingHelp+.1)continue;
+    return {kind:"rescue",key:"rescue:"+q.name,at:point(q),object:q,needsShield};
   }
   return null;
+}
+// Opportunistic scavenging is local, visible and never inspects hidden
+// supply indices. A light is not hoarded while a visible needed ward lies
+// in reach; discard only a spent/redundant light through normal drop input.
+function localSupply(game,p,b,now){
+  if(now<(b.nextSupply||0)||isFreshThreat(game,b))return null;
+  const needWard=!wardCount(p),needLight=!usableLight(p),needs=item=>needWard&&item.type==="ward"||needLight&&lightCharge(item)>0;
+  if(!needWard&&!needLight)return null;
+  const drops=game.drops.filter(d=>d.floor===p.floor&&gap(p,d)<4&&needs(d.item)&&sight(p,d,game)&&!(b.avoid.get("drop:"+d.item.id)>now)).sort((a,b)=>gap(p,a)-gap(p,b));
+  const redundant=p.items.filter(item=>item.type==="light").sort((a,b)=>lightCharge(a)-lightCharge(b))[0];
+  if(drops.length){
+    const d=drops[0];
+    if(full(p)){
+      if(redundant&&(lightCharge(redundant)===0||d.item.type==="ward"&&p.items.some(item=>item.type==="light"&&item.id!==redundant.id&&lightCharge(item)>0))){
+        b.nextSupply=now+.3;
+        return {...idleFor(p),drop:redundant.id};
+      }
+    }else{
+      const yaw=yawTo(p,d),pitch=-.65,a=dormAction(game,{...p,yaw,pitch});
+      if(a?.kind==="pickup"&&a.id===d.item.id){b.nextSupply=now+1;b.supplyId=null;return {...idleFor(p),yaw,pitch,use:d.item.id};}
+      // A close observed drop is worth a short, walkable approach, not a
+      // cross-map detour or a teleport to inventory.
+      const route=measuredRoute(game,p,d);
+      if(route.length<5){
+        if(b.supplyId!==d.item.id){b.supplyId=d.item.id;b.supplySince=now;}
+        if(now-b.supplySince<2.5)return {supplyGoal:d};
+        b.avoid.set("drop:"+d.item.id,now+7);b.supplyId=null;
+      }
+    }
+  }
+  if(full(p))return null;
+  b.supplyId=null;
+  for(const q of plans[p.floor].drawers){
+    if(gap(p,q)>1.42||game.dorm.opened.includes(q.index))continue;
+    const yaw=yawTo(p,q),pitch=-.68,a=dormAction(game,{...p,yaw,pitch});
+    if(a?.kind!=="searchDrawer")continue;
+    b.nextSupply=now+2;
+    return {...idleFor(p),yaw,pitch,use:true};
+  }
+  return null;
+}
+// Host-only benchmark policy, intentionally external to serialized game
+// state. Production rounds never set this WeakMap. It selects only among
+// already-available public objectives and cannot unlock/close a route.
+const simulationRoute=new WeakMap();
+export function setDormSimulationRoute(game,route=null){
+  if(route==null)simulationRoute.delete(game);
+  else if(!routes.includes(route))throw new Error("Unknown simulation route");
+  else simulationRoute.set(game,route);
+}
+function visibleObjectives(game){
+  const list=objectives(game),route=simulationRoute.get(game);
+  return route&&game.dorm.done.includes("report")?list.filter(id=>id===route||id===route+"Key"):list;
 }
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
   const reservations=new Set(others.flatMap(a=>[brains.get(a)?.job?.key,a.work?.id]).filter(Boolean));
   const now=game.team.time;
   // An unclaimed public objective always beats looking for extra supplies.
-  const options=objectives(game).filter(id=>available(game,id)&&!workOwner(game,id)&&!reservations.has(id)&&!(b.avoid.get(id)>now))
+  const options=visibleObjectives(game).filter(id=>available(game,id)&&!workOwner(game,id)&&!reservations.has(id)&&!(b.avoid.get(id)>now))
    .map(id=>({kind:"work",key:id,at:target(game,id).stand,object:target(game,id)}));
   const rescue=rescuePlan(game,p,b);
   if(rescue)return rescue;
@@ -191,6 +291,9 @@ function choose(game,p,b){
   const ranked=safe.length?safe:options;
   if(ranked.length){
     if(ranked.some(o=>o.key===b.job?.key))return ranked.find(o=>o.key===b.job.key);
+    if(game.dorm.done.includes("report")){
+      return ranked.map(o=>({o,cost:escapeCost(game,p,o,b)})).sort((a,b)=>a.cost-b.cost||String(a.o.key).localeCompare(String(b.o.key)))[0].o;
+    }
     return ranked.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at)||String(a.key).localeCompare(String(b.key)))[0];
   }
   // Drawers are selected solely by the published map and observed opened
@@ -206,7 +309,7 @@ function choose(game,p,b){
   // Do not pile onto a teammate or block the only work terminal. Spread
   // out among safe patrol points while the others progress their jobs.
   const standby=[];
-  const anchor=objectives(game).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
+  const anchor=visibleObjectives(game).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
   for(const [x,z] of [[-8,-9.8],[8,-9.8],[-8,9.8],[8,9.8],[-19,0],[19,0]]){
     const at={x,z,floor:anchor.floor,v2:true},key="standby:"+at.floor+":"+x+":"+z;
     if(!usable(game,p,at)||reservations.has(key)||others.some(a=>a.floor===at.floor&&gap(a,at)<3)||b.avoid.get(key)>now)continue;
@@ -254,6 +357,24 @@ export function dormSurvivor(game,p,dt){
       if(a?.kind==="roomDoor"&&a.number===d.number&&!dormAction(game,{...p,yaw}))return {...idle,yaw,use:true};
     }
   }
+  // A downed teammate has a finite deadline. A viable, safe rescue can
+  // interrupt a persistent work board; the board retains committed progress.
+  // Keep a still-valid rescue going instead of abandoning it to an old trail.
+  let rescue=null;
+  if(game.rescuePilot&&Object.values(game.players).some(q=>q!==p&&q.downed&&!q.eliminated)){
+    if(now>=(b.nextRescueCheck||0)||p.rescuing!=null){
+      b.rescue= rescuePlan(game,p,b);b.nextRescueCheck=now+.3;
+    }
+    rescue=b.rescue?.object?.downed?b.rescue:null;
+    if(rescue){
+      b.job=rescue;b.flee=null;
+      if(p.work)return {...idle,work:{session:p.work.session,step:p.work.step,button:-1}};
+      if(rescue.needsShield&&!p.recharge)return {...idle,skill:true,yaw:yawTo(p,rescue.object)};
+      if(p.rescuing!=null&&rescueAction(game,p))return idle;
+      if(rescueAction(game,p))return {...idle,use:true};
+      return {...direction(game,p,rescue.object,dt,4.7),run:true};
+    }
+  }else b.rescue=null;
   if(escaping){
     if(!b.flee||now>=b.nextFlee&&!(b.flee.kind==="hide"&&estimate(p,b.flee.at)<.5)||b.flee.kind!=="hide"&&estimate(p,b.flee.at)<.22){
       b.flee=fleePlan(game,p,b);b.nextFlee=now+.8;
@@ -277,6 +398,11 @@ export function dormSurvivor(game,p,dt){
   }else b.flee=null;
   if(p.work){b.job={kind:"work",key:p.work.id,at:point(p)};return {...idle,work:solveDormView(game,p,dt)};}
   if(p.rescuing&&rescueAction(game,p))return idle;
+  const supply=localSupply(game,p,b,now);
+  if(supply){
+    if(supply.supplyGoal)return {...direction(game,p,supply.supplyGoal,dt,4.7),run:true};
+    return supply;
+  }
   if(now>=b.nextChoice||!b.job||b.job.kind==="work"&&(!available(game,b.job.key)||workOwner(game,b.job.key))||
       b.job.kind==="rescue"&&!b.job.object?.downed||b.job.kind==="drawer"&&game.dorm.opened.includes(b.job.object.index)){
     b.job=choose(game,p,b);b.nextChoice=now+1;
@@ -355,4 +481,11 @@ export function dormHunt(game,team,dt,speed){
     }
   }
   return direction(game,g,g.trail||g.roam,dt,speed);
+}
+
+// QA-only view of the allocation already selected by the real controller.
+// Do not invoke choose()/brainOf() or return the mutable job object.
+export function observeDormBotAllocation(game,p){
+  const job=brains.get(p)?.job;
+  return {kind:p.work?"work":job?.kind??null,key:p.work?.id??job?.key??null,objective:!!p.work||job?.kind==="work"};
 }

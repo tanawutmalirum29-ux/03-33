@@ -1,3 +1,4 @@
+import { DORM_SOUND_LIMIT, DORM_SOUND_LIFETIME } from "./dorm-audio-events.js";
 import { distance, sight } from "./floor.js";
 import { plans, sites, curtains, cartPosition, floorSounds, drawers } from "./dorm-plan.js";
 import { available, activeTask, complete, done, names, pages, target, tasks, routes, finishDormEscape, escapeReady, pendingEvidence } from "./dorm-quests.js";
@@ -28,7 +29,11 @@ function drawerAction(g,p){
 }
 function localNoise(g,q,kind,slot=null){
   emitNoise(g,q,kind==="water"?"walk":kind==="bottle"?"drop":kind,{slot});
-  g.dorm.sound={x:q.x,z:q.z,floor:q.floor,v2:true,kind,seq:(g.dorm.sound?.seq||0)+1};
+  const d=g.dorm,now=g.team.time;
+  d.sound={x:q.x,z:q.z,floor:q.floor,v2:true,kind,seq:(d.sound?.seq||0)+1,time:now};
+  // Keep a tiny recent queue: a second action before the next snapshot
+  // must not erase the first survivor-facing cue. Host hearing is unchanged.
+  d.sounds=[...(d.sounds||[]).filter(e=>now-e.time<=DORM_SOUND_LIFETIME),d.sound].slice(-DORM_SOUND_LIMIT);
 }
 export function floorNoise(g,p,slot){
   const surface=floorSounds.find(q=>distance(q,p)<(q.kind==="water"?.92:.55));
@@ -131,11 +136,11 @@ export function dormUse(g,p,a){
       const ids=g.dorm.curtains;
       if(ids.includes(a.idCurtain))ids.splice(ids.indexOf(a.idCurtain),1);
       else ids.push(a.idCurtain);
-      localNoise(g,p,"paper");return true;
+      animate(p,"dormArrange");localNoise(g,p,"paper");return true;
     }
     case "cart":
       g.dorm.cartMoved=!g.dorm.cartMoved;g.dorm.cartUntil=g.team.time+2;
-      localNoise(g,cartPosition(g.dorm),"storage");return true;
+      animate(p,"pump");localNoise(g,cartPosition(g.dorm),"storage");return true;
     case "lure":
       g.dorm.lureUntil=g.team.time+12;g.dorm.lureSite=a.site;
       g.dorm.nextLure=g.team.time+2;localNoise(g,sites[a.site],"device");return true;
@@ -186,6 +191,7 @@ const incidents=[
 export function tickDorm(g,dt){
   const d=g.dorm,now=g.team.time;
   d.elapsed=now;
+  if(d.sounds?.length&&now-d.sounds[0].time>DORM_SOUND_LIFETIME)d.sounds=d.sounds.filter(e=>now-e.time<=DORM_SOUND_LIFETIME);
   const end=d.cartMoved?3:0;
   if(d.cartZ!==end){
     // Stop short of anyone entering the lane. Collision, noise and the

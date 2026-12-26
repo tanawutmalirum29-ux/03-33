@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame,step } from "../src/game.js";
-import { dormSurvivor,selectDormGhostTarget,solveDormView } from "../src/dorm-ai.js";
+import { dormSurvivor,selectDormGhostTarget,solveDormView,setDormSimulationRoute,observeDormBotAllocation } from "../src/dorm-ai.js";
 import { boardFor,puzzleView,advanceBoard,press } from "../src/dorm-puzzles.js";
-import { tasks } from "../src/dorm-quests.js";
+import { tasks, available } from "../src/dorm-quests.js";
 import { sites } from "../src/dorm-plan.js";
 import { dormClear } from "../src/dorm-path.js";
 import { sight } from "../src/floor.js";
@@ -55,4 +55,58 @@ test("all Dorm task boards complete via displayed views and normal host board pr
     }
     assert.ok(done,id+" did not solve");
   }
+});
+
+
+test("benchmark route preference leaves all host route permissions and serialized state unchanged",()=>{
+  const g=game([0,1]);
+  g.dorm.done.push("report");
+  const before=JSON.stringify(g);
+  const keys=["frontKey","rearKey","fireKey"];
+  assert.ok(keys.every(id=>available(g,id)));
+  setDormSimulationRoute(g,"front");
+  assert.equal(JSON.stringify(g),before);
+  assert.ok(keys.every(id=>available(g,id)));
+  setDormSimulationRoute(g,"rear");
+  assert.equal(JSON.stringify(g),before);
+  assert.throws(()=>setDormSimulationRoute(g,"unknown"));
+  setDormSimulationRoute(g,null);
+  assert.equal(JSON.stringify(g),before);
+});
+
+test("safe feasible rescue preempts an interruptible task without completing it",()=>{
+  const g=newGame([0,1],{dormV2:true,rescuePilot:true}),p=pose(g.players[0],0,-8,1),q=pose(g.players[1],1,-8,1);
+  q.downed={remaining:12,progress:0,helper:null};
+  p.work={id:"safe",session:22,step:5};
+  const input=dormSurvivor(g,p,.08);
+  assert.deepEqual(input.work,{session:22,step:5,button:-1});
+  assert.equal(p.work.id,"safe");assert.equal(g.dorm.done.length,0);
+  delete p.work;
+  const next=dormSurvivor(g,p,.08);
+  assert.equal(next.use,true);
+});
+test("visible needed ward is selected via normal pickup input with no inventory mutation",()=>{
+  const g=game([0]),p=pose(g.players[0],0,-8,1);
+  p.items=p.items.filter(item=>item.type!=="ward");
+  const ward={id:999,type:"ward"};
+  g.drops.push({x:1,z:-8,floor:1,v2:true,item:ward});
+  const before=JSON.stringify(p.items);
+  const input=dormSurvivor(g,p,.08);
+  assert.equal(input.use,ward.id);
+  assert.equal(JSON.stringify(p.items),before);
+});
+
+test("allocation snapshot is read-only and reflects the actual reserved work",()=>{
+  const g=game([0]),p=g.players[0];
+  const before=JSON.stringify(g);
+  assert.equal(observeDormBotAllocation(g,p).objective,false);
+  assert.equal(JSON.stringify(g),before);
+  dormSurvivor(g,p,.08);
+  const snapshot=observeDormBotAllocation(g,p);
+  assert.equal(snapshot.kind,"work");
+  assert.equal(snapshot.objective,true);
+  const actual=observeDormBotAllocation(g,p).key;
+  snapshot.key="tamper";
+  assert.equal(observeDormBotAllocation(g,p).key,actual);
+  assert.equal(JSON.stringify(g),before);
 });

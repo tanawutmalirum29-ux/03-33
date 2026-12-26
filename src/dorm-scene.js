@@ -1,10 +1,12 @@
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { deskDetails, equipment, interactiveDetails, signAtlas, facade, grounds, sanitary, dormMaterials, roomPalette, roomDetails } from "./dorm-details.js";
 import * as T from "three";
 import { plans, levels, storey, flights, run, sites, cameras, poweredAt, stairAt } from "./dorm-plan.js";
 import { slab, sealed, dormSight } from "./dorm-path.js";
-import { available, done, names, target, pages } from "./dorm-quests.js";
+import { available, done, names, target, pages, escapeReady } from "./dorm-quests.js";
 import { doorClosed } from "./room-door.js";
+import { roomLightOn } from "./map-interactions.js";
 
 const pi=Math.PI;
 const iron=0x475555, rust=0x794638, wood=0x846146, bone=0xe2d9bb, dark=0x222828;
@@ -117,7 +119,7 @@ function wallSet(f,b){
     box(x,.11,z,width+.025,.22,d+.025,"plain",0x303735);
   }
 }
-function furnishings(p,b,art,plate){
+function furnishings(p,b,art,plate,mats){
   const {x,z,w,d,kind,id,floor:f}=p;
   const {box}=b;
   const at=(dx,y,dz,a,h,c,paint,mat="plain",...r)=>box(x+dx,y,z+dz,a,h,c,mat,paint,...r);
@@ -150,10 +152,14 @@ function furnishings(p,b,art,plate){
       part(0,.55+lift,0,L-.065,.17,W-.065,char?0x4b4841:0xc9c4ae,"fabric");
       for(const k of [-1,1])part(0,.595+lift,k*(W/2-.047),L-.09,.025,.025,char?0x44362d:bone,"fabric");
       for(const k of [-1,1])part(k*(L/2-.062),.595+lift,0,.024,.025,W-.1,char?dark:bone,"fabric");
-      part(L*.29,.71+lift,0,L*.25,.175,W*.72,char?0x514a43:0xf0e6cc,"fabric",-.04);
+      // Rounded cotton pillow catches the directional flashlight instead of
+      // appearing as a hard rectangular block; retain the footprint.
+      const pu=L*.29;
+      art.part(new RoundedBoxGeometry(L*.25,.175,W*.72,2,.062),
+        x+(turned?0:pu),.71+lift,z+(turned?-pu:0),mats.fabric,char?0x514a43:0xf0e6cc,angle-.04);
       for(const k of [-1,1])part(L*.29,.77+lift,k*W*.29,L*.22,.018,.021,char?dark:0xb4ad9e,"plain");
       part(-L*.20,.68+lift,0,L*.55,.10,W-.06,char?0x423b34:covered?bone:color,char?"soot":"fabric");
-      for(let i=0;i<5;i++)part(-L*.41+i*L*.096,.736+lift,0,.042,.022,W*.93,char?0x67513a:accent,"fabric",i*.021);
+      for(let i=0;i<5;i++)part(-L*.41+i*L*.096,.732+lift,0,.025,.008,W*.91,char?0x594936:color,"fabric",i*.021);
       for(const k of [-1,1])part(-L*.20,.62+lift,k*(W/2-.035),L*.54,.26,.06,char?dark:color,char?"soot":"fabric");
       if(covered){
         part(0,.74+lift,0,L-.04,.095,W-.025,0xc9c2b7,"fabric");
@@ -174,7 +180,64 @@ function furnishings(p,b,art,plate){
     }
     return;
   }
-  if(["closet","shelf","files","crate","bin","washer","sink","booth"].includes(kind)){
+  if(kind==="shelf"||kind==="files"||kind==="washer"){
+    // Long service blocks used to look like blank cyan cubes from the
+    // walkway. Model their usable long face, with geometry kept in bounds.
+    const sideways=d>w,L=sideways?d:w,D=sideways?w:d,angle=sideways?pi/2:0;
+    const unit=(u,y,v,A,H,B,color,mat="plain",ry=0)=>{
+      at(sideways?v:u,y,sideways?-u:v,A,H,B,color,mat,angle+ry);
+    };
+    if(kind==="washer"){
+      const count=Math.max(1,Math.round(L/.91)),span=L/count;
+      for(let n=0;n<count;n++){
+        const u=(n+.5)*span-L/2,ww=span-.055,rr=Math.min(.34,ww*.36,D*.33);
+        unit(u,.54,0,ww,1.08,D-.045,0xb9c0b7,"enamel");
+        unit(u,1.10,0,ww,.045,D-.03,0x949f94,"enamel");
+        for(const k of [-1,1]){
+          const v=k*(D/2-.018);
+          const X=x+(sideways?v:u),Z=z+(sideways?-u:v);
+          art.part(new T.CylinderGeometry(rr+.045,rr+.045,.042,18),X,.51,Z,"plain",iron,0,sideways?pi/2:0,sideways?0:pi/2);
+          art.part(new T.CylinderGeometry(rr,rr,.046,18),X+k*(sideways?.019:0),.51,Z+k*(sideways?0:.019),"plain",dark,0,sideways?pi/2:0,sideways?0:pi/2);
+          art.part(new T.CylinderGeometry(rr*.75,rr*.75,.052,18),X+k*(sideways?.024:0),.51,Z+k*(sideways?0:.024),"plain",0x829997,0,sideways?pi/2:0,sideways?0:pi/2);
+          unit(u,.93,v,ww*.82,.12,.032,0x596c66);
+          unit(u-ww*.25,.93,v+k*.025,.12,.052,.028,0x313c38);
+          unit(u+ww*.24,.93,v+k*.025,.075,.072,.045,n%2?mint:brass);
+          unit(u+rr*.73,.55,v+k*.02,.055,.13,.03,0x9faaa0);
+        }
+      }
+      return;
+    }
+    const h=kind==="files"?1.94:2.1,paint=kind==="files"?0x8b9290:0x6e7a74;
+    if(kind==="files"){
+      const bays=Math.max(1,Math.round(L/.7)),span=L/bays;
+      unit(0,h/2,0,L,h,D,paint,"enamel");
+      for(let n=0;n<bays;n++)for(let j=0;j<4;j++)for(const k of [-1,1]){
+        const u=(n+.5)*span-L/2,v=k*(D/2+.005),y=.29+j*.43;
+        unit(u,y,v,span-.055,.39,.025,0x65716d,"enamel");
+        unit(u,y+.09,v+k*.026,span*.42,.055,.02,0xc6bfa5);
+        unit(u,y-.06,v+k*.026,.14,.034,.033,iron);
+      }
+      return;
+    }
+    // Open storage shelves retain a central opaque back so the authored
+    // collision/sight footprint remains truthful. Functional electrical,
+    // record and laundry supplies are contained within the original prop.
+    unit(0,h*.5,0,L-.09,h,.13,0x53625b,"enamel");
+    for(const k of [-1,1])unit(k*(L/2-.055),h*.5,0,.075,h,D,paint,"enamel");
+    for(let j=0;j<5;j++)unit(0,.08+j*.49,0,L,.065,D,paint,"enamel");
+    const bays=Math.max(1,Math.round(L/.75)),span=L/bays;
+    for(let n=0;n<bays;n++)for(let j=0;j<4;j++)for(const k of [-1,1]){
+      const u=(n+.5)*span-L/2,v=k*D*.27,y=.12+j*.49;
+      if((n+j+p.floor)%3===0){
+        for(let a=-1;a<=1;a++)unit(u+a*span*.19,y+.14,v,span*.15,.27,D*.32,[0x6c756c,0xb9ab83,0x91735d][a+1],"wood");
+      }else{
+        unit(u,y+.12,v,span*.70,.24,D*.37,j%2?0x8a836a:0x746b51,"wood");
+        unit(u,y+.14,v+k*D*.19,span*.36,.05,.018,0xc1ba9d);
+      }
+    }
+    return;
+  }
+  if(["closet","crate","bin","sink","booth"].includes(kind)){
     const h=kind==="crate"?.78:kind==="washer"||kind==="sink"||kind==="bin"?1.1:2.12;
     const paint=kind==="closet"?0x645143:kind==="crate"?0x9b774f:kind==="washer"?0xb6beb6:0x738080;
     at(0,h/2,0,w,h,d,paint,kind==="closet"?"wood":"plain");
@@ -189,14 +252,6 @@ function furnishings(p,b,art,plate){
         }
       }else for(let j=0;j<3;j++)at(0,h*(.18+.32*j),face,w*.91,.055,.04,iron);
     }
-    if(kind==="washer")for(const k of [-1,1]){
-      const rr=Math.min(.38,d*.33);
-      art.part(new T.CylinderGeometry(rr+.06,rr+.06,.045,18),x+k*w*.50,.57,z,"plain",iron,0,pi/2);
-      art.part(new T.CylinderGeometry(rr,rr,.052,18),x+k*w*.51,.57,z,"plain",dark,0,pi/2);
-      art.part(new T.CylinderGeometry(rr*.72,rr*.72,.057,18),x+k*w*.52,.57,z,"window",0x879e9b,0,pi/2);
-      at(k*w*.52,.96,-d*.24,.055,.09,.24,0x384a49);
-      at(k*w*.52,.95,d*.18,.055,.08,.10,brass);
-    }
     if(kind==="sink"){
       at(0,1.07,0,w+.025,.08,d+.025,0xc4cac1,"enamel");
       art.ball(x,1.11,z,w*.32,.034,d*.31,"plain",0x435552);
@@ -208,8 +263,12 @@ function furnishings(p,b,art,plate){
       at(0,2.18,0,w,.18,d,0x67736e,"enamel");
       for(const k of [-1,1]){
         at(k*(w/2-.04),1.58,0,.085,.09,d,iron);
+        at(k*(w/2+.013),1.55,0,.026,.79,d*.72,0x617a76,"window");
+        for(const t of [-1,1])at(k*(w/2+.02),1.55,t*d*.36,.045,.85,.04,iron);
         at(0,1.58,k*(d/2-.05),w,.08,.085,iron);
       }
+      at(0,.79,-d*.508,.76,1.51,.028,0x42504c,"enamel");
+      at(.29,.99,-d*.52,.052,.12,.05,brass);
       at(0,.03,-d*.39,w*.68,.06,.12,0x424c4c);
     }
     return;
@@ -382,7 +441,7 @@ function furnishings(p,b,art,plate){
     plate("03:33",x-.11,1.65,z+.38,.49,-pi/2);
   }
   if(id===303||id===312){
-    at(0,1,.38,.35,.16,.36,dark);at(0,1.15,.38,.12,.09,.47,0x191a18);
+    at(0,1,.38,.35,.16,.36,dark);if(id!==303)at(0,1.15,.38,.12,.09,.47,0x191a18);
     art.wire([[x,1,z+.32],[x-.37,.91,z+.33],[x-.4,.4,z+.44],[x-.3,.16,z+.21]],.014,dark);
   }
   if(id===302){
@@ -400,7 +459,7 @@ function furnishings(p,b,art,plate){
   if([202,207,211,305,312].includes(id)){
     const dir=Math.sign(x);
     at(.17*dir,1.39,0,.07,.84,.56,id===211?brass:wood);
-    at(.124*dir,1.4,0,.04,.74,.49,id===202?0x94bac6:bone);
+    at(.124*dir,1.4,0,.04,.74,.49,id===202?0x94bac6:bone,id===202?"mirror":"plain");
     if(id===211)plate("ยันต์",x+.07*dir,1.4,z,.45,-pi/2);
     else if(id!==202){
       art.ball(x+.086*dir,1.51,z,.04,.16,.13,"plain",dark);
@@ -417,9 +476,104 @@ function furnishings(p,b,art,plate){
     at(0,.95+i*.05,.13,.47,.048,.59,[rust,bone,iron][i%3],"plain",i*.41);
 }
 
+// Actual room switches turn the ceiling fan's neutral light cover on/off.
+ // One instanced mesh per floor, active count only; no point-light/shadow cost.
+function bedroomLightBatch(detail,materials,floor){
+  const bedrooms=plans[floor].rooms.filter(r=>typeof r.id==="number");
+  if(!bedrooms.length)return ()=>{};
+  const mesh=new T.InstancedMesh(new T.CylinderGeometry(.15,.135,.055,12),materials.neon,bedrooms.length);
+  const temp=new T.Object3D(),color=new T.Color(floor===3?0xffc68d:0xe5f2d3).convertLinearToSRGB();
+  for(let i=0;i<bedrooms.length;i++)mesh.setColorAt(i,color);
+  mesh.frustumCulled=false;mesh.count=0;detail.add(mesh);
+  let mask=null,power=null;
+  return game=>{
+    if(mask===game.roomLights&&power===game.dorm.power)return;
+    mask=game.roomLights;power=game.dorm.power;let n=0;
+    for(const r of bedrooms)if(roomLightOn(game,r.id)){
+      temp.position.set(r.x-Math.sign(r.x)*.38,3.035,r.z+(r.id%2?.27:-.39));temp.updateMatrix();mesh.setMatrixAt(n++,temp.matrix);
+    }
+    mesh.count=n;mesh.instanceMatrix.needsUpdate=true;
+  };
+}
+// The drawer face moves only for the survivor-visible, host-committed
+// opened index. Never read private hiding occupants or loot distributions.
+export const drawerOpenedForView=(game,index,hunting,shot)=>!hunting&&!shot&&!!game.dorm?.opened?.includes(index);
+export function drawerParentFor(q){
+  let parent=null,best=Infinity;
+  for(const p of plans[q.floor].props){
+    if(!p.id&&p.kind!=="crate")continue;
+    const dist=Math.hypot(p.x-q.x,p.z-q.z);
+    if(dist<best){best=dist;parent=p;}
+  }
+  return best<=.8?parent:null;
+}
+function drawerBatch(detail,b,materials,floor){
+  const rows=plans[floor].drawers.map(q=>{
+    const parent=drawerParentFor(q);
+    if(!parent)return null;
+    const dx=parent.dx??0,dz=parent.dz??(Math.sign(q.z-parent.z)||1);
+    const face=dx?parent.w/2:parent.d/2;
+    const lateral=dx?q.z-parent.z:q.x-parent.x,wide=Math.min(.27,(dx?parent.d:parent.w)*.29);
+    const x=parent.x+dx*(face+.014)+(dx?0:lateral);
+    const z=parent.z+dz*(face+.014)+(dx?lateral:0);
+    const y=parent.kind==="panel"?.47:parent.kind==="crate"?.44:.69;
+    const angle=Math.atan2(dx,dz);
+    // A dark frame stays on the furniture face while the shallow drawer
+    // slides toward the interaction point, within the character clearance.
+    b.box(x,y,z,wide+.037,.15,.024,"plain",dark,angle);
+    return {q,parent,x,y,z,dx,dz,angle,wide,open:null};
+  }).filter(Boolean);
+  if(!rows.length)return ()=>{};
+  const faces=new T.InstancedMesh(new T.BoxGeometry(),materials.wood,rows.length);
+  const handles=new T.InstancedMesh(new T.BoxGeometry(),materials.plain,rows.length);
+  const temp=new T.Object3D(),color=new T.Color();
+  faces.frustumCulled=false;handles.frustumCulled=false;detail.add(faces,handles);
+  function place(mesh,i,r,offset,w,h,d){
+    temp.position.set(r.x+r.dx*offset,r.y,r.z+r.dz*offset);
+    temp.rotation.set(0,r.angle,0);temp.scale.set(w,h,d);temp.updateMatrix();mesh.setMatrixAt(i,temp.matrix);
+  }
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i];
+    faces.setColorAt(i,color.setHex(r.parent.kind==="panel"?0x71847d:0x977855).convertLinearToSRGB());
+    handles.setColorAt(i,color.setHex(brass).convertLinearToSRGB());
+  }
+  return (game,hunting,shot)=>{
+    let changed=false;
+    for(let i=0;i<rows.length;i++){
+      const r=rows[i],open=drawerOpenedForView(game,r.q.index,hunting,shot);
+      if(r.open===open)continue;
+      r.open=open;changed=true;
+      place(faces,i,r,open?.075:.018,r.wide,.12,.044);
+      place(handles,i,r,open?.102:.045,.095,.028,.034);
+    }
+    if(changed){faces.instanceMatrix.needsUpdate=true;handles.instanceMatrix.needsUpdate=true;}
+  };
+}
+export const exitVisualReady=(game,route)=>done(game,"report")&&done(game,route)&&escapeReady(game)&&!game.result;
+function exitIndicators(detail,build,floor){
+  const rows=[];
+  for(const [route,site] of [["front","ประตูหน้า"],["rear","รั้วหลัง"],["fire","หนีไฟ"]]){
+    const at=sites[site];if(at.floor!==floor)continue;
+    const root=new T.Group(),angle=Math.atan2(at.dx,at.dz);
+    const depth=.09; // rendered gate leaf is 18cm deep, not the site clearance
+    root.position.set(at.x+at.dx*(depth+.025),2.05,at.z+at.dz*(depth+.025));root.rotation.y=angle;
+    const lamp=(tint)=>{const g=new T.Group(),a=build(g);a.box(0,0,0,.16,.085,.055,"plain",tint);a.finish();root.add(g);return g;};
+    const locked=lamp(0xb59761),ready=lamp(0x76b9a3);detail.add(root);rows.push({route,locked,ready});
+  }
+  return game=>{for(const r of rows){r.ready.visible=exitVisualReady(game,r.route);r.locked.visible=!r.ready.visible;}};
+}
 // Work-site motion observes only the public task id already synchronized to
 // survivors. No answer, board contents, progress or new game state is read.
+export function localDormIncident(game,self,hunting,shot,reduced=false){
+  const event=game.dorm?.incident,now=game.team?.time,at=event&&sites[event.site];
+  if(hunting||shot||reduced||!self||self.hidden||self.downed||self.camera!=null||
+    !event||!at||!Number.isFinite(now)||now<event.time||now-event.time>=2.6||
+    self.floor!==at.floor||Math.hypot(self.x-at.stand.x,self.z-at.stand.z)>7||
+    !dormSight(game,self,at.stand))return null;
+  return {...event,age:now-event.time};
+}
 const workSites=[
+  ["tools","ห้องช่าง","fuse"],["spare","ซักรีด","fuse"],["extra","รปภ.","fuse"],
   ["breaker","ไฟฟ้า","panel"],["frontKey","แผงฉุกเฉินนอกหอ","panel"],
   ["roofRelay","ห้องเครื่อง","panel"],["tape",312,"tape"],
   ["report","ล็อบบี้","radio"],["footage","CCTV","cctv"]
@@ -461,6 +615,20 @@ function equipmentMotion(detail,build,at,kind,id){
       if(kind==="panel")g.rotation.z=.52*Math.sin(t*5.8);
       else g.position.x=.25*Math.sin(t*5.2);
     }});
+  }else if(kind==="fuse"){
+    // Fuse cartridge moves in the existing supply station work area, not
+    // into the aisle. No color/order from the secret puzzle is displayed.
+    const g=new T.Group(),a=build(g);
+    a.box(0,0,0,.19,.045,.09,"plain",0xb7ad93);
+    for(const k of [-1,1])a.box(k*.08,0,0,.043,.053,.10,"plain",iron);
+    a.finish();
+    g.position.set(at.x+at.dx*.23,1.11,at.z+at.dz*.23);root.add(g);
+    const originX=g.position.x,originZ=g.position.z;
+    movements.push({g,animate:(g,t)=>{
+      g.position.x=originX+.11*Math.sin(t*4.2)*(at.dz||0);
+      g.position.z=originZ+.11*Math.sin(t*4.2)*(at.dx||0);
+      g.rotation.y=Math.atan2(at.dx,at.dz)+.32*Math.sin(t*4.2);
+    }});
   }else if(kind==="tape"){
     for(const k of [-1,1])shape(at.x,1.183,at.z-.28+k*.12,a=>{
       // Two exposed reel cores: visible rotation on top of the cassette.
@@ -476,7 +644,7 @@ function equipmentMotion(detail,build,at,kind,id){
 }
 export function buildDormScene(scene,build,materials,sign,glow,uniforms){
   materials=dormMaterials(materials,uniforms);
-  const root=new T.Group(),parts=[],leaves=[],lamps=[],gates=[],points=[],updates=[],workMotions=[],print=signAtlas(uniforms);
+  const root=new T.Group(),parts=[],leaves=[],lamps=[],gates=[],points=[],updates=[],workMotions=[],drawerUpdates=[],exitUpdates=[],bedroomLights=[],print=signAtlas(uniforms);
   scene.add(root);
   for(const floor of levels){
     const level=new T.Group(),detail=new T.Group();
@@ -487,13 +655,16 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     interactiveDetails(floor,b,art,detail,build,updates);
     parts.push({floor,detail});
     deck(shell.box,floor);wallSet(floor,shell);
-    for(const p of plans[floor].props)furnishings(p,b,art,plate);
+    for(const p of plans[floor].props)furnishings(p,b,art,plate,materials);
+    bedroomLights.push(bedroomLightBatch(detail,materials,floor));
+    drawerUpdates.push(drawerBatch(detail,b,materials,floor));
+    exitUpdates.push(exitIndicators(detail,build,floor));
     for(const [id,site,kind] of workSites){
       const at=sites[site];
       if(at.floor===floor)workMotions.push(equipmentMotion(detail,build,at,kind,id));
     }
     for(const r of plans[floor].rooms){
-      roomDetails(r,b,art,plate);
+      roomDetails(r,b,art,plate,materials);
       let {x,z,name,id}=r,angle=0;
       if(typeof id==="number"){
         const dor=plans[floor].doors.find(door=>door.number===id);
@@ -502,8 +673,9 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
         angle=-side*pi/2;x=dor.x;z=dor.z;
         b.box(x,2.96,z,.18,1.13,dor.d+.02,"wall",floor===3?0x796464:0xcecebb);
         plate(String(id),x-side*.12,2.62,z,Math.min(1.05,dor.d*.84),angle,id===312);
-        b.box(x-side*.01,1.42,z+dor.d*.5+.17,.13,.24,.14,"enamel",bone);
-        b.box(x-side*.085,1.43,z+dor.d*.5+.17,.022,.055,.056,"plain",iron);
+        // Switch location matches the interior approach used by roomLightAction.
+        b.box(x+side*.11,1.30,z+.96,.055,.15,.12,"enamel",bone);
+        b.box(x+side*.145,1.30,z+.96,.025,.067,.045,"plain",iron);
       }else if(Math.abs(z)===13.5&&name!=="ล็อบบี้"){
         angle=z>0?pi:0;z=Math.sign(z)*10.87;
         b.box(x,2.98,z,.01+2,1.1,.21,"wall");
@@ -581,15 +753,17 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     }
     shell.finish();b.finish();art.finish();
   }
-  function update(game,self,t,hunting,shot){
+  function update(game,self,t,hunting,shot,reduced=false){
+    for(const update of bedroomLights)update(game);
+    for(const update of drawerUpdates)update(game,hunting,shot);
+    for(const update of exitUpdates)update(game);
     for(const cue of workMotions){
       cue.root.visible=equipmentWorkVisible(game,self,hunting,shot,cue.id,cue.at);
       if(cue.root.visible)for(const m of cue.movements)m.animate(m.g,t);
     }
     const active=new Set();
-    const event=game.dorm.incident;
-    const scare=event&&game.team?.time-event.time<2.6?event.site:null;
-    for(const update of updates)update(game.dorm,t,scare);
+    const event=localDormIncident(game,self,hunting,shot,reduced);
+    for(const update of updates)update(game.dorm,t,event);
     if(!hunting&&!shot&&self?.camera==null){
       for(const id of names)if(available(game,id))active.add(target(game,id));
       pages.forEach(([site],i)=>{if(!game.notes[i])active.add(sites[site]);});

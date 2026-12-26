@@ -1,0 +1,419 @@
+{
+  "usedJSHeapBytes": 42100000,
+  "environment": "Chromium headless SwiftShader, 384×216",
+  "note": "CPU submission time is not FPS; usedJSHeapBytes is a browser-only estimate, not process RAM or mobile memory. Camera placement is a visual inspection fixture, not a complete playthrough.",
+  "complete": true,
+  "errors": [],
+  "frames": [
+    {
+      "key": "drawer-false",
+      "label": "drawer closed",
+      "floor": 1,
+      "kind": "drawer",
+      "lens": {
+        "x": -14.87,
+        "z": -6,
+        "floor": 1
+      },
+      "aim": {
+        "x": -16.25,
+        "z": -6
+      },
+      "opened": [],
+      "draw": 38,
+      "tri": 93240,
+      "submitMs": 2772.100000000093,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "drawer-true",
+      "label": "drawer opened",
+      "floor": 1,
+      "kind": "drawer",
+      "lens": {
+        "x": -14.87,
+        "z": -6,
+        "floor": 1
+      },
+      "aim": {
+        "x": -16.25,
+        "z": -6
+      },
+      "opened": [
+        12
+      ],
+      "draw": 38,
+      "tri": 93240,
+      "submitMs": 16.200000000186265,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "gate-false",
+      "label": "gate locked",
+      "floor": 1,
+      "kind": "gate",
+      "lens": {
+        "x": 0,
+        "z": 21.919999999999998,
+        "floor": 1
+      },
+      "aim": {
+        "x": 0,
+        "z": 23.45
+      },
+      "ready": false,
+      "draw": 38,
+      "tri": 143514,
+      "submitMs": 112.10000000009313,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "gate-true",
+      "label": "gate ready",
+      "floor": 1,
+      "kind": "gate",
+      "lens": {
+        "x": 0,
+        "z": 21.919999999999998,
+        "floor": 1
+      },
+      "aim": {
+        "x": 0,
+        "z": 23.45
+      },
+      "ready": true,
+      "draw": 38,
+      "tri": 143514,
+      "submitMs": 4.2000000001862645,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "CCTV-off",
+      "label": "CCTV off",
+      "floor": 1,
+      "kind": "incident",
+      "lens": {
+        "x": -11,
+        "z": 13.62,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": 15.1
+      },
+      "incident": null,
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 42,
+      "tri": 92748,
+      "submitMs": 7.2000000001862645,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "CCTV-active",
+      "label": "CCTV active",
+      "floor": 1,
+      "kind": "incident",
+      "lens": {
+        "x": -11,
+        "z": 13.62,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": 15.1
+      },
+      "incident": {
+        "site": "CCTV",
+        "cue": "switch",
+        "time": 100
+      },
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 43,
+      "tri": 92772,
+      "submitMs": 6.599999999627471,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "CCTV-reduced",
+      "label": "CCTV reduced",
+      "floor": 1,
+      "kind": "incident",
+      "lens": {
+        "x": -11,
+        "z": 13.62,
+        "floor": 1
+      },
+      "aim": {
+        "x": -11,
+        "z": 15.1
+      },
+      "incident": {
+        "site": "CCTV",
+        "cue": "switch",
+        "time": 100
+      },
+      "reduced": true,
+      "incidentAge": 1.2,
+      "draw": 42,
+      "tri": 92748,
+      "submitMs": 7.5,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "202-off",
+      "label": "202 off",
+      "floor": 2,
+      "kind": "incident",
+      "lens": {
+        "x": -13.51,
+        "z": -6.43,
+        "floor": 2
+      },
+      "aim": {
+        "x": -14.99,
+        "z": -6.43
+      },
+      "incident": null,
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 41,
+      "tri": 120560,
+      "submitMs": 33.39999999990687,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "202-active",
+      "label": "202 active",
+      "floor": 2,
+      "kind": "incident",
+      "lens": {
+        "x": -13.51,
+        "z": -6.43,
+        "floor": 2
+      },
+      "aim": {
+        "x": -14.99,
+        "z": -6.43
+      },
+      "incident": {
+        "site": 202,
+        "cue": "hauntGlass",
+        "time": 100
+      },
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 42,
+      "tri": 120633,
+      "submitMs": 7.600000000093132,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "202-reduced",
+      "label": "202 reduced",
+      "floor": 2,
+      "kind": "incident",
+      "lens": {
+        "x": -13.51,
+        "z": -6.43,
+        "floor": 2
+      },
+      "aim": {
+        "x": -14.99,
+        "z": -6.43
+      },
+      "incident": {
+        "site": 202,
+        "cue": "hauntGlass",
+        "time": 100
+      },
+      "reduced": true,
+      "incidentAge": 1.2,
+      "draw": 41,
+      "tri": 120560,
+      "submitMs": 4.2000000001862645,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "207-off",
+      "label": "207 off",
+      "floor": 2,
+      "kind": "incident",
+      "lens": {
+        "x": 13.51,
+        "z": -10.43,
+        "floor": 2
+      },
+      "aim": {
+        "x": 14.99,
+        "z": -10.43
+      },
+      "incident": null,
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 39,
+      "tri": 120140,
+      "submitMs": 4.600000000093132,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "207-active",
+      "label": "207 active",
+      "floor": 2,
+      "kind": "incident",
+      "lens": {
+        "x": 13.51,
+        "z": -10.43,
+        "floor": 2
+      },
+      "aim": {
+        "x": 14.99,
+        "z": -10.43
+      },
+      "incident": {
+        "site": 207,
+        "cue": "paper",
+        "time": 100
+      },
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 39,
+      "tri": 120140,
+      "submitMs": 3.3999999999068677,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "207-reduced",
+      "label": "207 reduced",
+      "floor": 2,
+      "kind": "incident",
+      "lens": {
+        "x": 13.51,
+        "z": -10.43,
+        "floor": 2
+      },
+      "aim": {
+        "x": 14.99,
+        "z": -10.43
+      },
+      "incident": {
+        "site": 207,
+        "cue": "paper",
+        "time": 100
+      },
+      "reduced": true,
+      "incidentAge": 1.2,
+      "draw": 39,
+      "tri": 120140,
+      "submitMs": 5.7000000001862645,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "303-off",
+      "label": "303 off",
+      "floor": 3,
+      "kind": "incident",
+      "lens": {
+        "x": -13.51,
+        "z": -1.3900000000000001,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.99,
+        "z": -1.3900000000000001
+      },
+      "incident": null,
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 42,
+      "tri": 124756,
+      "submitMs": 33.39999999990687,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "303-active",
+      "label": "303 active",
+      "floor": 3,
+      "kind": "incident",
+      "lens": {
+        "x": -13.51,
+        "z": -1.3900000000000001,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.99,
+        "z": -1.3900000000000001
+      },
+      "incident": {
+        "site": 303,
+        "cue": "phone",
+        "time": 100
+      },
+      "reduced": false,
+      "incidentAge": 1.2,
+      "draw": 42,
+      "tri": 124756,
+      "submitMs": 8.899999999906868,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    },
+    {
+      "key": "303-reduced",
+      "label": "303 reduced",
+      "floor": 3,
+      "kind": "incident",
+      "lens": {
+        "x": -13.51,
+        "z": -1.3900000000000001,
+        "floor": 3
+      },
+      "aim": {
+        "x": -14.99,
+        "z": -1.3900000000000001
+      },
+      "incident": {
+        "site": 303,
+        "cue": "phone",
+        "time": 100
+      },
+      "reduced": true,
+      "incidentAge": 1.2,
+      "draw": 42,
+      "tri": 124756,
+      "submitMs": 14.100000000093132,
+      "width": 384,
+      "height": 216,
+      "luma": null
+    }
+  ]
+}

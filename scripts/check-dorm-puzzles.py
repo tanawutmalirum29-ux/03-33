@@ -31,12 +31,13 @@ with sync_playwright() as p:
         page.goto(origin+'/package.json'); page.set_content('<meta name=viewport content="width=device-width, initial-scale=1"><link rel=stylesheet href="/public/style.css">')
         page.evaluate('''async () => {
           document.body.innerHTML = '<section id="hud" style="position:fixed;inset:0"><div id="dormWork" hidden><div id="workDesk"><div class="workHead"><div><small id="workSite"></small><b id="workTitle"></b></div><span id="workCount"></span><button id="workClose">พักงาน</button></div><div id="workTrack"></div><div id="workInstruction"></div><output id="workReadout"></output><div id="workMeter" hidden></div><div id="workKeys"></div><div id="workMessage"></div><div id="workWarning"></div></div></div></section>';
-          const {boardFor, press, puzzleView}=await import('/src/dorm-puzzles.js');
+          const {boardFor, press, puzzleView,advanceBoard}=await import('/src/dorm-puzzles.js');
           const {workPanel}=await import('/src/dorm-ui.js');
           window.g={order:[308,310,311],dorm:{spares:6,power:0,done:[]},ghost:{active:false}};
           window.packets=[]; window.session=1;
           window.present=()=>{window.player={work:puzzleView(g,b,session)};panel.update(g,player)};
-          window.openBoard=id=>{window.b=boardFor(g,id);session++;present()};
+          window.openBoard=id=>{panel.update(g,null);window.b=boardFor(g,id);session++;present()};
+          window.advance=dt=>{advanceBoard(b,dt);present()};
           window.panel=workPanel(packet=>{packets.push(packet);if(packet.button===-1){panel.update(g,null);return;}press(g,b,packet.button,packet.gesture);if(!b.finished)present()},()=>{},()=>{});
           openBoard('tools');
         }''')
@@ -111,6 +112,58 @@ with sync_playwright() as p:
             page.wait_for_timeout(180)
             assert page.evaluate("b.step")==row+1,(viewport,row,packet(),page.evaluate("b.step"))
         if count==20: assert page.evaluate("b.finished")
+        # Submit a real touch operation for the remaining root puzzle types
+        # using only their owner-visible cues. This is a UI/board fixture, not
+        # a full game loop or physical device claim.
+        def fresh(id):
+            page.evaluate("(id)=>openBoard(id)",id)
+            page.wait_for_timeout(80)
+            assert page.evaluate("player.work.step")==0
+        def button_tap(index):
+            page.locator("#workKeys button").nth(index).tap()
+            page.wait_for_timeout(130)
+            assert page.evaluate("b.step")==1,(viewport,index,packet(),page.evaluate("b.step"))
+        def button_dock(index):
+            el=page.locator("#workKeys button").nth(index)
+            el.scroll_into_view_if_needed()
+            box=el.bounding_box();dest=page.locator("#workReadout").bounding_box()
+            x=box["x"]+box["width"]/2;y=box["y"]+box["height"]/2
+            dx=dest["x"]+dest["width"]/2;dy=dest["y"]+dest["height"]/2
+            cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+            for k in range(1,7):
+                cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x+(dx-x)*k/6,"y":y+(dy-y)*k/6}]})
+            cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+            page.wait_for_timeout(130)
+            assert packet().get("gesture")=={"kind":"dock"},(viewport,packet())
+            assert page.evaluate("b.step")==1,(viewport,index,packet())
+        for id in ("footage","tape"):
+            fresh(id)
+            first=page.evaluate("player.work.buttons.indexOf([...player.work.buttons].sort()[0])")
+            button_dock(first)
+            assert page.evaluate("player.work.count")==1
+        fresh("photo")
+        button_tap(0)
+        assert page.evaluate("player.work.buttons[0]")!="?"
+        fresh("safe")
+        digit=page.evaluate("player.work.buttons.indexOf(player.work.readout.match(/\\d{3}/)[0].at(-1))")
+        button_tap(digit)
+        assert page.evaluate("player.work.count")==1
+        fresh("report")
+        # Use radio dial's fine-tuning button; touch submits exactly one detent.
+        before=page.evaluate("player.work.dial")
+        button_tap(2)
+        assert page.evaluate("player.work.dial")==before+1
+        fresh("bell1")
+        # Observe the displayed pulse sequence, advance only simulated board time.
+        first_pulse=page.evaluate("""() => {let first=-1;for(let i=0;i<100&&player.work.busy;i++){if(first<0&&player.work.pulse>=0)first=player.work.pulse;advance(.08)}return first}""")
+        assert first_pulse>=0 and not page.evaluate("player.work.busy")
+        button_tap(first_pulse)
+        assert page.evaluate("player.work.count")==1
+        fresh("front")
+        page.evaluate("""() => {for(let i=0;i<100&&Math.abs(player.work.needle-player.work.goal)>5;i++)advance(.025)}""")
+        assert page.evaluate("Math.abs(player.work.needle-player.work.goal)")<=5
+        button_tap(0)
+        assert page.evaluate("player.work.count")==1
         # Check each visible mode renders and doesn't horizontally overflow.
         for id in ['tools','breaker','roll','footage','photo','bell1','safe','unlock','tape','report','front','fire']:
             page.evaluate('(id)=>openBoard(id)',id)
@@ -125,7 +178,7 @@ with sync_playwright() as p:
         assert packet()['button']==-1
         assert page.locator('#dormWork').is_hidden()
         assert not errors, errors
-        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'ledger_rows':count,'panel_modes_checked':12,'errors':errors})
+        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'ledger_rows':count,'types_with_touch_operation':12,'panel_modes_checked':12,'errors':errors})
         ctx.close()
     print(json.dumps(results,ensure_ascii=False,indent=2))
     browser.close()

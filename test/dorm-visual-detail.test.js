@@ -75,6 +75,7 @@ test("equipment motion observes synchronized work id only and hides on interrupt
   const g=newGame([0,1],{dormV2:true,spawnRandom:()=>.3});
   g.dorm.done.push("unlock","fireKey");
   for(const [id,site] of [
+    ["tools","ห้องช่าง"],["spare","ซักรีด"],["extra","รปภ."],
     ["breaker","ไฟฟ้า"],["frontKey","แผงฉุกเฉินนอกหอ"],["roofRelay","ห้องเครื่อง"],
     ["tape",312],["report","ล็อบบี้"],["footage","CCTV"]
   ]){
@@ -101,5 +102,77 @@ test("equipment motion observes synchronized work id only and hides on interrupt
     assert.equal(visible(g,viewer,false,false,id,at),false,id+" downed");
     delete worker.downed;delete worker.work;
     assert.equal(visible(g,viewer,false,false,id,at),false,id+" canceled");
+  }
+});
+
+test("every drawer has an authored furniture parent and only survivor-visible opened state moves it",async()=>{
+  const {drawers}=await import("../src/dorm-plan.js");
+  const {newGame,stateFor}=await import("../src/game.js");
+  const {drawerParentFor,drawerOpenedForView,exitVisualReady}=await import("../src/dorm-scene.js");
+  const g=newGame([0,1],{dormV2:true,ghostSlot:2,spawnRandom:()=>.3});
+  assert.equal(drawers.length,84);
+  for(const q of drawers){
+    const p=drawerParentFor(q);
+    assert.ok(p,"drawer "+q.index);assert.equal(p.floor,q.floor);
+    assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<=.8);
+    assert.equal(drawerOpenedForView(g,q.index,false,false),false);
+  }
+  g.dorm.opened.push(17);
+  assert.equal(drawerOpenedForView(stateFor(g,0),17,false,false),true);
+  assert.equal(drawerOpenedForView(g,17,true,false),false);
+  assert.equal(drawerOpenedForView(g,17,false,true),false);
+  assert.equal(drawerOpenedForView({dorm:{}},17,false,false),false);
+  g.dorm.done.push("report","front");
+  g.team.time=556;
+  assert.equal(exitVisualReady(g,"front"),false);
+  g.team.time=557;
+  assert.equal(exitVisualReady(g,"front"),true);
+  assert.equal(exitVisualReady(g,"rear"),false);
+});
+
+test("host-authored local incidents are time, floor, sight and reduced-effects gated",async()=>{
+  const {newGame}=await import("../src/game.js");
+  const {sites}=await import("../src/dorm-plan.js");
+  const {localDormIncident}=await import("../src/dorm-scene.js");
+  const {dormClear,dormSight}=await import("../src/dorm-path.js");
+  const g=newGame([0],{dormV2:true,spawnRandom:()=>.3});
+  const at=sites[202],viewer={...at.stand};
+  g.team.time=100.5;g.dorm.incident={site:202,cue:"hauntGlass",time:100};
+  assert.equal(localDormIncident(g,viewer,false,false,false)?.age,.5);
+  assert.equal(localDormIncident(g,viewer,false,false,true),null);
+  assert.equal(localDormIncident(g,viewer,true,false,false),null);
+  assert.equal(localDormIncident(g,viewer,false,true,false),null);
+  assert.equal(localDormIncident(g,{...viewer,camera:0},false,false,false),null);
+  assert.equal(localDormIncident(g,{...viewer,floor:3},false,false,false),null);
+  assert.equal(localDormIncident(g,{...viewer,x:viewer.x+9},false,false,false),null);
+  let blocked;
+  for(let dx=-4;dx<=4&&!blocked;dx+=.5)for(let dz=-4;dz<=4&&!blocked;dz+=.5){
+    const q={...viewer,x:viewer.x+dx,z:viewer.z+dz};
+    if(dormClear(g,q.x,q.z,q.floor)&&!dormSight(g,q,at.stand))blocked=q;
+  }
+  assert.ok(blocked);
+  assert.equal(localDormIncident(g,blocked,false,false,false),null);
+  g.team.time=103;
+  assert.equal(localDormIncident(g,viewer,false,false,false),null);
+  g.team.time=99;
+  assert.equal(localDormIncident(g,viewer,false,false,false),null);
+});
+
+test("all 24 room-light mask indices match the Dorm V2 shader footprint",async()=>{
+  const {readFile}=await import("node:fs/promises");
+  const {rooms,bedroomDepth,bedroomWidth}=await import("../src/dorm-plan.js");
+  const shader=await readFile(new URL("../src/materials.js",import.meta.url),"utf8");
+  // Read the actual shader expression so an obsolete 3m/9m constant can't
+  // accidentally pass a parallel JavaScript calculation.
+  assert.match(shader,/step\(abs\(pos\.x\),15\.5\)\*step\(abs\(pos\.z\),12\.\)/);
+  assert.match(shader,/floor\(\(pos\.z\+12\.\)\/4\.\)/);
+  assert.equal(bedroomDepth,5.5);assert.equal(bedroomWidth,4);
+  const privateRooms=[...rooms.values()].filter(r=>typeof r.id==="number");
+  assert.equal(privateRooms.length,24);
+  for(const r of privateRooms){
+    const bit=Math.min(5,Math.max(0,Math.floor((r.z+12)/4)))+(r.x>=0?6:0);
+    assert.equal(bit,r.id%100-1,r.id);
+    assert.ok(Math.abs(r.x)-r.w/2>=10&&Math.abs(r.x)+r.w/2<=15.5);
+    assert.ok(Math.abs(r.z)+r.d/2<=12);
   }
 });

@@ -44,9 +44,9 @@ export const tasks={
   fireKey:task("แม่บ้าน","หยิบกุญแจบันได C","pins","กุญแจชุดนี้เปิดบันไดเหล็กด้านนอกและทางหนีบนดาดฟ้า","ปลดกลอนบันได C ด้านตะวันออกแล้ว",[],{optional:true}),
   rearKey:task("ครัว","หากุญแจรั้วหลัง","match","แม่ครัวเก็บลูกกุญแจรั้วหลังไว้ในพวงที่ป้ายหลุด","ได้กุญแจประตูบริการด้านหลังหอ",[],{optional:true}),
   frontKey:task("แผงฉุกเฉินนอกหอ","ปลดรีเลย์ลานหน้า","pins","ตรวจกล่องรีเลย์นอกอาคาร เปิดวงจรประตูหน้าโดยไม่ให้ไฟลัดวงจร","กลไกประตูหน้าพร้อมรับไฟฉุกเฉิน",[],{optional:true}),
-  front:task("ประตูหน้า","ปลดกลอนรั้วหน้า","timing","ออกจากล็อบบี้ไปทางใต้ ใช้ไฟส่วนกลางจ่ายกระแสเข้ากลอนทั้งสาม","ออกทางประตูหน้า",["report","frontKey"],{zone:0}),
-  fire:task("หนีไฟ","เปิดทางหนีไฟ","balance","ใช้กุญแจบันได C แล้วปรับแรงดันกลอนฉุกเฉินบนดาดฟ้า","ออกทางหนีไฟดาดฟ้า",["report","fireKey"]),
-  rear:task("รั้วหลัง","ไขรั้วบริการ","pins","ใช้กุญแจจากครัวผ่านประตูบริการทางเหนือ","ออกทางรั้วหลัง",["report","rearKey"])
+  front:task("ประตูหน้า","ปลดกลอนรั้วหน้า","timing","จากล็อบบี้ใกล้ที่สุดเมื่อเตรียมรีเลย์ลานหน้าแล้ว ใช้ไฟส่วนกลางจ่ายกระแสเข้ากลอนทั้งสาม · ลานหน้าเปิดโล่ง ระวังผีเฝ้ารั้ว","ออกทางประตูหน้า",["report","frontKey"],{zone:0}),
+  fire:task("หนีไฟ","เปิดทางหนีไฟ","balance","ใช้กุญแจบันได C แล้วปรับแรงดันกลอนฉุกเฉินบนดาดฟ้า · เดินไกลจากชั้นหนึ่ง แต่ใกล้กว่าทางพื้นดินเมื่ออยู่ชั้นสามหรือดาดฟ้า","ออกทางหนีไฟดาดฟ้า",["report","fireKey"]),
+  rear:task("รั้วหลัง","ไขรั้วบริการ","pins","ใช้กุญแจจากครัวผ่านประตูบริการทางเหนือ · ต้องเดินผ่านทางเดินยาว มีมุมกำบังให้เปลี่ยนเส้นทางหากผีเฝ้าลานหน้า","ออกทางรั้วหลัง",["report","rearKey"])
 };
 for(const [i,n] of bellRooms.entries())tasks["bell"+(i+1)]=task(n,"คืนสัญญาณกริ่ง "+(i+1)+"/3","echo",
   "กดตามไฟที่กะพริบเพื่อกู้เลขท้ายห้อง ตู้กุญแจ 212 ใช้เลขทั้งสามเรียงตามเวลากดกริ่ง","กริ่งจุดที่ "+(i+1)+" ส่งสัญญาณกลับมา",
@@ -176,7 +176,9 @@ export function finishDormRound(g){
 export function finishDormEscape(g,p,id){
   // Called only from a host-side, range-checked interaction. Do not infer
   // valid completion from a client-supplied route, claimed time, or result.
-  if(!routes.includes(id)||!escapeReady(g)||!done(g,"report")||!done(g,id)||g.result||
+  // Revalidate the key, power and actual elapsed time even for an
+  // already-completed route; never use the completion flag as sole authority.
+  if(!routes.includes(id)||!available(g,id)||!done(g,id)||
      !p||p.eliminated||p.downed||p.hidden||p.camera!=null)return false;
   const at=target(g,id);
   if(p.floor!==at.floor||distance(p,at)>1.85||!sight(p,at,g))return false;
