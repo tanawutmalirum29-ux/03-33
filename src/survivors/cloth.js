@@ -28,7 +28,10 @@ export function bindClothing(r){
       seam(r,upper,lower,-len,width,false,.5);
       seam(r,lower,lower,0,width,true,.5);
     }
-    seam(r,l.upper,l.upper,.053,.134,true,.78);
+    // The short raglan sleeve turns about the shoulder socket. Anchoring
+    // its cap above the pivot drags it backwards when lifting the drink.
+    if(r.job==="runner")seam(r,l.upper,l.upper,0,.15,true,.23);
+    else seam(r,l.upper,l.upper,.053,.134,true,.78);
   }
   seam(r,r.spine,r.spine,-.032,.175,true,1);
   if(r.hem){

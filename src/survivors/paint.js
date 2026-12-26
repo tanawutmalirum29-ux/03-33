@@ -1,3 +1,4 @@
+import { runnerPortrait, runnerPrints, jersey } from "./runner-paint.js";
 import { guardPortrait, croppedHair, guardPatches } from "./guard-paint.js";
 // Pixel-free inputs: all paint is constructed from the tailoring measurements,
 // paths and seeded brush marks. The game and the GLB exporter share this file.
@@ -6,7 +7,7 @@ import { layout, size } from "./layout.js";
 import { patterns } from "./patterns.js";
 
 const hex=n=>"#"+n.toString(16).padStart(6,"0");
-const ink="#251b1b",gold="#c7a566",cream="#e9dfce",blue="#91acb4",red="#ad3431";
+const gold="#c7a566",blue="#91acb4",red="#ad3431";
 const sides=[-1,1];
 
 export function paintSurvivor(canvas,job){
@@ -48,7 +49,8 @@ export function paintSurvivor(canvas,job){
   // Airbrushed socket and cheek planes under defined lids and a dark limbal ring.
   area(0,0,430,430,skin);
   c.translate(216,202);
-  if(medic)medicPortrait({c,draw,line,fade,oval,path,rand});
+  if(runner)runnerPortrait({c,draw,line,fade,oval,path,rand},p);
+  else if(medic)medicPortrait({c,draw,line,fade,oval,path,rand});
   else if(guard)guardPortrait({c,draw,line,oval,fade,path,rand},p);
   else genericPortrait();
   function genericPortrait(){
@@ -93,7 +95,7 @@ export function paintSurvivor(canvas,job){
       }
       fade(59,-2,62,34,"#3d1716ca");
       fade(61,10,42,17,"#8d43396e");
-      const cx=60,slant=runner?5:3;
+      const cx=60,slant=3;
       c.translate(cx,0);c.rotate(-slant*.018);
       const height=10;
       const outline=[[-28,2],[-14,-height*1.56,13,-height*1.2,29,-1],[11,height, -11,height,-28,2]];
@@ -156,20 +158,27 @@ export function paintSurvivor(canvas,job){
       line(i%3?"#efe7e451":"#160e1366",.5+rand()*1.8,[[x,y],[x+12,y+34,x-13,y+70,x-6,y+118]]);
       continue;
     }
-    line(i%3?"#fbd5a721":"#130b0d55",.45+rand()*2,[[x,204],[x-35,266,x+27,360,x+6,432]]);
+    line(i%3?"#ffc69718":"#0f090b8a",.48+rand()*1.35,[[x,204],[x+3,266,x-5,360,x+2,432]]);
   }
   c.restore();
   const hat=runner?hair:medic?"#f1ece5":guard?"#1c2131":"#604c3b";
   area(438,0,425,202,hat);
   fade(620,43,207,143,blind?"#ffebc427":"#ffebc43f");
-  if(!blind&&!medic)for(const s of sides){
+  if(guard)for(const s of sides){
     line("#251b173f",2,[[650,3],[650+s*119,32,650+s*129,182]]);
     line("#fff4ce3a",1,[[651,3],[651+s*119,32,651+s*129,182]]);
   }
-  if(runner||guard){
-    fill("#151416",425,guard?127:90,460,122);
-    fill(guard?"#49512c":"#302d30",427,guard?136:101,451,54);
-    line(guard?gold:"#84736a",2,[[430,151],[865,151]]);
+  if(runner){
+    fill("#29272d",438,0,425,202);
+    for(let x=438;x<864;x+=3)line("#e4d8cd16",.94,[[x,0],[x+13,202]]);
+    for(const y of [33,162]){
+      fill("#110f17",438,y-3,425,5);
+      c.setLineDash([4,3]);line("#aa958885",1.64,[[438,y],[864,y]]);c.setLineDash([]);
+    }
+  }else if(guard){
+    fill("#151416",425,127,460,122);
+    fill("#49512c",427,136,451,54);
+    line(gold,2,[[430,151],[865,151]]);
   }else if(medic){
     c.save();c.translate(650,98);c.scale(1,2.78);cross(0,0,18);c.restore();
     for(const y of [28,168]){
@@ -226,17 +235,7 @@ export function paintSurvivor(canvas,job){
     if(!medic)weave(left,699,430,132,27);
     use(shirt);
     if(runner){
-      for(const s of sides){
-        draw("#362e2c",[[s*26,161],[s*31,187],[s*57,193,s*53,240],[s*42,320],[s*58,380],[s*101,382],[s*100,160]]);
-        line(cream,1.2,[[s*30,187],[s*57,193,s*53,240],[s*43,316],[s*56,362]]);
-      }
-      line("#382a26",6,[[-32,176],[0,216,32,176]]);
-      if(!back){
-        fill("#664233",-34,259,68,50);fill("#ecd7b5",-33,270,66,27);
-        text("03:33",0,290,19,ink);text("THAI  DORMITORY",0,305,4.5,cream);
-        line("#632e1c",1.3,[[22,222],[30,216],[37,222],[31,219],[24,224]]);
-        text("RUN",30,228,4.3,"#692b19");
-      }
+      jersey({c,draw,line,fade,text},back);
     }else if(medic){
       if(back){
         line("#8c807874",.85,[[0,166],[0,285]]);
@@ -385,7 +384,7 @@ export function paintSurvivor(canvas,job){
     fade(-.39,p.wrist-34,.31,52,"#ffdbad52");
     c.restore();
     area(x,830,330,685,medic?skin:pants);
-    if(!medic&&!blind)weave(x,1160,330,281,29);
+    if(guard)weave(x,1160,330,281,29);
     use(rear?atlas.calf:atlas.leg);
     if(medic){
       fade(-.27,574,.44,89,"#ffe6c25b");fade(.2,520,1.9,27,"#62291e62");
@@ -393,11 +392,13 @@ export function paintSurvivor(canvas,job){
       fill("#06091442",-.92,p.hip,.025,400);
       fill("#d4c4a324",-.88,p.hip,.009,400);
       if(runner){
-        const y=449;
-        fill("#ffffff0d",-.69,y,1.38,58);
-        fill("#0809169a",-.79,y-.6,1.58,16);
-        fill("#393948",-.79,y,1.58,12);
-        fill("#ffffff25",-.79,y+10,1.58,1);
+        for(const y of [523,548,560,623,633,643]){
+          c.save();c.transform(1,7*Math.sin(y),0,1,0,y);
+          fade(0,0,1.3,6,"#090911a6");fade(0,5,1,5,"#ffe0c134");c.restore();
+        }
+        fill("#403a37",.993,421,.014,226);
+        fill("#38313a",.974,421,.012,226);
+        fade(1,485,.33,44,"#111119a4");
       }
       if(guard){
         for(const y of [548,573,617,631,644]){
@@ -410,18 +411,24 @@ export function paintSurvivor(canvas,job){
         for(const y of [650,655,696,703])fill("#443932",-1.2,y,2.4,.74);
       }else if(runner){
         fill("#151722",-1.2,647,2.4,23);
+        for(let x=-1;x<1;x+=.1)fill("#aea1a733",x,648,.03,17);
         fill(skin,-1.2,666,2.4,59);
+        fade(0,666,1.5,9,"#4120189e");
       }else fill("#46392e",-1.2,736,2.4,22);
     }
     c.restore();
   }
   area(872,782,660,44,medic?"#b4a28d":"#242122");
+  if(runner)for(let x=875;x<1531;x+=3)fill("#bc967736",x,782,1,44);
   for(const y of [786,808])line("#eee3b051",1.8,[[875,y],[1534,y]]);
   c.restore();
   area(0,1235,430,300,hex(p.shoe));
-  fill(runner?"#f2dcb8":medic?"#d4c8bb":"#181613",0,1400,430,147);
-  fade(200,1332,142,75,"#f1daba39");
-  line("#ffffff44",2,[[58,1374],[216,1391,383,1374]]);
+  if(runner)runnerPrints({c,draw,fill,fade,line,oval,text,rand});
+  else{
+    fill(medic?"#d4c8bb":"#181613",0,1400,430,147);
+    fade(200,1332,142,75,"#f1daba39");
+    line("#ffffff44",2,[[58,1374],[216,1391,383,1374]]);
+  }
   c.restore();
   const leather=medic?"#bcaa96":blind?"#4b3025":runner?"#46382d":"#201f20";
   area(440,1234,420,300,leather);
@@ -455,26 +462,24 @@ export function paintSurvivor(canvas,job){
       line("#f7cd9629",rand()*1.5,[[x,y],[x+rand()*9,y-rand()*6]]);
     }
   }else{
-    fill("#07060777",449,1360,402,16);
-    for(let i=0;i<2;i++){
-      c.strokeStyle=i?"#d0ad7770":"#190d0b86";c.lineWidth=3;c.setLineDash(i?[6,4]:[]);
-      c.strokeRect(501+i*7,1274+i*6,298-i*14,210-i*12);
+    for(let i=0;i<200;i++)fade(461+rand()*379,1241+rand()*274,6+rand()*19,3+rand()*11,"#29191336");
+    for(const y of [1300,1346,1351]){
+      fill("#251a19",461,y,385,4);
+      c.setLineDash([3,2]);
+      line("#bf9f788f",1.5,[[464,y+3],[830,y+3]]);c.setLineDash([]);
     }
+    c.setLineDash([4,3]);c.strokeStyle="#b1957480";c.lineWidth=1.8;
+    c.strokeRect(508,1289,280,172);
     c.setLineDash([]);
-
-    for(const x of [650]){
-      fill("#251a15",x-14,1362,28,99);fill("#8d704c",x-15,1398,30,22);
-      fill("#43302a",x-9,1402,18,14);
-    }
   }
   c.restore();
   // Reproducible weave and weathering independent of gameplay random state.
-  c.save();c.globalAlpha=blind||medic?.017:.07;
+  c.save();c.globalAlpha=guard?.07:.017;
   for(let j=430;j<1510;j+=3)fill(j%2?"#ffffff":"#100e13",0,j,1536,.8);
   c.globalAlpha=.095;
   for(let j=0;j<5400;j++)oval(j%2?"#ead1ad":"#271d1c",rand()*1536,432+rand()*1060,rand()*2.8,rand()*1.3);
   c.restore();
-  if(guard||blind||medic)weathering(c,canvas.width,rand,medic||guard);
+  weathering(c,canvas.width,rand,!blind);
   fill("#ffffff",1480,1485,56,51);
   return canvas;
 }

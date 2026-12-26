@@ -1,3 +1,5 @@
+import { drinkWeight, drink } from "./runner-drink.js";
+import { lensY, lensZ } from "./runner-head.js";
 import * as T from "three";
 import { gait } from "./gait.js";
 import { skinClothing } from "./cloth.js";
@@ -72,7 +74,16 @@ function arms(r,m,t){
       inward+=.21*reach;
     }
     if(job==="medic"){arm=lerp(arm,-1.03,skill);spread+=skill*.47;elbow-=.36*skill;}
-    if(job==="runner"){elbow-=.35*skill;arm+=.12*skill;}
+    if(job==="runner"){
+      // Limit backswing relative to the torso's forward lean.
+      arm-=run*(.24+.16*skill);
+      elbow-=.15*skill*run;
+      if(l.can){
+        elbow-=.225*(1-run);
+        spread+=.055+.04*run;
+        inward=-.013;
+      }
+    }
     if(job==="guard"){arm=lerp(arm,s>0?-.74:.29,skill);elbow=lerp(elbow,-1.41,skill);}
     arm-=.42*hurt+.14*fear+.7*fall;
     elbow-=.36*fear+.32*hurt;
@@ -85,8 +96,17 @@ function arms(r,m,t){
     }
     l.shoulder.rotation.y=-s*(.046*weight+.07*reach);
     l.shoulder.position.y=(r.p.waist-r.p.shoulder)*r.p.unit+.009*fear+.004*sin(t*2.5)+.01*Math.abs(pump);
+    if(l.can){
+      l.shoulder.position.y+=m.drink*.032;
+      l.shoulder.position.z=m.drink*.006;
+    }
     l.upper.rotation.set(clamp(arm,-1.68,1.29),-s*inward,s*spread,"YXZ");
     l.elbow.rotation.x=clamp(elbow,-2.05,-.06);
+    if(l.can){
+      l.wrist.rotation.set(.025,1.45,-.41+.21*run,"YXZ");
+      if(m.drink)drink(r,l,m.drink);
+      continue;
+    }
     l.wrist.rotation.set(clamp(-elbow*.12+down*.45,-.2,.74),-s*(cane?1.08:1.13-.31*reach)+twist*reach,s*.09*reach);
     const grip=cane?.78:clamp(.16+.38*run+.23*fear+.44*reach,.09,.83);
     l.fingers.rotation.x=-grip;
@@ -109,7 +129,7 @@ function gear(r,m,t){
   follow(r,harness,r.pelvis,0,0,0);
   harness.rotation.x+=.045*m.weight*sin(cycle-.8);
   harness.rotation.z+=.026*m.weight*sin(cycle-1.1);
-  if(job==="runner")follow(r,lamp,r.head,0,.186,.113);
+  if(job==="runner")follow(r,lamp,r.head,0,(p.chin-lensY)*p.unit,lensZ*p.unit);
   else follow(r,lamp,r.spine,job==="guard"?-.115:.107,(p.waist-p.shoulder)*p.unit-.11,job==="blind"?.114:.104);
   if(cane){
     follow(r,cane,r.limbs[0].wrist,-.004,-.060,.027);
@@ -133,7 +153,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   const breath=sin(t*(2.45+1.7*fear)+r.p.hips*18);
   const base=(job==="blind"?.113:job==="guard"?.036:.015);
   const bend=base+.19*run+.32*sneak+.33*low+.35*rescue+.33*hurt+.22*fall
-    +skill*(job==="guard"?.4:job==="runner"?.1:0)+.009*breath;
+    +skill*(job==="guard"?.4:job==="runner"?.056*run:0)+.009*breath;
   spine.rotation.set(lerp(clamp(bend,-.12,.85),job==="medic"?1.64:job==="runner"?1.38:1.33,down),
     -.21*weight*cos(cycle)*cos(m.heading)+look*.46+.1*low,
     -.04*weight*sin(cycle)-.083*hurt+.025*m.fear*sin(t*7));
@@ -141,7 +161,18 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   neck.rotation.set(counter*.46,look*.52,0);
   head.rotation.set(counter*.54+.013*breath,look-spine.rotation.y*.39+.037*sin(t*1.29)*(1-weight),
     (job==="blind"?.04:0)+.035*fear);
+  if(job==="runner"){
+    m.drink=drinkWeight(state);
+    const tilt=-.535-.21*smoothstep(state.actionProgress??.5,.35,.61)-spine.rotation.x;
+    neck.rotation.x=lerp(neck.rotation.x,tilt*.46,m.drink);
+    head.rotation.x=lerp(head.rotation.x,tilt*.54,m.drink);
+    // Pivot near the ears, keeping the jaw clear of the fixed collar.
+    const lift=clamp(-neck.rotation.x-head.rotation.x,0,1.06);
+    head.position.z=.012+.063*sin(lift);
+    head.position.y=(r.p.neck-r.p.chin)*r.p.unit+.011*(1-cos(lift));
+  }
   hair.rotation.set(.12+.39*run+.19*sneak+.22*weight*sin(2*cycle-.87),0,.19*weight*sin(cycle-.9)-look*.81);
+  if(job==="runner")hair.rotation.x+=.65*m.drink-.11*run;
   arms(r,m,t);
   skinClothing(r,m);
   gear(r,m,t);

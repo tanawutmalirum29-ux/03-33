@@ -1,3 +1,4 @@
+import { runnerHand } from "./survivors/runner-gear.js";
 import { guardHand } from "./survivors/guard-gear.js";
 import { layout } from "./survivors/layout.js";
 import * as T from "three";
@@ -58,7 +59,8 @@ export function makeHuman(materials,job="runner",color,options={}){
     leg(r,l,mats);
     sleeve(r,l,mats);
     const scale=job==="guard"?1.22:1.12;
-    const hand=job==="blind"?elderHand(wrist,mats,p.skin,side):
+    const hand=job==="runner"?runnerHand(wrist,mats,p,side):
+      job==="blind"?elderHand(wrist,mats,p.skin,side):
       job==="medic"&&!archive?medicHand(wrist,mats,p,side):
       job==="guard"&&!archive?guardHand(wrist,mats,p,side):
       sculptHand(wrist,mats,p.skin,side,scale,job,{modelPart,pivot});
