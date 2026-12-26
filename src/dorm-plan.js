@@ -290,9 +290,18 @@ for(const f of [1,2,3,4])for(const x of [-18,18]){
   const at=prop(f,"crate",x,6,.8,.85);
   drawer(at,0,-.46);drawer(at,0,.46);
 }
-export const cameras = levels.flatMap(floor=>[
+// Each x/y/z is the physical optical centre, not the housing centre.
+// Indoor viewpoints are unchanged. Roof lenses sit on real rail-mounted
+// arms at the courtyard corners instead of unsupported overhead boxes.
+export const cameras = levels.flatMap(floor=>(floor===4?[
+  ["ปีก A",-6.65,7.35,-6.65,-6,[-6,8]],
+  ["ปีก B",6.65,-7.35,6.65,7,[6,-8]],
+  ["ทางเหนือ",-5.45,-8.68,9,-8.68,[-6,-8]]
+]:[
   ["ปีก A",-8,8,-8,-6],["ปีก B",8,-8,8,7],["ทางเหนือ",-8,-9.9,9,-9.9]
-].map(([name,x,z,tx,tz])=>({name,x,z,floor,v2:true,y:2.7,yaw:Math.atan2(x-tx,z-tz),pitch:-.22})));
+]).map(([name,x,z,tx,tz,rail])=>({name,x,z,floor,v2:true,y:2.7,yaw:Math.atan2(x-tx,z-tz),pitch:-.22,
+  mount:rail?{kind:"rail",x:rail[0],z:rail[1]}:{kind:"ceiling",underside:3.505}
+})));
 export const placeName = p => plans[p.floor]?.rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
 export const location = p => {
   const r=placeName(p);

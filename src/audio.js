@@ -7,6 +7,7 @@ import { SCORE_SECONDS, composeScore } from "./music-box.js";
 export { composeScore } from "./music-box.js";
 // Procedural audio and the original music-box score; no downloads.
 const scoreCache = new Map();
+const FOOTSTEP_PLAYBACK_GAIN=.7; // Audio only; not world noise or detection.
 
 // Capture only fields needed for local presentation. Never persist audio
 // choices in shared gameplay state, predict an interaction, or touch AI rules.
@@ -697,8 +698,8 @@ export function createAudioEngine({
       case "cameraChannel": grit(2100,.19,.20); tone(810,510,.12,.07);break;
       // Different step rhythm is controlled by ambience(). Different
       // footfalls use distinct impact and shoe scuff profiles too.
-      case "walkStep": near(270,.21,.54); grit(1260,.13,.18);break;
-      case "runStep": near(185,.23,.75); grit(1520,.17,.27); near(320,.075,.22,.055);break;
+      case "walkStep": near(270,.21,.54*FOOTSTEP_PLAYBACK_GAIN); grit(1260,.13,.18*FOOTSTEP_PLAYBACK_GAIN);break;
+      case "runStep": near(185,.23,.75*FOOTSTEP_PLAYBACK_GAIN); grit(1520,.17,.27*FOOTSTEP_PLAYBACK_GAIN); near(320,.075,.22*FOOTSTEP_PLAYBACK_GAIN,.055);break;
       case "wake": near(370,1.38,.76); tone(82,54,1.1,.15,{type:"triangle"});break;
       case "ward": near(1500,1.2,.53); tone(440,660,.7,.10); tone(560,770,.55,.07);break;
       case "skillRunner": near(190,.61,.47); tone(220,310,.31,.09,{type:"triangle"});break;
@@ -743,8 +744,8 @@ export function createAudioEngine({
     switch(kind){
       case "water":grit(3400,.18,.19);ring(720,.11,.055);ring(570,.15,.085);break;
       case "bottle":ring(1630,.24,.19);ring(970,.42,.23);thump(420,.2,.18);break;
-      case "walk":thump(300,.22,.62);grit(1250,.13,.22);break;
-      case "run":thump(190,.26,.82);grit(1500,.18,.33);break;
+      case "walk":thump(300,.22,.62*FOOTSTEP_PLAYBACK_GAIN);grit(1250,.13,.22*FOOTSTEP_PLAYBACK_GAIN);break;
+      case "run":thump(190,.26,.82*FOOTSTEP_PLAYBACK_GAIN);grit(1500,.18,.33*FOOTSTEP_PLAYBACK_GAIN);break;
       case "storage":thump(480,.35,.58);grit(1750,.32,.35);break;
       case "drop":thump(210,.28,.75);grit(940,.21,.3);break;
       case "pickup":grit(2100,.18,.35);break;
@@ -758,7 +759,7 @@ export function createAudioEngine({
   }
 
   function ghostStep(distance,gain=1) {
-    const level = Math.max(0, 1 - distance / 8)*gain;
+    const level = Math.max(0, 1 - distance / 8)*gain*FOOTSTEP_PLAYBACK_GAIN;
     burst(190, 0.45, 0.8 * level);
     burst(860, 0.14, 0.16 * level);
   }

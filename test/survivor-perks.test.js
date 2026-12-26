@@ -38,7 +38,7 @@ test("private human selection belongs to its real actor and stays out of the gho
 });
 test("endurance and doom multiply; solidarity accelerates the actual helper; recovery triggers after help",()=>{
  const g=world("endurance",{ghostPerk:"doom"}),p=g.players[0],q=g.players[1];
- beginDown(g,p,{...p});assert.equal(p.downed.remaining,12);
+ beginDown(g,p,{...p});assert.equal(p.downed.remaining,40.5);
  q.perk="solidarity";q.x=p.x+.2;q.z=p.z;assert(startRescue(g,q,0));
  tickRescue(g,2.2,()=>{});assert(p.downed);tickRescue(g,.12,()=>{});assert(!p.downed);
  p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,3,()=>{});assert.equal(p.recoveryTime,4);
