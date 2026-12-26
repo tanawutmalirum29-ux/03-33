@@ -17,13 +17,13 @@ function setup(type="warden",slot=1){
  return g;
 }
 function advance(game,n,input={}){for(let i=0;i<n;i++)step(game,{0:{...idle},1:{...idle,...input}},dt);}
-test("beam stops for at most two seconds, then resistance gives movement even with continuous illumination and still drains 5x",()=>{
+test("beam stops for at most .9 seconds then long resistance and movement under illumination",()=>{
  for(const type of ["warden","doll","blackout"]){
   const game=setup(type),g=game.ghost,p=game.players[0],initial=lightCharge(activeLight(p));
-  advance(game,40,{forward:1,yaw:Math.PI});assert(g.frozen);assert.equal(g.z,-9);
-  advance(game,42,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0&&g.z>-9);
-  assert(initial-lightCharge(activeLight(p))>9.9);
-  advance(game,62);assert(g.frozen||!g.beamResisting); // beam cycles or loses actual aim
+  advance(game,28,{forward:1,yaw:Math.PI});assert(g.frozen);assert.equal(g.z,-9);
+  advance(game,12,{forward:1,yaw:Math.PI});assert(!g.frozen&&g.beamRest>0&&g.z>-9);
+  assert(initial-lightCharge(activeLight(p))>4.9);
+  advance(game,62);assert(!g.frozen&&g.beamRest>0); // respite remains longer than a stun
  }
 });
 test("Blackout can trigger its own cooldown to break a beam, but cannot escape a ward",()=>{

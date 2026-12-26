@@ -6,6 +6,7 @@ import { cctvUnlocked } from "./power.js";
 export const DASH=Object.freeze({distance:7,windup:.35,speed:12,impact:.8});
 export const isCloaked=g=>!!g&&(g.cloaked===true||(g.type==="blackout"&&g.power>0));
 export const dashing=g=>!!g?.dash;
+export const dashProtected=g=>g?.type==="warden"&&g.dash?.phase==="travel";
 export function startDash(g){
  if(g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
  g.dashSeq=(g.dashSeq||0)+1;

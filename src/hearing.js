@@ -4,7 +4,7 @@ import { botSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 
 // All sensing originates in the host simulation. No live player position is
 // kept as a sound target: a cue is a short-lived point of impact.
-export const GHOST_SIGHT = 3;
+export const GHOST_SIGHT = 3.6;
 export const HEARING = {
   walk:{range:5,ttl:3.2,label:"ฝีเท้า"},
   run:{range:10,ttl:3.5,label:"วิ่ง"},

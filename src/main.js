@@ -85,8 +85,7 @@ const belt = createBelt((item, held) => {
   return true;
 }, scenario.itemHints);
 let archiveCue=-1;
-const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], perspective:1, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
-try{view.perspective=localStorage.getItem("0333-perspective")==="3"?3:1;}catch{}
+const view = { yaw: 0, pitch: 0, bob: 0, light: false, lightLife: 0, speakers:[], perspective:3, exposure: 1.05, spectateSlot:null, spectateZoom:2.55 };
 const perspectiveButton=$("cameraMode");
 function syncPerspectiveButton(){
   const mode=String(view.perspective);
@@ -99,7 +98,6 @@ function syncPerspectiveButton(){
 function togglePerspective(){
   if(!active()||spectating()||downed()||hiding()||monitoring())return;
   view.perspective=view.perspective===1?3:1;
-  try{localStorage.setItem("0333-perspective",String(view.perspective));}catch{}
   syncPerspectiveButton();
 }
 perspectiveButton.onclick=togglePerspective;
@@ -621,7 +619,7 @@ function begin(world, slot, round = ++roundSerial) {
   clearControls();
   const ghost = hunting();
   lastAudioState = audioSnapshot(game,actor(),{ghost});
-  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, light: false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
+  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, bob: 0, perspective:3, light: false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
