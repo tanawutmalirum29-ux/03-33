@@ -7,16 +7,17 @@ const {windup,strike,recovery}=GHOST_ATTACKS.doll;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
 const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
 const v=()=>new T.Vector3(),q=()=>new T.Quaternion(),down=new T.Vector3(0,-1,0);
-const tipOffset=new T.Vector3(0,-.307,.062);
+const needleLocalTip=new T.Vector3(0,-.232,0);
 function scratch(r){return r.dollCombat??={
  target:v(),direction:v(),palm:v(),origin:v(),axis:v(),elbow:v(),pole:v(),upper:v(),lower:v(),goal:v(),x:v(),y:v(),z:v(),
  tip:v(),wristOffset:v(),mouth:v(),headDirection:v(),headPalm:v(),
- upperQ:q(),lowerQ:q(),wristQ:q(),absoluteQ:q(),inv:q(),worldQ:q(),headQ:q(),matrix:new T.Matrix4(),phase:"idle"
+ upperQ:q(),lowerQ:q(),wristQ:q(),absoluteQ:q(),inv:q(),worldQ:q(),headQ:q(),carryQ:q(),matrix:new T.Matrix4(),phase:"idle"
 };}
 function orient(d,dir,palm){
  d.y.copy(dir).normalize().multiplyScalar(-1);d.z.copy(palm).addScaledVector(d.y,-palm.dot(d.y));
  if(d.z.lengthSq()<1e-6)d.z.set(1,0,0).addScaledVector(d.y,-d.y.x);
  d.z.normalize();d.x.crossVectors(d.y,d.z).normalize();d.z.crossVectors(d.x,d.y);
+ // Basis describes the actual prop, not the diagonally curled hand.
  return d.absoluteQ.setFromRotationMatrix(d.matrix.makeBasis(d.x,d.y,d.z));
 }
 function arm(r,d,weight){
@@ -31,14 +32,20 @@ function arm(r,d,weight){
  d.upper.subVectors(d.elbow,d.origin).normalize();d.lower.subVectors(d.goal,d.elbow).normalize();
  d.upperQ.setFromUnitVectors(down,d.upper);d.inv.copy(d.upperQ).invert();
  d.lowerQ.setFromUnitVectors(down,d.lower.applyQuaternion(d.inv));
- d.worldQ.copy(d.upperQ).multiply(d.lowerQ);
+ // Blend the prop orientation in spine space, then remove the actual
+ // blended arm rotations. Blending wrist-local quaternions directly
+ // can flip the diagonal grip as the elbow passes a half-turn.
+ d.carryQ.copy(a.shoulder.quaternion).multiply(a.elbow.quaternion).multiply(a.wrist.quaternion).multiply(r.syringe.quaternion);
  orient(d,d.direction,d.palm);
- d.wristQ.copy(d.inv.copy(d.worldQ).invert()).multiply(d.absoluteQ);
- a.shoulder.quaternion.slerp(d.upperQ,weight);a.elbow.quaternion.slerp(d.lowerQ,weight);a.wrist.quaternion.slerp(d.wristQ,weight);
+ d.carryQ.slerp(d.absoluteQ,weight);
+ a.shoulder.quaternion.slerp(d.upperQ,weight);a.elbow.quaternion.slerp(d.lowerQ,weight);
+ d.worldQ.copy(a.shoulder.quaternion).multiply(a.elbow.quaternion);
+ d.wristQ.copy(d.worldQ).invert().multiply(d.carryQ).multiply(d.inv.copy(r.syringe.quaternion).invert());
+ a.wrist.quaternion.copy(d.wristQ);
  // Four fingers never change their grip on the mounted barrel.
  a.fingers.rotation.x=-.03;
 }
-const ready=[-.24,-.055,.17,0,.24,.97,0,0,1];
+const ready=[-.24,-.055,.17,0,.24,.97,0,.97,-.24];
 const load=[-.245,-.173,.105,.02,-.33,.94,0,.94,.34];
 const impact=[-.09,.025,.405,.03,.39,.92,0,.92,-.39];
 const follow=[-.045,.105,.32,.04,.63,.77,0,.77,-.63];
@@ -52,7 +59,7 @@ function thrust(d,phase,age){
  if(phase==="windup"){
   const u=clamp(age/windup);
   if(u<.60){const f=u/.60;between(d,ready,load,f);
-   return {weight:ease(u/.18),lean:mix(.06,.19,ease(f)),twist:-.12*ease(f),head:.13*ease(f),stage:"load",free:.6*ease(f)};}
+   return {weight:ease(u/.38),lean:mix(.06,.19,ease(f)),twist:-.12*ease(f),head:.13*ease(f),stage:"load",free:.6*ease(f)};}
   const f=(u-.60)/.4;between(d,load,impact,f);
   return {weight:1,lean:mix(.19,.04,ease(f)),twist:mix(-.12,.07,ease(f)),head:mix(.13,-.06,ease(f)),stage:"thrust",free:.60};
  }
@@ -71,7 +78,8 @@ function mouthTarget(r,d,extend,side,stroke){
  d.headDirection.set(.10,.94,-.32).applyQuaternion(d.headQ).normalize();
  d.headPalm.set(.12,.25,1).applyQuaternion(d.headQ).normalize();
  orient(d,d.headDirection,d.headPalm);
- d.wristOffset.copy(tipOffset).applyQuaternion(d.absoluteQ);
+ d.absoluteQ.multiply(d.inv.copy(r.syringe.quaternion).invert());
+ d.wristOffset.copy(needleLocalTip).applyQuaternion(r.syringe.quaternion).add(r.syringe.position).applyQuaternion(d.absoluteQ);
  d.tip.copy(d.mouth).sub(d.wristOffset);
 }
 function lickPose(r,d,elapsed,duration,contactAge){

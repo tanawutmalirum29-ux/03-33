@@ -85,3 +85,30 @@ test("needle hand rests lower at the waist while the authored thrust and lick re
  pose(root,"strike",0,{moving:2.92});assert(needle(r).y>1.02&&needle(r).y<1.26,"thrust still aims at abdomen");
  assert(r.syringe.parent===r.arms[0].wrist);
 });
+
+test("doll holds the rear barrel in an opposed four-finger grip and carries the entire syringe lower",()=>{
+ const root=make(),r=root.userData.rig,a=r.arms[0],p=v(),dir=new T.Vector3(0,1,0).applyQuaternion(r.syringe.quaternion);
+ assert(Math.abs(dir.x)>.8,"barrel crosses the palm instead of lying along the fingers");
+ for(const speed of [0,3.65]){
+  for(let i=0;i<120;i++)poseGhost(root,{type:"doll",active:true,moving:speed,motionZ:speed},1/60,i/60);
+  root.updateMatrixWorld(true);
+  const mid=r.syringe.localToWorld(new T.Vector3(0,.060,0));
+  const tip=needle(r),back=r.syringe.localToWorld(new T.Vector3(0,.260,0));
+  assert(mid.y<.79&&tip.y<.65&&back.y<.91,"whole prop relaxed below waist");
+  assert(mid.y<back.y&&tip.y<mid.y,"needle points down at rest/walk");
+  for(const [joint,minContacts] of [[a.wrist,15],[a.fingers,60]]){
+   let near=0,deep=0,total=0;
+   for(const mesh of joint.children.filter(o=>o.isMesh)){
+    const pos=mesh.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+     p.fromBufferAttribute(pos,i);mesh.localToWorld(p);r.syringe.worldToLocal(p);
+     if(p.y<-.067||p.y>.187)continue;
+     const gap=Math.hypot(p.x,p.z)-.037;total++;
+     if(gap<-.007)deep++;
+     if(Math.abs(gap)<.004){near++;assert(p.y>.05,"contact lies on rear barrel, not plunger or needle");}
+    }
+   }
+   assert(near>=minContacts&&deep/total<.012,"thumb and curled fingers contact without deep intersection");
+  }
+ }
+});
