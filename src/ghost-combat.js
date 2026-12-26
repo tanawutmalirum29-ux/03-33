@@ -1,4 +1,5 @@
 // Authoritative melee state; clients can only request a swing.
+import { isCloaked, dashing } from "./ghost-powers.js";
 import { distance, sight, together } from "./floor.js";
 
 export const GHOST_ATTACKS=Object.freeze({
@@ -8,7 +9,7 @@ export const GHOST_ATTACKS=Object.freeze({
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
-export const attackReady=g=>!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.attack;
+export const attackReady=g=>!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.attack&&!dashing(g);
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 export function attackTarget(game,yaw=game.ghost.yaw){
  const g=game.ghost,r=attackRules(g);
@@ -21,6 +22,7 @@ export function attackTarget(game,yaw=game.ghost.yaw){
 }
 export function beginAttack(g){
  if(!attackReady(g)||!Number.isFinite(g.yaw))return false;
+ if(isCloaked(g))g.power=0;
  g.attack={phase:"windup",remaining:attackRules(g).windup,yaw:g.yaw};
  g.attackSeq=(g.attackSeq||0)+1;
  g.windup=.001;g.victim=null;

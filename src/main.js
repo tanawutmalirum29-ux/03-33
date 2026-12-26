@@ -16,9 +16,10 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { askToLeave, closePanel, setChoice, setupPanels, showPanel } from "./panels.js";
+import { isCloaked, dashing, cloakSound } from "./ghost-powers.js";
 import { attackReady, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
-import { jobs, ghosts, skillOf, dark, guardCanStun, canBreakLight } from "./abilities.js";
+import { jobs, ghosts, skillOf, guardCanStun, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed, nearGhostSignal } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
@@ -26,7 +27,7 @@ import { logicalPoint, movementSide, stickMotion } from "./touch-stick.js";
 import { HIDE } from "./hunt.js";
 import { closetThreat } from "./storage.js";
 import { createScene } from "./scene.js";
-import { canWard, newGame, removePlayer, RULES, stateFor, step } from "./game.js";
+import { newGame, removePlayer, RULES, stateFor, step } from "./game.js";
 import { distance, locationLabel, sight } from "./floor.js";
 import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario } from "./story.js";
 import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
@@ -285,7 +286,7 @@ musicInput.oninput=()=>{
 };
 function showAbilities() {
   for (const [id, info] of [["job", jobs[$("soloJob").value]], ["ghost", ghosts[$("soloGhost").value]]]) {
-    $(id + "Power").textContent = info.skill + " · รอ " + info.cooldown + " วิ";
+    $(id + "Power").textContent = info.skill + (info.passive?" · ติดตัว":" · รอ " + info.cooldown + " วิ");
     $(id + "Hint").textContent = info.detail;
   }
 }
@@ -821,15 +822,15 @@ function toggle() {
   if (!carrying(player,"light")) {view.light=false;syncTorchButton($("torch"),player,false);return notice("ไม่มีไฟฉาย",1100);}
   if(!usableLight(player)){view.light=false;syncTorchButton($("torch"),player,false);return notice("แบตไฟฉายหมดแล้ว",1300);}
   view.light = !view.light;
-  syncTorchButton($("torch"),player,view.light,dark(game.ghost,player,game));
+  syncTorchButton($("torch"),player,view.light);
   sound("switch");
   notice(view.light ? "เปิดไฟฉาย" : "ปิดไฟฉาย", 900);
 }
 function useWard() {
   if (spectating() || downed() || hiding()) return;
   const p = game.players[me];
-  if (canWard(p, game.ghost, game)) ward = belt.selectedWard(p)?.id ?? true;
-  else notice(wardCount(p) ? "หันเล็งผีในระยะ 6 เมตร" : "ยันต์หมดแล้ว", 1300);
+  if (wardCount(p)) ward = belt.selectedWard(p)?.id ?? true;
+  else notice("ยันต์หมดแล้ว", 1300);
 }
 function useItem() {
   if (!active() || spectating() || downed() || immobilised()) return;
@@ -851,6 +852,7 @@ function dropSelected() {
 }
 function useSkill() {
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(game.ghost)) || actor().recharge) return;
+  if(hunting()&&skillOf(actor()).passive)return;
   if (hunting() && !game.ghost.active) return notice("รอให้คนพบของภารกิจชิ้นแรก", 1400);
   if (actor().job === "guard" && !guardCanStun(game,{...actor(),yaw:view.yaw}))
     return notice("หันเล็งผีในระยะ 6 เมตร",1400);
@@ -1017,7 +1019,8 @@ window.visualViewport?.addEventListener("resize", () => { if (movement || look) 
 $("use").onpointerdown = useItem;
 $("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestAttack();};
 $("attack").onclick=e=>{if(e.detail===0)requestAttack();};
-$("skill").onclick = useSkill;
+$("skill").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useSkill();};
+$("skill").onclick=e=>{if(e.detail===0)useSkill();};
 $("drop").onclick = dropSelected;
 $("prevFeed").onclick = () => channel = -1;
 $("nextFeed").onclick = () => channel = 1;
@@ -1037,6 +1040,10 @@ $("torch").onclick=e=>{if(e.detail===0&&performance.now()-torchPressAt>400)toggl
 function checkEvents() {
   const g = game.ghost, ghost = hunting(), p = game.players[me];
   const taken = fuseCount(game);
+  if(g.dashSeq&&g.dashSeq!==(events.dashSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("dash-warden");
+  if(ghost&&g.cloakSeq&&g.cloakSeq!==(events.cloakSeq||0))sound("cloak-blackout");
+  const stepCue=!ghost&&cloakSound(game,p);
+  if(stepCue&&stepCue.id!==events.cloakStep){ghostStep(stepCue.distance,.45);events.cloakStep=stepCue.id;}
   if((g.attackSeq||0)!==(events.attackSeq||0)&&g.attackSeq){
     const listener=actor();
     if(ghost||listener&&listener.floor===g.floor&&distance(listener,g)<=7)sound("windup-"+g.type);
@@ -1123,16 +1130,17 @@ function checkEvents() {
   }
   // The occupant hears footsteps only while the main ghost actually moves nearby.
   let lastStep;
-  if (p?.hidden && g.active && !g.delay && distance(p, g) < 7) {
+  if (p?.hidden && g.active && !g.delay && !isCloaked(g) && distance(p, g) < 7) {
     lastStep = events.lastStep;
     if (!lastStep || distance(g, lastStep) >= 0.9) {
       if (lastStep) ghostStep(distance(p, g));
       lastStep = { x: g.x, z: g.z };
     }
   }
+  if(!ghost&&p?.wardSeq&&p.wardSeq!==(events.wardSeq||0)){if(!p.wardHit)sound("ward-miss");notice(p.wardHit?"ยันต์ถูกผี":"ยันต์ถูกใช้ · ไม่โดนหรือผีต้านอยู่",1400);}
   events = { proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
-    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0 };
+    notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
 }
 
 const soundCards=[...$("soundDirections").children];
@@ -1216,18 +1224,21 @@ function refreshHUD() {
   if(isDown&&!$("hud").classList.contains("downed"))clearControls();
   $("hud").classList.toggle("downed",isDown);
   $("hud").classList.toggle("immobile", !!immobilised());
-  $("skill").hidden = !!self.hidden;
+  $("skill").hidden = !!self.hidden || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
-    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardCanStun(game,{...self,yaw:view.yaw})) || (hunting()&&!g.active));
+    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardCanStun(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g))));
 
   radar(game,self,view.yaw);
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const status = g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
+    : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"
+    : hunting()&&isCloaked(g)?"ล่องหน "+Math.ceil(g.power)+" วิ"
+    : g.dash?.phase==="impact"?"เสียจังหวะ"
     : g.frozen ? beamStatus(game,self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : doorWarningNear(game,self) ? "ผีกำลังทุบประตู 303"
-    : dark(g,self,game) ? "ไฟดับ " + Math.ceil(g.power) + " วิ" : "";
+    : "";
   if (hunting()) {
     $("use").hidden = true;
     const button=$("attack");
@@ -1280,14 +1291,14 @@ function refreshHUD() {
     view.light=false;
     if(hasLight){sound("switch");notice("แบตไฟฉายหมดแล้ว",1800);}
   }
-  const enabled=syncTorchButton(torch,p,view.light,dark(g,p,game));
+  const enabled=syncTorchButton(torch,p,view.light);
   belt.show(p,enabled,action);
-  const danger = g.active && !status && !p.shield && sight(g, p, game);
+  const danger = g.active && !isCloaked(g) && !status && !p.shield && sight(g, p, game);
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = swinging(g)&&g.victim === String(me) ? "หลบการโจมตี!" :
     p.shield ? "คุ้มครอง " + Math.ceil(p.shield) + " วินาที" : status ||
     (revealed(game,p) ? "ผีชั้น " + g.floor + " · " + Math.ceil(echoDistance(g,p)) + " ม." :
-    danger && distance(g,p)<6 && g.type==="doll"&&g.power>1.2?"ระวัง! ผีกำลังพุ่ง":
+    danger && distance(g,p)<6 && g.type==="warden"&&g.dash?.phase==="windup"?"ระวัง! ผีกำลังพุ่ง":
     "");
   const label = touch ? "" : "[ E ]  ";
   if(action?.kind==="rescue"&&p.rescuing===action.slot){
@@ -1322,7 +1333,7 @@ function follow(dt) {
 }
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
-  if (immobilised()||(hunting()&&swinging(game.ghost))) {
+  if (immobilised()||(hunting()&&(swinging(game.ghost)||dashing(game.ghost)))) {
     view.yaw = game.ghost.yaw - Math.PI;
     view.pitch = game.ghost.pitch;
   } else if (!monitoring()) {
@@ -1385,7 +1396,7 @@ function update(now, dt) {
   readLines(dt,paused||spectating()||archiveWatching(actor()));
   if(spectating()){ambience(now,false,false,0);return;}
   const g = game.ghost;
-  const danger = hiding() ? closetThreat(game.players[me]) : !hunting() && g.active && !g.delay && !g.stun ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
+  const danger = hiding() ? closetThreat(game.players[me]) : !hunting() && g.active && !g.delay && !g.stun && !isCloaked(g) ? clamp(1 - distance(game.players[me], g) / 7, 0, 1) : 0;
   const moving = (actor().motion || 0) > 0.1;
   ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power && !actor().running), actor().running, danger);
 }

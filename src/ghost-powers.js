@@ -1,0 +1,61 @@
+// Shared authoritative powers. No client can request a destination.
+import { clear, distance, sight } from "./floor.js";
+import { onStair } from "./stairs.js";
+import { cctvUnlocked } from "./power.js";
+
+export const DASH=Object.freeze({distance:7,windup:.35,speed:12,impact:.8});
+export const isCloaked=g=>!!g&&(g.cloaked===true||(g.type==="blackout"&&g.power>0));
+export const dashing=g=>!!g?.dash;
+export function startDash(g){
+ if(g.type!=="warden"||dashing(g)||!Number.isFinite(g.yaw))return false;
+ g.dashSeq=(g.dashSeq||0)+1;
+ g.dash={phase:"windup",remaining:DASH.windup,yaw:g.yaw,floor:g.floor,distance:DASH.distance};
+ return true;
+}
+export function cancelDash(g){delete g.dash;if(g.type==="warden")g.power=0;}
+export function tickDash(game,dt){
+ const g=game.ghost,d=g.dash;
+ if(!d)return false;
+ g.yaw=d.yaw;
+ if(d.phase==="impact"){
+   d.remaining-=dt;
+   if(d.remaining<=1e-9)cancelDash(g);
+   return true;
+ }
+ let time=dt;
+ if(d.phase==="windup"){
+   const used=Math.min(time,d.remaining);d.remaining-=used;time-=used;
+   if(d.remaining>1e-9)return true;
+   d.phase="travel";
+ }
+ // A dash is strictly horizontal on its starting floor; never crosses stairs.
+ let travel=Math.min(d.distance,DASH.speed*time);
+ while(travel>1e-9){
+   const amount=Math.min(.09,travel),x=g.x+Math.sin(d.yaw)*amount,z=g.z+Math.cos(d.yaw)*amount;
+   if(g.floor!==d.floor||onStair(g)||onStair({x,z,floor:d.floor})||!clear(x,z,d.floor,game.stage!=="search",cctvUnlocked(game),game)){
+     d.phase="impact";d.remaining=DASH.impact;g.power=DASH.impact;
+     return true;
+   }
+   g.x=x;g.z=z;d.distance-=amount;travel-=amount;
+ }
+ if(d.distance<=1e-9)cancelDash(g);
+ return true;
+}
+
+// Only a short, quantized loudness clue leaves the host. No bearing,
+// coordinates, floor or route of the cloaked ghost is exposed.
+export function cloakSound(game,p){
+ const g=game.ghost;
+ if(!isCloaked(g)||!p?.job||p.eliminated||p.downed||p.camera!=null)return null;
+ if(g.obscured)return g.cloakSound??null;
+ if(!g.cloakStep||!g.cloakStepAge)return null;
+ const dist=distance(p,g);
+ const audible=dist+(sight(p,g,game)?0:2);
+ if(!Number.isFinite(audible)||audible>=6)return null;
+ return {id:g.cloakStep,distance:Math.min(7,Math.max(2,Math.ceil(audible/2)*2))};
+}
+export function redactCloakedGhost(game,p){
+ const g=game.ghost;
+ return {slot:g.slot,type:g.type,active:g.active,catches:g.catches,cloaked:true,obscured:true,
+   power:0,stun:0,delay:0,frozen:false,motion:0,attackSeq:g.attackSeq||0,cloakSound:cloakSound(game,p)};
+}

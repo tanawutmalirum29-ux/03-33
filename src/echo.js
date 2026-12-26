@@ -1,3 +1,4 @@
+import { isCloaked } from "./ghost-powers.js";
 import { emitNoise } from "./hearing.js";
 import { height } from "./stairs.js";
 import { distance, sight, together, walkingDistance } from "./floor.js";
@@ -30,6 +31,7 @@ export function wave(p, viewer) {
 }
 
 export function revealed(game, viewer, target = game.ghost) {
+  if (target===game.ghost&&isCloaked(target))return false;
   if (!viewer?.job || viewer.eliminated || target.eliminated || (target !== game.ghost && !together(viewer, target)) || target.hidden || target.delay) return false;
   return Object.values(game.players).some((p) => {
     const pulse = wave(p, viewer);
@@ -62,7 +64,7 @@ export function blindClarity(metres,ghost,echo=false){
 }
 export function nearbyGhost(game,p,previous=false){
   const g=game?.ghost;
-  if(!g?.active||g.delay||!p?.job||p.eliminated||p.hidden||p.downed||p.camera!=null)return false;
+  if(!g?.active||g.delay||isCloaked(g)||!p?.job||p.eliminated||p.hidden||p.downed||p.camera!=null)return false;
   return distance(p,g)<(p.job==="blind"?8:5)+(previous?.65:0)&&sight(p,g,game);
 }
 

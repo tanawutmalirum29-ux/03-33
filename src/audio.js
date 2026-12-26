@@ -669,6 +669,9 @@ export function createAudioEngine({
       case "hauntCrossKnock": near(370,.11,.18);near(310,.13,.11,.18);tone(590,430,.22,.038,{type:"sine",delay:.18});break;
       case "hauntStep": near(310,.18,.28);grit(1050,.12,.12);near(260,.16,.17,.21);break;
       case "closet": near(330,1.65,.84); grit(2400,.77,.36); tone(210,93,.95,.13,{type:"triangle"});break;
+      case "dash-warden": tone(160,360,.35,.12,{type:"triangle"});burst(330,.22,.10);break;
+      case "cloak-blackout": tone(220,75,.45,.09,{type:"sine"});break;
+      case "ward-miss": burst(950,.18,.10);break;
       case "windup-warden": tone(490,210,.14,.10,{type:"triangle"});tone(270,145,.23,.10,{type:"triangle",delay:.07});break;
       case "windup-doll": tone(730,380,.10,.08,{type:"square"});tone(280,155,.18,.08,{type:"triangle",delay:.06});break;
       case "windup-blackout": tone(160,70,.23,.15,{type:"sawtooth"});break;
@@ -701,8 +704,8 @@ export function createAudioEngine({
     }
   }
 
-  function ghostStep(distance) {
-    const level = Math.max(0, 1 - distance / 8);
+  function ghostStep(distance,gain=1) {
+    const level = Math.max(0, 1 - distance / 8)*gain;
     burst(190, 0.45, 0.8 * level);
     burst(860, 0.14, 0.16 * level);
   }

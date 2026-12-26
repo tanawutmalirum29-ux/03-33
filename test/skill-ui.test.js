@@ -9,7 +9,7 @@ test("seven unique skill icons retain labels and state/countdown without changin
   for(const [id,ability] of Object.entries({...jobs,...ghosts})){
     const actor={...(jobs[id]?{job:id}:{type:id}),power:0,recharge:0};
     assert.match(html,new RegExp('id="i-skill-'+id+'"'));
-    let r=skillPresentation(actor);assert.equal(r.id,id);assert.equal(r.state,"ready");assert.equal(r.seconds,0);assert(!r.disabled);assert(r.label.includes(ability.skill));
+    let r=skillPresentation(actor);assert.equal(r.id,id);if(ability.passive){assert.equal(r.state,"passive");assert(r.disabled);assert.equal(r.range,0);assert(r.label.includes(ability.skill));continue;}assert.equal(r.state,"ready");assert.equal(r.seconds,0);assert(!r.disabled);assert(r.label.includes(ability.skill));
     r=skillPresentation(actor,true);assert(r.disabled);assert.equal(r.state,"blocked");
     Object.assign(actor,{power:ability.duration,recharge:ability.cooldown});
     r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,Math.ceil(ability.duration));assert.equal(r.range,1);assert(r.disabled);

@@ -1,4 +1,5 @@
-import { cancelAttack } from "./ghost-combat.js";
+import { DASH, isCloaked, dashing, startDash, cancelDash } from "./ghost-powers.js";
+import { cancelAttack, swinging } from "./ghost-combat.js";
 import { ECHO, tap } from "./echo.js";
 import { distance, sight } from "./floor.js";
 
@@ -13,20 +14,17 @@ export const jobs = {
     detail: "เล็งผีที่มองเห็นบนชั้นเดียวกันในระยะ 6 เมตรหยุดนิ่ง 3 วินาที" },
 };
 export const ghosts = {
-  warden: { name: "ผู้เฝ้าชั้น", skill: "เร่งล่า", cooldown: 23, duration: 3,
-    detail: "เร่งความเร็ว 35% นาน 3 วินาที ไฟฉายที่มีแบตหยุดผีได้ การมองเฉย ๆ ไม่หยุด" },
-  doll: { name: "หุ่นพยาบาล", skill: "พุ่ง", cooldown: 19, duration: 1.45,
-    detail: "เตือนก่อนพุ่ง 0.25 วิ แล้วพุ่งเร็วสองเท่า 1.2 วิ หยุดหรือเปลี่ยนทิศได้" },
-  blackout: { name: "เงาไฟดับ", skill: "ดับไฟ", cooldown: 30, duration: 3,
-    detail: "ดับไฟฉายผู้เล่นที่มองเห็นในระยะ 9 เมตรนาน 3 วินาที ใช้ฝ่าไฟฉายได้ แต่ไม่ฝ่ายันต์หรือสตัน" },
+  warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
+    detail: "เตรียม 0.35 วิ พุ่งล็อกทิศ 7 เมตร ชนกำแพงเสียจังหวะ 0.8 วิ ต้องกดตีแยก" },
+  doll: { name: "หุ่นพยาบาล", skill: "ฟื้นคืนสภาพ", cooldown: 0, duration: 0, passive:true,
+    detail: "ติดตัว ระยะสตั้นลดลง 60% เช่น ยันต์ 5 วิ เหลือ 2 วิ" },
+  blackout: { name: "เงาไฟดับ", skill: "หายในความมืด", cooldown: 25, duration: 6,
+    detail: "ล่องหน 6 วิ ไฟฉายและ รปภ. หยุดไม่ได้ เหลือเสียงฝีเท้าเบา ยันต์เล็งโดนเท่านั้น กดตีเปิดเผยตัว" },
 };
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
-export const dark = (g, p, game) => g.type === "blackout" && g.power > 0 && distance(g, p) <= 9 && sight(g, p, game);
 export function boost(actor) {
   const slow=actor.beamResisting||1;
-  if (!actor.power) return slow;
-  if (actor.job) return actor.job === "runner" ? 1.2 : 1;
-  return slow*(actor.type === "doll" ? (actor.power>1.2?1:2) : actor.type === "warden" ? 1.35 : 1);
+  return slow*(actor.job==="runner"&&actor.power>0?1.2:1);
 }
 export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
@@ -35,7 +33,7 @@ export function tickPower(actor, dt) {
 export const GUARD_STUN_RANGE = 6;
 export function guardCanStun(game, actor) {
   const g = game?.ghost;
-  if (!g?.active || g.delay || game.result || !actor || actor.job !== "guard" || actor.eliminated ||
+  if (!g?.active || g.delay || g.stunRest || isCloaked(g) || game.result || !actor || actor.job !== "guard" || actor.eliminated ||
       actor.hidden || actor.camera != null || actor.recharge > 0 ||
       ![2,3].includes(actor.floor) || actor.floor !== g.floor) return false;
   const range=distance(actor,g);
@@ -47,21 +45,26 @@ export function guardCanStun(game, actor) {
 }
 export function stunGhost(game, seconds) {
   const g = game.ghost;
-  // A shorter guard stun must never erase time from a stronger talisman.
-  g.stun = Math.max(g.stun || 0, seconds);
+  if(g.stunRest>0)return false;
+  // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
+  g.stun = Math.max(g.stun || 0, seconds*(g.type==="doll"?.4:1));
+  cancelDash(g);
   cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest:0, beamResisting:false});
+  return true;
 }
 export const canBreakLight = g => g.type==="blackout" && g.active && !g.delay && !g.stun && !g.recharge && g.frozen;
 export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
-  if (actor === g && (!g.active || g.delay || g.stun || (g.frozen&&!canBreakLight(g)))) return;
+  if (actor === g && (!g.active || g.delay || g.stun || dashing(g) || swinging(g) || (g.frozen&&!canBreakLight(g)))) return;
   if (actor.job === "guard" && !guardCanStun(game,actor)) return;
   const skill = skillOf(actor);
+  if(skill.passive)return;
+  if(actor===g&&g.type==="warden"&&!startDash(g))return;
   actor.recharge = skill.cooldown;
   actor.power = skill.duration;
-  if(actor===g&&canBreakLight({...g,recharge:0})) { g.frozen=false; g.beamHold=0; g.beamRest=1.5; g.beamResisting=false; }
+  if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;g.frozen=false; g.beamHold=0; g.beamRest=0; g.beamResisting=false; }
   if (actor.job === "blind") tap(game, actor);
   if (actor.job === "medic") {
     for (const p of Object.values(game.players))

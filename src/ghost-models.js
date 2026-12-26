@@ -186,6 +186,7 @@ export function poseGhost(group,state={},dt=0,t=0){
   const cycle=isDoll?Math.floor(r.phase*5)/5:r.phase;
   const stride=Math.sin(cycle), pulse=Math.sin(r.phase*.73), active=state.active!==false?1:.35;
   const s=r.speed, reach=r.attack, stun=r.slump;
+  const dashLean=state.dash?.phase==="windup"?.24:state.dash?.phase==="travel"?.42:state.dash?.phase==="impact"?-.23:0;
   const portrait=state.portrait&&r.type==="warden";
   const targetYaw=clamp(state.lookYaw||0,portrait?-1.37:-.78,portrait?1.37:.78);
   const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,portrait?.48:.32);
@@ -195,7 +196,7 @@ export function poseGhost(group,state={},dt=0,t=0){
   r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     (isDoll?.006:.012)+Math.abs(stride)*s*.012;
   r.pelvis.rotation.set(0,stride*s*(isDoll?.058:.08),stride*s*.025);
-  r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12,
+  r.spine.rotation.set((isSmoke?.30+.03*pulse:isDoll?.085:portrait?.13:.095)+stun*.27-reach*.12+dashLean,
     -stride*s*.10+(portrait?-.23:0),isDoll?-.035+jerk*.038:(portrait?.035:0)+Math.sin(r.phase*.7)*.017);
   r.neck.rotation.set(targetPitch*.33+(isDoll?.055:r.type==="warden"?.045:0), targetYaw*.33, isDoll?-.105:0);
   r.head.rotation.set(targetPitch*.67+stun*.12+reach*.08+(isDoll?.08+.065*twitch:0),

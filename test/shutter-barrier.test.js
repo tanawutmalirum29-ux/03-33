@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { clear, sight, shutterBlocks } from "../src/floor.js";
 import { newGame, step, canWard, beamHits } from "../src/game.js";
-import { activate, dark, guardCanStun } from "../src/abilities.js";
+import { activate, guardCanStun } from "../src/abilities.js";
 import { ghostCanSee, noiseLevel } from "../src/hearing.js";
 import { voiceGain } from "../src/voice.js";
 import { voiceActivityFor } from "../src/voice-activity.js";
@@ -36,12 +36,13 @@ test("host cannot capture across closed shutter; unlocked doorway allows normal 
 test("beam, talisman, guard, Blackout and medic obey the same shutter",()=>{
  const g=fixture("blackout",{0:"guard",1:"medic"}),p=g.players[0],ghost=g.ghost;
  p.light=true;ghost.power=3;
- assert(!dark(ghost,p,g));assert(!beamHits(g,p,{ignoreDark:true}));assert(!canWard(p,ghost,g));assert(!guardCanStun(g,p));
+ assert(!beamHits(g,p));assert(!canWard(p,ghost,g));assert(!guardCanStun(g,p));
  activate(g,g.players[1]);assert.equal(p.shield,0);assert(g.players[1].shield>0);
  const wards=wardCount(p);step(g,{0:{...idle,ward:true},2:{...idle}},.025);
- assert.equal(wardCount(p),wards);
- g.installed=2;assert(dark(ghost,p,g));p.light=true;p.yaw=a.yaw;
- assert(beamHits(g,p,{ignoreDark:true}));assert(canWard(p,ghost,g));assert(guardCanStun(g,p));
+ assert.equal(wardCount(p),wards-1);assert.equal(ghost.stun,0);
+ g.installed=2;p.light=true;p.yaw=a.yaw;
+ assert(!beamHits(g,p));assert(!guardCanStun(g,p));
+ ghost.power=0;assert(beamHits(g,p));assert(guardCanStun(g,p));
  g.players[1].recharge=0;activate(g,g.players[1]);assert(p.shield>0);
 });
 test("closed shutter prevents pickup, transfers, name-style speaker visibility, and ghost sight but preserves quieter sound",()=>{

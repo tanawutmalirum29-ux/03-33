@@ -5,7 +5,6 @@ import {
   LIGHT_BATTERY_SECONDS, activeLight, addItem, dropItem, pickUpDrop,
   lightCharge, lightPercent, usableLight,
 } from "../src/inventory.js";
-import { dark } from "../src/abilities.js";
 
 const input=(light=true,more={})=>({yaw:0,pitch:0,forward:0,right:0,run:false,light,...more});
 const approx=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,`expected ${expected}, got ${actual}`);
@@ -44,17 +43,18 @@ test("only host elapsed gameplay with an actually lit torch drains its 180-secon
   assert.equal(lightCharge({type:"light",battery:-1}),0);
 });
 
-test("blackout blocks actual consumption and only drains the uncovered fraction of its last tick",()=>{
+test("cloaked Blackout leaves torch usable at normal drain and cannot be frozen",()=>{
   const g=newGame([0,1],{ghostSlot:1,ghostType:"blackout"}),p=g.players[0],item=activeLight(p);
   Object.assign(p,{x:0,z:-8,floor:3,yaw:0,light:true,shield:RULES.shield});
   Object.assign(g.ghost,{x:0,z:-12,floor:3,type:"blackout",power:2,active:true,delay:0,stun:0});
-  assert(dark(g.ghost,p));
+  assert(p.light);
   step(g,{0:input()},.5);
-  approx(lightCharge(item),180);
-  assert(dark(g.ghost,p),"the active Blackout skill physically blocks the beam");
-  step(g,{0:input()},2);
-  approx(lightCharge(item),177.5); // .5 s of beam contact at 5×
-  assert(!dark(g.ghost,p));
+  approx(lightCharge(item),179.5);assert(!g.ghost.frozen);
+  step(g,{0:input()},1.5);
+  approx(lightCharge(item),178);
+  assert(g.ghost.frozen);
+  step(g,{0:input()},.5);
+  approx(lightCharge(item),175.5);
 });
 
 test("multiple torches consume sequentially, stop at zero, and never freeze a ghost with forged input",()=>{
