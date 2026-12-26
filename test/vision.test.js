@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Group, Mesh, PerspectiveCamera, Scene, Vector4 } from "three";
+import { Group, Mesh, PerspectiveCamera, Scene, Vector4, ShaderMaterial } from "three";
 import { activate } from "../src/abilities.js";
 import { newGame } from "../src/game.js";
 import { echoLocation, blindClarity, nearbyGhost, nearGhostSignal } from "../src/echo.js";
@@ -27,16 +27,18 @@ test("cane temporarily reveals ghost across both floors and walls, with crisp an
  blind.power=0;vision.actor(obj,game,blind,g,true);assert(!obj.visible);
  const self=new Group();vision.actor(self,game,blind,blind,false);assert(!self.visible);
 });
-test("player ghost sees only nearby silhouettes, never distant, concealed or cross-floor players",()=>{
+test("player ghost sees nearby actors in original color without exposing distant, concealed or cross-floor players",()=>{
   const scene=new Scene(),camera=new PerspectiveCamera();
   const u={pulse:{value:new Vector4()},blind:{value:0},ghostSight:{value:0}};
   const vision=createVision(scene,camera,u);
   const game=newGame([0,1],{ghostSlot:1}),p=game.players[0],g=game.ghost;
   Object.assign(g,{x:0,z:-4,active:true});
   Object.assign(p,{x:0,z:-6,floor:3});
-  const obj=new Mesh(),original=obj.material;
+  const original=new ShaderMaterial({uniforms:{actorVision:{value:0},ghostSight:u.ghostSight}}),obj=new Mesh(undefined,original);
   vision.update(g);assert.equal(u.ghostSight.value,1);
   vision.actor(obj,game,g,p,false);assert(obj.visible&&obj.material!==original);
+  assert.equal(obj.material.uniforms.actorVision.value,1);assert.equal(original.uniforms.actorVision.value,0);
+  assert.equal(obj.material.uniforms.ghostSight,u.ghostSight);assert(obj.material.depthTest);
   p.z=-9;vision.actor(obj,game,g,p,false);assert(!obj.visible);
   p.z=-6;p.floor=2;vision.actor(obj,game,g,p,false);assert(!obj.visible);
   p.floor=3;p.hidden=301;vision.actor(obj,game,g,p,false);assert(!obj.visible);

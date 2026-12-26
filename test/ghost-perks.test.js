@@ -21,7 +21,7 @@ function world(perk,type="warden"){
 }
 const tick=(game,dt,ghost={},human={})=>step(game,{2:{...idle,...ghost},0:{...idle,yaw:0,...human}},dt);
 test("lobby validates exactly one choice, owner only; hides from survivors, resets on new role",()=>{
- assert.equal(Object.keys(PERKS).length,9);
+ assert.equal(Object.keys(PERKS).length,12);
  const room=createRoom();syncMembers(room,[1,2]);chooseRole(room,2,"ghost");
  assert(!chooseGhostPerk(room,0,"golden"));
  assert(chooseGhostPerk(room,2,"golden"));
@@ -32,7 +32,7 @@ test("lobby validates exactly one choice, owner only; hides from survivors, rese
  assert(!chooseGhostPerk(room,2,"restless"));chooseAbilities(room,2,null,"random");assert(!chooseGhostPerk(room,2,"restless"));
  assert(chooseGhostPerk(room,2,"doom"));syncMembers(room,[2]);assert.equal(room.ghostPerk,"lightborn");assert(!chooseGhostPerk(room,2,"doom"));
  chooseRole(room,2,"human");assert(!("ghostPerk" in roomFor(room,2)));
- for(let i=0;i<9;i++)assert(eligiblePerks("doll",true).includes(resolveGhostPerk(room,"doll",()=>i/9)));
+ for(let i=0;i<eligiblePerks("doll",true).length;i++)assert(eligiblePerks("doll",true).includes(resolveGhostPerk(room,"doll",()=>i/eligiblePerks("doll",true).length)));
 });
 test("Lightborn applies only after installing both fuses and multiplies Doll passive",()=>{
  const game=world("lightborn","doll"),g=game.ghost;

@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { newGame } from "../src/game.js";
+import { attackGuide } from "../src/attack-guide.js";
+import { attackRules,attackTarget,beginAttack } from "../src/ghost-combat.js";
+import { useRoomDoor } from "../src/room-door.js";
+function world(type="warden"){
+ const g=newGame([0,1],{ghostSlot:1,ghostType:type});
+ Object.assign(g.ghost,{x:0,z:-9,floor:3,active:true,yaw:0});
+ Object.assign(g.players[0],{x:0,z:-8,floor:3});
+ return g;
+}
+test("ready and active attack guide share actual range, angle, locked yaw and target checks",()=>{
+ for(const type of ["warden","doll","blackout"]){
+  const g=world(type),h=g.ghost,p=g.players[0],r=attackRules(h);
+  p.z=h.z+r.reach-.02;
+  const ready=attackGuide(g,h,true,0);assert.equal(ready.reach,r.reach);assert.equal(ready.angle,r.angle);
+  assert(ready.hit);assert(attackTarget(g,0));assert(!attackGuide(g,p,false,0));
+  p.z=h.z+r.reach+.02;assert(!attackGuide(g,h,true,0).hit);assert(!attackTarget(g,0));
+  p.z=h.z+1;p.x=0;assert(beginAttack(h));h.yaw=Math.PI/2;
+  const locked=attackGuide(g,h,true,Math.PI);assert.equal(locked.yaw,0);assert(locked.hit);
+  const human=attackGuide(g,p,false,Math.PI);assert.equal(human.yaw,0);assert.equal(human.phase,"windup");assert.equal(human.hit,false);
+  p.floor=2;assert(!attackGuide(g,p,false,0));p.floor=3;p.hidden=301;assert(!attackGuide(g,p,false,0));
+ }
+});
+test("closed doorway blocks both damage targeting and survivor range warning; hidden and cloak cannot reveal",()=>{
+ const g=world(),h=g.ghost,p=g.players[0];
+ Object.assign(p,{x:-2.5,z:-9,floor:3,yaw:-Math.PI/2,pitch:0});Object.assign(h,{x:-1.3,z:-9,floor:3,yaw:-Math.PI/2});
+ assert(useRoomDoor(g,p));assert(!attackTarget(g,h.yaw));assert(beginAttack(h));assert(!attackGuide(g,p,false,0));
+ const a=world("blackout");a.ghost.power=6;assert(!attackGuide(a,a.players[0],false,0));assert(attackGuide(a,a.ghost,true,0));assert(beginAttack(a.ghost));assert(attackGuide(a,a.players[0],false,0));
+});

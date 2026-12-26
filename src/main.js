@@ -1,3 +1,4 @@
+import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
 import { HUMAN_PERKS, eligibleHumanPerks, revealedRoundPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
@@ -20,7 +21,7 @@ import { PERKS, perkReady } from "./ghost-perks.js";
 import { createPracticeGame, practiceOptions, practicePerks } from "./practice.js";
 import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
-import { attackReady, swinging } from "./ghost-combat.js";
+import { attackReady, attackRules, attackTarget, swinging } from "./ghost-combat.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardCanStun, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
@@ -752,7 +753,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
-  $("perkAction").hidden=!(ghost&&game.ghost.perk==="golden");
+  $("perkAction").hidden=!(ghost&&PERKS[game.ghost.perk]?.active);
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed");
   $("use").hidden = false;
   $("slats").hidden = true;
@@ -1402,12 +1403,13 @@ function refreshHUD() {
   $("hud").classList.toggle("immobile", !!immobilised());
   $("skill").hidden = !!self.hidden || !!skillOf(self).passive;
   syncSkillButton($("skill"),self,
-    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardCanStun(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g))));
+    (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardCanStun(game,{...self,yaw:view.yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g))));
 
   radar(game,self,view.yaw);
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const status = g.delay && (!g.rescueRecovery||recoveryVisible) ? (g.rescueRecovery?(hunting()?"ตั้งหลัก ":"ผีตั้งหลัก "):"เริ่มล่าใน ") + Math.ceil(g.delay) + (g.rescueRecovery?" วิ":" วินาที")
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
+    : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · ยืนนิ่ง"
     : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"
     : hunting()&&isCloaked(g)?"ล่องหน "+Math.ceil(g.power)+" วิ"
     : hunting()&&g.dash?.phase==="travel"?"พุ่ง · ต้านสตั้น"
@@ -1416,14 +1418,32 @@ function refreshHUD() {
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : doorWarningNear(game,self) ? "ผีกำลังทุบประตู 303"
     : "";
-  $("perkAction").hidden=!(hunting()&&g.perk==="golden");
-  if(!$("perkAction").hidden){const b=$("perkAction");b.disabled=!perkReady(g);b.dataset.state=g.goldTime>0?"active":g.perkRecharge>0?"cooldown":"ready";const time=Math.ceil(g.goldTime||g.perkRecharge||0);const number=b.querySelector("b");if(number.textContent!==String(time||""))number.textContent=time||"";const label="ร่างทอง · "+(g.goldTime>0?"เหลือ "+time+" วิ":g.perkRecharge>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":"พร้อมใช้ · Q");if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);}
+  $("perkAction").hidden=!(hunting()&&PERKS[g.perk]?.active);
+  if(!$("perkAction").hidden){
+    const b=$("perkAction"),activeTime=g.perk==="listen"?g.listenTime:g.goldTime;
+    const left=g.perk==="listen"?remainingListens(g):null,spent=left===0;
+    b.disabled=!perkReady(g);
+    b.dataset.state=activeTime>0?"active":spent?"spent":g.perkRecharge>0?"cooldown":"ready";
+    const glyph="#i-perk-"+g.perk,use=b.querySelector("use");
+    if(use.getAttribute("href")!==glyph)use.setAttribute("href",glyph);
+    const count=b.querySelector(".perkUses");count.hidden=left===null;
+    if(left!==null&&count.textContent!==String(left))count.textContent=String(left);
+    const time=Math.ceil(activeTime||(!spent?g.perkRecharge:0)||0),number=b.querySelector("b");
+    if(number.textContent!==String(time||""))number.textContent=time||"";
+    const label=PERKS[g.perk].name+" · "+(activeTime>0?"เหลือ "+time+" วิ":spent?"หมดจำนวนครั้ง":g.perkRecharge>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":"พร้อมใช้ · Q")+(left===null?"":" · เหลือ "+left+" ครั้ง");
+    if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);
+  }
   if (hunting()) {
     $("use").hidden = true;
     const button=$("attack");
     button.hidden=false;
     button.disabled=!attackReady(g);
     button.dataset.state=g.attack?.phase||(!attackReady(g)?"blocked":"ready");
+    const targetHit=attackReady(g)&&!!attackTarget(game,view.yaw+Math.PI);
+    button.dataset.hit=String(targetHit);
+    const reach=attackRules(g).reach;
+    button.setAttribute("aria-label","โจมตี · ระยะ "+reach+" ม. · "+(targetHit?"อยู่ในระยะ":g.attack?.phase==="windup"?"กำลังง้าง":"เล็งเป้าหมาย"));
+    button.querySelector(".attackRange").textContent=reach+" ม."+(targetHit?" ✓":"");
     button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":"ตามเสียง");
@@ -1596,6 +1616,7 @@ function updateVoiceActivity(now) {
     for(const speech of events){
       const p=game.players[speech.slot];
       if(!p||p.eliminated)continue;
+      recordListenActivity(game,p,"voice");
       const level=voiceGain(game,speech.slot,game.ghost.slot);
       if(level*speech.level>.006)emitNoise(game,p,"voice",{slot:String(speech.slot),level:Math.min(1,level*speech.level*5)});
     }

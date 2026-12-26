@@ -20,8 +20,9 @@ export const HEARING = {
   cane:{range:20,ttl:4,label:"ไม้เท้า"},
   voice:{range:10,ttl:3,label:"เสียงพูด"},
   skill:{range:7,ttl:3.2,label:"ใช้สกิล"},
+  fear:{range:9,ttl:3,label:"หายใจหวาดกลัว"},
 };
-const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2};
+const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2,fear:2.1};
 const hearingScale={easy:.8,normal:1,hard:1.2};
 function routeMemory(game,point,kind){
  const profile=ghostProfile(game.ghost);

@@ -26,8 +26,8 @@ export function fitNameTag(camera, anchor, sprite, width=1.42, height=.31) {
   return true;
 }
 export function createNameTags(scene,camera) {
-  const tags=new Map(),voices=new Map(),bonds=new Map(),point=new T.Vector3();
-  function hide(){for(const tag of [...tags.values(),...voices.values(),...bonds.values()])tag.sprite.visible=false;}
+  const tags=new Map(),voices=new Map(),bonds=new Map(),listenMarks=new Map(),point=new T.Vector3();
+  function hide(){for(const tag of [...tags.values(),...voices.values(),...bonds.values(),...listenMarks.values()])tag.sprite.visible=false;}
   function show(game,me,slot,obj,monitoring,speaking=false){
     const p=game?.players[slot],viewer=game?.players[me];
     if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&sight(viewer,p,game),monitoring))return false;
@@ -110,5 +110,23 @@ export function createNameTags(scene,camera) {
     marker.sprite.visible=fitNameTag(camera,marker.sprite.position,marker.sprite,.52,.52);
     return marker.sprite.visible;
   }
-  return {hide,show,showVoice,showBond};
+  function showListenMark(slot,mark){
+    if(!mark||mark.ttl<=0)return false;
+    let item=listenMarks.get(slot);
+    if(!item){
+      const canvas=document.createElement("canvas");canvas.width=canvas.height=128;
+      const ctx=canvas.getContext("2d");ctx.strokeStyle="#b6edfc";ctx.lineWidth=6;
+      ctx.beginPath();ctx.arc(64,64,50,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.65;ctx.beginPath();ctx.arc(64,64,31,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+      ctx.fillStyle="#dcfaff";ctx.beginPath();ctx.arc(64,64,10,0,Math.PI*2);ctx.fill();
+      const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+      const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:true}));
+      sprite.renderOrder=8;scene.add(sprite);listenMarks.set(slot,item={sprite});
+    }
+    item.sprite.material.opacity=Math.min(1,mark.ttl*2);
+    item.sprite.position.set(mark.x,height(mark)+1.15,mark.z);
+    item.sprite.visible=fitNameTag(camera,item.sprite.position,item.sprite,.62,.62);
+    return item.sprite.visible;
+  }
+  return {hide,show,showVoice,showBond,showListenMark};
 }

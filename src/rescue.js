@@ -1,3 +1,4 @@
+import { recordListenActivity } from "./listen-perk.js";
 import { downSeconds, helpSeconds, rescuedPerk } from "./survivor-perks.js";
 import { clearArchive } from "./archive.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
@@ -80,7 +81,7 @@ export function tickRescue(game,dt,expire){
   const next=chosen?.[0]??null;
   if(next!==down.helper){down.helper=next;down.progress=0;}
   const available=Math.min(dt,Math.max(0,down.remaining));
-  if(next!=null)down.progress+=available;
+  if(next!=null){down.progress+=available;recordListenActivity(game,chosen[1],"rescue");}
   down.remaining=Math.max(0,down.remaining-dt);
   // At the exact deadline a completed three-second action wins the tie.
   if(next!=null&&down.progress+1e-9>=helpSeconds(chosen?.[1],RESCUE_RULES.help))finishDown(game,p);
