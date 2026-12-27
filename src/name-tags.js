@@ -1,6 +1,6 @@
 import * as T from "three";
 import { displayName, canShowNameTag } from "./player-name.js";
-import { sight } from "./floor.js";
+import { actorSight } from "./floor.js";
 import { activeCallout } from "./team-play.js";
 import { height } from "./stairs.js";
 
@@ -8,7 +8,7 @@ import { height } from "./stairs.js";
 // Depth testing and the existing sight gate prevent labels behind walls.
 // Keep the full plate inside the camera viewport without creating indicators
 // for off-screen players. Use the sprite's actual projected bounds.
-export function fitNameTag(camera, anchor, sprite, width=1.42, height=.31) {
+export function fitNameTag(camera, anchor, sprite, width=1.42, height=.31, maxHeight=.16) {
   camera.updateMatrixWorld();
   const eye=anchor.clone().applyMatrix4(camera.matrixWorldInverse);
   if(eye.z>=-camera.near)return false;
@@ -16,7 +16,7 @@ export function fitNameTag(camera, anchor, sprite, width=1.42, height=.31) {
   if(Math.abs(ndc.x)>1||Math.abs(ndc.y)>1||ndc.z < -1||ndc.z>1)return false;
   const m=camera.projectionMatrix.elements, depth=-eye.z;
   const halfX=width*m[0]/(2*depth),halfY=height*m[5]/(2*depth);
-  const scale=Math.min(1,.62/halfX,.16/halfY);
+  const scale=Math.min(1,.62/halfX,maxHeight/halfY);
   const bx=halfX*scale+.025,by=halfY*scale+.035;
   ndc.x=T.MathUtils.clamp(ndc.x,-1+bx,1-bx);
   ndc.y=T.MathUtils.clamp(ndc.y,-1+by,1-by);
@@ -77,7 +77,7 @@ export function createNameTags(scene,camera) {
   function hide(){for(const tag of [...tags.values(),...voices.values(),...listenMarks.values()])tag.sprite.visible=false;}
   function show(game,me,slot,obj,monitoring,speaking=false){
     const p=game?.players[slot],viewer=game?.players[me];
-    if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&sight(viewer,p,game),monitoring))return false;
+    if(!canShowNameTag(game,me,slot,obj.visible,!!viewer&&!!p&&actorSight(game,viewer,p),monitoring))return false;
     let tag=tags.get(slot);
     if(!tag){
       const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;
@@ -99,7 +99,11 @@ export function createNameTags(scene,camera) {
     const head=obj.getObjectByName("head");
     if(head){head.getWorldPosition(point);tag.sprite.position.copy(point);tag.sprite.position.y+=call? .5:.40;}
     else tag.sprite.position.set(p.x,height(p)+2.03,p.z);
-    tag.sprite.visible=fitNameTag(camera,tag.sprite.position,tag.sprite,call?1.7:1.42,call? .56:.31);
+    // Cap quiet dorm labels even when two players pass very close together.
+    const quiet=game.dorm&&!call&&!speaking;
+    tag.sprite.material.opacity=quiet ? .72 : 1;
+    tag.sprite.visible=quiet?fitNameTag(camera,tag.sprite.position,tag.sprite,1.19,.26,.057):
+      fitNameTag(camera,tag.sprite.position,tag.sprite,call?1.7:1.42,call? .56:.31);
     return tag.sprite.visible;
   }
   // Anonymous icon for a visible ghost, hunters, or a blind listener.

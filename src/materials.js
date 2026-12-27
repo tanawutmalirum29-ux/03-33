@@ -119,7 +119,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, dormLightMap:uniforms.dormLightMap??{value:null}, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       uniform float hospital;
@@ -154,7 +154,7 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform vec3 dorm;
-      uniform sampler2D image;
+      uniform sampler2D image, dormLightMap;
       uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow, cloakShadow2; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
@@ -178,6 +178,7 @@ export function surface(map, mode, uniforms) {
         if(mode == 1.) uv = vec2((abs(norm.z) > .5 ? pos.x : pos.z)/3.4, pos.y/3.35);
         if(mode == 1. && dorm.x>.5) uv.y=mod(pos.y+.01,3.8)/3.53;
         if(mode == 2.) uv = pos.xz/2.55;
+        if(mode == 6.) uv = (abs(norm.y)>.5?pos.xz:vec2(abs(norm.z)>.5?pos.x:pos.z,mod(pos.y+.01,3.8)))/1.24;
         if(mode == 3.) uv = pos.xz/3.25;
         // B1 and F1 use these finishes vertically (cubicles, washable
         // liners, bodywork). Floor projection would stretch a single row.
@@ -267,27 +268,35 @@ export function surface(map, mode, uniforms) {
           float bit=clamp(floor((pos.z+12.)/4.),0.,5.)+6.*step(0.,pos.x);
           float on=mod(floor(mix(roomMask.y,roomMask.x,burnt)/exp2(bit)),2.);
           float localY=worldPos.y-(level-3.)*3.8;
-          vec2 grid=vec2(abs(pos.x)-8.,mod(pos.z+2.5,5.)-2.5);
-          if(abs(pos.z)>8.)grid=vec2(mod(pos.x+2.5,5.)-2.5,abs(pos.z)-9.85);
-          float spread=1./(1.+dot(grid,grid)*.26);
-          float moon=max(step(3.5,level),max(step(22.9,abs(pos.x)),step(15.95,abs(pos.z))));
-          float sky=max(moon,step(abs(pos.x),6.)*step(abs(pos.z),8.));
-          vec3 ambient=mix(vec3(.25,.32,.34),vec3(.38,.28,.25),burnt);
-          vec3 daylight=vec3(.15,.22,.31)*sky*(1.+storm*2.);
-          vec3 lightColor=mix(vec3(.57,.85,.73),vec3(1.,.56,.31),burnt);
+          // Each floor occupies one quadrant. Sample slightly out from the
+          // wall face to avoid borrowing light through the 14 cm partitions.
+          vec2 cell=vec2(mod(level-1.,2.),floor((level-1.)*.5));
+          vec2 uvMap=(pos.xz+norm.xz*.07)/vec2(64.,48.)+.5;
+          vec4 field=texture2D(dormLightMap,(cell+clamp(uvMap,.002,.998))*.5);
+          float sky=field.a*(1.-room);
+          float outside=max(smoothstep(22.,23.,abs(pos.x)),smoothstep(15.5,16.5,abs(pos.z)));
+          float landing=smoothstep(18.2,19.7,abs(pos.x));
           energized=enabled*mix(1.-burnt*dorm.z,on,room);
-          lit=(ambient+daylight+lightColor*(.12+.83*energized)*mix(.32+.68*spread,.86,room)*flicker)
-              *(.72+.28*smoothstep(0.,.38,localY)+.13*norm.y);
-          // Separate moonlight, warm gate/courtyard lamps and the narrow
-          // reflection of powered fixtures on worn tiles.
-          lit*=.81+.27*max(0.,dot(norm,vec3(-.34,.78,.52)))+.08*abs(norm.x);
-          vec3 entry=vec3(abs(pos.x),localY-3.,pos.z-17.6);
-          vec3 yard=vec3(pos.x-2.,localY-1.6,pos.z-2.);
-          lit+=vec3(.93,.62,.29)*(fall(entry*.55)+.54*fall(yard*.66))*step(level,1.5);
-          if(mode==2.){
-            float offset=(tex.r-.38)*.34;
-            vec2 stripe=vec2((grid.x+offset)*3.,grid.y*.68);
-            reflection=lightColor*(.12*energized/(1.+dot(stripe,stripe)))*tex.r;
+          float mains=energized*pow(field.r,.71)*(.98+.02*sin(time*5.));
+          // Stair markers and outdoor lamps have independent supplies.
+          float standby=field.g*(1.-room)*(1.-energized*(1.-max(outside,landing)));
+          vec3 fluorescent=mix(vec3(.82,1.,.92),vec3(1.,.68,.46),burnt);
+          vec3 emergency=vec3(1.,.52,.21)*standby;
+          float up=max(0.,norm.y);
+          float bounce=.78+.22*smoothstep(.0,.42,localY)+.12*up;
+          float angle=.78+.23*max(0.,dot(norm,vec3(-.34,.78,.52)))+.11*abs(norm.x);
+          float overhead=.70+.32*smoothstep(.0,3.35,localY)+.18*up;
+          // Cold moonlight at openings, a dark neutral interior and a few
+          // warm islands of battery light. No residual mains during outage.
+          lit=(vec3(.082,.111,.139)+vec3(.105,.177,.25)*sky)*angle*bounce;
+          lit+=(fluorescent*mains+emergency*(.52+.45*smoothstep(1.,3.3,localY)))*overhead*angle;
+          float contact=field.b*(1.-smoothstep(.02,.46,localY));
+          tex*=1.-.57*contact;
+          if(mode==2.||mode==6.){
+            // Glazed and worn surfaces catch a grazing highlight from
+            // actual nearby sources, never from an unpowered strip.
+            float sheen=pow(1.-clamp(dot(norm,normalize(cameraPosition-worldPos)),0.,1.),3.);
+            reflection=(fluorescent*mains*field.r+emergency)*(.025+.19*sheen)*tex.r;
           }
           hall=0.;
         }else if(hospital>.5){
@@ -365,6 +374,8 @@ export function surface(map, mode, uniforms) {
           if(hospital>.5)result+=vec3(.058,.104,.112)*fall(vec3(mod(pos.x+2.5,5.)*3.-7.5,0.,pos.z*.6));
           else result = result*mix(.70,.87,dorm.x) + reflection*(1.-.64*haunted) + (tint*.55*smear*energized+vec3(.28,.024,.012)*shine*min(red*6.,1.)) * hall * (tex.r*1.44)*(1.-.64*haunted);
         }
+        if(mode == 6.) result+=reflection;
+        if(mode == 7.) result=mix(result*.34,tex*.93,energized);
         if(mode == 4.) result = tex*glowGain*(1.-.88*haunted);
         if(mode == 5.) {
           vec2 p = vUv;
@@ -402,7 +413,8 @@ export function surface(map, mode, uniforms) {
           result+=vec3(1.55,.29,.023)*heat+vec3(.35,.48,.14)*heat*heat*heat;
         #endif
         float mist = 1. - exp(-mix(.0028,.0019,dorm.x)*d*d);
-        result = mix(result,vec3(.066,.142,.156)*power,mist*.88);
+        vec3 fog=mix(vec3(.066,.142,.156),vec3(.035,.068,.085),dorm.x)*power;
+        result = mix(result,fog,mist*.88);
         // A passing shadow across nearby surfaces, never a second actor.
         if (shadowPass >= 0. && mode != 4.) {
           vec2 projected = eye.xy / max(0.1,-eye.z);
@@ -435,7 +447,7 @@ export function surface(map, mode, uniforms) {
           // Same scene lighting, surface color and atmosphere as a human;
           // only fade at the outer edge of the 50m player-hunter view.
           float limit=smoothstep(${(HUNTER_VISUAL_RANGE-1).toFixed(1)},${HUNTER_VISUAL_RANGE.toFixed(1)},actorDist);
-          result=mix(result,vec3(.066,.142,.156)*power,limit);
+          result=mix(result,fog,limit);
         }
         // A contact shadow is painted onto real opaque floor fragments,
         // not a glowing marker or a floating plane. Walls and objects
@@ -467,7 +479,14 @@ export function surface(map, mode, uniforms) {
             result+=vec3(1.44,.31,.034)*line*line*(.32+speck);
           }
         #endif
-        gl_FragColor = vec4(result*exposure,1.);
+        #ifdef DORM_WET
+          float grazing=pow(1.-clamp(dot(norm,normalize(cameraPosition-worldPos)),0.,1.),2.);
+          float ripple=.5+.5*sin(uv.y*69.+sin(uv.x*44.));
+          result+=lit*(.07+.42*grazing)*(.53+.47*ripple);
+          gl_FragColor=vec4(result*exposure,texture2D(image,uv).a);
+        #else
+          gl_FragColor = vec4(result*exposure,1.);
+        #endif
       }`,
   });
 }

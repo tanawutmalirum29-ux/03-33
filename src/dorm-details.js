@@ -1,4 +1,6 @@
 import * as T from "three";
+import { bedroomFixture } from "./dorm-lighting.js";
+export {sanitary} from "./dorm-washroom.js";
 import { floorSounds, curtains, cart, rooms, sites } from "./dorm-plan.js";
 import { texture, surface } from "./materials.js";
 import { drawSignText } from "./sign-text.js";
@@ -6,10 +8,10 @@ import { drawSignText } from "./sign-text.js";
 const rust=0x794638,dark=0x1b2424,iron=0x677975,brass=0xceac6a,paper=0xe2ddc2,red=0x963c2d,wood=0x936846;
 const half=Math.PI/2;
 
-// One material for all the Thai lettering. The builder can merge the plates
-// for a floor into one draw call, including the room numbers and exit signs.
+// Printed enamel uses the same diffuse light as the wall. No emissive
+// lettering, glow sprite or minimum brightness in a blackout.
 export function signAtlas(uniforms){
-  const cols=8,rows=16,w=256,h=96,ids=new Map();
+  const cols=8,rows=8,w=256,h=96,ids=new Map();
   let ctx;
   const map=texture(w*cols,h*rows,c=>{ctx=c;});
   const material=surface(map,0,uniforms);
@@ -19,14 +21,17 @@ export function signAtlas(uniforms){
       const i=ids.size;
       ids.set(key,i);
       ctx.save();ctx.translate(i%cols*w,Math.floor(i/cols)*h);
-      ctx.fillStyle=green?"#0a3c37":"#191f1c";
+      ctx.fillStyle=green?"#314741":"#373e39";
       ctx.fillRect(0,0,w,h);
-      ctx.strokeStyle=ctx.fillStyle=green?"#97ffda":"#ffdf9e";
-      ctx.lineWidth=2;ctx.strokeRect(6,6,w-12,h-12);
+      ctx.fillStyle="#696d60";
+      for(const u of [11,w-11]){
+        ctx.beginPath();ctx.arc(u,h/2,3.5,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle=green?"#a7b5a4":"#bcb7a1";
       drawSignText(ctx,text,w,h);
       ctx.restore();
     }
-    const index=ids.get(key),geo=new T.PlaneGeometry(width,Math.min(.62,width*.4));
+    const index=ids.get(key),geo=new T.PlaneGeometry(width,Math.min(.4,width*.375));
     const uv=geo.attributes.uv;
     for(let i=0;i<uv.count;i++){
       const u=(index%cols+.01+uv.getX(i)*.98)/cols;
@@ -35,6 +40,25 @@ export function signAtlas(uniforms){
     }
     art.part(geo,x,y,z,material,0xffffff,angle);
   };
+}
+
+// Only public destinations that need an identifier get a small plaque.
+// Story titles, quest instructions and obvious furniture stay off the walls.
+const publicNames=new Map([
+  ["ห้องน้ำ","ห้องน้ำ"],["น้ำรวม","ห้องน้ำรวม"],["พยาบาล","ห้องพยาบาล"],
+  ["สำนักงาน","สำนักงาน"],["ไฟฟ้า","ห้องไฟฟ้า"],["CCTV","CCTV"],["รปภ.","รปภ."],["ห้องช่าง","ห้องช่าง"],
+  ["ซักรีด","ซักรีด"],["แม่บ้าน","แม่บ้าน"],["ห้องเครื่อง","ห้องเครื่อง"]
+]);
+export function doorPlaque(r,door,b,plate){
+  const text=door?String(r.id):publicNames.get(r.id);
+  if(!text)return;
+  const q=door??r.portal,alongX=q.axis==="x",side=Math.sign(alongX?q.z:q.x);
+  const width=door ? .43 : .68,angle=alongX?(side>0?Math.PI:0):-side*half;
+  // Beside the jamb, above the bell. Both screws land on the solid wall.
+  const offset=-((door?q.d:q.width)/2+width/2+.15);
+  const x=q.x+(alongX?offset:-side*.094),z=q.z+(alongX?-side*.094:offset);
+  b.box(x,1.63,z,width+.022,width*.375+.022,.028,"plain",0x53554b,angle);
+  plate(text,x+(alongX?0:-side*.017),1.63,z+(alongX?-side*.017:0),width,angle);
 }
 
 // Items sitting on the desks must leave the aisle and the handles clear.
@@ -167,7 +191,6 @@ export function deskDetails(p,b,art,plate){
       put(side*.21,y+.02,i*.44,.03,.28,.28,i%2?0x71685a:0x434c4b);
       put(side*.21,y+.21,i*.44,.05,.092,.04,wood);
     }
-    if(id===305)plate("คนหาย",x+.09,1.14,z-.41,.51,half);
   }
   if(id===211||id==="พิธีกรรม"){
     for(let i=-2;i<=2;i++){
@@ -193,7 +216,76 @@ export function deskDetails(p,b,art,plate){
     for(let j=0;j<6;j++)put(-.239,1.03,-.47+.08*j,.086,.052,.047,j===0?red:paper);
   }
 }
-export function equipment(p,b,art,plate){
+// Keep notice boards, papers, pipes and appliances attached to their
+// intended supports. The only walkable additions here are flush floor mats.
+export function reception(b,art,plate){
+  const {box}=b;
+  box(0,.007,14.23,3.22,.012,1.34,"rubber",0x8a6251);
+  for(const k of [-1,1])box(0,.016,14.23+k*.567,2.98,.004,.035,"plain",0xb09d72);
+  for(const z of [11.34,12.56])box(4.968,1.7,z,.064,1.6,.079,"plain",iron);
+  box(4.91,1.937,11.95,.117,1.085,1.532,"wood",0xa27b52);
+  box(4.838,1.937,11.95,.041,.996,1.447,"painted",0x41615a);
+  plate("ประกาศ",4.81,2.261,11.95,.49,-half);
+  for(let i=0;i<4;i++){
+    const z=11.435+i*.338,y=1.796+.056*Math.sin(i*4);
+    box(4.802,y,z,.015,.424,.283,"plain",i===1?0xb78e72:paper,0,0,i%2?.04:-.05);
+    box(4.79,y+.182,z,.021,.03,.03,"plain",red);
+    for(let j=0;j<5;j++)box(4.79,y+.107-.049*j,z,.007,.012,.203-.041*(j%2),"plain",iron);
+  }
+  for(const k of [-1,1]){
+    box(4.462,1.175,12+k*.133,.391,.034,.253,"plain",paper);
+    for(let j=0;j<7;j++)box(4.331+j*.04,1.194,12+k*.133,.008,.003,.202,"plain",iron);
+  }
+  art.part(new T.CylinderGeometry(.114,.128,.03,14),4.332,1.176,14.552,"plain",dark);
+  art.ball(4.332,1.204,14.552,.097,.069,.097,"plain",brass);
+  box(4.332,1.289,14.552,.041,.045,.041,"plain",iron);
+  box(4.332,1.315,14.552,.064,.017,.064,"plain",brass);
+  for(let i=0;i<3;i++)box(4.54,1.214+i*.109,15.246,.52,.104,.35,"fabric",[0x7a5140,0x4a7668,0x9d8768][i],i*.052);
+}
+
+function kitchenRange(b,art,p){
+  const {x,z,w,d}=p;
+  const put=(u,y,v,a,h,c,tint,mat="plain")=>b.box(x+u,y,z+v,a,h,c,mat,tint);
+  put(0,.491,0,w,.976,d,0x83908a,"enamel");
+  put(0,.977,0,w,.065,d,0xb6bbb2,"enamel");
+  put(0,.809,-.486,1.94,.196,.047,dark);
+  for(const k of [-1,1]){
+    put(.483*k,.381,-.504,.907,.557,.027,0x59716d,"painted");
+    put(.483*k,.594,-.538,.456,.037,.067,iron);
+    for(const v of [-1,1])art.part(new T.CylinderGeometry(.054,.054,.064,12),x+k*.48+v*.146,.81,z-.529,"plain",v===1?brass:iron,0,0,half);
+    art.part(new T.CylinderGeometry(.319,.339,.043,18),x+.476*k,1.025,z,"plain",dark);
+    art.part(new T.TorusGeometry(.162,.021,5,15),x+.476*k,1.067,z,"plain",iron,0,0,half);
+    for(let i=-1;i<=1;i++)put(.476*k+i*.172,1.081,0,.031,.038,.512,iron);
+  }
+  art.part(new T.CylinderGeometry(.254,.198,.264,18),x+.476,1.235,z,"plain",0xa0aaa6);
+  art.part(new T.CylinderGeometry(.216,.261,.038,18),x+.476,1.383,z,"plain",iron);
+  put(.476,1.433,0,.14,.062,.054,dark);
+  for(const k of [-1,1])put(.476+k*.278,1.298,0,.118,.061,.055,dark);
+  put(0,2.938,0,.632,1.158,.417,iron,"enamel");
+  put(0,2.344,0,1.907,.271,.822,0x899995,"enamel");
+  for(let i=-4;i<=4;i++)put(0,2.204,i*.074,1.696,.021,.032,dark);
+}
+
+export function diningTable(b,art,p){
+  const {x,z,w,d}=p;
+  const put=(u,y,v,a,h,c,tint,mat="plain")=>b.box(x+u,y,z+v,a,h,c,mat,tint);
+  put(0,.78,0,w,.094,d,0xcd996b,"wood");
+  for(const s of [-1,1]){
+    put(s*.728,.385,0,.097,.712,.211,iron);
+    put(s*.728,.047,0,.114,.094,d*.84,iron);
+    for(const k of [-1,1]){
+      put(s*.441,.422,k*.342,.417,.075,.304,0x8f724d,"wood");
+      put(s*.441,.218,k*.342,.057,.411,.06,iron);
+      put(s*.441,.057,k*.342,.393,.082,.189,iron);
+    }
+    art.part(new T.CylinderGeometry(.172,.131,.023,16),x+s*.433,.841,z-s*.184,"plain",paper);
+    art.part(new T.CylinderGeometry(.059,.048,.147,10),x+s*.727,.903,z-s*.192,"plain",0x648d82);
+  }
+  put(0,.908,0,.238,.151,.153,0x884637,"painted");
+  put(0,1.012,0,.109,.06,.026,paper);
+}
+
+export function equipment(p,b,art){
   const {x,z,w,d,kind}=p;
   const put=(dx,y,dz,a,h,c,color,ry=0)=>b.box(x+dx,y,z+dz,a,h,c,"plain",color,ry);
   switch(kind){
@@ -205,18 +297,14 @@ export function equipment(p,b,art,plate){
         put(-.396,y+.08,j*.59,.025,.049,.41,dark);
         put(-.4,y-.055,j*.59,.017,.089,.18,(i+j)%3?paper:brass);
       }
-      plate("ตู้จดหมาย",x-.403,2.57,z,1.5,-half);break;
+      break;
     case "counter":
-      put(0,.54,0,w,1.06,d,0x624332);
-      put(0,1.1,0,w+.1,.105,d,wood);
+      b.box(x,.54,z,w,1.06,d,"wood",0x855d40);
+      b.box(x,1.1,z,w+.1,.105,d,"wood",0xc59464);
       for(let i=-2;i<=2;i++)put(-w/2,.52,i*.29,.061,.78,.084,brass);break;
     case "pipe":
       art.part(new T.CylinderGeometry(.17,.17,p.floor===4?1:3.8,12),x,p.floor===4?.5:1.9,z,"plain",0x526564);
       for(const y of [.23,.8,2.05,3.27])if(y<1||p.floor!==4)put(0,y,0,w,.1,d,iron);break;
-    case "toilet":
-      put(0,.51,-.53,.76,1,.27,paper);art.ball(x,.35,z,.4,.31,.55,"plain",paper);
-      art.ball(x,.591,z,.32,.077,.395,"plain",dark);
-      put(.47,1,0,.052,2,d,0x647771);break;
     case "shrine":
       put(0,.52,0,w,1.04,d,0x5e2d22);
       for(const s of [-1,1]){
@@ -230,20 +318,17 @@ export function equipment(p,b,art,plate){
       for(const c of [-1,1])put(0,1.02,c*1.32,w,.06,.07,iron);
       put(0,.67,0,w,.22,d,0xb8caba);put(0,.84,.88,.85,.17,.5,paper);break;
     case "fridge":
-      put(0,1.16,0,w,2.32,d,0xcbc8bb);put(0,1.53,0,w+.025,.04,d+.03,dark);
+      b.box(x,1.16,z,w,2.32,d,"enamel",0xcbc8bb);put(0,1.53,0,w+.025,.04,d+.03,dark);
+      put(.155,1.891,.492,.324,.36,.018,paper,.04);
+      put(.155,2.052,.509,.052,.049,.021,red);
       put(-.28,1.22,.52,.067,.52,.074,iron);break;
     case "stove":
-      put(0,.51,0,w,1,d,iron);
-      for(const s of [-1,1]){
-        art.part(new T.CylinderGeometry(.33,.35,.067,16),x+.48*s,1.03,z,"plain",dark);
-        put(.46*s,.88,-.5,.23,.1,.073,dark);
-      }
-      break;
+      kitchenRange(b,art,p);break;
     case "vending":
       put(0,1.21,0,w,2.42,d,red);put(0,1.52,-.52,1.21,1.14,.054,dark);
       for(let i=-2;i<=2;i++)for(let j=0;j<3;j++)put(i*.205,1.18+j*.35,-.566,.14,.25,.045,(i+j)%2?0xe0dbc4:0x9e5028);
       put(0,.54,-.527,.86,.33,.058,dark);
-      plate("น้ำดื่ม",x,2.23,z-.564,.86,Math.PI,true);break;
+      break;
     case "lamp":
       put(0,2.15,0,.13,4.3,.13,iron);put(0,4.19,-.42,.12,.11,1,iron);
       b.box(x,4.11,z-.94,.46,.14,.78,"neon",0xf4cd90);break;
@@ -259,10 +344,11 @@ export function equipment(p,b,art,plate){
   return true;
 }
 
-export function interactiveDetails(f,b,art,detail,build,updates){
+export function interactiveDetails(f,b,art,detail,build,updates,mats){
   for(const q of floorSounds.filter(q=>q.floor===f)){
     if(q.kind==="water"){
-      for(let i=0;i<5;i++)art.ball(q.x+.42*Math.sin(i),.01,q.z+.23*Math.cos(i),.61,.012,.35,"plain",0x365960);
+      // One transparent decal preserves the grout and the sound cue location.
+      art.part(new T.PlaneGeometry(2.06,1.49),q.x,.015,q.z,mats.wet,0xffffff,q.id*.34,0,-half);
     }else if(q.kind==="paper"){
       for(let i=1;i<=6;i++)b.box(q.x+.47*Math.sin(i),.009+i*.002,q.z+.44*Math.cos(i),.26,.003,.39,"plain",paper,i*3.2);
     }else{
@@ -390,8 +476,8 @@ export function grounds(b,art,plate){
   // Entrance awning suspended from the facade, clear of the walking route.
   box(0,3.26,17.22,5.7,.19,2.65,"plaster",iron);
   box(0,3.1,18.5,5.74,.49,.13,"plain",dark);
-  box(0,2.77,18.53,3.84,.8,.18,"wood",wood);
-  plate("หอพัก ๓๓",0,2.77,18.64,3.7,0);
+  box(0,2.82,18.53,2.24,.53,.18,"wood",wood);
+  plate("หอพัก ๓๓",0,2.82,18.63,2.12,0);
   box(0,3.13,17.67,2.8,.1,.19,"neon",0xffd996);
   for(const k of [-1,1]){
     box(k*2.58,2.73,16.78,.11,.11,1.79,"plain",iron,0,0,-.54);
@@ -458,12 +544,24 @@ export function dormMaterials(base,uniforms){
   }),0,uniforms);
   sootDecal.transparent=true;sootDecal.depthWrite=false;
   sootDecal.fragmentShader=sootDecal.fragmentShader.replace("vec4(result*exposure,1.)","vec4(result*exposure,texture2D(image,uv).a)");
+  const wet=surface(texture(256,256,c=>{
+    c.fillStyle="#445f63ae";c.beginPath();
+    for(let i=0;i<120;i++){
+      const a=i*Math.PI/60,r=96+12*Math.cos(5*a)+6*Math.sin(8*a)+5*Math.sin(13*a)+3*Math.cos(23*a);
+      c.lineTo(129+r*Math.cos(a),128+r*Math.sin(a));
+    }
+    c.closePath();c.fill();c.strokeStyle="#afced49c";c.lineWidth=1.4;c.stroke();
+    for(let i=0;i<16;i++){
+      const a=i*2.4;c.beginPath();c.arc(128+117*Math.cos(a),128+115*Math.sin(a),1+i%5,0,Math.PI*2);c.fill();
+    }
+  }),0,uniforms);
+  wet.transparent=true;wet.depthWrite=false;wet.defines={DORM_WET:1};
   // Thin clear panes show the actual scene through the real facade openings.
   // Batch across each floor; no reflection/render targets, synthetic sky or weather.
   const dryGlass=surface(texture(8,8,c=>{c.fillStyle="#a5b8b4";c.fillRect(0,0,8,8);}),0,uniforms);
   dryGlass.transparent=true;dryGlass.depthWrite=false;
   dryGlass.fragmentShader=dryGlass.fragmentShader.replace("vec4(result*exposure,1.)","vec4(result*exposure,.12)");
-  return {...base,sootDecal,dryGlass,
+  return {...base,sootDecal,dryGlass,wet,screen:surface(base.plain.uniforms.image.value,7,uniforms),
     wall:architectural(307,1,(c,r)=>{
       c.fillStyle="#b6b4a0";c.fillRect(0,0,256,256);
       c.fillStyle="#66877d";c.fillRect(0,132,256,124);
@@ -474,8 +572,12 @@ export function dormMaterials(base,uniforms){
         g.addColorStop(0,i%3?"#463e2c39":"#eff1de2d");g.addColorStop(1,"#242c2500");
         c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);
       }
-      for(let i=0;i<130;i++){
-        const x=r()*256,y=r()*256;c.fillStyle=i%4?"#493e303b":"#ddddc64a";c.fillRect(x,y,1+r()*2,2+r()*26);
+      // Worn painted dado, thin pinstripe and chips along the paint edge.
+      c.fillStyle="#274b47";c.fillRect(0,128,256,3);c.fillRect(0,134,256,1);
+      c.fillStyle="#e8dbbc";c.fillRect(0,131,256,2);
+      for(let i=0;i<530;i++){
+        const x=r()*256,y=i%3?r()*256:132+(r()-.5)*9;
+        c.fillStyle=i%4?"#493e3028":"#f6eed24a";c.fillRect(x,y,.3+r()*1.2,.7+r()**4*10);
       }
       for(let i=0;i<18;i++){
         let x=r()*256,y=r()*256;c.strokeStyle="#615b4a55";c.beginPath();c.moveTo(x,y);
@@ -489,7 +591,14 @@ export function dormMaterials(base,uniforms){
         c.fillRect(i*64+1,j*64+1,62,62);
         c.strokeStyle="#c8cbb64d";c.strokeRect(i*64+2,j*64+2,60,60);
       }
-      for(let i=0;i<85;i++){c.fillStyle=i%3?"#504a3b20":"#c8c4ab28";c.fillRect(r()*256,r()*256,1+r()*8,1+r()*4);}
+      for(let i=0;i<1750;i++){
+        const x=r()*256,y=r()*256;
+        c.fillStyle=i%3?"#49433735":"#eee5c941";c.fillRect(x,y,.3+r()*2,.3+r()*1.6);
+      }
+      for(let i=0;i<23;i++){
+        c.strokeStyle="#e2ead539";c.lineWidth=.62;c.beginPath();const x=r()*256,y=r()*256;
+        c.moveTo(x,y);c.lineTo(x+r()*19,y+r()*10);c.stroke();
+      }
       for(let i=0;i<8;i++){let x=r()*256,y=r()*256;c.strokeStyle="#54544b60";c.beginPath();c.moveTo(x,y);for(let j=0;j<5;j++){x+=r()*7-3.5;y+=r()*7-3.5;c.lineTo(x,y);}c.stroke();}
     }),
     vehicleGlass:swatch(100,"#25383b",(c,r)=>{
@@ -500,18 +609,78 @@ export function dormMaterials(base,uniforms){
       const grad=c.createLinearGradient(0,0,128,128);grad.addColorStop(0,"#bcc8c3");grad.addColorStop(.48,"#849696");grad.addColorStop(1,"#627b7a");
       c.fillStyle=grad;c.fillRect(0,0,128,128);
       for(let i=0;i<30;i++){c.fillStyle="#a5ada740";c.fillRect(r()*128,r()*128,1+r()*3,1+r()*5);}
-      c.strokeStyle="#34414340";c.lineWidth=3;c.strokeRect(2,2,124,124);
+      for(const i of [25,36,78]){
+        c.strokeStyle="#ebffff38";c.lineWidth=i===25?8:3;c.beginPath();c.moveTo(i+42,0);c.lineTo(i-32,128);c.stroke();
+      }
+      for(let i=0;i<79;i++){
+        const x=r()*128;c.fillStyle="#45332470";c.fillRect(x,124-r()**3*14,1+r()*2,2+r()*4);
+      }
+      c.strokeStyle="#34414365";c.lineWidth=3;c.strokeRect(2,2,124,124);
     }),
     fabric:swatch(13,"#b2b0a2",(c,r)=>{
       for(let i=0;i<128;i+=2){c.fillStyle=i%4?"#ffffff18":"#25252120";c.fillRect(i,0,1,128);c.fillRect(0,i,128,1);}
       for(let i=0;i<24;i++){c.fillStyle="#554c4130";c.fillRect(r()*128,r()*128,1+r()*6,1+r()*9);}
     }),
-    ceramic:swatch(22,"#c5c9c2",(c,r)=>{
-      for(let i=0;i<128;i+=32)for(let j=0;j<128;j+=32){
-        c.fillStyle="#e4e0d068";c.fillRect(i+1,j+1,30,30);
-        c.strokeStyle="#666b6655";c.lineWidth=1;c.strokeRect(i,j,31,31);
+    // Metre-based ceramic projection keeps grout pitch constant on a whole
+    // floor, a narrow return wall and either side of the en-suite.
+    ceramic:architectural(22,6,(c,r)=>{
+      c.fillStyle="#646f69";c.fillRect(0,0,256,256);
+      for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+        const x=i*64,y=j*64,t=180+Math.floor(r()*35);
+        c.fillStyle=`rgb(${t-6},${t+6},${t+1})`;c.fillRect(x+1,y+1,62,62);
+        const glaze=c.createLinearGradient(x,y,x+44,y+64);
+        glaze.addColorStop(0,"#ffffff40");glaze.addColorStop(.45,"#effff81c");glaze.addColorStop(1,"#253a3927");
+        c.fillStyle=glaze;c.fillRect(x+1,y+1,62,62);
+        c.fillStyle="#eaf4df94";c.fillRect(x+1,y+1,62,1);c.fillRect(x+1,y+1,1,62);
+        if(r()<.24){
+          c.strokeStyle="#30383173";c.lineWidth=.8;c.beginPath();c.moveTo(x+1,y+11);
+          for(let n=1;n<=6;n++)c.lineTo(x+n*5,y+8+r()*7+n*4);c.stroke();
+        }
+        for(let n=0;n<55;n++){
+          c.fillStyle=n%3?"#405b5024":"#382c2048";
+          c.fillRect(x+r()*64,y+r()**3*15,.5+2*r(),.5+2*r());
+        }
       }
-      for(let i=0;i<60;i++){c.fillStyle="#506e6530";c.fillRect(r()*128,r()*128,1+r()*8,1+r()*3);}
+    }),
+    painted:swatch(593,"#ddd9cc",(c,r)=>{
+      for(let i=0;i<42;i++){
+        const x=r()*128;c.fillStyle=i%4?"#453a2822":"#fff7d627";c.fillRect(x,0,.3+r()*1.2,128);
+      }
+      for(let i=0;i<160;i++){
+        const x=r()*128,y=(i%2?128:0)+(i%2?-1:1)*r()**4*104;
+        c.fillStyle=i%4?"#51423257":"#774b32ab";c.fillRect(x,y,1+r()*2,1+r()*3);
+      }
+      c.strokeStyle="#44392766";c.lineWidth=2;c.strokeRect(0,0,128,128);
+    }),
+    wood:architectural(387,0,(c,r)=>{
+      c.fillStyle="#dcc09e";c.fillRect(0,0,256,256);
+      for(let i=0;i<215;i++){
+        const x=r()*256,bow=r()*4-.9;
+        c.beginPath();c.moveTo(x,0);
+        for(let y=0;y<=256;y+=8)c.lineTo(x+bow*Math.sin(y*.043+x*.036)+Math.sin(y*.012)*6+r(),y);
+        c.strokeStyle=i%3?"#56341631":"#fff7d82b";c.lineWidth=.44+r()*2;c.stroke();
+      }
+      for(const x of [0,85,171,255]){
+        c.fillStyle="#3a2c2366";c.fillRect(x,0,1.4,256);
+        c.fillStyle="#e9d7ab76";c.fillRect(x+1.4,0,1,256);
+      }
+      for(let i=0;i<7;i++){
+        const x=r()*256,y=r()*256;
+        for(let j=0;j<4;j++){
+          c.beginPath();c.ellipse(x,y,1+j*1.51,2+j*3.3,.03,0,Math.PI*2);
+          c.strokeStyle="#60361943";c.stroke();
+        }
+      }
+    }),
+    plaster:architectural(419,3,(c,r)=>{
+      c.fillStyle="#aaa99d";c.fillRect(0,0,256,256);
+      for(let i=0;i<75;i++){
+        const x=r()*256,y=r()*256,rad=4+r()*23,g=c.createRadialGradient(x,y,0,x,y,rad);
+        g.addColorStop(0,i%3?"#51493843":"#e2e0c93e");g.addColorStop(1,"#66594800");
+        c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2);
+      }
+      c.strokeStyle="#3c39313e";c.strokeRect(0,0,256,256);c.strokeRect(0,0,128,256);
+      for(let i=0;i<530;i++){c.fillStyle="#393d344a";c.fillRect(r()*256,r()*256,r()*2,r()*2);}
     }),
     soot:swatch(119,"#736052",(c,r)=>{
       for(let i=0;i<84;i++){const x=r()*128,y=r()*128,v=5+r()*30,g=c.createRadialGradient(x,y,0,x,y,v);g.addColorStop(0,"#171b1bcc");g.addColorStop(1,"#242b2300");c.fillStyle=g;c.fillRect(x-v,y-v,2*v,2*v);}
@@ -525,56 +694,6 @@ export function dormMaterials(base,uniforms){
       for(let i=0;i<36;i++){c.fillStyle="#8d8a7e44";c.fillRect(r()*128,r()*128,2+r()*3,2+r()*3);}
     })
   };
-}
-
-// Fixtures face their usable side (dx/dz). Keep their rendered footprint
-// within the corresponding physical plan props; mirrors and pipes are flush.
-export function sanitary(p,b,art){
-  if(!["toilet","bathroom-sink","shower"].includes(p.kind))return false;
-  const {x,z,w,d}=p;
-  const dx=p.dx??0,dz=p.dz??1,side=!!dx;
-  const angle=side?(dx>0?half:-half):(dz<0?Math.PI:0);
-  const W=side?d:w,D=side?w:d;
-  const pos=(u,v)=>[x+u*Math.cos(angle)+v*Math.sin(angle),z-u*Math.sin(angle)+v*Math.cos(angle)];
-  function box(u,y,v,a,h,c,mat,color){const [X,Z]=pos(u,v);b.box(X,y,Z,a,h,c,mat,color,angle);}
-  function ball(u,y,v,a,h,c,color){const [X,Z]=pos(u,v);art.part(new T.SphereGeometry(1,12,8).scale(a,h,c),X,y,Z,"plain",color,angle);}
-  function ring(u,y,v,r,t,color,tilt=half){const [X,Z]=pos(u,v);art.part(new T.TorusGeometry(r,t,6,18),X,y,Z,"plain",color,angle,0,tilt);}
-  const porcelain=0xc9c3b1, metal=0x596363, drain=0x313b3a;
-  if(p.kind==="toilet"){
-    box(0,.18,.02,W*.55,.28,D*.45,"enamel",porcelain);
-    ball(0,.45,.09,W*.39,.23,D*.37,porcelain);
-    ball(0,.63,D*.055,W*.295,.072,D*.27,drain);
-    ring(0,.673,D*.055,Math.min(W,D)*.26,.052,porcelain);
-    box(0,.79,-D*.34,W*.72,.53,D*.25,"enamel",porcelain);
-    box(0,1.07,-D*.34,W*.75,.055,D*.27,"plain",0xddd9c9);
-    box(W*.21,1.106,-D*.34,.075,.023,.1,"plain",metal);
-    box(-W*.29,.36,-D*.41,.04,.38,.045,"plain",metal);
-  }else if(p.kind==="bathroom-sink"){
-    box(0,.45,-D*.22,W*.65,.9,D*.47,"ceramic",porcelain);
-    ball(0,.91,.01,W*.45,.115,D*.43,porcelain);
-    ball(0,.985,.01,W*.315,.03,D*.29,0x687875);
-    ring(0,.996,.01,Math.min(W,D)*.085,.013,metal);
-    box(0,1.075,-D*.29,.065,.18,.07,"plain",metal);
-    box(0,1.16,-D*.13,.065,.065,D*.29,"plain",metal);
-    box(0,1.48,-D*.48,W*.85,.7,.055,"enamel",metal);
-    box(0,1.48,-D*.435,W*.76,.62,.024,"mirror",0xa8c3c1);
-    box(0,1.12,-D*.392,W*.93,.04,.11,"plain",metal);
-    box(W*.28,1.15,-D*.28,.1,.11,.12,"plain",0xb6907a);
-  }else{
-    box(0,.035,0,W,.07,D,"ceramic",0x9baba1);
-    for(const k of [-1,1]){
-      box(k*(W*.49),.07,0,.045,.14,D,"enamel",porcelain);
-      box(0,.07,k*D*.49,W,.14,.045,"enamel",porcelain);
-    }
-    box(0,1.26,-D*.43,.046,2.12,.046,"plain",metal);
-    box(0,2.30,-D*.28,.044,.045,.27,"plain",metal);
-    ball(0,2.25,-D*.12,.135,.04,.135,metal);
-    for(let i=-1;i<=1;i++)box(i*.10,1.12,-D*.4,.072,.072,.045,"plain",metal);
-    ring(0,.09,0,Math.min(W,D)*.10,.014,drain);
-    for(let i=-2;i<=2;i++)box(i*.026,.105,0,.012,.011,.12,"plain",metal);
-    box(0,1.56,D*.44,W*.9,.04,.04,"plain",metal);
-  }
-  return true;
 }
 
 const dormIdentity=[
@@ -597,7 +716,9 @@ export function roomDetails(r,b,art,plate,mats=null){
   const at=(u,y,v,W,H,D,material,tint,ry=0,rz=0,rx=0)=>b.box(u,y,v,W,H,D,material,tint,ry,rz,rx);
   // Dry-zone furniture paneling stops at the bathroom boundary. The wet
   // zone instead has ceramic splash protection on its original room walls.
-  const dryW=w-(r.bathroom?.w??0),dryX=x+side*(r.bathroom?.w??0)/2;
+  // Keep all trim on the intact side of the 304–305 breach.
+  const dryW=id===305?.83:w-(r.bathroom?.w??0);
+  const dryX=id===305?-12.86:x+side*(r.bathroom?.w??0)/2;
   at(dryX,.55,end,dryW-.24,.77,.018,"wood",secondary);
   for(let i=0;i<5;i++)at(dryX+(i/4-.5)*(dryW-.5),.56,end+.012,.025,.75,.016,"plain",0x464643);
   if(r.bathroom){
@@ -608,7 +729,7 @@ export function roomDetails(r,b,art,plate,mats=null){
     at(inner+side*.023,1.705,q.z,.026,.04,q.d-.16,"plain",0x606e65);
   }
   // Electrical fan, ceiling junction, light conduit and AC on room wall.
-  const cx=x-side*.38,cz=z+(id%2?.27:-.39);
+  const {x:cx,z:cz}=bedroomFixture(r);
   art.part(new T.CylinderGeometry(.055,.055,.35,9),cx,3.34,cz,"plain",iron);
   art.part(new T.CylinderGeometry(.23,.19,.12,12),cx,3.15,cz,"plain",0xabb2a4);
   art.part(new T.CylinderGeometry(.16,.15,.085,12),cx,3.08,cz,"plain",0xbac2af);
@@ -619,17 +740,15 @@ export function roomDetails(r,b,art,plate,mats=null){
   at(back-side*.115,2.86,z+.19,.25,.36,Math.min(1.18,d*.38),"enamel",0xbcc0b1);
   for(let i=0;i<5;i++)at(back-side*.255,2.755+i*.04,z+.19,.022,.013,Math.min(1.03,d*.34),"plain",0x46504e);
   art.wire([[back-side*.06,2.77,z+.72],[back-side*.05,2.83,z+.92],[back-side*.05,3.32,z+.96],[cx,3.32,z+.96],[cx,3.32,cz]],.011,0x565653);
-  // Power/socket and light switch have a believable wall thickness and scale.
-  at(x-side*(w/2-.14),1.25,end+.13,.012,.115,.095,"enamel",paper);
-  at(x-side*(w/2-.16),1.25,end+.13,.013,.043,.035,"plain",iron);
+  // Keep electrical sockets on the dry desk wall. The real light switch is at the door.
   at(back-side*.025,.42,z-.43,.04,.108,.156,"enamel",paper);
   for(const j of [-1,1])at(back-side*.052,.42,z-.43+j*.032,.014,.048,.022,"plain",dark);
   // Small faded floor mat, with colour determined by the occupant.
   // Not padded geometry: thickness only 3 mm.
-  at(x-side*.66,.006,z+.16,Math.min(1.28,w*.27),.009,Math.min(.92,d*.27),"fabric",color);
-  for(const j of [-1,1])at(x-side*.66,.011,z+.16+j*.35,Math.min(1.1,w*.25),.002,.044,"plain",secondary);
+  at(x-side*.66,.006,z+.53,Math.min(1.28,w*.27),.009,Math.min(.92,d*.27),"fabric",color);
+  for(const j of [-1,1])at(x-side*.66,.011,z+.53+j*.35,Math.min(1.1,w*.25),.002,.044,"plain",secondary);
   // Decorative wall collage is unique in shape and color for all 24 rooms.
-  const u=x+side*Math.min(w*.12,.58);
+  const u=id===305?dryX:x+side*Math.min(w*.12,.58);
   if([201,203,206,210,212,303,306,307,310,311].includes(id)){
     for(let i=0;i<3;i++){
       at(u+side*(i-1)*.29,1.86+i%2*.22,end+.035,.26,.43,.055,"wood",0x75634e);
@@ -650,7 +769,7 @@ export function roomDetails(r,b,art,plate,mats=null){
   }
   if(r.floor===3){
     const severe=[301,309,312].includes(id);
-    const spots=severe?10:3;
+    const spots=id===305?0:severe?10:3;
     for(let i=0;i<spots;i++){
       // Soft-edged soot decal follows the wall surface; a small overlap
       // blends naturally instead of leaving a crisp star-shaped burn.

@@ -59,7 +59,7 @@ import { RISE, depth, height, onStair } from "./stairs.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { texture, surfaces, surface, random } from "./materials.js";
-import { walls, sides, wings, distance, sight, together } from "./floor.js";
+import { walls, sides, wings, distance, sight, together, actorLayer, actorDistance } from "./floor.js";
 import { buildWing, buildCrossings } from "./hall.js";
 import { closetThreat } from "./storage.js";
 import { buildProps } from "./props.js";
@@ -111,6 +111,7 @@ export function createScene(canvas) {
   camera.rotation.order = "YXZ";
   const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.dorm={value:new T.Vector3()};
+  u.dormLightMap={value:null};
   u.hospital={value:0};
   // Four nearby switched room pools, bounded by authored room rectangles,
   // so no additional light objects or shadow-map render passes are needed.
@@ -235,7 +236,7 @@ export function createScene(canvas) {
     u.hospital.value=game?.hospital?self.floor-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.dorm){
-      dormScene??=buildDormScene(scene,build,materials,sign,glow,u);
+      dormScene??=buildDormScene(scene,builder,materials,glow,u);
       dormScene.root.visible=true;
       dormScene.update(game,self,t,hunting,shot,reduceDormEffects);
       u.dorm.value.set(1,game.dorm.power,Number(game.dorm.done.includes("unlock")));
@@ -410,7 +411,7 @@ export function createScene(canvas) {
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
   const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
-  let lastActorFrame,workEyeDrop=0;
+  let lastActorFrame,workEyeDrop=0,previousBoom;
   let filming = false;
   const dust = new T.BufferGeometry();
   const xyz = [];
@@ -648,7 +649,16 @@ export function createScene(canvas) {
     // approach. Blend into the low shelter lens before it enters the prop.
     const shelterBoom=shelter&&view.perspective===3&&shelter.phase!=="hidden"?
       thirdPersonCamera(game,{...self,hidden:0,crouch:shelter.bend>.35},shelter.yaw+PI,0):null;
-    const lens3=self&&!traceAim&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&(view.perspective===3||freeOrbit)?(freeOrbit?freeOrbitCamera(game,self,view.yaw,view.pitch):thirdPersonCamera(game,self,view.yaw,view.pitch)):null;
+    // Retract immediately for solid walls, ease back out after a doorway.
+    // Limit only the swept length, never interpolate a camera through walls.
+    const continuous=game?.dorm&&self&&previousBoom&&previousBoom.mode===view.perspective&&
+      previousBoom.me===me&&t>previousBoom.t&&t-previousBoom.t<.25&&
+      Math.hypot(self.x-previousBoom.x,self.z-previousBoom.z)<1.5;
+    const limit=continuous?previousBoom.length+dt*6:Infinity;
+    const shoulder=freeOrbit?freeOrbitCamera:thirdPersonCamera;
+    const lens3=self&&!traceAim&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&(view.perspective===3||freeOrbit)
+      ?shoulder(game,self,view.yaw,view.pitch,limit):null;
+    previousBoom=lens3?.extension!=null?{me,t,x:self.x,z:self.z,mode:view.perspective,length:lens3.extension}:null;
     const third=!!lens3?.third;
     if(third){
       u.playerView.value=1;
@@ -736,7 +746,7 @@ export function createScene(canvas) {
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=Number(!!(g?.type==="blackout"&&hunting&&self&&!spectating&&!feed));
     let masked=false;
     if(spectating){
-      ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&together(self,g);
+      ghost.visible=!!g?.active&&!isCloaked(g)&&(!g.delay||g.rescueRecovery)&&actorLayer(game,self,g);
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
     if(third&&hunting&&!hunterRespawning(g)){ghost.visible=true;vision.appearance(ghost,vision.ghostColor);masked=false;}
@@ -768,7 +778,7 @@ export function createScene(canvas) {
     const ownDetach=!!(hunting&&!third&&!spectating&&!feed&&g?.taskLinkDetach&&!g?.stun&&!g?.frozen&&!game.result&&!g.transit&&!hunterRespawning(g));
     const ownFork=shortDoll&&!ownDetach&&hunting&&!third&&!spectating&&!feed&&g?.active&&!hunterRespawning(g)&&!game.result&&!g.transit;
     if(ghost.visible||ownFork||ownDetach) {
-      detailLevel(model,self&&g?distance(self,g):0);
+      detailLevel(model,self&&g?actorDistance(game,self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim,game) ?
@@ -781,7 +791,7 @@ export function createScene(canvas) {
     }
     const partner=game?.partner;
     if(partner&&self&&(partner.active||fallingVisible(partner))&&!partner.transit&&(!hunterRespawning(partner)||fallingVisible(partner))&&!partner.obscured&&!isCloaked(partner)&&
-      Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&together(self,partner)){
+      Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&actorLayer(game,self,partner)){
       const other=partnerGhost(partner.type);
       if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
       else if(spectating){other.visible=!partner.delay||!!partner.rescueRecovery;vision.appearance(other,null);}
@@ -792,7 +802,7 @@ export function createScene(canvas) {
       if(fallingVisible(partner)){other.visible=true;vision.appearance(other,null);}
       if(other.visible){
         other.position.set(partner.x,height(partner),partner.z);other.rotation.y=partner.yaw;
-        detailLevel(other,distance(self,partner));
+        detailLevel(other,actorDistance(game,self,partner));
         poseGhost(other,{...partner,modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
         const partnerScale=partner.type==="cursedDoll"?.55:1;
         partnerWard.visible=!!partner.stun;partnerWard.position.set(partner.x,height(partner)+1.1*partnerScale,partner.z);partnerWard.scale.set(1.86*partnerScale,2.78*partnerScale,1);
@@ -816,7 +826,7 @@ export function createScene(canvas) {
       if(spectating){
         // No x-ray cane/guard effects in spectator mode, even when the
         // watched player uses them. All models use ordinary depth testing.
-        obj.visible=!p.hidden&&together(self,p);
+        obj.visible=!p.hidden&&actorLayer(game,self,p);
         vision.appearance(obj,null);
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
       const ownThird=(third||shelterBoom?.third&&shelter.slide<.16)&&!hunting&&i===me;
@@ -845,7 +855,7 @@ export function createScene(canvas) {
         }else obj.rotation.y=facing;
         const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
-        detailLevel(obj,distance(self,p));
+        detailLevel(obj,actorDistance(game,self,p));
         poseHuman(obj,{...visualHuman(ownThird?{...p,...aim}:p,fear,work),aidDistance:pair?.distance,
           aidHeight:pair?height(peer)-height(p):0,questPropsVisible:!shadow||hunting},dt,t);
         if(ownThird&&!spectating&&!feed&&!game.result&&!p.hidden){
@@ -866,7 +876,7 @@ export function createScene(canvas) {
       obj.position.set(d.x,height(d),d.z);obj.rotation.set(0,d.yaw+PI,0);
       vision.actor(obj,game,self,d,false,false);
       const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
-      if(obj.visible){detailLevel(obj,distance(self,d));poseHuman(obj,visualHuman(d),dt,t);}
+      if(obj.visible){detailLevel(obj,actorDistance(game,self,d));poseHuman(obj,visualHuman(d),dt,t);}
     }
     // One local ephemeral actor; never add it to game.players, CCTV,
     // nameplates, collision, targeting or the spectator camera.

@@ -4,7 +4,7 @@ import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
 import {hunterVisible} from "./hearing.js";
 import * as T from "three";
-import { distance, together, walls, sight } from "./floor.js";
+import { actorLayer, distance, together, walls, sight } from "./floor.js";
 import { ECHO, revealed, wave, blindClarity } from "./echo.js";
 
 function mapViewFar(parts){
@@ -182,7 +182,8 @@ export function createVision(scene, camera, u) {
   }
   function actor(obj, game, self, target, ghost, voiceEcho=false) {
     if ((ghost&&target!==self&&isCloaked(target))||target?.eliminated) { obj.visible = false; appearance(obj,null); return false; }
-    const visible = !!target && !target.hidden && together(self, target) && target !== self;
+    const visible = !!target && !target.hidden && !target.obscured && target !== self &&
+      (self.job==="blind"?together(self,target):actorLayer(game,self,target));
     // Only the timed cane echo is allowed to pass through walls or floors.
     const outline = !!target && target !== self && revealed(game,self,target);
     const blind = self.job === "blind";

@@ -1,4 +1,4 @@
-import { flights, levels, plans, run, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
+import { dormHeight, flights, levels, plans, run, storey, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
 
 // Gate path collisions read authoritative permanent-open state, never cosmetic animation.
 const gateRoute={"ประตูหน้า":"front","รั้วหลัง":"rear","หนีไฟ":"fire"};
@@ -23,9 +23,14 @@ export function intersects(a,b,box,r=0){
 const leaf = (game,d) => sealed(game,d)|| (d.number===303?game?.roomDoor:game?.roomDoors?.[d.number])?.closed ? d : slab(d);
 const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
   Math.abs(x)<23&&Math.abs(z)<16&&(Math.abs(x)>6||Math.abs(z)>8)||x>=23&&x<27.8&&z>3.5&&z<15.5;
-export function dormClear(game,x,z,f,r=.23){
-  if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>!openExitGate(game,b)&&contains(b,x,z,r)))return false;
-  if(f===1&&contains(cartPosition(game.dorm),x,z,r))return false;
+// A lens can pass above low furniture. Keep anything with an upright mirror,
+// shelving or task equipment solid at every height. Walking uses the full base.
+const lowProps={bed:1.06,burnt:1.06,covered:1.06,bench:1.2,sofa:1.2,cot:1.12,
+  toilet:1,washer:1.16,crate:.91,bin:1.18,well:.96,stove:1.22,counter:1.2};
+export function dormClear(game,x,z,f,r=.23,lensY=0){
+  if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
+    lensY-r<=(lowProps[b.kind]??Infinity)))return false;
+  if(f===1&&lensY-r<1.2&&contains(cartPosition(game.dorm),x,z,r))return false;
   const s=stairAt({x,z});
   if(s&&(s.id==="C"&&!game.dorm.done.includes("fireKey") ||
     (z>s.z-run/2 ? f===4 : f===1)))return false;
@@ -39,8 +44,49 @@ export function dormSight(game,a,b){
     const s=stairAt(a);
     if(!s||s!==stairAt(b)||Math.abs(a.floor-b.floor)!==1||Math.abs(a.z-b.z)>=3.6)return false;
   }
+  return clearRay(game,a,b,f);
+}
+function clearRay(game,a,b,f,standing=false){
   if(curtains.some(c=>c.floor===f&&game?.dorm?.curtains?.includes(c.id)&&intersects(a,b,c)))return false;
-  return !opaque[f].some(w=>intersects(a,b,w))&&!plans[f].doors.some(d=>intersects(a,b,leaf(game,d)));
+  return !opaque[f].some(w=>!(standing&&(w.kind==="washer"||w.kind==="banister"))&&intersects(a,b,w))&&
+    !plans[f].doors.some(d=>intersects(a,b,leaf(game,d)));
+}
+
+// Rendering only. The logical floor changes halfway along a 7 m flight.
+// Include the clear landings and reject stacked flights in the same shaft.
+export function dormViewLayer(game,a,b){
+  if(!a||!b||a.transit||b.transit||!plans[a.floor]||!plans[b.floor])return false;
+  const sa=stairAt(a),sb=stairAt(b);
+  if(a.floor===b.floor)return !sa||sa!==sb||(a.z<=sa.z-run/2)===(b.z<=sa.z-run/2);
+  if(Math.abs(a.floor-b.floor)!==1)return false;
+  const lo=a.floor<b.floor?a:b,hi=lo===a?b:a;
+  const flight=sa??sb??flights.find(q=>Math.abs(lo.x-q.x)<q.w/2);
+  if(!flight||flight.id==="C"&&!game.dorm.done.includes("fireKey"))return false;
+  const mid=flight.z-run/2;
+  if(lo.z<=mid||hi.z>mid||Math.abs(lo.x-flight.x)>=flight.w/2||Math.abs(hi.x-flight.x)>=flight.w/2)return false;
+  // Sight from a landing must pass through the slab opening. Use the actual
+  // ceiling and floor at its edges, so stepping back has no distance cutoff.
+  if(sa&&sb)return true;
+  const eye=p=>dormHeight(p)+(p.downed ? .45 : p.crouch ? 1.13 : 1.57);
+  const bottom=eye(lo),top=eye(hi),deck=(hi.floor-3)*storey;
+  const rayY=z=>bottom+(top-bottom)*(lo.z-z)/(lo.z-hi.z);
+  return (lo.z<=flight.z||rayY(flight.z)<deck-.30)&&
+    (hi.z>=flight.z-run||rayY(flight.z-run)>deck);
+}
+
+// A door jamb can hide the centre of a body before it hides both shoulders.
+// Probe inside the target's collision radius from the actor's actual position,
+// never from an offset camera. All rays still respect doors and closed curtains.
+export function dormBodySight(game,a,b){
+  if(!dormViewLayer(game,a,b)||![a.x,a.z,b.x,b.z].every(Number.isFinite))return false;
+  const standing=!a.crouch&&!b.crouch&&!a.downed&&!b.downed;
+  const clear=end=>clearRay(game,a,end,a.floor,standing)&&
+    (a.floor===b.floor||clearRay(game,a,end,b.floor,standing));
+  if(clear(b))return true;
+  const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+  if(length<.001)return false;
+  const offset=.17/length;
+  return clear({x:b.x-dz*offset,z:b.z+dx*offset})||clear({x:b.x+dz*offset,z:b.z-dx*offset});
 }
 
 // Bake only the traversable half-metre cells once. Replacing each flight by

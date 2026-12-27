@@ -1,6 +1,8 @@
+import { crossStair } from "./dorm-plan.js";
+import { dormClear } from "./dorm-path.js";
 import { height } from "./stairs.js";
 import { spectatorClear,hospitalBoom } from "./spectator.js";
-import { sight } from "./floor.js";
+import { actorSight } from "./floor.js";
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 // Same direction as the server's movement, guard aim and flashlight.
@@ -12,7 +14,37 @@ export function playerAim(actor,yaw,pitch) {
     yaw,pitch
   };
 }
-export function thirdPersonCamera(game,actor,yaw,pitch) {
+// The shoulder lens is smaller than a walking body. Sweep it through the
+// actual clearance over seats, WCs and low furniture, following world height
+// across the stair midpoint instead of jumping a storey with the floor ID.
+function dormBoom(game,actor,eye,delta,length,limit){
+  if(!game.dorm)return null;
+  const at={...eye,floor:actor.floor,v2:true};
+  let position=eye,distance=0,floor=actor.floor;
+  const end=Math.min(limit,length);
+  for(let step=1;distance<end;step++){
+    const d=Math.min(step*.05,end);
+    at.x=eye.x+delta.x*d/length;at.y=eye.y+delta.y*d/length;at.z=eye.z+delta.z*d/length;
+    crossStair(at,position.z);
+    const y=at.y-height(at);
+    if(y<.28||y>3.12||!dormClear(game,at.x,at.z,at.floor,.14,y))break;
+    position={x:at.x,y:at.y,z:at.z};distance=d;floor=at.floor;
+  }
+  const extension=distance;
+  if(distance<1.5){
+    // Ease over the head on retraction. Use the floor of the last valid
+    // lens sample, even when the shoulder straddles the stair midpoint.
+    const t=1-distance/1.5,lift=.72*t*t*(3-2*t);
+    const base=height({...position,floor,v2:true});
+    const y=Math.min(3.12,position.y+lift-base);
+    if(dormClear(game,position.x,position.z,floor,.14,y)){
+      position={...position,y:base+y};
+      distance=Math.hypot(position.x-eye.x,position.y-eye.y,position.z-eye.z);
+    }
+  }
+  return {position,distance,extension};
+}
+export function thirdPersonCamera(game,actor,yaw,pitch,limit=Infinity) {
   const {eye,direction,yaw:angle,pitch:look}=playerAim(actor,yaw,pitch);
   const fallback={position:eye,eye,direction,aim:{x:eye.x+direction.x*6,y:eye.y+direction.y*6,z:eye.z+direction.z*6},distance:0,third:false};
   if(actor.hidden||actor.camera!=null||actor.eliminated)return fallback;
@@ -23,7 +55,7 @@ export function thirdPersonCamera(game,actor,yaw,pitch) {
     y:-Math.sin(boomPitch)*behind+.31,
     z:Math.cos(angle)*Math.cos(boomPitch)*behind-Math.sin(angle)*.68};
   const length=Math.hypot(desired.x,desired.y,desired.z);
-  const reach=hospitalBoom(game,actor.floor,eye,desired,length);
+  const reach=dormBoom(game,actor,eye,desired,length,limit)??hospitalBoom(game,actor.floor,eye,desired,length);
   let position=reach?.position??eye,distance=reach?.distance??0;
   if(!reach)for(let d=.05;d<=length+1e-7;d+=.05){
     const t=d/length, at={x:eye.x+desired.x*t,y:eye.y+desired.y*t,z:eye.z+desired.z*t};
@@ -32,8 +64,8 @@ export function thirdPersonCamera(game,actor,yaw,pitch) {
   }
   // A very short boom intersects the back of the animated model. Keep
   // first-person temporarily until space opens without changing preference.
-  if(distance<.95)return fallback;
-  return {...fallback,position,distance,third:true,framing:{...fallback.aim,y:fallback.aim.y-.95}};
+  if(distance<(game.dorm ? .52 : .95))return fallback;
+  return {...fallback,position,distance,extension:reach?.extension,third:true,framing:{...fallback.aim,y:fallback.aim.y-.95}};
 }
 
 // Free orbit is a presentation preference, never a new world actor or a
@@ -52,14 +84,15 @@ export function controlAim(view,actor,moving=false){
   // Stationary orbit does not rotate the character or re-aim equipment.
   return {yaw:moving?view.yaw:aim.yaw,pitch:aim.pitch};
 }
-export function freeOrbitCamera(game,actor,yaw,pitch){
+export function freeOrbitCamera(game,actor,yaw,pitch,limit=Infinity){
   const aim=actorAimAngles(actor),{eye,direction}=playerAim(actor,aim.yaw,aim.pitch);
   const fallback={position:eye,eye,direction,aim:{x:eye.x+direction.x*6,y:eye.y+direction.y*6,z:eye.z+direction.z*6},distance:0,third:false,free:true,...aim};
   if(!orbitAvailable(actor))return fallback;
   yaw=Number.isFinite(yaw)?yaw:aim.yaw;
   pitch=clamp(Number.isFinite(pitch)?pitch:0,-1,.55);
   const boom=2.65, vx=Math.sin(yaw)*Math.cos(pitch),vz=Math.cos(yaw)*Math.cos(pitch),vy=-Math.sin(pitch);
-  const reach=hospitalBoom(game,actor.floor,eye,{x:vx*boom,y:vy*boom,z:vz*boom},boom);
+  const delta={x:vx*boom,y:vy*boom,z:vz*boom};
+  const reach=dormBoom(game,actor,eye,delta,boom,limit)??hospitalBoom(game,actor.floor,eye,delta,boom);
   let position=reach?.position??eye,distance=reach?.distance??0;
   // Sweep the optical origin from the actual actor eye. No side-search,
   // teleport, wall penetration, ceiling peek or independent camera flight.
@@ -68,11 +101,11 @@ export function freeOrbitCamera(game,actor,yaw,pitch){
     if(!spectatorClear(game,at,actor.floor))break;
     position=at;distance=d;
   }
-  if(distance<.95)return fallback;
+  if(distance<(game.dorm ? .52 : .95))return fallback;
   const framing={x:actor.x,y:height(actor)+((actor.crouch&&!actor.type) ? .84 : 1.15),z:actor.z};
-  return {...fallback,position,distance,third:true,framing};
+  return {...fallback,position,distance,extension:reach?.extension,third:true,framing};
 }
 
 // A camera on the other side of a body's shoulder must not reveal a
 // previously occluded actor. Authorized echo/reveal overlays are unchanged.
-export const orbitActorOccluded=(game,viewer,target,echo=false)=>!echo&&!sight(viewer,target,game);
+export const orbitActorOccluded=(game,viewer,target,echo=false)=>!echo&&!actorSight(game,viewer,target);

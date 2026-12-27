@@ -1,4 +1,4 @@
-import { dormClear, dormSight } from "./dorm-path.js";
+import { dormClear, dormSight, dormViewLayer, dormBodySight } from "./dorm-path.js";
 import { location, stairAt } from "./dorm-plan.js";
 import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor, hospitalStairAt } from "./hospital-plan.js";
 import { doorBlocks, doorObstructs, doorClosed, roomDoorSpec } from "./room-door.js";
@@ -78,6 +78,12 @@ export function distance(a,b) {
   const dy = a.floor && b.floor ? height(a) - height(b) : 0;
   return Math.hypot(a.x-b.x, a.z-b.z, dy);
 }
+// Sharing a visible stairwell does not extend combat, hearing, interaction
+// or AI range. Non-dorm maps retain their own floor and sight rules.
+export const actorLayer=(game,a,b)=>game?.dorm?dormViewLayer(game,a,b):together(a,b);
+export const actorSight=(game,a,b)=>game?.dorm?dormBodySight(game,a,b):sight(a,b,game);
+export const actorDistance=(game,a,b)=>game?.dorm&&a.floor!==b.floor&&actorLayer(game,a,b)
+  ?Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b)):distance(a,b);
 const dividers = stairs.flatMap((s) => [
   block(s.x, s.z + s.dir*(START+RUN)/2, 0.22, START+RUN),
   ...sides.map((side) => block(s.x+side*1.9, s.z+s.dir*END/2, 0.2, END)),

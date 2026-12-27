@@ -1,10 +1,12 @@
+import {stall,washroom} from "./dorm-washroom.js";
+import {bedroomFixture,buildDormLights,dormLightMap} from "./dorm-lighting.js";
 import {exitChoreography} from "./exit-motion.js";
 import { addDormCamera } from "./dorm-cctv-models.js";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { deskDetails, equipment, interactiveDetails, signAtlas, facade, grounds, sanitary, dormMaterials, roomPalette, roomDetails } from "./dorm-details.js";
+import { reception, diningTable, deskDetails, equipment, interactiveDetails, doorPlaque, signAtlas, facade, grounds, sanitary, dormMaterials, roomPalette, roomDetails } from "./dorm-details.js";
 import * as T from "three";
-import { plans, levels, storey, flights, run, sites, cameras, poweredAt, stairAt } from "./dorm-plan.js";
+import { plans, levels, storey, flights, run, sites, cameras, stairAt } from "./dorm-plan.js";
 import { slab, sealed, dormSight } from "./dorm-path.js";
 import { available, done, names, target, pages, escapeReady, dormQuestMarkerStations } from "./dorm-quests.js";
 import { doorClosed } from "./room-door.js";
@@ -68,6 +70,16 @@ function deck(box,f){
       }
       for(const k of [-1,1])box(s.x+k*s.w*.49,storey/2+1.06,s.z-run/2,.075,.085,Math.hypot(run,storey),"plain",brass,0,0,Math.atan(storey/run));
     }
+    // Recessed amber markers in the landing posts, outside the stair lane.
+    for(const upper of [false,true]){
+      if(upper?f===1:f===4)continue;
+      const z=s.z-(upper?run:0);
+      for(const k of [-1,1]){
+        const x=s.x+k*(s.w/2-.01);
+        box(x,.41,z,.12,.82,.135,"plain",iron);
+        box(x,.61,z,.129,.086,.145,"neon",0xdb8439);
+      }
+    }
     if(f===1||f===4){
       const z=s.z-(f===1?run:0);
       box(s.x,.6,z,s.w,1.2,.08,"plain",iron);
@@ -96,6 +108,7 @@ function wallSet(f,b){
         box(x+side*.13,1.08+i*.3,z,.10,.23,d-.08,"wood",wood,0,0,i%2?.08:-.08);
       continue;
     }
+    if(kind==="stall"||kind==="stall-door"){stall(w,b);continue;}
     if(kind==="bath-door"){
       // The leaf is parked open at its jamb; physical width and direction
       // match dorm-plan, while the handle and kickplate stay inside it.
@@ -111,7 +124,7 @@ function wallSet(f,b){
     if(kind==="bathroom"){
       // Upper rendered partition remains opaque to sight, exactly as collision.
       box(x,1.765,z,width,3.53,d,"wall",0xc2c3af);
-      box(x,.85,z,width+.012,1.68,d+.012,"ceramic",0x9eb5ac);
+      box(x,.85,z,width+.012,1.68,d+.012,"ceramic",0xc6d3c6);
       box(x,1.72,z,width+.018,.045,d+.018,"plain",0x596e66);
       box(x,.075,z,width+.021,.14,d+.021,"plain",0x707c73);
       continue;
@@ -122,20 +135,21 @@ function wallSet(f,b){
   }
 }
 function furnishings(p,b,art,plate,mats){
-  const {x,z,w,d,kind,id,floor:f}=p;
+  const {x,z,w,d,kind,id}=p;
   const {box}=b;
   const at=(dx,y,dz,a,h,c,paint,mat="plain",...r)=>box(x+dx,y,z+dz,a,h,c,mat,paint,...r);
   const cylinder=(y,r,h,color,dx=0,dz=0)=>art.part(new T.CylinderGeometry(r,r,h,16),x+dx,y,z+dz,"plain",color);
   const legs=(height,tint)=>{
     for(const a of [-1,1])for(const k of [-1,1])at(a*(w/2-.09),height/2,k*(d/2-.09),.08,height,.08,tint);
   };
-  if(sanitary(p,b,art)||equipment(p,b,art,plate))return;
+  if(sanitary(p,b,art)||equipment(p,b,art))return;
+  if(p.dining){diningTable(b,art,p);return;}
   if(kind==="pillar"){at(0,1.72,0,w,3.44,d,0xe1d6c7,"wall");return;}
   if(["bed","bunk","covered","burnt","sofa","bench"].includes(kind)){
     const seat=kind==="sofa"||kind==="bench",char=kind==="burnt",covered=kind==="covered";
     const [color,accent]=roomPalette(p.room??0);
     // Mattress and bedding follow the long axis of the collision footprint.
-    const turned=!seat&&d>w,L=turned?d:w,W=turned?w:d,angle=turned?pi/2:0;
+    const turned=d>w,L=turned?d:w,W=turned?w:d,angle=turned?pi/2:0;
     const part=(u,y,v,len,h,width,col,mat="plain",ry=0,rz=0,rx=0)=>{
       const dx=turned?v:u,dz=turned?-u:v;
       box(x+dx,y,z+dz,len,h,width,mat,col,angle+ry,rz,rx);
@@ -143,10 +157,23 @@ function furnishings(p,b,art,plate,mats){
     legs(.42,iron);
     part(0,.42,0,L,.14,W,char?dark:wood,"wood");
     if(seat){
-      at(0,.8,d*.42,w,.72,.16,kind==="sofa"?0x516e65:wood,"fabric");
-      at(0,.54,0,w,.16,d,0x778578,"fabric");
-      for(const k of [-1,1])at(k*(w/2-.11),.68,0,.18,.26,d-.05,0x5d7469,"fabric");
-      if(kind==="sofa")for(let i=-1;i<=1;i++)at(i*w*.26,.66,d*.24,w*.28,.20,.27,0x899b8b,"fabric");
+      // The long edge faces the aisle. West/east benches look inward
+      // through the courtyard and the lobby sofa faces reception.
+      const back=turned?Math.sign(x):1,sofa=kind==="sofa";
+      const count=Math.max(2,Math.round(L/.84)),span=(L-.16)/count;
+      if(sofa){
+        part(0,.782,back*(W/2-.094),L,.72,.172,0x466659,"fabric");
+        for(let i=0;i<count;i++){
+          const u=(i-(count-1)*.5)*span;
+          part(u,.556,-back*.063,span-.022,.165,W-.243,0x7f9481,"fabric");
+          part(u,.878,back*(W/2-.237),span-.025,.521,.184,i%2?0x687c72:0x7b8e7b,"fabric",0,0,-back*.105);
+        }
+        for(const k of [-1,1])part(k*(L/2-.07),.664,0,.14,.478,W-.044,0x526c61,"fabric");
+      }else{
+        for(let i=0;i<4;i++)part(0,.51,(i-1.5)*W*.23,L,.052,W*.20,0xc08a58,"wood");
+        for(let i=0;i<3;i++)part(0,.724+i*.139,back*(W/2-.062),L,.1,.058,0xc08a58,"wood");
+        for(const k of [-1,1])part(k*(L/2-.104),.733,back*(W/2-.021),.048,.697,.04,iron);
+      }
       return;
     }
     for(const lift of kind==="bunk"?[0,1.16]:[0]){
@@ -195,17 +222,18 @@ function furnishings(p,b,art,plate,mats){
         const u=(n+.5)*span-L/2,ww=span-.055,rr=Math.min(.34,ww*.36,D*.33);
         unit(u,.54,0,ww,1.08,D-.045,0xb9c0b7,"enamel");
         unit(u,1.10,0,ww,.045,D-.03,0x949f94,"enamel");
-        for(const k of [-1,1]){
-          const v=k*(D/2-.018);
-          const X=x+(sideways?v:u),Z=z+(sideways?-u:v);
-          art.part(new T.CylinderGeometry(rr+.045,rr+.045,.042,18),X,.51,Z,"plain",iron,0,sideways?pi/2:0,sideways?0:pi/2);
-          art.part(new T.CylinderGeometry(rr,rr,.046,18),X+k*(sideways?.019:0),.51,Z+k*(sideways?0:.019),"plain",dark,0,sideways?pi/2:0,sideways?0:pi/2);
-          art.part(new T.CylinderGeometry(rr*.75,rr*.75,.052,18),X+k*(sideways?.024:0),.51,Z+k*(sideways?0:.024),"plain",0x829997,0,sideways?pi/2:0,sideways?0:pi/2);
-          unit(u,.93,v,ww*.82,.12,.032,0x596c66);
-          unit(u-ww*.25,.93,v+k*.025,.12,.052,.028,0x313c38);
-          unit(u+ww*.24,.93,v+k*.025,.075,.072,.045,n%2?mint:brass);
-          unit(u+rr*.73,.55,v+k*.02,.055,.13,.03,0x9faaa0);
-        }
+        const k=-Math.sign(x),v=k*(D/2-.018);
+        const X=x+(sideways?v:u),Z=z+(sideways?-u:v);
+        art.part(new T.CylinderGeometry(rr+.045,rr+.045,.042,18),X,.51,Z,"plain",iron,0,sideways?pi/2:0,sideways?0:pi/2);
+        art.part(new T.CylinderGeometry(rr,rr,.046,18),X+k*(sideways?.019:0),.51,Z+k*(sideways?0:.019),"plain",dark,0,sideways?pi/2:0,sideways?0:pi/2);
+        art.part(new T.CylinderGeometry(rr*.75,rr*.75,.052,18),X+k*(sideways?.024:0),.51,Z+k*(sideways?0:.024),mats.vehicleGlass,0x9ea8a7,0,sideways?pi/2:0,sideways?0:pi/2);
+        unit(u,.93,v,ww*.82,.12,.032,0x596c66);
+        for(let j=0;j<4;j++)unit(u-ww*.35,.123+j*.033,v+k*.028,ww*.16,.013,.022,dark);
+        unit(u,.923,v+k*.031,ww*.15,.071,.026,0x29423f);
+        unit(u,1.151,-k*D*.32,ww*.84,.052,.13,iron);
+        unit(u-ww*.25,.93,v+k*.025,.12,.052,.028,0x313c38);
+        unit(u+ww*.24,.93,v+k*.025,.075,.072,.045,n%2?mint:brass);
+        unit(u+rr*.73,.55,v+k*.02,.055,.13,.03,0x9faaa0);
       }
       return;
     }
@@ -239,9 +267,9 @@ function furnishings(p,b,art,plate,mats){
     }
     return;
   }
-  if(["closet","crate","bin","sink","booth"].includes(kind)){
-    const h=kind==="crate"?.78:kind==="washer"||kind==="sink"||kind==="bin"?1.1:2.12;
-    const paint=kind==="closet"?0x645143:kind==="crate"?0x9b774f:kind==="washer"?0xb6beb6:0x738080;
+  if(["closet","crate","bin","booth"].includes(kind)){
+    const h=kind==="crate"?.78:kind==="bin"?1.1:2.12;
+    const paint=kind==="closet"?0x645143:kind==="crate"?0x9b774f:0x738080;
     at(0,h/2,0,w,h,d,paint,kind==="closet"?"wood":"plain");
     for(const dir of [-1,1]){
       const face=dir*(d/2+.012);
@@ -253,13 +281,6 @@ function furnishings(p,b,art,plate,mats){
           for(let j=0;j<4;j++)at(a*.33,1.61+j*.06,face,.33,.026,.024,dark);
         }
       }else for(let j=0;j<3;j++)at(0,h*(.18+.32*j),face,w*.91,.055,.04,iron);
-    }
-    if(kind==="sink"){
-      at(0,1.07,0,w+.025,.08,d+.025,0xc4cac1,"enamel");
-      art.ball(x,1.11,z,w*.32,.034,d*.31,"plain",0x435552);
-      at(0,1.25,-d*.39,.065,.27,.065,iron);
-      at(0,1.36,-d*.25,.065,.05,d*.3,iron);
-      at(0,1.62,-d*.46,w*.74,.74,.044,0xa8c3c1,"mirror");
     }
     if(kind==="booth"){
       at(0,2.18,0,w,.18,d,0x67736e,"enamel");
@@ -288,7 +309,6 @@ function furnishings(p,b,art,plate,mats){
       }
       art.wire([[x+w*.23,h-.14,z],[x+w*.43,h-.14,z],[x+w*.45,.21,z],[x+w*.45,.17,z+d*.38]],.055,iron);
       at(w*.45,.65,0,.11,.16,.16,rust);
-      plate("น้ำ",x,1.86,z+d*.50,.54,0);
     }
     return;
   }
@@ -370,12 +390,6 @@ function furnishings(p,b,art,plate,mats){
     art.wire([[x-w*.32,.34,z-d*.42],[x-w*.40,.18,z-d*.36],[x-w*.43,.18,z+d*.40],[x-w*.42,.57,z+d*.43]],.041,rust);
     return;
   }
-  if(kind==="gate"){
-    const k=id==="รั้วหลัง"?1:-1;
-    at(0,1.18,0,w,2.36,.18,iron);
-    for(let i=-3;i<=3;i++)at(i*.21,1.25,0,.04,2.18,.28,dark);
-    plate(id,x,1.68,z+(f===4?1:k)*.17,1.45,f===4||k===1?0:pi,true);return;
-  }
   if(kind==="panel"){
     at(0,1.15,0,w,2.3,d,iron);
     if(p.dx){
@@ -428,7 +442,6 @@ function furnishings(p,b,art,plate,mats){
       const ox=x+dx*.08,oz=z+dz*.08;
       art.part(new T.TorusGeometry(.143,.024,6,18),ox,1.30,oz,"plain",rust,angle);
       put(0,1.30,.08,.27,.025,.025,rust);put(0,1.30,.08,.025,.27,.025,rust);
-      plate("วาล์วน้ำ",x-dx*D*.29,1.56,z-dz*D*.29,Math.min(.58,W*.44),angle);
     }else{
       for(let i=0;i<3;i++){
         put((i-1)*W*.22,1.04,-D*.22,.11,.24,.11,i%2?0x9eb5a8:0xbfbca4,"enamel");
@@ -466,7 +479,7 @@ function furnishings(p,b,art,plate,mats){
   if(kind==="monitor"||kind==="radio"||id===201){
     const sideways=!!p.dx;
     at(0,1.32,0,sideways?.29:1,.76,sideways?1:.3,dark);
-    at(p.dx*.16,1.35,p.dz*.16,sideways?.02:.85,.55,sideways?.88:.02,0x497a72,"neon");
+    at(p.dx*.16,1.35,p.dz*.16,sideways?.02:.85,.55,sideways?.88:.02,0x497a72,"screen");
     for(let j=0;j<5;j++)at(p.dx*.18,1.12+j*.11,p.dz*.18,sideways?.02:.8,.019,sideways?.8:.02,0x234541);
   }
   if(typeof id!=="number")return;
@@ -476,7 +489,7 @@ function furnishings(p,b,art,plate,mats){
   if(id===312||id===310){
     at(0,1.02,-.28,.55,.2,.53,iron);
     for(const k of [-1,1])cylinder(1.14,.084,.035,bone,0,-.28+k*.12);
-    plate("03:33",x-.11,1.65,z+.38,.49,-pi/2);
+    plate("03:33",x-.278,1.021,z-.28,.25,-pi/2);
   }
   if(id===303||id===312){
     at(0,1,.38,.35,.16,.36,dark);if(id!==303)at(0,1.15,.38,.12,.09,.47,0x191a18);
@@ -492,14 +505,14 @@ function furnishings(p,b,art,plate,mats){
     }
     for(const [len,a] of [[.27,3.55*pi/6],[.37,33*pi/30]])
       at(.073,cy+len*.5*Math.cos(a),-len*.5*Math.sin(a),.026,len,.033,dark,"plain",0,0,-a);
-    plate("03:33",x+.055,1.42,z,.75,pi/2);
   }
   if([202,207,211,305,312].includes(id)){
     const dir=Math.sign(x);
     at(.17*dir,1.39,0,.07,.84,.56,id===211?brass:wood);
     at(.124*dir,1.4,0,.04,.74,.49,id===202?0x94bac6:bone,id===202?"mirror":"plain");
-    if(id===211)plate("ยันต์",x+.07*dir,1.4,z,.45,-pi/2);
-    else if(id!==202){
+    if(id===211){
+      for(let i=0;i<5;i++)at(.097*dir,1.4,.058*(i-2),.019,.345-.055*(i%2),.023,rust);
+    }else if(id!==202){
       art.ball(x+.086*dir,1.51,z,.04,.16,.13,"plain",dark);
       art.ball(x+.068*dir,1.49,z,.04,.105,.09,"plain",0xc38a65);
       at(.08*dir,1.21,0,.05,.21,.29,0x3e5b60);
@@ -528,7 +541,8 @@ function bedroomLightBatch(detail,materials,floor){
     if(mask===game.roomLights&&power===game.dorm.power)return;
     mask=game.roomLights;power=game.dorm.power;let n=0;
     for(const r of bedrooms)if(roomLightOn(game,r.id)){
-      temp.position.set(r.x-Math.sign(r.x)*.38,3.035,r.z+(r.id%2?.27:-.39));temp.updateMatrix();mesh.setMatrixAt(n++,temp.matrix);
+      const {x,z}=bedroomFixture(r);
+      temp.position.set(x,3.035,z);temp.updateMatrix();mesh.setMatrixAt(n++,temp.matrix);
     }
     mesh.count=n;mesh.instanceMatrix.needsUpdate=true;
   };
@@ -750,9 +764,11 @@ function equipmentMotion(detail,build,at,kind,id){
   }
   return {id,at,root,movements};
 }
-export function buildDormScene(scene,build,materials,sign,glow,uniforms){
+export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
+  uniforms.dormLightMap.value=dormLightMap();
+  const build=group=>makeBuilder(group,materials);
   materials=dormMaterials(materials,uniforms);
-  const root=new T.Group(),parts=[],leaves=[],lamps=[],gates=[],points=[],updates=[],workMotions=[],drawerUpdates=[],exitUpdates=[],bedroomLights=[],print=signAtlas(uniforms);
+  const root=new T.Group(),parts=[],leaves=[],gates=[],points=[],updates=[],workMotions=[],drawerUpdates=[],exitUpdates=[],lighting=[],print=signAtlas(uniforms);
   scene.add(root);
   for(const floor of levels){
     const level=new T.Group(),detail=new T.Group();
@@ -760,7 +776,7 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     root.add(level);level.add(detail);
     const shell=boxBatch(level,materials),b=boxBatch(detail,materials),art=build(detail);
     const plate=(text,x,y,z,w,angle,green=false)=>print(art,text,x,y,z,w,angle,green);
-    interactiveDetails(floor,b,art,detail,build,updates);
+    interactiveDetails(floor,b,art,detail,build,updates,materials);
     parts.push({floor,detail});
     deck(shell.box,floor);wallSet(floor,shell);
     if(floor===3){
@@ -773,11 +789,10 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
         shell.box(x,.18+i*.33,bz,.085,.18,.19,"plain",i%2?0x6b4d40:0x847565);
       }
       for(let i=0;i<9;i++)shell.box(bx-.58+i*.145,2.34+.024*Math.sin(i*2.3),bz,.12,.13,.19,"plain",i%2?0x6b4d40:0x847565);
-      plate("ช่องผนังพัง",bx,2.71,bz-.10,.95,pi);
     }
     for(const p of plans[floor].props)if(p.kind!=="gate")furnishings(p,b,art,plate,materials);
     exitUpdates.push(dormExitHardware(detail,build,floor));
-    bedroomLights.push(bedroomLightBatch(detail,materials,floor));
+    lighting.push(buildDormLights(floor,b,detail,materials),bedroomLightBatch(detail,materials,floor));
     drawerUpdates.push(drawerBatch(detail,b,materials,floor));
     exitUpdates.push(exitIndicators(detail,build,floor));
     for(const [id,site,kind] of workSites){
@@ -786,6 +801,7 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     }
     for(const r of plans[floor].rooms){
       roomDetails(r,b,art,plate,materials);
+      if(r.id==="ห้องน้ำ"||r.id==="น้ำรวม")washroom(r,b,art);
       if(r.bathroom){
         const {x:bx,z:bz,w:bw,d:bd,opening}=r.bathroom;
         const op=opening??{x:bx+Math.sign(bx)*.44,z:bz+bd/2,w:1.32};
@@ -798,14 +814,19 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
         b.box(op.x,2.27,op.z,op.w+.14,.065,.18,"enamel",0x707a72);
         b.box(op.x,.009,op.z,op.w,.014,.16,"ceramic",0x879b93);
       }
-      let {x,z,name,id}=r,angle=0;
+      const {id}=r;
       if(typeof id==="number"){
         const dor=plans[floor].doors.find(door=>door.number===id);
         if(!dor)continue;
-        const side=Math.sign(dor.x);
-        angle=-side*pi/2;x=dor.x;z=dor.z;
+        const {x,z,side}=dor;
         b.box(x,2.96,z,.18,1.13,dor.d+.02,"wall",floor===3?0x796464:0xcecebb);
-        plate(String(id),x-side*.12,2.62,z,Math.min(1.05,dor.d*.84),angle,id===312);
+        for(const k of [-1,1])b.box(x,1.185,z+k*(dor.d/2+.04),.215,2.37,.08,"wood",0x957857);
+        b.box(x,2.352,z,.216,.092,dor.d+.16,"wood",0x957857);
+        doorPlaque(r,dor,b,plate);
+        // A recessed cable channel and porcelain bell beside each door.
+        b.box(x-side*.093,2.385,z-.815,.026,2.24,.039,"plain",0x596058);
+        b.box(x-side*.115,1.343,z-.815,.056,.189,.11,"enamel",bone);
+        b.box(x-side*.146,1.343,z-.815,.019,.065,.059,"plain",brass);
         // Switch location matches the interior approach used by roomLightAction.
         b.box(x+side*.11,1.30,z+.96,.055,.15,.12,"enamel",bone);
         b.box(x+side*.145,1.30,z+.96,.025,.067,.045,"plain",iron);
@@ -813,28 +834,14 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
         // A real authored doorway connects the service room to its
         // corridor. A lintel spans overhead; jambs sit OUTSIDE the clear
         // physical width so the frame never narrows navigation clearance.
-        const q=r.portal,alongX=q.axis==="x",side=Math.sign(alongX?q.z:q.x);
+        const q=r.portal,alongX=q.axis==="x";
         const put=(u,y,v,w,h,d,mat,tint)=>alongX?b.box(q.x+u,y,q.z+v,w,h,d,mat,tint):
           b.box(q.x+v,y,q.z+u,d,h,w,mat,tint);
         put(0,2.91,0,q.width+.035,1.24,.16,"wall",floor===3?0x796464:0xcecebb);
         for(const k of [-1,1])put(k*(q.width/2+.037),1.14,0,.065,2.28,.18,"enamel",0x707a72);
         put(0,2.27,0,q.width+.14,.065,.18,"enamel",0x707a72);
-        plate(name,alongX?q.x:q.x-side*.106,2.65,alongX?q.z-side*.106:q.z,
-          Math.min(q.width*.9,1.9),alongX?(side>0?pi:0):-side*pi/2);
-        // Rooftop service housings already had a ceiling cap.
-        if(floor===4)b.box(x,3.54,12,9.3,.18,8.2,"plaster");
-      }else if(Math.abs(z)===13.5&&name!=="ล็อบบี้"){
-        angle=z>0?pi:0;z=Math.sign(z)*10.87;
-        b.box(x,2.98,z,.01+2,1.1,.21,"wall");
-        plate(name,x,2.65,z*.987,2,angle);
-      }else if(Math.abs(z)<9&&floor===1){
-        angle=-Math.sign(x)*pi/2;x=Math.sign(x)*9.9;
-        b.box(x,2.96,z,.21,1.14,1.92,"wall");
-        plate(name,x*.985,2.64,z,1.76,angle);
-      }else if(floor===4){
-        b.box(x,2.96,8,2,1.14,.21,"wall");
-        b.box(x,3.54,12,9.3,.18,8.2,"plaster");
-        plate(name,x,2.69,7.86,1.92,pi);
+        doorPlaque(r,null,b,plate);
+        if(floor===4)b.box(r.x,3.54,r.z,9.3,.18,8.2,"plaster");
       }
     }
     for(const d of plans[floor].doors){
@@ -851,47 +858,38 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
       }
       model.finish();detail.add(door);leaves.push({door,d});
     }
-    for(const s of flights){
-      if(s.id!=="C"){
-        for(const side of [-1,1]){
-          const z=side<0?-13:-6;
-          if((side>0&&floor===4)||(side<0&&floor===1))continue;
-          plate(s.id+(side>0?" ↑ ":" ↓ ")+(floor+side),s.x,3.03,z,1.8,side>0?0:pi,true);
-        }
-      }else for(const z of [s.z,s.z-run]){
+    for(const s of flights)if(s.id==="C"){
+      for(const z of [s.z,s.z-run]){
         const mesh=new T.Group(),gate=build(mesh);
         gate.box(s.x,1.09,z,s.w,2.18,.13,"plain",iron);
-        gate.box(s.x,1.4,z,1.3,.45,.16,sign("C • LOCK","#411711","#ffaa74"));
+        gate.box(s.x,1.21,z,.25,.14,.2,"plain",brass);
+        print(gate,"บันได C",s.x,1.58,z+(z===s.z?.069:-.069),.57,z===s.z?0:pi);
         gate.finish();detail.add(mesh);gates.push(mesh);
       }
     }
     if(floor===1){
       grounds(shell,art,plate);
-      plate("รั้วหน้า ↓",0,2.7,15.8,2,pi,true);
-      plate("ตู้ไฟ ←    ↑ รั้วหลัง",0,2.65,-10.96,3.55,0,true);
-      plate("ส่งหลักฐาน",4.02,1.98,13.5,1.4,-pi/2);
-      plate("← ห้องช่าง     ซักรีด ↑",-8,2.75,-7.55,2.7,0,true);
+      reception(b,art,plate);
       b.box(0,3.35,10.61,10.1,.14,.19,"plain",wood);
       for(let i=0;i<12;i++)b.box(-5+i*.85,3.12,10.61,.14,.33,.15,"plain",0x817455);
     }
-    for(const x of [-8,8]){
-      if(floor<4)for(const z of [-9.85,-5,0,5,9.85]){
-        const light=new T.Group(),bulb=build(light);
-        b.box(x,3.38,z,1.74,.15,.4,"plain",iron);
-        bulb.box(x,3.29,z,1.54,.06,.21,"neon",floor===3?0xe58859:0xb8f1d7);
-        bulb.finish();detail.add(light);
-        lamps.push({light,x,z,floor});
-      }
-      if(floor<4)plate("บันได "+(x<0?"A ←":"B →"),x,2.87,-10.82,2.42,0,true);
-      if(floor===4){
-        // Each roof label mounts flush against its service housing's
-        // north wall, outside the doorway at x±14. No unsupported sign.
-        const sx=Math.sign(x)*11.5;
-        b.box(sx,2.84,7.904,2.05,.68,.066,"plain",iron);
-        plate((x<0?"A":"B")+" • ดาดฟ้า",sx,2.84,7.868,1.98,pi,true);
-      }else plate((x<0?"A":"B")+" • "+floor,x,2.84,10.82,1.98,pi,true);
+    // One small direction plate on the wall facing each north turn.
+    if(floor<4)for(const x of [-8,8]){
+      const z=floor===1?-11:-13.6;
+      b.box(x,1.87,z+.094,.91,.349,.028,"plain",iron);
+      plate(x<0?"← บันได A":"บันได B →",x,1.87,z+.111,.87,0,true);
     }
-    if(floor===2)plate("★",22.89,1.74,12.03,.75,-pi/2,true);
+    if(floor===2){
+      // May's hand-drawn star is a story clue on the fire exit jamb.
+      const star=new T.Shape();
+      for(let i=0;i<10;i++){
+        const a=i*pi/5,r=i%2?.068:.16;
+        const u=Math.sin(a)*r,v=Math.cos(a)*r;
+        if(i===0)star.moveTo(u,v);else star.lineTo(u,v);
+      }
+      star.closePath();
+      art.part(new T.ShapeGeometry(star),22.916,1.44,12.12,"plain",0xc09352,-pi/2);
+    }
     for(const q of cameras.filter(c=>c.floor===floor))addDormCamera(b,q);
     for(const at of dormQuestMarkerStations().filter(q=>q.floor===floor)){
       const obj=new T.Group(),marker=build(obj);
@@ -904,7 +902,7 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     shell.finish();b.finish();art.finish();
   }
   function update(game,self,t,hunting,shot,reduced=false){
-    for(const update of bedroomLights)update(game);
+    for(const update of lighting)update(game);
     for(const update of drawerUpdates)update(game,hunting,shot);
     for(const update of exitUpdates)update(game);
     for(const cue of workMotions){
@@ -927,7 +925,6 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
       door.position.set(p.x,0,p.z);door.rotation.y=closed?0:d.side*pi/2;
     }
     for(const mesh of gates)mesh.visible=!done(game,"fireKey");
-    for(const lamp of lamps)lamp.light.visible=poweredAt(game,lamp)&&!(lamp.floor===3&&done(game,"unlock"));
     for(const p of parts)p.detail.visible=!!shot||p.floor===self?.floor||
       Math.abs(p.floor-self?.floor)===1&&(!!stairAt(self)||Math.abs(self.x)<9||Math.abs(self.x)>18);
   }

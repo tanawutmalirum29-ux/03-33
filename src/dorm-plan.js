@@ -117,8 +117,9 @@ for(const f of levels){
         }
         const at=station(f,name,x,sign*15.1,0,-sign,name==="ไฟฟ้า"?"panel":name==="CCTV"?"monitor":"desk");
         drawer(at,0,-sign*.45);
-        const furnishing=({"พยาบาล":"cot","นั่งเล่น":"sofa","ซักรีด":"washer","น้ำรวม":"sink","พื้นที่ไฟไหม้":"ruins","พิธีกรรม":"shrine"})[name]||"shelf";
-        prop(f,furnishing,x+s*3, f===1?z:sign*15.22,1.2,f===1?2.8:1.1);
+        const furnishing=({"พยาบาล":"cot","นั่งเล่น":"sofa","ซักรีด":"washer","พื้นที่ไฟไหม้":"ruins","พิธีกรรม":"shrine"})[name]||"shelf";
+        if(name==="น้ำรวม")prop(f,"bathroom-sink",x+s*3,15.54,.94,.65,{dx:0,dz:-1});
+        else prop(f,furnishing,x+s*3,f===1?z:sign*15.22,1.2,f===1?2.8:1.1);
       }
     }
     if(f===1){
@@ -150,13 +151,19 @@ for(const [i,s] of [-1,1].entries()){
     if(name==="ห้องน้ำ"){
       // Public bathroom: separate WC cubicles and wash basin, with
       // front aisle and original search station/closet still reachable.
-      prop(1,"bathroom-sink",12.0,-4.0,.58,.68,{dx:0,dz:-1});
-      prop(1,"toilet",13.1,-8.35,.69,.74,{dx:0,dz:1});
-      prop(1,"toilet",15.2,-8.35,.69,.74,{dx:0,dz:1});
-      for(const wx of [12.05,14.15,16.25])wall(1,wx,-8.0,.14,1.9,"bathroom");
-      hiding(1,"closet",15.8,-4.12,1.65,.8,102+3*i+j);
+      for(const x of [11.2,12.23])prop(1,"bathroom-sink",x,-3.445,.92,.64,{dx:0,dz:-1});
+      for(const x of [12.05,14.15,16.25])wall(1,x,-8,.14,1.90,"stall");
+      for(const [x,hinge] of [[13.1,-1],[15.2,1]]){
+        prop(1,"toilet",x,-8.49,.69,.74,{dx:0,dz:1});
+        // Open leaves park inside the stalls. The 1.12 m clear opening
+        // and the leaf itself belong to both navigation and rendering.
+        for(const side of [-1,1])wall(1,x+side*.78,-7.105,.4,.11,"stall");
+        wall(1,x+hinge*.58,-7.62,.075,1.02,"stall-door");
+      }
+      hiding(1,"closet",15.8,-3.58,1.65,.8,102+3*i+j);
     }else{
-      prop(1,["shelf","table","files","sink","stove","table"][i*3+j],12.3*s,z+1.7,2,1);
+      const kind={"ห้องช่าง":"shelf","สำนักงาน":"files","ครัว":"stove"}[name]??"table";
+      prop(1,kind,12.3*s,z+1.7,2,1,name==="โรงอาหาร"?{dining:true}:{});
       hiding(1,"closet",15.8*s,z-2,1.65,.8,102+3*i+j);
     }
   });
@@ -250,7 +257,7 @@ prop(1,"counter",4.6,11.95,.95,1.8);
 prop(1,"counter",4.6,14.98,.95,1.5);
 // Common washroom keeps the valve station and a WC cubicle off the walkway.
 prop(2,"toilet",-8.25,15.47,.69,.74,{dx:0,dz:-1});
-wall(2,-9.18,15.28,.14,1.44,"bathroom");
+wall(2,-9.18,15.23,.14,1.44,"stall");
 // Debris at the two damaged corners leaves a clear route around the courtyard.
 prop(3,"ruins",-9.2,-.10,1.15,1.18);
 prop(3,"ruins",6.87,4.02,1.1,1.7);
