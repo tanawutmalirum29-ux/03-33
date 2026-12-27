@@ -959,13 +959,14 @@ export function createScene(canvas) {
     vision.update(null);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
+    // One fixed stage and camera for the whole roster. Keep natural model
+    // heights (including the short doll and the floating Nox), but do not
+    // zoom/reframe or move the corridor when switching roles.
+    lens.position.set(0,1.15,.80);
+    lens.lookAt(0,1.15,-2.55);
     const take=(type,human)=>{
       const obj=human?makeHuman(materials,type):ghostModel(type);
       scene.add(obj);
-      const center=human ? .96 : type==="cursedDoll"?.61:1.15;
-      const z=human ? .35 : type==="cursedDoll"?-.82:.80;
-      lens.position.set(0,center,z);
-      lens.lookAt(0,center,-2.55);
       obj.position.set(0,0,-2.55);
       obj.rotation.y=.15;
       // A portrait is a single frame. Settle the pose before taking it.
