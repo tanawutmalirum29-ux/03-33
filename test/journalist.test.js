@@ -30,7 +30,7 @@ function setup(map="hospital",target="warden"){
 test("lobby selects journalist, two uses and ordinary button activation cannot forge a photo",()=>{
  const room=createRoom();syncMembers(room,[1]);chooseAbilities(room,0,"journalist");
  const g=newGame(room.slots,{...room,ghostSlot:1}),p=g.players[0];
- assert.equal(p.job,"journalist");assert.equal(jobs.journalist.name,"นักข่าว");
+ assert.equal(p.job,"journalist");assert.equal(jobs.journalist.name,"นารา");
  assert.equal(skillPresentation(p).remaining,2);assert(photoReady(p));
  activate(g,p);assert(!p.photoSeq);assert(!p.recharge);assert.equal(photoUsesLeft(p),2);
  const net=sanitizeRemoteInput(idle({photoHold:true,photoProgress:999,photoTarget:8,photoUses:0,stun:99,reveal:99}));

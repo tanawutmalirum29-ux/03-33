@@ -11,7 +11,7 @@ import { exitProgress,exitRouteInfo,exitStateText } from "./exit-ui.js";
 
 const $=id=>document.getElementById(id);
 
-export function workPanel(send,sound,open){
+export function workPanel(send,sound,open,presentation={}){
   const panel=$("dormWork"),keys=$("workKeys"),dock=$("workReadout");
   let current=null,last="",waiting=false,pendingAt=0,drag=null,blockNativeUntil=0;
   // The same host packet serves drag, keyboard and one-tap accessible controls.
@@ -39,7 +39,7 @@ export function workPanel(send,sound,open){
     }
   },true);
   function bindPhysical(el,i){
-    let tap=null,blocked=false;
+    let tap=null,blocked=false,pressedSession=null,pressedStep=null;
     const suppressNative=()=>{
       // Some mobile browsers omit the synthetic click immediately after a
       // drag; others deliver it late. One stationary pointer-up is enough,
@@ -47,11 +47,12 @@ export function workPanel(send,sound,open){
       blockNativeUntil=performance.now()+600;
     };
     const touch=e=>e.pointerType==="touch"||e.pointerType==="pen";
-    el.onclick=e=>{if(!blocked||!e.detail)answer(i);};
+    el.onclick=e=>{if(!e.detail||!blocked&&current?.session===pressedSession&&current?.step===pressedStep)answer(i);};
     el.onpointerdown=e=>{
       // A press started during playback must not count when the lights go out.
       blocked=e.button!==0||!current||el.disabled||i!==-1&&(current.busy||waiting);
       if(blocked)return;
+      pressedSession=current.session;pressedStep=current.step;
       const kind=current.gestures?.[i]||"tap";
       tap=null;
       if(kind==="tap"){
@@ -129,8 +130,10 @@ export function workPanel(send,sound,open){
   function keyboard(e){
     if(panel.hidden||!current)return false;
     const active=document.activeElement;
+    if(active?.closest?.(".taskLinkAssistCancel")&&(e.key===" "||e.key==="Enter"))return false;
     if(e.key==="Tab"){
-      const options=[...keys.querySelectorAll("button:enabled"),close];
+      const assist=desk.querySelector(".taskLinkAssist:not([hidden]) .taskLinkAssistCancel:not([hidden]):enabled");
+      const options=[...keys.querySelectorAll("button:enabled"),close,...(assist?[assist]:[])];
       const index=options.indexOf(active);
       options[(index<0?(e.shiftKey?options.length-1:0):index+(e.shiftKey?-1:1)+options.length)%options.length].focus();
     }else if(e.key==="Escape")answer(-1);
@@ -201,9 +204,9 @@ export function workPanel(send,sound,open){
       panel.dataset.type=v.type;
       panel.classList.toggle("wiring",!!v.turns);
       desk.scrollTop=0;
-      $("workTitle").textContent=tasks[v.id].title;
+      $("workTitle").textContent=v.title??presentation.title?.(g,v)??tasks[v.id]?.title??v.id;
       $("workIcon").replaceChildren(workIcon(v.type));
-      $("workSite").textContent=siteName(g,v.id)+(v.zone!=null?" · "+zoneNames[v.zone]:"");
+      $("workSite").textContent=v.site??presentation.site?.(g,v)??(tasks[v.id]?siteName(g,v.id)+(v.zone!=null?" · "+zoneNames[v.zone]:""):"");
       $("workPhase").textContent=(v.phaseTotal>1?"ขั้น "+(part+1)+"/"+v.phaseTotal+" · ":"")+v.phaseLabel;
       close.querySelector("span").textContent=g.drill?"กลับ":"พักงาน";
       clock.hidden=!Number.isFinite(g.seconds);

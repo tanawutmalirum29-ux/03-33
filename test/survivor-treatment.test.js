@@ -7,7 +7,7 @@ import {FIRST_AID} from "../src/first-aid.js";
 import {sampleStep} from "../src/survivors/gait.js";
 import {visualHuman} from "../src/actor-motion.js";
 
-const jobs=["novice","journalist","psychologist","runner","blind","guard","electrician","medic"];
+const jobs=["novice","journalist","psychologist","runner","blind","guard","electrician","medic","engineer"];
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
 const point=(node,x=0,y=0,z=0)=>node.localToWorld(new T.Vector3(x,y,z));
 const close=(a,b,epsilon=1e-6)=>assert(Math.abs(a-b)<epsilon,a+" vs "+b);
@@ -19,7 +19,7 @@ function checkBones(r){
   }
 }
 
-test("both treatment hands meet all eight wrist rigs at overlapping, ordinary and maximum range",()=>{
+test("both treatment hands meet participating wrist rigs at overlapping, ordinary and maximum range",()=>{
   const medic=makeHuman(mats,"medic"),m=medic.userData.rig,kit=m.firstAidGear;
   for(const job of jobs){
     const patient=makeHuman(mats,job),r=patient.userData.rig;

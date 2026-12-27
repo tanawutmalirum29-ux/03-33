@@ -132,16 +132,16 @@ function gait(r,state,dt,yaw){
 
 function body(r,state,dt,time){
  const {swing,weight,dirX,dirZ}=r.gait;
- const b=r.blend,breath=sin(time*2.1);
+ const b=r.blend,breath=sin(time*2.1),portrait=!!state.portrait;
  const fall=state.hearts===0?smoothstep(10-(state.respawnRemaining??9.2),0,.51):0;
  const inspect=hospitalInspect(state.wardrobeSearch);
  const push=state.doorPush ? .5+.5*sin(time*10) : 0;
  r.motion.rotation.set(1.46*fall,0,.09*fall);
  r.motion.position.y=.19*fall;
  r.spine.rotation.set(.036+.014*breath+(.011*dirZ-.029)*weight+.41*r.crouch+.55*(1-r.revive)+.71*inspect+.24*push,
-  -.092*swing*dirZ,.021*sin(time*1.23)-.05*dirX*weight);
+  -.092*swing*dirZ-(portrait?.18:0),.021*sin(time*1.23)-.05*dirX*weight);
  r.head.rotation.set(clamp(state.lookPitch??state.pitch??0,-.42,.46)*.7+.16*inspect+.16*r.crouch-.047*weight*(1-b),
-  clamp(state.lookYaw||0,-.91,.91)+.046*sin(time*1.53),-.036+.022*breath-(state.listenTime?.23:0));
+  clamp(state.lookYaw||0,portrait?-1.37:-.91,portrait?1.37:.91)+.046*sin(time*1.53),-.036+.022*breath-(state.listenTime?.23:0));
  // Let the hands hang beside the coat. The opposite foot drives a small
  // pendulum swing, with the wrist trailing the shoulder slightly.
  const spread=.087+.008*breath+.024*Math.abs(dirX)*weight;

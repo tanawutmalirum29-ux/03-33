@@ -1,3 +1,4 @@
+import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
 import {inShadowZone} from "./shadow-zone.js";
 import {initFirstAid,firstAidInput,tickFirstAid,interruptFirstAid,aidBotInput} from "./first-aid.js";
@@ -145,6 +146,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
     }
   }else if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
   initFirstAid(game,game.dorm?dormDrawers.filter(q=>!game.dorm.wardCaches.includes(q.index)).map(q=>"dorm:"+q.index):game.hospital?Object.values(hospitalPlans).flatMap(plan=>plan.spots.filter(q=>q.kind==="heal"||q.kind==="supply"&&q.id%2===0).map(q=>"hospital:"+q.id)):allRooms.map(q=>"legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number),spawnRandom);
+  initTaskLinks(game);
   initNovice(game);
   initExitOpenings(game);
   initRoundOutcome(game,names);
@@ -176,12 +178,12 @@ export function removePlayer(game, slot) {
   noteRoundDeparture(game,slot);
   const hunter=hunters(game).find(g=>g.slot===slot);
   if (hunter) {
-    cancelTrace(hunter);hunter.slot = null;
+    removeTaskLinkActor(game,hunter);cancelTrace(hunter);hunter.slot = null;
     return;
   }
   const leaving = game.players[slot];
   if (!leaving) return;
-  clearMagician(game,leaving);interruptFirstAid(game,leaving,{depart:true});
+  removeTaskLinkActor(game,leaving);clearMagician(game,leaving);interruptFirstAid(game,leaving,{depart:true});
   // Never strand a unique quest item on a disconnected client.
   cancelExitOpening(game,leaving);cancelQuestWork(game,leaving);clearRescue(game,leaving);
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
@@ -213,6 +215,7 @@ function publicShadowHunter(g){
 function projectState(game,slot){
   const {magicianDecoys:privateMagicianDecoys,firstAid:privateFirstAid,teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   delete publicGame.teamHitReveal;
+  const linkedTasks=taskLinkView(game,slot);if(linkedTasks)publicGame.taskLinkView=linkedTasks;
   const reveals=teamHitRevealFor(game,slot);if(reveals.length)publicGame.teamHitReveal=reveals;
   if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
   const warnings=traceWarnings(game);if(warnings.length)publicGame.traceWarnings=warnings;
@@ -455,7 +458,7 @@ function haunt(game, inputs, dt) {
     else if(advanceCursedSwap(game,g,dt))return;
   }
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {cancelTaskLinkDetach(game,g);if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
   // player's input intact so they can walk again without releasing it.
@@ -484,6 +487,9 @@ function haunt(game, inputs, dt) {
       return;
     }
   }
+  const linkGoal=!controlled?taskLinkBotHunter(game,g):null;
+  if(tickTaskLinkDetach(game,g,dt,input?{...input,skill,attack,perk,use:shadowIntent,trace,dollAction}:null))return;
+  if(linkGoal){const yaw=Math.atan2(g.x-linkGoal.x,g.z-linkGoal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:1,right:0,run:false},dt,RULES.ghostSprint);return;}
   if(g.type==="shadow"){
     if(input&&Number.isFinite(input.yaw)&&!g.shadowRush)g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
@@ -710,7 +716,8 @@ function applyHunterImpact(game,g,victim,dt){
 }
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {
-  if (game.result || !Number.isFinite(dt) || dt<=0) return;
+  if(game.result){clearTaskLinks(game);return;}
+  if(!Number.isFinite(dt)||dt<=0)return;
   const waiting=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&waitingToHunt(g));
   const dead=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&hunterDead(g));
   const locked=hunters(game).filter(g=>g.active&&!hunterDead(g)&&g.skillLock>0);
@@ -724,6 +731,7 @@ export function step(game, inputs, dt) {
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
+  tickTaskLinks(game,dt,{phase:"start"});
   tickTherapy(game,dt);tickMagicianDecoys(game,dt);
   tickCursedDolls(game,dt);
   tickTeamHitReveal(game,dt);
@@ -733,6 +741,7 @@ export function step(game, inputs, dt) {
   if(game.hospital)tickHospitalLifts(game,dt);
   tickTeam(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for (const [slot, player] of Object.entries(game.players)) {
+    const intent=inputs[slot]?.taskLink;if(intent){delete inputs[slot].taskLink;if(!player.bot)handleTaskLinkInput(game,player,intent);}
     if(practiceHumanPaused(game,player)){
       // Suspend the bot's decisions, not its physical responses to the
       // trainee. Existing shield/skill/injury timers still expire, while
@@ -789,6 +798,7 @@ export function step(game, inputs, dt) {
     }
     if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
     let input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    if(player.bot&&player.job==="engineer")taskLinkBotEngineer(game,player,input);
     input=aidBotInput(game,player,input);
     const treating=firstAidInput(game,player,input);
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
@@ -944,6 +954,7 @@ export function step(game, inputs, dt) {
   if(!game.result){tickRescue(game,elapsed,p=>expireRescue(game,p));tickQuestWork(game,elapsed);}
   if(game.dorm)tickDorm(game,dt);
   else if(!game.hospital)tickHaunts(game,elapsed);
+  tickTaskLinks(game,0,{phase:"finish"});
   if(!game.result)tickBloodTrails(game,elapsed);
   tickTeamSanity(game,elapsed);
   tickHeartbeat(game,elapsed);
@@ -969,6 +980,7 @@ export function step(game, inputs, dt) {
 }
 function tickHunter(game,inputs,dt){
   const trainingGhost=game.ghost;
+  const intent=trainingGhost.slot!=null&&inputs[trainingGhost.slot]?.taskLink;if(intent){delete inputs[trainingGhost.slot].taskLink;handleTaskLinkInput(game,trainingGhost,intent);}
   if(practiceHunterPaused(game,trainingGhost)){
     if(trainingGhost.cursedSwapRemaining)cancelCursedSwap(game,trainingGhost);
     // A stationary dummy still reacts to the player's real attacks, ward,

@@ -1,3 +1,4 @@
+import {poseTaskLink,poseTaskLinkShock} from "./engineer.js";
 import {prepareTreatment,treatmentBody,treatmentArms} from "./first-aid-motion.js";
 import {poseFirstAidGear} from "./first-aid-gear.js";
 import { prepareHospitalPose, hospitalPose } from "../hospital-quest-rig.js";
@@ -52,6 +53,9 @@ function blend(r,state,dt){
   fade("fall",key==="caught"?amount*(1-m.weight):0);
   fade("photo",state.photoAiming&&!state.downed&&!state.hidden&&!state.questPose&&!aid?1:0);
   fade("therapy",r.job==="psychologist"&&(state.therapy||state.skill)&&!aid&&!state.downed&&!state.hidden&&!state.questPose?1:0);
+  const linkSafe=!aid&&!state.downed&&!state.hidden&&!state.questPose&&!state.shelter&&!state.boardingDuck;
+  fade("taskLink",r.job==="engineer"&&key==="taskLink"&&linkSafe?amount:0);
+  fade("taskLinkShock",linkSafe&&state.taskLinkShock>0?Math.min(1,state.taskLinkShock/.28):0);
   fade("guardDaze",state.guardDaze>0&&!state.downed?Math.min(1,state.guardDaze/.2):0);
   fade("skill",state.skill?1:key==="skill"?amount:0);
   return m;
@@ -74,7 +78,7 @@ function arms(r,m,t){
     let spread=job==="blind"?.21:job==="guard"?.215:job==="medic"?.199:.19;
     let inward=.025+run*.21,twist=0;
     spread+=.15*sneak+.09*fear;
-    if(active&&a&&a!=="firstAid"&&a!=="skill"&&a!=="caught"&&a!=="injured"&&a!=="guardDaze"){
+    if(active&&a&&a!=="firstAid"&&a!=="skill"&&a!=="caught"&&a!=="injured"&&a!=="guardDaze"&&a!=="taskLink"){
       let target=-1.12,bend=-.39;
       if(floorActions.has(a)){target=-.39+.19*progress;bend=-.17-.59*progress;}
       if(readActions.has(a)){target=-.64;bend=-1.38;inward+=.46*reach;}
@@ -228,6 +232,8 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   if(job==="novice"&&m.action==="skill"&&!state.downed)poseNovicePrayer(r,m.reach,m.progress);
   if(job==="psychologist"&&!state.downed)poseReassurance(r,m,t);
   if(r.photoCamera)poseCamera(r,m,follow);
+  poseTaskLink(r,m,state);
+  poseTaskLinkShock(r,m,state,t);
   hospitalPose(r,state,m);
   if(m.treatment){
     treatmentBody(r,m);

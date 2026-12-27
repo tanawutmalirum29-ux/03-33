@@ -105,7 +105,7 @@ for(const map of ["dorm","hospital"])test(map+": 4.5s applies only to selected s
 
 test("lobby class, cooldown, bot selection, eligible state and unlimited future casts",()=>{
  const room=createRoom();syncMembers(room,[1]);chooseAbilities(room,0,"psychologist");assert.equal(room.careers[0],"psychologist");
- assert.equal(jobs.psychologist.name,"นักจิตวิทยา");
+ assert.equal(jobs.psychologist.name,"เอเลน");
  const {g,p,q}=world("dorm");fearTicks(g,60);
  assert(therapyBotReady(g,p,{...idle}));
  for(const state of [{hidden:301},{downed:{}},{guardDaze:1},{camera:0},{transit:{}},{adrenalinePending:true},{eliminated:true},{recharge:1}]){

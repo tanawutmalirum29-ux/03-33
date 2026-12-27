@@ -239,7 +239,7 @@ test("economical rate is owner-only, saved in room resume snapshot, adaptive in 
  assert.equal(Lobby.prototype.setEconomy.call({...context,host:false},false),false);
  assert.equal(Lobby.prototype.setEconomy.call({...context,events:{map:"dorm"}},true),true);
  assert.equal(Lobby.prototype.frameInterval.call({...context,events:{map:"dorm"}}),100);
- assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-4");
+ assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-5");
 });
 test("baseline sender advances only after send succeeds and critical result remains reliable JSON",()=>{
  const game=newGame([0,1,2,3,4,5,6,7],{map:"hospital"}),sent=[],peer={slot:1,baselineCodec:true,frameCodec:true,frameEpoch:5,channel:{bufferedAmount:99999,send:x=>sent.push(x)}},host={host:true,connected:()=>[peer]};

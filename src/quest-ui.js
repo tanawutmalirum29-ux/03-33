@@ -3,7 +3,7 @@
 import {dressOption,wardIcon,part,dialReadout,syncDial,pipeGrid,updatePipes,waterGauge} from "./ward-instruments.js";
 import { logicalDelta } from "./landscape.js";
 import { logicalPoint } from "./touch-stick.js";
-import { DEVICE_MODES,orderedDeviceOptions } from "./hospital-quest-control.js";
+import { DEVICE_MODES,orderedDeviceOptions } from "./minigames/device-control.js";
 
 const TYPES={
  fuse:["ฟิวส์","⚡"],wires:["สายไฟ","⌁"],bell:["กริ่ง","◉"],cctv:["กล้องวงจรปิด","▣"],
@@ -81,20 +81,21 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
   return spec()[index]?emit(spec()[index].value):false;
  }
  function button(label,index,extra={}){
+  const boundNonce=state.nonce;
   const b=doc.createElement("button");b.type="button";b.dataset.option=String(index);
   b.className="questChoice";
   const n=doc.createElement("span");n.className="questOptionNumber";n.textContent=String(index+1);
   const main=doc.createElement("span");main.textContent=label;main.className="questChoiceLabel";
   b.append(n,main);
   b.addEventListener("pointerdown",e=>{
-    if(e.button!==0)return;
+    if(e.button!==0||state?.nonce!==boundNonce)return;
     b.setPointerCapture(e.pointerId);startHold(index,"pointer:"+e.pointerId);
   });
   const release=e=>stopHold("pointer:"+e.pointerId);
   for(const name of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(name,release);
   // Physical pointers have already sent on press. Assistive technology
   // and keyboard native activation still support one explicit pulse.
-  b.addEventListener("click",e=>{if(e.detail===0)choose(index);});
+  b.addEventListener("click",e=>{if(e.detail===0&&state?.nonce===boundNonce)choose(index);});
   if(extra.color){b.style.setProperty("--wire",extra.color);b.classList.add("wireChoice");
    const symbol=doc.createElement("strong");symbol.className="wireSymbol";symbol.textContent=extra.symbol;symbol.setAttribute("aria-hidden","true");b.prepend(symbol);}
   return b;
@@ -135,12 +136,12 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
     knob.style.transform="rotate("+((selected+.5)*360/Math.max(1,opts.length))+"deg)";dialText.textContent=opts[selected]?.label||"";
     choices.querySelectorAll("button").forEach(b=>b.classList.toggle("dialSelected",Number(b.dataset.option)===selected));
    };
-   let dialStart=null;
-   dial.addEventListener("pointerdown",e=>{if(e.button!==0||!opts.length)return;dialStart={x:e.clientX,y:e.clientY};dial.setPointerCapture(e.pointerId);move(e);startHold(selected,"dial:"+e.pointerId,true);});
-   dial.addEventListener("pointermove",e=>{if(dial.hasPointerCapture(e.pointerId)){move(e);startHold(selected,"dial:"+e.pointerId,true);}});
+   const boundNonce=state.nonce;let dialStart=null;
+   dial.addEventListener("pointerdown",e=>{if(e.button!==0||!opts.length||state?.nonce!==boundNonce)return;dialStart={x:e.clientX,y:e.clientY};dial.setPointerCapture(e.pointerId);move(e);startHold(selected,"dial:"+e.pointerId,true);});
+   dial.addEventListener("pointermove",e=>{if(state?.nonce===boundNonce&&dial.hasPointerCapture(e.pointerId)){move(e);startHold(selected,"dial:"+e.pointerId,true);}});
    dial.addEventListener("pointerup",e=>{
     if(dial.hasPointerCapture(e.pointerId)){dial.releasePointerCapture(e.pointerId);
-      if(dialStart&&Math.hypot(e.clientX-dialStart.x,e.clientY-dialStart.y)>10)choose(selected);}
+      if(state?.nonce===boundNonce&&dialStart&&Math.hypot(e.clientX-dialStart.x,e.clientY-dialStart.y)>10)choose(selected);}
     stopHold("dial:"+e.pointerId);dialStart=null;
    });
    for(const name of ["pointercancel","lostpointercapture"])dial.addEventListener(name,e=>{stopHold("dial:"+e.pointerId);dialStart=null;});
@@ -190,6 +191,7 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
   return false;
  }
  function deviceChoiceButton(opt,index){
+  const boundNonce=state.nonce;
   const b=doc.createElement("button");b.type="button";b.dataset.option=String(index);
   b.className="questChoice questDeviceChoice";
   const n=doc.createElement("span");n.className="questOptionNumber";n.textContent=String(index+1);
@@ -199,17 +201,18 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
   b.append(n);dressOption(b,state);b.append(label);
   b.setAttribute("aria-keyshortcuts",digitPad(state)?opt.label:String(index+1));
   b.setAttribute("aria-pressed",String(state.control.selected===opt.value));
-  b.addEventListener("click",()=>deviceChoice(index));return b;
+  b.addEventListener("click",()=>{if(state?.nonce===boundNonce)deviceChoice(index);});return b;
  }
  function deviceButton(label,id,command,hold=false){
+  const boundNonce=state.nonce;
   const b=doc.createElement("button");b.type="button";b.id=id;b.textContent=label;
   b.className="questChoice questDeviceCommand";
   if(hold)b.prepend(wardIcon("tap"));
-  if(!hold)b.addEventListener("click",()=>emit(command));
+  if(!hold)b.addEventListener("click",()=>{if(state?.nonce===boundNonce)emit(command);});
   else{
-   b.addEventListener("pointerdown",e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);startRawHold(command,"pointer:"+e.pointerId,b);});
+   b.addEventListener("pointerdown",e=>{if(e.button!==0||state?.nonce!==boundNonce)return;b.setPointerCapture(e.pointerId);startRawHold(command,"pointer:"+e.pointerId,b);});
    for(const event of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(event,e=>stopHold("pointer:"+e.pointerId));
-   b.addEventListener("click",e=>{if(e.detail===0)emit(command);});
+   b.addEventListener("click",e=>{if(e.detail===0&&state?.nonce===boundNonce)emit(command);});
   }
   return b;
  }
@@ -230,18 +233,18 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
  function dragToChoice(handle){
   // Dragging a real cable/lever to a displayed terminal is an alternative
   // to the accessible tap/keyboard choice; no hidden answer is selected.
-  let pointer=null,initial,hover;
+  const boundNonce=state.nonce;let pointer=null,initial,hover;
   const under=e=>doc.elementFromPoint(e.clientX,e.clientY)?.closest("#questChoices [data-option]");
   function end(){
     pointer=null;handle.classList.remove("dragging");handle.style.transform="";
     hover?.classList.remove("dropTarget");hover=null;
   }
   handle.addEventListener("pointerdown",e=>{
-    if(e.button!==0||pointer!=null)return;
+    if(e.button!==0||pointer!=null||state?.nonce!==boundNonce)return;
     pointer=e.pointerId;initial=e;handle.setPointerCapture(pointer);handle.classList.add("dragging");
   });
   handle.addEventListener("pointermove",e=>{
-    if(e.pointerId!==pointer)return;
+    if(e.pointerId!==pointer||state?.nonce!==boundNonce)return;
     const [dx,dy]=logicalDelta(e.clientX-initial.clientX,e.clientY-initial.clientY,doc.documentElement.classList.contains("turned"));
     handle.style.transform="translate("+dx+"px,"+dy+"px) scale(.86)";
     hover?.classList.remove("dropTarget");hover=under(e);hover?.classList.add("dropTarget");
@@ -249,7 +252,7 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
   handle.addEventListener("pointerup",e=>{
    if(e.pointerId!==pointer)return;
    const target=under(e);end();
-   if(target)deviceChoice(Number(target.dataset.option));
+   if(target&&state?.nonce===boundNonce)deviceChoice(Number(target.dataset.option));
   });
   for(const name of ["pointercancel","lostpointercapture"])handle.addEventListener(name,end);
  }
@@ -270,10 +273,10 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
    const dial=doc.createElement("div");dial.className="questDeviceDial";dial.setAttribute("role","img");dial.setAttribute("aria-label","หน้าปัดปรับค่า");
    const needle=doc.createElement("i");needle.id="questDeviceNeedle";dial.append(needle);
    dialReadout(visual,state,dial);
-   let angle=null,carry=0,pointer=null;
+   const boundNonce=state.nonce;let angle=null,carry=0,pointer=null;
    function at(e){const p=logicalPoint(e.clientX,e.clientY,dial.getBoundingClientRect(),doc.documentElement.classList.contains("turned"));return Math.atan2(p.y-dial.clientHeight/2,p.x-dial.clientWidth/2);}
-   dial.addEventListener("pointerdown",e=>{if(e.button!==0)return;pointer=e.pointerId;dial.setPointerCapture(pointer);angle=at(e);carry=0;});
-   dial.addEventListener("pointermove",e=>{if(pointer!==e.pointerId||angle==null)return;const next=at(e);carry+=Math.atan2(Math.sin(next-angle),Math.cos(next-angle));angle=next;
+   dial.addEventListener("pointerdown",e=>{if(e.button!==0||state?.nonce!==boundNonce)return;pointer=e.pointerId;dial.setPointerCapture(pointer);angle=at(e);carry=0;});
+   dial.addEventListener("pointermove",e=>{if(pointer!==e.pointerId||angle==null||state?.nonce!==boundNonce)return;const next=at(e);carry+=Math.atan2(Math.sin(next-angle),Math.cos(next-angle));angle=next;
     if(Math.abs(carry)>.42&&emit(carry>0?"dial-next":"dial-prev"))carry=0;});
    for(const event of ["pointerup","pointercancel","lostpointercapture"])dial.addEventListener(event,()=>{angle=null;pointer=null;carry=0;});
    syncDeviceState();return;
@@ -390,6 +393,7 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
  function key(event){
    if(!state)return false;
    const code=event.code;
+   if(event.target?.closest?.(".taskLinkAssistCancel")&&["Enter","Space"].includes(code))return false;
    if(code==="Escape"){event.preventDefault();if(!event.repeat)emit("cancel",true);return true;}
    // Preserve push-to-toggle microphone while the task window is open; all
    // movement/belt/attack keys otherwise belong to the panel.
@@ -398,7 +402,8 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
     const c=state.control;
     if(code==="Tab"){
       event.preventDefault();stopHold();
-      const list=[...choices.querySelectorAll("button:enabled"),cancel];
+      const assist=panel.querySelector(".taskLinkAssist:not([hidden]) .taskLinkAssistCancel:not([hidden]):enabled");
+      const list=[...choices.querySelectorAll("button:enabled"),cancel,...(assist?[assist]:[])];
       const i=list.indexOf(doc.activeElement);
       list[(i+list.length+(event.shiftKey?-1:1))%list.length].focus();return true;
     }
