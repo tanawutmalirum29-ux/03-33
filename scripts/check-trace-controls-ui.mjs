@@ -55,7 +55,11 @@ window.__traceLookAway=()=>{const g=game.ghost;for(let i=0;i<24;i++){const yaw=i
   await dispatch("touchStart",[[1,bx,by],[2,105,285]]);await dispatch("touchMove",[[1,bx-24,by-85],[2,105,200]]);let b=await tick();
   assert(b.hold&&b.aim&&b.stick.forward>0&&b.stick.run,JSON.stringify(b));assert(b.pitch>a.pitch&&b.yaw!==a.yaw);assert(Math.hypot(b.x-from.x,b.z-from.z)>0,JSON.stringify(b));
   await dispatch("touchMove",[[1,bx+16,by+10],[2,105,200]]);let c=await tick();assert(c.aim&&c.pitch<b.pitch&&c.yaw!==b.yaw);assert(Math.hypot(c.x-b.x,c.z-b.z)>0);
-  await dispatch("touchCancel",[]);let cancel=await tick();assert(!cancel.hold&&!cancel.aim&&!cancel.channel&&cancel.cd===0);
+  // Chromium can acknowledge touchCancel before it delivers pointercancel.
+  // Let that browser event reach the captured button before stepping the host.
+  await dispatch("touchCancel",[]);
+  await page.waitForFunction(()=>!window.__traceState().hold,null,{timeout:5000});
+  const cancel=await tick();assert(!cancel.hold&&!cancel.aim&&!cancel.channel&&cancel.cd===0,JSON.stringify(cancel));
   // The captured pointer can slide onto the real button, move back, or
   // release there even with a confirmed gold target and no host delay.
   assert(await cancelButton.isHidden());

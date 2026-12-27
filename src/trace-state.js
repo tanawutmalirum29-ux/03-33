@@ -10,7 +10,7 @@ export function traceBlockReason(g){
  if(g.delay)return "recovering";
  if(g.transit)return "travel";
  if(g.shadowActive||g.shadowReform||g.cursedSwapRemaining||g.dash||g.listenTime||g.type==="blackout"&&g.power>0)return "skill";
- if(g.wardrobeSearch||g.doorPush)return "interacting";
+ if(g.wardrobeSearch||g.doorPush||g.vault||g.breakWall)return "interacting";
  if(hunterSkillLocked(g))return "spawn-lock";
  if(g.traceChannel)return "channel";
  if(g.perkRecharge>1e-9)return "cooldown";

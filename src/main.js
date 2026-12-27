@@ -1717,7 +1717,7 @@ function syncTraceHold(){
   if(g?.traceAiming&&g.traceToken===traceHold?.token)traceHold.ack=true;
   // No arbitrary acknowledgement or maximum aiming deadline. A confirmed
   // rejection, interruption, life change or explicit cancel ends the gesture.
-  if(!active()||!hunting()||g?.perk!=="trace"||g?.traceChannel||deadHunter()||g.stun||g.frozen||g.delay||(g.respawnSeq||0)!==traceHold?.life||
+  if(!active()||!hunting()||g?.perk!=="trace"||g?.traceChannel||deadHunter()||g.vault||g.breakWall||g.stun||g.frozen||g.delay||(g.respawnSeq||0)!==traceHold?.life||
     (g.traceToken===traceHold?.token&&!g.traceAiming)||(traceHold?.ack&&!g.traceAiming))traceGesture.cancel();
 }
 let dollAction=null,dollSeq=0;
