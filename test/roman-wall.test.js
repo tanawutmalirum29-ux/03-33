@@ -82,6 +82,23 @@ for(const map of ["dorm","hospital"]){
   assert(!p.vault);assert(p.downed);assert.equal(p.lives,1);assert.equal(h.catches,1);
   assert(wallProjection(w,p.x,p.z).side*wallProjection(w,a.x,a.z).side<0);
  });
+ test(map+": Hope Extinguished vault hit is one charged impact after landing",async()=>{
+  const {g,p,b,h}=fixture(map);
+  h.perk="hopeExtinguished";
+  if(g.dorm)g.dorm.done.push("report");
+  else {const {completePrereqFixture}=await import("./hospital-case-fixture.js");completePrereqFixture(g.hospital,["hospital:chapter:9:0"]);}
+  assert(placeRomanWall(g,p,p.yaw));const w=g.romanWalls[0],a=near(g,w);
+  move(p,a.x,a.z,a.floor,a.yaw);
+  move(h,a.other.x,a.other.z,a.floor,Math.atan2(p.x-a.other.x,p.z-a.other.z));
+  move(b,999,999,a.floor);
+  assert(beginVault(g,p,w.id,p.yaw));const hYaw=attackYaw(h,p)-Math.PI,secs=g.seconds;
+  step(g,{0:{...idle,yaw:p.yaw},2:{...idle,yaw:hYaw,attack:true}},.025);
+  ticks(g,.425,{0:{yaw:p.yaw},2:{yaw:hYaw}});
+  assert(h.hopeExtinguished);assert(p.vault?.hit);assert(!p.downed);assert.equal(h.catches,1);
+  ticks(g,.5,{0:{yaw:p.yaw},2:{yaw:hYaw}});
+  assert(!p.vault);assert(p.downed);assert.equal(p.lives,1);assert.equal(p.hits,0);assert.equal(p.downCount,1);assert.equal(h.catches,1);
+  assert(Math.abs(secs-g.seconds-18-.95)<1e-6);
+ });
 }
 test("only approved bounded intents are accepted; forged coordinates and non-Roman placement fail",()=>{
  for(const use of ["roman:place","vault:1","roman:break:1"])assert.equal(sanitizeRemoteInput({...idle,use}).use,use);
