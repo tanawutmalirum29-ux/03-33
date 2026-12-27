@@ -123,8 +123,15 @@ function blackout(root,mats){
 
 // Small opaque, unlit pupils follow the articulated head, not a screen-space
 // overlay. They retain real scene depth and cannot brighten a silhouette.
-function bindHopeEyes(root,rig,type){
+function bindHopeEyes(root,rig){
   const material=new T.MeshBasicMaterial({color:0xff190b,depthTest:true,depthWrite:true,toneMapped:false});
+  const eyes=new T.Group();eyes.name="hope-extinguished-eyes";eyes.visible=false;
+  rig.head.add(eyes);rig.hopeEyes=eyes;rig.hopeEyeMaterial=material;
+  root.userData.ownedMaterials=[...(root.userData.ownedMaterials||[]),material];
+}
+// Keep portraits and ordinary hunters on their original mesh and atlas
+// budgets. Make the pupils once, on the first visible perk frame.
+function addHopePupils({hopeEyes:eyes,hopeEyeMaterial:material,type}){
   const positions={
     warden:[[-.041,.005,.109,.016,.009],[.041,.005,.109,.016,.009]],
     doll:[[-.043,.009,.112,.012,.011],[.043,.007,.112,.012,.011]],
@@ -132,7 +139,6 @@ function bindHopeEyes(root,rig,type){
     blackout:[[-.039,.005,.122,.019,.007],[.039,.008,.122,.019,.007]],
     shadow:[[-.034,.002,.089,.007,.005],[.034,.002,.089,.007,.005]]
   };
-  const eyes=new T.Group();eyes.name="hope-extinguished-eyes";eyes.visible=false;
   const pupils=positions[type].map(([x,y,z,w,h])=>{
     const geo=new T.SphereGeometry(1,8,5).scale(w,h,.003).rotateY(Math.sign(x)*.18).translate(x,y,z);
     geo.setAttribute("tint",new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));
@@ -140,8 +146,6 @@ function bindHopeEyes(root,rig,type){
   });
   const eye=new T.Mesh(mergeGeometries(pupils),material);
   eye.userData.hopeEye=true;eyes.add(eye);pupils.forEach(geo=>geo.dispose());
-  rig.head.add(eyes);rig.hopeEyes=eyes;
-  root.userData.ownedMaterials=[...(root.userData.ownedMaterials||[]),material];
 }
 const builders={warden,doll,blackout,cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
 export function makeGhostModel(mats,type="warden"){
@@ -159,7 +163,7 @@ export function makeGhostModel(mats,type="warden"){
     rig.glowGain=pulse.uniforms.glowGain;
     root.userData.ownedMaterials=[pulse];
   }
-  bindHopeEyes(root,rig,actual);
+  bindHopeEyes(root,rig);
   rig.type=actual;
   rig.phase=0;rig.speed=0;rig.attack=0;rig.slump=0;
   // Key-ring gravity correction uses reusable scratch values, not a fresh
@@ -176,7 +180,10 @@ export function makeGhostModel(mats,type="warden"){
 export function poseGhost(group,state={},dt=0,t=0){
   const r=group?.userData?.rig;
   if(!r)return;
-  if(r.hopeEyes)r.hopeEyes.visible=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
+  if(r.hopeEyes){
+    r.hopeEyes.visible=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
+    if(r.hopeEyes.visible&&!r.hopeEyes.children.length)addHopePupils(r);
+  }
   if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(state.frozen&&r.type!=="cursedDoll")return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.12);
