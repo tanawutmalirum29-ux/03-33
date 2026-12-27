@@ -8,7 +8,7 @@ import {hospitalPlans,closedDoors,hospitalStairClear,insideHospital,hospitalStai
 import {clear,legacyShadowSources,locationLabel} from "./floor.js";
 import {updateFloor,height} from "./stairs.js";
 import {cctvUnlocked} from "./power.js";
-export const SHADOW_WIDTH=.75,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.5;
+export const SHADOW_WIDTH=.75,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.8,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
 const BUCKET=3,EPS=1e-7,outer=SHADOW_RADIUS+SHADOW_WIDTH;
 const fixed=new Map(),cache=new WeakMap();
 const finite=(...v)=>v.every(Number.isFinite);
@@ -158,23 +158,69 @@ export function shadowStep(g,from,x,z){
  if(g.hospital&&hospitalLiftDoorBlocks(g,from,q))return null;
  return clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g)?q:null;
 }
-function traceShadowPath(g,from,yaw,distance=SHADOW_DASH_DISTANCE,sameFloor=false){
+// A glancing contact can follow the actual obstacle face without auto-aim,
+// but a head-on impact is still a failed rush. Only a legal shadow landing
+// receives this assist; no phasing through walls/closed doors.
+export function shadowRushStep(g,from,yaw,n,entry=false){
+ const ux=Math.sin(yaw),uz=Math.cos(yaw),x=from.x+ux*n,z=from.z+uz*n;
+ const direct=shadowStep(g,from,x,z);
+ if(direct&&(!entry||direct.floor===from.floor))return {next:direct,slid:false};
+ const blocked={x,z,floor:from.floor};
+ if(entry||!inShadowZone(g,from))return {blocked};
+ const idx=shadowIndex(g,from.floor);
+ let best=null,progress=0;
+ for(const b of nearby(idx,blocked)){
+  if(separation(b,blocked)>=EPS)continue;
+  const q=local(b,blocked),prev=local(b,from);
+  // Face that the attempted point grazed, expressed in world axes.
+  let nx=0,nz=0;
+  if(Math.abs(q.x)-b.w/2>=Math.abs(q.z)-b.d/2)nx=Math.sign(prev.x)||Math.sign(q.x)||1;
+  else nz=Math.sign(prev.z)||Math.sign(q.z)||1;
+  const ax=nx*b.cos-nz*b.sin,az=nx*b.sin+nz*b.cos,inward=-(ux*ax+uz*az);
+  if(inward<=EPS||inward>.65)continue;
+  const dx=(ux+inward*ax)*n,dz=(uz+inward*az)*n,advance=dx*ux+dz*uz;
+  if(advance<=progress+EPS)continue;
+  const next=shadowStep(g,from,from.x+dx,from.z+dz);
+  if(next&&next.floor===from.floor&&inShadowZone(g,next)){best=next;progress=advance;}
+ }
+ return best?{next:best,slid:true}:{blocked};
+}
+// A conservative .10m grid cell may straddle a real jamb even though the
+// physical point is legal. If the last valid point is within 0.15m along
+// the already traversed path, settle there instead of failing by centimetres.
+// The complete return tail is checked again against current collision.
+export function settleShadowLanding(g,path){
+ if(!path?.length)return null;
+ const end=path.at(-1);if(inShadowZone(g,end))return {end,path,trimmed:0};
+ let back=0,from=end;
+ for(let i=path.length-2;i>=0;i--){
+  const q=path[i];if(q.floor!==end.floor)break;
+  back+=Math.hypot(q.x-from.x,q.z-from.z);if(back>SHADOW_LANDING_TOLERANCE+EPS)break;
+  const step=shadowStep(g,from,q.x,q.z);if(!step||step.floor!==q.floor)break;
+  if(inShadowZone(g,q))return {end:q,path:path.slice(0,i+1),trimmed:back};
+  from=q;
+ }
+ return null;
+}
+function traceShadowPath(g,from,yaw,distance=SHADOW_DASH_DISTANCE,entry=false){
  if(!finite(from?.x,from?.z,from?.floor,yaw))return {success:false,reason:"invalid",path:[]};
  const start={x:from.x,z:from.z,floor:from.floor,...(g.dorm?{v2:true}:{})},path=[start];
- let p=start,left=Math.max(0,Math.min(SHADOW_DASH_DISTANCE,distance)),blocked=null;
+ let p=start,left=Math.max(0,Math.min(entry?SHADOW_ENTRY_DISTANCE:SHADOW_DASH_DISTANCE,distance)),blocked=null,slid=false,traveled=0;
  while(left>EPS){
-  const step=Math.min(left,.04),x=p.x+Math.sin(yaw)*step,z=p.z+Math.cos(yaw)*step;
-  const next=shadowStep(g,p,x,z);
-  if(!next||sameFloor&&next.floor!==start.floor){blocked={x,z,floor:p.floor};break;}
-  p=next;path.push(p);left-=step;
+  const n=Math.min(left,SHADOW_STEP),result=shadowRushStep(g,p,yaw,n,entry);
+  if(!result.next){blocked=result.blocked;break;}
+  traveled+=Math.hypot(result.next.x-p.x,result.next.z-p.z);
+  p=result.next;path.push(p);left-=n;slid||=result.slid;
  }
- return {start,end:p,blocked,path};
+ return {start,end:p,blocked,path,slid,distance:traveled};
 }
 export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
  const trace=traceShadowPath(g,from,yaw,distance);
  if(!trace.start)return trace;
- const startsInside=inShadowZone(g,trace.start),success=startsInside&&!trace.blocked&&inShadowZone(g,trace.end);
- return {...trace,success,reason:!startsInside?"outside-start":trace.blocked?"collision":success?"ok":"outside-zone"};
+ const startsInside=inShadowZone(g,trace.start);
+ const landing=startsInside&&!trace.blocked?settleShadowLanding(g,trace.path):null;
+ const success=!!landing;
+ return {...trace,...(landing?{end:landing.end,path:landing.path,trimmed:landing.trimmed,distance:trace.distance-landing.trimmed}:{}),success,reason:!startsInside?"outside-start":trace.blocked?"collision":success?"ok":"outside-zone"};
 }
 // Entry is the one deliberate automatic targeting action. Subsequent dashes
 // remain free aim. Select the nearest reachable actual wall by distance to
@@ -182,7 +228,7 @@ export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
 const ENTRY_WALLS=new Set(["wall","outer","bathroom","rail","banister","liftWall","liftFrame"]);
 export function findShadowEntry(g,p){
  if(!p||!finite(p.x,p.z,p.floor)||!clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g))return null;
- const idx=shadowIndex(g,p.floor),wallSet=new Map(),r=SHADOW_DASH_DISTANCE;
+ const idx=shadowIndex(g,p.floor),wallSet=new Map(),r=SHADOW_ENTRY_DISTANCE;
  for(let i=Math.floor((p.x-r)/BUCKET);i<=Math.floor((p.x+r)/BUCKET);i++)
   for(let j=Math.floor((p.z-r)/BUCKET);j<=Math.floor((p.z+r)/BUCKET);j++){
    const k=cellKey(i,j);

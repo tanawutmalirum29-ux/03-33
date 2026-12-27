@@ -1,11 +1,11 @@
 // All position, dash success, cooldown, and attack handoff are decided by
 // the round host. Input is just a tap/direction, never a client destination.
-import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,shadowBoundaryNormal,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
+import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,shadowBoundaryNormal,shadowRushStep,settleShadowLanding,SHADOW_DASH_DISTANCE,SHADOW_ENTRY_DISTANCE,SHADOW_STEP} from "./shadow-zone.js";
 import {skillCooldown} from "./ghost-perks.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import {distance} from "./floor.js";
 import {ghostCanSee} from "./hearing.js";
-export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,travel:.15,gap:.10,cooldown:20,reform:.25,speed:10,walkEscape:.60,walkEscapeSeconds:.35});
+export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,entryDistance:SHADOW_ENTRY_DISTANCE,travel:.15,gap:.10,cooldown:20,reform:.25,speed:SHADOW_DASH_DISTANCE/.15,walkEscape:.60,walkEscapeSeconds:.35});
 export const shadowActive=g=>g?.type==="shadow"&&g.shadowActive===true;
 export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
 const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!hunterSkillLocked(g);
@@ -26,7 +26,7 @@ export function useShadow(game,g){
   const entry=findShadowEntry(game,g);
   if(!entry){endShadow(g,"no-near-wall");return false;}
   g.yaw=entry.yaw;
-  g.shadowRush={entry:true,yaw:entry.yaw,remaining:SHADOW.travel,distance:0,maxDistance:entry.distance,start:entry.start,path:[entry.start]};
+  g.shadowRush={entry:true,yaw:entry.yaw,remaining:SHADOW.travel,distance:0,spent:0,maxDistance:entry.distance,start:entry.start,path:[entry.start]};
   g.shadowDashSeq=(g.shadowDashSeq||0)+1;
  }
  return true;
@@ -40,17 +40,19 @@ export function beginShadowRush(game,g){
  if(!shadowActive(g)||!canUse(g)||g.shadowRush||g.shadowGap>1e-9||!Number.isFinite(g.yaw))return false;
  if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return false;}
  const start={x:g.x,z:g.z,floor:g.floor,...(game.dorm?{v2:true}:{})};
- g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;g.shadowRush={yaw:g.yaw,remaining:SHADOW.travel,distance:0,start,path:[start]};
+ g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;g.shadowRush={yaw:g.yaw,remaining:SHADOW.travel,distance:0,spent:0,start,path:[start]};
  g.shadowDashSeq=(g.shadowDashSeq||0)+1;
  return true;
 }
 const point=g=>({x:g.x,z:g.z,floor:g.floor,...(g.v2?{v2:true}:{})});
 function finishRush(game,g,reason,block=null){
  const d=g.shadowRush;if(!d)return;
+ const landing=!reason&&!d.entry?settleShadowLanding(game,d.path):null;
+ if(landing?.trimmed){Object.assign(g,landing.end);d.path=landing.path;d.distance-=landing.trimmed;}
  const ok=!reason&&inShadowZone(game,g),why=reason||(!ok?"outside-zone":"ok");
  // Keep only the most recent diagnostic path; stateFor removes it from
  // every normal multiplayer frame, even from the owner.
- g.shadowLastDash={start:d.start,end:point(g),path:d.path,blocked:block,success:ok,reason:why,distance:d.distance,entry:!!d.entry};
+ g.shadowLastDash={start:d.start,end:point(g),path:d.path,blocked:block,success:ok,reason:why,distance:d.distance,entry:!!d.entry,slid:!!d.slid,trimmed:landing?.trimmed||0};
  delete g.shadowRush;
  if(ok)g.shadowGap=SHADOW.gap;else endShadow(g,why);
 }
@@ -63,11 +65,15 @@ export function tickShadowRush(game,g,dt,{scale=1,onStep}={}){
  const d=g.shadowRush;if(!d)return false;
  const maxDistance=d.entry?d.maxDistance:SHADOW.distance;
  const elapsed=Math.min(dt,d.remaining),speed=(d.entry?maxDistance/SHADOW.travel:SHADOW.speed)*Math.max(0,Math.min(1,scale));
- let distance=Math.min(maxDistance-d.distance,elapsed*speed);
- while(distance>1e-8&&shadowActive(g)&&g.shadowRush===d){
-  const n=Math.min(.04,distance),result=stepAlong(game,g,Math.sin(d.yaw)*n,Math.cos(d.yaw)*n,onStep,d.entry);
-  if(!result.ok){finishRush(game,g,"collision",result.blocked);return true;}
-  d.distance+=n;distance-=n;d.path.push(point(g));
+ const finishing=d.remaining-elapsed<=1e-8;
+ // Accumulate into fixed substeps so preview and host use the same collision
+ // samples, independent of rendering frame duration or guest frame rate.
+ d.available=(d.available||0)+Math.min(maxDistance-(d.spent||0)-(d.available||0),elapsed*speed);
+ while((d.available>=SHADOW_STEP-1e-8||finishing&&d.available>1e-8)&&shadowActive(g)&&g.shadowRush===d){
+  const n=Math.min(SHADOW_STEP,d.available),result=shadowRushStep(game,g,d.yaw,n,d.entry);
+  if(!result.next){finishRush(game,g,"collision",result.blocked);return true;}
+  d.distance+=Math.hypot(result.next.x-g.x,result.next.z-g.z);d.spent=(d.spent||0)+n;d.available-=n;d.slid||=result.slid;
+  Object.assign(g,result.next);onStep?.(g);d.path.push(point(g));
   if(g.hearts===0)return true;
  }
  if(!shadowActive(g)||g.shadowRush!==d)return true;
@@ -83,7 +89,7 @@ export function shadowWalk(game,g,input,seconds,pace,onStep){
  if(!input||!Number.isFinite(input.yaw)||!Number.isFinite(input.forward)||!Number.isFinite(input.right)){g.shadowWalkOut=0;g.shadowWalkOutTime=0;return;}
  const dx=Math.cos(input.yaw)*input.right-Math.sin(input.yaw)*input.forward,dz=-Math.cos(input.yaw)*input.forward-Math.sin(input.yaw)*input.right;
  const norm=Math.hypot(dx,dz);if(norm<1e-8){g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;return;}
- const ux=dx/norm,uz=dz/norm,prior=g.shadowWalkDir;
+ const ux=dx/norm,uz=dz/norm,prior=g.shadowWalkDir,lateralOnly=Math.abs(input.right)>.1&&Math.abs(input.forward)<.05;
  if(prior&&prior.x*ux+prior.z*uz<.8){g.shadowWalkOut=0;g.shadowWalkOutTime=0;}
  g.shadowWalkDir={x:ux,z:uz};
  let remaining=pace*seconds*Math.min(1,norm);
@@ -98,18 +104,18 @@ export function shadowWalk(game,g,input,seconds,pace,onStep){
   // outward push is resisted rather than auto-steering a player sideways.
   let guided=null,best=0;
   if(!desired||outward<.8){
-   const options=[];
+   const options=[[ux*n,0],[0,uz*n]];
    if(normal){
     const tx=-normal.z,tz=normal.x,dot=ux*tx+uz*tz;
     if(Math.abs(dot)>.1){options.push([tx*dot*n,tz*dot*n]);options.push([tx*dot*n-normal.x*n*.18,tz*dot*n-normal.z*n*.18]);}
    }
-   for(const angle of [.35,.7,1.05,1.4])for(const side of [-1,1]){
+   for(const angle of (lateralOnly?[.35,.7]:[.35,.7,1.05,1.4]))for(const side of [-1,1]){
     const a=angle*side,c=Math.cos(a),s=Math.sin(a);
     options.push([(ux*c-uz*s)*n*c,(ux*s+uz*c)*n*c]);
    }
    for(const [x,z] of options){
     const progress=x*ux+z*uz;
-    if(progress<=best+1e-6||Math.hypot(x,z)>n+1e-7)continue;
+    if(progress<=best+1e-6||Math.hypot(x,z)>n+1e-7||lateralOnly&&progress<n*.45)continue;
     const q=tryStep(x,z);
     if(q&&inShadowZone(game,q)){guided=q;best=progress;}
    }

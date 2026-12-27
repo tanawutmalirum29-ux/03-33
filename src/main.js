@@ -1419,7 +1419,7 @@ function useSkill() {
 }
 // Shadow controls are ordinary round intents. Debug never enters the
 // network protocol and requires the host-only practice authority.
-let shadowDashHeld=false,shadowReport="",shadowPreviewAt=0,shadowRangeAt=0,shadowDebugGame=null;
+let shadowDashHeld=false,shadowReport="",shadowPreviewAt=0,shadowRangeAt=0,shadowDebugGame=null,shadowSeenSeq=null;
 const shadowDebugAllowed=()=>!!(game?.practice&&!lobby&&hosting()&&hunting()&&actor()?.type==="shadow"&&practiceSandboxView(game));
 const shadowFlags=()=>view.shadowDebug??={zones:false,audit:false,dash:false,collision:false,noCooldown:false,open:false};
 function syncShadowUI(){
@@ -1432,11 +1432,12 @@ function syncShadowUI(){
  if(range&&performance.now()-shadowRangeAt>120){shadowRangeAt=performance.now();
   const r=g.shadowRush?null:inspectShadowDash(game,g,view.shadowAimYaw??(nextControlAim().yaw+Math.PI));
   const d=r?.end&&r?.start?Math.hypot(r.end.x-r.start.x,r.end.z-r.start.z):0;
-  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.blocked?"ชนที่ "+d.toFixed(2)+" / 1.50 ม.":r.success?"วง 0.5 / 1 / 1.5 ม. · ถึงเงา":"วง 0.5 / 1 / 1.5 ม. · ไม่ถึงเงา";
+  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.blocked?"ชนที่ "+d.toFixed(2)+" / 1.80 ม.":r.success?(r.slid||r.trimmed?"ถึงเงา · "+r.distance.toFixed(2)+" ม. (เฉียดขอบ)":"วง 0.6 / 1.2 / 1.8 ม. · ถึงเงา"):"วง 0.6 / 1.2 / 1.8 ม. · ไม่ถึงเงา";
  }
  if(!own||!shadowActive(g))shadowDashHeld=false;
  const allowed=shadowDebugAllowed()&&own;
- if(shadowDebugGame!==game){shadowDebugGame=game;view.shadowDebug=null;shadowReport="";$("shadowDebugInfo").textContent="";}
+ if(shadowDebugGame!==game){shadowDebugGame=game;shadowSeenSeq=null;view.shadowDebug=null;shadowReport="";$("shadowDebugInfo").textContent="";}
+ if(own&&g.shadowSeq!==shadowSeenSeq){shadowSeenSeq=g.shadowSeq;const reasons={"collision":"พุ่งชนสิ่งกีดขวาง","outside-zone":"จุดลงอยู่นอกเขตเงา","walked-out":"เดินออกจากเงา","no-near-wall":"ไม่พบกำแพงใน 1.5 ม."};if(!shadowActive(g)&&reasons[g.shadowReason])notice(reasons[g.shadowReason],1800);}
  const f=shadowFlags();$("shadowDebugToggle").hidden=!allowed;$("shadowDebugPanel").hidden=!allowed||!f.open;
  if(!allowed)return;
  if(f.noCooldown){g.skillLock=0;if(!shadowActive(g))g.recharge=0;}
@@ -1445,7 +1446,7 @@ function syncShadowUI(){
   shadowPreviewAt=performance.now();
   const p=inspectShadowDash(game,g,nextControlAim().yaw+Math.PI);
   const last=g.shadowLastDash;
-  if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง "+((nextControlAim().yaw+Math.PI)*180/Math.PI).toFixed(1)+"° · 1.5 ม. · "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+" ชั้น "+p.start?.floor+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+" ชั้น "+p.end?.floor+"\nชน: "+(p.blocked?p.blocked.x.toFixed(2)+", "+p.blocked.z.toFixed(2):"ไม่ชน")+"\nล่าสุด: "+(last?last.reason:"ยังไม่พุ่ง");
+  if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง "+((nextControlAim().yaw+Math.PI)*180/Math.PI).toFixed(1)+"° · 1.8 ม. · "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+" ชั้น "+p.start?.floor+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+" ชั้น "+p.end?.floor+"\nชน: "+(p.blocked?p.blocked.x.toFixed(2)+", "+p.blocked.z.toFixed(2):"ไม่ชน")+"\nล่าสุด: "+(last?last.reason+(last.slid?" · เฉียดขอบ":"")+(last.trimmed?" · ปรับจุดลง "+last.trimmed.toFixed(2)+" ม.":""):"ยังไม่พุ่ง");
  }
 }
 $("shadowDash").onpointerdown=e=>{if(!active()||!shadowActive(actor()))return;e.preventDefault();shadowDashHeld=true;use="shadow:dash";try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}};

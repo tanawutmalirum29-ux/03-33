@@ -35,3 +35,9 @@ Collision audits across all eight floors sampled the real geometry. At the initi
 - Optional distance view is **practice-only**: 0.5, 1.0, 1.5 m rings and actual aimed path/landing/block result. No client-provided destination or extra network messages.
 - Build fingerprints bundle and stylesheet URLs from their contents so a refreshed HTML release does not reuse an old bundle. Offline ZIP retains normal asset names.
 - `scripts/check-shadow-practice-entry.mjs` opens the unmodified built entrypoint through its real menus, checks skill availability at spawn, local training commands, range and attack controls, audit and cooldown reset on both maps. It can also accept QA_URL; the normal offline build is used for the reproducible regression.
+
+## 0.11.95 follow-up: doorway graze and 1.8 m manual dash
+
+- Free-aim dash maximum is 1.8 m in the existing 0.15s; automatic initial entry remains 1.5 m. Practice ruler rings are 0.6/1.2/1.8 m.
+- Reproduced on dorm door 204, wing A, floor 2: an open leaf can interrupt an otherwise valid dash, and a conservative 0.10 m cell can reject an otherwise legal near-edge endpoint. Only shallow glancing collisions from legal shadow slide tangentially along the actual obstacle and every step still checks native collision. Direct collision and closed-door crossing fail. Total travel budget is still limited to 1.8 m; a last legal landing at most 0.15 m back along the *already checked* path is accepted instead of rejecting a centimetre-scale edge miss. Preview and host now use the same 0.03 m substeps.
+- Side-only input keeps the camera-relative direction and avoids rotating a small sideways input into a near-perpendicular walk. Tested precise A/D return and real simulated touch joystick lateral drag. No changes to normal hunter movement, cooldowns or cloud signaling.
