@@ -1,5 +1,6 @@
 import {clearShadow} from "./shadow-skill.js";
 import { INITIAL_SKILL_LOCK } from "./hunter-skill-lock.js";
+import { practiceSandbox } from "./practice-authority.js";
 import { cancelTrace } from "./trace-state.js";
 // The host alone owns hunter hearts and respawn. A ward or guard impact
 // calls damageHunter only after its ordinary range/visibility/stun check
@@ -116,7 +117,7 @@ export function tickHunterRespawn(game,g,dt,random=Math.random){
     // The current authored maps have reachable candidates.
     g.respawnRemaining=.025;return false;
   }
-  Object.assign(g,at,{hearts:HUNTER_HEARTS,active:true,wakeRemaining:0,respawnRemaining:0,skillLock:INITIAL_SKILL_LOCK,traceToken:0,
+  Object.assign(g,at,{hearts:HUNTER_HEARTS,active:true,wakeRemaining:0,respawnRemaining:0,skillLock:practiceSandbox(game)?0:INITIAL_SKILL_LOCK,traceToken:0,
     respawnSeq:(g.respawnSeq||0)+1,yaw:random()*Math.PI*2,pitch:0,motion:0,motionX:0,motionZ:0});
   return true;
 }

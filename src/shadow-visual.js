@@ -19,9 +19,12 @@ export function createShadowVisual(scene){
  const markMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide});
  const oldPathMat=new T.LineBasicMaterial({color:0xeba96b,transparent:true,opacity:.85,depthWrite:false});
  const pathMat=new T.LineBasicMaterial({color:0xbd7cf0,transparent:true,opacity:.85,depthWrite:false});
+ const rangeMat=new T.LineBasicMaterial({color:0xc8d9df,transparent:true,opacity:.55,depthWrite:false});
+ const rangeGood=new T.LineBasicMaterial({color:0xb1ecff,transparent:true,opacity:.93,depthWrite:false});
+ const rangeMiss=new T.LineBasicMaterial({color:0xffc481,transparent:true,opacity:.93,depthWrite:false});
  const collisionMat=new T.LineBasicMaterial({color:0x69cfff,transparent:true,opacity:.78,depthWrite:false});
  const col=new T.Color(),dummy=new T.Object3D();
- let tiles=null,marks=null,boxes=null,path=null,history=null,links=null,key="",pathKey="",auditKey="";
+ let tiles=null,marks=null,boxes=null,path=null,history=null,links=null,rangeRings=null,rangeLine=null,rangeEnd=null,key="",pathKey="",auditKey="";
  const chunks=new Map(),freeSlots=[];
  let nextSlot=0,alpha=null;
  function destroyTiles(){
@@ -86,7 +89,7 @@ export function createShadowVisual(scene){
   if(!points.length)return null;
   const m=new T.InstancedMesh(geometry,material,points.length);
   m.frustumCulled=false;
-  for(let i=0;i<points.length;i++){const p=points[i];dummy.position.set(p.x,height(p)+.028,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);col.setHex(palette[p.status]??0x60e7b6);m.setColorAt(i,col);}
+  for(let i=0;i<points.length;i++){const p=points[i];dummy.position.set(p.x,height(p)+.028,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);col.setHex(palette[p.status]??0x8a8a8a);m.setColorAt(i,col);}
   m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;group.add(m);return m;
  }
  function collision(g,floor){
@@ -107,6 +110,16 @@ export function createShadowVisual(scene){
   if(!rows.length)return null;
   const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),material);group.add(o);return o;
  }
+ function drawRangeRings(p){
+  const rows=[];
+  // Theoretical metre rings; the separately coloured ray is the actual
+  // host-rule preview. Neither selects a landing nor sends any network data.
+  for(const radius of [.5,1,1.5])for(let i=0;i<48;i++){
+   if(radius!==1.5&&i%2)continue;
+   for(const j of [i,i+1]){const a=j*Math.PI/24,q={...p,x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius};rows.push(q.x,height(q)+.065,q.z);}
+  }
+  const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),rangeMat);group.add(o);return o;
+ }
  return {
   hide(){group.visible=false;},
   update(g,p,view){
@@ -121,19 +134,24 @@ export function createShadowVisual(scene){
    }
    if(zones||p.shadowActive){
     if(!tiles)createTiles();
-    tiles.visible=true;updateNearby(g,p,idx,!!flags?.audit);
+    tiles.visible=true;updateNearby(g,p,idx,false);
    }else if(tiles)tiles.visible=false;
    const ak=[k,revision,!!flags?.audit,!!flags?.collision].join("|");
    if(ak!==auditKey){
     auditKey=ak;free(marks);free(boxes);marks=boxes=null;
-    if(flags?.audit)marks=instances(auditShadow(g,p.floor).marks,marker,markMat,{valid:0x38d77d,missing:0xf04b4b,blocked:0xffc653,clipped:0xffc653});
+    // The playable overlay is identical in normal and practice modes.
+    // Audit only marks invalid/problematic samples, never paints valid
+    // shadow cells green over the actual black ground band.
+    if(flags?.audit)marks=instances(auditShadow(g,p.floor).marks.filter(m=>m.status!=="valid"),marker,markMat,{missing:0xf04b4b,blocked:0xffc653,clipped:0xffc653});
     if(flags?.collision||flags?.audit)boxes=collision(g,p.floor);
    }
-   const previewKey=(flags?.dash||flags?.audit)?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(p.yaw*50),p.shadowDashSeq,revision].join("|"):"";
+   const range=!!(g.practice&&view.shadowRange&&p.shadowActive&&!p.shadowRush),aim=view.shadowAimYaw??p.yaw;
+   const previewKey=(range||flags?.dash||flags?.audit)?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(aim*50),p.shadowDashSeq,revision,range,!!flags?.dash,!!flags?.audit].join("|"):"";
    if(previewKey!==pathKey){
-    pathKey=previewKey;free(path);free(history);free(links);path=history=links=null;
+    pathKey=previewKey;free(path);free(history);free(links);free(rangeRings);free(rangeLine);free(rangeEnd);path=history=links=rangeRings=rangeLine=rangeEnd=null;
+    if(range){const preview=inspectShadowDash(g,p,aim);rangeRings=drawRangeRings(p);rangeLine=drawPath(preview.path,preview.success?rangeGood:rangeMiss);if(preview.end)rangeEnd=instances([{...preview.end,status:preview.success?"good":"miss"}],marker,markMat,{good:0xb1ecff,miss:0xffc481});}
     if(flags?.dash||flags?.audit){
-      if(flags?.dash){const preview=inspectShadowDash(g,p,p.yaw);path=drawPath(preview.path,pathMat);history=drawPath(p.shadowLastDash?.path,oldPathMat);}
+      if(flags?.dash){const preview=inspectShadowDash(g,p,aim);path=drawPath(preview.path,pathMat);history=drawPath(p.shadowLastDash?.path,oldPathMat);}
       const endpoints=[];for(let i=0;i<16;i++){const result=inspectShadowDash(g,p,i*Math.PI/8);if(result.success)endpoints.push({...result.end,status:"link"});}
       links=instances(endpoints,marker,markMat,{link:0xc08efc});
     }

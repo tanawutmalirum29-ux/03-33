@@ -104,3 +104,24 @@ test("configured counterplay uses actual timed rescue and repair rules without c
  const normal=newGame([0,1,2],{ghostSlot:2,ghostPerk:"doom",humanPerks:{0:"endurance"},rescuePilot:true});
  assert(!normal.practice);assert(!("practice" in stateFor(normal,2)));assert(!("perk" in stateFor(normal,0).ghost));assert(!("perk" in stateFor(normal,2).players[0]));
 });
+
+test("actual practice constructor starts every hunter with active skill unlocked, unlike a normal round",async()=>{
+ const {newGame}=await import("../src/game.js");
+ const {hunterSkillLocked,INITIAL_SKILL_LOCK}=await import("../src/hunter-skill-lock.js");
+ for(const map of ["dorm","hospital"])for(const ghostType of ["warden","doll","blackout","cursedDoll","shadow"]){
+  const g=createPracticeGame({map,side:"ghost",ghostType,count:0});
+  assert.equal(g.ghost.skillLock,0);assert(!hunterSkillLocked(g.ghost));
+ }
+ const normal=newGame([0,8],{dormV2:true,ghostSlot:8,ghostType:"shadow"});
+ assert.equal(normal.ghost.skillLock,INITIAL_SKILL_LOCK);assert(hunterSkillLocked(normal.ghost));
+});
+test("unmodified Shadow Crawler practice spawn immediately activates and admits a legal dash",async()=>{
+ const {useShadow,shadowActive,beginShadowRush,tickShadowRush}=await import("../src/shadow-skill.js");
+ const {inShadowZone,inspectShadowDash}=await import("../src/shadow-zone.js");
+ for(const map of ["dorm","hospital"])for(const count of [0,3,8]){
+  const g=createPracticeGame({map,side:"ghost",ghostType:"shadow",count}),p=g.ghost;
+  assert(inShadowZone(g,p),JSON.stringify({map,count,p}));assert(inspectShadowDash(g,p,p.yaw).success);
+  assert(useShadow(g,p));assert(shadowActive(p));assert(!p.shadowRush);
+  assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);assert(p.shadowLastDash.success);assert.equal(p.recharge,0);
+ }
+});

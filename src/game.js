@@ -53,7 +53,7 @@ import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
-import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
+import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
@@ -473,7 +473,7 @@ function haunt(game, inputs, dt) {
       // All normal control, movement and damage remain in the host tick.
       if(skill||shadowIntent==="shadow:cancel"){endShadow(g);return;}
       const bot=controlled?null:shadowBotIntent(game,g,target);
-      if(attack||bot?.attack){if(bot?.yaw!=null)g.yaw=bot.yaw;endShadow(g,"attack",true);return;}
+      if((attack||bot?.attack)&&attackIntentReady(g)){if(bot?.yaw!=null)g.yaw=bot.yaw;endShadow(g,"attack",true);return;}
       if(bot?.cancel){endShadow(g);return;}
       const hadGap=g.shadowGap>1e-9;
       if(hadGap)shadowGapTick(g,dt);

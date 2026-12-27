@@ -2778,3 +2778,8 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
  #choiceList.perkList .characterConfirm{grid-row:2}
  #choiceList.perkList .characterGrid{grid-template-columns:repeat(5,minmax(0,1fr));align-self:start}
 }
+
+/* Local shadow jump range is optional in both normal and practice modes. */
+#shadowRange[aria-pressed=true]{background:#45595b;color:#fff;border-color:#c9d7db}
+#shadowRangeInfo{position:absolute;right:0;bottom:calc(100% + 5px);padding:4px 7px;border-radius:5px;white-space:nowrap;background:#081315e0;border:1px solid #98b4bb;color:#e2eef0;font:600 11px/1.2 sans-serif;pointer-events:none}
+#shadowRangeInfo[hidden]{display:none!important}
