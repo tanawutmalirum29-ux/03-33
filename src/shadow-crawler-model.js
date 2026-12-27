@@ -143,61 +143,56 @@ function leg(pelvis,s,mats,{joint,painter}){
 function mantle(shadow,mats,{joint,painter}){
  const cloak=joint(shadow,"crawler.mantle");
  const p=painter(cloak,mats);
- // A concave side profile. The flared base pools on the ground and the
- // broad shoulders pitch out over the hollow at waist height.
- const profile=[[.005,.401,.352,-.063],[.029,.368,.319,-.071],[.09,.318,.26,-.081],
-  [.19,.244,.19,-.089],[.32,.201,.143,-.076],[.435,.194,.13,-.05],
-  [.557,.24,.145,.006],[.672,.296,.173,.059],[.747,.28,.166,.079],
-  [.79,.214,.142,.09],[.817,.122,.102,.107],[.847,.074,.081,.146],[.879,.033,.051,.168]];
- // Sculpt the folds into the silhouette. Converge beneath the throat
- // then wrap diagonally around the hip and fan out across the floor.
+ // Height, half-width, half-depth and centre. The throat leads a shallow
+ // S in profile. The hem folds back under the shoulders even in a turn.
+ const profile=[[.004,.094,.093,-.042],[.025,.088,.079,-.046],[.087,.073,.063,-.046],
+  [.175,.061,.048,-.043],[.302,.055,.039,-.035],[.434,.062,.038,-.022],
+  [.555,.078,.042,-.004],[.664,.104,.05,.009],[.745,.128,.056,.017],
+  [.785,.125,.053,.016],[.817,.089,.046,.019],[.842,.058,.039,.027],[.878,.034,.029,.036]];
  const rings=[];
  for(let i=0;i<profile.length-1;i++){
   const row=profile[i],next=profile[i+1];
   for(let j=0;j<3;j++)rings.push(row.map((v,k)=>T.MathUtils.lerp(v,next[k],j/3)));
  }
  rings.push(profile.at(-1));
- form(p,rings,0x252430,{...smooth,segments:52,
+ form(p,rings,0x201f2b,{...smooth,segments:48,
   deform:([x,y,z],a,i)=>{
-   const angle=Math.atan2(Math.sin(a),Math.cos(a));
-   const offset=angle+1.64-3.4*y;
-   const front=smoothstep(Math.cos(a),-.2,.9);
-   const valley=front*smoothstep(y,.33,.69);
-   const ridge=Math.abs(offset)*.82+Math.max(0,y-.42)*.9;
-   const phase=T.MathUtils.lerp(offset,ridge,valley);
-   const fold=.075*Math.sin(8*phase)+.041*Math.sin(15*phase+.5)+.024*Math.sin(21*phase);
-   const w=(1-smoothstep(y,.53,.805))*(1-.73*valley*Math.exp(-angle*angle*5));
-   const center=rings[i][3];
-   return [x*(1+fold*w),y,z+(z-center)*fold*w+.031*Math.cos(6*a+i*.08)*(1-y)];
+   // Long flutes run into the crossed collar and taper away at the neck.
+   const phase=a+1.16-1.54*y,center=rings[i][3];
+   const fold=(.066*Math.sin(8*phase)+.037*Math.sin(13*phase+.42))*(1-smoothstep(y,.6,.85));
+   return [x*(1+fold),y,z+(z-center)*(1+fold)];
   },
-  shade:(x,y,z)=>.63+.53*smoothstep(y,.09,.77)+.14*Math.sin(42*x-26*y)+.06*Math.cos(80*x-52*y)});
+  shade:(x,y,z)=>.62+.48*smoothstep(y,.05,.79)+.12*Math.sin(76*x-12*y+6*z)});
  for(const s of sides){
-  // The lapel nearest the viewer curls over the other on the way down.
-  for(let i=0;i<4;i++){
-   const f=i/3;
-   const end=s>0?-.172:-.078;
-   sweep(p,[[s*.071,.79,.127,.012],[s*(.209+.05*f),.768,.142-.101*f,.044],
-    [s*(.216+.042*f),.659,.186-.102*f,.052],[s*(.148+.054*f),.513,.127-.095*f,.047],
-    [s*(.038+.127*f),.364,.09-.099*f,.044],
-    [end*.44+s*.117*f,.262,s>0?.091-.042*f:.041-.03*f,.037],
-    [end+s*.082*f,.135,s>0?.108:.049,.026],
-    [-.275,.016,.164,.001]],i%2?0x22212c:0x2b2a36,.52,23,7);
-   sweep(p,[[s*.061,.864,.158,.013],[s*(.082+.041*f),.811,.011,.028],
-    [s*(.099+.109*f),.708-.036*f,-.093,.019],[s*(.113+.104*f),.524+.053*f,-.145-.016*f,.009],
-    [s*(.083+.081*f),.31+.092*f,-.183,.0004]],0x292836,.58);
+  // The sleeves read as overlapping folds, tucked into the ribs. Their
+  // inside edges cross at the sternum and narrow to a point at the hem.
+  for(let i=0;i<3;i++){
+   const f=i/2;
+   sweep(p,[[s*.045,.824,.051,.005],[s*(.087+.021*f),.788,.056-.023*f,.021],
+    [s*(.084+.026*f),.704,.056-.033*f,.023],[s*(.046+.035*f),.578,.042-.03*f,.021],
+    [s*(.011+.042*f),.445,.021-.022*f,.018],
+    [s*(-.018+.055*f),.298,.008-.017*f+.004*s,.014],
+    [s*(-.036+.052*f),.146,.006-.014*f,.009],
+    [s*(-.047+.035*f),.009,.041-.019*f,.0006]],i===0?0x32313f:0x252430,.48,24,7);
+   sweep(p,[[s*.037,.856,.006,.006],[s*(.055+.041*f),.795,-.026+.016*f,.014],
+    [s*(.044+.045*f),.682,-.038+.02*f,.013],[s*(.03+.041*f),.526,-.048+.023*f,.009],
+    [s*(.014+.031*f),.304,-.073+.015*f,.0005]],0x292836,.48,14);
   }
  }
  p.finish();
+ // All six wisps share the mantle's origin so a travelling bend and the
+ // stair surface can deform them together without detaching their roots.
  const tails=[];
  for(let i=0;i<6;i++){
   const s=i%2?1:-1,f=Math.floor(i/2)/2;
-  const t=joint(shadow,"crawler.tendril"+i,s*(.123+f*.067),.007,-.058);
-  const q=painter(t,mats);
-  for(let j=0;j<3;j++){
-   const out=f+j*.08;
-   sweep(q,[[0,.512-.11*out,.086-.09*out,.001],[s*(.048-.037*f),.298,-.028,.032],
-    [s*(.035+.053*out),.125,-.156+.154*out,.046],[s*(.023+.095*out),.038,-.316+.291*out,.029],
-    [s*(.03+.164*out),.007,-.421+.393*out-j*.027,.002]],j===1?0x292934:0x1d1c27,.4,13,6);
+  const t=joint(shadow,"crawler.tendril"+i),q=painter(t,mats);
+  for(let j=0;j<2;j++){
+   const out=f+.085*j;
+   sweep(q,[[s*(.021+.03*out),.46-.12*f,-.038,.0007],
+    [s*(.029+.029*out),.264,-.069+.022*out,.014],
+    [s*(.023+.047*out),.112,-.099+.034*out,.019],
+    [s*(.034+.045*out),.034,-.13+.046*out,.013],
+    [s*(.014+.07*out),.006,-.163+.057*out-.009*j,.0007]],j?0x292934:0x1b1a24,.42,14,6);
   }
   q.finish();tails.push(t);
  }
@@ -214,7 +209,7 @@ export function buildShadowCrawler(root,mats,tools){
   coatTail(painter(tail,mats),s);return tail;
  });
  const arms=sides.map(s=>arm(spine,s,mats,tools)),legs=sides.map(s=>leg(pelvis,s,mats,tools));
- // One unscaled head tracks the two neck sockets throughout the dissolve.
+ // The same sculpt and hair follow both neck sockets during the dive.
  const head=joint(root,"crawler.head"),hair=joint(head,"crawler.hair");
  sculptHead(painter(head,mats));sculptHair(painter(hair,mats));
  const shadow=joint(root,"crawler.floor-form");

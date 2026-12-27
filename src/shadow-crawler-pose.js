@@ -1,6 +1,9 @@
 import * as T from "three";
 import {BASE_SPEED,GHOST_SPRINT} from "./hunt-tuning.js";
 import {SHADOW} from "./shadow-skill.js";
+import {height,onStair} from "./stairs.js";
+import {crossStair} from "./dorm-plan.js";
+import {shadowSurfaceHeight} from "./shadow-stairs.js";
 import {hospitalInspect} from "./hospital-hide-motion.js";
 import {solveGroundLeg} from "./warden-gait.js";
 import {initShadowCombat,shadowCombatPose,shadowLunge} from "./shadow-combat-pose.js";
@@ -24,7 +27,7 @@ function cloth(group,mantle=false){
 
 export function initShadowPose(r){
  r.blend=r.transition=r.stunAge=r.rush=r.sway=r.crouch=0;
- r.revive=1;r.respawnSeq=null;
+ r.revive=1;r.respawnSeq=r.reformFrom=null;
  const tint=r.head.children.find(o=>o.isMesh).geometry.attributes.tint;
  r.face={tint,base:tint.array.slice(),shade:0};
  r.gait={dirX:0,dirZ:1,weight:0,run:0,
@@ -32,8 +35,11 @@ export function initShadowPose(r){
   target:new T.Vector3(),direction:new T.Vector3(),bend:new T.Vector3(),knee:new T.Vector3(),
   x:new T.Vector3(),y:new T.Vector3(),z:new T.Vector3(),foot:new T.Vector3()};
  r.cloth=r.panels.map(panel=>cloth(panel));
- r.mantle=cloth(r.cloak,true);
+ r.shroud=[r.cloak,...r.tails].map(group=>cloth(group,true));
+ r.flow=r.incline=0;
+ r.treads={point:{},offsets:new Float32Array(9)};
  r.shadowSocket=new T.Vector3();
+ r.shadowLook=new T.Euler(0,0,0,"YXZ");
  r.headAim=new T.Quaternion();
  r.head.rotation.order="YXZ";
  initShadowCombat(r);
@@ -42,6 +48,7 @@ export function initShadowPose(r){
 function changeForm(r,state,dt){
  const active=state.shadowActive&&state.hearts!==0;
  if(active){
+  r.reformFrom=null;
   // Entry can include a short automatic wall dash. Finish folding in by
   // the time it lands, even if the first visible packet arrives late.
   const entry=state.shadowRush?.entry;
@@ -49,9 +56,12 @@ function changeForm(r,state,dt){
   const travel=entry?1-(state.shadowRush.remaining??duration)/duration:0;
   r.transition=dt?clamp(Math.max(r.transition+dt/duration,travel),0,1):1;
  }else if(state.shadowReform>0&&state.shadowReason!=="no-near-wall"){
+  // An interrupted entry unwinds immediately from its partial pose.
   const remaining=clamp(state.shadowReform/SHADOW.reform,0,1);
-  r.transition=dt&&r.transition>0?Math.min(r.transition,remaining):remaining;
+  r.reformFrom??=dt&&r.transition>0?r.transition:1;
+  r.transition=r.reformFrom*remaining;
  }else{
+  r.reformFrom=null;
   r.transition=dt&&!state.attack?Math.max(0,r.transition-dt/.14):0;
  }
  r.blend=smoothstep(r.transition,0,1);
@@ -122,7 +132,7 @@ function gait(r,state,dt,yaw){
 
 function body(r,state,dt,time){
  const {run,swing,weight,dirX,dirZ}=r.gait;
- const b=r.blend,fold=sin(b*PI),breath=sin(time*2.1);
+ const b=r.blend,breath=sin(time*2.1);
  const fall=state.hearts===0?smoothstep(10-(state.respawnRemaining??9.2),0,.51):0;
  const inspect=hospitalInspect(state.wardrobeSearch);
  const push=state.doorPush ? .5+.5*sin(time*10) : 0;
@@ -141,32 +151,37 @@ function body(r,state,dt,time){
   a.fingers.rotation.x=-.083-.067*sin(time*1.8+s)-.21*run;
  }
  shadowCombatPose(r,state);
- // Fold the limbs behind the collar as the mantle rises from the floor.
- r.pelvis.position.y=lerp(r.pelvis.position.y,.324,b);
- r.spine.rotation.x+=.37*b+.28*fold;
- r.spine.scale.set(1-.3*b,1-.21*b,1-.18*b);
- for(const leg of r.legs)leg.hip.scale.setScalar(1-.72*b);
+ // Close the elbows and hem before the dive. On reform the feet settle
+ // before the coat opens, without changing the standing rig or root.
+ const tuck=smoothstep(b,0,.42),sink=smoothstep(b,0,.84);
+ const width=1-.59*tuck-.38*smoothstep(b,.52,.91);
+ r.motion.scale.set(width,1,width);
+ r.pelvis.position.y=lerp(r.pelvis.position.y,.255,sink);
+ r.spine.rotation.x=lerp(r.spine.rotation.x,.19,sink)+.19*sin(sink*PI);
+ r.spine.scale.set(1-.35*tuck,1-.2*sink,1-.38*tuck);
+ for(const leg of r.legs)leg.hip.scale.setScalar(1-.75*sink);
  for(const a of r.arms){
-  a.shoulder.rotation.x=lerp(a.shoulder.rotation.x,.77,b);
-  a.shoulder.rotation.z=lerp(a.shoulder.rotation.z,a.side*.04,b);
-  a.shoulder.scale.setScalar(1-.44*b);
+  a.shoulder.rotation.x=lerp(a.shoulder.rotation.x,.13,tuck);
+  a.shoulder.rotation.z=lerp(a.shoulder.rotation.z,-a.side*.1,tuck);
+  a.elbow.rotation.x=lerp(a.elbow.rotation.x,-.18,tuck);
+  a.shoulder.scale.setScalar(1-.45*sink);
  }
- if(r.motion.visible)drape(r,dt,time);
+ if(r.motion.visible)drape(r,dt,time,tuck);
 }
 
-function drape(r,dt,time){
+function drape(r,dt,time,tuck){
  const {run,swing,dirX}=r.gait;
- const b=r.blend,fold=sin(b*PI);
+ const b=r.blend;
  // Skin the top of each panel to the waist. Below the hips the skirt
  // follows the leg backswing with a delayed twist and independent flutter.
  r.sway=lerp(r.sway,r.spine.rotation.y,dt?1-Math.exp(-dt*7):1);
  const point=r.gait.target,anchor=r.gait.direction;
  for(let i=0;i<2;i++){
   const {attr,base,weight,geometry}=r.cloth[i],tail=r.panels[i],s=r.arms[i].side;
-  const fan=.037+.21*r.gait.weight+.31*run+.13*s*swing+.19*fold+.034*sin(time*3+s);
+  const fan=(.037+.21*r.gait.weight+.31*run+.13*s*swing+.034*sin(time*3+s))*(1-tuck);
   const yaw=.45*r.sway+.07*sin(time*2.5+s);
   const flutter=sin(time*4+s);
-  const shrink=1-.73*smoothstep(b,.42,.99);
+  const shrink=1-.73*tuck;
   for(let j=0;j<attr.count;j++){
    const k=j*3,x=base[k],y=base[k+1],z=base[k+2];
    const hem=Math.max(0,-y),trail=hem*hem;
@@ -184,28 +199,73 @@ function drape(r,dt,time){
  }
 }
 
-function apparition(r,time){
+// All authored flights run along world Z. Sample only the strip under
+// the cloth, relative to the smooth height already applied by the scene.
+// A sample can be across the dorm's floor seam while the actor is not.
+const span=.20; // Keep 3 cm inside the existing .23 m clearance at every yaw.
+function sampleTreads(r,state){
+ if(!Number.isFinite(state.x)||!Number.isFinite(state.z)||!Number.isFinite(state.floor))return false;
+ const {point,offsets}=r.treads;
+ point.x=state.x;point.v2=state.v2||state.floor===1||state.floor===4;point.floor=state.floor;
+ point.z=state.z-span;
+ if(!onStair(point)){
+  point.z=state.z+span;
+  if(!onStair(point))return false;
+ }
+ const origin=height(state),last=offsets.length-1;
+ for(let i=0;i<=last;i++){
+  point.z=state.z+span*(2*i/last-1);
+  point.floor=state.floor;
+  if(point.v2)crossStair(point,state.z);
+  offsets[i]=clamp(shadowSurfaceHeight(point)-origin,-.32,.32);
+ }
+ return true;
+}
+
+function apparition(r,state,dt,yaw){
+ if(!r.shadow.visible){r.incline=0;return;}
  const {dirX,dirZ,weight}=r.gait;
- if(!r.shadow.visible)return;
- const b=r.blend,d=r.rush,flow=time*2.8+r.phase*PI*2;
- const wave=sin(flow),surge=.04*weight*dirZ+.104*d;
- const drift=.025*wave+.086*dirX*weight;
- r.shadow.scale.set(.65+.35*b-.11*d,.035+.965*b,.64+.36*b+.21*d);
- r.cloak.scale.y=1+.014*sin(time*2.34)-.14*d;
- r.cloak.rotation.y=.078*wave;
- // Shear the shoulders, keeping the entire footprint on the ground.
- const {attr,base,weight:rise,geometry}=r.mantle;
- for(let j=0;j<attr.count;j++){
-  const k=j*3,w=rise[j];
-  attr.setXYZ(j,base[k]+drift*w,base[k+1],base[k+2]+surge*w);
+ const b=r.blend,d=r.rush,scale=r.shadow.scale;
+ // One travelling curve from collar to tips, independent of the foot cycle.
+ // The rush narrows the crest and sends the bend down into the hem.
+ r.flow=(r.flow+dt*(2.2+2.6*weight+5*d))%(2*PI);
+ const flow=r.flow,spread=smoothstep(b,0,.56);
+ scale.set((1-.16*d)*spread,(.03+.97*smoothstep(b,0,.76))*(1+.009*sin(flow)-.054*d),(.9+.08*d)*spread);
+ const leadX=.007*sin(flow)+.015*dirX*weight,leadZ=.009*dirZ*weight+.019*d;
+ const bendX=(.009+.008*weight)*sin(flow-1.56)-.01*dirX*weight;
+ const bendZ=.007*cos(flow-1.56)-.012*d;
+ const stair=sampleTreads(r,state),{offsets}=r.treads,last=offsets.length-1;
+ const sy=sin(yaw),cy=cos(yaw);
+ const slope=stair?cy*(offsets[last]-offsets[0])/(2*span):0;
+ r.incline=lerp(r.incline,slope,dt?1-Math.exp(-dt*12):1);
+ for(let i=0;i<r.shroud.length;i++){
+  const {attr,base,weight:rise,geometry}=r.shroud[i];
+  const trailX=(i?.012:.006)*sin(flow-2.86-.41*i)-.014*dirX*weight;
+  const trailZ=(i?.007:.004)*cos(flow-2.86-.41*i)-.009*d;
+  for(let j=0;j<attr.count;j++){
+   const k=j*3,w=rise[j],arc=4*w*(1-w),tip=(1-w)**3;
+   let x=base[k]+leadX*w+bendX*arc+trailX*tip;
+   let z=base[k+2]+leadZ*w+bendZ*arc+trailZ*tip;
+   // A circular limit also covers diagonal doorways and sliding turns.
+   const radiusSq=x*x+z*z;
+   if(radiusSq>span*span){
+    const fit=span/Math.sqrt(radiusSq);
+    x*=fit;z*=fit;
+   }
+   let y=base[k+1];
+   // Only the lower cloth drapes over individual treads. The shoulders
+   // and head keep gliding through the landing without a footstep bob.
+   if(stair&&y*scale.y<.54){
+    const depth=cy*z*scale.z-sy*x*scale.x;
+    const u=clamp((depth/span+1)*.5,0,1)*last,lo=Math.min(last-1,Math.floor(u));
+    const lift=lerp(offsets[lo],offsets[lo+1],u-lo);
+    y+=lift*(1-smoothstep(y*scale.y,.04,.54))/scale.y;
+   }
+   attr.setXYZ(j,x,y,z);
+  }
+  attr.needsUpdate=true;geometry.computeVertexNormals();
  }
- attr.needsUpdate=true;geometry.computeVertexNormals();
- r.shadowSocket.set(drift,.867,.218+surge).multiply(r.cloak.scale).applyQuaternion(r.cloak.quaternion).multiply(r.shadow.scale);
- for(let i=0;i<r.tails.length;i++){
-  const tail=r.tails[i],u=flow-.67*i;
-  tail.rotation.y=.12*sin(u*.71)+.31*dirX*weight;
-  tail.scale.z=1+.105*cos(u)+.33*weight+.63*d;
- }
+ r.shadowSocket.set(leadX,.878,.041+leadZ).multiply(scale);
 }
 
 export function poseShadowCrawler(root,state,dt,time){
@@ -219,21 +279,26 @@ export function poseShadowCrawler(root,state,dt,time){
  r.revive=Math.min(1,r.revive+dt*2.1);
  r.stunAge=state.stun?r.stunAge+dt:0;
  changeForm(r,state,dt);
- gait(r,state,dt,state.modelYaw??state.yaw??0);
+ const yaw=state.modelYaw??state.yaw??0;
+ gait(r,state,dt,yaw);
  body(r,state,dt,time);
- apparition(r,time);
+ apparition(r,state,dt,yaw);
 
- // Work entirely in model space. Keep the face rigid as the shoulders
- // shorten, then transfer it to the moving socket on the folded mantle.
+ // Pass the shared face from the dipping collar to the rising mantle.
+ // Limit the profile and gaze together so the hair stays inside turns.
  const {head,spine,pelvis,motion,blend:b}=r;
  head.position.set(0,.661,.032).multiply(spine.scale).applyQuaternion(spine.quaternion).add(spine.position)
-  .applyQuaternion(pelvis.quaternion).add(pelvis.position).applyQuaternion(motion.quaternion).add(motion.position);
- head.position.lerp(r.shadowSocket,smoothstep(b,.78,1));
- r.headAim.copy(head.quaternion);
+  .applyQuaternion(pelvis.quaternion).add(pelvis.position).multiply(motion.scale).applyQuaternion(motion.quaternion).add(motion.position);
+ head.position.lerp(r.shadowSocket,smoothstep(b,.48,.84));
+ const flatten=smoothstep(b,0,.62);
+ head.scale.set(1-.2*flatten,1,1-.47*flatten);
+ r.shadowLook.set(clamp(.14+.08*r.rush+.36*head.rotation.x-.17*r.incline,-.11,.33),
+  .4*clamp(head.rotation.y,-.94,.94),.035*sin(r.flow));
+ r.headAim.setFromEuler(r.shadowLook);
  head.rotation.x-=.62*spine.rotation.x;
  head.rotation.y-=.76*spine.rotation.y;
  head.quaternion.premultiply(spine.quaternion).premultiply(pelvis.quaternion).premultiply(motion.quaternion);
- r.headAim.premultiply(r.gait.q.setFromAxisAngle(r.gait.x.set(1,0,0),.21+.104*r.rush));
  head.quaternion.slerp(r.headAim,b);
- r.hair.rotation.set(.016*sin(time*3)+.05*r.gait.run,.023*sin(time*2.1),.02*r.gait.swing);
+ r.hair.rotation.set(lerp(.016*sin(time*3)+.05*r.gait.run,.025*sin(r.flow-.6)+.08*r.rush,b),
+  .023*sin(time*2.1),lerp(.02*r.gait.swing,.025*cos(r.flow),b));
 }
