@@ -45,6 +45,7 @@ export const jobs = {
   engineer:{name:characterName("engineer"),skill:"เชื่อมประสาน",cooldown:20,duration:0,detail:"เลือกภารกิจปลายทางได้จากทุกตำแหน่ง แตะครั้งเดียวแล้วเชื่อมกับเครื่องต้นทางที่ยังไม่เริ่มหรือเครื่องถัดไปที่ลงมือทำ ทำต้นทางเองครบ 50% และ 100% ช่วยปลายทางครั้งละ 1 ขั้น ผีตัดสายได้ในระยะ 1.5 ม."},
   magician:{name:characterName("magician"),skill:"ภาพลวงตา",cooldown:MAGICIAN.cooldown,duration:MAGICIAN.duration,
     detail:"สร้างร่างลวงเดินเองและซ่อนร่างจริงจากผู้ล่า 5 วิ ร่างลวงไม่มีเสียงฝีเท้า ถูกตีแล้วหายไปและผีตั้งหลักแบบตีพลาด ร่างจริงยังโดนตีได้และทิ้งเสียงกับรอยเลือดตามจริง" },
+  roman: { name:characterName("roman"), skill:"ตั้งกำแพง", cooldown:75, duration:0, detail:"กดสกิลเล็งพรีวิว กดใช้เพื่อสร้างกำแพงจากขอบซ้ายถึงขวาของทางที่เล็ง วางได้ 3 ครั้ง กำแพงไม่หมดเวลา ทุกคนข้ามได้ ผู้ล่าข้ามช้ากว่า หากถูกตีขณะข้ามจะล้มเมื่อถึงฝั่ง ผู้ล่าทำลายได้หลังวาง 60 วิ ใช้เวลา 2.5 วิ" },
 };
 export const ghosts = {
   warden: { name:characterName("warden"), skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -156,7 +157,7 @@ export function activate(game, actor) {
   if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
   if(actor.job==="magician"&&!castMagician(game,actor))return;
-  if(actor.job==="medic"||actor.job==="journalist"||actor.job==="engineer")return; // continuous host-owned action paths
+  if(actor.job==="medic"||actor.job==="journalist"||actor.job==="engineer"||actor.job==="roman")return; // continuous host-owned action paths
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);

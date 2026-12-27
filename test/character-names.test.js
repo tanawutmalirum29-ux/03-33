@@ -6,7 +6,7 @@ import {createRoom,chooseAbilities,chooseName,addBot,chooseBotCareer} from '../s
 import {newGame,stateFor} from '../src/game.js';
 import {createPracticeGame,practiceOptions} from '../src/practice.js';
 const expected={
- runner:['ไค','Kai'],medic:['ไอริน','Irene'],blind:['เรน','Ren'],guard:['อัคร','Akara'],novice:['ตะวัน','Tawan'],electrician:['เลออน','Leon'],journalist:['นารา','Nara'],psychologist:['เอเลน','Elaine'],magician:['ลูเซียน','Lucian'],engineer:['อีธาน','Ethan'],
+ runner:['ไค','Kai'],medic:['ไอริน','Irene'],blind:['เรน','Ren'],guard:['อัคร','Akara'],novice:['ตะวัน','Tawan'],electrician:['เลออน','Leon'],journalist:['นารา','Nara'],psychologist:['เอเลน','Elaine'],magician:['ลูเซียน','Lucian'],engineer:['อีธาน','Ethan'],roman:['โรมัน','Roman'],
  warden:['มอร์แกน','Morgan'],doll:['เอเวลิน','Evelyn'],blackout:['น็อกซ์','Nox'],cursedDoll:['ลิลิธ','Lilith'],shadow:['เวสเปอร์','Vesper'],
 };
 test('the exact stable gameplay IDs use one Thai-only display label and bilingual metadata',()=>{
@@ -15,7 +15,7 @@ test('the exact stable gameplay IDs use one Thai-only display label and bilingua
  for(const [id,[th,en]] of Object.entries(expected)){
   assert.deepEqual(CHARACTER_NAMES[id],{th,en});assert.equal(characterName(id),th);assert.equal((jobs[id]||ghosts[id]).name,th);assert.equal(skillOf(jobs[id]?{job:id}:{type:id}).name,th);assert(ROLE_PORTRAITS[id]);
  }
- assert.equal(new Set(Object.values(expected).map(v=>v[0])).size,15);assert.equal(characterName('__proto__'),'');
+ assert.equal(new Set(Object.values(expected).map(v=>v[0])).size,16);assert.equal(characterName('__proto__'),'');
  assert.equal(jobs.guard.cooldown,28);assert.equal(jobs.engineer.cooldown,20);assert.equal(ghosts.blackout.cooldown,25);
 });
 test('static guide, accessibility, social image alt and README roster agree with the registry',()=>{

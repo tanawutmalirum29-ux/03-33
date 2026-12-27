@@ -1,3 +1,4 @@
+import {romanVaultAction,beginVault} from "./roman-wall.js";
 import { plans } from "./dorm-plan.js";
 import { hospitalPlans } from "./hospital-plan.js";
 import { hospitalTravel,startTravel,hospitalUtility,utility,leaveHospitalHide } from "./hospital.js";
@@ -25,7 +26,8 @@ export function wardrobeTarget(game,g,number=null){
  .sort((a,b)=>distance(g,a)-distance(g,b))[0]||null;
 }
 export function ghostInteraction(game,g){
- if(!available(g))return null;
+ if(!available(g)||g.breakWall||g.vault)return null;
+ const vault=romanVaultAction(game,g);if(vault)return vault;
  if(game.hospital){
   if(g.wardrobeSearch)return {kind:"busy",text:"กำลังค้นที่ซ่อน"};
   const travel=hospitalTravel(game,g);if(travel)return travel;
@@ -50,6 +52,7 @@ export function ghostInteraction(game,g){
 }
 export function beginGhostInteraction(game,g,request=true){
  const action=ghostInteraction(game,g);
+ if(action?.kind==="vault")return request===true&&beginVault(game,g,action.id);
  if(action?.port)return startTravel(game,g,request);
  if(game.hospital&&request!==true)return false;
  if(game.hospital&&["door","switch"].includes(action?.kind))return utility(game,g,action.point);

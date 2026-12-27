@@ -1,3 +1,4 @@
+import {romanWallBlocked} from "./roman-wall-geometry.js";
 import { dormClear, dormSight } from "./dorm-path.js";
 import { location, stairAt } from "./dorm-plan.js";
 import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor, hospitalStairAt } from "./hospital-plan.js";
@@ -86,6 +87,7 @@ const barriers = [...walls,...dividers];
 const solid = [...barriers, ...furniture];
 const radius = 0.23;
 export function clear(x, z, floor = 3, powered = true, cctvOpen = powered, game = null) {
+  if(romanWallBlocked(game,x,z,floor))return false;
   if(game?.dorm)return dormClear(game,x,z,floor);
   if(isHospitalFloor(floor))return hospitalClear(x,z,floor,game);
   const stair = stairClear(x,z,floor,powered);

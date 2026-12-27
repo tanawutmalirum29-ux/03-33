@@ -166,3 +166,7 @@ patterns.engineer={
  leg:pantsLeg.map(([y,w,d,z])=>[y,w*1.04,d*1.02,z??0]),
  arm:patterns.journalist.arm.map(([y,w,d,z])=>[y,w*1.035,d*1.025,z??0]),
 };
+
+// Roman: broad-shouldered construction foreman in warm clay workwear.
+patterns.roman={...patterns.engineer,stature:1.82,skin:0xae7856,hair:0x322922,shirt:0xa45c39,lower:0x454948,shoe:0x352d28,hipX:37,armX:67,
+ torso:patterns.engineer.torso.map(([y,w,d,z])=>[y,w*1.07,d*1.05,z??0]),arm:patterns.engineer.arm.map(([y,w,d,z])=>[y,w*1.08,d*1.05,z??0])};
