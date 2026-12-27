@@ -1,9 +1,11 @@
+import {scoreWholeQuest,scoreEvent} from "./score-system.js";
+import {photoDimension} from "./world-dimension.js";
 import {romanVaultAction,beginVault} from "./roman-wall.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { finishRound } from "./round-outcome.js";
-import { dormMission, tasks } from "./dorm-quests.js";
-import { dormAction, dormUse } from "./dorm-play.js";
-import { hospitalMission,hospitalAction,hospitalInteract,hospitalCaseComplete,caseChapter,chapters as hospitalChapters } from "./hospital.js";
+import { dormMission } from "./dorm-quests.js";
+import { dormAction, dormUse, dormPhysicalAction } from "./dorm-play.js";
+import { hospitalMission,hospitalAction,hospitalTravel,hospitalUtility,hospitalInteract,hospitalCaseComplete,caseChapter,chapters as hospitalChapters } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
@@ -141,12 +143,12 @@ export function mission(game, actor) {
 
 export function ending(game) {
   if(game.dorm)return [game.notes.every(Boolean)?"แม่กลับมาแล้ว":"สองชื่อที่หายไป",
-    (game.dorm.exit?tasks[game.dorm.exit].record+" · ":"")+"พยาบาลส่งเทปและหลักฐานให้ตำรวจ ชื่อเมย์กับแม่กลับมาอยู่ในรายงาน"+(game.notes.every(Boolean)?" นาฬิกาเดินต่อที่ 03:34":" ยังมีบันทึกที่เล่าเรื่องนัดพบของทั้งคู่อยู่ในหอ")];
+    "พยาบาลส่งเทปและหลักฐานให้ตำรวจ ชื่อเมย์กับแม่กลับมาอยู่ในรายงาน"+(game.notes.every(Boolean)?" นาฬิกาเดินต่อที่ 03:34":" ยังมีบันทึกที่เล่าเรื่องนัดพบของทั้งคู่อยู่ในหอ")];
   if(game.hospital&&(!hospitalCaseComplete(game.hospital)||!game.hospital.escape))
-    return ["เวรสุดท้ายยังไม่สิ้นสุด","ภารกิจหลักหรือทางหนียังไม่ครบ"];
+    return ["เวรสุดท้ายยังไม่สิ้นสุด","เสียงวิทยุเงียบลง นาฬิกายังหยุดอยู่ที่ 03:33"];
   if(game.hospital&&game.hospital.escape!=="เฮลิคอปเตอร์")
     return ["หนีออกทาง"+game.hospital.escape,"คุณส่งสมุดเวรและเสียงทั้งสี่ให้หน่วยกู้ภัย ตีสามสามสิบสี่นาที โทรศัพท์ที่เคาน์เตอร์ดังขึ้นเป็นครั้งสุดท้าย สายฝนฝากคำขอบคุณไว้ก่อนวางสาย"];
-  if(game.hospital)return ["เวรสุดท้ายสิ้นสุดลง","บนเฮลิคอปเตอร์ วิทยุเรียกชื่อทีละคน ดาว จันทร์ แสง และสายฝน คราวนี้ทั้งสี่ตอบรับพร้อมกัน ตีสามสามสิบสี่นาที นาฬิกาในโถงเดินต่อเป็นครั้งแรกในรอบสิบเจ็ดปี"];
+  if(game.hospital)return ["เวรสุดท้ายสิ้นสุดลง","วิทยุเรียกชื่อทีละคน ดาว จันทร์ แสง และสายฝน คราวนี้ทั้งสี่ตอบรับพร้อมกัน ตีสามสามสิบสี่นาที นาฬิกาในโถงเดินต่อเป็นครั้งแรกในรอบสิบเจ็ดปี"];
   return noteCount(game) === notes.length
     ? ["ปลายสายที่เงียบลง", "คุณนำบันทึกทั้งห้าหน้าออกมาได้ ชื่อของแม่กับเมย์กลับมาอยู่ในรายงาน นาฬิกาเดินต่อเป็นครั้งแรกในรอบสิบปี"]
     : ["สายที่ไม่ได้รับ", "คุณหนีออกมาได้ แต่พอถึงบ้าน โทรศัพท์ก็ดังขึ้นอีกครั้ง สายจากห้อง 312 ยังรอให้อ่านบันทึกของเมย์ครบทั้งห้าหน้า"];
@@ -160,6 +162,16 @@ export function actionAt(game, player) {
   if (player.hidden) return { kind: "leave", text: game.hospital||game.dorm?"ออกจากที่ซ่อน":"ออกจากตู้" };
   if(player.vault)return {kind:"busy",text:"กำลังข้ามกำแพง"};
   const vault=romanVaultAction(game,player);if(vault&&!rescueAction(game,player))return vault;
+  if(photoDimension(player)){
+    const rescue=rescueAction(game,player);if(rescue)return rescue;
+    if(game.hospital){
+      const action=hospitalTravel(game,player)||hospitalUtility(game,player);
+      return ["door","switch","lift","liftCall","ramp","vent","hide","push","curtain","locked"].includes(action?.kind)?action:null;
+    }
+    if(game.dorm)return roomLightAction(game,player)||roomDoorAction(game,player)||dormPhysicalAction(game,player);
+    const action=roomLightAction(game,player)||roomDoorAction(game,player)||sceneryAction(game,player);
+    return ["roomDoor","roomLight","toggle","hide","leave","locked"].includes(action?.kind)?action:null;
+  }
   if(game.dorm){
     const action=rescueAction(game,player)||roomLightAction(game,player)||dormAction(game,player)||roomDoorAction(game,player);
     const drop=nearbyDrop(game,player);
@@ -323,6 +335,7 @@ export function interact(game, player, request = true) {
   const action = actionAt(game, player);
   // A late pickup request cannot take another object or trigger a nearby door.
   if(!action||action.kind==="locked")return;
+  if(photoDimension(player)&&!["vault","roomDoor","roomLight","door","switch","lift","liftCall","ramp","vent","hide","leave","rescue","push","curtain","cart","toggle"].includes(action.kind))return;
   if(action.kind==="vault")return request===true&&beginVault(game,player,action.id)?action:null;
   if(game.hospital&&!["rescue","pickup"].includes(action.kind)){
     const point=objectivePoint(game,action);
@@ -375,7 +388,7 @@ export function interact(game, player, request = true) {
     case "toggle":
     case "hide":
       useStorage(game, player, action);
-      if(action.kind==="toggle"&&opened(game,action.type,action.number,action.index)){
+      if(!photoDimension(player)&&action.kind==="toggle"&&opened(game,action.type,action.number,action.index)){
         const after=actionAt(game,player);
         // Only an actual, now-open empty container is recorded. Never pre-mark
         // a quest item or a later phase as searched.
@@ -420,8 +433,12 @@ export function interact(game, player, request = true) {
       game.stage = "evidence";
       break;
     case "escape":
+      scoreEvent(game,player,"escaped");
       finishRound(game,"won");
   }
-  if(completedAt)publishQuestCompletion(game,completedAt);
+  if(completedAt){
+    publishQuestCompletion(game,completedAt);
+    scoreWholeQuest(game,player,"legacy:"+action.kind+":"+completedAt.floor+":"+completedAt.x+":"+completedAt.z+(action.kind==="panel"?":"+game.installed:""));
+  }
   return action;
 }

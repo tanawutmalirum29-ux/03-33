@@ -1,3 +1,4 @@
+import {actorInMap} from "./world-dimension.js";
 import { tickHospitalHide } from "./hospital.js";
 import { allRooms, distance, roomsOn, sight } from "./floor.js";
 import { HIDE, hideWindow } from "./hunt.js";
@@ -38,7 +39,7 @@ function fileAt(p,game) {
 export const bit = (n) => 1 << (n >= 300 ? n - 301 : n - 201 + 12);
 export const opened = (game, type, number, index) => type === "files"
   ? !!(game.files[number - 207] & (1 << index)) : !!(game[type] & bit(number));
-export const occupied = (game, n) => Object.values(game.players).some((p) => !p.eliminated && p.hidden === n);
+export const occupied = (game, n) => Object.values(game.players).some((p) => actorInMap(game,p) && !p.eliminated && p.hidden === n);
 
 export function containerAt(game, player) {
   if (player.eliminated || player.hidden) return null;

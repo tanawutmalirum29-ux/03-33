@@ -1,0 +1,78 @@
+name: Individual score candidate checks
+on:
+  push:
+    branches: [codex/individual-round-score, codex/round-results-1-0-8]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: individual-score-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        if: ${{ !cancelled() }}
+      - run: npx wrangler deploy --dry-run
+        if: ${{ !cancelled() }}
+  baseline-visual-reproduction:
+    # Verified the five original visual-fixture failures on main in run 52122151723.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 30a5b1f0d5be2515f7be2e6518e5db5091fecbe3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Reproduce visual fixture failures on unchanged main
+        run: node --test test/actor-animation.test.js test/blackout-animation.test.js test/doll-gait.test.js
+  matched-ai-survey:
+    # Completed 100 candidate + 100 baseline rounds at 23caa246. Re-run explicitly when gameplay changes.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare unmodified baseline
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/score-baseline" 30a5b1f0d5be2515f7be2e6518e5db5091fecbe3
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/score-baseline/node_modules"
+          cp scripts/check-individual-score.mjs "$RUNNER_TEMP/score-baseline/scripts/"
+      - name: Candidate production AI
+        run: node scripts/check-individual-score.mjs --start=${{ matrix.start }} --count=10 --output=score-candidate.json
+      - name: Baseline production AI
+        working-directory: ${{ runner.temp }}/score-baseline
+        run: node scripts/check-individual-score.mjs --start=${{ matrix.start }} --count=10 --output="$GITHUB_WORKSPACE/score-baseline.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-score-${{ matrix.start }}
+          path: |
+            score-candidate.json
+            score-baseline.json
+          if-no-files-found: warn

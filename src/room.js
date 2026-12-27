@@ -327,7 +327,9 @@ export function chooseAbilities(room, slot, job, ghostType, index) {
   const card=index==null?(hunterCard(room,slot)??room):ghostCard(room,index);
   if (card&&ghostPresent(card)&&slot === (card.ghostSlot ?? 0)) {
     if(ghostType==="random")card.ghostRandom=true;
-    else if(Object.hasOwn(ghosts,ghostType)){card.ghostType=ghostType;card.ghostRandom=false;}
+    else if(Object.hasOwn(ghosts,ghostType)){
+      if(ghostType==="osman"&&ghostCards(room).some(other=>other!==card&&ghostPresent(other)&&!other.ghostRandom&&other.ghostType==="osman"))return;
+      card.ghostType=ghostType;card.ghostRandom=false;}
     normalizeRoomPerk(room);
   }
 }
@@ -354,8 +356,13 @@ export function resolveGhostType(room,random=Math.random){
 // Every guest gets the same orientation for their own role in stateFor.
 export function roundHunters(room,random=Math.random){
   const cards=ghostCards(room).filter(ghostPresent).sort((a,b)=>Number(b.ghostSlot===0)-Number(a.ghostSlot===0));
+  const explicitOsman=cards.find(card=>!card.ghostRandom&&card.ghostType==="osman");let osmanUsed=false;
   const [first,second]=cards.map(card=>{
-    const type=resolveGhostType(card,random);
+    let type=resolveGhostType(card,random);
+    if(type==="osman"&&(osmanUsed||explicitOsman&&card!==explicitOsman)){
+      const other=Object.keys(ghosts).filter(k=>k!=="osman");type=other[Math.min(other.length-1,Math.max(0,Math.floor(random()*other.length)))];
+    }
+    if(type==="osman")osmanUsed=true;
     const perk=resolvePerk(card.ghostSlot===null?"random":card.ghostPerk,type,humanCount(room)>=2,random);
     return {slot:card.ghostSlot,type,perk};
   });

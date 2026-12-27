@@ -56,8 +56,10 @@ try{
   assert.equal(await p.locator("#hud").evaluate(e=>e.classList.contains("humanHud")),side==="human");
   assert(await visible("#practiceSandboxToggle"));
   await tap("#practiceSandboxToggle");assert(await visible("#practiceSandbox"));await tap("#practiceSandboxClose");
-  // Reset from the existing pause UI and verify the map/role survive restart.
-  await tap("#pause");await p.locator("#practiceReset").waitFor({state:"visible"});await tap("#practiceReset");
+  // Closing the sandbox recaptures the desktop pointer. Use the game's
+  // pause shortcut there and the on-screen button on touch devices.
+  if(w===1280)await p.keyboard.press("p");else await tap("#pause");
+  await p.locator("#practiceReset").waitFor({state:"visible"});await tap("#practiceReset");
   await p.locator("#hud").waitFor({state:"visible"});
   assert.equal(await p.locator("#hud").evaluate(e=>e.classList.contains("hospital")),map==="hospital");
   assert.equal(await p.locator("#hud").evaluate(e=>e.classList.contains("humanHud")),side==="human");

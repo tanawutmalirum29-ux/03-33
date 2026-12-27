@@ -358,346 +358,6 @@ input[type="checkbox"] {
 #error:empty {
   display: none;
 }
-/* Room setup */
-.panel.lobby {
-  width: min(94vmax, 980px);
-  max-width: 98vmax;
-  max-height: min(96dvmin, 96%);
-  padding: clamp(16px, 3vmax, 32px);
-  background: linear-gradient(145deg, #172523, #0a1010 70%);
-}
-.roomHeader, #invite, .roomFooter, .name, .hunter, .segments {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.roomHeader h2 {
-  margin: 0;
-}
-#members, #invite, #closedRoom, #roomStatus {
-  font-size: 14px;
-  color: #b9c8c4;
-}
-#invite, #closedRoom, #roomStatus {
-  margin-left: auto;
-}
-#invite {
-  position: relative;
-}
-#copy {
-  padding: 4px 12px;
-  color: #aabfb9;
-}
-#copy svg {
-  width: 18px;
-  height: 18px;
-}
-#number {
-  font: 700 22px var(--mono);
-  color: var(--ash);
-  letter-spacing: 0.14em;
-  user-select: none;
-}
-#copyResult:not(:empty) {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  white-space: nowrap;
-  background: #030909;
-  padding: 6px 10px;
-  z-index: 2;
-}
-#roster {
-  margin: 24px 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: clamp(8px, 1.5vmax, 16px);
-}
-.seat {
-  --accent: #8ce1c8;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px dashed #a7b7b344;
-  background: #040c0c6b;
-  height: clamp(198px, 34vmin, 256px);
-  border-radius: 3px;
-}
-.seat.present {
-  border: 1px solid #9fc8ba63;
-}
-.seat.spooky {
-  --accent: #ff8774;
-  border-color: #ff877488;
-}
-.seat.self {
-  border-color: var(--accent);
-}
-.seatNo, .you {
-  position: absolute;
-  top: 10px;
-  font: bold 12px var(--mono);
-  letter-spacing: 0.1em;
-  color: #79908b;
-  left: 12px;
-}
-.present .seatNo {
-  color: #fff;
-  text-shadow: 0 1px 5px black;
-}
-.vacant {
-  height: 100%;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  color: #88a09b;
-  gap: 10px;
-  font-size: 14px;
-}
-.vacant svg, .name svg {
-  width: 38px;
-  height: 38px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.25;
-  opacity: 0.55;
-}
-.occupied img, .occupied::before {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-  z-index: -2;
-}
-.occupied::before {
-  content: "";
-  z-index: -1;
-  background: linear-gradient(#0209074d, transparent 35%, #0309093b 55%, #030808f5 98%),
-    repeating-linear-gradient(transparent 0 2px, #0001 3px);
-}
-.spooky img {
-  filter: grayscale(0.45) sepia(0.3) brightness(1.24);
-}
-.you {
-  left: auto;
-  right: 6px;
-  top: 6px;
-  color: #0b1211;
-  background: var(--accent);
-  font: bold 12px/1.6 "Noto Sans Thai", sans-serif;
-  padding: 0 6px;
-  border-radius: 2px;
-}
-.caption {
-  position: absolute;
-  left: 14px;
-  bottom: 12px;
-  text-shadow: 0 2px 7px black;
-}
-.name {
-  gap: 6px;
-  color: white;
-  font-weight: bold;
-  font-size: 17px;
-}
-.name svg {
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.9;
-  color: #ffd17e;
-  opacity: 1;
-}
-.role {
-  font-size: 14px;
-  color: var(--accent);
-}
-.role::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  margin: 0 7px 2px 1px;
-  background: currentColor;
-}
-.setup {
-  display: grid;
-  grid-template-columns: 2fr 3fr;
-  gap: 24px;
-}
-.settingTitle {
-  color: #c6d2cf;
-  font-size: 15px;
-  margin-bottom: 7px;
-}
-.segments {
-  gap: 5px;
-}
-.segments button {
-  padding: 6px 4px;
-  flex: 1;
-  gap: 7px;
-  font-size: 15px;
-}
-.segments [aria-pressed="true"] {
-  background: #263734;
-  color: white;
-  border-color: #abc6c1;
-}
-#human[aria-pressed="true"] {
-  background: #193931;
-  color: #9df4db;
-  border-color: #6fcbb2;
-}
-#ghost[aria-pressed="true"] {
-  background: #461f1c;
-  color: #ffad9e;
-  border-color: #f47666;
-}
-.hunter {
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
-}
-
-.roomFooter {
-  border-top: 1px solid #cddfdc25;
-  margin-top: 24px;
-  padding-top: 20px;
-  gap: 18px;
-}
-#leave {
-  font-size: 14px;
-  padding-right: 0;
-}
-#start {
-  min-width: 170px;
-  gap: 10px;
-}
-@media (max-width: 640px) and (max-height: 640px) {
-  .roomHeader, #invite, .roomFooter {
-    gap: 8px;
-  }
-  .roomHeader h2 {
-    font-size: 22px;
-  }
-  #invite > span:first-child {
-    display: none;
-  }
-  #number {
-    font-size: 17px;
-  }
-  #copy {
-    gap: 6px;
-    padding-inline: 7px;
-  }
-  #roster {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 14px 0;
-  }
-  .seat {
-    height: clamp(132px, 20dvmin, 192px);
-  }
-  .seat.spooky {
-    grid-area: 1 / 3 / 3 / 4;
-    height: auto;
-  }
-  .caption {
-    bottom: 5px;
-    left: 6px;
-  }
-  .name {
-    gap: 3px;
-    font-size: 14px;
-  }
-  .setup {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .hunter {
-    padding-left: 0;
-    border: none;
-  }
-  .roomFooter {
-    margin-top: 16px;
-    padding-top: 12px;
-    flex-wrap: wrap;
-  }
-  #roomStatus {
-    width: 100%;
-    order: -1;
-    text-align: center;
-  }
-  #start {
-    margin-left: auto;
-    min-width: 130px;
-  }
-}
-@media (max-width: 360px), (max-height: 350px) {
-  .you {
-    top: auto;
-    bottom: 4px;
-  }
-  .seatNo {
-    left: 6px;
-    top: 6px;
-  }
-}
-@media (max-height: 560px), (max-width: 560px) {
-  .panel.lobby {
-    padding: 10px 16px;
-    width: min(96vmax, 870px);
-  }
-  .roomHeader h2 {
-    font-size: 21px;
-  }
-  #roster {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    margin: 10px 0;
-  }
-  .seat.spooky {
-    grid-area: auto;
-  }
-  .seat, .seat.spooky {
-    height: clamp(102px, 96dvmin - 196px, min(40dvmin, 210px));
-  }
-  .caption {
-    left: 8px;
-    bottom: 3px;
-    line-height: 1.35;
-  }
-  .name {
-    gap: 3px;
-    font-size: 14px;
-  }
-  .setup {
-    grid-template-columns: 2fr 3fr;
-    gap: 12px;
-  }
-  .hunter {
-    padding-left: 10px;
-  }
-  .settingTitle {
-    margin-bottom: 2px;
-    font-size: 13px;
-  }
-  .roomFooter {
-    margin-top: 10px;
-    padding-top: 8px;
-    flex-wrap: nowrap;
-  }
-  #roomStatus {
-    order: 0;
-    width: auto;
-    font-size: 12px;
-  }
-  #room button {
-    min-height: 36px;
-    padding-block: 4px;
-    font-size: 14px;
-  }
-}
 #hud {
   isolation: isolate; /* HUD children stay below the modal/paused panels. */
   --gutter: max(3vmax, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -1234,39 +894,7 @@ input[type="checkbox"] {
 .rosterPlayer.downedPlayer{color:#ffd797;border-left:2px solid #f5b968;}
 #rescuePilot{white-space:nowrap;flex:none;}
 #rescuePilot[aria-pressed="true"]{color:#a6edbc;border-color:#74b98c;background:#173a29da;}
-.panel.prepare { width: min(92vmax, 710px); }
-.brief, .depart, .lobbySkills { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .roundInfo { color: #aecbc4; font-size: 14px; }
-#room .roundInfo { margin: 8px 0; }
-#roundTime { color: #e7ceb0; font: 600 15px var(--mono); }
-.brief .roundInfo { text-align: right; }
-.loadouts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.loadouts > div { background: #061010; border: 1px solid #97dbbd4f; padding: 16px 18px; }
-.loadouts > div + div { border-color: #c6886c55; background: #160e0c; }
-#prepare label, .lobbySkills label { min-height: auto; border: none; font-size: 14px; color: #c0ccc6; }
-#prepare .choice, .lobbySkills .choice { max-width: 100%; min-height: 38px; padding: 4px 8px; font-size: 16px; }
-.loadouts .choice { width: 100%; margin-top: 5px; }
-.loadouts h3 { color: #a2f0cd; font-size: 16px; margin: 14px 0 3px; }
-.loadouts > div + div h3 { color: #ffb48a; }
-.loadouts p { margin: 0; font-size: 15px; line-height: 1.55; }
-.depart { margin-top: 21px; }
-.depart label { gap: 10px; }
-.lobbySkills { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e3fff022; }
-#roleSkill { flex: 1; font-size: 13px; color: #aec9bc; }
-@media (max-height: 550px), (max-width: 550px) {
-  .panel.prepare { padding: 10px 18px; width: min(95vmax, 740px); max-height: min(98dvmin, 98%); }
-  .brief h2 { margin: 2px 0 6px; font-size: 20px; white-space: nowrap; }
-  .roundInfo, #roundTime { font-size: 12px; }
-  .brief .roundInfo { margin-bottom: 4px; }
-  .loadouts { gap: 9px; }
-  .loadouts > div { padding: 6px 11px; }
-  .loadouts p, #prepare label { font-size: 13px; }
-  .loadouts h3 { margin-top: 5px; font-size: 14px; }
-  .depart { margin-top: 8px; }
-  .depart button { min-height: 40px; }
-  .lobbySkills { flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; padding-top: 5px; }
-  #roleSkill { font-size: 12px; }
-}
 
 /* All panels and notifications live on the same rotated surface as the HUD. */
 #panels, #popup { grid-template-columns: 100%; grid-template-rows: 100%; }
@@ -1509,53 +1137,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   -webkit-touch-callout:default;touch-action:manipulation;
 }
 .nameEntry input {flex:1;max-width:68% !important}
-.panel.lobby {
-  width:min(96%,980px);height:min(96%,96dvmin);max-height:96%;
-  max-width:96%;overflow:hidden;touch-action:none;padding:clamp(8px,2.5vmin,28px);
-}
-.panel.lobby #waiting,.panel.lobby #room {height:100%;min-height:0;}
-.panel.lobby #room {
-  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
-  gap:clamp(4px,1.1vmin,14px);overflow:hidden;
-}
-.roomDetails {display:flex;align-items:center;gap:10px;min-width:0;}
-.roomDetails .roundInfo {flex:1;min-width:0;margin:0!important;font-size:clamp(10px,1.8vmin,14px);line-height:1.3;}
-#rename {display:flex;gap:5px;min-width:0;flex:0 1 42%;align-items:center;}
-#rename input {flex:1;width:0}
-#rename button {white-space:nowrap;flex:none;padding:4px 8px;min-height:36px;font-size:13px}
-.panel.lobby #roster {margin:0;min-height:0;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.2vmin,14px);}
-.panel.lobby .seat,.panel.lobby .seat.spooky {height:100%;min-height:0;grid-area:auto;}
-.panel.lobby .occupied img {object-fit:contain;object-position:center;}
-.panel.lobby .caption {right:7px;left:7px;bottom:5px;min-width:0;}
-.panel.lobby .name {min-width:0;font-size:clamp(12px,2.3vmin,17px);}
-.panel.lobby .name span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
-.panel.lobby .name svg {flex:none;}
-.panel.lobby .role {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:clamp(10px,2vmin,14px);}
-.panel.lobby .roomFooter {margin:0;padding-top:clamp(3px,1vmin,14px);flex-wrap:nowrap}
-.panel.lobby .lobbySkills {margin:0;padding-top:clamp(3px,.8vmin,10px);flex-wrap:nowrap;gap:6px;}
-.panel.lobby .lobbySkills label {flex:none;gap:4px;}
-.panel.lobby #roleSkill {min-width:0;line-height:1.3;font-size:clamp(10px,1.75vmin,13px)}
-.panel.lobby #roomStatus {width:auto;order:0;min-width:0;text-align:right;line-height:1.3;}
-.panel.lobby .setup {grid-template-columns:2fr 3fr;min-width:0;gap:12px;}
-.panel.lobby .setup > div {min-width:0;}
-.panel.lobby .hunter {padding-left:10px;}
-.panel.lobby #start {min-width:clamp(92px,17vmin,170px)}
-@media (max-height:500px),(max-width:500px) {
-  .panel.lobby {padding:6px 10px;}
-  .panel.lobby #room {gap:4px;}
-  .panel.lobby #room button {min-height:32px;font-size:12px;padding:3px 7px;gap:4px;}
-  .panel.lobby #roomName {min-height:32px;height:32px;}
-  .panel.lobby .roomHeader h2 {font-size:19px;}
-  .panel.lobby #members,.panel.lobby #closedRoom,.panel.lobby #roomStatus {font-size:11px;}
-  .panel.lobby .settingTitle {font-size:11px;margin-bottom:2px;}
-  .panel.lobby .lobbySkills label {font-size:11px;}
-  .panel.lobby .lobbySkills .choice {min-height:32px;font-size:12px;}
-  .panel.lobby .vacant {gap:3px;font-size:11px;}
-  .panel.lobby .vacant svg {width:24px;height:24px;}
-  .panel.lobby .seatNo,.panel.lobby .you {top:3px;font-size:10px;}
-  .panel.lobby .you {bottom:auto;}
-  .panel.lobby .roomFooter {gap:8px;}
-}
 /* The guide is intentionally scrollable, but uses both sides of a wide screen. */
 .panel.instructions {width:min(94%,1080px);max-width:94%;max-height:94%;padding:clamp(12px,3vmin,34px);overflow:auto;touch-action:pan-y;}
 .instructionGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));column-gap:clamp(18px,3vmin,36px);row-gap:0;align-items:start;}
@@ -1577,7 +1158,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
  #gameMic {height:38px;min-width:36px;padding:0 7px}
  #gameMic svg {width:18px;height:18px}
  #lobbyMic {max-width:104px}
- .panel.lobby .roomFooter {gap:5px}
 }
 
 /* Hearing replaces the ghost's exact-position radar with unobtrusive direction cues. */
@@ -1608,22 +1188,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .watchHint {font-size:11px;color:#d1dccf}
 @media(pointer:coarse){.watchControls kbd{display:none}}
 @media(max-height:480px),(max-width:480px){#lifeStatus{font-size:11px;margin-top:1px}.watchControls{padding:3px 7px;gap:5px}.watchName strong{font-size:14px}.watchLabel,.watchHint{font-size:10px}}
-
-/* One lobby row houses both real-role choices and the shared AI controls. */
-.panel.lobby .setup {grid-template-columns: minmax(0,2fr) minmax(72px,.95fr) minmax(0,3fr); gap:clamp(5px,1.5vmin,14px);}
-.panel.lobby #humanBotControl {min-width:0;}
-.botStepper {display:flex;align-items:center;justify-content:center;gap:clamp(3px,.7vmin,8px);height:auto;}
-.panel.lobby .botStepper button {flex:1;min-width:0;min-height:44px;padding-inline:4px;justify-content:center;font:700 clamp(18px,3vmin,24px) var(--mono);}
-#botCount {flex:0 0 2ch;text-align:center;font:700 clamp(14px,2.3vmin,20px) var(--mono);color:#cde4d6;}
-#botCount:only-child {flex:1;}
-.botSeat:not(.spooky) .seatNo {color:#a2e8ca;border-color:#6da68e;background:#123528c9;}
-.panel.lobby #members {white-space:nowrap;}
-@media (max-height:500px),(max-width:500px) {
-  .panel.lobby .setup {grid-template-columns:minmax(0,2fr) minmax(70px,1fr) minmax(0,2.6fr);gap:6px;}
-  .panel.lobby .hunter {padding-left:6px;}
-  .panel.lobby #room .botStepper button {font-size:18px;min-height:32px;padding-inline:3px;}
-  .panel.lobby #room .segments button {gap:3px;min-width:0;padding-inline:3px;}
-}
 
 /* Art in the item belt is a render of the same meshes used on the map.
    Both charge indicators use identical percent/color states. */
@@ -1760,14 +1324,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
  #archiveMode,#soloArchive{padding:4px 7px;font-size:12px;white-space:nowrap}
 }
 
-/* Optional bonus is a separate result-screen action, not another page. */
-.panel.result { width:min(92%,720px); padding:clamp(12px,4vmin,30px); }
-.panel.result h2 { font-size:clamp(20px,4vmin,30px); margin:0 0 clamp(7px,1.5vmin,15px); }
-.panel.result p { margin:6px 0 clamp(8px,2vmin,16px); font-size:clamp(13px,2.5vmin,16px); line-height:1.5; }
-#postscriptHint { color:#dfc294; }
-.resultActions { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
-.resultActions button { flex:1 1 108px; justify-content:center; min-height:36px; padding:6px 10px; font-size:clamp(12px,2.4vmin,16px); }
-#postscript { border-color:#b29364; color:#f3d9a6; }
 
 /* A small safe-area overlay: one compact button per completed clip. */
 #archiveShare { position:absolute; right:var(--gutter); top:calc(var(--top) + 40px);
@@ -1793,9 +1349,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 
 
 /* Character portraits are the actual lobby selection controls. */
-.panel.lobby #room{grid-template-rows:auto auto minmax(0,1fr) auto auto}
-.panel.lobby .setup.seatSetup{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:clamp(5px,1.3vmin,15px)}
-.seatHint{color:#b0ccc5;line-height:1.35;font-size:clamp(11px,2vmin,15px)}
 .panel.lobby .seatSelect{position:absolute;z-index:1;inset:0;width:100%;height:100%;min-height:0!important;border:0!important;border-radius:0;background:transparent!important;padding:0!important;box-shadow:none!important;cursor:pointer;touch-action:manipulation}
 .panel.lobby .seatSelect:disabled{cursor:default;opacity:1}
 .panel.lobby .seat.selectable:has(.seatSelect:focus-visible),.panel.lobby .seat.selectable:hover{border-color:var(--accent)}
@@ -1803,15 +1356,9 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby .seatAction{position:absolute;right:5px;top:5px;z-index:4;display:grid;place-items:center;width:clamp(30px,7vmin,42px);height:clamp(30px,7vmin,42px);min-height:0!important;padding:0!important;border-radius:50%;background:#172522e8;border:1px solid #8ec6b6;color:#f4fff8;font:700 clamp(20px,4vmin,27px)/1 var(--mono)!important;touch-action:manipulation}
 .panel.lobby .seatAction[data-action="kick"]{border-color:#bc7373;color:#ffb1a6;background:#3b2020e8}
 .panel.lobby .seatAction[hidden]{display:none!important}
-.panel.lobby .seat.selectable::after{content:"แตะเลือก";position:absolute;pointer-events:none;bottom:clamp(34px,8vmin,64px);right:5px;padding:2px 5px;font-size:clamp(9px,1.6vmin,12px);color:#e5fff0;background:#132821bb;border-radius:3px}
-.panel.lobby .seat[data-mode="move"].selectable::after{content:"แตะเพื่อย้าย"}
-.panel.lobby .seat[data-mode="swap"].selectable::after{content:"ขอสลับที่"}
-.panel.lobby .seat[data-mode="ai-configure"].selectable::after{content:"เลือก / ย้าย"}
 .panel.lobby .randomPortrait{filter:grayscale(1) brightness(.35) blur(2px)}
 .panel.lobby .seatSpeaking{top:clamp(36px,9vmin,51px)}
 @media(max-height:500px),(max-width:500px){
- .panel.lobby .setup.seatSetup{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
- .panel.lobby .seatHint{font-size:11px}
  .panel.lobby #room .seatAction{min-width:0;width:30px;height:30px;border-radius:50%}
 }
 
@@ -1825,7 +1372,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .seatPerk svg,.perkGrid svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 
 /* The consent controls occupy the existing lobby help area; no popup or camera jump. */
-.panel.lobby .seatHelp{min-width:0;display:grid;gap:3px}
 .panel.lobby .seatSwap{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;padding:3px 6px;background:#24362c;border:1px solid #71967d;border-radius:5px;font-size:clamp(11px,2.3vmin,14px);line-height:1.3}
 .panel.lobby .seatSwap[hidden],.panel.lobby #seatFeedback[hidden]{display:none!important}
 .panel.lobby #seatSwapText{flex:1 1 110px;overflow-wrap:anywhere}
@@ -1833,46 +1379,11 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby #seatAccept{background:#325e3d;border-color:#9ce1a9;color:#e1ffe5}
 .panel.lobby #seatDecline{background:#342121;border-color:#a36b6b;color:#ffcece}
 .panel.lobby #seatFeedback{color:#f3d9a1;font-size:clamp(11px,2vmin,13px);line-height:1.2}
-.panel.lobby .seat.spooky:not(.present){border-style:dashed}
-
-/* Practice uses the same compact, fitted pre-round panel, without adding HUD controls to story rounds. */
-.panel.practice .practiceSides{margin:0 0 10px;gap:8px}
-.panel.practice .practiceSides button{flex:1;min-height:34px}
-.practiceGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-.practiceGrid>div{min-width:0;background:#061010;border:1px solid #97dbbd4f;padding:9px 12px;border-radius:4px}
-.practiceGrid label{min-height:0;border:0;font-size:13px;color:#c0ccc6}
-.practiceGrid .choice {width:100%;max-width:100%;margin:5px 0;min-height:34px;justify-content:space-between;font-size:clamp(12px,2.6vmin,16px);}
-.practiceGrid p{font-size:clamp(11px,2.2vmin,14px);line-height:1.3;min-height:2.6em;margin:4px 0 0;color:#c0ccc6}
 #practicePerk svg{width:24px;height:24px;flex:none;fill:none;stroke:#e4c48c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.practiceOptions{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.practiceOptions label{min-height:0;gap:6px;display:flex;align-items:center;border:0;font-size:clamp(11px,2.4vmin,14px)}
-/* The opponent-perk picker occupies a fixed compact slot, not another
-   card. Only practice exposes it; normal lobby/perks stay unchanged. */
-.practiceOptions .practiceOpponent #practiceOpponentPerk{flex:none}
 .practiceOptions .practiceOpponent #practiceOpponentPerk[data-side="ghost"]{color:#efc18b;border-color:#a98658;background:#3a2b20}
-.practiceOptions .choice{min-height:34px;padding:5px 9px;max-width:none;white-space:nowrap;flex:none;}
 #practiceTag{font-size:clamp(10px,2vmin,13px);color:#a5e0bd;letter-spacing:.03em}
 .guideFooter #practiceReset[hidden],#practiceSetup[hidden],#practiceTag[hidden]{display:none!important}
-@media(max-height:500px),(max-width:500px){
- .panel.practice .practiceSides{margin-bottom:5px}
- .practiceGrid{gap:6px;margin-bottom:5px}
- .practiceGrid>div{padding:5px 8px}
- .practiceGrid p{min-height:0;font-size:12px}
- .practiceOptions{gap:4px;flex-wrap:wrap}
- .practiceOptions label{gap:4px}
- .practiceOptions button{min-height:32px;padding:3px 6px;font-size:12px}
- .depart #openPractice{font-size:13px;padding:4px 8px;white-space:nowrap}
-}
-
-/* The lobby difficulty control is a permanent one-button slot. Roster changes
-   and short/long notices may not change the height of the card grid. */
-.panel.lobby .difficultySetting{justify-content:flex-end;gap:clamp(4px,1.2vmin,10px);white-space:nowrap;min-width:0;font-size:clamp(11px,2vmin,15px)}
-.panel.lobby #lobbyDifficulty{flex:0 0 clamp(62px,19vmin,112px);width:clamp(62px,19vmin,112px);min-width:0;height:clamp(32px,8vmin,44px);min-height:0;padding:0 6px;display:grid;place-items:center;white-space:nowrap;touch-action:manipulation}
-.panel.lobby #lobbyDifficulty:disabled{opacity:1;color:#b9c8c4;cursor:default}
-.panel.lobby #roomStatus{flex:1 1 0;min-width:0;height:2.6em;min-height:2.6em;max-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
-
 /* Human perk icons occupy the existing label row; the game canvas and lobby cards remain fixed. */
-.perkLabelRow{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:4px;height:clamp(26px,6.5vmin,34px)}
 .humanPerkChoice{width:clamp(26px,6.5vmin,34px);height:clamp(26px,6.5vmin,34px);min-height:0!important;padding:4px!important;border-radius:50%;color:#b8f0e1;border-color:#70b9a3;background:#193732;flex:none}
 .humanPerkChoice svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .panel.lobby .seatPerk.humanPerk{color:#b8f0e1;border-color:#70b9a3;background:#193732e8}
@@ -1924,6 +1435,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #hud.localImpact{opacity:0;pointer-events:none;}
 #hud.localImpact *{pointer-events:none!important;}
 /* The room code remains copyable; sharing a public invitation is separate. */
+#number {user-select: none;}
 #copyInvite,#shareInvite{display:inline-flex;align-items:center;justify-content:center;gap:.25em;white-space:nowrap;padding:.35em .5em;min-width:0;}
 #copyInvite svg,#shareInvite svg{width:1em;height:1em;flex:0 0 auto;}
 #invite{position:relative;gap:.35em;}
@@ -1967,14 +1479,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   #options label { min-height:42px;font-size:clamp(11px,3.6cqh,14px); }
   #options label button { min-height:34px;padding:3px 5px;font-size:12px; }
   #options input[type="range"] { min-width:0; }
-  .panel.lobby { height:96%;padding:6px 10px; }
-  .panel.lobby #room { grid-template-rows:auto auto minmax(66px,1fr) auto auto;gap:4px; }
-  .panel.lobby .roomHeader,.panel.lobby .roomDetails,.panel.lobby .roomFooter { gap:5px; }
-  .panel.lobby #room button { padding:3px 5px;gap:4px; }
-  .panel.lobby #invite>span:first-child { display:none; }
-  .panel.lobby #copyResult { position:absolute;right:0;top:100%;z-index:9;margin:0;white-space:nowrap; }
-  .panel.lobby .roomFooter { padding-top:3px; }
-  .panel.lobby .seatSelect { min-height:0!important; }
   #popupCard { width:min(94%,720px); }
 }
 @container (max-width:480px) {
@@ -1983,19 +1487,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   #friends #joinDivider { margin:0; }
   #home #menu { left:7%;width:75%; }
   #home .choices { min-width:0; }
-  .panel.lobby #room { grid-template-rows:auto auto minmax(90px,1fr) auto auto; }
-  .panel.lobby .roomHeader,.panel.lobby .roomDetails,.panel.lobby .roomFooter { flex-wrap:wrap;gap:5px; }
-  .panel.lobby #roster { gap:3px; }
-  .panel.lobby #roomStatus { min-width:70px; }
-  .panel.lobby .seatSetup { grid-template-columns:1fr; }
-  .panel.lobby .seatAction,.panel.lobby .seatPerk { left:auto;right:1px;width:25px;height:25px; }
-  .panel.lobby .seatPerk { top:30px; }
-  #rename { flex:1 1 44%; }
 }
-/* At extremely small heights or while the soft keyboard is open, keep all
-   controls reachable instead of hiding overflow as if the room could fit. */
-.panel.lobby { overflow-y:auto;touch-action:pan-y; }
-.panel.lobby #room { min-height:218px;overflow:visible; }
 /* Keep controls clear of notches and home indicators in either orientation.
    Only the menu/dialogs are inset; the game canvas is still edge-to-edge. */
 body { --ui-safe-top:env(safe-area-inset-top,0px);--ui-safe-right:env(safe-area-inset-right,0px);--ui-safe-bottom:env(safe-area-inset-bottom,0px);--ui-safe-left:env(safe-area-inset-left,0px); }
@@ -2043,11 +1535,6 @@ button.roundMode,#floorTabs button,#records .guideTask{
 .mapPicker button[aria-pressed=true],#soloPair[aria-pressed=true]{background:#1b3834;color:#d1fff1;border-color:#87cfbb}
 .mapPicker span {color:#f57668}
 .hospitalOptions{font-size:14px;color:#bedad4}
-.panel.lobby #roster.hospital{grid-template-rows:repeat(2,minmax(0,1fr))}
-.panel.lobby #roster.hospital .seat:nth-child(9){grid-row:1;grid-column:5}
-.panel.lobby #roster.hospital .seat:nth-child(10){grid-row:2;grid-column:5}
-.panel.lobby #roster.hospital .caption {background:linear-gradient(transparent,#070d0df2 40%);padding-top:8px;bottom:0}
-.panel.lobby #roster.hospital .seat.selectable::after{display:none}
 #hud.hospital #playerRoster:has(:nth-child(5)){display:grid;grid-template-columns:1fr 1fr}
 #hud.hospital #playerRoster:has(:nth-child(5)) .rosterPlayer{font-size:clamp(9px,1.65vmin,13px);padding:2px}
 #hud.transit #prompt{top:76%;background:#081615ea}
@@ -2063,11 +1550,6 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #liftFloors button:disabled{opacity:.48}
 @media(max-height:360px){.liftPanel{gap:5px}#liftFloors button,#liftCancel{min-height:34px}}
 @media (max-height:540px),(max-width:540px){
- .panel.lobby #roster.hospital{min-height:158px}
- .panel.lobby:has(#roster.hospital) #room{overflow-y:auto;touch-action:pan-y}
- .panel.lobby #roster.hospital .role,.panel.lobby #roster.hospital .seatNo{display:none}
- .panel.lobby #roster.hospital .vacantLabel{font-size:10px}
- .panel.lobby #roster.hospital .caption{font-size:10px;padding-top:0}
  .mapPicker button,.hospitalOptions button{min-height:30px;padding:2px 6px}
  .hospitalOptions{font-size:12px}
 }
@@ -2211,96 +1693,11 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #questOverview .questLockReason{grid-column:1/-1;color:#e1c79d;font-size:.82em}
 #questOverview .questLockReason[hidden],#questOverview .questRecommendation[hidden]{display:none!important}
 
-/* Terminal-only scoreboard: lobby character portraits, clear team result,
-   responsive cards; natural modal scrolling keeps footer/actions reachable. */
-.panel.result{width:min(96%,1160px);max-height:96%;padding:clamp(9px,2.2vmin,24px);overflow-x:hidden;}
-#finish{min-width:0;}
-#roundSummary[hidden]{display:none!important}
-#roundSummary{display:grid;gap:10px;margin:8px 0 12px;min-width:0}
-.roundScore{background:#0c1917;border:1px solid #5f8476;border-radius:5px;padding:8px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
-.roundScoreMetric{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;color:#cbe8d9}
-.roundScoreMetric b{font-size:clamp(20px,4.8vmin,30px);white-space:nowrap}
-.roundScoreMetric span,.roundScoreRule{font-size:clamp(11px,2.5vmin,14px);line-height:1.4}
-.roundScoreRule{text-align:right;color:#bad2c7;overflow-wrap:anywhere}
-.roundScoreBar{grid-column:1/-1;position:relative;height:7px;border-radius:6px;background:#421f25;overflow:hidden}
-.roundScoreBar:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff9}
-.roundScoreBar i{height:100%;display:block;background:#75c6a4;border-radius:6px}
-#roundSummary[data-winner=draw] .roundScore{border-color:#d0b06d}
-#roundSummary[data-winner=hunter] .roundScore{border-color:#a35359}
-.roundTeams{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:10px;align-items:start;min-width:0}
-.roundTeam{min-width:0;display:grid;gap:6px}
-.roundTeamHead{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
-.roundTeamHead h3{font-size:clamp(13px,2.8vmin,17px);margin:0;color:#d2e6db}
-.roundTeamBadge{font-size:12px;font-weight:700;padding:3px 8px;border-radius:4px;color:#cff8e2;background:#214838;border:1px solid #527f69;white-space:nowrap}
-.roundTeamBadge[data-result=loss]{color:#ffe0df;background:#592e31;border-color:#aa6669}
-.roundTeamBadge[data-result=draw]{color:#ffe7af;background:#5b4829;border-color:#ac905f}
-.roundTeamGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;min-width:0}
-.roundTeam[data-team=hunter] .roundTeamGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
-.roundActor{min-width:0;overflow:hidden;display:grid;grid-template-rows:auto 1fr;background:#101e1b;border:1px solid #48675a;border-radius:5px}
-.roundTeam[data-team=hunter] .roundActor{background:#211817;border-color:#79564d}
-.roundActor.roundSelf{border-color:#e9ce8c;box-shadow:inset 0 0 0 1px #e9ce8c}
-.roundPortrait{position:relative;min-width:0;height:clamp(64px,16vmin,138px);background:radial-gradient(ellipse at 50% 65%,#243d34,#0a1311)}
-.roundTeam[data-team=hunter] .roundPortrait{background:radial-gradient(ellipse at 50% 65%,#49312a,#140e0d)}
-.roundPortrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center 42%;}
-.roundPortraitFallback{display:grid;place-items:center;height:100%;font-size:13px;color:#b0c6bd}
-.roundBadges{position:absolute;top:4px;left:4px;right:4px;display:flex;justify-content:space-between;gap:2px}
-.roundBadges span{font-size:10px;font-weight:700;color:#d5e8df;background:#081611d9;border:1px solid #7ba69188;padding:1px 4px;border-radius:3px;white-space:nowrap}
-.roundBadges .roundYou{color:#ffdf94;border-color:#e9ce8c}
-.roundActorBody{min-width:0;padding:6px;display:grid;grid-auto-rows:max-content;align-content:start;gap:3px}
-.roundActorName{font-size:clamp(12px,2.7vmin,15px);overflow-wrap:anywhere;line-height:1.25}
-.roundActorRole{color:#b3c6ba;font-size:clamp(10px,2.1vmin,12px)}
-.roundStatus{justify-self:start;background:#323a37;color:#dce8e1;padding:2px 5px;border-radius:3px;font-size:clamp(10px,2.1vmin,12px);line-height:1.25;font-weight:700}
-.roundActor[data-status=escaped] .roundStatus{color:#c3ffdf;background:#1e4a35}
-.roundActor[data-status=dead] .roundStatus,.roundActor[data-status=not-escaped] .roundStatus{color:#ffc8c5;background:#542b31}
-.roundActor[data-status=disconnected] .roundStatus{color:#e2d4bc;background:#494238}
-.roundActorStats,.roundEscapeRoute{font-size:10px;color:#b4c9be;overflow-wrap:anywhere}
-.roundActorPerk{border-top:1px solid #889e8d33;padding-top:6px;margin-top:3px;min-width:0}
-.roundPerkHead{display:flex;align-items:center;gap:4px;color:#d9be82;min-width:0}
-.roundPerkHead b{font-size:clamp(11px,2.3vmin,13px);line-height:1.25;color:#ffe2a8;overflow-wrap:anywhere}
-.roundPerkHead svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.roundPerkDescription,.roundNoPerk{display:block;font-size:clamp(10px,2vmin,12px);line-height:1.4;color:#c0d0c7;overflow-wrap:anywhere;margin-top:3px}
-@container (max-width:850px){.roundTeamGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.roundTeams{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr);gap:7px}}
-@container (max-width:620px){.roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundPortrait{height:clamp(60px,21vmin,95px)}.roundTeams{gap:6px}.roundActorBody{padding:5px}.roundScore{padding:6px;gap:4px 8px}}
-@container (max-width:380px){.roundTeams{grid-template-columns:minmax(0,1fr)}.roundTeam[data-team=hunter] .roundTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.roundScore{grid-template-columns:1fr}.roundScoreRule{text-align:left}}
-
-/* Expanded V2 lobby: eight survivor cards and two separate hunter cards. */
-.panel.lobby #roster.expanded{grid-template-rows:repeat(2,minmax(0,1fr))}
-.panel.lobby #roster.expanded .seat:nth-child(9){grid-row:1;grid-column:5}
-.panel.lobby #roster.expanded .seat:nth-child(10){grid-row:2;grid-column:5}
-.panel.lobby #roster.expanded .caption{background:linear-gradient(transparent,#070d0df2 40%);padding-top:8px;bottom:0}
-.panel.lobby #roster.expanded .seat.selectable::after{display:none}
-.panel.lobby #lobbyEconomy{flex:none;white-space:nowrap;min-width:clamp(72px,18vmin,118px);padding-inline:7px}
-.panel.lobby #lobbyEconomy[aria-pressed="true"]{color:#b9eac4;border-color:#74b98c;background:#173a29da}
-.panel.lobby #lobbyEconomy[hidden]{display:none!important}
-@media(max-height:420px){
- .panel.lobby #roster.expanded{min-height:158px}
- .panel.lobby:has(#roster.expanded) #room{overflow-y:auto;touch-action:pan-y}
- .panel.lobby #roster.expanded .role,.panel.lobby #roster.expanded .seatNo{display:none}
- .panel.lobby #roster.expanded .vacantLabel,.panel.lobby #roster.expanded .caption{font-size:10px}
-}
-
 /* Eight-survivor V2 roster: show all hearts without pushing the quest/radar
    down into the movement/skill controls. Classic 1–4 rows remain unchanged. */
 .mission.largeRoster,.mission.teamSanityRoster{width:clamp(148px,34vw,250px);max-width:43vw}
 #playerRoster[data-large="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
 #playerRoster[data-large="true"] .rosterPlayer{padding:2px 3px;min-width:0;gap:1px;font-size:clamp(9px,1.85vmin,12px)}
-
-/* Expanded grid owns its true minimum track height. At narrow logical
-   heights the whole lobby is the single scroller, never cards overflowing
-   a smaller grid track on top of difficulty/economy/start controls. */
-.panel.lobby:has(#roster.expanded){--expanded-grid-min:158px;overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
-.panel.lobby:has(#roster.expanded) #waiting{height:100%;min-height:0;overflow:visible}
-.panel.lobby:has(#roster.expanded) #room{
-  height:auto;min-height:100%;overflow:visible;
-  grid-template-rows:auto auto minmax(var(--expanded-grid-min),1fr) auto auto;
-  touch-action:pan-y
-}
-.panel.lobby #roster.expanded{min-height:var(--expanded-grid-min);overflow:hidden;isolation:isolate}
-@container(max-height:420px){
- .panel.lobby:has(#roster.expanded){--expanded-grid-min:158px}
- .panel.lobby #roster.expanded .role,.panel.lobby #roster.expanded .seatNo{display:none}
-}
-
 
 /* Hunter deaths are separate from survivor lives and ordinary stuns. */
 .hunterLife{display:flex;align-items:center;gap:6px;font-size:clamp(10px,2vmin,14px);line-height:1.25;white-space:nowrap;color:#ffd4c8;margin-bottom:3px}
@@ -2378,12 +1775,6 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #hud.traceAiming #dot{width:23px;height:23px;border:2px solid #d6b6ff;background:transparent;box-shadow:0 0 5px #ad78ff}
 #hud.traceAiming.traceTargeted #dot{border-color:#ffe4a2;box-shadow:0 0 6px #ffdb7d}
 
-
-/* Lobby: selected map is a compact single button beside the net mode. */
-.panel.lobby .lobbyMapControls{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:7px;overflow:visible;white-space:nowrap}
-.panel.lobby #lobbyMap{white-space:nowrap;flex:none;min-width:clamp(91px,24vmin,146px);min-height:28px;padding:4px 9px;font-size:clamp(11px,2vmin,15px);border-color:#628b82;background:#17312e;color:#d9f3ec}
-.panel.lobby #lobbyMap:disabled{opacity:.8;cursor:default}
-@media(max-width:480px){.panel.lobby .lobbyMapControls{gap:4px;flex:1 1 100%}.panel.lobby #lobbyMap{min-width:0;padding-inline:6px}}
 
 #hud.photoCaptured::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 52px #f1ffffa0;z-index:14}
 
@@ -3092,105 +2483,6 @@ html #hud .hudTools {
   #hud.humanHud #firstAidPanel[data-phase=timing] { bottom:calc(var(--action-bottom) + var(--slot-height) + 8px) }
 }
 
-/* Local round setup: a stable, fitted card layout. Only skill descriptions
-   scroll; choosing a different role or map never moves the start controls. */
-.panel.prepare {
-  width:min(94%,960px);max-width:94%;height:min(94%,600px);max-height:94%;
-  display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(5px,1.15vmin,12px);
-  padding:clamp(9px,2.2vmin,23px);overflow:hidden;border-radius:12px;
-  background:linear-gradient(155deg,#172624 0%,#0c1515 56%,#0a1010);
-}
-.panel.prepare #back {justify-self:start;min-height:25px;padding:2px 8px;color:#b7ccc5;font-size:12px;}
-.panel.prepare .roundSetup:not([hidden]){display:grid;grid-template-rows:min-content min-content min-content minmax(0,1fr) min-content;min-height:0;gap:clamp(5px,1.2vmin,12px)}
-.panel.prepare .setupTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.panel.prepare .setupTitle h2{margin:0;font-size:clamp(19px,4.4vmin,31px);line-height:1.18;color:#effaf6}
-.setupEyebrow{display:block;font:600 clamp(9px,1.45vmin,12px)/1.25 var(--mono);letter-spacing:.13em;color:#7aac9e}
-.setupModeLink{display:flex;align-items:center;gap:6px;color:#c9fff0;background:#264039;border-color:#50877a;padding:4px 10px;min-height:34px;font-size:clamp(12px,2vmin,15px)}
-.setupModeLink svg{width:18px;height:18px;stroke:currentColor;fill:none}
-.setupModeLink span{font-size:20px;line-height:1}
-.practiceModeBadge{font-size:clamp(10px,1.9vmin,14px);color:#aac8bf;text-align:right}
-.setupMaps{display:grid;grid-template-columns:1fr 1fr;gap:clamp(5px,1.3vmin,12px)}
-.panel.prepare .setupMap{
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(4px,1.4vmin,14px);
-  min-height:0;height:clamp(45px,10vh,78px);padding:clamp(4px,1.2vmin,12px);
-  background:linear-gradient(115deg,#152622,#0d1917);border:1px solid #52746d;border-radius:7px;color:#e0e9e7;
-  text-align:left;min-width:0;position:relative;
-}
-.panel.prepare .setupMap[data-map-id="hospital"],.panel.prepare .setupMap[data-practice-map="hospital"]{background:linear-gradient(115deg,#302320,#151413);border-color:#83655a}
-.panel.prepare .setupMap[aria-pressed=true]{border-color:#a2e5c9;box-shadow:inset 0 0 0 1px #80b8a2,0 0 14px #66bca020}
-.panel.prepare .setupMap[aria-pressed=true]::after{content:"";position:absolute;left:0;top:25%;height:50%;width:3px;border-radius:0 3px 3px 0;background:#afffe4;}
-.panel.prepare .setupMap b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,2.45vmin,18px);line-height:1.3}
-.panel.prepare .setupMap small{display:block;color:#a4c2b8;font-size:clamp(9px,1.8vmin,13px);line-height:1.4;white-space:nowrap}
-.panel.prepare .setupMap time{font:600 clamp(11px,2.2vmin,17px) var(--mono);color:#e5d0b4}
-.setupMapDrawing{width:clamp(33px,7.8vmin,65px);height:clamp(28px,6.5vmin,52px);fill:#3d756b26;stroke:#91d3bd;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
-.hospitalDrawing{fill:#a1745526;stroke:#e7aa8d}
-.setupStory{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#c9d8d0;font-size:clamp(10px,2vmin,14px);min-height:16px}
-.panel.prepare .setupStory .roundInfo{margin:0;color:#91b4aa;white-space:nowrap}
-.panel.practice .practiceSides{display:grid;grid-template-columns:1fr 1fr;margin:0;gap:6px}
-.panel.practice .practiceSides button{min-height:clamp(28px,6.4vmin,36px);padding:2px 6px;font-size:clamp(12px,2.4vmin,16px);border-radius:5px}
-.panel.practice .practiceSides button[aria-pressed=true]{background:#25463d;border-color:#9ad7c2;color:#e5fff6}
-.panel.prepare .setupCast{min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.4vmin,13px);margin:0}
-.panel.prepare .setupLoadout{
-  min-width:0;min-height:0;display:grid;grid-template-columns:minmax(56px,.78fr) minmax(0,1.42fr);gap:clamp(6px,1.2vmin,14px);
-  padding:clamp(5px,1.35vmin,12px);border:1px solid #4d8072;background:linear-gradient(145deg,#17332d88,#091917);
-  border-radius:8px;overflow:hidden;
-}
-.panel.prepare .setupGhost{border-color:#875e51;background:linear-gradient(145deg,#38231f88,#130f0d)}
-.panel.prepare .setupPerk{border-color:#9b845e;background:linear-gradient(145deg,#3d322188,#171714)}
-.panel.prepare .setupLoadout[hidden]{display:none!important}
-.setupPortrait{position:relative;align-self:stretch;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:5px;background:radial-gradient(ellipse,#3f685b66,#070f0f 75%);border:1px solid #bdd6cf20}
-.setupGhost .setupPortrait{background:radial-gradient(ellipse,#79524466,#140d0d 75%)}
-.setupPortrait img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center;pointer-events:none}
-.setupPerkVisual{background:radial-gradient(ellipse,#6b533d77,#15120f 75%)}
-.setupPerkVisual svg{width:64%;max-width:96px;aspect-ratio:1;stroke:#e2c389;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.setupLoadoutBody{display:grid;grid-template-rows:auto auto minmax(0,1fr);align-content:start;gap:clamp(3px,.8vmin,7px);min-width:0;min-height:0}
-:is(#prepare,#practice).roundSetup .setupLoadout label{min-height:clamp(21px,5.2vmin,31px);margin:0;border:0;color:#b4c9c0;font-size:clamp(11px,2.3vmin,14px)}
-.panel.prepare .setupLoadout .perkLabelRow{min-width:0;gap:4px;}
-.panel.prepare .setupLoadout .humanPerkChoice{height:clamp(25px,6vmin,36px);width:clamp(25px,6vmin,36px);padding:4px;min-height:0;flex:none}
-:is(#prepare,#practice).roundSetup .setupLoadout .choice{
-  display:flex;align-items:center;width:100%;max-width:100%;min-height:clamp(28px,6.6vmin,40px);margin:0;
-  padding:3px clamp(4px,1.1vmin,10px);gap:4px;font-size:clamp(12px,2.4vmin,16px);
-  background:#10211f;border-radius:4px;overflow:hidden;white-space:nowrap
-}
-.panel.prepare .setupGhost .choice{background:#271b18}
-.panel.prepare .setupPerk .choice{background:#2d271d}
-.panel.prepare #practicePerk svg{width:18px;height:18px}
-.setupSkill{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:3px;overflow:hidden}
-.panel.prepare .setupSkill h3{font-size:clamp(11px,2.15vmin,15px);line-height:1.3;margin:0;color:#abe1cb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.panel.prepare .setupGhost .setupSkill h3{color:#efb18f}
-.panel.prepare .setupPerk .setupSkill h3{color:#e4c48c}
-.panel.prepare .setupSkill p{min-height:0;margin:0;overflow:auto;touch-action:pan-y;scrollbar-width:thin;font-size:clamp(10px,2.05vmin,14px);line-height:1.38;color:#c7d5cf;overscroll-behavior:contain}
-.setupFooter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(6px,1.6vmin,16px);border-top:1px solid #9abbb43b;padding-top:clamp(5px,1.15vmin,12px)}
-.panel.prepare .setupSettings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:clamp(4px,1.2vmin,12px);margin:0;min-width:0}
-:is(#prepare,#practice).roundSetup .setupSettings label{display:flex;justify-content:space-between;align-items:center;min-width:0;gap:4px;min-height:0;margin:0;border:0;font-size:clamp(10px,2vmin,13px);white-space:nowrap;color:#b7cec6}
-:is(#prepare,#practice).roundSetup .setupSettings button{flex:none;min-height:clamp(28px,6.5vmin,40px);width:auto;max-width:none;padding:3px 6px;font-size:clamp(11px,2.15vmin,14px);border-radius:4px}
-.panel.prepare #soloPair[aria-pressed=true]{background:#4d3127;border-color:#ca9475;color:#ffdeb8}
-.panel.prepare .setupStart{min-height:clamp(35px,8vmin,48px);min-width:clamp(95px,20vmin,156px);justify-content:center;border-radius:6px;padding:4px 12px;font-size:clamp(13px,2.6vmin,17px)}
-@media(max-height:420px),(max-width:420px){
- .panel.prepare{padding:7px 10px;gap:4px}
- .panel.prepare #back{min-height:19px;padding:0 4px;font-size:11px}
- .panel.prepare .roundSetup:not([hidden]){gap:4px}
- .setupEyebrow{font-size:9px;line-height:1}
- .panel.prepare .setupTitle h2{font-size:18px}
- .setupModeLink{min-height:27px;padding:2px 6px;line-height:1.1}
- .panel.prepare .setupMap{height:44px}
- .panel.prepare .setupLoadout{grid-template-columns:minmax(43px,.65fr) minmax(0,1.45fr);gap:5px;padding:5px}
- :is(#prepare,#practice).roundSetup .setupSettings label{gap:3px}
- .panel.prepare .setupFooter{gap:6px}
-}
-@media(max-width:440px) and (max-height:440px){
- :is(#prepare,#practice).roundSetup .setupSettings label{flex-direction:column;align-items:stretch;gap:2px;text-align:center}
- :is(#prepare,#practice).roundSetup .setupSettings button{justify-content:center;width:100%;margin:0}
- .panel.prepare .setupSettings #practiceOpponentPerk{width:100%;height:28px}
- .panel.prepare .setupSettings .choice::after{margin-left:auto}
- .panel.prepare .setupLoadout{grid-template-columns:minmax(32px,.52fr) minmax(0,1.45fr)}
-}
-
-.setupPortrait .setupRoleGlyph{width:62%;height:62%;max-width:86px;max-height:86px;fill:none;stroke:#a5ddca;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px #60b99b44)}
-.setupGhost .setupRoleGlyph{stroke:#ebb290;color:#ebb290;filter:drop-shadow(0 0 8px #d28e6655)}
-.setupHuman .setupRoleGlyph{color:#a5ddca}
-.setupPortrait [hidden]{display:none!important}
-
 /* Systems engineer: a live, nonmodal selector. The right action grid
    remains outside the picker and movement can still use the free surface.
    All values are read-only projections of the host. */
@@ -3319,3 +2611,12 @@ html #hud .hudTools {
 #hud:is(.transit,.questOpen,.downed,.monitoring,.hiding,.ghostRespawning) #romanBreak{display:none!important}
 #romanAimHint{position:absolute;left:50%;top:25%;transform:translateX(-50%);max-width:42%;padding:5px 9px;background:#071615df;border:1px solid #9fe5bb;border-radius:4px;color:#c7ffda;font-size:clamp(11px,2.5cqh,16px);pointer-events:none;text-align:center}
 @media(pointer:coarse){#romanBreak kbd{display:none}}
+
+/* Osman photo-only HUD; separate compact status from touch combat controls. */
+#osmanStatus{position:absolute;z-index:5;top:calc(var(--top) + 52px);left:50%;transform:translateX(-50%);padding:6px 11px;min-width:148px;max-width:min(55%,280px);border:1px solid #d3cbb4;background:#101819df;text-align:center;border-radius:6px;color:#e7e3d5;line-height:1.2;pointer-events:none}
+#osmanStatus small{display:block;margin-top:3px;font-size:clamp(10px,1.9vmin,14px)}
+#osmanStatus b{font-size:clamp(13px,2.8vmin,19px)}#osmanStatus[data-collapse=true]{border-color:#cf8584;color:#ffd7cc}
+#osmanBearing{display:inline-block;margin-left:4px;color:#ffdc92}
+#hud #actionGrid #osmanProtect{grid-area:auxiliary;--accent:#f0d3a1;--ink:#5a4931;touch-action:none}
+#osmanProtectProgress{position:absolute;width:74%;height:4px;bottom:13%;left:13%;accent-color:#fff0b7}
+@media(max-height:420px){#osmanStatus{top:calc(var(--top) + 42px);padding:3px 6px}}

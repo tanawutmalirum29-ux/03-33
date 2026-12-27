@@ -21,7 +21,7 @@ import {createScene} from "./scene.js";
 // The existing lobby photographer knows exactly which map, camera, lighting
 // and effects belong in a portrait. Reuse it rather than inventing a second
 // portrait stage that accidentally discards the corridor.
-window.captureRoles=()=>createScene(document.querySelector("canvas")).lobbyPortraits();
+window.captureRoles=()=>createScene(document.querySelector("canvas")).lobbyPortraits(${JSON.stringify(only)});
 `;
 try{
  await build({stdin:{contents:source,resolveDir:path.join(root,"src"),loader:"js"},bundle:true,format:"iife",outfile:path.join(temp,"capture.js")});

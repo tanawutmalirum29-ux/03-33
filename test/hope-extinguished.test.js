@@ -49,13 +49,13 @@ test("all hunters eligible, passive, private before activation; both map transit
   tick(g);assert(h.hopeExtinguished);
  }
 });
-test("all physical attacks consume one penalty, one catch and one rescue down, keep standard wipe",()=>{
+test("all physical attacks consume one catch and one rescue down, keep standard wipe",()=>{
  for(const map of ["legacy","dorm","hospital"])for(const type of Object.keys(ghosts)){
   const g=world({map,type}),p=g.players[0],h=g.ghost;complete(g);
   const secs=g.seconds,n=hit(g);
   assert.equal(p.lives,1,type);assert(p.downed,type);assert.equal(p.downCount,1,type);
   assert.equal(g.rescueStats.downs,1);assert.equal(p.hits,0);assert.equal(h.attack.duration,HIT_RECOVERY_SECONDS);
-  assert(Math.abs(g.seconds-(secs-RULES.penalty-n*dt))<1e-7);
+  assert(Math.abs(g.seconds-(secs-n*dt))<1e-7);
   assert(finishDown(g,p));assert.equal(p.lives,1);assert(p.shield>0);
  }
 });
@@ -94,11 +94,17 @@ test("dash uses common physical hit and two hunters are independently equipped",
 test("red eyes follow each head and use depth tested unlit material, never outline or preview",()=>{
  const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
  for(const type of Object.keys(ghosts)){
-  const root=makeGhostModel(mats,type),r=root.userData.rig,eyes=r.hopeEyes;
-  assert.equal(eyes.parent,r.head);assert(!eyes.visible);
-  poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);assert(eyes.visible);
+  const root=makeGhostModel(mats,type),r=root.userData.rig;
+  poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:false},0,0);
+  assert.equal(r.hopeEyes,undefined,"no extra mesh or material before the passive activates");
+  poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);
+  const eyes=r.hopeEyes;assert.equal(eyes.parent,r.head);assert(eyes.visible);
+  const pupil=eyes.children[0];
+  assert(root.userData.ownedMaterials.includes(pupil.material));
   assert(eyes.children[0].material.depthTest);assert(eyes.children[0].material.depthWrite);assert(eyes.children[0].material.isMeshBasicMaterial);
   poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:false},0,0);assert(!eyes.visible);
+  poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true},0,0);
+  assert.equal(eyes.children.length,1);assert.equal(eyes.children[0],pupil);
   poseGhost(root,{type,active:true},0,0);assert(!eyes.visible);
  }
 });

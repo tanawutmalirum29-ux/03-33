@@ -97,7 +97,7 @@ for(const map of ["dorm","hospital"]){
   assert(h.hopeExtinguished);assert(p.vault?.hit);assert(!p.downed);assert.equal(h.catches,1);
   ticks(g,.5,{0:{yaw:p.yaw},2:{yaw:hYaw}});
   assert(!p.vault);assert(p.downed);assert.equal(p.lives,1);assert.equal(p.hits,0);assert.equal(p.downCount,1);assert.equal(h.catches,1);
-  assert(Math.abs(secs-g.seconds-18-.95)<1e-6);
+  assert(Math.abs(secs-g.seconds-.95)<1e-6);
  });
 }
 test("only approved bounded intents are accepted; forged coordinates and non-Roman placement fail",()=>{

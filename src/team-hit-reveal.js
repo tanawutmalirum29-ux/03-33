@@ -1,3 +1,4 @@
+import {samePhotoDimension,dimensionPoint} from "./world-dimension.js";
 // Host-only combat disclosure. These records are not raw round snapshot fields;
 // each team receives only the live actors from its applicable events.
 import { hunters } from "./hunters.js";
@@ -38,7 +39,7 @@ function pose(p,kind){
  // Never copy the full authoritative actor; that includes private perk,
  // invisible sound records, hidden state, inventory, and interaction data.
  const keys=["x","z","floor","yaw","pitch","job","type","v2","hospital","motion","motionX","motionZ","running","crouch","active","delay","stun","frozen","windup","moving","modelYaw","power","dash","transit","rise","stair"];
- const out={};
+ const out=dimensionPoint(p,{});
  for(const k of keys)if(p[k]!=null&&typeof p[k]!=="object")out[k]=p[k];
  if(Number.isFinite(p.transit?.y))out.transit={y:p.transit.y};
  if(p.dash?.phase)out.dash={phase:p.dash.phase};
@@ -67,6 +68,7 @@ export function teamHitRevealFor(game,slot){
     if(!r.attacker||r.attacker===viewer||!team.includes(r.attacker))continue;
   }else if(!r.photo&&r.victimSlot===Number(slot))continue;
   const p=r.actor;
+  if(!samePhotoDimension(viewer||game.players[slot],p))continue;
   const hunter=r.kind==="hunter";
   if(hunter){
     if(!team.includes(p)||!p.active||p.hearts===0)continue;

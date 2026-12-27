@@ -1,6 +1,7 @@
 // Browser QA: temporary bundle of the real entrypoint, scene, result UI and
 // host scoring. Inject only controlled terminal fixtures, never ship hooks.
 import assert from "node:assert/strict";
+import {checkResultCards} from "./team-layout.mjs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -46,6 +47,7 @@ window.__clearTestRound=()=>resetRound();
   await page.waitForFunction(()=>[...document.querySelectorAll(".roundPortrait img")].every(i=>i.complete&&i.naturalWidth>0));
   assert.equal(await page.locator(".roundPerkHead svg").count(),c.count+1);
   assert.equal(await page.locator(".roundSelf").count(),1);
+  await checkResultCards(page);
   assert.equal(await page.locator("#roundSummary").getAttribute("data-winner"),result.winner);
   assert.equal(await page.locator(".roundScoreBar").getAttribute("aria-valuenow"),String(c.escaped));
   assert((await page.locator("#outcome").textContent()).includes(result.winner==="draw"?"เสมอ":c.role==="hunter"?(result.winner==="hunter"?"คุณชนะ":"คุณแพ้"):(result.winner==="survivors"?"คุณชนะ":"คุณแพ้")));

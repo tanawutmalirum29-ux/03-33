@@ -14,6 +14,8 @@ test("four actual persistent lift cabins follow host positions/door phase, inclu
  const g=newGame([0,1,2],{map:"hospital",questEnabled:true,ghostSlot:2,spawnRandom:()=>.4});
  g.installed=2;const h=g.hospital,scene=new T.Scene(),model=createHospitalLiftCabins(scene,build,()=>mat);
  assert.equal(model.rows.length,4);
+ model.update({...g,installed:0});
+ assert(model.rows.every(r=>!r.light.visible&&r.lamps.every(l=>!l.visible)));
  model.update(g);for(const [i,row] of model.rows.entries()){assert.equal(row.obj.position.x,shafts[i].x);assert.equal(row.obj.position.y,elevation(h.cars[i]));assert(row.doors.every(d=>d.leaf.visible));}
  const x=shafts[0].x,p=g.players[0],q=g.players[1],hunter=g.ghost;
  Object.assign(p,{floor:F1,x,z:22.6});
@@ -26,6 +28,8 @@ test("four actual persistent lift cabins follow host positions/door phase, inclu
  assert(startTravel(g,p,"lift:"+F2));const trip=h.liftTrips[0];
  tickHospitalLifts(g,.4);model.update(g);assert(model.rows[0].doors.every(d=>d.leaf.visible));
  assert.equal(model.rows[0].obj.position.y,liftCabinY(h,0));
+ assert(model.rows[0].light.visible);
+ assert.equal(model.heights.x,liftCabinY(h,0));
  tickHospitalLifts(g,trip.departure+.55);model.update(g);
  assert(model.rows[0].obj.position.y>elevation(F1));assert(model.rows[0].obj.position.y<elevation(F2));
  for(const who of [p,q,hunter]){assert.equal(who.transit.y,model.rows[0].obj.position.y);assert.equal(who.transit.open,liftCabinOpen(h,0));}

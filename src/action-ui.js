@@ -8,12 +8,12 @@ export function setActionIcon(root,id){
   if(icon.getAttribute("href")!==href)icon.setAttribute("href",href);
 }
 const skillNames={
-  warden:"พุ่ง",blackout:"ล่องหน",shadow:"ร่างเงา",
+  warden:"พุ่ง",blackout:"ล่องหน",shadow:"ร่างเงา",osman:"ถ่ายภาพ",
   runner:"ย่องไว",medic:"รักษา",guard:"พุ่งชน",blind:"เคาะ",
   novice:"กางวง",journalist:"กดค้าง",psychologist:"บำบัด",engineer:"เชื่อม",roman:"กำแพง"
 };
 export function syncSkillCaption(button,info){
-  const caption=info.remaining===0&&!info.seconds?"หมด":
+  const caption=info.returnWorld?"กลับโลก":info.remaining===0&&!info.seconds?"หมด":
     info.id==="journalist"&&info.state==="active"?"เล็ง":info.id==="engineer"&&info.state==="active"?"ตัดสาย":info.id==="roman"&&info.state==="active"?"ยกเลิก":skillNames[info.id]||"สกิล";
   setText(button.querySelector(".actionCaption"),caption);
 }

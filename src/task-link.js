@@ -1,3 +1,4 @@
+import {scoreEvent} from "./score-system.js";
 // Host-owned task linking. All station answers, link topology, sequence
 // acknowledgements and timers live off the network state in a private round.
 import {taskLinkLocked,clearTaskLinkActorLock} from "./task-link-lock.js";
@@ -90,7 +91,7 @@ function detach(g,s,h,d){
   if(living(worker)&&worker.job==="engineer"){
    const at={x:worker.x,z:worker.z,floor:worker.floor};
    if(shockLinkStation(g,l.sourceId,source.owner)){
-    worker.taskLinkShock=TASK_LINK.shock;
+    worker.taskLinkShock=TASK_LINK.shock;scoreEvent(g,h,"interrupt");
     const eventSeq=++s.eventSeq;
     s.shocks.push({...at,id:eventSeq,eventSeq,failureSeq:g.questFailureSeq??null,worker:String(source.owner),until:s.time+TASK_LINK.shock});
     if(s.shocks.length>16)s.shocks.splice(0,s.shocks.length-16);history(g,s,"shock",l,{worker:String(source.owner),...at});
@@ -205,8 +206,8 @@ function settle(g,s,force=true){
   // Each threshold grants at most one whole checkpoint. The station
   // adapter defers unsafe grants without altering nonce/active gesture.
   if(l.pending>0){
-   const applied=Math.min(l.pending,Math.max(0,applyLinkUnits(g,l.targetId,l.pending)));
-   if(applied){l.pending-=applied;l.applied+=applied;l.eventSeq=++s.eventSeq;history(g,s,"transfer",l,{units:applied,applied:l.applied});stations.set(l.targetId,linkStation(g,l.targetId));}
+   const applied=Math.min(l.pending,Math.max(0,applyLinkUnits(g,l.targetId,l.pending,owner)));
+   if(applied){scoreEvent(g,owner,"skill",applied);l.pending-=applied;l.applied+=applied;l.eventSeq=++s.eventSeq;history(g,s,"transfer",l,{units:applied,applied:l.applied});stations.set(l.targetId,linkStation(g,l.targetId));}
   }
   // Source may be completed by multiple teammates; a pending approved
   // grant survives until safe, never awarding missed thresholds.

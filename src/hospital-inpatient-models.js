@@ -2,6 +2,8 @@
 // carts and trauma frames as the two lower storeys. Doors are animated by
 // the shared fixture manager. Only the unobstructed bed foot is a hide.
 import * as T from "three";
+import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {mergeVertices} from "three/addons/utils/BufferGeometryUtils.js";
 import {outpatientModel} from "./hospital-opd-models.js";
 import {basementModel} from "./hospital-b1-models.js";
 const reuseOPD=new Set(["crash","ecg","screen","wheelchair","meds","network","triageBed"]);
@@ -10,6 +12,29 @@ const sides=[-1,1],pi=Math.PI,ink=0x182b33,graphite=0x415357,steel=0x8a9da0,chro
   bone=0xd9ddcc,paper=0xe9e0c5,jade=0x659588,teal=0x347875,blue=0x477791,ochre=0xc68a45,
   copper=0x9a5e3e,plum=0x846672,red=0xab413d,wood=0x956d50,green=0x98dfbe;
 const lateral=new Set(["autoclave","wardrobe","textiles","gown","reading"]);
+// Low-poly padded edges, one prototype per bed variant. Deform the cover
+// across the width of the mattress and roll it down over either side.
+function padded(w,h,d,r){
+  const shape=new RoundedBoxGeometry(w,h,d,1,r);
+  const indexed=mergeVertices(shape);
+  shape.dispose();
+  return indexed;
+}
+function blanket(variant,dir){
+  const length=variant===3?.74:1.31;
+  const geo=new T.BoxGeometry(1,.046,length,12,1,9),p=geo.attributes.position;
+  for(let j=0;j<p.count;j++){
+    const x=p.getX(j),v=p.getZ(j),u=2*x;
+    const ripple=Math.sin(14*x+3*v+variant)*.013+Math.cos(21*v+6*x)*.008;
+    const fold=v>length*.36?.039:0;
+    const drop=Math.abs(u)>.99?.144+.044*Math.sin(v*4+variant):0;
+    p.setXYZ(j,x*1.16,p.getY(j)+ripple+fold-drop,
+      v+.024*Math.cos(9*x+variant)+.04*u-.995+length/2);
+  }
+  if(dir<0)geo.rotateY(pi);
+  geo.computeVertexNormals();
+  return geo;
+}
 export function inpatientModel(b,p){
   const {model:m,variant:i,dir,x,z,w,d,wallSide}=p;
   if(reuseOPD.has(m))return outpatientModel(b,p);
@@ -158,8 +183,15 @@ export function inpatientModel(b,p){
       m==="isolation"?ochre:m==="suite"?plum:[blue,jade,teal,0x7c9193][i];
     // The centre line under the mattress is clear up to 0.51 m.
     for(const s of sides)for(const t of sides){
-      box(s*.478,.323,t*.908,.064,.497,.071,soft?wood:chrome);
-      if(!soft)pipe(s*.478,.083,t*.908,.083,.073,ink,"x");
+      if(soft)box(s*.478,.284,t*.908,.074,.568,.086,wood);
+      else{
+        const u=s*.478,v=t*.908;
+        box(u,.346,v,.064,.441,.071,chrome);
+        pipe(u,.083,v,.083,.073,ink,"x");
+        pipe(u,.083,v,.044,.078,steel,"x");
+        pipe(u,.083,v,.018,.088,chrome,"x");
+        box(u,.186,v,.098,.046,.118,graphite);
+      }
     }
     box(0,.579,0,1.122,.121,d-.082,soft?wood:steel);
     if(surgical){
@@ -175,19 +207,36 @@ export function inpatientModel(b,p){
       if(i===4)for(const s of sides)box(s*.25,.915,.60,.11,.173,.478,blue);
       return;
     }
-    box(0,.712,0,1.034,.161,d-.165,bone);
-    box(0,.829,.697,.833,.132,.445,paper,0,"plaster");
-    box(0,.816,i===3?-.64:-.378,1.055,.075,i===3?.67:1.25,cloth,0,"plaster");
-    for(const s of sides)box(0,.862,-.40+s*.117,1.055,.019,.046,steel);
+    b.part(padded(1.034,.161,d-.165,.061),...pos(0,.712,0),"plain",bone);
+    const pillow=new T.SphereGeometry(1,16,8),v=pillow.attributes.position;
+    const soften=n=>Math.sign(n)*Math.abs(n)**.54;
+    for(let j=0;j<v.count;j++){
+      const u=soften(v.getX(j)),z=soften(v.getZ(j));
+      v.setXYZ(j,u*.403,soften(v.getY(j))*(.075+.021*(u*u+z*z)),z*.229);
+    }
+    pillow.computeVertexNormals();
+    b.part(pillow,...pos(.037*Math.cos(i),.847,.715),"plain",paper,dir*(i%3-1)*.124);
+    b.part(blanket(i,dir),...pos(0,.821,0),"plain",cloth);
     if(soft){
       box(0,.932,.982,1.06,.524,.106,cloth,0,"plaster");
       for(const s of sides)box(s*.489,.873,.696,.126,.393,.60,cloth,0,"plaster");
       return;
     }
-    box(0,.957,1.09,1.086,.46,.074,m==="suite"?wood:teal);
+    box(0,.893,1.09,1.086,.589,.074,m==="suite"?wood:teal);
+    box(0,1.184,1.09,1.091,.044,.093,chrome);
+    // Low chart clip leaves the original hiding approach at the foot clear.
+    box(.16,.62,-1.131,.394,.17,.032,graphite);
+    box(.16,.621,-1.15,.332,.139,.013,paper);
+    box(.163,.68,-1.162,.133,.034,.018,steel);
+    for(let j=0;j<3;j++)box(.135,.643-.026*j,-1.16,.206-.043*j,.009,.007,blue);
     for(const s of sides){
-      for(const t of sides)box(s*.538,.853,t*.512,.035,.433,.041,steel);
-      box(s*.538,1.05,0,.043,.042,1.06,chrome);
+      for(const t of sides){
+        pipe(s*.593,.858,t*.512,.019,.39,steel);
+        pipe(s*.562,.676,t*.512,.031,.094,steel,"x");
+        box(s*.522,.637,t*.512,.053,.11,.073,graphite);
+      }
+      pipe(s*.593,1.05,0,.022,1.071,chrome,"z");
+      pipe(s*.593,.941,0,.014,1.045,steel,"z");
     }
     if(m==="isolation"||m==="general"||m==="patient")drip(-.53,.941);
     if(m==="isolation"){

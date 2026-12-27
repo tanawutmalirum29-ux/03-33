@@ -1,0 +1,201 @@
+{
+  "i": 94,
+  "seed": 53674078,
+  "map": "dorm",
+  "count": 8,
+  "hunterCount": 2,
+  "ghostType": "shadow",
+  "difficulty": "easy",
+  "elapsed": 476.9,
+  "clockUsed": 476.9,
+  "mechanicalResult": "lost",
+  "winner": "hunter",
+  "escaped": 0,
+  "reason": "lives",
+  "survivors": [
+    {
+      "slot": 0,
+      "name": "ผู้เล่น 1",
+      "job": "journalist",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 2,
+      "performance": {
+        "questPercent": 200,
+        "quests": 2,
+        "stop": 2,
+        "delaySeconds": 3.3
+      },
+      "score": 1030
+    },
+    {
+      "slot": 1,
+      "name": "ผู้เล่น 2",
+      "job": "psychologist",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 2,
+      "performance": {
+        "questPercent": 650,
+        "quests": 6.5,
+        "stop": 1,
+        "delaySeconds": 4.2,
+        "skill": 2
+      },
+      "score": 3158
+    },
+    {
+      "slot": 2,
+      "name": "ผู้เล่น 3",
+      "job": "engineer",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 2,
+      "performance": {
+        "questPercent": 808.333,
+        "quests": 6.833,
+        "skill": 1,
+        "stop": 2
+      },
+      "score": 3650
+    },
+    {
+      "slot": 3,
+      "name": "ผู้เล่น 4",
+      "job": "magician",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 2,
+      "performance": {
+        "questPercent": 666.667,
+        "quests": 6.667,
+        "stop": 4,
+        "skill": 4,
+        "rescue": 3
+      },
+      "score": 4010
+    },
+    {
+      "slot": 4,
+      "name": "ผู้เล่น 5",
+      "job": "roman",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 2,
+      "performance": {
+        "questPercent": 775,
+        "quests": 7.75,
+        "stop": 1
+      },
+      "score": 3548
+    },
+    {
+      "slot": 5,
+      "name": "ผู้เล่น 6",
+      "job": "runner",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 2,
+      "performance": {
+        "questPercent": 600,
+        "quests": 6,
+        "stop": 2,
+        "delaySeconds": 0.9
+      },
+      "score": 2823
+    },
+    {
+      "slot": 6,
+      "name": "ผู้เล่น 7",
+      "job": "medic",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 2,
+      "performance": {
+        "questPercent": 425,
+        "quests": 4.25,
+        "stop": 1,
+        "delaySeconds": 1.5,
+        "heal": 1,
+        "rescue": 3
+      },
+      "score": 2528
+    },
+    {
+      "slot": 7,
+      "name": "ผู้เล่น 8",
+      "job": "blind",
+      "bot": true,
+      "perk": null,
+      "disconnected": false,
+      "status": "dead",
+      "lives": 0,
+      "hits": 3,
+      "performance": {
+        "questPercent": 650,
+        "quests": 6,
+        "stop": 2,
+        "delaySeconds": 1.2,
+        "rescue": 1
+      },
+      "score": 3124
+    }
+  ],
+  "hunters": [
+    {
+      "slot": null,
+      "name": "บอทผู้ล่า",
+      "type": "shadow",
+      "bot": true,
+      "perk": null,
+      "status": "active",
+      "disconnected": false,
+      "catches": 6,
+      "performance": {
+        "chaseSeconds": 3.6,
+        "heartsHit": 6,
+        "skill": 2,
+        "downs": 2
+      },
+      "score": 1067
+    },
+    {
+      "slot": null,
+      "name": "บอทผู้ล่า 2",
+      "type": "warden",
+      "bot": true,
+      "perk": "lightborn",
+      "status": "active",
+      "disconnected": false,
+      "catches": 18,
+      "performance": {
+        "heartsHit": 18,
+        "chaseSeconds": 7.5,
+        "downs": 10,
+        "deaths": 8
+      },
+      "score": 5715
+    }
+  ]
+}

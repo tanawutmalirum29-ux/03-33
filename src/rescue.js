@@ -1,3 +1,4 @@
+import {scoreEvent,scoreRecovered} from "./score-system.js";
 import { recordListenActivity } from "./listen-perk.js";
 import { downSeconds, helpSeconds, triggerTeamSpirit, clearAdrenaline } from "./survivor-perks.js";
 import { clearArchive } from "./archive.js";
@@ -81,6 +82,7 @@ export function beginDown(game,p,at){
 export function finishDown(game,p){
  if(!p?.downed||p.eliminated||game.result)return false;
  clearRescue(game,p);clearAdrenaline(p);
+ scoreRecovered(game,p);
  p.downed=null;p.animation=null;p.shield=p.rescueShield=RESCUE_RULES.shield;p.light=false;p.lightAwaitOff=true;p.motion=0;p.running=false;
  game.rescueStats.saved++;p.rescuesReceived=(p.rescuesReceived||0)+1;
  lastRescue.set(p,{time:game.team.time,x:p.x,z:p.z,floor:p.floor,travel:0});
@@ -111,7 +113,7 @@ export function tickRescue(game,dt,expire){
   if(next!=null){down.progress+=available;recordListenActivity(game,chosen[1],"rescue");}
   down.remaining=Math.max(0,down.remaining-dt);
   // At the exact deadline a completed three-second action wins the tie.
-  if(next!=null&&down.progress+1e-9>=helpSeconds(chosen?.[1],RESCUE_RULES.help))finishDown(game,p);
+  if(next!=null&&down.progress+1e-9>=helpSeconds(chosen?.[1],RESCUE_RULES.help)){if(finishDown(game,p))scoreEvent(game,chosen[1],"rescue");}
   else if(down.remaining<=1e-9)expire(p);
  }
 }
