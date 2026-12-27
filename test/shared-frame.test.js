@@ -146,6 +146,7 @@ test("only a current assigned helper can suggest an active bot waypoint and it c
 test("cached survivor audio matches directed gains and does not retain a previous tick",()=>{
  for(const map of ["dorm","hospital"]){
   const g=start(map);
+  if(map==="dorm"){Object.assign(g.players[1],{x:-8,z:-10,floor:2});Object.assign(g.players[2],{x:-8,z:-9.5,floor:2});assert(voiceGain(g,1,2)>0);}
   const old=voiceRoutes(g);
   for(let i=0;i<10;i++)for(let j=0;j<10;j++)assert.equal(old(i,j),voiceGain(g,i,j));
   g.players[1].eliminated=true;assert.equal(voiceRoutes(g)(2,1),0);

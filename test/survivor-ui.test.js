@@ -70,3 +70,15 @@ test("opening uses the existing action button for host progress and restores the
   syncUseButton(button,"repair","ทำต่อ",true);
   assert.equal(button.dataset.state,"ready");assert.equal(caption.textContent,"ทำต่อ");
 });
+
+test("SOS cooldown counts down on the same disabled action button then restores its label",async()=>{
+ const {syncRescueCallButton}=await import("../src/survivor-ui.js");
+ const {button,caption,icon}=actionFixture();
+ for(const n of [5,4.1,3,2,1,.01,0]){
+   syncRescueCallButton(button,n);
+   assert.equal(button.disabled,n>0);
+   assert.equal(caption.textContent,n>0?Math.ceil(n)+" วิ":"ขอความช่วยเหลือ");
+   assert.equal(button.dataset.rescueCooldown,n>0?"true":"false");
+   assert.equal(icon.href,"#i-perk-solidarity");
+ }
+});

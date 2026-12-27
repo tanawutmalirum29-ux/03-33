@@ -5,16 +5,25 @@ import {interruptFirstAid} from "./first-aid.js";
 import { insideHospital } from "./hospital-plan.js";
 import { archiveRecords, archiveWatching } from "./archive.js";
 import { desk, distance, locationLabel, sight } from "./floor.js";
+import {recordTeamRescueReveal} from "./team-hit-reveal.js";
+import {samePhotoDimension,dimensionPoint} from "./world-dimension.js";
 import { full, itemTypes,itemLimitAllows } from "./inventory.js";
 
-export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, danger: 6, ping: 30 });
+export const TEAM_RULES = Object.freeze({ reach: 2, offer: 12, order: 90, approval: 25, pingCooldown: 2, rescueCooldown:5, rescueReveal:3, rescueRadius:3, danger: 6, ping: 30 });
 const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-9]$/.test(v)) && Number.isInteger(+v) && +v >= 0 && +v <= 9 ? +v : null;
 const live = p => !!p && !p.eliminated && !p.downed && !p.obscured;
 const real = p => live(p) && !p.bot;
 const eligible = (game, slot) => slot !== null && game.ghost.slot !== slot && real(game.players[slot]);
 const rescueSender=(game,slot)=>slot!==null&&!!game.players?.[slot]?.downed&&!game.players[slot].bot&&!game.players[slot].eliminated&&!game.players[slot].escaped;
 const signalSender=(game,slot,kind)=>kind==="rescue"?rescueSender(game,slot):eligible(game,slot);
-const point = p => ({ x:p.x,z:p.z,floor:p.floor });
+const point = p => dimensionPoint(p,{ x:p.x,z:p.z,floor:p.floor });
+const rescueTimers=new WeakMap();
+export function rescueCallRemaining(game,slot){
+ if(!game||!rescueSender(game,slotId(slot))||game.result)return 0;
+ if(Number.isFinite(game.rescueCallCooldown))return Math.max(0,game.rescueCallCooldown);
+ const deadline=rescueTimers.get(game)?.get(game.players[slot])||0;
+ return Math.max(0,deadline-(game.team?.time||0));
+}
 const bad = reason => ({ ok:false,reason });
 const ok = details => ({ ok:true,...details });
 export const CALLOUTS=Object.freeze({danger:"ผู้ล่าอยู่ตรงนี้",item:"พบของตรงนี้",rally:"รวมตรงนี้"});
@@ -46,7 +55,7 @@ function clean(game,team) {
   for (const [id,ping] of Object.entries(team.pings))
     if (!signalSender(game,+id,ping.kind) || ping.expires<=team.time || (ping.kind==="archive"&&(game.stage!=="bells"||ping.clip<game.rung))) delete team.pings[id];
   for(const [id,ping] of Object.entries(team.pings))if(ping.kind==="rescue"){
-    const p=game.players[id];Object.assign(ping,point(p),{room:locationLabel(p,game)});
+    const p=game.players[id];Object.assign(ping,point(p),{worldId:p.worldId||0,room:locationLabel(p,game)});
   }
   for (const [id] of Object.entries(team.lastPing))
     if (!eligible(game,+id)&&!rescueSender(game,+id)) delete team.lastPing[id];
@@ -81,7 +90,7 @@ export function teamFor(game,slot) {
   if (!eligible(game,id) || game.result) return null;
   const team=game.team;
   if (!team) return null;
-  return { ...team, offers:Object.fromEntries(Object.entries(team.offers).filter(([,offer])=>offer.from===id||offer.to===id)),lastPing:{} };
+  return { ...team, pings:Object.fromEntries(Object.entries(team.pings).filter(([,p])=>p.kind!=="rescue"||samePhotoDimension(game.players[id],p))), offers:Object.fromEntries(Object.entries(team.offers).filter(([,offer])=>offer.from===id||offer.to===id)),lastPing:{} };
 }
 
 // The shared archive has only completed clips. Accept an index, never a
@@ -101,7 +110,7 @@ export function activeCallout(game,viewer,sender){
  const id=slotId(viewer),from=slotId(sender);
  if(!game||!eligible(game,id)||game.result)return null;
  const p=game.team?.pings?.[from];
- if(!p||!signalSender(game,from,p.kind))return null;
+ if(!p||!signalSender(game,from,p.kind)||p.expires<=game.team.time||p.kind==="rescue"&&!samePhotoDimension(game.players[id],p))return null;
  return p&&p.owner===from&&(pingKinds.has(p.kind)||p.kind==="archive"||p.kind==="rescue")&&game.team.time<(p.sentAt??p.expires-(p.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping))+CALLOUT_SECONDS
    ? {kind:p.kind,text:pingText(p),owner:from}:null;
 }
@@ -181,10 +190,14 @@ export function applyTeamMessage(game,sender,msg) {
     if(!rescueSender(game,owner))return bad("not-survivor");
     if(Object.keys(msg).some(k=>k!=="type"))return bad("invalid-message");
     const team=tickTeam(game,0),p=game.players[owner];
-    if(team.lastPing[owner]!=null&&team.time-team.lastPing[owner]<TEAM_RULES.pingCooldown)return bad("cooldown");
-    const marker={owner,kind:"rescue",...point(p),room:locationLabel(p,game),sentAt:team.time,expires:team.time+Math.min(TEAM_RULES.ping,p.downed.remaining)};
-    team.pings[owner]=marker;team.lastPing[owner]=team.time;
-    return ok({ping:marker});
+    if(rescueCallRemaining(game,owner)>1e-9)return bad("cooldown");
+    const seconds=Math.min(TEAM_RULES.rescueReveal,p.downed.remaining);
+    const marker={owner,kind:"rescue",...point(p),room:locationLabel(p,game),sentAt:team.time,expires:team.time+seconds};
+    team.pings[owner]=marker;
+    let timers=rescueTimers.get(game);if(!timers)rescueTimers.set(game,timers=new WeakMap());
+    timers.set(p,team.time+TEAM_RULES.rescueCooldown);
+    recordTeamRescueReveal(game,p,seconds,TEAM_RULES.rescueRadius);
+    return ok({ping:marker,rescue:true});
   }
   if(!eligible(game,owner))return bad("not-survivor");
   const team=tickTeam(game,0);

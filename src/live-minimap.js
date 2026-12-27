@@ -15,6 +15,8 @@ import { hunterAllyPoint } from "./hunters.js";
 import { questMarkers } from "./quest-completion.js";
 import { wave, revealed, echoLocation } from "./echo.js";
 import { listenPulse } from "./listen-perk.js";
+import {teamHitRevealFor} from "./team-hit-reveal.js";
+import {samePhotoDimension} from "./world-dimension.js";
 import {exitProgress} from "./exit-ui.js";
 
 const finiteAt=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
@@ -25,7 +27,7 @@ const floorTitle=f=>hospitalLevels.includes(f)?hospitalLevelName(f):levelName(f)
 // Explicitly allow only data the existing role can see in the full journal
 // or during a time-limited cane/listen effect. No enemy/bot actor traversal
 // is used to generate ordinary markers.
-export function liveMapData(game,viewer,task){
+export function liveMapData(game,viewer,task,viewerSlot=null){
  if(!game||!finiteAt(viewer)||!validFloor(game,viewer.floor)||viewer.eliminated||viewer.hearts===0||game.result)return null;
  const floor=viewer.floor,ghost=!!viewer.type&&!viewer.job;
  const map={floor,ghost,quest:[],drops:[],rescues:[],echoes:[],pulse:null,crossFloor:[],own:{x:viewer.x,z:viewer.z}};
@@ -92,10 +94,23 @@ export function liveMapData(game,viewer,task){
    }
  }
  if(!ghost){
-   for(const q of Object.values(game.team?.pings||{}))if(q.kind==="rescue"&&game.players[q.owner]?.downed){
-    push(map.rescues,q,{kind:"rescue"});
-    if(q.floor!==floor&&validFloor(game,q.floor))map.crossFloor.push({floor:q.floor,kind:"rescue",place:q.room||locationLabel({...q,v2:!!game.dorm},game)});
+   const slot=viewerSlot??Object.keys(game.players||{}).find(id=>game.players[id]===viewer);
+   const marks=Array.isArray(game.teamHitReveal)?game.teamHitReveal:teamHitRevealFor(game,slot==null?null:Number(slot));
+   const active=marks.filter(r=>r.rescueRemaining>1e-9&&samePhotoDimension(viewer,r.actor));
+   const shown=new Set();
+   const markRescue=(q,owner)=>{
+     if(shown.has(owner)||String(owner)===String(slot))return;
+     shown.add(owner);push(map.rescues,q,{kind:"rescue"});
+     if(q.floor!==floor&&validFloor(game,q.floor))map.crossFloor.push({floor:q.floor,kind:"rescue",place:q.room||locationLabel({...q,v2:!!game.dorm},game)});
+   };
+   for(const r of active){
+     if(r.kind==="survivor")markRescue(r.actor,r.slot);
+     else{
+       push(map.echoes,r.actor,{kind:"rescueHunter",alpha:1});
+       if(r.actor.floor!==floor&&validFloor(game,r.actor.floor))map.crossFloor.push({floor:r.actor.floor,kind:"rescueHunter",place:locationLabel(r.actor,game)});
+     }
    }
+   for(const q of Object.values(game.team?.pings||{}))if(q.kind==="rescue"&&q.expires>game.team.time&&game.players[q.owner]?.downed&&samePhotoDimension(viewer,q))markRescue(q,q.owner);
    for(const d of game.drops||[])if(d.item&&!["light","ward"].includes(d.item.type))push(map.drops,d,{kind:"drop",selected:task?.target==="drop"});
  }
  // A hidden player may consult the static plan, but not use a live
@@ -248,6 +263,7 @@ function drawDynamic(c,game,map,yaw){
    c.beginPath();c.arc(X(q.x),Y(q.z),q.kind==="ally"?5:10,0,Math.PI*2);
    c.fillStyle=q.kind==="ally"?"#b6ded2":q.kind==="listen"?"#a6e6f7":"#ff6556";c.fill();
    if(q.kind!=="ally"){c.strokeStyle="#112020";c.lineWidth=3;c.stroke();}
+   if(q.kind==="rescueHunter"){c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("!",X(q.x),Y(q.z));}
    c.restore();
  }
  if(map.ally){
@@ -266,18 +282,18 @@ function crossFloorLabel(entries){
    const key=q.kind+":"+q.floor,entry=floors.get(key)||{...q,places:new Set(),count:0};
    entry.places.add(q.place);entry.count++;floors.set(key,entry);
  }
- return [...floors.values()].map(q=>(q.kind==="cane"?"พบผี ":q.kind==="rescue"?"ช่วยเพื่อน ":"เสียง ")+floorTitle(q.floor)+" · "+
+ return [...floors.values()].map(q=>(q.kind==="cane"||q.kind==="rescueHunter"?"พบผี ":q.kind==="rescue"?"ช่วยเพื่อน ":"เสียง ")+floorTitle(q.floor)+" · "+
    [...q.places].join(", ")+(q.count>q.places.size?" ×"+q.count:"")).join(" / ");
 }
 export function createLiveMinimap(panel,canvas,heading,cross){
  const bases=new Map(),c=canvas.getContext("2d");
  let last=0,prior="",shown=false;
  function hide(){panel.hidden=true;shown=false;prior="";}
- function update(game,viewer,task,yaw,allowed=true,now=performance.now()){
+ function update(game,viewer,task,yaw,allowed=true,now=performance.now(),viewerSlot=null){
    if(!allowed||!game||!finiteAt(viewer)||viewer.eliminated||viewer.hearts===0||game.result){hide();return;}
    const key=[game.hospital?.profileId,game.dorm?.profileId,!!game.hospital,!!game.dorm,viewer.floor,viewer.type&&!!hunterAllyPoint(game,viewer),task?.id??task?.target,game.stage,viewer.hidden].join(":");
    if(shown&&key===prior&&now-last<50)return;
-   const map=liveMapData(game,viewer,task);if(!map){hide();return;}
+   const map=liveMapData(game,viewer,task,viewerSlot);if(!map){hide();return;}
    prior=key;last=now;shown=true;panel.hidden=false;
    const baseKey=(game.hospital?"hospital:"+(game.hospital.profileId??"full")+":":game.dorm?"v2:"+(game.dorm.profileId??"full")+":":"short:")+map.floor;
    if(!bases.has(baseKey)){

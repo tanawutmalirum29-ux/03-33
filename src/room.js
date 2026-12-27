@@ -77,7 +77,7 @@ export function createRoom(difficulty = "normal", name = "", mode = false) {
   // callers pass a canonical map; there is no playable V1 selection.
   const map=typeof mode==="string"?liveMap(mode):undefined;
   const dormV2=map?map==="dorm":mode===true;
-  const extra={...(map?{map}:{}),dormV2,...(map||dormV2?{second:secondCard()}:{})};
+  const extra={...(map?{map,mapScope:"auto"}:{}),dormV2,...(map||dormV2?{second:secondCard()}:{})};
   return { ...extra,slots:[0], humanSeats:[0,...Array(survivorSeats(extra)-1).fill(null)], botSlots:[], ghostSlot:null, ghostEnabled:false, seatRequests:[], seatRequestSerial:0,
     rescuePilot:true, archiveMode:false, botMode:"free", botModePreference:"free", difficulty,
     careers:{0:"runner"}, names:{0:displayName(name,0)}, ghostType:"warden", ghostRandom:false, ghostPerk:"lightborn", humanPerks:{0:"composure"} };

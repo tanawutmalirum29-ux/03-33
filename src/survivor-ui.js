@@ -27,6 +27,13 @@ export function syncUseButton(button,kind,label,ready,detail=label){
   if(button.getAttribute("aria-label")!==description)button.setAttribute("aria-label",description);
 }
 
+export function syncRescueCallButton(button,remaining){
+  const seconds=Math.max(0,Math.ceil((Number(remaining)||0)-1e-9));
+  button.dataset.rescueCooldown=seconds?"true":"false";
+  syncUseButton(button,"rescue",seconds?seconds+" วิ":"ขอความช่วยเหลือ",!seconds,
+    seconds?"ขอความช่วยเหลืออีกครั้งใน "+seconds+" วินาที":"ขอความช่วยเหลือ");
+}
+
 // These effects are automatic. Only render the local survivor's resolved
 // perk and timers, never a consumable or a second activation button.
 export function perkStatus(p){

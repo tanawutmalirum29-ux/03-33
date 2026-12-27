@@ -1,6 +1,6 @@
 import { noviceSlow, applyNoviceField } from "./novice-field.js";
 import { DOOR_RULES, blockingDoor, doorApproach, forceRoomDoor } from "./room-door.js";
-import { BASE_SPEED, botSpeed, botChaseSpeed, ghostProfile, patrolInterval, teamHunt } from "./hunt-tuning.js";
+import { BASE_SPEED, botSpeed, botChaseSpeed, ghostProfile, patrolInterval, teamHunt, awayFromKnockdown } from "./hunt-tuning.js";
 import { cctvDoor } from "./power.js";
 import { ghostCanSee } from "./hearing.js";
 import { boost } from "./abilities.js";
@@ -143,8 +143,9 @@ export function pursue(game, team, dt,pace=1,goal=null) {
     if(!(g.roamRest>0)&&g.roamClock>patrolInterval(game)){
       g.routeTo=nearestStair(game);g.destination=5-g.floor;g.roamClock=0;g.roam=null;
     }else if(!g.roam||distance(g,g.roam)<.12){
-      const options=[...patrol,...rooms.map(r=>({x:r.wing,z:r.z}))]
-        .filter(p=>distance(g,p)>3);
+      const nearby=[...patrol,...rooms.map(r=>({x:r.wing,z:r.z}))].filter(p=>distance(g,p)>3);
+      const away=nearby.filter(p=>awayFromKnockdown(game,g,{...p,floor:g.floor}));
+      const options=away.length?away:nearby;
       g.roamSeed=(Math.imul(g.roamSeed||1,1664525)+1013904223)>>>0;
       g.roam={...options[g.roamSeed%options.length],floor:g.floor};
       delete g.patrolScan;

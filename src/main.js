@@ -66,7 +66,7 @@ import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRe
 import { JOURNALIST,photoReady } from "./journalist.js";
 import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
 import {osmanCameraBearing,syncOsmanBearing} from "./osman-hud.js";
-import { syncLoadout, syncUseButton } from "./survivor-ui.js";
+import { syncLoadout, syncUseButton, syncRescueCallButton } from "./survivor-ui.js";
 import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
@@ -94,7 +94,7 @@ import { liftPickerState, liftDestinationRequest } from "./lift-ui.js";
 import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
 import { levelName as hospitalLevelName,levelCode,hospitalFeedsFor,hospitalPlan,hospitalLevelsFor,hospitalStationLabel } from "./hospital-plan.js";
 import { createTeamUI } from "./team-ui.js";
-import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
+import { applyTeamMessage, archiveShareChoices, rescueCallRemaining } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
@@ -209,13 +209,15 @@ const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
 const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||(actor().delay&&!hitRecovery(actor())));
 function teamReply(result){
+  if(result?.rescue)return; // rescue cooldown is shown only on its action button
   const reasons={reserved:"มีคนจองของแล้ว","light-locked":"ไฟฉายเป็นของประจำตัว ส่งต่อไม่ได้",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
   else notice(result.ping?(downed()?"ส่งคำขอช่วยเหลือแล้ว":"ส่งสัญญาณแล้ว"):result.accepted?"ส่งไอเทมสำเร็จ":"ส่งรายการแล้ว",1100);
 }
 function sendTeamMessage(message){
   if(!game||game.result||playing()||hunting()||spectating()||hiding()||(downed()&&message?.type!=="requestRescue")||(monitoring()&&message?.type!=="archivePing"))return;
-  if(hosting())teamReply(applyTeamMessage(game,me,message));
+  if(message.type==="requestRescue"&&rescueCallRemaining(game,me)>0)return;
+  if(hosting())teamReply({...applyTeamMessage(game,me,message),rescue:message.type==="requestRescue"});
   else lobby.send({type:"team-action",message});
 }
 function sendArchivePing(clip){
@@ -1061,7 +1063,7 @@ function openLobby(host, code, saved=null) {
           publishFilmVotes();
         if(game&&!playing()&&!game.result&&msg.type==="team-action"){
           const result=applyTeamMessage(game,slot,msg.message);
-          lobby.send({type:"team-reply",result:{ok:result.ok,reason:result.reason,accepted:result.accepted,ping:!!result.ping}},slot);
+          lobby.send({type:"team-reply",result:{ok:result.ok,reason:result.reason,accepted:result.accepted,ping:!!result.ping,rescue:msg.message?.type==="requestRescue"}},slot);
           return;
         }
         if (game && !playing() && !game.result && msg.type === "input" && msg.input && (hunters(game).some(g=>g.slot===slot) || (game.players[slot] && !game.players[slot].bot && !game.players[slot].eliminated))) {
@@ -2408,7 +2410,7 @@ function refreshHUD() {
   if(photoDimension(self)&&!hunting())task={title:"โลกภาพถ่าย",hint:"ปกป้องภาพตัวเอง หรือเดินกลับลำแสง",target:null};
   view.questMarkerTask=task;
   const live = watching(self);
-  liveMinimap.update(game,self,task,aimForControls().yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!self?.transit&&!questUI.open&&!teamUI.open);
+  liveMinimap.update(game,self,task,aimForControls().yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!self?.transit&&!questUI.open&&!teamUI.open,performance.now(),me);
   if ($("monitor").hidden === live) {clearControls();if(live)unlockMonitorPointer();}
   $("monitor").hidden = !live;
   $("hud").classList.toggle("monitoring", live);
@@ -2524,7 +2526,7 @@ function refreshHUD() {
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
     $("use").hidden=false;
-    syncUseButton($("use"),"rescue","ขอความช่วยเหลือ",true);
+    syncRescueCallButton($("use"),rescueCallRemaining(game,me));
     return;
   }
   const short=game.dorm||game.hospital?task:compactMission(game,p,task);

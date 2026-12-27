@@ -34,8 +34,10 @@ test("both help panels explain personal escapes and cumulative 50 seconds withou
  assert.match(hospital,/คดีหลัก 22 งาน/);assert.match(hospital,/สะสม 50 วิ/);assert.match(hospital,/ครั้งละหนึ่งคน/);
  assert.match(hospital,/แต่ละคนต้องไปกดหนีด้วยตนเอง/);assert.match(hospital,/เริ่มล่า 5 วิ/);
  assert.doesNotMatch(hospital,/13:17|22–64 งาน|รอ 15 วิ/);
- const dorm=html.split('id="dormInstructions"')[1].split("</section>")[0];assert.match(dorm,/หอพักต้องห้าม · 18:33/);assert.match(dorm,/สะสม 50 วิ/);assert.match(dorm,/แต่ละคนต้องกดหนี/);assert.doesNotMatch(dorm,/09:17|โหมดสั้น|12:33|6:17/);
+ const dorm=html.split('id="dormInstructions"')[1].split("</section>")[0];assert.match(dorm,/หอพักต้องห้าม · 12:33 ถึง 18:33/);assert.match(dorm,/สะสม 50 วิ/);assert.match(dorm,/แต่ละคนต้องกดหนี/);assert.doesNotMatch(dorm,/09:17|โหมดสั้น|6:17/);
  const live=newGame([0],{map:"dorm",dormV2:true});assert.equal(live.seconds,1113);assert(live.dorm);
+ const auto=newGame([0],{map:"dorm",dormV2:true,mapScope:"auto"});assert.equal(auto.seconds,753);
+ for(const guide of [hospital,dorm])assert.match(guide,/คูลดาวน์ 5 วิแสดงบนปุ่มเดิม/);assert.doesNotMatch(dorm,/เสียเวลา 18 วิ/);
 });
 test("quest-mode guide has two preparations and no clock gate even at first second",()=>{
  const g=newGame([0,1],{map:"hospital",questEnabled:true}),h=g.hospital;

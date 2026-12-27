@@ -51,7 +51,7 @@ import { clearArchive } from "./archive.js";
 import { RESCUE_RULES, beginDown, downCount, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
 import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
-import { createTeamState, tickTeam, teamFor } from "./team-play.js";
+import { createTeamState, tickTeam, teamFor, rescueCallRemaining } from "./team-play.js";
 import { HUNT_START_SECONDS, waitingToHunt } from "./hunt-start.js";
 import { respawnPoint, hunterSpawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
@@ -67,7 +67,7 @@ import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
-import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
+import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt, botCanFollowCue, rememberBotKnockdown } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
 import { actionAt, interact, scenario, story } from "./story.js";
@@ -261,6 +261,7 @@ function projectState(game,slot,batch){
   delete publicGame.teamHitReveal;
   const linkedTasks=taskLinkView(game,slot);if(linkedTasks)publicGame.taskLinkView=linkedTasks;
   const reveals=teamHitRevealFor(game,slot);if(reveals.length)publicGame.teamHitReveal=reveals;
+  if(game.players[slot]?.downed)publicGame.rescueCallCooldown=Math.ceil(Math.max(0,rescueCallRemaining(game,slot)-1e-9));
   if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
   const warnings=traceWarnings(game);if(warnings.length)publicGame.traceWarnings=warnings;
   if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
@@ -510,6 +511,9 @@ function haunt(game, inputs, dt) {
   const previousStun=g.stun;
   g.stun = Math.max(0,g.stun-dt);
   g.stunRest=previousStun>0&&!g.stun?1:Math.max(0,(g.stunRest||0)-dt);
+  if(!controlled&&g.trail&&!botCanFollowCue(game,g.trail)){
+    g.trail=g.search=g.routeTo=g.destination=g.roam=null;
+  }
   const team = [...Object.entries(game.players),...magicianDecoyEntries(game),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([, p]) => (p.echo||standing(p)) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
@@ -624,7 +628,7 @@ function haunt(game, inputs, dt) {
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     return;
   }
-  if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)))))activatePerk(g,game);
+  if(g.perk==="listen"&&perkReady(g)&&(controlled?perk:botWantsListen(g,team.some(([,p])=>ghostCanSee(g,p,game)),game)))activatePerk(g,game);
   if(listening(g)){
     cancelGhostInteraction(g);
     if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
@@ -858,6 +862,7 @@ function applyHunterImpact(game,g,victim,dt){
     // Each physical contact has exactly the ordinary 2.8s wipe. Once it
     // completes, a bot resumes its normal sensory/route decision; no second
     // difficulty-based stationary turn or cooldown follows the animation.
+    if(target.downed)rememberBotKnockdown(game,g,at);
     g.rescueRecovery=true;
     clearBeamCharge(game);
     Object.assign(g, { delay: HIT_RECOVERY_SECONDS, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });

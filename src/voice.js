@@ -20,10 +20,10 @@ export function voiceGain(game, from, to) {
   if(!Number.isFinite(d)||d>=range)return 0;
   const fade=Math.max(0,Math.min(1,(range-d)/(range-2)));
   let gain=.85*fade*fade;
-  // Hospital geometry includes dynamic leaves and curtains. The old dorm
+  // Hospital and V2 dorm geometry include dynamic leaves and curtains. The classic dorm
   // keeps its separate shutter/door attenuation below.
   const map=dimensionMapFor(game,a);
-  if(!sight(a,b,game.hospital||a.worldId?map:undefined))gain*=.35;
+  if(!sight(a,b,game.hospital||game.dorm||a.worldId?map:undefined))gain*=.35;
   // A closed CCTV shutter is another real acoustic barrier.
   if(shutterBlocks(a,b,map)||doorBlocks(map,a,b))gain*=.35;
   if(a.hidden || b.hidden)gain*=.25;

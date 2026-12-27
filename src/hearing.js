@@ -12,7 +12,7 @@ import { hearingMultiplier } from "./ghost-perks.js";
 import { huntPressure } from "./investigation.js";
 import { actorDistance, actorSight, distance, sight, walkingDistance } from "./floor.js";
 import { height } from "./stairs.js";
-import { botSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
+import { botSpeed, ghostProfile, teamHunt, botCanFollowCue } from "./hunt-tuning.js";
 
 // All sensing originates in the host simulation. No live player position is
 // kept as a sound target: a cue is a short-lived point of impact.
@@ -111,7 +111,7 @@ function listenForNoise(game,point,kind,{slot=null,sourceSlot=slot,level=null,re
   g.noises=(g.noises||[]).filter(e=>e.ttl>0&&!(e.slot===slot&&e.kind===kind));
   g.noises.push(event);g.noises=g.noises.slice(-8);
   g.heard=event;
-  if(g.slot===null){
+  if(g.slot===null&&!source.downed&&botCanFollowCue(game,event)){
     const score=volume*(kind==="bell"||kind==="cane"||kind==="questFail"?1.5:1);
     const old=g.trail;
     // A louder fresh event can interrupt the route; a faint sound does not
