@@ -31,9 +31,7 @@ export function finishInpatient({box},r,plan,plate){
   // Colour-coded return signs use the centre of the real opening.
   const leaf=r.service;
   if(leaf){
-    const text=zone==="staff"?"ทางเข้าวอร์ด":zone==="ward"?"รับส่งผู้ป่วย":"ทางบริการ";
     box(leaf.x,2.68,rear,1.66,.389,.232,"plain",ink);
-    plate(text,leaf.x,2.68,rear-dir*.124,1.62,.36,inner,sign);
     plate(r.code,leaf.x,2.68,rear+dir*.124,1.62,.36,pi-inner,sign);
     box(leaf.x,.019,rear-dir*.33,1.41,.01,.122,"plain",trim);
   }
@@ -51,7 +49,6 @@ export function finishInpatient({box},r,plan,plate){
   }
   if(zone==="control")signAt("บันทึกเวร   •   REC",0,2.63,2.42);
   if(zone==="clean")signAt(id===55?"ล้าง  /  นึ่ง":id===56?"ชุดทำแผล   •   IV":"ผ้าสะอาด",-.67,2.64,2.19);
-  if(zone==="isolation")plate("แยกโรค • สวมชุด",x,2.761,front+dir*.145,1.89,.354,pi-inner,sign);
   if(r.style==="surgery"){
     signAt(["ผ่าตัดฉุกเฉิน","ส่องกล้อง","หัวใจ","กระดูก"][[1,8,9,10].indexOf(id)],-1.57,2.65,2.11);
   }
@@ -69,10 +66,12 @@ export function finishInpatient({box},r,plan,plate){
       for(let k=0;k<3;k++)box(x+j*1.57-.52+k*.36,2.661,face-dir*.065,.026,.44+k*.251,.016,"plain",steel);
     }
     box(x,1.061,face-dir*.113,4.93,.112,.248,"plain",bone);
-    // Outward room number and a dim call pilot. Only 201–203 have
+    // Only 201–203 have
     // interactive bedside buttons on the physical headboard.
-    plate(name.slice(-3),x-1.608,1.739,front-dir*.118,.93,.542,pi-inner,sign);
-    box(x-1.608,2.129,front-dir*.141,.31,.116,.121,"neon",r.bedsideBell?brass:steel);
+    if(r.bedsideBell){
+      box(x-1.23,2.04,front-dir*.13,.23,.12,.1,"plain",ink);
+      box(x-1.23,2.04,front-dir*.179,.168,.068,.039,"plain",brass);
+    }
   }
   if(zone==="critical"||zone==="ward"||zone==="recovery"){
     // Oxygen/vacuum trunking and the suspended privacy rail. The drop
@@ -113,22 +112,16 @@ export function finishInpatientRoutes({box},plate){
   }
   function board(x,z,rot,front,back,col){
     const s=Math.sin(rot),c=Math.cos(rot);
-    box(x,3.036,z,3.27,.602,.092,"plain",ink,rot);
+    box(x,3.036,z,2.52,.427,.092,"plain",ink,rot);
     for(const k of both){
-      box(x+k*c*1.247,3.751,z-k*s*1.247,.041,.842,.041,"plain",steel);
-      plate(k>0?front:back,x+k*s*.054,3.037,z+k*c*.054,3.194,.547,k>0?rot:rot+pi,col);
+      box(x+k*c*.974,3.709,z-k*s*.974,.041,.961,.041,"plain",steel);
+      plate(k>0?front:back,x+k*s*.054,3.037,z+k*c*.054,2.45,.369,k>0?rot:rot+pi,col);
     }
   }
-  const {critical,theatre,ward,mental,isolation,wash}=zoneColors;
-  // Mark both approaches to the isolated observation annex. Its party
-  // wall is sealed all the way to the mental health wing.
-  plate("เขตแยกโรค 4",-17.94,2.13,2.49,1.922,.372,pi,isolation.sign);
-  plate("จิตเวช 1–4",-21.166,2.13,2.49,2.107,.372,pi,mental.sign);
+  const {critical,ward,mental,wash}=zoneColors;
   board(12.46,0,0,"↑ ICU    •    ← ผ่าตัด","↑ ลิฟต์ขนเตียง",critical.sign);
   board(-12.69,0,pi/2,"← จิตเวช   /   VIP →","← VIP   /   จิตเวช →",mental.sign);
   board(26,0,pi/2,"← สุขา  /  แยกโรค →","← แยกโรค  /  สุขา →",wash.sign);
-  plate("← ผ่าตัด 1–4    •    ICU →",-11.7,2.49,-10.878,2.83,.48,0,theatre.sign);
-  plate("← พักฟื้น    •    เขตแยกโรค →",33.69,2.73,-10.878,2.79,.48,0,isolation.sign);
   for(const k of both){
     const range=k<0?"201–210":"211–220",z=k<0?-25:28.36;
     board(0,z,0,"วอร์ด "+range,"วอร์ด "+range,ward.sign);
