@@ -12,11 +12,11 @@ const bin=process.env.CHROMIUM_BINARY_MODULE?(await import(process.env.CHROMIUM_
 const source=`
 import {createScene} from "./src/scene.js";
 import {newGame,step} from "./src/game.js";
-import {cameraControl,cameraPortal,osmanState,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanReturnSkill} from "./src/osman-world.js";
+import {cameraControl,cameraPortal,osmanState,resetOsmanCooldown,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanReturnSkill} from "./src/osman-world.js";
 const scene=createScene(document.querySelector('canvas'));
 const game=newGame([0,1,2],{map:"hospital",ghostSlot:0,ghostType:"osman",osmanPreview:true,careers:{1:"runner",2:"medic"},spawnRandom:()=>.5});
 const c=game.photoCameras.find(c=>c.floor===11&&c.x===-7),g=game.ghost,p=game.players[1],q=game.players[2];
-Object.assign(g,cameraControl(c),{active:true,wakeRemaining:0,skillLock:0,type:"osman",yaw:c.yaw});
+Object.assign(g,cameraControl(c),{active:true,wakeRemaining:0,skillLock:0,type:"osman",yaw:c.yaw});resetOsmanCooldown(game,g);
 Object.assign(q,{floor:c.floor,x:c.x+1.2,z:c.z-2.8,yaw:0});
 Object.assign(p,{floor:11,x:0,z:1.75,yaw:0});
 const input=(v={})=>({yaw:0,pitch:0,forward:0,right:0,run:false,light:false,...v});

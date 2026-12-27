@@ -25,6 +25,9 @@ function world(map,bot=false){
  const g=newGame([0,1,8,9],{map,dormV2:map==="dorm",ghostSlot:8,secondGhost:{slot:9,type:"doll"},ghostType:"warden",botSlots:bot?[0]:[],rescuePilot:true});
  for(const h of [g.ghost,g.partner])Object.assign(h,{active:false,wakeRemaining:999,delay:0,stun:0,hearts:4,power:0});
  const p=g.players[0],q=g.players[1];
+ // This controlled lighting fixture uses the original known ground-floor
+ // positions; ordinary rounds now select a random floor.
+ Object.assign(p,map==="dorm"?{floor:1,x:-1.05,z:14}:{floor:11,x:0,z:.4});
  q.floor=map==="dorm"?4:13;q.x=0;q.z=0;
  if(p.floor===q.floor)q.floor=map==="dorm"?1:10;
  // Actual dark legal points, not a fabricated light condition.

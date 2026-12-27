@@ -2615,10 +2615,24 @@ html #hud .hudTools {
 @media(pointer:coarse){#romanBreak kbd{display:none}}
 
 /* Osman photo-only HUD; separate compact status from touch combat controls. */
-#osmanStatus{position:absolute;z-index:5;top:calc(var(--top) + 52px);left:50%;transform:translateX(-50%);padding:6px 11px;min-width:148px;max-width:min(55%,280px);border:1px solid #d3cbb4;background:#101819df;text-align:center;border-radius:6px;color:#e7e3d5;line-height:1.2;pointer-events:none}
-#osmanStatus small{display:block;margin-top:3px;font-size:clamp(10px,1.9vmin,14px)}
-#osmanStatus b{font-size:clamp(13px,2.8vmin,19px)}#osmanStatus[data-collapse=true]{border-color:#cf8584;color:#ffd7cc}
-#osmanBearing{display:inline-block;margin-left:4px;color:#ffdc92}
+/* Osman navigation is inside the action button; no center-screen panel. */
+#hud #actionGrid #skill #osmanBearing{position:absolute;inset:12% 23% auto;width:54%;height:54%;color:#ffd892;transform-origin:center;pointer-events:none;visibility:visible}
+#hud #actionGrid #skill #osmanBearing[hidden]{display:none!important}
+#hud #actionGrid #skill[data-camera-guide=true] #ability,#hud #actionGrid #skill[data-camera-guide=true] .actionCaption{visibility:hidden}
+#hud #actionGrid #skill[data-camera-guide=true]:has(#charge:not(:empty)) #osmanBearing{width:24%;height:24%;inset:3% 38% auto;visibility:visible}
 #hud #actionGrid #osmanProtect{grid-area:auxiliary;--accent:#f0d3a1;--ink:#5a4931;touch-action:none}
 #osmanProtectProgress{position:absolute;width:74%;height:4px;bottom:13%;left:13%;accent-color:#fff0b7}
-@media(max-height:420px){#osmanStatus{top:calc(var(--top) + 42px);padding:3px 6px}}
+
+
+/* Preserve the two rows as one grid item on eight/nine-player screens. */
+#playerRoster[data-photo=true]{max-height:min(42vh,210px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#playerRoster[data-photo=true] .rosterPair{display:flex;flex-direction:column;gap:1px;min-width:0}
+#playerRoster[data-photo=true] .rosterPlayer{font-size:clamp(9px,1.75vmin,12px);padding:2px 3px}
+#playerRoster[data-photo=true] .rosterName{display:flex;align-items:center;gap:3px;min-width:0}
+.rosterWorldTag{font-size:.73em;flex:none;color:#a6d6bc;font-weight:800}
+.rosterPlayer.photoRow{background:#34353aaf;border-left:2px solid #bac2d0;color:#e4e7f1;line-height:1.06}
+.rosterPlayer.photoRow .rosterWorldTag{color:#c4c9d8}
+.rosterPlayer.photoRow .rosterHearts{color:#c3dafa}
+.rosterPlayer.photoRow.downedPlayer{border-left-color:#ffb37d;color:#ffd3ae}
+.rosterPlayer.photoRow.downedPlayer .rosterHearts{color:#ffb37d}
+.rosterNameText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

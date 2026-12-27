@@ -38,7 +38,7 @@ export function createOsmanVisual(scene,materials,releaseModel,colors){
   for(const c of status.cameras||[]){ids.add(c.id);let obj=cameras.get(c.id);
    if(!obj){obj=makeOsmanCameraModel(materials);obj.position.set(c.x,height(c),c.z);obj.rotation.y=c.yaw;scene.add(obj);cameras.set(c.id,obj);}
    obj.visible=actorLayer(game,self,{...c,worldId:self.worldId||0});
-   const open=status.portal?.cameraId===c.id;
+   const open=!!status.portal&&(status.portal.cameraIds?.includes(c.id)??status.portal.cameraId===c.id);
    poseOsmanCamera(obj,{open,flash:open?status.portal?.flash:0,collapse:status.inside&&status.collapsing?1-status.remaining/5:0},dt,t);
   }
   for(const [id,obj] of cameras)if(!ids.has(id)){disposeOsmanCameraModel(obj);cameras.delete(id);}

@@ -2,6 +2,7 @@ import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
 // Offline rehearsal uses the actual game simulation, map, attacks, abilities,
 // AI and inventory. Its options are kept separate from a normal story round.
 import { newGame } from "./game.js";
+import {resetOsmanCooldown} from "./osman-world.js";
 import { jobs, ghosts } from "./abilities.js";
 import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
 import { clear,distance } from "./floor.js";
@@ -63,9 +64,10 @@ export function createPracticeGame(raw={}){
  // The story spawn lock is separate from recharge; local practice starts
  // unlocked for every hunter, exactly as the practice HUD promises.
  game.ghost.skillLock=0;
+ if(game.ghost.type==="osman")resetOsmanCooldown(game,game.ghost);
  // The corridor is closer to the team than the story-only spawn. Verify the
  // real collision geometry and fall back to the ordinary spawn if it changes.
- if(!game.hospital&&clear(0,-6,3,false,false,game)){
+ if(game.ghost.type!=="osman"&&!game.hospital&&clear(0,-6,3,false,false,game)){
    game.ghost.x=0;game.ghost.z=-6;game.ghost.floor=3;
  }
  if(ghost&&game.ghost.type==="shadow")prepareShadowPractice(game);

@@ -64,6 +64,7 @@ import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js
 import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
 import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
+import {osmanCameraBearing,syncOsmanBearing} from "./osman-hud.js";
 import { syncLoadout, syncUseButton } from "./survivor-ui.js";
 import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
@@ -1569,35 +1570,21 @@ function syncCursedDollButtons(g){
   syncCursedDollControls(controls,shown?cursedDollStatus(game,g):[],{shown,blocked:practiceUI.isOpen});
 }
 function hunterSkillBlocked(g){
-  return view.traceAim||g.traceChannel||g.skillLock>0||!g.active||g.transit||shadowReforming(g)||
+  return view.traceAim||g.traceChannel||(g.type!=="osman"&&g.skillLock>0)||!g.active||g.transit||shadowReforming(g)||
     g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
 function getOsmanStatus(){return game?(game.osman||localWorld()?.osman||osmanPublicStatus(game,actor())):null;}
 function osmanProtectHeld(){return !!(active()&&!hunting()&&!downed()&&getOsmanStatus()?.protectReady&&(osmanProtectPointer!=null||held("KeyH")));}
 function syncOsmanUI(){
- const status=getOsmanStatus(),self=actor(),box=$("osmanStatus"),button=$("osmanProtect");
- const owner=self?.type==="osman",inside=!!status?.inside;
- box.hidden=!status||(!owner&&!inside)||paused||finished||spectating();
+ const status=getOsmanStatus(),self=actor(),button=$("osmanProtect"),skillButton=$("skill"),arrow=$("osmanBearing");
  button.hidden=!status?.protectReady||!active()||hunting()||downed();button.disabled=button.hidden;
  if(button.hidden)osmanProtectPointer=null;
- if(!box.hidden){
-   $("osmanWorldClock").textContent=status.portal?"โลกภาพถ่าย · "+Math.ceil(status.remaining||0)+" วิ":status.cooldown>0?"กำลังฟื้นกล้อง · "+Math.ceil(status.cooldown)+" วิ":"โลกภาพถ่าย · พร้อม";
-   box.dataset.inside=String(inside);box.dataset.collapse=String(!!status.collapsing);
-   if(owner){
-     const c=(status.cameras||[]).filter(c=>c.floor===self.floor).map(camera=>({camera,at:cameraControl(camera)})).sort((a,b)=>Math.hypot(self.x-a.at.x,self.z-a.at.z)-Math.hypot(self.x-b.at.x,self.z-b.at.z))[0];
-     $("osmanHint").textContent=status.capture>0?"กำลังถ่าย "+Math.ceil(status.capture*10)/10+" วิ":status.portal?("ภาพที่เหลือ "+status.echoCount+" · "+(inside?"กด R กลับโลกจริง ณ จุดที่ยืน":"เดินเข้าลำแสง")):status.cooldown>0?"คูลดาวน์ร่วมทุกกล้อง":status.readyCamera?"กด R เพื่อถ่ายภาพ":c?"กล้องใกล้สุด "+Math.hypot(self.x-c.at.x,self.z-c.at.z).toFixed(1)+" ม.":"กล้องอยู่ชั้นอื่น";
-     $("osmanBearing").hidden=!c||!!status.portal||status.cooldown>0;
-     if(c){const bearing=Math.atan2(self.x-c.at.x,self.z-c.at.z)-view.yaw;$("osmanBearing").style.transform=`rotate(${bearing}rad)`;}
-   }else {
-     $("osmanBearing").hidden=true;
-     $("osmanHint").textContent=status.collapsing?"มิติกำลังสลาย":status.protectReady?"กด H ค้าง 3 วิ เพื่อชุบภาพตัวเอง":"ภาพนิ่ง · เดินกลับลำแสงเพื่อออก";
-   }
-   if(status.collapsing)$("osmanHint").textContent="มิติกำลังสลาย · "+Math.ceil(status.remaining)+" วิ";
- }
+ const bearing=!paused&&!finished&&!spectating()?osmanCameraBearing(status,self,view.yaw,(a,b)=>sight(a,b,game)):null;
+ syncOsmanBearing(skillButton,arrow,bearing);
  $("osmanProtectProgress").value=status?.protectProgress||0;
  if(status?.portal&&status.portal.worldId!==seenOsmanCapture){
-   const c=status.cameras.find(c=>c.id===status.portal.cameraId);
-   if(status.portal.flash>0&&c&&self?.floor===c.floor&&Math.hypot(self.x-c.x,self.z-c.z)<8)sound("osmanShutter");
+   const nearby=status.cameras.some(c=>self?.floor===c.floor&&Math.hypot(self.x-c.x,self.z-c.z)<8);
+   if(status.portal.flash>0&&nearby)sound("osmanShutter");
    seenOsmanCapture=status.portal.worldId;
  }
  if(!status?.portal)seenOsmanCapture=null;
@@ -2347,7 +2334,7 @@ function refreshHUD() {
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing,questTracker.selected);
   $("carrierStatus").textContent="";
   if(!hunting())$("cursedDollControls").hidden=$("perkAction").hidden=true;
-  teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing(),performance.now());
+  teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing(),performance.now(),getOsmanStatus());
   if (performance.now() > noticeUntil) $("notice").textContent = $("missionNotice").textContent = "";
   $("pages").textContent = noteProgress();
   $("timer").textContent = clock(Math.ceil(game.seconds));
@@ -2445,7 +2432,7 @@ function refreshHUD() {
     self.job==="guard"&&!guardDashReady(game,{...self,yaw:nextControlAim().yaw});
   const engineer=self.job==="engineer",linked=engineer&&taskLinkUI.active;
   const taskLinkCooldown=engineer?Number(latestTaskLinkView?.cooldown)||0:0;
-  const skillActor=engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self.job==="roman"?{...self,romanAiming:romanAim}:self;
+  const skillActor=engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self.job==="roman"?{...self,romanAiming:romanAim}:self.type==="osman"?{...self,osmanWorldRemaining:getOsmanStatus()?.remaining||0}:self;
   const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.selectable)):self.job==="roman"?!romanReady(game,self)&&!romanAim:blocked||!!self.vault||!!self.breakWall);
   syncSkillCaption(skillButton,info);
 
