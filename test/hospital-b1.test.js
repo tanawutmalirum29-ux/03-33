@@ -30,13 +30,13 @@ function walk(g,slot,to){
 
 test("B1 anchors, numbered bays, occupied vehicles and refuge clearances",()=>{
   assert.deepEqual(plan.rooms.map(r=>[r.x,r.z,r.w,r.d]),[
-    [-23,-33,10,8],[-36,-33.5,14,9],[-12,-33,8,8],[27,34,12,9],[6,34,6,6],
-    [-2,-33,10,8],[10,-33,8,8],[23,-33,14,10],[36,-33.5,11,9],
-    ...[-39,-31,-23,-15,-7,15,39].map(x=>[x,34,6,8])
+    [-23.5,-33.5,11,9],[-36,-33.5,14,9],[-12.5,-33.5,11,9],[26,34,16.4,8],[6.5,34,7,8],
+    [-1.5,-33.5,11,9],[10.5,-33.5,9,9],[22.5,-33.5,15,9],[35.75,-33.5,11.5,9],
+    ...[-38,-30,-22,-14].map(x=>[x,34,8,8]),...[-7,14.8,39].map(x=>[x,34,6,8])
   ]);
-  assert.equal(plan.doors.length,21);
+  assert.deepEqual(plan.doors.map(d=>d.id),plan.rooms.map(r=>r.code+"-door-0"));
   assert.equal(plan.ports.length,10);
-  assert.equal(plan.spots.length,61);
+  assert.equal(plan.spots.length,56);
   assert.equal(plan.spots.filter(s=>s.kind==="hide").length,19);
   assert.equal(plan.spots.filter(s=>s.shelter?.kind==="car").length,6);
   assert.equal(new Set(plan.bays.map(q=>q.code)).size,112);
@@ -74,28 +74,23 @@ test("B1 anchors, numbered bays, occupied vehicles and refuge clearances",()=>{
   }
 });
 
-test("ordinary survivor and hunter movement crosses each front door, all rear passages and each open cubicle",()=>{
+test("ordinary survivor and hunter movement crosses each front door, returns through it and each open cubicle",()=>{
   for(const slot of [0,1]){
     for(const r of plan.rooms){
       const g=game(),p=slot?g.ghost:g.players[0];
       Object.assign(g.ghost,{active:true,delay:0,wakeRemaining:0});
       Object.assign(p,r.entry);
-      const go=(u,v)=>walk(g,slot,point(r.x+u,r.z+r.dir*v));
       walk(g,slot,r.warp);walk(g,slot,r.spawn);walk(g,slot,r.station);
-      if(r.links.length>1){
-        const turn=r.d/2-.424;
-        go(1.48,r.d/2-2.08);go(1.48,turn);go(0,turn);
-        walk(g,slot,r.links[1]);
-      }else{
-        if(r.id>=14){
-          for(const q of plan.props.filter(p=>p.model==="porcelain"&&p.roomName===r.name)){
-            walk(g,slot,point(r.x,q.z+.18));
-            walk(g,slot,point(r.x+1.52,q.z+.18));
-            walk(g,slot,point(r.x,q.z+.18));
-          }
+      const back=point(r.x,r.z+r.dir*r.d/2);
+      assert(!hospitalClear(back.x,back.z,B,g),r.code);
+      if(r.id>=14){
+        for(const q of plan.props.filter(p=>p.model==="porcelain"&&p.roomName===r.name)){
+          walk(g,slot,point(r.x,q.z+.18));
+          walk(g,slot,point(r.x+1.52,q.z+.18));
+          walk(g,slot,point(r.x,q.z+.18));
         }
-        walk(g,slot,r.entry);
       }
+      walk(g,slot,r.entry);
     }
   }
 });

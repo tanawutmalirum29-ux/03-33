@@ -27,7 +27,7 @@ function place(g,slot,at){
 
 test("F2 room inventory, real refuge count, service doors and non-overlapping equipment",()=>{
   const g=fixture();
-  assert.equal(plan.rooms.length,60);assert.equal(plan.doors.length,100);
+  assert.equal(plan.rooms.length,60);assert.equal(plan.doors.length,74);
   assert.equal(plan.spots.filter(q=>q.kind==="hide").length,73);
   assert.equal(plan.spots.filter(q=>q.kind==="switch").length,60);
   for(const [key,r] of plan.rooms.entries()){
@@ -43,8 +43,10 @@ test("F2 room inventory, real refuge count, service doors and non-overlapping eq
       assert(Math.abs(p.x-r.x)+p.w/2<=r.w/2-.085&&Math.abs(p.z-r.z)+p.d/2<=r.d/2-.085,r.code);
       for(const q of [...own,...plan.devices])if(p!==q)assert(!overlaps(p,q),r.name+" "+p.model+" "+q.model);
     }
-    if([48,49,53,54,58,59].includes(key+1)){
-      assert.equal(r.doors.length,2);
+    const service=[1,2,8,9,10,11,12,14,17,36,45,46,47].includes(key+1);
+    assert.equal(r.doors.length,service||key===42||key===43?2:1,r.code);
+    if(service){
+      assert(r.service,r.code);
       const passage=plan.doors.find(d=>d.id===r.doors[1]);
       assert(passage.w>passage.d&&Math.abs(passage.z-r.z-r.dir*r.d/2)<1e-6);
       assert.equal(plan.rooms.filter(a=>a.doors.includes(passage.id)).length,1);
@@ -109,7 +111,7 @@ test("F2 marked routes admit a 96 cm wide trolley and both walking controllers",
 
 test("F2 vent pairs are reciprocal across exactly one partition, with the exit facing away",()=>{
   const vents=plan.ports.filter(q=>q.kind==="vent");
-  assert.equal(vents.length,8);
+  assert.deepEqual(vents.map(q=>q.name).sort(),["VIP 1","VIP 2","ฆ่าเชื้อ","เวชภัณฑ์"].sort());
   for(const q of vents){
     const mate=vents.find(b=>dist(q.mate,b)<1e-6);
     assert(mate&&mate.dir===-q.dir&&dist(mate.mate,q)<1e-6);

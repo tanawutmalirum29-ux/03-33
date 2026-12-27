@@ -48,7 +48,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const partner=hunterAllyPoint(game,p,floor);
   const dots=ghost?[]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[floor===F2||floor===ROOF?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[plan.doors.map(d=>+!!h.closed[d.id]).join(""),completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -68,7 +68,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     for(const b of plan.props)svg("rect",{x:X(b.x-b.w/2),y:Y(b.z-b.d/2),width:b.w*scale,height:b.d*scale,fill:"#101d1c"});
     if(floor===ROOF)for(const [,zone,points] of roofLanes)
       svg("polyline",{points:path(points.map(([x,z])=>[X(x),Y(z)])),fill:"none",stroke:["#d6a452","#73cab4","#639ac8"][zone],"stroke-width":zoom?1.65:1,opacity:.72});
-    if(floor===F2||floor===ROOF)for(const d of plan.doors)if(h.closed[d.id])
+    for(const d of plan.doors)if(h.closed[d.id])
       svg("rect",{x:X(d.x-d.w/2),y:Y(d.z-d.d/2),width:Math.max(1.3,d.w*scale),height:Math.max(1.3,d.d*scale),fill:"#de8563"});
     for(const r of plan.rooms){
       const isGoal=tasks.some(q=>q.id===r.id&&q.floor===floor);

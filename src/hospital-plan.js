@@ -1,6 +1,6 @@
 import { liftStaticBarriers,liftCollisionBarriers,liftDoorBlocksSegment } from "./hospital-lifts.js";
-import {roofMasts,roofEquipment} from "./hospital-roof.js";
-import {inpatientEquipment,newService,serviceOffset} from "./hospital-inpatients.js";
+import {roofMasts,roofEquipment,roofScreens} from "./hospital-roof.js";
+import {inpatientEquipment} from "./hospital-inpatients.js";
 import {outpatientLayout} from "./hospital-outpatients.js";
 import {basementEquipment,parkingZone} from "./hospital-basement.js";
 // One metre per unit. The renderer, navigation, journal and host use the
@@ -91,7 +91,20 @@ function plan(floor){
   const wall=(x,z,w,d,more={})=>walls.push({x,z,w,d,...more});
   const prop=(kind,x,z,w,d,dir=1)=>{const p={kind,x,z,w,d,dir};props.push(p);return p;};
   const point=(x,z)=>({x,z,floor});
-  const spot=(kind,x,z,extra={})=>{const p={...point(x,z),id:floor*1000+spots.length,kind,...extra};spots.push(p);return p;};
+  // Numeric spot IDs are persisted in supplies, devices and host snapshots.
+  // Never recycle a retired door prompt. The last two prep/recovery leaves
+  // were allocated after all room switches in the original hospital.
+  const retired=new Set(({
+    [B]:[21,24,30,35,41],
+    [F1]:[69,84,99,108,111,114,117,121,124,127,130,134,137,141,144,148,151,164,172,177,191,198,204],
+    [F2]:[100,125,131,135,141,144,152,160,163,171,179,186,194,197,200,204,225,230,238,243,251,257,261,262,263,264]
+  })[floor]);
+  let serial=0;
+  const spot=(kind,x,z,extra={})=>{
+    while(retired.has(serial))serial++;
+    const p={...point(x,z),id:floor*1000+serial++,kind,...extra};
+    spots.push(p);return p;
+  };
   const rim=(outline,fence=false)=>{
     for(const [i,[x,z]] of outline.entries()){
       const [a,b]=outline[(i+1)%outline.length],dx=a-x,dz=b-z,len=Math.hypot(dx,dz);
@@ -136,11 +149,13 @@ function plan(floor){
     }
   }
   for(const q of elevators){ports.push(q);prop("lift",q.x,25.3,3.6,2.6,-1);}
-  // Door widths vary by department. A second entrance leads to the rear
-  // service passage. Internal openings make loops between adjacent wards.
-  function room(name,x,z,w,d,dir,id,style="store",rear=false,side=0){
+  // Define a block by its actual partition lines. Rooms with the same
+  // span in Z share the single partition collected at the end of plan().
+  const bay=(name,left,right,z,d,dir,id,style,rearOffset)=>
+    room(name,(left+right)/2,z,Math.round((right-left)*100)/100,d,dir,id,style,rearOffset);
+  function room(name,x,z,w,d,dir,id,style="store",rearOffset=null,side=0,alcove=side){
     const front=z-dir*d/2,back=z+dir*d/2;
-    const rearX=!rear?x:floor===F2?x+serviceOffset({name,w}):floor===ROOF?x+2.16:x;
+    const rear=rearOffset!=null,rearX=x+rearOffset;
     const width=name==="ฉุกเฉิน"?2.4:style==="bed"?1.55:1.52;
     const entry=point(x,front-dir*.74);
     const r={name,x,z,w,d,dir,floor,style,front,entry,links:[entry],hides:[],
@@ -148,44 +163,50 @@ function plan(floor){
     if(id==null)rooms.push(r);else rooms[id]=r;
     for(const s of sides){
       const sx=x+s*w/2;
+      // The return of the south façade itself bounds wards 215 and 216.
+      const facade=floor===F2&&z===34&&Math.abs(Math.abs(sx)-3.15)<1e-6;
       if(side===s){
         for(const k of sides)wall(sx,z+k*(d+1.8)/4,.17,(d-1.8)/2);
         r.links.push(point(sx,z));
-      }else wall(sx,z,.17,d);
+      }else if(!facade)wall(sx,z,.17,d);
       if(floor===B&&style==="security"){
         // Retain solid jambs and a load-bearing sill at the guard windows.
         wall(x+s*(width/2+.31),front,.62,.17);
         wall(x+s*(w+width+1.24)/4,front,(w-width)/2-.62,.17,{window:true,guard:true});
       }else wall(x+s*(w+width)/4,front,(w-width)/2,.17);
-      if(rear&&floor!==F2&&floor!==ROOF)wall(x+s*(w+1.75)/4,back,(w-1.75)/2,.17);
-      else if(rear){
+      if(rear){
         const jamb=rearX+s*.875;
         wall((sx+jamb)/2,back,Math.abs(sx-jamb),.17);
       }
     }
-    if(rear)r.links.push(point(rearX,back+dir*.74));else wall(x,back,w,.17);
+    if(rear){
+      r.service=point(rearX,back);
+      r.links.push(point(rearX,back+dir*.74));
+    }else wall(x,back,w,.17);
     if(floor===B)basementEquipment(r,prop,spot);
     else if(floor===ROOF)roofEquipment(r,id??rooms.length-1,prop,spot);
     else if(floor===F2)inpatientEquipment(r,prop,spot);
     else{
-      const table=prop("station",x,back-dir*.78,2,.8,dir);Object.assign(table,{style,roomName:name});
+      const table=prop("station",x,back-dir*.65,2,1.06,dir);Object.assign(table,{style,roomName:name});
       const equipment=style==="bed"||style==="surgery"?"bed":style==="scan"?"scanner":style==="power"?"unit":style==="wait"?"bench":"shelf";
       const count=w>=11?2:1;
       for(let j=0;j<count;j++)for(const s of sides){
         // A shared passage must stay clear one body-width on both approaches.
         // The door-side furniture had blocked the opening despite a clear
         // centre point. Keep one real usable prop on the other wall instead.
-        if(side===s)continue;
-        const u=x+s*(w/2-1.04-j*2.2);
-        const type=s===1&&j===0&&equipment!=="bed"&&w<8&&side!==-1?"cart":equipment;
-        Object.assign(prop(type,u,z,1.25,type==="cart"||type==="bench"?.9:2.35,dir),{style,roomName:name});
-        if(!j&&s===(side===-1?1:-1)&&equipment!=="unit"){
-          const hide=spot("hide",u,z-dir*1.73,{name:equipment==="bed"?"ใต้เตียง":equipment==="bench"?"ใต้เคาน์เตอร์":"ในตู้"});
+        if(alcove===s)continue;
+        const compact=alcove!==0;
+        const u=x+s*(w/2-(compact?.82:1.04)-j*2.2);
+        const v=compact?z-dir*.48:z;
+        const type=s===1&&j===0&&equipment!=="bed"&&w<8&&alcove!==-1?"cart":equipment;
+        Object.assign(prop(type,u,v,1.25,type==="cart"||type==="bench"?.9:2.35,dir),{style,roomName:name});
+        if(!j&&s===(alcove===-1?1:-1)&&equipment!=="unit"){
+          const hide=spot("hide",u,v-dir*1.73,{name:equipment==="bed"?"ใต้เตียง":equipment==="bench"?"ใต้เคาน์เตอร์":"ในตู้"});
           r.hides.push(hide);
         }
       }
     }
-    if(w>=8&&d>=7&&(style==="surgery"||style==="bed")){
+    if(!name.startsWith("วอร์ด")&&w>=8&&d>=7&&(style==="surgery"||style==="bed")){
       const curtain=spot("curtain",x+w/2-1.83,front+dir*.66);
       devices.push({...point(x+w/2-1.7,front+dir*1.36),dir,w:1.75,d:.24,id:curtain.id,kind:"curtain"});
       r.hides.push(spot("hide",x+w/2-2,front+dir*2.28,{name:"หลังม่าน"}));
@@ -194,17 +215,21 @@ function plan(floor){
   }
   if(floor===B){
     rooms.length=5;
-    room("เครื่องกำเนิดไฟ",-36,-33.5,14,9,-1,1,"power",true);
-    room("ห้องไฟ",-23,-33,10,8,-1,0,"power",true);
-    room("คลังช่าง",-12,-33,8,8,-1,2);
-    room("ปั๊มน้ำ",-2,-33,10,8,-1,null,"power",true);
-    room("ชันสูตร",10,-33,8,8,-1,null,"surgery");
-    room("ห้องเก็บศพ",23,-33,14,10,-1,null,"morgue",true);
-    room("ซักรีด",36,-33.5,11,9,-1,null,"power");
-    room("รถกู้ชีพ",27,34,12,9,1,3,"wait",true);
-    room("ป้อมยาม",6,34,6,6,1,4,"security");
-    for(const [i,x] of [-39,-31,-23,-15,-7,15,39].entries())
-      room(["อุปกรณ์ 1","อุปกรณ์ 2","อุปกรณ์ 3","อุปกรณ์ 4","ขยะติดเชื้อ","ห้องน้ำชาย","ห้องน้ำหญิง"][i],x,34,6,8,1);
+    // Utilities and pathology use separate runs. Cross at the pump,
+    // the guard post or the ambulance store, away from the vehicle lane.
+    bay("เครื่องกำเนิดไฟ",-43,-29,-33.5,9,-1,1,"power");
+    bay("ห้องไฟ",-29,-18,-33.5,9,-1,0,"power");
+    bay("คลังช่าง",-18,-7,-33.5,9,-1,2);
+    bay("ปั๊มน้ำ",-7,4,-33.5,9,-1,null,"power");
+    bay("ชันสูตร",6,15,-33.5,9,-1,null,"surgery");
+    bay("ห้องเก็บศพ",15,30,-33.5,9,-1,null,"morgue");
+    bay("ซักรีด",30,41.5,-33.5,9,-1,null,"power");
+    bay("รถกู้ชีพ",17.8,34.2,34,8,1,3,"wait");
+    bay("ป้อมยาม",3,10,34,8,1,4,"security");
+    for(let i=0;i<4;i++)bay("อุปกรณ์ "+(i+1),-42+8*i,-34+8*i,34,8,1);
+    bay("ขยะติดเชื้อ",-10,-4,34,8,1);
+    bay("ห้องน้ำชาย",11.8,17.8,34,8,1);
+    bay("ห้องน้ำหญิง",36,42,34,8,1);
     for(const s of sides){
       prop("ramp",s*56,0,7,28);
       ports.push({x:s*56,z:-14.9,kind:"ramp",dir:s,to:F1,end:{x:s*56,z:14.9,floor:F1},name:"ลานด้านข้าง"});
@@ -228,23 +253,24 @@ function plan(floor){
     const upper=floor===F2;
     rooms.length=upper?8:9;
     if(!upper){
-      room("ฉุกเฉิน",-32,-15.5,22,8,-1,4,"surgery",true);
-      room("เอกซเรย์",-13,-15.5,11,8,-1,0,"scan",true);
-      room("CT Scan",0,-15.5,10,8,-1,null,"scan");
-      room("MRI",12,-15.5,10,8,-1,null,"scan");
-      room("ห้องแล็บ",26,-15.5,12,8,-1,7,"lab",true);
-      room("แล็บ 2",40,-15.5,12,8,-1,null,"lab");
-      room("ห้องอาหาร",-36,15,18,9,1,null,"wait",true);
-      room("ห้องครัว",-20,15,11,9,1);
-      room("เวชระเบียน",-7,15,12,9,1,1,"store",true);
-      room("ห้องพักเวร",7,15,10,9,1,6,"wait",true);
-      room("ห้องยา",22,15,15,9,1,3,"pharmacy",true);
-      room("คลังยา",38,15,12,9,1,null,"pharmacy");
-      room("ธนาคารเลือด",20,-34,8,8,-1,2,"lab");
-      room("จุดคัดกรอง",-20,-34,8,8,-1,5,"bed");
+      // Four offsets keep the service axes clear of the work surfaces.
+      bay("ฉุกเฉิน",-43,-21,-15.5,8,-1,4,"surgery",-2.35);
+      bay("เอกซเรย์",-21,-7.2,-15.5,8,-1,0,"scan",2.35);
+      bay("CT Scan",-5.2,5.2,-15.5,8,-1,null,"scan");
+      bay("MRI",5.2,16,-15.5,8,-1,null,"scan");
+      bay("ห้องแล็บ",18,33,-15.5,8,-1,7,"lab",-2.28);
+      bay("แล็บ 2",33,46,-15.5,8,-1,null,"lab");
+      bay("ห้องอาหาร",-45,-27,15,9,1,null,"wait");
+      bay("ห้องครัว",-27,-15,15,9,1);
+      bay("เวชระเบียน",-13,-1,15,9,1,1);
+      bay("ห้องพักเวร",2,12.5,15,9,1,6,"wait");
+      bay("ห้องยา",12.5,30.5,15,9,1,3,"pharmacy",2.35);
+      bay("คลังยา",30.5,44,15,9,1,null,"pharmacy");
+      room("ธนาคารเลือด",20,-34,10,8,-1,2,"lab");
+      room("จุดคัดกรอง",-20,-34,10,8,-1,5,"bed");
       for(const s of sides){
-        for(const [j,x] of [9,31,41].entries())room(s<0?["เจาะเลือด 1","กู้ชีพ 1","กู้ชีพ 2"][j]:["เจาะเลือด 2","ร้านสะดวกซื้อ","CCTV"][j],x*s,-34,8,8,-1,null,j===2&&s>0?"security":s<0?"bed":"store",true);
-        for(const [j,x] of [10,21,32,40].entries())room(s<0?["รอตรวจ 1","รอตรวจ 2","ห้องน้ำ 1","ห้องน้ำ 2"][j]:["รอตรวจ 3","ลงทะเบียน","ห้องน้ำ 3","ห้องน้ำ 4"][j],s*x,33.5,j<2?10:6,7,1,null,j<2?"wait":"store",true);
+        for(const [j,x] of [10,30,40].entries())room(s<0?["เจาะเลือด 1","กู้ชีพ 1","กู้ชีพ 2"][j]:["เจาะเลือด 2","ร้านสะดวกซื้อ","CCTV"][j],x*s,-34,10,8,-1,null,j===2&&s>0?"security":s<0?"bed":"store");
+        for(const [j,x] of [10.25,20.75,30.25,38.75].entries())room(s<0?["รอตรวจ 1","รอตรวจ 2","ห้องน้ำ 1","ห้องน้ำ 2"][j]:["รอตรวจ 3","ลงทะเบียน","ห้องน้ำ 3","ห้องน้ำ 4"][j],s*x,33.5,j<2?10.5:8.5,7,1,null,j<2?"wait":"store");
       }
       const entry=point(0,6);
       rooms[8]={name:"โถงประชาสัมพันธ์",x:0,z:0,w:22,d:18,dir:1,floor,style:"lobby",station:point(0,3.9),
@@ -270,70 +296,68 @@ function plan(floor){
       const door={...point(0,40),w:6,d:.28,id:"front"};
       doors.push(door);spot("door",0,39.95,{door:door.id});
     }else{
-      room("ห้องผ่าตัด",-39,-15,9,8,-1,1,"surgery",true);
-      for(let i=0;i<3;i++)room("ผ่าตัด "+(i+2),-29+i*10,-15,9,8,-1,null,"surgery",true);
-      room("ไอซียู",5,-15,16,9,-1,0,"bed",true);
-      room("ICU 2",22,-15,15,9,-1,null,"bed",true);
-      room("ห้องแยก",36,-15,8,8,-1,3,"bed");
-      room("ห้องควบคุม",44,-15,6,8,-1,2,"security");
-      for(let i=0;i<6;i++)room("ผู้ป่วยรวม "+(i+1),-35+14*i,15,12,9,1,null,"bed",true);
+      room("ห้องผ่าตัด",-39,-15,10,8,-1,1,"surgery",1.88);
+      for(let i=0;i<3;i++)room("ผ่าตัด "+(i+2),-29+i*10,-15,10,8,-1,null,"surgery",1.88);
+      bay("ไอซียู",-2,12.8,-15,9,-1,0,"bed",1.88);
+      bay("ICU 2",15,30,-15,9,-1,null,"bed",1.88);
+      bay("ห้องแยก",30,40,-15,9,-1,3,"bed");
+      bay("ห้องควบคุม",40,47,-15,9,-1,2,"security");
+      // Twin general wards flank the two lift approaches. Linen carts
+      // and stretchers can enter the outer pairs from the lift lobby.
+      for(const [i,x] of [-34.5,-21.5,-6.5,6.5,21.5,34.5].entries())
+        room("ผู้ป่วยรวม "+(i+1),x,15,13,9,1,null,"bed",i===1||i===4?1.88:null);
       for(const s of sides)for(let i=0;i<10;i++){
         const ward=(s<0?0:10)+i;
-        const inner=i===4||i===5;
-        // The south façade has a six-metre notch: the inner wards must
-        // finish outside its rim, with their beds and outer walkways clear.
-        const x=Math.sign(i-4.5)*(inner&&s>0?6.75:6+Math.floor(Math.abs(i-4.5))*8);
-        room("วอร์ด "+(201+ward),x,s*34,inner&&s>0?6.5:7,7,s,ward<3?4+ward:null,"bed",i%3===0);
+        const inner=s>0&&(i===4||i===5);
+        const x=Math.sign(i-4.5)*(inner?6.575:6+Math.floor(Math.abs(i-4.5))*8);
+        room("วอร์ด "+(201+ward),x,s*34,inner?6.85:8,7,s,ward<3?4+ward:null,"bed");
       }
-      room("ห้องพยาบาล",0,6,8,6,1,7,"nurse",true);
-      room("จุดพยาบาล 2",0,-6,8,6,-1,null,"nurse",true);
-      for(const k of sides)for(const s of sides)room((s>0?"พักแพทย์ ":"พักพยาบาล ")+(k<0?1:2),k*9,s*6,k>0?5.3:7,6,s,null,"wait",true);
+      room("ห้องพยาบาล",0,5.7,8,5.4,1,7,"nurse",1.88);
+      room("จุดพยาบาล 2",0,-5.7,8,5.4,-1,null,"nurse",1.88);
+      for(const k of sides)for(const s of sides)
+        room((s>0?"พักแพทย์ ":"พักพยาบาล ")+(k<0?1:2),k*7.65,s*5.7,7.3,5.4,s,null,"wait");
     }
     for(const s of sides){
       const push=spot("push",s*27,0);
       devices.push({...point(s*27,1.42),kind:"push",id:push.id,w:1.64,d:.78,dir:s});
     }
-    // Paired rooms share a side door as well as an animated duct. Other
-    // wings open onto a through corridor behind the treatment areas.
+    // West OPD rooms link at the side. East rooms use return ducts.
+    // The family suite keeps its private door. Clean stock and VIP rooms
+    // have vents, with no crossing of isolation or psychiatric boundaries.
     let n=0;
     const extras=["VIP 1","VIP 2","VIP 3","VIP 4","เตรียมผ่าตัด 1","เตรียมผ่าตัด 2","พักฟื้น 1","พักฟื้น 2","แยกโรค 2","แยกโรค 3","แยกโรค 4","จิตเวช 1","จิตเวช 2","จิตเวช 3","จิตเวช 4","ฆ่าเชื้อ","เวชภัณฑ์","คลังผ้า","ห้องน้ำ 1","ห้องน้ำ 2"];
     for(const dir of sides)for(const wing of sides){
       const row=[];
       for(let i=0;i<5;i++){
         const name=upper?extras[n]:n<12?"ตรวจ "+(n+1):n<15?"ทำแผล "+(n-11):"เก็บของ "+(n-14);
-        // Only the family suite retains a connecting door upstairs.
-        // Convert the other three pairs into separate corridor exits.
-        const pair=!upper||n<4,side=pair?(i===2?wing:i===3?-wing:0):0;
-        const rear=i===4||upper&&(i===2&&!pair||newService.has(name));
-        row.push(room(name,wing*(16.5+i*6.4),dir*5.4,6.4,5.6,dir,null,n<15?"bed":"store",rear,side));
+        const alcove=i===2?wing:i===3?-wing:0;
+        const side=(upper?n<4:wing<0)?alcove:0;
+        const offset=upper&&n>=4&&n<=6?1.88:null;
+        row.push(room(name,wing*(16.5+i*6.4),dir*5.4,6.4,5.6,dir,null,n<15?"bed":"store",offset,side,alcove));
         n++;
       }
-      // The abandoned return duct now joins two observation bays.
-      // No ventilation or door crosses the isolation boundary.
-      const pairStart=upper&&dir>0&&wing<0?1:0;
+      if(upper?wing!==dir:wing<0)continue;
       for(const s of sides){
-        const from=row[pairStart+(s===wing?0:1)],dest=row[pairStart+(s===wing?1:0)];
+        const from=row[s===wing?0:1],dest=row[s===wing?1:0];
         const z=from.z-1.87*dir;
         const vent={kind:"vent",x:from.x+s*2.58,z,dir:s,name:dest.name,end:point(dest.x-s*1.23,z)};
-        if(upper)vent.mate=point(dest.x-s*2.58,z);
+        vent.mate=point(dest.x-s*2.58,z);
         ports.push(vent);
       }
     }
   }else{
     rooms.length=4;
-    room("สถานีวิทยุ",1,17,10,8,1,0,"security",true);
-    room("เสาอากาศ",37,-12,8,8,-1,1,"power",true);
+    room("สถานีวิทยุ",1,17,10,8,1,0,"security",2.16);
+    room("เสาอากาศ",37,-12,8,8,-1,1,"power",2.16);
     room("ถังน้ำ",26,-29,10,8,-1,2,"power");
-    room("เครื่องสำรอง",34,14,10,8,1,3,"power",true);
-    room("เครื่องลิฟต์",-20,15,10,8,1,null,"power",true);
-    room("ระบบปรับอากาศ 1",13,-11,16,12,-1,null,"power",true);
-    room("ระบบปรับอากาศ 2",17,8,16,12,1,null,"power",true);
+    room("เครื่องสำรอง",34,14,10,8,1,3,"power",2.16);
+    room("เครื่องลิฟต์",-20,15,10,8,1,null,"power",2.16);
+    room("ระบบปรับอากาศ 1",13,-11,16,12,-1,null,"power",2.16);
+    room("ระบบปรับอากาศ 2",17,8,16,12,1,null,"power",2.16);
     for(const s of sides)room("อุปกรณ์ "+(s<0?1:2),s*31,27,6,6,1);
     roofMasts(rooms[1],prop);
     for(const x of [-8,0,8,16])prop("tank",x,-28,4,4).model="cistern";
-    for(const [x,z,w,d] of [[-38,3,1,12],[-9,12,1,9],[-23,7,10,.25],[-31.5,-28,8,.25],[0,-9,.25,14],[27,-3,.25,9],[36,4,11,.25],[4,29,10,.25]]){
-      wall(x,z,w,d,{cover:true});
-    }
+    for(const screen of roofScreens)wall(screen.x,screen.z,screen.w,screen.d,{cover:true,purpose:screen.purpose});
     for(const x of [-34,-29,25,29])prop("unit",x,x===29?20.5:20,3,4).model="condenser";
   }
   // Ground exits use fixed interaction points inside the playable rim.
@@ -361,7 +385,7 @@ function plan(floor){
       doorAt.set(k,leaf);doors.push(leaf);
       // Append new prompts after the original numeric spot IDs (network,
       // saves, switches and supply stock). Relocated leaves keep their key.
-      if(floor===F2&&n>0&&newService.has(r.name))extraLeaves.push(leaf);
+      if(floor===F2&&n>0&&(r.id===45||r.id===46))extraLeaves.push(leaf);
       else spot("door",x,z,{door:leaf.id,roomCode:r.code});
     }
     return leaf.id;
@@ -373,9 +397,9 @@ function plan(floor){
       r.doors=[addRoomDoor(r,0,r.x,r.front,width,.17)];
       for(const [n,q] of r.links.entries()){
         if(n===0)continue;
-        if(Math.abs(q.x-r.x)>r.w/2-.03&&Math.abs(q.z-r.z)<.04)
+        if(!r.service)
           r.doors.push(addRoomDoor(r,n,q.x,q.z,.17,1.8));
-        else r.doors.push(addRoomDoor(r,n,q.x,r.z+r.dir*r.d/2,1.75,.17));
+        else r.doors.push(addRoomDoor(r,n,r.service.x,r.service.z,1.75,.17));
       }
     }
     // Use a walkable approach next to the front frame. If that point is
@@ -454,6 +478,21 @@ function plan(floor){
       .map(v=>typeof v==="number"?v.toFixed(5):v).join(":");
     if(wallKeys.has(key))walls.splice(i,1);else wallKeys.add(key);
   }
+  // Opposing wall faces bound each through passage. Paint and QA use
+  // the actual clear width, excluding the two half walls at its edges.
+  const pairs={
+    [B]:[[6,7],[5,15],[4,16]],
+    [F1]:[[1,10],[11,8],[14,2],[2,7]],
+    [F2]:[[11,1],[1,12],[14,15],[16,17],[41,37],[39,46],[51,38],[40,56],[20,21]],
+    [ROOF]:[[7,4]]
+  };
+  const passages=pairs[floor].map(([a,b])=>{
+    const left=rooms[a-1],right=rooms[b-1];
+    const min=left.x+left.w/2+.085,max=right.x-right.w/2-.085;
+    const start=Math.max(left.z-left.d/2,right.z-right.d/2);
+    const end=Math.min(left.z+left.d/2,right.z+right.d/2);
+    return {from:left.code,to:right.code,x:(min+max)/2,z:(start+end)/2,w:max-min,d:end-start};
+  });
   const stairWalls=cores.flatMap(c=>[
     ...[-1,1].map(k=>({x:c.x+k*2.8,z:c.z+c.dir*3.5,w:.17,d:7})),
     {x:c.x,z:c.z+c.dir*7,w:5.7,d:.18},
@@ -476,7 +515,7 @@ function plan(floor){
       }
     }
   }
-  return {rooms,walls,props,ports,solid,opaque,spots,bays,pools,doors,devices,buckets};
+  return {rooms,walls,props,ports,passages,solid,opaque,spots,bays,pools,doors,devices,buckets};
 }
 export const hospitalPlans=Object.fromEntries(levels.map(f=>[f,plan(f)]));
 const empty=[];

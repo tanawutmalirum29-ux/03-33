@@ -7,15 +7,13 @@ export function basementEquipment(r,prop,spot){
     prop(kind,x+u,z+dir*v,width,depth,dir),{model,roomName:name,style});
   const hide=(p,label="ในตู้")=>r.hides.push(spot("hide",p.x,p.z-dir*1.73,{name:label}));
   const locker=(u=1.04-w/2)=>hide(place("locker",u,0,1.25,2.35,"shelf"));
-  // A .40 m console leaves .695 m between its back and the wall return.
-  // Full-depth counters still fit the rooms with a single entrance.
-  const depth=r.links.length>1?.40:.8;
-  const station=model=>place(model,0,d/2-1.18+depth/2,2,depth,"station");
+  // Full-depth panels back onto the service wall, retaining the task face.
+  const station=model=>place(model,0,d/2-.65,2,1.06,"station");
   const cart=(model,u,v,a=.94,c=.74)=>place(model,u,v,a,c,"cart");
   switch(name){
     case "ห้องไฟ":
       station("fusePanel");
-      for(const s of [-1,1])place("switchboard",4.34*s,.45,1,4.9);
+      for(const s of [-1,1])place("switchboard",(w/2-.66)*s,.45,1,4.9);
       cart("inspection",-2.45,-3.2,2,.87);
       break;
     case "เครื่องกำเนิดไฟ":
@@ -27,27 +25,27 @@ export function basementEquipment(r,prop,spot){
       break;
     case "คลังช่าง":
       station("parts");locker();
-      place("workbench",3.19,.5,1.17,3.84);
-      cart("reels",2.7,-2.72,1.73,1.19);
+      place("workbench",w/2-.81,.5,1.17,3.84);
+      cart("reels",w/2-1.3,-2.72,1.73,1.19);
       break;
     case "รถกู้ชีพ":
       station("dispatch");
-      hide(place("crewDesk",-4.96,0,1.25,.9,"bench"),"ใต้เคาน์เตอร์");
+      hide(place("crewDesk",1.04-w/2,0,1.25,.9,"bench"),"ใต้เคาน์เตอร์");
       cart("stretcher",-2.49,-.05,1,2.36);
-      place("oxygen",5.10,-1.75,1.16,1.87);
-      place("trauma",5.17,1.67,1.2,2.95);
+      place("oxygen",w/2-.9,-1.75,1.16,1.87);
+      place("trauma",w/2-.83,1.67,1.2,2.95);
       cart("backpack",2.91,2.59,1.36,.77);
       break;
     case "ป้อมยาม":
       station("guard");locker();
       cart("chair",1.48,.58,.69,.76);
-      place("keys",2.64,-.45,.34,1.27);
+      place("keys",w/2-.36,-.45,.34,1.27);
       break;
     case "ปั๊มน้ำ":
       station("pressure");
       place("pump",-2.53,-.26,1.7,3.44);
       place("reservoir",3.65,1.85,2,2);
-      place("manifold",4.42,-1.49,.78,2.61);
+      place("manifold",w/2-.58,-1.49,.78,2.61);
       break;
     case "ชันสูตร":
       station("pathology");
@@ -74,24 +72,24 @@ export function basementEquipment(r,prop,spot){
       break;
     case "อุปกรณ์ 1":
       station("spares");locker();
-      place("electricalRack",2.32,.54,.96,4.93);
+      place("electricalRack",w/2-.68,.54,.96,4.93);
       cart("reels",1.96,-3,1.58,1.04);
       break;
     case "อุปกรณ์ 2":
       station("medical");locker();
-      place("bandages",2.25,1.87,1.04,3.45);
+      place("bandages",w/2-.75,1.87,1.04,3.45);
       cart("supplyCart",1.68,-1.98,1.13,.82);
       break;
     case "อุปกรณ์ 3":
       station("transport");locker();
-      place("folded",2.55,1.37,.55,3.74);
+      place("folded",w/2-.45,1.37,.55,3.74);
       cart("wheelchair",1.85,-1.77,1.02,1.37);
       cart("clean",-2.02,2.91,1.16,1.07);
       break;
     case "อุปกรณ์ 4":
       station("washSink");locker();
       cart("mopCart",1.72,.42,1.06,1.4);
-      place("chemicals",2.15,-2.81,1.26,1.82);
+      place("chemicals",w/2-.85,-2.81,1.26,1.82);
       place("mops",-2.22,2.87,.98,1.77);
       break;
     case "ขยะติดเชื้อ":

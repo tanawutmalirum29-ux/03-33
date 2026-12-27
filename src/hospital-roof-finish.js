@@ -158,6 +158,10 @@ function lanes(b,plan,plate){
   for(const q of plan.walls.filter(q=>q.cover)){
     const {x,z,w,d}=q,side=d>w,span=Math.max(w,d),depth=Math.min(w,d);
     const bar=(a,y,len,h,t,c,mat="plain")=>box(x+(side?0:a),y,z+(side?a:0),side?t:len,h,side?len:t,mat,c);
+    for(const k of sides){
+      const face=k*(depth/2+.04);
+      plate(q.purpose,x+(side?face:0),1.54,z+(side?0:face),2.32,.43,side?k*PI/2:k>0?0:PI,"#264044");
+    }
     for(let i=0;i<6;i++)bar(0,1.09+i*.177,span,.068,depth+.031,iron);
     for(let i=-2;i<=2;i++)bar((span-.145)*i/4,1.077,.115,2.157,depth+.049,steel);
     bar(0,2.152,span,.059,depth+.045,ink);

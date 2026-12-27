@@ -62,7 +62,7 @@ try{
   await page.setContent('<canvas style="height:100vh;width:100vw"></canvas>');
   await page.addScriptTag({content:js.outputFiles[0].text});
   const results=await page.evaluate(()=>window.testGrilles());
-  assert.equal(results.length,8);
+  assert.deepEqual(results.map(r=>r.destination).sort(),["VIP 1","VIP 2","ฆ่าเชื้อ","เวชภัณฑ์"].sort());
   for(const result of results)assert.deepEqual(result.phases,[[1,1],[.09,1],[1,1],[1,.09],[1,1]],result.destination);
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({boundaryProbes:checks,edgeCount:edge.length,results,errors},null,2));

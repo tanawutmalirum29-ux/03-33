@@ -1,6 +1,7 @@
 // After a completed case, walk the full preparation route from F2. No
 // assignment to the escape clock, route state or actor after initial setup.
 import assert from "node:assert/strict";
+import {walkStair} from "../test/hospital-stairs-walk-fixture.js";
 import {newGame,step} from "../src/game.js";
 import {hospitalWaypoint} from "../src/hospital-bot.js";
 import {F2,ROOF,hospitalPlans,hospitalClear,hospitalStationLabel} from "../src/hospital-plan.js";
@@ -28,8 +29,7 @@ for(const seed of [1,185,559]){
     step(g,{0:{use,yaw,pitch:0,right:0,run:true,forward}},dt);
     if(!p.transit)assert(hospitalClear(p.x,p.z,p.floor,g));
   };
-  tick(true);assert.equal(p.transit?.kind,"stairs");
-  for(let i=0;i<400&&p.transit;i++)tick();
+  walkStair(g,p,0,stair);
   assert.equal(p.floor,ROOF);
   const journey=[];
   for(const q of [...route.prep,route.exit]){

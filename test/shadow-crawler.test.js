@@ -1,3 +1,4 @@
+import {F1,hospitalPlans} from "../src/hospital-plan.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
@@ -102,7 +103,6 @@ test("real map gaps crossed by a legal full rush, never require intermediate sha
 });
 test("door and movable objects refresh collision index rather than stale artwork",async()=>{
  const {shadowRevision,shadowIndex}=await import("../src/shadow-zone.js");
- const {hospitalPlans}=await import("../src/hospital-plan.js");
  const h=fixture({map:"hospital"}),f=11,d=hospitalPlans[f].doors[0];assert(d);
  h.hospital.closed[d.id]=true;let rev=shadowRevision(h,f);assert(shadowSources(h,f).some(s=>s.authoredId===d.id));
  h.hospital.closed[d.id]=false;assert.notEqual(shadowRevision(h,f),rev);assert(!shadowSources(h,f).some(s=>s.authoredId===d.id));
@@ -135,7 +135,9 @@ test("real stair transitions retain native floor and collision on both maps",()=
  }
 });
 test("same real hospital doorway allows open rush but blocks closed rush",()=>{
- const g=fixture({map:"hospital"}),p=g.ghost,id="F1-001-door-0",at={x:-14.45,z:-12.05,floor:11,yaw:Math.PI*7/16};
+ const g=fixture({map:"hospital"}),p=g.ghost,id="F1-001-door-0";
+ const door=hospitalPlans[F1].doors.find(d=>d.id===id);
+ const at={x:door.x-1.45,z:door.z-.55,floor:F1,yaw:Math.PI*7/16};
  g.hospital.closed[id]=false;Object.assign(p,at);assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);assert(p.shadowLastDash.success);const openZ=p.z;
  g.hospital.closed[id]=true;Object.assign(p,at,{shadowGap:0});assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
  assert(p.shadowLastDash.success);assert(p.shadowLastDash.blocked||p.shadowLastDash.slid);assert.equal(p.recharge,0);assert(inShadowZone(g,p));assert(p.shadowLastDash.distance<2);

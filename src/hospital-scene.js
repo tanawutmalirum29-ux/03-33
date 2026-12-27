@@ -824,6 +824,13 @@ export function hospitalLevel(floor,build,sign,glow){
     box(w.x,H===1.1?1.12:.89,w.z,w.w+.03,.093,w.d+.065,"plain",H===1.1?dark:accent,w.angle);
     if(!w.edge)box(w.x,.115,w.z,w.w+.02,.16,w.d+.03,"plain",dark);
   }
+  // Two edge strips turn back at both mouths of a real through passage.
+  // Nothing painted here adds a barrier, a prompt or an AI-only shortcut.
+  for(const {x,z,w,d} of plan.passages)for(const s of sides){
+    const u=x+s*(w/2-.16);
+    box(u,.021,z,.067,.006,d,"plain",accent);
+    for(const k of sides)box(u-s*.127,.022,z+k*(d/2-.12),.32,.006,.084,"plain",accent);
+  }
   const setDetail=fixtures(group,plan,floor,build);
   // Public authored work types add their actual switches, terminal sockets
   // and mechanical controls to the existing worktop. Secret answers and
@@ -1104,7 +1111,7 @@ export function hospitalLevel(floor,build,sign,glow){
     }
     const leaf=roomLeafModels.get(key).clone();group.add(leaf);leaf.position.set(q.x,0,q.z);leaf.rotation.y=A;
     // Retract into the longer partition on offset service doors.
-    const slideSign=ward&&horizontal&&q.x>plan.rooms.find(r=>r.code===q.roomCode).x?-1:1;
+    const slideSign=horizontal&&q.x>plan.rooms.find(r=>r.code===q.roomCode).x?-1:1;
     roomDoors.push({q,leaf,W,A,slideSign,slide:W+.04});
     for(const k of sides){
       const v=k*(W/2+.035);
@@ -1112,7 +1119,7 @@ export function hospitalLevel(floor,build,sign,glow){
     }
     box(q.x,2.38,q.z,W+.12,.105,.24,"plain",steel,A);
     // Rear/side openings also have full lintels, not invisible wall gaps.
-    if(!plan.rooms.some(r=>Math.abs(r.x-q.x)<.02&&Math.abs(r.front-q.z)<.02))
+    if(!roof&&!plan.rooms.some(r=>Math.abs(r.x-q.x)<.02&&Math.abs(r.front-q.z)<.02))
       box(q.x,(h+2.43)/2,q.z,W+.04,h-2.43,.2,"wall",0xffffff,A);
   }
   for(const q of plan.spots)if(q.kind==="switch"){
@@ -1277,12 +1284,12 @@ export function hospitalLevel(floor,build,sign,glow){
   }
   const entrance=new T.Group();group.add(entrance);
   const glassLeaves=[];let frontSlide=null;
-  let consolePower;
+  let consolePower,cctv;
   if(opd){
     finishOutpatientRoutes(b,plan,plate);
     // A local power light only. Only the existing host-authorized CCTV
     // view may render a live feed. No extra camera passes or actor markers.
-    const cctv=plan.props.find(p=>p.model==="desk25");
+    cctv=plan.props.find(p=>p.model==="desk25");
     consolePower=glow(group,cctv.x-.818,1.486,cctv.z+cctv.d*.5,.158,.132,0x61cd9f,.58);
     for(const side of sides){
       const leaf=new T.Group(),glass=build(leaf);
@@ -1517,7 +1524,7 @@ export function hospitalLevel(floor,build,sign,glow){
       obj.position.set(next,0,pose.z);
       if(wheels)for(const wheel of wheels)wheel.rotation.z-=(next-at)/.115;
     }
-    if(consolePower)consolePower.visible=game.installed>=2&&Math.hypot(viewer.x-41,viewer.z+34)<12;
+    if(consolePower)consolePower.visible=game.installed>=2&&Math.hypot(viewer.x-cctv.x,viewer.z-cctv.z)<12;
     for(const {grille,q} of grilles){
       grille.visible=Math.hypot(q.x-viewer.x,q.z-viewer.z)<range+7;
       if(!grille.visible)continue;

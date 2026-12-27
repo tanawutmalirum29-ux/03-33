@@ -79,7 +79,7 @@ export function finishClinic(b,r,plate){
   const wet=[3,5,8,12,14,16,17,18,21,22,23,28,29,42,43,44].includes(n);
   const skin=(x,y,z,w,h,angle,c,mat="plain",rx=0)=>part(new T.PlaneGeometry(w,h),x,y,z,mat,c,angle,0,rx);
   const floor=(u,v,W,D,c,y=.012,mat="plain")=>skin(x+u,y,z+dir*v,W,D,0,c,mat,-pi/2);
-  const rear=r.links.slice(1).some(q=>q.x===x);
+  const rear=r.service;
   const sign=(label,u,y,W,H,bg=hex(col))=>plate(label,x+u,y,back-dir*.133,W,H,facing(dir),bg,"#fff3df");
   if(wet||[1,4,10,11,13,35].includes(n))
     floor(0,0,w-.19,d-.19,n===35?0xe9d2ac:n===13?0xb8a280:n===22?0xc9b0ae:wet?0xabc2bc:0xa9c0c9,.006,"tile");
@@ -98,9 +98,11 @@ export function finishClinic(b,r,plate){
     if(!cut&&n>=30&&n<=44)floor(s*(w*.5-.273),0,.072,d-.48,col);
   }
   if(rear){
-    plate(code+" · หลัง",x,2.757,back+dir*.142,2.18,.64,dir>0?0:pi,"#24403f");
-    for(const s of both)sign(s===-dir?clinics[r.id]:"ทางเชื่อม",s*(w*.249+.36),2.62,Math.min(w*.31,2.63),.56,s===-dir?hex(col):"#354744");
-  }else sign(clinics[r.id],0,2.666,2.64,.577);
+    plate(code+" · บริการ",rear.x,2.757,back+dir*.142,2.18,.57,dir>0?0:pi,"#24403f");
+    sign("ทางบริการ",rear.x-x,2.72,1.81,.49,"#354744");
+    for(const k of both)floor(rear.x-x+k*.72,d/2-1.41,.074,2.78,col,.027);
+  }
+  sign(clinics[r.id],0,2.666,2.48,.54);
   plate(code,x,2.772,front+dir*.139,1.65,.455,dir>0?0:pi,hex(col));
   if([1,10,11].includes(n)){
     const magnetic=n===11;
@@ -124,7 +126,7 @@ export function finishClinic(b,r,plate){
       box(x+u,4.158,z-.361,.054,1.257,.056,"plain",steel);
       plate("ER  0"+(i+1),x+u,3.358,z-.317,.998,.417,0,"#873633");
     }
-    for(const s of both)floor(s*1.96,-.51,.105,6.37,cream);
+    for(const s of both)floor(s*1.96,-1.87,.105,3.22,cream);
     sign("เวชภัณฑ์ฉุกเฉิน",-6.62,3.176,3.47,.433);
     sign("ล้างอุปกรณ์",6.86,3.176,2.72,.433);
   }
@@ -140,7 +142,7 @@ export function finishClinic(b,r,plate){
     floor(-.368,1.266,.49,.334,steel,.029);
     for(let i=-2;i<=2;i++)floor(-.368+i*.08,1.266,.04,.288,dark,.032);
     if(n===29){
-      for(const v of [-.565,.543])box(x+2.749,.836,z+v,.06,.067,.995,"plain",steel);
+      for(const v of [-.565,.543])box(x+w/2-.251,.836,z+v,.06,.067,.995,"plain",steel);
       floor(.119,-1.164,.98,.074,blue);
     }
   }

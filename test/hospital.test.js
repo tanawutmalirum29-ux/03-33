@@ -70,7 +70,7 @@ test("every duct crosses a wall to a fixed paired room, ignoring movement, item 
     assert.equal(hospitalTravel(game,p).port.dir,-port.dir);
     count++;
   }
-  assert.equal(count,16);
+  assert.equal(count,8); // two bidirectional ducts per clinical floor
 });
 
 test("stairs work before power; elevator destinations are accepted only from the physical cabin",()=>{

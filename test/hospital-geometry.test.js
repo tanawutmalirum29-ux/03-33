@@ -77,7 +77,7 @@ test("the authored paired room passages really connect both sides without furnit
     }
   }
   assert.deepEqual(pairs,[
-    ["F1-032","F1-033"],["F1-037","F1-038"],["F1-042","F1-043"],["F1-047","F1-048"],
+    ["F1-032","F1-033"],["F1-042","F1-043"],
     ["F2-043","F2-044"]
   ]);
 });

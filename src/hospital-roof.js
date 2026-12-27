@@ -53,7 +53,7 @@ export function roofEquipment(r,id,prop,spot){
       break;
     case 1:
       unit("transmitter",-3.02,.22,1.35,3.92);
-      unit("scope",3.03,-.18,1.18,2.97);
+      unit("scope",3.26,-.88,1.08,2.97);
       break;
     case 2:
       unit("manifold",-4.03,0,1.52,5.88);
@@ -113,3 +113,15 @@ export const roofLanes=[
   ["storeEast",1,[[42.35,20.18],[36,20.18],[35,23.26],[31,23.26]]]
 ];
 export const roofPower=h=>!!h?.log?.some(([chapter,task])=>chapter===7&&task===0);
+
+// The wind breaks and equipment screens also carry the deck wayfinding.
+export const roofScreens=[
+  [-38,3,1,12,"แนวบังลม • A"],
+  [-9,12,1,9,"แนวบังลม • วิทยุ"],
+  [-23,7,10,.25,"เขตใบพัด • H"],
+  [-31.5,-28,8,.25,"แนวบังลม • C"],
+  [0,-9,.25,14,"เขตใบพัด • AHU"],
+  [27,-3,.25,9,"รางสาย • RF"],
+  [36,4,11,.25,"แผงกันเสียง • GEN"],
+  [4,29,10,.25,"แนวบังลม • ลิฟต์"]
+].map(([x,z,w,d,purpose])=>({x,z,w,d,purpose}));
