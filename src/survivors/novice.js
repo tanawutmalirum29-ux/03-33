@@ -80,7 +80,10 @@ export function noviceSleeve(r,l,mats){
  const p=r.p;
  for(const upper of [true,false]){
   const b=modelPart(upper?l.upper:l.elbow,mats);
-  const rows=upper?[[183,3,5],[186,13,14],[192,19,20],...p.arm.filter(([y])=>y>=202&&y<=p.elbow)]:p.arm.filter(([y])=>y>=p.elbow);
+  // End the skin inside the covered sleeve. Close the shoulder tips so
+  // the patient's downward view cannot see into either arm.
+  const shoulder=l.side>0?[[220,1,1]]:[[182,0,0],[183,3,5],[186,13,14],[192,19,20]];
+  const rows=upper?[...shoulder,...p.arm.filter(([y])=>y>shoulder.at(-1)[0]&&y<=p.elbow)]:p.arm.filter(([y])=>y>=p.elbow);
   loft(b,p,rows,upper?p.shoulder:p.elbow,p.skin,{steps:18,shape(pt){pt.x-=l.side*Math.max(0,202-pt.y)*.55;}});
   // The left shoulder is covered by fabric which hangs lower and wider
   // than the upper arm. It travels with the arm and never binds the elbow.
@@ -90,7 +93,7 @@ export function noviceSleeve(r,l,mats){
      pt.z+=v*2*Math.sin(u*9+pt.y*.051);
      pt.y+=Math.max(0,pt.y-216)*(.064*u+.045*Math.sin(u*8));
    };
-   loft(b,p,[[176,5,7],[179,15,18],[186,23,24],[201,28,28],[220,31,31],[237,32,32],[255,34,33],[269,36,34],[276,37,34],[277,34,31]],202,0xe86e0e,{steps:20,fold:.035,shape});
+   loft(b,p,[[175,0,0],[176,5,7],[179,15,18],[186,23,24],[201,28,28],[220,31,31],[237,32,32],[255,34,33],[269,36,34],[276,37,34],[277,34,31]],202,0xe86e0e,{steps:20,fold:.035,shape});
    loft(b,p,[[267,37,35],[271,38,36]],202,0xb9530b,{steps:20,shape});
   }
   b.finish();
