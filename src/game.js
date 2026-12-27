@@ -20,7 +20,7 @@ import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cance
 import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
-import { tickFearAwareness } from "./fear-awareness.js";
+import { tickFearAwareness, tickTeamSanity } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, adrenalineImpact, clearAdrenaline, updateInstinct, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
@@ -86,7 +86,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, roomDoor:roomDoorState(), seconds: RULES.seconds, ...(map==="hospital"?{elapsedPlay:0,questEnabled:questEnabled===true}:{}), result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
+    players, teamSanity:Object.fromEntries(Object.keys(players).map(id=>[id,100])), roomDoor:roomDoorState(), seconds: RULES.seconds, ...(map==="hospital"?{elapsedPlay:0,questEnabled:questEnabled===true}:{}), result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: {
       ...hunterHealth(),slot: ghostSlot, difficulty, floor: 3,
       type: Object.hasOwn(ghosts, ghostType) ? ghostType : "warden", power: 0, recharge: 0, pitch: 0,
@@ -167,6 +167,7 @@ export function removePlayer(game, slot) {
   cancelExitOpening(game,leaving);cancelQuestWork(game,leaving);clearRescue(game,leaving);
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
   delete game.players[slot];
+  if(game.teamSanity)delete game.teamSanity[slot];
   for(const g of hunters(game)){
     if (String(g.victim) === String(slot)) { g.victim = null; g.windup = 0; }
     if (g.trail && String(g.trail.slot) === String(slot)) g.trail = null;
@@ -186,7 +187,7 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function projectState(game,slot){
-  const {roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
+  const {teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   delete publicGame.teamHitReveal;
   const reveals=teamHitRevealFor(game,slot);if(reveals.length)publicGame.teamHitReveal=reveals;
   if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
@@ -218,6 +219,7 @@ function projectState(game,slot){
     const {last,event,alarms,fuseRooms,routeSearchRooms,...hospital}=publicGame.hospital;
     publicGame.hospital=hospital;
   }
+  if(game.ghost.slot!==slot&&game.players[slot]&&teamSanity)publicGame.teamSanity=teamSanity;
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
     const {impactCue,heartbeat,heartbeatPhase,...rest}=p;
     const own=id===String(slot);
@@ -849,6 +851,7 @@ export function step(game, inputs, dt) {
     p.teamspiritTime=Math.max(0,p.teamspiritTime-dt);if(p.teamspiritTime<=1e-9)p.teamspiritTime=0;
   }
   updateInstinct(game);
+  tickTeamSanity(game,elapsed);
 }
 function tickHunter(game,inputs,dt){
   applyNoviceField(game,game.ghost);

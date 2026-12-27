@@ -1,5 +1,5 @@
 const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("th",{granularity:"grapheme"}) : null;
-export const MAX_NAME_LENGTH=10;
+export const MAX_NAME_LENGTH=6;
 export function limitNameLength(value){
  if(typeof value!=="string")return "";
  const text=Array.from(value.slice(0,256)).join("");
@@ -12,7 +12,7 @@ export function normalizeName(value) {
     .replace(/\s+/g," ").trim()).slice(0,64).join("");
   return limitNameLength(text).trim();
 }
-export const displayName=(name,slot)=>normalizeName(name)||"ผู้เล่น "+(Number(slot)+1);
+export const displayName=(name,slot)=>normalizeName(name)||("ผู้เล่น"+(Number(slot)<9?" ":"")+(Number(slot)+1));
 
 // Do not alter the visibility/echo system. A label can only accompany an
 // already-rendered human teammate and cannot reveal them through a wall.

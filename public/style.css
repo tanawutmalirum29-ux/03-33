@@ -2478,7 +2478,7 @@ button.roundMode,#floorTabs button,#records .guideTask{
 
 /* Eight-survivor V2 roster: show all hearts without pushing the quest/radar
    down into the movement/skill controls. Classic 1–4 rows remain unchanged. */
-.mission.largeRoster{width:clamp(148px,34vw,250px);max-width:43vw}
+.mission.largeRoster,.mission.teamSanityRoster{width:clamp(148px,34vw,250px);max-width:43vw}
 #playerRoster[data-large="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
 #playerRoster[data-large="true"] .rosterPlayer{padding:2px 3px;min-width:0;gap:1px;font-size:clamp(9px,1.85vmin,12px)}
 
