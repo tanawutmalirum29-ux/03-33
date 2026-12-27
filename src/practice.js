@@ -4,7 +4,8 @@ import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
 import { newGame } from "./game.js";
 import { jobs, ghosts } from "./abilities.js";
 import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
-import { clear } from "./floor.js";
+import { clear,distance } from "./floor.js";
+import { inShadowZone,shadowIndex,shadowChunkCells,inspectShadowDash,SHADOW_CHUNK_CELLS,SHADOW_CELL } from "./shadow-zone.js";
 import { registerPracticeSandbox } from "./practice-authority.js";
 
 const levels=["easy","normal","hard"];
@@ -59,10 +60,42 @@ export function createPracticeGame(raw={}){
  game.ghost.active=true;
  game.ghost.wakeRemaining=0;
  game.ghost.delay=0;
+ // The story spawn lock is separate from recharge; local practice starts
+ // unlocked for every hunter, exactly as the practice HUD promises.
+ game.ghost.skillLock=0;
  // The corridor is closer to the team than the story-only spawn. Verify the
  // real collision geometry and fall back to the ordinary spawn if it changes.
  if(!game.hospital&&clear(0,-6,3,false,false,game)){
    game.ghost.x=0;game.ghost.z=-6;game.ghost.floor=3;
  }
+ if(ghost&&game.ghost.type==="shadow")prepareShadowPractice(game);
  return game;
+}
+// Local practice uses the same collision and free-aim skill as a real round.
+// Start on a legal nearby strip, facing a proven dash lane, rather than a
+// middle-of-room spawn from which the first skill press would be wasted.
+function prepareShadowPractice(game){
+ const p=game.ghost,idx=shadowIndex(game,p.floor),size=SHADOW_CHUNK_CELLS*SHADOW_CELL;
+ const cx=Math.floor(p.x/size),cz=Math.floor(p.z/size),origin={...p};
+ const directions=[p.yaw,0,Math.PI/2,Math.PI,-Math.PI/2,Math.PI/4,Math.PI*3/4,-Math.PI/4,-Math.PI*3/4];
+ const safe=q=>Object.values(game.players).every(h=>distance(h,q)>.65);
+ const lane=q=>inShadowZone(game,q)&&safe(q)&&directions.find(yaw=>inspectShadowDash(game,q,yaw).success);
+ let fallback=null;
+ const initial=lane(p);if(initial!==false&&initial!==undefined){p.yaw=initial;return;}
+ for(let ring=0;ring<=6;ring++){
+  const candidates=[];
+  for(let i=-ring;i<=ring;i++)for(let j=-ring;j<=ring;j++){
+   if(Math.max(Math.abs(i),Math.abs(j))!==ring)continue;
+   candidates.push(...shadowChunkCells(game,idx,cx+i,cz+j));
+  }
+  candidates.sort((a,b)=>distance(a,origin)-distance(b,origin));
+  for(const q of candidates){
+   if(!safe(q)||!inShadowZone(game,q))continue;
+   fallback??=q;
+   const yaw=lane(q);
+   if(yaw===false||yaw===undefined)continue;
+   Object.assign(p,{x:q.x,z:q.z,floor:q.floor,yaw});return;
+  }
+ }
+ if(fallback)Object.assign(p,{x:fallback.x,z:fallback.z,floor:fallback.floor});
 }

@@ -26,3 +26,12 @@ Collision audits across all eight floors sampled the real geometry. At the initi
 - Only ordinary walking is assisted: slide along legal shadow cells with native collision. Deliberately insist on a walkable outside step for both 0.60 m of input and 0.35 s before exiting. Releases/direction changes reset this resistance. Failed manual dashes still end immediately; entry within 1.5 m remains unchanged.
 - Render the true nearby cells in a persistent 1 m chunk pool with black, dark-edge/light-centre translucent shading. Crossing chunk boundaries or changing a faraway device does not erase the already-rendered local cells. Only locally affected chunks are replaced; no full-floor drawing is required to see nearby shadow in practice. The scan/audit tool still checks every floor.
 - Added guest walking, real keyboard walking, local pool continuity, true dark alpha gradient and local dynamic-collision invalidation checks. Browser/mobile viewport and local ordered RTC surrogate tests are not proof of physical-device FPS or WAN performance.
+
+## 0.11.94 follow-up: actual practice entry and attack request
+
+- Reproduced using deployed 0.11.93 HTML/game bundle via actual menu (no artificial game setup): first skill displayed 30 seconds locked and reset cooldown left it locked. Local practice now clears the story-only spawn lock at creation and respawn; ordinary match retains it. Shadow training has a collision-valid starting strip and first dash direction.
+- Practice uses identical black shadow surface; the audit overlay identifies missing/blocked samples without drawing green valid marks. Actual nearby zone remains unchanged.
+- Attack button/keyboard now accepts a shadow attack request; host cancels shadow, waits for the existing 0.25s reform, then starts regular windup. Direct normal melee while in shadow remains impossible.
+- Optional distance view is **practice-only**: 0.5, 1.0, 1.5 m rings and actual aimed path/landing/block result. No client-provided destination or extra network messages.
+- Build fingerprints bundle and stylesheet URLs from their contents so a refreshed HTML release does not reuse an old bundle. Offline ZIP retains normal asset names.
+- `scripts/check-shadow-practice-entry.mjs` opens the unmodified built entrypoint through its real menus, checks skill availability at spawn, local training commands, range and attack controls, audit and cooldown reset on both maps. It can also accept QA_URL; the normal offline build is used for the reproducible regression.

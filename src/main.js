@@ -50,7 +50,7 @@ import { createPracticeUI } from "./practice-ui.js";
 import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
 import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
-import { attackReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
+import { attackReady, attackIntentReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
@@ -1037,7 +1037,7 @@ function begin(world, slot, round = ++roundSerial) {
   const ghost = hunting();
   $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
-  Object.assign(view, { yaw: ghost ? Math.PI : 0, pitch: 0, perspective:3, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
+  Object.assign(view, { yaw: ghost ? (world.practice&&actor()?.type==="shadow"?(actor().yaw||0)-Math.PI:Math.PI) : 0, pitch: 0, perspective:3, shadowRange:false, shadowAimYaw:null, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
@@ -1419,7 +1419,7 @@ function useSkill() {
 }
 // Shadow controls are ordinary round intents. Debug never enters the
 // network protocol and requires the host-only practice authority.
-let shadowDashHeld=false,shadowReport="",shadowPreviewAt=0,shadowDebugGame=null;
+let shadowDashHeld=false,shadowReport="",shadowPreviewAt=0,shadowRangeAt=0,shadowDebugGame=null;
 const shadowDebugAllowed=()=>!!(game?.practice&&!lobby&&hosting()&&hunting()&&actor()?.type==="shadow"&&practiceSandboxView(game));
 const shadowFlags=()=>view.shadowDebug??={zones:false,audit:false,dash:false,collision:false,noCooldown:false,open:false};
 function syncShadowUI(){
@@ -1427,12 +1427,20 @@ function syncShadowUI(){
  $("shadowControls").hidden=!(own&&shadowActive(g));
  $("shadowDash").disabled=!own;
  $("shadowDash").dataset.busy=String(!!g?.shadowRush||g?.shadowGap>0);
+ const rangeAllowed=!!(own&&shadowActive(g)&&shadowDebugAllowed());$("shadowRange").hidden=!rangeAllowed;
+ const range=rangeAllowed&&!!view.shadowRange;$("shadowRange").setAttribute("aria-pressed",String(range));$("shadowRangeInfo").hidden=!range;
+ if(range&&performance.now()-shadowRangeAt>120){shadowRangeAt=performance.now();
+  const r=g.shadowRush?null:inspectShadowDash(game,g,view.shadowAimYaw??(nextControlAim().yaw+Math.PI));
+  const d=r?.end&&r?.start?Math.hypot(r.end.x-r.start.x,r.end.z-r.start.z):0;
+  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.blocked?"ชนที่ "+d.toFixed(2)+" / 1.50 ม.":r.success?"วง 0.5 / 1 / 1.5 ม. · ถึงเงา":"วง 0.5 / 1 / 1.5 ม. · ไม่ถึงเงา";
+ }
  if(!own||!shadowActive(g))shadowDashHeld=false;
  const allowed=shadowDebugAllowed()&&own;
  if(shadowDebugGame!==game){shadowDebugGame=game;view.shadowDebug=null;shadowReport="";$("shadowDebugInfo").textContent="";}
  const f=shadowFlags();$("shadowDebugToggle").hidden=!allowed;$("shadowDebugPanel").hidden=!allowed||!f.open;
  if(!allowed)return;
- if(f.noCooldown&&!shadowActive(g))g.recharge=0;
+ if(f.noCooldown){g.skillLock=0;if(!shadowActive(g))g.recharge=0;}
+ for(const b of document.querySelectorAll("[data-shadow-toggle]")){const pressed=String(!!f[b.dataset.shadowToggle]);if(b.getAttribute("aria-pressed")!==pressed)b.setAttribute("aria-pressed",pressed);}
  if(f.dash&&f.open&&performance.now()-shadowPreviewAt>140){
   shadowPreviewAt=performance.now();
   const p=inspectShadowDash(game,g,nextControlAim().yaw+Math.PI);
@@ -1444,12 +1452,13 @@ $("shadowDash").onpointerdown=e=>{if(!active()||!shadowActive(actor()))return;e.
 $("shadowDash").onpointerup=$("shadowDash").onpointercancel=$("shadowDash").onlostpointercapture=()=>{shadowDashHeld=false;};
 $("shadowDash").onclick=e=>{if(e.detail===0&&active()&&shadowActive(actor()))use="shadow:dash";};
 $("shadowCancel").onclick=()=>{if(active()&&shadowActive(actor())){shadowDashHeld=false;use="shadow:cancel";}};
+$("shadowRange").onclick=()=>{if(active()&&shadowDebugAllowed()&&shadowActive(actor())){view.shadowRange=!view.shadowRange;shadowRangeAt=-Infinity;syncShadowUI();}};
 $("shadowDebugToggle").onclick=()=>{if(shadowDebugAllowed()){const f=shadowFlags();f.open=!f.open;syncShadowUI();}};
 $("shadowDebugClose").onclick=()=>{shadowFlags().open=false;syncShadowUI();};
 for(const b of document.querySelectorAll("[data-shadow-toggle]"))b.onclick=()=>{
  if(!shadowDebugAllowed())return;const f=shadowFlags(),k=b.dataset.shadowToggle;f[k]=!f[k];b.setAttribute("aria-pressed",String(f[k]));shadowReport="";syncShadowUI();
 };
-$("shadowResetCooldown").onclick=()=>{if(shadowDebugAllowed()){actor().recharge=0;actor().shadowGap=0;}};
+$("shadowResetCooldown").onclick=()=>{if(shadowDebugAllowed()){const g=actor();g.recharge=0;g.skillLock=0;g.shadowGap=0;if(g.shadowReform>0&&!g.shadowPendingAttack)g.shadowReform=0;syncShadowUI();}};
 $("shadowResetActor").onclick=()=>{if(shadowDebugAllowed()){clearShadow(actor());applyPracticeCommand(game,{action:"restore",target:"self"},{localHost:true,slot:me});syncShadowUI();}};
 $("shadowClearPath").onclick=()=>{if(shadowDebugAllowed()){delete actor().shadowLastDash;shadowReport="";$("shadowDebugInfo").textContent="ล้างแล้ว";}};
 $("shadowInspect").onclick=()=>{if(!shadowDebugAllowed())return;const o=inspectShadowObject(game,actor(),nextControlAim().yaw+Math.PI);shadowReport=o?JSON.stringify(o,null,2):"ไม่พบวัตถุในระยะเล็ง";$("shadowDebugInfo").textContent=shadowReport;};
@@ -1496,7 +1505,7 @@ function syncAidPanel(){
  aidPanel.querySelector(".aidCancel").onclick=()=>{if(pose)aidCommand("heal:cancel");else {aidPicker=false;aidPanel.hidden=true;}};
 }
 function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!immobilised())view.crouch=!view.crouch;}
-function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackReady(actor()))attack=true;}
+function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackIntentReady(actor()))attack=true;}
 function requestPerk(){if(active()&&hunting()&&actor()?.perk!=="trace"&&perkActionReady(actor()))perk=true;}
 let traceSequence=0,traceCommands=[],traceHold=null,traceReleaseAim=null;
 const traceButton=$("perkAction"),traceCancel=$("traceCancel");
@@ -2114,9 +2123,9 @@ function refreshHUD() {
     $("use").hidden = true;
     const button=$("attack");
     button.hidden=false;
-    button.disabled=!attackReady(g)||view.traceAim||!!g.traceChannel;
-    button.dataset.state=g.attack?.phase||(!attackReady(g)?"blocked":"ready");
-    const targetHit=attackReady(g)&&!!attackTarget(game,aimForControls().yaw+Math.PI);
+    button.disabled=!attackIntentReady(g)||view.traceAim||!!g.traceChannel;
+    button.dataset.state=g.attack?.phase||(!attackIntentReady(g)?"blocked":"ready");
+    const targetHit=attackIntentReady(g)&&!!attackTarget(game,aimForControls().yaw+Math.PI);
     button.dataset.hit=String(targetHit);
     const reach=attackRules(g).reach;
     button.setAttribute("aria-label","โจมตี · ระยะ "+reach+" ม. · "+(targetHit?"อยู่ในระยะ":g.attack?.phase==="windup"?"กำลังง้าง":"เล็งเป้าหมาย"));
@@ -2286,6 +2295,7 @@ function update(now, dt) {
   }
   const axes=motionAxes();
   const aim=traceReleaseAim??aimForControls(aimingWhileMoving(axes));
+  if(hunting()&&actor()?.type==="shadow")view.shadowAimYaw=aim.yaw+Math.PI;
   const input = {
     ...aim,
     light: view.light, lightLife: view.lightLife,

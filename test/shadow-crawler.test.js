@@ -4,7 +4,7 @@ import {newGame,step,stateFor} from "../src/game.js";
 import {shadowCells,shadowCell,inShadowZone,inspectShadowDash,shadowSources,auditShadow,shadowStep,findShadowEntry,shadowBoundaryNormal,SHADOW_CELL,SHADOW_WIDTH} from "../src/shadow-zone.js";
 import {useShadow,beginShadowRush,tickShadowRush,shadowWalk,endShadow,shadowActive,SHADOW} from "../src/shadow-skill.js";
 import {activate,stunGhost,ghosts} from "../src/abilities.js";
-import {beginAttack,attackReady,attackRules} from "../src/ghost-combat.js";
+import {beginAttack,attackReady,attackIntentReady,attackRules} from "../src/ghost-combat.js";
 import {eligiblePerks} from "../src/ghost-perks.js";
 import {sanitizeRemoteInput} from "../src/online.js";
 import {clear} from "../src/floor.js";
@@ -200,5 +200,15 @@ test("wider actual band and assisted walk: diagonal input keeps sliding; a short
   shadowWalk(g,p,idle,.025,4);assert.equal(p.shadowWalkOut,0);
   for(let i=0;i<60&&shadowActive(p);i++)shadowWalk(g,p,input,.025,4);
   assert(!shadowActive(p));assert.equal(p.shadowReason,"walked-out");assert.equal(p.recharge,20);
+ }
+});
+
+test("melee intent accepts a walking shadow, then host reforms before normal strike; direct shadow swing stays blocked",()=>{
+ for(const opts of maps){
+  const g=fixture(opts),p=g.ghost;Object.assign(p,lane(g));assert(useShadow(g,p));
+  assert(attackIntentReady(p));assert(!attackReady(p));assert(!beginAttack(p));
+  tick(g,{forward:1});assert(attackIntentReady(p));
+  tick(g,{attack:true,forward:1});assert(!shadowActive(p));assert(p.shadowReform>0);assert(!p.attack);assert(!attackIntentReady(p));
+  for(let i=0;i<10;i++)tick(g);assert.equal(p.attack?.phase,"windup");
  }
 });

@@ -42,3 +42,24 @@ test("changing an actual hospital door invalidates only nearby chunk, not far st
  assert.notEqual(shadowChunkRevision(b,cx,cz,g),nearby);assert.equal(shadowChunkRevision(b,cx+20,cz+20,g),far);
  for(const c of shadowChunkCells(g,b,cx,cz))assert(inShadowZone(g,c));
 });
+
+test("practice audit never paints successful shadow green, and uses the same mesh as normal shadow",()=>{
+ const g=make({dormV2:true});g.practice=true;const p=g.ghost;Object.assign(p,{x:-3.95,z:-15.55,floor:2,shadowActive:true});
+ const scene=new T.Scene(),v=createShadowVisual(scene),view={shadowDebug:{zones:false,audit:false}};
+ for(let i=0;i<20;i++)v.update(g,p,view);const group=scene.getObjectByName("shadow-zones-local"),tiles=group.children.find(c=>c.isInstancedMesh);
+ view.shadowDebug.zones=true;view.shadowDebug.audit=true;v.update(g,p,view);
+ assert.equal(group.children.find(c=>c.isInstancedMesh),tiles);
+ const c=new T.Color();
+ for(const m of group.children.filter(x=>x.isInstancedMesh&&x!==tiles))for(let i=0;i<m.count;i++){
+   m.getColorAt(i,c);assert(!(c.g>c.r*1.15&&c.g>c.b*1.15),"no green valid audit indicator");
+ }
+});
+
+test("optional range rings appear in practice only, not the normal match",()=>{
+ const g=make({dormV2:true}),p=g.ghost;Object.assign(p,{x:-3.95,z:-15.55,floor:2,shadowActive:true,yaw:0});
+ const scene=new T.Scene(),v=createShadowVisual(scene),view={shadowRange:true,shadowAimYaw:0};
+ const group=scene.getObjectByName("shadow-zones-local");v.update(g,p,view);
+ assert(!group.children.some(c=>c.isLineSegments));
+ g.practice=true;v.update(g,p,view);assert(group.children.filter(c=>c.isLineSegments).length>=2);
+ view.shadowRange=false;v.update(g,p,view);assert(!group.children.some(c=>c.isLineSegments));
+});
