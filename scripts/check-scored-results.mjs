@@ -18,7 +18,7 @@ const source=await fs.readFile("src/main.js","utf8");
 // frame. Keep resize, the complete game loop, signal traffic and DOM active.
 const entry=process.env.QA_FULL_RENDER?source:source.replace("const rendered=scene.render(","const rendered=$('loading').hidden||scene.render(");
 const hooks=`
-import {beginOsmanCapture as qaCapture} from "./osman-world.js";
+import {beginOsmanCapture as qaCapture,resetOsmanCooldown as qaResetPhoto} from "./osman-world.js";
 import {beamCanStun as qaBeam} from "./game.js";
 import {tickBeamStop as qaShine} from "./light-rules.js";
 import {scoreSnapshot as qaFacts} from "./score-system.js";
@@ -51,6 +51,7 @@ window.qa={
     const camera=cameras.find(c=>c.floor!==game.players[0].floor);
     const {x,z,floor,yaw}=cameraControl(camera);
     Object.assign(owner,{x,z,floor,yaw,active:true,wakeRemaining:0,skillLock:0});
+    qaResetPhoto(game,owner);
     return qaCapture(game,owner,camera.id);
   },
   expire(){game.seconds=.01},

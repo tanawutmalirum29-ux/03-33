@@ -1581,23 +1581,23 @@ function syncOsmanUI(){
  button.hidden=!status?.protectReady||!active()||hunting()||downed();button.disabled=button.hidden;
  if(button.hidden)osmanProtectPointer=null;
  if(!box.hidden){
-   $("osmanWorldClock").textContent=status.portal?"โลกภาพถ่าย · "+Math.ceil(status.remaining||0)+" วิ":status.cooldown>0?"กำลังฟื้นกล้อง · "+Math.ceil(status.cooldown)+" วิ":"โลกภาพถ่าย · พร้อม";
+   $("osmanWorldClock").textContent=status.portal?"โลกภาพถ่าย · "+Math.ceil(status.remaining||0)+" วิ":status.cooldown>0?(status.opening?"พร้อมถ่ายใน ":"กำลังฟื้นกล้อง · ")+Math.ceil(status.cooldown)+" วิ":"โลกภาพถ่าย · พร้อม";
    box.dataset.inside=String(inside);box.dataset.collapse=String(!!status.collapsing);
    if(owner){
      const c=(status.cameras||[]).filter(c=>c.floor===self.floor).map(camera=>({camera,at:cameraControl(camera)})).sort((a,b)=>Math.hypot(self.x-a.at.x,self.z-a.at.z)-Math.hypot(self.x-b.at.x,self.z-b.at.z))[0];
-     $("osmanHint").textContent=status.capture>0?"กำลังถ่าย "+Math.ceil(status.capture*10)/10+" วิ":status.portal?("ภาพที่เหลือ "+status.echoCount+" · "+(inside?"กด R กลับโลกจริง ณ จุดที่ยืน":"เดินเข้าลำแสง")):status.cooldown>0?"คูลดาวน์ร่วมทุกกล้อง":status.readyCamera?"กด R เพื่อถ่ายภาพ":c?"กล้องใกล้สุด "+Math.hypot(self.x-c.at.x,self.z-c.at.z).toFixed(1)+" ม.":"กล้องอยู่ชั้นอื่น";
+     $("osmanHint").textContent=status.capture>0?"กำลังถ่าย "+Math.ceil(status.capture*10)/10+" วิ":status.portal?("ภาพที่เหลือ "+status.echoCount+" · "+(inside?"กด R กลับโลกจริง ณ จุดที่ยืน":"เข้าทางกล้องตัวใดก็ได้")):status.cooldown>0?(status.opening?"เริ่มถ่ายได้เมื่อครบ 10 วิ":"คูลดาวน์ร่วมทุกกล้อง"):status.readyCamera?"กด R เพื่อถ่ายภาพ":c?"กล้องใกล้สุด "+Math.hypot(self.x-c.at.x,self.z-c.at.z).toFixed(1)+" ม.":"กล้องอยู่ชั้นอื่น";
      $("osmanBearing").hidden=!c||!!status.portal||status.cooldown>0;
      if(c){const bearing=Math.atan2(self.x-c.at.x,self.z-c.at.z)-view.yaw;$("osmanBearing").style.transform=`rotate(${bearing}rad)`;}
    }else {
      $("osmanBearing").hidden=true;
-     $("osmanHint").textContent=status.collapsing?"มิติกำลังสลาย":status.protectReady?"กด H ค้าง 3 วิ เพื่อชุบภาพตัวเอง":"ภาพนิ่ง · เดินกลับลำแสงเพื่อออก";
+     $("osmanHint").textContent=status.collapsing?"มิติกำลังสลาย":status.protectReady?"กด H ค้าง 3 วิ เพื่อชุบภาพตัวเอง":"ภาพนิ่ง · ออกทางกล้องตัวใดก็ได้";
    }
    if(status.collapsing)$("osmanHint").textContent="มิติกำลังสลาย · "+Math.ceil(status.remaining)+" วิ";
  }
  $("osmanProtectProgress").value=status?.protectProgress||0;
  if(status?.portal&&status.portal.worldId!==seenOsmanCapture){
-   const c=status.cameras.find(c=>c.id===status.portal.cameraId);
-   if(status.portal.flash>0&&c&&self?.floor===c.floor&&Math.hypot(self.x-c.x,self.z-c.z)<8)sound("osmanShutter");
+   const nearby=status.cameras.some(c=>self?.floor===c.floor&&Math.hypot(self.x-c.x,self.z-c.z)<8);
+   if(status.portal.flash>0&&nearby)sound("osmanShutter");
    seenOsmanCapture=status.portal.worldId;
  }
  if(!status?.portal)seenOsmanCapture=null;

@@ -164,7 +164,10 @@ test("occupied breaker no longer hides real available supply/route work, host an
  assert.deepEqual(objectives(g),["breaker"]);assert(available(g,"extra"));
  const worker=start(g,1,"breaker");
  assert.deepEqual(stateFor(g,0).dormTaskClaims,[[1,"breaker",1]]);
- const owner=g.players[0],current=trackedMission(g,owner);
+ // The minimap is deliberately local to one floor. Stage the observer
+ // at the supply board instead of assuming a fixed entrance spawn.
+ const owner=g.players[0];Object.assign(owner,target(g,"extra").stand);
+ const current=trackedMission(g,owner);
  assert.equal(current.id,"extra");assert.notEqual(current.id,worker.work.id);
  assert.equal(dormMission(g,owner,"breaker").id,"extra");
  const guest=JSON.parse(JSON.stringify(stateFor(g,0)));

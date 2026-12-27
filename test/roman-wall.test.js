@@ -14,8 +14,10 @@ const move=(p,x,z,floor,yaw=0)=>Object.assign(p,{x,z,floor,yaw});
 function fixture(map){
  const g=newGame([0,1,2],{map,dormV2:map==="dorm",careers:{0:"roman",1:"runner"},ghostSlot:2,rescuePilot:true});
  const p=g.players[0],b=g.players[1],h=g.ghost;
- const a=map==="dorm"?{x:-14,z:-10,yaw:Math.PI/2}:{x:-14,z:-14,yaw:0};
- move(p,a.x,a.z,p.floor,a.yaw);
+ const a=map==="dorm"?{x:-14,z:-10,yaw:Math.PI/2,floor:1}:{x:-14,z:-14,yaw:0,floor:11};
+ // Explicit floor: the verified wall lane is on the ground floor, not
+ // an arbitrary randomized round spawn.
+ move(p,a.x,a.z,a.floor,a.yaw);
  move(b,999,999,p.floor);move(h,999,999,p.floor);Object.assign(h,{active:true,wakeRemaining:0,skillLock:0,delay:0,stun:0,hearts:4});
  const preview=romanWallPreview(g,p,p.yaw);assert(preview,map);
  return {g,p,b,h,preview,a};
