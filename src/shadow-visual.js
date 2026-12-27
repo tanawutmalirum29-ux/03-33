@@ -1,5 +1,5 @@
 import * as T from "three";
-import {shadowCells,shadowRevision,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL} from "./shadow-zone.js";
+import {shadowCellStream,shadowRevision,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL} from "./shadow-zone.js";
 import {height} from "./stairs.js";
 
 export function createShadowVisual(scene){
@@ -12,7 +12,7 @@ export function createShadowVisual(scene){
  const pathMat=new T.LineBasicMaterial({color:0xbd7cf0,transparent:true,opacity:.85,depthWrite:false});
  const collisionMat=new T.LineBasicMaterial({color:0x69cfff,transparent:true,opacity:.78,depthWrite:false});
  const col=new T.Color(),dummy=new T.Object3D();
- let tiles=null,marks=null,boxes=null,path=null,history=null,links=null,key="",pathKey="";
+ let tiles=null,marks=null,boxes=null,path=null,history=null,links=null,key="",pathKey="",stream=null,tileCount=0;
  const free=o=>{if(!o)return;o.removeFromParent();if(o.isInstancedMesh)o.dispose();else o.geometry.dispose();};
  function instances(points,geometry,material,palette){
   if(!points.length)return null;
@@ -49,10 +49,24 @@ export function createShadowVisual(scene){
    group.visible=true;
    const revision=shadowRevision(g,p.floor),k=[p.floor,revision,full,!!flags?.audit,!!flags?.collision,!!p.shadowActive,full?"all":Math.floor(p.x/4),full?"all":Math.floor(p.z/4)].join("|");
    if(k!==key){
-    key=k;free(tiles);free(marks);free(boxes);tiles=marks=boxes=null;
-    if(full||p.shadowActive){const cells=shadowCells(g,p,{all:full,radius:8,blocked:!!flags?.audit});tiles=instances(cells,plane,mat,{valid:0x4dd7a1,blocked:0xf1c650});}
+    key=k;free(tiles);free(marks);free(boxes);tiles=marks=boxes=null;stream=null;tileCount=0;
+    if(full||p.shadowActive){
+     // Grow the actual floor overlay progressively instead of blocking a
+     // gameplay frame to classify thousands of cells. The host never waits.
+     stream=shadowCellStream(g,{...p},{all:full,radius:8,blocked:!!flags?.audit,priority:true});
+     tiles=new T.InstancedMesh(plane,mat,full?260000:30000);tiles.count=0;tiles.frustumCulled=false;tiles.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(tiles);
+    }
     if(flags?.audit)marks=instances(auditShadow(g,p.floor).marks,marker,markMat,{valid:0x38d77d,missing:0xf04b4b,blocked:0xffc653,clipped:0xffc653});
     if(flags?.collision||flags?.audit)boxes=collision(g,p.floor);
+   }
+   if(stream&&tiles){
+    const deadline=performance.now()+3,first=tileCount;let next;
+    do{
+     next=stream.next();if(next.done){stream=null;break;}
+     const p=next.value;if(!p||tileCount>=tiles.instanceMatrix.count)continue;
+     dummy.position.set(p.x,height(p)+.028,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();tiles.setMatrixAt(tileCount,dummy.matrix);col.setHex(p.status==="valid"?0x4dd7a1:0xf1c650);tiles.setColorAt(tileCount,col);tileCount++;
+    }while(performance.now()<deadline);
+    tiles.count=tileCount;if(tileCount>first){tiles.instanceMatrix.addUpdateRange(first*16,(tileCount-first)*16);tiles.instanceMatrix.needsUpdate=true;if(tiles.instanceColor){tiles.instanceColor.addUpdateRange(first*3,(tileCount-first)*3);tiles.instanceColor.needsUpdate=true;}}
    }
    const previewKey=flags?.dash?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(p.yaw*50),p.shadowDashSeq,revision].join("|"):"";
    if(previewKey!==pathKey){

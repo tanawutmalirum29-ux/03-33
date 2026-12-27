@@ -130,20 +130,27 @@ export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
 export function shadowSources(g,floor){const i=shadowIndex(g,floor);return [...i.static.shapes,...i.dynamic.shapes];}
 // Local gameplay overlay scans a bounded viewport. Debug full-floor mode
 // enumerates collider edge bands, not the entire rectangular map grid.
-export function shadowCells(g,p,{all=false,radius=10,blocked=false}={}){
- const idx=shadowIndex(g,p.floor),out=[],seen=new Set();
- function add(i,j){const k=cellKey(i,j);if(seen.has(k))return;seen.add(k);
-  const c=classify(g,idx,i,j);if(c.status==="valid"||blocked&&c.status==="blocked")out.push(c);}
- for(const b of shadowSources(g,p.floor)){
+export function* shadowCellStream(g,p,{all=false,radius=10,blocked=false,priority=false}={}){
+ const idx=shadowIndex(g,p.floor),seen=new Set();
+ const shapes=shadowSources(g,p.floor);
+ if(priority&&!all)shapes.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z));
+ let checked=0;
+ for(const b of shapes){
   const e=extent(b),half=SHADOW_CELL/2;
   for(let i=Math.floor(Math.max(b.x-e.x,all?-Infinity:p.x-radius)/SHADOW_CELL);i<=Math.floor(Math.min(b.x+e.x,all?Infinity:p.x+radius)/SHADOW_CELL);i++)
    for(let j=Math.floor(Math.max(b.z-e.z,all?-Infinity:p.z-radius)/SHADOW_CELL);j<=Math.floor(Math.min(b.z+e.z,all?Infinity:p.z+radius)/SHADOW_CELL);j++){
+    // Even a large blocked fixture yields frequently. Rendering can spend
+    // a bounded time slice, while host physics always uses exact clearance.
+    if(++checked%64===0)yield null;
     const c=center(i,j,p.floor,idx.kind==="dorm"),d=separation(b,c);
-    if(d>=-half&&d<=SHADOW_WIDTH+half)add(i,j);
+    if(d<-half||d>SHADOW_WIDTH+half)continue;
+    const k=cellKey(i,j);if(seen.has(k))continue;seen.add(k);
+    const q=classify(g,idx,i,j);
+    if(q.status==="valid"||blocked&&q.status==="blocked")yield q;
    }
  }
- return out;
 }
+export function shadowCells(g,p,options){return [...shadowCellStream(g,p,options)].filter(Boolean);}
 // Expected edges are sampled directly from original independent collider
 // shapes, not from existing cached cells. Reports include missing/blocked.
 export function auditShadow(g,floor){
