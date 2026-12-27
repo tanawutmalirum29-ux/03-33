@@ -4,7 +4,10 @@ import {clear} from './floor.js';
 import {cctvUnlocked} from './power.js';
 const authored={
   classic:{2:[[.65,-6,0],[13.55,-15,0]],3:[[-.65,-6,0],[14.85,-15,0]]},
-  dorm:{1:[[-17,10.5,-90],[17.5,10,0],[10.8,.45,-90]],2:[[-7.75,-10,90],[17,10,0]],3:[[8.25,-9.9,0],[-17,10,0]],4:[[-8,-10,90],[16,1,0]]},
+  // Keep each camera in its original neighbourhood, with the beam
+  // parallel to the wall/fixture and a continuous lane alongside it.
+  // F1 kitchen: leave the courtyard doorway clear, not a portal in the doorway.
+  dorm:{1:[[-17.5,10.75,0],[17.5,10,0],[12.5,-1.5,90]],2:[[-7.75,-8.4,-90],[16.75,10,0]],3:[[7.75,-8.4,90],[-16.75,10,0]],4:[[-9.25,-10,0],[14.75,.75,0]]},
   hospital:{10:[[-30,-2,0],[30,-2,90],[20,18,0]],11:[[-40,-32,90],[40,-32,90],[-7,15,0]],12:[[-20.25,17.9,90],[-39.75,-32,90],[7,15,0]],13:[[-30,-2,0],[32,-18,0],[-7,15,0]]},
 };
 export const OSMAN_TRIPOD_RADIUS=.42;

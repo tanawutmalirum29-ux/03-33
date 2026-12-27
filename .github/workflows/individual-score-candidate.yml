@@ -1,7 +1,7 @@
 name: Individual score candidate checks
 on:
   push:
-    branches: [codex/individual-round-score, codex/round-results-1-0-8, codex/round-spawn-1-0-9]
+    branches: [codex/individual-round-score, codex/round-results-1-0-8, codex/round-spawn-1-0-9, fix/osman-dorm-camera-clearance]
   workflow_dispatch:
 permissions:
   contents: read
