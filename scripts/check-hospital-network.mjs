@@ -1,3 +1,4 @@
+import {runFirstAidNetwork} from "./first-aid-network-check.mjs";
 // Local integration: 8 instances of the REAL Lobby class and the actual
 // Miniflare Durable Object signaling service. The RTC data channel is an
 // in-memory, reliable ordered surrogate: this does not claim ICE, mobile
@@ -38,12 +39,13 @@ globalThis.window=new EventTarget();globalThis.document=new EventTarget();docume
 // a single Node EventTarget for their independent lifecycle listeners.
 setMaxListeners(0,window,document);
 globalThis.location=new URL("http://localhost/");
+let signalSends=0,signalRequests=0;
 class SignalSocket{
  static CONNECTING=0;static OPEN=1;static CLOSING=2;static CLOSED=3;
  constructor(url){
   this.readyState=0;this.closed=null;
   const path=new URL(url);
-  mf.dispatchFetch("http://localhost"+path.pathname+path.search,{headers:{Upgrade:"websocket"}}).then(res=>{
+  signalRequests++;mf.dispatchFetch("http://localhost"+path.pathname+path.search,{headers:{Upgrade:"websocket"}}).then(res=>{
    assert.equal(res.status,101);this.ws=res.webSocket;
    this.ws.addEventListener("message",e=>this.onmessage?.(e));
    this.ws.addEventListener("close",e=>{this.readyState=3;this.onclose?.(e);});
@@ -52,7 +54,7 @@ class SignalSocket{
    if(this.closed)this.close(...this.closed);
   }).catch(e=>{this.readyState=3;this.onerror?.(e);});
  }
- send(data){this.ws.send(data);}
+ send(data){signalSends++;this.ws.send(data);}
  close(code=1000,reason=""){this.closed=[code,reason];if(this.ws){this.readyState=2;try{this.ws.close(code,reason);}catch{}}}
 }
 globalThis.WebSocket=SignalSocket;
@@ -236,6 +238,9 @@ try{
  host.start();
  for(const c of guests)host.send({type:"begin",game:stateFor(game,c.slot),slot:c.slot,round:1},c.slot);
  await until(()=>guests.every(c=>c.begins.length===1));
+ if(process.argv.includes("--first-aid")){
+  await runFirstAidNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
+ }else{
  // Exercise the actual channel message boundary instead of calling game.step
  // with attacker-controlled JSON directly; one valid movement for every slot.
  const control={yaw:0,pitch:0,forward:0,right:.5,run:false,crouch:false,light:false,lightLife:0};
@@ -524,6 +529,7 @@ try{
  console.log(JSON.stringify({status:"PASS",connections:guestCount+1,survivors:allHuman||ten?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,shaped,fullRound,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
    reductionPercent:Math.round(100*(1-packedReference/rawReference)),idealHostUplinkMbps:packedReference*8/dataSeconds/1e6,events,
    actualTransport:shaped?"real local Durable Object signaling; deterministic 900 Kbps ordered RTC surrogate with modeled framing, jitter and retransmissions; no real WAN/ICE/mobile":"real local Durable Object signaling; reliable ordered in-memory RTC surrogate; no physical mobile/cross-network/ICE"}));
+ }
  }
 }finally{
  for(const lobby of lobbies)lobby.close();

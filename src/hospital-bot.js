@@ -258,7 +258,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     aim=yawTo(p,hunter);input.yaw=aim;
     const d=distance(p,hunter);
     const guardReady=p.job==="guard"&&asHunter(game,hunter,()=>guardCanStun(game,{...p,yaw:aim}));
-    const medicReady=p.job==="medic"&&!p.recharge&&!p.shield&&d<=4.5;
+    const medicReady=false;
     if(guardReady||medicReady||noviceBotReady(game,p))input.skill=true;
     if(d<4&&!guardReady&&!medicReady&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
       return {...input,ward:true,light:false};

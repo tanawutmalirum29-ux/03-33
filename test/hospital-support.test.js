@@ -22,13 +22,14 @@ function drive(g,p,slot,goals,until,max=500){
  }
  assert(until(),"host never completed support");
 }
-test("idle survivor uses actual one-time heal, preserves primary assignment and cannot consume it twice",()=>{
+test("idle medic collects finite medkit without automatic heal, preserves primary assignment and cannot consume it twice",()=>{
  const g=fixture(),p=g.players[0],worker=g.players[1],heal=hospitalPlans[F1].spots.find(q=>q.kind==="heal");
+ p.job="medic";g.firstAid.points=["hospital:"+heal.id];
  const room=hospitalPlans[F1].rooms.find(r=>r.name==="ห้องยา")??hospitalPlans[F1].rooms.find(r=>r.style==="pharmacy");
  put(p,room.entry);p.lives=1;
  const main=currentTasks(g,worker)[0],primary=new Map([["1",main]]);put(worker,main);worker.bot=false;
  drive(g,p,0,primary,()=>g.hospital.used.includes(heal.id)||p.lives===2);
- assert.equal(p.lives,2);assert.equal(g.hospital.used.filter(id=>hospitalPlans[F1].spots.find(q=>q.id===id)?.kind==="heal").length,1);
+ assert.equal(p.lives,1);assert(p.items.some(i=>i.type==="medkit"));assert.equal(g.hospital.used.filter(id=>hospitalPlans[F1].spots.find(q=>q.id===id)?.kind==="heal").length,1);
  assert.equal(primary.get("1"),main);
  p.bot=true;const second=hospitalSupportAssignments(g,primary).get("0");
  assert.notEqual(second?.device,heal.id);

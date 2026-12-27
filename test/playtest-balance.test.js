@@ -70,6 +70,8 @@ test("shared search marks are phase-bound and private to survivors",()=>{
 
 test("actual open of an empty drawer shares only that inspected tray, not the unopened neighbour",()=>{
  const game=setup(),p=game.players[0];
+ // This fixture explicitly requires an empty drawer, not a randomized medkit cache.
+ game.firstAid.points=game.firstAid.points.filter(id=>id!=="legacy:lowerDrawers:302");
  Object.assign(p,{x:4.6,z:-2,floor:3,pitch:-1.15});
  assert.equal(actionAt(game,p).type,"lowerDrawers");
  interact(game,p);

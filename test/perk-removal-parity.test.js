@@ -39,7 +39,7 @@ test("only 22 perks remain, random pools and stale lobby choices exclude retired
 const idle=p=>({yaw:p.yaw,pitch:p.pitch,forward:0,right:0,run:false,light:false});
 const tick=(g,p,input={})=>step(g,{0:{...idle(p),...input}},.025);
 const careers=Object.keys(jobs);
-assert.equal(careers.length,5);
+assert.deepEqual([...careers].sort(),["blind","electrician","guard","journalist","medic","novice","runner"]);
 test("classic actual installation lasts exactly two seconds across all careers and perks, including stale IDs",()=>{
  for(const job of careers)for(const humanPerk of ["mechanic",...Object.keys(HUMAN_PERKS)]){
   const g=newGame([0,1],{ghostSlot:1,ghostPerk:"machine",careers:{0:job},humanPerks:{0:humanPerk}});

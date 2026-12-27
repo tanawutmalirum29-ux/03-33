@@ -8,6 +8,7 @@ import {hospitalPlans,F1,F2,B,ROOF,hospitalClear} from "../src/hospital-plan.js"
 import {applyTeamMessage} from "../src/team-play.js";
 import {sanitizeRemoteInput} from "../src/online.js";
 import {completeCaseFixture} from "./hospital-case-fixture.js";
+import {GUARD_DASH} from "../src/abilities.js";
 import {addItem,wardCount} from "../src/inventory.js";
 import {exitOpeningState,exitIsOpen,EXIT_OPEN_SECONDS} from "../src/exit-opening.js";
 const dt=.05;
@@ -122,7 +123,7 @@ test("both hospital hunter slots receive only aimed real ward or guard hits, wit
    tick(g,{0:{[kind==="ward"?"ward":"skill"]:true}});
    for(let i=0;i<16&&!k.stun;i++)tick(g);
    assert(kind==="ward"?p.wardHit:p.guardHit,JSON.stringify({type,kind,p:{x:p.x,z:p.z,hit:p.guardHit},k:k.stun}));
-   const duration=(kind==="ward"?RULES.wardTime:2)*mult;
+   const duration=(kind==="ward"?RULES.wardTime:GUARD_DASH.stun)*mult;
    assert(k.stun>=duration-dt-1e-9&&k.stun<=duration+1e-9);assert.equal(h.stun,0);
    assert.equal(wardCount(p),wards-(kind==="ward"?1:0));
    if(kind==="guard")assert.equal(p.guardUses,1);

@@ -2694,6 +2694,16 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
  #choiceList .characterGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
+#firstAidPanel{position:absolute;z-index:14;top:clamp(84px,27vh,200px);left:clamp(8px,2.5vw,24px);width:min(208px,35vw);padding:7px;border:1px solid #759c89;background:#101d1ce8;color:#e4f1df;border-radius:10px;display:grid;gap:6px;text-align:center;pointer-events:auto;font-size:12px}
+#firstAidPanel[hidden],#firstAidPanel [hidden]{display:none!important}
+#firstAidPanel progress{width:100%;height:8px;accent-color:#93dfac}
+#firstAidPanel button{min-height:34px;background:#253f36;border:1px solid #7cb49d;color:#fff;border-radius:6px;padding:5px 10px}
+#firstAidPanel .aidTargets{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+#firstAidPanel .aidChallenge{display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:center;gap:4px}
+#firstAidPanel .aidChallenge span{grid-column:1/-1}
+#firstAidPanel .aidDial{position:relative;width:48px;height:48px;border-radius:50%;background:conic-gradient(#263334 0deg var(--start),#6acd89 var(--start) var(--end),#263334 var(--end) 360deg)}
+#firstAidPanel .aidDial i{position:absolute;left:50%;top:50%;width:2px;height:21px;background:white;transform-origin:50% 0;transform:rotate(calc(var(--needle) + 180deg))}
+
 /* Local-only rehearsal tools. One fixed-size panel with tab pages; the
    authored room list alone scrolls. HUD interactions stay unchanged. */
 #practiceSandboxToggle{min-height:0;height:clamp(32px,9vmin,44px);min-width:38px;padding:0 7px;color:#bbf2d6;border-color:#578a78;background:#12352ce8;font-size:clamp(11px,2.6vmin,15px)}

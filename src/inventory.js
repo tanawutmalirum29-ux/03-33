@@ -5,7 +5,8 @@ import { updateFloor } from "./stairs.js";
 import { REACH } from "./reach.js";
 import { cctvUnlocked } from "./power.js";
 
-export const CAPACITY = 4;
+import {CAPACITY} from "./inventory-capacity.js";
+export {CAPACITY} from "./inventory-capacity.js";
 // Host-owned seconds of usable illumination, tied to an individual item ID.
 export const LIGHT_BATTERY_SECONDS = 180;
 export function lightCharge(item) {
@@ -34,6 +35,7 @@ export function drainLight(player, seconds) {
 export const itemTypes = {
   light: { name: "ไฟฉาย" },
   ward: { name: "ยันต์" },
+  medkit: { name: "กล่องพยาบาล" },
   fuse: { name: "ฟิวส์" },
   key: { name: "กุญแจ" },
   tape: { name: "เทปเสียง" },
@@ -56,7 +58,7 @@ export function issueInitialLight(game,player) {
 export function addItem(game, type, player) {
   // All other acquisition paths (drawers, quest rewards, bots) are barred
   // from ever creating another flashlight.
-  if (type==="light"||player.eliminated || full(player) || !itemLimitAllows(game,player,type)) return null;
+  if (type==="light"||type==="medkit"||player.eliminated || full(player) || !itemLimitAllows(game,player,type)) return null;
   const item = { id: game.nextItemId++, type };
   player.items.push(item);
   return item;

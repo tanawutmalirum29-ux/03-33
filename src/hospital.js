@@ -1,6 +1,8 @@
+import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { insideLiftBounds,inLiftDoorway,liftAlignedFloor,liftDoorFraction,liftCabinOpenFraction,liftCarY,LIFT_DOOR_SECONDS } from "./hospital-lifts.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
-import {beginExitOpening,exitOpeningState,exitIsOpen,finishIndividualEscape,EXIT_OPEN_SECONDS} from "./exit-opening.js";
+import {beginExitOpening,exitOpeningState,exitIsOpen,finishIndividualEscape} from "./exit-opening.js";
+import {EXIT_OPEN_SECONDS} from "./exit-work-rate.js";
 import { B,F1,F2,ROOF,hospitalPlans,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors,shafts } from "./hospital-plan.js";
 import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
@@ -739,7 +741,7 @@ export function hospitalUtility(game,p,ghost=false){
   const door=hospitalDoorAction(game,p);
   // Opening a blocked path is more important than nearby furnishings.
   if(door?.kind==="door"&&h.closed[door.point.door])return door;
-  const point=plan.spots.map(q=>q.kind==="push"?{...q,x:devicePose(plan.devices.find(d=>d.id===q.id),h).x}:q).filter(q=>q.kind!=="door"&&(!ghost||q.kind==="switch")&&!h.used.includes(q.id)&&!(q.kind==="supply"&&q.id%2===0)&&distance(p,q)<1.36&&
+  const point=plan.spots.map(q=>q.kind==="push"?{...q,x:devicePose(plan.devices.find(d=>d.id===q.id),h).x}:q).filter(q=>q.kind!=="door"&&(!ghost||q.kind==="switch")&&!h.used.includes(q.id)&&!(q.kind==="supply"&&q.id%2===0&&!hasMedkitCache(game,"hospital:"+q.id))&&!(q.kind==="heal"&&!hasMedkitCache(game,"hospital:"+q.id))&&distance(p,q)<1.36&&
     (q.kind==="curtain"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
@@ -748,10 +750,10 @@ export function hospitalUtility(game,p,ghost=false){
   if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
     return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
   if(kind==="camera"&&game.installed<2)return {kind:"locked",text:"กล้องดับ · คืนไฟลิฟต์ก่อน"};
-  if(kind==="heal"&&p.lives>=2)return {kind:"locked",text:"พลังชีวิตเต็มแล้ว"};
+  if((kind==="heal"||hasMedkitCache(game,"hospital:"+id))&&full(p))return {kind:"locked",text:"ของเต็ม"};
   if(kind==="supply"&&full(p))return {kind:"locked",text:"ของเต็ม"};
   const text={glass:"ทุบกระจก",push:"ผลักรถเข็น",curtain:h.closed[id]?"ปิดม่าน":"เปิดม่าน",hide:"ซ่อน"+point.name,camera:"ดูกล้องสด · 15 วิ",switch:(h.lights[point.roomCode]?"ปิดไฟ ":"เปิดไฟ ")+point.roomCode,
-    heal:"ใช้ชุดปฐมพยาบาล",supply:"เก็บ"+(id%2?"ยันต์":"ไฟฉาย"),door:h.closed.front?"เปิดประตูอัตโนมัติ":"ปิดประตูอัตโนมัติ"}[kind];
+    heal:"เก็บกล่องพยาบาล",supply:"เก็บ"+(id%2?"ยันต์":"กล่องพยาบาล"),door:h.closed.front?"เปิดประตูอัตโนมัติ":"ปิดประตูอัตโนมัติ"}[kind];
   return {kind,text,point,verb:kind==="switch"?(h.lights[point.roomCode]?"ปิด":"เปิด"):"ใช้"};
 }
 // Leave through the same authored approach. The actor becomes targetable
@@ -839,8 +841,8 @@ export function utility(game,p,q){
     case "switch":
       if(!hospitalPlans[q.floor]?.rooms.some(r=>r.code===q.roomCode))return false;
       h.lights[q.roomCode]=!h.lights[q.roomCode];break;
-    case "heal":p.lives=Math.min(2,p.lives+1);h.used.push(q.id);break;
-    case "supply":if(q.id%2===0||!addItem(game,"ward",p))return false;h.used.push(q.id);break;
+    case "heal":if(!takeMedkitCache(game,p,"hospital:"+q.id))return false;h.used.push(q.id);break;
+    case "supply":if(q.id%2===0?!takeMedkitCache(game,p,"hospital:"+q.id):!addItem(game,"ward",p))return false;h.used.push(q.id);break;
   }
   h.event=(h.event||0)+1;
   h.last={kind:q.kind,x:q.x,z:q.z,floor:q.floor};

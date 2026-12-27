@@ -20,7 +20,7 @@ export function visualHuman(p,fear=0,questPose=p.questPose) {
   const a=p.animation;
   return {
     moving:p.motion||0, motionX:p.motionX,motionZ:p.motionZ,
-    rescuing:p.rescuing!=null,repairing:!!p.repair,camera:p.camera!=null, running:!!p.running, yaw:p.yaw||0,pitch:p.pitch||0,
+    firstAidPose:p.firstAidPose,rescuing:p.rescuing!=null,repairing:!!p.repair,camera:p.camera!=null, running:!!p.running, yaw:p.yaw||0,pitch:p.pitch||0,
     action:a?.kind||"",actionProgress:a?1-a.remaining/a.duration:0,
     crouch:!!p.crouch,downed:!!p.downed,hurt:p.downed?1:(a?.kind==="caught"||a?.kind==="injured")?a.remaining/a.duration:0,
     skill:!!p.power,guardDaze:Math.max(0,p.guardDaze||0),photoAiming:!!p.photoAiming||a?.kind==="photo",photoFlash:a?.kind==="photo"&&a.remaining>a.duration-.12,hidden:!!p.hidden,light:!!p.light,fear,questPose,

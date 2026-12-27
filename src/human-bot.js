@@ -357,7 +357,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(g)-height(p),Math.max(.1,xy(p,g)))));
       input.light=usableLight(p);
       const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
-      const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
+      const medicReady=false;
       input.skill=guardReady||medicReady||noviceBotReady(game,p);
       const danger=d<(g.motion>.18?profile.caution+.8:swinging(g)?attackRules(g).reach+.3:1.4);
       if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&!p.shield&&!input.skill&&danger)input.ward=true;
@@ -438,10 +438,10 @@ export function survivorInput(game,slot,p,dt,rules) {
     input.yaw=yawTo(p,threat);
     input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(threat)-height(p),Math.max(.1,xy(p,threat)))));
     const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
-    const medicReady=!p.recharge&&p.job==="medic"&&d<5.5;
+    const medicReady=false;
     if(guardReady||medicReady||noviceBotReady(game,p)||!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
     // A charged aimed torch buys time, but drains quickly; still use cover.
-    // Use the limited guard dash / renewable medic shield before spending a ward.
+    // Use the limited guard dash before spending a ward.
     if(wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&visibleThreat(game,p,profile)&&!p.shield&&!guardReady&&!medicReady&&d<(approach?4.5:danger))input.ward=true;
     const protectedNow=p.shield||guardReady||medicReady||input.ward;
     if(!protectedNow&&!brain.detour&&(d<danger||approach&&d<4.7)){
@@ -459,7 +459,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       at=fleeOrDodge(game,p,threat,null,clearance);input.run=!!at;goal=null;
     }
   }else {brain.threatSince=null;if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;}
-  if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&(p.job==="guard"||p.job==="medic")||distance(p,threat)>=(threat.moving?profile.caution+.8:threat.swing?attackRules(g).reach+.35:1.4))){
+  if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&p.job==="guard"||distance(p,threat)>=(threat.moving?profile.caution+.8:threat.swing?attackRules(g).reach+.35:1.4))){
     forAction(game,slot,p,task,brain,team,input);
   }else if(at&&blockingDoor(game,p,{...at,floor:p.floor},DOOR_RULES.body)){
     // Static routes intentionally include this openable edge. When closed,

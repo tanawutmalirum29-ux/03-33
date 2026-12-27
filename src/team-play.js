@@ -1,3 +1,4 @@
+import {interruptFirstAid} from "./first-aid.js";
 // The host is the only writer of team state. Incoming packets are intentions,
 // never assertions of position, inventory ownership, battery charge or identity.
 import { insideHospital } from "./hospital-plan.js";
@@ -160,6 +161,7 @@ function respond(game,team,slot,msg) {
   if (full(to)) return bad("full");
   if (!itemLimitAllows(game,to,item.type)) return bad("fuse-limit");
   // Move the exact object, not a clone constructed from an untrusted packet.
+  if(item.type==="medkit"&&from.firstAidPose?.item===item.id)interruptFirstAid(game,from);
   from.items.splice(from.items.indexOf(item),1);
   to.items.push(item);
   return ok({offer:o,accepted:true});

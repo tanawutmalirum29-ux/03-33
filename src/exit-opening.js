@@ -7,9 +7,8 @@ import { exitNoiseKind, EXIT_NOISE_INTERVAL, EXIT_FLARE_AT, EXIT_FLARE_KIND } fr
 import { cancelQuestWork } from "./quest-work.js";
 import { finishRound } from "./round-outcome.js";
 
-export const EXIT_OPEN_SECONDS=50;
-import {exitWorkRate} from "./exit-work-rate.js";
-export {exitWorkRate} from "./exit-work-rate.js";
+import {exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-work-rate.js";
+export {exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-work-rate.js";
 const EPS=1e-8, REACH=1.85;
 const DORM_ROUTES=["front","rear","fire"];
 const HOSPITAL_NAMES=["ประตูหน้า","ฉุกเฉิน","ลานจอดรถ","เฮลิคอปเตอร์"];

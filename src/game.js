@@ -1,3 +1,8 @@
+import {initFirstAid,firstAidInput,tickFirstAid,interruptFirstAid,aidBotInput} from "./first-aid.js";
+import {drawers as dormDrawers} from "./dorm-plan.js";
+import {allRooms} from "./floor.js";
+import {storageFor} from "./storage.js";
+import {legacyMedkitStorage} from "./medkit-cache.js";
 import { cancelPhotoAim,tickPhotoAim,journalistBotAim } from "./journalist.js";
 import { practiceSandbox, practiceTimerPaused, practiceHumanPaused, practiceHunterPaused } from "./practice-authority.js";
 import {recordTeamHitReveal,recordTeamDownReveal,tickTeamHitReveal,teamHitRevealFor} from "./team-hit-reveal.js";
@@ -134,6 +139,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
       Object.assign(hunter,{x,z,floor});placed.push(hunter);
     }
   }else if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
+  initFirstAid(game,game.dorm?dormDrawers.filter(q=>!game.dorm.wardCaches.includes(q.index)).map(q=>"dorm:"+q.index):game.hospital?Object.values(hospitalPlans).flatMap(plan=>plan.spots.filter(q=>q.kind==="heal"||q.kind==="supply"&&q.id%2===0).map(q=>"hospital:"+q.id)):allRooms.map(q=>"legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number),spawnRandom);
   initNovice(game);
   initExitOpenings(game);
   initRoundOutcome(game,names);
@@ -169,6 +175,7 @@ export function removePlayer(game, slot) {
   }
   const leaving = game.players[slot];
   if (!leaving) return;
+  interruptFirstAid(game,leaving,{depart:true});
   // Never strand a unique quest item on a disconnected client.
   cancelExitOpening(game,leaving);cancelQuestWork(game,leaving);clearRescue(game,leaving);
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
@@ -193,7 +200,7 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function projectState(game,slot){
-  const {teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
+  const {firstAid:privateFirstAid,teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   delete publicGame.teamHitReveal;
   const reveals=teamHitRevealFor(game,slot);if(reveals.length)publicGame.teamHitReveal=reveals;
   if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
@@ -210,6 +217,10 @@ function projectState(game,slot){
   if(privateExitOpenings){
     publicGame.exitOpenings=exitOpeningsFor(game,viewer,game.ghost.slot===slot&&slot!=null);
     if(game.hospital)publicGame.hospital={...game.hospital,exitOpenings:publicGame.exitOpenings};
+  }
+  if(privateFirstAid&&viewer&&game.players[slot]===viewer){
+    const nearby=privateFirstAid.points.filter(k=>game.hospital?hospitalPlans[viewer.floor]?.spots.some(q=>k==="hospital:"+q.id&&distance(viewer,q)<2.5):!game.dorm&&allRooms.some(q=>k==="legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number&&distance(viewer,{...q,floor:viewer.floor})<5));
+    publicGame.firstAid={points:nearby};
   }
   const marks=hunterDead(viewer)?[]:bloodMarksFor(game,viewer);
   if(marks.length)publicGame.bloodMarks=marks;
@@ -345,7 +356,7 @@ function loseLife(game,target,at){
   if(wasDown){target.downed=null;game.rescueStats.expired++;}
   if(target.lightEpoch!=null)target.lightEpoch=lightEpoch(target)+1;
   target.hits++;
-  target.lives=Math.max(0,RULES.lives-target.hits);
+  target.lives=Math.max(0,(target.lives??RULES.lives)-1);
   animate(target,"caught");target.motion=0;
   if(target.lives===0){
     dropCarriedItems(game,target);
@@ -597,6 +608,7 @@ function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{
 function applyHunterImpact(game,g,victim,dt,controlled){
     const [slot, target] = victim;
     if(target.shield>0){blockHitRecovery(g);return;}
+    interruptFirstAid(game,target,{hit:true});
     cancelPhotoAim(target,true);cancelExitOpening(game,target);
     recordTeamHitReveal(game,target,g);
     const finalHeart=(target.lives??RULES.lives)<=1;
@@ -665,6 +677,7 @@ export function step(game, inputs, dt) {
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
     if (player.eliminated || player.downed) {
       delete player.guardDaze;delete player.guardDash;
+      interruptFirstAid(game,player);
       cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
       const input = inputs[slot];
       // A downed survivor may crawl slowly on the current floor, never
@@ -702,12 +715,16 @@ export function step(game, inputs, dt) {
     tickAnimation(player,dt);
     tickPower(player, dt);
     if(tickGuardDaze(player,dt)){
+      interruptFirstAid(game,player);
       cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.repair;
       const stale=inputs[slot];if(stale){stale.use=stale.ward=stale.skill=stale.drop=stale.channel=false;delete stale.work;}
       continue;
     }
-    if(tickTravel(player,inputs[slot],dt,game)){cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
+    if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
     let input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    input=aidBotInput(game,player,input);
+    const treating=firstAidInput(game,player,input);
+    if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
     if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     const opening=tickExitOpening(game,player,input,dt);
@@ -851,6 +868,7 @@ export function step(game, inputs, dt) {
   }
   for(const g of hunters(game))if(!game.result)asHunter(game,g,()=>tickHunter(game,inputs,dt));
   if(!practiceTimerPaused(game))game.seconds = Math.max(0, game.seconds - dt);
+  if((game.seconds>0||practiceTimerPaused(game))&&!game.result)tickFirstAid(game,practiceTimerPaused(game)?dt:elapsed);
   if (game.seconds === 0 && !game.result&&!practiceTimerPaused(game)) {
     const result=hasEscapes(game) ? "won" : "lost";
     finishRound(game,result,result==="lost"?"timeout":undefined);

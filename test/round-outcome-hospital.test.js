@@ -4,6 +4,7 @@ import {newGame,removePlayer,stateFor,step} from "../src/game.js";
 import {hospitalEscapePlans,hospitalInteract,MINIMUM_ESCAPE_SECONDS} from "../src/hospital.js";
 import {completeCaseFixture} from "./hospital-case-fixture.js";
 import {asHunter} from "../src/hunters.js";
+import {displayName} from "../src/player-name.js";
 import {finishRound} from "../src/round-outcome.js";
 const setup=()=>newGame([0,1,2,3,4,5,6,7,8,9],{map:"hospital",ghostSlot:8,
  secondGhost:{slot:9,type:"doll",perk:"lightborn"},botSlots:[1,3],names:{8:"ผู้ล่าหนึ่ง",9:"ผู้ล่าสอง",2:"เพื่อนสาม"},humanPerks:{2:"economy"}});
@@ -42,7 +43,7 @@ test("hospital disconnect does not reduce fixed denominator; original survivor a
  for(const i of [0,1,4,5]){const p=g.players[i];Object.assign(p,{x:q.x,z:q.z,floor:q.floor});assert(hospitalInteract(g,p,q,true));}
  const o=g.roundOutcome;
  assert.equal(o.winner,"draw");assert.equal(o.total,8);assert.equal(o.escaped,4);
- assert.equal(o.survivors[2].name,"เพื่อนสาม");assert.equal(o.survivors[2].perk,"economy");assert.equal(o.survivors[2].status,"disconnected");assert.equal(o.survivors[3].bot,true);
+ assert.equal(o.survivors[2].name,displayName("เพื่อนสาม",2));assert.equal(o.survivors[2].perk,"economy");assert.equal(o.survivors[2].status,"disconnected");assert.equal(o.survivors[3].bot,true);
  assert.equal(o.hunters[1].slot,9);assert.equal(o.hunters[1].status,"disconnected");assert.equal(o.hunters[1].catches,3);
 });
 test("secondary-scoped terminal processing preserves primary/secondary identities; timeout is hunter victory",()=>{

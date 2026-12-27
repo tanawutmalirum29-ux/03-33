@@ -29,7 +29,7 @@ function modelBuilder(obj,record=[]){
 const sign=()=>new T.MeshBasicMaterial();
 const types=Object.keys(itemTypes);
 
-test("seven item models have physical detail, dark material, stable dimensions and preserved discovery halos",()=>{
+test("eight item models have physical detail, dark material, stable dimensions and preserved discovery halos",()=>{
   assert.deepEqual(Object.keys(itemModels).sort(),[...types].sort());
   const distinct=new Set();
   for(const type of types){
@@ -53,7 +53,7 @@ test("seven item models have physical detail, dark material, stable dimensions a
     });
     assert(tris<6000,type+" static mesh mobile triangle budget "+tris);
     distinct.add([size.toArray().map(v=>v.toFixed(2)).join(","),tris].join(":"));
-    if(["key","fuse","ward","log","film"].includes(type)){
+    if(["key","fuse","ward","log","film","medkit"].includes(type)){
       assert.equal(halos.length,1,type+" discoverability halo");
       assert(halos[0][4]>=1&&halos[0][4]<=1.32);
       assert(halos[0][7]>=.48&&halos[0][7]<=.70);
@@ -62,7 +62,7 @@ test("seven item models have physical detail, dark material, stable dimensions a
     assert.equal(paintItemModel("invalid",modelBuilder(obj),sign),false);
     assert.equal(obj.children.length,before);
   }
-  assert.equal(distinct.size,7);
+  assert.equal(distinct.size,8);
 });
 
 test("dropped item meshes reuse the model pool, stay at their world points and hide on other floors",()=>{
@@ -88,7 +88,7 @@ test("dropped item meshes reuse the model pool, stay at their world points and h
   assert(group.children.every(o=>!o.visible));
 });
 
-test("all seven thumbnails are small original transparent 256px WebPs and distinct",()=>{
+test("all eight thumbnails are small original transparent 256px WebPs and distinct",()=>{
   const hashes=new Set();
   for(const type of types){
     const data=readFileSync(new URL("../public/items/"+type+".webp",import.meta.url));
@@ -101,5 +101,5 @@ test("all seven thumbnails are small original transparent 256px WebPs and distin
     assert(data.length>1000&&data.length<20000,type+" lightweight thumbnail");
     hashes.add(createHash("sha256").update(data).digest("hex"));
   }
-  assert.equal(hashes.size,7);
+  assert.equal(hashes.size,8);
 });

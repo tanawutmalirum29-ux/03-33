@@ -12,6 +12,7 @@ import {solveDormView} from "../src/dorm-ai.js";
 import {clear} from "../src/floor.js";
 import {actionAt} from "../src/story.js";
 import {createHash} from "node:crypto";
+import {runFirstAidNetwork} from "./first-aid-network-check.mjs";
 
 import {createRoom,capacity,seatCount,seatIndex,seatToken,requestSeat,roomFor,syncMembers,roundHunters,canStart,changeDormMode} from "../src/room.js";
 const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"]});
@@ -23,12 +24,13 @@ globalThis.window=new EventTarget();globalThis.document=new EventTarget();docume
 // a single Node EventTarget for their independent lifecycle listeners.
 setMaxListeners(0,window,document);
 globalThis.location=new URL("http://localhost/");
+let signalSends=0,signalRequests=0;
 class SignalSocket{
  static CONNECTING=0;static OPEN=1;static CLOSING=2;static CLOSED=3;
  constructor(url){
   this.readyState=0;this.closed=null;
   const path=new URL(url);
-  mf.dispatchFetch("http://localhost"+path.pathname+path.search,{headers:{Upgrade:"websocket"}}).then(res=>{
+  signalRequests++;mf.dispatchFetch("http://localhost"+path.pathname+path.search,{headers:{Upgrade:"websocket"}}).then(res=>{
    assert.equal(res.status,101);this.ws=res.webSocket;
    this.ws.addEventListener("message",e=>this.onmessage?.(e));
    this.ws.addEventListener("close",e=>{this.readyState=3;this.onclose?.(e);});
@@ -37,7 +39,7 @@ class SignalSocket{
    if(this.closed)this.close(...this.closed);
   }).catch(e=>{this.readyState=3;this.onerror?.(e);});
  }
- send(data){this.ws.send(data);}
+ send(data){signalSends++;this.ws.send(data);}
  close(code=1000,reason=""){this.closed=[code,reason];if(this.ws){this.readyState=2;try{this.ws.close(code,reason);}catch{}}}
 }
 globalThis.WebSocket=SignalSocket;
@@ -176,6 +178,10 @@ try{
  assert(!host.requestDormMode(false));assert.deepEqual(failure,[]);
  assert(host.setEconomy(true));game=newGame(room.slots,{...room,...roundHunters(room),dormV2:true,rescuePilot:true});assert.equal(Object.keys(game.players).length,8);assert.equal(game.ghost.slot,8);assert.equal(game.partner.slot,9);host.start();for(const c of guests)host.send({type:"begin",game:stateFor(game,c.slot),round:1},c.slot);
  await until(()=>guests.every(c=>c.begins.length===1));
+ if(process.argv.includes("--first-aid")){
+  await runFirstAidNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
+ }else{
+
  // Dynamic representative gameplay; fixture placement shortens initial
  // walk to a real station and combat encounter, not an actual full round.
  const digest=m=>createHash("sha256").update(typeof m==="string"?m:JSON.stringify(m)).digest("hex");
@@ -260,4 +266,5 @@ try{
  const untilClosed=await until(()=>departing.lobby.socket.readyState===3);
  console.log("MIDROUND_SLOT9_LOSS",JSON.stringify({remainingConnections:host.connected().length+1,primaryHunter:game.ghost.slot,secondaryHunter:game.partner.slot,privateOriginalHunter:game.roundOutcomeRoster?.hunters[1]?.slot,originalRosterStatus:game.roundOutcomeRoster?.hunters[1]?.status,midroundResumeSupported:false}));
  console.log("PASS 10 real connection slots: canonical dorm map, V1 mode rejected, 9 peers, 11th denied, highest slot9 resume, ghost8+9 seats, 8 survivors, no shrink, codec negotiation");
+ }
 }finally{for(const lobby of lobbies)lobby.close();await mf.dispose();}

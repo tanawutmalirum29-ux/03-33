@@ -1,3 +1,4 @@
+import {interruptFirstAid} from "./first-aid.js";
 import { practiceSandbox } from './practice-authority.js';
 import { createSurvivorRecord,createHunterRecord,removePlayer,RULES } from './game.js';
 import { jobs,ghosts } from './abilities.js';
@@ -83,6 +84,7 @@ export function practiceDestinations(game,floor){
  return [{id:'floor:'+f,name:'จุดกลางชั้น'},...mapRooms(game,f).map((r,i)=>({id:'room:'+f+':'+String(r.code??r.id??i),name:(r.code?r.code+' · ':typeof r.id==='number'?r.id+' · ':'')+r.name}))];
 }
 function stopActivity(game,p){
+ if(p?.job)interruptFirstAid(game,p);
  if(!p)return;
  if(p.transit){const at=p.transit.kind==='lift'?hospitalLiftLanding(p.transit):p.transit.origin??p.transit.start??p.transit.end;delete p.transit;
    if(legal(game,at))Object.assign(p,coords(game,at));else{const spot=floorSpot(game,p.floor,p);if(spot)Object.assign(p,spot);}}

@@ -41,7 +41,7 @@ export function sanitizeRemoteInput(raw){
   ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
   ...(raw.photoHold===true?{photoHold:true}:{}),
   skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,
-  use:raw.use===true||raw.use==="exit:cancel"||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)?raw.use:false,
+  use:raw.use===true||raw.use==="exit:cancel"||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)||typeof raw.use==="string"&&/^heal:(?:cancel|start:[0-9]{1,2}:[0-9]{1,12}|hit:[0-9]{1,12})$/.test(raw.use)?raw.use:false,
   ward:raw.ward===true||itemId(raw.ward)?raw.ward:false,
   drop:itemId(raw.drop)?raw.drop:false,channel:[-1,1,2,3,4].includes(raw.channel)?raw.channel:false,
  };

@@ -365,6 +365,8 @@ export function createScene(canvas) {
     if(!obj)return;
     const geometries=new Set();
     obj.traverse(part=>{if(part.geometry)geometries.add(part.geometry);});
+    const aidGear=obj.userData.rig?.firstAidGear;
+    for(const group of [aidGear?.root,aidGear?.supplies])group?.traverse(part=>{if(part.geometry)geometries.add(part.geometry);});
     for(const geo of geometries)geo.dispose();
     vision.releaseOwnedMaterials(obj);
     for(const mat of obj.userData.ownedMaterials || [])mat.dispose();
@@ -797,7 +799,9 @@ export function createScene(canvas) {
       if (obj.visible) {
         const shelterPose=hospitalHideVisual(p.hospitalHide);
         obj.position.set(shelterPose?.x??p.x, height(p), shelterPose?.z??p.z);
-        obj.rotation.y = work?.yaw??((shelterPose?.yaw??(ownThird?aim.yaw:p.yaw)) + PI);
+        const aid=p.firstAidPose,peer=aid&&aid.role!=="self"?game.players[aid.role==="patient"?aid.medic:aid.target]:null;
+        const aidYaw=peer&&Number.isFinite(peer.x)?Math.atan2(peer.x-p.x,peer.z-p.z):null;
+        obj.rotation.y = work?.yaw??aidYaw??((shelterPose?.yaw??(ownThird?aim.yaw:p.yaw)) + PI);
         const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
