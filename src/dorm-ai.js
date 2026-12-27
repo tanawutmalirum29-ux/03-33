@@ -13,7 +13,7 @@ import { ghostCanSee } from "./hearing.js";
 import { ghostProfile } from "./hunt-tuning.js";
 import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
-import { full, lightCharge, usableLight, wardCount } from "./inventory.js";
+import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { helpSeconds } from "./survivor-perks.js";
@@ -241,22 +241,15 @@ function rescuePlan(game,p,b){
   return null;
 }
 // Opportunistic scavenging is local, visible and never inspects hidden
-// supply indices. Only seek finite wards; a spent sole flashlight may
-// be permanently destroyed to make room when needed.
+// supply indices. Only seek finite wards; preserve the emergency flashlight.
 function localSupply(game,p,b,now){
   if(now<(b.nextSupply||0)||isFreshThreat(game,b))return null;
   const needWard=!wardCount(p),needs=item=>needWard&&item.type==="ward";
   if(!needWard)return null;
   const drops=game.drops.filter(d=>d.floor===p.floor&&gap(p,d)<4&&needs(d.item)&&sight(p,d,game)&&!(b.avoid.get("drop:"+d.item.id)>now)).sort((a,b)=>gap(p,a)-gap(p,b));
-  const redundant=p.items.filter(item=>item.type==="light").sort((a,b)=>lightCharge(a)-lightCharge(b))[0];
   if(drops.length){
     const d=drops[0];
-    if(full(p)){
-      if(redundant&&lightCharge(redundant)===0){
-        b.nextSupply=now+.3;
-        return {...idleFor(p),drop:redundant.id};
-      }
-    }else{
+    if(!full(p)){
       const yaw=yawTo(p,d),pitch=-.65,a=dormAction(game,{...p,yaw,pitch});
       if(a?.kind==="pickup"&&a.id===d.item.id){b.nextSupply=now+1;b.supplyId=null;return {...idleFor(p),yaw,pitch,use:d.item.id};}
       // A close observed drop is worth a short, walkable approach, not a
@@ -327,7 +320,7 @@ function choose(game,p,b){
   }
   // Drawers are selected solely by the published map and observed opened
   // state. Never inspect the hidden supply index or hidden puzzle state.
-  if(!full(p)&&(!wardCount(p)||!usableLight(p))){
+  if(!full(p)&&!wardCount(p)){
     const possible=drawers.filter(q=>!game.dorm.opened.includes(q.index)&&!reservations.has("drawer:"+q.index)&&!(b.avoid.get("drawer:"+q.index)>now))
       .sort((a,b)=>estimate(p,a)-estimate(p,b));
     for(const q of possible.slice(0,8)){
@@ -368,7 +361,7 @@ export function dormSurvivor(game,p,dt){
     if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
     if(canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};
     if(noviceBotReady(game,p))return {...idle,skill:true,yaw};
-    if(canStun&&usableLight(p)&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
+    if(canStun&&usableLight(p)&&remainingLightStuns(p)>0&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};

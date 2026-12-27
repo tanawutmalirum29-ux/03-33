@@ -10,7 +10,7 @@ import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
 import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
-import { CAPACITY,lightCharge,usableLight,wardCount } from "./inventory.js";
+import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
 import { noviceBotReady } from "./novice-field.js";
 import { guardCanStun,boost } from "./abilities.js";
 import { asHunter,hunters } from "./hunters.js";
@@ -150,8 +150,7 @@ function spareToDrop(p){
   const wards=p.items.filter(i=>i.type==="ward");
   // Never abandon a fuse or any other quest item. Prefer dead batteries and
   // duplicates before the last working light/ward.
-  return lights.find(i=>!lightCharge(i))|| (wards.length>1?wards[0]:null)||
-    (lights.length>1?lights[0]:null)||wards[0]||lights[0]||null;
+  return (wards.length>1?wards[0]:null)|| (lights.length>1?lights[0]:null)||wards[0]||lights[0]||null;
 }
 function visibleHunter(game,p){
   // Do not expose cloaked hunters, hidden coordinates, walls or another
@@ -286,7 +285,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     // All four roles use the same legitimate skill/torch inputs. A charged
     // beam must really face the hunter; it is off outside perceived danger.
     if(!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
-    input.light=usableLight(p)&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
+    input.light=usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
     if(game.questEnabled===true&&d<5.2&&!guardReady)retreat=retreatPoint(game,p,hunter);
   }
   if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
@@ -322,10 +321,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const loop=p.floor===F1&&p.items.length<CAPACITY-1&&loopingDetour(game,p,spare);
     if(spare&&!loop){
       if(p.items.length<CAPACITY-1)goal={...spare,kind:"pickup"};
-      else{
-        const empty=p.items.find(i=>i.type==="light"&&!lightCharge(i));
-        if(empty)return {...input,drop:empty.id};
-      }
+
     }
   }
   const {at,use,walkingStairs}=leg(game,p,goal);

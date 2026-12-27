@@ -119,7 +119,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, dormLightMap:uniforms.dormLightMap??{value:null}, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, lampRange:uniforms.lampRange??{value:14}, dormLightMap:uniforms.dormLightMap??{value:null}, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       uniform float hospital;
@@ -159,7 +159,7 @@ export function surface(map, mode, uniforms) {
         uniform sampler2D mirrorImage;
         uniform float mirrorPresence;
       #endif
-      uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
+      uniform float hospital, mode, lamp, lampRange, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow, cloakShadow2; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform vec4 hospitalRoomRects[4], hospitalRoomLayers, hospitalSignal;
@@ -361,7 +361,11 @@ export function surface(map, mode, uniforms) {
           cone=axial>0.?length(ray-playerLook*axial)/axial:99.;
           lampVector=-ray;lampDist=length(ray);
         }
-        float torch = lamp*(.14*(1.-smoothstep(.38,.79,cone))+.83*(1.-smoothstep(.275,.43,cone)));
+        float beamShape=.14*(1.-smoothstep(.38,.79,cone))+.83*(1.-smoothstep(.275,.43,cone));
+        // A weak, wider near-field spill helps read the floor in darkness
+        // without restoring long-range vision when the battery is empty.
+        float emergencyShape=.25+.65*(1.-smoothstep(.35,1.15,cone));
+        float torch=lamp*(1.-smoothstep(lampRange*.82,lampRange,lampDist))*mix(beamShape,emergencyShape,step(lampRange,3.1));
         lit += vec3(1.,.96,.83)*torch*(.48+.52*max(0.,dot(norm,normalize(lampVector))))/(1.+.026*lampDist*lampDist);
         // Title-screen key and cool rim make the real Warden model readable
         // in the corridor, but never affect gameplay, CCTV or cutscenes.

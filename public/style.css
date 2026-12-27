@@ -2812,13 +2812,15 @@ html #hud .hudTools {
   --rim:#98a1a8; --enamel:#232934;
   filter:grayscale(.8) brightness(.8);
 }
-#hud #actionGrid #torch svg { width:42%; height:42%; inset:10% auto auto 34% }
+#hud #actionGrid #torch svg { width:37%; height:37%; inset:8% auto auto 32% }
 #hud #actionGrid #torch[data-state=off] svg { opacity:.8 }
 #torchCharge {
-  position:absolute; left:0; right:0; top:54%;
+  position:absolute; left:0; right:0; top:45%;
   text-align:center; color:#fff8e7; font:700 clamp(9px,calc(var(--action-size) * .18),13px)/1 var(--mono);
 }
-#torchBar { left:26%; right:26%; bottom:14%; height:3px }
+#torchStuns {position:absolute;left:0;right:0;top:63%;text-align:center;white-space:nowrap;color:#fff8e7;font:700 clamp(7px,calc(var(--action-size) * .135),10px)/1.1 var(--mono);pointer-events:none}
+#hud #actionGrid #torch[data-state^="emergency"] {--accent:#f2ac67}
+#torchBar { left:26%; right:26%; bottom:12%; height:3px }
 #hud.humanHud {
   --slot-gap:clamp(3px,.8cqw,7px);
   --slot-width:clamp(34px,min(8cqw,calc((79cqw - var(--action-reserve) - 4 * var(--slot-gap)) / 5)),66px);
