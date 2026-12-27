@@ -180,12 +180,12 @@ function installPanelScroll() {
     if (target.closest?.("input, textarea, select, [contenteditable]")) return null;
     for (let el = target; el && el !== document.body; el = el.parentElement) {
       if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
-      if (el === box || el.id === "popupCard") break;
+      if (el === box || el.id === "popupCard" || el.id === "practiceSandbox") break;
     }
     return null;
   };
   document.addEventListener("touchstart", e => {
-    if (e.touches.length !== 1 || !e.target.closest?.("#box, #popupCard")) { drag = null; return; }
+    if (e.touches.length !== 1 || !e.target.closest?.("#box, #popupCard, #practiceSandbox")) { drag = null; return; }
     const el = scrollable(e.target), t = e.touches[0];
     drag = el ? { el, id:t.identifier, x:t.clientX, y:t.clientY, moved:false } : null;
   }, {passive:true,capture:true});

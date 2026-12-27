@@ -2693,3 +2693,33 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
  #choiceList .characterConfirm{grid-row:2}
  #choiceList .characterGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Local-only rehearsal tools. One fixed-size panel with tab pages; the
+   authored room list alone scrolls. HUD interactions stay unchanged. */
+#practiceSandboxToggle{min-height:0;height:clamp(32px,9vmin,44px);min-width:38px;padding:0 7px;color:#bbf2d6;border-color:#578a78;background:#12352ce8;font-size:clamp(11px,2.6vmin,15px)}
+#practiceSandboxToggle[hidden],#practiceSandbox[hidden]{display:none!important}
+#hud.spectating>#practiceSandbox:not([hidden]),#hud.ghostRespawning>#practiceSandbox:not([hidden]){display:grid!important}
+#hud.ghostRespawning .hudTools>#practiceSandboxToggle:not([hidden]){display:block!important}
+#practiceSandbox{position:absolute;inset:0;z-index:45;display:grid;place-items:center;pointer-events:auto;background:#050b0aa8}
+.practiceControlCard{width:min(94%,560px);height:min(94%,400px);min-height:0;display:grid;grid-template-rows:36px 34px minmax(0,1fr) 22px;gap:5px;padding:8px 12px;border:1px solid #71998b;background:#0d201cf7;border-radius:5px;color:#dcece3;box-shadow:0 8px 35px #0009}
+.practiceControlCard header{position:static;inset:auto;letter-spacing:0;display:flex;align-items:center;justify-content:space-between;font-size:clamp(14px,3.6vmin,20px);color:#c3f0d7}
+#practiceSandboxClose{min-height:30px;height:30px;width:32px;padding:0;line-height:1;font-size:20px}
+.practiceControlTabs,.practiceActionGrid,.practiceSpawnChoices,.practiceSpawnActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#practiceSandbox button{min-width:0;min-height:31px;padding:3px 6px;line-height:1.15;white-space:normal;text-align:center;font-size:clamp(11px,2.9vmin,14px);border:1px solid #52796c;background:#142e27;color:#e0f0e7;border-radius:3px;touch-action:manipulation}
+#practiceSandboxClose{font-size:20px}
+#practiceSandbox button[aria-pressed=true]{background:#2c5948;border-color:#9ad9b8;color:#fff}
+#practiceSandbox button:disabled{opacity:.45;pointer-events:none}
+.practiceControlBody{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.practiceSystem{display:grid;gap:5px}
+.practiceBotRow{display:grid;grid-template-columns:minmax(0,1fr) 42px 42px;gap:5px;align-items:center}
+.practiceBotRow b{display:flex;justify-content:space-between;min-width:0;padding:0 6px;color:#d7e8de;font-size:clamp(12px,3vmin,15px)}
+.practiceBotRow button{font-size:20px!important;font-weight:bold;padding:0!important}
+.practiceWarp{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;gap:6px;min-height:0}
+.practiceWarpFloors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.practiceWarpPoints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(31px,auto);align-content:start;gap:4px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.practiceItems{display:grid;align-content:start;gap:7px}
+.practiceSpawnChoices{grid-template-columns:repeat(4,minmax(0,1fr))}
+.practiceSpawnActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#practiceItemHint,#practiceSandboxStatus{margin:0;color:#b0d7c4;font-size:clamp(10px,2.6vmin,13px);line-height:1.25}
+#practiceSandboxStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
+@media(max-height:350px){.practiceControlCard{padding:5px 9px;grid-template-rows:30px 31px minmax(0,1fr) 18px;gap:4px}.practiceSystem,.practiceActionGrid{gap:4px}#practiceSandbox button{min-height:29px}}
