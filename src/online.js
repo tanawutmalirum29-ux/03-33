@@ -46,7 +46,7 @@ export function sanitizeRemoteInput(raw){
   ...(raw.photoHold===true?{photoHold:true}:{}),
   ...(raw.shadowHold===true?{shadowHold:true}:{}),
   skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,
-  use:raw.use===true||raw.use==="exit:cancel"||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)||raw.use==="shadow:dash"||raw.use==="shadow:cancel"||typeof raw.use==="string"&&/^heal:(?:cancel|start:[0-9]{1,2}:[0-9]{1,12}|hit:[0-9]{1,12})$/.test(raw.use)?raw.use:false,
+  use:raw.use===true||raw.use==="roman:place"||typeof raw.use==="string"&&/^(?:vault|roman:break):[1-9][0-9]{0,5}$/.test(raw.use)||raw.use==="exit:cancel"||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)||raw.use==="shadow:dash"||raw.use==="shadow:cancel"||typeof raw.use==="string"&&/^heal:(?:cancel|start:[0-9]{1,2}:[0-9]{1,12}|hit:[0-9]{1,12})$/.test(raw.use)?raw.use:false,
   ward:raw.ward===true||itemId(raw.ward)?raw.ward:false,
   drop:itemId(raw.drop)?raw.drop:false,channel:[-1,1,2,3,4].includes(raw.channel)?raw.channel:false,
  };

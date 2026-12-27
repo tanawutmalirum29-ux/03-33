@@ -6,7 +6,7 @@ const icons={
   clue:"play-read",note:"play-read",camera:"skill-journalist",hide:"play-hide",
   leave:"play-leave",stopCamera:"play-leave",escape:"play-leave",dormEscape:"play-leave",leaveSite:"play-leave",
   roomDoor:"hunt-door",door:"hunt-door",roomLight:"hunt-light",switch:"hunt-light",lift:"hunt-lift",liftCall:"hunt-lift",
-  rescue:"perk-solidarity",panel:"play-repair",repair:"play-repair",dormOpen:"play-repair",
+  rescue:"perk-solidarity",vault:"vault-wall",romanBuild:"skill-roman",panel:"play-repair",repair:"play-repair",dormOpen:"play-repair",
   case:"play-key",unlock:"play-key",locked:"hunt-lock",busy:"play-wait",useWard:"perk-devotion"
 };
 const shortVerbs={"อ่านเบาะแส":"อ่าน","รอสักครู่":"รอ","เลือกชั้น":"ลิฟต์","ใช้ไม่ได้":"ล็อก","เปิดประตู":"เปิด","ปิดประตู":"ปิด"};

@@ -1,3 +1,4 @@
+import {romanUsesLeft} from "./roman-wall.js";
 import { JOURNALIST,photoUsesLeft } from "./journalist-rules.js";
 import { humanCooldownMultiplier } from "./survivor-perks.js";
 import { skillCooldown } from "./ghost-perks.js";
@@ -10,16 +11,17 @@ export function skillPresentation(actor, blocked=false) {
   const id=actor.job||actor.type;
   const power=Math.max(0,Number(actor.power)||0);
   const recharge=Math.max(0,Number(actor.recharge)||0,actor.type?Number(actor.skillLock)||0:0);
-  const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):actor.job==="journalist"?photoUsesLeft(actor):null;
+  const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):actor.job==="journalist"?photoUsesLeft(actor):actor.job==="roman"?romanUsesLeft(actor):null;
   blocked=blocked||remaining===0;
   const aiming=id==="journalist"&&!!actor.photoAiming&&!recharge;
   const shadowing=id==="shadow"&&actor.shadowActive===true;
   const linking=id==="engineer"&&actor.taskLinkActive===true&&!recharge;
-  const state=aiming||shadowing||linking?"active":ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
+  const wallAim=id==="roman"&&actor.romanAiming===true&&!recharge;
+  const state=aiming||shadowing||linking||wallAim?"active":ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=linking?0:Math.ceil(aiming?JOURNALIST.focus-(actor.photoProgress||0):power||recharge);
-  const cooldown=id==="engineer"?ability.cooldown:actor.job?ability.cooldown*humanCooldownMultiplier(actor):skillCooldown(actor,ability.cooldown);
+  const cooldown=id==="engineer"||id==="roman"?ability.cooldown:actor.job?ability.cooldown*humanCooldownMultiplier(actor):skillCooldown(actor,ability.cooldown);
   const fraction=cooldown?Math.min(1,Math.max(0,recharge/Math.max(cooldown,actor.type&&actor.skillLock>0?30:0))):0;
-  const label=ability.skill+(linking?" · ยกเลิกการเชื่อม":shadowing?" · คืนร่าง":aiming?" · เล็งอีก "+seconds+" วิ":ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
+  const label=ability.skill+(wallAim?" · เล็งกำแพง · กดใช้เพื่อวาง":linking?" · ยกเลิกการเชื่อม":shadowing?" · คืนร่าง":aiming?" · เล็งอีก "+seconds+" วิ":ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
   return {id,state,seconds,remaining,range:fraction,disabled:linking?!!blocked:!!(!shadowing&&(recharge||blocked||ability.passive)),label:label+(remaining===null?"":" · เหลือ "+remaining+" ครั้ง"),title:ability.skill+" — "+ability.detail};
 }
 export function syncSkillButton(button,actor,blocked=false) {

@@ -1,3 +1,4 @@
+import {poseVault} from "../vault-pose.js";
 import {poseTaskLink,poseTaskLinkShock} from "./engineer.js";
 import {prepareTreatment,treatmentBody,treatmentArms} from "./first-aid-motion.js";
 import {poseFirstAidGear} from "./first-aid-gear.js";
@@ -239,6 +240,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
     treatmentBody(r,m);
     treatmentArms(r,m);
   }
+  poseVault(r,state);
   skinClothing(r,m);
   gear(r,m,t);
   poseFirstAidGear(r,state);

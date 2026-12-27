@@ -1,3 +1,4 @@
+import {romanVaultAction,beginVault} from "./roman-wall.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { finishRound } from "./round-outcome.js";
 import { dormMission, tasks } from "./dorm-quests.js";
@@ -157,6 +158,8 @@ export function actionAt(game, player) {
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if(player.hospitalHide&&player.hospitalHide.phase!=="hidden")return {kind:"busy",text:player.hospitalHide.phase==="enter"?"กำลังซ่อนตัว":"กำลังออกจากที่ซ่อน"};
   if (player.hidden) return { kind: "leave", text: game.hospital||game.dorm?"ออกจากที่ซ่อน":"ออกจากตู้" };
+  if(player.vault)return {kind:"busy",text:"กำลังข้ามกำแพง"};
+  const vault=romanVaultAction(game,player);if(vault&&!rescueAction(game,player))return vault;
   if(game.dorm){
     const action=rescueAction(game,player)||roomLightAction(game,player)||dormAction(game,player)||roomDoorAction(game,player);
     const drop=nearbyDrop(game,player);
@@ -320,6 +323,7 @@ export function interact(game, player, request = true) {
   const action = actionAt(game, player);
   // A late pickup request cannot take another object or trigger a nearby door.
   if(!action||action.kind==="locked")return;
+  if(action.kind==="vault")return request===true&&beginVault(game,player,action.id)?action:null;
   if(game.hospital&&!["rescue","pickup"].includes(action.kind)){
     const point=objectivePoint(game,action);
     if(!hospitalInteract(game,player,action,request))return null;

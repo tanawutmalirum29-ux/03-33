@@ -45,7 +45,7 @@ function canLink(g,s,p,st){
 function canTarget(s,st){
  return !!st?.supported&&st.unlocked&&!st.done&&!blocked(s,st.id)&&!linked(s,st.id);
 }
-const hunterFree=h=>!!h?.active&&!h.practiceAbsent&&h.hearts!==0&&!h.delay&&!h.stun&&!h.frozen&&!h.transit&&!h.doorPush&&!h.wardrobeSearch&&!h.traceChannel&&!h.traceAiming&&!h.cursedSwapRemaining&&!h.shadowActive&&!h.shadowReform&&!dashing(h)&&!swinging(h)&&!recoveringAttack(h)&&!listening(h)&&!isCloaked(h);
+const hunterFree=h=>!!h?.active&&!h.vault&&!h.breakWall&&!h.practiceAbsent&&h.hearts!==0&&!h.delay&&!h.stun&&!h.frozen&&!h.transit&&!h.doorPush&&!h.wardrobeSearch&&!h.traceChannel&&!h.traceAiming&&!h.cursedSwapRemaining&&!h.shadowActive&&!h.shadowReform&&!dashing(h)&&!swinging(h)&&!recoveringAttack(h)&&!listening(h)&&!isCloaked(h);
 function endpointVisible(g,h,p){
  return !!h?.active&&h.hearts!==0&&!h.practiceAbsent&&!h.transit&&h.floor===p.floor&&hunterVisible(h,p,g);
 }
