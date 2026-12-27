@@ -7,7 +7,7 @@ export const ADRENALINE=Object.freeze({seconds:4,multiplier:1.5,cooldown:60});
 export const TEAMSPIRIT=Object.freeze({seconds:4,multiplier:1.15});
 export const INSTINCT_RANGE=15, INSTINCT_RELEASE=15.15;
 export const HUMAN_PERKS=Object.freeze({
- adrenaline:{name:"อะดรีนาลีน",detail:"เมื่อถูกโจมตีที่จะทำให้ล้ม วิ่งเร็วขึ้น 50% 4 วิ แล้วล้ม · ถูกตีซ้ำจะล้มทันที · ครั้งที่ 4 หมดชีวิต · พัก 60 วิ"},
+ adrenaline:{name:"อะดรีนาลีน",detail:"เมื่อถูกโจมตีที่จะทำให้ล้ม วิ่งเร็วขึ้น 50% 4 วิ แล้วล้ม · ถูกตีซ้ำจะล้มทันที · ครั้งที่ 4 หมดชีวิต · คูลดาวน์ 60 วิ"},
  teamspirit:{name:"แรงใจเพื่อน",detail:"เมื่อตัวเองล้ม เพื่อนผู้รอดชีวิตทุกคนวิ่งเร็วขึ้น 15% นาน 4 วิ · ผลซ้ำต่อเวลา ไม่ทบความเร็ว"},
  solidarity:{name:"ไม่ทิ้งใคร",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 30%"},
  economy:{name:"ประหยัดพลังงาน",detail:"ไฟฉายใช้แบตลดลง 25%"},

@@ -5,8 +5,8 @@ import {chooseTitleGhost,titleGhostPortrait,TITLE_GHOSTS} from "../src/title-gho
 import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
 import {newGame} from "../src/game.js";
 
-test("one independent title draw covers all three hunters with no forced cycle",()=>{
-  for(const [n,type] of [[0,"warden"],[1431655765,"warden"],[1431655766,"doll"],[2863311530,"doll"],[2863311531,"blackout"],[4294967295,"blackout"]]){
+test("one independent title draw covers all four hunters with no forced cycle",()=>{
+  for(const [n,type] of [[0,"warden"],[1073741823,"warden"],[1073741824,"doll"],[2147483647,"doll"],[2147483648,"blackout"],[3221225471,"blackout"],[3221225472,"cursedDoll"],[4294967295,"cursedDoll"]]){
     let calls=0;
     assert.equal(chooseTitleGhost(()=>{calls++;return n;}),type);
     assert.equal(calls,1);

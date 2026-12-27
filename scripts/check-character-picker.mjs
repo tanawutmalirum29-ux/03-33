@@ -71,11 +71,11 @@ window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');s
  }
  if(!process.env.LAYOUT_ONLY){
  await tap('.seat[data-index="1"] .seatSelect');const bot=await inspect(9);assert(bot.tiles.some(t=>t.id==='take-seat'));await tap('.characterTile[value="guard"]');await tap('.characterConfirm');assert.equal((await state()).bot,'guard');
- await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(5);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
+ await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(6);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="cursedDoll"]');const doll=await inspect(6);assert.match(doll.description,/คูลดาวน์ร่วม 10 วิ$/);assert(doll.fixed.every((r,i)=>r.every((n,j)=>Math.abs(n-ghost.fixed[i][j])<=.25)));if(output)await page.screenshot({path:path.join(output,'cursed-picker.png')});await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
  await page.evaluate(()=>window.__pickerSolo());await tap('#soloJob');await inspect(8);await tap('.characterTile[value="novice"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloJob').evaluate(e=>e.value),'novice');
- await tap('#soloGhost');await inspect(3);await tap('.characterTile[value="doll"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloGhost').evaluate(e=>e.value),'doll');
+ await tap('#soloGhost');await inspect(4);await tap('.characterTile[value="doll"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloGhost').evaluate(e=>e.value),'doll');
  await tap('#openPractice');await tap('#practiceJob');await inspect(8);await tap('.characterTile[value="electrician"]');await tap('.characterConfirm');assert.match(await page.locator('#practiceJob').textContent(),/ช่างไฟ/);
- await tap('#practiceGhost');await inspect(3);await tap('#popupBack');await tap('#practiceLevel');assert(!(await page.locator('#popupCard').evaluate(e=>e.classList.contains('characterPicker'))));await tap('#popupBack');
+ await tap('#practiceGhost');await inspect(4);await tap('#popupBack');await tap('#practiceLevel');assert(!(await page.locator('#popupCard').evaluate(e=>e.classList.contains('characterPicker'))));await tap('#popupBack');
  }
  assert.deepEqual(errors,[]);await page.close();console.log('PASS left preview/right square role picker: 3 sizes, long descriptions, confirmation and keyboard'+(process.env.LAYOUT_ONLY?'':'; lobby bot/ghost and solo/practice'));
  }finally{await browser.close();}

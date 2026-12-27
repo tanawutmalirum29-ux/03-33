@@ -9,7 +9,7 @@ import {sight} from "../src/floor.js";
 import {sequence,director} from "../src/cinema.js";
 import {RISE} from "../src/stairs.js";
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
-const types=["warden","doll","blackout"];
+const types=["warden","doll","blackout","cursedDoll"];
 test("all model eyes stay in frame for final-heart scares and caught ending, including portrait and lower floor",()=>{
  for(const floor of [2,3])for(const type of types){
   const game=newGame([0,1],{ghostSlot:1,ghostType:type});

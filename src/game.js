@@ -4,6 +4,7 @@ import {allRooms} from "./floor.js";
 import {storageFor} from "./storage.js";
 import {legacyMedkitStorage} from "./medkit-cache.js";
 import { tickTherapy,therapyBotReady } from "./psychologist.js";
+import {botCursedDoll,tickCursedDolls,cursedDollAction,cursedDollsFor,cursedDollStatus,unlockCursedDollHit} from "./cursed-doll.js";
 import { cancelPhotoAim,tickPhotoAim,journalistBotAim } from "./journalist.js";
 import { practiceSandbox, practiceTimerPaused, practiceHumanPaused, practiceHunterPaused } from "./practice-authority.js";
 import {recordTeamHitReveal,recordTeamDownReveal,tickTeamHitReveal,teamHitRevealFor} from "./team-hit-reveal.js";
@@ -144,6 +145,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   initNovice(game);
   initExitOpenings(game);
   initRoundOutcome(game,names);
+  tickCursedDolls(game,0);
   return game;
 }
 
@@ -223,6 +225,7 @@ function projectState(game,slot){
     const nearby=privateFirstAid.points.filter(k=>game.hospital?hospitalPlans[viewer.floor]?.spots.some(q=>k==="hospital:"+q.id&&distance(viewer,q)<2.5):!game.dorm&&allRooms.some(q=>k==="legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number&&distance(viewer,{...q,floor:viewer.floor})<5));
     publicGame.firstAid={points:nearby};
   }
+  const dolls=cursedDollsFor(game,viewer);if(dolls.length)publicGame.cursedDolls=dolls;
   const marks=hunterDead(viewer)?[]:bloodMarksFor(game,viewer);
   if(marks.length)publicGame.bloodMarks=marks;
   if(game.ghost.slot===slot&&slot!=null&&!hunterDead(game.ghost)){
@@ -278,7 +281,7 @@ function projectState(game,slot){
     publicGame.dorm={power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed,spares:0};
   }
   const noises=heardDirections(game.ghost);
-  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), players, ghost:{...game.ghost,...(game.ghost.traceAiming?{traceStations:traceTargets(game,game.ghost)}:{}),noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), players, ghost:{...game.ghost,...(game.ghost.type==="cursedDoll"?{cursedDollUI:cursedDollStatus(game,game.ghost)}:{}),...(game.ghost.traceAiming?{traceStations:traceTargets(game,game.ghost)}:{}),noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
@@ -381,7 +384,8 @@ function haunt(game, inputs, dt) {
   const g = game.ghost;
   const controlled = g.slot !== null;if(!controlled)g.crouch=false;
   const input = controlled && inputs[g.slot];
-  const trace=input?.trace;if(input)delete input.trace;
+  const trace=input?.trace,dollAction=input?.dollAction;if(input){delete input.trace;delete input.dollAction;}
+  if(dollAction&&cursedDollAction(game,g,dollAction)){if(input)input.use=input.ward=input.skill=input.drop=input.attack=input.perk=false;return;}
   if(waitingToHunt(g)){
     // The countdown consumes all action taps; AI and locomotion
     // cannot execute even on the exact release tick. Looking is allowed.
@@ -561,6 +565,7 @@ function haunt(game, inputs, dt) {
   const victim=tickAttack(game,dt);
   if(victim){applyHunterImpact(game,g,victim,dt,controlled);return;}
   if(heldSwing)return;
+  if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
   if (controlled) {
     if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
   } else {
@@ -624,6 +629,7 @@ function applyHunterImpact(game,g,victim,dt,controlled){
       collapseAdrenaline(game,target,at);
     }else{
       g.catches++;
+      unlockCursedDollHit(game,g);
       recordFearWitness(game,target);
       if(!finalHeart)injure(game,target);
       else if(downCount(target)<RESCUE_RULES.maxDowns&&adrenalineImpact(target)){
@@ -662,6 +668,7 @@ export function step(game, inputs, dt) {
     return step(game,inputs,dt-first);
   }
   tickTherapy(game,dt);
+  tickCursedDolls(game,dt);
   tickTeamHitReveal(game,dt);
   tickQuestCompletions(game,Math.min(dt,Math.max(0,game.seconds)));
   for(const g of hunters(game))if(g.active&&g.wakeRemaining)g.wakeRemaining=0;
@@ -922,12 +929,12 @@ function tickHunter(game,inputs,dt){
   applyNoviceField(game,game.ghost);
   if(hunterDead(game.ghost)){
     const input=game.ghost.slot!=null&&inputs[game.ghost.slot];
-    if(input){input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;delete input.trace;}
+    if(input){input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;delete input.trace;if(input.dollAction)cursedDollAction(game,game.ghost,input.dollAction);delete input.dollAction;}
     return;
   }
-  const gx=game.ghost.x,gz=game.ghost.z,traceSeq=game.ghost.traceArrivalSeq;
+  const gx=game.ghost.x,gz=game.ghost.z,traceSeq=game.ghost.traceArrivalSeq,swapSeq=game.ghost.cursedSwapSeq;
   haunt(game, inputs, dt);
-  if(hunterDead(game.ghost)||traceSeq!==game.ghost.traceArrivalSeq)return;
+  if(hunterDead(game.ghost)||traceSeq!==game.ghost.traceArrivalSeq||swapSeq!==game.ghost.cursedSwapSeq)return;
   game.ghost.cloakStepAge=Math.max(0,(game.ghost.cloakStepAge||0)-dt);
   if(game.ghost.active&&!game.ghost.delay&&!game.ghost.stun&&!game.ghost.frozen){
     const g=game.ghost;g.cloakTravel=(g.cloakTravel||0)+Math.hypot(g.x-gx,g.z-gz);

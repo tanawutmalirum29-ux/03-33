@@ -11,6 +11,7 @@ const ramp=(x,a,b)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q);};
 const profiles={
  warden:{wind:.24,contact:.43,tilt:.045,lean:.23,close:.68,lookY:.006,lookZ:.103},
  doll:{wind:.34,contact:.49,tilt:-.22,lean:.095,close:.61,lookY:.008,lookZ:.103},
+ cursedDoll:{wind:.30,contact:.48,tilt:.13,lean:.07,close:.51,lookY:.025,lookZ:.127},
  blackout:{wind:.19,contact:.39,tilt:.10,lean:.12,close:.52,lookY:.006,lookZ:.123},
 };
 const face=new T.Vector3(),headFocus=new T.Vector3();
