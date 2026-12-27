@@ -81,10 +81,10 @@ test("a bot reacts to real nearby danger with ward and career skill; cannot act 
   assert(p.power>0,"runner uses its real skill, not a speed override");
   assert.equal(p.lives,2);
   Object.assign(p,{eliminated:true,hits:2,lives:0,items:[],power:0,light:false});
-  const {heartbeat,heartbeatPhase,...before}=structuredClone(p);
+  const {heartbeat,heartbeatPhase,heartbeatProximity,...before}=structuredClone(p);
   assert(Number.isFinite(heartbeat),"nearby hunter previously produced a visual/audio cue");
   for(let n=0;n<20;n++)step(g,{1:{yaw:1,forward:1,right:1,use:true,skill:true}},.05);
-  assert.equal(p.heartbeat,undefined);assert.equal(p.heartbeatPhase,undefined);
+  assert.equal(p.heartbeat,undefined);assert.equal(p.heartbeatPhase,undefined);assert.equal(p.heartbeatProximity,undefined);
   assert.deepEqual(p,before,"dead bot cannot act; only ephemeral heartbeat is cleared");
 });
 
@@ -145,7 +145,7 @@ test("a guard bot uses its actual limited dash before spending a talisman",()=>{
   const wards=wardCount(p);
   step(g,{},.025);assert(p.guardDash);assert.equal(g.ghost.stun,0);
   for(let i=0;i<24&&!g.ghost.stun;i++)step(g,{},.025);
-  assert(g.ghost.stun>0.75&&g.ghost.stun<=0.8);
+  assert(g.ghost.stun>0.83&&g.ghost.stun<=0.88+1e-9);assert.equal(p.guardDaze,.2);
   assert(p.recharge>27);assert.equal(p.guardUses,1);
   assert.equal(wardCount(p),wards);
   assert(!g.ghost.frozen);

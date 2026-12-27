@@ -106,6 +106,10 @@ function packSnapshot(raw){
   if(!Number.isInteger(p.heartbeat*64)||p.heartbeat<0||p.heartbeat>1||!Number.isInteger(p.heartbeatPhase*64)||p.heartbeatPhase<0||p.heartbeatPhase>=1)throw Error("nonquantized heart scalar");
   p.heartbeat=Math.round(p.heartbeat*64);p.heartbeatPhase=Math.round(p.heartbeatPhase*64);
  }
+ for(const p of Object.values(g.players??{}))if(p.heartbeatProximity!==undefined){
+  if(!Number.isInteger(p.heartbeatProximity*64)||p.heartbeatProximity<0||p.heartbeatProximity>1)throw Error("nonquantized proximity scalar");
+  p.heartbeatProximity=Math.round(p.heartbeatProximity*64);
+ }
  return JSON.stringify(msg);
 }
 function unpackSnapshot(msg){
@@ -125,6 +129,10 @@ function unpackSnapshot(msg){
  for(const p of Object.values(g.players??{}))if(p.heartbeat!==undefined||p.heartbeatPhase!==undefined){
   if(!Number.isInteger(p.heartbeat)||p.heartbeat<0||p.heartbeat>64||!Number.isInteger(p.heartbeatPhase)||p.heartbeatPhase<0||p.heartbeatPhase>63)throw Error("bad heart scalar");
   p.heartbeat/=64;p.heartbeatPhase/=64;
+ }
+ for(const p of Object.values(g.players??{}))if(p.heartbeatProximity!==undefined){
+  if(!Number.isInteger(p.heartbeatProximity)||p.heartbeatProximity<0||p.heartbeatProximity>64)throw Error("bad proximity scalar");
+  p.heartbeatProximity/=64;
  }
  return msg;
 }

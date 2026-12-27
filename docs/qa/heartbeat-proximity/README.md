@@ -1,0 +1,9 @@
+# Heartbeat audio and chest glow separation
+
+Base 62810e2. A new optional recipient-filtered host scalar, heartbeatProximity, represents only actual nearby active hunters within the existing same-floor 15m proximity rule. Walls retain the existing 65% attenuation; cloaked Blackout, dead hunters, missing/out-of-range/different-floor hunters and eliminated/escaped survivors cannot contribute. It is quantized in 1/64 steps; the dorm baseline codec packs it as an integer. No position, direction or hunter identity is added. Its amplitude clears immediately instead of following the smoothed audio fade; both the animated opaque chest glow and own body aura read only this scalar, using the existing cadence. Sanity-dependent audio intensity, BPM, phase, audible range, volume and hearing remain unchanged.
+
+Focused command: node --test test/heartbeat-proximity.test.js test/heartbeat.test.js test/sanity-heartbeat.test.js test/body-cues.test.js test/frame-cue-codec.test.js test/blood-trail.test.js test/human-bot.test.js
+
+43/44 passed; all 35 heartbeat, proximity, codec, body and blood tests passed, and eight of nine bot tests passed. The remaining guard-bot test expects the older doll stun 0.75–0.8 but the base already has GUARD_DASH.stun=2.2 before the current guard-specific changes. No guard balance changes in this patch. The changed dead-bot cue cleanup regression passed. Both maps were tested via actual host step, distinct audio/visual scalar, authorized projection/codec, cross-floor, cloak, dual hunters, range and death. No physical mobile or external network claimed.
+
+Integrated 0.11.83: old guard-bot expectation aligned with actual 2.2s base / doll resistance and new .2s self-daze. Final combined 106/106 targeted tests passed including this bot regression. Fixed GUI and real browser checks are in [role-preview evidence](../role-preview-01183/README.md).

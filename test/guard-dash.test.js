@@ -52,3 +52,40 @@ test("actual ward and physical guard hit use their distinct base stun durations 
   }
  }
 });
+
+test("guard self-daze is exactly .2s on physical ghost/contact or obstacle, not an unobstructed full dash",()=>{
+ const g=setup(),p=g.players[0],h=g.ghost;
+ Object.assign(h,{x:0,z:-7,floor:3});Object.assign(p,{x:0,z:-5,floor:3,yaw:0});
+ for(let i=0;i<50&&!p.guardDaze;i++)step(g,{0:{...idle,skill:i===0}},.025);
+ assert(p.guardHit);assert.equal(p.guardDaze,.2);assert.equal(h.hearts,3.5);
+ const at={x:p.x,z:p.z};for(let i=0;i<8;i++){
+  step(g,{0:{...idle,yaw:Math.PI,forward:1,use:true}},.025);
+  assert.deepEqual({x:p.x,z:p.z},at);
+ }
+ assert(!(p.guardDaze>0));step(g,{0:{...idle,yaw:Math.PI,forward:1}},.025);assert(p.z>at.z);
+ // Wall collision and a gold-protected tangible ghost both cause daze without damage.
+ const wall=setup(),a=wall.players[0],w=wall.ghost;
+ Object.assign(a,{x:-1.3,z:-9,floor:3,yaw:Math.PI/2});Object.assign(w,{x:-3.5,z:-9,floor:3});
+ assert(useRoomDoor(wall,{x:-2.5,z:-9,floor:3,yaw:-Math.PI/2,pitch:0}));
+ for(let i=0;i<30&&!a.guardDaze;i++)step(wall,{0:{...idle,yaw:Math.PI/2,skill:i===0}},.025);
+ assert.equal(a.guardDaze,.2);assert(!a.guardHit);assert.equal(w.hearts,4);
+ const gold=setup(),b=gold.players[0],k=gold.ghost;
+ Object.assign(k,{x:0,z:-7,floor:3,goldTime:3});
+ for(let i=0;i<30&&!b.guardDaze;i++)step(gold,{0:{...idle,skill:i===0}},.025);
+ assert.equal(b.guardDaze,.2);assert(!b.guardHit);assert.equal(k.hearts,4);assert.equal(k.stun,0);
+ const air=setup(),c=air.players[0],q=air.ghost;Object.assign(q,{x:14,z:-7,floor:3});
+ Object.assign(c,{x:0,z:-5,yaw:0});
+ let maxDaze=0;for(let i=0;i<28;i++){step(air,{0:{...idle,skill:i===0}},.025);maxDaze=Math.max(maxDaze,c.guardDaze||0);}
+ assert(!c.guardDash);assert.equal(maxDaze,0);assert(Math.abs(c.z+10)<.0001);
+});
+
+test("both live maps preserve actual guard collision daze and active movement resumes on the first tick after .2",()=>{
+ for(const [map,x,z,floor] of [["dorm",8,-7,3],["hospital",0,0,11]]){
+  const g=newGame([0,8],{map,dormV2:map==="dorm",ghostSlot:8,careers:{0:"guard"}}),p=g.players[0],h=g.ghost;
+  Object.assign(p,{x,z,floor,yaw:0});Object.assign(h,{x,z:z-2,floor,active:true,wakeRemaining:0,delay:0});
+  for(let i=0;i<32&&!p.guardDaze;i++)step(g,{0:{...idle,skill:i===0}},.025);
+  assert(p.guardHit,map);assert.equal(p.guardDaze,.2);assert.equal(h.hearts,3.5);
+  const a={x:p.x,z:p.z};step(g,{0:{...idle,forward:-1}},.2);assert.deepEqual({x:p.x,z:p.z},a);
+  step(g,{0:{...idle,forward:-1}},.025);assert(p.z>a.z,map);
+ }
+});

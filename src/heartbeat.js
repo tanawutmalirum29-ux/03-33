@@ -9,9 +9,12 @@ export const HEARTBEAT_SECOND_PHASE=.22;
 const clamp=value=>Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
 const smooth=value=>value*value*(3-2*value);
 export const heartbeatBpm=intensity=>70+110*clamp(intensity);
-export function heartbeatTarget(game,p){
+// Red body glow is a real nearby-hunter cue only. The sanity-derived
+// intensity still contributes to the existing audio tempo and hearing.
+// Keep the old same-floor, range and wall-attenuation semantics.
+export function heartbeatProximityTarget(game,p){
  if(!p||p.eliminated||p.escaped||game.result)return 0;
- let strength=sanityFear(game,p);
+ let strength=0;
  for(const g of [game.ghost,game.partner]){
   if(!g?.active||g.hearts===0||isCloaked(g)||g.floor!==p.floor||g.transit)continue;
   const d=distance(p,g);
@@ -21,12 +24,17 @@ export function heartbeatTarget(game,p){
  }
  return strength;
 }
+export const heartbeatTarget=(game,p)=>!p||p.eliminated||p.escaped||game.result?0:Math.max(sanityFear(game,p),heartbeatProximityTarget(game,p));
 const state=new WeakMap();
 export function tickHeartbeat(game,dt){
  if(!Number.isFinite(dt)||dt<=0)return;
  for(const [slot,p] of Object.entries(game.players??{})){
-  if(p.eliminated||p.escaped||game.result){state.delete(p);delete p.heartbeat;delete p.heartbeatPhase;continue;}
-  const target=heartbeatTarget(game,p);
+  if(p.eliminated||p.escaped||game.result){state.delete(p);delete p.heartbeat;delete p.heartbeatPhase;delete p.heartbeatProximity;continue;}
+  const proximity=heartbeatProximityTarget(game,p),target=Math.max(sanityFear(game,p),proximity);
+  // This is deliberately not the smoothed audio amplitude: a cloak,
+  // death, actual range/floor loss, or absence stops red immediately.
+  const glow=Math.round(clamp(proximity)*64)/64;
+  if(glow>0)p.heartbeatProximity=glow;else delete p.heartbeatProximity;
   const previous=state.get(p)??{strength:0,phase:0};
   const strength=previous.strength+(target-previous.strength)*(1-Math.exp(-Math.min(dt,.25)*(target>previous.strength?8:5)));
   if(strength<.005&&target===0){state.delete(p);delete p.heartbeat;delete p.heartbeatPhase;continue;}

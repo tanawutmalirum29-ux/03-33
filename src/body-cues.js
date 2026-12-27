@@ -36,11 +36,11 @@ export function bindHeartGlow(obj) {
 }
 export function updateHeartGlow(obj,p,dt,visible,presentation=null){
   const heart=obj.userData.heartGlow;if(!heart)return;
-  if(!visible||!Number.isFinite(p?.heartbeat)||!Number.isFinite(p?.heartbeatPhase)){
+  if(!visible||!Number.isFinite(p?.heartbeatProximity)||p.heartbeatProximity<=0||!Number.isFinite(p?.heartbeatPhase)){
     heart.w=0;delete obj.userData.heartPhase;return;
   }
-  if(presentation&&Number.isFinite(presentation.phase)&&Number.isFinite(presentation.intensity)){
-    heart.w=heartbeatGlow(presentation.intensity,presentation.phase);return;
+  if(presentation&&Number.isFinite(presentation.phase)){
+    heart.w=heartbeatGlow(p.heartbeatProximity,presentation.phase);return;
   }
   const prior=obj.userData.heartPhase;
   const reported=p.heartbeatPhase;
@@ -50,7 +50,7 @@ export function updateHeartGlow(obj,p,dt,visible,presentation=null){
     ? (prior.phase+Math.max(0,dt)*heartbeatBpm(p.heartbeat)/60)%1
     : reported;
   obj.userData.heartPhase={reported,phase};
-  heart.w=Math.max(0,Math.min(1,heartbeatGlow(p.heartbeat,phase)));
+  heart.w=Math.max(0,Math.min(1,heartbeatGlow(p.heartbeatProximity,phase)));
 }
 
 // A single *local* halo projects the self character's anatomical heart
@@ -75,7 +75,7 @@ export function createOwnHeartAura(scene){
   function hide(){sprite.visible=false;material.opacity=0;}
   function update(obj,p,allowed,presentation=null){
     const heart=obj?.userData?.heartGlow,spine=obj?.userData?.rig?.spine;
-    const intensity=presentation?.intensity??p?.heartbeat,phase=presentation?.phase??p?.heartbeatPhase;
+    const intensity=p?.heartbeatProximity,phase=presentation?.phase??p?.heartbeatPhase;
     if(!allowed||!heart||!spine||p?.hidden||p?.eliminated||!Number.isFinite(intensity)||intensity<.025||!Number.isFinite(phase)){
       hide();return;
     }

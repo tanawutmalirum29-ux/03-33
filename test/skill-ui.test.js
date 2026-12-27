@@ -51,3 +51,13 @@ test("limited skill badge is distinct from cooldown and remains at zero",()=>{
  assert.match(css,/#skill \.skillUses\s*\{[^}]*right:-3px;bottom:-3px/);
  assert.match(css,/#skill \.skillUses\s*\{[^}]*border-radius:50%/);
 });
+
+test("role descriptions are concise and omit charge counts; actual skill badges retain counts",async()=>{
+ const {PERKS}=await import("../src/ghost-perks.js");
+ assert.equal(jobs.blind.detail,"มองเห็นระยะสั้น เคาะไม้เท้าเพื่อหาตำแหน่ง เห็นผี 9 วิ เพื่อนเห็น4 วิ ผีในระยะอาจได้ยิน");
+ assert.equal(jobs.guard.detail,"พุ่งตรง5 เมตร ชนผีจะทำให้สตั้น 2.2 วิ ไม่ทะลุสิ่งกีดขวาง");
+ for(const i of [...Object.values(jobs),...Object.values(ghosts),...Object.values(PERKS)])assert.doesNotMatch(i.detail,/(?:ใช้(?:ได้)?\s*\d+\s*ครั้ง|\d+\s*ครั้ง\/รอบ)/);
+ assert.equal(skillPresentation({job:"guard"}).remaining,3);
+ assert.equal(skillPresentation({job:"journalist"}).remaining,2);
+ assert.equal(skillPresentation({job:"novice",noviceCharges:5}).remaining,5);
+});

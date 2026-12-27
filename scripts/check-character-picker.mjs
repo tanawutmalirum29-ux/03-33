@@ -8,9 +8,10 @@ import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const folder=await fs.mkdtemp(path.join(os.tmpdir(),'compact-character-picker-'));
+const output=process.env.SCREENSHOT_DIR;if(output)await fs.mkdir(output,{recursive:true});
 try{
  await fs.cp('public',folder,{recursive:true});
- const source=await fs.readFile('src/main.js','utf8');
+ const source=(await fs.readFile('src/main.js','utf8')).replace('function frame(now) {','function frame(now) { if(window.__pickerStatic)return;');
  await build({stdin:{contents:source+`
 let authority;
 window.__pickerLobby=()=>{
@@ -18,7 +19,7 @@ window.__pickerLobby=()=>{
  lobby={host:true,inGame:false,closed:false,status:'ready',economy:true,everyReady:true,signalReady:true,
   members:()=>[],connected:()=>[],canStart:()=>true,snapshot:()=>({code:'TEST99',host:true,token:'fixture-token'}),close(){},send(){},
   voice:{status:()=> 'off',update(){},speech:()=>[],activeSpeakers:()=>[],musicSpeaking:()=>false}};
- showRoom(authority,0);return window.__pickerState();
+ showRoom(authority,0);window.__pickerStatic=true;return window.__pickerState();
 };
 window.__pickerState=()=>({job:authority.careers[0],bot:authority.careers[authority.botSlots[0]],ghost:authority.ghostType,random:authority.ghostRandom});
 window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');showAbilities();};
@@ -38,11 +39,13 @@ window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');s
    const layout=await page.evaluate(()=>{
      const popup=document.querySelector('#popupCard'),grid=document.querySelector('.characterGrid');
      const hit=el=>{const r=el.getBoundingClientRect(),z=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {rect:[r.x,r.y,r.width,r.height],inside:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,hit:z===el||el.contains(z)};};
-     return {tiles:[...grid.querySelectorAll('button')].map(b=>({id:b.value,...hit(b),portrait:!!b.querySelector('.characterPortrait'),selected:b.getAttribute('aria-selected'),image:b.querySelector('img')?.naturalWidth||0,check:getComputedStyle(b,'::after').position})),
-       columns:getComputedStyle(grid).gridTemplateColumns.split(/\s+/).length,confirm:hit(document.querySelector('.characterConfirm')),detail:document.querySelectorAll('.characterDetail').length,
+     return {tiles:[...grid.querySelectorAll('button')].map(b=>({id:b.value,...hit(b),portrait:!!b.querySelector('.characterPortrait'),text:b.textContent.trim(),label:b.getAttribute('aria-label'),selected:b.getAttribute('aria-selected'),image:b.querySelector('img')?.naturalWidth||0,check:getComputedStyle(b,'::after').position})),
+       columns:getComputedStyle(grid).gridTemplateColumns.split(/\s+/).length,confirm:hit(document.querySelector('.characterConfirm')),detail:document.querySelectorAll('.characterDetail').length,preview:hit(document.querySelector('.characterPreview')),hero:hit(document.querySelector('.characterHero')),grid:hit(grid),fixed:[popup,...document.querySelectorAll('.characterPreview,.characterPreviewVisual,.characterHero,.characterDetail,.characterDetail b,.characterSkill,.characterDetail p,.characterConfirm,.characterGrid,.characterTile')].map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}),innerScroll:document.querySelector('.characterDetail p').scrollHeight-document.querySelector('.characterDetail p').clientHeight,
        description:document.querySelector('.characterDetail').textContent,overflow:[popup.scrollWidth-popup.clientWidth,popup.scrollHeight-popup.clientHeight],turned:document.documentElement.classList.contains('turned')};
    });
-   assert.equal(layout.tiles.length,expected);assert(layout.tiles.every(t=>t.inside&&t.hit&&t.portrait));assert.equal(layout.detail,1);
+   assert.equal(layout.tiles.length,expected);assert(layout.tiles.every(t=>t.inside&&t.hit&&t.portrait&&t.text===''&&t.label&&Math.abs(t.rect[2]-t.rect[3])<=1),JSON.stringify(layout));assert.equal(layout.detail,1);
+   assert(layout.hero.inside&&layout.hero.rect[2]*layout.hero.rect[3]>layout.tiles[0].rect[2]*layout.tiles[0].rect[3],JSON.stringify(layout));
+   const axis=layout.turned?1:0;assert(layout.preview.rect[axis]+layout.preview.rect[axis+2]<=layout.grid.rect[axis]+1,JSON.stringify(layout));
    assert(layout.confirm.inside&&layout.confirm.hit,JSON.stringify(layout));assert(layout.overflow.every(n=>n<=1),JSON.stringify(layout));
    assert.equal(layout.tiles.filter(t=>t.selected==='true').length,1);assert.equal(layout.tiles.find(t=>t.selected==='true').check,'absolute');
    return layout;
@@ -53,19 +56,27 @@ window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');s
    await tap('.seat[data-index="0"] .seatSelect');let layout=await inspect(7);
    assert(layout.tiles.every(t=>t.image>0),'all seven authored portraits loaded');
    assert.equal(layout.columns,4);console.log('LAYOUT',JSON.stringify({width,height,layout}));
-   const before=await state();await tap('.characterTile[value="journalist"]');assert.equal((await state()).job,before.job);
+   const before=await state();
+   const geometryEqual=(a,b)=>a.length===b.length&&a.every((r,i)=>r.every((n,j)=>Math.abs(n-b[i][j])<=.25));
+   await tap('.characterTile[value="novice"]');const novice=await inspect(7);assert.match(novice.description,/วงศักดิ์สิทธิ์/);assert(geometryEqual(layout.fixed,novice.fixed),JSON.stringify({baseline:layout.fixed,novice:novice.fixed}));
+   if(output)await page.screenshot({path:path.join(output,'novice-'+width+'x'+height+'.png')});
+   await tap('.characterTile[value="journalist"]');const journalist=await inspect(7);assert.match(journalist.description,/แสงแฟลชหลักฐาน/);assert(geometryEqual(layout.fixed,journalist.fixed),JSON.stringify({baseline:layout.fixed,journalist:journalist.fixed}));assert.equal((await state()).job,before.job);
+   console.log('LONG_DETAIL',JSON.stringify({width,height,fixed:true,novice:{overflow:novice.overflow,innerScroll:novice.innerScroll,confirm:novice.confirm,hero:novice.hero},journalist:{overflow:journalist.overflow,innerScroll:journalist.innerScroll,confirm:journalist.confirm,hero:journalist.hero}}));
+   if(output)await page.screenshot({path:path.join(output,'journalist-'+width+'x'+height+'.png')});
    assert.match(await page.locator('.characterDetail').textContent(),/แสงแฟลชหลักฐาน/);assert.equal(await page.locator('.characterTile[aria-selected=true]').getAttribute('value'),'journalist');
    await tap('.characterConfirm');assert.equal((await state()).job,'journalist');
    await tap('.seat[data-index="0"] .seatSelect');await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>document.activeElement.value),'runner');
    await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.value),'medic');
    await page.keyboard.press('Enter');assert.equal((await state()).job,'journalist');await page.keyboard.press('Escape');assert(await page.locator('#popup').isHidden());
  }
+ if(!process.env.LAYOUT_ONLY){
  await tap('.seat[data-index="1"] .seatSelect');const bot=await inspect(8);assert(bot.tiles.some(t=>t.id==='take-seat'));await tap('.characterTile[value="guard"]');await tap('.characterConfirm');assert.equal((await state()).bot,'guard');
  await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(5);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
  await page.evaluate(()=>window.__pickerSolo());await tap('#soloJob');await inspect(7);await tap('.characterTile[value="novice"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloJob').evaluate(e=>e.value),'novice');
  await tap('#soloGhost');await inspect(3);await tap('.characterTile[value="doll"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloGhost').evaluate(e=>e.value),'doll');
  await tap('#openPractice');await tap('#practiceJob');await inspect(7);await tap('.characterTile[value="electrician"]');await tap('.characterConfirm');assert.match(await page.locator('#practiceJob').textContent(),/ช่างไฟ/);
  await tap('#practiceGhost');await inspect(3);await tap('#popupBack');await tap('#practiceLevel');assert(!(await page.locator('#popupCard').evaluate(e=>e.classList.contains('characterPicker'))));await tap('#popupBack');
- assert.deepEqual(errors,[]);await page.close();console.log('PASS compact role picker: 3 screen sizes, lobby seat/bot/ghost, solo/practice, confirmation, keyboard and dialog cleanup');
+ }
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS left preview/right square role picker: 3 sizes, long descriptions, confirmation and keyboard'+(process.env.LAYOUT_ONLY?'':'; lobby bot/ghost and solo/practice'));
  }finally{await browser.close();}
 }finally{await fs.rm(folder,{recursive:true,force:true});}

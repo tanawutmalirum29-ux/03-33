@@ -1,5 +1,6 @@
 import { JOURNALIST } from "./journalist-rules.js";
-import {hospitalStairStep} from "./hospital-plan.js";
+import {hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
+import { animate } from "./actor-motion.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { cancelTrace } from "./trace-state.js";
 import { noviceReady, castNoviceField, noviceUsesLeft } from "./novice-field.js";
@@ -25,15 +26,15 @@ export const jobs = {
   medic: { name: "พยาบาล", skill: "คุ้มกัน", cooldown: 38, duration: 4,
     detail: "ป้องกันตัวเองและเพื่อนที่มองเห็นในระยะ 6 เมตรจากการถูกจับ 4 วินาที" },
   blind: { name: "คนตาบอด", skill: "เคาะไม้เท้า", cooldown: 30, duration: ECHO.duration,
-    detail: "มองใกล้เป็นเงาสีเทา เคาะส่งคลื่นผ่านพื้นและผนังภายในระยะคลื่น เห็นรูปทรงชัดของผี 9 วินาที เพื่อนเห็น 4 วินาที ผีใกล้ ๆ อาจได้ยิน" },
+    detail: "มองเห็นระยะสั้น เคาะไม้เท้าเพื่อหาตำแหน่ง เห็นผี 9 วิ เพื่อนเห็น4 วิ ผีในระยะอาจได้ยิน" },
   guard: { name: "รปภ.", skill: "พุ่งชน", cooldown: 28, duration: 5/9,
-    detail: "พุ่งตรง 5 เมตร หากชนผีจริงจะสตั้น 2.2 วินาที ไม่ทะลุสิ่งกีดขวาง · ใช้ได้ 3 ครั้งต่อรอบ" },
+    detail: "พุ่งตรง5 เมตร ชนผีจะทำให้สตั้น 2.2 วิ ไม่ทะลุสิ่งกีดขวาง" },
   novice: { name:"สามเณร", skill:"วงศักดิ์สิทธิ์", cooldown:NOVICE_FIELD.cooldown, duration:NOVICE_FIELD.duration,
-    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง · คูลดาวน์ 45 วิ · ผี 1 ตัวใช้ได้ 3 ครั้ง ผี 2 ตัวใช้ได้ 5 ครั้ง" },
+    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง · คูลดาวน์ 45 วิ" },
   electrician: { name:"ช่างไฟ", skill:"ช่างเปิดทาง", passive:true, cooldown:0, duration:0,
     detail:"ติดตัว · ทำงานเปิดทางหนีขั้นสุดท้ายเร็วขึ้น 25% ทุกทาง (จาก 50 เหลือ 40 วินาทีเมื่อทำคนเดียวจนเสร็จ) ไม่เพิ่มความเร็วภารกิจหรือมินิเกมอื่น" },
   journalist: {name:"นักข่าว",skill:"แสงแฟลชหลักฐาน",cooldown:JOURNALIST.cooldown,duration:0,
-    detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ · คูลดาวน์ 40 วิ · ใช้ได้ 2 ครั้ง" },
+    detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ · คูลดาวน์ 40 วิ" },
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -52,11 +53,11 @@ export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
   actor.power = Math.max(0, actor.power - dt);
 }
-export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2.2,uses:3});
+export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2.2,daze:.2,uses:3});
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
 export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
 export function guardDashReady(game,p){
- return !!game?.ghost&&hunters(game).some(g=>g.active&&!g.delay)&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&guardUsesLeft(p)>0&&(game.hospital|| (game.dorm?[1,2,3,4]:[2,3]).includes(p.floor))&&Number.isFinite(p.yaw);
+ return !!game?.ghost&&hunters(game).some(g=>g.active&&!g.delay)&&!game.result&&p?.job==="guard"&&!p.eliminated&&!p.downed&&!p.hidden&&p.camera==null&&!p.recharge&&!p.guardDash&&!p.guardDaze&&guardUsesLeft(p)>0&&(game.hospital|| (game.dorm?[1,2,3,4]:[2,3]).includes(p.floor))&&Number.isFinite(p.yaw);
 }
 function guardTarget(game,p){
  const g=game.ghost;
@@ -77,22 +78,42 @@ function guardPredict(game,actor){
  const lateral=Math.abs(Math.cos(actor.yaw)*dx-Math.sin(actor.yaw)*dz);
  return front>0&&lateral<=GUARD_DASH.contact;
 }
+// The self-daze is a real host clock, not an animation wait or a miss penalty.
+export function tickGuardDaze(p,dt){
+ if(!(p?.guardDaze>0)||!Number.isFinite(dt)||dt<=0)return false;
+ p.guardDaze=Math.max(0,p.guardDaze-dt);
+ if(p.guardDaze<=1e-9)delete p.guardDaze;
+ return true;
+}
 export function tickGuardDash(game,p,dt){
  const d=p.guardDash;if(!d)return false;
- const end=hit=>{delete p.guardDash;p.power=0;p.guardHit=!!hit;};
+ const end=(hit,collision=false)=>{
+   delete p.guardDash;p.power=0;p.guardHit=!!hit;
+   if(collision){p.guardDaze=GUARD_DASH.daze;animate(p,"guardDaze");}
+ };
  if(p.eliminated||p.downed||p.hidden||game.result){end(false);return true;}
- const hit=()=>hunters(game).some(g=>asHunter(game,g,()=>guardTarget(game,p)&&distance(p,g)<=GUARD_DASH.contact&&stunGhost(game,GUARD_DASH.stun)&&damageHunter(game,g,.5)));
- if(hit()){end(true);return true;}
+ // Contact with a tangible hunter stops the dash even if the hunter's
+ // protection prevents stun/damage. Invisible or respawning ghosts are intangible.
+ const contact=()=>hunters(game).find(g=>g.active&&!hunterDead(g)&&(!g.delay||g.rescueRecovery)&&!g.transit&&!isCloaked(g)&&
+   p.floor===g.floor&&distance(p,g)<=GUARD_DASH.contact&&sight(p,g,game));
+ const collide=()=>{
+   const g=contact();
+   if(!g)return false;
+   const hit=asHunter(game,g,()=>guardTarget(game,p)&&stunGhost(game,GUARD_DASH.stun)&&damageHunter(game,g,.5));
+   end(hit,true);return true;
+ };
+ if(collide())return true;
  let remaining=Math.min(d.remaining,GUARD_DASH.speed*dt);
  while(remaining>1e-9){
    const step=Math.min(.08,remaining),x=p.x-Math.sin(d.yaw)*step,z=p.z-Math.cos(d.yaw)*step;
    const dest=game.hospital?hospitalStairStep(p,x,z):{x,z,floor:p.floor};
-   if(!clear(x,z,dest.floor,game.stage!=="search",cctvUnlocked(game),game)){end(false);return true;}
+   if(!clear(x,z,dest.floor,game.stage!=="search",cctvUnlocked(game),game)||(game.hospital&&hospitalLiftDoorBlocks(game,p,dest))){end(false,true);return true;}
    const floor=p.floor,oldZ=p.z;p.x=x;p.z=z;p.floor=dest.floor;p.yaw=d.yaw;updateFloor(p,oldZ);d.remaining-=step;remaining-=step;
    if(p.floor!==floor){end(false);return true;}
-   if(hit()){end(true);return true;}
+   if(collide())return true;
  }
  p.power=d.remaining/GUARD_DASH.speed;
+ // Open-air full distance: finish normally, no self-daze.
  if(d.remaining<=1e-8)end(false);
  return true;
 }

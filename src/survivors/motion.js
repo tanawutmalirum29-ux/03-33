@@ -45,6 +45,7 @@ function blend(r,state,dt){
   fade("read",readActions.has(key)?amount:0);
   fade("fall",key==="caught"?amount*(1-m.weight):0);
   fade("photo",state.photoAiming&&!state.downed?1:0);
+  fade("guardDaze",state.guardDaze>0&&!state.downed?Math.min(1,state.guardDaze/.2):0);
   fade("skill",state.skill?1:key==="skill"?amount:0);
   return m;
 }
@@ -62,7 +63,7 @@ function arms(r,m,t){
     let spread=job==="blind"?.21:job==="guard"?.215:job==="medic"?.199:.19;
     let inward=.025+run*.21,twist=0;
     spread+=.15*sneak+.09*fear;
-    if(active&&a&&a!=="skill"&&a!=="caught"&&a!=="injured"){
+    if(active&&a&&a!=="skill"&&a!=="caught"&&a!=="injured"&&a!=="guardDaze"){
       let target=-1.12,bend=-.39;
       if(floorActions.has(a)){target=-.39+.19*progress;bend=-.17-.59*progress;}
       if(readActions.has(a)){target=-.64;bend=-1.38;inward+=.46*reach;}
@@ -127,7 +128,10 @@ function arms(r,m,t){
         inward=-.013;
       }
     }
-    if(job==="guard"){arm=lerp(arm,s>0?-.74:.29,skill);elbow=lerp(elbow,-1.41,skill);}
+    if(job==="guard"){
+      arm=lerp(arm,s>0?-.74:.29,skill);elbow=lerp(elbow,-1.41,skill);
+      const daze=m.guardDaze||0;arm=lerp(arm,-.32,daze);elbow=lerp(elbow,-.78,daze);spread+=.25*daze;
+    }
     arm-=.42*hurt+.14*fear+.7*fall;
     elbow-=.36*fear+.32*hurt;
     arm=lerp(arm,-1.23+s*.27*cos(cycle)*weight,down);
@@ -230,6 +234,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
     head.position.z=.012+.063*sin(lift)+.032*m.drink;
     head.position.y=(r.p.neck-r.p.chin)*r.p.unit+.011*(1-cos(lift))-.023*m.drink;
   }
+  if(job==="guard"){const daze=m.guardDaze||0;spine.rotation.x-=.15*daze;head.rotation.z+=.17*daze*sin(t*32);neck.rotation.x-=.12*daze;}
   hair.rotation.set(.12+.39*run+.19*sneak+.22*weight*sin(2*cycle-.87),0,.19*weight*sin(cycle-.9)-look*.81);
   if(job==="runner")hair.rotation.x+=.65*m.drink-.11*run;
   arms(r,m,t);
