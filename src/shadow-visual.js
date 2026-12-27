@@ -1,5 +1,5 @@
 import * as T from "three";
-import {shadowIndex,shadowChunkRevision,shadowRenderChunkCells,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL,SHADOW_WIDTH,SHADOW_RADIUS,SHADOW_CHUNK_CELLS} from "./shadow-zone.js";
+import {shadowIndex,shadowChunkRevision,shadowRenderChunkCells,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL,SHADOW_DASH_DISTANCE,SHADOW_WIDTH,SHADOW_RADIUS,SHADOW_CHUNK_CELLS} from "./shadow-zone.js";
 import {shadowStairSurfaces,shadowSurfaceHeight} from "./shadow-stairs.js";
 
 export function createShadowVisual(scene){
@@ -138,8 +138,8 @@ export function createShadowVisual(scene){
   const rows=[];
   // Theoretical metre rings; the separately coloured ray is the actual
   // host-rule preview. Neither selects a landing nor sends any network data.
-  for(const radius of [.6,1.2,1.8])for(let i=0;i<48;i++){
-   if(radius!==1.8&&i%2)continue;
+  for(const radius of [.25,.5,.75,1].map(f=>f*SHADOW_DASH_DISTANCE))for(let i=0;i<48;i++){
+   if(radius!==SHADOW_DASH_DISTANCE&&i%2)continue;
    for(const j of [i,i+1]){const a=j*Math.PI/24,q={...p,x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius};rows.push(q.x,shadowSurfaceHeight(q)+.065,q.z);}
   }
   const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),rangeMat);group.add(o);return o;
