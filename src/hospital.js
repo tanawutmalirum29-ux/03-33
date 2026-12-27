@@ -624,6 +624,17 @@ const routeSearchAlternatives=questEscapePlans.map((plan,route)=>routeSearchName
   const q=plan.prep[0],first={...q,...escapeStation(q.floor,name,q.title+" · "+name)};
   return {...plan,key:first,prep:[first,...plan.prep.slice(1)]};
 }));
+// Public physical station catalogue; include *every* possible randomized
+// alternative, all roster-scaled stations, and route equipment. No round
+// status, random assignment, secret answer or progress is read here.
+export function hospitalTraceStations(){
+ const candidates=[...chapters.flat(),...additional,...questAdditional,...fuseLocations.flat(),...questEscapePlans.flatMap(p=>[...p.prep,p.exit]),...routeSearchAlternatives.flatMap(list=>list.flatMap(p=>[...p.prep,p.exit]))];
+ const byPosition=new Map();for(const q of candidates){
+  if(![q.x,q.z,q.floor].every(Number.isFinite))continue;const id="hospital:station:"+[q.floor,q.x.toFixed(3),q.z.toFixed(3)].join(":");
+  if(!byPosition.has(id))byPosition.set(id,{id,title:q.name||"จุดอุปกรณ์",x:q.x,z:q.z,floor:q.floor});
+ }
+ return [...byPosition.values()];
+}
 export const hospitalEscapePlans=h=>h.questMode?
   (Array.isArray(h.routeSearchRooms)?routeSearchAlternatives.map((group,i)=>group.find(plan=>plan.prep[0].id===h.routeSearchRooms[i])??questEscapePlans[i]):questEscapePlans):escapePlans;
 // Kept for callers of the old guide; there is no global minimum time.

@@ -414,7 +414,7 @@ function haunt(game, inputs, dt) {
   if(g.warpWait>0)g.warpWait=Math.max(0,g.warpWait-dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
-  if(tickTravel(g,input,dt,game)){clearShadow(g);return;}
+  if(tickTravel(g,input,dt,game)){clearShadow(g);cancelTrace(g,"travel");return;}
   const use=game.hospital?input?.use:input?.use===true;
   const shadowIntent=input?.use;
   const skill = input?.skill;
@@ -455,7 +455,7 @@ function haunt(game, inputs, dt) {
     else if(advanceCursedSwap(game,g,dt))return;
   }
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
   // player's input intact so they can walk again without releasing it.
@@ -465,6 +465,24 @@ function haunt(game, inputs, dt) {
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickAttack(game,dt);
     return;
+  }
+  if(g.perk==="trace"&&!controlled){
+    if(g.traceChannel){tickTrace(game,g,dt);return;}
+    if(botTrace(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
+  }
+  if(g.perk==="trace"&&(g.traceAiming||g.traceChannel||trace)){
+    if(input&&Number.isFinite(input.yaw)&&!g.attack&&!g.dash)g.yaw=input.yaw+Math.PI;
+    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    const channel=g.traceChannel;
+    if(handleTrace(game,g,trace,input?.yaw,input?.pitch)){
+      cancelGhostInteraction(g);
+      if(g.traceChannel){if(channel===g.traceChannel)tickTrace(game,g,dt);return;}
+      // Aim is ordinary motion, including running and native stairs. A
+      // simultaneous skill or strike tap is consumed rather than queued.
+      if(g.traceAiming)tickTrace(game,g,dt);
+      if(controlled&&input&&g.active&&!g.attack&&!g.dash&&!g.transit){g.crouch=input.crouch===true;move(game,g,input,dt,RULES.ghostSprint);}
+      return;
+    }
   }
   if(g.type==="shadow"){
     if(input&&Number.isFinite(input.yaw)&&!g.shadowRush)g.yaw=input.yaw+Math.PI;
@@ -519,20 +537,6 @@ function haunt(game, inputs, dt) {
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickListen(game,dt);
     return;
-  }
-  if(g.perk==="trace"&&!controlled){
-    if(g.traceChannel){tickTrace(game,g,dt);return;}
-    if(botTrace(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
-  }
-  if(g.perk==="trace"&&(g.traceAiming||g.traceChannel||trace)){
-    if(input&&Number.isFinite(input.yaw)&&!g.attack&&!g.dash)g.yaw=input.yaw+Math.PI;
-    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
-    const channel=g.traceChannel;
-    if(handleTrace(game,g,trace,input?.yaw,input?.pitch)){
-      cancelGhostInteraction(g);
-      if(channel&&g.traceChannel===channel||g.traceAiming)tickTrace(game,g,dt);
-      return;
-    }
   }
   if (input) {
     if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
@@ -714,7 +718,7 @@ export function step(game, inputs, dt) {
   const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);

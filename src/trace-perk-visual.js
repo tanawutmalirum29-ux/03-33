@@ -75,7 +75,7 @@ export function createTraceVisual(scene,doc=globalThis.document){
    const y=selected.y-TRACE.markerY+.04;ring.position.set(selected.x,y,selected.z);center.position.copy(ring.position);
    ring.visible=center.visible=true;hud?.classList.add("traceTargeted");
   }
-  if(hint){const message=selected?"ปล่อยเพื่อวาร์ป · "+traceFloorLabel(selected.floor)+" · "+selected.title:"เล็งจุดภารกิจ · ปล่อยเพื่อเลือก";if(hint.textContent!==message)hint.textContent=message;}
+  if(hint){const message=selected?"ปล่อยเพื่อวาร์ป · "+traceFloorLabel(selected.floor)+" · "+selected.title:"ลากเพื่อเล็ง · ปล่อยเมื่อเป้าหมายเป็นสีทอง";if(hint.textContent!==message)hint.textContent=message;}
   return selected?.id??null;
  }
  return {hide,update,observe};

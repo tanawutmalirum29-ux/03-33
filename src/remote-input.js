@@ -7,7 +7,12 @@ export function expireRemoteInput(inputs,received,slot,now){
   const at=received.get(key);
   if(!(key in inputs))return false;
   if(Number.isFinite(at)&&Number.isFinite(now)&&now-at<=REMOTE_INPUT_TTL_MS)return false;
-  delete inputs[key];received.delete(key);return true;
+  // Ordered Trace start/release edges may still be waiting for a slow host
+  // tick. Keep only that bounded control queue; never keep movement/taps.
+  const old=inputs[key];
+  if(old.trace?.length)inputs[key]={yaw:old.yaw,pitch:old.pitch,forward:0,right:0,run:false,light:false,trace:old.trace};
+  else delete inputs[key];
+  received.delete(key);return true;
 }
 export function expireRemoteInputs(inputs,received,now){
   for(const slot of Object.keys(inputs))expireRemoteInput(inputs,received,slot,now);

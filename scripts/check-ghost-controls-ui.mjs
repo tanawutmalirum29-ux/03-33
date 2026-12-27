@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {build} from "esbuild";
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
+const pw=await import(process.env.PLAYWRIGHT_MODULE||"playwright"),chromium=pw.chromium??pw.default.chromium;
 const output=process.env.SCREENSHOT_DIR;if(output)await fs.mkdir(output,{recursive:true});
 const reportOnly=process.env.REPORT_OVERLAP==="1",folder=await fs.mkdtemp(path.join(os.tmpdir(),"ghost-controls-fixture-"));
 try{
@@ -37,7 +37,7 @@ window.__tick=()=>{
  update(performance.now(),.05);refreshHUD();
  const g=game.ghost;
  return {push:g.doorPush,closed:doorClosed(game,302),power:g.power||0,attack:g.attack?.phase??null,
-   gold:g.goldTime||0,listen:g.listenTime||0,crouch:g.crouch,aim:!!g.traceAiming,cancel:traceGesture.cancelling};
+   gold:g.goldTime||0,listen:g.listenTime||0,crouch:g.crouch,aim:!!g.traceAiming,yaw:view.yaw,pitch:view.pitch};
 };
 window.__human=()=>{
  resetRound();const world=newGame([0],{investigation:true,careers:{0:"runner"}});begin(world,0);finishFilm();refreshHUD();
@@ -74,7 +74,7 @@ window.__human=()=>{
     const data=await page.evaluate(()=>{
      const h=document.querySelector("#hud").getBoundingClientRect(),turn=document.documentElement.classList.contains("turned");
      const W=turn?h.height:h.width,H=turn?h.width:h.height,rows={},overlap=[],actions=[];
-     for(const e of document.querySelectorAll("#actionGrid button,#traceCancel,#shadowRangeInfo,.hudTools>button,#liveMinimap,#timer,#place,#controls,#prompt,#stick,#notice,#soundDirections")){
+     for(const e of document.querySelectorAll("#actionGrid button,#shadowRangeInfo,.hudTools>button,#liveMinimap,#timer,#place,#controls,#prompt,#stick,#notice,#soundDirections")){
       const r=e.getBoundingClientRect();
       if(!r.width||getComputedStyle(e).visibility==="hidden")continue;
       const id=e.id||"doll"+e.dataset.index,screen=[r.x+r.width/2,r.y+r.height/2];
@@ -148,9 +148,10 @@ window.__human=()=>{
     const pair=await check(dolls);assert(pair.rows.doll0.disabled&&pair.rows.doll1.disabled);
     await shot("dolls");
     await pointer("Start",pair.rows.perkAction.screen);assert((await tick()).aim);
-    const aim=await check(["attack","crouch","perkAction","traceCancel"]);
-    await pointer("Move",aim.rows.traceCancel.screen);
-    assert((await tick()).cancel);await pointer("End");assert(!(await tick()).aim);
+    const aim=await check(["attack","crouch","perkAction"]);
+    const angle=await tick();await pointer("Move",[pair.rows.perkAction.screen[0]-30,pair.rows.perkAction.screen[1]-30]);
+    const rotated=await tick();assert(rotated.aim&&(rotated.yaw!==angle.yaw||rotated.pitch!==angle.pitch));
+    await page.keyboard.press("Escape");await pointer("End");assert(!(await tick()).aim);
     await check(dolls);
     await patch({cursedSwapRemaining:.7});
     assert(await page.locator("#perkAction").isDisabled());

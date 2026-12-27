@@ -70,7 +70,7 @@ test("role descriptions are concise and omit charge counts; actual skill badges 
  test("every timed ability ends in its real base cooldown, including shared doll cooldown",async()=>{
  const {PERKS}=await import("../src/ghost-perks.js"),{HUMAN_PERKS}=await import("../src/survivor-perks.js");
  for(const a of [...Object.values(jobs),...Object.values(ghosts)])if(a.cooldown>0)assert(a.detail.endsWith(`คูลดาวน์${a.custom?"ร่วม":""} ${a.cooldown} วิ`),a.name);
- for(const [key,seconds] of Object.entries({golden:45,revenge:20,trace:45,listen:35}))assert(PERKS[key].detail.endsWith(`คูลดาวน์ ${seconds} วิ`));
+ for(const [key,seconds] of Object.entries({golden:45,revenge:20,trace:150,listen:35}))assert(PERKS[key].detail.endsWith(`คูลดาวน์ ${seconds} วิ`));
  assert(HUMAN_PERKS.adrenaline.detail.endsWith("คูลดาวน์ 60 วิ"));
  assert(!jobs.electrician.detail.includes("คูลดาวน์"));assert(!ghosts.doll.detail.includes("คูลดาวน์"));
  });

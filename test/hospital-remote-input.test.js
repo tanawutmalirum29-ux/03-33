@@ -31,3 +31,9 @@ test("actual host engine movement stops after missing remote packets and resumes
  noteRemoteInput(t,1,2501);expireRemoteInputs(i,t,2502);step(g,i,.025);
  assert.ok(p.z<z);
 });
+
+test("a slow host retains only bounded Trace control edges, never stale held movement or attack",()=>{
+ const trace=[{action:"start",token:1,life:0},{action:"release",token:1,life:0,yaw:1,pitch:.2}],i={1:{yaw:1,pitch:.2,forward:1,right:1,run:true,attack:true,trace}},times=new Map([["1",0]]);
+ assert(expireRemoteInput(i,times,1,1500));assert.deepEqual(i[1].trace,trace);assert.equal(i[1].forward,0);assert.equal(i[1].right,0);assert.equal(i[1].attack,undefined);
+ delete i[1].trace;expireRemoteInputs(i,times,1501);assert(!i[1]);
+});

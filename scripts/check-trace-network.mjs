@@ -7,8 +7,10 @@ import assert from "node:assert/strict";
 import {setMaxListeners} from "node:events";
 import {Lobby} from "../src/online.js";
 import {newGame,step,stateFor} from "../src/game.js";
-import {traceTargets,traceAimTarget,TRACE} from "../src/trace-perk.js";
+import {traceTargets,traceAimTarget,traceStationLanding,TRACE} from "../src/trace-perk.js";
 import {height} from "../src/stairs.js";
+import {mergeTraceCommands} from "../src/trace-state.js";
+import {tickPerks} from "../src/ghost-perks.js";
 import {attackYaw} from "../src/ghost-combat.js";
 import {F1} from "../src/hospital-plan.js";
 import {isBaselineFrame,decodeHospitalFrame} from "../src/frame-codec.js";
@@ -97,7 +99,7 @@ async function guest(expectFull=false){
  guests.push(c);await until(()=>c.slot!=null&&host.canStart());return c;
 }
 try{
- host=new Lobby(true,"V2ROOM",{map,ready:broadcast,join:broadcast,leave:broadcast,mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="input")inputs.set(slot,msg.input);else if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
+ host=new Lobby(true,"V2ROOM",{map,ready:broadcast,join:broadcast,leave:broadcast,mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="input"){const merged=mergeTraceCommands(inputs.get(slot)?.trace,msg.input.trace);inputs.set(slot,{...msg.input,...(merged.length?{trace:merged}:{})});}else if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
  await until(()=>host.signalReady);assert.equal(host.limit,10);
  for(let i=1;i<=9;i++)await guest();
  await until(()=>host.connected().length===9&&host.connected().filter(p=>p.baselineCodec).length===(mixed?7:9));
@@ -148,7 +150,8 @@ try{
    const g=stateFor(game,c.slot),msg={type:"frame",game:g},raw=JSON.stringify(msg);
    assert.equal(!!g.ghost.traceStations,c.slot===8&&!!h.traceAiming);
    assert(!g.partner?.traceStations&&!g.partner?.traceAiming&&!g.partner?.traceChannel);
-   if(c.slot>=8)assert(!g.teamHitReveal);
+   if(c.slot===9)assert(!g.teamHitReveal);
+   if(c.slot===8)for(const r of g.teamHitReveal||[])assert(!("perk" in r.actor)&&!("items" in r.actor)&&!("work" in r.actor));
    if(c.slot<8){
     assert(!g.ghost.traceChannel&&!g.ghost.traceAiming);
     for(const r of g.teamHitReveal||[])assert(!("perk" in r.actor)&&!("items" in r.actor)&&!("work" in r.actor));
@@ -168,15 +171,24 @@ try{
  // Aim hold and genuine down/attacker reveal overlap, then warning and reveal overlap.
  for(let i=0;i<12;i++){await emit();tick();now+=25;}
  assert(h.traceAiming&&stateFor(game,1).teamHitReveal?.some(r=>r.kind==="hunter"));
- const q=traceTargets(game,h).find(q=>{const a=aim(q);return Math.abs(a.pitch)<1.24&&traceAimTarget(game,h,a.yaw,a.pitch)?.id===q.id;});assert(q);
+ const q=traceTargets(game,h).find(q=>{const a=aim(q);return traceStationLanding(game,q.id)&&Math.abs(a.pitch)<1.24&&traceAimTarget(game,h,a.yaw,a.pitch)?.id===q.id;});assert(q);
  const a=aim(q);
  await send(8,{...a,trace:{action:"release",token:1,life:0,id:q.id}});tick();
  assert(h.traceChannel);assert(stateFor(game,1).teamHitReveal?.some(r=>r.kind==="hunter"));
  for(let i=0;i<148;i++){await emit();tick();now+=25;}
- assert(!h.traceChannel&&h.traceArrivalSeq===1);
+ assert(!h.traceChannel&&h.traceArrivalSeq===1);assert(h.perkRecharge>145&&h.perkRecharge<=150);
+ // Next release reaches the host in the same batch as start, before any
+ // owner frame can acknowledge. An unrelated later motion packet changes
+ // the latest input angles but must not replace the release-edge snapshot.
+ tickPerks(h,150);const prospect={...h,traceAiming:true};const q2=traceTargets(game,prospect).find(q=>{const a=aim(q);return traceStationLanding(game,q.id)&&Math.abs(a.pitch)<1.24&&traceAimTarget(game,prospect,a.yaw,a.pitch)?.id===q.id;});assert(q2);
+ const a2=aim(q2);const owner=guests.find(c=>c.slot===8);inputs.delete(8);
+ owner.lobby.send({type:"input",input:{...idle,trace:{action:"start",token:2,life:0}}});await until(()=>inputs.has(8));
+ owner.lobby.send({type:"input",input:{...idle,...a2,trace:{action:"release",token:2,life:0,...a2}}});await until(()=>inputs.get(8)?.trace?.length===2);
+ owner.lobby.send({type:"input",input:{...idle,yaw:a2.yaw+Math.PI,pitch:a2.pitch}});await until(()=>Math.abs(inputs.get(8)?.yaw-(a2.yaw+Math.PI)%(Math.PI*2))<1e-8);
+ tick();assert(h.traceChannel&&h.traceChannel.id===q2.id);tick(60);assert(h.traceArrivalSeq===2&&h.perkRecharge===150);
  assert(ownerRows>0&&publicWarnings>0&&maxReveal>=2);
  assert(host.connected().filter(p=>p.baselineCodec).every(p=>p.frameSender?.base));
  const kbps=(payload-bytesAtStart)*8/4/1000;
- console.log("TRACE_NETWORK",JSON.stringify({map,mixed,connections:10,frames:frameCount*9,ownerRows,publicWarnings,maxReveal,rawBytes,rawExtra,payloadBytes:payload-bytesAtStart,payloadKbps:kbps,binaryFrames,legacyFrames,jsonFrames,forgeryRejected:true,victimDown:true,traceArrival:true,privacy:true}));
+ console.log("TRACE_NETWORK",JSON.stringify({map,mixed,connections:10,frames:frameCount*9,ownerRows,publicWarnings,maxReveal,rawBytes,rawExtra,payloadBytes:payload-bytesAtStart,payloadKbps:kbps,binaryFrames,legacyFrames,jsonFrames,forgeryRejected:true,victimDown:true,traceArrival:true,fastReleaseBeforeAck:true,privacy:true}));
 
 }finally{for(const lobby of lobbies)lobby.close();await mf.dispose();}
