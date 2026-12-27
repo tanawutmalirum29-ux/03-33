@@ -19,7 +19,7 @@ export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   return {
     roomLightMask:game.roomLights,nearbyLightBits:(game.hospital?[]:game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
     nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
-    ghost, huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,questWork:ghost?null:questAudioBand(actor.questPose),
+    ghost, huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,photoSeq:actor.photoSeq||0,questWork:ghost?null:questAudioBand(actor.questPose),
     heard:ghost?(actor.heard?.ttl||0):0, stun:Math.max(0,...foes.map(g=>g.stun||0)),
     hits:ghost?actor.catches||0:actor.hits||0,
     downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
@@ -41,6 +41,7 @@ export function gameSoundCues(previous, next) {
   if(next.power>previous.power){
     add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
+  if(next.photoSeq>(previous.photoSeq||0))add("cameraChannel");
   if(next.stun>previous.stun)add("ward");
   const workCue=questAudioCue(previous.questWork,next.questWork);if(workCue)add(workCue);
   if(next.downed&&!previous.downed||next.hits>previous.hits&&!previous.downed)add("caught");

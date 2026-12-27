@@ -1,0 +1,49 @@
+initial {
+  uses: 0,
+  progress: 0,
+  aiming: false,
+  cooldown: 0,
+  stun: 0,
+  reveal: [],
+  skillHidden: false,
+  skillDisabled: false,
+  photoHeld: false,
+  finder: false
+}
+focus {
+  uses: 0,
+  progress: 1.999999999999996,
+  aiming: true,
+  cooldown: 0,
+  stun: 0,
+  reveal: [],
+  skillHidden: false,
+  skillDisabled: false,
+  photoHeld: true,
+  finder: true
+}
+front {
+  uses: 1,
+  progress: 0,
+  aiming: false,
+  cooldown: 40,
+  stun: 1.475,
+  reveal: [ 'hunter' ],
+  skillHidden: false,
+  skillDisabled: true,
+  photoHeld: false,
+  finder: true
+}
+rear touch {
+  uses: 1,
+  progress: 0,
+  aiming: false,
+  cooldown: 40,
+  stun: 0,
+  reveal: [ 'hunter' ],
+  skillHidden: false,
+  skillDisabled: true,
+  photoHeld: false,
+  finder: false
+}
+PASS actual browser keyboard and touch hold, cancellation, front stun/rear reveal

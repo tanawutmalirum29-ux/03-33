@@ -39,8 +39,8 @@ for(const [w,h] of sizes){
  await press('#lobbyDifficulty');await press('#lobbyDifficulty');await press('#lobbyDifficulty');
  for(const i of [1,2,3,4])await press('.seat[data-index="'+i+'"] .seatAction');
  assert(await p.locator('#start').isEnabled());const after=await p.locator('#roster').boundingBox();assert(Math.abs(before.width-after.width)<1&&Math.abs(before.height-after.height)<1,'roster moved '+JSON.stringify({before,after,w,h}));
- await press('.seat[data-index="0"] .seatSelect');await p.locator('#choiceList button[value="guard"]').click();await press('.seat[data-index="0"] .seatPerk');await press('#choiceList .perkGrid button[value="endurance"]');await press('#choiceList .perkConfirm');
- await press('.seat[data-index="4"] .seatSelect');await p.locator('#choiceList button[value="doll"]').click();
+ await press('.seat[data-index="0"] .seatSelect');await p.locator('#choiceList button[value="guard"]').click();await press('#choiceList .characterConfirm');await press('.seat[data-index="0"] .seatPerk');await press('#choiceList .perkGrid button[value="endurance"]');await press('#choiceList .perkConfirm');
+ await press('.seat[data-index="4"] .seatSelect');await p.locator('#choiceList button[value="doll"]').click();await press('#choiceList .characterConfirm');
  if(output)await p.screenshot({path:path.join(output,'lobby-'+w+'x'+h+'.png')});
  await press('.seat[data-index="1"] .seatAction');await press('#leave');assert(await p.locator('#panels').isHidden());
  assert.deepEqual(errors,[]);console.log('PASS all controls',w,h);await p.close();

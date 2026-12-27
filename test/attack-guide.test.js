@@ -30,13 +30,13 @@ test("closed doorway blocks both damage targeting and survivor range warning; hi
  const a=world("blackout");a.ghost.power=6;assert(!attackGuide(a,a.players[0],false,0));assert(attackGuide(a,a.ghost,true,0));assert(beginAttack(a.ghost));assert(attackGuide(a,a.players[0],false,0));
 });
 
-test("v0.11.54 authored ranges retain the wider arc at impact and in the aim preview",()=>{
+test("authored ranges and equal 130-degree arc at impact and in the aim preview",()=>{
  const old={warden:[1.9,90,2.2],doll:[1.7,75,2],blackout:[1.6,100,2.1]};
  for(const [kind,[oldReach,oldArc,newReach]] of Object.entries(old)){
   const fresh=()=>{const g=world(kind);g.players[0].shield=0;return g;};
   const g=fresh(),r=attackRules(g.ghost);
   assert.equal(r.reach,newReach);
-  assert(Math.abs(r.angle-oldArc*1.1)<1e-9);
+  assert.equal(r.angle,130);
   g.players[0].z=g.ghost.z+(oldReach+r.reach)/2;
   assert(attackGuide(g,g.ghost,true,0).hit,kind+" newly reachable");
   assert(beginAttack(g.ghost));assert(tickAttack(g,r.windup),kind+" actual hit in expanded reach");
@@ -44,7 +44,7 @@ test("v0.11.54 authored ranges retain the wider arc at impact and in the aim pre
   assert(!attackGuide(outside,outside.ghost,true,0).hit);
   assert(beginAttack(outside.ghost));assert(!tickAttack(outside,r.windup+r.strike+.01));
   assert.equal(outside.ghost.attack.outcome,"miss");
-  for(const [angle,allowed] of [[(oldArc+r.angle)/4,true],[r.angle/2+.2,false]]){
+  for(const [angle,allowed] of [[64.8,true],[r.angle/2+.2,false]]){
    const a=fresh(),theta=angle*Math.PI/180,p=a.players[0],h=a.ghost;
    p.x=h.x+Math.sin(theta);p.z=h.z+Math.cos(theta);
    assert.equal(attackGuide(a,h,true,0).hit,allowed,kind+" at "+angle);

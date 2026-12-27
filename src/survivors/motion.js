@@ -44,6 +44,7 @@ function blend(r,state,dt){
   fade("work",dormActions.has(key)?amount:0);
   fade("read",readActions.has(key)?amount:0);
   fade("fall",key==="caught"?amount*(1-m.weight):0);
+  fade("photo",state.photoAiming&&!state.downed?1:0);
   fade("skill",state.skill?1:key==="skill"?amount:0);
   return m;
 }
@@ -112,6 +113,9 @@ function arms(r,m,t){
       arm=lerp(arm,-.63,prayer);elbow=lerp(elbow,-1.62,prayer);
       spread=lerp(spread,.08,prayer);inward=lerp(inward,.48,prayer);
     }
+    if(job==="journalist"){
+      const photo=m.photo||0;arm=lerp(arm,-1.12,photo);elbow=lerp(elbow,-.83,photo);spread=lerp(spread,.085,photo);inward=lerp(inward,.39,photo);
+    }
     if(job==="medic"){arm=lerp(arm,-1.03,skill);spread+=skill*.47;elbow-=.36*skill;}
     if(job==="runner"){
       // Limit backswing relative to the torso's forward lean.
@@ -170,6 +174,19 @@ function gear(r,m,t){
   harness.rotation.z+=.026*m.weight*sin(cycle-1.1);
   if(job==="runner")follow(r,lamp,r.head,0,(p.chin-lensY)*p.unit,lensZ*p.unit);
   else follow(r,lamp,r.spine,job==="guard"?-.115:job==="novice"?.072:.107,(p.waist-p.shoulder)*p.unit-.11,job==="blind"?.114:.104);
+  if(r.photoCamera){
+    const camera=r.photoCamera;
+    // The camera hangs at the chest until raised. During focus, maintain
+    // the centre between both articulated hands rather than a world prop.
+    follow(r,camera,r.spine,0,(p.waist-p.shoulder)*p.unit-.19,.153);
+    const idle=camera.position.clone(),rot=camera.quaternion.clone();
+    const a=new T.Vector3(),b=new T.Vector3();
+    follow(r,camera,r.limbs[0].wrist,0,-.052,.015);a.copy(camera.position);
+    follow(r,camera,r.limbs[1].wrist,0,-.052,.015);b.copy(camera.position);
+    const raised=a.add(b).multiplyScalar(.5);raised.z+=.035;
+    camera.position.copy(idle).lerp(raised,m.photo||0);
+    camera.quaternion.copy(rot).slerp(new T.Quaternion().setFromEuler(new T.Euler(-(m.pitch||0),0,0)),m.photo||0);
+  }
   if(cane){
     follow(r,cane,r.limbs[0].wrist,-.004,-.060,.027);
     const y=clamp(cane.position.y-.018,0,1.087);
@@ -220,4 +237,5 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   hospitalPose(r,state,m);
   skinClothing(r,m);
   gear(r,m,t);
+  if(r.photoFlash)r.photoFlash.visible=!!state.photoFlash&&!state.downed;
 }

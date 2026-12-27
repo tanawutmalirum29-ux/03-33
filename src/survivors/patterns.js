@@ -114,3 +114,12 @@ patterns.electrician={
   leg:patterns.runner.leg.map(([y,w,d,z])=>[y,w*1.09,d*1.06,z??0]),
   arm:patterns.runner.arm.map(([y,w,d,z])=>[y,w*1.06,d*1.05,z??0])
 };
+
+patterns.journalist={
+  ...patterns.runner,stature:1.68,skin:0xc18d6b,hair:0x342829,shirt:0x536b65,lower:0xa08e71,shoe:0x343731,
+  hipX:36,armX:61,
+  torso:patterns.runner.torso.map(([y,w,d,z,s])=>[y,w*(y<255?.92:1.00),d*(y>215&&y<270?1.11:.96),z??0,s??w]),
+  seat:patterns.runner.seat.map(([y,w,d,z])=>[y,w*1.03,d*.95,z??0]),
+  leg:patterns.runner.leg.map(([y,w,d,z])=>[y,w*.95,d*.95,z??0]),
+  arm:patterns.runner.arm.map(([y,w,d,z])=>[y,w*.91,d*.94,z??0])
+};

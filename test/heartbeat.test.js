@@ -114,3 +114,18 @@ test("hunter receives the same lub-dub synth, stereo direction and distance gain
  const end=f.ctx.sources.length;f.engine.heardSound("heartbeat",0,1,125);assert.equal(f.ctx.sources.length,end);
  f.engine.stopHeardHeartbeats();assert(pulses.every(s=>s.stopped||s.disconnected));
 });
+
+test("Blackout approaching while cloaked cannot create proximity heartbeat, ordinary fear and visible other hunter still work",()=>{
+ for(const map of ['dorm','hospital']){
+  const g=newGame([0,8,9],{map,dormV2:map==='dorm',ghostSlot:8,ghostType:'blackout',secondGhost:{slot:9,type:'warden'}});
+  const p=g.players[0];Object.assign(g.ghost,{x:p.x,z:p.z+.25,floor:p.floor,active:true,power:6,delay:0});
+  Object.assign(g.partner,{x:p.x,z:p.z+2,floor:p.floor,active:false,delay:0});
+  assert.equal(heartbeatTarget(g,p),0);
+  for(let i=0;i<80;i++)tickHeartbeat(g,.025);
+  assert.equal(p.heartbeat,undefined);
+  g.teamSanity[0]=50;assert.equal(heartbeatTarget(g,p),.5);
+  for(let i=0;i<160;i++)tickHeartbeat(g,.025);assert.equal(p.heartbeat,.5);
+  g.teamSanity[0]=100;g.partner.active=true;assert(heartbeatTarget(g,p)>0);
+  g.partner.active=false;g.ghost.power=0;assert(heartbeatTarget(g,p)>0);
+ }
+});

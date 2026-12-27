@@ -39,6 +39,7 @@ export function sanitizeRemoteInput(raw){
   forward:clamp(raw.forward,-2,2),right:clamp(raw.right,-2,2),
   run:raw.run===true,crouch:raw.crouch===true,light:raw.light===true,
   ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
+  ...(raw.photoHold===true?{photoHold:true}:{}),
   skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,
   use:raw.use===true||raw.use==="exit:cancel"||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)?raw.use:false,
   ward:raw.ward===true||itemId(raw.ward)?raw.ward:false,

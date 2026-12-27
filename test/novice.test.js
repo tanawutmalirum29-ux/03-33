@@ -25,7 +25,7 @@ test("novice is playable, fixed 5m field lasts 8s, uses/cooldown scale by round-
   const original={x:p.x,z:p.z,floor:p.floor};
   activate(g,p);assert.equal(g.noviceZones.length,1);
   let z=g.noviceZones[0];assert.deepEqual({x:z.x,z:z.z,floor:z.floor},original);assert.equal(z.remaining,8);
-  assert.equal(p.recharge,30);assert.equal(p.power,8);assert.equal(noviceUsesLeft(p),dual?4:2);
+  assert.equal(p.recharge,45);assert.equal(p.power,8);assert.equal(noviceUsesLeft(p),dual?4:2);
   p.x-=2;assert.equal(z.x,original.x);assert.equal(skillPresentation(p).remaining,dual?4:2);
   activate(g,p);assert.equal(g.noviceZones.length,1);
   tickNoviceZones(g,7.99);assert.equal(g.noviceZones.length,1);tickNoviceZones(g,.01);assert.equal(g.noviceZones.length,0);

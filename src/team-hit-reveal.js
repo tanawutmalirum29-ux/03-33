@@ -14,6 +14,13 @@ export function recordTeamHitReveal(game,victim,hunter){
  add(game,victim,"survivor",victim,HIT_SECONDS);
  add(game,victim,"hunter",hunter,HIT_SECONDS);
 }
+// A successful photograph is a committed team disclosure and survives
+// the photographer disconnecting. It does not reveal the source to hunters.
+export function recordTeamPhotoReveal(game,photographer,hunter,seconds){
+ if(!hunter)return;
+ let list=records.get(game);if(!list){list=[];records.set(game,list);}
+ list.push({kind:"hunter",actor:hunter,remaining:seconds,photo:true});
+}
 export function recordTeamDownReveal(game,victim){
  add(game,victim,"survivor",victim,DOWN_SECONDS);
 }
@@ -21,7 +28,7 @@ export function tickTeamHitReveal(game,dt){
  if(!records.has(game))return;
  const list=records.get(game).filter(r=>{
   r.remaining-=dt;
-  return r.remaining>1e-9&&game.players[r.victimSlot]===r.victim;
+  return r.remaining>1e-9&&(r.photo||game.players[r.victimSlot]===r.victim);
  });
  if(list.length)records.set(game,list);
  else records.delete(game);
@@ -51,7 +58,7 @@ export function teamHitRevealFor(game,slot){
  if(Array.isArray(game.teamHitReveal))return game.teamHitReveal;
  const list=records.get(game)||[], active=new Map();
  for(const r of list){
-  if(r.victimSlot===Number(slot)||r.remaining<=1e-9||game.players[r.victimSlot]!==r.victim)continue;
+  if(r.remaining<=1e-9||!r.photo&&(r.victimSlot===Number(slot)||game.players[r.victimSlot]!==r.victim))continue;
   const p=r.actor;
   const hunter=r.kind==="hunter";
   if(hunter?(!hunters(game).includes(p)||!p.active||p.hearts===0):!living(p))continue;

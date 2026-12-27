@@ -1,0 +1,4 @@
+# Compact character picker — 0.11.82
+Redesign motivated by the owner's iPad screenshot: seven survivors no longer occupy seven long full-width rows. Four-column portrait grid in landscape, single selected description and confirm button; two columns in narrow unrotated layout. Selected check is absolute, never a separate row. Lobby host, own character, bot/ghost, solo and practice share this selector. The existing seat token validation still runs when a choice is confirmed. Cancel keeps the existing selection.
+
+Chromium actual app layout checks at 568×320, 760×428, and 768×1024 tablet portrait with existing logical landscape rotation: all seven portraits loaded, each tile and confirm hit-tested, no scroll overflow in either dimension, one full detail pane, keyboard preview and Escape cancellation. See [live-browser fixture log](browser-log.txt). Physical device testing not claimed.

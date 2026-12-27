@@ -17,7 +17,7 @@ import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling,hospit
 import { roomLightOn } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
-import {isCloaked,goldenHint,cloakShadowHint,CLOAK_SHADOW_RANGE} from "./ghost-powers.js";
+import {isCloaked,goldenHint,cloakShadowHints,CLOAK_SHADOW_RANGE} from "./ghost-powers.js";
 import { archiveFrame, archiveWatching } from "./archive.js";
 import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
@@ -111,6 +111,7 @@ export function createScene(canvas) {
   u.storm = { value: 0 };
   u.shadowPass = { value: -1 };
   u.cloakShadow = { value: new T.Vector4() };
+  u.cloakShadow2 = { value: new T.Vector4() };
   u.blind = { value: 0 };
   u.ghostSight = { value: 0 };
   u.menuKey = { value: new T.Vector4(0,0,0,0) };
@@ -439,7 +440,7 @@ export function createScene(canvas) {
     u.hospitalSignal.value.set(0,0,0,0);
     u.storm.value=view.reduceHaunt||game?.dorm?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
-    u.cloakShadow.value.set(0,0,0,0);
+    u.cloakShadow.value.set(0,0,0,0);u.cloakShadow2.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
@@ -724,13 +725,11 @@ export function createScene(canvas) {
     ghost.position.set(g?.x ?? titlePortrait.x, g ? height(g) : 0, g?.z ?? titlePortrait.z);
     ghost.rotation.set(0,third&&hunting?aim.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
     veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
-    const shadowAt=game&&self&&!hunting&&!spectating&&!feed?[game.ghost,game.partner].filter(Boolean)
-      .map(g=>cloakShadowHint({...game,ghost:g},self)).filter(Boolean).sort((a,b)=>distance(self,a)-distance(self,b))[0]:null;
-    if(shadowAt){
-      // Maximum ~18% darkening at the centre, fading smoothly near the
-      // edge of the limited observational range. No body, glow or HUD.
+    const shadows=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHints(game,self):[];
+    // Preserve the faint 18% floor contact shadow for each cloaked hunter.
+    for(const [index,shadowAt] of shadows.entries()){
       const fade=T.MathUtils.smoothstep(distance(self,shadowAt),2.8,CLOAK_SHADOW_RANGE);
-      u.cloakShadow.value.set(shadowAt.x,shadowAt.z,height(shadowAt),.18*(1-fade));
+      (index?u.cloakShadow2:u.cloakShadow).value.set(shadowAt.x,shadowAt.z,height(shadowAt),.18*(1-fade));
     }
     const goldAt=g&&self&&(isCloaked(g)&&!hunting?goldenHint(game,self):goldProtected(g)&&(ghost.visible||hunting&&third)&&!masked?g:null);
     goldGlow.visible=!!goldAt;
@@ -908,7 +907,7 @@ export function createScene(canvas) {
       lens.lookAt(0,center,-2.55);
       obj.position.set(0,0,-2.55);
       obj.rotation.y=.15;
-      if(human)poseHuman(obj,{moving:0,light:true},1,.1);
+      if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist"},1,.1);
       else poseGhost(obj,{active:true,moving:0,type},1,.1);
       u.lamp.value=.85;u.exposure.value=1.3;
       renderer.render(scene,lens);
