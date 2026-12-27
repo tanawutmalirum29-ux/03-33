@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {B,F1,F2,ROOF,levels,cores,ceiling,elevation,STAIR_RUN,hospitalPlans,hospitalStairHeight} from "../src/hospital-plan.js";
 import {buildHospitalDoors} from "../src/hospital-doors.js";
-import {createHospitalLighting,hospitalLamps,buildHallLights} from "../src/hospital-lighting.js";
+import {createHospitalLighting,hospitalLamps,buildHallLights,updateHallFlicker} from "../src/hospital-lighting.js";
 import {buildLiftLeaf,placeLiftLeaf} from "../src/hospital-lift-visual.js";
 import {buildHospitalTower} from "../src/hospital-stairwell.js";
 import {hospitalFlight,hospitalTreadHeight,flightWidth,flightOffset} from "../src/hospital-treads.js";
@@ -109,11 +109,14 @@ test("all four towers match the tread overlays and smooth walking plane up and d
 test("each fuse enables only its tubes and light pools, leaving broken lamps dark",()=>{
   const game={installed:0,hospital:{lights:{}}},light=createHospitalLighting();
   const {width,height,data}=light.map.image;
-  function brightness(f,x,z){
+  function pixel(f,x,z){
     const i=Math.floor(((f-B)%2+.5+x/144)*width/2);
     const j=Math.floor((Math.floor((f-B)/2)+.5+z/124)*height/2);
-    const k=(j*width+i)*4;
-    return data[k]+data[k+1];
+    return (j*width+i)*4;
+  }
+  function brightness(f,x,z){
+    const k=pixel(f,x,z);
+    return Math.max(data[k],f===ROOF?0:data[k+3])+data[k+1];
   }
   const circuits=[B,F1,F2].map(f=>{
     const staticMeshes=new T.Group(),tubes=new T.Group();
@@ -126,6 +129,7 @@ test("each fuse enables only its tubes and light pools, leaving broken lamps dar
     const version=light.map.version;
     light.update(game);
     assert.equal(light.map.version,version,"no upload on unchanged frames");
+    let total=0;
     for(const {f,tubes,set} of circuits){
       set(game);
       let lit=0;
@@ -134,13 +138,18 @@ test("each fuse enables only its tubes and light pools, leaving broken lamps dar
         const visible=tubes.children.some(g=>g.visible&&g.children.some(m=>Math.hypot(m.position.x-q.x,m.position.z-q.z)<.2));
         assert.equal(visible,on);
         assert.equal(brightness(f,q.x,q.z)>30,on);
+        assert.equal(data[pixel(f,q.x,q.z)+3]>200,on&&q.flicker);
         if(on)lit++;
       }
-      assert(lit>0&&lit<hospitalLamps[f].length);
+      total+=lit;
+      assert(lit>0&&lit<hospitalLamps[f].length*2/3);
       if(power===0)assert(lit<=hospitalLamps[f].length/3);
     }
-    for(const f of levels)for(const r of hospitalPlans[f].rooms)
-      if(r.style!=="lobby")assert.equal(brightness(f,r.x,r.z),0,r.code);
+    assert.equal(total,[42,69,96][power]);
+    for(const f of levels)for(const r of hospitalPlans[f].rooms)if(r.style!=="lobby"){
+      assert.equal(brightness(f,r.x,r.z),0,r.code);
+      assert.equal(data[pixel(f,r.x,r.z)+3],f===ROOF?255:0,r.code);
+    }
   }
   // Test every room, including manual overrides and the open reception.
   for(const f of levels){
@@ -157,4 +166,36 @@ test("each fuse enables only its tubes and light pools, leaving broken lamps dar
   game.hospital.lights={};
   light.update(game);
   assert.equal(brightness(F2,ward.x,ward.z),0);
+});
+
+test("hospital starters drop individual powered tubes, with a steady reduced-effects view",()=>{
+  const outages=[B,F1,F2].map(()=>new T.Vector3());
+  for(const f of [B,F1,F2]){
+    const tubes=new T.Group(),set=buildHallLights(tubes,build(new T.Group()),build,f);
+    const lamps=hospitalLamps[f],unstable=lamps.filter(q=>q.flicker);
+    assert.equal(unstable.length,5);
+    const fixtures=lamps.filter(q=>q.circuit<3).map(q=>({
+      q,root:tubes.children.find(g=>g.children.some(m=>Math.hypot(m.position.x-q.x,m.position.z-q.z)<.2))
+    }));
+    for(const installed of [0,1,2]){
+      const game={installed},outage=outages[f-B],dipped=new Set();
+      for(let frame=0;frame<240;frame++){
+        const t=frame/20;
+        updateHallFlicker(outages,t,false);
+        set(game,outage);
+        for(const {q,root} of fixtures){
+          // The shader uses the outage radius. Only the selected tube may lose its pool.
+          const off=q.flicker&&Math.hypot(q.x-outage.x,q.z-outage.y)<outage.z;
+          if(q.flicker&&outage.z&&!off)assert(Math.hypot(q.x-outage.x,q.z-outage.y)>2*outage.z);
+          assert.equal(root.visible,q.circuit<=installed&&!off);
+          if(q.circuit<=installed&&!root.visible)dipped.add(q);
+        }
+        updateHallFlicker(outages,t,true);
+        assert.equal(outage.z,0);
+        set(game,outage);
+        for(const {q,root} of fixtures)assert.equal(root.visible,q.circuit<=installed);
+      }
+      assert.deepEqual(dipped,new Set(unstable.filter(q=>q.circuit<=installed)));
+    }
+  }
 });

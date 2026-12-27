@@ -1404,9 +1404,9 @@ export function hospitalLevel(floor,build,sign,glow){
   }
   finishPlates();
   b.finish();
-  return {group,update(game,t,viewer,range){
+  return {group,update(game,t,viewer,range,hallOutage){
     setDetail(viewer,range,game);
-    setHallLights(game);
+    setHallLights(game,hallOutage);
     rain.visible=viewer.floor===floor&&(roof||floor===F1&&(Math.abs(viewer.x)>51||Math.abs(viewer.z)>41));
     if(rain.visible)rain.position.set(viewer.x,1.8-(t*8)%4,viewer.z);
     const state=game.hospital;

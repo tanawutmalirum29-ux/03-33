@@ -24,7 +24,7 @@ import { cameras } from "./dorm-plan.js";
 import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import {hospitalDoorSkin} from "./hospital-doors.js";
 import {createHospitalStairs} from "./hospital-stairwell.js";
-import {createHospitalLighting} from "./hospital-lighting.js";
+import {createHospitalLighting,updateHallFlicker} from "./hospital-lighting.js";
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
 import { createHospitalLiftCabins, liftSteel } from "./hospital-lift-visual.js";
 import { sameLiftTrip } from "./hospital.js";
@@ -120,6 +120,7 @@ export function createScene(canvas) {
   u.dormLightMap={value:null};
   u.hospital={value:0};
   u.hospitalLightMap={value:null};
+  u.hallOutages={value:[B,F1,F2].map(()=>new T.Vector3())};
   u.cabinHeights={value:new T.Vector4()};
   u.hospitalSignal={value:new T.Vector4()};
   u.glowGain = { value: 1 };
@@ -230,7 +231,7 @@ export function createScene(canvas) {
       hospitalFloors.set(floor,level);scene.add(level.group);
     }
     const level=hospitalFloors.get(floor);level.group.visible=true;
-    level.update(game,t,viewer,qualityRange);
+    level.update(game,t,viewer,qualityRange,u.hallOutages.value[floor-B]);
   }
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null, reduceDormEffects=false) {
     classic.visible=!game?.dorm&&!game?.hospital;
@@ -462,6 +463,7 @@ export function createScene(canvas) {
     const far=normalHunterView?hunterRenderFar(game):52;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     u.hospitalSignal.value.set(0,0,0,0);
+    if(game?.hospital)updateHallFlicker(u.hallOutages.value,t,view.reduceHaunt);
     u.storm.value=view.reduceHaunt||game?.dorm?0:weatherAt(t).flash;
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);u.cloakShadow2.value.set(0,0,0,0);

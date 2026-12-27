@@ -142,7 +142,8 @@ export function hospitalConcrete(){
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, cabinHeights:uniforms.cabinHeights??{value:new T.Vector4()}, hospitalLightMap:uniforms.hospitalLightMap??{value:null}, dormLightMap:uniforms.dormLightMap??{value:null}, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, hallOutages:uniforms.hallOutages??{value:new Float32Array(9)},
+      cabinHeights:uniforms.cabinHeights??{value:new T.Vector4()}, hospitalLightMap:uniforms.hospitalLightMap??{value:null}, dormLightMap:uniforms.dormLightMap??{value:null}, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       uniform float hospital;
@@ -186,6 +187,7 @@ export function surface(map, mode, uniforms) {
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow, cloakShadow2; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform vec4 hospitalSignal, cabinHeights;
+      uniform vec3 hallOutages[3];
       uniform float playerView; uniform vec3 playerEye, playerLook;
       varying vec3 pos, vNormalWorld, color, eye;
       varying float lower;
@@ -355,6 +357,12 @@ export function surface(map, mode, uniforms) {
           vec2 cell=vec2(levelY==0.||levelY==9.?1.:0.,step(4.,levelY));
           vec2 at=clamp((pos.xz+.115*norm.xz)/vec2(144.,124.)+.5,.002,.998);
           vec4 field=texture2D(hospitalLightMap,(cell+at)*.5);
+          // Unstable pools never overlap each other. Keep steady light
+          // from adjacent tubes and room switches even during an outage.
+          if(levelY!=9. && field.a>0.){
+            vec3 outage=levelY<0.?hallOutages[0]:levelY==0.?hallOutages[1]:hallOutages[2];
+            if(distance(pos.xz,outage.xy)>=outage.z)field.r=max(field.r,field.a);
+          }
           float y=hospitalY;
           float up=max(norm.y,0.);
           float angle=.77+.23*max(0.,dot(norm,vec3(-.34,.80,.49)))+.10*abs(norm.x);
