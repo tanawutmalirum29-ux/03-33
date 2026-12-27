@@ -110,7 +110,7 @@ export function firstPersonQuestArms(group,on){
     r.hiddenForWork=[];
     group.traverse(node=>{
       if(!node.isMesh)return;
-      let a=node,arm=false;while(a&&a!==group){if(r.limbs.some(l=>l.shoulder===a)){arm=true;break;}a=a.parent;}
+      let a=node,arm=false;while(a&&a!==group){if(a===r.firstAidGear?.root||r.limbs.some(l=>l.shoulder===a)){arm=true;break;}a=a.parent;}
       if(!arm){r.hiddenForWork.push([node,node.visible]);node.visible=false;}
     });
   }else{
@@ -135,7 +135,7 @@ export function prepareHospitalPose(r,state,m,dt){
 export function hospitalPose(r,state,m){
   const {root,limbs,p,job,pelvis,spine,neck,head,cane}=r,task=m.hospitalTask;
   for(const prop of r.questProps?.values()||[])prop.visible=false;
-  for(const l of limbs)if(l.can)l.can.visible=!task&&!state.shelter&&!state.boardingDuck;
+  for(const l of limbs)if(l.can)l.can.visible=!task&&!state.shelter&&!state.boardingDuck&&!m.treatment;
   if(cane)cane.visible=!task?.two&&!state.shelter&&!(state.boardingDuck>.1);
   if(task){
     spine.rotation.x+=task.bend*task.amount;

@@ -23,14 +23,14 @@ export function dress(r,mats){
   const b=modelPart(spine,mats), origin=p.waist;
   loft(b,p,p.torso,origin,p.shirt,{steps:26,fold:.019,cap:true,map:(pt,u,v,sign)=>uv(sign>0?p.atlas.shirt:p.atlas.back,sign*pt.x,pt.y),shape(pt,u,v,sign){
     // Cloth bunches immediately above the waistband.
-    if(pt.y>origin-40)pt.z+=v*2*Math.sin(pt.y*.35+u*4);
+    if(job!=="journalist"&&pt.y>origin-40)pt.z+=v*2*Math.sin(pt.y*.35+u*4);
     if(job==="medic"){
       pt.z+=Math.max(0,v)*2.6*Math.exp(-(((pt.y-242)/22)**2+((Math.abs(pt.x)-23)/14)**2));
     }
   }});
   // Neck joins the base of the skull behind the jaw.
   const neckR=job==="guard"?28:19;
-  loft(b,p,[[p.chin-25,neckR,neckR,-3],[p.chin-10,neckR,neckR,-2],
+  loft(b,p,[[p.chin-19,neckR*.64,neckR*.7,6],[p.chin-7,neckR*.91,neckR*.91,2],
     [p.chin+4,neckR*.95,neckR],[p.neck+6,neckR*1.12,neckR*1.12],
     [p.neck+23,neckR*1.45,neckR*1.24]],origin,p.skin,{
     steps:14
@@ -57,6 +57,7 @@ export function dress(r,mats){
 // deformation pass rotates both rings into the joint's bisecting plane.
 export function leg(r,l,mats){
   const {p,job}=r, {side:s}=l;
+  const tailored=job==="journalist"||job==="psychologist";
   if(job==="runner")return runnerLeg(p,l,mats);
   if(job==="guard"&&!p.archiveOwner)return guardLeg(p,l,mats);
   for(const upper of [true,false]){
@@ -67,9 +68,19 @@ export function leg(r,l,mats){
       rows.unshift([y-20,1,1],[y-16,w*.63,d*.65],[y-8,w*.87,d*.90]);
     }
     loft(b,p,rows,upper?p.hip:p.knee,job==="medic"?p.skin:p.lower,{
-      steps:job==="blind"||job==="medic"&&!p.archiveMother?12:18,fold:job==="medic"?.006:.031,
+      steps:tailored?14:job==="blind"||job==="medic"&&!p.archiveMother?12:18,fold:job==="medic"?.006:.031,
+      shape(pt,u,v){
+        if(tailored&&pt.y>552){
+          pt.y+=Math.sin(pt.y*.073+3*u)*Math.min(2.5,(pt.y-552)*.12);
+          pt.z+=Math.pow(Math.abs(v),16)*v*1.4;
+        }
+      },
       map:(pt,u,v,sign)=>uv(sign>0?p.atlas.leg:p.atlas.calf,u,Math.max(p.hip,pt.y))
     });
+    if(!upper&&tailored){
+      const trim=job==="journalist"?0x867357:0x69412d;
+      loft(b,p,[[677,22,24],[679,22,24],[690,22,24],[692,21,23]],p.knee,trim,{steps:14,fold:.018});
+    }
     if(upper&&job==="guard"){
       const x=44*p.unit;
       const y=(p.hip-503)*p.unit;
@@ -88,9 +99,24 @@ export function leg(r,l,mats){
 
 function footwear({job,p},l,mats){
   const b=modelPart(l.ankle,mats),s=l.side;
+  if(job==="journalist"||job==="psychologist"){
+    const casual=job==="journalist",w=casual?23:21,a=p.ankle,y=p.sole;
+    const vamp=[[a-15,15,17,-2],[a-11,19,22,-3],[a+2,w,28,1],
+      [y-23,w,34,6],[y-17,w,43,13],[y-12,w,47,15],[y-7,w,48,15]];
+    const sole=[[y-9,w,48,15],[y-7,w+1,49,15],[y-2,w+1,49,15],[y,w,48,15]];
+    const shape=pt=>{pt.x+=s*(.048*pt.z-1);pt.y-=Math.max(0,pt.z-47)**2*.009;};
+    loft(b,p,vamp,a,p.shoe,{steps:14,shape,cap:true});
+    loft(b,p,sole,a,casual?0xb5a282:0x211b1b,{steps:14,shape,cap:true});
+    for(let i=0;i<(casual?3:1);i++){
+      const z=.07+i*.012,h=-.010-i*.006;
+      b.tube([[-.034,h-.014,z],[0,h,z+.004],[.034,h-.014,z]],casual?.003:.008,casual?.003:.008,casual?0xcab695:0x503c2e);
+    }
+    b.finish();
+    return;
+  }
   const boot=job==="guard",medic=job==="medic";
-  const w=boot?30:medic?21:job==="psychologist"?22:32;
-  const a=p.ankle,y=p.sole,k=p.unit,tip=(job==="psychologist"?.15:.18)/k,heel=.077/k;
+  const w=boot?30:medic?21:32;
+  const a=p.ankle,y=p.sole,k=p.unit,tip=.18/k,heel=.077/k;
   const dz=(tip-heel)*.5, depth=(tip+heel)*.5;
   const rows=[[a-13,w*.49,heel*.58,-2],[a-10,w*.75,heel*.82,-3],[a-6,w*.84,heel,-2],
     [a+3,w*.91,depth*.77,dz*.61],[y-17,w*.97,depth*.92,dz*.87],
@@ -101,7 +127,7 @@ function footwear({job,p},l,mats){
       if(i===0)pt.y-=boot?5:0;
       if(i>=6)pt.y-=Math.max(0,v)**4*2;
     }});
-  const sole=medic?0xdbd4c9:boot?0x191718:job==="psychologist"?0x19191a:0x33251f;
+  const sole=medic?0xdbd4c9:boot?0x191718:0x33251f;
   for(const side of sides){
     const x=side*w*k,h=(a-y+6)*k;
     b.tube([[x*.36,h,-.066],[x*.92,h,-.008],[x,h,.05],[x*.83,h,.119],[x*.3,h+.003,.17]],.003,.003,sole);

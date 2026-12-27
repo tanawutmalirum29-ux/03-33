@@ -115,13 +115,30 @@ patterns.electrician={
   arm:patterns.runner.arm.map(([y,w,d,z])=>[y,w*1.06,d*1.05,z??0])
 };
 
+// Both pairs of trousers sit under the sweater/cardigan. Cut the leg
+// straight through the calf and turn a separate cuff over the shoe.
+const trousers=[
+  [351,55,36],[369,62,41,-1],[385,68,45,-2],[401,69,45,-3],
+  [415,64,41,-3],[425,48,29,-1],[428,18,17]
+];
+const pantsLeg=[
+  [377,27,32],[399,33,38],[419,35,41],[443,34,40],[473,31,36],[505,27,31],
+  [523,26,29],[530,27,29],[537,26,28],[546,25,27],[553,26,29,-1],
+  [571,26,29,-3],[602,24,26,-3],[639,21,23,-2],[658,20,22,-1],
+  [668,21,23],[674,20,22],[678,21,23],[691,21,23],[692,19,21]
+];
+const fittedHem=[[338,59,41],[350,64,44],[362,68,47],[368,68,47],[370,67,46]];
+
 patterns.journalist={
   ...patterns.runner,stature:1.68,skin:0xc18d6b,hair:0x342829,shirt:0x536b65,lower:0xa08e71,shoe:0x343731,
-  hipX:36,armX:61,
-  torso:patterns.runner.torso.map(([y,w,d,z,s])=>[y,w*(y<255?.92:1.00),d*(y>215&&y<270?1.11:.96),z??0,s??w]),
-  seat:patterns.runner.seat.map(([y,w,d,z])=>[y,w*1.03,d*.95,z??0]),
-  leg:patterns.runner.leg.map(([y,w,d,z])=>[y,w*.95,d*.95,z??0]),
-  arm:patterns.runner.arm.map(([y,w,d,z])=>[y,w*.91,d*.94,z??0])
+  hipX:35,armX:63,
+  torso:[[169,23,22],[176,39,26],[186,55,29],[197,64,34],[207,65,37],
+    [227,60,42,3],[242,56,44,4],[255,53,42,3],[272,51,38,1],[299,51,36],
+    [316,54,37],[326,56,38],[333,57,39],...fittedHem],
+  seat:trousers,leg:pantsLeg,
+  arm:[[185,1,2],[189,13,15],[198,20,21],[207,22,23],[228,22,24],[247,21,22],
+    [259,21,22],[269,19,21],[276,20,21],[285,18,19],[298,14,15],[310,14,15],
+    [325,14,15],[342,12,14],[362,10,11],[377,9,10],[385,8.5,9]]
 };
 
 // Original adult psychologist silhouette: softly fitted high-neck
@@ -129,8 +146,9 @@ patterns.journalist={
 patterns.psychologist={
   ...patterns.runner,stature:1.68,skin:0xc79d84,hair:0x2d241f,
   shirt:0xc8bda6,lower:0x855535,shoe:0x332e2a,hipX:35,armX:60,
-  torso:patterns.runner.torso.map(([y,w,d,z,s])=>[y,w*(y<260?.94:1.0),d*(y>215&&y<270?1.08:1.0),z??0,s??w]),
-  seat:patterns.runner.seat.map(([y,w,d,z])=>[y,w*1.01,d*.97,z??0]),
-  leg:patterns.runner.leg.map(([y,w,d,z])=>[y,y>=580?Math.max(w,18):w*.94,y>=580?Math.max(d,20):d*.97,z??0]),
+  torso:[[179,37,25],[187,52,29],[196,61,33],[207,62,36],[227,55,42,3],
+    [242,53,44,4],[255,51,41,3],[270,49,36,1],[294,48,35],[310,50,35],
+    [323,54,38],[330,56,39],...fittedHem],
+  seat:trousers,leg:pantsLeg.map(([y,w,d,z])=>[y,w*(y>553?1.04:.97),d*.98,z??0]),
   arm:[[187,.1,.1],[191,11,13],[197,17,18],[207,19,21],[226,19,21],[244,18,20],[264,16,18],[281,14.5,16],[291,14,15],[298,14,15],[304,14,15],[319,13.8,15],[340,12.5,14],[369,11,12],[375,10.7,11.8],[385,10.5,11.5]]
 };
