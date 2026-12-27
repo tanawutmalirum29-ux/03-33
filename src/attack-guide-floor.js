@@ -2,7 +2,7 @@ import { plans,flights,run } from "./dorm-plan.js";
 import { sealed,slab } from "./dorm-path.js";
 import { walls } from "./floor.js";
 import { roomDoors,doorClosed,openDoorSlab } from "./room-door.js";
-import { B,F1,grounds,outlines,hospitalPlans,closedDoors } from "./hospital-plan.js";
+import { B,F1,hospitalOutline,hospitalPlan,closedDoors } from "./hospital-plan.js";
 
 // Cosmetic clipping only. The host still decides attack legality with its
 // actual range, yaw, sight and combat timing. Floor holes and railings must
@@ -52,9 +52,9 @@ export function attackGuideClip(game,s){
   outline=s.floor===1?dormGround:dormDeck;
   boxes=[...plan.walls,...plan.doors.map(d=>sealed(game,d)||doorClosed(game,d.number)?d:slab(d)),...(s.floor>1?dormCuts:[])];
  }else if(game.hospital){
-  const plan=hospitalPlans[s.floor];
+  const plan=hospitalPlan(game.hospital,s.floor);
   if(!plan)return ()=>0;
-  outline=s.floor===F1?grounds:outlines[s.floor];
+  outline=hospitalOutline(game.hospital,s.floor);
   const holes=s.floor===B?[]:plan.props.filter(p=>p.kind==="stairwell"||p.kind==="lift"||(s.floor===F1&&p.kind==="ramp"));
   boxes=[...plan.walls,...closedDoors(game,s.floor),...holes];
  }else{

@@ -1,5 +1,6 @@
 import { bakeDormGrid } from "./src/dorm-path.js";
 import { bakeHospitalGrid } from "./src/hospital-bot.js";
+import { hospitalCompact } from "./src/map-scope.js";
 import { levels } from "./src/hospital-plan.js";
 import { deflateSync, zipSync } from "fflate";
 import { createHash } from "node:crypto";
@@ -12,6 +13,7 @@ await copyFile("node_modules/three/LICENSE", "dist/three-license.txt");
 // Embed the static grids in the hashed game asset (also works from file://).
 const packGrid=grid=>Buffer.from(deflateSync(grid)).toString("base64");
 const hospitalGrids=Object.fromEntries(levels.map(f=>[f,packGrid(bakeHospitalGrid(f))]));
+for(const f of hospitalCompact.floors)hospitalGrids["compact:"+f]=packGrid(bakeHospitalGrid(f,hospitalCompact));
 const encoder=await build({entryPoints:["src/frame-worker.js"],bundle:true,minify:true,format:"iife",write:false});
 const bytes=encoder.outputFiles[0].contents;
 const workerName="frame-worker-"+createHash("sha256").update(bytes).digest("hex").slice(0,16)+".js";

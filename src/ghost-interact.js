@@ -1,7 +1,7 @@
 import {samePhotoDimension} from "./world-dimension.js";
 import {romanVaultAction,beginVault} from "./roman-wall.js";
 import { plans } from "./dorm-plan.js";
-import { hospitalPlans } from "./hospital-plan.js";
+import { hospitalPlan } from "./hospital-plan.js";
 import { hospitalTravel,startTravel,hospitalUtility,utility,leaveHospitalHide } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 // Interaction target selection never depends on whether a wardrobe is occupied.
@@ -20,7 +20,7 @@ const facing=(g,p,cos=.65)=>{
 export function wardrobeTarget(game,g,number=null){
  if(game.dorm)return plans[g.floor].hides.find(p=>(number==null||p.number===number)&&distance(g,p)<=WARDROBE_SEARCH.reach&&facing(g,p)&&
    sight(g,{...p,x:g.x+(p.x-g.x)*.35,z:g.z+(p.z-g.z)*.35},game))||null;
- if(game.hospital)return hospitalPlans[g.floor].spots.find(q=>q.kind==="hide"&&(number==null||number===q.id)&&distance(g,q)<1.65&&facing(g,q)&&sight(g,q,game));
+ if(game.hospital)return hospitalPlan(game.hospital,g.floor).spots.find(q=>q.kind==="hide"&&(number==null||number===q.id)&&distance(g,q)<1.65&&facing(g,q)&&sight(g,q,game));
  return lockers.filter(p=>hideable(p.number)&&Math.floor(p.number/100)===g.floor&&(number==null||p.number===number))
  .map(p=>({number:p.number,x:p.x,z:p.z+.34,floor:g.floor}))
  .filter(p=>distance(g,p)<=WARDROBE_SEARCH.reach&&Math.abs(g.pitch||0)<=.85&&facing(g,p)&&sight(g,p,game))

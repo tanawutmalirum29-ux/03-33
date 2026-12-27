@@ -1,3 +1,7 @@
+// --compact forces the offline prototype only for the local frame smoke test.
+// Neither the real lobby nor its signaling service selects a different map.
+import {hospitalCompact} from "../src/map-scope.js";
+import {hospitalCaseProgress,hospitalEscapePlans} from "../src/hospital.js";
 import {workerBuild,workerRuntime} from "./worker-runtime.mjs";
 import {runShadowNetwork} from "./shadow-network-check.mjs";
 import {runFirstAidNetwork} from "./first-aid-network-check.mjs";
@@ -168,6 +172,8 @@ const allHuman=process.argv.includes("--all-human"),economy=process.argv.include
 assert(!shaped||economy,"--shaped requires --economy");
 const ten=process.argv.includes("--ten"),guestCount=ten?9:7,ghostSlots=ten?[8,9]:[6,7];
 assert(!ten||!allHuman,"10 real clients require 8 survivors + 2 hunters");
+const compact=process.argv.includes("--compact");
+if(compact)assert(!fullRound&&!economy&&!disconnectCheck&&!process.argv.includes("--shadow")&&!process.argv.includes("--first-aid"),"Use --compact with the frame or watchdog smoke test");
 const code="MED987",guests=[],inputs={};let game=null,host;
 const remoteAt=new Map();let remoteNow=0;
 const digest=msg=>createHash("sha256").update(typeof msg==="string"?msg:JSON.stringify(msg)).digest("hex");
@@ -234,12 +240,21 @@ try{
  // Deterministic simulation decisions; real signal identities still use crypto.randomUUID.
  let simulationSeed=2046;
  Math.random=()=>((simulationSeed=(Math.imul(simulationSeed,1664525)+1013904223)>>>0)/4294967296);
- game=newGame(room.slots,{...room,...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,investigation:true});
+ game=newGame(room.slots,{...room,mapScope:compact?"compact":"full",...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,investigation:true});
  assert.equal(Object.keys(game.players).length,allHuman||ten?8:6);
  assert.equal(game.ghost.slot,allHuman?null:ghostSlots[0]);assert.equal(game.partner.slot,allHuman?null:ghostSlots[1]);
  host.start();
  for(const c of guests)host.send({type:"begin",game:stateFor(game,c.slot),slot:c.slot,round:1},c.slot);
  await until(()=>guests.every(c=>c.begins.length===1));
+ const requestsAtBegin=signalRequests;
+ if(compact)for(const c of guests){
+  const {hospital:h,seconds}=c.begins[0].game;
+  assert.equal(h.profileId,hospitalCompact.profileId);
+  assert.equal(h.profileVersion,hospitalCompact.profileVersion);
+  assert.equal(seconds,hospitalCompact.seconds);
+  assert.equal(hospitalCaseProgress(h).total,10);
+  assert.equal(hospitalEscapePlans(h).length,2);
+ }
  if(process.argv.includes("--shadow")){
   await runShadowNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
  }else if(process.argv.includes("--first-aid")){
@@ -268,8 +283,10 @@ try{
   for(let tick=21;tick<61;tick++){remoteNow=tick*25;expireRemoteInputs(inputs,remoteAt,remoteNow);step(game,inputs,.025);}
   assert.deepEqual([actor.x,actor.z],stopped);assert.equal(actor.motion,0);assert.equal(inputs[peer.slot],undefined);
   const before=actor.x+":"+actor.z;
-  // A new packet through the still-open data channel resumes movement.
-  remoteNow=1600;peer.lobby.send({type:"input",input:{...moving,use:false,attack:false}});
+  // A random room spawn can reach the desk during the first half-second.
+  // Resume back along the known-clear approach so collision is not mistaken
+  // for expired input. The new packet must still move the actual actor.
+  remoteNow=1600;peer.lobby.send({type:"input",input:{...moving,yaw:Math.PI,use:false,attack:false}});
   await until(()=>inputs[peer.slot]?.forward===1);
   assert(!inputs[peer.slot].use&&!inputs[peer.slot].attack);
   expireRemoteInputs(inputs,remoteAt,remoteNow);step(game,inputs,.025);
@@ -530,7 +547,8 @@ try{
  await until(()=>guests.every(c=>c.results.length===1));
  for(const c of guests)assert.deepEqual(c.results[0],JSON.parse(JSON.stringify({type:"result",game:stateFor(game,c.slot)})),"terminal result projection exact");
  assert.deepEqual(failure,[]);
- console.log(JSON.stringify({status:"PASS",connections:guestCount+1,survivors:allHuman||ten?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,shaped,fullRound,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
+ if(!economy&&!fullRound)assert.equal(signalRequests,requestsAtBegin);
+ console.log(JSON.stringify({status:"PASS",profile:game.hospital.profileId??"full",signalRequests,requestsDuringPlay:signalRequests-requestsAtBegin,connections:guestCount+1,survivors:allHuman||ten?8:6,realHunters:allHuman?0:2,aiHunters:allHuman?2:0,economy,stress,shaped,fullRound,frames:frameCount,voiceCount,dataSeconds,rawReference,packedReference,
    reductionPercent:Math.round(100*(1-packedReference/rawReference)),idealHostUplinkMbps:packedReference*8/dataSeconds/1e6,events,
    actualTransport:shaped?"real local Durable Object signaling; deterministic 900 Kbps ordered RTC surrogate with modeled framing, jitter and retransmissions; no real WAN/ICE/mobile":"real local Durable Object signaling; reliable ordered in-memory RTC surrogate; no physical mobile/cross-network/ICE"}));
  }

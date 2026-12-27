@@ -1,5 +1,5 @@
 import {roofPower} from "./hospital-roof.js";
-import { B,F1,F2,ROOF,hospitalPlans,pad } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,insideHospital,pad } from "./hospital-plan.js";
 import { sight } from "./floor.js";
 import { height } from "./stairs.js";
 import {escapePlans} from "./hospital.js";
@@ -120,7 +120,7 @@ export function hospitalAudio(game,listener,yaw,now,state,play,{enabled=true}={}
   state.roofProgress=roofProgress;state.flareReady=ready;
   if(now<(state.next??0))return;
   state.next=now+3400+Math.random()*3700;
-  const options=emitters.filter(q=>listener.floor===ROOF?q.floor===ROOF&&(!q.powered||roofPower(h)):!q.local)
+  const options=emitters.filter(q=>!h.profileId||insideHospital(q,h)).filter(q=>listener.floor===ROOF?q.floor===ROOF&&(!q.powered||roofPower(h)):!q.local)
     .map(q=>({q,...hospitalAcoustics(game,listener,yaw,q,q.local?12:32)}))
     .filter(q=>q.gain>.025).sort((a,b)=>b.gain-a.gain);
   if(!options.length)return;

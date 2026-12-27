@@ -1,7 +1,8 @@
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
+import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
 import {botVault} from "./roman-wall.js";
-import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,hospitalStairStep } from "./hospital-plan.js";
+import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,hospitalStairStep } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
@@ -30,23 +31,24 @@ function gridBounds(floor){
   const left=Math.min(...xs)+1,top=Math.min(...zs)+1;
   return {left,top,width:Math.max(...xs)-left,height:Math.max(...zs)-top};
 }
-export function bakeHospitalGrid(floor){
+export function bakeHospitalGrid(floor,h){
   const {left,top,width,height}=gridBounds(floor);
   const cells=new Uint8Array(width*height);
   for(let i=0;i<cells.length;i++){
     const x=left+Math.floor(i/height),z=top+i%height;
-    if(!hospitalClear(x,z,floor))continue;
+    if(isCompact(h)?!hospitalStaticClear(x,z,floor,h):!hospitalClear(x,z,floor))continue;
     const p={x,z,floor};
     cells[i]=1;
-    if(cells[i-height]&&hospitalPassable(p,{x:x-1,z,floor}))cells[i]|=2;
-    if(i%height&&cells[i-1]&&hospitalPassable(p,{x,z:z-1,floor}))cells[i]|=4;
+    if(cells[i-height]&&hospitalPassable(p,{x:x-1,z,floor},[],h))cells[i]|=2;
+    if(i%height&&cells[i-1]&&hospitalPassable(p,{x,z:z-1,floor},[],h))cells[i]|=4;
   }
   return cells;
 }
-function grid(floor){
-  if(grids.has(floor))return grids.get(floor);
+function grid(floor,h){
+  const id=isCompact(h)?"compact:"+floor:floor;
+  if(grids.has(id))return grids.get(id);
   const {left,top,width,height}=gridBounds(floor),nodes=new Map();
-  const cells=typeof HOSPITAL_GRIDS==="undefined"?bakeHospitalGrid(floor):readGrid(HOSPITAL_GRIDS[floor],width*height);
+  const cells=typeof HOSPITAL_GRIDS==="undefined"?bakeHospitalGrid(floor,isCompact(h)?h:null):readGrid(HOSPITAL_GRIDS[id],width*height);
   for(let i=0;i<cells.length;i++){
     if(!cells[i])continue;
     const x=left+Math.floor(i/height),z=top+i%height;
@@ -55,7 +57,7 @@ function grid(floor){
       if(other){n.edges.push(other);other.edges.push(n);}
     }
   }
-  grids.set(floor,nodes);
+  grids.set(id,nodes);
   return nodes;
 }
 const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -70,18 +72,20 @@ export function hospitalWaypoint(p,target,game){
   // them, but still steer to and operate the leaf before crossing. Other
   // closed devices remain real path obstacles.
   const devices=[...closedDoors(game,p.floor).filter(d=>d.kind!=="room"),...(game?.photoCameras||[]).filter(c=>c.floor===p.floor).map(c=>({...c,w:.84,d:.84,kind:"tripod"}))];
-  const treads=flightTreads.get(p.floor);
+  const h=game?.hospital;
+  if(isCompact(h)&&(!insideHospital(p,h)||!insideHospital({...target,floor:target.floor??p.floor},h)))return null;
+  const treads=isCompact(h)?null:flightTreads.get(p.floor);
   const avoidSteps=treads&&!hospitalStairAt(target)&&!hospitalStairAt(p)&&!blockedByDevice(p,p,treads);
-  const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
+  const legClear=q=>hospitalPassable(p,q,devices,h)&&(!avoidSteps||!blockedByDevice(p,q,treads));
   if(legClear(target))return target;
   const cached=routes.get(p);
   if(cached?.floor===p.floor&&range(cached,target)<.45&&range(p,cached.next)>.15&&legClear(cached.next))return cached.next;
-  const nodes=grid(p.floor);
+  const nodes=grid(p.floor,h);
   const nearest=a=>{
     let best=2.1,found;
     for(let x=Math.floor(a.x)-2;x<=Math.ceil(a.x)+2;x++)for(let z=Math.floor(a.z)-2;z<=Math.ceil(a.z)+2;z++){
       const n=nodes.get(key(x,z));
-      if(n&&range(n,a)<best&&hospitalPassable(n,a,devices)){best=range(n,a);found=n;}
+      if(n&&range(n,a)<best&&hospitalPassable(n,a,devices,h)){best=range(n,a);found=n;}
     }
     return found;
   };
@@ -130,7 +134,7 @@ function leg(game,p,goal){
   const inside=hospitalInsideLift(game,p);
   if(inside)return {at:{x:p.x,z:p.z,floor:p.floor,id:inside.id,kind:"lift"},use:"lift:"+goal.floor};
   const to=p.floor+Math.sign(goal.floor-p.floor);
-  const choices=hospitalPlans[p.floor].ports.filter(q=>q.kind==="stairs"&&q.to===to||q.kind==="lift"&&
+  const choices=hospitalPlan(game.hospital,p.floor).ports.filter(q=>q.kind==="stairs"&&q.to===to||q.kind==="lift"&&
     (liftCanBoard(game,p.floor,q.id,goal.floor)||game.hospital.liftTrips?.[q.id]?.destination===p.floor));
   const cost=q=>range(p,q)+range(q,goal)+(q.kind==="lift"?2:Math.abs(goal.floor-to)*14);
   const at=choices.sort((a,b)=>cost(a)-cost(b))[0];
@@ -173,7 +177,7 @@ function loopingDetour(game,p,drop){
     if(prior)prior.tracking=false;
     return false;
   }
-  if(range(p,drop)<1.1||hospitalPassable(p,drop,closedDoors(game,F1))){
+  if(range(p,drop)<1.1||hospitalPassable(p,drop,closedDoors(game,F1),game.hospital)){
     detours.delete(p);return false;
   }
   if(!prior||prior.drop.item.id!==drop.item.id){
@@ -202,7 +206,7 @@ function retreatPoint(game,p,g){
   const add=(x,z)=>{
     if(hospitalClear(x,z,p.floor,game))candidates.push({x,z,floor:p.floor});
   };
-  for(const r of hospitalPlans[p.floor].rooms){
+  for(const r of hospitalPlan(game.hospital,p.floor).rooms){
     for(const a of [r.entry,r.spawn])if(a&&range(p,a)>3&&range(p,a)<15)add(a.x,a.z);
   }
   for(const radius of [5,9,13])for(let i=0;i<12;i++){
@@ -347,7 +351,9 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     if(action?.kind==="pickup"&&goal.item&&action.id===goal.item.id)return {...input,use:action.id};
     if(!use&&matchingAction(action,goal))return {...input,use:goal.kind==="leaveSite"?true:game.questEnabled===true?questBotRequest(game,p):true};
   }
-  let n=!hunter&&!ally&&assistedTurn(game,p,at)||hospitalWaypoint(p,at,game);
+  const remote=!hunter&&!ally&&assistedTurn(game,p,at);
+  const nudge=remote&&(!isCompact(game.hospital)||hospitalPassable(p,remote,closedDoors(game,p.floor),game.hospital));
+  let n=nudge?remote:hospitalWaypoint(p,at,game);
   const door=doorOnLeg(game,p,n);
   if(door){
     const yaw=yawTo(p,door);
@@ -386,7 +392,8 @@ export function hospitalBotAssignments(game){
   // An open route is ready for every survivor; it is not an exclusive task.
   // Otherwise reserve the current worker and split the remaining workers.
   const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
-  const routes=ready.length?ready:(entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:[unlocked[3]].filter(Boolean));
+  const initial=isCompact(h)?alternatives:[unlocked[3]].filter(Boolean);
+  const routes=ready.length?ready:entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
   for(const [slot,p] of entries){
     const tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
     const own=routes.filter(t=>exitOpeningState(h,t.route).owner==null||String(exitOpeningState(h,t.route).owner)===String(slot));
@@ -462,7 +469,7 @@ export function hospitalBotInput(game,slot,p,dt=.025){
   const route=open[0]??unlocked
     .filter(t=>(game.hospital.routeProgress?.[t.route]||0)>0)
     .sort((a,b)=>(game.hospital.routeProgress[b.route]||0)-(game.hospital.routeProgress[a.route]||0)||range(p,a)-range(p,b))[0];
-  const goal=tasks.length?(hasFuse(p)?tasks[0]:tasks[Number(slot)%tasks.length]):route??escapeTasks(game.hospital)[3];
+  const goal=tasks.length?(hasFuse(p)?tasks[0]:tasks[Number(slot)%tasks.length]):route??unlocked[3]??unlocked[0];
   return hospitalObjectiveInput(game,slot,p,goal,dt);
 }
 function patrol(game){
@@ -473,7 +480,7 @@ function patrol(game){
   // Existing hearing and vision still determine actual survivor positions.
   const tasks=(alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlans[pick(levels)].rooms).station;
+  const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlan(game.hospital,pick(hospitalLevelsFor(game.hospital))).rooms).station;
   return {x,z,floor};
 }
 export function hospitalHunt(game,team,dt,scale,goal=null){
@@ -495,7 +502,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
     n=approach?hospitalWaypoint(g,approach,game):null;
     if(!n){g.roam=null;g.trail=null;return;}
   }
-  if(!walkingStairs&&!hospitalPassable(g,n,closedDoors(game,g.floor))){g.roam=null;g.trail=null;return;}
+  if(!walkingStairs&&!hospitalPassable(g,n,closedDoors(game,g.floor),game.hospital)){g.roam=null;g.trail=null;return;}
   const d=range(n,g);
   if(d<.01)return;
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);

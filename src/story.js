@@ -5,7 +5,7 @@ import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { finishRound } from "./round-outcome.js";
 import { dormMission } from "./dorm-quests.js";
 import { dormAction, dormUse, dormPhysicalAction } from "./dorm-play.js";
-import { hospitalMission,hospitalAction,hospitalTravel,hospitalUtility,hospitalInteract,hospitalCaseComplete,caseChapter,chapters as hospitalChapters } from "./hospital.js";
+import { hospitalMission,hospitalAction,hospitalTravel,hospitalUtility,hospitalInteract,hospitalCaseComplete,caseChapter } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
@@ -315,7 +315,7 @@ function sceneryAction(game, player) {
 // where the worker happened to stand or their subsequent position.
 function objectivePoint(game,action){
   if(game.hospital){
-    if(action.kind==="panel")return hospitalChapters[2][0];
+    if(action.kind==="panel")return caseChapter(game.hospital,2)[0];
     if(action.kind==="task"||action.kind==="fuse")return caseChapter(game.hospital,action.chapter)[action.index];
     if(action.kind==="unlock")return action;
     // Opening/escaping an exit is audible, not an automatic quest marker.

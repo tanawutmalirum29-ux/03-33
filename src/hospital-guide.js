@@ -25,7 +25,7 @@ export function hospitalRouteStatus(world){
 }
 export function hospitalRouteNotice(previous,current){
  if(!Array.isArray(previous)||!Array.isArray(current))return "";
- if(previous.some(r=>r.phase==="locked")&&current.every(r=>r.phase!=="locked"))return "ภารกิจหลักครบ · เลือกเตรียมทางหนีทั้ง 4";
+ if(previous.some(r=>r.phase==="locked")&&current.every(r=>r.phase!=="locked"))return "ภารกิจหลักครบ · เลือกเตรียมทางหนีทั้ง "+current.length;
  for(const now of current){
   const before=previous.find(x=>x.route===now.route);
   if(!before)continue;

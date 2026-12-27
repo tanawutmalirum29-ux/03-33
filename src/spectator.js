@@ -48,7 +48,7 @@ export function hospitalBoom(game,floor,eye,desired,length){
     const sample=far===steps?far:Math.ceil((near+far)/2);
     const t=sample*.05/length;
     const at={x:eye.x+desired.x*t,y:eye.y+desired.y*t,z:eye.z+desired.z*t};
-    if(spectatorClear(game,at,floor)&&hospitalPassable(from,at,obstacles)){
+    if(spectatorClear(game,at,floor)&&hospitalPassable(from,at,obstacles,game.hospital)){
       position=at;near=sample;
     }else far=sample-1;
   }

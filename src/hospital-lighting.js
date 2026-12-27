@@ -1,5 +1,5 @@
 import * as T from "three";
-import {B,F1,F2,ROOF,levels,cores,hospitalPlans,ceiling} from "./hospital-plan.js";
+import {B,F1,F2,ROOF,levels,cores,hospitalPlans,hospitalPlan,hospitalLevelsFor,insideHospital,ceiling} from "./hospital-plan.js";
 import {powerLevel} from "./power.js";
 
 // Support coordinates, diffuser size and working bulbs share one list
@@ -42,7 +42,7 @@ for(const floor of levels){
   }
   if(floor===F1)lamps.push({floor,x:-1.65,z:4.1,circuit:0,turn:true,warm:false,flicker:true});
 }
-export function buildHallLights(group,b,build,floor){
+export function buildHallLights(group,b,build,floor,scope){
   if(!hospitalLamps[floor].length)return ()=>{};
   const h=ceiling(floor);
   // Keep steady tubes batched by circuit. Only faulty fittings need their
@@ -56,6 +56,7 @@ export function buildHallLights(group,b,build,floor){
   }
   const circuits=[0,1,2].map(n=>batch(n));
   for(const lamp of hospitalLamps[floor]){
+    if(scope?.profileId&&!insideHospital(lamp,scope))continue;
     const {x,z,circuit,turn,warm,flicker}=lamp;
     const tubes=flicker?batch(circuit,lamp):circuits[circuit];
     const part=(target,u,y,w,t,d,mat,tint)=>target.box(x+(turn?0:u),h-y,z+(turn?u:0),
@@ -102,14 +103,14 @@ export function updateHallFlicker(outages,time,reduced){
 // the three indoor levels and masks indoor spaces on the roof.
 // Stamp only the pools that change on a switch or fuse event.
 const scale=4,width=144*scale,depth=124*scale;
-export function createHospitalLighting(){
+export function createHospitalLighting(scope){
   const pixels=new Uint8Array(width*depth*4*4);
   const map=new T.DataTexture(pixels,width*2,depth*2);
   map.magFilter=map.minFilter=T.LinearFilter;
   map.needsUpdate=true;
   const switches=[],circuits=[];
-  for(const floor of levels){
-    const {rooms,props,walls}=hospitalPlans[floor],quadrant=floor-B;
+  for(const floor of hospitalLevelsFor(scope)){
+    const {rooms,props,walls}=hospitalPlan(scope,floor),quadrant=floor-B;
     const offsetX=quadrant%2*width,offsetZ=Math.floor(quadrant/2)*depth;
     const zone=new Uint8Array(width*depth);
     function stamp(x,z,rx,rz,paint){
@@ -140,9 +141,9 @@ export function createHospitalLighting(){
       });
     };
     const hall=()=>{
-      if(floor===F1)for(const q of exteriorLamps)if(q.on)
+      if(floor===F1)for(const q of exteriorLamps)if(q.on&&(!scope?.profileId||insideHospital({...q,floor},scope)))
         pool(q.x,q.z,5,5,0,Number(!!q.warm),q.warm?.48:.76);
-      for(const q of hospitalLamps[floor])if(q.circuit<=power)
+      for(const q of hospitalLamps[floor])if(q.circuit<=power&&(!scope?.profileId||insideHospital(q,scope)))
         pool(q.x,q.z,q.turn?6.2:5,q.turn?5:6.2,0,q.flicker?3:Number(q.warm),q.warm?.76:1);
     };
     circuits.push(()=>{

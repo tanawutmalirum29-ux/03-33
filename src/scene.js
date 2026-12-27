@@ -32,7 +32,7 @@ import {createHospitalLighting,updateHallFlicker} from "./hospital-lighting.js";
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
 import { createHospitalLiftCabins, liftSteel } from "./hospital-lift-visual.js";
 import { sameLiftTrip } from "./hospital.js";
-import { ROOF,B,F1,F2,hospitalFeeds,elevation,hospitalStairAt } from "./hospital-plan.js";
+import { ROOF,B,F1,F2,hospitalFeedsFor,hospitalLevelsFor,elevation,hospitalStairAt } from "./hospital-plan.js";
 import { roomLightOn } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -234,13 +234,16 @@ export function createScene(canvas) {
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(classic, build, sign, glow);
   const hospitalFloors=new Map();
-  let transitScene,hospitalLiftCabins,hospitalLighting,hospitalStairs;
+  const lightMaps=new Map();
+  let transitScene,hospitalLiftCabins,hospitalStairs;
   function showHospitalLevel(floor,game,t,viewer){
-    if(!hospitalFloors.has(floor)){
-      const level=hospitalLevel(floor,build,sign,glow);
-      hospitalFloors.set(floor,level);scene.add(level.group);
+    const h=game.hospital,key=(h.profileId??"full")+":"+floor;
+    if(!hospitalLevelsFor(h).includes(floor))return;
+    if(!hospitalFloors.has(key)){
+      const level=hospitalLevel(floor,build,sign,glow,h);
+      hospitalFloors.set(key,level);scene.add(level.group);
     }
-    const level=hospitalFloors.get(floor);level.group.visible=true;
+    const level=hospitalFloors.get(key);level.group.visible=true;
     level.update(game,t,viewer,qualityRange,u.hallOutages.value[floor-B]);
   }
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null, reduceDormEffects=false) {
@@ -266,17 +269,21 @@ export function createScene(canvas) {
       materials.liftSteel??=surface(liftSteel(),0,u);
       materials.hospitalDoor??=surface(hospitalDoorSkin(),0,u);
       materials.hospitalConcrete??=surface(hospitalConcrete(),3,u);
-      hospitalStairs??=createHospitalStairs(scene,build);
-      hospitalStairs.visible=true;
-      hospitalLiftCabins??=createHospitalLiftCabins(scene,build,sign);
-      hospitalLiftCabins.update(game,height(self));
-      u.cabinHeights.value=hospitalLiftCabins.heights;
+      if(hospitalLevelsFor(game.hospital).length>1){
+        hospitalStairs??=createHospitalStairs(scene,build);
+        hospitalStairs.visible=true;
+        hospitalLiftCabins??=createHospitalLiftCabins(scene,build,sign);
+        hospitalLiftCabins.update(game,height(self));
+        u.cabinHeights.value=hospitalLiftCabins.heights;
+      }
       if(current===ROOF){
         const h=game.hospital,post=game.result==="won"&&h.escapedRoute===3?self.hospitalBoarding:null;
         const signal=hospitalFlarePose(h,post),wired=(h.routeProgress?.[3]||0)>=2?2:0;
         u.hospitalSignal.value.set(signal?.x??0,signal?elevation(ROOF)+signal.y:0,signal?.z??0,wired+(signal?.glow??0));
       }
-      hospitalLighting??=createHospitalLighting();
+      const key=game.hospital.profileId??"full";
+      if(!lightMaps.has(key))lightMaps.set(key,createHospitalLighting(game.hospital));
+      const hospitalLighting=lightMaps.get(key);
       hospitalLighting.update(game);
       u.hospitalLightMap.value=hospitalLighting.map;
       for(const f of floors.values())f.level.visible=false;
@@ -628,7 +635,7 @@ export function createScene(canvas) {
       const archived={...game,stage:"search",installed:2,roomDoor:{closed:false},players:{},drops:[]};
       showFloor(feed,archived,t,false,{action:"archive"});
       floors.get(3).props.visible=false;
-      vision.update(blind?{...feed,job:"blind"}:null);
+      vision.update(blind?{...feed,job:"blind"}:null,[],false,game?.hospital);
       canvas.classList.toggle("blind",blind);canvas.classList.add("surveillance");
       scene.background.setHex(0x101d1e);u.lamp.value=0;u.power.value=1;u.restored.value=2;
       u.storm.value=0;u.exposure.value=view.exposure*1.33;
@@ -640,7 +647,7 @@ export function createScene(canvas) {
       motes.position.y=0;
       renderer.render(scene,camera);return true;
     }
-    const feed = !spectating && watching(player) && (game.hospital?hospitalFeeds:game.dorm?cameras:feeds)[player.camera];
+    const feed = !spectating && watching(player) && (game.hospital?hospitalFeedsFor(game.hospital):game.dorm?cameras:feeds)[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
@@ -689,7 +696,7 @@ export function createScene(canvas) {
       u.playerEye.value.set(lens3.eye.x,lens3.eye.y,lens3.eye.z);
       u.playerLook.value.set(lens3.direction.x,lens3.direction.y,lens3.direction.z);
     }
-    vision.update(spectating ? null : self,echoes,third);
+    vision.update(spectating ? null : self,echoes,third,game?.hospital);
     scene.background.setHex(game?.hospital&&self?.floor===ROOF?0x182d43:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && canIlluminate(self) ? (spectating?.64:1)*(usableLight(self)?1:.55) : 0;

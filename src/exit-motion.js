@@ -1,7 +1,7 @@
 // Visual-only presentation of host-owned cumulative exit opening.
 // No simulation, collisions, scoring, sounds or task authority live here.
 import { sites } from "./dorm-plan.js";
-import { hospitalPlans, F1, B, ROOF, pad } from "./hospital-plan.js";
+import { hospitalPlan, F1, B, ROOF, pad } from "./hospital-plan.js";
 export const EXIT_DURATION=50;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const ease=v=>{const k=clamp(v);return k*k*(3-2*k);};
@@ -26,7 +26,7 @@ export function exitActorPresentation(game,p){
   if(hospital){
     const i=Number(id);
     if(i===3)target={x:pad.x,z:pad.z,floor:ROOF};
-    else{const f=i===2?B:F1,prop=hospitalPlans[f]?.props.find(q=>q.kind==="exitControl"&&q.route===i);if(prop)target={...prop,floor:f};}
+    else{const f=i===2?B:F1,prop=hospitalPlan(game.hospital,f)?.props.find(q=>q.kind==="exitControl"&&q.route===i);if(prop)target={...prop,floor:f};}
   }else target=sites[dormant[id]];
   if(!target||target.floor!==p.floor)return null;
   const dx=target.x-p.x,dz=target.z-p.z,range=Math.hypot(dx,dz);

@@ -2,7 +2,8 @@ import {characterName} from "./character-names.js";
 import { hunterAllyPoint } from "./hunters.js";
 import {roofLanes} from "./hospital-roof.js";
 import { questMarkers,questFloorBadge,drawQuestMark } from "./quest-completion.js";
-import { outlines,grounds,cores,F1,F2,pad,hospitalPlans,hospitalStationLabel,levelName,levelCode,ROOF } from "./hospital-plan.js";
+import { isCompact } from "./map-scope.js";
+import { outlines,cores,F1,F2,pad,hospitalPlan,hospitalOutline,hospitalLevelsFor,hospitalStationLabel,levelName,levelCode,ROOF } from "./hospital-plan.js";
 import { hospitalScenario,caseChapter,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,hospitalCaseProgress,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
 import { hospitalRouteStatus } from "./hospital-guide.js";
@@ -17,8 +18,9 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   if(opened||!selected){selected=target?.floor??completions.at(-1)?.floor??p.floor;zoom=false;}
   if(selectedQuestId!==tracked&&target){selected=target.floor;zoom=false;last=null;}
   tracked=selectedQuestId;
-  const floor=selected;
-  const h=game.hospital,ghost=p===game.ghost,plan=hospitalPlans[floor],outline=floor===F1?grounds:outlines[floor];
+  const h=game.hospital,compact=isCompact(h),floors=hospitalLevelsFor(h);
+  if(!floors.includes(selected))selected=p.floor;
+  const floor=selected,ghost=p===game.ghost,plan=hospitalPlan(h,floor),outline=hospitalOutline(h,floor);
   const warp=ghost&&p.type==="blackout";
   $("hospitalWarp").hidden=!warp;
   if(warp){
@@ -34,6 +36,8 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const tabs=$("hospitalLevels");tabs.hidden=false;
   for(const button of tabs.children){
     const id=Number(button.value);
+    button.hidden=!!id&&!floors.includes(id);
+    if(button.hidden){button.onclick=null;continue;}
     button.setAttribute("aria-pressed",String(id?id===floor:!!zoom));
     if(id){const label=button.dataset.questBaseLabel??=button.textContent;button.textContent=label+(questFloorBadge(completions,id));}
     button.onclick=()=>{
@@ -49,7 +53,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const partner=hunterAllyPoint(game,p,floor);
   const dots=ghost?[]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[plan.doors.map(d=>+!!h.closed[d.id]).join(""),completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[h.profileId,plan.doors.map(d=>+!!h.closed[d.id]).join(""),completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -57,13 +61,13 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     $("plan").setAttribute("viewBox",zoom?"-64 18 488 320":floor===F1?"-6 18 372 320":"-42 18 444 320");
     $("plan").setAttribute("aria-label",levelName(floor));
     $("pauseTitle").textContent=levelName(floor);
-    $("mapHint").textContent="คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
-    $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ! งานพลาด · ● งานสำเร็จ":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เขียว เปิดแล้ว · เส้นประ ท่อ";
+    $("mapHint").textContent=compact?"Compact · ชั้น 1 · ไฟสำรอง "+game.installed+"/2":"คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
+    $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ! งานพลาด · ● งานสำเร็จ":compact?"▲ ตัวคุณ · ชั้น 1":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เขียว เปิดแล้ว · เส้นประ ท่อ";
     if(ghost&&game.partner)$("legend").textContent+=" · ◉ เพื่อนชั้นเดียวกัน";
     $("journalName").textContent="เวรสุดท้ายของสายฝน ";
     const caseProgress=hospitalCaseProgress(h);$("noteTotal").textContent=caseProgress.done+"/"+caseProgress.total;
     svg("polygon",{points:path(outline.map(([x,z])=>[X(x),Y(z)])),class:"route"});
-    if(floor===F1)svg("polygon",{points:path(outlines[F1].map(([x,z])=>[X(x),Y(z)])),stroke:"#668d88",fill:"#16312e"});
+    if(floor===F1&&!compact)svg("polygon",{points:path(outlines[F1].map(([x,z])=>[X(x),Y(z)])),stroke:"#668d88",fill:"#16312e"});
     const label=(x,z,text,color="#e3efe8",size=10)=>svg("text",{x:X(x),y:Y(z)+3,style:"fill:"+color+";font-size:"+size+"px"},text);
     for(const w of plan.walls)if(!w.edge)svg("rect",{x:X(w.x-w.w/2),y:Y(w.z-w.d/2),width:Math.max(1.25,w.w*scale),height:Math.max(1.25,w.d*scale),fill:"#8caaa7"});
     for(const b of plan.props)svg("rect",{x:X(b.x-b.w/2),y:Y(b.z-b.d/2),width:b.w*scale,height:b.d*scale,fill:"#101d1c"});
@@ -87,7 +91,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
         label(r.x,r.z,zoom?r.name:r.name.replace("โถงประชาสัมพันธ์","โถง").replace("เครื่องกำเนิดไฟ","เครื่องไฟ").replace("เครื่องสำรอง","สำรอง").replace("ห้อง",""),isGoal?"#ffda88":"#e3efe8",zoom?12:9.8);
     }
     if(floor===ROOF){svg("circle",{cx:X(pad.x),cy:Y(pad.z),r:13.7*scale,stroke:"#d68246",fill:"none"});label(pad.x,pad.z,"H");}
-    for(const q of cores)label(q.x,q.z+q.dir*3.5,q.id,"#93ffe3",11);
+    if(!compact)for(const q of cores)label(q.x,q.z+q.dir*3.5,q.id,"#93ffe3",11);
     for(const q of plan.ports){
       if(q.kind==="vent"){
         if(ghost||q.dir<0)continue;
@@ -135,7 +139,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     }
     if(warp)entry(characterName("blackout"),"เลือกชั้นและห้องที่ไม่มีคนยืนใกล้จุดวาร์ป รอ 45 วินาทีก่อนใช้ซ้ำ");
     entry("03:33",hospitalScenario.intro);
-    entry("การเดินทาง","เดินขึ้นลงบันได ▲ ▼ ได้โดยไม่กด E ลิฟต์ L เปิดหลังติดตั้งฟิวส์ 2 ตัว กด E เรียกด้านนอก รอประตูเปิดแล้วเดินเข้า กด E เลือกชั้นด้านใน ทั้งคนและผีขึ้นร่วมกันได้ 6 ตัว คนมุดท่อข้ามห้องที่ชั้น 1 และ 2 ได้");
+    entry("การเดินทาง",compact?"ชั้น 1 เปิดเฉพาะเขตผู้ป่วยนอก ติดตั้งฟิวส์ 2 ตัวที่ห้องเก็บของ 2 แล้วดูกล้องได้ที่รอตรวจ 3 ใช้ท่อลมข้ามห้องตรวจหรือห้องเก็บของ":"เดินขึ้นลงบันได ▲ ▼ ได้โดยไม่กด E ลิฟต์ L เปิดหลังติดตั้งฟิวส์ 2 ตัว กด E เรียกด้านนอก รอประตูเปิดแล้วเดินเข้า กด E เลือกชั้นด้านใน ทั้งคนและผีขึ้นร่วมกันได้ 6 ตัว คนมุดท่อข้ามห้องที่ชั้น 1 และ 2 ได้");
     if(opened)$("records").scrollTop=0;
   }
   // Update the countdown in place, without redrawing the map or jumping the scroll.
@@ -162,10 +166,10 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
 export function hospitalRadar(c,game,p,yaw,ghost){
   c.save();c.translate(360,176);c.scale(3.8,3.8);c.lineWidth=.35;
   c.strokeStyle="#b6dfdc";c.beginPath();
-  for(const [x,z] of outlines[p.floor])c.lineTo(x,z);
+  for(const [x,z] of isCompact(game.hospital)?hospitalOutline(game.hospital,p.floor):outlines[p.floor])c.lineTo(x,z);
   c.closePath();c.stroke();
   c.fillStyle="#7e9898";
-  for(const b of hospitalPlans[p.floor].walls)if(!b.edge)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
+  for(const b of hospitalPlan(game.hospital,p.floor).walls)if(!b.edge)c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
   const dot=(q,color)=>{c.beginPath();c.arc(q.x,q.z,1.15,0,2*Math.PI);c.fillStyle=color;c.fill();};
   if(ghost){
     for(const q of p.listenMarks||[])if(q.ttl>0&&q.floor===p.floor)dot(q,"#b6edfc");

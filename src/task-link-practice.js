@@ -7,7 +7,7 @@ import {practiceSandbox} from './practice-authority.js';
 import {linkStation,practiceAdvanceLinkSource,practiceResetLinkStation} from './task-link-stations.js';
 import {taskLinkPracticeView,taskLinkHunterView,handleTaskLinkInput,tickTaskLinkDetach,tickTaskLinks,resetTaskLinkPractice} from './task-link.js';
 import {hunters} from './hunters.js';
-import {distance,sight} from './floor.js';
+import {actorDistance,actorSight,distance,sight} from './floor.js';
 import {HUNTER_VISUAL_RANGE} from './hunter-vision-range.js';
 
 const ok=(text,extra={})=>({ok:true,text,...extra}),bad=text=>({ok:false,text});
@@ -24,7 +24,9 @@ function auditRecipient(g,h){
  // the corresponding role projection by core (slot may be null). Do not
  // inspect raw host link state as if it were the hunter's view.
  const v=taskLinkHunterView(g,h),raw=JSON.stringify(v??{}),endpoints=v?.endpoints||[];
- const localOnly=endpoints.every(e=>{const st=linkStation(g,e.id);return st&&e.floor===h.floor&&st.floor===e.floor&&Math.hypot(st.x-e.x,st.z-e.z)<.001&&distance(h,e)<=HUNTER_VISUAL_RANGE&&sight(h,e,g);});
+ // The hunter sees standing actors over low scenery. Keep the separate
+ // range, same-floor, endpoint identity and hidden-link checks below.
+ const localOnly=endpoints.every(e=>{const st=linkStation(g,e.id);return st&&e.floor===h.floor&&st.floor===e.floor&&Math.hypot(st.x-e.x,st.z-e.z)<.001&&actorDistance(g,h,st)<=HUNTER_VISUAL_RANGE&&actorSight(g,h,st);});
  return {hunter:h.type,actor:h.slot??'AI',ok:localOnly&&!v?.links?.length&&!v?.stations?.length&&!v?.active&&!/"(sourceId|targetId|destination|source|target|linkId)"\s*:/.test(raw),endpoints:endpoints.map(e=>({id:e.id,x:e.x,z:e.z,floor:e.floor}))};
 }
 export function engineerPracticeView(game){

@@ -87,10 +87,11 @@ import { createLiveMinimap } from "./live-minimap.js";
 import { exitWorkView,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } from "./exit-ui.js";
 import { cancelExitOpening } from "./exit-opening.js";
 import { ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
-import { caseChapter, hospitalScenario, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
+import { hospitalCompact,isCompact } from "./map-scope.js";
+import { caseChapter, hospitalScenario,hospitalPanelLocation,hospitalEscapePlans, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
 import { liftPickerState, liftDestinationRequest } from "./lift-ui.js";
 import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
-import { levelName as hospitalLevelName,levels,levelCode,hospitalFeeds,hospitalPlans,hospitalStationLabel } from "./hospital-plan.js";
+import { levelName as hospitalLevelName,levels,levelCode,hospitalFeedsFor,hospitalPlan,hospitalLevelsFor,hospitalStationLabel } from "./hospital-plan.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
@@ -543,6 +544,14 @@ function renderPractice(){
   const cfg=practiceConfig=practiceOptions(practiceConfig||{}),ghost=cfg.side==="ghost";
   for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
   for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.setAttribute("aria-pressed",String(button.dataset.practiceMap===cfg.map));
+  $("practiceScope").hidden=cfg.map!=="hospital";
+  for(const button of $("practiceScope").querySelectorAll("button"))
+    button.setAttribute("aria-pressed",String(button.dataset.practiceScope===(cfg.mapScope??"full")));
+  const hospital=$("practice").querySelector('[data-practice-map="hospital"]');
+  const scope=cfg.mapScope==="compact"?hospitalCompact:null;
+  const summary={...scope,questMode:true,log:[]};
+  hospital.querySelector("time").textContent=clock(scope?.seconds??hospitalScenario.seconds);
+  hospital.querySelector("small").textContent=(isCompact(scope)?"ชั้น 1":"4 ชั้น")+" · "+hospitalCaseProgress(summary).total+" งาน · "+hospitalEscapePlans(summary).length+" ทางออก";
   $("practiceJobWrap").hidden=ghost;$("practicePerkWrap").hidden=!ghost;
   if(!ghost)setupPortrait("practiceHumanPortrait",cfg.job);
   setupPortrait("practiceGhostPortrait",cfg.ghostType);
@@ -579,6 +588,7 @@ function openPractice(){
 function changePractice(patch){practiceConfig=practiceOptions({...practiceConfig,...patch});renderPractice();}
 function practiceChoice(id,title,items,current,onPick){chooseFrom($(id),title,items,current,onPick);}
 $("openPractice").onclick=openPractice;
+for(const button of $("practiceScope").querySelectorAll("button"))button.onclick=()=>changePractice({mapScope:button.dataset.practiceScope});
 for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.onclick=()=>changePractice({map:button.dataset.practiceMap});
 for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.onclick=()=>{
  const side=button.dataset.practiceSide;if(side!==practiceConfig.side)changePractice({side,count:side==="ghost"?3:1});
@@ -1167,7 +1177,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("home").hidden = true;
   $("practiceTag").hidden=!world.practice;
   $("practiceReset").hidden=!world.practice;
-  scenario.itemHints.fuse=world.hospital?"ห้องไฟ B1":"ตู้ไฟทางเหนือ";
+  scenario.itemHints.fuse=world.hospital?hospitalPanelLocation(world.hospital):"ตู้ไฟทางเหนือ";
   $("hud").classList.toggle("hospital",!!world.hospital);
   if(world.hospital){
     closePanel();lastFrame=performance.now();$("hud").hidden=false;
@@ -1382,7 +1392,7 @@ $("map").onclick = $("pause").onclick = pause;
 $("resume").onclick = resume;
 $("warpRoom").onclick=()=>{
   const button=$("warpRoom"),floor=Number(button.dataset.floor);
-  const items=hospitalPlans[floor].rooms.map(r=>({key:r.code,name:r.code+" · "+(r.display??r.name)}));
+  const items=hospitalPlan(game.hospital,floor).rooms.map(r=>({key:r.code,name:r.code+" · "+(r.display??r.name)}));
   chooseFrom(button,hospitalLevelName(floor),items,button.value,key=>{
     button.value=key;button.textContent=items.find(q=>q.key===key).name;
   });
@@ -1669,7 +1679,7 @@ $("shadowClearPath").onclick=()=>{if(shadowDebugAllowed()){delete actor().shadow
 $("shadowInspect").onclick=()=>{if(!shadowDebugAllowed())return;const o=inspectShadowObject(game,actor(),nextControlAim().yaw+Math.PI);shadowReport=o?JSON.stringify(o,null,2):"ไม่พบวัตถุในระยะเล็ง";$("shadowDebugInfo").textContent=shadowReport;};
 $("shadowScan").onclick=async()=>{
  if(!shadowDebugAllowed())return;const origin=game,rows=[];$("shadowDebugInfo").textContent="กำลังตรวจ Collision ทั้งแมพ…";
- for(const floor of game.hospital?[10,11,12,13]:game.dorm?[1,2,3,4]:[2,3]){
+ for(const floor of game.hospital?hospitalLevelsFor(game.hospital):game.dorm?[1,2,3,4]:[2,3]){
   await new Promise(requestAnimationFrame);if(game!==origin||!shadowDebugAllowed())return;
   const report=auditShadow(game,floor);rows.push({floor,counts:report.counts,issues:report.objects.filter(x=>x.missing)});
  }
@@ -2218,7 +2228,7 @@ function checkEvents() {
   } else if (taken > events.fuses) {
     if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังยันต์และ "+characterName("guard"));
     else notice(taken === 1 ? "มันตื่นแล้ว! หนีหรือใช้ยันต์และสกิล "+characterName("guard") :
-      taken === FUSE_TOTAL ? (game.hospital?"ครบแล้ว ไปห้องไฟ B1":"ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก") : "เก็บฟิวส์ได้อีกชิ้น");
+      taken === FUSE_TOTAL ? (game.hospital?"ครบแล้ว ไป"+hospitalPanelLocation(game.hospital):"ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก") : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
     if (ghost) notice("คนทำภารกิจคืบหน้า");
   } else if(game.dorm&&game.installed>events.installed){
@@ -2382,7 +2392,7 @@ function refreshHUD() {
     $("prevFeed").hidden=$("nextFeed").hidden=archive;
     $("archivePause").hidden=$("archiveRestart").hidden=$("archiveCaption").hidden=!archive;
     $("feedMode").textContent=archive?"ARCHIVE":"LIVE";
-    const feedList=game.hospital?hospitalFeeds:game.dorm?cameras:feeds,feed=feedList[self.camera];
+    const feedList=game.hospital?hospitalFeedsFor(game.hospital):game.dorm?cameras:feeds,feed=feedList[self.camera];
     if(recording){
       $("feedName").textContent="ภาพย้อนหลัง · 03:33";
       $("feedCount").textContent=(recording.index+1)+"/3 · "+Math.ceil(Math.max(0,ARCHIVE_DURATION-recording.time))+" วิ";
@@ -2508,7 +2518,7 @@ function refreshHUD() {
   if(game.hospital){
     const route=hospitalActiveExit(game);
     if(route)$("carrierStatus").textContent=route.title+" · "+(route.phase==="ready"?"เปิดแล้ว · หนีได้":route.elapsedSeconds+" / "+EXIT_SECONDS+" วิ");
-    else if(hospitalCaseComplete(game.hospital))$("carrierStatus").textContent="4 ทางหนี · ดูสมุด M";
+    else if(hospitalCaseComplete(game.hospital))$("carrierStatus").textContent=hospitalEscapePlans(game.hospital).length+" ทางหนี · ดูสมุด M";
   }
   $("hud").classList.toggle("hiding", !!p.hidden||!!p.hospitalHide);
   $("slats").hidden = !p.hidden || !!p.hospitalHide;
@@ -2814,7 +2824,7 @@ function frame(now) {
   if (now - lastDraw < 1000 / fps) return;
   lastDraw = now;
   const questCamera=questUI.camera;
-  const feedsForMap=game?.hospital?hospitalFeeds:feeds;
+  const feedsForMap=game?.hospital?hospitalFeedsFor(game.hospital):feeds;
   const renderGame=questUI.open&&questCamera!=null&&feedsForMap[questCamera]&&game?.players[me]?
     {...game,players:{...game.players,[me]:{...game.players[me],camera:questCamera,monitorTime:1}}}:game;
   const profile=!!dormQA&&!!game?.dorm;

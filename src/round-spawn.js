@@ -3,7 +3,9 @@
 // spawns, and check the live collision layer (including photo tripods).
 import {levels as dormLevels,stairAt} from "./dorm-plan.js";
 import {dormClear} from "./dorm-path.js";
-import {hospitalPlans,hospitalClear,hospitalStairAt} from "./hospital-plan.js";
+import {isCompact} from "./map-scope.js";
+import {sight} from "./floor.js";
+import {hospitalPlan,hospitalLevelsFor,hospitalClear,hospitalStairAt} from "./hospital-plan.js";
 import {cameraControl} from "./osman-world.js";
 import {height} from "./stairs.js";
 import {hunters} from "./hunters.js";
@@ -17,10 +19,10 @@ export const spawnDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b)
 const point=p=>({x:p.x,z:p.z,floor:p.floor,...(p.v2?{v2:true}:{})});
 export const roundSpawnClear=(game,p)=>[p.x,p.z,p.floor].every(Number.isFinite)&&
  (game.dorm?dormLevels.includes(p.floor)&&!stairAt(p)&&dormClear(game,p.x,p.z,p.floor):
-  !!hospitalPlans[p.floor]&&!hospitalStairAt(p)&&hospitalClear(p.x,p.z,p.floor,game));
+  !!hospitalPlan(game.hospital,p.floor)&&!hospitalStairAt(p)&&hospitalClear(p.x,p.z,p.floor,game));
 export function roundSpawnPads(game){
  const positions=game.dorm?dormLevels.flatMap(floor=>dormPads.map(([x,z])=>({x,z,floor,v2:true}))):
-  Object.values(hospitalPlans).flatMap(plan=>plan.rooms.map(r=>point(r.spawn)));
+  hospitalLevelsFor(game.hospital).flatMap(f=>hospitalPlan(game.hospital,f).rooms.map(r=>point(r.spawn)));
  return positions.filter(p=>roundSpawnClear(game,p));
 }
 const draw=(list,rand)=>list[Math.max(0,Math.min(list.length-1,Math.floor(rand()*list.length)))];
@@ -37,7 +39,7 @@ export function assignRoundSpawns(game,rand=Math.random){
   Object.assign(hunter,point(at),{yaw:at.yaw??rand()*Math.PI*2});hunterPositions.push(hunter);
  }
  for(const survivor of Object.values(game.players)){
-  const choices=pads.filter(p=>hunterPositions.every(q=>spawnDistance(p,q)>=ROUND_HUNTER_GAP)&&survivorPositions.every(q=>spawnDistance(p,q)>=TEAM_GAP));
+  const choices=pads.filter(p=>hunterPositions.every(q=>spawnDistance(p,q)>=ROUND_HUNTER_GAP&&(!isCompact(game.hospital)||!sight(p,q,game)))&&survivorPositions.every(q=>spawnDistance(p,q)>=TEAM_GAP));
   const at=draw(choices,rand);
   if(!at)throw Error("ไม่มีจุดเกิดผู้รอดชีวิตที่ปลอดภัย");
   Object.assign(survivor,point(at),{yaw:rand()*Math.PI*2});survivorPositions.push(survivor);

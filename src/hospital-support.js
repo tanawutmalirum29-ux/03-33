@@ -1,7 +1,7 @@
 import {hasMedkitCache} from "./medkit-cache.js";
 // Host-only finite support planning. Never writes inventory, doors, lights,
 // quest state or player coordinates; normal actionAt/use/drop inputs execute.
-import { hospitalPlans, hospitalClear } from "./hospital-plan.js";
+import { hospitalPlan, hospitalClear } from "./hospital-plan.js";
 import { hospitalQuestSpecs } from "./hospital.js";
 import { actionAt } from "./story.js";
 import { distance, sight } from "./floor.js";
@@ -12,7 +12,10 @@ const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const cost=(a,b)=>range(a,b)+Math.abs(a.floor-b.floor)*24;
 const charge=p=>p.items.reduce((n,i)=>n+lightCharge(i),0);
 const ready=p=>standing(p)&&p.bot&&!p.hidden&&!p.hospitalHide&&!p.transit&&p.camera==null;
-const taskRoom=q=>hospitalPlans[q.floor]?.rooms.find(r=>r.id===q.stationId||r.name===q.name)||hospitalPlans[q.floor]?.rooms.find(r=>Math.abs(q.x-r.x)<r.w/2&&Math.abs(q.z-r.z)<r.d/2);
+function taskRoom(game,q){
+  const rooms=hospitalPlan(game.hospital,q.floor)?.rooms;
+  return rooms?.find(r=>r.id===q.stationId||r.name===q.name)||rooms?.find(r=>Math.abs(q.x-r.x)<r.w/2&&Math.abs(q.z-r.z)<r.d/2);
+}
 const yawTo=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
 const utilityKinds=new Set(["heal","supply","switch","door"]);
 const caches=new WeakMap();
@@ -73,7 +76,7 @@ function utilityCandidate(game,p,q,priority){
   return approach(game,p,goal);
 }
 function watchPoints(game,task){
-  const r=taskRoom(task);
+  const r=taskRoom(game,task);
   const from=r?.entry??r?.spawn??task,points=[];
   if(!r){
     for(let i=0;i<12;i++){const angle=i*Math.PI/6;const q={x:from.x+Math.cos(angle)*6,z:from.z+Math.sin(angle)*6,floor:from.floor};
@@ -102,12 +105,12 @@ export function hospitalSupportAssignments(game,primary){
   // never get reserved twice. Don't manufacture a supply by counting a walk.
   const candidates=[];
   const add=(slot,q,score)=>{if(q)candidates.push({slot,q,cost:score});};
-  const workerRooms=[...primary].map(([s,q])=>[s,taskRoom(q),q]).filter(([,r])=>r);
+  const workerRooms=[...primary].map(([s,q])=>[s,taskRoom(game,q),q]).filter(([,r])=>r);
   const specs=hospitalQuestSpecs(game),done=new Set(h.log.map(([c,i])=>"hospital:chapter:"+c+":"+i));
   const openIds=new Set(specs.filter(q=>q.status==="open").map(q=>q.id));
   if(game.installed>=2)done.add("hospital:chapter:2:0");
   for(const [slot,p] of entries){
-    const plan=hospitalPlans[p.floor];if(!plan)continue;
+    const plan=hospitalPlan(game.hospital,p.floor);if(!plan)continue;
     const previous=old?.goals.get(slot);
     const bias=q=>key(previous)===key(q)?-3:0;
     for(const d of game.drops)if(p.items.length<CAPACITY-1&&nearbyDropCandidate(game,p,d)){
@@ -140,7 +143,7 @@ export function hospitalSupportAssignments(game,primary){
     for(const t of specs.filter(q=>q.status==="locked"&&q.chapter!=null&&q.type!=="bell"&&q.type!=="fuse"&&q.type!=="pickup"&&
         (Array.isArray(q.requires)?q.requires.filter(id=>!done.has(id)).length===1&&q.requires.filter(id=>!done.has(id)).every(id=>openIds.has(id)):q.chapter>=h.chapter&&q.chapter<=h.chapter+1))){
       if(assigned.some(q=>q.floor===t.floor&&range(q,t)<2)||game.installed<2&&t.floor>p.floor)continue;
-      const r=taskRoom(t),at=r?.entry??t;
+      const r=taskRoom(game,t),at=r?.entry??t;
       if(!hospitalClear(at.x,at.z,at.floor,game))continue;
       const q={...at,kind:"prepare",support:true,supportKey:"prepare:"+t.id};
       // Only preposition if there's actual remaining travel. A bot that
@@ -161,7 +164,7 @@ export function hospitalSupportAssignments(game,primary){
     // A watch is assigned to a fixed work access, not a person. It remains
     // a distinct category from actual task/utility progress.
     for(const [worker,t] of primary){
-      const r=taskRoom(t);
+      const r=taskRoom(game,t);
       if(worker===slot||cost(p,r??t)>65)continue;
       const points=watchPoints(game,t);
       if(!points.length)continue;

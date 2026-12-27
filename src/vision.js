@@ -1,5 +1,5 @@
 import { plans } from "./dorm-plan.js";
-import { hospitalPlans,elevation,grounds,outlines } from "./hospital-plan.js";
+import { hospitalPlan,hospitalPlans,elevation,grounds,outlines } from "./hospital-plan.js";
 import { listenPulse } from "./listen-perk.js";
 import {isCloaked} from "./ghost-powers.js";
 import {hunterVisible} from "./hearing.js";
@@ -157,7 +157,7 @@ export function createVision(scene, camera, u) {
     haze.renderOrder=0;
     haze.userData.strength=hazeStrength;haze.visible=hazeStrength>.02;
   }
-  function update(self, voices=[], third=false) {
+  function update(self, voices=[], third=false, hospital) {
     const blind = self?.job === "blind";
     if(u.ghostSight)u.ghostSight.value=Number(!!self?.type&&!self?.job);
     const scan=!blind&&self?.type?listenPulse(self):null;
@@ -165,7 +165,7 @@ export function createVision(scene, camera, u) {
     scanRing.visible=!!scan&&scan.radius>.1;
     if(scanRing.visible){scanRing.position.set(scan.x,(hospitalPlans[scan.floor]?elevation(scan.floor):(scan.floor-3)*3.8)+.06,scan.z);scanRing.scale.setScalar(scan.radius);}
     group.visible = !!pulse || !!(blind&&voices.some(v=>v.floor===self.floor));
-    wire.geometry=hospitalPlans[self?.floor]?(hospitalWires[self.floor]??=outlineGeometry(hospitalPlans[self.floor].walls)):self?.v2?(dormWires[self.floor]??=outlineGeometry(plans[self.floor].walls)):geometry;
+    wire.geometry=hospitalPlans[self?.floor]?(hospitalWires[(hospital?.profileId??"full")+self.floor]??=outlineGeometry(hospitalPlan(hospital,self.floor).walls)):self?.v2?(dormWires[self.floor]??=outlineGeometry(plans[self.floor].walls)):geometry;
     wire.material.uniforms.viewerFloor.value=(self?.v2||hospitalPlans[self?.floor])?self.floor:Number(self?.floor===2);
     for(let i=0;i<4;i++){
       const v=blind?voices[i]:null;

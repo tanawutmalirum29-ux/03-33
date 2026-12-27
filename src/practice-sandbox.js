@@ -12,7 +12,7 @@ import { jobs,ghosts } from './abilities.js';
 import { hunters } from './hunters.js';
 import { clear,sight,distance } from './floor.js';
 import { plans,levels as dormLevels,levelName as dormLevelName,stairAt } from './dorm-plan.js';
-import { hospitalPlans,levels as hospitalLevels,levelName as hospitalLevelName,hospitalStairAt } from './hospital-plan.js';
+import { hospitalPlan,hospitalLevelsFor,levelName as hospitalLevelName,hospitalStairAt } from './hospital-plan.js';
 import { hospitalLiftLanding,leaveHospitalHide,hospitalAction } from './hospital.js';
 import {dormAction} from './dorm-play.js';
 import { cancelExitOpening } from './exit-opening.js';
@@ -57,7 +57,7 @@ function roomPoint(game,room,except){
  for(const z of [0,-.25,.25,-.38,.38])for(const x of [0,-.25,.25,-.38,.38])choices.push({...center,x:center.x+room.w*x,z:center.z+room.d*z});
  return choices.filter(Boolean).map(p=>coords(game,{...p,floor:p.floor??room.floor})).find(p=>safe(game,p,except))??null;
 }
-function mapRooms(game,floor){return (game.hospital?hospitalPlans:plans)[floor]?.rooms||[];}
+function mapRooms(game,floor){return (game.hospital?hospitalPlan(game.hospital,floor):plans[floor])?.rooms||[];}
 function floorSpot(game,floor,except){
  const anchors=game.dorm?[[0,14],[-8,-9.8],[8,-9.8],[-8,9.8],[8,9.8],[-18,0],[18,0]]:[[0,.4],[-12,0],[12,0],[0,3.9],[-4,1],[4,1]];
  for(const [x,z] of anchors){const p=coords(game,{x,z,floor});if(safe(game,p,except))return p;}
@@ -66,7 +66,7 @@ function floorSpot(game,floor,except){
 }
 function destinationPoint(game,id,except){
  if(typeof id!=='string'||id.length>100)return null;
- const [kind,rawFloor,rawId]=id.split(':');const floor=Number(rawFloor),floors=game.hospital?hospitalLevels:dormLevels;
+ const [kind,rawFloor,rawId]=id.split(':');const floor=Number(rawFloor),floors=game.hospital?hospitalLevelsFor(game.hospital):dormLevels;
  if(kind==='actor'){
   const p=game.players[rawFloor];return p&&!p.eliminated&&!p.hidden&&!p.transit?nearby(game,p,except):null;
  }
@@ -86,7 +86,7 @@ function destinationPoint(game,id,except){
 }
 export function practiceFloors(game){
  if(!practiceSandbox(game))return [];
- return (game.hospital?hospitalLevels:dormLevels).map(floor=>({floor,name:(game.hospital?hospitalLevelName:dormLevelName)(floor)}));
+ return (game.hospital?hospitalLevelsFor(game.hospital):dormLevels).map(floor=>({floor,name:(game.hospital?hospitalLevelName:dormLevelName)(floor)}));
 }
 export function practiceDestinations(game,floor){
  if(!practiceSandbox(game))return [];

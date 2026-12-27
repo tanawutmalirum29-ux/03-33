@@ -34,6 +34,7 @@ export function practiceOptions(raw={}){
  const humanPerk=side==="human"?resolveHumanPerk(raw.humanPerk||"composure",jobs[job])||"composure":null;
  const map=raw.map==="hospital"?"hospital":"dorm";
  const o={side,job,ghostType,difficulty,count,perk,humanPerk,map};
+ if(map==="hospital"&&raw.mapScope==="compact")o.mapScope="compact";
  const opponentPerk=raw.opponentPerk==="none"||allowedOpponent(o).includes(raw.opponentPerk)?raw.opponentPerk:"random";
  return {...o,opponentPerk};
 }
@@ -48,7 +49,7 @@ export function createPracticeGame(raw={}){
  // A mixed cast uses ordinary career abilities and bot decisions.
  for(const [i,slot] of botSlots.entries())careers[slot]=available[i%available.length];
  const game=newGame(slots,{
-   map:o.map,dormV2:o.map==="dorm",ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
+   map:o.map,mapScope:o.mapScope,dormV2:o.map==="dorm",ghostSlot:ghost?0:null, difficulty:o.difficulty, careers, ghostType:o.ghostType,
    ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,questEnabled:true,
  });
  // Practice starts already unlocked, so it does not require waiting for the
