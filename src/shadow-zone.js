@@ -9,7 +9,9 @@ import {clear,legacyShadowSources,locationLabel} from "./floor.js";
 import {updateFloor,height} from "./stairs.js";
 import {cctvUnlocked} from "./power.js";
 import {shadowStairArea,shadowOnTreads} from "./shadow-stairs.js";
-export const SHADOW_WIDTH=.75,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.8,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
+// Halve the usable wall-side band; keep the physical body clearance separate.
+// Stair treads retain their continuous routes across logical floors.
+export const SHADOW_WIDTH=.375,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.8,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
 const BUCKET=3,EPS=1e-7,outer=SHADOW_RADIUS+SHADOW_WIDTH;
 const fixed=new Map(),cache=new WeakMap();
 const finite=(...v)=>v.every(Number.isFinite);
