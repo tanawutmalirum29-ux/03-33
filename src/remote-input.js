@@ -18,3 +18,10 @@ export function expireRemoteInputs(inputs,received,now){
   for(const slot of Object.keys(inputs))expireRemoteInput(inputs,received,slot,now);
 }
 export function noteRemoteInput(received,slot,now){if(String(slot)!=="0"&&Number.isFinite(now))received.set(String(slot),now);}
+
+// Only coalesce identical held controls. Pulses, board steps, releases,
+// and the first packet after reconnect always travel immediately.
+export function canCoalesceInput(input){
+  return !!input&&!(input.use||input.ward||input.skill||input.drop||input.channel||
+    input.attack||input.perk||input.trace||input.dollAction||input.taskLink||input.work);
+}

@@ -11,7 +11,7 @@ const {outputFiles}=await build({entryPoints:["worker/rooms.js"],...workerBuild}
 const script=outputFiles[0].text.replace("fetch(request, env) {","fetch(request, env) { if(!new URL(request.url).pathname.startsWith('/signal/'))return env.ASSETS.fetch(request);");
 const mf=new Miniflare(convertV4MiniflareOptions({
   modules:true,script,...workerRuntime,port:0,host:"127.0.0.1",
-  bindings:{LIVE_ROOMS:"1",PUBLIC_RELAY:"1"},
+  bindings:{LIVE_ROOMS:"1",SHARED_RELAY:"1"},
   serviceBindings:{ASSETS:async req=>new URL(req.url).pathname==="/"+worker?
     new Response(await readFile("dist/"+worker),{headers:{"content-type":"text/javascript"}}):
     new Response("<!DOCTYPE html><title>RTC test</title>",{headers:{"content-type":"text/html"}})}
@@ -23,6 +23,7 @@ try{
     export {newGame,snapshotBatch,stateFor,step} from "./src/game.js";
     export {target} from "./src/dorm-quests.js";
     export {solveDormView} from "./src/dorm-ai.js";
+    export {initialQuests,stripQuests} from "./src/quest-frame.js";
     export {HospitalFrameSender} from "./src/frame-codec.js";
  `},bundle:true,write:false,format:"iife",globalName:"Game",define:{FRAME_WORKER_URL:JSON.stringify("/"+worker)}});
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,
@@ -73,10 +74,10 @@ try{
       close(){this.channel?.close();}
     };
   });
-  await page.goto((await mf.ready).href);
+  await page.goto((await mf.ready).href+"?assist=1");
   await page.addScriptTag({content:client.outputFiles[0].text});
   console.log(JSON.stringify(await page.evaluate(async n=>{
-    const {Lobby,roomCode,newGame,step,snapshotBatch,stateFor,HospitalFrameSender,target,solveDormView}=Game;
+    const {Lobby,roomCode,newGame,step,snapshotBatch,stateFor,HospitalFrameSender,initialQuests,stripQuests,target,solveDormView}=Game;
     const sleep=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],code=roomCode(),guests=[];
     const check=(ok,label)=>{if(!ok||errors.length)throw Error(label+" "+errors.join(", "));};
     async function until(fn,label){
@@ -116,12 +117,10 @@ try{
       for(const p of host.connected())host.send({type:"begin",slot:p.slot,round,game:stateFor(game,p.slot)},p.slot);
       await until(()=>guests.every(c=>c.round===round),"begin");
       check(host.frames?.worker,"Web Worker missing");
-      if(game.hospital){
-        host.publicSender.update(game,round,performance.now(),host.socket);
-        await until(()=>host.connected().every(p=>p.publicAck>0),"relay ack");
-      }
+      const initial=host.relayCount||0;
       const before=[],after=[],baseline=new Map(),pilot={};
-      let priorBytes=0,wire=0,work=0,hits=0;
+      const baseQuests=new Map(host.connected().map(p=>[p.slot,initialQuests({game:stateFor(game,p.slot)})]));
+      let priorBytes=0,wire=0,work=0,hits=0,retries=0;
       const count=host.noteFrameBytes.bind(host);
       host.noteFrameBytes=(now,b)=>{wire+=b;count(now,b);};
       const actor=game.players[1];
@@ -143,22 +142,29 @@ try{
         for(let j=0;j<4;j++)step(game,inputs,.025);
         hits=Math.max(hits,game.players[0].hits||0);
         host.voice.update(game);host.voice.speech();
-        const peers=host.connected(),time=i*100;
-        const start=performance.now();
+        const peers=host.connected(),time=performance.now();
+        const start=performance.now(),reference=snapshotBatch(game);
         for(const p of peers){
           if(!baseline.has(p.slot))baseline.set(p.slot,new HospitalFrameSender(round,(p.slot-1)*60));
           const sender=baseline.get(p.slot);
-          const raw=JSON.stringify({type:"frame",game:stateFor(game,p.slot)});
+          const raw=JSON.stringify(stripQuests({type:"frame",game:reference(p.slot)},baseQuests.get(p.slot)));
           const packet=sender.prepare(raw,time);
           sender.commit(packet,time);if(packet.key)sender.ack(packet.seq);
           priorBytes+=packet.packet.byteLength;
         }
         const mid=performance.now(),snapshot=snapshotBatch(game);
-        for(const p of peers)host.send({type:"frame",game:snapshot(p.slot)},p.slot,time);
+        host.broadcast(snapshot,game,round,time);
         const end=performance.now();
         if(i>=3){before.push(mid-start);after.push(end-mid);}
-        await until(()=>guests.every(c=>c.last?.seconds===game.seconds&&!!c.last.hospital===!!game.hospital),"worker frame "+i);
-        await until(()=>peers.every(p=>p.frameSender.base&&!p.frameSender.pending),"dictionary ack");
+        const arrived=()=>guests.every(c=>c.last?.seconds===game.seconds&&!!c.last.hospital===!!game.hospital);
+        // A lost relay packet must not stop the simulation clock. Exercise
+        // automatic RTC recovery on the next send, counting all its bytes.
+        while(!arrived()&&performance.now()-time<400)await sleep(15);
+        if(!arrived()){
+          retries++;host.broadcast(snapshotBatch(game),game,round,performance.now());
+          await until(arrived,"worker frame "+i);
+        }
+        await until(()=>peers.every(p=>p.groupKey&&p.groupKey===host.group?.frameSender.base?.seq||p.frameSender?.base&&!p.frameSender.pending),"dictionary ack");
         check(host.frames.worker,"worker fallback");
         for(const c of guests){
           const expected=stateFor(game,c.slot);
@@ -166,10 +172,13 @@ try{
           check(JSON.stringify(c.last.hospital?.lights)===JSON.stringify(expected.hospital?.lights),"public restore");
           check(JSON.stringify(c.last.players)===JSON.stringify(expected.players),"seat isolation");
         }
+        await sleep(Math.max(0,110-(performance.now()-time)));
       }
+      const relayed=(host.relayCount||0)-initial;
+      if(n>=6)check(host.group?.frameSender.seq>0&&relayed>0,"missing shared stream");
       host.noteFrameBytes=count;
       const median=a=>+a.sort((a,b)=>a-b)[Math.floor(a.length/2)].toFixed(2);
-      out.maps.push({map,botSeats:botSlots.length,medianSyncMs:median(before),medianDispatchMs:median(after),priorBytes,wire,work,hits});
+      out.maps.push({map,botSeats:botSlots.length,routeRequests:host.bots?.requested,routeBytes:host.bots?.bytes,remoteTurns:host.bots?.remote,reused:host.bots?.reused,medianSyncMs:median(before),medianDispatchMs:median(after),priorBytes,wire,relayed,retries,work,hits});
     }
     // A signal-only interruption must not reset the PC or the round.
     const c=guests[0],seat=c.slot,pc=c.lobby.connected()[0].pc,socket=c.lobby.socket;

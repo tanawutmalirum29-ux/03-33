@@ -24,6 +24,8 @@ new_sqlite_classes = ["Room"]
 
 [vars]
 LIVE_ROOMS = "1"
-# Opt in after measuring request/duration and uplink on staging.
+# Survivor deltas only, capped at 18,000 sends per host session.
+SHARED_RELAY = "1"
+# Separate static hospital relay and staged SFU.
 PUBLIC_RELAY = "0"
 REALTIME_VOICE = "0"

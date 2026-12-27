@@ -92,7 +92,7 @@ export class Room extends DurableObject {
       this.ctx.acceptWebSocket(socket,[id]);
       socket.serializeAttachment({generation});
       for(const previous of old)safeClose(previous,4001,"superseded");
-      send(socket,{type:"ready",id,live,playing,realtime:live&&realtimeEnabled(this.env),publicRelay:live&&this.env.PUBLIC_RELAY==="1",resumed:!!match,...(hosting?{members:Object.keys(members).filter(k=>k!=="host"),online:Object.keys(members).filter(k=>k!=="host"&&this.sockets(k).length)}:{}),map:liveMap(members.host?.map),dormV2:liveMap(members.host?.map)==="dorm",hostOnline:!!(hosting||this.sockets("host").length)});
+      send(socket,{type:"ready",id,live,playing,realtime:live&&realtimeEnabled(this.env),publicRelay:live&&this.env.PUBLIC_RELAY==="1",sharedRelay:live&&this.env.SHARED_RELAY==="1",resumed:!!match,...(hosting?{members:Object.keys(members).filter(k=>k!=="host"),online:Object.keys(members).filter(k=>k!=="host"&&this.sockets(k).length)}:{}),map:liveMap(members.host?.map),dormV2:liveMap(members.host?.map)==="dorm",hostOnline:!!(hosting||this.sockets("host").length)});
       if(hosting){
         for(const peerId of Object.keys(members).filter(k=>k!=="host"&&this.sockets(k).length)){
           if(playing)this.send(peerId,{type:"host-back"});
@@ -102,7 +102,30 @@ export class Room extends DurableObject {
     });
     return new Response(null,{status:101,webSocket:client});
   }
+  // Relay only deltas. Dictionary keys, personal fields and round
+  // transitions stay on ordered RTC. Never parse or inflate game data here.
+  async broadcastGroup(socket,raw){
+    if(this.env.SHARED_RELAY!=="1"||raw.byteLength<28||raw.byteLength>16384||
+       this.ctx.getTags(socket)[0]!=="host")return;
+    const b=new Uint8Array(raw),mask=(b[1]<<8)|b[2];
+    if(!mask||mask>=1<<(V2_PLAYERS-1)||b[3]!==0x30||b[4]!==0x33||b[5]!==2||b[6]!==1)return;
+    const members=await this.read();
+    if(!members.host?.playing||!this.current(socket,"host",members))return;
+    const state=socket.deserializeAttachment(),now=Date.now();
+    // One packet per 100 ms on average. A small credit absorbs arrival
+    // jitter across the internet without opening an unlimited burst.
+    const credit=state.relayTime==null?150:Math.min(200,(state.credit||0)+now-state.relayTime);
+    if((state.relayCount||0)>=18000||credit<95)return;
+    socket.serializeAttachment({...state,relayCount:(state.relayCount||0)+1,relayTime:now,credit:credit-100});
+    for(const target of this.ctx.getWebSockets()){
+      const [id]=this.ctx.getTags(target);
+      if((members[id]?.relayBit&mask)&&target.readyState===1&&this.current(target,id,members)){
+        try{target.send(raw);}catch{}
+      }
+    }
+  }
   async broadcastPublic(socket,raw){
+    if(new Uint8Array(raw)[0]===2)return this.broadcastGroup(socket,raw);
     if(this.env.PUBLIC_RELAY!=="1"||raw.byteLength<=9||raw.byteLength>8192||
        this.ctx.getTags(socket)[0]!=="host"||new Uint8Array(raw)[0]!==1)return;
     const members=await this.read();
@@ -176,7 +199,10 @@ export class Room extends DurableObject {
           // Freeze the actual RTC roster. Close a late lobby handshake
           // that raced the start button without admitting it to the match.
           members.host.playing=true;
-          const seats=new Set(msg.data.members.slice(0,V2_PLAYERS-1));
+          const roster=msg.data.members.slice(0,V2_PLAYERS-1),seats=new Set(roster);
+          roster.forEach((id,i)=>{
+            if(id!=="host"&&typeof id==="string"&&Object.hasOwn(members,id))members[id].relayBit=1<<i;
+          });
           for(const id of Object.keys(members))if(id!=="host"&&!seats.has(id)){
             delete members[id];
             for(const target of this.sockets(id)){send(target,{type:"terminal",reason:"locked"});safeClose(target,4000,"locked");}

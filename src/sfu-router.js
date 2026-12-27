@@ -2,11 +2,11 @@ import {voiceActor,voiceGain} from "./voice.js";
 
 // Keep hunter/perk/hidden audio inside the original mix. No source IDs,
 // actor coordinates or permissions for other listeners go to a guest.
-export function sfuGain(game,from,to){
+export function sfuGain(game,from,to,route){
   if(!game||game.result||from===to)return 0;
   const a=voiceActor(game,from),b=voiceActor(game,to);
   if(!a||!b||a.type||b.type||a.hidden||b.hidden||a.bot||b.bot)return 0;
-  return voiceGain(game,from,to);
+  return route?route(from,to):voiceGain(game,from,to);
 }
 
 // The host alone computes access. The direct microphone uplink stays in
@@ -57,7 +57,7 @@ export class SfuRouter {
       });
     }
   }
-  update(game,now){
+  update(game,now,route){
     if(!this.active||this.closed)return;
     if(now-this.last<50)return this.offloaded;
     this.last=now;
@@ -68,7 +68,7 @@ export class SfuRouter {
       if(to===0)continue;
       const wanted=new Map();audiences.set(to,wanted);
       for(const from of this.clients.keys()){
-        const gain=sfuGain(game,from,to);
+        const gain=sfuGain(game,from,to,route);
         if(gain>0)wanted.set(from,gain);
       }
       // Stop the source while even one old or in-flight subscription is

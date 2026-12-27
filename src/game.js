@@ -1,3 +1,5 @@
+import {recentWalk} from "./bot-assist.js";
+import {splitSurvivor} from "./shared-frame.js";
 import {placeRomanWall,beginVault,tickVault,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
@@ -14,7 +16,7 @@ import { cancelPhotoAim,tickPhotoAim,journalistBotAim } from "./journalist.js";
 import { practiceSandbox, practiceTimerPaused, practiceHumanPaused, practiceHunterPaused } from "./practice-authority.js";
 import {recordTeamHitReveal,recordTeamDownReveal,tickTeamHitReveal,teamHitRevealFor} from "./team-hit-reveal.js";
 import { tickHunterSkillLock } from "./hunter-skill-lock.js";
-import { dormTaskClaims } from "./dorm-task-focus.js";
+import { dormTaskClaims,markDormBotIntent } from "./dorm-task-focus.js";
 import { initNovice, publicNoviceZones, noviceSlow, applyNoviceField, tickNoviceZones } from "./novice-field.js";
 import { tickHeartbeat } from "./heartbeat.js";
 import { tickBloodTrails,bloodMarksFor } from "./blood-trail.js";
@@ -204,11 +206,18 @@ export function removePlayer(game, slot) {
 export function survivorRoster(game){
  return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed,...((game.dorm||game.hospital)&&p.escaped?{escaped:true}:{})}]));
 }
-// Valid for one synchronous broadcast only. Only the survivor overview
-// is shared. Visibility, personal puzzles and perk data stay per recipient.
+// Caches live for exactly one synchronous simulation tick. A split view
+// is valid only for survivor seats and is never used for reliable results.
 export function snapshotBatch(game){
   const batch={};
-  return slot=>stateFor(game,slot,batch);
+  const project=slot=>stateFor(game,slot,batch);
+  project.shared=slot=>{
+    if(!game.players[slot]||game.result||hunters(game).some(g=>g.slot===slot))throw Error("Invalid survivor seat");
+    batch.split=true;
+    try{return splitSurvivor(project(slot),batch.patches);}
+    finally{batch.split=false;}
+  };
+  return project;
 }
 export function stateFor(game, slot, batch={}) {
   const g=slot!=null&&game.partner?.slot===slot?game.partner:game.ghost;
@@ -236,7 +245,7 @@ function projectState(game,slot,batch){
   // recipient's sight, even when the wounded owner is no longer visible.
   const viewer=game.ghost.slot===slot&&slot!=null?game.ghost:game.players[slot];
   if(privateExitOpenings){
-    publicGame.exitOpenings=exitOpeningsFor(game,viewer,game.ghost.slot===slot&&slot!=null);
+    publicGame.exitOpenings=game.ghost.slot===slot&&slot!=null?exitOpeningsFor(game,viewer,true):batch.exits??=exitOpeningsFor(game,viewer);
     if(game.hospital)publicGame.hospital={...game.hospital,exitOpenings:publicGame.exitOpenings};
   }
   if(privateFirstAid&&viewer&&game.players[slot]===viewer){
@@ -271,24 +280,40 @@ function projectState(game,slot,batch){
     publicGame.hospital=hospital;
   }
   if(game.ghost.slot!==slot&&game.players[slot]&&teamSanity){publicGame.teamSanity=teamSanity;publicGame.fearCue=fearCueFor(game,slot);}
-  const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
-    const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,therapyRemaining,romanResult,...rest}=p;
-    if(!p.eliminated&&!p.escaped&&Number.isFinite(therapyRemaining)&&therapyRemaining>0)rest.therapyRemaining=Math.round(therapyRemaining*100)/100;
-    const own=id===String(slot);if(own&&romanResult)rest.romanResult=romanResult;
-    if(!game.result&&Number.isFinite(heartbeat)&&Number.isFinite(heartbeatPhase)&&
-      (own||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===p.floor&&!p.hidden&&!p.eliminated&&sight(viewer,p,game)))Object.assign(rest,{heartbeat,heartbeatPhase,...(Number.isFinite(heartbeatProximity)&&heartbeatProximity>0?{heartbeatProximity}:{})});
-    if(id!==String(slot)&&rest.work)rest.work={id:rest.work.id};
-    return [id,id===String(slot)&&impactCue?{...rest,impactCue}:rest];
-  }));
+  let projectedPlayers;
+  if(game.ghost.slot!==slot){
+    const base=batch.players??=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
+      const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,therapyRemaining,romanResult,...rest}=p;
+      if(!p.eliminated&&!p.escaped&&Number.isFinite(therapyRemaining)&&therapyRemaining>0)rest.therapyRemaining=Math.round(therapyRemaining*100)/100;
+      if(rest.work)rest.work={id:rest.work.id};
+      return [id,rest];
+    }));
+    const patches={};
+    projectedPlayers=batch.split?base:{...base};
+    for(const [id,p] of Object.entries(game.players)){
+      const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,romanResult}=p;
+      const own=id===String(slot),fields={};
+      if(own&&p.work)fields.work=p.work;
+      if(own&&romanResult)fields.romanResult=romanResult;
+      if(!game.result&&Number.isFinite(heartbeat)&&Number.isFinite(heartbeatPhase)&&
+        (own||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===p.floor&&!p.hidden&&!p.eliminated&&sight(viewer,p,game)))Object.assign(fields,{heartbeat,heartbeatPhase,...(Number.isFinite(heartbeatProximity)&&heartbeatProximity>0?{heartbeatProximity}:{})});
+      if(own&&impactCue)fields.impactCue=impactCue;
+      if(Object.keys(fields).length){
+        if(batch.split)patches[id]=fields;
+        else projectedPlayers[id]={...base[id],...fields};
+      }
+    }
+    if(batch.split)batch.patches=patches;
+  }
   if(game.dorm){
     const {supplies,wardCaches,...observable}=game.dorm;
     publicGame.dorm=observable;
     if(game.ghost.slot!==slot&&game.players[slot]&&!game.result){
-      const claims=dormTaskClaims(game,id=>available(game,id));
+      const claims=batch.claims??=dormTaskClaims(game,id=>available(game,id));
       if(claims.length)publicGame.dormTaskClaims=claims;
     }
   }
-  if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicShadowHunter(publicGhost(game.ghost)),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...publicGame, players:projectedPlayers, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicShadowHunter(publicGhost(game.ghost)),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players)){
     if(player.eliminated){players[id]={eliminated:true,lives:0,...((game.dorm||game.hospital)&&player.escaped?{escaped:true}:{})};continue;}
@@ -312,19 +337,25 @@ function projectState(game,slot,batch){
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
   if(!crawl&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
   const { yaw, forward, right, run } = input;
+  // Stationary actors cannot cross a stair or a door. Their interaction
+  // timers and novice fields still run at full simulation frequency.
+  if((game.hospital||game.dorm)&&forward===0&&right===0){
+    if(player.type)applyNoviceField(game,player);
+    return;
+  }
   const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run);
   const amount = (pace * paceScale * (player.type?noviceSlow(game,player):1) * dt) / Math.max(1, Math.hypot(forward, right));
-  const x = player.x + (Math.cos(yaw) * right - Math.sin(yaw) * forward) * amount;
-  const targetZ = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
+  const sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const x = player.x + (cos * right - sin * forward) * amount;
+  const z = player.z - (cos * forward + sin * right) * amount;
   // A human-controlled ghost holds movement against the door to force it.
   if(player===game.ghost&&!swinging(player)&&Math.hypot(forward,right)>.05){
-    const dx=x-player.x,dz=targetZ-player.z,len=Math.hypot(dx,dz);
+    const dx=x-player.x,dz=z-player.z,len=Math.hypot(dx,dz);
     // Check the intended direction, not only the sub-step touching the
     // leaf. This keeps pressure steady at the collision boundary.
     const ahead=len>0?{x:player.x+dx/len*.55,z:player.z+dz/len*.55,floor:player.floor}:player;
     const door=blockingDoor(game,player,ahead,DOOR_RULES.body);if(door)forceRoomDoor(game,player,dt,door);
   }
-  const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   const powered = game.stage !== "search";
   if(game.hospital){
     // Walking owns both axes; crossing the U-landing changes floor with no teleport.
@@ -839,7 +870,7 @@ export function step(game, inputs, dt) {
       tickVault(game,player,dt);settleVaultImpact(game,player);continue;
     }
     if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
-    let input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    let input = player.bot ? recentWalk(game,player,markDormBotIntent)??(game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
     if(player.job==="engineer"){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
     input=aidBotInput(game,player,input);
     const treating=firstAidInput(game,player,input);
