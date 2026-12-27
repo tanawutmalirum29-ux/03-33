@@ -1,12 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {scoreSnapshot} from '../src/score-system.js';
 import {newGame,step,stateFor,snapshotBatch} from '../src/game.js';
-import {osmanState,cameraControl,cameraPortal} from '../src/osman-world.js';
+import {osmanState,cameraControl,cameraPortal,resetOsmanCooldown} from '../src/osman-world.js';
 const tick=(game,inputs,seconds)=>{let left=seconds;while(left>1e-9){const dt=Math.min(.025,left);step(game,inputs,dt);left-=dt;}};
 const input=(v={})=>({yaw:0,pitch:0,forward:0,right:0,run:false,light:false,...v});
 function start(opts={}){
  const g=newGame([0,1,2],{ghostSlot:0,ghostType:'osman',osmanPreview:true,...opts});
- Object.assign(g.ghost,{active:true,wakeRemaining:0,skillLock:0});const camera=g.photoCameras.find(c=>c.floor===3)||g.photoCameras[0];
+ Object.assign(g.ghost,{active:true,wakeRemaining:0,skillLock:0});resetOsmanCooldown(g,g.ghost);const camera=g.photoCameras.find(c=>c.floor===3)||g.photoCameras[0];
  Object.assign(g.ghost,cameraControl(camera));g.ghost.type='osman';g.ghost.yaw=camera.yaw;
  return {g,camera};
 }
@@ -92,7 +92,7 @@ test('two-hunter, eight-person photo-world snapshots survive baseline frame comp
  for(const map of ['dorm','hospital']){
   const g=newGame([0,1,2,3,4,5,6,7,8,9],{map,dormV2:map==='dorm',ghostSlot:0,secondGhost:{slot:9,type:'warden'},ghostType:'osman',osmanPreview:true,spawnRandom:()=>.5});
   const h=g.ghost,c=g.photoCameras[0],q=cameraPortal(c);
-  Object.assign(h,cameraControl(c),{active:true,wakeRemaining:0,skillLock:0});
+  Object.assign(h,cameraControl(c),{active:true,wakeRemaining:0,skillLock:0});resetOsmanCooldown(g,h);
   tick(g,{0:input({skill:true,yaw:c.yaw-Math.PI})},1.5);
   const w=osmanState(g).world;assert.ok(w);
   const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);

@@ -1,5 +1,6 @@
 import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
+import {assignRoundSpawns} from "./round-spawn.js";
 import {photoDimension,samePhotoDimension} from "./world-dimension.js";
 import {scoreEchoEffect} from "./echo.js";
 import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill,scoreSkillEpisode} from "./score-system.js";
@@ -139,20 +140,9 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   }
   for (const player of Object.values(players))
     for (const type of scenario.startingItems) type==="light"?issueInitialLight(game,player):addItem(game,type,player);
-  if(game.hospital){
-    // Use verified authored interaction points, not arbitrary coordinates or
-    // dorm room bounds. Keep each hunter away from the survivor spawn.
-    const placed=Object.values(players);
-    for(const hunter of hunters(game)){
-      const legal=Object.values(hospitalPlans).flatMap(plan=>plan.rooms.map(r=>r.station))
-        .filter(p=>hospitalClear(p.x,p.z,p.floor,game));
-      const candidates=legal.filter(p=>placed.every(other=>distance(p,other)>=8));
-      const pool=candidates.length?candidates:legal.filter(p=>placed.every(other=>distance(p,other)>=1));
-      if(!pool.length)throw new Error("ไม่มีจุดเกิดผู้ล่าที่เดินถึงได้");
-      const {x,z,floor}=pool[Math.min(pool.length-1,Math.floor(spawnRandom()*pool.length))];
-      Object.assign(hunter,{x,z,floor});placed.push(hunter);
-    }
-  }else if(!game.dorm)Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
+  if(hunters(game).some(g=>g.type==="osman")){const cameras=osmanCameras(game);if(cameras.some(c=>!cameraPlacementValid(game,c)))throw Error("Invalid authored Osman camera");initOsmanWorld(game,cameras,{openingDelay:OSMAN.openingDelay});}
+  if(game.dorm||game.hospital)assignRoundSpawns(game,spawnRandom);
+  else Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
   initFirstAid(game,game.dorm?dormDrawers.filter(q=>!game.dorm.wardCaches.includes(q.index)).map(q=>"dorm:"+q.index):game.hospital?Object.values(hospitalPlans).flatMap(plan=>plan.spots.filter(q=>q.kind==="heal"||q.kind==="supply"&&q.id%2===0).map(q=>"hospital:"+q.id)):allRooms.map(q=>"legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number),spawnRandom);
   initTaskLinks(game);
   initNovice(game);
@@ -160,7 +150,6 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   initScore(game);
   initRoundOutcome(game,names);
   tickCursedDolls(game,0);
-  if(hunters(game).some(g=>g.type==="osman")){const cameras=osmanCameras(game);if(cameras.some(c=>!cameraPlacementValid(game,c)))throw Error("Invalid authored Osman camera");initOsmanWorld(game,cameras);}
   return game;
 }
 
@@ -559,6 +548,7 @@ function haunt(game, inputs, dt) {
   }
   if(g.type==="osman"&&g.osmanPhoto){if(input&&Math.hypot(input.forward||0,input.right||0)>.12)cancelOsmanCapture(game);return;}
   const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>!p.echo&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
+  if(osmanGoal?.waitAtCamera&&distance(g,osmanGoal.point)<.2)return;
   if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
   if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){
     const c=osmanState(game)?.cameras.find(c=>osmanCaptureReady(game,g,c.id));

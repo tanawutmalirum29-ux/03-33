@@ -1569,7 +1569,7 @@ function syncCursedDollButtons(g){
   syncCursedDollControls(controls,shown?cursedDollStatus(game,g):[],{shown,blocked:practiceUI.isOpen});
 }
 function hunterSkillBlocked(g){
-  return view.traceAim||g.traceChannel||g.skillLock>0||!g.active||g.transit||shadowReforming(g)||
+  return view.traceAim||g.traceChannel||(g.type!=="osman"&&g.skillLock>0)||!g.active||g.transit||shadowReforming(g)||
     g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
 function getOsmanStatus(){return game?(game.osman||localWorld()?.osman||osmanPublicStatus(game,actor())):null;}
