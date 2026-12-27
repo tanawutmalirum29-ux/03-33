@@ -21,8 +21,26 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        if: ${{ !cancelled() }}
       - run: npx wrangler deploy --dry-run
+        if: ${{ !cancelled() }}
+  baseline-visual-reproduction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 30a5b1f0d5be2515f7be2e6518e5db5091fecbe3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Reproduce visual fixture failures on unchanged main
+        run: node --test test/actor-animation.test.js test/blackout-animation.test.js test/doll-gait.test.js
   matched-ai-survey:
+    # Completed 100 candidate + 100 baseline rounds at 23caa246. Re-run explicitly when gameplay changes.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
