@@ -1,6 +1,8 @@
 // Integration test using the installed Wrangler worker simulator. No cloud
 // deployment or external service: real hibernating DO WebSockets locally.
 // Run node scripts/check-lobby-signal.mjs from the repository root.
+import {workerBuild,workerRuntime} from "./worker-runtime.mjs";
+import {renderInvitePNG} from "../worker/invite-preview.js";
 import { V2_PLAYERS } from "../src/room.js";
 import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -11,12 +13,12 @@ assert.equal(LOBBY_GRACE_MS,300000);
 const token=n=>n.toString(16).padStart(64,"0");
 async function until(fn,ms=8000){const end=Date.now()+ms;while(Date.now()<end){const result=fn();if(result)return result;await new Promise(r=>setTimeout(r,30));}throw Error("timed out waiting for lobby signal");}
 async function run(short,body,options={}){
- const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"],
+ const {outputFiles}=await build({entryPoints:["worker/rooms.js"],...workerBuild,
   plugins:short?[{name:"short-test-clock",setup(b){b.onLoad({filter:/lobby-session\.js$/},async args=>{
    const source=await fs.readFile(args.path,"utf8");assert(source.includes("5*60_000"));return {contents:source.replace("5*60_000","1000"),loader:"js"};
   });}}]:[]});
  // Miniflare 5 accepts the converted Wrangler/Miniflare 4 options.
- const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},bindings:{LIVE_ROOMS:"1",PUBLIC_RELAY:"1"},port:0,...options}));
+ const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,...workerRuntime,bindings:{LIVE_ROOMS:"1",PUBLIC_RELAY:"1"},port:0,...options}));
  const sockets=[];
  const open=async(code,host,n,resume=false,map="dorm",extra={})=>{
    const params=new URLSearchParams({map,...extra,...(host?{host:"1"}:{}),token:token(n),...(resume?{resume:"1"}:{})});
@@ -26,7 +28,16 @@ async function run(short,body,options={}){
    return {ws,messages,closed,ready:()=>until(()=>messages.find(m=>m.type==="ready")),
      got:(type,where=()=>true)=>until(()=>messages.find(m=>m.type===type&&where(m)))};
  };
- try{await body(open);}finally{for(const ws of sockets)try{ws.close(1000,"leave");}catch{}await mf.dispose();}
+ try{
+   if(!short&&!options.bindings){
+     const name="น้ำผึ้ง";
+     const response=await mf.dispatchFetch("http://localhost/invite/ABC123/image.png?by="+encodeURIComponent(name));
+     assert.equal(response.status,200);
+     assert.equal(response.headers.get("content-type"),"image/png");
+     assert.ok(Buffer.from(await response.arrayBuffer()).equals(renderInvitePNG(name)),"workerd and Node must produce identical PNGs");
+   }
+   await body(open);
+ }finally{for(const ws of sockets)try{ws.close(1000,"leave");}catch{}await mf.dispose();}
 }
 await run(false,async open=>{
  let h=await open("ABC123",true,1);await h.ready();

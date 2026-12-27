@@ -1,15 +1,16 @@
 // npm run build, then run with Playwright available. This runs only on
 // loopback, with synthetic microphones and no remote Cloudflare account.
+import {workerBuild,workerRuntime} from "./worker-runtime.mjs";
 import {build} from "esbuild";
 import {readdir,readFile} from "node:fs/promises";
 import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
 const worker=(await readdir("dist")).find(n=>/^frame-worker-.*\.js$/.test(n));
 if(!worker)throw Error("build first");
-const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"]});
+const {outputFiles}=await build({entryPoints:["worker/rooms.js"],...workerBuild});
 const script=outputFiles[0].text.replace("fetch(request, env) {","fetch(request, env) { if(!new URL(request.url).pathname.startsWith('/signal/'))return env.ASSETS.fetch(request);");
 const mf=new Miniflare(convertV4MiniflareOptions({
-  modules:true,script,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},port:0,host:"127.0.0.1",
+  modules:true,script,...workerRuntime,port:0,host:"127.0.0.1",
   bindings:{LIVE_ROOMS:"1",PUBLIC_RELAY:"1"},
   serviceBindings:{ASSETS:async req=>new URL(req.url).pathname==="/"+worker?
     new Response(await readFile("dist/"+worker),{headers:{"content-type":"text/javascript"}}):

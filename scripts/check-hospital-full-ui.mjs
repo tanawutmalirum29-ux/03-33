@@ -1,6 +1,7 @@
 // Actual local game app + Miniflare Worker, no GPU stub. Run after npm run build:
 // node scripts/check-hospital-full-ui.mjs <checkout> <output-dir>
 // optional POLISH_FLOOR=12, POLISH_SHOTS=0, POLISH_SIZES, PLAYWRIGHT_MODULE, CHROMIUM_MODULE or CHROMIUM_EXECUTABLE.
+import {workerBuild,workerRuntime} from "./worker-runtime.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {createRequire} from "node:module";
@@ -11,9 +12,9 @@ const {build}=require("esbuild");
 const {Miniflare,convertV4MiniflareOptions}=require("miniflare");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const binary=process.env.CHROMIUM_MODULE?(await import(process.env.CHROMIUM_MODULE)).default:null;
-const {outputFiles}=await build({entryPoints:[cwd+"/worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"]});
+const {outputFiles}=await build({entryPoints:[cwd+"/worker/rooms.js"],...workerBuild});
 const script=outputFiles[0].text.replace("fetch(request, env) {","fetch(request, env) { if(!new URL(request.url).pathname.startsWith('/signal/'))return env.TEST_ASSETS.fetch(request);");
-const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},port:0,host:"127.0.0.1",serviceBindings:{TEST_ASSETS:async req=>{
+const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script,...workerRuntime,port:0,host:"127.0.0.1",serviceBindings:{TEST_ASSETS:async req=>{
  const u=new URL(req.url),name=u.pathname==="/"?"/index.html":u.pathname;
  try{const file=path.join(cwd,"dist",name);const type={".html":"text/html",".js":"text/javascript",".css":"text/css",".webp":"image/webp",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".ico":"image/x-icon"}[path.extname(file)]||"application/octet-stream";return new Response(await fs.readFile(file),{headers:{"content-type":type}});}catch{return new Response("not found",{status:404});}
 }}}));

@@ -1,5 +1,6 @@
 // Real local Miniflare signaling + Lobby with ordered data-channel surrogate.
 // No actual ICE or physical device claim.
+import {workerBuild,workerRuntime} from "./worker-runtime.mjs";
 import {build} from "esbuild";
 import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 import assert from "node:assert/strict";
@@ -9,8 +10,8 @@ import {newGame,removePlayer,stateFor,step} from "../src/game.js";
 import {finishDormEscape,target,EARLIEST_ESCAPE} from "../src/dorm-quests.js";
 import {interact,actionAt} from "../src/story.js";
 import {exit} from "../src/floor.js";
-const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"]});
-const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},port:0}));
+const {outputFiles}=await build({entryPoints:["worker/rooms.js"],...workerBuild});
+const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,...workerRuntime,port:0}));
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(fn,ms=12000){let value,end=Date.now()+ms;while(Date.now()<end){if(value=fn())return value;await sleep(10);}throw Error("timed out");}
 globalThis.window=new EventTarget();globalThis.document=new EventTarget();document.hidden=false;
