@@ -33,6 +33,24 @@ test('training controls do not accept online or cloned rehearsal flags; direct o
  for(const identity of [{localHost:false,slot:0},{localHost:true,slot:1},{}])assert(!applyPracticeCommand(live,{action:'taskLink',operation:'showAll'},identity).ok);
  assert(!cmd(structuredClone(live),'showAll').ok);
 });
+test("Compact can link the two intake records and rejects a closed-floor Full station",()=>{
+ const g=createPracticeGame({map:"hospital",mapScope:"compact",side:"human",job:"engineer",count:1,opponentPerk:"none"});
+ must(freeze(g));
+ const source="hospital:chapter:0:0",destination="hospital:chapter:0:1";
+ assert.equal(cmd(g,"link",{source,destination:"hospital:chapter:5:0"}).ok,false);
+ must(cmd(g,"link",{source,destination}));
+ must(cmd(g,"audit"));
+ must(cmd(g,"advance",{threshold:.5}));
+ assert.equal(linkStation(g,destination).stage,1);
+});
+test("engineer practice audit accepts a visible dorm endpoint across waist-high scenery",()=>{
+ const {g,source,destination}=fixture("dorm");
+ must(cmd(g,"link",{source,destination}));
+ Object.assign(g.ghost,{x:-8,z:9.8,floor:1});
+ must(cmd(g,"audit"));
+ const [view]=engineerPracticeView(g).audit;
+ assert.ok(view.endpoints.some(e=>e.id===source));
+});
 for(const map of ['dorm','hospital']){
  test(`${map} training actions create real linked station, commit own 50/100, preserve time, and reset`,()=>{
   const {g,p,source,destination}=fixture(map),seconds=g.seconds,elapsed=g.elapsedPlay;
