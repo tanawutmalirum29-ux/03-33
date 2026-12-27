@@ -886,3 +886,19 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
   .scoreTally {font-size: 1.65em}
   .scoreCategory, .scoreHonor {padding-block: .27em}
 }
+
+.scopeToggle {
+  display: grid; align-content: center; background: #132729; color: var(--mint);
+  border: 1px solid #55867c; font-size: var(--small); line-height: 1.25;
+  padding: .35em .8em; min-height: var(--control); white-space: nowrap;
+}
+.scopeToggle:enabled:hover, .scopeToggle[aria-pressed="true"] {border-color: var(--mint); color: white}
+.scopeToggle:disabled {opacity: 1; cursor: default}
+#lobbyScope small {color: #e3f5ef; font-size: .9em}
+#practiceScope {flex: 1.75; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px}
+@container (max-width: 850px) {
+  #soloScope, #practiceScope button, #lobbyScope {font-size: 11px}
+  #lobbyScope {padding-inline: .35em}
+  #prepare .setupMap small, #practice .setupMap small {display: block; font-size: 10px}
+  #prepare .setupStory {display: none}
+}

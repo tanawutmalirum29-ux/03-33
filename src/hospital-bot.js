@@ -6,7 +6,7 @@ import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,inside
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
-import { botChaseSpeed,ghostProfile } from "./hunt-tuning.js";
+import { botChaseSpeed,ghostProfile,inspectCompactRoom } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
 import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
@@ -36,7 +36,7 @@ export function bakeHospitalGrid(floor,h){
   const cells=new Uint8Array(width*height);
   for(let i=0;i<cells.length;i++){
     const x=left+Math.floor(i/height),z=top+i%height;
-    if(isCompact(h)?!hospitalStaticClear(x,z,floor,h):!hospitalClear(x,z,floor))continue;
+    if(isCompact(h)?!hospitalStaticClear(x,z,floor,h):!hospitalClear(x,z,floor,h?.profileId?{hospital:h,staticGrid:true}:null))continue;
     const p={x,z,floor};
     cells[i]=1;
     if(cells[i-height]&&hospitalPassable(p,{x:x-1,z,floor},[],h))cells[i]|=2;
@@ -45,10 +45,10 @@ export function bakeHospitalGrid(floor,h){
   return cells;
 }
 function grid(floor,h){
-  const id=isCompact(h)?"compact:"+floor:floor;
+  const id=h?.profileId?h.profileId+":"+floor:floor;
   if(grids.has(id))return grids.get(id);
   const {left,top,width,height}=gridBounds(floor),nodes=new Map();
-  const cells=typeof HOSPITAL_GRIDS==="undefined"?bakeHospitalGrid(floor,isCompact(h)?h:null):readGrid(HOSPITAL_GRIDS[id],width*height);
+  const cells=typeof HOSPITAL_GRIDS==="undefined"?bakeHospitalGrid(floor,h):readGrid(HOSPITAL_GRIDS[id],width*height);
   for(let i=0;i<cells.length;i++){
     if(!cells[i])continue;
     const x=left+Math.floor(i/height),z=top+i%height;
@@ -73,7 +73,7 @@ export function hospitalWaypoint(p,target,game){
   // closed devices remain real path obstacles.
   const devices=[...closedDoors(game,p.floor).filter(d=>d.kind!=="room"),...(game?.photoCameras||[]).filter(c=>c.floor===p.floor).map(c=>({...c,w:.84,d:.84,kind:"tripod"}))];
   const h=game?.hospital;
-  if(isCompact(h)&&(!insideHospital(p,h)||!insideHospital({...target,floor:target.floor??p.floor},h)))return null;
+  if(h?.profileId&&(!insideHospital(p,h)||!insideHospital({...target,floor:target.floor??p.floor},h)))return null;
   const treads=isCompact(h)?null:flightTreads.get(p.floor);
   const avoidSteps=treads&&!hospitalStairAt(target)&&!hospitalStairAt(p)&&!blockedByDevice(p,p,treads);
   const legClear=q=>hospitalPassable(p,q,devices,h)&&(!avoidSteps||!blockedByDevice(p,q,treads));
@@ -392,7 +392,7 @@ export function hospitalBotAssignments(game){
   // An open route is ready for every survivor; it is not an exclusive task.
   // Otherwise reserve the current worker and split the remaining workers.
   const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
-  const initial=isCompact(h)?alternatives:[unlocked[3]].filter(Boolean);
+  const initial=h.profileId?alternatives:[unlocked[3]].filter(Boolean);
   const routes=ready.length?ready:entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
   for(const [slot,p] of entries){
     const tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
@@ -488,7 +488,9 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   const target=team.find(([,p])=>ghostCanSee(g,p,game))?.[1];
   if(target)g.trail={x:target.x,z:target.z,floor:target.floor,ttl:ghostProfile(g).memory};
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
-  if(!g.roam||(g.roamClock-=dt)<=0||distance(g,g.roam)<1){g.roam=patrol(game);g.roamClock=24;}
+  const arrived=g.roam&&distance(g,g.roam)<1;
+  if(inspectCompactRoom(game,dt,arrived,goal))return;
+  if(!g.roam||(g.roamClock-=dt)<=0||arrived){g.roam=patrol(game);g.roamClock=24;}
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
   const {at,use,walkingStairs}=leg(game,g,goal||g.trail||g.roam);
   if(!at)return;

@@ -1,6 +1,6 @@
 // Dorm V2 story/location adapter. The reusable board engine never imports
 // this file, knows room IDs, grants rewards or decides when a task unlocks.
-import {tasks,target,pinCode,neededZone} from "./dorm-quests.js";
+import {dormTask,target,pinCode,neededZone,dormPowerMask} from "./dorm-quests.js";
 import {zoneNames} from "./dorm-plan.js";
 const socket=["● 12 V","▲ 24 V","◆ 48 V","■ 9 V"];
 const keyTags=["ดอกกลม • 02","ดอกแบน • 05","ดอกแฉก • 07","ดอกเหลี่ยม • 09"];
@@ -56,8 +56,8 @@ const copy=Object.freeze({
  keyCodeWrong:"รหัสผิด ใช้หลักหน่วยของทั้งสามห้อง",
 });
 
-export function dormBoardStation(id){
- const task=tasks[id];if(!task)return null;
+export function dormBoardStation(id,game){
+ const task=dormTask(game,id);if(!task)return null;
  const key=id==="rearKey"||task.keyTags,audit=id.startsWith("audit")||id==="roofRelay";
  return {
   id,type:task.type,title:task.title,projectTitle:false,variant:key?"key":audit?"audit":"standard",
@@ -76,7 +76,7 @@ export function dormBoardStation(id){
 export function dormBoardContext(game,id,type){
  return {
   // These values are read from the authoritative map state on each input.
-  ...(type==="circuit"?{zoneNames,powerMask:game.dorm.power,spares:game.dorm.spares,suggestedZone:neededZone(game)}:{}),
+  ...(type==="circuit"?{zoneNames,powerMask:game.dorm.power|(63^dormPowerMask(game.dorm)),spares:game.dorm.spares,suggestedZone:neededZone(game)}:{}),
   ...(type==="keypad"?{keypadCode:pinCode(game),keypadRooms:game.order.slice(),keypadHint:game.order.join("  ›  ")}:{}),
   ...(type==="echo"?{echoSite:"ห้อง "+target(game,id).id}:{}),
  };

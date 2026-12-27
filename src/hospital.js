@@ -1,5 +1,5 @@
 import {compactCase,compactExits} from "./hospital-compact.js";
-import {hospitalCompact,hospitalProfile,isCompact} from "./map-scope.js";
+import {hospitalCompact,hospitalProfile,hospitalScope,hospitalProfiles,isCompact} from "./map-scope.js";
 import {scoreWholeQuest,scoreEvent} from "./score-system.js";
 import {actorInMap,samePhotoDimension} from "./world-dimension.js";
 import {publishQuestCompletion} from "./quest-completion.js";
@@ -26,7 +26,7 @@ const station=(floor,id)=>{
 };
 const compactRooms=hospitalPlan(hospitalCompact,F1).rooms;
 const compactChapters=compactCase(compactRooms);
-const coreFor=h=>isCompact(h)?compactChapters:chapters;
+const coreFor=h=>h?.profileId?stories[hospitalScope(h).profileId]:chapters;
 const panelFor=h=>coreFor(h)[2][0];
 export const hospitalPanelLocation=h=>panelFor(h).name+" "+levelCode(panelFor(h).floor);
 // Independent objectives within a chapter can be split between teammates.
@@ -69,8 +69,7 @@ export const chapters=[
   ...station(floor,id),title,line,kind,
 })));
 export const taskTotal=chapters.flat().length;
-const compactTotal=compactChapters.flat().length;
-const requiredTotal=h=>isCompact(h)?compactTotal:taskTotal;
+const requiredTotal=h=>h?.profileId?hospitalScope(h).required:taskTotal;
 // Preserve the 22 authored narrative entries. Each physical station gets a
 // mechanic associated with its object; work is completed only by the host
 // checkpoint engine, never by sending a story index.
@@ -94,6 +93,31 @@ for(const [c,chapter] of chapters.entries())for(const [i,task] of chapter.entrie
       if(bell)Object.assign(task,bell.station);
     }
   }
+// Preserve the shared intake, physical two-fuse protocol and OPD records.
+// The last transmission happens on an accessible floor in each story.
+function recordAt(scope,floor,name,title,line,questType,workSeconds,requires){
+ const r=hospitalPlan(scope,floor).rooms.find(q=>q.name===name);
+ if(!r)throw Error("Missing "+scope.profileId+" station "+name);
+ return {...r.station,id:r.id,kind:"task",name,title,line,questType,workSeconds,requires};
+}
+const standardRecord=(...args)=>recordAt(hospitalProfiles.standard,...args);
+const standardChapters=[...chapters.slice(0,4),[
+ standardRecord(B,"ปั๊มน้ำ","กู้แรงดันระบบดับเพลิง","เจ้าหน้าที่สามคนแยกผู้ป่วยจากรถคันที่สามไปห้องคัดกรอง","mechanism",20,["2:0"]),
+ standardRecord(F1,"ธนาคารเลือด","อ่านฉลากเลือดสำรอง","รหัสบนถุงตรงกับข้อมือของดาว จันทร์ และแสง","documents",16,["3:0"]),
+ standardRecord(B,"ห้องเก็บศพ","ตรวจทะเบียนรับร่าง","ไม่มีรายชื่อทั้งสาม สายฝนขอเคลื่อนย้ายก่อนระบบดับเพลิงเริ่มทำงาน","documents",18,["0:1"]),
+ standardRecord(F1,"ลงทะเบียน","กู้ใบส่งต่อฉุกเฉิน","มีลายเซ็นผู้ส่งต่อ แต่ช่องรับผู้ป่วยทั้งสามยังว่าง","computer",21,["3:1","2:0"]),
+ standardRecord(F1,"รอตรวจ 3","เทียบรายการสิ่งของ","บัตรเวรสายฝนอยู่กับสายรัดข้อมือทั้งสาม เธอคือคนที่สี่","safe",19,["4:1","4:2"]),
+ standardRecord(F1,"ห้องพักเวร","ส่งรายชื่อทั้งสี่","ศูนย์กู้ภัยทวนชื่อดาว จันทร์ แสง และสายฝน หมดเวรได้แล้วค่ะ","radio",22,["2:0","4:3","4:4"])
+]];
+const largeChapters=[...chapters.slice(0,7),[
+ recordAt(hospitalProfiles.large,F2,"จุดพยาบาล 2","ส่งรายชื่อจากวอร์ด","ศูนย์ได้รับรายชื่อผู้ป่วยครบทั้งสามคนและสายฝนแล้ว เสียงกริ่งข้างเตียงเงียบลง","radio",24,["6:0","6:2","2:0"])
+]];
+const stories={compact:compactChapters,standard:standardChapters,large:largeChapters,full:chapters};
+for(const scope of Object.values(hospitalProfiles)){
+ const entries=stories[scope.profileId].flat();
+ if(entries.length!==scope.required||entries.some(t=>!hospitalPlan(scope,t.floor)?.rooms.some(r=>r.id===t.id)))
+   throw Error("Invalid story for "+scope.profileId);
+}
 // More survivors can investigate extra wings in parallel. Keep this choice
 // for the whole round so a disconnect cannot invalidate an active task.
 const additional=[
@@ -175,8 +199,8 @@ const questAdditionalByTier=[questAdditional,...[1,2].map(verificationTier=>
   questAdditional.map(t=>({...t,verificationTier,workSeconds:t.workSeconds+7*verificationTier})))];
 export const hospitalVerificationTier=h=>h.initialHumans>=7?2:h.initialHumans>=6?1:0;
 const extrasFor=h=>h.questMode?questAdditionalByTier[hospitalVerificationTier(h)]:additional;
-export const caseChapter=(h,id)=>isCompact(h)?compactChapters[id]??[]:[...storyChapter(h,id),...extrasFor(h).slice(0,h.extra||0).filter(q=>q.chapter===id)];
-export const caseTotal=h=>isCompact(h)?compactTotal:taskTotal+(h.extra||0);
+export const caseChapter=(h,id)=>h.profileId?coreFor(h)[id]??[]:[...storyChapter(h,id),...extrasFor(h).slice(0,h.extra||0).filter(q=>q.chapter===id)];
+export const caseTotal=h=>h.profileId?requiredTotal(h):taskTotal+(h.extra||0);
 // Only the original narrative is mandatory in current quest rounds. The
 // roster-scaled records remain inspectable evidence, not an escape toll.
 export function hospitalCaseProgress(h){
@@ -227,7 +251,7 @@ function graphFor(h){
   for(let c=0;c<story.length;c++)for(const [i,t] of caseChapter(h,c).entries()){
     const core=i<story[c].length;
     let prereqs;
-    if(isCompact(h))prereqs=t.requires;
+    if(t.requires)prereqs=t.requires;
     else if(core&&c===callStage){
       const order=h.order||[0,1,2],position=order.indexOf(i);
       prereqs=["4:2","3:1","3:3"];
@@ -306,7 +330,7 @@ export const callOrder=h=>h.order.map(i=>201+i).join(" → ");
 const completedBells=h=>h.questMode?h.log.filter(([c,i])=>c===callStage&&i<3).length:h.done.length;
 export function initHospital(game,random=Math.random,mapScope="full"){
   const profile=hospitalProfile(mapScope);
-  if(profile&&game.questEnabled!==true)throw Error("Compact requires quest mode");
+  if(profile&&game.questEnabled!==true)throw Error("Scoped hospital requires quest mode");
   const order=[0,1,2];
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   game.map="hospital";
@@ -317,7 +341,9 @@ export function initHospital(game,random=Math.random,mapScope="full"){
   game.hospital.questMode=game.questEnabled===true;
   if(profile){
     const {profileId,profileVersion}=profile;
-    Object.assign(game.hospital,{profileId,profileVersion,cars:[],liftOpen:[],order:[]});
+    Object.assign(game.hospital,{profileId,profileVersion});
+    if(isCompact(profile))Object.assign(game.hospital,{cars:[],liftOpen:[],order:[]});
+    else game.hospital.cars=game.hospital.cars.map(f=>profile.floors.includes(f)?f:F1);
   }else if(game.hospital.questMode){
     game.hospital.fuseRooms=fuseLocations.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].id);
     game.hospital.routeSearchRooms=routeSearchAlternatives.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].prep[0].id);
@@ -338,10 +364,10 @@ export function initHospital(game,random=Math.random,mapScope="full"){
   // The current live rules issue exactly one initial flashlight per player.
   // Keep the same finite ward stock; no replacement torches are spawned.
   for(const floor of hospitalLevelsFor(game.hospital))game.drops.push({x:11,z:-1.65,floor,item:{type:"ward",id:game.nextItemId++}});
-  if(game.hospital.questMode)for(const [floor,name] of profile?profile.wardRooms.map(name=>[F1,name]):[
+  if(game.hospital.questMode)for(const [floor,name] of isCompact(profile)?profile.wardRooms.map(name=>[F1,name]):[
     [B,"อุปกรณ์ 4"],[F1,"เก็บของ 5"],[F2,"พักฟื้น 2"],[ROOF,"ระบบปรับอากาศ 2"],
   ]){
-    const r=hospitalPlan(game.hospital,floor).rooms.find(q=>q.name===name),point=r?.spawn;
+    const r=hospitalPlan(game.hospital,floor)?.rooms.find(q=>q.name===name),point=r?.spawn;
     if(!point||!hospitalClear(point.x,point.z,floor,game))continue;
     game.drops.push({...point,floor,item:{id:game.nextItemId++,type:"ward"}});
   }
@@ -432,8 +458,8 @@ export const liftDoorOpen=(h,id,floor)=>liftDoorFraction(h,id,floor);
 export const liftCabinY=(h,id)=>liftCarY(h,id,elevation);
 export const liftCabinOpen=(h,id)=>liftCabinOpenFraction(h,id);
 export function liftCanBoard(game,floor,id,destination){
-  return !isCompact(game.hospital)&&game.installed>=2&&levels.includes(floor)&&!!shafts[id]&&
-    (destination==null||levels.includes(destination))&&!game.hospital.liftTrips?.[id];
+  return !isCompact(game.hospital)&&game.installed>=2&&hospitalLevelsFor(game.hospital).includes(floor)&&!!shafts[id]&&
+    (destination==null||hospitalLevelsFor(game.hospital).includes(destination))&&!game.hospital.liftTrips?.[id];
 }
 // The cabin is an actual walkable region. A nearby landing or call button
 // can never satisfy the floor selection check, even for a forged packet.
@@ -454,7 +480,7 @@ function blockedLiftDoor(game,q,floor){
 }
 function startLiftRide(game,q,floor){
  const h=game.hospital,origin=h.cars[q.id];
- if(game.installed<2||!levels.includes(floor)||!levels.includes(origin)||floor===origin||h.liftTrips?.[q.id])return false;
+ if(game.installed<2||!hospitalLevelsFor(h).includes(floor)||!hospitalLevelsFor(h).includes(origin)||floor===origin||h.liftTrips?.[q.id])return false;
  // Never crush/teleport somebody crossing the threshold. Ask them to walk
  // fully inside or out before the closure starts.
  const occupants=liftPassengers(game,q,origin);
@@ -546,7 +572,7 @@ export function startTravel(game,p,request){
   const q=a.port,kind=q.kind;
   if(a.kind==="liftCall")return request===true&&callLift(game,p,shafts[q.id]);
   if(a.kind==="lift"){
-    const floor=levels.find(n=>request==="lift:"+n);
+    const floor=hospitalLevelsFor(game.hospital).find(n=>request==="lift:"+n);
     return floor!=null&&floor!==p.floor&&startLiftRide(game,shafts[q.id],floor);
   }
   if(request!==true)return false;
@@ -645,15 +671,17 @@ const routeSearchAlternatives=questEscapePlans.map((plan,route)=>routeSearchName
 // alternative, all roster-scaled stations, and route equipment. No round
 // status, random assignment, secret answer or progress is read here.
 const compactRoutes=compactExits(compactRooms,questEscapePlans);
+const scopeExits={compact:compactRoutes,standard:[questEscapePlans[0],compactRoutes[1],questEscapePlans[2]],
+ large:questEscapePlans.slice(0,3),full:questEscapePlans};
 export function hospitalTraceStations(h){
- const candidates=isCompact(h)?[...compactChapters.flat(),...compactRoutes.flatMap(p=>[...p.prep,p.exit])]:[...chapters.flat(),...additional,...questAdditional,...fuseLocations.flat(),...questEscapePlans.flatMap(p=>[...p.prep,p.exit]),...routeSearchAlternatives.flatMap(list=>list.flatMap(p=>[...p.prep,p.exit]))];
+ const candidates=h?.profileId?[...coreFor(h).flat(),...hospitalEscapePlans(h).flatMap(p=>[...p.prep,p.exit])]:[...chapters.flat(),...additional,...questAdditional,...fuseLocations.flat(),...questEscapePlans.flatMap(p=>[...p.prep,p.exit]),...routeSearchAlternatives.flatMap(list=>list.flatMap(p=>[...p.prep,p.exit]))];
  const byPosition=new Map();for(const q of candidates){
   if(![q.x,q.z,q.floor].every(Number.isFinite))continue;const id="hospital:station:"+[q.floor,q.x.toFixed(3),q.z.toFixed(3)].join(":");
   if(!byPosition.has(id))byPosition.set(id,{id,title:q.name||"จุดอุปกรณ์",x:q.x,z:q.z,floor:q.floor});
  }
  return [...byPosition.values()];
 }
-export const hospitalEscapePlans=h=>isCompact(h)?compactRoutes:h.questMode?
+export const hospitalEscapePlans=h=>h.profileId?scopeExits[hospitalScope(h).profileId]:h.questMode?
   (Array.isArray(h.routeSearchRooms)?routeSearchAlternatives.map((group,i)=>group.find(plan=>plan.prep[0].id===h.routeSearchRooms[i])??questEscapePlans[i]):questEscapePlans):escapePlans;
 // Kept for callers of the old guide; there is no global minimum time.
 export const MINIMUM_ESCAPE_SECONDS=0;
@@ -854,7 +882,7 @@ export function tickHospitalHide(game,p,input,dt){
 export function utility(game,p,q){
   if(p.hospitalHide)return false;
   const h=game.hospital;
-  if(q.kind!=="door"&&isCompact(h)&&!hospitalPlan(h,q.floor)?.spots.some(spot=>spot.id===q.id&&spot.kind===q.kind))return false;
+  if(q.kind!=="door"&&h.profileId&&!hospitalPlan(h,q.floor)?.spots.some(spot=>spot.id===q.id&&spot.kind===q.kind))return false;
   switch(q.kind){
     case "hide":
       if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;

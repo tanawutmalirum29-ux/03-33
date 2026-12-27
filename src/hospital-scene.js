@@ -17,7 +17,7 @@ import { basementControlOffset } from "./hospital-basement.js";
 import {parkingShutter,hospitalWorkPhase,followQuestPose,helicopterLanding,hospitalAircraftPose,hospitalFlarePose} from "./quest-motion.js";
 import * as T from "three";
 import { mergeGeometries,mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { B,F1,F2,ROOF,hospitalPlan,outlines,levelCode,grounds,pad,devicePose,elevation,ceiling,hospitalFeedsFor } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlan,hospitalLevelsFor,outlines,levelCode,grounds,pad,devicePose,elevation,ceiling,hospitalFeedsFor } from "./hospital-plan.js";
 import * as hospital from "./hospital.js";
 import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import { drawSignText } from "./sign-text.js";
@@ -865,8 +865,8 @@ export function hospitalLevel(floor,build,sign,glow,scope){
     authoredWork.get(q.id).add(q.questType);
   }};
   for(let c=0;c<(hospital.chapters?.length||0);c++)
-    for(const q of hospital.caseChapter(compact?scope:{questMode:true,extra:42},c))recordWork(q);
-  for(const route of compact?hospital.hospitalEscapePlans(scope):Reflect.get(hospital,"questEscapePlans")??hospital.escapePlans??[])for(const q of route.prep||[])recordWork(q);
+    for(const q of hospital.caseChapter(scope?.profileId?scope:{questMode:true,extra:42},c))recordWork(q);
+  for(const route of scope?.profileId?hospital.hospitalEscapePlans(scope):Reflect.get(hospital,"questEscapePlans")??hospital.escapePlans??[])for(const q of route.prep||[])recordWork(q);
   // Only a few moving controls within the viewer's range are drawn. They
   // consume the public work pose, never choice/nonce or secret outcomes.
   // Either the randomized fuse search or the gate-card search can be
@@ -1126,7 +1126,7 @@ export function hospitalLevel(floor,build,sign,glow,scope){
     box(q.x,1.34,z,.077,.12,.083,"plain",ivory);
     if(r?.style==="lobby")box(q.x,.62,z,.08,1.24,.08,"plain",steel);
   }
-  if(!compact)hospitalStairSigns(floor,plate);
+  if(!compact)hospitalStairSigns(floor,plate,hospitalLevelsFor(scope));
   const grilles=[];
   for(const q of plan.ports){
     const {x,z,dir:s,kind}=q;
@@ -1151,7 +1151,7 @@ export function hospitalLevel(floor,build,sign,glow,scope){
       }
       box(x,(h+2.52)/2,24,3.6,h-2.52,.2,"plain",dark);
       plate("L"+(q.id+1)+" · "+q.name,x,3.112,23.887,1.68,.326,PI);
-      for(let i=0;i<4;i++){
+      for(let i=0;i<hospitalLevelsFor(scope).length;i++){
         const pos=x+.87-i*.58;
         plate(levelCode(B+i),pos,2.731,23.836,.43,.229,PI,"#111515");
         const led=glow(group,pos,2.613,23.81,.156,.075,0xff9e56,.65);signs.push({id:q.id,floor:B+i,led});

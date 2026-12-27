@@ -1,3 +1,4 @@
+import {dormPlan} from "./dorm-scope.js";
 import {samePhotoDimension} from "./world-dimension.js";
 import {romanVaultAction,beginVault} from "./roman-wall.js";
 import { plans } from "./dorm-plan.js";
@@ -18,7 +19,7 @@ const facing=(g,p,cos=.65)=>{
  return len<.1||Number.isFinite(g.yaw)&&(dx*Math.sin(g.yaw)+dz*Math.cos(g.yaw))>=len*cos;
 };
 export function wardrobeTarget(game,g,number=null){
- if(game.dorm)return plans[g.floor].hides.find(p=>(number==null||p.number===number)&&distance(g,p)<=WARDROBE_SEARCH.reach&&facing(g,p)&&
+ if(game.dorm)return dormPlan(game.dorm,g.floor)?.hides.find(p=>(number==null||p.number===number)&&distance(g,p)<=WARDROBE_SEARCH.reach&&facing(g,p)&&
    sight(g,{...p,x:g.x+(p.x-g.x)*.35,z:g.z+(p.z-g.z)*.35},game))||null;
  if(game.hospital)return hospitalPlan(game.hospital,g.floor).spots.find(q=>q.kind==="hide"&&(number==null||number===q.id)&&distance(g,q)<1.65&&facing(g,q)&&sight(g,q,game));
  return lockers.filter(p=>hideable(p.number)&&Math.floor(p.number/100)===g.floor&&(number==null||p.number===number))

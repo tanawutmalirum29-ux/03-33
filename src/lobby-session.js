@@ -65,4 +65,4 @@ export const V2_PLAYERS=10;
 export const liveMap=map=>map==="hospital"?"hospital":"dorm";
 
 // Only peers that understand a locked, resumable match may share one.
-export const MATCH_PROTOCOL="match-1";
+export const MATCH_PROTOCOL="match-2";

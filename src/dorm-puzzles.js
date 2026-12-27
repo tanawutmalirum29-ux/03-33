@@ -8,9 +8,9 @@ const family=minigameRegistry.staged;
 const initPhase=(b,type)=>family.initializePhase(dormBoardStation(b.id),b,type);
 export const advanceBoard=family.advance;
 export {gestureMode} from "./minigames/staged-board.js";
-export function boardFor(game,id){return family.create(dormBoardStation(id));}
+export function boardFor(game,id){return family.create(dormBoardStation(id,game));}
 export function dormPlannedSteps(id){return family.plan(dormBoardStation(id)).length;}
-export function puzzleView(game,b,session){return family.view(dormBoardStation(b.id),dormBoardContext(game,b.id,b.type),b,session);}
+export function puzzleView(game,b,session){return family.view(dormBoardStation(b.id,game),dormBoardContext(game,b.id,b.type),b,session);}
 export function drillBoard(game,id,phase=0){
  const board=boardFor(game,id),type=board.plan[phase];
  const practice=phase?initPhase(board,type):board;
@@ -21,11 +21,11 @@ export function press(game,b,i,gesture,slot){
  if(!b||b.finished)return false;
  // Session/nonce/range validation is performed by dorm-play before this
  // mechanical input. Only a real solve commits the phase.
- return family.apply(dormBoardStation(b.id),dormBoardContext(game,b.id,b.type),b,i,gesture,slot);
+ return family.apply(dormBoardStation(b.id,game),dormBoardContext(game,b.id,b.type),b,i,gesture,slot);
 }
 export function practiceCommitDormPhase(game,b,slot){
  if(!practiceSandbox(game)||b.finished)return false;
- b.step++;return family.commitPhase(dormBoardStation(b.id),b,slot);
+ b.step++;return family.commitPhase(dormBoardStation(b.id,game),b,slot);
 }
 // An inactive engineering station may receive one whole independent phase.
 // Ordinary puzzle phases can receive help; the adapter reserves the final

@@ -1,3 +1,4 @@
+import {dormLevelsFor} from "./dorm-scope.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import {dormTraceStations} from "./dorm-quests.js";
 import {allRooms,panel,radio,exit,clear} from "./floor.js";
@@ -17,14 +18,14 @@ const providerFor=game=>game.hospital?providers.get("hospital"):null;
 function safe(game,p){
  if(!p||![p.x,p.z,p.floor].every(validNumber))return false;
  if(game.hospital)return !!providerFor(game)?.safe(game,p);
- if(!(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)||onStair(p))return false;
+ if(!(game.dorm?dormLevelsFor(game.dorm):[2,3]).includes(p.floor)||onStair(p))return false;
  return clear(p.x,p.z,p.floor,game.stage!=="search",cctvUnlocked(game),game);
 }
-let dormCatalogue,classicCatalogue;
+const dormCatalogue={};let classicCatalogue;
 function staticRows(game){
  if(game.result)return [];
  if(game.hospital)return providerFor(game)?.stations(game)||[];
- if(game.dorm)return dormCatalogue??=dormTraceStations().map(q=>({id:"dorm:station:"+q.id,title:typeof q.id==="number"?"ห้อง "+q.id:String(q.id),x:q.x,z:q.z,floor:q.floor,v2:true,landing:q.stand}));
+ if(game.dorm)return dormCatalogue[game.dorm.profileId??"full"]??=dormTraceStations(game.dorm).map(q=>({id:"dorm:station:"+q.id,title:typeof q.id==="number"?"ห้อง "+q.id:String(q.id),x:q.x,z:q.z,floor:q.floor,v2:true,landing:q.stand}));
  if(classicCatalogue)return classicCatalogue;
  const rows=[];
  for(const q of allRooms){

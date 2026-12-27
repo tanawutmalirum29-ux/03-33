@@ -1,3 +1,4 @@
+import {dormTask} from "./dorm-quests.js";
 // Engineer's target catalogue, based on live authoritative authored stations.
 // No private answers, boards, or nonces cross this API.
 import {hospitalQuestSpecs,hospitalQuestOverview,hospitalAction,grantHospitalLinkCheckpoint} from "./hospital.js";
@@ -32,7 +33,7 @@ export function linkStations(game){
  }
  if(!game?.dorm)return [];
  return names.filter(id=>activeTask(game,id)).map(id=>{
-  const t=tasks[id],at=target(game,id),actor=workOwner(game,id);
+  const t=dormTask(game,id),at=target(game,id),actor=workOwner(game,id);
   const owner=actor?Object.keys(game.players).find(slot=>game.players[slot]===actor):null;
   const completed=done(game,id),unlocked=available(game,id)&&!completed;
   return shape({id,name:t.title,type:t.type,x:at.x,z:at.z,floor:at.floor,room:siteName(game,id),reach:id==="unlock"?1.52:1.85,

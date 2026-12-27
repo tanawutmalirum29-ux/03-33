@@ -1,3 +1,5 @@
+import {dormScope,identity,mapProfile,shortDorm} from "./map-scope.js";
+import {dormDrawersFor,dormAllowed} from "./dorm-scope.js";
 import { recommendDormTask } from "./dorm-task-focus.js";
 import { finishRound } from "./round-outcome.js";
 import { levelName, sites, zoneNames, drawers } from "./dorm-plan.js";
@@ -132,25 +134,57 @@ for(const [i,[scale,site,title,type,req,clue]] of audits.entries()){
     req?[req]:[],{scale,optional:true});
 }
 export const names = Object.keys(tasks);
-export const activeTask=(g,id)=>!!tasks[id]&&(tasks[id].scale??1)<=humanCount(g);
+// Reuse the same physical boards and host completion ledger. Both shorter
+// stories preserve the evidence chain without requiring a trip to the roof.
+const smoke=task("พยาบาล","ตรวจแผงระบายควันสำรอง","vent","หมุนท่อบนแผงทดสอบในห้องพยาบาล ตรวจระบบคืนไฟไหม้","พบคำสั่งปิดระบบระบายควันตอนแม่ย้อนกลับไปหาเมย์",["footage"]);
+const intake={
+ roll:{...tasks.roll,record:"ทะเบียน 312 มีชื่อเมย์กับแม่ แต่รายงานอพยพไม่มีชื่อทั้งสอง"},
+ footage:{...tasks.footage,record:"ภาพคืนไฟไหม้เห็นแม่วิ่งกลับเข้าอาคาร พยาบาลขอให้เราส่งหลักฐานจากล็อบบี้"},
+ roofRelay:smoke,report:tasks.report
+};
+const shortStories={
+ compact:{...intake,
+  photo:{...tasks.photo,record:"เมย์วาดดาวไว้ที่จุดนัดพบชั้นสอง ด้านหลังระบุว่าสำเนาเทปอยู่กับเจ้าของเครื่องห้อง 205"},
+  tape:task(205,"กู้สำเนาเทปของเมย์","splice","ต่อเทปสำรองจากเครื่องอัดเสียงที่แม่ยืม","เจ้าของหอสั่งล่ามโซ่ประตูดาว ทั้งแม่และเมย์ติดอยู่ในกองควัน",["photo"])},
+ standard:{...intake,
+  footage:{...tasks.footage,record:"กล้องจับภาพแม่กดกริ่งสามจุดบนชั้น 3 ใช้บันทึกกริ่งตามหากุญแจสำรอง"},
+  ...Object.fromEntries(bells.map(id=>[id,{...tasks[id],why:"กดตามไฟกะพริบเพื่อส่งสัญญาณไปยังกล่องกุญแจสำรองหน้าห้อง 312",requires:["roll","footage"]}])),
+  unlock:{...tasks.unlock,requires:bells,why:"เมื่อกริ่งครบสามจุด รับกุญแจสำรองจากกล่องฉุกเฉินหน้าห้อง 312 แล้วจัดสลักประตู"},
+  tape:tasks.tape}
+};
+const common=["tools","spare","extra","breaker","frontKey","rearKey","front","rear"];
+export const dormTask=(g,id)=>shortDorm(g?.dorm)?shortStories[g.dorm.profileId][id]??tasks[id]:tasks[id];
+export const activeTask=(g,id)=>shortDorm(g?.dorm)?common.includes(id)||Object.hasOwn(shortStories[g.dorm.profileId],id):
+ !!tasks[id]&&(tasks[id].scale??1)<=humanCount(g);
+export const dormRoutes=g=>dormScope(g?.dorm).routes;
+export const dormPowerMask=d=>shortDorm(d)?(1<<(dormScope(d).floors.length*2-1))-1:63;
 export const activeAudits=g=>names.filter(id=>tasks[id].scale&&activeTask(g,id));
-export const plannedWork=()=>18;
+export const plannedWork=g=>dormScope(g?.dorm).required;
 export const pendingEvidence=g=>activeAudits(g).filter(id=>!done(g,id));
 const caseWork=["roll","footage","photo",...bells,"safe","unlock","tape","roofRelay","report"];
 // Count only the work needed for a route: optional extra fuse supplies,
 // redundant zones and alternative exit keys never inflate completion.
 export function completedWork(g){
   const count=ids=>ids.filter(id=>done(g,id)).length;
+  if(shortDorm(g.dorm)){
+    const story=shortStories[g.dorm.profileId],zones=dormScope(g.dorm).zones;
+    return count(Object.keys(story))+Math.min(1,count(["tools","spare","extra"]))+
+      count(zones.map(i=>"zone"+i))+Number(dormRoutes(g).some(r=>done(g,r+"Key")))+Number(dormRoutes(g).some(r=>done(g,r)));
+  }
   return count(caseWork)+Math.min(2,count(["tools","spare","extra"]))+
     count(["zone0","zone4","zone2"])+
     Number(routes.some(id=>done(g,id+"Key")))+Number(routes.some(id=>done(g,id)));
 }
 export const done=(g,id)=>routes.includes(id)?exitIsOpen(g,id):g.dorm.done.includes(id);
-export const target=(g,id)=>sites[/^bell[1-3]$/.test(id)?g.order[Number(id.at(-1))-1]:tasks[id]?.site]??secondaryStations[tasks[id]?.site];
+export function target(g,id){
+  if(shortDorm(g.dorm)&&!activeTask(g,id))return undefined;
+  const site=/^bell[1-3]$/.test(id)?g.order[Number(id.at(-1))-1]:dormTask(g,id)?.site;
+  return sites[site]??secondaryStations[site];
+}
 // Trace uses every possible physical station, never the active case or
 // randomized bell order. This list is the same for every round and stage.
-export function dormTraceStations(){
- const bySite=new Map();for(const id of names){const q=target({order:bellRooms},id);if(q)bySite.set(String(q.id),q);}
+export function dormTraceStations(dorm){
+ const bySite=new Map();for(const id of names){const q=target({order:bellRooms,dorm},id);if(q)bySite.set(String(q.id),q);}
  return [...bySite.values()];
 }
 // Include the secondary authored audit stations as well as ordinary rooms.
@@ -159,17 +193,20 @@ export const siteName=(g,id)=>{
   const at=target(g,id);
   return levelName(at.floor)+" · "+(typeof at.id==="number"?"ห้อง "+at.id:at.id==="312-lock"?"หน้าห้อง 312":at.id);
 };
+const compactPages=pages.map(([,text],i)=>[[201,205,204,206,210][i],text]);
+export const dormPages=d=>d?.profileId==="compact"?compactPages:pages;
 export const pinCode=g=>g.order.map(n=>n%10).join("");
-export function newDorm(game,rand=Math.random){
-  game.seconds=ROUND_SECONDS;
+export function newDorm(game,rand=Math.random,scope="full"){
+  const profile=mapProfile("dorm",scope);
+  game.seconds=profile.seconds;
   const count=Math.max(1,Math.min(8,Object.values(game.players).length));
   // Defence caches rise slowly with the initial survivor count. More players
   // do not get proportionally more wards to chain-stun one hunter.
-  const supplies=shuffle(Array.from({length:drawers.length},(_,i)=>i),rand).slice(0,Math.min(4,2+Math.floor(count/2)));
-  game.dorm={done:[],humanCount:count,requiredTasks:plannedWork(),elapsed:0,escapedSlots:[],power:0,spares:0,opened:[],
+  const supplies=shuffle(dormDrawersFor(profile).map(q=>q.index),rand).slice(0,Math.min(4,2+Math.floor(count/2)));
+  game.dorm={...identity(profile),done:[],humanCount:count,requiredTasks:profile.required,elapsed:0,escapedSlots:[],power:0,spares:0,opened:[],
     supplies,wardCaches:[...supplies],
     incident:null,nextScare:22,serial:0,curtains:[],cartMoved:false,cartZ:0};
-  game.order=shuffle(bellRooms,rand);
+  game.order=scope==="compact"?[]:shuffle(bellRooms,rand);
   game.fuses=[];
   game.roomDoors={};game.roomLights=0;game.drops=[];
   for(const [i,p] of Object.values(game.players).entries())Object.assign(p,{v2:true,x:(i%4-1.5)*.7,z:i<4?14:12.7,floor:1});
@@ -177,16 +214,16 @@ export function newDorm(game,rand=Math.random){
   if(game.partner)Object.assign(game.partner,{v2:true,x:-8,z:9.8,floor:3});
 }
 export const available=(g,id)=>{
-  const t=tasks[id];
+  const t=dormTask(g,id);
   if(!t||!g.dorm||!activeTask(g,id)||g.result||!t.requires.every(k=>done(g,k)))return false;
   if(t.zone!=null&&!(g.dorm.power&(1<<t.zone)))return false;
   if(routes.includes(id)&&done(g,id))return true;
-  return !done(g,id)&&(id!=="breaker"||g.dorm.spares>0&&g.dorm.power!==63);
+  return !done(g,id)&&(id!=="breaker"||g.dorm.spares>0&&g.dorm.power!==dormPowerMask(g.dorm));
 };
-export const neededZone=g=>[0,4,2].find(i=>!(g.dorm.power&(1<<i)));
+export const neededZone=g=>(dormScope(g.dorm).zones??[0,4,2]).find(i=>!(g.dorm.power&(1<<i)));
 export function objectives(g){
   if(done(g,"report")){
-    const next=routes.map(k=>available(g,k)?k:tasks[k].requires.find(r=>!done(g,r)&&available(g,r))).filter(Boolean);
+    const next=dormRoutes(g).map(k=>available(g,k)?k:tasks[k].requires.find(r=>!done(g,r)&&available(g,r))).filter(Boolean);
     return [...new Set(next)];
   }
   const zone=neededZone(g);
@@ -201,7 +238,7 @@ export function objectives(g){
 // a still-useful supply or route preparation from an idle teammate.
 export function recommendationObjectives(g){
   const primary=objectives(g);
-  const missing=6-Array.from({length:6},(_,i)=>i).filter(i=>g.dorm.power&(1<<i)).length;
+  const missing=dormScope(g.dorm).floors.length*2-1-Number(!shortDorm(g.dorm))-Array.from({length:6},(_,i)=>i).filter(i=>g.dorm.power&(1<<i)).length;
   const supplemental=names.filter(id=>available(g,id)&&(
     tasks[id].supply?g.dorm.spares<missing:
     id==="breaker"?missing>0:
@@ -210,6 +247,8 @@ export function recommendationObjectives(g){
 }
 export function chapter(g){
   if(done(g,"report"))return "5/5 หนีออกจากหอ";
+  if(g.dorm.profileId==="compact"&&done(g,"photo"))return "4/5 สำเนาเทปของแม่";
+  if(g.dorm.profileId==="standard"&&done(g,"footage")&&done(g,"roll")&&!allBells(g))return "3/5 ตามรอยกริ่ง";
   if(allBells(g))return "4/5 เทปของแม่";
   if(done(g,"roll")&&done(g,"footage")&&done(g,"photo"))return "3/5 ตามรอยกริ่ง";
   if(g.dorm.power&1)return "2/5 สองชื่อที่หายไป";
@@ -223,7 +262,7 @@ export function dormMission(g,p,preferred=null){
       hint:g.result?"ดูผลรอบ":"ตรวจงานในแผนที่",
       target:null,why:ready?"เลือกทางหนีที่พร้อมและลงมือเปิด 50 วินาที":"ตรวจสอบงานที่เหลือในสมุดภารกิจ"};
   }
-  const t=tasks[id],zone=neededZone(g);
+  const t=dormTask(g,id),zone=neededZone(g);
   let hint=siteName(g,id);
   let title=t.title;
   if(id==="breaker"&&zone!=null)title="เปิดไฟ "+zoneNames[zone];
@@ -238,10 +277,12 @@ export function record(g,id){
   if(id.startsWith("zone"))return "จ่ายไฟแล้ว · "+zoneNames[Number(id.at(-1))]+" · ใช้ไฟฉายตามจุดที่หลอดเสีย";
   if(routes.includes(id))return (Object.values(g.players).some(p=>p.escaped&&p.escapeRoute===id)||g.dorm.exit===id)
     ?tasks[id].record:"ปลดล็อกทางออกแล้ว · "+tasks[id].site;
-  if(id==="footage")return tasks[id].record+" · "+g.order.join(" → ");
+  if(id==="footage")return dormTask(g,id).record+(g.order.length?" · "+g.order.join(" → "):"");
+  if(bells.includes(id)&&shortDorm(g.dorm))return tasks[id].record+" · ห้อง "+target(g,id).id+
+    (allBells(g)?" · รับกุญแจสำรองที่หน้าห้อง 312 ได้แล้ว":"");
   if(bells.includes(id))return tasks[id].record+" · ห้อง "+target(g,id).id+
     (allBells(g)?" · ตัวเลขท้ายห้อง "+g.order.join(" → ")+" คือรหัสตู้ผู้ดูแล "+pinCode(g):"");
-  return tasks[id].record;
+  return dormTask(g,id).record;
 }
 export function finishDormRound(g){
   if(g.result||Object.values(g.players).some(p=>!p.eliminated))return false;
@@ -260,7 +301,7 @@ export function complete(g,id,zone,p){
   if(routes.includes(id)||!available(g,id)||done(g,id))return false;
   const d=g.dorm;
   if(id==="breaker"){
-    if(!Number.isInteger(zone)||zone<0||zone>5||d.power&(1<<zone))return false;
+    if(!Number.isInteger(zone)||zone<0||zone>5||!(dormPowerMask(d)&(1<<zone))||d.power&(1<<zone))return false;
     d.power|=1<<zone;d.spares--;g.installed++;
     d.done.push("zone"+zone);
   }else{

@@ -1,3 +1,4 @@
+import {dormPlan,dormDrawersFor,dormLevelsFor} from "./dorm-scope.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
 import { nextDuct } from "./dorm-vent.js";
@@ -10,7 +11,7 @@ import { available, neededZone, objectives, recommendationObjectives, target, ro
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
-import { ghostProfile } from "./hunt-tuning.js";
+import { ghostProfile,inspectCompactRoom } from "./hunt-tuning.js";
 import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
@@ -183,7 +184,7 @@ function fleePlan(game,p,b){
   // Nearby cover is preferred once there is a real sight break. Never hide
   // in a visible wardrobe in front of the ghost or follow its live position
   // after it vanishes behind a wall.
-  for(const h of plans[p.floor].hides){
+  for(const h of dormPlan(game.dorm,p.floor).hides){
     if(gap(p,h)>6||Object.values(game.players).some(q=>q.hidden===h.number))continue;
     const at=approach(game,p,h,1.55,"hide");
     if(at&&gap(p,at)<5&&gap(threat,at)>3.2&&!sight(threat,at,game))
@@ -199,7 +200,7 @@ function fleePlan(game,p,b){
   for(const s of flights){
     if(s.id==="C"&&!game.dorm.done.includes("fireKey"))continue;
     for(const dir of [-1,1]){
-      const floor=p.floor+dir;if(!plans[floor])continue;
+      const floor=p.floor+dir;if(!dormPlan(game.dorm,floor))continue;
       const at=stairFoot(s,floor,dir<0);
       const foot=stairFoot(s,p.floor,dir>0);
       if(gap(p,foot)<7&&gap(threat,foot)>gap(threat,p)*.7)candidates.push({at,kind:"flee",score:18-gap(p,foot)});
@@ -265,7 +266,7 @@ function localSupply(game,p,b,now){
   }
   if(full(p))return null;
   b.supplyId=null;
-  for(const q of plans[p.floor].drawers){
+  for(const q of dormPlan(game.dorm,p.floor).drawers){
     if(gap(p,q)>1.42||game.dorm.opened.includes(q.index))continue;
     const yaw=yawTo(p,q),pitch=-.68,a=dormAction(game,{...p,yaw,pitch});
     if(a?.kind!=="searchDrawer")continue;
@@ -322,7 +323,7 @@ function choose(game,p,b){
   // Drawers are selected solely by the published map and observed opened
   // state. Never inspect the hidden supply index or hidden puzzle state.
   if(!full(p)&&!wardCount(p)){
-    const possible=drawers.filter(q=>!game.dorm.opened.includes(q.index)&&!reservations.has("drawer:"+q.index)&&!(b.avoid.get("drawer:"+q.index)>now))
+    const possible=dormDrawersFor(game.dorm).filter(q=>!game.dorm.opened.includes(q.index)&&!reservations.has("drawer:"+q.index)&&!(b.avoid.get("drawer:"+q.index)>now))
       .sort((a,b)=>estimate(p,a)-estimate(p,b));
     for(const q of possible.slice(0,8)){
       const at=approach(game,p,q,1.4,"drawer");
@@ -378,7 +379,7 @@ export function dormSurvivor(game,p,dt){
       const yaw=yawTo(p,c);
       if(dormAction(game,{...p,yaw})?.kind==="curtain")return {...idle,yaw,use:true};
     }
-    for(const d of plans[p.floor].doors){
+    for(const d of dormPlan(game.dorm,p.floor).doors){
       if(doorClosed(game,d.number)||gap(p,d)>1.4||!insideDoor(p,d)||insideDoor(g,d))continue;
       const yaw=yawTo(p,d),a=roomDoorAction(game,{...p,yaw});
       if(a?.kind==="roomDoor"&&a.number===d.number&&!dormAction(game,{...p,yaw}))return {...idle,yaw,use:true};
@@ -496,6 +497,10 @@ export function dormHunt(game,team,dt,speed,goal=null){
     const [slot,p]=sensed;
     g.trail={...point(p),slot,score:1,ttl:ghostProfile(g).memory};g.roam=null;
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;
+  if(inspectCompactRoom(game,dt,g.roam&&distance(g,g.roam)<.24,goal)){
+    mind.last=null;mind.stuck=0;
+    return direction(game,g,null,dt,speed);
+  }
   mind.stuck=mind.last&&mind.last.floor===g.floor&&gap(mind.last,g)<.004?mind.stuck+dt:0;
   mind.last=point(g);
   if(mind.stuck>3){g.trail=null;g.roam=null;mind.stuck=0;}
@@ -503,9 +508,9 @@ export function dormHunt(game,team,dt,speed,goal=null){
     g.roamClock+=dt;
     if(!g.roam||distance(g,g.roam)<.24||g.roamClock>25){
       g.roamSeed=(Math.imul(g.roamSeed,1664525)+1013904223)>>>0;
-      const floor=g.roamClock>25?g.floor%4+1:g.floor;
+      const floor=g.roamClock>25?g.floor%dormLevelsFor(game.dorm).length+1:g.floor;
       if(floor!==g.floor)g.roamClock=0;
-      const options=[...patrol,...plans[floor].rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
+      const options=[...patrol,...dormPlan(game.dorm,floor).rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
         .map(destination=>({...sites[destination.id]?.stand??destination,floor,v2:true}))
         .filter(q=>dormClear(game,q.x,q.z,floor));
       for(let i=0;i<options.length;i++){

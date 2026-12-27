@@ -8,11 +8,12 @@ import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { reception, diningTable, desktopMonitor, deskDetails, equipment, interactiveDetails, doorPlaque, signAtlas, facade, grounds, sanitary, dormMaterials, roomPalette, roomDetails } from "./dorm-details.js";
 import * as T from "three";
-import { plans, levels, storey, flights, run, sites, cameras, stairAt, portalHead } from "./dorm-plan.js";
+import {dormPlan,dormLevelsFor,dormFeedsFor} from "./dorm-scope.js";
+import { plans, storey, flights, run, sites, stairAt, portalHead } from "./dorm-plan.js";
 import { dormStairwells, fireEscapeLocks } from "./dorm-stairwells.js";
 import { bedroomDoor, bedroomFrame, poseBedroomDoor } from "./dorm-doors.js";
 import { sealed, dormSight } from "./dorm-path.js";
-import { available, done, names, target, pages, escapeReady, dormQuestMarkerStations } from "./dorm-quests.js";
+import { available, done, names, target, dormPages, dormTask, escapeReady, dormQuestMarkerStations } from "./dorm-quests.js";
 import { doorClosed } from "./room-door.js";
 import { roomLightOn } from "./map-interactions.js";
 
@@ -44,9 +45,14 @@ function deck(box,f){
       box(x,-.1,z,w,.2,d,"plain",iron);
   }
 }
-function wallSet(f,b){
+function wallSet(f,b,plan){
   const {box}=b;
-  for(const w of plans[f].walls){
+  for(const w of plan.walls){
+    if(w.lockedRoom||w.closedFlight){
+      box(w.x,1.76,w.z,w.w,3.52,w.d,"plain",iron);
+      for(const y of [.9,1.06,1.22])box(w.x,y,w.z,w.w+.012,.07,w.d+.012,"plain",0xbe8444);
+      continue;
+    }
     const {x,z,w:width,d,kind}=w;
     if(kind==="outer"){facade(w,b);continue;}
     if(kind==="banister")continue; // Built with its flight in dormStairwells.
@@ -514,8 +520,8 @@ function furnishings(p,b,art,plate,mats){
 
 // Actual room switches turn the ceiling fan's neutral light cover on/off.
  // One instanced mesh per floor, active count only; no point-light/shadow cost.
-function bedroomLightBatch(detail,materials,floor){
-  const bedrooms=plans[floor].rooms.filter(r=>typeof r.id==="number");
+function bedroomLightBatch(detail,materials,floor,plan){
+  const bedrooms=plan.rooms.filter(r=>typeof r.id==="number");
   if(!bedrooms.length)return ()=>{};
   const mesh=new T.InstancedMesh(new T.CylinderGeometry(.15,.135,.055,12),materials.neon,bedrooms.length);
   const temp=new T.Object3D(),color=new T.Color(floor===3?0xffc68d:0xe5f2d3).convertLinearToSRGB();
@@ -544,8 +550,8 @@ export function drawerParentFor(q){
   }
   return best<=.8?parent:null;
 }
-function drawerBatch(detail,b,materials,floor){
-  const rows=plans[floor].drawers.map(q=>{
+function drawerBatch(detail,b,materials,floor,plan){
+  const rows=plan.drawers.map(q=>{
     const parent=drawerParentFor(q);
     if(!parent)return null;
     const dx=parent.dx??0,dz=parent.dz??(Math.sign(q.z-parent.z)||1);
@@ -755,7 +761,8 @@ function equipmentMotion(detail,build,at,kind,id){
   }
   return {id,at,root,movements};
 }
-export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
+export function buildDormScene(scene,makeBuilder,materials,glow,uniforms,dorm){
+  const levels=dormLevelsFor(dorm),pages=dormPages(dorm),cameras=dormFeedsFor(dorm);
   const {register,cull}=dormVisibility();
   uniforms.dormLightMap.value=dormLightMap();
   uniforms.dormVariableMap.value=dormLightMap({variable:true});
@@ -764,6 +771,7 @@ export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
   const root=new T.Group(),parts=[],leaves=[],gates=[],points=[],updates=[],workMotions=[],drawerUpdates=[],exitUpdates=[],lighting=[],print=signAtlas(uniforms);
   scene.add(root);
   for(const floor of levels){
+    const plan=dormPlan(dorm,floor);
     const level=new T.Group(),detail=new T.Group();
     level.position.y=(floor-3)*storey;
     root.add(level);level.add(detail);
@@ -771,10 +779,10 @@ export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
     const plate=(text,x,y,z,w,angle,green=false)=>print(art,text,x,y,z,w,angle,green);
     interactiveDetails(floor,b,art,detail,build,updates,materials);
     parts.push({floor,detail});
-    deck(shell.box,floor);wallSet(floor,shell);
-    dormStairwells(floor,shell,plate);
+    deck(shell.box,floor);wallSet(floor,shell,plan);
+    dormStairwells(floor,shell,plate,levels.at(-1));
     gates.push(fireEscapeLocks(floor,detail,build,print));
-    if(floor===3){
+    if(floor===3&&!plan.closed){
       // Broken 304/305 shared wall: frame the authored 1.3m opening with
       // exposed masonry entirely outside its standing/walking clearance.
       const bx=-13.95,bz=4;
@@ -785,15 +793,15 @@ export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
       }
       for(let i=0;i<9;i++)shell.box(bx-.58+i*.145,2.34+.024*Math.sin(i*2.3),bz,.12,.13,.19,"plain",i%2?0x6b4d40:0x847565);
     }
-    for(const p of plans[floor].props)if(p.kind!=="gate")furnishings(p,b,art,plate,materials);
+    for(const p of plan.props)if(p.kind!=="gate")furnishings(p,b,art,plate,materials);
     exitUpdates.push(dormExitHardware(detail,build,floor));
-    lighting.push(buildDormLights(floor,b,detail,materials),bedroomLightBatch(detail,materials,floor));
-    drawerUpdates.push(drawerBatch(detail,b,materials,floor));
+    lighting.push(buildDormLights(floor,b,detail,materials),bedroomLightBatch(detail,materials,floor,plan));
+    drawerUpdates.push(drawerBatch(detail,b,materials,floor,plan));
     for(const [id,site,kind] of workSites){
-      const at=sites[site];
+      const at=sites[dormTask({dorm},id)?.site??site];
       if(at.floor===floor)workMotions.push(equipmentMotion(detail,build,at,kind,id));
     }
-    for(const r of plans[floor].rooms){
+    for(const r of plan.rooms){
       roomDetails(r,b,art,plate,materials);
       if(r.id==="ห้องน้ำ"||r.id==="น้ำรวม")washroom(r,b,art);
       if(r.bathroom){
@@ -810,7 +818,7 @@ export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
       }
       const {id}=r;
       if(typeof id==="number"){
-        const dor=plans[floor].doors.find(door=>door.number===id);
+        const dor=plan.doors.find(door=>door.number===id);
         if(!dor)continue;
         const {x,z,side}=dor;
         bedroomFrame(dor,b,art);

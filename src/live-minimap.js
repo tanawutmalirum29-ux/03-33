@@ -3,8 +3,9 @@
 import { isCompact } from "./map-scope.js";
 import { hospitalPlan,hospitalLevelsFor,hospitalOutline, levels as hospitalLevels, levelName as hospitalLevelName, cores, F1 } from "./hospital-plan.js";
 import { hospitalQuestOverview,hospitalEscapePlans } from "./hospital.js";
-import { plans, flights, levelName, stairFoot } from "./dorm-plan.js";
-import { recommendationObjectives, available, target,routes } from "./dorm-quests.js";
+import {dormPlan,dormLevelsFor} from "./dorm-scope.js";
+import { flights, levelName, stairFoot } from "./dorm-plan.js";
+import { recommendationObjectives, available, target,dormRoutes } from "./dorm-quests.js";
 import { walls, roomsOn, desk, panel, radio, exit, bells, locationLabel } from "./floor.js";
 import { stairs } from "./stairs.js";
 import { valves } from "./story.js";
@@ -16,7 +17,7 @@ import { listenPulse } from "./listen-perk.js";
 import {exitProgress} from "./exit-ui.js";
 
 const finiteAt=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
-const validFloor=(game,f)=> (game.hospital?hospitalLevelsFor(game.hospital):game.dorm?[1,2,3,4]:[2,3]).includes(f);
+const validFloor=(game,f)=> (game.hospital?hospitalLevelsFor(game.hospital):game.dorm?dormLevelsFor(game.dorm):[2,3]).includes(f);
 const roomPoint=number=>{const r=desk(number);return r?{x:r.wing+r.side*4.5,z:r.z,floor:Math.floor(number/100),room:number}:null;};
 const floorTitle=f=>hospitalLevels.includes(f)?hospitalLevelName(f):levelName(f);
 
@@ -51,6 +52,7 @@ export function liveMapData(game,viewer,task){
      for(const q of cores)push(map.quest,{x:q.x,z:q.z,floor},{kind:"stairs",selected:true,up:selected.floor>floor});
    }
  }else if(game.dorm){
+   const routes=dormRoutes(game);
    const ids=new Set([...recommendationObjectives(game),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
    if(task?.id&&(available(game,task.id)||viewer.work?.id===task.id))ids.add(task.id);
    for(const id of routes){const p=exitProgress(game,id);if(p.open||p.elapsed>0)ids.add(id);}
@@ -151,13 +153,13 @@ function basePlan(c,game,floor){
    c.textAlign="center";c.textBaseline="middle";c.font="8px sans-serif";c.fillStyle="#a6b7b0";
    for(const r of plan.rooms)if(r.w>8&&r.d>6)c.fillText(String(r.code).split("-").at(-1),X(r.x),Y(r.z));
  }else if(game.dorm){
-   const plan=plans[floor];
+   const plan=dormPlan(game.dorm,floor);
    if(floor===1)rect({x:0,z:0,w:60,d:48},"#172426");
    rect({x:0,z:0,w:46,d:32},"#243a39");
-   if(floor>1)rect({x:25.4,z:9.5,w:4.8,d:12},"#243a39");
+   if(floor>1&&!plan.closed)rect({x:25.4,z:9.5,w:4.8,d:12},"#243a39");
    rect({x:0,z:0,w:12,d:16},floor===1?"#2f4436":"#081515");
    for(const r of plan.rooms)rect(r,r.id===312?"#523333":"#1a2e2d");
-   for(const s of flights)rect({x:s.x,z:s.z-3.5,w:s.w,d:7},"#4d625b",2);
+   for(const s of flights)if(!plan.closed||s.id!=="C")rect({x:s.x,z:s.z-3.5,w:s.w,d:7},"#4d625b",2);
    for(const w of plan.walls)rect(w,w.kind==="rail"||w.kind==="banister"?"#687b76":"#879b94",1.7);
    // Small numeric room labels are static. They help on wider iPad/desktop
    // without covering quest diamonds or putting the whole journal on screen.
@@ -257,11 +259,11 @@ export function createLiveMinimap(panel,canvas,heading,cross){
  function hide(){panel.hidden=true;shown=false;prior="";}
  function update(game,viewer,task,yaw,allowed=true,now=performance.now()){
    if(!allowed||!game||!finiteAt(viewer)||viewer.eliminated||viewer.hearts===0||game.result){hide();return;}
-   const key=[game.hospital?.profileId,!!game.hospital,!!game.dorm,viewer.floor,viewer.type&&!!hunterAllyPoint(game,viewer),task?.id??task?.target,game.stage,viewer.hidden].join(":");
+   const key=[game.hospital?.profileId,game.dorm?.profileId,!!game.hospital,!!game.dorm,viewer.floor,viewer.type&&!!hunterAllyPoint(game,viewer),task?.id??task?.target,game.stage,viewer.hidden].join(":");
    if(shown&&key===prior&&now-last<50)return;
    const map=liveMapData(game,viewer,task);if(!map){hide();return;}
    prior=key;last=now;shown=true;panel.hidden=false;
-   const baseKey=(game.hospital?"hospital:"+(game.hospital.profileId??"full")+":":game.dorm?"v2:":"short:")+map.floor;
+   const baseKey=(game.hospital?"hospital:"+(game.hospital.profileId??"full")+":":game.dorm?"v2:"+(game.dorm.profileId??"full")+":":"short:")+map.floor;
    if(!bases.has(baseKey)){
      const base=document.createElement("canvas");base.width=W;base.height=H;basePlan(base.getContext("2d"),game,map.floor);bases.set(baseKey,base);
    }

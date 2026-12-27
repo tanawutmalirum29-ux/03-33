@@ -1,3 +1,4 @@
+import {dormFeedsFor} from "./dorm-scope.js";
 import { sites, cameras } from "./dorm-plan.js";
 import { F1,hospitalPlan,hospitalFeedsFor,hospitalFeeds,isHospitalFloor } from "./hospital-plan.js";
 import { ARCHIVE_CHANNEL, ARCHIVE_DURATION, archiveAvailable, archiveWatching, enterArchive, leaveArchive, tickArchive } from "./archive.js";
@@ -35,7 +36,9 @@ export function updateCamera(game, p, input, dt=0) {
     else if(input?.channel===-1||input?.channel===1)p.camera=(p.camera+input.channel+channels)%channels;
   }else if (!atTerminal(game, p) || input?.use) leaveArchive(p);
   else if(game.dorm){
-    if(input?.channel===1||input?.channel===-1)p.camera=(p.camera+input.channel+cameras.length)%cameras.length;
+    const n=dormFeedsFor(game.dorm).length;
+    if(p.camera>=n)p.camera=null;
+    else if(input?.channel===1||input?.channel===-1)p.camera=(p.camera+input.channel+n)%n;
   }else if(archiveWatching(p)){
     if(!archiveAvailable(game)||input?.channel===2)leaveArchive(p,true);
     else if(input?.channel===3&&p.archiveTime<ARCHIVE_DURATION)p.archivePaused=!p.archivePaused;

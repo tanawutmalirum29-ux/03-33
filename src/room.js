@@ -62,7 +62,7 @@ export const hasRealSurvivor = room => realSlots(room).some(slot=>humans(room).i
 export const effectiveBotMode = () => "free";
 function refreshBotMode(room){room.botMode="free";room.botModePreference="free";}
 export function chooseBotMode(room){refreshBotMode(room);return false;}
-const humanCount = room => humans(room).filter(id=>id!==null).length;
+export const humanCount = room => humans(room).filter(id=>id!==null).length;
 export const canAddBot = room => humanCount(room) < survivorSeats(room) && room.slots.length < actorCapacity(room) && !waitingSlots(room).length;
 function normalizeSeats(room){
   if(!Array.isArray(room.humanSeats))room.humanSeats=humans(room);
@@ -390,6 +390,7 @@ export function changeDormMode(room,dormV2){
 // A hospital cap8 save expands to ten; legacy dorm saves migrate to V2.
 export function normalizeLiveRoom(room,map=room.map){
  room.map=liveMap(map);room.dormV2=room.map==="dorm";
+ room.mapScope=room.mapScope==="full"?"full":"auto";
  normalizeSeats(room);return room;
 }
 

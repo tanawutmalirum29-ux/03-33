@@ -1,4 +1,4 @@
-import {hospitalCompact,isCompact} from "./map-scope.js";
+import {hospitalCompact,hospitalScope,hospitalProfiles,isCompact} from "./map-scope.js";
 import {compactOutpatients} from "./hospital-compact.js";
 import {romanWallBlocked} from "./roman-wall-geometry.js";
 import { liftStaticBarriers,liftCollisionBarriers,liftDoorBlocksSegment } from "./hospital-lifts.js";
@@ -78,11 +78,13 @@ export const hospitalFeeds=[
   [F2,"หอผู้ป่วย",-43,-29,-25,-29],[F2,"ลิฟต์ขนของ",22,21,8,21],
   [ROOF,"ลาน ฮ.",-5,4,-21,-10],[ROOF,"เสาสัญญาณ",26.86,-7.93,29,-12],
 ].map(([floor,name,x,z,tx,tz])=>({floor,name,x,z,y:2.8,yaw:Math.atan2(x-tx,z-tz),pitch:-.22}));
-export const hospitalLevelsFor=h=>isCompact(h)?hospitalCompact.floors:levels;
-export const hospitalOutline=(h,floor)=>isCompact(h)?(floor===F1?hospitalCompact.outline:null):floor===F1?grounds:outlines[floor];
+export const hospitalLevelsFor=h=>h?.profileId?hospitalScope(h).floors:levels;
+export const hospitalOutline=(h,floor)=>h?.profileId&&!hospitalLevelsFor(h).includes(floor)?null:
+ isCompact(h)?hospitalCompact.outline:floor===F1?grounds:outlines[floor];
 export function insideHospital({x,z,floor},h){
   const points=hospitalOutline(h,floor);
   if(!points)return false;
+  if(h?.profileId&&!isCompact(h)&&hospitalPlan(h,floor)?.sealed?.some(r=>interior(r,x,z)))return false;
   let inside=false;
   for(let i=0,j=points.length-1;i<points.length;j=i++){
     const [a,b]=points[i],[c,d]=points[j];
@@ -528,9 +530,32 @@ function indexGeometry(solid){
 export const hospitalPlans=Object.fromEntries(levels.map(f=>[f,plan(f)]));
 const compactPlan=compactOutpatients(hospitalPlans[F1],({x,z})=>insideHospital({floor:F1,x,z},hospitalCompact));
 Object.assign(compactPlan,indexGeometry([...compactPlan.walls,...compactPlan.props]));
-const compactFeeds=hospitalFeeds.filter(q=>insideHospital(q,hospitalCompact));
-export const hospitalFeedsFor=h=>isCompact(h)?compactFeeds:hospitalFeeds;
-export const hospitalPlan=(h,floor)=>isCompact(h)?(floor===F1?compactPlan:null):hospitalPlans[floor];
+const interior=(r,x,z)=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2;
+function wingPlan(scope,f){
+  const base=hospitalPlans[f],closed=scope.closed[f]??[];
+  if(!closed.length&&scope.floors.includes(f+1))return base;
+  const sealed=base.rooms.filter(r=>closed.includes(r.id+1));
+  const off=new Set(sealed.map(r=>r.code)),lost=p=>off.has(p.roomCode)||sealed.some(r=>interior(r,p.x,p.z));
+  const walls=base.walls.slice(),doors=base.doors.filter(q=>!off.has(q.roomCode));
+  for(const q of base.doors)if(off.has(q.roomCode))
+    walls.push({x:q.x,z:q.z,w:q.w+.04,d:q.d+.04,shutter:true});
+  if(!scope.floors.includes(f+1))for(const c of cores)
+    walls.push({x:c.x-1.37,z:c.z+c.dir*.1,w:2.69,d:.19,shutter:true});
+  const props=base.props.filter(p=>!lost(p)),spots=base.spots.filter(p=>!lost(p)&&(!p.door||doors.some(d=>d.id===p.door)));
+  const ports=base.ports.filter(q=>q.kind==="stairs"?scope.floors.includes(q.to):!lost(q)&&(!q.end||!lost(q.end)));
+  const solid=[...base.solid,...walls.slice(base.walls.length),...sealed.map(({x,z,w,d})=>({x,z,w:w-.12,d:d-.12}))];
+  return {...base,sealed,walls,props,ports,spots,doors,rooms:base.rooms.filter(r=>!off.has(r.code)),
+    devices:base.devices.filter(q=>spots.some(s=>s.id===q.id)),
+    passages:base.passages.filter(q=>!off.has(q.from)&&!off.has(q.to)),...indexGeometry(solid)};
+}
+const scopedPlans={compact:{[F1]:compactPlan},full:hospitalPlans};
+for(const scope of [hospitalProfiles.standard,hospitalProfiles.large])
+  scopedPlans[scope.profileId]=Object.fromEntries(scope.floors.map(f=>[f,wingPlan(scope,f)]));
+export function hospitalPlan(h,floor){
+  return h?.profileId?scopedPlans[hospitalScope(h).profileId][floor]??null:hospitalPlans[floor];
+}
+const scopedFeeds=Object.fromEntries(Object.values(hospitalProfiles).map(p=>[p.profileId,hospitalFeeds.filter(q=>insideHospital(q,p))]));
+export const hospitalFeedsFor=h=>h?.profileId?scopedFeeds[hospitalScope(h).profileId]:hospitalFeeds;
 const empty=[];
 export function barriersNear(x,z,floor,to,opaque=false,h){
   const plan=hospitalPlan(h,floor),key=opaque?"opaque":"solid";
@@ -575,10 +600,15 @@ export function hospitalClear(x,z,floor,game){
   if(game?.photoCameras?.some(c=>c.floor===floor&&Math.hypot(c.x-x,c.z-z)<.65))return false;
   if(romanWallBlocked(game,x,z,floor))return false;
   const h=game?.hospital;
+  if(h?.profileId&&!hospitalLevelsFor(h).includes(floor))return false;
   if(!isCompact(h)){
-    const stair=hospitalStairClear(x,z,floor);if(stair!=null)return stair;
+    const stair=hospitalStairClear(x,z,floor);
+    if(stair!=null){
+      if(h?.profileId&&x<hospitalStairAt({x,z,floor}).x&&!hospitalLevelsFor(h).includes(floor+1))return false;
+      return stair;
+    }
   }
-  if(game&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;
+  if(game&&!game.staticGrid&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;
   return hospitalStaticClear(x,z,floor,h);
 }
 // Dynamic doors, carts, curtains and cameras must not be baked into paths.

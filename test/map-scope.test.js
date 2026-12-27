@@ -5,7 +5,7 @@ import {closedDoors,hospitalClear,hospitalPlan,hospitalPlans,hospitalLevelsFor,h
 import {hospitalAvailableTasks,hospitalEscapePlans,hospitalCaseComplete,hospitalCaseProgress,hospitalQuestOverview,
   hospitalDependencyTasks,hospitalTraceStations,hospitalDoorAction,hospitalInteract,hospitalTravel,hospitalWarp,liftCanBoard,startTravel} from "../src/hospital.js";
 import {bakeHospitalGrid,hospitalWaypoint,hospitalObjectiveInput} from "../src/hospital-bot.js";
-import {hospitalCompact} from "../src/map-scope.js";
+import {scopeIds,hospitalCompact,mapProfile} from "../src/map-scope.js";
 import {hospitalPassable,sight} from "../src/floor.js";
 import {traceTargets,traceStationLanding} from "../src/trace-perk.js";
 import {linkStations} from "../src/task-link-stations.js";
@@ -49,7 +49,7 @@ test("Compact and Full coexist without modifying shared room IDs, counts, grids 
 
 test("50 seeds per map/profile, actual survivor seats 1–8, both hunter counts, reachable supplies and minimum spawn gap",t=>{
   const random=t.mock.method(Math,"random",seeded(1));
-  for(const spec of [options,{map:"hospital"},{dormV2:true}]){
+  for(const spec of scopeIds.flatMap(mapScope=>[mapScope==="compact"?options:{map:"hospital",mapScope},{dormV2:true,mapScope}])){
     for(let i=1;i<=50;i++)for(const pair of [false,true]){
       random.mock.mockImplementation(seeded(i));
       const count=(i-1)%8+1,slots=Array.from({length:count+1+Number(pair)},(_,k)=>k);
@@ -250,13 +250,14 @@ test("disconnect drops a required fuse and preserves the host graph, clock and s
 
 // Ordinary pilot against a stationary human hunter. No repositioning,
 // injected inventory, checkpoint writes, time credit or changed movement.
-for(const route of [0,1])test("walk the entire Compact case and escape via route "+route,()=>{
+for(const mapScope of ["compact","standard","large"])for(const route of mapProfile("hospital",mapScope).routes)
+test("walk the entire "+mapScope+" case and escape via route "+route,()=>{
   const original=Math.random;
-  Math.random=seeded(2);
+  Math.random=seeded(mapScope==="standard"?6:2);
   try{
-    const g=fresh({ghostSlot:1,rescuePilot:true}),p=g.players[0],h=g.hospital;
+    const g=fresh({mapScope,ghostSlot:1,rescuePilot:true}),p=g.players[0],h=g.hospital;
     let openedAt=null,startedAt=null;
-    for(let i=0;i<12000&&!g.result;i++){
+    for(let i=0;i<Math.ceil(mapProfile("hospital",mapScope).seconds/.08)&&!g.result;i++){
       const tasks=hospitalAvailableTasks(g,p),goal=hospitalCaseComplete(h)?tasks[route]:tasks[0];
       const input=hospitalObjectiveInput(g,0,p,goal,.08);
       step(g,{0:input,1:{}},.08);
@@ -266,10 +267,11 @@ for(const route of [0,1])test("walk the entire Compact case and escape via route
     }
     assert.equal(g.result,"won");
     assert.equal(g.installed,2);
-    assert.deepEqual(hospitalCaseProgress(h),{done:10,total:10});
+    const {required}=mapProfile("hospital",mapScope);
+    assert.deepEqual(hospitalCaseProgress(h),{done:required,total:required});
     assert.equal(h.routeProgress[route],2);
     assert.ok(openedAt!=null&&startedAt!=null&&Math.abs((openedAt-startedAt)*.08-50)<.1);
-    assert.ok(!h.exitOpenings[1-route]?.open);
+    assert.ok(mapProfile("hospital",mapScope).routes.every(i=>i===route||!h.exitOpenings[i]?.open));
     assert.deepEqual(h.escapedSlots,[0]);
   }finally{Math.random=original;}
 });

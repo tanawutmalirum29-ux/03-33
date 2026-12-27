@@ -31,6 +31,8 @@ import { hunterHealth,hunterDead,damageHunter,tickHunterRespawn } from "./ghost-
 import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { initExitOpenings, cancelExitOpening, tickExitOpening, exitOpeningsFor, hasEscapes } from "./exit-opening.js";
 import { tickQuestCompletions,questCompletionNotices,questFailures,questExposureFor } from "./quest-completion.js";
+import {dormDrawersFor} from "./dorm-scope.js";
+import {resolveScope,dormScope,identity} from "./map-scope.js";
 import { newDorm,available,escapeReady } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, dormNavigateInput, selectDormGhostTarget } from "./dorm-ai.js";
@@ -129,8 +131,9 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
         perk:resolvePerk(secondGhost.perk||"random",type,!!game.rescuePilot)};
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
     }
-    if(map==="hospital")initHospital(game,Math.random,mapScope);
-    else newDorm(game,spawnRandom);
+    const scope=resolveScope(mapScope,Object.keys(players).length);
+    if(map==="hospital")initHospital(game,Math.random,scope);
+    else newDorm(game,spawnRandom,scope);
   }
   else if(investigation){
     game.investigation=createInvestigation(Object.keys(players).length);game.roomDoors={};game.roomLights=0;
@@ -143,7 +146,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   if(hunters(game).some(g=>g.type==="osman")){const cameras=osmanCameras(game);if(cameras.some(c=>!cameraPlacementValid(game,c)))throw Error("Invalid authored Osman camera");initOsmanWorld(game,cameras,{openingDelay:OSMAN.openingDelay});}
   if(game.dorm||game.hospital)assignRoundSpawns(game,spawnRandom);
   else Object.assign(game.ghost,hunterSpawnPoint(game,spawnRandom));
-  initFirstAid(game,game.dorm?dormDrawers.filter(q=>!game.dorm.wardCaches.includes(q.index)).map(q=>"dorm:"+q.index):game.hospital?hospitalLevelsFor(game.hospital).flatMap(f=>hospitalPlan(game.hospital,f).spots.filter(q=>q.kind==="heal"||q.kind==="supply"&&q.id%2===0).map(q=>"hospital:"+q.id)):allRooms.map(q=>"legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number),spawnRandom);
+  initFirstAid(game,game.dorm?dormDrawersFor(game.dorm).filter(q=>!game.dorm.wardCaches.includes(q.index)).map(q=>"dorm:"+q.index):game.hospital?hospitalLevelsFor(game.hospital).flatMap(f=>hospitalPlan(game.hospital,f).spots.filter(q=>q.kind==="heal"||q.kind==="supply"&&q.id%2===0).map(q=>"hospital:"+q.id)):allRooms.map(q=>"legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number),spawnRandom);
   initTaskLinks(game);
   initNovice(game);
   initExitOpenings(game);
@@ -353,7 +356,7 @@ function projectState(game,slot,batch){
   // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
   if(game.dorm){
     const {power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed}=game.dorm;
-    publicGame.dorm={power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed,spares:0};
+    publicGame.dorm={...identity(dormScope(game.dorm)),power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed,spares:0};
   }
   const noises=heardDirections(game.ghost);
   return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), players, ghost:{...publicShadowHunter(game.ghost),...(game.ghost.type==="cursedDoll"?{cursedDollUI:cursedDollStatus(game,game.ghost)}:{}),...(game.ghost.traceAiming?{traceStations:traceTargets(game,game.ghost)}:{}),noises,heard:noises.at(-1)||null,trail:null,search:null} };

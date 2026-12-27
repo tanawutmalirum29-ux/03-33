@@ -34,7 +34,7 @@ export function practiceOptions(raw={}){
  const humanPerk=side==="human"?resolveHumanPerk(raw.humanPerk||"composure",jobs[job])||"composure":null;
  const map=raw.map==="hospital"?"hospital":"dorm";
  const o={side,job,ghostType,difficulty,count,perk,humanPerk,map};
- if(map==="hospital"&&raw.mapScope==="compact")o.mapScope="compact";
+ if(["compact","standard","large"].includes(raw.mapScope))o.mapScope=raw.mapScope;
  const opponentPerk=raw.opponentPerk==="none"||allowedOpponent(o).includes(raw.opponentPerk)?raw.opponentPerk:"random";
  return {...o,opponentPerk};
 }

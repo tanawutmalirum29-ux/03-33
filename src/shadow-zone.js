@@ -1,3 +1,4 @@
+import {dormLevelsFor} from "./dorm-scope.js";
 // Host-authoritative shadow membership is a continuous point query against
 // the native collision boundary. Cells are only samples for overlay/debug.
 // Coarse spatial buckets hold authored fixed shapes once per map/floor;
@@ -51,7 +52,7 @@ function dynamicKey(g,f){
  return JSON.stringify([f,!!g.roomDoor?.closed,Object.entries(g.roomDoors??{}).map(([id,q])=>[id,!!q.closed]),g.installed,g.stage]);
 }
 export function shadowIndex(g,floor){
- const kind=mapOf(g),key=kind+":"+(g.hospital?.profileId??"full")+":"+floor;
+ const kind=mapOf(g),key=kind+":"+(g.hospital?.profileId??g.dorm?.profileId??"full")+":"+floor;
  let maps=cache.get(g);if(!maps){maps=new Map();cache.set(g,maps);}
  const signature=dynamicKey(g,floor),old=maps.get(floor);
  if(old?.signature===signature)return old;
@@ -76,7 +77,7 @@ function separation(b,p,r=SHADOW_RADIUS){
  return Math.hypot(Math.max(x,0),Math.max(z,0));
 }
 const nativeClear=(g,p)=>clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
-const validFloor=(g,p)=>(g.hospital?hospitalLevelsFor(g.hospital):g.dorm?[1,2,3,4]:[2,3]).includes(p.floor);
+const validFloor=(g,p)=>(g.hospital?hospitalLevelsFor(g.hospital):g.dorm?dormLevelsFor(g.dorm):[2,3]).includes(p.floor);
 const inBand=d=>d>=-EPS&&d<=SHADOW_WIDTH+EPS;
 function classify(g,idx,i,j){
  const k=cellKey(i,j),old=idx.cells.get(k);if(old)return old;

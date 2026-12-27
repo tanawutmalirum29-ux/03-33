@@ -2,8 +2,9 @@ import { logicalDelta } from "./landscape.js";
 import { gestureHint, instrumentStatus, updateKey, updateReadout, workIcon } from "./dorm-instruments.js";
 import { dormTaskClaims } from "./dorm-task-focus.js";
 import { questMarkers,questFloorBadge,drawQuestMark } from "./quest-completion.js";
-import { levels, plans, levelName, zoneNames, flights, cameras, sites } from "./dorm-plan.js";
-import { tasks, recommendationObjectives, target, pages, siteName, introduction, chapter, record, dormMission, available, routes, completedWork, pendingEvidence, plannedWork } from "./dorm-quests.js";
+import {dormPlan,dormLevelsFor,dormFeedsFor} from "./dorm-scope.js";
+import { levelName, zoneNames, flights, sites } from "./dorm-plan.js";
+import { tasks, recommendationObjectives, target, dormPages, dormTask, dormPowerMask, siteName, introduction, chapter, record, dormMission, available, dormRoutes, completedWork, pendingEvidence, plannedWork } from "./dorm-quests.js";
 import { isCloaked } from "./ghost-powers.js";
 import { distance, sight } from "./floor.js";
 import { hunters, hunterAllyPoint } from "./hunters.js";
@@ -204,7 +205,7 @@ export function workPanel(send,sound,open,presentation={}){
       panel.dataset.type=v.type;
       panel.classList.toggle("wiring",!!v.turns);
       desk.scrollTop=0;
-      $("workTitle").textContent=v.title??presentation.title?.(g,v)??tasks[v.id]?.title??v.id;
+      $("workTitle").textContent=v.title??presentation.title?.(g,v)??dormTask(g,v.id)?.title??v.id;
       $("workIcon").replaceChildren(workIcon(v.type));
       $("workSite").textContent=v.site??presentation.site?.(g,v)??(tasks[v.id]?siteName(g,v.id)+(v.zone!=null?" · "+zoneNames[v.zone]:""):"");
       $("workPhase").textContent=(v.phaseTotal>1?"ขั้น "+(part+1)+"/"+v.phaseTotal+" · ":"")+v.phaseLabel;
@@ -250,20 +251,21 @@ export function trackedMission(game,p){
 }
 export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const g=game.dorm,ghost=who===game.ghost||who===game.partner;
+  const levels=dormLevelsFor(g),routes=dormRoutes(game),pages=dormPages(g),cameras=dormFeedsFor(g);
   const completions=ghost?questMarkers(game):[];
-  if(opened||!selected){selected=completions.at(-1)?.floor??who.floor;previous=null;}
+  if(opened||!levels.includes(selected)){selected=completions.at(-1)?.floor??who.floor;previous=null;}
   const task=trackedMission(game,who),list=recommendationObjectives(game);
   const claims=dormTaskClaims(game,id=>available(game,id));
   const owners=new Map(claims.map(([slot,id,working])=>[id,{name:game.players[slot]?.name,working}]));
   const labelOwner=id=>{const owner=owners.get(id);return owner?" · "+(owner.name||"เพื่อน")+(owner.working?" กำลังทำ":" กำลังไปทำ"):"";};
   const afterReport=!ghost&&g.done.includes("report");
   const routeStates=ghost?[]:routes.map(id=>({id,...exitProgress(game,id)}));
-  const f=selected,plan=plans[f],scale=f===1?5.65:6.7;
+  const f=selected,plan=dormPlan(g,f),scale=f===1?5.65:6.7;
   const X=x=>180+scale*(x-(f===1?0:2)),Z=z=>180+scale*z;
   const label=(x,z,text,cls="")=>svg("text",{x:X(x),y:Z(z)+3,class:"dormLabel "+cls},text);
   const rect=(r,attrs)=>svg("rect",{x:X(r.x-r.w/2),y:Z(r.z-r.d/2),width:r.w*scale,height:r.d*scale,...attrs});
   const dot=(p,fill,r=3)=>svg("circle",{cx:X(p.x),cy:Z(p.z),r,fill,stroke:"#06110f","stroke-width":1});
-  const version=[completions.map(q=>(q.failed?"!":"")+q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
+  const version=[g.profileId,completions.map(q=>(q.failed?"!":"")+q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
   if(previous!==version){
     previous=version;
     $("pauseTitle").textContent="ผัง"+levelName(f);
@@ -289,6 +291,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
     }
     for(const wall of plan.walls)rect(wall,{fill:"#aabeb4"});
     for(const s of flights){
+      if(s.id==="C"&&!routes.includes("fire"))continue;
       rect({x:s.x,z:s.z-3.5,w:s.w,d:7},{fill:"#4a5b56"});
       label(s.x,s.z-3.5,s.id,"planHide");
     }
@@ -297,7 +300,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       const points=new Set([...list,...(task.id?[task.id]:[]),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
       for(const id of points){
         const at=target(game,id);
-        if(at.floor!==f)continue;
+        if(at?.floor!==f)continue;
         const q=at.id==="312-lock"?at.stand:at;
         const opened=routes.includes(id)&&exitProgress(game,id).open;
         dot(q,opened?"#90f2b7":"#ffcb64",id===task.id?5.4:3);
@@ -349,18 +352,19 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       for(const id of options){
         const el=document.createElement("button");el.className="guideTask";
         el.setAttribute("aria-pressed",String(task.id===id));
-        el.textContent=(task.id===id?"◆ ":"")+tasks[id].title+" · "+siteName(game,id)+labelOwner(id);
+        el.textContent=(task.id===id?"◆ ":"")+dormTask(game,id).title+" · "+siteName(game,id)+labelOwner(id);
         el.onclick=()=>{focus=id;selected=target(game,id).floor;dormJournal(game,who,yaw,false,svg,entry,signal);};
         $("records").append(el);
       }
-      entry("ฟิวส์สำรอง "+g.spares+" · เปิดแล้ว "+game.installed+"/6",zoneNames.map((z,i)=>(g.power&(1<<i)?"✓ ":"○ ")+z).join("  "));
+      const zones=zoneNames.filter((_,i)=>dormPowerMask(g)&(1<<i));
+      entry("ฟิวส์สำรอง "+g.spares+" · เปิดแล้ว "+game.installed+"/"+zones.length,zones.map((z,i)=>(g.power&(1<<i)?"✓ ":"○ ")+z).join("  "));
       entry("ทางหนีหลังส่งเทป","เลือกเตรียมแค่ทางที่ต้องการ ลงมือเปิดสะสม 50 วิ แล้วแต่ละคนมาหนีด้วยตนเอง");
       for(const r of routeStates){
         const info=exitRouteInfo(game,r.id);
         const para=entry("ทางหนี · "+info.name,exitStateText(game,r.id));
         if(para)para.dataset.dormExitRoute=r.id;
       }
-      for(const id of g.done.slice().reverse())if(id!==latest)entry(id.startsWith("zone")?"ตู้ไฟ":tasks[id].title,record(game,id));
+      for(const id of g.done.slice().reverse())if(id!==latest)entry(id.startsWith("zone")?"ตู้ไฟ":dormTask(game,id).title,record(game,id));
       entry("ภารกิจของพยาบาล",introduction);
       pages.forEach(([room,text],i)=>{if(game.notes[i])entry("เมย์ · หน้า "+(i+1)+" · "+room,text);});
     }
@@ -382,11 +386,11 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
 }
 
 export function dormRadar(c,g,p,yaw,pulse,signal){
-  for(const f of levels){
+  for(const f of dormLevelsFor(g.dorm)){
     c.save();c.translate(180+360*((f-1)%2),96+195*Math.floor((f-1)/2));
     c.fillStyle=p.floor===f?"white":"#9cbebc";c.font="bold 22px monospace";c.fillText("0"+f,-162,-58);
     c.scale(3.8,3.8);
-    for(const w of plans[f].walls)c.fillRect(w.x-w.w/2,w.z-w.d/2,Math.max(.3,w.w),Math.max(.3,w.d));
+    for(const w of dormPlan(g.dorm,f).walls)c.fillRect(w.x-w.w/2,w.z-w.d/2,Math.max(.3,w.w),Math.max(.3,w.d));
     if(pulse&&pulse.floor===f){
       c.beginPath();c.arc(pulse.x,pulse.z,pulse.radius,0,Math.PI*2);c.strokeStyle="#83e7cf";c.stroke();
     }

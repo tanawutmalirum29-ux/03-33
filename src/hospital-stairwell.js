@@ -1,5 +1,5 @@
 import * as T from "three";
-import {B,ROOF,levels,cores,levelCode,elevation,ceiling,STAIR_RUN,STAIR_DEPTH} from "./hospital-plan.js";
+import {B,levels as allLevels,cores,levelCode,elevation,ceiling,STAIR_RUN,STAIR_DEPTH} from "./hospital-plan.js";
 import {hospitalFlight,flightOffset,flightWidth} from "./hospital-treads.js";
 
 const sides=[-1,1],iron=0x253738,steel=0x829592,concrete=0xc2c2af,grip=0xbda877;
@@ -8,9 +8,9 @@ const back=STAIR_DEPTH-.09;
 
 // One shared tower for all four cores. Build the flights independently of
 // the active room floor so the underside and the next landing never pop out.
-export function createHospitalStairs(scene,build){
+export function createHospitalStairs(scene,build,levels=allLevels){
   const root=new T.Group(),tower=new T.Group(),b=build(tower);
-  buildHospitalTower(b);b.finish();
+  buildHospitalTower(b,levels);b.finish();
   for(const {x,z,dir,id} of cores){
     const copy=tower.clone();copy.name="hospital-stairs-"+id;
     copy.position.set(x,0,z);copy.scale.z=dir;root.add(copy);
@@ -19,9 +19,10 @@ export function createHospitalStairs(scene,build){
   return root;
 }
 
-export function buildHospitalTower({box,part}){
+export function buildHospitalTower({box,part},levels=allLevels){
+  const topFloor=levels.at(-1);
   const depth=STAIR_DEPTH,run=STAIR_RUN;
-  const base=elevation(B),top=elevation(ROOF)+ceiling(ROOF);
+  const base=elevation(B),top=elevation(topFloor)+ceiling(topFloor);
   const trim=(x,y,z,w,h,d,color,pitch=0)=>box(x,y,z,w,h,d,"plain",color,0,0,pitch);
   // Full structural spine, aligned to the host's sight and collision wall.
   for(const s of sides)box(s*2.8,(top+base)/2,depth/2,.17,top-base,depth,"wall");
@@ -40,7 +41,7 @@ export function buildHospitalTower({box,part}){
       trim(u,y+1.36,-.111,.093,2.12,.025,tint);
       for(const v of [.24,.36,.48])trim(u,y+v,-.117,.119,.048,.028,grip);
     }
-    if(floor===B||floor===ROOF){
+    if(floor===B||floor===topFloor){
       const u=floor===B?1.39:-1.39;
       box(u,y+1.22,.1,2.66,2.44,.19,"wall");
       trim(u,y+.13,-.005,2.66,.26,.045,iron);
@@ -55,7 +56,7 @@ export function buildHospitalTower({box,part}){
       trim(s*flightOffset,y+.006,-.099,2.56,.012,.153,steel);
       for(const edge of [-1,1])trim(s*flightOffset+edge*1.03,y+.014,-.103,.365,.006,.126,grip);
     }
-    if(floor===ROOF)continue;
+    if(floor===topFloor)continue;
     const {rise,run:step,count,top:tread}=hospitalFlight(floor);
     const mid=y+h/2;
     box(0,mid-.124,(depth+run)/2,5.6,.248,depth-run,"hospitalConcrete",concrete);
@@ -104,7 +105,8 @@ export function buildHospitalTower({box,part}){
   }
 }
 
-export function hospitalStairSigns(floor,plate){
+export function hospitalStairSigns(floor,plate,levels=allLevels){
+  const topFloor=levels.at(-1);
   for(const {x,z,dir,id} of cores){
     const angle=dir>0?Math.PI:0;
     plate(id,x,2.715,z-dir*.134,.39,.372,angle,"#3c4844","#e6d7ad");
@@ -113,7 +115,7 @@ export function hospitalStairSigns(floor,plate){
       if(levels.includes(to))plate((s<0?"▲ ขึ้น  ":"▼ ลง  ")+levelCode(to),x+s*flightOffset,2.71,z-dir*.134,
         1.48,.327,angle,s<0?"#234b43":"#354653","#ebead8");
     }
-    if(floor!==ROOF)plate(id+"   ·   "+levelCode(floor)+"  /  "+levelCode(floor+1),
+    if(floor!==topFloor)plate(id+"   ·   "+levelCode(floor)+"  /  "+levelCode(floor+1),
       x,ceiling(floor)/2+1.42,z+dir*(back-.012),1.42,.364,angle,"#304b48","#d8d6c1");
   }
 }
