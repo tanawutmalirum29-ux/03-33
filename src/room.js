@@ -85,7 +85,18 @@ export function createRoom(difficulty = "normal", name = "", mode = false) {
 function clearSeat(room, slot) {
   delete room.careers[slot];
   if(room.humanPerks)delete room.humanPerks[slot];
+  if(room.ghostChoices)delete room.ghostChoices[slot];
   if (room.names) delete room.names[slot];
+}
+// Seated configuration describes the actual occupant, not the card number.
+const ghostChoice=card=>({ghostType:card.ghostType,ghostRandom:card.ghostRandom===true,ghostPerk:card.ghostPerk});
+function rememberGhostChoice(room,card){
+  if(card.ghostSlot==null)return;
+  (room.ghostChoices??={})[card.ghostSlot]=ghostChoice(card);
+}
+function restoreGhostChoice(room,card,slot){
+  const choice=room.ghostChoices?.[slot];
+  if(choice&&Object.hasOwn(ghosts,choice.ghostType))Object.assign(card,ghostChoice(choice));
 }
 function setGhost(room,slot,enabled){
   if(room.ghostSlot!==slot||room.ghostEnabled!==enabled)room.ghostPerk="lightborn";
@@ -151,7 +162,7 @@ export function resolveHumanPerks(room,random=Math.random){
 }
 export function roomFor(room,slot){
   normalizeRoomPerk(room);
-  const {ghostPerk,humanPerks={},seatRequests=[],seatRequestSerial,...rest}=room;
+  const {ghostPerk,ghostChoices,humanPerks={},seatRequests=[],seatRequestSerial,...rest}=room;
   if(room.second&&slot!==room.second.ghostSlot){
     const {ghostPerk,...publicCard}=room.second;
     rest.second=publicCard;
@@ -188,18 +199,32 @@ function moveSeat(room,from,index){
   const old=seatIndex(room,from),other=seatAt(room,index);
   if(old===index)return false;
   const oldCard=ghostCard(room,old),newCard=ghostCard(room,index);
+  if(oldCard&&newCard){
+    // Capture both choices before setGhost resets a replaced owner's perk.
+    // Move the character, random-selection flag and perk with each occupant.
+    // This also preserves a displaced AI's type and an empty card's template.
+    const fromChoice=ghostChoice(oldCard),otherChoice=ghostChoice(newCard);
+    setGhost(oldCard,typeof other==="number"?other:null,other!==undefined);
+    setGhost(newCard,from,true);
+    Object.assign(oldCard,otherChoice);Object.assign(newCard,fromChoice);
+    normalizeRoomPerk(room);
+    return true;
+  }
+  if(oldCard)rememberGhostChoice(room,oldCard);
+  if(newCard)rememberGhostChoice(room,newCard);
   if(oldCard){
     // A human replacing a real ghost keeps their own actor/identity. A
     // survivor AI can take over the ghost role without an extra actor ID.
     if(typeof other==="number"&&isBotSeat(room,other)){
       removeBot(room,other);setGhost(oldCard,null,true);
     }else setGhost(oldCard,typeof other==="number"?other:null,typeof other==="number"||other===null);
+    if(typeof other==="number"&&!isBotSeat(room,other)&&oldCard.ghostSlot===other)restoreGhostChoice(room,oldCard,other);
   }else if(old>=0){
     room.humanSeats[old]=typeof other==="number"?other:null;
   }else if(typeof other==="number"&&isBotSeat(room,other)){
     removeBot(room,other);
   }
-  if(newCard)setGhost(newCard,from,true);
+  if(newCard){setGhost(newCard,from,true);restoreGhostChoice(room,newCard,from);}
   else room.humanSeats[index]=from;
   normalizeRoomPerk(room);
   return true;
@@ -264,6 +289,7 @@ export function syncMembers(room, guests, now=Date.now()) {
   // Reset departed identities as well as names/jobs; a later connection
   // reusing the actor's numeric ID must not inherit a prior chosen perk.
   for(const key of Object.keys(room.humanPerks??{}))if(!room.slots.includes(Number(key)))delete room.humanPerks[key];
+  for(const key of Object.keys(room.ghostChoices??{}))if(!actual.includes(Number(key)))delete room.ghostChoices[key];
   for (const slot of room.slots) room.careers[slot] ??= "runner";
   room.names ??= {};
   for(const key of Object.keys(room.names))if(!room.slots.includes(Number(key)))delete room.names[key];

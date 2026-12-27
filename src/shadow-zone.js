@@ -9,9 +9,9 @@ import {clear,legacyShadowSources,locationLabel} from "./floor.js";
 import {updateFloor,height} from "./stairs.js";
 import {cctvUnlocked} from "./power.js";
 import {shadowStairArea,shadowOnTreads} from "./shadow-stairs.js";
-// Halve the usable wall-side band; keep the physical body clearance separate.
+// The usable wall-side band is exactly .30m; physical body clearance is separate.
 // Stair treads retain their continuous routes across logical floors.
-export const SHADOW_WIDTH=.375,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.8,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
+export const SHADOW_WIDTH=.30,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.8,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
 const BUCKET=3,EPS=1e-7,outer=SHADOW_RADIUS+SHADOW_WIDTH;
 const fixed=new Map(),cache=new WeakMap();
 const finite=(...v)=>v.every(Number.isFinite);
@@ -182,8 +182,8 @@ export function shadowStep(g,from,x,z){
  return clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g)?q:null;
 }
 // A glancing contact can follow the actual obstacle face without auto-aim,
-// but a head-on impact is still a failed rush. Only a legal shadow landing
-// receives this assist; no phasing through walls/closed doors.
+// but a head-on impact stops the rush at the last collision-safe point.
+// Only a legal shadow landing keeps the form; no phasing through walls/closed doors.
 export function shadowRushStep(g,from,yaw,n,entry=false){
  const ux=Math.sin(yaw),uz=Math.cos(yaw),x=from.x+ux*n,z=from.z+uz*n;
  const direct=shadowStep(g,from,x,z);
@@ -241,9 +241,11 @@ export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
  const trace=traceShadowPath(g,from,yaw,distance);
  if(!trace.start)return trace;
  const startsInside=inShadowZone(g,trace.start);
- const landing=startsInside&&!trace.blocked?settleShadowLanding(g,trace.path):null;
+ // 1.8m is a maximum, not a required distance. A collision may stop us
+ // earlier, but the host and preview must both accept a legal final shadow.
+ const landing=startsInside?settleShadowLanding(g,trace.path):null;
  const success=!!landing;
- return {...trace,...(landing?{end:landing.end,path:landing.path,trimmed:landing.trimmed,distance:trace.distance-landing.trimmed}:{}),success,reason:!startsInside?"outside-start":trace.blocked?"collision":success?"ok":"outside-zone"};
+ return {...trace,...(landing?{end:landing.end,path:landing.path,trimmed:landing.trimmed,distance:trace.distance-landing.trimmed}:{}),success,reason:!startsInside?"outside-start":success?"ok":trace.blocked?"collision":"outside-zone"};
 }
 // Entry is the one deliberate automatic targeting action. Subsequent dashes
 // remain free aim. Select the nearest reachable actual wall by distance to
