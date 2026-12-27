@@ -205,9 +205,7 @@ export function createScene(canvas) {
   const mirrorMaterial=surface(texture(256,384,(c,w,h)=>paintMirror(c,w,h)),0,u);
   mirrorMaterial.uniforms.mirrorImage={value:texture(256,384,(c,w,h)=>paintMirror(c,w,h,true))};
   mirrorMaterial.uniforms.mirrorPresence={value:0};
-  mirrorMaterial.fragmentShader=mirrorMaterial.fragmentShader
-    .replace("uniform sampler2D image;","uniform sampler2D image, mirrorImage; uniform float mirrorPresence;")
-    .replace("texture2D(image,uv).rgb * color","mix(texture2D(image,uv).rgb,texture2D(mirrorImage,uv).rgb,mirrorPresence) * color");
+  mirrorMaterial.defines.HAUNTED_MIRROR=1;
   const mirror=build(floors.get(3).level);
   const {x:mx,y:my,z:mz,width:mw,height:mh}=MIRROR_SITE;
   mirror.box(mx+.014,my,mz,.065,mh+.12,mw+.12,"wood",0x423a2e);

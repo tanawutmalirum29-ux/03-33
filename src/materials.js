@@ -155,6 +155,10 @@ export function surface(map, mode, uniforms) {
     fragmentShader: `
       uniform vec3 dorm;
       uniform sampler2D image, dormLightMap;
+      #ifdef HAUNTED_MIRROR
+        uniform sampler2D mirrorImage;
+        uniform float mirrorPresence;
+      #endif
       uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
       uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow, cloakShadow2; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
@@ -196,6 +200,8 @@ export function surface(map, mode, uniforms) {
           heat*=1.-smoothstep(.0,.006+.006*yarn.a,edge);
           vec3 tex=color*(.29+.93*yarn.r+.39*yarn.g+.36*(yarn.a-.5));
           tex=mix(tex,tex*vec3(.86,.53,.38),singe);
+        #elif defined(HAUNTED_MIRROR)
+          vec3 tex = mix(texture2D(image,uv).rgb,texture2D(mirrorImage,uv).rgb,mirrorPresence) * color;
         #else
           vec3 tex = texture2D(image,uv).rgb * color;
         #endif
