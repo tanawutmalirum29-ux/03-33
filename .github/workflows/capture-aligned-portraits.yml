@@ -1,0 +1,34 @@
+name: Capture aligned role portraits (one-off)
+on:
+  push:
+    branches:
+      - fix/shared-portrait-stage-102
+    paths:
+      - '.github/workflows/capture-aligned-portraits.yml'
+      - 'src/scene.js'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.57.0
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/capture-role-portraits.mjs
+      - run: node --test test/role-portrait-assets.test.js
+      - run: npm run build
+      - name: Emit generated portrait files for repository review
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          for(const file of ['src/role-portrait-assets.js','public/index.html',...fs.readdirSync('public/portraits').filter(n=>/^[A-Za-z]+\.[a-f0-9]{12}\.webp$/.test(n)).map(n=>'public/portraits/'+n)]){
+            const b=fs.readFileSync(file).toString('base64');
+            for(let i=0;i<b.length;i+=4000)console.log('ROLEFILE '+file+' '+i+' '+b.slice(i,i+4000));
+          }
+          JS
