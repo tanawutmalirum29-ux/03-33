@@ -28,11 +28,12 @@ export function practiceCommitDormPhase(game,b,slot){
  b.step++;return family.commitPhase(dormBoardStation(b.id),b,slot);
 }
 // An inactive engineering station may receive one whole independent phase.
-// Memory, clue, key, item, and nontechnical confirmation phases cannot be credited.
+// Ordinary puzzle phases can receive help; the adapter reserves the final
+// story/physical confirmation for the player, and excludes inventory/exit work.
 export function grantDormLinkPhase(b,active=false,allowFinal=false){
   if(!b||b.finished)return false;
   const grants=b.linkGrants??=[];
-  const index=b.plan.findIndex((type,i)=>i>=b.phaseIndex+(active?1:0)&&(i<b.plan.length-1||allowFinal)&&!grants.includes(i)&&["pins","timing","balance","tune","vent"].includes(type));
+  const index=b.plan.findIndex((type,i)=>i>=b.phaseIndex+(active?1:0)&&(i<b.plan.length-1||allowFinal)&&!grants.includes(i)&&["pins","timing","balance","tune","vent","match","pairs","register","frames","echo","keypad","combination","splice"].includes(type));
   if(index<0)return false;
   b.earned??=b.phaseIndex;grants.push(index);
   if(!active){

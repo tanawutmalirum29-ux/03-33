@@ -1,4 +1,4 @@
-import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
+import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
 import {inShadowZone} from "./shadow-zone.js";
 import {initFirstAid,firstAidInput,tickFirstAid,interruptFirstAid,aidBotInput} from "./first-aid.js";
@@ -798,7 +798,7 @@ export function step(game, inputs, dt) {
     }
     if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
     let input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
-    if(player.bot&&player.job==="engineer")taskLinkBotEngineer(game,player,input);
+    if(player.job==="engineer"){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
     input=aidBotInput(game,player,input);
     const treating=firstAidInput(game,player,input);
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}

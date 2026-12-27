@@ -119,3 +119,20 @@ test("light transfer is rejected for human and bot requests, and forged stale of
  assert(!send(g,1,{type:"accept",id:123}).ok);
  assert(a.items.includes(light));assert(!b.items.includes(light));assert(bot.items.includes(botLight));
 });
+
+test("downed real player may send only a host-position rescue SOS; it follows crawl and disappears on revive",async()=>{
+ const {newGame,stateFor}=await import("../src/game.js"),{beginDown,finishDown}=await import("../src/rescue.js"),{applyTeamMessage,activeCallout,tickTeam}=await import("../src/team-play.js"),{liveMapData}=await import("../src/live-minimap.js");
+ const g=newGame([0,1,2],{map:"dorm",dormV2:true,ghostSlot:2,rescuePilot:true});
+ const a=g.players[0],b=g.players[1];
+ assert(!applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+ assert(beginDown(g,a,{x:a.x,z:a.z,floor:a.floor}));
+ assert(!applyTeamMessage(g,0,{type:"requestRescue",x:100}).ok);
+ assert(!applyTeamMessage(g,0,{type:"ping",kind:"danger"}).ok);
+ assert(applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+ assert(!applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+ assert.equal(activeCallout(g,1,0).text,"ขอความช่วยเหลือ");
+ assert.equal(stateFor(g,2).team,null);
+ b.floor=a.floor;assert.equal(liveMapData(stateFor(g,1),b,null).rescues.length,1);
+ a.x+=.2;tickTeam(g,.1);assert.equal(g.team.pings[0].x,a.x);
+ assert(finishDown(g,a));tickTeam(g,0);assert.equal(g.team.pings[0],undefined);
+});

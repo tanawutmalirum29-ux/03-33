@@ -123,3 +123,24 @@ test("both hunter map views show a same-floor teammate, including a cloaked ally
   }
  }
 });
+
+test("all active dorm minimap pins including secondary audit stations have actual world marker sites",async()=>{
+ const {dormQuestMarkerStations,available,names}=await import("../src/dorm-quests.js");
+ const g=newGame([0,1,2,3,4,5,6,7,8],{map:"dorm",dormV2:true,ghostSlot:8});
+ const p=g.players[0];g.dorm.done.push("roll","photo","footage");g.dorm.power=63;
+ const markers=new Set(dormQuestMarkerStations());
+ for(const floor of [1,2,3,4]){p.floor=floor;for(const q of liveMapData(g,p,dormMission(g,p)).quest.filter(q=>q.kind!=="stairs"))assert(markers.has(target(g,q.id)),q.id);}
+ assert(names.filter(id=>available(g,id)).every(id=>markers.has(target(g,id))));
+ assert([...markers].some(q=>q.id==="ป้อมยามหน้าหอ"));
+});
+test("hospital world orange stations exactly match survivor minimap and hide from both hunters",async()=>{
+ const {hospitalWorldQuestPoints}=await import("../src/hospital-quest-markers.js");
+ const {B,F1,F2,ROOF}=await import("../src/hospital-plan.js");
+ const g=newGame([0,1,8,9],{map:"hospital",ghostSlot:8,secondGhost:{slot:9,type:"doll"},questEnabled:true});
+ for(const floor of [B,F1,F2,ROOF]){
+  const p=g.players[0];p.floor=floor;
+  assert.deepEqual(hospitalWorldQuestPoints(g,p),liveMapData(g,p,null).quest.filter(q=>q.kind==="quest"||q.kind==="exit"));
+ }
+ assert.deepEqual(hospitalWorldQuestPoints(g,g.ghost),[]);
+ assert.deepEqual(hospitalWorldQuestPoints(g,g.partner),[]);
+});

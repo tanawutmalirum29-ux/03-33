@@ -3,13 +3,15 @@
 // simulate host progression or claim a complete rendered multiplayer match.
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {build} from "esbuild";
+import path from "node:path";
 const pw=await import(process.env.PLAYWRIGHT_MODULE||"playwright"),chromium=pw.chromium??pw.default.chromium;
 const binary=process.env.CHROMIUM_BINARY_MODULE?(await import(process.env.CHROMIUM_BINARY_MODULE)).default:null;
 const browser=await chromium.launch({executablePath:binary?await binary.executablePath():process.env.CHROMIUM_EXECUTABLE||undefined,args:binary?binary.args:["--no-sandbox"],headless:true});
 const styles=await Promise.all(["style.css","work.css","ward.css"].map(x=>readFile("public/"+x,"utf8")));
 const html=(await readFile("public/index.html","utf8")).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi,"")
  .replace("</head>",styles.map(style=>"<style>"+style+"</style>").join("")+"</head>");
-const script=(await readFile("src/task-link-ui.js","utf8")).replace(/^export /gm,"")+"\nwindow.createTaskLinkUI=createTaskLinkUI;window.createTaskLinkInputGuard=createTaskLinkInputGuard;";
+const script=(await build({stdin:{contents:'import {createTaskLinkUI,createTaskLinkInputGuard} from "./task-link-ui.js";window.createTaskLinkUI=createTaskLinkUI;window.createTaskLinkInputGuard=createTaskLinkInputGuard;',resolveDir:path.resolve("src")},bundle:true,write:false,format:"iife"})).outputFiles[0].text;
 const errors=[];
 try{
  for(const [width,height] of [[568,320],[844,390],[1024,768],[390,844]]){
@@ -29,21 +31,30 @@ try{
    const locked={...target,id:"locked",name:"ล็อกเนื้อเรื่อง",unlocked:false,reason:"ต้องคืนระบบไฟ"};
    const blocked={...target,id:"blocked",name:"โดนตัดสาย",lockedFor:19.4};
    const unsupported={...target,id:"unsupported",name:"นำส่งสิ่งของ",supported:false,reason:"ต้องนำส่งหลักฐานจริง"};
-   const stations=[source,target,locked,blocked,unsupported];
+   const low={...target,id:"low",name:"งานน้อย",progress:.05},done={...target,id:"done",progress:1,done:true};
+   const stations=[source,target,locked,blocked,unsupported,low,done];
    const engineer={enabled:true,actor:{job:"engineer",x:1,z:2},slot:0,hunter:false,dorm:false};
    ui.update({stations,links:[],cooldown:0},engineer);check(ui.toggle(),"source ready picker");
-   const picker=$("taskLinkPicker"),row=picker.querySelector('[data-task-id="target"]'),confirm=picker.querySelector(".taskLinkConfirm");
-   check(!picker.hidden&&!row.disabled&&confirm.disabled,"draft destination before selection");
-   row.click();check(!confirm.disabled,"destination selection");
+   const picker=$("taskLinkPicker"),row=picker.querySelector('[data-task-id="target"]');
+   check(!picker.hidden&&!row.disabled&&!picker.querySelector(".taskLinkConfirm"),"one-tap destination");
+   check(!picker.querySelector('[data-task-id="done"]')&&!picker.querySelector('[data-task-id="source"]'),"completed and source excluded");
+   check(picker.querySelector(".taskLinkRow").dataset.taskId==="low","lowest progress first");
    check(picker.querySelector('[data-task-id="blocked"]').disabled&&picker.textContent.includes("20 วิ"),"blocked remaining");
    check(picker.querySelector('[data-task-id="unsupported"]').disabled&&picker.textContent.includes("หลักฐานจริง"),"unsupported reason");
    check(picker.querySelector('[data-task-id="locked"]').disabled,"locked reason");
-   ui.update({stations:[source,{...target,stage:2,progress:.5},locked,blocked,unsupported],links:[]},engineer);
-   check(row===picker.querySelector('[data-task-id="target"]')&&row.getAttribute("aria-pressed")==="true","station row must not rebuild while peer progresses");
+   ui.update({stations:[source,{...target,stage:2,progress:.01},locked,blocked,unsupported,low,done],links:[]},engineer);
+   check(row===picker.querySelector('[data-task-id="target"]')&&picker.querySelector(".taskLinkRow")===row,"existing row reordered by live progress");
    const r=picker.getBoundingClientRect(),a=$("actionGrid").getBoundingClientRect(),safe=r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;
    check(safe,"picker stays inside viewport "+JSON.stringify({r:r.toJSON(),w:innerWidth,h:innerHeight}));
    check(!(r.x<a.right&&r.right>a.x&&r.y<a.bottom&&r.bottom>a.y),"picker does not cover right action grid");
-   confirm.click();check(picker.hidden&&sent.length===1&&sent[0].action==="create"&&sent[0].sourceId===source.id&&sent[0].targetId===target.id,"only selection intent submitted");
+   row.click();check(picker.hidden&&sent.length===1&&sent[0].action==="select"&&sent[0].targetId===target.id,"one tap submits only destination");
+   ui.update({stations:stations.map(s=>({...s,sourceReady:false})),links:[],cooldown:0},engineer);
+   check(ui.toggle()&&picker.textContent.includes("เครื่องที่คุณลงมือทำถัดไป"),"picker opens away from source");
+   picker.querySelector('[data-task-id="target"]').click();
+   check(sent.length===2&&sent[1].action==="select","remote selection");
+   ui.update({stations,links:[],pendingTarget:target.id,cooldown:0},engineer);
+   check(!$("taskLinkStatus").hidden&&$("taskLinkStatus").textContent.includes("รอเริ่มเครื่องต้นทาง"),"armed plan shows target");
+   ui.toggle();check(sent.at(-1).action==="cancel","cancel pending selection");
    const link={id:"link-1",owner:0,source:{...source,progress:.5,earned:2},target:{...target,transferred:1,progress:.5,stage:2},progress:.5,applied:1,pending:0};
    ui.update({stations,links:[link],active:link,cooldown:0},engineer);
    check(!$("taskLinkStatus").hidden&&$("taskLinkStatus").textContent.includes("1/2"),"own link counts");

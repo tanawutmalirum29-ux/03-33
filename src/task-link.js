@@ -17,7 +17,7 @@ import {animate} from "./actor-motion.js";
 export const TASK_LINK=Object.freeze({cooldown:20,block:20,detachTime:.8,detachReach:1.5,shock:5,thresholds:[.5,1]});
 const states=new WeakMap(),EPS=1e-8,keepEvents=3;
 const round=g=>states.get(g);
-export function initTaskLinks(g){if(g&&!states.has(g))states.set(g,{time:0,links:new Map(),blocks:new Map(),detaches:new Map(),seq:new WeakMap(),cooldowns:new WeakMap(),shocks:[],ended:[],history:[],eventSeq:0,stations:null,stationRefresh:0,linkStamp:""});}
+export function initTaskLinks(g){if(g&&!states.has(g))states.set(g,{time:0,links:new Map(),plans:new Map(),blocks:new Map(),detaches:new Map(),seq:new WeakMap(),cooldowns:new WeakMap(),shocks:[],ended:[],history:[],eventSeq:0,stations:null,stationRefresh:0,linkStamp:""});}
 const actorSlot=(g,p)=>Object.keys(g.players||{}).find(k=>g.players[k]===p);
 const isHunter=(g,p)=>!!p&&hunters(g).includes(p);
 const living=p=>!!p&&!p.eliminated&&!p.escaped&&!p.downed;
@@ -31,10 +31,12 @@ export function sanitizeTaskLinkCommand(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw)||!Number.isSafeInteger(raw.seq)||raw.seq<1)return null;
  const {action,seq,sourceId,targetId,endpointId}=raw;
  if(action==="create"&&Object.keys(raw).every(k=>["action","seq","sourceId","targetId"].includes(k))&&stationId(sourceId)&&stationId(targetId)&&sourceId!==targetId)return {action,seq,sourceId,targetId};
+ if(action==="select"&&Object.keys(raw).every(k=>["action","seq","targetId"].includes(k))&&stationId(targetId))return {action,seq,targetId};
  if(action==="detach"&&Object.keys(raw).every(k=>["action","seq","endpointId"].includes(k))&&stationId(endpointId))return {action,seq,endpointId};
  if((action==="cancel"||action==="cancelDetach")&&Object.keys(raw).every(k=>["action","seq"].includes(k)))return {action,seq};
  return null;
 }
+function engineerReady(g,s,p){return p?.job==="engineer"&&living(p)&&!p.hidden&&!p.hospitalHide&&!p.transit&&p.camera==null&&!p.adrenalinePending&&!taskLinkLocked(g,p)&&!s.links.has(actorSlot(g,p))&&cooldown(s,p)<=EPS;}
 function canLink(g,s,p,st){
  return p?.job==="engineer"&&living(p)&&!p.hidden&&!p.hospitalHide&&!p.transit&&p.camera==null&&!p.adrenalinePending&&
     !taskLinkLocked(g,p)&&!s.links.has(actorSlot(g,p))&&cooldown(s,p)<=EPS&&!blocked(s,st.id)&&!linked(s,st.id)&&
@@ -112,10 +114,23 @@ export function handleTaskLinkInput(g,p,raw,{bot=false}={}){
   return ok();
  }
  if(p.job!=="engineer")return bad("not-engineer");
- if(c.action==="cancel"){const l=s.links.get(slot);if(!l)return bad("no-link");end(g,s,l,"cancelled");return ok();}
+ if(c.action==="cancel"){if(s.plans.delete(slot))return ok();const l=s.links.get(slot);if(!l)return bad("no-link");end(g,s,l,"cancelled");return ok();}
+ if(c.action==="select"){
+  if(!engineerReady(g,s,p))return bad("not-ready");
+  const stations=linkStations(g),target=stations.find(st=>st.id===c.targetId);
+  if(!canTarget(s,target))return bad("not-ready");
+  const source=stations.filter(st=>st.id!==target.id&&canLink(g,s,p,st)&&validLinkSource(g,p,st.id))
+   .sort((a,b)=>distance(p,a)-distance(p,b)||a.id.localeCompare(b.id))[0];
+  if(source)return createLink(g,s,p,slot,source,target);
+  s.plans.set(slot,target.id);return ok({pending:true});
+ }
  if(c.action!=="create")return bad("wrong-role");
  const a=linkStation(g,c.sourceId),b=linkStation(g,c.targetId);
  if(!a||!canLink(g,s,p,a)||!validLinkSource(g,p,a.id)||!canTarget(s,b)||!(a.maxUnits>0))return bad("not-ready");
+ return createLink(g,s,p,slot,a,b);
+}
+function createLink(g,s,p,slot,a,b){
+ s.plans.delete(slot);
  const l={owner:slot,sourceId:a.id,targetId:b.id,source:point(a),target:point(b),sourceMax:a.maxUnits,base:units(a,slot),earned:0,
   thresholds:[false,false],pending:0,applied:0,id:++s.eventSeq,eventSeq:s.eventSeq};
  s.links.set(slot,l);s.stations=null;history(g,s,"create",l);animate(p,"taskLink");return ok();
@@ -139,12 +154,12 @@ export function cancelTaskLinkDetach(g,h){round(g)?.detaches.delete(h);if(h){del
 export function removeTaskLinkActor(g,p){
  const s=round(g);if(!s||!p)return;
  cancelTaskLinkDetach(g,p);
- const slot=actorSlot(g,p),l=s.links.get(slot);if(l)end(g,s,l,"owner-left");
+ const slot=actorSlot(g,p),l=s.links.get(slot);s.plans.delete(slot);if(l)end(g,s,l,"owner-left");
  if(p.taskLinkShock)delete p.taskLinkShock;
 }
 export function clearTaskLinks(g){
  const s=round(g);if(!s)return;
- s.links.clear();for(const h of s.detaches.keys()){delete h.taskLinkDetach;delete h.taskLinkDetachYaw;}s.detaches.clear();s.blocks.clear();s.shocks.length=0;s.ended.length=0;s.cooldowns=new WeakMap();s.stations=null;
+ s.links.clear();s.plans.clear();for(const h of s.detaches.keys()){delete h.taskLinkDetach;delete h.taskLinkDetachYaw;}s.detaches.clear();s.blocks.clear();s.shocks.length=0;s.ended.length=0;s.cooldowns=new WeakMap();s.stations=null;
  for(const p of Object.values(g.players||{}))delete p.taskLinkShock;
 }
 function age(g,s,dt){
@@ -174,6 +189,7 @@ function settle(g,s,force=true){
  if(!force&&s.stations&&stamp===s.linkStamp&&s.time<s.stationRefresh-EPS)return;
  s.stationRefresh=s.time+.2;s.linkStamp=stamp;
  const stations=new Map(linkStations(g).map(q=>[q.id,q]));s.stations=stations;
+ for(const [slot,id] of s.plans)if(!living(g.players[slot])||g.players[slot].job!=="engineer"||!canTarget(s,stations.get(id)))s.plans.delete(slot);
  for(const l of [...s.links.values()]){
   const owner=g.players[l.owner],[source,target]=stationPair(g,l,stations);
   if(!living(owner)||owner.job!=="engineer"){end(g,s,l,"owner-lost",stations);continue;}
@@ -203,6 +219,17 @@ export function tickTaskLinks(g,dt=0,{phase="both"}={}){
  if(phase!=="finish")age(g,s,dt);
  for(const [h,d] of s.detaches)if(!isHunter(g,h)||!hunterFree(h)||h.floor!==d.floor||Math.hypot(h.x-d.x,h.z-d.z)>.04)cancelTaskLinkDetach(g,h);
  if(phase!=="start"){settle(g,s,phase==="both");for(const p of Object.values(g.players||{}))if(s.cooldowns.has(p))p.recharge=cooldown(s,p);}
+}
+// Choosing a target away from a machine arms a plan, not a real cable.
+ // Bind only when the host sees the ordinary use action at a valid source,
+ // before starting its first checkpoint. No credit for walking or selecting.
+export function taskLinkHumanEngineer(g,p,input){
+ const s=round(g),slot=actorSlot(g,p),targetId=s?.plans.get(slot);
+ if(!targetId||p.bot||input?.use!==true||p.work||p.questPose||!engineerReady(g,s,p))return;
+ const action=actionAt(g,{...p,yaw:input.yaw,pitch:input.pitch}),id=action?.idTask??action?.taskId;
+ if(!id||id===targetId)return;
+ const stations=linkStations(g),a=stations.find(st=>st.id===id),b=stations.find(st=>st.id===targetId);
+ if(a&&canLink(g,s,p,a)&&validLinkSource(g,p,a.id)&&canTarget(s,b))createLink(g,s,p,slot,a,b);
 }
 export function taskLinkBotEngineer(g,p,input){
  const s=round(g);
@@ -256,7 +283,7 @@ export function taskLinkView(g,slot,{presentationOnly=false}={}){
  });
  const shock=Number(p.taskLinkShock)||0;
  return {role:"human",seq:s.seq.get(p)||0,cooldown:cooldown(s,p),shock,links,active:links.find(l=>String(l.owner)===String(slot))??null,endedLinks,events:endedLinks,
-  ...(engineer&&!presentationOnly?{stations:stationViews(g,s,p,String(slot),stations)}:{}),
+  ...(engineer&&!presentationOnly?{stations:stationViews(g,s,p,String(slot),stations),pendingTarget:s.plans.get(String(slot))??null}:{}),
   shocks:s.shocks.filter(q=>q.floor===p.floor&&sight(p,q,g)).map(q=>shockProjection(s,q))};
 }
 // Debug APIs are capability-gated; remote game inputs cannot invoke them.
@@ -269,6 +296,7 @@ export function taskLinkPracticeView(g,slot=0){
 }
 export function resetTaskLinkPractice(g,slot=0,{what="all",station}={}){
  const s=round(g);if(!s||!practiceSandbox(g)||!["cooldown","blocks","links","all"].includes(what))return bad("practice-only");
+ if(what==="links"||what==="all")for(const [owner,id] of s.plans)if((slot==null||String(owner)===String(slot))&&(!station||id===station))s.plans.delete(owner);
  if(what==="links"||what==="all")for(const l of [...s.links.values()])if((slot==null||String(l.owner)===String(slot))&&(!station||l.sourceId===station||l.targetId===station))end(g,s,l,"practice-reset");
  if(what==="blocks"||what==="all"){if(station)s.blocks.delete(station);else s.blocks.clear();}
  if(what==="cooldown"||what==="all")for(const [id,p] of Object.entries(g.players))if(slot==null||String(id)===String(slot)){s.cooldowns.delete(p);if(p.job==="engineer")p.recharge=0;if(what==="all"){delete p.taskLinkShock;clearTaskLinkActorLock(g,p);}}

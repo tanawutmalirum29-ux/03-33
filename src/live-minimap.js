@@ -25,7 +25,7 @@ const floorTitle=f=>hospitalLevels.includes(f)?hospitalLevelName(f):levelName(f)
 export function liveMapData(game,viewer,task){
  if(!game||!finiteAt(viewer)||!validFloor(game,viewer.floor)||viewer.eliminated||viewer.hearts===0||game.result)return null;
  const floor=viewer.floor,ghost=!!viewer.type&&!viewer.job;
- const map={floor,ghost,quest:[],drops:[],echoes:[],pulse:null,crossFloor:[],own:{x:viewer.x,z:viewer.z}};
+ const map={floor,ghost,quest:[],drops:[],rescues:[],echoes:[],pulse:null,crossFloor:[],own:{x:viewer.x,z:viewer.z}};
  const push=(dest,at,meta={})=>{
    if(finiteAt(at)&&at.floor===floor)dest.push({x:at.x,z:at.z,floor,...meta});
  };
@@ -88,6 +88,10 @@ export function liveMapData(game,viewer,task){
    }
  }
  if(!ghost){
+   for(const q of Object.values(game.team?.pings||{}))if(q.kind==="rescue"&&game.players[q.owner]?.downed){
+    push(map.rescues,q,{kind:"rescue"});
+    if(q.floor!==floor&&validFloor(game,q.floor))map.crossFloor.push({floor:q.floor,kind:"rescue",place:q.room||locationLabel({...q,v2:!!game.dorm})});
+   }
    for(const d of game.drops||[])if(d.item&&!["light","ward"].includes(d.item.type))push(map.drops,d,{kind:"drop",selected:task?.target==="drop"});
  }
  // A hidden player may consult the static plan, but not use a live
@@ -214,6 +218,10 @@ function drawDynamic(c,game,map,yaw){
      c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.strokeStyle="#ffdf92";c.lineWidth=2;c.stroke();
    }
  }
+ for(const q of map.rescues||[]){
+   const x=X(q.x),y=Y(q.z);c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.fillStyle="#fb6855";c.fill();c.strokeStyle="#fff2d2";c.lineWidth=2;c.stroke();
+   c.fillStyle="#fff";c.font="bold 14px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("+",x,y);
+ }
  for(const q of map.drops)drawDiamond(c,X(q.x),Y(q.z),q.selected?8:5,"#68d8f4");
  for(const q of map.echoes){
    c.save();c.globalAlpha=q.alpha;
@@ -238,7 +246,7 @@ function crossFloorLabel(entries){
    const key=q.kind+":"+q.floor,entry=floors.get(key)||{...q,places:new Set(),count:0};
    entry.places.add(q.place);entry.count++;floors.set(key,entry);
  }
- return [...floors.values()].map(q=>(q.kind==="cane"?"พบผี ":"เสียง ")+floorTitle(q.floor)+" · "+
+ return [...floors.values()].map(q=>(q.kind==="cane"?"พบผี ":q.kind==="rescue"?"ช่วยเพื่อน ":"เสียง ")+floorTitle(q.floor)+" · "+
    [...q.places].join(", ")+(q.count>q.places.size?" ×"+q.count:"")).join(" / ");
 }
 export function createLiveMinimap(panel,canvas,heading,cross){
@@ -260,7 +268,7 @@ export function createLiveMinimap(panel,canvas,heading,cross){
    const title=floorTitle(map.floor)+(count&&!map.ghost?" · จุด "+count:"");
    if(heading.textContent!==title)heading.textContent=title;
    const legend=heading.parentElement.querySelector("span");
-   if(legend){const text=map.ally?"◉ เพื่อน":map.ghost?"◆ สำเร็จ":map.quest.some(q=>q.kind==="exit")?"◆ งาน · ✓ หนี":"◆ งาน";if(legend.textContent!==text)legend.textContent=text;legend.style.color=map.ally?"#61efdb":"";}
+   if(legend){const text=map.ally?"◉ เพื่อน":map.ghost?"◆ สำเร็จ":map.quest.some(q=>q.kind==="exit")?"◆ งาน · ✓ หนี":"◆ งาน";const display=text+(map.rescues?.length?" · ✚ ช่วย":"");if(legend.textContent!==display)legend.textContent=display;legend.style.color=map.ally?"#61efdb":"";}
    canvas.setAttribute("aria-label","แผนที่ "+title+" · ลูกศรคือตัวคุณ"+(map.ally?" · วงสีฟ้าคือเพื่อนผู้ล่า":""));
    const extra=crossFloorLabel(map.crossFloor);cross.hidden=!extra;
    if(cross.textContent!==extra)cross.textContent=extra;cross.title=extra;

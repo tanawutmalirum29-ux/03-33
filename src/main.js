@@ -196,10 +196,10 @@ const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||
 function teamReply(result){
   const reasons={reserved:"มีคนจองของแล้ว","light-locked":"ไฟฉายเป็นของประจำตัว ส่งต่อไม่ได้",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
   if(!result?.ok)notice("ทำรายการไม่ได้ · "+(reasons[result?.reason]||"ลองใหม่"),1800);
-  else notice(result.ping?"ส่งสัญญาณแล้ว":result.accepted?"ส่งไอเทมสำเร็จ":"ส่งรายการแล้ว",1100);
+  else notice(result.ping?(downed()?"ส่งคำขอช่วยเหลือแล้ว":"ส่งสัญญาณแล้ว"):result.accepted?"ส่งไอเทมสำเร็จ":"ส่งรายการแล้ว",1100);
 }
 function sendTeamMessage(message){
-  if(!game||game.result||playing()||hunting()||spectating()||hiding()||downed()||(monitoring()&&message?.type!=="archivePing"))return;
+  if(!game||game.result||playing()||hunting()||spectating()||hiding()||(downed()&&message?.type!=="requestRescue")||(monitoring()&&message?.type!=="archivePing"))return;
   if(hosting())teamReply(applyTeamMessage(game,me,message));
   else lobby.send({type:"team-action",message});
 }
@@ -240,7 +240,7 @@ const wardDrills=setupWardDrills(questUI,sound);
 const taskLinkGuard=createTaskLinkInputGuard(document);
 const taskLinkUI=createTaskLinkUI(document,{
   send:queueTaskLinkAction,
-  location:s=>mapLevelName(game,s.floor)+" · "+(typeof s.room==="string"&&s.room?s.room:locationLabel({...s,...(game?.dorm?{v2:true}:{})})),
+  location:s=>game?.dorm&&typeof s.room==="string"&&s.room?s.room:mapLevelName(game,s.floor)+" · "+(typeof s.room==="string"&&s.room?s.room:locationLabel({...s,...(game?.dorm?{v2:true}:{})})),
   floorLabel:f=>mapLevelName(game,f),
   labelOwner:slot=>displayName(game?.players[slot]?.name,slot),
   onOpen(){teamUI.quickClose();clearControls();unlockMonitorPointer();},
@@ -1059,7 +1059,8 @@ $("retry").onclick = () => {
 };
 
 function notice(text, ms = 2800) {
-  $("notice").textContent = text;
+  $("notice").textContent = monitoring()||spectating()||hunting()?text:"";
+  $("missionNotice").textContent = monitoring()||spectating()||hunting()?"":text;
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
@@ -1083,7 +1084,7 @@ function begin(world, slot, round = ++roundSerial) {
   view.effect = null;view.impact=null;view.impactSeq=game.players[me]?.impactCue?.seq||0;
   $("hud").classList.remove("localImpact");$("impactShade").hidden=true;
   noticeUntil = 0;
-  $("notice").textContent = "";
+  $("notice").textContent = $("missionNotice").textContent = "";
   latest = null;
   inputs = {};remoteInputAt.clear();
   clearControls();traceCommands=[];traceSequence=0;traceHold=null;traceOutcomeSeen=0;view.traceAim=false;view.photoSeq=0;view.photoFlashAt=-Infinity;
@@ -1095,6 +1096,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
+  $("downState").hidden=$("downClock").hidden=true;
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning", "transit");
   syncHunterLife(ghost?actor():null,$("hud"),$("ghostLife"),$("ghostRespawn"),localWorld()?.partner,$("allyGhostLife"));
   $("slats").hidden = true;
@@ -1418,6 +1420,7 @@ function taskLinkShockBlocks(game,p,action){
     action.kind==="unlock"||!!action.taskId||action.kind==="leaveSite"&&!exitProgress(game,action.route).open;
 }
 function useItem(attackFallback=true) {
+  if(active()&&downed()){sendTeamMessage({type:"requestRescue"});return;}
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
   if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
@@ -1489,7 +1492,7 @@ function useSkill() {
   if(actor()?.job==="engineer"){
     if(!active()||spectating()||downed()||hiding()||monitoring()||questUI.open||!$("dormWork").hidden)return;
     refreshTaskLinkUI(true);
-    if(!taskLinkUI.toggle())notice(latestTaskLinkView?.shock>0?"ยังช็อตอยู่":latestTaskLinkView?.cooldown>0?"รอคูลดาวน์เชื่อมประสาน":"ยืนใกล้เครื่องที่ยังไม่เริ่มและรองรับการเชื่อม",1800);
+    if(!taskLinkUI.toggle())notice(latestTaskLinkView?.shock>0?"ยังช็อตอยู่":latestTaskLinkView?.cooldown>0?"รอคูลดาวน์เชื่อมประสาน":"ยังเปิดรายการเชื่อมประสานไม่ได้",1800);
     return;
   }
   if(actor()?.job==="psychologist"&&!therapyReady(game,actor()))return;
@@ -1703,6 +1706,7 @@ function refreshTaskLinkUI(force=false,wardTask){
     taskLinkSeq=Math.max(taskLinkSeq,seq);
     if(taskLinkAction&&seq>=taskLinkAction.seq){
       const accepted=taskLinkAction;taskLinkAction=null;
+      if(accepted.action==="select"&&!latestTaskLinkView?.active&&!latestTaskLinkView?.pendingTarget)notice("เชื่อมไม่สำเร็จ · ตรวจเงื่อนไขภารกิจ",1700);
       if(accepted.action==="create"&&!latestTaskLinkView?.active&&
          !(latestTaskLinkView?.endedLinks||[]).some(l=>String(l.owner)===String(me)&&l.source?.id===accepted.sourceId&&l.target?.id===accepted.targetId))
         notice("เชื่อมไม่สำเร็จ · ตรวจเครื่องและเงื่อนไขอีกครั้ง",1700);
@@ -2172,6 +2176,7 @@ function refreshHUD() {
   $("nearGhost").textContent=alert.active?"ผีอยู่ใกล้ๆ !!":"สัญชาตญาณ · ผีอยู่ใกล้";
   if(visible&&!nearWarningActive)sound("nearGhost");
   nearWarningActive=visible;
+  $("downState").hidden=$("downClock").hidden=!downed()||spectating()||finished;
   const g = hunting()?actor():game.partner?
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
@@ -2188,7 +2193,7 @@ function refreshHUD() {
   $("carrierStatus").textContent="";
   if(!hunting())$("cursedDollControls").hidden=$("perkAction").hidden=true;
   teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing(),performance.now());
-  if (performance.now() > noticeUntil) $("notice").textContent = "";
+  if (performance.now() > noticeUntil) $("notice").textContent = $("missionNotice").textContent = "";
   $("pages").textContent = noteProgress();
   $("timer").textContent = clock(Math.ceil(game.seconds));
   $("timer").style.color = game.seconds < 30 ? "#ff7966" : "";
@@ -2219,6 +2224,7 @@ function refreshHUD() {
     task=selected?{title:selected.type==="exit"&&selected.status==="done"?"หนีทาง"+exitRouteInfo(game,selected.route)?.name:selected.title,hint:hospitalLevelName(selected.floor)+" · "+hospitalStationLabel(selected),id:selected.id,target:selected}:
       {...baseTask,id:hospitalTaskId(game,baseTask.target)};
   }
+  view.questMarkerTask=task;
   const live = watching(self);
   liveMinimap.update(game,self,task,aimForControls().yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!self?.transit&&!questUI.open&&!teamUI.open);
   if ($("monitor").hidden === live) {clearControls();if(live)unlockMonitorPointer();}
@@ -2284,7 +2290,7 @@ function refreshHUD() {
   const engineer=self.job==="engineer",linked=engineer&&taskLinkUI.active;
   const taskLinkCooldown=engineer?Number(latestTaskLinkView?.cooldown)||0:0;
   const skillActor=engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self;
-  const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.source)):blocked);
+  const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.selectable)):blocked);
   syncSkillCaption(skillButton,info);
 
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
@@ -2327,12 +2333,14 @@ function refreshHUD() {
   const p = game.players[me], action = actionAt(game, p);
   if(p.downed){
     view.light=false;
-    $("objective").textContent="ล้มอยู่ · "+Math.ceil(p.downed.remaining)+" วิ";
-    $("goal").textContent="รอเพื่อนช่วย · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
-    $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"คลานหาเพื่อน · ช่วย "+RESCUE_RULES.help+" วิ";
-    $("threat").textContent=recoveryVisible?"ยังไม่เสียหัวใจ · "+status:"ยังไม่เสียหัวใจ";
+    $("objective").textContent=task.title;
+    $("goal").textContent=task.hint;
+    $("downState").textContent=(p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"ล้มอยู่ · รอเพื่อนช่วย")+" · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
+    $("downClock").textContent=Math.max(0,Math.ceil(p.downed.remaining))+" วิ";
+    $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
-    syncUseButton($("use"),null,"ใช้",false);
+    $("use").hidden=false;
+    syncUseButton($("use"),"rescue","ขอความช่วยเหลือ",true);
     return;
   }
   const short=game.dorm||game.hospital?task:compactMission(game,p,task);

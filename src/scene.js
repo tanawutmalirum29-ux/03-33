@@ -1,3 +1,4 @@
+import {createHospitalQuestMarkers} from "./hospital-quest-markers.js";
 import {createTaskLinkDetachView} from "./task-link-detach-pose.js";
 import {createTaskLinkVisual} from "./task-link-visual.js";
 import {taskLinkView} from "./task-link.js";
@@ -312,7 +313,7 @@ export function createScene(canvas) {
   const nameTags=createNameTags(scene,camera);
   const taskLinkVisual=createTaskLinkVisual(scene),taskLinkDetachArms=createTaskLinkDetachView(camera);
   const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene),traceVisual=createTraceVisual(scene);
-  const questCompletionMarkers=createQuestCompletionMarkers(scene);
+  const questCompletionMarkers=createQuestCompletionMarkers(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
   let aimWasOffset=false;
@@ -462,7 +463,7 @@ export function createScene(canvas) {
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     for(const model of magicianModels.values())model.visible=false;
-    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();hospitalQuestMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
@@ -638,6 +639,7 @@ export function createScene(canvas) {
     const freeOrbit=!traceAim&&!spectating&&!feed&&view.perspective===FREE_ORBIT;
     const aim=freeOrbit?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
     showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,...aim}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
+    if(!hunting&&!spectating&&!feed)hospitalQuestMarkers.update(game,self,t,view.questMarkerTask);
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
     const echoSlots=new Set(echoes.map(s=>s.slot));
@@ -943,7 +945,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    hospitalQuestMarkers.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;

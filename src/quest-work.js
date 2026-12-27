@@ -230,9 +230,9 @@ export function questLinkRecord(game,id){
 }
 export function grantQuestLinkCheckpoint(game,spec,onComplete){
   if(!questEnabled(game)||!validQuestSpec(spec)||spec.status!=="open"||game.result)return false;
-  // Only technical operations qualify; no clue reading, item handling,
-  // story confirmation, bedside signal, escape preparation, or keypad code.
-  if(!["wires","generator","radio","valve","move","mechanism"].includes(spec.type))return false;
+  // Ordinary quest puzzles may receive help before their final confirmation.
+  // Item handling and escape preparation remain physical.
+  if(!["wires","generator","radio","valve","move","mechanism","bell","cctv","documents","safe","computer","flare"].includes(spec.type))return false;
   let st=game.questWork,task=st&&taskOf(st,spec.id);
   if(task&&(!sameStation(game,task.spec,spec)||task.done))return false;
   // Release stale owners first; never credit over an active control.
@@ -240,7 +240,7 @@ export function grantQuestLinkCheckpoint(game,spec,onComplete){
   const entry=st&&Object.entries(st.sessions).find(([,session])=>session.id===spec.id);
   if(!task){
     const checkpoints=makePuzzle(game,spec);
-    if(!checkpoints.slice(0,-1).some(c=>transferableVisuals.has(c.visual)))return false;
+    if(checkpoints.length<2)return false;
     st=store(game);task={spec:normalized(spec),stage:0,earned:0,done:false,linkOnly:true,checkpoints};
     Object.defineProperty(st.tasks,spec.id,{value:task,writable:true,enumerable:true,configurable:true});
   }
@@ -249,8 +249,8 @@ export function grantQuestLinkCheckpoint(game,spec,onComplete){
   // authored narrative lock. Only explicitly technical final stages can
   // be credited, and only with the domain callback in hand.
   const finalType=["wires","generator","valve","move","mechanism"].includes(spec.type);
-  const index=task.checkpoints.findIndex((c,i)=>i>=task.stage+(entry?1:0)&&!grants.includes(i)&&transferableVisuals.has(c.visual)&&
-    (i<task.checkpoints.length-1||finalType&&typeof onComplete==="function"));
+  const index=task.checkpoints.findIndex((c,i)=>i>=task.stage+(entry?1:0)&&!grants.includes(i)&&
+    (i<task.checkpoints.length-1||finalType&&transferableVisuals.has(c.visual)&&typeof onComplete==="function"));
   if(index<0)return false;
   task.earned??=task.stage;
   grants.push(index);

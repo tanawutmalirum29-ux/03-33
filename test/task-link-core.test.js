@@ -124,3 +124,22 @@ for(const map of ["dorm","hospital"])test(map+": bot engineer links real work ac
  assert(practiceAdvanceLinkSource(g,sourceId,0,50));tickTaskLinks(g,0);
  assert.equal(taskLinkView(g,0).active.applied,1);
 });
+
+for(const map of ["dorm","hospital"])test(map+": choose destination from anywhere, bind only on real source use, no credit beforehand",()=>{
+ const f=world(map),{g,a,b,sourceId,targetId,put}=f;
+ a.x=100;a.z=100;
+ const intent={action:"select",seq:1,targetId};
+ assert.deepEqual(sanitizeTaskLinkCommand(intent),intent);
+ assert.equal(sanitizeTaskLinkCommand({...intent,units:2}),null);
+ assert(handleTaskLinkInput(g,a,intent).ok);
+ assert.equal(taskLinkView(g,0).pendingTarget,targetId);assert.equal(taskLinkView(g,0).active,null);
+ assert.equal(taskLinkView(g,1).pendingTarget,null);
+ assert(!JSON.stringify(taskLinkHunterView(g,g.ghost)).includes(targetId));
+ assert.equal(linkStation(g,targetId).stage,0);
+ put(a,sourceId);ticks(g,.025);assert.equal(taskLinkView(g,0).active,null);
+ step(g,{0:{...idle,use:true},1:{...idle},8:{...idle},9:{...idle}},.025);
+ const link=taskLinkView(g,0).active;assert(link);assert.equal(link.source.id,sourceId);assert.equal(link.target.id,targetId);
+ assert.equal(taskLinkView(g,0).pendingTarget,null);assert.equal(link.applied,0);
+ assert(practiceAdvanceLinkSource(g,sourceId,0,50));ticks(g,.025);
+ assert.equal(taskLinkView(g,0).active?.applied,1);
+});

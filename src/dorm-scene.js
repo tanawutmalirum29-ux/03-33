@@ -6,7 +6,7 @@ import { deskDetails, equipment, interactiveDetails, signAtlas, facade, grounds,
 import * as T from "three";
 import { plans, levels, storey, flights, run, sites, cameras, poweredAt, stairAt } from "./dorm-plan.js";
 import { slab, sealed, dormSight } from "./dorm-path.js";
-import { available, done, names, target, pages, escapeReady } from "./dorm-quests.js";
+import { available, done, names, target, pages, escapeReady, dormQuestMarkerStations } from "./dorm-quests.js";
 import { doorClosed } from "./room-door.js";
 import { roomLightOn } from "./map-interactions.js";
 
@@ -893,9 +893,10 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
     }
     if(floor===2)plate("★",22.89,1.74,12.03,.75,-pi/2,true);
     for(const q of cameras.filter(c=>c.floor===floor))addDormCamera(b,q);
-    for(const at of Object.values(sites).filter(q=>q.floor===floor)){
+    for(const at of dormQuestMarkerStations().filter(q=>q.floor===floor)){
       const obj=new T.Group(),marker=build(obj);
-      obj.position.set(at.x+.38*at.dx,1.88,at.z+.38*at.dz);
+      const q=at.kind==="lock"||at.id==="312-lock"?at.stand??at:at;
+      obj.position.set(q.x+.38*(q.dx||0),1.88,q.z+.38*(q.dz||0));
       marker.box(0,0,0,.16,.16,.16,"neon",0xffcd6f,0,pi/4);
       marker.finish();glow(obj,0,0,0,.75,.75,0xffb446,.6);
       detail.add(obj);points.push({obj,at});

@@ -40,3 +40,12 @@ test("intent is one-shot sequenced acknowledgement; target data not sent as comp
  assert.match(main,/taskLinkBusy\?\{taskLinkBusy:true\}/);
  assert.match(main,/hosting\(\)\?taskLinkView\(game,me\):game.taskLinkView/);
 });
+
+test("destination list hides completed/source and sorts exact progress on each update",async()=>{
+ const {taskLinkDestinations}=await import("../src/task-link-ui.js");
+ const list=[{...source("done",0),done:true,progress:1},{...source("late",1),progress:.67},
+  {...source("source",0),progress:0},{...source("middle",1),progress:.2},{...source("early",10),progress:0}];
+ assert.deepEqual(taskLinkDestinations(list,"source").map(s=>s.id),["early","middle","late"]);
+ list[3].progress=.8;
+ assert.deepEqual(taskLinkDestinations(list,"source").map(s=>s.id),["early","late","middle"]);
+});
