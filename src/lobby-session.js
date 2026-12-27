@@ -1,4 +1,4 @@
-import { normalizeName } from "./player-name.js";
+import { normalizeName } from "./name-text.js";
 // A room code is public; a separate 256-bit, tab-local bearer is required
 // to reclaim a temporarily disconnected seat. Never copy this token into
 // the invite URL, room snapshot broadcast, or player settings.
@@ -59,3 +59,10 @@ export async function shareInvitation(url,nav,copy){
  }
  try{return await copy(url)?"copied":"manual";}catch{return "manual";}
 }
+
+// Keep the server entry point free of map geometry and character logic.
+export const V2_PLAYERS=10;
+export const liveMap=map=>map==="hospital"?"hospital":"dorm";
+
+// Only peers that understand a locked, resumable match may share one.
+export const MATCH_PROTOCOL="match-1";

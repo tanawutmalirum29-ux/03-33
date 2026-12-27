@@ -1,3 +1,4 @@
+import {readGrid} from "./nav-grid.js";
 import {botVault} from "./roman-wall.js";
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,hospitalStairStep } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
@@ -22,21 +23,39 @@ export { hospitalSupportSnapshot } from "./hospital-support.js";
 // is tested with the same expanded obstacles as the moving actor.
 const grids=new Map(),routes=new WeakMap(),retreats=new WeakMap();
 const key=(x,z)=>x*256+z;
+function gridBounds(floor){
+  const shape=floor===F1?grounds:outlines[floor];
+  const xs=shape.map(v=>v[0]),zs=shape.map(v=>v[1]);
+  const left=Math.min(...xs)+1,top=Math.min(...zs)+1;
+  return {left,top,width:Math.max(...xs)-left,height:Math.max(...zs)-top};
+}
+export function bakeHospitalGrid(floor){
+  const {left,top,width,height}=gridBounds(floor);
+  const cells=new Uint8Array(width*height);
+  for(let i=0;i<cells.length;i++){
+    const x=left+Math.floor(i/height),z=top+i%height;
+    if(!hospitalClear(x,z,floor))continue;
+    const p={x,z,floor};
+    cells[i]=1;
+    if(cells[i-height]&&hospitalPassable(p,{x:x-1,z,floor}))cells[i]|=2;
+    if(i%height&&cells[i-1]&&hospitalPassable(p,{x,z:z-1,floor}))cells[i]|=4;
+  }
+  return cells;
+}
 function grid(floor){
   if(grids.has(floor))return grids.get(floor);
-  const shape=floor===F1?grounds:outlines[floor];
-  const nodes=new Map(),xs=shape.map(v=>v[0]),zs=shape.map(v=>v[1]);
-  for(let x=Math.min(...xs)+1;x<Math.max(...xs);x++){
-    for(let z=Math.min(...zs)+1;z<Math.max(...zs);z++){
-      if(!hospitalClear(x,z,floor))continue;
-      const n={x,z,floor,edges:[]};nodes.set(key(x,z),n);
-      for(const other of [nodes.get(key(x-1,z)),nodes.get(key(x,z-1))]){
-        if(other&&hospitalPassable(n,other)){n.edges.push(other);other.edges.push(n);}
-      }
+  const {left,top,width,height}=gridBounds(floor),nodes=new Map();
+  const cells=typeof HOSPITAL_GRIDS==="undefined"?bakeHospitalGrid(floor):readGrid(HOSPITAL_GRIDS[floor],width*height);
+  for(let i=0;i<cells.length;i++){
+    if(!cells[i])continue;
+    const x=left+Math.floor(i/height),z=top+i%height;
+    const n={x,z,floor,edges:[]};nodes.set(key(x,z),n);
+    for(const other of [cells[i]&2&&nodes.get(key(x-1,z)),cells[i]&4&&nodes.get(key(x,z-1))]){
+      if(other){n.edges.push(other);other.edges.push(n);}
     }
   }
   grids.set(floor,nodes);
-  return grids.get(floor);
+  return nodes;
 }
 const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 // The automatic first tread extends 54 cm beyond each upper stair wall.

@@ -1,15 +1,21 @@
+import {SfuAudio} from "./sfu-audio.js";
+import {SfuRouter} from "./sfu-router.js";
+import {PublicSender,PublicReceiver} from "./public-frame.js";
+import {createFrameQueue} from "./frame-queue.js";
+import {QUEST_FRAME,initialQuests,stripQuests,restoreQuests} from "./quest-frame.js";
 import {sanitizeTaskLinkCommand} from "./task-link.js";
 import {sanitizeDollCommand} from "./cursed-doll.js";
 import {sanitizeTraceCommands} from "./trace-state.js";
 import { V2_PLAYERS,liveMap } from "./room.js";
 import { FRAME_CODEC, FRAME_BASELINE_CODEC, encodeHospitalFrame, decodeHospitalFrame, HospitalFrameSender, HospitalFrameReceiver, isBaselineFrame, frameEpoch } from "./frame-codec.js";
 import { VoiceChat } from "./voice.js";
-import { LOBBY_GRACE_MS, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
+import { LOBBY_GRACE_MS, MATCH_PROTOCOL, lobbyToken, sanitizePeerSeats, validPeerId } from "./lobby-session.js";
 
 const guestSlots=Array.from({length:V2_PLAYERS-1},(_,i)=>i+1);
 const HEARTBEAT_MS=10_000, ACK_MS=6_000, CONNECT_MS=20_000;
 const ECONOMY_TARGET_BYTES_PER_SEC=75_000; // 600 Kbps payload; voice/RTC overhead separate
 const terminal={
+ locked:"เริ่มเกมแล้ว กลับเข้าได้เฉพาะผู้เล่นเดิมจากแท็บเดิม",version:"เวอร์ชันห้องไม่ตรงกัน กรุณาโหลดเกมใหม่",
  missing:"ไม่พบห้องนี้ ตรวจรหัสอีกครั้ง",taken:"รหัสซ้ำ ลองสร้างห้องอีกครั้ง",
  full:"ห้องเต็มแล้ว",ended:"โฮสต์ปิดห้องแล้ว",expired:"ห้องเดิมหมดเวลารอเชื่อมต่อ หรือถูกนำออกจากห้อง",
  kicked:"โฮสต์นำคุณออกจากห้อง",invalid:"การเชื่อมต่อห้องไม่ถูกต้อง",
@@ -53,8 +59,7 @@ export function sanitizeRemoteInput(raw){
 }
 
 
-// Cloudflare only helps browsers discover each other in the lobby.
-// Live game traffic remains over the existing browser-to-browser channel.
+// The simulation, private views and inputs always stay on the RTC path.
 export function roomCode(){
  const letters="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
  return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>letters[n%letters.length]).join("");
@@ -69,6 +74,7 @@ export class Lobby {
   this.inGame=false;this.closed=false;this.hostAway=false;this.everReady=!!resume.confirmed;this.signalReady=false;
   this.startedAt=Date.now();this.retryDelay=500;this.status="connecting";this.signalChain=Promise.resolve();
   if(host)for(const row of sanitizePeerSeats(resume.peers,this.limit))this.reserve(row.id,row.slot);
+  this.sfuOptIn=new URL(location.href).searchParams.get("sfu")==="1";
   this.voice=new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
   this.wake=()=>{if(!document.hidden)this.foreground();};
   this.save=()=>this.events.state?.(this);
@@ -110,8 +116,7 @@ export class Lobby {
   this.frameBatchBytes+=bytes;
  }
  applyLiveMap(map){this.events.map=liveMap(map);this.events.dormV2=this.events.map==="dorm";this.limit=V2_PLAYERS;}
- // Only a host may change a live lobby map. During a rematch signaling is
- // already closed; the current peer room snapshot remains host-authoritative.
+ // The host owns rematch maps. Server membership stays locked.
  requestLiveMap(map,rematch=false){
   if(!this.host||this.closed||this.pendingMap||!["dorm","hospital"].includes(map)||map===this.events.map)return false;
   if(this.inGame){
@@ -126,14 +131,17 @@ export class Lobby {
  error(text){if(!this.closed)this.events.error(text);}
  updateStatus(){
   const old=this.status;
-  if(this.inGame)this.status="ready";
+  if(this.inGame)this.status=this.canStart()?"ready":"reconnecting";
   else if(!this.signalReady)this.status=this.everReady?"reconnecting":"connecting";
   else if(this.host)this.status=this.canStart()?"ready":"reconnecting";
   else this.status=this.connected().length&&!this.hostAway?"ready":this.everReady?"reconnecting":"connecting";
   this.save();
   if(old!==this.status)this.events.connection?.(this.status);
  }
- canStart(){return !this.pendingMap&&(this.inGame||this.signalReady&&this.connected().length===this.peers.size&&![...this.peers.values()].some(p=>p.signalAway));}
+ canStart(){
+  return !this.pendingMap&&this.connected().length===this.peers.size&&
+    (this.inGame||this.signalReady&&![...this.peers.values()].some(p=>p.signalAway));
+ }
  // Seats are reserved independently of a temporarily lost data channel.
  members(){return this.host?[...this.peers.values()].map(p=>p.slot):[];}
  reserve(id,slot){
@@ -144,32 +152,49 @@ export class Lobby {
   const peer={slot:next,pc:null,channel:null,pending:[],attempt:null,signalAway:true,frameCodec:false,baselineCodec:false,codecAdvertised:false,frameEpoch:0,frameSender:null,frameReceiver:null,resyncAt:-Infinity};
   this.peers.set(id,peer);return peer;
  }
+ noSignals(){return this.closed||this.inGame&&!this.live;}
+ stopRecovery(){
+  this.live=false;this.signalReady=false;this.publicSender=null;
+  this.stopSignals();closeSocket(this.socket,"leave");
+  for(const [id,p] of this.peers)if(p.channel?.readyState!=="open")this.remove(id);
+ }
  openSocket(){
-  if(this.closed||this.inGame)return;
+  if(this.noSignals())return;
   clearTimeout(this.reconnectTimer);clearTimeout(this.probeTimer);
   const previous=this.socket;
   this.signalReady=false;this.socket=null;this.lastAck=0;this.socketStarted=Date.now();
+  if(previous)this.stopSfu();
   if(previous){previous.onmessage=previous.onclose=previous.onerror=null;closeSocket(previous,"retry");}
   const url=new URL("/signal/"+this.code,location.href);
   url.protocol=location.protocol==="https:"?"wss:":"ws:";
   if(this.host)url.searchParams.set("host","1");
   if(this.host){url.searchParams.set("map",this.events.map);url.searchParams.set("mode","v2");}
+  url.searchParams.set("v",MATCH_PROTOCOL);
+  if(this.inGame)url.searchParams.set("playing","1");
   url.searchParams.set("token",this.token);
   if(this.everReady)url.searchParams.set("resume","1");
   let socket;try{socket=new WebSocket(url);}catch{this.scheduleReconnect();return;}
-  this.socket=socket;this.updateStatus();
+  socket.binaryType="arraybuffer";this.socket=socket;this.updateStatus();
   socket.onmessage=({data})=>{
-   if(this.socket!==socket||this.closed||this.inGame)return;
+   if(this.socket!==socket||this.noSignals())return;
+   if(data==="pong"){this.lastAck=Date.now();clearTimeout(this.probeTimer);return;}
+   if(data instanceof ArrayBuffer){
+    const p=this.peers.get("host");
+    if(this.host||!this.inGame||p?.channel?.readyState!=="open")return;
+    const seq=p.blocks?.receive(data,p.frameEpoch);
+    if(seq)this.send({type:"public-ack",seq});
+    return;
+   }
    let msg;try{msg=JSON.parse(data);}catch{return;}
    this.lastAck=Date.now();clearTimeout(this.probeTimer);
    // Keep ICE/offer operations in order despite async WebRTC methods.
    this.signalChain=this.signalChain.then(()=>this.socket===socket&&this.signal(msg)).catch(()=>{
-    if(this.socket===socket&&!this.closed&&!this.inGame)this.scheduleReconnect();
+    if(this.socket===socket&&!this.noSignals())this.scheduleReconnect();
    });
   };
   socket.onclose=({reason})=>{
-   if(this.socket!==socket||this.closed||this.inGame)return;
-   this.signalReady=false;this.updateStatus();
+   if(this.socket!==socket||this.noSignals())return;
+   this.stopSfu();this.signalReady=false;this.updateStatus();
    if(reason==="started"&&this.connected().length){
     if(this.startNotice)return;
     // Reliable data channel delivers begin immediately after host closes
@@ -177,16 +202,18 @@ export class Lobby {
     clearTimeout(this.reconnectTimer);this.startNotice=setTimeout(()=>{if(!this.inGame)this.error("โฮสต์เริ่มเกมแล้ว แต่การเชื่อมต่อขาดหาย");},CONNECT_MS);
     return;
    }
+   if(this.inGame&&["expired","missing","locked"].includes(reason))return this.stopRecovery();
    if(Object.hasOwn(terminal,reason)){this.error(terminal[reason]);return;}
    this.scheduleReconnect();
   };
-  socket.onerror=()=>{if(this.socket===socket&&!this.closed&&!this.inGame)this.scheduleReconnect();};
+  socket.onerror=()=>{if(this.socket===socket&&!this.noSignals())this.scheduleReconnect();};
   this.probeTimer=setTimeout(()=>{if(this.socket===socket&&!this.signalReady&&!document.hidden)this.scheduleReconnect();},CONNECT_MS);
  }
  scheduleReconnect(){
-  if(this.closed||this.inGame||this.startNotice)return;
+  if(this.noSignals()||this.startNotice)return;
   if(!this.reconnectSince)this.reconnectSince=Date.now();
   if(Date.now()-this.reconnectSince>LOBBY_GRACE_MS){
+   if(this.inGame)return this.stopRecovery();
    this.error("กลับเข้าห้องไม่สำเร็จภายใน 5 นาที กรุณาเข้าห้องใหม่");return;
   }
   this.signalReady=false;this.updateStatus();
@@ -195,14 +222,16 @@ export class Lobby {
   this.retryDelay=Math.min(5000,this.retryDelay*2);
  }
  foreground(){
-  if(this.closed||this.inGame||this.startNotice||document.hidden)return;
+  if(this.noSignals()||this.startNotice||document.hidden)return;
   this.save();
   if(!this.socket||this.socket.readyState>=WebSocket.CLOSING){this.openSocket();return;}
   if(this.socket.readyState===WebSocket.CONNECTING){
    if(Date.now()-this.socketStarted>CONNECT_MS)this.openSocket();return;
   }
   if(this.probeTimer)clearTimeout(this.probeTimer);
-  this.relay(null,"ping");
+  if(this.live){
+   try{this.socket.send("ping");}catch{return this.scheduleReconnect();}
+  }else this.relay(null,"ping");
   const socket=this.socket,at=Date.now();
   this.probeTimer=setTimeout(()=>{
    if(this.socket===socket&&!document.hidden&&this.lastAck<at)this.openSocket();
@@ -215,7 +244,10 @@ export class Lobby {
   try{this.socket.send(JSON.stringify({to,type,data,...(attempt?{attempt}:{})}));return true;}catch{return false;}
  }
  disposePeer(peer){
-  clearTimeout(peer.disconnectTimer);
+  this.stopSfu();
+  clearTimeout(peer.disconnectTimer);clearTimeout(peer.connectTimer);
+  this.frames?.cancel(peer);
+  peer.realtime=false;peer.publicAck=null;peer.blocks=null;peer.questCodec=false;peer.quests=null;
   const pc=peer.pc,channel=peer.channel;
   peer.pc=peer.channel=null;peer.pending=[];peer.attempt=null;peer.frameCodec=peer.baselineCodec=peer.codecAdvertised=false;peer.frameEpoch=0;peer.frameSender=peer.frameReceiver=null;peer.resyncAt=-Infinity;
   if(channel){channel.onclose=channel.onopen=channel.onmessage=null;try{channel.close();}catch{}}
@@ -224,15 +256,23 @@ export class Lobby {
  }
  requestRecovery(id){
   const p=this.peers.get(id);
-  if(this.closed||this.inGame||!p||this.kicked.has(id)||this.host&&p.signalAway||!this.host&&this.hostAway)return;
+  if(this.noSignals()||!this.signalReady||!p||this.kicked.has(id)||this.host&&p.signalAway||!this.host&&this.hostAway)return;
   if(Date.now()-(p.lastRecovery||0)<1500)return;
   p.lastRecovery=Date.now();
   this.relay(id,"reconnect");
  }
  peerLost(id,pc){
   const p=this.peers.get(id);if(!p||p.pc!==pc)return;
-  if(this.inGame)return this.remove(id);
-  this.disposePeer(p);this.updateStatus();this.requestRecovery(id);
+  if(this.inGame&&!this.live)return this.remove(id);
+  this.disposePeer(p);
+  if(this.inGame&&!p.grace){
+   this.events.away?.(p.slot);
+   p.grace=setTimeout(()=>{
+    if(this.peers.get(id)!==p||p.channel?.readyState==="open")return;
+    if(this.host)this.kick(p.slot,true);else this.remove(id);
+   },LOBBY_GRACE_MS);
+  }
+  this.updateStatus();this.requestRecovery(id);
  }
  connect(id,attempt){
   const peer=this.reserve(id);if(!peer)return null;
@@ -241,6 +281,9 @@ export class Lobby {
   const pc=new RTCPeerConnection({iceServers:local?[]:[{urls:"stun:stun.cloudflare.com:3478"}]});
   peer.pc=pc;peer.attempt=attempt;peer.pending=this.earlyIce.get(id+":"+attempt)||[];
   this.earlyIce.delete(id+":"+attempt);
+  if(this.inGame)peer.connectTimer=setTimeout(()=>{
+   if(peer.pc===pc&&peer.channel?.readyState!=="open")this.peerLost(id,pc);
+  },CONNECT_MS);
   this.voice.offer(pc,peer.slot);
   pc.ontrack=event=>{if(peer.pc===pc)this.voice.remote(peer.slot,event.track);};
   pc.onicecandidate=({candidate})=>{if(candidate&&peer.pc===pc)this.relay(id,"ice",candidate,attempt);};
@@ -256,13 +299,22 @@ export class Lobby {
    if(peer.pc!==pc){try{channel.close();}catch{}return;}
    peer.channel=channel;
    // Old peers keep their original JSON data messages. A new guest can
-   // opt in, one connection at a time; only hospital sends binary frames.
+   // opt in, one connection at a time; both maps support binary frames.
    // Set arraybuffer rather than Blob so ordered delivery stays synchronous.
    channel.binaryType="arraybuffer";
    channel.onopen=()=>{
     if(peer.pc!==pc)return;
-    if(!this.host)try{channel.send(JSON.stringify({type:"frame-codec",codec:FRAME_CODEC,baseline:FRAME_BASELINE_CODEC}));}catch{}
+    if(!this.host)try{channel.send(JSON.stringify({type:"frame-codec",codec:FRAME_CODEC,baseline:FRAME_BASELINE_CODEC,quests:QUEST_FRAME,realtime:this.sfuOptIn}));}catch{}
+    clearTimeout(peer.connectTimer);clearTimeout(peer.grace);peer.grace=null;
     this.updateStatus();this.events.join(peer.slot);
+   };
+   const deliver=message=>{
+    if(peer.blocks){
+     message=peer.blocks.restore(message);
+     if(!message){this.send({type:"public-ack",seq:0});return;}
+    }
+    const restored=restoreQuests(message,peer.quests);
+    if(restored)this.events.message(peer.slot,restored);
    };
    channel.onmessage=event=>{
     if(this.closed||peer.pc!==pc)return;
@@ -274,36 +326,45 @@ export class Lobby {
        if(isBaselineFrame(event.data)){
         peer.frameReceiver??=new HospitalFrameReceiver(peer.frameEpoch);
         const decoded=peer.frameReceiver.receive(event.data);
-        if(decoded.message)this.events.message(peer.slot,decoded.message);
+        if(decoded.message)deliver(decoded.message);
         if(decoded.ack)try{channel.send(JSON.stringify({type:"frame-ack",seq:decoded.ack,epoch:peer.frameEpoch}));}catch{}
         if(decoded.resync&&performance.now()-peer.resyncAt>=500){
          peer.resyncAt=performance.now();
          try{channel.send(JSON.stringify({type:"frame-resync",epoch:peer.frameEpoch}));}catch{}
         }
        }else{
-        const frame=decodeHospitalFrame(event.data);if(frame)this.events.message(peer.slot,frame);
+        const frame=decodeHospitalFrame(event.data);if(frame)deliver(frame);
        }
       }
       return;
      }
      if(this.host&&event.data.length>32768)return;
      const message=JSON.parse(event.data);
+     if(message?.type==="sfu"&&message.data&&this.sfuOptIn){
+      if(this.host)this.router?.receive(peer.slot,message.data);
+      else this.sfuCommand(message.data);
+      return;
+     }
      if(this.host&&message?.type==="frame-codec"){
+      peer.realtime=message.realtime===true;
       if(peer.codecAdvertised)return;
       peer.codecAdvertised=true;
       peer.frameCodec=message.codec===FRAME_CODEC;
       peer.baselineCodec=peer.frameCodec&&message.baseline===FRAME_BASELINE_CODEC;
+      peer.questCodec=message.quests===QUEST_FRAME;
+     }else if(this.host&&message?.type==="public-ack"){
+      peer.publicAck=this.publicSender?.current?.seq===message.seq?message.seq:null;
      }else if(this.host&&message?.type==="frame-ack"){
       if(peer.baselineCodec&&message.epoch===peer.frameEpoch)peer.frameSender?.ack(message.seq,message.epoch);
      }else if(this.host&&message?.type==="frame-resync"){
-      if(peer.baselineCodec&&message.epoch===peer.frameEpoch)peer.frameSender?.resync(performance.now(),message.epoch);
+      if(peer.baselineCodec&&message.epoch===peer.frameEpoch&&peer.frameSender?.resync(performance.now(),message.epoch))this.frames?.cancel(peer);
      }else if(this.host&&message?.type==="input"){
       const input=sanitizeRemoteInput(message.input);
       if(!input)return;
       this.events.message(peer.slot,{type:"input",input});
      }else {
-      if(!this.host&&message?.type==="begin"){peer.frameEpoch=frameEpoch(message.round);peer.frameReceiver=null;peer.resyncAt=-Infinity;}
-      this.events.message(peer.slot,message);
+      if(!this.host&&["begin","resume"].includes(message?.type)){peer.blocks=new PublicReceiver();peer.frameEpoch=frameEpoch(message.round);peer.frameReceiver=null;peer.quests=initialQuests(message);peer.resyncAt=-Infinity;}
+      if(this.host)this.events.message(peer.slot,message);else deliver(message);
      }
     }catch{}
    };
@@ -313,8 +374,9 @@ export class Lobby {
   else pc.ondatachannel=e=>attach(e.channel);
   return peer;
  }
- async signal({type,from,data,attempt,members,online,hostOnline,resumed,reconnect,reason,dormV2,ok,map}){
-  if(this.inGame||this.closed||this.kicked.has(from))return;
+ async signal({type,from,data,attempt,members,online,hostOnline,live,playing,publicRelay,realtime,reconnect,rebuild,reason,map}){
+  if(this.noSignals()||this.kicked.has(from))return;
+  if(type==="sfu"&&this.host){this.router?.reply(data);return;}
   if(type==="terminal"){
    if(reason==="started"&&this.connected().length){
     this.signalReady=false;this.updateStatus();this.startNotice=setTimeout(()=>{if(!this.inGame)this.error("โฮสต์เริ่มเกมแล้ว แต่การเชื่อมต่อขาดหาย");},CONNECT_MS);return;
@@ -322,36 +384,43 @@ export class Lobby {
    return this.error(terminal[reason]||"ห้องถูกปิดแล้ว");
   }
   if(type==="mode")return;
-  if(type==="map"){
+  if(type==="map"&&!this.inGame){
    if(!["dorm","hospital"].includes(map))return;
    this.applyLiveMap(map);this.pendingMap=null;
    this.events.mapChanged?.(map);this.updateStatus();return;
   }
   if(type==="ready"){
-   this.applyLiveMap(map??this.events.map);this.pendingMap=null;
+   this.live=live===true;this.realtime=realtime===true;
+   if(this.host&&publicRelay)this.publicSender??=new PublicSender();
+   if(!this.inGame){this.applyLiveMap(map??this.events.map);this.pendingMap=null;}
+   if(this.host&&this.inGame&&!playing)this.lockRoom();
    this.everReady=true;this.signalReady=true;this.retryDelay=500;this.reconnectSince=0;
    if(this.host&&Array.isArray(members)){
-    const live=members.filter(validPeerId);
-    for(const id of [...this.peers.keys()])if(!live.includes(id))this.remove(id,false);
-    for(const id of live){const p=this.reserve(id);if(p)p.signalAway=Array.isArray(online)?!online.includes(id):true;}
+    const roster=members.filter(validPeerId);
+    for(const id of [...this.peers.keys()])if(!roster.includes(id))this.remove(id,this.inGame);
+    for(const id of roster){const p=this.inGame?this.peers.get(id):this.reserve(id);if(p)p.signalAway=Array.isArray(online)?!online.includes(id):true;}
    }else if(!this.host)this.hostAway=hostOnline===false;
    this.updateStatus();
-   if(this.host)this.events.ready();
+   if(this.host&&!this.inGame)this.events.ready();
    // If an earlier handshake was interrupted, rebuild its data channel.
    return;
   }
   if(type==="pong")return;
+  if(type==="host-back"){this.hostAway=false;this.updateStatus();return;}
   if(type==="waiting-host"){this.hostAway=true;this.updateStatus();return;}
   if(type==="away"){const p=this.peers.get(from);if(p)p.signalAway=true;this.updateStatus();return;}
   if(type==="leave")return this.remove(from);
   if(type==="join"&&this.host){
    const existing=this.peers.get(from);
+   if(this.inGame&&!existing){this.relay(from,"kick");return;}
    if(existing)existing.signalAway=false;
+   if(this.inGame&&existing?.channel?.readyState==="open"&&!rebuild)return;
+   if(this.inGame&&existing?.pc&&existing.channel?.readyState!=="open"&&Date.now()-existing.offeredAt<3000)return;
    if(existing?.channel?.readyState==="open"&&!reconnect){this.updateStatus();return this.events.join(existing.slot);}
    const peer=this.connect(from,lobbyToken());if(!peer)return;
-   peer.signalAway=false;
+   peer.signalAway=false;peer.offeredAt=Date.now();
    const pc=peer.pc;
-   this.updateStatus();this.events.join(peer.slot);
+   this.updateStatus();if(!this.inGame)this.events.join(peer.slot);
    await pc.setLocalDescription(await pc.createOffer());
    if(peer.pc===pc)this.relay(from,"offer",pc.localDescription,peer.attempt);
    return;
@@ -384,25 +453,43 @@ export class Lobby {
  }
  connected(){return [...this.peers.values()].filter(p=>p.channel?.readyState==="open");}
  send(msg,slot,now=performance.now()){
-  const raw=JSON.stringify(msg);let sent=false,packed,plainBytes;
-  const count=bytes=>{if(this.host&&this.economy&&msg.type==="frame")this.noteFrameBytes(now,bytes);};
+  let sent=false;
+  const frame=this.host&&msg.type==="frame";
+  const binary=frame&&(!!msg.game?.dorm||msg.game?.map==="hospital");
+  const count=bytes=>{if(frame&&this.economy)this.noteFrameBytes(now,bytes);};
   for(const p of this.connected()){
    if(slot!==undefined&&slot!==p.slot)continue;
-   if(p.channel.bufferedAmount>=32768&&["frame","voice-activity"].includes(msg.type))continue;
-   if(this.host&&msg.type==="begin"){p.frameEpoch=frameEpoch(msg.round);p.frameSender=null;}
-   if(this.host&&msg.type==="frame"&&(!!msg.game?.dorm||msg.game?.map==="hospital")&&p.baselineCodec){
-    p.frameSender??=new HospitalFrameSender(p.frameEpoch,Math.max(0,p.slot-1)*60);
-    let out;try{out=p.frameSender.prepare(raw,now);}catch{}
-    if(out)try{p.channel.send(out.packet);p.frameSender.commit(out,now);count(out.packet.byteLength);sent=true;continue;}catch{/* fall back to independent full frame */}
+   const channel=p.channel;
+   if(channel.bufferedAmount>=32768&&["frame","voice-activity"].includes(msg.type))continue;
+   if(frame&&p.encoding)continue;
+   if(this.host&&["begin","resume","result","room"].includes(msg.type))this.frames?.cancel(p);
+   if(this.host&&["begin","resume"].includes(msg.type)){
+    p.publicAck=null;
+    p.frameEpoch=frameEpoch(msg.round);p.frameSender=null;
+    p.quests=initialQuests(msg);
    }
-   if(this.host&&msg.type==="frame"&&(!!msg.game?.dorm||msg.game?.map==="hospital")&&p.frameCodec&&(msg.game?.map!=="hospital"||p.baselineCodec)){
-    // Reuse compressed data only when the caller supplied the exact same
-    // frame to multiple peers. stateFor() normally sends each private view
-    // separately; no cross-recipient cache or dictionary is retained.
-    if(packed===undefined)try{packed=encodeHospitalFrame(raw);}catch{packed=null;}
-    if(packed)try{p.channel.send(packed);count(packed.byteLength);sent=true;continue;}catch{/* retain legacy JSON fallback */}
-   }
-   try{p.channel.send(raw);if(this.host&&this.economy&&msg.type==="frame")count(plainBytes??=new TextEncoder().encode(raw).byteLength);sent=true;}catch{}
+   const view=frame&&this.publicSender?this.publicSender.strip(msg,p):msg;
+   const raw=JSON.stringify(frame&&p.questCodec?stripQuests(view,p.quests):view);
+   const fallback=()=>{
+    if(binary&&p.frameCodec&&(msg.game?.map!=="hospital"||p.baselineCodec)){
+     try{
+      const packed=encodeHospitalFrame(raw);
+      if(packed){channel.send(packed);count(packed.byteLength);return true;}
+     }catch{}
+    }
+    try{channel.send(raw);if(frame&&this.economy)count(new TextEncoder().encode(raw).byteLength);return true;}catch{return false;}
+   };
+   if(binary&&p.baselineCodec){
+    const sender=p.frameSender??=new HospitalFrameSender(p.frameEpoch,Math.max(0,p.slot-1)*60);
+    const deliver=out=>{
+     if(p.channel!==channel||p.frameSender!==sender||channel.bufferedAmount>=32768)return false;
+     if(out)try{channel.send(out.packet);sender.commit(out,now);count(out.packet.byteLength);return true;}catch{}
+     return fallback();
+    };
+    if(this.frames?.enqueue(p,raw,now,deliver)){sent=true;continue;}
+    let out;try{out=sender.prepare(raw,now);}catch{}
+    sent=deliver(out)||sent;
+   }else sent=fallback()||sent;
   }
   return sent;
  }
@@ -412,8 +499,56 @@ export class Lobby {
   window.removeEventListener("pagehide",this.save);window.removeEventListener("pageshow",this.wake);
   window.removeEventListener("focus",this.wake);window.removeEventListener("online",this.wake);
  }
+ sfuCommand(msg){
+  if(msg.action==="stop"){this.stopSfu();return;}
+  const send=data=>{
+   if(this.host)this.router?.receive(0,data);
+   else this.send({type:"sfu",data});
+  };
+  if(msg.action==="init"&&!this.sfu){
+   if(!this.voice.ctx||!this.realtime)return send({action:"failed"});
+   try{this.sfu=new SfuAudio(this.voice,send);}catch{return send({action:"failed"});}
+  }
+  this.sfu?.handle(msg);
+ }
+ startSfu(){
+  if(!this.host||!this.live||!this.realtime||!this.sfuOptIn||this.peers.size<2||
+    !this.voice.mixer||![...this.peers.values()].every(p=>p.realtime))return;
+  const seats=new Map([[0,"host"]]);
+  for(const [id,p] of this.peers)seats.set(p.slot,id);
+  const command=(slot,data)=>{
+   if(!slot)this.sfuCommand(data);
+   else if(!this.send({type:"sfu",data},slot))this.stopSfu();
+  };
+  this.router=new SfuRouter(seats,command,op=>{
+   if(!this.relay(null,"sfu",op))this.stopSfu();
+  },()=>this.stopSfu());
+  this.voice.router=this.router;
+  this.router.start();
+ }
+ stopSfu(){
+  if(this.router){
+   this.router.close();this.router=this.voice.router=null;
+   this.send({type:"sfu",data:{action:"stop"}});
+   this.voice.mix(true);
+  }
+  if(this.sfu){
+   this.sfu.close();this.sfu=null;
+   if(!this.host)this.send({type:"sfu",data:{action:"failed"}});
+  }
+ }
+ lockRoom(){
+  this.relay(null,"start",{members:[...this.peers.keys()]});
+ }
  start(){
-  this.inGame=true;this.stopSignals();this.events.started?.();
+  if(this.inGame)return;
+  if(this.host)this.frames=createFrameQueue();
+  this.inGame=true;this.events.started?.();
+  if(this.live){
+   if(this.host){this.lockRoom();this.startSfu();}
+   return;
+  }
+  this.stopSignals();
   if(this.host)this.relay(null,"start");
   closeSocket(this.socket,"started");
   for(const [id,p] of this.peers)if(p.channel?.readyState!=="open")this.remove(id);
@@ -427,15 +562,16 @@ export class Lobby {
  }
  remove(id,notify=true){
   const p=this.peers.get(id);if(!p)return;
-  this.peers.delete(id);this.disposePeer(p);this.updateStatus();
+  clearTimeout(p.grace);this.peers.delete(id);this.disposePeer(p);this.updateStatus();
   if(this.closed||!notify)return;
   if(this.host)this.events.leave(p.slot);
   else this.error("การเชื่อมต่อกับโฮสต์สิ้นสุดแล้ว");
  }
  close(){
   if(this.closed)return;
+  this.stopSfu();this.frames?.close();
   this.closed=true;this.stopSignals();this.events.started?.();
-  if(!this.inGame)this.relay(null,"leave");
+  if(!this.inGame||this.live)this.relay(null,"leave");
   closeSocket(this.socket,"leave");
   for(const id of [...this.peers.keys()])this.remove(id,false);
   this.voice.close();

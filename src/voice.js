@@ -96,7 +96,7 @@ export class VoiceMixer {
     const input=this.sources.get(from)?.input, target=this.targets.get(to);
     if(!input||!target)return;
     const gain=this.ctx.createGain();gain.gain.value=0;
-    input.connect(gain);gain.connect(target);
+    gain.connect(target);
     this.edges.set(from+":"+to,{from,to,input,gain,last:0});
   }
   unlink(key,edge) {
@@ -110,10 +110,14 @@ export class VoiceMixer {
     for(const [key,e] of this.edges)if(e.to===slot)this.unlink(key,e);
     this.targets.delete(slot);
   }
-  update(game, audible=true) {
-    for(const edge of this.edges.values()){
-      const gain=audible?voiceGain(game,edge.from,edge.to):0;
+  update(game, audible=true, offloaded) {
+    for(const [key,edge] of this.edges){
+      const gain=audible&&!offloaded?.has(key)&&validTrack(this.sources.get(edge.from)?.track)?voiceGain(game,edge.from,edge.to):0;
       if(edge.last===gain)continue;
+      // Do not process inaudible or SFU-covered paths. The analyser on
+      // the source remains live so this cannot hide speech from the AI.
+      if(gain===0)safe(()=>edge.input.disconnect(edge.gain));
+      else if(!edge.last)edge.input.connect(edge.gain);
       edge.last=gain;
       const param=edge.gain.gain, at=this.ctx.currentTime;
       param.cancelScheduledValues(at);
@@ -309,7 +313,8 @@ export class VoiceChat {
     if(this.closed||!this.mixer)return;
     const now=this.now();
     if(!force&&now-this.lastMix<50)return;
-    this.lastMix=now;this.mixer.update(this.game,!this.hidden);
+    const offloaded=this.router?.update(this.hidden?null:this.game,now);
+    this.lastMix=now;this.mixer.update(this.game,!this.hidden,this.router?offloaded:null);
     if(!this.hidden)this.resume();
   }
   update(game){this.game=game;if(this.host)this.mix();else this.resume();}

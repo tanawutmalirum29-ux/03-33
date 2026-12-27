@@ -1,3 +1,4 @@
+import {V2_PLAYERS,liveMap} from "./lobby-session.js";
 import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
 import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
 import { displayName } from "./player-name.js";
@@ -5,8 +6,8 @@ import { jobs, ghosts } from "./abilities.js";
 export const MAX_HUMANS = 4;
 export const MAX_PLAYERS = MAX_HUMANS + 1;
 export const GHOST_SEAT=MAX_HUMANS;
-export const V2_PLAYERS=10,V2_ACTORS=10,V2_HUMANS=8;
-export const liveMap=map=>map==="hospital"?"hospital":"dorm";
+export {V2_PLAYERS,liveMap};
+export const V2_ACTORS=10,V2_HUMANS=8;
 const expanded=room=>room.map==="hospital"||room.dormV2===true;
 export const capacity=room=>expanded(room)?V2_PLAYERS:MAX_PLAYERS;
 export const actorCapacity=room=>expanded(room)?V2_ACTORS:MAX_PLAYERS;

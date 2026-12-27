@@ -1,3 +1,4 @@
+import {readGrid} from "./nav-grid.js";
 import { ROMAN_WALL, romanWallBlocked } from "./roman-wall-geometry.js";
 import { dormHeight, flights, levels, plans, run, storey, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
 
@@ -96,10 +97,10 @@ export function dormBodySight(game,a,b){
 const W=121,H=97,area=W*H;
 const cell=(x,z,f)=>Math.round(x*2)+60+(Math.round(z*2)+48)*W+(f-1)*area;
 const position=n=>({x:(n%W-60)/2,z:(Math.floor(n/W)%H-48)/2,floor:1+Math.floor(n/area),v2:true});
-const edges=new Map(), links=new Map();
+const offsets=[-1,1,-W,W], links=new Map();
 let open;
-function bake(){
-  open=new Uint8Array(area*4);
+export function bakeDormGrid(){
+  const open=new Uint8Array(area*4);
   for(const f of levels){
     for(let iz=-47;iz<48;iz++)for(let ix=-59;ix<60;ix++)
       if(bounds(ix/2,iz/2,f))open[cell(ix/2,iz/2,f)]=1;
@@ -109,16 +110,19 @@ function bake(){
         for(let j=Math.ceil((b.z-d)*2);j<=(b.z+d)*2;j++)
           if(Math.abs(i)<60&&Math.abs(j)<48)open[cell(i/2,j/2,f)]=0;
     }
-    if(f===4)continue;
+  }
+  for(let n=0;n<open.length;n++)if(open[n]){
+    for(let i=0;i<offsets.length;i++)if(open[n+offsets[i]])open[n]|=2<<i;
+  }
+  return open;
+}
+function bake(){
+  open=typeof DORM_GRID==="undefined"?bakeDormGrid():readGrid(DORM_GRID,area*4);
+  for(const f of levels)if(f!==4){
     for(const s of flights){
       const a=cell(s.x,s.z,f),b=cell(s.x,s.z-run,f+1);
       links.set(a,{to:b,s});links.set(b,{to:a,s});
     }
-  }
-  for(let n=0;n<open.length;n++)if(open[n]){
-    const steps=[];
-    for(const i of [-1,1,-W,W])if(open[n+i])steps.push(n+i);
-    edges.set(n,steps);
   }
 }
 const cache=new WeakMap();
@@ -187,7 +191,7 @@ export function dormRoute(game,from,to){
       if(locked&&p.floor===gate312.floor&&contains(gate312,p.x,p.z,.24))return;
       cost.set(m,next);prev.set(m,n);push(queue,{n:m,score:next+estimate(p,to),g:next});
     };
-    for(const m of edges.get(n))relax(m,.5);
+    for(let i=0;i<offsets.length;i++)if(open[n]&(2<<i))relax(n+offsets[i],.5);
     const link=links.get(n);
     if(link&&(link.s.id!=="C"||fire))relax(link.to,run+2);
   }
