@@ -87,7 +87,7 @@ function solve(g,id,zone){
     assert.equal(equipmentWorkVisible(b,b.players[1],false,false,id,at),false,id+" animation stops on completion");
 }
 
-test("12 actual host work types from serialized owner input, second-client actor/equipment state and private hunter redaction",()=>{
+test("13 actual host work types from serialized owner input, second-client actor/equipment state and private hunter redaction",()=>{
   const g=world();
   solve(g,"tools");solve(g,"extra");solve(g,"breaker",0);solve(g,"roll");solve(g,"footage");solve(g,"photo");
   solve(g,"spare");solve(g,"breaker",4);solve(g,"breaker",2);

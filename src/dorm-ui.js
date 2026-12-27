@@ -1,3 +1,5 @@
+import { logicalDelta } from "./landscape.js";
+import { gestureHint, instrumentStatus, updateKey, updateReadout, workIcon } from "./dorm-instruments.js";
 import { dormTaskClaims } from "./dorm-task-focus.js";
 import { questCompletionNotices } from "./quest-completion.js";
 import { levels, plans, levelName, zoneNames, flights, cameras, sites } from "./dorm-plan.js";
@@ -7,7 +9,7 @@ import { distance, sight } from "./floor.js";
 import { hunters } from "./hunters.js";
 
 const $=id=>document.getElementById(id);
-const marks=["ก","ข","ค","ง","จ","ฉ","ช","ซ"];
+
 export function workPanel(send,sound,open){
   const panel=$("dormWork"),keys=$("workKeys"),dock=$("workReadout");
   let current=null,last="",waiting=false,pendingAt=0,drag=null,blockNativeUntil=0;
@@ -18,96 +20,57 @@ export function workPanel(send,sound,open){
     waiting=true; pendingAt=performance.now();
     send({session:current.session,step:current.step,button,...(gesture?{gesture}:{})});
   }
-  const phase=document.createElement("div");
-  phase.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:.45em;color:var(--jade);font-size:.78em;margin:.3em 0";
-  const phaseTitle=document.createElement("span"),phaseHint=document.createElement("span");
-  phaseHint.style.textAlign="right";phase.append(phaseTitle,phaseHint);
-  dock.before(phase);
-  const assembly=document.createElement("div");
-  assembly.setAttribute("aria-label","ตำแหน่งประกอบชิ้นส่วน");
-  assembly.style.cssText="display:flex;gap:3px;flex-wrap:nowrap;margin:3px 0 7px;font-size:.73em";
-  dock.after(assembly);
-  function updateAssembly(v){
-    const docking=v.gestures?.includes("dock"),wiring=v.type==="circuit"&&v.turns?.length;
-    assembly.style.display=docking||wiring||v.ledger?"flex":"none";
-    if(v.ledger){
-      // The source record is on the readout; these are the four competing
-      // evacuation records. Text and colour never reveal which is correct.
-      assembly.style.flexWrap="wrap";
-      const cells=v.ledger.records.map(({room,name})=>{
-        const cell=document.createElement("span");
-        cell.style.cssText="flex:1 1 42%;min-width:0;padding:3px 6px;border:1px solid #736b59;background:#d7cfba;color:#292b27;text-align:left;overflow-wrap:anywhere";
-        cell.textContent=room+" · "+name;
-        return cell;
-      });
-      assembly.replaceChildren(...cells);return;
-    }
-    assembly.style.flexWrap="nowrap";
-    if(!docking&&!wiring){assembly.replaceChildren();return;}
-    const arrows=["↑","→","↓","←"];
-    const cells=Array.from({length:wiring?v.turns.length:v.total},(_,i)=>{
-      const el=document.createElement("span");
-      const completed=wiring?v.turns[i]===v.goal[i]:i<v.marks.length;
-      el.style.cssText="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;padding:3px 1px;border:1px solid "+(completed?"#79bca4":"#5b6b63")+";background:"+(completed?"#193e33":"#0b1916")+";color:"+(completed?"#c8f4e2":"#b7bbaa");
-      if(wiring){
-        el.textContent=(completed?"✓ ":"")+arrows[v.turns[i]]+" ─ "+arrows[v.goal[i]];
-        el.title="ขั้ว "+(i+1)+(completed?" ตรงวงจร":" ยังไม่ตรงวงจร");
-      }else{
-        const label=completed?v.buttons[v.marks[i]]:"";
-        el.textContent=completed?(v.type==="frames"?label.slice(0,5):"✓ "+(i+1)):"○ "+(i+1);
-        if(label)el.title=label;
-      }
-      return el;
-    });
-    assembly.replaceChildren(...cells);
-  }
   function endDrag(){
     if(!drag)return;
-    drag.el.style.transform="";drag.el.style.outline="";drag.el.setAttribute("aria-grabbed","false");
-    dock.style.outline="";dock.style.backgroundColor="";
+    drag.el.style.transform="";drag.el.classList.remove("heldPart");
+    dock.classList.remove("dropReady","dropActive");
     drag=null;
   }
   const inside=(e,el)=>{const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;};
+  // A touch may finish a drill and reveal a menu button under the finger
+  // before the browser dispatches its compatibility click. Discard only that
+  // click. A new pointer-down or keyboard activation is always independent.
+  document.addEventListener("pointerdown",()=>{blockNativeUntil=0;},true);
+  document.addEventListener("click",e=>{
+    if(e.detail&&performance.now()<blockNativeUntil){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  },true);
   function bindPhysical(el,i){
-    let tap=null;
+    let tap=null,blocked=false;
     const suppressNative=()=>{
       // Some mobile browsers omit the synthetic click immediately after a
       // drag; others deliver it late. One stationary pointer-up is enough,
       // and a following native click must not submit the next ledger row.
-      // Keep suppression on the whole panel: phase replacement can create a
-      // new button under the finger before the synthetic click arrives.
       blockNativeUntil=performance.now()+600;
     };
     const touch=e=>e.pointerType==="touch"||e.pointerType==="pen";
-    el.onclick=e=>{
-      if(e.detail!==0&&performance.now()<blockNativeUntil)return;
-      answer(i);
-    };
+    el.onclick=e=>{if(!blocked||!e.detail)answer(i);};
     el.onpointerdown=e=>{
-      if(e.button!==0||!current||el.disabled||i!==-1&&(current.busy||waiting))return;
+      // A press started during playback must not count when the lights go out.
+      blocked=e.button!==0||!current||el.disabled||i!==-1&&(current.busy||waiting);
+      if(blocked)return;
       const kind=current.gestures?.[i]||"tap";
-      if(!touch(e))blockNativeUntil=0;
       tap=null;
       if(kind==="tap"){
         if(touch(e))tap={session:current.session,step:current.step,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
         return;
       }
       endDrag();
-      drag={el,i,kind,x:e.clientX,y:e.clientY,pointer:e.pointerId,session:current.session,step:current.step,moved:false};
+      drag={el,i,kind,turned:document.documentElement.classList.contains("turned"),x:e.clientX,y:e.clientY,pointer:e.pointerId,session:current.session,step:current.step,moved:false};
       el.setPointerCapture?.(e.pointerId);
-      el.setAttribute("aria-grabbed","true");
     };
     el.onpointermove=e=>{
       if(tap?.pointer===e.pointerId&&(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>9))tap.moved=true;
       if(drag?.el!==el||drag.pointer!==e.pointerId)return;
-      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      const [dx,dy]=logicalDelta(e.clientX-drag.x,e.clientY-drag.y,drag.turned);
       if(Math.hypot(dx,dy)<9&&!drag.moved)return;
-      drag.moved=true;
+      drag.moved=true;el.classList.add("heldPart");
       if(drag.kind==="dock"){
-        el.style.transform="translate("+Math.max(-18,Math.min(18,dx))+"px,"+Math.max(-18,Math.min(18,dy))+"px)";
-        dock.style.outline="2px "+(inside(e,dock)?"solid":"dashed")+" var(--amber)";
+        el.style.transform="translate("+dx+"px,"+dy+"px) scale(.83)";
+        dock.classList.add("dropActive");dock.classList.toggle("dropReady",inside(e,dock));
       }else{
-        el.style.outline="2px solid var(--amber)";
         el.style.transform=drag.kind==="turn"?"rotate("+Math.max(-10,Math.min(10,dx/4))+"deg)":"translateY("+Math.max(-12,Math.min(12,dy/3))+"px)";
       }
     };
@@ -118,7 +81,7 @@ export function workPanel(send,sound,open){
         return;
       }
       if(drag?.el!==el||drag.pointer!==e.pointerId)return;
-      const d=drag,dx=e.clientX-d.x,dy=e.clientY-d.y;
+      const d=drag,[dx,dy]=logicalDelta(e.clientX-d.x,e.clientY-d.y,d.turned);
       endDrag();
       if(!d.moved){
         if(touch(e)){
@@ -145,81 +108,112 @@ export function workPanel(send,sound,open){
     };
     el.onlostpointercapture=()=>{if(drag?.el===el)endDrag();};
   }
-  bindPhysical($("workClose"),-1);
+  const close=$("workClose"),desk=$("workDesk"),meter=$("workMeter");
+  bindPhysical(close,-1);
   function keyboard(e){
     if(panel.hidden||!current)return false;
-    if(e.key==="Escape")answer(-1);
+    const active=document.activeElement;
+    if(e.key==="Tab"){
+      const options=[...keys.querySelectorAll("button:enabled"),close];
+      const index=options.indexOf(active);
+      options[(index<0?(e.shiftKey?options.length-1:0):index+(e.shiftKey?-1:1)+options.length)%options.length].focus();
+    }else if(e.key==="Escape")answer(-1);
     else if(!e.repeat){
-      if(current.type==="keypad"){
-        if(e.key==="Enter")answer(11);
+      if(e.key===" "&&current.type==="timing"&&active!==close)answer(0);
+      else if((e.key===" "||e.key==="Enter")&&active===close)answer(-1);
+      else if(current.type==="keypad"&&e.key==="Enter")answer(11);
+      else if((e.key===" "||e.key==="Enter")&&keys.contains(active))active.click();
+      else if(current.type==="keypad"){
         if(e.key==="Backspace")answer(9);
         if(/^[0-9]$/.test(e.key))answer(current.buttons.indexOf(e.key));
       }else if(/^[1-9]$/.test(e.key))answer(Number(e.key)-1);
     }
     return true;
   }
+  const clock=$("workClock"),clockText=document.createElement("span");
+  clock.append(workIcon("clock"),clockText);
+  function updateStatus(g,p){
+    const seconds=Math.ceil(g.seconds);
+    const time=Number.isFinite(seconds)?[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,"0")).join(":"):"";
+    if(clockText.textContent!==time){
+      clockText.textContent=time;
+      clock.classList.toggle("urgent",seconds<30);
+    }
+    const threat=hunters(g).some(h=>h.active&&!isCloaked(h)&&!h.delay&&distance(p,h)<6&&sight(p,h,g));
+    const warning=$("workWarning"),message=g.drill?"โหมดฝึก · ไม่มีผี":threat?"ผีอยู่ใกล้ · พักงานแล้วหนี":"เวลายังเดินอยู่";
+    if(warning.textContent!==message){
+      warning.textContent=message;
+      warning.classList.toggle("danger",threat);
+      panel.classList.toggle("danger",threat);
+    }
+  }
   function update(g,p){
     const v=p?.work;
     panel.hidden=!v;
     if(!v){endDrag();current=null;last="";waiting=false;return;}
     const changed=v.session!==current?.session;
-    const phaseChanged=changed||v.phaseIndex!==current?.phaseIndex||v.type!==current?.type;
+    const phaseChanged=changed||v.phaseIndex!==current?.phaseIndex||v.type!==current?.type||!!v.turns!==!!current?.turns;
     if(changed){open();waiting=false;}
     if(changed||v.step!==current?.step)endDrag();
     // A packet racing a host-side cooldown must not wedge the touch panel.
     if(waiting&&!v.busy&&performance.now()-pendingAt>900)waiting=false;
-    const threat=hunters(g).some(h=>h.active&&!isCloaked(h)&&!h.delay&&distance(p,h)<6&&sight(p,h,g));
-    $("workWarning").textContent=threat?"ผีอยู่ใกล้ · พักแล้วหนีได้ทันที":"เวลายังเดินอยู่ · พักงานได้ทุกเมื่อ";
-    $("workWarning").classList.toggle("danger",threat);
-    const version=[v.session,v.step,v.phaseIndex,v.type,v.readout,v.busy,v.buttons.join(),v.feedback].join("|");
-    const meter=$("workMeter");
+    updateStatus(g,p);
+    // Animate only the needle between host revisions, never rebuild the buttons.
     if(v.type==="timing"){
       meter.style.setProperty("--needle",v.needle+"%");
-      meter.style.setProperty("--zone",v.goal+"%");
+      meter.classList.toggle("onTarget",Math.abs(v.needle-v.goal)<=12);
     }
-    if(last===version)return;
-    if(!changed&&v.step!==current.step){waiting=false;sound(v.errors>current.errors?"wrong":"switch");}
-    if(v.pulse>=0&&v.pulse!==current?.pulse)sound(["switch","cameraChannel","bell"][v.pulse]);
-    current=v;last=version;
-    panel.dataset.type=v.type;
-    $("workTitle").textContent=tasks[v.id].title;
-    $("workSite").textContent=siteName(g,v.id);
-    $("workInstruction").textContent=v.instruction;
-    $("workReadout").textContent=v.ledger?"สมุดทะเบียน "+v.ledger.source.room+" · "+v.ledger.source.name+"\nเทียบกับรายการอพยพด้านล่าง":v.readout;
-    $("workMessage").textContent=v.feedback;
-    const totalPhases=v.phaseTotal||1,part=v.phaseIndex||0;
-    phaseTitle.textContent=(totalPhases>1?"ขั้น "+(part+1)+"/"+totalPhases+" · ":"")+v.phaseLabel;
-    const kinds=new Set(v.gestures||[]);
-    phaseHint.textContent=kinds.has("dock")?"ลากเข้าช่อง หรือแตะ":kinds.has("lift")?"เลื่อนขึ้น/ลง หรือแตะ":kinds.has("turn")?"ลากซ้าย/ขวา หรือแตะ":kinds.has("pump")?"เลื่อนคันโยก หรือแตะ":"แตะเลือก";
-    dock.style.borderStyle=kinds.has("dock")?"dashed":"solid";
-    updateAssembly(v);
-    $("workCount").textContent=v.count+" / "+v.total;
-    $("workTrack").style.setProperty("--progress",((part+Math.max(0,Math.min(1,v.count/v.total)))/totalPhases)*100+"%");
-    keys.dataset.count=v.buttons.length;
-    keys.dataset.task=v.id;
-    keys.style.gridTemplateColumns=v.type==="pins"?"repeat(3,minmax(0,1fr))":v.type==="pairs"?"repeat(4,minmax(0,1fr))":["frames","splice"].includes(v.type)?"repeat(2,minmax(0,1fr))":"";
-    if(phaseChanged||keys.children.length!==v.buttons.length)keys.replaceChildren(...v.buttons.map((_,i)=>{
-      const el=document.createElement("button");el.type="button";bindPhysical(el,i);
-      const label=document.createElement("span"),index=document.createElement("small");
-      index.textContent=v.type==="keypad"?"":String(i+1);
-      el.append(index,label);return el;
-    }));
-    v.buttons.forEach((s,i)=>{
-      const el=keys.children[i],chosen=v.marks.indexOf(i);
-      el.disabled=v.busy||chosen>=0||!s;
-      el.style.touchAction=(v.gestures?.[i]||"tap")==="tap"?"manipulation":"none";
-      el.classList.toggle("picked",chosen>=0);
-      el.classList.toggle("lit",v.pulse===i);
-      el.lastChild.textContent=s?(chosen>=0?"✓  ":"")+s:v.type==="circuit"?zoneNames[i]+" ✓":"—";
-      if(v.type==="match")el.style.setProperty("--fuse",({"●":"#bde2ba","▲":"#eb986a","◆":"#83cbe5","■":"#ead171"})[s?.[0]]||"#ceb483");
-      if(v.type==="pins"){
-        el.style.setProperty("--pin",v.pins[i]*16+"%");
-        el.style.setProperty("--goal",v.goal[i]*16+"%");
+    const version=[v.session,v.step,v.phaseIndex,v.type,v.readout,v.beat,v.buttons.join(),v.feedback].join("|");
+    if(last===version){
+      if(v.busy!==current.busy){
+        for(const el of keys.children)el.setAttribute("aria-disabled",String(el.disabled||v.busy));
+        current=v;
       }
-      if(v.type==="pairs")el.setAttribute("aria-label","รูป "+marks[i]+" "+s);
-    });
-    meter.hidden=!["tune","balance","splice","frames","timing"].includes(v.type);
-    if(!meter.hidden&&v.type!=="timing")meter.style.setProperty("--needle",(v.dial!=null?v.dial/30:v.pressure!=null?v.pressure/14:v.count/4)*100+"%");
+      return;
+    }
+    if(!changed&&v.step!==current.step){
+      const effect={match:"fuse",register:"paper",frames:"cameraChannel",pairs:"fileOpen",balance:"valve"};
+      sound(v.errors>current.errors?"wrong":phaseChanged?"pickup":effect[v.type]||"switch");
+      waiting=false;
+    }
+    if(v.pulse>=0&&(v.beat!==current?.beat||v.pulse!==current?.pulse||changed))sound(["switch","cameraChannel","bell"][v.pulse]);
+    current=v;last=version;
+    const track=$("workTrack"),part=v.phaseIndex;
+    if(phaseChanged){
+      panel.dataset.type=v.type;
+      panel.classList.toggle("wiring",!!v.turns);
+      desk.scrollTop=0;
+      $("workTitle").textContent=tasks[v.id].title;
+      $("workIcon").replaceChildren(workIcon(v.type));
+      $("workSite").textContent=siteName(g,v.id)+(v.zone!=null?" · "+zoneNames[v.zone]:"");
+      $("workPhase").textContent=(v.phaseTotal>1?"ขั้น "+(part+1)+"/"+v.phaseTotal+" · ":"")+v.phaseLabel;
+      close.querySelector("span").textContent=g.drill?"กลับ":"พักงาน";
+      clock.hidden=!Number.isFinite(g.seconds);
+      track.replaceChildren(...Array.from({length:v.phaseTotal},(_,i)=>{
+        const bar=document.createElement("span");
+        bar.className=i<part?"done":i===part?"active":"";
+        return bar;
+      }));
+      meter.hidden=!["tune","balance","timing"].includes(v.type);
+      keys.dataset.task=v.id;
+      keys.style.setProperty("--columns",v.turns?.length||v.buttons.length);
+      keys.replaceChildren(...v.buttons.map((_,i)=>{
+        const el=document.createElement("button");
+        el.type="button";bindPhysical(el,i);return el;
+      }));
+      desk.focus({preventScroll:true});
+    }
+    const [count,fraction]=instrumentStatus(v);
+    $("workInstruction").textContent=v.instruction;
+    $("workCount").textContent=count;
+    track.style.setProperty("--progress",fraction*100+"%");
+    $("workMessage").textContent=v.feedback;
+    $("workHint").textContent=gestureHint(v);
+    updateReadout(dock,v);
+    if(v.type==="timing")meter.style.setProperty("--zone",v.goal+"%");
+    if(v.type==="balance")meter.style.setProperty("--zone",v.goal/14*100+"%");
+    if(v.type==="tune"||v.type==="balance")meter.style.setProperty("--needle",(v.type==="tune"?v.dial/30:v.pressure/14)*100+"%");
+    v.buttons.forEach((s,i)=>updateKey(keys.children[i],v,i,phaseChanged));
   }
   return {update,keyboard};
 }

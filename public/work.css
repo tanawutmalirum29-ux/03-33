@@ -1,0 +1,491 @@
+/* Dorm equipment. Size to the logical play surface, including portrait rotation. */
+#hud:has(#dormWork:not([hidden])) > :not(#dormWork,#injury){visibility:hidden}
+#dormWork{
+  --amber:#ffd28b;--jade:#a2f3d3;--steel:#aec4bb;--seam:#acc5b542;
+  --screen:repeating-linear-gradient(#03110f33 0 2px,#8ccd9d0a 2px 3px),radial-gradient(ellipse at center,#102b25,#030b0a);
+  --casing:linear-gradient(145deg,#354440,#1b2a28 70%,#23312f);
+  position:absolute;inset:0;z-index:32;pointer-events:auto;
+  display:grid;place-items:center;grid-template:100% / 100%;container:bench / size;
+  padding:var(--ui-safe-top) var(--ui-safe-right) var(--ui-safe-bottom) var(--ui-safe-left);
+  background:radial-gradient(ellipse at center,#01060540 18%,#020807b3 94%);
+  color:var(--ash);text-shadow:none;line-height:1.35;
+}
+#workDesk{
+  --gap:clamp(6px,1.65cqh,13px);--pad:clamp(12px,3.4cqw,26px);
+  --key:clamp(43px,9cqh,64px);
+  width:min(95%,700px);max-height:97%;padding:clamp(11px,2.8cqh,22px) var(--pad) clamp(9px,2.2cqh,18px);
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;position:relative;
+  background:linear-gradient(140deg,#cad4bb10,transparent 36%),repeating-linear-gradient(177deg,#fcfff903 0 1px,transparent 1px 4px),
+    linear-gradient(106deg,#192724,#101b1a 56%,#14201e);
+  border:1px solid #839084;border-radius:6px;
+  outline:none;box-shadow:inset 0 0 0 3px #08120f99,inset 0 0 0 4px #b6c9b821,0 0 0 3px #080e0c,0 18px 58px #000c;
+  font-size:clamp(14px,min(2.65cqw,3.6cqh),17px);font-variant-numeric:tabular-nums;
+}
+#workDesk::before,#workDesk::after{
+  content:"";position:absolute;top:7px;bottom:7px;width:7px;pointer-events:none;
+  --screw:radial-gradient(circle closest-side,#151c1a 29%,#88918a 37%,#444c44 74%,#050707 80%,transparent);
+  background:var(--screw) top/7px 7px no-repeat,var(--screw) bottom/7px 7px no-repeat;
+}
+#workDesk::before{left:7px}
+#workDesk::after{right:7px}
+.workHead,.workStage,.workFoot,#workClock,.sourceName,.socket,.workLights,.workSlots,.pressure{
+  display:flex;align-items:center;gap:var(--gap)
+}
+.workIcon{
+  width:1.4em;height:1.4em;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linejoin:round;stroke-linecap:round;pointer-events:none
+}
+#workIcon{
+  display:grid;place-items:center;flex:none;width:2.95em;height:2.95em;color:var(--amber);border:1px solid #ad95675e;
+  background:linear-gradient(135deg,#51463366,#131916);border-radius:3px;box-shadow:inset 0 0 0 2px #121c19;
+}
+#workIcon svg{width:1.85em;height:1.85em}
+.workName{flex:1;min-width:0}
+#workSite{display:flex;align-items:center;gap:.55em;color:var(--steel);font-size:.81em}
+#workSite:before{content:"";width:.48em;height:.48em;background:#fc674e;border-radius:50%;box-shadow:0 0 7px #f24f3888}
+#workTitle{display:block;font-size:1.38em;line-height:1.35;color:#faf7e7}
+#workClock{font:600 1.13em var(--mono);gap:.45em;margin-right:.42em}
+#workClock .workIcon{width:1em;height:1em;color:#afc5be}
+#workClock.urgent{color:#ff8777}
+#workClose{
+  min-height:42px;padding:.47em .85em;gap:.7em;border:1px solid #81968a88;background:#0b1412aa;font-size:.91em;
+}
+#workClose:hover,#dormWork.danger #workClose{color:#fff1e7;border-color:#ff8e76;background:#65291f}
+#workDesk kbd{
+  display:grid;place-items:center;min-width:1.62em;height:1.62em;padding:0 .32em;
+  color:#c9d5cf;border:1px solid #b0c3bc61;border-radius:3px;background:#060c0c94;
+  font:500 clamp(11px,2.1cqh,13px) var(--mono)
+}
+.workStage{margin:var(--gap) 0 .35em;color:var(--amber);font-size:.9em;font-weight:600}
+#workTrack{flex:1;display:flex;gap:4px;min-width:24px}
+#workTrack span{
+  height:6px;flex:1;background:#06100e;border:1px solid #758f823b;
+}
+#workTrack .done{background:var(--jade)}
+#workTrack .active{background:linear-gradient(90deg,var(--amber) var(--progress),#514330 var(--progress));border-color:#dea85177}
+#workCount{color:var(--jade);white-space:nowrap}
+#workInstruction{margin-bottom:var(--gap);color:#e7ece4}
+#workMachine{display:grid;gap:var(--gap);min-width:0}
+#workReadout{
+  min-width:0;display:flex;align-items:center;justify-content:center;gap:var(--gap);
+  padding:var(--gap);background:var(--screen);color:var(--jade);
+  border:1px solid #52695c;border-radius:3px;box-shadow:inset 0 2px 7px #000b,0 1px 0 #ffffff14;
+}
+#workReadout.dropActive{outline:2px dashed var(--amber)}
+#workReadout.dropReady{outline:2px solid var(--jade);box-shadow:inset 0 0 32px #79f3b852,0 0 11px #92f1ad55}
+#workKeys{display:grid;gap:var(--gap);min-width:0;grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
+#workKeys button{
+  position:relative;min-width:0;min-height:var(--key);gap:.5em;padding:.4em .7em;
+  line-height:1.32;background:var(--casing);border:1px solid #677870;border-radius:4px;
+  box-shadow:inset 0 1px 0 #ffffff26,inset 0 -3px 0 #080f0e88,0 2px 2px #030706ab;
+  color:#f0f0df;transition:border-color .12s,box-shadow .12s;
+}
+#workKeys button>*{pointer-events:none}
+#workKeys kbd{position:absolute;top:6px;left:6px;z-index:1}
+#workKeys .confirm{grid-column:1/-1;color:var(--amber);border-color:#b4915b;background:linear-gradient(#51442f,#362d22)}
+#workKeys :is(.aligned,.ready){border-color:#6ec59e;background:linear-gradient(#284e43,#19342b);color:var(--jade)}
+#workKeys .picked{opacity:.7}
+#workKeys .picked:after,#workKeys .aligned:not(.picked):after{
+  content:"✓";position:absolute;right:.38em;top:.24em;font-weight:bold;font-size:.96em;color:var(--jade);
+}
+#workKeys button.heldPart{z-index:4;outline:2px solid var(--amber);opacity:.88;cursor:grabbing}
+.workFoot{margin-top:var(--gap);border-top:1px solid var(--seam);padding-top:.72em;justify-content:space-between;font-size:.81em;color:var(--steel)}
+#workHint:before{content:"";display:inline-block;width:1.9em;height:.65em;margin-right:.75em;background:repeating-linear-gradient(-55deg,#d0b77c 0 2px,transparent 2px 5px)}
+#workMessage{color:#ffab92;font-weight:600}
+#workMessage:empty,.workFoot:has(#workMessage:not(:empty)) #workHint{display:none}
+#workWarning{flex:none}
+#workWarning.danger{color:#ff9e83;font-weight:bold}
+#workWarning.danger:before{content:"⚠ ";color:#ff795f}
+#dormWork.danger #workDesk{border-color:#fc775f;box-shadow:0 0 32px #ed4c3844,0 18px 58px #000c}
+
+/* Fuse clips, witness tags and their receiving rail. */
+#dormWork:is([data-type=match],[data-type=frames],[data-type=splice]) #workReadout{
+  justify-content:space-between;padding-inline:1em;border:1px dashed #a6c09b99;
+}
+.socket{gap:.6em}
+.socketLabel,.sourceName{font-size:.88em;white-space:nowrap}
+.targetPart{color:var(--tone);font-weight:700;font-size:1.3em;text-shadow:0 0 12px color-mix(in srgb,currentColor 28%,transparent)}
+.workSlots{gap:clamp(3px,.75cqw,8px)}
+.workSlots>span{
+  background:#040a09;border:1px solid #85a59257;color:#85978d;min-width:2.8em;
+  padding:.66em .38em;border-radius:2px;font:600 .83em var(--mono);text-align:center
+}
+.workSlots .done{color:#cbffe0;background:#234235}
+.workSlots .next{color:var(--amber);border:1px dashed #ffca7f;background:#50371561}
+#dormWork[data-type=match] #workKeys button{
+  min-height:clamp(95px,22cqh,160px);flex-direction:column;gap:.7em;padding:1.2em .15em .7em;
+  color:var(--tone);font-size:1.18em;cursor:grab;
+  background:radial-gradient(ellipse at center,#384643,#162421),#13201e;
+}
+#dormWork[data-type=match] #workKeys .picked{opacity:.54;cursor:default}
+.fuseGlass{
+  --cap:linear-gradient(#796f5a,#e2dac0 12%,#a38d63 25%,#f0e4c7 38%,#aea48e 59%,#534f42 84%,#b3a587);
+  display:grid;place-items:center;position:relative;width:min(76%,5.4em);height:1.28em;margin-top:.4em;
+  border-block:1px solid #c1e0da99;border-radius:3px;
+  background:linear-gradient(#1e2929,#a5c3bd87 14%,#1b2b2c 34%,#061110 63%,#4f6360);
+  box-shadow:0 .34em .43em #010807d4;
+}
+.fuseGlass:before,.fuseGlass:after{
+  content:"";position:absolute;width:21%;height:133%;background:var(--cap);border-radius:2px;
+  border:1px solid #282a21;box-shadow:inset 0 0 0 1px #d9c69747
+}
+.fuseGlass:before{left:0}
+.fuseGlass:after{right:0}
+.wire{width:68%;height:3px;box-shadow:0 0 6px var(--tone);background:var(--tone);position:relative}
+.wire:before{content:"";position:absolute;inset:-3px 22%;background:repeating-linear-gradient(65deg,var(--tone) 0 2px,transparent 2px 4px)}
+#workKeys[data-task=rearKey] svg,.tagShape{font-size:1.8em;filter:drop-shadow(0 4px 2px #0009)}
+#workKeys[data-task=rearKey] .partLabel{font-size:.8em}
+
+/* Lift each contact to the brass line. */
+#dormWork[data-type=pins] #workKeys button{flex-direction:column;padding:2em .25em .65em;cursor:ns-resize}
+.pinScale{
+  position:relative;display:grid;justify-items:center;width:min(68%,4.4em);
+  height:clamp(78px,22cqh,165px);margin:.7em 0;
+  background:repeating-linear-gradient(to top,#b8c8baaa 0 1px,transparent 1px 20%);
+  border-top:1px solid #b8c8baaa
+}
+.pinSlot{
+  position:relative;width:33%;height:100%;border-inline:1px solid #566d61;
+  background:linear-gradient(90deg,#020606,#0d1615,#040907);
+  box-shadow:0 -8px #09100f,0 8px #09100f
+}
+.pinTarget,.pinGrip{position:absolute;left:50%;transform:translate(-50%,50%)}
+.pinTarget{width:315%;height:4px;background:#ffc46a;box-shadow:0 0 8px #ffc46a9c;bottom:var(--goal)}
+.pinGrip{
+  width:208%;height:clamp(15px,3cqh,24px);bottom:var(--pin);transition:bottom .12s;border:1px solid #050d0a;border-radius:3px;
+  background:linear-gradient(#e5e5ce 5%,#949789 36%,#404c49 39% 46%,#dfe2cd 50%,#4c554d 88%,#292f2d);
+  box-shadow:0 4px 6px #0007;
+}
+.aligned .pinGrip{background:linear-gradient(#a2f3d3,#458669 36%,#0c392a 40% 48%,#94ffce 50%,#376852)}
+.pinNumbers{font:600 1.02em var(--mono)}
+.pinGoal{color:var(--amber)}
+
+/* Distribution switch and polarized terminal dials. */
+#dormWork[data-type=circuit]:not(.wiring) #workKeys{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dormWork[data-type=circuit]:not(.wiring) #workKeys button{min-height:clamp(61px,14cqh,100px);padding-inline:1.3em}
+.breaker{
+  width:1.5em;height:2.15em;flex:none;
+  background:linear-gradient(#0d1513 28%,#515954 32%,#26322b 50%,#cb724c 50% 74%,#663423 75%);
+  border:3px solid #0b0d0c;border-radius:3px;outline:1px solid #93a69355;box-shadow:0 2px 3px #0007;
+}
+:disabled .breaker{background:linear-gradient(#78b591 24%,#234635 28%,#0d1513 78%)}
+#dormWork.wiring #workKeys button:not(.confirm){flex-direction:column;cursor:ew-resize;padding:.6em 0 .8em}
+.bearing{font:700 1.48em var(--mono);color:var(--amber)}
+.knob,.valve,.lamp{
+  display:grid;place-items:center;position:relative;aspect-ratio:1;width:min(72%,clamp(48px,11cqh,87px));border-radius:50%;
+  background:linear-gradient(125deg,#50635e,#162421 73%);
+  box-shadow:inset 0 0 0 2px #7a8981, inset 0 0 0 4px #0d1511,0 0 0 3px #090e0b,0 4px 8px #000
+}
+.knob .workIcon{width:52%;height:52%;transform:rotate(var(--angle));stroke-width:2.7;transition:transform .15s}
+.aligned .knob{box-shadow:inset 0 0 0 2px var(--jade),0 0 0 3px #07140f,0 0 12px #bdfed775}
+
+/* 3 × 3 smoke duct. Terminals line up with the actual inlet and exhaust rows. */
+#dormWork[data-type=vent] #workMachine{
+  --board:min(53cqw,clamp(144px,44cqh,316px));
+  --cellgap:clamp(3px,.7cqh,6px);
+  grid-template:var(--board) / 1fr var(--board) 1fr;gap:0;
+  background:repeating-linear-gradient(0deg,#89b7a00b 0 1px,transparent 1px 20px),
+    repeating-linear-gradient(90deg,#89b7a00b 0 1px,transparent 1px 20px),radial-gradient(ellipse,#15221e,#080f0e);
+  border-block:1px solid var(--seam);padding-block:var(--gap);
+}
+#dormWork[data-type=vent] #workReadout{
+  grid-area:1/1/2/4;display:grid;grid-template:repeat(3,1fr)/1fr var(--board) 1fr;
+  background:none;border:0;padding:0;box-shadow:none;gap:var(--cellgap) 0;pointer-events:none
+}
+#dormWork[data-type=vent] #workKeys{
+  grid-area:1/2;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:var(--cellgap)
+}
+#dormWork[data-type=vent] #workKeys button{min-height:0;padding:0;cursor:ew-resize;border-radius:2px}
+#workKeys .duct{display:block;width:100%;height:100%;stroke-linecap:butt;transform:rotate(var(--angle));transition:transform .16s}
+.duct .rim{stroke:#0a1110;stroke-width:40}
+.duct .steel{stroke:#7b8b81;stroke-width:34}
+.duct .bore{stroke:#35413e;stroke-width:24}
+.duct .smoke{stroke:#aabaa9;stroke-width:5}
+.duct .joint{stroke:#95a298;stroke-width:6}
+#workKeys button.flow{background:#1a3d35;border-color:#75bfa0}
+.flow .steel,.flow .joint{stroke:#84d2ad}
+.flow .bore{stroke:#1d785b}
+.flow .smoke{stroke:#e4ffe7;stroke-width:9;stroke-dasharray:11 5;animation:ventGlow 1.5s ease-in-out infinite alternate}
+@keyframes ventGlow{to{opacity:.56}}
+.inlet,.outlet{grid-column:1;position:relative;display:flex;align-items:center;flex-direction:column;color:var(--amber);font-weight:600}
+.outlet{grid-column:3;color:var(--jade)}
+.inlet svg,.outlet svg{width:clamp(24px,6cqh,42px);height:clamp(24px,6cqh,42px)}
+.terminalName{font-size:.85em}
+.inlet:after,.outlet:before{content:"";position:absolute;top:50%;width:31%;height:.7em;
+  transform:translateY(-50%);background:repeating-linear-gradient(60deg,currentColor 0 3px,transparent 3px 6px)}
+.inlet:after{right:0}
+.outlet:before{left:0}
+
+/* Evidence: a bound evacuation ledger, contact prints and two kinds of media. */
+#dormWork[data-type=register] #workReadout{
+  display:grid;grid-template-columns:36% 1fr;gap:0;align-items:stretch;padding:0;
+  background:repeating-linear-gradient(174deg,#7a541810,transparent 1px 3px),linear-gradient(105deg,#d3bea0,#f1e6cd 32%,#deceb1 68%,#c7b491);
+  color:#26261d;box-shadow:inset 0 0 18px #714e2377,0 4px 5px #03050377;border-color:#d3c6a7;
+}
+.ledgerPage{
+  display:grid;grid-template-columns:1fr 1fr;gap:2px var(--gap);align-content:center;
+  padding:var(--gap) 1.05em;font-family:"Noto Serif Thai","Leelawadee UI",serif;
+}
+.ledgerPage:first-child{
+  grid-template-columns:1fr;border-right:1px dashed #826c4a;
+  background:linear-gradient(90deg,transparent 90%,#57462833);text-align:center;
+}
+.pageTitle{
+  grid-column:1/-1;color:#74381e;font-weight:bold;font-size:.92em;
+  border-bottom:3px double #875f4388;margin-bottom:.3em;padding-bottom:.16em;
+}
+.entryLine{display:flex;align-items:center;gap:.62em;padding-block:.3em;border-bottom:1px solid #776a544d}
+.roomNo{font:600 1.05em var(--mono)}
+.ledgerPage:first-child .entryLine{font-size:1.28em;justify-content:center;flex-wrap:wrap;font-weight:700;gap:.34em}
+#dormWork[data-type=register] #workKeys button{padding:.55em 1.2em .55em 1.9em;font-size:.92em}
+#dormWork[data-type=pairs] #workKeys{grid-template-columns:repeat(4,minmax(0,1fr));padding:.1em}
+#dormWork[data-type=pairs] #workKeys button{
+  padding:0;min-height:clamp(59px,15.5cqh,112px);border:4px solid #beb9a7;border-bottom:8px solid #d5cbb5;
+  border-radius:1px;box-shadow:0 2px 4px #000a,inset 0 0 12px #080b08c9;
+  background:repeating-linear-gradient(45deg,#82938312 0 1px,transparent 1px 6px),
+    repeating-linear-gradient(-45deg,#82938312 0 1px,transparent 1px 6px),#1e2d2b;color:#bfaf91;
+}
+#dormWork[data-type=pairs] #workKeys .faceUp{background:radial-gradient(#f6ead3,#b6a586);color:#463220}
+#dormWork[data-type=pairs] #workKeys .picked{border-color:#adddc5;background:#19392e;color:var(--jade)}
+.print{display:grid;place-items:center;font:700 clamp(26px,6.5cqh,50px) "DejaVu Sans","Segoe UI Symbol",sans-serif}
+.print .workIcon{width:.98em;height:.98em;stroke-width:1.3}
+#dormWork[data-type=pairs] #workReadout,#dormWork[data-type=timing] #workReadout{justify-content:space-between;padding:.56em 1em}
+.workLights{gap:.44em}
+.workLights>span{height:.72em;width:1.6em;background:#030606;box-shadow:inset 0 0 0 1px #8aaf9970}
+.workLights .done{background:var(--jade);box-shadow:0 0 8px #9affb34d}
+#dormWork:is([data-type=frames],[data-type=splice]) #workKeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+#dormWork:is([data-type=frames],[data-type=splice]) #workKeys button{
+  min-height:clamp(52px,11.5cqh,84px);padding:.47em .66em .47em 2.1em;font-size:.92em;
+  color:#d8efe1;background:repeating-linear-gradient(#6596840a 0 2px,transparent 2px 4px),linear-gradient(130deg,#243d37,#122521);
+  cursor:grab;
+}
+#dormWork[data-type=splice] #workKeys button{
+  color:#f9e6c6;background:repeating-linear-gradient(#bfaa7e 0 4px,transparent 4px 9px) right 4px top 5px / 4px calc(100% - 10px) no-repeat,
+    linear-gradient(90deg,#211f19 9%,#463b2b 10%,#322b22 96%,#1c1811 96%);
+  padding-right:1.3em;border-color:#a88c618c;
+}
+#dormWork:is([data-type=frames],[data-type=splice]) #workKeys .picked{opacity:.6;cursor:default;border-color:var(--jade)}
+#dormWork:is([data-type=frames],[data-type=splice]) #workKeys .picked:after{right:.82em}
+.clip,.clipTime{display:flex;align-items:center}
+.clip{width:100%;gap:.7em;text-align:left}
+.clipTime{
+  flex-direction:column;gap:.25em;align-self:stretch;justify-content:center;padding-right:.68em;
+  border-right:1px solid var(--seam);font:700 1.14em var(--mono);color:var(--jade);
+}
+.clipTime .cameraStill{width:3.44em;height:1.8em;stroke:none;background:#131e1b}
+.cameraStill .wall{fill:#6e9080}
+.cameraStill .shade{fill:#426157}
+.cameraStill .dark{fill:#0a1a18}
+.cameraStill .light{fill:#c7f4d7}
+.cameraStill .mist{fill:#f3ffe988}
+#dormWork[data-type=splice] .clipTime{color:var(--amber)}
+.tapeSignal{display:flex;align-items:center;gap:1px;height:12px}
+.tapeSignal span{width:1px;background:currentColor;opacity:.7}
+
+/* Memory chimes and the caretaker's safe. */
+#dormWork[data-type=echo] #workReadout{font-size:1.42em}
+#dormWork[data-type=echo] #workReadout span{
+  display:grid;place-items:center;border-bottom:2px solid #c4eacc66;width:1.65em;height:1.65em
+}
+#dormWork[data-type=echo] #workReadout .lit{color:#ffe094;border-color:currentColor;background:#ffd57613;text-shadow:0 0 12px}
+#dormWork[data-type=echo] #workKeys{grid-template-columns:repeat(3,1fr)}
+#dormWork[data-type=echo] #workKeys button:last-child{grid-column:1/-1}
+#dormWork[data-type=echo] #workKeys button:not(:last-child){padding:.86em}
+#dormWork[data-type=echo] #workKeys button.lit{background:#624f2d;border-color:var(--amber)}
+.lamp{
+  width:min(82%,clamp(56px,13cqh,102px));font-size:clamp(26px,6cqh,47px);
+  color:#efdfbf;background:radial-gradient(ellipse at 50% 22%,#616555,#242b23 60%,#161b17);
+}
+.lit .lamp{
+  background:radial-gradient(ellipse at 40% 30%,#fff4bd,#ffce72 65%,#885519);color:#20160c;
+  box-shadow:inset 0 0 0 3px #ffe8a6,0 0 22px #ffb84c99;
+}
+#dormWork[data-type=keypad] #workMachine{grid-template-columns:1fr 1fr;gap:1em}
+#dormWork[data-type=keypad] #workReadout{flex-direction:column;font:600 1.08em var(--mono);gap:1em}
+.codeDigits{display:flex;gap:.34em;font-size:1.8em;color:var(--amber)}
+.codeDigits span{padding:.36em;background:#0008;border:1px solid #afa28c55;border-radius:2px;text-shadow:0 0 9px #ffd79d77}
+.codeDigits span.next{border-color:var(--amber)}
+#dormWork[data-type=keypad] #workKeys{
+  grid-template-columns:repeat(3,1fr);gap:calc(var(--gap)*.7);
+  padding:var(--gap);background:#090f0e;box-shadow:0 0 0 1px #a2bcaa47;
+}
+#dormWork[data-type=keypad] #workKeys button{min-height:clamp(37px,8.5cqh,60px);padding:.12em;grid-column:auto;font-size:1.13em}
+#dormWork[data-type=keypad] #workKeys button:nth-child(10){color:#ffab97}
+
+/* Analog meters: the timing target is ±12, exactly as judged by the host. */
+#workMeter{
+  position:relative;isolation:isolate;margin:.65em .75em;height:clamp(22px,5cqh,41px);
+  background:repeating-linear-gradient(90deg,#c3cfb7 0 1px,transparent 1px 16.6667%) bottom/100% 90% no-repeat,
+    repeating-linear-gradient(90deg,#76877b 0 1px,transparent 1px 3.3333%) bottom/100% 52% no-repeat,#060f0e;
+  box-shadow:0 0 0 6px #080f0e,0 0 0 7px #667367;border-bottom:1px solid #a0b298;
+}
+#workMeter:after{
+  content:"";position:absolute;inset:-6px auto -6px var(--needle);transform:translateX(-50%);width:3px;
+  background:#ff7451;box-shadow:0 0 8px #f95134,0 0 0 1px #640902;
+}
+#dormWork[data-type=timing] #workMeter{
+  height:clamp(45px,12cqh,84px);margin-block:1em;
+}
+#dormWork[data-type=timing] #workMeter:before,#dormWork[data-type=balance] #workMeter:before{
+  content:"";position:absolute;inset:0 auto 0 var(--zone);transform:translateX(-50%);width:24%;
+  background:repeating-linear-gradient(-45deg,#c29148 0 5px,#f4cf80 5px 10px);
+  border-inline:2px solid #ffe2a6;box-sizing:border-box;
+}
+#dormWork[data-type=timing] #workMeter:after{width:5px;box-shadow:0 0 0 2px #11150b;background:white}
+#dormWork[data-type=timing] #workMeter.onTarget + #workKeys button{
+  background:#f9d086;color:#191d13;box-shadow:0 0 18px #ffc96e55;
+}
+#dormWork[data-type=balance] #workMeter:before{width:4%}
+#dormWork[data-type=balance] #workMeter{background:#060f0e repeating-linear-gradient(90deg,#a4b6ac 0 1px,transparent 1px 7.14286%)}
+#dormWork[data-type=balance] #workReadout{gap:5%}
+.pressure{gap:.4em;white-space:nowrap}
+.pressure:last-child{color:var(--amber)}
+.value{font:600 1.8em var(--mono)}
+.valve{
+  width:1.62em;border:.24em solid #b4c7bb;box-shadow:0 1px 3px #000;background:none;
+}
+.valve:before,.valve:after{content:"";position:absolute;background:#d0d5bb;width:110%;height:3px;transform:rotate(45deg)}
+.valve:after{transform:rotate(-45deg)}
+#dormWork[data-type=balance] #workKeys .confirm{grid-column:auto}
+#dormWork[data-type=tune] #workKeys{grid-template-columns:repeat(4,minmax(0,1fr))}
+#dormWork[data-type=tune] #workKeys button:not(.confirm){font:600 1.14em var(--mono);cursor:ew-resize}
+#dormWork[data-type=tune] #workReadout{justify-content:space-between;padding-inline:1.5em}
+.frequency{font:600 2.3em var(--mono);white-space:nowrap;text-shadow:0 0 .5em #98eaae50}
+.unit{font-size:.46em;padding-left:.38em}
+.radioWave{
+  width:52%;height:clamp(44px,10cqh,78px);fill:none;stroke:var(--jade);stroke-width:1.25;
+  background:repeating-linear-gradient(90deg,#78aa8b25 0 1px,transparent 1px 5%),
+    repeating-linear-gradient(0deg,#78aa8b25 0 1px,transparent 1px 25%);
+}
+@media(hover:hover){
+  #workKeys button:hover:not(:disabled,[aria-disabled=true]){
+    border-color:var(--amber);box-shadow:inset 0 0 14px #ffd47c2e,0 0 0 1px #dfbc79;
+  }
+}
+#workDesk button:focus-visible{outline:2px solid var(--amber);outline-offset:2px;z-index:2}
+#workKeys button:active:not(:disabled){box-shadow:inset 0 2px 9px #020706bc}
+@media(prefers-reduced-motion:reduce){
+  #workDesk *,#workKeys .duct,.knob .workIcon{transition:none;animation:none}
+}
+
+/* Preserve the action area when the phone has a short landscape viewport. */
+@container bench (height < 520px){
+  #dormWork[data-type=frames] #workKeys button{padding-block:.24em}
+  .clipTime .cameraStill{height:1.18em}
+}
+@container bench (height < 430px){
+  #workDesk{--gap:6px;--pad:clamp(15px,2.8cqw,22px);padding-block:9px;font-size:14px}
+  #workTitle{font-size:1.28em}
+  .workFoot{font-size:12px;padding-top:.45em}
+  #workKeys kbd{top:4px;left:4px}
+  #dormWork[data-type=vent] #workKeys kbd{top:1px;left:1px;font-size:10px;min-width:1.3em;height:1.3em;padding:0}
+  #dormWork:is([data-type=frames],[data-type=splice]) #workKeys button{min-height:48px;padding-block:.32em}
+  #dormWork:is([data-type=frames],[data-type=splice]) #workReadout{padding-block:4px}
+  .clipTime .cameraStill{height:1.2em}
+  #dormWork[data-type=tune] #workReadout{padding-block:3px}
+  #dormWork[data-type=pairs] #workKeys button{border-width:2px;border-bottom-width:4px}
+  #dormWork[data-type=echo] #workKeys button:not(:last-child){padding:.56em}
+}
+@container bench (height < 367px){
+  #workDesk{--gap:5px;--key:40px;padding-block:7px;--pad:18px}
+  .workStage{margin:3px 0}
+  #workIcon{width:2.5em;height:2.5em}
+  #workClose{min-height:36px}
+  #workTitle{font-size:1.18em}
+  #workMeter{margin-block:7px;height:18px}
+  #dormWork[data-type=tune] .radioWave{height:34px}
+  #dormWork[data-type=tune] .frequency{font-size:1.9em}
+  #dormWork:is([data-type=frames],[data-type=splice]) #workKeys button{min-height:42px;padding-block:2px}
+  #dormWork:is([data-type=frames],[data-type=splice]) #workReadout{padding-block:2px}
+  .workSlots>span{padding:.4em .32em}
+  .clipTime{font-size:1.06em;gap:.1em}
+  .clip{gap:.48em}
+  .clipTime .cameraStill{height:1em}
+  #dormWork[data-type=echo] #workReadout{font-size:1.25em;padding-block:3px}
+  #dormWork[data-type=keypad] #workKeys{padding:3px}
+  #dormWork[data-type=keypad] #workKeys button{min-height:36px}
+  #dormWork[data-type=vent] #workMachine{--board:clamp(138px,46cqh,165px);padding-block:3px}
+}
+@container bench (width < 535px){
+  #workDesk{--gap:8px;--pad:12px;--key:52px;font-size:14px;padding-block:15px}
+  .workHead{gap:.4em}
+  #workClock{font-size:1em}
+  #workIcon{width:2.45em;height:2.45em}
+  #workTitle{font-size:1.17em}
+  #workClose{padding-inline:.68em}
+  #workClose kbd,#workClock svg{display:none}
+  .workFoot{font-size:12px;flex-wrap:wrap;gap:3px}
+  #workHint:before{width:1.42em}
+  #dormWork:is([data-type=frames],[data-type=splice]) #workReadout{flex-direction:column;padding:6px}
+  .workSlots{width:100%}
+  .workSlots>span{flex:1;min-width:0;font-size:clamp(10px,3cqw,13px);padding:.56em 0}
+  #dormWork:is([data-type=frames],[data-type=splice]) #workKeys{grid-template-columns:1fr}
+  #dormWork:is([data-type=frames],[data-type=splice]) #workKeys button{min-height:clamp(46px,6.9cqh,60px);padding-block:.34em}
+  #dormWork[data-type=match] #workReadout{padding-inline:.5em}
+  #dormWork[data-type=match] .workSlots{width:39%}
+  #dormWork[data-type=match] #workKeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dormWork[data-type=match] #workKeys button{min-height:clamp(92px,15cqh,124px)}
+  #dormWork:is([data-type=tune],[data-type=balance],[data-type=circuit],[data-type=register]) #workKeys button:not(.confirm){padding:1.63em .13em .45em}
+  #dormWork[data-type=register] #workKeys{grid-template-columns:1fr}
+  #dormWork[data-type=register] #workKeys button:not(.confirm){padding:.5em 1em}
+  #dormWork[data-type=register] #workReadout{grid-template-columns:1fr}
+  .ledgerPage:first-child{border:none;border-bottom:1px dashed #665442}
+  .entryLine{font-size:.92em}
+  #dormWork[data-type=circuit]:not(.wiring) #workKeys{grid-template-columns:1fr 1fr}
+  #dormWork[data-type=keypad] #workMachine{grid-template-columns:1fr}
+  #dormWork[data-type=keypad] #workReadout{gap:.45em;padding:.85em}
+  #dormWork[data-type=keypad] #workKeys button{min-height:clamp(44px,7cqh,60px)}
+  #dormWork[data-type=tune] #workReadout{flex-direction:column}
+  #dormWork[data-type=tune] .radioWave{width:100%}
+  #dormWork[data-type=tune] #workKeys button:not(.confirm){font-size:1em}
+  #dormWork[data-type=balance] #workKeys button{padding:1.7em .2em .55em}
+  #dormWork[data-type=balance] #workReadout{gap:.45em}
+  .valve{display:none}
+  #workKeys kbd{left:3px;top:3px}
+  .pinNumbers{font-size:.9em}
+  .inlet:after,.outlet:before{width:15%}
+  .workLights>span{width:.92em}
+  .lamp{width:90%}
+}
+@container bench (width < 535px) and (height < 680px){
+  #dormWork[data-type=frames] #workDesk{--gap:6px}
+  #dormWork[data-type=frames] #workKeys button{min-height:44px;padding-block:2px}
+  #dormWork[data-type=frames] .clipTime{flex-direction:row;gap:.38em;padding-right:.45em;font-size:1.05em}
+  .clipTime .cameraStill{width:2.5em;height:1.35em}
+}
+@media(pointer:coarse){
+  #workClose kbd{display:none}
+}
+
+/* The instructions menu is the only entry point for offline drills. */
+#openDrills{margin:12px 0;gap:.6em;color:#ffdda0;border-color:#caa16e80;background:linear-gradient(110deg,#3d3023,#191d18)}
+#openDrills small{color:#e4d5bc;font-weight:400}
+#openDrills svg{width:17px}
+#openDrills:hover,#drillGrid button:is(:hover,:focus-visible){border-color:#ffcf8a;background:#3f3829}
+.panel[data-section=drillMenu]{width:min(95%,780px);padding:clamp(10px,3cqh,24px) clamp(12px,3cqw,28px);max-height:96%}
+#drillMenu h2{font-size:clamp(20px,4.4cqh,30px);margin:.28em 0 .1em}
+#drillStatus{font-size:clamp(13px,2.75cqh,16px);color:#b4d6c7}
+#drillGrid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.45cqh,12px);margin-top:clamp(7px,2cqh,18px);
+}
+#drillGrid button{
+  position:relative;justify-content:flex-start;gap:.75em;min-height:clamp(43px,9.2cqh,68px);
+  padding:.36em 1.32em .36em 1em;font-size:clamp(13px,min(2.4cqw,3.6cqh),17px);
+  background:linear-gradient(135deg,#23332f,#111b19);text-align:left;
+}
+#drillGrid .workIcon{color:#ebc689}
+#drillGrid button:first-child{
+  grid-column:1/-1;color:#ffe4b4;border-color:#a5875399;
+  background:repeating-linear-gradient(45deg,transparent 0 7px,#ebc78707 7px 9px),linear-gradient(115deg,#453625,#1c231c);
+}
+#drillGrid button:first-child:after{
+  content:"ใหม่";font-size:.83em;font-weight:700;color:#2b1f12;padding:.1em .6em;background:#ffce89;
+}
+#drillGrid .passed{border-color:#9adcb9;color:#a5f1ce}
+#drillGrid .passed:before{position:absolute;right:.45em;content:"✓";color:#a5f1ce}
+@container (height < 460px){
+  #drillMenu h2{position:absolute;top:5px;left:105px}
+  #drillStatus{margin:.45em 0 0}
+  #drillGrid button{padding-left:.68em;gap:.5em;min-height:clamp(39px,12cqh,48px)}
+  #drillGrid{margin-top:6px}
+}

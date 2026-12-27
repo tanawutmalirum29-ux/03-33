@@ -4,6 +4,7 @@ import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
 import { questCompletionNotices,questCompletionFloor } from "./quest-completion.js";
 import { audibleDormEvents } from "./dorm-audio-events.js";
 import { makeDormPerfOverlay } from "./dorm-perf.js";
+import { setupDormDrills } from "./dorm-drills.js";
 import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
 import { record, pages, chapter } from "./dorm-quests.js";
 import { cameras, sites, levelName } from "./dorm-plan.js";
@@ -234,9 +235,14 @@ document.addEventListener("click",event=>{
 
 // Map and mode are round details, independent of the game's title screen.
 let workInput=null;
-const work=workPanel(packet=>workInput=packet,sound,()=>{
+const work=workPanel(packet=>{
+  if(drills.active)drills.input(packet);
+  else workInput=packet;
+},sound,()=>{
+  if(drills.active)return;
   clearControls();unlockMonitorPointer();teamUI.close();
 });
+const drills=setupDormDrills(work,sound);
 let selectedMap="dorm",pair=false;
 function chooseMap(map){
   selectedMap=map;
@@ -248,6 +254,7 @@ function chooseMap(map){
   $("roundTime").textContent=clock(hospital?info.seconds:1113);
   $("guestLimit").textContent="1–9 คน";
   $("openPractice").hidden=false;
+  $("openDrills").hidden=hospital;
   $("dormInstructions").hidden=hospital;$("hospitalInstructions").hidden=!hospital;
   document.querySelector(".hospitalOptions").hidden=false;
   document.querySelector(".hospitalOptions span").textContent=hospital?"4 ชั้น · ลิฟต์เปิดเมื่อใส่ฟิวส์ครบ 2 ตัว":"4 ชั้น · ภารกิจและทางหนี 3 ทาง";
@@ -294,6 +301,7 @@ function clearInvite(){
 }
 function dismiss() {
   if (paused) resume();
+  else if(!game&&box.dataset.section==="drillMenu"){dialog("instructions");$("openDrills").focus({preventScroll:true});}
   else if(!game&&box.dataset.section==="practice"){dialog("prepare");}
   else if (!game) {
     lobby?.close();forgetLobby();
@@ -305,6 +313,7 @@ function dismiss() {
 setupPanels(dismiss);
 $("back").onclick = dismiss;
 $("how").onclick = () => dialog("instructions");
+$("openDrills").onclick=()=>{unlock();dialog("drillMenu");};
 $("settings").onclick = () => dialog("options");
 $("quality").onchange = resize;
 $("brightness").oninput = () => (view.exposure = Number($("brightness").value) / 100);
@@ -1364,7 +1373,7 @@ window.addEventListener("wheel", (e) => {
 });
 window.addEventListener("keydown", (e) => {
   if(e.code==="Escape"&&traceGesture.active){e.preventDefault();traceGesture.cancel();return;}
-  if(active()&&work.keyboard(e)){e.preventDefault();return;}
+  if((drills.active||active())&&work.keyboard(e)){e.preventDefault();return;}
   if(questUI.open&&questUI.key(e))return;
   if(!$("liftMenu").hidden){
     if(!e.repeat&&/^Digit[1-4]$/.test(e.code))selectLift(levels[Number(e.code.at(-1))-1]);
@@ -2122,6 +2131,7 @@ function frame(now) {
   if (playing()) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting())) finishFilm();
   } else if (game) update(now, dt);
+  else if(drills.active)drills.tick(dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
   const heart=game?.players?.[me];
   view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase):setHeartbeat(0,0);

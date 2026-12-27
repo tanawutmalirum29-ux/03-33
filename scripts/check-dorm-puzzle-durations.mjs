@@ -5,7 +5,7 @@ import { boardFor, press, advanceBoard, puzzleView } from "../src/dorm-puzzles.j
 import { solveDormView } from "../src/dorm-ai.js";
 import { tasks } from "../src/dorm-quests.js";
 
-const ids=["tools","breaker","roll","footage","photo","bell1","bell2","bell3","safe","unlock","tape","report","front","fire","rearKey"];
+const ids=["tools","breaker","roll","footage","photo","bell1","bell2","bell3","safe","unlock","tape","report","front","fire","rearKey","roofRelay"];
 const sampleCount=30, dt=.08;
 const game={dorm:{spares:6,power:0,done:[]},order:[308,310,311]};
 const results=[];

@@ -100,7 +100,7 @@ export function dormAction(g,p){
   if(lure)return d.lureUntil>g.team?.time?locked("รอเครื่องหยุด"): {kind:"lure",text:"เปิดเสียงล่อผี",verb:"ล่อผี",site:lure.id};
   return box;
 }
-const workCue=type=>({circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
+const workCue=type=>({vent:"dormTurn",circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
 function begin(g,p,id){
   if(!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return;
   let boards=host.get(g);
