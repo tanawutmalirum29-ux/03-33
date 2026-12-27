@@ -114,8 +114,8 @@ export function createShadowVisual(scene){
   const rows=[];
   // Theoretical metre rings; the separately coloured ray is the actual
   // host-rule preview. Neither selects a landing nor sends any network data.
-  for(const radius of [.5,1,1.5])for(let i=0;i<48;i++){
-   if(radius!==1.5&&i%2)continue;
+  for(const radius of [.6,1.2,1.8])for(let i=0;i<48;i++){
+   if(radius!==1.8&&i%2)continue;
    for(const j of [i,i+1]){const a=j*Math.PI/24,q={...p,x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius};rows.push(q.x,height(q)+.065,q.z);}
   }
   const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),rangeMat);group.add(o);return o;

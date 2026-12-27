@@ -8,7 +8,7 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
  Object.assign(game.partner,{active:true,delay:999,wakeRemaining:0});
  let lane;
  for(const p of shadowCells(game,g,{radius:7}).slice(0,4000)){
-  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if(inShadowZone(game,p)&&inspectShadowDash(game,p,yaw).success){lane={x:p.x,z:p.z,floor:p.floor,yaw};break;}
+  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if(inShadowZone(game,p)&&(()=>{const r=inspectShadowDash(game,p,yaw);return r.success&&!r.slid&&Math.abs(r.distance-1.8)<1e-6})()){lane={x:p.x,z:p.z,floor:p.floor,yaw};break;}
   if(lane)break;
  }
  assert(lane);Object.assign(g,lane);const start={x:g.x,z:g.z,floor:g.floor};const idle={yaw:g.yaw-Math.PI,pitch:0,forward:0,right:0,run:false,light:false};
@@ -32,7 +32,7 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
  await pulse({skill:true});assert(g.shadowActive);
  await pulse({use:"shadow:dash",x:999,z:999,shadowLastDash:{success:false}});
  for(let i=0;i<5;i++)await pulse();
- assert(g.shadowActive);assert(g.shadowLastDash?.success);assert(Math.abs(g.shadowLastDash.distance-1.5)<1e-6);assert.equal(victim.lives,2);
+ assert(g.shadowActive);assert(g.shadowLastDash?.success);assert(Math.abs(g.shadowLastDash.distance-1.8)<1e-6);assert.equal(victim.lives,2);
  assert(owner.frames.some(f=>f.game.ghost.shadowActive));
  assert(owner.frames.every(f=>f.game.ghost.shadowLastDash===undefined));
  assert(viewer.frames.every(f=>f.game.ghost.shadowLastDash===undefined));

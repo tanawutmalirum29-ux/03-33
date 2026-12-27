@@ -20,7 +20,7 @@ function fixture(opts={},perk=null){
 function lane(g,p=g.ghost){
  const cells=shadowCells(g,p,{radius:7});
  for(const c of cells.slice(0,4000))for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
-  if(inShadowZone(g,c)&&inspectShadowDash(g,c,yaw).success)return {x:c.x,z:c.z,floor:c.floor,yaw,...(g.dorm?{v2:true}:{})};
+  if(inShadowZone(g,c)&&(()=>{const r=inspectShadowDash(g,c,yaw);return r.success&&!r.slid&&Math.abs(r.distance-1.8)<1e-7&&inspectShadowDash(g,r.end,yaw+Math.PI).success})())return {x:c.x,z:c.z,floor:c.floor,yaw,...(g.dorm?{v2:true}:{})};
  }
  throw Error("no legal dash lane "+JSON.stringify(p));
 }
@@ -40,13 +40,13 @@ test("both map floors audit every authored collision object; displayed valid cel
   }
  }
 });
-test("exact 1.5m/.15s dash, no cooldown on success, gap .10, no auto damage",()=>{
+test("exact 1.8m/.15s dash, no cooldown on success, gap .10, no auto damage",()=>{
  for(const opts of maps){
   const g=fixture(opts),p=g.ghost;Object.assign(p,lane(g));
   const start={x:p.x,z:p.z};assert(useShadow(g,p));assert(beginShadowRush(g,p));
   for(let i=0;i<5;i++)tickShadowRush(g,p,.025);assert(p.shadowRush);
   tickShadowRush(g,p,.025);assert(!p.shadowRush);assert(p.shadowLastDash.success);assert(shadowActive(p));assert.equal(p.recharge,0);
-  assert(Math.abs(Math.hypot(p.x-start.x,p.z-start.z)-1.5)<1e-7);
+  assert(Math.abs(Math.hypot(p.x-start.x,p.z-start.z)-1.8)<1e-7);
   assert.equal(p.shadowGap,.10);assert(!beginShadowRush(g,p));assert.equal(g.players[0].lives,2);
  }
 });
@@ -98,7 +98,7 @@ test("real map gaps crossed by a legal full rush, never require intermediate sha
   const r=inspectShadowDash(g,p,p.yaw);assert(r.success);assert(r.path.some(q=>!inShadowZone(g,q)));
   assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
   assert(p.shadowLastDash.success);assert(shadowActive(p));assert.equal(p.recharge,0);
-  const clamped=inspectShadowDash(g,at,at.yaw,1.50001);assert.deepEqual(clamped.end,r.end);
+  const clamped=inspectShadowDash(g,at,at.yaw,1.80001);assert.deepEqual(clamped.end,r.end);
  }
 });
 test("door and movable objects refresh collision index rather than stale artwork",async()=>{
@@ -121,7 +121,7 @@ test("independent audit detects deliberately removed indexed barriers instead of
 test("bot selects host-valid dashed route instead of impossible direct shot",async()=>{
  const {shadowBotIntent}=await import("../src/shadow-skill.js");
  for(const opts of maps){const g=fixture(opts),p=g.ghost;Object.assign(p,lane(g),{difficulty:"hard"});const end=inspectShadowDash(g,p,p.yaw).end;
-  const decision=shadowBotIntent(g,p,{...end,x:end.x+Math.sin(p.yaw)*1.5,z:end.z+Math.cos(p.yaw)*1.5});
+  const decision=shadowBotIntent(g,p,{...end,x:end.x+Math.sin(p.yaw)*1.8,z:end.z+Math.cos(p.yaw)*1.8});
   assert(decision.dash);assert(inspectShadowDash(g,p,decision.yaw).success);
  }
 });
@@ -136,16 +136,16 @@ test("real stair transitions retain native floor and collision on both maps",()=
  }
 });
 test("same real hospital doorway allows open rush but blocks closed rush",()=>{
- const g=fixture({map:"hospital"}),p=g.ghost,id="F1-001-door-0",at={x:-14.05,z:-12.05,floor:11,yaw:Math.PI*3/8};
+ const g=fixture({map:"hospital"}),p=g.ghost,id="F1-001-door-0",at={x:-15.05,z:-12.45,floor:11,yaw:Math.PI*3/8};
  g.hospital.closed[id]=false;Object.assign(p,at);assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);assert(p.shadowLastDash.success);
  g.hospital.closed[id]=true;Object.assign(p,at,{shadowGap:0});assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
  assert(!p.shadowLastDash.success);assert.equal(p.shadowLastDash.reason,"collision");assert(p.shadowLastDash.blocked);assert.equal(p.recharge,20);
 });
 test("every available ghost perk preserves the same rush rules and no implicit timer",()=>{
  for(const perk of eligiblePerks("shadow")){
-  const g=fixture({dormV2:true},perk),p=g.ghost;Object.assign(p,{x:4.05,z:-15.55,floor:2,yaw:Math.PI*3/8});
+  const g=fixture({dormV2:true},perk),p=g.ghost;Object.assign(p,lane(g));
   assert(useShadow(g,p),perk);assert(beginShadowRush(g,p),perk);tickShadowRush(g,p,.15);
-  assert(p.shadowLastDash.success,perk);assert(Math.abs(p.shadowLastDash.distance-1.5)<1e-7,perk);assert.equal(p.recharge,0,perk);assert(shadowActive(p),perk);
+  assert(p.shadowLastDash.success,perk);assert(Math.abs(p.shadowLastDash.distance-1.8)<1e-7,perk);assert.equal(p.recharge,0,perk);assert(shadowActive(p),perk);
   endShadow(p,"cancel");assert.equal(p.recharge,perk==="restless"?17:20);
  }
 });
@@ -210,5 +210,37 @@ test("melee intent accepts a walking shadow, then host reforms before normal str
   tick(g,{forward:1});assert(attackIntentReady(p));
   tick(g,{attack:true,forward:1});assert(!shadowActive(p));assert(p.shadowReform>0);assert(!p.attack);assert(!attackIntentReady(p));
   for(let i=0;i<10;i++)tick(g);assert.equal(p.attack?.phase,"windup");
+ }
+});
+
+test("open dorm door 204: grazing leaf slides on real collision while a close landing trims to visible shadow",()=>{
+ const g=fixture(maps[0]),p=g.ghost;g.roomDoors[204]={closed:false};
+ for(const [at,kind] of [[{x:-9.95,z:2.95,floor:2,yaw:-2*Math.PI/3},"slid"],[{x:-9.95,z:2.55,floor:2,yaw:-5*Math.PI/12},"trimmed"]]){
+  Object.assign(p,at,{recharge:0,shadowReform:0,shadowActive:false,shadowGap:0});
+  const preview=inspectShadowDash(g,p,p.yaw);assert(preview.success,JSON.stringify(preview));assert(preview[kind]>0,kind);
+  assert(useShadow(g,p));assert(beginShadowRush(g,p));
+  for(let i=0;i<6;i++)tickShadowRush(g,p,.025);
+  assert(shadowActive(p));assert(p.shadowLastDash.success);assert(p.shadowLastDash[kind]>0);
+  assert(Math.hypot(p.x-preview.end.x,p.z-preview.end.z)<1e-6);
+  assert(p.shadowLastDash.distance<=1.8+1e-7);assert.equal(p.recharge,0);assert(inShadowZone(g,p));
+  for(const q of p.shadowLastDash.path)assert(clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g));
+ }
+ // A direct dash into the now-closed leaf must never phase through it.
+ g.roomDoors[204]={closed:true};
+ Object.assign(p,{x:-9.65,z:2.95,floor:2,yaw:-Math.PI/2,recharge:0,shadowReform:0,shadowActive:false,shadowGap:0});
+ assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
+ assert(!shadowActive(p));assert.equal(p.shadowLastDash.reason,"collision");assert.equal(p.recharge,20);
+});
+test("left and right input remain camera-relative beside walls, no hidden forward/back drift",async()=>{
+ const {stickMotion}=await import("../src/touch-stick.js");
+ for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.55,floor:2,yaw:Math.PI/2}],[maps[1],{x:45.65,z:-28.95,floor:12,yaw:Math.PI/4}]]){
+  const g=fixture(opts),p=g.ghost;Object.assign(p,at);assert(useShadow(g,p));
+  const cam=at.yaw-Math.PI/2,ux=Math.cos(cam),uz=-Math.sin(cam),start={x:p.x,z:p.z};
+  const right=stickMotion(37,0),left=stickMotion(-37,0);
+  assert(right.forward===0);assert.equal(right.right,1);assert.equal(left.right,-1);
+  for(let i=0;i<8;i++)tick(g,{yaw:cam,forward:0,right:right.right});
+  const dx=p.x-start.x,dz=p.z-start.z;assert(dx*ux+dz*uz>.3);assert(Math.abs(dx*uz-dz*ux)<1e-7);assert(shadowActive(p));
+  for(let i=0;i<8;i++)tick(g,{yaw:cam,forward:0,right:left.right});
+  assert(Math.hypot(p.x-start.x,p.z-start.z)<1e-7);assert(shadowActive(p));
  }
 });
