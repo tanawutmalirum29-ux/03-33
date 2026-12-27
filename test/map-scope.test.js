@@ -15,7 +15,9 @@ import {createPracticeGame} from "../src/practice.js";
 import {practiceFloors,practiceDestinations,applyPracticeCommand} from "../src/practice-sandbox.js";
 import {beginOsmanCapture,advanceOsmanWorld,osmanState,withOsmanMap,cameraControl,OSMAN} from "../src/osman-world.js";
 import {roundSpawnClear,roundSpawnPads,spawnDistance,ROUND_HUNTER_GAP} from "../src/round-spawn.js";
-import {shadowIndex} from "../src/shadow-zone.js";
+import {shadowIndex,inspectShadowDash,inShadowZone} from "../src/shadow-zone.js";
+import {romanWallPreview,placeRomanWall,beginVault,tickVault} from "../src/roman-wall.js";
+import {tickCursedDolls,cursedDollAction,cursedDollsFor,advanceCursedSwap} from "../src/cursed-doll.js";
 
 const options={map:"hospital",mapScope:"compact"};
 const point=(x,z)=>({x,z,floor:F1});
@@ -38,6 +40,8 @@ test("Compact and Full coexist without modifying shared room IDs, counts, grids 
   assert.notEqual(shadowIndex(g,F1).static,shadowIndex(full,F1).static);
   assert.ok(bakeHospitalGrid(F1,h).filter(Boolean).length<bakeHospitalGrid(F1).filter(Boolean).length);
   assert.throws(()=>fresh({mapScope:"unknown"}),/profile/);
+  assert.throws(()=>hospitalPlan({...h,profileVersion:h.profileVersion+1},F1),/profile/);
+  assert.throws(()=>hospitalLevelsFor({...h,profileId:"unknown"}),/profile/);
   assert.throws(()=>fresh({questEnabled:false}),/quest mode/);
   assert.equal(beginExitOpening(g,g.players[0],2,g.players[0]),false);
   assert.equal(beginExitOpening(g,g.players[0],3,g.players[0]),false);
@@ -97,7 +101,7 @@ test("All Compact stations, shelter exits, vents and spawn pads connect to recep
   }
 });
 
-test("Compact room doors change collision in both directions and the unpowered front stays locked",()=>{
+test("Compact room doors change collision in both directions and the front switch requires power",()=>{
   const g=fresh(),h=g.hospital,p=g.players[0],plan=hospitalPlan(h,F1);
   const r=plan.rooms.find(q=>q.name==="เวชระเบียน"),id=r.doors[0];
   Object.assign(p,r.entry,{yaw:Math.PI});
@@ -139,6 +143,48 @@ test("permanent walls, empty shafts and disabled floor links survive power and g
     assert.equal(hospitalTravel(g,p),null);
     assert.equal(startTravel(g,p,"lift:"+B),false);
   }
+});
+
+test("Vesper cannot rush or slide past the west shutter, but can follow its inside edge",()=>{
+  const g=fresh({ghostType:"shadow"}),h=g.hospital,p=point(-49,2);
+  assert.ok(inShadowZone(g,p));
+  const toward=inspectShadowDash(g,p,-Math.PI/2),along=inspectShadowDash(g,p,0);
+  assert.ok(toward.blocked);
+  assert.ok(along.success&&along.end.z>p.z+1.5);
+  for(const step of [...toward.path,...along.path]){
+    assert.ok(insideHospital(step,h)&&hospitalClear(step.x,step.z,step.floor,g));
+  }
+});
+
+test("Roman cannot aim beyond a shutter and can vault a wall in the shared OPD corridor",()=>{
+  const g=fresh({careers:{0:"roman"},ghostSlot:1}),p=g.players[0];
+  Object.assign(p,point(-49,2),{yaw:Math.PI/2});
+  assert.equal(romanWallPreview(g,p),null);
+  Object.assign(p,point(-32,0),{yaw:-Math.PI/2});
+  assert.ok(romanWallPreview(g,p));
+  assert.ok(placeRomanWall(g,p));
+  const w=g.romanWalls[0];
+  assert.equal(hospitalClear(w.ax,0,F1,g),false);
+  p.x+=.5;
+  assert.ok(beginVault(g,p,w.id));
+  for(let i=0;i<20;i++)tickVault(g,p,.05);
+  assert.ok(!p.vault&&p.x>w.ax&&hospitalClear(p.x,p.z,p.floor,g));
+});
+
+test("Lilith checks both ends of a doll swap against the active hospital plan",()=>{
+  const g=fresh({ghostSlot:1,ghostType:"cursedDoll"}),p=g.ghost;
+  Object.assign(p,point(-49,2),{yaw:-Math.PI/2,active:true,wakeRemaining:0,delay:0});
+  tickCursedDolls(g,21);
+  assert.ok(cursedDollAction(g,p,{index:0,seq:1}));
+  const [d]=cursedDollsFor(g,p);
+  assert.ok(d&&insideHospital(d,g.hospital));
+  Object.assign(p,point(40,-34));
+  assert.equal(cursedDollAction(g,p,{index:0,seq:2}),false);
+  Object.assign(p,point(-31,0));
+  assert.ok(cursedDollAction(g,p,{index:0,seq:3}));
+  advanceCursedSwap(g,p,1);
+  assert.equal(p.x,d.x);assert.equal(p.z,d.z);
+  assert.ok(insideHospital(cursedDollsFor(g,p)[0],g.hospital));
 });
 
 test("practice reset, CCTV, blackout warp, trace and engineer catalogues stay inside Compact",()=>{

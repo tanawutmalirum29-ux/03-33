@@ -3,6 +3,7 @@ import {newGame,step} from "../src/game.js";
 import {hospitalCaseProgress,hospitalCaseComplete} from "../src/hospital.js";
 import {completedWork,escapeReady} from "../src/dorm-quests.js";
 import {height} from "../src/stairs.js";
+import {hospitalLocation} from "../src/hospital-plan.js";
 
 const [map="hospital",profile="full",count="1",hunters="1",sample="30",start="1"]=process.argv.slice(2);
 if(!["hospital","dorm"].includes(map)||!["full","compact"].includes(profile)||map==="dorm"&&profile==="compact"||
@@ -33,12 +34,18 @@ function simulate(seed){
         if(p.exitPose)stats.opening+=dt;
         else if(p.questPose||p.work)stats.work+=dt;
       }
-      if(g.ghost.catches||g.partner?.catches)stats.firstHit??=ticks.length*dt;
+      if(stats.firstHit==null&&(g.ghost.catches||g.partner?.catches)){
+        stats.firstHit=ticks.length*dt;
+        const hit=people.find(p=>p.hits>0);
+        if(g.hospital&&hit)stats.firstHitPoint={x:hit.x,z:hit.z,floor:hit.floor,area:hospitalLocation(hit)};
+      }
       if(g.hospital?hospitalCaseComplete(g.hospital):escapeReady(g))stats.caseAt??=ticks.length*dt;
       if(Object.values(g.exitOpenings).some(q=>q.open))stats.gateAt??=ticks.length*dt;
     }
     ticks.sort((a,b)=>a-b);
-    return {...stats,result:g.result,elapsed:ticks.length*dt,escaped:(g.hospital||g.dorm).escapedSlots.length,
+    // A successful individual escape can end a round in a team draw.
+    if(!g.roundOutcome)throw Error("Unfinished round at seed "+seed);
+    return {...stats,winner:g.roundOutcome.winner,elapsed:ticks.length*dt,escaped:g.roundOutcome.escaped,
       progress:g.hospital?hospitalCaseProgress(g.hospital).done:completedWork(g),rescues:g.rescueStats?.saved??0,
       p50ms:quantile(ticks,.5),p95ms:quantile(ticks,.95)};
   }finally{Math.random=original;}

@@ -1,6 +1,11 @@
 // The profile is selected once at round creation. Only the ID and version
 // belong in round state. Never derive it again from the remaining actors.
-export const isCompact=h=>h?.profileId==="compact";
+export function isCompact(h){
+  if(h?.profileId==null||h.profileId==="full")return false;
+  if(h.profileId!==hospitalCompact.profileId||h.profileVersion!==hospitalCompact.profileVersion)
+    throw Error("Unsupported hospital profile "+h.profileId+" v"+h.profileVersion);
+  return true;
+}
 export const hospitalCompact=Object.freeze({
   mapId:"hospital",profileId:"compact",profileVersion:1,seconds:15*60+33,
   floors:Object.freeze([11]),routes:Object.freeze([0,1]),
