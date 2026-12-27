@@ -8,7 +8,7 @@ import { walls, roomsOn, desk, panel, radio, exit, bells, locationLabel } from "
 import { stairs } from "./stairs.js";
 import { valves } from "./story.js";
 import { CONTROL_ROOM } from "./cameras.js";
-import { questCompletionNotices } from "./quest-completion.js";
+import { questMarkers } from "./quest-completion.js";
 import { wave, revealed, echoLocation } from "./echo.js";
 import { listenPulse } from "./listen-perk.js";
 import {exitProgress} from "./exit-ui.js";
@@ -29,7 +29,7 @@ export function liveMapData(game,viewer,task){
    if(finiteAt(at)&&at.floor===floor)dest.push({x:at.x,z:at.z,floor,...meta});
  };
  if(ghost){
-   for(const q of questCompletionNotices(game))push(map.quest,q,{kind:"completion"});
+   for(const q of questMarkers(game))push(map.quest,q,{kind:q.failed?"failure":"completion"});
  }else if(game.hospital){
    const tasks=hospitalQuestOverview(game).filter(t=>["open","working"].includes(t.status)||t.type==="exit"&&t.status==="done"&&exitProgress(game,t.route).open);
    for(const q of tasks){
@@ -192,6 +192,10 @@ function drawDynamic(c,game,map,yaw){
        c.fillStyle="#fff2d2";c.strokeStyle="#071a14";c.lineWidth=2;c.font="bold 9px sans-serif";
        c.strokeText(q.exitPercent+"%",x,y+13);c.fillText(q.exitPercent+"%",x,y+13);
      }
+   }else if(q.kind==="failure"){
+     drawDiamond(c,x,y,9,"#ec2956");
+     c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="center";c.textBaseline="middle";
+     c.fillText("!",x,y);
    }else drawDiamond(c,x,y,q.selected?9:6,q.kind==="completion"?"#ff8c60":"#ffce75");
    if(q.selected){
      c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.strokeStyle="#ffdf92";c.lineWidth=2;c.stroke();

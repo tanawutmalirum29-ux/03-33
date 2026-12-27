@@ -95,6 +95,7 @@
   </script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="work.css">
+  <link rel="stylesheet" href="ward.css">
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -198,7 +199,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.79</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.80</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -324,6 +325,7 @@
     <div id="ghostKeys" hidden>ลูกศรชี้จุดเสียง · เขียวใกล้ แดงไกล · อ้อมสิ่งกีดขวาง<br><b>E</b> โต้ตอบ / โจมตี · <b>Space</b> โจมตี</div>
   </div>
   <button id="perkAction" type="button" aria-label="เปิร์กผี · กด Q" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-golden"/></svg><b aria-hidden="true"></b><small class="perkUses" aria-hidden="true" hidden></small><kbd>Q</kbd></button>
+  <div id="questExposure" role="alert" hidden><strong>ผู้ล่าเห็นตำแหน่งของคุณ</strong><span role="timer" aria-live="off"></span></div>
   <div id="questEvidence" hidden role="note" aria-label="เครื่องหมายหลักฐานบนกล้อง"><span></span></div>
   <section id="questPanel" hidden role="dialog" aria-modal="false" aria-labelledby="questTitle">
     <header class="questHeader"><div><div id="questKind"></div><h2 id="questTitle"></h2></div><button id="questCancel" type="button" aria-label="ออกจากภารกิจ · Escape">ออก ×</button></header>
@@ -399,6 +401,11 @@
     <div id="drillStatus" role="status">ฝึกทีละขั้น ไม่มีผีและไม่จับเวลา</div>
     <div id="drillGrid"></div>
   </section>
+  <section id="wardMenu" hidden>
+    <h2>ฝึกอุปกรณ์โรงพยาบาล</h2>
+    <div id="wardStatus" role="status">ทดลองอุปกรณ์ทีละชิ้น ไม่มีผีและไม่จับเวลา</div>
+    <div id="wardGrid"></div>
+  </section>
   <section id="instructions" hidden>
     <h2 data-episode></h2>
     <div class="mapPicker" role="group" aria-label="เลือกคู่มือแผนที่">
@@ -406,18 +413,21 @@
       <button type="button" data-map-id="hospital" aria-pressed="false">โรงพยาบาลร้าง</button>
     </div>
     <div class="roundInfo"><span data-map></span> · <span data-mode></span></div>
+    <button class="drillLink" id="openWardDrills" type="button" hidden><svg aria-hidden="true"><use href="#i-play"/></svg>ฝึกมินิเกม <small>14 แบบ · ไม่จับเวลา</small></button>
     <div class="instructionGrid" id="hospitalInstructions" hidden>
       <p><strong>เวรสุดท้ายของสายฝน</strong> ตามรายชื่อที่หายไปจากรถกู้ชีพ เริ่มที่โถงประชาสัมพันธ์กับรถกู้ชีพ B1 กด M หรือรูปสมุดเพื่อสลับดูผังทั้งสี่ชั้น วงทองคือภารกิจ เปิดสมุด M เพื่อเลือกติดตามงานของตนเอง งานที่ทำพร้อมกันมีผู้รับผิดชอบคนเดียวต่อจุด</p>
+      <p><strong>ทำเควสพลาด</strong> ผู้ล่าได้ยินเสียงทั่วแผนที่และเห็นหมุด ! ตรงจุดที่พลาด 8 วินาที เดินหนีได้ทันที หมุดจะอยู่ที่เดิม</p>
       <p><strong>การเดินทาง</strong> บันได A–D อยู่สี่มุม เดินขึ้นลงได้จริงโดยไม่ต้องกด E ลิฟต์ L เปิดหลังติดตั้งฟิวส์สองตัวที่ห้องไฟ B1 กด E หน้าลิฟต์เพื่อเรียก รอประตูเปิดแล้วเดินเข้าตู้เอง กด E ภายในเพื่อเลือกชั้นหรือกด 1–4 ทั้งคนและผีขึ้นร่วมกันได้ 6 ตัว รอประตูปิด เดินทาง และเปิดที่ชั้นปลายทางแล้วเดินออกเอง</p>
       <p><strong>หลบหนี</strong> กด E หรือแตะใช้ที่ช่อง VENT ตามเส้นประในสมุดเพื่อมุดท่อไปอีกห้องโดยอัตโนมัติ ซ่อนใต้เตียง ในตู้ หรือใต้รถบางคันได้ชั่วคราว ผีค้นที่ซ่อนได้</p>
       <p><strong>อุปกรณ์</strong> เปิดกล้องที่ห้อง CCTV หลังคืนไฟได้ครั้งละ 15 วินาที ถือฟิวส์ได้ทีละ 1 ตัว แม้เก็บที่ตกหรือรับจากเพื่อน ระวังรถที่มีสัญญาณกันขโมยและน้ำขังใน B1 จากห้องยาและจุดพยาบาลเก็บชุดรักษาได้เมื่อเสียหัวใจ</p>
       <p><strong>ทางออก</strong> ทำคดีหลัก 22 งานให้ครบ งานเสริมช่วยทีมแต่ไม่บังคับ เลือกเตรียมเฉพาะประตูหน้า ฉุกเฉิน ลานจอดรถ หรือดาดฟ้าทางใดก็ได้ จากนั้นกด E ลงมือเปิดสะสม 50 วิ ต่อทาง ครั้งละหนึ่งคน พักงานหรือเดินหนีได้ทันที เพื่อนมาทำต่อจากเดิมได้ ทางที่เปิดแล้วค้างจนจบรอบ แต่ละคนต้องไปกดหนีด้วยตนเอง ไม่ต้องรอครึ่งเวลา</p>
       <p><strong>มนุษย์ 1–8 คน</strong> เลือกผี 1–2 ตัว รวมผู้เล่นจริงสูงสุด 10 คน ผีสุ่มจุดเกิดและเริ่มล่า 5 วิหลังเริ่มเกม ระหว่างรอเดินหรือโจมตีไม่ได้ เงาไฟดับเลือกชั้นและห้องวาร์ปจากสมุด M ได้เมื่อพร้อม ตัวละครเดินด้วย WASD วิ่งด้วย Shift โต้ตอบด้วย E และใช้สกิลด้วย R กด C หรือปุ่มกล้องเพื่อเลือกบุคคลที่ 3, บุคคลที่ 1 หรืออิสระ 360° บนมือถือใช้ปุ่มบนจอ หากหลุดจนออกจากรอบแล้ว เพื่อนรับช่วงของได้ แต่ยังกลับเข้าแมตช์เดิมไม่ได้</p>
     </div>
-    <button class="drillLink" id="openDrills" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>ฝึกมินิเกม <small>13 แบบ · ไม่จับเวลา</small></button>
+    <button class="drillLink" id="openDrills" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>ฝึกมินิเกม <small>14 แบบ · ไม่จับเวลา</small></button>
     <div class="instructionGrid" id="dormInstructions">
     <p><strong>หอพักต้องห้าม · 18:33</strong> พยาบาลขอให้คุณตามหาสองชื่อที่หายจากรายงานไฟไหม้ เริ่มที่ล็อบบี้ เดินไปหาฟิวส์ที่ห้องช่าง แล้วเปิดไฟส่วนกลางที่ตู้ไฟด้านเหนือ</p>
     <p>กด E หรือแตะ “ลงมือ” ที่จุดสีทอง ใช้ปุ่มบนจอหรือแป้นตัวเลข กด Esc เพื่อพักงานและหนีผี เปิดแผนที่ด้วย M เพื่อเลือกจุดหมาย ดูผังทั้งสี่ชั้นและอ่านสิ่งที่ทีมพบ</p>
+    <p><strong>ทำเควสพลาด</strong> ผู้ล่าได้ยินเสียงทั่วแผนที่และเห็นหมุด ! ตรงจุดที่พลาด 8 วินาที เดินหนีได้ทันที หมุดจะอยู่ที่เดิม</p>
     <p><strong>บันได A และ B</strong> อยู่ริมอาคารด้านเหนือ กุญแจที่ห้องแม่บ้านเปิดบันได C ด้านนอก ส่งเทปที่ล็อบบี้พร้อมหลักฐานหลัก แล้วเลือกออกทางรั้วหน้า (งัดกลอน) รั้วหลัง (ตัดโซ่) หรือดาดฟ้า (หมุนกลอนฉุกเฉิน) เตรียมเฉพาะทางที่เลือก กด E ลงมือเปิดสะสม 50 วิ พักหรือเดินหนีได้ทันที ทีมทำต่อจากเดิมได้ แต่ละคนต้องกดหนีที่ทางเปิดแล้ว ไม่ต้องรอครึ่งเวลา บันทึกห้าหน้าของเมย์เปลี่ยนตอนจบ</p>
     <p>เริ่มจับเวลาหลังฉากเปิด กด Space หรือแตะข้ามได้ เมื่อเล่นกับเพื่อนต้องโหวตครบทุกคน · กด C หรือปุ่มกล้องเพื่อเลือกมุมมองบุคคลที่ 3, บุคคลที่ 1 หรืออิสระ 360°</p>
     <p><strong>กด R หรือปุ่มสกิล</strong> เพื่อใช้ความสามารถของอาชีพหรือผี คนตาบอดเห็นเงาราง ๆ ตามปกติ ไม่เห็นชื่อเพื่อน ใช้ไม้เท้าส่งคลื่นเห็นรูปทรงชัดของผีข้ามชั้น 9 วินาที เพื่อนเห็นผี 4 วินาที ระวังเสียงเคาะจะบอกจุดที่ยืน รปภ. พุ่งชนผีจริง 5 เมตร สตั้น 2 วินาทีและลดหัวใจผีครึ่งดวงเมื่อชนสำเร็จ · 3 ครั้งต่อรอบ สามเณรสร้างวงศักดิ์สิทธิ์คงที่รัศมี 5 เมตร นาน 8 วิ ผีชั้นเดียวกันที่อยู่ในวงและไม่มีสิ่งกีดขวางเดินช้าลง 30% เสียหัวใจ 1.5 ดวงครั้งเดียวต่อผีต่อวง คูลดาวน์พื้นฐาน 30 วิ ใช้ 3 ครั้งเมื่อมีผี 1 ตัว หรือ 5 ครั้งเมื่อมีผี 2 ตัว</p>

@@ -21,6 +21,7 @@ function solve(id){
     const free=j=>!v.marks.includes(j);
     if(!v.busy)switch(v.type){
       case "vent":i=nextDuct(v);break;
+      case "combination":i=v.position===v.targets[v.count]?2:1;break;
       case "match":i=v.buttons.findIndex((s,j)=>free(j)&&v.readout.endsWith(s));break;
       case "circuit":i=!v.turns?0:v.turns.findIndex((n,j)=>n!==v.goal[j]);if(v.turns&&i<0)i=v.turns.length;break;
       case "register":{const {source,records}=v.ledger;const record=records.find(r=>r.name===source.name);i=!record?1:record.room===source.room?0:2;break;}

@@ -1,5 +1,5 @@
 import {roofLanes} from "./hospital-roof.js";
-import { questCompletionNotices } from "./quest-completion.js";
+import { questMarkers,questFloorBadge,drawQuestMark } from "./quest-completion.js";
 import { outlines,grounds,cores,F1,F2,pad,hospitalPlans,hospitalStationLabel,levelName,levelCode,ROOF } from "./hospital-plan.js";
 import { hospitalScenario,caseChapter,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,hospitalCaseProgress,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
@@ -10,9 +10,9 @@ const path=points=>points.map(p=>p.join(",")).join(" ");
 let last,selected,zoom,tracked;
 export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const overview=p===game.ghost?[]:hospitalQuestOverview(game);
-  const completions=p===game.ghost?questCompletionNotices(game):[];
+  const completions=p===game.ghost?questMarkers(game):[];
   const target=overview.find(q=>q.id===selectedQuestId&&(["open","working"].includes(q.status)||q.type==="exit"&&q.status==="done"));
-  if(opened||!selected){selected=target?.floor??p.floor;zoom=false;}
+  if(opened||!selected){selected=target?.floor??completions.at(-1)?.floor??p.floor;zoom=false;}
   if(selectedQuestId!==tracked&&target){selected=target.floor;zoom=false;last=null;}
   tracked=selectedQuestId;
   const floor=selected;
@@ -33,7 +33,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   for(const button of tabs.children){
     const id=Number(button.value);
     button.setAttribute("aria-pressed",String(id?id===floor:!!zoom));
-    if(id){const label=button.dataset.questBaseLabel??=button.textContent;button.textContent=label+(completions.some(q=>q.floor===id)?" ●":"");}
+    if(id){const label=button.dataset.questBaseLabel??=button.textContent;button.textContent=label+(questFloorBadge(completions,id));}
     button.onclick=()=>{
       if(id){selected=id;zoom=false;}else{zoom=!zoom;selected=p.floor;}
       last=null;caseJournal(game,p,yaw,false,svg,entry,selectedQuestId);
@@ -46,7 +46,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(game);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[floor===F2||floor===ROOF?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[floor===F2||floor===ROOF?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -55,7 +55,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     $("plan").setAttribute("aria-label",levelName(floor));
     $("pauseTitle").textContent=levelName(floor);
     $("mapHint").textContent="คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
-    $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ● ภารกิจสำเร็จ":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เขียว เปิดแล้ว · เส้นประ ท่อ";
+    $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ! งานพลาด · ● งานสำเร็จ":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เขียว เปิดแล้ว · เส้นประ ท่อ";
     $("journalName").textContent="เวรสุดท้ายของสายฝน ";
     const caseProgress=hospitalCaseProgress(h);$("noteTotal").textContent=caseProgress.done+"/"+caseProgress.total;
     svg("polygon",{points:path(outline.map(([x,z])=>[X(x),Y(z)])),class:"route"});
@@ -100,7 +100,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     }
     for(const q of pings)if(q.floor===floor)label(q.x,q.z,q.kind==="danger"?"!":"◎","#ff9670",16);
     for(const q of completions.filter(q=>q.floor===floor))
-      svg("circle",{cx:X(q.x),cy:Y(q.z),r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
+      drawQuestMark(svg,q,X(q.x),Y(q.z));
     svg("g",{id:"caseActors"});
     $("records").replaceChildren();
     if(!ghost){

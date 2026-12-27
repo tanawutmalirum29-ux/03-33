@@ -8,11 +8,20 @@ const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const TYPES=new Set(["fuse","wires","bell","cctv","documents","safe","generator","radio","valve","computer","move","mechanism","flare","pickup"]);
 // Public checkpoint categories never include the selected answer or puzzle
 // nonce. Only the hospital rig interprets this presentation field.
-const hospitalMotions=new Set(["drawer","pressure","direction","fuse-slot","lock","switch","wire","bell","camera","camera-marker","stamp","file","keypad","lever","frequency","valve","confirm"]);
+const hospitalMotions=new Set(["plumbing","drawer","pressure","direction","fuse-slot","lock","switch","wire","bell","camera","camera-marker","stamp","file","keypad","lever","frequency","valve","confirm"]);
 export function hospitalWorkPhase(q){
   if(!q||!hospitalMotions.has(q.motion))return null;
   const local=clamp((q.progress||0)*Math.max(1,q.steps||1)-(q.stage||0));
   return {motion:q.motion,fraction:local,working:q.phase==="working"};
+}
+// Smooth the discrete host work pulses locally, never predict beyond a
+// confirmed checkpoint. Switching stations or cancelling drops old motion.
+export function followQuestPose(previous,q,dt){
+  if(!previous||!q?.hospital||!q.motion||q.phase!=="working"||!(dt>0)||
+    previous?.stage!==q.stage||previous.motion!==q.motion||previous.type!==q.type||
+    previous.x!==q.x||previous.z!==q.z||previous.floor!==q.floor||previous.progress>=q.progress)return q;
+  const alpha=1-Math.exp(-18*dt);
+  return {...q,progress:previous.progress+(q.progress-previous.progress)*alpha};
 }
 export const helicopterLanding={x:pad.x-3.2,z:pad.z,y:.0,floor:ROOF};
 export const helicopterSequence=Object.freeze({approachEnd:.24,climbEnd:.40,settled:.48,closed:.60,turned:.76});
@@ -163,7 +172,26 @@ export function sampleQuestMotion(q){
   if(stage&&near){
     amount=Math.max(amount,ease(stage.fraction/.22));
     const a=stage.fraction,w=stage.working,beat=w?Math.sin(a*Math.PI*4):0,press=w?Math.sin(a*Math.PI):0;
-    if(stage.motion==="drawer"){
+    // Finger, wrist and shoulder each have a distinct contact phase.
+    const push=w?ease(a/.35)*(1-ease((a-.65)/.35)):0;
+    const touch=w?Math.pow(Math.sin(PI*a),4):0;
+    if(q.type==="valve"){
+      const angle=w?.8*Math.sin(a*2*PI):0;
+      const dx=.18*Math.cos(angle),dy=.18*Math.sin(angle);
+      L=arm(-dx,y-dy,z-.03,.69+push*.15,.42*angle);
+      R=arm(dx,y+dy,z-.03,.69+push*.15,-.42*angle);
+      turn=.12*angle;bend=.12+.045*push;
+    }else if(stage.motion==="lever"&&q.type!=="move"){
+      prop=null;two=true;
+      L=arm(-.17,y-.02,z-.06,.44,.17);
+      R=arm(.11,y+.088-.19*push,z-.045-.07*push,.4+.46*push,-.26+.35*push);
+      bend=.11+.083*push;turn=.052*push;
+    }else if(stage.motion==="stamp"&&q.type!=="cctv"){
+      prop="clipboard";hand=-1;two=true;
+      L=arm(-.15,1.18,.31,.72,.50);
+      R=arm(.025,1.32-.112*touch,.37,.6,-.45);
+      bend=.075+.054*touch;
+    }else if(stage.motion==="drawer"){
       prop=null;two=true;L=arm(-.15,y+.06,z-.035,.60,.05);R=arm(.15,y+.11+.10*press,z-.035,.60,-.05);bend=.10;crouch=.015;
     }else if(q.type==="fuse"&&["direction","fuse-slot"].includes(stage.motion)){
       prop="fuse";hand=1;L=arm(-.15,y-.01,z-.025,.35,.22);R=arm(.02,y+.04,z-.03-.05*(1-press),.81,.20*beat);bend=.08;
@@ -171,9 +199,9 @@ export function sampleQuestMotion(q){
       prop="wire";hand=1;L=arm(-.13,y+.02,z-.015,.73,.35);R=arm(.04,y+.055,z-.025,.78,.25*beat);bend=.12;crouch=.01;
     }else if(q.type==="bell"){
       // Real hand rather than a raised fist; reach across, then press.
-      prop=null;R=arm(.045+.065*beat,y+.12,z-.012-.045*(1-press),.07,-.43);bend=.02;crouch=.02;
-    }else if(q.type==="safe"&&stage.motion==="keypad"){
-      prop=null;L=arm(-.22,y-.13,z-.14,.21,.1);R=arm(.04+.05*beat,y+.10,z-.03,.075,-.42);bend=.08;
+      prop=null;R=arm(.045+.012*beat,y+.12-.05*touch,z-.012-.045*(1-push),.07+.08*touch,-.43);bend=.02;crouch=.02;
+    }else if((q.type==="safe"||q.type==="computer")&&stage.motion==="keypad"){
+      prop=null;L=arm(-.22,y-.13,z-.14,.21,.1);R=arm(.04+.035*beat,y+.10-.028*touch,z-.072+.052*touch,.075,-.42);bend=.08;
     }else if(q.type==="generator"&&stage.motion==="pressure"){
       prop="tool";hand=1;L=arm(-.16,y+.015,z-.045,.24,.15);R=arm(.16,y-.055,Math.max(.25,z-.12),.83,.25*beat);toolAim={x:.20,y:1.22,z:contact.z+.07};bend=.065;crouch=.01;
     }else if(q.type==="documents"&&stage.motion==="file"){

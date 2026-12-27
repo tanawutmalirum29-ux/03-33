@@ -1,25 +1,29 @@
 import * as T from "three";
 import { height } from "./stairs.js";
-import { questCompletionNotices, QUEST_COMPLETION_LIMIT } from "./quest-completion.js";
+import { questMarkers, QUEST_COMPLETION_LIMIT } from "./quest-completion.js";
 
 // A small through-wall world pin, attached only to the authored objective
 // coordinate. Shared low-poly meshes are pooled, never attached to actors.
 export function createQuestCompletionMarkers(scene){
   const ring=new T.RingGeometry(.19,.29,20),bar=new T.PlaneGeometry(.07,.2);
-  const pins=Array.from({length:QUEST_COMPLETION_LIMIT},()=>{
+  const pins=Array.from({length:QUEST_COMPLETION_LIMIT*2},()=>{
     const group=new T.Group();
     const mat=new T.MeshBasicMaterial({color:0xff7950,transparent:true,opacity:.95,depthTest:false,depthWrite:false,side:T.DoubleSide});
     const make=(g,x=0,y=0,rot=0)=>{const m=new T.Mesh(g,mat);m.position.set(x,y,0);m.rotation.z=rot;m.renderOrder=10000;m.frustumCulled=false;group.add(m);};
     make(ring);make(bar,-.052,-.045,-Math.PI/4);make(bar,.055,.015,Math.PI/4);
+    make(bar,0,.045);make(bar,0,-.114);group.children[4].scale.y=.3;
     group.visible=false;group.name="questCompletionPin";scene.add(group);return {group,mat};
   });
   const hide=()=>{for(const pin of pins)pin.group.visible=false;};
   function update(game,viewer,camera){
     hide();
     if(!viewer||viewer.transit||game?.result)return;
-    const marks=questCompletionNotices(game).filter(q=>q.floor===viewer.floor);
+    const marks=questMarkers(game).filter(q=>q.floor===viewer.floor);
     marks.forEach((q,i)=>{
       const {group,mat}=pins[i];group.visible=true;
+      mat.color.setHex(q.failed?0xff285e:0xff7950);
+      group.children[1].visible=group.children[2].visible=!q.failed;
+      group.children[3].visible=group.children[4].visible=!!q.failed;
       group.position.set(q.x,height({...q,v2:!!game.dorm})+1.2,q.z);
       group.quaternion.copy(camera.quaternion);
       // Give distance a modest size compensation without altering world

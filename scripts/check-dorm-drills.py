@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 with ZipFile(root/'dist/03-33-offline.zip') as archive:
     files = {name: archive.read(name) for name in archive.namelist()}
-assert all(name in files for name in ('index.html','style.css','work.css','game.js'))
+assert all(name in files for name in ('index.html','style.css','work.css','ward.css','game.js'))
 
 class Archive(BaseHTTPRequestHandler):
     def log_message(self,*args):
@@ -48,11 +48,20 @@ def check(browser,width,height,touch):
     choose('#instructions [data-map-id="hospital"]')
     assert page.locator('#hospitalInstructions').is_visible()
     assert page.locator('#openDrills').is_hidden()
+    choose('#openWardDrills')
+    assert page.locator('#wardGrid button').count()==14
+    capture('ward')
+    choose('#wardGrid [value="valve"]')
+    assert page.locator('#questChoices [data-pipe]').count()==9
+    capture('plumbing')
+    choose('#questCancel')
+    assert page.locator('#wardMenu').is_visible()
+    choose('#back')
     choose('#instructions [data-map-id="dorm"]')
     assert page.locator('#dormInstructions').is_visible()
     capture('guide')
     choose('#openDrills')
-    assert page.locator('#drillGrid button').count()==13
+    assert page.locator('#drillGrid button').count()==14
     capture('drills')
     choose('#drillGrid [value="roofRelay"]')
     assert page.locator('#workKeys .duct').count()==9
@@ -82,7 +91,7 @@ def check(browser,width,height,touch):
     assert page.locator('#drillMenu').is_visible(), "one touch must not start the drill underneath"
     assert page.locator('#drillGrid .passed').count()==1
     assert page.locator('#hud > #dormWork').is_hidden()
-    assert '1 / 13' in page.locator('#drillStatus').inner_text()
+    assert '1 / 14' in page.locator('#drillStatus').inner_text()
     choose('#drillGrid [value="safe"]')
     numbers=page.locator('.roomList').inner_text().split(' › ')
     for number in numbers: page.keyboard.press(number[-1])

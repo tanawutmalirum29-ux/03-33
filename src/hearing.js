@@ -1,4 +1,5 @@
 import { hunters,asHunter } from "./hunters.js";
+import { QUEST_COMPLETION_TTL } from "./quest-completion.js";
 import { EXIT_HEARING } from "./exit-opening-audio.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
@@ -21,6 +22,7 @@ export const HEARING = {
   pickup:{range:5,ttl:3.2,label:"หยิบของ"},
   paper:{range:4,ttl:3,label:"กระดาษ"},
   device:{range:15,ttl:3.1,label:"อุปกรณ์"},
+  questFail:{range:Infinity,ttl:QUEST_COMPLETION_TTL,label:"ทำเควสพลาด"},
   bell:{range:24,ttl:4,label:"กระดิ่ง"},
   cane:{range:20,ttl:4,label:"ไม้เท้า"},
   voice:{range:10,ttl:3,label:"เสียงพูด"},
@@ -52,6 +54,8 @@ export function hunterVisible(g,p,game){
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
   if(g.hearts===0||!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+  // A station fault is broadcast over the PA on every floor.
+  if(kind==="questFail")return .9;
   const cover=sight(g,point,game);
   const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(g.slot===null?(hearingScale[g.difficulty]||1)*(1+huntPressure(game)):1)*(cover?1:.58);
   const d=distance(g,point);
@@ -80,7 +84,7 @@ function listenForNoise(game,point,kind,{slot=null,level=null,remember=null}){
   g.noises.push(event);g.noises=g.noises.slice(-8);
   g.heard=event;
   if(g.slot===null){
-    const score=volume*(kind==="bell"||kind==="cane"?1.5:1);
+    const score=volume*(kind==="bell"||kind==="cane"||kind==="questFail"?1.5:1);
     const old=g.trail;
     // A louder fresh event can interrupt the route; a faint sound does not
     // erase a more convincing recent clue from another player.

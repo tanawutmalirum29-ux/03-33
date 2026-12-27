@@ -866,6 +866,7 @@ export function createAudioEngine({
       case "windup-blackout": tone(160,70,.23,.15,{type:"sawtooth"});break;
       case "nearGhost": tone(285,190,.16,.13,{type:"triangle"});tone(340,235,.19,.095,{type:"triangle",delay:.20});break;
       case "caught": near(810,.92,.87); near(140,.36,.69); tone(300,83,.63,.17,{type:"triangle"});break;
+      case "questFail": heardSound("questFail",.7);break;
       case "wrong": near(460,.62,.76); tone(240,120,.28,.12,{type:"triangle"});break;
       case "phone": for(let i=0;i<6;i++)strike(.095*i,i%2?1090:945,.36);break;
       case "bell": near(2900,.14,.36); strike(.02,760,1.5);break;
@@ -890,6 +891,11 @@ export function createAudioEngine({
       case "drop":thump(210,.28,.75);grit(940,.21,.3);break;
       case "pickup":grit(2100,.18,.35);break;
       case "paper":grit(3900,.3,.32);break;
+      case "questFail":
+        // Metal impact and a falling relay buzz, panned at the original impact.
+        thump(225,.18,.79);grit(2600,.13,.52);
+        tone(1240,930,.19,v*.21,{type:"triangle",pan});
+        tone(760,350,.32,v*.24,{type:"triangle",delay:.13,pan});break;
       case "device":grit(1100,.52,.58);ring(160,.7,.12);break;
       case "bell":grit(2900,.15,.4);ring(760,1.3,.21);ring(1117,.8,.09);break;
       case "cane":thump(680,.25,.87);grit(2800,.13,.35);ring(415,.2,.17);break;

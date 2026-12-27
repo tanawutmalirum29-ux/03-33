@@ -173,7 +173,7 @@ test("wrong matches emit noise and cannot be brute tapped through the cooldown",
   const right=p.work.buttons.findIndex(s=>p.work.readout.endsWith(s));
   send(g,(right+1)%4);send(g,right);
   assert.ok(p.work.busy);
-  assert.equal(g.ghost.heard.kind,"bell");
+  assert.equal(g.ghost.heard.kind,"questFail");
   assert.equal(g.mistakes,1);
   assert.equal(p.work.count,0);
   walk(g,0,{},.72);send(g,right);

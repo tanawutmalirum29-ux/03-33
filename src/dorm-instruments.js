@@ -2,6 +2,7 @@
 import { zoneNames } from "./dorm-plan.js";
 
 const glyphs={
+  combination:"M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20M12 2v4M2 12h4m12 0h4M12 18v4M14 10l3-3m-2 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   match:"M4 7h16v10H4zM7 7v10m10-10v10M2 10v4m20-4v4M7 12h2l2-2 2 4 2-2h2",
   vent:"M12 10c-2-3-6-5-3-8 7-1 10 4 5 9m0 1c4-1 7-3 8 1-2 7-8 7-9 1m-2 0c-1 4-1 8-5 6-5-5-2-10 4-8M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   pins:"M5 3v8m0 4v6M2 11h6v4H2zM12 3v3m0 4v11M9 6h6v4H9zM19 3v12m0 4v2m-3-6h6v4h-6z",
@@ -69,7 +70,7 @@ function ledgerPage(title,entries){
   return part("ledgerPage",part("pageTitle",title),...entries.map(r=>
     part("entryLine",part("roomNo",String(r.room)),r.name)));
 }
-function waveform(strength){
+export function waveform(strength){
   const el=svg("0 0 240 50","radioWave");
   el.setAttribute("preserveAspectRatio","none");
   let d="";
@@ -86,6 +87,22 @@ export function updateReadout(dock,v){
   dock.hidden=type==="pins"||type==="circuit"&&!!v.turns;
   dock.setAttribute("aria-label",readout);
   switch(type){
+    case "combination":{
+      let wheel=dock.querySelector(".vaultWheel");
+      if(!wheel){
+        wheel=part("vaultWheel",...row(8,i=>{
+          const label=part("vaultDigit",String(i));
+          label.style.setProperty("--a",i*45+"deg");return label;
+        }),part("vaultPointer"));
+        dock.replaceChildren(wheel,part("vaultGuide",part("vaultLabel","รหัสตามป้าย"),part("vaultDigits")));
+      }
+      const last=parseFloat(wheel.style.getPropertyValue("--a"))/45;
+      const change=((v.position-last)%8+8)%8;
+      const angle=Number.isFinite(last)?last+(change>4?change-8:change):v.position;
+      wheel.style.setProperty("--a",angle*45+"deg");
+      dock.querySelector(".vaultDigits").replaceChildren(...v.targets.map((t,i)=>part(i<count?"done":i===count?"next":"",String(t))));
+      break;
+    }
     case "vent":{
       const terminal=(cls,i,icon,label)=> {
         const marker=part(cls,workIcon(icon),part("terminalName",label));
@@ -127,7 +144,7 @@ export function updateReadout(dock,v){
   }
 }
 
-function pipe(tile){
+export function pipe(tile){
   const el=svg("0 0 100 100","duct");
   const straight="─│".includes(tile);
   const d=straight?"M0 50H100":"M50 0V26Q50 50 74 50H100";
@@ -169,7 +186,7 @@ function clip(v,label,i){
   return part("clip",part("clipTime",label.slice(0,5),art),part("clipNote",label.slice(5).trim()));
 }
 // Use the shortest quarter-turn across the 270° to 0° boundary.
-function orient(el,index,straight=false){
+export function orient(el,index,straight=false){
   const last=parseInt(el.style.getPropertyValue("--angle"))/90;
   if(Number.isFinite(last)){
     const period=straight?2:4;
@@ -208,8 +225,8 @@ function hardware(v,i){
 export function updateKey(el,v,i,build){
   const {type,buttons,turns,goal,pins}=v,s=buttons[i],picked=v.marks.includes(i);
   const complete=picked||pins&&pins[i]===goal[i]||turns&&i<turns.length&&turns[i]===goal[i];
-  const confirm=(turns&&i===turns.length)||(type==="tune"&&i===4)||(type==="balance"&&i===2)||(type==="keypad"&&i===11)||type==="timing";
-  const ready=turns?v.count===v.total:type==="keypad"?v.count===3:v.strength===100||type==="balance"&&v.pressure===goal;
+  const confirm=(type==="combination"&&i===2)||(turns&&i===turns.length)||(type==="tune"&&i===4)||(type==="balance"&&i===2)||(type==="keypad"&&i===11)||type==="timing";
+  const ready=type==="combination"?v.position===v.targets[v.count]:turns?v.count===v.total:type==="keypad"?v.count===3:v.strength===100||type==="balance"&&v.pressure===goal;
   const label=s??zoneNames[i]+" เปิดแล้ว";
   const shortcut=type==="keypad"?(i===11?"Enter":i===9?"Backspace":s):String(i+1);
   if(build||type==="circuit"&&!turns&&el.dataset.zone!==label){
@@ -268,6 +285,7 @@ export function instrumentStatus(v){
   return [count+" / "+total+unit,fraction];
 }
 export function gestureHint(v){
+  if(v.type==="combination")return "ลากซ้าย–ขวา หรือกด ← → · Enter";
   if(v.type==="timing")return "แตะ หรือกด Space";
   if(v.type==="keypad")return "กดตัวเลข · Enter ยืนยัน";
   if(v.type==="echo"&&v.beat!=null)return "รอให้ไฟกะพริบครบ";

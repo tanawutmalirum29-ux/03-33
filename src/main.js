@@ -2,9 +2,11 @@ import { changeLiveMap } from "./room.js";
 import { hunterRespawning, syncHunterLife, smoothRoundActor } from "./hunter-life-presentation.js";
 import { hunters,asHunter } from "./hunters.js";
 import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
-import { questCompletionNotices,questCompletionFloor } from "./quest-completion.js";
+import { showQuestExposure } from "./quest-alarm-ui.js";
+import { questCompletionNotices,questCompletionFloor,questFailures,questExposureFor } from "./quest-completion.js";
 import { audibleDormEvents } from "./dorm-audio-events.js";
 import { makeDormPerfOverlay } from "./dorm-perf.js";
+import { setupWardDrills } from "./ward-drills.js";
 import { setupDormDrills } from "./dorm-drills.js";
 import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
 import { record, pages, chapter } from "./dorm-quests.js";
@@ -209,10 +211,14 @@ function syncArchiveShare(game,enabled){
 const teamUI=createTeamUI(sendTeamMessage,p=>belt.current(p),()=>{
   clearControls();if(document.pointerLockElement)document.exitPointerLock?.();
 },text=>notice(text,3200),()=>{if(document.pointerLockElement)document.exitPointerLock?.();});
-const questUI=createQuestUI(document,command=>{use=command;},{
-  onOpen(){teamUI.close();clearControls();unlockMonitorPointer();},
-  onMistake(){sound("panel");},
+const questUI=createQuestUI(document,command=>{
+  if(wardDrills.active)wardDrills.input(command);
+  else use=command;
+},{
+  onOpen(){if(wardDrills.active)return;teamUI.close();clearControls();unlockMonitorPointer();},
+  onMistake(){sound(wardDrills.active?"wrong":"questFail");},
 });
+const wardDrills=setupWardDrills(questUI,sound);
 let lastTrackerAt=-Infinity,lastTrackerEnabled=false;
 const questTracker=createQuestTracker(document,{
   onJournal:()=>{if(active()&&!hunting())pause();},
@@ -260,6 +266,7 @@ function chooseMap(map){
   if($("guestLimit"))$("guestLimit").textContent="1–9 คน";
   $("openPractice").hidden=false;
   $("openDrills").hidden=hospital;
+  $("openWardDrills").hidden=!hospital;
   $("dormInstructions").hidden=hospital;$("hospitalInstructions").hidden=!hospital;
   document.querySelector(".hospitalOptions").hidden=false;
   document.querySelector(".hospitalOptions span").textContent=hospital?"4 ชั้น · ลิฟต์เปิดเมื่อใส่ฟิวส์ครบ 2 ตัว":"4 ชั้น · ภารกิจและทางหนี 3 ทาง";
@@ -306,6 +313,7 @@ function clearInvite(){
 }
 function dismiss() {
   if (paused) resume();
+  else if(!game&&box.dataset.section==="wardMenu"){dialog("instructions");$("openWardDrills").focus({preventScroll:true});}
   else if(!game&&box.dataset.section==="drillMenu"){dialog("instructions");$("openDrills").focus({preventScroll:true});}
   else if(!game&&box.dataset.section==="practice"){dialog("prepare");}
   else if (!game) {
@@ -318,6 +326,7 @@ function dismiss() {
 setupPanels(dismiss);
 $("back").onclick = dismiss;
 $("how").onclick = () => dialog("instructions");
+$("openWardDrills").onclick=()=>{unlock();dialog("wardMenu");};
 $("openDrills").onclick=()=>{unlock();dialog("drillMenu");};
 $("settings").onclick = () => dialog("options");
 $("quality").onchange = resize;
@@ -1745,7 +1754,13 @@ function checkEvents() {
     events.completionSeq=completion.seq;
     notice("ทำภารกิจสำเร็จ · "+questCompletionFloor(completion.floor)+" · ดูจุดที่ทำเสร็จ",3000);
   }
-  events = { routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  const failure=ghost&&!deadHunter()?questFailures(game).at(-1):null;
+  if(failure&&failure.seq>(events.failureSeq||0)){
+    events.failureSeq=failure.seq;
+    sound("questFail");
+    notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
+  }
+  events = { failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
@@ -1761,16 +1776,16 @@ function ghostHearingHUD(game){
     if(!cue)continue;
     const svg=card.querySelector("svg");
     svg.style.transform="rotate("+cue.angle+"rad)";
-    svg.style.color=cue.color;
+    svg.style.color=cue.kind==="questFail"?"#ff687b":cue.color;
     card.style.opacity=String(cue.opacity);
     // Direction and colour are the only visible information. Preserve an
     // accessible label without populating text boxes or leaking coordinates.
-    card.setAttribute("aria-label",cue.label+" · "+(cue.rangeRatio<.34?"ใกล้":cue.rangeRatio<.67?"ปานกลาง":"ไกล"));
+    card.setAttribute("aria-label",(cue.kind==="questFail"?cue.text+" · ":"")+cue.label+" · "+(cue.rangeRatio<.34?"ใกล้":cue.rangeRatio<.67?"ปานกลาง":"ไกล"));
   }
   if(enabled)for(const cue of heardDirections(g).sort((a,b)=>a.id-b.id)){
     if(cue.id<=lastHeardSeq)continue;
     lastHeardSeq=cue.id;
-    heardSound(cue.kind,cue.level,directionFor(cue.bearing,view.yaw).pan);
+    if(cue.kind!=="questFail")heardSound(cue.kind,cue.level,directionFor(cue.bearing,view.yaw).pan);
   }
 }
 function noteProgress(){
@@ -1803,6 +1818,8 @@ function refreshHUD() {
   syncSpectator();
   if(!spectating())checkEvents();
   work.update(game,game.dorm&&!spectating()&&!hunting()&&!downed()?actor():null);
+  const exposure=alertEnabled&&!hunting()?questExposureFor(game,me):null;
+  showQuestExposure(document,exposure);
   syncPerspectiveButton();
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing,questTracker.selected);
@@ -2231,6 +2248,7 @@ function frame(now) {
     if (game.result === "abandoned" || playFilm(now, dt, !hosting())) finishFilm();
   } else if (game) update(now, dt);
   else if(drills.active)drills.tick(dt);
+  else if(wardDrills.active)wardDrills.tick(dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
   const heart=game?.players?.[me];
   view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase):setHeartbeat(0,0);

@@ -1,11 +1,15 @@
-// Hospital-only device protocol. All movement/selection state is host-owned;
+import {newVent,turnDuct,ventFlow,nextDuct} from "./dorm-vent.js";
+import {turnDial,dialDirection} from "./quest-dial.js";
+
+// Hospital device protocol. All movement/selection state is host-owned;
 // client intent uses the existing bounded quest:<nonce>:<action> wire format.
 const visualModes={
- wire:"match","fuse-slot":"match",frequency:"dial",pressure:"dial",valve:"dial",direction:"dial",
+ plumbing:"pipe",wire:"match","fuse-slot":"match",frequency:"dial",pressure:"dial",valve:"dial",direction:"dial",
  keypad:"keypad",file:"inspect",stamp:"inspect","camera-marker":"inspect",camera:"camera",
  drawer:"drawer",lever:"lever",lock:"lever",bell:"bell",switch:"switch",confirm:"switch",
 };
 export const DEVICE_MODES=Object.freeze({
+ pipe:{select:"rotate",work:"flush",title:"ต่อท่อน้ำ",action:"กดค้าง ทดสอบการไหล"},
  match:{select:"socket",work:"secure",title:"ต่อเข้าขั้ว",action:"กดค้าง ยึดสายและทดสอบวงจร"},
  dial:{select:"dial-lock",work:"stabilize",title:"หมุนปรับ",action:"กดค้าง ทดสอบค่าที่ตั้ง"},
  keypad:{select:"enter",work:"verify",title:"กดหลักรหัส",action:"กดค้าง ตรวจสอบหลักรหัส"},
@@ -30,12 +34,16 @@ export function orderedDeviceOptions(options){
 }
 export function newDeviceControl(checkpoint){
  const mode=modeFor(checkpoint),options=orderedDeviceOptions(checkpoint.options);
+ if(mode==="pipe")return {mode,phase:"pipe",selected:null,lastAction:null,
+   layout:newVent(n=>Math.floor(Math.random()*n),4),revision:0};
  return {mode,phase:mode==="match"?"source":mode==="dial"?"dial":mode==="camera"?"browse":"select",
    selected:null,lastAction:null,...(mode==="dial"?{position:Math.floor(options.length/2)}:{})};
 }
 export function deviceView(control,checkpoint){
  if(!control)return null;
  return {mode:control.mode,phase:control.phase,selected:control.selected,
+   ...(control.phase==="pipe"?{inlet:control.layout.inlet,outlet:control.layout.outlet,
+     buttons:control.layout.tiles.slice(),flow:ventFlow(control.layout),revision:control.revision}:{}),
    ...(control.mode==="dial"?{position:control.position}:{}),
    // The source is the labelled cable already stated in the visible clue.
    ...(control.mode==="match"?{source:checkpoint.options.find(o=>o.label===checkpoint.clueKey)?.value}:{}),
@@ -53,6 +61,15 @@ export function applyDeviceControl(control,c,command,t,min=.12){
  if(control.phase==="work"){
   return command===rule.work+"-"+control.selected?"work":"ignore";
  }
+ if(control.phase==="pipe"){
+  const match=/^rotate-([0-8])-(cw|ccw)-(\d+)$/.exec(command);
+  if(!match||match[3]!==String(control.revision))return "ignore";
+  const i=Number(match[1]),board=control.layout;
+  board.tiles[i]=turnDuct(board.tiles[i],match[2]==="cw"?1:-1);
+  control.revision++;control.lastAction=t;
+  if(ventFlow(board).length===9){control.selected=c.expected;control.phase="work";}
+  return "changed";
+ }
  if(control.phase==="source"){
   const v=suffix(command,"grab");
   if(!v||!exists(c,v))return "ignore";
@@ -63,7 +80,7 @@ export function applyDeviceControl(control,c,command,t,min=.12){
   const options=orderedDeviceOptions(c.options);
   if(command==="dial-prev"||command==="dial-next"){
    const step=command==="dial-prev"?-1:1;
-   control.position=(control.position+step+options.length)%options.length;
+   control.position=turnDial(control.position,step,options.length);
    control.lastAction=t;return "changed";
   }
   if(command!=="dial-lock")return "ignore";
@@ -89,11 +106,12 @@ export function applyDeviceControl(control,c,command,t,min=.12){
 // go through the same host device movement, selection and pulse checks.
 export function deviceBotIntent(v,choice){
  const c=v.control,rule=DEVICE_MODES[c.mode];
+ if(c.phase==="pipe")return "rotate-"+nextDuct(c)+"-cw-"+c.revision;
  if(c.phase==="source")return "grab-"+c.source;
  if(c.phase==="dial"){
   const options=orderedDeviceOptions(v.options),target=options.findIndex(o=>o.value===choice),n=options.length;
   if(target===c.position)return "dial-lock";
-  return (target-c.position+n)%n<=(c.position-target+n)%n?"dial-next":"dial-prev";
+  return dialDirection(c.position,target,n)>0?"dial-next":"dial-prev";
  }
  if(c.phase==="browse")return c.selected===choice?"camera-lock":"browse-"+choice;
  if(c.phase==="work")return rule.work+"-"+c.selected;

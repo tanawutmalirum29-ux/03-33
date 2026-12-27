@@ -1,0 +1,235 @@
+/* Ward equipment. Size to the logical game surface, even when rotated for touch. */
+#hud.questOpen {container:ward / size}
+#questPanel[data-device] {
+  --jade:#90fadd;--paper:#ffd48a;--pipe:min(51cqw,clamp(156px,30cqh,242px));
+  --space:clamp(6px,1.45cqh,13px);--key:clamp(42px,7.3cqh,62px);
+  --lcd:linear-gradient(#78d8ca0c 1px,transparent 1px) 0 0/12px 12px,
+    linear-gradient(90deg,#78d8ca0c 1px,transparent 1px) 0 0/12px 12px,
+    radial-gradient(ellipse,#103330,#040f14);
+  top:51%;right:var(--gutter,3%);transform:translateY(-50%);bottom:auto;
+  max-height:94%;width:min(46%,480px);padding:clamp(13px,2.6cqh,24px);
+  grid-template-areas:"head" "progress" "prompt" "clue" "visual" "keys" "feedback" "warning" "danger";
+  grid-template-columns:minmax(0,1fr);align-items:center;gap:0;isolation:isolate;
+  background:linear-gradient(145deg,#b8e4eb0c,transparent 45%),repeating-linear-gradient(7deg,#ddfff902 0 1px,transparent 1px 3px),
+    linear-gradient(115deg,#152830,#0e1c23 60%,#0b151c);
+  border:1px solid #889fa6;border-radius:12px;
+  box-shadow:inset 0 0 0 3px #030e15,inset 0 0 0 4px #4f6670a3,0 0 0 2px #030709,0 18px 56px #000a;
+  font-size:clamp(14px,min(2cqw,2.3cqh),17px);line-height:1.35;font-variant-numeric:tabular-nums;
+  color:#ebfafc;letter-spacing:normal;text-align:left;
+}
+#panels #questPanel[data-device]{left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:min(95%,508px)}
+#questPanel[data-device] .questHeader{grid-area:head;position:relative;inset:auto;padding-left:3.55em}
+#questPanel[data-device] #questKind{display:flex;align-items:center;gap:.7em;color:#98eddf;font-size:.8em;letter-spacing:.02em}
+#questKind .workIcon{
+  position:absolute;left:0;top:50%;transform:translateY(-50%);width:3.45em;height:3.45em;
+  border:1px solid #67979494;border-radius:7px;background:linear-gradient(135deg,#1c4947,#122e32);
+  padding:.65em;stroke-width:1.55
+}
+#questKind .phaseTitle{border-left:1px solid #b6d4d55c;padding-left:.7em;color:#c0d6da}
+#questPanel[data-device] #questTitle{font-size:1.3em;line-height:1.4;font-weight:700;letter-spacing:0}
+#questPanel[data-device] #questCancel{
+  min-width:3.7em;padding:.45em .7em;border-radius:5px;background:#281f24;border-color:#946260;
+  color:#ffb6a5;white-space:nowrap;font-size:.88em
+}
+#questPanel[data-device] #questProgress{
+  grid-area:progress;grid-template-columns:auto minmax(20px,1fr) auto;margin-block:var(--space);
+  color:#95c0c6;gap:.8em;letter-spacing:.04em;font:600 .82em var(--mono)
+}
+#questPanel[data-device] #questMeter{height:6px;border-radius:1px;background:#3b5057}
+#questPanel[data-device] #questMeter::-webkit-progress-bar{background:#3b5057}
+#questPanel[data-device] #questMeter::-webkit-progress-value{background:var(--jade);transition:width .2s linear}
+#questPanel[data-device] #questMeter::-moz-progress-bar{background:var(--jade)}
+#questPanel[data-device] #questCountdown{color:var(--jade);white-space:nowrap;min-width:4.5em;text-align:right}
+#questPanel[data-device] #questPrompt{grid-area:prompt;align-self:end;color:#f0f7fa;font-weight:500}
+#questPanel[data-device] #questClue{
+  grid-area:clue;margin-top:calc(var(--space) * .6);padding:.54em .8em;align-self:start;
+  border:1px solid #e9b67540;border-left:3px solid #f2b966;border-radius:3px;font-weight:600;
+  color:var(--paper);background:repeating-linear-gradient(-45deg,#fadd8b03 0 4px,transparent 4px 9px),#332f27
+}
+#questPanel[data-device] #questVisual{grid-area:visual;margin-top:var(--space);min-width:0}
+#questPanel[data-device] #questChoices{grid-area:keys;gap:.5em;margin-block:var(--space);align-content:center}
+#questPanel[data-device] #questFeedback{
+  grid-area:feedback;color:#b7d4d6;font-size:.86em;line-height:1.4;text-align:center;
+  border-top:1px solid #90bcb929;padding-top:.6em
+}
+#questPanel[data-device] #questDanger{grid-area:danger;margin-top:4px;text-align:center}
+#questPanel[data-device].deviceFault #questFeedback{color:#ffae99}
+#questPanel[data-device].questSpark{outline:2px solid #ff8767;outline-offset:-3px}
+#questPanel[data-device].questSpark::after{content:"";inset:0;border-radius:inherit;box-shadow:inset 0 0 18px #f4674b85;animation:wardFault .3s ease-out}
+@keyframes wardFault{to{opacity:0}}
+#questPanel[data-device] #questChoices button{
+  min-width:0;min-height:var(--key);padding:.45em .75em;border:1px solid #5b7882;
+  background:linear-gradient(#304851,#21333c);border-radius:6px;
+  box-shadow:inset 0 1px #accece40,inset 0 -3px #0f2028,0 3px 0 #010a10;
+  position:relative;display:flex;align-items:center;justify-content:center;gap:.55em;
+  color:#f2fafb;letter-spacing:0;font-weight:600;line-height:1.35;text-align:center;
+  transition:box-shadow .12s,border-color .12s,filter .12s;cursor:pointer
+}
+#questPanel[data-device] #questChoices .workIcon{color:var(--wire,var(--jade));width:1.5em;height:1.5em}
+#questPanel[data-device] .questOptionNumber,.pipeKey{
+  position:absolute;top:4px;left:5px;line-height:1.25;font:.72em var(--mono);color:#bed2d2
+}
+#questPanel[data-device] #questChoices button:is(:focus-visible,.dropTarget,[aria-pressed=true]){
+  outline:2px solid #ffc776;outline-offset:-2px;filter:brightness(1.23);z-index:1
+}
+@media(hover:hover){#questPanel[data-device] #questChoices button:enabled:hover{filter:brightness(1.19);border-color:#8ceadb}}
+#questPanel[data-device] #questChoices button:enabled:active{box-shadow:inset 0 3px 6px #08161bbb}
+#questPanel[data-device] #questChoices :is(#questWorkAction,#questDeviceConfirm){
+  grid-column:1/-1;background:linear-gradient(#285850,#173c3a);
+  color:var(--jade);border-color:#70b9a7;isolation:isolate;overflow:hidden
+}
+#questPanel[data-device] #questWorkAction{touch-action:none}
+#questPanel[data-device] #questWorkAction::before{
+  content:"";position:absolute;inset:0 auto 0 0;width:var(--held,0%);z-index:-1;
+  transition:width .22s linear;background:#3e827257;border-right:2px solid var(--jade)
+}
+#questPanel[data-device] #questChoices #questWorkAction.questHeldChoice{color:white;border-color:var(--jade)}
+.questDeviceReceipt,#questPanel[data-device] .safeScreen,.dialScreen{
+  background:var(--lcd,#071b14);border:1px solid #457473;border-radius:5px;
+  box-shadow:inset 0 3px 12px #0007,0 1px #98d9d72e;color:var(--jade,#a4e6ac)
+}
+#questPanel[data-device-phase=select] #questChoices .questDeviceChoice:nth-child(3):last-child{grid-column:1/-1}
+.questDeviceReceipt{display:flex;align-items:center;gap:.7em;padding:.9em 1em}
+.workPercent{margin-left:auto;font:600 1.3em var(--mono);text-shadow:0 0 12px #65ffee77}
+#questPanel[data-device=keypad] #questChoices [data-option]{font:700 1.27em var(--mono);min-height:clamp(38px,6.7cqh,58px);padding:.2em}
+#questPanel[data-device=keypad] #questChoices [data-option]:last-child{grid-column:2}
+#questPanel[data-device] .safeScreen{font-size:1.25em;padding:.42em;letter-spacing:.32em}
+
+/* Physical controls and their readouts */
+#questPanel[data-device-phase=dial] #questVisual{display:flex;align-items:center;justify-content:center;gap:1.2em}
+.questDeviceDial{
+  width:clamp(86px,16cqh,130px);aspect-ratio:1;flex:none;position:relative;touch-action:none;cursor:grab;border-radius:50%;
+  background:radial-gradient(circle,#111a20 60%,transparent 61%),
+    repeating-conic-gradient(#b7dbd8 0deg 1.6deg,#15242b 1.7deg 10deg);
+  box-shadow:0 0 0 3px #081315,0 0 0 4px #608286,0 5px 9px #000a
+}
+.questDeviceDial i{
+  position:absolute;inset:11%;border-radius:50%;
+  background:radial-gradient(circle,#2a3d43 40%,#465961 43%,#192c34 46%,transparent 47%),
+    repeating-conic-gradient(#38474f 0deg 5deg,#203039 6deg 10deg);
+  box-shadow:inset 0 0 0 1px #879898,0 4px 9px #02080c;transition:transform .15s ease-out
+}
+.questDeviceDial i:before{content:"";position:absolute;top:-7%;left:47%;width:6%;height:32%;border-radius:6px;background:var(--paper);box-shadow:0 0 8px #ffbd6975}
+.dialScreen{width:55%;min-width:0;padding:.7em;text-align:center}
+.deviceValue{font:600 1.55em var(--mono);text-shadow:0 0 9px #7effd54d;overflow-wrap:anywhere}
+.questDeviceScale{display:flex;justify-content:space-around;margin-top:.5em}
+.dialTick{width:12%;height:5px;background:#376365;border-radius:1px}
+.dialTick.on{background:var(--jade);box-shadow:0 0 6px #90fadd85}
+.questDeviceScale .radioWave{width:100%;height:3em}
+.questDeviceWire{display:flex;justify-content:center;align-items:center;position:relative;--wire:#8dbab2}
+.wireLead{position:absolute;left:0;width:50%;height:.53em;background:linear-gradient(#fff5,#0006),var(--wire);box-shadow:0 3px 4px #0009}
+.questWirePlug,.questLeverHandle{
+  width:max-content;position:relative;display:flex;align-items:center;justify-content:center;gap:.65em;padding:.5em 1.4em;
+  background:linear-gradient(#3a4a52,#172129);border:1px solid var(--wire,#cda273);border-radius:5px;
+  box-shadow:inset 0 0 0 3px #192229,0 4px 0 #071016,0 6px 9px #030a0ea3;color:var(--wire,#ffcb86);
+  touch-action:none;font-weight:700;margin:auto
+}
+.questWirePlug.draggable,.questLeverHandle{cursor:grab}
+#questPanel .dragging{pointer-events:none;z-index:5}
+#questPanel[data-device=match] #questChoices .wireChoice{border-bottom:3px solid var(--wire);touch-action:manipulation}
+#questPanel[data-device=drawer] #questChoices .questDeviceChoice{box-shadow:inset 0 0 0 4px #162732,0 3px #03090b}
+#questPanel[data-device=inspect] #questChoices .questDeviceChoice{border-left:4px solid #d0ba8c;background:linear-gradient(#403f37,#262a29)}
+#questPanel[data-device=inspect] #questChoices .workIcon{color:var(--paper)}
+.wardSwitch{
+  display:block;width:1.4em;height:1.85em;border:2px solid #060d13;border-radius:3px;
+  background:linear-gradient(#f2c279 0 18%,#996236 20% 27%,#5b625c 30%,#27343b 70%,#102028 75%);
+  box-shadow:0 0 0 1px #72888a
+}
+.wardBell{display:grid;place-items:center;width:2em;height:2em;border:1px solid #d4bf7c;border-radius:50%;background:radial-gradient(#564734,#302719);box-shadow:0 2px 0 #090f0f}
+#questPanel[data-device=bell] #questChoices .workIcon{color:var(--paper);width:1.15em}
+.leverTrack{display:block;width:1.9em;height:.65em;border-radius:4px;box-shadow:0 1px #6a797c;background:#091316}
+.leverTrack:before{content:"";display:block;width:.8em;height:1.3em;border-radius:2px;margin-top:-.36em;background:linear-gradient(#e2ba7f,#906e45);box-shadow:0 2px 3px #070a0d}
+#questChoices button:nth-child(even) .leverTrack:before{margin-left:auto}
+
+/* Water travels across all nine tiles. Inlet and outlet follow the actual board. */
+#questPanel[data-device-phase=pipe] :is(#questVisual,#questChoices){
+  grid-area:keys;display:grid;height:var(--pipe);grid-template-rows:repeat(3,1fr);margin-block:var(--space)
+}
+#questPanel[data-device-phase=pipe] #questVisual{grid-template-columns:1fr var(--pipe) 1fr;align-items:center}
+.waterGauge{
+  display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.45em .8em;
+  background:var(--lcd);border:1px solid #3f6d72;border-radius:4px;color:var(--jade);
+  margin-top:.72em;padding:.7em;font-weight:500
+}
+.waterGauge .workIcon{grid-row:span 2;width:2em;height:2em}
+.pipeBars{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.pipeBar{height:.65em;background:#305052;}
+.pipeBar.filled{background:#89fff2;box-shadow:0 0 5px #46fffb44}
+.pipePort{display:flex;flex-direction:column;gap:.28em;align-items:center;position:relative;color:var(--jade);font-size:.86em}
+.pipePort .workIcon{width:2em;height:2em}
+.pipePort:after{content:"";position:absolute;right:0;top:40%;border:solid transparent;border-width:.45em .65em;border-left-color:currentColor}
+.pipePort.drain{grid-column:3;color:var(--paper)}
+.pipePort.drain:after{left:.45em;right:auto}
+#questPanel[data-device-phase=pipe] #questChoices{
+  width:var(--pipe);justify-self:center;grid-template-columns:repeat(3,1fr);gap:1px;
+  border-radius:3px;box-shadow:0 0 0 4px #061115,0 0 0 5px #586d72
+}
+#questPanel #questChoices button[data-pipe]{min-height:0;overflow:hidden;padding:0;background:#1a2c34;border-radius:2px;border:1px solid #384f5b;box-shadow:none}
+#questPanel #questChoices button.flow{background:#12494a;border-color:#518e88}
+#questChoices .duct{width:100%;height:100%;transform:rotate(var(--angle));transition:transform .16s}
+#questChoices .flow .bore{stroke:#147d85}
+#questChoices .flow .smoke{stroke:#93fff6;stroke-width:10}
+.pipeKey{top:2px;left:3px;font-size:10px;z-index:1;pointer-events:none;text-shadow:0 1px 2px #000}
+
+/* The warning follows its owner out of the task window until the pin fades. */
+#questExposure{
+  grid-area:warning;display:flex;justify-content:center;align-items:center;gap:.55em;flex-wrap:wrap;
+  background:linear-gradient(100deg,#551e27,#34131b);color:#ffe8de;line-height:1.35;
+  font-size:clamp(13px,2.1vmin,17px);padding:.48em .7em;margin-top:6px;
+  border:1px solid #e8746d;border-radius:5px;pointer-events:none;text-shadow:none
+}
+#questExposure:before{content:"!";border-radius:50%;width:1.3em;text-align:center;background:#ffa28e;color:#4b0c10;font:bold 1em/1.3 var(--mono)}
+#questExposure span{font-size:.9em;color:#ffc1a7;font-variant-numeric:tabular-nums}
+#hud > #questExposure{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:max-content;max-width:94%;box-shadow:0 4px 16px #000a;z-index:11}
+#questExposure[hidden],#panels #questExposure{display:none!important}
+@container bench (height <= 500px){
+  #workDesk:has(#questExposure:not([hidden])) .workFoot:not(:has(.danger)){display:none}
+}
+#workDesk:has(#questExposure:not([hidden])) #questExposure{padding-block:.32em}
+#wardGrid .workIcon{color:#8be4de}
+#wardGrid button:not(:first-child){background:linear-gradient(#233b44,#14222a);border-color:#415e6a}
+#wardGrid button:not(:first-child):is(:focus-visible,:hover){border-color:#79dccc;background:#234343}
+#wardGrid button.passed{border-color:#8bdec3}
+
+@container (width < 840px) and (height > 500px){
+  #hud #questPanel[data-device]{width:min(94%,460px);top:50%;--pipe:min(51cqw,clamp(149px,29cqh,205px))}
+  #questPanel[data-device].hasFeed{max-height:62%;top:auto!important;bottom:2%;transform:none}
+}
+@container (height <= 500px){
+  #hud #questPanel[data-device],#panels #questPanel[data-device]{
+    width:min(96%,690px);max-height:96%;padding:9px 14px;top:50%;
+    --space:6px;--key:clamp(36px,11cqh,50px);--pipe:clamp(126px,43cqh,190px);
+    grid-template-areas:"head head" "progress progress" "prompt keys" "clue keys" "visual keys" "feedback feedback" "warning warning" "danger danger";
+    grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);column-gap:14px;
+    font-size:clamp(12.5px,3.7cqh,15px)
+  }
+  #hud #questPanel[data-device]{right:2%}
+  #questPanel[data-device] #questKind{font-size:.86em}
+  #questPanel[data-device] #questCancel{min-height:34px}
+  #questPanel[data-device] #questTitle{font-size:1.22em}
+  #questPanel[data-device] #questProgress{margin-block:3px}
+  #questPanel[data-device] #questClue{padding:.36em .5em}
+  #questPanel[data-device] #questChoices{gap:5px}
+  #questPanel[data-device] #questChoices button:not([data-pipe]){padding:.35em .75em}
+  #questPanel[data-device] #questVisual:not([hidden]){margin-bottom:4px}
+  #questPanel[data-device] #questFeedback{padding-top:4px;font-size:.92em}
+  #questPanel[data-device] .questOptionNumber{font-size:10px;top:2px;left:3px}
+  #questPanel[data-device=keypad] #questChoices [data-option]{min-height:clamp(32px,10cqh,44px)}
+  #questPanel[data-device-phase=dial] #questVisual{gap:1em}
+  .questDeviceDial{width:clamp(62px,19cqh,86px)}
+  .dialScreen{padding:.38em}
+  .deviceValue{font-size:1.2em}
+  .questDeviceScale .radioWave{height:1.8em}
+  .questDeviceReceipt{padding:.65em;gap:.3em}
+  .pipePort .workIcon{width:1.4em;height:1.4em}
+  .waterGauge{padding:.5em}
+  #questExposure{margin-top:3px;padding:.23em .5em}
+  #hud #questPanel[data-device].hasFeed{
+    width:46%;grid-template-columns:100%;grid-template-areas:"head" "progress" "prompt" "clue" "visual" "keys" "feedback" "warning" "danger";padding:8px 10px
+  }
+  #questPanel.hasFeed #questVisual{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #questPanel[data-device] *,#questPanel[data-device] *::before,#questPanel[data-device].questSpark::after,
+  #questPanel[data-device] #questMeter::-webkit-progress-value{transition:none;animation:none}
+}

@@ -1,5 +1,7 @@
 // A purely presentational, recipient-specific task panel. Only host-provided
 // choices are dispatched; completion, timers, and correct answers remain host-owned.
+import {dressOption,wardIcon,part,dialReadout,syncDial,pipeGrid,updatePipes,waterGauge} from "./ward-instruments.js";
+import { logicalDelta } from "./landscape.js";
 import { logicalPoint } from "./touch-stick.js";
 import { DEVICE_MODES,orderedDeviceOptions } from "./hospital-quest-control.js";
 
@@ -61,7 +63,7 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
    if(heldAction?.token===token&&heldAction?.value===value)return true;
    stopHold();heldAction={nonce:state.nonce,value,token};
    panel.classList.add("questHeld");button?.classList.add("questHeldChoice");
-   if(!waitFirst)pulse();timer=setInterval(pulse,repeatMs);return true;
+   timer=setInterval(pulse,repeatMs);if(!waitFirst)pulse();return true;
  }
  function startHold(index,token,waitFirst=false){
    const option=spec()[index];if(!option)return false;
@@ -169,10 +171,14 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
  // dorm button/hold UI. Every command below is explicit user intent.
  function deviceMessage(){
   const c=state.control;
-  if(c.phase==="source")return "แตะหยิบสายที่ต้องใช้ก่อน";
+  if(c.phase==="pipe")return "แตะท่อหรือกดเลข 1–9 เพื่อหมุนตามเข็มนาฬิกา";
+  if(c.phase==="source")return "แตะชิ้นส่วนที่ตรงกับป้าย";
+  if(c.phase==="select"&&c.mode==="match")return "ลากเข้าขั้ว หรือแตะช่องที่ตรงกัน";
+  if(c.phase==="select"&&c.mode==="lever")return "ลากคันโยก หรือแตะตำแหน่ง";
+  if(c.phase==="select"&&c.mode==="keypad")return "กดเลขตามป้ายทีละหลัก";
   if(c.phase==="dial")return "หมุนหรือกดลูกศรปรับค่า แล้วกดยืนยัน";
   if(c.phase==="browse")return "เลือกกล้องเพื่อดูภาพ แล้วกดยืนยัน";
-  if(c.phase==="work")return heldAction?"กำลังทำ · กดค้างต่อจนขั้นเสร็จ":"กดค้างปุ่มทำงาน หรือ Space/Enter";
+  if(c.phase==="work")return heldAction?"กำลังทำงาน · กดค้างต่ออีกนิด":"กดปุ่มค้าง หรือกด Space ค้าง";
   return "เลือกอุปกรณ์ที่ตรงกับเบาะแส";
  }
  const deviceRule=()=>DEVICE_MODES[state.control?.mode];
@@ -189,13 +195,16 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
   const n=doc.createElement("span");n.className="questOptionNumber";n.textContent=String(index+1);
   const label=doc.createElement("span");label.className="questChoiceLabel";label.textContent=opt.label;
   const mode=state.control.mode,style=mode==="match"?wireStyle(opt.label):null;
-  if(style){b.style.setProperty("--wire",style[1]);b.classList.add("wireChoice");const symbol=doc.createElement("strong");symbol.className="wireSymbol";symbol.textContent=style[2];symbol.setAttribute("aria-hidden","true");b.append(symbol);}
-  b.append(n,label);b.setAttribute("aria-pressed",String(state.control.selected===opt.value));
+  if(style){b.style.setProperty("--wire",style[1]);b.classList.add("wireChoice");}
+  b.append(n);dressOption(b,state);b.append(label);
+  b.setAttribute("aria-keyshortcuts",digitPad(state)?opt.label:String(index+1));
+  b.setAttribute("aria-pressed",String(state.control.selected===opt.value));
   b.addEventListener("click",()=>deviceChoice(index));return b;
  }
  function deviceButton(label,id,command,hold=false){
   const b=doc.createElement("button");b.type="button";b.id=id;b.textContent=label;
   b.className="questChoice questDeviceCommand";
+  if(hold)b.prepend(wardIcon("tap"));
   if(!hold)b.addEventListener("click",()=>emit(command));
   else{
    b.addEventListener("pointerdown",e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);startRawHold(command,"pointer:"+e.pointerId,b);});
@@ -205,33 +214,62 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
   return b;
  }
  function syncDeviceState(){
-  if(state.control?.mode!=="dial"||state.control.phase!=="dial")return;
-  const c=state.control,options=orderedDeviceOptions(spec()),knob=el("questDeviceNeedle"),display=el("questDeviceValue");
-  if(knob)knob.style.transform="rotate("+((c.position||0)*360/Math.max(1,options.length))+"deg)";
-  if(display)display.textContent=options[c.position]?.label||"—";
+  const c=state.control;
+  if(!c)return;
+  if(c.phase==="dial")syncDial(visual,c,orderedDeviceOptions(spec()));
+  if(c.phase==="pipe"&&choices.dataset.revision!==String(c.revision)){
+    updatePipes(choices,c,clue);choices.dataset.revision=String(c.revision);
+  }
+  if(c.phase==="work"){
+    const progress=Math.round(100*Math.max(0,Math.min(1,1-state.remaining/state.duration)));
+    if(panel.style.getPropertyValue("--held")!==progress+"%")panel.style.setProperty("--held",progress+"%");
+    const label=visual.querySelector(".workPercent");
+    if(label&&label.textContent!==progress+"%")label.textContent=progress+"%";
+  }
  }
  function dragToChoice(handle){
   // Dragging a real cable/lever to a displayed terminal is an alternative
   // to the accessible tap/keyboard choice; no hidden answer is selected.
-  let pointer=null;
-  handle.addEventListener("pointerdown",e=>{if(e.button!==0)return;pointer=e.pointerId;handle.setPointerCapture(pointer);handle.classList.add("dragging");});
+  let pointer=null,initial,hover;
+  const under=e=>doc.elementFromPoint(e.clientX,e.clientY)?.closest("#questChoices [data-option]");
+  function end(){
+    pointer=null;handle.classList.remove("dragging");handle.style.transform="";
+    hover?.classList.remove("dropTarget");hover=null;
+  }
+  handle.addEventListener("pointerdown",e=>{
+    if(e.button!==0||pointer!=null)return;
+    pointer=e.pointerId;initial=e;handle.setPointerCapture(pointer);handle.classList.add("dragging");
+  });
+  handle.addEventListener("pointermove",e=>{
+    if(e.pointerId!==pointer)return;
+    const [dx,dy]=logicalDelta(e.clientX-initial.clientX,e.clientY-initial.clientY,doc.documentElement.classList.contains("turned"));
+    handle.style.transform="translate("+dx+"px,"+dy+"px) scale(.86)";
+    hover?.classList.remove("dropTarget");hover=under(e);hover?.classList.add("dropTarget");
+  });
   handle.addEventListener("pointerup",e=>{
    if(e.pointerId!==pointer)return;
-   const target=doc.elementFromPoint(e.clientX,e.clientY)?.closest("#questChoices [data-option]");
-   pointer=null;handle.classList.remove("dragging");
+   const target=under(e);end();
    if(target)deviceChoice(Number(target.dataset.option));
   });
-  for(const name of ["pointercancel","lostpointercapture"])handle.addEventListener(name,()=>{pointer=null;handle.classList.remove("dragging");});
+  for(const name of ["pointercancel","lostpointercapture"])handle.addEventListener(name,end);
  }
  function deviceVisual(type){
-  const c=state.control,mode=c.mode,rule=deviceRule(),option=spec().find(o=>o.value===c.selected);
-  makeVisual(type,spec());
+  const c=state.control,mode=c.mode,option=spec().find(o=>o.value===c.selected);
+  visual.replaceChildren();visual.hidden=true;
+  if(c.phase==="work"){
+    visual.hidden=false;
+    visual.append(part("questDeviceReceipt",wardIcon("check"),part("lockedValue",option?.label||"พร้อม"),part("workPercent","0%")));
+    return;
+  }
+  if(c.phase==="pipe"){
+    delete choices.dataset.revision;
+    pipeGrid(visual,choices,c,rotatePipe);return;
+  }
   if(c.phase==="dial"){
    visual.hidden=false;visual.replaceChildren();
    const dial=doc.createElement("div");dial.className="questDeviceDial";dial.setAttribute("role","img");dial.setAttribute("aria-label","หน้าปัดปรับค่า");
-   const center=doc.createElement("strong");center.id="questDeviceValue";
-   const needle=doc.createElement("i");needle.id="questDeviceNeedle";dial.append(center,needle);visual.append(dial);
-   const values=doc.createElement("div");values.className="questDeviceScale";values.textContent=orderedDeviceOptions(spec()).map(o=>o.label).join(" · ");visual.append(values);
+   const needle=doc.createElement("i");needle.id="questDeviceNeedle";dial.append(needle);
+   dialReadout(visual,state,dial);
    let angle=null,carry=0,pointer=null;
    function at(e){const p=logicalPoint(e.clientX,e.clientY,dial.getBoundingClientRect(),doc.documentElement.classList.contains("turned"));return Math.atan2(p.y-dial.clientHeight/2,p.x-dial.clientWidth/2);}
    dial.addEventListener("pointerdown",e=>{if(e.button!==0)return;pointer=e.pointerId;dial.setPointerCapture(pointer);angle=at(e);carry=0;});
@@ -246,30 +284,35 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
    const source=spec().find(o=>o.value===c.source),style=wireStyle(source?.label);
    if(style)wire.style.setProperty("--wire",style[1]);
    const plug=doc.createElement("span");plug.className="questWirePlug";plug.textContent=source?.label||"สายไฟ";
-   const hint=doc.createElement("small");hint.textContent=c.phase==="source"?"1 · หยิบสายตามป้าย":"2 · ลากหัวสายไปช่องที่ตรงกัน หรือแตะช่อง";
-   wire.append(plug,hint);visual.append(wire);
+   plug.prepend(wardIcon("plug"));
+   wire.append(part("wireLead"),plug);visual.append(wire);
    if(c.phase==="select"){plug.classList.add("draggable");dragToChoice(plug);}
    return;
   }
   if(c.phase==="select"&&mode==="lever"){
    visual.hidden=false;visual.replaceChildren();
    const handle=doc.createElement("div");handle.className="questLeverHandle";handle.textContent="↔  คันโยก";
-   const hint=doc.createElement("small");hint.textContent="ลากคันโยกไปตำแหน่ง หรือแตะตัวเลือก";
-   visual.append(handle,hint);dragToChoice(handle);return;
+   visual.append(handle);dragToChoice(handle);return;
   }
-  if(c.phase==="work"){
-   const receipt=doc.createElement("div");receipt.className="questDeviceReceipt";
-   receipt.textContent="✓ "+(option?.label||"ตั้งค่าแล้ว")+" · "+rule.action;
-   visual.hidden=false;visual.append(receipt);
-  }
+  if(digitPad(state)||type==="cctv")makeVisual(type,spec());
+ }
+ function rotatePipe(i){
+  if(state?.control?.phase==="pipe")emit("rotate-"+i+"-cw-"+state.control.revision);
  }
  function renderDevice(type){
   const c=state.control,rule=deviceRule();if(!rule)return;
   panel.dataset.device=c.mode;panel.dataset.devicePhase=c.phase;
+  panel.classList.toggle("deviceFault",!!state.notice);
+  panel.classList.toggle("hasFeed",Number.isInteger(state.camera));
+  const category=TYPES[type]?.[0]||"ภารกิจ";
+  kind.replaceChildren(wardIcon(type),part("wardType",category),part("phaseTitle",c.phase==="work"?"ยืนยัน":rule.title));
+  clue.hidden=!clue.textContent||c.phase==="work";
+  if(c.phase==="pipe"){clue.hidden=false;clue.replaceChildren("หมุนท่อให้ครบ 9 ช่อง",waterGauge());}
   deviceVisual(type);
+  if(c.phase==="pipe")return;
   if(c.phase==="dial"){
-   choices.append(deviceButton("↶ ลด/หมุนซ้าย","questDialPrev","dial-prev"),deviceButton("หมุนขวา/เพิ่ม ↷","questDialNext","dial-next"),
-    deviceButton("ยืนยันค่าที่ตั้ง","questDeviceConfirm","dial-lock"));return;
+   choices.append(deviceButton("↶ ซ้าย","questDialPrev","dial-prev"),deviceButton("ขวา ↷","questDialNext","dial-next"),
+    deviceButton("ยืนยันค่า","questDeviceConfirm","dial-lock"));return;
   }
   if(c.phase==="work"){
    const command=rule.work+"-"+c.selected;
@@ -288,7 +331,7 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
    prompt.textContent=text(state.prompt);clue.textContent=text(state.clue);clue.hidden=!clue.textContent||type==="documents";
    choices.replaceChildren();selected=-1;
    if(state.control){renderDevice(type);return;}
-   delete panel.dataset.device;delete panel.dataset.devicePhase;
+   delete panel.dataset.device;delete panel.dataset.devicePhase;panel.classList.remove("deviceFault","hasFeed");
    const opts=spec();
    const order=opts.map((opt,index)=>({opt,index}));
    if(digitPad(state))order.sort((a,b)=>digitOrder(a.opt.value)-digitOrder(b.opt.value));
@@ -333,7 +376,7 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
   }
   // One local cue per authoritative mistake, even when the same notice
   // is replayed in many snapshots. No scene flash or camera movement.
-  if(["fuse","wires","generator"].includes(next.type)&&typeof next.notice==="string"&&next.notice.includes("ไม่ตรงเบาะแส")&&mistakeNonce!==next.nonce){
+  if((next.control||["fuse","wires","generator"].includes(next.type))&&typeof next.notice==="string"&&next.notice.includes("ไม่ตรงเบาะแส")&&mistakeNonce!==next.nonce){
     mistakeNonce=next.nonce;panel.classList.add("questSpark");
     if(sparkTimer!=null)clearTimeout(sparkTimer);
     sparkTimer=setTimeout(()=>{panel.classList.remove("questSpark");sparkTimer=null;},280);
@@ -353,6 +396,18 @@ export function createQuestUI(doc,send,{onOpen=()=>{},onClose=()=>{},onMistake=(
    if(code==="KeyV")return false;
    if(state.control){
     const c=state.control;
+    if(code==="Tab"){
+      event.preventDefault();stopHold();
+      const list=[...choices.querySelectorAll("button:enabled"),cancel];
+      const i=list.indexOf(doc.activeElement);
+      list[(i+list.length+(event.shiftKey?-1:1))%list.length].focus();return true;
+    }
+    if(code==="Enter"&&["dial","browse"].includes(c.phase)){
+      event.preventDefault();if(!event.repeat)el("questDeviceConfirm")?.click();return true;
+    }
+    if(c.phase==="pipe"&&/^(Digit|Numpad)[1-9]$/.test(code)){
+      event.preventDefault();if(!event.repeat)rotatePipe(Number(code.at(-1))-1);return true;
+    }
     if(c.phase==="dial"&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(code)){
      event.preventDefault();if(!event.repeat)emit(code==="ArrowLeft"||code==="ArrowDown"?"dial-prev":"dial-next");return true;
     }

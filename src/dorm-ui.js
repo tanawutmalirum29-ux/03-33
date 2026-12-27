@@ -1,7 +1,7 @@
 import { logicalDelta } from "./landscape.js";
 import { gestureHint, instrumentStatus, updateKey, updateReadout, workIcon } from "./dorm-instruments.js";
 import { dormTaskClaims } from "./dorm-task-focus.js";
-import { questCompletionNotices } from "./quest-completion.js";
+import { questMarkers,questFloorBadge,drawQuestMark } from "./quest-completion.js";
 import { levels, plans, levelName, zoneNames, flights, cameras, sites } from "./dorm-plan.js";
 import { tasks, recommendationObjectives, target, pages, siteName, introduction, chapter, record, dormMission, available, routes, completedWork, pendingEvidence, plannedWork } from "./dorm-quests.js";
 import { isCloaked } from "./ghost-powers.js";
@@ -109,6 +109,21 @@ export function workPanel(send,sound,open){
     };
     el.onlostpointercapture=()=>{if(drag?.el===el)endDrag();};
   }
+  // Swiping the face sends the same single detent as a direction key.
+  let swipe=null;
+  dock.onpointerdown=e=>{
+    if(current?.type!=="combination"||!e.target.closest(".vaultWheel")||e.button!==0||waiting||current.busy)return;
+    swipe={id:e.pointerId,x:e.clientX,y:e.clientY,session:current.session,step:current.step};
+    dock.setPointerCapture(e.pointerId);
+  };
+  dock.onpointerup=e=>{
+    if(swipe?.id!==e.pointerId)return;
+    const start=swipe;swipe=null;
+    if(current?.session!==start.session||current.step!==start.step||current.type!=="combination")return;
+    const [dx]=logicalDelta(e.clientX-start.x,e.clientY-start.y,document.documentElement.classList.contains("turned"));
+    if(Math.abs(dx)>=12)answer(dx>0?1:0);
+  };
+  dock.onlostpointercapture=dock.onpointercancel=()=>{swipe=null;};
   const close=$("workClose"),desk=$("workDesk"),meter=$("workMeter");
   bindPhysical(close,-1);
   function keyboard(e){
@@ -122,6 +137,8 @@ export function workPanel(send,sound,open){
     else if(!e.repeat){
       if(e.key===" "&&current.type==="timing"&&active!==close)answer(0);
       else if((e.key===" "||e.key==="Enter")&&active===close)answer(-1);
+      else if(current.type==="combination"&&["ArrowLeft","ArrowRight","Enter"].includes(e.key))
+        answer(["ArrowLeft","ArrowRight","Enter"].indexOf(e.key));
       else if(current.type==="keypad"&&e.key==="Enter")answer(11);
       else if((e.key===" "||e.key==="Enter")&&keys.contains(active))active.click();
       else if(current.type==="keypad"){
@@ -174,7 +191,7 @@ export function workPanel(send,sound,open){
     }
     if(!changed&&v.step!==current.step){
       const effect={match:"fuse",register:"paper",frames:"cameraChannel",pairs:"fileOpen",balance:"valve"};
-      sound(v.errors>current.errors?"wrong":phaseChanged?"pickup":effect[v.type]||"switch");
+      sound(v.errors>current.errors?(g.drill?"wrong":"questFail"):phaseChanged?"pickup":effect[v.type]||"switch");
       waiting=false;
     }
     if(v.pulse>=0&&(v.beat!==current?.beat||v.pulse!==current?.pulse||changed))sound(["switch","cameraChannel","bell"][v.pulse]);
@@ -210,6 +227,7 @@ export function workPanel(send,sound,open){
     track.style.setProperty("--progress",fraction*100+"%");
     $("workMessage").textContent=v.feedback;
     $("workHint").textContent=gestureHint(v);
+    panel.classList.toggle("questFault",!!v.feedback);
     updateReadout(dock,v);
     if(v.type==="timing")meter.style.setProperty("--zone",v.goal+"%");
     if(v.type==="balance")meter.style.setProperty("--zone",v.goal/14*100+"%");
@@ -229,8 +247,8 @@ export function trackedMission(game,p){
 }
 export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const g=game.dorm,ghost=who===game.ghost||who===game.partner;
-  const completions=ghost?questCompletionNotices(game):[];
-  if(opened||!selected){selected=who.floor;previous=null;}
+  const completions=ghost?questMarkers(game):[];
+  if(opened||!selected){selected=completions.at(-1)?.floor??who.floor;previous=null;}
   const task=trackedMission(game,who),list=recommendationObjectives(game);
   const claims=dormTaskClaims(game,id=>available(game,id));
   const owners=new Map(claims.map(([slot,id,working])=>[id,{name:game.players[slot]?.name,working}]));
@@ -242,11 +260,11 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const label=(x,z,text,cls="")=>svg("text",{x:X(x),y:Z(z)+3,class:"dormLabel "+cls},text);
   const rect=(r,attrs)=>svg("rect",{x:X(r.x-r.w/2),y:Z(r.z-r.d/2),width:r.w*scale,height:r.d*scale,...attrs});
   const dot=(p,fill,r=3)=>svg("circle",{cx:X(p.x),cy:Z(p.z),r,fill,stroke:"#06110f","stroke-width":1});
-  const version=[completions.map(q=>q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
+  const version=[completions.map(q=>(q.failed?"!":"")+q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
   if(previous!==version){
     previous=version;
     $("pauseTitle").textContent="ผัง"+levelName(f);
-    $("mapHint").textContent=ghost?(completions.length?"จุดสีส้ม · ภารกิจที่สำเร็จล่าสุด":"ตามเสียงที่ได้ยิน"):task.title+" · "+task.hint;
+    $("mapHint").textContent=ghost?(completions.length?"! งานพลาด · ● งานสำเร็จ":"ตามเสียงที่ได้ยิน"):task.title+" · "+task.hint;
     $("legend").textContent=ghost?"ลูกศรขาวคือตัวคุณ · แตะผังเพื่อขยาย":"ทอง • งาน　เขียว • ทางเปิด　ฟ้า • ของ　ขาว • คุณ";
     $("plan").setAttribute("aria-label","หอพัก "+levelName(f));
     const map=$("plan");
@@ -291,11 +309,11 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       for(const ping of Object.values(game.team?.pings||{}))if(ping.floor===f)label(ping.x,ping.z,"!","planStore");
     }
     for(const q of completions.filter(q=>q.floor===f))
-      svg("circle",{cx:X(q.x),cy:Z(q.z),r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
+      drawQuestMark(svg,q,X(q.x),Z(q.z));
     label(-25,f===1?-21:-14,"↑ N","planWing");
     $("floorTabs").replaceChildren(...levels.map(level=>{
       const el=document.createElement("button");
-      el.textContent=levelName(level)+(!ghost&&task.target?.floor===level?" ◆":completions.some(q=>q.floor===level)?" ●":"");
+      el.textContent=levelName(level)+(!ghost&&task.target?.floor===level?" ◆":questFloorBadge(completions,level));
       el.setAttribute("aria-pressed",String(level===f));
       el.onclick=()=>{selected=level;dormJournal(game,who,yaw,false,svg,entry,signal);};return el;
     }));

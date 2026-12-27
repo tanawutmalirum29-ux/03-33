@@ -9,7 +9,7 @@ import {outpatientModel} from "./hospital-opd-models.js";
 import {finishDepartment,finishGarage} from "./hospital-b1-finish.js";
 import { basementModel } from "./hospital-b1-models.js";
 import { basementControlOffset } from "./hospital-basement.js";
-import {parkingShutter,hospitalWorkPhase,helicopterLanding,hospitalAircraftPose,hospitalFlarePose} from "./quest-motion.js";
+import {parkingShutter,hospitalWorkPhase,followQuestPose,helicopterLanding,hospitalAircraftPose,hospitalFlarePose} from "./quest-motion.js";
 import * as T from "three";
 import { mergeGeometries,mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,cores,grounds,pad,devicePose,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
@@ -1500,12 +1500,14 @@ export function hospitalLevel(floor,build,sign,glow){
       obj.visible=Math.hypot(c.x-viewer.x,c.z-viewer.z)<Math.max(14,range+4);
       if(!obj.visible)continue;
       const q=actors.find(p=>Math.hypot(p.questPose.x-r.station.x,p.questPose.z-r.station.z)<.22&&(p.questPose.type===type||kind==="panel"&&["fuse","wires"].includes(p.questPose.type)))?.questPose;
-      const stage=hospitalWorkPhase(q),v=stage?.fraction||0;
-      const move=stage?.working?Math.sin(v*PI):0;
+      const elapsed=t-(c.lastWorkTime??t);
+      c.lastWorkTime=t;
+      c.visualPose=followQuestPose(c.visualPose,q?{...q,hospital:true}:null,elapsed);
+      const stage=hospitalWorkPhase(c.visualPose),v=stage?.fraction||0;
       if(kind==="panel")obj.rotation.x=r.dir*(q?(stage?.motion==="drawer"?-1.8*Math.min(1,v*1.6):-1.8):0);
       if(kind==="drawer")obj.position.z=c.z-r.dir*(q?(stage?.motion==="drawer"?.16*Math.min(1,v*1.6):.16):0);
-      if(kind==="wheel")obj.rotation.z=q&&stage?.motion==="valve"?.80*Math.sin(v*PI*2):0;
-      if(kind==="lever"||kind==="exitLever")obj.rotation.x=-r.dir*(.24+(q&&stage?.motion==="lever"?.72*move:0));
+      if(kind==="wheel")obj.rotation.z=q?.type==="valve"&&stage?.working?.80*Math.sin(v*PI*2):0;
+      if(kind==="lever"||kind==="exitLever")obj.rotation.x=-r.dir*(.24+(stage?.working&&stage.motion==="lever"?.72*T.MathUtils.smoothstep(v,0,.35)*(1-T.MathUtils.smoothstep(v,.65,1)):0));
     }
     for(const {obj,q,wheels} of devices){
       const pose=devicePose(q,state);
