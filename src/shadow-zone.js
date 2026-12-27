@@ -3,7 +3,7 @@
 // Coarse spatial buckets hold authored fixed shapes once per map/floor;
 // only dynamic geometry is rebuilt when its collision state changes.
 import {dormShadowSources,dormShadowBounds} from "./dorm-path.js";
-import {hospitalPlans,closedDoors,insideHospital,hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
+import {hospitalPlan,hospitalLevelsFor,closedDoors,insideHospital,hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
 import {clear,legacyShadowSources,locationLabel} from "./floor.js";
 import {updateFloor,height} from "./stairs.js";
 import {cctvUnlocked} from "./power.js";
@@ -40,7 +40,7 @@ function index(shapes){
  return {shapes,buckets};
 }
 function sources(g,f){
- if(g.hospital)return {fixed:hospitalPlans[f]?.solid??[],dynamic:closedDoors(g,f)};
+ if(g.hospital)return {fixed:hospitalPlan(g.hospital,f)?.solid??[],dynamic:closedDoors(g,f)};
  if(g.dorm)return dormShadowSources(g,f);
  return legacyShadowSources(g,f);
 }
@@ -51,7 +51,7 @@ function dynamicKey(g,f){
  return JSON.stringify([f,!!g.roomDoor?.closed,Object.entries(g.roomDoors??{}).map(([id,q])=>[id,!!q.closed]),g.installed,g.stage]);
 }
 export function shadowIndex(g,floor){
- const kind=mapOf(g),key=kind+":"+floor;
+ const kind=mapOf(g),key=kind+":"+(g.hospital?.profileId??"full")+":"+floor;
  let maps=cache.get(g);if(!maps){maps=new Map();cache.set(g,maps);}
  const signature=dynamicKey(g,floor),old=maps.get(floor);
  if(old?.signature===signature)return old;
@@ -76,7 +76,7 @@ function separation(b,p,r=SHADOW_RADIUS){
  return Math.hypot(Math.max(x,0),Math.max(z,0));
 }
 const nativeClear=(g,p)=>clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
-const validFloor=(g,p)=>(g.hospital?[10,11,12,13]:g.dorm?[1,2,3,4]:[2,3]).includes(p.floor);
+const validFloor=(g,p)=>(g.hospital?hospitalLevelsFor(g.hospital):g.dorm?[1,2,3,4]:[2,3]).includes(p.floor);
 const inBand=d=>d>=-EPS&&d<=SHADOW_WIDTH+EPS;
 function classify(g,idx,i,j){
  const k=cellKey(i,j),old=idx.cells.get(k);if(old)return old;
@@ -152,7 +152,7 @@ export function shadowRenderChunkCells(g,idx,cx,cz){
   if(shadowOnTreads(g,c))continue; // rendered separately on actual tread tops
   const trueCell=classify(g,idx,i,j);
   const sources=nearby(idx,c),dist=sources.length?Math.min(...sources.map(b=>separation(b,c,0))):Infinity;
-  const floorOk=g.dorm?dormShadowBounds(g,c.x,c.z,c.floor):g.hospital?insideHospital(c):true;
+  const floorOk=g.dorm?dormShadowBounds(g,c.x,c.z,c.floor):g.hospital?insideHospital(c,g.hospital):true;
   if(!floorOk)continue;
   const onLanding=shadowStairArea(g,c)&&!shadowOnTreads(g,c);
   const apron=dist>=-SHADOW_CELL/2-EPS&&dist<=outer+EPS;

@@ -141,7 +141,7 @@ export function finishClinic(b,r,plate){
     part(new T.PlaneGeometry(.259,.34),x+.38+i*.29,.016+i*.002,z-.56*dir+Math.sin(n+i)*.24,"plain",i===1?cream:0xb3a78f,i*1.17,0,-pi/2);
 }
 
-export function finishOutpatientRoutes(b,plan,plate){
+export function finishOutpatientRoutes(b,plan,plate,compact=false){
   const {part,box}=b;
   const paint=(x,z,w,d,col,y=.029,a=0)=>part(new T.PlaneGeometry(w,d),x,y,z,"plain",col,a,0,-pi/2);
   const board=(text,x,z,w,angle=0,col=dark,y=3.011,h=.588)=>{
@@ -167,21 +167,26 @@ export function finishOutpatientRoutes(b,plan,plate){
     for(const s of both)paint(x+.183*ca*s-.39*sa,z-.39*ca-.183*sa,.131,.61,c,y+.002,angle+s*.73);
   };
   mark(paths.registration,ochre,.029);
-  mark(paths.triage,ochre,.031);
+  if(!compact)mark(paths.triage,ochre,.031);
   mark(paths.emergency,red,.034);
   mark(paths.west,red,.036);
   mark(paths.imaging,blue,.025);
   mark(paths.ct,blue,.023);
-  mark(paths.laboratory,purple,.021);
+  if(!compact)mark(paths.laboratory,purple,.021);
   mark(paths.pharmacy,teal,.027);
   for(const s of both){
-    mark(s<0?paths.left:paths.right,0x518788,.026);
+    if(!compact||s<0)mark(s<0?paths.left:paths.right,0x518788,.026);
     for(let i=0;i<5;i++){
       const x=s*(16.5+i*6.4);
       for(const k of both)paint(x,k*2.057,.826,.09,teal);
     }
     arrow(s*13.48,-.265,-s*pi/2,teal);
     arrow(s*6.23,28.744,-s*pi/2,ochre);
+    if(compact){
+      board(s<0?"รอตรวจ 019–020":"กล้อง 026   ·   ลงทะเบียน 027",s*18,27.71,5.24,0,0x594b2c);
+      board(s<0?"ฉุกเฉิน   ·   ER":"ตรวจ 06–07   /   ไฟสำรอง 046",s*13.26,.18,4.04,pi/2,s<0?0x873c38:0x28594e);
+      continue;
+    }
     board(s<0?"บันได A   ·   รอตรวจ 019–020":"ลงทะเบียน 027   ·   บันได B",s*23,27.71,5.24,0,0x594b2c);
     board(s<0?"คัดกรอง 006   ·   กู้ชีพ 017–018":"เจาะเลือด   ·   ธนาคารเลือด",s*21,-24.28,5.15,0,s<0?0x7d3936:0x5a4c70);
     board(s<0?"ฉุกเฉิน   ·   ER":"ตรวจ 06–10   /   คลัง 045–049",s*13.26,.18,s<0?3.08:4.04,pi/2,s<0?0x873c38:0x28594e);

@@ -11,7 +11,7 @@ import { cctvUnlocked } from "./power.js";
 import { hunterSpawnPoint } from "./respawn.js";
 import { dormClear, dormRoute } from "./dorm-path.js";
 import { levels, stairAt } from "./dorm-plan.js";
-import { hospitalPlans,hospitalClear } from "./hospital-plan.js";
+import { hospitalPlan,hospitalLevelsFor,hospitalClear } from "./hospital-plan.js";
 import { cancelDash } from "./ghost-powers.js";
 import { cancelGhostInteraction } from "./ghost-interact.js";
 import { cancelListen } from "./listen-perk.js";
@@ -91,7 +91,7 @@ function classicRespawn(game,g,random){
 
 export function hunterRespawnPoint(game,g,random=Math.random){
   if(game.hospital){
-    const candidates=Object.values(hospitalPlans).flatMap(plan=>plan.rooms.map(r=>r.station)).filter(p=>hospitalClear(p.x,p.z,p.floor,game));
+    const candidates=hospitalLevelsFor(game.hospital).flatMap(f=>hospitalPlan(game.hospital,f).rooms.map(r=>r.station)).filter(p=>hospitalClear(p.x,p.z,p.floor,game));
     const players=Object.values(game.players).filter(p=>!p.eliminated&&!p.escaped),other=hunters(game).filter(h=>h!==g&&h.active&&!hunterDead(h));
     for(const [personGap,hunterGap,oldGap] of [[8,5,4],[5,3,3],[2,2,2],[.8,.8,.6],[.6,.6,0]]){
       const safe=candidates.filter(p=>players.every(q=>distance(p,q)>=personGap)&&other.every(q=>distance(p,q)>=hunterGap)&&distance(p,g)>=oldGap);

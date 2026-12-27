@@ -2,7 +2,7 @@ import {samePhotoDimension,sameGeometryDimension,dimensionMapFor} from "./world-
 import {romanWallBlocked} from "./roman-wall-geometry.js";
 import { dormClear, dormSight, dormViewLayer, dormBodySight } from "./dorm-path.js";
 import { location, stairAt } from "./dorm-plan.js";
-import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor, hospitalStairAt } from "./hospital-plan.js";
+import { insideHospital,barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor, hospitalStairAt } from "./hospital-plan.js";
 import { doorBlocks, doorObstructs, doorClosed, roomDoorSpec } from "./room-door.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
@@ -136,8 +136,20 @@ export function shutterBlocks(a,b,game,r=0) {
     !unobstructed(a,b,[cctvDoor],r);
 }
 export const sight = (a,b,game)=> sameGeometryDimension(a,b)&&mapSight(a,b,dimensionMapFor(game,a?.worldId?a:b));
-const mapSight = (a,b,game) => game?.dorm||a?.v2||b?.v2 ? dormSight(game,a,b) : !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && (hospitalPlans[a.floor]?unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,true),0)&&unobstructed(a,b,closedDoors(game,a.floor),0):unobstructed(a,b,barriers,0)) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
-export const hospitalPassable=(a,b,obstacles=[])=>unobstructed(a,b,obstacles,radius)&&unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b),radius);
+function mapSight(a,b,game){
+  if(game?.dorm||a?.v2||b?.v2)return dormSight(game,a,b);
+  if(!a||!b||![a.x,a.z,b.x,b.z].every(Number.isFinite)||!together(a,b))return false;
+  const h=game?.hospital;
+  if(hospitalPlans[a.floor]){
+    if(h?.profileId&&(!insideHospital(a,h)||!insideHospital(b,h)))return false;
+    if(!unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,true,h),0)||!unobstructed(a,b,closedDoors(game,a.floor),0))return false;
+  }else if(!unobstructed(a,b,barriers,0))return false;
+  return !shutterBlocks(a,b,game)&&!doorBlocks(game,a,b);
+}
+export function hospitalPassable(a,b,obstacles=[],h){
+  if(h?.profileId&&(!insideHospital(a,h)||!insideHospital(b.floor==null?{...b,floor:a.floor}:b,h)))return false;
+  return unobstructed(a,b,obstacles,radius)&&unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,false,h),radius);
+}
 export const blockedByDevice=(a,b,obstacles)=>!unobstructed(a,b,obstacles,radius);
 const passable = (a, b) => unobstructed(a, b, solid, radius);
 

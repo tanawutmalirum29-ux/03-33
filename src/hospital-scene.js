@@ -1,3 +1,4 @@
+import {isCompact} from "./map-scope.js";
 import {buildLiftLeaf,placeLiftLeaf} from "./hospital-lift-visual.js";
 import {buildHospitalDoors} from "./hospital-doors.js";
 import {hospitalStairSigns} from "./hospital-stairwell.js";
@@ -16,7 +17,7 @@ import { basementControlOffset } from "./hospital-basement.js";
 import {parkingShutter,hospitalWorkPhase,followQuestPose,helicopterLanding,hospitalAircraftPose,hospitalFlarePose} from "./quest-motion.js";
 import * as T from "three";
 import { mergeGeometries,mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { B,F1,F2,ROOF,hospitalPlans,outlines,levelCode,grounds,pad,devicePose,elevation,ceiling,hospitalFeeds } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlan,outlines,levelCode,grounds,pad,devicePose,elevation,ceiling,hospitalFeedsFor } from "./hospital-plan.js";
 import * as hospital from "./hospital.js";
 import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import { drawSignText } from "./sign-text.js";
@@ -739,8 +740,9 @@ function slab(outline,holes,ceilingFace){
   for(const {x,z,w,d} of holes)shape.holes.push(new T.Path([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>new T.Vector2(x+i*w/2,(z+j*d/2)*s))));
   return new T.ShapeGeometry(shape);
 }
-export function hospitalLevel(floor,build,sign,glow){
-  const group=new T.Group(),b=build(group),{box,part,wire}=b,plan=hospitalPlans[floor];
+export function hospitalLevel(floor,build,sign,glow,scope){
+  const compact=isCompact(scope);
+  const group=new T.Group(),b=build(group),{box,part,wire}=b,plan=hospitalPlan(scope,floor);
   group.position.y=elevation(floor);
   const ward=floor===F2,roof=floor===ROOF,parking=floor===B,opd=floor===F1,h=ceiling(floor);
   const accent=[0xe7a948,0x79d1be,0x99badd,0xef8051][floor-B];
@@ -808,6 +810,22 @@ export function hospitalLevel(floor,build,sign,glow){
   }
   for(const w of plan.walls.flatMap(renderedWall)){
     const H=w.fence?3:w.cover?2.15:w.edge&&roof?1.1:h;
+    if(w.shutter){
+      const horizontal=w.w>w.d,span=Math.max(w.w,w.d);
+      box(w.x,H/2,w.z,w.w,H,w.d,"plain",0x334140);
+      for(const s of sides){
+        const x=w.x+(horizontal?0:s*w.w/2),z=w.z+(horizontal?s*w.d/2:0);
+        for(const y of [.22,1.14,1.3,2.66,3.86])
+          box(x,y,z,horizontal?span:.026,y===1.14?.09:.042,horizontal?.026:span,"plain",y===1.14?0xd59b4d:0x192829);
+        const count=Math.ceil(span/10);
+        for(let i=0;i<count&&span>2.8;i++){
+          const shift=span*((i+.5)/count-.5);
+          plate("ปิดพื้นที่  /  ห้ามผ่าน",x+(horizontal?shift:s*.02),1.96,z+(horizontal?s*.02:shift),
+            2.08,.43,horizontal?(s>0?0:PI):s*PI/2,"#663226","#ffe0a4");
+        }
+      }
+      continue;
+    }
     if(w.guard){
       box(w.x,.49,w.z,w.w,.98,w.d,"wall");
       box(w.x,3.21,w.z,w.w,1.58,w.d,"wall");
@@ -847,8 +865,8 @@ export function hospitalLevel(floor,build,sign,glow){
     authoredWork.get(q.id).add(q.questType);
   }};
   for(let c=0;c<(hospital.chapters?.length||0);c++)
-    for(const q of hospital.caseChapter({questMode:true,extra:42},c))recordWork(q);
-  for(const route of Reflect.get(hospital,"questEscapePlans")??hospital.escapePlans??[])for(const q of route.prep||[])recordWork(q);
+    for(const q of hospital.caseChapter(compact?scope:{questMode:true,extra:42},c))recordWork(q);
+  for(const route of compact?hospital.hospitalEscapePlans(scope):Reflect.get(hospital,"questEscapePlans")??hospital.escapePlans??[])for(const q of route.prep||[])recordWork(q);
   // Only a few moving controls within the viewer's range are drawn. They
   // consume the public work pose, never choice/nonce or secret outcomes.
   // Either the randomized fuse search or the gate-card search can be
@@ -1108,7 +1126,7 @@ export function hospitalLevel(floor,build,sign,glow){
     box(q.x,1.34,z,.077,.12,.083,"plain",ivory);
     if(r?.style==="lobby")box(q.x,.62,z,.08,1.24,.08,"plain",steel);
   }
-  hospitalStairSigns(floor,plate);
+  if(!compact)hospitalStairSigns(floor,plate);
   const grilles=[];
   for(const q of plan.ports){
     const {x,z,dir:s,kind}=q;
@@ -1151,7 +1169,7 @@ export function hospitalLevel(floor,build,sign,glow){
       if(roof)box(x,h,25.3,3.72,.16,2.86,"plaster");
     }
   }
-  const setHallLights=buildHallLights(group,b,build,floor);
+  const setHallLights=buildHallLights(group,b,build,floor,scope);
   if(!roof&&!ward)for(const z of [0,21.6,-22]){
     // Stop the service runs at the stairwell walls. The north row used
     // to pass through both descending flights at head height.
@@ -1211,11 +1229,20 @@ export function hospitalLevel(floor,build,sign,glow){
   }
   let consolePower,cctv;
   if(opd){
-    finishOutpatientRoutes(b,plan,plate);
+    finishOutpatientRoutes(b,plan,plate,compact);
     // A local power light only. Only the existing host-authorized CCTV
     // view may render a live feed. No extra camera passes or actor markers.
-    cctv=plan.props.find(p=>p.model==="desk25");
-    consolePower=glow(group,cctv.x-.818,1.486,cctv.z+cctv.d*.5,.158,.132,0x61cd9f,.58);
+    if(compact){
+      cctv=plan.props.find(p=>p.model==="desk26");
+      box(cctv.x,1.07,cctv.z,.12,.42,.12,"plain",steel);
+      box(cctv.x,1.38,cctv.z,1.18,.71,.13,"plain",dark);
+      plate("CCTV  ·  1F",cctv.x,1.38,cctv.z-.07,1.09,.62,PI);
+      plate("กล้องสำรอง",cctv.x,2.75,29.88,1.93,.4,PI);
+      consolePower=glow(group,cctv.x+.51,1.07,cctv.z-.08,.12,.12,0x61cd9f,.58);
+    }else{
+      cctv=plan.props.find(p=>p.model==="desk25");
+      consolePower=glow(group,cctv.x-.818,1.486,cctv.z+cctv.d*.5,.158,.132,0x61cd9f,.58);
+    }
     plate("ทางออก  ·  EXIT",0,3.23,39.851,2.218,.425,PI);
 
     for(const s of sides){
@@ -1390,7 +1417,7 @@ export function hospitalLevel(floor,build,sign,glow){
       m.finish();group.add(obj);obj.position.set(q.x,0,q.z);supplies.push({obj,q});
     }
   }
-  for(const q of hospitalFeeds.filter(q=>q.floor===floor)){
+  for(const q of hospitalFeedsFor(scope).filter(q=>q.floor===floor)){
     if(roof){
       const mount=plan.walls.filter(w=>w.cover).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];
       const x=Math.max(mount.x-mount.w*.49,Math.min(mount.x+mount.w*.49,q.x));

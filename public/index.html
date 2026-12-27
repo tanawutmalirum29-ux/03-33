@@ -515,7 +515,13 @@
         <span><b>โรงพยาบาลร้าง</b><small>4 ชั้น · 4 ทางออก</small></span><time>26:33</time>
       </button>
     </div>
-    <div class="practiceSides segments" role="group" aria-label="บทบาทที่จะฝึก"><button type="button" data-practice-side="human" aria-pressed="true">ฝึกเป็นคน</button><button type="button" data-practice-side="ghost" aria-pressed="false">ฝึกเป็นผี</button></div>
+    <div class="practiceChoices">
+      <div class="practiceSides segments" role="group" aria-label="บทบาทที่จะฝึก"><button type="button" data-practice-side="human" aria-pressed="true">ฝึกเป็นคน</button><button type="button" data-practice-side="ghost" aria-pressed="false">ฝึกเป็นผี</button></div>
+      <div class="practiceSides segments" role="group" aria-label="ขนาดโรงพยาบาล" id="practiceScope" hidden>
+        <button type="button" data-practice-scope="full" aria-pressed="true">เต็มแมพ</button>
+        <button type="button" data-practice-scope="compact" aria-pressed="false">Compact · ทดลอง</button>
+      </div>
+    </div>
     <div class="setupCast practiceGrid">
       <div id="practiceJobWrap" class="setupLoadout setupHuman">
         <div class="setupPortrait" aria-hidden="true"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="practiceHumanPortrait" alt="" draggable="false" hidden></div>

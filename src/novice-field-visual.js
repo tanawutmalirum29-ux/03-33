@@ -1,5 +1,5 @@
 import * as T from "three";
-import { B,F1,insideHospital,hospitalPlans } from "./hospital-plan.js";
+import { B,F1,insideHospital,hospitalPlan } from "./hospital-plan.js";
 import { sight } from "./floor.js";
 import { NOVICE_FIELD } from "./novice-rules.js";
 import { bloodFloorY } from "./body-cues.js";
@@ -7,9 +7,9 @@ const sectors=64, rings=4, maxZones=8, R=NOVICE_FIELD.radius;
 // Don't paint floating decals across an open courtyard or beyond the slab.
 function hasGround(game,p){
  if(game.hospital){
-   if(!insideHospital(p))return false;
+   if(!insideHospital(p,game.hospital))return false;
    if(p.floor===B)return true;
-   return !hospitalPlans[p.floor].props.some(q=>(q.kind==="stairwell"||q.kind==="lift"||p.floor===F1&&q.kind==="ramp")&&Math.abs(q.x-p.x)<q.w/2&&Math.abs(q.z-p.z)<q.d/2);
+   return !hospitalPlan(game.hospital,p.floor).props.some(q=>(q.kind==="stairwell"||q.kind==="lift"||p.floor===F1&&q.kind==="ramp")&&Math.abs(q.x-p.x)<q.w/2&&Math.abs(q.z-p.z)<q.d/2);
  }
  if(!game.dorm)return true;
  if(p.floor===1)return Math.abs(p.x)<30&&Math.abs(p.z)<24;

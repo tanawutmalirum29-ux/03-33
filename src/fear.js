@@ -2,7 +2,7 @@ import { fearLossMultiplier } from "./psychologist-rules.js";
 import { poweredAt, placeName } from "./dorm-plan.js";
 import { repairedPool } from "./dorm-fixtures.js";
 import { roomLightOn } from "./map-interactions.js";
-import { hospitalPlans } from "./hospital-plan.js";
+import { hospitalPlan } from "./hospital-plan.js";
 import { roomLightPool } from "./map-interactions.js";
 // Shared fear calculation for local presentation and host-authoritative
 // Fear-scent hearing. No movement, damage, quest or battery changes.
@@ -45,7 +45,7 @@ export function ambientPool(game,p){
    return Math.max(.04,.76*repairedPool(p,r?.id??null));
  }
  if(game?.hospital&&p){
-   const room=hospitalPlans[p.floor]?.rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
+   const room=hospitalPlan(game.hospital,p.floor)?.rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
    if(room&&game.hospital.lights?.[room.code])return .65;
    if(p.floor===13)return .33;
    const dx=p.x-Math.round(p.x/5)*5,dz=p.z-Math.round(p.z/22)*22;

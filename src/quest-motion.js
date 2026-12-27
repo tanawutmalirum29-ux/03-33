@@ -2,7 +2,7 @@ import {exitActorPresentation,sampleExitMotion,exitProgress,exitChoreography} fr
 import {basementControlOffset} from "./hospital-basement.js";
 // Visual-only quest choreography. The host supplies progress and the public
 // station position; no puzzle answers or task state are read here.
-import { hospitalPlans, devicePose, pad, ROOF } from "./hospital-plan.js";
+import { hospitalPlan, devicePose, pad, ROOF } from "./hospital-plan.js";
 import { roomsOn, panel, radio } from "./floor.js";
 const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const TYPES=new Set(["fuse","wires","bell","cctv","documents","safe","generator","radio","valve","computer","move","mechanism","flare","pickup"]);
@@ -88,7 +88,7 @@ export function questPresentation(game,p){
   const target={x:q.x,z:q.z,y:Number.isFinite(q.y)?q.y:height[q.type]};
   // A hospital task station is a walkable stand point, not the physical
   // counter. Use the authored front edge of the corresponding prop.
-  const plan=game?.hospital&&hospitalPlans[p.floor];
+  const plan=game?.hospital&&hospitalPlan(game.hospital,p.floor);
   let fascia=null;
   if(plan){
     // Move tasks use the real cart pose and the nearest point on its

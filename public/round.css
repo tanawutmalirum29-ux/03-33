@@ -167,6 +167,9 @@
 .setupMap[aria-pressed=true] time::before {content: "✓ "; font-family: sans-serif}
 .setupMap[aria-pressed=false]:not(:hover)::before {opacity: .7}
 .setupMap:hover {border-color: #ddfffa}
+.practiceChoices {display: flex; gap: var(--gap)}
+.practiceChoices > .practiceSides {flex: 1}
+.practiceChoices > [hidden] {display: none}
 .practiceSides button {min-height: clamp(28px, 5cqh, 46px); font-size: var(--small); padding: 0}
 .practiceSides button[aria-pressed=true] {border-color: var(--mint); background: #23483f}
 .setupHuman, [data-team=survivors] {--accent: var(--mint); --tint: #15302e; --edge-color: #417268}

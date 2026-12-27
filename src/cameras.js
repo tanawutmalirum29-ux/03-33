@@ -1,5 +1,5 @@
 import { sites, cameras } from "./dorm-plan.js";
-import { F1,hospitalPlans,hospitalFeeds,isHospitalFloor } from "./hospital-plan.js";
+import { F1,hospitalPlan,hospitalFeedsFor,hospitalFeeds,isHospitalFloor } from "./hospital-plan.js";
 import { ARCHIVE_CHANNEL, ARCHIVE_DURATION, archiveAvailable, archiveWatching, enterArchive, leaveArchive, tickArchive } from "./archive.js";
 import { CCTV_ROOM, cctvUnlocked } from "./power.js";
 import { desk, distance, sight } from "./floor.js";
@@ -29,9 +29,10 @@ export function updateCamera(game, p, input, dt=0) {
   if (p.eliminated || !watching(p)) return false;
   p.light = false;
   if(game.hospital){
-    const terminal=hospitalPlans[F1].spots.find(q=>q.kind==="camera");
-    if(input?.use||!p.monitorTime||(p.monitorTime-=dt)<=0||distance(p,terminal)>1.4){p.camera=null;delete p.monitorTime;}
-    else if(input?.channel===-1||input?.channel===1)p.camera=(p.camera+input.channel+hospitalFeeds.length)%hospitalFeeds.length;
+    const channels=hospitalFeedsFor(game.hospital).length;
+    const terminal=hospitalPlan(game.hospital,F1).spots.find(q=>q.kind==="camera");
+    if(p.camera<0||p.camera>=channels||input?.use||!p.monitorTime||(p.monitorTime-=dt)<=0||distance(p,terminal)>1.4){p.camera=null;delete p.monitorTime;}
+    else if(input?.channel===-1||input?.channel===1)p.camera=(p.camera+input.channel+channels)%channels;
   }else if (!atTerminal(game, p) || input?.use) leaveArchive(p);
   else if(game.dorm){
     if(input?.channel===1||input?.channel===-1)p.camera=(p.camera+input.channel+cameras.length)%cameras.length;

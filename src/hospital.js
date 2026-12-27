@@ -1,3 +1,5 @@
+import {compactCase,compactExits} from "./hospital-compact.js";
+import {hospitalCompact,hospitalProfile,isCompact} from "./map-scope.js";
 import {scoreWholeQuest,scoreEvent} from "./score-system.js";
 import {actorInMap,samePhotoDimension} from "./world-dimension.js";
 import {publishQuestCompletion} from "./quest-completion.js";
@@ -6,7 +8,7 @@ import { insideLiftBounds,inLiftDoorway,liftAlignedFloor,liftDoorFraction,liftCa
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import {beginExitOpening,exitOpeningState,exitIsOpen,finishIndividualEscape} from "./exit-opening.js";
 import {EXIT_OPEN_SECONDS} from "./exit-work-rate.js";
-import { B,F1,F2,ROOF,hospitalPlans,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors,shafts } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,hospitalPlan,hospitalLevelsFor,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors,shafts } from "./hospital-plan.js";
 import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
@@ -22,7 +24,11 @@ const station=(floor,id)=>{
   const r=hospitalPlans[floor].rooms[id];
   return {...r.station,name:r.name,id};
 };
-const panel=station(B,0);
+const compactRooms=hospitalPlan(hospitalCompact,F1).rooms;
+const compactChapters=compactCase(compactRooms);
+const coreFor=h=>isCompact(h)?compactChapters:chapters;
+const panelFor=h=>coreFor(h)[2][0];
+export const hospitalPanelLocation=h=>panelFor(h).name+" "+levelCode(panelFor(h).floor);
 // Independent objectives within a chapter can be split between teammates.
 // Keep narrative text and coordinates out of network snapshots.
 export const chapters=[
@@ -63,6 +69,8 @@ export const chapters=[
   ...station(floor,id),title,line,kind,
 })));
 export const taskTotal=chapters.flat().length;
+const compactTotal=compactChapters.flat().length;
+const requiredTotal=h=>isCompact(h)?compactTotal:taskTotal;
 // Preserve the 22 authored narrative entries. Each physical station gets a
 // mechanic associated with its object; work is completed only by the host
 // checkpoint engine, never by sending a story index.
@@ -167,14 +175,14 @@ const questAdditionalByTier=[questAdditional,...[1,2].map(verificationTier=>
   questAdditional.map(t=>({...t,verificationTier,workSeconds:t.workSeconds+7*verificationTier})))];
 export const hospitalVerificationTier=h=>h.initialHumans>=7?2:h.initialHumans>=6?1:0;
 const extrasFor=h=>h.questMode?questAdditionalByTier[hospitalVerificationTier(h)]:additional;
-export const caseChapter=(h,id)=>[...storyChapter(h,id),...extrasFor(h).slice(0,h.extra||0).filter(q=>q.chapter===id)];
-export const caseTotal=h=>taskTotal+(h.extra||0);
+export const caseChapter=(h,id)=>isCompact(h)?compactChapters[id]??[]:[...storyChapter(h,id),...extrasFor(h).slice(0,h.extra||0).filter(q=>q.chapter===id)];
+export const caseTotal=h=>isCompact(h)?compactTotal:taskTotal+(h.extra||0);
 // Only the original narrative is mandatory in current quest rounds. The
 // roster-scaled records remain inspectable evidence, not an escape toll.
 export function hospitalCaseProgress(h){
-  const required=([c,i])=>!h.questMode||Number.isInteger(i)&&i>=0&&i<(chapters[c]?.length||0);
+  const required=([c,i])=>!h.questMode||Number.isInteger(i)&&i>=0&&i<(coreFor(h)[c]?.length||0);
   const done=new Set((h.log||[]).filter(row=>Array.isArray(row)&&required(row)).map(row=>row.join(":"))).size;
-  return {done,total:h.questMode?taskTotal:caseTotal(h)};
+  return {done,total:h.questMode?requiredTotal(h):caseTotal(h)};
 }
 // Quest rounds express individual evidence/physical prerequisites as a DAG.
 // Chapter numbers remain stable labels for story log, but do not schedule work.
@@ -212,14 +220,15 @@ function extraPrereqs(c,t){
   return required;
 }
 function graphFor(h){
-  const signature=[h.extra||0,h.fuseRooms?.join(","),h.order?.join(","),hospitalVerificationTier(h)].join("|");
+  const signature=[h.profileId,h.extra||0,h.fuseRooms?.join(","),h.order?.join(","),hospitalVerificationTier(h)].join("|");
   const old=graphCache.get(h);
   if(old?.signature===signature)return old;
-  const nodes=[];
-  for(let c=0;c<chapters.length;c++)for(const [i,t] of caseChapter(h,c).entries()){
-    const core=i<chapters[c].length;
+  const nodes=[],story=coreFor(h);
+  for(let c=0;c<story.length;c++)for(const [i,t] of caseChapter(h,c).entries()){
+    const core=i<story[c].length;
     let prereqs;
-    if(core&&c===callStage){
+    if(isCompact(h))prereqs=t.requires;
+    else if(core&&c===callStage){
       const order=h.order||[0,1,2],position=order.indexOf(i);
       prereqs=["4:2","3:1","3:3"];
       if(position>0)prereqs.push("5:"+order[position-1]);
@@ -229,12 +238,12 @@ function graphFor(h){
   // Two objectives may use the same physical counter. An optional
   // corroboration can follow the core record there, never the reverse:
   // otherwise a redundant supplemental audit still gates the narrative.
-  const final=nodes.find(n=>n.id===caseId(9,0)),previousRequired=new Map();
+  const final=nodes.find(n=>n.id===caseId(story.length-1,story.at(-1).length-1)),previousRequired=new Map();
   for(const n of nodes){
     const t=n.task,key=[t.floor,t.x,t.z].join("|");
     const prior=previousRequired.get(key);
     if(prior&&prior!==final&&n!==final)n.requires.push(prior.id);
-    n.required=n.index<chapters[n.chapter].length;
+    n.required=n.index<story[n.chapter].length;
     if(n.required)previousRequired.set(key,n);
     // Every original narrative entry remains necessary. Do not invent
     // dependencies on unrelated roster extras to inflate the round.
@@ -259,13 +268,13 @@ function graphStatus(h,node,done=doneIds(h),start=true){
 export function hospitalTaskLockReason(game,node,done=doneIds(game.hospital)){
   if(done.has(node.id))return "เสร็จแล้ว";
   if(node.id===panelCaseId){
-    if(!fuseIds.some(id=>done.has(id)))return "ตรวจกล้องรถกู้ชีพและค้นฟิวส์ก่อน";
+    if(!fuseIds.some(id=>done.has(id)))return isCompact(game.hospital)?"ตรวจสมุดรถกู้ชีพและค้นฟิวส์ก่อน":"ตรวจกล้องรถกู้ชีพและค้นฟิวส์ก่อน";
     if(game.installed>=2)return "เสร็จแล้ว";
     if(!Object.values(game.players||{}).some(p=>p.items?.some(i=>i.type==="fuse")))return "ต้องนำฟิวส์จริงมาติดตั้ง";
     return "";
   }
   const missing=node.requires.filter(id=>!done.has(id));
-  if(missing.includes(panelCaseId)||node.requires.includes(panelCaseId)&&game.installed<2)return "คืนไฟลิฟต์ให้ครบ 2 ฟิวส์ก่อน";
+  if(missing.includes(panelCaseId)||node.requires.includes(panelCaseId)&&game.installed<2)return isCompact(game.hospital)?"ต่อไฟสำรองให้ครบ 2 ฟิวส์ก่อน":"คืนไฟลิฟต์ให้ครบ 2 ฟิวส์ก่อน";
   if(node.chapter===callStage&&node.index<3&&missing.some(id=>id.startsWith("hospital:chapter:5:")))return "ทำกริ่งตามคิว "+callOrder(game.hospital);
   if(missing.length)return "ต้องทำ "+missing.slice(0,2).map(id=>graphFor(game.hospital).byId.get(id)?.task.title||id).join(" และ ")+(missing.length>2?" และอีก "+(missing.length-2)+" งาน":"")+" ก่อน";
   return "";
@@ -273,7 +282,7 @@ export function hospitalTaskLockReason(game,node,done=doneIds(game.hospital)){
 // A route requires every original narrative task in valid dependency order.
 // Optional records, if collected, must also be valid but need not all exist.
 export function hospitalCaseComplete(h){
-  if(h.chapter!==chapters.length)return false;
+  if(h.chapter!==coreFor(h).length)return false;
   if(h.questMode){
     const graph=graphFor(h),done=new Set();
     for(const row of h.log){
@@ -295,7 +304,9 @@ export function hospitalCaseComplete(h){
 }
 export const callOrder=h=>h.order.map(i=>201+i).join(" → ");
 const completedBells=h=>h.questMode?h.log.filter(([c,i])=>c===callStage&&i<3).length:h.done.length;
-export function initHospital(game,random=Math.random){
+export function initHospital(game,random=Math.random,mapScope="full"){
+  const profile=hospitalProfile(mapScope);
+  if(profile&&game.questEnabled!==true)throw Error("Compact requires quest mode");
   const order=[0,1,2];
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   game.map="hospital";
@@ -304,30 +315,33 @@ export function initHospital(game,random=Math.random){
   game.exitOpenings={};
   game.hospital.exitOpenings=game.exitOpenings;
   game.hospital.questMode=game.questEnabled===true;
-  if(game.hospital.questMode){
+  if(profile){
+    const {profileId,profileVersion}=profile;
+    Object.assign(game.hospital,{profileId,profileVersion,cars:[],liftOpen:[],order:[]});
+  }else if(game.hospital.questMode){
     game.hospital.fuseRooms=fuseLocations.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].id);
     game.hospital.routeSearchRooms=routeSearchAlternatives.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].prep[0].id);
   }
   const initialHumans=Object.keys(game.players).length;
   game.hospital.initialHumans=initialHumans;
   game.hospital.parallelLimit=Math.max(2,initialHumans);
-  game.hospital.extra=game.hospital.questMode?Math.min(42,Math.max(0,6*(initialHumans-1))):Math.min(4,Math.floor(initialHumans/2));
+  game.hospital.extra=profile?0:game.hospital.questMode?Math.min(42,Math.max(0,6*(initialHumans-1))):Math.min(4,Math.floor(initialHumans/2));
   game.stage="hospital";
-  game.seconds=hospitalScenario.seconds;
+  game.seconds=profile?.seconds??hospitalScenario.seconds;
   game.fuses=[{taken:false},{taken:false}];
   for(const [i,p] of Object.values(game.players).entries()){
     Object.assign(p,{x:[0,-1.2,1.2,-2.4][i%4]+Math.floor(i/4)*.6,z:.4+Math.floor(i/4),floor:F1,yaw:Math.PI});
   }
   for(const [i,g] of [game.ghost,game.partner].entries()){
-    if(g)Object.assign(g,{x:i?12:-12,z:0,floor:i?F2:B});
+    if(g)Object.assign(g,{x:i?12:-12,z:0,floor:profile?F1:i?F2:B});
   }
   // The current live rules issue exactly one initial flashlight per player.
   // Keep the same finite ward stock; no replacement torches are spawned.
-  for(const floor of levels)game.drops.push({x:11,z:-1.65,floor,item:{type:"ward",id:game.nextItemId++}});
-  if(game.hospital.questMode)for(const [floor,name] of [
+  for(const floor of hospitalLevelsFor(game.hospital))game.drops.push({x:11,z:-1.65,floor,item:{type:"ward",id:game.nextItemId++}});
+  if(game.hospital.questMode)for(const [floor,name] of profile?profile.wardRooms.map(name=>[F1,name]):[
     [B,"อุปกรณ์ 4"],[F1,"เก็บของ 5"],[F2,"พักฟื้น 2"],[ROOF,"ระบบปรับอากาศ 2"],
   ]){
-    const r=hospitalPlans[floor].rooms.find(q=>q.name===name),point=r?.spawn;
+    const r=hospitalPlan(game.hospital,floor).rooms.find(q=>q.name===name),point=r?.spawn;
     if(!point||!hospitalClear(point.x,point.z,floor,game))continue;
     game.drops.push({...point,floor,item:{id:game.nextItemId++,type:"ward"}});
   }
@@ -350,7 +364,7 @@ export function currentTasks(game,p){
   if(h.questMode){
     const ready=availableCaseTasks(h),carrier=p?.items?.some(item=>item.type==="fuse"),anyCarrier=Object.values(game.players).some(a=>!a.eliminated&&a.items?.some(item=>item.type==="fuse"));
     const drops=game.drops.filter(d=>d.item.type==="fuse").map(d=>({...d,title:"เก็บฟิวส์ที่ตก",name:"จุดสีฟ้า",kind:"pickup"}));
-    const panelReady=ready.includes(chapters[2][0])&&game.installed<2;
+    const panelReady=ready.includes(panelFor(h))&&game.installed<2;
     const others=ready.filter(t=>{
       const node=graphFor(h).byTask.get(t);
       if(t.kind==="panel")return false;
@@ -359,7 +373,7 @@ export function currentTasks(game,p){
     });
     // All genuine ready work is visible. Only active sessions are capped
     // (one per actor, one per task; fixed initial roster), not discovery.
-    return [...(panelReady&&(carrier||!p&&anyCarrier)?[chapters[2][0]]:[]),...(!carrier?drops:[]),...others];
+    return [...(panelReady&&(carrier||!p&&anyCarrier)?[panelFor(h)]:[]),...(!carrier?drops:[]),...others];
   }
   if(inCallStage(h))return availableCaseTasks(h);
   if(h.chapter===1||h.chapter===2){
@@ -383,7 +397,7 @@ export function hospitalMission(game,p){
   }
   const next=choices.find(t=>t.floor===p?.floor)??choices[0];
   if(!next){
-    if(!hospitalCaseComplete(h))return {title:"ตรวจบันทึกภารกิจ",hint:"ทางหนีทั้ง 4 ยังล็อก"};
+    if(!hospitalCaseComplete(h))return {title:"ตรวจบันทึกภารกิจ",hint:"ทางหนีทั้ง "+hospitalEscapePlans(h).length+" ยังล็อก"};
     const exits=escapeTasks(h);
     const completed=exits.filter(q=>exitIsOpen(h,q.route));
     const t=(completed.length?completed:exits).sort((a,b)=>{
@@ -418,13 +432,13 @@ export const liftDoorOpen=(h,id,floor)=>liftDoorFraction(h,id,floor);
 export const liftCabinY=(h,id)=>liftCarY(h,id,elevation);
 export const liftCabinOpen=(h,id)=>liftCabinOpenFraction(h,id);
 export function liftCanBoard(game,floor,id,destination){
-  return game.installed>=2&&levels.includes(floor)&&!!shafts[id]&&
+  return !isCompact(game.hospital)&&game.installed>=2&&levels.includes(floor)&&!!shafts[id]&&
     (destination==null||levels.includes(destination))&&!game.hospital.liftTrips?.[id];
 }
 // The cabin is an actual walkable region. A nearby landing or call button
 // can never satisfy the floor selection check, even for a forged packet.
 export function hospitalInsideLift(game,p){
- if(!p||p.transit)return null;
+ if(!p||p.transit||isCompact(game.hospital))return null;
  const h=game.hospital,q=shafts.find(q=>insideLiftBounds(p,q));
  return q&&h.cars[q.id]===p.floor&&!h.liftTrips?.[q.id]?q:null;
 }
@@ -500,7 +514,7 @@ export function tickHospitalLifts(game,dt){
 }
 export function hospitalTravel(game,p){
   if(!p||p.transit||p.hidden||p.hospitalHide||p.camera!=null||p.eliminated||p.downed)return null;
-  const h=game.hospital,inside=hospitalInsideLift(game,p),plan=hospitalPlans[p.floor];
+  const h=game.hospital,inside=hospitalInsideLift(game,p),plan=hospitalPlan(h,p.floor);
   if(!plan)return null;
   const port=inside?plan.ports.find(q=>q.kind==="lift"&&q.id===inside.id):
     plan.ports.find(q=>q.kind!=="stairs"&&(distance(p,q)<1.46&&sight(p,q,game)||
@@ -630,15 +644,16 @@ const routeSearchAlternatives=questEscapePlans.map((plan,route)=>routeSearchName
 // Public physical station catalogue; include *every* possible randomized
 // alternative, all roster-scaled stations, and route equipment. No round
 // status, random assignment, secret answer or progress is read here.
-export function hospitalTraceStations(){
- const candidates=[...chapters.flat(),...additional,...questAdditional,...fuseLocations.flat(),...questEscapePlans.flatMap(p=>[...p.prep,p.exit]),...routeSearchAlternatives.flatMap(list=>list.flatMap(p=>[...p.prep,p.exit]))];
+const compactRoutes=compactExits(compactRooms,questEscapePlans);
+export function hospitalTraceStations(h){
+ const candidates=isCompact(h)?[...compactChapters.flat(),...compactRoutes.flatMap(p=>[...p.prep,p.exit])]:[...chapters.flat(),...additional,...questAdditional,...fuseLocations.flat(),...questEscapePlans.flatMap(p=>[...p.prep,p.exit]),...routeSearchAlternatives.flatMap(list=>list.flatMap(p=>[...p.prep,p.exit]))];
  const byPosition=new Map();for(const q of candidates){
   if(![q.x,q.z,q.floor].every(Number.isFinite))continue;const id="hospital:station:"+[q.floor,q.x.toFixed(3),q.z.toFixed(3)].join(":");
   if(!byPosition.has(id))byPosition.set(id,{id,title:q.name||"จุดอุปกรณ์",x:q.x,z:q.z,floor:q.floor});
  }
  return [...byPosition.values()];
 }
-export const hospitalEscapePlans=h=>h.questMode?
+export const hospitalEscapePlans=h=>isCompact(h)?compactRoutes:h.questMode?
   (Array.isArray(h.routeSearchRooms)?routeSearchAlternatives.map((group,i)=>group.find(plan=>plan.prep[0].id===h.routeSearchRooms[i])??questEscapePlans[i]):questEscapePlans):escapePlans;
 // Kept for callers of the old guide; there is no global minimum time.
 export const MINIMUM_ESCAPE_SECONDS=0;
@@ -732,7 +747,7 @@ const leafOccupies=(p,d)=>!!p&&!p.eliminated&&(
   p.hospitalHide&&[p.hospitalHide.exit,p.hospitalHide.entered].some(q=>insideLeaf(q,d)));
 export function hospitalDoorAction(game,p,requested=null){
   if(!game.hospital||!p||p.transit||p.hidden||p.hospitalHide||p.eliminated||p.downed)return null;
-  const h=game.hospital,plan=hospitalPlans[p.floor];
+  const h=game.hospital,plan=hospitalPlan(h,p.floor);
   if(!plan)return null;
   const door=plan.doors.filter(d=>(requested==null||d.id===requested)&&distance(p,d)<1.36&&sight(p,doorFace(p,d),game))
     .sort((a,b)=>distance(p,a)-distance(p,b))[0];
@@ -759,7 +774,8 @@ export function toggleHospitalDoor(game,p,id){
 }
 export function hospitalUtility(game,p,ghost=false){
   const h=game.hospital;
-  const plan=hospitalPlans[p.floor];
+  const plan=hospitalPlan(h,p.floor);
+  if(!plan)return null;
   const door=hospitalDoorAction(game,p);
   // Opening a blocked path is more important than nearby furnishings.
   if(door?.kind==="door"&&h.closed[door.point.door])return door;
@@ -771,7 +787,7 @@ export function hospitalUtility(game,p,ghost=false){
   if(kind==="hide"&&Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
   if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
     return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
-  if(kind==="camera"&&game.installed<2)return {kind:"locked",text:"กล้องดับ · คืนไฟลิฟต์ก่อน"};
+  if(kind==="camera"&&game.installed<2)return {kind:"locked",text:isCompact(h)?"กล้องดับ · ต่อไฟสำรองก่อน":"กล้องดับ · คืนไฟลิฟต์ก่อน"};
   if((kind==="heal"||hasMedkitCache(game,"hospital:"+id))&&full(p))return {kind:"locked",text:"ของเต็ม"};
   if(kind==="supply"&&full(p))return {kind:"locked",text:"ของเต็ม"};
   const text={glass:"ทุบกระจก",push:"ผลักรถเข็น",curtain:h.closed[id]?"ปิดม่าน":"เปิดม่าน",hide:"ซ่อน"+point.name,camera:"ดูกล้องสด · 15 วิ",switch:(h.lights[point.roomCode]?"ปิดไฟ ":"เปิดไฟ ")+point.roomCode,
@@ -823,7 +839,7 @@ export function tickHospitalHide(game,p,input,dt){
     // until the entire crawl/closet motion is finished.
     const t=Math.min(1,(1-hide.remaining/hide.duration)/.28),v=t*t*(3-2*t);
     const q={x:hide.entered.x+(hide.exit.x-hide.entered.x)*v,z:hide.entered.z+(hide.exit.z-hide.entered.z)*v,floor:p.floor};
-    if(!hospitalClear(q.x,q.z,q.floor,game)||!hospitalPassable(p,q,closedDoors(game,p.floor))){
+    if(!hospitalClear(q.x,q.z,q.floor,game)||!hospitalPassable(p,q,closedDoors(game,p.floor),game.hospital)){
       leaveHospitalHide(game,p,true);return true;
     }
     Object.assign(p,q,{yaw:hide.yaw,pitch:0});
@@ -838,10 +854,11 @@ export function tickHospitalHide(game,p,input,dt){
 export function utility(game,p,q){
   if(p.hospitalHide)return false;
   const h=game.hospital;
+  if(q.kind!=="door"&&isCompact(h)&&!hospitalPlan(h,q.floor)?.spots.some(spot=>spot.id===q.id&&spot.kind===q.kind))return false;
   switch(q.kind){
     case "hide":
       if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;
-      if(!hospitalClear(q.shelter.exit.x,q.shelter.exit.z,q.floor,game)||!hospitalPassable(p,q.shelter.exit,closedDoors(game,p.floor)))return false;
+      if(!hospitalClear(q.shelter.exit.x,q.shelter.exit.z,q.floor,game)||!hospitalPassable(p,q.shelter.exit,closedDoors(game,p.floor),game.hospital))return false;
       // Host owns the actual approach and shelter anchor. During the
       // animation the survivor remains attackable at a valid free tile.
       const duration=hideDuration(q.shelter.kind,"enter");
@@ -852,7 +869,7 @@ export function utility(game,p,q){
       animate(p,"hide");
       break;
     case "push":case "curtain":{
-      const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
+      const device=hospitalPlan(h,q.floor).devices.find(d=>d.id===q.id);
       const next=devicePose(device,{closed:{[q.id]:!h.closed[q.id]}});
       if([game.ghost,game.partner,...Object.values(game.players)].some(v=>v&&samePhotoDimension(p,v)&&leafOccupies(v,next)))return false;
       h.closed[q.id]=!h.closed[q.id];break;
@@ -861,7 +878,7 @@ export function utility(game,p,q){
     case "door":return toggleHospitalDoor(game,p,q.door);
     case "camera":p.camera=0;p.monitorTime=15;break;
     case "switch":
-      if(!hospitalPlans[q.floor]?.rooms.some(r=>r.code===q.roomCode))return false;
+      if(!hospitalPlan(h,q.floor)?.rooms.some(r=>r.code===q.roomCode))return false;
       h.lights[q.roomCode]=!h.lights[q.roomCode];break;
     case "heal":if(!takeMedkitCache(game,p,"hospital:"+q.id))return false;h.used.push(q.id);break;
     case "supply":if(q.id%2===0?!takeMedkitCache(game,p,"hospital:"+q.id):!addItem(game,"ward",p))return false;h.used.push(q.id);break;
@@ -894,10 +911,10 @@ export function hospitalAction(game,p){
   const door=hospitalDoorAction(game,p);
   if(door?.kind==="door"&&h.closed[door.point.door])return door;
   const near=q=>distance(p,q)<(q.questType==="bell"?.65:1.65)&&sight(p,q,game);
-  if(near(panel)&&game.installed<2&&p.job){
+  if(near(panelFor(h))&&game.installed<2&&p.job){
     if(h.questMode){
       const done=doneIds(h);
-      if(!fuseIds.some(id=>done.has(id)))return {kind:"locked",text:"ตรวจกล้องรถกู้ชีพและค้นฟิวส์ก่อน"};
+      if(!fuseIds.some(id=>done.has(id)))return {kind:"locked",text:isCompact(h)?"ตรวจสมุดรถกู้ชีพและค้นฟิวส์ก่อน":"ตรวจกล้องรถกู้ชีพและค้นฟิวส์ก่อน"};
       const item=p.items.find(i=>i.type==="fuse");
       return item?{kind:"panel",chapter:2,index:undefined,taskId:"hospital:panel:"+game.installed,items:[item],text:"ติดตั้งฟิวส์ "+(game.installed+1)+"/2"}:{kind:"locked",text:"ต้องใช้ฟิวส์ · "+game.installed+"/2"};
     }
@@ -992,7 +1009,7 @@ export function hospitalInteract(game,p,a,request){
   if(a.kind==="panel"){
     if(!a.items?.length||a.items[0]!==resolved.items[0])return false;
     if(h.questMode&&game.installed===1&&!fuseIds.every(id=>doneIds(h).has(id)))return false;
-    if(!performQuest(game,p,chapters[2][0],"hospital:panel:"+game.installed,request,"fuse",chapters[2][0].workSeconds))return false;
+    if(!performQuest(game,p,panelFor(h),"hospital:panel:"+game.installed,request,"fuse",panelFor(h).workSeconds))return false;
     p.items=p.items.filter(i=>i!==a.items[0]);game.installed++;
     animate(p,"panel");
     if(game.installed===2){
@@ -1049,8 +1066,8 @@ function recordGraphCompletion(h,c,i){
   const wasComplete=hospitalCaseComplete(h);
   h.log.push([c,i]);done.add(node.id);
   // Compatibility cursor follows the necessary narrative, not extra records.
-  h.chapter=chapters.findIndex((chapter,c)=>chapter.some((_,index)=>!done.has(caseId(c,index))));
-  if(h.chapter<0)h.chapter=chapters.length;
+  h.chapter=coreFor(h).findIndex((chapter,c)=>chapter.some((_,index)=>!done.has(caseId(c,index))));
+  if(h.chapter<0)h.chapter=coreFor(h).length;
   h.done=caseChapter(h,h.chapter).map((_,index)=>index).filter(index=>done.has(caseId(h.chapter,index)));
   if(!wasComplete&&hospitalCaseComplete(h))resetHospitalRoutes(h);
   return true;
@@ -1072,7 +1089,7 @@ function advanceCase(h,game){
 export function hospitalWarp(game,g,request){
   if(!game.hospital||g.type!=="blackout"||!g.active||hunterSkillLocked(g)||g.traceAiming||g.traceChannel||g.delay||g.stun||g.frozen||g.power||g.attack||
     g.listenTime||g.wardrobeSearch||g.transit||g.warpWait>0||typeof request!=="string")return false;
-  const room=levels.flatMap(f=>hospitalPlans[f].rooms).find(r=>request==="warp:"+r.code);
+  const room=hospitalLevelsFor(game.hospital).flatMap(f=>hospitalPlan(game.hospital,f).rooms).find(r=>request==="warp:"+r.code);
   if(!room)return false;
   const actors=[game.ghost,game.partner,...Object.values(game.players)];
   const point=[room.warp,room.spawn,room.station].find(q=>hospitalClear(q.x,q.z,q.floor,game)&&
