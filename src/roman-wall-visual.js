@@ -3,59 +3,84 @@
 import * as T from "three";
 import {ROMAN_WALL as R} from "./roman-wall-geometry.js";
 import {height} from "./stairs.js";
-const metal=new T.MeshBasicMaterial({color:0x3b4b4c});
-const board=new T.MeshBasicMaterial({color:0x755b37});
-const rim=new T.MeshBasicMaterial({color:0xc29b58});
-const strip=new T.MeshBasicMaterial({color:0x263232});
+import {boxBatch} from "./box-batch.js";
+
+// Only the local aiming guide is unlit. Installed walls share the map's
+// diffuse materials, including torch, emergency lights, fog and blackout.
 const previewMat=new T.MeshBasicMaterial({color:0x64eab5,transparent:true,opacity:.25,depthWrite:false});
 const previewLine=new T.LineBasicMaterial({color:0xaaffd3,transparent:true,opacity:.9});
-const guideEdge=new T.EdgesGeometry(unit);
 const unit=new T.BoxGeometry(1,1,1);
 const edge=new T.EdgesGeometry(unit);
-function box(root,x,y,z,w,h,d,m){
- const o=new T.Mesh(unit,m);o.position.set(x,y,z);o.scale.set(w,h,d);root.add(o);return o;
-}
-function solid(length){
- const root=new T.Group();
- box(root,0,.56,0,length,.88,.16,board);
- box(root,0,R.height-.055,0,length,.11,R.thickness,rim);
- box(root,0,.17,0,length,.13,.22,metal);
- const n=Math.max(1,Math.ceil(length/1.1));
+function solid(length,materials){
+ const root=new T.Group(),{box,finish}=boxBatch(root,materials);
+ const iron=0x394744,rust=0x784733,bolt=0x939086;
+ const n=Math.ceil(length/1.28),span=(length-.10)/n;
+ const grain=[0xe1d6bd,0xb9b99d,0xd7b995,0xbca58b];
+ // Salvaged planks. Turn the long grain with the timber and hide
+ // the joints under the posts, keeping the top free for vaulting.
+ box(0,R.height-.038,0,length,.076,R.thickness,"plain",iron);
+ box(0,.125,0,length,.075,.168,"plain",0x313935);
  for(let i=0;i<=n;i++){
-  const x=(i/n-.5)*Math.max(0,length-.12);box(root,x,.53,0,.085,1.0,.22,metal);
- }
- for(let i=0;i<n;i++){
-  const x=((i+.5)/n-.5)*length,span=length/n;
-  for(const sign of [-1,1]){
-   const o=box(root,x,.57,sign*.092,Math.hypot(span*.86,.56),.063,.026,strip);
-   o.rotation.z=(i%2?1:-1)*Math.atan2(.56,span*.86);
+  const x=(i-n/2)*span;
+  box(x,.515,0,.081,.94,.184,"plain",iron);
+  box(x,.043,0,.10,.086,R.thickness,"plain",0x282f2d);
+  for(const y of [.17,.935]){
+   box(x,y,0,.096,.082,.20,"plain",rust);
+   box(x,y,0,.031,.031,.212,"plain",bolt,0,Math.PI/4);
+  }
+  if(i===n)break;
+  const mid=x+span/2;
+  for(let k=0;k<4;k++){
+   box(mid,.265+k*.203,0,.194,span-.062,.116,"wood",grain[(i+k)%4],0,Math.PI/2);
+  }
+  const run=span-.16,rise=.688,angle=(i%2?-1:1)*Math.atan2(rise,run);
+  for(const side of [-1,1]){
+   const face=(z,y,w,h,d,color,tilt=0,offset=0)=>
+    box(mid+offset,y,side*z,w,h,d,"plain",color,0,tilt);
+   face(.072,.568,Math.hypot(run,rise)+.045,.084,.028,iron,angle);
+   for(const end of [-1,1]){
+    face(.09,.568+end*(i%2?-1:1)*rise/2,.026,.026,.012,bolt,angle,end*run/2);
+   }
+   // Short pieces of faded warning tape, never a luminous full-length rim.
+   if(i===0||i===n-1){
+    face(.059,.853,.288,.083,.004,0xba8944);
+    for(const dx of [-.098,0,.098])face(.062,.853,.044,.077,.004,0x363631,side*-.50,dx);
+   }
   }
  }
+ finish();
  return root;
+}
+function removeWall(root){
+ root.removeFromParent();
+ for(const mesh of root.children){
+  mesh.dispose();
+  mesh.geometry.dispose();
+ }
 }
 function pose(root,game,w){
  const x=(w.ax+w.bx)/2,z=(w.az+w.bz)/2;
  root.position.set(x,height({x,z,floor:w.floor,...(game.dorm?{v2:true}:{})}),z);
  root.rotation.y=-Math.atan2(w.bz-w.az,w.bx-w.ax);
 }
-export function createRomanWallVisual(scene){
+export function createRomanWallVisual(scene,materials){
  const walls=new Map(),preview=new T.Group();
- const mesh=box(preview,0,R.height/2,0,1,R.height,R.thickness,previewMat);
+ const mesh=new T.Mesh(unit,previewMat);mesh.position.y=R.height/2;mesh.scale.set(1,R.height,R.thickness);preview.add(mesh);
  const line=new T.LineSegments(edge,previewLine);line.position.y=R.height/2;line.scale.set(1,R.height,R.thickness);preview.add(line);
  // The upper wire guide identifies the complete lateral span even when
  // the player is looking straight ahead and the belt covers the low slab.
- const guide=new T.LineSegments(guideEdge,previewLine);guide.name="placement-span-guide";guide.position.y=.84;guide.scale.set(1,1.68,.035);preview.add(guide);preview.visible=false;scene.add(preview);
+ const guide=new T.LineSegments(edge,previewLine);guide.name="placement-span-guide";guide.position.y=.84;guide.scale.set(1,1.68,.035);preview.add(guide);preview.visible=false;scene.add(preview);
  function hide(){preview.visible=false;for(const g of walls.values())g.visible=false;}
  function update(game,viewer,prediction,allowPreview=true){
   hide();if(!game||!viewer)return;
   const ids=new Set((game.romanWalls||[]).map(w=>w.id));
-  for(const [id,g] of walls)if(!ids.has(id)){g.removeFromParent();walls.delete(id);}
+  for(const [id,g] of walls)if(!ids.has(id)){removeWall(g);walls.delete(id);}
   for(const w of game.romanWalls||[]){
    if(w.floor!==viewer.floor)continue;
    let g=walls.get(w.id);
    const length=Math.hypot(w.bx-w.ax,w.bz-w.az);
-   if(g&&Math.abs((g.userData.length||0)-length)>.0001){g.removeFromParent();walls.delete(w.id);g=null;}
-   if(!g){g=solid(length);g.userData.length=length;g.name="romanWall:"+w.id;walls.set(w.id,g);scene.add(g);}
+   if(g&&Math.abs((g.userData.length||0)-length)>.0001){removeWall(g);walls.delete(w.id);g=null;}
+   if(!g){g=solid(length,materials);g.userData.length=length;g.name="romanWall:"+w.id;walls.set(w.id,g);scene.add(g);}
    pose(g,game,w);g.visible=true;
   }
   if(allowPreview&&prediction&&prediction.floor===viewer.floor){

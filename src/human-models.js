@@ -1,4 +1,4 @@
-import {romanGear} from "./survivors/roman.js";
+import {workJacket} from "./survivors/workwear.js";
 import {engineerGear} from "./survivors/engineer.js";
 import {magicianGear} from "./survivors/magician.js";
 import {buildFirstAidGear} from "./survivors/first-aid-gear.js";
@@ -84,7 +84,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="journalist")journalistGear(r,mats);
   if(job==="magician")magicianGear(r,mats);
   if(job==="engineer")engineerGear(r,mats);
-  if(job==="roman")romanGear(r,mats);
+  if(job==="roman")workJacket(r,mats);
   // Keep lamp last for camera, vision and cinematic visibility toggles.
   workLight(r,mats);
   if(job==="electrician"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman")batchElectrician(root);
