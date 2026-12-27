@@ -843,6 +843,8 @@ export function createAudioEngine({
       case "cameraOn": tone(330,640,.16,.07); grit(2700,.16,.24);break;
       case "cameraOff": tone(640,330,.16,.07); near(600,.14,.25);break;
       case "cameraChannel": grit(2100,.19,.20); tone(810,510,.12,.07);break;
+      case "osmanShutter": grit(3600,.09,.32);strike(.035,1320,.31);near(180,.22,.37,.05);break;
+      case "osmanPortal": grit(1200,.26,.15);tone(120,55,.38,.055,{type:"triangle"});break;
       // Different step rhythm is controlled by ambience(). Different
       // footfalls use distinct impact and shoe scuff profiles too.
       case "walkStep": near(270,.21,.54*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1260,.13,.18*SELF_FOOTSTEP_PLAYBACK_GAIN);break;

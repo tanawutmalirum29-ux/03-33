@@ -5,6 +5,7 @@ import {MAX_NAME_LENGTH} from "../src/player-name.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
+import {checkTeamLayout} from "./team-layout.mjs";
 import {build} from "esbuild";
 import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
@@ -31,6 +32,13 @@ try{
    assert.equal(await page.locator("#playerName").inputValue(),"ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0,MAX_NAME_LENGTH));
    await page.locator("#host").click();await page.locator("#room").waitFor({state:"visible",timeout:90000});
    assert.equal(await page.locator("#roster .seat").count(),10);
+   await checkTeamLayout(page,"#roster");
+   assert.equal(await page.locator("#humanSeats .seat").count(),8);
+   assert.equal(await page.locator("#ghostSeats .seat").count(),2);
+   await page.locator("#seatGuide").click();
+   assert(await page.locator("#lobbyHelp").isVisible());
+   await page.locator("#popupBack").click();
+   assert(await page.locator("#lobbyHelp").isHidden());
    const code=await page.locator("#number").textContent();
    assert.equal(await page.locator("#lobbyMap").textContent(),"หอพักต้องห้าม");
    const initial=await page.locator("#lobbyMap").evaluate(el=>{
@@ -45,7 +53,9 @@ try{
      };
    });
    assert(initial.same&&initial.nonoverlap&&initial.inside,JSON.stringify(initial));
+   const scroll=await page.locator("#humanSeats").evaluate(list=>list.scrollTop=Math.min(60,list.scrollHeight-list.clientHeight));
    await page.locator("#lobbyMap").click();await page.waitForFunction(()=>document.querySelector("#lobbyMap").textContent==="โรงพยาบาลร้าง");
+   assert.equal(await page.locator("#humanSeats").evaluate(list=>list.scrollTop),scroll);
    assert.equal(await page.locator("#number").textContent(),code);
    assert.equal(await page.locator("#roster .seat").count(),10);
    await page.locator("#lobbyMap").click();await page.waitForFunction(()=>document.querySelector("#lobbyMap").textContent==="หอพักต้องห้าม");

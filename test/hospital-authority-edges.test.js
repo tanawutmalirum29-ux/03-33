@@ -74,7 +74,9 @@ test("disconnect inside a shared moving lift releases the exact quest item at it
 });
 test("an actual hunter strike interrupts route work; prior checkpoint survives and stale nonce cannot drive teammate takeover",async()=>{
  const {attackYaw}=await import("../src/ghost-combat.js"),{sight}=await import("../src/floor.js");
- const g=setup([0,1],{secondGhost:{slot:9,type:"doll"}}),h=g.hospital,a=g.players[0],b=g.players[1];
+ // This handoff needs the victim to survive a one-heart hit. A random
+ // Hope Extinguished roll after completing the case takes both hearts.
+ const g=setup([0,1],{secondGhost:{slot:9,type:"doll",perk:"silent"}}),h=g.hospital,a=g.players[0],b=g.players[1];
  completeCaseFixture(h);g.installed=2;
  const target=hospitalEscapePlans(h)[3].prep[0],id=hospitalTaskId(g,target);
  put(a,target);tick(g,{0:{use:true}});

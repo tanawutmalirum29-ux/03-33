@@ -35,18 +35,23 @@ test("hospital pilot reaches a narrow B1 waypoint without overshooting into a pa
   assert.ok(Math.hypot(p.x-target.x,p.z-target.z)<1.1);
 });
 
-test("hospital bot clears a full belt for a real quest fuse without discarding another fuse",()=>{
+test("hospital bot clears a full belt for a real quest fuse while preserving its emergency flashlight and carried fuse",()=>{
   const g=round(),p=g.players[0];g.hospital.chapter=1;
   const target=chapters[1][0];place(p,target);
   const carried=addItem(g,"fuse",p),empty=p.items.find(i=>i.type==="light");addItem(g,"ward",p);empty.battery=0;
-  assert.equal(p.items.length,4);
-  assert.equal(hospitalObjectiveInput(g,0,p,target,dt).drop,empty.id);
+  const spare=p.items.find(i=>i.type==="ward");
+  assert.ok(spare);assert.equal(p.items.length,4);
+  // The only flashlight still provides emergency light even at zero battery.
+  assert.equal(hospitalObjectiveInput(g,0,p,target,dt).drop,spare.id);
   step(g,{0:hospitalObjectiveInput(g,0,p,target,dt)},dt);
-  assert.ok(p.items.some(i=>i.id===carried.id));assert.equal(p.items.length,3);
+  assert.ok(p.items.some(i=>i.id===carried.id));
+  assert.ok(p.items.some(i=>i.id===empty.id));
+  assert.ok(!p.items.some(i=>i.id===spare.id));assert.equal(p.items.length,3);
   const input=hospitalObjectiveInput(g,0,p,target,dt);
   assert.equal(input.use,true);
   step(g,{0:input},dt);
   assert.ok(g.fuses[0].taken);assert.ok(p.items.some(i=>i.id===carried.id));
+  assert.ok(p.items.some(i=>i.id===empty.id));
 });
 
 test("one initial flashlight only: replacement stock cannot be collected or bait the hospital bot",()=>{

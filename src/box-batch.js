@@ -7,7 +7,7 @@ export function boxBatch(group,materials){
     if(!batch.has(material))batch.set(material,[]);
     batch.get(material).push({x,y,z,w,h,d,tint,ry,rz,rx});
   }
-  function finish(){
+  function finish(onBatch){
     const temp=new T.Object3D(),color=new T.Color();
     for(const [key,rows] of batch){
       const geo=new T.BoxGeometry();
@@ -17,6 +17,7 @@ export function boxBatch(group,materials){
         mesh.setMatrixAt(i,temp.matrix);mesh.setColorAt(i,color.setHex(tint).convertLinearToSRGB());
       });
       mesh.computeBoundingSphere();group.add(mesh);
+      onBatch?.(mesh);
     }
   }
   return {box,finish};

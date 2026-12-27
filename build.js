@@ -35,7 +35,7 @@ await build({
 // hash makes each changed asset URL distinct; local offline files also
 // support the query and the ZIP still contains their ordinary names.
 let html=await readFile("dist/index.html","utf8");
-for(const name of ["game.js","style.css","work.css","ward.css"]){
+for(const name of ["game.js","style.css","work.css","ward.css","round.css"]){
   const hash=createHash("sha256").update(await readFile("dist/"+name)).digest("hex").slice(0,16);
   html=html.replaceAll('"'+name+'"','"'+name+'?v='+hash+'"');
 }
@@ -43,7 +43,7 @@ await writeFile("dist/index.html",html);
 // The archive can be downloaded once and opened with no server or internet.
 const offline = {};
 const portraits=(await readdir("dist/portraits")).filter(name=>/\.webp$/.test(name)).map(name=>"portraits/"+name);
-for (const name of [workerName, "index.html", "style.css", "work.css", "ward.css", "game.js", "three-license.txt", "favicon.ico", "favicon-32.png", "favicon-192.png", "favicon.svg", "apple-touch-icon.png", ...["light","ward","fuse","key","tape","log","film","medkit"].map(type=>"items/"+type+".webp"), ...portraits]) {
+for (const name of [workerName, "index.html", "style.css", "work.css", "ward.css", "round.css", "maps.webp", "game.js", "three-license.txt", "favicon.ico", "favicon-32.png", "favicon-192.png", "favicon.svg", "apple-touch-icon.png", ...["light","ward","fuse","key","tape","log","film","medkit"].map(type=>"items/"+type+".webp"), ...portraits]) {
   offline[name] = await readFile("dist/" + name);
 }
 await writeFile("dist/03-33-offline.zip", zipSync(offline, { level: 7 }));

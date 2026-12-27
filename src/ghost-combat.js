@@ -1,3 +1,5 @@
+import {echoEntries} from "./osman-world.js";
+import {samePhotoDimension} from "./world-dimension.js";
 import { magicianDecoyEntries,hitMagicianDecoy,magicianInvisible } from "./magician.js";
 import { listening } from "./listen-perk.js";
 // Authoritative melee state; clients can only request a swing.
@@ -7,6 +9,7 @@ import { distance, sight, together } from "./floor.js";
 // Authored reach (2.2/2/2.1 m), with a shared 130-degree total arc.
 // Literal metre/degree values avoid rounding artifacts in the HUD.
 export const GHOST_ATTACKS=Object.freeze({
+ osman:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  shadow:Object.freeze({reach:2.1,angle:130,windup:.30,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  warden:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  doll:Object.freeze({reach:2,angle:130,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
@@ -23,14 +26,14 @@ export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
 // A shadow hunter may request a melee attack while still in shadow. The
 // host reforms first; actual beginAttack still refuses a shadow body.
-export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.vault&&!g.breakWall&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
+export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.vault&&!g.breakWall&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.osmanExitRecovery&&!g.osmanPhoto&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackReady=g=>attackIntentReady(g)&&!g.shadowActive;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
  const g=game.ghost,r=attackRules(g);
  if(g.hearts===0||!Number.isFinite(yaw))return null;
- return [...magicianDecoyEntries(game),...Object.entries(game.players)].filter(([,p])=>{
-   if(visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
+ return [...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([,p])=>{
+   if(!samePhotoDimension(g,p)||visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||!p.echo&&p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
    return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
  }).sort(([,a],[,b])=>Number(!!a.shield)-Number(!!b.shield)||distance(g,a)-distance(g,b))[0]||null;
@@ -39,9 +42,11 @@ export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
 // invisibility detector for a local host. Physical strikes still use the
 // unrestricted attackTarget and can hit a hidden magician by contact.
 export const attackPreviewTarget=(game,yaw)=>attackTarget(game,yaw,true);
+const cloakAttacks=new WeakSet();
+export const cloakAttack=g=>cloakAttacks.has(g);
 export function beginAttack(g){
  if(!attackReady(g)||!Number.isFinite(g.yaw))return false;
- if(isCloaked(g))g.power=0;
+ cloakAttacks.delete(g);if(isCloaked(g)){cloakAttacks.add(g);g.power=0;}
  g.attack={phase:"windup",remaining:attackRules(g).windup,yaw:g.yaw};
  g.attackSeq=(g.attackSeq||0)+1;
  g.windup=.001;g.victim=null;
@@ -95,7 +100,7 @@ export function tickAttack(game,dt){
    g.attack.remaining-=used;time-=used;
    g.windup=Math.max(.001,r.windup-g.attack.remaining);
    const tracked=attackPreviewTarget(game,g.attack.yaw)?.[0];
-   g.victim=tracked!=null&&!String(tracked).startsWith("@magician:")?tracked:null;
+   g.victim=tracked!=null&&!String(tracked).startsWith("@")?tracked:null;
    if(g.attack.remaining>1e-9)return null;
    g.attack.phase="strike";g.attack.remaining=r.strike;
  }

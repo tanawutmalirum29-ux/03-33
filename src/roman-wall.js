@@ -1,3 +1,5 @@
+import {scoreSkillEpisode} from "./score-system.js";
+import {samePhotoDimension} from "./world-dimension.js";
 import {ROMAN_WALL as R,romanWallBlocked,wallProjection,vaultProgress} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
@@ -63,7 +65,7 @@ export function placeRomanWall(game,p,yaw=p?.yaw){
  // Preview never reveals invisible actors. Only the host refuses an
  // occupied placement (including an existing vault's committed route).
  for(const q of [...Object.values(game.players||{}),...hunters(game)]){
-  if(q.eliminated||q.escaped||q.hearts===0||q.floor!==w.floor||q.hidden||q.hospitalHide)continue;
+  if(!samePhotoDimension(p,q)||q.eliminated||q.escaped||q.hearts===0||q.floor!==w.floor||q.hidden||q.hospitalHide)continue;
   if(wallProjection(w,q.x,q.z).distance<R.body+R.thickness/2+.06)return false;
   if(q.vault)for(let i=0;i<=10;i++){
    const v=q.vault,x=v.fromX+(v.toX-v.fromX)*i/10,z=v.fromZ+(v.toZ-v.fromZ)*i/10;
@@ -137,7 +139,7 @@ export function tickVault(game,p,dt){
   return true;
  }
  Object.assign(p,{x,z,floor:v.floor,yaw:v.yaw,motion:0,motionX:0,motionZ:0,running:false,crouch:false});
- v.remaining=next;if(next<=EPS)delete p.vault;return true;
+ v.remaining=next;if(next<=EPS){if(!p.job){const wall=(game.romanWalls||[]).find(w=>w.id===v.wallId),owner=wall&&wallOwners.get(wall);if(owner)scoreSkillEpisode(game,owner,"wall:"+v.wallId+":"+Number(!!p.secondary));}delete p.vault;}return true;
 }
 export function botVault(game,p,input){
  if(!game.romanWalls?.length||!input||Math.hypot(input.forward||0,input.right||0)<.15)return false;

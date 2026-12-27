@@ -2,7 +2,8 @@
 // actual collision. Visual treads use the rendered discrete top, not the
 // smoother actor-camera incline (which can lie below the visible step).
 import {flights,run,storey,stairAt} from "./dorm-plan.js";
-import {cores,levels as hospitalLevels,elevation,ceiling,hospitalStairAt,STAIR_RUN,STAIR_DEPTH,isHospitalFloor} from "./hospital-plan.js";
+import {cores,elevation,hospitalStairAt,STAIR_RUN,STAIR_DEPTH,isHospitalFloor} from "./hospital-plan.js";
+import {hospitalFlight,hospitalTreadHeight,flightOffset,flightWidth} from "./hospital-treads.js";
 import {height} from "./stairs.js";
 export function shadowStairArea(game,p,landing=true){
  if(!p||![p.x,p.z,p.floor].every(Number.isFinite))return false;
@@ -35,18 +36,7 @@ export function shadowSurfaceHeight(p){
    return (base-3)*storey+(i+1)*storey/22;
   }
  }
- if(isHospitalFloor(p.floor)){
-  const c=hospitalStairAt(p);
-  if(c){
-   const sign=p.x<c.x?-1:1,base=p.floor-(sign>0?1:0);
-   if(base>=10&&base<13){
-    const h=ceiling(base),d=(p.z-c.z)*c.dir,n=Math.round(h/.34),rise=h/(2*n);
-    if(d>=STAIR_RUN)return elevation(base)+h/2;
-    const j=Math.max(0,Math.min(n-1,Math.floor(d/(STAIR_RUN/n))));
-    return elevation(base)+(sign<0?j+1:2*n-j-1)*rise;
-   }
-  }
- }
+ if(isHospitalFloor(p.floor))return hospitalTreadHeight(p);
  return height(p);
 }
 // Exact rectangles match dorm-scene.deck and hospital-scene.hospitalLevel.
@@ -71,10 +61,10 @@ export function shadowStairSurfaces(game,p,radius=8){
    const floors=[base-1,base,base+1].filter(f=>f>=10&&f<13);
    keys.push("h:"+c.id+":"+floors.join(","));
    for(const f of floors){
-    const h=ceiling(f),n=Math.round(h/.34),rise=h/(2*n),length=STAIR_RUN/n,Y=elevation(f);
+    const {height:h,count:n,run:length,top}=hospitalFlight(f),Y=elevation(f);
     for(let j=0;j<n;j++)for(const s of [-1,1])
-     out.push({x:c.x+s*1.36,z:c.z+c.dir*(j+.5)*length,y:Y+(s<0?j+1:2*n-j-1)*rise,w:2.66,d:length+.008,kind:"tread",floor:s<0?f:f+1});
-    out.push({x:c.x,z:c.z+c.dir*5.5,y:Y+h/2,w:5.6,d:3,kind:"landing",floor:f});
+     out.push({x:c.x+s*flightOffset,z:c.z+c.dir*(j+.5)*length,y:Y+top(s,j),w:flightWidth,d:length,kind:"tread",floor:s<0?f:f+1});
+    out.push({x:c.x,z:c.z+c.dir*(STAIR_RUN+STAIR_DEPTH)/2,y:Y+h/2,w:5.6,d:STAIR_DEPTH-STAIR_RUN,kind:"landing",floor:f});
    }
   }
  }

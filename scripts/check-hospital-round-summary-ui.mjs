@@ -1,6 +1,7 @@
 // Browser QA: temporary bundle of the real entrypoint, scene, result UI and
 // host scoring. Inject only controlled terminal fixtures, never ship hooks.
 import assert from "node:assert/strict";
+import {checkResultCards} from "./team-layout.mjs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -22,6 +23,8 @@ window.__testRound=(count,role,escaped,legacy=false)=>{
  begin(world,meSlot);
  if(escaped){
   for(let i=escaped;i<count;i++){if(i===count-2){removePlayer(world,i);continue;}world.players[i].lives=0;world.players[i].eliminated=true;}
+  world.hospital.escapedSlots=Array.from({length:escaped},(_,i)=>i);
+  for(const slot of world.hospital.escapedSlots)world.players[slot].escapeRoute=3;
   world.hospital.escapedRoute=3;world.hospital.escape="เฮลิคอปเตอร์";
  }
  world.ghost.catches=3;world.seconds=121;
@@ -47,13 +50,13 @@ window.__clearTestRound=()=>resetRound();
   await page.waitForFunction(()=>[...document.querySelectorAll(".roundPortrait img")].every(i=>i.complete&&i.naturalWidth>0));
   assert.equal(await page.locator(".roundPerkHead svg").count(),c.count+2);
   assert.equal(await page.locator(".roundSelf").count(),1);
+  await checkResultCards(page);
   assert.equal(await page.locator("#roundSummary").getAttribute("data-winner"),result.winner);
   assert.equal(await page.locator(".roundScoreBar").getAttribute("aria-valuenow"),String(c.escaped));
   assert((await page.locator("#outcome").textContent()).includes(result.winner==="draw"?"เสมอ":c.role==="hunter"?(result.winner==="hunter"?"คุณชนะ":"คุณแพ้"):(result.winner==="survivors"?"คุณชนะ":"คุณแพ้")));
   assert.equal(await page.locator(".roundActor[data-status=escaped]").count(),c.escaped);
   assert.equal(await page.locator(".roundActor[data-status=dead]").count(),c.count-c.escaped-(c.escaped<c.count-1?1:0));
   assert.equal(await page.locator(".roundActor[data-status=disconnected]").count(),c.escaped<c.count-1?1:0);
-  assert.equal(await page.locator(".roundEscapeRoute").count(),c.escaped);assert((await page.locator(".roundEscapeRoute").first().textContent()).includes("เฮลิคอปเตอร์"));
   assert(await page.evaluate(()=>[document.querySelector("#box"),...document.querySelectorAll("#roundSummary,.roundTeam,.roundActor")].every(e=>e.scrollWidth<=e.clientWidth+2)),"no horizontal overflow");
   await page.screenshot({path:output?path.join(output,`round-${c.width}x${c.height}.png`):undefined});
   await page.locator("#homeButton").scrollIntoViewIfNeeded();

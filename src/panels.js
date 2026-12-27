@@ -22,10 +22,24 @@ export const popupOpen = () => !popup.hidden;
 export function hidePopup() {
   if (popup.hidden) return;
   popup.hidden = true;
+  if (!$("scoreContent").hidden) {
+    $("scoreContent").replaceChildren();
+    $("scoreContent").hidden = true;
+    $("popupCard").classList.remove("scorePopup");
+  }
   box.inert = false;
   opener?.setAttribute("aria-expanded","false");
   opener?.focus({preventScroll:true});
   opener = accept = null;
+}
+export function showScorePopup(button, heading, content) {
+  present(button, heading, false);
+  $("choiceList").hidden = true;
+  $("popupCard").classList.add("scorePopup");
+  $("scoreContent").replaceChildren(content);
+  $("scoreContent").hidden = false;
+  button.setAttribute("aria-expanded", "true");
+  $("popupBack").focus({preventScroll:true});
 }
 export function showPanel(section) {
   if (layer.hidden) previousFocus = document.activeElement;
@@ -58,6 +72,7 @@ function present(button, heading, question) {
   list.classList.remove("characterList","perkList","practiceOpponentList");
   list.setAttribute("role","listbox");
   $("popupCard").classList.remove("characterPicker","perkPicker");
+  $("lobbyHelp").hidden = true;
   $("question").hidden = !question;
   $("popupCard").setAttribute("role", question ? "alertdialog" : "dialog");
   $("popupCard").scrollTop = 0;
@@ -203,6 +218,12 @@ function installPanelScroll() {
 
 export function setupPanels(dismiss) {
   installPanelScroll();
+  $("seatGuide").onclick = () => {
+    present($("seatGuide"),"วิธีเลือกที่นั่ง",false);
+    $("choiceList").hidden=true;
+    $("lobbyHelp").hidden=false;
+    $("popupBack").focus({preventScroll:true});
+  };
   for (const [id, data] of Object.entries(choices)) {
     const button = $(id);
     setChoice(id,button.value || Object.keys(data)[0]);
@@ -243,8 +264,8 @@ export function setupPanels(dismiss) {
       }
     }
     if (e.code === "Tab") {
-      const buttons = [...(popupOpen() ? popup : box).querySelectorAll(popupOpen()?"button:enabled,input:enabled,.characterDetail p[tabindex=\"0\"]":"button:enabled,input:enabled")]
-        .filter((item) => item.getClientRects().length);
+      const buttons = [...(popupOpen() ? popup : box).querySelectorAll('button:enabled,input:enabled,[tabindex="0"]')]
+        .filter(item => item.getClientRects().length);
       if (!buttons.length) return;
       const index = buttons.indexOf(document.activeElement);
       if (index < 0 || (e.shiftKey ? index === 0 : index === buttons.length-1)) {

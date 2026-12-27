@@ -1,3 +1,4 @@
+import {scoreEvent} from "./score-system.js";
 import {clear,distance,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
 import {shafts,hospitalStairAt,isHospitalFloor} from "./hospital-plan.js";
@@ -123,6 +124,7 @@ export function advanceCursedSwap(game,g,dt){
  e.dolls[index]={id:d.id,...old};
  e.cooldown=CURSED_DOLL.swapCooldown;
  g.cursedSwapSeq=(g.cursedSwapSeq||0)+1;
+ if(Object.values(game.players).some(p=>!p.eliminated&&!p.downed&&!p.hidden&&p.floor===g.floor&&distance(g,p)<=5.4&&sight(g,p,game)))scoreEvent(game,g,"skill");
  return true;
 }
 export function cursedDollsFor(game,viewer){

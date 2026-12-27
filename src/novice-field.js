@@ -1,3 +1,5 @@
+import {scoreZoneOwner,scoreZoneEffect} from "./score-system.js";
+import {samePhotoDimension,dimensionPoint} from "./world-dimension.js";
 // A single host-authoritative ground blessing. The caster does not carry
 // it along while moving; each identified hunter is marked once per zone.
 import { hunters } from "./hunters.js";
@@ -19,12 +21,12 @@ export function initNovice(game){
 export function castNoviceField(game,p){
  if(!noviceReady(game,p))return false;
  p.noviceUses=(p.noviceUses||0)+1;
- const zone={id:game.noviceSeq=(game.noviceSeq||0)+1,x:p.x,z:p.z,floor:p.floor,remaining:NOVICE_FIELD.duration,hit:[]};
- (game.noviceZones??=[]).push(zone);
+ const zone={...dimensionPoint(p,{}),id:game.noviceSeq=(game.noviceSeq||0)+1,x:p.x,z:p.z,floor:p.floor,remaining:NOVICE_FIELD.duration,hit:[]};
+ (game.noviceZones??=[]).push(zone);scoreZoneOwner(game,zone,p);
  return true;
 }
 export function fieldContains(game,zone,g){
- return !!g?.active&&!hunterDead(g)&&zone.remaining>0&&zone.floor===g.floor&&
+ return !!g?.active&&!hunterDead(g)&&zone.remaining>0&&samePhotoDimension(zone,g)&&zone.floor===g.floor&&
    Math.hypot(zone.x-g.x,zone.z-g.z)<=NOVICE_FIELD.radius&&sight(zone,g,game);
 }
 export function noviceSlow(game,g){
@@ -39,7 +41,7 @@ export function applyNoviceField(game,g){
  for(const zone of game.noviceZones){
    if(zone.hit?.includes(key)||!fieldContains(game,zone,g))continue;
    if(damageHunter(game,g,NOVICE_FIELD.damage)){
-     (zone.hit??=[]).push(key);changed=true;
+     (zone.hit??=[]).push(key);changed=true;scoreZoneEffect(game,zone);
      if(hunterDead(g))break;
    }
  }
@@ -50,8 +52,8 @@ export function tickNoviceZones(game,dt){
  for(const z of game.noviceZones)z.remaining=Math.max(0,z.remaining-dt);
  game.noviceZones=game.noviceZones.filter(z=>z.remaining>1e-9);
 }
-export function publicNoviceZones(game){
- return (game.noviceZones||[]).map(({id,x,z,floor,remaining})=>({id,x,z,floor,remaining}));
+export function publicNoviceZones(game,viewer){
+ return (game.noviceZones||[]).filter(z=>!viewer||samePhotoDimension(z,viewer)).map(z=>dimensionPoint(z,{id:z.id,x:z.x,z:z.z,floor:z.floor,remaining:z.remaining}));
 }
 export function noviceBotReady(game,p){
  return noviceReady(game,p)&&hunters(game).some(g=>g.active&&!hunterDead(g)&&!isCloaked(g)&&g.floor===p.floor&&distance(p,g)<=NOVICE_FIELD.radius&&sight(p,g,game));

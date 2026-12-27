@@ -1,3 +1,5 @@
+import {scoreWholeQuest,scoreEvent} from "./score-system.js";
+import {actorInMap,samePhotoDimension} from "./world-dimension.js";
 import {publishQuestCompletion} from "./quest-completion.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { insideLiftBounds,inLiftDoorway,liftAlignedFloor,liftDoorFraction,liftCabinOpenFraction,liftCarY,LIFT_DOOR_SECONDS } from "./hospital-lifts.js";
@@ -403,13 +405,13 @@ export function hospitalMission(game,p){
 // round timer, this clock cannot jump when a player is caught. No relay or
 // client chooses coordinates, arrival time, or a seat.
 export const HOSPITAL_LIFT_CAPACITY=6;
-const liftActors=game=>[game.ghost,game.partner,...Object.values(game.players)].filter(Boolean);
+const liftActors=game=>[game.ghost,game.partner,...Object.values(game.players)].filter(p=>p&&actorInMap(game,p));
 const physicalPassenger=p=>!!p&&!p.eliminated&&!p.transit&&!p.hidden&&!p.hospitalHide&&p.camera==null&&
   (!!p.job||p.active&&p.hearts!==0);
 // Transit is private across floors, but passengers share the same real car.
 export function sameLiftTrip(a,b){
   const x=a?.transit,y=b?.transit;
-  return !!a&&!!b&&a!==b&&x?.kind==="lift"&&y?.kind==="lift"&&x.car===y.car&&Number.isFinite(x.started)&&x.started===y.started;
+  return !!a&&!!b&&a!==b&&samePhotoDimension(a,b)&&x?.kind==="lift"&&y?.kind==="lift"&&x.car===y.car&&Number.isFinite(x.started)&&x.started===y.started;
 }
 const liftElapsed=(h,trip)=>(h.liftClock||0)-trip.started;
 export const liftDoorOpen=(h,id,floor)=>liftDoorFraction(h,id,floor);
@@ -715,7 +717,7 @@ export function hospitalQuestOverview(game){
   });
 }
 function performQuest(game,p,point,id,request,type,seconds){
-  if(game.questEnabled!==true)return request===true;
+  if(game.questEnabled!==true){if(request===true)scoreWholeQuest(game,p,id);return request===true;}
   return questAttempt(game,p,questSpec(point,id,type,seconds),request);
 }
 // A closed door occludes an aim ray to its centre. Test the near face,
@@ -742,7 +744,7 @@ export function hospitalDoorAction(game,p,requested=null){
   // Open a closed leaf while walking up to it, but do not let an open
   // door's prompt mask a switch or task behind the player.
   if(door.id!=="front"&&!closed&&requested==null&&range>.15&&(forward*(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz))<range*.55)return null;
-  if(!closed&&[game.ghost,game.partner,...Object.values(game.players)].some(q=>leafOccupies(q,door)))
+  if(!closed&&[game.ghost,game.partner,...Object.values(game.players)].some(q=>q&&samePhotoDimension(p,q)&&leafOccupies(q,door)))
     return {kind:"locked",text:"มีคนขวางประตู"};
   return{kind:"door",text:(closed?"เปิด":"ปิด")+(door.id==="front"?"ประตูอัตโนมัติ":"ประตู "+door.roomCode),verb:closed?"เปิด":"ปิด",
     point:{...door,kind:"door",door:door.id}};
@@ -766,7 +768,7 @@ export function hospitalUtility(game,p,ghost=false){
   if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
 
-  if(kind==="hide"&&Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
+  if(kind==="hide"&&Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
   if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
     return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
   if(kind==="camera"&&game.installed<2)return {kind:"locked",text:"กล้องดับ · คืนไฟลิฟต์ก่อน"};
@@ -838,7 +840,7 @@ export function utility(game,p,q){
   const h=game.hospital;
   switch(q.kind){
     case "hide":
-      if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;
+      if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;
       if(!hospitalClear(q.shelter.exit.x,q.shelter.exit.z,q.floor,game)||!hospitalPassable(p,q.shelter.exit,closedDoors(game,p.floor)))return false;
       // Host owns the actual approach and shelter anchor. During the
       // animation the survivor remains attackable at a valid free tile.
@@ -852,7 +854,7 @@ export function utility(game,p,q){
     case "push":case "curtain":{
       const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
       const next=devicePose(device,{closed:{[q.id]:!h.closed[q.id]}});
-      if([game.ghost,game.partner,...Object.values(game.players)].some(v=>leafOccupies(v,next)))return false;
+      if([game.ghost,game.partner,...Object.values(game.players)].some(v=>v&&samePhotoDimension(p,v)&&leafOccupies(v,next)))return false;
       h.closed[q.id]=!h.closed[q.id];break;
     }
     case "glass":h.used.push(q.id);break;
@@ -1074,9 +1076,10 @@ export function hospitalWarp(game,g,request){
   if(!room)return false;
   const actors=[game.ghost,game.partner,...Object.values(game.players)];
   const point=[room.warp,room.spawn,room.station].find(q=>hospitalClear(q.x,q.z,q.floor,game)&&
-    !actors.some(p=>p&&p!==g&&!p.eliminated&&[p,p.transit?.end].some(a=>a?.floor===q.floor&&Math.hypot(q.x-a.x,q.z-a.z)<3)));
+    !actors.some(p=>p&&p!==g&&samePhotoDimension(p,g)&&!p.eliminated&&[p,p.transit?.end].some(a=>a?.floor===q.floor&&Math.hypot(q.x-a.x,q.z-a.z)<3)));
   if(!point)return false;
   Object.assign(g,point,{warpWait:45,delay:1.5,trail:null,roam:null,heard:null,noises:[],motion:0});
+  if(Object.values(game.players).some(p=>!p.eliminated&&!p.hidden&&!p.hospitalHide&&p.floor===g.floor&&distance(g,p)<=5.4&&sight(g,p,game)))scoreEvent(game,g,"skill");
   return true;
 }
 
@@ -1084,7 +1087,7 @@ export function hospitalWarp(game,g,request){
 // Engineering assistance commits only through the actual graph callback.
 // No actor inventory, route preparation, panel, or final story command can
 // enter this path. The node has the same dependency check as normal action.
-export function grantHospitalLinkCheckpoint(game,id){
+export function grantHospitalLinkCheckpoint(game,id,owner){
   const h=game.hospital;
   if(!h?.questMode||game.result)return false;
   const node=graphFor(h).byId.get(id),done=doneIds(h);
@@ -1095,5 +1098,5 @@ export function grantHospitalLinkCheckpoint(game,id){
     if(!recordGraphCompletion(h,node.chapter,node.index))return false;
     publishQuestCompletion(game,node.task);
     return true;
-  });
+  },owner);
 }
