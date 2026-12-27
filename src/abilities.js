@@ -1,3 +1,4 @@
+import {scoreEvent,beginScoreSkill,scoreActiveSkill} from "./score-system.js";
 import {characterName} from "./character-names.js";
 import { MAGICIAN,castMagician } from "./magician.js";
 import {useShadow,endShadow} from "./shadow-skill.js";
@@ -118,6 +119,7 @@ export function tickGuardDash(game,p,dt){
    const g=contact();
    if(!g)return false;
    const hit=asHunter(game,g,()=>guardTarget(game,p)&&stunGhost(game,GUARD_DASH.stun)&&damageHunter(game,g,.5));
+   if(hit)scoreEvent(game,p,"skill");
    end(hit,true);return true;
  };
  if(collide())return true;
@@ -164,9 +166,10 @@ export function activate(game, actor) {
   if(skill.passive||skill.custom)return;
   if(actor===g&&g.type==="warden"){if(!startDash(g))return;beginDashAttack(g);}
   if(actor!==g)cancelRescueShield(actor);
+  beginScoreSkill(game,actor);
   actor.recharge = skillCooldown(actor,skill.cooldown)*humanCooldownMultiplier(actor);
   actor.power = skill.duration;
-  if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;if(g.frozen)g.beamRest=Math.max(g.beamRest||0,LIGHT_RESIST_SECONDS);g.frozen=false; g.beamHold=0; g.beamResisting=false;clearBeamCharge(game); }
+  if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;if(g.frozen){scoreActiveSkill(game,g);g.beamRest=Math.max(g.beamRest||0,LIGHT_RESIST_SECONDS);}g.frozen=false; g.beamHold=0; g.beamResisting=false;clearBeamCharge(game); }
   if (actor.job === "blind") tap(game, actor);
   if (actor.job === "guard"){actor.guardUses=(actor.guardUses||0)+1;actor.guardDash={yaw:actor.yaw,remaining:GUARD_DASH.distance};actor.guardHit=false;}
 }

@@ -1,3 +1,4 @@
+import {scoreSkillEpisode} from "./score-system.js";
 import {ROMAN_WALL as R,romanWallBlocked,wallProjection,vaultProgress} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
@@ -137,7 +138,7 @@ export function tickVault(game,p,dt){
   return true;
  }
  Object.assign(p,{x,z,floor:v.floor,yaw:v.yaw,motion:0,motionX:0,motionZ:0,running:false,crouch:false});
- v.remaining=next;if(next<=EPS)delete p.vault;return true;
+ v.remaining=next;if(next<=EPS){if(!p.job){const wall=(game.romanWalls||[]).find(w=>w.id===v.wallId),owner=wall&&wallOwners.get(wall);if(owner)scoreSkillEpisode(game,owner,"wall:"+v.wallId+":"+Number(!!p.secondary));}delete p.vault;}return true;
 }
 export function botVault(game,p,input){
  if(!game.romanWalls?.length||!input||Math.hypot(input.forward||0,input.right||0)<.15)return false;

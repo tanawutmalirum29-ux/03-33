@@ -1,3 +1,4 @@
+import {scoreZoneOwner,scoreZoneEffect} from "./score-system.js";
 // A single host-authoritative ground blessing. The caster does not carry
 // it along while moving; each identified hunter is marked once per zone.
 import { hunters } from "./hunters.js";
@@ -20,7 +21,7 @@ export function castNoviceField(game,p){
  if(!noviceReady(game,p))return false;
  p.noviceUses=(p.noviceUses||0)+1;
  const zone={id:game.noviceSeq=(game.noviceSeq||0)+1,x:p.x,z:p.z,floor:p.floor,remaining:NOVICE_FIELD.duration,hit:[]};
- (game.noviceZones??=[]).push(zone);
+ (game.noviceZones??=[]).push(zone);scoreZoneOwner(game,zone,p);
  return true;
 }
 export function fieldContains(game,zone,g){
@@ -39,7 +40,7 @@ export function applyNoviceField(game,g){
  for(const zone of game.noviceZones){
    if(zone.hit?.includes(key)||!fieldContains(game,zone,g))continue;
    if(damageHunter(game,g,NOVICE_FIELD.damage)){
-     (zone.hit??=[]).push(key);changed=true;
+     (zone.hit??=[]).push(key);changed=true;scoreZoneEffect(game,zone);
      if(hunterDead(g))break;
    }
  }

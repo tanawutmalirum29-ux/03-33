@@ -1,3 +1,5 @@
+import {scoreEchoEffect} from "./echo.js";
+import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill} from "./score-system.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
 import {placeRomanWall,beginVault,tickVault,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
@@ -58,7 +60,7 @@ import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
-import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
+import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
 import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
@@ -152,6 +154,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   initTaskLinks(game);
   initNovice(game);
   initExitOpenings(game);
+  initScore(game);
   initRoundOutcome(game,names);
   tickCursedDolls(game,0);
   return game;
@@ -421,6 +424,7 @@ function loseLife(game,target,at){
   target.lives=Math.max(0,(target.lives??RULES.lives)-1);
   animate(target,"caught");target.motion=0;
   if(target.lives===0){
+    scoreCollapse(game,target,true);
     dropCarriedItems(game,target);
     Object.assign(target,{eliminated:true,shield:0,running:false,light:false,power:0,recharge:0,camera:null,hidden:0,hideTime:0,quiet:0,noiseWait:0,echo:null});
     concludeIfNoSurvivors(game);
@@ -708,6 +712,7 @@ function haunt(game, inputs, dt) {
 function settleFinalHeart(game,target,at,dt=0){
     const hasTime=practiceTimerPaused(game)||game.seconds>dt;
     if(game.rescuePilot&&potentialHelper(game,target)&&hasTime&&beginDown(game,target,at)){
+      scoreCollapse(game,target);
       clearMagician(game,target);recordTeamDownReveal(game,target);
       cancelQuestWork(game,target);delete target.work;animate(target,"caught");
     }else{
@@ -749,6 +754,7 @@ function settleVaultImpact(game,p){
 function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
     if(target.shield>0){blockHitRecovery(g);return;}
+    const interrupted=!!(target.work||target.questPose||target.repair||target.exitPose);
     interruptFirstAid(game,target,{hit:true});
     cancelPhotoAim(target,true);cancelExitOpening(game,target);
     recordTeamHitReveal(game,target,g);
@@ -757,17 +763,24 @@ function applyHunterImpact(game,g,victim,dt){
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
     if(target.hospitalHide)leaveHospitalHide(game,target,true);
     const pending=!!target.adrenalinePending;
+    const recordImpact=()=>{
+      scoreImpact(game,g,target,target.vault||empowered?Math.max(1,target.lives??RULES.lives):1);
+      if(interrupted)scoreEvent(game,g,"interrupt");
+      if(g.attack?.fromDash||g.type==="blackout"&&cloakAttack(g)||g.type==="shadow"&&g.shadowReason==="attack")scoreActiveSkill(game,g);
+    };
     // A genuine follow-up strike accelerates the already charged collapse;
     // do not add another catch, heart loss, or rearm the perk.
     if(target.vault){
       if(target.vault.hit){blockHitRecovery(g);return;}
       target.vault.hit=true;
+      recordImpact();
       g.catches++;unlockCursedDollHit(game,g);recordFearWitness(game,target);
       vaultImpacts.set(target,{gx:g.x,gz:g.z,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0,hopeExtinguished:empowered});
     }else if(pending){
       target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
       collapseAdrenaline(game,target,at);
     }else{
+      recordImpact();
       g.catches++;
       unlockCursedDollHit(game,g);
       recordFearWitness(game,target);
@@ -940,7 +953,7 @@ export function step(game, inputs, dt) {
     if(!guardDashing)move(game, player, input, dt);
     if(player.vault){input.use=input.ward=input.drop=false;delete player.repair;cancelQuestWork(game,player);continue;}
     if(player.transit){cancelPhotoAim(player,true);continue;}
-    if(tickPhotoAim(game,player,input,dt,{stun:(g,seconds)=>asHunter(game,g,()=>stunGhost(game,seconds)),onPhoto:()=>{recordListenActivity(game,player,"skill");emitNoise(game,player,"device",{slot});animate(player,"photo");}}))input.skill=false;
+    if(tickPhotoAim(game,player,input,dt,{stun:(g,seconds)=>asHunter(game,g,()=>stunGhost(game,seconds)),onPhoto:()=>{scoreEvent(game,player,"skill");recordListenActivity(game,player,"skill");emitNoise(game,player,"device",{slot});animate(player,"photo");}}))input.skill=false;
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
     player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
@@ -977,6 +990,7 @@ export function step(game, inputs, dt) {
         recordListenActivity(game,player,"ward");animate(player,"ward");
         player.wardSeq=(player.wardSeq||0)+1;
         player.wardHit=!!hit&&asHunter(game,hit,()=>stunGhost(game,RULES.wardTime)&&damageHunter(game,hit,1));
+        if(player.wardHit)scoreEvent(game,player,"stop");
       }
     }
     let use=input.use;input.use=false;
@@ -1041,6 +1055,7 @@ export function step(game, inputs, dt) {
     drainLight(p, litSeconds*batteryMultiplier(p)*factor);
   }
   for(const g of hunters(game))if(!game.result)asHunter(game,g,()=>tickHunter(game,inputs,dt));
+  if(tickScoreChase(game,elapsed,(h,p)=>h.slot==null?ghostCanSee(h,p,game):hunterVisible(h,p,game)))for(const p of Object.values(game.players))scoreEchoEffect(game,p);
   if(!practiceTimerPaused(game))game.seconds = Math.max(0, game.seconds - dt);
   if((game.seconds>0||practiceTimerPaused(game))&&!game.result)tickFirstAid(game,practiceTimerPaused(game)?dt:elapsed);
   if (game.seconds === 0 && !game.result&&!practiceTimerPaused(game)) {

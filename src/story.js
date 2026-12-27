@@ -1,3 +1,4 @@
+import {scoreWholeQuest,scoreEvent} from "./score-system.js";
 import {romanVaultAction,beginVault} from "./roman-wall.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { finishRound } from "./round-outcome.js";
@@ -420,8 +421,12 @@ export function interact(game, player, request = true) {
       game.stage = "evidence";
       break;
     case "escape":
+      scoreEvent(game,player,"escaped");
       finishRound(game,"won");
   }
-  if(completedAt)publishQuestCompletion(game,completedAt);
+  if(completedAt){
+    publishQuestCompletion(game,completedAt);
+    scoreWholeQuest(game,player,"legacy:"+action.kind+":"+completedAt.floor+":"+completedAt.x+":"+completedAt.z+(action.kind==="panel"?":"+game.installed:""));
+  }
   return action;
 }

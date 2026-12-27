@@ -1,3 +1,4 @@
+import {scoreEvent} from "./score-system.js";
 // Host-only decoys: not participants, inventory owners, rescue targets, or
 // network-controlled actors. A ghost receives a decoy as the owner's one
 // ordinary visible body, so its snapshot never contains both coordinates.
@@ -72,6 +73,7 @@ export function hitMagicianDecoy(game,target){
  // Object identity verifies that only the real authoritative decoy is hit.
  const list=records.get(game),id=target?.owner;
  if(!list||list.get(id)!==target||!magicianInvisible(game.players[id]))return false;
+ scoreEvent(game,game.players[id],"skill");
  list.delete(id); // the magician stays invisible until their own 5s expires
  for(const g of hunters(game))if(g.trail?.slot==="@magician:"+id){g.trail=null;g.search=null;g.routeTo=null;g.destination=null;}
  return true;

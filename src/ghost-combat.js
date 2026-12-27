@@ -39,9 +39,11 @@ export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
 // invisibility detector for a local host. Physical strikes still use the
 // unrestricted attackTarget and can hit a hidden magician by contact.
 export const attackPreviewTarget=(game,yaw)=>attackTarget(game,yaw,true);
+const cloakAttacks=new WeakSet();
+export const cloakAttack=g=>cloakAttacks.has(g);
 export function beginAttack(g){
  if(!attackReady(g)||!Number.isFinite(g.yaw))return false;
- if(isCloaked(g))g.power=0;
+ cloakAttacks.delete(g);if(isCloaked(g)){cloakAttacks.add(g);g.power=0;}
  g.attack={phase:"windup",remaining:attackRules(g).windup,yaw:g.yaw};
  g.attackSeq=(g.attackSeq||0)+1;
  g.windup=.001;g.victim=null;

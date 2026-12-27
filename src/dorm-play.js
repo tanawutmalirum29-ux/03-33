@@ -1,3 +1,4 @@
+import {scoreQuestUnit,scoreQuestComplete} from "./score-system.js";
 import {practiceSandbox} from "./practice-authority.js";
 import {taskLinkLocked,lockTaskLinkActor} from "./task-link-lock.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
@@ -16,6 +17,7 @@ import {beginExitOpening,exitOpeningState,cancelExitOpening} from "./exit-openin
 
 const host=new WeakMap();
 const completedEarned=new WeakMap();
+const scoreId=(id,b)=>"dorm:"+id+(id==="breaker"?":"+b.zone:"");
 const near=(g,p,q,r=1.85)=>distance(p,q)<=r&&sight(p,q,g);
 const aimed=(p,q)=>{
   const dx=q.x-p.x,dz=q.z-p.z;
@@ -184,8 +186,9 @@ export function tickWork(g,p,input,dt,slot){
   b.delay=Math.max(0,b.delay-dt);
   advanceBoard(b,dt);
   if(packet?.session===session&&packet.step===step&&!b.delay){
-    const before=b.step,errors=b.errors;
+    const before=b.step,errors=b.errors,phase=b.phaseIndex,earned=b.earnedBy?.[slot]||0;
     const solved=press(g,b,packet.button,packet.gesture,slot);
+    if((b.earnedBy?.[slot]||0)>earned)scoreQuestUnit(g,p,scoreId(id,b),phase,b.plan.length);
     if(b.step!==before){
       b.delay=b.type==="circuit"?.32:.12;
       recordListenActivity(g,p,"repair");
@@ -252,13 +255,14 @@ export function dormLinkRecord(g,id){
 }
 function finishDormBoard(g,id,b,p,slot){
   if(!complete(g,id,b.zone,p))return false;
+  scoreQuestComplete(g,scoreId(id,b));
   let list=completedEarned.get(g);if(!list){list=new Map();completedEarned.set(g,list);}
   list.set(id,{earned:b.earned??b.plan.length,earnedBy:{...b.earnedBy}});
   emitNoise(g,p??target(g,id),b.type==="echo"?"bell":"device",{slot});
   host.get(g).delete(id);if(p)delete p.work;
   return true;
 }
-export function grantDormLinkCheckpoint(game,id){
+export function grantDormLinkCheckpoint(game,id,owner){
   if(!available(game,id)||done(game,id)||routes.includes(id))return false;
   const t=tasks[id];
   if(!t||t.supply||id==="breaker"||["fireKey","rearKey","frontKey"].includes(id)||
@@ -269,14 +273,15 @@ export function grantDormLinkCheckpoint(game,id){
     b=boardFor(game,id);b.delay=0;b.linkOnly=true;
     if(!grantDormLinkPhase(b,false,allowFinal))return false;
     if(!boards){boards=new Map();host.set(game,boards);}
-    boards.set(id,b);return true;
+    boards.set(id,b);if(owner)scoreQuestUnit(game,owner,scoreId(id,b),b.linkGrants.at(-1),b.plan.length);return true;
   }
   const oldGrants=b.linkGrants?.slice()??[],oldFinished=b.finished;
   if(!grantDormLinkPhase(b,!!workOwner(game,id),allowFinal))return false;
-  if(b.finished&&!finishDormBoard(game,id,b,null,null)){
-    b.linkGrants=oldGrants;b.finished=oldFinished;
-    return false;
-  }
+  if(b.finished){
+    if(!available(game,id)||done(game,id)){b.linkGrants=oldGrants;b.finished=oldFinished;return false;}
+    if(owner)scoreQuestUnit(game,owner,scoreId(id,b),b.linkGrants.at(-1),b.plan.length);
+    if(!finishDormBoard(game,id,b,null,null)){b.linkGrants=oldGrants;b.finished=oldFinished;return false;}
+  }else if(owner)scoreQuestUnit(game,owner,scoreId(id,b),b.linkGrants.at(-1),b.plan.length);
   return true;
 }
 export function shockDormLink(game,id,slot){
