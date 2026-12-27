@@ -15,7 +15,7 @@ import { dormTaskClaims } from "./dorm-task-focus.js";
 import { initNovice, publicNoviceZones, noviceSlow, applyNoviceField, tickNoviceZones } from "./novice-field.js";
 import { tickHeartbeat } from "./heartbeat.js";
 import { tickBloodTrails,bloodMarksFor } from "./blood-trail.js";
-import { hunters,asHunter } from "./hunters.js";
+import { hunters,asHunter,hunterAllyPoint } from "./hunters.js";
 import { hunterHealth,hunterDead,damageHunter,tickHunterRespawn } from "./ghost-health.js";
 import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { initExitOpenings, cancelExitOpening, tickExitOpening, exitOpeningsFor, hasEscapes } from "./exit-opening.js";
@@ -246,6 +246,11 @@ function projectState(game,slot){
     const other=game.partner;
     publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
       {...publicShadowHunter(publicGhost(other)),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null,victim:null,routeTo:null,destination:null});
+    // Cloak stays redacted for world rendering and all survivors.
+    if(slot!=null&&slot===game.ghost.slot&&publicGame.partner.obscured){
+      const point=hunterAllyPoint(game,game.ghost);
+      if(point)publicGame.partner.allyMapPoint=point;
+    }
   }
   if(game.hospital&&game.ghost.slot===slot){
     // Do not include precise coordinates of a player's last sound in a

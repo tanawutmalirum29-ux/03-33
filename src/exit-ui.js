@@ -41,28 +41,3 @@ export function exitWorkView(game,p){
   const rate=exitWorkRate(p),remaining=Math.ceil((EXIT_SECONDS-state.elapsed)/rate-1e-6);
   return {id,...info,...state,phase,step:info.steps[phase],rate,remaining};
 }
-export function createExitHUD(doc,cancel){
-  const card=doc.getElementById("exitOpening"),button=doc.getElementById("exitCancel");
-  const $=id=>doc.getElementById(id),put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text;};
-  let current=null;
-  button.onpointerdown=e=>{
-    if(e.pointerType==="mouse"&&e.button!==0)return;
-    e.preventDefault();if(current)cancel();
-  };
-  button.onclick=e=>{if(e.detail===0&&current)cancel();};
-  function update(game,p,allowed=true){
-    const v=allowed?exitWorkView(game,p):null;
-    current=v;card.hidden=!v;
-    doc.getElementById("hud").classList.toggle("exitOpening",!!v);
-    if(!v)return false;
-    put("exitAction",v.action);put("exitPhase",v.step);
-    put("exitElapsed",v.seconds+" / "+EXIT_SECONDS+" วิ");
-    put("exitPercent","ความคืบหน้า "+v.percent+"% · บันทึกแล้ว"+(v.rate>1?" · ช่างไฟ +25% · เหลือ "+v.remaining+" วิ":""));
-    const meter=$("exitMeter");
-    if(meter.value!==v.elapsed)meter.value=v.elapsed;
-    const label="ยกเลิกการเปิด "+v.name+" · E หรือ Escape";
-    if(button.getAttribute("aria-label")!==label)button.setAttribute("aria-label",label);
-    return true;
-  }
-  return {update,hide:()=>update(null,null,false),get open(){return !!current;}};
-}

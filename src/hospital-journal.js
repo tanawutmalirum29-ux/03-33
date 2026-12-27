@@ -1,3 +1,4 @@
+import { hunterAllyPoint } from "./hunters.js";
 import {roofLanes} from "./hospital-roof.js";
 import { questMarkers,questFloorBadge,drawQuestMark } from "./quest-completion.js";
 import { outlines,grounds,cores,F1,F2,pad,hospitalPlans,hospitalStationLabel,levelName,levelCode,ROOF } from "./hospital-plan.js";
@@ -44,7 +45,8 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const scale=zoom?9.4:Math.min(410/(Math.max(...xs)-Math.min(...xs)),300/(Math.max(...zs)-Math.min(...zs)));
   const X=x=>180+(x-(zoom?p.x:x0))*scale,Y=z=>178+(z-(zoom?p.z:z0))*scale;
   const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(game);
-  const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
+  const partner=hunterAllyPoint(game,p,floor);
+  const dots=ghost?[]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
   const version=[floor===F2||floor===ROOF?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
@@ -56,6 +58,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     $("pauseTitle").textContent=levelName(floor);
     $("mapHint").textContent="คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
     $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ! งานพลาด · ● งานสำเร็จ":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เขียว เปิดแล้ว · เส้นประ ท่อ";
+    if(ghost&&game.partner)$("legend").textContent+=" · ◉ เพื่อนชั้นเดียวกัน";
     $("journalName").textContent="เวรสุดท้ายของสายฝน ";
     const caseProgress=hospitalCaseProgress(h);$("noteTotal").textContent=caseProgress.done+"/"+caseProgress.total;
     svg("polygon",{points:path(outline.map(([x,z])=>[X(x),Y(z)])),class:"route"});
@@ -146,6 +149,8 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     if(node){const line=levelName(t.floor)+" · "+hospitalStationLabel(t)+(owner?" · "+owner+" "+Math.round((q.progress||0)*100)+"%":"");if(node.textContent!==line)node.textContent=line;}
   }
   const layer=$("caseActors");layer.replaceChildren();
+  if(partner)for(const [r,fill] of [[5,"#61efdb"],[1.5,"#062625"]])
+    layer.append(svg("circle",{cx:X(partner.x),cy:Y(partner.z),r,fill,stroke:"#062625","stroke-width":1}));
   for(const q of dots)if(q&&!q.transit&&q.floor===floor)
     layer.append(svg("circle",{cx:X(q.x),cy:Y(q.z),r:3.6,fill:q.downed?"#ff7b70":"#91e1cd"}));
   if(floor===p.floor)layer.append(svg("path",{d:"M0 -9 6 6 0 4 -6 6Z",id:"you",transform:"translate("+X(p.x)+" "+Y(p.z)+") rotate("+-yaw*180/Math.PI+")"}));

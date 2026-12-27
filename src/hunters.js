@@ -8,3 +8,14 @@ export function asHunter(game,g,fn){
   try{return fn();}
   finally{game.ghost=first;game.partner=g;}
 }
+
+// A map pin belongs to the viewer's floor. Browsing a different floor
+// never provides remote tracking, even when the host has both actors.
+export function hunterAllyPoint(game,viewer,floor=viewer?.floor){
+  if(!game?.partner||game.result||!viewer||viewer.hearts===0||viewer.transit||viewer.floor!==floor)return null;
+  const ally=viewer===game.ghost?game.partner:viewer===game.partner?game.ghost:null;
+  if(!ally||ally.hearts===0||ally.transit)return null;
+  const at=ally.obscured?ally.allyMapPoint:ally;
+  if(!at||at.floor!==floor||!Number.isFinite(at.x)||!Number.isFinite(at.z))return null;
+  return {x:at.x,z:at.z,floor};
+}

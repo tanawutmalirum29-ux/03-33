@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {EXIT_SECONDS,exitRouteInfo,exitProgress,exitWorkView,exitStateText,createExitHUD} from "../src/exit-ui.js";
+import {EXIT_SECONDS,exitRouteInfo,exitProgress,exitWorkView,exitStateText} from "../src/exit-ui.js";
 import {newGame} from "../src/game.js";
 import {liveMapData} from "../src/live-minimap.js";
 import {target} from "../src/dorm-quests.js";
@@ -34,18 +34,6 @@ test("host progress is never accumulated in HUD, and eliminated/downed/spectator
  for(const blocked of [{downed:{}},{eliminated:true},{hidden:1},{transit:{}},{escaped:true}])assert.equal(exitWorkView(g,{...p,...blocked}),null);
  g.result="won";assert.equal(exitWorkView(g,p),null);
  assert.equal(exitWorkView({dorm:{},exitOpenings:{}},p),null);
-});
-test("nonmodal cancellation control sends one request per pointer, keyboard fallback supported",()=>{
- const ids={};
- const doc={getElementById(id){return ids[id]??=( {id,hidden:true,textContent:"",value:0,attrs:{},getAttribute(key){return this.attrs[key]},setAttribute(key,v){this.attrs[key]=v},classList:{toggle(){}}});}};
- let cancels=0;
- const hud=createExitHUD(doc,()=>cancels++);
- const g={dorm:{},exitOpenings:{front:{elapsed:24,open:false,owner:0}}},p={exitPose:{id:"front"}};
- assert(hud.update(g,p));assert.equal(ids.exitElapsed.textContent,"24 / 50 วิ");assert.equal(ids.exitMeter.value,24);
- assert.match(ids.exitPercent.textContent,/48%/);assert.match(ids.exitPhase.textContent,/งัดกลอน/);
- const evt={pointerType:"touch",preventDefault(){}};ids.exitCancel.onpointerdown(evt);ids.exitCancel.onclick({detail:1});assert.equal(cancels,1);
- ids.exitCancel.onclick({detail:0});assert.equal(cancels,2);
- hud.hide();ids.exitCancel.onclick({detail:0});assert.equal(cancels,2);assert(ids.exitOpening.hidden);
 });
 test("minimaps retain opened exit marker for survivors, on the correct floor only, never exposing active exit to hunter",()=>{
  for(const map of ["dorm","hospital"]){

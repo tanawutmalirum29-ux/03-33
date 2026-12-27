@@ -6,7 +6,7 @@ import { levels, plans, levelName, zoneNames, flights, cameras, sites } from "./
 import { tasks, recommendationObjectives, target, pages, siteName, introduction, chapter, record, dormMission, available, routes, completedWork, pendingEvidence, plannedWork } from "./dorm-quests.js";
 import { isCloaked } from "./ghost-powers.js";
 import { distance, sight } from "./floor.js";
-import { hunters } from "./hunters.js";
+import { hunters, hunterAllyPoint } from "./hunters.js";
 import { exitProgress,exitRouteInfo,exitStateText } from "./exit-ui.js";
 
 const $=id=>document.getElementById(id);
@@ -265,7 +265,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
     previous=version;
     $("pauseTitle").textContent="ผัง"+levelName(f);
     $("mapHint").textContent=ghost?(completions.length?"! งานพลาด · ● งานสำเร็จ":"ตามเสียงที่ได้ยิน"):task.title+" · "+task.hint;
-    $("legend").textContent=ghost?"ลูกศรขาวคือตัวคุณ · แตะผังเพื่อขยาย":"ทอง • งาน　เขียว • ทางเปิด　ฟ้า • ของ　ขาว • คุณ";
+    $("legend").textContent=ghost?(game.partner?"▲ ตัวคุณ · ◉ เพื่อนชั้นเดียวกัน · แตะเพื่อขยาย":"ลูกศรขาวคือตัวคุณ · แตะผังเพื่อขยาย"):"ทอง • งาน　เขียว • ทางเปิด　ฟ้า • ของ　ขาว • คุณ";
     $("plan").setAttribute("aria-label","หอพัก "+levelName(f));
     const map=$("plan");
     const full=f===1?"3 31 354 298":"0 65 360 230";
@@ -371,6 +371,8 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
     if(node.textContent!==line)node.textContent=line;
   }
   const people=$("dormPeople");people.replaceChildren();
+  const partner=hunterAllyPoint(game,who,f);
+  if(partner)people.append(dot(partner,"#61efdb",5),dot(partner,"#062625",1.5));
   if(!ghost)for(const ally of Object.values(game.players))if(ally!==who&&ally.floor===f&&!ally.eliminated)people.append(dot(ally,ally.downed?"#ff6259":"#95f5cf",4));
   if(signal?.floor===f)people.append(dot(signal,"#eb5145",6));
   if(who.floor===f)people.append(svg("path",{id:"you",d:"M0 -9 7 7 0 4 -7 7Z",transform:"translate("+X(who.x)+" "+Z(who.z)+") rotate("+-yaw*180/Math.PI+")"}));

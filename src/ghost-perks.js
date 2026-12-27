@@ -20,6 +20,7 @@ export function resolvePerk(id,type,rescue,random=Math.random){
  const allowed=eligiblePerks(type,rescue);
  return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";
 }
+export const GOLD_COOLDOWN=45;
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
 export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!hunterSkillLocked(g)&&!g.traceAiming&&!g.traceChannel&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
  (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash&&!g.shadowActive&&!g.shadowReform)&&(g.perk!=="trace"||traceReady(g));
@@ -30,7 +31,7 @@ export function activatePerk(g,game){
  if(!perkReady(g))return false;
  if(g.perk==="listen")return startListen(game);
  if(g.perk==="trace")return false; // hold/release is a separate host protocol
- g.goldTime=5;g.perkRecharge=45;return true;
+ g.goldTime=5;g.perkRecharge=GOLD_COOLDOWN;return true;
 }
 export function tickPerks(g,dt){
  for(const key of ["goldTime","perkRecharge","rageTime","rageRecharge"])if(g[key]>0)g[key]=Math.max(0,g[key]-dt);

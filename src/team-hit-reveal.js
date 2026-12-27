@@ -1,18 +1,18 @@
 // Host-only combat disclosure. These records are not raw round snapshot fields;
-// only the requesting living survivor receives their applicable live actors.
+// each team receives only the live actors from its applicable events.
 import { hunters } from "./hunters.js";
 const records=new WeakMap();
 const HIT_SECONDS=2,DOWN_SECONDS=10;
-function add(game,victim,kind,actor,seconds){
+function add(game,victim,kind,actor,seconds,attacker=null){
  const slot=Object.keys(game.players).find(id=>game.players[id]===victim);
  if(slot==null||!actor)return;
  let list=records.get(game);
  if(!list){list=[];records.set(game,list);}
- list.push({victimSlot:Number(slot),victim,kind,actor,remaining:seconds});
+ list.push({victimSlot:Number(slot),victim,kind,actor,attacker,remaining:seconds});
 }
 export function recordTeamHitReveal(game,victim,hunter){
- add(game,victim,"survivor",victim,HIT_SECONDS);
- add(game,victim,"hunter",hunter,HIT_SECONDS);
+ add(game,victim,"survivor",victim,HIT_SECONDS,hunter);
+ add(game,victim,"hunter",hunter,HIT_SECONDS,hunter);
 }
 // A successful photograph is a committed team disclosure and survives
 // the photographer disconnecting. It does not reveal the source to hunters.
@@ -52,16 +52,25 @@ function pose(p,kind){
  return out;
 }
 export function teamHitRevealFor(game,slot){
- if(!game||game.result||!living(game.players?.[slot])||hunters(game).some(g=>g?.slot===slot))return [];
+ if(!game||game.result||slot==null)return [];
+ const team=hunters(game),viewer=team.find(h=>h?.slot===slot);
+ if(viewer?(!game.partner||viewer.hearts===0):!living(game.players?.[slot]))return [];
  // Guests have the already recipient-filtered projection; the authoritative
  // host derives from live object references, never from client input.
  if(Array.isArray(game.teamHitReveal))return game.teamHitReveal;
  const list=records.get(game)||[], active=new Map();
  for(const r of list){
-  if(r.remaining<=1e-9||!r.photo&&(r.victimSlot===Number(slot)||game.players[r.victimSlot]!==r.victim))continue;
+  if(r.remaining<=1e-9||!r.photo&&game.players[r.victimSlot]!==r.victim)continue;
+  // Only a real impact has an attacker. Photos and the extended ten-second
+  // rescue highlight must never extend or start the other hunter's window.
+  if(viewer){
+    if(!r.attacker||r.attacker===viewer||!team.includes(r.attacker))continue;
+  }else if(!r.photo&&r.victimSlot===Number(slot))continue;
   const p=r.actor;
   const hunter=r.kind==="hunter";
-  if(hunter?(!hunters(game).includes(p)||!p.active||p.hearts===0):!living(p))continue;
+  if(hunter){
+    if(!team.includes(p)||!p.active||p.hearts===0)continue;
+  }else if(p.escaped||p.eliminated&&!viewer)continue;
   const current=active.get(p);
   if(current&&current.remaining>=r.remaining)continue;
   active.set(p,{kind:r.kind,slot:hunter?p.slot??null:r.victimSlot,secondary:hunter&&!!p.secondary,remaining:r.remaining,actor:pose(p,r.kind)});

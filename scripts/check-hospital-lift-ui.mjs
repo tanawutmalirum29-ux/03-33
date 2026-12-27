@@ -24,7 +24,7 @@ window.__liftSetup=()=>{
  begin(g,0);finishFilm();view.perspective=1;view.yaw=Math.PI;view.pitch=0;refreshHUD();
  return window.__liftState();
 };
-window.__liftState=()=>{const p=game.players[0],h=game.hospital,inter=hospitalTravel(game,p);return {floor:p.floor,x:p.x,z:p.z,inside:!!qaInside(game,p),kind:inter?.kind,car:h.cars[0],open:h.liftOpen[0],travel:h.liftTrips[0]?.mode,transit:p.transit?.kind,peer:game.players[1]?.transit?.kind,picker:!$('liftMenu').hidden,button:$('use').textContent,disabled:$('use').disabled,prompt:$('prompt').textContent};};
+window.__liftState=()=>{const p=game.players[0],h=game.hospital,inter=hospitalTravel(game,p);return {floor:p.floor,x:p.x,z:p.z,inside:!!qaInside(game,p),kind:inter?.kind,car:h.cars[0],open:h.liftOpen[0],travel:h.liftTrips[0]?.mode,transit:p.transit?.kind,peer:game.players[1]?.transit?.kind,picker:!$('liftMenu').hidden,button:$('use').querySelector('.actionCaption').textContent,disabled:$('use').disabled,prompt:$('prompt').textContent};};
 window.__liftAdvance=(seconds=.05)=>{for(let t=0;t<seconds-1e-8;t+=.05){update(performance.now(),Math.min(.05,seconds-t));}return window.__liftState();};
 window.__liftPeer=()=>{Object.assign(game.players[1],{x:qaShafts[0].x+.65,z:25.1,floor:qaF1});refreshHUD();};
 `,resolveDir:path.resolve('src')},bundle:true,format:'iife',outfile:path.join(folder,'game.js')});

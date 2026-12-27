@@ -53,7 +53,7 @@ test("limited skill badge is distinct from cooldown and remains at zero",()=>{
  syncSkillButton(btn,{job:"runner"});assert.equal(uses.hidden,true);
  const css=readFileSync(new URL("../public/style.css",import.meta.url),"utf8");
  assert.match(css,/#skill\s*\{[^}]*overflow:visible/);
- assert.match(css,/#skill \.skillUses\s*\{[^}]*right:-3px;bottom:-3px/);
+ assert.match(css,/#skill \.skillUses\s*\{[^}]*right:-3px;top:-3px/);
  assert.match(css,/#skill \.skillUses\s*\{[^}]*border-radius:50%/);
 });
 
