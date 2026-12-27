@@ -1,3 +1,4 @@
+import { magicianDecoyEntries,hitMagicianDecoy,magicianInvisible } from "./magician.js";
 import { listening } from "./listen-perk.js";
 // Authoritative melee state; clients can only request a swing.
 import { isCloaked, dashing } from "./ghost-powers.js";
@@ -25,15 +26,19 @@ export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
 export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackReady=g=>attackIntentReady(g)&&!g.shadowActive;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
-export function attackTarget(game,yaw=game.ghost.yaw){
+export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
  const g=game.ghost,r=attackRules(g);
  if(g.hearts===0||!Number.isFinite(yaw))return null;
- return Object.entries(game.players).filter(([,p])=>{
-   if(p.eliminated||p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
+ return [...magicianDecoyEntries(game),...Object.entries(game.players)].filter(([,p])=>{
+   if(visibleOnly&&magicianInvisible(p)||p.eliminated||p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
    return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
  }).sort(([,a],[,b])=>Number(!!a.shield)-Number(!!b.shield)||distance(g,a)-distance(g,b))[0]||null;
 }
+// Cosmetic aim/readiness and windup head-tracking must not become an
+// invisibility detector for a local host. Physical strikes still use the
+// unrestricted attackTarget and can hit a hidden magician by contact.
+export const attackPreviewTarget=(game,yaw)=>attackTarget(game,yaw,true);
 export function beginAttack(g){
  if(!attackReady(g)||!Number.isFinite(g.yaw))return false;
  if(isCloaked(g))g.power=0;
@@ -89,7 +94,8 @@ export function tickAttack(game,dt){
    const used=Math.min(time,g.attack.remaining);
    g.attack.remaining-=used;time-=used;
    g.windup=Math.max(.001,r.windup-g.attack.remaining);
-   g.victim=attackTarget(game,g.attack.yaw)?.[0]??null;
+   const tracked=attackPreviewTarget(game,g.attack.yaw)?.[0];
+   g.victim=tracked!=null&&!String(tracked).startsWith("@magician:")?tracked:null;
    if(g.attack.remaining>1e-9)return null;
    g.attack.phase="strike";g.attack.remaining=r.strike;
  }
@@ -100,13 +106,13 @@ export function tickAttack(game,dt){
    g.attack.remaining=Math.max(0,g.attack.remaining-time);
    if(r.strike-g.attack.remaining+1e-9>=DASH_STRIKE_CONTACT){
      const target=attackTarget(game,g.attack.yaw);
-     if(target){recover(g,"hit");return target;}
+     if(target){if(hitMagicianDecoy(game,target[1])){recover(g,"miss");return null;}recover(g,"hit");return target;}
    }
    if(g.attack.remaining<=1e-9)recover(g,"miss");
    return null;
  }
  const target=attackTarget(game,g.attack.yaw);
- if(target){recover(g,"hit");return target;}
+ if(target){if(hitMagicianDecoy(game,target[1])){recover(g,"miss");return null;}recover(g,"hit");return target;}
  g.attack.remaining-=time;
  if(g.attack.remaining<=1e-9)recover(g,"miss");
  return null;

@@ -1,3 +1,4 @@
+import { magicianInvisible } from "./magician.js";
 import { therapySilent } from "./psychologist-rules.js";
 import { hunters,asHunter } from "./hunters.js";
 import { QUEST_COMPLETION_TTL } from "./quest-completion.js";
@@ -48,11 +49,12 @@ function routeMemory(game,point,kind){
 // The simulation sensing and combat checks retain their original 5.4m
 // gameplay envelope. A hunter player's camera and recipient projection
 // instead use ordinary unobstructed sight across the authored map.
-export function ghostCanSee(g,p,game){
+export function ghostPhysicalSight(g,p,game){
   return g?.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&Number.isFinite(p.x)&&distance(g,p)<=GHOST_SIGHT&&sight(g,p,game);
 }
+export function ghostCanSee(g,p,game){return !magicianInvisible(p)&&ghostPhysicalSight(g,p,game);}
 export function hunterVisible(g,p,game){
-  return !!g&&g.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
+  return !magicianInvisible(p)&&!!g&&g.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
     [g.x,g.z,p.x,p.z].every(Number.isFinite)&&distance(g,p)<=HUNTER_VISUAL_RANGE&&sight(g,p,game);
 }
 // These two cues have fixed, map-neutral radii without difficulty multipliers.

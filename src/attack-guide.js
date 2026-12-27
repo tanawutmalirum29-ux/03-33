@@ -1,4 +1,4 @@
-import { attackReady,attackRules,attackTarget,swinging } from "./ghost-combat.js";
+import { attackReady,attackRules,attackPreviewTarget,swinging } from "./ghost-combat.js";
 import { isCloaked } from "./ghost-powers.js";
 import { distance,sight } from "./floor.js";
 import { height,onStair } from "./stairs.js";
@@ -19,5 +19,5 @@ export function attackGuide(game,viewer,isGhost,yaw){
  // Compute with the live actor: a bare floor/x/z loses the V2 marker and
  // selects the old dorm stair profile in the atrium.
  return {x:g.x,z:g.z,floor:g.floor,groundY:height(g),yaw:bearing,reach:rules.reach,angle:rules.angle,
-   phase:active?g.attack.phase:"ready",hit:isGhost&&!!attackTarget(game,bearing)};
+   phase:active?g.attack.phase:"ready",hit:isGhost&&!!attackPreviewTarget(game,bearing)};
 }

@@ -1,3 +1,4 @@
+import {magicianSeenBody,magicianTeamDecoys,magicianInvisible} from "./magician.js";
 import {createShadowVisual} from "./shadow-visual.js";
 import {cursedDollsFor} from "./cursed-doll.js";
 import {createCursedDollProps,createForkView} from "./cursed-doll-visual.js";
@@ -365,7 +366,8 @@ export function createScene(canvas) {
   const goldSparks=Array.from({length:6},(_,i)=>glow(goldGlow,Math.sin(i*1.7)*.48,.38+i*.29,Math.cos(i*1.7)*.48,.23,.23,0xfff2b0,.9));
   const placedCursedDolls=createCursedDollProps(scene,materials,()=>ghostModel("cursedDoll"));
   const forkView=createForkView(camera,materials);
-  const friends = colors.map(() => null);
+  const friends = colors.map(() => null),magicianModels=new Map();
+  const magicianSelfVeil=new T.MeshBasicMaterial({color:0xa2a6ca,transparent:true,opacity:.19,depthWrite:false,depthTest:true});
   // Anonymous, depth-tested shapes for a blind passenger. Do not reveal
   // names/faces through a lift's walls, or any actor in another car.
   const liftEcho=new T.MeshBasicMaterial({color:0xb2cbd2,transparent:true,opacity:.72,depthTest:true,depthWrite:false});
@@ -455,6 +457,7 @@ export function createScene(canvas) {
     u.cloakShadow.value.set(0,0,0,0);u.cloakShadow2.value.set(0,0,0,0);
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
+    for(const model of magicianModels.values())model.visible=false;
     bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
@@ -798,7 +801,7 @@ export function createScene(canvas) {
     }
     const assisting=!hunting&&!spectating&&!feed&&self?rescueAction(game,self):null;
     for (let i=0;i<friends.length;i++) {
-      const p = game?.players[i];
+      const real=game?.players[i],p=hunting&&real?magicianSeenBody(game,i,real,self):real;
       if (!p?.job || !self || p.eliminated) {if(friends[i]){friends[i].visible=false;updateHeartGlow(friends[i],null,dt,false);}continue;}
       const obj=friendAt(i,p.job);
       let shadow=false;
@@ -812,7 +815,7 @@ export function createScene(canvas) {
       const work=questPresentation(game,p);
       const ownTherapy=p.job==="psychologist"&&p.power>0&&!p.downed&&!p.hidden&&!p.hospitalHide;
       const ownWork=(!!work||ownTherapy||!!p.firstAidPose)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
-      if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,null);shadow=false;}
+      if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,ownThird&&magicianInvisible(p)?magicianSelfVeil:null);shadow=false;}
       else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       // Restore body meshes before a camera change, cancellation or a
       // different role. The first-person camera still uses normal depth.
@@ -844,6 +847,17 @@ export function createScene(canvas) {
         const named=!hunting&&!blind&&assisting?.slot!==String(i)&&nameTags.show(game,spectating?view.spectateSlot:me,i,obj,!!feed,voice);
         if(voice&&!named&&(echoSlots.has(i)||sight(self,p,game)))nameTags.showVoice(i,p,obj,echoSlots.has(i));
       }
+    }
+    // Survivors retain their teammate's real body and can also see a
+    // friendly duplicate. The hunter already uses the one apparent body
+    // in the regular friend loop; neither side gains another player slot.
+    if(game&&self&&!hunting&&!feed&&!spectating)for(const d of magicianTeamDecoys(game,self)){
+      let obj=magicianModels.get(d.owner);
+      if(!obj){obj=makeHuman(materials,"magician",colors[d.owner]);scene.add(obj);magicianModels.set(d.owner,obj);}
+      obj.position.set(d.x,height(d),d.z);obj.rotation.set(0,d.yaw+PI,0);
+      vision.actor(obj,game,self,d,false,false);
+      const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
+      if(obj.visible){detailLevel(obj,distance(self,d));poseHuman(obj,visualHuman(d),dt,t);}
     }
     // One local ephemeral actor; never add it to game.players, CCTV,
     // nameplates, collision, targeting or the spectator camera.
@@ -926,7 +940,7 @@ export function createScene(canvas) {
     mirrorMaterial.uniforms.mirrorPresence.value=0;
     u.hauntDimA.value.set(0,0,0,0);u.hauntDimB.value.set(0,0,0,0);
     nameTags.hide();
-    for (const obj of [...friends,...memory]) if(obj)obj.visible=false;
+    for (const obj of [...friends,...memory,...magicianModels.values()]) if(obj)obj.visible=false;
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     showFloor(null,null,0,false);
     vision.update(null);

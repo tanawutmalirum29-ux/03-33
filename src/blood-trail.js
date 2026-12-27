@@ -1,5 +1,6 @@
 // Physical evidence only: owner/path clocks stay in host-only WeakMap.
 // Snapshots contain anonymous, individually visible ground marks.
+import { magicianInvisible } from "./magician.js";
 import { distance,sight } from "./floor.js";
 import { height } from "./stairs.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
@@ -36,7 +37,7 @@ export function tickBloodTrails(game,dt){
  for(const p of actors){
    let t=state.tracks.get(p);
    if(!wounded(p)){
-     if(t){t.last=null;t.still=t.carry=0;if(!t.marks.length)state.tracks.delete(p);}
+     if(t){delete t.live;t.last=null;t.still=t.carry=0;if(!t.marks.length)state.tracks.delete(p);}
      continue;
    }
    if(!t){t=track();state.tracks.set(p,t);}
@@ -73,6 +74,12 @@ export function tickBloodTrails(game,dt){
      }
    }
    t.last=at;
+   // A wounded invisible magician leaves the ordinary trail AND a blood
+   // spot under the real current body. It is anonymous, line-of-sight
+   // filtered and never copied to the phantom.
+   if(magicianInvisible(p)){
+     t.live={id:t.live?.id??++state.serial,x:quantize(at.x,100),z:quantize(at.z,100),floor:at.floor,size:.11,alpha:.85};
+   }else delete t.live;
    trim(state,t);
  }
 }
@@ -90,12 +97,16 @@ export function bloodMarksFor(game,viewer){
    return (Array.isArray(game.bloodMarks)?game.bloodMarks:[]).filter(m=>visible(game,viewer,m));
  }
  const result=[];
- for(const t of state.tracks.values())for(const m of t.marks){
+ for(const [p,t] of state.tracks){
+  const live=t.live&&magicianInvisible(p)&&wounded(p)&&t.live;
+  if(live&&visible(game,viewer,live))result.push({...live});
+  for(const m of live?t.marks.slice(-(BLOOD_TRAIL.limit-1)):t.marks){
    if(!visible(game,viewer,m))continue;
    const time=Math.max(0,1-(state.now-m.born)/BLOOD_TRAIL.ttl);
    const range=Math.max(0,1-(t.path-m.path)/BLOOD_TRAIL.path);
    const alpha=quantize(time*range,100);
    if(alpha>0)result.push({id:m.id,x:m.x,z:m.z,floor:m.floor,alpha,size:quantize(m.size,100)});
+  }
  }
  return result;
 }

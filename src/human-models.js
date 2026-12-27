@@ -1,3 +1,4 @@
+import {magicianGear} from "./survivors/magician.js";
 import {buildFirstAidGear} from "./survivors/first-aid-gear.js";
 import {psychologistKnit,psychologistSleeve} from "./survivors/psychologist.js";
 import {journalistGear} from "./survivors/journalist.js";
@@ -26,7 +27,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="medic"&&options.archiveMother)Object.assign(p,{archiveMother:true,shirt:0x73928f,hair:0x201b20});
   if(job==="guard"&&options.archiveOwner)Object.assign(p,{archiveOwner:true,shirt:0x9b8261,hair:0x352b24,lower:0x37312c});
   const archive=p.archiveMother||p.archiveOwner;
-  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&job!=="journalist"&&job!=="psychologist"&&materials[job];
+  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&job!=="journalist"&&job!=="psychologist"&&job!=="magician"&&materials[job];
   const mats=fabric?{plain:fabric,neon:materials.neon,textured:true}:materials;
   p.atlas=layout(p);
   const root=new T.Group();
@@ -48,7 +49,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   const r={root,job,p,hipY,pelvis,spine,neck,head,hem,limbs,questMats:materials};
   root.userData.rig=r;
   if(job==="novice")noviceDress(r,mats);else if(job==="psychologist")psychologistKnit(r,mats);else dress(r,mats);
-  if(archive||job==="novice"||job==="electrician"||job==="journalist"||job==="psychologist"){
+  if(archive||job==="novice"||job==="electrician"||job==="journalist"||job==="psychologist"||job==="magician"){
     r.hair=sculptFace(head,mats,p,job,color,{modelPart,pivot});
   }else r.hair=survivorHead(head,mats,p);
   for(const side of [-1,1]){
@@ -79,9 +80,10 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="medic"&&!archive)buildFirstAidGear(r,materials);
   if(job==="electrician")electricianGear(r,mats);
   if(job==="journalist")journalistGear(r,mats);
+  if(job==="magician")magicianGear(r,mats);
   // Keep lamp last for camera, vision and cinematic visibility toggles.
   workLight(r,mats);
-  if(job==="electrician"||job==="journalist"||job==="psychologist")batchElectrician(root);
+  if(job==="electrician"||job==="journalist"||job==="psychologist"||job==="magician")batchElectrician(root);
   bindClothing(r);
   poseHuman(root,{},0,0);
   return root;

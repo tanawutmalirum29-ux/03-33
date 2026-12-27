@@ -39,7 +39,7 @@ export function gameSoundCues(previous, next) {
   const cues=new Set(), add=cue=>cues.add(cue);
   if(previous.huntWaiting&&next.huntActive)add("wake");
   if(next.power>previous.power){
-    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",psychologist:"skillPsychologist",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
+    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",psychologist:"skillPsychologist",magician:"ui",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
   if(next.photoSeq>(previous.photoSeq||0))add("cameraChannel");
   if(next.stun>previous.stun)add("ward");
