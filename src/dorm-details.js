@@ -1,6 +1,7 @@
 import * as T from "three";
 import { bedroomFixture } from "./dorm-lighting.js";
 export {sanitary} from "./dorm-washroom.js";
+import {dormAllowed} from "./dorm-scope.js";
 import { floorSounds, curtains, cart, rooms, sites } from "./dorm-plan.js";
 import { texture, surface } from "./materials.js";
 import { drawSignText } from "./sign-text.js";
@@ -378,8 +379,8 @@ export function equipment(p,b,art){
   return true;
 }
 
-export function interactiveDetails(f,b,art,detail,build,updates,mats){
-  for(const q of floorSounds.filter(q=>q.floor===f)){
+export function interactiveDetails(f,b,art,detail,build,updates,mats,dorm){
+  for(const q of floorSounds.filter(q=>q.floor===f&&dormAllowed(dorm,q))){
     if(q.kind==="water"){
       // One transparent decal preserves the grout and the sound cue location.
       art.part(new T.PlaneGeometry(2.06,1.49),q.x,.015,q.z,mats.wet,0xffffff,q.id*.34,0,-half);
@@ -391,7 +392,7 @@ export function interactiveDetails(f,b,art,detail,build,updates,mats){
       b.box(q.x+.24,.1,q.z,.18,.077,.072,"plain",0x326150);
     }
   }
-  for(const c of curtains.filter(q=>q.floor===f)){
+  for(const c of curtains.filter(q=>q.floor===f&&dormAllowed(dorm,q))){
     b.box(c.x,2.57,c.z,.056,.06,c.d+.33,"plain",iron);
     for(const k of [-1,1]){
       b.box(c.x,3.043,c.z+k*(c.d/2+.09),.025,.934,.025,"plain",iron);

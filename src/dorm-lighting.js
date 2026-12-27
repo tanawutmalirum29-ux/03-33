@@ -1,5 +1,6 @@
 import * as T from "three";
-import { flights, levels, plans, run } from "./dorm-plan.js";
+import {dormPlan,dormLevelsFor} from "./dorm-scope.js";
+import { flights, run } from "./dorm-plan.js";
 import { bedroomFixture, fixtures, mainsOn, mainRadius, lightFalloff } from "./dorm-fixtures.js";
 export { bedroomFixture, fixtures, mainsOn };
 
@@ -90,11 +91,12 @@ export function buildDormLights(floor,b,detail,materials){
 // The smaller atlas stores three independent circuits of failing tubes and
 // their dimmable backup modules. Both use the same room boundaries.
 // No per-frame map updates, shadow passes or loops over lights in the shader.
-export function dormLightMap({variable=false}={}){
+export function dormLightMap({variable=false,dorm}={}){
+  const levels=dormLevelsFor(dorm);
   const scale=variable?4:8,w=64*scale,h=48*scale;
   const data=new Uint8Array(4*w*h*4);
   for(const floor of levels){
-    const {rooms,walls,props}=plans[floor],zone=new Int16Array(w*h);
+    const {rooms,walls,props,shortcuts}=dormPlan(dorm,floor),zone=new Int16Array(w*h);
     const x0=(floor-1)%2*w,y0=Math.floor((floor-1)/2)*h;
     function paint(x,z,rx,rz,draw){
       const right=Math.min(w,Math.ceil(w/2+(x+rx)*scale)),bottom=Math.min(h,Math.ceil(h/2+(z+rz)*scale));
@@ -134,14 +136,16 @@ export function dormLightMap({variable=false}={}){
       if(q.backup)pool(q.x-(q.turn?0:.62),q.z+(q.turn?.62:0),3.9,3.8,variable?3:1,q.room);
     }
     if(variable)continue;
+    if(shortcuts&&floor>1)for(const q of shortcuts)pool(q.x,q.z,q.w*.73,.96,1,null,.72);
     // Independent outdoor lamps and stair landing markers.
     if(floor===1){
       pool(0,17.67,4.2,3.2,1);
       for(const p of props)if(p.kind==="lamp")pool(p.x,p.z-.94,4.7,4.6,1);
     }
     for(const s of flights){
+      if(shortcuts&&s.id==="C")continue;
       if(floor>1)pool(s.x,s.z-run,2.4,3.6,1,null,.66);
-      if(floor<4)pool(s.x,s.z,2.4,3.6,1,null,.66);
+      if(floor<levels.at(-1))pool(s.x,s.z,2.4,3.6,1,null,.66);
       // Mid-flight reflectors leave a dim pool along the tread edges.
       for(const k of [-1,1])pool(s.x+k*(s.w/2-.08),s.z-run/2,1.8,4.1,1,null,.29);
     }

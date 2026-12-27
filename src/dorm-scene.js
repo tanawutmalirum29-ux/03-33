@@ -1,3 +1,4 @@
+import {dormCeiling,passageDetails,shutter} from "./dorm-passages.js";
 import {boxBatch} from "./box-batch.js";
 import {dormVisibility} from "./dorm-visibility.js";
 import {stall,washroom} from "./dorm-washroom.js";
@@ -22,7 +23,7 @@ const iron=0x475555, rust=0x794638, wood=0x846146, bone=0xe2d9bb, dark=0x222828;
 const brass=0xd3af6c, mint=0x7de2bc, ember=0xf16b45;
 
 // Cut the real courtyard and stair openings out of each slab.
-function deck(box,f){
+function deck(box,f,external){
   const cuts=flights.slice(0,2).map(s=>[s.x-s.w/2,s.x+s.w/2,s.z-run,s.z]);
   cuts.push([-6,6,-8,8]);
   const xs=[-23,...cuts.flatMap(c=>c.slice(0,2)),23].sort((a,b)=>a-b);
@@ -37,20 +38,19 @@ function deck(box,f){
   if(f===1){
     box(0,-.2,0,60,.34,48,"plaster",0x687477);
     box(0,-.055,0,12,.1,16,"tile",0x678578);
-    box(25.4,-.075,9.5,4.8,.15,12,"plaster",0x838c87);
+    if(external)box(25.4,-.075,9.5,4.8,.15,12,"plaster",0x838c87);
     for(const x of [-25,-21,-17,-13,-9])box(x,.005,20,.09,.02,5.2,"plain",bone);
     for(let i=-6;i<=6;i++)box(0,.005,-19.7+i*.48,2.3,.02,.28,"plain",0x738888);
-  }else{
+  }else if(external){
     for(const [x,z,w,d] of [[23.6,9.5,1.2,12],[26.8,9.5,2,12],[25,4.25,1.6,1.5],[25,13.75,1.6,3.5]])
       box(x,-.1,z,w,.2,d,"plain",iron);
   }
 }
-function wallSet(f,b,plan){
+function wallSet(f,b,plan,plate){
   const {box}=b;
   for(const w of plan.walls){
     if(w.lockedRoom||w.closedFlight){
-      box(w.x,1.76,w.z,w.w,3.52,w.d,"plain",iron);
-      for(const y of [.9,1.06,1.22])box(w.x,y,w.z,w.w+.012,.07,w.d+.012,"plain",0xbe8444);
+      shutter(w,b,plate);
       continue;
     }
     const {x,z,w:width,d,kind}=w;
@@ -764,8 +764,7 @@ function equipmentMotion(detail,build,at,kind,id){
 export function buildDormScene(scene,makeBuilder,materials,glow,uniforms,dorm){
   const levels=dormLevelsFor(dorm),pages=dormPages(dorm),cameras=dormFeedsFor(dorm);
   const {register,cull}=dormVisibility();
-  uniforms.dormLightMap.value=dormLightMap();
-  uniforms.dormVariableMap.value=dormLightMap({variable:true});
+  const steady=dormLightMap({dorm}),variable=dormLightMap({variable:true,dorm});
   const build=group=>makeBuilder(group,materials);
   materials=dormMaterials(materials,uniforms);
   const root=new T.Group(),parts=[],leaves=[],gates=[],points=[],updates=[],workMotions=[],drawerUpdates=[],exitUpdates=[],lighting=[],print=signAtlas(uniforms);
@@ -777,11 +776,13 @@ export function buildDormScene(scene,makeBuilder,materials,glow,uniforms,dorm){
     root.add(level);level.add(detail);
     const shell=boxBatch(level,materials),b=boxBatch(detail,materials),art=build(detail);
     const plate=(text,x,y,z,w,angle,green=false)=>print(art,text,x,y,z,w,angle,green);
-    interactiveDetails(floor,b,art,detail,build,updates,materials);
+    interactiveDetails(floor,b,art,detail,build,updates,materials,dorm);
     parts.push({floor,detail});
-    deck(shell.box,floor);wallSet(floor,shell,plan);
+    deck(shell.box,floor,!plan.closed);wallSet(floor,shell,plan,plate);
+    if(plan.shortcuts)passageDetails(plan,b,plate);
+    if(plan.closed&&floor===levels.at(-1))dormCeiling(shell);
     dormStairwells(floor,shell,plate,levels.at(-1));
-    gates.push(fireEscapeLocks(floor,detail,build,print));
+    if(!plan.closed)gates.push(fireEscapeLocks(floor,detail,build,print));
     if(floor===3&&!plan.closed){
       // Broken 304/305 shared wall: frame the authored 1.3m opening with
       // exposed masonry entirely outside its standing/walking clearance.
@@ -882,6 +883,9 @@ export function buildDormScene(scene,makeBuilder,materials,glow,uniforms,dorm){
     shell.finish(register);b.finish(register);art.finish();
   }
   function update(game,self,t,hunting,shot,reduced=false){
+    // A rematch may switch between previously built scenes.
+    uniforms.dormLightMap.value=steady;
+    uniforms.dormVariableMap.value=variable;
     for(const update of lighting)update(game,uniforms.dormVoltage.value);
     for(const update of drawerUpdates)update(game,hunting,shot);
     for(const update of exitUpdates)update(game);

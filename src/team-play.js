@@ -1,3 +1,4 @@
+import {dormAllowed} from "./dorm-scope.js";
 import {interruptFirstAid} from "./first-aid.js";
 // The host is the only writer of team state. Incoming packets are intentions,
 // never assertions of position, inventory ownership, battery charge or identity.
@@ -45,7 +46,7 @@ function clean(game,team) {
   for (const [id,ping] of Object.entries(team.pings))
     if (!signalSender(game,+id,ping.kind) || ping.expires<=team.time || (ping.kind==="archive"&&(game.stage!=="bells"||ping.clip<game.rung))) delete team.pings[id];
   for(const [id,ping] of Object.entries(team.pings))if(ping.kind==="rescue"){
-    const p=game.players[id];Object.assign(ping,point(p),{room:locationLabel(p)});
+    const p=game.players[id];Object.assign(ping,point(p),{room:locationLabel(p,game)});
   }
   for (const [id] of Object.entries(team.lastPing))
     if (!eligible(game,+id)&&!rescueSender(game,+id)) delete team.lastPing[id];
@@ -112,12 +113,12 @@ function ping(game,team,owner,msg) {
   // Map coordinates are not movement authority. Clamp accepted positions to
   // the actual building; room interiors may legitimately contain furniture.
   if(game.dorm){
-    if(![1,2,3,4].includes(p.floor)||![p.x,p.z].every(Number.isFinite)||Math.abs(p.x)>30||Math.abs(p.z)>24)return bad("invalid-point");
+    if(!dormAllowed(game.dorm,p)||![1,2,3,4].includes(p.floor)||![p.x,p.z].every(Number.isFinite)||Math.abs(p.x)>30||Math.abs(p.z)>24)return bad("invalid-point");
     p.v2=true;
   }else if(game.hospital){if(!insideHospital(p))return bad("invalid-point");
   }else if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || ![2,3].includes(p.floor) ||
       p.x < -7 || p.x >21.2 || p.z < -23.5 || p.z >5.5) return bad("invalid-point");
-  const marker={owner,kind:msg.kind,...p,room:locationLabel(p),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
+  const marker={owner,kind:msg.kind,...p,room:locationLabel(p,game),sentAt:team.time,expires:team.time+(msg.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping)};
   team.pings[owner]=marker;team.lastPing[owner]=team.time;
   return ok({ping:marker});
 }
@@ -181,7 +182,7 @@ export function applyTeamMessage(game,sender,msg) {
     if(Object.keys(msg).some(k=>k!=="type"))return bad("invalid-message");
     const team=tickTeam(game,0),p=game.players[owner];
     if(team.lastPing[owner]!=null&&team.time-team.lastPing[owner]<TEAM_RULES.pingCooldown)return bad("cooldown");
-    const marker={owner,kind:"rescue",...point(p),room:locationLabel(p),sentAt:team.time,expires:team.time+Math.min(TEAM_RULES.ping,p.downed.remaining)};
+    const marker={owner,kind:"rescue",...point(p),room:locationLabel(p,game),sentAt:team.time,expires:team.time+Math.min(TEAM_RULES.ping,p.downed.remaining)};
     team.pings[owner]=marker;team.lastPing[owner]=team.time;
     return ok({ping:marker});
   }

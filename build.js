@@ -1,3 +1,4 @@
+import {dormGuide} from "./scripts/dorm-guide.mjs";
 import { bakeDormGrid } from "./src/dorm-path.js";
 import { bakeHospitalGrid } from "./src/hospital-bot.js";
 import { hospitalProfiles,dormProfiles } from "./src/map-scope.js";
@@ -9,6 +10,7 @@ import { cp, copyFile, rm, readFile, writeFile, readdir } from "node:fs/promises
 
 await rm("dist", { recursive: true, force: true });
 await cp("public", "dist", { recursive: true });
+await writeFile("dist/dorm-map.html",dormGuide());
 await copyFile("node_modules/three/LICENSE", "dist/three-license.txt");
 // Embed the static grids in the hashed game asset (also works from file://).
 const packGrid=grid=>Buffer.from(deflateSync(grid)).toString("base64");
@@ -46,7 +48,7 @@ await writeFile("dist/index.html",html);
 // The archive can be downloaded once and opened with no server or internet.
 const offline = {};
 const portraits=(await readdir("dist/portraits")).filter(name=>/\.webp$/.test(name)).map(name=>"portraits/"+name);
-for (const name of [workerName, "index.html", "style.css", "work.css", "ward.css", "round.css", "maps.webp", "game.js", "three-license.txt", "favicon.ico", "favicon-32.png", "favicon-192.png", "favicon.svg", "apple-touch-icon.png", ...["light","ward","fuse","key","tape","log","film","medkit"].map(type=>"items/"+type+".webp"), ...portraits]) {
+for (const name of [workerName, "index.html", "dorm-map.html", "style.css", "work.css", "ward.css", "round.css", "maps.webp", "game.js", "three-license.txt", "favicon.ico", "favicon-32.png", "favicon-192.png", "favicon.svg", "apple-touch-icon.png", ...["light","ward","fuse","key","tape","log","film","medkit"].map(type=>"items/"+type+".webp"), ...portraits]) {
   offline[name] = await readFile("dist/" + name);
 }
 await writeFile("dist/03-33-offline.zip", zipSync(offline, { level: 7 }));

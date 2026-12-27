@@ -14,20 +14,25 @@ export function slab(d){
   return {x:d.x+d.side*(pin+arm),z:d.z-arm+pin,w:span,d:d.w,floor:d.floor};
 }
 const contains = (b,x,z,r) => Math.abs(b.x-x)<b.w/2+r && Math.abs(b.z-z)<b.d/2+r;
-const solid = {},opaque = {},headers={};
-for(const f of levels){
-  const {props,walls,doors,rooms}=plans[f];
+// All queries, including sight and the offline navigation grid, use
+// the same immutable plan as the renderer. Cache by plan, not floor.
+const layers=new WeakMap();
+function geometry(plan){
+  if(layers.has(plan))return layers.get(plan);
+  const {props,walls,doors,rooms,portals=[]}=plan;
   // Only the raised third-person lens can reach these crosspieces.
-  headers[f]=doors.map(d=>({...d,w:.24,bottom:bedroomHead-.028}));
-  for(const r of rooms){
-    const q=r.portal??r.bathroom?.opening;
+  const headers=doors.map(d=>({...d,w:.24,bottom:bedroomHead-.028}));
+  for(const q of [...portals,...rooms.map(r=>r.portal??r.bathroom?.opening)]){
     if(!q)continue;
     const width=q.width??q.w;
-    headers[f].push({x:q.x,z:q.z,w:q.axis==="z"?.18:width,d:q.axis==="z"?width:.18,bottom:portalHead-.0325});
+    headers.push({x:q.x,z:q.z,w:q.axis==="z"?.18:width,d:q.axis==="z"?width:.18,bottom:portalHead-.0325});
   }
-  solid[f]=[...walls,...props.filter(p=>!p.walkable)];
-  opaque[f]=[...walls.filter(w=>w.kind!=="rail"),
+  const solid=[...walls,...props.filter(p=>!p.walkable)];
+  const opaque=[...walls.filter(w=>w.kind!=="rail"),
     ...props.filter(b=>["fridge","mail","vending","pillar","closet","files","tank","shelf","booth","bunk","car","washer"].includes(b.kind))];
+  const layer={solid,opaque,headers,doors};
+  layers.set(plan,layer);
+  return layer;
 }
 export function intersects(a,b,box,r=0){
   const dx=b.x-a.x||1e-9,dz=b.z-a.z||1e-9;
@@ -43,21 +48,20 @@ const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
 const lowProps={bed:1.06,burnt:1.06,covered:1.06,bench:1.2,sofa:1.2,cot:1.12,
   toilet:1,washer:1.16,crate:.91,bin:1.18,well:.96,stove:1.22,counter:1.2};
 export function dormClear(game,x,z,f,r=.23,lensY=0){
-  if(shortDorm(game?.dorm)){
-    const plan=dormPlan(game.dorm,f);
-    if(!plan||!dormAllowed(game.dorm,{x,z,floor:f})||plan.locks.some(b=>contains(b,x,z,r)))return false;
-  }
+  const plan=dormPlan(game?.dorm,f);
+  if(!plan||!bounds(x,z,f)||!dormAllowed(game?.dorm,{x,z,floor:f}))return false;
+  const {solid,headers,doors}=geometry(plan);
   if(lensY-r<1.7&&game?.photoCameras?.some(c=>c.floor===f&&Math.hypot(c.x-x,c.z-z)<.42+r))return false;
   if(lensY-r<=ROMAN_WALL.height&&romanWallBlocked(game,x,z,f,r))return false;
-  if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
+  if(solid.some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
     lensY-r<=(lowProps[b.kind]??Infinity)))return false;
   if(f===1&&lensY-r<1.2&&contains(cartPosition(game.dorm),x,z,r))return false;
-  if(lensY+r>=portalHead-.0325&&headers[f].some(b=>lensY+r>=b.bottom&&contains(b,x,z,r)))return false;
+  if(lensY+r>=portalHead-.0325&&headers.some(b=>lensY+r>=b.bottom&&contains(b,x,z,r)))return false;
   if(x>23&&!game.dorm.done.includes("fireKey")&&fireGates[f].some(g=>contains(g,x,z,r)))return false;
   const s=stairAt({x,z});
   if(s&&(s.id==="C"&&!game.dorm.done.includes("fireKey") ||
     (z>s.z-run/2 ? f===dormLevelsFor(game.dorm).at(-1) : f===1)))return false;
-  return !plans[f].doors.some(d=>contains(leaf(game,d),x,z,r));
+  return !doors.some(d=>contains(leaf(game,d),x,z,r));
 }
 export function dormSight(game,a,b){
   if(!a||!b||![a.x,a.z,b.x,b.z].every(Number.isFinite))return false;
@@ -70,14 +74,13 @@ export function dormSight(game,a,b){
   return clearRay(game,a,b,f);
 }
 function clearRay(game,a,b,f,standing=false){
-  if(shortDorm(game.dorm)){
-    const plan=dormPlan(game.dorm,f);
-    if(!plan||plan.locks.some(q=>intersects(a,b,q)))return false;
-  }
+  const plan=dormPlan(game.dorm,f);
+  if(!plan)return false;
+  const {opaque,doors}=geometry(plan);
   if(Math.max(a.x,b.x)>23&&!game.dorm.done.includes("fireKey")&&fireGates[f].some(g=>intersects(a,b,g)))return false;
   if(curtains.some(c=>c.floor===f&&game?.dorm?.curtains?.includes(c.id)&&intersects(a,b,c)))return false;
-  return !opaque[f].some(w=>!(standing&&(w.kind==="washer"||w.kind==="banister"))&&intersects(a,b,w))&&
-    !plans[f].doors.some(d=>intersects(a,b,leaf(game,d)));
+  return !opaque.some(w=>!(standing&&(w.kind==="washer"||w.kind==="banister"))&&intersects(a,b,w))&&
+    !doors.some(d=>intersects(a,b,leaf(game,d)));
 }
 
 // Rendering only. The logical floor changes halfway along a 7 m flight.
@@ -129,7 +132,8 @@ export function bakeDormGrid(dorm){
   for(const f of dormLevelsFor(dorm)){
     for(let iz=-47;iz<48;iz++)for(let ix=-59;ix<60;ix++)
       if(bounds(ix/2,iz/2,f)&&dormAllowed(dorm,{x:ix/2,z:iz/2,floor:f}))open[cell(ix/2,iz/2,f)]=1;
-    for(const b of [...solid[f],...(dormPlan(dorm,f).locks??[]),...(f===1?[{...cart,z:1.5,d:cart.d+3}]:[]),...plans[f].doors.map(slab),...flights.map(s=>({x:s.x,z:s.z-run/2,w:s.w,d:run-.5}))]){
+    const {solid,doors}=geometry(dormPlan(dorm,f));
+    for(const b of [...solid,...(f===1?[{...cart,z:1.5,d:cart.d+3}]:[]),...doors.map(slab),...flights.map(s=>({x:s.x,z:s.z-run/2,w:s.w,d:run-.5}))]){
       const w=b.w/2+.24,d=b.d/2+.24;
       for(let i=Math.ceil((b.x-w)*2);i<=(b.x+w)*2;i++)
         for(let j=Math.ceil((b.z-d)*2);j<=(b.z+d)*2;j++)
@@ -167,7 +171,7 @@ const nearest=(p,game,open)=>{
     const m=n+i+j*W;
     if(!open[m])continue;
     const q=position(m),d=length(p,q);if(!cameraClear(game,q))continue;
-    if(d<dist&&q.floor===p.floor&&!solid[p.floor].some(w=>intersects(p,q,w,.225))){choice=m;dist=d;}
+    if(d<dist&&q.floor===p.floor&&!geometry(dormPlan(game.dorm,p.floor)).solid.some(w=>intersects(p,q,w,.225))){choice=m;dist=d;}
   }
   return choice;
 };
@@ -258,14 +262,15 @@ export function nextTurn(game,p,to){
 export function dormShadowSources(game,f){
  const plan=dormPlan(game.dorm,f);
  if(!plan)return {fixed:[],dynamic:[]};
- return {fixed:[...(solid[f]??[]).filter(b=>b.kind!=="gate"),...(plan.locks??[])],
- dynamic:[...(solid[f]??[]).filter(b=>b.kind==="gate"&&!openExitGate(game,b)),
- ...(!game.dorm.done.includes("fireKey")?fireGates[f]??[]:[]),
+ const {solid,doors}=geometry(plan);
+ return {fixed:solid.filter(b=>b.kind!=="gate"),
+ dynamic:[...solid.filter(b=>b.kind==="gate"&&!openExitGate(game,b)),
+ ...(!plan.closed&&!game.dorm.done.includes("fireKey")?fireGates[f]??[]:[]),
  ...(f===1?[{...cartPosition(game.dorm),kind:"cart",id:"moving-cart"}]:[]),
- ...(plans[f]?.doors??[]).map(d=>({...leaf(game,d),kind:"door",id:d.number}))]};
+ ...doors.map(d=>({...leaf(game,d),kind:"door",id:d.number}))]};
 }
 export function dormShadowBounds(game,x,z,f){
- if(!solid[f]||!bounds(x,z,f)||!dormAllowed(game.dorm,{x,z,floor:f}))return false;
+ if(!dormPlan(game.dorm,f)||!bounds(x,z,f)||!dormAllowed(game.dorm,{x,z,floor:f}))return false;
  const s=stairAt({x,z});
  return !s||!(s.id==="C"&&!game.dorm.done.includes("fireKey")||(z>s.z-run/2?f===dormLevelsFor(game.dorm).at(-1):f===1));
 }

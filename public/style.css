@@ -1521,7 +1521,10 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #floorTabs button{flex:1;padding:2px;font-size:12px;white-space:nowrap}
 #floorTabs button[aria-pressed=true],#records .guideTask[aria-pressed=true]{border-color:#faac64;color:#ffda95;background:#33291e}
 #records .guideTask{display:block;text-align:left;width:100%;margin-bottom:5px}
-#plan .dormLabel.roomNumber{font-size:14px}
+#plan .dormLabel.roomNumber{font:700 12px ui-monospace,monospace}
+#plan .dormLabel.roomName{font-size:9px}
+#plan .dormLabel.stairLetter{font:bold 10px ui-monospace,monospace;fill:#f1eed9}
+#plan .dormLabel.gateName{font-size:10px;fill:#9ae7bd}
 #plan .dormLabel{font-size:10.5px;paint-order:stroke;stroke:#081214;stroke-width:1.8px}
 #floorTabs:not([hidden]) ~ #plan{max-height:clamp(144px,40vmin,375px)}
 @media(max-height:460px),(max-width:460px){
@@ -2636,3 +2639,5 @@ html #hud .hudTools {
 .rosterPlayer.photoRow.downedPlayer{border-left-color:#ffb37d;color:#ffd3ae}
 .rosterPlayer.photoRow.downedPlayer .rosterHearts{color:#ffb37d}
 .rosterNameText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+#dormInstructions .dormMapLink{color:#8df1dc;display:inline-block;text-decoration:underline;text-underline-offset:.22em;padding:.22em 0}

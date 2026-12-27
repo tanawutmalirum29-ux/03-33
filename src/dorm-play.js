@@ -49,14 +49,14 @@ function localNoise(g,q,kind,slot=null){
   d.sounds=[...(d.sounds||[]).filter(e=>now-e.time<=DORM_SOUND_LIFETIME),d.sound].slice(-DORM_SOUND_LIMIT);
 }
 export function floorNoise(g,p,slot){
-  const surface=floorSounds.find(q=>distance(q,p)<(q.kind==="water"?.92:.55));
+  const surface=floorSounds.find(q=>dormAllowed(g.dorm,q)&&distance(q,p)<(q.kind==="water"?.92:.55));
   if(!surface||p.crouch||g.dorm.nextStepSound>g.team.time)return;
   localNoise(g,surface,surface.kind,slot);
   g.dorm.nextStepSound=g.team.time+.42;
 }
 export function dormPhysicalAction(g,p){
   const d=g.dorm,plan=dormPlan(g.dorm,p.floor);if(!plan)return null;
-  const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
+  const curtain=curtains.find(q=>dormAllowed(g.dorm,q)&&distance(p,q)<1.45&&aimed(p,q)&&
     sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
   if(curtain)return {kind:"curtain",idCurtain:curtain.id,text:d.curtains.includes(curtain.id)?"เปิดม่าน":"รูดม่านบังสายตา",verb:"ม่าน"};
   const cart=cartPosition(d);

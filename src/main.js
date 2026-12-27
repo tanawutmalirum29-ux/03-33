@@ -255,7 +255,7 @@ const wardDrills=setupWardDrills(questUI,sound);
 const taskLinkGuard=createTaskLinkInputGuard(document);
 const taskLinkUI=createTaskLinkUI(document,{
   send:queueTaskLinkAction,
-  location:s=>game?.dorm&&typeof s.room==="string"&&s.room?s.room:mapLevelName(game,s.floor)+" · "+(typeof s.room==="string"&&s.room?s.room:locationLabel({...s,...(game?.dorm?{v2:true}:{})})),
+  location:s=>game?.dorm&&typeof s.room==="string"&&s.room?s.room:mapLevelName(game,s.floor)+" · "+(typeof s.room==="string"&&s.room?s.room:locationLabel({...s,...(game?.dorm?{v2:true}:{})},game)),
   floorLabel:f=>mapLevelName(game,f),
   labelOwner:slot=>displayName(game?.players[slot]?.name,slot),
   onOpen(){teamUI.quickClose();clearControls();unlockMonitorPointer();},
@@ -2439,7 +2439,7 @@ function refreshHUD() {
     return;
   }
   archiveCue=-1;
-  $("place").textContent = stairLabel(self) || mapLevelName(game,self.floor) + " · " + locationLabel(self);
+  $("place").textContent = stairLabel(self) || mapLevelName(game,self.floor) + " · " + locationLabel(self,game);
   syncLiftPicker();
   $("hud").classList.toggle("transit",!!self.transit);
   if(self.transit){
