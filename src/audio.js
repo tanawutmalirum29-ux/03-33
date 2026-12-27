@@ -21,7 +21,7 @@ export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   return {
     roomLightMask:game.roomLights,therapyMutedLightBits:game.therapyMutedLightBits||0,nearbyLightBits:(game.hospital?[]:game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
     nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorMuted:!!game.roomDoor?.therapyMuted,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
-    ghost, linkAudio:ownTaskLinkAudio(game,actor,ghost,taskLinkView), huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,photoSeq:actor.photoSeq||0,questWork:ghost?null:questAudioBand(actor.questPose),
+    ghost, hopeExtinguished:!!game.hopeExtinguished, linkAudio:ownTaskLinkAudio(game,actor,ghost,taskLinkView), huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,photoSeq:actor.photoSeq||0,questWork:ghost?null:questAudioBand(actor.questPose),
     heard:ghost?(actor.heard?.ttl||0):0, stun:Math.max(0,...foes.map(g=>g.stun||0)),
     hits:ghost?actor.catches||0:actor.hits||0,
     downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
@@ -40,6 +40,7 @@ export function gameSoundCues(previous, next) {
   if (!previous || !next) return [];
   const cues=new Set(), add=cue=>cues.add(cue);
   if(previous.huntWaiting&&next.huntActive)add("wake");
+  if(!previous.hopeExtinguished&&next.hopeExtinguished)add("hopeExtinguished");
   if(next.power>previous.power){
     add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",psychologist:"skillPsychologist",magician:"ui",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
@@ -842,10 +843,13 @@ export function createAudioEngine({
       case "cameraOn": tone(330,640,.16,.07); grit(2700,.16,.24);break;
       case "cameraOff": tone(640,330,.16,.07); near(600,.14,.25);break;
       case "cameraChannel": grit(2100,.19,.20); tone(810,510,.12,.07);break;
+      case "osmanShutter": grit(3600,.09,.32);strike(.035,1320,.31);near(180,.22,.37,.05);break;
+      case "osmanPortal": grit(1200,.26,.15);tone(120,55,.38,.055,{type:"triangle"});break;
       // Different step rhythm is controlled by ambience(). Different
       // footfalls use distinct impact and shoe scuff profiles too.
       case "walkStep": near(270,.21,.54*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1260,.13,.18*SELF_FOOTSTEP_PLAYBACK_GAIN);break;
       case "runStep": near(185,.23,.75*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1520,.17,.27*SELF_FOOTSTEP_PLAYBACK_GAIN); near(320,.075,.22*SELF_FOOTSTEP_PLAYBACK_GAIN,.055);break;
+      case "hopeExtinguished": near(172,1.5,.50); tone(92,47,1.25,.18,{type:"triangle"}); tone(311,141,.85,.08,{type:"sine"}); break;
       case "wake": near(370,1.38,.76); tone(82,54,1.1,.15,{type:"triangle"});break;
       case "ward": near(1500,1.2,.53); tone(440,660,.7,.10); tone(560,770,.55,.07);break;
       case "taskLinkJoin": grit(2950,.095,.16);tone(132,216,.22,.079,{type:"triangle"});tone(730,1015,.14,.041,{delay:.05});break;

@@ -28,12 +28,12 @@ import { hunterHealth,hunterDead,damageHunter,tickHunterRespawn } from "./ghost-
 import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { initExitOpenings, cancelExitOpening, tickExitOpening, exitOpeningsFor, hasEscapes } from "./exit-opening.js";
 import { tickQuestCompletions,questCompletionNotices,questFailures,questExposureFor } from "./quest-completion.js";
-import { newDorm,available } from "./dorm-quests.js";
+import { newDorm,available,escapeReady } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
 import { B,hospitalPlans,hospitalClear,hospitalStairStep,hospitalLiftDoorBlocks } from "./hospital-plan.js";
-import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding } from "./hospital.js";
+import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding,hospitalCaseComplete } from "./hospital.js";
 import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
@@ -122,7 +122,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(dormV2||map==="hospital"){
     if(secondGhost){
-      const type=osmanPreview&&secondGhost.type==="osman"&&game.ghost.type!=="osman"?"osman":Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
+      const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&(osmanPreview||Object.hasOwn(ghosts,"osman"))?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
       game.partner={...game.ghost,secondary:true,slot:secondGhost.slot??null,type,noises:[],roamSeed:(Math.random()*4294967296)>>>0,
         perk:resolvePerk(secondGhost.perk||"random",type,!!game.rescuePilot)};
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
@@ -771,12 +771,22 @@ function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{
 }
 const vaultImpacts=new WeakMap();
 export function clearVaultActivity(p){if(!p)return;vaultImpacts.delete(p);delete p.vault;delete p.breakWall;}
+// Latch once, at the host-confirmed transition into escape preparation.
+function tickHopeExtinguished(game){
+ if(game.result)return;
+ const equipped=hunters(game).filter(g=>g.perk==="hopeExtinguished"&&!g.hopeExtinguished);
+ if(!equipped.length)return;
+ const ready=game.hospital?hospitalCaseComplete(game.hospital):game.dorm?escapeReady(game):game.stage==="exit";
+ if(!ready)return;
+ for(const g of equipped)g.hopeExtinguished=true;
+ game.hopeExtinguished=true; // anonymous, one round-wide sound; no pre-activation loadout leak
+}
 function settleVaultImpact(game,p){
  const hit=vaultImpacts.get(p);if(!hit||p.vault)return;
  vaultImpacts.delete(p);
  if(p.eliminated||p.downed||game.result)return;
  const at={x:p.x,z:p.z,floor:p.floor,gx:hit.gx,gz:hit.gz,...(game.dorm?{v2:true}:{})};
- if(p.lives>1){p.lives=1;p.hits++;}
+ if(p.lives>1){p.lives=1;if(!hit.hopeExtinguished)p.hits++;}
  delete p.injuryTime;clearAdrenaline(p);
  p.impactCue={...at,seq:hit.seq,type:hit.type,gyaw:hit.gyaw,age:hit.age};
  settleFinalHeart(game,p,at,0,true);
@@ -791,7 +801,8 @@ function applyHunterImpact(game,g,victim,dt){
     interruptFirstAid(game,target,{hit:true});
     cancelPhotoAim(target,true);cancelExitOpening(game,target);
     recordTeamHitReveal(game,target,g);
-    const finalHeart=(target.lives??RULES.lives)<=1;
+    const empowered=g.perk==="hopeExtinguished"&&g.hopeExtinguished===true;
+    const finalHeart=empowered||(target.lives??RULES.lives)<=1;
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
     if(target.hospitalHide)leaveHospitalHide(game,target,true);
     const pending=!!target.adrenalinePending;
@@ -801,7 +812,7 @@ function applyHunterImpact(game,g,victim,dt){
       if(target.vault.hit){blockHitRecovery(g);return;}
       target.vault.hit=true;
       g.catches++;unlockCursedDollHit(game,g);recordFearWitness(game,target);
-      vaultImpacts.set(target,{gx:g.x,gz:g.z,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0});
+      vaultImpacts.set(target,{gx:g.x,gz:g.z,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0,hopeExtinguished:empowered});
       if(!practiceTimerPaused(game))game.seconds-=RULES.penalty;
     }else if(pending){
       target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
@@ -810,6 +821,9 @@ function applyHunterImpact(game,g,victim,dt){
       g.catches++;
       unlockCursedDollHit(game,g);
       recordFearWitness(game,target);
+      // Consume both hearts as a single physical impact; the existing
+      // final-heart rescue/adrenaline path owns the actual collapse.
+      if(empowered&&target.lives>1)target.lives=1;
       if(!finalHeart)injure(game,target);
       else if(downCount(target)<RESCUE_RULES.maxDowns&&adrenalineImpact(target)){
         // Cancel conflicting final-heart jumpscare/camera and ordinary
@@ -857,11 +871,12 @@ export function step(game, inputs, dt) {
   for(const g of hunters(game))if(g.active&&g.wakeRemaining)g.wakeRemaining=0;
   if(game.hospital&&!practiceTimerPaused(game))game.elapsedPlay=(game.elapsedPlay||0)+Math.min(dt,Math.max(0,game.seconds));
   if(game.hospital)tickHospitalLifts(game,dt);
-  if(osmanState(game)?.world)withOsmanMap(game,osmanState(game).world.id,()=>{if(game.hospital)tickHospitalLifts(game,dt);tickRoomDoor(game,dt);});
+  if(osmanState(game)?.world)withOsmanMap(game,osmanState(game).world.id,()=>{if(game.hospital)tickHospitalLifts(game,dt);tickRoomDoor(game,dt);tickRomanWalls(game,dt);});
   tickTeam(game,dt);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for(const [slot,player] of Object.entries(game.players)){
-    if(withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player))==="stop")return;
+    if(withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player))==="stop"){advanceOsmanWorld(game,dt,{onExit:p=>clearOsmanInteractions(game,p)});return;}
   }
+  tickHopeExtinguished(game);
   // Apply the current legal look before checking beams, so turning away
   // this very frame breaks the two-second charge. Committed attacks and
   // dashes keep their locked direction and frozen ghosts cannot turn.
@@ -893,6 +908,7 @@ export function step(game, inputs, dt) {
   if(!game.result){tickRescue(game,elapsed,p=>expireRescue(game,p));tickQuestWork(game,elapsed);}
   if(game.dorm)tickDorm(game,dt);
   else if(!game.hospital)tickHaunts(game,elapsed);
+  tickHopeExtinguished(game);
   tickTaskLinks(game,0,{phase:"finish"});
   if(!game.result)tickBloodTrails(game,elapsed);
   tickTeamSanity(game,elapsed);
@@ -1121,7 +1137,6 @@ function stepSurvivor(game,inputs,dt,slot,player){
       if (game.result) return "stop";
     }
     if(player.questPose)recordListenActivity(game,player,"repair");
-
 }
 function tickHunter(game,inputs,dt){
   const trainingGhost=game.ghost;

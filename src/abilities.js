@@ -61,7 +61,10 @@ export const ghosts = {
   shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,
     detail: "กดสกิลใกล้กำแพงเพื่อเลื้อยตามผนังหรือพุ่งไปยังเงาถัดไป กดซ้ำเพื่อคืนร่าง" },
 };
-export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
+export const OSMAN_ABILITY=Object.freeze({name:"ออสมัน",skill:"โลกภาพถ่าย",cooldown:90,duration:0,detail:"เข้าหากล้องไม้ ถ่าย 1.5 วิ แช่ภาพ ณ ชัตเตอร์ · โลกภาพถ่าย 60 วิ · ทำลายภาพสองครั้งลดหัวใจจริงได้หนึ่งดวง แต่ไม่ทำให้ล้ม"});
+// Development opt-in only until full gameplay release acceptance.
+export function enableOsmanPreview(){ghosts.osman=OSMAN_ABILITY;}
+export const skillOf = (actor) => actor.job ? jobs[actor.job] : actor.type==="osman"?OSMAN_ABILITY:ghosts[actor.type];
 export function boost(actor,running=true) {
   const slow=actor.beamResisting||1;
   return slow*(actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor,running);
@@ -154,6 +157,7 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
+  if(actor===g&&actor.type==="osman")return;
   if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
   if(actor.job==="magician"&&!castMagician(game,actor))return;

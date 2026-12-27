@@ -29,3 +29,19 @@ test('host can photograph actual current pose, cross by walking, freeze it and p
 test('ordinary games still cannot select the unfinished preview role',()=>{
  assert.equal(newGame([0],{ghostType:'osman'}).ghost.type,'warden');
 });
+test('normal host melee destroys the frozen image after two hits, but direct attacks cannot cross realms',()=>{
+ const {g,camera}=start(),hunter=g.ghost,real=g.players[1];
+ const z=camera.z+4;
+ Object.assign(real,{floor:camera.floor,x:0,z,yaw:0});
+ tick(g,{0:input({skill:true,yaw:camera.yaw-Math.PI})},1.5);
+ const w=osmanState(g).world;assert.ok(w);
+ const portal=cameraPortal(camera),fx=Math.sin(camera.yaw),fz=Math.cos(camera.yaw);
+ Object.assign(hunter,{floor:portal.floor,x:portal.x-fx*.2,z:portal.z-fz*.2});
+ tick(g,{0:input({yaw:camera.yaw-Math.PI,forward:1})},.12);assert.equal(hunter.worldId,w.id);
+ // Fixture positions the attacker in the ordinary authored corridor at a
+ // legal melee distance. The only other physical entity is still real-world.
+ Object.assign(hunter,{x:0,z:z-1.1,yaw:0,delay:0,stun:0});const act=()=>tick(g,{0:input({yaw:-Math.PI,attack:true})},.45);
+ act();assert.equal(w.echoes.get('1').hearts,1);assert.equal(real.lives,2);assert.equal(real.osmanNotice.kind,'echo-hit');
+ tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(w.echoes.get('1').removed,true);assert.equal(real.lives,1);assert.equal(real.osmanNotice.kind,'echo-damage');
+ tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(real.lives,1);assert.equal(real.downed,undefined);assert.equal(real.eliminated,false);
+});

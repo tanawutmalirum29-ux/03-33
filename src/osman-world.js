@@ -33,7 +33,7 @@ export function cameraControl(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x-
 export function cameraPortal(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x+fx*OSMAN.portalOffset,z:c.z+fz*OSMAN.portalOffset};}
 export function osmanCaptureReady(game,hunter,cameraId){
   const s=states.get(game),c=s?.cameras.find(c=>c.id===cameraId);
-  return !!(s&&s.owner===hunter&&c&&standing(hunter)&&hunter.active&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!hunter.attack&&!hunter.vault&&!hunter.breakWall&&!hunter.traceAiming&&!hunter.traceChannel&&!hunter.wardrobeSearch&&!hunter.doorPush&&!photoDimension(hunter)&&!s.world&&!s.channel&&s.clock+1e-9>=s.cooldownUntil&&distance2(hunter,cameraControl(c))<=OSMAN.controlReach&&sight(hunter,cameraControl(c),game));
+  return !!(s&&s.owner===hunter&&c&&standing(hunter)&&hunter.active&&!hunter.skillLock&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!hunter.attack&&!hunter.vault&&!hunter.breakWall&&!hunter.traceAiming&&!hunter.traceChannel&&!hunter.wardrobeSearch&&!hunter.doorPush&&!photoDimension(hunter)&&!s.world&&!s.channel&&s.clock+1e-9>=s.cooldownUntil&&distance2(hunter,cameraControl(c))<=OSMAN.controlReach&&sight(hunter,cameraControl(c),game));
 }
 export function beginOsmanCapture(game,hunter,cameraId){
   if(!osmanCaptureReady(game,hunter,cameraId))return false;
@@ -89,7 +89,7 @@ export function closeOsmanWorld(game,{valid=canStand,onExit=()=>{}}={}){
   }
   for(const [p,at] of assignments){Object.assign(p,at,{worldId:0});delete p.transit;onExit(p);}
   setDimensionMap(game,w.id,null);s.world=null;s.cooldownUntil=s.clock+OSMAN.cooldown;
-  s.owner.osmanRecoverUntil=s.clock+OSMAN.recover;s.owner.osmanExitRecovery=OSMAN.recover;return true;
+  s.owner.osmanRecoverUntil=s.clock+OSMAN.recover;s.owner.osmanExitRecovery=OSMAN.recover;s.owner.recharge=OSMAN.cooldown;return true;
 }
 export function osmanRecovering(game,p){const s=states.get(game);return !!(s&&s.owner===p&&p.osmanRecoverUntil>s.clock+1e-9);}
 export function advanceOsmanWorld(game,dt,hooks={}){
@@ -99,6 +99,7 @@ export function advanceOsmanWorld(game,dt,hooks={}){
   for(const p of Object.values(game.players||{})){p.photoPoseTime=s.clock;p.photoPosePhase=((p.photoPosePhase||0)+dt*(p.motion||0)/(p.crouch?1.04:p.running?2.35:1.65))%1;}
   if(s.world&&photoDimension(s.owner)===s.world.id)s.world.lastCenter=point(s.owner);
   if(s.owner.osmanExitRecovery)s.owner.osmanExitRecovery=Math.max(0,s.owner.osmanRecoverUntil-s.clock);
+  s.owner.recharge=Math.max(0,s.cooldownUntil-s.clock);
   if(s.channel){const g=s.owner,c=s.cameras.find(c=>c.id===s.channel.cameraId);
     if(!standing(g)||!g.active||g.stun||g.frozen||g.delay||g.attack||g.transit||distance2(g,s.channel.start)>.12||!c||distance2(g,cameraControl(c))>OSMAN.controlReach)cancelOsmanCapture(game);
     else {s.channel.remaining=Math.max(0,s.channel.remaining-dt);g.osmanPhoto.remaining=s.channel.remaining;if(s.channel.remaining<=1e-9)openWorld(game,s);}
@@ -110,7 +111,7 @@ function portalLocal(c,p){const {fx,fz}=cameraAxes(c),q=cameraPortal(c),dx=p.x-q
 // request accepted. Entering the finite beam from either longitudinal side
 // crosses its plane; a stationary/teleported body cannot trigger a portal.
 export function crossOsmanPortal(game,p,before,{valid=canStand,onCross=()=>{}}={}){
-  const s=states.get(game),w=s?.world;if(!w||!standing(p)||before.floor!==p.floor||!samePhotoDimension(before,p)||p.type&&p!==s.owner)return false;
+  const s=states.get(game),w=s?.world;if(!w||!standing(p)||p.attack||p.osmanPhoto||p.guardDash||p.vault||before.floor!==p.floor||!samePhotoDimension(before,p)||p.type&&p!==s.owner)return false;
   const c=s.cameras.find(c=>c.id===w.cameraId);if(!c||p.floor!==c.floor||w.portalLocks.get(p)>s.clock)return false;
   const length=Math.hypot(p.x-before.x,p.z-before.z);if(length<1e-6||length>1.2)return false;
   const a=portalLocal(c,before),b=portalLocal(c,p);if(a.z===b.z||a.z*b.z>0||Math.abs(a.z-b.z)<1e-7||a.z===0)return false;
@@ -149,8 +150,13 @@ export function protectOsmanEcho(game,slot,dt,held,{legal=(a,b)=>sight(a,b,state
 export function osmanPublicStatus(game,viewer){
   const s=states.get(game);if(!s)return null;
   const w=s.world,inside=!!w&&photoDimension(viewer)===w.id,isOwner=viewer===s.owner;
-  return {cameras:s.cameras.map(c=>({...c})),portal:w?{cameraId:w.cameraId,flash:Math.max(0,1-(s.clock-w.opened)/.22)}:null,inside,
+  const readyCamera=isOwner?s.cameras.find(c=>osmanCaptureReady(game,viewer,c.id))?.id??null:null;
+  const slot=Object.keys(game.players||{}).find(id=>game.players[id]===viewer),ownEcho=inside&&slot!=null?w.echoes.get(slot):null;
+  const protectedTime=inside&&slot!=null?w.protect.get(slot)?.time??0:0;
+  const target=ownEcho&&!ownEcho.removed?{...ownEcho.pose,worldId:w.id}:null;
+  const protectReady=!!(target&&standing(viewer)&&distance2(viewer,target)<=OSMAN.echoReach&&sight(viewer,target,w.snapshot));
+  return {cameras:s.cameras.map(c=>({...c})),portal:w?{worldId:w.id,cameraId:w.cameraId,flash:Math.max(0,1-(s.clock-w.opened)/.22)}:null,inside,
     ...(inside||isOwner?{remaining:w?Math.max(0,w.expires-s.clock):0,collapsing:!!w&&w.expires-s.clock<=OSMAN.collapse}:{}),
-    ...(isOwner?{cooldown:Math.max(0,s.cooldownUntil-s.clock),capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.removed).length:0}:{}),
-    ...(inside?{echoes:echoEntries(game,viewer).map(([,p])=>p),...(w.expires-s.clock<=OSMAN.collapse?{collapseCenter:{x:w.lastCenter.x,z:w.lastCenter.z}}:{})}:{})};
+    ...(isOwner?{readyCamera,cooldown:Math.max(0,s.cooldownUntil-s.clock),capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.removed).length:0}:{}),
+    ...(inside?{protectReady,protectProgress:protectedTime/OSMAN.protect,echoes:echoEntries(game,viewer).map(([,p])=>p),...(w.expires-s.clock<=OSMAN.collapse?{collapseCenter:{x:w.lastCenter.x,z:w.lastCenter.z}}:{})}:{})};
 }

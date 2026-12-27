@@ -14,6 +14,7 @@ export const PERKS=Object.freeze({
  trace:{name:"สะกดรอยอาถรรพ์",detail:"กดค้างแล้วลากเล็ง ปล่อยที่เป้าสีทองเพื่อวาร์ป ยกเลิกด้วย ✕ หรือ Esc · เตือนคนในรัศมี 3 ม. ล่วงหน้า 1.5 วิ · คูลดาวน์ 150 วิ",active:true},
  listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · คูลดาวน์ 35 วิ",active:true},
  fear:{name:"กลิ่นความกลัว",detail:"เพิ่มระยะได้ยินเสียงหัวใจและหายใจหวาดกลัว 50% · หัวใจสูงสุด 18 ม. หายใจ 13.5 ม. ผนังลดระยะ"},
+ hopeExtinguished:{name:"ความหวังดับสูญ",detail:"เมื่อภารกิจหลักครบและเข้าสู่ช่วงเตรียมเปิดทางหนี ดวงตาแดง การโจมตีจริงเสีย 2 หัวใจจนจบรอบ · ยังช่วยเหลือและสตั้นได้ตามปกติ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout","shadow"].includes(type)));
 export function resolvePerk(id,type,rescue,random=Math.random){
