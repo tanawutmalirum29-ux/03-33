@@ -98,6 +98,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="work.css">
   <link rel="stylesheet" href="ward.css">
+  <link rel="stylesheet" href="round.css">
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -459,7 +460,9 @@
 <div class="panel" id="box" tabindex="-1" role="dialog" aria-modal="true">
   <button id="back" class="flat"><svg><use href="#i-back"/></svg>กลับ</button>
   <section id="prepare" class="roundSetup" hidden>
-    <div class="setupTitle"><div><span class="setupEyebrow">03:33 / OFFLINE</span><h2>เล่นคนเดียว</h2></div><button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button></div>
+    <div class="setupTitle"><div><span class="setupEyebrow">03:33 / OFFLINE</span><h2>เล่นคนเดียว</h2></div>
+      <div class="setupStory"><span data-episode></span><span class="roundInfo"><span data-mode></span> · <time id="roundTime"></time></span></div>
+      <button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button></div>
     <div class="setupMaps" role="group" aria-label="เลือกแผนที่">
       <button type="button" class="setupMap" data-map-id="dorm" aria-pressed="true">
         <svg viewBox="0 0 66 48" class="setupMapDrawing" aria-hidden="true"><path d="M4 44h58M10 44V9h44v35M6 9h52M15 4h34v5M29 44V32h8v12M17 15h8v6h-8zm24 0h8v6h-8zM17 27h8v6h-8zm24 0h8v6h-8zM29 15h8v6h-8z"/></svg>
@@ -470,29 +473,28 @@
         <span><b>โรงพยาบาลร้าง</b><small>4 ชั้น · 4 ทางออก</small></span><time>26:33</time>
       </button>
     </div>
-    <div class="setupStory"><span data-episode></span><span class="roundInfo"><span data-mode></span> · <time id="roundTime"></time></span></div>
-    <div class="setupCast loadouts">
+    <div class="setupCast">
       <div class="setupLoadout setupHuman">
-        <div class="setupPortrait" aria-hidden="true"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloHumanPortrait" alt="" draggable="false" hidden></div>
+        <button type="button" class="setupPortrait" aria-label="เลือกตัวละครของคุณ" data-picker="soloJob"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloHumanPortrait" alt="" draggable="false" hidden></button>
         <div class="setupLoadoutBody">
-          <div class="perkLabelRow"><label for="soloJob">ตัวละครของคุณ</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div>
+          <div class="perkLabelRow"><label for="soloJob"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>ผู้รอดชีวิต</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div>
           <button type="button" class="choice" id="soloJob" value="" data-label="อาชีพของคุณ"></button>
-          <div class="setupSkill"><h3 id="jobPower"></h3><p id="jobHint" tabindex="0"></p></div>
+          <div class="setupSkill"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-skill-runner"/></svg><span id="jobPower"></span></h3><p id="jobHint" tabindex="0"></p></div>
         </div>
       </div>
       <div class="setupLoadout setupGhost">
-        <div class="setupPortrait" aria-hidden="true"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloGhostPortrait" alt="" draggable="false" hidden></div>
+        <button type="button" class="setupPortrait" aria-label="เลือกผู้ล่า" data-picker="soloGhost"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloGhostPortrait" alt="" draggable="false" hidden></button>
         <div class="setupLoadoutBody">
-          <label for="soloGhost">ผู้ล่า</label>
+          <div class="perkLabelRow"><label for="soloGhost"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ghost"/></svg>ผู้ล่า</label><span id="soloHunterInfo">บอท</span></div>
           <button type="button" class="choice" id="soloGhost" value="" data-label="ชนิดผี"></button>
-          <div class="setupSkill"><h3 id="ghostPower"></h3><p id="ghostHint" tabindex="0"></p></div>
+          <div class="setupSkill"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-skill-warden"/></svg><span id="ghostPower"></span></h3><p id="ghostHint" tabindex="0"></p></div>
         </div>
       </div>
     </div>
     <div class="setupFooter">
       <div class="setupSettings">
         <label for="soloCount">เพื่อนบอท <button type="button" id="soloCount" class="choice">0 คน</button></label>
-        <label class="hospitalOptions"><span>ผู้ล่า</span><button id="soloPair" type="button" aria-pressed="false" aria-label="จำนวนผู้ล่า">1 ตัว</button></label>
+        <label class="hospitalOptions"><span>ผู้ล่า</span><button id="soloPair" type="button" class="choice" aria-pressed="false" aria-label="จำนวนผู้ล่า">1 ตัว</button></label>
         <label for="difficulty">ความยาก <button type="button" class="choice" id="difficulty" value="normal" data-label="ความยาก"></button></label>
       </div>
       <button class="primary setupStart" id="play"><svg><use href="#i-play"/></svg>เริ่มเล่น</button>
@@ -608,12 +610,12 @@
     <p id="audioStatus" aria-live="polite">แตะเพื่ออนุญาตเสียง</p>
   </section>
   <section id="friends" hidden>
-    <h2>เล่นกับเพื่อน</h2>
+    <div class="friendsTitle"><span class="setupEyebrow">03:33 / ONLINE</span><h2>เล่นกับเพื่อน</h2></div>
     <p class="friendPrivacy">ชวนเพื่อนด้วยรหัสหรือลิงก์ · WebRTC อาจเปิดเผย IP ต่อกัน</p>
     <p id="inviteInfo" hidden></p>
     <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ชื่อไม่เกิน 6 ตัวอักษร" autocomplete="nickname" maxlength="80"></label>
     <div class="friendActions">
-      <button class="primary" id="host">สร้างห้อง</button>
+      <button class="primary" id="host"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>สร้างห้อง</button>
       <div class="friendJoin"><div id="joinDivider">หรือเข้าห้องด้วยรหัส</div>
       <form id="join" novalidate><input aria-label="รหัสห้อง" id="code" placeholder="รหัส 6 ตัว" autocomplete="off" maxlength="6"><button>เข้าห้อง</button></form></div>
     </div>
@@ -623,8 +625,9 @@
     <h2 id="connecting">กำลังเชื่อมต่อ…</h2>
     <div id="room" hidden>
       <div class="roomHeader">
-        <h2>ล็อบบี้</h2>
+        <div><span class="setupEyebrow">03:33 / ONLINE</span><h2>ล็อบบี้</h2></div>
         <span id="members" aria-live="polite"></span>
+        <button type="button" id="seatGuide" aria-label="วิธีเลือกที่นั่งและตัวละคร" aria-haspopup="dialog">?</button>
         <div id="invite">
           <span>รหัสห้อง</span>
           <button id="copy" aria-label="คัดลอกรหัสห้อง">
@@ -641,9 +644,22 @@
           <button type="button" class="roundMode" id="lobbyEconomy" hidden aria-pressed="false">เน็ตปกติ</button>
           <button type="button" class="roundMode" id="lobbyMap" aria-label="เปลี่ยนด่าน">หอพักต้องห้าม</button>
         </div>
+        <div class="difficultySetting">
+          <span id="difficultyLabel">ความยาก :</span>
+          <button id="lobbyDifficulty" type="button" data-level="normal" aria-label="ความยาก : ปกติ">ปกติ</button>
+        </div>
         <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อไม่เกิน 6 ตัวอักษร" maxlength="80" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
       </div>
-      <div id="roster" aria-label="ผู้เล่นในห้อง"></div>
+      <div id="roster" class="teamColumns" aria-label="ผู้เล่นในห้อง">
+        <div class="teamPanel" data-team="survivors">
+          <div class="teamHead"><h3 id="humanTeam"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>ผู้รอดชีวิต</h3><span id="humanCount" class="teamCount"></span></div>
+          <div class="teamList" id="humanSeats" role="region" aria-labelledby="humanTeam" tabindex="0"></div>
+        </div>
+        <div class="teamPanel" data-team="hunter">
+          <div class="teamHead"><h3 id="ghostTeam"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ghost"/></svg>ผู้ล่า</h3><span id="ghostCount" class="teamCount"></span></div>
+          <div class="teamList" id="ghostSeats" role="region" aria-labelledby="ghostTeam" tabindex="0"></div>
+        </div>
+      </div>
       <template id="seat">
         <div class="seat">
           <button type="button" class="seatSelect" aria-haspopup="listbox" aria-label="เลือกตัวละคร"></button>
@@ -664,23 +680,14 @@
           </div>
         </div>
       </template>
-      <div class="setup seatSetup">
-        <div class="seatHelp">
-          <div class="seatHint" id="roleSkill">แตะกรอบตัวละครเพื่อเลือก</div>
-          <div id="seatSwap" class="seatSwap" role="group" aria-labelledby="seatSwapText" hidden>
-            <span id="seatSwapText" role="status"></span>
-            <div class="seatSwapButtons"><button id="seatAccept" type="button">ยอมรับ</button><button id="seatDecline" type="button">ปฏิเสธ</button></div>
-          </div>
-          <div id="seatFeedback" role="status" hidden></div>
-        </div>
-        <div class="hunter difficultySetting">
-          <span id="difficultyLabel">ความยาก :</span>
-          <button id="lobbyDifficulty" type="button" data-level="normal" aria-label="ความยาก : ปกติ">ปกติ</button>
-        </div>
+      <div id="seatSwap" class="seatSwap" role="group" aria-labelledby="seatSwapText" hidden>
+        <span id="seatSwapText" role="status"></span>
+        <div class="seatSwapButtons"><button id="seatAccept" type="button">ยอมรับ</button><button id="seatDecline" type="button">ปฏิเสธ</button></div>
       </div>
       <div class="roomFooter">
         <button id="leave" class="flat"><svg><use href="#i-back"/></svg>ออกจากห้อง</button>
         <button type="button" id="lobbyMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg><span class="voiceLabel">ไมค์ปิด</span></button>
+        <span id="seatFeedback" role="status" hidden></span>
         <span id="roomStatus" role="status"></span>
         <button id="start" class="primary" disabled><svg><use href="#i-play"/></svg>เริ่มเกม</button>
       </div>
@@ -712,14 +719,23 @@
     <div class="guideFooter"><button id="quit">ออกไปหน้าหลัก</button><button id="practiceReset" type="button" hidden>ฝึกใหม่</button><button id="pauseWide" aria-pressed="false">เต็มจอ</button><button type="button" id="pauseMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button><button id="resume" class="primary">เล่นต่อ</button></div>
   </section>
   <section id="finish" hidden>
-    <h2 id="outcome"></h2><p id="detail"></p>
+    <div class="resultHeading">
+      <div><span class="setupEyebrow">03:33 / RESULT</span><h2 id="outcome"></h2><p id="detail"></p></div>
+      <div id="roundScore" hidden></div>
+    </div>
     <div id="roundSummary" hidden aria-label="สรุปผู้เล่นและเปิร์กหลังจบรอบ"></div>
-    <p id="epilogue"></p>
-    <p id="postscriptHint" hidden>พบภาพพิเศษ · รอโฮสต์เปิดดู</p>
-    <div class="resultActions"><button id="postscript" type="button" hidden>ดูภาพพิเศษ · 03:33</button>
-    <button id="retry" class="primary">เล่นอีกครั้ง</button>
-    <button id="practiceSetup" type="button" hidden>เปลี่ยนการฝึก</button>
-    <button id="homeButton">กลับหน้าหลัก</button></div>
+    <div class="resultFooter">
+      <div class="storyEnd" tabindex="0">
+        <p id="epilogue"></p>
+        <p id="postscriptHint" hidden>พบภาพพิเศษ · รอโฮสต์เปิดดู</p>
+      </div>
+      <div class="resultActions">
+        <button id="postscript" type="button" hidden>ดูภาพพิเศษ · 03:33</button>
+        <button id="homeButton">กลับหน้าหลัก</button>
+        <button id="practiceSetup" type="button" hidden>เปลี่ยนการฝึก</button>
+        <button id="retry" class="primary">เล่นอีกครั้ง</button>
+      </div>
+    </div>
   </section>
 </div>
 <div id="popup" hidden>
@@ -729,6 +745,12 @@
       <button id="popupBack" class="icon" aria-label="ปิด">×</button>
     </div>
     <div id="choiceList" role="listbox" aria-labelledby="popupTitle"></div>
+    <div id="lobbyHelp" hidden>
+      <p><b>กรอบของคุณ</b> เลือกตัวละครหรือชนิดผี แตะไอคอนเปิร์กเพื่อเปลี่ยนเปิร์ก</p>
+      <p><b>ช่องว่าง</b> แตะเพื่อย้ายที่หรือเปลี่ยนฝั่ง</p>
+      <p><b>กรอบของเพื่อน</b> ส่งคำขอสลับที่ แล้วรอเพื่อนยืนยัน</p>
+      <p><b>โฮสต์</b> ใช้ปุ่ม + เพิ่มบอท และปุ่ม − นำบอทหรือผู้เล่นออก</p>
+    </div>
     <div id="question" hidden>
       <p id="questionText"></p>
       <div><button id="stay">ยกเลิก</button><button id="leaveNow" class="primary">ออกจากเกม</button></div>
