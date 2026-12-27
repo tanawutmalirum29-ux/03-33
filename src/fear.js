@@ -1,5 +1,6 @@
 import { fearLossMultiplier } from "./psychologist-rules.js";
 import { poweredAt, placeName } from "./dorm-plan.js";
+import { repairedPool } from "./dorm-fixtures.js";
 import { roomLightOn } from "./map-interactions.js";
 import { hospitalPlans } from "./hospital-plan.js";
 import { roomLightPool } from "./map-interactions.js";
@@ -37,7 +38,12 @@ export function ghostFearRate(d){
 }
 export const fearDelta=dt=>Number.isFinite(dt)?clamp(dt,0,FEAR_RULES.maxDelta):0;
 export function ambientPool(game,p){
- if(game?.dorm&&p){const r=placeName(p);return poweredAt(game,p)&&!(p.floor===3&&game.dorm.done.includes("unlock"))?typeof r?.id==="number"?(roomLightOn(game,r.id)?.88:.1):.76:.04;}
+ if(game?.dorm&&p){
+   if(!poweredAt(game,p)||p.floor===3&&game.dorm.done.includes("unlock"))return .04;
+   const r=placeName(p);
+   if(typeof r?.id==="number")return roomLightOn(game,r.id)?.88:.1;
+   return Math.max(.04,.76*repairedPool(p,r?.id??null));
+ }
  if(game?.hospital&&p){
    const room=hospitalPlans[p.floor]?.rooms.find(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2);
    if(room&&game.hospital.lights?.[room.code])return .65;

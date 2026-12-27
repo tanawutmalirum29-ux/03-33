@@ -11,6 +11,17 @@ export const flights = [
   {id:"A",x:-20,z:-6,w:2.4}, {id:"B",x:20,z:-6,w:2}, {id:"C",x:25,z:12,w:1.6}
 ];
 export const run = 7;
+// Only the six usable ends of C have a lock. The bottom and roof dead
+// ends have permanent guard rails, just like the other two shafts.
+export const fireGates = Object.fromEntries(levels.map(f=>{
+  const s=flights.find(q=>q.id==="C");
+  const ends=[];
+  for(const up of [true,false]){
+    if(up?f===4:f===1)continue;
+    ends.push({x:s.x,z:up?s.z:s.z-run,w:s.w,d:.13,up,floor:f,kind:"fire-gate"});
+  }
+  return [f,ends];
+}));
 export const stairAt = p => p && flights.find(s => Math.abs(p.x-s.x)<s.w/2 && p.z<s.z && p.z>s.z-run);
 export const stairFoot = (s,floor,up) => ({x:s.x, z:s.z+(up?.5:-run-.5),floor,v2:true});
 export function dormHeight(p){
@@ -34,6 +45,13 @@ export const bedroomNames = [
 ];
 export const rooms = new Map();
 export const doors = [];
+export const bedroomHead=2.32;
+export const portalHead=2.27;
+// Local hinge offsets in metres. A small reveal lets the far corner
+// rotate past the jamb. The frame's fixed stop covers it when shut.
+export function bedroomDoorFit(d){
+  return {pin:d.w/2+.004,arm:d.d/2-.01,span:d.d-.016};
+}
 export const sites = {};
 export const hides = [], drawers = [];
 const wall = (f,x,z,w,d,kind="wall") => plans[f].walls.push({x,z,w,d,kind,floor:f});
@@ -60,8 +78,8 @@ function station(f,id,x,z,dx=0,dz=1,kind="desk"){
   sites[id]=at;
   return at;
 }
-function hiding(f,kind,x,z,w,d,id){
-  const b=prop(f,kind,x,z,w,d,{number:id});
+function hiding(f,kind,x,z,w,d,id,dz=1){
+  const b=prop(f,kind,x,z,w,d,{number:id,dz});
   hides.push(b);plans[f].hides.push(b);
 }
 function drawer(at,dx,dz){
@@ -80,8 +98,10 @@ for(const f of levels){
       wall(f,side*6,0,.14,16,"rail");
       wall(f,0,side*8,12,.14,"rail");
     }
-    for(const s of flights)wall(f,s.x+side*s.w/2,s.z-run/2,.12,run+.5,"banister");
+    for(const s of flights)wall(f,s.x+side*s.w/2,s.z-run/2,.12,run+.184,"banister");
   }
+  // Close the unused ends of the stair shafts at ground and roof level.
+  if(f===1||roof)for(const s of flights)wall(f,s.x,roof?s.z:s.z-run,s.w,.12,"banister");
   // External fire escape with a return walkway on every landing.
   if(f>1){
     wall(f,27.8,9.5,.14,12,"rail");
@@ -160,7 +180,7 @@ for(const [i,s] of [-1,1].entries()){
         for(const side of [-1,1])wall(1,x+side*.78,-7.105,.4,.11,"stall");
         wall(1,x+hinge*.58,-7.62,.075,1.02,"stall-door");
       }
-      hiding(1,"closet",15.8,-3.58,1.65,.8,102+3*i+j);
+      hiding(1,"closet",15.8,-3.58,1.65,.8,102+3*i+j,-1);
     }else{
       const kind={"ห้องช่าง":"shelf","สำนักงาน":"files","ครัว":"stove"}[name]??"table";
       prop(1,kind,12.3*s,z+1.7,2,1,name==="โรงอาหาร"?{dining:true}:{});
@@ -204,10 +224,8 @@ for(const f of [2,3])for(const s of [-1,1]){
     wall(f,rx(bathW),z-2+bathD/2,.14,bathD,"bathroom");
     // The bathroom door is an open physical leaf and never closes over a
     // player; its frame/hinge are authored for the renderer.
-    const bathDoor={x:rx(uGap[1]+.055),z:bathEnd+.46,w:.10,d:.92,floor:f,room:id,v2:true};
-    // Place leaf at the jamb and along the bathroom interior, rather than
-    // across the entry corridor.
-    bathDoor.z=bathEnd-.46;
+    const length=uGap[1]-uGap[0]-.016;
+    const bathDoor={x:rx(bathW-.115),z:bathEnd-.09-length/2,w:.064,d:length,floor:f,room:id,v2:true};
     r.bathroom={x:rx(bathW/2),z:z-2+bathD/2,w:bathW,d:bathD,door:bathDoor,
       opening:{x:rx((uGap[0]+uGap[1])/2),z:bathEnd,w:uGap[1]-uGap[0]},
       entry:{x:rx(1.90),z:bathEnd+.36,floor:f,v2:true},
@@ -215,7 +233,7 @@ for(const f of [2,3])for(const s of [-1,1]){
     wall(f,bathDoor.x,bathDoor.z,bathDoor.w,bathDoor.d,"bath-door");
     prop(f,"toilet",rx(1.82),z-1.54,.69,.74,{room:id,dx:0,dz:1});
     prop(f,"bathroom-sink",rx(.33),z-.52,.5,.55,{room:id,dx:s,dz:0});
-    prop(f,"shower",rx(.43),z-1.53,.72,.78,{room:id,dx:0,dz:1,walkable:true});
+    prop(f,"shower",rx(.495),z-1.49,.72,.78,{room:id,dx:0,dz:1,walkable:true});
     // Keep independent living/study circulation on the opposite side of
     // the bath. Side variants change bed textiles, furniture and desk end.
     const bedOnSouth=[1,4].includes(r.layout);
@@ -228,7 +246,7 @@ for(const f of [2,3])for(const s of [-1,1]){
     const deskZ=z+(bedZ>z?-.43:.61);
     const at=station(f,id,rx(4.99),deskZ,-s,0,id===312?"tape":"desk");
     drawer(at,-s*.42,-.32);drawer(at,-s*.42,.32);
-    hiding(f,"closet",rx([1.79,1.90,2.05,1.60,1.94,1.65][r.layout]),z+1.58,1.22,.62,id);
+    hiding(f,"closet",rx([1.79,1.90,2.05,1.60,1.94,1.65][r.layout]),z+1.58,1.22,.62,id,-1);
     if(r.layout===1)prop(f,"files",rx(3.88),z-1.59,1.36,.50,{room:id});
     if(r.layout===3&&!breachedRoom)prop(f,"table",rx(3.5),z+1.55,1.10,.60,{room:id});
     if(r.layout===5&&id!==206&&id!==312)prop(f,"files",rx(3.56),z+1.60,1.33,.5,{room:id});
