@@ -2384,6 +2384,7 @@ function refreshHUD() {
     : (g.frozen||g.beamCharge>0) ? beamStatus(hunterWorld(game,g),self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : warningDoorNear(game,self) ? "ผีกำลังทุบประตู "+warningDoorNear(game,self).number
+    : hunting()&&g.hopeExtinguished?"ความหวังดับสูญ · โจมตีเสีย 2 หัวใจ"
     : !hunting()&&self.therapyRemaining>0?"บำบัด · "+(Math.ceil(self.therapyRemaining*10)/10).toFixed(1)+" วิ":"";
   if (hunting()) {
     syncHunterPerk($("perkAction"),g,traceGesture.active);

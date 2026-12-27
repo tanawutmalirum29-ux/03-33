@@ -13,7 +13,7 @@ import { addItem } from "../src/inventory.js";
 import { panel, north } from "../src/floor.js";
 
 test("only 22 perks remain, random pools and stale lobby choices exclude retired IDs",()=>{
- assert.equal(Object.keys(PERKS).length,11);assert.equal(Object.keys(HUMAN_PERKS).length,11);
+ assert.equal(Object.keys(PERKS).length,12);assert.equal(Object.keys(HUMAN_PERKS).length,11);
  assert(!Object.hasOwn(PERKS,"machine"));for(const id of ["mechanic","lastchance","endurance","recovery","bond"])assert(!Object.hasOwn(HUMAN_PERKS,id));assert(Object.hasOwn(HUMAN_PERKS,"teamspirit"));
  for(const type of ["warden","doll","blackout","cursedDoll"])for(const rescue of [false,true]){
    const allowed=eligiblePerks(type,rescue);
@@ -80,7 +80,7 @@ test("actual Dorm V2 breaker board from serialized inputs has identical stages a
  const baseline=simulateBreaker("runner","composure","lightborn",0);
  assert(baseline.steps.length>15);assert(new Set(baseline.steps.map(s=>s[1])).size===3);
  for(const job of careers)for(const [i,perk] of ["mechanic",...Object.keys(HUMAN_PERKS)].entries()){
-   const ghostPerk=["machine",...Object.keys(PERKS)][i%12];
+   const ghostPerk=["machine",...Object.keys(PERKS)][i%13];
    assert.deepEqual(simulateBreaker(job,perk,ghostPerk,5),baseline,job+" "+perk+" / "+ghostPerk);
  }
 });
