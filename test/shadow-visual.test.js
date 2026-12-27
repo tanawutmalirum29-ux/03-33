@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {newGame} from "../src/game.js";
 import {createShadowVisual} from "../src/shadow-visual.js";
-import {inShadowZone,shadowIndex,shadowChunkRevision,shadowChunkCells,shadowRenderChunkCells,SHADOW_CHUNK_CELLS,SHADOW_CELL} from "../src/shadow-zone.js";
+import {inShadowZone,shadowIndex,shadowChunkRevision,shadowChunkCells,shadowRenderChunkCells,SHADOW_CHUNK_CELLS,SHADOW_CELL,SHADOW_WIDTH,SHADOW_RADIUS} from "../src/shadow-zone.js";
 import {hospitalPlans} from "../src/hospital-plan.js";
 const make=(options)=>newGame([0,8],{...options,ghostSlot:8,ghostType:"shadow",spawnRandom:()=>.5});
 const key=(x,z)=>Math.round(x*100)+":"+Math.round(z*100);
@@ -83,4 +83,18 @@ test("physical wall apron touches the wall without making blocked player centres
  const group=scene.getObjectByName("shadow-zones-local"),mesh=group.getObjectByName("shadow-stair-treads");assert(mesh&&mesh.count>22);
  // Crossing the logical midpoint retains the same physical stair overlay.
  Object.assign(p,{z:-10.1,floor:2});v.update(g,p,{});assert.equal(group.getObjectByName("shadow-stair-treads"),mesh);
+});
+
+// Outer north wall of the dorm is z=-16, depth .16. This open straight
+// section is isolated from other colliders, so old wide cells must disappear.
+test("half-width usable band and black wall apron end at the new physical limit",()=>{
+ const g=make({dormV2:true}),floor=2,x=-3.95,face=-15.92;
+ assert.equal(SHADOW_WIDTH,.75/2);
+ const inside={x,z:-15.55,floor},oldOnly={x,z:-15.15,floor};
+ assert(inShadowZone(g,inside));assert(!inShadowZone(g,oldOnly));
+ const idx=shadowIndex(g,floor),tiles=shadowRenderChunkCells(g,idx,-4,-16).filter(c=>Math.abs(c.x-x)<1e-8);
+ assert(tiles.some(c=>c.bandDistance<.075&&!inShadowZone(g,c)),"apron still touches wall");
+ assert(tiles.some(c=>c.playable));
+ assert(tiles.every(c=>c.z<=face+SHADOW_RADIUS+SHADOW_WIDTH+1e-7));
+ assert(!tiles.some(c=>Math.abs(c.z-oldOnly.z)<1e-8));
 });
