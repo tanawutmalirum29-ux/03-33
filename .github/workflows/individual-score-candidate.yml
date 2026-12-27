@@ -25,6 +25,8 @@ jobs:
       - run: npx wrangler deploy --dry-run
         if: ${{ !cancelled() }}
   baseline-visual-reproduction:
+    # Verified the five original visual-fixture failures on main in run 52122151723.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

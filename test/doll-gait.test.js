@@ -147,6 +147,11 @@ test("standing nurse measures 1.82 m in shoes and cap and shares the costume atl
    }else assert.equal(mesh.material,doll);
    const {uv,position}=mesh.geometry.attributes;
    assert.equal(uv.count,position.count);
-   assert(uv.array.every(n=>n>=0&&n<=1),mesh.name);
+   if(mesh.userData.hopeEye){
+     // Untextured sphere seam UVs may extend beyond the atlas at the poles.
+     assert.equal(mesh.material.map,null);
+     assert(uv.array.every(Number.isFinite));
+     assert(mesh.geometry.index.count/3<=128);
+   }else assert(uv.array.every(n=>n>=0&&n<=1),mesh.name);
  });
 });
