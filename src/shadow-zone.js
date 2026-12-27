@@ -8,6 +8,7 @@ import {hospitalPlans,closedDoors,hospitalStairClear,insideHospital,hospitalStai
 import {clear,legacyShadowSources,locationLabel} from "./floor.js";
 import {updateFloor,height} from "./stairs.js";
 import {cctvUnlocked} from "./power.js";
+import {shadowStairArea,shadowOnTreads} from "./shadow-stairs.js";
 export const SHADOW_WIDTH=.75,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.8,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
 const BUCKET=3,EPS=1e-7,outer=SHADOW_RADIUS+SHADOW_WIDTH;
 const fixed=new Map(),cache=new WeakMap();
@@ -87,14 +88,15 @@ function classify(g,idx,i,j){
  const k=cellKey(i,j),old=idx.cells.get(k);if(old)return old;
  const c=center(i,j,idx.floor,idx.kind==="dorm"),b=nearby(idx,c);
  const near=b.filter(s=>{const d=separation(s,c);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
+ const stair=shadowStairArea(g,c);
  const half=SHADOW_CELL/2;
  // The cell is the actual rule, not an approximate overlay. Require
  // corner clearance so crossing within one displayed cell cannot clip.
  const corners=[-1,1].flatMap(x=>[-1,1].map(z=>({...c,x:c.x+x*half,z:c.z+z*half})));
- const cornerInBand=p=>nearby(idx,p).some(s=>{const d=separation(s,p);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
+ const cornerInBand=p=>shadowStairArea(g,p)||nearby(idx,p).some(s=>{const d=separation(s,p);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
  const realClear=p=>legal(g,p,idx)&&clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
- const status=!near.length?"outside":!realClear(c)||!corners.every(realClear)?"blocked":!corners.every(cornerInBand)?"edge":"valid";
- const bandDistance=near.length?Math.min(...near.map(s=>separation(s,c))):SHADOW_WIDTH/2;
+ const status=!near.length&&!stair?"outside":!realClear(c)||!corners.every(realClear)?"blocked":!corners.every(cornerInBand)?"edge":"valid";
+ const bandDistance=stair?SHADOW_WIDTH/2:near.length?Math.min(...near.map(s=>separation(s,c))):SHADOW_WIDTH/2;
  const result={...c,i,j,status,bandDistance,ids:near.map(s=>s.id)};
  if(status!=="outside")idx.cells.set(k,result);
  return result;
@@ -105,6 +107,7 @@ export function shadowCell(g,p){
 }
 export function inShadowZone(g,p){
  if(!p||!finite(p.x,p.z,p.floor))return false;
+ if(shadowStairArea(g,p))return clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
  const c=shadowCell(g,p);
  return c?.status==="valid"&&clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
 }
@@ -147,6 +150,24 @@ export function shadowChunkCells(g,idx,cx,cz,blocked=false){
  for(let i=cx*size;i<(cx+1)*size;i++)for(let j=cz*size;j<(cz+1)*size;j++){
   const c=classify(g,idx,i,j);
   if(c.status==="valid"||blocked&&c.status==="blocked")out.push(c);
+ }
+ return out;
+}
+// The visual shadow begins at the physical wall, not at the playable
+// centre of a body with a .23m radius. The small wall-contact apron is
+// decorative only; no collision or dash rule is overridden.
+export function shadowRenderChunkCells(g,idx,cx,cz){
+ const out=[],size=SHADOW_CHUNK_CELLS;
+ for(let i=cx*size;i<(cx+1)*size;i++)for(let j=cz*size;j<(cz+1)*size;j++){
+  const c=center(i,j,idx.floor,idx.kind==="dorm");
+  if(shadowOnTreads(g,c))continue; // rendered separately on actual tread tops
+  const trueCell=classify(g,idx,i,j);
+  const sources=nearby(idx,c),dist=sources.length?Math.min(...sources.map(b=>separation(b,c,0))):Infinity;
+  const floorOk=g.dorm?dormShadowBounds(g,c.x,c.z,c.floor):g.hospital?insideHospital(c):true;
+  if(!floorOk)continue;
+  const onLanding=shadowStairArea(g,c)&&!shadowOnTreads(g,c);
+  const apron=dist>=-SHADOW_CELL/2-EPS&&dist<=outer+EPS;
+  if(trueCell.status==="valid"||apron||onLanding)out.push({...c,status:trueCell.status==="valid"?"valid":"apron",bandDistance:onLanding?.45:Math.max(0,Math.min(outer,dist)),playable:trueCell.status==="valid"});
  }
  return out;
 }

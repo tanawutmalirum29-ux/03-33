@@ -11,7 +11,7 @@ export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
 const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!hunterSkillLocked(g);
 export function endShadow(g,reason="cancel",attack=false){
  if(!shadowActive(g))return false;
- g.shadowActive=false;delete g.shadowRush;delete g.shadowBotWalk;delete g.shadowWalkOut;delete g.shadowWalkOutTime;delete g.shadowWalkDir;g.shadowGap=0;g.shadowReform=SHADOW.reform;
+ g.shadowActive=false;delete g.shadowRush;delete g.shadowDashQueued;delete g.shadowBotWalk;delete g.shadowWalkOut;delete g.shadowWalkOutTime;delete g.shadowWalkDir;g.shadowGap=0;g.shadowReform=SHADOW.reform;
  g.shadowPendingAttack=attack;g.shadowReason=reason;g.shadowSeq=(g.shadowSeq||0)+1;
  g.recharge=skillCooldown(g,SHADOW.cooldown);
  return true;
@@ -19,7 +19,7 @@ export function endShadow(g,reason="cancel",attack=false){
 export function useShadow(game,g){
  if(shadowActive(g))return endShadow(g);
  if(!canUse(g)||g.recharge||shadowReforming(g))return false;
- g.shadowActive=true;g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;g.shadowSeq=(g.shadowSeq||0)+1;g.shadowGap=0;g.shadowReason="";
+ g.shadowActive=true;delete g.shadowDashQueued;g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;g.shadowSeq=(g.shadowSeq||0)+1;g.shadowGap=0;g.shadowReason="";
  // If already on a legal strip, turn into shadow in place. Otherwise
  // entry alone magnetises to the closest reachable wall within 1.5 m.
  if(!inShadowZone(game,g)){
@@ -34,12 +34,12 @@ export function useShadow(game,g){
 export function clearShadow(g){
  if(!g)return;
  if(shadowActive(g))endShadow(g,"interrupted");
- delete g.shadowRush;delete g.shadowPendingAttack;g.shadowGap=0;g.shadowReform=0;g.shadowActive=false;
+ delete g.shadowRush;delete g.shadowDashQueued;delete g.shadowPendingAttack;g.shadowGap=0;g.shadowReform=0;g.shadowActive=false;
 }
 export function beginShadowRush(game,g){
  if(!shadowActive(g)||!canUse(g)||g.shadowRush||g.shadowGap>1e-9||!Number.isFinite(g.yaw))return false;
  if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return false;}
- const start={x:g.x,z:g.z,floor:g.floor,...(game.dorm?{v2:true}:{})};
+ delete g.shadowDashQueued;const start={x:g.x,z:g.z,floor:g.floor,...(game.dorm?{v2:true}:{})};
  g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;g.shadowRush={yaw:g.yaw,remaining:SHADOW.travel,distance:0,spent:0,start,path:[start]};
  g.shadowDashSeq=(g.shadowDashSeq||0)+1;
  return true;

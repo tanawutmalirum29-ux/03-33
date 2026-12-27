@@ -20,7 +20,9 @@ window.__shadowSetup=(map,mode="lane")=>{
  const cells=qaCells(g,g.ghost,{radius:7});
  let lane;outer:for(const c of cells)for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if((()=>{const r=qaDash(g,c,yaw);return r.success&&!r.slid&&Math.abs(r.distance-1.8)<1e-6})()){lane={x:c.x,z:c.z,floor:c.floor,yaw};break outer;}
  if(!lane)throw new Error("No lane");Object.assign(g.ghost,lane);
- if(mode==="door"){g.roomDoors[204]={closed:false};Object.assign(g.ghost,{x:-9.95,z:3.05,floor:2,yaw:-2*Math.PI/3});}
+ if(mode==="chain")Object.assign(g.ghost,map==="hospital"?{x:43.95,z:-32.55,floor:12,yaw:0}:{x:-7.95,z:-15.25,floor:2,yaw:Math.PI*13/8});
+ else if(mode==="stairs")Object.assign(g.ghost,map==="hospital"?{x:-42.35,z:21.2,floor:11,yaw:0}:{x:20,z:-6.2,floor:1,yaw:Math.PI,v2:true});
+ else if(mode==="door"){g.roomDoors[204]={closed:false};Object.assign(g.ghost,{x:-9.95,z:3.05,floor:2,yaw:-2*Math.PI/3});}
  else if(mode==="strafe")Object.assign(g.ghost,map==="hospital"?{x:45.65,z:-28.95,floor:12,yaw:3*Math.PI/4}:{x:-3.95,z:-15.55,floor:2,yaw:Math.PI});
  else if(mode==="walk")Object.assign(g.ghost,map==="hospital"?{x:45.81,z:-28.81,floor:12,yaw:Math.PI/12}:{x:-3.95,z:-15.05,floor:2,yaw:Math.PI/3});
  else if(mode!=="lane")Object.assign(g.ghost,map==="hospital"?{x:mode==="near"?42.585:42.586,z:-16.92,floor:12,yaw:0}:{x:mode==="near"?4.42:4.419,z:-13.8,floor:2,yaw:0});
@@ -30,6 +32,7 @@ window.__shadowSetup=(map,mode="lane")=>{
 window.__shadowState=()=>({active:!!game.ghost.shadowActive, rush:!!game.ghost.shadowRush, cooldown:game.ghost.recharge, gap:game.ghost.shadowGap, reason:game.ghost.shadowReason, dash:game.ghost.shadowLastDash,debug:view.shadowDebug, x:game.ghost.x,z:game.ghost.z,floor:game.ghost.floor,type:game.ghost.type,play:!$("hud").hidden});
 window.__shadowInput=(dt=.05)=>{update(performance.now(),dt);refreshHUD();return window.__shadowState();};
 window.__shadowRender=()=>scene.render(performance.now(),game,me,view,null);
+window.__shadowAim=yaw=>{view.yaw=yaw-Math.PI;};
 `,resolveDir:path.resolve("src")},bundle:true,format:"iife",outfile:path.join(folder,"game.js")});
  const binary=process.env.CHROMIUM_BINARY_MODULE?(await import(process.env.CHROMIUM_BINARY_MODULE)).default:null;
  const browser=await chromium.launch({executablePath:binary?await binary.executablePath():process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:binary?binary.args:["--no-sandbox","--enable-unsafe-swiftshader"]});
@@ -78,6 +81,25 @@ window.__shadowRender=()=>scene.render(performance.now(),game,me,view,null);
    assert(around.active&&around.dash?.success&&around.dash.slid&&around.dash.distance<=1.8+1e-7);
    console.log("SHADOW_DOOR_GRAZE_UI_PASS",JSON.stringify({map,distance:around.dash.distance}));
   }
+  // Hold ordinary movement AND the continuous dash control; the 0.10s
+  // interval must keep the exact landing still, then the next dash succeeds.
+  await p.evaluate(m=>window.__shadowSetup(m,"chain"),map);
+  await p.locator("#skill").click();let chain=await p.evaluate(()=>window.__shadowInput(.025));assert(chain.active);
+  await p.keyboard.down("a");await p.keyboard.down("f");
+  for(let i=0;i<6;i++)chain=await p.evaluate(()=>window.__shadowInput(.025));
+  assert(chain.dash?.success&&chain.active);const landing={x:chain.x,z:chain.z};
+  for(let i=0;i<4;i++){chain=await p.evaluate(()=>window.__shadowInput(.025));assert(Math.hypot(chain.x-landing.x,chain.z-landing.z)<1e-8);}
+  for(let i=0;i<6;i++)chain=await p.evaluate(()=>window.__shadowInput(.025));
+  await p.keyboard.up("f");await p.keyboard.up("a");assert(chain.dash?.success&&chain.active);
+  for(let i=0;i<5;i++)chain=await p.evaluate(()=>window.__shadowInput(.025));assert(!chain.rush&&chain.active);
+  console.log("SHADOW_CHAIN_WALK_UI_PASS",JSON.stringify({map,driftDuringGap:0}));
+  await p.evaluate(m=>window.__shadowSetup(m,"stairs"),map);
+  await p.locator("#skill").click();let stairs=await p.evaluate(()=>window.__shadowInput(.025));assert(stairs.active);
+  if(process.env.SCREENSHOT_DIR){await p.evaluate(async()=>{for(let i=0;i<10;i++){window.__shadowRender();await new Promise(requestAnimationFrame);}});await fs.mkdir(process.env.SCREENSHOT_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,map+"-stairs.png")});}
+  await p.keyboard.down("f");
+  for(let i=0;i<(map==="dorm"?36:26);i++)stairs=await p.evaluate(()=>window.__shadowInput(.025));
+  await p.keyboard.up("f");assert(stairs.active&&stairs.dash?.success);assert.equal(stairs.floor,map==="dorm"?2:11);
+  console.log("SHADOW_STAIRS_UI_PASS",JSON.stringify({map,floor:stairs.floor,x:stairs.x,z:stairs.z}));
   const setup=await p.evaluate(m=>window.__shadowSetup(m),map);assert.equal(setup.type,"shadow");assert(setup.play);
   const before=await p.locator("#shadowControls").isHidden();assert(before);
   await p.locator("#skill").click();const started=await p.evaluate(()=>window.__shadowInput());assert(started.active);

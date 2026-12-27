@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {newGame} from "../src/game.js";
 import {createShadowVisual} from "../src/shadow-visual.js";
-import {inShadowZone,shadowIndex,shadowChunkRevision,shadowChunkCells,SHADOW_CHUNK_CELLS,SHADOW_CELL} from "../src/shadow-zone.js";
+import {inShadowZone,shadowIndex,shadowChunkRevision,shadowChunkCells,shadowRenderChunkCells,SHADOW_CHUNK_CELLS,SHADOW_CELL} from "../src/shadow-zone.js";
 import {hospitalPlans} from "../src/hospital-plan.js";
 const make=(options)=>newGame([0,8],{...options,ghostSlot:8,ghostType:"shadow",spawnRandom:()=>.5});
 const key=(x,z)=>Math.round(x*100)+":"+Math.round(z*100);
@@ -23,7 +23,14 @@ test("dark actual shadow stays near the player across chunk boundaries, remote u
  for(let i=0;i<80;i++)v.update(game,p,view);
  const mesh=group.children.find(c=>c.isInstancedMesh);assert(mesh);const before=cells(mesh,p,3);assert(before.size>100);
  const values=[...before.values()];assert(Math.min(...values.map(c=>c.alpha))<.7);assert(Math.max(...values.map(c=>c.alpha))>.85);
- for(const c of values.filter((_,i)=>i%11===0)){assert(inShadowZone(game,c));assert(c.r<.1&&c.g<.1&&c.b<.1);}
+ let playable=0,apron=0;
+ for(const c of values.filter((_,i)=>i%11===0)){
+  const x=Math.floor(c.x),z=Math.floor(c.z),render=shadowRenderChunkCells(game,shadowIndex(game,c.floor),x,z).find(q=>key(q.x,q.z)===key(c.x,c.z));
+  assert(render,"rendered tile must originate from exact collision-derived footprint");
+  if(inShadowZone(game,c))playable++;else{assert.equal(render.status,"apron");apron++;}
+  assert(c.r<.1&&c.g<.1&&c.b<.1);
+ }
+ assert(playable>0&&apron>0,"physical wall apron is visible, but not extra traversable area");
  // Player crosses chunk boundaries. Adjacent completed chunks must
  // still be visible on the very first frame, not progressively recreated.
  p.x+=2.15;const common=[...before].filter(([,c])=>Math.hypot(c.x-p.x,c.z-p.z)<1.5);assert(common.length>10);
@@ -62,4 +69,18 @@ test("optional range rings appear in practice only, not the normal match",()=>{
  assert(!group.children.some(c=>c.isLineSegments));
  g.practice=true;v.update(g,p,view);assert(group.children.filter(c=>c.isLineSegments).length>=2);
  view.shadowRange=false;v.update(g,p,view);assert(!group.children.some(c=>c.isLineSegments));
+});
+
+test("physical wall apron touches the wall without making blocked player centres legal; stair overlay uses authored tread tops",async()=>{
+ const {shadowStairSurfaces,shadowSurfaceHeight}=await import("../src/shadow-stairs.js");
+ const g=make({dormV2:true}),p=g.ghost;Object.assign(p,{x:-3.95,z:-15.55,floor:2,v2:true,shadowActive:true});
+ const idx=shadowIndex(g,2),tiles=shadowRenderChunkCells(g,idx,-4,-16);
+ assert(tiles.some(c=>c.status==="apron"&&c.bandDistance<.075&&!inShadowZone(g,c)));
+ Object.assign(p,{x:20,z:-6.2,floor:1,v2:true});const stairs=shadowStairSurfaces(g,p);
+ assert(stairs.surfaces.length>=22);assert(stairs.surfaces.some(s=>s.floor===2));
+ const first=stairs.surfaces.find(s=>s.floor===1&&s.kind==="tread");assert(first);assert(Math.abs(shadowSurfaceHeight({...first,v2:true})-first.y)<1e-6);
+ const scene=new T.Scene(),v=createShadowVisual(scene);v.update(g,p,{});
+ const group=scene.getObjectByName("shadow-zones-local"),mesh=group.getObjectByName("shadow-stair-treads");assert(mesh&&mesh.count>22);
+ // Crossing the logical midpoint retains the same physical stair overlay.
+ Object.assign(p,{z:-10.1,floor:2});v.update(g,p,{});assert.equal(group.getObjectByName("shadow-stair-treads"),mesh);
 });
