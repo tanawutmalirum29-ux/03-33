@@ -1,0 +1,37 @@
+{
+  "engineer": {
+    "cable": 78,
+    "sparks": 144,
+    "cyan": 396,
+    "calls": 10,
+    "triangles": 170
+  },
+  "teammate": {
+    "cable": 78,
+    "sparks": 144,
+    "cyan": 533,
+    "calls": 10,
+    "triangles": 170
+  },
+  "pulse": {
+    "cable": 78,
+    "sparks": 144,
+    "cyan": 383,
+    "calls": 10,
+    "triangles": 170
+  },
+  "occluded": {
+    "cable": 78,
+    "sparks": 144,
+    "cyan": 212,
+    "calls": 11,
+    "triangles": 182
+  },
+  "hunter": {
+    "cable": 0,
+    "sparks": 72,
+    "cyan": 31,
+    "calls": 9,
+    "triangles": 120
+  }
+}

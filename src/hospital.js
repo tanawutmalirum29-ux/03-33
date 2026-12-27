@@ -1,3 +1,4 @@
+import {publishQuestCompletion} from "./quest-completion.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { insideLiftBounds,inLiftDoorway,liftAlignedFloor,liftDoorFraction,liftCabinOpenFraction,liftCarY,LIFT_DOOR_SECONDS } from "./hospital-lifts.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
@@ -9,7 +10,7 @@ import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
 import { hideDuration } from "./hospital-hide-motion.js";
 import {hunters} from "./hunters.js";
-import { questAttempt,questOverview,questView } from "./quest-work.js";
+import { questAttempt,questOverview,questView,practiceQuestCheckpoint,grantQuestLinkCheckpoint } from "./quest-work.js";
 
 export const hospitalScenario={
   map:"โรงพยาบาลร้าง",episode:"เวรสุดท้ายของสายฝน",mode:"เนื้อเรื่อง",seconds:1593,
@@ -648,8 +649,16 @@ function hospitalTaskLocation(q){
   const name=hospitalStationLabel(q);
   return name===q.name?levelCode(q.floor)+" · "+name:name;
 }
+const HOSPITAL_MINIGAME_COPY=Object.freeze({
+  "ตรวจช่องสัญญาณสำรองของจุดเรียก":"ตรวจช่องสัญญาณสำรองของเตียง",
+  "ยืนยันทะเบียนอุปกรณ์จากจอ":"ยืนยันทะเบียนเตียงจากจอ",
+  "หมายเลขทะเบียนอุปกรณ์: ":"หมายเลขทะเบียนเตียง: ",
+  "ตรวจเวลาเฟรมสำรองกับใบบันทึก":"ตรวจเวลาเฟรมสำรองกับใบรับตัว",
+  "ตรวจหมายเลขรายการชุดอ้างอิง":"ตรวจหมายเลขผู้ป่วยชุดอ้างอิง",
+  "ตรวจหมายเลขรายการกับทะเบียน":"ตรวจหมายเลขผู้ป่วยกับทะเบียน"
+});
 function questSpec(point,id,type=point.questType,seconds=point.workSeconds){
-  return {id,type,title:point.title,seconds,baseSeconds:point.workSeconds,...(point.verificationTier?{verificationTier:point.verificationTier}:{}),floor:point.floor,x:point.x,z:point.z,reach:type==="bell"?.65:1.65,hint:point.floor===ROOF?hospitalTaskLocation(point):type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
+  return {id,type,title:point.title,seconds,minigameProfile:"device",minigameCopy:HOSPITAL_MINIGAME_COPY,baseSeconds:point.workSeconds,...(point.verificationTier?{verificationTier:point.verificationTier}:{}),floor:point.floor,x:point.x,z:point.z,reach:type==="bell"?.65:1.65,hint:point.floor===ROOF?hospitalTaskLocation(point):type==="cctv"&&point.name!=="CCTV"?"เครื่องบันทึกสำรองออฟไลน์ · "+point.name:point.name,...(type==="cctv"&&point.name==="CCTV"?{cameraIndices:[0,1,2,3,4,5,6,7]}:{}),...(type==="radio"&&point.title==="ปรับเสารับสัญญาณ"?{frequency:33.3}:{})};
 }
 export function hospitalTaskId(game,task){
   if(!task)return null;
@@ -953,7 +962,7 @@ export function hospitalAction(game,p){
 }
 export function hospitalInteract(game,p,a,request){
   if(a.port)return startTravel(game,p,request);
-  if(request!==true&&!(game.questEnabled===true&&typeof request==="string"&&request.startsWith("quest:")))return false;
+  if(request!==true&&request!==practiceQuestCheckpoint&&!(game.questEnabled===true&&typeof request==="string"&&request.startsWith("quest:")))return false;
   const h=game.hospital;
   if(a.point)return request===true&&utility(game,p,a.point);
   if(a.kind==="unlock"||a.kind==="leaveSite"){
@@ -1069,4 +1078,22 @@ export function hospitalWarp(game,g,request){
   if(!point)return false;
   Object.assign(g,point,{warpWait:45,delay:1.5,trail:null,roam:null,heard:null,noises:[],motion:0});
   return true;
+}
+
+
+// Engineering assistance commits only through the actual graph callback.
+// No actor inventory, route preparation, panel, or final story command can
+// enter this path. The node has the same dependency check as normal action.
+export function grantHospitalLinkCheckpoint(game,id){
+  const h=game.hospital;
+  if(!h?.questMode||game.result)return false;
+  const node=graphFor(h).byId.get(id),done=doneIds(h);
+  if(!node||node.task.kind!=="task"||done.has(id)||hospitalTaskLockReason(game,node,done))return false;
+  const spec=hospitalQuestSpecs(game).find(s=>s.id===id);
+  if(!spec||spec.status!=="open"||spec.route!=null)return false;
+  return grantQuestLinkCheckpoint(game,spec,()=>{
+    if(!recordGraphCompletion(h,node.chapter,node.index))return false;
+    publishQuestCompletion(game,node.task);
+    return true;
+  });
 }

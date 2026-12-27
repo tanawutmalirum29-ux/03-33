@@ -8,6 +8,7 @@ export const ROLE_PORTRAITS=Object.freeze({
   "electrician": "portraits/electrician.5aba263827fe.webp",
   "journalist": "portraits/journalist.2dd3c2939ee6.webp",
   "psychologist": "portraits/psychologist.f8f0d6f5d98f.webp",
+  "engineer": "portraits/engineer.8fe7835ae620.webp",
   "magician": "portraits/magician.add9c553d0ae.webp",
   "warden": "portraits/warden.81a8d81abdc8.webp",
   "doll": "portraits/doll.2348f3b03b0f.webp",

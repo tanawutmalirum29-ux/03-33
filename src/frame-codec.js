@@ -42,7 +42,7 @@ export function decodeHospitalFrame(raw){
 // dictionary at each end. Each delta is a complete DEFLATE snapshot using
 // that dictionary, not a patch against the preceding frame. Dropping any
 // number of deltas therefore does not lose state or advance a baseline.
-export const FRAME_BASELINE_CODEC="maps-baseline-4";
+export const FRAME_BASELINE_CODEC="maps-baseline-5";
 export const KEYFRAME_INTERVAL_MS=2000;
 const DICT_HEADER=24, DICT_LIMIT=32768;
 const KEYFRAME=0, DICTIONARY=1, STANDALONE=2;
@@ -87,9 +87,59 @@ function validHospitalSnapshot(message){
 // The compact v3 payload (negotiated by v4 for both maps) packs *already recipient-filtered* anonymous blood marks
 // into integer delta tuples. No marks/positions are synthesized or shared
 // across recipients; reconstruction is lossless at the host's precision.
+// Lossless recipient-local catalogue tuples keep a full engineer roster inside
+// the 32 KiB baseline dictionary rather than repeatedly evicting its static
+// names/metadata. Hunter snapshots never carry this catalogue at all.
+const stationFields=["id","name","x","z","floor","type","room","reason","owner","progress","maxUnits","earned","ownEarned","completedUnits","lockedFor"];
+const stationFlags=["sourceSupported","supported","unlocked","started","done","active","sourceReady","linked"];
+const stationFieldSet=new Set([...stationFields,...stationFlags,"v2"]);
+function packTaskLink(g){
+ const v=g?.taskLinkView;if(v?.role!=="human"||!Array.isArray(v.stations)||!v.stations.length)return;
+ if(!v.stations.every(s=>record(s)&&Object.keys(s).every(k=>stationFieldSet.has(k))&&stationFields.every(k=>Object.hasOwn(s,k))&&["type","reason","room"].every(k=>typeof s[k]==="string")&&stationFlags.every(k=>typeof s[k]==="boolean")&&(!Object.hasOwn(s,"v2")||s.v2===true)))return;
+ const byId=new Map(v.stations.map((s,i)=>[s.id,i]));
+ const refs=new Set(["sourceReady","lockedFor","linked"]);
+ const endpoint=(p)=>{
+  const index=byId.get(p?.id);if(index===undefined)return p;
+  const station=v.stations[index],base=Object.fromEntries(Object.entries(station).filter(([k])=>!refs.has(k)));
+  if(Object.keys(base).some(k=>!Object.hasOwn(p,k)))return p;
+  return [index,Object.fromEntries(Object.entries(p).filter(([k,value])=>base[k]!==value))];
+ };
+ const activeIndex=v.active&&v.links?.findIndex(l=>JSON.stringify(l)===JSON.stringify(v.active));
+ if(Number.isInteger(activeIndex)&&activeIndex>=0)v.active=[activeIndex];
+ const duplicateEvents=Array.isArray(v.events)&&JSON.stringify(v.events)===JSON.stringify(v.endedLinks);
+ if(duplicateEvents)v.events=0;
+ for(const l of [...(v.links??[]),...(v.endedLinks??[])]){l.source=endpoint(l.source);l.target=endpoint(l.target);}
+ const strings=[...new Set(v.stations.flatMap(s=>[s.type,s.reason,s.room]))],stringIds=new Map(strings.map((str,i)=>[str,i]));
+ const compressedStrings=new Set(["type","reason","room"]);
+ v.stationStrings=strings;
+ v.stations=v.stations.map(s=>[stationFlags.reduce((f,k,i)=>f|(s[k]?1<<i:0),s.v2?256:0),...stationFields.map(k=>compressedStrings.has(k)?stringIds.get(s[k]):s[k])]);
+}
+function unpackTaskLink(g){
+ const v=g?.taskLinkView;if(!Array.isArray(v?.stations)||!Array.isArray(v.stations[0]))return;
+ if(v.role!=="human"||v.stations.length>256||!Array.isArray(v.stationStrings)||v.stationStrings.length>768||!v.stationStrings.every(s=>typeof s==="string"))throw Error("bad task link catalogue");
+ const strings=v.stationStrings;delete v.stationStrings;
+ v.stations=v.stations.map(row=>{
+  if(!Array.isArray(row)||row.length!==stationFields.length+1||!Number.isInteger(row[0])||row[0]<0||row[0]>511)throw Error("bad station tuple");
+  const s=Object.fromEntries(stationFields.map((k,i)=>[k,row[i+1]]));
+  for(const k of ["type","reason","room"]){if(!Number.isInteger(s[k])||typeof strings[s[k]]!=="string")throw Error("bad station string reference");s[k]=strings[s[k]];}
+  for(let i=0;i<stationFlags.length;i++)s[stationFlags[i]]=!!(row[0]&(1<<i));
+  if(row[0]&256)s.v2=true;return s;
+ });
+ const refs=new Set(["sourceReady","lockedFor","linked"]);
+ const endpoint=p=>{
+  if(!Array.isArray(p))return p;
+  const [index,changes]=p,base=v.stations[index];
+  if(p.length!==2||!Number.isInteger(index)||!base||!record(changes))throw Error("bad linked station reference");
+  return {...Object.fromEntries(Object.entries(base).filter(([k])=>!refs.has(k))),...changes};
+ };
+ for(const l of [...(v.links??[]),...(v.endedLinks??[])]){l.source=endpoint(l.source);l.target=endpoint(l.target);}
+ if(Array.isArray(v.active)){const l=v.links?.[v.active[0]];if(v.active.length!==1||!l)throw Error("bad active link reference");v.active=l;}
+ if(v.events===0)v.events=v.endedLinks;
+}
 function packSnapshot(raw){
  const msg=JSON.parse(raw),g=msg.game;
- if(!g?.dorm)return raw;
+ packTaskLink(g);
+ if(!g?.dorm)return JSON.stringify(msg);
  if(Array.isArray(g.bloodMarks)&&g.bloodMarks.length){
   const marks=g.bloodMarks,firstFloor=marks[0].floor;
   if([1,2,3,4].includes(firstFloor)&&marks.length<=128&&marks.every(m=>m.floor===firstFloor&&Number.isSafeInteger(m.id)&&m.id>0&&[m.x,m.z,m.alpha,m.size].every(v=>Number.isFinite(v)&&Math.round(v*100)/100===v))){
@@ -113,7 +163,7 @@ function packSnapshot(raw){
  return JSON.stringify(msg);
 }
 function unpackSnapshot(msg){
- const g=msg?.game;if(!g?.dorm)return msg;
+ const g=msg?.game;unpackTaskLink(g);if(!g?.dorm)return msg;
  const marks=g.bloodMarks;
  if(Array.isArray(marks)&&typeof marks[0]==="number"){
   if(marks.length<6||marks.length>641||(marks.length-1)%5||![1,2,3,4].includes(marks[0]))throw Error("bad blood tuple");

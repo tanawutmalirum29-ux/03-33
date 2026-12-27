@@ -1,0 +1,13 @@
+# Systems Engineer Task Link station adapter
+Both maps use existing host minigame state machines. Each **unit** is one actual completed checkpoint (hospital) or authored phase (dorm). Natural, per-slot credited completion counts are tracked independently; an assisted checkpoint never increases natural counts. When targeting an active station, only a future eligible independent checkpoint is credited. Current device/board revision, drag, pulse and nonce are unchanged. If none exists, no credit is applied; caller retains pending entitlement.
+
+| Map | Source | Target |
+| --- | --- | --- |
+| Hospital | Unstarted unlocked authored real minigames; never escape preparation or terminal opening | wires, generator, radio, valve, move, mechanism; only technical pressure/wire/direction/lock/switch/lever/valve/plumbing checkpoints ; final technical checkpoint permitted only for wires/generator/valve/move/mechanism with normal graph completion callback |
+| Hospital | Natural clue, fuse and inventory work may earn source progress | documents, CCTV, bell, safe, computer, pickup, fuse, flare and all exit preparation/opening unsupported; clues, items and final confirmation remain real player work |
+| Dorm | Unstarted unlocked real boards other than repeated breaker or final exit | technical vent, pins, timing, balance, tune phases, independent phase, including final technical phase of audit/roofRelay with normal board completion callback |
+| Dorm | Natural evidence or search board may earn source progress | supply, breaker (real fuse/zone), safe/unlock (story keys), report (delivery), route keys, exits, match, register, frames, pairs, echo, keypad and splice unsupported; no fake keys/items or story completion |
+
+The same completion callback publishes the normal event after the last real natural or authorized technical checkpoint. A shock invokes the ordinary failure alarm exactly once at actual worker position (single static 5s alert), closes the session, preserves completed checkpoints and blocks actor-slot minigame starts for five seconds of host team time. Private answers, attributed owner counts and phase grants are not included in ordinary snapshots. Practice controls require the local WeakMap sandbox capability; source progress uses the same checkpoint commit primitive and normal completion callback and cannot fabricate item acquisition. Reset only an incomplete station; completed story state requires resetting the round.
+
+A currently active final checkpoint is never interrupted. If the last remaining unit is technical, an idle station can finish remotely using the same dependency-checked graph/board completion event. Actual radio delivery, story/key confirmations, inventory, and exits remain excluded.

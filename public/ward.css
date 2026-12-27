@@ -233,3 +233,18 @@
   #questPanel[data-device] *,#questPanel[data-device] *::before,#questPanel[data-device].questSpark::after,
   #questPanel[data-device] #questMeter::-webkit-progress-value{transition:none;animation:none}
 }
+
+/* Keep linked-task information in the native instrument grid, preserving
+   the original two-column compact layout. This row isn't part of choices. */
+#questPanel[data-device]:has(.taskLinkAssist:not([hidden])) {
+ grid-template-areas:"head" "progress" "tasklink" "prompt" "clue" "visual" "keys" "feedback" "warning" "danger";
+}
+#questPanel[data-device] .taskLinkAssist {grid-area:tasklink}
+@container (height <= 500px){
+ #hud #questPanel[data-device]:not(.hasFeed):has(.taskLinkAssist:not([hidden])) {
+  grid-template-areas:"head head" "progress progress" "tasklink tasklink" "prompt keys" "clue keys" "visual keys" "feedback feedback" "warning warning" "danger danger";
+ }
+ #hud #questPanel[data-device].hasFeed:has(.taskLinkAssist:not([hidden])) {
+  grid-template-areas:"head" "progress" "tasklink" "prompt" "clue" "visual" "keys" "feedback" "warning" "danger";
+ }
+}

@@ -1,6 +1,8 @@
+import {characterName} from "./character-names.js";
 import {clearShadow} from "./shadow-skill.js";
 import {interruptFirstAid} from "./first-aid.js";
 import {resetCursedDollCooldown} from "./cursed-doll.js";
+import {applyTaskLinkPracticeCommand} from "./task-link-practice.js";
 import { practiceSandbox } from './practice-authority.js';
 import { createSurvivorRecord,createHunterRecord,removePlayer,RULES } from './game.js';
 import { jobs,ghosts } from './abilities.js';
@@ -8,7 +10,8 @@ import { hunters } from './hunters.js';
 import { clear,sight,distance } from './floor.js';
 import { plans,levels as dormLevels,levelName as dormLevelName,stairAt } from './dorm-plan.js';
 import { hospitalPlans,levels as hospitalLevels,levelName as hospitalLevelName,hospitalStairAt } from './hospital-plan.js';
-import { hospitalLiftLanding,leaveHospitalHide } from './hospital.js';
+import { hospitalLiftLanding,leaveHospitalHide,hospitalAction } from './hospital.js';
+import {dormAction} from './dorm-play.js';
 import { cancelExitOpening } from './exit-opening.js';
 import { cancelQuestWork } from './quest-work.js';
 import { clearRescue,lightEpoch } from './rescue.js';
@@ -35,11 +38,11 @@ const coords=(game,p)=>({x:p.x,z:p.z,floor:p.floor,...(game.dorm?{v2:true}:{})})
 const legal=(game,p)=>p&&[p.x,p.z,p.floor].every(Number.isFinite)&&clear(p.x,p.z,p.floor,game.stage!=='search',true,game)&&!(game.dorm?stairAt(p):hospitalStairAt(p));
 const separated=(game,p,except,range=.58)=>activeActors(game).every(a=>a===except||distance(a,p)>=range);
 const safe=(game,p,except)=>legal(game,p)&&separated(game,p,except);
-function nearby(game,base,except,{min=.72,max=2.1,visible=true,avoidDrops=false}={}){
+function nearby(game,base,except,{min=.72,max=2.1,visible=true,avoidDrops=false,accept=null}={}){
  if(!base||![base.x,base.z,base.floor].every(Number.isFinite))return null;
  for(const r of [min,(min+max)/2,max])for(let i=0;i<16;i++){
   const a=i*Math.PI/8,p=coords(game,{x:base.x+Math.sin(a)*r,z:base.z+Math.cos(a)*r,floor:base.floor});
-  if(safe(game,p,except)&&(!visible||sight(base,p,game))&&(!avoidDrops||game.drops.every(d=>distance(p,d)>.43)))return p;
+  if(safe(game,p,except)&&(!visible||sight(base,p,game))&&(!avoidDrops||game.drops.every(d=>distance(p,d)>.43))&&(!accept||accept(p)))return p;
  }
  return null;
 }
@@ -112,10 +115,10 @@ function roster(game){
  initRoundOutcome(game);if(game.ghost.practiceAbsent)game.roundOutcomeRoster.hunters=[];
  for(const p of Object.values(game.players))if(p.job==='novice')p.noviceCharges=actualHunters(game).length===2?NOVICE_FIELD.dualCharges:NOVICE_FIELD.soloCharges;
 }
-function addHuman(game){
+function addHuman(game,requestedType){
  if(Object.keys(game.players).length>=PRACTICE_LIMITS.humans)return bad('คนเต็ม 8 ตัว');
  const self=own(game),slot=Array.from({length:9},(_,i)=>i).find(i=>i!==0&&!game.players[i]);if(slot==null)return bad('ไม่มีที่นั่งว่าง');
- const type=Object.keys(jobs).find(job=>!Object.values(game.players).some(p=>p.job===job))||Object.keys(jobs)[slot%Object.keys(jobs).length];
+ const type=Object.hasOwn(jobs,requestedType)?requestedType:Object.keys(jobs).find(job=>!Object.values(game.players).some(p=>p.job===job))||Object.keys(jobs)[slot%Object.keys(jobs).length];
  const at=nearby(game,self,null,{min:1.45,max:2.8})||floorSpot(game,self?.floor??(game.hospital?11:1),null)||floorSpot(game,game.hospital?11:1,null);if(!at)return bad('ไม่มีจุดเกิดปลอดภัย');
  const p=createSurvivorRecord(slot,{job:type,bot:true,name:'บอทฝึก '+slot});Object.assign(p,at,{yaw:self?.yaw??0});
  const choice=game.practice.side==='ghost'?game.practice.opponentPerk:'random';if(choice!=='none')p.perk=resolveHumanPerk(choice,jobs[type])||resolveHumanPerk('random',jobs[type]);
@@ -183,6 +186,14 @@ export function practiceSandboxView(game){
 export function applyPracticeCommand(game,command,{localHost=false,slot=0}={}){
  const s=practiceSandbox(game);if(!s||localHost!==true||slot!==0||game.result||!command||typeof command!=='object')return bad('ใช้ได้เฉพาะห้องฝึกในเครื่อง');
  switch(command.action){
+  case 'taskLink':return applyTaskLinkPracticeCommand(game,command,{localHost,slot,addEngineer:()=>Object.hasOwn(jobs,'engineer')?addHuman(game,'engineer'):bad("ยังไม่มี "+characterName("engineer")),moveActor:(p,station,range)=>{
+   const aim=q=>Math.atan2(q.x-station.x,q.z-station.z);
+   const accept=p.job?q=>{const trial={...p,...q,yaw:aim(q),pitch:0,motion:0,running:false,work:null,questPose:null};const action=game.hospital?hospitalAction(game,trial):dormAction(game,trial);return (action?.taskId??action?.idTask)===station.id;}:null;
+   const radius=Math.min(1.29,range,station.reach||range),min=Math.min(.72,radius*.66);
+   // Prefer a safe position where the ordinary action really selects this
+   // terminal. Some catalogue stations share a room with a door or lift.
+   const at=nearby(game,station,p,{min,max:radius,visible:true,accept})||(!p.job?null:nearby(game,station,p,{min,max:radius,visible:true}));if(!at)return false;stopActivity(game,p);Object.assign(p,at,{yaw:aim(at),pitch:0});return true;
+  }});
   case 'addHuman':return addHuman(game);
   case 'removeHuman':return removeHuman(game,command.slot);
   case 'addHunter':return addHunter(game,command.type);

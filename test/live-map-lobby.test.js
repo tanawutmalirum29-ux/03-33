@@ -36,7 +36,7 @@ test("hospital map uses same bounded v4 baseline, slots 8/9 and B1 redaction wit
  assert.deepEqual(decodeHospitalFrame(encodeHospitalFrame(JSON.stringify(frame))),frame);
  const sent=[],host={host:true,connected:()=>[{slot:1,frameCodec:true,baselineCodec:false,channel:{bufferedAmount:0,send:x=>sent.push(x)}}]};
  assert(Lobby.prototype.send.call(host,frame,1,100));assert.equal(typeof sent[0],"string");
- assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-4");
+ assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-5");
 });
 import {newGame} from "../src/game.js";
 import {voiceGain,voiceActor} from "../src/voice.js";

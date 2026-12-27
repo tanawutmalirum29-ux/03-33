@@ -30,7 +30,7 @@ const confirm=()=>preview().children[2];
 test('all current character tiles preview one real skill detail and require explicit confirmation',()=>{
  const opener=new Node('button'),picked=[];chooseCharacterPopup(opener,'เลือกตัวละคร',roles(jobs),'runner',id=>picked.push(id));
  assert.equal(select().length,Object.keys(jobs).length);assert.equal(ids.choiceList.attrs.role,'group');assert.equal(select().filter(t=>t.attrs['aria-selected']==='true').length,1);
- assert.equal(document.activeElement.value,'runner');assert.match(detail().children[0].textContent,/นักวิ่ง/);
+ assert.equal(document.activeElement.value,'runner');assert.match(detail().children[0].textContent,/ไค/);
  const journalist=select().find(t=>t.value==='journalist');assert(journalist);
  assert.equal(journalist.children.length,1);assert.equal(journalist.children[0].tag,'img');assert.equal(journalist.title,jobs.journalist.name+' · '+jobs.journalist.skill);assert.equal(journalist.attrs['aria-label'],journalist.title);
  journalist.onclick();assert.deepEqual(picked,[]);assert.equal(detail().children[0].textContent,jobs.journalist.name);assert.equal(detail().children[1].textContent,jobs.journalist.skill);assert.equal(detail().children[2].textContent,jobs.journalist.detail);assert.equal(preview().children[0].children[0].className,'characterHero');assert.equal(preview().children[0].children[0].src,journalist.children[0].src);assert.equal(journalist.attrs['aria-selected'],'true');

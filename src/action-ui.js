@@ -10,10 +10,10 @@ export function setActionIcon(root,id){
 const skillNames={
   warden:"พุ่ง",blackout:"ล่องหน",shadow:"ร่างเงา",
   runner:"ย่องไว",medic:"รักษา",guard:"พุ่งชน",blind:"เคาะ",
-  novice:"กางวง",journalist:"กดค้าง",psychologist:"บำบัด"
+  novice:"กางวง",journalist:"กดค้าง",psychologist:"บำบัด",engineer:"เชื่อม"
 };
 export function syncSkillCaption(button,info){
   const caption=info.remaining===0&&!info.seconds?"หมด":
-    info.id==="journalist"&&info.state==="active"?"เล็ง":skillNames[info.id]||"สกิล";
+    info.id==="journalist"&&info.state==="active"?"เล็ง":info.id==="engineer"&&info.state==="active"?"ตัดสาย":skillNames[info.id]||"สกิล";
   setText(button.querySelector(".actionCaption"),caption);
 }

@@ -1,3 +1,4 @@
+import {characterName} from "./character-names.js";
 import { hunterAllyPoint } from "./hunters.js";
 import {roofLanes} from "./hospital-roof.js";
 import { questMarkers,questFloorBadge,drawQuestMark } from "./quest-completion.js";
@@ -132,7 +133,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
         const t=caseChapter(h,c)[i];if(t)entry("✓ "+t.title,t.line);
       }
     }
-    if(warp)entry("เงาไฟดับ","เลือกชั้นและห้องที่ไม่มีคนยืนใกล้จุดวาร์ป รอ 45 วินาทีก่อนใช้ซ้ำ");
+    if(warp)entry(characterName("blackout"),"เลือกชั้นและห้องที่ไม่มีคนยืนใกล้จุดวาร์ป รอ 45 วินาทีก่อนใช้ซ้ำ");
     entry("03:33",hospitalScenario.intro);
     entry("การเดินทาง","เดินขึ้นลงบันได ▲ ▼ ได้โดยไม่กด E ลิฟต์ L เปิดหลังติดตั้งฟิวส์ 2 ตัว กด E เรียกด้านนอก รอประตูเปิดแล้วเดินเข้า กด E เลือกชั้นด้านใน ทั้งคนและผีขึ้นร่วมกันได้ 6 ตัว คนมุดท่อข้ามห้องที่ชั้น 1 และ 2 ได้");
     if(opened)$("records").scrollTop=0;

@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  engineer:{w:.90,d:.96,jaw:.96,chin:.91,cheek:1.04,nose:.89,brow:1.02,mouth:.96,age:.18,iris:0x5d4b39},
   magician:{w:.90,d:.96,jaw:1.08,chin:.86,cheek:.88,nose:1.03,brow:1.04,mouth:.96,age:.12,iris:0x71584a},
   psychologist:{w:.91,d:.95,jaw:1.02,chin:.92,cheek:.83,nose:.80,brow:.89,mouth:1.02,age:.05,iris:0x605649},
   journalist:{w:.94,d:.94,jaw:1.02,chin:.82,cheek:.89,nose:.83,brow:.96,mouth:1.08,age:.07,iris:0x5c4d3b},
@@ -33,7 +34,7 @@ function shape(job){
     const py=y<.09?y+(1-s.chin)*(.09-y)*.37:y;
     return [py,w*s.w*jaw,d*s.d,z];
   });
-  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician";
+  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer";
   // Extra contour lines around the eyelids, alae, lips and chin. The same
   // interpolant samples the surface for the lip and brow curves below.
   if(portrait){
@@ -229,7 +230,7 @@ function reporterHair(b,hair){
 function hairSculpt(b,p,job,s,zAt){
   const w=s.w, hair=p.hair;
   if(job==="journalist")return reporterHair(b,hair);
-  const long=job==="medic", thin=job==="blind",short=job==="guard";
+  const long=job==="medic", thin=job==="blind",short=job==="guard"||job==="engineer";
   const height=long?.014:short?.004:.008;
   // A closed, sculpted cap rising above the scalp, with a swept uneven
   // hairline and real nape; different cut for all four roles.
@@ -291,6 +292,10 @@ function hairSculpt(b,p,job,s,zAt){
       b.ball(...at(.075,.151,.098),.0035,.0035,.003,0xdbb16b);
     }
     b.tube([[-.012,.149,.112],[0,.154,.114],[.012,.149,.112]],.0022,.0022,0x876346);
+  } else if(job==="engineer"){
+    // Short, securely tied nape under the hard hat. No peaked service cap.
+    b.ball(0,.112,-.098,.048,.041,.034,hair);
+    for(const side of SIDES)b.tube([[side*.053,.180,.054],[side*.079,.137,.018],[side*.077,.103,-.041]],.010,.002,hair);
   } else if(job==="electrician"){
     // Dark safety goggles with orange seals sit on the brow, never
     // obstructing the actual eyes. The elastic strap follows the scalp.
