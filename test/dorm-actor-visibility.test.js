@@ -42,6 +42,11 @@ test("a visible shoulder survives a small step at the washroom jamb on the host 
 
 test("body samples cannot see through a shut door, privacy panel, or drawn curtain",()=>{
   const g=setup(),a=g.ghost,b=g.players[0];
+  Object.assign(a,{floor:1,x:12.3,z:-13.5});
+  Object.assign(b,{floor:1,x:15.2,z:-13.5});
+  assert(actorSight(g,a,b),"a standing body clears the laundry appliances");
+  assert(!actorSight(g,a,{...b,crouch:true}));
+  assert(!sight(a,b,g),"physical sight rules are unchanged");
   Object.assign(a,{floor:1,x:13.1,z:-8});
   Object.assign(b,{floor:1,x:15.2,z:-8});
   assert(!actorSight(g,a,b));

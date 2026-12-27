@@ -1,5 +1,5 @@
 import * as T from "three";
-import { flights, levels, plans, poweredAt, run } from "./dorm-plan.js";
+import { flights, levels, plans, poweredAt, run, sites } from "./dorm-plan.js";
 
 // The housings, lit tubes and pools below share metre coordinates. Emergency
 // modules use a small amber diffuser at one end of selected ceiling strips.
@@ -19,6 +19,10 @@ for(const floor of levels){
   }
   for(const r of plans[floor].rooms){
     if(typeof r.id==="number")continue;
+    if(r.id==="ล็อบบี้"){
+      const desk=sites[r.id];
+      strip(desk.x+desk.dx*.65,desk.z,false,true,r.id);
+    }
     strip(r.x,r.z,["ล็อบบี้","ไฟฟ้า","CCTV","ห้องน้ำ","น้ำรวม","ห้องเครื่อง"].includes(r.id),false,r.id);
   }
 }
