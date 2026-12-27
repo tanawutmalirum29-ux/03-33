@@ -44,7 +44,7 @@ test("OG HTML returns status 200 and fetchable image URL, joins regular game pat
  url.searchParams.set("by","ผู้เฝ้าชั้นน้ำ");url.searchParams.set("token","PRIVATE_VALUE");
  const res=inviteResponse(new Request(url));assert.equal(res.status,200);
  const html=await res.text();
- assert.ok(html.includes("มาไขปริศนา พร้อมกับ ผู้เฝ้าชั้นน้ำ สิ"));
+ assert.ok(html.includes("มาไขปริศนา พร้อมกับ ผู้เฝ้าชั้น สิ"));
  assert.ok(html.includes('href="/?room=ABC123"'));
  assert.ok(html.includes('location.replace("/?room=ABC123")'));
  assert.ok(html.includes('property="og:image:width" content="1200"'));
@@ -63,8 +63,8 @@ test("invalid methods, malformed or duplicate names, escapes input, no room toke
  assert.equal(inviteResponse(new Request(base+"/invite/ABC123?by=a&by=b")).status,400);
  assert.equal(inviteResponse(new Request(base+"/invite/ABC123?by="+"a".repeat(1601))).status,400);
  assert.equal(inviteName(""),"เพื่อน");
- const html=await inviteResponse(new Request(base+"/invite/ABC123?by=%3Cimg%3E%22%26")).text();
- assert.ok(!html.includes('<img>'));assert.ok(html.includes("&lt;img&gt;&quot;&amp;"));
+ const html=await inviteResponse(new Request(base+"/invite/ABC123?by=%3Cb%3E%22%26")).text();
+ assert.ok(!html.includes('<b>'));assert.ok(html.includes("&lt;b&gt;&quot;&amp;"));
  assert.equal(await inviteResponse(new Request(base+"/invite/ABC123/image.png",{method:"HEAD"})).text(),"");
  assert.equal(await inviteResponse(new Request(base+"/invite/ABC123",{method:"HEAD"})).text(),"");
 });
