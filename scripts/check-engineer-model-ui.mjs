@@ -14,12 +14,12 @@ try{
  await p.waitForFunction(()=>document.querySelector("#loading").hidden);
  const data=await p.evaluate(async asset=>{
   const $=s=>document.querySelector(s),click=s=>$(s).click(),check=async id=>{
-   const im=$("#"+id);await im.decode();return !im.hidden&&im.getAttribute("src")===asset&&im.naturalWidth===240&&im.naturalHeight===300;
+   const im=$("#"+id);await im.decode();return !im.hidden&&im.getAttribute("src")===asset&&im.naturalWidth===320&&im.naturalHeight===400;
   };
   if(!$("#entry").hidden)click("#enter");
   click("#solo");click("#soloJob");
   const tile=$('#choiceList button[value="engineer"]'),image=tile.querySelector("img");await image.decode();
-  const tileLoaded=image.getAttribute("src")===asset&&image.naturalWidth===240;
+  const tileLoaded=image.getAttribute("src")===asset&&image.naturalWidth===320;
   click('#choiceList button[value="engineer"]');click(".characterConfirm");
   const soloLoaded=await check("soloHumanPortrait");
   click("#openPractice");const practiceLoaded=await check("practiceHumanPortrait");

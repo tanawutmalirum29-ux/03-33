@@ -27,3 +27,23 @@ test("default role portraits are preloaded before the first setup; picker uses t
  const roleItems=source.match(/function roleItems\(data\)\{[\s\S]*?\n\}/)?.[0]||"";
  assert.match(roleItems,/image:ROLE_PORTRAITS\[key\]/);assert.doesNotMatch(roleItems,/lobbyPortraits/);
 });
+
+test("portrait outer edges contain the lit corridor, not the old solid-color void",async()=>{
+ const {createCanvas,loadImage}=await import("@napi-rs/canvas");
+ for(const [role,url] of Object.entries(ROLE_PORTRAITS)){
+  const image=await loadImage(readFileSync(new URL("../public/"+url,import.meta.url)));
+  assert.equal(image.width,320);assert.equal(image.height,400);
+  const ctx=createCanvas(image.width,image.height).getContext("2d");
+  ctx.drawImage(image,0,0);
+  const edge=Array.from({length:2},(_,side)=>ctx.getImageData(side?285:0,0,35,400).data);
+  // Character is centered: sample only the left/right strips. A uniform
+  // backdrop compresses to almost flat luminance, while actual scenery has
+  // wall/ceiling/floor and door detail in every portrait.
+  const luminance=[];
+  for(const strip of edge)for(let i=0;i<strip.length;i+=4)
+   luminance.push((strip[i]+strip[i+1]+strip[i+2])/3);
+  luminance.sort((a,b)=>a-b);
+  const range=luminance[Math.floor(luminance.length*.95)]-luminance[Math.floor(luminance.length*.05)];
+  assert.ok(range>22,"missing corridor detail behind "+role+": "+range);
+ }
+});
