@@ -1,5 +1,5 @@
 import * as T from "three";
-import {shadowIndex,shadowChunkRevision,shadowRenderChunkCells,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL,SHADOW_DASH_DISTANCE,SHADOW_WIDTH,SHADOW_RADIUS,SHADOW_CHUNK_CELLS} from "./shadow-zone.js";
+import {shadowIndex,shadowChunkRevision,shadowRenderChunkCells,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL,SHADOW_DASH_DISTANCE,SHADOW_STEP,SHADOW_WIDTH,SHADOW_RADIUS,SHADOW_CHUNK_CELLS} from "./shadow-zone.js";
 import {shadowStairSurfaces,shadowSurfaceHeight} from "./shadow-stairs.js";
 
 export function createShadowVisual(scene){
@@ -19,12 +19,17 @@ export function createShadowVisual(scene){
  const markMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide});
  const oldPathMat=new T.LineBasicMaterial({color:0xeba96b,transparent:true,opacity:.85,depthWrite:false});
  const pathMat=new T.LineBasicMaterial({color:0xbd7cf0,transparent:true,opacity:.85,depthWrite:false});
- const rangeMat=new T.LineBasicMaterial({color:0xc8d9df,transparent:true,opacity:.55,depthWrite:false});
  const rangeGood=new T.LineBasicMaterial({color:0xb1ecff,transparent:true,opacity:.93,depthWrite:false});
- const rangeMiss=new T.LineBasicMaterial({color:0xffc481,transparent:true,opacity:.93,depthWrite:false});
+ const rangeMiss=new T.LineBasicMaterial({color:0xff4b50,transparent:true,opacity:.93,depthWrite:false});
  const collisionMat=new T.LineBasicMaterial({color:0x69cfff,transparent:true,opacity:.78,depthWrite:false});
  const col=new T.Color(),dummy=new T.Object3D();
- let tiles=null,stairsMesh=null,stairsKey="",marks=null,boxes=null,path=null,history=null,links=null,rangeRings=null,rangeLine=null,rangeEnd=null,key="",pathKey="",auditKey="";
+ // Reuse one fixed vertex buffer even while the camera aim or actor moves.
+ const previewPositions=new T.BufferAttribute(new Float32Array(Math.ceil(SHADOW_DASH_DISTANCE/SHADOW_STEP)*2*3),3).setUsage(T.DynamicDrawUsage);
+ const previewGeometry=new T.BufferGeometry().setAttribute("position",previewPositions);
+ const rangeLine=new T.LineSegments(previewGeometry,rangeGood);rangeLine.name="shadow-dash-preview";
+ rangeLine.frustumCulled=false;rangeLine.visible=false;group.add(rangeLine);
+ const previewState={enabled:false};
+ let tiles=null,stairsMesh=null,stairsKey="",marks=null,boxes=null,path=null,history=null,links=null,key="",pathKey="",auditKey="";
  const chunks=new Map(),freeSlots=[];
  let nextSlot=0,alpha=null;
  function destroyTiles(){
@@ -128,29 +133,32 @@ export function createShadowVisual(scene){
   if(!points.length)return null;
   const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(points,3)),collisionMat);group.add(o);return o;
  }
- function drawPath(path,material){
+ function drawPath(path,material,name="shadow-debug-path"){
   const rows=[];
-  for(let i=1;i<(path?.length??0);i++)for(const p of [path[i-1],path[i]])rows.push(p.x,shadowSurfaceHeight(p)+.06,p.z);
+  for(let i=1;i<(path?.length??0);i++)for(const p of [path[i-1],path[i]])rows.push(p.x,shadowSurfaceHeight(p)+.028,p.z);
   if(!rows.length)return null;
-  const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),material);group.add(o);return o;
+  const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),material);o.name=name;group.add(o);return o;
  }
- function drawRangeRings(p){
-  const rows=[];
-  // Theoretical metre rings; the separately coloured ray is the actual
-  // host-rule preview. Neither selects a landing nor sends any network data.
-  for(const radius of [.25,.5,.75,1].map(f=>f*SHADOW_DASH_DISTANCE))for(let i=0;i<48;i++){
-   if(radius!==SHADOW_DASH_DISTANCE&&i%2)continue;
-   for(const j of [i,i+1]){const a=j*Math.PI/24,q={...p,x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius};rows.push(q.x,shadowSurfaceHeight(q)+.065,q.z);}
-  }
-  const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),rangeMat);group.add(o);return o;
+ function updatePreview(g,p,aim,revision,enabled,mapKey){
+  if(!enabled){rangeLine.visible=false;previewState.enabled=false;return;}
+  // Exact pose/aim, not a snapped grid cell: a centimetre at a doorway
+  // can change the result. Skip work entirely on a stationary frame.
+  const last=previewState;
+  if(last.enabled&&last.mapKey===mapKey&&last.x===p.x&&last.z===p.z&&last.yaw===aim&&last.revision===revision)return;
+  Object.assign(last,{enabled:true,mapKey,x:p.x,z:p.z,yaw:aim,revision});
+  const preview=inspectShadowDash(g,p,aim),points=preview.path||[];
+  let n=0;
+  for(let i=1;i<points.length;i++)for(const q of [points[i-1],points[i]])previewPositions.setXYZ(n++,q.x,shadowSurfaceHeight(q)+.028,q.z);
+  rangeLine.material=preview.success?rangeGood:rangeMiss;
+  previewGeometry.setDrawRange(0,n);previewPositions.needsUpdate=true;rangeLine.visible=n>0;
  }
  return {
   hide(){group.visible=false;},
-  update(g,p,view){
-   const own=!!g&&p?.type==="shadow"&&!g.result&&!p.transit&&p.hearts!==0;
+  update(g,p,view,viewerSlot){
+   const own=!!g&&p?.type==="shadow"&&viewerSlot!=null&&p.slot===viewerSlot&&!g.result&&!p.transit&&p.hearts!==0;
    const flags=own&&g.practice?view.shadowDebug:null;
    const zones=!!(flags?.zones||flags?.audit),draw=own&&(p.shadowActive||zones||flags?.collision||flags?.dash);
-   if(!draw){group.visible=false;return;}
+   if(!draw){group.visible=false;updatePreview(g,p,0,"",false);return;}
    group.visible=true;
    const idx=shadowIndex(g,p.floor),revision=idx.signature,k=[idx.kind,p.floor].join("|");
    if(k!==key){
@@ -169,11 +177,14 @@ export function createShadowVisual(scene){
     if(flags?.audit)marks=instances(auditShadow(g,p.floor).marks.filter(m=>m.status!=="valid"),marker,markMat,{missing:0xf04b4b,blocked:0xffc653,clipped:0xffc653});
     if(flags?.collision||flags?.audit)boxes=collision(g,p.floor);
    }
-   const range=!!(g.practice&&view.shadowRange&&p.shadowActive&&!p.shadowRush),aim=view.shadowAimYaw??p.yaw;
-   const previewKey=(range||flags?.dash||flags?.audit)?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(aim*50),p.shadowDashSeq,revision,range,!!flags?.dash,!!flags?.audit].join("|"):"";
+   // Preview is a pure local calculation over the collision-swept path. It
+   // follows the actual tread/landing surfaces, never draws theoretical rays
+   // over a void, and is automatically visible only in the owner's form.
+   const range=!!(p.shadowActive&&!p.shadowRush),aim=view.shadowAimYaw??p.yaw;
+   updatePreview(g,p,aim,revision,range,k);
+   const previewKey=(flags?.dash||flags?.audit)?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(aim*50),p.shadowDashSeq,revision,!!flags?.dash,!!flags?.audit].join("|"):"";
    if(previewKey!==pathKey){
-    pathKey=previewKey;free(path);free(history);free(links);free(rangeRings);free(rangeLine);free(rangeEnd);path=history=links=rangeRings=rangeLine=rangeEnd=null;
-    if(range){const preview=inspectShadowDash(g,p,aim);rangeRings=drawRangeRings(p);rangeLine=drawPath(preview.path,preview.success?rangeGood:rangeMiss);if(preview.end)rangeEnd=instances([{...preview.end,status:preview.success?"good":"miss"}],marker,markMat,{good:0xb1ecff,miss:0xffc481});}
+    pathKey=previewKey;free(path);free(history);free(links);path=history=links=null;
     if(flags?.dash||flags?.audit){
       if(flags?.dash){const preview=inspectShadowDash(g,p,aim);path=drawPath(preview.path,pathMat);history=drawPath(p.shadowLastDash?.path,oldPathMat);}
       const endpoints=[];for(let i=0;i<16;i++){const result=inspectShadowDash(g,p,i*Math.PI/8);if(result.success)endpoints.push({...result.end,status:"link"});}

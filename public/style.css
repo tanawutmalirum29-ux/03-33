@@ -2544,7 +2544,6 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #actionGrid #crouch { grid-area:posture }
 #hud:not(.humanHud) #actionGrid:has(#perkAction[hidden]) #crouch { grid-area:perk }
 #actionGrid :is(#skill,#shadowDash) { grid-area:skill; justify-self:end; --accent:#79f5d8; --ink:#0a514c }
-#actionGrid #shadowRange { grid-area:context }
 #actionGrid #shadowCancel { grid-area:auxiliary; --accent:#c6b4ff; --ink:#34245c }
 #actionGrid #ghostInteract { grid-area:auxiliary; --accent:#d3efaf; --ink:#304723 }
 #actionGrid:has(#cursedDollControls:not([hidden])) #ghostInteract { grid-area:context }

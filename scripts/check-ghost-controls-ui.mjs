@@ -159,20 +159,20 @@ window.__human=()=>{
     const shadow=["attack","perkAction","shadowDash","shadowCancel"];
     await patch({shadowActive:true});
     const active=await check(shadow);
+    assert(await page.locator("#shadowRangeInfo").isHidden());assert.equal(await page.locator("#shadowRange").count(),0);
     await press(active.rows.shadowCancel.screen);await tick();
     assert(await page.locator("#shadowDash").isHidden()&&await page.locator("#skill").isDisabled());
     await page.evaluate(()=>window.__practiceShadow());
-    const practice=await check([...shadow,"shadowRange"]);
-    await press(practice.rows.shadowRange.screen);
+    await check(shadow);
     assert(await page.locator("#shadowRangeInfo").isVisible());
-    await check([...shadow,"shadowRange"]);await shot("shadow");
+    await check(shadow);await shot("shadow");
     // Maximum number of simultaneous hearing cues beside the training readout.
     await page.evaluate(()=>{
      const sounds=document.getElementById("soundDirections");
      sounds.hidden=false;
      for(const arrow of sounds.children)arrow.hidden=false;
     });
-    await check([...shadow,"shadowRange"]);
+    await check(shadow);
     await page.evaluate(()=>window.__human());
     assert(await page.locator("#skill").isVisible()&&await page.locator("#attack").isHidden());
     assert.deepEqual(errors,[]);

@@ -1072,7 +1072,7 @@ function begin(world, slot, round = ++roundSerial) {
   const ghost = hunting();
   $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
-  Object.assign(view, { yaw: ghost ? (world.practice&&actor()?.type==="shadow"?(actor().yaw||0)-Math.PI:Math.PI) : 0, pitch: 0, perspective:3, shadowRange:false, shadowAimYaw:null, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
+  Object.assign(view, { yaw: ghost ? (world.practice&&actor()?.type==="shadow"?(actor().yaw||0)-Math.PI:Math.PI) : 0, pitch: 0, perspective:3, shadowAimYaw:null, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
   $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
@@ -1482,17 +1482,18 @@ function syncShadowUI(){
  $("shadowControls").hidden=!(own&&shadowActive(g));
  $("shadowDash").disabled=!own;
  $("shadowDash").dataset.busy=String(!!g?.shadowRush||g?.shadowGap>0);
- const rangeAllowed=!!(own&&shadowActive(g)&&shadowDebugAllowed());$("shadowRange").hidden=!rangeAllowed;
- const range=rangeAllowed&&!!view.shadowRange;$("shadowRange").setAttribute("aria-pressed",String(range));$("shadowRangeInfo").hidden=!range;
- if(range&&performance.now()-shadowRangeAt>120){shadowRangeAt=performance.now();
+ const range=!!(own&&shadowActive(g)&&shadowDebugAllowed());
+ const rangeInfo=$("shadowRangeInfo"),wasHidden=rangeInfo.hidden;rangeInfo.hidden=!range;
+ if(!range)rangeInfo.textContent="";
+ if(range&&(wasHidden||performance.now()-shadowRangeAt>120)){shadowRangeAt=performance.now();
   const r=g.shadowRush?null:inspectShadowDash(game,g,view.shadowAimYaw??(nextControlAim().yaw+Math.PI));
   const d=r?.end&&r?.start?Math.hypot(r.end.x-r.start.x,r.end.z-r.start.z):0;
-  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.success&&r.blocked?"หยุดในเงา · "+r.distance.toFixed(2)+" / "+SHADOW_DASH_DISTANCE.toFixed(2)+" ม.":r.blocked?"ชน · นอกเงา · "+d.toFixed(2)+" ม.":r.success?(r.slid||r.trimmed?"ถึงเงา · "+r.distance.toFixed(2)+" ม. (เฉียดขอบ)":"วง 0.5 / 1 / 1.5 / 2 ม. · ถึงเงา"):"วง 0.5 / 1 / 1.5 / 2 ม. · ไม่ถึงเงา";
+  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.success&&r.blocked?"หยุดในเงา · "+r.distance.toFixed(2)+" / "+SHADOW_DASH_DISTANCE.toFixed(2)+" ม.":r.blocked?"ชน · นอกเงา · "+d.toFixed(2)+" ม.":r.success?"ถึงเงา · "+r.distance.toFixed(2)+" ม."+(r.slid||r.trimmed?" (เฉียดขอบ)":""):"ไม่ถึงเงา · "+r.distance.toFixed(2)+" ม.";
  }
  if(!own||!shadowActive(g))shadowDashHeld=false;
  const allowed=shadowDebugAllowed()&&own;
  if(shadowDebugGame!==game){shadowDebugGame=game;shadowSeenSeq=null;view.shadowDebug=null;shadowReport="";$("shadowDebugInfo").textContent="";}
- if(own&&g.shadowSeq!==shadowSeenSeq){shadowSeenSeq=g.shadowSeq;const reasons={"collision":"พุ่งชนสิ่งกีดขวาง","outside-zone":"จุดลงอยู่นอกเขตเงา","walked-out":"เดินออกจากเงา","no-near-wall":"ไม่พบกำแพงใน 1.5 ม."};if(!shadowActive(g)&&reasons[g.shadowReason])notice(reasons[g.shadowReason],1800);}
+ if(own&&g.shadowSeq!==shadowSeenSeq){shadowSeenSeq=g.shadowSeq;const reasons={"collision":"พุ่งชนสิ่งกีดขวาง","outside-zone":"จุดลงอยู่นอกเขตเงา","walked-out":"เดินออกจากเงา","no-near-wall":"ไม่พบกำแพงใน 1.5 ม."};if(!shadowActive(g)&&reasons[g.shadowReason])notice(shadowDebugAllowed()?reasons[g.shadowReason]:"หลุดจากเขตเงา",1800);}
  const f=shadowFlags();$("shadowDebugToggle").hidden=!allowed;$("shadowDebugPanel").hidden=!allowed||!f.open;
  $("shadowDebugToggle").setAttribute("aria-expanded",String(allowed&&f.open));
  if(!allowed)return;
@@ -1509,7 +1510,6 @@ $("shadowDash").onpointerdown=e=>{if(e.button!==0||!active()||!shadowActive(acto
 $("shadowDash").onpointerup=$("shadowDash").onpointercancel=$("shadowDash").onlostpointercapture=()=>{shadowDashHeld=false;};
 $("shadowDash").onclick=e=>{if(e.detail===0&&active()&&shadowActive(actor()))use="shadow:dash";};
 $("shadowCancel").onclick=()=>{if(active()&&shadowActive(actor())){shadowDashHeld=false;use="shadow:cancel";}};
-$("shadowRange").onclick=()=>{if(active()&&shadowDebugAllowed()&&shadowActive(actor())){view.shadowRange=!view.shadowRange;shadowRangeAt=-Infinity;syncShadowUI();}};
 $("shadowDebugToggle").onclick=()=>{if(shadowDebugAllowed()){const f=shadowFlags();f.open=!f.open;syncShadowUI();}};
 $("shadowDebugClose").onclick=()=>{shadowFlags().open=false;syncShadowUI();};
 for(const b of document.querySelectorAll("[data-shadow-toggle]"))b.onclick=()=>{
