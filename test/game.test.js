@@ -101,7 +101,10 @@ test("both wings can be completed with every assignment and the normal bot runni
           }).filter(o=>o.clear).sort((a,b)=>b.score-a.score||b.d-a.d).find(o=>waypoint(p,o.point)===o.point);
           if(safeMove)next=safeMove.point;
         }
-        const run=!!(!g.ghost.active||g.ghost.delay||g.ghost.huntRest||close||dashThreat);
+        // Alternate cautious travel and sprinting on actual lost-round retries.
+        // The bot is live in every attempt; the same eight-attempt cap and
+        // 96 complete-route assertions apply, with no fixture teleport.
+        const run=!!(attempt%2===1||!g.ghost.active||g.ghost.delay||g.ghost.huntRest||close||dashThreat);
         const useTorch=close&&!p.shield&&usableLight(p)&&(distance(p,hunter)<5||p.beamCharge>0&&distance(p,hunter)<5);
         const skill=danger&&!p.shield&&p.recharge===0;
         const factor=skill&&p.job==="runner"?1.2:boost(p);

@@ -99,7 +99,7 @@ function commitTrace(game,g,row){
  g.traceChannel={...at,id:row.id,seq:(game.traceSequence=(game.traceSequence||0)+1),remaining:TRACE.windup,duration:TRACE.windup};
  g.motion=g.motionX=g.motionZ=0;
 }
-// A bot only teleports toward a static active station near its own actual
+// A bot only teleports toward a static physical station near its own actual
 // remembered sound/visibility clue, never toward an unknown survivor.
 export function botTrace(game,g,visible){
  if(g.slot!==null||visible||!traceReady(g)||!g.trail||!(g.trail.ttl>0)||!Number.isFinite(g.trail.x)||!Number.isFinite(g.trail.z))return false;
