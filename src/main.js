@@ -47,7 +47,8 @@ import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
 import { PERKS } from "./ghost-perks.js";
-import { TRACE,traceAimTarget } from "./trace-perk.js";
+import { traceAimTarget } from "./trace-perk.js";
+import { TRACE_COMMAND_LIMIT,mergeTraceCommands,traceReasonText,traceBlockReason } from "./trace-state.js";
 import { createTraceGesture } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { createPracticeUI } from "./practice-ui.js";
@@ -982,9 +983,8 @@ function openLobby(host, code, saved=null) {
           const remoteHunter=hunters(game).some(g=>g.slot===slot);
           if(remoteHunter){msg.input.dollAction??=inputs[slot]?.dollAction;}else delete msg.input.dollAction;
           msg.input.perk = remoteHunter&&(msg.input.perk===true||inputs[slot]?.perk===true);
-          const asTraceList=q=>Array.isArray(q)?q.slice(0,2):q&&typeof q==="object"?[q]:[];
           if(remoteHunter){
-            const pending=[...asTraceList(inputs[slot]?.trace),...asTraceList(msg.input.trace)].slice(0,2);
+            const pending=mergeTraceCommands(inputs[slot]?.trace,msg.input.trace);
             if(pending.length)msg.input.trace=pending;else delete msg.input.trace;
           }else delete msg.input.trace;
           msg.input.attack = msg.input.attack === true || inputs[slot]?.attack === true;
@@ -1069,7 +1069,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("notice").textContent = "";
   latest = null;
   inputs = {};remoteInputAt.clear();
-  clearControls();traceCommands=[];traceSequence=0;traceHold=null;traceReleaseAim=null;view.traceAim=false;view.photoSeq=0;view.photoFlashAt=-Infinity;
+  clearControls();traceCommands=[];traceSequence=0;traceHold=null;traceOutcomeSeen=0;view.traceAim=false;view.photoSeq=0;view.photoFlashAt=-Infinity;
   const ghost = hunting();
   $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
@@ -1599,46 +1599,53 @@ function postureBlocked(){
 function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!postureBlocked())view.crouch=!view.crouch;}
 function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackIntentReady(actor()))attack=true;}
 function requestPerk(){if(active()&&hunting()&&actor()?.perk!=="trace"&&canUseHunterPerk(actor()))perk=true;}
-let traceSequence=0,traceCommands=[],traceHold=null,traceReleaseAim=null;
-const traceButton=$("perkAction"),traceCancel=$("traceCancel");
-function queueTrace(command){
-  if(traceCommands.length<2)traceCommands.push(command);
-}
+let traceSequence=0,traceCommands=[],traceHold=null,traceOutcomeSeen=0;
+const traceButton=$("perkAction");
 function traceCommand(action,id){
   if(!traceHold)return;
-  queueTrace({action,token:traceHold.token,life:traceHold.life,...(id?{id}:{})});
+  const command={action,token:traceHold.token,life:traceHold.life,...(id!==undefined?{id}:{}),...(action==="release"?{yaw:view.yaw,pitch:view.pitch}:{})};
+  traceCommands=mergeTraceCommands(traceCommands,command);
 }
 const traceGesture=createTraceGesture({
-  toLocalDelta:(x,y)=>logicalDelta(x,y,turned()),
+  onMove:(x,y)=>rotate(x,y),
   onStart(){
-    const g=actor();if(!active()||!hunting()||g?.perk!=="trace"||!canUseHunterPerk(g))return false;
+    const g=actor();if(!active()||!hunting()||g?.perk!=="trace")return false;
+    if(!canUseHunterPerk(g)){notice("วาร์ป · "+traceReasonText(traceBlockReason(g)||"skill"),1200);return false;}
     traceSequence=Math.max(traceSequence,g.traceToken||0)+1;
-    traceHold={token:traceSequence,life:g.respawnSeq||0,at:performance.now(),ack:false};
-    stopMovement();use=skill=attack=perk=false;
+    traceHold={token:traceSequence,life:g.respawnSeq||0,ack:false};
+    use=skill=attack=perk=false;
     traceCommand("start");return true;
   },
   onChange(info){
     view.traceAim=info.active;
-    traceCancel.hidden=!info.active||info.source!=="pointer";
-    traceCancel.dataset.hover=String(info.cancel);
     if(!info.active){
       $("traceMarkers").hidden=true;$("traceAimHint").hidden=true;$("hud").classList.remove("traceAiming","traceTargeted");
     }
   },
   onFinish(cancel,state){
-    const g=actor(),selected=!cancel&&g?.traceAiming&&g.traceToken===traceHold?.token?traceAimTarget(localWorld(),g,view.yaw,view.pitch):null;
-    if(selected)traceReleaseAim={yaw:view.yaw,pitch:view.pitch};
-    traceCommand(selected?"release":"cancel",selected?.id);
+    const g=actor(),ack=g?.traceAiming&&g.traceToken===traceHold?.token;
+    const selected=!cancel&&ack?traceAimTarget(localWorld(),g,view.yaw,view.pitch):null;
+    // If the host hasn't acknowledged start yet, send the release edge
+    // anyway. It validates the current camera direction against its map.
+    // If we already saw the authoritative targets and selected none, cancel.
+    if(!cancel&&ack&&!selected)notice("ไม่พบเป้าหมาย · ไม่เสียคูลดาวน์",1100);
+    traceCommand(cancel||ack&&!selected?"cancel":"release",selected?.id);
     traceHold=null;
     if(state.id!=null&&traceButton.hasPointerCapture?.(state.id))try{traceButton.releasePointerCapture(state.id);}catch{}
   }
 });
 function syncTraceHold(){
+  const g=actor();
+  if(hunting()&&g?.perk==="trace"&&g.traceOutcome?.seq>traceOutcomeSeen){
+    traceOutcomeSeen=g.traceOutcome.seq;
+    if(!["cancelled","arrived"].includes(g.traceOutcome.reason))notice("วาร์ป · "+traceReasonText(g.traceOutcome.reason),1600);
+  }
   if(!traceGesture.active)return;
-  const g=actor(),now=performance.now();
   if(g?.traceAiming&&g.traceToken===traceHold?.token)traceHold.ack=true;
+  // No arbitrary acknowledgement or maximum aiming deadline. A confirmed
+  // rejection, interruption, life change or explicit cancel ends the gesture.
   if(!active()||!hunting()||g?.perk!=="trace"||g?.traceChannel||deadHunter()||g.stun||g.frozen||g.delay||(g.respawnSeq||0)!==traceHold?.life||
-    (traceHold?.ack&&!g.traceAiming)||(!traceHold?.ack&&now-(traceHold?.at||0)>1300)||now-(traceHold?.at||0)>TRACE.aimSeconds*1000+500)traceGesture.cancel();
+    (g.traceToken===traceHold?.token&&!g.traceAiming)||(traceHold?.ack&&!g.traceAiming))traceGesture.cancel();
 }
 let dollAction=null,dollSeq=0;
 let perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
@@ -1680,6 +1687,7 @@ function clearControls() {
   questUI.stopHold();
   closeLift({capture:false});
   traceGesture.cancel();
+  if(traceCommands.length&&game&&lobby&&!hosting()&&lobby.send({type:"input",input:{...aimForControls(),forward:0,right:0,run:false,light:view.light,lightLife:view.lightLife,trace:traceCommands}}))traceCommands=[];
   keys.clear();dollAction=null;
   use = ward = skill = drop = channel = attack = perk = false;
   stopLook();
@@ -1824,7 +1832,7 @@ canvas.onpointerdown = (e) => {
   if (questUI.open || !active() || monitoring() || deadHunter()) return;
   unlock();
   if (e.pointerType === "mouse" && !spectating()) lock();
-  if (!traceGesture.active && touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !movementInterrupted()) {
+  if (touch && e.pointerType !== "mouse" && !spectating() && !hiding() && !movementInterrupted()) {
     const point = logicalPoint(e.clientX, e.clientY, canvas.getBoundingClientRect(), turned());
     if (movementSide(point)) {
       if (!movement) startMovement(e, point);
@@ -1867,11 +1875,11 @@ $("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.
 traceButton.onpointerdown=e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
   if(actor()?.perk!=="trace")return requestPerk();
-  if(traceGesture.begin("pointer",e.pointerId,e.clientX,e.clientY))traceButton.setPointerCapture(e.pointerId);
+  if(traceGesture.begin("pointer",e.pointerId,e.clientX,e.clientY))try{traceButton.setPointerCapture(e.pointerId);}catch{traceGesture.cancel();}
 };
-traceButton.onpointermove=e=>traceGesture.move(e.pointerId,e.clientX,e.clientY,Math.max(26,traceButton.getBoundingClientRect().height*.92));
+traceButton.onpointermove=e=>traceGesture.move(e.pointerId,e.clientX,e.clientY);
 traceButton.onpointerup=e=>{
-  traceGesture.move(e.pointerId,e.clientX,e.clientY,Math.max(26,traceButton.getBoundingClientRect().height*.92));
+  traceGesture.move(e.pointerId,e.clientX,e.clientY);
   traceGesture.finish("pointer",e.pointerId);
 };
 traceButton.onpointercancel=traceButton.onlostpointercapture=e=>traceGesture.finish("pointer",e.pointerId,true);
@@ -2404,7 +2412,7 @@ function update(now, dt) {
     }
   }
   const axes=motionAxes();
-  const aim=traceReleaseAim??aimForControls(aimingWhileMoving(axes));
+  const aim=aimForControls(aimingWhileMoving(axes));
   if(hunting()&&actor()?.type==="shadow")view.shadowAimYaw=aim.yaw+Math.PI;
   const crouch=view.crouch&&!shadowActive(actor());
   const input = {
@@ -2415,11 +2423,12 @@ function update(now, dt) {
     ...(dollAction?{dollAction}:{}),
     ...(photoPressed()?{photoHold:true}:{}),
     ...(workInput?{work:workInput}:{}),
-    ...(traceCommands.length?{trace:traceCommands.slice(0,2)}:{}),
+    ...(traceCommands.length?{trace:traceCommands.slice(0,TRACE_COMMAND_LIMIT)}:{}),
     ...axes,
     crouch,run: !crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
-  if(view.traceAim||actor()?.traceChannel)Object.assign(input,{forward:0,right:0,run:false,use:false,skill:false,attack:false,perk:false});
+  if(view.traceAim||actor()?.traceChannel)Object.assign(input,{use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
+  if(actor()?.traceChannel)Object.assign(input,{forward:0,right:0,run:false});
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
@@ -2429,7 +2438,7 @@ function update(now, dt) {
     if((game.hospital||game.dorm)&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
-    if(dt>0){workInput=null;traceCommands=[];traceReleaseAim=null;}
+    if(dt>0){workInput=null;traceCommands=[];}
     use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
     let remain = dt;
     while (remain > 0) {
@@ -2444,9 +2453,9 @@ function update(now, dt) {
     }
   } else {
     if (!spectating() && (now - lastSend > 50 || !!input.shadowHold!==lastShadowHoldSent || workInput || traceCommands.length || dollAction || use || ward || skill || drop || channel || attack || perk)) {
-      lobby.send({ type: "input", input });
+      const sent=lobby.send({ type: "input", input });
       lastShadowHoldSent=!!input.shadowHold;
-      workInput=null;traceCommands=[];traceReleaseAim=null;
+      workInput=null;if(sent)traceCommands=[];
       use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
       lastSend = now;
     }

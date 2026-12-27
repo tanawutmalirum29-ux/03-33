@@ -147,6 +147,12 @@ export function completedWork(g){
 }
 export const done=(g,id)=>routes.includes(id)?exitIsOpen(g,id):g.dorm.done.includes(id);
 export const target=(g,id)=>sites[/^bell[1-3]$/.test(id)?g.order[Number(id.at(-1))-1]:tasks[id]?.site]??secondaryStations[tasks[id]?.site];
+// Trace uses every possible physical station, never the active case or
+// randomized bell order. This list is the same for every round and stage.
+export function dormTraceStations(){
+ const bySite=new Map();for(const id of names){const q=target({order:bellRooms},id);if(q)bySite.set(String(q.id),q);}
+ return [...bySite.values()];
+}
 export const siteName=(g,id)=>{
   const at=target(g,id);
   return levelName(at.floor)+" · "+(typeof at.id==="number"?"ห้อง "+at.id:at.id==="312-lock"?"หน้าห้อง 312":at.id);

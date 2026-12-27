@@ -141,7 +141,7 @@ export function stunGhost(game, seconds) {
   endShadow(g,"stun");
   clearBeamCharge(game);
   cancelDash(g);
-  cancelListen(g);cancelTrace(g);
+  cancelListen(g);cancelTrace(g,"stunned",true);
   cancelAttack(g);
   Object.assign(g,{power:0, victim:null, windup:0, trail:null, search:null, noises:[], heard:null, frozen:false, beamHold:0, beamRest, beamResisting:false});
   return true;

@@ -11,7 +11,7 @@ export const PERKS=Object.freeze({
  revenge:{name:"ความแค้น",detail:"หลังฟื้นจากสตั้น เดินเร็วขึ้น 15% นาน 3 วิ · คูลดาวน์ 20 วิ"},
  restless:{name:"วิญญาณไม่สงบ",detail:"คูลดาวน์สกิลประจำตัวลด 15% เฉพาะสกิลกดใช้"},
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
- trace:{name:"สะกดรอยอาถรรพ์",detail:"กดค้างเล็งจุดภารกิจแล้วปล่อย วาร์ปหลังเตือน 1.5 วิ · คูลดาวน์ 45 วิ",active:true},
+ trace:{name:"สะกดรอยอาถรรพ์",detail:"กดค้างและลากเพื่อเล็งขณะเดินหรือวิ่ง ปล่อยเมื่อเล็งภารกิจ · เตือน 1.5 วิ · ไม่จำกัดครั้ง · คูลดาวน์ 150 วิ",active:true},
  listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · คูลดาวน์ 35 วิ",active:true},
  fear:{name:"กลิ่นความกลัว",detail:"เพิ่มระยะได้ยินเสียงหัวใจและหายใจหวาดกลัว 50% · หัวใจสูงสุด 18 ม. หายใจ 13.5 ม. ผนังลดระยะ"},
 });
@@ -58,7 +58,7 @@ export function mainPowerCount(game){
 export const lightbornMultiplier=(g,game)=>g.perk==="lightborn"?1-.1*Math.min(3,mainPowerCount(game)):1;
 export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game);
 export function publicGhost(g){
- const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,traceAiming,traceAimRemaining,traceToken,traceChannel,traceUses,traceStations,skillLock,...visible}=g;
+ const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,traceAiming,traceToken,traceChannel,traceStations,traceOutcome,skillLock,...visible}=g;
  // Fear/heart events are host-internal tracking information. Survivors
  // need only their shared meter, never another actor's directional cues.
  const privateCue=q=>q?.kind==="heartbeat"||q?.kind==="fear";

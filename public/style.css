@@ -2355,12 +2355,13 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 /* Trace aim overlay is deliberately display-only: a second touch keeps
    manipulating the real canvas while the first touch owns the perk. */
 #traceMarkers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
-#traceMarkers[hidden],#traceAimHint[hidden],#traceCancel[hidden]{display:none!important}
+#traceMarkers[hidden],#traceAimHint[hidden]{display:none!important}
 .traceTarget{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;gap:2px;text-align:center;color:#e7c7ff;text-shadow:0 1px 3px #000;font-size:clamp(10px,2.6vmin,15px);white-space:nowrap}
 .traceTarget i{width:13px;height:13px;transform:rotate(45deg);background:#6842a8aa;border:2px solid #ead5ff;box-shadow:0 0 8px #ab82ff}
 .traceTarget b{background:#14202ce6;border:1px solid #9974d8;padding:1px 4px;border-radius:4px;font-weight:600;max-width:30vw;overflow:hidden;text-overflow:ellipsis}
 .traceTarget[data-selected=true]{color:#fff4c4;z-index:2}
 .traceTarget[data-selected=true] i{background:#f9ce6c;border-color:#fff4c0;box-shadow:0 0 12px #f9ce6c;scale:1.25}
+.traceTarget:not([data-selected=true]) b{display:none}
 .traceTarget[data-selected=true] b{border-color:#ffe5a2}
 #traceAimHint{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);pointer-events:none;z-index:6;text-align:center;max-width:55%;background:#111a26b9;padding:4px 8px;border-radius:5px;border:1px solid #b196dc;color:#f5e9ff;font-size:clamp(11px,2.6vmin,16px)}
 #hud.traceAiming #dot{width:23px;height:23px;border:2px solid #d6b6ff;background:transparent;box-shadow:0 0 5px #ad78ff}
@@ -2549,12 +2550,10 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #actionGrid:has(#cursedDollControls:not([hidden])) #ghostInteract { grid-area:context }
 #cursedDollControls button { grid-area:auxiliary; --accent:#ffa7cd; --ink:#5e1c3b }
 #cursedDollControls button[data-index="1"] { grid-area:skill }
-#actionGrid:has(#traceCancel:not([hidden])) :is(#cursedDollControls,#ghostInteract) { display:none }
-#actionGrid #traceCancel { grid-area:auxiliary; --accent:#ff827d; --ink:#811e29; pointer-events:none }
 
 /* Metal bevel, a broken inner ring, and two diamond registration marks.
    Decorative layers never enlarge a button's hit area. */
-#hud #actionGrid :is(button,#traceCancel) {
+#hud #actionGrid button {
   --rim:var(--accent,#c3d4e1);
   --enamel:var(--ink,#293a48);
   position:relative;
@@ -2582,21 +2581,21 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
   transform:none;
   -webkit-tap-highlight-color:transparent;
 }
-#actionGrid :is(button,#traceCancel) > * { pointer-events:none }
-#hud #actionGrid :is(button,#traceCancel)::before,
-#hud #actionGrid :is(button,#traceCancel)::after {
+#actionGrid button > * { pointer-events:none }
+#hud #actionGrid button::before,
+#hud #actionGrid button::after {
   content:"";
   position:absolute;
   pointer-events:none;
   border-radius:50%;
 }
-#actionGrid :is(button,#traceCancel)::before {
+#actionGrid button::before {
   inset:5%;
   border:1px solid currentColor;
   opacity:.52;
   mask:conic-gradient(#000 0 75deg,transparent 75deg 105deg,#000 105deg 255deg,transparent 255deg 285deg,#000 285deg);
 }
-#actionGrid :is(button,#traceCancel)::after {
+#actionGrid button::after {
   inset:0;
   background:currentColor;
   clip-path:polygon(2% 50%,7% 45%,12% 50%,7% 55%,2% 50%,88% 50%,93% 45%,98% 50%,93% 55%,88% 50%);
@@ -2676,12 +2675,6 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
   mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
 }
 #hud #actionGrid button:is([aria-pressed=true],[data-state=active],[data-state=windup],[data-state=strike],[data-busy=true],:enabled:active),
-#hud #actionGrid #traceCancel[data-hover=true] {
-  background:radial-gradient(circle at 50% 33%,var(--enamel),#08090c);
-  border-color:white;
-  box-shadow:inset 0 0 13px var(--rim),0 0 8px var(--rim);
-  color:#fff;
-}
 #actionGrid #attack[data-hit=true] { --accent:#94ffd0; --ink:#145645 }
 #actionGrid #perkAction[data-state=aiming] { --accent:#e1b4ff; --ink:#622885 }
 #hud #actionGrid #cursedDollControls button:is([data-state=placed],[data-state=wait]) {
