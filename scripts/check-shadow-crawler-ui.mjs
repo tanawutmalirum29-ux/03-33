@@ -13,17 +13,18 @@ try{
  src=src.replace("function frame(now) {\n  requestAnimationFrame(frame);","function frame(now) {\n  requestAnimationFrame(frame);\n  if(window.__manualShadowQA)return;");
  await build({stdin:{contents:src+`
 import {shadowCells as qaCells,inspectShadowDash as qaDash} from "./shadow-zone.js";
-window.__shadowSetup=(map)=>{
+window.__shadowSetup=(map,mode="lane")=>{
  window.__manualShadowQA=true;lobby=null;resetRound();setChoice("quality","low");resize();
  const g=createPracticeGame({map,side:"ghost",ghostType:"shadow",difficulty:"normal",count:1,perk:"golden"});
  Object.assign(g.ghost,{active:true,wakeRemaining:0,skillLock:0,delay:0,recharge:0});
  const cells=qaCells(g,g.ghost,{radius:7});
  let lane;outer:for(const c of cells)for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if(qaDash(g,c,yaw).success){lane={x:c.x,z:c.z,floor:c.floor,yaw};break outer;}
  if(!lane)throw new Error("No lane");Object.assign(g.ghost,lane);
+ if(mode!=="lane")Object.assign(g.ghost,map==="hospital"?{x:mode==="near"?42.585:42.586,z:-16.92,floor:12,yaw:0}:{x:mode==="near"?4.42:4.419,z:-13.8,floor:2,yaw:0});
  applyPracticeCommand(g,{action:"ai",side:"human",enabled:false},{localHost:true,slot:0});
  begin(g,0);finishFilm();view.perspective=3;view.yaw=g.ghost.yaw-Math.PI;view.pitch=0;refreshHUD();return window.__shadowState();
 };
-window.__shadowState=()=>({active:!!game.ghost.shadowActive, rush:!!game.ghost.shadowRush, cooldown:game.ghost.recharge, gap:game.ghost.shadowGap, reason:game.ghost.shadowReason, dash:game.ghost.shadowLastDash,debug:view.shadowDebug, type:game.ghost.type,play:!$("hud").hidden});
+window.__shadowState=()=>({active:!!game.ghost.shadowActive, rush:!!game.ghost.shadowRush, cooldown:game.ghost.recharge, gap:game.ghost.shadowGap, reason:game.ghost.shadowReason, dash:game.ghost.shadowLastDash,debug:view.shadowDebug, x:game.ghost.x,z:game.ghost.z,floor:game.ghost.floor,type:game.ghost.type,play:!$("hud").hidden});
 window.__shadowInput=(dt=.05)=>{update(performance.now(),dt);refreshHUD();return window.__shadowState();};
 window.__shadowRender=()=>scene.render(performance.now(),game,me,view,null);
 `,resolveDir:path.resolve("src")},bundle:true,format:"iife",outfile:path.join(folder,"game.js")});
@@ -36,6 +37,16 @@ window.__shadowRender=()=>scene.render(performance.now(),game,me,view,null);
   await p.goto(pathToFileURL(path.join(folder,"index.html")).href);await p.waitForFunction(()=>typeof window.__shadowSetup==="function");
   if(await p.locator("#entry").isVisible())await p.locator("#enter").click();
   await p.waitForFunction(()=>document.querySelector("#loading").hidden);
+  const entryStart=await p.evaluate(m=>window.__shadowSetup(m,"near"),map);
+  await p.locator("#skill").click();let entry=await p.evaluate(()=>window.__shadowInput(.025));assert(entry.active&&entry.rush);
+  for(let i=0;i<6;i++)entry=await p.evaluate(()=>window.__shadowInput(.025));
+  assert(entry.active&&!entry.rush&&entry.dash?.entry&&entry.dash?.success&&entry.cooldown===0);
+  assert(Math.hypot(entry.x-entryStart.x,entry.z-entryStart.z)<=1.5);assert.equal(entry.floor,entryStart.floor);
+  console.log("SHADOW_ENTRY_UI_PASS",JSON.stringify({map,entryDistance:entry.dash.distance,reason:entry.dash.reason}));
+  const farStart=await p.evaluate(m=>window.__shadowSetup(m,"far"),map);
+  await p.locator("#skill").click();const far=await p.evaluate(()=>window.__shadowInput(.025));
+  assert(!far.active&&far.reason==="no-near-wall"&&far.cooldown>=19.9);assert.equal(far.x,farStart.x);assert.equal(far.z,farStart.z);
+  console.log("SHADOW_ENTRY_FAR_UI_PASS",JSON.stringify({map,reason:far.reason,cooldown:far.cooldown}));
   const setup=await p.evaluate(m=>window.__shadowSetup(m),map);assert.equal(setup.type,"shadow");assert(setup.play);
   const before=await p.locator("#shadowControls").isHidden();assert(before);
   await p.locator("#skill").click();const started=await p.evaluate(()=>window.__shadowInput());assert(started.active);

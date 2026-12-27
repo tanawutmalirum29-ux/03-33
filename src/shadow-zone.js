@@ -114,18 +114,58 @@ export function shadowStep(g,from,x,z){
  if(g.hospital&&hospitalLiftDoorBlocks(g,from,q))return null;
  return clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g)?q:null;
 }
-export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
+function traceShadowPath(g,from,yaw,distance=SHADOW_DASH_DISTANCE,sameFloor=false){
  if(!finite(from?.x,from?.z,from?.floor,yaw))return {success:false,reason:"invalid",path:[]};
  const start={x:from.x,z:from.z,floor:from.floor,...(g.dorm?{v2:true}:{})},path=[start];
  let p=start,left=Math.max(0,Math.min(SHADOW_DASH_DISTANCE,distance)),blocked=null;
  while(left>EPS){
   const step=Math.min(left,.04),x=p.x+Math.sin(yaw)*step,z=p.z+Math.cos(yaw)*step;
   const next=shadowStep(g,p,x,z);
-  if(!next){blocked={x,z,floor:p.floor};break;}
+  if(!next||sameFloor&&next.floor!==start.floor){blocked={x,z,floor:p.floor};break;}
   p=next;path.push(p);left-=step;
  }
- const startsInside=inShadowZone(g,start),success=startsInside&&!blocked&&inShadowZone(g,p);
- return {success,reason:!startsInside?"outside-start":blocked?"collision":success?"ok":"outside-zone",start,end:p,blocked,path};
+ return {start,end:p,blocked,path};
+}
+export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
+ const trace=traceShadowPath(g,from,yaw,distance);
+ if(!trace.start)return trace;
+ const startsInside=inShadowZone(g,trace.start),success=startsInside&&!trace.blocked&&inShadowZone(g,trace.end);
+ return {...trace,success,reason:!startsInside?"outside-start":trace.blocked?"collision":success?"ok":"outside-zone"};
+}
+// Entry is the one deliberate automatic targeting action. Subsequent dashes
+// remain free aim. Select the nearest reachable actual wall by distance to
+// its physical edge, not camera, mesh lighting or a client-supplied point.
+const ENTRY_WALLS=new Set(["wall","outer","bathroom","rail","banister","liftWall","liftFrame"]);
+export function findShadowEntry(g,p){
+ if(!p||!finite(p.x,p.z,p.floor)||!clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g))return null;
+ const idx=shadowIndex(g,p.floor),wallSet=new Map(),r=SHADOW_DASH_DISTANCE;
+ for(let i=Math.floor((p.x-r)/BUCKET);i<=Math.floor((p.x+r)/BUCKET);i++)
+  for(let j=Math.floor((p.z-r)/BUCKET);j<=Math.floor((p.z+r)/BUCKET);j++){
+   const k=cellKey(i,j);
+   for(const b of [...(idx.static.buckets.get(k)??[]),...(idx.dynamic.buckets.get(k)??[])]){
+    if(ENTRY_WALLS.has(b.kind)&&separation(b,p,0)<=r+EPS)wallSet.set(b.id,b);
+   }
+  }
+ const walls=[...wallSet.values()].sort((a,b)=>separation(a,p,0)-separation(b,p,0)||a.id.localeCompare(b.id));
+ for(const b of walls){
+  const e=extent(b),candidates=[];
+  for(let i=Math.floor(Math.max(b.x-e.x,p.x-r)/SHADOW_CELL);i<=Math.floor(Math.min(b.x+e.x,p.x+r)/SHADOW_CELL);i++)
+   for(let j=Math.floor(Math.max(b.z-e.z,p.z-r)/SHADOW_CELL);j<=Math.floor(Math.min(b.z+e.z,p.z+r)/SHADOW_CELL);j++){
+    const c=center(i,j,p.floor,idx.kind==="dorm"),dist=Math.hypot(c.x-p.x,c.z-p.z),sep=separation(b,c);
+    if(dist>r+EPS||dist<EPS||sep<-EPS||sep>SHADOW_WIDTH+EPS)continue;
+    candidates.push({c,dist,score:dist+2*Math.abs(sep-SHADOW_WIDTH/2)});
+   }
+  // Prefer the middle of the legal strip, so the player has room to
+  // move instead of landing one pixel from an unintended exit.
+  candidates.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.c.i-b.c.i||a.c.j-b.c.j);
+  for(const {c,dist} of candidates){
+   if(!inShadowZone(g,c))continue;
+   const yaw=Math.atan2(c.x-p.x,c.z-p.z),trace=traceShadowPath(g,p,yaw,dist,true);
+   if(!trace.blocked&&trace.end.floor===p.floor&&inShadowZone(g,trace.end))
+    return {yaw,distance:dist,start:trace.start,end:trace.end,wallId:b.id,wallDistance:separation(b,p,0)};
+  }
+ }
+ return null;
 }
 export function shadowSources(g,floor){const i=shadowIndex(g,floor);return [...i.static.shapes,...i.dynamic.shapes];}
 // Local gameplay overlay scans a bounded viewport. Debug full-floor mode

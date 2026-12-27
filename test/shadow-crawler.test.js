@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
-import {shadowCells,shadowCell,inShadowZone,inspectShadowDash,shadowSources,auditShadow,shadowStep,SHADOW_CELL} from "../src/shadow-zone.js";
+import {shadowCells,shadowCell,inShadowZone,inspectShadowDash,shadowSources,auditShadow,shadowStep,findShadowEntry,SHADOW_CELL} from "../src/shadow-zone.js";
 import {useShadow,beginShadowRush,tickShadowRush,shadowWalk,endShadow,shadowActive,SHADOW} from "../src/shadow-skill.js";
 import {activate,stunGhost,ghosts} from "../src/abilities.js";
 import {beginAttack,attackReady,attackRules} from "../src/ghost-combat.js";
@@ -148,4 +148,38 @@ test("every available ghost perk preserves the same rush rules and no implicit t
   assert(p.shadowLastDash.success,perk);assert(Math.abs(p.shadowLastDash.distance-1.5)<1e-7,perk);assert.equal(p.recharge,0,perk);assert(shadowActive(p),perk);
   endShadow(p,"cancel");assert.equal(p.recharge,perk==="restless"?17:20);
  }
+});
+
+const entryCases=[
+ {opts:maps[0],near:{x:4.421,z:-13.8,floor:2},limit:{x:4.42,z:-13.8,floor:2},far:{x:4.419,z:-13.8,floor:2},wall:"fixed:2:wall:28:28"},
+ {opts:maps[1],near:{x:42.584,z:-16.92,floor:12},limit:{x:42.585,z:-16.92,floor:12},far:{x:42.586,z:-16.92,floor:12},wall:"fixed:12:wall:57:57"}
+];
+test("normal skill tap enters nearest reachable wall automatically at < and exactly 1.5m on both maps, independent of aim",()=>{
+ for(const {opts,near,limit,wall} of entryCases)for(const at of [near,limit]){
+  const g=fixture(opts),p=g.ghost;Object.assign(p,at,{yaw:0});
+  assert(!inShadowZone(g,p));const choice=findShadowEntry(g,p);assert(choice);assert.equal(choice.wallId,wall);
+  assert(choice.wallDistance<=1.5+1e-7);assert(choice.distance<=1.5);
+  const start={x:p.x,z:p.z,floor:p.floor};tick(g,{skill:true,yaw:Math.PI/2});
+  assert(shadowActive(p));assert(p.shadowRush?.entry);assert.equal(p.recharge,0);
+  assert(Math.hypot(p.x-start.x,p.z-start.z)<1e-7,"no teleport on activation");
+  for(let i=0;i<6;i++)tick(g,{yaw:-Math.PI/2});
+  assert(shadowActive(p));assert(!p.shadowRush);assert(p.shadowLastDash.entry&&p.shadowLastDash.success);
+  assert(inShadowZone(g,p));assert.equal(p.floor,start.floor);assert.equal(p.recharge,0);
+  assert(Math.hypot(p.x-choice.end.x,p.z-choice.end.z)<1e-6);
+  for(const q of p.shadowLastDash.path)assert(clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g));
+ }
+});
+test("1.501m away wastes the skill, keeps position and starts cooldown; no client target or automatic damage",()=>{
+ for(const {opts,far} of entryCases){
+  const g=fixture(opts),p=g.ghost;Object.assign(p,far);
+  assert(!inShadowZone(g,p));assert.equal(findShadowEntry(g,p),null);
+  tick(g,{skill:true,x:999,z:999,shadowRush:{entry:true},shadowTarget:{x:0,z:0}});
+  assert(!shadowActive(p));assert(!p.shadowRush);assert.equal(p.recharge,20);assert.equal(p.shadowReason,"no-near-wall");assert.equal(p.x,far.x);assert.equal(p.z,far.z);
+  assert(g.players[0].lives===2);
+ }
+});
+test("stun during automatic entry cancels and begins cooldown, no teleport",()=>{
+ const g=fixture(maps[0]),p=g.ghost;Object.assign(p,entryCases[0].near);
+ assert(useShadow(g,p));tickShadowRush(g,p,.025);assert(p.shadowRush?.entry);
+ const at={x:p.x,z:p.z};assert(stunGhost(g,2));assert(!shadowActive(p));assert.equal(p.recharge,20);assert(!p.shadowRush);assert.equal(p.x,at.x);assert.equal(p.z,at.z);
 });
