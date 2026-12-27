@@ -1,9 +1,9 @@
-// One authoritative fear state per survivor, independent of hunter perks.
-// Sample real host environment at 5 Hz; never accept client-reported fear.
-import { initialFear, fearConditions, advanceFear } from "./fear.js";
+// One authoritative fear state per survivor. Full environment sampling
+// remains at 5Hz; witness time and danger interruption follow host ticks.
+import { initialFear, fearConditions, advanceFear, fearDelta, tickFearWitnessClock, witnessSequence, nearbyGhostFearRate } from "./fear.js";
 import { emitNoise } from "./hearing.js";
-import { sanityPercent } from "./sanity-ui.js";
-const teamFear=new WeakMap();
+import { hostSanityPercent } from "./sanity-ui.js";
+const teamFear=new WeakMap(),SAMPLE=.2;
 export function fearCueFor(game,slot){
  const record=teamFear.get(game)?.states.get(game?.players?.[slot]);
  return record?{seq:record.seq||0,caption:record.caption,cause:record.cause}:null;
@@ -11,24 +11,44 @@ export function fearCueFor(game,slot){
 export function tickTeamSanity(game,dt){
  if(game.result||!Number.isFinite(dt)||dt<=0)return;
  let round=teamFear.get(game);
- if(!round)teamFear.set(game,round={elapsed:0,states:new WeakMap()});
- round.elapsed+=dt;
- if(round.elapsed<.2-1e-9)return;
- const elapsed=round.elapsed;round.elapsed=0;
- const values={},breaths=[];
+ if(!round)teamFear.set(game,round={elapsed:0,states:new WeakMap(),blocked:new WeakSet(),excluded:new WeakSet()});
+ const elapsed=fearDelta(dt);
+ tickFearWitnessClock(game,elapsed);
+ round.elapsed+=elapsed;
+ const slices=Math.floor((round.elapsed+1e-9)/SAMPLE);
+ round.elapsed=Math.max(0,round.elapsed-slices*SAMPLE);
+ const values={...game.teamSanity},breaths=[];
  for(const [slot,p] of Object.entries(game.players)){
-   if(p.eliminated||p.escaped){round.states.delete(p);continue;}
-   const prior=round.states.get(p)||initialFear(),conditions=fearConditions(game,slot);
-   // In excluded camera/downed states retain actual fear and consume old
-   // witness tokens rather than silently resetting to full sanity.
-   const next=conditions.eligible?advanceFear(prior,elapsed,conditions):
-     {...prior,witness:Math.max(prior.witness||0,conditions.witness||0),caption:0,breath:false};
-   next.seq=(prior.seq||0)+Number(!!next.breath);
+   if(p.eliminated||p.escaped){round.states.delete(p);delete values[slot];continue;}
+   let prior=round.states.get(p)||initialFear();
+   const event=witnessSequence(game,slot)>(prior.witness||0);
+   const excluded=!!(p.downed||p.transit||p.camera!=null);
+   if(excluded){round.excluded.add(p);round.blocked.add(p);}
+   // A real near/visible hunter immediately breaks an active safe
+   // dwell, including a brief appearance between samples. For ordinary
+   // actors without a safe dwell, no extra LOS query is needed.
+   if(prior.safeTime>0&&(excluded||p.hidden||p.hospitalHide||!slices&&nearbyGhostFearRate(game,p)>0)){
+     prior={...prior,safeTime:0};round.blocked.add(p);round.states.set(p,prior);
+   }
+   if(!slices&&!event)continue;
+   const conditions=fearConditions(game,slot);
+   if(round.excluded.has(p))conditions.eligible=false;
+   if(round.blocked.has(p))conditions.recoveryBlocked=true;
+   let next=prior,count=0;
+   if(!slices&&event){
+     next=advanceFear(next,0,conditions);count+=Number(!!next.breath);
+     round.blocked.add(p);
+   }else{
+     for(let i=0;i<slices;i++){
+       next=advanceFear(next,SAMPLE,conditions);count+=Number(!!next.breath);
+     }
+     round.blocked.delete(p);round.excluded.delete(p);
+   }
+   next.seq=(prior.seq||0)+count;
    round.states.set(p,next);
-   values[slot]=sanityPercent(next);
-   if(next.breath)breaths.push([slot,p]);
+   values[slot]=hostSanityPercent(next);
+   if(count)breaths.push([slot,p]);
  }
  game.teamSanity=values;
- // The same breath now exists for every hunter; the perk expands radius.
  for(const [slot,p] of breaths)emitNoise(game,p,"fear",{slot});
 }

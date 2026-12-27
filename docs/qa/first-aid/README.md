@@ -1,5 +1,5 @@
 # First aid draft acceptance
-Base: main PR #110 (`3a0c70d`). Local candidate: 0.11.84.
+Base: main PR #110 (`3a0c70d`). Candidate updated to 0.11.85 after main PR #111 (fear rebalance). Prior results were on the #110-based version; re-running tests on merged source.
 
 ## Verified local evidence
 - First-aid unit/integration tests exercise finite cache counts 1–10, both current maps and legacy rules, same-ID handoff, cancellation/movement, patient-specific hit reset, two-hunter fixed failure marker, forged-input rejection, disconnection and actual hunter impact on the same simulation tick as potential completion.
