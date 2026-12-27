@@ -27,40 +27,40 @@ import { updateFloor } from "./stairs.js";
 
 export const jobs = {
   runner: { name:characterName("runner"), skill: "ย่องไว", cooldown: 24, duration: 5,
-    detail: "เดินและวิ่งเร็วขึ้น 20% 5 วินาที เดินเงียบ แต่การวิ่งยังมีเสียง" },
+    detail: "เดินและวิ่งเร็วขึ้นชั่วคราว ฝีเท้าจะเงียบเฉพาะตอนเดิน" },
   medic: { name:characterName("medic"), skill: "ปฐมพยาบาล", cooldown: 0, duration: 0,
-    detail: "ใช้กล่องพยาบาล 1 กล่อง ฟื้น 1 หัวใจ สะสมเวลา 60 วินาทีให้ตนเองหรือเพื่อนใกล้ตัว จับจังหวะไม่ให้ผีรู้ตำแหน่ง" },
+    detail: "ใช้กล่องพยาบาลรักษาตัวเองหรือเพื่อนใกล้ ๆ กดให้ตรงจังหวะเพื่อฟื้นหัวใจ" },
   blind: { name:characterName("blind"), skill: "เคาะไม้เท้า", cooldown: 30, duration: ECHO.duration,
-    detail: "มองเห็นระยะสั้น เคาะไม้เท้าเพื่อหาตำแหน่ง เห็นผี 9 วิ เพื่อนเห็น4 วิ ผีในระยะอาจได้ยิน" },
+    detail: "มองเห็นได้แค่ระยะใกล้ เคาะไม้เท้าเพื่อให้ทั้งทีมเห็นตำแหน่งผู้ล่าชั่วคราว" },
   guard: { name:characterName("guard"), skill: "พุ่งชน", cooldown: 28, duration: 5/9,
-    detail: "พุ่งตรง5 เมตร ชนผีจะทำให้สตั้น 2.2 วิ ไม่ทะลุสิ่งกีดขวาง" },
+    detail: "พุ่งตรงไปข้างหน้า ผู้ล่าที่ถูกชนจะบาดเจ็บและชะงักชั่วคราว" },
   novice: { name:characterName("novice"), skill:"วงศักดิ์สิทธิ์", cooldown:NOVICE_FIELD.cooldown, duration:NOVICE_FIELD.duration,
-    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง" },
+    detail: "สร้างวงศักดิ์สิทธิ์ตรงที่ยืน ผู้ล่าที่เข้ามาในวงจะบาดเจ็บและเคลื่อนที่ช้าลง" },
   electrician: { name:characterName("electrician"), skill:"ช่างเปิดทาง", passive:true, cooldown:0, duration:0,
-    detail:"ติดตัว · ทำงานเปิดทางหนีขั้นสุดท้ายเร็วขึ้น 25% ทุกทาง (จาก 50 เหลือ 40 วินาทีเมื่อทำคนเดียวจนเสร็จ) ไม่เพิ่มความเร็วภารกิจหรือมินิเกมอื่น" },
+    detail: "สกิลติดตัว เปิดทางหนีในขั้นตอนสุดท้ายได้เร็วขึ้น" },
   journalist: {name:characterName("journalist"),skill:"แสงแฟลชหลักฐาน",cooldown:JOURNALIST.cooldown,duration:0,
-    detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ" },
+    detail: "กดสกิลค้างแล้วเล็งถ่ายผู้ล่าให้ทีมเห็นตำแหน่ง ถ้าถ่ายจากด้านหน้า ผู้ล่าจะชะงักด้วย" },
   psychologist: {name:characterName("psychologist"),skill:"บำบัด",icon:"psychologist",cooldown:PSYCHOLOGIST.cooldown,duration:PSYCHOLOGIST.duration,
-    detail:"ติดตัว: สูญเสียสติน้อยลง 25% · กดใช้: ฟื้นสติ 50 จุดให้ตนเองและเพื่อนร่วมชั้นในรัศมี 12 ม. พร้อมซ่อนเสียงการกระทำจากผี 4.5 วิ" },
-  engineer:{name:characterName("engineer"),skill:"เชื่อมประสาน",cooldown:20,duration:0,detail:"เลือกภารกิจปลายทางได้จากทุกตำแหน่ง แตะครั้งเดียวแล้วเชื่อมกับเครื่องต้นทางที่ยังไม่เริ่มหรือเครื่องถัดไปที่ลงมือทำ ทำต้นทางเองครบ 50% และ 100% ช่วยปลายทางครั้งละ 1 ขั้น ผีตัดสายได้ในระยะ 1.5 ม."},
+    detail: "เสียสติช้าลง กดใช้เพื่อฟื้นสติและกลบเสียงให้ตัวเองกับเพื่อนใกล้ ๆ" },
+  engineer:{name:characterName("engineer"),skill:"เชื่อมประสาน",cooldown:20,duration:0,
+    detail: "เลือกภารกิจที่อยากช่วย เมื่อคุณลงมือทำภารกิจอื่น งานที่เลือกจะคืบหน้าไปด้วย" },
   magician:{name:characterName("magician"),skill:"ภาพลวงตา",cooldown:MAGICIAN.cooldown,duration:MAGICIAN.duration,
-    detail:"สร้างร่างลวงเดินเองและซ่อนร่างจริงจากผู้ล่า 5 วิ ร่างลวงไม่มีเสียงฝีเท้า ถูกตีแล้วหายไปและผีตั้งหลักแบบตีพลาด ร่างจริงยังโดนตีได้และทิ้งเสียงกับรอยเลือดตามจริง" },
-  roman: { name:characterName("roman"), skill:"ตั้งกำแพง", cooldown:75, duration:0, detail:"กดสกิลเล็งพรีวิว กดใช้เพื่อสร้างกำแพงจากขอบซ้ายถึงขวาของทางที่เล็ง วางได้ 3 ครั้ง กำแพงไม่หมดเวลา ทุกคนข้ามได้ ผู้ล่าข้ามช้ากว่า หากถูกตีขณะข้ามจะล้มเมื่อถึงฝั่ง ผู้ล่าทำลายได้หลังวาง 60 วิ ใช้เวลา 2.5 วิ" },
+    detail: "ส่งร่างลวงเดินล่อผู้ล่า ขณะที่ร่างจริงล่องหนชั่วคราว" },
+  roman: { name:characterName("roman"), skill:"ตั้งกำแพง", cooldown:75, duration:0,
+    detail: "กดสกิลเพื่อเล็ง แล้วกด “วางกำแพง” ผู้ล่าจะปีนข้ามได้ช้ากว่าคุณ" },
 };
 export const ghosts = {
   warden: { name:characterName("warden"), skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
-    detail: "เตรียม 0.35 วิ พุ่งล็อกทิศ 7 เมตร ต้านสตั้นระหว่างพุ่ง ชนเสียจังหวะ 0.8 วิ ง้างพร้อมพุ่ง ฟาดอัตโนมัติเมื่อเข้าเขตโจมตีหรือสุดระยะ" },
+    detail: "พุ่งไปตามทิศที่เล็ง แล้วฟาดอัตโนมัติเมื่อเข้าใกล้เป้าหมายหรือพุ่งสุดระยะ" },
   doll: { name:characterName("doll"), skill: "ฟื้นคืนสภาพ", cooldown: 0, duration: 0, passive:true,
-    detail: "ติดตัว ระยะสตั้นลดลง 60% เช่น ยันต์ 3.5 วิ เหลือ 1.4 วิ" },
-  cursedDoll: {name:characterName("cursedDoll"),skill:"สลับร่างตุ๊กตา",cooldown:10,duration:0,custom:true,detail:"วางตุ๊กตาตัวแรกหลังเริ่มเกม 20 วิ ตัวที่สองหลังโจมตีมนุษย์สำเร็จ กดซ้ำเพื่อสลับร่างใน 1 วิ ปุ่มสว่างเมื่อมีมนุษย์ที่ยังไม่ล้มในชั้นเดียวกันใกล้ตุ๊กตาภายใน 12 ม."},
+    detail: "สกิลติดตัว ฟื้นจากอาการสตั้นได้เร็วขึ้น" },
+  cursedDoll: {name:characterName("cursedDoll"),skill:"สลับร่างตุ๊กตา",cooldown:10,duration:0,custom:true,
+    detail: "วางตุ๊กตาไว้แล้วกดปุ่มเดิมเพื่อสลับที่กับตุ๊กตา ปุ่มจะสว่างเมื่อมีคนเข้าใกล้" },
   blackout: { name:characterName("blackout"), skill: "หายในความมืด", cooldown: 25, duration: 6,
-    detail: "ล่องหน 6 วิ ไฟฉายและ "+characterName("guard")+" หยุดไม่ได้ เหลือเสียงฝีเท้าเบา ยันต์เล็งโดนเท่านั้น กดตีเปิดเผยตัว" },
-  shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,detail:"เข้าร่างโดยพุ่งหากำแพงใกล้สุดใน 1.5 ม. หากไกลเกินจะเสียสกิล · เดินเลียบเขตเงากว้าง 0.3 ม. มีตัวช่วยเกาะขอบ · กดเดินออกตรง ๆ ต่อเนื่องหรือพุ่งพลาดจึงหลุด · พุ่งได้สูงสุด 2 ม. ใน 0.15 วิ หยุดก่อนแต่ลงในเงาได้ เว้น 0.10 วิ ไม่จำกัดครั้งจนพลาดหรือยกเลิก · พัก 20 วิ · คืนร่างก่อนโจมตี 0.25 วิ"},
+    detail: "ล่องหนเพื่อฝ่าแสงไฟฉายและเข้าประชิดเป้าหมาย เมื่อโจมตีจะปรากฏตัวอีกครั้ง" },
+  shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,
+    detail: "กดสกิลใกล้กำแพงเพื่อเลื้อยตามผนังหรือพุ่งไปยังเงาถัดไป กดซ้ำเพื่อคืนร่าง" },
 };
-// Always derive the final cooldown label from the actual base skill.
-for(const ability of [...Object.values(jobs),...Object.values(ghosts)]){
-  if(ability.cooldown>0)ability.detail+=` · คูลดาวน์${ability.custom?"ร่วม":""} ${ability.cooldown} วิ`;
-}
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
 export function boost(actor,running=true) {
   const slow=actor.beamResisting||1;

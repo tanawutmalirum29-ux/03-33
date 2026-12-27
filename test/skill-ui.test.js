@@ -64,18 +64,33 @@ test("limited skill badge is distinct from cooldown and remains at zero",()=>{
 
 test("role descriptions are concise and omit charge counts; actual skill badges retain counts",async()=>{
  const {PERKS}=await import("../src/ghost-perks.js");
- assert.equal(jobs.blind.detail,"มองเห็นระยะสั้น เคาะไม้เท้าเพื่อหาตำแหน่ง เห็นผี 9 วิ เพื่อนเห็น4 วิ ผีในระยะอาจได้ยิน · คูลดาวน์ 30 วิ");
- assert.equal(jobs.guard.detail,"พุ่งตรง5 เมตร ชนผีจะทำให้สตั้น 2.2 วิ ไม่ทะลุสิ่งกีดขวาง · คูลดาวน์ 28 วิ");
+ for(const ability of [...Object.values(jobs),...Object.values(ghosts)]){
+  assert(ability.detail.trim(),ability.name);
+  assert.doesNotMatch(ability.detail,/คูลดาวน์|[0-9๐-๙%]/,ability.name);
+  if(ability.passive)assert.match(ability.detail,/ติดตัว/,ability.name);
+ }
+ assert.match(jobs.blind.detail,/เคาะไม้เท้า.*ทีม.*ตำแหน่งผู้ล่า/);
+ assert.match(jobs.guard.detail,/พุ่ง.*ชน.*ชะงัก/);
+ assert.match(jobs.journalist.detail,/กด.*ค้าง.*เล็ง/);
+ assert.match(jobs.roman.detail,/เล็ง.*วางกำแพง/);
+ assert.match(ghosts.cursedDoll.detail,/วางตุ๊กตา.*กดปุ่มเดิม.*สลับ/);
  for(const i of [...Object.values(jobs),...Object.values(ghosts),...Object.values(PERKS)])assert.doesNotMatch(i.detail,/(?:ใช้(?:ได้)?\s*\d+\s*ครั้ง|\d+\s*ครั้ง\/รอบ)/);
  assert.equal(skillPresentation({job:"guard"}).remaining,3);
  assert.equal(skillPresentation({job:"journalist"}).remaining,2);
  assert.equal(skillPresentation({job:"novice",noviceCharges:5}).remaining,5);
 });
 
- test("every timed ability ends in its real base cooldown, including shared doll cooldown",async()=>{
+test("skill timers still use the base cooldown and perks keep their labels",async()=>{
  const {PERKS}=await import("../src/ghost-perks.js"),{HUMAN_PERKS}=await import("../src/survivor-perks.js");
- for(const a of [...Object.values(jobs),...Object.values(ghosts)])if(a.cooldown>0)assert(a.detail.endsWith(`คูลดาวน์${a.custom?"ร่วม":""} ${a.cooldown} วิ`),a.name);
+ const {CURSED_DOLL}=await import("../src/cursed-doll.js");
+ assert.equal(ghosts.cursedDoll.cooldown,CURSED_DOLL.swapCooldown);
+ for(const [id,a] of Object.entries({...jobs,...ghosts})){
+  if(!a.cooldown||a.custom)continue;
+  const actor={...(jobs[id]?{job:id}:{type:id}),recharge:a.cooldown};
+  const timer=skillPresentation(actor);
+  assert.equal(timer.seconds,a.cooldown,id);
+  assert.equal(timer.range,1,id);
+ }
  for(const [key,seconds] of Object.entries({golden:45,revenge:20,trace:150,listen:35}))assert(PERKS[key].detail.endsWith(`คูลดาวน์ ${seconds} วิ`));
  assert(HUMAN_PERKS.adrenaline.detail.endsWith("คูลดาวน์ 60 วิ"));
- assert(!jobs.electrician.detail.includes("คูลดาวน์"));assert(!ghosts.doll.detail.includes("คูลดาวน์"));
- });
+});

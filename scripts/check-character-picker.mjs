@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 import {jobs,ghosts} from '../src/abilities.js';
 const humanCount=Object.keys(jobs).length,ghostCount=Object.keys(ghosts).length;
@@ -32,12 +31,18 @@ window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');s
  try{
  const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:true,isMobile:true,deviceScaleFactor:1});page.setDefaultTimeout(60000);
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGEERROR',e.message)});
- await page.goto(pathToFileURL(path.join(folder,'index.html')).href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.__pickerLobby==='function');
+ await page.route('http://127.0.0.1/**',route=>route.fulfill({path:path.join(folder,new URL(route.request().url()).pathname)}).catch(()=>route.abort()));
+ await page.goto('http://127.0.0.1/index.html',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.__pickerLobby==='function');
  if(await page.locator('#entry').isVisible())await page.locator('#enter').tap();await page.waitForFunction(()=>document.querySelector('#loading').hidden);
  console.log('ENTRY_READY');
  await page.evaluate(()=>window.__pickerLobby());console.log('LOBBY_READY');
  const tap=sel=>page.locator(sel).tap();
  async function inspect(expected){
+   // Measure the resting tile, after the touch press scale has ended.
+   await page.waitForFunction(()=>{
+     const tile=document.querySelector('.characterTile[aria-selected=true]');
+     return tile && !tile.matches(':active') && getComputedStyle(tile).transform==='none';
+   });
    const layout=await page.evaluate(()=>{
      const popup=document.querySelector('#popupCard'),grid=document.querySelector('.characterGrid');
      const hit=el=>{const r=el.getBoundingClientRect(),z=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {rect:[r.x,r.y,r.width,r.height],inside:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,hit:z===el||el.contains(z)};};
@@ -73,7 +78,7 @@ window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');s
  }
  if(!process.env.LAYOUT_ONLY){
  await tap('.seat[data-index="1"] .seatSelect');const bot=await inspect(humanCount+1);assert(bot.tiles.some(t=>t.id==='take-seat'));await tap('.characterTile[value="guard"]');await tap('.characterConfirm');assert.equal((await state()).bot,'guard');
- await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(ghostCount+2);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="cursedDoll"]');const doll=await inspect(ghostCount+2);assert.match(doll.description,/คูลดาวน์ร่วม 10 วิ$/);assert(doll.fixed.every((r,i)=>r.every((n,j)=>Math.abs(n-ghost.fixed[i][j])<=.25)));if(output)await page.screenshot({path:path.join(output,'cursed-picker.png')});await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
+ await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(ghostCount+2);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="cursedDoll"]');const doll=await inspect(ghostCount+2);assert(doll.description.endsWith(ghosts.cursedDoll.detail));assert.equal(doll.innerScroll,0);assert(doll.fixed.every((r,i)=>r.every((n,j)=>Math.abs(n-ghost.fixed[i][j])<=.25)));if(output)await page.screenshot({path:path.join(output,'cursed-picker.png')});await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
  await page.evaluate(()=>window.__pickerSolo());await tap('#soloJob');await inspect(humanCount);await tap('.characterTile[value="novice"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloJob').evaluate(e=>e.value),'novice');
  await tap('#soloGhost');await inspect(ghostCount);await tap('.characterTile[value="doll"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloGhost').evaluate(e=>e.value),'doll');
  await tap('#openPractice');await tap('#practiceJob');await inspect(humanCount);await tap('.characterTile[value="electrician"]');await tap('.characterConfirm');assert.match(await page.locator('#practiceJob').textContent(),/เลออน/);

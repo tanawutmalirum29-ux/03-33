@@ -53,15 +53,18 @@ try{
     assert.equal(await page.locator('.characterTile').count(),Object.keys(data).length);
     const picked=await page.evaluate(ids=>ids.map(id=>{
      const button=document.querySelector('.characterTile[value="'+id+'"]');button.click();
-     return [document.querySelector('.characterDetail b').textContent,button.getAttribute('aria-label'),document.querySelector('.characterSkill').textContent];
+     const description=document.querySelector('.characterDetail p');
+     if(description.scrollHeight>description.clientHeight+1 || description.scrollWidth>description.clientWidth+1)
+       throw Error(id+' skill description overflows at '+innerWidth+'x'+innerHeight);
+     return [description.textContent,document.querySelector('.characterDetail b').textContent,button.getAttribute('aria-label'),document.querySelector('.characterSkill').textContent];
     }),Object.keys(data));
-    assert.deepEqual(picked,Object.keys(data).map(id=>[CHARACTER_NAMES[id].th,CHARACTER_NAMES[id].th+' · '+data[id].skill,data[id].skill]));
+    assert.deepEqual(picked,Object.keys(data).map(id=>[data[id].detail,CHARACTER_NAMES[id].th,CHARACTER_NAMES[id].th+' · '+data[id].skill,data[id].skill]));
     const layout=await page.evaluate(()=>{const card=document.querySelector('#popupCard'),r=card.getBoundingClientRect(),title=document.querySelector('.characterDetail b');return {inside:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,overflow:card.scrollWidth-card.clientWidth,title:title.scrollWidth-title.clientWidth,portraits:[...document.querySelectorAll('.characterTile img')].every(img=>img.naturalWidth>0)};});
     assert(layout.inside&&layout.overflow<=1&&layout.title<=1&&layout.portraits,JSON.stringify(layout));
     if(output)await page.screenshot({path:path.join(output,kind+'-'+width+'x'+height+'.png')});
     await page.locator('.characterConfirm').tap();assert.equal(await page.evaluate(k=>window.confirmLabel(k),kind),CHARACTER_NAMES[Object.keys(data).at(-1)].th);
    }
-   console.log('PASS actual picker',width,height,'all 15 Thai names, skill labels, portrait assets and layout');
+   console.log('PASS actual picker',width,height,'all Thai names, skill descriptions, portrait assets and layout');
   }
   for(const [job,type] of [['engineer','shadow'],['runner','warden'],['medic','cursedDoll'],['blind','blackout'],['psychologist','doll']]){
    const expected=[CHARACTER_NAMES[job].th,CHARACTER_NAMES[type].th];

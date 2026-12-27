@@ -123,7 +123,7 @@ test("practice player can select and cast magician, admin restore clears the pha
 });
 test("magician picker definition has unlimited charges, legal cooldown and no client-supplied clone fields",()=>{
  assert.equal(jobs.magician.cooldown,MAGICIAN.cooldown);assert.equal(jobs.magician.duration,5);
- assert(jobs.magician.detail.endsWith("คูลดาวน์ 45 วิ"));assert.equal(skillPresentation({job:"magician",power:0,recharge:0}).remaining,null);
+ assert.equal(jobs.magician.cooldown,45);assert.match(jobs.magician.detail,/ร่างลวง.*ล่องหน/);assert.equal(skillPresentation({job:"magician",power:0,recharge:0}).remaining,null);
  const sanitized=sanitizeRemoteInput({...idle,skill:true,magicianDecoys:[{x:999}],owner:9,power:999,slot:9});
  assert(sanitized.skill);for(const key of ["magicianDecoys","owner","power","slot"])assert.equal(sanitized[key],undefined);
 });
