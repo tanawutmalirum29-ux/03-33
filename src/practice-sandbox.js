@@ -1,3 +1,4 @@
+import {clearShadow} from "./shadow-skill.js";
 import {interruptFirstAid} from "./first-aid.js";
 import {resetCursedDollCooldown} from "./cursed-doll.js";
 import { practiceSandbox } from './practice-authority.js';
@@ -96,7 +97,7 @@ function stopActivity(game,p){
   if(p.downed){p.downed.helper=null;p.downed.progress=0;}
   p.camera=null;p.hidden=0;p.hideTime=p.quiet=0;p.light=false;p.lightAwaitOff=true;p.lightEpoch=lightEpoch(p)+1;
  }else{
-  cancelDash(p);cancelListen(p);cancelTrace(p);cancelGhostInteraction(p);
+  clearShadow(p);cancelDash(p);cancelListen(p);cancelTrace(p);cancelGhostInteraction(p);
   p.attack=null;p.victim=null;p.windup=0;p.frozen=false;p.beamCharge=p.beamHold=p.beamRest=0;p.beamResisting=false;
   p.routeTo=p.destination=p.trail=p.search=null;p.noises=[];p.heard=null;p.roam=null;
  }

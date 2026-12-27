@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as T from "three";
+import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
+test("shadow has its own budgeted rig, gait, ground form, strike, stun, fall and recovery",()=>{
+ const m={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
+ const root=makeGhostModel(m,"shadow"),r=root.userData.rig;
+ assert.equal(root.name,"shadow");assert.equal(r.type,"shadow");assert.equal(r.arms.length,2);assert.equal(r.legs.length,2);assert.equal(r.tails.length,6);
+ const geometry=[];let tris=0;root.traverse(o=>{if(o.isMesh){geometry.push(o.geometry);tris+=o.geometry.index.count/3;assert(o.geometry.attributes.position.array.every(Number.isFinite));}});
+ assert(tris<40000);const base={active:true,hearts:4,respawnSeq:0};
+ poseGhost(root,base,.1,0);const gait=r.legs[0].hip.rotation.x;
+ poseGhost(root,{...base,moving:4},.1,.1);assert.notEqual(r.legs[0].hip.rotation.x,gait);
+ for(let i=0;i<10;i++)poseGhost(root,{...base,shadowActive:true},.025,.2+i*.025);assert(r.shadow.visible&&!r.motion.visible);
+ const z=r.shadow.scale.z;poseGhost(root,{...base,shadowActive:true,shadowRush:{}},.1,.5);assert(r.shadow.scale.z>z);
+ for(let i=0;i<12;i++)poseGhost(root,{...base,shadowReform:Math.max(0,.25-i*.025)},.025,.6+i*.025);assert(r.motion.visible);
+ poseGhost(root,{...base,attack:{phase:"windup",remaining:.01}},.1,1);assert(r.arms[1].shoulder.rotation.x<-1);
+ poseGhost(root,{...base,stun:1},.1,1.1);assert(r.spine.rotation.x>.4);
+ poseGhost(root,{...base,hearts:0,respawnRemaining:9.5},.1,1.2);assert(r.motion.rotation.x>1);
+ poseGhost(root,{...base,respawnSeq:1},.1,1.3);assert(r.revive<1);
+ const after=[];root.traverse(o=>{if(o.isMesh)after.push(o.geometry);});assert.deepEqual(after,geometry);
+});

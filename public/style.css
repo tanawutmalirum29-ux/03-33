@@ -2719,6 +2719,15 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #practiceSandboxStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 @media(max-height:350px){.practiceControlCard{padding:5px 9px;grid-template-rows:30px 31px minmax(0,1fr) 18px;gap:4px}.practiceSystem,.practiceActionGrid{gap:4px}#practiceSandbox button{min-height:29px}}
 
+#shadowControls{position:absolute;right:max(12px,4vmin);bottom:calc(max(12px,4vmin) + 96px);display:flex;gap:7px;z-index:10;pointer-events:auto}
+#shadowControls[hidden],#shadowDebugPanel[hidden],#shadowDebugToggle[hidden]{display:none!important}
+#shadowControls button,#shadowDebugPanel button,#shadowDebugToggle{color:#c8f7e4;border:1px solid #77ac9c;background:#18312bea;border-radius:8px;min-height:34px;padding:6px 9px;font:600 12px/1.1 inherit}
+#shadowControls button:disabled,#shadowDash[data-busy=true]{opacity:.55}
+#shadowDebugToggle{position:absolute;top:80px;left:12px;z-index:18;pointer-events:auto}
+#shadowDebugPanel{position:absolute;left:12px;top:119px;width:min(300px,44vw);max-height:51vh;overflow:auto;z-index:19;background:#0b1c1bea;border:1px solid #6b9389;border-radius:9px;padding:7px;color:#dceae5;font-size:11px;pointer-events:auto}
+#shadowDebugPanel .shadowDebugButtons{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px}
+#shadowDebugPanel button[aria-pressed=true]{background:#356957}
+#shadowDebugInfo{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12vh;overflow:auto;font:11px/1.25 monospace;user-select:text}
 /* Two independent doll skills occupy fixed controls above melee, never
    moving the regular attack/perk/interact layout. Private proximity glow
    comes only from the host's quantized owner status. */

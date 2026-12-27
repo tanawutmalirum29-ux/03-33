@@ -1,3 +1,5 @@
+import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
+import {inShadowZone} from "./shadow-zone.js";
 import {initFirstAid,firstAidInput,tickFirstAid,interruptFirstAid,aidBotInput} from "./first-aid.js";
 import {drawers as dormDrawers} from "./dorm-plan.js";
 import {allRooms} from "./floor.js";
@@ -202,6 +204,11 @@ export function stateFor(game, slot) {
   const g=slot!=null&&game.partner?.slot===slot?game.partner:game.ghost;
   return asHunter(game,g,()=>projectState(game,slot));
 }
+function publicShadowHunter(g){
+ const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,...rest}=g;
+ if(rest.shadowRush){const {path,start,...rush}=rest.shadowRush;rest.shadowRush=rush;}
+ return rest;
+}
 function projectState(game,slot){
   const {firstAid:privateFirstAid,teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   delete publicGame.teamHitReveal;
@@ -238,7 +245,7 @@ function projectState(game,slot){
   if(game.partner){
     const other=game.partner;
     publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
-      {...publicGhost(other),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null,victim:null,routeTo:null,destination:null});
+      {...publicShadowHunter(publicGhost(other)),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null,victim:null,routeTo:null,destination:null});
   }
   if(game.hospital&&game.ghost.slot===slot){
     // Do not include precise coordinates of a player's last sound in a
@@ -264,7 +271,7 @@ function projectState(game,slot){
       if(claims.length)publicGame.dormTaskClaims=claims;
     }
   }
-  if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicGhost(game.ghost),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...publicGame, players:privatePlayers, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicShadowHunter(publicGhost(game.ghost)),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   for (const [id, player] of Object.entries(game.players)){
     if(player.eliminated){players[id]={eliminated:true,lives:0,...((game.dorm||game.hospital)&&player.escaped?{escaped:true}:{})};continue;}
@@ -281,7 +288,7 @@ function projectState(game,slot){
     publicGame.dorm={power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed,spares:0};
   }
   const noises=heardDirections(game.ghost);
-  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), players, ghost:{...game.ghost,...(game.ghost.type==="cursedDoll"?{cursedDollUI:cursedDollStatus(game,game.ghost)}:{}),...(game.ghost.traceAiming?{traceStations:traceTargets(game,game.ghost)}:{}),noises,heard:noises.at(-1)||null,trail:null,search:null} };
+  return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), players, ghost:{...publicShadowHunter(game.ghost),...(game.ghost.type==="cursedDoll"?{cursedDollUI:cursedDollStatus(game,game.ghost)}:{}),...(game.ghost.traceAiming?{traceStations:traceTargets(game,game.ghost)}:{}),noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
@@ -399,8 +406,9 @@ function haunt(game, inputs, dt) {
   if(g.warpWait>0)g.warpWait=Math.max(0,g.warpWait-dt);
   tickPerks(g,dt);
   ageNoise(g,dt);
-  if(tickTravel(g,input,dt,game))return;
+  if(tickTravel(g,input,dt,game)){clearShadow(g);return;}
   const use=game.hospital?input?.use:input?.use===true;
+  const shadowIntent=input?.use;
   const skill = input?.skill;
   const attack = input?.attack === true;
   const perk = input?.perk === true;
@@ -436,7 +444,7 @@ function haunt(game, inputs, dt) {
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
   // A stopped ghost cannot bank an attack; recovery still counts down.
-  if (stopped) {cancelTrace(g);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
   // player's input intact so they can walk again without releasing it.
@@ -446,6 +454,34 @@ function haunt(game, inputs, dt) {
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     tickAttack(game,dt);
     return;
+  }
+  if(g.type==="shadow"){
+    if(input&&Number.isFinite(input.yaw)&&!g.shadowRush)g.yaw=input.yaw+Math.PI;
+    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    if(shadowReforming(g)){
+      const result=tickShadowReform(g,dt);
+      if(result==="attack")beginAttack(g);
+      return;
+    }
+    const target=!controlled?shadowBotTarget(game,g,team):null;
+    if(shadowActive(g)){
+      // All normal control, movement and damage remain in the host tick.
+      if(skill||shadowIntent==="shadow:cancel"){endShadow(g);return;}
+      const bot=controlled?null:shadowBotIntent(game,g,target);
+      if(attack||bot?.attack){if(bot?.yaw!=null)g.yaw=bot.yaw;endShadow(g,"attack",true);return;}
+      if(bot?.cancel){endShadow(g);return;}
+      const hadGap=g.shadowGap>1e-9;
+      if(hadGap)shadowGapTick(g,dt);
+      if((shadowIntent==="shadow:dash"||bot?.dash)&&!hadGap){if(bot?.yaw!=null)g.yaw=bot.yaw;beginShadowRush(game,g);}
+      if(g.shadowRush){g.yaw=g.shadowRush.yaw;tickShadowRush(game,g,dt,{scale:noviceSlow(game,g),onStep:h=>applyNoviceField(game,h)});}
+      else if(controlled&&input)shadowWalk(game,g,input,dt,(input.run?RULES.ghostSprint:RULES.ghostSpeed)*boost(g,input.run)*noviceSlow(game,g),h=>applyNoviceField(game,h));
+      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,Math.min(3,RULES.ghostSpeed)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
+      else if(!inShadowZone(game,g))endShadow(g,"outside-zone");
+      return;
+    }
+    if(skill||!controlled&&target&&distance(g,target)>2.4&&inShadowZone(game,g)&&!g.recharge){
+      if(useShadow(game,g)||shadowReforming(g))return;
+    }
   }
   // Listen starts only when free of beam/stun/attack and locks locomotion
   // and actions. The player may still turn to interpret private echoes.
@@ -486,7 +522,7 @@ function haunt(game, inputs, dt) {
   if (input) {
     if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
-    if (skill&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
+    if (skill&&g.type!=="shadow"&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
   }
   if (!g.active) return;
   if(dashing(g)){

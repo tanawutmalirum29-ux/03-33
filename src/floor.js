@@ -1,7 +1,7 @@
 import { dormClear, dormSight } from "./dorm-path.js";
 import { location, stairAt } from "./dorm-plan.js";
 import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor, hospitalStairAt } from "./hospital-plan.js";
-import { doorBlocks, doorObstructs, doorClosed } from "./room-door.js";
+import { doorBlocks, doorObstructs, doorClosed, roomDoorSpec } from "./room-door.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
 // All coordinates are in metres. The simulation, scene and journal share this plan.
@@ -199,4 +199,18 @@ export function walkingDistance(from, to) {
     point.z = next.z;
   }
   return Infinity;
+}
+
+// The original compatibility map still uses the same collision footprints.
+export function legacyShadowSources(game,floor){
+ const fixed=solid.filter(b=>!b.openDoor);
+ const dynamic=furniture.filter(b=>b.openDoor).flatMap(b=>{
+  const n=floor===2?b.openDoor-100:b.openDoor;
+  return n===210||doorClosed(game,n)?[]:[{...b,kind:"door",id:n}];
+ });
+ for(const room of roomsOn(floor))if(doorClosed(game,room.number)){
+  const d=roomDoorSpec(room.number,game);if(d)dynamic.push({...d,kind:"door",id:room.number});
+ }
+ if(floor===2&&!cctvUnlocked(game))dynamic.push({...cctvDoor,kind:"door",id:"cctv"});
+ return {fixed,dynamic};
 }

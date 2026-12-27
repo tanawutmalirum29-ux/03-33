@@ -1,3 +1,4 @@
+import {runShadowNetwork} from "./shadow-network-check.mjs";
 import {runFirstAidNetwork} from "./first-aid-network-check.mjs";
 // Local integration: 8 instances of the REAL Lobby class and the actual
 // Miniflare Durable Object signaling service. The RTC data channel is an
@@ -238,7 +239,9 @@ try{
  host.start();
  for(const c of guests)host.send({type:"begin",game:stateFor(game,c.slot),slot:c.slot,round:1},c.slot);
  await until(()=>guests.every(c=>c.begins.length===1));
- if(process.argv.includes("--first-aid")){
+ if(process.argv.includes("--shadow")){
+  await runShadowNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
+ }else if(process.argv.includes("--first-aid")){
   await runFirstAidNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
  }else{
  // Exercise the actual channel message boundary instead of calling game.step

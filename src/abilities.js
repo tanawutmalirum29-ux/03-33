@@ -1,3 +1,4 @@
+import {useShadow,endShadow} from "./shadow-skill.js";
 import { PSYCHOLOGIST } from "./psychologist-rules.js";
 import { castTherapy } from "./psychologist.js";
 import { JOURNALIST } from "./journalist-rules.js";
@@ -48,6 +49,7 @@ export const ghosts = {
   cursedDoll: {name:"ตุ๊กตาต้องสาป",skill:"สลับร่างตุ๊กตา",cooldown:10,duration:0,custom:true,detail:"วางตุ๊กตาตัวแรกหลังเริ่มเกม 20 วิ ตัวที่สองหลังโจมตีมนุษย์สำเร็จ กดปุ่มเดิมเพื่อสลับตำแหน่งกับตุ๊กตา ปุ่มสว่างขึ้นเมื่อมนุษย์อยู่ใกล้ตุ๊กตาในชั้นเดียวกันไม่เกิน 12 ม."},
   blackout: { name: "เงาไฟดับ", skill: "หายในความมืด", cooldown: 25, duration: 6,
     detail: "ล่องหน 6 วิ ไฟฉายและ รปภ. หยุดไม่ได้ เหลือเสียงฝีเท้าเบา ยันต์เล็งโดนเท่านั้น กดตีเปิดเผยตัว" },
+  shadow: {name:"เงาเลื้อย",skill:"เลื้อยตามเงา",cooldown:20,duration:0,detail:"เดินในเขตเงาขอบวัตถุ พุ่ง 1.5 ม. ใน 0.15 วิ เว้น 0.10 วิ ไม่จำกัดครั้งจนพลาดหรือยกเลิก · พัก 20 วิ · คืนร่างก่อนโจมตี 0.25 วิ"},
 };
 // Always derive the final cooldown label from the actual base skill.
 for(const ability of [...Object.values(jobs),...Object.values(ghosts)]){
@@ -132,6 +134,7 @@ export function stunGhost(game, seconds) {
   const beamRest=g.frozen?Math.max(g.beamRest||0,LIGHT_RESIST_SECONDS):g.beamRest||0;
   // Multiply per-ghost passive; a shorter stun cannot erase a stronger one.
   g.stun = Math.max(g.stun || 0, seconds*stunMultiplier(g,game));
+  endShadow(g,"stun");
   clearBeamCharge(game);
   cancelDash(g);
   cancelListen(g);cancelTrace(g);
@@ -144,6 +147,7 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
+  if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
   if(actor.job==="medic"||actor.job==="journalist")return; // continuous host-owned action paths
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;

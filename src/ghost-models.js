@@ -1,3 +1,4 @@
+import {buildShadowCrawler,poseShadowCrawler} from "./shadow-crawler-model.js";
 import { buildCursedDoll,poseCursedDoll } from "./cursed-doll-model.js";
 import { hospitalInspect } from "./hospital-hide-motion.js";
 import { dollAction, dollCombatPose } from "./doll-combat-pose.js";
@@ -119,7 +120,7 @@ function blackout(root,mats){
   return buildBlackout(root,mats,{joint,painter});
 }
 
-const builders={warden,doll,blackout,cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter})};
+const builders={warden,doll,blackout,cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
 export function makeGhostModel(mats,type="warden"){
   const actual=Object.hasOwn(builders,type)?type:"warden";
   const root=new T.Group();root.name=actual;
@@ -151,6 +152,7 @@ export function makeGhostModel(mats,type="warden"){
 export function poseGhost(group,state={},dt=0,t=0){
   const r=group?.userData?.rig;
   if(!r)return;
+  if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);return;}
   if(state.frozen)return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.12);
   const movement=typeof state.moving==="number"? Math.max(0,state.moving) : state.moving ? 1.35 : 0;
