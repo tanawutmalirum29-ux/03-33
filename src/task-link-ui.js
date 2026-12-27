@@ -43,9 +43,9 @@ function stationCount(s){
  const done=Math.min(total,integer(s.completedUnits??s.stage??((Number(s.earned)||0)+(Number(s.transferred)||0))));
  return total?done+"/"+total+" ส่วน":"—";
 }
-function targetPriority(s,sourceId){
- const reason=taskLinkTargetReason(s,sourceId);
- return reason?(s.done?4:!s.unlocked?3:2):s.owner!=null?0:1;
+export function taskLinkDestinations(stations,sourceId){
+ return stations.filter(s=>!s.done&&s.id!==sourceId).slice().sort((a,b)=>
+  ratio(a.progress)-ratio(b.progress)||Number(!!targetReason(a))-Number(!!targetReason(b))||a.floor-b.floor||name(a).localeCompare(name(b),"th")||String(a.id).localeCompare(String(b.id)));
 }
 function sourceOf(view,actor){
  return (view?.stations||[]).filter(s=>s.sourceReady).slice().sort((a,b)=>
@@ -95,10 +95,7 @@ export function createTaskLinkUI(doc,{send,location=s=>s?.room||String(s?.floor?
  head.append(title,closeBtn);
  const sourceText=make(doc,"p","taskLinkSource"),hint=make(doc,"p","taskLinkHint","เลือกเครื่องที่ปลดล็อกแล้ว · เกมยังเดินอยู่");
  const list=make(doc,"div","taskLinkList");list.setAttribute("role","group");list.setAttribute("aria-label","เครื่องปลายทาง");
- const foot=make(doc,"footer","taskLinkFoot");
- const selection=make(doc,"span","taskLinkSelection","เลือกปลายทาง");
- const confirm=button(doc,"taskLinkConfirm","เชื่อม",()=>create());confirm.disabled=true;
- foot.append(selection,confirm);picker.append(head,sourceText,hint,list,foot);
+ picker.append(head,sourceText,hint,list);
  const status=attach(doc,mission,"div","taskLinkStatus","taskLinkStatus");
  const statusText=make(doc,"p","taskLinkStatusText"),statusNumbers=make(doc,"small","taskLinkStatusNumbers");const statusCancel=button(doc,"taskLinkCancel","ตัดสาย",()=>sendCancel());statusCancel.setAttribute("aria-label","ยกเลิกการเชื่อมประสาน");
  const statusMeter=meter(doc,"ความคืบหน้าภารกิจต้นทาง");status.append(statusText,statusNumbers,statusMeter,statusCancel);
@@ -109,38 +106,40 @@ export function createTaskLinkUI(doc,{send,location=s=>s?.room||String(s?.floor?
  detach.addEventListener("click",e=>{if(e.detail===0)requestDetach();});
  const hunterNotice=attach(doc,mission,"div","taskLinkHunterNotice","taskLinkHunterNotice");hunterNotice.setAttribute("role","status");
  const shock=attach(doc,hud,"div","taskLinkShockWarning","taskLinkShockWarning");shock.setAttribute("role","alert");
- let opened=false,selected=null,sourceId=null,rows=new Map(),order="",lastView=null,context={},lastNoticeKey="",lastEndKey="";
+ let opened=false,sourceId=null,rows=new Map(),order="",lastView=null,context={},lastNoticeKey="",lastEndKey="";
  let lastFocus=null;
  const creditSeen=new Map();let recentCredit=null;
  const badgeMap=new Map();
  function close({restoreFocus=true}={}){
   if(!opened)return;
-  opened=false;selected=sourceId=null;picker.hidden=true;confirm.disabled=true;
+  opened=false;sourceId=null;picker.hidden=true;
   const focus=lastFocus;lastFocus=null;
   if(restoreFocus&&focus?.isConnected&&!focus.disabled&&!focus.hidden)focus.focus({preventScroll:true});
   onClose();
  }
  function sendCancel(){
-  if(ownLink(lastView,context.slot))send?.({action:"cancel"});
+  if(ownLink(lastView,context.slot)||lastView?.pendingTarget)send?.({action:"cancel"});
  }
- function create(){
-  const source=(lastView?.stations||[]).find(s=>s.id===sourceId);
-  const target=(lastView?.stations||[]).find(s=>s.id===selected);
-  if(!opened||!source?.sourceReady||!target||taskLinkTargetReason(target,sourceId)||context.pending){return;}
-  send?.({action:"create",sourceId,targetId:target.id});close();
+ function choose(id){
+  const source=taskLinkSource(lastView,context.actor);
+  const target=(lastView?.stations||[]).find(s=>s.id===id);
+  if(!opened||!target||taskLinkTargetReason(target,source?.id)||context.pending)return;
+  // One tap sends only the selected destination. Host chooses the actual
+  // nearby source or arms it for the next eligible physical machine.
+  if(send?.({action:"select",targetId:id})!==false)close();
  }
  function toggle(){
   if(opened){close();return true;}
-  if(ownLink(lastView,context.slot)){sendCancel();return true;}
+  if(ownLink(lastView,context.slot)||lastView?.pendingTarget){sendCancel();return true;}
   const source=taskLinkSource(lastView,context.actor);
-  if(!context.enabled||context.hunter||!source||context.workId||context.pending)return false;
-  sourceId=source.id;selected=null;opened=true;lastFocus=doc.activeElement;
+  if(!context.enabled||context.hunter||context.actor?.job!=="engineer"||lastView?.cooldown>0||lastView?.shock>0||context.workId||context.pending||!lastView?.stations)return false;
+  sourceId=source?.id??null;opened=true;lastFocus=doc.activeElement;
   picker.hidden=false;list.scrollTop=0;onOpen();refreshPicker();closeBtn.focus({preventScroll:true});
   return true;
  }
  function rowFor(s){
   if(rows.has(s.id))return rows.get(s.id);
-  const row=button(doc,"taskLinkRow","",()=>{selected=s.id;refreshPicker();});row.dataset.taskId=s.id;
+  const row=button(doc,"taskLinkRow","",()=>choose(s.id));row.dataset.taskId=s.id;
   const main=make(doc,"strong"),loc=make(doc,"small","taskLinkLoc"),state=make(doc,"small","taskLinkState");
   const progress=meter(doc,"ความคืบหน้าปลายทาง");
   row.append(main,loc,state,progress);
@@ -148,33 +147,29 @@ export function createTaskLinkUI(doc,{send,location=s=>s?.room||String(s?.floor?
  }
  function refreshPicker(){
   if(!opened)return;
-  const all=lastView?.stations||[],source=all.find(s=>s.id===sourceId);
-  if(!source?.sourceReady||context.workId||context.pending||!context.enabled||context.hunter){
+  const source=taskLinkSource(lastView,context.actor);
+  sourceId=source?.id??null;
+  if(context.workId||context.pending||!context.enabled||context.hunter||lastView?.cooldown>0||lastView?.shock>0){
     close();return;
   }
-  text(sourceText,"ต้นทาง: "+name(source)+" · "+location(source)+" · "+stationCount(source));
-  const ids=new Set(all.map(s=>s.id));for(const [id,r] of rows)if(!ids.has(id)){r.row.remove();rows.delete(id);}
-  // Reorder only when catalogue membership changes. Do not move a held
-  // row or jump the list while another player's task status is updating.
-  if(order!==[...ids].join("|")){
-   const sorted=all.slice().sort((a,b)=>targetPriority(a,sourceId)-targetPriority(b,sourceId)||a.floor-b.floor||name(a).localeCompare(name(b),"th"));
-   for(const s of sorted)list.append(rowFor(s).row);
-   order=[...ids].join("|");
+  text(sourceText,source?"ต้นทาง: "+name(source)+" · "+location(source)+" · "+stationCount(source):"ต้นทาง: เครื่องที่คุณลงมือทำถัดไป");
+  text(hint,"แตะเครื่องปลายทางเพื่อเชื่อมทันที · เรียงจากความคืบหน้าน้อย");
+  const all=taskLinkDestinations(lastView?.stations||[],sourceId),ids=new Set(all.map(s=>s.id));
+  for(const [id,r] of rows)if(!ids.has(id)){r.row.remove();rows.delete(id);}
+  const next=all.map(s=>s.id).join("|");
+  if(order!==next){
+   for(const s of all)list.append(rowFor(s).row);
+   order=next;
   }
   for(const s of all){
    const r=rowFor(s),reason=taskLinkTargetReason(s,sourceId);
    r.row.disabled=!!reason;r.row.dataset.state=reason?"locked":"open";
-   r.row.setAttribute("aria-pressed",String(selected===s.id&&!reason));
    text(r.main,name(s));text(r.loc,location(s)+" · "+stationCount(s)+" · "+percent(s.progress)+"%");r.row.title=name(s)+" · "+location(s);
-   const block=s.lockedFor>0&&s.unlocked?" · ปิดกั้น "+seconds(s.lockedFor)+" วิ":"";
    const owner=s.owner!=null?"กำลังทำ: "+labelOwner(s.owner):"ยังไม่มีผู้ทำ";
-   text(r.state,(reason?reason+" · "+owner:"พร้อมเชื่อม · "+owner)+(block&&!String(reason).includes("ปิดกั้น")?block:""));
+   text(r.state,(reason?reason:"แตะเพื่อเชื่อม")+" · "+owner);
    r.progress.value=ratio(s.progress);
   }
-  const target=all.find(s=>s.id===selected);
-  if(target&&taskLinkTargetReason(target,sourceId)){selected=null;}
-  confirm.disabled=!selected||!!context.pending;
-  text(selection,selected&&target?name(target):"เลือกปลายทาง");
+  if(!all.length)text(hint,"ไม่มีภารกิจที่ยังไม่เสร็จ");
  }
  function requestDetach(){
   if(!context.enabled||!context.hunter||context.pending)return false;
@@ -223,21 +218,26 @@ export function createTaskLinkUI(doc,{send,location=s=>s?.room||String(s?.floor?
   const own=enabled&&!hunter&&actor?.job==="engineer",link=own?ownLink(view,slot):null;
   if(!own||!view||(!opened&&ctx.workId))close({restoreFocus:false});
   // A side change never retains the previous survivor's catalogue in DOM.
-  if(hunter&&rows.size){rows.clear();order="";list.replaceChildren();text(sourceText,"");text(selection,"");}
+  if(hunter&&rows.size){rows.clear();order="";list.replaceChildren();text(sourceText,"");}
   if(opened)refreshPicker();
   const latestEnd=enabled&&!hunter?(view?.endedLinks||view?.events||[]).filter(e=>slotEq(e.owner,slot)).at(-1):null;
   const shockTime=own?Number(view?.shock??actor?.taskLinkShock)||0:0;
-  visible(status,!!(own&&(link||view?.cooldown>0||latestEnd)));
+  const pendingTarget=own&&view?.pendingTarget;
+  visible(status,!!(own&&(link||pendingTarget||view?.cooldown>0||latestEnd)));
   if(!status.hidden){
    if(link){
     text(statusText,"⚡ "+name(link.source)+" → "+name(link.target));statusText.title=statusText.textContent;
     text(statusNumbers,percent(link.progress??link.source?.progress)+"% → "+stationCount(link.target)+" · ส่ง "+integer(link.applied??link.transferred)+"/2");
     statusNumbers.hidden=false;statusMeter.value=ratio(link.progress??link.source?.progress);statusMeter.hidden=false;
+   }else if(pendingTarget){
+    const selected=(view.stations||[]).find(s=>s.id===pendingTarget);
+    text(statusText,"⚡ รอเริ่มเครื่องต้นทาง → "+name(selected||{id:pendingTarget}));
+    statusMeter.hidden=true;statusNumbers.hidden=true;
    }else{
     text(statusText,(latestEnd?endLabel(latestEnd.reason||latestEnd.status)+" · ":"")+"รอเชื่อม "+seconds(view?.cooldown)+" วิ");
     statusMeter.hidden=true;statusNumbers.hidden=true;
    }
-   statusCancel.hidden=!link;statusCancel.disabled=!!ctx.pending;
+   statusCancel.hidden=!link&&!pendingTarget;statusCancel.disabled=!!ctx.pending;
   }
   visible(shock,shockTime>0);if(shockTime>0){
    text(shock,"⚡ ไฟฟ้าช็อต · ห้ามทำภารกิจ "+seconds(shockTime)+" วิ · ผู้ล่าเห็นจุดที่ถูกช็อต");
@@ -279,13 +279,14 @@ export function createTaskLinkUI(doc,{send,location=s=>s?.room||String(s?.floor?
  }
  function reset(){
   close({restoreFocus:false});lastView=null;context={};lastNoticeKey=lastEndKey="";
-  rows.clear();order="";list.replaceChildren();text(sourceText,"");text(selection,"");creditSeen.clear();recentCredit=null;
+  rows.clear();order="";list.replaceChildren();text(sourceText,"");creditSeen.clear();recentCredit=null;
   for(const e of [status,detach,shock,hunterNotice])e.hidden=true;text(statusText,"");text(statusNumbers,"");text(hunterNotice,"");text(shock,"");
   for(const r of badgeMap.values()){r.box.hidden=true;r.id=null;text(r.line,"");text(r.detail,"");}
  }
  return {update,toggle,close,reset,requestDetach,
   get open(){return opened;},
-  get active(){return ownLink(lastView,context.slot);},
+  get active(){return ownLink(lastView,context.slot)||lastView?.pendingTarget;},
+  get selectable(){return !!lastView?.stations&&!(lastView?.cooldown>0)&&!(lastView?.shock>0);},
   get source(){return taskLinkSource(lastView,context.actor);},
   key(e){
    if(!opened)return false;

@@ -11,10 +11,10 @@ import {practiceSandbox} from "./practice-authority.js";
 import {taskLinkLocked} from "./task-link-lock.js";
 const hospitalReason=s=>s.route!=null||s.type==="exit"?"ทางหนีต้องลงมือเอง":
  ["pickup","fuse"].includes(s.type)?"ต้องเก็บและใช้ไอเทมจริง":
- !["wires","generator","radio","valve","move","mechanism"].includes(s.type)?"ต้องตรวจเบาะแสหรือยืนยันด้วยตนเอง":"";
+ !["wires","generator","radio","valve","move","mechanism","bell","cctv","documents","safe","computer","flare"].includes(s.type)?"ไม่มีขั้นย่อยที่ส่งต่อได้":"";
 const dormReason=id=>routes.includes(id)||["fireKey","rearKey","frontKey"].includes(id)?"ทางหนีต้องลงมือเอง":
  tasks[id].supply||id==="breaker"?"ต้องเก็บและใช้ไอเทมจริง":
- ["safe","unlock","report"].includes(id)||!["vent","pins","timing","balance","tune","circuit"].includes(tasks[id].type)?"ต้องตรวจเบาะแสหรือยืนยันด้วยตนเอง":"";
+ !["vent","pins","timing","balance","tune","match","pairs","register","frames","echo","keypad","splice"].includes(tasks[id].type)?"ไม่มีขั้นย่อยที่ส่งต่อได้":"";
 const shape=(s,metadata,reason)=>{
  const steps=metadata?.steps??s.steps??0,stage=s.done?steps:metadata?.stage??s.stage??0;
  return {...s,title:s.name,steps,maxUnits:steps,stage,started:metadata?.started??stage>0,earned:metadata?.earned??0,earnedBy:metadata?.earnedBy??{},progress:steps?stage/steps:0,

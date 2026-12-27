@@ -11,6 +11,8 @@ const slotId = v => (typeof v === "number" || typeof v === "string" && /^[0-9]$/
 const live = p => !!p && !p.eliminated && !p.downed && !p.obscured;
 const real = p => live(p) && !p.bot;
 const eligible = (game, slot) => slot !== null && game.ghost.slot !== slot && real(game.players[slot]);
+const rescueSender=(game,slot)=>slot!==null&&!!game.players?.[slot]?.downed&&!game.players[slot].bot&&!game.players[slot].eliminated&&!game.players[slot].escaped;
+const signalSender=(game,slot,kind)=>kind==="rescue"?rescueSender(game,slot):eligible(game,slot);
 const point = p => ({ x:p.x,z:p.z,floor:p.floor });
 const bad = reason => ({ ok:false,reason });
 const ok = details => ({ ok:true,...details });
@@ -41,9 +43,12 @@ function clean(game,team) {
   if(Object.keys(team.orders??{}).length)team.orders={};
   if(Object.keys(team.waiting??{}).length)team.waiting={};
   for (const [id,ping] of Object.entries(team.pings))
-    if (!eligible(game,+id) || ping.expires<=team.time || (ping.kind==="archive"&&(game.stage!=="bells"||ping.clip<game.rung))) delete team.pings[id];
+    if (!signalSender(game,+id,ping.kind) || ping.expires<=team.time || (ping.kind==="archive"&&(game.stage!=="bells"||ping.clip<game.rung))) delete team.pings[id];
+  for(const [id,ping] of Object.entries(team.pings))if(ping.kind==="rescue"){
+    const p=game.players[id];Object.assign(ping,point(p),{room:locationLabel(p)});
+  }
   for (const [id] of Object.entries(team.lastPing))
-    if (!eligible(game,+id)) delete team.lastPing[id];
+    if (!eligible(game,+id)&&!rescueSender(game,+id)) delete team.lastPing[id];
   for (const [id,offer] of Object.entries(team.offers))
     if (offer.type==="light"||offer.expires<=team.time || !near(game,offer.from,offer.to) || !reservedItem(game,offer) ||
         full(game.players[offer.to]) || !itemLimitAllows(game,game.players[offer.to],offer.type)) delete team.offers[id];
@@ -87,15 +92,16 @@ export function archiveShareChoices(game,sender){
   return archiveRecords(game).filter(c=>c.index>=game.rung&&c.index<3);
 }
 export function pingText(p){
-  return p?.kind==="archive"?"กริ่ง "+(p.clip+1)+" · "+p.roomNumber:CALLOUTS[p?.kind];
+  return p?.kind==="rescue"?"ขอความช่วยเหลือ":p?.kind==="archive"?"กริ่ง "+(p.clip+1)+" · "+p.roomNumber:CALLOUTS[p?.kind];
 }
 // A short sender-specific label; map markers have their own longer lifetime.
 // Host rendering must also apply this eligibility, not just guest projection.
 export function activeCallout(game,viewer,sender){
  const id=slotId(viewer),from=slotId(sender);
- if(!game||!eligible(game,id)||!eligible(game,from)||game.result)return null;
+ if(!game||!eligible(game,id)||game.result)return null;
  const p=game.team?.pings?.[from];
- return p&&p.owner===from&&(pingKinds.has(p.kind)||p.kind==="archive")&&game.team.time<(p.sentAt??p.expires-(p.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping))+CALLOUT_SECONDS
+ if(!p||!signalSender(game,from,p.kind))return null;
+ return p&&p.owner===from&&(pingKinds.has(p.kind)||p.kind==="archive"||p.kind==="rescue")&&game.team.time<(p.sentAt??p.expires-(p.kind==="danger"?TEAM_RULES.danger:TEAM_RULES.ping))+CALLOUT_SECONDS
    ? {kind:p.kind,text:pingText(p),owner:from}:null;
 }
 function ping(game,team,owner,msg) {
@@ -168,8 +174,18 @@ function respond(game,team,slot,msg) {
 }
 export function applyTeamMessage(game,sender,msg) {
   const owner=slotId(sender);
-  if (!game || game.result || !eligible(game,owner)) return bad("not-survivor");
+  if (!game || game.result) return bad("not-survivor");
   if (!msg || typeof msg!=="object" || Array.isArray(msg)) return bad("invalid-message");
+  if(msg.type==="requestRescue"){
+    if(!rescueSender(game,owner))return bad("not-survivor");
+    if(Object.keys(msg).some(k=>k!=="type"))return bad("invalid-message");
+    const team=tickTeam(game,0),p=game.players[owner];
+    if(team.lastPing[owner]!=null&&team.time-team.lastPing[owner]<TEAM_RULES.pingCooldown)return bad("cooldown");
+    const marker={owner,kind:"rescue",...point(p),room:locationLabel(p),sentAt:team.time,expires:team.time+Math.min(TEAM_RULES.ping,p.downed.remaining)};
+    team.pings[owner]=marker;team.lastPing[owner]=team.time;
+    return ok({ping:marker});
+  }
+  if(!eligible(game,owner))return bad("not-survivor");
   const team=tickTeam(game,0);
   switch (msg.type) {
     case "order": return bad("autonomous");

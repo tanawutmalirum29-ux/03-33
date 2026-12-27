@@ -4,11 +4,15 @@ import { ambience, silenceEffects, sound } from "./audio.js";
 
 const $ = id => document.getElementById(id);
 export const captions = captionQueue();
-let advance, current, previous, waiting;
+let advance, current, previous, waiting, previousMode;
 function display(line) {
-  if (line === previous) return;
+  if (line === previous && previousMode === !!advance) return;
+  previousMode=!!advance;
   previous = line;
-  $("subtitle").hidden = !line;
+  $("subtitle").hidden = !line || !advance;
+  const live=$("missionCaption");
+  live.hidden=!line||!!advance;
+  live.textContent=line&&!advance?(line.speaker?line.speaker+": ":"")+line.text:"";
   $("subtitle").classList.toggle("dialogue", !!line?.speaker);
   $("hud").classList.toggle("reading", !!line && !advance);
   $("speaker").textContent = line?.speaker || "";

@@ -153,6 +153,8 @@ export function dormTraceStations(){
  const bySite=new Map();for(const id of names){const q=target({order:bellRooms},id);if(q)bySite.set(String(q.id),q);}
  return [...bySite.values()];
 }
+// Include the secondary authored audit stations as well as ordinary rooms.
+export const dormQuestMarkerStations=()=>[...new Set([...Object.values(sites),...dormTraceStations()])];
 export const siteName=(g,id)=>{
   const at=target(g,id);
   return levelName(at.floor)+" · "+(typeof at.id==="number"?"ห้อง "+at.id:at.id==="312-lock"?"หน้าห้อง 312":at.id);

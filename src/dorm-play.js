@@ -261,8 +261,8 @@ function finishDormBoard(g,id,b,p,slot){
 export function grantDormLinkCheckpoint(game,id){
   if(!available(game,id)||done(game,id)||routes.includes(id))return false;
   const t=tasks[id];
-  if(!t||t.supply||id==="breaker"||["safe","unlock","report","fireKey","rearKey","frontKey"].includes(id)||
-    !["vent","pins","timing","balance","tune","circuit"].includes(t.type))return false;
+  if(!t||t.supply||id==="breaker"||["fireKey","rearKey","frontKey"].includes(id)||
+    !["vent","pins","timing","balance","tune","match","pairs","register","frames","echo","keypad","splice"].includes(t.type))return false;
   const allowFinal=id==="roofRelay"||id.startsWith("audit");
   let boards=host.get(game),b=boards?.get(id);
   if(!b){

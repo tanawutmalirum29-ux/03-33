@@ -136,3 +136,18 @@ test("current final checkpoint is not interrupted; pending credit can complete o
  cancelQuestWork(g,a);
  assert.equal(applyLinkUnits(g,id,1),1);assert(linkStation(g,id).done);
 });
+
+test("normal evidence boards can receive help but final story confirmation and real items remain manual",()=>{
+ const g=newGame([0,1,2,3,4,5,6,7,8],{map:"dorm",dormV2:true,ghostSlot:8});g.dorm.power=63;
+ for(const id of ["roll","footage"]){
+  const st=linkStation(g,id);assert(st.unlocked&&st.supported,id);
+  assert(applyLinkUnits(g,id,1)>0,id);
+  for(let i=0;i<10;i++)applyLinkUnits(g,id,1);
+  assert(!linkStation(g,id).done,id);assert.equal(linkStation(g,id).stage,st.steps-1,id);
+ }
+ assert.equal(applyLinkUnits(g,"tools",1),0);
+ const h=newGame([0,1,2],{map:"hospital",questEnabled:true,ghostSlot:2});
+ const st=linkStations(h).find(q=>q.unlocked&&q.supported&&["documents","cctv","bell","safe","computer"].includes(q.type));assert(st);
+ assert.equal(applyLinkUnits(h,st.id,1),1);for(let i=0;i<20;i++)applyLinkUnits(h,st.id,1);
+ assert(!linkStation(h,st.id).done);assert.equal(linkStation(h,st.id).stage,linkStation(h,st.id).steps-1);
+});
