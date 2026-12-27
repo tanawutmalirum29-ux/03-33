@@ -9,11 +9,12 @@ import { currentTasks,escapeTasks,escapePlans,chapters,caseTotal,hospitalCaseCom
 import { hospitalWaypoint } from "../src/hospital-bot.js";
 import { height } from "../src/stairs.js";
 import { boost } from "../src/abilities.js";
+import {exitOpeningState,exitIsOpen,EXIT_OPEN_SECONDS} from "../src/exit-opening.js";
 
 const dt=.025;
 const neutral={yaw:0,pitch:0,forward:0,right:0,run:false,light:false};
 const tick=(g,slot,extra={})=>step(g,{[slot]:{...neutral,...extra}},dt);
-const advance=(g,seconds)=>{for(let i=0;i<Math.round(seconds/dt);i++)step(g,{},dt);};
+const advance=(g,seconds)=>{for(let i=0;i<Math.round(seconds/dt);i++)step(g,Object.fromEntries(Object.keys(g.players).map(slot=>[slot,{...neutral}])),dt);};
 const put=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
 const port=(floor,id=0)=>({...hospitalPlans[floor].ports.find(p=>p.kind==="lift"&&p.id===id),floor});
 const lobby=(slots=[0],extra={})=>newGame(slots,{map:"hospital",questEnabled:false,ghostSlot:8, ...extra});
@@ -163,9 +164,9 @@ test("all four routes require completing every chapter before ordinary route-spe
       assert.equal(hospitalInteract(g,p,q,true),false);
     }
     useTarget(g,route.exit,"leaveSite");
-    assert.equal(g.result,"");assert.equal(actionAt(g,p).kind,"locked");
-    advance(g,route.wait-.25);assert.equal(actionAt(g,p).kind,"locked");
-    advance(g,.35);assert.equal(actionAt(g,p).kind,"leaveSite");
+    assert.equal(g.result,"");assert.equal(exitOpeningState(g,route.exit.route).owner,0);
+    advance(g,route.wait-.25);assert.equal(exitIsOpen(g,route.exit.route),false);
+    advance(g,.35);assert.equal(exitIsOpen(g,route.exit.route),true);assert.equal(actionAt(g,p).kind,"leaveSite");
     tick(g,0,{use:true});
     assert.equal(g.result,"won");assert.equal(h.escape,route.name);
     assert.equal(h.log.length,caseTotal(h));
@@ -173,7 +174,7 @@ test("all four routes require completing every chapter before ordinary route-spe
   }
 });
 
-test("ground escape preparation and countdown are team-wide, follow shared five-second hunter wake, and reject stale phase requests",()=>{
+test("ground escape preparation and cumulative opening are team-wide, follow shared five-second hunter wake, and reject stale phase requests",()=>{
   const g=lobby([0,1],{secondGhost:{slot:9}}),h=g.hospital,route=escapePlans[0];
   const a=g.players[0],b=g.players[1];
   completeCaseFixture(h);g.installed=2;
@@ -181,14 +182,15 @@ test("ground escape preparation and countdown are team-wide, follow shared five-
   assert.equal(h.routeProgress[0],1);assert.ok(!g.ghost.active&&!g.partner.active);advance(g,5);assert.ok(g.ghost.active&&g.partner.active);
   assert.equal(hospitalInteract(g,a,route.prep[0],true),false);
   put(b,route.prep[1]);tick(g,1,{use:true});
-  assert.deepEqual(h.routes,[0]);assert.equal(h.routeProgress[0],2);
+  assert.deepEqual(h.routes,[]);assert.equal(h.routeProgress[0],2);
   assert.equal(hospitalInteract(g,b,route.prep[1],true),false);
   put(a,route.exit);tick(g,0,{use:true});
-  put(b,route.exit);tick(g,1,{use:true});assert.equal(g.result,"");
-  // The clock can lose time to a hit, but the door mechanism still takes
-  // fifteen host seconds (not fifteen remaining clock seconds).
+  put(b,route.exit);step(g,{0:{...neutral},1:{...neutral,use:true}},dt);assert.equal(g.result,"");
+  // Round-time penalties never accelerate the opening's host work clock.
   g.seconds-=18;
-  assert.equal(actionAt(g,b).kind,"locked");
-  advance(g,15.1);tick(g,1,{use:true});
-  assert.equal(g.result,"won");assert.equal(h.escape,route.name);
+  assert.equal(actionAt(g,b).kind,"locked");assert.equal(exitOpeningState(g,0).owner,0);
+  advance(g,49.5);assert(!exitIsOpen(g,0));
+  advance(g,.6);assert(exitIsOpen(g,0));tick(g,1,{use:true});
+  assert.equal(g.result,"");assert.deepEqual(h.escapedSlots,[1]);assert.equal(h.escape,route.name);
+  tick(g,0,{use:true});assert.equal(g.result,"won");
 });

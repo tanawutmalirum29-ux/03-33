@@ -1,3 +1,4 @@
+import {exitActorPresentation,sampleExitMotion,exitProgress,exitChoreography} from "./exit-motion.js";
 import {basementControlOffset} from "./hospital-basement.js";
 // Visual-only quest choreography. The host supplies progress and the public
 // station position; no puzzle answers or task state are read here.
@@ -33,8 +34,11 @@ export function hospitalBoardingPose(actor,progress){
 // One authoritative clock drives approach and touchdown. Departure can
 // only be requested by the renderer's explicit post-victory shot.
 export function hospitalAircraftPose(h,boarding=null){
-  const at=h?.routeReadyAt?.[3];if(!Number.isFinite(at))return null;
-  const elapsed=clamp(12-(at-(h.liftClock||0)),0,12),a=elapsed/12;
+  const modern=h?.exitOpenings!=null;
+  const at=h?.routeReadyAt?.[3];
+  const progress=modern?exitProgress(h,3):null;
+  if(modern?progress<.75:!Number.isFinite(at))return null;
+  const elapsed=modern?clamp((progress-.75)*48,0,12):clamp(12-(at-(h.liftClock||0)),0,12),a=elapsed/12;
   const s=helicopterSequence,land=helicopterLanding;
   const flight=1-ease(a/.68),descent=1-ease((a-.34)/.54);
   const ready=a>=1,post=ready&&Number.isFinite(boarding)?clamp(boarding):null;
@@ -48,8 +52,11 @@ export function hospitalAircraftPose(h,boarding=null){
 // After the ordinary countdown, the glow/smoke expires instead of hanging
 // forever in a paused or late-boarding world state.
 export function hospitalFlarePose(h,boarding=null){
-  const at=h?.routeReadyAt?.[3];if(!Number.isFinite(at))return null;
-  const age=Math.max(0,12-(at-(h.liftClock||0)))+(Number.isFinite(boarding)?clamp(boarding)*6:0);
+  const modern=h?.exitOpenings!=null,at=h?.routeReadyAt?.[3],p=modern?exitProgress(h,3):null;
+  if(modern?p<.75:!Number.isFinite(at))return null;
+  // Progress is frozen on interruption, yet the already-ignited physical
+  // signal continues burning using the actual host clock after completion.
+  const age=(modern?(p-.75)*50+(p>=1&&Number.isFinite(at)?Math.max(0,(h.liftClock||0)-at):0):Math.max(0,12-(at-(h.liftClock||0))))+(Number.isFinite(boarding)?clamp(boarding)*6:0);
   if(age>18)return null;
   const x=pad.x+.25+age*.14,z=pad.z-.25-age*.09;
   const y=1.55+5.1*ease(age/1.7)-Math.max(0,age-1.7)*.28;
@@ -59,12 +66,14 @@ export function hospitalFlarePose(h,boarding=null){
 // The motor starts after the relay delay. The sound and steel leaf share
 // this host-clocked fraction. Stale timestamps alone cannot open the bay.
 export function parkingShutter(h,wait,index=2){
+  if(h?.exitOpenings!=null)return exitChoreography({hospital:h},index).leaf;
   const at=h?.routeReadyAt?.[index];
   if(!Number.isFinite(at)||!h.routes?.includes(index))return 0;
   return ease(1-(at-h.liftClock)/(.82*wait));
 }
 const height={fuse:1.35,wires:1.25,bell:1.22,cctv:1.12,documents:1.05,safe:1.18,generator:1.30,radio:1.22,valve:1.40,computer:1.10,move:1.02,mechanism:1.18,flare:1.25,pickup:.94};
 export function questPresentation(game,p){
+  if(p?.exitPose)return exitActorPresentation(game,p);
   const q=p?.questPose;
   if(!q||!TYPES.has(q.type)||!Number.isFinite(q.progress)||!Number.isFinite(q.x)||!Number.isFinite(q.z)||q.floor!==p.floor||p.hidden||p.downed||p.eliminated||p.transit||p.hospitalHide)return null;
   const target={x:q.x,z:q.z,y:Number.isFinite(q.y)?q.y:height[q.type]};
@@ -126,6 +135,7 @@ export function questPresentation(game,p){
 const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 const arm=(x,y,z,grip=.4,roll=0)=>({x,y,z,grip,roll});
 export function sampleQuestMotion(q){
+  if(q?.type==="exit-opening")return sampleExitMotion(q);
   if(!q||!TYPES.has(q.type))return null;
   const p=clamp(Number(q.progress)||0),ready=q.phase==="ready",enter=ready?1:ease(p/.14),finish=q.phase==="working"?1-ease((p-.92)/.08)*.15:1;
   let amount=enter*finish;const phase=p*2*PI,cycle=2*phase,pulse=(1-Math.cos(cycle))*.5;

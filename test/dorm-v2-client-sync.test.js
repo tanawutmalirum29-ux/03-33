@@ -50,6 +50,15 @@ function locate(g,q,kind,match=()=>true,slot=0,pitch=0){
   return null;
 }
 function solve(g,id,zone){
+  if(routes.includes(id)){
+    const p=g.players[0];moveTo(p,target(g,id));
+    assert.equal(actionAt(g,p)?.kind,"dormOpen");tick(g,0,{use:true});
+    assert.equal(p.exitPose?.id,id);
+    for(let elapsed=0;elapsed<50-1e-8;elapsed+=.1)tick(g,0,{},.1);
+    assert.equal(p.exitPose,undefined);assert.equal(g.exitOpenings[id].elapsed,50);
+    assert.equal(exitVisualReady(snapshot(g,1),id),true);
+    return;
+  }
   start(g,id);
   const p=g.players[0],at=target(g,id),client={};
   moveTo(g.players[1],at);
@@ -87,7 +96,7 @@ function solve(g,id,zone){
     assert.equal(equipmentWorkVisible(b,b.players[1],false,false,id,at),false,id+" animation stops on completion");
 }
 
-test("13 actual host work types from serialized owner input, second-client actor/equipment state and private hunter redaction",()=>{
+test("actual host boards and 50s openings from serialized owner input, secondary client actor state and private hunter redaction",()=>{
   const g=world();
   solve(g,"tools");solve(g,"extra");solve(g,"breaker",0);solve(g,"roll");solve(g,"footage");solve(g,"photo");
   solve(g,"spare");solve(g,"breaker",4);solve(g,"breaker",2);
@@ -96,7 +105,7 @@ test("13 actual host work types from serialized owner input, second-client actor
   // the 24 distinct audit boards are covered by the public-board tests.
   for(const id of activeAudits(g))assert.equal(complete(g,id),true,id);
   solve(g,"report");solve(g,"frontKey");solve(g,"front");solve(g,"rearKey");solve(g,"rear");solve(g,"fireKey");solve(g,"fire");
-  assert.equal(g.result,"","preparation may not end the round before the gate");
+  assert.equal(g.result,"","opening does not automatically escape anyone");
   assert.equal(sameTeamObject(g,"power"),21);
   for(const id of routes)assert.ok(sameTeamObject(g,"done").includes(id));
 });
@@ -127,7 +136,7 @@ test("serialized circuit phase and step survive movement, ally pickup, cancel, a
   start(g,"breaker",1);
   const latest=snapshot(g,1).players[1].work;
   assert.deepEqual(latest.turns,saved.turns);assert.equal(latest.step,saved.step);
-  assert.equal(g.dorm.requiredTasks,24,"disconnect does not shrink required work");
+  assert.equal(g.dorm.requiredTasks,18,"disconnect does not change required core work");
 });
 
 test("door open/close state, collision and near-only audio match on serialized clients",()=>{
@@ -288,21 +297,23 @@ test("host hears near same-floor object sound, not distant/cross-floor, and hunt
   assert.equal(ai.ghost.trail.floor,near.floor);
 });
 
-test("gate preparation, 09:17 state and individual escape serialize consistently for both survivors",()=>{
+test("50s opening and individual escape serialize consistently for both survivors",()=>{
   const g=world(),p=g.players[0];
-  // Hand-built completed prerequisites are intentional route-state fixtures.
-  for(const id of ["tools","roll","footage","photo","bell1","bell2","bell3","safe","unlock","tape","roofRelay","report","frontKey","front","rearKey","rear","fireKey","fire"])
-    g.dorm.done.push(id);
-  g.dorm.power=21;
-  for(const id of routes)assert.ok(sameTeamObject(g,"done").includes(id));
-  moveTo(p,target(g,"front"));g.team.time=EARLIEST_ESCAPE-.001;
+  g.dorm.done.push("report","frontKey","rearKey","fireKey");g.dorm.power=21;
+  moveTo(p,target(g,"front"));
   for(const id of routes)assert.equal(exitVisualReady(snapshot(g,1),id),false);
-  assert.equal(actionAt(g,p)?.kind,"locked");assert.equal(interact(g,p),undefined);
-  assert.equal(snapshot(g,1).players[0].escaped,undefined);
-  g.team.time=EARLIEST_ESCAPE;g.dorm.elapsed=EARLIEST_ESCAPE;
-  for(const id of routes)assert.equal(exitVisualReady(snapshot(g,1),id),true);
-  assert.equal(actionAt(g,p)?.kind,"dormEscape");
-  assert.equal(interact(g,p)?.kind,"dormEscape");
+  assert.equal(actionAt(g,p)?.kind,"dormOpen");assert.equal(interact(g,p)?.kind,"dormOpen");
+  for(let elapsed=0;elapsed<24-1e-8;elapsed+=.1)tick(g,0,{},.1);
+  const a=snapshot(g,0),b=snapshot(g,1),hunter=snapshot(g,2);
+  assert.equal(a.exitOpenings.front.elapsed,24);assert.deepEqual(a.exitOpenings.front,b.exitOpenings.front);
+  assert.equal(hunter.exitOpenings.front.owner,undefined);
+  assert.equal(interact(g,p)?.kind,"exitCancel");
+  const q=g.players[1];moveTo(q,target(g,"front"));
+  tick(g,1,{use:true});
+  for(let elapsed=0;elapsed<26-1e-8;elapsed+=.1)tick(g,1,{},.1);
+  assert.equal(q.escaped,undefined);assert.equal(exitVisualReady(snapshot(g,1),"front"),true);
+  for(const id of ["rear","fire"])assert.equal(exitVisualReady(snapshot(g,1),id),false);
+  assert.equal(actionAt(g,p)?.kind,"dormEscape");assert.equal(interact(g,p)?.kind,"dormEscape");
   assert.deepEqual(snapshot(g,1).dorm.escapedSlots,["0"]);
   assert.equal(snapshot(g,1).players[0].escaped,true);
   assert.equal(snapshot(g,1).players[1].escaped,undefined);

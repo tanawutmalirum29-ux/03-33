@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createRoom,capacity,seatCount,normalizeLiveRoom,changeDormMode,syncMembers,seatIndex,requestSeat,seatToken,roundHunters,canStart,roomFor} from "../src/room.js";
+import {createRoom,capacity,seatCount,normalizeLiveRoom,changeLiveMap,changeDormMode,syncMembers,seatIndex,requestSeat,seatToken,roundHunters,canStart,roomFor} from "../src/room.js";
 test("both canonical live maps support ten slots, exactly eight survivors and two hunters",()=>{
  for(const map of ["dorm","hospital"]){
   const room=createRoom("normal","host",map);
@@ -56,4 +56,14 @@ test("voice recognizes slot 9 in either live map and never lets a dead hunter li
   assert.deepEqual(voiceActivityFor(game,9,[{slot:7,level:.1}],slots),[]);
   assert.deepEqual(voiceActivityFor(game,7,[{slot:9,level:.1}],slots),[]);
  }
+});
+
+test("only host can switch either live map without changing a full roster or choices",()=>{
+ const room=createRoom("hard","abc","dorm");syncMembers(room,[1,2,3,4,5,6,7,8,9]);
+ for(const slot of [8,9])assert(requestSeat(room,slot,slot,seatToken(room,slot),seatIndex(room,slot)).ok);
+ const before=structuredClone(room);
+ assert(!changeLiveMap(room,1,"hospital"));assert(!changeLiveMap(room,0,"classic"));assert.deepEqual(room,before);
+ assert(changeLiveMap(room,0,"hospital"));assert.equal(room.map,"hospital");assert.equal(room.dormV2,false);
+ assert.deepEqual(room.humanSeats,before.humanSeats);assert.deepEqual(room.second,before.second);assert.deepEqual(room.careers,before.careers);assert.deepEqual(room.names,before.names);assert(canStart(room));
+ assert(changeLiveMap(room,0,"dorm"));assert.deepEqual(room,before);
 });

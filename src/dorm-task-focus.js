@@ -13,8 +13,9 @@ export function dormTaskClaims(game,isAvailable=()=>true){
  const result=[];
  for(const [slot,p] of Object.entries(game.players||{})){
    if(!live(p)||p.rescuing!=null)continue;
-   if(p.work?.id&&isAvailable(p.work.id)){
-     result.push([Number(slot),p.work.id,1]);continue;
+   const active=p.exitPose?.id??p.work?.id;
+   if(active&&isAvailable(active)){
+     result.push([Number(slot),active,1]);continue;
    }
    if(!p.bot)continue;
    const intent=botIntent.get(p);
@@ -35,7 +36,8 @@ export function recommendDormTask(game,p,ids,isAvailable,preferred=null,primary=
  const list=[...new Set(ids)].filter(isAvailable);
  // Own real board always wins, but a remote ally's board never wins over
  // an available unworked job. A bot walking toward a board is advisory.
- if(live(p)&&p.work?.id&&isAvailable(p.work.id))return p.work.id;
+ const own=p?.exitPose?.id??p?.work?.id;
+ if(live(p)&&own&&isAvailable(own))return own;
  const claims=dormTaskClaims(game,isAvailable);
  const slot=Object.entries(game.players||{}).find(([,a])=>a===p)?.[0];
  const others=claims.filter(([owner])=>String(owner)!==slot);
@@ -52,7 +54,7 @@ export function recommendDormTask(game,p,ids,isAvailable,preferred=null,primary=
  // Distribute across primary first, then more useful open jobs, rather
  // than modulo-wrapping onto an already assigned board unnecessarily.
  const ordered=[...priority,...extra];
- const idle=Object.entries(game.players||{}).filter(([,a])=>live(a)&&!a.bot&&!(a.work?.id&&isAvailable(a.work.id))&&a.rescuing==null)
+ const idle=Object.entries(game.players||{}).filter(([,a])=>live(a)&&!a.bot&&!((a.exitPose?.id??a.work?.id)&&isAvailable(a.exitPose?.id??a.work?.id))&&a.rescuing==null)
    .sort(([a],[b])=>Number(a)-Number(b));
  const index=Math.max(0,idle.findIndex(([id])=>id===slot));
  return ordered[index%ordered.length];

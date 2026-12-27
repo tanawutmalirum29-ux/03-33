@@ -1,0 +1,13 @@
+Chromium launched
+Production bundle loaded
+Entered app
+Main menu ready
+Route 0 rendered
+Route 1 rendered
+Route 2 rendered
+Route 3 rendered
+Route 4 rendered
+Route 5 rendered
+Route 6 rendered
+[{"route":0,"active":0,"paused":0,"opened":1,"firstPerson":"exit-opening"},{"route":1,"active":0,"paused":0,"opened":1,"firstPerson":"exit-opening"},{"route":2,"active":0,"paused":0,"opened":1,"firstPerson":"exit-opening"},{"route":3,"active":0,"paused":0,"opened":1,"firstPerson":"exit-opening"},{"route":4,"active":0,"paused":0,"opened":1,"firstPerson":"exit-opening"},{"route":5,"active":0.37200000000000005,"paused":0.37200000000000005,"opened":1,"firstPerson":"exit-opening"},{"route":6,"active":0,"paused":0,"opened":1,"firstPerson":"exit-opening"}]
+PASS seven route production render fixtures, 28 WebGL renders, no page errors

@@ -9,6 +9,7 @@ import {applyTeamMessage} from "../src/team-play.js";
 import {sanitizeRemoteInput} from "../src/online.js";
 import {completeCaseFixture} from "./hospital-case-fixture.js";
 import {addItem,wardCount} from "../src/inventory.js";
+import {exitOpeningState,exitIsOpen,EXIT_OPEN_SECONDS} from "../src/exit-opening.js";
 const dt=.05;
 const idle=(extra={})=>({yaw:0,pitch:0,forward:0,right:0,run:false,light:false,...extra});
 const put=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
@@ -22,26 +23,22 @@ function solveAt(g,slot,q){
  assert.equal(questView(g,p),null);
 }
 const setup=(slots=[0,1],extra={})=>newGame(slots,{map:"hospital",questEnabled:true,ghostSlot:8,spawnRandom:()=>.5,...extra});
-// A completed valid graph fixture isolates independent exit arbitration.
-// Every preparation, final gate and countdown afterward uses normal host
-// minigame pulses; the minimum clock advances through engine ticks only.
-test("simultaneous prepared exits settle exactly once; duplicate and stale commands cannot overwrite the winner",()=>{
+// A completed graph fixture isolates independent route arbitration. Real
+// host minigame preparations and the opening clocks run normally afterward.
+test("simultaneous prepared exits open independently and settle only after each survivor actually uses an exit",()=>{
  const g=setup(),h=g.hospital;completeCaseFixture(h);g.installed=2;
  assert(hospitalCaseComplete(h));
  const a=g.players[0],b=g.players[1],plans=hospitalEscapePlans(h);
- for(const [slot,route] of [[0,0],[1,3]]){
-  for(const q of plans[route].prep)solveAt(g,slot,q);
-  solveAt(g,slot,plans[route].exit);
- }
- assert(h.routeReadyAt[0]!=null&&h.routeReadyAt[3]!=null&&!g.result);
+ for(const [slot,route] of [[0,0],[1,3]])for(const q of plans[route].prep)solveAt(g,slot,q);
  put(a,plans[0].exit);put(b,plans[3].exit);
  tick(g,{0:{use:true},1:{use:true}});
- assert.equal(g.result,"");
- advance(g,Math.max(MINIMUM_ESCAPE_SECONDS-g.elapsedPlay+.1,h.routeReadyAt[3]-h.liftClock+.1));
- assert(g.elapsedPlay>=MINIMUM_ESCAPE_SECONDS);
+ assert.equal(exitOpeningState(g,0).owner,0);assert.equal(exitOpeningState(g,3).owner,1);
+ advance(g,EXIT_OPEN_SECONDS-.1);assert(!exitIsOpen(g,0)&&!exitIsOpen(g,3));assert.equal(g.result,"");
+ advance(g,.2);assert(exitIsOpen(g,0)&&exitIsOpen(g,3));assert.equal(g.result,"");
  assert.equal(actionAt(g,a).kind,"leaveSite");assert.equal(actionAt(g,b).kind,"leaveSite");
+ tick(g,{0:{use:true}});assert.equal(g.result,"");assert.deepEqual(h.escapedSlots,[0]);assert.equal(h.escapedRoute,0);
  tick(g,{0:{use:true},1:{use:true}});
- assert.equal(g.result,"won");assert.equal(h.escapedRoute,0);assert.equal(h.escapedBy,0);
+ assert.equal(g.result,"won");assert.deepEqual(h.escapedSlots,[0,1]);assert.equal(g.players[1].escapeRoute,3);
  const before=JSON.stringify(h);
  for(let i=0;i<5;i++)tick(g,{1:{use:true}});
  assert.equal(JSON.stringify(h),before);assert.equal(stateFor(g,1).hospital.escapedRoute,0);

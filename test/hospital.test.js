@@ -281,13 +281,14 @@ test("moving carts and curtains change host collision and broken panes cannot be
   assert.notEqual(actionAt(game,game.players[0])?.kind,"glass");
 });
 
-test("the roof flare starts a shared survival countdown before boarding",()=>{
-  const game=round(),h=game.hospital,route=escapePlans[3],helipad=route.exit;
+test("the roof rescue call takes 50 active seconds; completion retains the open individual boarding point",()=>{
+  const game=round([0],{ghostSlot:8}),h=game.hospital,route=escapePlans[3],helipad=route.exit;
   completeCaseFixture(h);game.installed=2;
   for(const q of route.prep)use(game,q);
   use(game,helipad);assert.equal(game.result,"");
   advance(game,10);use(game,helipad);assert.equal(game.result,"");
-  advance(game,2);use(game,helipad);
+  advance(game,39);assert.equal(h.exitOpenings[3].open,false);
+  advance(game,1);assert.equal(h.exitOpenings[3].open,true);use(game,helipad);
   assert.equal(game.result,"won");assert.equal(h.escape,"เฮลิคอปเตอร์");
 });
 

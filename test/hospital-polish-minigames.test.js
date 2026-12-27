@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
-import {hospitalAvailableTasks,hospitalCaseComplete,hospitalTaskId,hospitalEscapePlans,caseTotal,currentTasks} from "../src/hospital.js";
+import {hospitalAvailableTasks,hospitalCaseComplete,hospitalTaskId,hospitalEscapePlans,caseTotal,currentTasks,hospitalQuestSpecs,hospitalCaseProgress} from "../src/hospital.js";
 import {QUEST_TYPES,questView} from "../src/quest-work.js";
 import {deviceBotIntent,orderedDeviceOptions,DEVICE_MODES} from "../src/hospital-quest-control.js";
 import {sanitizeRemoteInput} from "../src/online.js";
@@ -27,11 +27,13 @@ function wrong(v){
 }
 test("all authored hospital devices finish only via sanitized host inputs and recipient-scoped clues, including routes",()=>{
  const g=newGame([0,1,2,3,4,5,6,7,8],{map:"hospital",ghostSlot:8,spawnRandom:()=>.42});
+ const requiredTypes=new Set(hospitalQuestSpecs(g).filter(q=>!q.optional&&q.type!=="exit").map(q=>q.type));
  const seen=new Set(),wrongSeen=new Set(),wrongPending=new Map(),nextAt={},badToken={},routeOpened=new Set();
  let checkpointCount=0,rewardChecks=0;
  for(let tick=0;tick<26000&&!g.result;tick++){
-  const input={},owned=new Set(Object.values(g.questWork?.sessions||{}).map(s=>s.id));
+  const input={},owned=new Set([...Object.values(g.questWork?.sessions||{}).map(s=>s.id),...Object.values(g.players).filter(p=>p.exitPose).map(p=>"hospital:route:"+p.exitPose.id+":open")]);
   for(const [slot,p] of Object.entries(g.players)){
+   if(p.exitPose){input[slot]=idle(p);continue;}
    let v=questView(g,p);
    if(v){
     if((nextAt[slot]??0)>tick){input[slot]=idle(p);continue;}
@@ -79,9 +81,9 @@ test("all authored hospital devices finish only via sanitized host inputs and re
   }
  }
  assert(hospitalCaseComplete(g.hospital),JSON.stringify({log:g.hospital.log.length,seconds:g.seconds,result:g.result}));
- assert.equal(g.hospital.log.length,caseTotal(g.hospital));
- assert.deepEqual([...seen].sort(),[...QUEST_TYPES].sort(),"all 14 types actually occur in real authored tasks");
- assert.equal(routeOpened.size,4);assert(rewardChecks>0);assert(checkpointCount>0);assert.equal(wrongSeen.size,QUEST_TYPES.length,"each type rejected an actual wrong device choice");console.log("authored minigames:",[...seen].sort().join(","),"wrong choices:",wrongSeen.size,"route stations opened:",routeOpened.size);
+ assert.equal(hospitalCaseProgress(g.hospital).done,22);
+ assert([...requiredTypes].every(t=>seen.has(t)),"all required authored minigame types occur; final opening has no puzzle");
+ assert.equal(routeOpened.size,4);assert(rewardChecks>0);assert(checkpointCount>0);assert([...requiredTypes].every(t=>wrongSeen.has(t)),"each required type rejected an actual wrong device choice");console.log("authored minigames:",[...seen].sort().join(","),"wrong choices:",wrongSeen.size,"route stations opened:",routeOpened.size);
 });
 test("real guest missing-input rejoin, movement cancel, and repeated stale packet preserve committed checkpoint",()=>{
  const g=newGame([0,1,2],{map:"hospital",ghostSlot:2,spawnRandom:()=>.2}),p=g.players[0],b=g.players[1],q=currentTasks(g,p)[0];

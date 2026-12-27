@@ -4,7 +4,7 @@ import { noviceBotReady } from "./novice-field.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
 import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
-import { available, neededZone, objectives, target, routes } from "./dorm-quests.js";
+import { available, neededZone, objectives, recommendationObjectives, target, routes, done, tasks } from "./dorm-quests.js";
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
@@ -16,6 +16,7 @@ import { boost, guardCanStun } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { helpSeconds } from "./survivor-perks.js";
 import { hunters as roundHunters,asHunter } from "./hunters.js";
+import {exitOpeningState} from "./exit-opening.js";
 
 // The bot remembers only symbols it actually saw. It submits the same
 // per-revision button packet as a touch player and never calls complete().
@@ -141,7 +142,7 @@ function routeTouchesThreat(path,threat){
 function escapeCost(game,p,o,b){
   const id=o.key.replace(/Key$/,""),first=measuredRoute(game,p,o.at);
   let length=first.length,danger=isFreshThreat(game,b)&&routeTouchesThreat(first.path,b.threat);
-  const complete=game.dorm.done.includes(id);
+  const complete=done(game,id);
   if(o.key.endsWith("Key")){
     // FireKey visibly opens stair C. Evaluate that known future route
     // on a shallow hypothetical map-state copy, never the live round.
@@ -149,10 +150,10 @@ function escapeCost(game,p,o,b){
     const next=measuredRoute(plan,o.at,target(game,id).stand);
     length+=next.length;danger||=isFreshThreat(game,b)&&routeTouchesThreat(next.path,b.threat);
   }
-  // Completed routes need no further puzzle. Remaining work estimates are
-  // public minigame types, not the secret board contents or opponent state.
-  // Avoid speculative exact board timing, use one approximate work unit.
-  const work=complete?0:o.key.endsWith("Key")?40:20;
+  // Completed exits need no additional work. Partially opened routes
+  // cost only their remaining host-observable time, not another full opening.
+  const rem=50-exitOpeningState(game,id).elapsed;
+  const work=complete?0:rem+(o.key.endsWith("Key")?20:0);
   return length/4.7+work+(danger?12:0);
 }
 
@@ -286,16 +287,24 @@ function visibleObjectives(game){
 }
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
-  const reservations=new Set(others.flatMap(a=>[brains.get(a)?.job?.key,a.work?.id]).filter(Boolean));
+  const reservations=new Set(others.flatMap(a=>[brains.get(a)?.job?.key,a.work?.id,a.exitPose?.id]).filter(Boolean));
   const now=game.team.time;
   // An unclaimed public objective always beats looking for extra supplies.
-  const options=visibleObjectives(game).filter(id=>available(game,id)&&!workOwner(game,id)&&!reservations.has(id)&&!(b.avoid.get(id)>now))
-   .map(id=>({kind:"work",key:id,at:target(game,id).stand,object:target(game,id)}));
+  const selectable=id=>available(game,id)&&!workOwner(game,id)&&
+    (routes.includes(id)&&done(game,id)||!reservations.has(id))&&!(b.avoid.get(id)>now);
+  let choices=visibleObjectives(game).filter(selectable);
+  if(!done(game,"report")){const critical=choices.filter(id=>!tasks[id]?.optional);if(critical.length)choices=critical;}
+  // Once all critical work has valid workers, extra hands can explore
+  // optional evidence or prepare one route early instead of blocking it.
+  if(!choices.length&&!done(game,"report"))choices=recommendationObjectives(game).filter(selectable);
+  const options=choices.map(id=>({kind:"work",key:id,at:target(game,id).stand,object:target(game,id)}));
   const rescue=rescuePlan(game,p,b);
   if(rescue)return rescue;
   const safe=options.filter(o=>!b.threat||now-b.threat.time>4||estimate(o.at,b.threat)>4);
   const ranked=safe.length?safe:options;
   if(ranked.length){
+    if(done(game,"report")&&ranked.some(o=>routes.includes(o.key)&&done(game,o.key)))
+      return ranked.filter(o=>routes.includes(o.key)&&done(game,o.key)).sort((x,y)=>escapeCost(game,p,x,b)-escapeCost(game,p,y,b))[0];
     if(ranked.some(o=>o.key===b.job?.key))return ranked.find(o=>o.key===b.job.key);
     if(game.dorm.done.includes("report")){
       return ranked.map(o=>({o,cost:escapeCost(game,p,o,b)})).sort((a,b)=>a.cost-b.cost||String(a.o.key).localeCompare(String(b.o.key)))[0].o;
@@ -358,7 +367,7 @@ export function dormSurvivor(game,p,dt){
       return {...idle,light:true,yaw,forward:usable(game,p,back)?-.8:0,run:true};
     }
   }
-  if(dangerous&&!p.work&&distance(g,p)>2.65){
+  if(dangerous&&!p.work&&!p.exitPose&&distance(g,p)>2.65){
     // A curtain that actually cuts the visible pursuit line or an open
     // bedroom door between this player and the hunter buys a real escape
     // window. Never toggle cover blindly, or claim an unseen ghost's side.
@@ -385,6 +394,7 @@ export function dormSurvivor(game,p,dt){
     if(rescue){
       b.job=rescue;b.flee=null;
       if(p.work)return {...idle,work:{session:p.work.session,step:p.work.step,button:-1}};
+      if(p.exitPose)return {...idle,use:"exit:cancel"};
       if(rescue.needsShield&&!p.recharge)return {...idle,skill:true,yaw:yawTo(p,rescue.object)};
       if(p.rescuing!=null&&rescueAction(game,p))return idle;
       if(rescueAction(game,p))return {...idle,use:true};
@@ -398,6 +408,7 @@ export function dormSurvivor(game,p,dt){
     const plan=b.flee;
     if(plan){
       if(plan.kind==="hide"&&gap(p,plan.at)<.25){
+        if(p.exitPose)return {...idle,use:"exit:cancel"};
         const yaw=yawTo(p,plan.object),a=dormAction(game,{...p,yaw,work:null});
         if(a?.kind==="hide"&&a.number===plan.object.number)
           return {...idle,yaw,use:true,...(p.work?{work:{session:p.work.session,step:p.work.step,button:-1}}:{})};
@@ -411,8 +422,10 @@ export function dormSurvivor(game,p,dt){
     // No route out: cancel work and attempt to reach a walkable space rather
     // than keep tapping on a terminal while a visible attacker closes in.
     if(p.work)return {...idle,work:{session:p.work.session,step:p.work.step,button:-1}};
+    if(p.exitPose)return {...idle,use:"exit:cancel"};
   }else b.flee=null;
   if(p.work){b.job={kind:"work",key:p.work.id,at:point(p)};return {...idle,work:solveDormView(game,p,dt)};}
+  if(p.exitPose){b.job={kind:"work",key:p.exitPose.id,at:point(p)};markDormBotIntent(p,p.exitPose.id,now);return idle;}
   if(p.rescuing&&rescueAction(game,p))return idle;
   const supply=localSupply(game,p,b,now);
   if(supply){
@@ -429,7 +442,7 @@ export function dormSurvivor(game,p,dt){
     // Use the interaction the user would see (room lights, doors and a
     // second workbench may be within reach); don't assert a hidden action.
     const a=dormAction(game,{...p,yaw});
-    if(a?.idTask===job.key||a?.kind==="dormEscape"){markDormBotIntent(p,job.key,now);return {...idle,yaw,use:true};}
+    if(a?.idTask===job.key){markDormBotIntent(p,job.key,now);return {...idle,yaw,use:true};}
   }
   if(job.kind==="rescue"&&rescueAction(game,p))return {...idle,use:true};
   if(job.kind==="rescue")job.at=point(job.object);
@@ -504,5 +517,6 @@ export function dormHunt(game,team,dt,speed){
 // Do not invoke choose()/brainOf() or return the mutable job object.
 export function observeDormBotAllocation(game,p){
   const job=brains.get(p)?.job;
-  return {kind:p.work?"work":job?.kind??null,key:p.work?.id??job?.key??null,objective:!!p.work||job?.kind==="work"};
+  const active=p.exitPose?.id??p.work?.id;
+  return {kind:active?"work":job?.kind??null,key:active??job?.key??null,objective:!!active||job?.kind==="work"};
 }

@@ -2615,3 +2615,41 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #hud.traceAiming.traceTargeted #dot{border-color:#ffe4a2;box-shadow:0 0 6px #ffdb7d}
 
 #perkAction[data-state=aiming] kbd{display:block;font-size:clamp(8px,2.4vmin,11px);bottom:2px;color:#fff}
+
+/* Active exit operation: a small, nonmodal, host-driven readout. A player
+   may still turn the camera or move/run away; only the cancel button
+   intercepts a pointer. The center HUD has no full-screen progress veil. */
+#exitOpening{
+  position:absolute;left:50%;bottom:calc(var(--bottom) + 92px);transform:translateX(-50%);
+  z-index:9;width:min(350px,52%);box-sizing:border-box;display:grid;gap:5px;padding:8px 10px;
+  background:linear-gradient(105deg,#101918ee,#162421e8);border:1px solid #c6ad72;border-left:3px solid #f1cf7d;
+  border-radius:6px;box-shadow:0 3px 16px #0009;color:#e8f0ea;pointer-events:none;font-size:clamp(11px,2.2vmin,15px);line-height:1.3;
+}
+#exitOpening[hidden]{display:none!important}
+#exitOpening .exitHeading,#exitOpening .exitFoot{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+#exitAction{font-size:clamp(13px,2.9vmin,18px);font-weight:700;color:#ffe3a0;min-width:0;overflow-wrap:anywhere}
+#exitElapsed{flex:none;font:700 clamp(12px,2.9vmin,18px)/1 var(--mono);white-space:nowrap;color:#fff5db}
+#exitPhase{color:#d7e5de;font-size:.95em}
+#exitPercent{color:#bde0ce;min-width:0}
+#exitMeter{appearance:none;display:block;width:100%;height:9px;border:1px solid #91a69e;border-radius:20px;overflow:hidden;background:#080f10;accent-color:#efcb72}
+#exitMeter::-webkit-progress-bar{background:#080f10}
+#exitMeter::-webkit-progress-value{background:linear-gradient(90deg,#b39757,#ffe39b)}
+#exitMeter::-moz-progress-bar{background:linear-gradient(90deg,#b39757,#ffe39b)}
+#exitOpening #exitCancel{pointer-events:auto;flex:none;min-width:76px;min-height:38px;padding:5px 8px;
+  border:1px solid #f1a5a0;border-radius:4px;background:#492729;color:#ffe6e2;font:inherit;font-weight:700;touch-action:none;white-space:nowrap}
+#exitOpening #exitCancel:active{background:#713d40}
+#exitOpening #exitCancel:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#hud.exitOpening #prompt{visibility:hidden}
+@media(max-height:460px){
+  #exitOpening{left:45%;bottom:calc(var(--bottom) + 56px);width:min(300px,49%);gap:3px;padding:5px 7px}
+  #exitOpening #exitCancel{min-width:67px;min-height:33px}
+}
+@media(max-width:550px) and (orientation:portrait){
+  html:not(.turned) #exitOpening{left:50%;bottom:29%;width:min(340px,84%)}
+}
+
+/* Lobby: selected map is a compact single button beside the net mode. */
+.panel.lobby .lobbyMapControls{display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:7px;overflow:visible;white-space:nowrap}
+.panel.lobby #lobbyMap{white-space:nowrap;flex:none;min-width:clamp(91px,24vmin,146px);min-height:28px;padding:4px 9px;font-size:clamp(11px,2vmin,15px);border-color:#628b82;background:#17312e;color:#d9f3ec}
+.panel.lobby #lobbyMap:disabled{opacity:.8;cursor:default}
+@media(max-width:480px){.panel.lobby .lobbyMapControls{gap:4px;flex:1 1 100%}.panel.lobby #lobbyMap{min-width:0;padding-inline:6px}}

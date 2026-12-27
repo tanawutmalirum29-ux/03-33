@@ -1,9 +1,10 @@
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
-import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks } from "./hospital.js";
+import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
+import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
 import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount } from "./inventory.js";
@@ -276,6 +277,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
       if(own)goal=own;
     }
   }
+  if(p.exitPose&&!hunter&&!ally)return {...input,light:false,run:false,skill:false};
   if(!goal||goal.kind==="panel"&&!hasFuse(p))return input;
   if(isHospitalSupport(goal)&&!hunter&&!ally){const action=hospitalSupportUse(game,p,goal,input);if(action)return action;}
   const nearGoal=p.floor===goal.floor&&range(p,goal)<1.1&&sight(p,goal,game);
@@ -300,7 +302,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const action=actionAt(game,goal.item?{...p,pitch:-1,yaw:input.yaw}:p);
     if(use&&action?.port)return {...input,use};
     if(action?.kind==="pickup"&&goal.item&&action.id===goal.item.id)return {...input,use:action.id};
-    if(!use&&matchingAction(action,goal))return {...input,use:game.questEnabled===true?questBotRequest(game,p):true};
+    if(!use&&matchingAction(action,goal))return {...input,use:goal.kind==="leaveSite"?true:game.questEnabled===true?questBotRequest(game,p):true};
   }
   let n=hospitalWaypoint(p,at,game);
   const door=doorOnLeg(game,p,n);
@@ -328,28 +330,32 @@ const taskCost=(p,q)=>range(p,q)+Math.abs(p.floor-q.floor)*24;
 export function hospitalBotAssignments(game){
   const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p));
   const sessions=Object.entries(game.questWork?.sessions||{});
-  const signature=[h.chapter,h.log.length,h.done.join(","),JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),game.installed,
+  const signature=[h.chapter,h.log.length,h.done.join(","),JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),Object.keys(h.exitOpenings||{}).map(id=>id+":"+h.exitOpenings[id].owner+":"+h.exitOpenings[id].open).join("|"),game.installed,
     game.fuses.map(x=>Number(x.taken)).join(""),game.drops.filter(d=>d.item.type==="fuse").map(d=>d.item.id).join(","),
     sessions.map(([slot,q])=>slot+":"+q.id+":"+(game.questWork?.tasks?.[q.id]?.stage??0)).join("|"),entries.map(([slot,p])=>slot+":"+Number(hasFuse(p))+":"+String(p.rescuing??"")).join("|")].join(";");
   const old=assignmentCache.get(game);
   if(old&&old.signature===signature&&game.elapsedPlay-old.time<.5)return old.goals;
   const objectives=new Map(),goals=new Map(),taken=new Set();
-  const unlocked=escapeTasks(h);
+  const unlocked=escapeTasks(h),ready=unlocked.filter(t=>exitIsOpen(h,t.route));
   const activeRoute=unlocked.filter(t=>(h.routeProgress?.[t.route]||0)>0)
     .sort((a,b)=>(h.routeProgress[b.route]||0)-(h.routeProgress[a.route]||0)||a.route-b.route);
-  // The sole survivor keeps the familiar primary route; a larger native
-  // team can work independently on alternate exits after the case, without
-  // changing what a human player may choose. Existing active work first.
+  // An open route is ready for every survivor; it is not an exclusive task.
+  // Otherwise reserve the current worker and split the remaining workers.
   const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
-  const routes=entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:[unlocked[3]].filter(Boolean);
+  const routes=ready.length?ready:(entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:[unlocked[3]].filter(Boolean));
   for(const [slot,p] of entries){
-    const tasks=currentTasks(game,p);
-    const list=tasks.length?tasks:routes;
-    objectives.set(slot,list.filter(t=>taskKey(game,t)!=null));
+    const tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
+    const own=routes.filter(t=>exitOpeningState(h,t.route).owner==null||String(exitOpeningState(h,t.route).owner)===String(slot));
+    objectives.set(slot,(tasks.length?tasks:own).filter(t=>taskKey(game,t)!=null));
   }
-  const assign=(slot,t)=>{const key=taskKey(game,t);if(!key||taken.has(key)||goals.has(slot))return false;
-    taken.add(key);goals.set(slot,t);return true;};
-  // Reserve work already begun even if its owner is a human.
+  const exclusive=t=>t.kind!=="leaveSite"||!exitIsOpen(h,t.route);
+  const reserved=(t)=>exclusive(t)&&taken.has(taskKey(game,t));
+  const assign=(slot,t)=>{const key=taskKey(game,t);if(!key||reserved(t)||goals.has(slot))return false;
+    if(exclusive(t))taken.add(key);goals.set(slot,t);return true;};
+  // Reserve genuine opening work and quest sessions even for human peers.
+  for(const t of unlocked){const owner=exitOpeningState(h,t.route).owner;if(t.kind!=="leaveSite"||owner==null)continue;
+    const own=objectives.get(String(owner))?.find(q=>q.route===t.route);
+    if(own)assign(String(owner),own);else taken.add(taskKey(game,t));}
   for(const [slot,q] of sessions){
     const own=objectives.get(slot)?.find(t=>taskKey(game,t)===q.id);
     if(own)assign(slot,own);else taken.add(q.id);
@@ -368,7 +374,7 @@ export function hospitalBotAssignments(game){
   }
   const pairs=[];
   for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
-    objectives.get(slot).forEach((q,index)=>{if(!taken.has(taskKey(game,q)))pairs.push({slot,q,cost:taskCost(p,q)+index*.2+(q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)});});
+    objectives.get(slot).forEach((q,index)=>{if(!reserved(q))pairs.push({slot,q,cost:taskCost(p,q)+index*.2+(q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)+(hospitalRequiredTask(game,q)?0:2000)});});
   }
   pairs.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(taskKey(game,a.q)).localeCompare(String(taskKey(game,b.q))));
   for(const {slot,q} of pairs)assign(slot,q);
@@ -397,7 +403,9 @@ export function hospitalBotInput(game,slot,p,dt=.025){
     const assigned=hospitalBotAssignments(game),support=hospitalSupportAssignments(game,assigned),goal=assigned.get(String(slot))??support.get(String(slot))??idleHospitalGoal(game,slot,p,assigned);
     return hospitalObjectiveInput(game,slot,p,goal,dt);
   }
-  let tasks=currentTasks(game,p);
+  let tasks=hospitalCaseComplete(game.hospital)?[]:currentTasks(game,p);
+  const required=tasks.filter(t=>hospitalRequiredTask(game,t));
+  if(required.length)tasks=required;
   if(game.questEnabled===true&&tasks.length){
     const active=Object.entries(game.questWork?.sessions||{});
     const available=tasks.filter(t=>{const id=hospitalTaskId(game,t);return !active.some(([owner,q])=>q.id===id&&String(owner)!==String(slot));});
@@ -406,7 +414,8 @@ export function hospitalBotInput(game,slot,p,dt=.025){
   // If teammates have started an alternate route, help complete that work
   // rather than force them back into the main investigation. The initial AI
   // plan remains the full case, preserving the authored rooftop path.
-  const route=escapeTasks(game.hospital)
+  const unlocked=escapeTasks(game.hospital),open=unlocked.filter(t=>exitIsOpen(game.hospital,t.route)).sort((a,b)=>range(p,a)-range(p,b));
+  const route=open[0]??unlocked
     .filter(t=>(game.hospital.routeProgress?.[t.route]||0)>0)
     .sort((a,b)=>(game.hospital.routeProgress[b.route]||0)-(game.hospital.routeProgress[a.route]||0)||range(p,a)-range(p,b))[0];
   const goal=tasks.length?(hasFuse(p)?tasks[0]:tasks[Number(slot)%tasks.length]):route??escapeTasks(game.hospital)[3];
@@ -414,7 +423,7 @@ export function hospitalBotInput(game,slot,p,dt=.025){
 }
 function patrol(game){
   // Visit public objectives and unrelated wards, never a hidden actor.
-  const alternatives=escapeTasks(game.hospital).filter(t=>t.kind==="leaveSite"&&game.hospital.routeReadyAt?.[t.route]!=null);
+  const alternatives=escapeTasks(game.hospital).filter(t=>t.kind==="leaveSite"&&exitIsOpen(game.hospital,t.route));
   // An activated gate/flare is a real public environmental event. Merely
   // preparing a route does not give the hunter the next private objective.
   // Existing hearing and vision still determine actual survivor positions.

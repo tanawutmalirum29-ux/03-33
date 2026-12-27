@@ -3,6 +3,7 @@ import { finishRound } from "./round-outcome.js";
 import { levelName, sites, zoneNames, drawers } from "./dorm-plan.js";
 import { distance, sight } from "./floor.js";
 import { publishQuestCompletion } from "./quest-completion.js";
+import { exitIsOpen, exitOpeningState, finishIndividualEscape } from "./exit-opening.js";
 
 // Each discovery belongs to the team's case file. A disconnect cannot strand
 // half a recording or the only key on someone else's belt.
@@ -16,9 +17,10 @@ export const pages = [
 ];
 export const routes=["front","fire","rear"];
 export const ROUND_SECONDS=18*60+33;
-export const EARLIEST_ESCAPE=Math.ceil(ROUND_SECONDS/2); // 09:17 of actual host simulation time
+// Compatibility for old capture/simulation scripts: there is no minimum round clock.
+export const EARLIEST_ESCAPE=0;
 export const humanCount=g=>g.dorm?.humanCount??1;
-export const escapeReady=g=>(g.team?.time??g.dorm?.elapsed??0)>=EARLIEST_ESCAPE;
+export const escapeReady=g=>!!g.dorm&&done(g,"report");
 const bells=["bell1","bell2","bell3"];
 const allBells=g=>bells.every(id=>done(g,id));
 export const bellRooms=[308,310,311];
@@ -45,17 +47,17 @@ export const tasks={
   roofRelay:task("ห้องเครื่อง","ตรวจชุดระบายควัน","vent","ต่อท่อให้ถึงพัดลมบนดาดฟ้า แล้วปลดสลักเพื่อตรวจหาสาเหตุที่ควันค้างในหอ","พบร่องรอยว่าชุดระบายควันถูกล็อกค้างในคืนไฟไหม้ ส่งใบตรวจนี้พร้อมเทป",["photo"]),
   report:task("ล็อบบี้","ส่งเทปให้พยาบาล","tune","ส่งเทปพร้อมทะเบียนและภาพกล้องจากเครื่องวิทยุที่ล็อบบี้ ก่อนที่หอจะถูกรื้อ","พยาบาลรับหลักฐานครบแล้ว ‘คราวนี้รายงานจะมีชื่อทั้งสองคน รีบออกมาก่อนประตูปิด!’",["tape","roofRelay"]),
   fireKey:task("แม่บ้าน","หยิบกุญแจบันได C","pins","กุญแจชุดนี้เปิดบันไดเหล็กด้านนอกและทางหนีบนดาดฟ้า","ปลดกลอนบันได C ด้านตะวันออกแล้ว",[],{optional:true}),
-  rearKey:task("ครัว","หากุญแจรั้วหลัง","match","แม่ครัวเก็บลูกกุญแจรั้วหลังไว้ในพวงที่ป้ายหลุด","ได้กุญแจประตูบริการด้านหลังหอ",[],{optional:true}),
-  frontKey:task("แผงฉุกเฉินนอกหอ","ปลดรีเลย์ลานหน้า","pins","ตรวจกล่องรีเลย์นอกอาคาร เปิดวงจรประตูหน้าโดยไม่ให้ไฟลัดวงจร","กลไกประตูหน้าพร้อมรับไฟฉุกเฉิน",[],{optional:true}),
-  front:task("ประตูหน้า","ปลดกลอนรั้วหน้า","timing","จากล็อบบี้ใกล้ที่สุดเมื่อเตรียมรีเลย์ลานหน้าแล้ว ใช้ไฟส่วนกลางจ่ายกระแสเข้ากลอนทั้งสาม · ลานหน้าเปิดโล่ง ระวังผีเฝ้ารั้ว","ออกทางประตูหน้า",["report","frontKey"],{zone:0}),
-  fire:task("หนีไฟ","เปิดทางหนีไฟ","balance","ใช้กุญแจบันได C แล้วปรับแรงดันกลอนฉุกเฉินบนดาดฟ้า · เดินไกลจากชั้นหนึ่ง แต่ใกล้กว่าทางพื้นดินเมื่ออยู่ชั้นสามหรือดาดฟ้า","ออกทางหนีไฟดาดฟ้า",["report","fireKey"]),
-  rear:task("รั้วหลัง","ไขรั้วบริการ","pins","ใช้กุญแจจากครัวผ่านประตูบริการทางเหนือ · ต้องเดินผ่านทางเดินยาว มีมุมกำบังให้เปลี่ยนเส้นทางหากผีเฝ้าลานหน้า","ออกทางรั้วหลัง",["report","rearKey"])
+  rearKey:task("ครัว","เปิดตู้คีมตัดโซ่","match","แม่ครัวเก็บลูกกุญแจตู้คีมตัดโซ่ไว้ในพวงที่ป้ายหลุด","ได้คีมตัดโซ่สำหรับรั้วบริการด้านหลังหอ",[],{optional:true}),
+  frontKey:task("แผงฉุกเฉินนอกหอ","ปลดรีเลย์และเตรียมชะแลง","pins","แยกรีเลย์กลอนรั้วหน้า แล้วหยิบชะแลงจากช่องเครื่องมือข้างกล่อง","เตรียมชะแลงและปลดไฟล็อกสำหรับรั้วหน้า",[],{optional:true}),
+  front:task("ประตูหน้า","งัดกลอนเหล็ก","timing","สอดชะแลงแล้วงัดกลอนจนหลุด สะสม 50 วินาที · ลานหน้าเปิดโล่งและเสียงดัง ระวังผีเฝ้ารั้ว","ออกทางประตูหน้า",["report","frontKey"],{zone:0,exit:true}),
+  fire:task("หนีไฟ","หมุนกลอนฉุกเฉิน","balance","ใช้กุญแจบันได C ขึ้นดาดฟ้า แล้วหมุนกลอนที่ขึ้นสนิมจนประตูเปิด สะสม 50 วินาที","ออกทางหนีไฟดาดฟ้า",["report","fireKey"],{exit:true}),
+  rear:task("รั้วหลัง","ตัดโซ่คล้องประตู","pins","ใช้คีมจากครัวตัดโซ่ทีละจังหวะ สะสม 50 วินาที · ทางบริการเหนือมีมุมกำบังและเสียงเบากว่ารั้วหน้า","ออกทางรั้วหลัง",["report","rearKey"],{exit:true})
 };
 for(const [i,n] of bellRooms.entries())tasks["bell"+(i+1)]=task(n,"คืนสัญญาณกริ่ง "+(i+1)+"/3","echo",
   "กดตามไฟที่กะพริบเพื่อกู้เลขท้ายห้อง ตู้กุญแจ 212 ใช้เลขทั้งสามเรียงตามเวลากดกริ่ง","กริ่งจุดที่ "+(i+1)+" ส่งสัญญาณกลับมา",
   ["roll","footage","photo"],{zone:4});
-// Six independently actionable evidence / equipment checks per initial
-// survivor (including bots). A disconnect cannot lower the frozen quota.
+// Six optional supplemental evidence / equipment checks per initial
+// survivor (including bots). They enrich the case without gating the escape.
 // Each job uses a distinct physical station, not repeated completion taps.
 // Secondary evidence stations reuse actual authored equipment footprints.
 // The interaction point is just in front of the fixture, outside its solid
@@ -127,12 +129,12 @@ const audits=[
 for(const [i,[scale,site,title,type,req,clue]] of audits.entries()){
   tasks["audit"+(i+1)]=task(site,title,type,
     "ตรวจสภาพอุปกรณ์ ณ จุดจริง จัดชิ้นส่วนให้ถูกต้องแล้วบันทึกผลไว้ในสำนวนร่วม",clue,
-    req?[req]:[],{scale});
+    req?[req]:[],{scale,optional:true});
 }
 export const names = Object.keys(tasks);
 export const activeTask=(g,id)=>!!tasks[id]&&(tasks[id].scale??1)<=humanCount(g);
 export const activeAudits=g=>names.filter(id=>tasks[id].scale&&activeTask(g,id));
-export const plannedWork=g=>18+6*(humanCount(g)-1);
+export const plannedWork=()=>18;
 export const pendingEvidence=g=>activeAudits(g).filter(id=>!done(g,id));
 const caseWork=["roll","footage","photo",...bells,"safe","unlock","tape","roofRelay","report"];
 // Count only the work needed for a route: optional extra fuse supplies,
@@ -140,10 +142,10 @@ const caseWork=["roll","footage","photo",...bells,"safe","unlock","tape","roofRe
 export function completedWork(g){
   const count=ids=>ids.filter(id=>done(g,id)).length;
   return count(caseWork)+Math.min(2,count(["tools","spare","extra"]))+
-    count(["zone0","zone4","zone2"])+count(activeAudits(g))+
+    count(["zone0","zone4","zone2"])+
     Number(routes.some(id=>done(g,id+"Key")))+Number(routes.some(id=>done(g,id)));
 }
-export const done=(g,id)=>g.dorm.done.includes(id);
+export const done=(g,id)=>routes.includes(id)?exitIsOpen(g,id):g.dorm.done.includes(id);
 export const target=(g,id)=>sites[/^bell[1-3]$/.test(id)?g.order[Number(id.at(-1))-1]:tasks[id]?.site]??secondaryStations[tasks[id]?.site];
 export const siteName=(g,id)=>{
   const at=target(g,id);
@@ -156,7 +158,7 @@ export function newDorm(game,rand=Math.random){
   // Defence caches rise slowly with the initial survivor count. More players
   // do not get proportionally more wards to chain-stun one hunter.
   const supplies=shuffle(Array.from({length:drawers.length},(_,i)=>i),rand).slice(0,Math.min(4,2+Math.floor(count/2)));
-  game.dorm={done:[],humanCount:count,requiredTasks:18+6*(count-1),elapsed:0,escapedSlots:[],power:0,spares:0,opened:[],
+  game.dorm={done:[],humanCount:count,requiredTasks:plannedWork(),elapsed:0,escapedSlots:[],power:0,spares:0,opened:[],
     supplies,wardCaches:[...supplies],
     incident:null,nextScare:22,serial:0,curtains:[],cartMoved:false,cartZ:0};
   game.order=shuffle(bellRooms,rand);
@@ -170,8 +172,7 @@ export const available=(g,id)=>{
   const t=tasks[id];
   if(!t||!g.dorm||!activeTask(g,id)||g.result||!t.requires.every(k=>done(g,k)))return false;
   if(t.zone!=null&&!(g.dorm.power&(1<<t.zone)))return false;
-  if(id==="report"&&pendingEvidence(g).length)return false;
-  if(routes.includes(id)&&done(g,id))return escapeReady(g);
+  if(routes.includes(id)&&done(g,id))return true;
   return !done(g,id)&&(id!=="breaker"||g.dorm.spares>0&&g.dorm.power!==63);
 };
 export const neededZone=g=>[0,4,2].find(i=>!(g.dorm.power&(1<<i)));
@@ -183,7 +184,8 @@ export function objectives(g){
   const zone=neededZone(g);
   const power=zone==null?[]:g.dorm.spares?["breaker"]:["tools","spare","extra"].filter(k=>available(g,k));
   const story=names.filter(k=>!tasks[k].optional&&!tasks[k].supply&&k!=="breaker"&&available(g,k));
-  return zone===0?[...power,...story]:[...story,...power];
+  const evidence=activeAudits(g).filter(k=>available(g,k));
+  return zone===0?[...power,...story,...evidence]:[...story,...power,...evidence];
 }
 // A recommendation must consider every meaningful legal board. The
 // primary list is deliberately narrower for AI/story pacing (e.g. the
@@ -209,17 +211,19 @@ export function dormMission(g,p,preferred=null){
   const list=recommendationObjectives(g),id=recommendDormTask(g,p,list,k=>available(g,k),preferred,objectives(g));
   if(!id){
     const ready=done(g,"report");
-    return {id:null,title:g.result?"จบรอบ":ready&&!escapeReady(g)?"รอเวลาเปิดทางหนี":"ยังไม่มีงานพร้อม",
-      hint:g.result?"ดูผลรอบ":ready&&!escapeReady(g)?"ทางหนีเปิดหลัง 09:17":"ตรวจงานในแผนที่",
-      target:null,why:ready?"เตรียมตัวออกจากหอเมื่อถึงเวลาที่กำหนด":"ตรวจสอบงานที่เหลือในสมุดภารกิจ"};
+    return {id:null,title:g.result?"จบรอบ":"ยังไม่มีงานพร้อม",
+      hint:g.result?"ดูผลรอบ":"ตรวจงานในแผนที่",
+      target:null,why:ready?"เลือกทางหนีที่พร้อมและลงมือเปิด 50 วินาที":"ตรวจสอบงานที่เหลือในสมุดภารกิจ"};
   }
   const t=tasks[id],zone=neededZone(g);
-  const hint=siteName(g,id);
+  let hint=siteName(g,id);
   let title=t.title;
   if(id==="breaker"&&zone!=null)title="เปิดไฟ "+zoneNames[zone];
   if(id.startsWith("bell"))title+=" · ห้อง "+target(g,id).id;
-  if(routes.includes(id)&&done(g,id))title="หนีออกทาง"+t.site;
-  if(id==="report"&&!p?.work&&pendingEvidence(g).length)title="รวบรวมหลักฐานจากทีม";
+  if(routes.includes(id)){
+    if(done(g,id)){title="หนีออกทาง"+t.site;hint+=" · เปิดแล้ว";}
+    else {const progress=exitOpeningState(g,id);hint+=" · "+Math.floor(progress.elapsed||0)+" / 50 วิ";}
+  }
   return {id,title,hint,target:target(g,id),why:t.why};
 }
 export function record(g,id){
@@ -237,25 +241,15 @@ export function finishDormRound(g){
   return false;
 }
 export function finishDormEscape(g,p,id){
-  // Called only from a host-side, range-checked interaction. Do not infer
-  // valid completion from a client-supplied route, claimed time, or result.
-  // Revalidate the key, power and actual elapsed time even for an
-  // already-completed route; never use the completion flag as sole authority.
   if(!routes.includes(id)||!available(g,id)||!done(g,id)||
      !p||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return false;
   const at=target(g,id);
   if(p.floor!==at.floor||distance(p,at)>1.85||!sight(p,at,g))return false;
-  const slot=Object.keys(g.players).find(key=>g.players[key]===p);
-  if(slot==null||g.dorm.escapedSlots.includes(slot))return false;
-  p.escaped=true;p.escapeRoute=id;p.eliminated=true;p.light=false;p.running=false;
-  delete p.work;delete p.repair;
-  g.dorm.escapedSlots.push(slot);
-  g.dorm.exit??=id;
-  finishDormRound(g);
-  return true;
+  return finishIndividualEscape(g,p,id);
 }
 export function complete(g,id,zone,p){
-  if(!available(g,id)||done(g,id))return false;
+  // Final exits cannot be completed by a puzzle or a fabricated completion request.
+  if(routes.includes(id)||!available(g,id)||done(g,id))return false;
   const d=g.dorm;
   if(id==="breaker"){
     if(!Number.isInteger(zone)||zone<0||zone>5||d.power&(1<<zone))return false;
@@ -265,7 +259,6 @@ export function complete(g,id,zone,p){
     d.done.push(id);
     if(tasks[id].supply)d.spares+=2;
     if(id.startsWith("bell"))g.rung++;
-    if(routes.includes(id)&&escapeReady(g)&&p)finishDormEscape(g,p,id);
   }
   const station=target(g,id);
   if(station)publishQuestCompletion(g,station);

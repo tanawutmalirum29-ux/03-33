@@ -8,7 +8,7 @@ import {questView,questBotRequest} from "../src/quest-work.js";
 import {questPresentation,sampleQuestMotion} from "../src/quest-motion.js";
 import {completePrereqFixture,completeCaseFixture} from "../test/hospital-case-fixture.js";
 const expected=[3,4,5,5,5,6,6,6],plan=hospitalPlans[ROOF];
-assert.equal(hospitalScenario.seconds,1593);assert.equal(MINIMUM_ESCAPE_SECONDS,797);
+assert.equal(hospitalScenario.seconds,1593);assert.equal(MINIMUM_ESCAPE_SECONDS,0);
 function fixture(n,seed){
   const random=Math.random;
   try{
@@ -86,11 +86,11 @@ for(const [i,total] of expected.entries()){
   }
 }
 const seen=new Set();
-for(const seed of [1,185,559])for(const phase of [0,1,2,3]){
+for(const seed of [1,185,559])for(const phase of [0,1]){
   const g=fixture(8,seed),h=g.hospital;
   completeCaseFixture(h);g.installed=2;h.routeProgress[3]=phase;
   const q=hospitalEscapePlans(h)[3].prep[phase];
   if(seen.has(q.id))continue;
   seen.add(q.id);run(g,8,seed,q,"hospital:route:3:"+phase);
 }
-assert.deepEqual([...seen].sort(),[0,4,5,6,7,8]);
+assert.deepEqual([...seen].sort(),[4,5,7,8]);

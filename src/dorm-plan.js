@@ -54,7 +54,7 @@ function room(f,id,name,x,z,w,d) {
   return r;
 }
 function station(f,id,x,z,dx=0,dz=1,kind="desk"){
-  const at={kind,id,x,z,floor:f,v2:true,dx,dz,w:dx?.75:1.65,d:dx?1.25:.76};
+  const at={kind,id,x,z,floor:f,v2:true,dx,dz,w:dx?.75:1.65,d:kind==="gate"?.18:dx?1.25:.76};
   if(kind!=="lock")plans[f].props.push(at);
   at.stand={floor:f,x:x+dx*1.23,z:z+dz*1.23,v2:true};
   sites[id]=at;
@@ -85,7 +85,12 @@ for(const f of levels){
   // External fire escape with a return walkway on every landing.
   if(f>1){
     wall(f,27.8,9.5,.14,12,"rail");
-    wall(f,25.4,3.5,4.8,.14,"rail");
+    if(roof){
+      // The roof exit occupies the gap in this guard rail. Closed gate
+      // collision lives at its authored site just inside the boundary.
+      wall(f,(23+25.975)/2,3.5,25.975-23,.14,"rail");
+      wall(f,(27.625+27.8)/2,3.5,27.8-27.625,.14,"rail");
+    }else wall(f,25.4,3.5,4.8,.14,"rail");
     wall(f,25.4,15.5,4.8,.14,"rail");
   }
   if(!roof){
@@ -272,7 +277,7 @@ for(const x of [-16,-14,-12,-10])prop(4,"line",x,0,.18,6);
 for(const z of [-3,0,3])prop(4,"motor",13,z,2.1,1.6);
 prop(4,"antenna",3,13,.6,.6);
 prop(4,"bench",-4,11,2.6,.7);
-for(const z of [-24,24])wall(1,0,z,60,.22,"fence");
+for(const z of [-24,24])for(const side of [-1,1])wall(1,side*(30+.825)/2,z,30-.825,.22,"fence");
 for(const x of [-30,30])wall(1,x,0,.22,48,"fence");
 for(const x of [-23,-19,-15,-11])prop(1,"car",x,20.2,2.25,4.3);
 for(const x of [13,15,17,19])prop(1,"bike",x,20.7,.66,2);

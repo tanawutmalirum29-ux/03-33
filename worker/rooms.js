@@ -98,6 +98,16 @@ export class Room extends DurableObject {
     const [from]=this.ctx.getTags(socket);
     if(!from||!this.sockets(from).includes(socket)||!this.current(socket,from,await this.read()))return;
     if(msg?.type==="ping"){send(socket,{type:"pong"});return;}
+    if(msg?.type==="map"&&from==="host"&&["dorm","hospital"].includes(msg.data?.map)){
+      await this.ctx.blockConcurrencyWhile(async()=>{
+        const members=await this.prune(await this.read());
+        if(!members.host||!this.current(socket,from,members))return;
+        const map=msg.data.map;
+        members.host.map=map;members.host.dormV2=map==="dorm";
+        await this.persist(members);
+        for(const id of Object.keys(members))this.send(id,{type:"map",ok:true,map,dormV2:map==="dorm"});
+      });return;
+    }
     if(msg?.type==="mode"&&from==="host"&&typeof msg.data?.dormV2==="boolean"){
       await this.ctx.blockConcurrencyWhile(async()=>{
         const members=await this.prune(await this.read());

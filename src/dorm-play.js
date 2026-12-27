@@ -1,13 +1,14 @@
 import { DORM_SOUND_LIMIT, DORM_SOUND_LIFETIME } from "./dorm-audio-events.js";
 import { distance, sight } from "./floor.js";
 import { plans, sites, curtains, cartPosition, floorSounds, drawers } from "./dorm-plan.js";
-import { available, activeTask, complete, done, names, pages, target, tasks, routes, finishDormEscape, escapeReady, pendingEvidence } from "./dorm-quests.js";
+import { available, activeTask, complete, done, names, pages, target, tasks, routes, finishDormEscape } from "./dorm-quests.js";
 import { advanceBoard, boardFor, press, puzzleView } from "./dorm-puzzles.js";
 import { animate } from "./actor-motion.js";
 import { addItem, full, nearbyDrop, itemTypes } from "./inventory.js";
 import { emitNoise, ghostCanSee } from "./hearing.js";
 import { recordListenActivity } from "./listen-perk.js";
 import { hunters,asHunter } from "./hunters.js";
+import {beginExitOpening,exitOpeningState,cancelExitOpening} from "./exit-opening.js";
 
 const host=new WeakMap();
 const near=(g,p,q,r=1.85)=>distance(p,q)<=r&&sight(p,q,g);
@@ -17,6 +18,10 @@ const aimed=(p,q)=>{
 };
 export const atWork=(g,p,id)=>!!target(g,id)&&near(g,p,target(g,id),id==="unlock"?1.52:1.85);
 export function workOwner(g,id){
+  if(routes.includes(id)){
+    const owner=exitOpeningState(g,id).owner;
+    return owner==null?undefined:g.players[owner];
+  }
   return Object.values(g.players).find(p=>!p.eliminated&&!p.downed&&p.work?.id===id);
 }
 const locked=text=>({kind:"locked",text});
@@ -43,6 +48,7 @@ export function floorNoise(g,p,slot){
 export function dormAction(g,p){
   const d=g.dorm,plan=plans[p.floor];
   if(p.adrenalinePending)return null;
+  if(p.exitPose)return {kind:"exitCancel",idTask:p.exitPose.id,text:"ยกเลิกการเปิดทางหนี",verb:"ยกเลิก"};
   if(p.work)return {kind:"cancel",text:"พักงาน"};
   const drop=nearbyDrop(g,p);
   if(drop&&p.pitch<-.5&&!full(p))return {kind:"pickup",id:drop.item.id,text:"เก็บ"+itemTypes[drop.item.type].name};
@@ -62,6 +68,10 @@ export function dormAction(g,p){
     }
     const owner=workOwner(g,id);
     if(owner)continue;
+    if(routes.includes(id)){
+      const progress=exitOpeningState(g,id);
+      return {kind:"dormOpen",idTask:id,text:tasks[id].title+" · "+Math.floor(progress.elapsed||0)+"/50 วิ",verb:"เปิด"};
+    }
     return {kind:"dormWork",idTask:id,text:tasks[id].title,verb:"ลงมือ"};
   }
   const page=pages.findIndex(([room],i)=>!g.notes[i]&&near(g,p,sites[room]));
@@ -70,9 +80,7 @@ export function dormAction(g,p){
   if(jobs.length){
     const id=jobs[0],t=tasks[id];
     const owner=workOwner(g,id);
-    if(owner)return locked(owner.name+" กำลังทำอยู่");
-    if(routes.includes(id)&&done(g,id)&&!escapeReady(g))return locked("ทางออกพร้อมแล้ว · ออกได้หลังเวลา 09:17 นับจากเริ่มรอบ");
-    if(id==="report"&&pendingEvidence(g).length)return locked("หลักฐานของทีมยังไม่ครบ · เหลือ "+pendingEvidence(g).length+" จุด ดูแผนที่");
+    if(owner)return {...locked(owner.name+" กำลังทำอยู่"),...(routes.includes(id)?{idTask:id}:{})};
     if(id==="breaker")return locked(d.power===63?"จ่ายไฟครบทุกโซน":"หาฟิวส์ที่ห้องช่าง ซักรีด หรือ รปภ.");
     if(t.zone!=null&&!(d.power&(1<<t.zone)))return locked("วงจรนี้ยังไม่มีไฟ · ตู้ไฟชั้น 1");
     const missing=t.requires.find(k=>!done(g,k));
@@ -102,7 +110,7 @@ export function dormAction(g,p){
 }
 const workCue=type=>({vent:"dormTurn",circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
 function begin(g,p,id){
-  if(!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return;
+  if(routes.includes(id)||p.exitPose||!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return;
   let boards=host.get(g);
   if(!boards){boards=new Map();host.set(g,boards);}
   let b=boards.get(id);
@@ -120,6 +128,11 @@ export function dormUse(g,p,a){
   if(p.adrenalinePending)return false;
   switch(a.kind){
     case "dormWork":begin(g,p,a.idTask);return true;
+    case "dormOpen":
+      if(routes.includes(a.idTask)&&available(g,a.idTask)&&!done(g,a.idTask)&&atWork(g,p,a.idTask)&&!p.work)
+        beginExitOpening(g,p,a.idTask,target(g,a.idTask));
+      return true;
+    case "exitCancel":cancelExitOpening(g,p);return true;
     case "dormEscape":
       if(atWork(g,p,a.idTask))finishDormEscape(g,p,a.idTask);
       return true;

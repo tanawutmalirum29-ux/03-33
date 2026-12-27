@@ -615,3 +615,46 @@ test("hospital-specific sound cancellation clears scheduled rotor/flare voices w
   f.engine.hospitalSound("flareLaunch",{gain:1,at:[0,NaN,0]});
   assert.equal(f.ctx.sources.length,n);
 });
+
+test("exit audio follows host progress, cancels immediately, resumes saved stage, and stops stale guest work",async()=>{
+ const f=fixture();f.gesture();await flush();
+ const player={x:0,z:-4,floor:3,job:"runner"},point={x:0,z:-4,floor:3};
+ const p2={...player};
+ const record={elapsed:0,owner:0,point,open:false};
+ const g={installed:2,players:{0:player,1:p2},exitOpenings:{front:record}};
+ const sync=(ms,options={})=>f.engine.syncExitOpeningAudio(g,player,0,ms,options);
+ f.engine.sound("doorOpen");const ordinary=effects(f.ctx).slice();
+ sync(0);const first=effects(f.ctx).filter(v=>!ordinary.includes(v));assert(first.length>=2);
+ const n=f.ctx.sources.length;record.elapsed=.5;sync(500);assert.equal(f.ctx.sources.length,n);
+ record.owner=null;sync(510);assert(first.every(v=>v.stopped&&v.disconnected));assert(ordinary.every(v=>!v.stopped));
+ record.elapsed=25;record.owner=1;sync(520);const resumed=effects(f.ctx).filter(v=>!ordinary.includes(v));assert(resumed.length>=2);
+ sync(1271);assert(resumed.every(v=>v.stopped&&v.disconnected)); // snapshot stalled for >750ms
+ record.elapsed=25.2;sync(1300);const continued=effects(f.ctx).filter(v=>!ordinary.includes(v));assert(continued.length>=2);
+ record.elapsed=50;record.open=true;record.owner=null;sync(1350);assert(continued.every(v=>v.stopped));
+ const opened=effects(f.ctx).filter(v=>!ordinary.includes(v));assert(opened.length>=2);
+ const count=f.ctx.sources.length;sync(1400);assert.equal(f.ctx.sources.length,count); // no repeated completion cue
+ sync(1401,{enabled:false});assert(opened.every(v=>v.stopped&&v.disconnected));
+ assert(ordinary.every(v=>!v.stopped));assert.ok(loops(f.ctx).length);
+});
+
+test("actual host hunter opening cue plays once and local renderer does not duplicate or immediately cut it",async()=>{
+ const f=fixture();f.gesture();await flush();
+ const ghost={x:0,z:-4,floor:3,type:"warden"};
+ f.engine.heardSound("exit-hospital-2:2",.65,.4);const heard=effects(f.ctx).slice();assert(heard.length>=2);
+ const count=f.ctx.sources.length;
+ f.engine.syncExitOpeningAudio({players:{},exitOpenings:{2:{open:false}}},ghost,0,1,{ghost:true});
+ assert.equal(f.ctx.sources.length,count);assert(heard.every(v=>!v.stopped));
+ f.engine.stopExitOpeningSounds();assert(heard.every(v=>v.stopped&&v.disconnected));
+ assert.ok(loops(f.ctx).length);
+});
+
+test("helicopter flare sounds once on crossing 37.5s; interrupted saved progress resumes rotor without refiring",async()=>{
+ const f=fixture();f.gesture();await flush();
+ const p={x:0,z:-4,floor:3},record={elapsed:37.4,owner:0,point:{...p},open:false};
+ const game={hospital:{},installed:2,players:{0:p,1:{...p}},exitOpenings:{3:record}};
+ const sync=ms=>f.engine.syncExitOpeningAudio(game,p,0,ms);
+ sync(0);const before=f.ctx.sources.length;
+ record.elapsed=37.5;sync(100);const flare=f.ctx.sources.length-before;assert.equal(flare,8); // two flare textures + six rotor voices
+ record.owner=null;sync(110);
+ const n=f.ctx.sources.length;record.owner=1;sync(200);assert.equal(f.ctx.sources.length-n,7); // radio + six rotor voices; no flare
+});

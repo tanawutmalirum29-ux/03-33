@@ -1,3 +1,4 @@
+import {exitChoreography} from "./exit-motion.js";
 import { addDormCamera } from "./dorm-cctv-models.js";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -586,7 +587,77 @@ function drawerBatch(detail,b,materials,floor){
     if(changed){faces.instanceMatrix.needsUpdate=true;handles.instanceMatrix.needsUpdate=true;}
   };
 }
-export const exitVisualReady=(game,route)=>done(game,"report")&&done(game,route)&&escapeReady(game)&&!game.result;
+export const exitVisualReady=(game,route)=>game?.exitOpenings!=null?!!game.exitOpenings[route]?.open:done(game,"report")&&done(game,route)&&escapeReady(game)&&!game.result;
+// Distinct exit hardware. Existing gate props define the authoritative
+// footprint; leaf and mechanism transforms derive only from saved progress.
+function dormExitHardware(detail,build,floor){
+  const rows=[];
+  for(const [route,id] of [["front","ประตูหน้า"],["rear","รั้วหลัง"],["fire","หนีไฟ"]]){
+    const at=sites[id];if(at.floor!==floor)continue;
+    const root=new T.Group();root.position.set(at.x,0,at.z);root.rotation.y=Math.atan2(at.dx,at.dz);detail.add(root);
+    const half=at.w/2,bracket=build(root);
+    for(const side of [-1,1]){
+      bracket.box(side*(half+.055),1.18,0,.11,2.36,.21,"plain",iron);
+      for(const y of [.43,1.96])bracket.box(side*half,y,.055,.12,.11,.20,"plain",dark);
+    }
+    bracket.finish();
+    const leaves=[];
+    for(const side of [-1,1]){
+      const leaf=new T.Group();leaf.position.x=side*half;root.add(leaf);
+      const m=build(leaf),cx=-side*half*.5;
+      if(route==="fire"){
+        m.box(cx,1.18,0,half-.025,2.28,.14,"plain",iron);
+        for(let i=0;i<4;i++)m.box(cx,.36+i*.49,.08,half-.06,.05,.08,"plain",dark);
+      }else{
+        for(const y of [.17,1.12,2.22])m.box(cx,y,0,half-.025,.10,.12,"plain",iron);
+        for(let i=0;i<4;i++)m.box(-side*(.10+i*.185),1.18,0,.047,2.12,.08,"plain",iron);
+        m.box(-side*(half-.055),1.16,0,.075,2.26,.13,"plain",dark);
+        if(route==="front")m.box(cx,1.10,.05,half-.09,.40,.10,"plain",0x7e5744);
+      }
+      m.finish();leaves.push({side,leaf});
+    }
+    const mechanism=new T.Group();mechanism.position.set(0,1.17,.14);root.add(mechanism);
+    const m=build(mechanism);
+    const chain=[];
+    let cover=null,wheel=null;
+    if(route==="front"){
+      m.box(-.15,0,0,.34,.13,.085,"plain",0x92583d);
+      m.box(.14,0,0,.29,.12,.085,"plain",iron);
+      m.box(0,0,.055,.25,.041,.075,"plain",brass);
+    }else if(route==="rear"){
+      // Alternating chain link planes; split around the severed middle.
+      for(let i=0;i<7;i++){
+        const ring=new T.Group();ring.position.set((i-3)*.082,0,.055);mechanism.add(ring);
+        const q=build(ring);q.part(new T.TorusGeometry(.058,.015,6,10),0,0,0,"plain",rust,0,i%2?0:pi/2,i%2?pi/2:0);q.finish();chain.push(ring);
+      }
+      m.box(.11,-.13,.04,.14,.18,.095,"plain",0x92764c);
+      m.part(new T.TorusGeometry(.057,.016,6,12,Math.PI),.11,-.037,.055,"plain",iron);
+    }else{
+      m.box(0,.09,-.016,.45,.38,.105,"plain",dark);
+      cover=new T.Group();cover.position.set(0,.23,.065);mechanism.add(cover);
+      const c=build(cover);c.box(0,-.145,0,.43,.30,.074,"plain",rust);c.finish();
+      wheel=new T.Group();wheel.position.set(0,.08,.125);mechanism.add(wheel);
+      const w=build(wheel);w.part(new T.TorusGeometry(.155,.024,8,20),0,0,0,"plain",brass);
+      for(const a of [0,pi/3,2*pi/3])w.box(0,0,0,.034,.28,.052,"plain",iron,0,a);
+      w.finish();
+    }
+    m.finish();rows.push({route,leaves,mechanism,chain,cover,wheel,root});
+  }
+  return game=>{
+    for(const row of rows){
+      const {progress,leaf}=exitChoreography(game,row.route),p=progress|| (game?.exitOpenings==null&&exitVisualReady(game,row.route)?1:0);
+      const fraction=p===1?1:leaf;
+      for(const {side,leaf:obj} of row.leaves)obj.rotation.y=-side*Math.PI*.47*fraction;
+      row.mechanism.visible=p<.97;
+      if(row.route==="front"){row.mechanism.rotation.z=.58*Math.max(0,Math.min(1,(p-.25)/.50));row.mechanism.position.y=1.17-.17*Math.max(0,(p-.5)*2);}
+      if(row.route==="rear")for(const [i,link] of row.chain.entries()){
+        const tear=Math.max(0,Math.min(1,(p-.5)/.25));link.position.y=-tear*(.07+.1*Math.abs(i-3));link.position.x=(i-3)*(.082+.018*tear);link.visible=!(i===3&&p>=.75);
+      }
+      if(row.cover)row.cover.rotation.x=-1.55*Math.min(1,p*4);
+      if(row.wheel)row.wheel.rotation.z=-2.6*Math.PI*Math.max(0,Math.min(1,(p-.25)/.5));
+    }
+  };
+}
 function exitIndicators(detail,build,floor){
   const rows=[];
   for(const [route,site] of [["front","ประตูหน้า"],["rear","รั้วหลัง"],["fire","หนีไฟ"]]){
@@ -704,7 +775,8 @@ export function buildDormScene(scene,build,materials,sign,glow,uniforms){
       for(let i=0;i<9;i++)shell.box(bx-.58+i*.145,2.34+.024*Math.sin(i*2.3),bz,.12,.13,.19,"plain",i%2?0x6b4d40:0x847565);
       plate("ช่องผนังพัง",bx,2.71,bz-.10,.95,pi);
     }
-    for(const p of plans[floor].props)furnishings(p,b,art,plate,materials);
+    for(const p of plans[floor].props)if(p.kind!=="gate")furnishings(p,b,art,plate,materials);
+    exitUpdates.push(dormExitHardware(detail,build,floor));
     bedroomLights.push(bedroomLightBatch(detail,materials,floor));
     drawerUpdates.push(drawerBatch(detail,b,materials,floor));
     exitUpdates.push(exitIndicators(detail,build,floor));

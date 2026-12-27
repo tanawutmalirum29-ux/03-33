@@ -1,9 +1,9 @@
 // One local, north-up floor map. The world/journal already provide the
 // geometry and quest targets; no additional network position is requested.
 import { hospitalPlans, levels as hospitalLevels, levelName as hospitalLevelName, outlines, grounds, cores, F1 } from "./hospital-plan.js";
-import { hospitalQuestOverview } from "./hospital.js";
+import { hospitalQuestOverview,hospitalEscapePlans } from "./hospital.js";
 import { plans, flights, levelName, stairFoot } from "./dorm-plan.js";
-import { recommendationObjectives, available, target } from "./dorm-quests.js";
+import { recommendationObjectives, available, target,routes } from "./dorm-quests.js";
 import { walls, roomsOn, desk, panel, radio, exit, bells, locationLabel } from "./floor.js";
 import { stairs } from "./stairs.js";
 import { valves } from "./story.js";
@@ -11,6 +11,7 @@ import { CONTROL_ROOM } from "./cameras.js";
 import { questCompletionNotices } from "./quest-completion.js";
 import { wave, revealed, echoLocation } from "./echo.js";
 import { listenPulse } from "./listen-perk.js";
+import {exitProgress} from "./exit-ui.js";
 
 const finiteAt=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
 const validFloor=(game,f)=> (game.hospital?hospitalLevels:game.dorm?[1,2,3,4]:[2,3]).includes(f);
@@ -30,8 +31,18 @@ export function liveMapData(game,viewer,task){
  if(ghost){
    for(const q of questCompletionNotices(game))push(map.quest,q,{kind:"completion"});
  }else if(game.hospital){
-   const tasks=hospitalQuestOverview(game).filter(t=>["open","working"].includes(t.status));
-   for(const q of tasks)push(map.quest,q,{kind:"quest",selected:q.id===task?.id,id:q.id});
+   const tasks=hospitalQuestOverview(game).filter(t=>["open","working"].includes(t.status)||t.type==="exit"&&t.status==="done"&&exitProgress(game,t.route).open);
+   for(const q of tasks){
+     const route=q.type==="exit",p=route?exitProgress(game,q.route):null;
+     push(map.quest,q,{kind:route?"exit":"quest",selected:q.id===task?.id,id:q.id,...(route?{exitOpen:p.open,exitPercent:p.percent}:null)});
+   }
+   // Open exits remain visible after their preparation is complete and
+   // the task is no longer offered as a quest.
+   for(const [i,plan] of hospitalEscapePlans(game.hospital).entries()){
+     const p=exitProgress(game,i);
+     if(p.open&&!tasks.some(q=>q.type==="exit"&&Number(q.route)===i))
+       push(map.quest,plan.exit,{kind:"exit",selected:false,id:"hospital:route:"+i+":open",exitOpen:true,exitPercent:100});
+   }
    const selected=tasks.find(t=>t.id===task?.id);
    if(selected&&selected.floor!==floor){
      for(const q of cores)push(map.quest,{x:q.x,z:q.z,floor},{kind:"stairs",selected:true,up:selected.floor>floor});
@@ -39,10 +50,12 @@ export function liveMapData(game,viewer,task){
  }else if(game.dorm){
    const ids=new Set([...recommendationObjectives(game),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);
    if(task?.id&&(available(game,task.id)||viewer.work?.id===task.id))ids.add(task.id);
+   for(const id of routes){const p=exitProgress(game,id);if(p.open||p.elapsed>0)ids.add(id);}
    for(const id of ids){
      const at=target(game,id);if(!at)continue;
      const q=at.kind==="lock"||at.id==="312-lock"?at.stand??at:at;
-     push(map.quest,q,{kind:"quest",selected:id===task?.id,id,room:typeof at.id==="number"?at.id:null});
+     const route=routes.includes(id),p=route?exitProgress(game,id):null;
+     push(map.quest,q,{kind:route?"exit":"quest",selected:id===task?.id,id,room:typeof at.id==="number"?at.id:null,...(route?{exitOpen:p.open,exitPercent:p.percent}:null)});
    }
    if(task?.target?.floor&&task.target.floor!==floor&&ids.has(task.id)){
      const up=task.target.floor>floor;
@@ -169,7 +182,17 @@ function drawDynamic(c,game,map,yaw){
      c.strokeText(q.up?"↑":"↓",x,y);c.fillText(q.up?"↑":"↓",x,y);
      continue;
    }
-   drawDiamond(c,x,y,q.selected?9:6,q.kind==="completion"?"#ff8c60":"#ffce75");
+   if(q.kind==="exit"){
+     drawDiamond(c,x,y,q.selected?10:8,q.exitOpen?"#85f0b3":"#fc9a61");
+     c.fillStyle="#071a14";c.font="bold 9px sans-serif";c.textAlign="center";c.textBaseline="middle";
+     c.fillText(q.exitOpen?"✓":"↗",x,y);
+     // Open or partially operated exit remains distinct even without
+     // relying on color; the icon and % reflect public host state.
+     if(!q.exitOpen&&q.exitPercent>0){
+       c.fillStyle="#fff2d2";c.strokeStyle="#071a14";c.lineWidth=2;c.font="bold 9px sans-serif";
+       c.strokeText(q.exitPercent+"%",x,y+13);c.fillText(q.exitPercent+"%",x,y+13);
+     }
+   }else drawDiamond(c,x,y,q.selected?9:6,q.kind==="completion"?"#ff8c60":"#ffce75");
    if(q.selected){
      c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.strokeStyle="#ffdf92";c.lineWidth=2;c.stroke();
    }
@@ -214,7 +237,7 @@ export function createLiveMinimap(panel,canvas,heading,cross){
    const title=floorTitle(map.floor)+(count&&!map.ghost?" · จุด "+count:"");
    if(heading.textContent!==title)heading.textContent=title;
    const legend=heading.parentElement.querySelector("span");
-   if(legend){const text=map.ghost?"◆ สำเร็จ":"◆ งาน";if(legend.textContent!==text)legend.textContent=text;}
+   if(legend){const text=map.ghost?"◆ สำเร็จ":map.quest.some(q=>q.kind==="exit")?"◆ งาน · ✓ หนี":"◆ งาน";if(legend.textContent!==text)legend.textContent=text;}
    canvas.setAttribute("aria-label","แผนที่ "+title+" · ลูกศรคือตัวคุณ");
    const extra=crossFloorLabel(map.crossFloor);cross.hidden=!extra;
    if(cross.textContent!==extra)cross.textContent=extra;cross.title=extra;

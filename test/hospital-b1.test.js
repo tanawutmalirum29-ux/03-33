@@ -176,8 +176,8 @@ test("real console edges align with repair poses including shared fuse drawers a
   }
 });
 
-test("the B1 gate never pre-arms, and its local motor and stop cues follow one clock",()=>{
-  const g=game(),p=g.players[0],h=g.hospital,route=hospitalEscapePlans(h)[2],wait=escapePlans[2].wait;
+test("the B1 gate cannot pre-arm and shutters retain exact saved 30% and 60% work",()=>{
+  const g=game(),p=g.players[0],h=g.hospital,route=hospitalEscapePlans(h)[2];
   for(const q of [...route.prep,route.exit]){
     Object.assign(p,point(q.x,q.z),{floor:q.floor});
     assert.equal(hospitalAction(g,p).kind,"locked");
@@ -186,21 +186,13 @@ test("the B1 gate never pre-arms, and its local motor and stop cues follow one c
     assert.equal(g.result,"");
   }
   assert(!hospitalClear(0,40,B,g)&&!hospitalClear(0,40.2,B,g));
-  const state={next:Infinity},heard=[],play=(kind,cue)=>heard.push({kind,...cue});
-  h.routeReadyAt[2]=h.liftClock+wait;
-  assert.equal(parkingShutter(h,wait),0);
-  completeCaseFixture(h);h.routes=[2];h.routeProgress={2:4};
-  const start=h.liftClock;
-  for(const t of [0,2,3,3.1,6,9,12,14,15,16]){
-    h.liftClock=start+t;
-    const before=JSON.stringify(g);
-    hospitalAudio(g,p,0,t*1000,state,play);
-    assert.equal(JSON.stringify(g),before);
-    const phase=parkingShutter(h,wait);
-    assert(t<2.7?phase===0:t>=15?phase===1:phase>0&&phase<1);
+  completeCaseFixture(h);h.routeProgress={2:route.prep.length};
+  for(const [seconds,expected] of [[0,0],[12.5,0],[25,.30],[37.5,.60],[50,1]]){
+    g.exitOpenings[2]={elapsed:seconds,open:seconds===50,owner:seconds===50?null:0};
+    assert.equal(parkingShutter(h,15),expected);
+    g.exitOpenings[2].owner=null;h.liftClock+=20;
+    assert.equal(parkingShutter(h,15),expected);
   }
-  assert.deepEqual(heard.map(m=>m.kind),["motor","motor","motor","motor","metal"]);
-  assert(heard.every(c=>c.gain>0&&c.at.every(Number.isFinite)));
 });
 
 test("all B1 light controls respond to both roles and the two powered camera feeds remain on the live console",()=>{

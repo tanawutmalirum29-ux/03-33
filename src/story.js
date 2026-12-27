@@ -300,7 +300,7 @@ function objectivePoint(game,action){
     if(action.kind==="panel")return hospitalChapters[2][0];
     if(action.kind==="task"||action.kind==="fuse")return caseChapter(game.hospital,action.chapter)[action.index];
     if(action.kind==="unlock")return action;
-    if(action.kind==="leaveSite"&&game.hospital.routeReadyAt?.[action.route]==null)return action;
+    // Opening/escaping an exit is audible, not an automatic quest marker.
     return null;
   }
   if(action.kind==="panel"||action.kind==="pump")return {...panel,floor:action.kind==="panel"?3:2};

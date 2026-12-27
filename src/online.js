@@ -40,7 +40,7 @@ export function sanitizeRemoteInput(raw){
   run:raw.run===true,crouch:raw.crouch===true,light:raw.light===true,
   ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
   skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,
-  use:raw.use===true||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)?raw.use:false,
+  use:raw.use===true||raw.use==="exit:cancel"||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)?raw.use:false,
   ward:raw.ward===true||itemId(raw.ward)?raw.ward:false,
   drop:itemId(raw.drop)?raw.drop:false,channel:[-1,1,2,3,4].includes(raw.channel)?raw.channel:false,
  };
@@ -104,6 +104,17 @@ export class Lobby {
   this.frameBatchBytes+=bytes;
  }
  applyLiveMap(map){this.events.map=liveMap(map);this.events.dormV2=this.events.map==="dorm";this.limit=V2_PLAYERS;}
+ // Only a host may change a live lobby map. During a rematch signaling is
+ // already closed; the current peer room snapshot remains host-authoritative.
+ requestLiveMap(map,rematch=false){
+  if(!this.host||this.closed||this.pendingMap||!["dorm","hospital"].includes(map)||map===this.events.map)return false;
+  if(this.inGame){
+   if(!rematch)return false;
+   this.applyLiveMap(map);this.events.mapChanged?.(map);this.save();return true;
+  }
+  if(!this.signalReady||!this.relay(null,"map",{map}))return false;
+  this.pendingMap=map;this.updateStatus();return true;
+ }
  // V1 is no longer selectable over the live signaling protocol.
  requestDormMode(){return false;}
  error(text){if(!this.closed)this.events.error(text);}
@@ -116,7 +127,7 @@ export class Lobby {
   this.save();
   if(old!==this.status)this.events.connection?.(this.status);
  }
- canStart(){return this.inGame||this.signalReady&&this.connected().length===this.peers.size&&![...this.peers.values()].some(p=>p.signalAway);}
+ canStart(){return !this.pendingMap&&(this.inGame||this.signalReady&&this.connected().length===this.peers.size&&![...this.peers.values()].some(p=>p.signalAway));}
  // Seats are reserved independently of a temporarily lost data channel.
  members(){return this.host?[...this.peers.values()].map(p=>p.slot):[];}
  reserve(id,slot){
@@ -305,8 +316,13 @@ export class Lobby {
    return this.error(terminal[reason]||"ห้องถูกปิดแล้ว");
   }
   if(type==="mode")return;
+  if(type==="map"){
+   if(!["dorm","hospital"].includes(map))return;
+   this.applyLiveMap(map);this.pendingMap=null;
+   this.events.mapChanged?.(map);this.updateStatus();return;
+  }
   if(type==="ready"){
-   this.applyLiveMap(map??this.events.map);
+   this.applyLiveMap(map??this.events.map);this.pendingMap=null;
    this.everReady=true;this.signalReady=true;this.retryDelay=500;this.reconnectSince=0;
    if(this.host&&Array.isArray(members)){
     const live=members.filter(validPeerId);

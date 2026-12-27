@@ -68,9 +68,9 @@ test("every fixed roster 22–64 has a unique acyclic graph and at least n indep
     const specs=hospitalQuestSpecs(g);
     assert.equal(specs.filter(q=>q.verificationTier===tier&&tier>0).length,tier?6*(n-1):0);
     const send=graph.find(q=>q.id===caseId(8,0)),close=graph.find(q=>q.id===caseId(9,0));
-    assert(supplemental.every(q=>close.requires.includes(q.id)));
-    assert(supplemental.filter(q=>q.chapter<9&&q.task.questType==="documents").every(q=>send.requires.includes(q.id)));
-    assert(supplemental.filter(q=>q.task.questType==="valve").every(q=>!send.requires.includes(q.id)));
+    assert(supplemental.every(q=>!close.requires.includes(q.id)&&!send.requires.includes(q.id)&&!q.required));
+    assert.equal(graph.filter(q=>q.required).length,22);
+    assert(graph.filter(q=>q.required).every(q=>q.requires.every(id=>graph.find(n=>n.id===id).required)));
     for(let k=0;k<graph.length;k++){
       const next=graph.find(q=>!done.has(q.id)&&q.requires.every(id=>done.has(id)));
       assert(next,"dependency cycle");done.add(next.id);
@@ -109,7 +109,7 @@ test("live registry/CCTV require real dual fuse installation, offline ambulance 
   solve(g,0,node(g,1,1).task);solve(g,0,chapters[2][0]);
   assert.equal(g.installed,2);assert(logHas(g,2,0));assert.equal(g.hospital.log.filter(([c,i])=>c===2&&i===0).length,1);
   assert(ready(g,0,3,1));assert.equal(hospitalQuestOverview(g).find(q=>q.id===cctv.id).status,"open");
-  assert.equal(g.hospital.chapter,0,"unrelated intake extras intentionally not finished");
+  assert.equal(g.hospital.chapter,3,"optional intake extras no longer block mandatory chapter progress");
   assert.deepEqual(escapeTasks(g.hospital),[]);
 });
 
@@ -152,11 +152,11 @@ test("real host checkpoint completion across 22 and 64 roster tasks unlocks rout
       if(!hospitalCaseComplete(h))assert.deepEqual(escapeTasks(h),[]);
     }
     assert(hospitalCaseComplete(h),JSON.stringify({n,chapter:h.chapter,log:h.log,remaining:g.seconds,result:g.result,installed:g.installed}));
-    assert.equal(h.log.length,caseTotal(h));assert.equal(new Set(h.log.map(x=>x.join(":"))).size,h.log.length);
+    assert.equal(h.log.filter(([c,i])=>i<chapters[c].length).length,22);assert.equal(new Set(h.log.map(x=>x.join(":"))).size,h.log.length);
     assert.equal(h.chapter,10);assert.equal(escapeTasks(h).length,4);assert(peak>=n);
     const done=h.log.slice(),clone=structuredClone(h);clone.log=[...done.slice(0,-1),done[0]];assert(!hospitalCaseComplete(clone));
     clone.log=done.slice().reverse();assert(!hospitalCaseComplete(clone));
-    clone.log=done.slice(0,-1);assert(!hospitalCaseComplete(clone));
+    clone.log=done.filter(([c,i])=>c!==9||i!==0);assert(!hospitalCaseComplete(clone));
     if(n===8)assert(h.log.some(([c],i)=>i>0&&c<h.log[i-1][0]),"parallel completion order crosses chapters");
   }
 });

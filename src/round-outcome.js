@@ -19,14 +19,14 @@ export function initRoundOutcome(game,names={}){
  game.roundOutcomeRoster={survivors,hunters};
 }
 
-const currentStatus=(game,slot,p)=>game.dorm?.escapedSlots?.some(id=>Number(id)===Number(slot))?"escaped":p?.eliminated?"dead":"not-escaped";
+const currentStatus=(game,slot,p)=>(game.dorm?.escapedSlots??game.hospital?.escapedSlots)?.some(id=>Number(id)===Number(slot))?"escaped":p?.eliminated?"dead":"not-escaped";
 export function noteRoundDeparture(game,slot){
  if(game.result||!game.roundOutcomeRoster)return;
  const p=game.players[slot],row=game.roundOutcomeRoster.survivors.find(r=>r.slot===Number(slot));
  if(p&&row){
   const status=currentStatus(game,slot,p);
   Object.assign(row,stats(p),{disconnected:true,status:status==="not-escaped"?"disconnected":status});
-  if(p.escapeRoute)row.escapeRoute=p.escapeRoute;
+  if(p.escapeRoute!=null)row.escapeRoute=p.escapeRoute;
   return;
  }
  const current=orderedHunters(game),index=current.findIndex(g=>g.slot===slot);
@@ -37,17 +37,21 @@ export function noteRoundDeparture(game,slot){
 export function finishRound(game,mechanicalResult,reason){
  if(game.result)return false;
  game.result=mechanicalResult;
+ // Terminal timeout/death releases every final-exit claim without
+ // destroying the committed physical progress or opening a locked route.
+ for(const record of Object.values(game.exitOpenings??{})){record.owner=null;delete record.nextSound;}
+ for(const p of Object.values(game.players??{}))delete p.exitPose;
  if(reason)game.lossReason=reason;
  const roster=game.roundOutcomeRoster;
  if(!roster)return true; // Legacy/synthetic partial worlds retain mechanics.
- const actualEscapes=new Set((game.dorm?.escapedSlots??[]).map(Number));
+ const actualEscapes=new Set((game.dorm?.escapedSlots??game.hospital?.escapedSlots??[]).map(Number));
  const survivors=roster.survivors.map(row=>{
   const p=game.players[row.slot];
-  // Dorm V2 counts only the actual, host-validated individual escapes.
-  // The original dorm/shared exit ends the round for living teammates.
-  const escaped=game.dorm?actualEscapes.has(row.slot):mechanicalResult==="won"&&!!p&&!p.eliminated;
+  // Both live maps count only actual host-validated individual escapes.
+  // Keep the original dorm compatibility mode independent.
+  const escaped=game.dorm||game.hospital?actualEscapes.has(row.slot):mechanicalResult==="won"&&!!p&&!p.eliminated;
   const status=escaped?"escaped":p?.eliminated?"dead":row.disconnected?(row.status==="dead"?"dead":"disconnected"):"not-escaped";
-  return Object.freeze({...row,...(p?stats(p):{}),status,...(p?.escapeRoute!=null?{escapeRoute:p.escapeRoute}:escaped&&game.hospital?.escapedRoute!=null?{escapeRoute:game.hospital.escapedRoute}:{})});
+  return Object.freeze({...row,...(p?stats(p):{}),status,...(p?.escapeRoute!=null?{escapeRoute:p.escapeRoute}:{})});
  });
  const escaped=survivors.filter(row=>row.status==="escaped").length,total=survivors.length;
  const winner=escaped*2>total?"survivors":escaped*2===total&&total>0?"draw":"hunter";

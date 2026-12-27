@@ -3,7 +3,7 @@
 // classify what each standing actor actually does (task, rescue, defence,
 // hiding, movement, support or stationary reason).
 import { beamHits } from "../src/game.js";
-import { routes, objectives, escapeReady } from "../src/dorm-quests.js";
+import { objectives } from "../src/dorm-quests.js";
 
 const inc=(obj,key,amount)=>obj[key]=(obj[key]||0)+amount;
 const rounded=v=>Math.round(v*100)/100;
@@ -19,16 +19,18 @@ export function makeDormIdleMetrics(game,dt,readAllocation){
     actors:Object.fromEntries(Object.entries(game.players).map(([id,p])=>[id,{x:p.x,z:p.z,floor:p.floor,items:itemIDs(p),wardSeq:p.wardSeq||0,guardUses:p.guardUses||0,recharge:p.recharge||0,workID:p.work?.id,workStep:p.work?.step}]))});
   function after(pre){
     const legalGoals=objectives(game).length;
-    const preparedBeforeGate=game.dorm.done.includes("report")&&routes.some(r=>game.dorm.done.includes(r))&&!escapeReady(game);
+    // Keep the historical metric key for reports, but there is no longer a minimum-clock gate.
+    const preparedBeforeGate=false;
     for(const [id,p] of Object.entries(game.players)){
       if(p.eliminated||p.escaped){eliminatedPersonSeconds+=dt;continue;}
       if(p.downed){downedPersonSeconds+=dt;continue;}
       const old=pre.actors[id],assignment=readAllocation(game,p);
-      const assigned=Boolean(assignment?.objective);
+      const assigned=Boolean(assignment?.objective||p.exitPose);
       // Strict compatibility numerator/denominator: post-tick standing,
       // no objective allocation and host motion strictly below .1 m/s.
       const idleNoTask=!assigned&&(p.motion??0)<.1;
       const moving=(p.motion??0)>.1||old&&old.floor===p.floor&&Math.hypot(p.x-old.x,p.z-old.z)>.1*dt;
+      const opening=!!p.exitPose;
       const boardActive=!!p.work;
       const boardAdvanced=boardActive&&old?.workID===p.work.id&&p.work.step>old.workStep;
       const justWorked=old?.workID&&!boardActive&&game.dorm.done.length>pre.doneCount&&
@@ -39,7 +41,7 @@ export function makeDormIdleMetrics(game,dt,readAllocation){
       const supportInventory=old&&old.items!==itemIDs(p)&&!boardActive&&!((p.wardSeq||0)>old.wardSeq);
       const supportIntent=["drawer","rescue","pickup"].includes(assignment?.kind);
       let category,reason;
-      if(boardAdvanced||justWorked)category="quest-working";
+      if(opening||boardAdvanced||justWorked)category="quest-working";
       else if(boardActive)category="quest-occupied";
       else if(helping)category="helping";
       else if(p.hidden)category="hiding";
@@ -48,8 +50,7 @@ export function makeDormIdleMetrics(game,dt,readAllocation){
       else if(moving)category=assigned?"travel-objective":supportIntent?"travel-support":"travel-unassigned";
       else{
         category="stationary";
-        if(preparedBeforeGate&&!legalGoals)reason="gate-only";
-        else if(assignment?.kind==="standby")reason="guard-watch";
+        if(assignment?.kind==="standby")reason="guard-watch";
         else if(supportIntent)reason="support-intent-no-effect";
         else if(assigned)reason="assigned-stalled";
         else if(legalGoals)reason="unassigned-ready-work";

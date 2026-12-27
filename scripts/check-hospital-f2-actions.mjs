@@ -8,7 +8,7 @@ import {questView,questBotRequest} from "../src/quest-work.js";
 import {questPresentation,sampleQuestMotion} from "../src/quest-motion.js";
 import {completePrereqFixture,completeCaseFixture} from "../test/hospital-case-fixture.js";
 const expected=[8,9,10,13,16,19,21,23],plan=hospitalPlans[F2];
-assert.equal(hospitalScenario.seconds,1593);assert.equal(MINIMUM_ESCAPE_SECONDS,797);
+assert.equal(hospitalScenario.seconds,1593);assert.equal(MINIMUM_ESCAPE_SECONDS,0);
 function fixture(n,seed){
   const random=Math.random;
   try{

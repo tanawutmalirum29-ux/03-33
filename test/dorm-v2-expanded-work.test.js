@@ -23,7 +23,7 @@ const tick=(g,slot,input={},dt=.025)=>step(g,{[slot]:input},dt);
 test("8-player case offers distinct ready jobs and unique actual station prompts without revealing private answers",()=>{
   const g=dormant(8),p=g.players[0];
   assert.equal(g.dorm.humanCount,8);
-  assert.equal(plannedWork(g),60);
+  assert.equal(plannedWork(g),18);
   assert.ok(objectives(g).length>=8);
   const ids=activeAudits(g);
   assert.equal(ids.length,42);
@@ -49,7 +49,7 @@ test("8-player case offers distinct ready jobs and unique actual station prompts
   }
 });
 
-test("a new scale-eight task retains progress after its owner leaves, rejects stale input and never lowers work quota",()=>{
+test("a new scale-eight task retains progress after its owner leaves, rejects stale input and keeps the initial optional job pool",()=>{
   const g=dormant(8),id="audit37",p=g.players[0];
   approach(g,p,id);
   tick(g,0,{use:true,yaw:p.yaw});
@@ -60,8 +60,8 @@ test("a new scale-eight task retains progress after its owner leaves, rejects st
   const saved=p.work;
   assert.equal(saved.step,first.step+1);
   removePlayer(g,0);
-  assert.equal(plannedWork(g),60);
-  assert.equal(g.dorm.requiredTasks,60);
+  assert.equal(plannedWork(g),18);
+  assert.equal(g.dorm.requiredTasks,18);
   assert.equal(workOwner(g,id),undefined);
   const ally=g.players[1];approach(g,ally,id);
   tick(g,1,{use:true,yaw:ally.yaw});
@@ -73,7 +73,7 @@ test("a new scale-eight task retains progress after its owner leaves, rejects st
   assert.equal(ally.work.step,saved.step);
 });
 
-test("full functional walkthrough: actual survivor AI walks and solves 18–60 jobs for all team sizes, respecting the time gate",()=>{
+test("full functional walkthrough: actual survivor AI walks and solves core jobs and individual 50s exits for all team sizes",()=>{
   // Isolate route and work correctness with the hunter sleeping. All bots
   // use production navigation and the same UI puzzle packets as a human.
   // This does not claim the live hunt is balanced or a physical-device test.
@@ -88,15 +88,16 @@ test("full functional walkthrough: actual survivor AI walks and solves 18–60 j
       let concurrent=0,firstEscape=null;
       for(let i=0;i<Math.ceil(1114/dt)&&!g.result;i++){
         step(g,{},dt);
-        const survivors=Object.values(g.players),work=survivors.filter(p=>p.work).map(p=>p.work.id);
+        const survivors=Object.values(g.players),work=survivors.filter(p=>p.work||p.exitPose).map(p=>p.work?.id??p.exitPose.id);
         assert.equal(new Set(work).size,work.length,n+" exclusive task owner");
         concurrent=Math.max(concurrent,work.length);
         if(firstEscape==null&&survivors.some(p=>p.escaped))firstEscape=g.team.time;
       }
       assert.equal(g.result,"won",n+" survivor functional round");
-      assert.equal(completedWork(g),18+6*(n-1),n+" mandatory jobs");
-      assert.equal(concurrent,n,n+" concurrent work lanes");
-      assert.ok(firstEscape>=EARLIEST_ESCAPE,n+" no early escape");
+      assert.equal(completedWork(g),18,n+" mandatory jobs");
+      assert.ok(concurrent>=Math.min(n,2)&&concurrent<=n,n+" multiple useful work lanes without requiring every optional audit");
+      assert.ok(firstEscape>=50,n+" real exit opening time");
+      assert.ok(g.dorm.escapedSlots.length===n,n+" every bot escaped individually");
     }
   }finally{Math.random=original;}
 });

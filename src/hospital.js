@@ -1,5 +1,5 @@
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
-import { finishRound } from "./round-outcome.js";
+import {beginExitOpening,exitOpeningState,exitIsOpen,finishIndividualEscape,EXIT_OPEN_SECONDS} from "./exit-opening.js";
 import { B,F1,F2,ROOF,hospitalPlans,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors } from "./hospital-plan.js";
 import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
@@ -163,6 +163,13 @@ export const hospitalVerificationTier=h=>h.initialHumans>=7?2:h.initialHumans>=6
 const extrasFor=h=>h.questMode?questAdditionalByTier[hospitalVerificationTier(h)]:additional;
 export const caseChapter=(h,id)=>[...storyChapter(h,id),...extrasFor(h).slice(0,h.extra||0).filter(q=>q.chapter===id)];
 export const caseTotal=h=>taskTotal+(h.extra||0);
+// Only the original narrative is mandatory in current quest rounds. The
+// roster-scaled records remain inspectable evidence, not an escape toll.
+export function hospitalCaseProgress(h){
+  const required=([c,i])=>!h.questMode||Number.isInteger(i)&&i>=0&&i<(chapters[c]?.length||0);
+  const done=new Set((h.log||[]).filter(row=>Array.isArray(row)&&required(row)).map(row=>row.join(":"))).size;
+  return {done,total:h.questMode?taskTotal:caseTotal(h)};
+}
 // Quest rounds express individual evidence/physical prerequisites as a DAG.
 // Chapter numbers remain stable labels for story log, but do not schedule work.
 const callStage=5;
@@ -213,24 +220,19 @@ function graphFor(h){
     }else prereqs=core?(corePrereqs[c+":"+i]||[]):extraPrereqs(c,t);
     nodes.push({id:caseId(c,i),task:t,chapter:c,index:i,requires:[...new Set(prereqs.map(k=>"hospital:chapter:"+k))]});
   }
-  // Two objectives may use the same counter (for example a record and
-  // its later copy). In that case order only that physical station, not
-  // the chapter. Closing the case depends on all roster-fixed evidence.
-  const final=nodes.find(n=>n.id===caseId(9,0)),send=nodes.find(n=>n.id===caseId(8,0));
-  const previous=new Map();
+  // Two objectives may use the same physical counter. An optional
+  // corroboration can follow the core record there, never the reverse:
+  // otherwise a redundant supplemental audit still gates the narrative.
+  const final=nodes.find(n=>n.id===caseId(9,0)),previousRequired=new Map();
   for(const n of nodes){
     const t=n.task,key=[t.floor,t.x,t.z].join("|");
-    const prior=previous.get(key);
+    const prior=previousRequired.get(key);
     if(prior&&prior!==final&&n!==final)n.requires.push(prior.id);
-    previous.set(key,n);
-    if(n.index>=chapters[n.chapter].length){
-      final?.requires.push(n.id);
-      // The transmitted report must be supported by the selected actual
-      // records, case IDs, recordings and corroborating diagnosis, not
-      // auxiliary ventilation/pressure inspection or an entire chapter.
-      const evidence=n.chapter<9&&(["documents","computer","cctv","safe","radio","pickup"].includes(t.questType)||n.chapter===8&&t.questType==="mechanism");
-      if(evidence)send?.requires.push(n.id);
-    }
+    n.required=n.index<chapters[n.chapter].length;
+    if(n.required)previousRequired.set(key,n);
+    // Every original narrative entry remains necessary. Do not invent
+    // dependencies on unrelated roster extras to inflate the round.
+    if(n.required&&final&&n!==final)final.requires.push(n.id);
   }
   for(const n of nodes)n.requires=Object.freeze([...new Set(n.requires)]);
   const graph={signature,nodes:Object.freeze(nodes.map(Object.freeze)),byId:new Map(nodes.map(n=>[n.id,n])),byTask:new Map(nodes.map(n=>[n.task,n]))};
@@ -262,10 +264,10 @@ export function hospitalTaskLockReason(game,node,done=doneIds(game.hospital)){
   if(missing.length)return "ต้องทำ "+missing.slice(0,2).map(id=>graphFor(game.hospital).byId.get(id)?.task.title||id).join(" และ ")+(missing.length>2?" และอีก "+(missing.length-2)+" งาน":"")+" ก่อน";
   return "";
 }
-// A route requires every unique roster task in a valid dependency order;
-// a duplicate, missing task, fabricated tuple, or out-of-order bell fails.
+// A route requires every original narrative task in valid dependency order.
+// Optional records, if collected, must also be valid but need not all exist.
 export function hospitalCaseComplete(h){
-  if(h.chapter!==chapters.length||h.log.length!==caseTotal(h))return false;
+  if(h.chapter!==chapters.length)return false;
   if(h.questMode){
     const graph=graphFor(h),done=new Set();
     for(const row of h.log){
@@ -274,8 +276,9 @@ export function hospitalCaseComplete(h){
       if(!node||done.has(id)||!prereqsMet(node,done))return false;
       done.add(id);
     }
-    return done.size===graph.nodes.length;
+    return graph.nodes.every(n=>!n.required||done.has(n.id));
   }
+  if(h.log.length!==caseTotal(h))return false;
   let offset=0;
   for(let c=0;c<chapters.length;c++){
     const n=caseChapter(h,c).length,entries=h.log.slice(offset,offset+n);
@@ -290,7 +293,11 @@ export function initHospital(game,random=Math.random){
   const order=[0,1,2];
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   game.map="hospital";
-  game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],liftClock:0,liftTrips:{},routeProgress:{},routeReadyAt:{},alarms:{}};
+  game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],liftClock:0,liftTrips:{},routeProgress:{},routeReadyAt:{},routes:[],escapedSlots:[],alarms:{}};
+  // Preserve the same map-level projection when a new hospital scenario
+  // is rebuilt directly (practice/reset fixtures as well as newGame).
+  game.exitOpenings={};
+  game.hospital.exitOpenings=game.exitOpenings;
   game.hospital.questMode=game.questEnabled===true;
   if(game.hospital.questMode){
     game.hospital.fuseRooms=fuseLocations.map(group=>group[Math.min(group.length-1,Math.floor(random()*group.length))].id);
@@ -359,28 +366,34 @@ export function currentTasks(game,p){
   return availableCaseTasks(h);
 }
 export function hospitalMission(game,p){
-  const h=game.hospital,tasks=currentTasks(game,p);
+  const h=game.hospital,tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
   let choices=tasks;
   if(h.questMode&&p&&tasks.length){
     const own=Object.entries(game.players||{}).find(([,actor])=>actor===p)?.[0];
     const records=new Map(hospitalQuestOverview(game).map(q=>[q.id,q]));
     const mine=tasks.find(t=>records.get(hospitalTaskId(game,t))?.owner!=null&&String(records.get(hospitalTaskId(game,t)).owner)===String(own));
     const free=tasks.filter(t=>records.get(hospitalTaskId(game,t))?.owner==null);
-    if(mine)choices=[mine];else if(free.length)choices=free;
+    const required=free.filter(t=>graphFor(h).byTask.get(t)?.required!==false);
+    if(mine)choices=[mine];else if(required.length)choices=required;else if(free.length)choices=free;
   }
   const next=choices.find(t=>t.floor===p?.floor)??choices[0];
   if(!next){
     if(!hospitalCaseComplete(h))return {title:"ตรวจบันทึกภารกิจ",hint:"ทางหนีทั้ง 4 ยังล็อก"};
     const exits=escapeTasks(h);
-    const t=exits.filter(q=>(h.routeProgress?.[q.route]||0)>0).sort((a,b)=>(h.routeProgress[b.route]||0)-(h.routeProgress[a.route]||0))[0];
-    if(!t)return {title:"เปิดทางหนีทั้ง 4 แล้ว",hint:"เลือกเส้นทางในสมุด M"};
-    const ready=h.routeReadyAt?.[t.route],wait=ready==null?0:Math.max(0,Math.ceil(ready-h.liftClock));
-    const gate=escapeClockWait(h);
-    if(ready!=null&&!wait&&gate)return {title:"ทางหนีพร้อม · เหลือ "+gate+" วิ",hint:"เปิดได้เมื่อเวลาเล่นครบ 13:17",target:t};
-    return {title:wait?"รอ "+hospitalEscapePlans(h)[t.route].name+" "+wait+" วิ":t.title,hint:hospitalTaskLocation(t),target:t};
+    const completed=exits.filter(q=>exitIsOpen(h,q.route));
+    const t=(completed.length?completed:exits).sort((a,b)=>{
+      const as=(h.routeProgress?.[a.route]||0)*100+(exitOpeningState(h,a.route).elapsed||0);
+      const bs=(h.routeProgress?.[b.route]||0)*100+(exitOpeningState(h,b.route).elapsed||0);
+      return bs-as||distance(p,a)-distance(p,b);
+    })[0];
+    if(!t)return {title:"เลือกทางหนี",hint:"เลือกเส้นทางในสมุด M"};
+    const state=exitOpeningState(h,t.route);
+    if(t.kind==="leaveSite")return {title:state.open?t.title:exitOpeningTitle(t.route)+" · "+Math.floor(state.elapsed||0)+"/"+EXIT_OPEN_SECONDS+" วิ",hint:hospitalTaskLocation(t),target:t};
+    return {title:t.title,hint:hospitalTaskLocation(t),target:t};
   }
   const metres=p?.floor===next.floor?" · "+Math.ceil(Math.hypot(p.x-next.x,p.z-next.z))+" ม.":"";
-  const hint=((h.questMode?next.questType==="bell":inCallStage(h))?levelCode(F2)+" · "+callOrder(h):hospitalTaskLocation(next)+metres)+" · ทางหนีล็อก "+h.log.length+"/"+caseTotal(h);
+  const progress=hospitalCaseProgress(h);
+  const hint=((h.questMode?next.questType==="bell":inCallStage(h))?levelCode(F2)+" · "+callOrder(h):hospitalTaskLocation(next)+metres)+" · ทางหนีล็อก "+progress.done+"/"+progress.total;
   return {title:next.title+(next.kind==="panel"?" "+game.installed+"/2":""),hint,target:next};
 }
 // All passengers of a car share a single host clock and trip. Unlike the
@@ -531,7 +544,7 @@ export function enterFlight(game,p){
 // Four alternative routes unlock simultaneously after the whole case.
 // Each requires distinct preparations followed by a defended evacuation window.
 const escapeStation=(floor,name,title)=>({...station(floor,hospitalPlans[floor].rooms.find(r=>r.name===name).id),title});
-export const ESCAPE_WAIT_SECONDS=15;
+export const ESCAPE_WAIT_SECONDS=EXIT_OPEN_SECONDS;
 export const escapePlans=[
   ["ประตูหน้า",[
     escapeStation(B,"อุปกรณ์ 2","ค้นบัตรผ่านสำรองในคลัง"),
@@ -551,45 +564,31 @@ export const escapePlans=[
   ],ROOF,pad.x,pad.z,"ลาน ฮ."],
 ].map(([name,stations,floor,x,z,where],i)=>{
   const prep=stations.map((point,phase)=>({...point,kind:"unlock",route:i,phase}));
-  return {name,key:prep[0],prep,wait:i===3?12:ESCAPE_WAIT_SECONDS,exit:{floor,x,z,name:where,title:"หนีทาง"+name,kind:"leaveSite",route:i}};
+  return {name,key:prep[0],prep,wait:ESCAPE_WAIT_SECONDS,exit:{floor,x,z,name:where,title:"หนีทาง"+name,kind:"leaveSite",route:i,questType:"exit",workSeconds:EXIT_OPEN_SECONDS}};
 });
-// Extended route work uses existing actual room stations, not fabricated
-// coordinates. Old fixture scenarios deliberately use the legacy 2-step
-// authored plans; ordinary quest-enabled rounds use these four preparations.
-// Real west-wing wheeled trolley already simulated by the hospital
-// collision and renderer. Use a fixed walkable approach between its two
-// legal poses so retries and early ordinary pushes cannot relocate a quest.
-const emergencyObstruction=hospitalPlans[F1].devices.find(q=>q.kind==="push"&&q.x<0);
-const emergencyApproach=hospitalPlans[F1].spots.find(q=>q.id===emergencyObstruction.id);
-const emergencyMoveStation={...emergencyApproach,x:emergencyApproach.x+emergencyObstruction.dir*1.125,z:.66,
-  name:"ทางเดินปีกฉุกเฉิน",deviceId:emergencyObstruction.id,title:"เข็นรถเข็นให้พ้นทางและล็อกล้อ",questType:"move",workSeconds:27};
-const extendedStations=[
+// Two independent, meaningful preparations per route. The actual gate
+// mechanism is now performed continuously at its exit rather than a
+// duplicate sequence of terminal minigames and a passive countdown.
+const routeStations=[
   [
     [B,"อุปกรณ์ 2","ค้นบัตรผ่านสำรองในคลัง","safe",22],
     [B,"ป้อมยาม","ตรวจรหัสการเปิดรั้วในสมุดยาม","documents",24],
-    [F1,"ลงทะเบียน","ปลดล็อกระบบควบคุมประตูรั้ว","computer",28],
-    [F1,"เก็บของ 2","ต่อสายมอเตอร์ระบบประตูรั้ว","wires",28],
   ],[
     [F2,"เวชภัณฑ์","ค้นมือจับปลดล็อกฉุกเฉิน","pickup",20],
     [F2,"เตรียมผ่าตัด 1","ตรวจแผนทางหนีฉุกเฉิน","documents",22],
-    [F1,"กู้ชีพ 1","ต่อมือจับปลดสลักฉุกเฉิน","mechanism",28],
-    [F1,null,"เข็นรถเข็นให้พ้นทางและล็อกล้อ","move",27],
   ],[
     [F1,"เก็บของ 1","หาอุปกรณ์สตาร์ตเครื่องไฟ","pickup",20],
-    [B,"คลังช่าง","ต่อสายแบตเตอรี่เครื่องสตาร์ต","wires",28],
-    [B,"เครื่องกำเนิดไฟ","เดินเครื่องเปิดประตูเหล็ก","generator",32],
-    [B,"ปั๊มน้ำ","ปรับวาล์วแรงดันกลไกประตู","valve",26],
+    [B,"เครื่องกำเนิดไฟ","เดินเครื่องสำรองสำหรับปลดล็อกมอเตอร์","generator",32],
   ],[
     [ROOF,"อุปกรณ์ 1","ค้นพลุส่งสัญญาณ","safe",22],
     [ROOF,"อุปกรณ์ 2","เตรียมไฟนำร่อนลาน ฮ.","wires",28],
-    [ROOF,"สถานีวิทยุ","แจ้งพิกัดลานจอดต่อหน่วยกู้ภัย","radio",30],
-    [ROOF,"ระบบปรับอากาศ 2","ตรวจสภาพลมสำหรับการลงจอด","computer",24],
   ],
 ];
 export const questEscapePlans=escapePlans.map((plan,route)=>{
-  const prep=extendedStations[route].map(([floor,name,title,questType,workSeconds],phase)=>({...name?escapeStation(floor,name,title):emergencyMoveStation,kind:"unlock",route,phase,questType,workSeconds}));
-  return {...plan,prep,key:prep[0],exit:{...plan.exit,questType:route===3?"flare":"mechanism",workSeconds:route===3?24:22}};
+  const prep=routeStations[route].map(([floor,name,title,questType,workSeconds],phase)=>({...escapeStation(floor,name,title),kind:"unlock",route,phase,questType,workSeconds}));
+  return {...plan,prep,key:prep[0],exit:{...plan.exit,questType:"exit",workSeconds:EXIT_OPEN_SECONDS}};
 });
+export const exitOpeningTitle=route=>["แก้ระบบคีย์การ์ด","เคลื่อนย้ายสิ่งกีดขวาง","ดึงโซ่ยกประตูเหล็ก","ติดต่อเฮลิคอปเตอร์"][route]||"เปิดทางหนี";
 // Each escape's first tool/card search is chosen once at round start.
  // Alternatives use real accessible storage/service stations and never
  // overlap another preparation in that same route. Precompute immutable
@@ -604,30 +603,11 @@ const routeSearchAlternatives=questEscapePlans.map((plan,route)=>routeSearchName
   const q=plan.prep[0],first={...q,...escapeStation(q.floor,name,q.title+" · "+name)};
   return {...plan,key:first,prep:[first,...plan.prep.slice(1)]};
 }));
-function emergencyRouteSecured(h,id){
-  return h.questMode&&id===emergencyObstruction.id&&(h.routeProgress?.[1]||0)>=questEscapePlans[1].prep.length;
-}
-function obstructionCanSecure(game){
-  const h=game.hospital;
-  // Already physically moved by ordinary gameplay? Still require actual
-  // post-case minigame to secure the wheels, never toggle it back.
-  if(h.closed[emergencyObstruction.id])return true;
-  const target=devicePose(emergencyObstruction,{closed:{[emergencyObstruction.id]:true}});
-  return ![game.ghost,game.partner,...Object.values(game.players)].some(v=>leafOccupies(v,target));
-}
-function secureObstruction(game,p){
-  const h=game.hospital;
-  h.closed[emergencyObstruction.id]=true;
-  const target=devicePose(emergencyObstruction,h);
-  h.event=(h.event||0)+1;h.last={kind:"push",x:target.x,z:target.z,floor:target.floor};
-  animate(p,"push");
-}
 export const hospitalEscapePlans=h=>h.questMode?
   (Array.isArray(h.routeSearchRooms)?routeSearchAlternatives.map((group,i)=>group.find(plan=>plan.prep[0].id===h.routeSearchRooms[i])??questEscapePlans[i]):questEscapePlans):escapePlans;
-export const MINIMUM_ESCAPE_SECONDS=797;
-export function escapeClockWait(h){
-  return h.questMode?Math.max(0,Math.ceil(MINIMUM_ESCAPE_SECONDS-(h.elapsedPlay||0))):0;
-}
+// Kept for callers of the old guide; there is no global minimum time.
+export const MINIMUM_ESCAPE_SECONDS=0;
+export function escapeClockWait(){return 0;}
 export function escapeTasks(h){
   return hospitalCaseComplete(h)?hospitalEscapePlans(h).map((plan,i)=>plan.prep[h.routeProgress?.[i]||0]||plan.exit):[];
 }
@@ -650,6 +630,7 @@ export function hospitalTaskId(game,task){
   const index=caseChapter(h,h.chapter).indexOf(task);
   return index<0?null:caseId(h.chapter,index);
 }
+export const hospitalRequiredTask=(game,t)=>!game.hospital.questMode||graphFor(game.hospital).byTask.get(t)?.required!==false;
 export const hospitalAvailableTasks=(game,p)=>hospitalCaseComplete(game.hospital)?escapeTasks(game.hospital):currentTasks(game,p);
 // Public authored graph; private choices/answer/nonce are never included.
 // The panel is one narrative step with two separate installation checkpoints.
@@ -662,7 +643,7 @@ export function hospitalQuestSpecs(game){
     const id=t.kind==="panel"?"hospital:panel:"+Math.min(1,game.installed):node.id;
     const status=done.has(node.id)?"done":open.has(t)?"open":"locked";
     const title=t.kind==="panel"?t.title+" "+Math.min(2,game.installed)+"/2":t.title;
-    out.push({...questSpec({...t,title},id),name:t.name,chapter:c,status,
+    out.push({...questSpec({...t,title},id),name:t.name,chapter:c,status,optional:!node.required,
       lockReason:status==="locked"?hospitalTaskLockReason(game,node,done):"",requires:node.requires});
   }
   const unlocked=hospitalCaseComplete(h);
@@ -670,9 +651,9 @@ export function hospitalQuestSpecs(game){
     const progress=h.routeProgress?.[route]||0;
     for(const t of [...plan.prep,plan.exit]){
       const id=t.kind==="unlock"?"hospital:route:"+route+":"+t.phase:"hospital:route:"+route+":open";
-      const done=t.kind==="unlock"?progress>t.phase:h.routeReadyAt?.[route]!=null;
+      const done=t.kind==="unlock"?progress>t.phase:exitIsOpen(h,route);
       const available=t.kind==="unlock"?progress===t.phase:progress===plan.prep.length;
-      out.push({...questSpec(t,id),name:t.name,route,status:!unlocked?"locked":done?"done":available?"open":"locked",lockReason:!unlocked?"ทำคดีหลักและหลักฐานทั้งหมดให้ครบก่อน":!done&&!available?"ทำขั้นเตรียมทางหนีก่อน":""});
+      out.push({...questSpec(t.kind==="leaveSite"?{...t,title:exitOpeningTitle(route)}:t,id),name:t.name,route,status:!unlocked?"locked":done?"done":available?"open":"locked",lockReason:!unlocked?"ทำคดีหลักให้ครบก่อน":!done&&!available?"ทำขั้นเตรียมทางหนีก่อน":""});
     }
   }
   return out;
@@ -682,7 +663,13 @@ export function hospitalQuestOverview(game){
   const projected=Array.isArray(game.questOverview),specs=hospitalQuestSpecs(game),records=new Map((projected?game.questOverview:questOverview(game,specs)).map(q=>[q.id,q]));
   return specs.map(s=>{
     const q=records.get(s.id);
-    return {id:s.id,type:s.type,title:s.title,x:s.x,z:s.z,floor:s.floor,owner:null,stage:0,steps:0,progress:0,status:s.status,...q,name:s.name,chapter:s.chapter,route:s.route,lockReason:s.lockReason,
+    if(s.type==="exit"){
+      const state=exitOpeningState(game.hospital,s.route);
+      const elapsed=Number.isFinite(state.elapsed)?state.elapsed:state.open?EXIT_OPEN_SECONDS:0;
+      return {id:s.id,type:s.type,title:s.title,x:s.x,z:s.z,floor:s.floor,owner:state.owner??null,stage:Math.floor(elapsed/(EXIT_OPEN_SECONDS/4)),steps:4,
+        progress:elapsed/EXIT_OPEN_SECONDS,status:state.open?"done":s.status==="locked"?"locked":state.owner!=null?"working":"open",name:s.name,route:s.route,lockReason:s.lockReason};
+    }
+    return {id:s.id,type:s.type,title:s.title,x:s.x,z:s.z,floor:s.floor,owner:null,stage:0,steps:0,progress:0,status:s.status,...q,name:s.name,chapter:s.chapter,route:s.route,optional:!!s.optional,lockReason:s.lockReason,
       ...(!projected&&s.status==="done"?{status:"done",progress:1,owner:null}:!projected&&s.status==="locked"?{status:"locked",owner:null}:{} )};
   });
 }
@@ -737,7 +724,7 @@ export function hospitalUtility(game,p,ghost=false){
     (q.kind==="curtain"||sight(p,q,game))).sort((a,b)=>distance(a,p)-distance(b,p))[0];
   if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
-  if(kind==="push"&&emergencyRouteSecured(h,id))return {kind:"locked",text:"ล็อกล้อรถเข็นเพื่อเปิดทางฉุกเฉินแล้ว"};
+
   if(kind==="hide"&&Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
   if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
     return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
@@ -822,7 +809,6 @@ export function utility(game,p,q){
       animate(p,"hide");
       break;
     case "push":case "curtain":{
-      if(q.kind==="push"&&emergencyRouteSecured(h,q.id))return false;
       const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
       const next=devicePose(device,{closed:{[q.id]:!h.closed[q.id]}});
       if([game.ghost,game.partner,...Object.values(game.players)].some(v=>leafOccupies(v,next)))return false;
@@ -840,6 +826,16 @@ export function utility(game,p,q){
   h.event=(h.event||0)+1;
   h.last={kind:q.kind,x:q.x,z:q.z,floor:q.floor};
   return true;
+}
+// The terminal itself is a persistent host-authenticated work station.
+function hospitalRouteAction(game,p,routeTask){
+  if(routeTask.kind!=="leaveSite")return {...routeTask,text:routeTask.title,verb:"ตรวจ"};
+  const state=exitOpeningState(game,routeTask.route);
+  if(state.open)return {...routeTask,text:routeTask.title,verb:"หนี"};
+  const slot=Object.keys(game.players).find(id=>game.players[id]===p);
+  const text=exitOpeningTitle(routeTask.route)+" · "+Math.floor(state.elapsed||0)+"/"+EXIT_OPEN_SECONDS+" วิ";
+  if(state.owner!=null&&String(state.owner)!==String(slot))return {...routeTask,kind:"locked",text:"เพื่อนกำลัง"+text};
+  return {...routeTask,text,verb:state.elapsed?"ทำต่อ":"เปิด"};
 }
 export function hospitalAction(game,p){
   const travel=hospitalTravel(game,p);
@@ -866,11 +862,21 @@ export function hospitalAction(game,p){
     const item=p.items.find(i=>i.type==="fuse");
     return item?{kind:"panel",chapter:h.chapter,items:[item],text:"ติดตั้งฟิวส์ "+(game.installed+1)+"/2"}:{kind:"locked",text:"ต้องใช้ฟิวส์ · "+game.installed+"/2"};
   }
+  if(p.job&&hospitalCaseComplete(h)){
+    const active=questView(game,p)?.id;
+    const routes=escapeTasks(h).filter(t=>near(t));
+    // A randomized route tool search may share the counter with an
+    // optional corroboration. Preserve the active real session rather
+    // than switching its host prompt when the next puzzle pulse arrives.
+    const own=routes.find(q=>active===hospitalTaskId(game,q));
+    if(own||(!active&&routes.length))return hospitalRouteAction(game,p,own||routes[0]);
+  }
   // Main case takes precedence over a locked route marker at the same station.
   if(h.questMode&&p.job){
     const done=doneIds(h),nodes=graphFor(h).nodes.filter(n=>n.id!==panelCaseId&&!done.has(n.id)&&near(n.task));
     const active=questView(game,p)?.id;
     const ready=nodes.find(n=>n.id===active&&!hospitalTaskLockReason(game,n,done))||
+      nodes.find(n=>n.required&&!hospitalTaskLockReason(game,n,done))||
       nodes.find(n=>!hospitalTaskLockReason(game,n,done));
     if(ready){
       const t=ready.task;
@@ -894,16 +900,7 @@ export function hospitalAction(game,p){
   }
   if(p.job){
     const routeTask=escapeTasks(h).find(t=>near(t));
-    if(routeTask){
-      if(routeTask.deviceId===emergencyObstruction.id&&!obstructionCanSecure(game))return {kind:"locked",text:"มีคนขวางจุดเข็นรถเข็น · รอให้ทางโล่ง"};
-      if(routeTask.kind==="leaveSite"){
-        const ready=h.routeReadyAt?.[routeTask.route],plan=hospitalEscapePlans(h)[routeTask.route];
-        if(ready!=null&&ready>h.liftClock)return {kind:"locked",text:"รอ"+plan.name+" · "+Math.ceil(ready-h.liftClock)+" วิ"};
-        if(ready!=null&&escapeClockWait(h))return {kind:"locked",text:"ทางหนีพร้อม · เวลาเล่นยังไม่ครบ 13:17 ("+escapeClockWait(h)+" วิ)"};
-        return {...routeTask,text:ready==null?(routeTask.route===3?"จุดพลุ":"เปิดทางหนี")+" · "+plan.wait+" วิ":routeTask.title,verb:ready==null?(routeTask.route===3?"จุดพลุ":"เปิด"):"หนี"};
-      }
-      return {...routeTask,text:routeTask.title,verb:routeTask.deviceId===emergencyObstruction.id?"เข็น":"ตรวจ"};
-    }
+    if(routeTask)return hospitalRouteAction(game,p,routeTask);
     if(!hospitalCaseComplete(h)){
       const lockedExit=hospitalEscapePlans(h).flatMap(plan=>[...plan.prep,plan.exit]).filter(near)
         .sort((a,b)=>distance(p,a)-distance(p,b))[0];
@@ -911,9 +908,9 @@ export function hospitalAction(game,p){
         const utilityAction=hospitalUtility(game,p);
         // A locked future route station must not swallow a nearby, usable
         // supply, switch, or shelter. Only the ordinary utility is returned.
-        if(utilityAction?.kind==="push"&&utilityAction.point.id===emergencyObstruction.id)return utilityAction;
         if(utilityAction?.point&&utilityAction.kind!=="locked"&&distance(p,utilityAction.point)+.08<distance(p,lockedExit))return utilityAction;
-        return {kind:"locked",text:"ทางหนีล็อก · ทำภารกิจหลัก "+h.log.length+"/"+caseTotal(h)};
+        const progress=hospitalCaseProgress(h);
+        return {kind:"locked",text:"ทางหนีล็อก · ทำภารกิจหลัก "+progress.done+"/"+progress.total};
       }
     }
     if(game.questEnabled===true&&hospitalCaseComplete(h)){
@@ -933,31 +930,17 @@ export function hospitalInteract(game,p,a,request){
     const target=escapeTasks(h).find(t=>t.route===a.route&&t.kind===a.kind&&t.phase===a.phase);
     // Re-check even if a stale action was queued by another player.
     if(!target||!p.job||p.eliminated||p.downed||p.transit||p.hidden||p.hospitalHide||p.camera!=null||distance(p,target)>=1.65||!sight(p,target,game))return false;
-    const plan=hospitalEscapePlans(h)[a.route];
     if(a.kind==="unlock"){
-      // Preflight before consuming any final checkpoint; destination may
-      // become occupied during the active minigame.
-      if(target.deviceId===emergencyObstruction.id&&!obstructionCanSecure(game))return false;
       if(!performQuest(game,p,target,"hospital:route:"+a.route+":"+a.phase,request))return false;
-      if(target.deviceId===emergencyObstruction.id)secureObstruction(game,p);
       const progress=(h.routeProgress??={});
       progress[a.route]=(progress[a.route]||0)+1;
-      if(progress[a.route]===plan.prep.length){
-        (h.routes??=[]).push(a.route);
-        if(a.route===0)h.closed.front=false;
-      }
-      if(target.deviceId!==emergencyObstruction.id)animate(p,"clue");
+      animate(p,"clue");
       return true;
     }
-    if(h.questMode&&a.route===1&&!h.closed[emergencyObstruction.id])return false;
-    const readiness=h.routeReadyAt??={};
-    if(readiness[a.route]==null){
-      if(!performQuest(game,p,target,"hospital:route:"+a.route+":open",request))return false;
-      readiness[a.route]=h.liftClock+plan.wait;return true;
-    }
-    if(request!==true||h.liftClock<readiness[a.route]||
-      game.questEnabled===true&&(!(game.elapsedPlay>=MINIMUM_ESCAPE_SECONDS)||escapeClockWait(h)))return false;
-    h.escape=plan.name;h.escapedRoute=a.route;h.escapedBy=Number(Object.keys(game.players).find(slot=>game.players[slot]===p));finishRound(game,"won");return true;
+    if(request!==true)return false;
+    return exitIsOpen(game,a.route)?finishIndividualEscape(game,p,a.route):
+      beginExitOpening(game,p,a.route,target);
+
   }
   // No stale chapter index, invented item, or hidden/transiting actor
   // can advance the main case via a queued host action.
@@ -1013,15 +996,23 @@ export function hospitalInteract(game,p,a,request){
   return true;
 }
 
+function resetHospitalRoutes(h){
+  h.routeProgress={};h.routeReadyAt={};h.routes=[];
+  // Keep the aliased authoritative store but reject any stale pre-case
+  // entries (including old snapshots/fixture state).
+  for(const id of Object.keys(h.exitOpenings||{}))delete h.exitOpenings[id];
+  h.escapedSlots=[];
+}
 function recordGraphCompletion(h,c,i){
   const node=graphFor(h).byId.get(caseId(c,i)),done=doneIds(h);
   if(!node||done.has(node.id)||!prereqsMet(node,done))return false;
+  const wasComplete=hospitalCaseComplete(h);
   h.log.push([c,i]);done.add(node.id);
-  // Compatibility cursor for chapters/metrics, not a lock or authority.
-  h.chapter=chapters.findIndex((_,chapter)=>caseChapter(h,chapter).some((_,index)=>!done.has(caseId(chapter,index))));
+  // Compatibility cursor follows the necessary narrative, not extra records.
+  h.chapter=chapters.findIndex((chapter,c)=>chapter.some((_,index)=>!done.has(caseId(c,index))));
   if(h.chapter<0)h.chapter=chapters.length;
   h.done=caseChapter(h,h.chapter).map((_,index)=>index).filter(index=>done.has(caseId(h.chapter,index)));
-  if(hospitalCaseComplete(h)){h.routeProgress={};h.routeReadyAt={};h.routes=[];}
+  if(!wasComplete&&hospitalCaseComplete(h))resetHospitalRoutes(h);
   return true;
 }
 function advanceCase(h,game){
@@ -1032,7 +1023,7 @@ function advanceCase(h,game){
   }
   if(h.chapter===chapters.length){
     // Legacy/pre-gate route state cannot pre-arm a new escape.
-    h.routeProgress={};h.routeReadyAt={};h.routes=[];
+    resetHospitalRoutes(h);
   }
 }
 

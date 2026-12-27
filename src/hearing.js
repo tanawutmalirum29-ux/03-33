@@ -1,4 +1,5 @@
 import { hunters,asHunter } from "./hunters.js";
+import { EXIT_HEARING } from "./exit-opening-audio.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
@@ -11,6 +12,7 @@ import { botSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 // kept as a sound target: a cue is a short-lived point of impact.
 export const GHOST_SIGHT = 5.4;
 export const HEARING = {
+  ...EXIT_HEARING,
   walk:{range:5,ttl:3.2,label:"ฝีเท้า"},
   run:{range:10,ttl:3.5,label:"วิ่ง"},
   storage:{range:8,ttl:3.5,label:"เปิด/ปิดตู้"},
@@ -29,7 +31,7 @@ const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,p
 const hearingScale={easy:.8,normal:1,hard:1.2};
 function routeMemory(game,point,kind){
  const profile=ghostProfile(game.ghost);
- const minimum=Math.max(profile.soundMemory,originalTtl[kind]);
+ const minimum=Math.max(profile.soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2));
  // Remember the audible impact for a bounded travel time, not the
  // player's live location. The HUD's sound lifetime is kept separate.
  const straight=Math.hypot(game.ghost.x-point.x,game.ghost.z-point.z);
@@ -85,7 +87,7 @@ function listenForNoise(game,point,kind,{slot=null,level=null,remember=null}){
     const grouped=teamHunt(game);
     const freshness=grouped&&old?.budget>0 ? .55+.45*Math.max(0,old.ttl/old.budget) : 1;
     if(!old||old.slot===slot||score >= (old.score||0)*.8*freshness){
-      const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,originalTtl[kind]));
+      const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2)));
       g.trail={...(game.dorm?{v2:true}:{}),x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(grouped?{budget:ttl}:{})};
       g.search=null;g.roam=null;g.roamRest=0;g.patrolScan=0;if(grouped)g.roamClock=0;
     }

@@ -48,7 +48,7 @@ test("hospital lit-room fear state uses unique room code and not the same ID on 
 
 import {hospitalAudio,hospitalBoardingAudio} from "../src/hospital-sound.js";
 import {pad} from "../src/hospital-plan.js";
-test("roof signal, light, radio and approach have one host-derived cue each and no stale replay after transit",()=>{
+test("roof preparation cues and persistent landed rotor follow only the new authoritative opening, no stale replay after transit",()=>{
  const g=newGame([0],{map:"hospital"}),p=g.players[0],h=g.hospital;
  Object.assign(p,{floor:ROOF,x:pad.x,z:pad.z});
  const heard=[],state={},play=(kind,cue)=>heard.push([kind,cue]);
@@ -58,12 +58,18 @@ test("roof signal, light, radio and approach have one host-derived cue each and 
  Object.assign(p,{x:radio.x,z:radio.z});
  h.routeProgress[3]=3;hospitalAudio(g,p,0,200,state,play);
  Object.assign(p,{x:pad.x,z:pad.z});
+ g.exitOpenings??={};
+ // Old countdown must not synthesize flare/arrival while work is interrupted.
  h.routeReadyAt[3]=h.liftClock+12;
+ g.exitOpenings[3]={elapsed:37.5,owner:null,open:false,point:{...pad,floor:ROOF}};
+ hospitalAudio(g,p,0,250,state,play);
+ assert.equal(heard.filter(e=>["helicopter","flareLaunch"].includes(e[0])).length,0);
+ g.exitOpenings[3]={elapsed:50,owner:null,open:true,point:{...pad,floor:ROOF}};
  const frozen=JSON.stringify(g);
  hospitalAudio(g,p,0,300,state,play);
  hospitalAudio(g,p,0,400,state,play);
  assert.equal(JSON.stringify(g),frozen);
- for(const kind of ["landingLight","rescueRadio","flareLaunch","helicopter"])assert.equal(heard.filter(e=>e[0]===kind).length,1,kind);
+ for(const kind of ["landingLight","rescueRadio","helicopter"])assert.equal(heard.filter(e=>e[0]===kind).length,1,kind);
  assert(heard.every(([,n])=>n.gain>0&&n.at.every(Number.isFinite)));
  // Muted update consumes new utility event, it must not replay as a
  // deceptive sound after movement/return from a modal or another floor.
