@@ -704,11 +704,6 @@ input[type="checkbox"] {
   --top: max(4vmin, env(safe-area-inset-top), 12px);
   --bottom: max(3.6vmin, env(safe-area-inset-bottom), 12px);
   --gold: #ffda90;
-  /* Ghost-only 2×2 action positions share the largest circle's size.
-     Retain each button's own responsive diameter and a real hitbox gap. */
-  --ghost-main-size:clamp(58px,15vmin,82px);
-  --ghost-action-gap:clamp(8px,2vmin,12px);
-  --ghost-action-step:calc(var(--ghost-main-size) + var(--ghost-action-gap));
   pointer-events: none;
   color: white;
   text-shadow: 0 1px 5px #000, 0 0 12px #000;
@@ -1897,17 +1892,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 
 #nearGhost:not([hidden]) ~ #notice{top:max(18%,calc(var(--top) + 94px))}
 
-/* Ghost attack is independent of the skill and never changes size. */
-#attack{position:absolute;z-index:6;pointer-events:auto;--attack-size:var(--ghost-main-size);
-  width:var(--attack-size);height:var(--attack-size);min-width:var(--attack-size);max-width:var(--attack-size);
-  min-height:var(--attack-size);max-height:var(--attack-size);right:var(--gutter);bottom:var(--bottom);
-  border-radius:50%;background:#351816e8;color:#ffd9b8;border:1px solid #e09c7d;display:grid;place-items:center;padding:0;touch-action:none;transform:none;font-weight:700}
-#attack:active{transform:none;background:#63332a}
-#attack kbd{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px}
-#attack:disabled{opacity:1;background:#211b1c;color:#a9a0a1;border-color:#77696a}
-#attack[data-state="windup"],#attack[data-state="strike"]{background:#612c21;color:white;border-color:#ff9b6d}
-#hud:has(#attack:not([hidden])) #skill{right:var(--gutter);bottom:calc(var(--bottom) + var(--ghost-action-step))}
-@media(pointer:coarse){#attack kbd{display:none}}
 
 /* Character portraits are the actual lobby selection controls. */
 .panel.lobby #room{grid-template-rows:auto auto minmax(0,1fr) auto auto}
@@ -1939,18 +1923,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 /* Private perk selection: fixed icon grid with one description and confirm. */
 .panel.lobby .seatPerk{position:absolute;z-index:5;left:5px;right:auto;top:clamp(35px,9vmin,53px);width:clamp(30px,7vmin,42px);height:clamp(30px,7vmin,42px);min-height:0!important;padding:6px!important;border-radius:50%;background:#42321eea;border:1px solid #d9b773;color:#ffe5a8;display:grid;place-items:center}
 .panel.lobby .seatPerk[hidden]{display:none!important}
-.seatPerk svg,.perkGrid svg,#perkAction svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#perkAction{--perk-size:clamp(44px,12vmin,65px);position:absolute;right:calc(var(--gutter) + var(--ghost-action-step));bottom:var(--bottom);z-index:6;pointer-events:auto;width:var(--perk-size);height:var(--perk-size);min-width:var(--perk-size);min-height:var(--perk-size);padding:0;border-radius:50%;background:#49391be8;border:1px solid #e4c48c;color:#ffe0a0;touch-action:none;transform:none}
-#perkAction svg{position:absolute;inset:24%;width:52%;height:52%}
-#perkAction b{position:absolute;inset:0;display:grid;place-items:center;color:#fff4d0;text-shadow:0 1px 4px #000}
-#perkAction kbd{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:10px}
-#perkAction:disabled{opacity:1;background:#29241bdc;color:#a7987b}
-#perkAction[data-state=active]{background:#be8c2a;border-color:#ffedaa;color:#fff}
-#perkAction[data-state=cooldown] svg{opacity:.3}
-@media(pointer:coarse){#perkAction kbd{display:none}}
-#perkAction[data-state=active] svg{opacity:.28}
-#perkAction[data-cancel=true] kbd{display:block;font-size:clamp(8px,2.4vmin,11px);bottom:2px;color:#fff5da;pointer-events:none}
-#perkAction b{font:700 clamp(14px,4.8vmin,23px)/1 var(--mono);pointer-events:none}
+.seatPerk svg,.perkGrid svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 
 /* The consent controls occupy the existing lobby help area; no popup or camera jump. */
 .panel.lobby .seatHelp{min-width:0;display:grid;gap:3px}
@@ -2007,16 +1980,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby .seatPerk.humanPerk:disabled{opacity:.8;pointer-events:none}
 
 
-#perkAction .perkUses{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 3px;display:grid;place-items:center;border-radius:12px;background:#102326;border:1px solid #92c6bc;color:#e1fff1;font:700 11px/1 var(--mono);pointer-events:none}
-#perkAction .perkUses[hidden]{display:none!important}
-#perkAction[data-state=spent]{opacity:.55;filter:saturate(.35)}
-
-#attack[data-state="ready"][data-hit="true"]{border-color:#93efc2;box-shadow:0 0 0 2px #82d9b380;color:#d5ffe6}
-
-#attack .attackRange{position:absolute;bottom:5px;left:0;right:0;font-size:clamp(8px,1.65vmin,11px);line-height:1.05;color:#ffe5c7;white-space:nowrap;pointer-events:none}
-#attack[data-hit="true"] .attackRange{color:#b3ffda}
-#attack kbd{top:5px;bottom:auto}
-#attack>span{transform:translateY(-2px)}
 
 /* Empty host cards have two disjoint targets: a generous top-right
    add-bot corner and the broad L-shaped left/centre/lower move target.
@@ -2054,8 +2017,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   box-sizing:border-box;pointer-events:none;
 }
 
-#ghostInteract{position:absolute;z-index:6;pointer-events:auto;right:calc(var(--gutter) + var(--ghost-action-step));bottom:calc(var(--bottom) + var(--ghost-action-step));width:clamp(43px,12vmin,60px);height:clamp(43px,12vmin,60px);min-height:0;min-width:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#182d27e8;color:#e6ffe8;border:1px solid #a1d6b0;touch-action:none;font-size:clamp(12px,2.7vmin,16px);font-weight:700}
-#ghostInteract:active{transform:none}#ghostInteract[hidden]{display:none!important}#ghostInteract:disabled{opacity:.5}#ghostInteract kbd{position:absolute;bottom:3px;font-size:9px}@media(pointer:coarse){#ghostInteract kbd{display:none}}
 
 /* Independent charge badge: deliberately overlaps the bottom-right rim.
    The radius is not clipped by the parent; active/cooldown shading remains circular. */
@@ -2579,15 +2540,9 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 .traceTarget[data-selected=true] i{background:#f9ce6c;border-color:#fff4c0;box-shadow:0 0 12px #f9ce6c;scale:1.25}
 .traceTarget[data-selected=true] b{border-color:#ffe5a2}
 #traceAimHint{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);pointer-events:none;z-index:6;text-align:center;max-width:55%;background:#111a26b9;padding:4px 8px;border-radius:5px;border:1px solid #b196dc;color:#f5e9ff;font-size:clamp(11px,2.6vmin,16px)}
-#traceCancel{position:absolute;right:calc(var(--gutter) + var(--ghost-action-step));bottom:calc(var(--bottom) + clamp(60px,18vmin,86px));width:clamp(44px,12vmin,65px);height:clamp(44px,12vmin,65px);display:grid;place-content:center;text-align:center;border:1px solid #f69797;background:#521b20e8;color:#ffd0d0;border-radius:50%;z-index:7;pointer-events:none}
-#traceCancel b{font:700 clamp(20px,6vmin,32px)/.85 sans-serif}#traceCancel span{font-size:clamp(8px,2.4vmin,11px)}
-#traceCancel[data-hover=true]{background:#c51f31;border-color:white;box-shadow:0 0 12px #e84949}
-#perkAction[data-state=aiming]{background:#55318f;border-color:#e1c4ff;color:#fff}
-#perkAction[data-state=aiming] svg{opacity:1}
 #hud.traceAiming #dot{width:23px;height:23px;border:2px solid #d6b6ff;background:transparent;box-shadow:0 0 5px #ad78ff}
 #hud.traceAiming.traceTargeted #dot{border-color:#ffe4a2;box-shadow:0 0 6px #ffdb7d}
 
-#perkAction[data-state=aiming] kbd{display:block;font-size:clamp(8px,2.4vmin,11px);bottom:2px;color:#fff}
 
 /* Active exit operation: a small, nonmodal, host-driven readout. A player
    may still turn the camera or move/run away; only the cancel button
@@ -2719,30 +2674,9 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #practiceSandboxStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 @media(max-height:350px){.practiceControlCard{padding:5px 9px;grid-template-rows:30px 31px minmax(0,1fr) 18px;gap:4px}.practiceSystem,.practiceActionGrid{gap:4px}#practiceSandbox button{min-height:29px}}
 
-#shadowControls{position:absolute;right:max(12px,4vmin);bottom:calc(max(12px,4vmin) + 96px);display:flex;gap:7px;z-index:10;pointer-events:auto}
-#shadowControls[hidden],#shadowDebugPanel[hidden],#shadowDebugToggle[hidden]{display:none!important}
-#shadowControls button,#shadowDebugPanel button,#shadowDebugToggle{color:#c8f7e4;border:1px solid #77ac9c;background:#18312bea;border-radius:8px;min-height:34px;padding:6px 9px;font:600 12px/1.1 inherit}
-#shadowControls button:disabled,#shadowDash[data-busy=true]{opacity:.55}
-#shadowDebugToggle{position:absolute;top:80px;left:12px;z-index:18;pointer-events:auto}
-#shadowDebugPanel{position:absolute;left:12px;top:119px;width:min(300px,44vw);max-height:51vh;overflow:auto;z-index:19;background:#0b1c1bea;border:1px solid #6b9389;border-radius:9px;padding:7px;color:#dceae5;font-size:11px;pointer-events:auto}
 #shadowDebugPanel .shadowDebugButtons{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px}
 #shadowDebugPanel button[aria-pressed=true]{background:#356957}
 #shadowDebugInfo{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12vh;overflow:auto;font:11px/1.25 monospace;user-select:text}
-/* Two independent doll skills occupy fixed controls above melee, never
-   moving the regular attack/perk/interact layout. Private proximity glow
-   comes only from the host's quantized owner status. */
-#cursedDollControls{position:absolute;right:var(--gutter);bottom:calc(var(--bottom) + var(--ghost-action-step) + clamp(48px,13vmin,68px));z-index:6;display:flex;gap:8px;pointer-events:none}
-#cursedDollControls[hidden],#hud.transit #cursedDollControls,#hud.questOpen #cursedDollControls{display:none!important}
-#cursedDollControls button{--doll-size:clamp(42px,12vmin,62px);width:var(--doll-size);height:var(--doll-size);min-width:var(--doll-size);min-height:var(--doll-size);position:relative;border-radius:50%;padding:0;touch-action:none;pointer-events:auto;transform:none;background:#392235ea;border:1px solid #ca97b5;color:#ffe0ed;box-shadow:0 0 calc(18px * var(--doll-signal,0)) rgba(255,75,130,var(--doll-signal,0))}
-#cursedDollControls button[data-state=placed]{background:color-mix(in srgb,#392235 100%,#ff739a calc(var(--doll-signal,0) * 80%));border-color:color-mix(in srgb,#ca97b5,#ff4f86 calc(var(--doll-signal,0) * 100%))}
-#cursedDollControls button[data-state=locked],#cursedDollControls button[data-state=wait]{background:#261f29db;color:#b9a7b5}
-#cursedDollControls button:disabled{opacity:.72}
-#cursedDollControls button[data-state=swapping]{opacity:1;color:#fff4d8;border-color:#ffd6b5;background:radial-gradient(closest-side,#472335 83%,transparent 87%),conic-gradient(#ffd6b5 var(--doll-progress),#5b273c 0)}
-#cursedDollControls svg{position:absolute;inset:19%;width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#cursedDollControls b{position:absolute;right:0;bottom:0;background:#241321;border:1px solid #be8eaa;border-radius:50%;min-width:19px;height:19px;display:grid;place-items:center;font:700 11px/1 var(--mono);pointer-events:none}
-#cursedDollControls kbd{position:absolute;left:3px;bottom:2px;font-size:9px;pointer-events:none}
-@media(pointer:coarse){#cursedDollControls kbd{display:none}}
-#cursedDollControls button[data-state=placed],#cursedDollControls button[data-state=wait]{box-shadow:inset 0 0 22px rgba(255,73,129,var(--doll-signal,0)),0 0 calc(18px * var(--doll-signal,0)) rgba(255,75,130,var(--doll-signal,0))}
 
 /* Same selected-preview / image grid as the character picker. Perk descriptions
    never resize either pane, the confirm action or the grid. Only detail text
@@ -2779,7 +2713,249 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
  #choiceList.perkList .characterGrid{grid-template-columns:repeat(5,minmax(0,1fr));align-self:start}
 }
 
-/* Local shadow jump range is optional in both normal and practice modes. */
-#shadowRange[aria-pressed=true]{background:#45595b;color:#fff;border-color:#c9d7db}
-#shadowRangeInfo{position:absolute;right:0;bottom:calc(100% + 5px);padding:4px 7px;border-radius:5px;white-space:nowrap;background:#081315e0;border:1px solid #98b4bb;color:#e2eef0;font:600 11px/1.2 sans-serif;pointer-events:none}
-#shadowRangeInfo[hidden]{display:none!important}
+
+/* The two roles share the posture and skill elements. Only hunters need
+   this grid. Measure the playing surface after any portrait rotation. */
+#hunterActions { display:contents }
+.humanHud .hunterCaption { display:none }
+#hud:not(.humanHud) {
+  container:hunter / size;
+  --top:max(4vmin,var(--ui-safe-top),10px);
+  --action-size:clamp(44px,min(15cqh,10.5cqw),74px);
+  --strike-size:calc(var(--action-size) + clamp(10px,3cqh,18px));
+  --action-gap:clamp(8px,2.3cqh,14px);
+  --action-edge:max(clamp(8px,2.5cqw,32px),var(--ui-safe-right));
+  --action-bottom:max(clamp(10px,3.8cqh,32px),var(--ui-safe-bottom));
+  --action-width:calc(2 * (var(--action-size) + var(--action-gap)) + var(--strike-size));
+  --action-height:calc(var(--strike-size) + var(--action-gap) + var(--action-size));
+  --action-reserve:calc(var(--action-edge) + var(--action-width) + var(--action-gap));
+}
+#hud:not(.humanHud) #hunterActions {
+  position:absolute;
+  z-index:7;
+  right:var(--action-edge);
+  bottom:var(--action-bottom);
+  display:grid;
+  grid-template:
+    "context auxiliary skill" var(--action-size)
+    "posture perk      strike" var(--strike-size)
+    / var(--action-size) var(--action-size) var(--strike-size);
+  gap:var(--action-gap);
+  place-items:center;
+  pointer-events:none;
+}
+#hud:not(.humanHud):is(.transit,.questOpen) #hunterActions { display:none }
+#hunterActions :is(#shadowControls,#cursedDollControls) { display:contents }
+#hunterActions #attack { grid-area:strike; --accent:#ff8777; --ink:#661d24 }
+#hunterActions #perkAction { grid-area:perk; --accent:#ffda87; --ink:#53320d }
+#hunterActions #crouch { grid-area:posture }
+#hunterActions:has(#perkAction[hidden]) #crouch { grid-area:perk }
+#hunterActions :is(#skill,#shadowDash) { grid-area:skill; justify-self:end; --accent:#79f5d8; --ink:#0a514c }
+#hunterActions #shadowRange { grid-area:context }
+#hunterActions #shadowCancel { grid-area:auxiliary; --accent:#c6b4ff; --ink:#34245c }
+#hunterActions #ghostInteract { grid-area:auxiliary; --accent:#d3efaf; --ink:#304723 }
+#hunterActions:has(#cursedDollControls:not([hidden])) #ghostInteract { grid-area:context }
+#cursedDollControls button { grid-area:auxiliary; --accent:#ffa7cd; --ink:#5e1c3b }
+#cursedDollControls button[data-index="1"] { grid-area:skill }
+#hunterActions:has(#traceCancel:not([hidden])) :is(#cursedDollControls,#ghostInteract) { display:none }
+#hunterActions #traceCancel { grid-area:auxiliary; --accent:#ff827d; --ink:#811e29; pointer-events:none }
+
+/* Metal bevel, a broken inner ring, and two diamond registration marks.
+   Decorative layers never enlarge a button's hit area. */
+#hud:not(.humanHud) #hunterActions :is(button,#traceCancel) {
+  --rim:var(--accent,#c3d4e1);
+  --enamel:var(--ink,#293a48);
+  position:relative;
+  inset:auto;
+  z-index:auto;
+  width:var(--action-size);
+  height:var(--action-size);
+  min-width:0;
+  min-height:0;
+  max-width:none;
+  max-height:none;
+  display:block;
+  padding:0;
+  border:1px solid var(--rim);
+  border-radius:50%;
+  overflow:visible;
+  background:
+    linear-gradient(160deg,#ffffff1f,transparent 35%),
+    radial-gradient(ellipse at 50% 25%,var(--enamel),#080d14 89%);
+  box-shadow:inset 0 0 0 2px #05070ace,0 0 0 2px #07090cca,0 3px 9px #0009;
+  color:var(--rim);
+  text-shadow:0 1px 3px #000;
+  opacity:1;
+  touch-action:none;
+  transform:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#hunterActions :is(button,#traceCancel) > * { pointer-events:none }
+#hud:not(.humanHud) #hunterActions :is(button,#traceCancel)::before,
+#hud:not(.humanHud) #hunterActions :is(button,#traceCancel)::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  border-radius:50%;
+}
+#hunterActions :is(button,#traceCancel)::before {
+  inset:5%;
+  border:1px solid currentColor;
+  opacity:.52;
+  mask:conic-gradient(#000 0 75deg,transparent 75deg 105deg,#000 105deg 255deg,transparent 255deg 285deg,#000 285deg);
+}
+#hunterActions :is(button,#traceCancel)::after {
+  inset:0;
+  background:currentColor;
+  clip-path:polygon(2% 50%,7% 45%,12% 50%,7% 55%,2% 50%,88% 50%,93% 45%,98% 50%,93% 55%,88% 50%);
+}
+#hud:not(.humanHud) #hunterActions svg {
+  position:absolute;
+  inset:13% 27% auto;
+  width:46%;
+  height:46%;
+  fill:none;
+  filter:drop-shadow(0 1px 2px #0008);
+}
+#hud:not(.humanHud) #hunterActions .hunterCaption,
+#hud #hunterActions .attackRange {
+  position:absolute;
+  bottom:12%;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:clamp(10px,calc(var(--action-size) * .19),13px);
+  line-height:1.25;
+  font-weight:650;
+  color:#fff7e9;
+  white-space:nowrap;
+}
+#hud:not(.humanHud) #hunterActions kbd,
+#hunterActions #perkAction .perkUses {
+  position:absolute;
+  inset:-4px auto auto -3px;
+  display:grid;
+  place-items:center;
+  min-width:18px;
+  height:18px;
+  padding:0 4px;
+  font:700 11px/1 var(--mono);
+  color:#f2f6fc;
+  background:#10161f;
+  border:1px solid #81919e;
+  border-radius:5px;
+  box-shadow:0 1px 3px #000a;
+}
+#hunterActions #perkAction .perkUses {
+  left:auto; right:-3px;
+  border-radius:50%;
+  background:#ffe2a0; border-color:#2e1b11; color:#291a09; text-shadow:none;
+}
+@media(pointer:coarse) {
+  #hud:not(.humanHud) #hunterActions kbd { display:none }
+}
+#hud:not(.humanHud) #hunterActions #attack {
+  width:var(--strike-size);
+  height:var(--strike-size);
+}
+#hud:not(.humanHud) #hunterActions #attack svg { width:51%; height:51%; inset:11% 24.5% auto }
+#hunterActions #attack:not([data-state=ready],[data-state=blocked]) svg,
+#hud:not(.humanHud) #hunterActions .skillShade { display:none }
+#hud #hunterActions #attack .attackRange { bottom:13%; font-size:clamp(11px,2.3cqh,15px); color:var(--rim) }
+#hud:not(.humanHud) #hunterActions :is(button b,#attack > span) {
+  position:absolute;
+  inset:11% 0 36%;
+  display:grid;
+  place-items:center;
+  color:white;
+  font:700 clamp(15px,calc(var(--action-size) * .36),25px)/1 var(--mono);
+  text-shadow:0 1px 4px #000;
+}
+#hud:not(.humanHud) #hunterActions #attack:is([data-state=ready],[data-state=blocked]) > span { display:none }
+#hud:not(.humanHud) #hunterActions button:has(b:not(:empty)) svg { visibility:hidden }
+#hud:not(.humanHud) #hunterActions button:disabled:is([data-state=blocked],[data-state=spent],[data-state=locked],[data-state=ready],:not([data-state])) {
+  --rim:#98a1a8; --enamel:#222c34;
+  filter:saturate(.35);
+}
+#hud:not(.humanHud) #hunterActions button:is([data-state=cooldown],[data-state=swapping],[data-state=wait])::before {
+  inset:1px;
+  border:none;
+  opacity:1;
+  background:conic-gradient(var(--rim) var(--doll-progress,var(--cooldown)),#ffffff18 0);
+  mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+}
+#hud:not(.humanHud) #hunterActions button:is([aria-pressed=true],[data-state=active],[data-state=windup],[data-state=strike],[data-busy=true],:enabled:active),
+#hud #hunterActions #traceCancel[data-hover=true] {
+  background:radial-gradient(circle at 50% 33%,var(--enamel),#08090c);
+  border-color:white;
+  box-shadow:inset 0 0 13px var(--rim),0 0 8px var(--rim);
+  color:#fff;
+}
+#hunterActions #attack[data-hit=true] { --accent:#94ffd0; --ink:#145645 }
+#hunterActions #perkAction[data-state=aiming] { --accent:#e1b4ff; --ink:#622885 }
+#hud:not(.humanHud) #hunterActions #cursedDollControls button:is([data-state=placed],[data-state=wait]) {
+  box-shadow:inset 0 0 18px rgba(255,73,129,var(--doll-signal)),0 0 0 2px #07090cca,
+             0 0 calc(18px * var(--doll-signal)) rgba(255,75,130,var(--doll-signal));
+}
+#shadowRangeInfo {
+  grid-area:posture;
+  justify-self:end;
+  width:max-content;
+  max-width:min(25cqw,160px);
+  padding:4px 7px;
+  border:1px solid #98b4bb;
+  border-radius:5px;
+  background:#081315e0;
+  color:#e2eef0;
+  font:600 11px/1.3 sans-serif;
+  pointer-events:none;
+}
+
+/* Reserve the real footprint for the minimap, hints and desktop shortcuts. */
+#hud:not(.humanHud) #controls { right:var(--action-reserve) }
+#hud:not(.humanHud) :is(#prompt,#traceAimHint) {
+  left:min(50%,calc((100% - var(--action-reserve)) * .65));
+  max-width:min(56%,calc((100% - var(--action-reserve)) * .7));
+}
+#hud.traceAiming #prompt { display:none }
+html #hud:not(.humanHud) .hudTools { top:var(--top); right:var(--action-edge); justify-content:end; flex-wrap:wrap; max-width:calc(50% - var(--action-edge) - 40px) }
+#hud:not(.humanHud) .hudTools > button { flex:none; border-radius:6px }
+#hud:not(.humanHud) #place { max-width:28cqw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#hud:not(.humanHud) #liveMinimap {
+  display:flex;
+  flex-direction:column;
+  max-width:35cqw;
+  max-height:calc(100cqh - var(--top) - 100% - 14px - var(--action-height) - var(--action-bottom));
+}
+#hud:not(.humanHud) #liveMinimapCanvas { min-height:0; object-fit:contain }
+#shadowDebugToggle {
+  min-height:0; height:clamp(34px,9cqh,44px); width:38px; padding:0;
+  background:#18312bea; border-color:#77ac9c; color:#c8f7e4;
+}
+#shadowDebugPanel {
+  position:absolute; left:var(--gutter); top:calc(var(--top) + 98px);
+  width:min(300px,44cqw); max-height:calc(100% - var(--top) - 110px); overflow:auto;
+  z-index:19; background:#0b1c1bea; border:1px solid #6b9389; border-radius:9px;
+  padding:7px; color:#dceae5; font-size:11px; pointer-events:auto;
+}
+#shadowDebugPanel button {
+  color:#c8f7e4; border:1px solid #77ac9c; background:#18312bea;
+  border-radius:8px; min-height:34px; padding:6px 9px; font-size:12px;
+}
+@container hunter (max-width:1050px) {
+  #controls { display:none }
+}
+@container hunter (max-width:740px) {
+  .hudTools { gap:4px }
+  .hudTools :is(#map,#pause,#cameraMode,#practiceSandboxToggle,#shadowDebugToggle,#gameMic) {
+    width:36px; height:36px; min-width:0; padding:0;
+  }
+  #map #pages { display:none }
+}
+
+@container hunter (max-width:510px) {
+  .hudTools :is(#map,#pause,#cameraMode,#practiceSandboxToggle,#shadowDebugToggle,#gameMic) { width:34px; height:34px }
+}
+@container hunter (max-width:390px) {
+  #hud:not(.humanHud) #hunterActions { gap:5px; right:max(4px,var(--ui-safe-right)) }
+  #place { display:none }
+}

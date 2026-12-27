@@ -20,7 +20,7 @@ import { expireRemoteInput, expireRemoteInputs, noteRemoteInput } from "./remote
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { ghostInteraction } from "./ghost-interact.js";
-import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
+import { listening, recordListenActivity } from "./listen-perk.js";
 import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { fearPresentation } from "./fear.js";
@@ -42,8 +42,8 @@ import { captions, playing, playFilm, readLines, shot, startFilm, stopFilm } fro
 import { createFilmVotes, filmId } from "./cinema-vote.js";
 import { say, storyEvents } from "./narration.js";
 import { feeds, watching } from "./cameras.js";
-import { PERKS, perkActionReady } from "./ghost-perks.js";
-import { TRACE,remainingTraces,traceReady,traceAimTarget } from "./trace-perk.js";
+import { PERKS } from "./ghost-perks.js";
+import { TRACE,traceAimTarget } from "./trace-perk.js";
 import { createTraceGesture } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { createPracticeUI } from "./practice-ui.js";
@@ -52,6 +52,7 @@ import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePan
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackIntentReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
+import { canUseHunterPerk, setActionIcon, syncHunterPerk, syncHunterSkill, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
@@ -1355,17 +1356,24 @@ function openLift(){
   clearControls();unlockMonitorPointer();
   $("liftMenu").hidden=false;syncLiftPicker();
 }
-function useItem() {
+function hunterInteraction(g,aim){
+  if(view.traceAim||g.traceChannel||g.cursedSwapRemaining||shadowActive(g)||shadowReforming(g)||g.transit)return null;
+  return ghostInteraction(localWorld(),{...g,yaw:aim.yaw+Math.PI,pitch:aim.pitch});
+}
+function useItem(attackFallback=true) {
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
   if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
   if(actor().transit||actor().hospitalHide&&actor().hospitalHide.phase!=="hidden")return;
-  if(game.hospital){
-    const interaction=hunting()?ghostInteraction(localWorld(),actor()):actionAt(game,actor());
-    if(interaction?.kind==="lift")return openLift();
-    if(interaction?.kind==="liftCall"){if(interaction.verb!=="เข้า")use=true;return;}
+  const interaction=hunting()?hunterInteraction(actor(),nextControlAim()):game.hospital?actionAt(game,actor()):null;
+  if(interaction?.kind==="lift")return openLift();
+  if(interaction?.kind==="liftCall"){if(interaction.verb!=="เข้า")use=true;return;}
+  if(hunting()){
+    // E doubles as attack. A tap on a disappearing door must never swing.
+    if(interaction){if(!["locked","busy"].includes(interaction.kind))use=true;}
+    else if(attackFallback)requestAttack();
+    return;
   }
-  if(hunting()){const a=ghostInteraction(localWorld(),{...actor(),yaw:nextControlAim().yaw+Math.PI,pitch:nextControlAim().pitch});if(a){if(!["locked","busy"].includes(a.kind))use=true;}else requestAttack();return;}
   if (monitoring()) {
     use = true;
     return;
@@ -1402,17 +1410,20 @@ function requestCursedDoll(index){
   dollSeq=Math.max(dollSeq,status.seq||0)+1;dollAction={index,seq:dollSeq};
 }
 function syncCursedDollButtons(g){
-  const controls=$("cursedDollControls"),shown=hunting()&&g?.type==="cursedDoll"&&!deadHunter()&&!spectating()&&!g.transit;
-  syncCursedDollControls(controls,shown?cursedDollStatus(game,g):[],{shown,blocked:view.traceAim||practiceUI.isOpen});
+  const controls=$("cursedDollControls"),shown=hunting()&&g?.type==="cursedDoll"&&!view.traceAim&&!deadHunter()&&!spectating()&&!g.transit;
+  syncCursedDollControls(controls,shown?cursedDollStatus(game,g):[],{shown,blocked:practiceUI.isOpen});
+}
+function hunterSkillBlocked(g){
+  return view.traceAim||g.traceChannel||g.skillLock>0||!g.active||g.transit||shadowReforming(g)||
+    g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
 function useSkill() {
   if(actor()?.job==="medic"){if(active()&&!spectating()&&!downed()&&!hiding()){aidPicker=!aidPicker;syncAidPanel();}return;}
   if(actor()?.type==="cursedDoll")return requestCursedDoll(0);
   if(actor()?.job==="journalist")return; // hold R or the skill pointer
-  if(view.traceAim||actor()?.traceChannel||hunting()&&actor()?.skillLock>0)return;
+  if(hunting()&&hunterSkillBlocked(actor()))return;
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
-  if(hunting()&&(skillOf(actor()).passive||recoveringAttack(actor())&&!canBreakLight(actor())||swinging(actor())))return;
-  if (hunting() && !actor().active) return notice("รอเริ่มล่า", 1400);
+  if(hunting()&&skillOf(actor()).passive)return;
   if (actor().job === "guard" && !guardDashReady(game,{...actor(),yaw:nextControlAim().yaw}))
     return notice("ยังพุ่งชนไม่ได้",1400);
   skill = true;
@@ -1439,6 +1450,7 @@ function syncShadowUI(){
  if(shadowDebugGame!==game){shadowDebugGame=game;shadowSeenSeq=null;view.shadowDebug=null;shadowReport="";$("shadowDebugInfo").textContent="";}
  if(own&&g.shadowSeq!==shadowSeenSeq){shadowSeenSeq=g.shadowSeq;const reasons={"collision":"พุ่งชนสิ่งกีดขวาง","outside-zone":"จุดลงอยู่นอกเขตเงา","walked-out":"เดินออกจากเงา","no-near-wall":"ไม่พบกำแพงใน 1.5 ม."};if(!shadowActive(g)&&reasons[g.shadowReason])notice(reasons[g.shadowReason],1800);}
  const f=shadowFlags();$("shadowDebugToggle").hidden=!allowed;$("shadowDebugPanel").hidden=!allowed||!f.open;
+ $("shadowDebugToggle").setAttribute("aria-expanded",String(allowed&&f.open));
  if(!allowed)return;
  if(f.noCooldown){g.skillLock=0;if(!shadowActive(g))g.recharge=0;}
  for(const b of document.querySelectorAll("[data-shadow-toggle]")){const pressed=String(!!f[b.dataset.shadowToggle]);if(b.getAttribute("aria-pressed")!==pressed)b.setAttribute("aria-pressed",pressed);}
@@ -1449,7 +1461,7 @@ function syncShadowUI(){
   if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง "+((nextControlAim().yaw+Math.PI)*180/Math.PI).toFixed(1)+"° · 1.8 ม. · "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+" ชั้น "+p.start?.floor+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+" ชั้น "+p.end?.floor+"\nชน: "+(p.blocked?p.blocked.x.toFixed(2)+", "+p.blocked.z.toFixed(2):"ไม่ชน")+"\nล่าสุด: "+(last?last.reason+(last.slid?" · เฉียดขอบ":"")+(last.trimmed?" · ปรับจุดลง "+last.trimmed.toFixed(2)+" ม.":""):"ยังไม่พุ่ง");
  }
 }
-$("shadowDash").onpointerdown=e=>{if(!active()||!shadowActive(actor()))return;e.preventDefault();shadowDashHeld=true;use="shadow:dash";try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}};
+$("shadowDash").onpointerdown=e=>{if(e.button!==0||!active()||!shadowActive(actor()))return;e.preventDefault();shadowDashHeld=true;use="shadow:dash";try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}};
 $("shadowDash").onpointerup=$("shadowDash").onpointercancel=$("shadowDash").onlostpointercapture=()=>{shadowDashHeld=false;};
 $("shadowDash").onclick=e=>{if(e.detail===0&&active()&&shadowActive(actor()))use="shadow:dash";};
 $("shadowCancel").onclick=()=>{if(active()&&shadowActive(actor())){shadowDashHeld=false;use="shadow:cancel";}};
@@ -1505,9 +1517,13 @@ function syncAidPanel(){
  }
  aidPanel.querySelector(".aidCancel").onclick=()=>{if(pose)aidCommand("heal:cancel");else {aidPicker=false;aidPanel.hidden=true;}};
 }
-function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!immobilised())view.crouch=!view.crouch;}
+function postureBlocked(){
+  const g=actor();
+  return !!(immobilised()||hunting()&&(shadowActive(g)||shadowReforming(g)||view.traceAim||g.traceChannel||g.cursedSwapRemaining||g.transit||listening(g)||dashing(g)));
+}
+function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!postureBlocked())view.crouch=!view.crouch;}
 function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackIntentReady(actor()))attack=true;}
-function requestPerk(){if(active()&&hunting()&&actor()?.perk!=="trace"&&perkActionReady(actor()))perk=true;}
+function requestPerk(){if(active()&&hunting()&&actor()?.perk!=="trace"&&canUseHunterPerk(actor()))perk=true;}
 let traceSequence=0,traceCommands=[],traceHold=null,traceReleaseAim=null;
 const traceButton=$("perkAction"),traceCancel=$("traceCancel");
 function queueTrace(command){
@@ -1520,7 +1536,7 @@ function traceCommand(action,id){
 const traceGesture=createTraceGesture({
   toLocalDelta:(x,y)=>logicalDelta(x,y,turned()),
   onStart(){
-    const g=actor();if(!active()||!hunting()||g?.perk!=="trace"||!traceReady(g))return false;
+    const g=actor();if(!active()||!hunting()||g?.perk!=="trace"||!canUseHunterPerk(g))return false;
     traceSequence=Math.max(traceSequence,g.traceToken||0)+1;
     traceHold={token:traceSequence,life:g.respawnSeq||0,at:performance.now(),ack:false};
     stopMovement();use=skill=attack=perk=false;
@@ -1694,9 +1710,12 @@ document.addEventListener("mousemove", (e) => {
 // anywhere on the logical left half; the other drags the view on the right.
 const pad = $("stick");
 function startMovement(e, point) {
-  pad.style.left = point.x + "px";
-  pad.style.top = point.y + "px";
   pad.hidden = false;
+  // On near-square screens keep the drawing clear of the first column.
+  // The gesture origin and sprint threshold still follow the actual finger.
+  const x=hunting()?Math.min(point.x,$("hunterActions").offsetLeft-pad.offsetWidth/2-5):point.x;
+  pad.style.left = x + "px";
+  pad.style.top = point.y + "px";
   const radius = Math.max(0, (pad.clientWidth - pad.firstElementChild.clientWidth) / 2 - 2);
   movement = { id: e.pointerId, x: e.clientX, y: e.clientY, turned: turned(), radius };
   canvas.setPointerCapture(e.pointerId);
@@ -1748,11 +1767,11 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) clear
 for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(name, clearControls);
 window.addEventListener("orientationchange", clearControls);
 window.visualViewport?.addEventListener("resize", () => { if (movement || look || traceGesture.active || photoPointer!=null) clearControls(); });
-$("use").onpointerdown = useItem;
+$("use").onpointerdown = ()=>useItem();
 $("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
 $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
-$("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem();};
-$("ghostInteract").onclick=e=>{if(e.detail===0)useItem();};
+$("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem(false);};
+$("ghostInteract").onclick=e=>{if(e.detail===0)useItem(false);};
 $("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestAttack();};
 traceButton.onpointerdown=e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
@@ -1781,7 +1800,7 @@ $("nextFeed").onclick = () => channel = 1;
 $("archiveFeed").onclick=()=>channel=2;
 $("archivePause").onclick=()=>channel=3;
 $("archiveRestart").onclick=()=>channel=4;
-$("leaveFeed").onclick = useItem;
+$("leaveFeed").onclick = ()=>useItem();
 // Secondary touch does not reliably synthesize click on iOS while the
 // primary finger holds the movement pad. Act on the actual pointer press.
 let torchPressAt=-Infinity;
@@ -1996,8 +2015,7 @@ function refreshHUD() {
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing,questTracker.selected);
   $("carrierStatus").textContent="";
-  $("cursedDollControls").hidden=true;
-  if(!hunting())$("perkAction").hidden=true;
+  if(!hunting())$("cursedDollControls").hidden=$("perkAction").hidden=true;
   teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing(),performance.now());
   if (performance.now() > noticeUntil) $("notice").textContent = "";
   $("pages").textContent = noteProgress();
@@ -2076,12 +2094,20 @@ function refreshHUD() {
   const isDown=downed();
   if(isDown&&!$("hud").classList.contains("downed"))clearControls();
   $("hud").classList.toggle("downed",isDown);
-  const posture=$("crouch");posture.hidden=isDown||hiding()||monitoring()||spectating();posture.disabled=!!immobilised();posture.setAttribute("aria-pressed",String(view.crouch));posture.setAttribute("aria-label",view.crouch?"ยืน · X":"ย่อง · X");
+  const posture=$("crouch"),stance=view.crouch?"ยืน":"ย่อง";
+  posture.hidden=isDown||hiding()||monitoring()||spectating()||shadowActive(self);
+  posture.disabled=postureBlocked();
+  posture.setAttribute("aria-pressed",String(view.crouch));
+  posture.setAttribute("aria-label",stance+" · X");
+  if($("postureCaption").textContent!==stance)$("postureCaption").textContent=stance;
+  setActionIcon(posture,view.crouch?"hunt-stand":"hunt-crouch");
   $("hud").classList.toggle("immobile", !!immobilised());
   syncCursedDollButtons(self);
-  $("skill").hidden = !!self.hidden || !!self.hospitalHide || !!skillOf(self).passive || !!skillOf(self).custom;
-  syncSkillButton($("skill"),self,
-    (hunting()&&(g.skillLock>0||view.traceAim||!!g.traceChannel)) || (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
+  const skillButton=$("skill");
+  skillButton.hidden=!!self.hidden||!!self.hospitalHide||!!skillOf(self).passive||!!skillOf(self).custom||shadowActive(self);
+  if(hunting())syncHunterSkill(skillButton,g);
+  syncSkillButton(skillButton,self,(hunting()&&hunterSkillBlocked(g))||(immobilised()&&!canBreakLight(g))||
+    (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})));
 
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const armRepair=g.type==="doll"&&!g.stun&&g.attack?.outcome&&g.attack.outcome!=="interrupted";
@@ -2098,35 +2124,16 @@ function refreshHUD() {
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : warningDoorNear(game,self) ? "ผีกำลังทุบประตู "+warningDoorNear(game,self).number
     : !hunting()&&self.therapyRemaining>0?"บำบัด · "+(Math.ceil(self.therapyRemaining*10)/10).toFixed(1)+" วิ":"";
-  $("perkAction").hidden=!(hunting()&&PERKS[g.perk]?.active);
-  if(!$("perkAction").hidden){
-    const b=$("perkAction"),isTrace=g.perk==="trace",channelTime=g.traceChannel?.remaining||0,activeTime=g.perk==="listen"?g.listenTime:isTrace?(channelTime||traceGesture.active&&g.traceAimRemaining||0):g.goldTime;
-    const lockTime=Math.max(g.perkRecharge||0,g.skillLock||0);
-    const left=g.perk==="listen"?remainingListens(g):isTrace?remainingTraces(g):null,spent=left===0;
-    b.disabled=isTrace?!traceGesture.active&&(!traceReady(g)||!!g.traceChannel):!perkActionReady(g)||g.skillLock>0;
-    b.dataset.cancel=String(listening(g));
-    const key=b.querySelector("kbd");key.textContent=listening(g)?"ยกเลิก":isTrace&&traceGesture.active?"ปล่อย":"Q";
-    b.dataset.state=isTrace&&traceGesture.active?"aiming":activeTime>0?"active":spent?"spent":lockTime>0?"cooldown":"ready";
-    const glyph="#i-perk-"+g.perk,use=b.querySelector("use");
-    if(use.getAttribute("href")!==glyph)use.setAttribute("href",glyph);
-    const count=b.querySelector(".perkUses");count.hidden=left===null;
-    if(left!==null&&count.textContent!==String(left))count.textContent=String(left);
-    const time=Math.ceil(activeTime||(!spent&&!traceGesture.active?lockTime:0)||0),number=b.querySelector("b");
-    if(number.textContent!==String(time||""))number.textContent=time||"";
-    const label=PERKS[g.perk].name+" · "+(isTrace&&traceGesture.active?"เล็งภารกิจ · ปล่อยวาร์ป · "+Math.ceil(g.traceAimRemaining||TRACE.aimSeconds)+" วิ":activeTime>0?"เหลือ "+time+" วิ"+(listening(g)?" · กดซ้ำหรือ Q เพื่อยกเลิก":""):spent?"หมดจำนวนครั้ง":lockTime>0?"รอ "+time+" วิ":b.disabled?"ยังใช้ไม่ได้":isTrace?"กดค้างเพื่อเล็ง · Q":"พร้อมใช้ · Q")+(left===null?"":" · เหลือ "+left+" ครั้ง");
-    if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);
-  }
-  $("ghostInteract").hidden=true;
   if (hunting()) {
-    const interaction=ghostInteraction(game,{...g,yaw:aimForControls().yaw+Math.PI,pitch:aimForControls().pitch});
-    const interactButton=$("ghostInteract");interactButton.hidden=!interaction||interaction.kind==="liftCall"&&interaction.verb==="เข้า";
-    if(interaction){interactButton.disabled=["locked","busy"].includes(interaction.kind);interactButton.querySelector("span").textContent=interaction.verb?interaction.verb:interaction.kind==="doorForce"?"พัง":interaction.kind==="ghostWardrobe"?"ค้น":interaction.kind==="busy"?"รอ":"ล็อก";interactButton.setAttribute("aria-label",interaction.text);}
+    syncHunterPerk($("perkAction"),g,traceGesture.active);
+    const aim=nextControlAim(),interaction=hunterInteraction(g,aim);
+    syncInteractionButton($("ghostInteract"),interaction);
     $("use").hidden = true;
     const button=$("attack");
     button.hidden=false;
     button.disabled=!attackIntentReady(g)||view.traceAim||!!g.traceChannel;
-    button.dataset.state=g.attack?.phase||(!attackIntentReady(g)?"blocked":"ready");
-    const targetHit=attackIntentReady(g)&&!!attackTarget(game,aimForControls().yaw+Math.PI);
+    button.dataset.state=g.attack?.phase||(button.disabled?"blocked":"ready");
+    const targetHit=!button.disabled&&!!attackTarget(localWorld(),aim.yaw+Math.PI);
     button.dataset.hit=String(targetHit);
     const reach=attackRules(g).reach;
     button.setAttribute("aria-label","โจมตี · ระยะ "+reach+" ม. · "+(targetHit?"อยู่ในระยะ":g.attack?.phase==="windup"?"กำลังง้าง":"เล็งเป้าหมาย"));
@@ -2138,7 +2145,7 @@ function refreshHUD() {
     $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;
   }
-  $("attack").hidden=true;
+  $("attack").hidden=$("ghostInteract").hidden=true;
   const p = game.players[me], action = actionAt(game, p);
   if(p.downed){
     view.light=false;

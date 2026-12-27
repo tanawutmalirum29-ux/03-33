@@ -11,80 +11,148 @@ const output=process.env.SCREENSHOT_DIR;if(output)await fs.mkdir(output,{recursi
 const reportOnly=process.env.REPORT_OVERLAP==="1",folder=await fs.mkdtemp(path.join(os.tmpdir(),"ghost-controls-fixture-"));
 try{
  await fs.cp("public",folder,{recursive:true});
- const source=await fs.readFile("src/main.js","utf8");
+ // Advance the real game explicitly so that countdowns and pointer holds
+ // can be compared in the same phase even on software-rendered CI machines.
+ const source=(await fs.readFile("src/main.js","utf8")).replace("  requestAnimationFrame(frame);",
+   "  requestAnimationFrame(frame); if(window.__manualHUD)return;");
  await build({stdin:{contents:source+`
 import {roomDoorSpec,useRoomDoor,doorClosed} from "./room-door.js";
 window.__fixture=(type="warden",perkId="golden")=>{
- resetRound();
+ window.__manualHUD=true;syncScreen();resetRound();setChoice("quality","low");resize();
  const world=newGame([0,1],{ghostSlot:0,investigation:true,ghostType:type,ghostPerk:perkId,careers:{1:"runner"}});
  begin(world,0);finishFilm();
  const d=roomDoorSpec(302,world),g=world.ghost,p=world.players[1];
  Object.assign(p,{x:d.x+d.side*.6,z:d.z,floor:d.floor,yaw:d.side*Math.PI/2,pitch:0});useRoomDoor(world,p);
- Object.assign(g,{active:true,wakeRemaining:0,x:d.x-d.side*.6,z:d.z,floor:d.floor,yaw:-d.side*Math.PI/2+Math.PI,pitch:0});
+ Object.assign(g,{active:true,wakeRemaining:0,skillLock:0,delay:0,x:d.x-d.side*.6,z:d.z,floor:d.floor,yaw:-d.side*Math.PI/2+Math.PI,pitch:0});
  view.yaw=-d.side*Math.PI/2;view.pitch=0;refreshHUD();
  return {closed:doorClosed(world,302),action:ghostInteraction(world,g)?.kind};
 };
-window.__action=()=>({push:game?.ghost.doorPush??null,closed:doorClosed(game,302),power:game?.ghost.power||0,attack:game?.ghost.attack?.phase??null});
+window.__patch=fields=>{Object.assign(game.ghost,fields);refreshHUD();};
+window.__practiceShadow=()=>{
+ resetRound();
+ const world=createPracticeGame({map:"dorm",side:"ghost",ghostType:"shadow",count:1,perk:"golden"});
+ begin(world,0);finishFilm();
+ window.__patch({active:true,wakeRemaining:0,skillLock:0,delay:0,shadowActive:true});
+};
+window.__tick=()=>{
+ update(performance.now(),.05);refreshHUD();
+ const g=game.ghost;
+ return {push:g.doorPush,closed:doorClosed(game,302),power:g.power||0,attack:g.attack?.phase??null,
+   gold:g.goldTime||0,listen:g.listenTime||0,crouch:g.crouch,aim:!!g.traceAiming,cancel:traceGesture.cancelling};
+};
 window.__human=()=>{
  resetRound();const world=newGame([0],{investigation:true,careers:{0:"runner"}});begin(world,0);finishFilm();refreshHUD();
 };
 `,resolveDir:path.resolve("src")},bundle:true,format:"iife",outfile:path.join(folder,"game.js")});
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:JSON.parse(process.env.CHROMIUM_ARGS||"[]"),headless:true});
  try{
-  const sizes=[[568,320,true],[760,428,true],[390,844,true],[1280,720,false]];
-  for(const [width,height,mobile] of sizes){
-   const page=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile});page.setDefaultTimeout(30000);
+  for(const mobile of [true,false]){
+   const sizes=mobile?[[568,320],[480,270],[440,320],[640,360],[760,428],[844,390],[390,844],[768,1024],[1024,768]]:[[960,540],[1280,720],[1920,1080]];
+   const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:mobile,isMobile:mobile});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    await page.goto(pathToFileURL(path.join(folder,"index.html")).href);
-   await page.waitForFunction(()=>typeof window.__fixture==="function");
+   await page.waitForFunction(()=>typeof window.__fixture==="function"&&document.querySelector("#loading").hidden);
    if(await page.locator("#entry").isVisible())await page.locator("#enter").click();
-   await page.waitForFunction(()=>document.querySelector("#loading").hidden);
-   const first=await page.evaluate(()=>window.__fixture());assert.deepEqual(first,{closed:true,action:"doorForce"});
-   await page.locator("#ghostInteract").waitFor({state:"visible"});
-   const measure=()=>page.evaluate(()=>{
-    const ids=["skill","ghostInteract","attack","perkAction"],hud=document.querySelector("#hud"),turn=document.documentElement.classList.contains("turned"),h=hud.getBoundingClientRect(),rows={};
-    for(const id of ids){const e=document.getElementById(id),r=e.getBoundingClientRect();if(e.hidden)continue;
-      const cx=r.x+r.width/2,cy=r.y+r.height/2;
-      rows[id]={logical:turn?{x:r.y-h.y,y:h.right-r.right,width:r.height,height:r.width}:{x:r.x-h.x,y:r.y-h.y,width:r.width,height:r.height},screen:[cx,cy],hit:document.elementFromPoint(cx,cy)?.closest("button")?.id??null};}
-    const W=turn?h.height:h.width,H=turn?h.width:h.height;
-    const overlap=[];
-    for(const [a,A] of Object.entries(rows))for(const [b,B] of Object.entries(rows))if(a<b){
-     const r=A.logical,s=B.logical,x=Math.min(r.x+r.width,s.x+s.width)-Math.max(r.x,s.x),y=Math.min(r.y+r.height,s.y+s.height)-Math.max(r.y,s.y);
-     if(x>.5&&y>.5)overlap.push([a,b,x,y]);
-    }
-    return {turn,W,H,rows,overlap};
-   });
-   let data=await measure();
-   if(output)await page.screenshot({path:path.join(output,`ghost-${width}x${height}.png`)});
-   if(!reportOnly){
-    assert.equal(Object.keys(data.rows).length,4);assert.deepEqual(data.overlap,[]);
-    for(const [id,r] of Object.entries(data.rows)){assert.equal(r.hit,id,id+" center must hit its own button");const a=r.logical;assert(a.x>=data.W/2+(mobile?53:0)&&a.x+a.width<=data.W+.5&&a.y>=0&&a.y+a.height<=data.H+.5,id+" outside action side");}
-    if(mobile){
-     // Touch at the extreme right edge of the movement half; the actual
-     // floating stick is visible but remains disjoint from the four buttons.
-     const padPoint=await page.evaluate(()=>{const h=document.querySelector("#hud").getBoundingClientRect(),turn=document.documentElement.classList.contains("turned"),W=turn?h.height:h.width,H=turn?h.width:h.height,x=W/2-8,y=H*.65;return turn?{x:h.right-y,y:h.top+x}:{x:h.left+x,y:h.top+y};});
-     const cdp=await page.context().newCDPSession(page);
-     await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{...padPoint,id:1}]});
-     await page.waitForFunction(()=>!document.querySelector("#stick").hidden);
-     const disjoint=await page.evaluate(()=>{const pad=document.querySelector("#stick").getBoundingClientRect();return ["skill","ghostInteract","attack","perkAction"].every(id=>{const b=document.getElementById(id).getBoundingClientRect();return pad.right<=b.left||b.right<=pad.left||pad.bottom<=b.top||b.bottom<=pad.top;});});
-     assert(disjoint,"floating movement stick must not touch the ghost buttons");
-     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-     await page.waitForFunction(()=>document.querySelector("#stick").hidden);await cdp.detach();
-    }
-    // Actual pointer event, not synthetic JS click; no accidental skill or attack.
-    const [x,y]=data.rows.ghostInteract.screen;if(mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
-    await page.waitForFunction(()=>window.__action().push===302||!window.__action().closed);
-    assert.equal((await page.evaluate(()=>window.__action())).power,0);assert.equal((await page.evaluate(()=>window.__action())).attack,null);
-    // Positions remain stable across interaction disappears/remains disabled.
-    data=await measure();assert.deepEqual(data.overlap,[]);
-    const state=await page.evaluate(()=>window.__fixture("doll","silent"));assert.equal(state.action,"doorForce");
-    await page.waitForFunction(()=>document.getElementById("skill").hidden&&document.getElementById("perkAction").hidden);
-    const passive=await measure();assert.deepEqual(passive.overlap,[]);assert.equal(passive.rows.ghostInteract.hit,"ghostInteract");
+   const fixture=(type,perk)=>page.evaluate(([t,p])=>window.__fixture(t,p),[type,perk]);
+   const tick=()=>page.evaluate(()=>window.__tick());
+   const patch=fields=>page.evaluate(f=>window.__patch(f),fields);
+   const press=async ([x,y])=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y);
+   const cdp=await page.context().newCDPSession(page);
+   async function pointer(type,[x,y]=[]){
+    if(mobile)return cdp.send("Input.dispatchTouchEvent",{type:"touch"+type,touchPoints:type==="End"?[]:[{x,y,id:1}]});
+    if(type==="End")return page.mouse.up();
+    await page.mouse.move(x,y);
+    if(type==="Start")await page.mouse.down();
    }
-   const result={width,height,mobile,...data,errors};
-   await page.evaluate(()=>window.__human());await page.waitForFunction(()=>!document.getElementById("skill").hidden&&document.getElementById("attack").hidden);
-   result.humanSkill=await page.locator("#skill").boundingBox();
-   assert.deepEqual(errors,[]);console.log(JSON.stringify(result));await page.close();
+
+   async function check(expected){
+    const data=await page.evaluate(()=>{
+     const h=document.querySelector("#hud").getBoundingClientRect(),turn=document.documentElement.classList.contains("turned");
+     const W=turn?h.height:h.width,H=turn?h.width:h.height,rows={},overlap=[],actions=[];
+     for(const e of document.querySelectorAll("#hunterActions button,#traceCancel,#shadowRangeInfo,.hudTools>button,#liveMinimap,#timer,#place,#controls,#prompt,#stick")){
+      const r=e.getBoundingClientRect();
+      if(!r.width||getComputedStyle(e).visibility==="hidden")continue;
+      const id=e.id||"doll"+e.dataset.index,screen=[r.x+r.width/2,r.y+r.height/2];
+      const logical=turn?{x:r.y-h.y,y:h.right-r.right,w:r.height,h:r.width}:{x:r.x-h.x,y:r.y-h.y,w:r.width,h:r.height};
+      const button=e.matches("button");
+      if(e.closest("#hunterActions")&&id!=="shadowRangeInfo")actions.push(id);
+      rows[id]={...logical,screen,disabled:e.disabled,hit:!button||document.elementFromPoint(...screen)?.closest("button")===e};
+     }
+     for(const [a,r] of Object.entries(rows))for(const [b,s] of Object.entries(rows)){
+      if(a>=b||!(actions.includes(a)||actions.includes(b)||a==="timer"||b==="timer"))continue;
+      if(Math.min(r.x+r.w,s.x+s.w)-Math.max(r.x,s.x)>.5&&Math.min(r.y+r.h,s.y+s.h)-Math.max(r.y,s.y)>.5)overlap.push([a,b]);
+     }
+     return {turn,W,H,rows,actions,overlap};
+    });
+    if(reportOnly){console.log(JSON.stringify(data));return data;}
+    const {W,H,rows,actions,overlap}=data,where=W+"x"+H+" "+expected.join(",");
+    assert.deepEqual(actions.sort(),[...expected].sort(),where);
+    assert.deepEqual(overlap,[],where+" overlaps "+JSON.stringify(overlap));
+    for(const [id,r] of Object.entries(rows)){
+     assert(r.hit,where+" missed "+id);
+     if(!actions.includes(id))continue;
+     assert(r.w>=44&&r.h>=44&&r.x>=W/2&&r.x+r.w<=W+.5&&r.y>=0&&r.y+r.h<=H+.5,where+" "+id+" "+JSON.stringify(r));
+    }
+    return data;
+   }
+   for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    assert.deepEqual(await fixture("warden","golden"),{closed:true,action:"doorForce"});
+    const base=["attack","crouch","ghostInteract"],regular=[...base,"skill","perkAction"];
+    const {W,H,turn,rows}=await check(regular);
+    assert.equal(turn,height>width);
+    assert.equal(W,Math.max(width,height));
+    const shot=async name=>{if(output)await page.screenshot({path:path.join(output,name+"-"+width+"x"+height+".png")});};
+    await shot("ghost");
+    if(reportOnly)continue;
+    if(mobile){
+     // At the far right edge of the movement half, on the bottom row.
+     const x=W/2-1,y=rows.attack.y+rows.attack.h/2;
+     await pointer("Start",turn?[H-y,x]:[x,y]);
+     await page.locator("#stick").waitFor({state:"visible"});
+     await check(regular);await pointer("End");
+    }
+    await press(rows.ghostInteract.screen);
+    const interact=await tick();
+    assert(interact.push===302||!interact.closed);
+    assert.equal(interact.attack,null);assert.equal(interact.power,0);
+    await fixture("warden","golden");
+    await press(rows.crouch.screen);assert((await tick()).crouch);
+    await press(rows.perkAction.screen);assert((await tick()).gold>0);
+    await press(rows.skill.screen);assert((await tick()).power>0);
+    await fixture("blackout","listen");
+    await check(regular);await press(rows.perkAction.screen);assert((await tick()).listen>0);
+    await press(rows.perkAction.screen);assert.equal((await tick()).listen,0);
+    await press(rows.skill.screen);assert((await tick()).power>0);
+    await fixture("doll","silent");
+    const passive=await check(base);
+    await press(passive.rows.attack.screen);assert.equal((await tick()).attack,"windup");
+    await fixture("cursedDoll","trace");
+    const dolls=[...base,"perkAction","doll0","doll1"];
+    const pair=await check(dolls);assert(pair.rows.doll0.disabled&&pair.rows.doll1.disabled);
+    await shot("dolls");
+    await pointer("Start",pair.rows.perkAction.screen);assert((await tick()).aim);
+    const aim=await check(["attack","crouch","perkAction","traceCancel"]);
+    await pointer("Move",aim.rows.traceCancel.screen);
+    assert((await tick()).cancel);await pointer("End");assert(!(await tick()).aim);
+    await check(dolls);
+    await patch({cursedSwapRemaining:.7});
+    assert(await page.locator("#perkAction").isDisabled());
+    await fixture("shadow","golden");
+    await check(regular);
+    const shadow=["attack","perkAction","shadowDash","shadowCancel"];
+    await patch({shadowActive:true});await check(shadow);
+    await page.evaluate(()=>window.__practiceShadow());
+    const practice=await check([...shadow,"shadowRange"]);
+    await press(practice.rows.shadowRange.screen);
+    assert(await page.locator("#shadowRangeInfo").isVisible());
+    await check([...shadow,"shadowRange"]);await shot("shadow");
+    await page.evaluate(()=>window.__human());
+    assert(await page.locator("#skill").isVisible()&&await page.locator("#attack").isHidden());
+    assert.deepEqual(errors,[]);
+    console.log("PASS",width,height,mobile?"touch":"mouse","all hunters");
+   }
+   await cdp.detach();await page.close();
   }
  }finally{await browser.close();}
 }finally{await fs.rm(folder,{recursive:true,force:true});}
