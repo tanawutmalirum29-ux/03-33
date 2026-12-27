@@ -38,6 +38,10 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
  assert(viewer.frames.every(f=>f.game.ghost.shadowLastDash===undefined));
  await pulse({use:"shadow:cancel"});assert(!g.shadowActive);assert(g.shadowReform>0);assert(g.recharge>=19.9);
  for(let i=0;i<12;i++)await pulse();assert.equal(g.shadowReform,0);
- assert(owner.frames.some(f=>f.game.ghost.recharge>19));assert.deepEqual(signalCounts(),before);
- console.log("SHADOW_NETWORK_PASS",JSON.stringify({map:game.hospital?"hospital":"dorm",connections:guests.length+1,entryDistance,farCooldown:true,distance:g.shadowLastDash.distance,success:g.shadowLastDash.success,lives:victim.lives,cooldown:g.recharge,extraSignalingRequests:0,extraSignalingSends:0}));
+ assert(owner.frames.some(f=>f.game.ghost.recharge>19));
+ const at=game.hospital?{x:45.81,z:-28.81,floor:12,yaw:Math.PI/12}:{x:-3.95,z:-15.05,floor:2,yaw:Math.PI/3};
+ Object.assign(g,at,{recharge:0,shadowReform:0,shadowGap:0});await pulse({skill:true,yaw:at.yaw-Math.PI});assert(g.shadowActive);
+ for(let i=0;i<20;i++){await pulse({yaw:at.yaw-Math.PI,forward:1});assert(g.shadowActive);assert(inShadowZone(game,g));}
+ const slideDistance=Math.hypot(g.x-at.x,g.z-at.z);assert(slideDistance>.5);assert.equal(g.recharge,0);assert.deepEqual(signalCounts(),before);
+ console.log("SHADOW_NETWORK_PASS",JSON.stringify({map:game.hospital?"hospital":"dorm",connections:guests.length+1,entryDistance,farCooldown:true,slideDistance,distance:g.shadowLastDash.distance,success:g.shadowLastDash.success,lives:victim.lives,cooldown:g.recharge,extraSignalingRequests:0,extraSignalingSends:0}));
 }

@@ -19,3 +19,10 @@ node --test test/shadow-crawler.test.js test/shadow-crawler-model.test.js
 Both 10-instance network tests passed (ordered RTC transport surrogate, local Miniflare signaling, signaling sockets closed during play): 1.5 m successful guest dash, no automatic damage, cancellation starts cooldown, debug paths not transmitted, zero additional signaling requests and sends. This is not a WAN, physical phone, or deployed production test.
 Headless Chromium practice UI exercised on dorm 760x428 and hospital 1280x720; held dash, cancellation, debug zone/path toggles and cooldown reset passed with no page error.
 Collision audits across all eight floors sampled the real geometry. At the initial seeded fixture, 2,497 colliders were examined; no missing edge was found, and wholly obstructed objects were reported separately. A deliberately damaged spatial index demonstrates that red missing markers are actually detectable.
+
+## 0.11.92 follow-up: wider strip and stable local shadows
+
+- Actual collision-derived band increased from 0.35 m to 0.75 m. A displayed valid cell now checks native collision at its centre and all corners; the band is not merely enlarged artwork.
+- Only ordinary walking is assisted: slide along legal shadow cells with native collision. Deliberately insist on a walkable outside step for both 0.60 m of input and 0.35 s before exiting. Releases/direction changes reset this resistance. Failed manual dashes still end immediately; entry within 1.5 m remains unchanged.
+- Render the true nearby cells in a persistent 1 m chunk pool with black, dark-edge/light-centre translucent shading. Crossing chunk boundaries or changing a faraway device does not erase the already-rendered local cells. Only locally affected chunks are replaced; no full-floor drawing is required to see nearby shadow in practice. The scan/audit tool still checks every floor.
+- Added guest walking, real keyboard walking, local pool continuity, true dark alpha gradient and local dynamic-collision invalidation checks. Browser/mobile viewport and local ordered RTC surrogate tests are not proof of physical-device FPS or WAN performance.

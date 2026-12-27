@@ -8,7 +8,7 @@ import {hospitalPlans,closedDoors,hospitalStairClear,insideHospital,hospitalStai
 import {clear,legacyShadowSources,locationLabel} from "./floor.js";
 import {updateFloor,height} from "./stairs.js";
 import {cctvUnlocked} from "./power.js";
-export const SHADOW_WIDTH=.35,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.5;
+export const SHADOW_WIDTH=.75,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.5;
 const BUCKET=3,EPS=1e-7,outer=SHADOW_RADIUS+SHADOW_WIDTH;
 const fixed=new Map(),cache=new WeakMap();
 const finite=(...v)=>v.every(Number.isFinite);
@@ -78,22 +78,24 @@ function legal(g,p,idx){
  if(g.hospital){
   const stair=hospitalStairClear(p.x,p.z,p.floor);
   if(stair!=null)return stair;
-  return insideHospital(p)&&!b.some(s=>separation(s,p)<-EPS);
+  return insideHospital(p)&&!b.some(s=>separation(s,p)<EPS);
  }
- if(g.dorm)return dormShadowBounds(g,p.x,p.z,p.floor)&&!b.some(s=>separation(s,p)<-EPS);
+ if(g.dorm)return dormShadowBounds(g,p.x,p.z,p.floor)&&!b.some(s=>separation(s,p)<EPS);
  return clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
 }
 function classify(g,idx,i,j){
  const k=cellKey(i,j),old=idx.cells.get(k);if(old)return old;
  const c=center(i,j,idx.floor,idx.kind==="dorm"),b=nearby(idx,c);
  const near=b.filter(s=>{const d=separation(s,c);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
- const half=SHADOW_CELL/2-.0005;
+ const half=SHADOW_CELL/2;
  // The cell is the actual rule, not an approximate overlay. Require
  // corner clearance so crossing within one displayed cell cannot clip.
  const corners=[-1,1].flatMap(x=>[-1,1].map(z=>({...c,x:c.x+x*half,z:c.z+z*half})));
  const cornerInBand=p=>nearby(idx,p).some(s=>{const d=separation(s,p);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
- const status=!near.length?"outside":!legal(g,c,idx)||!corners.every(p=>legal(g,p,idx))?"blocked":!corners.every(cornerInBand)?"edge":"valid";
- const result={...c,i,j,status,ids:near.map(s=>s.id)};
+ const realClear=p=>legal(g,p,idx)&&clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
+ const status=!near.length?"outside":!realClear(c)||!corners.every(realClear)?"blocked":!corners.every(cornerInBand)?"edge":"valid";
+ const bandDistance=near.length?Math.min(...near.map(s=>separation(s,c))):SHADOW_WIDTH/2;
+ const result={...c,i,j,status,bandDistance,ids:near.map(s=>s.id)};
  if(status!=="outside")idx.cells.set(k,result);
  return result;
 }
@@ -105,6 +107,48 @@ export function inShadowZone(g,p){
  if(!p||!finite(p.x,p.z,p.floor))return false;
  const c=shadowCell(g,p);
  return c?.status==="valid"&&clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
+}
+// Surface normal of the nearest shadow-producing collider, used solely
+// for walk guidance on the host. It never changes a dash trajectory.
+export function shadowBoundaryNormal(g,p){
+ const idx=shadowIndex(g,p.floor);let nearest=null,best=Infinity;
+ for(const b of nearby(idx,p)){
+  const d=separation(b,p);
+  if(d>=-EPS&&d<=SHADOW_WIDTH+SHADOW_CELL&&d<best){best=d;nearest=b;}
+ }
+ if(!nearest)return null;
+ const b=nearest,q=local(b,p),x=Math.max(0,Math.abs(q.x)-b.w/2-SHADOW_RADIUS),z=Math.max(0,Math.abs(q.z)-b.d/2-SHADOW_RADIUS);
+ let nx=(Math.sign(q.x)||1)*x,nz=(Math.sign(q.z)||1)*z;
+ if(Math.hypot(nx,nz)<EPS){
+  if(Math.abs(q.x)-b.w/2>=Math.abs(q.z)-b.d/2)nx=Math.sign(q.x)||1;
+  else nz=Math.sign(q.z)||1;
+ }
+ const n=Math.hypot(nx,nz);
+ return {x:(nx*b.cos-nz*b.sin)/n,z:(nx*b.sin+nz*b.cos)/n};
+}
+// Rendering of nearby tiles uses the same classification. Dynamic geometry
+// invalidates only chunks it can affect, not the entire floor every frame.
+export const SHADOW_CHUNK_CELLS=10;
+export function shadowChunkRevision(idx,cx,cz,g){
+ const size=SHADOW_CHUNK_CELLS*SHADOW_CELL,minX=cx*size,minZ=cz*size,near=new Map();
+ // Use the actual local dynamic spatial buckets; a moving cart elsewhere
+ // does not force every visible chunk to scan the full floor's devices.
+ for(let i=Math.floor((minX-SHADOW_CELL)/BUCKET);i<=Math.floor((minX+size+SHADOW_CELL)/BUCKET);i++)
+  for(let j=Math.floor((minZ-SHADOW_CELL)/BUCKET);j<=Math.floor((minZ+size+SHADOW_CELL)/BUCKET);j++)
+   for(const b of idx.dynamic.buckets.get(cellKey(i,j))??[])near.set(b.id,b);
+ const local=[...near.values()].filter(b=>{
+  const e=extent(b,outer+SHADOW_CELL);
+  return b.x+e.x>=minX&&b.x-e.x<=minX+size&&b.z+e.z>=minZ&&b.z-e.z<=minZ+size;
+ }).sort((a,b)=>a.id.localeCompare(b.id)).map(b=>[b.id,b.x,b.z,b.w,b.d,b.rotation]);
+ return JSON.stringify([g?.dorm?.done?.includes("fireKey")??null,!g?.hospital&&!g?.dorm?g?.stage:null,local]);
+}
+export function shadowChunkCells(g,idx,cx,cz,blocked=false){
+ const out=[],size=SHADOW_CHUNK_CELLS;
+ for(let i=cx*size;i<(cx+1)*size;i++)for(let j=cz*size;j<(cz+1)*size;j++){
+  const c=classify(g,idx,i,j);
+  if(c.status==="valid"||blocked&&c.status==="blocked")out.push(c);
+ }
+ return out;
 }
 // Native floor transition plus exact current collision. The dash and preview
 // use the same substep path, so collision cannot be skipped at frame edges.
@@ -204,7 +248,7 @@ export function auditShadow(g,floor){
     const lx=axis==="x"?side*offset:a,lz=axis==="z"?side*offset:a;
     const p={x:b.x+lx*b.cos-lz*b.sin,z:b.z+lx*b.sin+lz*b.cos,floor,...(g.dorm?{v2:true}:{})};
     const actual=shadowCell(g,p);
-    const status=!legal(g,p,idx)||actual?.status==="blocked"?"blocked":actual?.status==="valid"?"valid":actual?.status==="edge"?"clipped":"missing";
+    const status=!legal(g,p,idx)||!clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g)||actual?.status==="blocked"?"blocked":actual?.status==="valid"?"valid":actual?.status==="edge"?"clipped":"missing";
     if(status==="valid")valid++;else if(status==="blocked"||status==="clipped")blocked++;else missing++;
     marks.push({...p,id:b.id,status});
    }
