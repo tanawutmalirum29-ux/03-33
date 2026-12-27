@@ -1,3 +1,4 @@
+import { jobs } from "./abilities.js";
 import { createTeamHitSilhouettes } from "./team-hit-visual.js";
 import { teamHitRevealFor } from "./team-hit-reveal.js";
 import { createTraceVisual } from "./trace-perk-visual.js";
@@ -916,7 +917,7 @@ export function createScene(canvas) {
       return url;
     };
     portraits = {
-      humans:Object.fromEntries(["runner","medic","blind","guard","novice"].map(k=>[k,take(k,true)])),
+      humans:Object.fromEntries(Object.keys(jobs).map(k=>[k,take(k,true)])),
       ghosts:Object.fromEntries(["warden","doll","blackout"].map(k=>[k,take(k,false)])),
     };
     render(performance.now(), null, 0, { exposure: 1.05 });

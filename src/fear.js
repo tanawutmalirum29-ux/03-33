@@ -64,8 +64,10 @@ export function recordFearWitness(game,target){
 }
 export function fearConditions(game,slot,{light}={}){
  const p=game?.players?.[slot],witness=witnessSequence(game,slot);
- if(!p||p.eliminated||p.downed||p.hidden||p.camera!=null||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
+ if(!p||p.eliminated||p.escaped||p.downed||p.camera!=null||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
    return {eligible:false,lit:false,companion:false,witness};
+ // A hiding place is dark and isolated, not a reset button.
+ if(p.hidden||p.hospitalHide)return {eligible:true,lit:false,companion:false,nearby:false,lastHeart:p.lives===1,witness};
  const torch=(light??p.light)&&usableLight(p);
  const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.downed&&!q.hidden&&
    q.camera==null&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));

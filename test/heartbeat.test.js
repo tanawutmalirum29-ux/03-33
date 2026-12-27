@@ -35,7 +35,7 @@ test("wall obstruction causes at least 65% threat dampening, phase is compact, n
  assert.equal(p.heartbeat,undefined);assert.equal(p.heartbeatPhase,undefined);
 });
 test("double pulse phase and BPM increase monotonically",()=>{
- assert.equal(heartbeatBpm(0),60);assert.equal(heartbeatBpm(1),150);assert(heartbeatBpm(.8)>heartbeatBpm(.3));
+ assert.equal(heartbeatBpm(0),70);assert.equal(heartbeatBpm(1),180);assert(heartbeatBpm(.8)>heartbeatBpm(.3));
  assert.equal(heartbeatCrossing(.98,.02),0);assert.equal(heartbeatCrossing(.2,.25),HEARTBEAT_SECOND_PHASE);
  assert.equal(heartbeatCrossing(.3,.3),null);assert.equal(heartbeatCrossing(.5,.42),null);
  assert(heartbeatGlow(1,.032)>.9);assert(heartbeatGlow(1,HEARTBEAT_SECOND_PHASE+.032)>.6);
@@ -87,11 +87,11 @@ test("economy snapshots at 175ms retain both lub/dub beats via local phase clock
   f.engine.setHeartbeat(intensity,rawPhase);
  }
  const pulses=f.ctx.sources.slice(start).filter(s=>s.frequency);
- // ~40 pulses over eight seconds at 150 BPM. Both separate pitch
+ // ~40 pulses over eight seconds at 180 BPM. Both separate pitch
  // signatures recur even though the wire interval exceeds lub/dub gap.
- assert(pulses.length>=32&&pulses.length<=43,pulses.length);
+ assert(pulses.length>=39&&pulses.length<=53,pulses.length);
  const lub=pulses.filter(s=>s.frequency.value===98).length,dub=pulses.filter(s=>s.frequency.value===74).length;
- assert(lub>=15&&dub>=15,{lub,dub});
+ assert(lub>=18&&dub>=18,{lub,dub});
 });
 
 test("heartbeat nominal detection extends one meter to 15m, with same hard floor/range cutoff",()=>{
@@ -100,4 +100,17 @@ test("heartbeat nominal detection extends one meter to 15m, with same hard floor
  near(g,p,14.5);assert(heartbeatTarget(g,p)>0);
  near(g,p,15);assert.equal(heartbeatTarget(g,p),0);
  near(g,p,14.5);g.ghost.floor=p.floor+1;assert.equal(heartbeatTarget(g,p),0);
+});
+
+test("hunter receives the same lub-dub synth, stereo direction and distance gain; no local heartbeat stack",async()=>{
+ const f=audioFixture();await Promise.resolve();
+ f.ctx.createStereoPanner=()=>Object.assign(node(),{pan:param()});
+ const idx=f.ctx.sources.length;
+ f.engine.heardSound("heartbeat",.25,-.8,125);
+ const pulses=f.ctx.sources.slice(idx).filter(s=>s.frequency);
+ assert.equal(pulses.length,2);assert.equal(pulses[0].frequency.value,98);assert.equal(pulses[1].frequency.value,74);
+ assert(pulses.every(s=>s.target.target.pan.value===-.8));assert.equal(pulses[0].target.gain.ramps[0],.082*.25);
+ assert(Math.abs(pulses[1].at-pulses[0].at-HEARTBEAT_SECOND_PHASE*60/125)<1e-8);
+ const end=f.ctx.sources.length;f.engine.heardSound("heartbeat",0,1,125);assert.equal(f.ctx.sources.length,end);
+ f.engine.stopHeardHeartbeats();assert(pulses.every(s=>s.stopped||s.disconnected));
 });

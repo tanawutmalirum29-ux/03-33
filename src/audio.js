@@ -124,7 +124,7 @@ export function createAudioEngine({
   let speechUntil=-Infinity, speechDucked=false;
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
-  const transients = new Set(),heartbeatVoices=new Set(),hospitalTransients=new Set();
+  const transients = new Set(),heartbeatVoices=new Set(),heardHeartbeatVoices=new Set(),hospitalTransients=new Set();
   const exitVoices=new Map(),exitStates=new Map();
   let heartClock=null;
   const nav = win?.navigator;
@@ -267,7 +267,7 @@ export function createAudioEngine({
   function track(voice) {
     transients.add(voice);
     voice.source.onended = () => {
-      transients.delete(voice);heartbeatVoices.delete(voice);hospitalTransients.delete(voice);
+      transients.delete(voice);heartbeatVoices.delete(voice);heardHeartbeatVoices.delete(voice);hospitalTransients.delete(voice);
       if(voice.exitGroup){const group=exitVoices.get(voice.exitGroup);group?.delete(voice);if(group&&!group.size)exitVoices.delete(voice.exitGroup);}
       voice.stopped = true;
       disconnect(voice);
@@ -278,7 +278,7 @@ export function createAudioEngine({
   // effects already sounding; independent ambience remains uninterrupted.
   function silenceEffects() {
     for (const voice of transients) stopVoice(voice);
-    transients.clear();hospitalTransients.clear();heartbeatVoices.clear();exitVoices.clear();exitStates.clear();heartClock=null;
+    transients.clear();hospitalTransients.clear();heartbeatVoices.clear();heardHeartbeatVoices.clear();exitVoices.clear();exitStates.clear();heartClock=null;
   }
 
   // Presentation-only hospital cues are independently cancellable: leaving
@@ -750,16 +750,20 @@ export function createAudioEngine({
     for(const voice of heartbeatVoices){transients.delete(voice);stopVoice(voice);}
     heartbeatVoices.clear();heartClock=null;
   }
-  function heartbeatPulse(intensity,second){
+  function stopHeardHeartbeats(){
+    for(const voice of heardHeartbeatVoices){transients.delete(voice);stopVoice(voice);}
+    heardHeartbeatVoices.clear();
+  }
+  function heartbeatPulse(intensity,second,pan=0,delay=0,own=true){
     if(!ready())return;
-    const gain=.018+.064*intensity;
-    const pulse=tone(second?74:98,second?42:48,second?.105:.145,gain*(second?.68:1),{attack:.008});
-    const texture=burst(second?165:125,second?.055:.085,gain*.19,{q:.8});
-    for(const voice of [pulse,texture])if(voice)heartbeatVoices.add(voice);
+    const gain=.082*intensity;
+    const pulse=tone(second?74:98,second?42:48,second?.105:.145,gain*(second?.68:1),{attack:.008,pan,delay});
+    const texture=burst(second?165:125,second?.055:.085,gain*.19,{q:.8,pan,delay});
+    for(const voice of [pulse,texture])if(voice)(own?heartbeatVoices:heardHeartbeatVoices).add(voice);
   }
   function setHeartbeat(value,phase){
     const intensity=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
-    if(intensity<.025||!Number.isFinite(phase)||phase<0||phase>=1){stopHeartbeat();return null;}
+    if(intensity<=0||!Number.isFinite(phase)||phase<0||phase>=1){stopHeartbeat();return null;}
     const at=now();
     let crossing=null;
     if(!heartClock||at-heartClock.at>350||at<heartClock.at){
@@ -874,9 +878,15 @@ export function createAudioEngine({
     }
   }
 
-  function heardSound(kind,level,pan=0){
+  function heardSound(kind,level,pan=0,bpm=70){
     const v=Math.max(0,Math.min(1,level));
     if(!v||kind==="voice")return; // Actual speech already arrives via WebRTC.
+    if(kind==="heartbeat"){
+      const rate=Number.isFinite(bpm)?Math.max(70,Math.min(180,bpm)):70;
+      heartbeatPulse(v,false,pan,0,false);
+      heartbeatPulse(v,true,pan,HEARTBEAT_SECOND_PHASE*60/rate,false);
+      return;
+    }
     const route=exitNoiseProfile(kind);
     if(route){playExitCue(kind,v*.8,{pan,group:"heard:"+route.id});return;}
     const thump=(hz,t,amp)=>burst(hz,t,v*amp,{pan});
@@ -951,9 +961,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat, stopHeardHeartbeats };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat, stopHeardHeartbeats } = engine;
 export const setupAudioLifecycle = engine.install;

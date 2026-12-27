@@ -103,3 +103,14 @@ export const patterns = {
       [73,56,55,-1],[81,55,54,-2],[87,45,47,-2],[88,42,46],[99,42,45]],
   }
 };
+// Tailored adult electrician: workwear silhouette, broad enough for a
+// utility belt but slimmer than the security guard. Geometry remains in
+// metre-based articulated rig coordinates.
+patterns.electrician={
+  ...patterns.runner,stature:1.79,skin:0xd1a282,hair:0x34241c,
+  shirt:0x35445a,lower:0x29364a,shoe:0x15191b,
+  torso:patterns.runner.torso.map(([y,w,d,z,s])=>[y,w*1.1,d*1.06,z??0,s??w]),
+  seat:patterns.runner.seat.map(([y,w,d,z])=>[y,w*1.04,d*1.04,z??0]),
+  leg:patterns.runner.leg.map(([y,w,d,z])=>[y,w*1.09,d*1.06,z??0]),
+  arm:patterns.runner.arm.map(([y,w,d,z])=>[y,w*1.06,d*1.05,z??0])
+};

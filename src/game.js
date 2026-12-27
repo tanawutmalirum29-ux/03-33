@@ -20,7 +20,7 @@ import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cance
 import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
-import { tickFearAwareness, tickTeamSanity } from "./fear-awareness.js";
+import { tickTeamSanity, fearCueFor } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, adrenalineImpact, clearAdrenaline, updateInstinct, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
@@ -225,7 +225,7 @@ function projectState(game,slot){
     const {last,event,alarms,fuseRooms,routeSearchRooms,...hospital}=publicGame.hospital;
     publicGame.hospital=hospital;
   }
-  if(game.ghost.slot!==slot&&game.players[slot]&&teamSanity)publicGame.teamSanity=teamSanity;
+  if(game.ghost.slot!==slot&&game.players[slot]&&teamSanity){publicGame.teamSanity=teamSanity;publicGame.fearCue=fearCueFor(game,slot);}
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
     const {impactCue,heartbeat,heartbeatPhase,...rest}=p;
     const own=id===String(slot);
@@ -837,6 +837,7 @@ export function step(game, inputs, dt) {
   if(game.dorm)tickDorm(game,dt);
   else if(!game.hospital)tickHaunts(game,elapsed);
   if(!game.result)tickBloodTrails(game,elapsed);
+  tickTeamSanity(game,elapsed);
   tickHeartbeat(game,elapsed);
   tickNoviceZones(game,elapsed);
   for(const g of waiting){
@@ -857,7 +858,6 @@ export function step(game, inputs, dt) {
     p.teamspiritTime=Math.max(0,p.teamspiritTime-dt);if(p.teamspiritTime<=1e-9)p.teamspiritTime=0;
   }
   updateInstinct(game);
-  tickTeamSanity(game,elapsed);
 }
 function tickHunter(game,inputs,dt){
   applyNoviceField(game,game.ghost);
@@ -866,7 +866,6 @@ function tickHunter(game,inputs,dt){
     if(input){input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;delete input.trace;}
     return;
   }
-  tickFearAwareness(game,dt);
   const gx=game.ghost.x,gz=game.ghost.z,traceSeq=game.ghost.traceArrivalSeq;
   haunt(game, inputs, dt);
   if(hunterDead(game.ghost)||traceSeq!==game.ghost.traceArrivalSeq)return;

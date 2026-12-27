@@ -1,0 +1,10 @@
+# Electrician (ช่างไฟ) — scoped QA
+Base: 828ef8ab (0.11.79), isolated checkout, no version change.
+
+The new selected survivor has a single passive: final escape opening work at 1.25 work units per authoritative game second, with the shared 50-unit target unchanged. A sole electrician takes 40 seconds of active work regardless of interruptions. Normal workers take 50 seconds, and a new worker uses their own rate for the remaining work. This does not modify minigames or other task timers. The game still only assigns one owner per exit, validates interactions and cancels work on interruption/disconnect; no client progress/rate is trusted.
+
+Model references the supplied image visually (dark blue coveralls, orange utility belt, dark goggles on forehead, fingerless gloves and black work boots). All attachments are bone-local and batched by material. Lobby/solo/practice choices consume the jobs registry; portraits now consume the same registry. No external game asset is loaded.
+
+Verified with `node --test test/electrician.test.js test/exit-ui.test.js test/exit-opening.test.js test/human-sculpt.test.js`: **18/18 passed**. Includes host game-step entry for every one of the seven real final exits, 39.95s rejected and 40.00s accepted, interrupted solo operation, mixed teammate handoffs, disconnect, unchanged normal rate, sanitized guest inputs and passive HUD, model finite geometry and mobile geometry budgets, existing escape and rig regression. Route prerequisites are supplied by existing fixture to isolate final opening logic. No physical mobile or external-network session, nor screenshot/render quality test is claimed here.
+
+Integration on 0.11.81: actual Three.js WebGL preview using the authored vertex tint, [front](front.webp), [side](side.webp), [back](back.webp); 1.808 m high, 21 draw calls, 27,862 triangles. Standalone model visual evidence rather than a physical phone. Reproduce with `scripts/check-electrician-visual.mjs`. Combined targeted tests (new passive, all seven exits, sanity, hearing, quest-failure, room networking, codec, rig, names): 155/155; Production Build and Worker dry-run passed.

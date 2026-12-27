@@ -1,0 +1,39 @@
+[
+  {
+    "fear": 0,
+    "bpm": 70,
+    "pulses": 0,
+    "rms": 0,
+    "context": "running"
+  },
+  {
+    "fear": 0.25,
+    "bpm": 97.5,
+    "pulses": 5,
+    "rms": 0.00855643633212429,
+    "context": "running"
+  },
+  {
+    "fear": 0.5,
+    "bpm": 125,
+    "pulses": 6,
+    "rms": 0.015169928776252402,
+    "context": "running"
+  },
+  {
+    "fear": 0.75,
+    "bpm": 152.5,
+    "pulses": 6,
+    "rms": 0.024193278231780694,
+    "context": "running"
+  },
+  {
+    "fear": 1,
+    "bpm": 180,
+    "pulses": 10,
+    "rms": 0.031782080310871506,
+    "context": "running"
+  }
+]
+remote { oscillators: 2, pans: [ -0.75, -0.75, -0.75, -0.75 ] }
+PASS real Web Audio analyser and spatial lub-dub

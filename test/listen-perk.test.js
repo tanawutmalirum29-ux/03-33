@@ -8,7 +8,7 @@ import { stunGhost } from "../src/abilities.js";
 import { attackReady } from "../src/ghost-combat.js";
 import { addItem } from "../src/inventory.js";
 import { panel,north } from "../src/floor.js";
-import { tickFearAwareness } from "../src/fear-awareness.js";
+import { tickTeamSanity } from "../src/fear-awareness.js";
 import { ageNoise,emitNoise } from "../src/hearing.js";
 const idle={yaw:0,pitch:0,forward:0,right:0,run:false,light:false};
 function world(perk="listen",type="warden"){
@@ -84,11 +84,11 @@ test("Removed Machine and Mechanic IDs cannot alter actual timed installation or
 test("Fear scent is host-derived from continuous darkness, limited and directional, not affected by cosmetic Composure",()=>{
  const g=world("fear"),h=g.ghost,p=g.players[0];p.perk="composure";p.light=false;h.z=-11; // wall separates the ghost; test darkness alone
  let cues=0,last=0;
- for(let i=0;i<260;i++){tickFearAwareness(g,.1);ageNoise(h,.1);if(h.noiseSeq!==last){last=h.noiseSeq;cues++;}}
+ for(let i=0;i<260;i++){tickTeamSanity(g,.1);ageNoise(h,.1);if(h.noiseSeq!==last){last=h.noiseSeq;cues++;}}
  assert(cues>=1&&cues<=3);assert(!("fear" in p));assert(h.noises.every(n=>n.kind==="fear"));
  const s=stateFor(g,2);assert(s.ghost.noises.every(n=>!Object.hasOwn(n,"x")&&!Object.hasOwn(n,"z")));
- const prior=h.noiseSeq;p.light=true;for(let i=0;i<200;i++){tickFearAwareness(g,.1);ageNoise(h,.1);}
- assert.equal(h.noiseSeq,prior);p.light=false;p.hidden=301;for(let i=0;i<260;i++)tickFearAwareness(g,.1);assert.equal(h.noiseSeq,prior);
+ const prior=h.noiseSeq;p.light=true;for(let i=0;i<200;i++){tickTeamSanity(g,.1);ageNoise(h,.1);}
+ assert.equal(h.noiseSeq,prior);p.light=false;p.hidden=301;for(let i=0;i<260;i++)tickTeamSanity(g,.1);assert(g.teamSanity[0]<100);assert(h.noiseSeq>prior);
 });
 
 test("listen runs exactly five seconds; last-charge cancel drops markers without refund or new activation",()=>{

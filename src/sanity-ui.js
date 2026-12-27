@@ -17,3 +17,11 @@ export function applySanityBadge(badge,percent){
   if(row?.dataset.rosterLabel)row.setAttribute('aria-label',`${row.dataset.rosterLabel} · สติ ${safe}%`);
   const value=badge.querySelector('.sanityValue');if(value)value.textContent=`${safe}%`;
 }
+
+
+// The host's percentage is the sole gameplay input for heartbeat/audio.
+export function sanityFear(game,player,slot){
+ const id=slot??Object.keys(game?.players||{}).find(key=>game.players[key]===player);
+ const value=game?.teamSanity?.[id];
+ return Number.isFinite(value)?1-Math.max(0,Math.min(100,value))/100:0;
+}
