@@ -1792,6 +1792,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .rosterHearts{font-size:1.05em;color:#ff7774;letter-spacing:.035em}
 .rosterVitals{display:flex;align-items:center;gap:.28em;white-space:nowrap;line-height:1}
 .rosterSanity{display:inline-flex;align-items:center;gap:.13em;color:#b8e7dc;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.88em;line-height:1}
+.rosterSanity{background-image:linear-gradient(90deg,currentColor calc(var(--sanity,1)*100%),#52615f55 0);background-size:100% 1px;background-position:center bottom;background-repeat:no-repeat;padding-bottom:1px}
 .rosterSanity svg{width:1.25em;height:1.25em;flex:none;color:#c6f2e5;opacity:calc(.5 + .5 * var(--sanity,1))}
 .rosterSanity[data-low=true],.rosterSanity[data-low=true] svg{color:#ffb08d}
 .sanityValue{display:inline-block;width:4ch;text-align:right}

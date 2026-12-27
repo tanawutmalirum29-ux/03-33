@@ -16,10 +16,25 @@ import { isCloaked } from "./ghost-powers.js";
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const smooth=(lo,hi,v)=>{const t=clamp((v-lo)/(hi-lo),0,1);return t*t*(3-2*t);};
 export const FEAR_RULES=Object.freeze({
-  delay:8, rise:.042, recover:.17, companion:4.5, litPool:.25,
-  nearGhost:7,ghostRise:.105,lastHeartRise:.022,witnessRange:7,witnessRise:.38,
-  breathAt:.34, breathInterval:5, captionSeconds:1.65, maxShade:.20,
+  delay:15,rise:.004,recover:.008,companionRecover:.004,safeDelay:5,companion:4.5,litPool:.25,
+  nearGhost:7,ghostRise:.015,ghostMidRise:.010,ghostFarRise:.005,lastHeartRise:.002,continuousCap:.02,
+  witnessRange:7,witnessRise:.08,witnessCooldown:10,maxDelta:.25,
+  breathAt:.34,breathInterval:5,captionSeconds:1.65,maxShade:.20,
 });
+// Preserve the authored distance bands, but blend through short .4m
+// transition windows to remove jumps at 2/4/7m. Full strength through
+// 2m; 1.0% most of 2–4m; .5% most of 4–7m; zero exactly at 7m.
+export function ghostFearRate(d){
+ if(!Number.isFinite(d)||d<0||d>=FEAR_RULES.nearGhost)return 0;
+ const {ghostRise,ghostMidRise,ghostFarRise}=FEAR_RULES;
+ if(d<=2)return ghostRise;
+ if(d<2.4)return ghostRise+(ghostMidRise-ghostRise)*smooth(2,2.4,d);
+ if(d<=4)return ghostMidRise;
+ if(d<4.4)return ghostMidRise+(ghostFarRise-ghostMidRise)*smooth(4,4.4,d);
+ if(d<=6.6)return ghostFarRise;
+ return ghostFarRise*(1-smooth(6.6,7,d));
+}
+export const fearDelta=dt=>Number.isFinite(dt)?clamp(dt,0,FEAR_RULES.maxDelta):0;
 export function ambientPool(game,p){
  if(game?.dorm&&p){const r=placeName(p);return poweredAt(game,p)&&!(p.floor===3&&game.dorm.done.includes("unlock"))?typeof r?.id==="number"?(roomLightOn(game,r.id)?.88:.1):.76:.04;}
  if(game?.hospital&&p){
@@ -46,67 +61,100 @@ export function ambientPool(game,p){
 // A private, monotonically increasing witness token, with no actor ID,
 // location, or information about unseen attacks sent over the wire.
 const witnesses=new WeakMap();
+function witnessRound(game){
+ let round=witnesses.get(game);
+ if(!round)witnesses.set(game,round={elapsed:0,players:new WeakMap()});
+ return round;
+}
+// The private witness clock is real simulation time, independent of
+// countdown penalties, client clocks, camera state or slot reuse.
+export function tickFearWitnessClock(game,dt){witnessRound(game).elapsed+=fearDelta(dt);}
 export function witnessSequence(game,slot){
  const p=game?.players?.[slot];
  if(!p)return 0;
- return witnesses.get(game)?.get(p)??(Number.isSafeInteger(game.fearWitness)?game.fearWitness:0);
+ return witnesses.get(game)?.players.get(p)?.seq??(Number.isSafeInteger(game.fearWitness)?game.fearWitness:0);
 }
 export function recordFearWitness(game,target){
  const g=game.ghost;
- if(!g.active||isCloaked(g))return;
- let records=witnesses.get(game);
- if(!records)witnesses.set(game,records=new WeakMap());
+ if(game.result||!g?.active||g.hearts===0||isCloaked(g))return;
+ const round=witnessRound(game);
  for(const p of Object.values(game.players)){
-   if(p===target||p.eliminated||p.downed||p.hidden||p.camera!=null||p.floor!==target.floor||
+   if(p===target||p.eliminated||p.escaped||p.downed||p.hidden||p.hospitalHide||p.camera!=null||p.transit||p.floor!==target.floor||p.floor!==g.floor||
       distance(p,target)>FEAR_RULES.witnessRange||!sight(p,target,game)||!sight(p,g,game))continue;
-   records.set(p,(records.get(p)||0)+1);
+   const prior=round.players.get(p);
+   if(prior&&round.elapsed-prior.at<FEAR_RULES.witnessCooldown-1e-8)continue;
+   round.players.set(p,{seq:(prior?.seq||0)+1,at:round.elapsed});
  }
+}
+// Cheap floor/range prefilters avoid unnecessary wall tests on each
+// short host substep. Full environment integration stays at 5Hz.
+export function nearbyGhostFearRate(game,p){
+ if(!p||p.eliminated||p.downed||p.hidden||p.hospitalHide||p.transit||p.camera!=null)return 0;
+ let ghostRate=0;
+ for(const g of [game.ghost,game.partner]){
+   if(!g?.active||g.hearts===0||g.delay||g.stun||g.obscured||g.transit||isCloaked(g)||p.floor!==g.floor)continue;
+   const rate=ghostFearRate(distance(p,g));
+   if(rate>ghostRate&&sight(p,g,game))ghostRate=rate;
+ }
+ return ghostRate;
 }
 export function fearConditions(game,slot,{light}={}){
  const p=game?.players?.[slot],witness=witnessSequence(game,slot);
- if(!p||p.eliminated||p.escaped||p.downed||p.camera!=null||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
-   return {eligible:false,lit:false,companion:false,witness};
- // A hiding place is dark and isolated, not a reset button.
- if(p.hidden||p.hospitalHide)return {eligible:true,lit:false,companion:false,nearby:false,lastHeart:p.lives===1,witness};
- const torch=(light??p.light)&&usableLight(p);
- const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.downed&&!q.hidden&&
-   q.camera==null&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
- const nearby=[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.obscured&&!isCloaked(g)&&p.floor===g.floor&&distance(p,g)<=FEAR_RULES.nearGhost&&sight(p,g,game));
- return {eligible:true,lit:!!torch||ambientPool(game,p)>=FEAR_RULES.litPool,companion,nearby,lastHeart:p.lives===1,witness};
+ if(!p||p.eliminated||p.escaped||p.downed||p.camera!=null||p.transit||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
+   return {eligible:false,lit:false,ambient:false,torch:false,companion:false,nearby:false,ghostRate:0,witness};
+ // A hiding place is dark and isolated, not a reset or recovery button.
+ if(p.hidden||p.hospitalHide)return {eligible:true,lit:false,ambient:false,torch:false,companion:false,nearby:false,ghostRate:0,lastHeart:p.lives===1,witness};
+ const torch=!!((light??p.light)&&usableLight(p)),ambient=ambientPool(game,p)>=FEAR_RULES.litPool;
+ const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.escaped&&!q.downed&&!q.hidden&&!q.hospitalHide&&!q.transit&&
+   q.camera==null&&q.floor===p.floor&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
+ const ghostRate=nearbyGhostFearRate(game,p);
+ return {eligible:true,lit:torch||ambient,ambient,torch,companion,nearby:ghostRate>0,ghostRate,lastHeart:p.lives===1,witness};
 }
-export const initialFear=()=>({alone:0,level:0,breathWait:0,caption:0,witness:0,cause:""});
+export const initialFear=()=>({alone:0,safeTime:0,level:0,breathWait:0,caption:0,witness:0,cause:""});
 export function advanceFear(previous,dt,conditions,{paused=false,suppress=false}={}){
  const p=previous||initialFear();
- let {alone,level,breathWait,caption,cause=""}=p;
- const witness=Math.max(p.witness||0,conditions?.witness||0);
- const witnessed=witness>(p.witness||0);
- dt=Number.isFinite(dt)?Math.max(0,dt):0;
- // Consume event IDs in excluded modes, so returning from a camera or
- // paused menu cannot play an old witness shock as a fresh event.
- if(suppress||!conditions?.eligible)return {...initialFear(),witness,breath:false};
+ let {alone=0,safeTime=0,level=0,breathWait=0,caption=0,cause=""}=p;
+ const witness=Math.max(p.witness||0,conditions?.witness||0),witnessed=witness>(p.witness||0);
+ dt=fearDelta(dt);
+ // Paused or excluded gameplay retains accumulated fear and darkness.
+ // It never grants recovery or carries a stale witness into a new event.
  if(paused)return {...p,witness,caption:0,breath:false};
+ if(suppress||!conditions?.eligible)return {...p,safeTime:0,witness,caption:0,breath:false};
  let breath=false;
  breathWait=Math.max(0,breathWait-dt);caption=Math.max(0,caption-dt);
- const safe=conditions.lit||conditions.companion;
- if(safe)alone=0;
- else{
-   const grow=Math.max(0,alone+dt-FEAR_RULES.delay)-Math.max(0,alone-FEAR_RULES.delay);
-   alone=Math.min(FEAR_RULES.delay+1/FEAR_RULES.rise,alone+dt);
-   level+=grow*FEAR_RULES.rise;
+ // The actual host distinguishes ambient light from the flashlight.
+ // Legacy pure callers specifying only 'lit' treat it as ambient.
+ const ambient=conditions.ambient??!!conditions.lit,torch=!!conditions.torch,companion=!!conditions.companion;
+ const ghostRate=Number.isFinite(conditions.ghostRate)?clamp(conditions.ghostRate,0,FEAR_RULES.ghostRise):conditions.nearby?FEAR_RULES.ghostRise:0;
+ const danger=ghostRate>0||witnessed,dark=!ambient&&!torch&&!conditions.lit&&!companion;
+ let darkTime=0;
+ if(dark){
+   darkTime=clamp(Math.max(0,alone+dt-FEAR_RULES.delay)-Math.max(0,alone-FEAR_RULES.delay),0,dt);
+   alone=Math.min(FEAR_RULES.delay+1000,alone+dt);
  }
+ // Light or a visible companion pauses darkness accumulation; neither
+ // toggling the torch nor repeatedly joining a friend resets the delay.
+ const protectedPlace=ambient||companion;
+ const regenRate=ambient?FEAR_RULES.recover:companion?FEAR_RULES.companionRecover:0;
+ let regenTime=0;
+ if(protectedPlace&&!danger&&!conditions.recoveryBlocked){
+   regenTime=Math.max(0,safeTime+dt-FEAR_RULES.safeDelay)-Math.max(0,safeTime-FEAR_RULES.safeDelay);
+   safeTime=Math.min(FEAR_RULES.safeDelay+1,safeTime+dt);
+ }else safeTime=0;
+ const lastHeart=conditions.lastHeart&&(!protectedPlace||danger)?FEAR_RULES.lastHeartRise:0;
+ const baseLoss=Math.min(FEAR_RULES.continuousCap,ghostRate+lastHeart);
+ const continuous=baseLoss*(dt-darkTime)+Math.min(FEAR_RULES.continuousCap,baseLoss+FEAR_RULES.rise)*darkTime;
+ level+=continuous-regenTime*regenRate;
  if(witnessed){level+=FEAR_RULES.witnessRise;cause="witness";}
- if(conditions.nearby){level+=dt*FEAR_RULES.ghostRise;if(!witnessed)cause="ghost";}
- if(conditions.lastHeart&&!safe){level+=dt*FEAR_RULES.lastHeartRise;if(!witnessed&&!conditions.nearby)cause="heart";}
- if(!witnessed&&!conditions.nearby){
-   if(safe){level-=dt*FEAR_RULES.recover;caption=0;}
-   else if(!conditions.lastHeart&&alone<=FEAR_RULES.delay){level-=dt*.025;}
-   else if(!conditions.lastHeart&&caption<=0)cause="dark";
- }
+ else if(ghostRate>0)cause="ghost";
+ else if(lastHeart>0)cause="heart";
+ else if(darkTime>0)cause="dark";
+ if(regenTime>0)caption=0;
  level=clamp(level,0,1);
- if((witnessed||conditions.nearby||!safe)&&level>=FEAR_RULES.breathAt&&!breathWait){
+ if((witnessed||ghostRate>0||darkTime>0||lastHeart>0&&!protectedPlace)&&level>=FEAR_RULES.breathAt&&!breathWait){
    breath=true;breathWait=FEAR_RULES.breathInterval;caption=FEAR_RULES.captionSeconds;
  }
- return {alone,level,breathWait,caption,witness,cause,breath};
+ return {alone,safeTime,level,breathWait,caption,witness,cause,breath};
 }
 export function fearPresentation(state,reduced=false,active=true){
  if(!active||!state)return {opacity:0,caption:"",breath:false};

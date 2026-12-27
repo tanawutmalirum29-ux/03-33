@@ -76,11 +76,14 @@ for(const map of ["dorm","hospital"]){
   g.players[1].floor=map==="dorm"?4:13;
   h.active=k.active=false;p.light=false;p.hidden=301;
   for(let i=0;i<100;i++)tickTeamSanity(g,.2);
-  assert(g.teamSanity[0]<60);
+  assert.equal(g.teamSanity[0],98);
   const old=g.teamSanity[0];p.hidden=0;p.camera=0;tickTeamSanity(g,.2);assert.equal(g.teamSanity[0],old);
   p.camera=null;p.hidden=301;tickTeamSanity(g,.2);assert(g.teamSanity[0]<=old);
   const hidden=g.teamSanity[0];p.hidden=0;p.light=true;
   for(let i=0;i<20;i++)tickTeamSanity(g,.2);
+  assert(g.teamSanity[0]===hidden,"no recovery merely from switching torch on");
+  Object.assign(g.players[1],{floor:p.floor,x:p.x,z:p.z});
+  for(let i=0;i<45;i++)tickTeamSanity(g,.2);
   assert(g.teamSanity[0]>hidden);
   assert.equal(stateFor(g,1).teamSanity[0],g.teamSanity[0]);
   assert.equal(stateFor(g,8).fearCue,undefined);

@@ -62,12 +62,12 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
     if(!allowed||!world?.players[slot]||slot===Number(me)||world.players[slot].eliminated)return;
     quickClose();selected=slot;open=true;panel.hidden=false;previous="";onOpen();render();
   }
-  function renderRoster(game,slot,hunter){
+  function renderRoster(game,slot,hunter,now){
     const entries=Object.entries(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
     roster.hidden=!entries.length;roster.dataset.large=String(entries.length>4);roster.parentElement?.classList.toggle("largeRoster",entries.length>4);roster.parentElement?.classList.toggle("teamSanityRoster",!hunter&&entries.length>0);
     const sig=JSON.stringify([hunter,slot,entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,hunter?null:activeCallout(game,slot,id)?.text,allowed])]);
     if(sig===rosterSig){
-      for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id]);
+      for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id],now);
       return;
     }
     rosterSig=sig;roster.replaceChildren();sanityBadges.clear();
@@ -90,7 +90,7 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
       row.append(name,vitals);
       row.dataset.rosterLabel=name.textContent+" เหลือ "+lives+" หัวใจ"+(p.downed?" · ล้มอยู่":"")+(call?" · "+call.text:"");
       row.setAttribute("aria-label",row.dataset.rosterLabel);
-      if(sanityBadges.has(id))applySanityBadge(sanityBadges.get(id),game.teamSanity?.[id]);
+      if(sanityBadges.has(id))applySanityBadge(sanityBadges.get(id),game.teamSanity?.[id],now);
       if(call){const badge=element("span",call.text,"rosterCallout");badge.dataset.kind=call.kind;row.append(badge);}
       row.onclick=()=>openItems(Number(id));roster.append(row);
     }
@@ -119,11 +119,11 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
       else action(row,"ยกเลิก",{type:"cancelOffer",id:o.id});incoming.append(row);
     }
   }
-  function refresh(game,slot,permitted){
+  function refresh(game,slot,permitted,now){
     world=game;me=slot;const hunter=game?.ghost.slot===slot||game?.partner?.slot===slot,team=game?.team,real=game?.players[slot],others=Object.keys(game?.players||{}).length>1;
     allowed=!!(permitted&&team&&real&&others&&!hunter);
     button.disabled=!allowed;button.hidden=!allowed;
-    renderRoster(game,slot,hunter);
+    renderRoster(game,slot,hunter,now);
     if(!allowed){close();offerId=null;return;}
     const offer=Object.values(team.offers||{}).find(o=>o.to===Number(slot));
     if(offer&&offer.id!==offerId){offerId=offer.id;notice("มีเพื่อนส่งของ · แตะชื่อเพื่อนเพื่อรับ");}
