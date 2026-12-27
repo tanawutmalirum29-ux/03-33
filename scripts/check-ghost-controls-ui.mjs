@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import {pathToFileURL} from "node:url";
 import {build} from "esbuild";
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
 const output=process.env.SCREENSHOT_DIR;if(output)await fs.mkdir(output,{recursive:true});
@@ -47,10 +46,16 @@ window.__human=()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:JSON.parse(process.env.CHROMIUM_ARGS||"[]"),headless:true});
  try{
   for(const mobile of [true,false]){
-   const sizes=mobile?[[568,320],[480,270],[440,320],[640,360],[760,428],[844,390],[390,844],[768,1024],[1024,768]]:[[960,540],[1280,720],[1920,1080]];
+   const sizes=mobile?[[568,320],[480,270],[440,320],[320,320],[812,375],[640,360],[760,428],[844,390],[390,844],[768,1024],[1024,768]]:[[960,540],[1280,720],[1920,1080]];
    const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:mobile,isMobile:mobile});
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
-   await page.goto(pathToFileURL(path.join(folder,"index.html")).href);
+   // Use the fixture as a browser origin, without starting a server or
+   // requiring local file navigation permissions.
+   await page.route("http://127.0.0.1/**",route=>{
+    const asset=new URL(route.request().url()).pathname;
+    return route.fulfill({path:path.join(folder,asset)}).catch(()=>route.abort());
+   });
+   await page.goto("http://127.0.0.1/index.html");
    await page.waitForFunction(()=>typeof window.__fixture==="function"&&document.querySelector("#loading").hidden);
    if(await page.locator("#entry").isVisible())await page.locator("#enter").click();
    const fixture=(type,perk)=>page.evaluate(([t,p])=>window.__fixture(t,p),[type,perk]);
@@ -69,7 +74,7 @@ window.__human=()=>{
     const data=await page.evaluate(()=>{
      const h=document.querySelector("#hud").getBoundingClientRect(),turn=document.documentElement.classList.contains("turned");
      const W=turn?h.height:h.width,H=turn?h.width:h.height,rows={},overlap=[],actions=[];
-     for(const e of document.querySelectorAll("#hunterActions button,#traceCancel,#shadowRangeInfo,.hudTools>button,#liveMinimap,#timer,#place,#controls,#prompt,#stick")){
+     for(const e of document.querySelectorAll("#hunterActions button,#traceCancel,#shadowRangeInfo,.hudTools>button,#liveMinimap,#timer,#place,#controls,#prompt,#stick,#notice,#soundDirections")){
       const r=e.getBoundingClientRect();
       if(!r.width||getComputedStyle(e).visibility==="hidden")continue;
       const id=e.id||"doll"+e.dataset.index,screen=[r.x+r.width/2,r.y+r.height/2];
@@ -78,8 +83,9 @@ window.__human=()=>{
       if(e.closest("#hunterActions")&&id!=="shadowRangeInfo")actions.push(id);
       rows[id]={...logical,screen,disabled:e.disabled,hit:!button||document.elementFromPoint(...screen)?.closest("button")===e};
      }
+     const watched=new Set([...actions,"timer","shadowRangeInfo","liveMinimap"]);
      for(const [a,r] of Object.entries(rows))for(const [b,s] of Object.entries(rows)){
-      if(a>=b||!(actions.includes(a)||actions.includes(b)||a==="timer"||b==="timer"))continue;
+      if(a>=b||!watched.has(a)&&!watched.has(b))continue;
       if(Math.min(r.x+r.w,s.x+s.w)-Math.max(r.x,s.x)>.5&&Math.min(r.y+r.h,s.y+s.h)-Math.max(r.y,s.y)>.5)overlap.push([a,b]);
      }
      return {turn,W,H,rows,actions,overlap};
@@ -97,14 +103,24 @@ window.__human=()=>{
    }
    for(const [width,height] of sizes){
     await page.setViewportSize({width,height});
+    await page.evaluate(notch=>{
+     document.body.style.setProperty("--ui-safe-right",notch?"44px":"");
+     document.body.style.setProperty("--ui-safe-bottom",notch?"20px":"");
+    },width===812);
     assert.deepEqual(await fixture("warden","golden"),{closed:true,action:"doorForce"});
     const base=["attack","crouch","ghostInteract"],regular=[...base,"skill","perkAction"];
     const {W,H,turn,rows}=await check(regular);
     assert.equal(turn,height>width);
     assert.equal(W,Math.max(width,height));
+    if(width===812)assert(rows.attack.x+rows.attack.w<=W-44&&rows.attack.y+rows.attack.h<=H-20);
     const shot=async name=>{if(output)await page.screenshot({path:path.join(output,name+"-"+width+"x"+height+".png")});};
     await shot("ghost");
     if(reportOnly)continue;
+    await patch({skillLock:30});
+    const locked=await check(regular);
+    assert(locked.rows.perkAction.disabled&&locked.rows.skill.disabled&&!locked.rows.attack.disabled);
+    assert.deepEqual(locked.rows.skill.screen,rows.skill.screen);
+    await patch({skillLock:0});
     if(mobile){
      // At the far right edge of the movement half, on the bottom row.
      const x=W/2-1,y=rows.attack.y+rows.attack.h/2;
@@ -141,12 +157,22 @@ window.__human=()=>{
     await fixture("shadow","golden");
     await check(regular);
     const shadow=["attack","perkAction","shadowDash","shadowCancel"];
-    await patch({shadowActive:true});await check(shadow);
+    await patch({shadowActive:true});
+    const active=await check(shadow);
+    await press(active.rows.shadowCancel.screen);await tick();
+    assert(await page.locator("#shadowDash").isHidden()&&await page.locator("#skill").isDisabled());
     await page.evaluate(()=>window.__practiceShadow());
     const practice=await check([...shadow,"shadowRange"]);
     await press(practice.rows.shadowRange.screen);
     assert(await page.locator("#shadowRangeInfo").isVisible());
     await check([...shadow,"shadowRange"]);await shot("shadow");
+    // Maximum number of simultaneous hearing cues beside the training readout.
+    await page.evaluate(()=>{
+     const sounds=document.getElementById("soundDirections");
+     sounds.hidden=false;
+     for(const arrow of sounds.children)arrow.hidden=false;
+    });
+    await check([...shadow,"shadowRange"]);
     await page.evaluate(()=>window.__human());
     assert(await page.locator("#skill").isVisible()&&await page.locator("#attack").isHidden());
     assert.deepEqual(errors,[]);

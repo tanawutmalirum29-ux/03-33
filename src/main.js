@@ -1713,7 +1713,11 @@ function startMovement(e, point) {
   pad.hidden = false;
   // On near-square screens keep the drawing clear of the first column.
   // The gesture origin and sprint threshold still follow the actual finger.
-  const x=hunting()?Math.min(point.x,$("hunterActions").offsetLeft-pad.offsetWidth/2-5):point.x;
+  let x=point.x;
+  if(hunting()){
+    const extra=$("shadowRangeInfo").hidden?0:Math.min(0,$("shadowRangeInfo").offsetLeft);
+    x=Math.min(x,$("hunterActions").offsetLeft+extra-pad.offsetWidth/2-5);
+  }
   pad.style.left = x + "px";
   pad.style.top = point.y + "px";
   const radius = Math.max(0, (pad.clientWidth - pad.firstElementChild.clientWidth) / 2 - 2);
@@ -2304,6 +2308,7 @@ function update(now, dt) {
   const axes=motionAxes();
   const aim=traceReleaseAim??aimForControls(aimingWhileMoving(axes));
   if(hunting()&&actor()?.type==="shadow")view.shadowAimYaw=aim.yaw+Math.PI;
+  const crouch=view.crouch&&!shadowActive(actor());
   const input = {
     ...aim,
     light: view.light, lightLife: view.lightLife,
@@ -2313,7 +2318,7 @@ function update(now, dt) {
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,2)}:{}),
     ...axes,
-    crouch:view.crouch,run: !view.crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
+    crouch,run: !crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
   if(view.traceAim||actor()?.traceChannel)Object.assign(input,{forward:0,right:0,run:false,use:false,skill:false,attack:false,perk:false});
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});

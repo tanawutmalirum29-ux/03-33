@@ -5,10 +5,10 @@ import fs from 'node:fs/promises';import os from 'node:os';import path from 'nod
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright'),folder=await fs.mkdtemp(path.join(os.tmpdir(),'cursed-doll-controls-'));
 try{
  const html=await fs.readFile('public/index.html','utf8');
- const controls=html.match(/<div id="cursedDollControls".*?<\/div>/s)[0],attack=html.match(/<button id="attack".*?<\/button>/s)[0],perk=html.match(/<button id="perkAction".*?<\/button>/s)[0];
- const symbol=html.match(/<g id="i-skill-cursedDoll".*?<\/g>/s)[0];
+ const actions=html.match(/<div id="hunterActions".*?(?=<div id="touch")/s)[0];
+ const symbols=html.match(/<svg class="defs".*?<\/svg>/s)[0];
  await fs.copyFile('public/style.css',path.join(folder,'style.css'));
- await fs.writeFile(path.join(folder,'index.html'),`<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><svg aria-hidden="true" style="position:absolute;width:0;height:0">${symbol}</svg><div id="hud"><div id="hunterActions">${controls}${attack}${perk}</div></div><script src="fixture.js"></script>`);
+ await fs.writeFile(path.join(folder,'index.html'),`<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css">${symbols}<div id="hud">${actions}</div><script src="fixture.js"></script>`);
  await build({stdin:{contents:`
 import {newGame,step} from './game.js';import {cursedDollStatus} from './cursed-doll.js';import {bindCursedDollControls,syncCursedDollControls} from './cursed-doll-ui.js';
 let game,seq=0;const controls=document.querySelector('#cursedDollControls'),neutral={yaw:Math.PI,pitch:0,forward:0,right:0,run:false};

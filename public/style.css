@@ -2729,6 +2729,7 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
   --action-width:calc(2 * (var(--action-size) + var(--action-gap)) + var(--strike-size));
   --action-height:calc(var(--strike-size) + var(--action-gap) + var(--action-size));
   --action-reserve:calc(var(--action-edge) + var(--action-width) + var(--action-gap));
+  --range-width:min(25cqw,160px);
 }
 #hud:not(.humanHud) #hunterActions {
   position:absolute;
@@ -2872,9 +2873,9 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 }
 #hud:not(.humanHud) #hunterActions #attack:is([data-state=ready],[data-state=blocked]) > span { display:none }
 #hud:not(.humanHud) #hunterActions button:has(b:not(:empty)) svg { visibility:hidden }
-#hud:not(.humanHud) #hunterActions button:disabled:is([data-state=blocked],[data-state=spent],[data-state=locked],[data-state=ready],:not([data-state])) {
+#hud:not(.humanHud) #hunterActions button:disabled:is([data-state=blocked],[data-state=spent],[data-state=locked],[data-state=ready],[data-state=placed],:not([data-state])) {
   --rim:#98a1a8; --enamel:#222c34;
-  filter:saturate(.35);
+  filter:saturate(.35) brightness(.78);
 }
 #hud:not(.humanHud) #hunterActions button:is([data-state=cooldown],[data-state=swapping],[data-state=wait])::before {
   inset:1px;
@@ -2900,7 +2901,7 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
   grid-area:posture;
   justify-self:end;
   width:max-content;
-  max-width:min(25cqw,160px);
+  max-width:var(--range-width);
   padding:4px 7px;
   border:1px solid #98b4bb;
   border-radius:5px;
@@ -2911,13 +2912,32 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 }
 
 /* Reserve the real footprint for the minimap, hints and desktop shortcuts. */
-#hud:not(.humanHud) #controls { right:var(--action-reserve) }
+#hud:has(#shadowRangeInfo:not([hidden])) {
+  --range-extra:calc(var(--range-width) - var(--action-size));
+}
+#hud:not(.humanHud) #controls { right:calc(var(--action-reserve) + var(--range-extra,0px)) }
+#hud:not(.humanHud) #soundDirections {
+  left:min(50%,calc((100% - var(--action-reserve) - var(--range-extra,0px)) * .65));
+}
 #hud:not(.humanHud) :is(#prompt,#traceAimHint) {
   left:min(50%,calc((100% - var(--action-reserve)) * .65));
   max-width:min(56%,calc((100% - var(--action-reserve)) * .7));
 }
 #hud.traceAiming #prompt { display:none }
-html #hud:not(.humanHud) .hudTools { top:var(--top); right:var(--action-edge); justify-content:end; flex-wrap:wrap; max-width:calc(50% - var(--action-edge) - 40px) }
+html #hud:not(.humanHud) .hudTools {
+  top:var(--top);
+  right:var(--action-edge);
+  justify-content:end;
+  flex-wrap:wrap;
+  max-width:calc(50% - var(--action-edge) - 40px);
+}
+#hud:not(.humanHud) #notice {
+  top:max(calc(var(--top) + 62px),17cqh);
+  max-width:min(560px,36cqw);
+  font-size:clamp(11px,2.7cqh,16px);
+  padding:4px 8px;
+  line-height:1.3;
+}
 #hud:not(.humanHud) .hudTools > button { flex:none; border-radius:6px }
 #hud:not(.humanHud) #place { max-width:28cqw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 #hud:not(.humanHud) #liveMinimap {
@@ -2956,6 +2976,16 @@ html #hud:not(.humanHud) .hudTools { top:var(--top); right:var(--action-edge); j
   .hudTools :is(#map,#pause,#cameraMode,#practiceSandboxToggle,#shadowDebugToggle,#gameMic) { width:34px; height:34px }
 }
 @container hunter (max-width:390px) {
-  #hud:not(.humanHud) #hunterActions { gap:5px; right:max(4px,var(--ui-safe-right)) }
+  #hud:not(.humanHud) #notice { max-width:32cqw }
+  /* Allow room for the browser's touch adjustment at the edge of the
+     movement half, even in a square split-screen window. */
+  #hud:not(.humanHud) #hunterActions {
+    grid-template:
+      "posture   context" var(--action-size)
+      "auxiliary skill" var(--action-size)
+      "perk      strike" var(--strike-size)
+      / var(--action-size) var(--strike-size);
+  }
+  #liveMinimap { --action-height:calc(var(--strike-size) + 2 * (var(--action-size) + var(--action-gap))) }
   #place { display:none }
 }
