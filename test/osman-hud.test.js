@@ -1,7 +1,7 @@
 import test from "node:test";import assert from "node:assert/strict";
 import {newGame,stateFor} from "../src/game.js";
 import {cameraControl,beginOsmanCapture,advanceOsmanWorld,osmanState,resetOsmanCooldown} from "../src/osman-world.js";
-import {osmanCameraBearing} from "../src/osman-hud.js";
+import {osmanCameraBearing,syncOsmanBearing} from "../src/osman-hud.js";
 import {skillPresentation} from "../src/skill-ui.js";
 import {createTeamUI} from "../src/team-ui.js";
 const c={id:"c",x:0,z:-5,floor:3,yaw:0},self={type:"osman",x:0,z:0,floor:3};
@@ -17,6 +17,11 @@ test("camera compass points to closest same-floor camera and stops at usable pad
  assert.equal(skillPresentation({...self,recharge:9,skillLock:30}).seconds,9);
  assert.equal(skillPresentation({...self,osmanWorldRemaining:42,recharge:0}).seconds,42);
  assert(skillPresentation({...self,osmanWorldRemaining:42,recharge:0,worldId:1}).returnWorld);
+});
+test("SVG compass toggles real hidden attribute and keeps heading",()=>{
+ const btn={dataset:{}},attrs=new Set(["hidden"]),arrow={style:{},toggleAttribute(k,on){on?attrs.add(k):attrs.delete(k);}};
+ syncOsmanBearing(btn,arrow,Math.PI/2);assert(!attrs.has("hidden"));assert.equal(arrow.style.transform,`rotate(${Math.PI/2}rad)`);assert.equal(btn.dataset.cameraGuide,"true");
+ syncOsmanBearing(btn,arrow,null);assert(attrs.has("hidden"));assert.equal(btn.dataset.cameraGuide,"false");
 });
 test("public roster exposes only vitals from both realms; positions and snapshot actors remain private",()=>{
  const g=newGame([0,1,2,3],{map:"hospital",ghostSlot:0,ghostType:"osman",secondGhost:{slot:3,type:"warden"},spawnRandom:()=>.5});

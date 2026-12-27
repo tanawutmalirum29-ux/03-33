@@ -11,3 +11,10 @@ export function osmanCameraBearing(status,self,yaw,visible=()=>true){
  if(rank(target)<=OSMAN.controlReach&&visible(self,target))return null;
  return Math.atan2(self.x-target.x,self.z-target.z)-(Number(yaw)||0);
 }
+// SVGElement does not reflect the HTML .hidden property. Set the actual
+// attribute so the compass is shown in mobile and desktop browsers.
+export function syncOsmanBearing(button,arrow,bearing){
+ button.dataset.cameraGuide=String(bearing!==null);
+ arrow.toggleAttribute("hidden",bearing===null);
+ if(bearing!==null)arrow.style.transform=`rotate(${bearing}rad)`;
+}

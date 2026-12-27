@@ -64,7 +64,7 @@ import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js
 import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
 import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
-import {osmanCameraBearing} from "./osman-hud.js";
+import {osmanCameraBearing,syncOsmanBearing} from "./osman-hud.js";
 import { syncLoadout, syncUseButton } from "./survivor-ui.js";
 import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
@@ -1580,9 +1580,7 @@ function syncOsmanUI(){
  button.hidden=!status?.protectReady||!active()||hunting()||downed();button.disabled=button.hidden;
  if(button.hidden)osmanProtectPointer=null;
  const bearing=!paused&&!finished&&!spectating()?osmanCameraBearing(status,self,view.yaw,(a,b)=>sight(a,b,game)):null;
- skillButton.dataset.cameraGuide=String(bearing!==null);
- arrow.hidden=bearing===null;
- if(bearing!==null)arrow.style.transform=`rotate(${bearing}rad)`;
+ syncOsmanBearing(skillButton,arrow,bearing);
  $("osmanProtectProgress").value=status?.protectProgress||0;
  if(status?.portal&&status.portal.worldId!==seenOsmanCapture){
    const nearby=status.cameras.some(c=>self?.floor===c.floor&&Math.hypot(self.x-c.x,self.z-c.z)<8);
