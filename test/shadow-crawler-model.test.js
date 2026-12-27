@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
+import {BASE_SPEED} from "../src/hunt-tuning.js";
 test("shadow has its own budgeted rig, gait, ground form, strike, stun, fall and recovery",()=>{
  const m={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
  const root=makeGhostModel(m,"shadow"),r=root.userData.rig;
@@ -77,6 +78,27 @@ test("a late hit continues the slash and the wiping hand cleans the stained fing
  assert(r.spine.rotation.x>.5&&stain()===0);
  pose({...miss,outcome:"blocked",strikeElapsed:.15});
  assert(r.spine.rotation.x<0&&stain()===0);
+});
+
+test("walking keeps a tall posture, narrow foot placement and a small relaxed arm swing",()=>{
+ const {root,r}=crawler();
+ const state={moving:BASE_SPEED,motionZ:BASE_SPEED};
+ const swing=new T.Box3();
+ poseGhost(root,state,0,0);
+ for(let i=1;i<=60;i++){
+  poseGhost(root,state,1/60,i/60);
+  const [left,right]=r.legs.map(l=>l.foot.getWorldPosition(new T.Vector3()));
+  const width=right.x-left.x;
+  assert(width>.13&&width<.17);
+  assert(r.pelvis.position.y>.9&&Math.abs(r.spine.rotation.x)<.05);
+  for(const arm of r.arms){
+   const wrist=arm.wrist.getWorldPosition(new T.Vector3());
+   assert(Math.abs(wrist.x)<.30);
+   if(arm.side<0)swing.expandByPoint(wrist);
+  }
+ }
+ assert(swing.min.z<-.08&&swing.max.z>.08);
+ assert(swing.max.z-swing.min.z<.32);
 });
 
 test("side steps keep boots apart and frozen poses hold the cloth and gait",()=>{

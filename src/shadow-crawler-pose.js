@@ -15,11 +15,14 @@ function cloth(group,mantle=false){
  mesh.frustumCulled=false;
  attr.setUsage(T.DynamicDrawUsage);
  const base=attr.array.slice(),weight=new Float32Array(attr.count);
+ const tuck=mantle?null:new Float32Array(attr.count);
  for(let j=0;j<attr.count;j++){
   const y=attr.getY(j);
   weight[j]=mantle?smoothstep(y,.046,.84):smoothstep(y,-.29,.015);
+  // Keep the coat inside the relaxed hands, then flare below the fingertips.
+  if(tuck)tuck[j]=smoothstep(-y,.08,.36)*(1-smoothstep(-y,.39,.64));
  }
- return {attr,base,weight,geometry};
+ return {attr,base,weight,tuck,geometry};
 }
 
 export function initShadowPose(r){
@@ -87,34 +90,41 @@ function gait(r,state,dt,yaw){
   const angle=current+Math.atan2(sin(diff),cos(diff))*(g.weight<.1?1:k);
   g.dirX=sin(angle);g.dirZ=cos(angle);
  }
- const cycle=.84+.71*clamp(r.speed/BASE_SPEED,0,1)+.86*g.run;
+ const pace=clamp(r.speed/BASE_SPEED,0,1);
+ const cycle=.84+.71*pace+.86*g.run;
  r.phase=(r.phase+dt*(speed||r.speed*.32)/cycle)%1;
- g.duty=.54-.19*g.run;
+ g.duty=lerp(.51,.35,g.run);
  g.stride=cycle*g.duty*.5*g.weight;
  const step=2*PI*r.phase;
  g.swing=cos(step)*g.weight;
- const sway=.022*sin(step)*g.weight;
- const bob=(.023+.058*g.run)*sin(step)**2*g.weight;
+ const transfer=sin(step)*g.weight;
+ const sway=lerp(.011,.022,g.run)*transfer;
+ // Rise over the planted boot to straighten the supporting leg.
+ const drop=lerp(.025+.038*pace,.172,g.run);
+ const bob=lerp(.013+.022*pace,.081,g.run)*sin(step)**2;
  const sag=smoothstep(state.stun||0,0,.34)*smoothstep(r.stunAge,0,.32);
  const lunge=shadowLunge(state)*(1-g.weight);
- const height=.976-.107*lunge-(.104+.068*g.run)*g.weight+bob-.142*sag-.19*r.crouch-.19*(1-r.revive);
+ const height=.976-.107*lunge-(drop-bob)*g.weight-.142*sag-.19*r.crouch-.19*(1-r.revive);
  r.pelvis.position.set(sway+.036*lunge,height,.125*lunge-.026*g.run*g.dirZ-.058*sag);
- r.pelvis.rotation.set(0,.077*g.swing*g.dirZ,.027*sin(step)*g.weight);
+ r.pelvis.rotation.set(0,lerp(.052,.077,g.run)*g.swing*g.dirZ,lerp(.012,.027,g.run)*transfer);
+ // Step close to the centre line. Open the stance only as far as the
+ // sideways travel needs to keep the boots clear of each other.
+ const sideStep=Math.abs(g.dirX)*g.weight;
+ const stance=lerp(.096,lerp(.073,.116,g.run),g.weight);
+ const halfWidth=stance+lerp(.065,.096,g.run)*sideStep+.02*lunge;
+ const backset=.032*pace*(1-g.run)*g.weight*Math.abs(g.dirZ);
  for(let i=0;i<2;i++){
   const l=r.legs[i],u=(r.phase+i*.5)%1;
   const lift=clamp((u-g.duty)/(1-g.duty),0,1);
   const reach=u<g.duty?1-2*u/g.duty:2*smoothstep(lift,0,1)-1;
   const roll=(u<g.duty?.24*smoothstep(u/g.duty,.79,1)-.11*(1-smoothstep(u/g.duty,0,.2)):
     .24-.35*smoothstep(lift,0,1)+.53*g.run*sin(PI*lift))*g.weight*g.dirZ;
-  const rise=(.076+.134*g.run)*sin(lift*PI)*g.weight;
+  const rise=lerp(.044,.21,g.run)*sin(lift*PI)*g.weight;
   const travel=reach*g.stride;
   const heel=roll<0?-.07:.196;
-  // A shuffle widens the stance and shortens the sideways reach to
-  // prevent the boots crossing through each other on a strafe.
-  const sideStep=Math.abs(g.dirX)*g.weight;
-  const x=l.x+l.side*(.03+.096*sideStep)+g.dirX*travel*.29;
+  const x=l.side*halfWidth+g.dirX*travel*lerp(.15,.29,g.run);
   const liftBoot=i===1?.069*sin(PI*lunge):0;
-  g.foot.set(x,.083+rise+heel*sin(roll)+liftBoot,g.dirZ*travel+(i===1?.37:-.071)*lunge);
+  g.foot.set(x,.083+rise+heel*sin(roll)+liftBoot,g.dirZ*travel-backset+(i===1?.37:-.071)*lunge);
   g.footQ.setFromAxisAngle(g.x.set(1,0,0),roll);
   solveGroundLeg(r,l,g.foot,g);
  }
@@ -126,18 +136,23 @@ function body(r,state,dt,time){
  const fall=state.hearts===0?smoothstep(10-(state.respawnRemaining??9.2),0,.51):0;
  const inspect=hospitalInspect(state.wardrobeSearch);
  const push=state.doorPush ? .5+.5*sin(time*10) : 0;
+ const walk=weight*(1-run);
  r.motion.rotation.set(1.46*fall,0,.09*fall);
  r.motion.position.y=.19*fall;
- r.spine.rotation.set(.036+.014*breath+(.064+.24*run)*weight*dirZ+.41*r.crouch+.55*(1-r.revive)+.71*inspect+.24*push,
-  -.148*swing*dirZ,.021*sin(time*1.23)-.13*dirX*weight);
- r.head.rotation.set(clamp(state.lookPitch??state.pitch??0,-.42,.46)*.7+.16*inspect+.16*r.crouch,
+ // Keep the chest tall and chin level through the counter-rotation.
+ r.spine.rotation.set(.036+.014*breath-.029*walk+lerp(.011,.304,run)*weight*dirZ+.41*r.crouch+.55*(1-r.revive)+.71*inspect+.24*push,
+  -lerp(.092,.148,run)*swing*dirZ,.021*sin(time*1.23)-lerp(.05,.13,run)*dirX*weight);
+ r.head.rotation.set(clamp(state.lookPitch??state.pitch??0,-.42,.46)*.7+.16*inspect+.16*r.crouch-.047*walk,
   clamp(state.lookYaw||0,-.91,.91)+.046*sin(time*1.53),-.036+.022*breath-(state.listenTime?.23:0));
+ // Relax the elbows beside the lapels and let the wrists trail the step.
+ const spread=lerp(.087+.008*breath,.353+.019*breath,run)+lerp(.028,.15,run)*Math.abs(dirX)*weight;
+ const wristLag=.036*sin(2*PI*r.phase)*walk;
  for(const a of r.arms){
   const s=a.side,arm=-s*swing*dirZ;
-  a.shoulder.rotation.set(.078+(.34+.52*run)*arm+.27*run-.47*inspect-.87*push,
-   .053*s+.13*dirX*swing,s*(.213+.019*breath+.14*run+.15*Math.abs(dirX)*weight));
-  a.elbow.rotation.set(-.177-.14*weight-.87*run+.12*arm-.36*inspect-.41*push,0,0);
-  a.wrist.rotation.set(.084+.065*arm,-s*1.1,s*.042);
+  a.shoulder.rotation.set(.078+lerp(.165,.86,run)*arm+.27*run-.47*inspect-.87*push,
+   .053*s+lerp(.036,.13,run)*dirX*swing,s*spread);
+  a.elbow.rotation.set(-.177-lerp(.045,1.01,run)*weight+lerp(.045,.12,run)*arm-.36*inspect-.41*push,0,0);
+  a.wrist.rotation.set(.084+.065*arm+s*wristLag,-s*(1.1+.21*walk),s*.042);
   a.fingers.rotation.x=-.083-.067*sin(time*1.8+s)-.21*run;
  }
  shadowCombatPose(r,state);
@@ -162,15 +177,17 @@ function drape(r,dt,time){
  r.sway=lerp(r.sway,r.spine.rotation.y,dt?1-Math.exp(-dt*7):1);
  const point=r.gait.target,anchor=r.gait.direction;
  for(let i=0;i<2;i++){
-  const {attr,base,weight,geometry}=r.cloth[i],tail=r.panels[i],s=r.arms[i].side;
+  const {attr,base,weight,geometry,tuck}=r.cloth[i],tail=r.panels[i],s=r.arms[i].side;
   const fan=.037+.21*r.gait.weight+.31*run+.13*s*swing+.19*fold+.034*sin(time*3+s);
   const yaw=.45*r.sway+.07*sin(time*2.5+s);
   const flutter=sin(time*4+s);
   const shrink=1-.73*smoothstep(b,.42,.99);
+  const inset=.23*(1-run)*(1-b);
   for(let j=0;j<attr.count;j++){
    const k=j*3,x=base[k],y=base[k+1],z=base[k+2];
    const hem=Math.max(0,-y),trail=hem*hem;
-   point.set((x+z*yaw+trail*(s*(.05+.13*run)-.35*dirX*r.gait.weight+.045*flutter))*shrink,
+   const fit=1-inset*tuck[j];
+   point.set((x*fit+z*yaw+trail*(s*(.05+.13*run)-.35*dirX*r.gait.weight+.045*flutter))*shrink,
     y*(1-.61*b)+trail*(fan*fan*.67+.032*flutter),
     (z-x*yaw-trail*fan*1.15)*shrink);
    if(weight[j]>0){
