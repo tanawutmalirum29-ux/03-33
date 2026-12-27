@@ -1,3 +1,4 @@
+import {hasMedkitCache} from "./medkit-cache.js";
 // Host-only finite support planning. Never writes inventory, doors, lights,
 // quest state or player coordinates; normal actionAt/use/drop inputs execute.
 import { hospitalPlans, hospitalClear } from "./hospital-plan.js";
@@ -114,7 +115,7 @@ export function hospitalSupportAssignments(game,primary){
     }
     for(const point of plan.spots){
       if(h.used.includes(point.id)||distance(p,point)>22)continue;
-      const heal=point.kind==="heal"&&p.lives<2;
+      const heal=hasMedkitCache(game,"hospital:"+point.id)&&p.job==="medic"&&p.items.length<CAPACITY&&!p.items.some(i=>i.type==="medkit");
       const supply=point.kind==="supply"&&point.id%2!==0&&p.items.length<CAPACITY-1&&needs(p,point.id%2?"ward":"light");
       if(!heal&&!supply)continue;
       const q=utilityCandidate(game,p,point,heal?-80:-35);

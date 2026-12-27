@@ -1,3 +1,4 @@
+import {poseFirstAidGear} from "./first-aid-gear.js";
 import { prepareHospitalPose, hospitalPose } from "../hospital-quest-rig.js";
 import { poseNovicePrayer } from "./novice.js";
 import { drinkWeight, drink } from "./runner-drink.js";
@@ -32,14 +33,16 @@ function blend(r,state,dt){
   fade("hurt",clamp(Number(state.hurt)||0,0,1));
   fade("down",state.downed?1:0);
   fade("sneak",state.crouch&&!state.downed?1:0);
-  const key=state.rescuing?"rescue":state.repairing?"repair":state.camera?"camera":state.action;
+  const aid=state.firstAidPose;
+  const key=aid?"firstAid":state.rescuing?"rescue":state.repairing?"repair":state.camera?"camera":state.action;
   const u=Number.isFinite(state.actionProgress)?clamp(state.actionProgress,0,1):.5;
-  const amount=state.rescuing||state.repairing||state.camera?1:
+  const amount=aid||state.rescuing||state.repairing||state.camera?1:
     dormActions.has(key)?smoothstep(u,0,.23)*(1-smoothstep(u,.76,1)):
     smoothstep(u,0,.36)*(1-smoothstep(u,.62,1));
   if(key){m.action=key;m.progress=u;}
   fade("reach",key?amount:0);
-  fade("rescue",key==="rescue"?amount:0);
+  fade("rescue",key==="rescue"||aid?amount:0);
+  m.firstAid=aid||null;
   fade("low",floorActions.has(key)?amount:0);
   fade("work",dormActions.has(key)?amount:0);
   fade("read",readActions.has(key)?amount:0);
@@ -117,7 +120,16 @@ function arms(r,m,t){
     if(job==="journalist"){
       const photo=m.photo||0;arm=lerp(arm,-1.12,photo);elbow=lerp(elbow,-.83,photo);spread=lerp(spread,.085,photo);inward=lerp(inward,.39,photo);
     }
-    if(job==="medic"){arm=lerp(arm,-1.03,skill);spread+=skill*.47;elbow-=.36*skill;}
+    if(m.firstAid){
+      const p=m.firstAid,phase=p.progress/60;
+      const stroke=sin(t*(phase<.25?3.1:phase<.65?5.1:2.7)+s*.9);
+      const target=p.role==="patient"?-.25:p.role==="self"?-.72:-1.03;
+      arm=lerp(arm,target+.13*stroke,m.rescue);
+      elbow=lerp(elbow,p.role==="patient"?-.77:-1.17+.25*stroke,m.rescue);
+      inward=lerp(inward,p.role==="patient"?.13:.37,m.rescue);
+      spread=lerp(spread,.12,m.rescue);
+      twist=.23*stroke;
+    }
     if(job==="runner"){
       // Limit backswing relative to the torso's forward lean.
       arm-=run*(.24+.16*skill);
@@ -242,5 +254,6 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   hospitalPose(r,state,m);
   skinClothing(r,m);
   gear(r,m,t);
+  poseFirstAidGear(r,state);
   if(r.photoFlash)r.photoFlash.visible=!!state.photoFlash&&!state.downed;
 }

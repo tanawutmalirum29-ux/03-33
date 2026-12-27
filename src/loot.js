@@ -10,6 +10,7 @@ import { paintItemModel } from "./item-models.js";
 const halos={
   key:[1.32,0xffc254,.65],
   fuse:[1.28,0xffae2a,.70],
+  medkit:[1.18,0xc1f5c7,.48],
   ward:[1.22,0xff6024,.54],
   log:[1,0x80ffd0,.48],
   film:[1,0xffcf6e,.58],

@@ -30,13 +30,13 @@ export const questCompletionFloor=f=>({1:"ชั้น 1",2:"ชั้น 2",3:"
 
 // Failure alerts share the fixed station, audience and lifetime of completions,
 // but never count as progress. The host alone keeps the recipient of the warning.
-export function publishQuestFailure(game,point,slot){
+export function publishQuestFailure(game,point,slot,ttl=QUEST_COMPLETION_TTL){
   if(!game||game.result||game.drill||!pointValid(point)||slot==null)return false;
   const old=game.questFailures??[];
   const seq=(game.questFailureSeq??0)+1;
   game.questFailureSeq=seq;
   game.questFailures=[...old.filter(q=>q.ttl>0&&!sameStation(q,point)),
-    {seq,x:point.x,z:point.z,floor:point.floor,ttl:QUEST_COMPLETION_TTL,slot:String(slot)}].slice(-QUEST_COMPLETION_LIMIT);
+    {seq,x:point.x,z:point.z,floor:point.floor,ttl,slot:String(slot)}].slice(-QUEST_COMPLETION_LIMIT);
   return true;
 }
 const sameStation=(a,b)=>a.floor===b.floor&&Math.hypot(a.x-b.x,a.z-b.z)<.05;

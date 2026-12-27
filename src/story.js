@@ -1,3 +1,4 @@
+import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { finishRound } from "./round-outcome.js";
 import { dormMission, tasks } from "./dorm-quests.js";
 import { dormAction, dormUse } from "./dorm-play.js";
@@ -159,7 +160,7 @@ export function actionAt(game, player) {
   if(game.dorm){
     const action=rescueAction(game,player)||roomLightAction(game,player)||dormAction(game,player)||roomDoorAction(game,player);
     const drop=nearbyDrop(game,player);
-    if(drop&&!action)return full(player)?{kind:"locked",text:"ของเต็ม"}:{kind:"pickup",id:drop.item.id,text:"เก็บ"+itemTypes[drop.item.type].name};
+    if(drop&&(!action||drop.item.type==="medkit"&&player.pitch<-.78))return full(player)?{kind:"locked",text:"ของเต็ม"}:{kind:"pickup",id:drop.item.id,text:"เก็บ"+itemTypes[drop.item.type].name};
     return action;
   }
   let action = rescueAction(game,player) || (game.hospital ? hospitalAction(game,player) : roomLightAction(game,player) || roomDoorAction(game,player) || sceneryAction(game, player));
@@ -261,6 +262,7 @@ function sceneryAction(game, player) {
       return { kind: "bell", room: number, text: "กดกริ่งห้อง " + number };
     }
   }
+
   const name = type === "cupboards" ? "ตู้เก็บของ" : type === "drawers" ? "ลิ้นชักบน" : "ลิ้นชักล่าง";
   if (type === storageFor(number)) {
     const clue=pendingClue(game);
@@ -287,6 +289,7 @@ function sceneryAction(game, player) {
       if (number === game.keyRoom && stage === "key") return { kind: "key", text: "เก็บกุญแจ" };
     }
   }
+  if(open&&hasMedkitCache(game,"legacy:"+type+":"+number))return full(player)?locked("ของเต็ม"):{kind:"medkit",type,number,text:"เก็บกล่องพยาบาล"};
   const other = storageFor(number);
   const hint = type === other || opened(game, other, number) ? "ว่าง" :
     other === "cupboards" ? "ลองดูตู้ป้ายทอง" : other === "lowerDrawers" ? "ลองดูลิ้นชักล่าง" : "ลองดูลิ้นชักบน";
@@ -329,6 +332,7 @@ export function interact(game, player, request = true) {
   if(game.dorm&&dormUse(game,player,action))return action;
   if (action.items) player.items = player.items.filter((item) => !action.items.includes(item));
   switch (action.kind) {
+    case "medkit":if(!takeMedkitCache(game,player,"legacy:"+action.type+":"+action.number))return;break;
     case "rescue":
       if(!startRescue(game,player,action.slot))return;
       break;

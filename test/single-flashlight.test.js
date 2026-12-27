@@ -22,7 +22,7 @@ test("all initial survivors including bots get exactly one distinct flashlight; 
    }
  }
 });
-test("actual V2 drawer search only supplies the authored original ward and never a replacement flashlight",()=>{
+test("actual V2 drawer search supplies finite medkits and original wards, never a replacement flashlight",()=>{
  const g=newGame([0,1],{dormV2:true,ghostSlot:1,spawnRandom:()=>.3}),p=g.players[0];
  const torch=activeLight(p);
  step(g,{0:{...idle,drop:torch.id}},.025);assert(!activeLight(p));
@@ -39,10 +39,11 @@ test("actual V2 drawer search only supplies the authored original ward and never
    }
    assert(access,"authored drawer "+index+" reachable");
    Object.assign(p,{x:access.x,z:access.z,floor:access.floor,yaw:access.yaw,pitch:access.pitch});
-   const before=p.items.length;
+   const before=p.items.length,medkit=g.firstAid.points.includes("dorm:"+index);
    step(g,{0:{...idle,yaw:p.yaw,pitch:p.pitch,use:true}},.025);
-   assert(g.dorm.opened.includes(index));assert.equal(p.items.length,before+(index===wardIndex?1:0));
+   assert(g.dorm.opened.includes(index));assert.equal(p.items.length,before+(index===wardIndex||medkit?1:0));
    assert(!activeLight(p));
+   if(p.items.length>=3){const box=p.items.find(i=>i.type==="medkit");if(box)step(g,{0:{...idle,drop:box.id}},.025);}
  }
 });
 test("both maps reject malicious old light pickup/offer/reissue after destruction and disconnect never drops light",()=>{

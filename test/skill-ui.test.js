@@ -11,7 +11,9 @@ test("all unique skill icons retain labels and state/countdown without changing 
     assert.match(html,new RegExp('id="i-skill-'+id+'"'));
     let r=skillPresentation(actor);assert.equal(r.id,id);if(ability.passive){assert.equal(r.state,"passive");assert(r.disabled);assert.equal(r.range,0);assert(r.label.includes(ability.skill));continue;}assert.equal(r.state,"ready");assert.equal(r.seconds,0);assert(!r.disabled);assert(r.label.includes(ability.skill));
     r=skillPresentation(actor,true);assert(r.disabled);assert.equal(r.state,"blocked");
-    if(id==="journalist"){
+    if(id==="medic"){
+      assert.equal(ability.cooldown,0);assert.equal(ability.duration,0);continue;
+    }else if(id==="journalist"){
       Object.assign(actor,{photoAiming:true,photoProgress:1});
       r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,3);assert.equal(r.remaining,2);assert(!r.disabled);
       delete actor.photoAiming;delete actor.photoProgress;

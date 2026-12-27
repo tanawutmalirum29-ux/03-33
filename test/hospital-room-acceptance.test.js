@@ -35,7 +35,9 @@ test("each authored utility has an approachable context action, not merely a dec
   const g=seededFixture(2),p=g.players[0];g.installed=2;p.lives=1;
   const totals={};
   for(const f of levels)for(const q of hospitalPlans[f].spots){
-    if(q.kind==="supply"&&q.id%2===0){put(p,q);assert.notEqual(hospitalAction(g,p)?.point?.id,q.id,"retired replacement flashlight unavailable");continue;}
+    if(q.kind==="supply"&&q.id%2===0||q.kind==="heal"){
+      if(!g.firstAid.points.includes("hospital:"+q.id)){put(p,q);assert.notEqual(hospitalAction(g,p)?.point?.id,q.id,"unselected finite medkit cache unavailable");continue;}
+    }
     totals[q.kind]=(totals[q.kind]||0)+1;
     let found=false;
     outer:for(const r of [0,.2,.4,.6,.8,1,1.2])for(let i=0;i<16;i++){
@@ -48,7 +50,7 @@ test("each authored utility has an approachable context action, not merely a dec
     assert.ok(found,JSON.stringify(q));
   }
   assert.equal(totals.switch,134);
-  assert.ok(totals.hide>=145&&totals.door>=208&&totals.supply===16);
+  assert.ok(totals.hide>=145&&totals.door>=208&&totals.supply>=16);
 });
 
 test("a locked randomized escape station cannot steal an ordinary nearby ward supply prompt",()=>{

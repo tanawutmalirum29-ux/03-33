@@ -40,7 +40,8 @@ export function finishRound(game,mechanicalResult,reason){
  // Terminal timeout/death releases every final-exit claim without
  // destroying the committed physical progress or opening a locked route.
  for(const record of Object.values(game.exitOpenings??{})){record.owner=null;delete record.nextSound;}
- for(const p of Object.values(game.players??{}))delete p.exitPose;
+ for(const p of Object.values(game.players??{})){delete p.exitPose;delete p.firstAidPose;}
+ if(game.firstAid)game.firstAid.sessions={};
  if(reason)game.lossReason=reason;
  const roster=game.roundOutcomeRoster;
  if(!roster)return true; // Legacy/synthetic partial worlds retain mechanics.

@@ -337,7 +337,25 @@ function film(b,sign){
   for(const [x,y,z,a] of [[.053,.145,.110,.25],[-.049,-.152,.113,-.2],[.035,.062,.122,.5]])scuff(b,x,y,z,.017,0x918269,a);
 }
 
-export const itemModels=Object.freeze({light:flashlight,ward,fuse,key,tape,log,film});
+function medkit(b){
+  const shell=0xd9d9cb, edge=0x777e74, dark=0x343d3a, red=0xb23132;
+  rounded(b,0,-.015,0,.38,.245,.205,shell,.026,.008);
+  rounded(b,0,.105,0,.385,.045,.21,0xaeb9ad,.017,.007);
+  b.box(0,.084,0,.393,.012,.218,"plain",edge);
+  for(const side of [-1,1]){
+    b.box(side*.117,.075,.111,.036,.054,.012,"plain",dark);
+    b.box(side*.117,.078,.121,.025,.022,.009,"plain",0x9d9b83);
+    b.box(side*.095,.103,-.109,.045,.034,.012,"plain",dark);
+    b.box(side*.064,.135,0,.021,.037,.022,"plain",dark);
+  }
+  rounded(b,0,.158,0,.148,.027,.026,dark,.009,.003);
+  rounded(b,0,-.027,.112,.123,.123,.009,0xe7e3d5,.013,.003);
+  b.box(0,-.027,.121,.025,.093,.009,"plain",red);
+  b.box(0,-.027,.122,.093,.025,.009,"plain",red);
+  for(const side of [-1,1])b.box(side*.164,-.117,0,.045,.02,.16,"plain",dark);
+  for(let i=0;i<5;i++)scuff(b,-.147+i*.055,-.088,.112,.025,0xb4b4a5,.2);
+}
+export const itemModels=Object.freeze({light:flashlight,ward,fuse,key,tape,log,film,medkit});
 export function paintItemModel(type,b,sign){
   if(!Object.hasOwn(itemModels,type))return false;
   itemModels[type](b,sign);

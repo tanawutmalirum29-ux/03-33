@@ -285,12 +285,9 @@ test("post-help shield cancels on successful jobs, a spent ward even if it misse
  const [w,q]=fresh("runner");const ward=addItem(w,"ward",q);
  ticks(w,1,{0:{...idle,ward:ward.id}});assert.equal(q.shield,0);assert(!q.items.some(i=>i.id===ward.id));assert.equal(q.wardHit,false);
 });
-test("medic may cast real independent protection after rescue; other medic protection survives rescue cancellation",()=>{
+test("retired medic skill cannot create or remove rescue protection",()=>{
  const g=fixture({careers:{0:"medic",1:"medic"}}),p=capture(g),q=g.players[1];separateGhost(g);finishDown(g,p);near(q,p);
- ticks(g,1,{0:{...idle,skill:true}});assert.equal(p.rescueShield,undefined);close(p.shield,4);assert(q.shield>3.9);
- const h=fixture({careers:{0:"runner",1:"medic"}}),r=capture(h),s=h.players[1];separateGhost(h);finishDown(h,r);near(s,r);
- ticks(h,1,{1:{...idle,skill:true}});assert(r.shield>3.9);assert(r.rescueShield>0);
- ticks(h,1,{0:{...idle,skill:true}});assert.equal(r.rescueShield,undefined);assert(r.shield>3.9);
+ ticks(g,1,{0:{...idle,skill:true}});assert(p.rescueShield>0);assert(p.shield<=2);assert.equal(q.shield,0);
 });
 
 test("three ordinary E-assisted downs are allowed, fourth actual final-heart strike eliminates permanently",()=>{

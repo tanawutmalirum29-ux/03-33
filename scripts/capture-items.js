@@ -39,7 +39,8 @@ const setups={
   key:{roll:-.21,view:[.31,.14,1]},
   tape:{roll:.07,view:[.31,.29,1]},
   log:{roll:-.09,view:[.34,.23,1]},
-  film:{roll:.06,view:[.26,.33,1]}
+  film:{roll:.06,view:[.26,.33,1]},
+  medkit:{roll:-.05,view:[.44,.42,1]}
 };
 export function captureItemThumbnails(size=256){
   const canvas=document.createElement("canvas");

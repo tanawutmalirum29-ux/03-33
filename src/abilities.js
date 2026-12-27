@@ -23,8 +23,8 @@ import { updateFloor } from "./stairs.js";
 export const jobs = {
   runner: { name: "นักวิ่ง", skill: "ย่องไว", cooldown: 24, duration: 5,
     detail: "เดินและวิ่งเร็วขึ้น 20% 5 วินาที เดินเงียบ แต่การวิ่งยังมีเสียง" },
-  medic: { name: "พยาบาล", skill: "คุ้มกัน", cooldown: 38, duration: 4,
-    detail: "ป้องกันตัวเองและเพื่อนที่มองเห็นในระยะ 6 เมตรจากการถูกจับ 4 วินาที" },
+  medic: { name: "พยาบาล", skill: "ปฐมพยาบาล", cooldown: 0, duration: 0,
+    detail: "ใช้กล่องพยาบาล 1 กล่อง ฟื้น 1 หัวใจ สะสมเวลา 60 วินาทีให้ตนเองหรือเพื่อนใกล้ตัว จับจังหวะไม่ให้ผีรู้ตำแหน่ง" },
   blind: { name: "คนตาบอด", skill: "เคาะไม้เท้า", cooldown: 30, duration: ECHO.duration,
     detail: "มองเห็นระยะสั้น เคาะไม้เท้าเพื่อหาตำแหน่ง เห็นผี 9 วิ เพื่อนเห็น4 วิ ผีในระยะอาจได้ยิน" },
   guard: { name: "รปภ.", skill: "พุ่งชน", cooldown: 28, duration: 5/9,
@@ -135,7 +135,7 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
-  if(actor.job==="journalist")return; // the camera has a continuous host input path
+  if(actor.job==="medic"||actor.job==="journalist")return; // continuous host-owned action paths
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);
@@ -146,9 +146,5 @@ export function activate(game, actor) {
   actor.power = skill.duration;
   if(actor===g&&g.type==="blackout") { g.cloakSeq=(g.cloakSeq||0)+1;if(g.frozen)g.beamRest=Math.max(g.beamRest||0,LIGHT_RESIST_SECONDS);g.frozen=false; g.beamHold=0; g.beamResisting=false;clearBeamCharge(game); }
   if (actor.job === "blind") tap(game, actor);
-  if (actor.job === "medic") {
-    for (const p of Object.values(game.players))
-      if (!p.eliminated && !p.downed && !p.hidden && distance(actor, p) <= 6 && sight(actor, p, game)) p.shield = p.rescueShield>0 ? Math.max(p.shield,skill.duration) : p.shield || skill.duration;
-  }
   if (actor.job === "guard"){actor.guardUses=(actor.guardUses||0)+1;actor.guardDash={yaw:actor.yaw,remaining:GUARD_DASH.distance};actor.guardHit=false;}
 }

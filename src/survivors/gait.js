@@ -70,7 +70,8 @@ export function gait(r,m,state,dt,t){
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
   m.pump=pump*weight*(.63+.52*run-.32*sneak);
-  const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall);
+  const aid=m.firstAid;
+  const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall,aid?.role==="patient"?.48*rescue:aid?.role==="medic"?.52*rescue:aid?.role==="self"?.42*rescue:0);
   const height=r.hipY-.009-squat-.03*m.hurt+.0027*sin(t*2.6+p.hips*21)
     -weight*(.031+.018*run)+(.013+.021*run)*weight*sin(cycle*2-1.35);
   pelvis.position.set(-.022*sway,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
@@ -90,7 +91,7 @@ export function gait(r,m,state,dt,t){
     const pass=Math.abs(dx)*weight*(step.contact?-.069:.097);
     l.target??=new T.Vector3();
     l.target.set(s*Math.max(.036,s*x),rise+weight*step.lift,
-      lerp(dz*along+pass+s*(.08*fall+.085*rescue),-.36+s*twist*.095,down));
+      lerp(dz*along+pass+s*(.08*fall+.085*rescue)+(aid?.role==="medic"&&s<0?-.22*rescue:0),-.36+s*twist*.095,down));
     delta.copy(l.thigh.position).applyQuaternion(pelvis.quaternion);
     const lateral=l.target.x-pelvis.position.x-delta.x,reach=l.target.z-pelvis.position.z-delta.z;
     limit=Math.min(limit,l.target.y-delta.y+Math.sqrt(Math.max(0,(p.thigh+p.shin-.002)**2-lateral*lateral-reach*reach)));

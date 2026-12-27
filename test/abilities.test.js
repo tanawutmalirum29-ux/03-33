@@ -115,7 +115,7 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
   Object.assign(g,{active:true,skillLock:0,floor:3,x:0,z:-3});
   guard.floor = 2;
   act(game,{skill:true});
-  assert(p.shield && runner.shield && !guard.shield);
+  assert(!p.shield && !runner.shield && !guard.shield);
   act(game,{skill:true,run:true,forward:1},1);
   assert(runner.running && runner.power && runner.z < 1.42-4.7*dt);
   assert(!guardCanStun(game,guard));

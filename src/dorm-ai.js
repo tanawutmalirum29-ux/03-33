@@ -228,10 +228,10 @@ function rescuePlan(game,p,b){
     if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
     const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
     // A visible down/recovery cue, an actual shield or a ready nearby
-    // medic gives a short rescue window. Do not read an unseen position.
+    // a hunter recovery gives a short rescue window. Do not read an unseen position.
     const visibleThreats=roundHunters(game).filter(h=>h.active&&!isCloaked(h)&&distance(p,h)<8&&sight(p,h,game));
     const recovery=visibleThreats.length?Math.min(...visibleThreats.map(h=>Math.max(h.delay||0,h.stun||0))):0;
-    const needsShield=recentlyDangerous&&p.job==="medic"&&!p.recharge&&(p.shield||0)<travel+remainingHelp&&travel+remainingHelp<=4;
+    const needsShield=false;
     if(recentlyDangerous&&!needsShield&&Math.max(recovery,p.shield||0)<travel+remainingHelp+.1)continue;
     return {kind:"rescue",key:"rescue:"+q.name,at:point(q),object:q,needsShield};
   }
@@ -364,7 +364,7 @@ export function dormSurvivor(game,p,dt){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
     if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
     if(canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};
-    if(p.job==="medic"&&!p.recharge||noviceBotReady(game,p))return {...idle,skill:true,yaw};
+    if(noviceBotReady(game,p))return {...idle,skill:true,yaw};
     if(canStun&&usableLight(p)&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.

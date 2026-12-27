@@ -1,3 +1,4 @@
+import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import {questAlarm} from "./quest-alarm.js";
 import { DORM_SOUND_LIMIT, DORM_SOUND_LIFETIME } from "./dorm-audio-events.js";
 import { distance, sight } from "./floor.js";
@@ -146,7 +147,8 @@ export function dormUse(g,p,a){
     }
     case "searchDrawer":{
       // Only the original finite ward cache remains; former light caches are empty.
-      if(g.dorm.wardCaches.includes(a.index)&&!addItem(g,"ward",p))return true;
+      if(hasMedkitCache(g,"dorm:"+a.index)){if(!takeMedkitCache(g,p,"dorm:"+a.index))return true;}
+      else if(g.dorm.wardCaches.includes(a.index)&&!addItem(g,"ward",p))return true;
       g.dorm.opened.push(a.index);g.storageMoves++;animate(p,"toggle");
       localNoise(g,drawers[a.index],"storage");return true;
     }

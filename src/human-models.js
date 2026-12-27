@@ -1,3 +1,4 @@
+import {buildFirstAidGear} from "./survivors/first-aid-gear.js";
 import {journalistGear} from "./survivors/journalist.js";
 import { electricianGear,electricianGloves,electricianBoots,batchElectrician } from "./survivors/electrician.js";
 import { noviceDress, noviceLeg, noviceSleeve } from "./survivors/novice.js";
@@ -74,6 +75,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   r.gear=pivot(root,"gear",0,0,0,T.Group);
   r.harness=pivot(r.gear,"harness",0,0,0,T.Group);
   equipment(r,mats);
+  if(job==="medic"&&!archive)buildFirstAidGear(r,materials);
   if(job==="electrician")electricianGear(r,mats);
   if(job==="journalist")journalistGear(r,mats);
   // Keep lamp last for camera, vision and cinematic visibility toggles.
