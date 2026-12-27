@@ -32,7 +32,17 @@ try{
    assert.equal(await page.locator("#roster .seat").count(),10);
    const code=await page.locator("#number").textContent();
    assert.equal(await page.locator("#lobbyMap").textContent(),"หอพักต้องห้าม");
-   const initial=await page.locator("#lobbyMap").evaluate(el=>{const b=el.getBoundingClientRect(),a=document.querySelector("#lobbyEconomy").getBoundingClientRect();return {same:Math.abs(a.top-b.top)<2,nonoverlap:a.right<=b.left,inside:b.right<=innerWidth&&b.left>=0&&a.top>=0&&b.bottom<=innerHeight}});
+   const initial=await page.locator("#lobbyMap").evaluate(el=>{
+     const b=el.getBoundingClientRect(),a=document.querySelector("#lobbyEconomy").getBoundingClientRect();
+     // The portrait fallback rotates the entire body clockwise by 90 degrees.
+     const turned=document.documentElement.classList.contains("turned");
+     const center=r=>turned?r.left+r.width/2:r.top+r.height/2;
+     return {
+       turned,same:Math.abs(center(a)-center(b))<2,
+       nonoverlap:turned?a.bottom<=b.top:a.right<=b.left,
+       inside:[a,b].every(r=>r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)
+     };
+   });
    assert(initial.same&&initial.nonoverlap&&initial.inside,JSON.stringify(initial));
    await page.locator("#lobbyMap").click();await page.waitForFunction(()=>document.querySelector("#lobbyMap").textContent==="โรงพยาบาลร้าง");
    assert.equal(await page.locator("#number").textContent(),code);
