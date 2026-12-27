@@ -9,10 +9,10 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
-  psychologist:{w:.89,d:.95,jaw:.82,chin:.91,cheek:1.06,nose:.94,brow:.78,mouth:.99,age:.05,iris:0x605649},
-  journalist:{w:.90,d:.96,jaw:.86,chin:.94,cheek:1.07,nose:.96,brow:.82,mouth:1.01,age:.07,iris:0x5c4d3b},
+  psychologist:{w:.91,d:.95,jaw:1.02,chin:.92,cheek:.83,nose:.80,brow:.89,mouth:1.02,age:.05,iris:0x605649},
+  journalist:{w:.94,d:.94,jaw:1.02,chin:.82,cheek:.89,nose:.83,brow:.96,mouth:1.08,age:.07,iris:0x5c4d3b},
   electrician:{w:.96,d:.98,jaw:1.04,chin:.95,cheek:1.02,nose:1.01,brow:.98,mouth:.98,age:.13,iris:0x59615d},
-  novice:{w:.91,d:.96,jaw:.83,chin:.86,cheek:1.07,nose:.89,brow:.72,mouth:.93,age:0,iris:0x38271d},
+  novice:{w:.96,d:.99,jaw:1.01,chin:.75,cheek:.87,nose:.76,brow:.59,mouth:.95,age:0,iris:0x38271d},
   runner:{w:.91,d:.97,jaw:.90,chin:.91,cheek:1.04,nose:1.0,brow:.88,mouth:.96,age:0,iris:0x493525},
   medic:{w:.88,d:.94,jaw:.83,chin:.89,cheek:.96,nose:.89,brow:.76,mouth:.92,age:.03,iris:0x49352b},
   blind:{w:.96,d:1.02,jaw:.90,chin:1.0,cheek:1.17,nose:1.15,brow:1.2,mouth:.94,age:.95,iris:0x4e4237},
@@ -32,18 +32,27 @@ function shape(job){
     const py=y<.09?y+(1-s.chin)*(.09-y)*.37:y;
     return [py,w*s.w*jaw,d*s.d,z];
   });
+  const portrait=job==="novice"||job==="journalist"||job==="psychologist";
+  // Extra contour lines around the eyelids, alae, lips and chin. The same
+  // interpolant samples the surface for the lip and brow curves below.
+  if(portrait){
+    for(const h of [.010,.027,.046,.060,.065,.080,.087,.096,.102,.116,.135,.151,.166]){
+      const i=rings.findIndex(([y])=>y>h),a=rings[i-1],b=rings[i];
+      rings.splice(i,0,a.map((v,j)=>mix(v,b[j],(h-a[0])/(b[0]-a[0]))));
+    }
+  }
   const eyeY=.145,ex=.040*s.w;
   const relief=(x,y)=>{
     const ax=Math.abs(x);
-    return -.016*gauss(ax,y,ex,eyeY,.022,.016)
+    return (portrait?-.010:-.016)*gauss(ax,y,ex,eyeY,.022,.016)
       +.009*s.brow*gauss(ax,y,ex,.166,.025,.012)
-      +.012*s.cheek*gauss(ax,y,.062*s.w,.109,.023,.020)
-      -.010*(.68+s.age*.55)*gauss(ax,y,.053*s.w,.072,.025,.027)
+      +(portrait?.007:.012)*s.cheek*gauss(ax,y,.062*s.w,.109,.023,.020)
+      -(portrait?.004:.010)*(.68+s.age*.55)*gauss(ax,y,.053*s.w,.072,.025,.027)
       -.004*gauss(ax,y,.087*s.w,.180,.021,.035)
       +s.nose*(.016*gauss(x,y,0,.137,.009,.033)+.027*gauss(x,y,0,.102,.013,.016)
         +.010*gauss(ax,y,.012,.092,.008,.009)-.004*gauss(ax,y,.009,.088,.006,.004))
       +.005*gauss(x,y,0,.078,.015,.012)+.007*gauss(x,y,0,.061,.024,.009)
-      +.006*gauss(x,y,0,.029,.029,.014);
+      +(portrait?.003:.006)*gauss(x,y,0,.029,.029,.014);
   };
   const zAt=(x,y)=>{
     let i=1;while(i<rings.length-1&&y>rings[i][0])i++;
@@ -52,22 +61,26 @@ function shape(job){
     const k=Math.sqrt(Math.max(0,1-(x/w)**2));
     return z+d*k+relief(x,y)*k**.45;
   };
-  return {s,rings,eyeY,ex,relief,zAt};
+  return {s,rings,eyeY,ex,relief,zAt,portrait};
 }
 
 // Elliptic skin/hair meshes with vertex shading, smooth normals and
 // deliberate sculptural asymmetry. Part merger owns all final geometry.
-function sculpt(b,rings,color,{steps=40,deform,shade}={}){
+function sculpt(b,rings,color,{steps=40,deform,shade,focus=0}={}){
   const pts=[],uv=[],idx=[],tints=[],base=rgb(color);
   for(let i=0;i<rings.length;i++){
     const [y,w,d,z=0]=rings[i];
-    for(let j=0;j<=steps;j++){
-      const a=j/steps*2*PI,v=[w*Math.sin(a),y,z+d*Math.cos(a)];
+    // Share the centreline vertices so normals meet across the nose.
+    for(let j=0;j<steps;j++){
+      const angle=j/steps*2*PI,a=angle-focus*Math.sin(angle),v=[w*Math.sin(a),y,z+d*Math.cos(a)];
       const point=deform?deform(v,a,i):v;
       pts.push(...point);uv.push(j/steps,i/(rings.length-1));
       const f=(shade?shade(...point,a,i):1)*(.986+.020*Math.sin((i*steps+j)*14.17));
       tints.push(Math.min(1,base.r*f),Math.min(1,base.g*f),Math.min(1,base.b*f));
-      if(i&&j){const k=i*(steps+1)+j;idx.push(k-steps-2,k-steps-1,k,k-steps-2,k,k-1);}
+      if(i){
+        const k=i*steps+j,prev=j?k-1:k+steps-1;
+        idx.push(prev-steps,k-steps,k,prev-steps,k,prev);
+      }
     }
   }
   const geo=new T.BufferGeometry();
@@ -106,13 +119,17 @@ function almond(b,zAt,ex,ey,w,h,iris,side,skin){
   b.tube(lid(false),.0018,.0011,tintColor(skin,.82));
 }
 function facialFeatures(b,p,job){
-  const skin=p.skin,hair=p.hair,{s,rings,relief,zAt,ex,eyeY}=shape(job);
-  sculpt(b,rings,skin,{steps:44,
+  const skin=p.skin,hair=p.hair,{s,rings,relief,zAt,ex,eyeY,portrait}=shape(job);
+  sculpt(b,rings,skin,{steps:portrait?48:44,focus:portrait?.48:0,
     deform:([x,y,z],a)=>[x,y,z+relief(x,y)*Math.max(0,Math.cos(a))**.45],
-    shade:(x,y,z)=>{
+    shade:(x,y,z,a)=>{
+      if(job==="novice"){
+        const line=.151+.051*Math.cos(a)-.014*Math.cos(a*2);
+        if(y>line)return .91-.105*T.MathUtils.smoothstep(y,line,.245)+.012*Math.sin(x*330+y*139);
+      }
       if(z<.012)return .92+.035*Math.sin(y*41+x*30);
       const ax=Math.abs(x),m=.022*Math.sin(151*x+111*y)*Math.cos(z*43)+.011*Math.sin(237*y+x*81);
-      return 1-.20*gauss(ax,y,ex,eyeY,.029,.025)-.13*gauss(ax,y,.062*s.w,.077,.028,.037)
+      return 1-.20*gauss(ax,y,ex,eyeY,.029,.025)-(portrait?.053:.13)*gauss(ax,y,.062*s.w,.077,.028,.037)
         -.08*gauss(ax,y,.086*s.w,.180,.023,.045)+.032*gauss(ax,y,.056*s.w,.109,.024,.016)
         -.06*gauss(x,y,0,.083,.024,.014)-.09*s.age*gauss(ax,y,.063*s.w,.10,.035,.028)+m;
     }
@@ -124,13 +141,14 @@ function facialFeatures(b,p,job){
     b.part(new T.SphereGeometry(1,12,8).scale(.005,.019,.009),x+side*.009,.116,-.009,tintColor(skin,.71));
     b.tube([[x+side*.006,.140,-.015],[x+side*.016,.129,-.006],[x+side*.017,.112,-.006],[x+side*.007,.095,-.008]],.0038,.0021,skin);
     b.part(new T.SphereGeometry(1,8,6).scale(.005,.007,.005),x-side*.005,.112,.001,skin);
-    const eyeW=(job==="medic"?.0195:.0185)*s.w,eyeH=job==="blind"?.0058:job==="medic"?.0075:.0072;
+    const eyeW=(portrait?.020:job==="medic"?.0195:.0185)*s.w,eyeH=portrait?.0083:job==="blind"?.0058:job==="medic"?.0075:.0072;
     if(job!=="blind")almond(b,zAt,side*ex,eyeY,eyeW,eyeH,s.iris,side,skin);
     const row=(points,off=.002)=>points.map(([x,y])=>[side*x,y,zAt(side*x,y)+off]);
     const y=job==="guard"?.166:job==="runner"?.169:.171;
     const bw=.0048*s.brow;
     if(job!=="blind"){
-      b.tube(row([[.016,y-.002],[.031,y+.004],[.047,y+.006],[.064*s.w,y-.004]]),bw*.61,bw*.25,tintColor(hair,1.12));
+      const arch=job==="novice"?.002:job==="journalist"?.007:.005;
+      b.tube(row([[.016,y],[.030,y+arch*.62],[.046,y+arch],[.069*s.w,y-.002]]),bw*.86,bw*.3,tintColor(hair,1.12));
       b.tube(row([[.023,.155],[.044,.158],[.058,.152]],.0015),.00125,.0009,tintColor(skin,.72));
     }
     b.part(new T.SphereGeometry(1,9,6).scale(.0044*s.nose,.0024,.0017),side*.011*s.nose,.089,zAt(side*.011*s.nose,.089)+.0017,tintColor(skin,.42));
@@ -143,11 +161,24 @@ function facialFeatures(b,p,job){
   // Restrained lip colour, true upper and lower curves and a very small
   // labiomental fold. Neither the nose nor the chin is a separate ball.
   const mw=.024*s.mouth;
+  if(portrait){
+    // Taper the lips into the cheek and curve them around the muzzle.
+    for(const [offset,tone,radius] of [[.002,0x985249,.0035],[-.003,0xb36c5d,.004],[0,0x652f2a,.00115]]){
+      for(const side of SIDES){
+        const path=Array.from({length:7},(_,i)=>{
+          const u=i/6,x=side*mw*u,y=.063+.002*u*u+offset*(1-u*u)*(1+.25*Math.sin(5*u));
+          return [x,y,zAt(x,y)+.0027+(offset===0?.0028:0)];
+        });
+        b.tube(path,radius,.0005,job==="novice"?tintColor(tone,.73):tone);
+      }
+    }
+    return {s,zAt};
+  }
   const lip=(center,arch)=>[-1,-.66,-.33,0,.33,.66,1].map((v,i)=>{
     const x=v*mw,y=center+arch*(1-Math.abs(v))+(i===0||i===6?.0015:0);
     return [x,y,zAt(x,y)+.0034];
   });
-  const lipTone=job==="novice"?0xa47560:job==="medic"?0xb77e72:job==="runner"?0xa46d60:job==="blind"?0x9b6b5d:0x976453;
+  const lipTone=job==="medic"?0xb77e72:job==="runner"?0xa46d60:job==="blind"?0x9b6b5d:0x976453;
   b.tube(lip(.065,.0016),.0029,.0015,tintColor(lipTone,.83));
   b.tube(lip(.060,-.0018),.0038,.0015,lipTone);
   b.tube(lip(.063,.0004),.0014,.0008,tintColor(skin,.48));
@@ -166,8 +197,37 @@ function facialFeatures(b,p,job){
   return {s,zAt};
 }
 
+function reporterHair(b,hair){
+  // A continuous bob under the turned-up brim, with a shorter fringe
+  // at the temples. A separate hair cap would poke through the knit.
+  sculpt(b,[[.005,.084,.079,-.040],[.034,.105,.104,-.034],[.115,.113,.111,-.021],
+    [.165,.108,.113,-.017],[.215,.102,.110,-.015]],hair,{
+    steps:40,deform:([x,y,z],a,i)=>{
+      const open=T.MathUtils.smoothstep(Math.cos(a),.38,.75);
+      return [x+.003*Math.sin(12*a+i*.6),mix(y+.008*Math.cos(a*4),.187+i*.006,open),z];
+    },shade:(x,y,z,a)=>.93+.14*Math.cos(14*a+y*9)
+  });
+  for(const s of SIDES){
+    b.tube([[s*.069,.194,.057],[s*.086,.127,.065],[s*.091,.067,.054],[s*.068,.014,.052]],.016,.004,hair);
+    b.tube([[s*.078,.182,.078],[s*.091,.11,.076],[s*.09,.053,.064],[s*.069,.017,.055]],.003,.0009,0x69463c);
+  }
+  // Slouch the crown off-axis and sink the brim at the nape.
+  const tilt=(x,a)=>x*.067+.018*Math.cos(a);
+  sculpt(b,[[.181,.118,.126,-.015],[.207,.118,.126,-.015],[.251,.113,.121,-.022],
+    [.279,.097,.103,-.029],[.293,.067,.074,-.039],[.294,.032,.042,-.051],[.289,0,0,-.054]],0x536f68,{
+    steps:40,deform:([x,y,z],a,i)=>[x-i*i*.00087,y+tilt(x,a)+.005*Math.sin(a*5+i),z],
+    shade:(x,y,z,a)=>.95+.065*Math.cos(a*10+y*32)
+  });
+  sculpt(b,[[.171,.114,.124,-.011],[.175,.121,.130,-.011],[.21,.122,.13,-.012],[.215,.116,.125,-.012]],0x425e57,{
+    steps:72,deform:([x,y,z],a)=>[x,y+tilt(x,a),z],shade:(x,y,z,a)=>.92+.086*Math.cos(a*36)
+  });
+  b.box(.067,.19,.100,.039,.033,.007,0xb17a47,.57,.05);
+  b.box(.067,.19,.105,.022,.006,.003,0xf0d4a1,.57,.05);
+}
+
 function hairSculpt(b,p,job,s,zAt){
   const w=s.w, hair=p.hair;
+  if(job==="journalist")return reporterHair(b,hair);
   const long=job==="medic", thin=job==="blind",short=job==="guard";
   const height=long?.014:short?.004:.008;
   // A closed, sculpted cap rising above the scalp, with a swept uneven
@@ -198,16 +258,6 @@ function hairSculpt(b,p,job,s,zAt){
     sculpt(b,band,0x342e35,{steps:28,
       deform:([x,y,z],a)=>[x,y-.007*Math.max(0,Math.cos(a)),z],shade:(x,y,z)=>.93+.10*Math.sin(x*41+y*17)});
     b.box(0,.207,.109,.061,.026,.011,tintColor(p.color,.73));
-  } else if(job==="journalist"){
-    // Ribbed muted green beanie and asymmetrical shoulder-length hair.
-    sculpt(b,[[.188,.111,.116,-.011],[.205,.113,.118,-.011],[.226,.105,.106,-.013],[.250,.085,.082,-.018],[.270,.043,.052,-.025],[.277,.005,.007,-.026]],0x59716b,{steps:28,
-      shade:(x,y,z,a)=>.91+.07*Math.cos(a*34)+.024*Math.sin(y*130)});
-    sculpt(b,[[.191,.113,.119,-.012],[.205,.114,.121,-.013],[.210,.112,.119,-.013]],0x465e59,{steps:26,shade:(x,y,z,a)=>.93+.08*Math.cos(a*32)});
-    for(const side of SIDES){
-      b.tube([[side*.077,.185,.053],[side*.092,.132,.044],[side*.093,.064,.034],[side*.071,.005,.046]],.020,.008,hair);
-      b.tube([[side*.093,.159,-.021],[side*.10,.079,-.044],[side*.087,.001,-.030],[side*.065,-.046,-.018]],.023,.012,hair);
-      b.tube([[side*.068,.173,.066],[side*.087,.104,.059],[side*.079,.052,.051],[side*.057,.002,.056]],.0037,.0018,0x594044);
-    }
   } else if(job==="psychologist"){
     // Shoulder-length, softly parted dark hair. The eye and mouth area
     // remains open; overlapping locks taper toward the collar rather
@@ -229,9 +279,17 @@ function hairSculpt(b,p,job,s,zAt){
       b.tube([[side*.078,.217,.066],[side*.102,.167,.073],[side*.108,.090,.058],
         [side*.113,.014,.035],[side*.086,-.065+asym,.038]],.0038,.0018,0x4b3b31);
     }
-    // A swept off-centre fringe, not a beanie/hat.
-    b.tube([[.005,.266,.016],[-.024,.251,.065],[-.050,.225,.095],[-.072,.199,.082],[-.078,.160,.059]],.019,.004,hair);
-    b.tube([[.005,.263,.021],[.038,.253,.064],[.066,.223,.093],[.077,.188,.082],[.080,.166,.059]],.018,.004,hair);
+    // Sweep the part back into the crown and taper towards the temples.
+    for(const side of SIDES){
+      const at=(x,y,z)=>[side*x,y,z];
+      b.tube([[.012,.251,-.01],[.013,.249,.041],at(.038,.227,.079),at(.067,.198,.080),at(.086,.136,.046)],.025,.005,hair);
+      b.tube([[.012,.258,.025],at(.038,.245,.076),at(.066,.213,.091),at(.085,.174,.071)],.0035,.0011,0x584031);
+      const frame=0x5a392b;
+      b.part(new T.TorusGeometry(.031,.00215,5,24).scale(1.05,.86,1),side*.043,.144,.104,frame,side*.24);
+      b.tube([at(.072,.152,.097),at(.088,.152,.067),at(.095,.146,-.005)],.0027,.0019,0xb58c56);
+      b.ball(...at(.075,.151,.098),.0035,.0035,.003,0xdbb16b);
+    }
+    b.tube([[-.012,.149,.112],[0,.154,.114],[.012,.149,.112]],.0022,.0022,0x876346);
   } else if(job==="electrician"){
     // Dark safety goggles with orange seals sit on the brow, never
     // obstructing the actual eyes. The elastic strap follows the scalp.

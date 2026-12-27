@@ -75,6 +75,7 @@ function drape(r,move){
   const a=limbs[0],b=limbs[1];
   a.pitch=a.thigh.rotation.x;b.pitch=b.thigh.rotation.x;
   const forward=Math.min(a.pitch,b.pitch),back=Math.max(a.pitch,b.pitch);
+  const kneel=move.treatment?.weight||0;
   for(let i=0;i<c.weights.length;i++){
     const {side,front,drop,flex,wave}=c.weights[i];
     if(!flex)continue;
@@ -82,7 +83,9 @@ function drape(r,move){
     const pitch=a.pitch+(b.pitch-a.pitch)*side;
     const edge=back+(forward-back)*front;
     const bridge=.36+.57*(1-Math.abs(2*side-1));
-    const angle=clamp((pitch+(edge-pitch)*bridge)*flex,-1.68,.94);
+    // A raised knee carries the full front panel when kneeling. Keep
+    // the far corner down, bridging the fabric across the lap.
+    const angle=clamp((pitch+(edge-pitch)*(bridge+(1-bridge)*kneel))*flex,-1.68,.94);
     // Keep the side seams over the corresponding leg during sidesteps.
     const leg=side>.5?b:a;
     dir.copy(down).applyQuaternion(leg.thigh.quaternion);
@@ -92,8 +95,11 @@ function drape(r,move){
     const sn=Math.sin(angle),cs=Math.cos(angle);
     const flare=flutter*(.8+.3*Math.sin(wave-phase*12.566));
     const depth=z+(front*2-1)*flare;
+    const drapedY=y*cs-depth*sn+Math.abs(swing)*.56;
+    const tuck=kneel*front*drop**5*(r.job==="novice"?1:.37);
+    const floor=.009-r.pelvis.position.y;
     c.position.setXYZ(i,x*(1+drop*out*1.26)+swing*.44,
-      y*cs-depth*sn+Math.abs(swing)*.56,y*sn+depth*cs+swing-flutter);
+      kneel?Math.max(floor,drapedY-.135*tuck):drapedY,y*sn+depth*cs+swing-flutter-.062*tuck);
   }
   c.position.needsUpdate=true;
   c.g.computeVertexNormals();

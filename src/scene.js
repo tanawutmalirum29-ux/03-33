@@ -32,6 +32,7 @@ import { thirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, orbitActorO
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
+import { treatmentPair } from "./survivors/first-aid-motion.js";
 import { makeHuman, poseHuman, firstPersonQuestArms } from "./human-models.js";
 import { loadWardrobe } from "./survivors/textures.js";
 import { questPresentation, sampleQuestMotion, hospitalBoardingPose, helicopterLanding, hospitalAircraftPose, hospitalFlarePose } from "./quest-motion.js";
@@ -688,7 +689,7 @@ export function createScene(canvas) {
     } else if (self) {
       const inspect=game?.hospital&&hunting?hospitalInspect(self.wardrobeSearch):0;
       const work=!hunting&&!spectating&&!feed?sampleQuestMotion(questPresentation(game,self)):null;
-      const targetDrop=work?work.amount*(.055+work.crouch+work.bend*.26):0;
+      const targetDrop=self.firstAidPose?(self.crouch?.08:.52):work?work.amount*(.055+work.crouch+work.bend*.26):0;
       workEyeDrop+=(targetDrop-workEyeDrop)*(1-Math.exp(-dt*14));
       camera.position.set(self.x, height(self) + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect-workEyeDrop, self.z);
       camera.rotation.set(aim.pitch-.25*inspect, aim.yaw, 0, "YXZ");
@@ -804,7 +805,7 @@ export function createScene(canvas) {
       const ownThird=(third||shelterBoom?.third&&shelter.slide<.16)&&!hunting&&i===me;
       const work=questPresentation(game,p);
       const ownTherapy=p.job==="psychologist"&&p.power>0&&!p.downed&&!p.hidden&&!p.hospitalHide;
-      const ownWork=(!!work||ownTherapy)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
+      const ownWork=(!!work||ownTherapy||!!p.firstAidPose)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
       if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,null);shadow=false;}
       else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       // Restore body meshes before a camera change, cancellation or a
@@ -815,12 +816,13 @@ export function createScene(canvas) {
         const shelterPose=hospitalHideVisual(p.hospitalHide);
         obj.position.set(shelterPose?.x??p.x, height(p), shelterPose?.z??p.z);
         const aid=p.firstAidPose,peer=aid&&aid.role!=="self"?game.players[aid.role==="patient"?aid.medic:aid.target]:null;
-        const aidYaw=peer&&Number.isFinite(peer.x)?Math.atan2(peer.x-p.x,peer.z-p.z):null;
-        obj.rotation.y = work?.yaw??aidYaw??((shelterPose?.yaw??(ownThird?aim.yaw:p.yaw)) + PI);
+        const pair=treatmentPair(p,peer);
+        obj.rotation.y = work?.yaw??pair?.yaw??((shelterPose?.yaw??(ownThird?aim.yaw:p.yaw)) + PI);
         const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
-        poseHuman(obj,{...visualHuman(ownThird?{...p,...aim}:p,fear,work),questPropsVisible:!shadow||hunting},dt,t);
+        poseHuman(obj,{...visualHuman(ownThird?{...p,...aim}:p,fear,work),aidDistance:pair?.distance,
+          aidHeight:pair?height(peer)-height(p):0,questPropsVisible:!shadow||hunting},dt,t);
         if(ownThird&&!spectating&&!feed&&!game.result&&!p.hidden){
           const cameraAt={...p,x:camera.position.x,z:camera.position.z};
           ownHeartAura.update(obj,p,sight(cameraAt,p,game),view.heartbeatPresentation);
