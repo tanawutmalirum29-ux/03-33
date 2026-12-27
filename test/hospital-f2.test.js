@@ -168,6 +168,6 @@ test("F2 approach from lift to stair B does not board the adjacent flight",()=>{
       step(g,{[slot]:{yaw:Math.atan2(p.x-n.x,p.z-n.z),pitch:0,forward:Math.min(1,dist(p,n)*8),right:0,run:true}},dt);
       assert(!p.transit&&p.floor===F2);
     }
-    assert(dist(p,target)<.055);assert.equal(hospitalTravel(g,p).port,target);
+    assert(dist(p,target)<.055);assert.notEqual(hospitalTravel(g,p)?.kind,"stairs");
   }
 });

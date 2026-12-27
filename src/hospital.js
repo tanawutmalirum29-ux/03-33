@@ -1,6 +1,7 @@
+import { insideLiftBounds,inLiftDoorway,liftAlignedFloor,liftDoorFraction,liftCabinOpenFraction,liftCarY,LIFT_DOOR_SECONDS } from "./hospital-lifts.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import {beginExitOpening,exitOpeningState,exitIsOpen,finishIndividualEscape,EXIT_OPEN_SECONDS} from "./exit-opening.js";
-import { B,F1,F2,ROOF,hospitalPlans,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors } from "./hospital-plan.js";
+import { B,F1,F2,ROOF,hospitalPlans,hospitalStationLabel,levels,levelName,levelCode,pad,elevation,hospitalClear,devicePose,closedDoors,shafts } from "./hospital-plan.js";
 import { distance,sight,hospitalPassable } from "./floor.js";
 import { addItem,full } from "./inventory.js";
 import { animate } from "./actor-motion.js";
@@ -293,9 +294,8 @@ export function initHospital(game,random=Math.random){
   const order=[0,1,2];
   for(let i=2;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
   game.map="hospital";
-  game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],liftClock:0,liftTrips:{},routeProgress:{},routeReadyAt:{},routes:[],escapedSlots:[],alarms:{}};
-  // Preserve the same map-level projection when a new hospital scenario
-  // is rebuilt directly (practice/reset fixtures as well as newGame).
+  game.hospital={chapter:0,done:[],log:[],order,used:[],closed:{},lights:{},cars:[F1,F1,B,F2],liftOpen:[false,false,false,false],liftClock:0,liftTrips:{},routeProgress:{},routeReadyAt:{},routes:[],escapedSlots:[],alarms:{}};
+  // Preserve the map-level projection when rebuilt directly.
   game.exitOpenings={};
   game.hospital.exitOpenings=game.exitOpenings;
   game.hospital.questMode=game.questEnabled===true;
@@ -401,95 +401,140 @@ export function hospitalMission(game,p){
 // client chooses coordinates, arrival time, or a seat.
 export const HOSPITAL_LIFT_CAPACITY=6;
 const liftActors=game=>[game.ghost,game.partner,...Object.values(game.players)].filter(Boolean);
-// Transit is normally private and unattackable across floors. Only actors
-// sharing this physical cabin can see each other while in the ride.
+const physicalPassenger=p=>!!p&&!p.eliminated&&!p.transit&&!p.hidden&&!p.hospitalHide&&p.camera==null&&
+  (!!p.job||p.active&&p.hearts!==0);
+// Transit is private across floors, but passengers share the same real car.
 export function sameLiftTrip(a,b){
   const x=a?.transit,y=b?.transit;
   return !!a&&!!b&&a!==b&&x?.kind==="lift"&&y?.kind==="lift"&&x.car===y.car&&Number.isFinite(x.started)&&x.started===y.started;
 }
 const liftElapsed=(h,trip)=>(h.liftClock||0)-trip.started;
-function liftBoarding(h,trip,floor){
-  return trip.origin===floor&&liftElapsed(h,trip)<=trip.departure-.9&&
-    (trip.seats||[]).length<HOSPITAL_LIFT_CAPACITY;
-}
+export const liftDoorOpen=(h,id,floor)=>liftDoorFraction(h,id,floor);
+export const liftCabinY=(h,id)=>liftCarY(h,id,elevation);
+export const liftCabinOpen=(h,id)=>liftCabinOpenFraction(h,id);
 export function liftCanBoard(game,floor,id,destination){
-  if(game.installed<2)return false;
-  const h=game.hospital,trip=h.liftTrips?.[id];
-  return !trip||liftBoarding(h,trip,floor)&&(destination==null||destination===trip.destination);
+  return game.installed>=2&&levels.includes(floor)&&!!shafts[id]&&
+    (destination==null||levels.includes(destination))&&!game.hospital.liftTrips?.[id];
 }
-export function liftDoorOpen(h,id,floor){
-  const trip=h.liftTrips?.[id];
-  if(!trip)return 0;
-  const t=liftElapsed(h,trip);
-  if(floor===trip.origin)return clamp(Math.min((t-trip.wait)/.35,(trip.departure-t)/.35));
-  if(floor===trip.destination)return clamp(Math.min((t-trip.arrive)/.35,(trip.duration-t)/.35));
-  return 0;
+// The cabin is an actual walkable region. A nearby landing or call button
+// can never satisfy the floor selection check, even for a forged packet.
+export function hospitalInsideLift(game,p){
+ if(!p||p.transit)return null;
+ const h=game.hospital,q=shafts.find(q=>insideLiftBounds(p,q));
+ return q&&h.cars[q.id]===p.floor&&!h.liftTrips?.[q.id]?q:null;
+}
+export function hospitalLiftLanding(a){
+ const q=shafts[a?.car];
+ return q?{x:q.x,z:q.z-1.4,floor:a.origin.floor}:a?.origin;
+}
+function liftPassengers(game,q,floor){
+ return liftActors(game).filter(p=>physicalPassenger(p)&&p.floor===floor&&insideLiftBounds(p,q));
+}
+function blockedLiftDoor(game,q,floor){
+ return liftActors(game).some(p=>physicalPassenger(p)&&p.floor===floor&&inLiftDoorway(p,q));
+}
+function startLiftRide(game,q,floor){
+ const h=game.hospital,origin=h.cars[q.id];
+ if(game.installed<2||!levels.includes(floor)||!levels.includes(origin)||floor===origin||h.liftTrips?.[q.id])return false;
+ // Never crush/teleport somebody crossing the threshold. Ask them to walk
+ // fully inside or out before the closure starts.
+ const occupants=liftPassengers(game,q,origin);
+ if(occupants.length>HOSPITAL_LIFT_CAPACITY||blockedLiftDoor(game,q,origin))return false;
+ const fromOpen=!!h.liftOpen?.[q.id];
+ const departure=fromOpen?LIFT_DOOR_SECONDS:0,arrive=departure+1.1+.7*Math.abs(floor-origin);
+ const trip={mode:"ride",origin,destination:floor,started:h.liftClock||0,wait:0,departure,arrive,duration:arrive+LIFT_DOOR_SECONDS,
+   fromOpen,seats:occupants.map((_,i)=>i)};
+ (h.liftTrips??={})[q.id]=trip;(h.liftOpen??=[])[q.id]=false;
+ for(const [seat,p] of occupants.entries()){
+  const at={x:p.x,z:p.z,floor:origin};
+  // Keep every passenger's real local X/Z. No automatic walking/drifting
+  // into the lift and no assigned teleport seat or automatic way out.
+  p.transit={kind:"lift",car:q.id,cabX:q.x,seat,started:trip.started,wait:0,
+   departure,arrive,duration:trip.duration,remaining:trip.duration,origin:at,end:{...at,floor},
+   y:elevation(origin),open:fromOpen?1:0,name:levelName(floor),yaw:p.yaw,look:p.job?p.yaw:p.yaw-Math.PI,pitch:p.pitch||0};
+  p.motion=p.motionX=p.motionZ=0;p.running=false;p.light=false;
+  delete p.repair;
+ }
+ return true;
+}
+function callLift(game,p,q){
+ const h=game.hospital;
+ if(game.installed<2||!liftCanBoard(game,p.floor,q.id))return false;
+ if(h.cars[q.id]!==p.floor)return startLiftRide(game,q,p.floor);
+ if(h.liftOpen?.[q.id])return false;
+ (h.liftTrips??={})[q.id]={mode:"open",origin:p.floor,destination:p.floor,started:h.liftClock||0,
+   wait:0,departure:0,arrive:0,duration:LIFT_DOOR_SECONDS,fromOpen:false,seats:[]};
+ return true;
 }
 export function tickHospitalLifts(game,dt){
   const h=game.hospital;
   if(!h)return;
   h.liftClock=(h.liftClock||0)+dt;
   if(h.questMode)h.elapsedPlay=Number.isFinite(game.elapsedPlay)?game.elapsedPlay:h.liftClock;
-  // A car still completes its course when every passenger disconnects.
-  // Seats are occupancy only, not player identities.
-  for(const [id,trip] of Object.entries(h.liftTrips||{})){
-    trip.seats=liftActors(game).filter(p=>p.transit?.kind==="lift"&&p.transit.car===Number(id)).map(p=>p.transit.seat);
-    const elapsed=liftElapsed(h,trip);
+  // Move the one shared cabin and all of its physically boarded passengers.
+  // A disconnect never cancels or changes the selected floor.
+  for(const [key,trip] of Object.entries(h.liftTrips||{})){
+    const id=Number(key),elapsed=liftElapsed(h,trip);
+    const riders=liftActors(game).filter(p=>p.transit?.kind==="lift"&&p.transit.car===id&&p.transit.started===trip.started&&!p.eliminated&&p.hearts!==0);
+    trip.seats=riders.map(p=>p.transit.seat);
     if(elapsed>=trip.arrive)h.cars[id]=trip.destination;
-    if(elapsed>=trip.duration-1e-8)delete h.liftTrips[id];
+    const done=elapsed>=trip.duration-1e-8;
+    for(const p of riders){
+      const a=p.transit;
+      a.remaining=Math.max(0,trip.duration-elapsed);
+      a.y=liftCabinY(h,id);a.open=liftCabinOpen(h,id);
+      // The floor changes only on arrival, after the doors are open; the
+      // body is still inside and must be walked out by ordinary movement.
+      if(done){
+        Object.assign(p,a.end);
+        delete p.transit;
+      }
+    }
+    if(done){h.cars[id]=trip.destination;(h.liftOpen??=[])[id]=true;delete h.liftTrips[id];}
   }
 }
 export function hospitalTravel(game,p){
   if(!p||p.transit||p.hidden||p.hospitalHide||p.camera!=null||p.eliminated||p.downed)return null;
-  const port=hospitalPlans[p.floor]?.ports.find(q=>distance(p,q)<1.46&&sight(p,q,game));
+  const h=game.hospital,inside=hospitalInsideLift(game,p),plan=hospitalPlans[p.floor];
+  if(!plan)return null;
+  const port=inside?plan.ports.find(q=>q.kind==="lift"&&q.id===inside.id):
+    plan.ports.find(q=>q.kind!=="stairs"&&(distance(p,q)<1.46&&sight(p,q,game)||
+      q.kind==="lift"&&p.z<24&&distance(p,{...q,x:q.x+1.5,z:23.62})<1.46&&sight(p,{...q,x:q.x+1.5,z:23.62},game)));
   if(!port)return null;
   if(port.kind==="vent"&&!p.job)return null;
-  if(port.kind==="lift"&&game.installed<2)return {kind:"locked",text:"ลิฟต์ดับ · ติดตั้งฟิวส์ที่ B1 ("+game.installed+"/2)"};
-  const verb=({lift:"ลิฟต์",stairs:"บันได",ramp:"ทางลาด",vent:"มุดท่อ"})[port.kind];
-  if(port.kind==="lift"&&!liftCanBoard(game,p.floor,port.id))
-    return {kind:"locked",text:"ลิฟต์เต็มหรือกำลังเดินทาง · ใช้ตัวข้าง ๆ"};
+  if(port.kind==="lift"){
+    if(game.installed<2)return {kind:"locked",text:"ลิฟต์ดับ · ติดตั้งฟิวส์ที่ B1 ("+game.installed+"/2)"};
+    const q=shafts[port.id],trip=h.liftTrips?.[q.id],aligned=liftAlignedFloor(h,q.id);
+    if(trip)return {kind:"locked",text:"ลิฟต์กำลังเดินทาง · กรุณารอ",port};
+    if(inside){
+      const occupied=liftPassengers(game,q,p.floor).length;
+      if(occupied>HOSPITAL_LIFT_CAPACITY||blockedLiftDoor(game,q,p.floor))
+        return {kind:"locked",text:occupied>HOSPITAL_LIFT_CAPACITY?"ลิฟต์เต็ม · กรุณาลงก่อน":"มีคนขวางประตูลิฟต์",port};
+      return {kind:"lift",verb:"เลือกชั้น",port,text:"ลิฟต์"+port.name+" · เลือกชั้น"};
+    }
+    const open=aligned===p.floor&&liftDoorOpen(h,q.id,p.floor)>=.999999;
+    return {kind:"liftCall",verb:open?"เข้า":"เรียก",port,text:open?"ประตูเปิด · เดินเข้าลิฟต์":"เรียกลิฟต์"+port.name+" · "+levelCode(h.cars[q.id])};
+  }
+  const verb=({ramp:"ทางลาด",vent:"มุดท่อ"})[port.kind];
   if(port.kind==="ramp"&&game.installed<2)return {kind:"locked",text:"ประตูเหล็กล็อกอยู่ · คืนไฟก่อน"};
-  const trip=port.kind==="lift"?game.hospital.liftTrips?.[port.id]:null;
-  return {kind:port.kind,verb,port,...(trip?{destination:trip.destination}:{}),
-    text:port.kind==="lift"?"ลิฟต์"+port.name+" · "+(trip?"ขึ้นร่วมไป "+levelCode(trip.destination):levelCode(game.hospital.cars[port.id])+" · เลือกชั้น"):verb+" → "+port.name};
+  return {kind:port.kind,verb,port,text:verb+" → "+port.name};
 }
-// Recompute the origin from the host's actor. No packet may supply coordinates.
+// The canonical host actor must really stand inside the aligned cabin to
+// choose a floor. Outside Use solely calls or opens a car.
 export function startTravel(game,p,request){
   const a=hospitalTravel(game,p);
-  if(!a?.port)return false;
+  if(!a?.port||a.kind==="locked")return false;
   const q=a.port,kind=q.kind;
-  let end=q.end,duration=kind==="vent"?2.65:kind==="ramp"?5.8:4.4;
-  const ride={kind,origin:{x:p.x,z:p.z,floor:p.floor},dir:q.dir};
-  if(kind==="lift"){
+  if(a.kind==="liftCall")return request===true&&callLift(game,p,shafts[q.id]);
+  if(a.kind==="lift"){
     const floor=levels.find(n=>request==="lift:"+n);
-    if(!floor||floor===p.floor||!liftCanBoard(game,p.floor,q.id,floor))return false;
-    const h=game.hospital;
-    const trips=h.liftTrips??={};
-    let trip=trips[q.id];
-    const occupied=new Set(liftActors(game).filter(a=>a.transit?.kind==="lift"&&a.transit.car===q.id).map(a=>a.transit.seat));
-    const seat=Array.from({length:HOSPITAL_LIFT_CAPACITY},(_,i)=>i).find(i=>!occupied.has(i));
-    if(seat==null)return false;
-    if(!trip){
-      const wait=.55+.65*Math.abs(h.cars[q.id]-p.floor),departure=wait+3;
-      const arrive=departure+1.1+.7*Math.abs(floor-p.floor);
-      trip={origin:p.floor,destination:floor,started:h.liftClock||0,wait,departure,arrive,duration:arrive+1.6,seats:[]};
-    }
-    const column=[0,-.8,.8][seat%3],row=Math.floor(seat/3);
-    end={x:q.x+column,z:q.z-.2-row*.65,floor};
-    if(!hospitalClear(end.x,end.z,floor,game))return false;
-    trips[q.id]=trip;
-    trip.seats=[...occupied,seat];
-    const elapsed=liftElapsed(h,trip);
-    Object.assign(ride,{car:q.id,cabX:q.x,seat,seatZ:25.32+row*.83,started:trip.started,
-      wait:trip.wait,departure:trip.departure,arrive:trip.arrive,
-      enterStart:Math.max(trip.wait+.25,elapsed)});
-    duration=trip.duration;
-  }else if(request!==true)return false;
-  if(kind==="stairs")ride.core=q.core;
-  const yaw=kind==="lift"?0:kind==="ramp"?(end.floor===B?0:Math.PI):kind==="vent"?-q.dir*Math.PI/2:q.dir>0?0:Math.PI;
-  const elapsed=kind==="lift"?(game.hospital.liftClock||0)-ride.started:0;
-  p.transit={...ride,yaw,duration,remaining:duration-elapsed,end,name:kind==="lift"?levelName(end.floor):q.name,
-    ...(kind==="lift"?{y:elevation(p.floor),open:0}:{})};
+    return floor!=null&&floor!==p.floor&&startLiftRide(game,shafts[q.id],floor);
+  }
+  if(request!==true)return false;
+  const end=q.end,duration=kind==="vent"?2.65:5.8;
+  const ride={kind,origin:{x:p.x,z:p.z,floor:p.floor},dir:q.dir};
+  const yaw=kind==="ramp"?(end.floor===B?0:Math.PI):-q.dir*Math.PI/2;
+  p.transit={...ride,yaw,duration,remaining:duration,end,name:q.name};
   p.motion=0;p.running=false;p.light=false;
   delete p.repair;
   return true;
@@ -500,32 +545,13 @@ export function tickTravel(p,input,dt,game){
   const a=p.transit;
   if(!a)return false;
   if(input)input.use=input.skill=input.perk=input.attack=input.ward=input.drop=input.channel=false;
-  if(a.kind==="lift"&&a.started!=null)a.remaining=a.duration-((game.hospital.liftClock||0)-a.started);
-  else a.remaining-=dt;
+  // One authoritative cabin clock is updated ahead of every rider, not
+  // independently from the number/order of player input packets.
+  if(a.kind==="lift")return true;
+  a.remaining-=dt;
   const elapsed=a.duration-a.remaining,t=elapsed/a.duration,from=a.origin,to=a.end;
-  const y=elevation(from.floor),top=elevation(to.floor);
-  if(a.kind==="stairs"){
-    // Two flights in the same shaft, joined by a level half-landing.
-    const {x,z,dir}=a.core,k=Math.sign(top-y);
-    const u=clamp((t-.42)/.16),first=clamp((t-.1)/.32),last=clamp((t-.58)/.31);
-    p.x=mix(from.x,x-1.35*k,t/.1)+2.7*k*u;
-    p.z=mix(from.z,z,t/.1)+dir*(first-last)*5.36-.95*dir*clamp((t-.89)/.11);
-    a.y=mix(y,top,(clamp(first*1.35)+clamp((last-.26)*1.35))/2);
-    a.look=(dir>0?Math.PI:0)+dir*k*Math.PI*clamp((t-.37)/.26);
-    a.pitch=k>0?-.21:-.76;
-  }else if(a.kind==="lift"){
-    const boarding=clamp(Math.min((elapsed-a.wait)/.35,(a.departure-elapsed)/.35));
-    const exiting=clamp(Math.min((elapsed-a.arrive)/.35,a.remaining/.35));
-    a.open=Math.max(boarding,exiting);
-    const enter=clamp((elapsed-a.enterStart)/.65),leave=clamp((elapsed-a.arrive-.35)/.9);
-    a.y=mix(y,top,(elapsed-a.departure)/(a.arrive-a.departure));
-    p.x=mix(from.x,to.x,enter);p.z=mix(from.z,a.seatZ,enter)+(to.z-a.seatZ)*leave;
-    a.look=Math.PI*(1-clamp((elapsed-a.enterStart-.2)/.5));
-    a.pitch=.29;
-  }else if(a.kind==="ramp"){
+  if(a.kind==="ramp"){
     p.x=mix(from.x,to.x,t);p.z=mix(from.z,to.z,t);
-    // The approach and exit tiles are level. Feet follow the 28 m deck
-    // even when the rider pressed use at the edge of the trigger.
     a.y=mix(elevation(B),elevation(F1),(p.z+14)/28);a.look=a.yaw;a.pitch=-.1;
   }
   if(a.remaining<=1e-8){
@@ -533,13 +559,6 @@ export function tickTravel(p,input,dt,game){
     delete p.transit;
   }
   return true;
-}
-// A forward step onto the first tread also starts the flight. E is an
-// alternative for touch users and allows bots to use exactly the same path.
-export function enterFlight(game,p){
-  const q=hospitalPlans[p.floor].ports.find(q=>q.core&&Math.abs(p.x-q.x)<1&&
-    (q.core.z-p.z)*q.dir<.54&&(q.core.z-p.z)*q.dir>0);
-  if(q)startTravel(game,p,true);
 }
 // Four alternative routes unlock simultaneously after the whole case.
 // Each requires distinct preparations followed by a defended evacuation window.
@@ -866,8 +885,7 @@ export function hospitalAction(game,p){
     const active=questView(game,p)?.id;
     const routes=escapeTasks(h).filter(t=>near(t));
     // A randomized route tool search may share the counter with an
-    // optional corroboration. Preserve the active real session rather
-    // than switching its host prompt when the next puzzle pulse arrives.
+    // optional corroboration. Preserve the active real session.
     const own=routes.find(q=>active===hospitalTaskId(game,q));
     if(own||(!active&&routes.length))return hospitalRouteAction(game,p,own||routes[0]);
   }
@@ -998,8 +1016,6 @@ export function hospitalInteract(game,p,a,request){
 
 function resetHospitalRoutes(h){
   h.routeProgress={};h.routeReadyAt={};h.routes=[];
-  // Keep the aliased authoritative store but reject any stale pre-case
-  // entries (including old snapshots/fixture state).
   for(const id of Object.keys(h.exitOpenings||{}))delete h.exitOpenings[id];
   h.escapedSlots=[];
 }

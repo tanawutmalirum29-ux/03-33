@@ -1,3 +1,4 @@
+import {walkStair} from "./hospital-stairs-walk-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame, step, removePlayer, stateFor } from "../src/game.js";
@@ -5,7 +6,7 @@ import { actionAt, interact } from "../src/story.js";
 import { distance, sight, clear } from "../src/floor.js";
 import { B,F1,F2,ROOF,hospitalPlans,levels,lift,outlines } from "../src/hospital-plan.js";
 import {completeCaseFixture} from "./hospital-case-fixture.js";
-import { chapters, currentTasks, startTravel, taskTotal, hospitalTravel } from "../src/hospital.js";
+import { chapters, currentTasks, startTravel, taskTotal, hospitalTravel, liftDoorOpen } from "../src/hospital.js";
 import { hospitalWaypoint } from "../src/hospital-bot.js";
 import { createRoom,syncMembers,capacity,canStart,addGhostBot,requestSeat,seatToken,seatIndex,roundHunters } from "../src/room.js";
 import { emitNoise } from "../src/hearing.js";
@@ -32,7 +33,7 @@ test("hospital has four distinct playable outlines and a walking path to every o
   assert.equal(clear(-44,18,B),true);
   assert.equal(clear(-72,-7,F1),false);
   assert.equal(clear(0,19,F1),true);
-  assert.equal(clear(13,25,F1),false);
+  assert.equal(clear(13,25,F1,true,true,round()),false); // no car at this floor
   assert.equal(clear(0,34,F2),false);
   assert.equal(clear(-19,-9,ROOF),true);
   assert.equal(sight({x:0,z:0,floor:F1},{x:0,z:0,floor:F2}),false);
@@ -72,21 +73,23 @@ test("every duct crosses a wall to a fixed paired room, ignoring movement, item 
   assert.equal(count,16);
 });
 
-test("both stairs work before power, lift accepts only valid destinations at the landing",()=>{
+test("stairs work before power; elevator destinations are accepted only from the physical cabin",()=>{
   for(const floor of levels)for(const port of hospitalPlans[floor].ports.filter(q=>q.kind==="stairs")){
     const game=round(),p=game.players[0];
-    use(game,{...port,floor});assert.equal(p.transit.kind,"stairs");
-    advance(game,4.4);assert.equal(p.floor,port.to);
-    assert.equal(hospitalTravel(game,p).port.to,floor);
+    at(p,{...port,floor});walkStair(game,p,0,port);assert.equal(p.floor,port.to);
   }
   const game=round([0],{ghostSlot:8}),p=game.players[0];game.installed=2;
   assert.equal(startTravel(game,p,"lift:"+ROOF),false);
   for(const floor of levels)for(const target of levels){
     at(p,{floor,...lift});
     assert.equal(startTravel(game,p,"lift:999"),false);
-    assert.equal(startTravel(game,p,true),false);
+    assert.equal(startTravel(game,p,"lift:"+target),false);
+    if(liftDoorOpen(game.hospital,0,floor)<.999999){assert(startTravel(game,p,true));advance(game,6);}
+    for(let i=0;i<40;i++)step(game,{0:input({yaw:Math.PI,forward:1})},.025);
+    assert.equal(hospitalTravel(game,p).kind,"lift");
+    const position=[p.x,p.z];
     assert.equal(startTravel(game,p,"lift:"+target),floor!==target);
-    advance(game,12);assert.equal(p.floor,target);
+    advance(game,12);assert.equal(p.floor,target);assert.deepEqual([p.x,p.z],position);
   }
 });
 
@@ -98,7 +101,7 @@ test("shared fuses must actually be installed twice, with interrupted repairs an
   advance(game,5);assert.ok(game.ghost.active&&game.partner.active);
   use(game,chapters[1][1]);
   assert.equal(game.hospital.chapter,2);
-  const call=()=>use(game,{floor:B,...lift},"0","lift:"+F2);
+  const call=()=>use(game,{floor:B,...lift},"0",true);
   call();assert.equal(p.transit,undefined);
   const panel=chapters[2][0];
   use(game,panel);assert.ok(p.repair);
@@ -112,7 +115,11 @@ test("shared fuses must actually be installed twice, with interrupted repairs an
   use(game,panel);advance(game,2);
   assert.equal(game.installed,2);assert.equal(game.hospital.chapter,3);
   assert.ok(!p.items.some(i=>i.type==="fuse"));
-  call();assert.equal(p.transit.kind,"lift");advance(game,9);assert.equal(p.floor,F2);
+  call();assert.equal(p.transit,undefined);advance(game,6);
+  assert.equal(liftDoorOpen(game.hospital,0,B),1);
+  for(let i=0;i<40;i++)step(game,{0:input({yaw:Math.PI,forward:1})},.025);
+  assert.equal(hospitalTravel(game,p).kind,"lift");
+  assert(startTravel(game,p,"lift:"+F2));advance(game,9);assert.equal(p.floor,F2);
 });
 
 test("ward puzzle resets on a wrong call and cannot duplicate the journal",()=>{
@@ -193,15 +200,14 @@ test("all four cores and lift cars line up; movement traverses a real intermedia
   const game=round([0,1]),p=game.players[0],other=game.players[1];
   const stairs=hospitalPlans[F1].ports.find(q=>q.to===F2&&q.kind==="stairs");
   at(p,{...stairs,floor:F1});
-  step(game,{0:input({yaw:Math.PI,forward:1})},.12);
-  assert.equal(p.transit.kind,"stairs");advance(game,2.2);
-  assert.ok(Math.abs(height(p)-2.4)<.05);
-  advance(game,2.2);assert.equal(height(p),4.8);
+  walkStair(game,p,0,stairs);assert.equal(height(p),4.8);
   game.installed=2;const car={...lift,floor:F1};
   at(p,car);at(other,car);
+  assert(startTravel(game,p,true));advance(game,1);
+  at(p,{...car,z:24.7});at(other,{...car,x:car.x+.8,z:25.6});
   assert.ok(startTravel(game,p,"lift:"+ROOF));assert.equal(startTravel(game,other,"lift:"+B),false);
-  advance(game,4.75);assert.ok(height(p)>0&&height(p)<9);
-  advance(game,8);assert.equal(game.hospital.cars[0],ROOF);
+  advance(game,1.9);assert.ok(height(p)>0&&height(p)<9);assert.equal(height(p),height(other));
+  advance(game,8);assert.equal(game.hospital.cars[0],ROOF);assert.equal(other.floor,ROOF);
 });
 
 test("ramp gates, automatic door collision, ward hide spots and CCTV operate on the host",()=>{

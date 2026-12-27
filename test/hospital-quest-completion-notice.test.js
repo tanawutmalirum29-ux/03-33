@@ -35,14 +35,18 @@ test("hospital real objective, fuse and each install create one fixed anonymous 
  for(let i=0;i<Math.ceil(QUEST_COMPLETION_TTL/dt)+2;i++)tick(g);
  assert.equal(questCompletionNotices(g).length,0);assert.equal(stateFor(g,8).questCompletionNotices,undefined);assert.equal(stateFor(g,9).questCompletionNotices,undefined);
 });
-test("hospital post-case preparation and real route gate work mark destination, but repeat or early exit does not",()=>{
+test("hospital route preparation marks the authored station; 50s opening uses sound but never reveals the worker",()=>{
  const g=newGame([0,1],{map:"hospital",ghostSlot:8,secondGhost:{slot:9},spawnRandom:()=>.5});
  completeCaseFixture(g.hospital);g.installed=2;
  const route=hospitalEscapePlans(g.hospital)[3];
  for(const q of route.prep)solve(g,q);
- solve(g,route.exit);
- const before=g.questCompletionSeq;
- tick(g,0,{use:true});assert.equal(g.questCompletionSeq,before);assert.equal(g.result,"");
+ const p=g.players[0],q=route.exit,before=g.questCompletionSeq;
+ Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
+ tick(g,0,{use:true});assert(p.exitPose);assert.equal(g.questCompletionSeq,before);
+ assert.equal(questView(g,p),null);
+ for(let i=0;i<1000;i++){tick(g);assert.equal(g.questCompletionSeq,before);}
+ assert.equal(g.exitOpenings[3].open,true);assert.equal(g.exitOpenings[3].elapsed,50);
+ tick(g,0,{use:true});assert(p.escaped);assert.equal(g.questCompletionSeq,before);assert.equal(g.result,"");
 });
 test("legacy dorm real source fuse pickup and correct bell mark authored objects, wrong bell and container toggle do not",()=>{
  const g=newGame([0,1,2],{ghostSlot:2,spawnRandom:()=>.5}),p=g.players[0];

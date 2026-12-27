@@ -27,7 +27,7 @@ const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);
 export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&standing(p));}
 export function canRescue(game,helper,target){
  return !!game.rescuePilot&&!game.result&&standing(helper)&&!helper.adrenalinePending&&!!target?.downed&&!target.eliminated&&helper!==target&&
-  !helper.hidden&&helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
+  !helper.hidden&&!helper.transit&&!target.transit&&helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
 }
 export function rescueAction(game,p){
  if(!game.rescuePilot||!standing(p)||p.adrenalinePending||p.hidden||p.camera!=null)return null;

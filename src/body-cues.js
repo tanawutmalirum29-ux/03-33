@@ -1,5 +1,6 @@
 import * as T from "three";
 import { height, onStair, depth, START, RUN, RISE } from "./stairs.js";
+import {isHospitalFloor} from "./hospital-plan.js";
 import { stairAt, run, storey } from "./dorm-plan.js";
 import { heartbeatGlow, heartbeatBpm } from "./heartbeat.js";
 import { bloodMarksFor } from "./blood-trail.js";
@@ -96,6 +97,7 @@ export const BLOOD_RENDER_SCALE=1.2; // 20% wider actual floor decals, unchanged
 // The locomotion height interpolates smoothly, but the physical treads
 // have discrete tops. Paint on their real elevation rather than the slope.
 export function bloodFloorY(mark,v2){
+  if(isHospitalFloor(mark.floor))return height(mark);
   if(v2){
     const stair=stairAt(mark);
     if(stair){

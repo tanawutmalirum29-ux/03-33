@@ -1,3 +1,4 @@
+import { liftStaticBarriers,liftCollisionBarriers,liftDoorBlocksSegment } from "./hospital-lifts.js";
 import {roofMasts,roofEquipment} from "./hospital-roof.js";
 import {inpatientEquipment,newService,serviceOffset} from "./hospital-inpatients.js";
 import {outpatientLayout} from "./hospital-outpatients.js";
@@ -28,6 +29,43 @@ export const outlines={
 };
 export const cores=[[-41,21,1,"A"],[41,21,1,"B"],[-41,-21,-1,"C"],[41,-21,-1,"D"]]
   .map(([x,z,dir,id])=>({x,z,dir,id}));
+// A physical U-shaped stair: lower left flight, upper right flight, shared half landing.
+export const STAIR_RUN=4, STAIR_TURN=4.24, STAIR_DEPTH=7;
+export const hospitalStairAt=p=>p&&isHospitalFloor(p.floor)&&cores.find(c=>Math.abs(p.x-c.x)<2.8&&stairDepth(c,p)>0&&stairDepth(c,p)<STAIR_DEPTH);
+const stairDepth=(c,p)=>(p.z-c.z)*c.dir;
+const stairSide=(c,p)=>p.x<c.x?-1:1;
+export function hospitalStairHeight(p){
+  const c=hospitalStairAt(p);if(!c)return elevation(p.floor);
+  const up=stairSide(c,p)<0,other=p.floor+(up?1:-1);
+  if(!isHospitalFloor(other))return elevation(p.floor);
+  return elevation(p.floor)+(elevation(other)-elevation(p.floor))*Math.min(1,stairDepth(c,p)/STAIR_RUN)/2;
+}
+export function hospitalStairStep(p,x,z){
+  const c=hospitalStairAt(p);
+  let floor=p.floor;
+  if(c&&stairDepth(c,p)>=STAIR_TURN&&stairDepth(c,{z})>=STAIR_TURN&&stairSide(c,p)!==stairSide(c,{x})){
+    const next=floor+(stairSide(c,p)<0?1:-1);
+    if(isHospitalFloor(next))floor=next;
+  }
+  return {...p,x,z,floor};
+}
+export function hospitalStairClear(x,z,floor){
+  const c=hospitalStairAt({x,z,floor});if(!c)return null;
+  const d=stairDepth(c,{z}),lane=x-c.x;
+  if(Math.abs(lane)>2.48||d>STAIR_DEPTH-.32)return false;
+  if(d<STAIR_TURN&&Math.abs(lane)<.32)return false;
+  return isHospitalFloor(floor+(lane<0?1:-1));
+}
+export function hospitalStairWaypoint(p,goal){
+  const c=hospitalStairAt(p);if(!c)return null;
+  if(goal.floor===p.floor&&hospitalStairAt(goal)===c&&stairSide(c,p)===stairSide(c,goal))return null;
+  const side=stairSide(c,p),go=(side<0?1:-1)===Math.sign(goal.floor-p.floor);
+  const point=(lane,d)=>({x:c.x+lane,z:c.z+c.dir*d,floor:p.floor});
+  if(!go)return stairDepth(c,p)>STAIR_TURN&&Math.abs(p.x-(c.x+side*1.35))>.2?point(side*1.35,5.5):point(side*1.35,-.95);
+  const d=stairDepth(c,p);
+  if(d<5.3)return point(side*1.35,5.5);
+  return point(-side*1.35,5.5);
+}
 export const shafts=[-17,-13,13,17].map((x,i)=>({x,z:24,id:i,name:["โดยสาร A","โดยสาร B","ขนเตียง","ขนของ"][i]}));
 export const lift={x:shafts[0].x,z:22.6};
 export const elevators=shafts.map(q=>({...q,z:q.z-1.4,kind:"lift",dir:-1}));
@@ -416,7 +454,14 @@ function plan(floor){
       .map(v=>typeof v==="number"?v.toFixed(5):v).join(":");
     if(wallKeys.has(key))walls.splice(i,1);else wallKeys.add(key);
   }
-  const solid=[...walls,...props];
+  const stairWalls=cores.flatMap(c=>[
+    ...[-1,1].map(k=>({x:c.x+k*2.8,z:c.z+c.dir*3.5,w:.17,d:7})),
+    {x:c.x,z:c.z+c.dir*7,w:5.7,d:.18},
+    {x:c.x,z:c.z+c.dir*2,w:.13,d:4},
+    ...(!isHospitalFloor(floor-1)?[{x:c.x+1.37,z:c.z+c.dir*.1,w:2.69,d:.19}]:[]),
+    ...(!isHospitalFloor(floor+1)?[{x:c.x-1.37,z:c.z+c.dir*.1,w:2.69,d:.19}]:[])
+  ]);
+  const solid=[...walls,...props.filter(p=>p.kind!=="stairwell"&&p.kind!=="lift"),...stairWalls,...liftStaticBarriers(shafts)];
   const opaque=solid.filter(b=>!b.window&&!["bed","cart","bench","station"].includes(b.kind));
   // Eight metre collision buckets. Long rays fall back to the flat list.
   const buckets=new Map();
@@ -461,7 +506,7 @@ export function hospitalEmergencyExitObstacles(h){
 export function closedDoors(game,floor){
   if(!game?.hospital)return empty;
   const plan=hospitalPlans[floor],h=game.hospital;
-  const result=plan.doors.filter(q=>h.closed[q.id]);
+  const result=[...plan.doors.filter(q=>h.closed[q.id]),...liftCollisionBarriers(h,floor,shafts)];
   for(const device of plan.devices)if(device.kind!=="glass")result.push(devicePose(device,h));
   // Rendered gate leaves are collision barriers throughout opening; the
   // perimeter bound still prevents walking out without an individual
@@ -471,7 +516,9 @@ export function closedDoors(game,floor){
   if(floor===F1)result.push(...hospitalEmergencyExitObstacles(h));
   return result;
 }
+export function hospitalLiftDoorBlocks(game,a,b){return liftDoorBlocksSegment(game?.hospital,a.floor,shafts,a,b);}
 export function hospitalClear(x,z,floor,game){
+  const stair=hospitalStairClear(x,z,floor);if(stair!=null)return stair;
   if(game&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;
   return insideHospital({x,z,floor})&&!barriersNear(x,z,floor).some(b=>{
     const dx=x-b.x,dz=z-b.z;

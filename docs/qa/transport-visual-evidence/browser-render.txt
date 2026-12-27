@@ -1,0 +1,11 @@
+Chromium launched
+Bundle loaded
+Production app ready
+stairs-start {"x":-42.35,"z":20.05,"floor":11,"y":0,"transit":null,"carY":0,"door":0}
+stairs-mid {"x":-42.35,"z":22.945817307692334,"floor":11,"y":1.1674903846154001,"transit":null,"carY":0,"door":0}
+stairs-turn {"x":-39.689892926439725,"z":26.499515203790537,"floor":12,"y":2.4,"transit":null,"carY":0,"door":0}
+lift-outside {"x":-17,"z":22.6,"floor":11,"y":0,"transit":null,"carY":0,"door":1}
+lift-inside {"x":-17.548626518891254,"z":25.147194551995106,"floor":11,"y":0,"transit":null,"carY":0,"door":1}
+lift-moving {"x":-17.548626518891254,"z":25.147194551995106,"floor":11,"y":1.386666666666666,"transit":"lift","carY":1.386666666666666,"door":0}
+lift-arrived {"x":-17.548626518891254,"z":25.147194551995106,"floor":12,"y":4.8,"transit":null,"carY":4.8,"door":1}
+PASS seven actual WebGL transport frames, ordinary physical steps, ghost-selected shared ride, no page errors

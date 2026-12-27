@@ -1790,6 +1790,13 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .rosterPlayer.dead{opacity:.47}
 .rosterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rosterHearts{font-size:1.05em;color:#ff7774;letter-spacing:.035em}
+.rosterVitals{display:flex;align-items:center;gap:.28em;white-space:nowrap;line-height:1}
+.rosterSanity{display:inline-flex;align-items:center;gap:.13em;color:#b8e7dc;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.88em;line-height:1}
+.rosterSanity svg{width:1.25em;height:1.25em;flex:none;color:#c6f2e5;opacity:calc(.5 + .5 * var(--sanity,1))}
+.rosterSanity[data-low=true],.rosterSanity[data-low=true] svg{color:#ffb08d}
+.sanityValue{display:inline-block;width:4ch;text-align:right}
+@media(max-width:420px),(max-height:350px){#playerRoster[data-large=true] .rosterSanity{gap:0;font-size:.82em}#playerRoster[data-large=true] .rosterSanity svg{width:1.05em;height:1.05em}}
+
 .rosterCallout{grid-column:1/-1;font-size:.85em;color:#b4efce;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rosterCallout[data-kind=danger]{color:#ffb0a0}
 .questShort{padding-top:3px;border-top:1px solid #91b2a359}
@@ -2215,11 +2222,16 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #hud.hospital #playerRoster:has(:nth-child(5)) .rosterPlayer{font-size:clamp(9px,1.65vmin,13px);padding:2px}
 #hud.transit #prompt{top:76%;background:#081615ea}
 #hud.transit :is(#dot,#use,#belt,#attack,#ghostInteract,#skill,#torch,#crouch,#stick,#perkAction){visibility:hidden}
-#liftMenu{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:12px;pointer-events:auto;background:#060e10c9}
-#liftMenu b{color:#a6ded6;font-size:20px}
+#liftMenu{position:absolute;inset:0;z-index:30;display:grid;place-items:center;pointer-events:auto;background:#060e1050}
+.liftPanel{display:grid;gap:8px;width:min(86vw,350px);max-height:90%;overflow:auto;padding:clamp(10px,2vmin,18px);color:#d6ebe6;background:#081615f5;border:1px solid #73a796;border-radius:8px;box-shadow:0 8px 24px #0009;text-align:center}
+#liftTitle{color:#a6ded6;font-size:clamp(16px,3.5vmin,21px)}
+#liftStatus{margin:0;font-size:clamp(12px,2.8vmin,15px)}
 #liftFloors{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#liftFloors button {padding:9px 16px;background:#132522;border:1px solid #73a796}
-#liftFloors button:disabled{opacity:.4}
+#liftFloors button,#liftCancel{min-height:40px;padding:6px 8px;background:#132522;border:1px solid #73a796;font-size:clamp(12px,2.8vmin,15px);line-height:1.25;white-space:normal}
+#liftFloors button[aria-current=location]{border-color:#8b9f97}
+#liftFloors button[aria-pressed=true]{background:#1d5546;border-color:#a6ded6}
+#liftFloors button:disabled{opacity:.48}
+@media(max-height:360px){.liftPanel{gap:5px}#liftFloors button,#liftCancel{min-height:34px}}
 @media (max-height:540px),(max-width:540px){
  .panel.lobby #roster.hospital{min-height:158px}
  .panel.lobby:has(#roster.hospital) #room{overflow-y:auto;touch-action:pan-y}
