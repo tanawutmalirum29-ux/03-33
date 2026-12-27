@@ -19,7 +19,6 @@ import { remainingListens, listening, recordListenActivity } from "./listen-perk
 import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
-import { sanityPercent } from "./sanity-ui.js";
 import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
@@ -370,7 +369,7 @@ reduceHaunt.onchange=()=>{
 let lastHauntCue="",hauntCaptionUntil=0,hauntCaptionText="";
 let fearState=initialFear(),fearOpacity=-1;
 function resetFear(){
-  fearState=initialFear();fearOpacity=0;teamUI.updateSanity(100);
+  fearState=initialFear();fearOpacity=0;
   $("fearShade").style.opacity="0";
 }
 function localFear(dt){
@@ -378,7 +377,6 @@ function localFear(dt){
   const suppress=!game||game.result||finished||playing()||hunting()||spectating()||hiding()||monitoring();
   const conditions=fearConditions(game,me,{light:view.light});
   fearState=advanceFear(fearState,dt,conditions,{paused:suspended,suppress});
-  teamUI.updateSanity(sanityPercent(fearState));
   const present=fearPresentation(fearState,view.reduceHaunt,!suspended&&!suppress);
   const opacity=Math.round(present.opacity*fearShadeMultiplier(game?.players?.[me])*100)/100;
   if(opacity!==fearOpacity){fearOpacity=opacity;$("fearShade").style.opacity=String(opacity);}

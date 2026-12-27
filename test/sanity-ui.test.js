@@ -21,7 +21,7 @@ test('sanity badge and own row receive an accessible exact percent with no reren
  applySanityBadge(badge,100);assert.equal(value.textContent,'100%');assert.equal(badge.dataset.low,'false');
 });
 
-test('eight-slot roster keeps exactly one own sanity meter, updates it in place and removes it for a hunter or eliminated self',async()=>{
+test('eight-slot roster keeps a meter per living teammate, updates in place and hides all from hunters',async()=>{
  class Node {
   constructor(tag='div'){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.className='';this.textContent='';this.style={setProperty(){}};this.classList={toggle(){},remove(){},add(){}};}
   append(...children){for(const c of children){c.parentElement=this;this.children.push(c);}}
@@ -37,11 +37,40 @@ test('eight-slot roster keeps exactly one own sanity meter, updates it in place 
  try{
   const {createTeamUI}=await import('../src/team-ui.js');
   const team=createTeamUI(()=>{},()=>null,()=>{}),players=Object.fromEntries(Array.from({length:8},(_,i)=>[i,{name:'สมาชิกชื่อยาว'+i,lives:2,job:'student'}]));
-  const game={players,ghost:{slot:8},team:{offers:{},callouts:{}}};
+  const game={players,ghost:{slot:8},partner:{slot:9},teamSanity:Object.fromEntries(Object.keys(players).map(id=>[id,100])),team:{offers:{},callouts:{}}};
   team.refresh(game,0,true);const roster=ids.playerRoster,own=roster.children[0],badge=own.querySelector('.rosterSanity');
-  assert.equal(roster.children.length,8);assert.equal(roster.dataset.large,'true');assert.equal(roster.querySelectorAll('.rosterSanity').length,1);assert(badge);
-  team.updateSanity(41);assert.equal(own.querySelector('.rosterSanity'),badge);assert.match(own.getAttribute('aria-label'),/สติ 41%/);
-  players[0].eliminated=true;team.refresh(game,0,true);assert.equal(roster.querySelectorAll('.rosterSanity').length,0);
+  assert.equal(roster.children.length,8);assert.equal(roster.dataset.large,'true');assert.equal(roster.querySelectorAll('.rosterSanity').length,8);assert(badge);
+  const friend=roster.children[3],friendBadge=friend.querySelector('.rosterSanity');
+  game.teamSanity[0]=41;game.teamSanity[3]=12;team.refresh(game,0,true);assert.equal(own.querySelector('.rosterSanity'),badge);assert.match(own.getAttribute('aria-label'),/สติ 41%/);
+  assert.equal(friend.querySelector('.rosterSanity'),friendBadge);assert.match(friend.getAttribute('aria-label'),/สติ 12%/);
+  players[0].eliminated=true;team.refresh(game,0,true);assert.equal(roster.querySelectorAll('.rosterSanity').length,7);
   game.roundRoster=players;team.refresh(game,8,false);assert.equal(roster.querySelectorAll('.rosterSanity').length,0);
+  team.refresh(game,9,false);assert.equal(roster.querySelectorAll('.rosterSanity').length,0);
  }finally{globalThis.document=original;}
+});
+
+test('host meters update from real fear without a ghost perk, survive serialization and stay private from both hunters',async()=>{
+ const {newGame,stateFor,step,removePlayer}=await import('../src/game.js');
+ const {tickTeamSanity}=await import('../src/fear-awareness.js');
+ for(const map of ['dorm','hospital']){
+  const g=newGame([0,1,8,9],{map,dormV2:map==='dorm',ghostSlot:8,secondGhost:{slot:9,type:'doll'}});
+  const a=g.players[0],b=g.players[1],h=g.ghost;
+  // Adjacent unobstructed points; second human occupies another floor.
+  Object.assign(h,{x:a.x,z:a.z,floor:a.floor,active:true,delay:0,stun:0,wakeRemaining:0});
+  b.floor=map==='hospital'?13:4;
+  const start=stateFor(g,0);assert.equal(start.teamSanity[0],100);
+  for(let i=0;i<10;i++)tickTeamSanity(g,.2);
+  assert(g.teamSanity[0]<100);assert.equal(g.teamSanity[1],100);
+  assert.deepEqual(stateFor(g,0).teamSanity,JSON.parse(JSON.stringify(stateFor(g,1))).teamSanity);
+  for(const id of [8,9])assert.equal(stateFor(g,id).teamSanity,undefined);
+  const before=g.teamSanity[0];h.active=false;a.light=true;
+  for(let i=0;i<10;i++)tickTeamSanity(g,.2);
+  assert(g.teamSanity[0]>before);
+  removePlayer(g,1);assert.equal(g.teamSanity[1],undefined);
+  const next=newGame([0,1],{map,dormV2:map==='dorm'});assert.equal(next.teamSanity[0],100);
+  // Normal host stepping drives the meter (no client report).
+  Object.assign(next.ghost,{x:next.players[0].x,z:next.players[0].z,floor:next.players[0].floor,active:true,delay:0,wakeRemaining:0,stun:0,slot:8});
+  for(let i=0;i<12;i++)step(next,{},.025);
+  assert(next.teamSanity[0]<100);
+ }
 });

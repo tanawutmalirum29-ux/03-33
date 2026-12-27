@@ -1,5 +1,4 @@
-// Fear is already the local, visibility-filtered state. This meter is only
-// its complement for the local survivor and never enters host snapshots.
+// The displayed meter is the complement of the host-calculated fear.
 export function sanityPercent(fear){
   const level=Number.isFinite(fear?.level)?Math.max(0,Math.min(1,fear.level)):0;
   return Math.round((1-level)*100);

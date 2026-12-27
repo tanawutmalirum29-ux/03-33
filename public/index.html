@@ -199,7 +199,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.79</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.80</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -254,7 +254,7 @@
     <div id="archiveShare" hidden aria-label="ส่งเบาะแสกริ่งให้ทีม"><span>ส่งกริ่ง</span><button type="button" data-clip="0" hidden></button><button type="button" data-clip="1" hidden></button><button type="button" data-clip="2" hidden></button></div>
     <div id="archiveCaption" hidden aria-live="polite"></div>
   </div>
-  <div class="mission"><div id="ghostLife" class="hunterLife" hidden aria-label="หัวใจผู้ล่า 4/4"><span>หัวใจคุณ</span><b aria-hidden="true"><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i></b></div><div id="allyGhostLife" class="hunterLife allyLife" hidden aria-label="หัวใจผู้ล่าร่วมทีม 4/4"><span>ผีร่วมทีม</span><b aria-hidden="true"><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i></b></div><div id="playerRoster" aria-label="ผู้เล่น หัวใจ และสติของคุณ"></div><div class="questShort"><div id="practiceTag" hidden>ห้องฝึก</div><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div><div id="questTrackHud" hidden><button id="questTrackButton" type="button" aria-label="ดูและเลือกติดตามภารกิจทั้งหมด"></button></div></div><canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas></div>
+  <div class="mission"><div id="ghostLife" class="hunterLife" hidden aria-label="หัวใจผู้ล่า 4/4"><span>หัวใจคุณ</span><b aria-hidden="true"><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i></b></div><div id="allyGhostLife" class="hunterLife allyLife" hidden aria-label="หัวใจผู้ล่าร่วมทีม 4/4"><span>ผีร่วมทีม</span><b aria-hidden="true"><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i></b></div><div id="playerRoster" aria-label="ผู้เล่น หัวใจ และสติของทีม"></div><div class="questShort"><div id="practiceTag" hidden>ห้องฝึก</div><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div><div id="questTrackHud" hidden><button id="questTrackButton" type="button" aria-label="ดูและเลือกติดตามภารกิจทั้งหมด"></button></div></div><canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas></div>
   <div id="ghostRespawn" hidden role="status" aria-live="polite"><span>คุณถูกกำจัด</span><strong>10 วิ</strong><small>รอเกิดใหม่ในตำแหน่งสุ่ม</small></div>
   <div id="timer"></div><div id="place"></div><div id="nearGhost" hidden>ผีอยู่ใกล้ๆ !!</div>
   <div class="hudTools">
@@ -462,7 +462,7 @@
     <h2>เล่นกับเพื่อน</h2>
     <p class="friendPrivacy">ชวนเพื่อนด้วยรหัสหรือลิงก์ · WebRTC อาจเปิดเผย IP ต่อกัน</p>
     <p id="inviteInfo" hidden></p>
-    <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ชื่อไม่เกิน 10 ตัวอักษร" autocomplete="nickname" maxlength="80"></label>
+    <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ชื่อไม่เกิน 6 ตัวอักษร" autocomplete="nickname" maxlength="80"></label>
     <div class="friendActions">
       <button class="primary" id="host">สร้างห้อง</button>
       <div class="friendJoin"><div id="joinDivider">หรือเข้าห้องด้วยรหัส</div>
@@ -492,7 +492,7 @@
           <button type="button" class="roundMode" id="lobbyEconomy" hidden aria-pressed="false">เน็ตปกติ</button>
           <button type="button" class="roundMode" id="lobbyMap" aria-label="เปลี่ยนด่าน">หอพักต้องห้าม</button>
         </div>
-        <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อไม่เกิน 10 ตัวอักษร" maxlength="80" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
+        <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อไม่เกิน 6 ตัวอักษร" maxlength="80" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
       </div>
       <div id="roster" aria-label="ผู้เล่นในห้อง"></div>
       <template id="seat">

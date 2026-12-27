@@ -8,13 +8,14 @@ test("names accept Thai, spaces and Unicode, reject nonstrings/control chars and
   assert.equal(normalizeName("  วุฒิ   สาม  "),"วุฒิ สาม");
   assert.equal(normalizeName("A\u202eB\nC"),"A B C");
   assert.equal(normalizeName({name:"wrong"}),"");
-  assert.equal(normalizeName("x".repeat(10000)),"x".repeat(10));
+  assert.equal(normalizeName("x".repeat(10000)),"x".repeat(6));
   assert.equal(displayName("",2),"ผู้เล่น 3");
-  assert.equal(normalizeName("🙂".repeat(20)),"🙂".repeat(10));
-  assert.equal(normalizeName("ก้".repeat(12)),"ก้".repeat(10));
-  assert.equal(limitNameLength("a b c d e f"),"a b c d e ");
+  assert.equal(displayName("",9),"ผู้เล่น10");
+  assert.equal(normalizeName("🙂".repeat(20)),"🙂".repeat(6));
+  assert.equal(normalizeName("ก้".repeat(12)),"ก้".repeat(6));
+  assert.equal(limitNameLength("a b c d e f"),"a b c ");
   const r=createRoom("normal","x".repeat(25),"dorm");syncMembers(r,[1]);chooseName(r,1,"🙂".repeat(24));
-  assert.equal(r.names[0],"x".repeat(10));assert.equal(r.names[1],"🙂".repeat(10));
+  assert.equal(r.names[0],"x".repeat(6));assert.equal(r.names[1],"🙂".repeat(6));
 });
 
 test("host owns names by slot, renames propagate to snapshots, rematch keeps names and reused slots reset",()=>{
