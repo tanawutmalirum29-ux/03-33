@@ -152,3 +152,6 @@ patterns.psychologist={
   seat:trousers,leg:pantsLeg.map(([y,w,d,z])=>[y,w*(y>553?1.04:.97),d*.98,z??0]),
   arm:[[187,.1,.1],[191,11,13],[197,17,18],[207,19,21],[226,19,21],[244,18,20],[264,16,18],[281,14.5,16],[291,14,15],[298,14,15],[304,14,15],[319,13.8,15],[340,12.5,14],[369,11,12],[375,10.7,11.8],[385,10.5,11.5]]
 };
+
+// Performance costume: dark purple tailored jacket, formal slim trousers.
+patterns.magician={...patterns.journalist,stature:1.77,skin:0xc79b77,hair:0x211b24,shirt:0x353044,lower:0x25232e,shoe:0x1b1720,hipX:35,armX:63};

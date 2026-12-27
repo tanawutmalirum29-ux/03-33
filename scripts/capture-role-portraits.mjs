@@ -8,6 +8,9 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
 import {build} from "esbuild";
 import {jobs,ghosts} from "../src/abilities.js";
+import {ROLE_PORTRAITS} from "../src/role-portrait-assets.js";
+const only=process.argv.find(a=>a.startsWith("--only="))?.slice(7);
+if(only&&!Object.hasOwn(jobs,only)&&!Object.hasOwn(ghosts,only))throw Error("Unknown role: "+only);
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),"0333-role-portraits-"));
 const pw=await import(process.env.PLAYWRIGHT_MODULE||"playwright"),chromium=pw.chromium??pw.default.chromium;
@@ -62,9 +65,10 @@ try{
   await p.goto(pathToFileURL(path.join(temp,"index.html")).href,{waitUntil:"domcontentloaded"});
   await p.waitForFunction(()=>typeof window.captureRole==="function",null,{timeout:60000});
   const dir=path.join(root,"public/portraits");await fs.mkdir(dir,{recursive:true});
-  const images={};
+  const images=only?{...ROLE_PORTRAITS}:{};
   for(const [keys,human] of [[Object.keys(jobs),true],[Object.keys(ghosts),false]]){
    for(const key of keys){
+    if(only&&key!==only)continue;
     const {url,draws,triangles}=await p.evaluate(([k,h])=>window.captureRole(k,h),[key,human]);
     if(!url.startsWith("data:image/webp;base64,")||draws<1||triangles<100)throw Error("Invalid real model render: "+key);
     const bytes=Buffer.from(url.split(",")[1],"base64"),hash=createHash("sha256").update(bytes).digest("hex").slice(0,12);

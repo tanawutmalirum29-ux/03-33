@@ -1,3 +1,4 @@
+import { MAGICIAN,castMagician } from "./magician.js";
 import {useShadow,endShadow} from "./shadow-skill.js";
 import { PSYCHOLOGIST } from "./psychologist-rules.js";
 import { castTherapy } from "./psychologist.js";
@@ -40,6 +41,8 @@ export const jobs = {
     detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ" },
   psychologist: {name:"นักจิตวิทยา",skill:"บำบัด",icon:"psychologist",cooldown:PSYCHOLOGIST.cooldown,duration:PSYCHOLOGIST.duration,
     detail:"ติดตัว: สูญเสียสติน้อยลง 25% · กดใช้: ฟื้นสติ 50 จุดให้ตนเองและเพื่อนร่วมชั้นในรัศมี 12 ม. พร้อมซ่อนเสียงการกระทำจากผี 4.5 วิ" },
+  magician:{name:"นักมายากล",skill:"ภาพลวงตา",cooldown:MAGICIAN.cooldown,duration:MAGICIAN.duration,
+    detail:"สร้างร่างลวงเดินเองและซ่อนร่างจริงจากผู้ล่า 5 วิ ร่างลวงไม่มีเสียงฝีเท้า ถูกตีแล้วหายไปและผีตั้งหลักแบบตีพลาด ร่างจริงยังโดนตีได้และทิ้งเสียงกับรอยเลือดตามจริง" },
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -63,6 +66,7 @@ export function boost(actor,running=true) {
 export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
   actor.power = Math.max(0, actor.power - dt);
+  if(actor.job==="magician"){if(actor.power<1e-8)actor.power=0;if(actor.recharge<1e-8)actor.recharge=0;}
 }
 export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2.2,daze:.2,uses:3});
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
@@ -149,6 +153,7 @@ export function activate(game, actor) {
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
   if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
+  if(actor.job==="magician"&&!castMagician(game,actor))return;
   if(actor.job==="medic"||actor.job==="journalist")return; // continuous host-owned action paths
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;

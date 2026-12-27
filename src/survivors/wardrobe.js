@@ -148,7 +148,7 @@ export function sleeve({job,p},l,mats){
     const b=modelPart(upper?l.upper:l.elbow,mats);
     const rows=p.arm.filter(([y])=>upper?y<=p.elbow:y>=p.elbow)
       .map(([y,w,d])=>[y,w,d]);
-    loft(b,p,rows,upper?p.shoulder:p.elbow,upper||job==="blind"?p.shirt:p.skin,{
+    loft(b,p,rows,upper?p.shoulder:p.elbow,upper||job==="blind"||job==="magician"?p.shirt:p.skin,{
       steps:job==="blind"?12:18,fold:.019,
       map:(pt,u,v,sign)=>uv(sign>0?p.atlas.arm:p.atlas.sleeve,u,pt.y),
       shape(pt){pt.x-=s*Math.max(0,p.shoulder-pt.y)*.35;}

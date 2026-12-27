@@ -3,6 +3,7 @@ import {shadowActive,shadowReforming,clearShadow} from "./shadow-skill.js";
 import {auditShadow,inspectShadowDash,inspectShadowObject,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
 import {FIRST_AID} from "./first-aid.js";
 import {validAidActor} from "./medkit-cache.js";
+import {magicianReady} from "./magician.js";
 import {therapyReady} from "./psychologist.js";
 import {syncCursedDollControls,bindCursedDollControls} from "./cursed-doll-ui.js";
 import {cursedDollStatus} from "./cursed-doll.js";
@@ -53,7 +54,7 @@ import { createPracticeUI } from "./practice-ui.js";
 import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
 import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
-import { attackReady, attackIntentReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
+import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
 import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
 import { syncLoadout, syncUseButton } from "./survivor-ui.js";
@@ -1463,6 +1464,7 @@ function useSkill() {
     return;
   }
   if(actor()?.job==="psychologist"&&!therapyReady(game,actor()))return;
+  if(actor()?.job==="magician"&&!magicianReady(game,actor()))return;
   if(actor()?.type==="cursedDoll")return requestCursedDoll(0);
   if(actor()?.job==="journalist")return; // hold R or the skill pointer
   if(hunting()&&hunterSkillBlocked(actor()))return;
@@ -2197,6 +2199,7 @@ function refreshHUD() {
   const blocked=hunting()?hunterSkillBlocked(g)||(immobilised()&&!canBreakLight(g)):
     !!self.firstAidPose||self.job==="medic"&&(!validAidActor(self)||!!self.exitPose)||
     self.job==="psychologist"&&!therapyReady(game,self)||self.job==="journalist"&&!photoReady(self)||
+    self.job==="magician"&&!magicianReady(game,self)||
     self.job==="guard"&&!guardDashReady(game,{...self,yaw:nextControlAim().yaw});
   const info=syncSkillButton(skillButton,self,blocked);
   syncSkillCaption(skillButton,info);
@@ -2225,7 +2228,7 @@ function refreshHUD() {
     button.hidden=false;
     button.disabled=!attackIntentReady(g)||view.traceAim||!!g.traceChannel;
     button.dataset.state=g.attack?.phase||(button.disabled?"blocked":"ready");
-    const targetHit=!button.disabled&&!!attackTarget(localWorld(),aim.yaw+Math.PI);
+    const targetHit=!button.disabled&&!!attackPreviewTarget(localWorld(),aim.yaw+Math.PI);
     button.dataset.hit=String(targetHit);
     const reach=attackRules(g).reach;
     button.setAttribute("aria-label","โจมตี · ระยะ "+reach+" ม. · "+(targetHit?"อยู่ในระยะ":g.attack?.phase==="windup"?"กำลังง้าง":"เล็งเป้าหมาย"));
@@ -2370,7 +2373,8 @@ function follow(dt) {
   const smooth=(a,b)=>smoothRoundActor(a,b,k);
   const players = {};
   for (const [i, p] of Object.entries(latest.players)) players[i] = smooth(game.players[i], p);
-  game = { ...latest, players, ghost: smooth(game.ghost, latest.ghost), ...(latest.partner?{partner:smooth(game.partner,latest.partner)}:{}) };
+  const magicianDecoys=latest.magicianDecoys?.map(d=>smooth(game.magicianDecoys?.find(p=>p.owner===d.owner),d));
+  game = { ...latest, ...(magicianDecoys?{magicianDecoys}:{}), players, ghost: smooth(game.ghost, latest.ghost), ...(latest.partner?{partner:smooth(game.partner,latest.partner)}:{}) };
 }
 function localImpactFrame(now){
   if(!view.impact)return null;

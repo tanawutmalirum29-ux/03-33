@@ -13,6 +13,7 @@ import { cancelExitOpening } from './exit-opening.js';
 import { cancelQuestWork } from './quest-work.js';
 import { clearRescue,lightEpoch } from './rescue.js';
 import { clearArchive } from './archive.js';
+import { clearMagician } from './magician.js';
 import { cancelPhotoAim } from './journalist.js';
 import { cancelDash } from './ghost-powers.js';
 import { cancelListen } from './listen-perk.js';
@@ -91,7 +92,7 @@ function stopActivity(game,p){
  if(p.transit){const at=p.transit.kind==='lift'?hospitalLiftLanding(p.transit):p.transit.origin??p.transit.start??p.transit.end;delete p.transit;
    if(legal(game,at))Object.assign(p,coords(game,at));else{const spot=floorSpot(game,p.floor,p);if(spot)Object.assign(p,spot);}}
  if(p.job){
-  cancelPhotoAim(p,true);cancelExitOpening(game,p);cancelQuestWork(game,p);clearRescue(game,p);clearArchive(p);
+  clearMagician(game,p);cancelPhotoAim(p,true);cancelExitOpening(game,p);cancelQuestWork(game,p);clearRescue(game,p);clearArchive(p);
   if(p.hospitalHide)leaveHospitalHide(game,p,true);
   delete p.hospitalHide;delete p.work;delete p.repair;delete p.guardDash;delete p.guardDaze;delete p.rescuing;
   if(p.downed){p.downed.helper=null;p.downed.progress=0;}

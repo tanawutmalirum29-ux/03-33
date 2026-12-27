@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  magician:{w:.90,d:.96,jaw:1.08,chin:.86,cheek:.88,nose:1.03,brow:1.04,mouth:.96,age:.12,iris:0x71584a},
   psychologist:{w:.91,d:.95,jaw:1.02,chin:.92,cheek:.83,nose:.80,brow:.89,mouth:1.02,age:.05,iris:0x605649},
   journalist:{w:.94,d:.94,jaw:1.02,chin:.82,cheek:.89,nose:.83,brow:.96,mouth:1.08,age:.07,iris:0x5c4d3b},
   electrician:{w:.96,d:.98,jaw:1.04,chin:.95,cheek:1.02,nose:1.01,brow:.98,mouth:.98,age:.13,iris:0x59615d},
@@ -32,7 +33,7 @@ function shape(job){
     const py=y<.09?y+(1-s.chin)*(.09-y)*.37:y;
     return [py,w*s.w*jaw,d*s.d,z];
   });
-  const portrait=job==="novice"||job==="journalist"||job==="psychologist";
+  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician";
   // Extra contour lines around the eyelids, alae, lips and chin. The same
   // interpolant samples the surface for the lip and brow curves below.
   if(portrait){

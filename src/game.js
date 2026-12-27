@@ -5,6 +5,7 @@ import {drawers as dormDrawers} from "./dorm-plan.js";
 import {allRooms} from "./floor.js";
 import {storageFor} from "./storage.js";
 import {legacyMedkitStorage} from "./medkit-cache.js";
+import { clearMagician,tickMagicianDecoys,magicianDecoyEntries,magicianSeenBody,magicianTeamDecoys,magicianBotReady,magicianInvisible } from "./magician.js";
 import { tickTherapy,therapyBotReady } from "./psychologist.js";
 import {advanceCursedSwap,cancelCursedSwap,botCursedDoll,tickCursedDolls,cursedDollAction,cursedDollsFor,cursedDollStatus,unlockCursedDollHit} from "./cursed-doll.js";
 import { cancelPhotoAim,tickPhotoAim,journalistBotAim } from "./journalist.js";
@@ -42,7 +43,7 @@ import { createTeamState, tickTeam, teamFor } from "./team-play.js";
 import { HUNT_START_SECONDS, waitingToHunt } from "./hunt-start.js";
 import { respawnPoint, hunterSpawnPoint } from "./respawn.js";
 import { survivorInput } from "./human-bot.js";
-import { actionNoise, ageNoise, emitNoise, ghostCanSee, hunterVisible, heardDirections } from "./hearing.js";
+import { actionNoise, ageNoise, emitNoise, ghostCanSee, ghostPhysicalSight, hunterVisible, heardDirections } from "./hearing.js";
 import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
@@ -180,7 +181,7 @@ export function removePlayer(game, slot) {
   }
   const leaving = game.players[slot];
   if (!leaving) return;
-  interruptFirstAid(game,leaving,{depart:true});
+  clearMagician(game,leaving);interruptFirstAid(game,leaving,{depart:true});
   // Never strand a unique quest item on a disconnected client.
   cancelExitOpening(game,leaving);cancelQuestWork(game,leaving);clearRescue(game,leaving);
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
@@ -210,7 +211,7 @@ function publicShadowHunter(g){
  return rest;
 }
 function projectState(game,slot){
-  const {firstAid:privateFirstAid,teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
+  const {magicianDecoys:privateMagicianDecoys,firstAid:privateFirstAid,teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   delete publicGame.teamHitReveal;
   const reveals=teamHitRevealFor(game,slot);if(reveals.length)publicGame.teamHitReveal=reveals;
   if(privateNoviceZones?.length)publicGame.noviceZones=publicNoviceZones(game);
@@ -233,6 +234,7 @@ function projectState(game,slot){
     publicGame.firstAid={points:nearby};
   }
   const dolls=cursedDollsFor(game,viewer);if(dolls.length)publicGame.cursedDolls=dolls;
+  if(game.players[slot]&&!game.result){const decoys=magicianTeamDecoys(game,viewer);if(decoys.length)publicGame.magicianDecoys=decoys;}
   const marks=hunterDead(viewer)?[]:bloodMarksFor(game,viewer);
   if(marks.length)publicGame.bloodMarks=marks;
   if(game.ghost.slot===slot&&slot!=null&&!hunterDead(game.ghost)){
@@ -281,9 +283,10 @@ function projectState(game,slot){
   for (const [id, player] of Object.entries(game.players)){
     if(player.eliminated){players[id]={eliminated:true,lives:0,...((game.dorm||game.hospital)&&player.escaped?{escaped:true}:{})};continue;}
     if(hunterDead(game.ghost)){players[id]={obscured:true};continue;}
-    if(player.hidden){players[id]={hidden:true};continue;}
-    if(!(sameLiftTrip(game.ghost,player)||hunterVisible(game.ghost,player,game))){players[id]={obscured:true};continue;}
-    const view=publicHuman(player);
+    if(player.hidden&&!magicianInvisible(player)){players[id]={hidden:true};continue;}
+    const body=magicianSeenBody(game,id,player,game.ghost);
+    if(!body||!(sameLiftTrip(game.ghost,body)||hunterVisible(game.ghost,body,game))){players[id]={obscured:true};continue;}
+    const view=publicHuman(body);
     if(game.result){delete view.heartbeat;delete view.heartbeatPhase;delete view.heartbeatProximity;}
     players[id]=player.downed?{...view,downed:{remaining:player.downed.remaining}}:view;
   }
@@ -353,7 +356,7 @@ export function facesLight(g,p){
 }
 export function beamCanStun(game,p){
  const g=game.ghost;
- return !!p&&!g.stun&&beamHits(game,p)&&distance(g,p)<=RULES.flashlightStunReach&&ghostCanSee(g,p,game)&&facesLight(g,p);
+ return !!p&&!g.stun&&beamHits(game,p)&&distance(g,p)<=RULES.flashlightStunReach&&ghostPhysicalSight(g,p,game)&&facesLight(g,p);
 }
 
 export function canWard(p, g, game) {
@@ -366,7 +369,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
-  clearAdrenaline(target);delete target.teamspiritTime;
+  clearMagician(game,target);clearAdrenaline(target);delete target.teamspiritTime;
   cancelExitOpening(game,target);cancelQuestWork(game,target);delete target.work;delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
   clearRescue(game,target);clearArchive(target);
   const wasDown=!!target.downed;
@@ -426,7 +429,7 @@ function haunt(game, inputs, dt) {
   const previousStun=g.stun;
   g.stun = Math.max(0,g.stun-dt);
   g.stunRest=previousStun>0&&!g.stun?1:Math.max(0,(g.stunRest||0)-dt);
-  const team = Object.entries(game.players).filter(([, p]) => standing(p) && !p.shield && !p.hidden && together(p, g))
+  const team = [...Object.entries(game.players),...magicianDecoyEntries(game)].filter(([, p]) => standing(p) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
@@ -644,7 +647,7 @@ function haunt(game, inputs, dt) {
 function settleFinalHeart(game,target,at,dt=0,penaltyPaid=false){
     const hasTime=practiceTimerPaused(game)||(penaltyPaid?game.seconds>0:game.seconds>RULES.penalty+dt);
     if(game.rescuePilot&&potentialHelper(game,target)&&hasTime&&beginDown(game,target,at)){
-      recordTeamDownReveal(game,target);
+      clearMagician(game,target);recordTeamDownReveal(game,target);
       cancelQuestWork(game,target);delete target.work;animate(target,"caught");
     }else{
       const others=game.rescuePilot&&!potentialHelper(game,target)?Object.values(game.players).filter(p=>p!==target&&p.downed&&!p.eliminated):[];
@@ -711,13 +714,13 @@ export function step(game, inputs, dt) {
   const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining]).filter(t=>t>1e-9));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
-  tickTherapy(game,dt);
+  tickTherapy(game,dt);tickMagicianDecoys(game,dt);
   tickCursedDolls(game,dt);
   tickTeamHitReveal(game,dt);
   tickQuestCompletions(game,Math.min(dt,Math.max(0,game.seconds)));
@@ -736,7 +739,7 @@ export function step(game, inputs, dt) {
     }
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
     if (player.eliminated || player.downed) {
-      delete player.guardDaze;delete player.guardDash;
+      clearMagician(game,player);delete player.guardDaze;delete player.guardDash;
       interruptFirstAid(game,player);
       cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
       const input = inputs[slot];
@@ -786,7 +789,7 @@ export function step(game, inputs, dt) {
     const treating=firstAidInput(game,player,input);
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
     if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
-    if(player.bot&&therapyBotReady(game,player,input))input.skill=true;
+    if(player.bot&&(therapyBotReady(game,player,input)||magicianBotReady(game,player,input)))input.skill=true;
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     const opening=tickExitOpening(game,player,input,dt);
     if(input?.use==="exit:cancel")input.use=false;
@@ -822,7 +825,7 @@ export function step(game, inputs, dt) {
       input.skill = false;
       const oldPower=player.power;
       activate(game, player);
-      if(player.power>oldPower){recordListenActivity(game,player,"skill");animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner")emitNoise(game,player,"skill",{slot});}
+      if(player.power>oldPower){recordListenActivity(game,player,"skill");animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner"&&player.job!=="magician")emitNoise(game,player,"skill",{slot});}
     }
     const { x, z } = player;
     const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
@@ -921,7 +924,7 @@ export function step(game, inputs, dt) {
     const litSeconds = elapsed;
     let factor=RULES.flashlightDrain;
     for(const g of hunters(game))asHunter(game,g,()=>{
-      if(!beamHits(game,p)||distance(g,p)>RULES.flashlightStunReach||!ghostCanSee(g,p,game))return;
+      if(!beamHits(game,p)||distance(g,p)>RULES.flashlightStunReach||!ghostPhysicalSight(g,p,game))return;
       if(beamCanStun(game,p))cancelRescueShield(p);
       factor=Math.max(factor,RULES.flashlightGhostDrain*(g.perk==="drain"&&g.frozen?1.3:1));
     });
