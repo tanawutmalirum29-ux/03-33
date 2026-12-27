@@ -1,3 +1,4 @@
+import { therapySilent } from "./psychologist-rules.js";
 import { hunters,asHunter } from "./hunters.js";
 import { QUEST_COMPLETION_TTL } from "./quest-completion.js";
 import { EXIT_HEARING } from "./exit-opening-audio.js";
@@ -64,6 +65,7 @@ const fearSound=kind=>kind==="heartbeat"||kind==="fear";
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
   if(g.hearts===0||!profile||!point||point.eliminated||point.escaped||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+  if(therapySilent(point,kind))return 0;
   // A station fault is broadcast over the PA on every floor.
   if(kind==="questFail")return .9;
   const cabin=fearSound(kind)&&sameLiftTrip(g,point);
@@ -83,12 +85,16 @@ export function noiseLevel(game,point,kind){
 // Cane probability and voice volume are calculated by their existing systems.
 // Their confirmed strength can be supplied here instead of recomputing it.
 export function emitNoise(game,point,kind,options={}){
+  // A station/exit sound may carry a static point, so resolve the actual
+  // source from the host slot too. Explicit cane levels cannot bypass this.
+  const source=game.players?.[options.sourceSlot??options.slot];
+  if(therapySilent(source,kind)||therapySilent(point,kind))return false;
   if(!game.partner||options.level!=null)return listenForNoise(game,point,kind,options);
   let heard=false;
   for(const g of hunters(game))if(asHunter(game,g,()=>listenForNoise(game,point,kind,options)))heard=true;
   return heard;
 }
-function listenForNoise(game,point,kind,{slot=null,level=null,remember=null,bpm=null}){
+function listenForNoise(game,point,kind,{slot=null,sourceSlot=slot,level=null,remember=null,bpm=null}){
   const g=game.ghost,profile=HEARING[kind];
   if(!profile||!g.active||g.delay||g.stun||!point||point.eliminated||point.escaped||game.result||game.players?.[slot]?.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
   const volume=level==null?noiseLevel(game,point,kind):Math.max(0,Math.min(1,level));
@@ -96,7 +102,7 @@ function listenForNoise(game,point,kind,{slot=null,level=null,remember=null,bpm=
   // Hidden people suppress ordinary activity, but voice and real fear sounds
   // are still audible through the muffling above.
   if(point.hidden&&kind!=="voice"&&!fearSound(kind))return false;
-  const event={...(game.dorm?{v2:true}:{}),x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,level:volume,ttl:profile.ttl,duration:profile.ttl,...(kind==="heartbeat"&&Number.isFinite(bpm)?{bpm}: {})};
+  const event={...(game.dorm?{v2:true}:{}),x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,...(sourceSlot!==slot?{sourceSlot}:{}),level:volume,ttl:profile.ttl,duration:profile.ttl,...(kind==="heartbeat"&&Number.isFinite(bpm)?{bpm}: {})};
   g.noiseSeq=event.id;
   g.noises=(g.noises||[]).filter(e=>e.ttl>0&&!(e.slot===slot&&e.kind===kind));
   g.noises.push(event);g.noises=g.noises.slice(-8);
@@ -110,11 +116,24 @@ function listenForNoise(game,point,kind,{slot=null,level=null,remember=null,bpm=
     const freshness=grouped&&old?.budget>0 ? .55+.45*Math.max(0,old.ttl/old.budget) : 1;
     if(!old||old.slot===slot||score >= (old.score||0)*.8*freshness){
       const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2)));
-      g.trail={...(game.dorm?{v2:true}:{}),x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(fearSound(kind)?{kind}:{}),...(grouped?{budget:ttl}:{})};
+      g.trail={...(game.dorm?{v2:true}:{}),x:event.x,z:event.z,floor:event.floor,slot,ttl,score,kind,...(sourceSlot!==slot?{sourceSlot}:{}),...(grouped?{budget:ttl}:{})};
       g.search=null;g.roam=null;g.roamRest=0;g.patrolScan=0;if(grouped)g.roamClock=0;
     }
   }
   return true;
+}
+// A committed therapy removes stale non-voice sound cues from its actual
+// affected source only. Visual pursuit trails and another actor's cues
+// are not sound records and are intentionally preserved.
+export function silencePlayerNoise(game,p){
+ const slot=Object.keys(game.players??{}).find(id=>game.players[id]===p);
+ if(slot==null)return;
+ const owned=cue=>cue&&cue.kind&&cue.kind!=="voice"&&String(cue.sourceSlot??cue.slot)===String(slot);
+ for(const g of hunters(game)){
+  if(g.noises?.some(owned))g.noises=g.noises.filter(q=>!owned(q));
+  if(owned(g.heard))g.heard=g.noises?.at(-1)||null;
+  if(owned(g.trail)){g.trail=null;g.search=null;g.routeTo=null;g.destination=null;g.roam=null;}
+ }
 }
 export function ageNoise(g,dt){
   g.noises=(g.noises||[]).filter(e=>(e.ttl-=dt)>0);

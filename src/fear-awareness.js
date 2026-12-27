@@ -4,14 +4,29 @@ import { initialFear, fearConditions, advanceFear, fearDelta, tickFearWitnessClo
 import { emitNoise } from "./hearing.js";
 import { hostSanityPercent } from "./sanity-ui.js";
 const teamFear=new WeakMap(),SAMPLE=.2;
+function roundFor(game){
+ let round=teamFear.get(game);
+ if(!round)teamFear.set(game,round={elapsed:0,states:new WeakMap(),blocked:new WeakSet(),excluded:new WeakSet()});
+ return round;
+}
+// Adjust the real private authoritative fear record, not its public meter.
+// Preserve darkness, witness cooldown and safe dwell across the treatment.
+export function restoreTeamSanity(game,p,amount){
+ if(!game||game.result||!p||p.eliminated||p.escaped||!Number.isFinite(amount)||amount<=0)return false;
+ const slot=Object.keys(game.players??{}).find(id=>game.players[id]===p);if(slot==null)return false;
+ const round=roundFor(game),prior=round.states.get(p)||initialFear();
+ const next={...prior,level:Math.max(0,prior.level-Math.min(1,amount))};
+ round.states.set(p,next);
+ (game.teamSanity??={})[slot]=hostSanityPercent(next);
+ return true;
+}
 export function fearCueFor(game,slot){
  const record=teamFear.get(game)?.states.get(game?.players?.[slot]);
  return record?{seq:record.seq||0,caption:record.caption,cause:record.cause}:null;
 }
 export function tickTeamSanity(game,dt){
  if(game.result||!Number.isFinite(dt)||dt<=0)return;
- let round=teamFear.get(game);
- if(!round)teamFear.set(game,round={elapsed:0,states:new WeakMap(),blocked:new WeakSet(),excluded:new WeakSet()});
+ const round=roundFor(game);
  const elapsed=fearDelta(dt);
  tickFearWitnessClock(game,elapsed);
  round.elapsed+=elapsed;

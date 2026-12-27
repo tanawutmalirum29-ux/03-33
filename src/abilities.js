@@ -1,3 +1,5 @@
+import { PSYCHOLOGIST } from "./psychologist-rules.js";
+import { castTherapy } from "./psychologist.js";
 import { JOURNALIST } from "./journalist-rules.js";
 import {hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
 import { animate } from "./actor-motion.js";
@@ -35,6 +37,8 @@ export const jobs = {
     detail:"ติดตัว · ทำงานเปิดทางหนีขั้นสุดท้ายเร็วขึ้น 25% ทุกทาง (จาก 50 เหลือ 40 วินาทีเมื่อทำคนเดียวจนเสร็จ) ไม่เพิ่มความเร็วภารกิจหรือมินิเกมอื่น" },
   journalist: {name:"นักข่าว",skill:"แสงแฟลชหลักฐาน",cooldown:JOURNALIST.cooldown,duration:0,
     detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ · คูลดาวน์ 40 วิ" },
+  psychologist: {name:"นักจิตวิทยา",skill:"บำบัด",icon:"psychologist",cooldown:PSYCHOLOGIST.cooldown,duration:PSYCHOLOGIST.duration,
+    detail:"ติดตัว: สูญเสียสติน้อยลง 25% · กดใช้: ฟื้นสติ 50 จุดให้ตนเองและเพื่อนร่วมชั้นในรัศมี 12 ม. พร้อมซ่อนเสียงการกระทำจากผี 4.5 วิ · คูลดาวน์ 45 วิ" },
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -135,6 +139,7 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
+  if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
   if(actor.job==="medic"||actor.job==="journalist")return; // continuous host-owned action paths
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;

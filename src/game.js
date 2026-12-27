@@ -3,6 +3,7 @@ import {drawers as dormDrawers} from "./dorm-plan.js";
 import {allRooms} from "./floor.js";
 import {storageFor} from "./storage.js";
 import {legacyMedkitStorage} from "./medkit-cache.js";
+import { tickTherapy,therapyBotReady } from "./psychologist.js";
 import { cancelPhotoAim,tickPhotoAim,journalistBotAim } from "./journalist.js";
 import { practiceSandbox, practiceTimerPaused, practiceHumanPaused, practiceHunterPaused } from "./practice-authority.js";
 import {recordTeamHitReveal,recordTeamDownReveal,tickTeamHitReveal,teamHitRevealFor} from "./team-hit-reveal.js";
@@ -244,7 +245,8 @@ function projectState(game,slot){
   }
   if(game.ghost.slot!==slot&&game.players[slot]&&teamSanity){publicGame.teamSanity=teamSanity;publicGame.fearCue=fearCueFor(game,slot);}
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
-    const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,...rest}=p;
+    const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,therapyRemaining,...rest}=p;
+    if(!p.eliminated&&!p.escaped&&Number.isFinite(therapyRemaining)&&therapyRemaining>0)rest.therapyRemaining=Math.round(therapyRemaining*100)/100;
     const own=id===String(slot);
     if(!game.result&&Number.isFinite(heartbeat)&&Number.isFinite(heartbeatPhase)&&
       (own||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===p.floor&&!p.hidden&&!p.eliminated&&sight(viewer,p,game)))Object.assign(rest,{heartbeat,heartbeatPhase,...(Number.isFinite(heartbeatProximity)&&heartbeatProximity>0?{heartbeatProximity}:{})});
@@ -653,12 +655,13 @@ export function step(game, inputs, dt) {
   const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).map(p=>p.guardDaze).filter(t=>t>1e-9));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
     return step(game,inputs,dt-first);
   }
+  tickTherapy(game,dt);
   tickTeamHitReveal(game,dt);
   tickQuestCompletions(game,Math.min(dt,Math.max(0,game.seconds)));
   for(const g of hunters(game))if(g.active&&g.wakeRemaining)g.wakeRemaining=0;
@@ -726,6 +729,7 @@ export function step(game, inputs, dt) {
     const treating=firstAidInput(game,player,input);
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
     if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
+    if(player.bot&&therapyBotReady(game,player,input))input.skill=true;
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     const opening=tickExitOpening(game,player,input,dt);
     if(input?.use==="exit:cancel")input.use=false;

@@ -2704,6 +2704,16 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #firstAidPanel .aidDial{position:relative;width:48px;height:48px;border-radius:50%;background:conic-gradient(#263334 0deg var(--start),#6acd89 var(--start) var(--end),#263334 var(--end) 360deg)}
 #firstAidPanel .aidDial i{position:absolute;left:50%;top:50%;width:2px;height:21px;background:white;transform-origin:50% 0;transform:rotate(calc(var(--needle) + 180deg))}
 
+/* Nine or ten portrait choices (eight careers plus seat actions) stay
+   within two fixed rows in game landscape; choice text cannot resize them. */
+#choiceList .characterGrid:has(> .characterTile:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr))}
+@container(max-width:500px){
+ #choiceList .characterGrid:has(> .characterTile:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container(max-width:330px){
+ #choiceList .characterGrid:has(> .characterTile:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
 /* Local-only rehearsal tools. One fixed-size panel with tab pages; the
    authored room list alone scrolls. HUD interactions stay unchanged. */
 #practiceSandboxToggle{min-height:0;height:clamp(32px,9vmin,44px);min-width:38px;padding:0 7px;color:#bbf2d6;border-color:#578a78;background:#12352ce8;font-size:clamp(11px,2.6vmin,15px)}

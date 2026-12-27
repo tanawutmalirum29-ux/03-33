@@ -1,3 +1,4 @@
+import {therapySilent} from "./psychologist-rules.js";
 import { doors } from "./dorm-plan.js";
 import { sealed, slab } from "./dorm-path.js";
 // The room numbers and doorway dimensions follow the authored floor plan.
@@ -64,7 +65,7 @@ function clearOpenSwing(game,d){
  for(const [p,z] of moves)p.z=z;
  return true;
 }
-function changed(s,event){s.seq++;s.event=event;}
+function changed(s,event,quiet=false){s.seq++;s.event=event;if(quiet)s.therapyMuted=true;else delete s.therapyMuted;}
 function aimDoor(p,d){
  if(!nearDoor(p,DOOR_RULES.reach,d)||Math.abs(p.pitch||0)>.72||!Number.isFinite(p.yaw))return false;
  const dx=d.x-p.x,dz=d.z-p.z,len=Math.hypot(dx,dz),fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw);
@@ -86,8 +87,8 @@ export function useRoomDoor(game,p){
  const action=roomDoorAction(game,p);
  if(action?.kind!=="roomDoor")return false;
  const d=roomDoorSpec(action.number,game),s=doorState(game,d.number)||(game.roomDoors[d.number]=roomDoorState());
- if(s.closed){s.closed=false;s.latch=s.warning=s.quiet=0;changed(s,"open");}
- else{s.closed=true;s.latch=insideDoor(p,d)&&!p.type?DOOR_RULES.latch:0;s.warning=s.quiet=0;changed(s,"close");}
+ if(s.closed){s.closed=false;s.latch=s.warning=s.quiet=0;changed(s,"open",therapySilent(p,"door"));}
+ else{s.closed=true;s.latch=insideDoor(p,d)&&!p.type?DOOR_RULES.latch:0;s.warning=s.quiet=0;changed(s,"close",therapySilent(p,"door"));}
  return true;
 }
 export function tickRoomDoor(game,dt){
@@ -115,4 +116,4 @@ export function warningDoorNear(game,p){
  return stored(game).find(([d,s])=>s.closed&&s.warning>0&&nearDoor(p,5,d))?.[0]||null;
 }
 export const doorWarningNear=(game,p)=>!!warningDoorNear(game,p);
-export function audibleDoors(game,p){return supported(game).filter(d=>nearDoor(p,9,d)).map(d=>({number:d.number,seq:doorState(game,d.number)?.seq||0,event:doorState(game,d.number)?.event||""}));}
+export function audibleDoors(game,p){return supported(game).filter(d=>nearDoor(p,9,d)).map(d=>({number:d.number,seq:doorState(game,d.number)?.seq||0,event:doorState(game,d.number)?.event||"",...(doorState(game,d.number)?.therapyMuted?{therapyMuted:true}:{})}));}

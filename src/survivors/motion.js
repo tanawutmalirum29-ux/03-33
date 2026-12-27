@@ -48,6 +48,7 @@ function blend(r,state,dt){
   fade("read",readActions.has(key)?amount:0);
   fade("fall",key==="caught"?amount*(1-m.weight):0);
   fade("photo",state.photoAiming&&!state.downed?1:0);
+  fade("therapy",r.job==="psychologist"&&(state.therapy||state.skill)&&!state.downed&&!state.hidden&&!state.questPose?1:0);
   fade("guardDaze",state.guardDaze>0&&!state.downed?Math.min(1,state.guardDaze/.2):0);
   fade("skill",state.skill?1:key==="skill"?amount:0);
   return m;
@@ -130,6 +131,18 @@ function arms(r,m,t){
       spread=lerp(spread,.12,m.rescue);
       twist=.23*stroke;
     }
+    if(job==="psychologist"){
+      // Gentle bilateral reassurance: one palm opens toward the listener
+      // while the other stays near the chest. Small alternating motions
+      // remain blended into locomotion rather than locking the body.
+      const therapy=Math.max(m.therapy||0,m.action==="skill"?m.reach:0);
+      const wave=.5+.5*sin(t*3.8);
+      arm=lerp(arm,s>0?-.80-.16*wave:-.47-.09*(1-wave),therapy);
+      elbow=lerp(elbow,s>0?-.69-.16*wave:-1.10,therapy);
+      spread=lerp(spread,.12+s*.018,therapy);
+      inward=lerp(inward,s>0?.10:.32,therapy);
+      twist+=s*.24*therapy;
+    }
     if(job==="runner"){
       // Limit backswing relative to the torso's forward lean.
       arm-=run*(.24+.16*skill);
@@ -167,7 +180,7 @@ function arms(r,m,t){
       continue;
     }
     l.wrist.rotation.set(clamp(-elbow*.12+down*.45,-.2,.74),-s*(cane?1.08:1.13-.31*reach)+twist*reach,s*.09*reach);
-    const grip=cane?.78:clamp(.16+.38*run+.23*fear+.44*reach,.09,.83);
+    const grip=cane?.78:clamp(.16+.38*run+.23*fear+.44*reach-(job==="psychologist"?.14*(m.therapy||0):0),.06,.83);
     l.fingers.rotation.x=-grip;
     l.thumb.rotation.z=-s*grip*.31;
   }
@@ -248,6 +261,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   }
   if(job==="guard"){const daze=m.guardDaze||0;spine.rotation.x-=.15*daze;head.rotation.z+=.17*daze*sin(t*32);neck.rotation.x-=.12*daze;}
   hair.rotation.set(.12+.39*run+.19*sneak+.22*weight*sin(2*cycle-.87),0,.19*weight*sin(cycle-.9)-look*.81);
+  if(job==="psychologist"){head.rotation.x+=.06*(m.therapy||0)*sin(t*2.9);head.rotation.z+=.035*(m.therapy||0);}
   if(job==="runner")hair.rotation.x+=.65*m.drink-.11*run;
   arms(r,m,t);
   if(job==="novice"&&m.action==="skill"&&!state.downed)poseNovicePrayer(r,m.reach);

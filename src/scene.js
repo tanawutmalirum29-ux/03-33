@@ -789,7 +789,8 @@ export function createScene(canvas) {
       }else shadow=vision.actor(obj,game,self,p,false,echoSlots.has(i));
       const ownThird=(third||shelterBoom?.third&&shelter.slide<.16)&&!hunting&&i===me;
       const work=questPresentation(game,p);
-      const ownWork=!!work&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
+      const ownTherapy=p.job==="psychologist"&&p.power>0&&!p.downed&&!p.hidden&&!p.hospitalHide;
+      const ownWork=(!!work||ownTherapy)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
       if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,null);shadow=false;}
       else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       // Restore body meshes before a camera change, cancellation or a
@@ -911,7 +912,7 @@ export function createScene(canvas) {
       lens.lookAt(0,center,-2.55);
       obj.position.set(0,0,-2.55);
       obj.rotation.y=.15;
-      if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist"},1,.1);
+      if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",therapy:type==="psychologist"},1,.1);
       else poseGhost(obj,{active:true,moving:0,type},1,.1);
       u.lamp.value=.85;u.exposure.value=1.3;
       renderer.render(scene,lens);
