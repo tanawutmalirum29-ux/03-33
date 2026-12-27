@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {inflateSync} from "node:zlib";
+import {crc32,inflateSync} from "node:zlib";
 import {inviteResponse,renderInvitePNG,inviteName,INVITE_IMAGE_SIZE} from "../worker/invite-preview.js";
 
 function parsePNG(data){
@@ -11,6 +11,7 @@ function parsePNG(data){
   const len=buf.readUInt32BE(cursor),type=buf.toString("ascii",cursor+4,cursor+8);
   assert.ok(cursor+12+len<=buf.length);
   const part=buf.subarray(cursor+8,cursor+8+len);
+  assert.equal(crc32(buf.subarray(cursor+4,cursor+8+len)),buf.readUInt32BE(cursor+8+len),type+" checksum");
   if(type==="IHDR")head=part;
   if(type==="PLTE")palette=part;
   if(type==="IDAT")chunks.push(part);
@@ -67,4 +68,12 @@ test("invalid methods, malformed or duplicate names, escapes input, no room toke
  assert.ok(!html.includes('<b>'));assert.ok(html.includes("&lt;b&gt;&quot;&amp;"));
  assert.equal(await inviteResponse(new Request(base+"/invite/ABC123/image.png",{method:"HEAD"})).text(),"");
  assert.equal(await inviteResponse(new Request(base+"/invite/ABC123",{method:"HEAD"})).text(),"");
+});
+
+test("the invitation stripe preserves PNG checksums with overlapping marks and changing names",()=>{
+ const original=renderInvitePNG("น้ำผึ้ง");
+ for(const name of ["WWWWWW","กิ่กี่กิ้กิ๊","ผู้เฝ้าชั้น","🌐","ก้ำ","โรมัน",null,""]){
+   parsePNG(renderInvitePNG(name));
+ }
+ assert.deepEqual(renderInvitePNG("น้ำผึ้ง"),original);
 });

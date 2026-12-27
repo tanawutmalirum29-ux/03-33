@@ -1,6 +1,8 @@
 name = "dorm-03-33"
 main = "worker/rooms.js"
 compatibility_date = "2025-10-01"
+# Native PNG checksum without copying application secrets into process.env.
+compatibility_flags = ["nodejs_compat", "nodejs_compat_do_not_populate_process_env"]
 workers_dev = true
 
 [build]

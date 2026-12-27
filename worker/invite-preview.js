@@ -1,6 +1,7 @@
 // Public invitation previews. The game remains at /?room=CODE; this route
 // exists so chat crawlers receive meaningful HTML and an actual PNG with
 // the inviter's already-public lobby name. No account/seat token is used.
+import { crc32 } from "node:zlib";
 import { normalizeName } from "../src/name-text.js";
 import { meta,pngPrefix,rowSource,pngSuffix,layouts,glyphs } from "./invite-art/manifest.js";
 
@@ -17,16 +18,12 @@ const decode=chunks=>{
 };
 // Decode once at isolate startup, not against the per-request CPU budget.
 const assets={prefix:decode(pngPrefix),rows:decode(rowSource),suffix:decode(pngSuffix)};
-const crcTable=Uint32Array.from({length:256},(_,n)=>{
- for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);
- return n>>>0;
-});
 const u32=(bytes,offset,value)=>new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).setUint32(offset,value>>>0);
 function idat(data){
  const chunk=new Uint8Array(data.length+12);u32(chunk,0,data.length);
  chunk.set([73,68,65,84],4);chunk.set(data,8);
- let crc=0xffffffff;for(let i=4;i<chunk.length-4;i++)crc=(crc>>>8)^crcTable[(crc^chunk[i])&255];
- u32(chunk,chunk.length-4,crc^0xffffffff);return chunk;
+ // The IDAT payload is over 100 KB. Keep its linear scan in native zlib.
+ u32(chunk,chunk.length-4,crc32(chunk.subarray(4,-4)));return chunk;
 }
 function join(parts){
  const result=new Uint8Array(parts.reduce((sum,part)=>sum+part.length,0));let at=0;
@@ -65,7 +62,17 @@ function storedBlocks(data){
  return result;
 }
 const stride=meta.width+1;
+const baseAdler=adler(assets.rows);
 function rasterName(rows,name){
+ // A change of d at byte i adds d to Adler A and d*(length-i) to B.
+ // Account for overlaps against the current value, including tone marks.
+ let a=baseAdler&65535,b=baseAdler>>>16;
+ const paint=(index,alpha)=>{
+   const delta=240+alpha-rows[index];
+   if(delta<=0)return;
+   rows[index]+=delta;
+   a+=delta;b+=delta*(rows.length-index);
+ };
  const text=inviteName(name)+" สิ";
  const shaped=segments(text).map(cluster=>Object.hasOwn(layouts,cluster)?layouts[cluster]:layouts["?"]);
  let advance=0;const runs=[];
@@ -88,7 +95,7 @@ function rasterName(rows,name){
        const dst=(sy+y0-meta.rowStart)*stride+x0+1,src=sy*w;
        for(let sx=start;sx<end;sx++){
          const a=pixels[src+sx];
-         if(a)rows[dst+sx]=Math.max(rows[dst+sx],240+a);
+         if(a)paint(dst+sx,a);
        }
      }
      continue;
@@ -102,18 +109,19 @@ function rasterName(rows,name){
        const a=Math.round((alpha(sx0,sy0)*(1-fx)+alpha(sx0+1,sy0)*fx)*(1-fy)+(alpha(sx0,sy0+1)*(1-fx)+alpha(sx0+1,sy0+1)*fx)*fy);
        if(a>0){const index=(iy-meta.rowStart)*stride+ix+1;
          // Palette entries 240..255 are the fixed panel's antialias colors.
-         rows[index]=Math.max(rows[index],240+a);
+         paint(index,a);
        }
      }
    }
  }
- return rows;
+ return ((b%MOD)<<16|a%MOD)>>>0;
 }
 
 export function renderInvitePNG(name){
- const {prefix,rows,suffix}=assets,pixels=rasterName(rows.slice(),name);
+ const {prefix,rows,suffix}=assets,pixels=rows.slice();
+ const stripeAdler=rasterName(pixels,name);
  const checksum=new Uint8Array(4);
- u32(checksum,0,combineAdler(combineAdler(meta.topAdler,adler(pixels),pixels.length),meta.bottomAdler,meta.bottomLength));
+ u32(checksum,0,combineAdler(combineAdler(meta.topAdler,stripeAdler,pixels.length),meta.bottomAdler,meta.bottomLength));
  // Reuse the static compressed artwork; write only the small indexed name
  // stripe as a stored block. No JPEG decoder, Canvas, WASM, or full-frame
  // compression runs on the free Worker CPU budget.

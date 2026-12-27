@@ -1,5 +1,6 @@
 // Actual built app + local Durable Object; no physical device/remote network claims.
 // PLAYWRIGHT_MODULE=/path/to/playwright-core CHROMIUM_EXECUTABLE=/usr/bin/chromium node scripts/check-lobby-map-switch.mjs
+import {workerBuild,workerRuntime} from "./worker-runtime.mjs";
 import {MAX_NAME_LENGTH} from "../src/player-name.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -8,9 +9,9 @@ import {build} from "esbuild";
 import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
 const binary=process.env.CHROMIUM_MODULE?(await import(process.env.CHROMIUM_MODULE)).default:null;
-const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"]});
+const {outputFiles}=await build({entryPoints:["worker/rooms.js"],...workerBuild});
 const script=outputFiles[0].text.replace("fetch(request, env) {","fetch(request, env) { if(!new URL(request.url).pathname.startsWith('/signal/'))return env.TEST_ASSETS.fetch(request);");
-const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},bindings:{LIVE_ROOMS:"1"},port:0,host:"127.0.0.1",serviceBindings:{TEST_ASSETS:async req=>{
+const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script,...workerRuntime,bindings:{LIVE_ROOMS:"1"},port:0,host:"127.0.0.1",serviceBindings:{TEST_ASSETS:async req=>{
  const u=new URL(req.url),name=u.pathname==="/"?"index.html":u.pathname.slice(1);
  try{const file=path.join(process.cwd(),"dist",name);const type={".html":"text/html",".js":"text/javascript",".css":"text/css",".webp":"image/webp",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".ico":"image/x-icon"}[path.extname(file)]||"application/octet-stream";return new Response(await fs.readFile(file),{headers:{"content-type":type}});}catch{return new Response("not found",{status:404});}
 }}}));
