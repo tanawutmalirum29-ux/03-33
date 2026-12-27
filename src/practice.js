@@ -5,6 +5,7 @@ import { newGame } from "./game.js";
 import { jobs, ghosts } from "./abilities.js";
 import { eligiblePerks, resolvePerk } from "./ghost-perks.js";
 import { clear } from "./floor.js";
+import { registerPracticeSandbox } from "./practice-authority.js";
 
 const levels=["easy","normal","hard"];
 const survivorBotJobs=o=>Object.keys(jobs).filter(job=>o.side==="ghost"||job!==o.job);
@@ -26,7 +27,7 @@ export function practiceOptions(raw={}){
  const ghostType=Object.hasOwn(ghosts,raw.ghostType)?raw.ghostType:"warden";
  const difficulty=levels.includes(raw.difficulty)?raw.difficulty:"normal";
  // count is the number of survivor bots; the real player always has slot 0.
- const count=side==="ghost"?integer(raw.count,3,1,4):integer(raw.count,1,0,3);
+ const count=side==="ghost"?integer(raw.count,3,0,8):integer(raw.count,1,0,7);
  const perk=side==="ghost"?resolvePerk(raw.perk,ghostType,count>=2):null;
  const humanPerk=side==="human"?resolveHumanPerk(raw.humanPerk||"composure",jobs[job])||"composure":null;
  const map=raw.map==="hospital"?"hospital":"dorm";
@@ -49,9 +50,12 @@ export function createPracticeGame(raw={}){
    ghostPerk:ghost?o.perk:o.opponentPerk==="none"?null:o.opponentPerk, humanPerks:Object.fromEntries(slots.filter(id=>!ghost||id!==0).map(id=>[id,id===0?o.humanPerk:ghost?(o.opponentPerk==="none"?null:o.opponentPerk):"random"])), botSlots, investigation:true, rescuePilot:true, archiveMode:false,questEnabled:true,
  });
  // Practice starts already unlocked, so it does not require waiting for the
- // initial countdown to try an attack or ability. No cooldown/health cheat: normal
- // rules still own movement, aiming, stun, battery, rescue and time.
- game.practice={...o};
+ // initial countdown to try an attack or ability. Ordinary simulation rules
+ // still own movement, aiming, stun, battery and rescue. Explicit local
+ // sandbox tools control rehearsal state without accepting network input.
+ game.practice={...o};registerPracticeSandbox(game);
+ // A single real human can still exercise down/rescue when targets are added later.
+ game.rescuePilot=true;game.rescueStats??={downs:0,saved:0,expired:0};
  game.ghost.active=true;
  game.ghost.wakeRemaining=0;
  game.ghost.delay=0;

@@ -67,7 +67,7 @@
       document.addEventListener("touchmove", (event) => {
         // Preserve the scrollable game panels and form controls, but do not
         // let a one-finger drag pan the page when browser chrome reappears.
-        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #teamPanel, #workDesk, #code, #playerName, #roomName, #inviteFallback, input[type=range]")) cancel(event);
+        if (event.touches.length > 1 || !event.target?.closest?.(".panel, #popupCard, #practiceSandbox, #teamPanel, #workDesk, #code, #playerName, #roomName, #inviteFallback, input[type=range]")) cancel(event);
       }, options);
       document.addEventListener("wheel", (event) => {
         if (event.ctrlKey || event.metaKey) cancel(event);
@@ -201,7 +201,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.84</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.85</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -263,6 +263,7 @@
     <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
     <button type="button" id="cameraMode" aria-label="มุมมองบุคคลที่ 3 · สลับเป็นมุมมองบุคคลที่ 1" title="สลับมุมมอง · C"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera-view"/></svg><span>3</span></button>
     <button id="map" aria-label="แผนที่และบันทึก"><svg><use href="#i-map"/></svg><span id="pages"></span></button>
+    <button id="practiceSandboxToggle" type="button" aria-label="เครื่องมือห้องฝึก · K" aria-expanded="false" aria-controls="practiceSandbox" hidden>ฝึก</button>
     <button id="pause" aria-label="เมนู"><svg><use href="#i-pause"/></svg></button>
     <div id="rightHudStack">
       <div id="liveMinimap" hidden>
@@ -340,6 +341,22 @@
     <div id="questVisual"></div><div id="questChoices" role="group" aria-label="ตัวเลือกภารกิจ"></div>
     <p id="questFeedback" role="status" aria-live="polite"></p>
   </section>
+  <div id="practiceSandbox" hidden role="dialog" aria-modal="true" aria-labelledby="practiceSandboxTitle">
+    <div class="practiceControlCard">
+      <header><strong id="practiceSandboxTitle">เครื่องมือห้องฝึก</strong><button id="practiceSandboxClose" type="button" aria-label="ปิดเครื่องมือห้องฝึก">×</button></header>
+      <nav class="practiceControlTabs" aria-label="เครื่องมือ"><button type="button" data-sandbox-tab="system" aria-pressed="true">ระบบ</button><button type="button" data-sandbox-tab="warp" aria-pressed="false">วาร์ป</button><button type="button" data-sandbox-tab="items" aria-pressed="false">ไอเทม</button></nav>
+      <div class="practiceControlBody">
+        <div data-sandbox-page="system" class="practiceSystem">
+          <div class="practiceBotRow"><b>คน <span id="practiceHumanCount">0 / 8</span></b><button type="button" id="practiceHumanMinus" aria-label="ลบบอทคน">−</button><button type="button" id="practiceHumanPlus" aria-label="เพิ่มบอทคน">+</button></div>
+          <div class="practiceBotRow"><b>ผี <span id="practiceHunterCount">0 / 2</span></b><button type="button" id="practiceHunterMinus" aria-label="ลบบอทผี">−</button><button type="button" id="practiceHunterPlus" aria-label="เพิ่มบอทผี">+</button></div>
+          <div class="practiceActionGrid"><button type="button" id="practiceHumanAI">AI คน: เปิด</button><button type="button" id="practiceHunterAI">AI ผี: เปิด</button><button type="button" id="practiceAllAI">ปิด AI ทั้งหมด</button><button type="button" id="practiceTimer">หยุดเวลา</button><button type="button" id="practiceRestoreSelf">คืนสภาพตัวเอง</button><button type="button" id="practiceRestoreAll">คืนสภาพทุกตัว</button><button type="button" id="practiceSandboxReset">เริ่มฝึกใหม่</button></div>
+        </div>
+        <div data-sandbox-page="warp" class="practiceWarp" hidden><div id="practiceWarpFloors" class="practiceWarpFloors" role="group" aria-label="เลือกชั้นหรือผู้เล่น"></div><div id="practiceWarpPoints" class="practiceWarpPoints" role="group" aria-label="เลือกจุดวาร์ป"></div></div>
+        <div data-sandbox-page="items" class="practiceItems" hidden><div id="practiceSpawnChoices" class="practiceSpawnChoices" role="group" aria-label="เลือกไอเทม"></div><p id="practiceItemHint">ของภารกิจย้ายเฉพาะของที่มีอยู่ · เติมแบตไฟฉายเดิม</p><div class="practiceSpawnActions"><button id="practiceSpawnGround" type="button">วางใกล้ตัว</button><button id="practiceSpawnInventory" type="button">เข้ากระเป๋า</button></div></div>
+      </div>
+      <p id="practiceSandboxStatus" role="status" aria-live="polite">ใช้ได้เฉพาะห้องฝึก</p>
+    </div>
+  </div>
   <div id="liftMenu" hidden role="dialog" aria-labelledby="liftTitle" aria-describedby="liftStatus"><section class="liftPanel"><b id="liftTitle">ลิฟต์ผู้ป่วย</b><p id="liftStatus">อยู่ภายใน · เลือกชั้นปลายทาง</p><div id="liftFloors"></div><button id="liftCancel" type="button">ปิด · เดินออกได้</button></section></div>
   <button id="ghostInteract" type="button" hidden aria-label="โต้ตอบ"><span>เปิด</span><kbd>E</kbd></button>
   <button id="attack" type="button" aria-label="โจมตี" data-state="ready" hidden><span>โจมตี</span><small class="attackRange" aria-hidden="true">2.2 ม.</small><kbd>E</kbd></button>
