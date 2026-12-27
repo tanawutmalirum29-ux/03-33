@@ -205,7 +205,7 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function publicShadowHunter(g){
- const {shadowLastDash,shadowPendingAttack,shadowDebug,...rest}=g;
+ const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,...rest}=g;
  if(rest.shadowRush){const {path,start,...rush}=rest.shadowRush;rest.shadowRush=rush;}
  return rest;
 }
@@ -475,6 +475,7 @@ function haunt(game, inputs, dt) {
       if((shadowIntent==="shadow:dash"||bot?.dash)&&!hadGap){if(bot?.yaw!=null)g.yaw=bot.yaw;beginShadowRush(game,g);}
       if(g.shadowRush){g.yaw=g.shadowRush.yaw;tickShadowRush(game,g,dt,{scale:noviceSlow(game,g),onStep:h=>applyNoviceField(game,h)});}
       else if(controlled&&input)shadowWalk(game,g,input,dt,(input.run?RULES.ghostSprint:RULES.ghostSpeed)*boost(g,input.run)*noviceSlow(game,g),h=>applyNoviceField(game,h));
+      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,Math.min(3,RULES.ghostSpeed)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
       else if(!inShadowZone(game,g))endShadow(g,"outside-zone");
       return;
     }

@@ -11,7 +11,7 @@ export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
 const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!hunterSkillLocked(g);
 export function endShadow(g,reason="cancel",attack=false){
  if(!shadowActive(g))return false;
- g.shadowActive=false;delete g.shadowRush;g.shadowGap=0;g.shadowReform=SHADOW.reform;
+ g.shadowActive=false;delete g.shadowRush;delete g.shadowBotWalk;g.shadowGap=0;g.shadowReform=SHADOW.reform;
  g.shadowPendingAttack=attack;g.shadowReason=reason;g.shadowSeq=(g.shadowSeq||0)+1;
  g.recharge=skillCooldown(g,SHADOW.cooldown);
  return true;
@@ -96,6 +96,7 @@ export function shadowBotIntent(game,g,target){
  const bearing=Math.atan2(target.x-g.x,target.z-g.z),range=distance(g,target);
  if(target.job&&range<=2.1&&ghostCanSee(g,target,game))return {attack:true,yaw:bearing};
  if(g.shadowRush||g.shadowGap>1e-8)return {};
+ if(g.shadowBotWalk?.remaining>0){return {walk:true,yaw:g.shadowBotWalk.yaw};}
  // The first leg is chosen from collision-valid landings; a small beam
  // search looks around corners rather than stopping at the closest wall.
  const angles=[0,.38,-.38,.8,-.8,1.57,-1.57,2.35,-2.35,Math.PI];
@@ -127,5 +128,15 @@ export function shadowBotIntent(game,g,target){
   if(g.difficulty==="easy"&&Math.random()<.06)yaw+=.6;
   return {dash:true,yaw};
  }
+ // If the long leap is impossible, follow a short legal strip segment
+ // toward the target. Recheck every substep during the actual host walk.
+ let walking=null,walkScore=0;
+ for(const angle of angles){
+  const yaw=bearing+angle;let p=g,valid=true;
+  for(let k=0;k<6;k++){const next=shadowStep(game,p,p.x+Math.sin(yaw)*.04,p.z+Math.cos(yaw)*.04);if(!next||!inShadowZone(game,next)){valid=false;break;}p=next;}
+  const progress=range-distance(p,target);
+  if(valid&&progress>walkScore+.001){walking={walk:true,yaw};walkScore=progress;}
+ }
+ if(walking){g.shadowBotWalk={yaw:walking.yaw,remaining:.075};return walking;}
  return {cancel:true};
 }

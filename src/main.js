@@ -1437,7 +1437,7 @@ function syncShadowUI(){
   shadowPreviewAt=performance.now();
   const p=inspectShadowDash(game,g,nextControlAim().yaw+Math.PI);
   const last=g.shadowLastDash;
-  if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง: "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+"\nล่าสุด: "+(last?last.reason:"ยังไม่พุ่ง");
+  if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง "+((nextControlAim().yaw+Math.PI)*180/Math.PI).toFixed(1)+"° · 1.5 ม. · "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+" ชั้น "+p.start?.floor+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+" ชั้น "+p.end?.floor+"\nชน: "+(p.blocked?p.blocked.x.toFixed(2)+", "+p.blocked.z.toFixed(2):"ไม่ชน")+"\nล่าสุด: "+(last?last.reason:"ยังไม่พุ่ง");
  }
 }
 $("shadowDash").onpointerdown=e=>{if(!active()||!shadowActive(actor()))return;e.preventDefault();shadowDashHeld=true;use="shadow:dash";try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}};

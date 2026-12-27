@@ -67,11 +67,13 @@ test("open-space walk fails, miss or collision ends exactly at last safe positio
   assert.notEqual(failYaw,null);p.yaw=failYaw;assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
   assert(!shadowActive(p));assert.equal(p.recharge,20);assert(p.shadowLastDash&&!p.shadowLastDash.success);
   assert(clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g));assert(Math.hypot(preview.end.x-p.x,preview.end.z-p.z)<1e-6);
-  Object.assign(p,lane(g),{recharge:0,shadowReform:0});assert(useShadow(g,p));
-  let moved=false;
-  for(let j=0;j<32&&!moved;j++){const y=j*Math.PI/16, end=inspectShadowDash(g,p,y);if(end.blocked||end.success)continue;
-   shadowWalk(g,p,{...idle,yaw:y-Math.PI,forward:1},.3,5);moved=!shadowActive(p);}
-  assert(moved,"ordinary walk out of strip fails");
+  // A proven gap-crossing route has intermediate walkable but non-shadow
+  // positions: walking along the same direction must fail inside the gap.
+  const walkAt=g.hospital?{x:48.75,z:-26.55,floor:12,yaw:Math.PI/8}:{x:4.05,z:-15.55,floor:2,yaw:Math.PI*3/8};
+  Object.assign(p,walkAt,{recharge:0,shadowReform:0});assert(useShadow(g,p));
+  shadowWalk(g,p,{...idle,yaw:walkAt.yaw-Math.PI,forward:1},.3,5);
+  assert(!shadowActive(p),"ordinary walk out of strip fails");assert.equal(p.shadowReason,"walked-out");
+
  }
 });
 test("attack only after .25s reform and ordinary windup; stun ends shadow, golden cannot save miss, restless only main cooldown",()=>{
@@ -131,5 +133,19 @@ test("real stair transitions retain native floor and collision on both maps",()=
   assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
   assert.equal(p.floor,destination);assert(shadowActive(p));assert(p.shadowLastDash.success);
   for(const q of p.shadowLastDash.path)assert(clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g));
+ }
+});
+test("same real hospital doorway allows open rush but blocks closed rush",()=>{
+ const g=fixture({map:"hospital"}),p=g.ghost,id="F1-001-door-0",at={x:-14.05,z:-12.05,floor:11,yaw:Math.PI*3/8};
+ g.hospital.closed[id]=false;Object.assign(p,at);assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);assert(p.shadowLastDash.success);
+ g.hospital.closed[id]=true;Object.assign(p,at,{shadowGap:0});assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
+ assert(!p.shadowLastDash.success);assert.equal(p.shadowLastDash.reason,"collision");assert(p.shadowLastDash.blocked);assert.equal(p.recharge,20);
+});
+test("every available ghost perk preserves the same rush rules and no implicit timer",()=>{
+ for(const perk of eligiblePerks("shadow")){
+  const g=fixture({dormV2:true},perk),p=g.ghost;Object.assign(p,{x:4.05,z:-15.55,floor:2,yaw:Math.PI*3/8});
+  assert(useShadow(g,p),perk);assert(beginShadowRush(g,p),perk);tickShadowRush(g,p,.15);
+  assert(p.shadowLastDash.success,perk);assert(Math.abs(p.shadowLastDash.distance-1.5)<1e-7,perk);assert.equal(p.recharge,0,perk);assert(shadowActive(p),perk);
+  endShadow(p,"cancel");assert.equal(p.recharge,perk==="restless"?17:20);
  }
 });

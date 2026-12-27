@@ -68,11 +68,11 @@ export function createShadowVisual(scene){
     }while(performance.now()<deadline);
     tiles.count=tileCount;if(tileCount>first){tiles.instanceMatrix.addUpdateRange(first*16,(tileCount-first)*16);tiles.instanceMatrix.needsUpdate=true;if(tiles.instanceColor){tiles.instanceColor.addUpdateRange(first*3,(tileCount-first)*3);tiles.instanceColor.needsUpdate=true;}}
    }
-   const previewKey=flags?.dash?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(p.yaw*50),p.shadowDashSeq,revision].join("|"):"";
+   const previewKey=(flags?.dash||flags?.audit)?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(p.yaw*50),p.shadowDashSeq,revision].join("|"):"";
    if(previewKey!==pathKey){
     pathKey=previewKey;free(path);free(history);free(links);path=history=links=null;
-    if(flags?.dash){
-      const preview=inspectShadowDash(g,p,p.yaw);path=drawPath(preview.path,pathMat);history=drawPath(p.shadowLastDash?.path,oldPathMat);
+    if(flags?.dash||flags?.audit){
+      if(flags?.dash){const preview=inspectShadowDash(g,p,p.yaw);path=drawPath(preview.path,pathMat);history=drawPath(p.shadowLastDash?.path,oldPathMat);}
       const endpoints=[];for(let i=0;i<16;i++){const result=inspectShadowDash(g,p,i*Math.PI/8);if(result.success)endpoints.push({...result.end,status:"link"});}
       links=instances(endpoints,marker,markMat,{link:0xc08efc});
     }

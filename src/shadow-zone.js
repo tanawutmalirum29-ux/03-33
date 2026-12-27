@@ -124,8 +124,8 @@ export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
   if(!next){blocked={x,z,floor:p.floor};break;}
   p=next;path.push(p);left-=step;
  }
- const success=!blocked&&inShadowZone(g,p);
- return {success,reason:blocked?"collision":success?"ok":"outside-zone",start,end:p,blocked,path};
+ const startsInside=inShadowZone(g,start),success=startsInside&&!blocked&&inShadowZone(g,p);
+ return {success,reason:!startsInside?"outside-start":blocked?"collision":success?"ok":"outside-zone",start,end:p,blocked,path};
 }
 export function shadowSources(g,floor){const i=shadowIndex(g,floor);return [...i.static.shapes,...i.dynamic.shapes];}
 // Local gameplay overlay scans a bounded viewport. Debug full-floor mode
@@ -182,5 +182,6 @@ export function inspectShadowObject(g,p,yaw){
   if(forward+lateral*.5<score){score=forward+lateral*.5;best=b;}
  }
  if(!best)return null;
- return auditShadow(g,p.floor).objects.find(o=>o.id===best.id)||null;
+ const o=auditShadow(g,p.floor).objects.find(o=>o.id===best.id);
+ return o?{...o,status:o.missing?"missing":o.valid?"valid":"blocked",reason:o.missing?"expected walkable edge missing":o.valid?"valid collision-derived edge":"all sampled edges blocked or clipped"}:null;
 }
