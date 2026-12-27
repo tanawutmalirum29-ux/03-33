@@ -47,7 +47,7 @@ test("retired endurance no longer adds time; solidarity accelerates help and rem
 test("economy lowers actual flashlight drain and quiet/keen change range, not visibility",()=>{
  const a=world("economy"),b=world("composure");
  for(const g of [a,b]){g.ghost.active=false;g.players[0].items=[{type:"light",id:1,battery:100}];step(g,{0:{...idle,light:true}},1);}
- assert.equal(lightCharge(a.players[0].items[0]),98.125);assert.equal(lightCharge(b.players[0].items[0]),97.5);
+ assert.equal(lightCharge(a.players[0].items[0]),99.8125);assert.equal(lightCharge(b.players[0].items[0]),99.75);
  const g=world("quiet"),p=g.players[0],h=g.ghost;p.z=h.z+4;
  assert.equal(noiseLevel(g,p,"walk"),0);p.perk="composure";assert(noiseLevel(g,p,"walk")>0);
  h.cloakStep=1;h.cloakStepAge=.3;p.z=h.z+8;assert.equal(normalStepCue(g,p),null);

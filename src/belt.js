@@ -1,4 +1,4 @@
-import { CAPACITY, itemTypes, activeLight, lightPercent, usableLight } from "./inventory.js";
+import { CAPACITY, itemTypes, activeLight, lightPercent, usableLight, canIlluminate, remainingLightStuns } from "./inventory.js";
 
 // Keep the visual charge number, progress stripe, and accessible state
 // consistent on the hotbar and the separate mobile torch control.
@@ -18,14 +18,17 @@ export function updateBatteryMeter(root, percent, missing = false) {
 }
 // The button always represents this survivor's sole round-issued torch.
 export function syncTorchButton(button, player, requested, suppressed = false) {
-  const item=activeLight(player), ready=usableLight(player);
+  const item=activeLight(player), powered=usableLight(player), ready=canIlluminate(player);
   const on=ready&&!!requested&&!suppressed;
-  const state=!item?"missing":!ready?"empty":on?"on":suppressed?"suppressed":"off";
+  const state=!item?"missing":suppressed?"suppressed":on?(powered?"on":"emergency-on"):(powered?"off":"emergency-off");
   button.dataset.state=state;
   button.disabled=!ready;
   button.setAttribute("aria-pressed",String(on));
   const percent=batteryPercent(item);
-  button.setAttribute("aria-label",!item?"ไม่มีไฟฉาย":!ready?"ไฟฉายแบตหมด":"ไฟฉาย · แบต "+percent+"%");
+  const remaining=remainingLightStuns(player),total=player?.lightStunsTotal??0;
+  const quota=button.querySelector("#torchStuns");
+  if(quota){const label=item?(powered?"หยุด "+remaining+"/"+total:"ฉุกเฉิน 3 ม."):"–";if(quota.textContent!==label)quota.textContent=label;}
+  button.setAttribute("aria-label",!item?"ไม่มีไฟฉาย":!powered?"ไฟฉายแสงฉุกเฉิน 3 เมตร · ไม่สามารถหยุดผู้ล่า":"ไฟฉาย · แบต "+percent+"% · สิทธิ์หยุดผู้ล่า "+remaining+"/"+total);
   updateBatteryMeter(button,percent,!item);
   return on;
 }
@@ -67,7 +70,7 @@ export function createBelt(select, hints = {}) {
     // the current interaction can use, without moving the manual selection.
     const required = action?.items || [];
     const active=activeLight(player);
-    const state = [selected, light, active?.id, ...items.map(i => i.id + "-" + i.type + (i.type==="light"?"-"+batteryPercent(i):"")), "|", ...required.map((i) => i.id)].join();
+    const state = [selected, light, active?.id, remainingLightStuns(player), ...items.map(i => i.id + "-" + i.type + (i.type==="light"?"-"+batteryPercent(i):"")), "|", ...required.map((i) => i.id)].join();
     if (last === state) return;
     last = state;
     buttons.forEach((b, i) => {
@@ -115,7 +118,7 @@ export function createBelt(select, hints = {}) {
       held.textContent = "มือว่าง";
     } else if (manual.type === "light") {
       const pct=batteryPercent(manual);
-      held.textContent = (pct===0?"ไฟฉายแบตหมด":light&&active?.id===manual.id?"ไฟฉายเปิดอยู่":"ไฟฉายปิดอยู่")+" · "+pct+"%";
+      held.textContent = (pct===0?"แสงฉุกเฉิน 3 ม.":light&&active?.id===manual.id?"ไฟฉายเปิดอยู่":"ไฟฉายปิดอยู่")+" · "+pct+"% · หยุด "+remainingLightStuns(player)+"/"+(player.lightStunsTotal??0);
     } else {
       const hint = hints[manual.type];
       held.textContent = itemTypes[manual.type].name + (hint ? " · " + hint : "");

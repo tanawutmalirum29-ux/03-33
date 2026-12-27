@@ -39,7 +39,7 @@ import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,lea
 import { hospitalBotInput,hospitalNavigateInput,hospitalHunt } from "./hospital-bot.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
-import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
+import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge, beamQuotaAllows } from "./light-rules.js";
 import { recordListenActivity, listening, tickListen, cancelListen, botWantsListen } from "./listen-perk.js";
 import { tickTeamSanity, fearCueFor } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, adrenalineImpact, clearAdrenaline, updateInstinct, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
@@ -57,7 +57,7 @@ import { displayName } from "./player-name.js";
 import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
-import { issueInitialLight, addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
+import { issueInitialLight, addItem, drainLight, dropItem, spendWard, usableLight, canIlluminate, flashlightStunLimit, LIGHT_NORMAL_DRAIN, LIGHT_NORMAL_RANGE, wardCount } from "./inventory.js";
 import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tickGuardDash, tickGuardDaze } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
@@ -77,7 +77,7 @@ export const RULES = {
   seconds: scenario.seconds, lives: 2,
   walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
-  flashlightReach: 14, flashlightStunReach: 5, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
+  flashlightReach: LIGHT_NORMAL_RANGE, flashlightStunReach: 5, flashlightDrain: LIGHT_NORMAL_DRAIN, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
   wake: HUNT_START_SECONDS, respawn: 4.5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
 };
 function spawn(slot) {
@@ -114,7 +114,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   }
   const game = {
     drops: [], nextItemId: 1,
-    players, teamSanity:Object.fromEntries(Object.keys(players).map(id=>[id,100])), roomDoor:roomDoorState(), seconds: RULES.seconds, ...(map==="hospital"?{elapsedPlay:0,questEnabled:questEnabled===true}:{}), result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
+    players, flashlightStunLimit:flashlightStunLimit(Object.keys(players).length), teamSanity:Object.fromEntries(Object.keys(players).map(id=>[id,100])), roomDoor:roomDoorState(), seconds: RULES.seconds, ...(map==="hospital"?{elapsedPlay:0,questEnabled:questEnabled===true}:{}), result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: createHunterRecord({slot:ghostSlot,difficulty,type:ghostType}),
   };
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
@@ -444,7 +444,7 @@ export function facesLight(g,p){
 }
 export function beamCanStun(game,p){
  const g=game.ghost;
- return !!p&&!g.stun&&beamHits(game,p)&&distance(g,p)<=RULES.flashlightStunReach&&ghostPhysicalSight(g,p,game)&&facesLight(g,p);
+ return !!p&&beamQuotaAllows(game,p)&&!g.stun&&beamHits(game,p)&&distance(g,p)<=RULES.flashlightStunReach&&ghostPhysicalSight(g,p,game)&&facesLight(g,p);
 }
 
 export function canWard(p, g, game) {
@@ -522,13 +522,13 @@ function haunt(game, inputs, dt) {
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
-  if(!g.cursedSwapRemaining&&g.perk==="golden"&&perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p))))activatePerk(g,game);
+  if(!g.cursedSwapRemaining&&g.perk==="golden"&&perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p)&&beamQuotaAllows(game,p))))activatePerk(g,game);
   // A distant beam can still spend battery, but only the ghost's real
   // sight range and a single uninterrupted 2s beam can stop it.
   const lit=tickBeamStop(game,dt,p=>beamCanStun(game,p));
   // Solo AI chooses to approach an aimed light cautiously, without any
   // mechanical stun or additional immunity; human/team ghosts stay mobile.
-  const soloCautious=!controlled&&!teamHunt(game)&&Object.values(game.players).some(p=>beamHits(game,p));
+  const soloCautious=!controlled&&!teamHunt(game)&&Object.values(game.players).some(p=>beamQuotaAllows(game,p)&&beamHits(game,p));
   if((previousStun>0&&!g.stun)||(previousFrozen&&!g.frozen&&!g.stun))triggerRevenge(g);
   // Player ghosts and team bots retain the existing movement fraction.
   // Solo AI still resists freezing for all eight seconds but approaches
@@ -926,7 +926,7 @@ export function step(game, inputs, dt) {
     const litSeconds = elapsed;
     let factor=RULES.flashlightDrain;
     for(const g of hunters(game))asHunter(game,g,()=>{
-      if(!beamHits(game,p)||distance(g,p)>RULES.flashlightStunReach||!ghostPhysicalSight(g,p,game))return;
+      if(!beamQuotaAllows(game,p)||!beamHits(game,p)||distance(g,p)>RULES.flashlightStunReach||!ghostPhysicalSight(g,p,game))return;
       if(beamCanStun(game,p))cancelRescueShield(p);
       factor=Math.max(factor,RULES.flashlightGhostDrain*(g.perk==="drain"&&g.frozen?1.3:1));
     });
@@ -1082,7 +1082,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
     if (sameLife || input.lightLife == null && !input.light) player.lightAwaitOff = false;
     const torchAllowed = player.bot || (input.lightLife == null ? !player.lightAwaitOff : sameLife);
     const oldLight=player.light;
-    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && usableLight(player) });
+    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && canIlluminate(player) });
     if(oldLight!==player.light)recordListenActivity(game,player,"light");
     if(input.use==="roman:place"){
       input.use=false;

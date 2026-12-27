@@ -1,6 +1,6 @@
 # ตรวจรับหน้าสรุปและคะแนนรายบุคคล v1.0.8
 
-[PR รวม #153 และผลตรวจของรุ่นเผยแพร่](https://github.com/tanawutmalirum29-ux/03-33/pull/153) ครอบคลุม #147, #149, #150, #151 และ #152 บนฐาน `30a5b1f`
+[PR รวม #153 และผลตรวจของรุ่นเผยแพร่](https://github.com/tanawutmalirum29-ux/03-33/pull/153) ครอบคลุม #147, #149, #150, #151, #152 และ #154 บนฐาน `30a5b1f`
 
 ![รอบที่ 94 บนจอ 1280 × 720](survey-1280.png)
 
@@ -23,6 +23,8 @@
 
 การพยุงเพื่อนให้ลุกได้ 150 คะแนน เริ่มรักษายังไม่ได้คะแนน จบขั้นตอนรักษาพร้อมกดตามจังหวะได้เพิ่ม 100 ครั้งเดียว ผู้เล่นสองคนทำเควสต่อกันได้คะแนนรวม 450 ตามสัดส่วนขั้นที่ทำ แม้คนแรกออกจากเกมก่อนเควสเสร็จ การตีภาพถ่ายของออสมันยังไม่มีคะแนนโจมตี ตรวจผลเมื่อโลกปิดและเกิดความเสียหายจริงใน [ชุดทดสอบออสมัน](../../../test/osman-host.test.js)
 
+[ทดสอบสิทธิ์ไฟฉาย](../../../test/flashlight-quota.test.js) กรณีส่องพร้อมกันจะให้คะแนนผู้ที่ใช้สิทธิ์สำเร็จเท่านั้น การเล็งขาดช่วง แสงฉุกเฉิน และการพยายามใช้สิทธิ์สุดท้ายซ้ำกับผู้ล่าตัวที่สองไม่เพิ่มคะแนน
+
 ## การทดสอบออนไลน์
 
 | โรงพยาบาลหลังเชื่อมต่อใหม่ | รอบถัดไปหลังเปิดโลกภาพถ่าย |
@@ -41,6 +43,7 @@ npm test
 npm run build
 npx wrangler deploy --dry-run
 node scripts/check-round-outcome-network.mjs
+node scripts/check-flashlight-balance-visual.mjs /tmp/flashlight-check
 SCREENSHOT_DIR=/tmp/game-results node scripts/check-scored-results.mjs
 LOBBY_SHOTS=/tmp/game-lobby node scripts/check-lobby-map-switch.mjs
 SCREENSHOT_DIR=/tmp/game-solo node scripts/check-round-setup-ui.mjs
@@ -61,7 +64,7 @@ SCREENSHOT_DIR=/tmp/game-solo node scripts/check-round-setup-ui.mjs
 | รักษา | 2 | 2 | 2/438 (0.46%) |
 | ขัดเควส | 2 | 2 | 2/148 (1.35%) |
 
-เหตุการณ์รักษาและขัดเควสมีตัวอย่างน้อย จึงทดสอบแยกตามขั้นตอนด้านบน การจำลองนี้ใช้ประเภทผีเดิม 5 แบบและไม่ได้วัดสมดุลของออสมัน ผลจำลองหลังรวมงานแผนที่และออสมันแสดงแยกใน [PR รวม](https://github.com/tanawutmalirum29-ux/03-33/pull/153) ทำซ้ำได้ด้วยคำสั่งต่อไปนี้
+เหตุการณ์รักษาและขัดเควสมีตัวอย่างน้อย จึงทดสอบแยกตามขั้นตอนด้านบน การจำลองนี้ใช้ประเภทผีเดิม 5 แบบและไม่ได้วัดสมดุลของออสมัน ผลจำลองหลังรวมงานแผนที่ ออสมัน และไฟฉายแสดงแยกใน [PR รวม](https://github.com/tanawutmalirum29-ux/03-33/pull/153) ทำซ้ำได้ด้วยคำสั่งต่อไปนี้
 
 ```sh
 node scripts/check-individual-score.mjs --count=100 --output=/tmp/score-release.json

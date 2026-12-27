@@ -187,7 +187,7 @@ function restoreActor(game,p){
  if(!legal(game,p)){const at=floorSpot(game,p.floor,p)||floorSpot(game,game.hospital?11:1,p);if(!at)return false;Object.assign(p,at);}
  if(p.job){
   resetRomanPracticeWalls(game,p);
-  clearAdrenaline(p);Object.assign(p,{lives:RULES.lives,hits:0,downCount:0,rescuesReceived:0,eliminated:false,escaped:false,downed:null,shield:0,recharge:0,guardUses:0,noviceUses:0,photoUses:0});
+  clearAdrenaline(p);Object.assign(p,{lives:RULES.lives,hits:0,downCount:0,rescuesReceived:0,eliminated:false,escaped:false,downed:null,shield:0,recharge:0,guardUses:0,noviceUses:0,photoUses:0,lightStunsLeft:p.lightStunsTotal??game.flashlightStunLimit});
   delete p.therapyRemaining;delete p.impactCue;delete p.escapeRoute;delete p.injuryTime;delete p.rescueShield;delete p.teamspiritTime;delete p.adrenalineWait;delete p.instinctWait;delete p.instinctTime;
   const slot=Object.keys(game.players).find(id=>game.players[id]===p);if(slot!=null){for(const h of [game.dorm,game.hospital])if(h?.escapedSlots)h.escapedSlots=h.escapedSlots.filter(id=>Number(id)!==Number(slot));}
  }else {if(p.type==="osman")resetOsmanCooldown(game,p);resetCursedDollCooldown(game,p);Object.assign(p,{hearts:HUNTER_HEARTS,active:true,wakeRemaining:0,respawnRemaining:0,delay:0,stun:0,stunRest:0,recharge:0,skillLock:0,perkRecharge:0,listenUses:0,warpWait:0,goldTime:0,rageTime:0,rageRecharge:0,wardrobeCooldown:0});}

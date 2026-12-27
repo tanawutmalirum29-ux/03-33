@@ -41,8 +41,8 @@ jobs:
       - name: Reproduce visual fixture failures on unchanged main
         run: node --test test/actor-animation.test.js test/blackout-animation.test.js test/doll-gait.test.js
   matched-ai-survey:
-    # Completed 100 candidate + 100 baseline rounds at 23caa246. Re-run explicitly when gameplay changes.
-    if: github.event_name == 'workflow_dispatch'
+    # Also repeat the paired survey for the unified release with map and flashlight changes.
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/codex/round-results-1-0-8'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:

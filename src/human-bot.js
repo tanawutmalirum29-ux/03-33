@@ -12,7 +12,7 @@ import { pendingClue, nextValve } from "./investigation.js";
 import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
 import { boost, guardCanStun } from "./abilities.js";
 import { clear, desk, distance, exit, north, panel, radio, sight, south, waypoint } from "./floor.js";
-import { carrying, full, lightCharge, usableLight, wardCount } from "./inventory.js";
+import { carrying, full, lightCharge, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
 import { cctvUnlocked } from "./power.js";
 import { depth, foot, height, lane, onStair, point, sideOf, stairs, TURN } from "./stairs.js";
 import { opened, storageFor } from "./storage.js";
@@ -307,7 +307,7 @@ function forAction(game,slot,p,task,brain,team,input) {
   let use=false;
   if(task.kind==="pickup"){
     if(full(p)){
-      const spare=p.items.find(i=>i.type==="light"&&lightCharge(i)===0)||p.items.find(i=>i.type==="ward");
+      const spare=p.items.find(i=>i.type==="ward")||p.items.find(i=>i.type==="light"&&lightCharge(i)===0);
       if(spare) input.drop=spare.id;
     }else if(action?.kind==="pickup"){
       // Pick the actual visible prompt, not a nominated item through another
@@ -355,7 +355,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       const d=distance(p,g);
       input.yaw=yawTo(p,g);
       input.pitch=Math.max(-.55,Math.min(.55,Math.atan2(height(g)-height(p),Math.max(.1,xy(p,g)))));
-      input.light=usableLight(p);
+      input.light=usableLight(p)&&remainingLightStuns(p)>0;
       const guardReady=guardCanStun(game,{...p,yaw:input.yaw});
       const medicReady=false;
       input.skill=guardReady||medicReady||noviceBotReady(game,p);
@@ -429,7 +429,7 @@ export function survivorInput(game,slot,p,dt,rules) {
     if(game.team)p.botTask={kind:"avoid",label:"หลบผี"};
     // Keep the torch off between perceived encounters. An empty battery
     // cannot illuminate the hallway; rely on skills, wards and escape.
-    input.light=usableLight(p);
+    input.light=usableLight(p)&&remainingLightStuns(p)>0;
     const d=distance(p,threat);
     const reach=attackRules(g).reach;
     const clearance=threat.moving?profile.caution+.55:threat.swing?reach+.22:1.27;

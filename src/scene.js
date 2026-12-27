@@ -62,7 +62,7 @@ import { createStage } from "./staging.js";
 import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
-import { usableLight } from "./inventory.js";
+import { usableLight, canIlluminate, lightRange, LIGHT_NORMAL_RANGE } from "./inventory.js";
 import { createVision,hunterRenderFar } from "./vision.js";
 import { buildStairwells } from "./stairwell.js";
 import { RISE, depth, height, onStair } from "./stairs.js";
@@ -119,7 +119,7 @@ export function createScene(canvas) {
   scene.background = new T.Color(0x101d1e);
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
-  const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, lampRange:{value:LIGHT_NORMAL_RANGE}, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.dorm={value:new T.Vector3()};
   u.dormLightMap={value:null};
   u.dormVariableMap={value:null};
@@ -454,6 +454,7 @@ export function createScene(canvas) {
     return syncViewport(lowQuality);
   }
   function render(time, game, me, view, shot) {
+    u.lampRange.value=LIGHT_NORMAL_RANGE;
     if(game&&osmanState(game)&&!game.result)game=stateFor(game,me);
     const bloodGame=game;osmanVisual.hide();if(!game||game.result||shot)osmanVisual.clear();
     if(dot)dot.style.visibility="";
@@ -691,7 +692,8 @@ export function createScene(canvas) {
     vision.update(spectating ? null : self,echoes,third);
     scene.background.setHex(game?.hospital&&self?.floor===ROOF?0x182d43:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : 1);
-    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
+    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && canIlluminate(self) ? (spectating?.64:1)*(usableLight(self)?1:.55) : 0;
+    if(u.lamp.value>0)u.lampRange.value=lightRange(self);
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const mask=game?.roomLights||0;u.roomMask.value.set(mask&4095,(mask>>>12)&4095);
@@ -881,7 +883,7 @@ export function createScene(canvas) {
           const turn=facing-obj.rotation.y;
           obj.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*16));
         }else obj.rotation.y=facing;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&canIlluminate(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,actorDistance(game,self,p));
         poseHuman(obj,{...visualHuman(ownThird&&!p.vault?{...p,...aim}:p,fear,work),aidDistance:pair?.distance,

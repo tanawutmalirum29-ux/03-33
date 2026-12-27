@@ -78,7 +78,7 @@ import { createScene } from "./scene.js";
 import { newGame, removePlayer, RULES, snapshotBatch, stateFor, step } from "./game.js";
 import { distance, locationLabel, sight } from "./floor.js";
 import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario } from "./story.js";
-import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
+import { carrying, itemTypes, wardCount, usableLight, canIlluminate } from "./inventory.js";
 import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { updateJournal } from "./journal.js";
@@ -1416,11 +1416,10 @@ function toggle() {
   if (!canSelectBelt() || actor()?.guardDaze) return;
   const player=game.players[me];
   if (!carrying(player,"light")) {view.light=false;syncTorchButton($("torch"),player,false);return notice("ไม่มีไฟฉาย",1100);}
-  if(!usableLight(player)){view.light=false;syncTorchButton($("torch"),player,false);return notice("แบตไฟฉายหมดแล้ว",1300);}
   view.light = !view.light;
   syncTorchButton($("torch"),player,view.light);
   sound("switch");
-  notice(view.light ? "เปิดไฟฉาย" : "ปิดไฟฉาย", 900);
+  notice(view.light ? (usableLight(player)?"เปิดไฟฉาย":"เปิดแสงฉุกเฉิน · 3 ม.") : "ปิดไฟฉาย", 900);
 }
 function useWard() {
   if (!canSelectBelt() || actor()?.guardDash || actor()?.guardDaze) return;
@@ -2549,9 +2548,9 @@ function refreshHUD() {
     return;
   }
   const torch=$("torch"),hasLight=carrying(p,"light"), charged=usableLight(p);
-  if(view.light&&!charged){
-    view.light=false;
-    if(hasLight){sound("switch");notice("แบตไฟฉายหมดแล้ว",1800);}
+  if(view.light&&!hasLight)view.light=false;
+  if(view.light&&hasLight&&!charged&&torch.dataset.state==="on"){
+    notice("แบตหมด · แสงฉุกเฉิน 3 ม. ไม่หยุดผู้ล่า",1800);
   }
   const enabled=syncTorchButton(torch,p,view.light);
   if(p.guardDaze)torch.disabled=true;
