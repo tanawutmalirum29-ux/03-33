@@ -1,5 +1,5 @@
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
-export const TRACE=Object.freeze({cooldown:150,windup:1.5,eyeY:1.57,markerY:1.2,coneDegrees:15,landingRadius:2,occupancy:.85});
+export const TRACE=Object.freeze({cooldown:150,windup:1.5,warningRadius:3,eyeY:1.57,markerY:1.2,coneDegrees:15,landingRadius:2,occupancy:.85});
 export const TRACE_COMMAND_LIMIT=8;
 export function traceBlockReason(g){
  if(!g||g.hearts===0||!g.active)return "inactive";
@@ -10,7 +10,7 @@ export function traceBlockReason(g){
  if(g.delay)return "recovering";
  if(g.transit)return "travel";
  if(g.shadowActive||g.shadowReform||g.cursedSwapRemaining||g.dash||g.listenTime||g.type==="blackout"&&g.power>0)return "skill";
- if(g.wardrobeSearch||g.doorPush)return "interacting";
+ if(g.wardrobeSearch||g.doorPush||g.vault||g.breakWall)return "interacting";
  if(hunterSkillLocked(g))return "spawn-lock";
  if(g.traceChannel)return "channel";
  if(g.perkRecharge>1e-9)return "cooldown";

@@ -1,7 +1,7 @@
 // Host-only decoys: not participants, inventory owners, rescue targets, or
 // network-controlled actors. A ghost receives a decoy as the owner's one
 // ordinary visible body, so its snapshot never contains both coordinates.
-import { clear,distance,sight } from "./floor.js";
+import { actorDistance,actorSight,clear,distance,sight } from "./floor.js";
 import { hospitalLiftDoorBlocks,hospitalStairStep } from "./hospital-plan.js";
 import { updateFloor } from "./stairs.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
@@ -95,7 +95,7 @@ export function tickMagicianDecoys(game,dt){
  }
 }
 const visible=(game,viewer,d)=>!!viewer&&!viewer.eliminated&&!viewer.obscured&&!viewer.hidden&&
- Number.isFinite(viewer.x)&&distance(viewer,d)<=HUNTER_VISUAL_RANGE&&sight(viewer,d,game);
+ Number.isFinite(viewer.x)&&actorDistance(game,viewer,d)<=HUNTER_VISUAL_RANGE&&actorSight(game,viewer,d);
 function view(d){
  // Deliberately indistinguishable from the ordinary walking survivor on the
  // hunter wire: no owner/private route/cast flag or alternate participant ID.

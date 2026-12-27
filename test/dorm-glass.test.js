@@ -21,13 +21,15 @@ test("V2 exterior bays use real dry glass and no legacy rain pane",()=>{
 });
 
 test("V2 bathroom washbasins use local mirror not a weather plane",()=>{
-  let mirrors=0;
-  for(const f of [2,3])for(const p of plans[f].props.filter(p=>p.kind==="bathroom-sink")){
+  const bedrooms=new Set(),shared=[];
+  for(const f of [1,2,3])for(const p of plans[f].props.filter(p=>p.kind==="bathroom-sink")){
     const {rows,b,art}=stub();assert(sanitary(p,b,art));
     assert(!rows.some(v=>v.includes("window")));
-    assert(rows.some(v=>v.includes("mirror")));mirrors++;
+    assert(rows.some(v=>v.includes("mirror")));
+    if(p.room)bedrooms.add(p.room);else shared.push(f);
   }
-  assert.equal(mirrors,24);
+  assert.equal(bedrooms.size,24);
+  assert.deepEqual(shared,[1,1,2]);
 });
 
 test("V2 room decoration never creates a second bathroom doorway from the parked leaf",()=>{

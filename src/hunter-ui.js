@@ -46,7 +46,7 @@ export function syncHunterPerk(button,g,holding){
     const angle=Math.min(360,Math.round(360*lockTime/duration))+"deg";
     if(button.style.getPropertyValue("--cooldown")!==angle)button.style.setProperty("--cooldown",angle);
   }
-  const status=aiming?"เล็งภารกิจ · ลากหมุนกล้อง · ปล่อยวาร์ป":
+  const status=aiming?"ลากเล็ง · ปล่อยวาร์ป · ยกเลิกด้วยปุ่มกากบาทหรือ Esc":
     activeTime>0?(id==="trace"?"กำลังวาร์ป · ":"เหลือ ")+time+" วิ"+(listening(g)?" · กดซ้ำหรือ Q เพื่อยกเลิก":""):
     spent?"หมดจำนวนครั้ง":lockTime>0?"รอ "+time+" วิ":button.disabled?(id==="trace"?traceReasonText(traceBlockReason(g)||"skill"):"ยังใช้ไม่ได้"):
     id==="trace"?"กดค้างเพื่อเล็ง · Q":"พร้อมใช้ · Q";

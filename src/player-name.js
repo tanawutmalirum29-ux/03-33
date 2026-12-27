@@ -1,3 +1,5 @@
+import { dormViewLayer } from "./dorm-path.js";
+
 const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("th",{granularity:"grapheme"}) : null;
 export const MAX_NAME_LENGTH=6;
 export function limitNameLength(value){
@@ -19,5 +21,6 @@ export const displayName=(name,slot)=>normalizeName(name)||("ผู้เล่�
 export function canShowNameTag(game,me,slot,visible,inSight,monitoring=false) {
   if(!game||game.ghost.slot===me||slot===me||monitoring||!visible||!inSight)return false;
   const viewer=game.players[me],target=game.players[slot];
-  return !!(viewer?.job&&viewer.job!=="blind"&&!viewer.eliminated&&!viewer.hidden&&target?.job&&!target.eliminated&&!target.hidden&&viewer.floor===target.floor);
+  return !!(viewer?.job&&viewer.job!=="blind"&&!viewer.eliminated&&!viewer.hidden&&target?.job&&!target.eliminated&&!target.hidden&&
+   (game.dorm?dormViewLayer(game,viewer,target):viewer.floor===target.floor));
 }

@@ -9,7 +9,7 @@ import { sanityFear } from "./sanity-ui.js";
 import { sameLiftTrip } from "./hospital.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { huntPressure } from "./investigation.js";
-import { distance, sight, walkingDistance } from "./floor.js";
+import { actorDistance, actorSight, distance, sight, walkingDistance } from "./floor.js";
 import { height } from "./stairs.js";
 import { botSpeed, ghostProfile, teamHunt } from "./hunt-tuning.js";
 
@@ -55,7 +55,7 @@ export function ghostPhysicalSight(g,p,game){
 export function ghostCanSee(g,p,game){return !magicianInvisible(p)&&ghostPhysicalSight(g,p,game);}
 export function hunterVisible(g,p,game){
   return !magicianInvisible(p)&&!!g&&g.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
-    [g.x,g.z,p.x,p.z].every(Number.isFinite)&&distance(g,p)<=HUNTER_VISUAL_RANGE&&sight(g,p,game);
+    [g.x,g.z,p.x,p.z].every(Number.isFinite)&&actorDistance(game,g,p)<=HUNTER_VISUAL_RANGE&&actorSight(game,g,p);
 }
 // These two cues have fixed, map-neutral radii without difficulty multipliers.
 export function fearSoundRange(kind,fear,perk){
