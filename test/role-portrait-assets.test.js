@@ -47,3 +47,31 @@ test("portrait outer edges contain the lit corridor, not the old solid-color voi
   assert.ok(range>22,"missing corridor detail behind "+role+": "+range);
  }
 });
+
+test("all role portraits use one camera and one floor anchor, regardless of height",async()=>{
+ const source=readFileSync(new URL("../src/scene.js",import.meta.url),"utf8");
+ const stage=source.slice(source.indexOf("function lobbyPortraits()"),source.indexOf("function profileStart()"));
+ const beforeTake=stage.slice(0,stage.indexOf("const take=(type,human)"));
+ const take=stage.slice(stage.indexOf("const take=(type,human)"));
+ assert.match(beforeTake,/lens\.position\.set\(0,1\.15,\.80\)/);
+ assert.match(beforeTake,/lens\.lookAt\(0,1\.15,-2\.55\)/);
+ assert.doesNotMatch(take,/lens\.(?:position|lookAt|fov|zoom)/);
+ assert.match(take,/obj\.position\.set\(0,0,-2\.55\)/);
+ const {createCanvas,loadImage}=await import("@napi-rs/canvas");
+ const edges=async url=>{
+  const im=await loadImage(readFileSync(new URL("../public/"+url,import.meta.url)));
+  const ctx=createCanvas(320,400).getContext("2d");
+  ctx.drawImage(im,0,0);
+  return [ctx.getImageData(0,0,18,400).data,ctx.getImageData(302,0,18,400).data];
+ };
+ const reference=await edges(ROLE_PORTRAITS.runner);
+ for(const [role,url] of Object.entries(ROLE_PORTRAITS)){
+  const actual=await edges(url);
+  let error=0,count=0;
+  for(let j=0;j<2;j++)for(let i=0;i<reference[j].length;i++){
+   if(i%4===3)continue;
+   error+=Math.abs(reference[j][i]-actual[j][i]);count++;
+  }
+  assert.ok(error/count<=6,"corridor/camera shifts behind "+role+": "+(error/count).toFixed(2));
+ }
+});
