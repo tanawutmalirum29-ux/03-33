@@ -1,4 +1,5 @@
 import {scoreSkillEpisode} from "./score-system.js";
+import {samePhotoDimension} from "./world-dimension.js";
 import {ROMAN_WALL as R,romanWallBlocked,wallProjection,vaultProgress} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
@@ -64,7 +65,7 @@ export function placeRomanWall(game,p,yaw=p?.yaw){
  // Preview never reveals invisible actors. Only the host refuses an
  // occupied placement (including an existing vault's committed route).
  for(const q of [...Object.values(game.players||{}),...hunters(game)]){
-  if(q.eliminated||q.escaped||q.hearts===0||q.floor!==w.floor||q.hidden||q.hospitalHide)continue;
+  if(!samePhotoDimension(p,q)||q.eliminated||q.escaped||q.hearts===0||q.floor!==w.floor||q.hidden||q.hospitalHide)continue;
   if(wallProjection(w,q.x,q.z).distance<R.body+R.thickness/2+.06)return false;
   if(q.vault)for(let i=0;i<=10;i++){
    const v=q.vault,x=v.fromX+(v.toX-v.fromX)*i/10,z=v.fromZ+(v.toZ-v.fromZ)*i/10;

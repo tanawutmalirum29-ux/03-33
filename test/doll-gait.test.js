@@ -138,6 +138,7 @@ test("standing nurse measures 1.82 m in shoes and cap and shares the costume atl
    assert(Math.abs(floor)<.002);
    assert(Math.abs(head.max.y-floor-1.82)<.005);
  }
+ poseGhost(root,{active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);
  root.traverse(mesh=>{
    if(!mesh.isMesh)return;
    if(mesh.userData.hopeEye){

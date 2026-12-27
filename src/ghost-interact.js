@@ -1,3 +1,4 @@
+import {samePhotoDimension} from "./world-dimension.js";
 import {romanVaultAction,beginVault} from "./roman-wall.js";
 import { plans } from "./dorm-plan.js";
 import { hospitalPlans } from "./hospital-plan.js";
@@ -94,7 +95,7 @@ export function tickGhostInteraction(game,g,dt,input){
  // Open the actual door whether empty or occupied. No automatic capture;
  // someone found may run, use a ward, or receive help under ordinary rules.
  game.wardrobeOpened={number:s.number,remaining:WARDROBE_SEARCH.open};
- for(const p of Object.values(game.players))if(!p.eliminated&&(p.hidden===s.number||game.hospital&&p.hospitalHide?.id===s.number&&p.hospitalHide.phase==="enter")){
+ for(const p of Object.values(game.players))if(samePhotoDimension(g,p)&&!p.eliminated&&(p.hidden===s.number||game.hospital&&p.hospitalHide?.id===s.number&&p.hospitalHide.phase==="enter")){
   if(game.hospital&&p.hospitalHide&&!leaveHospitalHide(game,p))continue;
   p.hidden=0;p.hideTime=0;p.ejections=(p.ejections||0)+1;
  }

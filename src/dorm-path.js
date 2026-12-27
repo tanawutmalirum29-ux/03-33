@@ -41,6 +41,7 @@ const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
 const lowProps={bed:1.06,burnt:1.06,covered:1.06,bench:1.2,sofa:1.2,cot:1.12,
   toilet:1,washer:1.16,crate:.91,bin:1.18,well:.96,stove:1.22,counter:1.2};
 export function dormClear(game,x,z,f,r=.23,lensY=0){
+  if(lensY-r<1.7&&game?.photoCameras?.some(c=>c.floor===f&&Math.hypot(c.x-x,c.z-z)<.42+r))return false;
   if(lensY-r<=ROMAN_WALL.height&&romanWallBlocked(game,x,z,f,r))return false;
   if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
     lensY-r<=(lowProps[b.kind]??Infinity)))return false;
@@ -142,14 +143,15 @@ function bake(){
 const cache=new WeakMap();
 const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const estimate=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z)+Math.abs(a.floor-b.floor)*2;
-const nearest=p=>{
+const cameraClear=(game,p)=>!(game?.photoCameras||[]).some(c=>c.floor===p.floor&&Math.hypot(c.x-p.x,c.z-p.z)<.65);
+const nearest=(p,game)=>{
   const n=cell(p.x,p.z,p.floor);
-  if(open[n])return n;
+  if(open[n]&&cameraClear(game,position(n)))return n;
   let choice,dist=Infinity;
   for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
     const m=n+i+j*W;
     if(!open[m])continue;
-    const q=position(m),d=length(p,q);
+    const q=position(m),d=length(p,q);if(!cameraClear(game,q))continue;
     if(d<dist&&q.floor===p.floor&&!solid[p.floor].some(w=>intersects(p,q,w,.225))){choice=m;dist=d;}
   }
   return choice;
@@ -180,7 +182,7 @@ export function dormRoute(game,from,to){
   if(!open)bake();
   const onFlight=stairAt(to);
   const landing=onFlight?stairFoot(onFlight,to.floor,to.z>onFlight.z-run/2):to;
-  const start=nearest(from),end=nearest(landing);
+  const start=nearest(from,game),end=nearest(landing,game);
   if(start==null||end==null)return [];
   const locked=!game.dorm.done.includes("unlock"), fire=game.dorm.done.includes("fireKey");
   const gate312=plans[3].doors.find(d=>d.number===312);
@@ -201,7 +203,7 @@ export function dormRoute(game,from,to){
     const relax=(m,step)=>{
       const next=g+step;
       if((cost.get(m)??Infinity)<=next)return;
-      const p=position(m);
+      const p=position(m);if(!cameraClear(game,p))return;
       if(locked&&p.floor===gate312.floor&&contains(gate312,p.x,p.z,.24))return;
       if(!fire&&p.x>23&&fireGates[p.floor].some(gate=>contains(gate,p.x,p.z,.24)))return;
       cost.set(m,next);prev.set(m,n);push(queue,{n:m,score:next+estimate(p,to),g:next});

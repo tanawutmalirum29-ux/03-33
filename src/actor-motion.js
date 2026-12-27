@@ -19,7 +19,7 @@ export function tickAnimation(actor,dt) {
 export function visualHuman(p,fear=0,questPose=p.questPose) {
   const a=p.animation;
   return {
-    vault:p.vault,moving:p.motion||0, motionX:p.motionX,motionZ:p.motionZ,
+    vault:p.vault,photoPoseTime:p.photoPoseTime,photoPosePhase:p.photoPosePhase,moving:p.motion||0, motionX:p.motionX,motionZ:p.motionZ,
     firstAidPose:p.firstAidPose,rescuing:p.rescuing!=null,repairing:!!p.repair,camera:p.camera!=null, running:!!p.running, yaw:p.yaw||0,pitch:p.pitch||0,
     action:a?.kind||"",actionProgress:a?1-a.remaining/a.duration:0,
     crouch:!!p.crouch,downed:!!p.downed,hurt:p.downed?1:(a?.kind==="caught"||a?.kind==="injured")?a.remaining/a.duration:0,

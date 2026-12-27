@@ -29,7 +29,7 @@ for(const map of ["dorm","hospital"]){
       pick(r,slot,"random","trace");
       assert(move(r,slot,8).ok);
       assert.deepEqual(choice(r),["warden",true,"trace"]);
-      assert.equal(roundHunters(r,()=>.99).ghostType,"shadow");
+      assert.equal(roundHunters(r,()=>.99).ghostType,"osman");
       assert.equal(roundHunters(r,()=>.99).ghostPerk,"trace");
       assert.equal(seatAt(r,9),undefined);assert(canStart(r));
     }

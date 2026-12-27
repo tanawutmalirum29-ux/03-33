@@ -94,11 +94,11 @@ test("dash uses common physical hit and two hunters are independently equipped",
 test("red eyes follow each head and use depth tested unlit material, never outline or preview",()=>{
  const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
  for(const type of Object.keys(ghosts)){
-  const root=makeGhostModel(mats,type),r=root.userData.rig,eyes=r.hopeEyes;
-  assert.equal(eyes.parent,r.head);assert(!eyes.visible);
+  const root=makeGhostModel(mats,type),r=root.userData.rig;
   poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:false},0,0);
-  assert.equal(eyes.children.length,0);
-  poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);assert(eyes.visible);
+  assert.equal(r.hopeEyes,undefined,"no extra mesh or material before the passive activates");
+  poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);
+  const eyes=r.hopeEyes;assert.equal(eyes.parent,r.head);assert(eyes.visible);
   const pupil=eyes.children[0];
   assert(root.userData.ownedMaterials.includes(pupil.material));
   assert(eyes.children[0].material.depthTest);assert(eyes.children[0].material.depthWrite);assert(eyes.children[0].material.isMeshBasicMaterial);

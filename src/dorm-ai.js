@@ -120,6 +120,7 @@ function direction(game,p,goal,dt,speed,travel=false){
   if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
   return walk;
 }
+export function dormNavigateInput(game,p,goal,dt,speed){return direction(game,p,goal,dt,speed);}
 const brains=new WeakMap();
 const alive=p=>p&&!p.eliminated&&!p.escaped&&!p.downed;
 const point=p=>({x:p.x,z:p.z,floor:p.floor,v2:true});
@@ -494,8 +495,9 @@ export function selectDormGhostTarget(game,team,{min=0,max=Infinity,filter=()=>t
 }
 const patrol=[{x:-8,z:-9.8},{x:8,z:-9.8},{x:-8,z:9.8},{x:8,z:9.8}];
 const hunters=new WeakMap();
-export function dormHunt(game,team,dt,speed){
+export function dormHunt(game,team,dt,speed,goal=null){
   const g=game.ghost,sensed=selectDormGhostTarget(game,team);
+  if(goal)return direction(game,g,goal,dt,speed);
   let mind=hunters.get(g);if(!mind){mind={last:null,stuck:0,floors:0};hunters.set(g,mind);}
   if(sensed){
     const [slot,p]=sensed;

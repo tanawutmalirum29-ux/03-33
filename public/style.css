@@ -2611,3 +2611,12 @@ html #hud .hudTools {
 #hud:is(.transit,.questOpen,.downed,.monitoring,.hiding,.ghostRespawning) #romanBreak{display:none!important}
 #romanAimHint{position:absolute;left:50%;top:25%;transform:translateX(-50%);max-width:42%;padding:5px 9px;background:#071615df;border:1px solid #9fe5bb;border-radius:4px;color:#c7ffda;font-size:clamp(11px,2.5cqh,16px);pointer-events:none;text-align:center}
 @media(pointer:coarse){#romanBreak kbd{display:none}}
+
+/* Osman photo-only HUD; separate compact status from touch combat controls. */
+#osmanStatus{position:absolute;z-index:5;top:calc(var(--top) + 52px);left:50%;transform:translateX(-50%);padding:6px 11px;min-width:148px;max-width:min(55%,280px);border:1px solid #d3cbb4;background:#101819df;text-align:center;border-radius:6px;color:#e7e3d5;line-height:1.2;pointer-events:none}
+#osmanStatus small{display:block;margin-top:3px;font-size:clamp(10px,1.9vmin,14px)}
+#osmanStatus b{font-size:clamp(13px,2.8vmin,19px)}#osmanStatus[data-collapse=true]{border-color:#cf8584;color:#ffd7cc}
+#osmanBearing{display:inline-block;margin-left:4px;color:#ffdc92}
+#hud #actionGrid #osmanProtect{grid-area:auxiliary;--accent:#f0d3a1;--ink:#5a4931;touch-action:none}
+#osmanProtectProgress{position:absolute;width:74%;height:4px;bottom:13%;left:13%;accent-color:#fff0b7}
+@media(max-height:420px){#osmanStatus{top:calc(var(--top) + 42px);padding:3px 6px}}

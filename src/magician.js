@@ -1,4 +1,5 @@
 import {scoreEvent} from "./score-system.js";
+import {samePhotoDimension,dimensionPoint,dimensionMapFor} from "./world-dimension.js";
 // Host-only decoys: not participants, inventory owners, rescue targets, or
 // network-controlled actors. A ghost receives a decoy as the owner's one
 // ordinary visible body, so its snapshot never contains both coordinates.
@@ -53,7 +54,7 @@ export function castMagician(game,p){
  if(!magicianReady(game,p))return false;
  const owner=ownerOf(game,p);
  let list=records.get(game);if(!list){list=new Map();records.set(game,list);}
- const d={owner,job:"magician",name:p.name,x:p.x,z:p.z,floor:p.floor,...(p.v2?{v2:true}:{}),
+ const d={...dimensionPoint(p,{}),owner,job:"magician",name:p.name,x:p.x,z:p.z,floor:p.floor,...(p.v2?{v2:true}:{}),
   yaw:p.yaw,pitch:p.pitch||0,lives:p.lives,bot:!!p.bot,shield:0,hidden:0,eliminated:false,light:false,running:false,crouch:false,
   motion:0,motionX:0,motionZ:0,startX:p.x,startZ:p.z,goal:p.yaw,chooseIn:0,seed:((Number(owner)+1)*1438927+Math.round((game.team?.time||0)*1000))>>>0};
  chooseHeading(game,d);
@@ -82,16 +83,16 @@ export function tickMagicianDecoys(game,dt){
  const list=records.get(game);if(!list)return;
  for(const [id,d] of list){
   const owner=game.players[id];
-  if(!magicianInvisible(owner)||owner.power<=dt+eps||game.result){list.delete(id);continue;}
-  const before={x:d.x,z:d.z},seconds=Math.min(dt,owner.power);
+  if(!magicianInvisible(owner)||!samePhotoDimension(owner,d)||owner.power<=dt+eps||game.result){list.delete(id);continue;}
+  const world=dimensionMapFor(game,d),before={x:d.x,z:d.z},seconds=Math.min(dt,owner.power);
   let left=seconds;
   while(left>eps){
    const part=Math.min(.035,left);left-=part;d.chooseIn-=part;
-   if(d.chooseIn<=0)chooseHeading(game,d);
+   if(d.chooseIn<=0)chooseHeading(world,d);
    const angle=wrap(d.goal-d.yaw);d.yaw=wrap(d.yaw+Math.sign(angle)*Math.min(Math.abs(angle),part*5));
-   const q=legalStep(game,d,d.yaw,MAGICIAN.walk*part);
+   const q=legalStep(world,d,d.yaw,MAGICIAN.walk*part);
    if(q){d.x=q.x;d.z=q.z;d.floor=q.floor;}
-   else{d.chooseIn=0;chooseHeading(game,d);}
+   else{d.chooseIn=0;chooseHeading(world,d);}
   }
   d.motionX=(d.x-before.x)/seconds;d.motionZ=(d.z-before.z)/seconds;d.motion=Math.hypot(d.motionX,d.motionZ);
  }
@@ -101,7 +102,7 @@ const visible=(game,viewer,d)=>!!viewer&&!viewer.eliminated&&!viewer.obscured&&!
 function view(d){
  // Deliberately indistinguishable from the ordinary walking survivor on the
  // hunter wire: no owner/private route/cast flag or alternate participant ID.
- return {job:d.job,name:d.name,x:d.x,z:d.z,floor:d.floor,...(d.v2?{v2:true}:{}),
+ return {...dimensionPoint(d,{}),job:d.job,name:d.name,x:d.x,z:d.z,floor:d.floor,...(d.v2?{v2:true}:{}),
   yaw:d.yaw,pitch:d.pitch,lives:d.lives,bot:d.bot,shield:0,hidden:0,eliminated:false,
   light:false,running:false,crouch:false,motion:d.motion,motionX:d.motionX,motionZ:d.motionZ,items:[],power:0};
 }

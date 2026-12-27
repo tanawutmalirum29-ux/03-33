@@ -1,5 +1,8 @@
+import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
+import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
+import {photoDimension,samePhotoDimension} from "./world-dimension.js";
 import {scoreEchoEffect} from "./echo.js";
-import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill} from "./score-system.js";
+import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill,scoreSkillEpisode} from "./score-system.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
 import {placeRomanWall,beginVault,tickVault,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
@@ -29,11 +32,11 @@ import { initExitOpenings, cancelExitOpening, tickExitOpening, exitOpeningsFor, 
 import { tickQuestCompletions,questCompletionNotices,questFailures,questExposureFor } from "./quest-completion.js";
 import { newDorm,available,escapeReady } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
-import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
+import { dormHunt, dormSurvivor, dormNavigateInput, selectDormGhostTarget } from "./dorm-ai.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
 import { B,hospitalPlans,hospitalClear,hospitalStairStep,hospitalLiftDoorBlocks } from "./hospital-plan.js";
 import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding,hospitalCaseComplete } from "./hospital.js";
-import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
+import { hospitalBotInput,hospitalNavigateInput,hospitalHunt } from "./hospital-bot.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
@@ -120,7 +123,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(dormV2||map==="hospital"){
     if(secondGhost){
-      const type=Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
+      const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&Object.hasOwn(ghosts,"osman")?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
       game.partner={...game.ghost,secondary:true,slot:secondGhost.slot??null,type,noises:[],roamSeed:(Math.random()*4294967296)>>>0,
         perk:resolvePerk(secondGhost.perk||"random",type,!!game.rescuePilot)};
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
@@ -157,10 +160,15 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   initScore(game);
   initRoundOutcome(game,names);
   tickCursedDolls(game,0);
+  if(hunters(game).some(g=>g.type==="osman")){const cameras=osmanCameras(game);if(cameras.some(c=>!cameraPlacementValid(game,c)))throw Error("Invalid authored Osman camera");initOsmanWorld(game,cameras);}
   return game;
 }
 
 function dropCarriedItems(game, player) {
+  if(photoDimension(player)){returnOsmanActor(game,player,{onExit:p=>clearOsmanInteractions(game,p)});return withRealOsmanMap(game,()=>dropRealItems(game,player));}
+  return dropRealItems(game,player);
+}
+function dropRealItems(game,player){
   cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);
   // Release unique quest items before flipping the eliminated flag. Their
   // existing IDs and location remain authoritative and teammates can recover.
@@ -214,6 +222,7 @@ export function survivorRoster(game){
 export function snapshotBatch(game){
   const batch={};
   const project=slot=>stateFor(game,slot,batch);
+  if(osmanState(game))return project;
   project.shared=slot=>{
     if(!game.players[slot]||game.result||hunters(game).some(g=>g.slot===slot))throw Error("Invalid survivor seat");
     batch.split=true;
@@ -224,7 +233,31 @@ export function snapshotBatch(game){
 }
 export function stateFor(game, slot, batch={}) {
   const g=slot!=null&&game.partner?.slot===slot?game.partner:game.ghost;
-  return asHunter(game,g,()=>projectState(game,slot,batch));
+  const state=osmanState(game),viewer=hunters(game).find(h=>slot!=null&&h.slot===slot)||game.players[slot];
+  if(!state)return asHunter(game,g,()=>projectState(game,slot,batch));
+  return asHunter(game,g,()=>withOsmanMap(game,viewer,()=>osmanRecipientView(game,viewer,projectState(game,slot,{}),slot)));
+}
+function osmanRecipientView(game,viewer,view,slot){
+  const state=osmanState(game);
+  const own=String(slot);
+  if(view.players)for(const [id,p] of Object.entries(view.players)){
+    if(id!==own&&!samePhotoDimension(viewer,game.players[id]))view.players[id]={obscured:true,eliminated:!!game.players[id]?.eliminated};
+    else if(id!==own&&p.osmanNotice)delete view.players[id].osmanNotice;
+  }
+  for(const kind of ["ghost","partner"]){
+    const h=game[kind],v=view[kind];if(!h||!v)continue;
+    if(!samePhotoDimension(viewer,h))view[kind]={obscured:true,type:h.type,slot:h.slot,secondary:!!h.secondary,active:false};
+  }
+  // Until each independently scoped positional overlay has dedicated
+  // coverage, keep that channel absent during an open photo world.
+  if(state.world){
+    for(const key of ["taskLinkView","traceWarnings","bloodMarks","questExposure","questCompletionNotices","questFailures","dormTaskClaims","magicianDecoys","cursedDolls","haunt"])delete view[key];
+    view.team=null;
+    view.noviceZones=publicNoviceZones(game,viewer);
+    if(photoDimension(viewer)){delete view.questView;delete view.questOverview;delete view.firstAid;}
+  }
+  view.osman=osmanPublicStatus(game,viewer);
+  return view;
 }
 function publicShadowHunter(g){
  const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,shadowWalkDir,shadowWalkOut,shadowWalkOutTime,shadowDashQueued,...rest}=g;
@@ -240,7 +273,7 @@ function projectState(game,slot,batch){
   const warnings=traceWarnings(game);if(warnings.length)publicGame.traceWarnings=warnings;
   if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
   // Private puzzle solutions / nonces never cross into another actor’s frame.
-  if(game.questEnabled && !hunters(game).some(g=>g.slot===slot)){
+  if(game.questEnabled && !photoDimension(game.players[slot]) && !hunters(game).some(g=>g.slot===slot)){
     publicGame.questView=questView(game,game.players[slot]);
     publicGame.questOverview=batch.overview??=game.hospital?hospitalQuestOverview(game).filter(q=>q.owner!=null||q.stage>0||q.steps>0).map(({id,owner,stage,steps,progress,status})=>({id,owner,stage,steps,progress:Math.round(progress*100)/100,status})):questOverview(game);
   }
@@ -339,6 +372,7 @@ function projectState(game,slot,batch){
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
   if(!crawl&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
+  const before=osmanState(game)?{...player}:null;
   const { yaw, forward, right, run } = input;
   // Stationary actors cannot cross a stair or a door. Their interaction
   // timers and novice fields still run at full simulation frequency.
@@ -346,7 +380,7 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
     if(player.type)applyNoviceField(game,player);
     return;
   }
-  const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run);
+  const pace=(crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run))*(player.type==="osman"?OSMAN.speed:1);
   const amount = (pace * paceScale * (player.type?noviceSlow(game,player):1) * dt) / Math.max(1, Math.hypot(forward, right));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   const x = player.x + (cos * right - sin * forward) * amount;
@@ -363,9 +397,9 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
   if(game.hospital){
     // Walking owns both axes; crossing the U-landing changes floor with no teleport.
     const sx=hospitalStairStep(player,x,player.z);
-    if(!hospitalLiftDoorBlocks(game,player,sx)&&hospitalClear(sx.x,sx.z,sx.floor,game))Object.assign(player,{x:sx.x,z:sx.z,floor:sx.floor});
+    if(!hospitalLiftDoorBlocks(game,player,sx)&&clear(sx.x,sx.z,sx.floor,powered,cctvUnlocked(game),game))Object.assign(player,{x:sx.x,z:sx.z,floor:sx.floor});
     const sz=hospitalStairStep(player,player.x,z);
-    if(!hospitalLiftDoorBlocks(game,player,sz)&&hospitalClear(sz.x,sz.z,sz.floor,game))Object.assign(player,{x:sz.x,z:sz.z,floor:sz.floor});
+    if(!hospitalLiftDoorBlocks(game,player,sz)&&clear(sz.x,sz.z,sz.floor,powered,cctvUnlocked(game),game))Object.assign(player,{x:sz.x,z:sz.z,floor:sz.floor});
   }else if(game.dorm){
     if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x=x;
     const next={x:player.x,z,floor:player.floor,v2:true};
@@ -378,8 +412,17 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
     updateFloor(player);
   }
   if(player.type)applyNoviceField(game,player);
+  if(before&&crossOsmanPortal(game,player,before,{onCross:p=>clearOsmanInteractions(game,p)})){
+    // Stop any following actions in the old map within this host tick.
+    input.use=input.ward=input.skill=input.drop=input.attack=input.perk=input.channel=false;delete input.work;
+  }
 }
 
+function clearOsmanInteractions(game,p){
+  cancelExitOpening(game,p);cancelQuestWork(game,p);interruptFirstAid(game,p);cancelPhotoAim(p,true);
+  delete p.work;delete p.repair;delete p.questPose;delete p.rescuing;delete p.echo;delete p.camera;p.camera=null;
+  if(p.type){cancelTrace(p,"dimension");cancelGhostInteraction(p);p.noises=[];p.heard=p.trail=p.search=p.routeTo=p.destination=null;}
+}
 // Physical beam aiming remains separate from the ghost-sight stun limit.
 export function beamHits(game, p) {
   const g=game.ghost;
@@ -405,7 +448,7 @@ export function beamCanStun(game,p){
 }
 
 export function canWard(p, g, game) {
-  if(!p||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||dashProtected(g)||goldProtected(g)||!sight(p,g,game))return false;
+  if(!p||!samePhotoDimension(p,g)||p.eliminated||p.downed||p.hidden||watching(p)||!wardCount(p)||!g.active||g.delay||g.stun||g.stunRest||dashProtected(g)||goldProtected(g)||!sight(p,g,game))return false;
   const d=distance(p,g);
   if(d>RULES.wardReach*wardReachMultiplier(p)||!Number.isFinite(p.yaw))return false;
   const forward=(p.x-g.x)*Math.sin(p.yaw)+(p.z-g.z)*Math.cos(p.yaw);
@@ -475,7 +518,7 @@ function haunt(game, inputs, dt) {
   const previousStun=g.stun;
   g.stun = Math.max(0,g.stun-dt);
   g.stunRest=previousStun>0&&!g.stun?1:Math.max(0,(g.stunRest||0)-dt);
-  const team = [...Object.entries(game.players),...magicianDecoyEntries(game)].filter(([, p]) => standing(p) && !p.shield && !p.hidden && together(p, g))
+  const team = [...Object.entries(game.players),...magicianDecoyEntries(game),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([, p]) => (p.echo||standing(p)) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
@@ -503,7 +546,7 @@ function haunt(game, inputs, dt) {
   // A stopped ghost cannot bank an attack; recovery still counts down.
   if(g.vault){tickVault(game,g,dt);return;}
   if(g.breakWall&&tickRomanBreak(game,g,dt,input?{...input,skill,attack,perk,use:shadowIntent}:null))return;
-  if (stopped) {cancelTaskLinkDetach(game,g);if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
+  if (stopped) {if(g.type==="osman")cancelOsmanCapture(game);cancelTaskLinkDetach(game,g);if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
   // player's input intact so they can walk again without releasing it.
@@ -514,11 +557,18 @@ function haunt(game, inputs, dt) {
     tickAttack(game,dt);
     return;
   }
-  if(g.perk==="trace"&&!controlled){
+  if(g.type==="osman"&&g.osmanPhoto){if(input&&Math.hypot(input.forward||0,input.right||0)>.12)cancelOsmanCapture(game);return;}
+  const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>!p.echo&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
+  if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
+  if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){
+    const c=osmanState(game)?.cameras.find(c=>osmanCaptureReady(game,g,c.id));
+    if(c&&beginOsmanCapture(game,g,c.id))return;
+  }
+  if(g.perk==="trace"&&!controlled&&!photoDimension(g)){
     if(g.traceChannel){tickTrace(game,g,dt);return;}
     if(botTrace(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
   }
-  if(g.perk==="trace"&&(g.traceAiming||g.traceChannel||trace)){
+  if(g.perk==="trace"&&!photoDimension(g)&&(g.traceAiming||g.traceChannel||trace)){
     if(input&&Number.isFinite(input.yaw)&&!g.attack&&!g.dash)g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
     const channel=g.traceChannel;
@@ -599,7 +649,7 @@ function haunt(game, inputs, dt) {
   if (input) {
     if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
-    if (skill&&g.type!=="shadow"&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
+    if (skill&&g.type!=="shadow"&&g.type!=="osman"&&!swinging(g)&&!g.wardrobeSearch&&!g.doorPush) activate(game, g);
   }
   if (!g.active) return;
   if(dashing(g)){
@@ -631,7 +681,7 @@ function haunt(game, inputs, dt) {
   }
   if(tickGhostInteraction(game,g,dt,input)){tickAttack(game,dt);return;}
   // Bots request the same attack only against a visible, in-range person.
-  if(attackReady(g)){
+  if(attackReady(g)&&!osmanRecovering(game,g)){
     if(controlled){if(attack)beginAttack(g);}
     else {
       // In a solo encounter the bot chooses to wait out a directly aimed
@@ -685,6 +735,10 @@ function haunt(game, inputs, dt) {
   if (controlled) {
     if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
   } else {
+    if(osmanGoal?.portal&&g.floor===osmanGoal.point.floor&&distance(g,osmanGoal.point)<4){
+      const goal=osmanGoal.point,d=distance(g,goal);
+      if(d>.025){const yaw=Math.atan2(g.x-goal.x,g.z-goal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*RULES.ghostSpeed*OSMAN.speed)),right:0,run:false},dt,RULES.ghostSprint);return;}
+    }
     const nearby = game.dorm?selectDormGhostTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
     if(!g.search&&!g.recharge&&!soloCautious){
@@ -699,11 +753,15 @@ function haunt(game, inputs, dt) {
     if(game.dorm){
       const pace=soloCautious&&!g.beamResisting?.48:1;
       const speed=botChaseSpeed(game)*pace;
-      const walk=dormHunt(game,team,dt,speed);
+      const walk=dormHunt(game,team,dt,speed,osmanGoal?.point);
       g.yaw=walk.yaw+Math.PI;
       move(game,g,walk,dt,RULES.ghostSprint,false,speed/RULES.ghostSpeed);
-    }else if(game.hospital){hospitalHunt(game,team,dt,(soloCautious&&!g.beamResisting?.48:1)*noviceSlow(game,g));applyNoviceField(game,g);}
-    else pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
+    }else{
+      const before=osmanState(game)?{...g}:null,pace=(soloCautious&&!g.beamResisting?.48:1)*(g.type==="osman"?OSMAN.speed:1);
+      if(game.hospital){hospitalHunt(game,team,dt,pace*noviceSlow(game,g),osmanGoal?.point);applyNoviceField(game,g);}
+      else pursue(game,team,dt,pace,osmanGoal?.point);
+      if(before)crossOsmanPortal(game,g,before,{onCross:p=>clearOsmanInteractions(game,p)});
+    }
   }
 }
 
@@ -753,6 +811,10 @@ function settleVaultImpact(game,p){
 }
 function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
+    if(target.echo){
+      hitOsmanEcho(game,g,slot,{notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}});
+      g.delay=HIT_RECOVERY_SECONDS;return;
+    }
     if(target.shield>0){blockHitRecovery(g);return;}
     const interrupted=!!(target.work||target.questPose||target.repair||target.exitPose);
     interruptFirstAid(game,target,{hit:true});
@@ -809,8 +871,18 @@ function applyHunterImpact(game,g,victim,dt){
     delete g.huntRest;
 }
 // Runs on the solo player or the friend's computer that created the room.
+function osmanFinishHooks(game){return {onExit:p=>clearOsmanInteractions(game,p),damage:p=>{
+  // Echo hits are temporary. Only the unrecovered image that actually
+  // injures a survivor earns a heart, once per affected player.
+  const {owner,world}=osmanState(game);
+  const interrupted=!!(p.work||p.questPose||p.repair||p.exitPose);
+  injure(game,p);
+  scoreImpact(game,owner,p,1);
+  if(interrupted)scoreEvent(game,owner,"interrupt");
+  scoreSkillEpisode(game,owner,"osman:"+world.id);
+},notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}};}
 export function step(game, inputs, dt) {
-  if(game.result){clearTaskLinks(game);return;}
+  if(game.result){clearTaskLinks(game);advanceOsmanWorld(game,Math.max(dt||0,.0001),osmanFinishHooks(game));return;}
   if(!Number.isFinite(dt)||dt<=0)return;
   const waiting=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&waitingToHunt(g));
   const dead=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&hunterDead(g));
@@ -819,7 +891,7 @@ export function step(game, inputs, dt) {
   const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
+  const boundary=Math.min(osmanBoundary(game),...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
@@ -833,204 +905,10 @@ export function step(game, inputs, dt) {
   for(const g of hunters(game))if(g.active&&g.wakeRemaining)g.wakeRemaining=0;
   if(game.hospital&&!practiceTimerPaused(game))game.elapsedPlay=(game.elapsedPlay||0)+Math.min(dt,Math.max(0,game.seconds));
   if(game.hospital)tickHospitalLifts(game,dt);
+  if(osmanState(game)?.world)withOsmanMap(game,osmanState(game).world.id,()=>{if(game.hospital)tickHospitalLifts(game,dt);tickRoomDoor(game,dt);tickRomanWalls(game,dt);});
   tickTeam(game,dt);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
-  for (const [slot, player] of Object.entries(game.players)) {
-    const intent=inputs[slot]?.taskLink;if(intent){delete inputs[slot].taskLink;if(!player.bot)handleTaskLinkInput(game,player,intent);}
-    if(practiceHumanPaused(game,player)){
-      // Suspend the bot's decisions, not its physical responses to the
-      // trainee. Existing shield/skill/injury timers still expire, while
-      // a real player may attack or rescue the stationary target.
-      if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);player.injuryTime=Math.max(0,(player.injuryTime||0)-dt);player.shield=Math.max(0,(player.shield||0)-dt);tickRescueShield(player,dt);tickPower(player,dt);tickAnimation(player,dt);}
-      player.motion=player.motionX=player.motionZ=0;player.running=false;player.light=false;
-      cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;delete player.rescuing;continue;
-    }
-    if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
-    if (player.eliminated || player.downed) {
-      clearMagician(game,player);delete player.guardDaze;delete player.guardDash;
-      interruptFirstAid(game,player);
-      cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
-      const input = inputs[slot];
-      // A downed survivor may crawl slowly on the current floor, never
-      // use objects, sprint, hide or force a stair transition. Do not
-      // accelerate or reset the existing rescue deadline.
-      if(player.downed){
-        // A downed body inside a moving cabin is still a physical rider.
-        // Its rescue clock continues, but crawling cannot enter the shaft.
-        if(player.transit?.kind==="lift"){tickTravel(player,input,dt,game);continue;}
-        tickAnimation(player,dt);tickPower(player,dt);player.running=false;player.crouch=false;player.motion=player.motionX=player.motionZ=0;
-        let crawlInput=input;
-        if(player.bot&&!player.downed.helper){
-          const ally=Object.values(game.players).filter(q=>standing(q)&&q.floor===player.floor&&distance(player,q)>1.4&&distance(player,q)<6&&sight(player,q,game)).sort((a,b)=>distance(player,a)-distance(player,b))[0];
-          if(ally)crawlInput={yaw:Math.atan2(player.x-ally.x,player.z-ally.z),pitch:0,forward:1,right:0};
-        }
-        if(crawlInput&&Number.isFinite(crawlInput.yaw)&&Number.isFinite(crawlInput.forward)&&Number.isFinite(crawlInput.right)){
-          const old={x:player.x,z:player.z,floor:player.floor};
-          player.yaw=crawlInput.yaw;player.pitch=Number.isFinite(crawlInput.pitch)?crawlInput.pitch:0;
-          move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right,run:false},dt,RULES.sprint,true);
-          if(player.floor!==old.floor)Object.assign(player,old);
-          player.motion=Math.hypot(player.x-old.x,player.z-old.z)/Math.max(dt,.0001);
-          player.motionX=(player.x-old.x)/Math.max(dt,.0001);player.motionZ=(player.z-old.z)/Math.max(dt,.0001);
-          if(player.motion>.12)recordListenActivity(game,player,"movement");
-        }
-      }
-      // Consume all stale action taps even if the downed/removed player
-      // tries to send malicious inventory or skill input.
-      if (input) input.use = input.ward = input.skill = input.drop = input.channel = false;
-      continue;
-    }
-    player.shield = Math.max(0, player.shield - dt);tickRescueShield(player,dt);
-    player.running = false;player.crouch=false;
-    player.motion=player.motionX=player.motionZ=0;
-    player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
-    tickAnimation(player,dt);
-    tickPower(player, dt);
-    if(tickGuardDaze(player,dt)){
-      interruptFirstAid(game,player);
-      cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.repair;
-      const stale=inputs[slot];if(stale){stale.use=stale.ward=stale.skill=stale.drop=stale.channel=false;delete stale.work;}
-      continue;
-    }
-    if(player.vault){
-      if(inputs[slot]){inputs[slot].use=inputs[slot].ward=inputs[slot].skill=inputs[slot].drop=inputs[slot].channel=false;delete inputs[slot].work;}
-      tickVault(game,player,dt);settleVaultImpact(game,player);continue;
-    }
-    if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
-    let input = player.bot ? recentWalk(game,player,markDormBotIntent)??(game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
-    if(player.job==="engineer"){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
-    input=aidBotInput(game,player,input);
-    const treating=firstAidInput(game,player,input);
-    if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
-    if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
-    if(player.bot&&(therapyBotReady(game,player,input)||magicianBotReady(game,player,input)))input.skill=true;
-    if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
-    const opening=tickExitOpening(game,player,input,dt);
-    if(input?.use==="exit:cancel")input.use=false;
-    if(opening){cancelPhotoAim(player);recordListenActivity(game,player,"repair");}
-    if(game.dorm){
-      tickWork(game,player,input,dt,slot);
-      if(game.result){cancelPhotoAim(player);return;}
-      if(player.eliminated){cancelPhotoAim(player,true);continue;} // an individual escape ends this actor’s tick
-    }
-    const previousCamera=player.camera, previousHidden=player.hidden;
-    const questMove=player.questPose&&input&&(Math.hypot(input.forward||0,input.right||0)>.12||input.skill||input.ward||input.drop);
-    if(questMove){
-      cancelQuestWork(game,player);
-      // A move plus a stale quest tap is a cancel, not a fresh checkpoint.
-      if(typeof input.use==="string"&&input.use.startsWith("quest:"))input.use=false;
-    }
-    if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt, game) || !input) {
-      if(!input)tickPhotoAim(game,player,undefined,dt);else cancelPhotoAim(player);cancelQuestWork(game,player);delete player.repair;
-      if(previousCamera!=null&&player.camera!==previousCamera){recordListenActivity(game,player,"camera");if(player.camera==null)animate(player,"stopCamera");}
-      if(previousHidden&&!player.hidden){recordListenActivity(game,player,"leave");animate(player,"leave");}
-      continue;
-    }
-    input.channel = false;player.crouch=input.crouch===true;
-    // A packet from the previous life must not turn the torch back on.
-    // Older input producers can re-arm by sending an explicit off state.
-    const sameLife = input.lightLife === lightEpoch(player);
-    if (sameLife || input.lightLife == null && !input.light) player.lightAwaitOff = false;
-    const torchAllowed = player.bot || (input.lightLife == null ? !player.lightAwaitOff : sameLife);
-    const oldLight=player.light;
-    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && usableLight(player) });
-    if(oldLight!==player.light)recordListenActivity(game,player,"light");
-    if(input.use==="roman:place"){
-      input.use=false;
-      const placed=placeRomanWall(game,player,input.yaw);if(player.job==="roman")player.romanResult={seq:(player.romanResult?.seq||0)+1,ok:placed};
-      if(placed){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});recordListenActivity(game,player,"skill");}
-    }else if(typeof input.use==="string"&&/^vault:[1-9][0-9]*$/.test(input.use)){
-      const id=Number(input.use.split(":")[1]);input.use=false;
-      if(beginVault(game,player,id,input.yaw)){cancelQuestWork(game,player);cancelPhotoAim(player,true);delete player.work;delete player.repair;continue;}
-    }
-    if(player.bot&&player.job==="roman"&&botRomanWall(game,player)){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});}
-    if (input.skill) {
-      input.skill = false;
-      const oldPower=player.power;
-      activate(game, player);
-      if(player.power>oldPower){recordListenActivity(game,player,"skill");animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner"&&player.job!=="magician")emitNoise(game,player,"skill",{slot});}
-    }
-    const { x, z } = player;
-    const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
-    if(!guardDashing)move(game, player, input, dt);
-    if(player.vault){input.use=input.ward=input.drop=false;delete player.repair;cancelQuestWork(game,player);continue;}
-    if(player.transit){cancelPhotoAim(player,true);continue;}
-    if(tickPhotoAim(game,player,input,dt,{stun:(g,seconds)=>asHunter(game,g,()=>stunGhost(game,seconds)),onPhoto:()=>{scoreEvent(game,player,"skill");recordListenActivity(game,player,"skill");emitNoise(game,player,"device",{slot});animate(player,"photo");}}))input.skill=false;
-    const travel=Math.hypot(player.x-x,player.z-z);
-    player.motion=travel/Math.max(dt,.0001);
-    player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
-    if(player.motion>.12)recordListenActivity(game,player,"movement");
-    if(game.rescuePilot)recordRescueMovement(player,travel);
-    player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
-    if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
-      if(game.hospital&&player.floor===B){
-        const plan=hospitalPlans[B],pool=plan.pools.find(q=>distance(q,player)<1.95);
-        const car=plan.props.find(q=>q.alarm&&Math.abs(q.x-player.x)<1.54&&Math.abs(q.z-player.z)<2.87);
-        const alarm=car&&(game.hospital.alarms[car.x+","+car.z]??Infinity)>=game.seconds+8;
-        if(pool||alarm){
-          if(alarm)game.hospital.alarms[car.x+","+car.z]=game.seconds;
-          game.hospital.last={kind:alarm?"alarm":"water",x:player.x,z:player.z,floor:B};
-          game.hospital.event=(game.hospital.event||0)+1;
-          emitNoise(game,player,alarm?"bell":"device",{slot});
-        }
-      }
-      emitNoise(game,player,player.running?"run":"walk",{slot});
-      if(game.dorm)floorNoise(game,player,slot);
-      player.noiseWait=player.crouch?.72:player.running?.29:.44;
-    }
-    if(guardDashing){input.use=input.ward=input.drop=false;delete player.repair;continue;}
-    if (input.drop) {
-      if(dropItem(game, player, input.drop)){recordListenActivity(game,player,"drop");animate(player,"drop");emitNoise(game,player,"drop",{slot});}
-      input.drop = input.use = input.ward = false;
-    }
-    if (input.ward) {
-      const requested = input.ward;
-      input.ward = false;
-      const hit=hunters(game).filter(g=>canWard(player,g,game)).sort((a,b)=>distance(player,a)-distance(player,b))[0];
-      if(spendWard(player,requested)){
-        cancelRescueShield(player);
-        recordListenActivity(game,player,"ward");animate(player,"ward");
-        player.wardSeq=(player.wardSeq||0)+1;
-        player.wardHit=!!hit&&asHunter(game,hit,()=>stunGhost(game,RULES.wardTime)&&damageHunter(game,hit,1));
-        if(player.wardHit)scoreEvent(game,player,"stop");
-      }
-    }
-    let use=input.use;input.use=false;
-    if(!game.questEnabled&&(game.hospital||game.humanPerksEnabled)){
-      const panelAction=player.repair||use?actionAt(game,player):null;
-      const ids=panelAction?.kind==="panel"?panelAction.items.map(item=>item.id).join(","):null;
-      const stationary=Math.hypot(input.forward||0,input.right||0)<.12&&travel<.025;
-      let done=false;
-      if(player.repair){
-        if(!ids||ids!==player.repair.ids||!stationary)delete player.repair;
-        else{
-          recordListenActivity(game,player,"repair");player.repair.remaining=Math.max(0,player.repair.remaining-dt);
-          if(player.repair.remaining<=1e-9){delete player.repair;use=true;done=true;}
-          else use=false;
-        }
-      }
-      if(!done&&use===true&&ids){
-        // The tap begins a real timed install, and never consumes an item
-        // before the host checks the same location and inventory at completion.
-        if(stationary){const total=2;recordListenActivity(game,player,"repair");player.repair={remaining:total,total,ids};animate(player,"panel");}
-        use=false;
-      }
-    }
-    if (use) {
-      const beforeQuest=player.questPose?.phase;
-      const action=interact(game, player, use);
-      if(action?.kind==="rescue")cancelQuestWork(game,player);
-      if(player.questPose&&beforeQuest!==player.questPose.phase){
-        recordListenActivity(game,player,"repair");
-        emitNoise(game,player,"device",{slot});
-      }
-      if(action&&action.kind!=="locked")recordListenActivity(game,player,action.kind);
-      notifyDrawerHaunt(game,slot,action);
-      notifyNoteHaunt(game,slot,action);
-      const noise=game.hospital&&(action?.kind==="glass"||action?.kind==="escape")?"bell":
-        game.hospital&&["task","switch","camera","push","door","curtain","unlock"].includes(action?.kind)?"device":actionNoise(action?.kind);
-      if(noise)emitNoise(game,player,noise,{slot});
-      if (game.result) return;
-    }
-    if(player.questPose)recordListenActivity(game,player,"repair");
+  for(const [slot,player] of Object.entries(game.players)){
+    if(withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player))==="stop"){advanceOsmanWorld(game,dt,osmanFinishHooks(game));return;}
   }
   tickHopeExtinguished(game);
   // Apply the current legal look before checking beams, so turning away
@@ -1054,8 +932,11 @@ export function step(game, inputs, dt) {
     });
     drainLight(p, litSeconds*batteryMultiplier(p)*factor);
   }
-  for(const g of hunters(game))if(!game.result)asHunter(game,g,()=>tickHunter(game,inputs,dt));
-  if(tickScoreChase(game,elapsed,(h,p)=>h.slot==null?ghostCanSee(h,p,game):hunterVisible(h,p,game)))for(const p of Object.values(game.players))scoreEchoEffect(game,p);
+  for(const g of hunters(game))if(!game.result)asHunter(game,g,()=>withOsmanMap(game,g,()=>tickHunter(game,inputs,dt)));
+  if(tickScoreChase(game,elapsed,(h,p)=>samePhotoDimension(h,p)&&withOsmanMap(game,h,
+    ()=>h.slot==null?ghostCanSee(h,p,game):hunterVisible(h,p,game)))){
+    for(const p of Object.values(game.players))scoreEchoEffect(game,p);
+  }
   if(!practiceTimerPaused(game))game.seconds = Math.max(0, game.seconds - dt);
   if((game.seconds>0||practiceTimerPaused(game))&&!game.result)tickFirstAid(game,practiceTimerPaused(game)?dt:elapsed);
   if (game.seconds === 0 && !game.result&&!practiceTimerPaused(game)) {
@@ -1089,6 +970,223 @@ export function step(game, inputs, dt) {
     p.teamspiritTime=Math.max(0,p.teamspiritTime-dt);if(p.teamspiritTime<=1e-9)p.teamspiritTime=0;
   }
   updateInstinct(game);
+  advanceOsmanWorld(game,dt,osmanFinishHooks(game));
+}
+function stepSurvivor(game,inputs,dt,slot,player){
+    const inside=photoDimension(player)>0;
+    const intent=inputs[slot]?.taskLink;if(intent){delete inputs[slot].taskLink;if(!player.bot&&!inside)handleTaskLinkInput(game,player,intent);}
+    if(practiceHumanPaused(game,player)){
+      // Suspend the bot's decisions, not its physical responses to the
+      // trainee. Existing shield/skill/injury timers still expire, while
+      // a real player may attack or rescue the stationary target.
+      if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);player.injuryTime=Math.max(0,(player.injuryTime||0)-dt);player.shield=Math.max(0,(player.shield||0)-dt);tickRescueShield(player,dt);tickPower(player,dt);tickAnimation(player,dt);}
+      player.motion=player.motionX=player.motionZ=0;player.running=false;player.light=false;
+      cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;delete player.rescuing;return;
+    }
+    if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
+    if (player.eliminated || player.downed) {
+      clearMagician(game,player);delete player.guardDaze;delete player.guardDash;
+      interruptFirstAid(game,player);
+      cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
+      const input = inputs[slot];
+      // A downed survivor may crawl slowly on the current floor, never
+      // use objects, sprint, hide or force a stair transition. Do not
+      // accelerate or reset the existing rescue deadline.
+      if(player.downed){
+        // A downed body inside a moving cabin is still a physical rider.
+        // Its rescue clock continues, but crawling cannot enter the shaft.
+        if(player.transit?.kind==="lift"){tickTravel(player,input,dt,game);return;}
+        tickAnimation(player,dt);tickPower(player,dt);player.running=false;player.crouch=false;player.motion=player.motionX=player.motionZ=0;
+        let crawlInput=input;
+        if(player.bot&&!player.downed.helper){
+          const ally=Object.values(game.players).filter(q=>standing(q)&&q.floor===player.floor&&distance(player,q)>1.4&&distance(player,q)<6&&sight(player,q,game)).sort((a,b)=>distance(player,a)-distance(player,b))[0];
+          if(ally)crawlInput={yaw:Math.atan2(player.x-ally.x,player.z-ally.z),pitch:0,forward:1,right:0};
+        }
+        if(crawlInput&&Number.isFinite(crawlInput.yaw)&&Number.isFinite(crawlInput.forward)&&Number.isFinite(crawlInput.right)){
+          const old={x:player.x,z:player.z,floor:player.floor};
+          player.yaw=crawlInput.yaw;player.pitch=Number.isFinite(crawlInput.pitch)?crawlInput.pitch:0;
+          move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right,run:false},dt,RULES.sprint,true);
+          if(player.floor!==old.floor)Object.assign(player,old);
+          player.motion=Math.hypot(player.x-old.x,player.z-old.z)/Math.max(dt,.0001);
+          player.motionX=(player.x-old.x)/Math.max(dt,.0001);player.motionZ=(player.z-old.z)/Math.max(dt,.0001);
+          if(player.motion>.12)recordListenActivity(game,player,"movement");
+        }
+      }
+      // Consume all stale action taps even if the downed/removed player
+      // tries to send malicious inventory or skill input.
+      if (input) input.use = input.ward = input.skill = input.drop = input.channel = false;
+      return;
+    }
+    player.shield = Math.max(0, player.shield - dt);tickRescueShield(player,dt);
+    player.running = false;player.crouch=false;
+    player.motion=player.motionX=player.motionZ=0;
+    player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
+    tickAnimation(player,dt);
+    tickPower(player, dt);
+    if(tickGuardDaze(player,dt)){
+      interruptFirstAid(game,player);
+      cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.repair;
+      const stale=inputs[slot];if(stale){stale.use=stale.ward=stale.skill=stale.drop=stale.channel=false;delete stale.work;}
+      return;
+    }
+    if(player.vault){
+      if(inputs[slot]){inputs[slot].use=inputs[slot].ward=inputs[slot].skill=inputs[slot].drop=inputs[slot].channel=false;delete inputs[slot].work;}
+      tickVault(game,player,dt);settleVaultImpact(game,player);return;
+    }
+    if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);return;}
+    let input = player.bot ? recentWalk(game,player,markDormBotIntent)??(game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    if(player.bot){
+      const goal=osmanSurvivorGoal(game,slot,player);
+      if(goal?.protect)input={yaw:player.yaw,pitch:0,forward:0,right:0,run:false,light:false,photoProtect:true};
+      else if(goal?.point){
+        const q=goal.point,d=distance(player,q);
+        if(goal.portal&&player.floor===q.floor&&d<4){
+          const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk*boost(player,false))),right:0,run:false,light:false};
+        }else if(game.dorm)input={...dormNavigateInput(game,player,q,dt,RULES.walk),light:false};
+        else if(game.hospital)input=hospitalNavigateInput(game,player,q,dt);
+        else if(player.floor===q.floor){const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk)),right:0,run:false,light:false};}
+      }else if(inside)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0,run:false};
+    }
+    if(player.job==="engineer"&&!inside){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
+    input=aidBotInput(game,player,input);
+    const treating=firstAidInput(game,player,input);
+    if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
+    if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
+    if(player.bot&&(therapyBotReady(game,player,input)||magicianBotReady(game,player,input)))input.skill=true;
+    if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
+    const opening=!inside&&tickExitOpening(game,player,input,dt);
+    if(input?.use==="exit:cancel")input.use=false;
+    if(opening){cancelPhotoAim(player);recordListenActivity(game,player,"repair");}
+    if(game.dorm&&!inside){
+      tickWork(game,player,input,dt,slot);
+      if(game.result){cancelPhotoAim(player);return "stop";}
+      if(player.eliminated){cancelPhotoAim(player,true);return;} // an individual escape ends this actor’s tick
+    }
+    const previousCamera=player.camera, previousHidden=player.hidden;
+    const questMove=player.questPose&&input&&(Math.hypot(input.forward||0,input.right||0)>.12||input.skill||input.ward||input.drop);
+    if(questMove){
+      cancelQuestWork(game,player);
+      // A move plus a stale quest tap is a cancel, not a fresh checkpoint.
+      if(typeof input.use==="string"&&input.use.startsWith("quest:"))input.use=false;
+    }
+    if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt, game) || !input) {
+      if(!input)tickPhotoAim(game,player,undefined,dt);else cancelPhotoAim(player);cancelQuestWork(game,player);delete player.repair;
+      if(previousCamera!=null&&player.camera!==previousCamera){recordListenActivity(game,player,"camera");if(player.camera==null)animate(player,"stopCamera");}
+      if(previousHidden&&!player.hidden){recordListenActivity(game,player,"leave");animate(player,"leave");}
+      return;
+    }
+    input.channel = false;player.crouch=input.crouch===true;
+    // A packet from the previous life must not turn the torch back on.
+    // Older input producers can re-arm by sending an explicit off state.
+    const sameLife = input.lightLife === lightEpoch(player);
+    if (sameLife || input.lightLife == null && !input.light) player.lightAwaitOff = false;
+    const torchAllowed = player.bot || (input.lightLife == null ? !player.lightAwaitOff : sameLife);
+    const oldLight=player.light;
+    Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && usableLight(player) });
+    if(oldLight!==player.light)recordListenActivity(game,player,"light");
+    if(input.use==="roman:place"){
+      input.use=false;
+      const placed=placeRomanWall(game,player,input.yaw);if(player.job==="roman")player.romanResult={seq:(player.romanResult?.seq||0)+1,ok:placed};
+      if(placed){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});recordListenActivity(game,player,"skill");}
+    }else if(typeof input.use==="string"&&/^vault:[1-9][0-9]*$/.test(input.use)){
+      const id=Number(input.use.split(":")[1]);input.use=false;
+      if(beginVault(game,player,id,input.yaw)){cancelQuestWork(game,player);cancelPhotoAim(player,true);delete player.work;delete player.repair;return;}
+    }
+    if(player.bot&&player.job==="roman"&&botRomanWall(game,player)){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});}
+    if (input.skill) {
+      input.skill = false;
+      const oldPower=player.power;
+      activate(game, player);
+      if(player.power>oldPower){recordListenActivity(game,player,"skill");animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner"&&player.job!=="magician")emitNoise(game,player,"skill",{slot});}
+    }
+    const { x, z } = player;const originalWorld=photoDimension(player);
+    const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
+    if(!guardDashing)move(game, player, input, dt);
+    if(photoDimension(player)!==originalWorld)return;
+    if(player.vault){input.use=input.ward=input.drop=false;delete player.repair;cancelQuestWork(game,player);return;}
+    if(player.transit){cancelPhotoAim(player,true);return;}
+    if(tickPhotoAim(game,player,input,dt,{stun:(g,seconds)=>asHunter(game,g,()=>stunGhost(game,seconds)),onPhoto:()=>{scoreEvent(game,player,"skill");recordListenActivity(game,player,"skill");emitNoise(game,player,"device",{slot});animate(player,"photo");}}))input.skill=false;
+    const travel=Math.hypot(player.x-x,player.z-z);
+    player.motion=travel/Math.max(dt,.0001);
+    player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
+    if(player.motion>.12)recordListenActivity(game,player,"movement");
+    if(game.rescuePilot)recordRescueMovement(player,travel);
+    player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
+    if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
+      if(game.hospital&&player.floor===B){
+        const plan=hospitalPlans[B],pool=plan.pools.find(q=>distance(q,player)<1.95);
+        const car=plan.props.find(q=>q.alarm&&Math.abs(q.x-player.x)<1.54&&Math.abs(q.z-player.z)<2.87);
+        const alarm=car&&(game.hospital.alarms[car.x+","+car.z]??Infinity)>=game.seconds+8;
+        if(pool||alarm){
+          if(alarm)game.hospital.alarms[car.x+","+car.z]=game.seconds;
+          game.hospital.last={kind:alarm?"alarm":"water",x:player.x,z:player.z,floor:B};
+          game.hospital.event=(game.hospital.event||0)+1;
+          emitNoise(game,player,alarm?"bell":"device",{slot});
+        }
+      }
+      emitNoise(game,player,player.running?"run":"walk",{slot});
+      if(game.dorm)floorNoise(game,player,slot);
+      player.noiseWait=player.crouch?.72:player.running?.29:.44;
+    }
+    if(guardDashing){input.use=input.ward=input.drop=false;delete player.repair;return;}
+    if (input.drop&&!inside) {
+      if(dropItem(game, player, input.drop)){recordListenActivity(game,player,"drop");animate(player,"drop");emitNoise(game,player,"drop",{slot});}
+      input.drop = input.use = input.ward = false;
+    }
+    if (input.ward) {
+      const requested = input.ward;
+      input.ward = false;
+      const hit=hunters(game).filter(g=>canWard(player,g,game)).sort((a,b)=>distance(player,a)-distance(player,b))[0];
+      if(spendWard(player,requested)){
+        cancelRescueShield(player);
+        recordListenActivity(game,player,"ward");animate(player,"ward");
+        player.wardSeq=(player.wardSeq||0)+1;
+        player.wardHit=!!hit&&asHunter(game,hit,()=>stunGhost(game,RULES.wardTime)&&damageHunter(game,hit,1));
+        if(player.wardHit)scoreEvent(game,player,"stop");
+      }
+    }
+    let use=input.use;input.use=false;
+    if(inside){
+      protectOsmanEcho(game,slot,dt,input.photoProtect===true&&Math.hypot(input.forward||0,input.right||0)<.12);
+      if(use){const action=actionAt(game,player);if(!["roomDoor","roomLight","door","switch","lift","liftCall","ramp","vent","hide","leave","rescue","push","curtain","cart","toggle","vault"].includes(action?.kind))use=false;}
+    }
+    if(!inside&&!game.questEnabled&&(game.hospital||game.humanPerksEnabled)){
+      const panelAction=player.repair||use?actionAt(game,player):null;
+      const ids=panelAction?.kind==="panel"?panelAction.items.map(item=>item.id).join(","):null;
+      const stationary=Math.hypot(input.forward||0,input.right||0)<.12&&travel<.025;
+      let done=false;
+      if(player.repair){
+        if(!ids||ids!==player.repair.ids||!stationary)delete player.repair;
+        else{
+          recordListenActivity(game,player,"repair");player.repair.remaining=Math.max(0,player.repair.remaining-dt);
+          if(player.repair.remaining<=1e-9){delete player.repair;use=true;done=true;}
+          else use=false;
+        }
+      }
+      if(!done&&use===true&&ids){
+        // The tap begins a real timed install, and never consumes an item
+        // before the host checks the same location and inventory at completion.
+        if(stationary){const total=2;recordListenActivity(game,player,"repair");player.repair={remaining:total,total,ids};animate(player,"panel");}
+        use=false;
+      }
+    }
+    if (use) {
+      const beforeQuest=player.questPose?.phase;
+      const action=interact(game, player, use);
+      if(action?.kind==="rescue")cancelQuestWork(game,player);
+      if(player.questPose&&beforeQuest!==player.questPose.phase){
+        recordListenActivity(game,player,"repair");
+        emitNoise(game,player,"device",{slot});
+      }
+      if(action&&action.kind!=="locked")recordListenActivity(game,player,action.kind);
+      notifyDrawerHaunt(game,slot,action);
+      notifyNoteHaunt(game,slot,action);
+      const noise=game.hospital&&(action?.kind==="glass"||action?.kind==="escape")?"bell":
+        game.hospital&&["task","switch","camera","push","door","curtain","unlock"].includes(action?.kind)?"device":actionNoise(action?.kind);
+      if(noise)emitNoise(game,player,noise,{slot});
+      if (game.result) return "stop";
+    }
+    if(player.questPose)recordListenActivity(game,player,"repair");
 }
 function tickHunter(game,inputs,dt){
   const trainingGhost=game.ghost;
@@ -1110,6 +1208,7 @@ function tickHunter(game,inputs,dt){
   }
   applyNoviceField(game,game.ghost);
   if(hunterDead(game.ghost)){
+    if(photoDimension(game.ghost))returnOsmanActor(game,game.ghost,{onExit:p=>clearOsmanInteractions(game,p)});
     if(game.ghost.cursedSwapRemaining)cancelCursedSwap(game,game.ghost);
     const input=game.ghost.slot!=null&&inputs[game.ghost.slot];
     if(input){input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;delete input.trace;if(input.dollAction)cursedDollAction(game,game.ghost,input.dollAction);delete input.dollAction;}

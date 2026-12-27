@@ -50,6 +50,7 @@ test("every playable human has independent articulations, finite poses, light an
 test("each ghost has unique animated rig, preserves root and finite bounds during pursuit and freeze",()=>{
   for(const type of ghosts){
     const root=makeGhostModel(mats,type);const signatures=[];
+    poseGhost(root,{active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);
     for(const state of [{moving:0},{moving:1.5},{moving:3,power:2},{moving:0,windup:.65},{frozen:true},{stun:2}]){
       for(let i=0;i<16;i++)poseGhost(root,{...state,active:true,type,lookYaw:.4,lookPitch:.1},1/60,i/60);
       root.updateMatrixWorld(true);
@@ -100,6 +101,7 @@ test("catch collapses and recovers at the floor; a frozen ghost keeps its whole 
 
 test("new Warden is a complete articulated faceted model, with gravity-aligned keys in her grasp",()=>{
   const root=makeGhostModel(mats,"warden"),rig=root.userData.rig;
+  poseGhost(root,{active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);
   assert.equal(rig.chain.parent,rig.arms[0].fingers);
   assert.equal(rig.keys.parent,rig.chain);
   assert.equal(rig.hair.parent,rig.head);
@@ -148,6 +150,7 @@ test("new Warden is a complete articulated faceted model, with gravity-aligned k
 
 test("haunted nurse has two dark sewn 3D buttons, an original ceramic rig and exact explicit animation hold",()=>{
   const root=makeGhostModel(mats,"doll"),rig=root.userData.rig;
+  poseGhost(root,{active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);
   assert.equal(rig.buttons.length,2);
   for(const side of ["L","R"]){
     const eye=root.getObjectByName("eye.button."+side);

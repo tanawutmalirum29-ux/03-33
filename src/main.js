@@ -1,3 +1,5 @@
+import {osmanState,osmanPublicStatus,cameraControl} from "./osman-world.js";
+import {photoDimension} from "./world-dimension.js";
 import {romanReady,romanWallPreview,nearestBreak,romanBreakRemaining} from "./roman-wall.js";
 import {characterName,syncCharacterNameLabels} from "./character-names.js";
 import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
@@ -175,6 +177,7 @@ perspectiveButton.onclick=togglePerspective;
 const liveMinimap=createLiveMinimap($("liveMinimap"),$("liveMinimapCanvas"),$("liveMinimapFloor"),$("liveMinimapCross"));
 let wasSpectator = false;
 const keys = new Set();
+let osmanProtectPointer=null,seenOsmanCapture=null,seenOsmanNotice=0,seenOsmanWorld=0;
 const stick = { right: 0, forward: 0, run: false };
 const held = (code) => Number(keys.has(code));
 const active = () => game && !paused && !finished && !playing() && !teamUI.open && !practiceUI.isOpen;
@@ -182,7 +185,15 @@ const ownHunter=()=>game&&me!=null?hunters(game).find(g=>g.slot===me):null;
 const hunting = () => !!ownHunter();
 const deadHunter=()=>hunterRespawning(ownHunter());
 const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:world.ghost}:world;
-const localWorld=()=>hunterWorld(game,ownHunter());
+let cachedPhotoView=null,cachedPhotoSource=null,cachedPhotoSlot=null;
+const clearPhotoView=()=>{cachedPhotoView=cachedPhotoSource=cachedPhotoSlot=null;};
+const localWorld=()=>{
+ if(!game||!osmanState(game)||game.result)return hunterWorld(game,ownHunter());
+ if(cachedPhotoSource!==game||cachedPhotoSlot!==me||!cachedPhotoView){
+   cachedPhotoSource=game;cachedPhotoSlot=me;cachedPhotoView=stateFor(game,me);
+ }
+ return cachedPhotoView;
+};
 const spectating = () => !!game?.players[me]?.eliminated && !hunting();
 const downed = ()=>!!game?.players[me]?.downed&&!hunting();
 const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.players[me]?.hospitalHide);
@@ -862,7 +873,7 @@ $("roster").onclick=e=>{
   const source=seatIndex(room,me);
   if(perm.mode==="move"||perm.mode==="swap"){moveToSeat(index,perm.token,source);return;}
   const take={key:"take-seat",name:perm.ghost?"เล่นเป็นผีเอง":"ย้ายเข้าที่นั่งนี้",detail:perm.ghost?"แทนบอทผี":"สลับตำแหน่งกับบอท",icon:"#i-person"};
-  const choices=perm.ghost?[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม",icon:"#i-perk-random"}]:roleItems(jobs);
+  const choices=perm.ghost?[...roleItems(ghosts).map(item=>({...item,disabled:item.key==="osman"&&[room,room.second].some(other=>other&&other!==card&&other.ghostEnabled!==false&&other.ghostType==="osman"&&!other.ghostRandom)})),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม",icon:"#i-perk-random"}]:roleItems(jobs);
   if(perm.mode==="ai-configure")choices.unshift(take);
   chooseCharacterPopup(button,perm.ghost?"เลือกชนิดผี":"เลือกตัวละคร",choices,perm.ghost?(card.ghostRandom?"random":card.ghostType):room.careers[perm.slot],key=>{
     if(!lobby||game||!room)return;
@@ -1108,6 +1119,7 @@ function notice(text, ms = 2800) {
 function begin(world, slot, round = ++roundSerial) {
   // Offline retries skip the lobby and resetRound().
   if (finished) renderRoundSummary($("roundSummary"),null,me,null);
+  osmanProtectPointer=null;seenOsmanCapture=null;seenOsmanNotice=0;seenOsmanWorld=0;
   resetRomanAim();romanResultSeen=0;$("romanAimHint").hidden=$("romanBreak").hidden=true;
   practiceUI.close(false);
   liveMinimap.hide();stopExitOpeningSounds();
@@ -1560,6 +1572,40 @@ function hunterSkillBlocked(g){
   return view.traceAim||g.traceChannel||g.skillLock>0||!g.active||g.transit||shadowReforming(g)||
     g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
+function getOsmanStatus(){return game?(game.osman||localWorld()?.osman||osmanPublicStatus(game,actor())):null;}
+function osmanProtectHeld(){return !!(active()&&!hunting()&&!downed()&&getOsmanStatus()?.protectReady&&(osmanProtectPointer!=null||held("KeyH")));}
+function syncOsmanUI(){
+ const status=getOsmanStatus(),self=actor(),box=$("osmanStatus"),button=$("osmanProtect");
+ const owner=self?.type==="osman",inside=!!status?.inside;
+ box.hidden=!status||(!owner&&!inside)||paused||finished||spectating();
+ button.hidden=!status?.protectReady||!active()||hunting()||downed();button.disabled=button.hidden;
+ if(button.hidden)osmanProtectPointer=null;
+ if(!box.hidden){
+   $("osmanWorldClock").textContent=status.portal?"โลกภาพถ่าย · "+Math.ceil(status.remaining||0)+" วิ":status.cooldown>0?"กำลังฟื้นกล้อง · "+Math.ceil(status.cooldown)+" วิ":"โลกภาพถ่าย · พร้อม";
+   box.dataset.inside=String(inside);box.dataset.collapse=String(!!status.collapsing);
+   if(owner){
+     const c=(status.cameras||[]).filter(c=>c.floor===self.floor).map(camera=>({camera,at:cameraControl(camera)})).sort((a,b)=>Math.hypot(self.x-a.at.x,self.z-a.at.z)-Math.hypot(self.x-b.at.x,self.z-b.at.z))[0];
+     $("osmanHint").textContent=status.capture>0?"กำลังถ่าย "+Math.ceil(status.capture*10)/10+" วิ":status.portal?("ภาพที่เหลือ "+status.echoCount+" · "+(inside?"กด R กลับโลกจริง ณ จุดที่ยืน":"เดินเข้าลำแสง")):status.cooldown>0?"คูลดาวน์ร่วมทุกกล้อง":status.readyCamera?"กด R เพื่อถ่ายภาพ":c?"กล้องใกล้สุด "+Math.hypot(self.x-c.at.x,self.z-c.at.z).toFixed(1)+" ม.":"กล้องอยู่ชั้นอื่น";
+     $("osmanBearing").hidden=!c||!!status.portal||status.cooldown>0;
+     if(c){const bearing=Math.atan2(self.x-c.at.x,self.z-c.at.z)-view.yaw;$("osmanBearing").style.transform=`rotate(${bearing}rad)`;}
+   }else {
+     $("osmanBearing").hidden=true;
+     $("osmanHint").textContent=status.collapsing?"มิติกำลังสลาย":status.protectReady?"กด H ค้าง 3 วิ เพื่อชุบภาพตัวเอง":"ภาพนิ่ง · เดินกลับลำแสงเพื่อออก";
+   }
+   if(status.collapsing)$("osmanHint").textContent="มิติกำลังสลาย · "+Math.ceil(status.remaining)+" วิ";
+ }
+ $("osmanProtectProgress").value=status?.protectProgress||0;
+ if(status?.portal&&status.portal.worldId!==seenOsmanCapture){
+   const c=status.cameras.find(c=>c.id===status.portal.cameraId);
+   if(status.portal.flash>0&&c&&self?.floor===c.floor&&Math.hypot(self.x-c.x,self.z-c.z)<8)sound("osmanShutter");
+   seenOsmanCapture=status.portal.worldId;
+ }
+ if(!status?.portal)seenOsmanCapture=null;
+ if(self?.osmanNotice?.seq&&self.osmanNotice.seq!==seenOsmanNotice){seenOsmanNotice=self.osmanNotice.seq;notice(self.osmanNotice.kind==="echo-damage"?"โลกภาพถ่ายจบ · เสีย 1 หัวใจ":self.osmanNotice.kind==="echo-down"?"ภาพของคุณล้ม · รีบเข้าไปชุบก่อนหมดเวลา":self.osmanNotice.kind==="echo-revived"?"ชุบภาพตัวเองสำเร็จ":"ภาพถ่ายของคุณถูกโจมตี",2400);}
+ const current=photoDimension(self);if(current!==seenOsmanWorld){seenOsmanWorld=current;stopHospitalSounds();stopExitOpeningSounds();sound("osmanPortal");}
+}
+$("osmanProtect").onpointerdown=e=>{if(e.button!==0||!getOsmanStatus()?.protectReady)return;e.preventDefault();osmanProtectPointer=e.pointerId;try{e.target.setPointerCapture(e.pointerId)}catch{}};
+$("osmanProtect").onpointerup=$("osmanProtect").onpointercancel=$("osmanProtect").onlostpointercapture=()=>osmanProtectPointer=null;
 function useSkill() {
   if(actor()?.guardDaze||actor()?.transit||actor()?.firstAidPose||actor()?.vault||actor()?.breakWall)return;
   if(actor()?.job==="roman"){if(romanAim){resetRomanAim();$("romanAimHint").hidden=true;}else if(active()&&romanReady(game,actor())&&!questUI.open){romanAim=true;romanPreviewKey="";refreshRomanAim(true);}return;}
@@ -1578,6 +1624,7 @@ function useSkill() {
   if(actor()?.job==="psychologist"&&!therapyReady(game,actor()))return;
   if(actor()?.job==="magician"&&!magicianReady(game,actor()))return;
   if(actor()?.type==="cursedDoll")return requestCursedDoll(0);
+  if(actor()?.type==="osman"){if(active()&&(getOsmanStatus()?.readyCamera||getOsmanStatus()?.returnReady))skill=true;else notice("ยังถ่ายภาพไม่ได้ · เข้าหลังกล้องเมื่อพร้อม",1100);return;}
   if(actor()?.job==="journalist")return; // hold R or the skill pointer
   if(hunting()&&hunterSkillBlocked(actor()))return;
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
@@ -1832,6 +1879,7 @@ function requestExitCancel(){
   use="exit:cancel";stopMovement();return true;
 }
 function clearControls() {
+  osmanProtectPointer=null;
   shadowDashHeld=false;
   const opening=game&&!hunting()&&actor()?.exitPose;
   const wasPhoto=photoPointer!=null||keys.has("KeyR")||actor()?.photoAiming;
@@ -2077,6 +2125,20 @@ function checkEvents() {
   const game=localWorld();
   const g = game.ghost, ghost = hunting(), p = game.players[me];
   const taken = fuseCount(game);
+  const realm=photoDimension(actor());
+  if(game.osman&&realm!==(events.osmanRealm||0)){
+    captions.clear();view.hospitalSounds={};stopHospitalSounds();stopExitOpeningSounds();
+    // A different map snapshot is not an objective change. Rebase only
+    // the map event cursor, preserving actual injury/skill notifications.
+    Object.assign(events,{osmanRealm:realm,proofs:[...game.found],notes:[...game.notes],installed:game.installed,
+      sent:game.sent.filter(Boolean).length,found:game.found.filter(Boolean).length,water:game.water.filter(Boolean).length,
+      stage:game.stage,fuses:taken,rung:game.rung,mistakes:game.mistakes,storageMoves:game.storageMoves,
+      caseCount:game.hospital?.log.length,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,
+      dormCount:game.dorm?.done.length,dormSound:game.dorm?.sound?.seq||0,incident:game.dorm?.incident?.time,unlocked:game.dorm?.done.includes("unlock"),
+      clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),
+      routeStatus:game.hospital&&!ghost?hospitalRouteStatus(game):[],dormExits:game.dorm&&!ghost?["front","rear","fire"].filter(id=>exitProgress(game,id).open):[]});
+    lastAudioState=audioSnapshot(game,actor(),{ghost});
+  }
   if(g.dashSeq&&g.dashSeq!==(events.dashSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("dash-warden");
   if(ghost&&g.cloakSeq&&g.cloakSeq!==(events.cloakSeq||0))sound("cloak-blackout");
   const stepCue=!ghost&&(isCloaked(g)?cloakSound(game,p):normalStepCue(game,p));
@@ -2214,7 +2276,7 @@ function checkEvents() {
     const shockPoint=(ownTaskLinkView()?.shockNotices||[]).some(q=>q.failureSeq!=null?q.failureSeq===failure.seq:q.floor===failure.floor&&Math.hypot(q.x-failure.x,q.z-failure.z)<.05);
     if(!shockPoint)notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
-  events = { failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  events = { osmanRealm:realm,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
@@ -2252,9 +2314,9 @@ function refreshHUD() {
   const game=localWorld();
   const life=syncHunterLife(ownHunter(),$("hud"),$("ghostLife"),$("ghostRespawn"),game?.partner,$("allyGhostLife"));
   const showingExit=active()&&!hunting()&&!spectating()&&!downed()&&!monitoring()&&exitWorkView(game,actor());
-  const wardTask=game.hospital&&!practiceUI.isOpen&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null;
+  const wardTask=!photoDimension(actor())&&game.hospital&&!practiceUI.isOpen&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null;
   questUI.update(wardTask);
-  const overviewEnabled=!!(game.hospital&&!hunting()&&!spectating()&&!finished);
+  const overviewEnabled=!!(!photoDimension(actor())&&game.hospital&&!hunting()&&!spectating()&&!finished);
   const trackerNow=performance.now();
   if(overviewEnabled!==lastTrackerEnabled||trackerNow-lastTrackerAt>=160){
     lastTrackerEnabled=overviewEnabled;lastTrackerAt=trackerNow;
@@ -2274,9 +2336,9 @@ function refreshHUD() {
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
   syncSpectator();
-  syncAidPanel();syncShadowUI();refreshRomanAim();syncRomanBreak();
+  syncAidPanel();syncShadowUI();syncOsmanUI();refreshRomanAim();syncRomanBreak();
   if(!spectating())checkEvents();
-  work.update(game,game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
+  work.update(game,!photoDimension(actor())&&game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
   refreshTaskLinkUI(false,wardTask);
   const exposure=alertEnabled&&!hunting()&&!(Number(latestTaskLinkView?.shock)>0)?questExposureFor(game,me):null;
   showQuestExposure(document,exposure);
@@ -2312,11 +2374,12 @@ function refreshHUD() {
   }
   const self=actor(),baseTask=game.dorm?trackedMission(game,self):mission(game,self);
   let task=baseTask;
-  if(game.hospital&&!hunting()){
+  if(game.hospital&&!hunting()&&!photoDimension(self)){
     const selected=hospitalQuestOverview(game).find(q=>q.id===questTracker.selected&&(["open","working"].includes(q.status)||q.type==="exit"&&q.status==="done"));
     task=selected?{title:selected.type==="exit"&&selected.status==="done"?"หนีทาง"+exitRouteInfo(game,selected.route)?.name:selected.title,hint:hospitalLevelName(selected.floor)+" · "+hospitalStationLabel(selected),id:selected.id,target:selected}:
       {...baseTask,id:hospitalTaskId(game,baseTask.target)};
   }
+  if(photoDimension(self)&&!hunting())task={title:"โลกภาพถ่าย",hint:"ปกป้องภาพตัวเอง หรือเดินกลับลำแสง",target:null};
   view.questMarkerTask=task;
   const live = watching(self);
   liveMinimap.update(game,self,task,aimForControls().yaw,!live&&!paused&&!playing()&&!finished&&!self?.work&&!self?.transit&&!questUI.open&&!teamUI.open);
@@ -2375,7 +2438,7 @@ function refreshHUD() {
   syncCursedDollButtons(self);
   const skillButton=$("skill");
   skillButton.hidden=!!self.hidden||!!self.hospitalHide||!!skillOf(self).passive||!!skillOf(self).custom||shadowActive(self);
-  const blocked=hunting()?hunterSkillBlocked(g)||(immobilised()&&!canBreakLight(g)):
+  const blocked=hunting()?(g.type==="osman"&&!getOsmanStatus()?.readyCamera&&!getOsmanStatus()?.returnReady)||hunterSkillBlocked(g)||(immobilised()&&!canBreakLight(g)):
     !!self.firstAidPose||self.job==="medic"&&(!validAidActor(self)||!!self.exitPose)||
     self.job==="psychologist"&&!therapyReady(game,self)||self.job==="journalist"&&!photoReady(self)||
     self.job==="magician"&&!magicianReady(game,self)||
@@ -2611,6 +2674,7 @@ function update(now, dt) {
     ...(taskLinkAction?{taskLink:taskLinkAction}:{}),
     ...(taskLinkBusy?{taskLinkBusy:true}:{}),
     ...(photoPressed()?{photoHold:true}:{}),
+    ...(osmanProtectHeld()?{photoProtect:true}:{}),
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,TRACE_COMMAND_LIMIT)}:{}),
     ...axes,
@@ -2624,7 +2688,7 @@ function update(now, dt) {
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed()){delete input.dollAction;delete input.shadowHold;}
-  if(practiceUI.isOpen||spectating()||downed()||priorDead){delete input.taskLink;delete input.taskLinkBusy;}
+  if(practiceUI.isOpen||spectating()||downed()||priorDead||questUI.open){delete input.photoProtect;delete input.taskLink;delete input.taskLinkBusy;}
   if (hosting()) {
     if((game.hospital||game.dorm)&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
@@ -2636,6 +2700,7 @@ function update(now, dt) {
       step(game, inputs, Math.min(0.025, remain));
       remain -= 0.025;
     }
+    clearPhotoView();
     if (lobby && (now - lastSend >= lobby.frameInterval() || game.result)) {
       // Unlike interpolated frames, a result must never be dropped under backpressure.
       lobby.broadcast(snapshotBatch(game),game,filmRound,now);
@@ -2690,8 +2755,9 @@ function update(now, dt) {
     !!actor()?.exitPose||!aidPanel.hidden||teamUI.calloutOpen||photoHeld());
   if(spectating()){ambience(now,false,false,0);return;}
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting()?Math.max(...hunters(game).map(q=>q.active&&!q.delay&&!q.stun&&!isCloaked(q)?clamp(1-distance(game.players[me],q)/7,0,1):0)):0;
-  if(game.hospital)hospitalAudio(game,actor(),view.yaw,now,view.hospitalSounds,hospitalSound,{enabled:!paused});
-  syncExitOpeningAudio(game,actor(),view.yaw,now,{enabled:!paused&&!finished&&!game.result&&!spectating()&&!playing()&&!monitoring(),ghost:hunting()});
+  const audioWorld=localWorld();
+  if(game.hospital)hospitalAudio(audioWorld,actor(),view.yaw,now,view.hospitalSounds,hospitalSound,{enabled:!paused});
+  syncExitOpeningAudio(audioWorld,actor(),view.yaw,now,{enabled:!photoDimension(actor())&&!paused&&!finished&&!game.result&&!spectating()&&!playing()&&!monitoring(),ghost:hunting()});
   const moving = (actor().motion || 0) > 0.1;
   ambience(now, moving && !paused && !monitoring() && !hunting() && !(actor().job === "runner" && actor().power && !actor().running), actor().running, danger);
 }
@@ -2734,7 +2800,7 @@ function updateVoiceActivity(now) {
   }
 }
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame);clearPhotoView();
   syncScreen();
   const dt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
@@ -2778,7 +2844,7 @@ function frame(now) {
     $("photoProgress").value=held;
     $("photoStatus").textContent=held>0?"กำลังจับภาพ "+held.toFixed(1)+" / 3.5 วิ":"เล็งผีค้างไว้ · ไม่เกิน 15 ม.";
   }
-  const rendered=scene.render(now,renderGame,me,photo?{...view,perspective:1}:view,film);
+  const rendered=scene.render(now,renderGame===game&&game&&osmanState(game)&&!game.result?localWorld():renderGame,me,photo?{...view,perspective:1}:view,film);
   if(rendered)$("loading").hidden=true;
   if(profile){
     const at=performance.now(),stats=scene.profileEnd(),p=actor();

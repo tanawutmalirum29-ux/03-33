@@ -1,4 +1,5 @@
 import {scoreActiveSkill} from "./score-system.js";
+import {samePhotoDimension,dimensionPoint} from "./world-dimension.js";
 import { hunters,asHunter } from "./hunters.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { isCloaked } from "./ghost-powers.js";
@@ -18,7 +19,7 @@ export function hearingChance(g, p, game) {
 // never a reference to the survivor or a later wardrobe.
 export function tap(game, p, random = Math.random) {
   if (p.eliminated) return;
-  p.echo = { x: p.x, z: p.z, floor: p.floor };
+  p.echo = dimensionPoint(p,{ x: p.x, z: p.z, floor: p.floor });
   for(const g of hunters(game))asHunter(game,g,()=>{
   if (!g.active || g.delay || g.stun || random() >= hearingChance(g, p, game)) return;
   emitNoise(game,p,"cane",{level:Math.max(.1,hearingChance(g,p,game)),remember:8,slot:Object.keys(game.players).find(i=>game.players[i]===p)??null});
@@ -28,7 +29,7 @@ export function tap(game, p, random = Math.random) {
 // Each cane owns its own pulse. Overlapping pulses do not extend a teammate's
 // short reveal to the full duration of the person who tapped.
 export function wave(p, viewer) {
-  if (p.eliminated || !p.echo || !p.power || !viewer || viewer.eliminated || !viewer.job) return null;
+  if (p.eliminated || !p.echo || !p.power || !viewer || !samePhotoDimension(p,viewer)||!samePhotoDimension(p.echo,viewer)||viewer.eliminated || !viewer.job) return null;
   const elapsed = ECHO.duration - p.power;
   const remaining = (viewer === p ? ECHO.duration : ECHO.shared) - elapsed;
   if (remaining <= 0) return null;
@@ -36,7 +37,7 @@ export function wave(p, viewer) {
 }
 
 export function revealed(game, viewer, target = game.ghost) {
-  if (target.transit||isCloaked(target)||game?.hospital&&!together(viewer,target))return false;
+  if (!samePhotoDimension(viewer,target)||target.transit||isCloaked(target)||game?.hospital&&!together(viewer,target))return false;
   if (!viewer?.job || viewer.eliminated || target.eliminated || (!target.type && !together(viewer, target)) || target.hidden || target.delay) return false;
   return Object.values(game.players).some((p) => {
     const pulse = wave(p, viewer);
@@ -46,7 +47,7 @@ export function revealed(game, viewer, target = game.ghost) {
 
 // Echoes pass through ceilings. Physical contact and hearing still use the
 // ordinary route and floor checks, never the sonar distance.
-export const echoDistance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b));
+export const echoDistance = (a,b) => !samePhotoDimension(a,b)?Infinity:Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b));
 
 // Restore the time-limited exact echo of the actual ghost across both
 // floors. It is never available to the ghost or an unrevealed viewer.

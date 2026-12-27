@@ -1,3 +1,6 @@
+import {createOsmanVisual} from "./osman-visual.js";
+import {osmanState} from "./osman-world.js";
+import {stateFor} from "./game.js";
 import {createRomanWallVisual} from "./roman-wall-visual.js";
 import {vaultLift} from "./roman-wall-geometry.js";
 import {poseVault,poseWallBreak} from "./vault-pose.js";
@@ -337,7 +340,7 @@ export function createScene(canvas) {
   // Lazy role rigs: a slot owns at most one human model; all shaders are shared.
   // Keep the two narrative memory figures independent of playable models.
   const shadowVisual=createShadowVisual(scene);
-  const ghost = new T.Group();
+  const ghost = new T.Group();ghost.userData.osmanLiveColor=true;
   scene.add(ghost);
   const variants = new Map();
   // Allocate the nurse atlas once, only if this scene needs her.
@@ -359,7 +362,7 @@ export function createScene(canvas) {
     else if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
     else if(type==="cursedDoll")materials.cursedDoll??=surface(dollEnamel(),0,u);
     partnerModel=makeGhostModel(type==="blackout"?partnerBlackoutMats:materials,type);
-    scene.add(partnerModel);return partnerModel;
+    partnerModel.userData.osmanLiveColor=true;scene.add(partnerModel);return partnerModel;
   }
   let selectedGhost;
   function selectGhost(type="warden") {
@@ -416,9 +419,10 @@ export function createScene(canvas) {
     releaseModel(old);
     const obj=makeHuman(materials,job,colors[slot]);
     bindHeartGlow(obj);
-    obj.name=job;scene.add(obj);friends[slot]=obj;
+    obj.name=job;obj.userData.osmanLiveColor=true;scene.add(obj);friends[slot]=obj;
     return obj;
   }
+  const osmanVisual=createOsmanVisual(scene,materials,releaseModel,colors);
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
   const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
@@ -450,7 +454,8 @@ export function createScene(canvas) {
     return syncViewport(lowQuality);
   }
   function render(time, game, me, view, shot) {
-    const bloodGame=game;
+    if(game&&osmanState(game)&&!game.result)game=stateFor(game,me);
+    const bloodGame=game;osmanVisual.hide();if(!game||game.result||shot)osmanVisual.clear();
     if(dot)dot.style.visibility="";
     traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(!game||!!game.result||!!shot);taskLinkDetachArms.hide();
     // A host may control either hunter; render that hunter as self without
@@ -638,6 +643,7 @@ export function createScene(canvas) {
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
+    osmanVisual.update(game,self,t,dt);
     canvas.classList.toggle("surveillance", !!feed);
     canvas.classList.toggle("blind", blind);
     if(spectating&&!self){
@@ -894,7 +900,7 @@ export function createScene(canvas) {
     // in the regular friend loop; neither side gains another player slot.
     if(game&&self&&!hunting&&!feed&&!spectating)for(const d of magicianTeamDecoys(game,self)){
       let obj=magicianModels.get(d.owner);
-      if(!obj){obj=makeHuman(materials,"magician",colors[d.owner]);scene.add(obj);magicianModels.set(d.owner,obj);}
+      if(!obj){obj=makeHuman(materials,"magician",colors[d.owner]);obj.userData.osmanLiveColor=true;scene.add(obj);magicianModels.set(d.owner,obj);}
       obj.position.set(d.x,height(d),d.z);obj.rotation.set(0,d.yaw+PI,0);
       vision.actor(obj,game,self,d,false,false);
       const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
@@ -962,9 +968,9 @@ export function createScene(canvas) {
           obj.visible = false;
         }
       });
-      renderer.render(scene, camera);
+      osmanVisual.render(renderer,camera,game?.osman);
       for (const obj of sprites) obj.visible = true;
-    } else renderer.render(scene, camera);
+    } else osmanVisual.render(renderer,camera,game?.osman);
     if(game&&!game.result&&!shot&&!spectating&&!feed&&(hunting?game.partner:player?.job))
       teamHitSilhouettes.render(teamHitRevealFor(bloodGame,me),game,camera,dt,t);
     return true;
@@ -972,8 +978,8 @@ export function createScene(canvas) {
 
   // Use actual job/type portraits, not a generic old mesh per slot.
   // Each temporary model is disposed after the one-time photograph.
-  function lobbyPortraits() {
-    if (portraits) return portraits;
+  function lobbyPortraits(only=null) {
+    if (portraits&&!only) return portraits;
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
@@ -1012,12 +1018,13 @@ export function createScene(canvas) {
       releaseModel(obj);
       return url;
     };
-    portraits = {
-      humans:Object.fromEntries(Object.keys(jobs).map(k=>[k,take(k,true)])),
-      ghosts:Object.fromEntries(Object.keys(ghosts).map(k=>[k,take(k,false)])),
+    const result = {
+      humans:Object.fromEntries(Object.keys(jobs).filter(k=>!only||k===only).map(k=>[k,take(k,true)])),
+      ghosts:Object.fromEntries(Object.keys(ghosts).filter(k=>!only||k===only).map(k=>[k,take(k,false)])),
     };
+    if(!only)portraits=result;
     render(performance.now(), null, 0, { exposure: 1.05 });
-    return portraits;
+    return result;
   }
   // Only the opt-in V2 QA overlay calls these. Count every renderer pass
   // in that frame; restore the default auto-reset for ordinary rendering.
