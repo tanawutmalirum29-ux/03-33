@@ -135,7 +135,7 @@ export function createVision(scene, camera, u) {
     if (obj.userData.mode === material) return;
     obj.userData.mode = material;
     obj.traverse((part) => {
-      if (!part.isMesh || part.userData.blindImpression) return;
+      if (!part.isMesh || part.userData.blindImpression || part.userData.hopeEye) return;
       if (!original.has(part)) original.set(part, part.material);
       part.material = material===ghostColor?originalColor(original.get(part)):material || original.get(part);
       part.renderOrder = material&&material!==ghostColor ? 4 : 0;

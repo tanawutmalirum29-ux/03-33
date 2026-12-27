@@ -786,7 +786,7 @@ export function createScene(canvas) {
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim,game) ?
         Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? titlePortrait.lookYaw : 0;
-      poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
+      poseGhost(model,{...g,hopeEyesVisible:!!g&&ghost.visible&&!masked&&!hunterRespawning(g)&&!isCloaked(g),portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
       poseVault(model.userData.rig,g);poseWallBreak(model.userData.rig,g);
       if(ownFork)forkView.show(model.userData.rig);
       if(ownDetach)taskLinkDetachArms.show(model.userData.rig);
@@ -798,17 +798,18 @@ export function createScene(canvas) {
     if(partner&&self&&(partner.active||fallingVisible(partner))&&!partner.transit&&(!hunterRespawning(partner)||fallingVisible(partner))&&!partner.obscured&&!isCloaked(partner)&&
       Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&actorLayer(game,self,partner)){
       const other=partnerGhost(partner.type);
+      let hopeMasked=false;
       if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
       else if(spectating){other.visible=!partner.delay||!!partner.rescueRecovery;vision.appearance(other,null);}
       else {
-        const outline=vision.actor(other,game,self,partner,true,echoSlots.has(partner.slot));
+        const outline=vision.actor(other,game,self,partner,true,echoSlots.has(partner.slot));hopeMasked=outline;
         if(third&&freeOrbit&&orbitActorOccluded(game,self,partner,outline))other.visible=false;
       }
       if(fallingVisible(partner)){other.visible=true;vision.appearance(other,null);}
       if(other.visible){
         other.position.set(partner.x,height(partner)+vaultLift(partner),partner.z);other.rotation.set(0,partner.yaw,0);
         detailLevel(other,actorDistance(game,self,partner));
-        poseGhost(other,{...partner,modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
+        poseGhost(other,{...partner,hopeEyesVisible:!hopeMasked&&!hunterRespawning(partner),modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
         poseVault(other.userData.rig,partner);poseWallBreak(other.userData.rig,partner);
         traceVisual.body(1,partner,other,false,t);
         const partnerScale=partner.type==="cursedDoll"?.55:1;
