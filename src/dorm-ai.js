@@ -494,8 +494,9 @@ export function selectDormGhostTarget(game,team,{min=0,max=Infinity,filter=()=>t
 }
 const patrol=[{x:-8,z:-9.8},{x:8,z:-9.8},{x:-8,z:9.8},{x:8,z:9.8}];
 const hunters=new WeakMap();
-export function dormHunt(game,team,dt,speed){
+export function dormHunt(game,team,dt,speed,goal=null){
   const g=game.ghost,sensed=selectDormGhostTarget(game,team);
+  if(goal)return direction(game,g,goal,dt,speed);
   let mind=hunters.get(g);if(!mind){mind={last:null,stuck:0,floors:0};hunters.set(g,mind);}
   if(sensed){
     const [slot,p]=sensed;

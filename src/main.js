@@ -1562,12 +1562,12 @@ function syncOsmanUI(){
    box.dataset.inside=String(inside);box.dataset.collapse=String(!!status.collapsing);
    if(owner){
      const c=(status.cameras||[]).filter(c=>c.floor===self.floor).map(camera=>({camera,at:cameraControl(camera)})).sort((a,b)=>Math.hypot(self.x-a.at.x,self.z-a.at.z)-Math.hypot(self.x-b.at.x,self.z-b.at.z))[0];
-     $("osmanHint").textContent=status.capture>0?"กำลังถ่าย "+Math.ceil(status.capture*10)/10+" วิ":status.portal?("ภาพที่เหลือ "+status.echoCount+" · "+(inside?"ถ่ายภาพไว้แล้ว":"เดินเข้าลำแสง")):status.cooldown>0?"คูลดาวน์ร่วมทุกกล้อง":status.readyCamera?"กด R เพื่อถ่ายภาพ":c?"กล้องใกล้สุด "+Math.hypot(self.x-c.at.x,self.z-c.at.z).toFixed(1)+" ม.":"กล้องอยู่ชั้นอื่น";
+     $("osmanHint").textContent=status.capture>0?"กำลังถ่าย "+Math.ceil(status.capture*10)/10+" วิ":status.portal?("ภาพที่เหลือ "+status.echoCount+" · "+(inside?"กด R กลับโลกจริง ณ จุดที่ยืน":"เดินเข้าลำแสง")):status.cooldown>0?"คูลดาวน์ร่วมทุกกล้อง":status.readyCamera?"กด R เพื่อถ่ายภาพ":c?"กล้องใกล้สุด "+Math.hypot(self.x-c.at.x,self.z-c.at.z).toFixed(1)+" ม.":"กล้องอยู่ชั้นอื่น";
      $("osmanBearing").hidden=!c||!!status.portal||status.cooldown>0;
      if(c){const bearing=Math.atan2(self.x-c.at.x,self.z-c.at.z)-view.yaw;$("osmanBearing").style.transform=`rotate(${bearing}rad)`;}
    }else {
      $("osmanBearing").hidden=true;
-     $("osmanHint").textContent=status.collapsing?"มิติกำลังสลาย":status.protectReady?"กด H ค้างเพื่อปกป้องภาพตัวเอง":"ภาพนิ่ง · เดินกลับลำแสงเพื่อออก";
+     $("osmanHint").textContent=status.collapsing?"มิติกำลังสลาย":status.protectReady?"กด H ค้าง 3 วิ เพื่อชุบภาพตัวเอง":"ภาพนิ่ง · เดินกลับลำแสงเพื่อออก";
    }
    if(status.collapsing)$("osmanHint").textContent="มิติกำลังสลาย · "+Math.ceil(status.remaining)+" วิ";
  }
@@ -1578,7 +1578,7 @@ function syncOsmanUI(){
    seenOsmanCapture=status.portal.worldId;
  }
  if(!status?.portal)seenOsmanCapture=null;
- if(self?.osmanNotice?.seq&&self.osmanNotice.seq!==seenOsmanNotice){seenOsmanNotice=self.osmanNotice.seq;notice(self.osmanNotice.kind==="echo-damage"?"ภาพถ่ายถูกทำลาย · เสีย 1 หัวใจ":"ภาพถ่ายของคุณถูกโจมตี",2400);}
+ if(self?.osmanNotice?.seq&&self.osmanNotice.seq!==seenOsmanNotice){seenOsmanNotice=self.osmanNotice.seq;notice(self.osmanNotice.kind==="echo-damage"?"โลกภาพถ่ายจบ · เสีย 1 หัวใจ":self.osmanNotice.kind==="echo-down"?"ภาพของคุณล้ม · รีบเข้าไปชุบก่อนหมดเวลา":self.osmanNotice.kind==="echo-revived"?"ชุบภาพตัวเองสำเร็จ":"ภาพถ่ายของคุณถูกโจมตี",2400);}
  const current=photoDimension(self);if(current!==seenOsmanWorld){seenOsmanWorld=current;stopHospitalSounds();stopExitOpeningSounds();sound("osmanPortal");}
 }
 $("osmanProtect").onpointerdown=e=>{if(e.button!==0||!getOsmanStatus()?.protectReady)return;e.preventDefault();osmanProtectPointer=e.pointerId;try{e.target.setPointerCapture(e.pointerId)}catch{}};
@@ -1601,7 +1601,7 @@ function useSkill() {
   if(actor()?.job==="psychologist"&&!therapyReady(game,actor()))return;
   if(actor()?.job==="magician"&&!magicianReady(game,actor()))return;
   if(actor()?.type==="cursedDoll")return requestCursedDoll(0);
-  if(actor()?.type==="osman"){if(active()&&getOsmanStatus()?.readyCamera)skill=true;else notice("ยังถ่ายภาพไม่ได้ · เข้าหลังกล้องเมื่อพร้อม",1100);return;}
+  if(actor()?.type==="osman"){if(active()&&(getOsmanStatus()?.readyCamera||getOsmanStatus()?.returnReady))skill=true;else notice("ยังถ่ายภาพไม่ได้ · เข้าหลังกล้องเมื่อพร้อม",1100);return;}
   if(actor()?.job==="journalist")return; // hold R or the skill pointer
   if(hunting()&&hunterSkillBlocked(actor()))return;
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
@@ -2102,6 +2102,20 @@ function checkEvents() {
   const game=localWorld();
   const g = game.ghost, ghost = hunting(), p = game.players[me];
   const taken = fuseCount(game);
+  const realm=photoDimension(actor());
+  if(game.osman&&realm!==(events.osmanRealm||0)){
+    captions.clear();view.hospitalSounds={};stopHospitalSounds();stopExitOpeningSounds();
+    // A different map snapshot is not an objective change. Rebase only
+    // the map event cursor, preserving actual injury/skill notifications.
+    Object.assign(events,{osmanRealm:realm,proofs:[...game.found],notes:[...game.notes],installed:game.installed,
+      sent:game.sent.filter(Boolean).length,found:game.found.filter(Boolean).length,water:game.water.filter(Boolean).length,
+      stage:game.stage,fuses:taken,rung:game.rung,mistakes:game.mistakes,storageMoves:game.storageMoves,
+      caseCount:game.hospital?.log.length,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,
+      dormCount:game.dorm?.done.length,dormSound:game.dorm?.sound?.seq||0,incident:game.dorm?.incident?.time,unlocked:game.dorm?.done.includes("unlock"),
+      clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),
+      routeStatus:game.hospital&&!ghost?hospitalRouteStatus(game):[],dormExits:game.dorm&&!ghost?["front","rear","fire"].filter(id=>exitProgress(game,id).open):[]});
+    lastAudioState=audioSnapshot(game,actor(),{ghost});
+  }
   if(g.dashSeq&&g.dashSeq!==(events.dashSeq||0)&&(ghost||p&&distance(p,g)<=8&&sight(p,g,game)))sound("dash-warden");
   if(ghost&&g.cloakSeq&&g.cloakSeq!==(events.cloakSeq||0))sound("cloak-blackout");
   const stepCue=!ghost&&(isCloaked(g)?cloakSound(game,p):normalStepCue(game,p));
@@ -2239,7 +2253,7 @@ function checkEvents() {
     const shockPoint=(ownTaskLinkView()?.shockNotices||[]).some(q=>q.failureSeq!=null?q.failureSeq===failure.seq:q.floor===failure.floor&&Math.hypot(q.x-failure.x,q.z-failure.z)<.05);
     if(!shockPoint)notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
-  events = { failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  events = { osmanRealm:realm,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
@@ -2401,7 +2415,7 @@ function refreshHUD() {
   syncCursedDollButtons(self);
   const skillButton=$("skill");
   skillButton.hidden=!!self.hidden||!!self.hospitalHide||!!skillOf(self).passive||!!skillOf(self).custom||shadowActive(self);
-  const blocked=hunting()?(g.type==="osman"&&!getOsmanStatus()?.readyCamera)||hunterSkillBlocked(g)||(immobilised()&&!canBreakLight(g)):
+  const blocked=hunting()?(g.type==="osman"&&!getOsmanStatus()?.readyCamera&&!getOsmanStatus()?.returnReady)||hunterSkillBlocked(g)||(immobilised()&&!canBreakLight(g)):
     !!self.firstAidPose||self.job==="medic"&&(!validAidActor(self)||!!self.exitPose)||
     self.job==="psychologist"&&!therapyReady(game,self)||self.job==="journalist"&&!photoReady(self)||
     self.job==="magician"&&!magicianReady(game,self)||

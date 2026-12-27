@@ -19,7 +19,7 @@ const pose=p=>({x:p.x,z:p.z,floor:p.floor,y:height(p),yaw:p.yaw||0,pitch:p.pitch
   animation:clone(p.animation),questPose:clone(p.questPose),firstAidPose:clone(p.firstAidPose),
   transit:!!p.transit,repair:!!p.repair,work:!!p.work,rescuing:p.rescuing!=null,holding:p.items?.map(i=>String(i.type))||[],lives:p.lives,
   camera:p.camera==null?null:p.camera,photoPosePhase:p.photoPosePhase,photoPoseTime:p.photoPoseTime,photoAiming:!!p.photoAiming,guardDaze:p.guardDaze||0,taskLinkShock:p.taskLinkShock||0,vault:clone(p.vault),hospitalHide:clone(p.hospitalHide)});
-const worldFields=['map','stage','roomDoor','roomDoors','roomLights','dorm','hospital','romanWalls','drops','exitOpenings','installed','power','investigation','storage','storages','drawers','lowerDrawers','cupboards','storageMoves','files','markedFiles','fileWardTaken','sent','fuses','noteRooms','keyRoom','wardRoom','notes','evidenceRooms','found','water','order','rung','mistakes','wardTaken','photoCameras','questEnabled'];
+const worldFields=['map','stage','roomDoor','roomDoors','roomLights','dorm','hospital','romanWalls','romanClock','romanWallSeq','wardrobeOpened','drops','exitOpenings','installed','power','investigation','storage','storages','drawers','lowerDrawers','cupboards','storageMoves','files','markedFiles','fileWardTaken','sent','fuses','noteRooms','keyRoom','wardRoom','notes','evidenceRooms','found','water','order','rung','mistakes','wardTaken','photoCameras','questEnabled'];
 function sceneSnapshot(game){return Object.fromEntries(worldFields.filter(k=>Object.hasOwn(game,k)).map(k=>[k,clone(game[k])]));}
 export function initOsmanWorld(game,cameras=[]){
   const owner=[game.ghost,game.partner].find(p=>p?.type==='osman');
@@ -49,7 +49,7 @@ function openWorld(game,s){
   const id=++s.seq,echoes=new Map();
   for(const [slot,target] of Object.entries(game.players||{})){
     if(target.eliminated||target.escaped||photoDimension(target)!==0||![target.x,target.z].every(finite))continue;
-    echoes.set(slot,{id:`@osman:${id}:${slot}`,slot,pose:pose(target),hearts:OSMAN.echoHearts,removed:false,damageCharged:false,deathAt:null});
+    echoes.set(slot,{id:`@osman:${id}:${slot}`,slot,pose:pose(target),hearts:OSMAN.echoHearts,downed:false,damageCharged:false,downAt:null});
   }
   const snapshot=sceneSnapshot(game);s.world={id,cameraId:c.id,opened:s.clock,expires:s.clock+OSMAN.lifetime,snapshot,echoes,lastCenter:cameraPortal(c),protect:new Map(),portalLocks:new WeakMap()};setDimensionMap(game,id,snapshot);
   cancelOsmanCapture(game);s.owner.osmanCaptureSeq=(s.owner.osmanCaptureSeq||0)+1;return true;
@@ -59,13 +59,24 @@ function openWorld(game,s){
 // Reuse the same authored geometry and host actor records but scope all
 // mutable map tables to the photo snapshot during a photo actor's tick.
 // No game clock, roster, real inventory, health, or team object is swapped.
+function mapRefs(game){return Object.fromEntries(worldFields.filter(k=>Object.hasOwn(game,k)).map(k=>[k,game[k]]));}
+function setMapRefs(game,refs){for(const k of worldFields){if(Object.hasOwn(refs,k))game[k]=refs[k];else delete game[k];}}
 export function withOsmanMap(game,actorOrId,fn){
-  const id=typeof actorOrId==='number'?actorOrId:photoDimension(actorOrId),w=states.get(game)?.world;
+  const id=typeof actorOrId==='number'?actorOrId:photoDimension(actorOrId),s=states.get(game),w=s?.world;
   if(!id||!w||id!==w.id||mapDimension(game)===id)return fn();
-  const old=new Map();const s=states.get(game);s.realDuringScope=Object.fromEntries(worldFields.filter(k=>Object.hasOwn(game,k)).map(k=>[k,game[k]]));
-  for(const k of worldFields){old.set(k,[Object.hasOwn(game,k),game[k]]);if(Object.hasOwn(w.snapshot,k))game[k]=w.snapshot[k];else delete game[k];}
+  s.realDuringScope=mapRefs(game);
+  setMapRefs(game,w.snapshot);
   try{return withMapDimension(game,id,fn);}
-  finally{for(const k of worldFields){if(Object.hasOwn(game,k))w.snapshot[k]=game[k];else delete w.snapshot[k];const [has,value]=old.get(k);if(has)game[k]=value;else delete game[k];}delete s.realDuringScope;}
+  finally{Object.assign(w.snapshot,mapRefs(game));for(const k of worldFields)if(!Object.hasOwn(game,k))delete w.snapshot[k];setMapRefs(game,s.realDuringScope);delete s.realDuringScope;}
+}
+// A real player's persistent inventory is not a duplicate photo-map object.
+// While a photo actor is being stepped, temporarily restore the real map
+// for irreversible real-world effects such as death/disconnect item drops.
+export function withRealOsmanMap(game,fn){
+  const s=states.get(game);if(!s?.realDuringScope)return fn();
+  const photo=mapRefs(game);setMapRefs(game,s.realDuringScope);
+  try{return withMapDimension(game,0,fn);}
+  finally{s.realDuringScope=mapRefs(game);setMapRefs(game,photo);}
 }
 export function osmanBoundary(game){
   const s=states.get(game);if(!s)return Infinity;
@@ -81,13 +92,36 @@ export function nearestPhotoReturn(game,p,valid=canStand){
     if(valid(game,at))return at;
   }}return null;
 }
-export function closeOsmanWorld(game,{valid=canStand,onExit=()=>{}}={}){
+export function returnOsmanActor(game,p,{valid=canStand,onExit=()=>{}}={}){
+  const w=states.get(game)?.world;if(!w||photoDimension(p)!==w.id)return false;
+  return withRealOsmanMap(game,()=>{
+    const from=p.hospitalHide?.exit||p.transit?.origin||p;
+    const at=nearestPhotoReturn(game,{...p,...from},valid);if(!at)return false;
+    Object.assign(p,at,{worldId:0,hidden:0,hideTime:0});delete p.hospitalHide;delete p.transit;onExit(p);return true;
+  });
+}
+export function osmanReturnSkill(game,hunter,hooks={}){
+  const s=states.get(game),w=s?.world;
+  if(!w||s.owner!==hunter||photoDimension(hunter)!==w.id||!hunter.active||hunter.attack||hunter.stun||hunter.frozen||hunter.delay||hunter.transit||hunter.vault||hunter.breakWall)return false;
+  if(!returnOsmanActor(game,hunter,hooks))return false;
+  w.portalLocks.set(hunter,s.clock+OSMAN.portalLock);
+  hunter.osmanRecoverUntil=s.clock+OSMAN.recover;hunter.osmanExitRecovery=OSMAN.recover;
+  return true;
+}
+export function closeOsmanWorld(game,{valid=canStand,onExit=()=>{},damage=()=>{},notify=()=>{}}={}){
   const s=states.get(game),w=s?.world;if(!w)return false;
   const assignments=[];
   for(const p of actors(game))if(photoDimension(p)===w.id){
-    const at=nearestPhotoReturn(game,p,valid);if(!at)throw Error('No safe same-floor photo return');assignments.push([p,at]);
+    const at=nearestPhotoReturn(game,{...p,...(p.hospitalHide?.exit||p.transit?.origin||{})},valid);if(!at)throw Error('No safe same-floor photo return');assignments.push([p,at]);
   }
-  for(const [p,at] of assignments){Object.assign(p,at,{worldId:0});delete p.transit;onExit(p);}
+  for(const [p,at] of assignments){Object.assign(p,at,{worldId:0,hidden:0,hideTime:0});delete p.hospitalHide;delete p.transit;onExit(p);}
+  // Resolve deferred consequences once, only after every actor is back in
+  // the real world. Revived images carry no penalty.
+  if(!game.result)for(const e of w.echoes.values()){
+    if(!e.downed||e.damageCharged)continue;e.damageCharged=true;
+    const p=game.players[e.slot];
+    if(p&&!p.eliminated&&!p.escaped&&!p.downed&&p.lives>1){damage(p,OSMAN.echoDamage);notify(p,'echo-damage');}
+  }
   setDimensionMap(game,w.id,null);s.world=null;s.cooldownUntil=s.clock+OSMAN.cooldown;
   s.owner.osmanRecoverUntil=s.clock+OSMAN.recover;s.owner.osmanExitRecovery=OSMAN.recover;s.owner.recharge=OSMAN.cooldown;return true;
 }
@@ -122,30 +156,61 @@ export function crossOsmanPortal(game,p,before,{valid=canStand,onCross=()=>{}}={
 }
 export function echoEntries(game,viewer){
   const s=states.get(game),w=s?.world;if(!w||photoDimension(viewer)!==w.id)return [];
-  return [...w.echoes.values()].filter(e=>!e.removed||e.deathAt!=null&&s.clock-e.deathAt<.9).map(e=>{
-    return [e.id,{...e.pose,id:e.id,worldId:w.id,echo:true,echoOwner:e.slot,echoHearts:e.hearts,shutterTime:w.opened,echoDissolve:e.removed?Math.min(1,(s.clock-e.deathAt)/.9):0}];
+  return [...w.echoes.values()].map(e=>{
+    return [e.id,{...e.pose,id:e.id,worldId:w.id,echo:true,echoOwner:e.slot,echoHearts:e.hearts,echoDowned:e.downed,downed:e.downed?true:e.pose.downed,shutterTime:w.opened}];
   }).filter(Boolean);
 }
-export function hitOsmanEcho(game,hunter,id,{damage=()=>{},notify=()=>{},legal=(a,b)=>sight(a,b,states.get(game).world.snapshot)}={}){
+export function hitOsmanEcho(game,hunter,id,{notify=()=>{},legal=(a,b)=>sight(a,b,states.get(game).world.snapshot)}={}){
   const s=states.get(game),w=s?.world;if(!w||hunter!==s.owner||photoDimension(hunter)!==w.id)return false;
-  const e=[...w.echoes.values()].find(e=>e.id===id);if(!e||e.removed)return false;
+  const e=[...w.echoes.values()].find(e=>e.id===id);if(!e||e.downed)return false;
   const entry=echoEntries(game,hunter).find(([key])=>key===id)?.[1];if(!entry||entry.hidden||!legal(hunter,entry))return false;
   const yaw=hunter.attack?.yaw??hunter.yaw,dx=entry.x-hunter.x,dz=entry.z-hunter.z,len=Math.hypot(dx,dz);
   if(!finite(yaw)||distance(hunter,entry)>2.2||len>=.05&&(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len<Math.cos(130*Math.PI/360)-1e-9)return false;
   e.hearts--;w.protect.delete(e.slot);const p=game.players[e.slot];
   if(e.hearts===1&&p&&!p.eliminated)notify(p,'echo-hit');
-  if(e.hearts<=0){e.removed=true;e.deathAt=s.clock;
-    if(!e.damageCharged){e.damageCharged=true;if(p&&!p.eliminated&&!p.escaped&&!p.downed&&p.lives>1){damage(p,OSMAN.echoDamage);notify(p,'echo-damage');}}
-  }return true;
+  if(e.hearts<=0){e.downed=true;e.downAt=s.clock;if(p&&!p.eliminated)notify(p,"echo-down");}return true;
 }
 export function protectOsmanEcho(game,slot,dt,held,{legal=(a,b)=>sight(a,b,states.get(game).world.snapshot)}={}){
   const s=states.get(game),w=s?.world,p=game.players[slot],key=String(slot);if(!w)return false;
   const e=w.echoes.get(key),entry=e&&echoEntries(game,p).find(([id])=>id===e.id)?.[1];
-  if(!held||!standing(p)||!entry||e.removed||distance2(p,entry)>OSMAN.echoReach||!legal(p,entry)||!finite(dt)||dt<=0){w.protect.delete(key);return false;}
+  if(!held||!standing(p)||!entry||!e.downed||distance2(p,entry)>OSMAN.echoReach||!legal(p,entry)||!finite(dt)||dt<=0){w.protect.delete(key);return false;}
   const last=w.protect.get(key),hits=p.hits||0;
   const time=last&&last.hits===hits?last.time+dt:dt;
   if(time+1e-9<OSMAN.protect){w.protect.set(key,{time,hits});return false;}
-  w.protect.delete(key);e.removed=true;e.deathAt=s.clock;return true;
+  w.protect.delete(key);e.downed=false;e.hearts=OSMAN.echoHearts;e.downAt=null;p.osmanNotice={kind:"echo-revived",seq:(p.osmanNotice?.seq||0)+1};return true;
+}
+// A bot can plan from known cameras and the photograph it actually took;
+// never use live coordinates of people standing in the other dimension.
+export function osmanBotGoal(game,hunter,visible=[]){
+  const s=states.get(game);if(!s||s.owner!==hunter||!hunter.active||s.channel)return null;
+  if(visible.some(p=>distance(hunter,p)<3))return null;
+  const rank=p=>Math.hypot(hunter.x-p.x,hunter.z-p.z)+Math.abs(hunter.floor-p.floor)*30;
+  const w=s.world;
+  if(!w){
+    if(s.cooldownUntil>s.clock||visible.length)return null;
+    const c=[...s.cameras].sort((a,b)=>rank(cameraControl(a))-rank(cameraControl(b)))[0];
+    return c?{point:cameraControl(c),capture:c.id}:null;
+  }
+  const c=s.cameras.find(q=>q.id===w.cameraId),q=cameraPortal(c),{fx,fz}=cameraAxes(c);
+  if(photoDimension(hunter)===w.id){
+    const targets=echoEntries(game,hunter).filter(([,p])=>p.echoHearts>0&&!p.hidden).map(([,p])=>p).sort((a,b)=>rank(a)-rank(b));
+    if(targets.length)return {point:targets[0]};
+    if(visible.length)return null;
+  }
+  // Approach a clear point on the opposite side of the finite portal. A
+  // path toward the exact plane can stop a fraction of a metre too soon.
+  if(!photoDimension(hunter)&&![...w.echoes.values()].some(e=>!e.downed&&!e.pose.hidden))return null;
+  const relative=portalLocal(c,hunter);
+  const at=(side,along)=>({point:{...q,x:q.x+fz*side+fx*along,z:q.z-fx*side+fz*along},portal:true});
+  if(hunter.floor!==q.floor)return at(0,.55);
+  // Navigate around the tripod rather than directly through its legs.
+  if(relative.z<-.65){
+    const side=w.botBypass??(w.botBypass=[1,-1].find(sign=>canStand(game,{...q,x:q.x+fz*sign*1.15-fx*2.05,z:q.z-fz*sign*1.15-fx*2.05}))||1);
+    if(Math.abs(relative.x-side*1.15)>.08)return at(side*1.15,Math.min(-.85,relative.z));
+    return at(side*1.15,-.35);
+  }
+  if(Math.abs(relative.x)>.50)return at(0,relative.z>0?.35:-.35);
+  return at(0,relative.z>0?-.35:.55);
 }
 export function osmanPublicStatus(game,viewer){
   const s=states.get(game);if(!s)return null;
@@ -153,10 +218,10 @@ export function osmanPublicStatus(game,viewer){
   const readyCamera=isOwner?s.cameras.find(c=>osmanCaptureReady(game,viewer,c.id))?.id??null:null;
   const slot=Object.keys(game.players||{}).find(id=>game.players[id]===viewer),ownEcho=inside&&slot!=null?w.echoes.get(slot):null;
   const protectedTime=inside&&slot!=null?w.protect.get(slot)?.time??0:0;
-  const target=ownEcho&&!ownEcho.removed?{...ownEcho.pose,worldId:w.id}:null;
+  const target=ownEcho&&ownEcho.downed?{...ownEcho.pose,worldId:w.id}:null;
   const protectReady=!!(target&&standing(viewer)&&distance2(viewer,target)<=OSMAN.echoReach&&sight(viewer,target,w.snapshot));
   return {cameras:s.cameras.map(c=>({...c})),portal:w?{worldId:w.id,cameraId:w.cameraId,flash:Math.max(0,1-(s.clock-w.opened)/.22)}:null,inside,
     ...(inside||isOwner?{remaining:w?Math.max(0,w.expires-s.clock):0,collapsing:!!w&&w.expires-s.clock<=OSMAN.collapse}:{}),
-    ...(isOwner?{readyCamera,cooldown:Math.max(0,s.cooldownUntil-s.clock),capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.removed).length:0}:{}),
+    ...(isOwner?{readyCamera,cooldown:Math.max(0,s.cooldownUntil-s.clock),capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.downed).length:0,pendingEchoes:w?[...w.echoes.values()].filter(e=>e.downed).length:0,returnReady:inside&&viewer.active&&!viewer.attack&&!viewer.delay&&!viewer.stun&&!viewer.frozen&&!viewer.transit&&!viewer.vault&&!viewer.breakWall}:{}),
     ...(inside?{protectReady,protectProgress:protectedTime/OSMAN.protect,echoes:echoEntries(game,viewer).map(([,p])=>p),...(w.expires-s.clock<=OSMAN.collapse?{collapseCenter:{x:w.lastCenter.x,z:w.lastCenter.z}}:{})}:{})};
 }

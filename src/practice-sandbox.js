@@ -1,3 +1,4 @@
+import {cameraControl,cameraPortal,osmanState} from "./osman-world.js";
 import {characterName} from "./character-names.js";
 import {clearShadow} from "./shadow-skill.js";
 import {interruptFirstAid} from "./first-aid.js";
@@ -72,6 +73,12 @@ function destinationPoint(game,id,except){
   const p=actualHunters(game)[Number(rawFloor)];return p&&p.hearts!==0&&!p.transit?nearby(game,p,except):null;
  }
  if(!floors.includes(floor))return null;
+ if(kind==='photoControl'||kind==='photoPortal'){
+  const camera=osmanState(game)?.cameras.find(c=>c.floor===floor&&c.id===rawId);
+  if(!camera)return null;
+  const q=kind==='photoControl'?cameraControl(camera):cameraPortal(camera);
+  const point=coords(game,q);return safe(game,point,except)?point:nearby(game,point,except);
+ }
  if(kind==='floor')return floorSpot(game,floor,except);
  if(kind==='room')return roomPoint(game,mapRooms(game,floor).find((r,i)=>String(r.code??r.id??i)===rawId),except);
  return null;
@@ -88,7 +95,7 @@ export function practiceDestinations(game,floor){
   ...actualHunters(game).map((p,i)=>({p,id:'hunter:'+i,name:ghosts[p.type]?.name??'ผี'})).filter(({p})=>p!==self&&p.hearts!==0).map(({id,name})=>({id,name})),
  ];
  const f=Number(floor);if(!practiceFloors(game).some(q=>q.floor===f))return [];
- return [{id:'floor:'+f,name:'จุดกลางชั้น'},...mapRooms(game,f).map((r,i)=>({id:'room:'+f+':'+String(r.code??r.id??i),name:(r.code?r.code+' · ':typeof r.id==='number'?r.id+' · ':'')+r.name}))];
+ return [{id:'floor:'+f,name:'จุดกลางชั้น'},...(osmanState(game)?.cameras||[]).filter(c=>c.floor===f).flatMap((c,i)=>[{id:'photoControl:'+f+':'+c.id,name:'หลังกล้อง '+(i+1)},{id:'photoPortal:'+f+':'+c.id,name:'หน้าเลนส์ '+(i+1)}]),...mapRooms(game,f).map((r,i)=>({id:'room:'+f+':'+String(r.code??r.id??i),name:(r.code?r.code+' · ':typeof r.id==='number'?r.id+' · ':'')+r.name}))];
 }
 function stopActivity(game,p){
  if(p?.job)interruptFirstAid(game,p);

@@ -52,9 +52,8 @@ export function createOsmanVisual(scene,materials,releaseModel,colors){
     const lamp=obj.getObjectByName('lamp');if(lamp)lamp.visible=!!p.light;
    }
    obj.visible=true;obj.position.set(p.x,p.y??height(p),p.z);
-   const dissolve=p.echoDissolve||0;
-   obj.rotation.z=Math.min(1,dissolve*2)*1.25;
-   obj.scale.setScalar(1-Math.max(0,dissolve-.5)*1.85);
+   if(obj.userData.echoDowned!==p.echoDowned){poseHuman(obj,visualHuman(p),0,p.shutterTime);obj.userData.echoDowned=p.echoDowned;}
+   obj.rotation.z=0;obj.scale.setScalar(1);
   }
   for(const [id,obj] of echoes)if(!shown.has(id)){releaseModel(obj);echoes.delete(id);}
  }

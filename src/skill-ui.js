@@ -8,6 +8,7 @@ import { skillOf, guardUsesLeft, noviceUsesLeft } from "./abilities.js";
 // participate in layout, even when its value changes digit count.
 export function skillPresentation(actor, blocked=false) {
   const ability=skillOf(actor);
+  if(actor.type==="osman"&&actor.worldId>0)return {id:"osman",state:blocked?"blocked":"ready",seconds:0,remaining:null,range:0,disabled:!!blocked,label:"กลับโลกจริง ณ จุดที่ยืน",title:"กลับโลกจริง ณ จุดที่ยืน · ไม่ปิดโลกภาพถ่าย",returnWorld:true};
   const id=actor.job||actor.type;
   const power=Math.max(0,Number(actor.power)||0);
   const recharge=Math.max(0,Number(actor.recharge)||0,actor.type?Number(actor.skillLock)||0:0);

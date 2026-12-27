@@ -1,4 +1,4 @@
-import {samePhotoDimension,dimensionPoint} from "./world-dimension.js";
+import {samePhotoDimension,dimensionPoint,dimensionMapFor} from "./world-dimension.js";
 // Host-only decoys: not participants, inventory owners, rescue targets, or
 // network-controlled actors. A ghost receives a decoy as the owner's one
 // ordinary visible body, so its snapshot never contains both coordinates.
@@ -82,15 +82,15 @@ export function tickMagicianDecoys(game,dt){
  for(const [id,d] of list){
   const owner=game.players[id];
   if(!magicianInvisible(owner)||!samePhotoDimension(owner,d)||owner.power<=dt+eps||game.result){list.delete(id);continue;}
-  const before={x:d.x,z:d.z},seconds=Math.min(dt,owner.power);
+  const world=dimensionMapFor(game,d),before={x:d.x,z:d.z},seconds=Math.min(dt,owner.power);
   let left=seconds;
   while(left>eps){
    const part=Math.min(.035,left);left-=part;d.chooseIn-=part;
-   if(d.chooseIn<=0)chooseHeading(game,d);
+   if(d.chooseIn<=0)chooseHeading(world,d);
    const angle=wrap(d.goal-d.yaw);d.yaw=wrap(d.yaw+Math.sign(angle)*Math.min(Math.abs(angle),part*5));
-   const q=legalStep(game,d,d.yaw,MAGICIAN.walk*part);
+   const q=legalStep(world,d,d.yaw,MAGICIAN.walk*part);
    if(q){d.x=q.x;d.z=q.z;d.floor=q.floor;}
-   else{d.chooseIn=0;chooseHeading(game,d);}
+   else{d.chooseIn=0;chooseHeading(world,d);}
   }
   d.motionX=(d.x-before.x)/seconds;d.motionZ=(d.z-before.z)/seconds;d.motion=Math.hypot(d.motionX,d.motionZ);
  }

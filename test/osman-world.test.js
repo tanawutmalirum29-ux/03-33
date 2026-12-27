@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn} from '../src/osman-world.js';
+import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn,osmanReturnSkill} from '../src/osman-world.js';
 const cam={id:'classic-3-a',floor:3,x:0,z:-5,yaw:0};
 const player=(extra={})=>({job:'runner',floor:3,x:0,z:-3.7,lives:2,hits:0,items:[{id:3,type:'light'}],...extra});
 function fixture(){
@@ -46,25 +46,40 @@ function echoFixture(lives=2){
  open(game);assert.equal(cross(game,game.ghost),true);const entry=echoEntries(game,game.ghost)[0];assert.ok(entry);
  Object.assign(game.ghost,{x:entry[1].x,z:entry[1].z,floor:3});return {game,id:entry[0]};
 }
-test('destroyed image damages only its actual owner once, minimum one heart, non-cross-world direct hit',()=>{
+test('fallen image has no real effect until expiry; only one nonfatal heart at most',()=>{
  for(const lives of [1,2]){
   const {game,id}=echoFixture(lives);let charges=0,notices=[];
-  const hooks={legal:()=>true,damage:(p,n)=>{p.lives-=n;charges++},notify:(_p,what)=>notices.push(what)};
-  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);assert.equal(game.players['1'].lives,lives);
-  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);assert.equal(game.players['1'].lives,1);assert.equal(charges,lives-1);
-  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),false);assert.equal(notices[0],'echo-hit');
+  const hooks={legal:()=>true,valid:()=>true,damage:(p,n)=>{p.lives-=n;charges++},notify:(_p,what)=>notices.push(what)};
+  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);
+  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);
+  assert.equal(game.players['1'].lives,lives);assert.equal(charges,0);
+  assert.equal(osmanState(game).world.echoes.get('1').downed,true);
+  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),false);assert.deepEqual(notices,['echo-hit','echo-down']);
+  advanceOsmanWorld(game,60,hooks);
+  assert.equal(game.players['1'].lives,1);assert.equal(charges,lives-1);
+  advanceOsmanWorld(game,10,hooks);assert.equal(charges,lives-1);
  }
 });
-test('protection is own echo only, interrupts on moving away and hit; completion causes no damage',()=>{
+test('own fallen echo can be revived after three uninterrupted seconds; revived photo causes no deferred damage',()=>{
  const {game,id}=echoFixture();const p=game.players['1'];assert.equal(cross(game,p),true);
  const e=echoEntries(game,p).find(([k])=>k===id)[1];Object.assign(p,{x:e.x,z:e.z,floor:e.floor});
- const options={legal:()=>true};
+ const options={legal:()=>true,valid:()=>true,damage:()=>assert.fail('revived echo damages real player')};
+ assert.equal(protectOsmanEcho(game,'1',3,true,options),false);
+ assert.equal(hitOsmanEcho(game,game.ghost,id,options),true);assert.equal(hitOsmanEcho(game,game.ghost,id,options),true);
  assert.equal(protectOsmanEcho(game,'1',2,true,options),false);p.hits++;
  assert.equal(protectOsmanEcho(game,'1',1,true,options),false);
  p.x+=10;assert.equal(protectOsmanEcho(game,'1',2,true,options),false);p.x=e.x;
  assert.equal(protectOsmanEcho(game,'1',2.99,true,options),false);
  assert.equal(protectOsmanEcho(game,'1',.01,true,options),true);
- assert.equal(osmanState(game).world.echoes.get('1').removed,true);assert.equal(p.lives,2);
+ assert.equal(osmanState(game).world.echoes.get('1').downed,false);assert.equal(p.lives,2);
+ advanceOsmanWorld(game,60,options);assert.equal(p.lives,2);
+});
+test('Osman returns to the real world at his current position using skill, without closing the photo world',()=>{
+ const {game}=echoFixture(),h=game.ghost,world=osmanState(game).world;
+ Object.assign(h,{x:8,z:12,floor:3});
+ assert.equal(osmanReturnSkill(game,h,{valid:()=>true}),true);
+ assert.equal(h.worldId,0);assert.equal(h.x,8);assert.equal(h.z,12);assert.equal(osmanState(game).world,world);
+ assert.equal(osmanRecovering(game,h),true);assert.equal(osmanReturnSkill(game,h,{valid:()=>true}),false);
 });
 test('obstructed return searches nearby on same floor',()=>{
  const p={x:3,z:7,floor:13,yaw:1};const point=nearestPhotoReturn({},p,(_g,q)=>q.floor===13&&q.x>=3.25);

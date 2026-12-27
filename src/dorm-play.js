@@ -1,3 +1,4 @@
+import {samePhotoDimension} from "./world-dimension.js";
 import {practiceSandbox} from "./practice-authority.js";
 import {taskLinkLocked,lockTaskLinkActor} from "./task-link-lock.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
@@ -50,6 +51,26 @@ export function floorNoise(g,p,slot){
   localNoise(g,surface,surface.kind,slot);
   g.dorm.nextStepSound=g.team.time+.42;
 }
+export function dormPhysicalAction(g,p){
+  const d=g.dorm,plan=plans[p.floor];if(!plan)return null;
+  const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
+    sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
+  if(curtain)return {kind:"curtain",idCurtain:curtain.id,text:d.curtains.includes(curtain.id)?"เปิดม่าน":"รูดม่านบังสายตา",verb:"ม่าน"};
+  const cart=cartPosition(d);
+  if(near(g,p,cart,1.7)&&aimed(p,cart)){
+    if(d.cartUntil>g.team?.time)return locked("รถเข็นกำลังไหล");
+    if([...hunters(g),...Object.values(g.players)].some(a=>samePhotoDimension(p,a)&&a.hearts!==0&&!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
+      a.z>-.66&&a.z<3.66))return locked("มีคนขวางรถเข็น");
+    return {kind:"cart",verb:"ผลัก",text:"ผลักรถเข็นล่อผี"};
+  }
+  const hide=plan.hides.find(q=>distance(p,q)<1.58&&aimed(p,q)&&sight(p,{...q,x:p.x+(q.x-p.x)*.35,z:p.z+(q.z-p.z)*.35},g));
+  if(hide){
+    if(Object.values(g.players).some(a=>samePhotoDimension(p,a)&&a.hidden===hide.number))return locked("มีคนซ่อนอยู่");
+    if(hunters(g).some(h=>h.active&&distance(h,p)<2.5&&asHunter(g,h,()=>ghostCanSee(h,p,g))))return locked("ผีอยู่ใกล้เกินไป");
+    return {kind:"hide",number:hide.number,text:hide.number>=1000?"ซ่อนใต้เตียง":"ซ่อนในตู้"};
+  }
+  return null;
+}
 export function dormAction(g,p){
   const d=g.dorm,plan=plans[p.floor];
   if(p.adrenalinePending)return null;
@@ -91,22 +112,8 @@ export function dormAction(g,p){
     const missing=t.requires.find(k=>!done(g,k));
     return locked(missing?"ต้อง"+tasks[missing].title+"ก่อน":"ยังไม่พร้อม · ตรวจภารกิจที่แผนที่");
   }
-  const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
-    sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
-  if(curtain)return {kind:"curtain",idCurtain:curtain.id,text:d.curtains.includes(curtain.id)?"เปิดม่าน":"รูดม่านบังสายตา",verb:"ม่าน"};
-  const cart=cartPosition(d);
-  if(near(g,p,cart,1.7)&&aimed(p,cart)){
-    if(d.cartUntil>g.team?.time)return locked("รถเข็นกำลังไหล");
-    if([...hunters(g),...Object.values(g.players)].some(a=>a.hearts!==0&&!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
-      a.z>-.66&&a.z<3.66))return locked("มีคนขวางรถเข็น");
-    return {kind:"cart",verb:"ผลัก",text:"ผลักรถเข็นล่อผี"};
-  }
-  const hide=plan.hides.find(q=>distance(p,q)<1.58&&aimed(p,q)&&sight(p,{...q,x:p.x+(q.x-p.x)*.35,z:p.z+(q.z-p.z)*.35},g));
-  if(hide){
-    if(Object.values(g.players).some(a=>a.hidden===hide.number))return locked("มีคนซ่อนอยู่");
-    if(hunters(g).some(h=>h.active&&distance(h,p)<2.5&&asHunter(g,h,()=>ghostCanSee(h,p,g))))return locked("ผีอยู่ใกล้เกินไป");
-    return {kind:"hide",number:hide.number,text:hide.number>=1000?"ซ่อนใต้เตียง":"ซ่อนในตู้"};
-  }
+  const physical=dormPhysicalAction(g,p);
+  if(physical)return physical;
   const box=drawerAction(g,p);
   if(box?.kind==="searchDrawer")return box;
   const lure=["ซักรีด","รปภ.",205,303].map(k=>sites[k]).find(q=>near(g,p,q,2.2));

@@ -29,7 +29,7 @@ test('host can photograph actual current pose, cross by walking, freeze it and p
 test('ordinary games still cannot select the unfinished preview role',()=>{
  assert.equal(newGame([0],{ghostType:'osman'}).ghost.type,'warden');
 });
-test('normal host melee destroys the frozen image after two hits, but direct attacks cannot cross realms',()=>{
+test('normal host melee downs the frozen image, real heart loss is deferred to world expiry',()=>{
  const {g,camera}=start(),hunter=g.ghost,real=g.players[1];
  const z=camera.z+4;
  Object.assign(real,{floor:camera.floor,x:0,z,yaw:0});
@@ -42,6 +42,44 @@ test('normal host melee destroys the frozen image after two hits, but direct att
  // legal melee distance. The only other physical entity is still real-world.
  Object.assign(hunter,{x:0,z:z-1.1,yaw:0,delay:0,stun:0});const act=()=>tick(g,{0:input({yaw:-Math.PI,attack:true})},.45);
  act();assert.equal(w.echoes.get('1').hearts,1);assert.equal(real.lives,2);assert.equal(real.osmanNotice.kind,'echo-hit');
- tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(w.echoes.get('1').removed,true);assert.equal(real.lives,1);assert.equal(real.osmanNotice.kind,'echo-damage');
- tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(real.lives,1);assert.equal(real.downed,undefined);assert.equal(real.eliminated,false);
+ tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(w.echoes.get('1').downed,true);assert.equal(real.lives,2);assert.equal(real.osmanNotice.kind,'echo-down');
+ tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(real.lives,2);assert.equal(real.downed,undefined);assert.equal(real.eliminated,false);
+ // End at the actual world boundary; no duplicate charge even on further ticks.
+ const remaining=w.expires-osmanState(g).clock;step(g,{},remaining);assert.equal(real.lives,1);assert.equal(real.osmanNotice.kind,'echo-damage');step(g,{},.1);assert.equal(real.lives,1);
+});
+test('disconnect inside camera world preserves carried real objective and never duplicates it in the snapshot',async()=>{
+ const {removePlayer}=await import('../src/game.js'),{withOsmanMap}=await import('../src/osman-world.js'),{addItem}=await import('../src/inventory.js');
+ const {g,camera}=start(),p=g.players[1],item=addItem(g,'fuse',p);
+ tick(g,{0:input({skill:true,yaw:camera.yaw-Math.PI})},1.5);
+ const w=osmanState(g).world;assert.ok(w);Object.assign(p,cameraControl(camera),{worldId:w.id});
+ // Exercise cleanup even if the host is currently processing photo geometry.
+ withOsmanMap(g,p,()=>removePlayer(g,1));
+ assert.equal(g.players[1],undefined);
+ assert.equal(g.drops.filter(d=>d.item.id===item.id).length,1);
+ assert.equal(w.snapshot.drops.filter(d=>d.item.id===item.id).length,0);
+});
+test('a real hidden survivor does not occupy a matching photo-world locker',async()=>{
+ const {occupied}=await import('../src/storage.js'),{withOsmanMap}=await import('../src/osman-world.js');
+ const {g,camera}=start(),p=g.players[1],other=g.players[2];
+ tick(g,{0:input({skill:true,yaw:camera.yaw-Math.PI})},1.5);
+ const w=osmanState(g).world;assert.ok(w);p.hidden=301;
+ assert.equal(occupied(g,301),true);
+ other.worldId=w.id;
+ withOsmanMap(g,other,()=>assert.equal(occupied(g,301),false));
+ other.hidden=301;
+ withOsmanMap(g,other,()=>assert.equal(occupied(g,301),true));
+ assert.equal(occupied(g,301),true);
+});
+test('Osman bot activates camera, navigates around tripod and crosses into photo world',()=>{
+ for(const opts of [{map:'dorm',dormV2:true},{map:'hospital'}]){
+  const {g,camera}=start(opts),h=g.ghost,q=cameraPortal(camera);
+  h.slot=null;
+  const fx=Math.sin(camera.yaw),fz=Math.cos(camera.yaw);
+  // Visible survivors cannot distract the bot from its camera test.
+  for(const p of Object.values(g.players))Object.assign(p,{floor:g.photoCameras.find(c=>c.floor!==camera.floor).floor,x:q.x,z:q.z,shield:30});
+  tick(g,{},1.55);
+  assert.ok(osmanState(g).world,opts.map+' must open a photograph');
+  tick(g,{},8);
+  assert.equal(h.worldId,osmanState(g).world.id,opts.map+' must enter without a scripted warp');
+ }
 });

@@ -1,9 +1,10 @@
+import {photoDimension} from "./world-dimension.js";
 import {romanVaultAction,beginVault} from "./roman-wall.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { finishRound } from "./round-outcome.js";
 import { dormMission, tasks } from "./dorm-quests.js";
-import { dormAction, dormUse } from "./dorm-play.js";
-import { hospitalMission,hospitalAction,hospitalInteract,hospitalCaseComplete,caseChapter,chapters as hospitalChapters } from "./hospital.js";
+import { dormAction, dormUse, dormPhysicalAction } from "./dorm-play.js";
+import { hospitalMission,hospitalAction,hospitalTravel,hospitalUtility,hospitalInteract,hospitalCaseComplete,caseChapter,chapters as hospitalChapters } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
 import { archiveRequired, archiveRecords, clearArchive } from "./archive.js";
 import { rescueAction, startRescue } from "./rescue.js";
@@ -160,6 +161,16 @@ export function actionAt(game, player) {
   if (player.hidden) return { kind: "leave", text: game.hospital||game.dorm?"ออกจากที่ซ่อน":"ออกจากตู้" };
   if(player.vault)return {kind:"busy",text:"กำลังข้ามกำแพง"};
   const vault=romanVaultAction(game,player);if(vault&&!rescueAction(game,player))return vault;
+  if(photoDimension(player)){
+    const rescue=rescueAction(game,player);if(rescue)return rescue;
+    if(game.hospital){
+      const action=hospitalTravel(game,player)||hospitalUtility(game,player);
+      return ["door","switch","lift","liftCall","ramp","vent","hide","push","curtain","locked"].includes(action?.kind)?action:null;
+    }
+    if(game.dorm)return roomLightAction(game,player)||roomDoorAction(game,player)||dormPhysicalAction(game,player);
+    const action=roomLightAction(game,player)||roomDoorAction(game,player)||sceneryAction(game,player);
+    return ["roomDoor","roomLight","toggle","hide","leave","locked"].includes(action?.kind)?action:null;
+  }
   if(game.dorm){
     const action=rescueAction(game,player)||roomLightAction(game,player)||dormAction(game,player)||roomDoorAction(game,player);
     const drop=nearbyDrop(game,player);
@@ -323,6 +334,7 @@ export function interact(game, player, request = true) {
   const action = actionAt(game, player);
   // A late pickup request cannot take another object or trigger a nearby door.
   if(!action||action.kind==="locked")return;
+  if(photoDimension(player)&&!["vault","roomDoor","roomLight","door","switch","lift","liftCall","ramp","vent","hide","leave","rescue","push","curtain","cart","toggle"].includes(action.kind))return;
   if(action.kind==="vault")return request===true&&beginVault(game,player,action.id)?action:null;
   if(game.hospital&&!["rescue","pickup"].includes(action.kind)){
     const point=objectivePoint(game,action);
@@ -375,7 +387,7 @@ export function interact(game, player, request = true) {
     case "toggle":
     case "hide":
       useStorage(game, player, action);
-      if(action.kind==="toggle"&&opened(game,action.type,action.number,action.index)){
+      if(!photoDimension(player)&&action.kind==="toggle"&&opened(game,action.type,action.number,action.index)){
         const after=actionAt(game,player);
         // Only an actual, now-open empty container is recorded. Never pre-mark
         // a quest item or a later phase as searched.

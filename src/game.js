@@ -1,4 +1,4 @@
-import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering} from "./osman-world.js";
+import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,echoEntries} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {photoDimension,samePhotoDimension} from "./world-dimension.js";
 import {recentWalk} from "./bot-assist.js";
@@ -163,6 +163,10 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
 }
 
 function dropCarriedItems(game, player) {
+  if(photoDimension(player)){returnOsmanActor(game,player,{onExit:p=>clearOsmanInteractions(game,p)});return withRealOsmanMap(game,()=>dropRealItems(game,player));}
+  return dropRealItems(game,player);
+}
+function dropRealItems(game,player){
   cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);
   // Release unique quest items before flipping the eliminated flag. Their
   // existing IDs and location remain authoritative and teammates can recover.
@@ -391,9 +395,9 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
   if(game.hospital){
     // Walking owns both axes; crossing the U-landing changes floor with no teleport.
     const sx=hospitalStairStep(player,x,player.z);
-    if(!hospitalLiftDoorBlocks(game,player,sx)&&hospitalClear(sx.x,sx.z,sx.floor,game))Object.assign(player,{x:sx.x,z:sx.z,floor:sx.floor});
+    if(!hospitalLiftDoorBlocks(game,player,sx)&&clear(sx.x,sx.z,sx.floor,powered,cctvUnlocked(game),game))Object.assign(player,{x:sx.x,z:sx.z,floor:sx.floor});
     const sz=hospitalStairStep(player,player.x,z);
-    if(!hospitalLiftDoorBlocks(game,player,sz)&&hospitalClear(sz.x,sz.z,sz.floor,game))Object.assign(player,{x:sz.x,z:sz.z,floor:sz.floor});
+    if(!hospitalLiftDoorBlocks(game,player,sz)&&clear(sz.x,sz.z,sz.floor,powered,cctvUnlocked(game),game))Object.assign(player,{x:sz.x,z:sz.z,floor:sz.floor});
   }else if(game.dorm){
     if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x=x;
     const next={x:player.x,z,floor:player.floor,v2:true};
@@ -511,7 +515,7 @@ function haunt(game, inputs, dt) {
   const previousStun=g.stun;
   g.stun = Math.max(0,g.stun-dt);
   g.stunRest=previousStun>0&&!g.stun?1:Math.max(0,(g.stunRest||0)-dt);
-  const team = [...Object.entries(game.players),...magicianDecoyEntries(game)].filter(([, p]) => standing(p) && !p.shield && !p.hidden && together(p, g))
+  const team = [...Object.entries(game.players),...magicianDecoyEntries(game),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([, p]) => (p.echo||standing(p)) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
@@ -551,7 +555,9 @@ function haunt(game, inputs, dt) {
     return;
   }
   if(g.type==="osman"&&g.osmanPhoto){if(input&&Math.hypot(input.forward||0,input.right||0)>.12)cancelOsmanCapture(game);return;}
-  if(g.type==="osman"&&skill&&!photoDimension(g)){
+  const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>!p.echo&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
+  if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
+  if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){
     const c=osmanState(game)?.cameras.find(c=>osmanCaptureReady(game,g,c.id));
     if(c&&beginOsmanCapture(game,g,c.id))return;
   }
@@ -726,6 +732,10 @@ function haunt(game, inputs, dt) {
   if (controlled) {
     if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
   } else {
+    if(osmanGoal?.portal&&g.floor===osmanGoal.point.floor&&distance(g,osmanGoal.point)<4){
+      const goal=osmanGoal.point,d=distance(g,goal);
+      if(d>.025){const yaw=Math.atan2(g.x-goal.x,g.z-goal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*RULES.ghostSpeed*OSMAN.speed)),right:0,run:false},dt,RULES.ghostSprint);return;}
+    }
     const nearby = game.dorm?selectDormGhostTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
     if(!g.search&&!g.recharge&&!soloCautious){
@@ -740,11 +750,15 @@ function haunt(game, inputs, dt) {
     if(game.dorm){
       const pace=soloCautious&&!g.beamResisting?.48:1;
       const speed=botChaseSpeed(game)*pace;
-      const walk=dormHunt(game,team,dt,speed);
+      const walk=dormHunt(game,team,dt,speed,osmanGoal?.point);
       g.yaw=walk.yaw+Math.PI;
       move(game,g,walk,dt,RULES.ghostSprint,false,speed/RULES.ghostSpeed);
-    }else if(game.hospital){hospitalHunt(game,team,dt,(soloCautious&&!g.beamResisting?.48:1)*noviceSlow(game,g));applyNoviceField(game,g);}
-    else pursue(game, team, dt,soloCautious&&!g.beamResisting?.48:1);
+    }else{
+      const before=osmanState(game)?{...g}:null,pace=(soloCautious&&!g.beamResisting?.48:1)*(g.type==="osman"?OSMAN.speed:1);
+      if(game.hospital){hospitalHunt(game,team,dt,pace*noviceSlow(game,g),osmanGoal?.point);applyNoviceField(game,g);}
+      else pursue(game,team,dt,pace,osmanGoal?.point);
+      if(before)crossOsmanPortal(game,g,before,{onCross:p=>clearOsmanInteractions(game,p)});
+    }
   }
 }
 
@@ -794,7 +808,7 @@ function settleVaultImpact(game,p){
 function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
     if(target.echo){
-      hitOsmanEcho(game,g,slot,{damage:p=>injure(game,p),notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}});
+      hitOsmanEcho(game,g,slot,{notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}});
       g.delay=HIT_RECOVERY_SECONDS;return;
     }
     if(target.shield>0){blockHitRecovery(g);return;}
@@ -847,8 +861,9 @@ function applyHunterImpact(game,g,victim,dt){
     delete g.huntRest;
 }
 // Runs on the solo player or the friend's computer that created the room.
+function osmanFinishHooks(game){return {onExit:p=>clearOsmanInteractions(game,p),damage:p=>injure(game,p),notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}};}
 export function step(game, inputs, dt) {
-  if(game.result){clearTaskLinks(game);advanceOsmanWorld(game,Math.max(dt||0,.0001),{onExit:p=>clearOsmanInteractions(game,p)});return;}
+  if(game.result){clearTaskLinks(game);advanceOsmanWorld(game,Math.max(dt||0,.0001),osmanFinishHooks(game));return;}
   if(!Number.isFinite(dt)||dt<=0)return;
   const waiting=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&waitingToHunt(g));
   const dead=hunters(game).filter(g=>!practiceHunterPaused(game,g)&&hunterDead(g));
@@ -874,7 +889,7 @@ export function step(game, inputs, dt) {
   if(osmanState(game)?.world)withOsmanMap(game,osmanState(game).world.id,()=>{if(game.hospital)tickHospitalLifts(game,dt);tickRoomDoor(game,dt);tickRomanWalls(game,dt);});
   tickTeam(game,dt);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for(const [slot,player] of Object.entries(game.players)){
-    if(withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player))==="stop"){advanceOsmanWorld(game,dt,{onExit:p=>clearOsmanInteractions(game,p)});return;}
+    if(withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player))==="stop"){advanceOsmanWorld(game,dt,osmanFinishHooks(game));return;}
   }
   tickHopeExtinguished(game);
   // Apply the current legal look before checking beams, so turning away
@@ -932,7 +947,7 @@ export function step(game, inputs, dt) {
     p.teamspiritTime=Math.max(0,p.teamspiritTime-dt);if(p.teamspiritTime<=1e-9)p.teamspiritTime=0;
   }
   updateInstinct(game);
-  advanceOsmanWorld(game,dt,{onExit:p=>clearOsmanInteractions(game,p)});
+  advanceOsmanWorld(game,dt,osmanFinishHooks(game));
 }
 function stepSurvivor(game,inputs,dt,slot,player){
     const inside=photoDimension(player)>0;
@@ -1098,7 +1113,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
     let use=input.use;input.use=false;
     if(inside){
       protectOsmanEcho(game,slot,dt,input.photoProtect===true&&Math.hypot(input.forward||0,input.right||0)<.12);
-      if(use){const action=actionAt(game,player);if(!["roomDoor","roomLight","door","switch","lift","liftCall","ramp","vent","hide","leave","rescue"].includes(action?.kind))use=false;}
+      if(use){const action=actionAt(game,player);if(!["roomDoor","roomLight","door","switch","lift","liftCall","ramp","vent","hide","leave","rescue","push","curtain","cart","toggle","vault"].includes(action?.kind))use=false;}
     }
     if(!inside&&!game.questEnabled&&(game.hospital||game.humanPerksEnabled)){
       const panelAction=player.repair||use?actionAt(game,player):null;

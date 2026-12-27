@@ -7,7 +7,7 @@ export const dimensionPoint=(p,at)=>photoDimension(p)?{...at,worldId:photoDimens
 // Map systems are scoped independently of actor dimension. Real map ticks
 // use default 0; a photo map tick temporarily selects its own world id.
 const active=new WeakMap(),maps=new WeakMap();
-export const mapDimension=game=>game&&active.get(game)||0;
+export const mapDimension=game=>game&&(active.get(game)??(game.osman?.inside?game.osman.portal?.worldId:0))||0;
 export const actorInMap=(game,actor)=>photoDimension(actor)===mapDimension(game);
 export function setDimensionMap(game,id,map){let list=maps.get(game);if(!list)maps.set(game,list=new Map());if(map)list.set(id,map);else list.delete(id);}
 export const dimensionMapFor=(game,actor)=>photoDimension(actor)?maps.get(game)?.get(photoDimension(actor))||game:game;

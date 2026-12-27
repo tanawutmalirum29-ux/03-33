@@ -467,14 +467,14 @@ function patrol(game){
   const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlans[pick(levels)].rooms).station;
   return {x,z,floor};
 }
-export function hospitalHunt(game,team,dt,scale){
+export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
   const target=team.find(([,p])=>ghostCanSee(g,p,game))?.[1];
   if(target)g.trail={x:target.x,z:target.z,floor:target.floor,ttl:ghostProfile(g).memory};
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   if(!g.roam||(g.roamClock-=dt)<=0||distance(g,g.roam)<1){g.roam=patrol(game);g.roamClock=24;}
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
-  const {at,use,walkingStairs}=leg(game,g,g.trail||g.roam);
+  const {at,use,walkingStairs}=leg(game,g,goal||g.trail||g.roam);
   if(!at)return;
   if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port?.id===at.id&&startTravel(game,g,use))return;
   let n=walkingStairs?at:hospitalWaypoint(g,at,game);

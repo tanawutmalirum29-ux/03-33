@@ -743,7 +743,7 @@ export function hospitalDoorAction(game,p,requested=null){
   // Open a closed leaf while walking up to it, but do not let an open
   // door's prompt mask a switch or task behind the player.
   if(door.id!=="front"&&!closed&&requested==null&&range>.15&&(forward*(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz))<range*.55)return null;
-  if(!closed&&[game.ghost,game.partner,...Object.values(game.players)].some(q=>leafOccupies(q,door)))
+  if(!closed&&[game.ghost,game.partner,...Object.values(game.players)].some(q=>q&&samePhotoDimension(p,q)&&leafOccupies(q,door)))
     return {kind:"locked",text:"มีคนขวางประตู"};
   return{kind:"door",text:(closed?"เปิด":"ปิด")+(door.id==="front"?"ประตูอัตโนมัติ":"ประตู "+door.roomCode),verb:closed?"เปิด":"ปิด",
     point:{...door,kind:"door",door:door.id}};
@@ -767,7 +767,7 @@ export function hospitalUtility(game,p,ghost=false){
   if(!point||door?.kind==="door"&&distance(p,door.point)<=distance(p,point))return door;
   const {kind,id}=point;
 
-  if(kind==="hide"&&Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
+  if(kind==="hide"&&Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===id||a.hospitalHide?.id===id)))return {kind:"locked",text:"ที่ซ่อนนี้มีคนอยู่แล้ว"};
   if(kind==="hide"&&[game.ghost,game.partner].some(g=>g?.active&&!g.delay&&!g.stun&&!g.frozen&&distance(p,g)<2.5&&sight(p,g,game)))
     return {kind:"locked",text:"ผีมองอยู่ สลัดให้หลุดก่อน"};
   if(kind==="camera"&&game.installed<2)return {kind:"locked",text:"กล้องดับ · คืนไฟลิฟต์ก่อน"};
@@ -839,7 +839,7 @@ export function utility(game,p,q){
   const h=game.hospital;
   switch(q.kind){
     case "hide":
-      if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;
+      if(!q.shelter||p.hospitalHide||p.downed||p.eliminated||p.transit||Object.values(game.players).some(a=>samePhotoDimension(p,a)&&!a.eliminated&&(a.hidden===q.id||a.hospitalHide?.id===q.id)))return false;
       if(!hospitalClear(q.shelter.exit.x,q.shelter.exit.z,q.floor,game)||!hospitalPassable(p,q.shelter.exit,closedDoors(game,p.floor)))return false;
       // Host owns the actual approach and shelter anchor. During the
       // animation the survivor remains attackable at a valid free tile.
@@ -853,7 +853,7 @@ export function utility(game,p,q){
     case "push":case "curtain":{
       const device=hospitalPlans[q.floor].devices.find(d=>d.id===q.id);
       const next=devicePose(device,{closed:{[q.id]:!h.closed[q.id]}});
-      if([game.ghost,game.partner,...Object.values(game.players)].some(v=>leafOccupies(v,next)))return false;
+      if([game.ghost,game.partner,...Object.values(game.players)].some(v=>v&&samePhotoDimension(p,v)&&leafOccupies(v,next)))return false;
       h.closed[q.id]=!h.closed[q.id];break;
     }
     case "glass":h.used.push(q.id);break;
@@ -1075,7 +1075,7 @@ export function hospitalWarp(game,g,request){
   if(!room)return false;
   const actors=[game.ghost,game.partner,...Object.values(game.players)];
   const point=[room.warp,room.spawn,room.station].find(q=>hospitalClear(q.x,q.z,q.floor,game)&&
-    !actors.some(p=>p&&p!==g&&!p.eliminated&&[p,p.transit?.end].some(a=>a?.floor===q.floor&&Math.hypot(q.x-a.x,q.z-a.z)<3)));
+    !actors.some(p=>p&&p!==g&&samePhotoDimension(p,g)&&!p.eliminated&&[p,p.transit?.end].some(a=>a?.floor===q.floor&&Math.hypot(q.x-a.x,q.z-a.z)<3)));
   if(!point)return false;
   Object.assign(g,point,{warpWait:45,delay:1.5,trail:null,roam:null,heard:null,noises:[],motion:0});
   return true;
