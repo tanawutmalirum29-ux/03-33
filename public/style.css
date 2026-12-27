@@ -2641,3 +2641,7 @@ html #hud .hudTools {
 .rosterNameText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
 #dormInstructions .dormMapLink{color:#8df1dc;display:inline-block;text-decoration:underline;text-underline-offset:.22em;padding:.22em 0}
+
+/* SOS cooldown belongs to the same action button, never a toast. */
+#hud.downed #actionGrid #use[data-rescue-cooldown=true] svg{visibility:hidden}
+#hud.downed #actionGrid #use[data-rescue-cooldown=true] .actionCaption{font-size:clamp(16px,4cqh,26px);line-height:1;bottom:38%;font-weight:800;white-space:nowrap}

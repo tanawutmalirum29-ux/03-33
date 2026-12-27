@@ -136,3 +136,62 @@ test("downed real player may send only a host-position rescue SOS; it follows cr
  a.x+=.2;tickTeam(g,.1);assert.equal(g.team.pings[0].x,a.x);
  assert(finishDown(g,a));tickTeam(g,0);assert.equal(g.team.pings[0],undefined);
 });
+
+test("manual SOS shows caller and nearby hunters only for 3 seconds; private cooldown is 5 seconds",async()=>{
+ const {newGame,stateFor}=await import("../src/game.js");
+ const {beginDown,finishDown}=await import("../src/rescue.js");
+ const {applyTeamMessage,activeCallout,tickTeam,rescueCallRemaining,TEAM_RULES}=await import("../src/team-play.js");
+ const {tickTeamHitReveal}=await import("../src/team-hit-reveal.js");
+ const {liveMapData}=await import("../src/live-minimap.js");
+ const {splitSurvivor,restoreSurvivor}=await import("../src/shared-frame.js");
+ for(const map of ["dorm","hospital"]){
+   const g=newGame([0,1,2,3,4],{map,dormV2:map==="dorm",ghostSlot:3,secondGhost:{slot:4,type:"warden"},rescuePilot:true});
+   const f=map==="dorm"?1:11,a=g.players[0],b=g.players[1],c=g.players[2];
+   Object.assign(a,{x:0,z:0,floor:f});Object.assign(b,{x:9,z:0,floor:f});
+   Object.assign(c,{x:0,z:0,floor:f+1});
+   Object.assign(g.ghost,{x:3,z:0,floor:f,active:true,wakeRemaining:0});Object.assign(g.partner,{x:3.01,z:0,floor:f,active:true,wakeRemaining:0});
+   assert(beginDown(g,a,{x:a.x,z:a.z,floor:a.floor}));
+   assert.equal(rescueCallRemaining(g,0),0);
+   assert(applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+   assert.equal(rescueCallRemaining(g,0),TEAM_RULES.rescueCooldown);
+   assert.equal(stateFor(g,0).rescueCallCooldown,5);
+   for(const id of [1,2,3,4])assert.equal(stateFor(g,id).rescueCallCooldown,undefined);
+   const frame=stateFor(g,1),marks=frame.teamHitReveal;
+   assert.deepEqual(marks.map(q=>[q.kind,q.slot,q.rescueRemaining]),[["survivor",0,3],["hunter",3,3]]);
+   for(const id of [0,3,4])assert.equal(stateFor(g,id).teamHitReveal,undefined);
+   const mapData=liveMapData(frame,frame.players[1],null,1);
+   assert.equal(mapData.rescues.length,1);assert.equal(mapData.echoes.filter(q=>q.kind==="rescueHunter").length,1);
+   const other=stateFor(g,2),cross=liveMapData(other,other.players[2],null,2);
+   assert.deepEqual(cross.crossFloor.filter(q=>["rescue","rescueHunter"].includes(q.kind)).map(q=>q.kind),["rescue","rescueHunter"]);
+   // Shared survivor transport keeps the cooldown private.
+   const part=splitSurvivor(stateFor(g,0),{});assert.equal(part.common.rescueCallCooldown,undefined);
+   assert.equal(restoreSurvivor(part.common,{extra:part.extra,players:{}}).rescueCallCooldown,5);
+   const advance=dt=>{tickTeam(g,dt);tickTeamHitReveal(g,dt);};
+   advance(2.99);assert(activeCallout(g,1,0));assert(!applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+   advance(.01);assert.equal(activeCallout(g,1,0),null);assert.equal(stateFor(g,1).teamHitReveal,undefined);
+   assert.equal(g.team.pings[0],undefined);assert.equal(stateFor(g,0).rescueCallCooldown,2);
+   assert(!applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+   // Both hunters close, but one on another floor is excluded.
+   g.partner.x=1;g.partner.floor=f+1;advance(2);
+   assert.equal(rescueCallRemaining(g,0),0);assert(applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+   assert.deepEqual(stateFor(g,1).teamHitReveal.map(q=>q.slot),[0,3]);
+   assert(finishDown(g,a));tickTeam(g,0);assert.equal(stateFor(g,1).teamHitReveal,undefined);
+ }
+});
+
+test("SOS disclosure is scoped to the caller's world, even if a ghost overlaps coordinates in the other world",async()=>{
+ const {newGame,stateFor}=await import("../src/game.js"),{beginDown}=await import("../src/rescue.js");
+ const {applyTeamMessage}=await import("../src/team-play.js");
+ const g=newGame([0,1,2,3,4],{map:"dorm",dormV2:true,ghostSlot:3,ghostType:"osman",secondGhost:{slot:4,type:"warden"},rescuePilot:true});
+ Object.assign(g.players[0],{x:0,z:0,floor:1,worldId:1});
+ Object.assign(g.players[1],{x:1,z:0,floor:1,worldId:1});
+ Object.assign(g.players[2],{x:1,z:0,floor:1,worldId:0});
+ Object.assign(g.ghost,{x:1,z:0,floor:1,active:true,worldId:1});
+ Object.assign(g.partner,{x:1,z:0,floor:1,active:true,worldId:0});
+ assert(beginDown(g,g.players[0],{x:0,z:0,floor:1}));
+ assert(applyTeamMessage(g,0,{type:"requestRescue"}).ok);
+ assert.deepEqual(stateFor(g,1).teamHitReveal.map(q=>q.slot),[0,3]);
+ assert.equal(stateFor(g,2).teamHitReveal,undefined);
+ assert(!stateFor(g,2).team?.pings?.[0]);
+ assert.equal(stateFor(g,0).rescueCallCooldown,5);
+});

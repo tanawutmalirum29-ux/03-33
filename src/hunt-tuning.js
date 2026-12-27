@@ -1,4 +1,5 @@
 import { huntPressure } from "./investigation.js";
+import { photoDimension } from "./world-dimension.js";
 
 // Ordinary movement: every ghost is faster than a human in the same mode.
 // Slows, stuns, committed attacks, temporary career/perk boosts and
@@ -47,4 +48,26 @@ export function inspectCompactRoom(game,dt,arrived,goal){
  scan.seconds+=slice;
  g.yaw+=slice*Math.PI*2/duration;
  return true;
+}
+
+// Autonomous hunters do not use a downed survivor's noises as a chase
+// destination. The underlying cue can still be audible for a human hunter.
+export function botCanFollowCue(game,cue){
+ const id=cue?.sourceSlot??cue?.slot;
+ const survivor=id==null?null:game?.players?.[id];
+ return !!cue&&(!survivor||(!survivor.downed&&!survivor.eliminated&&!survivor.escaped));
+}
+
+const knockdownSites=new WeakMap();
+const LEAVE_SITE_SECONDS=8,LEAVE_SITE_RADIUS=5;
+export function rememberBotKnockdown(game,g,at){
+ if(g.slot!==null)return;
+ knockdownSites.set(g,{x:at.x,z:at.z,floor:at.floor,world:photoDimension(g),until:game.team.time+LEAVE_SITE_SECONDS});
+}
+// For idle patrol selection only; live victims and real standing-survivor
+// cues always win, even if they are near the original knockdown point.
+export function awayFromKnockdown(game,g,point){
+ const site=knockdownSites.get(g);
+ return !site||site.until<=game.team.time||site.floor!==point.floor||site.world!==photoDimension(g)||
+  Math.hypot(site.x-point.x,site.z-point.z)>=LEAVE_SITE_RADIUS;
 }

@@ -1,6 +1,7 @@
 import { therapySilent } from "./psychologist-rules.js";
 import { hunters } from "./hunters.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
+import { botCanFollowCue } from "./hunt-tuning.js";
 // Host-authoritative echoes. A pulse produces anonymous, quantized impact
 // markers from actual activity during the current listening session, not a
 // stream of live survivor positions. Both floors are scanned, hidden players are not.
@@ -73,7 +74,8 @@ export function tickListen(game,dt){
    const lead=g.listenLead;
    cancelListen(g);
    // An AI follows only the sampled impact point, never a live reference.
-   if(g.slot===null&&lead){
+   const sources=markSources.get(lead);
+   if(g.slot===null&&lead&&(!sources||[...sources.keys()].some(p=>!p.downed&&!p.eliminated&&!p.escaped))){
      g.trail={x:lead.x,z:lead.z,floor:lead.floor,slot:null,ttl:7,budget:7,score:1.1};copySources(lead,g.trail);
      g.search=null;g.roam=null;g.roamClock=0;
    }
@@ -87,7 +89,7 @@ export function tickListen(game,dt){
  for(const p of Object.values(game.players)){
    if(!p.job||p.eliminated||p.hidden||!(isHospitalFloor(p.floor)||(game.dorm?[1,2,3,4]:[2,3]).includes(p.floor)))continue;
    const event=entries?.get(p);
-   if(!event||therapySilent(p,event.kind)||p.downed&&event.kind!=="movement"||event.floor!==p.floor||event.at+1e-9<g.listenStart||time-event.at>LISTEN.memory)continue;
+   if(!event||therapySilent(p,event.kind)||p.downed&&(g.slot===null||event.kind!=="movement")||event.floor!==p.floor||event.at+1e-9<g.listenStart||time-event.at>LISTEN.memory)continue;
    const mark={x:quantize(event.x),z:quantize(event.z),floor:event.floor,ttl:LISTEN.hold};addSource(mark,p,event.kind);marks.push(mark);
  }
  // A bounded frame of anonymous impacts. No names, slot, motion, or live references.
@@ -103,8 +105,8 @@ export function tickListen(game,dt){
  }
  return true;
 }
-export function botWantsListen(g,visible){
+export function botWantsListen(g,visible,game){
  if(g.perk!=="listen"||visible)return false;
- const cue=g.heard||g.trail;
+ const cue=[g.heard,g.trail,...(g.noises||[])].find(q=>botCanFollowCue(game,q));
  return !!cue&&(isHospitalFloor(cue.floor)||(g.v2?[1,2,3,4]:[2,3]).includes(cue.floor))&&Number.isFinite(cue.x)&&Number.isFinite(cue.z);
 }

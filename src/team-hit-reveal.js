@@ -1,15 +1,16 @@
 import {samePhotoDimension,dimensionPoint} from "./world-dimension.js";
 // Host-only combat disclosure. These records are not raw round snapshot fields;
 // each team receives only the live actors from its applicable events.
+import { distance } from "./floor.js";
 import { hunters } from "./hunters.js";
 const records=new WeakMap();
 const HIT_SECONDS=2,DOWN_SECONDS=10;
-function add(game,victim,kind,actor,seconds,attacker=null){
+function add(game,victim,kind,actor,seconds,attacker=null,rescue=false){
  const slot=Object.keys(game.players).find(id=>game.players[id]===victim);
  if(slot==null||!actor)return;
  let list=records.get(game);
  if(!list){list=[];records.set(game,list);}
- list.push({victimSlot:Number(slot),victim,kind,actor,attacker,remaining:seconds});
+ list.push({victimSlot:Number(slot),victim,kind,actor,attacker,remaining:seconds,...(rescue?{rescue:true,episode:victim.downed}:{} )});
 }
 export function recordTeamHitReveal(game,victim,hunter){
  add(game,victim,"survivor",victim,HIT_SECONDS,hunter);
@@ -24,6 +25,14 @@ export function recordTeamPhotoReveal(game,photographer,hunter,seconds){
 }
 export function recordTeamDownReveal(game,victim){
  add(game,victim,"survivor",victim,DOWN_SECONDS);
+}
+// Manual SOS is separate from automatic attack/down disclosures. Only the
+// living hunters within 3 m on the same floor/world at the call are selected.
+export function recordTeamRescueReveal(game,victim,seconds,radius){
+ if(!(seconds>0)||!victim.downed)return;
+ add(game,victim,"survivor",victim,seconds,null,true);
+ for(const h of hunters(game))if(h.active&&h.hearts!==0&&h.floor===victim.floor&&!h.transit&&samePhotoDimension(h,victim)&&distance(h,victim)<=radius)
+   add(game,victim,"hunter",h,seconds,null,true);
 }
 export function tickTeamHitReveal(game,dt){
  if(!records.has(game))return;
@@ -61,7 +70,7 @@ export function teamHitRevealFor(game,slot){
  if(Array.isArray(game.teamHitReveal))return game.teamHitReveal;
  const list=records.get(game)||[], active=new Map();
  for(const r of list){
-  if(r.remaining<=1e-9||!r.photo&&game.players[r.victimSlot]!==r.victim)continue;
+  if(r.remaining<=1e-9||!r.photo&&game.players[r.victimSlot]!==r.victim||r.rescue&&(r.victim.downed!==r.episode||!samePhotoDimension(r.victim,r.actor)||!samePhotoDimension(game.players[slot],r.victim)))continue;
   // Only a real impact has an attacker. Photos and the extended ten-second
   // rescue highlight must never extend or start the other hunter's window.
   if(viewer){
@@ -74,8 +83,9 @@ export function teamHitRevealFor(game,slot){
     if(!team.includes(p)||!p.active||p.hearts===0)continue;
   }else if(p.escaped||p.eliminated&&!viewer)continue;
   const current=active.get(p);
-  if(current&&current.remaining>=r.remaining)continue;
-  active.set(p,{kind:r.kind,slot:hunter?p.slot??null:r.victimSlot,secondary:hunter&&!!p.secondary,remaining:r.remaining,actor:pose(p,r.kind)});
+  const rescueRemaining=Math.max(current?.rescueRemaining||0,r.rescue?r.remaining:0);
+  if(current&&current.remaining>=r.remaining){if(rescueRemaining)current.rescueRemaining=rescueRemaining;continue;}
+  active.set(p,{kind:r.kind,slot:hunter?p.slot??null:r.victimSlot,secondary:hunter&&!!p.secondary,remaining:r.remaining,actor:pose(p,r.kind),...(rescueRemaining?{rescueRemaining}:{})});
  }
  return [...active.values()];
 }

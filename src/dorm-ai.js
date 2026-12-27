@@ -11,7 +11,7 @@ import { available, neededZone, objectives, recommendationObjectives, target, ro
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
-import { ghostProfile,inspectCompactRoom } from "./hunt-tuning.js";
+import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
@@ -513,10 +513,9 @@ export function dormHunt(game,team,dt,speed,goal=null){
       const options=[...patrol,...dormPlan(game.dorm,floor).rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
         .map(destination=>({...sites[destination.id]?.stand??destination,floor,v2:true}))
         .filter(q=>dormClear(game,q.x,q.z,floor));
-      for(let i=0;i<options.length;i++){
-        const q=options[(g.roamSeed+i)%options.length];
-        if(dormRoute(game,g,q).length){g.roam=q;break;}
-      }
+      const ranked=options.map((_,i)=>options[(g.roamSeed+i)%options.length]);
+      g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
+        ??ranked.find(q=>dormRoute(game,g,q).length)??null;
     }
   }
   return direction(game,g,g.trail||g.roam,dt,speed);

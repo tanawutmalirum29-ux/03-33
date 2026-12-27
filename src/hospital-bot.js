@@ -6,7 +6,7 @@ import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,inside
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
-import { botChaseSpeed,ghostProfile,inspectCompactRoom } from "./hunt-tuning.js";
+import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
 import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
@@ -480,13 +480,15 @@ function patrol(game){
   // Existing hearing and vision still determine actual survivor positions.
   const tasks=(alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlan(game.hospital,pick(hospitalLevelsFor(game.hospital))).rooms).station;
+  const floorRooms=()=>hospitalPlan(game.hospital,pick(hospitalLevelsFor(game.hospital))).rooms.map(r=>r.station);
+  const away=points=>{const preferred=points.filter(p=>awayFromKnockdown(game,game.ghost,p));return preferred.length?preferred:points;};
+  const {x,z,floor}=tasks.length&&Math.random()<.56?pick(away(tasks)):pick(away(floorRooms()));
   return {x,z,floor};
 }
 export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
-  const target=team.find(([,p])=>ghostCanSee(g,p,game))?.[1];
-  if(target)g.trail={x:target.x,z:target.z,floor:target.floor,ttl:ghostProfile(g).memory};
+  const sensed=team.find(([,p])=>ghostCanSee(g,p,game));
+  if(sensed){const [slot,target]=sensed;g.trail={x:target.x,z:target.z,floor:target.floor,slot,ttl:ghostProfile(g).memory};}
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   const arrived=g.roam&&distance(g,g.roam)<1;
   if(inspectCompactRoom(game,dt,arrived,goal))return;
