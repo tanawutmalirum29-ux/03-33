@@ -231,9 +231,9 @@ try{
       for(const mark of marks)assert.deepEqual(Object.keys(mark).sort(),["alpha","floor","id","size","x","z"]);
       maxMarks=Math.max(maxMarks,marks.length);
       const hearts=Object.values(msg.game.players).filter(p=>Number.isFinite(p.heartbeat));
-      for(const p of hearts){assert(p.heartbeat>=0&&p.heartbeat<=1);assert(Number.isInteger(p.heartbeat*64));assert(Number.isInteger(p.heartbeatPhase*64));}
+      for(const p of hearts){assert(p.heartbeat>=0&&p.heartbeat<=1);assert(Number.isInteger(p.heartbeat*64));assert(Number.isInteger(p.heartbeatPhase*64));if(p.heartbeatProximity!==undefined)assert(p.heartbeatProximity>=0&&p.heartbeatProximity<=1&&Number.isInteger(p.heartbeatProximity*64));}
       maxHeartFields=Math.max(maxHeartFields,hearts.length);
-      const stripped={...msg,game:{...msg.game,players:Object.fromEntries(Object.entries(msg.game.players).map(([slot,{heartbeat,heartbeatPhase,...p}])=>[slot,p]))}};
+      const stripped={...msg,game:{...msg.game,players:Object.fromEntries(Object.entries(msg.game.players).map(([slot,{heartbeat,heartbeatPhase,heartbeatProximity,...p}])=>[slot,p]))}};
       delete stripped.game.bloodMarks;
       rawCueBytes+=Buffer.byteLength(JSON.stringify(msg))-Buffer.byteLength(JSON.stringify(stripped));
       if(stripCues)msg.game=stripped.game;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {deflateSync,strToU8} from "fflate";
 import {HospitalFrameSender,HospitalFrameReceiver,encodeHospitalFrame,decodeHospitalFrame,FRAME_BASELINE_CODEC} from "../src/frame-codec.js";
 const create=()=>({type:"frame",game:{seconds:700,dorm:{done:["tools"],order:[1,2,3]},players:{
- 0:{name:"ผู้เล่นหนึ่ง",x:-2,z:1,heartbeat:63/64,heartbeatPhase:17/64},
+ 0:{name:"ผู้เล่นหนึ่ง",x:-2,z:1,heartbeat:63/64,heartbeatPhase:17/64,heartbeatProximity:21/64},
  3:{name:"ผู้เล่นสาม",x:2,z:-1,heartbeat:.25,heartbeatPhase:0},
  9:{obscured:true}},ghost:{slot:8},partner:{slot:9},
  bloodMarks:[{id:9,x:-12.34,z:5.67,floor:2,alpha:.01,size:.09},{id:11,x:-12,z:5.74,floor:2,alpha:.99,size:.18},{id:3,x:4.01,z:-7.44,floor:2,alpha:.5,size:.09}]}});
@@ -16,7 +16,7 @@ test("negotiated v3 lossless compact cues, per-recipient acknowledged baseline, 
  const delta=a.prepare(JSON.stringify(m),125);a.commit(delta,125);
  assert.deepEqual(b.receive(delta.packet).message,m);
  const lost=a.prepare(JSON.stringify(m),250);a.commit(lost,250); // peer never receives
- m.game.bloodMarks=[];delete m.game.players[0].heartbeat;delete m.game.players[0].heartbeatPhase;
+ m.game.bloodMarks=[];delete m.game.players[0].heartbeat;delete m.game.players[0].heartbeatPhase;delete m.game.players[0].heartbeatProximity;
  const next=a.prepare(JSON.stringify(m),375);a.commit(next,375);assert.deepEqual(b.receive(next.packet).message,m);
  const corrupt=a.prepare(JSON.stringify(m),500);a.commit(corrupt,500);corrupt.packet[16]^=1;assert(b.receive(corrupt.packet).resync);
  const recovered=a.prepare(JSON.stringify(m),625);a.commit(recovered,625);assert.deepEqual(b.receive(recovered.packet).message,m);
@@ -38,7 +38,7 @@ test("rooftop floor4 marks round-trip; malformed floor5 tuple is rejected even w
  const sender=new HospitalFrameSender(5),receiver=new HospitalFrameReceiver(5),key=sender.prepare(JSON.stringify(m),0);
  sender.commit(key,0);assert.deepEqual(receiver.receive(key.packet).message,m);
  const malformed=create();malformed.game.bloodMarks=[5,1,100,100,50,9];
- delete malformed.game.players[0].heartbeat;delete malformed.game.players[0].heartbeatPhase;
+ delete malformed.game.players[0].heartbeat;delete malformed.game.players[0].heartbeatPhase;delete malformed.game.players[0].heartbeatProximity;
  delete malformed.game.players[3].heartbeat;delete malformed.game.players[3].heartbeatPhase;
  const plain=strToU8(JSON.stringify(malformed)),compressed=deflateSync(plain),packet=new Uint8Array(24+compressed.length);
  let hash=2166136261;for(const byte of plain)hash=Math.imul(hash^byte,16777619);

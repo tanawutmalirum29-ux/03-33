@@ -126,7 +126,7 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
   assert(guardCanStun(game,guard));activate(game,guard);assert.equal(g.stun,0);tickGuardDash(game,guard,.6);assert.equal(g.stun,2.2);
   assert.equal(guard.recharge,jobs.guard.cooldown);assert(!isCloaked(g));
   // A subsequent guard's valid stun does not shorten a longer ward.
-  guard.recharge=0;g.stun=3.5;Object.assign(guard,start,{yaw:0});
+  step(game,{},.2);guard.recharge=0;g.stun=3.5;Object.assign(guard,start,{yaw:0});
   activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,3.5);assert.equal(guard.recharge,28);assert.equal(guardUsesLeft(guard),0);
   wait(game,5.1);
   assert.equal(g.stun,0);
@@ -147,7 +147,7 @@ test("a guard cannot stun across floors, outside dash range, through walls or a 
     const recharge=p.recharge,ready=guardDashReady(game,p);activate(game,p);
     if(ready){tickGuardDash(game,p,.7);assert(p.recharge>recharge);}else assert.equal(p.recharge,recharge);
     assert.equal(g.stun,0);
-    Object.assign(p,before,{guardUses:before.guardUses||0});delete p.guardDash;
+    Object.assign(p,before,{guardUses:before.guardUses||0});delete p.guardDash;delete p.guardDaze;
   }
   for(const changed of [{active:false},{delay:1}]){
     const before={...g};Object.assign(g,changed);
@@ -156,7 +156,7 @@ test("a guard cannot stun across floors, outside dash range, through walls or a 
   }
   Object.assign(p,{x:14.6,z:-9,floor:2,yaw:-Math.PI/2});Object.assign(g,{x:17.5,z:-9,floor:2});
   game.installed=1;
-  assert(!guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.7);assert.equal(g.stun,0);
+  assert(!guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.7);assert.equal(g.stun,0);assert.equal(p.guardDaze,.2);step(game,{},.2);
   Object.assign(p,{x:14.6,z:-9,floor:2,yaw:-Math.PI/2,recharge:0});game.installed=2;
   assert(guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.6);assert.equal(g.stun,2.2);
 });

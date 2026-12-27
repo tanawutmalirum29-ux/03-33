@@ -90,35 +90,39 @@ export function chooseCharacterPopup(button,heading,items,current,onPick){
   button.setAttribute("aria-expanded","true");list.replaceChildren();
   list.classList.add("characterList");list.setAttribute("role","group");
   $("popupCard").classList.add("characterPicker");
+  // Left is the single selected role preview; right is image-only options.
+  const preview=document.createElement("div");preview.className="characterPreview";
+  const portraitMount=document.createElement("div");portraitMount.className="characterPreviewVisual";
+  const detail=document.createElement("div");detail.className="characterDetail";detail.setAttribute("aria-live","polite");
+  const detailTitle=document.createElement("b"),skill=document.createElement("small"),description=document.createElement("p");
+  skill.className="characterSkill";description.tabIndex=0;description.setAttribute("aria-label","คำอธิบายสกิล");detail.append(detailTitle,skill,description);
+  const confirm=document.createElement("button");confirm.type="button";confirm.className="characterConfirm";confirm.textContent="ยืนยัน";
+  preview.append(portraitMount,detail,confirm);
   const grid=document.createElement("div");grid.className="characterGrid";
   grid.setAttribute("role","listbox");grid.setAttribute("aria-labelledby","popupTitle");
-  const detail=document.createElement("div");detail.className="characterDetail";detail.setAttribute("aria-live","polite");
-  const detailTitle=document.createElement("b"),description=document.createElement("p");detail.append(detailTitle,description);
-  const confirm=document.createElement("button");confirm.type="button";confirm.className="characterConfirm";confirm.textContent="ยืนยัน";
+  function visual(item,klass){
+    if(item.image){const portrait=document.createElement("img");portrait.src=item.image;portrait.alt="";portrait.className=klass;portrait.draggable=false;return portrait;}
+    const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");icon.classList.add(klass,"characterGlyph");icon.setAttribute("viewBox","0 0 24 24");icon.setAttribute("aria-hidden","true");
+    const use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href",item.icon||"#i-person");icon.append(use);return icon;
+  }
   let selected=current;
   function update(id){
     const item=items.find(x=>x.key===id);if(!item)return;
     selected=id;for(const tile of grid.children)tile.setAttribute("aria-selected",String(tile.value===id));
-    detailTitle.textContent=item.name+(item.skill?" · "+item.skill:"");
-    description.textContent=item.detail||"";description.hidden=!item.detail;
+    portraitMount.replaceChildren(visual(item,"characterHero"));
+    detailTitle.textContent=item.name;detailTitle.title=item.name;skill.textContent=item.skill||"";skill.title=item.skill||"";skill.style.visibility=item.skill?"visible":"hidden";
+    description.textContent=item.detail||"";description.style.visibility=item.detail?"visible":"hidden";description.scrollTop=0;
     confirm.disabled=!!item.disabled;confirm.setAttribute("aria-label","ยืนยัน · "+item.name);
   }
   for(const item of items){
     const tile=document.createElement("button");tile.type="button";tile.className="characterTile";tile.value=item.key;
-    tile.setAttribute("role","option");tile.setAttribute("aria-label",item.name+(item.skill?" · "+item.skill:""));
-    tile.disabled=!!item.disabled;
-    if(item.image){const portrait=document.createElement("img");portrait.src=item.image;portrait.alt="";portrait.className="characterPortrait";portrait.draggable=false;tile.append(portrait);}
-    else{
-      const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");icon.classList.add("characterPortrait","characterGlyph");icon.setAttribute("viewBox","0 0 24 24");icon.setAttribute("aria-hidden","true");
-      const use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href",item.icon||"#i-person");icon.append(use);tile.append(icon);
-    }
-    const text=document.createElement("span");text.className="characterText";
-    const name=document.createElement("b");name.textContent=item.name;text.append(name);
-    if(item.skill){const skill=document.createElement("small");skill.textContent=item.skill;text.append(skill);}
-    tile.append(text);tile.onclick=()=>update(item.key);grid.append(tile);
+    const label=item.name+(item.skill?" · "+item.skill:"");
+    tile.setAttribute("role","option");tile.setAttribute("aria-label",label);tile.title=label;
+    tile.disabled=!!item.disabled;tile.append(visual(item,"characterPortrait"));
+    tile.onclick=()=>update(item.key);grid.append(tile);
   }
   confirm.onclick=()=>{if(confirm.disabled)return;hidePopup();onPick(selected);};
-  list.append(grid,detail,confirm);
+  list.append(preview,grid);
   update(items.some(x=>x.key===current&&!x.disabled)?current:(items.find(x=>!x.disabled)||items[0]).key);
   (grid.querySelector('[aria-selected="true"]:not(:disabled)')||confirm).focus({preventScroll:true});
 }
@@ -228,7 +232,7 @@ export function setupPanels(dismiss) {
       e.stopPropagation();
       const list=$("choiceList"),grid=list.querySelector(".characterGrid");
       const directional=grid?["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End"]:["ArrowUp","ArrowDown","Home","End"];
-      if (!list.hidden && directional.includes(e.code)) {
+      if (!list.hidden && directional.includes(e.code) && !e.target?.closest?.(".characterDetail p")) {
         e.preventDefault();
         const options = Array.from(list.querySelectorAll('[role="option"]:not(:disabled)'));
         if(!options.length)return;
@@ -240,7 +244,7 @@ export function setupPanels(dismiss) {
       }
     }
     if (e.code === "Tab") {
-      const buttons = [...(popupOpen() ? popup : box).querySelectorAll("button:enabled,input:enabled")]
+      const buttons = [...(popupOpen() ? popup : box).querySelectorAll(popupOpen()?"button:enabled,input:enabled,.characterDetail p[tabindex=\"0\"]":"button:enabled,input:enabled")]
         .filter((item) => item.getClientRects().length);
       if (!buttons.length) return;
       const index = buttons.indexOf(document.activeElement);

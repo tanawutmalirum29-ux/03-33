@@ -2653,31 +2653,42 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 
 #hud.photoCaptured::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 52px #f1ffffa0;z-index:14}
 
-/* Character roster: compact portrait + name/skill tiles; only one full
-   skill description and confirmation. No check row or duplicated details.
-   Scoped to this popup, not perk, warp, settings, or consent dialogs. */
-#popupCard.characterPicker{width:min(94%,760px);max-height:96%;padding:0 clamp(9px,2.2cqw,18px) clamp(8px,2cqh,15px)}
+/* Character selector: one large selected role and its full skill on the
+   left, image-only square options on the right. All other popups retain
+   their original styling. */
+#popupCard.characterPicker{width:min(94%,860px);max-height:96%;padding:0 clamp(9px,2.2cqw,18px) clamp(8px,2cqh,15px)}
 #popupCard.characterPicker .popupHead{padding:clamp(4px,1.5cqh,10px) 0}
 #popupCard.characterPicker .popupHead h2{font-size:clamp(15px,4.3cqh,21px)}
 #popupCard.characterPicker #popupBack{width:34px;height:34px;min-height:34px}
-#choiceList.characterList{display:grid;gap:clamp(5px,1.5cqh,10px);padding-top:clamp(5px,1.6cqh,11px)}
-#choiceList .characterGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,1.2cqw,8px)}
-#choiceList .characterTile{position:relative;display:grid;grid-template-columns:clamp(29px,7.5cqh,50px) minmax(0,1fr);grid-template-rows:1fr;align-items:center;justify-items:start;gap:4px;text-align:left;width:100%;min-width:0;min-height:clamp(46px,15cqh,78px);padding:3px 12px 3px 4px;line-height:1.2;overflow:hidden;border-radius:3px}
-#choiceList .characterPortrait{grid-column:1;grid-row:1;width:100%;height:clamp(40px,13cqh,68px);object-fit:contain;object-position:center;background:#0b1716;border-radius:2px;pointer-events:none}
-#choiceList .characterGlyph{color:#a0cbbd;padding:5px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-#choiceList .characterText{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%;font-size:clamp(10px,3.15cqh,16px);overflow-wrap:anywhere}
-#choiceList .characterText b{font-size:1em;font-weight:700;color:inherit;white-space:normal}
-#choiceList .characterText small{font-size:.83em;color:#b8cbc0;font-weight:400;white-space:normal}
-#choiceList .characterTile[aria-selected=true]::after{position:absolute;grid-area:auto;right:3px;top:3px;width:12px;height:12px;display:grid;place-items:center;font:700 10px/1 sans-serif;color:#fff;background:#3c8d70;border-radius:50%;pointer-events:none}
-#choiceList .characterTile:focus-visible{outline:2px solid #e7c78b;outline-offset:-2px}
-#choiceList .characterDetail{border:1px solid #5e807360;background:#0c1b19;padding:clamp(5px,1.5cqh,10px) clamp(7px,1.7cqw,12px);min-width:0;font-size:clamp(11px,3.1cqh,16px);line-height:1.35;color:#d4e3d9;overflow-wrap:anywhere}
-#choiceList .characterDetail b{color:#b6ffe2;font-size:1.03em}
-#choiceList .characterDetail p{margin:2px 0 0;font-size:1em;line-height:1.35}
-#choiceList .characterConfirm{display:block;width:100%;min-height:clamp(34px,6cqh,44px);padding:5px 12px;text-align:center;font-size:clamp(12px,3.3cqh,17px);background:#1d483c;border-color:#6c9c87;color:#e1ffea}
+#choiceList.characterList{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:clamp(8px,2cqw,18px);padding-top:clamp(6px,2cqh,13px)}
+#choiceList .characterPreview{--role-portrait:clamp(74px,31cqh,178px);--role-copy-height:calc(var(--role-portrait) * 1.25);display:grid;grid-template-columns:var(--role-portrait) minmax(0,1fr);align-items:center;gap:clamp(6px,1.5cqw,12px);min-width:0;background:#0b1917;border:1px solid #5e807360;padding:clamp(6px,1.5cqh,12px);border-radius:4px}
+#choiceList .characterPreviewVisual{grid-column:1;grid-row:1;display:grid;place-items:center;aspect-ratio:4/5;min-width:0;width:100%;overflow:hidden;background:radial-gradient(ellipse,#1c3831,#091512 73%);border:1px solid #627f714f;border-radius:3px}
+#choiceList .characterHero{display:block;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none}
+#choiceList .characterDetail{grid-column:2;grid-row:1;display:grid;grid-template-rows:clamp(20px,4.9cqh,32px) clamp(17px,3.9cqh,23px) minmax(0,1fr);height:var(--role-copy-height);min-height:0;min-width:0;color:#d4e3d9;line-height:1.38;overflow:hidden;overflow-wrap:anywhere;font-size:clamp(11px,3.05cqh,16px)}
+#choiceList .characterDetail b{grid-row:1;display:block;color:#b6ffe2;font-size:clamp(15px,4cqh,25px);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#choiceList .characterSkill{grid-row:2;display:block;font-size:1em;color:#e4c78b;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#choiceList .characterDetail p{grid-row:3;margin:0;min-height:0;min-width:0;font-size:1em;line-height:1.38;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;touch-action:pan-y}
+#choiceList .characterConfirm{grid-column:1/-1;grid-row:2;display:block;width:100%;min-height:clamp(34px,6cqh,44px);padding:5px 12px;text-align:center;font-size:clamp(12px,3.3cqh,17px);background:#1d483c;border-color:#6c9c87;color:#e1ffea}
 #choiceList .characterConfirm:disabled{opacity:.45}
+#choiceList .characterGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;gap:clamp(4px,1.2cqw,8px);min-width:0}
+#choiceList .characterTile{position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:1fr;place-items:center;width:100%;min-width:0;min-height:0;aspect-ratio:1;padding:2px;overflow:hidden;border-radius:3px;background:#0b1917}
+#choiceList .characterPortrait{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;pointer-events:none}
+#choiceList .characterGlyph{color:#b8dace;padding:12%;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#choiceList .characterTile[aria-selected=true]{border-color:#93e7c6;background:#223e34;box-shadow:inset 0 0 0 1px #93e7c6}
+#choiceList .characterTile[aria-selected=true]::after{position:absolute;grid-area:auto;right:3px;top:3px;width:clamp(13px,2.5cqw,20px);height:clamp(13px,2.5cqw,20px);display:grid;place-items:center;font:700 clamp(10px,2cqw,14px)/1 sans-serif;color:#fff;background:#3c8d70;border-radius:50%;pointer-events:none}
+#choiceList .characterTile:focus-visible{outline:2px solid #e7c78b;outline-offset:-3px}
 @container(max-width:500px){
- #choiceList .characterGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #choiceList .characterTile{grid-template-columns:clamp(30px,9cqw,48px) minmax(0,1fr);min-height:clamp(46px,8cqh,72px)}
- #choiceList .characterPortrait{height:clamp(38px,7cqh,58px)}
- #choiceList .characterText{font-size:clamp(11px,3.4cqw,15px)}
+ #choiceList.characterList{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:7px}
+ #choiceList .characterGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #choiceList .characterPreview{--role-copy-height:clamp(130px,24cqh,170px);grid-template-columns:1fr;gap:6px;align-items:start}
+ #choiceList .characterPreviewVisual{grid-row:1;width:min(100%,105px);justify-self:center}
+ #choiceList .characterDetail{grid-column:1;grid-row:2;grid-template-rows:clamp(20px,4.9cqh,32px) clamp(17px,3.9cqh,23px) minmax(0,1fr);font-size:clamp(11px,3.3cqw,15px)}
+ #choiceList .characterConfirm{grid-row:3}
+}
+@container(max-width:330px){
+ #choiceList.characterList{grid-template-columns:1fr;align-items:start}
+ #choiceList .characterPreview{--role-portrait:72px;--role-copy-height:120px;grid-template-columns:72px minmax(0,1fr)}
+ #choiceList .characterDetail{grid-column:2;grid-row:1}
+ #choiceList .characterConfirm{grid-row:2}
+ #choiceList .characterGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

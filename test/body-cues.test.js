@@ -13,10 +13,10 @@ test("heart glow binds only to opaque animated spine; no extra objects and no sh
  assert.notEqual(mesh.material,source);assert.equal(source.uniforms.heart,undefined);
  assert.match(mesh.material.fragmentShader,/heartMask/);assert.equal(mesh.material.depthTest,true);
  assert.equal(mesh.material.transparent,false);assert.ok(Math.abs(mesh.material.uniforms.heart.value.x-.0448)<1e-9);
- const p={heartbeat:1,heartbeatPhase:.032};
+ const p={heartbeat:1,heartbeatProximity:1,heartbeatPhase:.032};
  updateHeartGlow(root,p,0,true);assert.ok(root.userData.heartGlow.w>.99);
  updateHeartGlow(root,p,.017,false);assert.equal(root.userData.heartGlow.w,0);
- updateHeartGlow(root,p,0,true,{intensity:.5,phase:.032});assert.ok(Math.abs(root.userData.heartGlow.w-.5)<1e-6);
+ updateHeartGlow(root,{...p,heartbeatProximity:.5},0,true,{intensity:1,phase:.032});assert.ok(Math.abs(root.userData.heartGlow.w-.5)<1e-6);
  updateHeartGlow(root,p,0,true,{intensity:1,phase:.50});assert.ok(Math.abs(root.userData.heartGlow.w-.18)<1e-6);
  updateHeartGlow(root,{},0,true);assert.equal(root.userData.heartGlow.w,0);
 });
@@ -48,7 +48,7 @@ test("own third-person heart aura follows anatomical left chest through the avat
  const scene=new T.Scene(),root=new T.Group(),spine=new T.Group();root.position.set(4,2,-7);root.rotation.y=.48;
  spine.position.set(0,1.1,0);spine.rotation.z=.15;root.add(spine);scene.add(root);
  root.userData.rig={spine};root.userData.heartGlow=new T.Vector4(.07,.32,.14,1);
- const aura=createOwnHeartAura(scene),p={heartbeat:1,heartbeatPhase:.032};
+ const aura=createOwnHeartAura(scene),p={heartbeat:1,heartbeatProximity:1,heartbeatPhase:.032};
  aura.update(root,p,true);assert(aura.sprite.visible);
  const expected=spine.localToWorld(new T.Vector3(.07,.32,.14*.42));
  assert(aura.sprite.position.distanceTo(expected)<1e-8);
@@ -58,7 +58,7 @@ test("own third-person heart aura follows anatomical left chest through the avat
  assert(peak>.85);
  aura.update(root,p,true,{intensity:1,phase:.5});assert(aura.sprite.material.opacity>.35);
  assert(aura.sprite.material.opacity<peak);assert(aura.sprite.scale.x<peakScale);
- aura.update(root,p,true,{intensity:.2,phase:.5});assert(aura.sprite.material.opacity<.1);
+ aura.update(root,{...p,heartbeatProximity:.2},true,{intensity:1,phase:.5});assert(aura.sprite.material.opacity<.1);
  aura.update(root,{...p,hidden:301},true);assert(!aura.sprite.visible);
  aura.update(root,p,false);assert(!aura.sprite.visible,"wall/camera LOS gate must hide the whole aura");
  aura.update(root,{...p,eliminated:true},true);assert(!aura.sprite.visible);

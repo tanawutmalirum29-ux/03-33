@@ -38,7 +38,7 @@ import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { issueInitialLight, addItem, drainLight, dropItem, spendWard, usableLight, wardCount } from "./inventory.js";
-import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tickGuardDash } from "./abilities.js";
+import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tickGuardDash, tickGuardDaze } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
@@ -228,10 +228,10 @@ function projectState(game,slot){
   }
   if(game.ghost.slot!==slot&&game.players[slot]&&teamSanity){publicGame.teamSanity=teamSanity;publicGame.fearCue=fearCueFor(game,slot);}
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
-    const {impactCue,heartbeat,heartbeatPhase,...rest}=p;
+    const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,...rest}=p;
     const own=id===String(slot);
     if(!game.result&&Number.isFinite(heartbeat)&&Number.isFinite(heartbeatPhase)&&
-      (own||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===p.floor&&!p.hidden&&!p.eliminated&&sight(viewer,p,game)))Object.assign(rest,{heartbeat,heartbeatPhase});
+      (own||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===p.floor&&!p.hidden&&!p.eliminated&&sight(viewer,p,game)))Object.assign(rest,{heartbeat,heartbeatPhase,...(Number.isFinite(heartbeatProximity)&&heartbeatProximity>0?{heartbeatProximity}:{})});
     if(id!==String(slot)&&rest.work)rest.work={id:rest.work.id};
     return [id,id===String(slot)&&impactCue?{...rest,impactCue}:rest];
   }));
@@ -251,7 +251,7 @@ function projectState(game,slot){
     if(player.hidden){players[id]={hidden:true};continue;}
     if(!(sameLiftTrip(game.ghost,player)||hunterVisible(game.ghost,player,game))){players[id]={obscured:true};continue;}
     const view=publicHuman(player);
-    if(game.result){delete view.heartbeat;delete view.heartbeatPhase;}
+    if(game.result){delete view.heartbeat;delete view.heartbeatPhase;delete view.heartbeatProximity;}
     players[id]=player.downed?{...view,downed:{remaining:player.downed.remaining}}:view;
   }
   // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
@@ -636,7 +636,7 @@ export function step(game, inputs, dt) {
   const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).map(p=>p.guardDaze).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
@@ -651,6 +651,7 @@ export function step(game, inputs, dt) {
   for (const [slot, player] of Object.entries(game.players)) {
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
     if (player.eliminated || player.downed) {
+      delete player.guardDaze;delete player.guardDash;
       cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
       const input = inputs[slot];
       // A downed survivor may crawl slowly on the current floor, never
@@ -687,6 +688,11 @@ export function step(game, inputs, dt) {
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
     tickPower(player, dt);
+    if(tickGuardDaze(player,dt)){
+      cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.repair;
+      const stale=inputs[slot];if(stale){stale.use=stale.ward=stale.skill=stale.drop=stale.channel=false;delete stale.work;}
+      continue;
+    }
     if(tickTravel(player,inputs[slot],dt,game)){cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
     let input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
     if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
