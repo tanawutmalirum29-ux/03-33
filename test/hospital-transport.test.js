@@ -1,3 +1,4 @@
+import {walkStair} from "./hospital-stairs-walk-fixture.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame,step,removePlayer,stateFor,RULES } from "../src/game.js";
@@ -20,63 +21,76 @@ const port=(floor,id=0)=>({...hospitalPlans[floor].ports.find(p=>p.kind==="lift"
 const lobby=(slots=[0],extra={})=>newGame(slots,{map:"hospital",questEnabled:false,ghostSlot:8, ...extra});
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
-test("a shared car admits six same-floor, same-destination passengers with synchronized motion and different safe landings",()=>{
+const inside=(q,i=0)=>({x:q.x+[-.8,0,.8][i%3],z:24.7+Math.floor(i/3)*.9,floor:q.floor});
+function callAndOpen(g,p,q){
+ put(p,q);assert.equal(startTravel(g,p,"lift:"+ROOF),false);
+ if(liftDoorOpen(g.hospital,q.id,q.floor)<.999999){assert(startTravel(g,p,true));advance(g,5);}
+ assert.equal(liftDoorOpen(g.hospital,q.id,q.floor),1);assert.equal(p.transit,undefined);
+}
+
+test("one shared physical car carries six already-boarded passengers, never creates seats by teleporting people outside",()=>{
   const g=lobby([0,1,2,3,4,5,6,7]),h=g.hospital,origin=port(F1),target=ROOF;g.installed=2;
   for(const p of Object.values(g.players))put(p,origin);
+  callAndOpen(g,g.players[0],origin);
+  // First passenger actually walks across the doorway with normal input.
+  for(let n=0;n<40;n++)tick(g,0,{yaw:Math.PI,forward:1});
+  assert.equal(hospitalTravel(g,g.players[0]).kind,"lift");
+  // Fixture stages the remaining physical interior positions separately.
+  for(let i=0;i<7;i++)put(g.players[i],inside(origin,i%6));
+  assert.equal(startTravel(g,g.players[0],"lift:"+target),false,"capacity is a lookup of actual cabin occupants");
+  put(g.players[6],origin);
+  const positions=Object.values(g.players).slice(0,6).map(p=>[p.x,p.z]);
   assert.ok(startTravel(g,g.players[0],"lift:"+target));
-  advance(g,.9);
-  assert.ok(liftDoorOpen(h,0,F1)>0);
-  assert.equal(liftDoorOpen(h,0,F2),0);
-  assert.equal(hospitalTravel(g,g.players[1]).destination,target);
-  assert.equal(startTravel(g,g.players[1],"lift:"+B),false);
-  put(g.players[7],port(F2));assert.equal(startTravel(g,g.players[7],"lift:"+target),false);
-  for(let i=1;i<HOSPITAL_LIFT_CAPACITY;i++)assert.ok(startTravel(g,g.players[i],"lift:"+target));
   assert.equal(h.liftTrips[0].seats.length,6);
   assert.equal(startTravel(g,g.players[6],"lift:"+target),false);
-  // A hit elsewhere can deduct time but cannot teleport a cab.
-  g.seconds-=18;
-  advance(g,3.2);
+  assert(!g.players[6].transit&&!g.players[7].transit);
+  advance(g,1.6);assert.equal(liftDoorOpen(h,0,F1),0);
   const passengers=Object.values(g.players).slice(0,6);
   assert.ok(height(passengers[0])>0&&height(passengers[0])<9);
-  for(const p of passengers){
-    assert.ok(p.transit);
+  for(const [i,p] of passengers.entries()){
+    assert.ok(p.transit);assert.deepEqual([p.x,p.z],positions[i]);
     assert.ok(Math.abs(height(p)-height(passengers[0]))<1e-8);
     assert.equal(p.transit.remaining,passengers[0].transit.remaining);
   }
-  for(let i=0;i<passengers.length;i++)for(let j=0;j<i;j++)assert.ok(gap(passengers[i],passengers[j])>.5);
-  advance(g,12);
+  g.seconds-=18;advance(g,5);
   assert.equal(h.cars[0],ROOF);assert.equal(h.liftTrips[0],undefined);
-  for(const p of passengers){
+  assert.equal(liftDoorOpen(h,0,ROOF),1);
+  for(const [i,p] of passengers.entries()){
     assert.equal(p.floor,ROOF);assert.equal(p.transit,undefined);
-    assert.ok(hospitalClear(p.x,p.z,p.floor,g));
+    assert.deepEqual([p.x,p.z],positions[i]);assert.ok(hospitalClear(p.x,p.z,p.floor,g));
   }
-  for(let i=0;i<passengers.length;i++)for(let j=0;j<i;j++)assert.ok(gap(passengers[i],passengers[j])>.5);
+  assert.equal(g.players[6].floor,F1);assert.equal(g.players[7].floor,F1);
+  // The passenger is still physically in the car; walk out oneself.
+  for(let n=0;n<40;n++)tick(g,0,{yaw:0,forward:1});
+  assert(g.players[0].z<24);
 });
 
-test("an empty car finishes after a disconnect; there is no boarding late or from the wrong floor",()=>{
-  const g=lobby([0,1,2]),h=g.hospital;g.installed=2;const a=g.players[0],b=g.players[1];
-  put(a,port(B,1));put(b,port(B,1));
-  assert.ok(startTravel(g,a,"lift:"+F2));
-  const trip=h.liftTrips[1];
-  advance(g,trip.departure-.4);
+test("an empty call brings a car to the caller without teleporting them; shared ride continues after disconnect",()=>{
+  const g=lobby([0,1,2]),h=g.hospital;g.installed=2;const a=g.players[0],b=g.players[1],q=port(B,1);
+  put(a,q);put(b,q);
+  assert.equal(hospitalClear(q.x,25,B,g),false);
+  assert.equal(startTravel(g,a,"lift:"+F2),false);
+  assert.ok(startTravel(g,a,true));assert.equal(a.transit,undefined);
+  advance(g,5);assert.equal(h.cars[1],B);assert.equal(liftDoorOpen(h,1,B),1);assert.equal(a.z,q.z);
+  put(a,inside(q));assert.ok(startTravel(g,a,"lift:"+F2));
+  const trip=h.liftTrips[1];advance(g,1.0);
   assert.equal(startTravel(g,b,"lift:"+F2),false);
-  removePlayer(g,0);
-  assert.equal(h.liftTrips[1],trip);
-  advance(g,12);
-  assert.equal(h.cars[1],F2);assert.equal(h.liftTrips[1],undefined);
-  put(b,port(B,1));assert.ok(startTravel(g,b,"lift:"+ROOF));
-  assert.ok(b.transit.wait>1);
+  removePlayer(g,0);assert.equal(h.liftTrips[1],trip);
+  advance(g,12);assert.equal(h.cars[1],F2);assert.equal(h.liftTrips[1],undefined);
+  assert.equal(b.floor,B);assert.equal(b.transit,undefined);
+  assert.ok(startTravel(g,b,true));advance(g,5);assert.equal(h.cars[1],B);
+  assert.equal(b.transit,undefined);assert.equal(b.z,q.z);
 });
 
 test("a hunter in a shared car receives only co-rider positions, not another cabin",()=>{
   const g=lobby([0,1,2],{humanPerks:{0:"economy"}});g.installed=2;
-  const a=g.players[0],b=g.players[1],c=g.players[2];
-  put(a,port(F1));put(g.ghost,port(F1));g.ghost.active=true;
-  put(b,port(F1,1));put(c,port(F2));
-  assert.ok(startTravel(g,a,"lift:"+ROOF));
-  assert.ok(startTravel(g,g.ghost,"lift:"+ROOF));
+  const a=g.players[0],b=g.players[1],c=g.players[2],q=port(F1),q2=port(F1,1);
+  callAndOpen(g,a,q);callAndOpen(g,b,q2);
+  put(a,inside(q,0));put(g.ghost,inside(q,1));g.ghost.active=true;
+  put(b,inside(q2));put(c,port(F2));
+  assert.ok(startTravel(g,a,"lift:"+ROOF));assert.ok(g.ghost.transit);
   assert.ok(startTravel(g,b,"lift:"+ROOF));
-  advance(g,4);
+  advance(g,2);
   assert.ok(sameLiftTrip(g.ghost,a));assert.equal(sameLiftTrip(g.ghost,b),false);
   const publicState=stateFor(g,8);
   assert.equal(publicState.players[0].transit.car,0);
@@ -86,19 +100,14 @@ test("a hunter in a shared car receives only co-rider positions, not another cab
   assert.equal(g.players[0].lives,2);
 });
 
-test("stairs carry a survivor and both hunters at once before electricity on every core",()=>{
+test("stairs are free walking routes before electricity for either role on every core",()=>{
   for(const floor of levels)for(const q of hospitalPlans[floor].ports.filter(q=>q.kind==="stairs")){
-    const g=lobby([0],{secondGhost:{slot:9}}),p=g.players[0];
-    for(const rider of [p,g.ghost,g.partner]){
-      put(rider,{...q,floor});if(!rider.job)rider.active=true;
-      assert.ok(startTravel(g,rider,true),JSON.stringify(q));
-    }
-    advance(g,2.2);
-    for(const rider of [p,g.ghost,g.partner])assert.ok(height(rider)>Math.min(elevation(floor),elevation(q.to))&&height(rider)<Math.max(elevation(floor),elevation(q.to)));
-    advance(g,2.2);
-    for(const rider of [p,g.ghost,g.partner]){
-      assert.equal(rider.floor,q.to);assert.equal(rider.transit,undefined);
-      assert.ok(hospitalClear(rider.x,rider.z,rider.floor,g));
+    for(const slot of [0,8,9]){
+      const g=lobby([0],{secondGhost:{slot:9}}),rider=slot===0?g.players[0]:slot===8?g.ghost:g.partner;
+      if(!rider)continue;
+      put(rider,{...q,floor});if(!rider.job){rider.active=true;rider.delay=0;}
+      walkStair(g,rider,slot,q);
+      assert.equal(rider.floor,q.to);assert.ok(hospitalClear(rider.x,rider.z,rider.floor,g));
     }
   }
 });
@@ -124,10 +133,7 @@ function travelTo(g,slot,target){
     const q=hospitalPlans[p.floor].ports.filter(q=>q.kind==="stairs"&&q.to===to).sort((a,b)=>gap(p,a)+gap(a,target)-gap(p,b)-gap(b,target)).find(q=>hospitalWaypoint(p,{...q,floor:p.floor},g));
     assert.ok(q,"no usable stairs");
     walkSameFloor(g,slot,{...q,floor:p.floor});
-    if(!p.transit)tick(g,slot,{use:true});
-    assert.equal(p.transit?.kind,"stairs");
-    assert.equal(p.transit.end.floor,to);
-    advance(g,4.5);
+    walkStair(g,p,slot,q);
     assert.equal(p.floor,to);
   }
   walkSameFloor(g,slot,target);

@@ -1,0 +1,131 @@
+BUNDLE_READY
+PAGE_READY
+INITIAL {
+  floor: 11,
+  x: -17,
+  z: 22.6,
+  inside: false,
+  kind: 'liftCall',
+  car: 10,
+  open: false,
+  travel: undefined,
+  transit: undefined,
+  peer: undefined,
+  picker: false,
+  button: 'เรียก',
+  disabled: false,
+  prompt: 'เรียกลิฟต์โดยสาร A · B1'
+}
+CALLED {
+  floor: 11,
+  x: -17,
+  z: 22.6,
+  inside: false,
+  kind: 'locked',
+  car: 10,
+  open: false,
+  travel: 'ride',
+  transit: undefined,
+  peer: undefined,
+  picker: false,
+  button: 'ใช้ไม่ได้',
+  disabled: false,
+  prompt: 'ลิฟต์กำลังเดินทาง · กรุณารอ'
+}
+ARRIVED {
+  floor: 11,
+  x: -17,
+  z: 23.687500000000025,
+  inside: false,
+  kind: 'liftCall',
+  car: 11,
+  open: true,
+  travel: undefined,
+  transit: undefined,
+  peer: undefined,
+  picker: false,
+  button: 'เดินเข้า',
+  disabled: true,
+  prompt: 'ประตูเปิด · เดินเข้าลิฟต์'
+}
+BOARDED {
+  floor: 11,
+  x: -17,
+  z: 25.71750000000007,
+  inside: true,
+  kind: 'lift',
+  car: 11,
+  open: true,
+  travel: undefined,
+  transit: undefined,
+  peer: undefined,
+  picker: false,
+  button: 'เลือกชั้น',
+  disabled: false,
+  prompt: 'ลิฟต์โดยสาร A · เลือกชั้น'
+}
+PICKER {
+  floor: 11,
+  x: -17,
+  z: 25.71750000000007,
+  inside: true,
+  kind: 'lift',
+  car: 11,
+  open: true,
+  travel: undefined,
+  transit: undefined,
+  peer: undefined,
+  picker: true,
+  button: 'เลือกชั้น',
+  disabled: false,
+  prompt: 'ลิฟต์โดยสาร A · เลือกชั้น'
+}
+RIDING {
+  floor: 11,
+  x: -17,
+  z: 25.71750000000007,
+  inside: false,
+  kind: undefined,
+  car: 11,
+  open: false,
+  travel: 'ride',
+  transit: 'lift',
+  peer: 'lift',
+  picker: false,
+  button: 'เลือกชั้น',
+  disabled: false,
+  prompt: 'ลิฟต์ → ชั้น 2 · กำลังปิดประตู'
+}
+DESTINATION {
+  floor: 12,
+  x: -17,
+  z: 25.71750000000007,
+  inside: true,
+  kind: 'lift',
+  car: 12,
+  open: true,
+  travel: undefined,
+  transit: undefined,
+  peer: undefined,
+  picker: false,
+  button: 'เลือกชั้น',
+  disabled: false,
+  prompt: 'ลิฟต์โดยสาร A · เลือกชั้น'
+}
+EXITED {
+  floor: 12,
+  x: -17,
+  z: 23.687500000000025,
+  inside: false,
+  kind: 'liftCall',
+  car: 12,
+  open: true,
+  travel: undefined,
+  transit: undefined,
+  peer: undefined,
+  picker: false,
+  button: 'เดินเข้า',
+  disabled: true,
+  prompt: 'ประตูเปิด · เดินเข้าลิฟต์'
+}
+PASS physical lift UI, shared ride, no outside floor picker, no browser errors

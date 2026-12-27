@@ -13,8 +13,8 @@ import { newDorm,available } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
-import { B,hospitalPlans,hospitalClear } from "./hospital-plan.js";
-import { initHospital,tickHospitalLifts,tickTravel,enterFlight,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview } from "./hospital.js";
+import { B,hospitalPlans,hospitalClear,hospitalStairStep,hospitalLiftDoorBlocks } from "./hospital-plan.js";
+import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding } from "./hospital.js";
 import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
@@ -145,7 +145,7 @@ function dropCarriedItems(game, player) {
   player.hidden = 0;delete player.hospitalHide;
   if(player.transit){
     // On disconnect release the inventory at a walkable landing.
-    Object.assign(player,player.transit.origin);delete player.transit;
+    Object.assign(player,player.transit.kind==="lift"?hospitalLiftLanding(player.transit):player.transit.origin);delete player.transit;
   }
   for (const { id } of [...player.items]) dropItem(game, player, id);
 }
@@ -270,17 +270,23 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
   }
   const z = player.z - (Math.cos(yaw) * forward + Math.sin(yaw) * right) * amount;
   const powered = game.stage !== "search";
-  if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x = x;
-  if(game.dorm){
+  if(game.hospital){
+    // Walking owns both axes; crossing the U-landing changes floor with no teleport.
+    const sx=hospitalStairStep(player,x,player.z);
+    if(!hospitalLiftDoorBlocks(game,player,sx)&&hospitalClear(sx.x,sx.z,sx.floor,game))Object.assign(player,{x:sx.x,z:sx.z,floor:sx.floor});
+    const sz=hospitalStairStep(player,player.x,z);
+    if(!hospitalLiftDoorBlocks(game,player,sz)&&hospitalClear(sz.x,sz.z,sz.floor,game))Object.assign(player,{x:sz.x,z:sz.z,floor:sz.floor});
+  }else if(game.dorm){
+    if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x=x;
     const next={x:player.x,z,floor:player.floor,v2:true};
     updateFloor(next,player.z);
     if(clear(next.x,z,next.floor,powered,true,game))Object.assign(player,next);
   }else{
+    if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x=x;
     updateFloor(player);
     if (clear(player.x, z, player.floor, powered, cctvUnlocked(game),game)) player.z = z;
     updateFloor(player);
   }
-  if(game.hospital&&!crawl&&!player.guardDash&&!player.attack&&(input.forward||input.right))enterFlight(game,player);
   if(player.type)applyNoviceField(game,player);
 }
 
@@ -569,7 +575,7 @@ function settleFinalHeart(game,target,at,dt=0,penaltyPaid=false){
 function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{v2:true}:{})}){
     if(!p.adrenalinePending||p.eliminated||p.downed)return false;
     if(p.hospitalHide)leaveHospitalHide(game,p,true);
-    if(p.transit){const at0=p.transit.start??p.transit.end;if(at0&&hospitalClear(at0.x,at0.z,at0.floor,game)){p.x=at0.x;p.z=at0.z;p.floor=at0.floor;}p.transit=null;at={...at,x:p.x,z:p.z,floor:p.floor};}
+    if(p.transit&&p.transit.kind!=="lift"){const at0=p.transit.start??p.transit.end;if(at0&&hospitalClear(at0.x,at0.z,at0.floor,game)){p.x=at0.x;p.z=at0.z;p.floor=at0.floor;}p.transit=null;at={...at,x:p.x,z:p.z,floor:p.floor};}
     clearAdrenaline(p);
     settleFinalHeart(game,p,at,0,true);
     return true;
@@ -642,6 +648,9 @@ export function step(game, inputs, dt) {
       // use objects, sprint, hide or force a stair transition. Do not
       // accelerate or reset the existing rescue deadline.
       if(player.downed){
+        // A downed body inside a moving cabin is still a physical rider.
+        // Its rescue clock continues, but crawling cannot enter the shaft.
+        if(player.transit?.kind==="lift"){tickTravel(player,input,dt,game);continue;}
         tickAnimation(player,dt);tickPower(player,dt);player.running=false;player.crouch=false;player.motion=player.motionX=player.motionZ=0;
         let crawlInput=input;
         if(player.bot&&!player.downed.helper){

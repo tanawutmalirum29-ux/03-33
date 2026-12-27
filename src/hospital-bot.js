@@ -1,5 +1,5 @@
-import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels } from "./hospital-plan.js";
-import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
+import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,hospitalStairStep } from "./hospital-plan.js";
+import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile } from "./hunt-tuning.js";
@@ -42,7 +42,7 @@ const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 // A diagonal shortcut across it can board the opposite flight. Integer
 // grid edges already miss the treads. Exclude them from smoothing too.
 // blockedByDevice expands each side by the actor's 0.23 m radius.
-const flightTreads=new Map([F2,ROOF].map(f=>[f,hospitalPlans[f].ports.filter(q=>q.kind==="stairs").map(q=>
+const flightTreads=new Map(levels.map(f=>[f,hospitalPlans[f].ports.filter(q=>q.kind==="stairs").map(q=>
   ({x:q.x,z:q.core.z-q.dir*.27,w:2-.46,d:.54-.46}))]));
 export function hospitalWaypoint(p,target,game){
   // Ordinary room leaves may be opened by either role, so plan through
@@ -50,7 +50,7 @@ export function hospitalWaypoint(p,target,game){
   // closed devices remain real path obstacles.
   const devices=closedDoors(game,p.floor).filter(d=>d.kind!=="room");
   const treads=flightTreads.get(p.floor);
-  const avoidSteps=treads&&!blockedByDevice(p,p,treads);
+  const avoidSteps=treads&&!hospitalStairAt(target)&&!hospitalStairAt(p)&&!blockedByDevice(p,p,treads);
   const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
   if(legClear(target))return target;
   const cached=routes.get(p);
@@ -103,12 +103,24 @@ export function hospitalDoorApproach(game,p,d){
   return candidates[0]??null;
 }
 function leg(game,p,goal){
+  const stair=hospitalStairWaypoint(p,goal);
+  if(stair)return {at:stair,walkingStairs:true};
   if(p.floor===goal.floor)return {at:goal};
+  const inside=hospitalInsideLift(game,p);
+  if(inside)return {at:{x:p.x,z:p.z,floor:p.floor,id:inside.id,kind:"lift"},use:"lift:"+goal.floor};
   const to=p.floor+Math.sign(goal.floor-p.floor);
-  const choices=hospitalPlans[p.floor].ports.filter(q=>q.kind==="stairs"&&q.to===to||q.kind==="lift"&&liftCanBoard(game,p.floor,q.id,goal.floor));
+  const choices=hospitalPlans[p.floor].ports.filter(q=>q.kind==="stairs"&&q.to===to||q.kind==="lift"&&
+    (liftCanBoard(game,p.floor,q.id,goal.floor)||game.hospital.liftTrips?.[q.id]?.destination===p.floor));
   const cost=q=>range(p,q)+range(q,goal)+(q.kind==="lift"?2:Math.abs(goal.floor-to)*14);
   const at=choices.sort((a,b)=>cost(a)-cost(b))[0];
-  return {at,use:at.kind==="lift"?"lift:"+goal.floor:true};
+  if(!at)return {};
+  if(at.kind==="stairs"&&range(p,at)<1.25)return {at:{x:at.x,z:at.core.z+at.dir*.85,floor:p.floor},walkingStairs:true};
+  if(at.kind==="lift"){
+    if(liftDoorOpen(game.hospital,at.id,p.floor)>=.999999)
+      return {at:{...at,z:25.2,floor:p.floor}}; // physically walk into the cabin
+    return {at,use:game.hospital.liftTrips?.[at.id]?undefined:true}; // call outside, then wait
+  }
+  return {at};
 }
 const yawTo=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
 const hasFuse=p=>p.items.some(i=>i.type==="fuse");
@@ -295,7 +307,8 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
       }
     }
   }
-  const {at,use}=leg(game,p,goal);
+  const {at,use,walkingStairs}=leg(game,p,goal);
+  if(walkingStairs)return steerHospital(p,at,input,aim,dt);
   if(!at)return input;
   if(range(p,at)<1.1&&sight(p,at,game)){
     if(goal.item){input.pitch=-1;input.yaw=yawTo(p,goal);input.light=false;}
@@ -439,9 +452,10 @@ export function hospitalHunt(game,team,dt,scale){
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   if(!g.roam||(g.roamClock-=dt)<=0||distance(g,g.roam)<1){g.roam=patrol(game);g.roamClock=24;}
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
-  const {at,use}=leg(game,g,g.trail||g.roam);
-  if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port===at&&startTravel(game,g,use))return;
-  let n=hospitalWaypoint(g,at,game);
+  const {at,use,walkingStairs}=leg(game,g,g.trail||g.roam);
+  if(!at)return;
+  if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port?.id===at.id&&startTravel(game,g,use))return;
+  let n=walkingStairs?at:hospitalWaypoint(g,at,game);
   if(!n){g.roam=null;g.trail=null;return;}
   const door=doorOnLeg(game,g,n);
   if(door){
@@ -450,10 +464,13 @@ export function hospitalHunt(game,team,dt,scale){
     n=approach?hospitalWaypoint(g,approach,game):null;
     if(!n){g.roam=null;g.trail=null;return;}
   }
-  if(!hospitalPassable(g,n,closedDoors(game,g.floor))){g.roam=null;g.trail=null;return;}
+  if(!walkingStairs&&!hospitalPassable(g,n,closedDoors(game,g.floor))){g.roam=null;g.trail=null;return;}
   const d=range(n,g);
   if(d<.01)return;
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
   const f=Math.min(1,dt*botChaseSpeed(game)*scale*(g.beamResisting||1)/d);
-  g.x+=(n.x-g.x)*f;g.z+=(n.z-g.z)*f;
+  const x=hospitalStairStep(g,g.x+(n.x-g.x)*f,g.z);
+  if(hospitalClear(x.x,x.z,x.floor,game))Object.assign(g,{x:x.x,z:x.z,floor:x.floor});
+  const z=hospitalStairStep(g,g.x,g.z+(n.z-g.z)*f);
+  if(hospitalClear(z.x,z.z,z.floor,game))Object.assign(g,{x:z.x,z:z.z,floor:z.floor});
 }

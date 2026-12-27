@@ -17,6 +17,7 @@ import { remainingListens, listening, recordListenActivity } from "./listen-perk
 import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
+import { sanityPercent } from "./sanity-ui.js";
 import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
@@ -61,6 +62,7 @@ import { createExitHUD,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } f
 import { cancelExitOpening } from "./exit-opening.js";
 import { ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { caseChapter, hospitalScenario, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
+import { liftPickerState, liftDestinationRequest } from "./lift-ui.js";
 import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
 import { levelName as hospitalLevelName,levels,levelCode,hospitalFeeds,hospitalPlans,hospitalStationLabel } from "./hospital-plan.js";
 import { createTeamUI } from "./team-ui.js";
@@ -359,7 +361,7 @@ reduceHaunt.onchange=()=>{
 let lastHauntCue="",hauntCaptionUntil=0,hauntCaptionText="";
 let fearState=initialFear(),fearOpacity=-1;
 function resetFear(){
-  fearState=initialFear();fearOpacity=0;
+  fearState=initialFear();fearOpacity=0;teamUI.updateSanity(100);
   $("fearShade").style.opacity="0";
 }
 function localFear(dt){
@@ -367,6 +369,7 @@ function localFear(dt){
   const suppress=!game||game.result||finished||playing()||hunting()||spectating()||hiding()||monitoring();
   const conditions=fearConditions(game,me,{light:view.light});
   fearState=advanceFear(fearState,dt,conditions,{paused:suspended,suppress});
+  teamUI.updateSanity(sanityPercent(fearState));
   const present=fearPresentation(fearState,view.reduceHaunt,!suspended&&!suppress);
   const opacity=Math.round(present.opacity*fearShadeMultiplier(game?.players?.[me])*100)/100;
   if(opacity!==fearOpacity){fearOpacity=opacity;$("fearShade").style.opacity=String(opacity);}
@@ -1011,7 +1014,7 @@ function begin(world, slot, round = ++roundSerial) {
     if(!ghost)view.yaw=Math.PI;
     refreshHUD();canvas.classList.add("waking");
     if(!ghost&&!world.practice)captions.add({text:hospitalScenario.intro});
-    notice(world.practice?"ห้องฝึก · เริ่มได้ทันที":ghost?"ผู้ล่าเริ่มล่าใน 5 วิ · ระหว่างรอเดินไม่ได้ · E ใช้บันไดและลิฟต์":"M แผนที่และบันทึก · E โต้ตอบ · คลิกจอเพื่อหมุนกล้อง",4500);
+    notice(world.practice?"ห้องฝึก · เริ่มได้ทันที":ghost?"ผู้ล่าเริ่มล่าใน 5 วิ · ระหว่างรอเดินไม่ได้ · E เรียกลิฟต์":"M แผนที่และบันทึก · E โต้ตอบ · คลิกจอเพื่อหมุนกล้อง",4500);
   }else if(world.practice){
     // Practice bypasses the story cutscene but uses all ordinary HUD/input.
     closePanel();lastFrame=performance.now();$("hud").hidden=false;refreshHUD();
@@ -1264,31 +1267,56 @@ function useWard() {
   if (wardCount(p)) ward = belt.selectedWard(p)?.id ?? true;
   else notice("ยันต์หมดแล้ว", 1300);
 }
-function selectLift(floor){
-  $("liftMenu").hidden=true;
-  const access=hospitalTravel(game,actor());
-  if(floor&&floor!==actor().floor&&access?.kind==="lift"&&(!access.destination||access.destination===floor))use="lift:"+floor;
-  lock();
+let liftMenuStamp="";
+function closeLift({capture=true}={}){
+  $("liftMenu").hidden=true;liftMenuStamp="";
+  if(capture)lock();
 }
-$("liftCancel").onclick=()=>selectLift(null);
-function openLift(){
-  clearControls();unlockMonitorPointer();
-  $("liftMenu").hidden=false;
-  const destination=hospitalTravel(game,actor())?.destination;
-  $("liftFloors").replaceChildren(...levels.map((floor,i)=>{
-    const el=document.createElement("button");
-    el.textContent=(i+1)+" · "+hospitalLevelName(floor);
-    el.disabled=floor===actor().floor||!!destination&&destination!==floor;
+function selectLift(floor){
+  const access=hospitalTravel(game,actor());
+  const request=liftDestinationRequest(access,actor(),levels,floor);
+  if(!request){if(!liftPickerState(access,actor(),levels))closeLift({capture:false});return;}
+  closeLift();use=request;
+}
+$("liftCancel").onclick=()=>closeLift();
+// Use opens on pointerdown; do not consume the same touch's synthetic click as a backdrop cancellation.
+$("liftMenu").onpointerdown=e=>{if(e.target===$("liftMenu")){e.preventDefault();closeLift();}};
+function syncLiftPicker(){
+  if($("liftMenu").hidden)return false;
+  const state=liftPickerState(hospitalTravel(game,actor()),actor(),levels);
+  if(!state||!active()||spectating()||immobilised()){
+    closeLift({capture:false});return false;
+  }
+  const stamp=JSON.stringify(state);
+  if(stamp===liftMenuStamp)return true;
+  liftMenuStamp=stamp;
+  $("liftTitle").textContent="ลิฟต์ "+state.name;
+  $("liftStatus").textContent=state.selected!=null?"เลือกชั้นแล้ว · "+hospitalLevelName(state.selected):"อยู่ภายใน · เลือกชั้นปลายทาง";
+  $("liftFloors").replaceChildren(...state.floors.map(({floor,current,selected,disabled},i)=>{
+    const el=document.createElement("button");el.type="button";
+    el.textContent=(i+1)+" · "+hospitalLevelName(floor)+(current?" · ชั้นนี้":selected?" · เลือกแล้ว":"");
+    el.disabled=disabled;el.setAttribute("aria-pressed",String(selected));
+    if(current)el.setAttribute("aria-current","location");
     el.onclick=()=>selectLift(floor);
     return el;
   }));
+  return true;
+}
+function openLift(){
+  if(!liftPickerState(hospitalTravel(game,actor()),actor(),levels))return;
+  clearControls();unlockMonitorPointer();
+  $("liftMenu").hidden=false;syncLiftPicker();
 }
 function useItem() {
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
   if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
   if(actor().transit||actor().hospitalHide&&actor().hospitalHide.phase!=="hidden")return;
-  if(game.hospital&&(hunting()?ghostInteraction(localWorld(),actor()):actionAt(game,actor()))?.kind==="lift")return openLift();
+  if(game.hospital){
+    const interaction=hunting()?ghostInteraction(localWorld(),actor()):actionAt(game,actor());
+    if(interaction?.kind==="lift")return openLift();
+    if(interaction?.kind==="liftCall"){if(interaction.verb!=="เข้า")use=true;return;}
+  }
   if(hunting()){const a=ghostInteraction(localWorld(),{...actor(),yaw:nextControlAim().yaw+Math.PI,pitch:nextControlAim().pitch});if(a){if(!["locked","busy"].includes(a.kind))use=true;}else requestAttack();return;}
   if (monitoring()) {
     use = true;
@@ -1392,7 +1420,7 @@ function requestExitCancel(){
 function clearControls() {
   const opening=game&&!hunting()&&actor()?.exitPose;
   questUI.stopHold();
-  $("liftMenu").hidden=true;
+  closeLift({capture:false});
   traceGesture.cancel();
   keys.clear();
   use = ward = skill = drop = channel = attack = perk = false;
@@ -1423,9 +1451,10 @@ window.addEventListener("keydown", (e) => {
   if((drills.active||active())&&work.keyboard(e)){e.preventDefault();return;}
   if(questUI.open&&questUI.key(e))return;
   if(!$("liftMenu").hidden){
-    if(!e.repeat&&/^Digit[1-4]$/.test(e.code))selectLift(levels[Number(e.code.at(-1))-1]);
-    if(e.code==="Escape")selectLift(null);
-    return;
+    if(!e.repeat&&/^Digit[1-4]$/.test(e.code)){e.preventDefault();selectLift(levels[Number(e.code.at(-1))-1]);return;}
+    if(e.code==="Escape"||e.code==="KeyE"){e.preventDefault();if(!e.repeat)closeLift();return;}
+    if(/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code))closeLift();
+    else return;
   }
   if(teamUI.open){if(e.code==="Escape"||e.code==="KeyT")teamUI.close();return;}
   if(teamUI.calloutOpen&&e.code==="Escape"){teamUI.quickClose();return;}
@@ -1712,7 +1741,7 @@ function checkEvents() {
   }
   const transit=self.transit?.kind;
   if(transit&&!events.transit){clearControls();if(game.hospital&&transit==="lift"){stopHospitalSounds();hospitalSound("liftStart",{gain:.48,at:[0,0,-1.5]});}else sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
-  if(events.transit&&!transit){view.pitch=0;view.yaw=events.arrivalYaw;if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else sound("doorOpen");}
+  if(events.transit&&!transit){if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else{view.pitch=0;view.yaw=events.arrivalYaw;sound("doorOpen");}}
   const completion=ghost?questCompletionNotices(game).at(-1):null;
   if(completion&&completion.seq>(events.completionSeq||0)){
     events.completionSeq=completion.seq;
@@ -1846,10 +1875,13 @@ function refreshHUD() {
   }
   archiveCue=-1;
   $("place").textContent = stairLabel(self) || mapLevelName(game,self.floor) + " · " + locationLabel(self);
-  if(!$("liftMenu").hidden&&hospitalTravel(game,self)?.kind!=="lift")$("liftMenu").hidden=true;
+  syncLiftPicker();
   $("hud").classList.toggle("transit",!!self.transit);
   if(self.transit){
-    $("prompt").textContent=({stairs:"บันได",ramp:"ทางลาด",lift:"ลิฟต์",vent:"มุดท่อ"})[self.transit.kind]+" → "+self.transit.name;
+    const ride=self.transit;
+    const elapsed=ride.duration-ride.remaining;
+    const phase=ride.kind==="lift"?(elapsed<ride.departure?"กำลังปิดประตู":elapsed<ride.arrive?"กำลังเดินทาง":"กำลังเปิดประตู"):"";
+    $("prompt").textContent=({stairs:"บันได",ramp:"ทางลาด",lift:"ลิฟต์",vent:"มุดท่อ"})[ride.kind]+" → "+ride.name+(phase?" · "+phase:"");
     $("threat").textContent="";
     return;
   }
@@ -1896,7 +1928,7 @@ function refreshHUD() {
   $("ghostInteract").hidden=true;
   if (hunting()) {
     const interaction=ghostInteraction(game,{...g,yaw:aimForControls().yaw+Math.PI,pitch:aimForControls().pitch});
-    const interactButton=$("ghostInteract");interactButton.hidden=!interaction;
+    const interactButton=$("ghostInteract");interactButton.hidden=!interaction||interaction.kind==="liftCall"&&interaction.verb==="เข้า";
     if(interaction){interactButton.disabled=["locked","busy"].includes(interaction.kind);interactButton.querySelector("span").textContent=interaction.verb?interaction.verb:interaction.kind==="doorForce"?"พัง":interaction.kind==="ghostWardrobe"?"ค้น":interaction.kind==="busy"?"รอ":"ล็อก";interactButton.setAttribute("aria-label",interaction.text);}
     $("use").hidden = true;
     const button=$("attack");
@@ -2018,6 +2050,10 @@ function refreshHUD() {
     $("use").classList.add("ready");$("use").textContent="ติดตั้ง";
     $("prompt").textContent="ติดตั้งฟิวส์ · "+Math.ceil(p.repair.remaining*10)/10+" วิ";
     return;
+  }
+  if(action?.kind==="liftCall"&&action.verb==="เข้า"){
+    $("use").classList.remove("ready");$("use").textContent="เดินเข้า";$("use").disabled=true;
+    $("prompt").textContent=action.text;return;
   }
   const ready = wardReady || (action && action.kind !== "locked");
   $("use").classList.toggle("ready", !!ready);

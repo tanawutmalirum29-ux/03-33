@@ -53,10 +53,12 @@ test("disconnect inside a shared moving lift releases the exact quest item at it
  // with an in-hand quest item, a combination possible after other carriers.
  g.installed=2;
  const q={...hospitalPlans[F1].ports.find(q=>q.kind==="lift"),floor:F1};put(a,q);put(b,q);put(c,q);
+ tick(g,{0:{use:true}});advance(g,1);
+ put(a,{...q,z:24.7});put(b,{...q,x:q.x+.8,z:25.6});
  tick(g,{0:{use:"lift:"+ROOF},1:{use:"lift:"+ROOF}});
- assert(a.transit&&b.transit);
+ assert(a.transit&&b.transit);assert(!c.transit);
  const origin={...a.transit.origin};
- advance(g,4.2);assert(a.transit&&b.transit);
+ advance(g,2);assert(a.transit&&b.transit);
  const forged=sanitizeRemoteInput(idle({drop:item.id,use:"lift:"+B,ward:true,skill:true,attack:true}));
  tick(g,{0:forged});
  assert(a.items.includes(item));assert(!g.drops.some(d=>d.item.id===item.id));

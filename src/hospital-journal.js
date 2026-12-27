@@ -131,7 +131,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     }
     if(warp)entry("เงาไฟดับ","เลือกชั้นและห้องที่ไม่มีคนยืนใกล้จุดวาร์ป รอ 45 วินาทีก่อนใช้ซ้ำ");
     entry("03:33",hospitalScenario.intro);
-    entry("การเดินทาง","กด E ที่ประตูบันได ▲ ขึ้น ▼ ลง หรือ L ลิฟต์หลังติดตั้งฟิวส์ 2 ตัว คนมุดท่อข้ามห้องที่ชั้น 1 และ 2 ได้");
+    entry("การเดินทาง","เดินขึ้นลงบันได ▲ ▼ ได้โดยไม่กด E ลิฟต์ L เปิดหลังติดตั้งฟิวส์ 2 ตัว กด E เรียกด้านนอก รอประตูเปิดแล้วเดินเข้า กด E เลือกชั้นด้านใน ทั้งคนและผีขึ้นร่วมกันได้ 6 ตัว คนมุดท่อข้ามห้องที่ชั้น 1 และ 2 ได้");
     if(opened)$("records").scrollTop=0;
   }
   // Update the countdown in place, without redrawing the map or jumping the scroll.

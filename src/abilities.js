@@ -1,3 +1,4 @@
+import {hospitalStairStep} from "./hospital-plan.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { cancelTrace } from "./trace-state.js";
 import { noviceReady, castNoviceField, noviceUsesLeft } from "./novice-field.js";
@@ -80,8 +81,9 @@ export function tickGuardDash(game,p,dt){
  let remaining=Math.min(d.remaining,GUARD_DASH.speed*dt);
  while(remaining>1e-9){
    const step=Math.min(.08,remaining),x=p.x-Math.sin(d.yaw)*step,z=p.z-Math.cos(d.yaw)*step;
-   if(!clear(x,z,p.floor,game.stage!=="search",cctvUnlocked(game),game)){end(false);return true;}
-   const floor=p.floor,oldZ=p.z;p.x=x;p.z=z;p.yaw=d.yaw;updateFloor(p,oldZ);d.remaining-=step;remaining-=step;
+   const dest=game.hospital?hospitalStairStep(p,x,z):{x,z,floor:p.floor};
+   if(!clear(x,z,dest.floor,game.stage!=="search",cctvUnlocked(game),game)){end(false);return true;}
+   const floor=p.floor,oldZ=p.z;p.x=x;p.z=z;p.floor=dest.floor;p.yaw=d.yaw;updateFloor(p,oldZ);d.remaining-=step;remaining-=step;
    if(p.floor!==floor){end(false);return true;}
    if(hit()){end(true);return true;}
  }

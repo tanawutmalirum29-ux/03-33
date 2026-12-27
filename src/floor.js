@@ -1,6 +1,6 @@
 import { dormClear, dormSight } from "./dorm-path.js";
 import { location, stairAt } from "./dorm-plan.js";
-import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor } from "./hospital-plan.js";
+import { barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor, hospitalStairAt } from "./hospital-plan.js";
 import { doorBlocks, doorObstructs, doorClosed } from "./room-door.js";
 import { cctvDoor, cctvUnlocked } from "./power.js";
 import { END, RUN, START, height, onStair, stairClear, stairs } from "./stairs.js";
@@ -51,6 +51,14 @@ export const allRooms = [...rooms, ...lower];
 export const desk = (number) => allRooms.find((r) => r.number === number);
 export function together(a, b) {
   if (a.transit || b.transit) return a===b;
+  if(isHospitalFloor(a.floor)||isHospitalFloor(b.floor)){
+    const ca=hospitalStairAt(a),cb=hospitalStairAt(b);
+    if(ca&&ca===cb){
+      const lower=p=>p.floor-Number(p.x>=ca.x);
+      return lower(a)===lower(b);
+    }
+    return a.floor==null||b.floor==null||a.floor===b.floor;
+  }
   if (a.floor == null || b.floor == null || a.floor === b.floor) return true;
   if(a.v2||b.v2)return Math.abs(a.floor-b.floor)===1&&!!stairAt(a)&&stairAt(a)===stairAt(b)&&Math.abs(a.z-b.z)<3.6;
   const s = onStair(a);

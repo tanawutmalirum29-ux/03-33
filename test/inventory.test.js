@@ -199,10 +199,11 @@ test("cover and orientation screen have the game name, map and episode are round
   assert.match(cover, /<h1 aria-label="03:33">/);
   const visibleCover=cover.slice(cover.indexOf("<body"));
   assert(!visibleCover.includes(scenario.map) && !visibleCover.includes(scenario.episode));
-  for (const id of ["prepare","friends","waiting"]) {
-    const section = html.split('id="' + id + '"')[1].split("</section>")[0];
-    assert.match(section,/data-map/);
-    assert.match(section,/data-mode/);
-    assert.match(section,/data-episode/);
-  }
+  const prepare=html.split('id="prepare"')[1].split("</section>")[0];
+  assert.match(prepare,/data-map/);assert.match(prepare,/data-mode/);assert.match(prepare,/data-episode/);
+  const friends=html.split('id="friends"')[1].split("</section>")[0];
+  assert.doesNotMatch(friends,/data-map-id|data-episode/);
+  const waiting=html.split('id="waiting"')[1].split("</section>")[0];
+  assert.match(waiting,/id="lobbyEconomy"[\s\S]*id="lobbyMap"/);
+  assert.doesNotMatch(waiting,/data-episode/);
 });

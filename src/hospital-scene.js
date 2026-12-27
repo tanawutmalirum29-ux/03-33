@@ -967,7 +967,7 @@ export function hospitalLevel(floor,build,sign,glow){
     });
     lever.rotation.y=east?PI/2:0;
   }
-  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map(),routeGates=[],exitHardware=[];
+  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map(),routeGates=[],exitHardware=[],liftCalls=[];
   // Individual hardware on the real terminal approach. The existing
   // pedestal is not duplicated: only its controls and moving details sit
   // on the fascia. Saved stage progress sets their stable positions.
@@ -1130,7 +1130,8 @@ export function hospitalLevel(floor,build,sign,glow){
     box(x,h-.47,z,5.7,.94,.16,"plain",dark);
     plate((roof?"บันได ":"STAIRS  ")+id+"  ·  "+levelCode(floor),x,h-.44,z-dir*.094,4,.76,dir>0?PI:0);
     box(x,1.1,z+dir*2,.13,2.2,4,"plain",teal);
-    if(!parking)box(x+1.35,-.06,z+dir*.34,2.7,.12,.69,"tile");
+    if(!parking)box(x+1.35,-.06,z+dir*.12,2.7,.12,.25,"tile");
+    if(!roof)box(x-1.35,-.06,z+dir*.12,2.7,.12,.25,"tile");
     if(!roof){
       const n=Math.round(h/.34),rise=h/(2*n),run=4/n;
       for(let j=0;j<n;j++)for(const s of sides){
@@ -1140,7 +1141,16 @@ export function hospitalLevel(floor,build,sign,glow){
       }
       box(x,h/2-.09,z+dir*5.5,5.6,.18,3,"plaster");
       box(x,h/2+1.9,z+dir*6.85,2,.06,.08,"neon",accent);
-      for(const s of sides)wire([[x+s*2.55,(s<0?0:h)+.93,z],[x+s*2.55,h/2+.93,z+dir*4],[x+s*2.55,h/2+.93,z+dir*6]],.044,ivory);
+      for(const s of sides){
+        wire([[x+s*2.55,(s<0?0:h)+.93,z],[x+s*2.55,h/2+.93,z+dir*4],[x+s*2.55,h/2+.93,z+dir*6]],.044,ivory);
+        // Internal sloping railing follows each tread and stops before
+        // the freely walkable U-turn at the shared half landing.
+        wire([[x+s*.19,(s<0?0:h)+.94,z],[x+s*.19,h/2+.94,z+dir*4]],.039,ivory);
+        for(const d of [.16,1.30,2.65,3.88]){
+          const y=s<0?h*.5*d/4:h-h*.5*d/4;
+          box(x+s*.19,y+.47,z+dir*d,.045,.94,.045,"plain",steel);
+        }
+      }
     }
     if(roof||parking){
       const offset=roof?-1.37:1.37;
@@ -1184,12 +1194,15 @@ export function hospitalLevel(floor,build,sign,glow){
         const led=glow(group,pos,2.29,23.74,.43,.27,0xff7630,1);signs.push({id:q.id,floor:B+i,led});
       }
       box(x,2.42,23.88,2.4,.28,.07,"plain",dark);
-      if(parking){
-        box(x,.006,24.061,2.78,.019,.252,"plain",steel);
-        box(x, .019,24.04,2.75,.009,.047,"plain",dark);
-        box(x+1.54,1.23,23.885,.212,.45,.063,"plain",dark);
-        for(const y of [1.157,1.314])part(new T.CylinderGeometry(.061,.061,.04,10),x+1.54,y,23.84,"plain",steel,0,0,PI/2);
-      }
+      // Physically mounted call buttons at every floor, matching
+      // the authored interaction x+1.54,z23.85.
+      box(x,.006,24.061,2.78,.019,.252,"plain",steel);
+      box(x,.019,24.04,2.75,.009,.047,"plain",dark);
+      box(x+1.54,1.23,23.885,.212,.45,.063,"plain",dark);
+      for(const y of [1.157,1.314])part(new T.CylinderGeometry(.061,.061,.04,10),x+1.54,y,23.84,"plain",steel,0,PI/2);
+      plate("▲",x+1.54,1.314,23.81,.09,.085,PI);
+      plate("▼",x+1.54,1.157,23.81,.09,.085,PI);
+      const lit=glow(group,x+1.54,1.385,23.818,.13,.083,0xffb34f,.75);liftCalls.push({id:q.id,lit});
       if(roof)box(x,h,25.3,3.72,.16,2.86,"plaster");
     }
   }
@@ -1602,9 +1615,14 @@ export function hospitalLevel(floor,build,sign,glow){
     for(const {q,side,leaf} of doors){
       const ride=riders.find(a=>a.car===q.id&&Math.abs(a.y-elevation(floor))<.1);
       const open=hospital.liftDoorOpen?.(state,q.id,floor)??ride?.open??0;
-      leaf.position.set(q.x+side*(.67+open*1.25),1e-3,24);
+      leaf.position.set(q.x+side*(.67+open*1.25),1e-3,24);leaf.visible=open<.998;
     }
     for(const {id,floor,led} of signs)led.visible=game.installed>=2&&state.cars[id]===floor;
+    for(const {id,lit} of liftCalls){
+      const trip=state.liftTrips?.[id],door=hospital.liftDoorOpen?.(state,id,floor)??0;
+      lit.visible=game.installed>=2&&(door>.01||trip?.destination===floor||trip?.origin===floor);
+      lit.material.color.setHex(door>.95?0x65d49d:0xffb34f);
+    }
     const tasks=viewer?.job?[...currentTasks(game,viewer),...escapeTasks(state)].filter(q=>q.floor===floor):[];
     for(const [i,mark] of lights.entries()){
       const q=tasks[i];mark.visible=!!q;
@@ -1614,11 +1632,11 @@ export function hospitalLevel(floor,build,sign,glow){
 }
 // Only the duct is a cutaway. The lift car moves inside the hospital scene.
 export function travelShot(build,sign){
-  const scene=new T.Scene(),tunnel=new T.Group(),cab=new T.Group();
+  const scene=new T.Scene(),tunnel=new T.Group();
   scene.background=new T.Color(0x020606);
   scene.add(tunnel);
-  const duct=build(tunnel),lift=build(cab);
-  const hands=[],doors=[];
+  const duct=build(tunnel);
+  const hands=[];
   for(const s of sides){
     duct.box(s*.62,.56,-4,.06,1.15,11,"plaster",steel);
     duct.box(0,.55+s*.56,-4,1.28,.06,11,"plaster",steel);
@@ -1635,35 +1653,13 @@ export function travelShot(build,sign){
     arm.ball(-s*.061,-.007,-.063,.021,.028,.048,"plain",0xc89672);
     arm.finish();tunnel.add(hand);hands.push(hand);
 
-    lift.box(s*1.34,1.6,-.43,.08,3.2,2.43,"plaster",steel);
-    lift.box(s*1.27,1,-.43,.05,.08,2.43,"plain",ivory);
-    const door=new T.Group(),leaf=build(door);
-    leaf.box(0,1.45,0,1.33,2.9,.08,"plaster",steel);
-    leaf.box(-s*.65,1.45,.052,.035,2.9,.04,"plain",dark);
-    leaf.box(0,.83,.052,1.29,.047,.04,"plain",teal);
-    leaf.finish();cab.add(door);doors.push(door);
+
   }
   duct.box(0,.54,-9,1.22,1.1,.06,"neon",0x8bc4a9);
   for(let i=0;i<8;i++)duct.box(0,.08+i*.135,-8.89,1.2,.085,.06,"plain",dark);
-  lift.box(0,0,-.43,3,.08,2.43,"tile");lift.box(0,3,-.43,3,.08,2.43,"plain",dark);
-  lift.box(0,1.56,.77,2.7,3.12,.12,"plaster",steel);
-  lift.box(0,2.6,-1.5,2.62,.72,.12,"plain",dark);
-  const indicators=[];
-  for(let i=0;i<4;i++){
-    const m=new T.Mesh(new T.BoxGeometry(.27,.053,.013),new T.MeshBasicMaterial({color:0xff843c}));
-    m.position.set(-.81+i*.54,2.38,-1.41);cab.add(m);indicators.push(m);
-    lift.part(new T.PlaneGeometry(.46,.32),-.81+i*.54,2.61,-1.42,sign(levelCode(i+B),"#1a2220","#eeffea"));
-  }
-  duct.finish();lift.finish();
-  return {scene,cab,pose(camera,p,u){
+  duct.finish();
+  return {scene,pose(camera,p,u){
     const a=p.transit,v=1-a.remaining/a.duration,phase=v*PI*6;
-    if(a.kind==="lift"){
-      cab.visible=a.remaining>=.6&&a.duration-a.remaining>=a.wait+.6;
-      cab.position.set(a.cabX??a.end.x,a.y??elevation(p.floor),25.76);
-      doors.forEach((door,i)=>door.position.set((i?1:-1)*(.668+1.35*(a.open||0)),0,-1.65));
-      indicators.forEach((m,i)=>m.visible=i+B===Math.round(p.floor+v*(a.end.floor-p.floor)));
-      return;
-    }
     u.lamp.value=1.25;u.power.value=.35;u.blind.value=u.ghostSight.value=0;
     u.exposure.value=1.65*Math.min(1,v*10,(1-v)*10);
     // Host holds the body at the entry until emergence. The first-person

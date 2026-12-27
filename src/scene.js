@@ -10,8 +10,9 @@ import { buildDormScene } from "./dorm-scene.js";
 import { cameras } from "./dorm-plan.js";
 import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
+import { createHospitalLiftCabins } from "./hospital-lift-visual.js";
 import { sameLiftTrip } from "./hospital.js";
-import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling } from "./hospital-plan.js";
+import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling,hospitalStairAt } from "./hospital-plan.js";
 import { roomLightOn } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -207,7 +208,7 @@ export function createScene(canvas) {
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(classic, build, sign, glow);
   const hospitalFloors=new Map();
-  let transitScene;
+  let transitScene,hospitalLiftCabins;
   function showHospitalLevel(floor,game,t,viewer){
     if(!hospitalFloors.has(floor)){
       const level=hospitalLevel(floor,build,sign,glow);
@@ -218,6 +219,7 @@ export function createScene(canvas) {
   }
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null, reduceDormEffects=false) {
     classic.visible=!game?.dorm&&!game?.hospital;
+    if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
     u.hospital.value=game?.hospital?self.floor-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.dorm){
@@ -234,6 +236,8 @@ export function createScene(canvas) {
     u.hospital.value=game?.hospital?current-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.hospital){
+      hospitalLiftCabins??=createHospitalLiftCabins(scene,build,sign);
+      hospitalLiftCabins.update(game,height(self));
       if(current===ROOF){
         const h=game.hospital,post=game.result==="won"&&h.escapedRoute===3?self.hospitalBoarding:null;
         const signal=hospitalFlarePose(h,post),wired=(h.routeProgress?.[3]||0)>=2?2:0;
@@ -252,9 +256,16 @@ export function createScene(canvas) {
       if(current===F1&&(Math.abs(self.x)>46||Math.abs(self.z)>36)){
         showHospitalLevel(F2,game,t,self);showHospitalLevel(ROOF,game,t,self);
       }
-      const ride=self.transit;
+      const ride=self.transit,stair=hospitalStairAt(self);
       if(ride&&ride.kind!=="vent"){
-        showHospitalLevel(ride.end.floor,game,t,self);
+        // A live moving cabin shares the shaft and actual interpolated
+        // height. Render only the closest floor and its immediate neighbor;
+        // parked cars remain visible from ordinary floor cameras.
+        const f=ride.kind==="lift"?[B,F1,F2,ROOF].sort((a,b)=>Math.abs(elevation(a)-height(self))-Math.abs(elevation(b)-height(self)))[0]:ride.end?.floor;
+        if(f!=null&&f!==current)showHospitalLevel(f,game,t,self);
+      }else if(stair){
+        const other=current+(self.x<stair.x?1:-1);
+        if(other>=B&&other<=ROOF)showHospitalLevel(other,game,t,self);
       }else if(current>B&&(cores.some(q=>Math.hypot(q.x-self.x,q.z-self.z)<6)||
         current===F1&&Math.abs(self.x)>48&&Math.abs(self.z)<23)){
         showHospitalLevel(current-1,game,t,self);
@@ -433,7 +444,7 @@ export function createScene(canvas) {
     bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
-    if(transitScene)transitScene.cab.visible=false;
+    if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
@@ -511,7 +522,7 @@ export function createScene(canvas) {
     const watched = spectating ? game.players[view.spectateSlot] : null;
     const player = hunting ? g : spectating ? (watched && !watched.eliminated ? watched : null) : game?.players[me];
     const ride=game?.hospital&&player?.transit;
-    if(ride&&!transitScene){transitScene=travelShot(build,sign);scene.add(transitScene.cab);transitScene.cab.visible=false;}
+    if(ride?.kind==="vent"&&!transitScene)transitScene=travelShot(build,sign);
     if(ride?.kind==="vent"){
       vision.update(null);
       u.hospital.value=2;
@@ -527,18 +538,18 @@ export function createScene(canvas) {
     if(ride){
       canvas.classList.remove("blind","surveillance");
       showFloor(player,game,t,hunting);
-      if(ride.kind==="lift")transitScene.pose(camera,player,u);
+
       vision.update(null); // A new cabin cannot inherit an old cane/listen overlay.
       u.blind.value=u.ghostSight.value=0;u.exposure.value=view.exposure*1.17;u.lamp.value=.56;
       camera.position.set(player.x,height(player)+1.58,player.z);
-      camera.rotation.set(ride.pitch??0,ride.look??view.yaw,0,"YXZ");
+      camera.rotation.set(ride.kind==="lift"?(view.pitch??player.pitch??0):(ride.pitch??0),ride.kind==="lift"?(view.yaw??player.yaw):(ride.look??view.yaw),0,"YXZ");
       for(const o of [...friends,ghost,partnerModel,spirit,wardGlow,goldGlow])if(o)o.visible=false;
       if(ride.kind==="lift"){
         const material=player.job==="blind"?liftEcho:hunting?vision.ghostColor:null;
         // World-positioned fellow riders stay synchronized with the shared
         // cabin, not with whichever actor first opened this local view.
         for(const [slot,q] of Object.entries(game.players)){
-          if(!q?.job||q.eliminated||!sameLiftTrip(player,q))continue;
+          if(!q?.job||q.eliminated||q===player||!sameLiftTrip(player,q))continue;
           const obj=friendAt(Number(slot),q.job);
           obj.visible=true;vision.appearance(obj,material);
           obj.position.set(q.x,height(q),q.z);obj.rotation.y=(q.transit.look??q.yaw)+PI;
@@ -546,7 +557,7 @@ export function createScene(canvas) {
           firstPersonQuestArms(obj,false);detailLevel(obj,2);poseHuman(obj,visualHuman({...q,motion:0,running:false},0,null),dt,t);
         }
         for(const [i,q] of [g,game.partner].entries()){
-          if(!q?.active||isCloaked(q)||!sameLiftTrip(player,q))continue;
+          if(!q?.active||q===player||isCloaked(q)||!sameLiftTrip(player,q))continue;
           let obj,model;
           if(!i){obj=ghost;model=selectGhost(q.type);}
           else{

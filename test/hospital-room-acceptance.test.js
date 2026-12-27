@@ -144,15 +144,20 @@ test("three ground controls have tangible collision footprints, but the four ori
   }
 });
 
-test("every cab and destination has six distinct clear host-generated arrival tiles for mixed roles",()=>{
+test("every cab and destination preserves six distinct clear physical interior positions for mixed roles",()=>{
   let count=0;
   for(const floor of levels)for(const destination of levels.filter(f=>f!==floor))for(let car=0;car<4;car++){
     const g=fixture(5);g.installed=2;
     const q={...hospitalPlans[floor].ports.find(p=>p.kind==="lift"&&p.id===car),floor};
     const actors=[...Object.values(g.players),g.ghost];g.ghost.active=true;g.ghost.delay=0;
-    for(const p of actors){put(p,q);assert.equal(hospitalTravel(g,p)?.port?.id,car);assert.ok(startTravel(g,p,"lift:"+destination));}
+    g.hospital.cars[car]=floor;g.hospital.liftOpen[car]=true;
+    for(const [i,p] of actors.entries()){
+      put(p,{...q,x:q.x+[-.8,0,.8][i%3],z:24.7+Math.floor(i/3)*.9});
+      assert.equal(hospitalTravel(g,p)?.kind,"lift");assert.equal(hospitalTravel(g,p)?.port?.id,car);
+    }
+    assert.ok(startTravel(g,actors[0],"lift:"+destination));
     assert.equal(new Set(actors.map(p=>p.transit.end.x+","+p.transit.end.z)).size,6);
-    for(const p of actors){assert.ok(walkable(g,p.transit.end));assert.equal(p.transit.end.floor,destination);count++;}
+    for(const p of actors){assert.equal(walkable(g,p.transit.end),false,"missing car is not a walkable floor");assert.equal(p.transit.end.floor,destination);count++;}
     const duration=actors[0].transit.duration;
     for(let i=0;i<Math.ceil((duration+.15)/dt);i++)step(g,{},dt);
     for(const p of actors){assert.equal(p.floor,destination);assert.equal(p.transit,undefined);assert.ok(walkable(g,p));}
@@ -176,9 +181,10 @@ test("a real collected fuse survives last-survivor handoff on a stair disconnect
   const fuse=a.items.find(x=>x.type==="fuse");assert.ok(fuse);
   const port=hospitalPlans[a.floor].ports.find(p=>p.kind==="stairs");
   const origin={...port,floor:a.floor};
-  put(a,origin);step(g,{0:neutral(true)},dt);
-  assert.equal(a.transit?.kind,"stairs");
-  for(let i=0;i<20;i++)step(g,{},dt);
+  put(a,origin);
+  for(let i=0;i<40;i++)step(g,{0:{...neutral(false),yaw:port.dir>0?Math.PI:0,forward:1}},dt);
+  assert.ok(!a.transit);
+  assert.ok(Math.abs(a.z-port.core.z)>0.1);
   removePlayer(g,0);
   assert.equal(Object.keys(g.players).length,1);
   assert.equal(caseTotal(g.hospital),total);

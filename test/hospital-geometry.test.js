@@ -6,6 +6,7 @@ import { newGame, step } from "../src/game.js";
 import { chapters, escapePlans, hospitalTravel } from "../src/hospital.js";
 import { hospitalPassable, distance } from "../src/floor.js";
 import { height } from "../src/stairs.js";
+import {walkStair} from "./hospital-stairs-walk-fixture.js";
 
 const eps=.03;
 const aabb=(a,b)=>Math.min(a.x+a.w/2,b.x+b.w/2)-Math.max(a.x-a.w/2,b.x-b.w/2)>eps&&
@@ -134,20 +135,11 @@ test("every authored stair landing sends a human and a controlled ghost to the o
       const game=newGame([0,1],{map:"hospital",ghostSlot:1}),actor=actorSlot?game.ghost:game.players[0];
       game.ghost.active=true;game.ghost.delay=0;
       Object.assign(actor,{x:port.x,z:port.z,floor});
-      assert.equal(hospitalTravel(game,actor)?.port,port);
-      step(game,{[actorSlot]:idle({use:true})},.025);
-      assert.equal(actor.transit?.kind,"stairs",port.core.id+" "+floor+" "+actorSlot);
-      const duration=actor.transit.duration,mid=(elevation(floor)+elevation(port.to))/2;
-      // Walk/attack/use are ignored during the animated transit; a player
-      // and a hunter have exactly the same geometric destination.
-      for(let i=0;i<Math.round(duration*.5/.025);i++)step(game,{[actorSlot]:idle({forward:1,attack:true})},.025);
-      assert.ok(Math.abs(height(actor)-mid)<.1);
-      for(let i=0;i<Math.round(duration/.025)&&actor.transit;i++)step(game,{[actorSlot]:idle()},.025);
+      assert.notEqual(hospitalTravel(game,actor)?.kind,"stairs");
+      walkStair(game,actor,actorSlot,port,{reverse:true});
+      walkStair(game,actor,actorSlot,port);
       assert.equal(actor.floor,port.to);
-      assert.equal(actor.transit,undefined);
-      assert.ok(distance(actor,port.end)<1e-8);
       assert.ok(hospitalClear(actor.x,actor.z,actor.floor,game));
-      assert.equal(hospitalTravel(game,actor)?.port?.core.id,port.core.id);
       count++;
     }
   }

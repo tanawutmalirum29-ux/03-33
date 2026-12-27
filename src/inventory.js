@@ -1,3 +1,4 @@
+import {hospitalStairStep} from "./hospital-plan.js";
 import { clear, distance, sight } from "./floor.js";
 import { updateFloor } from "./stairs.js";
 import { REACH } from "./reach.js";
@@ -70,8 +71,8 @@ function placeDrop(game, player) {
       const dx = -Math.sin(yaw + angle) * r / 6, dz = -Math.cos(yaw + angle) * r / 6;
       let valid = true;
       for (let i = 0; i < 6; i++) {
-        point.x += dx;
-        point.z += dz;
+        if(game.hospital)Object.assign(point,hospitalStairStep(point,point.x+dx,point.z+dz));
+        else{point.x += dx;point.z += dz;}
         if (!clear(point.x, point.z, point.floor, game.stage !== "search", cctvUnlocked(game),game)) {
           valid = false;
           break;
