@@ -1,0 +1,724 @@
+/* Dimensions are relative to #panels, the safe, landscape game surface.
+   The same layout is used when the browser rotates the game in CSS. */
+.panel:is(.prepare, .lobby, .result, [data-section="friends"]) {
+  --gap: clamp(7px, 1.7cqh, 22px);
+  --pad: clamp(12px, 2.7cqh, 38px);
+  --control: clamp(34px, 5.8cqh, 54px);
+  --small: clamp(12px, min(1.45cqw, 1.95cqh), 18px);
+  --text: clamp(14px, min(1.65cqw, 2.3cqh), 22px);
+  --title: clamp(22px, min(3.1cqw, 4cqh), 50px);
+  --muted: #a9bfbf;
+  --mint: #86efd7;
+  --coral: #ff977f;
+  --edge-line: #9ccdc42e;
+  --radius: clamp(5px, 0.85cqh, 10px);
+  width: min(95%, 1920px);
+  height: min(94%, 1240px);
+  padding: var(--pad);
+  border: 1px solid #769b9c66;
+  border-radius: calc(var(--radius) * 2);
+  background: radial-gradient(ellipse at 8% -30%, #203937, transparent 61%),
+              linear-gradient(120deg, #0c1819, #0a1012 76%);
+  font-size: var(--text);
+  line-height: 1.4;
+  color: #edf6f4;
+}
+.panel:is(.prepare, .lobby, .result) :is(h2,h3,p) {margin: 0}
+.panel:is(.prepare, .lobby, .result) h2 {font-size: var(--title); line-height: 1.3}
+.panel:is(.prepare, .lobby, .result, [data-section="friends"]) :where(button,input) {
+  border-radius: var(--radius);
+  gap: .55em;
+  min-height: var(--control);
+  padding: .35em .85em;
+  white-space: nowrap;
+}
+.panel:is(.prepare, .lobby, .result, [data-section="friends"]) .primary {
+  font-size: var(--text);
+  font-weight: 700;
+  border-color: #ff785eaa;
+  background: linear-gradient(112deg, #c53325, #dd4832);
+  box-shadow: inset 0 1px #ffffff17, 0 3px 18px #d839251c;
+}
+.panel:is(.prepare, .lobby, .result, [data-section="friends"]) .primary:hover:enabled {filter: brightness(1.18)}
+.panel:is(.prepare, .lobby, .result) :is(.setupStart, #start, #retry) {
+  min-height: clamp(40px, 7cqh, 68px);
+  min-width: clamp(126px, 17cqw, 332px);
+}
+.setupEyebrow {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  font: 700 clamp(10px, 1.5cqh, 16px)/1.4 var(--mono);
+  margin-bottom: .38em;
+  letter-spacing: .14em;
+  color: var(--muted);
+}
+.setupEyebrow::before {
+  content: "";
+  width: .65em;
+  height: .65em;
+  border-radius: 50%;
+  background: #ff5d4a;
+  box-shadow: 0 0 9px #ff4f39b5;
+}
+.setupFooter, .roomFooter, .resultFooter {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding-top: var(--gap);
+  border-top: 1px solid var(--edge-line);
+}
+
+/* Local setup and practice */
+.panel.prepare {--back: clamp(66px, 8cqw, 112px); width: min(95%, 1650px, 190cqh)}
+.panel.prepare #back {
+  position: absolute;
+  left: var(--pad);
+  top: var(--pad);
+  min-height: var(--control);
+  width: var(--back);
+  padding: 0;
+  font-size: var(--small);
+  border: 1px solid var(--edge-line);
+}
+.roundSetup {
+  display: grid;
+  height: 100%;
+  min-height: 270px;
+  grid-template-rows: auto minmax(60px, 21%) minmax(134px, 1fr) auto;
+  gap: var(--gap);
+}
+#practice {grid-template-rows: auto minmax(46px, 17%) auto minmax(112px, 1fr) auto}
+.setupTitle {
+  padding-left: calc(var(--back) + 1.4 * var(--gap));
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--gap));
+  min-height: var(--control);
+}
+.setupTitle > :last-child {margin-left: auto}
+.setupModeLink, .practiceModeBadge, .setupStory .roundInfo {font-size: var(--small); color: var(--muted)}
+.setupModeLink {color: #e0f1eb; background: #192c2c}
+.setupModeLink span {font: 1.4em/1 var(--mono)}
+.setupStory {display: grid; padding-left: calc(2 * var(--gap)); border-left: 1px solid var(--edge-line)}
+.setupStory [data-episode] {font-weight: 600}
+.setupMaps, .setupCast, .practiceSides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  min-height: 0;
+  gap: var(--gap);
+}
+.setupMap, #lobbyMap {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: left;
+  background: #0e1b1d;
+  color: #f5fffb;
+  text-shadow: 0 2px 6px #000;
+}
+/* Two stacked 3:1 scenes, cropped independently around the building. */
+.setupMap::before, #lobbyMap::before, .friendsTitle::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  width: 100%;
+  aspect-ratio: 3.04;
+  min-height: 100%;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: url("maps.webp") center top / 100% 202% no-repeat;
+}
+:is([data-map-id="hospital"],[data-practice-map="hospital"],#lobbyMap[data-location="hospital"])::before {
+  background-position: center bottom;
+  top: 50%;
+  transform: translateY(-38%);
+  min-height: 132%;
+}
+.setupMap::after, #lobbyMap::after, .friendsTitle::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(95deg, #020b0df5, #041012ce 22%, #07131115 66%, #02060966);
+}
+.panel.prepare .setupMap {
+  gap: var(--gap);
+  min-height: 0;
+  justify-content: flex-start;
+  padding: 0 var(--pad);
+  border: 1px solid #536566;
+}
+.setupMapDrawing {width: clamp(36px, 4.4cqw, 80px); fill: none; stroke: #b5c9ca; stroke-width: 2}
+.setupMap b {font-size: clamp(16px, min(2.1cqw, 3.1cqh), 33px)}
+.setupMap small {display: block; font-weight: 400; color: #d2dedb; font-size: var(--small)}
+.setupMap time {
+  align-self: end;
+  margin: 0 0 var(--gap) auto;
+  font: 600 var(--small)/1.4 var(--mono);
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #050d10d9;
+}
+.panel.prepare .setupMap[aria-pressed=true] {border-color: var(--mint); box-shadow: inset 0 0 0 1px var(--mint)}
+.setupMap[aria-pressed=true] .setupMapDrawing {stroke: var(--mint)}
+.setupMap[aria-pressed=true] time {background: var(--mint); color: #092420; text-shadow: none}
+.setupMap[aria-pressed=true] time::before {content: "✓ "; font-family: sans-serif}
+.setupMap[aria-pressed=false]:not(:hover)::before {opacity: .7}
+.setupMap:hover {border-color: #ddfffa}
+.practiceSides button {min-height: clamp(28px, 5cqh, 46px); font-size: var(--small); padding: 0}
+.practiceSides button[aria-pressed=true] {border-color: var(--mint); background: #23483f}
+.setupHuman, [data-team=survivors] {--accent: var(--mint); --tint: #15302e; --edge-color: #417268}
+.setupGhost, [data-team=hunter] {--accent: var(--coral); --tint: #351e1f; --edge-color: #864d45}
+.setupPerk {--accent: #f3c98c; --tint: #382d1f; --edge-color: #81643e}
+.setupLoadout {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  grid-template-columns: 45% 1fr;
+  background: linear-gradient(115deg, var(--tint) 10%, #0b1315);
+  border: 1px solid var(--edge-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.panel.prepare .setupPortrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  overflow: hidden;
+}
+.setupPortrait img, .roundPortrait img, .occupied img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  pointer-events: none;
+}
+.setupPortrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #020b0b77, transparent 25%);
+}
+.setupPortrait img {
+  mask-image: linear-gradient(to right, black 70%, transparent);
+}
+button.setupPortrait:hover img {filter: brightness(1.16)}
+button.setupPortrait:focus-visible {outline-offset: -3px}
+.setupPortrait svg, .setupLoadoutBody svg, .teamHead svg, .vacant svg, .name svg, .roundPerkHead svg {
+  width: 1.35em;
+  height: 1.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.setupPortrait svg {width: 46%; height: auto; color: var(--accent)}
+.setupLoadoutBody {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr);
+  gap: var(--gap);
+  padding: var(--pad) var(--pad) var(--pad) var(--gap);
+}
+.roundSetup label, .perkLabelRow, .setupSkill h3 {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4em;
+  margin: 0;
+  border: 0;
+  font-size: var(--small);
+  color: var(--muted);
+}
+.setupLoadout label, .setupSkill h3 {justify-content: start; color: var(--accent); font-weight: 600}
+.setupLoadout label {font-size: var(--text)}
+.perkLabelRow, .setupLoadoutBody > label {min-height: clamp(28px, 5cqh, 42px)}
+#soloHunterInfo {color: var(--coral); font-size: var(--small)}
+#soloHumanPerk {
+  width: clamp(28px, 5cqh, 42px);
+  height: clamp(28px, 5cqh, 42px);
+  border-radius: 50%;
+}
+.roundSetup .choice {
+  width: 100%;
+  max-width: none;
+  padding: .28em .65em;
+  border-color: var(--edge-color, #48605c);
+  background-color: #050e108c;
+}
+.setupLoadout .choice {font-size: clamp(17px, min(2.05cqw, 3.3cqh), 36px); font-weight: bold}
+.setupLoadout .choice::after {border-color: var(--accent)}
+.roundSetup .choice:hover, #soloHumanPerk:hover {background: #c7fff810; border-color: var(--accent, var(--mint))}
+.setupSkill {min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr); gap: .4em}
+.setupSkill h3 {font-size: var(--text)}
+.panel.prepare .setupSkill p, .storyEnd, .teamList {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge-color, #77978f) #03070966;
+}
+.panel.prepare .setupSkill p {font-size: var(--text); line-height: 1.6; color: #d3dfdd}
+.setupSettings {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: calc(2 * var(--gap));
+}
+.setupSettings label {white-space: nowrap; font-size: var(--text)}
+.setupSettings .choice {width: 52%; font-size: var(--text)}
+#soloPair[aria-pressed=true] {color: var(--coral); border-color: #955449}
+
+/* Friends and live room */
+.panel[data-section="friends"] {height: auto; width: min(94%, 780px); padding: var(--pad)}
+.friendsTitle {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--pad);
+  margin-top: var(--gap);
+  border-radius: var(--radius);
+}
+#friends .friendsTitle h2 {font-size: var(--title)}
+#friends .friendPrivacy {color: var(--muted)}
+#friends .nameEntry {border-top: 0}
+#friends .friendActions {margin-top: var(--gap)}
+#friends #host {min-height: clamp(36px,11cqh,46px)}
+#waiting, #room, #roundSummary, .teamColumns {height: 100%; min-width: 0; min-height: 0}
+#room {
+  display: grid;
+  grid-template-rows: auto auto minmax(78px,1fr) auto;
+  gap: var(--gap);
+}
+.roomHeader, .roomDetails, .difficultySetting, #rename, #invite, .lobbyMapControls {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-width: 0;
+}
+#members, #invite, #closedRoom, .roomDetails, #roomStatus {
+  font-size: var(--small);
+  color: var(--muted);
+}
+#members {border-left: 1px solid var(--line); padding-left: var(--gap); white-space: nowrap}
+#closedRoom, #invite, #rename {margin-left: auto}
+#number {font: 700 clamp(17px, 2.9cqh, 32px) var(--mono); color: var(--mint); letter-spacing: .12em}
+#copy svg, #leave svg {width: 1.15em; height: 1.15em}
+#copyResult:not(:empty) {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  white-space: nowrap;
+  background: #091011;
+  padding: 6px 10px;
+  z-index: 9;
+}
+.roomDetails {border-top: 1px solid var(--edge-line); padding-top: var(--gap)}
+.lobbyMapControls {overflow: visible}
+#room :is(.roundMode, #roomName, #rename button, #lobbyDifficulty) {
+  min-height: var(--control);
+  height: var(--control);
+  font-size: var(--small);
+}
+#lobbyMap {min-width: 14em; border-color: #639285; justify-content: start; color: white}
+#lobbyMap:enabled::after {
+  content: "⇄";
+  text-align: right;
+  padding-right: .6em;
+  line-height: var(--control);
+  font-size: 1.05em;
+  background: linear-gradient(90deg, #081011, #060d10ba 44%, #0002 72%, #000b);
+}
+#lobbyMap:disabled, #lobbyDifficulty:disabled {opacity: 1}
+.difficultySetting {white-space: nowrap; gap: .5em}
+#lobbyDifficulty {min-width: 5em; color: #f2dfb6; border-color: #b39b6666}
+#lobbyDifficulty[data-level=hard] {color: var(--coral)}
+#lobbyDifficulty[data-level=easy] {color: var(--mint)}
+#rename {flex: 0 1 32%; gap: .5em}
+#rename input {flex: 1; width: 0}
+#room #roomName {font-size: max(16px, var(--small))}
+#seatFeedback, #roomStatus {
+  flex: 1;
+  min-width: 0;
+  height: 2.6em;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  text-align: right;
+  color: #d9e6e3;
+  overflow-wrap: anywhere;
+}
+#leave {padding-inline: 0; font-size: var(--small)}
+#seatGuide {
+  min-height: 0;
+  width: var(--control);
+  height: var(--control);
+  border-radius: 50%;
+  padding: 0;
+  font: 700 1em var(--mono);
+  color: var(--muted);
+}
+#lobbyHelp p {margin: .75em 0; font-size: clamp(13px, 3cqh, 17px)}
+#lobbyHelp b {color: #86efd7}
+#seatFeedback:not([hidden]) + #roomStatus {display: none}
+.seatSwapButtons {display: flex; gap: 5px}
+
+/* The two team headings and all match actions stay outside the scrollports.
+   Each list grows its rows to fill unused height on large screens. */
+.teamColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 3.6fr) minmax(0, 1fr);
+  gap: calc(1.4 * var(--gap));
+}
+.teamPanel {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  grid-template-rows: auto minmax(0,1fr);
+  gap: calc(.7 * var(--gap));
+}
+.teamHead, .teamHead h3 {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  color: var(--accent);
+  font-size: var(--text);
+  white-space: nowrap;
+}
+.teamHead {
+  padding: .46em .72em;
+  border-radius: 0 4px 4px 0;
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(100deg, var(--tint), #ffffff04);
+}
+.teamCount {font: 600 var(--small) var(--mono); color: var(--accent)}
+#roster .teamCount {margin-left: auto}
+.teamList {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: calc(.8 * var(--gap));
+  min-width: 0;
+  overflow-anchor: none;
+}
+.teamList:focus-visible, .setupSkill p:focus-visible, .storyEnd:focus-visible {
+  outline: 2px solid var(--accent, var(--mint));
+  outline-offset: -2px;
+}
+#roster .teamList {grid-auto-rows: minmax(132px, 1fr)}
+#roster #humanSeats {grid-template-columns: repeat(4,minmax(0,1fr))}
+.seat {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px dashed var(--edge-color);
+  background: linear-gradient(140deg, var(--tint), #080e1077 88%);
+}
+.seat.present {border-style: solid}
+.seat.self, .roundActor.roundSelf {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.vacant {
+  height: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .55em;
+  font-size: var(--small);
+  color: var(--muted);
+}
+.vacant svg {width: 2.45em; height: 2.45em; stroke-width: 1.3; opacity: .45; color: var(--accent)}
+.seat:hover .vacant {color: var(--accent)}
+.seat:hover .vacant svg {opacity: .85}
+.panel.lobby #room .seat:not(.present) .seatAction[data-action=add]::before {
+  border-color: var(--edge-color);
+  background: var(--tint);
+  color: var(--accent);
+}
+.panel.lobby #room .seat:not(.present) .seatAction[data-action=add]:hover::before {
+  color: #091312;
+  background: var(--accent);
+}
+.occupied img {z-index: -2}
+.occupied::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #03090b 0%, #02090ae6 12%, transparent 55%),
+              linear-gradient(110deg, #03090896, transparent 40%);
+}
+.seatNo, .you, .roundBadges span {
+  padding: .16em .5em;
+  border-radius: 3px;
+  color: #e2eeed;
+  background: #071010de;
+  font: 700 clamp(11px, 1.7cqh, 16px)/1.4 var(--mono);
+}
+.seatNo, .you {position: absolute; left: 5px; top: 5px}
+.you, .roundBadges .roundYou {font-family: inherit; background: var(--accent); color: #061512}
+.you {right: 5px; left: auto}
+.caption {position: absolute; bottom: .45em; left: .65em; right: .65em}
+.name {display: flex; gap: .3em; align-items: center; color: white; font-weight: 700}
+.name svg {width: 1em; height: 1em; color: #ffda8d}
+.name span, .roundActorName {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.role {font-size: var(--small); color: var(--accent)}
+
+/* Round outcome */
+#finish {
+  display: grid;
+  grid-template-rows: auto minmax(120px,1fr) auto;
+  gap: var(--gap);
+  height: 100%;
+  --outcome: #ffe1a3;
+}
+#finish:has([data-verdict=win]) {--outcome: var(--mint)}
+#finish:has([data-verdict=loss]) {--outcome: var(--coral)}
+.panel.result:has(#roundSummary[hidden]) {width: min(95%,720px); height: auto}
+#finish:has(#roundSummary[hidden]) {grid-template-rows: auto auto}
+.resultHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+}
+#outcome {color: var(--outcome); line-height: 1.5}
+#detail, .storyEnd p {font-size: var(--small); color: #c1cece; line-height: 1.5}
+#roundScore {flex: none; width: 27%}
+.roundScoreMetric {
+  display: flex;
+  gap: .6em;
+  justify-content: space-between;
+  align-items: center;
+  color: #daebe7;
+  font-weight: bold;
+}
+.roundScoreMetric b {font: 700 var(--title)/1.35 var(--mono); white-space: nowrap}
+.roundScoreBar {display: flex; gap: 4px; margin-top: .28em}
+.roundScoreBar i {flex: 1; height: clamp(6px, 1.1cqh, 14px); background: #a64d46; border-radius: 2px}
+.roundScoreBar i.escaped {background: var(--mint); box-shadow: 0 0 11px #79ffe435}
+.roundTeamBadge {
+  margin-left: auto;
+  font-size: var(--small);
+  font-weight: 700;
+  color: #c5cdcc;
+}
+.roundTeamBadge[data-result=win] {color: #ffdf94}
+.roundTeamBadge[data-result=win]::before {content: "★ "; font-family: sans-serif}
+.roundTeamBadge[data-result=draw] {color: #ffe5ae}
+.roundTeams {grid-template-columns: minmax(0, 3fr) minmax(0,1fr)}
+.roundTeamGrid {grid-auto-rows: minmax(min-content, auto)}
+.roundTeam:first-child .teamList {grid-template-columns: repeat(4,minmax(0,1fr))}
+.roundTeams:where(:has(.roundTeam:first-child .roundActor:last-child:nth-child(-n+4))) {
+  grid-template-columns: minmax(0, 2fr) minmax(0,1fr);
+}
+.roundTeam:first-child .teamList:where(:has(.roundActor:last-child:nth-child(-n+4))) {grid-template-columns: repeat(2,minmax(0,1fr))}
+.roundTeams:has(.roundTeam:first-child .roundActor:only-child) {grid-template-columns: repeat(2,minmax(0,1fr))}
+.roundTeam:first-child .teamList:has(.roundActor:only-child) {grid-template-columns: minmax(0,1fr)}
+.roundActor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--edge-color);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--tint), #0c1214);
+  overflow: clip;
+}
+.roundPortrait {
+  flex: 1 0 auto;
+  position: relative;
+  min-height: clamp(95px, 14cqh, 188px);
+  overflow: hidden;
+}
+/* Anchor the crop near each model's face, including short hunters. */
+img:is([data-role=warden],[data-role=blackout]) {object-position: 50% 2%}
+img[data-role=doll] {object-position: 50% 27%}
+img[data-role=shadow] {object-position: 50% 21%}
+img[data-role=cursedDoll] {object-position: 50% 6%}
+.roundPortraitFallback {display: grid; height: 100%; place-items: center; color: var(--muted)}
+.roundBadges {
+  position: absolute;
+  inset: 5px 5px auto;
+  display: flex;
+  justify-content: space-between;
+}
+.roundActorBody {
+  display: flex;
+  flex-direction: column;
+  gap: .2em;
+  padding: .48em .65em;
+  font-size: var(--small);
+  min-width: 0;
+}
+.roundIdentity {display: flex; align-items: center; gap: .5em; justify-content: space-between}
+.roundActorName {font-size: var(--text)}
+.roundActorRole {flex: none; color: var(--accent)}
+.roundStatus {
+  align-self: flex-start;
+  color: #e1e9e6;
+  background: #ffffff15;
+  border-radius: 3px;
+  font-weight: 600;
+  font-size: .96em;
+  padding: .12em .52em;
+}
+.roundActor[data-status=escaped] .roundStatus {color: #9affe1; background: #185446}
+.roundActor:is([data-status=dead],[data-status=not-escaped]) .roundStatus {color: #ffb9ae; background: #592726}
+.roundActor[data-status=disconnected] .roundStatus {color: #f3d3ab; background: #46362a}
+.roundPerkHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #040b0be8;
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  border-radius: 50%;
+  width: 2.1em;
+  height: 2.1em;
+  border: 1px solid #d7b372aa;
+  color: #ffdb92;
+}
+.storyEnd {max-height: 6em; flex: 1}
+.storyEnd:has(#epilogue:empty):has(#postscriptHint[hidden]) {display: none}
+#postscriptHint, #postscript {color: #ffdf94}
+.resultActions {margin-left: auto; display: flex; gap: var(--gap); align-items: stretch}
+.resultActions button {font-size: var(--small)}
+
+/* Medium and short displays */
+@container (max-width: 1100px) {
+
+  .setupLoadout {grid-template-columns: 40% 1fr}
+  .setupLoadoutBody {padding: var(--gap)}
+  .setupSettings {gap: var(--gap)}
+  .setupSettings label {font-size: var(--small)}
+  .setupSettings .choice {padding-inline: .4em}
+  .teamColumns {gap: var(--gap)}
+  .teamHead, .teamHead h3 {gap: .35em}
+}
+@container (max-width: 980px) or (max-height: 570px) {
+  .roundTeams {grid-template-columns: minmax(0,2fr) minmax(0,1fr)}
+  .roundTeam:first-child .teamList {grid-template-columns: repeat(2,minmax(0,1fr))}
+}
+@container (max-width: 920px) {
+  #roster {grid-template-columns: minmax(0, 3fr) minmax(0, 1fr)}
+  #roster #humanSeats {grid-template-columns: repeat(3,minmax(0,1fr))}
+  #lobbyMap {min-width: 10em}
+  .setupTitle {gap: var(--gap)}
+  .setupLoadout label {font-size: var(--small)}
+  .setupLoadoutBody {gap: calc(.65 * var(--gap))}
+  .setupLoadout {grid-template-columns: 36% 1fr}
+  .setupSkill h3 {font-size: var(--small)}
+  .setupMapDrawing {display: none}
+  .setupMap time {font-size: 11px}
+  .setupSettings .choice {gap: .2em; font-size: var(--small)}
+}
+@container (max-height: 570px) {
+  .panel:is(.prepare, .lobby, .result, [data-section="friends"]) {
+    --pad: clamp(7px,2cqh,11px);
+    --gap: clamp(5px,1.45cqh,8px);
+    --control: 32px;
+    --small: 12px;
+    --text: 14px;
+    --title: 20px;
+    width: 96%;
+    height: 96%;
+  }
+  .panel[data-section="friends"] {width: min(94%,720px); height: auto}
+  .panel:is(.prepare, .lobby, .result) :is(.setupStart,#start,#retry) {min-height: 36px; min-width: 110px}
+  .panel:is(.prepare, .lobby, .result) :where(button,input) {padding: 2px 7px; gap: 5px}
+  .setupEyebrow {display: none}
+  .setupTitle {gap: 1em}
+  .setupStory {display: flex; gap: 1em; align-items: center}
+  .setupMap time {margin-right: 0}
+  .setupLoadoutBody {gap: 4px; padding: 5px 8px}
+  .panel.prepare .setupSkill p {font-size: 12px; line-height: 1.35}
+  .setupSkill {gap: 2px}
+  .setupSkill h3 {font-size: 13px}
+  .roundSetup {grid-template-rows: auto 19% minmax(120px,1fr) auto}
+  #practice {grid-template-rows: auto 16% auto minmax(103px,1fr) auto}
+  .panel.practice .practiceSides button {min-height: 28px}
+  .roomDetails {padding: 0; border: none}
+  .teamHead {padding: .28em .5em}
+  .teamHead svg {width: 1.18em; height: 1.18em}
+  #invite>span:first-child {display: none}
+  #roomStatus, .panel.lobby #seatFeedback {font-size: 11px; line-height: 1.3}
+  #roster .teamList {grid-auto-rows: minmax(120px,1fr)}
+  .caption {line-height: 1.25; bottom: 4px; left: 6px; right: 6px}
+  .vacant {gap: 4px}
+  .vacant svg {width: 2em; height: 2em}
+  #finish {grid-template-rows: auto minmax(104px,1fr) auto}
+  .storyEnd {max-height: 3.9em}
+  .roundActor {display: grid; grid-template-columns: 30% minmax(0,1fr)}
+  .roundActorBody {padding: 5px 7px; justify-content: center; gap: 4px}
+  .roundPortrait {min-height: clamp(68px, 22cqh, 100px)}
+  .roundBadges {align-items: start; flex-direction: column; inset: 3px auto 3px 3px}
+  .roundPerkHead {font-size: 11px; right: 3px; bottom: 3px}
+}
+@container (max-width: 760px) {
+  #roster {grid-template-columns: minmax(0,2fr) minmax(0,1fr)}
+  #roster #humanSeats {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .roundTeams {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .roundTeam:first-child .teamList {grid-template-columns: minmax(0,1fr)}
+  .setupStory .roundInfo, .setupLoadout label svg {display: none}
+  .setupSettings .choice {width: 48%; padding-inline: 5px}
+  .setupSettings .choice::after {width: 5px; height: 5px; margin: 0 2px}
+  .setupSettings label {font-size: 11px; gap: 2px}
+  .setupSettings .practiceOpponent {justify-content: center; gap: 6px}
+  .setupLoadoutBody {padding: 4px 6px}
+  .setupLoadout .choice {font-size: 15px}
+  .panel.prepare .setupMap {padding-inline: 10px}
+  .setupMap b {font-size: 14px}
+  .setupMap small {font-size: 11px}
+  .setupMap time {padding: 2px 4px}
+  .roomHeader, .roomDetails, .lobbyMapControls, #rename, #invite, .roomFooter {gap: 5px}
+  #lobbyMap {min-width: 9.6em}
+  .panel.lobby #lobbyEconomy {min-width: 6.7em}
+  #lobbyDifficulty {min-width: 4em}
+  .roomDetails {font-size: 11px}
+  #room #roomName {padding-inline: 5px}
+  #invite :is(#shareInvite,#copyInvite) span, #lobbyMic .voiceLabel {display: none}
+  #room #lobbyMic {padding: 4px; min-width: 32px}
+  #roundScore {width: 31%}
+  .resultFooter {gap: 6px}
+  .resultActions button {padding-inline: 7px}
+  .panel.result #retry, .panel.lobby #start, .panel.prepare .setupStart {min-width: 98px}
+}
+@container (max-width: 550px) {
+  .panel:is(.prepare, .lobby, .result) {--small: 11px; --text: 12px; --title: 17px}
+  #roster, .roundTeams {grid-template-columns: repeat(2,minmax(0,1fr))}
+  #roster #humanSeats {grid-template-columns: 1fr}
+  .roomDetails {flex-wrap: wrap}
+  #rename {flex: 1 1 130px}
+  .roomHeader {flex-wrap: wrap}
+  .setupSettings label {flex-direction: column}
+  .setupSettings .choice {width: 100%}
+  .setupStory, .setupMap small, .teamHead svg {display: none}
+  .roundActor {display: flex}
+  .setupLoadout {grid-template-columns: 31% 1fr}
+  .resultFooter {flex-wrap: wrap}
+  .storyEnd {flex-basis: 100%}
+  #roundScore {width: 35%}
+  .roundScoreMetric {flex-direction: column; gap: 0}
+}

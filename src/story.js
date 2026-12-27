@@ -1,7 +1,7 @@
 import {romanVaultAction,beginVault} from "./roman-wall.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { finishRound } from "./round-outcome.js";
-import { dormMission, tasks } from "./dorm-quests.js";
+import { dormMission } from "./dorm-quests.js";
 import { dormAction, dormUse } from "./dorm-play.js";
 import { hospitalMission,hospitalAction,hospitalInteract,hospitalCaseComplete,caseChapter,chapters as hospitalChapters } from "./hospital.js";
 import { roomLightAction, toggleRoomLight } from "./map-interactions.js";
@@ -141,12 +141,12 @@ export function mission(game, actor) {
 
 export function ending(game) {
   if(game.dorm)return [game.notes.every(Boolean)?"แม่กลับมาแล้ว":"สองชื่อที่หายไป",
-    (game.dorm.exit?tasks[game.dorm.exit].record+" · ":"")+"พยาบาลส่งเทปและหลักฐานให้ตำรวจ ชื่อเมย์กับแม่กลับมาอยู่ในรายงาน"+(game.notes.every(Boolean)?" นาฬิกาเดินต่อที่ 03:34":" ยังมีบันทึกที่เล่าเรื่องนัดพบของทั้งคู่อยู่ในหอ")];
+    "พยาบาลส่งเทปและหลักฐานให้ตำรวจ ชื่อเมย์กับแม่กลับมาอยู่ในรายงาน"+(game.notes.every(Boolean)?" นาฬิกาเดินต่อที่ 03:34":" ยังมีบันทึกที่เล่าเรื่องนัดพบของทั้งคู่อยู่ในหอ")];
   if(game.hospital&&(!hospitalCaseComplete(game.hospital)||!game.hospital.escape))
-    return ["เวรสุดท้ายยังไม่สิ้นสุด","ภารกิจหลักหรือทางหนียังไม่ครบ"];
+    return ["เวรสุดท้ายยังไม่สิ้นสุด","เสียงวิทยุเงียบลง นาฬิกายังหยุดอยู่ที่ 03:33"];
   if(game.hospital&&game.hospital.escape!=="เฮลิคอปเตอร์")
     return ["หนีออกทาง"+game.hospital.escape,"คุณส่งสมุดเวรและเสียงทั้งสี่ให้หน่วยกู้ภัย ตีสามสามสิบสี่นาที โทรศัพท์ที่เคาน์เตอร์ดังขึ้นเป็นครั้งสุดท้าย สายฝนฝากคำขอบคุณไว้ก่อนวางสาย"];
-  if(game.hospital)return ["เวรสุดท้ายสิ้นสุดลง","บนเฮลิคอปเตอร์ วิทยุเรียกชื่อทีละคน ดาว จันทร์ แสง และสายฝน คราวนี้ทั้งสี่ตอบรับพร้อมกัน ตีสามสามสิบสี่นาที นาฬิกาในโถงเดินต่อเป็นครั้งแรกในรอบสิบเจ็ดปี"];
+  if(game.hospital)return ["เวรสุดท้ายสิ้นสุดลง","วิทยุเรียกชื่อทีละคน ดาว จันทร์ แสง และสายฝน คราวนี้ทั้งสี่ตอบรับพร้อมกัน ตีสามสามสิบสี่นาที นาฬิกาในโถงเดินต่อเป็นครั้งแรกในรอบสิบเจ็ดปี"];
   return noteCount(game) === notes.length
     ? ["ปลายสายที่เงียบลง", "คุณนำบันทึกทั้งห้าหน้าออกมาได้ ชื่อของแม่กับเมย์กลับมาอยู่ในรายงาน นาฬิกาเดินต่อเป็นครั้งแรกในรอบสิบปี"]
     : ["สายที่ไม่ได้รับ", "คุณหนีออกมาได้ แต่พอถึงบ้าน โทรศัพท์ก็ดังขึ้นอีกครั้ง สายจากห้อง 312 ยังรอให้อ่านบันทึกของเมย์ครบทั้งห้าหน้า"];

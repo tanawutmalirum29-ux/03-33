@@ -305,7 +305,7 @@ function chooseMap(map){
   const hospital=map==="hospital",info=hospital?hospitalScenario:scenario;
   for(const el of document.querySelectorAll("[data-map-id]"))el.setAttribute("aria-pressed",String(el.dataset.mapId===map));
   for(const el of document.querySelectorAll("[data-map]"))el.textContent=info.map;
-  for(const el of document.querySelectorAll("[data-mode]"))el.textContent="โหมด"+info.mode;
+  for(const el of document.querySelectorAll(".roundInfo [data-mode]"))el.textContent="โหมด"+info.mode;
   for(const el of document.querySelectorAll("[data-episode]"))el.textContent=info.episode;
   $("roundTime").textContent=clock(hospital?info.seconds:1113);
   if($("guestLimit"))$("guestLimit").textContent="1–9 คน";
@@ -321,6 +321,7 @@ $("soloPair").onclick=()=>{
   $("soloPair").setAttribute("aria-pressed",String(pair));
   $("soloPair").textContent=pair?"2 ตัว":"1 ตัว";
   $("soloPair").title=pair?"ผีตัวที่สองสุ่มชนิด":"ผู้ล่า 1 ตัว";
+  $("soloHunterInfo").textContent=pair?"สุ่มตัวที่ 2":"บอท";
   $("soloPair").setAttribute("aria-label",pair?"ผู้ล่า 2 ตัว · ตัวที่สองสุ่ม":"ผู้ล่า 1 ตัว");
 };
 chooseMap("dorm");
@@ -475,9 +476,11 @@ function humanPicker(button,job,current,onPick){
 $("soloHumanPerk").onclick=()=>humanPicker($("soloHumanPerk"),$("soloJob").value,soloHumanPerk,id=>{soloHumanPerk=id;setHumanPerkIcon($("soloHumanPerk"),id);});
 // Content-addressed stills captured from the current game models.
 // No WebGL work, even on the first setup entry or character selection.
+const roundPortraits={humans:ROLE_PORTRAITS,ghosts:ROLE_PORTRAITS};
 function setupPortrait(id,key){
   const img=$(id),glyph=img.previousElementSibling,url=ROLE_PORTRAITS[key];
   glyph.querySelector("use").setAttribute("href","#i-skill-"+key);
+  img.dataset.role=key;
   img.hidden=!url;glyph.toggleAttribute("hidden",!!url);
   // A missing asset never leaves the role card empty.
   img.onerror=()=>{img.hidden=true;glyph.removeAttribute("hidden");};
@@ -490,11 +493,16 @@ function showAbilities() {
   setupPortrait("soloHumanPortrait",$("soloJob").value);
   setupPortrait("soloGhostPortrait",$("soloGhost").value);
   setHumanPerkIcon($("soloHumanPerk"),soloHumanPerk);
-  for (const [id, info] of [["job", jobs[$("soloJob").value]], ["ghost", ghosts[$("soloGhost").value]]]) {
+  for (const [id, key, roles] of [["job", $("soloJob").value, jobs], ["ghost", $("soloGhost").value, ghosts]]) {
+    const info=roles[key];
+    $(id + "Power").parentElement.querySelector("use").setAttribute("href","#i-skill-"+key);
     $(id + "Power").textContent = info.skill;
     $(id + "Hint").textContent = info.detail;
     $(id + "Hint").scrollTop=0;
   }
+}
+for(const portrait of $("prepare").querySelectorAll("[data-picker]")){
+  portrait.onclick=()=>$(portrait.dataset.picker).click();
 }
 $("soloJob").onchange = $("soloGhost").onchange = showAbilities;
 $("solo").onclick = $("try").onclick = () => {
@@ -717,17 +725,22 @@ $("leave").onclick = dismiss;
 
 function showRoom(snapshot, slot) {
   // Rematches use the original, locked roster.
+  const entering=$("room").hidden;
   if (game) resetRound();
   room = snapshot;me=slot;
   chooseMap(room.map||'dorm');
   if(!lobby.host)lobby.applyLiveMap(room.map);
   const incoming=snapshot.seatRequests?.find(r=>r.to===slot);
   if(incoming&&($("seatSwap").hidden||$("seatSwap").dataset.request!==String(incoming.id)))hidePopup();
-  renderRoom(snapshot, slot, lobby.inGame, scene.lobbyPortraits());
+  renderRoom(snapshot, slot, lobby.inGame, roundPortraits);
   syncLobbyEconomy();syncLobbyMap();
   syncLobbyConnection();rememberLobby();
   syncLobbySpeaking(view.speakers);
   dialog("waiting", false);
+  if(entering){
+    $("humanSeats").scrollTop=$("ghostSeats").scrollTop=0;
+    $("roster").querySelector(".self")?.scrollIntoView({block:"nearest"});
+  }
 }
 $("rename").onsubmit=e=>{
   e.preventDefault();
@@ -870,6 +883,7 @@ $("lobbyDifficulty").onclick=()=>{
 };
 function syncLobbyMap(){
  const button=$("lobbyMap"),map=room?.map||"dorm";
+ button.dataset.location=map;
  button.textContent=map==="hospital"?"โรงพยาบาลร้าง":"หอพักต้องห้าม";
  button.disabled=!lobby?.host||!!game||!!lobby?.pendingMap||(!lobby.inGame&&!lobby.signalReady);
  button.setAttribute("aria-label","ด่านปัจจุบัน "+button.textContent+(lobby?.host?" · กดเปลี่ยนด่าน":""));
@@ -1254,17 +1268,17 @@ function end() {
   $("hud").hidden = true;
   $("injury").style.opacity = 0;
   const escaped = game.result === "won";
-  const [title, story] = ending(game);
+  const [chapter, story] = ending(game);
+  const title=game.hospital?"เวรสุดท้ายสิ้นสุดลง":chapter;
   let outcome = escaped ? (spectating() && !game.players[me]?.escaped ? "ทีมหนีออกไปได้ · คุณหมดชีวิต" : title) : game.lossReason==="lives" ? (lobby ? "ทุกคนหมดชีวิตแล้ว" : "ชีวิตหมดแล้ว") : "ประตูล็อกแล้ว";
-  let detail = (escaped ? "เหลือเวลา " + clock(Math.ceil(game.seconds)) : mission(game).title) +
-    " · บันทึก " + noteProgress() + " · ถูกจับ " + hunters(game).reduce((n,g)=>n+(g.catches||0),0) + " ครั้ง";
+  let detail = (game.hospital ? hospitalScenario : scenario).map + " · เหลือเวลา " + clock(Math.ceil(game.seconds));
+  if(!hunting())detail += " · บันทึก " + noteProgress();
   $("epilogue").textContent = hunting() || game.result === "abandoned" ? "" : escaped ? story :
     game.hospital ? "วิทยุดับลง นาฬิกากลับไปที่ 03:33 และมีชื่อคุณเพิ่มในสมุดเวร" : game.dorm ? (game.dorm.done.includes("report") ? "พยาบาลรับเทปแล้ว แต่ไม่มีใครออกมาทันก่อนประตูหอจะปิด" :
       "หอพักจะถูกรื้อในตอนเช้า หลักฐานของเมย์กับแม่ยังติดอยู่ข้างใน") :
     "โซ่คล้องประตูดังขึ้นอีกครั้ง เสียงปลายสายกระซิบว่า “พรุ่งนี้ ตอนตีสามสามสิบสาม ลองใหม่นะ”";
   if (hunting()) {
     outcome = escaped ? "คุณแพ้ คนหนีออกไปได้" : game.lossReason==="lives" ? "คุณชนะ ทุกคนหมดชีวิตแล้ว" : "คุณชนะ ประตูล็อกแล้ว";
-    detail = "จับคนได้ " + hunters(game).reduce((n,g)=>n+(g.catches||0),0) + " ครั้ง";
   }
   if (game.result === "abandoned") {
     outcome = "เพื่อนออกหมดแล้ว";
@@ -1277,7 +1291,7 @@ function end() {
   $("practiceSetup").hidden=!game.practice;
   const summaryTitle=roundSummaryTitle(game,me);
   if(summaryTitle) $("outcome").textContent=summaryTitle;
-  renderRoundSummary($("roundSummary"),game,me,game.roundOutcome?scene.lobbyPortraits():null);
+  renderRoundSummary($("roundSummary"),game,me,roundPortraits);
   if(game.practice){
     $("outcome").textContent="จบการฝึก · "+(summaryTitle||outcome);
     $("epilogue").textContent="";

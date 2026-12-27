@@ -25,7 +25,6 @@ const seatLabel=(room,index)=>index>=survivorSeats(room)?"ช่องผี "+(
 export function renderSeatRequest(room,me){
  const request=pendingSeatRequest(room,me),card=$("seatSwap");
  card.hidden=!request;
- $("roleSkill").hidden=!!request;
  if(!request)return;
  const incoming=request.to===me;
  const name=displayName(room.names?.[incoming?request.from:request.to],incoming?request.from:request.to);
@@ -36,20 +35,29 @@ export function renderSeatRequest(room,me){
  card.dataset.request=String(request.id);
  card.dataset.incoming=String(incoming);
 }
+// Reuse each scroll container and its seats across room updates. The wire
+// indices always run through all survivors first, then the hunter slots.
+function teamSeats(list,count){
+  if(list.children.length!==count){
+    list.replaceChildren();
+    for(let i=0;i<count;i++)list.append($("seat").content.cloneNode(true));
+  }
+  return list.children;
+}
 export function renderRoom(room, me, locked, portraits) {
-  const { slots, ghostSlot, difficulty, botSlots = [] } = room;
+  const { slots, difficulty, botSlots = [] } = room;
   const cards=[room,room.second].filter(Boolean).filter(ghostPresent);
   const bot=cards.some(c=>c.ghostSlot===null),host=me===0,hunting=!!hunterCard(room,me);
   $("connecting").hidden=true;$("room").hidden=false;
-  $("members").textContent="คน "+realSlots(room).length+"/" +capacity(room);
+  $("members").textContent="ผู้เล่น "+realSlots(room).length+" / " +capacity(room);
   $("invite").hidden=locked;$("closedRoom").hidden=!locked;
-  const roster=$("roster");
-  roster.classList.toggle("expanded",!!room.second);
-  if(roster.children.length!==seatCount(room)||[...roster.children].some(seat=>!seat.classList.contains("seat")||!seat.querySelector(".seatSpeaking")))roster.replaceChildren();
-  if(!roster.children.length)for(let i=0;i<seatCount(room);i++)roster.append($("seat").content.cloneNode(true));
-  for(const [index,seat] of [...roster.children].entries()){
+  const humans=survivorSeats(room),ghostsCount=seatCount(room)-humans;
+  const seats=[...teamSeats($("humanSeats"),humans),...teamSeats($("ghostSeats"),ghostsCount)];
+  let humanCount=0;
+  for(const [index,seat] of seats.entries()){
     const {ghost,slot,present,ai,select,action,mode}=seatPermission(room,me,index,false);
     const card=ghostCard(room,index);
+    if(present&&!ghost)humanCount++;
     seat.dataset.index=String(index);
     seat.dataset.mode=mode;
     seat.dataset.speakerSlot=present&&!ai?String(slot):"";
@@ -78,19 +86,23 @@ export function renderRoom(room, me, locked, portraits) {
     seat.querySelector(".seatNo").hidden=!present;
     seat.querySelector(".vacant").hidden=present;
     seat.querySelector(".occupied").hidden=!present;
-    seat.querySelector(".vacantLabel").textContent=ghost?"ช่องผีว่าง":"ที่นั่งว่าง "+(index+1);
+    seat.querySelector(".vacantLabel").textContent=ghost?"ช่องผีว่าง "+(index-humans+1):"ที่นั่งว่าง "+(index+1);
+    seat.querySelector(".vacant use").setAttribute("href",ghost?"#i-ghost":"#i-person");
     if(!present)continue;
     const random=ghost&&card.ghostRandom===true;
     seat.querySelector(".seatNo").textContent=ai?"AI":"P"+(slot+1);
-    seat.querySelector("img").src=ghost?portraits.ghosts[card.ghostType]:portraits.humans[room.careers[slot]];
-    seat.querySelector("img").classList.toggle("randomPortrait",random);
+    const portrait=seat.querySelector("img"),key=ghost?card.ghostType:room.careers[slot];
+    portrait.dataset.role=key;
+    portrait.src=(ghost?portraits.ghosts:portraits.humans)[key];
+    portrait.classList.toggle("randomPortrait",random);
     seat.querySelector(".you").hidden=me!==slot;
     seat.querySelector(".name svg").toggleAttribute("hidden",slot!==0);
     seat.querySelector(".name span").textContent=slot===null?"บอท":displayName(room.names?.[slot],slot);
     seat.querySelector(".role").textContent=ghost?(random?"สุ่มชนิดผี":ghosts[card.ghostType].name):jobs[room.careers[slot]].name;
   }
+  $("humanCount").textContent=humanCount+" / "+humans;
+  $("ghostCount").textContent=cards.length+" / "+ghostsCount;
   const waiting=waitingSlots(room);
-  $("roleSkill").textContent=waiting.includes(me)?"คุณกำลังรอที่นั่ง · แตะช่องว่างหรือขอสลับกับคนอื่น":hunting?"แตะกรอบตัวเองเลือกชนิดผี · สัญลักษณ์ทองเลือกเปิร์ก":"แตะกรอบตัวเองเลือกตัวละคร · ช่องว่างย้ายที่ · คนอื่นขอสลับ";
   renderSeatRequest(room,me);
   const difficultyButton=$("lobbyDifficulty");
   const level=Object.hasOwn(difficultyLabels,difficulty)?difficulty:"normal";
@@ -102,8 +114,10 @@ export function renderRoom(room, me, locked, portraits) {
   let status=botSlots.length?"บอท "+botSlots.length+" · อัตโนมัติ":bot?"บอทเป็นผี":"พร้อมเริ่มเกม";
   if(!host)status="รอโฮสต์เริ่มเกม";
   if(slots.length<2&&!room.second)status=host?"ต้องมีเพื่อนหรือเพิ่มบอทคนอีก 1 คน":"รอโฮสต์เพิ่มคน";
-  if(!cards.length)status="เพิ่มผี หรือเลือกคนเล่นเป็นผีก่อน";
-  if(waiting.length)status="รอเลือกที่นั่ง "+waiting.map(slot=>displayName(room.names?.[slot],slot)).join(", ");
+  if(!cards.length)status=host?"กด + เพิ่มบอทผี หรือย้ายไปช่องผี":"รอผู้ล่า หรือย้ายไปช่องผี";
+  else if(!humanCount)status="ต้องมีผู้รอดชีวิตอย่างน้อย 1 คน";
+  if(waiting.includes(me))status="แตะช่องว่างเพื่อเลือกที่นั่ง หรือขอสลับกับเพื่อน";
+  else if(waiting.length)status="รอเลือกที่นั่ง "+(waiting.length>1?waiting.length+" คน":displayName(room.names?.[waiting[0]],waiting[0]));
   if(pendingSeatRequest(room,me))status="รอการตอบรับสลับตำแหน่ง";
   if(host&&(room.seatRequests??[]).length)status="รอคำขอสลับตำแหน่ง";
   $("roomStatus").textContent=status;$("roomStatus").title=status;
@@ -113,7 +127,7 @@ export function syncLobbySpeaking(speakers,root=document.getElementById("roster"
   const slots=new Set(speakers.map(s=>String(s.slot)));
   // While joining/resuming, the roster may still have old/placeholder
   // nodes. Do not let a missing cosmetic badge abort the game loop.
-  for(const seat of root?.children??[]){
+  for(const seat of root?.querySelectorAll?.(".seat")??root?.children??[]){
     const icon=seat.querySelector(".seatSpeaking");
     if(!icon)continue;
     const hidden=!slots.has(seat.dataset.speakerSlot);

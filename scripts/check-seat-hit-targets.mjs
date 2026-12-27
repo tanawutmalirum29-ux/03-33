@@ -19,7 +19,7 @@ const members=[1];
 function fixtureLobby(isHost){
  return {host:isHost,inGame:false,closed:false,status:"ready",economy:true,everyReady:true,
   members:()=>members,connected:()=>members.map(slot=>({slot})),canStart:()=>true,
-  snapshot:()=>({code:"TEST99",host:isHost,token:"fixture-token"}),close(){},
+  snapshot:()=>({code:"TEST99",host:isHost,token:"fixture-token"}),close(){},applyLiveMap(){},
   voice:{status:()=>"off",update(){},speech:()=>[],activeSpeakers:()=>[],musicSpeaking:()=>false},
   send(msg){
    if(isHost)return;
@@ -81,7 +81,8 @@ window.__state=()=>({host:seatIndex(authority,0),guest:seatIndex(authority,1),bo
    await hit(empty,"center","seatSelect");let s=await state();assert.equal(s.host,empty);assert.equal(s.bots.length,0);
    await hit(0,"lower","seatSelect");s=await state();assert.equal(s.host,0);assert.equal(s.bots.length,0);
    await hit(empty,"halo","seatAction");s=await state();assert.equal(s.host,0);assert.equal(s.bots.length,1);assert.equal(s.seats[empty],s.bots[0]);
-   await hit(empty,"center","seatSelect");assert(await page.locator("#popup").isVisible());assert((await page.locator("#choiceList").textContent()).includes("ย้ายเข้าที่นั่งนี้"));
+   await hit(empty,"center","seatSelect");assert(await page.locator("#popup").isVisible());
+   assert(await page.getByRole("option",{name:"ย้ายเข้าที่นั่งนี้"}).isVisible());
    if(mobile)await page.locator("#popupBack").tap();else await page.locator("#popupBack").click();
    await hit(empty,"plus","seatAction");s=await state();assert.equal(s.bots.length,0);assert.equal(s.seats[empty],null);
    // Ghost vacancy uses the same rules, no implicit AI when human moves.
