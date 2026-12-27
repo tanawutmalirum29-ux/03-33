@@ -21,9 +21,9 @@ export function dress(r,mats){
   if(job==="guard"&&!p.archiveOwner)return guardUniform(r,mats);
   if(job==="blind")return overcoat(r,mats);
   const b=modelPart(spine,mats), origin=p.waist;
-  loft(b,p,p.torso,origin,p.shirt,{steps:26,fold:.019,cap:true,map:(pt,u,v,sign)=>uv(sign>0?p.atlas.shirt:p.atlas.back,sign*pt.x,pt.y),shape(pt,u,v,sign){
+  loft(b,p,p.torso,origin,p.shirt,{steps:26,fold:p.fittedJacket ? .004 : .019,cap:true,map:(pt,u,v,sign)=>uv(sign>0?p.atlas.shirt:p.atlas.back,sign*pt.x,pt.y),shape(pt,u,v,sign){
     // Cloth bunches immediately above the waistband.
-    if(job!=="journalist"&&pt.y>origin-40)pt.z+=v*2*Math.sin(pt.y*.35+u*4);
+    if(!p.fittedJacket&&job!=="journalist"&&pt.y>origin-40)pt.z+=v*2*Math.sin(pt.y*.35+u*4);
     if(job==="medic"){
       pt.z+=Math.max(0,v)*2.6*Math.exp(-(((pt.y-242)/22)**2+((Math.abs(pt.x)-23)/14)**2));
     }
@@ -115,7 +115,7 @@ function footwear({job,p},l,mats){
     return;
   }
   const boot=job==="guard"||job==="engineer"||job==="roman",medic=job==="medic";
-  const w=boot?30:medic?21:32;
+  const w=p.fittedJacket?(boot?25:22):boot?30:medic?21:32;
   const a=p.ankle,y=p.sole,k=p.unit,tip=.18/k,heel=.077/k;
   const dz=(tip-heel)*.5, depth=(tip+heel)*.5;
   const rows=[[a-13,w*.49,heel*.58,-2],[a-10,w*.75,heel*.82,-3],[a-6,w*.84,heel,-2],
@@ -128,6 +128,10 @@ function footwear({job,p},l,mats){
       if(i>=6)pt.y-=Math.max(0,v)**4*2;
     }});
   const sole=medic?0xdbd4c9:boot?0x191718:0x33251f;
+  if(p.fittedJacket){
+    loft(b,p,[[y-9,w+.6,depth+.5,dz],[y-7,w+1,depth+1,dz],[y-2,w+1,depth+1,dz],[y,w,depth,dz]],a,0x19181b,
+      {steps:14,cap:true,shape(pt,u,v){pt.y-=Math.max(0,v)**4*2;}});
+  }
   for(const side of sides){
     const x=side*w*k,h=(a-y+6)*k;
     b.tube([[x*.36,h,-.066],[x*.92,h,-.008],[x,h,.05],[x*.83,h,.119],[x*.3,h+.003,.17]],.003,.003,sole);

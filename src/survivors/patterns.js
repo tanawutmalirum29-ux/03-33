@@ -153,20 +153,20 @@ patterns.psychologist={
   arm:[[187,.1,.1],[191,11,13],[197,17,18],[207,19,21],[226,19,21],[244,18,20],[264,16,18],[281,14.5,16],[291,14,15],[298,14,15],[304,14,15],[319,13.8,15],[340,12.5,14],[369,11,12],[375,10.7,11.8],[385,10.5,11.5]]
 };
 
-// Performance costume: dark purple tailored jacket, formal slim trousers.
-patterns.magician={...patterns.journalist,stature:1.77,skin:0xc79b77,hair:0x211b24,shirt:0x353044,lower:0x25232e,shoe:0x1b1720,hipX:35,armX:63};
-
-// Systems engineer: adult, tailored work jacket and straight utility
-// trousers; a green/graphite silhouette distinct from the navy electrician.
-patterns.engineer={
- ...patterns.journalist,stature:1.72,skin:0xb78667,hair:0x292522,shirt:0x286862,lower:0x333c3b,shoe:0x252c2b,
- hipX:35,armX:63,
- torso:patterns.journalist.torso.map(([y,w,d,z])=>[y,w*1.035,d*1.015,z??0]),
- seat:trousers.map(([y,w,d,z])=>[y,w*1.04,d*1.02,z??0]),
- leg:pantsLeg.map(([y,w,d,z])=>[y,w*1.04,d*1.02,z??0]),
- arm:patterns.journalist.arm.map(([y,w,d,z])=>[y,w*1.035,d*1.025,z??0]),
-};
-
-// Roman: broad-shouldered construction foreman in warm clay workwear.
-patterns.roman={...patterns.engineer,stature:1.82,skin:0xae7856,hair:0x322922,shirt:0xa45c39,lower:0x454948,shoe:0x352d28,hipX:37,armX:67,
- torso:patterns.engineer.torso.map(([y,w,d,z])=>[y,w*1.07,d*1.05,z??0]),arm:patterns.engineer.arm.map(([y,w,d,z])=>[y,w*1.08,d*1.05,z??0])};
+// The three jackets use the same joint heights but different cuts. The
+// straight workwear hems sit over the belt, the dinner coat covers the hips.
+const jacketArm=[[184,2,3],[188,14,15],[197,21,22],[207,23,24],[223,23,24],
+ [244,21,23],[266,19,21],[283,17,18],[293,16,17],[298,16,17],
+ [304,16,17],[319,17,18],[338,15,17],[354,14,15],[367,12,13],[385,10,11]];
+const jacketBase={...patterns.runner,seat:trousers,leg:pantsLeg,hipX:35,armX:64,arm:jacketArm,fittedJacket:true};
+patterns.magician={...jacketBase,stature:1.77,skin:0xc79b77,hair:0x211b24,shirt:0x39304a,lower:0x25232e,shoe:0x201922,
+ torso:[[174,25,24],[183,49,29],[195,63,34],[207,68,38],[223,65,41,1],[245,60,43,2],
+ [269,55,40,1],[297,51,36],[319,52,36],[338,58,39],[355,62,41],[370,68,45],[386,72,49,-1],[390,72,49,-1]]};
+patterns.engineer={...jacketBase,stature:1.72,skin:0xb78667,hair:0x292522,shirt:0x24726c,lower:0x333c3b,shoe:0x252c2b,
+ torso:[[174,24,24],[183,46,29],[195,61,34],[207,67,38],[223,64,41,1],[245,61,43,2],
+ [269,58,41,1],[297,55,39],[319,56,39],[338,60,41],[350,61,42],[356,60,41]]};
+patterns.roman={...jacketBase,stature:1.82,skin:0xae7856,hair:0x322922,shirt:0xb45d36,lower:0x454948,shoe:0x48362a,hipX:36,armX:70,
+ torso:[[174,28,26],[183,51,33],[195,68,38],[207,73,42],[223,71,46,1],[245,68,48,2],
+ [269,65,47,1],[297,63,45],[319,63,44],[338,65,45],[350,66,45],[356,64,44]],
+ leg:pantsLeg.map(([y,w,d,z])=>[y,w*1.04,d*1.04,z??0]),
+ arm:jacketArm.map(([y,w,d])=>[y,w*1.1,d*1.08])};
