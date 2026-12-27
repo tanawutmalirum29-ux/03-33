@@ -21,6 +21,9 @@ test("all unique skill icons retain labels and state/countdown without changing 
       actor.taskLinkActive=true;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,0);assert(!r.disabled);delete actor.taskLinkActive;
     }else if(id==="shadow"){
       actor.shadowActive=true;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,0);assert(!r.disabled);actor.shadowActive=false;
+    }else if(id==="osman"){
+      actor.osmanPhoto={remaining:1.5};r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,2);assert(r.disabled);delete actor.osmanPhoto;
+      actor.worldId=1;r=skillPresentation(actor);assert.equal(r.state,"ready");assert(r.returnWorld);assert(!r.disabled);assert(skillPresentation(actor,true).disabled);delete actor.worldId;
     }else if(id==="journalist"){
       Object.assign(actor,{photoAiming:true,photoProgress:1});
       r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,3);assert.equal(r.remaining,2);assert(!r.disabled);

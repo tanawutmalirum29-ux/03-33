@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame,step,RULES } from "../src/game.js";
 import { GHOST_ATTACKS,HIT_RECOVERY_SECONDS,attackRules,attackReady,beginAttack,tickAttack,cancelAttack } from "../src/ghost-combat.js";
+import { OSMAN } from "../src/osman-world.js";
 import { stunGhost } from "../src/abilities.js";
 const idle={yaw:Math.PI,pitch:0,light:false,forward:0,right:0,run:false};
 function world(type="warden",bot=false){
@@ -72,7 +73,7 @@ test("all ghost types preserve walk and sprint during windup and strike, then st
    const seq=h.attackSeq;
    step(g,{2:{...move,attack:true}},.025);
    assert.equal(h.attack.phase,"windup");assert.equal(h.attackSeq,seq+1);
-   assert(Math.abs(h.motion-(run?RULES.ghostSprint:RULES.ghostSpeed))<1e-7,"full selected pace during swing");
+   assert(Math.abs(h.motion-(run?RULES.ghostSprint:RULES.ghostSpeed)*(type==="osman"?OSMAN.speed:1))<1e-7,"full selected pace during swing");
    let strike=false;const facing=h.attack.yaw;
    while(h.attack?.phase==="windup"||h.attack?.phase==="strike"){
      step(g,{2:{...move,yaw:idle.yaw+.02}},.025);

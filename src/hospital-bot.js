@@ -69,7 +69,7 @@ export function hospitalWaypoint(p,target,game){
   // Ordinary room leaves may be opened by either role, so plan through
   // them, but still steer to and operate the leaf before crossing. Other
   // closed devices remain real path obstacles.
-  const devices=[...closedDoors(game,p.floor).filter(d=>d.kind!=="room"),...(game.photoCameras||[]).filter(c=>c.floor===p.floor).map(c=>({...c,w:.84,d:.84,kind:"tripod"}))];
+  const devices=[...closedDoors(game,p.floor).filter(d=>d.kind!=="room"),...(game?.photoCameras||[]).filter(c=>c.floor===p.floor).map(c=>({...c,w:.84,d:.84,kind:"tripod"}))];
   const treads=flightTreads.get(p.floor);
   const avoidSteps=treads&&!hospitalStairAt(target)&&!hospitalStairAt(p)&&!blockedByDevice(p,p,treads);
   const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
