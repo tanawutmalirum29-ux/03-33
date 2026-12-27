@@ -1,27 +1,70 @@
-# Individual score and no team clock penalty (draft)
+# ตรวจรับหน้าสรุปและคะแนนรายบุคคล v1.0.8
 
-This branch intentionally leaves the summary layout to the lobby/results UI branch. Do not merge until combined UI, full regression, real browser checks and the matched 100-round survey pass. Score reads ordinary simulation events already resolved on the player's host, not a separate server or anti-cheat protocol. No per-frame score broadcast. All clients receive the same terminal `roundOutcome` facts and can calculate the totals with the pure helpers in `src/score-system.js`.
+[PR รวม #153 และผลตรวจของรุ่นเผยแพร่](https://github.com/tanawutmalirum29-ux/03-33/pull/153) ครอบคลุม #147, #149, #150, #151 และ #152 บนฐาน `30a5b1f`
 
-## Result contract
-- Each roster row has `performance` (event counts or elapsed seconds), `score` (integer, computed using the same central rates). Missing counters mean zero.
-- `scoreTotal(performance, hunter)`, `scoreBreakdown(performance,hunter)`, `scoreAwards(roundOutcome)`. Sort within each team by score descending, keeping stable roster order for ties. Awards are omitted at zero. All other roster and winner fields preserved.
-- Point rates follow the requested initial values. Quest progress comes from committed authored checkpoints, with duplicate indices ignored; the completion bonus is split by checkpoint contribution. Engineer transferred checkpoints are attributed to the engineer. Temporary unfinished puzzle work is not banked until committed. Escape opener receives the opening bonus; each actual escape receives one bonus.
-- A final-heart strike is charged once when the valid hit lands, even when ordinary rescue delays actual death. A vault or Hope Extinguished strike that commits both hearts gets two heart credits; down/death are separate events credited to the hunter that caused collapse, including delayed expiry. A rescued survivor can be caught again normally. No change to the rescue durations, health, or team winner calculation.
-- Chasing samples at 0.25s with same-floor visibility, genuine approach/motion and confirmation; a survivor's delay duration is capped to actual elapsed time even with two hunters. This is a first tuning candidate. Passive roles earn through their existing work: electrician opens exits, doll chases/hits. Support skill awards depend on actual effect, not mere activation.
+![รอบที่ 94 บนจอ 1280 × 720](survey-1280.png)
 
-## Evidence so far
-- Controlled strikes using the actual simulation functions in a lightweight JavaScript harness: legacy, dorm, hospital all used 0.025 seconds per 0.025s tick, first-heart injury and second-heart down gave 2 hit credits and 1 down; no clock penalty.
-- A full native-AI dorm solo round (seed 25, dt=0.1, Warden normal) in the lightweight harness ended with one survivor escape, 17 credited task completions and score 8,210, hunter 0. This is a smoke run, NOT a representative balance result.
-- Lightweight harness executes repository logic with a test-only module loader/decoder; not equivalent to Node's full suite, production build, actual browser, physical mobile or live WAN.
+| จอสัมผัส 568 × 320 | เปิดดูคะแนนรายหมวด |
+| --- | --- |
+| ![สองทีม](survey-568.png) | ![คะแนน](breakdown-568.png) |
 
-## Required before merge
-1. Run `npm test`, `npm run build`, Wrangler dry run on the exact combined branch. Add direct browser regression of score view, mobile and desktop, for both maps. No fake UI.
-2. Run `node scripts/check-individual-score.mjs --count=100 --output=score-candidate.json` and the same script (copy only the script into a clean pre-change checkout) on the same 100 seeds. Compare actual win/tie/loss, scores by role and category, contribution, support, and hunt detection. No automatic timer or balance changes.
-3. Verify edge cases: near-timeout, shields/misses, adrenaline, two hunters, interrupted puzzles, all character effects, disconnected/reconnected roster, terminal result sync. Audit the high-resolution chase recognition and special skill/perk scoring with real inputs; no anti-cheat feature required.
-4. UI agent integrates new data with existing two-column results, displays breakdown and MVP/reward badges without changing winner. Preserve responsive behavior and test actual mobile-sized browser layouts.
+[รางวัลประจำรอบ](awards-568.png) · [ข้อมูลรอบจริงที่ใช้ตรวจทั้ง 10 การ์ด](survey-94.json)
 
-## Matched production AI survey — exact gameplay commit 23caa246
-[Actions 52120173371](https://github.com/tanawutmalirum29-ux/03-33/actions/runs/52120173371): all ten shards passed (100 candidate + 100 baseline, same seeds). Candidate/old outcomes matched case-by-case: 58 hunter wins, 31 survivor wins, 11 draws; dorm 35/13/2, hospital 23/18/9. Escaped 152/438 survivor slots in both. Mean extra clock spent beyond elapsed simulation dropped from 135.675s to no positive extra clock (rounding reported -0.045s); previous maximum 450s. No timer or win-rate rebalance justified by this sample alone. Mean individual total across 438 survivor rows 3954; across 148 hunter rows 1524. Different roles perform different tasks, so compare MVP within team rather than imposing an equal-score win rule. Rescue 120 events, healing only 2, hunter interruptions only 2, so rare-event balance needs targeted human/fixture review. AI survey does not establish real-player balance.
-Full Node test at that commit: 1354/1359 passed, 5 visual assertions failed around the prior Hope Extinguished eye mesh. Existing main already adds a single separate unlit pupil mesh to each ghost rig; old fixture expected only shared costume material and pre-eye mesh counts. Follow-up tests account explicitly for this one bounded mesh, retain original base geometry limits, and verify eye ownership/material/depth rather than skipping these tests. Unmodified baseline reproduction and candidate build/test/dry-run are being checked separately.
+## วิธีอ่านผล
 
-Follow-up [run 52122151723](https://github.com/tanawutmalirum29-ux/03-33/actions/runs/52122151723) reproduced all five failures on unchanged main. Candidate 1358/1359 passed; build and Wrangler dry run both passed. Final remaining fixture was nurse atlas UVs: the separate untextured eye mesh uses sphere seam offsets beyond the atlas. Validate finite UVs and no texture on this mesh; continue requiring all actual costume UVs in [0,1]. No production gameplay change since the matched simulation.
+- โฮสต์เก็บผลงานตามเหตุการณ์จริง ไม่ส่งคะแนนต่อเฟรม เครื่องที่รับผลใช้ `roundOutcome.survivors` และ `roundOutcome.hunters` โดยตรง เรียก [สูตรกลาง](../../../src/score-system.js) จาก [ตัวจัดอันดับ](../../../src/round-ranking.js)
+- `scoreTotal` ต้องตรงกับ `score` ที่ส่งพร้อม `performance` และเท่ากับผลรวมจาก `scoreBreakdown` หากไม่มีข้อมูลหรือค่าขัดกันจะแสดง “ไม่มีข้อมูล” แยกจากศูนย์จริง
+- เรียงคะแนนมากไปน้อยในแต่ละทีม เมื่อคะแนนเท่ากันยึดลำดับในผลจบรอบ ใช้ลำดับก่อนเรียงหาเจ้าของรางวัลด้วย `scoreAwards` เพื่อให้ทุกเครื่องตัดสินการเสมอกันเหมือนกัน MVP และรางวัลแต่ละหมวดปรากฏเฉพาะเมื่อมีผลงาน
+- ข้อมูลผู้เล่นที่เสียชีวิตและออกจากเกมยังอยู่ในทีมเดิม ชัยชนะขึ้นกับผู้หนีสำเร็จเกินครึ่ง เสมอเมื่อหนีได้ครึ่งหนึ่งพอดี คะแนนรายบุคคลไม่มีผลต่อเกณฑ์นี้
+
+## ตรวจเหตุการณ์ที่พบไม่บ่อย
+
+ชุด [ทดสอบการจัดอันดับ](../../../test/round-ranking.test.js) ใช้การโจมตีจริงในโรงพยาบาล ผู้ล่าตัวที่สองโจมตีขณะผู้เล่นทำเควสได้คะแนนขัดเควส 50 จากนั้นผู้ล่าตัวแรกทำให้ผู้เล่นล้มขณะไม่มีเควส จึงไม่มีคะแนนขัดเควสเพิ่ม นาฬิกาลดตามเวลาจำลอง 0.025 วินาทีต่อขั้นเท่านั้น
+
+การพยุงเพื่อนให้ลุกได้ 150 คะแนน เริ่มรักษายังไม่ได้คะแนน จบขั้นตอนรักษาพร้อมกดตามจังหวะได้เพิ่ม 100 ครั้งเดียว ผู้เล่นสองคนทำเควสต่อกันได้คะแนนรวม 450 ตามสัดส่วนขั้นที่ทำ แม้คนแรกออกจากเกมก่อนเควสเสร็จ การตีภาพถ่ายของออสมันยังไม่มีคะแนนโจมตี ตรวจผลเมื่อโลกปิดและเกิดความเสียหายจริงใน [ชุดทดสอบออสมัน](../../../test/osman-host.test.js)
+
+## การทดสอบออนไลน์
+
+| โรงพยาบาลหลังเชื่อมต่อใหม่ | รอบถัดไปหลังเปิดโลกภาพถ่าย |
+| --- | --- |
+| ![คนที่ออกยังมีผลงาน](online-568.png) | ![คะแนนเก่าและรางวัลถูกล้าง](osman-568.png) |
+
+เซสชันที่สามหยุดผู้ล่าด้วยไฟฉายแล้วออกจากเกม คะแนน 60 ของผู้เล่นคนนี้ยังอยู่ในผลจบรอบทั้งสองเครื่อง รอบถัดไปเลือกออสมันจากล็อบบี้ เปิดกล้องจริงและยืนยันว่าผู้เล่นที่อยู่นอกโลกภาพถ่ายไม่เห็นข้อมูลร่างภาพ การกดชัตเตอร์เพียงอย่างเดียวไม่ได้คะแนน
+
+## การทดสอบซ้ำ
+
+ใช้ Node.js 22 ขึ้นไป ติดตั้ง Playwright และ Chromium สำหรับการทดสอบเบราว์เซอร์แยกจากชุดเกม สคริปต์รับ `PLAYWRIGHT_MODULE` และ `CHROMIUM_EXECUTABLE` เมื่อใช้ตำแหน่งติดตั้งเอง
+
+```sh
+npm ci
+npm test
+npm run build
+npx wrangler deploy --dry-run
+node scripts/check-round-outcome-network.mjs
+SCREENSHOT_DIR=/tmp/game-results node scripts/check-scored-results.mjs
+LOBBY_SHOTS=/tmp/game-lobby node scripts/check-lobby-map-switch.mjs
+SCREENSHOT_DIR=/tmp/game-solo node scripts/check-round-setup-ui.mjs
+```
+
+- [สคริปต์ตรวจคะแนน](../../../scripts/check-scored-results.mjs) ใช้หน้าจอเกมจริงบน Chromium 1280 × 720 และ 568 × 320 แบบสัมผัส พร้อมผู้เล่นคนที่สาม 760 × 428 ใช้ Miniflare ในเครื่องและช่องข้อมูล WebRTC ของเบราว์เซอร์ ตรวจการกลับมาที่นั่งเดิม การออกถาวร ความเท่ากันของผลจบรอบทั้งหมด การกลับล็อบบี้ระหว่างเปิดแผง การเล่นซ้ำ และการออกจากหน้าผล
+- สคริปต์ควบคุมตำแหน่ง การข้ามฉาก และเวลาจบรอบในบันเดิลทดสอบชั่วคราว คะแนนเกิดจากการทำงานของเกม เช่น ใช้ไฟฉายหยุดผู้ล่าและโจมตี ไม่ใส่คะแนนจำลอง โหมดปกติหยุดวาดฉากหลังซ้ำหลังเฟรมแรกเพื่อประหยัดเวลาบนเครื่องเรนเดอร์ด้วยซอฟต์แวร์ ใช้ `QA_FULL_RENDER=1` เมื่อต้องการวาดต่อเนื่อง สคริปต์ล็อบบี้และเตรียมเกมเปิดไฟล์ที่ build แล้ว
+- ทดสอบการเลื่อนรายการอิสระ ตำแหน่ง Canvas และปุ่มปิดแผง รวมถึงผลเก่าที่ตัดฟิลด์คะแนนออก ตรวจผลเสมอของโหมดคลาสสิกและหอพักด้วยสคริปต์เครือข่ายแยกที่จำลองช่องส่งข้อมูล
+- ภาพหน้าจอด้านบนใช้ [รอบ 94](survey-94.json) จากการจำลอง #150 เพื่อทำซ้ำกรณีผู้รอดชีวิต 8 คนเสียชีวิตและมีผู้ล่า 2 ตัว การทดสอบนี้เป็นการจำลองขนาดจอ ไม่ได้วัด FPS บนโทรศัพท์จริงหรือทดสอบเครือข่ายข้ามประเทศ
+
+## ข้อมูลอ้างอิงก่อนรวมงานแผนที่
+
+[ผลจำลอง #150 ที่ 23caa246](https://github.com/tanawutmalirum29-ux/03-33/actions/runs/52120173371) ตรงกับ main เดิมทุกคู่เมื่อเทียบ seed เดียวกัน 100 รอบต่อรุ่น ตรวจซ้ำจากไฟล์ผลจริงทั้ง 10 ชุด ผู้ล่าชนะ 58 ผู้รอดชีวิตชนะ 31 เสมอ 11 คนหนีได้ 152 จาก 438 ที่นั่ง คะแนนทั้ง 586 รายการตรงกับสูตรกลาง
+
+| เหตุการณ์ในชุด #150 | จำนวนครั้ง | รอบที่พบจาก 100 รอบ | สัดส่วนผู้เล่นที่ได้รับคะแนน |
+| --- | ---: | ---: | ---: |
+| ช่วยเพื่อนที่ล้ม | 120 | 45 | 85/438 |
+| รักษา | 2 | 2 | 2/438 (0.46%) |
+| ขัดเควส | 2 | 2 | 2/148 (1.35%) |
+
+เหตุการณ์รักษาและขัดเควสมีตัวอย่างน้อย จึงทดสอบแยกตามขั้นตอนด้านบน การจำลองนี้ใช้ประเภทผีเดิม 5 แบบและไม่ได้วัดสมดุลของออสมัน ผลจำลองหลังรวมงานแผนที่และออสมันแสดงแยกใน [PR รวม](https://github.com/tanawutmalirum29-ux/03-33/pull/153) ทำซ้ำได้ด้วยคำสั่งต่อไปนี้
+
+```sh
+node scripts/check-individual-score.mjs --count=100 --output=/tmp/score-release.json
+```
+
+[CI ของ #150 ที่ 08a1130](https://github.com/tanawutmalirum29-ux/03-33/actions/runs/52122804395) ผ่านครบ 1,359 ข้อ รวมการตรวจ UV ของชุดพยาบาลแยกจากดวงตาที่ไม่มีพื้นผิว การรวมงานครั้งนี้ยังตรวจเพดานจำนวนชิ้นส่วนหลังเปิดเอฟเฟกต์ และยืนยันว่าไม่มีการสร้างวัสดุดวงตาก่อนใช้งาน

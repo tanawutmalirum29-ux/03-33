@@ -18,6 +18,7 @@ const source=await fs.readFile("src/main.js","utf8");
 // frame. Keep resize, the complete game loop, signal traffic and DOM active.
 const entry=process.env.QA_FULL_RENDER?source:source.replace("const rendered=scene.render(","const rendered=$('loading').hidden||scene.render(");
 const hooks=`
+import {beginOsmanCapture as qaCapture} from "./osman-world.js";
 import {beamCanStun as qaBeam} from "./game.js";
 import {tickBeamStop as qaShine} from "./light-rules.js";
 import {scoreSnapshot as qaFacts} from "./score-system.js";
@@ -44,6 +45,13 @@ window.qa={
     h.attack.remaining=.01;
     step(game,{0:{yaw:0,pitch:0,forward:0,right:0}},.025);
     return qaFacts(game,h);
+  },
+  photo(){
+    const {owner,cameras}=osmanState(game);
+    const camera=cameras.find(c=>c.floor!==game.players[0].floor);
+    const {x,z,floor,yaw}=cameraControl(camera);
+    Object.assign(owner,{x,z,floor,yaw,active:true,wakeRemaining:0,skillLock:0});
+    return qaCapture(game,owner,camera.id);
   },
   expire(){game.seconds=.01},
   skip(){if(playing())finishFilm()},
@@ -228,12 +236,29 @@ async function online(host,guest){
     await p.locator("#room").waitFor({state:"visible"});
     assert.equal(await p.locator(".roundActor,.honorButton,.scoreDetail").count(),0);
   }
+  // Use the ordinary picker for the next round and the actual timed
+  // shutter. A photo on its own earns nothing and uses per-viewer frames.
+  await click(host,"#ghostSeats .seatSelect");
+  await click(host,'#choiceList button[value="osman"]');
+  await click(host,"#choiceList .characterConfirm");
+  await guest.locator('#ghostSeats img[data-role="osman"]').waitFor();
   await click(host,"#start");
   await Promise.all([host,guest].map(p=>p.waitForFunction(()=>qa.g?.hospital&&!qa.g.result)));
   assert.deepEqual(await host.evaluate(()=>qa.firstFacts),{});
+  assert(await host.evaluate(()=>qa.photo()));
+  await guest.waitForFunction(()=>qa.g.osman?.portal&&!qa.g.osman.inside);
+  assert.equal(await guest.evaluate(()=>qa.g.osman.echoes),undefined);
+  console.log("Osman portrait and photo-world projection OK");
   await host.evaluate(()=>qa.expire());
   await Promise.all([terminal(host),terminal(guest)]);
-  assert((await values(guest)).every(n=>n===0));
+  const next=await host.evaluate(()=>qa.g.roundOutcome);
+  assert.deepEqual(next,await guest.evaluate(()=>qa.g.roundOutcome));
+  assert.equal(next.hunters[0].type,"osman");
+  assert.equal(next.survivors.length,2);
+  const nextTotals=await values(guest);
+  assert.equal(nextTotals.length,4);
+  assert(nextTotals.every(n=>n===0));
+  await capture(guest,"osman-568");
   assert.equal(await guest.locator(".roundMvp,.honorButton").count(),0);
   await click(guest,"#homeButton");await click(host,"#homeButton");
   for(const p of [host,guest])assert.equal(await p.locator(".roundPoints").count(),0);
