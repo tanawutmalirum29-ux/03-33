@@ -159,6 +159,10 @@ export function createScene(canvas) {
 
   const classic=new T.Group();scene.add(classic);
   let dormScene;
+  // Three has updated both world matrices here, before uploading instances.
+  scene.onBeforeRender=(_renderer,_scene,lens)=>{
+    if(dormScene?.root.visible)dormScene.cull(lens);
+  };
   const shell = new T.Group();
   const architecture = builder(shell, materials);
   // Printed labels and room plates receive scene light; they do not emit it.

@@ -1,17 +1,28 @@
 import {readGrid} from "./nav-grid.js";
 import { ROMAN_WALL, romanWallBlocked } from "./roman-wall-geometry.js";
-import { dormHeight, flights, levels, plans, run, storey, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
+import { bedroomDoorFit, bedroomHead, portalHead, dormHeight, fireGates, flights, levels, plans, run, storey, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
 
 // Gate path collisions read authoritative permanent-open state, never cosmetic animation.
 const gateRoute={"ประตูหน้า":"front","รั้วหลัง":"rear","หนีไฟ":"fire"};
 const openExitGate=(game,b)=>b.kind==="gate"&&game?.exitOpenings?.[gateRoute[b.id]]?.open===true;
 
 export const sealed = (game,d) => d.number===312 && !game?.dorm?.done.includes("unlock");
-export const slab = d => ({x:d.x+d.side*.67,z:d.z-.59,w:1.26,d:.11,floor:d.floor});
+export function slab(d){
+  const {pin,arm,span}=bedroomDoorFit(d);
+  return {x:d.x+d.side*(pin+arm),z:d.z-arm+pin,w:span,d:d.w,floor:d.floor};
+}
 const contains = (b,x,z,r) => Math.abs(b.x-x)<b.w/2+r && Math.abs(b.z-z)<b.d/2+r;
-const solid = {},opaque = {};
+const solid = {},opaque = {},headers={};
 for(const f of levels){
-  const {props,walls}=plans[f];
+  const {props,walls,doors,rooms}=plans[f];
+  // Only the raised third-person lens can reach these crosspieces.
+  headers[f]=doors.map(d=>({...d,w:.24,bottom:bedroomHead-.028}));
+  for(const r of rooms){
+    const q=r.portal??r.bathroom?.opening;
+    if(!q)continue;
+    const width=q.width??q.w;
+    headers[f].push({x:q.x,z:q.z,w:q.axis==="z"?.18:width,d:q.axis==="z"?width:.18,bottom:portalHead-.0325});
+  }
   solid[f]=[...walls,...props.filter(p=>!p.walkable)];
   opaque[f]=[...walls.filter(w=>w.kind!=="rail"),
     ...props.filter(b=>["fridge","mail","vending","pillar","closet","files","tank","shelf","booth","bunk","car","washer"].includes(b.kind))];
@@ -34,6 +45,8 @@ export function dormClear(game,x,z,f,r=.23,lensY=0){
   if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
     lensY-r<=(lowProps[b.kind]??Infinity)))return false;
   if(f===1&&lensY-r<1.2&&contains(cartPosition(game.dorm),x,z,r))return false;
+  if(lensY+r>=portalHead-.0325&&headers[f].some(b=>lensY+r>=b.bottom&&contains(b,x,z,r)))return false;
+  if(x>23&&!game.dorm.done.includes("fireKey")&&fireGates[f].some(g=>contains(g,x,z,r)))return false;
   const s=stairAt({x,z});
   if(s&&(s.id==="C"&&!game.dorm.done.includes("fireKey") ||
     (z>s.z-run/2 ? f===4 : f===1)))return false;
@@ -50,6 +63,7 @@ export function dormSight(game,a,b){
   return clearRay(game,a,b,f);
 }
 function clearRay(game,a,b,f,standing=false){
+  if(Math.max(a.x,b.x)>23&&!game.dorm.done.includes("fireKey")&&fireGates[f].some(g=>intersects(a,b,g)))return false;
   if(curtains.some(c=>c.floor===f&&game?.dorm?.curtains?.includes(c.id)&&intersects(a,b,c)))return false;
   return !opaque[f].some(w=>!(standing&&(w.kind==="washer"||w.kind==="banister"))&&intersects(a,b,w))&&
     !plans[f].doors.some(d=>intersects(a,b,leaf(game,d)));
@@ -189,6 +203,7 @@ export function dormRoute(game,from,to){
       if((cost.get(m)??Infinity)<=next)return;
       const p=position(m);
       if(locked&&p.floor===gate312.floor&&contains(gate312,p.x,p.z,.24))return;
+      if(!fire&&p.x>23&&fireGates[p.floor].some(gate=>contains(gate,p.x,p.z,.24)))return;
       cost.set(m,next);prev.set(m,n);push(queue,{n:m,score:next+estimate(p,to),g:next});
     };
     for(let i=0;i<offsets.length;i++)if(open[n]&(2<<i))relax(n+offsets[i],.5);
@@ -225,6 +240,7 @@ export function nextTurn(game,p,to){
 export function dormShadowSources(game,f){
  return {fixed:(solid[f]??[]).filter(b=>b.kind!=="gate"),
  dynamic:[...(solid[f]??[]).filter(b=>b.kind==="gate"&&!openExitGate(game,b)),
+ ...(!game.dorm.done.includes("fireKey")?fireGates[f]??[]:[]),
  ...(f===1?[{...cartPosition(game.dorm),kind:"cart",id:"moving-cart"}]:[]),
  ...(plans[f]?.doors??[]).map(d=>({...leaf(game,d),kind:"door",id:d.number}))]};
 }

@@ -23,11 +23,17 @@ export function signAtlas(uniforms){
       ctx.save();ctx.translate(i%cols*w,Math.floor(i/cols)*h);
       ctx.fillStyle=green?"#314741":"#373e39";
       ctx.fillRect(0,0,w,h);
+      if(/^\d{3}$/.test(text)){
+        ctx.fillStyle=Number(text)>300?"#462f29":"#243936";
+        ctx.fillRect(0,0,w,h);
+        ctx.strokeStyle="#a79a74";ctx.lineWidth=3;
+        ctx.strokeRect(7,7,w-14,h-14);
+      }
       ctx.fillStyle="#696d60";
       for(const u of [11,w-11]){
         ctx.beginPath();ctx.arc(u,h/2,3.5,0,Math.PI*2);ctx.fill();
       }
-      ctx.fillStyle=green?"#a7b5a4":"#bcb7a1";
+      ctx.fillStyle=green?"#a7b5a4":/^\d{3}$/.test(text)?"#ddd2b0":"#bcb7a1";
       drawSignText(ctx,text,w,h);
       ctx.restore();
     }
@@ -55,10 +61,32 @@ export function doorPlaque(r,door,b,plate){
   const q=door??r.portal,alongX=q.axis==="x",side=Math.sign(alongX?q.z:q.x);
   const width=door ? .43 : .68,angle=alongX?(side>0?Math.PI:0):-side*half;
   // Beside the jamb, above the bell. Both screws land on the solid wall.
-  const offset=-((door?q.d:q.width)/2+width/2+.15);
+  const offset=-((door?q.d:q.width)/2+width/2+(door?.215:.15));
   const x=q.x+(alongX?offset:-side*.094),z=q.z+(alongX?-side*.094:offset);
   b.box(x,1.63,z,width+.022,width*.375+.022,.028,"plain",0x53554b,angle);
   plate(text,x+(alongX?0:-side*.017),1.63,z+(alongX?-side*.017:0),width,angle);
+}
+
+// Local u is screen-right. The mounting foot, display and keyboard
+// rotate together to face the station's actual use position.
+export function desktopMonitor(p,{box}){
+  const {x,z,dx,dz,id}=p,angle=Math.atan2(dx,dz);
+  const put=(u,y,v,w,h,d,tint,mat="plain")=>box(x+dz*u+dx*v,y,z-dx*u+dz*v,w,h,d,mat,tint,angle);
+  put(0,.934,-.13,.405,.038,.238,iron);
+  put(0,1.084,-.17,.091,.283,.078,dark);
+  put(0,1.429,-.107,.947,.605,.141,dark);
+  put(0,1.445,-.032,.881,.51,.028,0x4e7672,"screen");
+  put(0,1.65,-.014,.85,.064,.012,0x273f3e);
+  for(let j=0;j<5;j++){
+    put(-.334,1.556-j*.071,-.012,.117,.042,.013,0x2c4946);
+    put(-.022,1.556-j*.071,-.012,.435,.017,.013,0x315653);
+    put(.31,1.556-j*.071,-.012,.09,.026,.013,j===2?0xb99863:0x789383);
+  }
+  put(.389,1.158,-.034,.039,.018,.012,0x76957d,"screen");
+  if(id===201)return; // textbooks occupy the front edge
+  put(-.016,.943,.193,.649,.055,.213,iron);
+  for(let j=0;j<4;j++)put(-.032,.978,.121+.047*j,j===3?.404:.556,.02,.032,dark);
+  put(.39,.945,.205,.092,.06,.162,dark);
 }
 
 // Items sitting on the desks must leave the aisle and the handles clear.
@@ -87,10 +115,14 @@ export function deskDetails(p,b,art,plate){
     }
   }
   if(id==="สำนักงาน"||id==="อ่านหนังสือ"||id==="เก็บหลักฐาน"||id===201||id===311){
-    book(id===201?.19:0,.95,-.24,.08);
-    for(let i=0;i<4;i++)put(.04,.94+i*.055,.28,.44,.05,.38,[iron,red,paper,dark][i],i*.12);
+    book(id===201?.18:0,.94,-.24,.08);
+    for(let i=0;i<4;i++)put(id===201?.16:.04,.94+i*.05,.28,id===201?.293:.44,.05,.38,[iron,red,paper,dark][i],i*.09);
   }
   if(id==="CCTV"){
+    for(const k of [-1,1]){
+      put(k*.727,1.495,.164,.055,1.16,.071,iron);
+      for(const y of [1.25,1.84])put(k*.892,y,.136,.435,.072,.06,dark);
+    }
     for(const a of [-1,1])for(const y of [1.25,1.84]){
       const cx=.92*a,index=Number(a>0)+2*Number(y>1.5);
       put(cx,y,0,.75,.56,.26,dark);
@@ -202,18 +234,20 @@ export function deskDetails(p,b,art,plate){
   if(id===312){
     // A dated paper calendar, coiled cord, reels and May's star.
     const side=Math.sign(x);
-    // Calendar stands just behind the cassette recorder, facing the visitor.
-    put(.27*side,1.44,-.36,.055,.78,.57,paper);
-    put(.233*side,1.75,-.36,.035,.14,.57,red);
-    for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)put(.223*side,1.57-j*.112,-.36+i*.087,.019,.058,.049,i===1&&j===2?red:iron);
-    plate("12 ธ.ค.",x+.19*side,1.75,z-.36,.49,-half*side);
-    plate("★ เมย์",x+.051,1.06,z,.32,-half,true);
+    put(.358*side,1.69,.316,.145,.412,.071,iron);
+    // Clip the calendar to the boards, beside May's framed photograph.
+    put(.277*side,1.693,-.358,.038,.822,.574,wood);
+    put(.247*side,1.691,-.358,.027,.769,.534,paper);
+    put(.222*side,1.97,-.358,.032,.205,.535,red);
+    for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)put(.225*side,1.745-j*.112,-.358+i*.087,.024,.058,.049,i===1&&j===2?red:iron);
+    plate("12 ธ.ค.",x+.201*side,1.97,z-.358,.49,-half*side);
+    plate("★ เมย์",x+.182,1.434,z+.316,.349,-half,true);
     for(const k of [-1,1]){
       const reelZ=z-.28+k*.12;
       art.part(new T.TorusGeometry(.087,.016,5,18),x,1.16,reelZ,"plain",brass,0,0,half);
       for(let j=0;j<3;j++)put(0,1.165,-.28+k*.12,.018,.015,.14,dark,j*1.047);
     }
-    for(let j=0;j<6;j++)put(-.239,1.03,-.47+.08*j,.086,.052,.047,j===0?red:paper);
+    for(let j=0;j<6;j++)put(-.239,.963,-.47+.08*j,.086,.052,.047,j===0?red:paper);
   }
 }
 // Keep notice boards, papers, pipes and appliances attached to their
@@ -359,6 +393,10 @@ export function interactiveDetails(f,b,art,detail,build,updates,mats){
   }
   for(const c of curtains.filter(q=>q.floor===f)){
     b.box(c.x,2.57,c.z,.056,.06,c.d+.33,"plain",iron);
+    for(const k of [-1,1]){
+      b.box(c.x,3.043,c.z+k*(c.d/2+.09),.025,.934,.025,"plain",iron);
+      b.box(c.x,3.484,c.z+k*(c.d/2+.09),.108,.052,.108,"plain",iron);
+    }
     const cloth=new T.Group(),a=build(cloth);
     cloth.position.set(c.x,0,c.z-c.d/2);
     for(let i=0;i<12;i++){
@@ -672,6 +710,21 @@ export function dormMaterials(base,uniforms){
         }
       }
     }),
+    // Local UVs keep the riser faces textured even on vertical edges.
+    // Darken the return beneath each lip and the outer stringer joints.
+    tread:architectural(95,0,(c,r)=>{
+      c.fillStyle="#d5d4cd";c.fillRect(0,0,256,256);
+      for(let i=0;i<3700;i++){
+        c.fillStyle=i%3?"#54514731":"#ffffec7d";
+        c.fillRect(r()*256,r()*256,.3+r()*.7,1+r()*6);
+      }
+      for(const vertical of [false,true]){
+        const g=c.createLinearGradient(0,0,vertical?0:256,vertical?256:0);
+        g.addColorStop(0,"#24241c88");g.addColorStop(vertical?.24:.09,"#25231e00");
+        g.addColorStop(vertical?.78:.91,"#25231e00");g.addColorStop(1,"#24241c8a");
+        c.fillStyle=g;c.fillRect(0,0,256,256);
+      }
+    }),
     plaster:architectural(419,3,(c,r)=>{
       c.fillStyle="#aaa99d";c.fillRect(0,0,256,256);
       for(let i=0;i<75;i++){
@@ -792,7 +845,7 @@ export function roomDetails(r,b,art,plate,mats=null){
     // rendered in dorm-scene. A hinge-derived second frame would put
     // floating jambs into the living area when the parked leaf moves.
     // Ceiling exhaust and moisture discoloration above the shower.
-    at(q.x,3.31,q.z,.47,.11,.47,"enamel",0x9caaa4);
-    for(let i=-2;i<=2;i++)at(q.x+i*.071,3.237,q.z,.026,.02,.36,"plain",iron);
+    at(q.x,3.446,q.z,.47,.12,.47,"enamel",0x9caaa4);
+    for(let i=-2;i<=2;i++)at(q.x+i*.071,3.382,q.z,.026,.02,.36,"plain",iron);
   }
 }

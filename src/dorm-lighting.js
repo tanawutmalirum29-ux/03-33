@@ -122,6 +122,8 @@ export function dormLightMap(){
     for(const s of flights){
       if(floor>1)pool(s.x,s.z-run,2.4,3.6,1,null,.66);
       if(floor<4)pool(s.x,s.z,2.4,3.6,1,null,.66);
+      // Mid-flight reflectors leave a dim pool along the tread edges.
+      for(const k of [-1,1])pool(s.x+k*(s.w/2-.08),s.z-run/2,1.8,4.1,1,null,.29);
     }
     for(const p of [...walls,...props]){
       if(p.walkable||["rail","banister","gate"].includes(p.kind))continue;
