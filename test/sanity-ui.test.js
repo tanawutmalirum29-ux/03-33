@@ -12,13 +12,15 @@ test('sanity display is the complement of real local fear; stress lowers it and 
  assert.equal(sanityPercent({level:-1}),100);assert.equal(sanityPercent({level:2}),0);assert.equal(sanityPercent({level:NaN}),100);
 });
 test('sanity badge and own row receive an accessible exact percent with no rerender or network state',()=>{
- const attrs={},rowAttrs={},value={textContent:''},style={};
+ const attrs={},rowAttrs={},style={};
  const badge={dataset:{},style:{setProperty:(p,v)=>style[p]=v},setAttribute:(p,v)=>attrs[p]=v,
-  querySelector:()=>value,closest:()=>({dataset:{rosterLabel:'คุณ เหลือ 2 หัวใจ'},setAttribute:(p,v)=>rowAttrs[p]=v})};
+  closest:()=>({dataset:{rosterLabel:'คุณ เหลือ 2 หัวใจ'},setAttribute:(p,v)=>rowAttrs[p]=v})};
  applySanityBadge(badge,23);
  assert.equal(attrs['aria-label'],'สติ 23%');assert.equal(attrs['aria-valuenow'],'23');
- assert.equal(rowAttrs['aria-label'],'คุณ เหลือ 2 หัวใจ · สติ 23%');assert.equal(value.textContent,'23%');assert.equal(style['--sanity'],'0.23');assert.equal(badge.dataset.low,'true');
- applySanityBadge(badge,100);assert.equal(value.textContent,'100%');assert.equal(badge.dataset.low,'false');
+ assert.equal(rowAttrs['aria-label'],'คุณ เหลือ 2 หัวใจ · สติ 23%');assert.equal(style['--sanity-loss'],'77%');assert.equal(style['--sanity'],'0.23');assert.equal(badge.dataset.low,'true');
+ applySanityBadge(badge,100);assert.equal(style['--sanity-loss'],'0%');assert.equal(badge.dataset.low,'false');
+ for(const percent of [75,50,25,0]){applySanityBadge(badge,percent);assert.equal(style['--sanity-loss'],(100-percent)+'%');assert.equal(attrs['aria-valuenow'],String(percent));}
+ assert.equal(badge.title,undefined,'no visible percent tooltip');
 });
 
 test('eight-slot roster keeps a meter per living teammate, updates in place and hides all from hunters',async()=>{
@@ -28,7 +30,7 @@ test('eight-slot roster keeps a meter per living teammate, updates in place and 
   replaceChildren(...c){this.children=[];this.append(...c);}
   setAttribute(k,v){this.attrs[k]=v;}
   getAttribute(k){return this.attrs[k];}
-  set innerHTML(v){if(v.includes('sanityValue')){const n=new Node('span');n.className='sanityValue';this.append(n);}}
+  set innerHTML(v){this.html=v;for(const name of ['sanityDim','sanityBright'])if(v.includes(name)){const n=new Node('svg');n.className=name;this.append(n);}}
   querySelectorAll(selector){const match=n=>selector[0]==='.'?n.className.split(' ').includes(selector.slice(1)):selector==='button'?n.tag==='button':false;return this.children.flatMap(n=>[...(match(n)?[n]:[]),...n.querySelectorAll(selector)]);}
   querySelector(s){return this.querySelectorAll(s)[0]||null;}
   closest(s){return s==='.rosterPlayer'&&this.className==='rosterPlayer'?this:this.parentElement?.closest(s)||null;}
@@ -40,6 +42,8 @@ test('eight-slot roster keeps a meter per living teammate, updates in place and 
   const game={players,ghost:{slot:8},partner:{slot:9},teamSanity:Object.fromEntries(Object.keys(players).map(id=>[id,100])),team:{offers:{},callouts:{}}};
   team.refresh(game,0,true);const roster=ids.playerRoster,own=roster.children[0],badge=own.querySelector('.rosterSanity');
   assert.equal(roster.children.length,8);assert.equal(roster.dataset.large,'true');assert.equal(roster.querySelectorAll('.rosterSanity').length,8);assert(badge);
+  assert.equal(roster.querySelectorAll('.sanityDim').length,8);assert.equal(roster.querySelectorAll('.sanityBright').length,8);assert.equal(roster.querySelectorAll('.sanityValue').length,0);
+  assert(!badge.html.includes('%'));
   const friend=roster.children[3],friendBadge=friend.querySelector('.rosterSanity');
   game.teamSanity[0]=41;game.teamSanity[3]=12;team.refresh(game,0,true);assert.equal(own.querySelector('.rosterSanity'),badge);assert.match(own.getAttribute('aria-label'),/สติ 41%/);
   assert.equal(friend.querySelector('.rosterSanity'),friendBadge);assert.match(friend.getAttribute('aria-label'),/สติ 12%/);

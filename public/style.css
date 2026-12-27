@@ -1692,12 +1692,13 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .rosterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rosterHearts{font-size:1.05em;color:#ff7774;letter-spacing:.035em}
 .rosterVitals{display:flex;align-items:center;gap:.28em;white-space:nowrap;line-height:1}
-.rosterSanity{display:inline-flex;align-items:center;gap:.13em;color:#b8e7dc;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.88em;line-height:1}
-.rosterSanity{background-image:linear-gradient(90deg,currentColor calc(var(--sanity,1)*100%),#52615f55 0);background-size:100% 1px;background-position:center bottom;background-repeat:no-repeat;padding-bottom:1px}
-.rosterSanity svg{width:1.25em;height:1.25em;flex:none;color:#c6f2e5;opacity:calc(.5 + .5 * var(--sanity,1))}
-.rosterSanity[data-low=true],.rosterSanity[data-low=true] svg{color:#ffb08d}
-.sanityValue{display:inline-block;width:4ch;text-align:right}
-@media(max-width:420px),(max-height:350px){#playerRoster[data-large=true] .rosterSanity{gap:0;font-size:.82em}#playerRoster[data-large=true] .rosterSanity svg{width:1.05em;height:1.05em}}
+/* The same-sized brain is dim underneath; the bright copy is clipped
+   downward from the top by the interpolated host sanity loss. */
+.rosterSanity{position:relative;display:inline-block;flex:none;font-size:.88em;width:1.4em;height:1.25em;line-height:1;vertical-align:middle}
+.rosterSanity svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+.rosterSanity .sanityDim{color:#51645e}
+.rosterSanity .sanityBright{color:#c6f2e5;-webkit-clip-path:inset(var(--sanity-loss,0%) 0 0 0);clip-path:inset(var(--sanity-loss,0%) 0 0 0)}
+@media(max-width:420px),(max-height:350px){#playerRoster[data-large=true] .rosterSanity{font-size:.82em}}
 
 .rosterCallout{grid-column:1/-1;font-size:.85em;color:#b4efce;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rosterCallout[data-kind=danger]{color:#ffb0a0}

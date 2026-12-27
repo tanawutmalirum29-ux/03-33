@@ -145,12 +145,12 @@ test("bot receives the same authoritative stress formula, not packet-supplied sa
  meterTicks(g,10);assert.equal(g.teamSanity[0],85);
  assert.equal(hostSanityPercent({level:.123456}),87.7);assert.equal(sanityPercent({level:.123456}),88);
  assert.equal(codec(g,0).teamSanity[0],85);
- const value={textContent:""},attrs={},style={};
- const badge={dataset:{},style:{setProperty:(k,v)=>style[k]=v},setAttribute:(k,v)=>attrs[k]=v,querySelector:()=>value,closest:()=>null};
+ const attrs={},style={};
+ const badge={dataset:{},style:{setProperty:(k,v)=>style[k]=v},setAttribute:(k,v)=>attrs[k]=v,closest:()=>null};
  applySanityBadge(badge,100,0);applySanityBadge(badge,85,100);
- assert.equal(value.textContent,"100%");assert.equal(style["--sanity"],"1");
- applySanityBadge(badge,85,180);assert.equal(value.textContent,"93%");assert.equal(style["--sanity"],"0.925");
- applySanityBadge(badge,85,260);assert.equal(value.textContent,"85%");assert.equal(style["--sanity"],"0.85");
- applySanityBadge(badge,84.9,270);applySanityBadge(badge,84.9,350);assert.equal(value.textContent,"85%");assert.equal(style["--sanity"],"0.8495","bar changes even while rounded text is unchanged");
+ assert.equal(attrs["aria-valuenow"],"100");assert.equal(style["--sanity-loss"],"0%");assert.equal(style["--sanity"],"1");
+ applySanityBadge(badge,85,180);assert.equal(attrs["aria-valuenow"],"93");assert.equal(style["--sanity-loss"],"7.5%");assert.equal(style["--sanity"],"0.925");
+ applySanityBadge(badge,85,260);assert.equal(attrs["aria-valuenow"],"85");assert.equal(style["--sanity"],"0.85");assert.equal(style["--sanity-loss"],"15%");
+ applySanityBadge(badge,84.9,270);applySanityBadge(badge,84.9,350);assert.equal(attrs["aria-valuenow"],"85");assert.equal(style["--sanity"],"0.8495","brain darkening changes even while rounded accessibility value is unchanged");
  near(sanityFear(g,p),.15); // visual interpolation never changed host state
 });

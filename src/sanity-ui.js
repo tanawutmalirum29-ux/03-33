@@ -25,16 +25,19 @@ export function applySanityBadge(badge,percent,now){
   const target=Number.isFinite(percent)?Math.max(0,Math.min(100,percent)):100;
   const current=badgePercent(badge,target,now),safe=Math.round(current);
   const visual=String(Math.round(current*100)/10000);
-  if(badge.dataset.sanityVisual!==visual){badge.dataset.sanityVisual=visual;badge.style.setProperty("--sanity",visual);}
+  if(badge.dataset.sanityVisual!==visual){
+    badge.dataset.sanityVisual=visual;badge.style.setProperty("--sanity",visual);
+    // Clip only the bright layer. Loss advances from the brain's top,
+    // while the remaining sanity stays visible from the bottom.
+    badge.style.setProperty("--sanity-loss",`${Math.round((100-current)*100)/100}%`);
+  }
   if(badge.dataset.sanity===String(safe))return;
   badge.dataset.sanity=String(safe);
   badge.dataset.low=String(safe<=25);
   badge.setAttribute('aria-label',`สติ ${safe}%`);
   badge.setAttribute('aria-valuenow',String(safe));
-  badge.title=`สติ ${safe}%`;
   const row=badge.closest?.('.rosterPlayer');
   if(row?.dataset.rosterLabel)row.setAttribute('aria-label',`${row.dataset.rosterLabel} · สติ ${safe}%`);
-  const value=badge.querySelector('.sanityValue');if(value)value.textContent=`${safe}%`;
 }
 
 
