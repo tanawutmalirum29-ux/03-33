@@ -23,15 +23,15 @@ export function finishInpatient({box},r,plan,plate){
   local(0,.018,.26-d/2,1.44,.01,.24,trim);
   for(const s of both){
     local(s*(w/2-.221),.014,0,.07,.007,d-.38,trim);
-    if(r.doors.some(k=>k==="F2-043-door-1")&&s===Math.sign(-32.5-x))continue;
+    if(r.links.some(q=>Math.abs(q.x-x-s*w/2)<.01&&q.z===z))continue;
     // High dado kept above the grilles and any furniture.
     local(s*(w/2-.099),2.434,0,.027,.267,d-.23,trim,"plaster");
     local(s*(w/2-.104),2.627,0,.031,.037,d-.23,steel);
   }
   // Colour-coded return signs use the centre of the real opening.
-  const leaf=plan.doors.find(q=>q.roomCode===r.code&&Math.abs(q.z-rear)<.01);
+  const leaf=r.service;
   if(leaf){
-    const text=zone==="isolation"?"ถอดชุด • ส่งคืน":zone==="mental"?"เจ้าหน้าที่":zone==="wash"?"ทางออก":"ทางบริการ";
+    const text=zone==="staff"?"ทางเข้าวอร์ด":zone==="ward"?"รับส่งผู้ป่วย":"ทางบริการ";
     box(leaf.x,2.68,rear,1.66,.389,.232,"plain",ink);
     plate(text,leaf.x,2.68,rear-dir*.124,1.62,.36,inner,sign);
     plate(r.code,leaf.x,2.68,rear+dir*.124,1.62,.36,pi-inner,sign);

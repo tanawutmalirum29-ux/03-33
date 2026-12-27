@@ -27,11 +27,6 @@ export function outpatientLayout(rooms,props){
     const own=props.filter(p=>p.roomName===r.name);
     const station=own.find(p=>p.kind==="station");
     station.model="desk"+n;
-    if(r.style!=="lobby"&&r.links.slice(1).some(q=>q.x===r.x)){
-      // Keep the approach and contact edge. The service route behind the
-      // old .80 m desk was narrower than a player's diameter.
-      station.d=.40;station.z-=r.dir*.20;
-    }
     const items=own.filter(p=>p!==station).sort((a,b)=>a.x-b.x);
     const at=(p,u,v,w,d)=>Object.assign(p,{x:r.x+u,z:r.z+r.dir*v,w,d});
     const add=(model,u,v,w,d,kind="cart")=>{
@@ -59,15 +54,15 @@ export function outpatientLayout(rooms,props){
       case 1:
         at(items[0],-3.10,.08,1.86,3.17);
         at(items[1],-4.84,.62,.24,2.45);
-        at(items[2],2.41,1.66,1.1,2.55);
-        at(items[3],4.61,-.62,1.17,2.69);
+        at(items[2],4.07,1.66,1.1,2.55);
+        at(items[3],6.06,-.62,1.17,2.69);
         break;
       case 2:add("printer",-3.79,3.28,1.92,.93);add("archiveCart",2.76,-2.85,1.33,.76);break;
-      case 3:add("coldBox",2.58,-2.39,1.76,1);break;
+      case 3:at(items[1],2.96,.33,1.25,2.35);add("coldBox",2.58,-2.39,1.76,1);break;
       case 4:
-        at(items[2],3.75,-.81,1.16,4.96);
+        at(items[2],4.28,-.81,1.16,4.96);
         add("issue",-4.64,3.51,4.6,1.1,"unit");
-        add("medCart",3.52,2.97,1.16,.77);
+        add("medCart",4.28,2.97,1.16,.77);
         break;
       case 5:
         at(items[1],-6.53,.22,1.22,2.63);
@@ -102,7 +97,7 @@ export function outpatientLayout(rooms,props){
       case 15:add("cargoCart",3.69,-2.92,2.14,1.03);break;
       case 16:add("phlebotomy",2.16,2.88,1.01,1.06);break;
       case 17:add("crash",-2.69,2.68,1.04,1.16);break;
-      case 18:add("screen",-2.12,.58,.105,2.66,"unit");break;
+      case 18:add("screen",-3.04,.58,.105,2.66,"unit");break;
       case 19:case 20:case 26:
         at(items[1],3.65,n===26?.91:-.15,1.36,n===20?1.34:2.94);
         add("rowSeats",n===19?-3.12:-2.91,n===26?1.92:2.18,n===26?2.88:2.42,.78,"bench");
@@ -115,20 +110,27 @@ export function outpatientLayout(rooms,props){
         const count=n===22||n===28?2:1;
         for(let j=0;j<=count;j++){
           const v=first+span*j;
-          add("divider",2.05,v,1.64,.065,"unit");
+          add("divider",3.30,v,1.64,.065,"unit");
           if(j===count)continue;
-          add("openLeaf",1.24,v+.32,.07,.57,"unit");
-          if(j===0)at(items[1],2.39,v+.61*span,.89,.7);
-          else add("wc",2.39,v+.61*span,.89,.7);
+          add("openLeaf",2.49,v+.32,.07,.57,"unit");
+          if(j===0)at(items[1],3.64,v+.61*span,.89,.7);
+          else add("wc",3.64,v+.61*span,.89,.7);
         }
-        if(n===21)for(const v of [-2.6,-1.41])add("urinal",2.53,v,.59,.77);
-        if(n===28)add("infantShelf",-2.36,-2.45,.85,1.13);
+        if(n===21)for(const v of [-2.6,-1.41])add("urinal",3.78,v,.59,.77);
+        if(n===28)add("infantShelf",-3.61,-2.45,.85,1.13);
         add("bin",-2.08,2.48,.61,.69);
         break;
       }
       case 23:at(items[1],2.69,.59,1.51,2.47);add("phlebotomy",2.35,-2.54,1.23,.94);break;
-      case 24:add("drinks",-2.59,2.7,1.18,1.83,"unit");add("basket",2.29,-2.5,.99,.83);break;
-      case 25:add("screens",2.68,-2.65,1.86,.85,"unit");break;
+      case 24:
+        // Two parallel shelf runs with a clear central walk to checkout.
+        at(items[1],4.34,0,.94,4.8);
+        for(const s of [-1,1])add("grocery",s*1.84,0,.7,3.54,"unit");
+        add("drinks",-4.02,2.78,1.18,1.83,"unit");
+        add("basket",2.29,-3,.99,.83);break;
+      case 25:
+        at(items[1],4.21,.44,1.18,3.56);
+        add("screens",3.58,-2.65,1.86,.85,"unit");break;
       case 27:at(items[1],3.6,.66,1.23,3.67);break;
       // These small bays share side doors. Fit instruments against the
       // back wall, away from the path between the adjacent rooms.
@@ -136,7 +138,9 @@ export function outpatientLayout(rooms,props){
         const u=items[0].x>r.x?-2.15:2.15;
         const model=({32:"spirometer",33:"caseFiles",37:"eyeChair",38:"entChair",42:"gauze",
           43:"suture",47:"battery",48:"linen"})[n];
-        add(model,u,1.93,1.41,1.01,[33,47,48].includes(n)?"unit":"cart");break;
+        if(r.links.length===1)add(model,Math.sign(u)*2.34,0,1.41,1.01,[47,48].includes(n)?"unit":"cart");
+        else add(model,u,1.93,1.41,1.01,n===33?"unit":"cart");
+        break;
       }
     }
   }
@@ -148,15 +152,15 @@ export function outpatientLayout(rooms,props){
 // These are the centres of the painted paths, in host metres. Keep the
 // lobby bends outside the two seat rows and the reception counter.
 export const outpatientPaths={
-  registration:[[.08,39.81],[.08,28.77],[21,28.77],[21,30.1]],
+  registration:[[.08,39.81],[.08,28.77],[20.75,28.77],[20.75,30.1]],
   triage:[[20.75,28.36],[.49,28.36],[.49,8.09],[3.39,8.09],[3.39,-.44],[-3.33,-.44],
     [-3.33,-7.48],[-6.23,-7.48],[-6.23,-22.65],[-20,-22.65],[-20,-30]],
   emergency:[[-48.23,-9.984],[-32,-9.984],[-32,-11.42]],
   west:[[-47.18,-9.984],[-47.18,.382],[-11.54,.382]],
-  imaging:[[-13,-11.39],[-13,-9.55],[12,-9.55],[12,-11.41]],
+  imaging:[[-14.1,-11.39],[-14.1,-9.55],[10.6,-9.55],[10.6,-11.41]],
   ct:[[0,-11.38],[0,-.73]],
-  laboratory:[[.37,-9.21],[26,-9.21],[26,-11.43]],
-  pharmacy:[[2.98,1.13],[2.98,9.46],[22,9.46],[22,10.42]],
+  laboratory:[[.37,-9.21],[25.5,-9.21],[25.5,-11.43]],
+  pharmacy:[[2.98,1.13],[2.98,9.46],[21.5,9.46],[21.5,10.42]],
   left:[[-11,-.277],[-43,-.277]],right:[[11,-.277],[43,-.277]],
   ambulance:[[-55,-15.74],[-51.621,-15.74],[-51.621,-10.056],[-48.23,-10.056]]
 };

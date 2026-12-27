@@ -136,8 +136,12 @@ function basePlan(c,game,floor){
    const plan=hospitalPlans[floor],shape=floor===F1?grounds:outlines[floor];
    c.beginPath();shape.forEach(([x,z],i)=>i?c.lineTo(X(x),Y(z)):c.moveTo(X(x),Y(z)));c.closePath();c.fillStyle="#263a39";c.fill();
    for(const r of plan.rooms)rect(r,"#1a2e2d");
-   for(const w of plan.walls)rect(w,"#879b94",1);
-   for(const q of cores)rect({x:q.x,z:q.z,w:4,d:6},"#5e756c",2);
+   for(const w of plan.walls){
+     if(!w.angle){rect(w,"#879b94",1);continue;}
+     c.save();c.translate(X(w.x),Y(w.z));c.rotate(-w.angle);
+     c.fillStyle="#879b94";c.fillRect(-w.w*scale/2,-.5,w.w*scale,Math.max(1,w.d*scale));c.restore();
+   }
+   for(const q of plan.props)if(q.kind==="stairwell"||q.kind==="lift")rect(q,"#5e756c",2);
    c.textAlign="center";c.textBaseline="middle";c.font="8px sans-serif";c.fillStyle="#a6b7b0";
    for(const r of plan.rooms)if(r.w>8&&r.d>6)c.fillText(String(r.code).split("-").at(-1),X(r.x),Y(r.z));
  }else if(game.dorm){
@@ -169,6 +173,13 @@ function drawDiamond(c,x,y,r,color){
 }
 function drawDynamic(c,game,map,yaw){
  const {scale,X,Y}=floorProjection(game,map.floor);
+ if(game.hospital){
+   c.fillStyle="#de8563";
+   for(const d of hospitalPlans[map.floor].doors)if(game.hospital.closed[d.id]){
+     const w=Math.max(1.4,d.w*scale),h=Math.max(1.4,d.d*scale);
+     c.fillRect(X(d.x)-w/2,Y(d.z)-h/2,w,h);
+   }
+ }
  if(map.pulse){
    c.beginPath();c.arc(X(map.pulse.x),Y(map.pulse.z),Math.max(1,map.pulse.radius*scale),0,Math.PI*2);
    c.lineWidth=3;c.strokeStyle="#83f1d9";c.stroke();

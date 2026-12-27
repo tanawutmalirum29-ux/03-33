@@ -1,19 +1,16 @@
 // F2 only. Coordinates in a bay are measured from its centre, positive v
 // towards the service wall. Keep the front, worktop face and warp on axis.
 export const routes=[
-  {id:"bed",color:"#168fa3",points:[[13,22.6],[14,21],[14,9.8],[12.45,9.45],[12.45,-9.75],[5,-9.75],[5,-13]]},
+  {id:"bed",color:"#168fa3",points:[[13,22.6],[14,21],[14,9.8],[12.45,9.45],[12.45,-9.75],[5.4,-9.75],[5.4,-13]]},
   {id:"theatre",color:"#168fa3",points:[[-40.22,-6.84],[-40.22,-9.65],[-39,-9.65],[-39,-13]]},
   {id:"recovery",color:"#168fa3",points:[[-9,-13],[-9,-9.77],[24.78,-9.77],[24.78,-6.65]]},
   {id:"clean",color:"#75942b",points:[[17,22.6],[14,20.6],[14,9.45],[12.3,9.45],[12.3,1.1],[16.5,1.1],[16.5,4]]},
   {id:"sterile",color:"#75942b",points:[[22.9,4],[22.9,-1.1],[12.6,-1.1],[12.6,-9.59],[-19,-9.59],[-19,-13]]},
-  {id:"return",color:"#ab6554",points:[[-17.12,-16.6],[-17.12,-21.5],[13.76,-21.5],[13.76,-9.2],[12.6,-9.2],[12.6,-.3],[46.65,-.3],[46.65,9.35],[31.18,9.35],[31.18,6.6]]}
+  {id:"return",color:"#ab6554",points:[[-17.12,-16.6],[-17.12,-21.5],[13.76,-21.5],[13.76,-9.2],[12.6,-9.2],[12.6,-.3],[29.3,-.3],[29.3,4]]}
 ];
 
-// The two compact on-call rooms clear the east stretcher lane. Opposite
-// handed bays have the shelter on the east, so discharge on the west.
+// Keep the original shelter on the aisle-facing side of each bay.
 const mirrored=new Set(["VIP 3","แยกโรค 2","จิตเวช 2","ห้องน้ำ 1"]);
-export const serviceOffset=r=>(mirrored.has(r.name)?-1:1)*(r.w<6?1.55:1.88);
-export const newService=new Set(["เตรียมผ่าตัด 2","พักฟื้น 1","แยกโรค 2","แยกโรค 4","จิตเวช 3","ห้องน้ำ 1"]);
 
 export function inpatientEquipment(r,prop,spot){
   const {name,x,z,dir,w,d,style}=r,side=mirrored.has(name)?1:-1;
@@ -35,7 +32,7 @@ export function inpatientEquipment(r,prop,spot){
   const locker=()=>hide(put("shelf","locker",side*(w/2-1.04),0,1.25,2.35));
   // Face is 0.74 m from the authored station. Even the offset release
   // lever is within the hand rig's reach at the station itself.
-  const desk=put("station","chart",0,d/2-.86,w<6?1.22:1.68,.96);
+  const desk=put("station","chart",0,d/2-.73,1.68,1.22);
   const category=(zone,model)=>{r.zone=zone;desk.model=model;};
   if(style==="surgery"){
     category("theatre","scrub");desk.variant=no;
@@ -43,7 +40,7 @@ export function inpatientEquipment(r,prop,spot){
     hide(bed("theatre",u,0,no));
     cart("anaesthetic",u,2.05,1.15,1.04,no);
     unit("instruments",-3.87,.62,.9,2.36);
-    cart("tray",.99,[0,.2,-.44,.51,-.15][no],.74,1.14,no);
+    cart("tray",.68,[0,.2,-.44,.51,-.15][no],.74,1.14,no);
     cart(["","crash","scopeTower","ecg","infusion"][no],3.57,.33,1.21,1.61);
     unit("meds",-3.72,3.07,1.08,1.38);
     return;
@@ -65,11 +62,11 @@ export function inpatientEquipment(r,prop,spot){
   if(name.startsWith("ผู้ป่วยรวม")){
     category("ward","rounds");
     for(const s of [-1,1])for(const j of [0,1]){
-      const u=s*(j?2.28:4.82);
+      const u=s*(j?3.03:5.42);
       const patient=bed("general",u,0,(no+j+(s>0?1:0))%3);
       if(!j&&s<0)hide(patient);
       cart("drawers",u-(j?-1:1)*s*.87,.77,.43,.72);
-      if(!j)unit("screen",s*3.55,-.29,.08,2.75);
+      if(!j)unit("screen",s*4.23,-.29,.08,2.75);
     }
     cart(no%2?"linenCart":"tray",-2.76,3.09,1.02,1.21);
     return;
@@ -101,16 +98,17 @@ export function inpatientEquipment(r,prop,spot){
     const prep=name.startsWith("เตรียม");
     category(prep?"theatre":"recovery",prep?"scrub":no===1?"recorder":"relay");
     hide(bed(prep?"prep":"recovery",-1.98));
-    if(prep)unit("instruments",2.66,-.18,.78,1.76);
-    else cart("ventilator",2.48,-.16,1.01,1.59);
+    // Leave a straight transfer lane from the recovery corridor.
+    if(prep)unit("instruments",2.56,-1.64,.78,1.76);
+    else cart("ventilator",2.48,r.service?-1.62:.45,1.01,1.59);
     cart(prep?"tray":"gasPost",-2.27,1.94,1.01,1.03);
     if(!prep)unit("screen",-1.1,-.06,.08,1.85);
     return;
   }
   if(/ห้องแยก|แยกโรค/.test(name)){
     category("isolation",no===2?"file":no===3?"archive":"isolate");
-    hide(bed("isolation",side*(w/2-1.26)));
-    cart("hazard",side*1.47,1.94,.91,.91);
+    hide(bed("isolation",side*(w/2-.86)));
+    cart("hazard",side*2.52,2.08,.91,.91);
     unit("gown",-side*(w/2-.77),-.61,1.05,1.71);
     unit("screen",-side*1.32,-1.76,.08,1.21);
     if(w>=8)cart("ventilator",2.59,2.96,1.10,1.26);
@@ -125,13 +123,13 @@ export function inpatientEquipment(r,prop,spot){
   }
   if(style==="nurse"){
     category("staff","intercom");locker();
-    cart("triageBed",2.98,-.38,1.21,2.21);
+    cart("triageBed",3.22,-.64,1.21,2.21);
     cart("tapeStore",-2.86,1.93,1.54,1.01);
     return;
   }
   if(style==="security"){
     category("control","console");locker();
-    unit("network",2.28,1.13,.96,3.42);
+    unit("network",w/2-.72,1.13,.96,3.42);
     cart("tapeStore",-1.89,2.82,1.43,1.29);
     return;
   }

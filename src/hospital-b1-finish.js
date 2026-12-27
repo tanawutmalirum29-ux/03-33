@@ -62,12 +62,7 @@ export function finishDepartment(b,r,plan,plate){
   }
   box(x,.018,front+dir*.21,1.48,.009,.215,"plain",color);
   plate(code+"  ·  "+label,x,2.76,front+dir*.132,2.39,.62,facing(-dir),"#273f40");
-  const twin=r.links.length>1;
-  if(twin){
-    plate(code+" · บริการ",x,2.78,back+dir*.11,2.36,.56,facing(-dir));
-    wallSign(label,-dir*w*.27,2.68,2.23,.55);
-    wallSign("ทางส่งของ",dir*w*.27,2.68,2.23,.55,0x37655f);
-  }else wallSign(label,0,2.68,2.24,.51);
+  wallSign(label,0,2.68,2.24,.51);
   if(id===0||id===1||id===5){
     // Standing strip on the aisle side of each operable console.
     const q=r.station;
@@ -89,14 +84,14 @@ export function finishDepartment(b,r,plan,plate){
     }
     if(id===0){
       for(const s of both){
-        const u=x+s*4.42;
+        const u=x+s*(w/2-.58);
         for(const k of both)box(u+k*.21,3.57,z,.071,.165,d-.24,"plain",steel);
         for(let i=0;i<8;i++)box(u,3.78,z-3.5+i,.51,.41,.04,"plain",dark);
         const v=z-dir*2.52;
         wire([[u,3.52,v],[u,3.01,v],[u-s*.34,2.67,v+.33*dir],[u-s*.44,2.58,v+.68*dir]],.047,dark);
       }
-      box(x,3.53,z,8.98,.106,.26,"plain",steel);
-      for(const k of both)box(x,3.60,z+k*.075,8.71,.066,.055,"plain",k>0?red:dark);
+      box(x,3.53,z,w-1.02,.106,.26,"plain",steel);
+      for(const k of both)box(x,3.60,z+k*.075,w-1.29,.066,.055,"plain",k>0?red:dark);
     }else{
       const pipe=(x1,x2,v,y,col)=>box((x1+x2)/2,y,v,Math.abs(x1-x2)+.15,.17,.17,"plain",col);
       if(id===1){
@@ -111,7 +106,7 @@ export function finishDepartment(b,r,plan,plate){
         pipe(q.x+dir*.32,t.x,v,3.52,blue);
         box(t.x,3.52,(v+t.z)/2,.18,.17,Math.abs(v-t.z)+.13,"plain",blue);
         // Wall-mounted hydraulic schematic, with inlet and outlet branches.
-        const sx=x-4.83;
+        const sx=x-w/2+.17;
         box(sx,1.86,z,.083,1.32,2.46,"plain",cream);
         for(const k of both){
           box(sx+.047,1.86+k*.34,z,.024,.041,1.95,"plain",k>0?blue:red);
