@@ -333,6 +333,7 @@
     <div class="wheelCenter"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play-ping"/></svg></div>
   </div>
   <div id="dot"></div>
+  <div id="traceIncoming" role="alert" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play-danger"/></svg>ผู้ล่ากำลังวาร์ปมา</div>
   <div id="traceMarkers" hidden aria-hidden="true"></div>
   <div id="traceAimHint" hidden role="status" aria-live="polite"></div>
   <div id="soundDirections" aria-label="ทิศเสียงที่ผีได้ยิน" hidden><div class="soundDirection" role="img" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg></div><div class="soundDirection" role="img" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg></div><div class="soundDirection" role="img" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3L28 24L16 19L4 24Z" fill="currentColor"/></svg></div></div>
@@ -434,6 +435,7 @@
       <small id="shadowRangeInfo" hidden aria-live="polite">2.00 ม.</small>
     </div>
     <button id="crouch" type="button" hidden aria-pressed="false" aria-label="ย่อง · X"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hunt-crouch"/></svg><span id="postureCaption" class="actionCaption" aria-hidden="true"></span><kbd>X</kbd></button>
+    <button id="traceCancel" type="button" aria-label="ยกเลิกการเล็งวาร์ป" aria-keyshortcuts="Escape" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hunt-cancel"/></svg><span class="actionCaption">ยกเลิก</span><kbd>Esc</kbd></button>
     <button id="perkAction" type="button" aria-label="เปิร์กผี · กด Q" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-golden"/></svg><b aria-hidden="true"></b><small class="perkUses" aria-hidden="true" hidden></small><span id="perkCaption" class="actionCaption" aria-hidden="true"></span><kbd aria-hidden="true">Q</kbd></button>
     <button id="attack" type="button" aria-label="โจมตี" data-state="ready" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hunt-claw"/></svg><span>โจมตี</span><small class="attackRange" aria-hidden="true">2.2 ม.</small><kbd>Space</kbd></button>
   </div>

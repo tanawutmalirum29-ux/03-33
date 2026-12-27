@@ -1,5 +1,5 @@
 /* Dorm equipment. Size to the logical play surface, including portrait rotation. */
-#hud:has(#dormWork:not([hidden])) > :not(#dormWork,#injury){visibility:hidden}
+#hud:has(#dormWork:not([hidden])) > :not(#dormWork,#injury,#traceIncoming){visibility:hidden}
 #dormWork{
   --amber:#ffd28b;--jade:#a2f3d3;--steel:#aec4bb;--seam:#acc5b542;
   --screen:repeating-linear-gradient(#03110f33 0 2px,#8ccd9d0a 2px 3px),radial-gradient(ellipse at center,#102b25,#030b0a);

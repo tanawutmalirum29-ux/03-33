@@ -447,7 +447,8 @@ export function createScene(canvas) {
     // paths change its geometry without dispatching a window resize.
     if (!syncViewport(lowQuality)) return false;
     const t = time * 0.001;
-    teamHitSilhouettes.observe(bloodGame,t);traceVisual.observe(bloodGame,t);
+    teamHitSilhouettes.observe(bloodGame,t);
+    traceVisual.observe(game,t,shot?null:game?.players?.[me]);
     motes.visible=!game?.dorm&&!game?.hospital;
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
@@ -787,6 +788,7 @@ export function createScene(canvas) {
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
+    traceVisual.body(0,g,ghost,hunting,t);
     const partner=game?.partner;
     if(partner&&self&&(partner.active||fallingVisible(partner))&&!partner.transit&&(!hunterRespawning(partner)||fallingVisible(partner))&&!partner.obscured&&!isCloaked(partner)&&
       Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&actorLayer(game,self,partner)){
@@ -799,9 +801,10 @@ export function createScene(canvas) {
       }
       if(fallingVisible(partner)){other.visible=true;vision.appearance(other,null);}
       if(other.visible){
-        other.position.set(partner.x,height(partner),partner.z);other.rotation.y=partner.yaw;
+        other.position.set(partner.x,height(partner),partner.z);other.rotation.set(0,partner.yaw,0);
         detailLevel(other,actorDistance(game,self,partner));
         poseGhost(other,{...partner,modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
+        traceVisual.body(1,partner,other,false,t);
         const partnerScale=partner.type==="cursedDoll"?.55:1;
         partnerWard.visible=!!partner.stun;partnerWard.position.set(partner.x,height(partner)+1.1*partnerScale,partner.z);partnerWard.scale.set(1.86*partnerScale,2.78*partnerScale,1);
         partnerGold.visible=goldProtected(partner);partnerGold.position.set(partner.x,height(partner)+1.1*partnerScale,partner.z);partnerGold.scale.set(1.65*partnerScale,2.65*partnerScale,1);

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { createTraceWarp } from "./trace-warp.js";
 import { height } from "./stairs.js";
 import { TRACE,traceTargets,traceAimTarget,traceWarnings } from "./trace-perk.js";
 
@@ -6,12 +7,30 @@ const finite=q=>q&&[q.x,q.y,q.z,q.floor].every(Number.isFinite);
 export const traceFloorLabel=f=>({1:"ชั้น 1",2:"ชั้น 2",3:"ชั้น 3",4:"ดาดฟ้า",10:"B1",11:"ชั้น 1",12:"ชั้น 2",13:"ดาดฟ้า"})[f]??"";
 export function createTraceVisual(scene,doc=globalThis.document){
  const layer=doc?.getElementById("traceMarkers"),hint=doc?.getElementById("traceAimHint"),hud=doc?.getElementById("hud");
+ const incoming=doc?.getElementById("traceIncoming"),warp=createTraceWarp(scene);
+ let effects=false,quiet=false;
  const nodes=new Map(),point=new T.Vector3(),eye=new T.Vector3(),projections=new WeakMap();
  // Host derives current warning duration from traceChannel. Only the guest
  // actually carries a projected array, which can be reused during packet loss.
- function observe(game,t){
+ function track(game,t){
+  warp.observe(game,t);
   const next=game?.traceWarnings;
   if(Array.isArray(next)&&!projections.has(next))projections.set(next,t);
+ }
+ const warningAge=(game,t)=>Math.max(0,t-(projections.get(game.traceWarnings)??t));
+ // The HUD follows the local survivor, even while at a workbench or on
+ // CCTV. Never measure from a camera, a watched teammate or a hunter.
+ function observe(game,t,player){
+  track(game,t);
+  if(!incoming)return;
+  let near=false;
+  if(game&&!game.result&&player?.job&&!player.eliminated&&!player.escaped&&!player.transit&&
+     (game.traceWarnings?.length||game.ghost?.traceChannel||game.partner?.traceChannel)){
+   const age=warningAge(game,t);
+   near=traceWarnings(game).some(w=>w&&w.floor===player.floor&&w.remaining>age&&
+    Math.hypot(w.x-player.x,w.z-player.z)<=TRACE.warningRadius);
+  }
+  if(incoming.hidden===near)incoming.hidden=!near;
  }
  // A real gold floor region, not merely a changing reticle. It is shown
  // only to the aiming hunter and may intentionally identify another floor.
@@ -21,42 +40,30 @@ export function createTraceVisual(scene,doc=globalThis.document){
  const center=new T.Mesh(new T.CircleGeometry(.72,32),
   new T.MeshBasicMaterial({color:0xefd96d,transparent:true,opacity:.23,depthTest:false,depthWrite:false,side:T.DoubleSide}));
  center.rotation.x=-Math.PI/2;center.renderOrder=79;center.visible=false;scene.add(center);
- // Two bounded warning meshes. World depth remains active: a wall is still
- // opaque. The pillar is anchored to the actual host-committed landing.
- const pillarGeo=new T.CylinderGeometry(.22,.39,3.0,10,1,true);
- const pillarMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
-  uniforms:{time:{value:0}},
-  vertexShader:"varying vec2 uvAt;void main(){uvAt=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-  fragmentShader:`varying vec2 uvAt;uniform float time;void main(){
-    float swirl=sin(uvAt.x*38.+uvAt.y*17.-time*11.);
-    float fade=smoothstep(0.,.08,uvAt.y)*(1.-smoothstep(.78,1.,uvAt.y));
-    vec3 color=mix(vec3(.013,.004,.006),vec3(.91,.014,.045),smoothstep(-.42,.51,swirl));
-    gl_FragColor=vec4(color,fade*(.56+.38*smoothstep(-.4,.7,swirl)));
-  }`});
- const coreMat=new T.MeshBasicMaterial({color:0x16030a,transparent:true,opacity:.82,depthWrite:false});
- const baseMat=new T.MeshBasicMaterial({color:0xff183a,transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide});
- const coreGeo=new T.CylinderGeometry(.12,.18,2.85,8),baseGeo=new T.RingGeometry(.32,.62,24);
- const warnings=Array.from({length:2},()=>{const group=new T.Group(),shaft=new T.Mesh(pillarGeo,pillarMat),core=new T.Mesh(coreGeo,coreMat),base=new T.Mesh(baseGeo,baseMat);
-  shaft.position.y=1.52;core.position.y=1.45;base.position.y=.04;base.rotation.x=-Math.PI/2;group.add(shaft,core,base);group.visible=false;scene.add(group);return group;});
  function hideTargets(){ring.visible=center.visible=false;for(const n of nodes.values())n.hidden=true;if(layer)layer.hidden=true;if(hint)hint.hidden=true;hud?.classList.remove("traceAiming","traceTargeted");}
- function hide(){hideTargets();for(const g of warnings)g.visible=false;}
+ function hide(){hideTargets();warp.hide();effects=false;}
+ function body(index,actor,model,owner,t){
+  if(effects&&actor&&(model.visible||owner))warp.body(index,actor,model,owner,t,quiet);
+ }
  function marker(q){
   let el=nodes.get(q.id);if(el||!layer)return el;
   el=doc.createElement("div");el.className="traceTarget";el.dataset.station=q.id;el.append(doc.createElement("i"),doc.createElement("b"));layer.append(el);nodes.set(q.id,el);return el;
  }
  function update(game,self,view,camera,allowed,t){
-  observe(game,t);hide();if(!game||!self||!allowed||game.result)return null;
-  pillarMat.uniforms.time.value=t;
+  track(game,t);hide();if(!game||!self||!allowed||game.result)return null;
+  // suppressHaunt is always on for the hunter. It controls ambient scares,
+  // not perk feedback. Only the reduced-motion preference quiets this cast.
+  effects=self.job!=="blind";quiet=!!view.reduceHaunt;
   let i=0;
-  const age=Math.max(0,t-(projections.get(game.traceWarnings)??t));
+  const age=warningAge(game,t);
   for(const w of traceWarnings(game)||[]){
-   if(i>=warnings.length)break;
+   if(i>=2)break;
    if(!w||w.floor!==self.floor||!Number.isFinite(w.x+w.z)||w.remaining<=age)continue;
-   const g=warnings[i++];g.position.set(w.x,height({...w,v2:!!game.dorm})+.01,w.z);g.visible=true;
+   warp.warning(i++,{x:w.x,z:w.z,y:height({...w,v2:!!game.dorm}),duration:w.duration||TRACE.windup},w.remaining-age,quiet);
   }
   if(!view.traceAim||self.perk!=="trace"||!self.traceAiming||self.traceChannel)return null;
   hud?.classList.add("traceAiming");if(layer)layer.hidden=false;if(hint)hint.hidden=false;
-  const targets=traceTargets(game,self),selected=traceAimTarget(game,self,view.yaw,view.pitch);
+  const targets=traceTargets(game,self),selected=view.traceCancelHover?null:traceAimTarget(game,self,view.yaw,view.pitch);
   camera.updateMatrixWorld();
   const ids=new Set(targets.map(q=>q.id));
   for(const [id,n] of nodes)if(!ids.has(id)){n.remove();nodes.delete(id);}
@@ -75,8 +82,13 @@ export function createTraceVisual(scene,doc=globalThis.document){
    const y=selected.y-TRACE.markerY+.04;ring.position.set(selected.x,y,selected.z);center.position.copy(ring.position);
    ring.visible=center.visible=true;hud?.classList.add("traceTargeted");
   }
-  if(hint){const message=selected?"ปล่อยเพื่อวาร์ป · "+traceFloorLabel(selected.floor)+" · "+selected.title:"ลากเพื่อเล็ง · ปล่อยเมื่อเป้าหมายเป็นสีทอง";if(hint.textContent!==message)hint.textContent=message;}
+  if(hint){
+   hint.dataset.cancel=String(!!view.traceCancelHover);
+   const message=view.traceCancelHover?"ปล่อยเพื่อยกเลิก · ไม่เสียคูลดาวน์":
+     selected?"ปล่อยเพื่อวาร์ป":"ลากเล็งให้เป้าเป็นสีทอง";
+   if(hint.textContent!==message)hint.textContent=message;
+  }
   return selected?.id??null;
  }
- return {hide,update,observe};
+ return {hide,update,observe,body};
 }

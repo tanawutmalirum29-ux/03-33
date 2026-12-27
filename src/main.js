@@ -52,7 +52,7 @@ import { feeds, watching } from "./cameras.js";
 import { PERKS } from "./ghost-perks.js";
 import { traceAimTarget } from "./trace-perk.js";
 import { TRACE_COMMAND_LIMIT,mergeTraceCommands,traceReasonText,traceBlockReason } from "./trace-state.js";
-import { createTraceGesture } from "./trace-perk-ui.js";
+import { createTraceGesture,insideTraceCancel } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { createPracticeUI } from "./practice-ui.js";
 import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
@@ -1632,13 +1632,14 @@ function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monit
 function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackIntentReady(actor()))attack=true;}
 function requestPerk(){if(active()&&hunting()&&actor()?.perk!=="trace"&&canUseHunterPerk(actor()))perk=true;}
 let traceSequence=0,traceCommands=[],traceHold=null,traceOutcomeSeen=0;
-const traceButton=$("perkAction");
+const traceButton=$("perkAction"),traceCancel=$("traceCancel");
 function traceCommand(action,id){
   if(!traceHold)return;
   const command={action,token:traceHold.token,life:traceHold.life,...(id!==undefined?{id}:{}),...(action==="release"?{yaw:view.yaw,pitch:view.pitch}:{})};
   traceCommands=mergeTraceCommands(traceCommands,command);
 }
 const traceGesture=createTraceGesture({
+  overCancel:(x,y)=>insideTraceCancel(traceCancel.getBoundingClientRect(),x,y),
   onMove:(x,y)=>rotate(x,y),
   onStart(){
     const g=actor();if(!active()||!hunting()||g?.perk!=="trace")return false;
@@ -1650,6 +1651,9 @@ const traceGesture=createTraceGesture({
   },
   onChange(info){
     view.traceAim=info.active;
+    view.traceCancelHover=info.cancel;
+    traceCancel.hidden=!info.active;
+    traceCancel.dataset.hover=String(info.cancel);
     if(!info.active){
       $("traceMarkers").hidden=true;$("traceAimHint").hidden=true;$("hud").classList.remove("traceAiming","traceTargeted");
     }
@@ -1943,6 +1947,13 @@ $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
 $("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem(false);};
 $("ghostInteract").onclick=e=>{if(e.detail===0)useItem(false);};
 $("attack").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();requestAttack();};
+// A second finger can tap cancel even while the aiming pointer is captured.
+// Releasing the original finger afterwards must never send a second command.
+traceCancel.onpointerdown=e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  e.preventDefault();traceGesture.cancel();
+};
+traceCancel.onclick=e=>{if(e.detail===0)traceGesture.cancel();};
 traceButton.onpointerdown=e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
   if(actor()?.perk!=="trace")return requestPerk();
