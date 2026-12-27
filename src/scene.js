@@ -812,12 +812,19 @@ export function createScene(canvas) {
       // different role. The first-person camera still uses normal depth.
       firstPersonQuestArms(obj,ownWork);
       updateHeartGlow(obj,p,dt,obj.visible&&(!shadow||hunting)&&!blind&&!feed&&!p.hidden&&(ownThird||sight(self,p,game)),ownThird?view.heartbeatPresentation:null);
+      // A first-person player disappears from this loop on cancellation.
+      // Clear the last pose now so switching camera later cannot replay it.
+      if(!obj.visible&&!p.firstAidPose&&obj.userData.rig.motion.treatment)poseHuman(obj,visualHuman(p,0,work),0,t);
       if (obj.visible) {
         const shelterPose=hospitalHideVisual(p.hospitalHide);
         obj.position.set(shelterPose?.x??p.x, height(p), shelterPose?.z??p.z);
         const aid=p.firstAidPose,peer=aid&&aid.role!=="self"?game.players[aid.role==="patient"?aid.medic:aid.target]:null;
         const pair=treatmentPair(p,peer);
-        obj.rotation.y = work?.yaw??pair?.yaw??((shelterPose?.yaw??(ownThird?aim.yaw:p.yaw)) + PI);
+        const facing=work?.yaw??pair?.yaw??((shelterPose?.yaw??(ownThird?aim.yaw:p.yaw)) + PI);
+        if((pair||obj.userData.rig.motion.treatment)&&!work&&!shelterPose&&dt){
+          const turn=facing-obj.rotation.y;
+          obj.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*16));
+        }else obj.rotation.y=facing;
         const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,distance(self,p));
@@ -928,7 +935,9 @@ export function createScene(canvas) {
       lens.lookAt(0,center,-2.55);
       obj.position.set(0,0,-2.55);
       obj.rotation.y=.15;
-      if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",therapy:type==="psychologist"},1,.1);
+      // A portrait is a single frame. Settle the pose before taking it.
+      if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",
+        therapy:type==="psychologist",action:type==="novice"?"skill":"",actionProgress:.5},0,.1);
       else poseGhost(obj,{active:true,moving:0,type},1,.1);
       u.lamp.value=.85;u.exposure.value=1.3;
       renderer.render(scene,lens);

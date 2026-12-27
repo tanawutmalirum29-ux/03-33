@@ -25,9 +25,10 @@ export function prepareTreatment(m,state,dt){
   const pose=blocked?null:state.firstAidPose;
   const previous=m.treatment;
   if(!pose&&!previous)return;
-  const weight=blocked?0:lerp(previous?.weight||0,pose?1:0,dt?1-Math.exp(-dt*10):1);
-  if(weight<.001){m.treatment=null;return;}
-  if(!pose){previous.weight=weight;return;}
+  const phase=dt?clamp((previous?.phase||0)+dt*(pose?2.1:-2.8),0,1):Number(!!pose);
+  const weight=smoothstep(phase,0,1);
+  if(blocked||!phase){m.treatment=null;return;}
+  if(!pose){previous.phase=phase;previous.weight=weight;return;}
 
   // Only the host clock advances the strokes. A challenge holds the
   // dressing still, a miss briefly pulls the working hand back.
@@ -44,7 +45,7 @@ export function prepareTreatment(m,state,dt){
   const distance=Number.isFinite(state.aidDistance)?state.aidDistance:gap;
   const offset=self?0:(distance-gap)*.5;
   const level=self?0:clamp((state.aidHeight||0)*.5,-.14,.14);
-  m.treatment={weight,role:pose.role,item:pose.item,target:pose.target,patient,self,time,
+  m.treatment={phase,weight,role:pose.role,item:pose.item,target:pose.target,patient,self,time,
     offset,level,fetch,flinch,stroke,turn,finish,wrap};
 }
 
@@ -60,6 +61,7 @@ export function kneel(r,l,aid){
   l.target.lerp(ankle.set(l.side*(p.hips+(rear?.025:patient?.09:.06)),
     foot,offset+(rear?behind:self?.23:.26)),w);
   l.roll=lerp(l.roll,roll,w);
+  if(rear&&w<1)l.target.y=Math.max(l.target.y,(p.sole-p.ankle)*p.unit*cos(l.roll)+(toeLength[r.job]??.17)*sin(l.roll));
 }
 
 export function treatmentBody(r,m){
@@ -110,8 +112,8 @@ export function treatmentArms(r,m){
     reach(limbs[0],.22+.32*flinch);
   }else{
     // Palm up beneath the patient's wrist, steady through each stroke.
-    wrist.set(-.129-.058*fetch,h-.050,.49+.015*flinch+.094*fetch);
-    fingers.set(.84,.05,.54);palm.set(0,1,0);
+    wrist.set(-.129-.036*fetch,h-.050,.49+.015*flinch+.069*fetch);
+    fingers.set(.84-.52*fetch,.05,.54+.4*fetch);palm.set(0,1,0);
     reach(limbs[0],.28+.09*finish);
   }
 
