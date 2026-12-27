@@ -642,7 +642,7 @@ export function createScene(canvas) {
       const archived={...game,stage:"search",installed:2,roomDoor:{closed:false},players:{},drops:[]};
       showFloor(feed,archived,t,false,{action:"archive"});
       floors.get(3).props.visible=false;
-      vision.update(blind?{...feed,job:"blind"}:null,[],false,game?.hospital);
+      vision.update(blind?{...feed,job:"blind"}:null,[],false,game?.hospital,game?.dorm);
       canvas.classList.toggle("blind",blind);canvas.classList.add("surveillance");
       scene.background.setHex(0x101d1e);u.lamp.value=0;u.power.value=1;u.restored.value=2;
       u.storm.value=0;u.exposure.value=view.exposure*1.33;
@@ -703,7 +703,7 @@ export function createScene(canvas) {
       u.playerEye.value.set(lens3.eye.x,lens3.eye.y,lens3.eye.z);
       u.playerLook.value.set(lens3.direction.x,lens3.direction.y,lens3.direction.z);
     }
-    vision.update(spectating ? null : self,echoes,third,game?.hospital);
+    vision.update(spectating ? null : self,echoes,third,game?.hospital,game?.dorm);
     scene.background.setHex(game?.hospital&&self?.floor===ROOF?0x182d43:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : 1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && canIlluminate(self) ? (spectating?.64:1)*(usableLight(self)?1:.55) : 0;

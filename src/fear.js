@@ -1,3 +1,4 @@
+import {dormPassageAt} from "./dorm-scope.js";
 import { fearLossMultiplier } from "./psychologist-rules.js";
 import { poweredAt, placeName } from "./dorm-plan.js";
 import { repairedPool } from "./dorm-fixtures.js";
@@ -40,7 +41,7 @@ export const fearDelta=dt=>Number.isFinite(dt)?clamp(dt,0,FEAR_RULES.maxDelta):0
 export function ambientPool(game,p){
  if(game?.dorm&&p){
    if(!poweredAt(game,p)||p.floor===3&&game.dorm.done.includes("unlock"))return .04;
-   const r=placeName(p);
+   const r=dormPassageAt(game.dorm,p)?null:placeName(p);
    if(typeof r?.id==="number")return roomLightOn(game,r.id)?.88:.1;
    return Math.max(.04,.76*repairedPool(p,r?.id??null));
  }

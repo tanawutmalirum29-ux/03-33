@@ -1,5 +1,6 @@
 // One local, north-up floor map. The world/journal already provide the
 // geometry and quest targets; no additional network position is requested.
+import {wingInk} from "./dorm-map-art.js";
 import { isCompact } from "./map-scope.js";
 import { hospitalPlan,hospitalLevelsFor,hospitalOutline, levels as hospitalLevels, levelName as hospitalLevelName, cores, F1 } from "./hospital-plan.js";
 import { hospitalQuestOverview,hospitalEscapePlans } from "./hospital.js";
@@ -93,7 +94,7 @@ export function liveMapData(game,viewer,task){
  if(!ghost){
    for(const q of Object.values(game.team?.pings||{}))if(q.kind==="rescue"&&game.players[q.owner]?.downed){
     push(map.rescues,q,{kind:"rescue"});
-    if(q.floor!==floor&&validFloor(game,q.floor))map.crossFloor.push({floor:q.floor,kind:"rescue",place:q.room||locationLabel({...q,v2:!!game.dorm})});
+    if(q.floor!==floor&&validFloor(game,q.floor))map.crossFloor.push({floor:q.floor,kind:"rescue",place:q.room||locationLabel({...q,v2:!!game.dorm},game)});
    }
    for(const d of game.drops||[])if(d.item&&!["light","ward"].includes(d.item.type))push(map.drops,d,{kind:"drop",selected:task?.target==="drop"});
  }
@@ -104,7 +105,7 @@ export function liveMapData(game,viewer,task){
    if(pulse&&pulse.floor===floor)map.pulse={x:pulse.x,z:pulse.z,radius:pulse.radius,remaining:pulse.remaining};
    const cross=(at,kind)=>{
      if(!finiteAt(at)||at.floor===floor||!validFloor(game,at.floor))return;
-     const title=locationLabel({...at,v2:!!game.dorm});
+     const title=locationLabel({...at,v2:!!game.dorm},game);
      map.crossFloor.push({floor:at.floor,kind,place:title});
    };
    if(ghost&&pulse){
@@ -159,8 +160,23 @@ function basePlan(c,game,floor){
    if(floor>1&&!plan.closed)rect({x:25.4,z:9.5,w:4.8,d:12},"#243a39");
    rect({x:0,z:0,w:12,d:16},floor===1?"#2f4436":"#081515");
    for(const r of plan.rooms)rect(r,r.id===312?"#523333":"#1a2e2d");
-   for(const s of flights)if(!plan.closed||s.id!=="C")rect({x:s.x,z:s.z-3.5,w:s.w,d:7},"#4d625b",2);
-   for(const w of plan.walls)rect(w,w.kind==="rail"||w.kind==="banister"?"#687b76":"#879b94",1.7);
+   for(const r of plan.closed??[])rect(r,"#4b3331");
+   for(const s of flights)if(!plan.closed||s.id!=="C"){
+    rect({x:s.x,z:s.z-3.5,w:s.w,d:7},"#173131",2);
+    c.textAlign="center";c.textBaseline="middle";c.font="bold 9px sans-serif";
+    c.fillStyle=wingInk(s.id);c.fillText(s.id,X(s.x),Y(s.z-3.5));
+   }
+   for(const w of plan.walls)rect(w,w.lockedRoom||w.closedFlight?"#c67860":w.kind==="rail"||w.kind==="banister"?"#687b76":"#879b94",1.7);
+   for(const q of plan.shortcuts??[]){
+    rect(q,"#0a1d1c");
+    const x=X(q.x),y=Y(q.z),r=q.w*scale/2-1;
+    c.strokeStyle=wingInk(q.wing);c.lineWidth=1.65;c.beginPath();
+    c.moveTo(x-r,y);c.lineTo(x+r,y);
+    for(const k of [-1,1]){
+     c.moveTo(x+k*(r-2.5),y-2.5);c.lineTo(x+k*r,y);c.lineTo(x+k*(r-2.5),y+2.5);
+    }
+    c.stroke();
+   }
    // Small numeric room labels are static. They help on wider iPad/desktop
    // without covering quest diamonds or putting the whole journal on screen.
    c.textAlign="center";c.textBaseline="middle";c.font="10px sans-serif";c.fillStyle="#a6b7b0";

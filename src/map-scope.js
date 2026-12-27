@@ -41,9 +41,11 @@ export const hospitalProfiles=Object.freeze({
  full:profile("hospital","full",[10,11,12,13],26,22,[0,1,2,3])
 });
 const dormClosed=list([202,203,208,209]);
+// Earlier clients have solid walls at the new through passages.
+const passageVersion=3;
 export const dormProfiles=Object.freeze({
- compact:profile("dorm","compact",[1,2],12,10,["front","rear"],{closed:dormClosed,zones:list([0])}),
- standard:profile("dorm","standard",[1,2,3],15,14,["front","rear"],{closed:list([...dormClosed,304,306]),zones:list([0,4])}),
+ compact:profile("dorm","compact",[1,2],12,10,["front","rear"],{profileVersion:passageVersion,closed:dormClosed,zones:list([0])}),
+ standard:profile("dorm","standard",[1,2,3],15,14,["front","rear"],{profileVersion:passageVersion,closed:list([...dormClosed,304,306]),zones:list([0,4])}),
  large:profile("dorm","large",[1,2,3,4],18,18,["front","fire","rear"]),
  full:profile("dorm","full",[1,2,3,4],18,18,["front","fire","rear"])
 });

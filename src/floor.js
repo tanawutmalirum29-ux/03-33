@@ -1,6 +1,7 @@
 import {samePhotoDimension,sameGeometryDimension,dimensionMapFor} from "./world-dimension.js";
 import {romanWallBlocked} from "./roman-wall-geometry.js";
 import { dormClear, dormSight, dormViewLayer, dormBodySight } from "./dorm-path.js";
+import {dormPassageAt} from "./dorm-scope.js";
 import { location, stairAt } from "./dorm-plan.js";
 import { insideHospital,barriersNear,closedDoors,hospitalClear, hospitalLocation, hospitalPlans, isHospitalFloor, hospitalStairAt } from "./hospital-plan.js";
 import { doorBlocks, doorObstructs, doorClosed, roomDoorSpec } from "./room-door.js";
@@ -67,8 +68,8 @@ export function together(a, b) {
   const s = onStair(a);
   return !!s && s === onStair(b);
 }
-export function locationLabel(p) {
-  if(p.v2)return location(p);
+export function locationLabel(p,game) {
+  if(p.v2)return dormPassageAt(game?.dorm,p)?.name??location(p);
   if(isHospitalFloor(p.floor))return hospitalLocation(p);
   if (p.z < north + 1.9) return "ทางเชื่อมเหนือ";
   if (p.z > south - 1.9) return "ทางเชื่อมใต้";

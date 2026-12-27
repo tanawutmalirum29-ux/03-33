@@ -1,4 +1,5 @@
-import { plans,flights,run } from "./dorm-plan.js";
+import {dormPlan} from "./dorm-scope.js";
+import { flights,run } from "./dorm-plan.js";
 import { sealed,slab } from "./dorm-path.js";
 import { walls } from "./floor.js";
 import { roomDoors,doorClosed,openDoorSlab } from "./room-door.js";
@@ -47,7 +48,7 @@ function rayEdge(dx,dz,e){
 export function attackGuideClip(game,s){
  let boxes,outline;
  if(game.dorm){
-  const plan=plans[s.floor];
+  const plan=dormPlan(game.dorm,s.floor);
   if(!plan)return ()=>0;
   outline=s.floor===1?dormGround:dormDeck;
   boxes=[...plan.walls,...plan.doors.map(d=>sealed(game,d)||doorClosed(game,d.number)?d:slab(d)),...(s.floor>1?dormCuts:[])];

@@ -1,5 +1,6 @@
 import {therapySilent} from "./psychologist-rules.js";
-import { plans, rooms, poweredAt } from "./dorm-plan.js";
+import {dormPlan} from "./dorm-scope.js";
+import { rooms, poweredAt } from "./dorm-plan.js";
 import { roomsOn, sight } from "./floor.js";
 import { circuit, powerLevel, CCTV_ROOM } from "./power.js";
 
@@ -19,7 +20,7 @@ export function roomLightPool(game,p){
 export function roomLightAction(game,p){
  if(game?.roomLights===undefined||!p||p.eliminated||p.downed||p.hidden||p.camera!=null||Math.abs(p.pitch||0)>.7)return null;
  if(game.dorm){
-   for(const d of plans[p.floor].doors){
+   for(const d of dormPlan(game.dorm,p.floor)?.doors??[]){
      const x=d.x+d.side*.24-p.x,z=d.z+.96-p.z,len=Math.hypot(x,z);
      if(len>1.16||(p.x-d.x)*d.side<.1||-Math.sin(p.yaw)*x-Math.cos(p.yaw)*z<.82*len)continue;
      const number=d.number;
