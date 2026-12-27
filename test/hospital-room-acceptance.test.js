@@ -50,7 +50,9 @@ test("each authored utility has an approachable context action, not merely a dec
     assert.ok(found,JSON.stringify(q));
   }
   assert.equal(totals.switch,134);
-  assert.ok(totals.hide>=145&&totals.door>=208&&totals.supply>=16);
+  assert.equal(totals.hide,145);
+  assert.equal(totals.door,160);
+  assert.ok(totals.supply>=16);
 });
 
 test("a locked randomized escape station cannot steal an ordinary nearby ward supply prompt",()=>{

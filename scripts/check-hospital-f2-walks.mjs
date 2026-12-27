@@ -1,3 +1,4 @@
+import {walkPort} from "./hospital-walk-port.mjs";
 // One journey per fresh host. Place one human-controlled actor at the
 // F2 bed lift, park the opponent downstairs, then move by inputs only.
 // This is a navigation test with the default open doors, not a timed round.
@@ -5,7 +6,7 @@ import assert from "node:assert/strict";
 import {newGame,step} from "../src/game.js";
 import {hospitalWaypoint} from "../src/hospital-bot.js";
 import {B,F2,hospitalPlans,hospitalClear} from "../src/hospital-plan.js";
-import {hospitalTravel,startTravel} from "../src/hospital.js";
+
 const plan=hospitalPlans[F2],dt=.025;
 const targets=[
   ...plan.rooms.map(q=>[q.code,"station",q.station]),
@@ -33,21 +34,7 @@ for(const slot of [0,1])for(const [id,kind,q] of targets){
       steps++;metres+=dist(last,p);
     }
     assert(dist(p,target)<.06,"stalled");
-    if(kind==="vent"&&slot){      assert.equal(startTravel(g,p,true),false);status="denied";
-    }else if(q.end||kind==="lift"){
-      if(kind==="lift"||kind==="ramp"){
-        assert.equal(hospitalTravel(g,p)?.kind,"locked");g.installed=2;
-      }
-      assert.equal(hospitalTravel(g,p).port,q);
-      assert(startTravel(g,p,kind==="lift"?"lift:"+B:true));
-      for(let i=0;i<600&&p.transit;i++)step(g,{},dt);
-      assert(!p.transit&&p.floor===(q.end?.floor??B)&&hospitalClear(p.x,p.z,p.floor,g));
-      if(kind==="vent"){
-        assert.equal(p.yaw,-q.dir*Math.PI/2);
-        assert.equal(hospitalTravel(g,p).port.dir,-q.dir);
-      }
-      status="arrived";
-    }
+    if(q.end||kind==="lift")status=walkPort(g,p,slot,q,B);
     console.log(JSON.stringify({slot,kind,id,x:q.x,z:q.z,steps,metres:+metres.toFixed(2),status}));
   }catch(e){
     errors++;

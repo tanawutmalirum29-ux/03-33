@@ -61,5 +61,5 @@ test("all vent and ramp host transitions land on safe body tiles; hunters cannot
     assert.ok(hospitalClear(p.x,p.z,p.floor,g));
     total++;
   }
-  assert.equal(total,24);assert.equal(denied,16);
+  assert.equal(total,16);assert.equal(denied,8); // four two-way ducts and four ramp ends for both roles
 });

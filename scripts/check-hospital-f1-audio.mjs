@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||"playwright");
 const entry=`
 import {newGame,step} from "./src/game.js";
-import {F1} from "./src/hospital-plan.js";
-import {escapePlans,hospitalEscapePlans} from "./src/hospital.js";
+import {F1,hospitalPlans} from "./src/hospital-plan.js";
+import {escapePlans} from "./src/hospital.js";
 import {completeCaseFixture} from "./test/hospital-case-fixture.js";
 import {hospitalAudio} from "./src/hospital-sound.js";
 import {createAudioEngine} from "./src/audio.js";
@@ -29,13 +29,22 @@ window.check=async()=>{
   const result={sampleRate:ctx.sampleRate,silence:await sample(),cues:[]};
   for(const index of [0,1,2]){
     const g=newGame([0],{map:"hospital",ghostSlot:8,questEnabled:true}),p=g.players[0],h=g.hospital;
-    const q=index===2?hospitalEscapePlans(h)[1].prep.at(-1):escapePlans[index].exit;
+    const q=index===2?hospitalPlans[F1].spots.find(s=>s.kind==="push"):escapePlans[index].exit;
     Object.assign(p,{x:q.x,z:q.z,floor:F1});
     const cues=[],state={next:Infinity},on=()=>hospitalAudio(g,p,0,h.liftClock*1000,state,(kind,cue)=>cues.push({kind,cue}));
+    // Only older snapshots emit gate motors here. Current games play
+    // opening audio separately, so check they emit no duplicate as well.
+    if(index<2){
+      on();
+      completeCaseFixture(h);h.routes=[index];h.routeProgress={[index]:4};h.routeReadyAt={[index]:escapePlans[index].wait};
+      h.liftClock=escapePlans[index].wait/2;on();
+      h.liftClock=escapePlans[index].wait;on();
+      if(cues.length)throw Error("duplicate gate cue");
+      delete g.exitOpenings;delete h.exitOpenings;h.liftClock=0;
+    }
     on();
     if(index<2){
-      completeCaseFixture(h);h.routes=[index];h.routeProgress={[index]:4};h.routeReadyAt={[index]:15};
-      for(const t of [3,15]){h.liftClock=t;on();}
+      for(const t of [escapePlans[index].wait/2,escapePlans[index].wait]){h.liftClock=t;on();}
     }else{
       step(g,{0:{use:true,yaw:0,pitch:0,forward:0,right:0}},.025);on();
     }

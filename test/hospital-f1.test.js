@@ -30,11 +30,11 @@ function walk(g,slot,to){
 
 test("F1 dimensions, routes, refuges and outpatient equipment match the host rectangles",()=>{
   assert.equal(plan.rooms.length,49);
-  assert.equal(plan.doors.length,78);
-  assert.equal(plan.doors.filter(q=>q.w<q.d).length,4);
+  assert.equal(plan.doors.length,55);
+  assert.equal(plan.doors.filter(q=>q.w<q.d).length,2);
   assert.equal(plan.spots.filter(q=>q.kind==="hide").length,50);
   assert.equal(plan.spots.filter(q=>q.kind==="switch").length,49);
-  assert.deepEqual(["stairs","lift","vent","ramp"].map(kind=>plan.ports.filter(q=>q.kind===kind).length),[8,4,8,2]);
+  assert.deepEqual(["stairs","lift","vent","ramp"].map(kind=>plan.ports.filter(q=>q.kind===kind).length),[8,4,4,2]);
   assert.equal(new Set(plan.ports.filter(q=>q.core).map(q=>q.core.id)).size,4);
   assert.equal(plan.props.filter(p=>p.model==="dining").length,4);
   assert.equal(plan.props.filter(p=>p.model==="openLeaf").length,6);
@@ -88,16 +88,17 @@ test("survivor and hunter cross every F1 entrance, service passage and adjoining
         walk(g,slot,r.links[1]);
       }else if(!link){
         walk(g,slot,r.entry);
-      }else if(link.x===r.x){
-        const turn=r.d/2-.45,u=r.code==="F1-026"?1.27:-1.27;
-        go(u,r.d/2-1.83);go(u,turn);go(0,turn);
+      }else if(r.service){
+        assert.equal(link.x,r.service.x);
+        assert(Math.abs(link.x-r.x)>2);
+        go(link.x-r.x,r.d/2-2.08);
         walk(g,slot,link);rear++;
       }else{
         const next=plan.rooms.find(q=>q!==r&&q.doors?.includes(r.doors[1]));
         walk(g,slot,r.spawn);walk(g,slot,link);walk(g,slot,next.spawn);walk(g,slot,next.entry);side++;
       }
     }
-    assert.deepEqual([rear,side],[25,8]);
+    assert.deepEqual([rear,side],[4,4]);
   }
 });
 
@@ -228,7 +229,7 @@ test("every painted OPD path can be walked without passing through furniture or 
   }
 });
 
-test("F1 optional ward behind a service opening cannot strand a bot en route to the pharmacy",async()=>{
+test("F1 optional ward behind a sealed wall cannot strand a bot en route to the pharmacy",async()=>{
   const {hospitalObjectiveInput}=await import("../src/hospital-bot.js");
   for(const dt of [.025,.05]){
     const g=game(),p=g.players[0];
