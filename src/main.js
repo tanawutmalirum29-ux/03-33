@@ -1,4 +1,6 @@
 import {FIRST_AID} from "./first-aid.js";
+import {syncCursedDollControls,bindCursedDollControls} from "./cursed-doll-ui.js";
+import {cursedDollStatus} from "./cursed-doll.js";
 import { changeLiveMap } from "./room.js";
 import { hunterRespawning, syncHunterLife, smoothRoundActor } from "./hunter-life-presentation.js";
 import { hunters,asHunter } from "./hunters.js";
@@ -536,7 +538,7 @@ $("practiceReset").onclick=()=>{if(game?.practice&&!lobby)startPractice(game.pra
 $("practiceSetup").onclick=()=>{if(game?.practice&&!lobby){practiceConfig=practiceOptions(game.practice);home();openPractice();}};
 function startSolo() {
   unlock();
-  begin(newGame([0], { map:selectedMap,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*3)]}:null, difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
+  begin(newGame([0], { map:selectedMap,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
     ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks:{0:soloHumanPerk}, investigation:true,archiveMode:false,questEnabled:true }), 0);
 }
 
@@ -940,6 +942,7 @@ function openLobby(host, code, saved=null) {
           msg.input.channel ||= inputs[slot]?.channel;
           msg.input.skill ||= inputs[slot]?.skill;
           const remoteHunter=hunters(game).some(g=>g.slot===slot);
+          if(remoteHunter){msg.input.dollAction??=inputs[slot]?.dollAction;}else delete msg.input.dollAction;
           msg.input.perk = remoteHunter&&(msg.input.perk===true||inputs[slot]?.perk===true);
           const asTraceList=q=>Array.isArray(q)?q.slice(0,2):q&&typeof q==="object"?[q]:[];
           if(remoteHunter){
@@ -1391,8 +1394,18 @@ function releasePhotoPointer(){
   const id=photoPointer;photoPointer=null;
   if(id!=null&&$("skill").hasPointerCapture?.(id))try{$("skill").releasePointerCapture(id);}catch{}
 }
+function requestCursedDoll(index){
+  const g=actor();if(!active()||!hunting()||spectating()||practiceUI.isOpen||view.traceAim||g?.transit||g?.type!=="cursedDoll")return;
+  const status=cursedDollStatus(game,g)[index];if(!status?.ready)return;
+  dollSeq=Math.max(dollSeq,status.seq||0)+1;dollAction={index,seq:dollSeq};
+}
+function syncCursedDollButtons(g){
+  const controls=$("cursedDollControls"),shown=hunting()&&g?.type==="cursedDoll"&&!deadHunter()&&!spectating()&&!g.transit;
+  syncCursedDollControls(controls,shown?cursedDollStatus(game,g):[],{shown,blocked:view.traceAim||practiceUI.isOpen});
+}
 function useSkill() {
   if(actor()?.job==="medic"){if(active()&&!spectating()&&!downed()&&!hiding()){aidPicker=!aidPicker;syncAidPanel();}return;}
+  if(actor()?.type==="cursedDoll")return requestCursedDoll(0);
   if(actor()?.job==="journalist")return; // hold R or the skill pointer
   if(view.traceAim||actor()?.traceChannel||hunting()&&actor()?.skillLock>0)return;
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
@@ -1479,6 +1492,7 @@ function syncTraceHold(){
   if(!active()||!hunting()||g?.perk!=="trace"||g?.traceChannel||deadHunter()||g.stun||g.frozen||g.delay||(g.respawnSeq||0)!==traceHold?.life||
     (traceHold?.ack&&!g.traceAiming)||(!traceHold?.ack&&now-(traceHold?.at||0)>1300)||now-(traceHold?.at||0)>TRACE.aimSeconds*1000+500)traceGesture.cancel();
 }
+let dollAction=null,dollSeq=0;
 let perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
@@ -1517,7 +1531,7 @@ function clearControls() {
   questUI.stopHold();
   closeLift({capture:false});
   traceGesture.cancel();
-  keys.clear();
+  keys.clear();dollAction=null;
   use = ward = skill = drop = channel = attack = perk = false;
   stopLook();
   stopMovement();
@@ -1593,6 +1607,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyE") useItem();
   if (e.code === "Space"&&hunting()){e.preventDefault();requestAttack();}
   if (e.code === "KeyR") useSkill();
+  if (e.code === "KeyY"&&hunting()) requestCursedDoll(1);
   if(e.code==="KeyQ"){if(hunting()){if(actor()?.perk==="trace"){e.preventDefault();traceGesture.begin("key");}else requestPerk();}else useWard();}
   if (e.code === "KeyG") dropSelected();
   if (/^Digit[1-4]$/.test(e.code) && canSelectBelt())
@@ -1693,6 +1708,7 @@ traceButton.onpointerup=e=>{
 };
 traceButton.onpointercancel=traceButton.onlostpointercapture=e=>traceGesture.finish("pointer",e.pointerId,true);
 traceButton.onclick=e=>{if(e.detail===0&&actor()?.perk!=="trace")requestPerk();};
+bindCursedDollControls($("cursedDollControls"),requestCursedDoll);
 $("attack").onclick=e=>{if(e.detail===0)requestAttack();};
 $("skill").onpointerdown=e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
@@ -1922,6 +1938,7 @@ function refreshHUD() {
   ghostHearingHUD(game);
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing,questTracker.selected);
   $("carrierStatus").textContent="";
+  $("cursedDollControls").hidden=true;
   if(!hunting())$("perkAction").hidden=true;
   teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing(),performance.now());
   if (performance.now() > noticeUntil) $("notice").textContent = "";
@@ -2003,7 +2020,8 @@ function refreshHUD() {
   $("hud").classList.toggle("downed",isDown);
   const posture=$("crouch");posture.hidden=isDown||hiding()||monitoring()||spectating();posture.disabled=!!immobilised();posture.setAttribute("aria-pressed",String(view.crouch));posture.setAttribute("aria-label",view.crouch?"ยืน · X":"ย่อง · X");
   $("hud").classList.toggle("immobile", !!immobilised());
-  $("skill").hidden = !!self.hidden || !!self.hospitalHide || !!skillOf(self).passive;
+  syncCursedDollButtons(self);
+  $("skill").hidden = !!self.hidden || !!self.hospitalHide || !!skillOf(self).passive || !!skillOf(self).custom;
   syncSkillButton($("skill"),self,
     (hunting()&&(g.skillLock>0||view.traceAim||!!g.traceChannel)) || (immobilised()&&!canBreakLight(g)) || (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})) || (hunting()&&(!g.active||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g)))));
 
@@ -2222,6 +2240,7 @@ function update(now, dt) {
     ...aim,
     light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel, attack, perk,
+    ...(dollAction?{dollAction}:{}),
     ...(photoPressed()?{photoHold:true}:{}),
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,2)}:{}),
@@ -2233,12 +2252,13 @@ function update(now, dt) {
   if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed())delete input.dollAction;
   if (hosting()) {
     if((game.hospital||game.dorm)&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
     else delete inputs[0];
     if(dt>0){workInput=null;traceCommands=[];traceReleaseAim=null;}
-    use = ward = skill = drop = channel = attack = perk = false;
+    use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
     let remain = dt;
     while (remain > 0) {
       step(game, inputs, Math.min(0.025, remain));
@@ -2251,10 +2271,10 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || workInput || traceCommands.length || use || ward || skill || drop || channel || attack || perk)) {
+    if (!spectating() && (now - lastSend > 50 || workInput || traceCommands.length || dollAction || use || ward || skill || drop || channel || attack || perk)) {
       lobby.send({ type: "input", input });
       workInput=null;traceCommands=[];traceReleaseAim=null;
-      use = ward = skill = drop = channel = attack = perk = false;
+      use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
       lastSend = now;
     }
     follow(dt);

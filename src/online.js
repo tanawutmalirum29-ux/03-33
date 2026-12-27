@@ -1,3 +1,4 @@
+import {sanitizeDollCommand} from "./cursed-doll.js";
 import {sanitizeTraceCommands} from "./trace-state.js";
 import { V2_PLAYERS,liveMap } from "./room.js";
 import { FRAME_CODEC, FRAME_BASELINE_CODEC, encodeHospitalFrame, decodeHospitalFrame, HospitalFrameSender, HospitalFrameReceiver, isBaselineFrame, frameEpoch } from "./frame-codec.js";
@@ -25,7 +26,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function sanitizeRemoteInput(raw){
  if(!raw||typeof raw!=="object"||Array.isArray(raw)||
     ![raw.yaw,raw.pitch,raw.forward,raw.right].every(Number.isFinite))return null;
- const trace=sanitizeTraceCommands(raw.trace);
+ const trace=sanitizeTraceCommands(raw.trace),dollAction=sanitizeDollCommand(raw.dollAction);
  const w=raw.work,g=w?.gesture;
  const gestureOK=g===undefined||g&&typeof g==="object"&&!Array.isArray(g)&&Object.keys(g).every(k=>k==="kind"||k==="direction")&&
    (["turn","lift"].includes(g.kind)?[1,-1].includes(g.direction):["dock","pump"].includes(g.kind)&&g.direction===undefined);
@@ -34,6 +35,7 @@ export function sanitizeRemoteInput(raw){
  return {
   ...(work?{work}:{}),
   ...(trace.length?{trace}:{}),
+  ...(dollAction?{dollAction}:{}),
   // Key and touch input can add to ±2. The engine normalizes total movement.
   yaw:raw.yaw%(Math.PI*2),pitch:clamp(raw.pitch,-1.24,1.24),
   forward:clamp(raw.forward,-2,2),right:clamp(raw.right,-2,2),

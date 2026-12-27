@@ -1,3 +1,4 @@
+import { buildCursedDoll,poseCursedDoll } from "./cursed-doll-model.js";
 import { hospitalInspect } from "./hospital-hide-motion.js";
 import { dollAction, dollCombatPose } from "./doll-combat-pose.js";
 import { wardenCombatPose, wardenKeySwing, wardenWipeContact, wardenKeyStain } from "./warden-combat-pose.js";
@@ -118,7 +119,7 @@ function blackout(root,mats){
   return buildBlackout(root,mats,{joint,painter});
 }
 
-const builders={warden,doll,blackout};
+const builders={warden,doll,blackout,cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter})};
 export function makeGhostModel(mats,type="warden"){
   const actual=Object.hasOwn(builders,type)?type:"warden";
   const root=new T.Group();root.name=actual;
@@ -165,6 +166,7 @@ export function poseGhost(group,state={},dt=0,t=0){
   const isDoll=r.type==="doll", isSmoke=r.type==="blackout";
   r.phase+=dt*(isDoll?2.8:isSmoke?1.3:1.0)*(0.35+2.1*r.speed);
   const yaw=state.modelYaw??((group.parent?.rotation.y||0)+group.rotation.y);
+  if(r.type==="cursedDoll"){poseCursedDoll(r,state,dt,t);return;}
   if(isDoll){
     const action=dollAction(r,state,yaw);
     const gait=advanceDoll(r,state,dt,yaw,action);

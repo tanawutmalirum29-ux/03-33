@@ -43,7 +43,7 @@ export function scareLayout(game,cue,type=cue?.type??game?.ghost?.type){
  }
  if(near-desired<.055&&safe(angle,desired))near=desired;
  const point=at(angle,far);
- const eyeY=y+1.51,faceY=y+({warden:1.90,doll:1.54,blackout:2.04}[type]??1.90);
+ const eyeY=y+1.51,faceY=y+({warden:1.90,doll:1.54,blackout:2.04,cursedDoll:.985}[type]??1.90);
  const lens=[cue.x,eyeY,cue.z,point.x,faceY,point.z,58];
  return {angle,point,near,far,ghostY:y,impactType:type??"warden",lens};
 }

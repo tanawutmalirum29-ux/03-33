@@ -11,6 +11,7 @@ test("all unique skill icons retain labels and state/countdown without changing 
     assert.match(html,new RegExp('id="i-skill-'+id+'"'));
     let r=skillPresentation(actor);assert.equal(r.id,id);if(ability.passive){assert.equal(r.state,"passive");assert(r.disabled);assert.equal(r.range,0);assert(r.label.includes(ability.skill));continue;}assert.equal(r.state,"ready");assert.equal(r.seconds,0);assert(!r.disabled);assert(r.label.includes(ability.skill));
     r=skillPresentation(actor,true);assert(r.disabled);assert.equal(r.state,"blocked");
+    if(ability.custom){assert.match(html,/id="cursedDollControls"/);continue;}
     if(id==="medic"){
       assert.equal(ability.cooldown,0);assert.equal(ability.duration,0);continue;
     }else if(id==="journalist"){
@@ -56,10 +57,18 @@ test("limited skill badge is distinct from cooldown and remains at zero",()=>{
 
 test("role descriptions are concise and omit charge counts; actual skill badges retain counts",async()=>{
  const {PERKS}=await import("../src/ghost-perks.js");
- assert.equal(jobs.blind.detail,"มองเห็นระยะสั้น เคาะไม้เท้าเพื่อหาตำแหน่ง เห็นผี 9 วิ เพื่อนเห็น4 วิ ผีในระยะอาจได้ยิน");
- assert.equal(jobs.guard.detail,"พุ่งตรง5 เมตร ชนผีจะทำให้สตั้น 2.2 วิ ไม่ทะลุสิ่งกีดขวาง");
+ assert.equal(jobs.blind.detail,"มองเห็นระยะสั้น เคาะไม้เท้าเพื่อหาตำแหน่ง เห็นผี 9 วิ เพื่อนเห็น4 วิ ผีในระยะอาจได้ยิน · คูลดาวน์ 30 วิ");
+ assert.equal(jobs.guard.detail,"พุ่งตรง5 เมตร ชนผีจะทำให้สตั้น 2.2 วิ ไม่ทะลุสิ่งกีดขวาง · คูลดาวน์ 28 วิ");
  for(const i of [...Object.values(jobs),...Object.values(ghosts),...Object.values(PERKS)])assert.doesNotMatch(i.detail,/(?:ใช้(?:ได้)?\s*\d+\s*ครั้ง|\d+\s*ครั้ง\/รอบ)/);
  assert.equal(skillPresentation({job:"guard"}).remaining,3);
  assert.equal(skillPresentation({job:"journalist"}).remaining,2);
  assert.equal(skillPresentation({job:"novice",noviceCharges:5}).remaining,5);
 });
+
+ test("every timed ability ends in its real base cooldown, including shared doll cooldown",async()=>{
+ const {PERKS}=await import("../src/ghost-perks.js"),{HUMAN_PERKS}=await import("../src/survivor-perks.js");
+ for(const a of [...Object.values(jobs),...Object.values(ghosts)])if(a.cooldown>0)assert(a.detail.endsWith(`คูลดาวน์${a.custom?"ร่วม":""} ${a.cooldown} วิ`),a.name);
+ for(const [key,seconds] of Object.entries({golden:45,revenge:20,trace:45,listen:35}))assert(PERKS[key].detail.endsWith(`คูลดาวน์ ${seconds} วิ`));
+ assert(HUMAN_PERKS.adrenaline.detail.endsWith("คูลดาวน์ 60 วิ"));
+ assert(!jobs.electrician.detail.includes("คูลดาวน์"));assert(!ghosts.doll.detail.includes("คูลดาวน์"));
+ });

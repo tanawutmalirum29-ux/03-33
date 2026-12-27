@@ -32,22 +32,27 @@ export const jobs = {
   guard: { name: "รปภ.", skill: "พุ่งชน", cooldown: 28, duration: 5/9,
     detail: "พุ่งตรง5 เมตร ชนผีจะทำให้สตั้น 2.2 วิ ไม่ทะลุสิ่งกีดขวาง" },
   novice: { name:"สามเณร", skill:"วงศักดิ์สิทธิ์", cooldown:NOVICE_FIELD.cooldown, duration:NOVICE_FIELD.duration,
-    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง · คูลดาวน์ 45 วิ" },
+    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง" },
   electrician: { name:"ช่างไฟ", skill:"ช่างเปิดทาง", passive:true, cooldown:0, duration:0,
     detail:"ติดตัว · ทำงานเปิดทางหนีขั้นสุดท้ายเร็วขึ้น 25% ทุกทาง (จาก 50 เหลือ 40 วินาทีเมื่อทำคนเดียวจนเสร็จ) ไม่เพิ่มความเร็วภารกิจหรือมินิเกมอื่น" },
   journalist: {name:"นักข่าว",skill:"แสงแฟลชหลักฐาน",cooldown:JOURNALIST.cooldown,duration:0,
-    detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ · คูลดาวน์ 40 วิ" },
+    detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ" },
   psychologist: {name:"นักจิตวิทยา",skill:"บำบัด",icon:"psychologist",cooldown:PSYCHOLOGIST.cooldown,duration:PSYCHOLOGIST.duration,
-    detail:"ติดตัว: สูญเสียสติน้อยลง 25% · กดใช้: ฟื้นสติ 50 จุดให้ตนเองและเพื่อนร่วมชั้นในรัศมี 12 ม. พร้อมซ่อนเสียงการกระทำจากผี 4.5 วิ · คูลดาวน์ 45 วิ" },
+    detail:"ติดตัว: สูญเสียสติน้อยลง 25% · กดใช้: ฟื้นสติ 50 จุดให้ตนเองและเพื่อนร่วมชั้นในรัศมี 12 ม. พร้อมซ่อนเสียงการกระทำจากผี 4.5 วิ" },
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
     detail: "เตรียม 0.35 วิ พุ่งล็อกทิศ 7 เมตร ต้านสตั้นระหว่างพุ่ง ชนเสียจังหวะ 0.8 วิ ง้างพร้อมพุ่ง ฟาดอัตโนมัติเมื่อเข้าเขตโจมตีหรือสุดระยะ" },
   doll: { name: "หุ่นพยาบาล", skill: "ฟื้นคืนสภาพ", cooldown: 0, duration: 0, passive:true,
     detail: "ติดตัว ระยะสตั้นลดลง 60% เช่น ยันต์ 3.5 วิ เหลือ 1.4 วิ" },
+  cursedDoll: {name:"ตุ๊กตาต้องสาป",skill:"สลับร่างตุ๊กตา",cooldown:10,duration:0,custom:true,detail:"วางตุ๊กตาตัวแรกหลังเริ่มเกม 20 วิ ตัวที่สองหลังโจมตีมนุษย์สำเร็จ กดปุ่มเดิมเพื่อสลับตำแหน่งกับตุ๊กตา ปุ่มสว่างขึ้นเมื่อมนุษย์อยู่ใกล้ตุ๊กตาในชั้นเดียวกันไม่เกิน 12 ม."},
   blackout: { name: "เงาไฟดับ", skill: "หายในความมืด", cooldown: 25, duration: 6,
     detail: "ล่องหน 6 วิ ไฟฉายและ รปภ. หยุดไม่ได้ เหลือเสียงฝีเท้าเบา ยันต์เล็งโดนเท่านั้น กดตีเปิดเผยตัว" },
 };
+// Always derive the final cooldown label from the actual base skill.
+for(const ability of [...Object.values(jobs),...Object.values(ghosts)]){
+  if(ability.cooldown>0)ability.detail+=` · คูลดาวน์${ability.custom?"ร่วม":""} ${ability.cooldown} วิ`;
+}
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : ghosts[actor.type];
 export function boost(actor,running=true) {
   const slow=actor.beamResisting||1;
@@ -144,7 +149,7 @@ export function activate(game, actor) {
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);
-  if(skill.passive)return;
+  if(skill.passive||skill.custom)return;
   if(actor===g&&g.type==="warden"){if(!startDash(g))return;beginDashAttack(g);}
   if(actor!==g)cancelRescueShield(actor);
   actor.recharge = skillCooldown(actor,skill.cooldown)*humanCooldownMultiplier(actor);

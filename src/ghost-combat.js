@@ -8,6 +8,7 @@ import { distance, sight, together } from "./floor.js";
 export const GHOST_ATTACKS=Object.freeze({
  warden:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  doll:Object.freeze({reach:2,angle:130,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
+ cursedDoll:Object.freeze({reach:2.1,angle:130,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
  blackout:Object.freeze({reach:2.1,angle:130,windup:.25,strike:.15,recovery:1.26,interruptedRecovery:1.4}),
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;

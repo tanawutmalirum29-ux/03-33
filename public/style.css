@@ -2743,3 +2743,18 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #practiceItemHint,#practiceSandboxStatus{margin:0;color:#b0d7c4;font-size:clamp(10px,2.6vmin,13px);line-height:1.25}
 #practiceSandboxStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 @media(max-height:350px){.practiceControlCard{padding:5px 9px;grid-template-rows:30px 31px minmax(0,1fr) 18px;gap:4px}.practiceSystem,.practiceActionGrid{gap:4px}#practiceSandbox button{min-height:29px}}
+
+/* Two independent doll skills occupy fixed controls above melee, never
+   moving the regular attack/perk/interact layout. Private proximity glow
+   comes only from the host's quantized owner status. */
+#cursedDollControls{position:absolute;right:var(--gutter);bottom:calc(var(--bottom) + var(--ghost-action-step) + clamp(48px,13vmin,68px));z-index:6;display:flex;gap:8px;pointer-events:none}
+#cursedDollControls[hidden],#hud.transit #cursedDollControls,#hud.questOpen #cursedDollControls{display:none!important}
+#cursedDollControls button{--doll-size:clamp(42px,12vmin,62px);width:var(--doll-size);height:var(--doll-size);min-width:var(--doll-size);min-height:var(--doll-size);position:relative;border-radius:50%;padding:0;touch-action:none;pointer-events:auto;transform:none;background:#392235ea;border:1px solid #ca97b5;color:#ffe0ed;box-shadow:0 0 calc(18px * var(--doll-signal,0)) rgba(255,75,130,var(--doll-signal,0))}
+#cursedDollControls button[data-state=placed]{background:color-mix(in srgb,#392235 100%,#ff739a calc(var(--doll-signal,0) * 80%));border-color:color-mix(in srgb,#ca97b5,#ff4f86 calc(var(--doll-signal,0) * 100%))}
+#cursedDollControls button[data-state=locked],#cursedDollControls button[data-state=wait]{background:#261f29db;color:#b9a7b5}
+#cursedDollControls button:disabled{opacity:.72}
+#cursedDollControls svg{position:absolute;inset:19%;width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#cursedDollControls b{position:absolute;right:0;bottom:0;background:#241321;border:1px solid #be8eaa;border-radius:50%;min-width:19px;height:19px;display:grid;place-items:center;font:700 11px/1 var(--mono);pointer-events:none}
+#cursedDollControls kbd{position:absolute;left:3px;bottom:2px;font-size:9px;pointer-events:none}
+@media(pointer:coarse){#cursedDollControls kbd{display:none}}
+#cursedDollControls button[data-state=placed],#cursedDollControls button[data-state=wait]{box-shadow:inset 0 0 22px rgba(255,73,129,var(--doll-signal,0)),0 0 calc(18px * var(--doll-signal,0)) rgba(255,75,130,var(--doll-signal,0))}
