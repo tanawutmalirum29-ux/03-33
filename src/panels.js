@@ -53,11 +53,11 @@ function present(button, heading, question) {
   $("popupTitle").textContent = heading;
   const list=$("choiceList");
   list.hidden = question;
-  // A role grid is a special presentation; don't leak its layout or ARIA
-  // semantics into difficulty, room code, warp, perk or confirmation dialogs.
-  list.classList.remove("characterList","practiceOpponentList");
+  // Preview grids are a special presentation; do not leak layout or ARIA
+  // semantics into difficulty, room code, warp or confirmation dialogs.
+  list.classList.remove("characterList","perkList","practiceOpponentList");
   list.setAttribute("role","listbox");
-  $("popupCard").classList.remove("characterPicker");
+  $("popupCard").classList.remove("characterPicker","perkPicker");
   $("question").hidden = !question;
   $("popupCard").setAttribute("role", question ? "alertdialog" : "dialog");
   $("popupCard").scrollTop = 0;
@@ -71,34 +71,32 @@ export function askToLeave(button, text, onLeave, heading="ออกจากเ
 }
 
 export function choosePerkPopup(button,items,current,onPick,heading="เลือกเปิร์กผี (ส่วนตัว)"){
- const list=$("choiceList");present(button,heading,false);button.setAttribute("aria-expanded","true");list.replaceChildren();
- list.classList.toggle("practiceOpponentList",button.id==="practiceOpponentPerk");
- const grid=document.createElement("div");grid.className="perkGrid";
- const detail=document.createElement("div");detail.className="perkDetail";detail.setAttribute("aria-live","polite");
- const confirm=document.createElement("button");confirm.type="button";confirm.className="perkConfirm";confirm.textContent="ยืนยัน";
- let selected=current;
- function update(id){const item=items.find(x=>x.key===id);selected=id;for(const b of grid.children)b.setAttribute("aria-selected",String(b.value===id));detail.textContent=item.name+" · "+item.detail+(item.disabled?" (ใช้กับตัวละครหรือจำนวนคนปัจจุบันไม่ได้)":"");confirm.disabled=!!item.disabled;}
- for(const item of items){const b=document.createElement("button");b.type="button";b.value=item.key;b.setAttribute("role","option");b.setAttribute("aria-label",item.name);b.title=item.name;b.dataset.unavailable=String(!!item.disabled);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-perk-'+item.key+'"/></svg>';b.onclick=()=>update(item.key);grid.append(b);}
- confirm.onclick=()=>{hidePopup();onPick(selected);};list.append(grid,detail,confirm);update(items.some(x=>x.key===current)?current:items[0].key);grid.querySelector('[aria-selected="true"]')?.focus();
+  // A disabled perk remains previewable (as before), but cannot be committed.
+  choosePreviewPopup(button,heading,items.map(item=>({...item,icon:"#i-perk-"+item.key,
+    detail:(item.disabled?"ใช้กับตัวละครหรือจำนวนคนปัจจุบันไม่ได้ · ":"")+(item.detail||"")})),current,onPick,true);
 }
 
 // Shared by lobby, solo and practice. Previewing a role is deliberately
 // separate from committing it, so reading a skill cannot replace a seat.
 export function chooseCharacterPopup(button,heading,items,current,onPick){
+  return choosePreviewPopup(button,heading,items,current,onPick,false);
+}
+function choosePreviewPopup(button,heading,items,current,onPick,perk){
   if(!items.length)return;
   const list=$("choiceList");present(button,heading,false);
   button.setAttribute("aria-expanded","true");list.replaceChildren();
   list.classList.add("characterList");list.setAttribute("role","group");
   $("popupCard").classList.add("characterPicker");
-  // Left is the single selected role preview; right is image-only options.
+  if(perk){list.classList.add("perkList");$("popupCard").classList.add("perkPicker");}
+  // Left is the selected role/perk preview; right is image/icon-only options.
   const preview=document.createElement("div");preview.className="characterPreview";
   const portraitMount=document.createElement("div");portraitMount.className="characterPreviewVisual";
-  const detail=document.createElement("div");detail.className="characterDetail";detail.setAttribute("aria-live","polite");
+  const detail=document.createElement("div");detail.className=perk?"characterDetail perkDetail":"characterDetail";detail.setAttribute("aria-live","polite");
   const detailTitle=document.createElement("b"),skill=document.createElement("small"),description=document.createElement("p");
-  skill.className="characterSkill";description.tabIndex=0;description.setAttribute("aria-label","คำอธิบายสกิล");detail.append(detailTitle,skill,description);
-  const confirm=document.createElement("button");confirm.type="button";confirm.className="characterConfirm";confirm.textContent="ยืนยัน";
+  skill.className="characterSkill";description.tabIndex=0;description.setAttribute("aria-label",perk?"คำอธิบายเปิร์ก":"คำอธิบายสกิล");detail.append(detailTitle,skill,description);
+  const confirm=document.createElement("button");confirm.type="button";confirm.className=perk?"characterConfirm perkConfirm":"characterConfirm";confirm.textContent="ยืนยัน";
   preview.append(portraitMount,detail,confirm);
-  const grid=document.createElement("div");grid.className="characterGrid";
+  const grid=document.createElement("div");grid.className=perk?"characterGrid perkGrid":"characterGrid";
   grid.setAttribute("role","listbox");grid.setAttribute("aria-labelledby","popupTitle");
   function visual(item,klass){
     if(item.image){const portrait=document.createElement("img");portrait.src=item.image;portrait.alt="";portrait.className=klass;portrait.draggable=false;return portrait;}
@@ -116,15 +114,16 @@ export function chooseCharacterPopup(button,heading,items,current,onPick){
   }
   for(const item of items){
     const tile=document.createElement("button");tile.type="button";tile.className="characterTile";tile.value=item.key;
-    const label=item.name+(item.skill?" · "+item.skill:"");
+    const label=item.name+(item.skill?" · "+item.skill:"")+(perk&&item.disabled?" · ใช้ไม่ได้":"");
     tile.setAttribute("role","option");tile.setAttribute("aria-label",label);tile.title=label;
-    tile.disabled=!!item.disabled;tile.append(visual(item,"characterPortrait"));
+    tile.disabled=!perk&&!!item.disabled;if(perk)tile.dataset.unavailable=String(!!item.disabled);tile.append(visual(item,"characterPortrait"));
     tile.onclick=()=>update(item.key);grid.append(tile);
   }
   confirm.onclick=()=>{if(confirm.disabled)return;hidePopup();onPick(selected);};
   list.append(preview,grid);
-  update(items.some(x=>x.key===current&&!x.disabled)?current:(items.find(x=>!x.disabled)||items[0]).key);
-  (grid.querySelector('[aria-selected="true"]:not(:disabled)')||confirm).focus({preventScroll:true});
+  update(items.some(x=>x.key===current&&(perk||!x.disabled))?current:(items.find(x=>perk||!x.disabled)||items[0]).key);
+  const focused=grid.querySelector('[aria-selected="true"]:not(:disabled)')||confirm;focused.focus({preventScroll:true});
+  if(perk&&focused.parentElement===grid)focused.scrollIntoView?.({block:"nearest",inline:"nearest"});
 }
 
 export function chooseFrom(button,heading,items,current,onPick){

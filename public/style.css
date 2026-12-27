@@ -1940,15 +1940,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby .seatPerk{position:absolute;z-index:5;left:5px;right:auto;top:clamp(35px,9vmin,53px);width:clamp(30px,7vmin,42px);height:clamp(30px,7vmin,42px);min-height:0!important;padding:6px!important;border-radius:50%;background:#42321eea;border:1px solid #d9b773;color:#ffe5a8;display:grid;place-items:center}
 .panel.lobby .seatPerk[hidden]{display:none!important}
 .seatPerk svg,.perkGrid svg,#perkAction svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#choiceList .perkGrid{display:grid;grid-template-columns:repeat(5,clamp(46px,13vmin,66px));gap:8px;justify-content:center}
-#choiceList .perkGrid button{display:grid;grid-template-columns:1fr;place-items:center;aspect-ratio:1;min-height:0;padding:clamp(5px,1.4vmin,12px);position:relative;max-height:66px;width:100%;color:#e4c48c;transition:none;justify-items:center}
-#choiceList .perkGrid [aria-selected=true]{border-color:#e4c48c;background:#735023;color:#fff1c9}
-#choiceList .perkGrid [aria-selected=false]{background:#101b1b;border-color:#66736b}
-#choiceList .perkGrid [aria-selected=true]::after{position:absolute;right:2px;top:1px;font-size:11px}
-#choiceList .perkGrid [data-unavailable=true]{opacity:.48}
-#choiceList .perkDetail{min-height:3em;padding:6px 3px;font-size:clamp(14px,2.8vmin,17px);line-height:1.4;color:#f2debb}
-#choiceList .perkConfirm{display:block;text-align:center;background:#59462a;color:#ffe6aa}
-#choiceList .perkConfirm:disabled{opacity:.45}
 #perkAction{--perk-size:clamp(44px,12vmin,65px);position:absolute;right:calc(var(--gutter) + var(--ghost-action-step));bottom:var(--bottom);z-index:6;pointer-events:auto;width:var(--perk-size);height:var(--perk-size);min-width:var(--perk-size);min-height:var(--perk-size);padding:0;border-radius:50%;background:#49391be8;border:1px solid #e4c48c;color:#ffe0a0;touch-action:none;transform:none}
 #perkAction svg{position:absolute;inset:24%;width:52%;height:52%}
 #perkAction b{position:absolute;inset:0;display:grid;place-items:center;color:#fff4d0;text-shadow:0 1px 4px #000}
@@ -2008,14 +1999,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .panel.lobby #lobbyDifficulty:disabled{opacity:1;color:#b9c8c4;cursor:default}
 .panel.lobby #roomStatus{flex:1 1 0;min-width:0;height:2.6em;min-height:2.6em;max-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
 
-/* Seventeen training choices fit even a small rotated phone. The
-   regular private perk chooser keeps its established grid. */
-@media(max-height:500px),(max-width:500px){
- #choiceList.practiceOpponentList .perkGrid{grid-template-columns:repeat(6,clamp(40px,11vmin,52px));gap:6px}
- #choiceList.practiceOpponentList .perkGrid button{padding:6px}
- #choiceList.practiceOpponentList .perkDetail{min-height:2.4em;padding:3px;font-size:13px}
- #choiceList.practiceOpponentList .perkConfirm{min-height:35px;padding:4px 10px;}
-}
 /* Human perk icons occupy the existing label row; the game canvas and lobby cards remain fixed. */
 .perkLabelRow{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:4px;height:clamp(26px,6.5vmin,34px)}
 .humanPerkChoice{width:clamp(26px,6.5vmin,34px);height:clamp(26px,6.5vmin,34px);min-height:0!important;padding:4px!important;border-radius:50%;color:#b8f0e1;border-color:#70b9a3;background:#193732;flex:none}
@@ -2139,11 +2122,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   .panel.lobby .roomFooter { padding-top:3px; }
   .panel.lobby .seatSelect { min-height:0!important; }
   #popupCard { width:min(94%,720px); }
-  #choiceList:has(.perkGrid) { display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:6px 12px; }
-  #choiceList .perkGrid { grid-column:1;grid-row:1/3;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px; }
-  #choiceList .perkGrid button { width:100%;max-width:54px;max-height:none;justify-self:center; }
-  #choiceList .perkDetail { grid-column:2;grid-row:1;min-height:0;font-size:13px;overflow-wrap:anywhere; }
-  #choiceList .perkConfirm { grid-column:2;grid-row:2;min-height:36px;padding:4px; }
 }
 @container (max-width:480px) {
   .panel[data-section="friends"] { width:96%;padding:8px 10px; }
@@ -2159,9 +2137,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   .panel.lobby .seatAction,.panel.lobby .seatPerk { left:auto;right:1px;width:25px;height:25px; }
   .panel.lobby .seatPerk { top:30px; }
   #rename { flex:1 1 44%; }
-  #choiceList:has(.perkGrid) { display:block; }
-  #choiceList .perkGrid { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px; }
-  #choiceList .perkConfirm { width:100%; }
 }
 /* At extremely small heights or while the soft keyboard is open, keep all
    controls reachable instead of hiding overflow as if the room could fit. */
@@ -2758,3 +2733,38 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #cursedDollControls kbd{position:absolute;left:3px;bottom:2px;font-size:9px;pointer-events:none}
 @media(pointer:coarse){#cursedDollControls kbd{display:none}}
 #cursedDollControls button[data-state=placed],#cursedDollControls button[data-state=wait]{box-shadow:inset 0 0 22px rgba(255,73,129,var(--doll-signal,0)),0 0 calc(18px * var(--doll-signal,0)) rgba(255,75,130,var(--doll-signal,0))}
+
+/* Same selected-preview / image grid as the character picker. Perk descriptions
+   never resize either pane, the confirm action or the grid. Only detail text
+   and, on truly narrow screens, the independently scrollable icon grid move. */
+#popupCard.perkPicker{height:min(91%,540px);display:flex;flex-direction:column;overflow:hidden}
+#popupCard.perkPicker .popupHead{flex:none;min-width:0}
+#popupCard.perkPicker .popupHead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#choiceList.perkList{flex:1;min-height:0;overflow:hidden;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);align-items:center}
+#choiceList.perkList .characterPreview{--role-portrait:clamp(68px,26cqh,145px);--role-copy-height:clamp(138px,42cqh,236px);align-items:center}
+#choiceList.perkList .characterPreviewVisual{aspect-ratio:1;border-color:#a28a5875;background:radial-gradient(ellipse,#4b3f29,#111b18 76%)}
+#choiceList.perkList .characterDetail{grid-template-rows:clamp(34px,9cqh,50px) minmax(0,1fr)}
+#choiceList.perkList .characterDetail b{white-space:normal;overflow-wrap:anywhere;line-height:1.18;color:#ffe3a9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#choiceList.perkList .characterSkill{display:none}
+#choiceList.perkList .characterDetail p{grid-row:2}
+#choiceList.perkList .characterGlyph{color:#e8c987;padding:18%;stroke-width:1.55}
+#choiceList.perkList .characterGrid{grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;align-self:center;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;touch-action:pan-y;padding:2px}
+#choiceList.perkList .characterTile{max-height:none;color:#e8c987;background:#101d1b}
+#choiceList.perkList .characterTile[aria-selected=true]{border-color:#f0d497;background:#4e4028;box-shadow:inset 0 0 0 1px #d9b879}
+#choiceList.perkList .characterTile[aria-selected=true]::after{background:#9b7838}
+#choiceList.perkList .characterTile[data-unavailable=true]{opacity:.52}
+#choiceList.perkList .characterTile[data-unavailable=true][aria-selected=true]{opacity:.8}
+#choiceList.perkList .characterConfirm{background:#4b3f27;border-color:#b39155;color:#ffeaca}
+@container(max-width:500px){
+ #choiceList.perkList{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #choiceList.perkList .characterPreview{--role-copy-height:clamp(100px,25cqh,140px);grid-template-columns:1fr;gap:4px}
+ #choiceList.perkList .characterPreviewVisual{width:min(100%,70px)}
+ #choiceList.perkList .characterGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container(max-width:330px){
+ #choiceList.perkList{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:start}
+ #choiceList.perkList .characterPreview{--role-portrait:56px;--role-copy-height:88px;grid-template-columns:56px minmax(0,1fr)}
+ #choiceList.perkList .characterDetail{grid-row:1;grid-column:2}
+ #choiceList.perkList .characterConfirm{grid-row:2}
+ #choiceList.perkList .characterGrid{grid-template-columns:repeat(5,minmax(0,1fr));align-self:start}
+}

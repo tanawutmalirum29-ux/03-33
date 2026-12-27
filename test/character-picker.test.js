@@ -19,7 +19,7 @@ class Node {
 const original=globalThis.document,ids={};
 globalThis.document={getElementById:id=>ids[id]??=new Node(),createElement:tag=>new Node(tag),createElementNS:(_,tag)=>new Node(tag),activeElement:null};
 ids.popup=new Node();ids.popup.hidden=true;
-const {chooseCharacterPopup,chooseFrom,hidePopup}=await import('../src/panels.js');
+const {chooseCharacterPopup,choosePerkPopup,chooseFrom,hidePopup}=await import('../src/panels.js');
 const {jobs,ghosts}=await import('../src/abilities.js');
 const roles=data=>Object.entries(data).map(([key,role])=>({key,name:role.name,skill:role.skill,detail:role.detail,image:'data:image/webp;base64,fixture-'+key}));
 const preview=()=>ids.choiceList.children[0];
@@ -27,9 +27,9 @@ const select=()=>ids.choiceList.children[1].children;
 const detail=()=>preview().children[1];
 const confirm=()=>preview().children[2];
 
-test('all seven character tiles preview one real skill detail and require explicit confirmation',()=>{
+test('all character tiles preview one real skill detail and require explicit confirmation',()=>{
  const opener=new Node('button'),picked=[];chooseCharacterPopup(opener,'เลือกตัวละคร',roles(jobs),'runner',id=>picked.push(id));
- assert.equal(select().length,7);assert.equal(ids.choiceList.attrs.role,'group');assert.equal(select().filter(t=>t.attrs['aria-selected']==='true').length,1);
+ assert.equal(select().length,Object.keys(jobs).length);assert.equal(ids.choiceList.attrs.role,'group');assert.equal(select().filter(t=>t.attrs['aria-selected']==='true').length,1);
  assert.equal(document.activeElement.value,'runner');assert.match(detail().children[0].textContent,/นักวิ่ง/);
  const journalist=select().find(t=>t.value==='journalist');assert(journalist);
  assert.equal(journalist.children.length,1);assert.equal(journalist.children[0].tag,'img');assert.equal(journalist.title,jobs.journalist.name+' · '+jobs.journalist.skill);assert.equal(journalist.attrs['aria-label'],journalist.title);
@@ -38,11 +38,25 @@ test('all seven character tiles preview one real skill detail and require explic
 });
 test('bot takeover and random ghost tiles preview safely; cancel and other dialog layouts are unrelated',()=>{
  const opener=new Node('button'),picked=[];const special=[...roles(ghosts),{key:'random',name:'สุ่มชนิดผี',detail:'สุ่มเมื่อเริ่มเกม',icon:'#i-perk-random'},{key:'take-seat',name:'เล่นเป็นผีเอง',detail:'แทนบอทผี',icon:'#i-person'}];
- chooseCharacterPopup(opener,'เลือกชนิดผี',special,'warden',id=>picked.push(id));assert.equal(select().length,5);
+ chooseCharacterPopup(opener,'เลือกชนิดผี',special,'warden',id=>picked.push(id));assert.equal(select().length,Object.keys(ghosts).length+2);
  select().find(t=>t.value==='take-seat').onclick();assert.equal(detail().children[1].style.visibility,'hidden');assert.equal(detail().children[2].scrollTop,0);hidePopup();assert.deepEqual(picked,[]);
  chooseCharacterPopup(opener,'เลือกชนิดผี',special,'warden',id=>picked.push(id));select().find(t=>t.value==='random').onclick();confirm().onclick();assert.deepEqual(picked,['random']);
  chooseFrom(opener,'ความยาก',[{key:'normal',name:'ปกติ'}],'normal',id=>picked.push(id));
  assert.equal(ids.choiceList.attrs.role,'listbox');assert(!ids.choiceList.classList.contains('characterList'));assert(!ids.popupCard.classList.contains('characterPicker'));
  ids.choiceList.children[0].onclick();assert.deepEqual(picked,['random','normal']);
+});
+test('perk previews share fixed role layout, use one icon per tile and require valid explicit confirmation',()=>{
+ const opener=new Node('button'),picked=[];
+ const items=[{key:'random',name:'สุ่มเปิร์ก',detail:'สุ่มเหมือนปกติ'},{key:'none',name:'ไม่มีเปิร์ก',detail:'ห้องฝึก'},{key:'golden',name:'ร่างทอง',detail:'ต้านสตั้น 5 วิ · คูลดาวน์ 45 วิ'},{key:'restless',name:'วิญญาณไม่สงบ',detail:'ลดคูลดาวน์',disabled:true}];
+ choosePerkPopup(opener,items,'random',id=>picked.push(id));
+ assert(ids.choiceList.classList.contains('perkList'));assert(ids.popupCard.classList.contains('perkPicker'));
+ assert.equal(select().length,4);assert.equal(select()[0].children[0].tag,'svg');assert.equal(select()[0].children[0].children[0].attrs.href,'#i-perk-random');
+ const unavailable=select().find(t=>t.value==='restless');assert.equal(unavailable.dataset.unavailable,'true');assert(!unavailable.disabled);
+ unavailable.onclick();assert(confirm().disabled);assert.match(detail().children[2].textContent,/ใช้กับตัวละคร/);confirm().onclick();assert.deepEqual(picked,[]);
+ select().find(t=>t.value==='golden').onclick();assert.equal(detail().children[2].textContent,items[2].detail);assert.equal(preview().children[0].children[0].children[0].attrs.href,'#i-perk-golden');
+ assert(!confirm().disabled);assert.deepEqual(picked,[]);confirm().onclick();assert.deepEqual(picked,['golden']);
+ choosePerkPopup(opener,items,'random',id=>picked.push(id));select().find(t=>t.value==='none').onclick();confirm().onclick();assert.deepEqual(picked,['golden','none']);
+ chooseFrom(opener,'ความยาก',[{key:'normal',name:'ปกติ'}],'normal',()=>{});assert(!ids.choiceList.classList.contains('perkList'));assert(!ids.popupCard.classList.contains('perkPicker'));
+ hidePopup();
 });
 test.after(()=>{globalThis.document=original;});
