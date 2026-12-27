@@ -281,7 +281,7 @@ test("one pickup per fuse, progress survives getting caught", () => {
   assert.equal(g.players[0].hits, 1);
   assert(clear(g.players[0].x,g.players[0].z,g.players[0].floor,false,false));
   assert.equal(g.players[0].lives,1);
-  assert(g.seconds < RULES.seconds - RULES.penalty);
+  assert(g.seconds < RULES.seconds);
   assert(f.taken);
 });
 test("time runs out and the game remains over until a restart", () => {

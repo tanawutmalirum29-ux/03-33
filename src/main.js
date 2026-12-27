@@ -2081,7 +2081,7 @@ function checkEvents() {
   const hits = ghost ? g.catches : p.hits;
   const scare = closetThreat(p);
   const nextAudio = audioSnapshot(game, actor(), {ghost,scare});
-  const rescueCue=rescueFeedback(lastAudioState,nextAudio,p?.lives,RULES.lives,RULES.penalty);
+  const rescueCue=rescueFeedback(lastAudioState,nextAudio,p?.lives,RULES.lives);
   for(const cue of gameSoundCues(lastAudioState,nextAudio))sound(cue);
   lastAudioState = nextAudio;
   const self = actor(), found = game.found.filter(Boolean).length, water = game.water.filter(Boolean).length;
@@ -2141,7 +2141,7 @@ function checkEvents() {
     // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
     if(!ghost){teamUI.close();if(p.eliminated){clearControls();view.yaw=p.yaw;view.pitch=p.pitch;}}
-    notice(ghost ? "โจมตีโดน! ลดเวลา "+RULES.penalty+" วินาที" : "บาดเจ็บ! เหลือ "+(p.lives??RULES.lives)+"/"+RULES.lives+" หัวใจ · เร็วขึ้นชั่วครู่");
+    notice(ghost ? "โจมตีโดน!" : "บาดเจ็บ! เหลือ "+(p.lives??RULES.lives)+"/"+RULES.lives+" หัวใจ · เร็วขึ้นชั่วครู่");
   } else if (groundItem) {
     notice("ทิ้ง" + itemTypes[groundItem.item.type].name + "ลงพื้น", 1200);
   } else if (ghost && g.frozen && !events.frozen) {

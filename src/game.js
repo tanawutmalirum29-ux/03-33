@@ -69,7 +69,7 @@ import "./hospital-trace.js";
 
 // Seconds and metres. Ghost patrol and chase speeds exceed ordinary human movement.
 export const RULES = {
-  seconds: scenario.seconds, penalty: 18, lives: 2,
+  seconds: scenario.seconds, lives: 2,
   walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
   ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
   flashlightReach: 14, flashlightStunReach: 5, flashlightDrain: 2.5, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
@@ -705,8 +705,8 @@ function haunt(game, inputs, dt) {
 
 // Resolve an already charged final-heart impact. When adrenaline defers
 // collapse, this is called at the actual new location, never the old hit point.
-function settleFinalHeart(game,target,at,dt=0,penaltyPaid=false){
-    const hasTime=practiceTimerPaused(game)||(penaltyPaid?game.seconds>0:game.seconds>RULES.penalty+dt);
+function settleFinalHeart(game,target,at,dt=0){
+    const hasTime=practiceTimerPaused(game)||game.seconds>dt;
     if(game.rescuePilot&&potentialHelper(game,target)&&hasTime&&beginDown(game,target,at)){
       clearMagician(game,target);recordTeamDownReveal(game,target);
       cancelQuestWork(game,target);delete target.work;animate(target,"caught");
@@ -721,7 +721,7 @@ function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{
     if(p.hospitalHide)leaveHospitalHide(game,p,true);
     if(p.transit&&p.transit.kind!=="lift"){const at0=p.transit.start??p.transit.end;if(at0&&hospitalClear(at0.x,at0.z,at0.floor,game)){p.x=at0.x;p.z=at0.z;p.floor=at0.floor;}p.transit=null;at={...at,x:p.x,z:p.z,floor:p.floor};}
     clearAdrenaline(p);
-    settleFinalHeart(game,p,at,0,true);
+    settleFinalHeart(game,p,at);
     return true;
 }
 const vaultImpacts=new WeakMap();
@@ -744,7 +744,7 @@ function settleVaultImpact(game,p){
  if(p.lives>1){p.lives=1;if(!hit.hopeExtinguished)p.hits++;}
  delete p.injuryTime;clearAdrenaline(p);
  p.impactCue={...at,seq:hit.seq,type:hit.type,gyaw:hit.gyaw,age:hit.age};
- settleFinalHeart(game,p,at,0,true);
+ settleFinalHeart(game,p,at);
 }
 function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
@@ -758,13 +758,12 @@ function applyHunterImpact(game,g,victim,dt){
     if(target.hospitalHide)leaveHospitalHide(game,target,true);
     const pending=!!target.adrenalinePending;
     // A genuine follow-up strike accelerates the already charged collapse;
-    // do not add another catch, penalty, heart loss, or rearm the perk.
+    // do not add another catch, heart loss, or rearm the perk.
     if(target.vault){
       if(target.vault.hit){blockHitRecovery(g);return;}
       target.vault.hit=true;
       g.catches++;unlockCursedDollHit(game,g);recordFearWitness(game,target);
       vaultImpacts.set(target,{gx:g.x,gz:g.z,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0,hopeExtinguished:empowered});
-      if(!practiceTimerPaused(game))game.seconds-=RULES.penalty;
     }else if(pending){
       target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
       collapseAdrenaline(game,target,at);
@@ -786,8 +785,7 @@ function applyHunterImpact(game,g,victim,dt){
         target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
         settleFinalHeart(game,target,at,dt);
       }
-      if(game.result==="lost"||game.seconds<=RULES.penalty+dt)game.lastCatch=at;
-      if(!practiceTimerPaused(game))game.seconds-=RULES.penalty;
+      if(game.result==="lost")game.lastCatch=at;
     }
     // Each physical contact has exactly the ordinary 2.8s wipe. Once it
     // completes, a bot resumes its normal sensory/route decision; no second
