@@ -1,3 +1,4 @@
+import {actorInMap,samePhotoDimension} from "./world-dimension.js";
 import {publishQuestCompletion} from "./quest-completion.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { insideLiftBounds,inLiftDoorway,liftAlignedFloor,liftDoorFraction,liftCabinOpenFraction,liftCarY,LIFT_DOOR_SECONDS } from "./hospital-lifts.js";
@@ -403,13 +404,13 @@ export function hospitalMission(game,p){
 // round timer, this clock cannot jump when a player is caught. No relay or
 // client chooses coordinates, arrival time, or a seat.
 export const HOSPITAL_LIFT_CAPACITY=6;
-const liftActors=game=>[game.ghost,game.partner,...Object.values(game.players)].filter(Boolean);
+const liftActors=game=>[game.ghost,game.partner,...Object.values(game.players)].filter(p=>p&&actorInMap(game,p));
 const physicalPassenger=p=>!!p&&!p.eliminated&&!p.transit&&!p.hidden&&!p.hospitalHide&&p.camera==null&&
   (!!p.job||p.active&&p.hearts!==0);
 // Transit is private across floors, but passengers share the same real car.
 export function sameLiftTrip(a,b){
   const x=a?.transit,y=b?.transit;
-  return !!a&&!!b&&a!==b&&x?.kind==="lift"&&y?.kind==="lift"&&x.car===y.car&&Number.isFinite(x.started)&&x.started===y.started;
+  return !!a&&!!b&&a!==b&&samePhotoDimension(a,b)&&x?.kind==="lift"&&y?.kind==="lift"&&x.car===y.car&&Number.isFinite(x.started)&&x.started===y.started;
 }
 const liftElapsed=(h,trip)=>(h.liftClock||0)-trip.started;
 export const liftDoorOpen=(h,id,floor)=>liftDoorFraction(h,id,floor);

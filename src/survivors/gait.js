@@ -67,7 +67,7 @@ export function gait(r,m,state,dt,t){
   length*=1-.36*Math.abs(dx);
   m.stride=length;
   const duty=lerp(lerp(.53,.34,run),.63,sneak);
-  m.phase=(m.phase+dt*speed/length)%1;
+  m.phase=Number.isFinite(state.photoPosePhase)?state.photoPosePhase:(m.phase+dt*speed/length)%1;
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
   m.pump=pump*weight*(.63+.52*run-.32*sneak);

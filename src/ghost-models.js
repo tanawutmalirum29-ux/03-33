@@ -1,3 +1,4 @@
+import {buildOsman,poseOsman} from "./osman-model.js";
 import {poseTaskLinkDetach} from "./task-link-detach-pose.js";
 import {buildShadowCrawler,poseShadowCrawler} from "./shadow-crawler-model.js";
 import { buildCursedDoll,poseCursedDoll } from "./cursed-doll-model.js";
@@ -121,7 +122,7 @@ function blackout(root,mats){
   return buildBlackout(root,mats,{joint,painter});
 }
 
-const builders={warden,doll,blackout,cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
+const builders={warden,doll,blackout,osman:(root,mats)=>buildOsman(root,mats,{joint,painter}),cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
 export function makeGhostModel(mats,type="warden"){
   const actual=Object.hasOwn(builders,type)?type:"warden";
   const root=new T.Group();root.name=actual;
@@ -153,6 +154,7 @@ export function makeGhostModel(mats,type="warden"){
 export function poseGhost(group,state={},dt=0,t=0){
   const r=group?.userData?.rig;
   if(!r)return;
+  if(r.type==="osman"){poseOsman(r,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(state.frozen&&r.type!=="cursedDoll")return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.12);
