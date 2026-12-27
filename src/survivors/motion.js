@@ -197,6 +197,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   const r=group.userData.rig;
   if(!r)return;
   dt=clamp(Number(dt)||0,0,.1);
+  if(Number.isFinite(state.photoPoseTime)){t=state.photoPoseTime;dt=0;}
   const m=blend(r,state,dt);
   prepareHospitalPose(r,state,m,dt);
   gait(r,m,state,dt,t);

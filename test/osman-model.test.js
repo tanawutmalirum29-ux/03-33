@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as T from "three";
+import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
+import {makeOsmanCameraModel,poseOsmanCamera,OSMAN_CAMERA_MODEL,disposeOsmanCameraModel} from "../src/osman-camera-model.js";
+const meshes=root=>{const out=[];root.traverse(o=>{if(o.isMesh)out.push(o);});return out;};
+const mats=()=>({plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()});
+const base={active:true,type:"osman",hearts:4,moving:0};
+test("Osman has an original finite, budgeted rig and state-driven camera/combat/gait poses",()=>{
+  const root=makeGhostModel(mats(),"osman"),r=root.userData.rig;
+  assert.equal(root.name,"osman");assert.equal(r.type,"osman");
+  assert.equal(r.arms.length,2);assert.equal(r.legs.length,2);assert.equal(r.coattails.length,2);
+  for(const n of ["photographer-hat","plate-holder","plate-satchel","coat-tail.-1","coat-tail.1"])
+    assert(root.getObjectByName(n),n);
+  const geometry=meshes(root).map(o=>o.geometry);let triangles=0;
+  for(const g of geometry){assert(g.attributes.position.array.every(Number.isFinite));assert(g.attributes.normal.array.every(Number.isFinite));assert(g.attributes.tint.array.every(Number.isFinite));triangles+=g.index.count/3;}
+  assert(triangles<50000,"character mesh exceeds mobile budget: "+triangles);
+  assert(geometry.length<40);
+  const bounds=new T.Box3().setFromObject(root,true);assert(bounds.max.y>2&&bounds.max.y<2.65);assert(bounds.min.y>-.04&&bounds.min.y<.07);
+  poseGhost(root,base,0,0);const hip=r.legs[0].hip.rotation.x;
+  poseGhost(root,{...base,moving:3.8},.10,.1);assert.notEqual(r.legs[0].hip.rotation.x,hip);
+  poseGhost(root,{...base,osmanPhoto:{remaining:.45,duration:1.5}},0,.3);
+  assert(r.arms.every(a=>a.shoulder.rotation.x<-.95&&a.elbow.rotation.x<-.9));
+  assert(r.head.rotation.x>.4);
+  poseGhost(root,{...base,attack:{phase:"windup",remaining:.02}},0,.4);const windup=r.arms[0].shoulder.rotation.x;
+  poseGhost(root,{...base,attack:{phase:"strike",remaining:.05}},0,.5);assert(r.arms[0].shoulder.rotation.x<windup-1);
+  poseGhost(root,{...base,attack:{phase:"recovery",remaining:1.4,duration:2.8,outcome:"hit"}},0,.6);
+  const wipeTip=r.arms[1].fingers.localToWorld(new T.Vector3(0,-.095,.025));
+  assert(wipeTip.distanceTo(r.wipeIK.tip)<.015);
+  assert(r.stain.visible&&r.stain.scale.x<1);
+  poseGhost(root,{...base,attack:{phase:"recovery",remaining:.72,duration:1.44,outcome:"miss"}},0,.7);
+  assert(!r.stain.visible);assert(r.arms[1].elbow.rotation.x>-.4);
+  poseGhost(root,{...base,stun:1},0,.8);assert(r.arms.every(a=>a.elbow.rotation.x<-1));
+  poseGhost(root,{...base,hearts:0},0,.9);assert(Math.abs(r.motion.rotation.x)>1);
+  poseGhost(root,base,.05,1);assert.equal(r.motion.rotation.x,0);
+  const phase=r.phase;
+  poseGhost(root,{...base,frozen:true},.1,1.1);assert.equal(r.phase,phase);
+  assert.deepEqual(meshes(root).map(o=>o.geometry),geometry);
+  assert.deepEqual(root.position.toArray(),[0,0,0]);
+});
+test("antique camera is floor-rooted, optics and portal follow yaw, with stable reusable effect meshes",()=>{
+  const m=mats(),root=makeOsmanCameraModel(m),f=root.userData.osmanCamera;
+  const geometry=meshes(root).map(o=>o.geometry);
+  const stand=new T.Box3().setFromObject(root.getObjectByName("wood-tripod"),true);
+  assert(Math.abs(stand.min.y)<.0001);
+  assert.equal(OSMAN_CAMERA_MODEL.tripodRadius,.42);
+  assert.equal(OSMAN_CAMERA_MODEL.portal.z,1.2);assert.equal(OSMAN_CAMERA_MODEL.portal.width,1.44);
+  let tris=0;
+  for(const g of geometry){assert(g.attributes.position.array.every(Number.isFinite));tris+=g.index.count/3;}
+  assert(tris<6000);assert.equal(f.group.visible,false);
+  poseOsmanCamera(root,{open:true,flash:.5},.03,1);
+  assert(f.group.visible&&f.flash.visible);
+  root.position.set(3,7,-4);root.rotation.y=Math.PI/2;
+  const p=f.pane.getWorldPosition(new T.Vector3()),l=f.flash.getWorldPosition(new T.Vector3());
+  assert(Math.abs(p.x-4.2)<1e-8&&Math.abs(p.z+4)<1e-8&&Math.abs(p.y-8.13)<1e-8);
+  assert(p.x>l.x&&Math.abs(p.z-l.z)<1e-8);
+  let opacity=f.beamMaterial.opacity;
+  poseOsmanCamera(root,{open:true,collapse:.8},.03,1);assert(f.beamMaterial.opacity<opacity);
+  poseOsmanCamera(root,{open:false},.03,1.3);assert(!f.group.visible&&!f.flash.visible);
+  assert.deepEqual(meshes(root).map(o=>o.geometry),geometry);
+  let sharedDisposed=false;m.plain.addEventListener("dispose",()=>sharedDisposed=true);
+  let disposed=0;for(const mat of root.userData.ownedMaterials)mat.addEventListener("dispose",()=>disposed++);
+  disposeOsmanCameraModel(root);assert(!sharedDisposed);assert.equal(disposed,5);
+});

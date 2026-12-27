@@ -1,3 +1,6 @@
+import {createOsmanVisual} from "./osman-visual.js";
+import {osmanState} from "./osman-world.js";
+import {stateFor} from "./game.js";
 import {createRomanWallVisual} from "./roman-wall-visual.js";
 import {vaultLift} from "./roman-wall-geometry.js";
 import {poseVault,poseWallBreak} from "./vault-pose.js";
@@ -20,12 +23,16 @@ import { bindHeartGlow, updateHeartGlow, createBloodMarks, createOwnHeartAura } 
 import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
+import { dormVoltages } from "./dorm-lighting.js";
 import { cameras } from "./dorm-plan.js";
 import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
+import {hospitalDoorSkin} from "./hospital-doors.js";
+import {createHospitalStairs} from "./hospital-stairwell.js";
+import {createHospitalLighting,updateHallFlicker} from "./hospital-lighting.js";
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
-import { createHospitalLiftCabins } from "./hospital-lift-visual.js";
+import { createHospitalLiftCabins, liftSteel } from "./hospital-lift-visual.js";
 import { sameLiftTrip } from "./hospital.js";
-import { ROOF,B,F1,F2,hospitalFeeds,cores,hospitalPlans,elevation,ceiling,hospitalStairAt } from "./hospital-plan.js";
+import { ROOF,B,F1,F2,hospitalFeeds,elevation,hospitalStairAt } from "./hospital-plan.js";
 import { roomLightOn } from "./map-interactions.js";
 import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
@@ -55,13 +62,13 @@ import { createStage } from "./staging.js";
 import { buildSecurity, cctvTexture } from "./security-models.js";
 import { feeds, watching } from "./cameras.js";
 import { buildDrops } from "./loot.js";
-import { usableLight } from "./inventory.js";
+import { usableLight, canIlluminate, lightRange, LIGHT_NORMAL_RANGE } from "./inventory.js";
 import { createVision,hunterRenderFar } from "./vision.js";
 import { buildStairwells } from "./stairwell.js";
 import { RISE, depth, height, onStair } from "./stairs.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { texture, surfaces, surface, random } from "./materials.js";
+import {hospitalConcrete, texture, surfaces, surface, random } from "./materials.js";
 import { walls, sides, wings, distance, sight, together, actorLayer, actorDistance } from "./floor.js";
 import { buildWing, buildCrossings } from "./hall.js";
 import { closetThreat } from "./storage.js";
@@ -112,14 +119,15 @@ export function createScene(canvas) {
   scene.background = new T.Color(0x101d1e);
   const camera = new T.PerspectiveCamera(70, 1, 0.045, 52);
   camera.rotation.order = "YXZ";
-  const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
+  const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, lampRange:{value:LIGHT_NORMAL_RANGE}, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.dorm={value:new T.Vector3()};
   u.dormLightMap={value:null};
+  u.dormVariableMap={value:null};
+  u.dormVoltage={value:new Float32Array(4)};
   u.hospital={value:0};
-  // Four nearby switched room pools, bounded by authored room rectangles,
-  // so no additional light objects or shadow-map render passes are needed.
-  u.hospitalRoomRects={value:Array.from({length:4},()=>new T.Vector4())};
-  u.hospitalRoomLayers={value:new T.Vector4()};
+  u.hospitalLightMap={value:null};
+  u.hallOutages={value:[B,F1,F2].map(()=>new T.Vector3())};
+  u.cabinHeights={value:new T.Vector4()};
   u.hospitalSignal={value:new T.Vector4()};
   u.glowGain = { value: 1 };
   u.storm = { value: 0 };
@@ -159,6 +167,10 @@ export function createScene(canvas) {
 
   const classic=new T.Group();scene.add(classic);
   let dormScene;
+  // Three has updated both world matrices here, before uploading instances.
+  scene.onBeforeRender=(_renderer,_scene,lens)=>{
+    if(dormScene?.root.visible)dormScene.cull(lens);
+  };
   const shell = new T.Group();
   const architecture = builder(shell, materials);
   // Printed labels and room plates receive scene light; they do not emit it.
@@ -222,18 +234,19 @@ export function createScene(canvas) {
   const drops = buildDrops(scene, build, glow, sign);
   const gates = buildStairwells(classic, build, sign, glow);
   const hospitalFloors=new Map();
-  let transitScene,hospitalLiftCabins;
+  let transitScene,hospitalLiftCabins,hospitalLighting,hospitalStairs;
   function showHospitalLevel(floor,game,t,viewer){
     if(!hospitalFloors.has(floor)){
       const level=hospitalLevel(floor,build,sign,glow);
       hospitalFloors.set(floor,level);scene.add(level.group);
     }
     const level=hospitalFloors.get(floor);level.group.visible=true;
-    level.update(game,t,viewer,qualityRange);
+    level.update(game,t,viewer,qualityRange,u.hallOutages.value[floor-B]);
   }
   function showFloor(self, game, t, hunting, shot, viewer=null, localDim=null, reduceDormEffects=false) {
     classic.visible=!game?.dorm&&!game?.hospital;
     if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
+    if(hospitalStairs)hospitalStairs.visible=false;
     u.hospital.value=game?.hospital?self.floor-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.dorm){
@@ -250,21 +263,22 @@ export function createScene(canvas) {
     u.hospital.value=game?.hospital?current-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.hospital){
+      materials.liftSteel??=surface(liftSteel(),0,u);
+      materials.hospitalDoor??=surface(hospitalDoorSkin(),0,u);
+      materials.hospitalConcrete??=surface(hospitalConcrete(),3,u);
+      hospitalStairs??=createHospitalStairs(scene,build);
+      hospitalStairs.visible=true;
       hospitalLiftCabins??=createHospitalLiftCabins(scene,build,sign);
       hospitalLiftCabins.update(game,height(self));
+      u.cabinHeights.value=hospitalLiftCabins.heights;
       if(current===ROOF){
         const h=game.hospital,post=game.result==="won"&&h.escapedRoute===3?self.hospitalBoarding:null;
         const signal=hospitalFlarePose(h,post),wired=(h.routeProgress?.[3]||0)>=2?2:0;
         u.hospitalSignal.value.set(signal?.x??0,signal?elevation(ROOF)+signal.y:0,signal?.z??0,wired+(signal?.glow??0));
       }
-      const nearLights=(hospitalPlans[current]?.rooms||[]).filter(r=>game.hospital.lights[r.code])
-        .sort((a,b)=>Math.hypot(a.x-self.x,a.z-self.z)-Math.hypot(b.x-self.x,b.z-self.z)).slice(0,4);
-      for(let i=0;i<4;i++){
-        const r=nearLights[i];
-        if(r)u.hospitalRoomRects.value[i].set(r.x,r.z,r.w/2,r.d/2);
-        else u.hospitalRoomRects.value[i].set(0,0,0,0);
-      }
-      u.hospitalRoomLayers.value.set(elevation(current),ceiling(current),nearLights.length,0);
+      hospitalLighting??=createHospitalLighting();
+      hospitalLighting.update(game);
+      u.hospitalLightMap.value=hospitalLighting.map;
       for(const f of floors.values())f.level.visible=false;
       showHospitalLevel(current,game,t,self);
       if(current===F1&&(Math.abs(self.x)>46||Math.abs(self.z)>36)){
@@ -280,8 +294,7 @@ export function createScene(canvas) {
       }else if(stair){
         const other=current+(self.x<stair.x?1:-1);
         if(other>=B&&other<=ROOF)showHospitalLevel(other,game,t,self);
-      }else if(current>B&&(cores.some(q=>Math.hypot(q.x-self.x,q.z-self.z)<6)||
-        current===F1&&Math.abs(self.x)>48&&Math.abs(self.z)<23)){
+      }else if(current===F1&&Math.abs(self.x)>48&&Math.abs(self.z)<23){
         showHospitalLevel(current-1,game,t,self);
       }
       drops(shot?null:game,self,t);
@@ -327,7 +340,7 @@ export function createScene(canvas) {
   // Lazy role rigs: a slot owns at most one human model; all shaders are shared.
   // Keep the two narrative memory figures independent of playable models.
   const shadowVisual=createShadowVisual(scene);
-  const ghost = new T.Group();
+  const ghost = new T.Group();ghost.userData.osmanLiveColor=true;
   scene.add(ghost);
   const variants = new Map();
   // Allocate the nurse atlas once, only if this scene needs her.
@@ -349,7 +362,7 @@ export function createScene(canvas) {
     else if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
     else if(type==="cursedDoll")materials.cursedDoll??=surface(dollEnamel(),0,u);
     partnerModel=makeGhostModel(type==="blackout"?partnerBlackoutMats:materials,type);
-    scene.add(partnerModel);return partnerModel;
+    partnerModel.userData.osmanLiveColor=true;scene.add(partnerModel);return partnerModel;
   }
   let selectedGhost;
   function selectGhost(type="warden") {
@@ -406,9 +419,10 @@ export function createScene(canvas) {
     releaseModel(old);
     const obj=makeHuman(materials,job,colors[slot]);
     bindHeartGlow(obj);
-    obj.name=job;scene.add(obj);friends[slot]=obj;
+    obj.name=job;obj.userData.osmanLiveColor=true;scene.add(obj);friends[slot]=obj;
     return obj;
   }
+  const osmanVisual=createOsmanVisual(scene,materials,releaseModel,colors);
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
   const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
@@ -440,7 +454,9 @@ export function createScene(canvas) {
     return syncViewport(lowQuality);
   }
   function render(time, game, me, view, shot) {
-    const bloodGame=game;
+    u.lampRange.value=LIGHT_NORMAL_RANGE;
+    if(game&&osmanState(game)&&!game.result)game=stateFor(game,me);
+    const bloodGame=game;osmanVisual.hide();if(!game||game.result||shot)osmanVisual.clear();
     if(dot)dot.style.visibility="";
     traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(!game||!!game.result||!!shot);taskLinkDetachArms.hide();
     // A host may control either hunter; render that hunter as self without
@@ -460,7 +476,11 @@ export function createScene(canvas) {
     const far=normalHunterView?hunterRenderFar(game):52;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     u.hospitalSignal.value.set(0,0,0,0);
+    if(game?.hospital)updateHallFlicker(u.hallOutages.value,t,view.reduceHaunt);
     u.storm.value=view.reduceHaunt||game?.dorm?0:weatherAt(t).flash;
+    // Fixture faults belong to the building. Hunters and CCTV feeds suppress
+    // private haunt effects but still see the same electrical state.
+    if(game?.dorm)dormVoltages(game,!!(view.reduceHaunt||shot),u.dormVoltage.value);
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);u.cloakShadow2.value.set(0,0,0,0);
     u.playerView.value=0;
@@ -470,6 +490,7 @@ export function createScene(canvas) {
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
+    if(hospitalStairs)hospitalStairs.visible=false;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
     if(underbedHaze)underbedHaze.visible=false;
@@ -551,8 +572,7 @@ export function createScene(canvas) {
     if(ride?.kind==="vent"){
       vision.update(null);
       u.hospital.value=2;
-      for(const rect of u.hospitalRoomRects.value)rect.set(0,0,0,0);
-      u.hospitalRoomLayers.value.z=0;
+      u.hospitalLightMap.value=null;
       canvas.classList.remove("blind","surveillance");
       transitScene.pose(camera,player,u);
       // The camera belongs to the main scene, outside this cutaway's graph.
@@ -624,6 +644,7 @@ export function createScene(canvas) {
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;
+    osmanVisual.update(game,self,t,dt);
     canvas.classList.toggle("surveillance", !!feed);
     canvas.classList.toggle("blind", blind);
     if(spectating&&!self){
@@ -671,7 +692,8 @@ export function createScene(canvas) {
     vision.update(spectating ? null : self,echoes,third);
     scene.background.setHex(game?.hospital&&self?.floor===ROOF?0x182d43:0x101d1e);
     u.exposure.value = view.exposure * (feed ? 1.65 : 1);
-    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && usableLight(self) ? (spectating?.64:1) : 0;
+    u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && canIlluminate(self) ? (spectating?.64:1)*(usableLight(self)?1:.55) : 0;
+    if(u.lamp.value>0)u.lampRange.value=lightRange(self);
     u.power.value = self ? 1 : 1.4;
     u.restored.value = powerLevel(game);
     const mask=game?.roomLights||0;u.roomMask.value.set(mask&4095,(mask>>>12)&4095);
@@ -861,7 +883,7 @@ export function createScene(canvas) {
           const turn=facing-obj.rotation.y;
           obj.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*16));
         }else obj.rotation.y=facing;
-        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&usableLight(p)&&!shadow;
+        const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=!ownWork&&(ownThird?view.light:p.light)&&canIlluminate(p)&&!shadow;
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,actorDistance(game,self,p));
         poseHuman(obj,{...visualHuman(ownThird&&!p.vault?{...p,...aim}:p,fear,work),aidDistance:pair?.distance,
@@ -880,7 +902,7 @@ export function createScene(canvas) {
     // in the regular friend loop; neither side gains another player slot.
     if(game&&self&&!hunting&&!feed&&!spectating)for(const d of magicianTeamDecoys(game,self)){
       let obj=magicianModels.get(d.owner);
-      if(!obj){obj=makeHuman(materials,"magician",colors[d.owner]);scene.add(obj);magicianModels.set(d.owner,obj);}
+      if(!obj){obj=makeHuman(materials,"magician",colors[d.owner]);obj.userData.osmanLiveColor=true;scene.add(obj);magicianModels.set(d.owner,obj);}
       obj.position.set(d.x,height(d),d.z);obj.rotation.set(0,d.yaw+PI,0);
       vision.actor(obj,game,self,d,false,false);
       const lamp=obj.getObjectByName("lamp");if(lamp)lamp.visible=false;
@@ -948,9 +970,9 @@ export function createScene(canvas) {
           obj.visible = false;
         }
       });
-      renderer.render(scene, camera);
+      osmanVisual.render(renderer,camera,game?.osman);
       for (const obj of sprites) obj.visible = true;
-    } else renderer.render(scene, camera);
+    } else osmanVisual.render(renderer,camera,game?.osman);
     if(game&&!game.result&&!shot&&!spectating&&!feed&&(hunting?game.partner:player?.job))
       teamHitSilhouettes.render(teamHitRevealFor(bloodGame,me),game,camera,dt,t);
     return true;
@@ -958,8 +980,8 @@ export function createScene(canvas) {
 
   // Use actual job/type portraits, not a generic old mesh per slot.
   // Each temporary model is disposed after the one-time photograph.
-  function lobbyPortraits() {
-    if (portraits) return portraits;
+  function lobbyPortraits(only=null) {
+    if (portraits&&!only) return portraits;
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
@@ -998,12 +1020,13 @@ export function createScene(canvas) {
       releaseModel(obj);
       return url;
     };
-    portraits = {
-      humans:Object.fromEntries(Object.keys(jobs).map(k=>[k,take(k,true)])),
-      ghosts:Object.fromEntries(Object.keys(ghosts).map(k=>[k,take(k,false)])),
+    const result = {
+      humans:Object.fromEntries(Object.keys(jobs).filter(k=>!only||k===only).map(k=>[k,take(k,true)])),
+      ghosts:Object.fromEntries(Object.keys(ghosts).filter(k=>!only||k===only).map(k=>[k,take(k,false)])),
     };
+    if(!only)portraits=result;
     render(performance.now(), null, 0, { exposure: 1.05 });
-    return portraits;
+    return result;
   }
   // Only the opt-in V2 QA overlay calls these. Count every renderer pass
   // in that frame; restore the default auto-reset for ordinary rendering.

@@ -22,9 +22,12 @@ test("the full Blackout rig hovers at 2.30 m including the floor gap and folds a
   assert(Math.abs(box().max.y-2.30)<.015);
   const hem=new T.Box3().setFromObject(r.cloak,true).min.y;
   assert(hem>.12&&hem<.19);
+  poseGhost(root,{active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);
   let calls=0,tris=0;
   root.traverse(o=>{if(o.isMesh){calls++;tris+=o.geometry.index.count/3;}});
-  assert(calls<=30&&tris<30000,"include translucent ash in the model budget");
+  assert.equal(r.hopeEyes.children.length,1,"single merged pupil mesh");
+  assert(r.hopeEyes.children[0].geometry.index.count/3<=128);
+  assert(calls<=31&&tris<30000+128,"30 base draw calls including ash plus one bounded pupil mesh");
   for(const a of r.arms){
     assert.equal(a.shoulder.parent,a.clavicle);
     assert.equal(a.thumb.parent,a.wrist);

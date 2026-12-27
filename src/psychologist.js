@@ -1,3 +1,4 @@
+import {scoreEvent} from "./score-system.js";
 import { PSYCHOLOGIST } from "./psychologist-rules.js";
 import { distance } from "./floor.js";
 import { restoreTeamSanity } from "./fear-awareness.js";
@@ -9,11 +10,13 @@ export function castTherapy(game,p){
  if(!therapyReady(game,p))return false;
  // Radial mental support affects living teammates at cast, not future
  // entrants, other floors or hunters. Walls don't arbitrarily shrink it.
- for(const q of recipients(game,p)){
+ const affected=recipients(game,p);const useful=affected.some(q=>{const slot=Object.keys(game.players).find(id=>game.players[id]===q);return (game.teamSanity?.[slot]??100)<99||q!==p&&!q.therapyRemaining;});
+ for(const q of affected){
   restoreTeamSanity(game,q,PSYCHOLOGIST.restore);
   q.therapyRemaining=Math.max(q.therapyRemaining||0,PSYCHOLOGIST.duration);
   silencePlayerNoise(game,q);silenceListenActivity(game,q);
  }
+ if(useful)scoreEvent(game,p,"skill");
  return true;
 }
 export function tickTherapy(game,dt){

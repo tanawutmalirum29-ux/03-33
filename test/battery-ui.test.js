@@ -46,16 +46,16 @@ test("inventory slot uses only the sculpted portrait and battery, never the old 
   assert.doesNotMatch(belt,/itemFallback|querySelector\("use"\)|itemLabel/);
 });
 
-test("torch control is dimmed and disabled with no usable battery, never switches to an illicit second torch",()=>{
-  const number={textContent:""},bar={dataset:{},style:{setProperty(){}}},attrs={};
-  const button={dataset:{},setAttribute:(k,v)=>attrs[k]=v,querySelector:s=>s.includes("chargeBar")?bar:number};
-  const empty={type:"light",battery:0},full={type:"light",battery:90},p={items:[]};
+test("torch control permits emergency light at zero and disables only without a torch, never switches to an illicit second torch",()=>{
+  const number={textContent:""},quota={textContent:""},bar={dataset:{},style:{setProperty(){}}},attrs={};
+  const button={dataset:{},setAttribute:(k,v)=>attrs[k]=v,querySelector:s=>s.includes("chargeBar")?bar:s==="#torchStuns"?quota:number};
+  const empty={type:"light",battery:0},full={type:"light",battery:90},p={items:[],lightStunsTotal:3,lightStunsLeft:2};
   assert(!syncTorchButton(button,p,true));assert(button.disabled);assert.equal(button.dataset.state,"missing");assert.equal(number.textContent,"–");
-  p.items=[empty];assert(!syncTorchButton(button,p,true));assert(button.disabled);assert.equal(button.dataset.state,"empty");assert.equal(number.textContent,"0%");
-  p.items.push(full);assert(!syncTorchButton(button,p,true));assert(button.disabled);
-  p.items=[full];assert(syncTorchButton(button,p,true));assert(!button.disabled);assert.equal(button.dataset.state,"on");assert.equal(number.textContent,"50%");assert.equal(attrs["aria-pressed"],"true");
+  p.items=[empty];assert(syncTorchButton(button,p,true));assert(!button.disabled);assert.equal(button.dataset.state,"emergency-on");assert.equal(number.textContent,"0%");assert.equal(quota.textContent,"ฉุกเฉิน 3 ม.");
+  p.items.push(full);assert(syncTorchButton(button,p,true));assert.equal(button.dataset.state,"emergency-on");
+  p.items=[full];assert(syncTorchButton(button,p,true));assert(!button.disabled);assert.equal(button.dataset.state,"on");assert.equal(number.textContent,"50%");assert.equal(attrs["aria-pressed"],"true");assert.equal(quota.textContent,"หยุด 2/3");
   assert(!syncTorchButton(button,p,false));assert(!button.disabled);assert.equal(button.dataset.state,"off");
   assert(!syncTorchButton(button,p,true,true));assert(!button.disabled);assert.equal(button.dataset.state,"suppressed");
-  p.items=[empty];assert(!syncTorchButton(button,p,true));assert(button.disabled);assert.equal(number.textContent,"0%");
+  p.items=[empty];assert(syncTorchButton(button,p,true));assert(!button.disabled);assert.equal(number.textContent,"0%");
   p.items=[];assert(!syncTorchButton(button,p,true));assert(button.disabled);assert.equal(number.textContent,"–");
 });

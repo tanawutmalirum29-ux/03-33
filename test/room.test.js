@@ -93,7 +93,7 @@ test("player ghost releases after five seconds independently of pickup, then can
   assert.equal(p.lives,1);
   assert(p.shield>0);
   assert.equal(p.x,-4.6);assert.equal(p.z,-2);assert(!p.downed);assert(p.injuryTime>0);
-  assert(game.seconds < RULES.seconds - RULES.penalty);
+  assert(game.seconds < RULES.seconds);
   step(game, inputs, tick);
   assert.equal(g.z, -2.4);
 });

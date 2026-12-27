@@ -8,7 +8,6 @@ const PI=Math.PI,sides=[-1,1],ink=0x23353b,steel=0x91a5a5,white=0xd8dccd,
   iron=0x52656b,rust=0x995c37,red=0xc94336,gold=0xeeb750,mint=0x7eded1,blue=0x599dcd;
 const find=(plan,m)=>plan.props.find(p=>p.model===m);
 const paint=[gold,mint,blue];
-const signColors=["#72451c","#125144","#224965"];
 
 // The dispatch board is a scale diagram generated from the same rooms.
 function diagram(b,plan,r){
@@ -75,14 +74,10 @@ export function roofRoom(b,r,plan,plate,animate){
   const title=r.code+" · "+r.display;
   for(const [i,key] of r.doors.entries()){
     const q=plan.doors.find(d=>d.id===key),k=i?-dir:dir;
-    const span=i?2.71:3.45;
-    box(q.x,2.965,q.z,q.w+.04,1.07,.2,"wall");
-    box(q.x,2.785,q.z,span,.688,.253,"plain",ink);
-    plate(title,q.x,2.79,q.z-k*.138,span-.05,.632,k>0?PI:0,sign);
-    for(const side of sides)box(q.x+side*(q.w/2+.105),1.26,q.z-k*.132,.053,2.35,.054,"plain",trim);
-    box(q.x,2.415,q.z-k*.147,q.w+.26,.041,.043,"neon",trim);
+    const span=i?1.53:1.96;
+    box(q.x,2.683,q.z,span,.4,.246,"plain",ink);
+    plate(i?r.code:title,q.x,2.683,q.z-k*.13,span-.045,.354,k>0?PI:0,sign);
     box(q.x,.022,q.z+k*.212,q.w,.018,.195,"plain",trim);
-    plate(i?"ทางช่าง":"ทางออก",q.x,2.708,q.z+k*.142,1.69,.389,k<0?PI:0,sign);
   }
   box(x,.005,z,w-.2,.01,d-.2,"tile",r.id===6?0xa2bbc4:r.id===5?0xa1beb0:0xbfbfb2);
   // Ceiling rails, drip stains below clamps, wall dado and a clear aisle.
@@ -100,7 +95,6 @@ export function roofRoom(b,r,plan,plate,animate){
     box(a,3.27,z,.183,.257,d-.1,"plain",iron);
     box(a,3.08,z,.09,.146,d-.16,"plain",k>0?trim:steel);
     for(let i=-1;i<=1;i++)box(a,3.109,z+i*d*.33,.221,.242,.068,"plain",rust);
-    box(x+k*.73,3.41,z,.046,.145,.12,"plain",steel);
   }
   box(x,3.104,p.z,w-.2,.122,.11,"plain",trim);
   // Fascia is fixed above the instrument, readable from the room and
@@ -142,30 +136,19 @@ function lanes(b,plan,plate){
     const n=Math.ceil(len/6);
     for(let i=0;i<n;i++){
       const t=(i+.62)/n;
-      for(const k of sides)stripe(x+dx*t+k*.125*dz/len,y+.005,z+dz*t-k*.125*dx/len,.472,.081,"neon",color,a-k*.573);
+      for(const k of sides)stripe(x+dx*t+k*.125*dz/len,y+.005,z+dz*t-k*.125*dx/len,.472,.081,"plain",color,a-k*.573);
     }
   }
-  for(const [x,z,angle,text,zone] of [
-    [-42,-4,0,"ลาน ฮ. →",0],[-40,-16,PI,"ลาน ฮ.",0],[42,-18.5,PI,"ลาน ฮ. →",0],
-    [41,6.5,0,"← ลาน ฮ.",0],[-14,22.45,0,"ลาน ฮ.",0],[14,22.45,0,"ลาน ฮ.",0],
-    [1,10.46,PI,"RF-001 วิทยุ",1],[28.3,-8.54,-PI/2,"RF-002 เสา",2],
-    [21,-23.37,-PI/2,"RF-003 น้ำ",2],[34,8.06,PI,"RF-004 ไฟ",2],
-    [-20,9.45,PI,"RF-005 ลิฟต์",2],[13,-2.4,0,"RF-006 ลม",2],
-    [17,.783,PI,"RF-007 น้ำเย็น",2],[-31,23.12,PI,"RF-008 กู้ภัย",1],[31,23.06,PI,"RF-009 ไฟ",1]
-  ])plate(text,x,.043,z,2.77,.767,angle,signColors[zone],"#fff6ce",-PI/2);
+  for(const s of sides)plate(s<0?"ลาน ฮ. →":"← ลาน ฮ.",s*14,.043,22.45,1.87,.486,0,"#55432d","#ddd8c5",-PI/2);
   // Stiffeners, horizontal louvres and warning stripes cap the existing
   // wind baffles. Their actual hiding and LOS rectangles are unchanged.
   for(const q of plan.walls.filter(q=>q.cover)){
     const {x,z,w,d}=q,side=d>w,span=Math.max(w,d),depth=Math.min(w,d);
     const bar=(a,y,len,h,t,c,mat="plain")=>box(x+(side?0:a),y,z+(side?a:0),side?t:len,h,side?len:t,mat,c);
-    for(const k of sides){
-      const face=k*(depth/2+.04);
-      plate(q.purpose,x+(side?face:0),1.54,z+(side?0:face),2.32,.43,side?k*PI/2:k>0?0:PI,"#264044");
-    }
     for(let i=0;i<6;i++)bar(0,1.09+i*.177,span,.068,depth+.031,iron);
     for(let i=-2;i<=2;i++)bar((span-.145)*i/4,1.077,.115,2.157,depth+.049,steel);
     bar(0,2.152,span,.059,depth+.045,ink);
-    for(const k of sides)bar((span-.76)*.5*k,1.81,.633,.072,depth+.064,gold,"neon");
+    for(const k of sides)bar((span-.76)*.5*k,1.81,.633,.072,depth+.064,gold,"plain");
   }
 }
 // Each run ends on real equipment. No decorative ground pipe cuts across

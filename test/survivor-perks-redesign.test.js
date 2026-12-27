@@ -24,7 +24,7 @@ for(const dormV2 of [false,true]){
  const g=newGame(dormV2?[0,1,2,3]:[0,1,2],{dormV2,ghostSlot:2,ghostPerk:"silent",secondGhost:{slot:3,type:"doll",perk:"silent"},humanPerks:{0:"adrenaline"},rescuePilot:true});
  const p=g.players[0];deactivate(g.partner);finalHeart(p);const seconds=g.seconds;
  hit(g,p);assert(p.adrenalinePending);assert.equal(p.adrenalineTime,4);assert.equal(p.adrenalineWait,60);
- assert.equal(g.ghost.catches,1);assert.equal(g.ghost.delay,2.8);near(g.seconds,seconds-RULES.penalty-.025);
+ assert.equal(g.ghost.catches,1);assert.equal(g.ghost.delay,2.8);near(g.seconds,seconds-.025);
  assert(!p.downed&&!p.impactCue);assert.equal(downCount(p),0);
  assert.equal(humanSpeedMultiplier(p,true),1.5);assert.equal(humanSpeedMultiplier(p,false),1);
  assert.equal(stateFor(g,0).players[0].adrenalineTime,4);
@@ -32,11 +32,11 @@ for(const dormV2 of [false,true]){
  deactivate(g.ghost);
  ticks(g,159);assert(p.adrenalinePending);near(p.adrenalineTime,.025);assert(!p.downed);
  ticks(g,1);assert(!p.adrenalinePending);assert(p.downed);assert.equal(p.downed.remaining,50);assert.equal(downCount(p),1);
- assert.equal(g.ghost.catches,1);near(g.seconds,seconds-RULES.penalty-4.025);near(p.adrenalineWait,56);
+ assert.equal(g.ghost.catches,1);near(g.seconds,seconds-4.025);near(p.adrenalineWait,56);
  finishDown(g,p);hit(g,p);assert(p.downed);assert(!p.adrenalinePending);assert.equal(downCount(p),2);assert.equal(g.ghost.catches,2);
  });
 }
-test("second actual hunter hit shortens pending collapse without duplicate penalty or extension",()=>{
+test("second actual hunter hit shortens pending collapse without duplicate hit or extension",()=>{
  const g=newGame([0,1,2,3],{dormV2:true,ghostSlot:2,ghostPerk:"silent",secondGhost:{slot:3,type:"doll",perk:"silent"},humanPerks:{0:"adrenaline"},rescuePilot:true});
  const p=g.players[0];deactivate(g.partner);finalHeart(p);hit(g,p);deactivate(g.ghost);
  const seconds=g.seconds;hit(g,p,g.partner);assert(p.downed);assert(!p.adrenalinePending);

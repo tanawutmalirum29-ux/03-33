@@ -558,6 +558,7 @@ export function closedDoors(game,floor){
 }
 export function hospitalLiftDoorBlocks(game,a,b){return liftDoorBlocksSegment(game?.hospital,a.floor,shafts,a,b);}
 export function hospitalClear(x,z,floor,game){
+  if(game?.photoCameras?.some(c=>c.floor===floor&&Math.hypot(c.x-x,c.z-z)<.65))return false;
   if(romanWallBlocked(game,x,z,floor))return false;
   const stair=hospitalStairClear(x,z,floor);if(stair!=null)return stair;
   if(game&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;

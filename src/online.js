@@ -55,6 +55,7 @@ export function sanitizeRemoteInput(raw){
   run:raw.run===true,crouch:raw.crouch===true,light:raw.light===true,
   ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
   ...(raw.photoHold===true?{photoHold:true}:{}),
+  ...(raw.photoProtect===true?{photoProtect:true}:{}),
   ...(raw.shadowHold===true?{shadowHold:true}:{}),
   skill:raw.skill===true,attack:raw.attack===true,perk:raw.perk===true,
   use:raw.use===true||raw.use==="roman:place"||typeof raw.use==="string"&&/^(?:vault|roman:break):[1-9][0-9]{0,5}$/.test(raw.use)||raw.use==="exit:cancel"||itemId(raw.use)||travelIntent(raw.use)||questIntent(raw.use)||raw.use==="shadow:dash"||raw.use==="shadow:cancel"||typeof raw.use==="string"&&/^heal:(?:cancel|start:[0-9]{1,2}:[0-9]{1,12}|hit:[0-9]{1,12})$/.test(raw.use)?raw.use:false,
@@ -497,11 +498,11 @@ export class Lobby {
   const peers=this.connected(),epoch=frameEpoch(round);
   let selected;
   if(!game.result){
-   if(this.assist&&Object.values(game.players).some(p=>p.bot)){
+   if(!game.photoCameras&&this.assist&&Object.values(game.players).some(p=>p.bot)){
     if(this.bots?.game!==game)this.bots=new BotAssist(game,epoch);
     this.bots.refresh(peers);
    }
-   if(this.publicSender&&peers.length>=2){
+   if(!game.photoCameras&&this.publicSender&&peers.length>=2){
     const bytes=this.publicSender.update(game,round,now,this.socket);
     if(bytes)this.noteFrameBytes(now,bytes);
    }

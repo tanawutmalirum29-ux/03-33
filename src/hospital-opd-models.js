@@ -129,10 +129,11 @@ export function outpatientModel(b,p){
     box(0,.36,.02,a-.14,.082,.115,slate);
     for(const s of both){
       box(s*a*.393,.175,.018,.063,.35,.07,steel);
-      box(s*a*.393,.043,0,.079,.074,c*.84,slate);
+      box(s*a*.393,.037,0,.079,.074,c*.84,slate);
     }
     for(let i=0;i<count;i++){
       const u=a*((i+.5)/count-.5),W=a/count-.05;
+      box(u,.412,.02,W*.61,.047,.189,steel);
       box(u,.48,0,W,.113,c*.79,i%3===1?steel:col);
       box(u,.8,c*.336,W,.623,.094,i%3===1?steel:col,0,.144);
       box(u+W*.47,.6,0,.037,.238,.045,chrome);
@@ -211,8 +212,28 @@ export function outpatientModel(b,p){
         box(s*2.12,h+.19,0,.323,.38,.4,slate);
         box(s*2.12,h+.21,-.21,.22,.044,.033,ink);
         box(s*2.12,h+.153,-.256,.166,.014,.143,paper);
-        box(s*.81,.61,f+.009,.037,.64,.037,chrome);
+        // Protective rails fixed to the face of the counter.
+        box(s*1.55,.553,f+.023,1.536,.678,.045,0x355c5a);
+        box(s*1.55,.553,f,1.485,.633,.014,0x447b70);
+        for(let j=0;j<9;j++)box(s*(.907+j*.163),.551,f-.012,.020,.572,.016,0x335d58);
+        box(s*.756,.554,f+.008,.043,.687,.052,chrome);
+        box(s*2.349,.549,f+.027,.053,.927,.068,steel);
       }
+      box(0,.123,f+.009,a-.091,.117,.048,ink);
+      box(0,.939,f+.012,a-.103,.032,.055,steel);
+      // Old corded phone, paper trays and a tipped stack of registers.
+      box(-.618,h+.063,-.061,.361,.126,.293,slate);
+      for(let j=0;j<4;j++)for(let k=0;k<3;k++)
+        box(-.71+.056*k,h+.131,-.159+.049*j,.039,.019,.031,j===3?steel:bone);
+      box(-.484,h+.17,-.063,.079,.062,.271,ink);
+      for(const v of [-.186,.055])oval(-.484,h+.144,v,.071,.059,.058,ink);
+      cord([[-.483,h+.149,.05],[-.393,h+.044,.136],[-.323,h+.019,.068],[-.358,h+.02,-.067],[-.438,h+.071,-.04]],.009,ink);
+      for(let j=0;j<4;j++){
+        const tilt=[.07,-.041,.19,.11][j];
+        part(new T.BoxGeometry(.414,.038,.297),.635,h+.022+j*.046,-.03,paper,0,0,tilt);
+        part(new T.BoxGeometry(.424,.009,.309),.635,h+.045+j*.046,-.03,[brick,blue,slate,wood][j],0,0,tilt);
+      }
+      for(const s of both)cord([[s*1.46,h+.21,.159],[s*1.42,h+.025,.261],[s*1.83,h+.012,.242],[s*2.028,h+.073,.145]]);
       folder(0,h,-.201);cross(0,.548,f-.017,.49,paper);return;
     }
     if(wet){
