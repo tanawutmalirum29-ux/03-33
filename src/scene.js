@@ -20,6 +20,7 @@ import { bindHeartGlow, updateHeartGlow, createBloodMarks, createOwnHeartAura } 
 import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
+import { dormVoltages } from "./dorm-lighting.js";
 import { cameras } from "./dorm-plan.js";
 import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import { hospitalLevel,travelShot } from "./hospital-scene.js";
@@ -115,6 +116,8 @@ export function createScene(canvas) {
   const u = { roomMask:{value:new T.Vector2()},lamp: { value: 0 }, time: { value: 0 }, restored: { value: 0 }, power: { value: 1 }, exposure: { value: 1.05 } };
   u.dorm={value:new T.Vector3()};
   u.dormLightMap={value:null};
+  u.dormVariableMap={value:null};
+  u.dormVoltage={value:new Float32Array(4)};
   u.hospital={value:0};
   // Four nearby switched room pools, bounded by authored room rectangles,
   // so no additional light objects or shadow-map render passes are needed.
@@ -465,6 +468,9 @@ export function createScene(canvas) {
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     u.hospitalSignal.value.set(0,0,0,0);
     u.storm.value=view.reduceHaunt||game?.dorm?0:weatherAt(t).flash;
+    // Fixture faults belong to the building. Hunters and CCTV feeds suppress
+    // private haunt effects but still see the same electrical state.
+    if(game?.dorm)dormVoltages(game,!!(view.reduceHaunt||shot),u.dormVoltage.value);
     u.shadowPass.value = -1;
     u.cloakShadow.value.set(0,0,0,0);u.cloakShadow2.value.set(0,0,0,0);
     u.playerView.value=0;

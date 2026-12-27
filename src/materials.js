@@ -119,7 +119,9 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, dormLightMap:uniforms.dormLightMap??{value:null}, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, dormLightMap:uniforms.dormLightMap??{value:null},
+      dormVariableMap:uniforms.dormVariableMap??{value:null}, dormVoltage:uniforms.dormVoltage??{value:new Float32Array(4)},
+      dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       uniform float hospital;
@@ -154,7 +156,8 @@ export function surface(map, mode, uniforms) {
       }`,
     fragmentShader: `
       uniform vec3 dorm;
-      uniform sampler2D image, dormLightMap;
+      uniform sampler2D image, dormLightMap, dormVariableMap;
+      uniform vec4 dormVoltage;
       #ifdef HAUNTED_MIRROR
         uniform sampler2D mirrorImage;
         uniform float mirrorPresence;
@@ -278,14 +281,20 @@ export function surface(map, mode, uniforms) {
           // wall face to avoid borrowing light through the 14 cm partitions.
           vec2 cell=vec2(mod(level-1.,2.),floor((level-1.)*.5));
           vec2 uvMap=(pos.xz+norm.xz*.07)/vec2(64.,48.)+.5;
-          vec4 field=texture2D(dormLightMap,(cell+clamp(uvMap,.002,.998))*.5);
+          vec2 lightUV=(cell+clamp(uvMap,.002,.998))*.5;
+          vec4 field=texture2D(dormLightMap,lightUV);
+          vec4 variable=texture2D(dormVariableMap,lightUV)*dormVoltage;
           float sky=field.a*(1.-room);
           float outside=max(smoothstep(22.,23.,abs(pos.x)),smoothstep(15.5,16.5,abs(pos.z)));
           float landing=smoothstep(18.2,19.7,abs(pos.x));
           energized=enabled*mix(1.-burnt*dorm.z,on,room);
-          float mains=energized*pow(field.r,.71)*(.98+.02*sin(time*5.));
+          // Only the failing fixture dims. Keep overlapping steady pools
+          // and their floor reflections, including at the edge of a dip.
+          float fieldMain=max(field.r,max(variable.r,max(variable.g,variable.b)));
+          float mains=energized*pow(fieldMain,.71);
           // Stair markers and outdoor lamps have independent supplies.
           float standby=field.g*(1.-room)*(1.-energized*(1.-max(outside,landing)));
+          standby=max(standby,variable.a*(1.-energized)*(1.-room));
           vec3 fluorescent=mix(vec3(.82,1.,.92),vec3(1.,.68,.46),burnt);
           vec3 emergency=vec3(1.,.52,.21)*standby;
           float up=max(0.,norm.y);
@@ -302,7 +311,7 @@ export function surface(map, mode, uniforms) {
             // Glazed and worn surfaces catch a grazing highlight from
             // actual nearby sources, never from an unpowered strip.
             float sheen=pow(1.-clamp(dot(norm,normalize(cameraPosition-worldPos)),0.,1.),3.);
-            reflection=(fluorescent*mains*field.r+emergency)*(.025+.19*sheen)*tex.r;
+            reflection=(fluorescent*mains*fieldMain+emergency)*(.025+.19*sheen)*tex.r;
           }
           hall=0.;
         }else if(hospital>.5){

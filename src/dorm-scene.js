@@ -758,6 +758,7 @@ function equipmentMotion(detail,build,at,kind,id){
 export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
   const {register,cull}=dormVisibility();
   uniforms.dormLightMap.value=dormLightMap();
+  uniforms.dormVariableMap.value=dormLightMap({variable:true});
   const build=group=>makeBuilder(group,materials);
   materials=dormMaterials(materials,uniforms);
   const root=new T.Group(),parts=[],leaves=[],gates=[],points=[],updates=[],workMotions=[],drawerUpdates=[],exitUpdates=[],lighting=[],print=signAtlas(uniforms);
@@ -873,7 +874,7 @@ export function buildDormScene(scene,makeBuilder,materials,glow,uniforms){
     shell.finish(register);b.finish(register);art.finish();
   }
   function update(game,self,t,hunting,shot,reduced=false){
-    for(const update of lighting)update(game);
+    for(const update of lighting)update(game,uniforms.dormVoltage.value);
     for(const update of drawerUpdates)update(game,hunting,shot);
     for(const update of exitUpdates)update(game);
     for(const cue of workMotions){
