@@ -18,7 +18,7 @@ async function run(short,body,options={}){
    const source=await fs.readFile(args.path,"utf8");assert(source.includes("5*60_000"));return {contents:source.replace("5*60_000","1000"),loader:"js"};
   });}}]:[]});
  // Miniflare 5 accepts the converted Wrangler/Miniflare 4 options.
- const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,...workerRuntime,bindings:{LIVE_ROOMS:"1",PUBLIC_RELAY:"1"},port:0,...options}));
+ const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,...workerRuntime,bindings:{LIVE_ROOMS:"1",PUBLIC_RELAY:"1",SHARED_RELAY:"1"},port:0,...options}));
  const sockets=[];
  const open=async(code,host,n,resume=false,map="dorm",extra={})=>{
    const params=new URLSearchParams({map,...extra,...(host?{host:"1"}:{}),token:token(n),...(resume?{resume:"1"}:{})});
@@ -131,6 +131,28 @@ await run(false,async open=>{
  h.ws.send(JSON.stringify({type:"kick",to:id}));await again.got("terminal");
  const kicked=await join(2,true,{playing:"1"});assert.equal((await until(()=>kicked.closed[0])).reason,"locked");
  console.log("PASS locked match roster, version gate, hibernation ping, relay rate/authority, RTC recovery, revoked seat");
+});
+await run(false,async open=>{
+ const join=(n,resume=false)=>open("GROUP1",n===1,n,resume,"hospital",{v:MATCH_PROTOCOL,...(resume?{playing:"1"}:{})});
+ const h=await join(1);assert((await h.ready()).sharedRelay);
+ const a=await join(2),b=await join(3),c=await join(4);
+ const roster=await Promise.all([c,a,b].map(async g=>(await g.ready()).id));
+ const delta=new Uint8Array(128);delta.set([2,0,5,0x30,0x33,2,1]);
+ const late=await join(5);await late.ready();
+ h.ws.send(delta);
+ h.ws.send(JSON.stringify({type:"start",data:{members:roster}}));
+ await late.got("terminal");late.ws.close(1000,"leave");
+ const invalid=delta.slice();invalid[2]=7;invalid[6]=0;
+ h.ws.send(invalid);a.ws.send(delta);h.ws.send(new Uint8Array(20000).fill(2));
+ h.ws.send(delta);h.ws.send(delta);
+ for(const g of [b,c])assert.deepEqual(new Uint8Array((await g.got("binary")).data),delta);
+ b.ws.close(1001,"network");await h.got("away");
+ const back=await join(3,true);assert.equal((await back.ready()).id,roster[2]);
+ await new Promise(r=>setTimeout(r,110));
+ delta[2]=4;h.ws.send(delta);
+ await back.got("binary");
+ for(const [g,count] of [[h,0],[a,0],[b,1],[c,1],[back,1]])assert.equal(g.messages.filter(m=>m.type==="binary").length,count);
+ console.log("PASS survivor mask, delta type, role, rate, reconnect and locked roster");
 });
 const requests=[];
 await run(false,async open=>{

@@ -2621,16 +2621,7 @@ function update(now, dt) {
     }
     if (lobby && (now - lastSend >= lobby.frameInterval() || game.result)) {
       // Unlike interpolated frames, a result must never be dropped under backpressure.
-      const type = game.result ? "result" : "frame";
-      if(type==="frame"&&lobby.publicSender&&lobby.connected().length>=2){
-        const bytes=lobby.publicSender.update(game,filmRound,now,lobby.socket);
-        if(bytes)lobby.noteFrameBytes(now,bytes);
-      }
-      const snapshot=snapshotBatch(game);
-      for (const peer of lobby.connected()) {
-        if(type==="frame"&&(peer.encoding||peer.channel.bufferedAmount>=32768))continue;
-        lobby.send({ type, game: snapshot(peer.slot) }, peer.slot,now);
-      }
+      lobby.broadcast(snapshotBatch(game),game,filmRound,now);
       lastSend = now;
     }
   } else {

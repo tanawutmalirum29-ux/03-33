@@ -27,6 +27,19 @@ export function voiceGain(game, from, to) {
   if(a.hidden || b.hidden)gain*=.25;
   return gain;
 }
+// Share a single acoustic test for the two directions on a survivor
+// pair. Never reuse across ticks, floors, hunter perks or role changes.
+export function voiceRoutes(game){
+  const gains=new Map();
+  return (from,to)=>{
+    if(!game||from===to)return voiceGain(game,from,to);
+    const a=voiceActor(game,from),b=voiceActor(game,to);
+    if(!a||!b||a.type||b.type||a.floor!==b.floor)return voiceGain(game,from,to);
+    const key=from<to?from+":"+to:to+":"+from;
+    if(!gains.has(key))gains.set(key,voiceGain(game,from,to));
+    return gains.get(key);
+  };
+}
 const safe = fn => { try{return fn();}catch{return undefined;} };
 const ignore = p => Promise.resolve(p).catch(()=>{});
 const stop = stream => { for(const t of stream?.getTracks() || [])safe(()=>t.stop()); };
@@ -110,9 +123,9 @@ export class VoiceMixer {
     for(const [key,e] of this.edges)if(e.to===slot)this.unlink(key,e);
     this.targets.delete(slot);
   }
-  update(game, audible=true, offloaded) {
+  update(game, audible=true, offloaded, route=voiceRoutes(game)) {
     for(const [key,edge] of this.edges){
-      const gain=audible&&!offloaded?.has(key)&&validTrack(this.sources.get(edge.from)?.track)?voiceGain(game,edge.from,edge.to):0;
+      const gain=audible&&!offloaded?.has(key)&&validTrack(this.sources.get(edge.from)?.track)?route(edge.from,edge.to):0;
       if(edge.last===gain)continue;
       // Do not process inaudible or SFU-covered paths. The analyser on
       // the source remains live so this cannot hide speech from the AI.
@@ -313,8 +326,9 @@ export class VoiceChat {
     if(this.closed||!this.mixer)return;
     const now=this.now();
     if(!force&&now-this.lastMix<50)return;
-    const offloaded=this.router?.update(this.hidden?null:this.game,now);
-    this.lastMix=now;this.mixer.update(this.game,!this.hidden,this.router?offloaded:null);
+    const route=voiceRoutes(this.game);
+    const offloaded=this.router?.update(this.hidden?null:this.game,now,route);
+    this.lastMix=now;this.mixer.update(this.game,!this.hidden,this.router?offloaded:null,route);
     if(!this.hidden)this.resume();
   }
   update(game){this.game=game;if(this.host)this.mix();else this.resume();}

@@ -1,3 +1,4 @@
+import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
 import { nextDuct } from "./dorm-vent.js";
 import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
@@ -105,17 +106,19 @@ export function solveDormView(game,p,dt){
   return {session:v.session,step:v.step,button};
 }
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function direction(game,p,goal,dt,speed){
+function direction(game,p,goal,dt,speed,travel=false){
   const input={yaw:p.yaw-(p.type?Math.PI:0),pitch:0,right:0,forward:0};
   if(!goal)return input;
-  let at=nextTurn(game,p,goal);
+  let at=travel&&assistedTurn(game,p,goal)||nextTurn(game,p,goal);
   if(!at)return input;
   const d=blockingDoor(game,p,{...at,floor:p.floor},.23);
   if(d&&!p.type){
     at=doorApproach(p,d);
     if(gap(p,at)<.18)return {...input,use:true,yaw:Math.atan2(p.x-d.x,p.z-d.z)};
   }
-  return {...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed*(p.type?1:boost(p,speed>=4.7))))};
+  const walk={...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed*(p.type?1:boost(p,speed>=4.7))))};
+  if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
+  return walk;
 }
 const brains=new WeakMap();
 const alive=p=>p&&!p.eliminated&&!p.escaped&&!p.downed;
@@ -466,9 +469,10 @@ export function dormSurvivor(game,p,dt){
   // past that area instead of deriving its exact coordinates from the host.
   const cue=roundHunters(game).map(h=>asHunter(game,h,()=>isCloaked(h)?cloakSound(game,p):normalStepCue(game,p))).filter(Boolean).sort((a,b)=>a.distance-b.distance)[0];
   const quiet=!!cue&&!seen&&cue.distance<=5;
-  const walk=direction(game,p,job.at,dt,quiet?1.3:4.7);
+  const {straight,...walk}=direction(game,p,job.at,dt,quiet?1.3:4.7,!quiet&&!seen&&job.kind==="work");
   if(job.kind==="work"&&b.job===job&&available(game,job.key)&&(walk.use||Math.hypot(walk.forward||0,walk.right||0)>.01))markDormBotIntent(p,job.key,now);
-  return {...walk,run:!quiet,crouch:quiet};
+  const input={...walk,run:!quiet,crouch:quiet};
+  return straight&&b.job===job?rememberWalk(game,p,job.at,input,job.key):input;
 }
 const activeAnimation=new Set(["clue","panel","bell","case","radio","water","key","escape","toggle"]);
 // Attack and steering share a visible-only rank. A fixed bonus for the

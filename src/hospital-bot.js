@@ -1,3 +1,4 @@
+import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {readGrid} from "./nav-grid.js";
 import {botVault} from "./roman-wall.js";
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,hospitalStairStep } from "./hospital-plan.js";
@@ -337,7 +338,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     if(action?.kind==="pickup"&&goal.item&&action.id===goal.item.id)return {...input,use:action.id};
     if(!use&&matchingAction(action,goal))return {...input,use:goal.kind==="leaveSite"?true:game.questEnabled===true?questBotRequest(game,p):true};
   }
-  let n=hospitalWaypoint(p,at,game);
+  let n=!hunter&&!ally&&assistedTurn(game,p,at)||hospitalWaypoint(p,at,game);
   const door=doorOnLeg(game,p,n);
   if(door){
     const yaw=yawTo(p,door);
@@ -348,7 +349,8 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   }
   // While aiming at a visible hunter, retreat/strafe toward the real route
   // instead of turning the torch away to move. No collision bypass.
-  return steerHospital(p,n,input,aim,dt);
+  const walk=steerHospital(p,n,input,aim,dt);
+  return !hunter&&!ally&&!door?rememberWalk(game,p,n,walk):walk;
 }
 // Host-private reservations, never transmitted as completed/owned work.
 // Preserve a bot's legal route and allocate each free station to exactly

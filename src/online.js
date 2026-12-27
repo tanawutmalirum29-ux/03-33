@@ -1,3 +1,8 @@
+import {BotAssist,solveRoute} from "./bot-assist.js";
+import {nextTurn} from "./dorm-path.js";
+import {hospitalWaypoint} from "./hospital-bot.js";
+import {canCoalesceInput} from "./remote-input.js";
+import {SHARED_FRAME,SharedSender,SharedReceiver,sharedPacket} from "./shared-frame.js";
 import {SfuAudio} from "./sfu-audio.js";
 import {SfuRouter} from "./sfu-router.js";
 import {PublicSender,PublicReceiver} from "./public-frame.js";
@@ -74,6 +79,11 @@ export class Lobby {
   this.inGame=false;this.closed=false;this.hostAway=false;this.everReady=!!resume.confirmed;this.signalReady=false;
   this.startedAt=Date.now();this.retryDelay=500;this.status="connecting";this.signalChain=Promise.resolve();
   if(host)for(const row of sanitizePeerSeats(resume.peers,this.limit))this.reserve(row.id,row.slot);
+  const options=new URL(location.href).searchParams;
+  this.shareFrames=options.get("shared")!=="0";
+  this.assist=options.get("assist")!=="0";
+  this.canHelp=this.assist&&(options.get("assist")==="1"||
+    navigator.hardwareConcurrency>=4&&(navigator.deviceMemory??4)>=4);
   this.sfuOptIn=new URL(location.href).searchParams.get("sfu")==="1";
   this.voice=new VoiceChat(host,{session:events.voiceSession,changed:events.voiceChanged});
   this.wake=()=>{if(!document.hidden)this.foreground();};
@@ -181,6 +191,7 @@ export class Lobby {
    if(data instanceof ArrayBuffer){
     const p=this.peers.get("host");
     if(this.host||!this.inGame||p?.channel?.readyState!=="open")return;
+    if(sharedPacket(data)){p.groupRx?.block(data,true);return;}
     const seq=p.blocks?.receive(data,p.frameEpoch);
     if(seq)this.send({type:"public-ack",seq});
     return;
@@ -247,6 +258,7 @@ export class Lobby {
   this.stopSfu();
   clearTimeout(peer.disconnectTimer);clearTimeout(peer.connectTimer);
   this.frames?.cancel(peer);
+  peer.helper=false;peer.world=null;peer.held=null;peer.shared=false;peer.groupRx=null;peer.groupFields=null;peer.groupKey=null;peer.relayWait=null;
   peer.realtime=false;peer.publicAck=null;peer.blocks=null;peer.questCodec=false;peer.quests=null;
   const pc=peer.pc,channel=peer.channel;
   peer.pc=peer.channel=null;peer.pending=[];peer.attempt=null;peer.frameCodec=peer.baselineCodec=peer.codecAdvertised=false;peer.frameEpoch=0;peer.frameSender=peer.frameReceiver=null;peer.resyncAt=-Infinity;
@@ -304,17 +316,23 @@ export class Lobby {
    channel.binaryType="arraybuffer";
    channel.onopen=()=>{
     if(peer.pc!==pc)return;
-    if(!this.host)try{channel.send(JSON.stringify({type:"frame-codec",codec:FRAME_CODEC,baseline:FRAME_BASELINE_CODEC,quests:QUEST_FRAME,realtime:this.sfuOptIn}));}catch{}
+    if(!this.host)try{channel.send(JSON.stringify({type:"frame-codec",codec:FRAME_CODEC,baseline:FRAME_BASELINE_CODEC,quests:QUEST_FRAME,helper:this.canHelp,shared:this.shareFrames?SHARED_FRAME:null,realtime:this.sfuOptIn}));}catch{}
     clearTimeout(peer.connectTimer);clearTimeout(peer.grace);peer.grace=null;
     this.updateStatus();this.events.join(peer.slot);
    };
+   const present=message=>{
+    if(["begin","resume","frame"].includes(message?.type))peer.world=message.game;
+    if(["result","room"].includes(message?.type))peer.world=null;
+    this.events.message(peer.slot,message);
+   };
    const deliver=message=>{
+    if(message?.type==="frame")peer.groupRx?.clear();
     if(peer.blocks){
      message=peer.blocks.restore(message);
      if(!message){this.send({type:"public-ack",seq:0});return;}
     }
     const restored=restoreQuests(message,peer.quests);
-    if(restored)this.events.message(peer.slot,restored);
+    if(restored)present(restored);
    };
    channel.onmessage=event=>{
     if(this.closed||peer.pc!==pc)return;
@@ -323,6 +341,7 @@ export class Lobby {
       // Only owner-to-recipient snapshots have this representation. Guests
       // cannot send compressed control packets or game authority messages.
       if(!this.host){
+       if(sharedPacket(event.data)){peer.groupRx?.block(event.data);return;}
        if(isBaselineFrame(event.data)){
         peer.frameReceiver??=new HospitalFrameReceiver(peer.frameEpoch);
         const decoded=peer.frameReceiver.receive(event.data);
@@ -345,6 +364,20 @@ export class Lobby {
       else this.sfuCommand(message.data);
       return;
      }
+     if(this.host&&message?.type==="route-reply"){this.bots?.answer(peer,message);return;}
+     if(!this.host&&message?.type==="route-plan"){
+      if(this.canHelp&&!document.hidden&&peer.frameEpoch===message.epoch&&channel.bufferedAmount<8192){
+       const answer=solveRoute(peer.world,message,nextTurn,hospitalWaypoint);
+       if(answer)channel.send(JSON.stringify(answer));
+      }
+      return;
+     }
+     if(!this.host&&message?.type==="group-part"){peer.groupRx?.part(message);return;}
+     if(this.host&&message?.type==="group-ack"){this.group?.ack(peer,message);return;}
+     if(this.host&&message?.type==="group-reset"){
+      if(message.epoch===this.group?.epoch)this.group?.reset(peer);
+      return;
+     }
      if(this.host&&message?.type==="frame-codec"){
       peer.realtime=message.realtime===true;
       if(peer.codecAdvertised)return;
@@ -352,6 +385,8 @@ export class Lobby {
       peer.frameCodec=message.codec===FRAME_CODEC;
       peer.baselineCodec=peer.frameCodec&&message.baseline===FRAME_BASELINE_CODEC;
       peer.questCodec=message.quests===QUEST_FRAME;
+      peer.helper=this.assist&&message.helper===true;
+      peer.shared=this.shareFrames&&peer.baselineCodec&&message.shared===SHARED_FRAME;
      }else if(this.host&&message?.type==="public-ack"){
       peer.publicAck=this.publicSender?.current?.seq===message.seq?message.seq:null;
      }else if(this.host&&message?.type==="frame-ack"){
@@ -363,7 +398,12 @@ export class Lobby {
       if(!input)return;
       this.events.message(peer.slot,{type:"input",input});
      }else {
-      if(!this.host&&["begin","resume"].includes(message?.type)){peer.blocks=new PublicReceiver();peer.frameEpoch=frameEpoch(message.round);peer.frameReceiver=null;peer.quests=initialQuests(message);peer.resyncAt=-Infinity;}
+      if(!this.host&&["begin","resume"].includes(message?.type)){
+       peer.held=null;peer.blocks=new PublicReceiver();peer.frameEpoch=frameEpoch(message.round);peer.frameReceiver=null;
+       peer.quests=initialQuests(message);peer.resyncAt=-Infinity;
+       peer.groupRx=new SharedReceiver(peer.frameEpoch,data=>this.send(data),present);
+      }
+      if(!this.host&&["room","result"].includes(message?.type))peer.groupRx=null;
       if(this.host)this.events.message(peer.slot,message);else deliver(message);
      }
     }catch{}
@@ -374,7 +414,7 @@ export class Lobby {
   else pc.ondatachannel=e=>attach(e.channel);
   return peer;
  }
- async signal({type,from,data,attempt,members,online,hostOnline,live,playing,publicRelay,realtime,reconnect,rebuild,reason,map}){
+ async signal({type,from,data,attempt,members,online,hostOnline,live,playing,publicRelay,sharedRelay,realtime,reconnect,rebuild,reason,map}){
   if(this.noSignals()||this.kicked.has(from))return;
   if(type==="sfu"&&this.host){this.router?.reply(data);return;}
   if(type==="terminal"){
@@ -390,6 +430,7 @@ export class Lobby {
    this.events.mapChanged?.(map);this.updateStatus();return;
   }
   if(type==="ready"){
+   this.sharedRelay=sharedRelay===true;
    this.live=live===true;this.realtime=realtime===true;
    if(this.host&&publicRelay)this.publicSender??=new PublicSender();
    if(!this.inGame){this.applyLiveMap(map??this.events.map);this.pendingMap=null;}
@@ -452,8 +493,37 @@ export class Lobby {
   }
  }
  connected(){return [...this.peers.values()].filter(p=>p.channel?.readyState==="open");}
+ broadcast(snapshot,game,round,now){
+  const peers=this.connected(),epoch=frameEpoch(round);
+  let selected;
+  if(!game.result){
+   if(this.assist&&Object.values(game.players).some(p=>p.bot)){
+    if(this.bots?.game!==game)this.bots=new BotAssist(game,epoch);
+    this.bots.refresh(peers);
+   }
+   if(this.publicSender&&peers.length>=2){
+    const bytes=this.publicSender.update(game,round,now,this.socket);
+    if(bytes)this.noteFrameBytes(now,bytes);
+   }
+   const candidates=peers.filter(p=>p.shared&&p.frameEpoch===epoch&&game.players[p.slot]&&game.ghost.slot!==p.slot&&game.partner?.slot!==p.slot&&
+    !p.encoding&&p.channel.bufferedAmount<32768);
+   if(candidates.length>=2&&snapshot.shared){
+    this.group??=new SharedSender(epoch);
+    if(!this.group.disabled&&this.group.epoch===epoch)selected=this.group.send(this,candidates,snapshot.shared,now);
+   }
+  }
+  for(const p of peers){
+   if(!game.result&&(selected?.has(p)||p.encoding||p.channel.bufferedAmount>=32768))continue;
+   this.send({type:game.result?"result":"frame",game:snapshot(p.slot)},p.slot,now);
+  }
+ }
  send(msg,slot,now=performance.now()){
   let sent=false;
+  if(this.host&&this.bots&&["begin","result","room"].includes(msg.type))this.bots=null;
+  if(this.host&&this.group&&(["room","result"].includes(msg.type)||
+    ["begin","resume"].includes(msg.type)&&this.group.epoch!==frameEpoch(msg.round))){
+   this.frames?.cancel(this.group);this.group=null;
+  }
   const frame=this.host&&msg.type==="frame";
   const binary=frame&&(!!msg.game?.dorm||msg.game?.map==="hospital");
   const count=bytes=>{if(frame&&this.economy)this.noteFrameBytes(now,bytes);};
@@ -464,12 +534,21 @@ export class Lobby {
    if(frame&&p.encoding)continue;
    if(this.host&&["begin","resume","result","room"].includes(msg.type))this.frames?.cancel(p);
    if(this.host&&["begin","resume"].includes(msg.type)){
-    p.publicAck=null;
+    p.publicAck=null;p.groupFields=null;p.groupKey=null;p.relayWait=null;
     p.frameEpoch=frameEpoch(msg.round);p.frameSender=null;
     p.quests=initialQuests(msg);
    }
    const view=frame&&this.publicSender?this.publicSender.strip(msg,p):msg;
    const raw=JSON.stringify(frame&&p.questCodec?stripQuests(view,p.quests):view);
+   if(!this.host&&msg.type==="input"){
+    const held=canCoalesceInput(msg.input);
+    if(held&&p.held===raw&&now-p.heldAt<180){sent=true;continue;}
+    try{
+     channel.send(raw);sent=true;
+     p.held=held?raw:null;p.heldAt=now;
+    }catch{p.held=null;}
+    continue;
+   }
    const fallback=()=>{
     if(binary&&p.frameCodec&&(msg.game?.map!=="hospital"||p.baselineCodec)){
      try{
@@ -538,7 +617,9 @@ export class Lobby {
   }
  }
  lockRoom(){
-  this.relay(null,"start",{members:[...this.peers.keys()]});
+  const members=[...this.peers.keys()];
+  members.forEach((id,i)=>this.peers.get(id).relayBit=1<<i);
+  this.relay(null,"start",{members});
  }
  start(){
   if(this.inGame)return;
