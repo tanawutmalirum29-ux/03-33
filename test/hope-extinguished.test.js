@@ -96,9 +96,13 @@ test("red eyes follow each head and use depth tested unlit material, never outli
  for(const type of Object.keys(ghosts)){
   const root=makeGhostModel(mats,type),r=root.userData.rig,eyes=r.hopeEyes;
   assert.equal(eyes.parent,r.head);assert(!eyes.visible);
+  assert.equal(eyes.children.length,0);
   poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true,frozen:true},0,0);assert(eyes.visible);
   assert(eyes.children[0].material.depthTest);assert(eyes.children[0].material.depthWrite);assert(eyes.children[0].material.isMeshBasicMaterial);
+  const pupil=eyes.children[0];
   poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:false},0,0);assert(!eyes.visible);
+  poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true},0,0);
+  assert.equal(eyes.children.length,1);assert.equal(eyes.children[0],pupil);
   poseGhost(root,{type,active:true},0,0);assert(!eyes.visible);
  }
 });
