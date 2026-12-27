@@ -4,22 +4,10 @@ import {parkingZone} from "./hospital-basement.js";
 const pi=Math.PI,both=[-1,1],dark=0x233537,steel=0x92a5a2,cream=0xd6d7be,amber=0xe6ad45,
   red=0xa73b2d,blue=0x42798d,teal=0x438275;
 const departments=[
-  ["ไฟแรงสูง",amber,"MDB  ·  01","วงจรลิฟต์"],
-  ["เครื่องกำเนิดไฟ",amber,"DIESEL  01","ระบายความร้อน"],
-  ["คลังช่าง",amber,"อะไหล่","เครื่องมือ"],
-  ["เตรียมรถกู้ชีพ",red,"เปลฉุกเฉิน","ออกซิเจน"],
-  ["เวรยาม",0x947253,"บันทึกเวร","กุญแจ"],
-  ["ระบบประปา",blue,"ปั๊มหลัก","น้ำสำรอง"],
-  ["ชันสูตร",teal,"เปลรับส่ง","เครื่องมือปลอดเชื้อ"],
-  ["ห้องเย็น",0x677e92,"ทะเบียน","ควบคุมอุณหภูมิ"],
-  ["ซักรีด",0x52a5ae,"รับผ้าเปื้อน","อบ · จ่ายผ้าสะอาด"],
-  ["คลังไฟฟ้า",amber,"สายไฟ","ฟิวส์ · อะไหล่"],
-  ["เวชภัณฑ์",0x5f9e7c,"รับสินค้า","ผ้าพันแผล"],
-  ["อุปกรณ์เคลื่อนย้าย",blue,"รถเข็น","เปลพับ · ไม้ค้ำ"],
-  ["บำรุงรักษา",0x58949c,"ล้างอุปกรณ์","น้ำยาทำความสะอาด"],
-  ["BIOHAZARD",red,"ฆ่าเชื้อ","แยกขยะติดเชื้อ"],
-  ["ชาย  ·  MEN",blue,"สุขา","ล้างมือ"],
-  ["หญิง  ·  WOMEN",0x986265,"สุขา","ล้างมือ"]
+  [amber,"วงจรลิฟต์"],[amber,"ระบายความร้อน"],[amber,"เครื่องมือ"],
+  [red,"ออกซิเจน"],[0x947253,"กุญแจ"],[blue,"น้ำสำรอง"],
+  [teal,"เครื่องมือปลอดเชื้อ"],[0x677e92,"ควบคุมอุณหภูมิ"],[0x52a5ae,"อบ · จ่ายผ้าสะอาด"],
+  [amber],[0x5f9e7c],[blue],[0x58949c],[red],[blue],[0x986265]
 ];
 const zones={A:["#97672f",0xd4a053],B:["#9c453e",0xbf5849],C:["#327061",0x569886],D:["#345a75",0x5688a4]};
 const bg=color=>"#"+color.toString(16).padStart(6,"0");
@@ -28,8 +16,8 @@ const facing=dir=>dir>0?pi:0;
 // Paint and wall fittings live in the floor's existing static material
 // batches. Only machine bodies and their small parts use the detail LOD.
 export function finishDepartment(b,r,plan,plate){
-  const {box,part,wire}=b,{x,z,w,d,dir,front,id,code}=r;
-  const [label,color,left,right]=departments[id],back=z+dir*d/2;
+  const {box,part,wire}=b,{x,z,w,d,dir,front,id}=r;
+  const [color,right]=departments[id],back=z+dir*d/2;
   const props=plan.props.filter(p=>p.roomName===r.name);
   const fixture=model=>props.find(p=>p.model===model);
   const wet=[5,6,7,8,12,13,14,15].includes(id);
@@ -51,7 +39,7 @@ export function finishDepartment(b,r,plan,plate){
     if(wet)box(sx,1.75,z,.025,1.32,d-.18,"tile",floorColor??0xc3cebe);
     const u=s*(w*.5-.27);
     box(x+u,.015,z,.065,.009,d-.33,"plain",color);
-    plate(s>0?right:left,sx-.045*s,2.81,z,2.23,.49,-s*pi/2,"#284340","#efeace");
+    if(right&&s>0)plate(right,sx-.045*s,2.64,z,1.58,.323,-s*pi/2,"#284340","#efeace");
   }
   for(const p of props){
     // Contact shading below cabinets. Keep the space below beds and
@@ -61,8 +49,6 @@ export function finishDepartment(b,r,plan,plate){
     }
   }
   box(x,.018,front+dir*.21,1.48,.009,.215,"plain",color);
-  plate(code+"  ·  "+label,x,2.76,front+dir*.132,2.39,.62,facing(-dir),"#273f40");
-  wallSign(label,0,2.68,2.24,.51);
   if(id===0||id===1||id===5){
     // Standing strip on the aisle side of each operable console.
     const q=r.station;
@@ -172,7 +158,7 @@ export function finishGarage(b,plan,plate){
   const floorText=(text,x,z,w,d,angle,col="#454941",ink="#e2dabc")=>
     plate(text,x,.029,z,w,d,angle,col,ink,-pi/2);
   const board=(text,x,z,width,angle=0,bg="#304d49",y=2.95)=>{
-    const h=.58;
+    width*=.73;const h=.394;
     box(x,y,z,width+.094,h+.082,.085,"plain",dark,angle);
     plate(text,x+.052*Math.sin(angle),y,z+.052*Math.cos(angle),width,h,angle,bg);
     for(const s of both)box(x+s*width*.38*Math.cos(angle),(4+y+h/2)/2,z-s*width*.38*Math.sin(angle),.046,4-y-h/2,.052,"plain",steel);
@@ -232,24 +218,20 @@ export function finishGarage(b,plan,plate){
     const stair=s<0?"C":"D",front=s<0?"A":"B";
     board(s<0?"←  บันได "+stair+"   001–003":"006–009   บันได "+stair+"  →",s*22,-24.29,5.13);
     board(s<0?"010–014   บันได "+front+"  →":"←  บันได "+front+"   004–005 · 015–016",s*26,26.88,5.35,pi);
-    board("ลิฟต์  ·  LIFT",s*15,21.35,3.65,pi,"#405769");
     board(s<0?"←  ทางลาดตะวันตก":"ทางลาดตะวันออก  →",s*44,-11.8,4.13);
-    board("เข้าลาน  ·  B1",s*51,-16.42,3.4,s*pi/2,"#315c52");
     board("ทางลาด  ·  1F",s*56,-14.62,3.72,pi,"#80542d");
-    board("ออกลาน  ·  1F",s*48,-17.02,3.4,-s*pi/2,"#835635");
     // Convex, orange-rimmed corner mirror on a ceiling bracket.
     for(const z of [-18.8,18.8]){
-      const xx=s*40.08;
-      box(xx,3.45,z,.056,1.067,.057,"plain",steel);
+      const xx=s*44.03;
+      box(xx,3.36,z,.056,1.28,.057,"plain",steel);
       const angle=-s*pi/2+Math.sign(z)*s*.54;
-      part(new T.CylinderGeometry(.52,.50,.15,16),xx,2.61,z,"plain",0xc96933,angle,0,pi/2);
-      part(new T.SphereGeometry(1,14,8).scale(.462,.462,.15),xx,2.61,z,"plain",0x94b7b4,angle);
+      part(new T.CylinderGeometry(.39,.38,.13,16),xx,2.74,z,"plain",0xc96933,angle,0,pi/2);
+      part(new T.SphereGeometry(1,14,8).scale(.34,.34,.13),xx,2.74,z,"plain",0x94b7b4,angle);
     }
   }
   board("←  ระบบอาคาร  ·  ชันสูตร  →",0,-22.51,5.05);
   board("←  ลิฟต์ขนเตียง   ·   คลัง  →",0,21.32,5.31,pi);
   board("EXIT  ·  ทางออก",0,31.65,3.68,pi,"#245c4b");
-  board("←  007  ชันสูตร   ·   008  ห้องเย็น  →",16,-27.36,5.68);
   for(const s of both){
     paint(16.5,-26.9+s*.51,13,.066,teal);
     paint(10+s*.51,-27.94,.066,2.04,teal);
@@ -264,10 +246,9 @@ export function finishGarage(b,plan,plate){
   for(const p of plan.props.filter(q=>q.kind==="pillar")){
     const zone=parkingZone(p.x,p.z),[bg,col]=zones[zone];
     box(p.x,2.01,p.z,.62,1.22,.62,"plain",col);
-    for(const s of both)plate(zone,p.x,2.06,p.z+s*.318,.52,.52,s<0?pi:0,bg);
+    for(const s of both)plate(zone,p.x,2.06,p.z+s*.318,.399,.399,s<0?pi:0,bg);
     box(p.x,3.77,p.z,1.05,.46,1.05,"plaster",steel);
-    for(const s of both)plate(zone,p.x+s*.318,2.06,p.z,.52,.57,s*pi/2,bg);
-    box(p.x,2.94,p.z,.616,.13,.616,"neon",0xcb6937);
+    box(p.x,2.94,p.z,.616,.095,.616,"plain",0xbe8249);
   }
   // Sprinkler branches, duct hangers, cable ladders and emergency fittings.
   for(const z of [-11.8,11.8]){
@@ -305,15 +286,4 @@ export function finishGarage(b,plan,plate){
   for(const s of both)box(s*2.61,1.7,39.81,.12,3.39,.16,"plain",steel);
   box(0,.009,39.76,5.17,.018,.19,"plain",steel);
   floorText("EXIT",0,35.12,1.78,.68,pi,"#386652");
-  for(const q of plan.ports.filter(p=>p.core)){
-    const {x,z,dir,id}=q.core;
-    plate("B1  ·  "+id,x,3.23,z+dir*6.887,1.66,.54,facing(dir),"#365345");
-    for(const s of both){
-      for(let j=0;j<4;j++){
-        const y=(s<0?j:4-j)*.5;
-        box(x+s*2.55,y+.46,z+dir*j,.043,.923,.045,"plain",steel);
-      }
-    }
-    box(x,3.91,z+dir*6.91,2.09,.129,.19,"plain",dark);
-  }
 }

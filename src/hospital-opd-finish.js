@@ -1,3 +1,4 @@
+import {exteriorLamps} from "./hospital-lighting.js";
 import {outpatientPaths as paths} from "./hospital-outpatients.js";
 import * as T from "three";
 const slate=0x495b61,chrome=0xc2d0cb,pi=Math.PI,both=[-1,1],steel=0x819893,dark=0x263536,cream=0xdedcc6,
@@ -10,13 +11,6 @@ const clinics=["รังสีเอกซ์","เวชระเบียน"
   "โรคทั่วไป","ติดตามผล","ระบบหายใจ","อายุรกรรม","หัวใจ · ECG","กุมารเวช","ระบบประสาท","จักษุ",
   "หู คอ จมูก","กระดูกและข้อ","ผิวหนัง","ติดตามผู้ป่วย","ทำแผล","เย็บแผล","พันแผลและดาม","เครื่องมือช่าง",
   "วงจรประตู","ไฟสำรอง","ผ้าสะอาด","อุปกรณ์กู้ภัย"];
-const wards=[
-  "ระวังรังสี","แฟ้ม  A–D","2–6 °C  ·  A B O","ใบสั่งยา","รับเปล  ·  01","ป้ายข้อมือ","ตารางเวร","ตัวอย่าง  01–08","",
-  "รังสี · CT","ห้ามนำโลหะเข้า","ตู้ตัวอย่าง","คืนถาด","ปรุงอาหาร","เบิกจ่าย","ติดฉลาก","สลักฉุกเฉิน","เฝ้าระวัง",
-  "คิว  A  ·  014","ใบนัด","MEN","WOMEN","ตรวจรหัส","15 ฿   25 ฿   30 ฿","CAM  01–08","คิว  B  ·  027","ช่อง  01–02",
-  "จุดเปลี่ยนผ้า","ทางรถเข็น","ตรวจ 01","ตรวจ 02","ตรวจ 03","ตรวจ 04","ตรวจ 05","ตรวจ 06","ตรวจ 07","ตรวจ 08",
-  "ตรวจ 09","ตรวจ 10","ตรวจ 11","ตรวจ 12","ปลอดเชื้อ","หัตถการ","ผ้าพันแผล","ชุดเครื่องมือ","แรงดันไฟฟ้า","แบตเตอรี่","ห้ามเปียก","กู้ภัย"
-];
 function color(n){
   if([5,17,18,42,43,44].includes(n))return red;
   if([1,10,11].includes(n))return blue;
@@ -46,11 +40,6 @@ export function clinicGraphic(ctx,name,w,h,plan){
     }
     ctx.fillStyle="#fff2d2";text("ER",42,37,7);text("OPD",100,54,8);text("↑",100,88,14);
     for(const x of [26,174])for(const y of [24,73])ctx.fillRect(x,y,4,6);
-  }else if(name==="@clock"){
-    ctx.translate(100,50);ctx.scale(1.79,1);
-    ctx.beginPath();ctx.arc(0,0,37,0,pi*2);ctx.stroke();
-    for(let i=0;i<12;i++){ctx.rotate(pi/6);ctx.fillRect(-1,-34,2,6);}
-    ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(21,6);ctx.lineTo(0,0);ctx.lineTo(-9,28);ctx.stroke();
   }else if(name==="@eye"){
     for(const [i,t] of ["E","F   P","T   O   Z","L   P   E   D","P  E  C  F  D"].entries())
       text(t,100,[30,50,66,79,90][i],26-i*4);
@@ -94,16 +83,12 @@ export function finishClinic(b,r,plate){
       skin(sx-.012*s,2.123,v,length-.032,.064,A,col);
       skin(sx-.011*s,2.631,v,length-.032,.068,A,col);
     }
-    if(!cut&&s===1)plate(wards[r.id],sx-.03*s,2.887,z,Math.min(3.2,d*.586),.537,-s*pi/2,"#2d4948");
     if(!cut&&n>=30&&n<=44)floor(s*(w*.5-.273),0,.072,d-.48,col);
   }
   if(rear){
-    plate(code+" · บริการ",rear.x,2.757,back+dir*.142,2.18,.57,dir>0?0:pi,"#24403f");
-    sign("ทางบริการ",rear.x-x,2.72,1.81,.49,"#354744");
+    plate(code+" · บริการ",rear.x,2.68,back+dir*.11,1.53,.33,dir>0?0:pi,"#374443");
     for(const k of both)floor(rear.x-x+k*.72,d/2-1.41,.074,2.78,col,.027);
   }
-  sign(clinics[r.id],0,2.666,2.48,.54);
-  plate(code,x,2.772,front+dir*.139,1.65,.455,dir>0?0:pi,hex(col));
   if([1,10,11].includes(n)){
     const magnetic=n===11;
     plate(magnetic?"เขตสนามแม่เหล็ก":"ระวังรังสี",x+2.09,1.66,front-dir*.133,1.837,.571,facing(dir),"#c69238","#291e12");
@@ -160,6 +145,7 @@ export function finishOutpatientRoutes(b,plan,plate){
   const {part,box}=b;
   const paint=(x,z,w,d,col,y=.029,a=0)=>part(new T.PlaneGeometry(w,d),x,y,z,"plain",col,a,0,-pi/2);
   const board=(text,x,z,w,angle=0,col=dark,y=3.011,h=.588)=>{
+    w*=.72;h*=.69;
     box(x,y,z,w+.076,h+.064,.101,"plain",dark,angle);
     const ca=Math.cos(angle),sa=Math.sin(angle);
     for(const s of both){
@@ -180,7 +166,6 @@ export function finishOutpatientRoutes(b,plan,plate){
     paint(x,z,.135,1.14,c,y,angle);
     for(const s of both)paint(x+.183*ca*s-.39*sa,z-.39*ca-.183*sa,.131,.61,c,y+.002,angle+s*.73);
   };
-  const label=(name,x,z,angle,c)=>plate(name,x,.042,z,2.4,.479,angle,hex(c),"#fff3dc",-pi/2);
   mark(paths.registration,ochre,.029);
   mark(paths.triage,ochre,.031);
   mark(paths.emergency,red,.034);
@@ -199,41 +184,34 @@ export function finishOutpatientRoutes(b,plan,plate){
     arrow(s*6.23,28.744,-s*pi/2,ochre);
     board(s<0?"บันได A   ·   รอตรวจ 019–020":"ลงทะเบียน 027   ·   บันได B",s*23,27.71,5.24,0,0x594b2c);
     board(s<0?"คัดกรอง 006   ·   กู้ชีพ 017–018":"เจาะเลือด   ·   ธนาคารเลือด",s*21,-24.28,5.15,0,s<0?0x7d3936:0x5a4c70);
-    board(s<0?"ตรวจ 01–05  ·  11–12   /   ทำแผล":"ตรวจ 06–10   /   คลัง 045–049",s*13.26,.18,4.04,pi/2,0x28594e);
-    board(s<0?"รังสี   ·   เอกซเรย์":"CT   ·   MRI   ·   แล็บ",s*10,-8.93,3.77,0,0x264762);
-    board(s<0?"ห้องอาหาร   ·   เวชระเบียน":"ห้องพักเวร   ·   รับยา",s*10,8.91,3.99,0,0x28594e);
+    board(s<0?"ฉุกเฉิน   ·   ER":"ตรวจ 06–10   /   คลัง 045–049",s*13.26,.18,s<0?3.08:4.04,pi/2,s<0?0x873c38:0x28594e);
   }
   arrow(8.3,9.46,-pi/2,teal);arrow(-3.33,-3.48,0,ochre);arrow(-6.23,-15,0,ochre);arrow(.49,17.2,0,ochre);
-  label("01   ลงทะเบียน",7.41,29.13,0,0x926832);label("02   คัดกรอง",-7.13,-14.53,pi/2,0x805c28);
-  label("03   ตรวจ",3.69,-1.23,0,teal);label("04   รับยา",12,9.985,0,teal);
   board("01   ลงทะเบียน   ·   027",0,33.17,5.17,0,0x725126);
-  board("02   คัดกรอง   ·   006",0,20.59,3.689,0,0x725126);
-  board("ฉุกเฉิน   ·   ER",-10.52,.011,3.71,pi/2,0x923832);
-  board("CT   ·   MRI   ·   รังสี",0,-7.83,3.82,0,0x264762);
-  board("ห้องยา   ·   004",17.6,9.25,2.784,0,0x215146);
-  // Directory, clock and queue board on the two reception columns.
+  // The directory and queue board face the waiting area.
   for(const s of both){
     const x=s*9;
-    for(const k of both){
-      box(x+k*.327,2.783,6,.111,1.36,3.451,"plain",dark);
-      plate(s<0?"@map":"คิว   A 014   ·   B 027",x+k*.392,2.779,6,3.333,1.245,k*pi/2,"#182e30","#ffe58a");
-    }
-    box(x,3.699,6,.678,.49,3.54,"plain",slate);
-    box(x,3.94,6,.663,.044,3.51,"neon",amber);
-    plate(s<0?"แผนผัง F1":"เรียกคิว",x-s*.397,3.672,6,2.74,.422,-s*pi/2,"#364641");
+    box(x-s*.327,2.58,6,.111,.804,1.94,"plain",dark);
+    plate(s<0?"@map":"คิว   A 014   ·   B 027",x-s*.392,2.58,6,1.86,.741,-s*pi/2,"#182e30","#ebd698");
   }
-  board("@clock",0,5.2,1.081,0,dark,3.961,1.056);
-  board("ประชาสัมพันธ์   ·   F1-009",0,5.2,4.139,0,0x335f57,2.936,.721);
-  for(const p of plan.ports.filter(q=>q.kind==="lift")){
-    const x=p.x;
-    box(x,.011,24.033,2.71,.022,.246,"plain",steel);
-    plate("L"+(p.id+1)+" · "+p.name,x,3.853,23.851,3.196,.455,pi,"#35454e");
-    box(x-1.55,1.327,23.872,.186,.466,.107,"plain",steel);
-    for(const s of both)box(x-1.55,1.327+s*.093,23.808,.088,.082,.032,"plain",dark);
+  // A double-sided station clock stopped at 03:33. The rim, ticks and
+  // hands sit on the face rather than stretching a square atlas image.
+  box(0,4.54,5.2,.075,.46,.075,"plain",steel);
+  part(new T.CylinderGeometry(.445,.445,.153,36),0,3.91,5.2,"plain",dark,0,0,pi/2);
+  for(const s of both){
+    part(new T.CircleGeometry(.393,36),0,3.91,5.2+s*.078,"plain",cream,s<0?pi:0);
+    part(new T.TorusGeometry(.405,.016,6,36),0,3.91,5.2+s*.079,"plain",steel);
+    const needle=(angle,at,w,h,depth,col)=>box(s*at*Math.sin(angle),3.91+at*Math.cos(angle),
+      5.2+s*depth,w,h,.01,"plain",col,0,-s*angle);
+    for(let j=0;j<12;j++)needle(j*pi/6,.33,j%3?.013:.024,j%3?.049:.079,.085,dark);
+    needle(3.55*pi/6,.092,.035,.231,.092,dark);
+    needle(33*pi/30,.139,.023,.321,.104,dark);
+    needle(12*pi/30,.131,.01,.38,.116,red);
+    part(new T.CylinderGeometry(.032,.032,.045,12),0,3.91,5.2+s*.116,"plain",red,0,0,pi/2);
   }
-  for(const {x,z,id,dir} of [...new Map(plan.ports.filter(q=>q.core).map(q=>[q.core.id,q.core])).values()]){
-    for(const s of both)plate(s>0?"↓  B1":"↑  F2",x+s*1.324,3.949,z-dir*.196,2.342,.432,facing(dir),"#304844");
-    plate("ชานพัก  ·  "+id,x,3.401,z+dir*6.898,2.345,.614,facing(dir),"#314744");
+  board("ประชาสัมพันธ์",0,5.2,3.37,0,0x33534e,2.86,.699);
+  for(const q of exteriorLamps){
+    box(q.x,q.y,q.z,q.w,.061,q.d,q.on?"neon":"plain",q.on?(q.warm?0xe4b06e:cream):0x788481);
   }
   // Exterior walk and kerb paint do not introduce new physical borders.
   for(const s of both){
@@ -257,19 +235,16 @@ export function finishOutpatientRoutes(b,plan,plate){
       const x=s*69.775;
       box(x,2.156,z,.174,4.282,.156,"plain",steel);
       box(x-.59*s,4.296,z,1.395,.134,.429,"plain",steel);
-      box(x-.735*s,4.209,z,.898,.051,.347,"neon",cream);
     }
     for(let j=-6;j<=6;j++){
       if(s>0&&j===0)continue;
       box(j*9.94,1.55,s*59.777,.17,3.109,.181,"plain",steel);
-      box(j*9.94,2.921,s*59.669,.69,.114,.263,"neon",0xc4b997);
     }
   }
   for(const {x,z} of plan.props.filter(q=>q.kind==="ambulance")){
     for(const s of both)paint(x+s*1.681,z,.119,6.31,cream,.049);
     paint(x,z-3.076,3.39,.141,red,.048);
     paint(x,z+3.02,3.327,.144,red,.048);
-    label("รถกู้ชีพ",x,z+3.621,0,red);
   }
   // The new west bay lies north of the complete ramp cut-out.
   for(const s of both)mark([[-53.64,-15.74+s*.384],[-51.621+s*.385,-15.74+s*.384],
@@ -277,25 +252,23 @@ export function finishOutpatientRoutes(b,plan,plate){
   arrow(-51.6,-12.58,pi,cream);arrow(-45.64,-10.05,-pi/2,cream);
   for(const s of both){
     box(-50.131,1.81,-10+s*2.168,.09,3.604,.297,"plain",red);
-    box(-50.182,2.09,-10+s*2.168,.043,1.694,.142,"neon",0xff7b4a);
+    box(-50.182,2.09,-10+s*2.168,.043,1.02,.142,"plain",0xea7b54);
     box(-51.46,4.106,-10+s*2.163,3.018,.143,.133,"plain",steel);
-    box(-52.63,4.08,-10+s*1.818,.213,.043,1.621,"neon",cream);
   }
   box(-51.476,4.222,-10,3.26,.224,6,"plain",slate);
   box(-50,3.813,-10,.41,1.972,4.02,"plain",dark);
   box(-53.032,3.669,-10,.146,.927,5.769,"plain",red);
-  plate("ฉุกเฉิน   ·   EMERGENCY",-53.127,3.681,-10,5.307,.763,-pi/2,"#93342d");
-  plate("จุดรับเปล   ·   ER",-49.772,3.341,-10,3.803,.639,pi/2,"#86352e");
-  plate("จอดรับผู้ป่วย",-50.178,2.415,-18.65,4.412,.747,-pi/2,"#833b34");
+  plate("ฉุกเฉิน   ·   EMERGENCY",-53.127,3.681,-10,3.97,.578,-pi/2,"#93342d");
+  plate("จุดรับเปล   ·   ER",-49.772,3.341,-10,2.34,.426,pi/2,"#86352e");
+  plate("จอดรับผู้ป่วย",-50.178,2.415,-18.65,2.75,.433,-pi/2,"#833b34");
   // Cantilevered front canopy fixed to the lintel, above the glass.
   box(0,4.535,42.139,15.446,.229,4.645,"plain",steel);
   box(0,4.184,44.412,15.486,.883,.158,"plain",slate);
-  plate("โรงพยาบาล   ·   03:33",0,4.189,44.517,8.23,.799,0,"#23514e");
+  plate("โรงพยาบาล   ·   03:33",0,4.189,44.517,6.33,.657,0,"#23514e");
   for(const s of both){
     box(6*s,4.173,44.523,1.259,.273,.07,"plain",red);
     box(6*s,4.173,44.529,.323,1.041,.084,"plain",red);
     box(s*4.915,4.341,42.2,.148,.173,4.242,"plain",slate);
-    box(s*2.224,4.392,42.19,.195,.052,3.138,"neon",cream);
     for(const z of [-40,40]){
       // Fixed panes only. The four interactive panes have their own
       // destruction state and leave the original solid sill intact.
@@ -304,11 +277,10 @@ export function finishOutpatientRoutes(b,plan,plate){
     }
     for(const z of [47.951,52.049])box(11+1.783*s,1.849,z,.053,1.15,.074,"plain",cream);
   }
-  plate("รปภ.   ·   01",8.444,2.732,50,3.137,.544,-pi/2,"#334843");
-  plate("จุดรักษาความปลอดภัย",11,2.724,47.933,4,.539,pi,"#334843");
+  plate("จุดรักษาความปลอดภัย",11,2.724,47.933,2.97,.417,pi,"#334843");
   for(const [x,z,A] of [[0,59.7,pi],[-69.7,-10,pi/2]]){
     box(x,3.749,z,8.024,1.157,.479,"plain",slate,A);
-    box(x+Math.sin(A)*.267,3.993,z+Math.cos(A)*.267,3.115,.171,.082,"neon",amber,A);
+    box(x+Math.sin(A)*.267,3.993,z+Math.cos(A)*.267,1.494,.107,.082,"plain",amber,A);
     for(const s of both)box(x+s*3.23*Math.cos(A),3.639,z-s*3.23*Math.sin(A),.847,.354,.598,"plain",steel,A);
   }
 }

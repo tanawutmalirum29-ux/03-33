@@ -103,8 +103,8 @@ test("red eyes follow each head and use depth tested unlit material, never outli
   assert(root.userData.ownedMaterials.includes(pupil.material));
   assert(eyes.children[0].material.depthTest);assert(eyes.children[0].material.depthWrite);assert(eyes.children[0].material.isMeshBasicMaterial);
   poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:false},0,0);assert(!eyes.visible);
-  poseGhost(root,{type,active:true},0,0);assert(!eyes.visible);
   poseGhost(root,{type,active:true,hopeExtinguished:true,hopeEyesVisible:true},0,0);
   assert.equal(eyes.children.length,1);assert.equal(eyes.children[0],pupil);
+  poseGhost(root,{type,active:true},0,0);assert(!eyes.visible);
  }
 });
