@@ -1,17 +1,16 @@
-// Host-authoritative, deterministic collision-derived shadow cells.
-// Cells are aligned in world space (not light/render quality), and a cell
-// is accepted only when its full corners and centre lie on walkable floor.
+// Host-authoritative shadow membership is a continuous point query against
+// the native collision boundary. Cells are only samples for overlay/debug.
 // Coarse spatial buckets hold authored fixed shapes once per map/floor;
 // only dynamic geometry is rebuilt when its collision state changes.
 import {dormShadowSources,dormShadowBounds} from "./dorm-path.js";
-import {hospitalPlans,closedDoors,hospitalStairClear,insideHospital,hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
+import {hospitalPlans,closedDoors,insideHospital,hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
 import {clear,legacyShadowSources,locationLabel} from "./floor.js";
 import {updateFloor,height} from "./stairs.js";
 import {cctvUnlocked} from "./power.js";
 import {shadowStairArea,shadowOnTreads} from "./shadow-stairs.js";
 // The usable wall-side band is exactly .30m; physical body clearance is separate.
 // Stair treads retain their continuous routes across logical floors.
-export const SHADOW_WIDTH=.30,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.8,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
+export const SHADOW_WIDTH=.30,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=2,SHADOW_ENTRY_DISTANCE=1.5,SHADOW_LANDING_TOLERANCE=.15,SHADOW_STEP=.03;
 const BUCKET=3,EPS=1e-7,outer=SHADOW_RADIUS+SHADOW_WIDTH;
 const fixed=new Map(),cache=new WeakMap();
 const finite=(...v)=>v.every(Number.isFinite);
@@ -76,42 +75,30 @@ function separation(b,p,r=SHADOW_RADIUS){
  if(x<0&&z<0)return Math.max(x,z);
  return Math.hypot(Math.max(x,0),Math.max(z,0));
 }
-function legal(g,p,idx){
- const b=nearby(idx,p);
- if(g.hospital){
-  const stair=hospitalStairClear(p.x,p.z,p.floor);
-  if(stair!=null)return stair;
-  return insideHospital(p)&&!b.some(s=>separation(s,p)<EPS);
- }
- if(g.dorm)return dormShadowBounds(g,p.x,p.z,p.floor)&&!b.some(s=>separation(s,p)<EPS);
- return clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
-}
+const nativeClear=(g,p)=>clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
+const validFloor=(g,p)=>(g.hospital?[10,11,12,13]:g.dorm?[1,2,3,4]:[2,3]).includes(p.floor);
+const inBand=d=>d>=-EPS&&d<=SHADOW_WIDTH+EPS;
 function classify(g,idx,i,j){
  const k=cellKey(i,j),old=idx.cells.get(k);if(old)return old;
- const c=center(i,j,idx.floor,idx.kind==="dorm"),b=nearby(idx,c);
- const near=b.filter(s=>{const d=separation(s,c);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
- const stair=shadowStairArea(g,c);
- const half=SHADOW_CELL/2;
- // The cell is the actual rule, not an approximate overlay. Require
- // corner clearance so crossing within one displayed cell cannot clip.
- const corners=[-1,1].flatMap(x=>[-1,1].map(z=>({...c,x:c.x+x*half,z:c.z+z*half})));
- const cornerInBand=p=>shadowStairArea(g,p)||nearby(idx,p).some(s=>{const d=separation(s,p);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
- const realClear=p=>legal(g,p,idx)&&clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
- const status=!near.length&&!stair?"outside":!realClear(c)||!corners.every(realClear)?"blocked":!corners.every(cornerInBand)?"edge":"valid";
+ const c=center(i,j,idx.floor,idx.kind==="dorm"),b=nearby(idx,c),stair=shadowStairArea(g,c);
+ const near=b.filter(s=>inBand(separation(s,c)));
+ const status=!near.length&&!stair?"outside":!nativeClear(g,c)?"blocked":"valid";
  const bandDistance=stair?SHADOW_WIDTH/2:near.length?Math.min(...near.map(s=>separation(s,c))):SHADOW_WIDTH/2;
  const result={...c,i,j,status,bandDistance,ids:near.map(s=>s.id)};
  if(status!=="outside")idx.cells.set(k,result);
  return result;
 }
 export function shadowCell(g,p){
- if(!p||!finite(p.x,p.z,p.floor)||!(g.hospital?[10,11,12,13]:g.dorm?[1,2,3,4]:[2,3]).includes(p.floor))return null;
+ if(!p||!finite(p.x,p.z,p.floor)||!validFloor(g,p))return null;
  const idx=shadowIndex(g,p.floor),{i,j}=cellAt(p);return classify(g,idx,i,j);
 }
 export function inShadowZone(g,p){
- if(!p||!finite(p.x,p.z,p.floor))return false;
- if(shadowStairArea(g,p))return clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
- const c=shadowCell(g,p);
- return c?.status==="valid"&&clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
+ if(!p||!finite(p.x,p.z,p.floor)||!validFloor(g,p)||!nativeClear(g,p))return false;
+ if(shadowStairArea(g,p))return true;
+ // A legal actor centre 0m from a collider (touching without penetration)
+ // is already in shadow. Do not quantize it to a cell or require unrelated
+ // cell corners to be clear; that erased genuine collision-safe landings.
+ return nearby(shadowIndex(g,p.floor),p).some(b=>inBand(separation(b,p)));
 }
 // Surface normal of the nearest shadow-producing collider, used solely
 // for walk guidance on the host. It never changes a dash trajectory.
@@ -208,8 +195,7 @@ export function shadowRushStep(g,from,yaw,n,entry=false){
  }
  return best?{next:best,slid:true}:{blocked};
 }
-// A conservative .10m grid cell may straddle a real jamb even though the
-// physical point is legal. If the last valid point is within 0.15m along
+// If the last valid point is within 0.15m along
 // the already traversed path, settle there instead of failing by centimetres.
 // The complete return tail is checked again against current collision.
 export function settleShadowLanding(g,path){
@@ -241,7 +227,7 @@ export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
  const trace=traceShadowPath(g,from,yaw,distance);
  if(!trace.start)return trace;
  const startsInside=inShadowZone(g,trace.start);
- // 1.8m is a maximum, not a required distance. A collision may stop us
+ // 2m is a maximum, not a required distance. A collision may stop us
  // earlier, but the host and preview must both accept a legal final shadow.
  const landing=startsInside?settleShadowLanding(g,trace.path):null;
  const success=!!landing;
@@ -318,8 +304,7 @@ export function auditShadow(g,floor){
     const a=-length/2+i/n*length,offset=(axis==="x"?b.w:b.d)/2+SHADOW_RADIUS+SHADOW_WIDTH/2;
     const lx=axis==="x"?side*offset:a,lz=axis==="z"?side*offset:a;
     const p={x:b.x+lx*b.cos-lz*b.sin,z:b.z+lx*b.sin+lz*b.cos,floor,...(g.dorm?{v2:true}:{})};
-    const actual=shadowCell(g,p);
-    const status=!legal(g,p,idx)||!clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g)||actual?.status==="blocked"?"blocked":actual?.status==="valid"?"valid":actual?.status==="edge"?"clipped":"missing";
+    const status=!nativeClear(g,p)?"blocked":inShadowZone(g,p)?"valid":"missing";
     if(status==="valid")valid++;else if(status==="blocked"||status==="clipped")blocked++;else missing++;
     marks.push({...p,id:b.id,status});
    }

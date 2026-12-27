@@ -8,7 +8,7 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
  Object.assign(game.partner,{active:true,delay:999,wakeRemaining:0});
  let lane;
  for(const p of shadowCells(game,g,{radius:7}).slice(0,4000)){
-  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if(inShadowZone(game,p)&&(()=>{const r=inspectShadowDash(game,p,yaw);return r.success&&!r.slid&&Math.abs(r.distance-1.8)<1e-6})()){lane={x:p.x,z:p.z,floor:p.floor,yaw};break;}
+  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if(inShadowZone(game,p)&&(()=>{const r=inspectShadowDash(game,p,yaw);return r.success&&!r.slid&&Math.abs(r.distance-2)<1e-6})()){lane={x:p.x,z:p.z,floor:p.floor,yaw};break;}
   if(lane)break;
  }
  assert(lane);Object.assign(g,lane);const start={x:g.x,z:g.z,floor:g.floor};const idle={yaw:g.yaw-Math.PI,pitch:0,forward:0,right:0,run:false,light:false};
@@ -19,8 +19,8 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
   for(const c of [owner,viewer])host.send({type:"frame",game:stateFor(game,c.slot)},c.slot,now);
   await Promise.resolve();await Promise.resolve();
  }
- const near=game.hospital?{x:42.585,z:-16.92,floor:12}:{x:4.42,z:-13.8,floor:2};
- const far=game.hospital?{...near,x:42.586}:{...near,x:4.419};
+ const near=game.hospital?{x:0,z:-38.35,floor:12}:{x:4.42,z:-13.8,floor:2};
+ const far=game.hospital?{...near,z:-38.349}:{...near,x:4.419};
  Object.assign(g,near);await pulse({skill:true,x:999,z:999,shadowTarget:{x:0,z:0}});assert(g.shadowRush?.entry);
  for(let i=0;i<6;i++)await pulse();
  assert(g.shadowActive&&g.shadowLastDash?.entry&&g.shadowLastDash.success&&g.recharge===0);
@@ -32,7 +32,7 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
  await pulse({skill:true});assert(g.shadowActive);
  await pulse({use:"shadow:dash",x:999,z:999,shadowLastDash:{success:false}});
  for(let i=0;i<5;i++)await pulse();
- assert(g.shadowActive);assert(g.shadowLastDash?.success);assert(Math.abs(g.shadowLastDash.distance-1.8)<1e-6);assert.equal(victim.lives,2);
+ assert(g.shadowActive);assert(g.shadowLastDash?.success);assert(Math.abs(g.shadowLastDash.distance-2)<1e-6);assert.equal(victim.lives,2);
  assert(owner.frames.some(f=>f.game.ghost.shadowActive));
  assert(owner.frames.every(f=>f.game.ghost.shadowLastDash===undefined));
  assert(viewer.frames.every(f=>f.game.ghost.shadowLastDash===undefined));

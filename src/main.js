@@ -1,5 +1,5 @@
 import {shadowActive,shadowReforming,clearShadow} from "./shadow-skill.js";
-import {auditShadow,inspectShadowDash,inspectShadowObject} from "./shadow-zone.js";
+import {auditShadow,inspectShadowDash,inspectShadowObject,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
 import {FIRST_AID} from "./first-aid.js";
 import {validAidActor} from "./medkit-cache.js";
 import {therapyReady} from "./psychologist.js";
@@ -1488,7 +1488,7 @@ function syncShadowUI(){
  if(range&&performance.now()-shadowRangeAt>120){shadowRangeAt=performance.now();
   const r=g.shadowRush?null:inspectShadowDash(game,g,view.shadowAimYaw??(nextControlAim().yaw+Math.PI));
   const d=r?.end&&r?.start?Math.hypot(r.end.x-r.start.x,r.end.z-r.start.z):0;
-  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.success&&r.blocked?"หยุดในเงา · "+r.distance.toFixed(2)+" / 1.80 ม.":r.blocked?"ชน · นอกเงา · "+d.toFixed(2)+" ม.":r.success?(r.slid||r.trimmed?"ถึงเงา · "+r.distance.toFixed(2)+" ม. (เฉียดขอบ)":"วง 0.6 / 1.2 / 1.8 ม. · ถึงเงา"):"วง 0.6 / 1.2 / 1.8 ม. · ไม่ถึงเงา";
+  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.success&&r.blocked?"หยุดในเงา · "+r.distance.toFixed(2)+" / "+SHADOW_DASH_DISTANCE.toFixed(2)+" ม.":r.blocked?"ชน · นอกเงา · "+d.toFixed(2)+" ม.":r.success?(r.slid||r.trimmed?"ถึงเงา · "+r.distance.toFixed(2)+" ม. (เฉียดขอบ)":"วง 0.5 / 1 / 1.5 / 2 ม. · ถึงเงา"):"วง 0.5 / 1 / 1.5 / 2 ม. · ไม่ถึงเงา";
  }
  if(!own||!shadowActive(g))shadowDashHeld=false;
  const allowed=shadowDebugAllowed()&&own;
@@ -1503,7 +1503,7 @@ function syncShadowUI(){
   shadowPreviewAt=performance.now();
   const p=inspectShadowDash(game,g,nextControlAim().yaw+Math.PI);
   const last=g.shadowLastDash;
-  if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง "+((nextControlAim().yaw+Math.PI)*180/Math.PI).toFixed(1)+"° · 1.8 ม. · "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+" ชั้น "+p.start?.floor+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+" ชั้น "+p.end?.floor+"\nชน: "+(p.blocked?p.blocked.x.toFixed(2)+", "+p.blocked.z.toFixed(2):"ไม่ชน")+"\nล่าสุด: "+(last?last.reason+(last.slid?" · เฉียดขอบ":"")+(last.trimmed?" · ปรับจุดลง "+last.trimmed.toFixed(2)+" ม.":""):"ยังไม่พุ่ง");
+  if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง "+((nextControlAim().yaw+Math.PI)*180/Math.PI).toFixed(1)+"° · "+SHADOW_DASH_DISTANCE.toFixed(2)+" ม. · "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+" ชั้น "+p.start?.floor+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+" ชั้น "+p.end?.floor+"\nชน: "+(p.blocked?p.blocked.x.toFixed(2)+", "+p.blocked.z.toFixed(2):"ไม่ชน")+"\nล่าสุด: "+(last?last.reason+(last.slid?" · เฉียดขอบ":"")+(last.trimmed?" · ปรับจุดลง "+last.trimmed.toFixed(2)+" ม.":""):"ยังไม่พุ่ง");
  }
 }
 $("shadowDash").onpointerdown=e=>{if(e.button!==0||!active()||!shadowActive(actor()))return;e.preventDefault();shadowDashHeld=true;use="shadow:dash";try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}};
