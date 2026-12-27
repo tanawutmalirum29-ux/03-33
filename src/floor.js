@@ -1,3 +1,4 @@
+import {samePhotoDimension,sameGeometryDimension,dimensionMapFor} from "./world-dimension.js";
 import {romanWallBlocked} from "./roman-wall-geometry.js";
 import { dormClear, dormSight, dormViewLayer, dormBodySight } from "./dorm-path.js";
 import { location, stairAt } from "./dorm-plan.js";
@@ -51,6 +52,7 @@ export const roomsOn = (floor) => floor === 2 ? lower : rooms;
 export const allRooms = [...rooms, ...lower];
 export const desk = (number) => allRooms.find((r) => r.number === number);
 export function together(a, b) {
+  if(!a||!b||!sameGeometryDimension(a,b))return false;
   if (a.transit || b.transit) return a===b;
   if(isHospitalFloor(a.floor)||isHospitalFloor(b.floor)){
     const ca=hospitalStairAt(a),cb=hospitalStairAt(b);
@@ -81,8 +83,8 @@ export function distance(a,b) {
 }
 // Sharing a visible stairwell does not extend combat, hearing, interaction
 // or AI range. Non-dorm maps retain their own floor and sight rules.
-export const actorLayer=(game,a,b)=>game?.dorm?dormViewLayer(game,a,b):together(a,b);
-export const actorSight=(game,a,b)=>game?.dorm?dormBodySight(game,a,b):sight(a,b,game);
+export const actorLayer=(game,a,b)=>samePhotoDimension(a,b)&&(game?.dorm?dormViewLayer(dimensionMapFor(game,a),a,b):together(a,b));
+export const actorSight=(game,a,b)=>samePhotoDimension(a,b)&&(game?.dorm?dormBodySight(dimensionMapFor(game,a),a,b):sight(a,b,game));
 export const actorDistance=(game,a,b)=>game?.dorm&&a.floor!==b.floor&&actorLayer(game,a,b)
   ?Math.hypot(a.x-b.x,a.z-b.z,height(a)-height(b)):distance(a,b);
 const dividers = stairs.flatMap((s) => [
@@ -93,6 +95,7 @@ const barriers = [...walls,...dividers];
 const solid = [...barriers, ...furniture];
 const radius = 0.23;
 export function clear(x, z, floor = 3, powered = true, cctvOpen = powered, game = null) {
+  if(game?.photoCameras?.some(c=>c.floor===floor&&Math.hypot(c.x-x,c.z-z)<.65))return false;
   if(romanWallBlocked(game,x,z,floor))return false;
   if(game?.dorm)return dormClear(game,x,z,floor);
   if(isHospitalFloor(floor))return hospitalClear(x,z,floor,game);
@@ -132,7 +135,8 @@ export function shutterBlocks(a,b,game,r=0) {
   return !!game && !game.dorm && !cctvUnlocked(game) && a.floor===2 && b.floor===2 &&
     !unobstructed(a,b,[cctvDoor],r);
 }
-export const sight = (a, b, game) => game?.dorm||a?.v2||b?.v2 ? dormSight(game,a,b) : !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && (hospitalPlans[a.floor]?unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,true),0)&&unobstructed(a,b,closedDoors(game,a.floor),0):unobstructed(a,b,barriers,0)) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
+export const sight = (a,b,game)=> sameGeometryDimension(a,b)&&mapSight(a,b,dimensionMapFor(game,a?.worldId?a:b));
+const mapSight = (a,b,game) => game?.dorm||a?.v2||b?.v2 ? dormSight(game,a,b) : !!a&&!!b&&[a.x,a.z,b.x,b.z].every(Number.isFinite)&&together(a, b) && (hospitalPlans[a.floor]?unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,true),0)&&unobstructed(a,b,closedDoors(game,a.floor),0):unobstructed(a,b,barriers,0)) && !shutterBlocks(a,b,game) && !doorBlocks(game,a,b);
 export const hospitalPassable=(a,b,obstacles=[])=>unobstructed(a,b,obstacles,radius)&&unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b),radius);
 export const blockedByDevice=(a,b,obstacles)=>!unobstructed(a,b,obstacles,radius);
 const passable = (a, b) => unobstructed(a, b, solid, radius);

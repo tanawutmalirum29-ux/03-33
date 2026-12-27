@@ -63,7 +63,7 @@ test("hospital actual final-heart adrenaline blocks quest/camera/escape and coll
  inactive(g.ghost);
  for(let i=0;i<159;i++){step(g,{0:{...neutral(),use:true}},.025);assert(!p.downed);}
  step(g,{0:{...neutral(),use:true}},.025);assert(p.downed);assert(!p.adrenalinePending);assert.equal(p.downed.remaining,50);
- assert.equal(downCount(p),1);assert.equal(g.ghost.catches,1);assert(Math.abs(g.seconds-(seconds-RULES.penalty-4.025))<1e-7);
+ assert.equal(downCount(p),1);assert.equal(g.ghost.catches,1);assert(Math.abs(g.seconds-(seconds-4.025))<1e-7);
  assert.equal(g.players[1].teamspiritTime,undefined);
  finishDown(g,p);hit(g,p);assert.ok(Math.abs(p.downed.remaining-(30-.025))<1e-7);
 });

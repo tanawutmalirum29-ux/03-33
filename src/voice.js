@@ -1,3 +1,4 @@
+import {samePhotoDimension,dimensionMapFor} from "./world-dimension.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { doorBlocks } from "./room-door.js";
 import { distance, sight, shutterBlocks } from "./floor.js";
@@ -13,7 +14,7 @@ export function voiceGain(game, from, to) {
   if (from === to) return 0;
   if (!game) return .85; // lobby
   const a=voiceActor(game,from), b=voiceActor(game,to);
-  if(!a || !b || a.hearts===0 || b.hearts===0 || a.eliminated || b.eliminated || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
+  if(!a || !b || !samePhotoDimension(a,b) || a.hearts===0 || b.hearts===0 || a.eliminated || b.eliminated || !Number.isFinite(a.x) || !Number.isFinite(b.x))return 0;
   const range=VOICE_RANGE*(b.type?hearingMultiplier(b):1);
   const d=distance(a,b);
   if(!Number.isFinite(d)||d>=range)return 0;
@@ -21,9 +22,10 @@ export function voiceGain(game, from, to) {
   let gain=.85*fade*fade;
   // Hospital geometry includes dynamic leaves and curtains. The old dorm
   // keeps its separate shutter/door attenuation below.
-  if(!sight(a,b,game.hospital?game:undefined))gain*=.35;
+  const map=dimensionMapFor(game,a);
+  if(!sight(a,b,game.hospital||a.worldId?map:undefined))gain*=.35;
   // A closed CCTV shutter is another real acoustic barrier.
-  if(shutterBlocks(a,b,game)||doorBlocks(game,a,b))gain*=.35;
+  if(shutterBlocks(a,b,map)||doorBlocks(map,a,b))gain*=.35;
   if(a.hidden || b.hidden)gain*=.25;
   return gain;
 }

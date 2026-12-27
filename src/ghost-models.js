@@ -1,3 +1,4 @@
+import {buildOsman,poseOsman} from "./osman-model.js";
 import {poseTaskLinkDetach} from "./task-link-detach-pose.js";
 import {buildShadowCrawler,poseShadowCrawler} from "./shadow-crawler-model.js";
 import { buildCursedDoll,poseCursedDoll } from "./cursed-doll-model.js";
@@ -130,7 +131,8 @@ function bindHopeEyes(root,rig,type){
     doll:[[-.043,.009,.112,.012,.011],[.043,.007,.112,.012,.011]],
     cursedDoll:[[-.067,.013,.134,.016,.013],[.068,.004,.134,.016,.013]],
     blackout:[[-.039,.005,.122,.019,.007],[.039,.008,.122,.019,.007]],
-    shadow:[[-.034,.002,.089,.007,.005],[.034,.002,.089,.007,.005]]
+    shadow:[[-.034,.002,.089,.007,.005],[.034,.002,.089,.007,.005]],
+    osman:[[-.046,.058,.101,.010,.006],[.046,.058,.095,.010,.006]]
   };
   const eyes=new T.Group();eyes.name="hope-extinguished-eyes";eyes.visible=false;
   const pupils=positions[type].map(([x,y,z,w,h])=>{
@@ -143,7 +145,7 @@ function bindHopeEyes(root,rig,type){
   rig.head.add(eyes);rig.hopeEyes=eyes;
   root.userData.ownedMaterials=[...(root.userData.ownedMaterials||[]),material];
 }
-const builders={warden,doll,blackout,cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
+const builders={warden,doll,blackout,osman:(root,mats)=>buildOsman(root,mats,{joint,painter}),cursedDoll:(root,mats)=>buildCursedDoll(root,mats,{joint,painter}),shadow:(root,mats)=>buildShadowCrawler(root,mats,{joint,painter})};
 export function makeGhostModel(mats,type="warden"){
   const actual=Object.hasOwn(builders,type)?type:"warden";
   const root=new T.Group();root.name=actual;
@@ -159,7 +161,6 @@ export function makeGhostModel(mats,type="warden"){
     rig.glowGain=pulse.uniforms.glowGain;
     root.userData.ownedMaterials=[pulse];
   }
-  bindHopeEyes(root,rig,actual);
   rig.type=actual;
   rig.phase=0;rig.speed=0;rig.attack=0;rig.slump=0;
   // Key-ring gravity correction uses reusable scratch values, not a fresh
@@ -176,7 +177,10 @@ export function makeGhostModel(mats,type="warden"){
 export function poseGhost(group,state={},dt=0,t=0){
   const r=group?.userData?.rig;
   if(!r)return;
-  if(r.hopeEyes)r.hopeEyes.visible=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
+  const showHopeEyes=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
+  if(showHopeEyes&&!r.hopeEyes)bindHopeEyes(group,r,r.type);
+  if(r.hopeEyes)r.hopeEyes.visible=showHopeEyes;
+  if(r.type==="osman"){poseOsman(r,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(state.frozen&&r.type!=="cursedDoll")return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.12);

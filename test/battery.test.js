@@ -4,40 +4,40 @@ import { finishDown } from "../src/rescue.js";
 import { newGame, step, RULES, removePlayer } from "../src/game.js";
 import {
   LIGHT_BATTERY_SECONDS, activeLight, addItem, issueInitialLight, dropItem, pickUpDrop, nearbyDrop,
-  lightCharge, lightPercent, usableLight,
+  lightCharge, lightPercent, usableLight, canIlluminate, lightRange,
 } from "../src/inventory.js";
 
 const input=(light=true,more={})=>({yaw:0,pitch:0,forward:0,right:0,run:false,light,...more});
 const approx=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,`expected ${expected}, got ${actual}`);
 
-test("only host elapsed gameplay with an actually lit torch drains the 180-unit battery at 2.5 units/second",()=>{
+test("only host elapsed gameplay with an actually lit torch drains the 180-unit battery at 0.25 units/second",()=>{
   const g=newGame(),p=g.players[0],item=activeLight(p);
   assert.equal(item.battery,LIGHT_BATTERY_SECONDS);
   assert.equal(lightPercent(item),100);
   assert(usableLight(p));
   step(g,{0:input()},12);
-  approx(lightCharge(item),150);
+  approx(lightCharge(item),177);
   // With no new packet, the host's last on state is still illuminating.
   step(g,{},3);
-  approx(lightCharge(item),142.5);
+  approx(lightCharge(item),176.25);
   step(g,{0:input(false)},40);
   step(g,{},10);
-  approx(lightCharge(item),142.5);
+  approx(lightCharge(item),176.25);
   assert(!p.light);
   // Hidden, monitoring, eliminated, or ended scenes are not illumination.
   Object.assign(p,{hidden:301,hideTime:0,quiet:30,light:true});
   step(g,{0:input()},1);
-  approx(lightCharge(item),142.5);
+  approx(lightCharge(item),176.25);
   Object.assign(p,{hidden:0,camera:0,light:true});
   step(g,{0:input()},1);
-  approx(lightCharge(item),142.5);
+  approx(lightCharge(item),176.25);
   Object.assign(p,{camera:null,eliminated:true,light:false,lives:0});
   step(g,{0:input()},1);
-  approx(lightCharge(item),142.5);
+  approx(lightCharge(item),176.25);
   p.eliminated=false;
   g.result="lost";
   step(g,{0:input()},1);
-  approx(lightCharge(item),142.5);
+  approx(lightCharge(item),176.25);
   assert.equal(lightCharge({type:"ward",battery:100}),0);
   assert.equal(lightCharge({type:"light",battery:Infinity}),0);
   assert.equal(lightCharge({type:"light",battery:999}),LIGHT_BATTERY_SECONDS);
@@ -50,41 +50,41 @@ test("cloaked Blackout leaves torch usable at normal drain and cannot be frozen"
   Object.assign(g.ghost,{x:0,z:-12,floor:3,type:"blackout",power:2,active:true,delay:0,stun:0});
   assert(p.light);
   step(g,{0:input()},.5);
-  approx(lightCharge(item),178.75);assert(!g.ghost.frozen);
+  approx(lightCharge(item),179.875);assert(!g.ghost.frozen);
   for(let i=0;i<60;i++)step(g,{0:input()},.025);
-  approx(lightCharge(item),175);
+  approx(lightCharge(item),179.5);
   // Cross the floating-point expiry on the next host tick.
   step(g,{0:input()},.025);
   assert(!g.ghost.frozen);
-  approx(lightCharge(item),174.9375);
+  approx(lightCharge(item),179.49375);
   for(let i=0;i<78;i++)step(g,{0:input()},.025);
   assert(!g.ghost.frozen);
   step(g,{0:input()},.025);assert(g.ghost.frozen);
-  approx(lightCharge(item),174.9375-79*.025*RULES.flashlightGhostDrain);
+  approx(lightCharge(item),179.49375-79*.025*RULES.flashlightGhostDrain);
   step(g,{0:input()},.5);
-  approx(lightCharge(item),174.9375-(79*.025+.5)*RULES.flashlightGhostDrain);
+  approx(lightCharge(item),179.49375-(79*.025+.5)*RULES.flashlightGhostDrain);
 });
 
-test("the sole torch stops at zero and never freezes a ghost with forged replacement input",()=>{
+test("the sole torch switches to emergency at zero and never freezes a ghost with forged replacement input",()=>{
   const g=newGame([0,1],{ghostSlot:1}),p=g.players[0],first=activeLight(p);
   assert.equal(addItem(g,"light",p),null);
   first.battery=.3;
   const malicious=input(true,{battery:180,items:[{id:first.id,type:"light",battery:180}],recharge:true,lightCharge:999});
-  step(g,{0:malicious},.32);
+  step(g,{0:malicious},1.2);
   approx(lightCharge(first),0);
   assert.equal(activeLight(p).id,first.id);
-  assert(!p.light&&!usableLight(p));
+  assert(p.light&&!usableLight(p)&&canIlluminate(p));assert.equal(lightRange(p),3);
   assert.equal(lightPercent(activeLight(p)),0);
   step(g,{0:malicious},1);
-  assert(!p.light);
+  assert(p.light);
   assert.equal(lightCharge(first),0);
-  // An empty battery is physically off no matter what a guest claims;
+  // An empty battery only illuminates three metres no matter what a guest claims;
   // all ghost types continue moving under gaze with an empty light.
   Object.assign(p,{x:0,z:-8,yaw:0,pitch:0,light:true,shield:8});
   for(const type of ["warden","blackout","doll"]){
     Object.assign(g.ghost,{x:0,z:-12,floor:3,type,active:true,delay:0,stun:0});
     step(g,{0:malicious,1:input(false,{forward:1,yaw:Math.PI})},.05);
-    assert(!p.light&&!g.ghost.frozen);
+    assert(p.light&&!g.ghost.frozen);
     assert(g.ghost.z>-12);
   }
 });
@@ -115,10 +115,10 @@ test("the final partial timeout tick cannot spend more illumination than remaini
   const g=newGame(),item=activeLight(g.players[0]);
   g.seconds=.375;
   step(g,{0:input()},1);
-  approx(lightCharge(item),179.0625);
+  approx(lightCharge(item),179.90625);
   assert.equal(g.result,"lost");
   step(g,{0:input()},10);
-  approx(lightCharge(item),179.0625);
+  approx(lightCharge(item),179.90625);
 });
 
 test("a survivor bot conserves charge between threats and never seeks or recovers replacement flashlights",()=>{
@@ -157,17 +157,17 @@ test("a powered beam freezes each ghost, drains only the aiming torch at the red
     assert(!g.frozen);
     step(game,{0:input(),1:input(true,{yaw:Math.PI}),2:move},.025);
     assert(g.frozen);assert.equal(g.z,-10);
-    approx(lightCharge(activeLight(a)),180-2*RULES.flashlightGhostDrain);approx(lightCharge(activeLight(b)),175);
+    approx(lightCharge(activeLight(a)),180-2*RULES.flashlightGhostDrain);approx(lightCharge(activeLight(b)),179.5);
     activeLight(a).battery=.5;
     step(game,{0:input(),1:input(false),2:move},.2);
-    assert(!g.frozen&&!a.light&&g.z>-10);approx(lightCharge(activeLight(a)),0);
+    assert(!g.frozen&&a.light&&g.z>-10);approx(lightCharge(activeLight(a)),0);
   }
 });
 
 test("ordinary drops retain their exact item identity, destroying the active torch selects no spare",()=>{
   const g=newGame(),p=g.players[0],a=activeLight(p),ward=p.items.find(i=>i.type==="ward");
   a.battery=25;
-  step(g,{0:input()},1);assert.equal(activeLight(p),a);approx(a.battery,22.5);
+  step(g,{0:input()},1);assert.equal(activeLight(p),a);approx(a.battery,24.75);
   assert(dropItem(g,p,ward.id));assert(g.drops.some(d=>d.item===ward));
   assert.equal(activeLight(p),a);assert(p.light);
   assert(dropItem(g,p,a.id));assert(!p.light&&!usableLight(p));assert.equal(activeLight(p),null);
@@ -207,13 +207,13 @@ test("final-heart down switches off without recharging, rejects old-life input a
   assert.equal(p.light,false);
   step(game,{0:{...old,lightLife:1}},.1);
   assert.equal(p.light,true);
-  approx(item.battery,remaining-.25);
+  approx(item.battery,remaining-.025);
 });
 
 // The new balance changes only the special aiming drain, not the ordinary
 // battery capacity, beam timing, or existing perk multipliers.
-test("ghost beam lasts 1.5 times its previous continuous duration while ordinary torch stays 72 seconds",()=>{
- approx(LIGHT_BATTERY_SECONDS/RULES.flashlightDrain,72);
+test("ghost beam lasts 1.5 times its previous continuous duration while ordinary torch lasts 720 seconds",()=>{
+ approx(LIGHT_BATTERY_SECONDS/RULES.flashlightDrain,720);
  approx(LIGHT_BATTERY_SECONDS/RULES.flashlightGhostDrain,21.6);
  approx(RULES.flashlightGhostDrain*1.5,12.5);
 });

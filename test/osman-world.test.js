@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn,osmanReturnSkill} from '../src/osman-world.js';
+const cam={id:'classic-3-a',floor:3,x:0,z:-5,yaw:0};
+const player=(extra={})=>({job:'runner',floor:3,x:0,z:-3.7,lives:2,hits:0,items:[{id:3,type:'light'}],...extra});
+function fixture(){
+ const game={ghost:{type:'osman',floor:3,x:0,z:-5.95,yaw:0,active:true,hearts:4},players:{'1':player()},stage:'search',roomDoor:{closed:false},roomDoors:{303:{closed:false}}};
+ initOsmanWorld(game,[cam]);return game;
+}
+function open(game){
+ assert.equal(beginOsmanCapture(game,game.ghost,cam.id),true);
+ assert.equal(osmanBoundary(game),1.5);
+ advanceOsmanWorld(game,1.49);assert.equal(osmanState(game).world,null);
+ advanceOsmanWorld(game,.01);return osmanState(game).world;
+}
+function cross(game,p,into=true){
+ const before={...p,floor:3,x:0,z:into?-4:-3.6};Object.assign(p,{floor:3,x:0,z:into?-3.6:-4});
+ return crossOsmanPortal(game,p,before,{valid:()=>true});
+}
+test('capture is host timed, cancels on stun, snapshot independent; shared cooldown starts after collapse',()=>{
+ const game=fixture();assert.equal(beginOsmanCapture(game,game.ghost,'bogus'),false);assert.equal(beginOsmanCapture(game,game.ghost,cam.id),true);
+ game.ghost.stun=.3;advanceOsmanWorld(game,.7);assert.equal(osmanState(game).channel,null);assert.equal(osmanState(game).world,null);
+ game.ghost.stun=0;const world=open(game);assert.equal(world.expires-world.opened,60);assert.equal(beginOsmanCapture(game,game.ghost,cam.id),false);
+ game.roomDoors[303].closed=true;assert.equal(world.snapshot.roomDoors[303].closed,false);
+ advanceOsmanWorld(game,55);assert.equal(osmanPublicStatus(game,game.ghost).collapsing,true);advanceOsmanWorld(game,5);
+ const s=osmanState(game);assert.equal(s.world,null);assert.ok(Math.abs(s.cooldownUntil-s.clock-90)<1e-8);assert.equal(osmanRecovering(game,game.ghost),true);
+ advanceOsmanWorld(game,1.5);assert.equal(osmanRecovering(game,game.ghost),false);
+ assert.equal(beginOsmanCapture(game,game.ghost,cam.id),false);advanceOsmanWorld(game,88.5);assert.equal(beginOsmanCapture(game,game.ghost,cam.id),true);
+});
+test('portal uses real crossing and lock; state and last position survive expiry',()=>{
+ const game=fixture();const world=open(game),p=game.players['1'];assert.equal(cross(game,p),true);assert.equal(p.worldId,world.id);assert.equal(p.items[0].id,3);
+ assert.equal(cross(game,p,false),false);advanceOsmanWorld(game,1.1);
+ assert.equal(cross(game,p,false),true);assert.equal(p.worldId,0);advanceOsmanWorld(game,1.1);assert.equal(cross(game,p),true);
+ Object.assign(p,{x:12,z:12,lives:1});advanceOsmanWorld(game,57.8,{valid:(_g,q)=>q.x>11.9});
+ assert.equal(p.worldId,0);assert.equal(p.x,12);assert.equal(p.z,12);assert.equal(p.lives,1);
+});
+test('second hunter cannot enter and other-world viewers do not receive echo data',()=>{
+ const game=fixture();game.partner={type:'doll',floor:3,x:0,z:-4,hearts:4};open(game);
+ assert.equal(cross(game,game.partner),false);assert.equal(cross(game,game.ghost),true);assert.equal(samePhotoDimension(game.ghost,game.partner),false);
+ assert.equal(echoEntries(game,game.partner).length,0);assert.equal(Object.hasOwn(osmanPublicStatus(game,game.partner),'echoes'),false);
+ assert.equal(JSON.stringify(game).includes('track'),false);
+});
+function echoFixture(lives=2){
+ const game=fixture();game.players['1'].lives=lives;
+ for(let i=0;i<220;i++)advanceOsmanWorld(game,.05);
+ open(game);assert.equal(cross(game,game.ghost),true);const entry=echoEntries(game,game.ghost)[0];assert.ok(entry);
+ Object.assign(game.ghost,{x:entry[1].x,z:entry[1].z,floor:3});return {game,id:entry[0]};
+}
+test('fallen image has no real effect until expiry; only one nonfatal heart at most',()=>{
+ for(const lives of [1,2]){
+  const {game,id}=echoFixture(lives);let charges=0,notices=[];
+  const hooks={legal:()=>true,valid:()=>true,damage:(p,n)=>{p.lives-=n;charges++},notify:(_p,what)=>notices.push(what)};
+  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);
+  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),true);
+  assert.equal(game.players['1'].lives,lives);assert.equal(charges,0);
+  assert.equal(osmanState(game).world.echoes.get('1').downed,true);
+  assert.equal(hitOsmanEcho(game,game.ghost,id,hooks),false);assert.deepEqual(notices,['echo-hit','echo-down']);
+  advanceOsmanWorld(game,60,hooks);
+  assert.equal(game.players['1'].lives,1);assert.equal(charges,lives-1);
+  advanceOsmanWorld(game,10,hooks);assert.equal(charges,lives-1);
+ }
+});
+test('own fallen echo can be revived after three uninterrupted seconds; revived photo causes no deferred damage',()=>{
+ const {game,id}=echoFixture();const p=game.players['1'];assert.equal(cross(game,p),true);
+ const e=echoEntries(game,p).find(([k])=>k===id)[1];Object.assign(p,{x:e.x,z:e.z,floor:e.floor});
+ const options={legal:()=>true,valid:()=>true,damage:()=>assert.fail('revived echo damages real player')};
+ assert.equal(protectOsmanEcho(game,'1',3,true,options),false);
+ assert.equal(hitOsmanEcho(game,game.ghost,id,options),true);assert.equal(hitOsmanEcho(game,game.ghost,id,options),true);
+ assert.equal(protectOsmanEcho(game,'1',2,true,options),false);p.hits++;
+ assert.equal(protectOsmanEcho(game,'1',1,true,options),false);
+ p.x+=10;assert.equal(protectOsmanEcho(game,'1',2,true,options),false);p.x=e.x;
+ assert.equal(protectOsmanEcho(game,'1',2.99,true,options),false);
+ assert.equal(protectOsmanEcho(game,'1',.01,true,options),true);
+ assert.equal(osmanState(game).world.echoes.get('1').downed,false);assert.equal(p.lives,2);
+ advanceOsmanWorld(game,60,options);assert.equal(p.lives,2);
+});
+test('Osman returns to the real world at his current position using skill, without closing the photo world',()=>{
+ const {game}=echoFixture(),h=game.ghost,world=osmanState(game).world;
+ Object.assign(h,{x:8,z:12,floor:3});
+ assert.equal(osmanReturnSkill(game,h,{valid:()=>true}),true);
+ assert.equal(h.worldId,0);assert.equal(h.x,8);assert.equal(h.z,12);assert.equal(osmanState(game).world,world);
+ assert.equal(osmanRecovering(game,h),true);assert.equal(osmanReturnSkill(game,h,{valid:()=>true}),false);
+});
+test('obstructed return searches nearby on same floor',()=>{
+ const p={x:3,z:7,floor:13,yaw:1};const point=nearestPhotoReturn({},p,(_g,q)=>q.floor===13&&q.x>=3.25);
+ assert.equal(point.floor,13);assert.ok(Math.hypot(point.x-3,point.z-7)<.4);
+});
+test('single frozen photo captures exact current position and pose at completed shutter, not earlier or later',()=>{
+ const game=fixture(),p=game.players['1'];
+ // Move before and during the 1.5 second shutter preparation, then again after.
+ for(let i=0;i<300;i++){p.x=(i+1)*.05;advanceOsmanWorld(game,.05);}
+ assert.equal(beginOsmanCapture(game,game.ghost,cam.id),true);
+ for(let i=0;i<30;i++){p.x=15+(i+1)*.05;p.animation={kind:'panel',remaining:.25,duration:.64};advanceOsmanWorld(game,.05);}
+ const w=osmanState(game).world;assert.ok(w);assert.ok(Math.abs(w.opened-16.5)<1e-7);
+ assert.ok(Math.abs(w.echoes.get('1').pose.x-16.5)<1e-7);
+ assert.equal(cross(game,game.ghost),true);
+ const atShutter=echoEntries(game,game.ghost)[0][1];
+ assert.ok(Math.abs(atShutter.x-16.5)<.001);assert.equal(atShutter.animation.remaining,.25);
+ p.x=80;p.animation.remaining=.01;advanceOsmanWorld(game,12.25);
+ const still=echoEntries(game,game.ghost)[0][1];assert.equal(still.x,atShutter.x);assert.equal(still.animation.remaining,.25);
+ assert.equal('history' in osmanState(game),false);assert.equal('track' in w.echoes.get('1'),false);
+});

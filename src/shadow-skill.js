@@ -1,3 +1,4 @@
+import {beginScoreSkill} from "./score-system.js";
 // All position, dash success, cooldown, and attack handoff are decided by
 // the round host. Input is just a tap/direction, never a client destination.
 import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,shadowBoundaryNormal,shadowRushStep,settleShadowLanding,SHADOW_DASH_DISTANCE,SHADOW_ENTRY_DISTANCE,SHADOW_STEP} from "./shadow-zone.js";
@@ -29,6 +30,7 @@ export function useShadow(game,g){
   g.shadowRush={entry:true,yaw:entry.yaw,remaining:SHADOW.travel,distance:0,spent:0,maxDistance:entry.distance,start:entry.start,path:[entry.start]};
   g.shadowDashSeq=(g.shadowDashSeq||0)+1;
  }
+ beginScoreSkill(game,g);
  return true;
 }
 export function clearShadow(g){

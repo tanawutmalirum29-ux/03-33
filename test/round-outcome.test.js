@@ -80,7 +80,7 @@ test("original hunter identity preserved on disconnect and replacement bot, term
  const g=setup(2,false);g.ghost.catches=3;removePlayer(g,2);
  assert.equal(g.ghost.slot,null);assert.equal(g.roundOutcome,undefined);
  g.ghost.catches=5;escapeClassic(g);
- assert.deepEqual(g.roundOutcome.hunters,[{slot:2,name:"ชื่อ 2",type:"doll",bot:false,perk:g.ghost.perk??null,status:"disconnected",disconnected:true,catches:3}]);
+ assert.deepEqual(g.roundOutcome.hunters,[{slot:2,name:"ชื่อ 2",type:"doll",bot:false,perk:g.ghost.perk??null,status:"disconnected",disconnected:true,catches:3,performance:{},score:0}]);
  assertProjected(g);
 });
 test("classic disconnected actors never count as escaped; equal half draws; abandonment has no escape",()=>{

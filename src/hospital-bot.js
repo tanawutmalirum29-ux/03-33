@@ -10,7 +10,7 @@ import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
 import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
-import { CAPACITY,lightCharge,usableLight,wardCount } from "./inventory.js";
+import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
 import { noviceBotReady } from "./novice-field.js";
 import { guardCanStun,boost } from "./abilities.js";
 import { asHunter,hunters } from "./hunters.js";
@@ -69,7 +69,7 @@ export function hospitalWaypoint(p,target,game){
   // Ordinary room leaves may be opened by either role, so plan through
   // them, but still steer to and operate the leaf before crossing. Other
   // closed devices remain real path obstacles.
-  const devices=closedDoors(game,p.floor).filter(d=>d.kind!=="room");
+  const devices=[...closedDoors(game,p.floor).filter(d=>d.kind!=="room"),...(game?.photoCameras||[]).filter(c=>c.floor===p.floor).map(c=>({...c,w:.84,d:.84,kind:"tripod"}))];
   const treads=flightTreads.get(p.floor);
   const avoidSteps=treads&&!hospitalStairAt(target)&&!hospitalStairAt(p)&&!blockedByDevice(p,p,treads);
   const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
@@ -150,8 +150,7 @@ function spareToDrop(p){
   const wards=p.items.filter(i=>i.type==="ward");
   // Never abandon a fuse or any other quest item. Prefer dead batteries and
   // duplicates before the last working light/ward.
-  return lights.find(i=>!lightCharge(i))|| (wards.length>1?wards[0]:null)||
-    (lights.length>1?lights[0]:null)||wards[0]||lights[0]||null;
+  return (wards.length>1?wards[0]:null)|| (lights.length>1?lights[0]:null)||wards[0]||lights[0]||null;
 }
 function visibleHunter(game,p){
   // Do not expose cloaked hunters, hidden coordinates, walls or another
@@ -265,6 +264,19 @@ function steerHospital(p,target,input,aim=null,dt=.025){
   input.right=amount*(Math.cos(input.yaw)*dx-Math.sin(input.yaw)*dz)/d;
   return input;
 }
+export function hospitalNavigateInput(game,p,goal,dt){
+ const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false};
+ const {at,use,walkingStairs}=leg(game,p,goal);if(!at)return input;
+ if(use&&range(p,at)<1.1&&hospitalTravel(game,p)?.port?.id===at.id)return {...input,use};
+ let n=walkingStairs?at:hospitalWaypoint(p,at,game);
+ const door=doorOnLeg(game,p,n);
+ if(door){
+   const yaw=yawTo(p,door);
+   if(hospitalDoorAction(game,{...p,yaw},door.id)?.kind==="door")return {...input,yaw,use:true};
+   const approach=hospitalDoorApproach(game,p,door);n=approach?hospitalWaypoint(p,approach,game):null;
+ }
+ return steerHospital(p,n,input,null,dt);
+}
 // Shared ordinary-input pilot. The optional objective is also useful for
 // deterministic QA of a chosen escape, without injecting a position or
 // modifying game state. The engine still decides every pickup, move and hit.
@@ -286,7 +298,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     // All four roles use the same legitimate skill/torch inputs. A charged
     // beam must really face the hunter; it is off outside perceived danger.
     if(!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
-    input.light=usableLight(p)&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
+    input.light=usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
     if(game.questEnabled===true&&d<5.2&&!guardReady)retreat=retreatPoint(game,p,hunter);
   }
   if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
@@ -322,10 +334,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const loop=p.floor===F1&&p.items.length<CAPACITY-1&&loopingDetour(game,p,spare);
     if(spare&&!loop){
       if(p.items.length<CAPACITY-1)goal={...spare,kind:"pickup"};
-      else{
-        const empty=p.items.find(i=>i.type==="light"&&!lightCharge(i));
-        if(empty)return {...input,drop:empty.id};
-      }
+
     }
   }
   const {at,use,walkingStairs}=leg(game,p,goal);
@@ -467,14 +476,14 @@ function patrol(game){
   const {x,z,floor}=tasks.length&&Math.random()<.56?pick(tasks):pick(hospitalPlans[pick(levels)].rooms).station;
   return {x,z,floor};
 }
-export function hospitalHunt(game,team,dt,scale){
+export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
   const target=team.find(([,p])=>ghostCanSee(g,p,game))?.[1];
   if(target)g.trail={x:target.x,z:target.z,floor:target.floor,ttl:ghostProfile(g).memory};
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   if(!g.roam||(g.roamClock-=dt)<=0||distance(g,g.roam)<1){g.roam=patrol(game);g.roamClock=24;}
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
-  const {at,use,walkingStairs}=leg(game,g,g.trail||g.roam);
+  const {at,use,walkingStairs}=leg(game,g,goal||g.trail||g.roam);
   if(!at)return;
   if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port?.id===at.id&&startTravel(game,g,use))return;
   let n=walkingStairs?at:hospitalWaypoint(g,at,game);

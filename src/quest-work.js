@@ -1,3 +1,4 @@
+import {scoreQuestUnit,scoreQuestComplete} from "./score-system.js";
 // Authoritative checkpoint minigames shared by both maps. Only host owns
 // questWork. Project questView for that recipient, never the private store.
 import { sight } from "./floor.js";
@@ -150,10 +151,11 @@ export function questAttempt(game,p,spec,request=true){
 }
 function commitCheckpoint(game,p,r){
   const {task,session}=r;
+  scoreQuestUnit(game,p,task.spec.id,task.stage,task.checkpoints.length);
   task.stage++;task.earned=(task.earned??task.stage-1)+1;
   const attribution=task.earnedBy??={};attribution[r.slot]=(attribution[r.slot]||0)+1;
   while(task.linkGrants?.includes(task.stage))task.stage++;
-  if(task.stage===task.checkpoints.length){task.done=true;cancelQuestWork(game,p);return true;}
+  if(task.stage===task.checkpoints.length){task.done=true;scoreQuestComplete(game,task.spec.id);cancelQuestWork(game,p);return true;}
   session.notice="";beginCheckpoint(game,r);updatePose(game,p,r);return false;
 }
 // This capability is a Symbol, never parsed from guest or public commands.
@@ -228,7 +230,7 @@ export function questLinkRecord(game,id){
   const st=game.questWork,task=st&&taskOf(st,id);
   return task?{started:!task.linkOnly||task.stage>0||!!task.linkGrants?.length,stage:task.stage+(task.linkGrants||[]).filter(i=>i>=task.stage).length,earned:task.earned??task.stage,earnedBy:{...task.earnedBy},steps:task.checkpoints.length,done:task.done}:null;
 }
-export function grantQuestLinkCheckpoint(game,spec,onComplete){
+export function grantQuestLinkCheckpoint(game,spec,onComplete,owner){
   if(!questEnabled(game)||!validQuestSpec(spec)||spec.status!=="open"||game.result)return false;
   // Ordinary quest puzzles may receive help before their final confirmation.
   // Item handling and escape preparation remain physical.
@@ -263,6 +265,8 @@ export function grantQuestLinkCheckpoint(game,spec,onComplete){
     }
     task.stage=next;
   }
+  if(owner)scoreQuestUnit(game,owner,task.spec.id,index,task.checkpoints.length);
+  if(task.done)scoreQuestComplete(game,task.spec.id);
   return true;
 }
 export function shockQuestLink(game,id,slot){

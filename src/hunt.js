@@ -104,9 +104,9 @@ function stairTarget(g, s) {
   return point(s,sideOf(wanted),TURN);
 }
 
-export function pursue(game, team, dt,pace=1) {
+export function pursue(game, team, dt,pace=1,goal=null) {
   const g = game.ghost;
-  const sensed = team.find(([, p]) => ghostCanSee(g,p,game));
+  const sensed = goal?["@osman-goal",goal]:team.find(([, p]) => ghostCanSee(g,p,game));
   if (sensed) {
     g.patrolScan=0;
     const [slot, p] = sensed;

@@ -9,6 +9,13 @@ import {CAPACITY} from "./inventory-capacity.js";
 export {CAPACITY} from "./inventory-capacity.js";
 // Host-owned seconds of usable illumination, tied to an individual item ID.
 export const LIGHT_BATTERY_SECONDS = 180;
+export const LIGHT_NORMAL_RANGE=14, LIGHT_EMERGENCY_RANGE=3;
+export const LIGHT_NORMAL_DRAIN=.25;
+// Quota is frozen at the start of the round, not recomputed on a death,
+// rescue or disconnect. It belongs to the survivor, not a client packet.
+export function flashlightStunLimit(count){return count<=1?5:count===2?4:count<=4?3:2;}
+export function remainingLightStuns(player){return Math.max(0,Number.isInteger(player?.lightStunsLeft)?player.lightStunsLeft:0);}
+export function spendLightStun(player){if(!remainingLightStuns(player))return false;player.lightStunsLeft--;return true;}
 export function lightCharge(item) {
   return item?.type === "light" && Number.isFinite(item.battery)
     ? Math.max(0, Math.min(LIGHT_BATTERY_SECONDS, item.battery)) : 0;
@@ -22,14 +29,17 @@ export function activeLight(player) {
   return player?.items?.find(item=>item.type==="light"&&(id==null||item.id===id))||null;
 }
 export const usableLight = player => lightCharge(activeLight(player)) > 0;
+export const canIlluminate = player => !!activeLight(player);
+export const lightRange = player => !canIlluminate(player)?0:usableLight(player)?LIGHT_NORMAL_RANGE:LIGHT_EMERGENCY_RANGE;
 export function drainLight(player, seconds) {
   if (!player?.light || player.eliminated || player.hidden || player.camera != null) return;
   const item=activeLight(player);
   if(item){
     const elapsed=Number.isFinite(seconds)?Math.max(0,seconds):0;
-    item.battery=Math.max(0,lightCharge(item)-elapsed);
+    const left=lightCharge(item)-elapsed;item.battery=left>1e-9?left:0;
   }
-  if (!usableLight(player)) player.light=false;
+  // At zero the same flashlight switches to a weak emergency beam.
+  if (!canIlluminate(player)) player.light=false;
 }
 // Definitions describe a type. Only the host creates item instances, in pickup order.
 export const itemTypes = {
@@ -53,6 +63,8 @@ export function issueInitialLight(game,player) {
   if(!player||game.roundOutcomeRoster&&!(player.bot&&practiceSandbox(game))||issuedLight.has(player)||player.eliminated||full(player)||carrying(player,"light")||
      !Object.values(game.players||{}).includes(player))return null;
   const item={id:game.nextItemId++,type:"light",battery:LIGHT_BATTERY_SECONDS};
+  const limit=game.flashlightStunLimit??flashlightStunLimit(Object.keys(game.players).length);
+  if(!Number.isInteger(player.lightStunsTotal)){player.lightStunsTotal=limit;player.lightStunsLeft=limit;}
   issuedLight.set(player,item.id);player.items.push(item);return item;
 }
 export function addItem(game, type, player) {

@@ -15,5 +15,6 @@ export const ROLE_PORTRAITS=Object.freeze({
   "cursedDoll": "portraits/cursedDoll.e4315a8853bc.webp",
   "blackout": "portraits/blackout.fa37e4410527.webp",
   "shadow": "portraits/shadow.346069db2934.webp",
-  "roman": "portraits/roman.35f70583484c.webp"
+  "roman": "portraits/roman.35f70583484c.webp",
+  "osman": "portraits/osman.5c27a8a725c5.webp"
 });

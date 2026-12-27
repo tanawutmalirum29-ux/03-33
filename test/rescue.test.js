@@ -41,7 +41,7 @@ test("first hit wounds in place, only the final heart enters rescue when a helpe
  const g=fixture();Object.assign(g.players[0],{hits:0,lives:2});const q=capture(g);
  assert(!q.downed);assert.equal(q.lives,1);assert.equal(q.hits,1);
  q.shield=0;capture(g);assert(q.downed);assert.equal(q.lives,1);assert.equal(q.hits,1);
- close(g.seconds,RULES.seconds-2*RULES.penalty-.05);assert.equal(g.ghost.catches,2);
+ close(g.seconds,RULES.seconds-.05);assert.equal(g.ghost.catches,2);
 });
 test("capture downs without dropping items, allows crawl only and rejects stale torch/skill/ward/drop/use input",()=>{
  const g=fixture();const p=g.players[0];const fuse=addItem(g,"fuse",p);
@@ -54,7 +54,7 @@ test("capture downs without dropping items, allows crawl only and rejects stale 
  assert(!actionAt(g,p));assert(!canWard(p,g.ghost,g));assert(!beamHits(g,p));
  near(g.players[1],p);assert(!canTransfer(g,0,1));assert(!canTransfer(g,1,0));
 });
-test("ordinary E rescue is continuous, preserves the remaining heart and items, applies two seconds shield and one time penalty",()=>{
+test("ordinary E rescue is continuous, preserves the remaining heart and items, applies two seconds shield without time penalty",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];separateGhost(g);near(q,p);
  assert.equal(actionAt(g,q).kind,"rescue");const initial=g.seconds,ids=p.items.map(i=>i.id);
  ticks(g,1,{1:{...idle,use:true}});assert.equal(p.downed.helper,"1");
@@ -99,14 +99,18 @@ test("disconnecting a downed carrier preserves dropped quest item and cancels he
  ticks(other,10,{1:{...idle,use:true}});removePlayer(other,1);ticks(other,1);
  assert(!a.downed);assert.equal(a.hits,2);assert.equal(a.lives,0);assert(a.eliminated);
 });
-test("if all remaining survivors are caught, both pending lives settle without any duplicate time penalty",()=>{
+test("if all remaining survivors are caught, both pending lives settle without time penalty",()=>{
  const g=fixture(),p=capture(g),q=g.players[1];assert(p.downed);
  capture(g,1);assert(!p.downed);assert.equal(p.hits,2);assert.equal(q.hits,2);
- assert.equal(g.ghost.catches,2);close(g.seconds,RULES.seconds-RULES.penalty*2-.05);
+ assert.equal(g.ghost.catches,2);close(g.seconds,RULES.seconds-.05);
 });
-test("capture consuming the last available time ends immediately, not an extra rescue countdown",()=>{
+test("a final-heart hit with time remaining starts rescue, only the natural clock expires",()=>{
  const g=fixture();g.seconds=18.01;
- capture(g);assert.equal(g.result,"lost");assert.equal(g.seconds,0);assert(!g.players[0].downed);
+ capture(g);assert.equal(g.result,"");close(g.seconds,17.985);assert(g.players[0].downed);
+ separateGhost(g);g.seconds=.01;ticks(g,1);assert.equal(g.result,"lost");assert.equal(g.seconds,0);
+});
+test("a strike on the final natural clock tick cannot create extra rescue time",()=>{
+ const g=fixture();g.seconds=.01;capture(g);assert.equal(g.result,"lost");assert.equal(g.seconds,0);assert(!g.players[0].downed);
 });
 test("autonomous bot approaches a downed friend and uses actual rescue action without a command",()=>{
  const g=fixture({botSlots:[1]}),p=capture(g),bot=g.players[1];separateGhost(g);
@@ -128,7 +132,7 @@ test("a ghost can win the opt-in trial: final hearts and all survivors caught re
  capture(g);assert(p.downed);assert.equal(p.lives,1);
  capture(g,1);assert(g.result==="lost");assert.equal(g.lossReason,"lives");
  assert(p.eliminated&&q.eliminated);assert.equal(p.lives,0);assert.equal(q.lives,0);
- assert.equal(g.ghost.catches,2);close(g.seconds,RULES.seconds-RULES.penalty*2-.05);
+ assert.equal(g.ghost.catches,2);close(g.seconds,RULES.seconds-.05);
 });
 test("autonomous rescuer opens the closed room 303 leaf before helping; progress never passes through it",()=>{
  const g=fixture({botSlots:[1]}),p=g.players[0],bot=g.players[1];
@@ -238,15 +242,15 @@ test("near helper beats recovery; late helper is threatened; new two-second flas
  const tooLate=run(1.35,true);assert.equal(tooLate.g.rescueStats.saved,0);
  const covered=run(1.35,true,true);assert.equal(covered.g.rescueStats.saved,1);assert.equal(covered.p.lives,1);assert.equal(covered.g.ghost.catches,1);
 });
-test("rescue feedback charges time once, distinguishes failure and tells a recovered player to leave",()=>{
+test("rescue feedback has no clock penalty, distinguishes failure and tells a recovered player to leave",()=>{
  const standing={ghost:false,downed:false,hits:0},down={...standing,downed:true};
- assert.equal(rescueFeedback(standing,down,2,2,18).text,"ล้มแล้ว · หักเวลา 18 วิ");
- assert.equal(rescueFeedback(down,down,2,2,18),null);
- assert.equal(rescueFeedback(down,standing,2,2,18).kind,"saved");
- const expired=rescueFeedback(down,{...standing,hits:1},1,2,18);
+ assert.equal(rescueFeedback(standing,down,2,2).text,"ล้มแล้ว · รอเพื่อนช่วย");
+ assert.equal(rescueFeedback(down,down,2,2),null);
+ assert.equal(rescueFeedback(down,standing,2,2).kind,"saved");
+ const expired=rescueFeedback(down,{...standing,hits:1},1,2);
  assert.equal(expired.kind,"expired");assert(!expired.text.includes("18"));assert(expired.text.includes("1/2"));
- assert.equal(rescueFeedback(standing,{...standing,hits:1},1,2,18),null);
- assert.equal(rescueFeedback({...standing,ghost:true},{...down,ghost:true},2,2,18),null);
+ assert.equal(rescueFeedback(standing,{...standing,hits:1},1,2),null);
+ assert.equal(rescueFeedback({...standing,ghost:true},{...down,ghost:true},2,2),null);
 });
 
 test("local trace counts attempts, repeat downs, and the next real quest change without affecting the game",()=>{
@@ -311,7 +315,7 @@ test("three ordinary E-assisted downs are allowed, fourth actual final-heart str
  p.shield=0;const time=g.seconds;capture(g);
  assert.ok(p.eliminated);assert.equal(p.lives,0);assert.equal(p.hits,2);assert.ok(!p.downed);
  assert.equal(g.rescueStats.downs,3);assert.equal(g.rescueStats.saved,3);assert.equal(g.rescueStats.expired,0);
- assert.equal(g.ghost.catches,5);close(g.seconds,time-RULES.penalty-.025);
+ assert.equal(g.ghost.catches,5);close(g.seconds,time-.025);
  assert.equal(g.drops.filter(q=>q.item.id===fuse.id).length,1);
  assert.equal(helper.eliminated,false);assert.equal(g.result,"");
  assert.equal(canRescue(g,helper,p),false);assert.notEqual(actionAt(g,helper)?.kind,"rescue");

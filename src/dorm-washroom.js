@@ -71,6 +71,7 @@ export function sanitary(p,b,art){
       box(0,.071,k*D*.48,W,.083,.033,"enamel",porcelain);
     }
     part(new T.CylinderGeometry(.021,.021,1.92,8),0,1.29,-D*.427,steel);
+    for(const y of [.371,2.101])box(0,y,-D*.482,.065,.059,.113,"plain",steel);
     box(0,2.24,-D*.28,.042,.045,.27,"plain",steel);
     part(new T.CylinderGeometry(.107,.118,.046,14),0,2.204,-D*.12,steel);
     part(new T.CylinderGeometry(.087,.094,.008,14),0,2.18,-D*.12,drain);
@@ -78,7 +79,7 @@ export function sanitary(p,b,art){
     for(const k of [-1,1])part(new T.CylinderGeometry(.041,.041,.06,10),k*.105,1.095,-D*.346,k<0?0x497883:0x96534c,half);
     box(0,.069,0,.15,.009,.15,"plain",drain);
     for(let i=-2;i<=2;i++)box(i*.028,.076,0,.014,.007,.142,"plain",steel);
-    box(.223,1.466,-D*.369,.196,.029,.14,"enamel",porcelain);
+    box(.223,1.466,-D*.412,.196,.029,.176,"enamel",porcelain);
     box(.228,1.561,-D*.353,.071,.164,.066,"plain",0x608d87);
   }
   return true;

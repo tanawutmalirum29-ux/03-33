@@ -1,3 +1,5 @@
+import {scoreQuestUnit,scoreQuestComplete} from "./score-system.js";
+import {samePhotoDimension} from "./world-dimension.js";
 import {practiceSandbox} from "./practice-authority.js";
 import {taskLinkLocked,lockTaskLinkActor} from "./task-link-lock.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
@@ -16,6 +18,7 @@ import {beginExitOpening,exitOpeningState,cancelExitOpening} from "./exit-openin
 
 const host=new WeakMap();
 const completedEarned=new WeakMap();
+const scoreId=(id,b)=>"dorm:"+id+(id==="breaker"?":"+b.zone:"");
 const near=(g,p,q,r=1.85)=>distance(p,q)<=r&&sight(p,q,g);
 const aimed=(p,q)=>{
   const dx=q.x-p.x,dz=q.z-p.z;
@@ -49,6 +52,26 @@ export function floorNoise(g,p,slot){
   if(!surface||p.crouch||g.dorm.nextStepSound>g.team.time)return;
   localNoise(g,surface,surface.kind,slot);
   g.dorm.nextStepSound=g.team.time+.42;
+}
+export function dormPhysicalAction(g,p){
+  const d=g.dorm,plan=plans[p.floor];if(!plan)return null;
+  const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
+    sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
+  if(curtain)return {kind:"curtain",idCurtain:curtain.id,text:d.curtains.includes(curtain.id)?"เปิดม่าน":"รูดม่านบังสายตา",verb:"ม่าน"};
+  const cart=cartPosition(d);
+  if(near(g,p,cart,1.7)&&aimed(p,cart)){
+    if(d.cartUntil>g.team?.time)return locked("รถเข็นกำลังไหล");
+    if([...hunters(g),...Object.values(g.players)].some(a=>samePhotoDimension(p,a)&&a.hearts!==0&&!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
+      a.z>-.66&&a.z<3.66))return locked("มีคนขวางรถเข็น");
+    return {kind:"cart",verb:"ผลัก",text:"ผลักรถเข็นล่อผี"};
+  }
+  const hide=plan.hides.find(q=>distance(p,q)<1.58&&aimed(p,q)&&sight(p,{...q,x:p.x+(q.x-p.x)*.35,z:p.z+(q.z-p.z)*.35},g));
+  if(hide){
+    if(Object.values(g.players).some(a=>samePhotoDimension(p,a)&&a.hidden===hide.number))return locked("มีคนซ่อนอยู่");
+    if(hunters(g).some(h=>h.active&&distance(h,p)<2.5&&asHunter(g,h,()=>ghostCanSee(h,p,g))))return locked("ผีอยู่ใกล้เกินไป");
+    return {kind:"hide",number:hide.number,text:hide.number>=1000?"ซ่อนใต้เตียง":"ซ่อนในตู้"};
+  }
+  return null;
 }
 export function dormAction(g,p){
   const d=g.dorm,plan=plans[p.floor];
@@ -91,22 +114,8 @@ export function dormAction(g,p){
     const missing=t.requires.find(k=>!done(g,k));
     return locked(missing?"ต้อง"+tasks[missing].title+"ก่อน":"ยังไม่พร้อม · ตรวจภารกิจที่แผนที่");
   }
-  const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
-    sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
-  if(curtain)return {kind:"curtain",idCurtain:curtain.id,text:d.curtains.includes(curtain.id)?"เปิดม่าน":"รูดม่านบังสายตา",verb:"ม่าน"};
-  const cart=cartPosition(d);
-  if(near(g,p,cart,1.7)&&aimed(p,cart)){
-    if(d.cartUntil>g.team?.time)return locked("รถเข็นกำลังไหล");
-    if([...hunters(g),...Object.values(g.players)].some(a=>a.hearts!==0&&!a.eliminated&&a.floor===1&&Math.abs(a.x-cart.x)<.95&&
-      a.z>-.66&&a.z<3.66))return locked("มีคนขวางรถเข็น");
-    return {kind:"cart",verb:"ผลัก",text:"ผลักรถเข็นล่อผี"};
-  }
-  const hide=plan.hides.find(q=>distance(p,q)<1.58&&aimed(p,q)&&sight(p,{...q,x:p.x+(q.x-p.x)*.35,z:p.z+(q.z-p.z)*.35},g));
-  if(hide){
-    if(Object.values(g.players).some(a=>a.hidden===hide.number))return locked("มีคนซ่อนอยู่");
-    if(hunters(g).some(h=>h.active&&distance(h,p)<2.5&&asHunter(g,h,()=>ghostCanSee(h,p,g))))return locked("ผีอยู่ใกล้เกินไป");
-    return {kind:"hide",number:hide.number,text:hide.number>=1000?"ซ่อนใต้เตียง":"ซ่อนในตู้"};
-  }
+  const physical=dormPhysicalAction(g,p);
+  if(physical)return physical;
   const box=drawerAction(g,p);
   if(box?.kind==="searchDrawer")return box;
   const lure=["ซักรีด","รปภ.",205,303].map(k=>sites[k]).find(q=>near(g,p,q,2.2));
@@ -184,8 +193,9 @@ export function tickWork(g,p,input,dt,slot){
   b.delay=Math.max(0,b.delay-dt);
   advanceBoard(b,dt);
   if(packet?.session===session&&packet.step===step&&!b.delay){
-    const before=b.step,errors=b.errors;
+    const before=b.step,errors=b.errors,phase=b.phaseIndex,earned=b.earnedBy?.[slot]||0;
     const solved=press(g,b,packet.button,packet.gesture,slot);
+    if((b.earnedBy?.[slot]||0)>earned)scoreQuestUnit(g,p,scoreId(id,b),phase,b.plan.length);
     if(b.step!==before){
       b.delay=b.type==="circuit"?.32:.12;
       recordListenActivity(g,p,"repair");
@@ -252,13 +262,14 @@ export function dormLinkRecord(g,id){
 }
 function finishDormBoard(g,id,b,p,slot){
   if(!complete(g,id,b.zone,p))return false;
+  scoreQuestComplete(g,scoreId(id,b));
   let list=completedEarned.get(g);if(!list){list=new Map();completedEarned.set(g,list);}
   list.set(id,{earned:b.earned??b.plan.length,earnedBy:{...b.earnedBy}});
   emitNoise(g,p??target(g,id),b.type==="echo"?"bell":"device",{slot});
   host.get(g).delete(id);if(p)delete p.work;
   return true;
 }
-export function grantDormLinkCheckpoint(game,id){
+export function grantDormLinkCheckpoint(game,id,owner){
   if(!available(game,id)||done(game,id)||routes.includes(id))return false;
   const t=tasks[id];
   if(!t||t.supply||id==="breaker"||["fireKey","rearKey","frontKey"].includes(id)||
@@ -269,14 +280,15 @@ export function grantDormLinkCheckpoint(game,id){
     b=boardFor(game,id);b.delay=0;b.linkOnly=true;
     if(!grantDormLinkPhase(b,false,allowFinal))return false;
     if(!boards){boards=new Map();host.set(game,boards);}
-    boards.set(id,b);return true;
+    boards.set(id,b);if(owner)scoreQuestUnit(game,owner,scoreId(id,b),b.linkGrants.at(-1),b.plan.length);return true;
   }
   const oldGrants=b.linkGrants?.slice()??[],oldFinished=b.finished;
   if(!grantDormLinkPhase(b,!!workOwner(game,id),allowFinal))return false;
-  if(b.finished&&!finishDormBoard(game,id,b,null,null)){
-    b.linkGrants=oldGrants;b.finished=oldFinished;
-    return false;
-  }
+  if(b.finished){
+    if(!available(game,id)||done(game,id)){b.linkGrants=oldGrants;b.finished=oldFinished;return false;}
+    if(owner)scoreQuestUnit(game,owner,scoreId(id,b),b.linkGrants.at(-1),b.plan.length);
+    if(!finishDormBoard(game,id,b,null,null)){b.linkGrants=oldGrants;b.finished=oldFinished;return false;}
+  }else if(owner)scoreQuestUnit(game,owner,scoreId(id,b),b.linkGrants.at(-1),b.plan.length);
   return true;
 }
 export function shockDormLink(game,id,slot){
