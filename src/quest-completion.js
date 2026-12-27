@@ -6,6 +6,7 @@ const floorValid=f=>[1,2,3,4,10,11,12,13].includes(f);
 const pointValid=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&floorValid(q.floor);
 export function publishQuestCompletion(game,point){
   if(!game||game.result||!pointValid(point))return false;
+  if(game.questFailures)game.questFailures=game.questFailures.filter(q=>!sameStation(q,point));
   const prior=game.questCompletionNotices??[];
   const seq=(game.questCompletionSeq||0)+1;
   game.questCompletionSeq=seq;
@@ -15,11 +16,48 @@ export function publishQuestCompletion(game,point){
   return true;
 }
 export function tickQuestCompletions(game,dt){
-  if(!game.questCompletionNotices?.length||!Number.isFinite(dt)||dt<=0)return;
-  for(const q of game.questCompletionNotices)q.ttl=Math.max(0,q.ttl-dt);
-  game.questCompletionNotices=game.questCompletionNotices.filter(q=>q.ttl>1e-8);
+  if(!Number.isFinite(dt)||dt<=0)return;
+  for(const key of ["questCompletionNotices","questFailures"]){
+    if(!game[key]?.length)continue;
+    for(const q of game[key])q.ttl=Math.max(0,q.ttl-dt);
+    game[key]=game[key].filter(q=>q.ttl>1e-8);
+  }
 }
 export function questCompletionNotices(game){
   return (game?.questCompletionNotices??[]).filter(q=>pointValid(q)&&Number.isInteger(q.seq)&&q.seq>0&&q.ttl>0).slice(-QUEST_COMPLETION_LIMIT);
 }
 export const questCompletionFloor=f=>({1:"ชั้น 1",2:"ชั้น 2",3:"ชั้น 3",4:"ดาดฟ้า",10:"B1",11:"ชั้น 1",12:"ชั้น 2",13:"ดาดฟ้า"})[f]??"";
+
+// Failure alerts share the fixed station, audience and lifetime of completions,
+// but never count as progress. The host alone keeps the recipient of the warning.
+export function publishQuestFailure(game,point,slot){
+  if(!game||game.result||game.drill||!pointValid(point)||slot==null)return false;
+  const old=game.questFailures??[];
+  const seq=(game.questFailureSeq??0)+1;
+  game.questFailureSeq=seq;
+  game.questFailures=[...old.filter(q=>q.ttl>0&&!sameStation(q,point)),
+    {seq,x:point.x,z:point.z,floor:point.floor,ttl:QUEST_COMPLETION_TTL,slot:String(slot)}].slice(-QUEST_COMPLETION_LIMIT);
+  return true;
+}
+const sameStation=(a,b)=>a.floor===b.floor&&Math.hypot(a.x-b.x,a.z-b.z)<.05;
+export function questFailures(game){
+  return (game?.questFailures??[]).filter(q=>pointValid(q)&&q.ttl>0).slice(-QUEST_COMPLETION_LIMIT)
+    .map(({seq,x,z,floor,ttl})=>({seq,x,z,floor,ttl,failed:true}));
+}
+export function questExposureFor(game,slot){
+  if(!game||slot==null)return null;
+  const q=game.questFailures?.findLast(f=>f.slot===String(slot)&&f.ttl>0);
+  return q?{seq:q.seq,ttl:q.ttl}:game.questExposure??null;
+}
+export function questMarkers(game){
+  return [...questCompletionNotices(game),...questFailures(game)].sort((a,b)=>a.ttl-b.ttl);
+}
+export function questFloorBadge(marks,floor){
+  if(marks.some(q=>q.floor===floor&&q.failed))return " !";
+  return marks.some(q=>q.floor===floor)?" ●":"";
+}
+export function drawQuestMark(svg,q,x,y){
+  if(!q.failed)return svg("circle",{cx:x,cy:y,r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
+  svg("circle",{cx:x,cy:y,r:7,fill:"#b9103c",stroke:"#ffb5c1","stroke-width":1.5,"data-quest-failure":q.seq});
+  svg("path",{d:"M"+x+" "+(y-4)+"v5m0 1.5v1.8",stroke:"#fff","stroke-width":2.2});
+}

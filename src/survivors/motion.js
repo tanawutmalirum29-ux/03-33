@@ -34,7 +34,9 @@ function blend(r,state,dt){
   fade("sneak",state.crouch&&!state.downed?1:0);
   const key=state.rescuing?"rescue":state.repairing?"repair":state.camera?"camera":state.action;
   const u=Number.isFinite(state.actionProgress)?clamp(state.actionProgress,0,1):.5;
-  const amount=state.rescuing||state.repairing||state.camera?1:smoothstep(u,0,.36)*(1-smoothstep(u,.62,1));
+  const amount=state.rescuing||state.repairing||state.camera?1:
+    dormActions.has(key)?smoothstep(u,0,.23)*(1-smoothstep(u,.76,1)):
+    smoothstep(u,0,.36)*(1-smoothstep(u,.62,1));
   if(key){m.action=key;m.progress=u;}
   fade("reach",key?amount:0);
   fade("rescue",key==="rescue"?amount:0);
@@ -76,11 +78,27 @@ function arms(r,m,t){
       // scanning uses the right-side reaching pose. These offsets remain
       // visual only and never block movement or the work input.
       if(dormActions.has(a)){
-        const pulse=sin(progress*PI*2);
-        target=a==="dormCable"?-.96:a==="dormTurn"?-.83:-.71;
-        bend=-.50-.12*pulse*s;
-        if(a==="dormArrange"||a==="dormCable")target+=pulse*s*.11;
-        if(a==="dormTurn")twist+=pulse*.15;
+        const stroke=smoothstep(progress,.17,.49)*(1-smoothstep(progress,.65,.95));
+        const sweep=sin((progress-.5)*PI);
+        if(a==="dormTurn"){
+          // Left hand braces the assembly while the right grips and turns.
+          target=s<0?-.88:-.87-.14*stroke;
+          bend=s<0?-.59:-.78+.20*stroke;
+          twist=s<0?-.06:.57*sweep;
+        }else if(a==="dormCable"){
+          target=s<0?-.91:-.78-.32*stroke;
+          bend=s<0?-.59:-.91+.43*stroke;
+          inward+=.17*stroke*reach;
+        }else if(a==="dormArrange"){
+          target=-.68-.16*stroke;
+          bend=-.96+.28*stroke;
+          inward+=s*sweep*.32*reach;
+          twist=-.17*sweep;
+        }else{
+          target=-.83-.30*stroke;
+          bend=-.79+.29*stroke;
+          twist=.17*stroke;
+        }
       }
       arm=lerp(arm,target,reach);
       elbow=lerp(elbow,bend,reach);
@@ -167,7 +185,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   if(!r)return;
   dt=clamp(Number(dt)||0,0,.1);
   const m=blend(r,state,dt);
-  prepareHospitalPose(r,state,m);
+  prepareHospitalPose(r,state,m,dt);
   gait(r,m,state,dt,t);
   const {job,spine,neck,head,hair}=r;
   const {run,sneak,down,weight,look,hurt,fall,fear,read,low,rescue,skill,pitch,work}=m;
@@ -179,7 +197,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   spine.rotation.set(lerp(clamp(bend,-.12,.85),job==="medic"?1.64:job==="runner"?1.38:1.33,down),
     -.21*weight*cos(cycle)*cos(m.heading)+look*.46+.1*low,
     -.04*weight*sin(cycle)-.083*hurt+.025*m.fear*sin(t*7));
-  const counter=-spine.rotation.x*.68-pitch*.91+.27*read+.19*low+.17*rescue+.21*fall;
+  const counter=-spine.rotation.x*.68-pitch*.91+.27*read+.26*work+.19*low+.17*rescue+.21*fall;
   neck.rotation.set(counter*.46,look*.52,0);
   head.rotation.set(counter*.54+.013*breath,look-spine.rotation.y*.39+.037*sin(t*1.29)*(1-weight),
     (job==="blind"?.04:0)+.035*fear);

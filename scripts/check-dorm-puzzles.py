@@ -35,14 +35,14 @@ with sync_playwright() as p:
           const doc=new DOMParser().parseFromString(html,'text/html');
           const hud=document.createElement('section');
           hud.id='hud';hud.append(doc.getElementById('dormWork'));document.body.replaceChildren(hud);
-          const {boardFor, press, puzzleView,advanceBoard}=await import('/src/dorm-puzzles.js');
+          const {boardFor, drillBoard, press, puzzleView,advanceBoard}=await import('/src/dorm-puzzles.js');
           const {workPanel}=await import('/src/dorm-ui.js');
           const {nextDuct}=await import('/src/dorm-vent.js');
           window.nextDuct=()=>nextDuct(player.work);
           window.g={seconds:1012,order:[308,310,311],dorm:{spares:6,power:0,done:[]},ghost:{active:false}};
           window.packets=[]; window.session=1;
           window.present=()=>{window.player={work:puzzleView(g,b,session)};panel.update(g,player)};
-          window.openBoard=id=>{panel.update(g,null);window.b=boardFor(g,id);session++;present()};
+          window.openBoard=id=>{panel.update(g,null);window.b=id==="combination"?drillBoard(g,"safe",1):boardFor(g,id);session++;present()};
           window.advance=dt=>{advanceBoard(b,dt);present()};
           window.panel=workPanel(packet=>{packets.push(packet);if(packet.button===-1){panel.update(g,null);return;}press(g,b,packet.button,packet.gesture);if(!b.finished)present()},()=>{},()=>{});
           window.addEventListener('keydown',e=>{if(panel.keyboard(e))e.preventDefault()});
@@ -155,6 +155,11 @@ with sync_playwright() as p:
         digit=page.evaluate("player.work.buttons.indexOf(player.work.readout.match(/\\d{3}/)[0].at(-1))")
         button_tap(digit)
         assert page.evaluate("player.work.count")==1
+        fresh("combination")
+        button_tap(1)
+        assert page.evaluate("player.work.position")==1
+        page.keyboard.press("ArrowLeft")
+        assert page.evaluate("player.work.position")==0
         fresh("report")
         # Use radio dial's fine-tuning button; touch submits exactly one detent.
         before=page.evaluate("player.work.dial")
@@ -174,7 +179,7 @@ with sync_playwright() as p:
         # Timing must remain playable on the next needle sweep via Space.
         page.evaluate("""() => {for(let i=0;i<220&&Math.abs(player.work.needle-player.work.goal)>5;i++)advance(.025)}""")
         page.keyboard.press("Space")
-        assert page.evaluate("player.work.count")==2
+        assert page.evaluate("player.work.count")==2,(viewport,packet(),page.evaluate("[b,document.activeElement.id]"))
         fresh("roofRelay")
         page.keyboard.press("Tab")
         assert page.evaluate("document.activeElement === document.querySelector('#workKeys button')")
@@ -188,7 +193,7 @@ with sync_playwright() as p:
                 assert page.locator("#workKeys .flow").count()==page.evaluate("player.work.count")
         assert page.evaluate("player.work.type")=="pins"
         # No horizontal overflow or scrolling to reach the last action.
-        for id in ['tools','breaker','roll','footage','photo','bell1','safe','unlock','tape','report','front','fire','roofRelay']:
+        for id in ['tools','breaker','roll','footage','photo','bell1','safe','unlock','tape','report','front','fire','roofRelay','combination']:
             page.evaluate('(id)=>openBoard(id)',id)
             overflow=page.locator('#workDesk').evaluate("""el=>[el,...el.querySelectorAll('#workMachine,#workReadout,#workKeys,button')]
               .filter(x=>x.scrollWidth>x.clientWidth+2 || x.scrollHeight>x.clientHeight+2)
@@ -203,7 +208,7 @@ with sync_playwright() as p:
         assert packet()['button']==-1
         assert page.locator('#dormWork').is_hidden()
         assert not errors, errors
-        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'ledger_rows':count,'types_with_touch_operation':13,'panel_modes_checked':13,'errors':errors})
+        results.append({'viewport':viewport,'dock':True,'lift':True,'turn':True,'pump':True,'taps':True,'ledger_rows':count,'types_with_touch_operation':14,'panel_modes_checked':14,'errors':errors})
         ctx.close()
 
     # Run each single-stage practice exercise through its DOM buttons. Give
@@ -238,7 +243,7 @@ with sync_playwright() as p:
       }
       return document.querySelectorAll('#drillGrid .passed').length;
     }''')
-    assert completed==13,completed
+    assert completed==14,completed
     results.append({'drills_completed':completed})
     print(json.dumps(results,ensure_ascii=False,indent=2))
     browser.close()

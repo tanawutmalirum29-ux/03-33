@@ -1,3 +1,4 @@
+import {dialDirection} from "./quest-dial.js";
 import { nextDuct } from "./dorm-vent.js";
 import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
 import { noviceBotReady } from "./novice-field.js";
@@ -43,6 +44,10 @@ export function solveDormView(game,p,dt){
   const button=(()=>{
     switch(v.type){
       case "vent":return nextDuct(v);
+      case "combination":{
+        const step=dialDirection(v.position,v.targets[v.count],8);
+        return step===0?2:step<0?0:1;
+      }
       case "match":return v.buttons.findIndex((s,i)=>free(i)&&typeof s==="string"&&v.readout.endsWith(s));
       case "register":{
         if(v.ledger){

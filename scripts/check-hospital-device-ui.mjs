@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {build} from "esbuild";
+import {nextDuct} from "../src/dorm-vent.js";
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
 const output=process.env.SCREENSHOT_DIR;if(output)await fs.mkdir(output,{recursive:true});
-const html=await fs.readFile("public/index.html","utf8"),css=await fs.readFile("public/style.css","utf8");
+const html=await fs.readFile("public/index.html","utf8"),css=(await Promise.all(["style","work","ward"].map(name=>fs.readFile("public/"+name+".css","utf8")))).join("\n");
 const panel=html.match(/<section id="questPanel"[\s\S]*?<\/section>/)?.[0],
  evidence=html.match(/<div id="questEvidence"[\s\S]*?<\/div>/)?.[0],
  tracker=html.match(/<div id="questTrackHud"[\s\S]*?<\/div>/)?.[0],
@@ -75,7 +76,8 @@ try{
     const index=v.options.findIndex(o=>o.label===v.clueKey),option=page.locator('#questChoices [data-option="'+index+'"]');
     const key=type+"-"+c.mode+"-"+c.phase;
     if(output&&!screens.has(key)&&mobile){screens.add(key);await page.screenshot({path:path.join(output,key+".png")});}
-    if(c.phase==="source"){await tap(option);}
+    if(c.phase==="pipe"){await tap(page.locator('[data-pipe="'+nextDuct(c)+'"]'));}
+    else if(c.phase==="source"){await tap(option);}
     else if(c.phase==="dial"){
      const sorted=await page.evaluate(options=>order(options),v.options),target=sorted.findIndex(o=>o.label===v.clueKey);
      if(c.position===target)await tap(page.locator("#questDeviceConfirm"));

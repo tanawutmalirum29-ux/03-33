@@ -91,6 +91,7 @@
 #workKeys button.heldPart{z-index:4;outline:2px solid var(--amber);opacity:.88;cursor:grabbing}
 .workFoot{margin-top:var(--gap);border-top:1px solid var(--seam);padding-top:.72em;justify-content:space-between;font-size:.81em;color:var(--steel)}
 #workHint:before{content:"";display:inline-block;width:1.9em;height:.65em;margin-right:.75em;background:repeating-linear-gradient(-55deg,#d0b77c 0 2px,transparent 2px 5px)}
+#dormWork.questFault #workDesk{border-color:#f7998b}
 #workMessage{color:#ffab92;font-weight:600}
 #workMessage:empty,.workFoot:has(#workMessage:not(:empty)) #workHint{display:none}
 #workWarning{flex:none}
@@ -458,34 +459,76 @@
 }
 
 /* The instructions menu is the only entry point for offline drills. */
-#openDrills{margin:12px 0;gap:.6em;color:#ffdda0;border-color:#caa16e80;background:linear-gradient(110deg,#3d3023,#191d18)}
-#openDrills small{color:#e4d5bc;font-weight:400}
-#openDrills svg{width:17px}
-#openDrills:hover,#drillGrid button:is(:hover,:focus-visible){border-color:#ffcf8a;background:#3f3829}
-.panel[data-section=drillMenu]{width:min(95%,780px);padding:clamp(10px,3cqh,24px) clamp(12px,3cqw,28px);max-height:96%}
-#drillMenu h2{font-size:clamp(20px,4.4cqh,30px);margin:.28em 0 .1em}
-#drillStatus{font-size:clamp(13px,2.75cqh,16px);color:#b4d6c7}
-#drillGrid{
+:is(#openDrills,#openWardDrills){margin:12px 0;gap:.6em;color:#ffdda0;border-color:#caa16e80;background:linear-gradient(110deg,#3d3023,#191d18)}
+:is(#openDrills,#openWardDrills) small{color:#e4d5bc;font-weight:400}
+:is(#openDrills,#openWardDrills) svg{width:17px}
+:is(#openDrills,#openWardDrills):hover,:is(#drillGrid,#wardGrid) button:is(:hover,:focus-visible){border-color:#ffcf8a;background:#3f3829}
+.panel:is([data-section=drillMenu],[data-section=wardMenu]){width:min(95%,780px);padding:clamp(10px,3cqh,24px) clamp(12px,3cqw,28px);max-height:96%}
+:is(#drillMenu,#wardMenu) h2{font-size:clamp(20px,4.4cqh,30px);margin:.28em 0 .1em}
+:is(#drillStatus,#wardStatus){font-size:clamp(13px,2.75cqh,16px);color:#b4d6c7}
+:is(#drillGrid,#wardGrid){
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.45cqh,12px);margin-top:clamp(7px,2cqh,18px);
 }
-#drillGrid button{
+:is(#drillGrid,#wardGrid) button{
   position:relative;justify-content:flex-start;gap:.75em;min-height:clamp(43px,9.2cqh,68px);
   padding:.36em 1.32em .36em 1em;font-size:clamp(13px,min(2.4cqw,3.6cqh),17px);
   background:linear-gradient(135deg,#23332f,#111b19);text-align:left;
 }
-#drillGrid .workIcon{color:#ebc689}
-#drillGrid button:first-child{
+:is(#drillGrid,#wardGrid) .workIcon{color:#ebc689}
+:is(#drillGrid,#wardGrid) button:first-child{
   grid-column:1/-1;color:#ffe4b4;border-color:#a5875399;
   background:repeating-linear-gradient(45deg,transparent 0 7px,#ebc78707 7px 9px),linear-gradient(115deg,#453625,#1c231c);
 }
-#drillGrid button:first-child:after{
+@container (width >= 500px){
+  :is(#drillGrid,#wardGrid){grid-template-columns:repeat(6,minmax(0,1fr))}
+  :is(#drillGrid,#wardGrid) button{grid-column:span 2}
+  :is(#drillGrid,#wardGrid) button:nth-child(-n+2){grid-column:span 3}
+}
+@container (width < 500px){
+  :is(#drillGrid,#wardGrid){grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(#drillGrid,#wardGrid) button:first-child{grid-column:auto}
+}
+:is(#drillGrid,#wardGrid) button:first-child:after{
   content:"ใหม่";font-size:.83em;font-weight:700;color:#2b1f12;padding:.1em .6em;background:#ffce89;
 }
-#drillGrid .passed{border-color:#9adcb9;color:#a5f1ce}
-#drillGrid .passed:before{position:absolute;right:.45em;content:"✓";color:#a5f1ce}
+:is(#drillGrid,#wardGrid) .passed{border-color:#9adcb9;color:#a5f1ce}
+:is(#drillGrid,#wardGrid) .passed:before{position:absolute;right:.45em;content:"✓";color:#a5f1ce}
 @container (height < 460px){
-  #drillMenu h2{position:absolute;top:5px;left:105px}
-  #drillStatus{margin:.45em 0 0}
-  #drillGrid button{padding-left:.68em;gap:.5em;min-height:clamp(39px,12cqh,48px)}
-  #drillGrid{margin-top:6px}
+  :is(#drillMenu,#wardMenu) h2{position:absolute;top:5px;left:105px}
+  :is(#drillStatus,#wardStatus){margin:.45em 0 0}
+  :is(#drillGrid,#wardGrid) button{padding-left:.68em;gap:.5em;min-height:clamp(39px,12cqh,48px)}
+  :is(#drillGrid,#wardGrid){margin-top:6px}
 }
+
+/* Combination safe. The index turns, keeping the dial numerals upright. */
+#dormWork[data-type=combination] #workReadout{gap:9%}
+.vaultWheel{
+  touch-action:none;cursor:ew-resize;
+  width:clamp(98px,25cqh,186px);aspect-ratio:1;position:relative;border-radius:50%;
+  background:radial-gradient(circle,#182a27 47%,#405346 64%,transparent 65%),
+    repeating-conic-gradient(#ccbd92 0 2deg,#15251e 2deg 9deg);
+  border:3px solid #17221c;box-shadow:0 0 0 1px #9c9c81,0 5px 9px #0009
+}
+.vaultDigit{
+  position:absolute;transform:translate(-50%,-50%);font:600 .98em var(--mono);color:#f6f1db;
+  top:calc(50% - cos(var(--a)) * 38%);left:calc(50% + sin(var(--a)) * 38%)
+}
+.vaultPointer{
+  position:absolute;inset:24%;transform:rotate(var(--a));transition:transform .17s;border-radius:50%;
+  background:radial-gradient(circle,#1b2420 43%,#776d55 44%,#6d624a 49%,transparent 50%),
+    repeating-conic-gradient(#7b775d 0deg 4deg,#454333 5deg 10deg);
+  box-shadow:inset 0 0 0 1px #aba37f,0 3px 6px #000
+}
+.vaultPointer:after{content:"";position:absolute;width:9%;height:45%;top:-9%;left:45.5%;background:var(--amber);border-radius:5px;box-shadow:0 0 6px #fabc5b7a}
+.vaultLabel{font-size:.9em;color:var(--steel)}
+.vaultDigits{display:flex;gap:.35em;margin-top:.52em}
+.vaultDigits span{padding:.24em .32em;line-height:1;background:#142721;border:1px solid #446156;font:600 1.4em var(--mono);color:#a2b6ae}
+.vaultDigits .done{color:var(--jade);background:#194335}
+.vaultDigits .next{color:var(--amber);border-color:var(--amber);background:#443823}
+#dormWork[data-type=combination] #workKeys .confirm{grid-column:auto}
+@container bench (width < 480px){
+  #dormWork[data-type=combination] #workKeys button{padding:1.6em .1em .55em}
+  #dormWork[data-type=combination] #workReadout{gap:5%}
+  .vaultWheel{width:40cqw}
+}
+@media(prefers-reduced-motion:reduce){.vaultPointer{transition:none}}

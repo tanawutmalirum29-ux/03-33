@@ -1,3 +1,4 @@
+import {turnDial} from "./quest-dial.js";
 import { newVent, turnDuct, ventFlow } from "./dorm-vent.js";
 import { pinCode, shuffle, tasks, target, neededZone } from "./dorm-quests.js";
 import { zoneNames } from "./dorm-plan.js";
@@ -35,7 +36,7 @@ const stagePlans={
   frames:["frames","frames","frames","pins"],
   pairs:["pairs","pairs","pins"],
   echo:["echo","echo"],
-  keypad:["keypad","pins","pins"],
+  keypad:["keypad","combination","pins"],
   pins:["pins","pins"],
   splice:["splice","splice","splice","pins"],
   tune:["tune","timing","tune"],
@@ -50,7 +51,7 @@ const stages={
   frames:["กล้องบันได","กล้องทางเดิน","กล้องประตูดาว","ปรับหัวอ่านภาพ"],
   pairs:["ฟิล์มต้นฉบับ","ฟิล์มสำรอง","จัดเฟรมหลักฐาน"],
   echo:["สัญญาณต้นทาง","สัญญาณปลายสาย"],
-  keypad:["เปิดรหัส","สลักตู้ชั้นใน","สลักยึดถาด"],
+  keypad:["เปิดรหัส","หมุนรหัสชั้นใน","สลักยึดถาด"],
   pins:["สลักหลัก","สลักสำรอง"],
   splice:["เทปต้นฉบับ","เทปสำรอง","วิทยุพยาน","จัดหัวอ่านเทป"],
   tune:["รับคลื่นต้นทาง","ทดสอบวงจรส่ง","รับคลื่นยืนยัน"],
@@ -89,6 +90,14 @@ function scrambled(list){
   const result=shuffle(list);
   return result.every((x,i)=>x===list[i])?[...result.slice(1),result[0]]:result;
 }
+export function drillBoard(game,id,phase=0){
+  const board=boardFor(game,id);
+  const type=board.plan[phase];
+  const practice=phase?initPhase(board,type):board;
+  practice.plan=[type];
+  practice.phaseLabel=stages[board.rootType][phase];
+  return practice;
+}
 export function boardFor(game,id){
   const type=tasks[id].type;
   const plan=isKeyMatch(id)?["match","pins","pins"]:stagePlans[type];
@@ -112,6 +121,7 @@ function initPhase(b,type){
     case "pairs":{const icons=b.phaseIndex?["△","◉","◇","✚"]:["★","☾","✿","♜"];return {...b,tiles:shuffle([...icons,...icons]),first:-1};}
     case "echo":return {...b,sequence:Array.from({length:Math.max(5,Math.min(7,4+(Number(b.id.at(-1))||1)+b.phaseIndex))},()=>random(3)),play:0};
     case "keypad":return {...b,code:""};
+    case "combination":return {...b,position:0,targets:shuffle([1,2,3,4,5,6,7]).slice(0,3)};
     case "pins":{const n=b.rootType==="match"?4:5;return {...b,pins:Array.from({length:n},()=>random(3)),goal:Array.from({length:n},()=>3+random(3))};}
     case "tune":return {...b,dial:b.phaseIndex?30:0,signal:12+random(15)};
     case "balance":return {...b,pressure:b.phaseIndex?11:2,goal:b.phaseIndex?4+random(4):7+random(4)};
@@ -155,6 +165,8 @@ function optionsFor(game,b){
         b.chosen.map(i=>signals[i]).join("  ")+"  "+Array(b.sequence.length-n).fill("·").join("  "),
         [...signals,"ดูอีกครั้ง"],b.sequence.length];
     }
+    case "combination":return ["หมุนหน้าปัดตามลำดับ แล้วยืนยันทีละเลข",b.targets.join(" › ")+" · อยู่ที่ "+b.position,
+      ["หมุนซ้าย","หมุนขวา","ยืนยัน"],b.targets.length];
     case "keypad":return ["กดเลขหลักหน่วยของแต่ละห้องตามลำดับกริ่ง แล้วกดยืนยัน",game.order.join("  ›  ")+"    /    "+b.code.padEnd(3,"_"),digitPad,3];
     case "pins":return [b.phaseIndex?"เลื่อนตัวปรับหรือสลักให้ตรงขีดทองของชุดนี้":"เลื่อนแต่ละสลักขึ้นหรือลงให้ตรงขีดทอง","แนวปรับ   /   "+b.goal.join("     "),
       b.pins.map((v,i)=>roman[i]+"   "+v+" / "+b.goal[i]),b.pins.length];
@@ -173,9 +185,10 @@ export function puzzleView(game,b,session){
   const flow=b.type==="vent"?ventFlow(b):null;
   const count=flow?flow.length:b.type==="circuit"?(b.zone===null?0:b.turns.filter((t,i)=>t===b.goal[i]).length):b.type==="keypad"?b.code.length:
     b.type==="pins"?b.pins.filter((v,i)=>v===b.goal[i]).length:b.type==="register"?b.row:b.chosen.length;
-  const marks=["echo","keypad","timing","register"].includes(b.type)?[]:b.chosen.slice();
-  return {session,id:b.id,type:b.type,step:b.step,phaseIndex:b.phaseIndex,phaseTotal:b.plan.length,phaseLabel:isKeyMatch(b.id)&&b.phaseIndex===2?"ตรวจกลอนกุญแจ":stages[b.rootType][b.phaseIndex],instruction,readout,buttons,total,count,marks,busy,
+  const marks=["combination","echo","keypad","timing","register"].includes(b.type)?[]:b.chosen.slice();
+  return {session,id:b.id,type:b.type,step:b.step,phaseIndex:b.phaseIndex,phaseTotal:b.plan.length,phaseLabel:b.phaseLabel??(isKeyMatch(b.id)&&b.phaseIndex===2?"ตรวจกลอนกุญแจ":stages[b.rootType][b.phaseIndex]),instruction,readout,buttons,total,count,marks,busy,
     ...(flow?{flow,inlet:b.inlet,outlet:b.outlet}:{}),
+    ...(b.type==="combination"?{position:b.position,targets:b.targets.slice()}:{}),
     ...(b.type==="keypad"?{rooms:game.order.slice(),code:b.code}:{}),
     ...(b.type==="echo"?{echoed:b.chosen.slice()}:{}),
     gestures:buttons.map((_,i)=>gestureMode(b.type,i,b.zone!=null,b.turns?.length||3)),
@@ -197,7 +210,7 @@ export function advanceBoard(b,dt){
 // destination, submit a different operation, or mutate the host board.
 export function gestureMode(type,i,connected=true,terminalCount=3){
   if(["match","frames","splice"].includes(type))return "dock";
-  if(type==="vent"||type==="circuit"&&connected&&i<terminalCount||type==="tune"&&i<4)return "turn";
+  if(type==="vent"||type==="combination"&&i<2||type==="circuit"&&connected&&i<terminalCount||type==="tune"&&i<4)return "turn";
   if(type==="pins")return "lift";
   if(type==="balance"&&i<2)return "pump";
   return "tap";
@@ -266,6 +279,13 @@ function pressStage(game,b,i,gesture){
         return false;
       }
       b.chosen.push(i);return n+1===b.sequence.length;
+    case "combination":
+      if(i<2){
+        b.position=turnDial(b.position,gesture?direction:i===0?-1:1,8);
+        return false;
+      }
+      if(b.position!==b.targets[n])return wrong("เลขยังไม่ตรง ดูตำแหน่งขีดทอง");
+      b.chosen.push(b.position);return n+1===b.targets.length;
     case "keypad":
       if(i===11){
         if(b.code===pinCode(game))return true;

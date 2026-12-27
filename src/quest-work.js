@@ -1,6 +1,7 @@
 // Authoritative checkpoint minigames shared by both maps. Only host owns
 // questWork. Project questView for that recipient, never the private store.
 import { sight } from "./floor.js";
+import {questAlarm} from "./quest-alarm.js";
 import { emitNoise } from "./hearing.js";
 import { newDeviceControl,deviceView,applyDeviceControl,deviceBotIntent } from "./hospital-quest-control.js";
 
@@ -148,7 +149,8 @@ function makeBasePuzzle(spec,hospital=false){
     case "valve":return [
       ...extra(long,checkpoint("ตรวจมาตรวัดหน้าวาล์วก่อนปรับ","ค่าป้ายเดิม: ",pressure,undefined,"pressure"),
         checkpoint("ปลดคันล็อกวาล์วที่ถูกต้อง","คันล็อก: ",levers,undefined,"lever")),
-      checkpoint("หมุนวาล์วไปตามลูกศร","ทิศลูกศร: ",angles,undefined,"valve"),
+      hospital?checkpoint("ต่อท่อน้ำจากซ้ายไปขวา","",choices(["water","ต่อครบทั้ง 9 ช่อง"]),undefined,"plumbing"):
+        checkpoint("หมุนวาล์วไปตามลูกศร","ทิศลูกศร: ",angles,undefined,"valve"),
       checkpoint("ปรับแรงดันตามมาตรวัด","ค่าที่ต้องการ: ",pressure,undefined,"pressure"),
       ...extra(long,checkpoint("ตรวจว่าระบบไม่รั่วก่อนจ่ายน้ำ","ผลทดสอบ: ",checks,checks[0],"switch")),
       checkpoint("ยืนยันตำแหน่งล็อกของวาล์ว","ตำแหน่งที่ถูกต้อง: ",confirm,confirm[0],"lock")];
@@ -239,7 +241,7 @@ function sessionValid(game,p,record){
   return questSpecActive(game,p,task.spec)&&!task.done&&Math.hypot(p.x-session.x,p.z-session.z)<=.36&&
     (p.hits||0)===session.hits&&(p.lives??2)===session.lives&&!p.running&&(p.motion||0)<=.18;
 }
-const HOSPITAL_MOTION=new Set(["drawer","pressure","direction","fuse-slot","lock","switch","wire","bell","camera","camera-marker","stamp","file","keypad","lever","frequency","valve","confirm"]);
+const HOSPITAL_MOTION=new Set(["plumbing","drawer","pressure","direction","fuse-slot","lock","switch","wire","bell","camera","camera-marker","stamp","file","keypad","lever","frequency","valve","confirm"]);
 function updatePose(game,p,record){
   const {task}=record,d=duration(task),remaining=current(record,game),s=task.spec;
   p.questPose={type:s.type,phase:activePulse(record,game)?"working":"ready",progress:(task.stage+1-remaining/d)/task.checkpoints.length,
@@ -300,9 +302,13 @@ export function questAttempt(game,p,spec,request=true){
     if(device==="changed"){session.notice="";updatePose(game,p,r);return false;}
   }else if(!c.options.some(o=>o.value===parsed.choice))return false;
   if(control?device==="wrong":parsed.choice!==c.expected){
-    // Rate-limit deliberate wrong clicks via nonce rotation and host time,
-    // but preserve all already committed checkpoints.
-    if(session.lastWrong==null||now(game)-session.lastWrong>=.5){if(game.ghost)emitNoise(game,p,"device",{slot:r.slot});session.lastWrong=now(game);}
+    // Only accepted answers get a new nonce. Stale or malformed packets
+    // cannot trigger the PA or refresh the position marker.
+    if(game.hospital)questAlarm(game,task.spec,r.slot);
+    else if(session.lastWrong==null||now(game)-session.lastWrong>=.5){
+      if(game.ghost)emitNoise(game,p,"device",{slot:r.slot});
+      session.lastWrong=now(game);
+    }
     session.notice="ไม่ตรงเบาะแส · ลองอีกครั้ง";beginCheckpoint(game,r);updatePose(game,p,r);return false;
   }
   const t=now(game),previous=session.lastPulse;

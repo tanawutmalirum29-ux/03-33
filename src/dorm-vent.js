@@ -22,10 +22,17 @@ const layouts=runs.concat(runs.map(run=>run.map(mirror))).map(run=>{
   return {inlet:run[0],outlet:run[8],tiles};
 });
 
-export function newVent(random){
+export function newVent(random,loose=9){
   const {inlet,outlet,tiles}=layouts[random(layouts.length)];
-  // Start with every joint misaligned. Do not retain a solution on the board.
-  return {inlet,outlet,tiles:tiles.map(t=>turnDuct(t,straights.includes(t)?1:1+random(3)))};
+  // Hospital repairs replace one checkpoint, so only part of the run is loose.
+  // No solved copy of the route is retained in the board or sent to the client.
+  const order=tiles.map((_,i)=>i);
+  for(let i=0;i<9-loose;i++){
+    const j=i+random(9-i);
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  return {inlet,outlet,tiles:tiles.map((t,i)=>order.indexOf(i)<9-loose?t:
+    turnDuct(t,straights.includes(t)||loose<9?-1:1+random(3)))};
 }
 
 // Stop at a loose joint, a wall, a loop or an early exit. Only count the

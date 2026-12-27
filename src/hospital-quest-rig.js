@@ -1,6 +1,6 @@
 import * as T from "three";
 import { modelPart,pivot } from "./survivors/geometry.js";
-import { sampleQuestMotion } from "./quest-motion.js";
+import { sampleQuestMotion,followQuestPose } from "./quest-motion.js";
 const PI=Math.PI,SIDES=[-1,1],clamp=T.MathUtils.clamp;
 function workProp(r,type,limb){
   let obj=(r.questProps??=new Map()).get(type);
@@ -119,8 +119,10 @@ export function firstPersonQuestArms(group,on){
   }
 }
 
-export function prepareHospitalPose(r,state,m){
-  const task=!state.downed&&!state.hurt&&!state.shelter?sampleQuestMotion(state.questPose):null;
+export function prepareHospitalPose(r,state,m,dt){
+  const q=state.downed||state.hurt||state.shelter?null:state.questPose;
+  m.followedPose=followQuestPose(m.followedPose,q,dt);
+  const task=sampleQuestMotion(m.followedPose);
   m.hospitalTask=task;
   if(task){
     m.reach=m.low=m.rescue=m.read=0;

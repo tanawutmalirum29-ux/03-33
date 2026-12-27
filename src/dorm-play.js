@@ -1,3 +1,4 @@
+import {questAlarm} from "./quest-alarm.js";
 import { DORM_SOUND_LIMIT, DORM_SOUND_LIFETIME } from "./dorm-audio-events.js";
 import { distance, sight } from "./floor.js";
 import { plans, sites, curtains, cartPosition, floorSounds, drawers } from "./dorm-plan.js";
@@ -108,7 +109,7 @@ export function dormAction(g,p){
   if(lure)return d.lureUntil>g.team?.time?locked("รอเครื่องหยุด"): {kind:"lure",text:"เปิดเสียงล่อผี",verb:"ล่อผี",site:lure.id};
   return box;
 }
-const workCue=type=>({vent:"dormTurn",circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
+const workCue=type=>({combination:"dormTurn",vent:"dormTurn",circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
 function begin(g,p,id){
   if(routes.includes(id)||p.exitPose||!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return;
   let boards=host.get(g);
@@ -184,7 +185,7 @@ export function tickWork(g,p,input,dt,slot){
       b.delay=b.type==="circuit"?.32:.12;
       recordListenActivity(g,p,"repair");
       animate(p,workCue(b.type));
-      if(b.errors>errors){g.mistakes++;emitNoise(g,p,"bell",{slot});}
+      if(b.errors>errors){g.mistakes++;questAlarm(g,target(g,id),slot);}
       if(solved){
         if(complete(g,id,b.zone,p))emitNoise(g,p,b.type==="echo"?"bell":"device",{slot});
         host.get(g).delete(id);delete p.work;return;
