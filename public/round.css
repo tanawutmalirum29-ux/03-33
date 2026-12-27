@@ -722,3 +722,163 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
   #roundScore {width: 35%}
   .roundScoreMetric {flex-direction: column; gap: 0}
 }
+
+/* Scores belong to individual cards. Only the escape bar shows team progress. */
+#roundHonors {margin-left: auto; margin-right: var(--gap); min-width: 0}
+.resultHeading > :first-child {min-width: 0}
+#roundHonors .honorButton, .roundMvp, .scoreHonor {
+  color: #ffdb92;
+  background: #7d5a252b;
+  border: 1px solid #bb8d455c;
+  display: flex;
+  align-items: center;
+  gap: .35em;
+}
+#roundHonors .honorButton {font-size: var(--small)}
+#roundHonors .honorButton:hover {background: #84591c60; border-color: #ffdb92}
+.honorButton svg, .roundMvp svg, .scoreHonor svg {
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.roundMvp {
+  font: bold .9em/1.45 var(--mono);
+  padding: 0 .35em;
+  gap: .22em;
+  border-radius: 3px;
+}
+.roundMvp svg {width: 1.1em; height: 1.1em}
+.roundActorName {margin-right: auto}
+.roundActorFoot {display: flex; align-items: center; justify-content: space-between; gap: .4em}
+.roundStatus {white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center}
+#finish .roundPoints {
+  flex: none;
+  border: none;
+  color: #f5f9f8;
+  font: bold var(--text)/1.25 var(--mono);
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  gap: .42em;
+  transform: none;
+}
+#finish .roundPoints::after {
+  content: "";
+  width: .36em;
+  height: .36em;
+  border: solid var(--accent);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  margin-right: .1em;
+}
+/* The actual focusable button expands its hit area over the whole card. */
+#finish .roundPoints::before {position: absolute; content: ""; inset: 0; z-index: 1}
+.roundActor:has(.roundPoints:focus-visible, .roundPoints:hover) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.roundActor:has(.roundPoints:focus-visible) {outline: 2px solid var(--accent); outline-offset: -3px}
+.scoreMissing {font-size: .94em; color: var(--muted); white-space: nowrap}
+@container (max-width: 920px) {
+  #roundHonors {margin-right: 0}
+  .roundMvp svg {display: none}
+  .roundIdentity {gap: .3em}
+}
+@container (max-width: 640px) {
+  #roundHonors .honorButton {width: var(--control); padding: 0}
+  .honorButton span {display: none}
+  .resultHeading > :first-child {flex: 1}
+  .roundActorFoot .roundStatus {padding-inline: .35em}
+}
+@container (max-width: 550px) {
+  #roundScore {width: 23%}
+  .roundMvp {font-size: 10px}
+}
+
+/* Use the existing modal, touch handling, Escape key and focus return.
+   Only the list of categories scrolls, so the score and close button stay put. */
+#popupCard.scorePopup {
+  --mint: #86efd7;
+  --coral: #ff977f;
+  --pad: clamp(8px, 2.1cqh, 24px);
+  width: min(94%, 780px);
+  padding: 0 var(--pad) var(--pad);
+  border-radius: 12px;
+  background: linear-gradient(140deg,#152928,#091113 70%);
+  overflow: hidden;
+  font-size: clamp(13px, min(2.5cqw, 2.35cqh), 18px);
+}
+#popupCard.scorePopup:has(.honorList) {width: min(94%, 510px)}
+.scorePopup .popupHead {padding: .45em 0; border: 0; background: none}
+.scorePopup .popupHead h2 {font-size: 1.25em}
+.scorePopup #popupBack {height: 1.4em; width: 1.4em; min-height: 0; padding: 0; border-radius: 50%}
+.scoreDetail {
+  height: min(92cqh - 70px, 29em);
+  display: grid;
+  grid-template-columns: minmax(0, 37fr) minmax(0,63fr);
+  gap: var(--pad);
+}
+.scoreProfile {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(var(--tint),#0b1214);
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--edge-color);
+  min-height: 0;
+}
+.scoreProfile .roundPortrait {min-height: 0}
+.scoreProfile .roundPerkHead {font-size: inherit}
+.scoreIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35em;
+  padding: .65em .8em;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--accent);
+}
+.scoreIdentity b {color: #fff; overflow-wrap: anywhere}
+.scoreTally {width: 100%; font: 700 2em/1.2 var(--mono); color: #fff}
+.scoreTally span {font: 400 .48em/1.2 var(--font, sans-serif); margin-left: .6em; color: #b7cbca}
+.scoreScroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: var(--edge-color, #97743e) #071011;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.scoreScroll:focus-visible {outline: 2px solid var(--accent,#ffdb92); outline-offset: -2px}
+.scoreCategories {margin: 0; display: grid; gap: .25em}
+.scoreCategory, .scoreHonor {border-radius: 5px; line-height: 1.45; padding: .39em .72em}
+.scoreCategory {
+  background: #ddeaff08;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #99adad;
+}
+.scoreCategory dd {margin: 0; font: 700 1.06em var(--mono)}
+.scoreCategory.earned {
+  color: #f4fbf9;
+  background: linear-gradient(90deg, var(--tint) var(--share), #ffffff09 var(--share));
+  box-shadow: inset 3px 0 var(--accent);
+}
+.scoreCategory.earned dd {color: var(--accent)}
+.scoreHonor {font-weight: bold; margin-bottom: .32em}
+.honorList {max-height: calc(92cqh - 70px)}
+.honorList .scoreHonor {padding: .8em}
+.honorList .scoreHonor:last-child {margin: 0}
+.scoreHonor strong {margin-left: auto; overflow-wrap: anywhere}
+@container (max-height: 440px) {
+  .scoreIdentity {padding: .45em .55em; gap: .15em}
+  .scoreTally {font-size: 1.65em}
+  .scoreCategory, .scoreHonor {padding-block: .27em}
+}

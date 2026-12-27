@@ -22,10 +22,24 @@ export const popupOpen = () => !popup.hidden;
 export function hidePopup() {
   if (popup.hidden) return;
   popup.hidden = true;
+  if (!$("scoreContent").hidden) {
+    $("scoreContent").replaceChildren();
+    $("scoreContent").hidden = true;
+    $("popupCard").classList.remove("scorePopup");
+  }
   box.inert = false;
   opener?.setAttribute("aria-expanded","false");
   opener?.focus({preventScroll:true});
   opener = accept = null;
+}
+export function showScorePopup(button, heading, content) {
+  present(button, heading, false);
+  $("choiceList").hidden = true;
+  $("popupCard").classList.add("scorePopup");
+  $("scoreContent").replaceChildren(content);
+  $("scoreContent").hidden = false;
+  button.setAttribute("aria-expanded", "true");
+  $("popupBack").focus({preventScroll:true});
 }
 export function showPanel(section) {
   if (layer.hidden) previousFocus = document.activeElement;

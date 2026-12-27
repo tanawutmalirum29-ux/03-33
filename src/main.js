@@ -57,7 +57,7 @@ import { createTraceGesture,insideTraceCancel } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { createPracticeUI } from "./practice-ui.js";
 import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
-import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
+import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel, showScorePopup } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
@@ -1106,6 +1106,8 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  // Offline retries skip the lobby and resetRound().
+  if (finished) renderRoundSummary($("roundSummary"),null,me,null);
   resetRomanAim();romanResultSeen=0;$("romanAimHint").hidden=$("romanBreak").hidden=true;
   practiceUI.close(false);
   liveMinimap.hide();stopExitOpeningSounds();
@@ -1291,7 +1293,7 @@ function end() {
   $("practiceSetup").hidden=!game.practice;
   const summaryTitle=roundSummaryTitle(game,me);
   if(summaryTitle) $("outcome").textContent=summaryTitle;
-  renderRoundSummary($("roundSummary"),game,me,roundPortraits);
+  renderRoundSummary($("roundSummary"),game,me,roundPortraits,showScorePopup);
   if(game.practice){
     $("outcome").textContent="จบการฝึก · "+(summaryTitle||outcome);
     $("epilogue").textContent="";
