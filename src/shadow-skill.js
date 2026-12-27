@@ -116,8 +116,10 @@ export function shadowBotIntent(game,g,target){
     if(!best||score>best.score)best=candidate;
    }
   }
-  frontier=next.sort((a,b)=>b.score-a.score).slice(0,3);
-  if(!frontier.length||best?.score>range-2.1)break;
+  frontier=next.sort((a,b)=>b.score-a.score).slice(0,2);
+  // If a legal first leg already moves materially closer, do not spend
+  // extra host CPU on speculative legs. Only plan around blocked corners.
+  if(!frontier.length||best?.score>range-2.1||depth===0&&best?.score>.75)break;
  }
  if(best&&best.score>-.22){
   let yaw=best.first;

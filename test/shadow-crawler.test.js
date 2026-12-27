@@ -99,3 +99,37 @@ test("real map gaps crossed by a legal full rush, never require intermediate sha
   const clamped=inspectShadowDash(g,at,at.yaw,1.50001);assert.deepEqual(clamped.end,r.end);
  }
 });
+test("door and movable objects refresh collision index rather than stale artwork",async()=>{
+ const {shadowRevision,shadowIndex}=await import("../src/shadow-zone.js");
+ const {hospitalPlans}=await import("../src/hospital-plan.js");
+ const h=fixture({map:"hospital"}),f=11,d=hospitalPlans[f].doors[0];assert(d);
+ h.hospital.closed[d.id]=true;let rev=shadowRevision(h,f);assert(shadowSources(h,f).some(s=>s.authoredId===d.id));
+ h.hospital.closed[d.id]=false;assert.notEqual(shadowRevision(h,f),rev);assert(!shadowSources(h,f).some(s=>s.authoredId===d.id));
+ const g=fixture({dormV2:true});const before=shadowIndex(g,1);const cart=before.dynamic.shapes.find(s=>s.authoredId==="moving-cart");assert(cart);
+ g.dorm.cartZ+=1;const after=shadowIndex(g,1);assert.notEqual(before,after);assert.notEqual(after.dynamic.shapes.find(s=>s.authoredId==="moving-cart").z,cart.z);assert.equal(before.static,after.static);
+});
+test("independent audit detects deliberately removed indexed barriers instead of treating them as complete",async()=>{
+ const {shadowIndex}=await import("../src/shadow-zone.js");
+ const g=fixture({dormV2:true});const idx=shadowIndex(g,2),old=idx.static;
+ // Fault injection only on this round's index; never mutate shared static shapes.
+ idx.static={...old,buckets:new Map()};idx.cells.clear();
+ const r=auditShadow(g,2);assert(r.counts.missing>0);
+ idx.static=old;idx.cells.clear();assert.equal(auditShadow(g,2).counts.missing,0);
+});
+test("bot selects host-valid dashed route instead of impossible direct shot",async()=>{
+ const {shadowBotIntent}=await import("../src/shadow-skill.js");
+ for(const opts of maps){const g=fixture(opts),p=g.ghost;Object.assign(p,lane(g),{difficulty:"hard"});const end=inspectShadowDash(g,p,p.yaw).end;
+  const decision=shadowBotIntent(g,p,{...end,x:end.x+Math.sin(p.yaw)*1.5,z:end.z+Math.cos(p.yaw)*1.5});
+  assert(decision.dash);assert(inspectShadowDash(g,p,decision.yaw).success);
+ }
+});
+test("real stair transitions retain native floor and collision on both maps",()=>{
+ const cases=[[maps[0],{x:-20.85,z:-10.95,floor:2,yaw:0},1],[maps[1],{x:-42.45,z:27.45,floor:11,yaw:Math.PI/2},12]];
+ for(const [opts,at,destination] of cases){
+  const g=fixture(opts),p=g.ghost;Object.assign(p,at);
+  const preview=inspectShadowDash(g,p,p.yaw);assert(preview.success);assert.equal(preview.end.floor,destination);
+  assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
+  assert.equal(p.floor,destination);assert(shadowActive(p));assert(p.shadowLastDash.success);
+  for(const q of p.shadowLastDash.path)assert(clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g));
+ }
+});
