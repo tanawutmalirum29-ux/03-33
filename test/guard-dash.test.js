@@ -11,7 +11,7 @@ test("guard is a physical dash, consumes one use even on miss, never gets more t
  const g=setup(),p=g.players[0],h=g.ghost;
  assert.equal(guardUsesLeft(p),3);assert(guardDashReady(g,p));tick(g,1,{skill:true});
  assert(p.guardDash);assert.equal(h.stun,0);assert(p.z<-5);assert.equal(guardUsesLeft(p),2);
- tick(g,25);assert(h.stun>1.7&&h.stun<=2);assert(p.guardHit);assert(!p.guardDash);
+ tick(g,25);assert(h.stun>1.9&&h.stun<=2.2);assert(p.guardHit);assert(!p.guardDash);
  assert.equal(skillPresentation(p).remaining,2);
  for(let i=0;i<2;i++){
    h.stun=0;h.stunRest=0;p.recharge=0;Object.assign(p,{x:0,z:-5,yaw:Math.PI});tick(g,24,{yaw:Math.PI,skill:true});
@@ -40,7 +40,7 @@ test("actual ward and physical guard hit use their distinct base stun durations 
   for(const kind of ["ward","guard"]){
    const game=setup(),p=game.players[0],h=game.ghost;
    Object.assign(h,{type,perk});game.installed=installed;
-   const full=multiplier*(kind==="ward"?3.5:2);
+   const full=multiplier*(kind==="ward"?3.5:2.2);
    tick(game,1,{[kind==="ward"?"ward":"skill"]:true});
    for(let n=0;n<25&&!h.stun;n++)tick(game,1);
    assert(kind==="ward"?p.wardHit:p.guardHit, type+" "+perk+" "+kind);

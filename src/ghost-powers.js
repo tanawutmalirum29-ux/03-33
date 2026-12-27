@@ -104,15 +104,22 @@ export function goldenHint(game,p){
 export const CLOAK_SHADOW_RANGE=4.5;
 export function cloakShadowHint(game,p){
  const g=game?.ghost;
- if(g?.type!=="blackout"||!g.active||g.delay||!isCloaked(g)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
+ if(g?.type!=="blackout"||!g.active||g.hearts===0||g.delay||!isCloaked(g)||!p?.job||p.eliminated||p.downed||p.hidden||p.camera!=null)return null;
  const at=g.obscured?g.shadowHint:g;
  if(!at||![at.x,at.z].every(Number.isFinite)||!(isHospitalFloor(at.floor)||(game?.dorm?[1,2,3,4]:[2,3]).includes(at.floor))||
-    distance(p,at)>=CLOAK_SHADOW_RANGE||!sight(p,at,game))return null;
+    distance(p,game.dorm?{...at,v2:true}:at)>=CLOAK_SHADOW_RANGE||!sight(p,at,game))return null;
  // The contact shadow is soft and wide; centimetre-scale precision is
  // unnecessary. Never attach approximate coordinates to the hidden actor.
  if(g.obscured)return at;
  const hint={x:Math.round(at.x*20)/20,z:Math.round(at.z*20)/20,floor:at.floor};
- return distance(p,hint)<CLOAK_SHADOW_RANGE&&sight(p,hint,game)?hint:null;
+ return distance(p,game.dorm?{...hint,v2:true}:hint)<CLOAK_SHADOW_RANGE&&sight(p,hint,game)?hint:null;
+}
+// Two hunters may both be Blackouts; preserve each eligible floor mark.
+export function cloakShadowHints(game,p){
+ return [game?.ghost,game?.partner].filter(Boolean)
+  .map(g=>cloakShadowHint({...game,ghost:g},p)).filter(Boolean)
+  .map(h=>game.dorm?{...h,v2:true}:h)
+  .sort((a,b)=>distance(p,a)-distance(p,b)).slice(0,2);
 }
 export function redactCloakedGhost(game,p){
  const g=game.ghost;

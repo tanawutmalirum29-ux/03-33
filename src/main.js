@@ -41,9 +41,10 @@ import { PERKS, perkActionReady } from "./ghost-perks.js";
 import { TRACE,remainingTraces,traceReady,traceAimTarget } from "./trace-perk.js";
 import { createTraceGesture } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
-import { choosePerkPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
+import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
+import { JOURNALIST,photoReady } from "./journalist.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
@@ -172,7 +173,7 @@ const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.player
 const actor = () => ownHunter() || game?.players[me];
 const motionAxes=()=>({forward:held("KeyW")-held("KeyS")+stick.forward,right:held("KeyD")-held("KeyA")+stick.right});
 const aimingWhileMoving=axes=>Math.hypot(axes.forward,axes.right)>.05&&!immobilised()&&!hiding()&&!monitoring()&&!spectating()&&!downed()&&(!hunting()||!listening(actor()));
-const aimForControls=(moving=false)=>view.traceAim?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving);
+const aimForControls=(moving=false)=>view.traceAim||photoHeld()?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving);
 const nextControlAim=()=>aimForControls(aimingWhileMoving(motionAxes()));
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
@@ -492,8 +493,8 @@ for(const button of $("practice").querySelectorAll("[data-practice-side]"))butto
  const side=button.dataset.practiceSide;if(side!==practiceConfig.side)changePractice({side,count:side==="ghost"?3:1});
 };
 $("practiceHumanPerk").onclick=()=>humanPicker($("practiceHumanPerk"),practiceConfig.job,practiceConfig.humanPerk,id=>changePractice({humanPerk:id}));
-$("practiceJob").onclick=()=>practiceChoice("practiceJob","อาชีพของคุณ",Object.entries(jobs).map(([key,j])=>({key,name:j.name,detail:j.skill+" · "+j.detail})),practiceConfig.job,key=>changePractice({job:key}));
-$("practiceGhost").onclick=()=>practiceChoice("practiceGhost","ชนิดผี",Object.entries(ghosts).map(([key,g])=>({key,name:g.name,detail:g.skill+" · "+g.detail})),practiceConfig.ghostType,key=>changePractice({ghostType:key}));
+$("practiceJob").onclick=()=>chooseCharacterPopup($("practiceJob"),"อาชีพของคุณ",roleItems(jobs),practiceConfig.job,key=>changePractice({job:key}));
+$("practiceGhost").onclick=()=>chooseCharacterPopup($("practiceGhost"),"ชนิดผี",roleItems(ghosts),practiceConfig.ghostType,key=>changePractice({ghostType:key}));
 $("practiceCount").onclick=()=>{
  const ghost=practiceConfig.side==="ghost",counts=ghost?[1,2,3,4]:[0,1,2,3];
  practiceChoice("practiceCount",ghost?"จำนวนคนบอท":"จำนวนเพื่อนบอท",counts.map(n=>({key:String(n),name:n+" คน"})),String(practiceConfig.count),key=>changePractice({count:Number(key)}));
@@ -534,7 +535,7 @@ function resetRound() {
   pendingVotes.clear();
   releasedFilms.clear();
   postscriptViewed=pendingPostscript=false;
-  game = latest = lastAudioState = null;view.hospitalBoarding=null;view.boardingAt=null;view.impact=null;view.impactSeq=0;$("impactShade").hidden=true;$("hud").classList.remove("localImpact");
+  game = latest = lastAudioState = null;view.photoSeq=0;view.photoFlashAt=-Infinity;$("photoAim").hidden=true;$("hud").classList.remove("photoCaptured");view.hospitalBoarding=null;view.boardingAt=null;view.impact=null;view.impactSeq=0;$("impactShade").hidden=true;$("hud").classList.remove("localImpact");
   setWeatherDry(false);setMusicMode("menu");
   resetFear();
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
@@ -735,7 +736,16 @@ function respondSeat(decision){
 }
 $("seatAccept").onclick=()=>respondSeat("accept");
 $("seatDecline").onclick=()=>respondSeat($("seatSwap").dataset.incoming==="true"?"decline":"cancel");
-const roleItems=(data,prefix="")=>Object.entries(data).map(([key,item])=>({key:prefix+key,name:item.name,detail:item.skill+" · "+item.detail,image:(data===ghosts?scene.lobbyPortraits().ghosts:scene.lobbyPortraits().humans)[key]}));
+function roleItems(data){
+  const portraits=scene?.lobbyPortraits();
+  const images=data===ghosts?portraits?.ghosts:portraits?.humans;
+  return Object.entries(data).map(([key,item])=>({key,name:item.name,skill:item.skill,detail:item.detail,image:images?.[key],icon:"#i-skill-"+key}));
+}
+for(const [id,data] of [["soloJob",jobs],["soloGhost",ghosts]]){
+  const button=$(id);button.onclick=()=>chooseCharacterPopup(button,button.dataset.label,roleItems(data),button.value,key=>{
+    setChoice(id,key);button.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+}
 $("roster").onclick=e=>{
   const seat=e.target.closest(".seat");if(!seat||!lobby||game||!room)return;
   const index=Number(seat.dataset.index),perm=seatPermission(room,me,index,false);
@@ -762,10 +772,10 @@ $("roster").onclick=e=>{
   const button=e.target.closest(".seatSelect");if(!button||!perm.select)return;
   const source=seatIndex(room,me);
   if(perm.mode==="move"||perm.mode==="swap"){moveToSeat(index,perm.token,source);return;}
-  const take={key:"take-seat",name:perm.ghost?"เล่นเป็นผีเอง":"ย้ายเข้าที่นั่งนี้",detail:perm.ghost?"แทนบอทผี":"สลับตำแหน่งกับบอท"};
-  const choices=perm.ghost?[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม"}]:roleItems(jobs);
+  const take={key:"take-seat",name:perm.ghost?"เล่นเป็นผีเอง":"ย้ายเข้าที่นั่งนี้",detail:perm.ghost?"แทนบอทผี":"สลับตำแหน่งกับบอท",icon:"#i-person"};
+  const choices=perm.ghost?[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม",icon:"#i-perk-random"}]:roleItems(jobs);
   if(perm.mode==="ai-configure")choices.unshift(take);
-  chooseFrom(button,perm.ghost?"เลือกชนิดผี":"เลือกตัวละคร",choices,perm.ghost?(card.ghostRandom?"random":card.ghostType):room.careers[perm.slot],key=>{
+  chooseCharacterPopup(button,perm.ghost?"เลือกชนิดผี":"เลือกตัวละคร",choices,perm.ghost?(card.ghostRandom?"random":card.ghostType):room.careers[perm.slot],key=>{
     if(!lobby||game||!room)return;
     if(seatToken(room,index)!==perm.token||seatIndex(room,me)!==source){seatFeedback(seatResultText.stale);return;}
     if(key==="take-seat"){moveToSeat(index,perm.token,source);return;}
@@ -997,7 +1007,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("notice").textContent = "";
   latest = null;
   inputs = {};remoteInputAt.clear();
-  clearControls();traceCommands=[];traceSequence=0;traceHold=null;traceReleaseAim=null;view.traceAim=false;
+  clearControls();traceCommands=[];traceSequence=0;traceHold=null;traceReleaseAim=null;view.traceAim=false;view.photoSeq=0;view.photoFlashAt=-Infinity;
   const ghost = hunting();
   $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
@@ -1345,7 +1355,22 @@ function dropSelected() {
   const item = belt.current(game.players[me]);
   if(item){if(item.type==="light")view.light=false;drop=item.id;}
 }
+let photoPointer=null;
+function photoPressed(){
+  return !!(game&&active()&&!hunting()&&!spectating()&&!downed()&&!monitoring()&&!hiding()&&!questUI.open&&actor()?.job==="journalist"&&(photoPointer!=null||held("KeyR")));
+}
+function photoHeld(){return photoPressed()&&photoReady(actor());}
+function sendPhotoRelease(){
+  if(game&&lobby&&!hosting()&&actor()?.job==="journalist"&&!spectating()){
+    lobby.send({type:"input",input:{...aimForControls(),...motionAxes(),run:false,light:view.light,lightLife:view.lightLife,photoHold:false}});
+  }
+}
+function releasePhotoPointer(){
+  const id=photoPointer;photoPointer=null;
+  if(id!=null&&$("skill").hasPointerCapture?.(id))try{$("skill").releasePointerCapture(id);}catch{}
+}
 function useSkill() {
+  if(actor()?.job==="journalist")return; // hold R or the skill pointer
   if(view.traceAim||actor()?.traceChannel||hunting()&&actor()?.skillLock>0)return;
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
   if(hunting()&&(skillOf(actor()).passive||recoveringAttack(actor())&&!canBreakLight(actor())||swinging(actor())))return;
@@ -1430,6 +1455,9 @@ function requestExitCancel(){
 }
 function clearControls() {
   const opening=game&&!hunting()&&actor()?.exitPose;
+  const wasPhoto=photoPointer!=null||keys.has("KeyR")||actor()?.photoAiming;
+  releasePhotoPointer();
+  if(wasPhoto&&game&&lobby&&!hosting())lobby.send({type:"input",input:{...aimForControls(),forward:0,right:0,run:false,light:view.light,lightLife:view.lightLife,photoHold:false}});
   questUI.stopHold();
   closeLift({capture:false});
   traceGesture.cancel();
@@ -1514,7 +1542,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyF" && !hunting()) toggle();
   if (e.code === "Escape" || e.code === "KeyP") pause();
 });
-window.addEventListener("keyup", (e) => {keys.delete(e.code);questUI.keyUp(e);if(e.code==="KeyQ")traceGesture.finish("key");});
+window.addEventListener("keyup", (e) => {keys.delete(e.code);questUI.keyUp(e);if(e.code==="KeyQ")traceGesture.finish("key");if(e.code==="KeyR")sendPhotoRelease();});
 window.addEventListener("blur", () => {
   clearControls();
   if (!lobby) pause();
@@ -1588,7 +1616,7 @@ canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = rele
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearControls(); });
 for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(name, clearControls);
 window.addEventListener("orientationchange", clearControls);
-window.visualViewport?.addEventListener("resize", () => { if (movement || look || traceGesture.active) clearControls(); });
+window.visualViewport?.addEventListener("resize", () => { if (movement || look || traceGesture.active || photoPointer!=null) clearControls(); });
 $("use").onpointerdown = useItem;
 $("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
 $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
@@ -1608,7 +1636,12 @@ traceButton.onpointerup=e=>{
 traceButton.onpointercancel=traceButton.onlostpointercapture=e=>traceGesture.finish("pointer",e.pointerId,true);
 traceButton.onclick=e=>{if(e.detail===0&&actor()?.perk!=="trace")requestPerk();};
 $("attack").onclick=e=>{if(e.detail===0)requestAttack();};
-$("skill").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useSkill();};
+$("skill").onpointerdown=e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();
+  if(actor()?.job!=="journalist")return useSkill();
+  if(photoReady(actor())&&active()&&!hiding()&&!monitoring()&&!questUI.open&&!spectating()){photoPointer=e.pointerId;try{$("skill").setPointerCapture(e.pointerId);}catch{}}
+};
+$("skill").onpointerup=$("skill").onpointercancel=$("skill").onlostpointercapture=e=>{if(photoPointer===e.pointerId){releasePhotoPointer();sendPhotoRelease();}};
 $("skill").onclick=e=>{if(e.detail===0)useSkill();};
 $("drop").onclick = dropSelected;
 $("prevFeed").onclick = () => channel = -1;
@@ -2129,6 +2162,7 @@ function update(now, dt) {
     ...aim,
     light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel, attack, perk,
+    ...(photoPressed()?{photoHold:true}:{}),
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,2)}:{}),
     ...axes,
@@ -2270,7 +2304,17 @@ function frame(now) {
   if(profile)scene.profileStart();
   const cpuStart=profile?performance.now():0;
   const film=shot()||localImpactFrame(now);
-  const rendered=scene.render(now,renderGame,me,view,film);
+  const photo=photoHeld()&&!film;
+  if(actor()?.job==="journalist"&&actor()?.photoSeq>0&&actor()?.photoSeq!==view.photoSeq){view.photoSeq=actor().photoSeq;view.photoFlashAt=now;}
+  const photoCard=$("photoAim");
+  photoCard.hidden=!photo;
+  $("hud").classList.toggle("photoCaptured",!!(actor()?.job==="journalist"&&now-(view.photoFlashAt??-Infinity)<150));
+  if(photo){
+    const held=Math.min(JOURNALIST.focus,actor()?.photoProgress||0);
+    $("photoProgress").value=held;
+    $("photoStatus").textContent=held>0?"กำลังจับภาพ "+held.toFixed(1)+" / 3.5 วิ":"เล็งผีค้างไว้ · ไม่เกิน 15 ม.";
+  }
+  const rendered=scene.render(now,renderGame,me,photo?{...view,perspective:1}:view,film);
   if(rendered)$("loading").hidden=true;
   if(profile){
     const at=performance.now(),stats=scene.profileEnd(),p=actor();

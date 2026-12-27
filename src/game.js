@@ -1,3 +1,4 @@
+import { cancelPhotoAim,tickPhotoAim,journalistBotAim } from "./journalist.js";
 import {recordTeamHitReveal,recordTeamDownReveal,tickTeamHitReveal,teamHitRevealFor} from "./team-hit-reveal.js";
 import { tickHunterSkillLock } from "./hunter-skill-lock.js";
 import { dormTaskClaims } from "./dorm-task-focus.js";
@@ -138,7 +139,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
 }
 
 function dropCarriedItems(game, player) {
-  cancelExitOpening(game,player);cancelQuestWork(game,player);
+  cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);
   // Release unique quest items before flipping the eliminated flag. Their
   // existing IDs and location remain authoritative and teammates can recover.
   if(player.hospitalHide)leaveHospitalHide(game,player,true);
@@ -591,7 +592,7 @@ function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{
 function applyHunterImpact(game,g,victim,dt,controlled){
     const [slot, target] = victim;
     if(target.shield>0){blockHitRecovery(g);return;}
-    cancelExitOpening(game,target);
+    cancelPhotoAim(target,true);cancelExitOpening(game,target);
     recordTeamHitReveal(game,target,g);
     const finalHeart=(target.lives??RULES.lives)<=1;
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
@@ -650,7 +651,7 @@ export function step(game, inputs, dt) {
   for (const [slot, player] of Object.entries(game.players)) {
     if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
     if (player.eliminated || player.downed) {
-      cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
+      cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
       const input = inputs[slot];
       // A downed survivor may crawl slowly on the current floor, never
       // use objects, sprint, hide or force a stair transition. Do not
@@ -686,16 +687,17 @@ export function step(game, inputs, dt) {
     player.noiseWait=Math.max(0,(player.noiseWait||0)-dt);
     tickAnimation(player,dt);
     tickPower(player, dt);
-    if(tickTravel(player,inputs[slot],dt,game)){cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
-    const input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    if(tickTravel(player,inputs[slot],dt,game)){cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
+    let input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
+    if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     const opening=tickExitOpening(game,player,input,dt);
     if(input?.use==="exit:cancel")input.use=false;
-    if(opening)recordListenActivity(game,player,"repair");
+    if(opening){cancelPhotoAim(player);recordListenActivity(game,player,"repair");}
     if(game.dorm){
       tickWork(game,player,input,dt,slot);
-      if(game.result)return;
-      if(player.eliminated)continue; // an individual escape ends this actor’s tick
+      if(game.result){cancelPhotoAim(player);return;}
+      if(player.eliminated){cancelPhotoAim(player,true);continue;} // an individual escape ends this actor’s tick
     }
     const previousCamera=player.camera, previousHidden=player.hidden;
     const questMove=player.questPose&&input&&(Math.hypot(input.forward||0,input.right||0)>.12||input.skill||input.ward||input.drop);
@@ -705,7 +707,7 @@ export function step(game, inputs, dt) {
       if(typeof input.use==="string"&&input.use.startsWith("quest:"))input.use=false;
     }
     if (updateCamera(game, player, input, dt) || updateHiding(player, input, dt, game) || !input) {
-      cancelQuestWork(game,player);delete player.repair;
+      if(!input)tickPhotoAim(game,player,undefined,dt);else cancelPhotoAim(player);cancelQuestWork(game,player);delete player.repair;
       if(previousCamera!=null&&player.camera!==previousCamera){recordListenActivity(game,player,"camera");if(player.camera==null)animate(player,"stopCamera");}
       if(previousHidden&&!player.hidden){recordListenActivity(game,player,"leave");animate(player,"leave");}
       continue;
@@ -728,7 +730,8 @@ export function step(game, inputs, dt) {
     const { x, z } = player;
     const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
     if(!guardDashing)move(game, player, input, dt);
-    if(player.transit)continue;
+    if(player.transit){cancelPhotoAim(player,true);continue;}
+    if(tickPhotoAim(game,player,input,dt,{stun:(g,seconds)=>asHunter(game,g,()=>stunGhost(game,seconds)),onPhoto:()=>{recordListenActivity(game,player,"skill");emitNoise(game,player,"device",{slot});animate(player,"photo");}}))input.skill=false;
     const travel=Math.hypot(player.x-x,player.z-z);
     player.motion=travel/Math.max(dt,.0001);
     player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);

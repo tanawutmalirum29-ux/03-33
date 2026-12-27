@@ -53,3 +53,35 @@ test("only a cloaked live Blackout leaves a shadow, not spectators, CCTV users, 
   g.power=6;g.type="warden";assert.equal(cloakShadowHint(game,p),null);
   g.type="blackout";g.active=false;assert.equal(cloakShadowHint(game,p),null);
 });
+
+test("two cloaked Blackouts each retain a floor contact patch on real hospital/dorm floors with no hidden target coordinates",async()=>{
+ const {cloakShadowHints}=await import('../src/ghost-powers.js');
+ const {hospitalPlans,B,F1,F2,ROOF}=await import('../src/hospital-plan.js');
+ const {clear}=await import('../src/floor.js');
+ for(const map of ['dorm','hospital']){
+  const game=newGame([0,8,9],{map,dormV2:map==='dorm',ghostSlot:8,ghostType:'blackout',secondGhost:{slot:9,type:'blackout'}});
+  const p=game.players[0];
+  const floors=map==='hospital'?[B,F1,F2,ROOF]:[1,2,3,4];
+  for(const floor of floors){
+   if(map==='hospital')Object.assign(p,hospitalPlans[floor].rooms[0].spawn);
+   else Object.assign(p,{x:map==='dorm'?-15:0,z:0,v2:true});
+   p.floor=floor;
+   // Pick a pair of genuine visible walkable floor patches.
+   const candidates=[];
+   for(let i=0;i<48&&candidates.length<2;i++){
+    const angle=i*Math.PI/24,x=p.x+Math.cos(angle),z=p.z+Math.sin(angle),point={x,z,floor,...(game.dorm?{v2:true}:{})};
+    if(clear(x,z,floor,true,true,game)&&sight(p,point,game)&&(!candidates.length||Math.hypot(candidates[0].x-x,candidates[0].z-z)>.6))candidates.push(point);
+   }
+   if(candidates.length<2){ // use a verified department station if spawn surrounded by props
+    if(map==='hospital'){let found=false;for(const room of hospitalPlans[floor].rooms){Object.assign(p,room.station);p.floor=floor;candidates.length=0;for(let i=0;i<48&&candidates.length<2;i++){const angle=i*Math.PI/24,x=p.x+Math.cos(angle),z=p.z+Math.sin(angle),q={x,z,floor};if(clear(x,z,floor,true,true,game)&&sight(p,q,game)&&(!candidates.length||Math.hypot(candidates[0].x-x,candidates[0].z-z)>.6))candidates.push(q);}if(candidates.length===2){found=true;break;}}assert(found);}
+    else {for(const x of [-21,-16,8,15,20]){Object.assign(p,{x,z:-10});candidates.length=0;for(let i=0;i<48&&candidates.length<2;i++){const angle=i*Math.PI/24,xx=p.x+Math.cos(angle),zz=p.z+Math.sin(angle),q={x:xx,z:zz,floor,v2:true};if(clear(xx,zz,floor,true,true,game)&&sight(p,q,game)&&(!candidates.length||Math.hypot(candidates[0].x-xx,candidates[0].z-zz)>.6))candidates.push(q);}if(candidates.length===2)break;}}
+   }
+   assert.equal(candidates.length,2,map+' floor '+floor);
+   [game.ghost,game.partner].forEach((g,i)=>Object.assign(g,candidates[i],{active:true,delay:0,power:6,hearts:4}));
+   const hints=cloakShadowHints(game,p);assert.equal(hints.length,2);
+   const frame=stateFor(game,0);assert.equal(cloakShadowHints(frame,frame.players[0]).length,2);
+   for(const g of [frame.ghost,frame.partner])assert(!Object.hasOwn(g,'x')&&!Object.hasOwn(g,'z')&&Object.hasOwn(g,'shadowHint'));
+   game.partner.hearts=0;assert.equal(cloakShadowHints(game,p).length,1);
+  }
+ }
+});

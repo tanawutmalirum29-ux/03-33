@@ -1,3 +1,4 @@
+import { JOURNALIST,photoUsesLeft } from "./journalist-rules.js";
 import { skillCooldown } from "./ghost-perks.js";
 import { skillOf, guardUsesLeft, noviceUsesLeft } from "./abilities.js";
 
@@ -8,12 +9,13 @@ export function skillPresentation(actor, blocked=false) {
   const id=actor.job||actor.type;
   const power=Math.max(0,Number(actor.power)||0);
   const recharge=Math.max(0,Number(actor.recharge)||0,actor.type?Number(actor.skillLock)||0:0);
-  const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):null;
+  const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):actor.job==="journalist"?photoUsesLeft(actor):null;
   blocked=blocked||remaining===0;
-  const state=ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
-  const seconds=Math.ceil(power||recharge);
+  const aiming=id==="journalist"&&!!actor.photoAiming&&!recharge;
+  const state=aiming?"active":ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
+  const seconds=Math.ceil(aiming?JOURNALIST.focus-(actor.photoProgress||0):power||recharge);
   const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/Math.max(skillCooldown(actor,ability.cooldown),actor.type&&actor.skillLock>0?30:0))):0;
-  const label=ability.skill+(ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
+  const label=ability.skill+(aiming?" · เล็งอีก "+seconds+" วิ":ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
   return {id,state,seconds,remaining,range:fraction,disabled:!!(recharge||blocked||ability.passive),label:label+(remaining===null?"":" · เหลือ "+remaining+" ครั้ง"),title:ability.skill+" — "+ability.detail};
 }
 export function syncSkillButton(button,actor,blocked=false) {

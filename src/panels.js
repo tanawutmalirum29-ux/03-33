@@ -51,7 +51,13 @@ function present(button, heading, question) {
   box.inert = true;
   popup.hidden = false;
   $("popupTitle").textContent = heading;
-  $("choiceList").hidden = question;
+  const list=$("choiceList");
+  list.hidden = question;
+  // A role grid is a special presentation; don't leak its layout or ARIA
+  // semantics into difficulty, room code, warp, perk or confirmation dialogs.
+  list.classList.remove("characterList","practiceOpponentList");
+  list.setAttribute("role","listbox");
+  $("popupCard").classList.remove("characterPicker");
   $("question").hidden = !question;
   $("popupCard").setAttribute("role", question ? "alertdialog" : "dialog");
   $("popupCard").scrollTop = 0;
@@ -74,6 +80,47 @@ export function choosePerkPopup(button,items,current,onPick,heading="เลื�
  function update(id){const item=items.find(x=>x.key===id);selected=id;for(const b of grid.children)b.setAttribute("aria-selected",String(b.value===id));detail.textContent=item.name+" · "+item.detail+(item.disabled?" (ใช้กับตัวละครหรือจำนวนคนปัจจุบันไม่ได้)":"");confirm.disabled=!!item.disabled;}
  for(const item of items){const b=document.createElement("button");b.type="button";b.value=item.key;b.setAttribute("role","option");b.setAttribute("aria-label",item.name);b.title=item.name;b.dataset.unavailable=String(!!item.disabled);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-perk-'+item.key+'"/></svg>';b.onclick=()=>update(item.key);grid.append(b);}
  confirm.onclick=()=>{hidePopup();onPick(selected);};list.append(grid,detail,confirm);update(items.some(x=>x.key===current)?current:items[0].key);grid.querySelector('[aria-selected="true"]')?.focus();
+}
+
+// Shared by lobby, solo and practice. Previewing a role is deliberately
+// separate from committing it, so reading a skill cannot replace a seat.
+export function chooseCharacterPopup(button,heading,items,current,onPick){
+  if(!items.length)return;
+  const list=$("choiceList");present(button,heading,false);
+  button.setAttribute("aria-expanded","true");list.replaceChildren();
+  list.classList.add("characterList");list.setAttribute("role","group");
+  $("popupCard").classList.add("characterPicker");
+  const grid=document.createElement("div");grid.className="characterGrid";
+  grid.setAttribute("role","listbox");grid.setAttribute("aria-labelledby","popupTitle");
+  const detail=document.createElement("div");detail.className="characterDetail";detail.setAttribute("aria-live","polite");
+  const detailTitle=document.createElement("b"),description=document.createElement("p");detail.append(detailTitle,description);
+  const confirm=document.createElement("button");confirm.type="button";confirm.className="characterConfirm";confirm.textContent="ยืนยัน";
+  let selected=current;
+  function update(id){
+    const item=items.find(x=>x.key===id);if(!item)return;
+    selected=id;for(const tile of grid.children)tile.setAttribute("aria-selected",String(tile.value===id));
+    detailTitle.textContent=item.name+(item.skill?" · "+item.skill:"");
+    description.textContent=item.detail||"";description.hidden=!item.detail;
+    confirm.disabled=!!item.disabled;confirm.setAttribute("aria-label","ยืนยัน · "+item.name);
+  }
+  for(const item of items){
+    const tile=document.createElement("button");tile.type="button";tile.className="characterTile";tile.value=item.key;
+    tile.setAttribute("role","option");tile.setAttribute("aria-label",item.name+(item.skill?" · "+item.skill:""));
+    tile.disabled=!!item.disabled;
+    if(item.image){const portrait=document.createElement("img");portrait.src=item.image;portrait.alt="";portrait.className="characterPortrait";portrait.draggable=false;tile.append(portrait);}
+    else{
+      const icon=document.createElementNS("http://www.w3.org/2000/svg","svg");icon.classList.add("characterPortrait","characterGlyph");icon.setAttribute("viewBox","0 0 24 24");icon.setAttribute("aria-hidden","true");
+      const use=document.createElementNS("http://www.w3.org/2000/svg","use");use.setAttribute("href",item.icon||"#i-person");icon.append(use);tile.append(icon);
+    }
+    const text=document.createElement("span");text.className="characterText";
+    const name=document.createElement("b");name.textContent=item.name;text.append(name);
+    if(item.skill){const skill=document.createElement("small");skill.textContent=item.skill;text.append(skill);}
+    tile.append(text);tile.onclick=()=>update(item.key);grid.append(tile);
+  }
+  confirm.onclick=()=>{if(confirm.disabled)return;hidePopup();onPick(selected);};
+  list.append(grid,detail,confirm);
+  update(items.some(x=>x.key===current&&!x.disabled)?current:(items.find(x=>!x.disabled)||items[0]).key);
+  (grid.querySelector('[aria-selected="true"]:not(:disabled)')||confirm).focus({preventScroll:true});
 }
 
 export function chooseFrom(button,heading,items,current,onPick){
@@ -179,12 +226,16 @@ export function setupPanels(dismiss) {
     }
     if (popupOpen()) {
       e.stopPropagation();
-      if (!$("choiceList").hidden && ["ArrowUp","ArrowDown","Home","End"].includes(e.code)) {
+      const list=$("choiceList"),grid=list.querySelector(".characterGrid");
+      const directional=grid?["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End"]:["ArrowUp","ArrowDown","Home","End"];
+      if (!list.hidden && directional.includes(e.code)) {
         e.preventDefault();
-        const options = Array.from($("choiceList").querySelectorAll('[role="option"]:not(:disabled)'));
+        const options = Array.from(list.querySelectorAll('[role="option"]:not(:disabled)'));
         if(!options.length)return;
         const i = options.indexOf(document.activeElement);
-        const next = e.code === "Home" ? 0 : e.code === "End" ? options.length-1 : i+(e.code === "ArrowUp" ? -1 : 1);
+        const columns=grid?getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length:1;
+        const delta=e.code==="ArrowUp"?-columns:e.code==="ArrowDown"?columns:e.code==="ArrowLeft"?-1:1;
+        const next = e.code === "Home" ? 0 : e.code === "End" ? options.length-1 : i<0?0:i+delta;
         options[(next+options.length)%options.length].focus();
       }
     }

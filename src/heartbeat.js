@@ -3,6 +3,7 @@
 import { sanityFear } from "./sanity-ui.js";
 import { emitNoise, pruneFearSound } from "./hearing.js";
 import { distance, sight } from "./floor.js";
+import { isCloaked } from "./ghost-powers.js";
 export const HEARTBEAT_RANGE=15;
 export const HEARTBEAT_SECOND_PHASE=.22;
 const clamp=value=>Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
@@ -12,7 +13,7 @@ export function heartbeatTarget(game,p){
  if(!p||p.eliminated||p.escaped||game.result)return 0;
  let strength=sanityFear(game,p);
  for(const g of [game.ghost,game.partner]){
-  if(!g?.active||g.hearts===0||g.floor!==p.floor||g.transit)continue;
+  if(!g?.active||g.hearts===0||isCloaked(g)||g.floor!==p.floor||g.transit)continue;
   const d=distance(p,g);
   if(!Number.isFinite(d)||d>=HEARTBEAT_RANGE)continue;
   const proximity=smooth(clamp(1-d/HEARTBEAT_RANGE));

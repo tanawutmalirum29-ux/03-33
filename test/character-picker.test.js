@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// A tiny DOM boundary fixture: verify the actual panel controller, not a
+// duplicated selection algorithm. Browser layout is covered separately.
+class Node {
+ constructor(tag='div'){
+  this.tag=tag;this.children=[];this.attrs={};this.hidden=false;this.classes=new Set();this.dataset={};this.value='';this.textContent='';
+  this.classList={add:(...v)=>v.forEach(x=>this.classes.add(x)),remove:(...v)=>v.forEach(x=>this.classes.delete(x)),contains:v=>this.classes.has(v),toggle:(v,yes)=>yes?this.classes.add(v):this.classes.delete(v)};
+ }
+ append(...children){this.children.push(...children);}
+ replaceChildren(...children){this.children=children;}
+ setAttribute(k,v){this.attrs[k]=v;}
+ getAttribute(k){return this.attrs[k];}
+ focus(){document.activeElement=this;}
+ querySelector(selector){if(selector.includes('aria-selected'))return this.children.find(n=>n.attrs['aria-selected']==='true'&&!n.disabled)||null;return null;}
+ get firstElementChild(){return this.children[0];}
+}
+const original=globalThis.document,ids={};
+globalThis.document={getElementById:id=>ids[id]??=new Node(),createElement:tag=>new Node(tag),createElementNS:(_,tag)=>new Node(tag),activeElement:null};
+ids.popup=new Node();ids.popup.hidden=true;
+const {chooseCharacterPopup,chooseFrom,hidePopup}=await import('../src/panels.js');
+const {jobs,ghosts}=await import('../src/abilities.js');
+const roles=data=>Object.entries(data).map(([key,role])=>({key,name:role.name,skill:role.skill,detail:role.detail,image:'data:image/webp;base64,fixture'}));
+const select=()=>ids.choiceList.children[0].children;
+const detail=()=>ids.choiceList.children[1];
+const confirm=()=>ids.choiceList.children[2];
+
+test('all seven character tiles preview one real skill detail and require explicit confirmation',()=>{
+ const opener=new Node('button'),picked=[];chooseCharacterPopup(opener,'เลือกตัวละคร',roles(jobs),'runner',id=>picked.push(id));
+ assert.equal(select().length,7);assert.equal(ids.choiceList.attrs.role,'group');assert.equal(select().filter(t=>t.attrs['aria-selected']==='true').length,1);
+ assert.equal(document.activeElement.value,'runner');assert.match(detail().children[0].textContent,/นักวิ่ง/);
+ const journalist=select().find(t=>t.value==='journalist');assert(journalist);
+ assert.equal(journalist.children[1].children[0].textContent,jobs.journalist.name);assert.equal(journalist.children[1].children[1].textContent,jobs.journalist.skill);
+ journalist.onclick();assert.deepEqual(picked,[]);assert.equal(detail().children[1].textContent,jobs.journalist.detail);assert.equal(journalist.attrs['aria-selected'],'true');
+ assert.equal(confirm().attrs['aria-label'],'ยืนยัน · '+jobs.journalist.name);confirm().onclick();assert.deepEqual(picked,['journalist']);assert(ids.popup.hidden);assert.equal(document.activeElement,opener);
+});
+test('bot takeover and random ghost tiles preview safely; cancel and other dialog layouts are unrelated',()=>{
+ const opener=new Node('button'),picked=[];const special=[...roles(ghosts),{key:'random',name:'สุ่มชนิดผี',detail:'สุ่มเมื่อเริ่มเกม',icon:'#i-perk-random'},{key:'take-seat',name:'เล่นเป็นผีเอง',detail:'แทนบอทผี',icon:'#i-person'}];
+ chooseCharacterPopup(opener,'เลือกชนิดผี',special,'warden',id=>picked.push(id));assert.equal(select().length,5);
+ select().find(t=>t.value==='take-seat').onclick();hidePopup();assert.deepEqual(picked,[]);
+ chooseCharacterPopup(opener,'เลือกชนิดผี',special,'warden',id=>picked.push(id));select().find(t=>t.value==='random').onclick();confirm().onclick();assert.deepEqual(picked,['random']);
+ chooseFrom(opener,'ความยาก',[{key:'normal',name:'ปกติ'}],'normal',id=>picked.push(id));
+ assert.equal(ids.choiceList.attrs.role,'listbox');assert(!ids.choiceList.classList.contains('characterList'));assert(!ids.popupCard.classList.contains('characterPicker'));
+ ids.choiceList.children[0].onclick();assert.deepEqual(picked,['random','normal']);
+});
+test.after(()=>{globalThis.document=original;});

@@ -119,7 +119,7 @@ export function surfaces() {
 // Painted light pools instead of many point lights and shadow maps.
 export function surface(map, mode, uniforms) {
   return new T.ShaderMaterial({
-    uniforms: { ...uniforms, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
+    uniforms: { ...uniforms, dorm:uniforms.dorm??{value:new T.Vector3()}, hospitalSignal:uniforms.hospitalSignal??{value:new T.Vector4()}, cloakShadow:uniforms.cloakShadow??{value:new T.Vector4()}, cloakShadow2:uniforms.cloakShadow2??{value:new T.Vector4()}, actorVision:{value:0}, roomMask:uniforms.roomMask??{value:new T.Vector2()}, playerView:uniforms.playerView??{value:0},playerEye:uniforms.playerEye??{value:new T.Vector3()},playerLook:uniforms.playerLook??{value:new T.Vector3(0,0,-1)}, voicePulses:uniforms.voicePulses??{value:Array.from({length:4},()=>new T.Vector4())}, voiceFloors:uniforms.voiceFloors??{value:new T.Vector4()}, hauntDimA:uniforms.hauntDimA??{value:new T.Vector4()}, hauntDimB:uniforms.hauntDimB??{value:new T.Vector4()}, image: { value: map }, mode: { value: mode } },
     vertexShader: `
       attribute vec3 tint;
       uniform float hospital;
@@ -156,7 +156,7 @@ export function surface(map, mode, uniforms) {
       uniform vec3 dorm;
       uniform sampler2D image;
       uniform float hospital, mode, lamp, power, time, exposure, restored, blind, ghostSight, actorVision, shadowPass, glowGain, storm;
-      uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow; uniform vec2 roomMask;
+      uniform vec4 pulse, menuKey, hauntDimA, hauntDimB, cloakShadow, cloakShadow2; uniform vec2 roomMask;
       uniform vec4 voicePulses[4], voiceFloors;
       uniform vec4 hospitalRoomRects[4], hospitalRoomLayers, hospitalSignal;
       uniform float playerView; uniform vec3 playerEye, playerLook;
@@ -441,11 +441,17 @@ export function surface(map, mode, uniforms) {
         // not a glowing marker or a floating plane. Walls and objects
         // retain their ordinary depth and lighting. Stair tread tops are
         // included; the height tolerance covers the discrete step height.
-        if(cloakShadow.w>0. && norm.y>.85 && abs(worldPos.y-cloakShadow.z)<.13 && (mode==2.||mode==0.)){
-          vec2 delta=(worldPos.xz-cloakShadow.xy)/vec2(.53,.48);
-          float edge=length(delta)+.065*sin(delta.x*7.+delta.y*4.);
-          float contact=1.-smoothstep(.10,1.,edge);
-          result*=1.-cloakShadow.w*contact*contact;
+        // Include concrete/plaster B1 and rooftop slabs, not just tile.
+        if((cloakShadow.w>0.||cloakShadow2.w>0.) && norm.y>.85 && (mode==2.||mode==0.||mode==3.)){
+          for(int mark=0;mark<2;mark++){
+            vec4 shadow=mark==0?cloakShadow:cloakShadow2;
+            if(shadow.w>0. && abs(worldPos.y-shadow.z)<.13){
+              vec2 delta=(worldPos.xz-shadow.xy)/vec2(.53,.48);
+              float edge=length(delta)+.065*sin(delta.x*7.+delta.y*4.);
+              float contact=1.-smoothstep(.10,1.,edge);
+              result*=1.-shadow.w*contact*contact;
+            }
+          }
         }
         #ifdef BLACKOUT_BODY
           if(veil.w>0.){

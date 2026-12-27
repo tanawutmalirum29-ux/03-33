@@ -1,3 +1,4 @@
+import { JOURNALIST } from "./journalist-rules.js";
 import {hospitalStairStep} from "./hospital-plan.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { cancelTrace } from "./trace-state.js";
@@ -23,14 +24,16 @@ export const jobs = {
     detail: "เดินและวิ่งเร็วขึ้น 20% 5 วินาที เดินเงียบ แต่การวิ่งยังมีเสียง" },
   medic: { name: "พยาบาล", skill: "คุ้มกัน", cooldown: 38, duration: 4,
     detail: "ป้องกันตัวเองและเพื่อนที่มองเห็นในระยะ 6 เมตรจากการถูกจับ 4 วินาที" },
-  blind: { name: "คนตาบอด", skill: "เคาะไม้เท้า", cooldown: 26, duration: ECHO.duration,
+  blind: { name: "คนตาบอด", skill: "เคาะไม้เท้า", cooldown: 30, duration: ECHO.duration,
     detail: "มองใกล้เป็นเงาสีเทา เคาะส่งคลื่นผ่านพื้นและผนังภายในระยะคลื่น เห็นรูปทรงชัดของผี 9 วินาที เพื่อนเห็น 4 วินาที ผีใกล้ ๆ อาจได้ยิน" },
   guard: { name: "รปภ.", skill: "พุ่งชน", cooldown: 28, duration: 5/9,
-    detail: "พุ่งตรง 5 เมตร หากชนผีจริงจะสตั้น 2 วินาที ไม่ทะลุสิ่งกีดขวาง · ใช้ได้ 3 ครั้งต่อรอบ" },
+    detail: "พุ่งตรง 5 เมตร หากชนผีจริงจะสตั้น 2.2 วินาที ไม่ทะลุสิ่งกีดขวาง · ใช้ได้ 3 ครั้งต่อรอบ" },
   novice: { name:"สามเณร", skill:"วงศักดิ์สิทธิ์", cooldown:NOVICE_FIELD.cooldown, duration:NOVICE_FIELD.duration,
-    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง · คูลดาวน์ 30 วิ · ผี 1 ตัวใช้ได้ 3 ครั้ง ผี 2 ตัวใช้ได้ 5 ครั้ง" },
+    detail:"สร้างวงรัศมี 5 ม. อยู่กับที่ 8 วิ ผีในเขตและไม่ถูกกำแพงกั้นจะเคลื่อนที่ช้าลง 30% และเสีย 1.5 หัวใจหนึ่งครั้งต่อวง · คูลดาวน์ 45 วิ · ผี 1 ตัวใช้ได้ 3 ครั้ง ผี 2 ตัวใช้ได้ 5 ครั้ง" },
   electrician: { name:"ช่างไฟ", skill:"ช่างเปิดทาง", passive:true, cooldown:0, duration:0,
     detail:"ติดตัว · ทำงานเปิดทางหนีขั้นสุดท้ายเร็วขึ้น 25% ทุกทาง (จาก 50 เหลือ 40 วินาทีเมื่อทำคนเดียวจนเสร็จ) ไม่เพิ่มความเร็วภารกิจหรือมินิเกมอื่น" },
+  journalist: {name:"นักข่าว",skill:"แสงแฟลชหลักฐาน",cooldown:JOURNALIST.cooldown,duration:0,
+    detail:"กดค้างแล้วเล็งกล้องไปที่ผีในระยะ 15 ม. 3.5 วิ ต่อเนื่อง ถ่ายสำเร็จเผยตำแหน่งแก่ทีม 10 วิ หากถ่ายด้านหน้าผีจะสตั้น 1.5 วิ · คูลดาวน์ 40 วิ · ใช้ได้ 2 ครั้ง" },
 };
 export const ghosts = {
   warden: { name: "ผู้เฝ้าชั้น", skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -49,7 +52,7 @@ export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
   actor.power = Math.max(0, actor.power - dt);
 }
-export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2,uses:3});
+export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2.2,uses:3});
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
 export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
 export function guardDashReady(game,p){
@@ -111,6 +114,7 @@ export function activate(game, actor) {
   const g = game.ghost;
   if (actor.eliminated || actor.downed || actor.recharge || actor.hidden) return;
   if (actor === g && (!g.active || hunterSkillLocked(g) || g.traceAiming || g.traceChannel || g.delay || g.stun || listening(g) || dashing(g) || swinging(g) || (recoveringAttack(g)&&!canBreakLight(g)) || (g.frozen&&!canBreakLight(g)))) return;
+  if(actor.job==="journalist")return; // the camera has a continuous host input path
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);

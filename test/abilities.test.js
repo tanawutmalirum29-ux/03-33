@@ -106,7 +106,7 @@ test("cane hearing falls off with distance and cover, reveals only the impact an
   tap(game,p,()=>0.01);
   assert(g.heard && !g.trail);
   wait(game,4.1);
-  assert(!g.heard);
+  assert(!g.noises.some(c=>c.kind==="cane")); // actual fear sounds may still be heard
 });
 
 test("personal powers retain separate cooldowns and the guard stuns without shortening wards", () => {
@@ -123,7 +123,7 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
   // A mistimed dash spends a use but cannot stun an intangible ghost.
   const start={x:guard.x,z:guard.z};activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,0);assert.equal(guardUsesLeft(guard),2);
   g.power=0;guard.recharge=0;Object.assign(guard,start,{yaw:0});g.x=guard.x;g.z=guard.z-3;
-  assert(guardCanStun(game,guard));activate(game,guard);assert.equal(g.stun,0);tickGuardDash(game,guard,.6);assert.equal(g.stun,2);
+  assert(guardCanStun(game,guard));activate(game,guard);assert.equal(g.stun,0);tickGuardDash(game,guard,.6);assert.equal(g.stun,2.2);
   assert.equal(guard.recharge,jobs.guard.cooldown);assert(!isCloaked(g));
   // A subsequent guard's valid stun does not shorten a longer ward.
   guard.recharge=0;g.stun=3.5;Object.assign(guard,start,{yaw:0});
@@ -158,7 +158,7 @@ test("a guard cannot stun across floors, outside dash range, through walls or a 
   game.installed=1;
   assert(!guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.7);assert.equal(g.stun,0);
   Object.assign(p,{x:14.6,z:-9,floor:2,yaw:-Math.PI/2,recharge:0});game.installed=2;
-  assert(guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.6);assert.equal(g.stun,2);
+  assert(guardCanStun(game,p));activate(game,p);tickGuardDash(game,p,.6);assert.equal(g.stun,2.2);
 });
 
 test("both roles can stop, reverse and walk continuously up and down both flights without a floor jump", () => {
@@ -232,7 +232,7 @@ test("watching a ghost on stairs cannot stop it, but a guard's same-flight stun 
     assert(guardCanStun(game,p));
     act(game,{skill:true,yaw:p.yaw});
     for(let i=0;i<24&&!g.stun;i++)act(game,{yaw:p.yaw});
-    assert(g.stun>.75&&g.stun<=.8&&!g.power);
+    assert(g.stun>.83&&g.stun<=.88+1e-9&&!g.power);
     const stopped=height(g);
     act(game,{skill:true,forward:1,run:true,yaw:s.dir===1?Math.PI:0},1);
     assert.equal(height(g),stopped);
@@ -270,4 +270,11 @@ test("every tread accepts normal look, strafe, stop and backpedal controls witho
       assert.equal(p.floor, floor);
     }
   }
+});
+
+test("blind and novice new base cooldowns are enforced by host skill activation",()=>{
+ for(const [job,seconds] of [["blind",30],["novice",45]]){
+   const game=newGame([0,1],{ghostSlot:1,careers:{0:job}}),p=game.players[0];
+   activate(game,p);assert.equal(p.recharge,seconds);assert.equal(jobs[job].cooldown,seconds);
+ }
 });

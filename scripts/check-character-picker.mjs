@@ -1,0 +1,71 @@
+// Real game entry point + actual role-picker, with isolated local lobby
+// authority (no public room, WAN, or fake role state).
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+const folder=await fs.mkdtemp(path.join(os.tmpdir(),'compact-character-picker-'));
+try{
+ await fs.cp('public',folder,{recursive:true});
+ const source=await fs.readFile('src/main.js','utf8');
+ await build({stdin:{contents:source+`
+let authority;
+window.__pickerLobby=()=>{
+ lobby=null;resetRound();authority=createRoom('normal','ทดสอบชื่อยาวมาก',true);syncMembers(authority,[]);addBot(authority,1);addGhostBot(authority,0,8);
+ lobby={host:true,inGame:false,closed:false,status:'ready',economy:true,everyReady:true,signalReady:true,
+  members:()=>[],connected:()=>[],canStart:()=>true,snapshot:()=>({code:'TEST99',host:true,token:'fixture-token'}),close(){},send(){},
+  voice:{status:()=> 'off',update(){},speech:()=>[],activeSpeakers:()=>[],musicSpeaking:()=>false}};
+ showRoom(authority,0);return window.__pickerState();
+};
+window.__pickerState=()=>({job:authority.careers[0],bot:authority.careers[authority.botSlots[0]],ghost:authority.ghostType,random:authority.ghostRandom});
+window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');showAbilities();};
+`,resolveDir:path.resolve('src')},bundle:true,format:'iife',outfile:path.join(folder,'game.js')});
+ console.log('BUNDLE_READY');
+ const binary=process.env.CHROMIUM_BINARY_MODULE?(await import(process.env.CHROMIUM_BINARY_MODULE)).default:null;
+ const browser=await chromium.launch({executablePath:binary?await binary.executablePath():process.env.CHROMIUM_EXECUTABLE||undefined,args:binary?binary.args:JSON.parse(process.env.CHROMIUM_ARGS||'[]'),headless:true});
+ try{
+ const page=await browser.newPage({viewport:{width:568,height:320},hasTouch:true,isMobile:true,deviceScaleFactor:1});page.setDefaultTimeout(60000);
+ const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGEERROR',e.message)});
+ await page.goto(pathToFileURL(path.join(folder,'index.html')).href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.__pickerLobby==='function');
+ if(await page.locator('#entry').isVisible())await page.locator('#enter').tap();await page.waitForFunction(()=>document.querySelector('#loading').hidden);
+ console.log('ENTRY_READY');
+ await page.evaluate(()=>window.__pickerLobby());console.log('LOBBY_READY');
+ const tap=sel=>page.locator(sel).tap();
+ async function inspect(expected){
+   const layout=await page.evaluate(()=>{
+     const popup=document.querySelector('#popupCard'),grid=document.querySelector('.characterGrid');
+     const hit=el=>{const r=el.getBoundingClientRect(),z=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {rect:[r.x,r.y,r.width,r.height],inside:r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,hit:z===el||el.contains(z)};};
+     return {tiles:[...grid.querySelectorAll('button')].map(b=>({id:b.value,...hit(b),portrait:!!b.querySelector('.characterPortrait'),selected:b.getAttribute('aria-selected'),image:b.querySelector('img')?.naturalWidth||0,check:getComputedStyle(b,'::after').position})),
+       columns:getComputedStyle(grid).gridTemplateColumns.split(/\s+/).length,confirm:hit(document.querySelector('.characterConfirm')),detail:document.querySelectorAll('.characterDetail').length,
+       description:document.querySelector('.characterDetail').textContent,overflow:[popup.scrollWidth-popup.clientWidth,popup.scrollHeight-popup.clientHeight],turned:document.documentElement.classList.contains('turned')};
+   });
+   assert.equal(layout.tiles.length,expected);assert(layout.tiles.every(t=>t.inside&&t.hit&&t.portrait));assert.equal(layout.detail,1);
+   assert(layout.confirm.inside&&layout.confirm.hit,JSON.stringify(layout));assert(layout.overflow.every(n=>n<=1),JSON.stringify(layout));
+   assert.equal(layout.tiles.filter(t=>t.selected==='true').length,1);assert.equal(layout.tiles.find(t=>t.selected==='true').check,'absolute');
+   return layout;
+ }
+ const state=()=>page.evaluate(()=>window.__pickerState());
+ for(const [width,height] of [[568,320],[760,428],[768,1024]]){
+   await page.setViewportSize({width,height});await page.waitForTimeout(200);
+   await tap('.seat[data-index="0"] .seatSelect');let layout=await inspect(7);
+   assert(layout.tiles.every(t=>t.image>0),'all seven authored portraits loaded');
+   assert.equal(layout.columns,4);console.log('LAYOUT',JSON.stringify({width,height,layout}));
+   const before=await state();await tap('.characterTile[value="journalist"]');assert.equal((await state()).job,before.job);
+   assert.match(await page.locator('.characterDetail').textContent(),/แสงแฟลชหลักฐาน/);assert.equal(await page.locator('.characterTile[aria-selected=true]').getAttribute('value'),'journalist');
+   await tap('.characterConfirm');assert.equal((await state()).job,'journalist');
+   await tap('.seat[data-index="0"] .seatSelect');await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>document.activeElement.value),'runner');
+   await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.value),'medic');
+   await page.keyboard.press('Enter');assert.equal((await state()).job,'journalist');await page.keyboard.press('Escape');assert(await page.locator('#popup').isHidden());
+ }
+ await tap('.seat[data-index="1"] .seatSelect');const bot=await inspect(8);assert(bot.tiles.some(t=>t.id==='take-seat'));await tap('.characterTile[value="guard"]');await tap('.characterConfirm');assert.equal((await state()).bot,'guard');
+ await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(5);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
+ await page.evaluate(()=>window.__pickerSolo());await tap('#soloJob');await inspect(7);await tap('.characterTile[value="novice"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloJob').evaluate(e=>e.value),'novice');
+ await tap('#soloGhost');await inspect(3);await tap('.characterTile[value="doll"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloGhost').evaluate(e=>e.value),'doll');
+ await tap('#openPractice');await tap('#practiceJob');await inspect(7);await tap('.characterTile[value="electrician"]');await tap('.characterConfirm');assert.match(await page.locator('#practiceJob').textContent(),/ช่างไฟ/);
+ await tap('#practiceGhost');await inspect(3);await tap('#popupBack');await tap('#practiceLevel');assert(!(await page.locator('#popupCard').evaluate(e=>e.classList.contains('characterPicker'))));await tap('#popupBack');
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS compact role picker: 3 screen sizes, lobby seat/bot/ghost, solo/practice, confirmation, keyboard and dialog cleanup');
+ }finally{await browser.close();}
+}finally{await fs.rm(folder,{recursive:true,force:true});}

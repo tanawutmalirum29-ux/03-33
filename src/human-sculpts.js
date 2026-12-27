@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  journalist:{w:.90,d:.96,jaw:.86,chin:.94,cheek:1.07,nose:.96,brow:.82,mouth:1.01,age:.07,iris:0x5c4d3b},
   electrician:{w:.96,d:.98,jaw:1.04,chin:.95,cheek:1.02,nose:1.01,brow:.98,mouth:.98,age:.13,iris:0x59615d},
   novice:{w:.91,d:.96,jaw:.83,chin:.86,cheek:1.07,nose:.89,brow:.72,mouth:.93,age:0,iris:0x38271d},
   runner:{w:.91,d:.97,jaw:.90,chin:.91,cheek:1.04,nose:1.0,brow:.88,mouth:.96,age:0,iris:0x493525},
@@ -196,6 +197,16 @@ function hairSculpt(b,p,job,s,zAt){
     sculpt(b,band,0x342e35,{steps:28,
       deform:([x,y,z],a)=>[x,y-.007*Math.max(0,Math.cos(a)),z],shade:(x,y,z)=>.93+.10*Math.sin(x*41+y*17)});
     b.box(0,.207,.109,.061,.026,.011,tintColor(p.color,.73));
+  } else if(job==="journalist"){
+    // Ribbed muted green beanie and asymmetrical shoulder-length hair.
+    sculpt(b,[[.188,.111,.116,-.011],[.205,.113,.118,-.011],[.226,.105,.106,-.013],[.250,.085,.082,-.018],[.270,.043,.052,-.025],[.277,.005,.007,-.026]],0x59716b,{steps:28,
+      shade:(x,y,z,a)=>.91+.07*Math.cos(a*34)+.024*Math.sin(y*130)});
+    sculpt(b,[[.191,.113,.119,-.012],[.205,.114,.121,-.013],[.210,.112,.119,-.013]],0x465e59,{steps:26,shade:(x,y,z,a)=>.93+.08*Math.cos(a*32)});
+    for(const side of SIDES){
+      b.tube([[side*.077,.185,.053],[side*.092,.132,.044],[side*.093,.064,.034],[side*.071,.005,.046]],.020,.008,hair);
+      b.tube([[side*.093,.159,-.021],[side*.10,.079,-.044],[side*.087,.001,-.030],[side*.065,-.046,-.018]],.023,.012,hair);
+      b.tube([[side*.068,.173,.066],[side*.087,.104,.059],[side*.079,.052,.051],[side*.057,.002,.056]],.0037,.0018,0x594044);
+    }
   } else if(job==="electrician"){
     // Dark safety goggles with orange seals sit on the brow, never
     // obstructing the actual eyes. The elastic strap follows the scalp.

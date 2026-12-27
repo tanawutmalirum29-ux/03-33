@@ -252,7 +252,7 @@ test("a ready guard can protect a nearby teammate even when someone else is clos
   step(g,{2:{...idle,light:true,skill:true}},0.02);
   assert(g.players[2].guardDash);
   for(let i=0;i<26&&!g.ghost.stun;i++)step(g,{2:{...idle,light:true}},.02);
-  assert(g.ghost.stun>1.9&&g.ghost.stun<=2);
+  assert(g.ghost.stun>2.1&&g.ghost.stun<=2.2);
   assert(!g.ghost.frozen);
   assert.equal(g.ghost.windup,0);
   assert(g.players[2].recharge>27);

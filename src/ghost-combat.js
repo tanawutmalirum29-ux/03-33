@@ -3,12 +3,12 @@ import { listening } from "./listen-perk.js";
 import { isCloaked, dashing } from "./ghost-powers.js";
 import { distance, sight, together } from "./floor.js";
 
-// v0.11.54: authored ranges (2.2/2/2.1 m), retaining 10% wider arc.
+// Authored reach (2.2/2/2.1 m), with a shared 130-degree total arc.
 // Literal metre/degree values avoid rounding artifacts in the HUD.
 export const GHOST_ATTACKS=Object.freeze({
- warden:Object.freeze({reach:2.2,angle:99,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
- doll:Object.freeze({reach:2,angle:82.5,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
- blackout:Object.freeze({reach:2.1,angle:110,windup:.25,strike:.15,recovery:1.26,interruptedRecovery:1.4}),
+ warden:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
+ doll:Object.freeze({reach:2,angle:130,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
+ blackout:Object.freeze({reach:2.1,angle:130,windup:.25,strike:.15,recovery:1.26,interruptedRecovery:1.4}),
 });
 export const attackRules=g=>GHOST_ATTACKS[g.type]||GHOST_ATTACKS.warden;
 export const ATTACK_WALK_FACTOR=1;

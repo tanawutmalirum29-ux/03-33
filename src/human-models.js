@@ -1,3 +1,4 @@
+import {journalistGear} from "./survivors/journalist.js";
 import { electricianGear,electricianGloves,electricianBoots,batchElectrician } from "./survivors/electrician.js";
 import { noviceDress, noviceLeg, noviceSleeve } from "./survivors/novice.js";
 import { runnerHand } from "./survivors/runner-gear.js";
@@ -23,7 +24,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="medic"&&options.archiveMother)Object.assign(p,{archiveMother:true,shirt:0x73928f,hair:0x201b20});
   if(job==="guard"&&options.archiveOwner)Object.assign(p,{archiveOwner:true,shirt:0x9b8261,hair:0x352b24,lower:0x37312c});
   const archive=p.archiveMother||p.archiveOwner;
-  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&materials[job];
+  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&job!=="journalist"&&materials[job];
   const mats=fabric?{plain:fabric,neon:materials.neon,textured:true}:materials;
   p.atlas=layout(p);
   const root=new T.Group();
@@ -45,7 +46,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   const r={root,job,p,hipY,pelvis,spine,neck,head,hem,limbs,questMats:materials};
   root.userData.rig=r;
   if(job==="novice")noviceDress(r,mats);else dress(r,mats);
-  if(archive||job==="novice"||job==="electrician"){
+  if(archive||job==="novice"||job==="electrician"||job==="journalist"){
     r.hair=sculptFace(head,mats,p,job,color,{modelPart,pivot});
   }else r.hair=survivorHead(head,mats,p);
   for(const side of [-1,1]){
@@ -74,9 +75,10 @@ export function makeHuman(materials,job="runner",color,options={}){
   r.harness=pivot(r.gear,"harness",0,0,0,T.Group);
   equipment(r,mats);
   if(job==="electrician")electricianGear(r,mats);
+  if(job==="journalist")journalistGear(r,mats);
   // Keep lamp last for camera, vision and cinematic visibility toggles.
   workLight(r,mats);
-  if(job==="electrician")batchElectrician(root);
+  if(job==="electrician"||job==="journalist")batchElectrician(root);
   bindClothing(r);
   poseHuman(root,{},0,0);
   return root;
