@@ -422,8 +422,6 @@ function haunt(game, inputs, dt) {
   // must not trigger a frame later when a survivor looks away.
   if (input) input.use = input.ward = input.skill = input.drop = input.attack = input.perk = false;
   g.delay = Math.max(0, g.delay - dt);if(g.delay<=1e-9)g.delay=0;
-  // Existing AI decision pacing starts at impact and ages alongside the wipe.
-  if(!controlled&&g.huntRest>0)g.huntRest=Math.max(0,g.huntRest-dt);
   if(!g.delay&&g.rescueRecovery)delete g.rescueRecovery;
   const previousStun=g.stun;
   g.stun = Math.max(0,g.stun-dt);
@@ -502,9 +500,6 @@ function haunt(game, inputs, dt) {
   }
   // Listen starts only when free of beam/stun/attack and locks locomotion
   // and actions. The player may still turn to interpret private echoes.
-  // A bot that just landed a hit pauses to listen before choosing its next target.
-  // This is AI decision pacing, not a hidden speed reduction or player cooldown.
-  if(!controlled&&g.huntRest>0){g.yaw+=dt*.32;tickAttack(game,dt);return;}
   // An explicit fresh tap cancels the existing session. Consume this frame's
   // other taps as while listening, without refunding a charge or resetting cooldown.
   if(controlled&&perk&&listening(g)){
@@ -553,7 +548,7 @@ function haunt(game, inputs, dt) {
     }
     if(dashAttackStrike(g)){
       const victim=tickAttack(game,0);
-      if(victim)applyHunterImpact(game,g,victim,dt,controlled);
+      if(victim)applyHunterImpact(game,g,victim,dt);
     }
     return;
   }
@@ -616,7 +611,7 @@ function haunt(game, inputs, dt) {
   }
   if(hunterDead(g))return;
   const victim=tickAttack(game,dt);
-  if(victim){applyHunterImpact(game,g,victim,dt,controlled);return;}
+  if(victim){applyHunterImpact(game,g,victim,dt);return;}
   if(heldSwing)return;
   if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
   if (controlled) {
@@ -665,7 +660,7 @@ function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{
     settleFinalHeart(game,p,at,0,true);
     return true;
 }
-function applyHunterImpact(game,g,victim,dt,controlled){
+function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
     if(target.shield>0){blockHitRecovery(g);return;}
     interruptFirstAid(game,target,{hit:true});
@@ -698,11 +693,13 @@ function applyHunterImpact(game,g,victim,dt,controlled){
       if(game.result==="lost"||game.seconds<=RULES.penalty+dt)game.lastCatch=at;
       if(!practiceTimerPaused(game))game.seconds-=RULES.penalty;
     }
-    // Each physical contact still uses the ordinary 2.8s wipe at contact.
+    // Each physical contact has exactly the ordinary 2.8s wipe. Once it
+    // completes, a bot resumes its normal sensory/route decision; no second
+    // difficulty-based stationary turn or cooldown follows the animation.
     g.rescueRecovery=true;
     clearBeamCharge(game);
     Object.assign(g, { delay: HIT_RECOVERY_SECONDS, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });
-    if(!controlled&&(game.investigation||!finalHeart))g.huntRest=ghostProfile(g).recover;
+    delete g.huntRest;
 }
 // Runs on the solo player or the friend's computer that created the room.
 export function step(game, inputs, dt) {

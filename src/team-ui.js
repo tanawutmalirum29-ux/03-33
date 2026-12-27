@@ -84,7 +84,7 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
         const sanityBadge=element("span",null,"rosterSanity");
         sanityBadge.setAttribute("role","meter");sanityBadge.setAttribute("aria-valuemin","0");sanityBadge.setAttribute("aria-valuemax","100");
         // Shared SVG symbol, not an emoji dependent on platform/colour font.
-        sanityBadge.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sanity"/></svg><span class="sanityValue" aria-hidden="true"></span>';
+        sanityBadge.innerHTML='<svg class="sanityDim" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg><svg class="sanityBright" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg>';
         vitals.append(sanityBadge);sanityBadges.set(id,sanityBadge);
       }
       row.append(name,vitals);

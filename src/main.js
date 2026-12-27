@@ -1,3 +1,4 @@
+import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
 import {shadowActive,shadowReforming,clearShadow} from "./shadow-skill.js";
 import {auditShadow,inspectShadowDash,inspectShadowObject,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
 import {FIRST_AID} from "./first-aid.js";
@@ -455,21 +456,22 @@ function humanPicker(button,job,current,onPick){
  choosePerkPopup(button,Object.entries(HUMAN_PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),current,onPick,"เลือกเปิร์กมนุษย์");
 }
 $("soloHumanPerk").onclick=()=>humanPicker($("soloHumanPerk"),$("soloJob").value,soloHumanPerk,id=>{soloHumanPerk=id;setHumanPerkIcon($("soloHumanPerk"),id);});
-// Opening a local setup does not render every model into a new texture.
- // The graphical picker already caches real portraits when requested; use
- // those once present, and render the role's existing SVG icon immediately.
-let setupPortraitCache;
-function setupPortrait(id,side,key){
-  const img=$(id),glyph=img.previousElementSibling,url=setupPortraitCache?.[side]?.[key];
+// Content-addressed stills captured from the current game models.
+// No WebGL work, even on the first setup entry or character selection.
+function setupPortrait(id,key){
+  const img=$(id),glyph=img.previousElementSibling,url=ROLE_PORTRAITS[key];
   glyph.querySelector("use").setAttribute("href","#i-skill-"+key);
   img.hidden=!url;glyph.toggleAttribute("hidden",!!url);
+  // A missing asset never leaves the role card empty.
+  img.onerror=()=>{img.hidden=true;glyph.removeAttribute("hidden");};
+  img.onload=()=>{img.hidden=false;glyph.setAttribute("hidden","");};
   if(url&&img.getAttribute("src")!==url)img.src=url;
 }
 function showAbilities() {
   const allowed=eligibleHumanPerks(jobs[$("soloJob").value]);
   if(!allowed.includes(soloHumanPerk))soloHumanPerk=allowed[0]||"composure";
-  setupPortrait("soloHumanPortrait","humans",$("soloJob").value);
-  setupPortrait("soloGhostPortrait","ghosts",$("soloGhost").value);
+  setupPortrait("soloHumanPortrait",$("soloJob").value);
+  setupPortrait("soloGhostPortrait",$("soloGhost").value);
   setHumanPerkIcon($("soloHumanPerk"),soloHumanPerk);
   for (const [id, info] of [["job", jobs[$("soloJob").value]], ["ghost", ghosts[$("soloGhost").value]]]) {
     $(id + "Power").textContent = info.skill;
@@ -505,8 +507,8 @@ function renderPractice(){
   for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
   for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.setAttribute("aria-pressed",String(button.dataset.practiceMap===cfg.map));
   $("practiceJobWrap").hidden=ghost;$("practicePerkWrap").hidden=!ghost;
-  if(!ghost)setupPortrait("practiceHumanPortrait","humans",cfg.job);
-  setupPortrait("practiceGhostPortrait","ghosts",cfg.ghostType);
+  if(!ghost)setupPortrait("practiceHumanPortrait",cfg.job);
+  setupPortrait("practiceGhostPortrait",cfg.ghostType);
   $("practiceJob").textContent=jobs[cfg.job].name;
   $("practiceJobPower").textContent=jobs[cfg.job].skill;
   $("practiceJobDetail").textContent=jobs[cfg.job].detail;
@@ -796,10 +798,7 @@ function respondSeat(decision){
 $("seatAccept").onclick=()=>respondSeat("accept");
 $("seatDecline").onclick=()=>respondSeat($("seatSwap").dataset.incoming==="true"?"decline":"cancel");
 function roleItems(data){
-  const portraits=scene?.lobbyPortraits();
-  setupPortraitCache=portraits;
-  const images=data===ghosts?portraits?.ghosts:portraits?.humans;
-  return Object.entries(data).map(([key,item])=>({key,name:item.name,skill:item.skill,detail:item.detail,image:images?.[key],icon:"#i-skill-"+key}));
+  return Object.entries(data).map(([key,item])=>({key,name:item.name,skill:item.skill,detail:item.detail,image:ROLE_PORTRAITS[key],icon:"#i-skill-"+key}));
 }
 for(const [id,data] of [["soloJob",jobs],["soloGhost",ghosts]]){
   const button=$(id);button.onclick=()=>chooseCharacterPopup(button,button.dataset.label,roleItems(data),button.value,key=>{

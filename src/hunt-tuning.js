@@ -8,9 +8,9 @@ export const HUMAN_SPRINT=4.7;
 export const BASE_SPEED=3.65;
 export const GHOST_SPRINT=5.8;
 export const GHOST_PROFILES=Object.freeze({
- easy:Object.freeze({speed:.85,memory:1.8,soundMemory:1.8,maxSoundMemory:9,patrol:34,chase:5.08,scan:5.5,recover:12}),
- normal:Object.freeze({speed:1,memory:3.2,soundMemory:3.5,maxSoundMemory:14,patrol:27,chase:5.43,scan:3.8,recover:9}),
- hard:Object.freeze({speed:1.11,memory:4.5,soundMemory:5,maxSoundMemory:18,patrol:21,chase:5.8,scan:2.3,recover:6}),
+ easy:Object.freeze({speed:.85,memory:1.8,soundMemory:1.8,maxSoundMemory:9,patrol:34,chase:5.08,scan:5.5}),
+ normal:Object.freeze({speed:1,memory:3.2,soundMemory:3.5,maxSoundMemory:14,patrol:27,chase:5.43,scan:3.8}),
+ hard:Object.freeze({speed:1.11,memory:4.5,soundMemory:5,maxSoundMemory:18,patrol:21,chase:5.8,scan:2.3}),
 });
 export const ghostProfile=g=>GHOST_PROFILES[g.difficulty]||GHOST_PROFILES.normal;
 export const teamHunt=game=>(game.investigation?.teamSize??Object.keys(game.players||{}).length)>1;
