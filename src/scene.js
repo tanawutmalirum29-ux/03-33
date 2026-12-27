@@ -712,7 +712,7 @@ export function createScene(canvas) {
     if((!third||freeOrbit)&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
     if(dot)dot.style.visibility=third&&freeOrbit?"hidden":"";
     traceVisual.update(game,self,view,camera,!feed&&!spectating&&!self?.hidden,t);
-    if(normalHunterView&&!feed&&!spectating)shadowVisual.update(game,g,view);
+    if(normalHunterView&&!feed&&!spectating)shadowVisual.update(game,g,view,me);
     const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {

@@ -26,10 +26,9 @@ try{
   // No setup injection: use the actual skill button directly after starting.
   await tap("#skill");await p.locator("#shadowControls").waitFor({state:"visible"});
   assert(!(await p.locator("#attack").isDisabled()),"shadow attack button must accept a melee intent");
-  await tap("#shadowRange");await p.locator("#shadowRangeInfo").waitFor({state:"visible"});
+  assert.equal(await p.locator("#shadowRange").count(),0);await p.locator("#shadowRangeInfo").waitFor({state:"visible"});
   await p.waitForFunction(()=>document.querySelector("#shadowRangeInfo").textContent.includes("ม."));
   if(screenshot)await p.screenshot({path:path.join(screenshot,map+"-practice-range.png")});
-  await tap("#shadowRange");assert(await p.locator("#shadowRangeInfo").isHidden());
   await p.evaluate(()=>{window.__attackStates=[];const b=document.querySelector("#attack");new MutationObserver(()=>window.__attackStates.push(b.dataset.state)).observe(b,{attributes:true,attributeFilter:["data-state"]});});
   // A raw touch at the current attack button avoids Playwright's wait
   // for an animated control while W is held (which can walk off the strip

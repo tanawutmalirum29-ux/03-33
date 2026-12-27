@@ -1,7 +1,7 @@
 import { attackReady,attackRules,attackTarget,swinging } from "./ghost-combat.js";
 import { isCloaked } from "./ghost-powers.js";
 import { distance,sight } from "./floor.js";
-import { onStair } from "./stairs.js";
+import { height,onStair } from "./stairs.js";
 
 // The same authoritative range/angle and locked attack bearing used to
 // cause an impact. Opponents see a warning only when the visible ghost
@@ -12,10 +12,12 @@ export function attackGuide(game,viewer,isGhost,yaw){
  const active=swinging(g);
  if(!isGhost&&(!active||isCloaked(g)||g.floor!==viewer.floor||distance(viewer,g)>8||!sight(viewer,g,game)))return null;
  if(isGhost&&!active&&!attackReady(g))return null;
- if(onStair(g))return null; // Flat ground indicator only; target gate still checks 3-D stairs.
+ if(g.transit||onStair(g))return null; // Flat ground indicator only; target gate still checks 3-D stairs.
  const bearing=active?g.attack.yaw:yaw;
  if(!Number.isFinite(bearing))return null;
  const rules=attackRules(g);
- return {x:g.x,z:g.z,floor:g.floor,yaw:bearing,reach:rules.reach,angle:rules.angle,
+ // Compute with the live actor: a bare floor/x/z loses the V2 marker and
+ // selects the old dorm stair profile in the atrium.
+ return {x:g.x,z:g.z,floor:g.floor,groundY:height(g),yaw:bearing,reach:rules.reach,angle:rules.angle,
    phase:active?g.attack.phase:"ready",hit:isGhost&&!!attackTarget(game,bearing)};
 }

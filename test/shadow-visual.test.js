@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {newGame} from "../src/game.js";
 import {createShadowVisual} from "../src/shadow-visual.js";
-import {inShadowZone,shadowIndex,shadowChunkRevision,shadowChunkCells,shadowRenderChunkCells,SHADOW_CHUNK_CELLS,SHADOW_CELL,SHADOW_WIDTH,SHADOW_RADIUS} from "../src/shadow-zone.js";
+import {inShadowZone,shadowIndex,shadowChunkRevision,shadowChunkCells,shadowRenderChunkCells,SHADOW_CHUNK_CELLS,SHADOW_CELL,SHADOW_WIDTH,SHADOW_RADIUS,inspectShadowDash} from "../src/shadow-zone.js";
 import {hospitalPlans} from "../src/hospital-plan.js";
 const make=(options)=>newGame([0,8],{...options,ghostSlot:8,ghostType:"shadow",spawnRandom:()=>.5});
 const key=(x,z)=>Math.round(x*100)+":"+Math.round(z*100);
@@ -20,7 +20,7 @@ test("dark actual shadow stays near the player across chunk boundaries, remote u
  const game=make({dormV2:true}),p=game.ghost;game.practice=true;Object.assign(p,{x:-3.95,z:-15.55,floor:2,shadowActive:true});
  const scene=new T.Scene(),v=createShadowVisual(scene),view={shadowDebug:{zones:true}};
  const group=scene.getObjectByName("shadow-zones-local");
- for(let i=0;i<80;i++)v.update(game,p,view);
+ for(let i=0;i<80;i++)v.update(game,p,view,p.slot);
  const mesh=group.children.find(c=>c.isInstancedMesh);assert(mesh);const before=cells(mesh,p,3);assert(before.size>100);
  const values=[...before.values()];assert(Math.min(...values.map(c=>c.alpha))<.7);assert(Math.max(...values.map(c=>c.alpha))>.85);
  let playable=0,apron=0;
@@ -34,12 +34,12 @@ test("dark actual shadow stays near the player across chunk boundaries, remote u
  // Player crosses chunk boundaries. Adjacent completed chunks must
  // still be visible on the very first frame, not progressively recreated.
  p.x+=2.15;const common=[...before].filter(([,c])=>Math.hypot(c.x-p.x,c.z-p.z)<1.5);assert(common.length>10);
- v.hide();v.update(game,p,view);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
+ v.hide();v.update(game,p,view,p.slot);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
  const after=cells(mesh,p,1.5);for(const [k] of common)assert(after.has(k),k);
- game.dorm.cartZ+=1;v.update(game,p,view);const remote=cells(mesh,p,1.5);for(const [k] of common)assert(remote.has(k));
- p.shadowActive=false;v.update(game,p,view);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
- view.shadowDebug.zones=false;v.update(game,p,view);assert(!group.visible);
- view.shadowDebug.zones=true;v.update(game,p,view);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
+ game.dorm.cartZ+=1;v.update(game,p,view,p.slot);const remote=cells(mesh,p,1.5);for(const [k] of common)assert(remote.has(k));
+ p.shadowActive=false;v.update(game,p,view,p.slot);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
+ view.shadowDebug.zones=false;v.update(game,p,view,p.slot);assert(!group.visible);
+ view.shadowDebug.zones=true;v.update(game,p,view,p.slot);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
 });
 test("changing an actual hospital door invalidates only nearby chunk, not far stable region",()=>{
  const g=make({map:"hospital"}),f=11,d=hospitalPlans[f].doors[0];g.hospital.closed[d.id]=true;
@@ -53,8 +53,8 @@ test("changing an actual hospital door invalidates only nearby chunk, not far st
 test("practice audit never paints successful shadow green, and uses the same mesh as normal shadow",()=>{
  const g=make({dormV2:true});g.practice=true;const p=g.ghost;Object.assign(p,{x:-3.95,z:-15.55,floor:2,shadowActive:true});
  const scene=new T.Scene(),v=createShadowVisual(scene),view={shadowDebug:{zones:false,audit:false}};
- for(let i=0;i<20;i++)v.update(g,p,view);const group=scene.getObjectByName("shadow-zones-local"),tiles=group.children.find(c=>c.isInstancedMesh);
- view.shadowDebug.zones=true;view.shadowDebug.audit=true;v.update(g,p,view);
+ for(let i=0;i<20;i++)v.update(g,p,view,p.slot);const group=scene.getObjectByName("shadow-zones-local"),tiles=group.children.find(c=>c.isInstancedMesh);
+ view.shadowDebug.zones=true;view.shadowDebug.audit=true;v.update(g,p,view,p.slot);
  assert.equal(group.children.find(c=>c.isInstancedMesh),tiles);
  const c=new T.Color();
  for(const m of group.children.filter(x=>x.isInstancedMesh&&x!==tiles))for(let i=0;i<m.count;i++){
@@ -62,13 +62,39 @@ test("practice audit never paints successful shadow green, and uses the same mes
  }
 });
 
-test("optional range rings appear in practice only, not the normal match",()=>{
- const g=make({dormV2:true}),p=g.ghost;Object.assign(p,{x:-3.95,z:-15.55,floor:2,shadowActive:true,yaw:0});
- const scene=new T.Scene(),v=createShadowVisual(scene),view={shadowRange:true,shadowAimYaw:0};
- const group=scene.getObjectByName("shadow-zones-local");v.update(g,p,view);
- assert(!group.children.some(c=>c.isLineSegments));
- g.practice=true;v.update(g,p,view);assert(group.children.filter(c=>c.isLineSegments).length>=2);
- view.shadowRange=false;v.update(g,p,view);assert(!group.children.some(c=>c.isLineSegments));
+test("automatic blue/red preview is owner-only, without rings in normal play; practice debug cannot leak",()=>{
+ for(const [opts,at] of [[{dormV2:true},{x:-3.95,z:-15.55,floor:2}],[{map:"hospital"},{x:0,z:-39.5,floor:12}]]){
+  const g=make(opts),p=g.ghost;Object.assign(p,at,{shadowActive:true,yaw:Math.PI/2});
+  const scene=new T.Scene(),v=createShadowVisual(scene),view={shadowAimYaw:Math.PI/2};
+  const group=scene.getObjectByName("shadow-zones-local"),line=group.getObjectByName("shadow-dash-preview"),geometry=line.geometry;
+  v.update(g,p,view,p.slot);
+  assert(group.visible&&line.visible);assert.equal(line.material.color.getHex(),0xb1ecff);assert.equal(group.children.filter(c=>c.visible&&c.isLineSegments).length,1);
+  const version=line.geometry.getAttribute("position").version;v.update(g,p,view,p.slot);assert.equal(line.geometry.getAttribute("position").version,version,"stationary preview reuses buffer and does not recalc");
+  view.shadowAimYaw=0;v.update(g,p,view,p.slot);assert(line.visible);assert.equal(line.material.color.getHex(),0xff4b50);assert.equal(line.geometry,geometry);
+  // Very small pose/aim changes must not be quantized away.
+  view.shadowAimYaw=.001;v.update(g,p,view,p.slot);assert(line.geometry.getAttribute("position").version>version+1);
+  g.practice=true;view.shadowDebug={dash:true,audit:false};v.update(g,p,view,p.slot);assert(group.children.filter(c=>c.visible&&c.isLineSegments).length>=2);
+  delete g.practice;v.update(g,p,view,p.slot);assert.equal(group.children.filter(c=>c.visible&&c.isLineSegments).length,1);
+  v.update(g,p,view,0);assert(!group.visible&&!line.visible);
+  const other=g.partner={...p,slot:9};v.update(g,other,view,9);assert(group.visible&&line.visible);
+  v.update(g,other,view,8);assert(!group.visible&&!line.visible);
+  p.shadowRush={remaining:.1};v.update(g,p,view,p.slot);assert(!line.visible);delete p.shadowRush;
+  p.hearts=0;v.update(g,p,view,p.slot);assert(!group.visible&&!line.visible);
+  p.hearts=4;p.shadowActive=false;v.update(g,p,view,p.slot);assert(!group.visible&&!line.visible);
+ }
+});
+
+test("preview vertices follow swept legal positions and actual stair tread top heights, both maps",async()=>{
+ const {shadowSurfaceHeight}=await import("../src/shadow-stairs.js");
+ for(const [opts,at] of [[{dormV2:true},{x:20,z:-5.4,floor:1,v2:true,yaw:Math.PI}],[{map:"hospital"},{x:-42.35,z:21.2,floor:11,yaw:0}]]){
+  const g=make(opts),p=g.ghost;Object.assign(p,at,{shadowActive:true});
+  const scene=new T.Scene(),v=createShadowVisual(scene);v.update(g,p,{shadowAimYaw:p.yaw},p.slot);
+  const line=scene.getObjectByName("shadow-dash-preview"),r=inspectShadowDash(g,p,p.yaw),a=line.geometry.getAttribute("position");
+  assert(r.success&&line.visible);assert.equal(line.geometry.drawRange.count,(r.path.length-1)*2);
+  for(let i=1,n=0;i<r.path.length;i++)for(const q of [r.path[i-1],r.path[i]]){
+   assert(Math.abs(a.getX(n)-q.x)<1e-5);assert(Math.abs(a.getY(n)-shadowSurfaceHeight(q)-.028)<1e-5);assert(Math.abs(a.getZ(n)-q.z)<1e-5);n++;
+  }
+ }
 });
 
 test("physical wall apron touches the wall without making blocked player centres legal; stair overlay uses authored tread tops",async()=>{
@@ -79,10 +105,10 @@ test("physical wall apron touches the wall without making blocked player centres
  Object.assign(p,{x:20,z:-6.2,floor:1,v2:true});const stairs=shadowStairSurfaces(g,p);
  assert(stairs.surfaces.length>=22);assert(stairs.surfaces.some(s=>s.floor===2));
  const first=stairs.surfaces.find(s=>s.floor===1&&s.kind==="tread");assert(first);assert(Math.abs(shadowSurfaceHeight({...first,v2:true})-first.y)<1e-6);
- const scene=new T.Scene(),v=createShadowVisual(scene);v.update(g,p,{});
+ const scene=new T.Scene(),v=createShadowVisual(scene);v.update(g,p,{},p.slot);
  const group=scene.getObjectByName("shadow-zones-local"),mesh=group.getObjectByName("shadow-stair-treads");assert(mesh&&mesh.count>22);
  // Crossing the logical midpoint retains the same physical stair overlay.
- Object.assign(p,{z:-10.1,floor:2});v.update(g,p,{});assert.equal(group.getObjectByName("shadow-stair-treads"),mesh);
+ Object.assign(p,{z:-10.1,floor:2});v.update(g,p,{},p.slot);assert.equal(group.getObjectByName("shadow-stair-treads"),mesh);
 });
 
 // Outer north wall of the dorm is z=-16, depth .16. This open straight

@@ -78,7 +78,7 @@ window.__shadowAim=yaw=>{view.yaw=yaw-Math.PI;};
   if(map==="dorm"){
    await p.evaluate(m=>window.__shadowSetup(m,"short"),map);
    await p.locator("#skill").click();let short=await p.evaluate(()=>window.__shadowInput(.025));assert(short.active);
-   await p.locator("#shadowRange").click();
+   assert.equal(await p.locator("#shadowRange").count(),0);
    await p.waitForFunction(()=>document.querySelector("#shadowRangeInfo").textContent.includes("หยุดในเงา"));
    await p.evaluate(()=>window.__shadowRender());
    if(process.env.SCREENSHOT_DIR){await fs.mkdir(process.env.SCREENSHOT_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,"dorm-206-short-preview.png")});}
