@@ -1,27 +1,28 @@
 // Integration test using the installed Wrangler worker simulator. No cloud
 // deployment or external service: real hibernating DO WebSockets locally.
 // Run node scripts/check-lobby-signal.mjs from the repository root.
+import { V2_PLAYERS } from "../src/room.js";
 import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
-import { LOBBY_GRACE_MS } from "../src/lobby-session.js";
+import { LOBBY_GRACE_MS, MATCH_PROTOCOL } from "../src/lobby-session.js";
 assert.equal(LOBBY_GRACE_MS,300000);
 const token=n=>n.toString(16).padStart(64,"0");
 async function until(fn,ms=8000){const end=Date.now()+ms;while(Date.now()<end){const result=fn();if(result)return result;await new Promise(r=>setTimeout(r,30));}throw Error("timed out waiting for lobby signal");}
-async function run(short,body){
+async function run(short,body,options={}){
  const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"],
   plugins:short?[{name:"short-test-clock",setup(b){b.onLoad({filter:/lobby-session\.js$/},async args=>{
    const source=await fs.readFile(args.path,"utf8");assert(source.includes("5*60_000"));return {contents:source.replace("5*60_000","1000"),loader:"js"};
   });}}]:[]});
  // Miniflare 5 accepts the converted Wrangler/Miniflare 4 options.
- const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},port:0}));
+ const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},bindings:{LIVE_ROOMS:"1",PUBLIC_RELAY:"1"},port:0,...options}));
  const sockets=[];
- const open=async(code,host,n,resume=false,map="dorm")=>{
-   const params=new URLSearchParams({map,...(host?{host:"1"}:{}),token:token(n),...(resume?{resume:"1"}:{})});
+ const open=async(code,host,n,resume=false,map="dorm",extra={})=>{
+   const params=new URLSearchParams({map,...extra,...(host?{host:"1"}:{}),token:token(n),...(resume?{resume:"1"}:{})});
    const res=await mf.dispatchFetch("http://localhost/signal/"+code+"?"+params,{headers:{Upgrade:"websocket"}});
    assert.equal(res.status,101);const ws=res.webSocket;assert(ws);sockets.push(ws);
-   const messages=[],closed=[];ws.addEventListener("message",e=>messages.push(JSON.parse(e.data)));ws.addEventListener("close",e=>closed.push({reason:e.reason}));ws.accept();
+   const messages=[],closed=[];ws.addEventListener("message",e=>messages.push(typeof e.data==="string"?e.data==="pong"?{type:"pong"}:JSON.parse(e.data):{type:"binary",data:e.data}));ws.addEventListener("close",e=>closed.push({reason:e.reason}));ws.accept();
    return {ws,messages,closed,ready:()=>until(()=>messages.find(m=>m.type==="ready")),
      got:(type,where=()=>true)=>until(()=>messages.find(m=>m.type===type&&where(m)))};
  };
@@ -68,7 +69,7 @@ await run(false,async open=>{
  console.log("PASS real signaling: host/guest resume, join while host away, wrong/cross-room token rejection, superseded control rejected, kick invalidation, explicit leave");
 });
 await run(false,async open=>{
- for(const [code,map,cap] of [["MED123","hospital",8],["OLD123","dorm",5]]){
+ for(const [code,map,cap] of [["MED123","hospital",V2_PLAYERS],["OLD123","dorm",V2_PLAYERS]]){
    let host=await open(code,true,1,false,map);await host.ready();
    const first=await open(code,false,2),{id}=await first.ready();
    host.ws.close(1001,"network");await first.got("waiting-host");
@@ -94,4 +95,65 @@ await run(true,async open=>{
  const fresh=await open("ABC123",true,4);assert.equal((await fresh.ready()).resumed,false);
  fresh.ws.send(JSON.stringify({type:"leave"}));fresh.ws.close(1000,"leave");
  console.log("PASS real DO alarms: guest/host expiration with 1-second test grace; production is 300 seconds");
+});
+await run(false,async open=>{
+ const join=(n,resume=false,extra={})=>open("MATCH1",n===1,n,resume,"dorm",{v:MATCH_PROTOCOL,...extra});
+ let h=await join(1);assert((await h.ready()).live);
+ const old=await open("MATCH1",false,2);assert.equal((await until(()=>old.closed[0])).reason,"version");
+ const g=await join(2),id=(await g.ready()).id;
+ const late=await join(3);await late.ready();
+ h.ws.send(JSON.stringify({type:"start",data:{members:[id]}}));
+ assert.equal((await late.got("terminal")).reason,"locked");late.ws.close(1000,"leave");
+ const stranger=await join(4);assert.equal((await until(()=>stranger.closed[0])).reason,"locked");
+ const bad=await join(2,true);assert.equal((await until(()=>bad.closed[0])).reason,"locked");
+ const packet=new Uint8Array(256);packet[0]=1;
+ g.ws.send(packet);h.ws.send(packet);h.ws.send(packet);
+ g.ws.send("ping");await g.got("pong");
+ assert.equal((await g.got("binary")).data.byteLength,256);
+ g.ws.close(1001,"network");await h.got("away");
+ assert(!h.messages.some(m=>m.type==="binary"));assert.equal(g.messages.filter(m=>m.type==="binary").length,1);
+ const again=await join(2,true,{playing:"1"});assert.equal((await again.ready()).id,id);
+ h.ws.close(1001,"network");await again.got("waiting-host");
+ h=await join(1,true,{playing:"1"});assert((await h.ready()).playing);
+ await again.got("host-back");again.ws.send(JSON.stringify({type:"reconnect"}));
+ await h.got("join",m=>m.rebuild&&m.from===id);
+ h.ws.send(JSON.stringify({type:"kick",to:id}));await again.got("terminal");
+ const kicked=await join(2,true,{playing:"1"});assert.equal((await until(()=>kicked.closed[0])).reason,"locked");
+ console.log("PASS locked match roster, version gate, hibernation ping, relay rate/authority, RTC recovery, revoked seat");
+});
+const requests=[];
+await run(false,async open=>{
+ const host=await open("AUDIO1",true,11,false,"dorm",{v:MATCH_PROTOCOL});
+ assert((await host.ready()).realtime);
+ const guest=await open("AUDIO1",false,12,false,"dorm",{v:MATCH_PROTOCOL});
+ const {id}=await guest.ready();
+ const send=(peer,data)=>peer.ws.send(JSON.stringify({type:"sfu",data}));
+ const sdp="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n";
+ const offer={action:"publish",id,mid:"0",sdp,request:1};
+ send(host,offer);
+ host.ws.send(JSON.stringify({type:"start",data:{members:[id]}}));
+ host.ws.send(JSON.stringify({type:"ping"}));await host.got("pong");
+ assert.equal(requests.length,0);
+ send(guest,offer);
+ guest.ws.send(JSON.stringify({type:"ping"}));await guest.got("pong");
+ assert.equal(requests.length,0);
+ send(host,offer);
+ const reply=await host.got("sfu");
+ assert.deepEqual(reply.data,{request:1,sdp});
+ assert.equal(requests.length,2);
+ send(host,{action:"pull",id,request:2,sources:["outside"]});
+ assert((await host.got("sfu",m=>m.data.request===2)).data.failed);
+ assert.equal(requests.length,2);
+ assert(!JSON.stringify(guest.messages).includes("room-test-secret"));
+ console.log("PASS SFU API mock behind locked DO roster; no guest/pre-match/cross-room API access");
+},{
+ bindings:{LIVE_ROOMS:"1",REALTIME_VOICE:"1",SFU_APP_ID:"mock",SFU_APP_SECRET:"room-test-secret"},
+ outboundService:async request=>{
+   assert.equal(request.headers.get("Authorization"),"Bearer room-test-secret");
+   requests.push(request.url);
+   if(request.url.endsWith("/sessions/new"))return Response.json({sessionId:"session123"},{status:201});
+   assert(request.url.endsWith("/sessions/session123/tracks/new"));
+   const {sessionDescription,tracks}=await request.json();
+   return Response.json({tracks,sessionDescription:{type:"answer",sdp:sessionDescription.sdp}});
+ }
 });

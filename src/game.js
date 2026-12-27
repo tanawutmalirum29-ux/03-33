@@ -204,16 +204,22 @@ export function removePlayer(game, slot) {
 export function survivorRoster(game){
  return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed,...((game.dorm||game.hospital)&&p.escaped?{escaped:true}:{})}]));
 }
-export function stateFor(game, slot) {
+// Valid for one synchronous broadcast only. Only the survivor overview
+// is shared. Visibility, personal puzzles and perk data stay per recipient.
+export function snapshotBatch(game){
+  const batch={};
+  return slot=>stateFor(game,slot,batch);
+}
+export function stateFor(game, slot, batch={}) {
   const g=slot!=null&&game.partner?.slot===slot?game.partner:game.ghost;
-  return asHunter(game,g,()=>projectState(game,slot));
+  return asHunter(game,g,()=>projectState(game,slot,batch));
 }
 function publicShadowHunter(g){
  const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,shadowWalkDir,shadowWalkOut,shadowWalkOutTime,shadowDashQueued,...rest}=g;
  if(rest.shadowRush){const {path,start,...rush}=rest.shadowRush;rest.shadowRush=rush;}
  return rest;
 }
-function projectState(game,slot){
+function projectState(game,slot,batch){
   const {magicianDecoys:privateMagicianDecoys,firstAid:privateFirstAid,teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   delete publicGame.teamHitReveal;
   const linkedTasks=taskLinkView(game,slot);if(linkedTasks)publicGame.taskLinkView=linkedTasks;
@@ -224,7 +230,7 @@ function projectState(game,slot){
   // Private puzzle solutions / nonces never cross into another actor’s frame.
   if(game.questEnabled && !hunters(game).some(g=>g.slot===slot)){
     publicGame.questView=questView(game,game.players[slot]);
-    publicGame.questOverview=game.hospital?hospitalQuestOverview(game).filter(q=>q.owner!=null||q.stage>0||q.steps>0).map(({id,owner,stage,steps,progress,status})=>({id,owner,stage,steps,progress:Math.round(progress*100)/100,status})):questOverview(game);
+    publicGame.questOverview=batch.overview??=game.hospital?hospitalQuestOverview(game).filter(q=>q.owner!=null||q.stage>0||q.steps>0).map(({id,owner,stage,steps,progress,status})=>({id,owner,stage,steps,progress:Math.round(progress*100)/100,status})):questOverview(game);
   }
   // Anonymous physical traces are visible only through the actual
   // recipient's sight, even when the wounded owner is no longer visible.

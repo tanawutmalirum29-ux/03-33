@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { makeHuman, poseHuman } from "../src/human-models.js";
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
-const jobs=["runner","medic","blind","guard"];
+const jobs=["runner","medic","blind","guard","engineer","magician","roman"];
 
 test("all survivor sculpts are distinct mobile-budget articulated humans",()=>{
   const signatures=new Set();
@@ -68,7 +68,7 @@ test("all survivor sculpts are distinct mobile-budget articulated humans",()=>{
     const after=[];root.traverse(o=>{if(o.isMesh)after.push(o.geometry);});
     assert.deepEqual(after,geometries,"no model geometries rebuilt in animation");
   }
-  assert.equal(signatures.size,4);
+  assert.equal(signatures.size,jobs.length);
 });
 
 test("blind survivor's cane grip stays inside the anatomical hand and the tip stays grounded",()=>{

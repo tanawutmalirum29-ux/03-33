@@ -19,3 +19,9 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[vars]
+LIVE_ROOMS = "1"
+# Opt in after measuring request/duration and uplink on staging.
+PUBLIC_RELAY = "0"
+REALTIME_VOICE = "0"

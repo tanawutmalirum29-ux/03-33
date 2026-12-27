@@ -1,7 +1,7 @@
 // Public invitation previews. The game remains at /?room=CODE; this route
 // exists so chat crawlers receive meaningful HTML and an actual PNG with
 // the inviter's already-public lobby name. No account/seat token is used.
-import { normalizeName } from "../src/player-name.js";
+import { normalizeName } from "../src/name-text.js";
 import { meta,pngPrefix,rowSource,pngSuffix,layouts,glyphs } from "./invite-art/manifest.js";
 
 const segmenter=typeof Intl.Segmenter==="function"?new Intl.Segmenter("th",{granularity:"grapheme"}):null;
@@ -79,13 +79,27 @@ function rasterName(rows,name){
    const [offX,offY,w,h,pixels]=tile;if(!w||!h)continue;
    const alpha=(sx,sy)=>sx<0||sx>=w||sy<0||sy>=h?0:pixels[sy*w+sx];
    const px=left+(x+offX)*scale,py=baseline+(y+offY)*scale;
+   // Unscaled glyphs have an integer source offset for the entire run.
+   // Skip per-pixel sampling and interpolation on normal-length names.
+   if(scale===1){
+     const x0=-Math.round(-px),y0=-Math.round(-py);
+     const start=Math.max(0,left-x0),end=Math.min(w,right-x0);
+     for(let sy=Math.max(0,meta.rowStart-y0);sy<Math.min(h,meta.rowEnd-y0);sy++){
+       const dst=(sy+y0-meta.rowStart)*stride+x0+1,src=sy*w;
+       for(let sx=start;sx<end;sx++){
+         const a=pixels[src+sx];
+         if(a)rows[dst+sx]=Math.max(rows[dst+sx],240+a);
+       }
+     }
+     continue;
+   }
    const xmin=Math.max(left,Math.floor(px)),xmax=Math.min(right,Math.ceil(px+w*scale));
    const ymin=Math.max(meta.rowStart,Math.floor(py)),ymax=Math.min(meta.rowEnd,Math.ceil(py+h*scale));
    for(let iy=ymin;iy<ymax;iy++){
      const sy=(iy+.5-py)/scale-.5,sy0=Math.floor(sy),fy=sy-sy0;
      for(let ix=xmin;ix<xmax;ix++){
        const sx=(ix+.5-px)/scale-.5,sx0=Math.floor(sx),fx=sx-sx0;
-       const a=scale===1?alpha(Math.round(sx),Math.round(sy)):Math.round((alpha(sx0,sy0)*(1-fx)+alpha(sx0+1,sy0)*fx)*(1-fy)+(alpha(sx0,sy0+1)*(1-fx)+alpha(sx0+1,sy0+1)*fx)*fy);
+       const a=Math.round((alpha(sx0,sy0)*(1-fx)+alpha(sx0+1,sy0)*fx)*(1-fy)+(alpha(sx0,sy0+1)*(1-fx)+alpha(sx0+1,sy0+1)*fx)*fy);
        if(a>0){const index=(iy-meta.rowStart)*stride+ix+1;
          // Palette entries 240..255 are the fixed panel's antialias colors.
          rows[index]=Math.max(rows[index],240+a);
@@ -143,6 +157,13 @@ function invitationHTML(url,code,name){
 <script>location.replace(${JSON.stringify(joinPath)})</script></body></html>`;
 }
 
+// A chat crawler can fetch the same public image several times. Retain
+// at most one entry per isolate, even with unbounded caller-supplied names.
+let lastImage;
+function inviteImage(name){
+ if(lastImage?.name!==name)lastImage={name,bytes:renderInvitePNG(name)};
+ return lastImage.bytes;
+}
 export function inviteResponse(request){
  const url=new URL(request.url);
  if(!url.pathname.startsWith("/invite/"))return null;
@@ -152,6 +173,6 @@ export function inviteResponse(request){
  if(url.search.length>1600||url.searchParams.getAll("by").length>1)return new Response("Invalid invitation",{status:400});
  const name=inviteName(url.searchParams.get("by")),head=request.method==="HEAD";
  const headers={"Cache-Control":"public, max-age=600, s-maxage=3600","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"};
- if(match[2])return new Response(head?null:renderInvitePNG(name),{headers:{...headers,"Content-Type":"image/png"}});
+ if(match[2])return new Response(head?null:inviteImage(name),{headers:{...headers,"Content-Type":"image/png"}});
  return new Response(head?null:invitationHTML(url,match[1],name),{headers:{...headers,"Content-Type":"text/html; charset=UTF-8","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
 }

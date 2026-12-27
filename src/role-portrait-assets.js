@@ -8,12 +8,12 @@ export const ROLE_PORTRAITS=Object.freeze({
   "electrician": "portraits/electrician.5aba263827fe.webp",
   "journalist": "portraits/journalist.2dd3c2939ee6.webp",
   "psychologist": "portraits/psychologist.f8f0d6f5d98f.webp",
-  "engineer": "portraits/engineer.8fe7835ae620.webp",
-  "magician": "portraits/magician.add9c553d0ae.webp",
+  "engineer": "portraits/engineer.9ad9c9f8b4a2.webp",
+  "magician": "portraits/magician.0359351b2854.webp",
   "warden": "portraits/warden.81a8d81abdc8.webp",
   "doll": "portraits/doll.2348f3b03b0f.webp",
   "cursedDoll": "portraits/cursedDoll.e4315a8853bc.webp",
   "blackout": "portraits/blackout.fa37e4410527.webp",
   "shadow": "portraits/shadow.346069db2934.webp",
-  "roman": "portraits/roman.4b72d5960e07.webp"
+  "roman": "portraits/roman.35f70583484c.webp"
 });

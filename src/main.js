@@ -73,7 +73,7 @@ import { logicalPoint, movementSide, stickMotion } from "./touch-stick.js";
 import { HIDE } from "./hunt.js";
 import { closetThreat } from "./storage.js";
 import { createScene } from "./scene.js";
-import { newGame, removePlayer, RULES, stateFor, step } from "./game.js";
+import { newGame, removePlayer, RULES, snapshotBatch, stateFor, step } from "./game.js";
 import { distance, locationLabel, sight } from "./floor.js";
 import { actionAt, actionButtonLabel, ending, fuseCount, mission, noteCount, notes, scenario } from "./story.js";
 import { carrying, itemTypes, wardCount, usableLight } from "./inventory.js";
@@ -716,7 +716,7 @@ $("shareInvite").onclick=async()=>{
 $("leave").onclick = dismiss;
 
 function showRoom(snapshot, slot) {
-  // Rematches use the same peer connections. The signaling socket stays closed.
+  // Rematches use the original, locked roster.
   if (game) resetRound();
   room = snapshot;me=slot;
   chooseMap(room.map||'dorm');
@@ -939,9 +939,24 @@ function openLobby(host, code, saved=null) {
     started:forgetLobby,
     voiceSession:setVoiceSession,
     voiceChanged:onVoiceChanged,
-    join() {
-      if (host && !game) broadcastRoom();
-      else if(!host)lobby.send({type:"name",name:preferredName});
+    join(slot) {
+      if(!game){
+        if(host)broadcastRoom();
+        else lobby.send({type:"name",name:preferredName});
+      }else if(host){
+        // A replacement data channel has no prior compression dictionary.
+        // Bootstrap only this seat and catch up missed cinematic transitions.
+        lobby.send({type:"resume",game:stateFor(game,slot),slot,round:filmRound,film:activeFilm},slot);
+        if(filmVotes){filmVotes.members(filmMembers());publishFilmVotes();}
+      }
+    },
+    away(slot){
+      if(!game)return;
+      if(host){
+        delete inputs[slot];remoteInputAt.delete(String(slot));
+        if(filmVotes?.members(filmMembers()))publishFilmVotes();
+      }else clearControls();
+      notice(host?"เพื่อนหลุดชั่วคราว รอกลับเข้าเกม":"กำลังเชื่อมต่อกับโฮสต์ใหม่…",5000);
     },
     error: showFriends,
     leave(slot) {
@@ -1018,6 +1033,18 @@ function openLobby(host, code, saved=null) {
       if(msg.type==="team-reply")teamReply(msg.result);
       if (msg.type === "room") {clearInvite();showRoom(msg.room, msg.slot);}
       if (!game&&msg.type==="seat-result"&&typeof msg.text==="string")seatFeedback(msg.text);
+      if(msg.type==="resume"){
+        if(!game||filmRound!==msg.round){
+          lobby.start();begin(msg.game,msg.slot,msg.round);
+        }else latest=msg.game;
+        if(activeFilm&&activeFilm!==msg.film)finishFilm();
+        if(msg.game.result&&!msg.film)releasedFilms.add(filmId(msg.round,"ending"));
+        if(msg.film===filmId(msg.round,"postscript")&&!postscriptViewed){
+          pendingPostscript=true;
+          if(finished&&!playing())beginPostscript();
+        }
+        notice("เชื่อมต่อกับโฮสต์แล้ว");
+      }
       if (msg.type === "begin") {
         lobby.start();
         begin(msg.game, msg.slot, msg.round);
@@ -2595,7 +2622,15 @@ function update(now, dt) {
     if (lobby && (now - lastSend >= lobby.frameInterval() || game.result)) {
       // Unlike interpolated frames, a result must never be dropped under backpressure.
       const type = game.result ? "result" : "frame";
-      for (const { slot } of lobby.connected()) lobby.send({ type, game: stateFor(game, slot) }, slot,now);
+      if(type==="frame"&&lobby.publicSender&&lobby.connected().length>=2){
+        const bytes=lobby.publicSender.update(game,filmRound,now,lobby.socket);
+        if(bytes)lobby.noteFrameBytes(now,bytes);
+      }
+      const snapshot=snapshotBatch(game);
+      for (const peer of lobby.connected()) {
+        if(type==="frame"&&(peer.encoding||peer.channel.bufferedAmount>=32768))continue;
+        lobby.send({ type, game: snapshot(peer.slot) }, peer.slot,now);
+      }
       lastSend = now;
     }
   } else {
@@ -2678,7 +2713,15 @@ function updateVoiceActivity(now) {
   view.speakers=voiceActivityFor(game,0,samples,slots);
   if(!game&&room)syncLobbySpeaking(view.speakers);
   if(now-lastVoiceSend>=180){
-    for(const {slot} of connected)lobby.send({type:"voice-activity",round:game?filmRound:null,speakers:voiceActivityFor(game,slot,samples,slots)},slot);
+    for(const peer of connected){
+      // Send one clear on a transition to silence. The receiver also
+      // expires old indicators if a congested channel drops this update.
+      if(!samples.length&&!peer.hadSpeakers)continue;
+      const speakers=voiceActivityFor(game,peer.slot,samples,slots);
+      if(!speakers.length&&!peer.hadSpeakers)continue;
+      if(lobby.send({type:"voice-activity",round:game?filmRound:null,speakers},peer.slot))
+        peer.hadSpeakers=speakers.length>0;
+    }
     lastVoiceSend=now;
   }
 }

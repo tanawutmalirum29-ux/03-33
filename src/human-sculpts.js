@@ -35,7 +35,7 @@ function shape(job){
     const py=y<.09?y+(1-s.chin)*(.09-y)*.37:y;
     return [py,w*s.w*jaw,d*s.d,z];
   });
-  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer";
+  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman";
   // Extra contour lines around the eyelids, alae, lips and chin. The same
   // interpolant samples the surface for the lip and brow curves below.
   if(portrait){
@@ -132,7 +132,8 @@ function facialFeatures(b,p,job){
       }
       if(z<.012)return .92+.035*Math.sin(y*41+x*30);
       const ax=Math.abs(x),m=.022*Math.sin(151*x+111*y)*Math.cos(z*43)+.011*Math.sin(237*y+x*81);
-      return 1-.20*gauss(ax,y,ex,eyeY,.029,.025)-(portrait?.053:.13)*gauss(ax,y,.062*s.w,.077,.028,.037)
+      const beard=job==="roman" ? .48*(1-T.MathUtils.smoothstep(y,.020,.049+.052*(ax/.08)**2)):0;
+      return 1-beard-.20*gauss(ax,y,ex,eyeY,.029,.025)-(portrait?.053:.13)*gauss(ax,y,.062*s.w,.077,.028,.037)
         -.08*gauss(ax,y,.086*s.w,.180,.023,.045)+.032*gauss(ax,y,.056*s.w,.109,.024,.016)
         -.06*gauss(x,y,0,.083,.024,.014)-.09*s.age*gauss(ax,y,.063*s.w,.10,.035,.028)+m;
     }
@@ -293,7 +294,27 @@ function hairSculpt(b,p,job,s,zAt){
       b.ball(...at(.075,.151,.098),.0035,.0035,.003,0xdbb16b);
     }
     b.tube([[-.012,.149,.112],[0,.154,.114],[.012,.149,.112]],.0022,.0022,0x876346);
+  } else if(job==="roman"){
+    // Cropped temples and a moustache following the lip surface.
+    for(const side of SIDES){
+      b.tube([[side*.092,.183,.036],[side*.096,.141,.009],[side*.087,.088,.008]],.014,.005,hair);
+      const line=[[0,.079],[.010,.078],[.022,.075],[.031,.067]];
+      b.tube(line.map(([x,y])=>[side*x,y,zAt(side*x,y)+.003]),.005,.0016,hair);
+    }
+  } else if(job==="magician"){
+    for(const side of SIDES){
+      b.tube([[side*.064,.198,.067],[side*.087,.153,.033],[side*.086,.106,.018]],.013,.003,hair);
+      b.tube([[side*.081,.172,-.062],[side*.080,.097,-.070],[side*.065,.055,-.060],[side*.070,.048,-.049]],.017,.002,hair);
+    }
+    b.tube([[-.064,.203,.064],[-.044,.181,.084],[-.029,.178,.097],[-.013,.192,.096]],.012,.001,hair);
   } else if(job==="engineer"){
+    // Slim graphite frames stay on the head through the wrist-reader pose.
+    for(const side of SIDES){
+      const rim=[[.010,.156],[.033,.159],[.064,.153],[.061,.132],[.038,.127],[.016,.130],[.010,.156]];
+      b.tube(rim.map(([x,y])=>[side*x,y,.102-.19*x]),.0027,.0027,0x273738);
+      b.tube([[side*.063,.151,.090],[side*.089,.149,.042],[side*.093,.145,-.012]],.0026,.002,0x273738);
+    }
+    b.tube([[-.011,.15,.1],[0,.154,.103],[.011,.15,.1]],.0025,.0025,0x273738);
     // Short, securely tied nape under the hard hat. No peaked service cap.
     b.ball(0,.112,-.098,.048,.041,.034,hair);
     for(const side of SIDES)b.tube([[side*.053,.180,.054],[side*.079,.137,.018],[side*.077,.103,-.041]],.010,.002,hair);
