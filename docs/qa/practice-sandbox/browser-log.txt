@@ -1,0 +1,47 @@
+BUNDLE_READY
+ENTRY_READY
+INITIAL dorm human {
+  sandbox: {
+    humansAI: true,
+    huntersAI: true,
+    timerPaused: false,
+    humans: 2,
+    humanBots: 1,
+    hunters: 1,
+    hunterBots: 1,
+    actorHuman: true
+  },
+  seconds: 1113,
+  floor: 1,
+  drops: 0,
+  items: 2,
+  open: false,
+  visible: true,
+  active: true,
+  hearts: 2
+}
+LAYOUT dorm {"card":{"r":[17.046875,9.59375,533.90625,300.796875],"inside":true,"hit":true},"tabs":[{"r":[27.046875,49.59375,167.96875,31],"inside":true,"hit":true},{"r":[200.015625,49.59375,167.96875,31],"inside":true,"hit":true},{"r":[372.984375,49.59375,167.96875,31],"inside":true,"hit":true}],"actions":[{"id":"practiceHumanMinus","r":[451.953125,84.59375,42,29],"inside":true,"hit":true},{"id":"practiceHumanPlus","r":[498.953125,84.59375,42,29],"inside":true,"hit":true},{"id":"practiceHunterMinus","r":[451.953125,117.59375,42,29],"inside":true,"hit":true},{"id":"practiceHunterPlus","r":[498.953125,117.59375,42,29],"inside":true,"hit":true},{"id":"practiceHumanAI","r":[27.046875,150.59375,168.625,29],"inside":true,"hit":true},{"id":"practiceHunterAI","r":[199.671875,150.59375,168.640625,29],"inside":true,"hit":true},{"id":"practiceAllAI","r":[372.3125,150.59375,168.640625,29],"inside":true,"hit":true},{"id":"practiceTimer","r":[27.046875,183.59375,168.625,29],"inside":true,"hit":true},{"id":"practiceRestoreSelf","r":[199.671875,183.59375,168.640625,29],"inside":true,"hit":true},{"id":"practiceRestoreAll","r":[372.3125,183.59375,168.640625,29],"inside":true,"hit":true},{"id":"practiceSandboxReset","r":[27.046875,216.59375,168.625,29],"inside":true,"hit":true}],"overflow":[0,0]}
+PASS dorm human {"sandbox":{"humansAI":false,"huntersAI":false,"timerPaused":true,"humans":2,"humanBots":1,"hunters":1,"hunterBots":1,"actorHuman":true},"seconds":1113,"floor":3,"drops":2,"items":2,"open":true,"visible":true,"active":false,"hearts":2}
+INITIAL hospital ghost {
+  sandbox: {
+    humansAI: true,
+    huntersAI: true,
+    timerPaused: false,
+    humans: 1,
+    humanBots: 1,
+    hunters: 1,
+    hunterBots: 0,
+    actorHuman: false
+  },
+  seconds: 1593,
+  floor: 11,
+  drops: 8,
+  items: 0,
+  open: false,
+  visible: true,
+  active: true,
+  hearts: 4
+}
+LAYOUT hospital {"card":{"r":[100,14,560,400],"inside":true,"hit":true},"tabs":[{"r":[113,64,174.65625,34],"inside":true,"hit":true},{"r":[292.65625,64,174.671875,34],"inside":true,"hit":true},{"r":[472.328125,64,174.671875,34],"inside":true,"hit":true}],"actions":[{"id":"practiceHumanMinus","r":[558,103,42,31],"inside":true,"hit":true},{"id":"practiceHumanPlus","r":[605,103,42,31],"inside":true,"hit":true},{"id":"practiceHunterPlus","r":[605,139,42,31],"inside":true,"hit":true},{"id":"practiceHumanAI","r":[113,175,174.65625,31],"inside":true,"hit":true},{"id":"practiceHunterAI","r":[292.65625,175,174.671875,31],"inside":true,"hit":true},{"id":"practiceAllAI","r":[472.328125,175,174.671875,31],"inside":true,"hit":true},{"id":"practiceTimer","r":[113,211,174.65625,31],"inside":true,"hit":true},{"id":"practiceRestoreSelf","r":[292.65625,211,174.671875,31],"inside":true,"hit":true},{"id":"practiceRestoreAll","r":[472.328125,211,174.671875,31],"inside":true,"hit":true},{"id":"practiceSandboxReset","r":[113,247,174.65625,31],"inside":true,"hit":true}],"overflow":[0,0]}
+PASS hospital ghost {"sandbox":{"humansAI":false,"huntersAI":false,"timerPaused":true,"humans":1,"humanBots":1,"hunters":1,"hunterBots":0,"actorHuman":false},"seconds":1593,"floor":12,"drops":10,"items":0,"open":true,"visible":true,"active":false,"hearts":4}
+PASS actual practice-only controls both maps/roles, 2 viewports, no page errors

@@ -1,14 +1,16 @@
-# First aid draft acceptance
-Base: main PR #110 (`3a0c70d`). Candidate updated to 0.11.85 after main PR #111 (fear rebalance). Prior results were on the #110-based version; re-running tests on merged source.
+# ปฐมพยาบาล — v0.11.86 (ฐาน PR #113)
 
-## Verified local evidence
-- First-aid unit/integration tests exercise finite cache counts 1–10, both current maps and legacy rules, same-ID handoff, cancellation/movement, patient-specific hit reset, two-hunter fixed failure marker, forged-input rejection, disconnection and actual hunter impact on the same simulation tick as potential completion.
-- Browser entry-point fixture: Dorm at 760×428 touch emulation and Hospital at 1280×720 desktop, actual skill button, target selection, host input, minigame panel, cancellation, and rendered scene. No page exceptions in the two inspected cases. This is local Chromium, not a WAN/physical device test.
-- Art: modeled case, hinged lid, antiseptic and gauze phases; geometry and cancellation tests. Base body mobile geometry budget retained when inactive. Full-quality hand/tool collision across every character and camera angle remains to be verified.
+## ขอบเขตออนไลน์ที่เจ้าของเกมยืนยัน
+- 27 ธันวาคม: ใช้ WebRTC และเครื่องโฮสต์ที่เป็นผู้เล่นในห้องเดิม ห้ามสร้าง dedicated server หรือ API/ฐานข้อมูลใหม่เพียงเพื่อรักษา ต้องลดการติดต่อ Cloudflare สำหรับเกมเล่นกับเพื่อน
+- โฮสต์ตรวจเจตนาคำสั่งจาก Guest, สิทธิ์พยาบาล, กล่อง, หัวใจ, ระยะ/ชั้น/กำแพง, เวลา, การหยุดและผลจับจังหวะ ไม่มี endpoint, binding, schema, หรือคำขอ Cloudflare ใหม่สำหรับการรักษา
+- ไม่อ้างว่าป้องกันการแก้ไขเกมจากโฮสต์ที่ถูกดัดแปลงเอง (trusted-host model) หรือบอทกดจังหวะ
 
-## Merge gates not satisfied
-1. Existing architecture is browser-host-authoritative WebRTC: the Worker coordinates room discovery and signaling, not the authoritative movement/combat/inventory simulation. Guest packets are validated by the round authority, but a malicious host can still modify the simulation. This does not fulfill a dedicated server-authoritative requirement; do not describe it as such. Moving that boundary requires a coordinated gameplay/transport change.
-2. Full regression run (before the final handoff test) 1065/1070. Five failed cases also appeared on clean main PR #110: broad legacy mission completion, hospital guard/ward stun assertion, retired perk parity, hospital long-name expectation, closet patrol equality. Do not amend unrelated behavior solely to hide failures. The separate constant initialization fix resolved several pre-existing import-order test failures.
-3. Real cross-device multiplayer, all roster/varying hunters balance playthroughs and physical-device animation/audio acceptance are not yet verified. No production deployment is claimed.
+## ผลทดสอบ
+- Host engine: กล่องจำนวนจำกัด 1–10 คน, ID เดิมตอนส่งต่อ, ฟื้น 1 หัวใจ, ยกเลิกทั้งสองฝ่าย, ห้ามรักษาซ้อน, progress ผูกผู้รับกับกล่อง, โจมตีจริงรีเซ็ตก่อนการรักษาที่เสร็จเฟรมเดียวกัน, ผีทั้งสองได้รับตำแหน่งคงที่, ตัดการเชื่อมต่อ, ปฏิเสธผลปลอม
+- Chromium 760×428 touch (หอพัก) และ 1280×720 desktop (โรงพยาบาล): เปิดฉาก/เลือกเป้าหมาย/แสดงมินิเกม/ยกเลิกจริงใน fixture, ไม่พบ page error. ตรวจรุ่นก่อนรวมสนามฝึก; build รุ่นปัจจุบันต้องผ่านซ้ำ
+- Props: กล่องสามมิติ บานเปิด ขวด และผ้าพันแผลแสดงตามช่วง; ส่งสัญญาณแอนิเมชันผ่าน snapshot เดิม; ถอด prop เมื่อยกเลิก. Geometry test ไม่ใช่การตรวจท่าทางทุกมุมบนเครื่องจริง
+- Local integration: ใช้ Lobby จริง 10 instance, Worker signaling จริงภายใน Miniflare, data channel แบบ ordered in-memory surrogate. ตัวพยาบาลและคนเจ็บเป็น Guest แยกกัน, รับ snapshot ผ่าน codec เดิม, ยกเลิก/ต่อ/สำเร็จโดยโฮสต์. หอพัก 69.2 วินาทีจำลอง + โรงพยาบาล 68.8 วินาทีจำลอง, หัวใจ 1→2, downCount คง 2, กล่องหมด 1, **การสร้าง signaling request และการส่ง signaling เพิ่ม 0 ทั้งสองแมพ**. ไม่ใช่ WAN/ICE/เสียงไมค์/เครื่องจริง
+- คำสั่งทำซ้ำ: `node scripts/check-dorm-v2-network.mjs --first-aid`, `node scripts/check-hospital-network.mjs --first-aid --ten --economy`
+- ปรับสามเทสต์เดิมตามกติกาที่ขึ้น main ไปแล้ว (guard stun 2.2 วิ, 7 อาชีพ, ขีดจำกัดชื่อ) ไม่ปรับกติกาตัวละครอื่นเพื่อให้เทสต์เขียว
 
-Do not merge this draft before completing the unmet gates.
+ยังไม่อ้างว่าได้ตรวจสมดุลจริงทุกจำนวนผู้เล่น/ผี หรือเล่นข้ามเครื่องคนละเครือข่าย. ไม่มีการเพิ่มภาระ Cloudflare จากโค้ดระบบนี้.

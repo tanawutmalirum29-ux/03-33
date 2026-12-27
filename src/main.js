@@ -42,6 +42,8 @@ import { PERKS, perkActionReady } from "./ghost-perks.js";
 import { TRACE,remainingTraces,traceReady,traceAimTarget } from "./trace-perk.js";
 import { createTraceGesture } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
+import { createPracticeUI } from "./practice-ui.js";
+import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
 import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
@@ -162,7 +164,7 @@ let wasSpectator = false;
 const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
 const held = (code) => Number(keys.has(code));
-const active = () => game && !paused && !finished && !playing() && !teamUI.open;
+const active = () => game && !paused && !finished && !playing() && !teamUI.open && !practiceUI.isOpen;
 const ownHunter=()=>game&&me!=null?hunters(game).find(g=>g.slot===me):null;
 const hunting = () => !!ownHunter();
 const deadHunter=()=>hunterRespawning(ownHunter());
@@ -229,6 +231,22 @@ const questTracker=createQuestTracker(document,{
   onTrack:id=>{if(paused&&game)updateJournal(game,me,view.yaw,true,sendArchivePing,id);},
   labelLocation:t=>Number.isFinite(t.floor)?hospitalLevelName(t.floor)+(t.name?" · "+hospitalStationLabel(t):Number.isFinite(t.x)&&Number.isFinite(t.z)?" · "+locationLabel(t):""):"",
   labelOwner:slot=>displayName(game?.players[slot]?.name,slot),
+});
+// Practice actions are deliberately not part of the Guest input protocol.
+const practiceUI=createPracticeUI({
+  world:()=>game,
+  available:()=>!!(game?.practice&&!game.result&&!lobby&&me===0&&!paused&&!finished&&!playing()&&practiceSandboxView(game)),
+  send:command=>{
+    const result=applyPracticeCommand(game,command,{localHost:!lobby&&hosting(),slot:me});
+    if(result.ok&&result.selfChanged&&actor()){
+      clearControls();Object.assign(view,{yaw:actor().yaw-(hunting()?Math.PI:0),pitch:0,light:false,crouch:false,lightLife:hunting()?0:lightEpoch(actor()),impact:null,effect:null});
+      $("impactShade").hidden=true;$("hud").classList.remove("localImpact");view.impactSeq=actor()?.impactCue?.seq||0;
+    }
+    if(result.ok)refreshHUD();return result;
+  },
+  onOpen:()=>{teamUI.close();questUI.close();clearControls();unlockMonitorPointer();},
+  onClose:()=>{if(active()&&!deadHunter())lock();},
+  onReset:()=>startPractice(game.practice),
 });
 const turned = () => document.documentElement.classList.contains("turned");
 const hosting = () => !lobby || lobby.host;
@@ -497,7 +515,7 @@ $("practiceHumanPerk").onclick=()=>humanPicker($("practiceHumanPerk"),practiceCo
 $("practiceJob").onclick=()=>chooseCharacterPopup($("practiceJob"),"อาชีพของคุณ",roleItems(jobs),practiceConfig.job,key=>changePractice({job:key}));
 $("practiceGhost").onclick=()=>chooseCharacterPopup($("practiceGhost"),"ชนิดผี",roleItems(ghosts),practiceConfig.ghostType,key=>changePractice({ghostType:key}));
 $("practiceCount").onclick=()=>{
- const ghost=practiceConfig.side==="ghost",counts=ghost?[1,2,3,4]:[0,1,2,3];
+ const ghost=practiceConfig.side==="ghost",counts=Array.from({length:ghost?9:8},(_,i)=>i);
  practiceChoice("practiceCount",ghost?"จำนวนคนบอท":"จำนวนเพื่อนบอท",counts.map(n=>({key:String(n),name:n+" คน"})),String(practiceConfig.count),key=>changePractice({count:Number(key)}));
 };
 $("practiceLevel").onclick=()=>practiceChoice("practiceLevel","ความยาก",Object.entries(practiceLevels).map(([key,name])=>({key,name})),practiceConfig.difficulty,key=>changePractice({difficulty:key}));
@@ -524,6 +542,7 @@ function startSolo() {
 
 
 function resetRound() {
+  practiceUI.close(false);$("practiceSandboxToggle").hidden=true;
   exitHUD.hide();stopExitOpeningSounds();remoteInputAt.clear();
   if(game?.hospital)silenceEffects();
   questUI.close();questTracker.reset();lastTrackerAt=-Infinity;lastTrackerEnabled=false;
@@ -986,6 +1005,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  practiceUI.close(false);
   liveMinimap.hide();exitHUD.hide();stopExitOpeningSounds();
   workInput=null;work.update(null,null);resetDormGuide();
   if(game?.hospital||world?.hospital)silenceEffects();teamUI.close();stopFilm();game = world;setWeatherDry(!!game.dorm);setMusicMode("game");
@@ -1131,6 +1151,7 @@ function beginPostscript(){
 }
 $("postscript").onclick=()=>{if(hosting())beginPostscript();};
 function end() {
+  practiceUI.close(false);$("practiceSandboxToggle").hidden=true;
   exitHUD.hide();stopExitOpeningSounds();
   if(game?.hospital)silenceEffects();
   questUI.close();questTracker.reset();
@@ -1257,7 +1278,7 @@ function unlockMonitorPointer(){
   if(document.pointerLockElement===canvas){monitorUnlockPending=true;document.exitPointerLock?.();}
 }
 function lock() {
-  if (!questUI.open && !monitoring() && !spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
+  if (!practiceUI.isOpen && !questUI.open && !monitoring() && !spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
     try {
       canvas.requestPointerLock()?.catch(() => notice("ลากเมาส์เพื่อหมุนกล้อง"));
     } catch {
@@ -1266,7 +1287,7 @@ function lock() {
   }
 }
 function rotate(x, y) {
-  if (questUI.open||(immobilised()&&!waitingToHunt(actor())) || monitoring()) return;
+  if (practiceUI.isOpen||questUI.open||(immobilised()&&!waitingToHunt(actor())) || monitoring()) return;
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
@@ -1520,6 +1541,8 @@ window.addEventListener("wheel", (e) => {
     belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
+  if(practiceUI.isOpen){if(e.code==='Escape'||e.code==='KeyK'){e.preventDefault();if(!e.repeat)practiceUI.close();}else if(!e.target?.closest?.('#practiceSandbox'))e.preventDefault();return;}
+  if(e.code==='KeyK'&&!e.repeat&&game?.practice&&!paused&&!finished){e.preventDefault();practiceUI.open();return;}
   if(e.code==="Escape"&&traceGesture.active){e.preventDefault();traceGesture.cancel();return;}
   if((e.code==="Escape"||e.code==="KeyE")&&active()&&actor()?.exitPose&&!hunting()){e.preventDefault();if(!e.repeat)requestExitCancel();return;}
   if((drills.active||active())&&work.keyboard(e)){e.preventDefault();return;}
@@ -1866,10 +1889,11 @@ function noteProgress(){
   return noteCount(game)+"/"+notes.length;
 }
 function refreshHUD() {
+  practiceUI.refresh();
   const game=localWorld();
   const life=syncHunterLife(ownHunter(),$("hud"),$("ghostLife"),$("ghostRespawn"),game?.partner,$("allyGhostLife"));
   const showingExit=exitHUD.update(game,actor(),!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()&&!teamUI.open&&!monitoring());
-  questUI.update(game.hospital&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null);
+  questUI.update(game.hospital&&!practiceUI.isOpen&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null);
   const overviewEnabled=!!(game.hospital&&!hunting()&&!spectating()&&!finished);
   const trackerNow=performance.now();
   if(overviewEnabled!==lastTrackerEnabled||trackerNow-lastTrackerAt>=160){
@@ -1891,7 +1915,7 @@ function refreshHUD() {
   syncSpectator();
   syncAidPanel();
   if(!spectating())checkEvents();
-  work.update(game,game.dorm&&!spectating()&&!hunting()&&!downed()?actor():null);
+  work.update(game,game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
   const exposure=alertEnabled&&!hunting()?questExposureFor(game,me):null;
   showQuestExposure(document,exposure);
   syncPerspectiveButton();
@@ -2207,6 +2231,7 @@ function update(now, dt) {
   if(view.traceAim||actor()?.traceChannel)Object.assign(input,{forward:0,right:0,run:false,use:false,skill:false,attack:false,perk:false});
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if (hosting()) {
     if((game.hospital||game.dorm)&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);

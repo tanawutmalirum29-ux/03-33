@@ -11,8 +11,8 @@ import { target } from "../src/dorm-quests.js";
 import { solveDormView } from "../src/dorm-ai.js";
 
 test("training validates role, professions, ghost, difficulty, bot count and eligible perk",()=>{
- assert.deepEqual(practiceOptions({side:"other",job:"bad",ghostType:"bad",difficulty:"no",count:99,perk:"golden"}),{side:"human",job:"runner",ghostType:"warden",difficulty:"normal",count:3,perk:null,humanPerk:"composure",map:"dorm",opponentPerk:"random"});
- assert.equal(practiceOptions({side:"ghost",count:0,perk:"doom"}).count,1);
+ assert.deepEqual(practiceOptions({side:"other",job:"bad",ghostType:"bad",difficulty:"no",count:99,perk:"golden"}),{side:"human",job:"runner",ghostType:"warden",difficulty:"normal",count:7,perk:null,humanPerk:"composure",map:"dorm",opponentPerk:"random"});
+ assert.equal(practiceOptions({side:"ghost",count:0,perk:"doom"}).count,0);
  assert(!practicePerks({side:"ghost",count:1}).includes("doom"));
  assert(!practicePerks({side:"ghost",ghostType:"doll",count:4}).includes("restless"));
  assert.equal(practiceOptions({side:"ghost",ghostType:"doll",perk:"restless"}).perk,"lightborn");

@@ -1,4 +1,5 @@
 import {hospitalStairStep} from "./hospital-plan.js";
+import { practiceSandbox } from "./practice-authority.js";
 import { clear, distance, sight } from "./floor.js";
 import { updateFloor } from "./stairs.js";
 import { REACH } from "./reach.js";
@@ -49,7 +50,7 @@ export const carrying = (player, type) => player.items.some((item) => item.type 
 export const itemLimitAllows = (game, player, type) => !(game?.hospital?.questMode && type === "fuse" && carrying(player,"fuse"));
 
 export function issueInitialLight(game,player) {
-  if(!player||game.roundOutcomeRoster||issuedLight.has(player)||player.eliminated||full(player)||carrying(player,"light")||
+  if(!player||game.roundOutcomeRoster&&!(player.bot&&practiceSandbox(game))||issuedLight.has(player)||player.eliminated||full(player)||carrying(player,"light")||
      !Object.values(game.players||{}).includes(player))return null;
   const item={id:game.nextItemId++,type:"light",battery:LIGHT_BATTERY_SECONDS};
   issuedLight.set(player,item.id);player.items.push(item);return item;
