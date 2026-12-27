@@ -1852,7 +1852,7 @@ function checkEvents() {
   const failure=ghost&&!deadHunter()?questFailures(game).at(-1):null;
   if(failure&&failure.seq>(events.failureSeq||0)){
     events.failureSeq=failure.seq;
-    sound("questFail");
+    if(!failure.quiet)sound("questFail");
     notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
   events = { failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
@@ -2019,7 +2019,7 @@ function refreshHUD() {
     : (g.frozen||g.beamCharge>0) ? beamStatus(hunterWorld(game,g),self,hunting())
     : g.beamRest && hunting() ? "ต้านแสง "+Math.ceil(g.beamRest)+" วิ"
     : warningDoorNear(game,self) ? "ผีกำลังทุบประตู "+warningDoorNear(game,self).number
-    : "";
+    : !hunting()&&self.therapyRemaining>0?"บำบัด · "+(Math.ceil(self.therapyRemaining*10)/10).toFixed(1)+" วิ":"";
   $("perkAction").hidden=!(hunting()&&PERKS[g.perk]?.active);
   if(!$("perkAction").hidden){
     const b=$("perkAction"),isTrace=g.perk==="trace",channelTime=g.traceChannel?.remaining||0,activeTime=g.perk==="listen"?g.listenTime:isTrace?(channelTime||traceGesture.active&&g.traceAimRemaining||0):g.goldTime;

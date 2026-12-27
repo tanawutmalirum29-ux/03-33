@@ -1,3 +1,4 @@
+import { fearLossMultiplier } from "./psychologist-rules.js";
 import { poweredAt, placeName } from "./dorm-plan.js";
 import { roomLightOn } from "./map-interactions.js";
 import { hospitalPlans } from "./hospital-plan.js";
@@ -103,12 +104,12 @@ export function fearConditions(game,slot,{light}={}){
  if(!p||p.eliminated||p.escaped||p.downed||p.camera!=null||p.transit||game.result||!Number.isFinite(p.x)||!Number.isFinite(p.z))
    return {eligible:false,lit:false,ambient:false,torch:false,companion:false,nearby:false,ghostRate:0,witness};
  // A hiding place is dark and isolated, not a reset or recovery button.
- if(p.hidden||p.hospitalHide)return {eligible:true,lit:false,ambient:false,torch:false,companion:false,nearby:false,ghostRate:0,lastHeart:p.lives===1,witness};
+ if(p.hidden||p.hospitalHide)return {eligible:true,lit:false,ambient:false,torch:false,companion:false,nearby:false,ghostRate:0,lastHeart:p.lives===1,lossMultiplier:fearLossMultiplier(p),witness};
  const torch=!!((light??p.light)&&usableLight(p)),ambient=ambientPool(game,p)>=FEAR_RULES.litPool;
  const companion=Object.entries(game.players).some(([id,q])=>String(id)!==String(slot)&&!q.eliminated&&!q.escaped&&!q.downed&&!q.hidden&&!q.hospitalHide&&!q.transit&&
    q.camera==null&&q.floor===p.floor&&distance(p,q)<=FEAR_RULES.companion&&sight(p,q,game));
  const ghostRate=nearbyGhostFearRate(game,p);
- return {eligible:true,lit:torch||ambient,ambient,torch,companion,nearby:ghostRate>0,ghostRate,lastHeart:p.lives===1,witness};
+ return {eligible:true,lit:torch||ambient,ambient,torch,companion,nearby:ghostRate>0,ghostRate,lastHeart:p.lives===1,lossMultiplier:fearLossMultiplier(p),witness};
 }
 export const initialFear=()=>({alone:0,safeTime:0,level:0,breathWait:0,caption:0,witness:0,cause:""});
 export function advanceFear(previous,dt,conditions,{paused=false,suppress=false}={}){
@@ -144,8 +145,9 @@ export function advanceFear(previous,dt,conditions,{paused=false,suppress=false}
  const lastHeart=conditions.lastHeart&&(!protectedPlace||danger)?FEAR_RULES.lastHeartRise:0;
  const baseLoss=Math.min(FEAR_RULES.continuousCap,ghostRate+lastHeart);
  const continuous=baseLoss*(dt-darkTime)+Math.min(FEAR_RULES.continuousCap,baseLoss+FEAR_RULES.rise)*darkTime;
- level+=continuous-regenTime*regenRate;
- if(witnessed){level+=FEAR_RULES.witnessRise;cause="witness";}
+ const lossMultiplier=Number.isFinite(conditions.lossMultiplier)?clamp(conditions.lossMultiplier,0,1):1;
+ level+=continuous*lossMultiplier-regenTime*regenRate;
+ if(witnessed){level+=FEAR_RULES.witnessRise*lossMultiplier;cause="witness";}
  else if(ghostRate>0)cause="ghost";
  else if(lastHeart>0)cause="heart";
  else if(darkTime>0)cause="dark";

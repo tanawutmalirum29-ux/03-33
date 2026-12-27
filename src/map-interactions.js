@@ -1,3 +1,4 @@
+import {therapySilent} from "./psychologist-rules.js";
 import { plans, rooms, poweredAt } from "./dorm-plan.js";
 import { roomsOn, sight } from "./floor.js";
 import { circuit, powerLevel, CCTV_ROOM } from "./power.js";
@@ -41,5 +42,10 @@ export function roomLightAction(game,p){
 }
 export function toggleRoomLight(game,p){
  const action=roomLightAction(game,p);if(action?.kind!=="roomLight")return false;
- game.roomLights^=lightBit(action.number);return true;
+ const bit=lightBit(action.number);game.roomLights^=bit;
+ // Preserve only event provenance for the direct local switch effect.
+ // The flag is refreshed on every toggle, so unrelated actors still sound.
+ if(therapySilent(p,"device"))game.therapyMutedLightBits=(game.therapyMutedLightBits||0)|bit;
+ else if(game.therapyMutedLightBits!==undefined)game.therapyMutedLightBits&=~bit;
+ return true;
 }

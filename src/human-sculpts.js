@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  psychologist:{w:.89,d:.95,jaw:.82,chin:.91,cheek:1.06,nose:.94,brow:.78,mouth:.99,age:.05,iris:0x605649},
   journalist:{w:.90,d:.96,jaw:.86,chin:.94,cheek:1.07,nose:.96,brow:.82,mouth:1.01,age:.07,iris:0x5c4d3b},
   electrician:{w:.96,d:.98,jaw:1.04,chin:.95,cheek:1.02,nose:1.01,brow:.98,mouth:.98,age:.13,iris:0x59615d},
   novice:{w:.91,d:.96,jaw:.83,chin:.86,cheek:1.07,nose:.89,brow:.72,mouth:.93,age:0,iris:0x38271d},
@@ -207,6 +208,30 @@ function hairSculpt(b,p,job,s,zAt){
       b.tube([[side*.093,.159,-.021],[side*.10,.079,-.044],[side*.087,.001,-.030],[side*.065,-.046,-.018]],.023,.012,hair);
       b.tube([[side*.068,.173,.066],[side*.087,.104,.059],[side*.079,.052,.051],[side*.057,.002,.056]],.0037,.0018,0x594044);
     }
+  } else if(job==="psychologist"){
+    // Shoulder-length, softly parted dark hair. The eye and mouth area
+    // remains open; overlapping locks taper toward the collar rather
+    // than hanging as a helmet or a single opaque block.
+    sculpt(b,[[ -.085,.075,.067,-.053],[-.055,.092,.085,-.056],[-.015,.103,.092,-.047],
+      [.045,.105,.105,-.023],[.108,.109,.110,-.018],[.172,.106,.113,-.017],[.216,.098,.101,-.022]],hair,{
+      steps:32,deform:([x,y,z],a,i)=>{
+        const front=Math.max(0,Math.cos(a)),side=Math.abs(Math.sin(a));
+        if(i<6){const faceOpening=T.MathUtils.smoothstep(front,.42,.86);y+=(Math.max(.207,y)-y)*faceOpening;}
+        return [x*(1+.022*Math.sin(a*16+i*.53)),y,z+.003*Math.cos(a*13+i)];
+      },shade:(x,y,z,a)=>.86+.13*Math.cos(a*9+y*20)
+    });
+    for(const side of SIDES){
+      const asym=side>.0?.012:-.006;
+      b.tube([[side*.065,.227,.055],[side*.093,.191,.062],[side*.106,.129,.051],
+        [side*.104,.056,.039],[side*.111,-.014,.018],[side*.084,-.076+asym,.028]],.023,.006,hair);
+      b.tube([[side*.085,.206,.031],[side*.112,.151,.001],[side*.108,.078,-.017],
+        [side*.118,.007,-.024],[side*.093,-.084+asym,-.016]],.025,.007,hair);
+      b.tube([[side*.078,.217,.066],[side*.102,.167,.073],[side*.108,.090,.058],
+        [side*.113,.014,.035],[side*.086,-.065+asym,.038]],.0038,.0018,0x4b3b31);
+    }
+    // A swept off-centre fringe, not a beanie/hat.
+    b.tube([[.005,.266,.016],[-.024,.251,.065],[-.050,.225,.095],[-.072,.199,.082],[-.078,.160,.059]],.019,.004,hair);
+    b.tube([[.005,.263,.021],[.038,.253,.064],[.066,.223,.093],[.077,.188,.082],[.080,.166,.059]],.018,.004,hair);
   } else if(job==="electrician"){
     // Dark safety goggles with orange seals sit on the brow, never
     // obstructing the actual eyes. The elastic strap follows the scalp.

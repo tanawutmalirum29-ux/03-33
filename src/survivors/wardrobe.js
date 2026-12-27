@@ -89,8 +89,8 @@ export function leg(r,l,mats){
 function footwear({job,p},l,mats){
   const b=modelPart(l.ankle,mats),s=l.side;
   const boot=job==="guard",medic=job==="medic";
-  const w=boot?30:medic?21:32;
-  const a=p.ankle,y=p.sole,k=p.unit,tip=.18/k,heel=.077/k;
+  const w=boot?30:medic?21:job==="psychologist"?22:32;
+  const a=p.ankle,y=p.sole,k=p.unit,tip=(job==="psychologist"?.15:.18)/k,heel=.077/k;
   const dz=(tip-heel)*.5, depth=(tip+heel)*.5;
   const rows=[[a-13,w*.49,heel*.58,-2],[a-10,w*.75,heel*.82,-3],[a-6,w*.84,heel,-2],
     [a+3,w*.91,depth*.77,dz*.61],[y-17,w*.97,depth*.92,dz*.87],
@@ -101,7 +101,7 @@ function footwear({job,p},l,mats){
       if(i===0)pt.y-=boot?5:0;
       if(i>=6)pt.y-=Math.max(0,v)**4*2;
     }});
-  const sole=medic?0xdbd4c9:boot?0x191718:0x33251f;
+  const sole=medic?0xdbd4c9:boot?0x191718:job==="psychologist"?0x19191a:0x33251f;
   for(const side of sides){
     const x=side*w*k,h=(a-y+6)*k;
     b.tube([[x*.36,h,-.066],[x*.92,h,-.008],[x,h,.05],[x*.83,h,.119],[x*.3,h+.003,.17]],.003,.003,sole);

@@ -17,8 +17,8 @@ const SELF_FOOTSTEP_PLAYBACK_GAIN=FOOTSTEP_PLAYBACK_GAIN*.2; // Own walk/run ano
 export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   const foes=ghost?[actor]:[game.ghost,game.partner].filter(Boolean);
   return {
-    roomLightMask:game.roomLights,nearbyLightBits:(game.hospital?[]:game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
-    nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
+    roomLightMask:game.roomLights,therapyMutedLightBits:game.therapyMutedLightBits||0,nearbyLightBits:(game.hospital?[]:game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
+    nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorMuted:!!game.roomDoor?.therapyMuted,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
     ghost, huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,photoSeq:actor.photoSeq||0,questWork:ghost?null:questAudioBand(actor.questPose),
     heard:ghost?(actor.heard?.ttl||0):0, stun:Math.max(0,...foes.map(g=>g.stun||0)),
     hits:ghost?actor.catches||0:actor.hits||0,
@@ -39,7 +39,7 @@ export function gameSoundCues(previous, next) {
   const cues=new Set(), add=cue=>cues.add(cue);
   if(previous.huntWaiting&&next.huntActive)add("wake");
   if(next.power>previous.power){
-    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
+    add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",psychologist:"skillPsychologist",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
   if(next.photoSeq>(previous.photoSeq||0))add("cameraChannel");
   if(next.stun>previous.stun)add("ward");
@@ -47,9 +47,9 @@ export function gameSoundCues(previous, next) {
   if(next.downed&&!previous.downed||next.hits>previous.hits&&!previous.downed)add("caught");
   if(previous.downed&&!next.downed&&next.hits===previous.hits)add("ui");
   const doorCue={open:"doorOpen",close:"wardrobeClose",warning:"locked",force:"doorOpen"};
-  for(const d of next.nearbyDoors||[])if(d.seq>0&&previous.nearbyDoors?.some(old=>old.number===d.number&&old.seq!==d.seq))add(doorCue[d.event]||"locked");
-  if(next.roomDoorAudible&&next.roomDoorSeq!==previous.roomDoorSeq)add(doorCue[next.roomDoorEvent]||"locked");
-  if(((next.roomLightMask||0)^(previous.roomLightMask||0))&next.nearbyLightBits)add("switch");
+  for(const d of next.nearbyDoors||[])if(d.seq>0&&!(next.ghost&&d.therapyMuted)&&previous.nearbyDoors?.some(old=>old.number===d.number&&old.seq!==d.seq))add(doorCue[d.event]||"locked");
+  if(next.roomDoorAudible&&!(next.ghost&&next.roomDoorMuted)&&next.roomDoorSeq!==previous.roomDoorSeq)add(doorCue[next.roomDoorEvent]||"locked");
+  if(((next.roomLightMask||0)^(previous.roomLightMask||0))&next.nearbyLightBits&~(next.ghost?next.therapyMutedLightBits||0:0))add("switch");
   if(next.ghost)return [...cues];
   if(next.hidden!==previous.hidden) {
     if(next.hidden)add("wardrobeOpen");
@@ -846,6 +846,7 @@ export function createAudioEngine({
       case "wake": near(370,1.38,.76); tone(82,54,1.1,.15,{type:"triangle"});break;
       case "ward": near(1500,1.2,.53); tone(440,660,.7,.10); tone(560,770,.55,.07);break;
       case "skillRunner": near(190,.61,.47); tone(220,310,.31,.09,{type:"triangle"});break;
+      case "skillPsychologist": tone(320,420,.26,.075,{type:"sine"});tone(420,530,.29,.055,{type:"sine",delay:.14});break;
       case "skillMedic": tone(310,470,.48,.11); tone(440,660,.35,.07,{delay:.11});break;
       case "skillGuard": tone(700,980,.12,.095); tone(890,1100,.13,.08,{delay:.17}); grit(2600,.21,.18);break;
       case "skillGhost":

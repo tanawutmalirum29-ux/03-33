@@ -123,3 +123,14 @@ patterns.journalist={
   leg:patterns.runner.leg.map(([y,w,d,z])=>[y,w*.95,d*.95,z??0]),
   arm:patterns.runner.arm.map(([y,w,d,z])=>[y,w*.91,d*.94,z??0])
 };
+
+// Original adult psychologist silhouette: softly fitted high-neck
+// knit, straight trousers, and understated dark shoes.
+patterns.psychologist={
+  ...patterns.runner,stature:1.68,skin:0xc79d84,hair:0x2d241f,
+  shirt:0xc8bda6,lower:0x855535,shoe:0x332e2a,hipX:35,armX:60,
+  torso:patterns.runner.torso.map(([y,w,d,z,s])=>[y,w*(y<260?.94:1.0),d*(y>215&&y<270?1.08:1.0),z??0,s??w]),
+  seat:patterns.runner.seat.map(([y,w,d,z])=>[y,w*1.01,d*.97,z??0]),
+  leg:patterns.runner.leg.map(([y,w,d,z])=>[y,y>=580?Math.max(w,18):w*.94,y>=580?Math.max(d,20):d*.97,z??0]),
+  arm:[[187,.1,.1],[191,11,13],[197,17,18],[207,19,21],[226,19,21],[244,18,20],[264,16,18],[281,14.5,16],[291,14,15],[298,14,15],[304,14,15],[319,13.8,15],[340,12.5,14],[369,11,12],[375,10.7,11.8],[385,10.5,11.5]]
+};

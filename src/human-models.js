@@ -1,4 +1,5 @@
 import {buildFirstAidGear} from "./survivors/first-aid-gear.js";
+import {psychologistKnit,psychologistSleeve} from "./survivors/psychologist.js";
 import {journalistGear} from "./survivors/journalist.js";
 import { electricianGear,electricianGloves,electricianBoots,batchElectrician } from "./survivors/electrician.js";
 import { noviceDress, noviceLeg, noviceSleeve } from "./survivors/novice.js";
@@ -25,7 +26,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="medic"&&options.archiveMother)Object.assign(p,{archiveMother:true,shirt:0x73928f,hair:0x201b20});
   if(job==="guard"&&options.archiveOwner)Object.assign(p,{archiveOwner:true,shirt:0x9b8261,hair:0x352b24,lower:0x37312c});
   const archive=p.archiveMother||p.archiveOwner;
-  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&job!=="journalist"&&materials[job];
+  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&job!=="journalist"&&job!=="psychologist"&&materials[job];
   const mats=fabric?{plain:fabric,neon:materials.neon,textured:true}:materials;
   p.atlas=layout(p);
   const root=new T.Group();
@@ -46,8 +47,8 @@ export function makeHuman(materials,job="runner",color,options={}){
   const limbs=[];
   const r={root,job,p,hipY,pelvis,spine,neck,head,hem,limbs,questMats:materials};
   root.userData.rig=r;
-  if(job==="novice")noviceDress(r,mats);else dress(r,mats);
-  if(archive||job==="novice"||job==="electrician"||job==="journalist"){
+  if(job==="novice")noviceDress(r,mats);else if(job==="psychologist")psychologistKnit(r,mats);else dress(r,mats);
+  if(archive||job==="novice"||job==="electrician"||job==="journalist"||job==="psychologist"){
     r.hair=sculptFace(head,mats,p,job,color,{modelPart,pivot});
   }else r.hair=survivorHead(head,mats,p);
   for(const side of [-1,1]){
@@ -61,8 +62,8 @@ export function makeHuman(materials,job="runner",color,options={}){
     const elbow=pivot(upper,"elbow"+suffix,0,-p.upperArm);
     const wrist=pivot(elbow,"wrist"+suffix,0,-p.foreArm);
     const l={side,thigh,knee,ankle,shoulder,upper,elbow,wrist};
-    if(job==="novice"){noviceLeg(r,l,mats);noviceSleeve(r,l,mats);}else{leg(r,l,mats);sleeve(r,l,mats);}
-    const scale=job==="novice"?.94:job==="guard"?1.22:1.12;
+    if(job==="novice"){noviceLeg(r,l,mats);noviceSleeve(r,l,mats);}else{leg(r,l,mats);if(job==="psychologist")psychologistSleeve(r,l,mats);else sleeve(r,l,mats);}
+    const scale=job==="novice"?.94:job==="guard"?1.22:job==="psychologist"?.96:1.12;
     const hand=job==="runner"?runnerHand(wrist,mats,p,side):
       job==="blind"?elderHand(wrist,mats,p.skin,side):
       job==="medic"&&!archive?medicHand(wrist,mats,p,side):
@@ -80,7 +81,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="journalist")journalistGear(r,mats);
   // Keep lamp last for camera, vision and cinematic visibility toggles.
   workLight(r,mats);
-  if(job==="electrician"||job==="journalist")batchElectrician(root);
+  if(job==="electrician"||job==="journalist"||job==="psychologist")batchElectrician(root);
   bindClothing(r);
   poseHuman(root,{},0,0);
   return root;

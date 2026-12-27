@@ -6,7 +6,7 @@ const delta=new T.Vector3(),inverse=new T.Quaternion(),footQ=new T.Quaternion();
 const angles=new T.Euler();
 const profiles={
   novice:[1.58,2.30,.40],runner:[1.73,2.52,.57],medic:[1.61,2.30,.46],
-  blind:[1.49,2.15,.34],guard:[1.69,2.44,.51],electrician:[1.70,2.43,.49],journalist:[1.60,2.31,.46]
+  blind:[1.49,2.15,.34],guard:[1.69,2.44,.51],electrician:[1.70,2.43,.49],journalist:[1.60,2.31,.46],psychologist:[1.59,2.31,.44]
 };
 
 // Phase is measured in complete strides. Opposite feet are half a stride
