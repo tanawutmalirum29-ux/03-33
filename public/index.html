@@ -231,7 +231,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.97</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.98</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -449,46 +449,91 @@
 <div id="panels" hidden>
 <div class="panel" id="box" tabindex="-1" role="dialog" aria-modal="true">
   <button id="back" class="flat"><svg><use href="#i-back"/></svg>กลับ</button>
-  <section id="prepare" hidden>
-    <div class="brief">
-      <div class="mapPicker" role="group" aria-label="เลือกแผนที่">
-      <button type="button" data-map-id="dorm" aria-pressed="true">หอพักต้องห้าม</button>
-      <button type="button" data-map-id="hospital" aria-pressed="false"><span>✚</span> โรงพยาบาลร้าง</button>
+  <section id="prepare" class="roundSetup" hidden>
+    <div class="setupTitle"><div><span class="setupEyebrow">03:33 / OFFLINE</span><h2>เล่นคนเดียว</h2></div><button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button></div>
+    <div class="setupMaps" role="group" aria-label="เลือกแผนที่">
+      <button type="button" class="setupMap" data-map-id="dorm" aria-pressed="true">
+        <svg viewBox="0 0 66 48" class="setupMapDrawing" aria-hidden="true"><path d="M4 44h58M10 44V9h44v35M6 9h52M15 4h34v5M29 44V32h8v12M17 15h8v6h-8zm24 0h8v6h-8zM17 27h8v6h-8zm24 0h8v6h-8zM29 15h8v6h-8z"/></svg>
+        <span><b>หอพักต้องห้าม</b><small>4 ชั้น · 3 ทางออก</small></span><time>18:33</time>
+      </button>
+      <button type="button" class="setupMap" data-map-id="hospital" aria-pressed="false">
+        <svg viewBox="0 0 66 48" class="setupMapDrawing hospitalDrawing" aria-hidden="true"><path d="M4 44h58M9 44V23h15M42 23h15v21M24 44V7h18v37M22 7h22M31 13h4v5h5v4h-5v5h-4v-5h-5v-4h5zM13 29h7v5h-7zm33 0h7v5h-7zM29 44V32h8v12"/></svg>
+        <span><b>โรงพยาบาลร้าง</b><small>4 ชั้น · 4 ทางออก</small></span><time>26:33</time>
+      </button>
     </div>
-      <span class="roundInfo"><span data-mode></span> · <span data-episode></span>　<time id="roundTime"></time></span>
-    </div>
-    <div class="hospitalOptions" hidden><span>4 ชั้น · ลิฟต์เปิดเมื่อใส่ฟิวส์ครบ 2 ตัว</span><button id="soloPair" type="button" aria-pressed="false">ผี 1 ตัว</button></div>
-    <div class="loadouts">
-      <div>
-        <div class="perkLabelRow"><label for="soloJob">อาชีพของคุณ</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div>
-        <button type="button" class="choice" id="soloJob" value="" data-label="อาชีพของคุณ"></button>
-        <h3 id="jobPower"></h3><p id="jobHint"></p>
+    <div class="setupStory"><span data-episode></span><span class="roundInfo"><span data-mode></span> · <time id="roundTime"></time></span></div>
+    <div class="setupCast loadouts">
+      <div class="setupLoadout setupHuman">
+        <div class="setupPortrait" aria-hidden="true"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloHumanPortrait" alt="" draggable="false" hidden></div>
+        <div class="setupLoadoutBody">
+          <div class="perkLabelRow"><label for="soloJob">ตัวละครของคุณ</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div>
+          <button type="button" class="choice" id="soloJob" value="" data-label="อาชีพของคุณ"></button>
+          <div class="setupSkill"><h3 id="jobPower"></h3><p id="jobHint" tabindex="0"></p></div>
+        </div>
       </div>
-      <div>
-        <label for="soloGhost">ชนิดผี</label>
-        <button type="button" class="choice" id="soloGhost" value="" data-label="ชนิดผี"></button>
-        <h3 id="ghostPower"></h3><p id="ghostHint"></p>
+      <div class="setupLoadout setupGhost">
+        <div class="setupPortrait" aria-hidden="true"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloGhostPortrait" alt="" draggable="false" hidden></div>
+        <div class="setupLoadoutBody">
+          <label for="soloGhost">ผู้ล่า</label>
+          <button type="button" class="choice" id="soloGhost" value="" data-label="ชนิดผี"></button>
+          <div class="setupSkill"><h3 id="ghostPower"></h3><p id="ghostHint" tabindex="0"></p></div>
+        </div>
       </div>
     </div>
-    <div class="depart"><label>ความยาก <button type="button" class="choice" id="difficulty" value="normal" data-label="ความยาก"></button></label>
-
-      <button id="openPractice" type="button">ห้องฝึก</button>
-      <button class="primary" id="play"><svg><use href="#i-play"/></svg>เริ่มเล่น</button>
+    <div class="setupFooter">
+      <div class="setupSettings">
+        <label for="soloCount">เพื่อนบอท <button type="button" id="soloCount" class="choice">0 คน</button></label>
+        <label class="hospitalOptions"><span>ผู้ล่า</span><button id="soloPair" type="button" aria-pressed="false" aria-label="จำนวนผู้ล่า">1 ตัว</button></label>
+        <label for="difficulty">ความยาก <button type="button" class="choice" id="difficulty" value="normal" data-label="ความยาก"></button></label>
+      </div>
+      <button class="primary setupStart" id="play"><svg><use href="#i-play"/></svg>เริ่มเล่น</button>
     </div>
   </section>
-  <section id="practice" hidden>
-    <div class="brief"><h2>ห้องฝึก</h2><span class="roundInfo">ออฟไลน์ · ไม่ส่งผลต่อเนื้อเรื่อง</span></div>
-    <div class="practiceSides segments" role="group" aria-label="บทบาทที่จะฝึก"><button type="button" data-practice-side="human" aria-pressed="true">ฝึกเป็นคน</button><button type="button" data-practice-side="ghost" aria-pressed="false">ฝึกเป็นผี</button></div>
-    <div class="practiceGrid">
-      <div id="practiceJobWrap"><div class="perkLabelRow"><label>อาชีพของคุณ</label><button id="practiceHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div><button type="button" id="practiceJob" class="choice"></button><p id="practiceJobDetail"></p></div>
-      <div><label id="practiceGhostLabel">ชนิดผีที่เจอ</label><button type="button" id="practiceGhost" class="choice"></button><p id="practiceGhostDetail"></p></div>
-      <div id="practicePerkWrap" hidden><label>เปิร์กที่ใช้ฝึก</label><button type="button" id="practicePerk" class="choice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-lightborn"/></svg><span></span></button><p id="practicePerkDetail"></p></div>
+  <section id="practice" class="roundSetup" hidden>
+    <div class="setupTitle"><div><span class="setupEyebrow">03:33 / TRAINING</span><h2>ห้องฝึก</h2></div><span class="practiceModeBadge">ออฟไลน์ · ไม่ส่งผลต่อเนื้อเรื่อง</span></div>
+    <div class="setupMaps" role="group" aria-label="เลือกแผนที่">
+      <button type="button" class="setupMap" data-practice-map="dorm" aria-pressed="true">
+        <svg viewBox="0 0 66 48" class="setupMapDrawing" aria-hidden="true"><path d="M4 44h58M10 44V9h44v35M6 9h52M15 4h34v5M29 44V32h8v12M17 15h8v6h-8zm24 0h8v6h-8zM17 27h8v6h-8zm24 0h8v6h-8zM29 15h8v6h-8z"/></svg>
+        <span><b>หอพักต้องห้าม</b><small>4 ชั้น · 3 ทางออก</small></span><time>18:33</time>
+      </button>
+      <button type="button" class="setupMap" data-practice-map="hospital" aria-pressed="false">
+        <svg viewBox="0 0 66 48" class="setupMapDrawing hospitalDrawing" aria-hidden="true"><path d="M4 44h58M9 44V23h15M42 23h15v21M24 44V7h18v37M22 7h22M31 13h4v5h5v4h-5v5h-4v-5h-5v-4h5zM13 29h7v5h-7zm33 0h7v5h-7zM29 44V32h8v12"/></svg>
+        <span><b>โรงพยาบาลร้าง</b><small>4 ชั้น · 4 ทางออก</small></span><time>26:33</time>
+      </button>
     </div>
-    <div class="practiceOptions">
-      <label><span id="practiceBotLabel">เพื่อนบอท</span> <button type="button" id="practiceCount" class="choice"></button></label>
-      <label class="practiceOpponent"><span>คู่ฝึก</span><button type="button" id="practiceOpponentPerk" class="humanPerkChoice" aria-label="เปิร์กคู่ฝึก"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-perk-random"/></svg></button></label>
-      <label>ความยาก <button type="button" id="practiceLevel" class="choice"></button></label>
-      <button type="button" class="primary" id="practicePlay"><svg><use href="#i-play"/></svg>เริ่มฝึก</button>
+    <div class="practiceSides segments" role="group" aria-label="บทบาทที่จะฝึก"><button type="button" data-practice-side="human" aria-pressed="true">ฝึกเป็นคน</button><button type="button" data-practice-side="ghost" aria-pressed="false">ฝึกเป็นผี</button></div>
+    <div class="setupCast practiceGrid">
+      <div id="practiceJobWrap" class="setupLoadout setupHuman">
+        <div class="setupPortrait" aria-hidden="true"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="practiceHumanPortrait" alt="" draggable="false" hidden></div>
+        <div class="setupLoadoutBody">
+          <div class="perkLabelRow"><label for="practiceJob">ตัวละครของคุณ</label><button id="practiceHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div>
+          <button type="button" id="practiceJob" class="choice"></button>
+          <div class="setupSkill"><h3 id="practiceJobPower"></h3><p id="practiceJobDetail" tabindex="0"></p></div>
+        </div>
+      </div>
+      <div class="setupLoadout setupGhost" id="practiceGhostWrap">
+        <div class="setupPortrait" aria-hidden="true"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="practiceGhostPortrait" alt="" draggable="false" hidden></div>
+        <div class="setupLoadoutBody">
+          <label id="practiceGhostLabel" for="practiceGhost">ชนิดผีที่เจอ</label>
+          <button type="button" id="practiceGhost" class="choice"></button>
+          <div class="setupSkill"><h3 id="practiceGhostPower"></h3><p id="practiceGhostDetail" tabindex="0"></p></div>
+        </div>
+      </div>
+      <div id="practicePerkWrap" class="setupLoadout setupPerk" hidden>
+        <div class="setupPortrait setupPerkVisual"><svg viewBox="0 0 24 24" aria-hidden="true"><use id="practicePerkLarge" href="#i-perk-lightborn"/></svg></div>
+        <div class="setupLoadoutBody">
+          <label for="practicePerk">เปิร์กที่ใช้ฝึก</label><button type="button" id="practicePerk" class="choice"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-lightborn"/></svg><span></span></button>
+          <div class="setupSkill"><h3>ผลของเปิร์ก</h3><p id="practicePerkDetail" tabindex="0"></p></div>
+        </div>
+      </div>
+    </div>
+    <div class="setupFooter">
+      <div class="setupSettings practiceOptions">
+        <label for="practiceCount"><span id="practiceBotLabel">เพื่อนบอท</span><button type="button" id="practiceCount" class="choice"></button></label>
+        <label class="practiceOpponent" for="practiceOpponentPerk"><span>เปิร์กคู่ฝึก</span><button type="button" id="practiceOpponentPerk" class="humanPerkChoice" aria-label="เปิร์กคู่ฝึก"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-perk-random"/></svg></button></label>
+        <label for="practiceLevel">ความยาก <button type="button" id="practiceLevel" class="choice"></button></label>
+      </div>
+      <button type="button" class="primary setupStart" id="practicePlay"><svg><use href="#i-play"/></svg>เริ่มฝึก</button>
     </div>
   </section>
   <section id="drillMenu" hidden>

@@ -87,9 +87,9 @@ test("physical wall apron touches the wall without making blocked player centres
 
 // Outer north wall of the dorm is z=-16, depth .16. This open straight
 // section is isolated from other colliders, so old wide cells must disappear.
-test("half-width usable band and black wall apron end at the new physical limit",()=>{
+test("exact 0.30m usable band and black wall apron end at the new physical limit",()=>{
  const g=make({dormV2:true}),floor=2,x=-3.95,face=-15.92;
- assert.equal(SHADOW_WIDTH,.75/2);
+ assert.equal(SHADOW_WIDTH,.30);
  const inside={x,z:-15.55,floor},oldOnly={x,z:-15.15,floor};
  assert(inShadowZone(g,inside));assert(!inShadowZone(g,oldOnly));
  const idx=shadowIndex(g,floor),tiles=shadowRenderChunkCells(g,idx,-4,-16).filter(c=>Math.abs(c.x-x)<1e-8);

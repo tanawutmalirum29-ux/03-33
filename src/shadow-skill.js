@@ -47,9 +47,12 @@ export function beginShadowRush(game,g){
 const point=g=>({x:g.x,z:g.z,floor:g.floor,...(g.v2?{v2:true}:{})});
 function finishRush(game,g,reason,block=null){
  const d=g.shadowRush;if(!d)return;
- const landing=!reason&&!d.entry?settleShadowLanding(game,d.path):null;
+ // Collision cuts a rush short. If its swept, collision-checked endpoint
+ // (or existing short settling tail) lies in shadow, retain that form.
+ // The automatic wall-entry skill still requires its intended clear route.
+ const landing=!d.entry&&(!reason||reason==="collision")?settleShadowLanding(game,d.path):null;
  if(landing?.trimmed){Object.assign(g,landing.end);d.path=landing.path;d.distance-=landing.trimmed;}
- const ok=!reason&&inShadowZone(game,g),why=reason||(!ok?"outside-zone":"ok");
+ const ok=d.entry?!reason&&inShadowZone(game,g):!!landing,why=ok?"ok":reason||"outside-zone";
  // Keep only the most recent diagnostic path; stateFor removes it from
  // every normal multiplayer frame, even from the owner.
  g.shadowLastDash={start:d.start,end:point(g),path:d.path,blocked:block,success:ok,reason:why,distance:d.distance,entry:!!d.entry,slid:!!d.slid,trimmed:landing?.trimmed||0};

@@ -281,7 +281,7 @@ const work=workPanel(packet=>{
   clearControls();unlockMonitorPointer();teamUI.close();
 });
 const drills=setupDormDrills(work,sound);
-let selectedMap="dorm",pair=false;
+let selectedMap="dorm",pair=false,soloBots=0;
 function chooseMap(map){
   selectedMap=map;
   const hospital=map==="hospital",info=hospital?hospitalScenario:scenario;
@@ -295,16 +295,18 @@ function chooseMap(map){
   $("openDrills").hidden=hospital;
   $("openWardDrills").hidden=!hospital;
   $("dormInstructions").hidden=hospital;$("hospitalInstructions").hidden=!hospital;
-  document.querySelector(".hospitalOptions").hidden=false;
-  document.querySelector(".hospitalOptions span").textContent=hospital?"4 ชั้น · ลิฟต์เปิดเมื่อใส่ฟิวส์ครบ 2 ตัว":"4 ชั้น · ภารกิจและทางหนี 3 ทาง";
+
 }
 for(const button of document.querySelectorAll("[data-map-id]"))button.onclick=()=>chooseMap(button.dataset.mapId);
 $("soloPair").onclick=()=>{
   pair=!pair;
   $("soloPair").setAttribute("aria-pressed",String(pair));
-  $("soloPair").textContent=pair?"ผี 2 ตัว · ตัวที่สองสุ่ม":"ผี 1 ตัว";
+  $("soloPair").textContent=pair?"2 ตัว":"1 ตัว";
+  $("soloPair").title=pair?"ผีตัวที่สองสุ่มชนิด":"ผู้ล่า 1 ตัว";
+  $("soloPair").setAttribute("aria-label",pair?"ผู้ล่า 2 ตัว · ตัวที่สองสุ่ม":"ผู้ล่า 1 ตัว");
 };
 chooseMap("dorm");
+$("soloCount").onclick=()=>chooseFrom($("soloCount"),"จำนวนเพื่อนบอท",Array.from({length:8},(_,n)=>({key:String(n),name:n+" คน"})),String(soloBots),key=>{soloBots=Number(key);$("soloCount").textContent=soloBots+" คน";});
 
 function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
@@ -453,11 +455,26 @@ function humanPicker(button,job,current,onPick){
  choosePerkPopup(button,Object.entries(HUMAN_PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),current,onPick,"เลือกเปิร์กมนุษย์");
 }
 $("soloHumanPerk").onclick=()=>humanPicker($("soloHumanPerk"),$("soloJob").value,soloHumanPerk,id=>{soloHumanPerk=id;setHumanPerkIcon($("soloHumanPerk"),id);});
+// Opening a local setup does not render every model into a new texture.
+ // The graphical picker already caches real portraits when requested; use
+ // those once present, and render the role's existing SVG icon immediately.
+let setupPortraitCache;
+function setupPortrait(id,side,key){
+  const img=$(id),glyph=img.previousElementSibling,url=setupPortraitCache?.[side]?.[key];
+  glyph.querySelector("use").setAttribute("href","#i-skill-"+key);
+  img.hidden=!url;glyph.toggleAttribute("hidden",!!url);
+  if(url&&img.getAttribute("src")!==url)img.src=url;
+}
 function showAbilities() {
+  const allowed=eligibleHumanPerks(jobs[$("soloJob").value]);
+  if(!allowed.includes(soloHumanPerk))soloHumanPerk=allowed[0]||"composure";
+  setupPortrait("soloHumanPortrait","humans",$("soloJob").value);
+  setupPortrait("soloGhostPortrait","ghosts",$("soloGhost").value);
   setHumanPerkIcon($("soloHumanPerk"),soloHumanPerk);
   for (const [id, info] of [["job", jobs[$("soloJob").value]], ["ghost", ghosts[$("soloGhost").value]]]) {
-    $(id + "Power").textContent = info.skill + (info.passive?" · ติดตัว":info.cooldown?" · รอ " + info.cooldown + " วิ":"");
+    $(id + "Power").textContent = info.skill;
     $(id + "Hint").textContent = info.detail;
+    $(id + "Hint").scrollTop=0;
   }
 }
 $("soloJob").onchange = $("soloGhost").onchange = showAbilities;
@@ -486,11 +503,19 @@ function opponentItems(cfg){
 function renderPractice(){
   const cfg=practiceConfig=practiceOptions(practiceConfig||{}),ghost=cfg.side==="ghost";
   for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
+  for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.setAttribute("aria-pressed",String(button.dataset.practiceMap===cfg.map));
   $("practiceJobWrap").hidden=ghost;$("practicePerkWrap").hidden=!ghost;
-  $("practiceJob").textContent=jobs[cfg.job].name;$("practiceJobDetail").textContent=jobs[cfg.job].skill+" · "+jobs[cfg.job].detail;
+  if(!ghost)setupPortrait("practiceHumanPortrait","humans",cfg.job);
+  setupPortrait("practiceGhostPortrait","ghosts",cfg.ghostType);
+  $("practiceJob").textContent=jobs[cfg.job].name;
+  $("practiceJobPower").textContent=jobs[cfg.job].skill;
+  $("practiceJobDetail").textContent=jobs[cfg.job].detail;
+  $("practiceJobDetail").scrollTop=0;
   $("practiceGhostLabel").textContent=ghost?"ผีของคุณ":"ชนิดผีที่เจอ";
   $("practiceGhost").textContent=ghosts[cfg.ghostType].name;
-  $("practiceGhostDetail").textContent=ghosts[cfg.ghostType].skill+" · "+ghosts[cfg.ghostType].detail;
+  $("practiceGhostPower").textContent=ghosts[cfg.ghostType].skill;
+  $("practiceGhostDetail").textContent=ghosts[cfg.ghostType].detail;
+  $("practiceGhostDetail").scrollTop=0;
   $("practiceBotLabel").textContent=ghost?"คนบอท":"เพื่อนบอท";
   $("practiceCount").textContent=cfg.count+" คน";
   $("practiceLevel").textContent=practiceLevels[cfg.difficulty];
@@ -502,17 +527,20 @@ function renderPractice(){
   if(!ghost)setHumanPerkIcon($("practiceHumanPerk"),cfg.humanPerk);
   if(ghost){
     $("practicePerk").querySelector("use").setAttribute("href","#i-perk-"+cfg.perk);
+    $("practicePerkLarge").setAttribute("href","#i-perk-"+cfg.perk);
     $("practicePerk").querySelector("span").textContent=PERKS[cfg.perk].name;
     $("practicePerkDetail").textContent=PERKS[cfg.perk].detail;
+    $("practicePerkDetail").scrollTop=0;
   }
 }
 function openPractice(){
-  if(!practiceConfig)practiceConfig=practiceOptions({job:$("soloJob").value,ghostType:$("soloGhost").value,difficulty:$("difficulty").value,humanPerk:soloHumanPerk});
+  if(!practiceConfig)practiceConfig=practiceOptions({job:$("soloJob").value,ghostType:$("soloGhost").value,difficulty:$("difficulty").value,humanPerk:soloHumanPerk,map:selectedMap});
   renderPractice();dialog("practice");
 }
 function changePractice(patch){practiceConfig=practiceOptions({...practiceConfig,...patch});renderPractice();}
 function practiceChoice(id,title,items,current,onPick){chooseFrom($(id),title,items,current,onPick);}
 $("openPractice").onclick=openPractice;
+for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.onclick=()=>changePractice({map:button.dataset.practiceMap});
 for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.onclick=()=>{
  const side=button.dataset.practiceSide;if(side!==practiceConfig.side)changePractice({side,count:side==="ghost"?3:1});
 };
@@ -534,15 +562,21 @@ $("practicePerk").onclick=()=>{
  choosePerkPopup($("practicePerk"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),practiceConfig.perk,key=>changePractice({perk:key}));
 };
 function startPractice(cfg=practiceConfig){
- unlock();practiceConfig=practiceOptions(cfg||{});begin(createPracticeGame({...practiceConfig,map:selectedMap}),0);
+ unlock();practiceConfig=practiceOptions(cfg||{});begin(createPracticeGame(practiceConfig),0);
 }
 $("practicePlay").onclick=()=>startPractice();
 $("practiceReset").onclick=()=>{if(game?.practice&&!lobby)startPractice(game.practice);};
 $("practiceSetup").onclick=()=>{if(game?.practice&&!lobby){practiceConfig=practiceOptions(game.practice);home();openPractice();}};
 function startSolo() {
   unlock();
-  begin(newGame([0], { map:selectedMap,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers: { 0: $("soloJob").value },
-    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks:{0:soloHumanPerk}, investigation:true,archiveMode:false,questEnabled:true }), 0);
+  // Optional local teammates use the same ordinary bot/quest/rescue rules
+  // as a lobby team. Zero remains the original solo default.
+  const bots=Array.from({length:soloBots},(_,i)=>i+1),job=$("soloJob").value;
+  const otherJobs=Object.keys(jobs).filter(id=>id!==job);
+  const careers={0:job},humanPerks={0:soloHumanPerk};
+  bots.forEach((slot,i)=>{careers[slot]=otherJobs[i%otherJobs.length];humanPerks[slot]="random";});
+  begin(newGame([0,...bots], { map:selectedMap,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers,
+    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks, botSlots:bots,rescuePilot:bots.length>0, investigation:true,archiveMode:false,questEnabled:true }), 0);
 }
 
 
@@ -763,6 +797,7 @@ $("seatAccept").onclick=()=>respondSeat("accept");
 $("seatDecline").onclick=()=>respondSeat($("seatSwap").dataset.incoming==="true"?"decline":"cancel");
 function roleItems(data){
   const portraits=scene?.lobbyPortraits();
+  setupPortraitCache=portraits;
   const images=data===ghosts?portraits?.ghosts:portraits?.humans;
   return Object.entries(data).map(([key,item])=>({key,name:item.name,skill:item.skill,detail:item.detail,image:images?.[key],icon:"#i-skill-"+key}));
 }
@@ -1453,7 +1488,7 @@ function syncShadowUI(){
  if(range&&performance.now()-shadowRangeAt>120){shadowRangeAt=performance.now();
   const r=g.shadowRush?null:inspectShadowDash(game,g,view.shadowAimYaw??(nextControlAim().yaw+Math.PI));
   const d=r?.end&&r?.start?Math.hypot(r.end.x-r.start.x,r.end.z-r.start.z):0;
-  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.blocked?"ชนที่ "+d.toFixed(2)+" / 1.80 ม.":r.success?(r.slid||r.trimmed?"ถึงเงา · "+r.distance.toFixed(2)+" ม. (เฉียดขอบ)":"วง 0.6 / 1.2 / 1.8 ม. · ถึงเงา"):"วง 0.6 / 1.2 / 1.8 ม. · ไม่ถึงเงา";
+  $("shadowRangeInfo").textContent=!r?"กำลังพุ่ง":r.success&&r.blocked?"หยุดในเงา · "+r.distance.toFixed(2)+" / 1.80 ม.":r.blocked?"ชน · นอกเงา · "+d.toFixed(2)+" ม.":r.success?(r.slid||r.trimmed?"ถึงเงา · "+r.distance.toFixed(2)+" ม. (เฉียดขอบ)":"วง 0.6 / 1.2 / 1.8 ม. · ถึงเงา"):"วง 0.6 / 1.2 / 1.8 ม. · ไม่ถึงเงา";
  }
  if(!own||!shadowActive(g))shadowDashHeld=false;
  const allowed=shadowDebugAllowed()&&own;
