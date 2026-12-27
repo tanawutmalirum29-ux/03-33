@@ -1,7 +1,7 @@
 name: Individual score candidate checks
 on:
   push:
-    branches: [codex/individual-round-score]
+    branches: [codex/individual-round-score, codex/round-results-1-0-8]
   workflow_dispatch:
 permissions:
   contents: read

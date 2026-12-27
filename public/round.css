@@ -605,6 +605,7 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
 #postscriptHint, #postscript {color: #ffdf94}
 .resultActions {margin-left: auto; display: flex; gap: var(--gap); align-items: stretch}
 .resultActions button {font-size: var(--small)}
+#roundWait {font-size: var(--small); align-self: center; color: #bad2ce; white-space: nowrap}
 
 /* Medium and short displays */
 @container (max-width: 1100px) {
@@ -672,7 +673,7 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
   .storyEnd {max-height: 3.9em}
   .roundActor {display: grid; grid-template-columns: 30% minmax(0,1fr)}
   .roundActorBody {padding: 5px 7px; justify-content: center; gap: 4px}
-  .roundPortrait {min-height: clamp(68px, 22cqh, 100px)}
+  .roundPortrait {min-height: clamp(60px, 20cqh, 100px)}
   .roundBadges {align-items: start; flex-direction: column; inset: 3px auto 3px 3px}
   .roundPerkHead {font-size: 11px; right: 3px; bottom: 3px}
 }

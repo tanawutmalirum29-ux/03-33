@@ -25,7 +25,6 @@ import {beginAttack as qaAttack,attackYaw as qaYaw} from "./ghost-combat.js";
 let oldChannel;
 window.qa={
   get g(){return game},get lobby(){return lobby},get me(){return me},
-  get current(){return filmRound},
   disconnect(){oldChannel=lobby.connected()[0].channel;oldChannel.close()},
   returned(){const peer=lobby.connected()[0];return peer&&peer.channel!==oldChannel&&peer.channel.readyState==="open"},
   shine(slot){
@@ -80,10 +79,6 @@ async function open(width,height){
   const page=await context.newPage();
   page.setDefaultTimeout(45000);
   page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});
-  if(process.env.QA_TRACE){
-    page.on("websocket",sock=>sock.on("framereceived",f=>console.log(width,f.payload.startsWith("{")?JSON.parse(f.payload).type:"ping")));
-    page.on("console",m=>{if(m.type()==="error")console.log(width,m.text().slice(0,150))});
-  }
   await page.goto(url);
   await page.waitForFunction(()=>window.qa&&document.querySelector("#loading").hidden);
   if(await page.locator("#enter").isVisible())await page.locator("#enter").click();
@@ -114,7 +109,11 @@ async function inspect(p,name,team){
   assert.equal(state.rows.length,team==="hunter"?6:10);
   assert.equal(state.rows.reduce((a,b)=>a+b,0),state.total);
   await capture(p,name);
-  await p.locator(".scoreScroll").evaluate(e=>e.scrollTop=e.scrollHeight);
+  const complete=await p.locator(".scoreScroll").evaluate(e=>{
+    e.scrollTop=e.scrollHeight;
+    return e.scrollTop+e.clientHeight>=e.scrollHeight-1;
+  });
+  assert(complete,"must be able to read the final category");
   assert.deepEqual(await canvas(p),before);
   await click(p,"#popupBack");
   assert.deepEqual(await scroll(),start);
@@ -174,10 +173,6 @@ async function join(p,code,name){
   await click(p,"#multi");
   await p.locator("#playerName").fill(name);
   await p.locator("#code").fill(code);await click(p,"#join button");
-  if(process.env.QA_TRACE) {
-    await p.waitForTimeout(2500);
-    console.log("joining",await p.evaluate(()=>[document.querySelector("#error").innerText,qa.lobby?.status,qa.lobby&&[...qa.lobby.peers.values()].map(k=>[k.pc?.connectionState,k.pc?.iceConnectionState,k.channel?.readyState]),document.body.innerText.slice(-130)]));
-  }
   await p.locator("#room").waitFor({state:"visible"});
 }
 async function online(host,guest){
@@ -210,27 +205,27 @@ async function online(host,guest){
   await Promise.all([terminal(host),terminal(guest)]);
   const [a,b]=await Promise.all([host,guest].map(p=>p.evaluate(()=>qa.g.roundOutcome)));
   assert.deepEqual(a,b);
-  assert.deepEqual(await values(host),await values(guest));
+  const ranked=roundRanking(a);
+  const totals=[...ranked.survivors,...ranked.hunters].map(p=>p.total);
+  assert.deepEqual(await values(host),totals);
+  assert.deepEqual(await values(guest),totals);
   assert.equal(a.hunters.length,2);
   assert.equal(a.hunters[1].performance.heartsHit,1);
   const departed=a.survivors.find(p=>p.slot===gone);
   assert.equal(departed.status,"disconnected");
   assert.equal(departed.performance.stop,1);
   assert(!a.survivors.find(p=>p.slot===seat).disconnected);
+  assert.equal(await guest.locator(".roundSelf .roundActorName").textContent(),"นที");
   for(const p of [host,guest]){
-    await checkResultCards(p);
     await capture(p,"online-"+p.viewportSize().width);
+    await checkResultCards(p);
     await inspect(p,"online-detail-"+p.viewportSize().width,"hunter");
   }
   console.log("reconnected, permanent departure, identical results",await values(host));
   await click(guest,".roundActor");
   await click(host,"#retry");
   for(const p of [host,guest]){
-    if(process.env.QA_TRACE) {
-    await p.waitForTimeout(2500);
-    console.log("joining",await p.evaluate(()=>[document.querySelector("#error").innerText,qa.lobby?.status,qa.lobby&&[...qa.lobby.peers.values()].map(k=>[k.pc?.connectionState,k.pc?.iceConnectionState,k.channel?.readyState]),document.body.innerText.slice(-130)]));
-  }
-  await p.locator("#room").waitFor({state:"visible"});
+    await p.locator("#room").waitFor({state:"visible"});
     assert.equal(await p.locator(".roundActor,.honorButton,.scoreDetail").count(),0);
   }
   await click(host,"#start");

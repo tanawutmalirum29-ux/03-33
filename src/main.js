@@ -1299,7 +1299,8 @@ function end() {
     detail = "สร้างห้องใหม่เพื่อเล่นอีกครั้ง";
   }
   $("outcome").textContent = outcome;
-  $("detail").textContent = detail + (hosting() ? "" : " · รอโฮสต์กลับล็อบบี้");
+  $("detail").textContent = detail;
+  $("roundWait").hidden = hosting() || game.result === "abandoned";
   $("retry").hidden = !hosting() || game.result === "abandoned";
   $("retry").textContent = lobby ? "กลับล็อบบี้" : game.practice?"ฝึกอีกครั้ง":"เล่นอีกครั้ง";
   $("practiceSetup").hidden=!game.practice;

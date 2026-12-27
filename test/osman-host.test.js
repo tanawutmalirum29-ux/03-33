@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {scoreSnapshot} from '../src/score-system.js';
 import {newGame,step,stateFor,snapshotBatch} from '../src/game.js';
 import {osmanState,cameraControl,cameraPortal} from '../src/osman-world.js';
 const tick=(game,inputs,seconds)=>{let left=seconds;while(left>1e-9){const dt=Math.min(.025,left);step(game,inputs,dt);left-=dt;}};
@@ -45,8 +46,10 @@ test('normal host melee downs the frozen image, real heart loss is deferred to w
  act();assert.equal(w.echoes.get('1').hearts,1);assert.equal(real.lives,2);assert.equal(real.osmanNotice.kind,'echo-hit');
  tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(w.echoes.get('1').downed,true);assert.equal(real.lives,2);assert.equal(real.osmanNotice.kind,'echo-down');
  tick(g,{0:input({yaw:-Math.PI})},2.9);act();assert.equal(real.lives,2);assert.equal(real.downed,undefined);assert.equal(real.eliminated,false);
+ assert.deepEqual(scoreSnapshot(g,hunter),{});
  // End at the actual world boundary; no duplicate charge even on further ticks.
  const remaining=w.expires-osmanState(g).clock;step(g,{},remaining);assert.equal(real.lives,1);assert.equal(real.osmanNotice.kind,'echo-damage');step(g,{},.1);assert.equal(real.lives,1);
+ assert.deepEqual(scoreSnapshot(g,hunter),{heartsHit:1,skill:1});
 });
 test('disconnect inside camera world preserves carried real objective and never duplicates it in the snapshot',async()=>{
  const {removePlayer}=await import('../src/game.js'),{withOsmanMap}=await import('../src/osman-world.js'),{addItem}=await import('../src/inventory.js');
