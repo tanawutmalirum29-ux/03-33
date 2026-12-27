@@ -19,6 +19,16 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
   for(const c of [owner,viewer])host.send({type:"frame",game:stateFor(game,c.slot)},c.slot,now);
   await Promise.resolve();await Promise.resolve();
  }
+ const near=game.hospital?{x:42.585,z:-16.92,floor:12}:{x:4.42,z:-13.8,floor:2};
+ const far=game.hospital?{...near,x:42.586}:{...near,x:4.419};
+ Object.assign(g,near);await pulse({skill:true,x:999,z:999,shadowTarget:{x:0,z:0}});assert(g.shadowRush?.entry);
+ for(let i=0;i<6;i++)await pulse();
+ assert(g.shadowActive&&g.shadowLastDash?.entry&&g.shadowLastDash.success&&g.recharge===0);
+ assert(Math.hypot(g.x-near.x,g.z-near.z)<=1.5);assert(owner.frames.some(f=>f.game.ghost.shadowRush?.entry));
+ const entryDistance=g.shadowLastDash.distance;
+ await pulse({use:"shadow:cancel"});Object.assign(g,far,{recharge:0,shadowReform:0,shadowGap:0});
+ await pulse({skill:true});assert.equal(g.shadowReason,"no-near-wall");assert(!g.shadowActive);assert(g.recharge>=19.9);assert.equal(g.x,far.x);
+ Object.assign(g,lane,{recharge:0,shadowReform:0,shadowGap:0});
  await pulse({skill:true});assert(g.shadowActive);
  await pulse({use:"shadow:dash",x:999,z:999,shadowLastDash:{success:false}});
  for(let i=0;i<5;i++)await pulse();
@@ -29,5 +39,5 @@ export async function runShadowNetwork({game,host,guests,inputs,until,signalCoun
  await pulse({use:"shadow:cancel"});assert(!g.shadowActive);assert(g.shadowReform>0);assert(g.recharge>=19.9);
  for(let i=0;i<12;i++)await pulse();assert.equal(g.shadowReform,0);
  assert(owner.frames.some(f=>f.game.ghost.recharge>19));assert.deepEqual(signalCounts(),before);
- console.log("SHADOW_NETWORK_PASS",JSON.stringify({map:game.hospital?"hospital":"dorm",connections:guests.length+1,distance:g.shadowLastDash.distance,success:g.shadowLastDash.success,lives:victim.lives,cooldown:g.recharge,extraSignalingRequests:0,extraSignalingSends:0}));
+ console.log("SHADOW_NETWORK_PASS",JSON.stringify({map:game.hospital?"hospital":"dorm",connections:guests.length+1,entryDistance,farCooldown:true,distance:g.shadowLastDash.distance,success:g.shadowLastDash.success,lives:victim.lives,cooldown:g.recharge,extraSignalingRequests:0,extraSignalingSends:0}));
 }

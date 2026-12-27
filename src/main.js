@@ -2079,8 +2079,8 @@ function refreshHUD() {
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · กดซ้ำยกเลิก"
     : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"
-    : hunting()&&shadowActive(g)?"ร่างเงา"+(g.shadowRush?" · กำลังพุ่ง":"")
-    : hunting()&&shadowReforming(g)?"กำลังคืนร่าง"
+    : hunting()&&shadowActive(g)?(g.shadowRush?.entry?"กำลังพุ่งเข้ากำแพง":"ร่างเงา"+(g.shadowRush?" · กำลังพุ่ง":""))
+    : hunting()&&g.type==="shadow"&&g.shadowReason==="no-near-wall"&&g.recharge>(g.perk==="restless"?15:18)?"ไม่พบกำแพงที่เข้าถึงได้ใน 1.5 ม.":hunting()&&shadowReforming(g)?"กำลังคืนร่าง"
     : hunting()&&isCloaked(g)?"ล่องหน "+Math.ceil(g.power)+" วิ"
     : hunting()&&g.dash?.phase==="travel"?"พุ่ง · ต้านสตั้น"
     : g.dash?.phase==="impact"?"เสียจังหวะ"

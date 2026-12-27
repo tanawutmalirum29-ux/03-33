@@ -1,6 +1,6 @@
 // All position, dash success, cooldown, and attack handoff are decided by
 // the round host. Input is just a tap/direction, never a client destination.
-import {inShadowZone,shadowStep,inspectShadowDash,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
+import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
 import {skillCooldown} from "./ghost-perks.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import {distance} from "./floor.js";
@@ -20,8 +20,15 @@ export function useShadow(game,g){
  if(shadowActive(g))return endShadow(g);
  if(!canUse(g)||g.recharge||shadowReforming(g))return false;
  g.shadowActive=true;g.shadowSeq=(g.shadowSeq||0)+1;g.shadowGap=0;g.shadowReason="";
- // No automatic snap or aim assist. Entering in open air immediately fails.
- if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return false;}
+ // If already on a legal strip, turn into shadow in place. Otherwise
+ // entry alone magnetises to the closest reachable wall within 1.5 m.
+ if(!inShadowZone(game,g)){
+  const entry=findShadowEntry(game,g);
+  if(!entry){endShadow(g,"no-near-wall");return false;}
+  g.yaw=entry.yaw;
+  g.shadowRush={entry:true,yaw:entry.yaw,remaining:SHADOW.travel,distance:0,maxDistance:entry.distance,start:entry.start,path:[entry.start]};
+  g.shadowDashSeq=(g.shadowDashSeq||0)+1;
+ }
  return true;
 }
 export function clearShadow(g){
@@ -43,21 +50,22 @@ function finishRush(game,g,reason,block=null){
  const ok=!reason&&inShadowZone(game,g),why=reason||(!ok?"outside-zone":"ok");
  // Keep only the most recent diagnostic path; stateFor removes it from
  // every normal multiplayer frame, even from the owner.
- g.shadowLastDash={start:d.start,end:point(g),path:d.path,blocked:block,success:ok,reason:why,distance:d.distance};
+ g.shadowLastDash={start:d.start,end:point(g),path:d.path,blocked:block,success:ok,reason:why,distance:d.distance,entry:!!d.entry};
  delete g.shadowRush;
  if(ok)g.shadowGap=SHADOW.gap;else endShadow(g,why);
 }
-function stepAlong(game,g,dx,dz,onStep){
+function stepAlong(game,g,dx,dz,onStep,sameFloor=false){
  const x=g.x+dx,z=g.z+dz,next=shadowStep(game,g,x,z);
- if(!next)return {blocked:{x,z,floor:g.floor}};
+ if(!next||sameFloor&&next.floor!==g.floor)return {blocked:{x,z,floor:g.floor}};
  Object.assign(g,next);onStep?.(g);return {ok:true};
 }
 export function tickShadowRush(game,g,dt,{scale=1,onStep}={}){
  const d=g.shadowRush;if(!d)return false;
- const elapsed=Math.min(dt,d.remaining),speed=SHADOW.speed*Math.max(0,Math.min(1,scale));
- let distance=Math.min(SHADOW.distance-d.distance,elapsed*speed);
+ const maxDistance=d.entry?d.maxDistance:SHADOW.distance;
+ const elapsed=Math.min(dt,d.remaining),speed=(d.entry?maxDistance/SHADOW.travel:SHADOW.speed)*Math.max(0,Math.min(1,scale));
+ let distance=Math.min(maxDistance-d.distance,elapsed*speed);
  while(distance>1e-8&&shadowActive(g)&&g.shadowRush===d){
-  const n=Math.min(.04,distance),result=stepAlong(game,g,Math.sin(d.yaw)*n,Math.cos(d.yaw)*n,onStep);
+  const n=Math.min(.04,distance),result=stepAlong(game,g,Math.sin(d.yaw)*n,Math.cos(d.yaw)*n,onStep,d.entry);
   if(!result.ok){finishRush(game,g,"collision",result.blocked);return true;}
   d.distance+=n;distance-=n;d.path.push(point(g));
   if(g.hearts===0)return true;
