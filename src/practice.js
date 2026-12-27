@@ -79,9 +79,21 @@ function prepareShadowPractice(game){
  const cx=Math.floor(p.x/size),cz=Math.floor(p.z/size),origin={...p};
  const directions=[p.yaw,0,Math.PI/2,Math.PI,-Math.PI/2,Math.PI/4,Math.PI*3/4,-Math.PI/4,-Math.PI*3/4];
  const safe=q=>Object.values(game.players).every(h=>distance(h,q)>.65);
- const lane=q=>inShadowZone(game,q)&&safe(q)&&directions.find(yaw=>inspectShadowDash(game,q,yaw).success);
- let fallback=null;
- const initial=lane(p);if(initial!==false&&initial!==undefined){p.yaw=initial;return;}
+ // A dash can legally cross open ground; a practice start must also be
+ // good for ordinary walking, especially with a narrower wall band.
+ const lane=q=>{
+  if(!inShadowZone(game,q)||!safe(q))return null;
+  let dash=null;
+  for(const yaw of directions){
+   const r=inspectShadowDash(game,q,yaw);if(!r.success)continue;
+   dash??={q,yaw};
+   if(!r.slid&&r.path.every(at=>inShadowZone(game,at)))return {q,yaw,continuous:true};
+  }
+  return dash;
+ };
+ const place=({q,yaw})=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor,yaw});
+ let fallback=null,dashFallback=lane(p);
+ if(dashFallback?.continuous){place(dashFallback);return;}
  for(let ring=0;ring<=6;ring++){
   const candidates=[];
   for(let i=-ring;i<=ring;i++)for(let j=-ring;j<=ring;j++){
@@ -92,10 +104,11 @@ function prepareShadowPractice(game){
   for(const q of candidates){
    if(!safe(q)||!inShadowZone(game,q))continue;
    fallback??=q;
-   const yaw=lane(q);
-   if(yaw===false||yaw===undefined)continue;
-   Object.assign(p,{x:q.x,z:q.z,floor:q.floor,yaw});return;
+   const found=lane(q);if(!found)continue;
+   dashFallback??=found;
+   if(found.continuous){place(found);return;}
   }
  }
- if(fallback)Object.assign(p,{x:fallback.x,z:fallback.z,floor:fallback.floor});
+ if(dashFallback)place(dashFallback);
+ else if(fallback)Object.assign(p,{x:fallback.x,z:fallback.z,floor:fallback.floor});
 }

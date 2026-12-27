@@ -205,7 +205,7 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function publicShadowHunter(g){
- const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,shadowWalkDir,shadowWalkOut,shadowWalkOutTime,...rest}=g;
+ const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,shadowWalkDir,shadowWalkOut,shadowWalkOutTime,shadowDashQueued,...rest}=g;
  if(rest.shadowRush){const {path,start,...rush}=rest.shadowRush;rest.shadowRush=rush;}
  return rest;
 }
@@ -480,11 +480,18 @@ function haunt(game, inputs, dt) {
       const bot=controlled?null:shadowBotIntent(game,g,target);
       if((attack||bot?.attack)&&attackIntentReady(g)){if(bot?.yaw!=null)g.yaw=bot.yaw;endShadow(g,"attack",true);return;}
       if(bot?.cancel){endShadow(g);return;}
-      const hadGap=g.shadowGap>1e-9;
-      if(hadGap)shadowGapTick(g,dt);
-      if((shadowIntent==="shadow:dash"||bot?.dash)&&!hadGap){if(bot?.yaw!=null)g.yaw=bot.yaw;beginShadowRush(game,g);}
-      if(g.shadowRush){g.yaw=g.shadowRush.yaw;tickShadowRush(game,g,dt,{scale:noviceSlow(game,g),onStep:h=>applyNoviceField(game,h)});}
-      else if(controlled&&input)shadowWalk(game,g,input,dt,(input.run?RULES.ghostSprint:RULES.ghostSpeed)*boost(g,input.run)*noviceSlow(game,g),h=>applyNoviceField(game,h));
+      // A tap is a one-shot request; a held control is an ongoing
+      // intent, not a repeated queued tap. Neither may inject walking
+      // during the rush OR its .10s landing interval.
+      if(shadowIntent==="shadow:dash")g.shadowDashQueued=true;
+      if(g.shadowRush){g.yaw=g.shadowRush.yaw;tickShadowRush(game,g,dt,{scale:noviceSlow(game,g),onStep:h=>applyNoviceField(game,h)});return;}
+      if(g.shadowGap>1e-9){shadowGapTick(g,dt);return;}
+      if(g.shadowDashQueued||input?.shadowHold===true||bot?.dash){
+        delete g.shadowDashQueued;if(bot?.yaw!=null)g.yaw=bot.yaw;
+        if(beginShadowRush(game,g))tickShadowRush(game,g,dt,{scale:noviceSlow(game,g),onStep:h=>applyNoviceField(game,h)});
+        return;
+      }
+      if(controlled&&input)shadowWalk(game,g,input,dt,(input.run?RULES.ghostSprint:RULES.ghostSpeed)*boost(g,input.run)*noviceSlow(game,g),h=>applyNoviceField(game,h));
       else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,Math.min(3,RULES.ghostSpeed)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
       else if(!inShadowZone(game,g))endShadow(g,"outside-zone");
       return;

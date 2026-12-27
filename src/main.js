@@ -1440,7 +1440,7 @@ function useSkill() {
 }
 // Shadow controls are ordinary round intents. Debug never enters the
 // network protocol and requires the host-only practice authority.
-let shadowDashHeld=false,shadowReport="",shadowPreviewAt=0,shadowRangeAt=0,shadowDebugGame=null,shadowSeenSeq=null;
+let shadowDashHeld=false,lastShadowHoldSent=false,shadowReport="",shadowPreviewAt=0,shadowRangeAt=0,shadowDebugGame=null,shadowSeenSeq=null;
 const shadowDebugAllowed=()=>!!(game?.practice&&!lobby&&hosting()&&hunting()&&actor()?.type==="shadow"&&practiceSandboxView(game));
 const shadowFlags=()=>view.shadowDebug??={zones:false,audit:false,dash:false,collision:false,noCooldown:false,open:false};
 function syncShadowUI(){
@@ -1731,6 +1731,7 @@ window.addEventListener("keydown", (e) => {
   if (/^Digit[1-4]$/.test(e.code) && canSelectBelt())
     belt.choose(game.players[me], Number(e.code.at(-1)) - 1);
   if (e.code === "KeyF" && !hunting()) toggle();
+  if (e.code === "KeyF" && hunting()&&shadowActive(actor())){e.preventDefault();use="shadow:dash";}
   if (e.code === "Escape" || e.code === "KeyP") pause();
 });
 window.addEventListener("keyup", (e) => {keys.delete(e.code);questUI.keyUp(e);if(e.code==="KeyQ")traceGesture.finish("key");if(e.code==="KeyR")sendPhotoRelease();});
@@ -2371,7 +2372,8 @@ function update(now, dt) {
   const input = {
     ...aim,
     light: view.light, lightLife: view.lightLife,
-    use: (shadowActive(actor())&&(shadowDashHeld||held("KeyF"))&&use!=="shadow:cancel")?"shadow:dash":use, ward, skill, drop, channel, attack, perk,
+    use, ward, skill, drop, channel, attack, perk,
+    ...(shadowActive(actor())&&(shadowDashHeld||held("KeyF"))&&use!=="shadow:cancel"?{shadowHold:true}:{}),
     ...(dollAction?{dollAction}:{}),
     ...(photoPressed()?{photoHold:true}:{}),
     ...(workInput?{work:workInput}:{}),
@@ -2384,7 +2386,7 @@ function update(now, dt) {
   if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
-  if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed())delete input.dollAction;
+  if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed()){delete input.dollAction;delete input.shadowHold;}
   if (hosting()) {
     if((game.hospital||game.dorm)&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
@@ -2403,8 +2405,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || workInput || traceCommands.length || dollAction || use || ward || skill || drop || channel || attack || perk)) {
+    if (!spectating() && (now - lastSend > 50 || !!input.shadowHold!==lastShadowHoldSent || workInput || traceCommands.length || dollAction || use || ward || skill || drop || channel || attack || perk)) {
       lobby.send({ type: "input", input });
+      lastShadowHoldSent=!!input.shadowHold;
       workInput=null;traceCommands=[];traceReleaseAim=null;
       use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
       lastSend = now;

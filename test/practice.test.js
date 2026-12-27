@@ -115,12 +115,12 @@ test("actual practice constructor starts every hunter with active skill unlocked
  const normal=newGame([0,8],{dormV2:true,ghostSlot:8,ghostType:"shadow"});
  assert.equal(normal.ghost.skillLock,INITIAL_SKILL_LOCK);assert(hunterSkillLocked(normal.ghost));
 });
-test("unmodified Shadow Crawler practice spawn immediately activates and admits a legal dash",async()=>{
+test("unmodified Shadow Crawler practice spawn immediately activates and faces contiguous walkable shadow",async()=>{
  const {useShadow,shadowActive,beginShadowRush,tickShadowRush}=await import("../src/shadow-skill.js");
  const {inShadowZone,inspectShadowDash}=await import("../src/shadow-zone.js");
  for(const map of ["dorm","hospital"])for(const count of [0,3,8]){
   const g=createPracticeGame({map,side:"ghost",ghostType:"shadow",count}),p=g.ghost;
-  assert(inShadowZone(g,p),JSON.stringify({map,count,p}));assert(inspectShadowDash(g,p,p.yaw).success);
+  assert(inShadowZone(g,p),JSON.stringify({map,count,p}));const lane=inspectShadowDash(g,p,p.yaw);assert(lane.success);assert(lane.path.every(q=>inShadowZone(g,q)),"practice facing must allow walking too");
   assert(useShadow(g,p));assert(shadowActive(p));assert(!p.shadowRush);
   assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);assert(p.shadowLastDash.success);assert.equal(p.recharge,0);
  }

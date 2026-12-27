@@ -1,6 +1,6 @@
 import * as T from "three";
-import {shadowIndex,shadowChunkRevision,shadowChunkCells,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL,SHADOW_WIDTH,SHADOW_CHUNK_CELLS} from "./shadow-zone.js";
-import {height} from "./stairs.js";
+import {shadowIndex,shadowChunkRevision,shadowRenderChunkCells,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL,SHADOW_WIDTH,SHADOW_RADIUS,SHADOW_CHUNK_CELLS} from "./shadow-zone.js";
+import {shadowStairSurfaces,shadowSurfaceHeight} from "./shadow-stairs.js";
 
 export function createShadowVisual(scene){
  const group=new T.Group();group.name="shadow-zones-local";group.visible=false;scene.add(group);
@@ -24,7 +24,7 @@ export function createShadowVisual(scene){
  const rangeMiss=new T.LineBasicMaterial({color:0xffc481,transparent:true,opacity:.93,depthWrite:false});
  const collisionMat=new T.LineBasicMaterial({color:0x69cfff,transparent:true,opacity:.78,depthWrite:false});
  const col=new T.Color(),dummy=new T.Object3D();
- let tiles=null,marks=null,boxes=null,path=null,history=null,links=null,rangeRings=null,rangeLine=null,rangeEnd=null,key="",pathKey="",auditKey="";
+ let tiles=null,stairsMesh=null,stairsKey="",marks=null,boxes=null,path=null,history=null,links=null,rangeRings=null,rangeLine=null,rangeEnd=null,key="",pathKey="",auditKey="";
  const chunks=new Map(),freeSlots=[];
  let nextSlot=0,alpha=null;
  function destroyTiles(){
@@ -43,9 +43,9 @@ export function createShadowVisual(scene){
   for(let j=0;j<perChunk;j++){
    const c=cells[j],i=first+j;
    if(!c){tiles.setMatrixAt(i,hiddenMatrix);alpha.setX(i,0);continue;}
-   dummy.position.set(c.x,height(c)+.028,c.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();tiles.setMatrixAt(i,dummy.matrix);
-   if(c.status==="valid"){
-    const t=T.MathUtils.clamp(c.bandDistance/SHADOW_WIDTH,0,1),middle=Math.sin(Math.PI*t)**2;
+   dummy.position.set(c.x,shadowSurfaceHeight(c)+.028,c.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();tiles.setMatrixAt(i,dummy.matrix);
+   if(c.status==="valid"||c.status==="apron"){
+    const t=T.MathUtils.clamp(c.bandDistance/(SHADOW_WIDTH+SHADOW_RADIUS),0,1),middle=Math.sin(Math.PI*t)**2;
     // Keep both borders dark; central floor texture remains visible.
     col.setRGB(.001,.002,.003);
     alpha.setX(i,.91-.50*middle);
@@ -79,17 +79,41 @@ export function createShadowVisual(scene){
    const revision=shadowChunkRevision(idx,q.x,q.z,g)+"|"+blocked,old=chunks.get(q.k);
    if(old?.revision===revision)continue;
    if(worked&&performance.now()>=deadline)break;
-   const cells=shadowChunkCells(g,idx,q.x,q.z,blocked);
+   const cells=shadowRenderChunkCells(g,idx,q.x,q.z);
    const record=old??{slot:freeSlots.length?freeSlots.pop():nextSlot++};
    writeChunk(record,cells);record.revision=revision;chunks.set(q.k,record);worked++;
   }
+ }
+ function updateStairs(g,p){
+  const plan=shadowStairSurfaces(g,p);
+  if(stairsKey!==plan.key){
+   stairsKey=plan.key;
+   if(stairsMesh){stairsMesh.removeFromParent();stairsMesh.geometry.dispose();stairsMesh.dispose();stairsMesh=null;}
+   if(plan.surfaces.length){
+    const strips=12,n=plan.surfaces.length*strips,geometry=plane.clone();
+    const a=new T.InstancedBufferAttribute(new Float32Array(n),1);
+    geometry.setAttribute("shadowAlpha",a);
+    stairsMesh=new T.InstancedMesh(geometry,mat,n);stairsMesh.name="shadow-stair-treads";stairsMesh.frustumCulled=false;
+    let i=0;
+    for(const step of plan.surfaces)for(let j=0;j<strips;j++){
+     const width=step.w/strips,t=(j+.5)/strips;
+     // Exact top faces of the authored steps: the smooth actor incline
+     // is intentionally not used because it lies below rendered treads.
+     dummy.position.set(step.x-step.w/2+width*(j+.5),step.y+.027,step.z);
+     dummy.rotation.set(0,0,0);dummy.scale.set(width/SHADOW_CELL,1,step.d/SHADOW_CELL);dummy.updateMatrix();
+     stairsMesh.setMatrixAt(i,dummy.matrix);col.setRGB(.001,.002,.003);stairsMesh.setColorAt(i,col);a.setX(i,.91-.50*Math.sin(Math.PI*t)**2);i++;
+    }
+    stairsMesh.instanceMatrix.needsUpdate=true;stairsMesh.instanceColor.needsUpdate=true;a.needsUpdate=true;group.add(stairsMesh);
+   }
+  }
+  if(stairsMesh)stairsMesh.visible=true;
  }
  const free=o=>{if(!o)return;o.removeFromParent();if(o.isInstancedMesh)o.dispose();else o.geometry.dispose();};
  function instances(points,geometry,material,palette){
   if(!points.length)return null;
   const m=new T.InstancedMesh(geometry,material,points.length);
   m.frustumCulled=false;
-  for(let i=0;i<points.length;i++){const p=points[i];dummy.position.set(p.x,height(p)+.028,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);col.setHex(palette[p.status]??0x8a8a8a);m.setColorAt(i,col);}
+  for(let i=0;i<points.length;i++){const p=points[i];dummy.position.set(p.x,shadowSurfaceHeight(p)+.028,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);col.setHex(palette[p.status]??0x8a8a8a);m.setColorAt(i,col);}
   m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;group.add(m);return m;
  }
  function collision(g,floor){
@@ -99,14 +123,14 @@ export function createShadowVisual(scene){
     const x=sx*b.w/2,z=sz*b.d/2;
     return {x:b.x+x*b.cos-z*b.sin,z:b.z+x*b.sin+z*b.cos,floor,...(g.dorm?{v2:true}:{})};
    });
-   for(let j=0;j<4;j++)for(const p of [corners[j],corners[(j+1)%4]])points.push(p.x,height(p)+.045,p.z);
+   for(let j=0;j<4;j++)for(const p of [corners[j],corners[(j+1)%4]])points.push(p.x,shadowSurfaceHeight(p)+.045,p.z);
   }
   if(!points.length)return null;
   const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(points,3)),collisionMat);group.add(o);return o;
  }
  function drawPath(path,material){
   const rows=[];
-  for(let i=1;i<(path?.length??0);i++)for(const p of [path[i-1],path[i]])rows.push(p.x,height(p)+.06,p.z);
+  for(let i=1;i<(path?.length??0);i++)for(const p of [path[i-1],path[i]])rows.push(p.x,shadowSurfaceHeight(p)+.06,p.z);
   if(!rows.length)return null;
   const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),material);group.add(o);return o;
  }
@@ -116,7 +140,7 @@ export function createShadowVisual(scene){
   // host-rule preview. Neither selects a landing nor sends any network data.
   for(const radius of [.6,1.2,1.8])for(let i=0;i<48;i++){
    if(radius!==1.8&&i%2)continue;
-   for(const j of [i,i+1]){const a=j*Math.PI/24,q={...p,x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius};rows.push(q.x,height(q)+.065,q.z);}
+   for(const j of [i,i+1]){const a=j*Math.PI/24,q={...p,x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius};rows.push(q.x,shadowSurfaceHeight(q)+.065,q.z);}
   }
   const o=new T.LineSegments(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(rows,3)),rangeMat);group.add(o);return o;
  }
@@ -134,8 +158,8 @@ export function createShadowVisual(scene){
    }
    if(zones||p.shadowActive){
     if(!tiles)createTiles();
-    tiles.visible=true;updateNearby(g,p,idx,false);
-   }else if(tiles)tiles.visible=false;
+    tiles.visible=true;updateNearby(g,p,idx,false);updateStairs(g,p);
+   }else{if(tiles)tiles.visible=false;if(stairsMesh)stairsMesh.visible=false;}
    const ak=[k,revision,!!flags?.audit,!!flags?.collision].join("|");
    if(ak!==auditKey){
     auditKey=ak;free(marks);free(boxes);marks=boxes=null;

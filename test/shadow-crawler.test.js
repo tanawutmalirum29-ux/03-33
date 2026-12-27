@@ -69,7 +69,7 @@ test("open-space walk fails, miss or collision ends exactly at last safe positio
   assert(clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g));assert(Math.hypot(preview.end.x-p.x,preview.end.z-p.z)<1e-6);
   // A proven gap-crossing route has intermediate walkable but non-shadow
   // positions: walking along the same direction must fail inside the gap.
-  const walkAt=g.hospital?{x:45.95,z:-28.95,floor:12,yaw:-Math.PI/4}:{x:-3.95,z:-15.55,floor:2,yaw:0};
+  const walkAt=g.hospital?{x:45.85,z:-29.25,floor:12,yaw:-Math.PI/4}:{x:-3.95,z:-15.55,floor:2,yaw:0};
   Object.assign(p,walkAt,{recharge:0,shadowReform:0});assert(useShadow(g,p));
   shadowWalk(g,p,{...idle,yaw:walkAt.yaw-Math.PI,forward:1},1,4);
   assert(!shadowActive(p),"ordinary walk out of strip fails");assert.equal(p.shadowReason,"walked-out");
@@ -88,12 +88,12 @@ test("attack only after .25s reform and ordinary windup; stun ends shadow, golde
 test("shadow skill and debug result remain host-authoritative; guest shadow dash intent only",()=>{
  const g=fixture({dormV2:true}),p=g.ghost;Object.assign(p,lane(g));assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
  const remote=sanitizeRemoteInput({...idle,use:"shadow:dash",shadowLastDash:{success:true},x:999,recharge:0});
- assert.equal(remote.use,"shadow:dash");assert.equal(remote.shadowLastDash,undefined);assert.equal(remote.x,undefined);
+ assert.equal(remote.use,"shadow:dash");assert.equal(sanitizeRemoteInput({...idle,shadowHold:true}).shadowHold,true);assert.equal(sanitizeRemoteInput({...idle,shadowHold:"true"}).shadowHold,undefined);assert.equal(remote.shadowLastDash,undefined);assert.equal(remote.x,undefined);
  for(const id of [0,8])assert.equal(stateFor(g,id).ghost.shadowLastDash,undefined);
  assert.equal(ghosts.shadow.cooldown,20);
 });
 test("real map gaps crossed by a legal full rush, never require intermediate shadow",()=>{
- for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.55,floor:2,yaw:Math.PI*7/4}],[maps[1],{x:45.65,z:-28.95,floor:12,yaw:Math.PI*3/2}]]){
+ for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.55,floor:2,yaw:Math.PI*13/8}],[maps[1],{x:45.85,z:-29.25,floor:12,yaw:Math.PI*13/8}]]){
   const g=fixture(opts),p=g.ghost;Object.assign(p,at);
   const r=inspectShadowDash(g,p,p.yaw);assert(r.success);assert(r.path.some(q=>!inShadowZone(g,q)));
   assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
@@ -136,7 +136,7 @@ test("real stair transitions retain native floor and collision on both maps",()=
  }
 });
 test("same real hospital doorway allows open rush but blocks closed rush",()=>{
- const g=fixture({map:"hospital"}),p=g.ghost,id="F1-001-door-0",at={x:-15.05,z:-12.45,floor:11,yaw:Math.PI*3/8};
+ const g=fixture({map:"hospital"}),p=g.ghost,id="F1-001-door-0",at={x:-14.55,z:-12.05,floor:11,yaw:Math.PI*7/16};
  g.hospital.closed[id]=false;Object.assign(p,at);assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);assert(p.shadowLastDash.success);
  g.hospital.closed[id]=true;Object.assign(p,at,{shadowGap:0});assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
  assert(!p.shadowLastDash.success);assert.equal(p.shadowLastDash.reason,"collision");assert(p.shadowLastDash.blocked);assert.equal(p.recharge,20);
@@ -184,9 +184,9 @@ test("stun during automatic entry cancels and begins cooldown, no teleport",()=>
  const at={x:p.x,z:p.z};assert(stunGhost(g,2));assert(!shadowActive(p));assert.equal(p.recharge,20);assert(!p.shadowRush);assert.equal(p.x,at.x);assert.equal(p.z,at.z);
 });
 
-test("wider actual band and assisted walk: diagonal input keeps sliding; a short straight nudge never exits",()=>{
- assert.equal(SHADOW_WIDTH,.75);
- for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.05,floor:2}],[maps[1],{x:45.81,z:-28.81,floor:12}]]){
+test("narrow actual band and assisted walk: diagonal input keeps sliding; a short straight nudge never exits",()=>{
+ assert.equal(SHADOW_WIDTH,.375);
+ for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.55,floor:2}],[maps[1],{x:45.85,z:-29.25,floor:12}]]){
   for(const side of [-1,1]){
    const g=fixture(opts),p=g.ghost;Object.assign(p,at);assert(useShadow(g,p));
    const n=shadowBoundaryNormal(g,p),yaw=Math.atan2(n.x,n.z)+side*Math.PI/3;
@@ -233,7 +233,7 @@ test("open dorm door 204: grazing leaf slides on real collision while a close la
 });
 test("left and right input remain camera-relative beside walls, no hidden forward/back drift",async()=>{
  const {stickMotion}=await import("../src/touch-stick.js");
- for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.55,floor:2,yaw:Math.PI/2}],[maps[1],{x:45.65,z:-28.95,floor:12,yaw:Math.PI/4}]]){
+ for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.55,floor:2,yaw:Math.PI/2}],[maps[1],{x:45.85,z:-29.25,floor:12,yaw:Math.PI/4}]]){
   const g=fixture(opts),p=g.ghost;Object.assign(p,at);assert(useShadow(g,p));
   const cam=at.yaw-Math.PI/2,ux=Math.cos(cam),uz=-Math.sin(cam),start={x:p.x,z:p.z};
   const right=stickMotion(37,0),left=stickMotion(-37,0);
@@ -243,4 +243,44 @@ test("left and right input remain camera-relative beside walls, no hidden forwar
   for(let i=0;i<8;i++)tick(g,{yaw:cam,forward:0,right:left.right});
   assert(Math.hypot(p.x-start.x,p.z-start.z)<1e-7);assert(shadowActive(p));
  }
+});
+
+test("held walk cannot drift during rush or its landing gap; two consecutive legal rushes succeed",()=>{
+ for(const [opts,at,right] of [[maps[0],{x:-7.95,z:-14.15,floor:2,yaw:Math.PI*3/2},-1],[maps[1],{x:44.35,z:-32.55,floor:12,yaw:Math.PI},-1]]){
+  const g=fixture(opts),p=g.ghost;Object.assign(p,at);assert(useShadow(g,p));
+  const a=inspectShadowDash(g,p,p.yaw),b=inspectShadowDash(g,a.end,p.yaw);assert(a.success&&b.success);
+  const input={yaw:at.yaw-Math.PI,forward:0,right,shadowHold:true};
+  tick(g,{...input,use:"shadow:dash"});for(let i=0;i<5;i++)tick(g,input);
+  assert(p.shadowLastDash.success);assert(Math.hypot(p.x-a.end.x,p.z-a.end.z)<1e-6);
+  const landed={x:p.x,z:p.z};
+  for(let i=0;i<4;i++){tick(g,input);assert(Math.hypot(p.x-landed.x,p.z-landed.z)<1e-9);}
+  for(let i=0;i<6;i++)tick(g,input);assert(shadowActive(p));assert(p.shadowLastDash.success);
+  assert(Math.hypot(p.x-b.end.x,p.z-b.end.z)<1e-6);
+  // Releasing the hold must not bank an unrequested third dash.
+  for(let i=0;i<5;i++)tick(g,{yaw:at.yaw-Math.PI});assert(!p.shadowRush);
+ }
+});
+test("a single tap during landing gap is queued once, and attack/cancel clears queue",()=>{
+ const g=fixture(maps[0]),p=g.ghost;Object.assign(p,{x:-7.95,z:-14.15,floor:2,yaw:Math.PI*3/2});assert(useShadow(g,p));
+ const yaw=p.yaw-Math.PI;tick(g,{yaw,use:"shadow:dash"});for(let i=0;i<5;i++)tick(g,{yaw});
+ assert(p.shadowGap>0);
+ tick(g,{yaw,use:"shadow:dash"});assert(p.shadowDashQueued);for(let i=0;i<3;i++)tick(g,{yaw});
+ assert(!p.shadowRush);tick(g,{yaw});assert(p.shadowRush);assert(!p.shadowDashQueued);
+ tick(g,{yaw,use:"shadow:dash"});assert(p.shadowDashQueued);tick(g,{yaw,attack:true});assert(!shadowActive(p));assert(!p.shadowDashQueued);
+});
+test("central stair shadow allows repeated 1.8m rushes up AND down dorm flight B and around the hospital U-landing",()=>{
+ const g=fixture(maps[0]),p=g.ghost;Object.assign(p,{x:20,z:-6.2,floor:1,v2:true,yaw:Math.PI});assert(useShadow(g,p));
+ function rushes(g,p,yaw,n){
+  p.yaw=yaw;
+  for(let i=0;i<n;i++){
+   p.shadowGap=0;const preview=inspectShadowDash(g,p,yaw);assert(preview.success,JSON.stringify({p:{x:p.x,z:p.z,floor:p.floor},end:preview.end,reason:preview.reason}));
+   assert(beginShadowRush(g,p));for(let j=0;j<6;j++)tickShadowRush(g,p,.025);assert(shadowActive(p));assert(p.shadowLastDash.success);
+  }
+ }
+ rushes(g,p,Math.PI,4);assert.equal(p.floor,2);rushes(g,p,0,4);assert.equal(p.floor,1);
+ const h=fixture(maps[1]),q=h.ghost;Object.assign(q,{x:-42.35,z:21.2,floor:11,yaw:0});assert(useShadow(h,q));
+ rushes(h,q,0,3);rushes(h,q,Math.PI/2,1);assert.equal(q.floor,12);
+ rushes(h,q,Math.PI,3);assert.equal(q.floor,12);
+ // Reverse: descend back to the original floor via the same physical U-turn.
+ rushes(h,q,0,3);rushes(h,q,-Math.PI/2,1);assert.equal(q.floor,11);rushes(h,q,Math.PI,3);assert.equal(q.floor,11);
 });
