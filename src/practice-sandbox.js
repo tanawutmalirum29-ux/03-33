@@ -1,4 +1,5 @@
-import {cameraControl,cameraPortal,osmanState} from "./osman-world.js";
+import {cameraControl,cameraPortal,osmanState,initOsmanWorld,removeOsmanWorld,resetOsmanCooldown} from "./osman-world.js";
+import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {characterName} from "./character-names.js";
 import {clearShadow} from "./shadow-skill.js";
 import {interruptFirstAid} from "./first-aid.js";
@@ -144,15 +145,18 @@ function addHunter(game,type){
  const current=actualHunters(game);if(current.length>=PRACTICE_LIMITS.hunters)return bad('ผีเต็ม 2 ตัว');
  const self=own(game),at=nearby(game,self,null,{min:2,max:4})||floorSpot(game,self?.floor??(game.hospital?11:1),null);if(!at)return bad('ไม่มีจุดเกิดปลอดภัย');
  const selected=Object.hasOwn(ghosts,type)?type:current.length?Object.keys(ghosts).find(k=>k!==current[0].type):game.practice.ghostType;
+ if(selected==="osman"&&current.some(g=>g.type==="osman"))return bad("ออสมันมีได้หนึ่งตัวต่อรอบ");
  const g=createHunterRecord({type:selected,difficulty:game.practice.difficulty});Object.assign(g,at,{active:true,wakeRemaining:0,delay:0,skillLock:0});
  const perk=game.practice.side==='human'?game.practice.opponentPerk:'random';if(perk!=='none')g.perk=resolvePerk(perk,selected,Object.keys(game.players).length>=2);
  if(game.ghost.practiceAbsent){game.ghost=g;}else{g.secondary=true;game.partner=g;}
+ if(selected==="osman"){const cameras=osmanCameras(game);if(cameras.every(c=>cameraPlacementValid(game,c)))initOsmanWorld(game,cameras);}
  for(const z of game.noviceZones||[])z.hit=(z.hit||[]).filter(i=>i!==Number(!!g.secondary));
  roster(game);return ok('เพิ่มบอทผีแล้ว');
 }
 function removeHunter(game){
  const candidates=actualHunters(game).filter(g=>g.slot==null);const g=candidates.at(-1);if(!g)return bad('ไม่มีบอทผีให้ลบ');
  stopActivity(game,g);
+ if(g.type==="osman")removeOsmanWorld(game);
  if(g===game.partner)delete game.partner;
  else if(game.partner){game.ghost=game.partner;delete game.partner;delete game.ghost.secondary;}
  else Object.assign(g,{practiceAbsent:true,eliminated:true,active:false,wakeRemaining:0,hearts:0,respawnRemaining:0,delay:0,stun:0,stunRest:0,cloaked:false,cloakStepAge:0,goldTime:0,golden:false,stepCue:null});
@@ -186,7 +190,7 @@ function restoreActor(game,p){
   clearAdrenaline(p);Object.assign(p,{lives:RULES.lives,hits:0,downCount:0,rescuesReceived:0,eliminated:false,escaped:false,downed:null,shield:0,recharge:0,guardUses:0,noviceUses:0,photoUses:0});
   delete p.therapyRemaining;delete p.impactCue;delete p.escapeRoute;delete p.injuryTime;delete p.rescueShield;delete p.teamspiritTime;delete p.adrenalineWait;delete p.instinctWait;delete p.instinctTime;
   const slot=Object.keys(game.players).find(id=>game.players[id]===p);if(slot!=null){for(const h of [game.dorm,game.hospital])if(h?.escapedSlots)h.escapedSlots=h.escapedSlots.filter(id=>Number(id)!==Number(slot));}
- }else {resetCursedDollCooldown(game,p);Object.assign(p,{hearts:HUNTER_HEARTS,active:true,wakeRemaining:0,respawnRemaining:0,delay:0,stun:0,stunRest:0,recharge:0,skillLock:0,perkRecharge:0,listenUses:0,warpWait:0,goldTime:0,rageTime:0,rageRecharge:0,wardrobeCooldown:0});}
+ }else {if(p.type==="osman")resetOsmanCooldown(game,p);resetCursedDollCooldown(game,p);Object.assign(p,{hearts:HUNTER_HEARTS,active:true,wakeRemaining:0,respawnRemaining:0,delay:0,stun:0,stunRest:0,recharge:0,skillLock:0,perkRecharge:0,listenUses:0,warpWait:0,goldTime:0,rageTime:0,rageRecharge:0,wardrobeCooldown:0});}
  return true;
 }
 export function practiceSandboxView(game){

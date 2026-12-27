@@ -1,4 +1,4 @@
-import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,echoEntries} from "./osman-world.js";
+import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {photoDimension,samePhotoDimension} from "./world-dimension.js";
 import {recentWalk} from "./bot-assist.js";
@@ -30,11 +30,11 @@ import { initExitOpenings, cancelExitOpening, tickExitOpening, exitOpeningsFor, 
 import { tickQuestCompletions,questCompletionNotices,questFailures,questExposureFor } from "./quest-completion.js";
 import { newDorm,available,escapeReady } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
-import { dormHunt, dormSurvivor, selectDormGhostTarget } from "./dorm-ai.js";
+import { dormHunt, dormSurvivor, dormNavigateInput, selectDormGhostTarget } from "./dorm-ai.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
 import { B,hospitalPlans,hospitalClear,hospitalStairStep,hospitalLiftDoorBlocks } from "./hospital-plan.js";
 import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding,hospitalCaseComplete } from "./hospital.js";
-import { hospitalBotInput,hospitalHunt } from "./hospital-bot.js";
+import { hospitalBotInput,hospitalNavigateInput,hospitalHunt } from "./hospital-bot.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
 import { recordFearWitness, witnessSequence } from "./fear.js";
 import { LIGHT_RESIST_SECONDS, LIGHT_CHARGE_SECONDS, LIGHT_STOP_SECONDS, tickBeamStop, clearBeamCharge } from "./light-rules.js";
@@ -94,7 +94,7 @@ export function createHunterRecord({slot=null,difficulty="normal",type="warden"}
   routeTo:null,destination:null,victim:null,windup:0,attack:null,attackSeq:0,patrol:0,trail:null,search:null,noises:[],noiseSeq:0,roam:null,roamClock:0,roamSeed:(Math.random()*4294967296)>>>0};
 }
 
-export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random, questEnabled = map==="hospital", osmanPreview=false } = {}) {
+export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random, questEnabled = map==="hospital" } = {}) {
   const players = {};
   if(map!=="hospital"&&!dormV2)secondGhost=null;
   if(secondGhost?.slot!=null&&secondGhost.slot===ghostSlot)secondGhost=null;
@@ -115,14 +115,13 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
     players, teamSanity:Object.fromEntries(Object.keys(players).map(id=>[id,100])), roomDoor:roomDoorState(), seconds: RULES.seconds, ...(map==="hospital"?{elapsedPlay:0,questEnabled:questEnabled===true}:{}), result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: createHunterRecord({slot:ghostSlot,difficulty,type:ghostType}),
   };
-  if(osmanPreview&&ghostType==="osman")game.ghost.type="osman";
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(dormV2||map==="hospital"){
     if(secondGhost){
-      const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&(osmanPreview||Object.hasOwn(ghosts,"osman"))?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
+      const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&Object.hasOwn(ghosts,"osman")?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
       game.partner={...game.ghost,secondary:true,slot:secondGhost.slot??null,type,noises:[],roamSeed:(Math.random()*4294967296)>>>0,
         perk:resolvePerk(secondGhost.perk||"random",type,!!game.rescuePilot)};
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
@@ -271,7 +270,7 @@ function projectState(game,slot,batch){
   const warnings=traceWarnings(game);if(warnings.length)publicGame.traceWarnings=warnings;
   if(game.result&&roundOutcome)publicGame.roundOutcome=roundOutcome;
   // Private puzzle solutions / nonces never cross into another actor’s frame.
-  if(game.questEnabled && !hunters(game).some(g=>g.slot===slot)){
+  if(game.questEnabled && !photoDimension(game.players[slot]) && !hunters(game).some(g=>g.slot===slot)){
     publicGame.questView=questView(game,game.players[slot]);
     publicGame.questOverview=batch.overview??=game.hospital?hospitalQuestOverview(game).filter(q=>q.owner!=null||q.stage>0||q.steps>0).map(({id,owner,stage,steps,progress,status})=>({id,owner,stage,steps,progress:Math.round(progress*100)/100,status})):questOverview(game);
   }
@@ -1012,7 +1011,18 @@ function stepSurvivor(game,inputs,dt,slot,player){
     }
     if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);return;}
     let input = player.bot ? recentWalk(game,player,markDormBotIntent)??(game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
-    if(inside&&player.bot)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0,run:false};
+    if(player.bot){
+      const goal=osmanSurvivorGoal(game,slot,player);
+      if(goal?.protect)input={yaw:player.yaw,pitch:0,forward:0,right:0,run:false,light:false,photoProtect:true};
+      else if(goal?.point){
+        const q=goal.point,d=distance(player,q);
+        if(goal.portal&&player.floor===q.floor&&d<4){
+          const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk*boost(player,false))),right:0,run:false,light:false};
+        }else if(game.dorm)input={...dormNavigateInput(game,player,q,dt,RULES.walk),light:false};
+        else if(game.hospital)input=hospitalNavigateInput(game,player,q,dt);
+        else if(player.floor===q.floor){const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk)),right:0,run:false,light:false};}
+      }else if(inside)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0,run:false};
+    }
     if(player.job==="engineer"&&!inside){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
     input=aidBotInput(game,player,input);
     const treating=firstAidInput(game,player,input);
@@ -1173,6 +1183,7 @@ function tickHunter(game,inputs,dt){
   }
   applyNoviceField(game,game.ghost);
   if(hunterDead(game.ghost)){
+    if(photoDimension(game.ghost))returnOsmanActor(game,game.ghost,{onExit:p=>clearOsmanInteractions(game,p)});
     if(game.ghost.cursedSwapRemaining)cancelCursedSwap(game,game.ghost);
     const input=game.ghost.slot!=null&&inputs[game.ghost.slot];
     if(input){input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;delete input.trace;if(input.dollAction)cursedDollAction(game,game.ghost,input.dollAction);delete input.dollAction;}

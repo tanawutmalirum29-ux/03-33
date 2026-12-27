@@ -1,4 +1,4 @@
-# Osman — development checkpoint (not a playable release)
+# Osman — candidate release QA
 
 Base: v1.0.7, 30a5b1f0d5be2515f7be2e6518e5db5091fecbe3.
 
@@ -8,8 +8,8 @@ The owner corrected the original replay proposal: **a still photograph at the in
 - Original articulated photographer (coat, hat, hand-held plate, photo stance, attack and wipe), antique tripod and directional 3D beam.
 - Authored, clearance-checked camera positions: classic 4, Dorm V2 9, hospital 12. The host checks rear control range, collision and real movement across the front plane. One world, 60s from shutter, 90s global cooldown from collapse.
 - Separate dynamic map snapshot, a single frozen capture record per survivor, real health/item objects remain authoritative. Two echo hits down the still image; no real damage until expiry. The live survivor can enter and revive their own downed image by holding H or touch for 3 seconds, interrupted by movement/hits. At expiry, an image still down costs one real heart (never eliminates the survivor). Osman can press the skill button inside to return to the same legal position in the real world while the photo world remains open.
-- Host preview uses `newGame(...,{ghostType:"osman",osmanPreview:true})` or local URL opt-in `?osmanpreview=1`. **Normal selection stays disabled** while the real browser flow, map interactions, two-hunter networking, AI, and release checks are unfinished.
-- Recipient-specific snapshots, no shared common frame, public-map block or remote bot delegation during Osman rounds. Rendering attempts separate desaturated surfaces from color real actors; no full-screen CSS grayscale. The visual QA fixture is not real device evidence.
+- The candidate registers Osman in the normal role picker, solo/practice/online choices and content-addressed portrait assets. A room supports at most one Osman. The public main release is gated on final verification.
+- Recipient-specific snapshots, no shared common frame, public-map block or remote bot delegation during Osman rounds. Rendering separates desaturated surfaces from color real actors; no full-screen CSS grayscale. The visual QA fixture is not real device evidence.
 
 ## Test commands
 ```sh

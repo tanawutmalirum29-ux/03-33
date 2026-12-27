@@ -964,8 +964,8 @@ export function createScene(canvas) {
 
   // Use actual job/type portraits, not a generic old mesh per slot.
   // Each temporary model is disposed after the one-time photograph.
-  function lobbyPortraits() {
-    if (portraits) return portraits;
+  function lobbyPortraits(only=null) {
+    if (portraits&&!only) return portraits;
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
@@ -1004,12 +1004,13 @@ export function createScene(canvas) {
       releaseModel(obj);
       return url;
     };
-    portraits = {
-      humans:Object.fromEntries(Object.keys(jobs).map(k=>[k,take(k,true)])),
-      ghosts:Object.fromEntries(Object.keys(ghosts).map(k=>[k,take(k,false)])),
+    const result = {
+      humans:Object.fromEntries(Object.keys(jobs).filter(k=>!only||k===only).map(k=>[k,take(k,true)])),
+      ghosts:Object.fromEntries(Object.keys(ghosts).filter(k=>!only||k===only).map(k=>[k,take(k,false)])),
     };
+    if(!only)portraits=result;
     render(performance.now(), null, 0, { exposure: 1.05 });
-    return portraits;
+    return result;
   }
   // Only the opt-in V2 QA overlay calls these. Count every renderer pass
   // in that frame; restore the default auto-reset for ordinary rendering.

@@ -61,9 +61,8 @@ export const ghosts = {
   shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,
     detail: "กดสกิลใกล้กำแพงเพื่อเลื้อยตามผนังหรือพุ่งไปยังเงาถัดไป กดซ้ำเพื่อคืนร่าง" },
 };
-export const OSMAN_ABILITY=Object.freeze({name:"ออสมัน",skill:"โลกภาพถ่าย",cooldown:90,duration:0,detail:"เข้าหากล้องไม้ ถ่าย 1.5 วิ แช่ภาพ ณ ชัตเตอร์ · โลกภาพถ่าย 60 วิ · ตีภาพสองครั้งให้ล้ม · ชุบภาพตนเองได้ใน 3 วิ · เมื่อหมดเวลาภาพที่ยังล้มทำให้ตัวจริงเสีย 1 หัวใจ (ไม่ถึงตาย) · กดสกิลในโลกภาพถ่ายเพื่อกลับ ณ จุดที่ยืน"});
-// Development opt-in only until full gameplay release acceptance.
-export function enableOsmanPreview(){ghosts.osman=OSMAN_ABILITY;}
+export const OSMAN_ABILITY=Object.freeze({name:characterName("osman"),skill:"โลกภาพถ่าย",cooldown:90,duration:0,detail:"เข้าหากล้องไม้ ถ่าย 1.5 วิ แช่ภาพ ณ ชัตเตอร์ · โลกภาพถ่าย 60 วิ · ตีภาพสองครั้งให้ล้ม · ชุบภาพตนเองได้ใน 3 วิ · เมื่อหมดเวลาภาพที่ยังล้มทำให้ตัวจริงเสีย 1 หัวใจ (ไม่ถึงตาย) · กดสกิลในโลกภาพถ่ายเพื่อกลับ ณ จุดที่ยืน"});
+ghosts.osman=OSMAN_ABILITY;
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : actor.type==="osman"?OSMAN_ABILITY:ghosts[actor.type];
 export function boost(actor,running=true) {
   const slow=actor.beamResisting||1;

@@ -120,6 +120,7 @@ function direction(game,p,goal,dt,speed,travel=false){
   if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
   return walk;
 }
+export function dormNavigateInput(game,p,goal,dt,speed){return direction(game,p,goal,dt,speed);}
 const brains=new WeakMap();
 const alive=p=>p&&!p.eliminated&&!p.escaped&&!p.downed;
 const point=p=>({x:p.x,z:p.z,floor:p.floor,v2:true});

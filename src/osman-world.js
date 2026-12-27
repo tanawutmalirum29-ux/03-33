@@ -28,6 +28,18 @@ export function initOsmanWorld(game,cameras=[]){
   states.set(game,state);game.photoCameras=state.cameras;for(const p of actors(game)){p.worldId=0;if(!p.type){p.photoPoseTime=0;p.photoPosePhase=0;}}return state;
 }
 export const osmanState=game=>states.get(game)||null;
+export function removeOsmanWorld(game){
+ const s=states.get(game);if(!s)return;
+ cancelOsmanCapture(game);if(s.world)closeOsmanWorld(game);
+ states.delete(game);delete game.photoCameras;
+ for(const p of actors(game))delete p.worldId;
+}
+export function resetOsmanCooldown(game,owner){
+ const s=states.get(game);if(!s||s.owner!==owner)return;
+ cancelOsmanCapture(game);if(s.world)closeOsmanWorld(game);
+ s.cooldownUntil=s.clock;owner.recharge=0;owner.osmanExitRecovery=0;owner.osmanRecoverUntil=s.clock;
+}
+
 const cameraAxes=c=>({fx:Math.sin(c.yaw||0),fz:Math.cos(c.yaw||0)});
 export function cameraControl(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x-fx*.95,z:c.z-fz*.95};}
 export function cameraPortal(c){const {fx,fz}=cameraAxes(c);return {...c,x:c.x+fx*OSMAN.portalOffset,z:c.z+fz*OSMAN.portalOffset};}
@@ -90,7 +102,14 @@ export function nearestPhotoReturn(game,p,valid=canStand){
   for(let r=.1;r<=15.0001;r+=.1){const n=Math.max(12,Math.ceil(2*Math.PI*r/.12));for(let i=0;i<n;i++){
     const angle=2*Math.PI*i/n,at={...origin,x:origin.x+r*Math.cos(angle),z:origin.z+r*Math.sin(angle)};
     if(valid(game,at))return at;
-  }}return null;
+  }}
+  // Extreme obstruction fallback: each playable floor has authored,
+  // clearance-checked camera pads. Use a same-floor legal pad only after
+  // exhausting the surrounding room; never move a healthy actor there.
+  const anchors=(game?.photoCameras||[]).filter(c=>c.floor===origin.floor)
+    .flatMap(c=>[cameraControl(c),cameraPortal(c)]).sort((a,b)=>Math.hypot(a.x-origin.x,a.z-origin.z)-Math.hypot(b.x-origin.x,b.z-origin.z));
+  for(const q of anchors)if(valid(game,q))return point(q);
+  return null;
 }
 export function returnOsmanActor(game,p,{valid=canStand,onExit=()=>{}}={}){
   const w=states.get(game)?.world;if(!w||photoDimension(p)!==w.id)return false;
@@ -211,6 +230,25 @@ export function osmanBotGoal(game,hunter,visible=[]){
   }
   if(Math.abs(relative.x)>.50)return at(0,relative.z>0?.35:-.35);
   return at(0,relative.z>0?-.35:.55);
+}
+export function osmanSurvivorGoal(game,slot,p){
+ const state=states.get(game),w=state?.world;if(!w||!standing(p))return null;
+ const e=w.echoes.get(String(slot)),inside=photoDimension(p)===w.id;
+ if(!inside&&!e?.downed)return null;
+ if(inside&&e?.downed){
+   const target={...e.pose,worldId:w.id};
+   return distance2(p,target)<=OSMAN.echoReach&&sight(p,target,w.snapshot)?{protect:true}:{point:target};
+ }
+ const c=state.cameras.find(c=>c.id===w.cameraId),q=cameraPortal(c),{fx,fz}=cameraAxes(c),relative=portalLocal(c,p);
+ const at=(side,along)=>({point:{...q,x:q.x+fz*side+fx*along,z:q.z-fx*side+fz*along},portal:true});
+ if(p.floor!==q.floor)return at(0,.55);
+ if(relative.z<-.65){
+   const bypass=[1,-1].find(side=>Array.from({length:15},(_,i)=>-1.75+.25*i).every(l=>canStand(game,{...c,x:c.x+fx*l+fz*side*1.15,z:c.z+fz*l-fx*side*1.15})))||1;
+   if(Math.abs(relative.x-bypass*1.15)>.08)return at(bypass*1.15,Math.min(-.85,relative.z));
+   return at(bypass*1.15,-.35);
+ }
+ if(Math.abs(relative.x)>.50)return at(0,relative.z>0?.35:-.35);
+ return at(0,relative.z>0?-.35:.55);
 }
 export function osmanPublicStatus(game,viewer){
   const s=states.get(game);if(!s)return null;

@@ -69,7 +69,7 @@ export function hospitalWaypoint(p,target,game){
   // Ordinary room leaves may be opened by either role, so plan through
   // them, but still steer to and operate the leaf before crossing. Other
   // closed devices remain real path obstacles.
-  const devices=closedDoors(game,p.floor).filter(d=>d.kind!=="room");
+  const devices=[...closedDoors(game,p.floor).filter(d=>d.kind!=="room"),...(game.photoCameras||[]).filter(c=>c.floor===p.floor).map(c=>({...c,w:.84,d:.84,kind:"tripod"}))];
   const treads=flightTreads.get(p.floor);
   const avoidSteps=treads&&!hospitalStairAt(target)&&!hospitalStairAt(p)&&!blockedByDevice(p,p,treads);
   const legClear=q=>hospitalPassable(p,q,devices)&&(!avoidSteps||!blockedByDevice(p,q,treads));
@@ -264,6 +264,19 @@ function steerHospital(p,target,input,aim=null,dt=.025){
   input.forward=amount*(-Math.sin(input.yaw)*dx-Math.cos(input.yaw)*dz)/d;
   input.right=amount*(Math.cos(input.yaw)*dx-Math.sin(input.yaw)*dz)/d;
   return input;
+}
+export function hospitalNavigateInput(game,p,goal,dt){
+ const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false};
+ const {at,use,walkingStairs}=leg(game,p,goal);if(!at)return input;
+ if(use&&range(p,at)<1.1&&hospitalTravel(game,p)?.port?.id===at.id)return {...input,use};
+ let n=walkingStairs?at:hospitalWaypoint(p,at,game);
+ const door=doorOnLeg(game,p,n);
+ if(door){
+   const yaw=yawTo(p,door);
+   if(hospitalDoorAction(game,{...p,yaw},door.id)?.kind==="door")return {...input,yaw,use:true};
+   const approach=hospitalDoorApproach(game,p,door);n=approach?hospitalWaypoint(p,approach,game):null;
+ }
+ return steerHospital(p,n,input,null,dt);
 }
 // Shared ordinary-input pilot. The optional objective is also useful for
 // deterministic QA of a chosen escape, without injecting a position or

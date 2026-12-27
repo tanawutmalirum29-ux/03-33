@@ -67,7 +67,7 @@ import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
 import { syncLoadout, syncUseButton } from "./survivor-ui.js";
 import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
-import { jobs, ghosts, skillOf, guardDashReady, canBreakLight, enableOsmanPreview } from "./abilities.js";
+import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
 import { echoDistance, revealed, nearGhostSignal } from "./echo.js";
 import { logicalDelta, setupLandscape } from "./landscape.js";
@@ -102,7 +102,6 @@ import { questView } from "./quest-work.js";
 import { createQuestUI,createQuestTracker } from "./quest-ui.js";
 
 const $ = (id) => document.getElementById(id);
-if(new URLSearchParams(location.search).get("osmanpreview")==="1")enableOsmanPreview();
 syncCharacterNameLabels(document);
 const canvas = $("world"),
   box = $("box");
@@ -186,7 +185,15 @@ const ownHunter=()=>game&&me!=null?hunters(game).find(g=>g.slot===me):null;
 const hunting = () => !!ownHunter();
 const deadHunter=()=>hunterRespawning(ownHunter());
 const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:world.ghost}:world;
-const localWorld=()=>game&&osmanState(game)&&!game.result?stateFor(game,me):hunterWorld(game,ownHunter());
+let cachedPhotoView=null,cachedPhotoSource=null,cachedPhotoSlot=null;
+const clearPhotoView=()=>{cachedPhotoView=cachedPhotoSource=cachedPhotoSlot=null;};
+const localWorld=()=>{
+ if(!game||!osmanState(game)||game.result)return hunterWorld(game,ownHunter());
+ if(cachedPhotoSource!==game||cachedPhotoSlot!==me||!cachedPhotoView){
+   cachedPhotoSource=game;cachedPhotoSlot=me;cachedPhotoView=stateFor(game,me);
+ }
+ return cachedPhotoView;
+};
 const spectating = () => !!game?.players[me]?.eliminated && !hunting();
 const downed = ()=>!!game?.players[me]?.downed&&!hunting();
 const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.players[me]?.hospitalHide);
@@ -853,7 +860,7 @@ $("roster").onclick=e=>{
   const source=seatIndex(room,me);
   if(perm.mode==="move"||perm.mode==="swap"){moveToSeat(index,perm.token,source);return;}
   const take={key:"take-seat",name:perm.ghost?"เล่นเป็นผีเอง":"ย้ายเข้าที่นั่งนี้",detail:perm.ghost?"แทนบอทผี":"สลับตำแหน่งกับบอท",icon:"#i-person"};
-  const choices=perm.ghost?[...roleItems(ghosts),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม",icon:"#i-perk-random"}]:roleItems(jobs);
+  const choices=perm.ghost?[...roleItems(ghosts).map(item=>({...item,disabled:item.key==="osman"&&[room,room.second].some(other=>other&&other!==card&&other.ghostEnabled!==false&&other.ghostType==="osman"&&!other.ghostRandom)})),{key:"random",name:"สุ่มชนิดผี",detail:"สุ่มเมื่อเริ่มเกม",icon:"#i-perk-random"}]:roleItems(jobs);
   if(perm.mode==="ai-configure")choices.unshift(take);
   chooseCharacterPopup(button,perm.ghost?"เลือกชนิดผี":"เลือกตัวละคร",choices,perm.ghost?(card.ghostRandom?"random":card.ghostType):room.careers[perm.slot],key=>{
     if(!lobby||game||!room)return;
@@ -1549,7 +1556,7 @@ function hunterSkillBlocked(g){
   return view.traceAim||g.traceChannel||g.skillLock>0||!g.active||g.transit||shadowReforming(g)||
     g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
-function getOsmanStatus(){return game?(game.osman||osmanPublicStatus(game,actor())):null;}
+function getOsmanStatus(){return game?(game.osman||localWorld()?.osman||osmanPublicStatus(game,actor())):null;}
 function osmanProtectHeld(){return !!(active()&&!hunting()&&!downed()&&getOsmanStatus()?.protectReady&&(osmanProtectPointer!=null||held("KeyH")));}
 function syncOsmanUI(){
  const status=getOsmanStatus(),self=actor(),box=$("osmanStatus"),button=$("osmanProtect");
@@ -2677,6 +2684,7 @@ function update(now, dt) {
       step(game, inputs, Math.min(0.025, remain));
       remain -= 0.025;
     }
+    clearPhotoView();
     if (lobby && (now - lastSend >= lobby.frameInterval() || game.result)) {
       // Unlike interpolated frames, a result must never be dropped under backpressure.
       lobby.broadcast(snapshotBatch(game),game,filmRound,now);
@@ -2776,7 +2784,7 @@ function updateVoiceActivity(now) {
   }
 }
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame);clearPhotoView();
   syncScreen();
   const dt = clamp((now - lastFrame) / 1000, 0, 0.25);
   lastFrame = now;
@@ -2820,7 +2828,7 @@ function frame(now) {
     $("photoProgress").value=held;
     $("photoStatus").textContent=held>0?"กำลังจับภาพ "+held.toFixed(1)+" / 3.5 วิ":"เล็งผีค้างไว้ · ไม่เกิน 15 ม.";
   }
-  const rendered=scene.render(now,renderGame,me,photo?{...view,perspective:1}:view,film);
+  const rendered=scene.render(now,renderGame===game&&game&&osmanState(game)&&!game.result?localWorld():renderGame,me,photo?{...view,perspective:1}:view,film);
   if(rendered)$("loading").hidden=true;
   if(profile){
     const at=performance.now(),stats=scene.profileEnd(),p=actor();
