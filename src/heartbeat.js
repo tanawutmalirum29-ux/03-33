@@ -1,16 +1,18 @@
 // A local, non-directional threat cue. No ghost coordinates or bearing are
 // added to snapshots: the host exposes only this person's strength/phase.
+import { sanityFear } from "./sanity-ui.js";
+import { emitNoise, pruneFearSound } from "./hearing.js";
 import { distance, sight } from "./floor.js";
 export const HEARTBEAT_RANGE=15;
 export const HEARTBEAT_SECOND_PHASE=.22;
 const clamp=value=>Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
 const smooth=value=>value*value*(3-2*value);
-export const heartbeatBpm=intensity=>60+90*clamp(intensity);
+export const heartbeatBpm=intensity=>70+110*clamp(intensity);
 export function heartbeatTarget(game,p){
  if(!p||p.eliminated||p.escaped||game.result)return 0;
- let strength=0;
+ let strength=sanityFear(game,p);
  for(const g of [game.ghost,game.partner]){
-  if(!g?.active||g.floor!==p.floor||g.transit)continue;
+  if(!g?.active||g.hearts===0||g.floor!==p.floor||g.transit)continue;
   const d=distance(p,g);
   if(!Number.isFinite(d)||d>=HEARTBEAT_RANGE)continue;
   const proximity=smooth(clamp(1-d/HEARTBEAT_RANGE));
@@ -21,17 +23,23 @@ export function heartbeatTarget(game,p){
 const state=new WeakMap();
 export function tickHeartbeat(game,dt){
  if(!Number.isFinite(dt)||dt<=0)return;
- for(const p of Object.values(game.players??{})){
+ for(const [slot,p] of Object.entries(game.players??{})){
   if(p.eliminated||p.escaped||game.result){state.delete(p);delete p.heartbeat;delete p.heartbeatPhase;continue;}
   const target=heartbeatTarget(game,p);
   const previous=state.get(p)??{strength:0,phase:0};
   const strength=previous.strength+(target-previous.strength)*(1-Math.exp(-Math.min(dt,.25)*(target>previous.strength?8:5)));
-  if(strength<.025&&target<.025){state.delete(p);delete p.heartbeat;delete p.heartbeatPhase;continue;}
-  const phase=(previous.phase+Math.min(dt,.25)*heartbeatBpm(strength)/60)%1;
+  if(strength<.005&&target===0){state.delete(p);delete p.heartbeat;delete p.heartbeatPhase;continue;}
+  const intensity=Math.round(clamp(strength)*64)/64;
+  const bpm=heartbeatBpm(intensity),advance=Math.min(dt,.25)*bpm/60;
+  const phase=(previous.phase+advance)%1;
+  // One directional lub-dub packet per cycle. Its recurrence uses the
+  // same host clock; proximity-only warning never creates public noise.
+  if(previous.phase+advance>=1&&sanityFear(game,p,slot)>0)emitNoise(game,p,"heartbeat",{slot,bpm:Math.round(bpm)});
   state.set(p,{strength,phase});
-  p.heartbeat=Math.round(clamp(strength)*64)/64;
+  p.heartbeat=intensity;
   p.heartbeatPhase=Math.floor(phase*64)/64;
  }
+ pruneFearSound(game);
 }
 export function heartbeatGlow(intensity,phase){
  const strength=clamp(intensity);if(strength<.025||!Number.isFinite(phase))return 0;

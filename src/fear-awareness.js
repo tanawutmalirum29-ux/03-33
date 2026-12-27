@@ -1,37 +1,34 @@
-// Host-side fear sampling for the ghost's passive perk. The breathing signal
-// derives from the same real environmental and witness calculation as the survivor HUD,
-// never from a client-reported meter. State is kept off the wire.
+// One authoritative fear state per survivor, independent of hunter perks.
+// Sample real host environment at 5 Hz; never accept client-reported fear.
 import { initialFear, fearConditions, advanceFear } from "./fear.js";
 import { emitNoise } from "./hearing.js";
 import { sanityPercent } from "./sanity-ui.js";
-const states=new WeakMap();
-export function tickFearAwareness(game,dt){
- if(game.ghost.perk!=="fear"||!game.ghost.active||game.result)return;
- let records=states.get(game.ghost);if(!records)states.set(game.ghost,records=new WeakMap());
- for(const [slot,p] of Object.entries(game.players)){
-   const next=advanceFear(records.get(p)||initialFear(),dt,fearConditions(game,slot));
-   records.set(p,next);
-   if(next.breath)emitNoise(game,p,"fear",{slot});
- }
-}
-
-
-// One authoritative team meter per round, sampled at 5 Hz independently
-// of the hunters' selected perks. Only the integer percentages are shared.
 const teamFear=new WeakMap();
+export function fearCueFor(game,slot){
+ const record=teamFear.get(game)?.states.get(game?.players?.[slot]);
+ return record?{seq:record.seq||0,caption:record.caption,cause:record.cause}:null;
+}
 export function tickTeamSanity(game,dt){
- if(game.result)return;
+ if(game.result||!Number.isFinite(dt)||dt<=0)return;
  let round=teamFear.get(game);
  if(!round)teamFear.set(game,round={elapsed:0,states:new WeakMap()});
  round.elapsed+=dt;
  if(round.elapsed<.2-1e-9)return;
  const elapsed=round.elapsed;round.elapsed=0;
- const values={};
+ const values={},breaths=[];
  for(const [slot,p] of Object.entries(game.players)){
-   if(p.eliminated)continue;
-   const next=advanceFear(round.states.get(p)||initialFear(),elapsed,fearConditions(game,slot));
+   if(p.eliminated||p.escaped){round.states.delete(p);continue;}
+   const prior=round.states.get(p)||initialFear(),conditions=fearConditions(game,slot);
+   // In excluded camera/downed states retain actual fear and consume old
+   // witness tokens rather than silently resetting to full sanity.
+   const next=conditions.eligible?advanceFear(prior,elapsed,conditions):
+     {...prior,witness:Math.max(prior.witness||0,conditions.witness||0),caption:0,breath:false};
+   next.seq=(prior.seq||0)+Number(!!next.breath);
    round.states.set(p,next);
    values[slot]=sanityPercent(next);
+   if(next.breath)breaths.push([slot,p]);
  }
  game.teamSanity=values;
+ // The same breath now exists for every hunter; the perk expands radius.
+ for(const [slot,p] of breaths)emitNoise(game,p,"fear",{slot});
 }

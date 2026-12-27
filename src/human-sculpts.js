@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  electrician:{w:.96,d:.98,jaw:1.04,chin:.95,cheek:1.02,nose:1.01,brow:.98,mouth:.98,age:.13,iris:0x59615d},
   novice:{w:.91,d:.96,jaw:.83,chin:.86,cheek:1.07,nose:.89,brow:.72,mouth:.93,age:0,iris:0x38271d},
   runner:{w:.91,d:.97,jaw:.90,chin:.91,cheek:1.04,nose:1.0,brow:.88,mouth:.96,age:0,iris:0x493525},
   medic:{w:.88,d:.94,jaw:.83,chin:.89,cheek:.96,nose:.89,brow:.76,mouth:.92,age:.03,iris:0x49352b},
@@ -195,6 +196,17 @@ function hairSculpt(b,p,job,s,zAt){
     sculpt(b,band,0x342e35,{steps:28,
       deform:([x,y,z],a)=>[x,y-.007*Math.max(0,Math.cos(a)),z],shade:(x,y,z)=>.93+.10*Math.sin(x*41+y*17)});
     b.box(0,.207,.109,.061,.026,.011,tintColor(p.color,.73));
+  } else if(job==="electrician"){
+    // Dark safety goggles with orange seals sit on the brow, never
+    // obstructing the actual eyes. The elastic strap follows the scalp.
+    for(const side of SIDES){
+      const x=side*.044;
+      b.ball(x,.225,.105,.045,.027,.013,0xe15b25,side*.12,side*.13);
+      b.ball(x,.226,.116,.038,.021,.009,0x202b36,side*.13,side*.13);
+      b.tube([[x-.021,.235,.123],[x-.006,.241,.123],[x+.008,.239,.124]],.002,.001,0x82919a);
+      b.tube([[side*.080,.225,.101],[side*.108,.223,.045],[side*.094,.221,-.054],[side*.05,.218,-.115]],.0058,.0038,0x24272b);
+    }
+    b.tube([[-.014,.216,.118],[0,.224,.121],[.014,.216,.118]],.005,.004,0x9c462c);
   } else if(long){
     // Neat low tucked bun with side-swept fringe + nurse cap profile.
     b.part(new T.SphereGeometry(1,14,10).scale(.052,.048,.044),0,.120,-.122,hair,0,0,-.1);

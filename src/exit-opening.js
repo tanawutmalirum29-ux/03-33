@@ -8,6 +8,8 @@ import { cancelQuestWork } from "./quest-work.js";
 import { finishRound } from "./round-outcome.js";
 
 export const EXIT_OPEN_SECONDS=50;
+import {exitWorkRate} from "./exit-work-rate.js";
+export {exitWorkRate} from "./exit-work-rate.js";
 const EPS=1e-8, REACH=1.85;
 const DORM_ROUTES=["front","rear","fire"];
 const HOSPITAL_NAMES=["ประตูหน้า","ฉุกเฉิน","ลานจอดรถ","เฮลิคอปเตอร์"];
@@ -92,7 +94,7 @@ export function tickExitOpening(game,p,input,dt){
  input.use=false;input.forward=input.right=0;input.run=false;input.light=false;
  delete input.work;
  const previous=record.elapsed;
- const amount=Math.max(0,Math.min(dt,game.seconds??dt,EXIT_OPEN_SECONDS-record.elapsed));
+ const amount=Math.max(0,Math.min(Math.max(0,Math.min(dt,game.seconds??dt))*exitWorkRate(p),EXIT_OPEN_SECONDS-record.elapsed));
  record.elapsed=Math.min(EXIT_OPEN_SECONDS,record.elapsed+amount);
  p.exitPose.elapsed=record.elapsed;
  if(record.elapsed+EPS>=EXIT_OPEN_SECONDS){

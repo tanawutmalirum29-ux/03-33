@@ -13,7 +13,7 @@ export const PERKS=Object.freeze({
  drain:{name:"กลืนกินแสง",detail:"เมื่อถูกไฟฉายหยุด แบตไฟฉายลดเร็วขึ้นอีก 30%"},
  trace:{name:"สะกดรอยอาถรรพ์",detail:"กดค้างเล็งจุดภารกิจแล้วปล่อย วาร์ปหลังเตือน 1.5 วิ · 3 ครั้ง/รอบ · พัก 45 วิ",active:true},
  listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · ใช้ 3 ครั้ง/รอบ · พัก 35 วิ",active:true},
- fear:{name:"กลิ่นความกลัว",detail:"ได้ยินเสียงหายใจหวาดกลัวจากคนที่ความกลัวสูงในระยะ 9 ม. ผนังลดระยะ"},
+ fear:{name:"กลิ่นความกลัว",detail:"เพิ่มระยะได้ยินเสียงหัวใจและหายใจหวาดกลัว 50% · หัวใจสูงสุด 18 ม. หายใจ 13.5 ม. ผนังลดระยะ"},
 });
 export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type)));
 export function resolvePerk(id,type,rescue,random=Math.random){
@@ -58,5 +58,11 @@ export const lightbornMultiplier=(g,game)=>g.perk==="lightborn"?1-.1*Math.min(3,
 export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game);
 export function publicGhost(g){
  const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,traceAiming,traceAimRemaining,traceToken,traceChannel,traceUses,traceStations,skillLock,...visible}=g;
+ // Fear/heart events are host-internal tracking information. Survivors
+ // need only their shared meter, never another actor's directional cues.
+ const privateCue=q=>q?.kind==="heartbeat"||q?.kind==="fear";
+ if(visible.noises?.some(privateCue))visible.noises=visible.noises.filter(q=>!privateCue(q));
+ if(privateCue(visible.heard))visible.heard=visible.noises?.at(-1)||null;
+ if(privateCue(visible.trail))visible.trail=null;
  return {...visible,golden:goldProtected(g)};
 }

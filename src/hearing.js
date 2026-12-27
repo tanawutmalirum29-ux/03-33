@@ -3,6 +3,8 @@ import { QUEST_COMPLETION_TTL } from "./quest-completion.js";
 import { EXIT_HEARING } from "./exit-opening-audio.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
+import { sanityFear } from "./sanity-ui.js";
+import { sameLiftTrip } from "./hospital.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { huntPressure } from "./investigation.js";
 import { distance, sight, walkingDistance } from "./floor.js";
@@ -28,8 +30,9 @@ export const HEARING = {
   voice:{range:10,ttl:3,label:"เสียงพูด"},
   skill:{range:7,ttl:3.2,label:"ใช้สกิล"},
   fear:{range:9,ttl:3,label:"หายใจหวาดกลัว"},
+  heartbeat:{range:12,ttl:.85,label:"เสียงหัวใจ"},
 };
-const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2,fear:2.1};
+const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2,fear:2.1,heartbeat:1.5};
 const hearingScale={easy:.8,normal:1,hard:1.2};
 function routeMemory(game,point,kind){
  const profile=ghostProfile(game.ghost);
@@ -51,12 +54,27 @@ export function hunterVisible(g,p,game){
   return !!g&&g.hearts!==0&&!!p&&!p.eliminated&&!p.hidden&&!p.obscured&&
     [g.x,g.z,p.x,p.z].every(Number.isFinite)&&distance(g,p)<=HUNTER_VISUAL_RANGE&&sight(g,p,game);
 }
+// These two cues have fixed, map-neutral radii without difficulty multipliers.
+export function fearSoundRange(kind,fear,perk){
+ const multiplier=perk==="fear"?1.5:1;
+ const level=Math.max(0,Math.min(1,Number.isFinite(fear)?fear:0));
+ return kind==="heartbeat"?12*level*multiplier:kind==="fear"?9*multiplier:0;
+}
+const fearSound=kind=>kind==="heartbeat"||kind==="fear";
 export function noiseLevel(game,point,kind){
   const g=game.ghost,profile=HEARING[kind];
-  if(g.hearts===0||!profile||!point||point.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+  if(g.hearts===0||!profile||!point||point.eliminated||point.escaped||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
   // A station fault is broadcast over the PA on every floor.
   if(kind==="questFail")return .9;
-  const cover=sight(g,point,game);
+  const cabin=fearSound(kind)&&sameLiftTrip(g,point);
+  const cover=(cabin||sight(g,point,game))&&(!fearSound(kind)||!point.hidden&&!point.hospitalHide);
+  if(fearSound(kind)){
+    const fear=sanityFear(game,point);
+    const range=fearSoundRange(kind,fear,g.perk)*(cover?1:.58);
+    const d=cabin?Math.hypot(g.x-point.x,g.z-point.z):distance(g,point);
+    if(!range||!Number.isFinite(d)||d>=range)return 0;
+    return Math.max(.08,1-d/range)*(cover?1:.63)*(kind==="heartbeat"?fear:1);
+  }
   const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(g.slot===null?(hearingScale[g.difficulty]||1)*(1+huntPressure(game)):1)*(cover?1:.58);
   const d=distance(g,point);
   if(!Number.isFinite(d)||d>=range)return 0;
@@ -65,20 +83,20 @@ export function noiseLevel(game,point,kind){
 // Cane probability and voice volume are calculated by their existing systems.
 // Their confirmed strength can be supplied here instead of recomputing it.
 export function emitNoise(game,point,kind,options={}){
-  if(!game.partner||options.level!=null||kind==="fear")return listenForNoise(game,point,kind,options);
+  if(!game.partner||options.level!=null)return listenForNoise(game,point,kind,options);
   let heard=false;
   for(const g of hunters(game))if(asHunter(game,g,()=>listenForNoise(game,point,kind,options)))heard=true;
   return heard;
 }
-function listenForNoise(game,point,kind,{slot=null,level=null,remember=null}){
+function listenForNoise(game,point,kind,{slot=null,level=null,remember=null,bpm=null}){
   const g=game.ghost,profile=HEARING[kind];
-  if(!profile||!g.active||g.delay||g.stun||!point||point.eliminated||game.players?.[slot]?.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
+  if(!profile||!g.active||g.delay||g.stun||!point||point.eliminated||point.escaped||game.result||game.players?.[slot]?.eliminated||!Number.isFinite(point.x)||!Number.isFinite(point.z))return false;
   const volume=level==null?noiseLevel(game,point,kind):Math.max(0,Math.min(1,level));
   if(!(volume>0))return false;
-  // Hidden people remain silent except for actual voice activity. The
-  // wardrobe spirit/forced ejection never makes an automatic tracking clue.
-  if(point.hidden&&kind!=="voice")return false;
-  const event={...(game.dorm?{v2:true}:{}),x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,level:volume,ttl:profile.ttl,duration:profile.ttl};
+  // Hidden people suppress ordinary activity, but voice and real fear sounds
+  // are still audible through the muffling above.
+  if(point.hidden&&kind!=="voice"&&!fearSound(kind))return false;
+  const event={...(game.dorm?{v2:true}:{}),x:point.x,z:point.z,floor:point.floor,id:(g.noiseSeq||0)+1,kind,slot,level:volume,ttl:profile.ttl,duration:profile.ttl,...(kind==="heartbeat"&&Number.isFinite(bpm)?{bpm}: {})};
   g.noiseSeq=event.id;
   g.noises=(g.noises||[]).filter(e=>e.ttl>0&&!(e.slot===slot&&e.kind===kind));
   g.noises.push(event);g.noises=g.noises.slice(-8);
@@ -92,7 +110,7 @@ function listenForNoise(game,point,kind,{slot=null,level=null,remember=null}){
     const freshness=grouped&&old?.budget>0 ? .55+.45*Math.max(0,old.ttl/old.budget) : 1;
     if(!old||old.slot===slot||score >= (old.score||0)*.8*freshness){
       const ttl=remember??(grouped?routeMemory(game,event,kind):Math.max(ghostProfile(g).soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2)));
-      g.trail={...(game.dorm?{v2:true}:{}),x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(grouped?{budget:ttl}:{})};
+      g.trail={...(game.dorm?{v2:true}:{}),x:event.x,z:event.z,floor:event.floor,slot,ttl,score,...(fearSound(kind)?{kind}:{}),...(grouped?{budget:ttl}:{})};
       g.search=null;g.roam=null;g.roamRest=0;g.patrolScan=0;if(grouped)g.roamClock=0;
     }
   }
@@ -138,7 +156,7 @@ export function heardDirections(g){
   return (g.noises||[]).filter(e=>e.ttl>0).map(e=>{
     const bearing=Number.isFinite(e.bearing)?e.bearing:
       Math.round(Math.atan2(g.x-e.x,g.z-e.z)/(TAU/8))*(TAU/8);
-    return {id:e.id,kind:e.kind,bearing,level:e.level,ttl:e.ttl,duration:e.duration,rangeRatio:cueRange(g,e)};
+    return {id:e.id,kind:e.kind,bearing,level:e.level,ttl:e.ttl,duration:e.duration,rangeRatio:cueRange(g,e),...(e.kind==="heartbeat"&&Number.isFinite(e.bpm)?{bpm:e.bpm}:{})};
   });
 }
 const directions=["หน้า","หน้าขวา","ขวา","หลังขวา","หลัง","หลังซ้าย","ซ้าย","หน้าซ้าย"];
@@ -159,3 +177,14 @@ export const actionNoise = kind => ({
   toggle:"storage",roomDoor:"door",roomLight:"pickup",pickup:"pickup",collect:"pickup",fuse:"pickup",key:"pickup",ward:"pickup",note:"paper",clue:"paper",
   panel:"device",case:"storage",radio:"device",fax:"device",water:"device",pump:"device",bell:"bell",camera:"device",
 })[kind];
+
+
+// Heartbeat/breath cues may not survive the source, including an escape.
+export function pruneFearSound(game){
+ for(const g of hunters(game)){
+   const gone=cue=>cue&&fearSound(cue.kind)&&(!game.players[cue.slot]||game.players[cue.slot].eliminated||game.players[cue.slot].escaped||game.result);
+   if(g.noises?.some(gone))g.noises=g.noises.filter(cue=>!gone(cue));
+   if(gone(g.heard))g.heard=g.noises?.at(-1)||null;
+   if(gone(g.trail))g.trail=null;
+ }
+}

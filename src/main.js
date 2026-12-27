@@ -18,7 +18,9 @@ import { ghostInteraction } from "./ghost-interact.js";
 import { remainingListens, listening, recordListenActivity } from "./listen-perk.js";
 import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
-import { initialFear, fearConditions, advanceFear, fearPresentation } from "./fear.js";
+import { fearPresentation } from "./fear.js";
+import { fearCueFor } from "./fear-awareness.js";
+import { sanityFear } from "./sanity-ui.js";
 import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
@@ -72,7 +74,7 @@ import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
 import { Lobby, roomCode } from "./online.js";
 import { loadLobbySession, saveLobbySession, clearLobbySession, invitationURL, invitationCode, shareInvitation } from "./lobby-session.js";
 import { hospitalAudio } from "./hospital-sound.js";
-import { hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, silenceEffects, ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, setWeatherDry, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } from "./audio.js";
+import { hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, silenceEffects, ambience, enable, setMusic, setMusicMode, ghostStep, sound, heardSound, unlock, setupAudioLifecycle, weather, setWeatherDry, audioSnapshot, gameSoundCues, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat, stopHeardHeartbeats } from "./audio.js";
 import { weatherAt } from "./weather.js";
 import { questView } from "./quest-work.js";
 import { createQuestUI,createQuestTracker } from "./quest-ui.js";
@@ -367,17 +369,19 @@ reduceHaunt.onchange=()=>{
   try{localStorage.setItem("0333-reduce-haunt",reduceHaunt.checked?"1":"0");}catch{}
 };
 let lastHauntCue="",hauntCaptionUntil=0,hauntCaptionText="";
-let fearState=initialFear(),fearOpacity=-1;
+let lastFearSeq=0,fearOpacity=-1;
 function resetFear(){
-  fearState=initialFear();fearOpacity=0;
+  lastFearSeq=0;fearOpacity=0;
   $("fearShade").style.opacity="0";
 }
 function localFear(dt){
   const suspended=!!(paused||teamUI.open||document.hidden);
   const suppress=!game||game.result||finished||playing()||hunting()||spectating()||hiding()||monitoring();
-  const conditions=fearConditions(game,me,{light:view.light});
-  fearState=advanceFear(fearState,dt,conditions,{paused:suspended,suppress});
-  const present=fearPresentation(fearState,view.reduceHaunt,!suspended&&!suppress);
+  const cue=game?(hosting()?fearCueFor(game,me):game.fearCue):null;
+  const fresh=!!cue&&cue.seq>lastFearSeq;
+  if(cue)lastFearSeq=Math.max(lastFearSeq,cue.seq);
+  const fear={level:sanityFear(game,game?.players?.[me],me),caption:cue?.caption||0,cause:cue?.cause,breath:fresh};
+  const present=fearPresentation(fear,view.reduceHaunt,!suspended&&!suppress);
   const opacity=Math.round(present.opacity*fearShadeMultiplier(game?.players?.[me])*100)/100;
   if(opacity!==fearOpacity){fearOpacity=opacity;$("fearShade").style.opacity=String(opacity);}
   if(!present.caption&&!present.breath)return "";
@@ -1768,7 +1772,7 @@ function checkEvents() {
 
 const soundCards=[...$("soundDirections").children];
 function ghostHearingHUD(game){
-  const g=ownHunter()||game.ghost, enabled=hunting()&&!deadHunter();
+  const g=ownHunter()||game.ghost, enabled=hunting()&&!deadHunter()&&!game.result&&!finished&&!paused&&!playing()&&!document.hidden;
   const indicators=enabled?soundIndicators(g,view.yaw):[];
   $("soundDirections").hidden=!indicators.length;
   for(let i=0;i<soundCards.length;i++){
@@ -1782,10 +1786,11 @@ function ghostHearingHUD(game){
     // accessible label without populating text boxes or leaking coordinates.
     card.setAttribute("aria-label",(cue.kind==="questFail"?cue.text+" · ":"")+cue.label+" · "+(cue.rangeRatio<.34?"ใกล้":cue.rangeRatio<.67?"ปานกลาง":"ไกล"));
   }
+  if(!enabled&&hunting())lastHeardSeq=Math.max(lastHeardSeq,...heardDirections(g).map(c=>c.id));
   if(enabled)for(const cue of heardDirections(g).sort((a,b)=>a.id-b.id)){
     if(cue.id<=lastHeardSeq)continue;
     lastHeardSeq=cue.id;
-    if(cue.kind!=="questFail")heardSound(cue.kind,cue.level,directionFor(cue.bearing,view.yaw).pan);
+    if(cue.kind!=="questFail")heardSound(cue.kind,cue.level,directionFor(cue.bearing,view.yaw).pan,cue.bpm);
   }
 }
 function noteProgress(){
@@ -2252,6 +2257,7 @@ function frame(now) {
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
   const heart=game?.players?.[me];
   view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase):setHeartbeat(0,0);
+  if(!active()||!hunting()||game.result||document.hidden||deadHunter())stopHeardHeartbeats();
   localHaunt(now,localFear(dt));
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;
   if (now - lastDraw < 1000 / fps) return;

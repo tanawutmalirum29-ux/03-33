@@ -1,5 +1,6 @@
 // The opening display never grants time or ownership. It uses only the latest
 // authoritative projection (and therefore also works for a remote survivor).
+import {exitWorkRate} from "./exit-work-rate.js";
 export const EXIT_SECONDS = 50;
 const dorm = {
   front:{name:"ประตูหน้า",action:"กำลังงัดกลอนเหล็ก",steps:["สอดชะแลงเข้าช่องประตู","ออกแรงงัดกลอน","กลอนเริ่มบิด","งัดกลอนจนหลุดและผลักประตู"]},
@@ -37,7 +38,8 @@ export function exitWorkView(game,p){
   const owner=state.owner;
   if(state.open||owner==null)return null;
   const phase=Math.min(3,Math.floor(state.elapsed/(EXIT_SECONDS/4)));
-  return {id,...info,...state,phase,step:info.steps[phase]};
+  const rate=exitWorkRate(p),remaining=Math.ceil((EXIT_SECONDS-state.elapsed)/rate-1e-6);
+  return {id,...info,...state,phase,step:info.steps[phase],rate,remaining};
 }
 export function createExitHUD(doc,cancel){
   const card=doc.getElementById("exitOpening"),button=doc.getElementById("exitCancel");
@@ -55,7 +57,7 @@ export function createExitHUD(doc,cancel){
     if(!v)return false;
     put("exitAction",v.action);put("exitPhase",v.step);
     put("exitElapsed",v.seconds+" / "+EXIT_SECONDS+" วิ");
-    put("exitPercent","ความคืบหน้า "+v.percent+"% · บันทึกแล้ว");
+    put("exitPercent","ความคืบหน้า "+v.percent+"% · บันทึกแล้ว"+(v.rate>1?" · ช่างไฟ +25% · เหลือ "+v.remaining+" วิ":""));
     const meter=$("exitMeter");
     if(meter.value!==v.elapsed)meter.value=v.elapsed;
     const label="ยกเลิกการเปิด "+v.name+" · E หรือ Escape";
