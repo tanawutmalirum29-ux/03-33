@@ -1,6 +1,7 @@
 import {createShadowVisual} from "./shadow-visual.js";
 import {cursedDollsFor} from "./cursed-doll.js";
-import {createCursedDollProps} from "./cursed-doll-visual.js";
+import {createCursedDollProps,createForkView} from "./cursed-doll-visual.js";
+import {dollEnamel} from "./cursed-doll-surface.js";
 import { jobs,ghosts } from "./abilities.js";
 import { createTeamHitSilhouettes } from "./team-hit-visual.js";
 import { teamHitRevealFor } from "./team-hit-reveal.js";
@@ -329,6 +330,7 @@ export function createScene(canvas) {
       return makeGhostModel(blackoutMats,type);
     }
     if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
+    if(type==="cursedDoll")materials.cursedDoll??=surface(dollEnamel(),0,u);
     return makeGhostModel(materials,type);
   }
   function partnerGhost(type){
@@ -336,6 +338,7 @@ export function createScene(canvas) {
     if(partnerModel)releaseModel(partnerModel);
     if(type==="blackout")partnerBlackoutMats??=blackoutMaterials(u,tex.plain);
     else if(type==="doll")materials.doll??=surface(dollAtlas(),0,u);
+    else if(type==="cursedDoll")materials.cursedDoll??=surface(dollEnamel(),0,u);
     partnerModel=makeGhostModel(type==="blackout"?partnerBlackoutMats:materials,type);
     scene.add(partnerModel);return partnerModel;
   }
@@ -359,7 +362,8 @@ export function createScene(canvas) {
   const goldGlow=new T.Group();scene.add(goldGlow);goldGlow.visible=false;
   glow(goldGlow,0,1.1,0,1.65,2.65,0xffd35e,.66);
   const goldSparks=Array.from({length:6},(_,i)=>glow(goldGlow,Math.sin(i*1.7)*.48,.38+i*.29,Math.cos(i*1.7)*.48,.23,.23,0xfff2b0,.9));
-  const placedCursedDolls=createCursedDollProps(scene,materials);
+  const placedCursedDolls=createCursedDollProps(scene,materials,()=>ghostModel("cursedDoll"));
+  const forkView=createForkView(camera,materials);
   const friends = colors.map(() => null);
   // Anonymous, depth-tested shapes for a blind passenger. Do not reveal
   // names/faces through a lift's walls, or any actor in another car.
@@ -428,7 +432,7 @@ export function createScene(canvas) {
   function render(time, game, me, view, shot) {
     const bloodGame=game;
     if(dot)dot.style.visibility="";
-    traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();
+    traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();
     // A host may control either hunter; render that hunter as self without
     // ever changing the authoritative primary/partner ordering.
     if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
@@ -726,8 +730,8 @@ export function createScene(canvas) {
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
     if(third&&hunting&&!hunterRespawning(g)){ghost.visible=true;vision.appearance(ghost,vision.ghostColor);masked=false;}
-    const shadowFalling=h=>h?.type==="shadow"&&hunterRespawning(h)&&h.respawnRemaining>9.2;
-    const fallingVisible=h=>shadowFalling(h)&&self&&together(self,h)&&sight(self,h,game);
+    const falling=h=>(h?.type==="shadow"||h?.type==="cursedDoll")&&hunterRespawning(h)&&h.respawnRemaining>9.2;
+    const fallingVisible=h=>falling(h)&&self&&together(self,h)&&sight(self,h,game);
     if(fallingVisible(g)&&!hunting){ghost.visible=true;vision.appearance(ghost,null);}
     if(g?.practiceAbsent||hunterRespawning(g)&&!fallingVisible(g)||third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,g,masked))ghost.visible=false;
     if (!g) {
@@ -751,13 +755,15 @@ export function createScene(canvas) {
       for(const [i,spark] of goldSparks.entries())spark.material.opacity=.48+.42*(.5+.5*Math.sin(t*3+i*1.7));
     }
     wardGlow.visible = !hunterRespawning(g)&&!!g?.stun && !masked && !isCloaked(g);
-    if(ghost.visible) {
+    const ownFork=shortDoll&&hunting&&!third&&!spectating&&!feed&&g?.active&&!hunterRespawning(g)&&!game.result&&!g.transit;
+    if(ghost.visible||ownFork) {
       detailLevel(model,self&&g?distance(self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim,game) ?
         Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? titlePortrait.lookYaw : 0;
       poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
+      if(ownFork)forkView.show(model.userData.rig);
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
@@ -901,7 +907,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    placedCursedDolls.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    placedCursedDolls.hide();forkView.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -920,7 +926,7 @@ export function createScene(canvas) {
     const take=(type,human)=>{
       const obj=human?makeHuman(materials,type):ghostModel(type);
       scene.add(obj);
-      const center=human ? .96 : type==="cursedDoll"?.58:1.15;
+      const center=human ? .96 : type==="cursedDoll"?.61:1.15;
       const z=human ? .35 : type==="cursedDoll"?-.82:.80;
       lens.position.set(0,center,z);
       lens.lookAt(0,center,-2.55);

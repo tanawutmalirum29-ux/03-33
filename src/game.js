@@ -6,7 +6,7 @@ import {allRooms} from "./floor.js";
 import {storageFor} from "./storage.js";
 import {legacyMedkitStorage} from "./medkit-cache.js";
 import { tickTherapy,therapyBotReady } from "./psychologist.js";
-import {botCursedDoll,tickCursedDolls,cursedDollAction,cursedDollsFor,cursedDollStatus,unlockCursedDollHit} from "./cursed-doll.js";
+import {advanceCursedSwap,cancelCursedSwap,botCursedDoll,tickCursedDolls,cursedDollAction,cursedDollsFor,cursedDollStatus,unlockCursedDollHit} from "./cursed-doll.js";
 import { cancelPhotoAim,tickPhotoAim,journalistBotAim } from "./journalist.js";
 import { practiceSandbox, practiceTimerPaused, practiceHumanPaused, practiceHunterPaused } from "./practice-authority.js";
 import {recordTeamHitReveal,recordTeamDownReveal,tickTeamHitReveal,teamHitRevealFor} from "./team-hit-reveal.js";
@@ -427,7 +427,7 @@ function haunt(game, inputs, dt) {
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   // A powered beam stops any ghost; mere gaze never does. Charge was
   // already debited above, so an exhausted torch cannot hold the ghost.
-  if(g.perk==="golden"&&perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p))))activatePerk(g,game);
+  if(!g.cursedSwapRemaining&&g.perk==="golden"&&perkReady(g)&&(controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&p.light&&usableLight(p))))activatePerk(g,game);
   // A distant beam can still spend battery, but only the ghost's real
   // sight range and a single uninterrupted 2s beam can stop it.
   const lit=tickBeamStop(game,dt,p=>beamCanStun(game,p));
@@ -443,6 +443,11 @@ function haunt(game, inputs, dt) {
   if(canBreakLight(g)&&(skill||(!controlled&&g.beamHold>=.5)))activate(game,g);
   if (g.stun || g.frozen) g.power = 0;
   const stopped = g.delay || g.stun || g.frozen;
+  if(g.cursedSwapRemaining){
+    if(input)input.channel=false;
+    if(stopped)cancelCursedSwap(game,g);
+    else if(advanceCursedSwap(game,g,dt))return;
+  }
   // A stopped ghost cannot bank an attack; recovery still counts down.
   if (stopped) {if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
@@ -697,7 +702,7 @@ export function step(game, inputs, dt) {
   const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining]).filter(t=>t>1e-9));
+  const boundary=Math.min(...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.traceAimRemaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
@@ -949,6 +954,7 @@ export function step(game, inputs, dt) {
 function tickHunter(game,inputs,dt){
   const trainingGhost=game.ghost;
   if(practiceHunterPaused(game,trainingGhost)){
+    if(trainingGhost.cursedSwapRemaining)cancelCursedSwap(game,trainingGhost);
     // A stationary dummy still reacts to the player's real attacks, ward,
     // holy circle and uninterrupted flashlight. It never makes an AI
     // decision, attack, movement, interaction or automatic respawn here.
@@ -964,6 +970,7 @@ function tickHunter(game,inputs,dt){
   }
   applyNoviceField(game,game.ghost);
   if(hunterDead(game.ghost)){
+    if(game.ghost.cursedSwapRemaining)cancelCursedSwap(game,game.ghost);
     const input=game.ghost.slot!=null&&inputs[game.ghost.slot];
     if(input){input.use=input.ward=input.skill=input.drop=input.channel=input.attack=input.perk=false;delete input.trace;if(input.dollAction)cursedDollAction(game,game.ghost,input.dollAction);delete input.dollAction;}
     return;

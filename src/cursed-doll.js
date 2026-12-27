@@ -5,7 +5,7 @@ import {cctvUnlocked} from "./power.js";
 import {hunters} from "./hunters.js";
 import {listening} from "./listen-perk.js";
 
-export const CURSED_DOLL=Object.freeze({firstUnlock:20,swapCooldown:10,signalRange:12});
+export const CURSED_DOLL=Object.freeze({firstUnlock:20,swapSeconds:1,swapCooldown:10,signalRange:12});
 const privateRounds=new WeakMap();
 const ensure=game=>{
  let state=privateRounds.get(game);
@@ -24,7 +24,9 @@ export function tickCursedDolls(game,dt){
  }
  const state=ensure(game);state.elapsed+=dt;
  for(const [g,entry] of state.owners){
-   if(!hunters(game).includes(g)||g.practiceAbsent){state.owners.delete(g);continue;}
+   if(!hunters(game).includes(g)||g.practiceAbsent||g.type!=="cursedDoll"){
+     delete g.cursedSwapRemaining;state.owners.delete(g);continue;
+   }
    entry.cooldown=Math.max(0,entry.cooldown-dt);
  }
 }
@@ -59,11 +61,12 @@ function status(game,g){
    const unlock=i===0?Math.max(0,CURSED_DOLL.firstUnlock-state.elapsed):0;
    const locked=i===1&&!e.injured;
    let signal=0;
-   if(d)for(const p of Object.values(game.players))if(living(p)&&p.floor===d.floor&&!p.transit){
-     const closeness=Math.max(0,1-Math.hypot(p.x-d.x,p.z-d.z)/CURSED_DOLL.signalRange);
-     signal=Math.max(signal,closeness);
+   if(d)for(const p of Object.values(game.players))if(living(p)&&!p.downed&&p.floor===d.floor&&!p.transit){
+     const metres=Math.hypot(p.x-d.x,p.z-d.z);
+     if(metres<=CURSED_DOLL.signalRange)signal=Math.max(signal,.01,1-metres/CURSED_DOLL.signalRange);
    }
-   return {placed:!!d,remaining:Math.round(Math.max(unlock,d?e.cooldown:0)*10)/10,signal:Math.round(signal*100)/100,locked,seq:e.seq,ready:!locked&&unlock<=1e-9&&(!d||e.cooldown<=1e-9)&&physicalReady(g)};
+   const swapping=e.swap?.index===i;
+   return {placed:!!d,...(swapping?{swapRemaining:g.cursedSwapRemaining}:{}),remaining:Math.round(Math.max(unlock,d?e.cooldown:0)*10)/10,signal:Math.round(signal*100)/100,locked,seq:e.seq,ready:!e.swap&&!locked&&unlock<=1e-9&&(!d||e.cooldown<=1e-9)&&physicalReady(g)};
  });
 }
 export function cursedDollStatus(game,g){
@@ -75,7 +78,7 @@ export function cursedDollAction(game,g,raw){
  const state=ensure(game),e=owner(game,g);
  if(cmd.seq<=e.seq)return false;
  e.seq=cmd.seq; // consume failed attempts too; never bank/replay on unlock
- if(game.result||!physicalReady(g)||(cmd.index===0?state.elapsed+1e-9<CURSED_DOLL.firstUnlock:!e.injured))return false;
+ if(game.result||e.swap||!physicalReady(g)||(cmd.index===0?state.elapsed+1e-9<CURSED_DOLL.firstUnlock:!e.injured))return false;
  const old={x:g.x,z:g.z,floor:g.floor,yaw:g.yaw};
  if(!safe(game,old,g,false))return false;
  const d=e.dolls[cmd.index];
@@ -84,13 +87,40 @@ export function cursedDollAction(game,g,raw){
      const yaw=g.yaw+offset,at={x:g.x+Math.sin(yaw)*.65,z:g.z+Math.cos(yaw)*.65,floor:g.floor,yaw:g.yaw};
      if(!safe(game,at,g,true)||!sight(g,at,game)||e.dolls.some(other=>other&&distance(other,at)<.65))continue;
      e.dolls[cmd.index]={id:e.id+":"+(cmd.index+1),...at};
+     g.cursedPlaceSeq=(g.cursedPlaceSeq||0)+1;
      return true;
    }
    return false;
  }
  if(e.cooldown>1e-9||!safe(game,d,g,true)||!safe(game,old,g,true))return false;
+ // Only the host knows which slot and endpoints are paired. The actor
+ // publishes a clock, and only observers of the selected prop get its cue.
+ e.swap={index:cmd.index,old};
+ g.cursedSwapRemaining=CURSED_DOLL.swapSeconds;
+ g.motion=g.motionX=g.motionZ=0;
+ return true;
+}
+export function cancelCursedSwap(game,g){
+ const e=privateRounds.get(game)?.owners.get(g);
+ if(e)delete e.swap;
+ delete g.cursedSwapRemaining;
+}
+// After ordinary stun/beam checks, before locomotion and all other actions.
+// Consume the completion tick too, so held movement cannot move the landing.
+export function advanceCursedSwap(game,g,dt){
+ const e=privateRounds.get(game)?.owners.get(g);
+ if(!e?.swap)return false;
+ const {index,old}=e.swap,d=e.dolls[index];
+ if(game.result||!physicalReady(g)||g.floor!==old.floor||g.x!==old.x||g.z!==old.z){
+   cancelCursedSwap(game,g);return true;
+ }
+ g.cursedSwapRemaining-=dt;
+ if(g.cursedSwapRemaining>1e-9)return true;
+ cancelCursedSwap(game,g);
+ // A door may have shut or someone may have stepped onto either end.
+ if(!safe(game,d,g,true)||!safe(game,old,g,true))return true;
  Object.assign(g,{x:d.x,z:d.z,floor:d.floor,motion:0,motionX:0,motionZ:0,trail:null,search:null,routeTo:null,destination:null,roam:null,cloakTravel:0,cloakStepAge:0});
- e.dolls[cmd.index]={id:d.id,...old};
+ e.dolls[index]={id:d.id,...old};
  e.cooldown=CURSED_DOLL.swapCooldown;
  g.cursedSwapSeq=(g.cursedSwapSeq||0)+1;
  return true;
@@ -102,7 +132,11 @@ export function cursedDollsFor(game,viewer){
  const out=[];
  for(const [g,e] of state.owners){
    if(!hunters(game).includes(g)||g.practiceAbsent)continue;
-   for(const d of e.dolls)if(d&&(viewer===g||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===d.floor&&sight(viewer,d,game)))out.push({...d});
+   for(const [index,d] of e.dolls.entries()){
+     if(!d)continue;
+     if(viewer!==g&&(!viewer||viewer.eliminated||viewer.hidden||viewer.floor!==d.floor||!sight(viewer,d,game)))continue;
+     out.push(index===e.swap?.index?{...d,swapRemaining:g.cursedSwapRemaining}:{...d});
+   }
  }
  return out;
 }
