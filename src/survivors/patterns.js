@@ -155,3 +155,14 @@ patterns.psychologist={
 
 // Performance costume: dark purple tailored jacket, formal slim trousers.
 patterns.magician={...patterns.journalist,stature:1.77,skin:0xc79b77,hair:0x211b24,shirt:0x353044,lower:0x25232e,shoe:0x1b1720,hipX:35,armX:63};
+
+// Systems engineer: adult, tailored work jacket and straight utility
+// trousers; a green/graphite silhouette distinct from the navy electrician.
+patterns.engineer={
+ ...patterns.journalist,stature:1.72,skin:0xb78667,hair:0x292522,shirt:0x286862,lower:0x333c3b,shoe:0x252c2b,
+ hipX:35,armX:63,
+ torso:patterns.journalist.torso.map(([y,w,d,z])=>[y,w*1.035,d*1.015,z??0]),
+ seat:trousers.map(([y,w,d,z])=>[y,w*1.04,d*1.02,z??0]),
+ leg:pantsLeg.map(([y,w,d,z])=>[y,w*1.04,d*1.02,z??0]),
+ arm:patterns.journalist.arm.map(([y,w,d,z])=>[y,w*1.035,d*1.025,z??0]),
+};

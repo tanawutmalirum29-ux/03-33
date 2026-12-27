@@ -1,3 +1,5 @@
+import {taskLinkView} from "./task-link.js";
+import {ownTaskLinkAudio,taskLinkSoundCues} from "./task-link-audio.js";
 import { heartbeatBpm, heartbeatCrossing, HEARTBEAT_SECOND_PHASE } from "./heartbeat.js";
 import { plans } from "./dorm-plan.js";
 import { waitingToHunt } from "./hunt-start.js";
@@ -19,7 +21,7 @@ export function audioSnapshot(game, actor, {ghost=false,scare=0}={}) {
   return {
     roomLightMask:game.roomLights,therapyMutedLightBits:game.therapyMutedLightBits||0,nearbyLightBits:(game.hospital?[]:game.dorm?plans[actor.floor].doors.filter(r=>distance(actor,r)<6):roomsOn(actor.floor).filter(r=>distance(actor,{x:r.wing+r.side*2.18,z:r.z+1.22,floor:actor.floor})<6)).reduce((m,r)=>m|(1<<(r.number>=300?r.number-301:r.number-201+12)),0),
     nearbyDoors:audibleDoors(game,actor),roomDoorSeq:game.roomDoor?.seq||0,roomDoorEvent:game.roomDoor?.event,roomDoorMuted:!!game.roomDoor?.therapyMuted,roomDoorAudible:!game.dorm&&nearDoor(actor,9),
-    ghost, huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,photoSeq:actor.photoSeq||0,questWork:ghost?null:questAudioBand(actor.questPose),
+    ghost, linkAudio:ownTaskLinkAudio(game,actor,ghost,taskLinkView), huntActive:foes.some(g=>!!g.active), huntWaiting:foes.every(g=>waitingToHunt(g)), skill:actor.job || actor.type, power:actor.power||0,photoSeq:actor.photoSeq||0,questWork:ghost?null:questAudioBand(actor.questPose),
     heard:ghost?(actor.heard?.ttl||0):0, stun:Math.max(0,...foes.map(g=>g.stun||0)),
     hits:ghost?actor.catches||0:actor.hits||0,
     downed:!!(!ghost&&actor.downed),hidden:ghost?0:actor.hidden||0, ejections:actor.ejections||0, scare,
@@ -41,6 +43,7 @@ export function gameSoundCues(previous, next) {
   if(next.power>previous.power){
     add(({runner:"skillRunner",medic:"skillMedic",guard:"skillGuard",psychologist:"skillPsychologist",magician:"ui",novice:"bell",blind:"cane",warden:"skillWarden",doll:"skillDoll",blackout:"skillBlackout"})[next.skill] || "skillGhost");
   }
+  for(const cue of taskLinkSoundCues(previous.linkAudio,next.linkAudio))add(cue);
   if(next.photoSeq>(previous.photoSeq||0))add("cameraChannel");
   if(next.stun>previous.stun)add("ward");
   const workCue=questAudioCue(previous.questWork,next.questWork);if(workCue)add(workCue);
@@ -845,6 +848,10 @@ export function createAudioEngine({
       case "runStep": near(185,.23,.75*SELF_FOOTSTEP_PLAYBACK_GAIN); grit(1520,.17,.27*SELF_FOOTSTEP_PLAYBACK_GAIN); near(320,.075,.22*SELF_FOOTSTEP_PLAYBACK_GAIN,.055);break;
       case "wake": near(370,1.38,.76); tone(82,54,1.1,.15,{type:"triangle"});break;
       case "ward": near(1500,1.2,.53); tone(440,660,.7,.10); tone(560,770,.55,.07);break;
+      case "taskLinkJoin": grit(2950,.095,.16);tone(132,216,.22,.079,{type:"triangle"});tone(730,1015,.14,.041,{delay:.05});break;
+      case "taskLinkPulse": grit(3350,.08,.20);tone(660,930,.21,.067,{type:"triangle"});near(720,.18,.11,.06);break;
+      case "taskLinkBreak": grit(2500,.11,.20);tone(315,132,.19,.060,{type:"triangle"});break;
+      case "taskLinkShock": near(410,.17,.40);grit(4950,.16,.48);grit(3100,.09,.39,.14);tone(180,76,.34,.10,{type:"sawtooth"});break;
       case "skillRunner": near(190,.61,.47); tone(220,310,.31,.09,{type:"triangle"});break;
       case "skillPsychologist": tone(320,420,.26,.075,{type:"sine"});tone(420,530,.29,.055,{type:"sine",delay:.14});break;
       case "skillMedic": tone(310,470,.48,.11); tone(440,660,.35,.07,{delay:.11});break;

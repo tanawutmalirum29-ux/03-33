@@ -1,9 +1,12 @@
+import {characterName,syncCharacterNameLabels} from "./character-names.js";
 import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
 import {shadowActive,shadowReforming,clearShadow} from "./shadow-skill.js";
 import {auditShadow,inspectShadowDash,inspectShadowObject,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
 import {FIRST_AID} from "./first-aid.js";
 import {validAidActor} from "./medkit-cache.js";
 import {magicianReady} from "./magician.js";
+import {taskLinkView} from "./task-link.js";
+import {createTaskLinkUI,createTaskLinkInputGuard} from "./task-link-ui.js";
 import {therapyReady} from "./psychologist.js";
 import {syncCursedDollControls,bindCursedDollControls} from "./cursed-doll-ui.js";
 import {cursedDollStatus} from "./cursed-doll.js";
@@ -96,6 +99,7 @@ import { questView } from "./quest-work.js";
 import { createQuestUI,createQuestTracker } from "./quest-ui.js";
 
 const $ = (id) => document.getElementById(id);
+syncCharacterNameLabels(document);
 const canvas = $("world"),
   box = $("box");
 const touch = matchMedia("(pointer:coarse)").matches;
@@ -233,6 +237,16 @@ const questUI=createQuestUI(document,command=>{
   onMistake(){sound(wardDrills.active?"wrong":"questFail");},
 });
 const wardDrills=setupWardDrills(questUI,sound);
+const taskLinkGuard=createTaskLinkInputGuard(document);
+const taskLinkUI=createTaskLinkUI(document,{
+  send:queueTaskLinkAction,
+  location:s=>mapLevelName(game,s.floor)+" · "+(typeof s.room==="string"&&s.room?s.room:locationLabel({...s,...(game?.dorm?{v2:true}:{})})),
+  floorLabel:f=>mapLevelName(game,f),
+  labelOwner:slot=>displayName(game?.players[slot]?.name,slot),
+  onOpen(){teamUI.quickClose();clearControls();unlockMonitorPointer();},
+  onClose(){},
+  onNotice:message=>notice(message,2200),
+});
 let lastTrackerAt=-Infinity,lastTrackerEnabled=false;
 const questTracker=createQuestTracker(document,{
   onJournal:()=>{if(active()&&!hunting())pause();},
@@ -252,7 +266,7 @@ const practiceUI=createPracticeUI({
     }
     if(result.ok)refreshHUD();return result;
   },
-  onOpen:()=>{teamUI.close();questUI.close();clearControls();unlockMonitorPointer();},
+  onOpen:()=>{teamUI.close();questUI.close();taskLinkUI.close();clearControls();unlockMonitorPointer();},
   onClose:()=>{if(active()&&!deadHunter())lock();},
   onReset:()=>startPractice(game.practice),
 });
@@ -588,7 +602,7 @@ function resetRound() {
   practiceUI.close(false);$("practiceSandboxToggle").hidden=true;
   stopExitOpeningSounds();remoteInputAt.clear();
   if(game?.hospital)silenceEffects();
-  questUI.close();questTracker.reset();lastTrackerAt=-Infinity;lastTrackerEnabled=false;
+  questUI.close();resetTaskLinkUI();questTracker.reset();lastTrackerAt=-Infinity;lastTrackerEnabled=false;
   archiveCue=-1;nearWarningActive=false;stopFilm();
   renderRoundSummary($("roundSummary"),null,me,null);
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
@@ -982,6 +996,9 @@ function openLobby(host, code, saved=null) {
           msg.input.skill ||= inputs[slot]?.skill;
           const remoteHunter=hunters(game).some(g=>g.slot===slot);
           if(remoteHunter){msg.input.dollAction??=inputs[slot]?.dollAction;}else delete msg.input.dollAction;
+          // Preserve a one-shot Task Link edge arriving ahead of an ordinary
+          // motion frame. The host consumes and deduplicates its sequence.
+          msg.input.taskLink??=inputs[slot]?.taskLink;
           msg.input.perk = remoteHunter&&(msg.input.perk===true||inputs[slot]?.perk===true);
           if(remoteHunter){
             const pending=mergeTraceCommands(inputs[slot]?.trace,msg.input.trace);
@@ -1048,7 +1065,7 @@ function notice(text, ms = 2800) {
 function begin(world, slot, round = ++roundSerial) {
   practiceUI.close(false);
   liveMinimap.hide();stopExitOpeningSounds();
-  workInput=null;work.update(null,null);resetDormGuide();
+  workInput=null;work.update(null,null);resetDormGuide();resetTaskLinkUI();
   if(game?.hospital||world?.hospital)silenceEffects();teamUI.close();stopFilm();game = world;setWeatherDry(!!game.dorm);setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
   wasSpectator=false;view.spectateSlot=null;view.spectateZoom=2.55;
@@ -1284,7 +1301,7 @@ function pause() {
   if (!active()) return;
   liveMinimap.hide();stopExitOpeningSounds();
   if(game?.hospital)stopHospitalSounds();
-  questUI.close();
+  questUI.close();taskLinkUI.close();
   paused = true;
   readLines(0, true);
   clearControls();
@@ -1319,7 +1336,7 @@ function unlockMonitorPointer(){
   if(document.pointerLockElement===canvas){monitorUnlockPending=true;document.exitPointerLock?.();}
 }
 function lock() {
-  if (!practiceUI.isOpen && !questUI.open && !monitoring() && !spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
+  if (!practiceUI.isOpen && !questUI.open && !taskLinkUI.open && !monitoring() && !spectating() && !touch && canvas.requestPointerLock && document.pointerLockElement !== canvas) {
     try {
       canvas.requestPointerLock()?.catch(() => notice("ลากเมาส์เพื่อหมุนกล้อง"));
     } catch {
@@ -1395,6 +1412,11 @@ function hunterInteraction(g,aim){
   if(view.traceAim||g.traceChannel||g.cursedSwapRemaining||shadowActive(g)||shadowReforming(g)||g.transit)return null;
   return ghostInteraction(localWorld(),{...g,yaw:aim.yaw+Math.PI,pitch:aim.pitch});
 }
+function taskLinkShockBlocks(game,p,action){
+  if(p?.job!=="engineer"||!(Number(latestTaskLinkView?.shock)>0)||!action)return false;
+  return action.kind==="dormWork"||action.kind==="dormOpen"||action.kind==="panel"||
+    action.kind==="unlock"||!!action.taskId||action.kind==="leaveSite"&&!exitProgress(game,action.route).open;
+}
 function useItem(attackFallback=true) {
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
@@ -1419,8 +1441,9 @@ function useItem(attackFallback=true) {
   const p = game.players[me];
   const action = actionAt(game, p);
   if (action?.kind === "locked") sound("locked");
-  if((game.dorm&&["dormOpen","dormEscape"].includes(action?.kind))||(game.hospital&&action?.kind==="leaveSite")){use=true;return;}
+  if((game.dorm&&["dormOpen","dormEscape"].includes(action?.kind))||(game.hospital&&action?.kind==="leaveSite")){if(!taskLinkShockBlocks(game,p,action))use=true;return;}
   if (belt.usingWard(game, p, action)) useWard();
+  else if(taskLinkShockBlocks(game,p,action))return;
   else use = action?.kind === "pickup" ? action.id : true;
 }
 function dropSelected() {
@@ -1461,6 +1484,12 @@ function useSkill() {
     if(active()&&validAidActor(actor())&&!actor().exitPose&&!questUI.open){
       aidPicker=!aidPicker;teamUI.quickClose();syncAidPanel();
     }
+    return;
+  }
+  if(actor()?.job==="engineer"){
+    if(!active()||spectating()||downed()||hiding()||monitoring()||questUI.open||!$("dormWork").hidden)return;
+    refreshTaskLinkUI(true);
+    if(!taskLinkUI.toggle())notice(latestTaskLinkView?.shock>0?"ยังช็อตอยู่":latestTaskLinkView?.cooldown>0?"รอคูลดาวน์เชื่อมประสาน":"ยืนใกล้เครื่องที่ยังไม่เริ่มและรองรับการเชื่อม",1800);
     return;
   }
   if(actor()?.job==="psychologist"&&!therapyReady(game,actor()))return;
@@ -1567,7 +1596,7 @@ function syncAidPanel(){
     const dial=challenge.querySelector(".aidDial");
     aidHit.hidden=dial.hidden=!c||patient;
     setText($("aidHint"),pose.penalty?"จับจังหวะพลาด · พัก "+pose.penalty.toFixed(1)+" วิ":
-      !c?"กำลังปฐมพยาบาล":patient?"พยาบาลกำลังจับจังหวะ":"กดเมื่อเข็มเข้าแถบสีเขียว");
+      !c?"กำลังปฐมพยาบาล":patient?characterName("medic")+" กำลังจับจังหวะ":"กดเมื่อเข็มเข้าแถบสีเขียว");
     if(c&&!patient){
       dial.style.setProperty("--needle",c.elapsed/FIRST_AID.needleSeconds*360+"deg");
       dial.style.setProperty("--start",c.start*360+"deg");
@@ -1648,6 +1677,42 @@ function syncTraceHold(){
     (g.traceToken===traceHold?.token&&!g.traceAiming)||(traceHold?.ack&&!g.traceAiming))traceGesture.cancel();
 }
 let dollAction=null,dollSeq=0;
+// Guest retransmits the same edge until the host view acknowledges its
+// sequence. The edge is never treated as completion/progress. A reconnect
+// takes its next sequence from the actor's authoritative (own) view.
+let taskLinkAction=null,taskLinkSeq=0,lastTaskLinkSent=-Infinity,lastTaskLinkBusy=false,
+  lastTaskLinkViewAt=-Infinity,latestTaskLinkView=null;
+function resetTaskLinkUI(){
+  taskLinkAction=null;taskLinkSeq=0;lastTaskLinkSent=-Infinity;lastTaskLinkBusy=false;
+  lastTaskLinkViewAt=-Infinity;latestTaskLinkView=null;taskLinkGuard.reset();taskLinkUI.reset();
+}
+function queueTaskLinkAction(action){
+  if(!active()||!actor()||spectating()||downed()||deadHunter()||taskLinkAction)return false;
+  taskLinkSeq=Math.max(taskLinkSeq,Number(latestTaskLinkView?.seq)||0)+1;
+  taskLinkAction={...action,seq:taskLinkSeq};lastTaskLinkSent=-Infinity;
+  return true;
+}
+const ownTaskLinkView=()=>game?(hosting()?taskLinkView(game,me):game.taskLinkView):null;
+function refreshTaskLinkUI(force=false,wardTask){
+  const enabled=!!(game&&active()&&!game.result&&!spectating()&&!downed()&&!deadHunter()&&!monitoring()&&!actor()?.transit&&!hiding());
+  const at=performance.now();
+  if(force||at-lastTaskLinkViewAt>=85){
+    lastTaskLinkViewAt=at;
+    latestTaskLinkView=ownTaskLinkView();
+    const seq=Number(latestTaskLinkView?.seq)||0;
+    taskLinkSeq=Math.max(taskLinkSeq,seq);
+    if(taskLinkAction&&seq>=taskLinkAction.seq){
+      const accepted=taskLinkAction;taskLinkAction=null;
+      if(accepted.action==="create"&&!latestTaskLinkView?.active&&
+         !(latestTaskLinkView?.endedLinks||[]).some(l=>String(l.owner)===String(me)&&l.source?.id===accepted.sourceId&&l.target?.id===accepted.targetId))
+        notice("เชื่อมไม่สำเร็จ · ตรวจเครื่องและเงื่อนไขอีกครั้ง",1700);
+    }
+  }
+  if(!enabled&&(spectating()||downed()||deadHunter()))taskLinkAction=null;
+  const workId=enabled&&!hunting()?(game.dorm?actor()?.work?.id:wardTask?.id||questView(game,actor())?.id):null;
+  taskLinkUI.update(latestTaskLinkView,{enabled,hunter:hunting(),actor:actor(),slot:me,workId,dorm:!!game?.dorm,
+    gestureBusy:taskLinkGuard.busy,pending:!!taskLinkAction,blocked:hunting()&&(view.traceAim||actor()?.traceChannel||immobilised()||swinging(actor())||dashing(actor()))});
+}
 let perk=false, attack=false, skill = false, use = false, drop = false, channel = false,
   ward = false,
   look = null,
@@ -1712,6 +1777,7 @@ window.addEventListener("wheel", (e) => {
     belt.cycle(game.players[me], Math.sign(e.deltaY));
 });
 window.addEventListener("keydown", (e) => {
+  if(taskLinkUI.key(e))return;
   if(practiceUI.isOpen){if(e.code==='Escape'||e.code==='KeyK'){e.preventDefault();if(!e.repeat)practiceUI.close();}else if(!e.target?.closest?.('#practiceSandbox'))e.preventDefault();return;}
   if(e.code==='KeyK'&&!e.repeat&&game?.practice&&!paused&&!finished){e.preventDefault();practiceUI.open();return;}
   if(e.code==="Escape"&&traceGesture.active){e.preventDefault();traceGesture.cancel();return;}
@@ -1770,6 +1836,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Space"&&hunting()){e.preventDefault();requestAttack();}
   if (e.code === "KeyR") useSkill();
   if (e.code === "KeyY"&&hunting()) requestCursedDoll(1);
+  if(e.code==="KeyH"&&hunting()){e.preventDefault();refreshTaskLinkUI(true);taskLinkUI.requestDetach();}
   if(e.code==="KeyQ"){if(hunting()){if(actor()?.perk==="trace"){e.preventDefault();traceGesture.begin("key");}else requestPerk();}else useWard();}
   if (e.code === "KeyG") dropSelected();
   if (/^Digit[1-4]$/.test(e.code) && canSelectBelt())
@@ -1790,7 +1857,7 @@ document.addEventListener("pointerlockchange", () => {
     return;
   }
   if(monitorUnlockPending){monitorUnlockPending=false;return;}
-  if (active() && !questUI.open && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
+  if (active() && !questUI.open && !taskLinkUI.open && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
   if (active() && !deadHunter() && (document.pointerLockElement === canvas||traceGesture.source==="key"&&!look)) rotate(e.movementX, e.movementY);
@@ -2003,8 +2070,8 @@ function checkEvents() {
   } else if(game.hospital&&game.mistakes>events.mistakes){
     notice("ผิดลำดับ · เริ่มเรียกใหม่ตามคิวในสมุด");sound("locked");
   } else if (taken > events.fuses) {
-    if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังยันต์และ รปภ.");
-    else notice(taken === 1 ? "มันตื่นแล้ว! หนีหรือใช้ยันต์และสกิล รปภ." :
+    if (ghost) notice("มีคนเก็บฟิวส์แล้ว ระวังยันต์และ "+characterName("guard"));
+    else notice(taken === 1 ? "มันตื่นแล้ว! หนีหรือใช้ยันต์และสกิล "+characterName("guard") :
       taken === FUSE_TOTAL ? (game.hospital?"ครบแล้ว ไปห้องไฟ B1":"ครบแล้ว ไปที่ตู้ไฟระหว่างสองปีก") : "เก็บฟิวส์ได้อีกชิ้น");
   } else if (game.stage !== events.stage) {
     if (ghost) notice("คนทำภารกิจคืบหน้า");
@@ -2036,16 +2103,19 @@ function checkEvents() {
   const transit=self.transit?.kind;
   if(transit&&!events.transit){clearControls();if(game.hospital&&transit==="lift"){stopHospitalSounds();hospitalSound("liftStart",{gain:.48,at:[0,0,-1.5]});}else sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
   if(events.transit&&!transit){if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else{view.pitch=0;view.yaw=events.arrivalYaw;sound("doorOpen");}}
-  const completion=ghost?questCompletionNotices(game).at(-1):null;
-  if(completion&&completion.seq>(events.completionSeq||0)){
-    events.completionSeq=completion.seq;
-    notice("ทำภารกิจสำเร็จ · "+questCompletionFloor(completion.floor)+" · ดูจุดที่ทำเสร็จ",3000);
+  const completions=ghost?questCompletionNotices(game).filter(q=>q.seq>(events.completionSeq||0)):[];
+  if(completions.length){
+    events.completionSeq=Math.max(...completions.map(q=>q.seq));
+    notice("ทำภารกิจสำเร็จ · "+(completions.length>1?completions.length+" จุด · "+[...new Set(completions.map(q=>questCompletionFloor(q.floor)))].join(" / "):questCompletionFloor(completions[0].floor))+" · ดูจุดที่ทำเสร็จ",3000);
   }
   const failure=ghost&&!deadHunter()?questFailures(game).at(-1):null;
   if(failure&&failure.seq>(events.failureSeq||0)){
     events.failureSeq=failure.seq;
     if(!failure.quiet)sound("questFail");
-    notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
+    // A Task Link shock already has one dedicated fixed-position alert.
+    // Consume the original failure sequence without duplicating its notice.
+    const shockPoint=(ownTaskLinkView()?.shockNotices||[]).some(q=>q.failureSeq!=null?q.failureSeq===failure.seq:q.floor===failure.floor&&Math.hypot(q.x-failure.x,q.z-failure.z)<.05);
+    if(!shockPoint)notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
   events = { failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
@@ -2085,7 +2155,8 @@ function refreshHUD() {
   const game=localWorld();
   const life=syncHunterLife(ownHunter(),$("hud"),$("ghostLife"),$("ghostRespawn"),game?.partner,$("allyGhostLife"));
   const showingExit=active()&&!hunting()&&!spectating()&&!downed()&&!monitoring()&&exitWorkView(game,actor());
-  questUI.update(game.hospital&&!practiceUI.isOpen&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null);
+  const wardTask=game.hospital&&!practiceUI.isOpen&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null;
+  questUI.update(wardTask);
   const overviewEnabled=!!(game.hospital&&!hunting()&&!spectating()&&!finished);
   const trackerNow=performance.now();
   if(overviewEnabled!==lastTrackerEnabled||trackerNow-lastTrackerAt>=160){
@@ -2108,7 +2179,8 @@ function refreshHUD() {
   syncAidPanel();syncShadowUI();
   if(!spectating())checkEvents();
   work.update(game,game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
-  const exposure=alertEnabled&&!hunting()?questExposureFor(game,me):null;
+  refreshTaskLinkUI(false,wardTask);
+  const exposure=alertEnabled&&!hunting()&&!(Number(latestTaskLinkView?.shock)>0)?questExposureFor(game,me):null;
   showQuestExposure(document,exposure);
   syncPerspectiveButton();
   ghostHearingHUD(game);
@@ -2209,7 +2281,10 @@ function refreshHUD() {
     self.job==="psychologist"&&!therapyReady(game,self)||self.job==="journalist"&&!photoReady(self)||
     self.job==="magician"&&!magicianReady(game,self)||
     self.job==="guard"&&!guardDashReady(game,{...self,yaw:nextControlAim().yaw});
-  const info=syncSkillButton(skillButton,self,blocked);
+  const engineer=self.job==="engineer",linked=engineer&&taskLinkUI.active;
+  const taskLinkCooldown=engineer?Number(latestTaskLinkView?.cooldown)||0:0;
+  const skillActor=engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self;
+  const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.source)):blocked);
   syncSkillCaption(skillButton,info);
 
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
@@ -2342,6 +2417,12 @@ function refreshHUD() {
   }
   // Status belongs to the authoritative station, not a selected inventory
   // item: a teammate-owned station must show its worker and saved progress.
+  const wardWhileShocked=belt.usingWard(game,p,action);
+  if(!wardWhileShocked&&taskLinkShockBlocks(game,p,action)){
+    syncUseButton($("use"),"busy","ยังช็อต",false);
+    $("prompt").textContent="ทำภารกิจอีกครั้งใน "+Math.ceil(Number(latestTaskLinkView?.shock)||0)+" วิ";
+    return;
+  }
   const routeId=game.hospital?action?.route:action?.idTask;
   if(action&&routeId!=null&&exitRouteInfo(game,routeId)){
     const state=exitProgress(game,routeId);
@@ -2415,12 +2496,15 @@ function update(now, dt) {
   const aim=aimForControls(aimingWhileMoving(axes));
   if(hunting()&&actor()?.type==="shadow")view.shadowAimYaw=aim.yaw+Math.PI;
   const crouch=view.crouch&&!shadowActive(actor());
+  const taskLinkBusy=taskLinkGuard.busy;
   const input = {
     ...aim,
     light: view.light, lightLife: view.lightLife,
     use, ward, skill, drop, channel, attack, perk,
     ...(shadowActive(actor())&&(shadowDashHeld||held("KeyF"))&&use!=="shadow:cancel"?{shadowHold:true}:{}),
     ...(dollAction?{dollAction}:{}),
+    ...(taskLinkAction?{taskLink:taskLinkAction}:{}),
+    ...(taskLinkBusy?{taskLinkBusy:true}:{}),
     ...(photoPressed()?{photoHold:true}:{}),
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,TRACE_COMMAND_LIMIT)}:{}),
@@ -2434,6 +2518,7 @@ function update(now, dt) {
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
   if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed()){delete input.dollAction;delete input.shadowHold;}
+  if(practiceUI.isOpen||spectating()||downed()||priorDead){delete input.taskLink;delete input.taskLinkBusy;}
   if (hosting()) {
     if((game.hospital||game.dorm)&&lobby)expireRemoteInputs(inputs,remoteInputAt,now);
     if(!game.players[0]?.eliminated)inputs[0] = input;
@@ -2452,9 +2537,9 @@ function update(now, dt) {
       lastSend = now;
     }
   } else {
-    if (!spectating() && (now - lastSend > 50 || !!input.shadowHold!==lastShadowHoldSent || workInput || traceCommands.length || dollAction || use || ward || skill || drop || channel || attack || perk)) {
+    if (!spectating() && (now - lastSend > 50 || !!input.shadowHold!==lastShadowHoldSent || !!input.taskLinkBusy!==lastTaskLinkBusy || input.taskLink&&now-lastTaskLinkSent>50 || workInput || traceCommands.length || dollAction || use || ward || skill || drop || channel || attack || perk)) {
       const sent=lobby.send({ type: "input", input });
-      lastShadowHoldSent=!!input.shadowHold;
+      lastShadowHoldSent=!!input.shadowHold;lastTaskLinkBusy=!!input.taskLinkBusy;if(sent&&input.taskLink)lastTaskLinkSent=now;
       workInput=null;if(sent)traceCommands=[];
       use = ward = skill = drop = channel = attack = perk = false;dollAction=null;
       lastSend = now;

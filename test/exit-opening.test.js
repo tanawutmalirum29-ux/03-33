@@ -114,3 +114,10 @@ test("hospital opening uses same host clock and one-person escape does not termi
  assert.equal(g.roundOutcome.total,2);assert.equal(g.roundOutcome.winner,"draw");
  assert.equal(g.roundOutcome.survivors[0].escapeRoute,0);
 });
+
+test("Task Link shock interrupts new opening, never prevents escape through an already opened route",async()=>{
+ const {lockTaskLinkActor,taskLinkLocked}=await import('../src/task-link-lock.js');
+ const {g,stand}=setupDorm();stand(0,'front');stand(1,'rear');tap(g,0);tick(g,[0],50);assert(exitIsOpen(g,'front'));
+ lockTaskLinkActor(g,g.players[0],5);lockTaskLinkActor(g,g.players[1],5);assert(taskLinkLocked(g,g.players[0]));
+ tap(g,1);assert(!g.players[1].exitPose);tap(g,0);assert(g.players[0].escaped);
+});

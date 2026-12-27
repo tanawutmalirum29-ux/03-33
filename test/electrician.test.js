@@ -37,7 +37,7 @@ test("electrician selected in lobby is authoritative and passive, with no extra 
  const room=createRoom();syncMembers(room,[1]);chooseAbilities(room,0,"electrician");
  assert.equal(room.careers[0],"electrician");
  const g=newGame(room.slots,{...room,ghostSlot:1}),p=g.players[0];
- assert.equal(p.job,"electrician");assert.equal(jobs.electrician.name,"ช่างไฟ");
+ assert.equal(p.job,"electrician");assert.equal(jobs.electrician.name,"เลออน");
  assert.equal(skillPresentation(p).state,"passive");assert(skillPresentation(p).disabled);
  activate(g,p);assert.equal(p.power,0);assert.equal(p.recharge,0);
  assert.equal(exitWorkRate(p),1.25);assert.equal(exitWorkRate({job:"runner"}),1);

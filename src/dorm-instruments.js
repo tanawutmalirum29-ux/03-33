@@ -109,7 +109,7 @@ export function updateReadout(dock,v){
         marker.style.gridRow=1+Math.floor(i/3);
         return marker;
       };
-      dock.replaceChildren(terminal("inlet",v.inlet,"smoke","ควันเข้า"),terminal("outlet",v.outlet,"vent","พัดลม"));break;
+      dock.replaceChildren(terminal("inlet",v.inlet,"smoke",v.presentation?.ventLabels?.[0]??"ควันเข้า"),terminal("outlet",v.outlet,"vent",v.presentation?.ventLabels?.[1]??"พัดลม"));break;
     }
     case "match":{
       const target=buttons.find(s=>readout.endsWith(s));
@@ -121,7 +121,7 @@ export function updateReadout(dock,v){
     case "frames":case "splice":
       dock.replaceChildren(part("sourceName",workIcon(type),readout.split(type==="frames"?"/":"·")[0].trim()),timeline(v));break;
     case "register":
-      dock.replaceChildren(ledgerPage("ทะเบียนผู้เช่า",[v.ledger.source]),ledgerPage("รายชื่ออพยพ",v.ledger.records));break;
+      dock.replaceChildren(ledgerPage(v.presentation?.registerTitles?.[0]??"ทะเบียนผู้เช่า",[v.ledger.source]),ledgerPage(v.presentation?.registerTitles?.[1]??"รายชื่ออพยพ",v.ledger.records));break;
     case "tune":
       dock.replaceChildren(part("frequency",(90+v.dial/10).toFixed(1),part("unit","MHz")),waveform(v.strength/100));break;
     case "balance":
@@ -129,8 +129,8 @@ export function updateReadout(dock,v){
         part("pressure","เป้าหมาย ",part("value",String(v.goal))," bar"));break;
     case "keypad":
       if(!v.rooms){dock.textContent=readout;break;}
-      dock.replaceChildren(part("roomList",v.rooms.join(" › ")),
-        part("codeDigits",...row(3,i=>part(i===count?"next":"",v.code[i]??"–"))));break;
+      dock.replaceChildren(part("roomList",v.presentation?.keypadHint??v.rooms.join(" › ")),
+        part("codeDigits",...row(v.total,i=>part(i===count?"next":"",v.code[i]??"–"))));break;
     case "echo":
       if(!v.echoed){dock.textContent=readout;break;}
       dock.replaceChildren(...row(v.total,i=>{
@@ -180,7 +180,7 @@ function cameraStill(phase,caption){
 }
 const lines=Array.from({length:24},(_,i)=>Math.round(2+10*Math.abs(Math.sin(i*4.3)*Math.sin(i*.3))));
 function clip(v,label,i){
-  const art=v.type==="frames"?cameraStill(v.phaseIndex,label):part("tapeSignal",...lines.map((_,j)=>{
+  const art=v.type==="frames"?(v.presentation?part("cameraStill",workIcon("frames")):cameraStill(v.phaseIndex,label)):part("tapeSignal",...lines.map((_,j)=>{
     const bar=part("");bar.style.height=lines[(i*5+j)%lines.length]+"px";return bar;
   }));
   return part("clip",part("clipTime",label.slice(0,5),art),part("clipNote",label.slice(5).trim()));
@@ -199,16 +199,17 @@ function hardware(v,i){
   const s=v.buttons[i];
   switch(v.type){
     case "match":
-      if(v.id==="rearKey"){
+      if(v.presentation?v.presentation.variant==="key":v.id==="rearKey"){
         const shape={"02":"key","05":"flatKey","07":"starKey","09":"squareKey"}[s.slice(-2)];
-        return [workIcon(shape),part("partLabel",s)];
+        return [workIcon(shape??"key"),part("partLabel",s)];
       }
-      if(v.id.startsWith("audit"))return [part("tagShape",s[0]),part("partLabel",s.slice(1).trim())];
+      if(v.presentation?.variant==="audit"||!v.presentation&&v.id.startsWith("audit"))return [part("tagShape",s[0]),part("partLabel",s.slice(1).trim())];
+      if(v.presentation?.matchStyle==="tags")return [workIcon("match"),part("partLabel",s)];
       return [part("fuseGlass",part("wire")),part("partLabel",s)];
     case "pins":return [part("pinScale",part("pinSlot",part("pinTarget"),part("pinGrip"))),
       part("pinNumbers",part("pinValue")," / ",part("pinGoal",String(v.goal[i])))];
     case "circuit":
-      if(!v.turns)return [part("breaker"),part("partLabel",s??zoneNames[i]+" ✓")];
+      if(!v.turns)return [part("breaker"),part("partLabel",s??(v.presentation?.zoneLabels?.[i]??zoneNames[i]??"วงจร "+(i+1))+" ✓")];
       if(i===v.turns.length)break;
       return [part("bearing",arrows[v.goal[i]]),part("knob",workIcon("arrow"))];
     case "vent":return [pipe(s)];
@@ -226,8 +227,8 @@ export function updateKey(el,v,i,build){
   const {type,buttons,turns,goal,pins}=v,s=buttons[i],picked=v.marks.includes(i);
   const complete=picked||pins&&pins[i]===goal[i]||turns&&i<turns.length&&turns[i]===goal[i];
   const confirm=(type==="combination"&&i===2)||(turns&&i===turns.length)||(type==="tune"&&i===4)||(type==="balance"&&i===2)||(type==="keypad"&&i===11)||type==="timing";
-  const ready=type==="combination"?v.position===v.targets[v.count]:turns?v.count===v.total:type==="keypad"?v.count===3:v.strength===100||type==="balance"&&v.pressure===goal;
-  const label=s??zoneNames[i]+" เปิดแล้ว";
+  const ready=type==="combination"?v.position===v.targets[v.count]:turns?v.count===v.total:type==="keypad"?v.count===v.total:v.strength===100||type==="balance"&&v.pressure===goal;
+  const label=s??(v.presentation?.zoneLabels?.[i]??zoneNames[i]??"วงจร "+(i+1))+" เปิดแล้ว";
   const shortcut=type==="keypad"?(i===11?"Enter":i===9?"Backspace":s):String(i+1);
   if(build||type==="circuit"&&!turns&&el.dataset.zone!==label){
     const key=document.createElement("kbd");key.textContent=shortcut;key.hidden=type==="keypad";

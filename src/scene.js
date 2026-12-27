@@ -1,3 +1,6 @@
+import {createTaskLinkDetachView} from "./task-link-detach-pose.js";
+import {createTaskLinkVisual} from "./task-link-visual.js";
+import {taskLinkView} from "./task-link.js";
 import {magicianSeenBody,magicianTeamDecoys,magicianInvisible} from "./magician.js";
 import {createShadowVisual} from "./shadow-visual.js";
 import {cursedDollsFor} from "./cursed-doll.js";
@@ -307,6 +310,7 @@ export function createScene(canvas) {
   const vision = createVision(scene, camera, u);
   const teamHitSilhouettes=createTeamHitSilhouettes(renderer);
   const nameTags=createNameTags(scene,camera);
+  const taskLinkVisual=createTaskLinkVisual(scene),taskLinkDetachArms=createTaskLinkDetachView(camera);
   const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene),traceVisual=createTraceVisual(scene);
   const questCompletionMarkers=createQuestCompletionMarkers(scene);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
@@ -435,7 +439,7 @@ export function createScene(canvas) {
   function render(time, game, me, view, shot) {
     const bloodGame=game;
     if(dot)dot.style.visibility="";
-    traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();
+    traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(!game||!!game.result||!!shot);taskLinkDetachArms.hide();
     // A host may control either hunter; render that hunter as self without
     // ever changing the authoritative primary/partner ordering.
     if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
@@ -759,8 +763,9 @@ export function createScene(canvas) {
       for(const [i,spark] of goldSparks.entries())spark.material.opacity=.48+.42*(.5+.5*Math.sin(t*3+i*1.7));
     }
     wardGlow.visible = !hunterRespawning(g)&&!!g?.stun && !masked && !isCloaked(g);
-    const ownFork=shortDoll&&hunting&&!third&&!spectating&&!feed&&g?.active&&!hunterRespawning(g)&&!game.result&&!g.transit;
-    if(ghost.visible||ownFork) {
+    const ownDetach=!!(hunting&&!third&&!spectating&&!feed&&g?.taskLinkDetach&&!g?.stun&&!g?.frozen&&!game.result&&!g.transit&&!hunterRespawning(g));
+    const ownFork=shortDoll&&!ownDetach&&hunting&&!third&&!spectating&&!feed&&g?.active&&!hunterRespawning(g)&&!game.result&&!g.transit;
+    if(ghost.visible||ownFork||ownDetach) {
       detailLevel(model,self&&g?distance(self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
@@ -768,6 +773,7 @@ export function createScene(canvas) {
         Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? titlePortrait.lookYaw : 0;
       poseGhost(model,{...g,portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
       if(ownFork)forkView.show(model.userData.rig);
+      if(ownDetach)taskLinkDetachArms.show(model.userData.rig);
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
@@ -814,7 +820,8 @@ export function createScene(canvas) {
       const ownThird=(third||shelterBoom?.third&&shelter.slide<.16)&&!hunting&&i===me;
       const work=questPresentation(game,p);
       const ownTherapy=p.job==="psychologist"&&p.power>0&&!p.downed&&!p.hidden&&!p.hospitalHide;
-      const ownWork=(!!work||ownTherapy||!!p.firstAidPose)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
+      const ownLinkPose=(p.job==="engineer"&&p.animation?.kind==="taskLink"||p.taskLinkShock>0)&&!p.downed&&!p.hidden&&!p.hospitalHide;
+      const ownWork=(!!work||ownTherapy||!!p.firstAidPose||ownLinkPose)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
       if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,ownThird&&magicianInvisible(p)?magicianSelfVeil:null);shadow=false;}
       else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       // Restore body meshes before a camera change, cancellation or a
@@ -902,6 +909,12 @@ export function createScene(canvas) {
     if(glass)mirrorMaterial.uniforms.mirrorPresence.value=glass.presence;
     bloodMarks.update(bloodGame,self,!blind&&!feed&&!spectating);
     noviceFields.update(game,self,t,!blind);
+    // Never hand the raw host link graph to a ghost/spectator renderer.
+    // bloodGame retains the true primary/partner ownership map.
+    const linkAllowed=!!game&&!!self&&!feed&&!spectating&&!self.hidden&&!game.result;
+    if(linkAllowed)taskLinkVisual.update(game,self,camera,taskLinkView(bloodGame,me,{presentationOnly:true}),
+      {time:t,hunter:hunting,allowed:true,range:blind?5.5:hunting?HUNTER_VISUAL_RANGE:camera.far});
+    else taskLinkVisual.hide(true);
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
     if(hunting&&!spectating&&game?.ghost.slot===me)questCompletionMarkers.update(game,self,camera);
     if (blind || hunting) {
@@ -930,7 +943,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    placedCursedDolls.hide();forkView.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;
@@ -957,7 +970,7 @@ export function createScene(canvas) {
       obj.rotation.y=.15;
       // A portrait is a single frame. Settle the pose before taking it.
       if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",
-        therapy:type==="psychologist",action:type==="novice"?"skill":"",actionProgress:.5},0,.1);
+        therapy:type==="psychologist",action:type==="novice"?"skill":type==="engineer"?"taskLink":"",actionProgress:.5},0,.1);
       else poseGhost(obj,{active:true,moving:0,type},1,.1);
       u.lamp.value=.85;u.exposure.value=1.3;
       renderer.render(scene,lens);

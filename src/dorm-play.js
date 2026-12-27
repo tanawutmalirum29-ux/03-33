@@ -1,10 +1,12 @@
+import {practiceSandbox} from "./practice-authority.js";
+import {taskLinkLocked,lockTaskLinkActor} from "./task-link-lock.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import {questAlarm} from "./quest-alarm.js";
 import { DORM_SOUND_LIMIT, DORM_SOUND_LIFETIME } from "./dorm-audio-events.js";
 import { distance, sight } from "./floor.js";
 import { plans, sites, curtains, cartPosition, floorSounds, drawers } from "./dorm-plan.js";
 import { available, activeTask, complete, done, names, pages, target, tasks, routes, finishDormEscape } from "./dorm-quests.js";
-import { advanceBoard, boardFor, press, puzzleView } from "./dorm-puzzles.js";
+import { advanceBoard, boardFor, press, puzzleView,grantDormLinkPhase,practiceCommitDormPhase } from "./dorm-puzzles.js";
 import { animate } from "./actor-motion.js";
 import { addItem, full, nearbyDrop, itemTypes } from "./inventory.js";
 import { emitNoise, ghostCanSee } from "./hearing.js";
@@ -13,6 +15,7 @@ import { hunters,asHunter } from "./hunters.js";
 import {beginExitOpening,exitOpeningState,cancelExitOpening} from "./exit-opening.js";
 
 const host=new WeakMap();
+const completedEarned=new WeakMap();
 const near=(g,p,q,r=1.85)=>distance(p,q)<=r&&sight(p,q,g);
 const aimed=(p,q)=>{
   const dx=q.x-p.x,dz=q.z-p.z;
@@ -112,7 +115,7 @@ export function dormAction(g,p){
 }
 const workCue=type=>({combination:"dormTurn",vent:"dormTurn",circuit:"dormCable",tune:"dormTurn",pins:"dormTurn",balance:"dormTurn",pairs:"dormArrange",frames:"dormArrange",splice:"dormArrange"})[type]||"dormScan";
 function begin(g,p,id){
-  if(routes.includes(id)||p.exitPose||!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return;
+  if(taskLinkLocked(g,p)||routes.includes(id)||p.exitPose||!available(g,id)||done(g,id)||workOwner(g,id)||!atWork(g,p,id)||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null)return;
   let boards=host.get(g);
   if(!boards){boards=new Map();host.set(g,boards);}
   let b=boards.get(id);
@@ -120,7 +123,7 @@ function begin(g,p,id){
   // phase intact. A circuit may only be replaced after a completed job.
   if(!b)b=boardFor(g,id);
   if(b.type==="echo"){b.play=0;b.chosen=[];}
-  boards.set(id,b);
+  boards.set(id,b);delete b.linkOnly;
   b.delay??=0;
   p.work=puzzleView(g,b,++g.dorm.serial);
   p.work.busy||=b.delay>0;
@@ -172,7 +175,7 @@ export function tickWork(g,p,input,dt,slot){
   if(input)delete input.work;
   if(!p.work)return;
   const {id,session,step}=p.work,b=host.get(g)?.get(id);
-  if(!b||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null||p.guardDash||g.result||!atWork(g,p,id)||
+  if(taskLinkLocked(g,p)||!b||p.eliminated||p.downed||p.adrenalinePending||p.hidden||p.camera!=null||p.guardDash||g.result||!atWork(g,p,id)||
     !available(g,id)||Math.hypot(input?.forward||0,input?.right||0)>.12||input?.drop||input?.skill||input?.ward){
     delete p.work;return;
   }
@@ -182,15 +185,14 @@ export function tickWork(g,p,input,dt,slot){
   advanceBoard(b,dt);
   if(packet?.session===session&&packet.step===step&&!b.delay){
     const before=b.step,errors=b.errors;
-    const solved=press(g,b,packet.button,packet.gesture);
+    const solved=press(g,b,packet.button,packet.gesture,slot);
     if(b.step!==before){
       b.delay=b.type==="circuit"?.32:.12;
       recordListenActivity(g,p,"repair");
       animate(p,workCue(b.type));
       if(b.errors>errors){g.mistakes++;questAlarm(g,target(g,id),slot);}
       if(solved){
-        if(complete(g,id,b.zone,p))emitNoise(g,p,b.type==="echo"?"bell":"device",{slot});
-        host.get(g).delete(id);delete p.work;return;
+        if(!finishDormBoard(g,id,b,p,slot)){host.get(g).delete(id);delete p.work;}return;
       }
     }
   }
@@ -240,4 +242,72 @@ export function tickDorm(g,dt){
       Math.abs(p.x-leaf.x)<1.1&&Math.abs(p.z-leaf.z)<leaf.d/2+.45);
     if(door?.closed&&!door.latch&&!obstructed){door.closed=false;door.event="open";door.seq++;}
   }
+}
+
+
+export function dormLinkRecord(g,id){
+  const b=host.get(g)?.get(id),earned=completedEarned.get(g)?.get(id);
+  if(b)return {started:!b.linkOnly||b.phaseIndex>0||!!b.linkGrants?.length,stage:b.phaseIndex+(b.linkGrants||[]).filter(i=>i>=b.phaseIndex).length,earned:b.earned??b.phaseIndex,earnedBy:{...b.earnedBy},steps:b.plan.length,done:!!b.finished};
+  return earned==null?null:{started:true,done:true,...earned};
+}
+function finishDormBoard(g,id,b,p,slot){
+  if(!complete(g,id,b.zone,p))return false;
+  let list=completedEarned.get(g);if(!list){list=new Map();completedEarned.set(g,list);}
+  list.set(id,{earned:b.earned??b.plan.length,earnedBy:{...b.earnedBy}});
+  emitNoise(g,p??target(g,id),b.type==="echo"?"bell":"device",{slot});
+  host.get(g).delete(id);if(p)delete p.work;
+  return true;
+}
+export function grantDormLinkCheckpoint(game,id){
+  if(!available(game,id)||done(game,id)||routes.includes(id))return false;
+  const t=tasks[id];
+  if(!t||t.supply||id==="breaker"||["safe","unlock","report","fireKey","rearKey","frontKey"].includes(id)||
+    !["vent","pins","timing","balance","tune","circuit"].includes(t.type))return false;
+  const allowFinal=id==="roofRelay"||id.startsWith("audit");
+  let boards=host.get(game),b=boards?.get(id);
+  if(!b){
+    b=boardFor(game,id);b.delay=0;b.linkOnly=true;
+    if(!grantDormLinkPhase(b,false,allowFinal))return false;
+    if(!boards){boards=new Map();host.set(game,boards);}
+    boards.set(id,b);return true;
+  }
+  const oldGrants=b.linkGrants?.slice()??[],oldFinished=b.finished;
+  if(!grantDormLinkPhase(b,!!workOwner(game,id),allowFinal))return false;
+  if(b.finished&&!finishDormBoard(game,id,b,null,null)){
+    b.linkGrants=oldGrants;b.finished=oldFinished;
+    return false;
+  }
+  return true;
+}
+export function shockDormLink(game,id,slot){
+  const p=game.players?.[slot],b=host.get(game)?.get(id);
+  if(!p||!b||p.work?.id!==id||p.eliminated||p.downed||!atWork(game,p,id)||!available(game,id)||game.result)return false;
+  // One failed normal action, preserving all previously completed phases.
+  b.errors++;game.mistakes++;b.wait=.7;b.feedback="สัญญาณขัดข้อง · ลองใหม่";
+  questAlarm(game,p,slot,5);
+  delete p.work;lockTaskLinkActor(game,p);return true;
+}
+
+
+export function practiceAdvanceDormLink(game,p,id,slot){
+  if(!practiceSandbox(game)||!available(game,id)||!atWork(game,p,id)||taskLinkLocked(game,p)||p.eliminated||p.downed||p.hidden||p.transit)return false;
+  if(!p.work)begin(game,p,id);
+  if(p.work?.id!==id)return false;
+  const board=host.get(game)?.get(id);if(!board)return false;
+  if(practiceCommitDormPhase(game,board,slot)){
+    if(!finishDormBoard(game,id,board,p,slot))return false;
+  }else p.work=puzzleView(game,board,p.work.session);
+  return true;
+}
+export function practiceResetDormLink(game,id){
+  if(!practiceSandbox(game)||done(game,id))return false;
+  const boards=host.get(game);if(!boards?.has(id))return false;
+  for(const p of Object.values(game.players))if(p.work?.id===id)delete p.work;
+  return boards.delete(id);
+}
+
+export function practiceBeginDormLink(game,p,id){
+  if(!practiceSandbox(game))return false;
+  if(!p.work)begin(game,p,id);
+  return p.work?.id===id;
 }

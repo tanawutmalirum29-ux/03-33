@@ -8,7 +8,7 @@ const create=()=>({type:"frame",game:{seconds:700,dorm:{done:["tools"],order:[1,
  9:{obscured:true}},ghost:{slot:8},partner:{slot:9},
  bloodMarks:[{id:9,x:-12.34,z:5.67,floor:2,alpha:.01,size:.09},{id:11,x:-12,z:5.74,floor:2,alpha:.99,size:.18},{id:3,x:4.01,z:-7.44,floor:2,alpha:.5,size:.09}]}});
 test("negotiated v3 lossless compact cues, per-recipient acknowledged baseline, isolated corruption recovery",()=>{
- assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-4");
+ assert.equal(FRAME_BASELINE_CODEC,"maps-baseline-5");
  const a=new HospitalFrameSender(12),b=new HospitalFrameReceiver(12),m=create();
  const key=a.prepare(JSON.stringify(m),0);assert(key);a.commit(key,0);
  const decoded=b.receive(key.packet);assert.deepEqual(decoded.message,m);assert(decoded.ack);assert(a.ack(decoded.ack,12));
@@ -52,4 +52,31 @@ test("full eight-survivor trail budget (128 marks) keeps every exact visible tup
  const sender=new HospitalFrameSender(7),receiver=new HospitalFrameReceiver(7);
  const key=sender.prepare(JSON.stringify(m),0);assert(key);sender.commit(key,0);
  const result=receiver.receive(key.packet);assert.deepEqual(result.message,m);assert(result.ack);
+});
+
+test('engineer catalogue is losslessly packed in negotiated baseline for both maps, while hunters remain unchanged',async()=>{
+ const {newGame,stateFor}=await import('../src/game.js');
+ const {linkStations}=await import('../src/task-link-stations.js');
+ const {handleTaskLinkInput}=await import('../src/task-link.js');
+ const {completePrereqFixture}=await import('./hospital-case-fixture.js');
+ const {hospitalDependencyTasks,chapters}=await import('../src/hospital.js');
+ const {target}=await import('../src/dorm-quests.js');
+ for(const map of ['dorm','hospital']){
+  const g=newGame([0,1,2,3,4,5,6,7,8,9],{map,dormV2:map==='dorm',careers:Object.fromEntries(Array.from({length:8},(_,i)=>[i,'engineer'])),spawnRandom:()=>.5,ghostSlot:8,secondGhost:{slot:9,type:'doll'}});
+  if(g.dorm){g.dorm.done.push('roll','photo');g.dorm.power=63;}
+  else{const node=hospitalDependencyTasks(g.hospital).find(q=>q.task===chapters[4][0]);completePrereqFixture(g.hospital,node.requires);g.installed=2;}
+  const available=linkStations(g).filter(s=>s.unlocked&&s.sourceSupported),targets=available.filter(s=>s.supported).slice(-4),sources=available.filter(s=>!targets.includes(s));
+  for(let i=0;i<4;i++){
+   const source=sources[i],destination=targets[i],p=g.players[i],position=g.dorm?target(g,source.id).stand??source:source;
+   Object.assign(p,{x:position.x,z:position.z,floor:position.floor});
+   assert(handleTaskLinkInput(g,p,{action:'create',sourceId:source.id,targetId:destination.id,seq:1}).ok);
+  }
+  for(const slot of [1,4,8,9]){
+   const msg={type:'frame',game:stateFor(g,slot)},raw=JSON.stringify(msg),a=new HospitalFrameSender(1),b=new HospitalFrameReceiver(1);
+   if(slot<8){assert(msg.game.taskLinkView.stations.length>=60);assert.equal(msg.game.taskLinkView.links.length,4);}else assert(!msg.game.taskLinkView?.stations);
+   const key=a.prepare(raw,0);assert(key);a.commit(key,0);const decoded=b.receive(key.packet);assert.deepEqual(decoded.message,JSON.parse(raw));assert(a.ack(decoded.ack,1));
+   g.seconds-=.1;const next=JSON.stringify({type:'frame',game:stateFor(g,slot)}),delta=a.prepare(next,125);assert(delta);a.commit(delta,125);assert.deepEqual(b.receive(delta.packet).message,JSON.parse(next));
+   if(slot<8)assert(delta.packet.length<1300,`compact catalogue dictionary delta ${delta.packet.length}`);
+  }
+ }
 });

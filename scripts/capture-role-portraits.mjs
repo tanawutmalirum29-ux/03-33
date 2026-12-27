@@ -49,7 +49,7 @@ window.captureRole=(type,human)=>{
  const center=human?.96:type==="cursedDoll"?.61:1.15,z=human?.35:type==="cursedDoll"?-.82:.80;
  lens.position.set(0,center,z);lens.lookAt(0,center,-2.55);
  obj.position.set(0,0,-2.55);obj.rotation.y=.15;
- if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",therapy:type==="psychologist",action:type==="novice"?"skill":"",actionProgress:.5},0,.1);
+ if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",therapy:type==="psychologist",action:type==="novice"?"skill":type==="engineer"?"taskLink":"",actionProgress:.5},0,.1);
  else poseGhost(obj,{active:true,moving:0,type},1,.1);
  renderer.render(scene,lens);
  return {url:renderer.domElement.toDataURL("image/webp",.87),draws:renderer.info.render.calls,triangles:renderer.info.render.triangles};

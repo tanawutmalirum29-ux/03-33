@@ -1,3 +1,4 @@
+import {poseTaskLinkDetach} from "./task-link-detach-pose.js";
 import {buildShadowCrawler,poseShadowCrawler} from "./shadow-crawler-model.js";
 import { buildCursedDoll,poseCursedDoll } from "./cursed-doll-model.js";
 import { hospitalInspect } from "./hospital-hide-motion.js";
@@ -152,7 +153,7 @@ export function makeGhostModel(mats,type="warden"){
 export function poseGhost(group,state={},dt=0,t=0){
   const r=group?.userData?.rig;
   if(!r)return;
-  if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);return;}
+  if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(state.frozen&&r.type!=="cursedDoll")return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.12);
   const movement=typeof state.moving==="number"? Math.max(0,state.moving) : state.moving ? 1.35 : 0;
@@ -168,11 +169,12 @@ export function poseGhost(group,state={},dt=0,t=0){
   const isDoll=r.type==="doll", isSmoke=r.type==="blackout";
   r.phase+=dt*(isDoll?2.8:isSmoke?1.3:1.0)*(0.35+2.1*r.speed);
   const yaw=state.modelYaw??((group.parent?.rotation.y||0)+group.rotation.y);
-  if(r.type==="cursedDoll"){poseCursedDoll(r,state,dt,t);return;}
+  if(r.type==="cursedDoll"){poseCursedDoll(r,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(isDoll){
     const action=dollAction(r,state,yaw);
     const gait=advanceDoll(r,state,dt,yaw,action);
     if(action)dollCombatPose(r,action);
+    poseTaskLinkDetach(r,state,dt);
     drapeDoll(r,gait,dt,yaw+r.motion.rotation.y);
     return;
   }
@@ -296,4 +298,5 @@ export function poseGhost(group,state={},dt=0,t=0){
     g.position.y=.83+.11*Math.sin(a);
     g.scale.setScalar(.84+.14*Math.cos(a*2.2)+.08*Number(!!state.power));
   }
+  poseTaskLinkDetach(r,state,dt);
 }

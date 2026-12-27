@@ -1,3 +1,4 @@
+import {taskLinkLocked} from "./task-link-lock.js";
 // Host-authoritative, interruptible final opening. The state belongs to the
 // exit, not the worker. A client can request a local interaction or cancel;
 // it cannot submit elapsed seconds, completion, a worker slot or position.
@@ -33,7 +34,7 @@ export const exitIsOpen=(game,id)=>exitOpeningState(game,id).open===true;
 
 export function beginExitOpening(game,p,id,point){
  const slot=playerSlot(game,p);
- if(game.result||slot==null||!validRoute(game,id)||!atPoint(game,p,point)||p.exitPose)return false;
+ if(game.result||taskLinkLocked(game,p)||slot==null||!validRoute(game,id)||!atPoint(game,p,point)||p.exitPose)return false;
  if(!game.exitOpenings)initExitOpenings(game);
  const saved=game.exitOpenings[id];
  if(saved?.open||saved?.owner!=null)return false;
@@ -81,7 +82,7 @@ export function tickExitOpening(game,p,input,dt){
  if(!p?.exitPose)return false;
  const id=p.exitPose.id,record=game.exitOpenings?.[id],slot=playerSlot(game,p);
  const moving=!Number.isFinite(input?.forward)||!Number.isFinite(input?.right)||Math.hypot(input.forward,input.right)>.12;
- const interrupted=game.result||!record||record.open||slot==null||record.owner!==Number(slot)||
+ const interrupted=game.result||taskLinkLocked(game,p)||!record||record.open||slot==null||record.owner!==Number(slot)||
   !atPoint(game,p,record.point)||!input||moving||(input.use&&input.use!==true)||input.skill||input.ward||input.drop||!Number.isFinite(dt)||dt<=0;
  if(interrupted){
   cancelExitOpening(game,p);

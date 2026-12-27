@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
+import {jobs,ghosts} from '../src/abilities.js';
+const humanCount=Object.keys(jobs).length,ghostCount=Object.keys(ghosts).length;
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const folder=await fs.mkdtemp(path.join(os.tmpdir(),'compact-character-picker-'));
 const output=process.env.SCREENSHOT_DIR;if(output)await fs.mkdir(output,{recursive:true});
@@ -53,29 +55,29 @@ window.__pickerSolo=()=>{hidePopup();lobby=null;closePanel();dialog('prepare');s
  const state=()=>page.evaluate(()=>window.__pickerState());
  for(const [width,height] of [[568,320],[760,428],[768,1024]]){
    await page.setViewportSize({width,height});await page.waitForTimeout(200);
-   await tap('.seat[data-index="0"] .seatSelect');let layout=await inspect(8);
-   assert(layout.tiles.every(t=>t.image>0),'all eight authored portraits loaded');
-   assert.equal(layout.columns,4);console.log('LAYOUT',JSON.stringify({width,height,layout}));
+   await tap('.seat[data-index="0"] .seatSelect');let layout=await inspect(humanCount);
+   assert(layout.tiles.every(t=>t.image>0),'all authored portraits loaded');
+   assert.equal(layout.columns,humanCount>=9?5:4);console.log('LAYOUT',JSON.stringify({width,height,layout}));
    const before=await state();
    const geometryEqual=(a,b)=>a.length===b.length&&a.every((r,i)=>r.every((n,j)=>Math.abs(n-b[i][j])<=.25));
-   await tap('.characterTile[value="novice"]');const novice=await inspect(8);assert.match(novice.description,/วงศักดิ์สิทธิ์/);assert(geometryEqual(layout.fixed,novice.fixed),JSON.stringify({baseline:layout.fixed,novice:novice.fixed}));
+   await tap('.characterTile[value="novice"]');const novice=await inspect(humanCount);assert.match(novice.description,/วงศักดิ์สิทธิ์/);assert(geometryEqual(layout.fixed,novice.fixed),JSON.stringify({baseline:layout.fixed,novice:novice.fixed}));
    if(output)await page.screenshot({path:path.join(output,'novice-'+width+'x'+height+'.png')});
-   await tap('.characterTile[value="journalist"]');const journalist=await inspect(8);assert.match(journalist.description,/แสงแฟลชหลักฐาน/);assert(geometryEqual(layout.fixed,journalist.fixed),JSON.stringify({baseline:layout.fixed,journalist:journalist.fixed}));assert.equal((await state()).job,before.job);
+   await tap('.characterTile[value="journalist"]');const journalist=await inspect(humanCount);assert.match(journalist.description,/แสงแฟลชหลักฐาน/);assert(geometryEqual(layout.fixed,journalist.fixed),JSON.stringify({baseline:layout.fixed,journalist:journalist.fixed}));assert.equal((await state()).job,before.job);
    console.log('LONG_DETAIL',JSON.stringify({width,height,fixed:true,novice:{overflow:novice.overflow,innerScroll:novice.innerScroll,confirm:novice.confirm,hero:novice.hero},journalist:{overflow:journalist.overflow,innerScroll:journalist.innerScroll,confirm:journalist.confirm,hero:journalist.hero}}));
    if(output)await page.screenshot({path:path.join(output,'journalist-'+width+'x'+height+'.png')});
    assert.match(await page.locator('.characterDetail').textContent(),/แสงแฟลชหลักฐาน/);assert.equal(await page.locator('.characterTile[aria-selected=true]').getAttribute('value'),'journalist');
-   await tap('.characterTile[value="psychologist"]');const psychologist=await inspect(8);assert.match(psychologist.description,/บำบัด/);assert(geometryEqual(layout.fixed,psychologist.fixed));assert.equal(psychologist.innerScroll,0);if(output)await page.screenshot({path:path.join(output,'psychologist-'+width+'x'+height+'.png')});await tap('.characterTile[value="journalist"]');await tap('.characterConfirm');assert.equal((await state()).job,'journalist');
+   await tap('.characterTile[value="psychologist"]');const psychologist=await inspect(humanCount);assert.match(psychologist.description,/บำบัด/);assert(geometryEqual(layout.fixed,psychologist.fixed));assert.equal(psychologist.innerScroll,0);if(output)await page.screenshot({path:path.join(output,'psychologist-'+width+'x'+height+'.png')});await tap('.characterTile[value="journalist"]');await tap('.characterConfirm');assert.equal((await state()).job,'journalist');
    await tap('.seat[data-index="0"] .seatSelect');await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>document.activeElement.value),'runner');
    await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>document.activeElement.value),'medic');
    await page.keyboard.press('Enter');assert.equal((await state()).job,'journalist');await page.keyboard.press('Escape');assert(await page.locator('#popup').isHidden());
  }
  if(!process.env.LAYOUT_ONLY){
- await tap('.seat[data-index="1"] .seatSelect');const bot=await inspect(9);assert(bot.tiles.some(t=>t.id==='take-seat'));await tap('.characterTile[value="guard"]');await tap('.characterConfirm');assert.equal((await state()).bot,'guard');
- await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(6);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="cursedDoll"]');const doll=await inspect(6);assert.match(doll.description,/คูลดาวน์ร่วม 10 วิ$/);assert(doll.fixed.every((r,i)=>r.every((n,j)=>Math.abs(n-ghost.fixed[i][j])<=.25)));if(output)await page.screenshot({path:path.join(output,'cursed-picker.png')});await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
- await page.evaluate(()=>window.__pickerSolo());await tap('#soloJob');await inspect(8);await tap('.characterTile[value="novice"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloJob').evaluate(e=>e.value),'novice');
- await tap('#soloGhost');await inspect(4);await tap('.characterTile[value="doll"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloGhost').evaluate(e=>e.value),'doll');
- await tap('#openPractice');await tap('#practiceJob');await inspect(8);await tap('.characterTile[value="electrician"]');await tap('.characterConfirm');assert.match(await page.locator('#practiceJob').textContent(),/ช่างไฟ/);
- await tap('#practiceGhost');await inspect(4);await tap('#popupBack');await tap('#practiceLevel');assert(!(await page.locator('#popupCard').evaluate(e=>e.classList.contains('characterPicker'))));await tap('#popupBack');
+ await tap('.seat[data-index="1"] .seatSelect');const bot=await inspect(humanCount+1);assert(bot.tiles.some(t=>t.id==='take-seat'));await tap('.characterTile[value="guard"]');await tap('.characterConfirm');assert.equal((await state()).bot,'guard');
+ await tap('.seat[data-index="8"] .seatSelect');const ghost=await inspect(ghostCount+2);assert(ghost.tiles.some(t=>t.id==='random'));await tap('.characterTile[value="cursedDoll"]');const doll=await inspect(ghostCount+2);assert.match(doll.description,/คูลดาวน์ร่วม 10 วิ$/);assert(doll.fixed.every((r,i)=>r.every((n,j)=>Math.abs(n-ghost.fixed[i][j])<=.25)));if(output)await page.screenshot({path:path.join(output,'cursed-picker.png')});await tap('.characterTile[value="random"]');assert.equal((await state()).random,false);await tap('.characterConfirm');assert.equal((await state()).random,true);
+ await page.evaluate(()=>window.__pickerSolo());await tap('#soloJob');await inspect(humanCount);await tap('.characterTile[value="novice"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloJob').evaluate(e=>e.value),'novice');
+ await tap('#soloGhost');await inspect(ghostCount);await tap('.characterTile[value="doll"]');await tap('.characterConfirm');assert.equal(await page.locator('#soloGhost').evaluate(e=>e.value),'doll');
+ await tap('#openPractice');await tap('#practiceJob');await inspect(humanCount);await tap('.characterTile[value="electrician"]');await tap('.characterConfirm');assert.match(await page.locator('#practiceJob').textContent(),/เลออน/);
+ await tap('#practiceGhost');await inspect(ghostCount);await tap('#popupBack');await tap('#practiceLevel');assert(!(await page.locator('#popupCard').evaluate(e=>e.classList.contains('characterPicker'))));await tap('#popupBack');
  }
  assert.deepEqual(errors,[]);await page.close();console.log('PASS left preview/right square role picker: 3 sizes, long descriptions, confirmation and keyboard'+(process.env.LAYOUT_ONLY?'':'; lobby bot/ghost and solo/practice'));
  }finally{await browser.close();}
