@@ -1,0 +1,24 @@
+✔ all character tiles preview one real skill detail and require explicit confirmation (5.023806ms)
+✔ bot takeover and random ghost tiles preview safely; cancel and other dialog layouts are unrelated (1.052785ms)
+✔ perk previews share fixed role layout, use one icon per tile and require valid explicit confirmation (1.494664ms)
+✔ training validates role, professions, ghost, difficulty, bot count and eligible perk (4.015804ms)
+✔ all ghost types train with the real ghost as host, correct bots, and valid spawn (6.968714ms)
+✔ human practice uses normal career, independent AI and same two lives; normal story remains untouched (491.527052ms)
+✔ restarting practice creates a fresh world rather than mutating existing game (312.499159ms)
+✔ each eligible ghost perk can be selected in practice and uses authoritative rules (17.145776ms)
+✔ human practice can reproduce every eligible ghost perk, reset or randomize, never bypass eligibility (107.208824ms)
+✔ ghost practice sets one chosen perk for all survivor bots, keeps own choice and supports no perk only in practice (31.745921ms)
+✔ configured counterplay uses actual timed rescue and repair rules without changing ordinary rounds (491.183848ms)
+✔ all unique skill icons retain labels and state/countdown without changing the ability (9.751472ms)
+✔ button uses absolute icon/countdown layers and no note-specific rules for skill (12.737677ms)
+✔ limited skill badge is distinct from cooldown and remains at zero (7.112706ms)
+✔ role descriptions are concise and omit charge counts; actual skill badges retain counts (3.290714ms)
+✔ every timed ability ends in its real base cooldown, including shared doll cooldown (3.554219ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2733.437344

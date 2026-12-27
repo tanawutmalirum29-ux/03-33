@@ -15,7 +15,7 @@ import { panel, north } from "../src/floor.js";
 test("only 22 perks remain, random pools and stale lobby choices exclude retired IDs",()=>{
  assert.equal(Object.keys(PERKS).length,11);assert.equal(Object.keys(HUMAN_PERKS).length,11);
  assert(!Object.hasOwn(PERKS,"machine"));for(const id of ["mechanic","lastchance","endurance","recovery","bond"])assert(!Object.hasOwn(HUMAN_PERKS,id));assert(Object.hasOwn(HUMAN_PERKS,"teamspirit"));
- for(const type of ["warden","doll","blackout"])for(const rescue of [false,true]){
+ for(const type of ["warden","doll","blackout","cursedDoll"])for(const rescue of [false,true]){
    const allowed=eligiblePerks(type,rescue);
    for(let i=0;i<allowed.length;i++)assert.equal(resolvePerk("random",type,rescue,()=>i/allowed.length+1e-9),allowed[i]);
    assert.equal(resolvePerk("machine",type,rescue),"lightborn");
@@ -39,7 +39,7 @@ test("only 22 perks remain, random pools and stale lobby choices exclude retired
 const idle=p=>({yaw:p.yaw,pitch:p.pitch,forward:0,right:0,run:false,light:false});
 const tick=(g,p,input={})=>step(g,{0:{...idle(p),...input}},.025);
 const careers=Object.keys(jobs);
-assert.deepEqual([...careers].sort(),["blind","electrician","guard","journalist","medic","novice","runner"]);
+assert.deepEqual([...careers].sort(),["blind","electrician","guard","journalist","medic","novice","psychologist","runner"]);
 test("classic actual installation lasts exactly two seconds across all careers and perks, including stale IDs",()=>{
  for(const job of careers)for(const humanPerk of ["mechanic",...Object.keys(HUMAN_PERKS)]){
   const g=newGame([0,1],{ghostSlot:1,ghostPerk:"machine",careers:{0:job},humanPerks:{0:humanPerk}});
