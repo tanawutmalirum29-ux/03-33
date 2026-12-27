@@ -161,7 +161,6 @@ export function makeGhostModel(mats,type="warden"){
     rig.glowGain=pulse.uniforms.glowGain;
     root.userData.ownedMaterials=[pulse];
   }
-  bindHopeEyes(root,rig,actual);
   rig.type=actual;
   rig.phase=0;rig.speed=0;rig.attack=0;rig.slump=0;
   // Key-ring gravity correction uses reusable scratch values, not a fresh
@@ -178,7 +177,9 @@ export function makeGhostModel(mats,type="warden"){
 export function poseGhost(group,state={},dt=0,t=0){
   const r=group?.userData?.rig;
   if(!r)return;
-  if(r.hopeEyes)r.hopeEyes.visible=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
+  const showHopeEyes=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
+  if(showHopeEyes&&!r.hopeEyes)bindHopeEyes(group,r,r.type);
+  if(r.hopeEyes)r.hopeEyes.visible=showHopeEyes;
   if(r.type==="osman"){poseOsman(r,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(state.frozen&&r.type!=="cursedDoll")return;

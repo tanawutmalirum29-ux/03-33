@@ -19,7 +19,7 @@ test("Blackout is a mobile-budget articulated charred model with living ember ve
   assert.notEqual(arms[0].elbow.position.y,arms[1].elbow.position.y);
   assert.equal(r.head.parent,r.neck);
   assert.equal(r.neck.parent,r.spine);
-  assert(root.userData.ownedMaterials?.length===2);
+  assert(root.userData.ownedMaterials?.length===1);
   assert.notEqual(r.glowGain,mats.neon.uniforms.glowGain);
   const pulse=root.userData.ownedMaterials[0];
   let meshes=0,verts=0,tris=0,emissive=0;
@@ -34,7 +34,6 @@ test("Blackout is a mobile-budget articulated charred model with living ember ve
     assert(g.attributes.position.array.every(Number.isFinite));
     assert(g.attributes.tint.array.every(Number.isFinite));
     if(o.material===pulse)emissive++;
-    else if(o.userData.hopeEye){assert.equal(o.material,root.userData.ownedMaterials[1]);assert(o.material.depthTest);}
     else assert.equal(o.material,mats.plain);
     geometry.push(g);
   });
