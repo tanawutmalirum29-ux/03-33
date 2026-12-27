@@ -153,7 +153,7 @@ export function poseGhost(group,state={},dt=0,t=0){
   const r=group?.userData?.rig;
   if(!r)return;
   if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);return;}
-  if(state.frozen)return;
+  if(state.frozen&&r.type!=="cursedDoll")return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.12);
   const movement=typeof state.moving==="number"? Math.max(0,state.moving) : state.moving ? 1.35 : 0;
   const targetSpeed=state.stun||state.delay||state.active===false?0:clamp(movement/1.9,0,1.6);

@@ -2737,6 +2737,7 @@ body:has(#panels:not([hidden])) #liveMinimap{display:none!important}
 #cursedDollControls button[data-state=placed]{background:color-mix(in srgb,#392235 100%,#ff739a calc(var(--doll-signal,0) * 80%));border-color:color-mix(in srgb,#ca97b5,#ff4f86 calc(var(--doll-signal,0) * 100%))}
 #cursedDollControls button[data-state=locked],#cursedDollControls button[data-state=wait]{background:#261f29db;color:#b9a7b5}
 #cursedDollControls button:disabled{opacity:.72}
+#cursedDollControls button[data-state=swapping]{opacity:1;color:#fff4d8;border-color:#ffd6b5;background:radial-gradient(closest-side,#472335 83%,transparent 87%),conic-gradient(#ffd6b5 var(--doll-progress),#5b273c 0)}
 #cursedDollControls svg{position:absolute;inset:19%;width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #cursedDollControls b{position:absolute;right:0;bottom:0;background:#241321;border:1px solid #be8eaa;border-radius:50%;min-width:19px;height:19px;display:grid;place-items:center;font:700 11px/1 var(--mono);pointer-events:none}
 #cursedDollControls kbd{position:absolute;left:3px;bottom:2px;font-size:9px;pointer-events:none}

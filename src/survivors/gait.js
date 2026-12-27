@@ -1,4 +1,5 @@
 import * as T from "three";
+import {kneel,kneeHeight} from "./first-aid-motion.js";
 
 const {clamp,lerp,smoothstep}=T.MathUtils;
 const {sin,cos,PI}=Math;
@@ -17,12 +18,12 @@ export function sampleStep(phase,length,duty,run,sneak){
   const contact=u<duty, t=contact?u/duty:(u-duty)/(1-duty);
   const heel=.14*(1-sneak)*(.92-.48*run),toe=.28+.44*run-.17*sneak;
   if(contact){
-    return {contact,along:half-length*u,lift:0,
+    return {contact,swing:0,along:half-length*u,lift:0,
       roll:toe*smoothstep(t,.72,1)-heel*(1-smoothstep(t,0,.2))};
   }
   const arc=sin(PI*t);
   const kick=sin(2*PI*t)*arc;
-  return {contact,along:half*(2*smoothstep(t,0,1)-1)-(.045+.18*run)*kick,
+  return {contact,swing:arc,along:half*(2*smoothstep(t,0,1)-1)-(.045+.18*run)*kick,
     lift:arc*(.065+.125*run-.03*sneak)+kick*(.012+.07*run),
     roll:toe-(toe+heel)*smoothstep(t,.24,1)+(.11+.39*run)*Math.max(0,kick)};
 }
@@ -70,12 +71,25 @@ export function gait(r,m,state,dt,t){
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
   m.pump=pump*weight*(.63+.52*run-.32*sneak);
-  const aid=m.firstAid;
-  const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall,aid?.role==="patient"?.48*rescue:aid?.role==="medic"?.52*rescue:aid?.role==="self"?.42*rescue:0);
+  // Shift weight between planted feet at rest. Ease out as the first
+  // step lands, or while a task needs a stable base.
+  const aid=m.treatment;
+  m.rest=(1-weight)*(1-down)*(1-m.reach)*(1-(aid?.weight||0))*(1-sneak);
+  m.shift=.013*m.rest*sin(t*1.26+p.hips*61);
+  const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall);
   const height=r.hipY-.009-squat-.03*m.hurt+.0027*sin(t*2.6+p.hips*21)
     -weight*(.031+.018*run)+(.013+.021*run)*weight*sin(cycle*2-1.35);
-  pelvis.position.set(-.022*sway,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
-  pelvis.rotation.set(0,.112*twist*dz,.044*sway*(1-down));
+  pelvis.position.set(-.022*sway+m.shift,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
+  pelvis.rotation.set(0,.112*twist*dz,.044*sway*(1-down)-m.shift*.94);
+  if(aid){
+    const {offset,weight:w,patient,fetch,flinch}=aid;
+    const kneelingHeight=kneeHeight(job)+Math.sqrt(p.thigh**2-.134**2);
+    pelvis.position.y=lerp(pelvis.position.y,kneelingHeight+.004*sin(aid.time*2.2),w);
+    pelvis.position.z=lerp(pelvis.position.z,offset,w);
+    pelvis.position.x=lerp(pelvis.position.x,patient?-.023:.018+.045*fetch,w);
+    pelvis.rotation.y=lerp(pelvis.rotation.y,0,w);
+    pelvis.rotation.z=lerp(pelvis.rotation.z,patient?.018*flinch:0,w);
+  }
   let limit=pelvis.position.y;
   for(const [i,l] of limbs.entries()){
     const step=sampleStep(m.phase+i*.5,length,duty,run,sneak);
@@ -87,11 +101,13 @@ export function gait(r,m,state,dt,t){
     const rise=ankle*cos(l.roll)+(l.roll>0?(job==="novice"?.143:.172):(job==="novice"?-.055:-.074))*sin(l.roll);
     const spread=lerp(1,.75,weight)+.29*sneak;
     const x=s*p.hips*spread+dx*along;
-    // The passing foot steps around the stance foot instead of crossing it.
-    const pass=Math.abs(dx)*weight*(step.contact?-.069:.097);
+    // Enter and leave the passing arc continuously. Switching offsets
+    // at contact used to teleport the ankle 16 cm on each sidestep.
+    const pass=Math.abs(dx)*weight*(-.046+.156*step.swing);
     l.target??=new T.Vector3();
     l.target.set(s*Math.max(.036,s*x),rise+weight*step.lift,
-      lerp(dz*along+pass+s*(.08*fall+.085*rescue)+(aid?.role==="medic"&&s<0?-.22*rescue:0),-.36+s*twist*.095,down));
+      lerp(dz*along+pass+s*(.08*fall+.085*rescue),-.36+s*twist*.095,down));
+    if(aid)kneel(r,l,aid);
     delta.copy(l.thigh.position).applyQuaternion(pelvis.quaternion);
     const lateral=l.target.x-pelvis.position.x-delta.x,reach=l.target.z-pelvis.position.z-delta.z;
     limit=Math.min(limit,l.target.y-delta.y+Math.sqrt(Math.max(0,(p.thigh+p.shin-.002)**2-lateral*lateral-reach*reach)));

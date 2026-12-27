@@ -18,27 +18,59 @@ export function buildFirstAidGear(r,mats){
  l.box(0,.032,-.105,.14,.015,.025,dark);for(const x of [-.055,.055])l.box(x,.025,-.105,.021,.025,.024,dark);
  l.box(0,.029,-.105,.023,.008,.09,red);l.box(0,.03,-.105,.09,.008,.024,red);l.finish();
  const hand=r.limbs.find(k=>k.side===1)?.wrist;
- const supplies=pivot(hand,"first-aid-supplies",0,-.04,.045,T.Group);
+ const supplies=pivot(hand,"first-aid-supplies",0,-.04,.052,T.Group);
  const bottle=pivot(supplies,"first-aid-antiseptic",0,0,0,T.Group),bb=modelPart(bottle,mats);
- bb.part(new T.CylinderGeometry(.023,.026,.087,12),0,-.03,0,0x748879,0,0,Math.PI/2);bb.box(0,-.03,.01,.04,.03,.046,ivory);bb.finish();
+ bb.part(new T.CylinderGeometry(.023,.026,.087,12),0,-.03,0,0x748879,0,0,Math.PI/2);bb.box(0,-.03,.01,.04,.03,.046,ivory);
+ bb.part(new T.CylinderGeometry(.013,.014,.02,12),.051,-.03,0,0xb84b3b,0,0,-Math.PI/2);
+ bb.box(0,-.054,0,.021,.005,.007,red);bb.box(0,-.054,0,.007,.005,.021,red);bb.finish();
  const gauze=pivot(supplies,"first-aid-gauze",0,0,0,T.Group),gb=modelPart(gauze,mats);
- gb.part(new T.CylinderGeometry(.034,.034,.046,16),0,-.018,0,ivory,0,Math.PI/2);gb.ring(0,-.018,0,.022,.004,0xb6ad97,0,Math.PI/2);gb.finish();
+ gb.part(new T.CylinderGeometry(.034,.034,.071,16),0,-.028,0,ivory,0,0,Math.PI/2);
+ for(const s of [-1,1])gb.ring(s*.036,-.028,0,.019,.003,0xb6ad97,s*Math.PI/2);
+ gb.finish();
  root.visible=supplies.visible=false;
  root.removeFromParent();supplies.removeFromParent();
  r.firstAidGear={root,lid,supplies,bottle,gauze,hand};
 }
+// Build once on first use, with space for the actual sleeve or bare arm.
+// The dressing follows the elbow bone even as the hand turns.
+function poseDressing(r,state){
+ const aid=r.motion.treatment;
+ const show=state.firstAidPose&&aid&&(aid.patient||aid.self)&&aid.time>30&&state.questPropsVisible!==false;
+ if(!show){if(r.dressing)r.dressing.visible=false;return;}
+ const limb=r.limbs[aid.patient?1:0];
+ if(!r.dressing){
+   const wrap=r.dressing=new T.Group();
+   wrap.name="first-aid-dressing";
+   const b=modelPart(wrap,r.questMats);
+   const radius=({guard:.047,blind:.072,psychologist:.036,novice:.03})[r.job]??.033;
+   for(let i=0;i<3;i++){
+     const edge=radius+.0015*i;
+     b.part(new T.CylinderGeometry(edge+.002,edge,.036,14),0,(i-1)*.023,0,
+       i===1?0xe4d9c4:0xf6edd9,0,i===1?.095:-.07);
+   }
+   b.finish();
+ }
+ const wrap=r.dressing;
+ if(wrap.parent!==limb.elbow)limb.elbow.add(wrap);
+ wrap.visible=true;
+ wrap.scale.y=.25+.75*T.MathUtils.smoothstep(aid.time,30,51);
+ wrap.position.y=-r.p.foreArm+.026+.025*wrap.scale.y;
+}
+
 export function poseFirstAidGear(r,state){
+ poseDressing(r,state);
  const gear=r.firstAidGear;
  if(!gear)return;
  const pose=state.firstAidPose;
- const active=!!pose&&(pose.role==="medic"||pose.role==="self")&&!state.downed&&!state.hidden&&state.questPropsVisible!==false;
+ const active=!!pose&&!!r.motion.treatment&&(pose.role==="medic"||pose.role==="self")&&!state.downed&&!state.hidden&&state.questPropsVisible!==false;
  gear.root.visible=active;gear.supplies.visible=false;
  if(!active){gear.root.removeFromParent();gear.supplies.removeFromParent();return;}
  if(!gear.root.parent)r.root.add(gear.root);
  if(!gear.supplies.parent)gear.hand.add(gear.supplies);
- const seconds=pose.progress||0,open=Math.max(0,Math.min(1,seconds/4));
+ const {time:seconds,offset}=r.motion.treatment,open=T.MathUtils.smoothstep(seconds,.4,4);
  gear.lid.rotation.x=1.9*open;
- gear.root.position.set(pose.role==="self"?.22:-.1,0,pose.role==="self"?.38:.56);
+ gear.root.position.set(.397,0,offset+.416);
+ gear.root.rotation.y=-.23;
  gear.supplies.visible=seconds>5;
  gear.bottle.visible=seconds<28;gear.gauze.visible=seconds>=28;
 }
