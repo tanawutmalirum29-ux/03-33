@@ -13,7 +13,8 @@ import {createTaskLinkUI,createTaskLinkInputGuard} from "./task-link-ui.js";
 import {therapyReady} from "./psychologist.js";
 import {syncCursedDollControls,bindCursedDollControls} from "./cursed-doll-ui.js";
 import {cursedDollStatus} from "./cursed-doll.js";
-import { changeLiveMap } from "./room.js";
+import {dormLevelsFor,dormFeedsFor} from "./dorm-scope.js";
+import { changeLiveMap,humanCount,ghostPresent } from "./room.js";
 import { hunterRespawning, syncHunterLife, smoothRoundActor } from "./hunter-life-presentation.js";
 import { hunters,asHunter } from "./hunters.js";
 import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
@@ -25,7 +26,7 @@ import { setupWardDrills } from "./ward-drills.js";
 import { setupDormDrills } from "./dorm-drills.js";
 import { resetDormGuide, trackedMission, workPanel } from "./dorm-ui.js";
 import { record, pages, chapter } from "./dorm-quests.js";
-import { cameras, sites, levelName } from "./dorm-plan.js";
+import { sites, levelName } from "./dorm-plan.js";
 import { expireRemoteInput, expireRemoteInputs, noteRemoteInput } from "./remote-input.js";
 import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
@@ -87,11 +88,11 @@ import { createLiveMinimap } from "./live-minimap.js";
 import { exitWorkView,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } from "./exit-ui.js";
 import { cancelExitOpening } from "./exit-opening.js";
 import { ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
-import { hospitalCompact,isCompact } from "./map-scope.js";
+import { scopeSummary } from "./map-scope.js";
 import { caseChapter, hospitalScenario,hospitalPanelLocation,hospitalEscapePlans, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
 import { liftPickerState, liftDestinationRequest } from "./lift-ui.js";
 import { hospitalRouteStatus,hospitalRouteNotice,hospitalActiveExit } from "./hospital-guide.js";
-import { levelName as hospitalLevelName,levels,levelCode,hospitalFeedsFor,hospitalPlan,hospitalLevelsFor,hospitalStationLabel } from "./hospital-plan.js";
+import { levelName as hospitalLevelName,levelCode,hospitalFeedsFor,hospitalPlan,hospitalLevelsFor,hospitalStationLabel } from "./hospital-plan.js";
 import { createTeamUI } from "./team-ui.js";
 import { applyTeamMessage, archiveShareChoices } from "./team-play.js";
 import { renderRoom, syncLobbySpeaking, seatPermission } from "./lobby-ui.js";
@@ -312,7 +313,27 @@ const work=workPanel(packet=>{
   clearControls();unlockMonitorPointer();teamUI.close();
 });
 const drills=setupDormDrills(work,sound);
-let selectedMap="dorm",pair=false,soloBots=0;
+let selectedMap="dorm",pair=false,soloBots=0,soloScope="auto";
+const nextScope=value=>value==="full"?"auto":"full";
+function setupMaps(selector,scope,count){
+ for(const card of document.querySelectorAll(selector)){
+  const info=scopeSummary(card.dataset.mapId??card.dataset.practiceMap,scope,count);
+  card.querySelector("time").textContent=info.time;
+  card.querySelector("small").textContent=info.name+" · "+info.floors+" ชั้น · "+info.required+" งาน";
+  card.title=info.text+" · "+info.routes+" ทางออก";
+ }
+}
+function updateSoloScope(){
+ const n=soloBots+1,button=$("soloScope"),full=soloScope==="full";
+ button.textContent=full?"เต็มแมพ":"อัตโนมัติ";
+ button.setAttribute("aria-pressed",String(full));
+ button.setAttribute("aria-label","ขนาดแมพ "+button.textContent+" · กดเพื่อสลับ");
+ button.title=full?"ใช้ผังเต็ม · กดเพื่อปรับตามจำนวนคน":"ปรับตามจำนวนคนรวมบอท · กดเพื่อเล่นเต็มแมพ";
+ setupMaps(".setupMap[data-map-id]",soloScope,n);
+ $("roundTime").textContent=scopeSummary(selectedMap,soloScope,n).time;
+ $("soloHunterInfo").textContent=pair?n<5?"แนะนำคน 5+":"สุ่มตัวที่ 2":"บอท";
+}
+$("soloScope").onclick=()=>{soloScope=nextScope(soloScope);updateSoloScope();};
 function chooseMap(map){
   selectedMap=map;
   const hospital=map==="hospital",info=hospital?hospitalScenario:scenario;
@@ -320,7 +341,7 @@ function chooseMap(map){
   for(const el of document.querySelectorAll("[data-map]"))el.textContent=info.map;
   for(const el of document.querySelectorAll(".roundInfo [data-mode]"))el.textContent="โหมด"+info.mode;
   for(const el of document.querySelectorAll("[data-episode]"))el.textContent=info.episode;
-  $("roundTime").textContent=clock(hospital?info.seconds:1113);
+  updateSoloScope();
   if($("guestLimit"))$("guestLimit").textContent="1–9 คน";
   $("openPractice").hidden=false;
   $("openDrills").hidden=hospital;
@@ -334,11 +355,11 @@ $("soloPair").onclick=()=>{
   $("soloPair").setAttribute("aria-pressed",String(pair));
   $("soloPair").textContent=pair?"2 ตัว":"1 ตัว";
   $("soloPair").title=pair?"ผีตัวที่สองสุ่มชนิด":"ผู้ล่า 1 ตัว";
-  $("soloHunterInfo").textContent=pair?"สุ่มตัวที่ 2":"บอท";
+  updateSoloScope();
   $("soloPair").setAttribute("aria-label",pair?"ผู้ล่า 2 ตัว · ตัวที่สองสุ่ม":"ผู้ล่า 1 ตัว");
 };
 chooseMap("dorm");
-$("soloCount").onclick=()=>chooseFrom($("soloCount"),"จำนวนเพื่อนบอท",Array.from({length:8},(_,n)=>({key:String(n),name:n+" คน"})),String(soloBots),key=>{soloBots=Number(key);$("soloCount").textContent=soloBots+" คน";});
+$("soloCount").onclick=()=>chooseFrom($("soloCount"),"จำนวนเพื่อนบอท",Array.from({length:8},(_,n)=>({key:String(n),name:n+" คน"})),String(soloBots),key=>{soloBots=Number(key);$("soloCount").textContent=soloBots+" คน";updateSoloScope();});
 
 function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
@@ -544,14 +565,9 @@ function renderPractice(){
   const cfg=practiceConfig=practiceOptions(practiceConfig||{}),ghost=cfg.side==="ghost";
   for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
   for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.setAttribute("aria-pressed",String(button.dataset.practiceMap===cfg.map));
-  $("practiceScope").hidden=cfg.map!=="hospital";
   for(const button of $("practiceScope").querySelectorAll("button"))
     button.setAttribute("aria-pressed",String(button.dataset.practiceScope===(cfg.mapScope??"full")));
-  const hospital=$("practice").querySelector('[data-practice-map="hospital"]');
-  const scope=cfg.mapScope==="compact"?hospitalCompact:null;
-  const summary={...scope,questMode:true,log:[]};
-  hospital.querySelector("time").textContent=clock(scope?.seconds??hospitalScenario.seconds);
-  hospital.querySelector("small").textContent=(isCompact(scope)?"ชั้น 1":"4 ชั้น")+" · "+hospitalCaseProgress(summary).total+" งาน · "+hospitalEscapePlans(summary).length+" ทางออก";
+  setupMaps("[data-practice-map]",cfg.mapScope??"full",cfg.count);
   $("practiceJobWrap").hidden=ghost;$("practicePerkWrap").hidden=!ghost;
   if(!ghost)setupPortrait("practiceHumanPortrait",cfg.job);
   setupPortrait("practiceGhostPortrait",cfg.ghostType);
@@ -624,7 +640,7 @@ function startSolo() {
   const otherJobs=Object.keys(jobs).filter(id=>id!==job);
   const careers={0:job},humanPerks={0:soloHumanPerk};
   bots.forEach((slot,i)=>{careers[slot]=otherJobs[i%otherJobs.length];humanPerks[slot]="random";});
-  begin(newGame([0,...bots], { map:selectedMap,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers,
+  begin(newGame([0,...bots], { map:selectedMap,mapScope:soloScope,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers,
     ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks, botSlots:bots,rescuePilot:bots.length>0, investigation:true,archiveMode:false,questEnabled:true }), 0);
 }
 
@@ -905,12 +921,25 @@ $("lobbyDifficulty").onclick=()=>{
 };
 function syncLobbyMap(){
  const button=$("lobbyMap"),map=room?.map||"dorm";
+ const scope=$("lobbyScope"),full=room?.mapScope==="full",n=room?humanCount(room):0;
+ const info=n?scopeSummary(map,full?"full":"auto",n).text:"รอผู้รอดชีวิต";
+ const warning=room?.second&&ghostPresent(room)&&ghostPresent(room.second)&&n<5;
+ scope.disabled=!lobby?.host||!!game;
+ scope.querySelector("b").textContent=(full?"เต็มแมพ":"Auto")+(warning?" · ผู้ล่า 2 แนะนำคน 5+":"");
+ scope.querySelector("small").textContent=info;
+ scope.title=lobby?.host?"สลับขนาดอัตโนมัติ / เต็มแมพ":"โฮสต์เป็นผู้เลือกขนาดแมพ";
+ scope.setAttribute("aria-pressed",String(full));
+ scope.setAttribute("aria-label","ขนาดแมพ "+scope.textContent+" · "+scope.title);
  button.dataset.location=map;
  button.textContent=map==="hospital"?"โรงพยาบาลร้าง":"หอพักต้องห้าม";
  button.disabled=!lobby?.host||!!game||!!lobby?.pendingMap||(!lobby.inGame&&!lobby.signalReady);
  button.setAttribute("aria-label","ด่านปัจจุบัน "+button.textContent+(lobby?.host?" · กดเปลี่ยนด่าน":""));
  button.title=lobby?.host?"กดสลับด่านก่อนเริ่มเกม":"โฮสต์เป็นผู้เลือกด่าน";
 }
+$("lobbyScope").onclick=()=>{
+ if(!lobby?.host||game||!room)return;
+ room.mapScope=nextScope(room.mapScope);broadcastRoom();
+};
 $("lobbyMap").onclick=()=>{
  if(!lobby?.host||game||!room)return;
  const next=room.map==="hospital"?"dorm":"hospital";
@@ -1111,7 +1140,7 @@ $("start").onclick = () => {
   if (!canStart(room)) return broadcastRoom();
   clearTimeout(seatExpiryTimer);
   lobby.start();
-  const world = newGame(room.slots, {...room,...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true,questEnabled:true});
+  const world = newGame(room.slots, {...room,mapScope:room.mapScope==="full"?"full":"auto",...roundHunters(room),humanPerks:resolveHumanPerks(room),rescuePilot:true,archiveMode:false,investigation:true,questEnabled:true});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);
@@ -1445,8 +1474,8 @@ function closeLift({capture=true}={}){
 }
 function selectLift(floor){
   const access=hospitalTravel(game,actor());
-  const request=liftDestinationRequest(access,actor(),levels,floor);
-  if(!request){if(!liftPickerState(access,actor(),levels))closeLift({capture:false});return;}
+  const request=liftDestinationRequest(access,actor(),hospitalLevelsFor(game.hospital),floor);
+  if(!request){if(!liftPickerState(access,actor(),hospitalLevelsFor(game.hospital)))closeLift({capture:false});return;}
   closeLift();use=request;
 }
 $("liftCancel").onclick=()=>closeLift();
@@ -1454,7 +1483,7 @@ $("liftCancel").onclick=()=>closeLift();
 $("liftMenu").onpointerdown=e=>{if(e.target===$("liftMenu")){e.preventDefault();closeLift();}};
 function syncLiftPicker(){
   if($("liftMenu").hidden)return false;
-  const state=liftPickerState(hospitalTravel(game,actor()),actor(),levels);
+  const state=liftPickerState(hospitalTravel(game,actor()),actor(),hospitalLevelsFor(game.hospital));
   if(!state||!active()||spectating()||immobilised()){
     closeLift({capture:false});return false;
   }
@@ -1474,7 +1503,7 @@ function syncLiftPicker(){
   return true;
 }
 function openLift(){
-  if(!liftPickerState(hospitalTravel(game,actor()),actor(),levels))return;
+  if(!liftPickerState(hospitalTravel(game,actor()),actor(),hospitalLevelsFor(game.hospital)))return;
   clearControls();unlockMonitorPointer();
   $("liftMenu").hidden=false;syncLiftPicker();
 }
@@ -1679,7 +1708,7 @@ $("shadowClearPath").onclick=()=>{if(shadowDebugAllowed()){delete actor().shadow
 $("shadowInspect").onclick=()=>{if(!shadowDebugAllowed())return;const o=inspectShadowObject(game,actor(),nextControlAim().yaw+Math.PI);shadowReport=o?JSON.stringify(o,null,2):"ไม่พบวัตถุในระยะเล็ง";$("shadowDebugInfo").textContent=shadowReport;};
 $("shadowScan").onclick=async()=>{
  if(!shadowDebugAllowed())return;const origin=game,rows=[];$("shadowDebugInfo").textContent="กำลังตรวจ Collision ทั้งแมพ…";
- for(const floor of game.hospital?hospitalLevelsFor(game.hospital):game.dorm?[1,2,3,4]:[2,3]){
+ for(const floor of game.hospital?hospitalLevelsFor(game.hospital):game.dorm?dormLevelsFor(game.dorm):[2,3]){
   await new Promise(requestAnimationFrame);if(game!==origin||!shadowDebugAllowed())return;
   const report=auditShadow(game,floor);rows.push({floor,counts:report.counts,issues:report.objects.filter(x=>x.missing)});
  }
@@ -1918,7 +1947,7 @@ window.addEventListener("keydown", (e) => {
   if((drills.active||active())&&work.keyboard(e)){e.preventDefault();return;}
   if(questUI.open&&questUI.key(e))return;
   if(!$("liftMenu").hidden){
-    if(!e.repeat&&/^Digit[1-4]$/.test(e.code)){e.preventDefault();selectLift(levels[Number(e.code.at(-1))-1]);return;}
+    if(!e.repeat&&/^Digit[1-4]$/.test(e.code)){e.preventDefault();selectLift(hospitalLevelsFor(game.hospital)[Number(e.code.at(-1))-1]);return;}
     if(e.code==="Escape"||e.code==="KeyE"){e.preventDefault();if(!e.repeat)closeLift();return;}
     if(/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code))closeLift();
     else return;
@@ -2392,7 +2421,7 @@ function refreshHUD() {
     $("prevFeed").hidden=$("nextFeed").hidden=archive;
     $("archivePause").hidden=$("archiveRestart").hidden=$("archiveCaption").hidden=!archive;
     $("feedMode").textContent=archive?"ARCHIVE":"LIVE";
-    const feedList=game.hospital?hospitalFeedsFor(game.hospital):game.dorm?cameras:feeds,feed=feedList[self.camera];
+    const feedList=game.hospital?hospitalFeedsFor(game.hospital):game.dorm?dormFeedsFor(game.dorm):feeds,feed=feedList[self.camera];
     if(recording){
       $("feedName").textContent="ภาพย้อนหลัง · 03:33";
       $("feedCount").textContent=(recording.index+1)+"/3 · "+Math.ceil(Math.max(0,ARCHIVE_DURATION-recording.time))+" วิ";

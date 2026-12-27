@@ -42,9 +42,9 @@ function flight(s,box,accent){
   }
 }
 
-function landing(s,floor,up,box,plate,accent){
+function landing(s,floor,up,box,plate,accent,top){
   const {x,w}=s,z=s.z-(up?0:run),dir=up?1:-1;
-  const dead=up?floor===4:floor===1;
+  const dead=up?floor===top:floor===1;
   for(const k of [-1,1]){
     const px=x+k*w/2;
     box(px,.55,z,.133,1.1,.147,"plain",iron);
@@ -77,10 +77,11 @@ function landing(s,floor,up,box,plate,accent){
   for(const v of [.062,.21])box(x,.01,z+dir*v,w-.173,.008,.024,"plain",yellow);
 }
 
-export function dormStairwells(floor,{box},plate){
+export function dormStairwells(floor,{box},plate,top=4){
   for(const s of flights){
     const accent=s.id==="C"?0x964738:s.id==="A"?0x366660:0x425e71;
-    if(floor<4)flight(s,box,accent);
+    if(top<4&&s.id==="C")continue;
+    if(floor<top)flight(s,box,accent);
     // Level guards run along the slab edges. They meet the end posts
     // without the old extra pair of posts protruding into each landing.
     for(const k of [-1,1]){
@@ -88,7 +89,7 @@ export function dormStairwells(floor,{box},plate){
       for(const y of [.13,.56,1.06])box(x,y,s.z-run/2,.073,.062,run,"plain",y>1?silver:iron);
       for(let i=1;i<7;i++)box(x,.54,s.z-i*run/7,.048,1.08,.048,"plain",iron);
     }
-    for(const up of [true,false])landing(s,floor,up,box,plate,accent);
+    for(const up of [true,false])landing(s,floor,up,box,plate,accent,top);
   }
 }
 

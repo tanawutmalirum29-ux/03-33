@@ -6,8 +6,9 @@ import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import {questAlarm} from "./quest-alarm.js";
 import { DORM_SOUND_LIMIT, DORM_SOUND_LIFETIME } from "./dorm-audio-events.js";
 import { distance, sight } from "./floor.js";
+import {dormPlan,dormAllowed} from "./dorm-scope.js";
 import { plans, sites, curtains, cartPosition, floorSounds, drawers } from "./dorm-plan.js";
-import { available, activeTask, complete, done, names, pages, target, tasks, routes, finishDormEscape } from "./dorm-quests.js";
+import { available, activeTask, dormTask,dormPowerMask, complete, done, names, dormPages, target, tasks, routes, finishDormEscape } from "./dorm-quests.js";
 import { advanceBoard, boardFor, press, puzzleView,grantDormLinkPhase,practiceCommitDormPhase } from "./dorm-puzzles.js";
 import { animate } from "./actor-motion.js";
 import { addItem, full, nearbyDrop, itemTypes } from "./inventory.js";
@@ -34,7 +35,7 @@ export function workOwner(g,id){
 }
 const locked=text=>({kind:"locked",text});
 function drawerAction(g,p){
-  const box=plans[p.floor].drawers.filter(q=>near(g,p,q,1.42)&&aimed(p,q)).sort((a,b)=>distance(a,p)-distance(b,p));
+  const box=dormPlan(g.dorm,p.floor).drawers.filter(q=>near(g,p,q,1.42)&&aimed(p,q)).sort((a,b)=>distance(a,p)-distance(b,p));
   const next=box.find(q=>!g.dorm.opened.includes(q.index));
   if(next)return full(p)?locked("ของเต็ม · เว้นช่องก่อนค้น"):{kind:"searchDrawer",index:next.index,verb:"ค้น",text:"ค้นลิ้นชัก"};
   return box.length?locked("ค้นแล้ว · ว่าง"):null;
@@ -54,7 +55,7 @@ export function floorNoise(g,p,slot){
   g.dorm.nextStepSound=g.team.time+.42;
 }
 export function dormPhysicalAction(g,p){
-  const d=g.dorm,plan=plans[p.floor];if(!plan)return null;
+  const d=g.dorm,plan=dormPlan(g.dorm,p.floor);if(!plan)return null;
   const curtain=curtains.find(q=>distance(p,q)<1.45&&aimed(p,q)&&
     sight(p,{...q,x:p.x+(q.x-p.x)*.75,z:p.z+(q.z-p.z)*.75},g));
   if(curtain)return {kind:"curtain",idCurtain:curtain.id,text:d.curtains.includes(curtain.id)?"เปิดม่าน":"รูดม่านบังสายตา",verb:"ม่าน"};
@@ -74,7 +75,7 @@ export function dormPhysicalAction(g,p){
   return null;
 }
 export function dormAction(g,p){
-  const d=g.dorm,plan=plans[p.floor];
+  const d=g.dorm,plan=dormPlan(g.dorm,p.floor);
   if(p.adrenalinePending)return null;
   if(p.exitPose)return {kind:"exitCancel",idTask:p.exitPose.id,text:"ยกเลิกการเปิดทางหนี",verb:"ยกเลิก"};
   if(p.work)return {kind:"cancel",text:"พักงาน"};
@@ -98,21 +99,21 @@ export function dormAction(g,p){
     if(owner)continue;
     if(routes.includes(id)){
       const progress=exitOpeningState(g,id);
-      return {kind:"dormOpen",idTask:id,text:tasks[id].title+" · "+Math.floor(progress.elapsed||0)+"/50 วิ",verb:"เปิด"};
+      return {kind:"dormOpen",idTask:id,text:dormTask(g,id).title+" · "+Math.floor(progress.elapsed||0)+"/50 วิ",verb:"เปิด"};
     }
-    return {kind:"dormWork",idTask:id,text:tasks[id].title,verb:"ลงมือ"};
+    return {kind:"dormWork",idTask:id,text:dormTask(g,id).title,verb:"ลงมือ"};
   }
-  const page=pages.findIndex(([room],i)=>!g.notes[i]&&near(g,p,sites[room]));
+  const page=dormPages(g.dorm).findIndex(([room],i)=>!g.notes[i]&&near(g,p,sites[room]));
   if(page>=0)return {kind:"note",i:page,text:"อ่านบันทึกของเมย์"};
   if(done(g,"footage")&&near(g,p,sites.CCTV))return {kind:"camera",text:"เปิดกล้องสด"};
   if(jobs.length){
-    const id=jobs[0],t=tasks[id];
+    const id=jobs[0],t=dormTask(g,id);
     const owner=workOwner(g,id);
     if(owner)return {...locked(owner.name+" กำลังทำอยู่"),...(routes.includes(id)?{idTask:id}:{})};
-    if(id==="breaker")return locked(d.power===63?"จ่ายไฟครบทุกโซน":"หาฟิวส์ที่ห้องช่าง ซักรีด หรือ รปภ.");
+    if(id==="breaker")return locked(d.power===dormPowerMask(d)?"จ่ายไฟครบทุกโซน":"หาฟิวส์ที่ห้องช่าง ซักรีด หรือ รปภ.");
     if(t.zone!=null&&!(d.power&(1<<t.zone)))return locked("วงจรนี้ยังไม่มีไฟ · ตู้ไฟชั้น 1");
     const missing=t.requires.find(k=>!done(g,k));
-    return locked(missing?"ต้อง"+tasks[missing].title+"ก่อน":"ยังไม่พร้อม · ตรวจภารกิจที่แผนที่");
+    return locked(missing?"ต้อง"+dormTask(g,missing).title+"ก่อน":"ยังไม่พร้อม · ตรวจภารกิจที่แผนที่");
   }
   const physical=dormPhysicalAction(g,p);
   if(physical)return physical;
@@ -152,7 +153,7 @@ export function dormUse(g,p,a){
       return true;
     case "cancel":delete p.work;return true;
     case "hide":{
-      const spot=plans[p.floor].hides.find(q=>q.number===a.number);
+      const spot=dormPlan(g.dorm,p.floor).hides.find(q=>q.number===a.number);
       const hideYaw=Math.atan2(spot.x-p.x,spot.z-p.z);
       Object.assign(p,{hidden:a.number,hideYaw,quiet:18,hideTime:0,light:false,running:false});
       return true;
@@ -240,7 +241,7 @@ export function tickDorm(g,dt){
     d.nextLure=now+2;localNoise(g,sites[d.lureSite],"device");
   }
   if(now<d.nextScare)return;
-  const choices=incidents.filter(([id])=>id!==d.incident?.site&&Object.values(g.players).some(p=>
+  const choices=incidents.filter(([id])=>dormAllowed(g.dorm,sites[id])&&id!==d.incident?.site&&Object.values(g.players).some(p=>
     !p.eliminated&&!p.downed&&!p.hidden&&distance(p,sites[id])<10&&hunters(g).every(h=>h.hearts===0||distance(p,h)>6)));
   d.nextScare=now+(choices.length?20+Math.random()*21:4);
   if(!choices.length)return;

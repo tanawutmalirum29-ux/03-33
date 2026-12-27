@@ -1,6 +1,6 @@
 // Authored placements, not match-time random sampling. Each tripod has a
 // clear rear operating pad, a forward beam aperture and at least one bypass.
-import {hospitalCompact,isCompact} from "./map-scope.js";
+import {hospitalCompact,isCompact,dormScope,hospitalScope} from "./map-scope.js";
 import {clear} from './floor.js';
 import {cctvUnlocked} from './power.js';
 const authored={
@@ -15,7 +15,9 @@ export const OSMAN_TRIPOD_RADIUS=.42;
 export function osmanCameras(game){
   const key=game.hospital?'hospital':game.dorm?'dorm':'classic';
   const pads=isCompact(game.hospital)?{[hospitalCompact.floors[0]]:hospitalCompact.cameras}:authored[key];
-  return Object.entries(pads).flatMap(([floor,rows])=>rows.map(([x,z,angle],i)=>({id:`${key}-${floor}-${i+1}`,x,z,floor:Number(floor),yaw:angle*Math.PI/180,...(game.dorm?{v2:true}:{})})));
+  const scope=game.dorm?dormScope(game.dorm):game.hospital?hospitalScope(game.hospital):null;
+  return Object.entries(pads).filter(([f])=>!scope||scope.floors.includes(+f)).flatMap(([floor,rows])=>rows.map(([x,z,angle],i)=>({id:`${key}-${floor}-${i+1}`,x,z,floor:Number(floor),yaw:angle*Math.PI/180,...(game.dorm?{v2:true}:{})}))).filter(c=>
+    !(game.hospital?.profileId&&c.floor===11&&c.x===-40)||isCompact(game.hospital));
 }
 export function cameraPlacementValid(game,camera){
  const {x,z,floor,yaw}=camera,fx=Math.sin(yaw),fz=Math.cos(yaw);

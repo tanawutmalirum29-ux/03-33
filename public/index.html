@@ -241,7 +241,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 1.0.10</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 1.0.11</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -465,6 +465,7 @@
   <section id="prepare" class="roundSetup" hidden>
     <div class="setupTitle"><div><span class="setupEyebrow">03:33 / OFFLINE</span><h2>เล่นคนเดียว</h2></div>
       <div class="setupStory"><span data-episode></span><span class="roundInfo"><span data-mode></span> · <time id="roundTime"></time></span></div>
+      <button type="button" id="soloScope" class="scopeToggle" aria-pressed="false">ขนาด · Auto</button>
       <button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button></div>
     <div class="setupMaps" role="group" aria-label="เลือกแผนที่">
       <button type="button" class="setupMap" data-map-id="dorm" aria-pressed="true">
@@ -517,9 +518,11 @@
     </div>
     <div class="practiceChoices">
       <div class="practiceSides segments" role="group" aria-label="บทบาทที่จะฝึก"><button type="button" data-practice-side="human" aria-pressed="true">ฝึกเป็นคน</button><button type="button" data-practice-side="ghost" aria-pressed="false">ฝึกเป็นผี</button></div>
-      <div class="practiceSides segments" role="group" aria-label="ขนาดโรงพยาบาล" id="practiceScope" hidden>
-        <button type="button" data-practice-scope="full" aria-pressed="true">เต็มแมพ</button>
-        <button type="button" data-practice-scope="compact" aria-pressed="false">Compact · ทดลอง</button>
+      <div class="practiceSides segments" role="group" aria-label="ขนาดแมพ" id="practiceScope">
+        <button type="button" data-practice-scope="compact" aria-pressed="false">Compact</button>
+        <button type="button" data-practice-scope="standard" aria-pressed="false">Standard</button>
+        <button type="button" data-practice-scope="large" aria-pressed="false">Large</button>
+        <button type="button" data-practice-scope="full" aria-pressed="true">Full</button>
       </div>
     </div>
     <div class="setupCast practiceGrid">
@@ -696,6 +699,7 @@
       <div class="roomFooter">
         <button id="leave" class="flat"><svg><use href="#i-back"/></svg>ออกจากห้อง</button>
         <button type="button" id="lobbyMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg><span class="voiceLabel">ไมค์ปิด</span></button>
+        <button id="lobbyScope" type="button" class="scopeToggle" aria-pressed="false"><b>Auto</b><small aria-live="polite"></small></button>
         <span id="seatFeedback" role="status" hidden></span>
         <span id="roomStatus" role="status"></span>
         <button id="start" class="primary" disabled><svg><use href="#i-play"/></svg>เริ่มเกม</button>

@@ -1,4 +1,4 @@
-import {hospitalCompact,isCompact} from "./map-scope.js";
+import {hospitalScope,dormScope} from "./map-scope.js";
 import {scoreEvent} from "./score-system.js";
 import {taskLinkLocked} from "./task-link-lock.js";
 // Host-authoritative, interruptible final opening. The state belongs to the
@@ -16,7 +16,7 @@ const EPS=1e-8, REACH=1.85;
 const DORM_ROUTES=["front","rear","fire"];
 const HOSPITAL_NAMES=["ประตูหน้า","ฉุกเฉิน","ลานจอดรถ","เฮลิคอปเตอร์"];
 const empty=Object.freeze({elapsed:0,open:false,owner:null});
-const validRoute=(game,id)=>game.hospital?Number.isInteger(id)&&id>=0&&id<(isCompact(game.hospital)?hospitalCompact.routes.length:4):!!game.dorm&&DORM_ROUTES.includes(id);
+const validRoute=(game,id)=>game.hospital?Number.isInteger(id)&&id>=0&&id<hospitalScope(game.hospital).routes.length:!!game.dorm&&dormScope(game.dorm).routes.includes(id);
 const playerSlot=(game,p)=>Object.entries(game.players??{}).find(([,q])=>q===p)?.[0];
 const eligible=p=>!!p?.job&&!p.eliminated&&!p.downed&&!p.hidden&&!p.hospitalHide&&!p.transit&&p.camera==null&&!p.adrenalinePending&&!p.guardDash;
 const atPoint=(game,p,point)=>eligible(p)&&!!point&&p.floor===point.floor&&distance(p,point)<=REACH&&sight(p,point,game);
@@ -116,7 +116,7 @@ export function tickExitOpening(game,p,input,dt){
 // location and changing progress never identify an unseen worker.
 export function exitOpeningsFor(game,viewer,isHunter=false){
  const projected={};
- if(isHunter)for(const id of game.hospital?(isCompact(game.hospital)?hospitalCompact.routes:[0,1,2,3]):DORM_ROUTES)projected[id]={open:false};
+ if(isHunter)for(const id of game.hospital?hospitalScope(game.hospital).routes:dormScope(game.dorm).routes)projected[id]={open:false};
  for(const [id,r] of Object.entries(game.exitOpenings??{})){
   const open=!!r.open,visible=!isHunter||viewer?.floor===r.point.floor&&sight(viewer,r.point,game);
   projected[id]=visible?{elapsed:Math.round(nowElapsed(r)*100)/100,open,owner:r.owner??null,point:{...r.point}}:{open};

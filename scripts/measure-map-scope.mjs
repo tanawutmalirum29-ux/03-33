@@ -1,4 +1,5 @@
 // Seeded local host sample. No teleports, injected gear or changes to AI.
+import {resolveScope,scopeName} from "../src/map-scope.js";
 import {newGame,step} from "../src/game.js";
 import {hospitalCaseProgress,hospitalCaseComplete} from "../src/hospital.js";
 import {completedWork,escapeReady} from "../src/dorm-quests.js";
@@ -6,9 +7,9 @@ import {height} from "../src/stairs.js";
 import {hospitalLocation} from "../src/hospital-plan.js";
 
 const [map="hospital",profile="full",count="1",hunters="1",sample="30",start="1"]=process.argv.slice(2);
-if(!["hospital","dorm"].includes(map)||!["full","compact"].includes(profile)||map==="dorm"&&profile==="compact"||
+if(!["hospital","dorm"].includes(map)||!["auto","full","compact","standard","large"].includes(profile)||
   !/^[1-8]$/.test(count)||!["1","2"].includes(hunters)||![sample,start].every(n=>Number.isSafeInteger(+n)&&+n>0))
-  throw Error("Expected [hospital|dorm] [full|compact] [survivors 1–8] [hunters 1–2] [rounds] [first seed]");
+  throw Error("Expected [hospital|dorm] [auto|full|compact|standard|large] [survivors 1–8] [hunters 1–2] [rounds] [first seed]");
 const dt=.08;
 const quantile=(times,q)=>times[Math.floor((times.length-1)*q)];
 function simulate(seed){
@@ -20,7 +21,7 @@ function simulate(seed){
     const g=newGame(slots,{map,mapScope:profile,dormV2:map==="dorm",botSlots:slots,rescuePilot:true,
       careers:Object.fromEntries(slots.map(i=>[i,["runner","medic","guard","blind"][i%4]])),
       ...(hunters==="2"?{secondGhost:{type:"doll"}}:{})});
-    if((g.hospital?.profileId??"full")!==profile)throw Error("Profile unavailable");
+    if(scopeName(g.dorm??g.hospital)!==resolveScope(profile,+count))throw Error("Profile unavailable");
     const seconds=g.seconds,ticks=[],people=Object.values(g.players);
     const stats={map,profile,seed,survivors:+count,hunters:+hunters,metres:0,walking:0,work:0,opening:0,firstHit:null,caseAt:null,gateAt:null};
     for(let i=0;!g.result&&i<Math.ceil(seconds/dt)+1;i++){

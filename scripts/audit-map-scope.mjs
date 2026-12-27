@@ -2,9 +2,11 @@
 // walkable approach points and production path graphs, never room centroids.
 import assert from "node:assert/strict";
 import {newGame} from "../src/game.js";
-import {plans,sites,hides,doors} from "../src/dorm-plan.js";
+import {scopeIds,scopeName} from "../src/map-scope.js";
+import {dormPlan,dormLevelsFor} from "../src/dorm-scope.js";
+import {sites} from "../src/dorm-plan.js";
 import {dormClear,dormRoute} from "../src/dorm-path.js";
-import {dormQuestMarkerStations,plannedWork,routes,target,tasks} from "../src/dorm-quests.js";
+import {dormQuestMarkerStations,dormTraceStations,dormRoutes,dormPages,plannedWork,target,tasks} from "../src/dorm-quests.js";
 import {hospitalPlan,hospitalLevelsFor,hospitalClear,F1} from "../src/hospital-plan.js";
 import {hospitalWaypoint} from "../src/hospital-bot.js";
 import {hospitalDependencyTasks,hospitalEscapePlans,hospitalCaseProgress,hospitalTraceStations} from "../src/hospital.js";
@@ -13,27 +15,34 @@ import {EXIT_OPEN_SECONDS} from "../src/exit-work-rate.js";
 
 const roster=Array.from({length:8},(_,i)=>i);
 function summary(g,rooms,hides,doors,stations,required,exits){
-  return {map:g.hospital?"hospital":"dorm",profile:g.hospital?.profileId??"full",
+  return {map:g.hospital?"hospital":"dorm",profile:scopeName(g.hospital??g.dorm),
     rooms,hides,hidesPerRoom:+(hides/rooms).toFixed(2),doors,stations,spawnPads:roundSpawnPads(g).length,
     required,seconds:g.seconds,exits,openingSeconds:EXIT_OPEN_SECONDS};
 }
-function dorm(){
-  const g=newGame(roster,{dormV2:true}),from=sites["ล็อบบี้"].stand;
+function dorm(mapScope){
+  const g=newGame(roster,{dormV2:true,mapScope}),from=sites["ล็อบบี้"].stand;
+  const plans=dormLevelsFor(g.dorm).map(f=>dormPlan(g.dorm,f)),routes=dormRoutes(g);
+  const doors=plans.flatMap(p=>p.doors),hides=plans.flatMap(p=>p.hides);
   const check=(p,id)=>{
     assert.ok(p&&dormClear(g,p.x,p.z,p.floor)&&dormRoute(g,from,p).length,"Unreachable dorm "+id);
   };
   // Geometry fixtures for locks. No assertion about actually earning keys.
-  assert.equal(dormRoute(g,from,sites[312].stand).length,0);
-  check(target(g,"unlock").stand,"unlock");
-  g.dorm.done.push("unlock");
-  check(target(g,"fireKey").stand,"fireKey");
-  g.dorm.done.push("fireKey");
-  const stations=dormQuestMarkerStations();
+  if(target(g,"unlock")){
+    assert.equal(dormRoute(g,from,sites[312].stand).length,0);
+    check(target(g,"unlock").stand,"unlock");
+    g.dorm.done.push("unlock");
+  }
+  if(target(g,"fireKey")){
+    check(target(g,"fireKey").stand,"fireKey");
+    g.dorm.done.push("fireKey");
+  }
+  const stations=plans.length===4?dormQuestMarkerStations():dormTraceStations(g.dorm);
+  for(const [page] of dormPages(g.dorm))check(sites[page].stand,"page "+page);
   for(const q of stations)check(q.stand,q.id);
   for(const d of doors)check(d,d.number);
   for(const p of roundSpawnPads(g))check(p,JSON.stringify(p));
   for(const id of routes)assert.ok(tasks[id].requires.includes("report")&&tasks[id].requires.includes(id+"Key"));
-  return summary(g,Object.values(plans).reduce((n,p)=>n+p.rooms.length,0),hides.length,doors.length,stations.length,plannedWork(),routes.length);
+  return summary(g,Object.values(plans).reduce((n,p)=>n+p.rooms.length,0),hides.length,doors.length,stations.length,plannedWork(g),routes.length);
 }
 function hospital(mapScope){
   const g=newGame(roster,{map:"hospital",mapScope}),h=g.hospital;
@@ -81,4 +90,4 @@ function hospital(mapScope){
   for(const plan of exits)for(const t of [...plan.prep,plan.exit])check(t,t.title);
   return summary(g,rooms,hides,doors,stations.length,hospitalCaseProgress(h).total,exits.length);
 }
-console.table([dorm(),hospital("full"),hospital("compact")]);
+console.table([...scopeIds.map(dorm),...scopeIds.map(hospital)]);

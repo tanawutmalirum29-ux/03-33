@@ -1,3 +1,5 @@
+import {dormAllowed,dormPlan,dormLevelsFor} from "./dorm-scope.js";
+import {dormScope,shortDorm} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
 import { ROMAN_WALL, romanWallBlocked } from "./roman-wall-geometry.js";
 import { bedroomDoorFit, bedroomHead, portalHead, dormHeight, fireGates, flights, levels, plans, run, storey, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
@@ -6,7 +8,7 @@ import { bedroomDoorFit, bedroomHead, portalHead, dormHeight, fireGates, flights
 const gateRoute={"ประตูหน้า":"front","รั้วหลัง":"rear","หนีไฟ":"fire"};
 const openExitGate=(game,b)=>b.kind==="gate"&&game?.exitOpenings?.[gateRoute[b.id]]?.open===true;
 
-export const sealed = (game,d) => d.number===312 && !game?.dorm?.done.includes("unlock");
+export const sealed = (game,d) => (shortDorm(game?.dorm)&&dormScope(game.dorm).closed.includes(d.number))||d.number===312 && !game?.dorm?.done.includes("unlock");
 export function slab(d){
   const {pin,arm,span}=bedroomDoorFit(d);
   return {x:d.x+d.side*(pin+arm),z:d.z-arm+pin,w:span,d:d.w,floor:d.floor};
@@ -41,6 +43,10 @@ const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
 const lowProps={bed:1.06,burnt:1.06,covered:1.06,bench:1.2,sofa:1.2,cot:1.12,
   toilet:1,washer:1.16,crate:.91,bin:1.18,well:.96,stove:1.22,counter:1.2};
 export function dormClear(game,x,z,f,r=.23,lensY=0){
+  if(shortDorm(game?.dorm)){
+    const plan=dormPlan(game.dorm,f);
+    if(!plan||!dormAllowed(game.dorm,{x,z,floor:f})||plan.locks.some(b=>contains(b,x,z,r)))return false;
+  }
   if(lensY-r<1.7&&game?.photoCameras?.some(c=>c.floor===f&&Math.hypot(c.x-x,c.z-z)<.42+r))return false;
   if(lensY-r<=ROMAN_WALL.height&&romanWallBlocked(game,x,z,f,r))return false;
   if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
@@ -50,13 +56,13 @@ export function dormClear(game,x,z,f,r=.23,lensY=0){
   if(x>23&&!game.dorm.done.includes("fireKey")&&fireGates[f].some(g=>contains(g,x,z,r)))return false;
   const s=stairAt({x,z});
   if(s&&(s.id==="C"&&!game.dorm.done.includes("fireKey") ||
-    (z>s.z-run/2 ? f===4 : f===1)))return false;
+    (z>s.z-run/2 ? f===dormLevelsFor(game.dorm).at(-1) : f===1)))return false;
   return !plans[f].doors.some(d=>contains(leaf(game,d),x,z,r));
 }
 export function dormSight(game,a,b){
   if(!a||!b||![a.x,a.z,b.x,b.z].every(Number.isFinite))return false;
   const f=a.floor??b.floor;
-  if(!plans[f])return false;
+  if(!plans[f]||!dormLevelsFor(game?.dorm).includes(f))return false;
   if(a.floor&&b.floor&&a.floor!==b.floor){
     const s=stairAt(a);
     if(!s||s!==stairAt(b)||Math.abs(a.floor-b.floor)!==1||Math.abs(a.z-b.z)>=3.6)return false;
@@ -64,6 +70,10 @@ export function dormSight(game,a,b){
   return clearRay(game,a,b,f);
 }
 function clearRay(game,a,b,f,standing=false){
+  if(shortDorm(game.dorm)){
+    const plan=dormPlan(game.dorm,f);
+    if(!plan||plan.locks.some(q=>intersects(a,b,q)))return false;
+  }
   if(Math.max(a.x,b.x)>23&&!game.dorm.done.includes("fireKey")&&fireGates[f].some(g=>intersects(a,b,g)))return false;
   if(curtains.some(c=>c.floor===f&&game?.dorm?.curtains?.includes(c.id)&&intersects(a,b,c)))return false;
   return !opaque[f].some(w=>!(standing&&(w.kind==="washer"||w.kind==="banister"))&&intersects(a,b,w))&&
@@ -73,7 +83,7 @@ function clearRay(game,a,b,f,standing=false){
 // Rendering only. The logical floor changes halfway along a 7 m flight.
 // Include the clear landings and reject stacked flights in the same shaft.
 export function dormViewLayer(game,a,b){
-  if(!a||!b||a.transit||b.transit||!plans[a.floor]||!plans[b.floor])return false;
+  if(!a||!b||!dormAllowed(game?.dorm,a)||!dormAllowed(game?.dorm,b)||a.transit||b.transit||!plans[a.floor]||!plans[b.floor])return false;
   const sa=stairAt(a),sb=stairAt(b);
   if(a.floor===b.floor)return !sa||sa!==sb||(a.z<=sa.z-run/2)===(b.z<=sa.z-run/2);
   if(Math.abs(a.floor-b.floor)!==1)return false;
@@ -113,13 +123,13 @@ const W=121,H=97,area=W*H;
 const cell=(x,z,f)=>Math.round(x*2)+60+(Math.round(z*2)+48)*W+(f-1)*area;
 const position=n=>({x:(n%W-60)/2,z:(Math.floor(n/W)%H-48)/2,floor:1+Math.floor(n/area),v2:true});
 const offsets=[-1,1,-W,W], links=new Map();
-let open;
-export function bakeDormGrid(){
+const grids=new Map();
+export function bakeDormGrid(dorm){
   const open=new Uint8Array(area*4);
-  for(const f of levels){
+  for(const f of dormLevelsFor(dorm)){
     for(let iz=-47;iz<48;iz++)for(let ix=-59;ix<60;ix++)
-      if(bounds(ix/2,iz/2,f))open[cell(ix/2,iz/2,f)]=1;
-    for(const b of [...solid[f],...(f===1?[{...cart,z:1.5,d:cart.d+3}]:[]),...plans[f].doors.map(slab),...flights.map(s=>({x:s.x,z:s.z-run/2,w:s.w,d:run-.5}))]){
+      if(bounds(ix/2,iz/2,f)&&dormAllowed(dorm,{x:ix/2,z:iz/2,floor:f}))open[cell(ix/2,iz/2,f)]=1;
+    for(const b of [...solid[f],...(dormPlan(dorm,f).locks??[]),...(f===1?[{...cart,z:1.5,d:cart.d+3}]:[]),...plans[f].doors.map(slab),...flights.map(s=>({x:s.x,z:s.z-run/2,w:s.w,d:run-.5}))]){
       const w=b.w/2+.24,d=b.d/2+.24;
       for(let i=Math.ceil((b.x-w)*2);i<=(b.x+w)*2;i++)
         for(let j=Math.ceil((b.z-d)*2);j<=(b.z+d)*2;j++)
@@ -131,20 +141,25 @@ export function bakeDormGrid(){
   }
   return open;
 }
-function bake(){
-  open=typeof DORM_GRID==="undefined"?bakeDormGrid():readGrid(DORM_GRID,area*4);
+function gridFor(d){
+  const key=shortDorm(d)?d.profileId:"full";
+  if(grids.has(key))return grids.get(key);
+  const bits=typeof DORM_GRID==="undefined"?bakeDormGrid(d):readGrid(DORM_GRID[key],area*4);
+  grids.set(key,bits);
+  if(!links.size)
   for(const f of levels)if(f!==4){
     for(const s of flights){
       const a=cell(s.x,s.z,f),b=cell(s.x,s.z-run,f+1);
       links.set(a,{to:b,s});links.set(b,{to:a,s});
     }
   }
+  return bits;
 }
 const cache=new WeakMap();
 const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const estimate=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z)+Math.abs(a.floor-b.floor)*2;
 const cameraClear=(game,p)=>!(game?.photoCameras||[]).some(c=>c.floor===p.floor&&Math.hypot(c.x-p.x,c.z-p.z)<.65);
-const nearest=(p,game)=>{
+const nearest=(p,game,open)=>{
   const n=cell(p.x,p.z,p.floor);
   if(open[n]&&cameraClear(game,position(n)))return n;
   let choice,dist=Infinity;
@@ -179,10 +194,11 @@ function pop(heap){
   return result;
 }
 export function dormRoute(game,from,to){
-  if(!open)bake();
+  if(!dormAllowed(game.dorm,from)||!dormAllowed(game.dorm,to))return [];
+  const open=gridFor(game.dorm);
   const onFlight=stairAt(to);
   const landing=onFlight?stairFoot(onFlight,to.floor,to.z>onFlight.z-run/2):to;
-  const start=nearest(from,game),end=nearest(landing,game);
+  const start=nearest(from,game,open),end=nearest(landing,game,open);
   if(start==null||end==null)return [];
   const locked=!game.dorm.done.includes("unlock"), fire=game.dorm.done.includes("fireKey");
   const gate312=plans[3].doors.find(d=>d.number===312);
@@ -210,7 +226,7 @@ export function dormRoute(game,from,to){
     };
     for(let i=0;i<offsets.length;i++)if(open[n]&(2<<i))relax(n+offsets[i],.5);
     const link=links.get(n);
-    if(link&&(link.s.id!=="C"||fire))relax(link.to,run+2);
+    if(link&&open[link.to]&&(link.s.id!=="C"||fire))relax(link.to,run+2);
   }
   return [];
 }
@@ -240,14 +256,16 @@ export function nextTurn(game,p,to){
 
 // Shared collision sources for the shadow zones, never visual mesh bounds.
 export function dormShadowSources(game,f){
- return {fixed:(solid[f]??[]).filter(b=>b.kind!=="gate"),
+ const plan=dormPlan(game.dorm,f);
+ if(!plan)return {fixed:[],dynamic:[]};
+ return {fixed:[...(solid[f]??[]).filter(b=>b.kind!=="gate"),...(plan.locks??[])],
  dynamic:[...(solid[f]??[]).filter(b=>b.kind==="gate"&&!openExitGate(game,b)),
  ...(!game.dorm.done.includes("fireKey")?fireGates[f]??[]:[]),
  ...(f===1?[{...cartPosition(game.dorm),kind:"cart",id:"moving-cart"}]:[]),
  ...(plans[f]?.doors??[]).map(d=>({...leaf(game,d),kind:"door",id:d.number}))]};
 }
 export function dormShadowBounds(game,x,z,f){
- if(!solid[f]||!bounds(x,z,f))return false;
+ if(!solid[f]||!bounds(x,z,f)||!dormAllowed(game.dorm,{x,z,floor:f}))return false;
  const s=stairAt({x,z});
- return !s||!(s.id==="C"&&!game.dorm.done.includes("fireKey")||(z>s.z-run/2?f===4:f===1));
+ return !s||!(s.id==="C"&&!game.dorm.done.includes("fireKey")||(z>s.z-run/2?f===dormLevelsFor(game.dorm).at(-1):f===1));
 }

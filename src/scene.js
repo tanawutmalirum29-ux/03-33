@@ -24,7 +24,8 @@ import { hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
 import { dormVoltages } from "./dorm-lighting.js";
-import { cameras } from "./dorm-plan.js";
+import {dormFeedsFor} from "./dorm-scope.js";
+import {shortDorm} from "./map-scope.js";
 import { hospitalHideVisual,hospitalInspect } from "./hospital-hide-motion.js";
 import {hospitalDoorSkin} from "./hospital-doors.js";
 import {createHospitalStairs} from "./hospital-stairwell.js";
@@ -166,6 +167,7 @@ export function createScene(canvas) {
   }
 
   const classic=new T.Group();scene.add(classic);
+  const dormScenes=new Map(),hospitalTowers=new Map();
   let dormScene;
   // Three has updated both world matrices here, before uploading instances.
   scene.onBeforeRender=(_renderer,_scene,lens)=>{
@@ -253,7 +255,10 @@ export function createScene(canvas) {
     u.hospital.value=game?.hospital?self.floor-B+1:0;
     for(const level of hospitalFloors.values())level.group.visible=false;
     if(game?.dorm){
-      dormScene??=buildDormScene(scene,builder,materials,glow,u);
+      const key=shortDorm(game.dorm)?game.dorm.profileId:"full";
+      if(dormScene)dormScene.root.visible=false;
+      if(!dormScenes.has(key))dormScenes.set(key,buildDormScene(scene,builder,materials,glow,u,game.dorm));
+      dormScene=dormScenes.get(key);
       dormScene.root.visible=true;
       dormScene.update(game,self,t,hunting,shot,reduceDormEffects);
       u.dorm.value.set(1,game.dorm.power,Number(game.dorm.done.includes("unlock")));
@@ -270,7 +275,9 @@ export function createScene(canvas) {
       materials.hospitalDoor??=surface(hospitalDoorSkin(),0,u);
       materials.hospitalConcrete??=surface(hospitalConcrete(),3,u);
       if(hospitalLevelsFor(game.hospital).length>1){
-        hospitalStairs??=createHospitalStairs(scene,build);
+        const levels=hospitalLevelsFor(game.hospital);
+        if(!hospitalTowers.has(levels.length))hospitalTowers.set(levels.length,createHospitalStairs(scene,build,levels));
+        hospitalStairs=hospitalTowers.get(levels.length);
         hospitalStairs.visible=true;
         hospitalLiftCabins??=createHospitalLiftCabins(scene,build,sign);
         hospitalLiftCabins.update(game,height(self));
@@ -647,7 +654,7 @@ export function createScene(canvas) {
       motes.position.y=0;
       renderer.render(scene,camera);return true;
     }
-    const feed = !spectating && watching(player) && (game.hospital?hospitalFeedsFor(game.hospital):game.dorm?cameras:feeds)[player.camera];
+    const feed = !spectating && watching(player) && (game.hospital?hospitalFeedsFor(game.hospital):game.dorm?dormFeedsFor(game.dorm):feeds)[player.camera];
     // Reuse one renderer. The active lens sees the actual scene and actors,
     // while the simulation leaves the observer standing at the terminal.
     const self = feed ? (blind ? { ...feed, job: "blind", camera: player.camera } : feed) : player;

@@ -77,7 +77,11 @@ export class Room extends DurableObject {
       const version=params.get("v");
       const live=members.host?.live??(hosting&&this.env.LIVE_ROOMS==="1"&&version===MATCH_PROTOCOL);
       const playing=!!members.host?.playing;
-      const reject=live&&version!==MATCH_PROTOCOL?"version":live&&!token?"invalid":
+      // Rooms already playing at deployment keep their original protocol.
+      // Incompatible builds must never interpret a smaller map as Full.
+      const protocol=members.host?.live?(members.host.protocol??"match-1"):MATCH_PROTOCOL;
+      const scoped=this.env.LIVE_ROOMS==="1"&&version?.startsWith("match-");
+      const reject=(live&&version!==protocol||scoped&&(!live&&members.host||version!==protocol))?"version":live&&!token?"invalid":
         playing&&(!resume||!match||params.get("playing")!=="1")?"locked":raw&&!token?"invalid":resume&&!match?"expired":hosting&&members.host&&!match?"taken":
         !hosting&&!members.host?"missing":!match&&Object.keys(members).length>=V2_PLAYERS?"full":null;
       if(reject){socket.accept();safeClose(socket,4000,reject);return;}
@@ -87,7 +91,7 @@ export class Room extends DurableObject {
       const old=this.sockets(id);
       const generation=crypto.randomUUID();
       const map=liveMap(match&&hosting?members.host.map:hosting?params.get("map"):members.host?.map);
-      members[id]={...members[id],token,expires:0,generation,...(hosting?{map,live,dormV2:map==="dorm"}:{})};
+      members[id]={...members[id],token,expires:0,generation,...(hosting?{map,live,...(live?{protocol}:{}),dormV2:map==="dorm"}:{})};
       await this.persist(members);
       this.ctx.acceptWebSocket(socket,[id]);
       socket.serializeAttachment({generation});

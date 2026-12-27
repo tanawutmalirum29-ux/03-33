@@ -38,7 +38,7 @@ export function compactCase(rooms){
   const at=([name,title,line,questType,workSeconds,requires=[],kind="task"])=>{
     const r=rooms.find(q=>q.name===name);
     if(!r)throw Error("Missing Compact station "+name);
-    return {...r.station,id:r.id,name,title,line,kind,questType,workSeconds,requires};
+    return {...r.station,id:r.id,name,title,line,kind,questType,workSeconds:Math.round(workSeconds*.62),requires};
   };
   return [
     [
@@ -68,7 +68,7 @@ export function compactExits(rooms,plans){
   return scope.routes.map(route=>{
     const steps=prep[route].map(([name,title,questType,workSeconds],phase)=>{
       const room=rooms.find(r=>r.name===name);
-      return {...room.station,id:room.id,name,title,kind:"unlock",route,phase,questType,workSeconds};
+      return {...room.station,id:room.id,name,title,kind:"unlock",route,phase,questType,workSeconds:Math.round(workSeconds*.65)};
     });
     return {...plans[route],prep:steps,key:steps[0]};
   });

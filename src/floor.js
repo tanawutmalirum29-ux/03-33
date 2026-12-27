@@ -141,7 +141,7 @@ function mapSight(a,b,game){
   if(!a||!b||![a.x,a.z,b.x,b.z].every(Number.isFinite)||!together(a,b))return false;
   const h=game?.hospital;
   if(hospitalPlans[a.floor]){
-    if(h?.profileId&&(!insideHospital(a,h)||!insideHospital(b,h)))return false;
+    if(h?.profileId&&(!insideHospital(a,h)||!insideHospital(b.floor==null?{...b,floor:a.floor}:b,h)))return false;
     if(!unobstructed(a,b,barriersNear(a.x,a.z,a.floor,b,true,h),0)||!unobstructed(a,b,closedDoors(game,a.floor),0))return false;
   }else if(!unobstructed(a,b,barriers,0))return false;
   return !shutterBlocks(a,b,game)&&!doorBlocks(game,a,b);

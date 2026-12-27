@@ -26,3 +26,25 @@ export function botChaseSpeed(game){
  return g.slot===null&&g.trail&&!g.search
   ?Math.min(GHOST_SPRINT,Math.max(ghostProfile(g).chase,base+.2)):base;
 }
+
+// A patrol on a one-wing map otherwise crosses the same corridor again
+// almost immediately. Look around at the destination before departing.
+// Sighting, sound, other active goals and player controls always take priority.
+// The steering memory stays on the host, outside public snapshots.
+const inspections=new WeakMap();
+export function inspectCompactRoom(game,dt,arrived,goal){
+ const g=game.ghost;
+ if((game.hospital??game.dorm)?.profileId!=="compact"||g.slot!=null)return false;
+ if(goal||g.trail||!g.roam||!arrived){inspections.delete(g);return false;}
+ let scan=inspections.get(g);
+ if(scan?.point!==g.roam){
+  scan={point:g.roam,seconds:0};
+  inspections.set(g,scan);
+ }
+ const duration=ghostProfile(g).scan*2;
+ if(scan.seconds>=duration)return false;
+ const slice=Math.min(dt,duration-scan.seconds);
+ scan.seconds+=slice;
+ g.yaw+=slice*Math.PI*2/duration;
+ return true;
+}

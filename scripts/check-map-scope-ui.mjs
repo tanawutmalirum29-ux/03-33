@@ -34,8 +34,32 @@ try{
     await page.waitForFunction(()=>document.querySelector("#loading").hidden);
     if(await page.locator("#entry").isVisible())await tap("#enter");
     await tap("#solo");
+    const timeOn=map=>page.locator('[data-map-id="'+map+'"] time').textContent();
+    assert.equal(await timeOn("dorm"),"12:33");
+    assert.equal(await timeOn("hospital"),"15:33");
+    await tap("#soloScope");
+    assert.equal(await timeOn("dorm"),"18:33");
+    assert.equal(await timeOn("hospital"),"26:33");
+    await tap("#soloScope");
+    await shot("solo");
+    await tap("#play");
+    if(await page.locator("#skip").isVisible())await tap("#skip");
+    await page.waitForFunction(()=>document.querySelector("#timer").textContent.includes("12:"));
+    if(mobile)await tap("#map");else await page.keyboard.press("m");
+    await page.locator("#paused").waitFor({state:"visible"});
+    assert.equal(await page.locator("#floorTabs button:visible").count(),2);
+    assert.equal(await page.locator("[data-dorm-exit-route]").count(),2);
+    await shot("dorm");
+    await tap("#quit");
+    await tap("#leaveNow");
+    await tap("#solo");
     await tap("#openPractice");
-    assert.equal(await page.locator("#practiceScope").isVisible(),false);
+    assert.equal(await page.locator("#practiceScope").isVisible(),true);
+    await tap('[data-practice-scope="standard"]');
+    assert.equal(await page.locator('[data-practice-map="dorm"] time').textContent(),"15:33");
+    await tap('[data-practice-scope="large"]');
+    assert.equal(await page.locator('[data-practice-map="hospital"] time').textContent(),"23:33");
+    await tap('[data-practice-scope="full"]');
     await tap('[data-practice-map="hospital"]');
     const time=page.locator('[data-practice-map="hospital"] time');
     assert.equal(await time.textContent(),"26:33");
@@ -67,7 +91,7 @@ try{
     assert.equal(await page.locator("[data-escape-route]").count(),4);
     assert.deepEqual(errors,[]);
     assert.deepEqual(requests,[]);
-    console.log(width,height,"Compact and Full OK, no external requests");
+    console.log(width,height,"Auto dorm, Compact and Full hospital OK, no external requests");
     await page.close();
   }
 }finally{await browser.close();}
