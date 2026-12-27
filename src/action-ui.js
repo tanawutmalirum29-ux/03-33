@@ -1,0 +1,19 @@
+// Shared by both roles. Keep the actual button and its pointer capture
+// intact when the icon or short Thai caption changes.
+export function setText(node,value){
+  if(node.textContent!==value)node.textContent=value;
+}
+export function setActionIcon(root,id){
+  const icon=root.querySelector("use"),href="#i-"+id;
+  if(icon.getAttribute("href")!==href)icon.setAttribute("href",href);
+}
+const skillNames={
+  warden:"พุ่ง",blackout:"ล่องหน",shadow:"ร่างเงา",
+  runner:"ย่องไว",medic:"รักษา",guard:"พุ่งชน",blind:"เคาะ",
+  novice:"กางวง",journalist:"กดค้าง",psychologist:"บำบัด"
+};
+export function syncSkillCaption(button,info){
+  const caption=info.remaining===0&&!info.seconds?"หมด":
+    info.id==="journalist"&&info.state==="active"?"เล็ง":skillNames[info.id]||"สกิล";
+  setText(button.querySelector(".actionCaption"),caption);
+}

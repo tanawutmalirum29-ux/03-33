@@ -904,7 +904,7 @@ export function createScene(canvas) {
       renderer.render(scene, camera);
       for (const obj of sprites) obj.visible = true;
     } else renderer.render(scene, camera);
-    if(game&&!game.result&&!hunting&&!spectating&&!feed&&player?.job)
+    if(game&&!game.result&&!shot&&!spectating&&!feed&&(hunting?game.partner:player?.job))
       teamHitSilhouettes.render(teamHitRevealFor(bloodGame,me),game,camera,dt,t);
     return true;
   }

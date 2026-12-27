@@ -1,6 +1,8 @@
 import {shadowActive,shadowReforming,clearShadow} from "./shadow-skill.js";
 import {auditShadow,inspectShadowDash,inspectShadowObject} from "./shadow-zone.js";
 import {FIRST_AID} from "./first-aid.js";
+import {validAidActor} from "./medkit-cache.js";
+import {therapyReady} from "./psychologist.js";
 import {syncCursedDollControls,bindCursedDollControls} from "./cursed-doll-ui.js";
 import {cursedDollStatus} from "./cursed-doll.js";
 import { changeLiveMap } from "./room.js";
@@ -52,7 +54,9 @@ import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePan
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackIntentReady, attackRules, attackTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
-import { canUseHunterPerk, setActionIcon, syncHunterPerk, syncHunterSkill, syncInteractionButton } from "./hunter-ui.js";
+import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
+import { syncLoadout, syncUseButton } from "./survivor-ui.js";
+import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
 import { stairHint, stairLabel } from "./stairs.js";
@@ -70,7 +74,7 @@ import { clueText } from "./investigation.js";
 import { createBelt, syncTorchButton } from "./belt.js";
 import { updateJournal } from "./journal.js";
 import { createLiveMinimap } from "./live-minimap.js";
-import { createExitHUD,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } from "./exit-ui.js";
+import { exitWorkView,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } from "./exit-ui.js";
 import { cancelExitOpening } from "./exit-opening.js";
 import { ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
 import { caseChapter, hospitalScenario, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
@@ -92,9 +96,6 @@ const $ = (id) => document.getElementById(id);
 const canvas = $("world"),
   box = $("box");
 const touch = matchMedia("(pointer:coarse)").matches;
-// Only the touch layout stacks the signal under the minimap. Desktop keeps
-// its existing direct HUD button and keyboard-first controls.
-if(touch) $("rightHudStack").append($("team"));
 let scene;
 try {
   scene = createScene(canvas);
@@ -133,7 +134,7 @@ let noticeUntil = 0,
   events = {}, lastAudioState = null;
 // All belt input methods share the same gameplay availability. Walking
 // and running are deliberately allowed; downed/spectating are not.
-const canSelectBelt = () => active() && !spectating() && !downed() && !hunting() && !hiding() && !monitoring();
+const canSelectBelt = () => active() && !spectating() && !downed() && !hunting() && !hiding() && !monitoring() && !actor()?.transit;
 const belt = createBelt((item, held) => {
   if (!canSelectBelt()) return;
   if (held && item.type === "ward") return useWard();
@@ -164,7 +165,6 @@ function togglePerspective(){
 }
 perspectiveButton.onclick=togglePerspective;
 const liveMinimap=createLiveMinimap($("liveMinimap"),$("liveMinimapCanvas"),$("liveMinimapFloor"),$("liveMinimapCross"));
-const exitHUD=createExitHUD(document,requestExitCancel);
 let wasSpectator = false;
 const keys = new Set();
 const stick = { right: 0, forward: 0, run: false };
@@ -548,7 +548,7 @@ function startSolo() {
 
 function resetRound() {
   practiceUI.close(false);$("practiceSandboxToggle").hidden=true;
-  exitHUD.hide();stopExitOpeningSounds();remoteInputAt.clear();
+  stopExitOpeningSounds();remoteInputAt.clear();
   if(game?.hospital)silenceEffects();
   questUI.close();questTracker.reset();lastTrackerAt=-Infinity;lastTrackerEnabled=false;
   archiveCue=-1;nearWarningActive=false;stopFilm();
@@ -1012,7 +1012,7 @@ function notice(text, ms = 2800) {
 }
 function begin(world, slot, round = ++roundSerial) {
   practiceUI.close(false);
-  liveMinimap.hide();exitHUD.hide();stopExitOpeningSounds();
+  liveMinimap.hide();stopExitOpeningSounds();
   workInput=null;work.update(null,null);resetDormGuide();
   if(game?.hospital||world?.hospital)silenceEffects();teamUI.close();stopFilm();game = world;setWeatherDry(!!game.dorm);setMusicMode("game");
   view.speakers=[];voiceReceivedAt=lastVoiceSend=-Infinity;
@@ -1045,9 +1045,9 @@ function begin(world, slot, round = ++roundSerial) {
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning", "transit");
   syncHunterLife(ghost?actor():null,$("hud"),$("ghostLife"),$("ghostRespawn"),localWorld()?.partner,$("allyGhostLife"));
-  $("use").hidden = false;
   $("slats").hidden = true;
-  $("use").textContent = "ใช้";
+  aidPicker=false;
+  if(!ghost)syncUseButton($("use"),null,"ใช้",false);
   paused = finished = false;nearWarningActive=false;
   $("torch").setAttribute("aria-pressed", String(view.light));
   events = { proofs: [...game.found], items: ghost ? [] : game.players[me].items.slice(), installed: 0, sent: 0, power: 0, heard: 0, found: 0, water: 0, frozen: false, hidden: 0, ejections: 0, scare: 0, storageMoves: 0, stage: "search", fuses: 0, hits: 0, rung: 0, mistakes: 0, notes: [...game.notes], stun: 0 };
@@ -1158,7 +1158,7 @@ function beginPostscript(){
 $("postscript").onclick=()=>{if(hosting())beginPostscript();};
 function end() {
   practiceUI.close(false);$("practiceSandboxToggle").hidden=true;
-  exitHUD.hide();stopExitOpeningSounds();
+  stopExitOpeningSounds();
   if(game?.hospital)silenceEffects();
   questUI.close();questTracker.reset();
   teamUI.close();
@@ -1228,7 +1228,7 @@ function switchSpectator(delta=0) {
 function syncSpectator() {
   const out=spectating();
   if(out&&!wasSpectator){
-    exitHUD.hide();stopExitOpeningSounds();clearControls();captions.clear();readLines(0,true);
+    stopExitOpeningSounds();clearControls();captions.clear();readLines(0,true);
     document.exitPointerLock?.();
     lobby?.voice.mute();syncVoiceUI();
     view.effect=null;view.spectateSlot=null;view.spectateZoom=2.55;
@@ -1247,7 +1247,7 @@ $("watchPrev").onclick=()=>switchSpectator(-1);
 $("watchNext").onclick=()=>switchSpectator(1);
 function pause() {
   if (!active()) return;
-  liveMinimap.hide();exitHUD.hide();stopExitOpeningSounds();
+  liveMinimap.hide();stopExitOpeningSounds();
   if(game?.hospital)stopHospitalSounds();
   questUI.close();
   paused = true;
@@ -1301,7 +1301,7 @@ function rotate(x, y) {
   view.pitch = clamp(view.pitch - y * factor, spectating()||orbit?-1.0:-1.24, (spectating()||orbit) ? .55 : 1.24);
 }
 function toggle() {
-  if (!active() || spectating() || downed() || hunting() || hiding()) return;
+  if (!canSelectBelt() || actor()?.guardDaze) return;
   const player=game.players[me];
   if (!carrying(player,"light")) {view.light=false;syncTorchButton($("torch"),player,false);return notice("ไม่มีไฟฉาย",1100);}
   if(!usableLight(player)){view.light=false;syncTorchButton($("torch"),player,false);return notice("แบตไฟฉายหมดแล้ว",1300);}
@@ -1311,7 +1311,7 @@ function toggle() {
   notice(view.light ? "เปิดไฟฉาย" : "ปิดไฟฉาย", 900);
 }
 function useWard() {
-  if (spectating() || downed() || hiding()) return;
+  if (!canSelectBelt() || actor()?.guardDash || actor()?.guardDaze) return;
   const p = game.players[me];
   if (wardCount(p)) ward = belt.selectedWard(p)?.id ?? true;
   else notice("ยันต์หมดแล้ว", 1300);
@@ -1364,7 +1364,10 @@ function useItem(attackFallback=true) {
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
   if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
-  if(actor().transit||actor().hospitalHide&&actor().hospitalHide.phase!=="hidden")return;
+  if(actor().transit||actor().guardDash||actor().guardDaze||actor().hospitalHide&&actor().hospitalHide.phase!=="hidden")return;
+  // Reserve E throughout treatment, including the gap between beats. A
+  // late key press must never trigger a nearby door, pickup or ward.
+  if(treating(actor().firstAidPose))return hitAidTarget();
   const interaction=hunting()?hunterInteraction(actor(),nextControlAim()):game.hospital?actionAt(game,actor()):null;
   if(interaction?.kind==="lift")return openLift();
   if(interaction?.kind==="liftCall"){if(interaction.verb!=="เข้า")use=true;return;}
@@ -1386,7 +1389,7 @@ function useItem(attackFallback=true) {
   else use = action?.kind === "pickup" ? action.id : true;
 }
 function dropSelected() {
-  if (!active() || spectating() || downed() || hunting() || hiding()) return;
+  if (!canSelectBelt() || actor()?.guardDash || actor()?.guardDaze) return;
   const item = belt.current(game.players[me]);
   if(item){if(item.type==="light")view.light=false;drop=item.id;}
 }
@@ -1418,7 +1421,14 @@ function hunterSkillBlocked(g){
     g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
 function useSkill() {
-  if(actor()?.job==="medic"){if(active()&&!spectating()&&!downed()&&!hiding()){aidPicker=!aidPicker;syncAidPanel();}return;}
+  if(actor()?.guardDaze||actor()?.transit||actor()?.firstAidPose)return;
+  if(actor()?.job==="medic"){
+    if(active()&&validAidActor(actor())&&!actor().exitPose&&!questUI.open){
+      aidPicker=!aidPicker;teamUI.quickClose();syncAidPanel();
+    }
+    return;
+  }
+  if(actor()?.job==="psychologist"&&!therapyReady(game,actor()))return;
   if(actor()?.type==="cursedDoll")return requestCursedDoll(0);
   if(actor()?.job==="journalist")return; // hold R or the skill pointer
   if(hunting()&&hunterSkillBlocked(actor()))return;
@@ -1485,41 +1495,70 @@ $("shadowScan").onclick=async()=>{
 };
 $("shadowCopy").onclick=async()=>{if(!shadowDebugAllowed())return;const message=shadowReport||$("shadowDebugInfo").textContent;try{await navigator.clipboard.writeText(message);notice("คัดลอกรายงานแล้ว",1200);}catch{$("shadowDebugInfo").textContent=message;const r=document.createRange();r.selectNodeContents($("shadowDebugInfo"));getSelection()?.removeAllRanges();getSelection()?.addRange(r);}};
 let aidPicker=false;
-const aidPanel=document.getElementById("firstAidPanel");
+const aidPanel=$("firstAidPanel"),aidHit=$("aidHit");
 function aidCommand(command){use=command;aidPicker=false;}
+const treating=pose=>pose?.role==="medic"||pose?.role==="self";
+function hitAidTarget(){
+  const pose=actor()?.firstAidPose;
+  if(active()&&!aidPanel.hidden&&treating(pose)&&pose.challenge)
+    aidCommand("heal:hit:"+pose.challenge.seq);
+}
+// Resolve a timing press on contact, including a second finger on mobile.
+// The host owns the arc, clock, and success check.
+aidHit.onpointerdown=e=>{if(e.button===0){e.preventDefault();hitAidTarget();}};
+aidHit.onclick=e=>{if(e.detail===0)hitAidTarget();};
+function cancelAid(){
+  if(actor()?.firstAidPose)aidCommand("heal:cancel");
+  else {aidPicker=false;aidPanel.hidden=true;}
+}
+aidPanel.querySelector(".aidCancel").onclick=cancelAid;
 function syncAidPanel(){
- const p=game?.players?.[me],pose=p?.firstAidPose,visible=!!p&&active()&&!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring();
- if(!visible||!pose&&!(aidPicker&&p.job==="medic")){aidPanel.hidden=true;return;}
- aidPanel.hidden=false;
- const caption=aidPanel.querySelector("strong"),meter=aidPanel.querySelector("progress"),actions=aidPanel.querySelector(".aidTargets"),challenge=aidPanel.querySelector(".aidChallenge");
- if(pose){
-  const names=game.players,other=pose.role==="patient"?names[pose.medic]:names[pose.target];
-  caption.textContent=(pose.role==="patient"?"ผู้รักษา: ":"รักษา: ")+(other?.name||"ตัวเอง")+" · "+Math.ceil(FIRST_AID.seconds-pose.progress)+" วิ"+(pose.penalty?" · หยุดชั่วคราว":"");
-  meter.hidden=false;meter.value=pose.progress;
-  actions.hidden=true;
-  challenge.hidden=!pose.challenge;
-  if(pose.challenge){
-   const c=pose.challenge;
-   challenge.querySelector("span").textContent=pose.role==="patient"?"พยาบาลกำลังจับจังหวะ":"กดเมื่อเข็มอยู่ในเขตสีเขียว";
-   const dial=challenge.querySelector(".aidDial");dial.hidden=pose.role==="patient";dial.style.setProperty("--needle",(c.elapsed/FIRST_AID.needleSeconds*360)+"deg");dial.style.setProperty("--start",(c.start*360)+"deg");dial.style.setProperty("--end",(c.end*360)+"deg");
-   const hit=challenge.querySelector("button");hit.hidden=pose.role==="patient";hit.onclick=()=>aidCommand("heal:hit:"+c.seq);
+  const p=game?.players?.[me],pose=p?.firstAidPose;
+  if(!active()||hunting()||!validAidActor(p)||p.exitPose||questUI.open||p.work||p.job!=="medic")aidPicker=false;
+  aidPanel.hidden=!active()||hunting()||spectating()||downed()||hiding()||monitoring()||(!pose&&!aidPicker);
+  if(aidPanel.hidden)return;
+  const actions=aidPanel.querySelector(".aidTargets"),meter=$("aidMeter"),challenge=aidPanel.querySelector(".aidChallenge");
+  const c=pose?.challenge,patient=pose?.role==="patient";
+  actions.hidden=!!pose;
+  meter.hidden=challenge.hidden=!pose;
+  if(pose){
+    aidPicker=false;
+    const other=game.players[patient?pose.medic:pose.target];
+    setText($("aidTitle"),patient?"ผู้รักษา · "+other?.name:pose.role==="self"?"รักษาตัวเอง":"รักษา · "+other?.name);
+    setText($("aidTime"),Math.ceil(FIRST_AID.seconds-pose.progress)+" วิ");
+    meter.value=pose.progress;
+    aidPanel.dataset.phase=pose.penalty?"penalty":c&&!patient?"timing":"healing";
+    const dial=challenge.querySelector(".aidDial");
+    aidHit.hidden=dial.hidden=!c||patient;
+    setText($("aidHint"),pose.penalty?"จับจังหวะพลาด · พัก "+pose.penalty.toFixed(1)+" วิ":
+      !c?"กำลังปฐมพยาบาล":patient?"พยาบาลกำลังจับจังหวะ":"กดเมื่อเข็มเข้าแถบสีเขียว");
+    if(c&&!patient){
+      dial.style.setProperty("--needle",c.elapsed/FIRST_AID.needleSeconds*360+"deg");
+      dial.style.setProperty("--start",c.start*360+"deg");
+      dial.style.setProperty("--end",c.end*360+"deg");
+    }
+    return;
   }
- }else{
-  caption.textContent="ปฐมพยาบาล · ใช้กล่อง 1 กล่อง / หัวใจ";
-  meter.hidden=challenge.hidden=true;actions.hidden=false;
-  const selected=belt.current(p);const item=selected?.type==="medkit"?selected:p.items.find(i=>i.type==="medkit");
-  const targets=item?Object.entries(game.players).filter(([,q])=>!q.eliminated&&!q.downed&&!q.hidden&&!q.transit&&q.lives>0&&q.lives<FIRST_AID.maxHearts&&q.floor===p.floor&&distance(p,q)<=FIRST_AID.reach&&(q===p||sight(p,q,game))):[];
-  const key=[item?.id,...targets.map(([id,q])=>id+q.name)].join("|");
-  if(actions.dataset.key!==key){actions.replaceChildren();actions.dataset.key=key;
-   if(!targets.length){const label=document.createElement("span");label.textContent=item?"ไม่มีผู้บาดเจ็บในระยะ":"ไม่มีกล่องพยาบาล";actions.append(label);}
-   for(const [id,q] of targets){const b=document.createElement("button");b.type="button";b.textContent=String(id)===String(me)?"รักษาตัวเอง":"รักษา "+q.name;b.onclick=()=>aidCommand("heal:start:"+id+":"+item.id);actions.append(b);}
+  aidPanel.dataset.phase="pick";
+  setText($("aidTitle"),"เลือกผู้บาดเจ็บ");
+  setText($("aidTime"),"1 กล่อง / ♥");
+  const selected=belt.current(p),item=selected?.type==="medkit"?selected:p.items.find(i=>i.type==="medkit");
+  const targets=item?Object.entries(game.players).filter(([,q])=>validAidActor(q)&&!q.firstAidPose&&q.lives>0&&q.lives<FIRST_AID.maxHearts&&q.floor===p.floor&&distance(p,q)<=FIRST_AID.reach&&(q===p||sight(p,q,game))):[];
+  const key=JSON.stringify([item?.id,me,...targets.map(([id,q])=>[id,q.name])]);
+  if(actions.dataset.key===key)return;
+  actions.replaceChildren();actions.dataset.key=key;
+  if(!targets.length){
+    const label=document.createElement("span");label.textContent=item?"ไม่มีผู้บาดเจ็บในระยะ":"ไม่มีกล่องพยาบาล";actions.append(label);
   }
- }
- aidPanel.querySelector(".aidCancel").onclick=()=>{if(pose)aidCommand("heal:cancel");else {aidPicker=false;aidPanel.hidden=true;}};
+  for(const [id,q] of targets){
+    const button=document.createElement("button");button.type="button";
+    button.textContent=String(id)===String(me)?"รักษาตัวเอง":"รักษา "+q.name;
+    button.onclick=()=>aidCommand("heal:start:"+id+":"+item.id);actions.append(button);
+  }
 }
 function postureBlocked(){
   const g=actor();
-  return !!(immobilised()||hunting()&&(shadowActive(g)||shadowReforming(g)||view.traceAim||g.traceChannel||g.cursedSwapRemaining||g.transit||listening(g)||dashing(g)));
+  return !!(immobilised()||g?.guardDash||g?.guardDaze||g?.transit||hunting()&&(shadowActive(g)||shadowReforming(g)||view.traceAim||g.traceChannel||g.cursedSwapRemaining||listening(g)||dashing(g)));
 }
 function toggleCrouch(){if(active()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!postureBlocked())view.crouch=!view.crouch;}
 function requestAttack(){if(active()&&hunting()&&!view.traceAim&&!actor()?.traceChannel&&attackIntentReady(actor()))attack=true;}
@@ -1617,7 +1656,7 @@ function clearControls() {
       lobby?.send({type:"input",input:{...aimForControls(),forward:0,right:0,run:false,light:view.light,lightLife:view.lightLife,use:"exit:cancel"}});
       use="exit:cancel";
     }
-    exitHUD.hide();stopExitOpeningSounds();
+    stopExitOpeningSounds();
   }
 }
 window.addEventListener("wheel", (e) => {
@@ -1643,6 +1682,11 @@ window.addEventListener("keydown", (e) => {
   }
   if(teamUI.open){if(e.code==="Escape"||e.code==="KeyT")teamUI.close();return;}
   if(teamUI.calloutOpen&&e.code==="Escape"){teamUI.quickClose();return;}
+  if(active()&&!aidPanel.hidden&&(e.code==="Escape"||e.code==="Space"&&actor()?.firstAidPose)){
+    e.preventDefault();
+    if(!e.repeat){if(e.code==="Escape")cancelAid();else hitAidTarget();}
+    return;
+  }
   if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {teamUI.toggle();return;}
   if(e.code==="KeyC"&&!e.repeat&&game&&!e.target?.closest?.("input,textarea,select")){togglePerspective();return;}
   if(e.code==="KeyV"&&!e.repeat&&lobby&&game&&!e.target?.closest?.("input,textarea,select")){toggleVoice();return;}
@@ -1713,13 +1757,17 @@ function startMovement(e, point) {
   pad.hidden = false;
   // On near-square screens keep the drawing clear of the first column.
   // The gesture origin and sprint threshold still follow the actual finger.
-  let x=point.x;
-  if(hunting()){
-    const extra=$("shadowRangeInfo").hidden?0:Math.min(0,$("shadowRangeInfo").offsetLeft);
-    x=Math.min(x,$("hunterActions").offsetLeft+extra-pad.offsetWidth/2-5);
+  const extra=$("shadowRangeInfo").hidden?0:Math.min(0,$("shadowRangeInfo").offsetLeft);
+  const grid=$("actionGrid"),belt=$("belt");
+  let edge=grid.offsetWidth?grid.offsetLeft+extra:point.width;
+  if(!hunting()&&belt.offsetWidth&&point.y+pad.offsetHeight/2>belt.offsetTop){
+    edge=Math.min(edge,belt.offsetLeft-belt.offsetWidth/2);
   }
+  const half=pad.offsetWidth/2;
+  const x=clamp(point.x,half,Math.max(half,edge-half-5));
+  const bottom=edge<pad.offsetWidth+5?belt.offsetTop-5:point.height;
   pad.style.left = x + "px";
-  pad.style.top = point.y + "px";
+  pad.style.top = clamp(point.y,half,bottom-half) + "px";
   const radius = Math.max(0, (pad.clientWidth - pad.firstElementChild.clientWidth) / 2 - 2);
   movement = { id: e.pointerId, x: e.clientX, y: e.clientY, turned: turned(), radius };
   canvas.setPointerCapture(e.pointerId);
@@ -1771,7 +1819,9 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) clear
 for (const name of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(name, clearControls);
 window.addEventListener("orientationchange", clearControls);
 window.visualViewport?.addEventListener("resize", () => { if (movement || look || traceGesture.active || photoPointer!=null) clearControls(); });
-$("use").onpointerdown = ()=>useItem();
+// A second finger may never generate a click while the pad owns the first.
+$("use").onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();useItem();};
+$("use").onclick=e=>{if(e.detail===0)useItem();};
 $("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
 $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
 $("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem(false);};
@@ -1989,7 +2039,7 @@ function refreshHUD() {
   practiceUI.refresh();
   const game=localWorld();
   const life=syncHunterLife(ownHunter(),$("hud"),$("ghostLife"),$("ghostRespawn"),game?.partner,$("allyGhostLife"));
-  const showingExit=exitHUD.update(game,actor(),!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()&&!teamUI.open&&!monitoring());
+  const showingExit=active()&&!hunting()&&!spectating()&&!downed()&&!monitoring()&&exitWorkView(game,actor());
   questUI.update(game.hospital&&!practiceUI.isOpen&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null);
   const overviewEnabled=!!(game.hospital&&!hunting()&&!spectating()&&!finished);
   const trackerNow=performance.now();
@@ -2109,9 +2159,12 @@ function refreshHUD() {
   syncCursedDollButtons(self);
   const skillButton=$("skill");
   skillButton.hidden=!!self.hidden||!!self.hospitalHide||!!skillOf(self).passive||!!skillOf(self).custom||shadowActive(self);
-  if(hunting())syncHunterSkill(skillButton,g);
-  syncSkillButton(skillButton,self,(hunting()&&hunterSkillBlocked(g))||(immobilised()&&!canBreakLight(g))||
-    (self.job==="guard"&&!guardDashReady(game,{...self,yaw:aimForControls().yaw})));
+  const blocked=hunting()?hunterSkillBlocked(g)||(immobilised()&&!canBreakLight(g)):
+    !!self.firstAidPose||self.job==="medic"&&(!validAidActor(self)||!!self.exitPose)||
+    self.job==="psychologist"&&!therapyReady(game,self)||self.job==="journalist"&&!photoReady(self)||
+    self.job==="guard"&&!guardDashReady(game,{...self,yaw:nextControlAim().yaw});
+  const info=syncSkillButton(skillButton,self,blocked);
+  syncSkillCaption(skillButton,info);
 
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
   const armRepair=g.type==="doll"&&!g.stun&&g.attack?.outcome&&g.attack.outcome!=="interrupted";
@@ -2158,7 +2211,7 @@ function refreshHUD() {
     $("prompt").textContent=p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"คลานหาเพื่อน · ช่วย "+RESCUE_RULES.help+" วิ";
     $("threat").textContent=recoveryVisible?"ยังไม่เสียหัวใจ · "+status:"ยังไม่เสียหัวใจ";
     $("injury").style.opacity=.25;
-    $("use").classList.remove("ready");
+    syncUseButton($("use"),null,"ใช้",false);
     return;
   }
   const short=game.dorm||game.hospital?task:compactMission(game,p,task);
@@ -2184,7 +2237,6 @@ function refreshHUD() {
     else if(hospitalCaseComplete(game.hospital))$("carrierStatus").textContent="4 ทางหนี · ดูสมุด M";
   }
   $("hud").classList.toggle("hiding", !!p.hidden||!!p.hospitalHide);
-  $("use").disabled=false;
   $("slats").hidden = !p.hidden || !!p.hospitalHide;
   $("slats").classList.toggle("underBed",!game.hospital&&p.hidden>=1000);
   $("belt").hidden = $("torch").hidden = !!p.hidden||!!p.hospitalHide;
@@ -2192,7 +2244,7 @@ function refreshHUD() {
     const enter=p.hospitalHide.phase==="enter";
     $("threat").textContent=enter?"กำลังซ่อนตัว · ยังหลบการโจมตีไม่ได้":"กำลังออกจากที่ซ่อน";
     $("prompt").textContent=enter?"รอซ่อนตัวให้เสร็จ":"รอออกจากที่ซ่อน";
-    $("use").textContent="รอสักครู่";$("use").classList.remove("ready");$("use").disabled=true;
+    syncUseButton($("use"),"busy","รอสักครู่",false);
     return;
   }
   if (p.hidden) {
@@ -2205,8 +2257,7 @@ function refreshHUD() {
       clue + " · อีก " + Math.ceil(remaining) + " วิผีตู้จะมา";
     if(game.hospital)$("threat").textContent="ซ่อนอยู่ · เหลือ "+Math.max(0,Math.ceil(remaining+HIDE.grace))+" วิ";
     $("prompt").textContent = (game.hospital||game.dorm)?(touch?"แตะเพื่อออกจากที่ซ่อน":"[ E ]  ออกจากที่ซ่อน"):touch ? "แตะ “ออก” เพื่อออกจากตู้" : "[ E ]  ออกจากตู้";
-    $("use").textContent = actionButtonLabel(game, action);
-    $("use").disabled=false;$("use").classList.add("ready");
+    syncUseButton($("use"),"leave","ออก",true);
     return;
   }
   const torch=$("torch"),hasLight=carrying(p,"light"), charged=usableLight(p);
@@ -2215,7 +2266,9 @@ function refreshHUD() {
     if(hasLight){sound("switch");notice("แบตไฟฉายหมดแล้ว",1800);}
   }
   const enabled=syncTorchButton(torch,p,view.light);
+  if(p.guardDaze)torch.disabled=true;
   belt.show(p,enabled,action);
+  syncLoadout($("survivorPerk"),$("passiveJob"),p);
   const danger = g.active && !isCloaked(g) && !p.shield && sight(g, p, game) && (game.partner?!g.stun&&!g.delay:!status);
   $("injury").style.opacity = danger ? clamp((4 - distance(g, p)) * 0.23, 0, 0.64) : 0;
   $("threat").textContent = hunters(game).some(q=>swinging(q)&&q.victim===String(me)) ? "หลบการโจมตี!" :
@@ -2229,8 +2282,15 @@ function refreshHUD() {
     if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(helpSeconds(p,RESCUE_RULES.help),Math.floor(help.progress*10)/10).toFixed(1)+"/"+helpSeconds(p,RESCUE_RULES.help).toFixed(1)+" วิ";
     else action.text="รอช่วยเพื่อน";
   }
+  if(treating(p.firstAidPose)){
+    const timing=!!p.firstAidPose.challenge;
+    syncUseButton($("use"),timing?"timing":"busy",timing?"จับจังหวะ":"รอจังหวะ",timing);
+    $("prompt").textContent="";
+    return;
+  }
   if(showingExit){
-    $("use").classList.add("ready");$("use").textContent="พักงาน";$("use").disabled=false;
+    const percent=showingExit.percent+"%";
+    syncUseButton($("use"),"opening",percent,true,showingExit.name+" · "+percent+" · แตะหรือเดินออกเพื่อหยุด");
     $("prompt").textContent="";
     return;
   }
@@ -2240,26 +2300,25 @@ function refreshHUD() {
   if(action&&routeId!=null&&exitRouteInfo(game,routeId)){
     const state=exitProgress(game,routeId);
     if(state.open||state.owner!=null||state.elapsed>0){
-      $("use").classList.toggle("ready",state.owner==null);
-      $("use").textContent=state.open?"หนี":state.owner!=null?"ไม่ว่าง":"ทำต่อ";
-      $("use").disabled=state.owner!=null;
-      $("prompt").textContent=(state.owner==null?label:"")+exitStateText(game,routeId);
+      const status=exitStateText(game,routeId);
+      syncUseButton($("use"),state.open?"escape":state.owner!=null?"busy":"repair",
+        state.open?"หนี":state.owner!=null?"ไม่ว่าง":"ทำต่อ",state.owner==null,status);
+      $("prompt").textContent=state.open?label+status:"";
       return;
     }
   }
   const wardReady = belt.usingWard(game, p, action);
   if(p.repair&&action?.kind==="panel"){
-    $("use").classList.add("ready");$("use").textContent="ติดตั้ง";
+    syncUseButton($("use"),"panel","ติดตั้ง",true);
     $("prompt").textContent="ติดตั้งฟิวส์ · "+Math.ceil(p.repair.remaining*10)/10+" วิ";
     return;
   }
   if(action?.kind==="liftCall"&&action.verb==="เข้า"){
-    $("use").classList.remove("ready");$("use").textContent="เดินเข้า";$("use").disabled=true;
+    syncUseButton($("use"),"liftCall","เดินเข้า",false);
     $("prompt").textContent=action.text;return;
   }
-  const ready = wardReady || (action && action.kind !== "locked");
-  $("use").classList.toggle("ready", !!ready);
-  $("use").textContent = actionButtonLabel(game, action, wardReady);
+  const ready=!p.guardDash&&!p.guardDaze&&(wardReady||!p.adrenalinePending&&action&&action.kind!=="locked");
+  syncUseButton($("use"),wardReady?"useWard":action?.kind,actionButtonLabel(game,action,wardReady),!!ready);
   if (wardReady) {
     $("prompt").textContent = label + "ใช้ยันต์";
     return;
@@ -2287,7 +2346,7 @@ function localImpactFrame(now){
 function update(now, dt) {
   if (finished || (paused && !lobby)) return;
   syncTraceHold();
-  if(game.result){stopExitOpeningSounds();exitHUD.hide();if(localImpactFrame(now))return;}
+  if(game.result){stopExitOpeningSounds();if(localImpactFrame(now))return;}
   const priorRespawn=ownHunter()?.respawnSeq??0,priorDead=deadHunter();
   if (priorDead) {clearControls();}
   else if ((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor())))) {
@@ -2378,14 +2437,17 @@ function update(now, dt) {
   if (game.result) {
     if(localImpactFrame(now))return;
     teamUI.close();syncSpectator();
-    exitHUD.hide();stopExitOpeningSounds();
+    stopExitOpeningSounds();
     if(game.practice||game.hospital)return end();
     enterFilm();
     if (game.result === "won") sound("doorOpen");
     return;
   }
   refreshHUD();
-  readLines(dt,paused||spectating()||archiveWatching(actor())||!!actor()?.work);
+  // Leave queued lines intact during timed tasks; on compact screens even
+  // two lines of narration would cover the dial or route instructions.
+  readLines(dt,paused||spectating()||archiveWatching(actor())||!!actor()?.work||
+    !!actor()?.exitPose||!aidPanel.hidden||teamUI.calloutOpen||photoHeld());
   if(spectating()){ambience(now,false,false,0);return;}
   const danger = hiding() ? closetThreat(game.players[me]) : !hunting()?Math.max(...hunters(game).map(q=>q.active&&!q.delay&&!q.stun&&!isCloaked(q)?clamp(1-distance(game.players[me],q)/7,0,1):0)):0;
   if(game.hospital)hospitalAudio(game,actor(),view.yaw,now,view.hospitalSounds,hospitalSound,{enabled:!paused});

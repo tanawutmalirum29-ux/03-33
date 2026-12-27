@@ -1,4 +1,5 @@
 import { JOURNALIST,photoUsesLeft } from "./journalist-rules.js";
+import { humanCooldownMultiplier } from "./survivor-perks.js";
 import { skillCooldown } from "./ghost-perks.js";
 import { skillOf, guardUsesLeft, noviceUsesLeft } from "./abilities.js";
 
@@ -15,7 +16,8 @@ export function skillPresentation(actor, blocked=false) {
   const shadowing=id==="shadow"&&actor.shadowActive===true;
   const state=aiming||shadowing?"active":ability.passive?"passive":power>0?"active":recharge>0?"cooldown":blocked?"blocked":"ready";
   const seconds=Math.ceil(aiming?JOURNALIST.focus-(actor.photoProgress||0):power||recharge);
-  const fraction=ability.cooldown?Math.min(1,Math.max(0,recharge/Math.max(skillCooldown(actor,ability.cooldown),actor.type&&actor.skillLock>0?30:0))):0;
+  const cooldown=actor.job?ability.cooldown*humanCooldownMultiplier(actor):skillCooldown(actor,ability.cooldown);
+  const fraction=cooldown?Math.min(1,Math.max(0,recharge/Math.max(cooldown,actor.type&&actor.skillLock>0?30:0))):0;
   const label=ability.skill+(shadowing?" · คืนร่าง":aiming?" · เล็งอีก "+seconds+" วิ":ability.passive?" · ติดตัว":power?" · ทำงานอีก "+seconds+" วิ":recharge?" · รอ "+seconds+" วิ":blocked?" · ยังใช้ไม่ได้":" · พร้อมใช้");
   return {id,state,seconds,remaining,range:fraction,disabled:!!(!shadowing&&(recharge||blocked||ability.passive)),label:label+(remaining===null?"":" · เหลือ "+remaining+" ครั้ง"),title:ability.skill+" — "+ability.detail};
 }

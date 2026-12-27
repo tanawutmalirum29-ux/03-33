@@ -74,13 +74,13 @@ window.__human=()=>{
     const data=await page.evaluate(()=>{
      const h=document.querySelector("#hud").getBoundingClientRect(),turn=document.documentElement.classList.contains("turned");
      const W=turn?h.height:h.width,H=turn?h.width:h.height,rows={},overlap=[],actions=[];
-     for(const e of document.querySelectorAll("#hunterActions button,#traceCancel,#shadowRangeInfo,.hudTools>button,#liveMinimap,#timer,#place,#controls,#prompt,#stick,#notice,#soundDirections")){
+     for(const e of document.querySelectorAll("#actionGrid button,#traceCancel,#shadowRangeInfo,.hudTools>button,#liveMinimap,#timer,#place,#controls,#prompt,#stick,#notice,#soundDirections")){
       const r=e.getBoundingClientRect();
       if(!r.width||getComputedStyle(e).visibility==="hidden")continue;
       const id=e.id||"doll"+e.dataset.index,screen=[r.x+r.width/2,r.y+r.height/2];
       const logical=turn?{x:r.y-h.y,y:h.right-r.right,w:r.height,h:r.width}:{x:r.x-h.x,y:r.y-h.y,w:r.width,h:r.height};
       const button=e.matches("button");
-      if(e.closest("#hunterActions")&&id!=="shadowRangeInfo")actions.push(id);
+      if(e.closest("#actionGrid")&&id!=="shadowRangeInfo")actions.push(id);
       rows[id]={...logical,screen,disabled:e.disabled,hit:!button||document.elementFromPoint(...screen)?.closest("button")===e};
      }
      const watched=new Set([...actions,"timer","shadowRangeInfo","liveMinimap"]);

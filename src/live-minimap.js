@@ -8,6 +8,7 @@ import { walls, roomsOn, desk, panel, radio, exit, bells, locationLabel } from "
 import { stairs } from "./stairs.js";
 import { valves } from "./story.js";
 import { CONTROL_ROOM } from "./cameras.js";
+import { hunterAllyPoint } from "./hunters.js";
 import { questMarkers } from "./quest-completion.js";
 import { wave, revealed, echoLocation } from "./echo.js";
 import { listenPulse } from "./listen-perk.js";
@@ -29,6 +30,7 @@ export function liveMapData(game,viewer,task){
    if(finiteAt(at)&&at.floor===floor)dest.push({x:at.x,z:at.z,floor,...meta});
  };
  if(ghost){
+   map.ally=hunterAllyPoint(game,viewer);
    for(const q of questMarkers(game))push(map.quest,q,{kind:q.failed?"failure":"completion"});
  }else if(game.hospital){
    const tasks=hospitalQuestOverview(game).filter(t=>["open","working"].includes(t.status)||t.type==="exit"&&t.status==="done"&&exitProgress(game,t.route).open);
@@ -209,6 +211,12 @@ function drawDynamic(c,game,map,yaw){
    if(q.kind!=="ally"){c.strokeStyle="#112020";c.lineWidth=3;c.stroke();}
    c.restore();
  }
+ if(map.ally){
+   const x=X(map.ally.x),y=Y(map.ally.z);
+   c.beginPath();c.arc(x,y,11,0,Math.PI*2);c.fillStyle="#61efdb";c.fill();
+   c.strokeStyle="#062625";c.lineWidth=3;c.stroke();
+   c.beginPath();c.arc(x,y,4,0,Math.PI*2);c.fillStyle="#062625";c.fill();
+ }
  c.save();c.translate(X(map.own.x),Y(map.own.z));c.rotate(-yaw);
  c.beginPath();c.moveTo(0,-12);c.lineTo(8,8);c.lineTo(0,4);c.lineTo(-8,8);c.closePath();
  c.fillStyle="#eafff7";c.fill();c.strokeStyle="#081515";c.lineWidth=2;c.stroke();c.restore();
@@ -228,7 +236,7 @@ export function createLiveMinimap(panel,canvas,heading,cross){
  function hide(){panel.hidden=true;shown=false;prior="";}
  function update(game,viewer,task,yaw,allowed=true,now=performance.now()){
    if(!allowed||!game||!finiteAt(viewer)||viewer.eliminated||viewer.hearts===0||game.result){hide();return;}
-   const key=[!!game.hospital,!!game.dorm,viewer.floor,task?.id??task?.target,game.stage,viewer.hidden].join(":");
+   const key=[!!game.hospital,!!game.dorm,viewer.floor,viewer.type&&!!hunterAllyPoint(game,viewer),task?.id??task?.target,game.stage,viewer.hidden].join(":");
    if(shown&&key===prior&&now-last<50)return;
    const map=liveMapData(game,viewer,task);if(!map){hide();return;}
    prior=key;last=now;shown=true;panel.hidden=false;
@@ -241,8 +249,8 @@ export function createLiveMinimap(panel,canvas,heading,cross){
    const title=floorTitle(map.floor)+(count&&!map.ghost?" · จุด "+count:"");
    if(heading.textContent!==title)heading.textContent=title;
    const legend=heading.parentElement.querySelector("span");
-   if(legend){const text=map.ghost?"◆ สำเร็จ":map.quest.some(q=>q.kind==="exit")?"◆ งาน · ✓ หนี":"◆ งาน";if(legend.textContent!==text)legend.textContent=text;}
-   canvas.setAttribute("aria-label","แผนที่ "+title+" · ลูกศรคือตัวคุณ");
+   if(legend){const text=map.ally?"◉ เพื่อน":map.ghost?"◆ สำเร็จ":map.quest.some(q=>q.kind==="exit")?"◆ งาน · ✓ หนี":"◆ งาน";if(legend.textContent!==text)legend.textContent=text;legend.style.color=map.ally?"#61efdb":"";}
+   canvas.setAttribute("aria-label","แผนที่ "+title+" · ลูกศรคือตัวคุณ"+(map.ally?" · วงสีฟ้าคือเพื่อนผู้ล่า":""));
    const extra=crossFloorLabel(map.crossFloor);cross.hidden=!extra;
    if(cross.textContent!==extra)cross.textContent=extra;cross.title=extra;
  }

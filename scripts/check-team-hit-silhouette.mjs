@@ -18,12 +18,13 @@ import {recordTeamHitReveal,recordTeamDownReveal,tickTeamHitReveal,teamHitReveal
 let qaWorld,qaStale;
 window.__hitSetup=(job="runner",ghostType="warden")=>{
  resetRound();setChoice("quality","low");resize();
- qaWorld=newGame([0,1,2,3],{dormV2:true,investigation:true,ghostSlot:3,ghostType,careers:{0:job,1:"medic",2:"guard"},spawnRandom:()=>.4,rescuePilot:true});
+ qaWorld=newGame([0,1,2,3,4],{secondGhost:{slot:4,type:'warden'},dormV2:true,investigation:true,ghostSlot:3,ghostType,careers:{0:job,1:"medic",2:"guard"},spawnRandom:()=>.4,rescuePilot:true});
  begin(qaWorld,0);finishFilm();paused=true;
  Object.assign(view,{perspective:1,yaw:0,pitch:0,light:false});
  const pos=(q,x,z)=>Object.assign(q,{x,z,floor:1,v2:true,yaw:0,pitch:0,motion:0});
  pos(qaWorld.players[0],-15,-10);pos(qaWorld.players[1],-16.35,-17);pos(qaWorld.players[2],-15,-17);
- pos(qaWorld.ghost,-13.65,-17);
+ pos(qaWorld.ghost,-13.65,-17);pos(qaWorld.partner,-15,-6);
+ Object.assign(qaWorld.partner,{active:true,wakeRemaining:0,delay:0});
  Object.assign(qaWorld.ghost,{active:true,wakeRemaining:0,delay:0});
  const p=qaWorld.players[0],q=qaWorld.players[1],g=qaWorld.ghost;
  if(![p,q,g].every(a=>qaClear(a.x,a.z,a.floor,false,false,qaWorld))||qaSight(p,q,qaWorld)||qaSight(p,g,qaWorld))throw Error("fixture must be separated by authored wall");
@@ -31,16 +32,19 @@ window.__hitSetup=(job="runner",ghostType="warden")=>{
 };
 window.__hitCommand=cmd=>{
  const [p,q,r]=[qaWorld.players[0],qaWorld.players[1],qaWorld.players[2]],g=qaWorld.ghost;
+ if(cmd==="partnerBase"){p.z=-6;qaWorld.partner.z=-10;}
+ if(cmd==="partnerExpired")tickTeamHitReveal(qaWorld,2);
+ if(cmd==="partnerHit")recordTeamHitReveal(qaWorld,q,g);
  if(cmd==="hit"){recordTeamHitReveal(qaWorld,q,g);}
  if(cmd==="down"){q.downed={remaining:12};recordTeamHitReveal(qaWorld,q,g);recordTeamDownReveal(qaWorld,q);}
  if(cmd==="tick2")tickTeamHitReveal(qaWorld,2.01);
  if(cmd==="tick8")tickTeamHitReveal(qaWorld,8);
  if(cmd==="repeat"){recordTeamHitReveal(qaWorld,q,g);recordTeamHitReveal(qaWorld,r,g);}
  if(cmd==="reset"){tickTeamHitReveal(qaWorld,60);q.downed=null;}
- const recipient=cmd==="hunter"?3:cmd==="victim"?1:0;
+ const recipient=cmd.startsWith("partner")?4:cmd==="hunter"?3:cmd==="victim"?1:0;
  if(cmd==="staleGuest")qaStale={...qaWorld,teamHitReveal:teamHitRevealFor(qaWorld,0)};
  const stale=cmd==="staleGuest"||cmd==="staleExpired";
- const snap=stale?qaStale:cmd==="guest"?{...qaWorld,teamHitReveal:teamHitRevealFor(qaWorld,0)}:qaWorld;
+ const snap=cmd==="partnerGuest"?stateFor(qaWorld,4):stale?qaStale:cmd==="guest"?{...qaWorld,teamHitReveal:teamHitRevealFor(qaWorld,0)}:qaWorld;
  scene.render(cmd==="staleExpired"?103000:100000,snap,recipient,{...view,perspective:1,yaw:0,pitch:0,light:false},null);
  const canvas=document.getElementById("world"),copy=document.createElement("canvas");
  copy.width=canvas.width;copy.height=canvas.height;
@@ -92,6 +96,16 @@ window.__hitCommand=cmd=>{
    assert.equal(done.reveals.length,0);assert(done.white[0]<tail.white[0]-50);
    const repeated=await frame("repeat",type+"-multiple");assert.equal(repeated.reveals.length,3);
    const hunter=await frame("hunter",type+"-hunter");assert.equal(hunter.reveals.length,0);
+   await frame("reset","reset");
+   const before=await frame("partnerBase",type+"-partner-before");
+   const impact=await frame("partnerHit",type+"-partner-impact");
+   const remote=await frame("partnerGuest",type+"-partner-remote");
+   const after=await frame("partnerExpired",type+"-partner-expired");
+   for(const side of [0,1]){
+    assert(impact.white[side]>before.white[side]+100,JSON.stringify({before,impact}));
+    assert(remote.white[side]>before.white[side]+100,JSON.stringify({before,remote}));
+    assert(after.white[side]<impact.white[side]-100);
+   }
    cases.push({job,type,base,hit,guest,stale,staleExpired,expire,down,tail,done,repeated,hunter});
  }
  assert.deepEqual(errors,[]);

@@ -10,7 +10,7 @@ const frame=(g,slot)=>stateFor(g,slot).teamHitReveal||[];
 const near=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} != ${b}`);
 function world(dormV2=true,perk="composure"){
  const g=newGame([0,1,2,3,4,5],{dormV2,ghostSlot:4,secondGhost:dormV2?{slot:5,type:"doll",perk:"silent"}:null,ghostPerk:"silent",humanPerks:{0:perk},rescuePilot:true});
- deactivate(g.ghost);if(g.partner)deactivate(g.partner);
+ deactivate(g.ghost);if(g.partner){deactivate(g.partner);g.partner.floor=1;}
  Object.assign(g.players[1],{x:14,z:-7,floor:2});return g;
 }
 function swing(g,p,h=g.ghost,{shield=0,miss=false}={}){
@@ -24,11 +24,15 @@ const find=(g,slot,kind)=>frame(g,slot).find(r=>r.kind===kind);
 for(const dormV2 of [false,true]){
  test(`genuine ${dormV2?"V2":"classic"} strike reveals both live actors to teammate on different floor for exactly two seconds`,()=>{
   const g=world(dormV2);const p=g.players[0];swing(g,p);
-  assert.equal(p.lives,1);assert.equal(frame(g,1).length,2);assert.equal(frame(g,2).length,2);assert.equal(frame(g,0).length,0);assert.equal(frame(g,4).length,0);if(g.partner)assert.equal(frame(g,5).length,0);
+  assert.equal(p.lives,1);assert.equal(frame(g,1).length,2);assert.equal(frame(g,2).length,2);assert.equal(frame(g,0).length,0);assert.equal(frame(g,4).length,0);if(g.partner){
+    assert.deepEqual(frame(g,5),frame(g,1));
+    assert.deepEqual(teamHitRevealFor(stateFor(g,5),5),frame(g,5));
+    assert.equal(stateFor(g,5).players[0].obscured,true);
+  }
   assert.deepEqual(teamHitRevealFor(g,1),frame(g,1));assert(!("perk" in find(g,1,"hunter").actor));assert(!("items" in find(g,1,"survivor").actor));
   near(find(g,1,"hunter").remaining,2);near(find(g,1,"survivor").remaining,2);
   p.x+=.1;assert.equal(find(g,1,"survivor").actor.x,p.x);
-  ticks(g,79);near(find(g,1,"survivor").remaining,.025);ticks(g,1);assert.equal(frame(g,1).length,0);
+  ticks(g,79);near(find(g,1,"survivor").remaining,.025);ticks(g,1);assert.equal(frame(g,1).length,0);assert.equal(frame(g,5).length,0);
  });
 }
 test("actual down reveals victim 10 seconds, attacker 2 seconds; no stale viewer disclosure after elimination",()=>{
@@ -65,5 +69,26 @@ test("hospital authoritative second-hunter hit uses same cross-floor rules",()=>
  Object.assign(h,{x:0,z:-1,floor:F1,active:true,wakeRemaining:0,attack:null,delay:0,stun:0,frozen:false,power:0});
  h.yaw=attackYaw(h,p);assert(beginAttack(h));h.attack.remaining=.01;step(g,{},.025);
  assert(p.downed);assert.equal(find(g,1,"hunter").slot,9);near(find(g,1,"survivor").remaining,10);
- assert.equal(frame(g,8).length,0);assert.equal(frame(g,9).length,0);
+ assert.equal(frame(g,9).length,0);assert.equal(frame(g,8).length,2);
+ near(find(g,8,"survivor").remaining,2);assert.equal(find(g,8,"hunter").slot,9);
+ ticks(g,79);near(find(g,8,"survivor").remaining,.025);ticks(g,1);
+ assert.deepEqual(frame(g,8),[]);near(find(g,1,"survivor").remaining,8);
+});
+
+test("each hunter sees only partner strikes, including a last heart, never a shield, miss or photograph",async()=>{
+ const {recordTeamPhotoReveal}=await import("../src/team-hit-reveal.js");
+ const g=world(),a=g.ghost,b=g.partner;
+ swing(g,g.players[0],a,{miss:true});assert.deepEqual(frame(g,5),[]);
+ swing(g,g.players[0],a,{shield:3});assert.deepEqual(frame(g,5),[]);
+ recordTeamPhotoReveal(g,g.players[0],a,6);assert.deepEqual(frame(g,5),[]);
+ swing(g,g.players[0],a);ticks(g,40);swing(g,g.players[2],b);
+ assert.deepEqual(frame(g,5).map(e=>e.slot),[0,4]);
+ assert.deepEqual(frame(g,4).map(e=>e.slot),[2,5]);
+ near(find(g,5,"survivor").remaining,.975);
+ assert(!("items" in find(g,4,"survivor").actor));assert(!("perk" in find(g,4,"hunter").actor));
+ ticks(g,39);assert.deepEqual(frame(g,5),[]);assert.equal(frame(g,4).length,2);
+ removePlayer(g,2);assert.deepEqual(frame(g,4),[]);
+ const last=world();last.rescuePilot=false;last.players[0].lives=1;
+ swing(last,last.players[0]);assert(last.players[0].eliminated);
+ near(find(last,5,"survivor").remaining,2);last.partner.hearts=0;assert.deepEqual(frame(last,5),[]);
 });

@@ -1,5 +1,5 @@
 import { CURSED_DOLL } from "./cursed-doll.js";
-import { setActionIcon } from "./hunter-ui.js";
+import { setActionIcon } from "./action-ui.js";
 
 // Independent controls share the same presentation in production and browser QA.
 export function syncCursedDollControls(controls,list,{shown,blocked=false}){
@@ -13,7 +13,7 @@ export function syncCursedDollControls(controls,list,{shown,blocked=false}){
    b.style.setProperty("--doll-progress",Math.round(progress*360)+"deg");
    b.style.setProperty("--doll-signal",String(s.signal||0));
    setActionIcon(b,s.locked?"hunt-lock":"skill-cursedDoll");
-   const timer=b.querySelector("b"),caption=b.querySelector(".hunterCaption");
+   const timer=b.querySelector("b"),caption=b.querySelector(".actionCaption");
    const time=s.remaining>0&&!s.locked?String(Math.ceil(s.remaining)):"";
    const text=(s.locked?"ล็อก":s.placed?"สลับ":"วาง")+" "+(i+1);
    if(timer.textContent!==time)timer.textContent=time;

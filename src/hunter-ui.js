@@ -1,29 +1,19 @@
+import { setActionIcon, setText } from "./action-ui.js";
 import { INITIAL_SKILL_LOCK } from "./hunter-skill-lock.js";
 import { PERKS, GOLD_COOLDOWN, perkActionReady } from "./ghost-perks.js";
 import { LISTEN, listening, remainingListens } from "./listen-perk.js";
 import { TRACE, remainingTraces, traceReady } from "./trace-state.js";
 
-const skillNames={warden:"พุ่ง",blackout:"ล่องหน",shadow:"ร่างเงา"};
 const perkNames={listen:"ฟังเสียง",golden:"ร่างทอง",trace:"วาร์ป"};
 const recharge={listen:LISTEN.cooldown,golden:GOLD_COOLDOWN,trace:TRACE.cooldown};
 const interactionIcons={doorForce:"break",ghostWardrobe:"search",roomLight:"light",switch:"light",lift:"lift",liftCall:"lift",locked:"lock",busy:"lock"};
 const verbs={doorForce:"พัง",ghostWardrobe:"ค้น",busy:"รอ",locked:"ล็อก",lift:"ลิฟต์"};
 
-function setText(node,value){
-  if(node.textContent!==value)node.textContent=value;
-}
-export function setActionIcon(button,id){
-  const icon=button.querySelector("use");
-  if(icon.getAttribute("href")!=="#i-"+id)icon.setAttribute("href","#i-"+id);
-}
-export function syncHunterSkill(button,g){
-  setText(button.querySelector(".hunterCaption"),skillNames[g.type]||"สกิล");
-}
 export function syncInteractionButton(button,action){
   button.hidden=!action||action.kind==="liftCall"&&action.verb==="เข้า";
   if(button.hidden)return;
   button.disabled=action.kind==="locked"||action.kind==="busy";
-  setText(button.querySelector(".hunterCaption"),verbs[action.kind]||action.verb||"ใช้");
+  setText(button.querySelector(".actionCaption"),verbs[action.kind]||action.verb||"ใช้");
   setActionIcon(button,"hunt-"+(interactionIcons[action.kind]||"door"));
   button.setAttribute("aria-label",action.text+" · E");
 }
@@ -44,7 +34,7 @@ export function syncHunterPerk(button,g,holding){
   button.disabled=!aiming&&!canUseHunterPerk(g);
   button.dataset.state=aiming?"aiming":activeTime>0?"active":spent?"spent":lockTime>0?"cooldown":button.disabled?"blocked":"ready";
   setActionIcon(button,"perk-"+id);
-  setText(button.querySelector(".hunterCaption"),listening(g)?"ยกเลิก":aiming?"ปล่อย":spent?"หมด":perkNames[id]);
+  setText(button.querySelector(".actionCaption"),listening(g)?"ยกเลิก":aiming?"ปล่อย":spent?"หมด":perkNames[id]);
   const count=button.querySelector(".perkUses");
   count.hidden=left===null;
   if(left!==null)setText(count,String(left));

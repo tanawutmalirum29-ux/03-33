@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newGame } from "../src/game.js";
+import { newGame,stateFor } from "../src/game.js";
 import { liveMapData, floorProjection } from "../src/live-minimap.js";
+import { F1 } from "../src/hospital-plan.js";
 import { mission } from "../src/story.js";
 import { dormMission, objectives, target } from "../src/dorm-quests.js";
 import { publishQuestCompletion } from "../src/quest-completion.js";
@@ -32,7 +33,7 @@ test("short search marks candidate wing rooms, not actual hidden fuse drawer; cr
  m=liveMapData(g,p,{target:"stairs"});
  assert.ok(m.quest.length&&m.quest.every(q=>q.kind==="stairs"&&q.floor===p.floor));
 });
-test("hunter sees only current-floor completed public objectives, not active targets, survivors, ally or drops",()=>{
+test("hunter sees only current-floor completed public objectives, not active targets, survivors, off-floor ally or drops",()=>{
  const g=world(true,true),primary=g.ghost,secondary=g.partner;
  Object.assign(primary,{x:-8,z:0,floor:1,active:true});
  Object.assign(secondary,{x:8,z:0,floor:2,active:true});
@@ -98,4 +99,27 @@ test("hospital minimap pins authored available work and anonymous completion on 
  publishQuestCompletion(g,{floor:F1,x:0,z:0});h.floor=F1;
  const view=liveMapData(g,h,null);assert(view.quest.some(q=>q.kind==="completion"));assert(view.quest.every(q=>q.kind==="completion"&&q.floor===F1));
  h.floor=F2;assert.equal(liveMapData(g,h,null).quest.length,0);
+});
+
+test("both hunter map views show a same-floor teammate, including a cloaked ally, without sharing the pin with survivors",async()=>{
+ const {hunterAllyPoint}=await import("../src/hunters.js");
+ for(const map of ["dorm","hospital"]){
+  const floor=map==="hospital"?F1:1;
+  const g=newGame([0,1,2],{map,dormV2:map==="dorm",ghostSlot:1,ghostType:"blackout",secondGhost:{slot:2,type:"warden"}});
+  Object.assign(g.ghost,{active:true,power:5,x:8,z:0,floor});
+  Object.assign(g.partner,{active:true,x:-8,z:-2,floor});
+  for(const [h,other] of [[g.ghost,g.partner],[g.partner,g.ghost]]){
+   const snap=stateFor(g,h.slot),expected={x:other.x,z:other.z,floor};
+   assert.deepEqual(liveMapData(g,h,{}).ally,expected);
+   assert.deepEqual(liveMapData(snap,snap.ghost,{}).ally,expected);
+   assert.equal(hunterAllyPoint(snap,snap.ghost,floor+1),null);
+  }
+  const human=stateFor(g,0);assert(!("allyMapPoint" in human.ghost));assert(!("x" in human.ghost));
+  assert.equal(hunterAllyPoint(g,g.players[0]),null);
+  for(const state of [{floor:floor+1},{floor,transit:{y:1}},{transit:null,hearts:0}]){
+   Object.assign(g.ghost,state);
+   assert.equal(liveMapData(g,g.partner,{}).ally,null);
+   assert(!stateFor(g,2).partner.allyMapPoint);
+  }
+ }
 });
