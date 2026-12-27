@@ -1,3 +1,4 @@
+import {scoreSnapshot,scoreSnapshotByKey,scoreTotal} from "./score-system.js";
 // Host-only initial roster and immutable terminal outcome. The mechanical
 // result still drives map-specific escape, cutscene and retry behavior.
 import { displayName } from "./player-name.js";
@@ -25,13 +26,13 @@ export function noteRoundDeparture(game,slot){
  const p=game.players[slot],row=game.roundOutcomeRoster.survivors.find(r=>r.slot===Number(slot));
  if(p&&row){
   const status=currentStatus(game,slot,p);
-  Object.assign(row,stats(p),{disconnected:true,status:status==="not-escaped"?"disconnected":status});
+  Object.assign(row,stats(p),{performance:scoreSnapshot(game,p),disconnected:true,status:status==="not-escaped"?"disconnected":status});
   if(p.escapeRoute!=null)row.escapeRoute=p.escapeRoute;
   return;
  }
  const current=orderedHunters(game),index=current.findIndex(g=>g.slot===slot);
  const hunter=game.roundOutcomeRoster.hunters[index];
- if(hunter){Object.assign(hunter,hunterStats(current[index]),{disconnected:true,status:"disconnected"});}
+ if(hunter){Object.assign(hunter,hunterStats(current[index]),{performance:scoreSnapshot(game,current[index]),disconnected:true,status:"disconnected"});}
 }
 
 export function finishRound(game,mechanicalResult,reason){
@@ -52,12 +53,13 @@ export function finishRound(game,mechanicalResult,reason){
   // Keep the original dorm compatibility mode independent.
   const escaped=game.dorm||game.hospital?actualEscapes.has(row.slot):mechanicalResult==="won"&&!!p&&!p.eliminated;
   const status=escaped?"escaped":p?.eliminated?"dead":row.disconnected?(row.status==="dead"?"dead":"disconnected"):"not-escaped";
-  return Object.freeze({...row,...(p?stats(p):{}),status,...(p?.escapeRoute!=null?{escapeRoute:p.escapeRoute}:{})});
+  const performance=scoreSnapshotByKey(game,String(row.slot));
+  return Object.freeze({...row,...(p?stats(p):{}),performance,score:scoreTotal(performance),status,...(p?.escapeRoute!=null?{escapeRoute:p.escapeRoute}:{})});
  });
  const escaped=survivors.filter(row=>row.status==="escaped").length,total=survivors.length;
  const winner=escaped*2>total?"survivors":escaped*2===total&&total>0?"draw":"hunter";
  const currentHunters=orderedHunters(game);
- const hunters=roster.hunters.map((row,index)=>Object.freeze({...row,...(row.disconnected?{}:hunterStats(currentHunters[index]))}));
+ const hunters=roster.hunters.map((row,index)=>{const performance=row.disconnected?row.performance??{}:scoreSnapshot(game,currentHunters[index]);return Object.freeze({...row,...(row.disconnected?{}:hunterStats(currentHunters[index])),performance,score:scoreTotal(performance,true)})});
  game.roundOutcome=Object.freeze({winner,total,escaped,survivors:Object.freeze(survivors),hunters:Object.freeze(hunters)});
  return true;
 }

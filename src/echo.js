@@ -1,3 +1,4 @@
+import {scoreActiveSkill} from "./score-system.js";
 import { hunters,asHunter } from "./hunters.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { isCloaked } from "./ghost-powers.js";
@@ -76,4 +77,13 @@ export function nearbyGhost(game,p,previous=false){
 export function nearGhostSignal(game,p,previous=false,enabled=true){
  const active=enabled&&(nearbyGhost(game,p,previous)||!!game?.partner&&nearbyGhost({...game,ghost:game.partner},p,previous));
  return {active,play:active&&!previous};
+}
+
+// Called once per low-frequency score sample; count a cane pulse only when its
+// real wave reaches a living, visible-to-echo hunter while a teammate can see it.
+export function scoreEchoEffect(game,p){
+ if(p.job!=="blind"||!p.echo||p.power<=0)return;
+ for(const h of hunters(game)){if(!h.active||h.hearts===0||h.transit||h.delay||isCloaked(h))continue;
+  if(Object.values(game.players).some(q=>!q.eliminated&&!q.downed&&(!game.hospital||together(q,h))&&wave(p,q)&&echoDistance(p.echo,h)<=wave(p,q).radius)){scoreActiveSkill(game,p);break}
+ }
 }

@@ -17,7 +17,12 @@ const inspect=(root,limit)=>{
     if(!o.isMesh)return;
     meshes++;vertices+=o.geometry.attributes.position.count;
     assert.equal(o.geometry.attributes.tint.count,o.geometry.attributes.position.count);
-    assert(Object.values(mats).includes(o.material));
+    if(o.userData.hopeEye){
+      assert.equal(o.parent,root.userData.rig.hopeEyes);
+      assert(root.userData.ownedMaterials.includes(o.material));
+      assert(o.material.isMeshBasicMaterial&&o.material.depthTest&&o.material.depthWrite);
+      assert(o.geometry.index.count/3<=128,"two pupils have a bounded geometry budget");
+    }else assert(Object.values(mats).includes(o.material));
   });
   assert(meshes>10&&meshes<=limit,"mesh count "+meshes);
   assert(vertices<100000,"vertex budget "+vertices);
@@ -107,9 +112,9 @@ test("new Warden is a complete articulated faceted model, with gravity-aligned k
     const tint=o.geometry.attributes.tint.array;
     if(tint.some((v,i)=>Math.abs(v-tint[i%3])>.025))varied=true;
   });
-  assert.equal(meshes,20,"hidden thighs omitted under continuous dress; lower boots and complete rig remain");
+  assert.equal(meshes,21,"20 base rig meshes plus one merged Hope Extinguished eye mesh");
   assert(rig.legs.every(l=>l.knee.parent===l.hip&&l.foot.parent===l.knee));
-  assert(vertices<30000 && triangles<25448,"mobile geometry budget");
+  assert(vertices<30000+108 && triangles<25448+128,"mobile geometry budget");
   assert(varied,"sculpted face/cloth planes need baked surface variations");
   for(const state of [{moving:0,portrait:true,lookYaw:.75,lookPitch:.22},{moving:2.9},{moving:0,windup:.65},{stun:2}]){
     root.rotation.y=-.95;
@@ -157,9 +162,9 @@ test("haunted nurse has two dark sewn 3D buttons, an original ceramic rig and ex
   assert(rig.legs.every(l=>l.knee.parent===l.hip));
   let meshes=0,tri=0,vertices=0;
   root.traverse(o=>{if(o.isMesh){meshes++;tri+=o.geometry.index.count/3;vertices+=o.geometry.attributes.position.count;}});
-  assert.equal(meshes,22,"articulated doll with a separate upper arm");
+  assert.equal(meshes,23,"22 articulated doll meshes plus one merged Hope Extinguished eye mesh");
   assert.equal(rig.arms[0].link.parent,rig.arms[0].socket);assert.equal(rig.arms[0].socket.parent,rig.arms[0].shoulder);
-  assert(tri<25000&&vertices<30000,"maintain mobile geometry budget");
+  assert(tri<25000+128&&vertices<30000+108,"maintain mobile geometry budget");
   const rolls=new Set();
   for(let i=0;i<100;i++){
     poseGhost(root,{active:true,moving:i<50?0:3,windup:i>75?.55:0},.05,i*.05);

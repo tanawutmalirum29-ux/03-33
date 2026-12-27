@@ -1,3 +1,4 @@
+import {scoreWholeQuest,scoreEvent} from "./score-system.js";
 import {publishQuestCompletion} from "./quest-completion.js";
 import {hasMedkitCache,takeMedkitCache} from "./medkit-cache.js";
 import { insideLiftBounds,inLiftDoorway,liftAlignedFloor,liftDoorFraction,liftCabinOpenFraction,liftCarY,LIFT_DOOR_SECONDS } from "./hospital-lifts.js";
@@ -715,7 +716,7 @@ export function hospitalQuestOverview(game){
   });
 }
 function performQuest(game,p,point,id,request,type,seconds){
-  if(game.questEnabled!==true)return request===true;
+  if(game.questEnabled!==true){if(request===true)scoreWholeQuest(game,p,id);return request===true;}
   return questAttempt(game,p,questSpec(point,id,type,seconds),request);
 }
 // A closed door occludes an aim ray to its centre. Test the near face,
@@ -1077,6 +1078,7 @@ export function hospitalWarp(game,g,request){
     !actors.some(p=>p&&p!==g&&!p.eliminated&&[p,p.transit?.end].some(a=>a?.floor===q.floor&&Math.hypot(q.x-a.x,q.z-a.z)<3)));
   if(!point)return false;
   Object.assign(g,point,{warpWait:45,delay:1.5,trail:null,roam:null,heard:null,noises:[],motion:0});
+  if(Object.values(game.players).some(p=>!p.eliminated&&!p.hidden&&!p.hospitalHide&&p.floor===g.floor&&distance(g,p)<=5.4&&sight(g,p,game)))scoreEvent(game,g,"skill");
   return true;
 }
 
@@ -1084,7 +1086,7 @@ export function hospitalWarp(game,g,request){
 // Engineering assistance commits only through the actual graph callback.
 // No actor inventory, route preparation, panel, or final story command can
 // enter this path. The node has the same dependency check as normal action.
-export function grantHospitalLinkCheckpoint(game,id){
+export function grantHospitalLinkCheckpoint(game,id,owner){
   const h=game.hospital;
   if(!h?.questMode||game.result)return false;
   const node=graphFor(h).byId.get(id),done=doneIds(h);
@@ -1095,5 +1097,5 @@ export function grantHospitalLinkCheckpoint(game,id){
     if(!recordGraphCompletion(h,node.chapter,node.index))return false;
     publishQuestCompletion(game,node.task);
     return true;
-  });
+  },owner);
 }

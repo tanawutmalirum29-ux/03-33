@@ -1,3 +1,4 @@
+import {scoreEvent} from "./score-system.js";
 import {taskLinkLocked} from "./task-link-lock.js";
 // Host-authoritative, interruptible final opening. The state belongs to the
 // exit, not the worker. A client can request a local interaction or cancel;
@@ -65,6 +66,7 @@ export function cancelExitOpening(game,p){
  return true;
 }
 function markOpen(game,record,id,p){
+ scoreEvent(game,p,"exitOpen");
  record.elapsed=EXIT_OPEN_SECONDS;record.open=true;record.owner=null;delete record.nextSound;delete p.exitPose;
  if(game.dorm&&!game.dorm.done.includes(id))game.dorm.done.push(id);
  if(game.hospital){
@@ -131,6 +133,7 @@ export function finishIndividualEscape(game,p,id){
  cancelQuestWork(game,p);delete p.work;delete p.repair;delete p.rescuing;
  Object.assign(p,{escaped:true,escapeRoute:id,eliminated:true,running:false,light:false,motion:0,motionX:0,motionZ:0,power:0,recharge:0,shield:0,camera:null});
  escaped.push(game.dorm?String(slot):Number(slot));
+ scoreEvent(game,p,"escaped");
  if(game.dorm)map.exit??=id;
  else if(map.escapedRoute==null){map.escapedRoute=id;map.escapedBy=Number(slot);map.escape=HOSPITAL_NAMES[id];}
  // All other survivors remain in the live game until they escape, die,

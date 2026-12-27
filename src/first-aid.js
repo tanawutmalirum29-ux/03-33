@@ -1,3 +1,4 @@
+import {scoreEvent} from "./score-system.js";
 // Round authority owns boxes, target reservations, clocks and timing challenges.
 // Clients send only target/item/attempt IDs; nothing can assert progress or a hit.
 import { distance, sight } from "./floor.js";
@@ -102,7 +103,7 @@ export function tickFirstAid(g,dt,random=Math.random){
   a.progress[k]=(a.progress[k]||0)+travel;s.next-=travel;
   if(a.progress[k]>=FIRST_AID.seconds-1e-8){
     const i=p.items.findIndex(i=>i.id===s.item&&i.type==="medkit");
-    if(i>=0&&q.lives<FIRST_AID.maxHearts){p.items.splice(i,1);q.lives=Math.min(FIRST_AID.maxHearts,q.lives+1);}
+    if(i>=0&&q.lives<FIRST_AID.maxHearts){p.items.splice(i,1);q.lives=Math.min(FIRST_AID.maxHearts,q.lives+1);if(p!==q)scoreEvent(g,p,"heal");}
     for(const x of Object.keys(a.progress))if(x.endsWith(":"+s.item))delete a.progress[x];
     end(g,s,false);continue;
   }

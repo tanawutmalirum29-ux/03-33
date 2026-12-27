@@ -1,3 +1,4 @@
+import {scoreEvent} from "./score-system.js";
 import {lightbornMultiplier} from "./ghost-perks.js";
 // Host-authoritative, continuous exposure by one survivor. No charge is
 // accumulated during resistance; an interrupted beam starts over from zero.
@@ -28,6 +29,8 @@ export function tickBeamStop(game,dt,canStun){
    p[charge(game)]=eligible.includes(p)?Math.min(LIGHT_CHARGE_SECONDS,(p[charge(game)]||0)+dt):0;
  g.beamCharge=Math.max(0,...eligible.map(p=>p[charge(game)]));
  if(g.beamCharge+EPS>=LIGHT_CHARGE_SECONDS){
+   const owner=eligible.find(p=>p[charge(game)]+EPS>=LIGHT_CHARGE_SECONDS);
+   if(owner)scoreEvent(game,owner,"stop");
    g.frozen=true;g.beamHold=0;clearBeamCharge(game);
  }
  return lit;

@@ -18,6 +18,7 @@ function loss(caught) {
   if (caught) {
     Object.assign(g.ghost, { active: true, floor:3, victim: "0", windup: RULES.windup, x: .1, z: 2 });
     g.ghost.yaw=attackYaw(g.ghost,g.players[0]);assert(beginAttack(g.ghost));g.ghost.attack.remaining=.01;
+    g.players[0].lives=1;
     g.seconds = 17;
   } else g.seconds = .01;
   step(g, {}, .02);
@@ -39,7 +40,7 @@ test("intro travels outside to inside, rings before May speaks and ends in darkn
   assert.equal(advance(.02), null);
 });
 
-test("the real last penalty selects a different reconstruction from a timeout", () => {
+test("the real last-heart defeat selects a different reconstruction from a timeout", () => {
   const caught = loss(true), timeout = loss(false);
   assert.deepEqual(actions(caught), ["caught", "locked"]);
   assert.equal(caught.lastCatch.z, 1.42);

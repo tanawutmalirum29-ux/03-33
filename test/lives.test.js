@@ -35,7 +35,7 @@ test("authoritative two lives: first catch wounds in place, final catch ends sol
     for(let hit=1;hit<RULES.lives;hit++){
       const before=game.seconds;
       encounter(game,0);
-      assert(game.seconds<before-RULES.penalty);
+      assert(game.seconds<before);
       assert.equal(game.ghost.delay,2.8);assert.equal(game.ghost.z,-6.4);
       assert.equal(p.lives,RULES.lives-hit);
       assert(!p.eliminated);

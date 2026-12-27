@@ -44,13 +44,13 @@ export function validLinkSource(game,p,id){
  const s=linkStation(game,id);
  return !!(s?.sourceSupported&&s.unlocked&&!s.started&&!s.done&&s.owner==null&&p?.job&&!p.eliminated&&!p.downed&&!p.transit&&!p.hidden&&!p.hospitalHide&&p.camera==null&&!taskLinkLocked(game,p)&&p.floor===s.floor&&distance(p,s)<=s.reach&&sight(p,s,game));
 }
-export function applyLinkUnits(game,id,units=1){
+export function applyLinkUnits(game,id,units=1,owner){
  if(!Number.isInteger(units)||units<=0||game.result)return 0;
  const s=linkStation(game,id);
  if(!s?.supported||!s.unlocked||s.done)return 0;
  let applied=0;
  for(let i=0;i<Math.min(units,2);i++){
-  const ok=game.hospital?grantHospitalLinkCheckpoint(game,id):grantDormLinkCheckpoint(game,id);
+  const ok=game.hospital?grantHospitalLinkCheckpoint(game,id,owner):grantDormLinkCheckpoint(game,id,owner);
   if(!ok)break;applied++;
  }
  return applied;

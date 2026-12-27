@@ -49,13 +49,13 @@ test("all hunters eligible, passive, private before activation; both map transit
   tick(g);assert(h.hopeExtinguished);
  }
 });
-test("all physical attacks consume one penalty, one catch and one rescue down, keep standard wipe",()=>{
+test("all physical attacks consume one catch and one rescue down, keep standard wipe",()=>{
  for(const map of ["legacy","dorm","hospital"])for(const type of Object.keys(ghosts)){
   const g=world({map,type}),p=g.players[0],h=g.ghost;complete(g);
   const secs=g.seconds,n=hit(g);
   assert.equal(p.lives,1,type);assert(p.downed,type);assert.equal(p.downCount,1,type);
   assert.equal(g.rescueStats.downs,1);assert.equal(p.hits,0);assert.equal(h.attack.duration,HIT_RECOVERY_SECONDS);
-  assert(Math.abs(g.seconds-(secs-RULES.penalty-n*dt))<1e-7);
+  assert(Math.abs(g.seconds-(secs-n*dt))<1e-7);
   assert(finishDown(g,p));assert.equal(p.lives,1);assert(p.shield>0);
  }
 });
