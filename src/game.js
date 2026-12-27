@@ -205,7 +205,7 @@ export function stateFor(game, slot) {
   return asHunter(game,g,()=>projectState(game,slot));
 }
 function publicShadowHunter(g){
- const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,...rest}=g;
+ const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,shadowWalkDir,shadowWalkOut,shadowWalkOutTime,...rest}=g;
  if(rest.shadowRush){const {path,start,...rush}=rest.shadowRush;rest.shadowRush=rush;}
  return rest;
 }

@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as T from "three";
+import {newGame} from "../src/game.js";
+import {createShadowVisual} from "../src/shadow-visual.js";
+import {inShadowZone,shadowIndex,shadowChunkRevision,shadowChunkCells,SHADOW_CHUNK_CELLS,SHADOW_CELL} from "../src/shadow-zone.js";
+import {hospitalPlans} from "../src/hospital-plan.js";
+const make=(options)=>newGame([0,8],{...options,ghostSlot:8,ghostType:"shadow",spawnRandom:()=>.5});
+const key=(x,z)=>Math.round(x*100)+":"+Math.round(z*100);
+function cells(mesh,at,radius){
+ const m=new T.Matrix4(),out=new Map(),alpha=mesh.geometry.getAttribute("shadowAlpha"),c=new T.Color();
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,m);const e=m.elements;if(!e[0]&&!e[5]&&!e[10])continue;
+  if(Math.hypot(e[12]-at.x,e[14]-at.z)>radius)continue;
+  mesh.getColorAt(i,c);out.set(key(e[12],e[14]),{x:e[12],z:e[14],floor:at.floor,alpha:alpha.getX(i),r:c.r,g:c.g,b:c.b});
+ }
+ return out;
+}
+test("dark actual shadow stays near the player across chunk boundaries, remote updates and test-mode toggle",()=>{
+ const game=make({dormV2:true}),p=game.ghost;game.practice=true;Object.assign(p,{x:-3.95,z:-15.55,floor:2,shadowActive:true});
+ const scene=new T.Scene(),v=createShadowVisual(scene),view={shadowDebug:{zones:true}};
+ const group=scene.getObjectByName("shadow-zones-local");
+ for(let i=0;i<80;i++)v.update(game,p,view);
+ const mesh=group.children.find(c=>c.isInstancedMesh);assert(mesh);const before=cells(mesh,p,3);assert(before.size>100);
+ const values=[...before.values()];assert(Math.min(...values.map(c=>c.alpha))<.7);assert(Math.max(...values.map(c=>c.alpha))>.85);
+ for(const c of values.filter((_,i)=>i%11===0)){assert(inShadowZone(game,c));assert(c.r<.1&&c.g<.1&&c.b<.1);}
+ // Player crosses chunk boundaries. Adjacent completed chunks must
+ // still be visible on the very first frame, not progressively recreated.
+ p.x+=2.15;const common=[...before].filter(([,c])=>Math.hypot(c.x-p.x,c.z-p.z)<1.5);assert(common.length>10);
+ v.hide();v.update(game,p,view);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
+ const after=cells(mesh,p,1.5);for(const [k] of common)assert(after.has(k),k);
+ game.dorm.cartZ+=1;v.update(game,p,view);const remote=cells(mesh,p,1.5);for(const [k] of common)assert(remote.has(k));
+ p.shadowActive=false;v.update(game,p,view);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
+ view.shadowDebug.zones=false;v.update(game,p,view);assert(!group.visible);
+ view.shadowDebug.zones=true;v.update(game,p,view);assert(group.visible);assert.equal(group.children.find(c=>c.isInstancedMesh),mesh);
+});
+test("changing an actual hospital door invalidates only nearby chunk, not far stable region",()=>{
+ const g=make({map:"hospital"}),f=11,d=hospitalPlans[f].doors[0];g.hospital.closed[d.id]=true;
+ const size=SHADOW_CHUNK_CELLS*SHADOW_CELL,cx=Math.floor(d.x/size),cz=Math.floor(d.z/size),a=shadowIndex(g,f);
+ const nearby=shadowChunkRevision(a,cx,cz,g),far=shadowChunkRevision(a,cx+20,cz+20,g);
+ g.hospital.closed[d.id]=false;const b=shadowIndex(g,f);
+ assert.notEqual(shadowChunkRevision(b,cx,cz,g),nearby);assert.equal(shadowChunkRevision(b,cx+20,cz+20,g),far);
+ for(const c of shadowChunkCells(g,b,cx,cz))assert(inShadowZone(g,c));
+});

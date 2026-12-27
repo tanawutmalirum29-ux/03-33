@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
-import {shadowCells,shadowCell,inShadowZone,inspectShadowDash,shadowSources,auditShadow,shadowStep,findShadowEntry,SHADOW_CELL} from "../src/shadow-zone.js";
+import {shadowCells,shadowCell,inShadowZone,inspectShadowDash,shadowSources,auditShadow,shadowStep,findShadowEntry,shadowBoundaryNormal,SHADOW_CELL,SHADOW_WIDTH} from "../src/shadow-zone.js";
 import {useShadow,beginShadowRush,tickShadowRush,shadowWalk,endShadow,shadowActive,SHADOW} from "../src/shadow-skill.js";
 import {activate,stunGhost,ghosts} from "../src/abilities.js";
 import {beginAttack,attackReady,attackRules} from "../src/ghost-combat.js";
@@ -69,9 +69,9 @@ test("open-space walk fails, miss or collision ends exactly at last safe positio
   assert(clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g));assert(Math.hypot(preview.end.x-p.x,preview.end.z-p.z)<1e-6);
   // A proven gap-crossing route has intermediate walkable but non-shadow
   // positions: walking along the same direction must fail inside the gap.
-  const walkAt=g.hospital?{x:48.75,z:-26.55,floor:12,yaw:Math.PI/8}:{x:4.05,z:-15.55,floor:2,yaw:Math.PI*3/8};
+  const walkAt=g.hospital?{x:45.95,z:-28.95,floor:12,yaw:-Math.PI/4}:{x:-3.95,z:-15.55,floor:2,yaw:0};
   Object.assign(p,walkAt,{recharge:0,shadowReform:0});assert(useShadow(g,p));
-  shadowWalk(g,p,{...idle,yaw:walkAt.yaw-Math.PI,forward:1},.3,5);
+  shadowWalk(g,p,{...idle,yaw:walkAt.yaw-Math.PI,forward:1},1,4);
   assert(!shadowActive(p),"ordinary walk out of strip fails");assert.equal(p.shadowReason,"walked-out");
 
  }
@@ -93,7 +93,7 @@ test("shadow skill and debug result remain host-authoritative; guest shadow dash
  assert.equal(ghosts.shadow.cooldown,20);
 });
 test("real map gaps crossed by a legal full rush, never require intermediate shadow",()=>{
- for(const [opts,at] of [[maps[0],{x:4.05,z:-15.55,floor:2,yaw:Math.PI*3/8}],[maps[1],{x:48.75,z:-26.55,floor:12,yaw:Math.PI/8}]]){
+ for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.55,floor:2,yaw:Math.PI*7/4}],[maps[1],{x:45.65,z:-28.95,floor:12,yaw:Math.PI*3/2}]]){
   const g=fixture(opts),p=g.ghost;Object.assign(p,at);
   const r=inspectShadowDash(g,p,p.yaw);assert(r.success);assert(r.path.some(q=>!inShadowZone(g,q)));
   assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,.15);
@@ -126,7 +126,7 @@ test("bot selects host-valid dashed route instead of impossible direct shot",asy
  }
 });
 test("real stair transitions retain native floor and collision on both maps",()=>{
- const cases=[[maps[0],{x:-20.85,z:-10.95,floor:2,yaw:0},1],[maps[1],{x:-42.45,z:27.45,floor:11,yaw:Math.PI/2},12]];
+ const cases=[[maps[0],{x:-20.85,z:-10.85,floor:2,yaw:0},1],[maps[1],{x:-42.45,z:27.05,floor:11,yaw:Math.PI/2},12]];
  for(const [opts,at,destination] of cases){
   const g=fixture(opts),p=g.ghost;Object.assign(p,at);
   const preview=inspectShadowDash(g,p,p.yaw);assert(preview.success);assert.equal(preview.end.floor,destination);
@@ -182,4 +182,23 @@ test("stun during automatic entry cancels and begins cooldown, no teleport",()=>
  const g=fixture(maps[0]),p=g.ghost;Object.assign(p,entryCases[0].near);
  assert(useShadow(g,p));tickShadowRush(g,p,.025);assert(p.shadowRush?.entry);
  const at={x:p.x,z:p.z};assert(stunGhost(g,2));assert(!shadowActive(p));assert.equal(p.recharge,20);assert(!p.shadowRush);assert.equal(p.x,at.x);assert.equal(p.z,at.z);
+});
+
+test("wider actual band and assisted walk: diagonal input keeps sliding; a short straight nudge never exits",()=>{
+ assert.equal(SHADOW_WIDTH,.75);
+ for(const [opts,at] of [[maps[0],{x:-3.95,z:-15.05,floor:2}],[maps[1],{x:45.81,z:-28.81,floor:12}]]){
+  for(const side of [-1,1]){
+   const g=fixture(opts),p=g.ghost;Object.assign(p,at);assert(useShadow(g,p));
+   const n=shadowBoundaryNormal(g,p),yaw=Math.atan2(n.x,n.z)+side*Math.PI/3;
+   for(let i=0;i<20;i++){shadowWalk(g,p,{...idle,yaw:yaw-Math.PI,forward:1},.025,4);assert(shadowActive(p));assert(inShadowZone(g,p));}
+   assert(Math.hypot(p.x-at.x,p.z-at.z)>.75,"must actually slide rather than merely freeze");
+   assert.equal(p.recharge,0);
+  }
+  const g=fixture(opts),p=g.ghost;Object.assign(p,at);assert(useShadow(g,p));
+  const n=shadowBoundaryNormal(g,p),yaw=Math.atan2(n.x,n.z),input={...idle,yaw:yaw-Math.PI,forward:1};
+  for(let i=0;i<5;i++){shadowWalk(g,p,input,.025,4);assert(shadowActive(p));assert(inShadowZone(g,p));}
+  shadowWalk(g,p,idle,.025,4);assert.equal(p.shadowWalkOut,0);
+  for(let i=0;i<60&&shadowActive(p);i++)shadowWalk(g,p,input,.025,4);
+  assert(!shadowActive(p));assert.equal(p.shadowReason,"walked-out");assert.equal(p.recharge,20);
+ }
 });

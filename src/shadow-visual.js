@@ -1,18 +1,86 @@
 import * as T from "three";
-import {shadowCellStream,shadowRevision,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL} from "./shadow-zone.js";
+import {shadowIndex,shadowChunkRevision,shadowChunkCells,shadowSources,auditShadow,inspectShadowDash,SHADOW_CELL,SHADOW_WIDTH,SHADOW_CHUNK_CELLS} from "./shadow-zone.js";
 import {height} from "./stairs.js";
 
 export function createShadowVisual(scene){
  const group=new T.Group();group.name="shadow-zones-local";group.visible=false;scene.add(group);
  const plane=new T.PlaneGeometry(SHADOW_CELL,SHADOW_CELL);plane.rotateX(-Math.PI/2);
  const marker=new T.RingGeometry(.04,.085,8);marker.rotateX(-Math.PI/2);
- const mat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,side:T.DoubleSide});
+ const mat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,side:T.DoubleSide});
+ // Per-cell opacity from the host's actual collider band. Its two edges
+ // are almost black, with a lighter translucent centre, never a green grid.
+ mat.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nattribute float shadowAlpha; varying float vShadowAlpha;").replace("#include <begin_vertex>","#include <begin_vertex>\nvShadowAlpha=shadowAlpha;");
+  shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying float vShadowAlpha;").replace("#include <color_fragment>","#include <color_fragment>\ndiffuseColor.a*=vShadowAlpha;");
+ };
+ mat.customProgramCacheKey=()=>"shadow-real-band-v2";
+ const chunkSize=SHADOW_CHUNK_CELLS*SHADOW_CELL,perChunk=SHADOW_CHUNK_CELLS**2,radiusChunks=6,slots=(radiusChunks*2+1)**2;
+ const hiddenMatrix=new T.Matrix4().makeScale(0,0,0);
  const markMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide});
  const oldPathMat=new T.LineBasicMaterial({color:0xeba96b,transparent:true,opacity:.85,depthWrite:false});
  const pathMat=new T.LineBasicMaterial({color:0xbd7cf0,transparent:true,opacity:.85,depthWrite:false});
  const collisionMat=new T.LineBasicMaterial({color:0x69cfff,transparent:true,opacity:.78,depthWrite:false});
  const col=new T.Color(),dummy=new T.Object3D();
- let tiles=null,marks=null,boxes=null,path=null,history=null,links=null,key="",pathKey="",stream=null,tileCount=0;
+ let tiles=null,marks=null,boxes=null,path=null,history=null,links=null,key="",pathKey="",auditKey="";
+ const chunks=new Map(),freeSlots=[];
+ let nextSlot=0,alpha=null;
+ function destroyTiles(){
+  if(tiles){tiles.removeFromParent();tiles.geometry.dispose();tiles.dispose();}
+  tiles=null;alpha=null;chunks.clear();freeSlots.length=0;nextSlot=0;
+ }
+ function createTiles(){
+  const geometry=plane.clone();
+  alpha=new T.InstancedBufferAttribute(new Float32Array(slots*perChunk),1).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("shadowAlpha",alpha);
+  tiles=new T.InstancedMesh(geometry,mat,slots*perChunk);
+  tiles.count=0;tiles.frustumCulled=false;tiles.instanceMatrix.setUsage(T.DynamicDrawUsage);tiles.setColorAt(0,col.setRGB(0,0,0));tiles.instanceColor.setUsage(T.DynamicDrawUsage);group.add(tiles);
+ }
+ function writeChunk(record,cells){
+  const first=record.slot*perChunk;
+  for(let j=0;j<perChunk;j++){
+   const c=cells[j],i=first+j;
+   if(!c){tiles.setMatrixAt(i,hiddenMatrix);alpha.setX(i,0);continue;}
+   dummy.position.set(c.x,height(c)+.028,c.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();tiles.setMatrixAt(i,dummy.matrix);
+   if(c.status==="valid"){
+    const t=T.MathUtils.clamp(c.bandDistance/SHADOW_WIDTH,0,1),middle=Math.sin(Math.PI*t)**2;
+    // Keep both borders dark; central floor texture remains visible.
+    col.setRGB(.001,.002,.003);
+    alpha.setX(i,.91-.50*middle);
+   }else{col.setHex(0xf1c650);alpha.setX(i,.52);}
+   tiles.setColorAt(i,col);
+  }
+  tiles.count=Math.max(tiles.count,first+perChunk);
+  tiles.instanceMatrix.addUpdateRange(first*16,perChunk*16);tiles.instanceMatrix.needsUpdate=true;
+  if(tiles.instanceColor){tiles.instanceColor.addUpdateRange(first*3,perChunk*3);tiles.instanceColor.needsUpdate=true;}
+  alpha.addUpdateRange(first,perChunk);alpha.needsUpdate=true;
+ }
+ function clearChunk(record){
+  const first=record.slot*perChunk;
+  for(let j=0;j<perChunk;j++){tiles.setMatrixAt(first+j,hiddenMatrix);alpha.setX(first+j,0);}
+  tiles.instanceMatrix.addUpdateRange(first*16,perChunk*16);tiles.instanceMatrix.needsUpdate=true;
+  alpha.addUpdateRange(first,perChunk);alpha.needsUpdate=true;freeSlots.push(record.slot);
+ }
+ function updateNearby(g,p,idx,blocked){
+  const cx=Math.floor(p.x/chunkSize),cz=Math.floor(p.z/chunkSize),desired=[],wanted=new Set();
+  for(let x=cx-radiusChunks;x<=cx+radiusChunks;x++)for(let z=cz-radiusChunks;z<=cz+radiusChunks;z++){
+   const k=x+":"+z;wanted.add(k);
+   const dist=Math.hypot((x+.5)*chunkSize-p.x,(z+.5)*chunkSize-p.z);
+   desired.push({x,z,k,dist});
+  }
+  // Retain every completed nearby chunk while walking. Only new or locally
+  // changed chunks get replaced, after the replacement is fully computed.
+  for(const [k,record] of chunks)if(!wanted.has(k)){clearChunk(record);chunks.delete(k);}
+  desired.sort((a,b)=>a.dist-b.dist||a.x-b.x||a.z-b.z);
+  const deadline=performance.now()+4;let worked=0;
+  for(const q of desired){
+   const revision=shadowChunkRevision(idx,q.x,q.z,g)+"|"+blocked,old=chunks.get(q.k);
+   if(old?.revision===revision)continue;
+   if(worked&&performance.now()>=deadline)break;
+   const cells=shadowChunkCells(g,idx,q.x,q.z,blocked);
+   const record=old??{slot:freeSlots.length?freeSlots.pop():nextSlot++};
+   writeChunk(record,cells);record.revision=revision;chunks.set(q.k,record);worked++;
+  }
+ }
  const free=o=>{if(!o)return;o.removeFromParent();if(o.isInstancedMesh)o.dispose();else o.geometry.dispose();};
  function instances(points,geometry,material,palette){
   if(!points.length)return null;
@@ -44,29 +112,22 @@ export function createShadowVisual(scene){
   update(g,p,view){
    const own=!!g&&p?.type==="shadow"&&!g.result&&!p.transit&&p.hearts!==0;
    const flags=own&&g.practice?view.shadowDebug:null;
-   const full=!!(flags?.zones||flags?.audit),draw=own&&(p.shadowActive||full||flags?.collision||flags?.dash);
+   const zones=!!(flags?.zones||flags?.audit),draw=own&&(p.shadowActive||zones||flags?.collision||flags?.dash);
    if(!draw){group.visible=false;return;}
    group.visible=true;
-   const revision=shadowRevision(g,p.floor),k=[p.floor,revision,full,!!flags?.audit,!!flags?.collision,!!p.shadowActive,full?"all":Math.floor(p.x/4),full?"all":Math.floor(p.z/4)].join("|");
+   const idx=shadowIndex(g,p.floor),revision=idx.signature,k=[idx.kind,p.floor].join("|");
    if(k!==key){
-    key=k;free(tiles);free(marks);free(boxes);tiles=marks=boxes=null;stream=null;tileCount=0;
-    if(full||p.shadowActive){
-     // Grow the actual floor overlay progressively instead of blocking a
-     // gameplay frame to classify thousands of cells. The host never waits.
-     stream=shadowCellStream(g,{...p},{all:full,radius:8,blocked:!!flags?.audit,priority:true});
-     tiles=new T.InstancedMesh(plane,mat,full?260000:30000);tiles.count=0;tiles.frustumCulled=false;tiles.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(tiles);
-    }
+    key=k;destroyTiles();free(marks);free(boxes);marks=boxes=null;auditKey="";
+   }
+   if(zones||p.shadowActive){
+    if(!tiles)createTiles();
+    tiles.visible=true;updateNearby(g,p,idx,!!flags?.audit);
+   }else if(tiles)tiles.visible=false;
+   const ak=[k,revision,!!flags?.audit,!!flags?.collision].join("|");
+   if(ak!==auditKey){
+    auditKey=ak;free(marks);free(boxes);marks=boxes=null;
     if(flags?.audit)marks=instances(auditShadow(g,p.floor).marks,marker,markMat,{valid:0x38d77d,missing:0xf04b4b,blocked:0xffc653,clipped:0xffc653});
     if(flags?.collision||flags?.audit)boxes=collision(g,p.floor);
-   }
-   if(stream&&tiles){
-    const deadline=performance.now()+3,first=tileCount;let next;
-    do{
-     next=stream.next();if(next.done){stream=null;break;}
-     const p=next.value;if(!p||tileCount>=tiles.instanceMatrix.count)continue;
-     dummy.position.set(p.x,height(p)+.028,p.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();tiles.setMatrixAt(tileCount,dummy.matrix);col.setHex(p.status==="valid"?0x4dd7a1:0xf1c650);tiles.setColorAt(tileCount,col);tileCount++;
-    }while(performance.now()<deadline);
-    tiles.count=tileCount;if(tileCount>first){tiles.instanceMatrix.addUpdateRange(first*16,(tileCount-first)*16);tiles.instanceMatrix.needsUpdate=true;if(tiles.instanceColor){tiles.instanceColor.addUpdateRange(first*3,(tileCount-first)*3);tiles.instanceColor.needsUpdate=true;}}
    }
    const previewKey=(flags?.dash||flags?.audit)?[p.floor,Math.round(p.x*20),Math.round(p.z*20),Math.round(p.yaw*50),p.shadowDashSeq,revision].join("|"):"";
    if(previewKey!==pathKey){

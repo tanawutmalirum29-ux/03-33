@@ -1,17 +1,17 @@
 // All position, dash success, cooldown, and attack handoff are decided by
 // the round host. Input is just a tap/direction, never a client destination.
-import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
+import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,shadowBoundaryNormal,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
 import {skillCooldown} from "./ghost-perks.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import {distance} from "./floor.js";
 import {ghostCanSee} from "./hearing.js";
-export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,travel:.15,gap:.10,cooldown:20,reform:.25,speed:10});
+export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,travel:.15,gap:.10,cooldown:20,reform:.25,speed:10,walkEscape:.60,walkEscapeSeconds:.35});
 export const shadowActive=g=>g?.type==="shadow"&&g.shadowActive===true;
 export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
 const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!hunterSkillLocked(g);
 export function endShadow(g,reason="cancel",attack=false){
  if(!shadowActive(g))return false;
- g.shadowActive=false;delete g.shadowRush;delete g.shadowBotWalk;g.shadowGap=0;g.shadowReform=SHADOW.reform;
+ g.shadowActive=false;delete g.shadowRush;delete g.shadowBotWalk;delete g.shadowWalkOut;delete g.shadowWalkOutTime;delete g.shadowWalkDir;g.shadowGap=0;g.shadowReform=SHADOW.reform;
  g.shadowPendingAttack=attack;g.shadowReason=reason;g.shadowSeq=(g.shadowSeq||0)+1;
  g.recharge=skillCooldown(g,SHADOW.cooldown);
  return true;
@@ -19,7 +19,7 @@ export function endShadow(g,reason="cancel",attack=false){
 export function useShadow(game,g){
  if(shadowActive(g))return endShadow(g);
  if(!canUse(g)||g.recharge||shadowReforming(g))return false;
- g.shadowActive=true;g.shadowSeq=(g.shadowSeq||0)+1;g.shadowGap=0;g.shadowReason="";
+ g.shadowActive=true;g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;g.shadowSeq=(g.shadowSeq||0)+1;g.shadowGap=0;g.shadowReason="";
  // If already on a legal strip, turn into shadow in place. Otherwise
  // entry alone magnetises to the closest reachable wall within 1.5 m.
  if(!inShadowZone(game,g)){
@@ -40,7 +40,7 @@ export function beginShadowRush(game,g){
  if(!shadowActive(g)||!canUse(g)||g.shadowRush||g.shadowGap>1e-9||!Number.isFinite(g.yaw))return false;
  if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return false;}
  const start={x:g.x,z:g.z,floor:g.floor,...(game.dorm?{v2:true}:{})};
- g.shadowRush={yaw:g.yaw,remaining:SHADOW.travel,distance:0,start,path:[start]};
+ g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;g.shadowRush={yaw:g.yaw,remaining:SHADOW.travel,distance:0,start,path:[start]};
  g.shadowDashSeq=(g.shadowDashSeq||0)+1;
  return true;
 }
@@ -75,17 +75,52 @@ export function tickShadowRush(game,g,dt,{scale=1,onStep}={}){
  if(d.remaining<=1e-8){finishRush(game,g,null);if(g.shadowGap>0)g.shadowGap=Math.max(0,g.shadowGap-(dt-elapsed));}
  return true;
 }
+// Walking is assisted, not the dash. Soft-lock to the current legal
+// strip, slide along the edge, and only leave when the player deliberately
+// keeps pushing outward. Every accepted position uses native collision.
 export function shadowWalk(game,g,input,seconds,pace,onStep){
  if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return;}
- if(!input||!Number.isFinite(input.yaw)||!Number.isFinite(input.forward)||!Number.isFinite(input.right))return;
+ if(!input||!Number.isFinite(input.yaw)||!Number.isFinite(input.forward)||!Number.isFinite(input.right)){g.shadowWalkOut=0;g.shadowWalkOutTime=0;return;}
  const dx=Math.cos(input.yaw)*input.right-Math.sin(input.yaw)*input.forward,dz=-Math.cos(input.yaw)*input.forward-Math.sin(input.yaw)*input.right;
- const norm=Math.hypot(dx,dz);if(norm<1e-8)return;
+ const norm=Math.hypot(dx,dz);if(norm<1e-8){g.shadowWalkOut=0;g.shadowWalkOutTime=0;delete g.shadowWalkDir;return;}
+ const ux=dx/norm,uz=dz/norm,prior=g.shadowWalkDir;
+ if(prior&&prior.x*ux+prior.z*uz<.8){g.shadowWalkOut=0;g.shadowWalkOutTime=0;}
+ g.shadowWalkDir={x:ux,z:uz};
  let remaining=pace*seconds*Math.min(1,norm);
+ const tryStep=(x,z)=>shadowStep(game,g,g.x+x,g.z+z);
+ const commit=q=>{Object.assign(g,q);onStep?.(g);};
  while(remaining>1e-8&&shadowActive(g)){
-  const n=Math.min(.04,remaining);const r=stepAlong(game,g,dx/norm*n,dz/norm*n,onStep);
-  if(!r.ok)return; // walking against a wall remains at the last legal point
-  if(!inShadowZone(game,g)){endShadow(g,"walked-out");return;}
-  remaining-=n;
+  const n=Math.min(.04,remaining);remaining-=n;
+  const desired=tryStep(ux*n,uz*n);
+  if(desired&&inShadowZone(game,desired)){commit(desired);g.shadowWalkOut=0;g.shadowWalkOutTime=0;continue;}
+  const normal=shadowBoundaryNormal(game,g),outward=normal?ux*normal.x+uz*normal.z:0;
+  // Diagonal walking slides along the strip. A clear, nearly perpendicular
+  // outward push is resisted rather than auto-steering a player sideways.
+  let guided=null,best=0;
+  if(!desired||outward<.8){
+   const options=[];
+   if(normal){
+    const tx=-normal.z,tz=normal.x,dot=ux*tx+uz*tz;
+    if(Math.abs(dot)>.1){options.push([tx*dot*n,tz*dot*n]);options.push([tx*dot*n-normal.x*n*.18,tz*dot*n-normal.z*n*.18]);}
+   }
+   for(const angle of [.35,.7,1.05,1.4])for(const side of [-1,1]){
+    const a=angle*side,c=Math.cos(a),s=Math.sin(a);
+    options.push([(ux*c-uz*s)*n*c,(ux*s+uz*c)*n*c]);
+   }
+   for(const [x,z] of options){
+    const progress=x*ux+z*uz;
+    if(progress<=best+1e-6||Math.hypot(x,z)>n+1e-7)continue;
+    const q=tryStep(x,z);
+    if(q&&inShadowZone(game,q)){guided=q;best=progress;}
+   }
+  }
+  if(guided){commit(guided);g.shadowWalkOut=0;g.shadowWalkOutTime=0;continue;}
+  // Collision is never an escape. Only a walkable outside step that has
+  // been resisted for .60m AND .35s of continuous outward input can exit.
+  if(desired){
+   g.shadowWalkOut=(g.shadowWalkOut||0)+n;g.shadowWalkOutTime=(g.shadowWalkOutTime||0)+n/Math.max(1e-8,pace*Math.min(1,norm));
+   if(g.shadowWalkOut>=SHADOW.walkEscape-1e-8&&g.shadowWalkOutTime>=SHADOW.walkEscapeSeconds-1e-8){commit(desired);endShadow(g,"walked-out");return;}
+  }else {g.shadowWalkOut=0;g.shadowWalkOutTime=0;}
  }
 }
 export function tickShadowReform(g,dt){
