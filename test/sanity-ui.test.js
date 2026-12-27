@@ -5,10 +5,10 @@ import {initialFear,advanceFear,FEAR_RULES} from '../src/fear.js';
 
 test('sanity display is the complement of real local fear; stress lowers it and safe conditions restore it',()=>{
  const calm=initialFear();assert.equal(sanityPercent(calm),100);
- const afraid=advanceFear(calm,10,{eligible:true,lit:false,companion:false,nearby:true,lastHeart:false,witness:0});
- assert.equal(sanityPercent(afraid),0);
- const recover=advanceFear(afraid,2,{eligible:true,lit:true,companion:false,nearby:false,lastHeart:false,witness:0});
- assert.equal(sanityPercent(recover),Math.round(FEAR_RULES.recover*2*100));
+ let afraid=calm;for(let i=0;i<100;i++)afraid=advanceFear(afraid,.1,{eligible:true,lit:false,companion:false,nearby:true,lastHeart:false,witness:0});
+ assert.equal(sanityPercent(afraid),85);
+ let recover=afraid;for(let i=0;i<70;i++)recover=advanceFear(recover,.1,{eligible:true,lit:true,companion:false,nearby:false,lastHeart:false,witness:0});
+ assert.equal(sanityPercent(recover),Math.round(85+FEAR_RULES.recover*2*100));
  assert.equal(sanityPercent({level:-1}),100);assert.equal(sanityPercent({level:2}),0);assert.equal(sanityPercent({level:NaN}),100);
 });
 test('sanity badge and own row receive an accessible exact percent with no rerender or network state',()=>{
@@ -65,12 +65,15 @@ test('host meters update from real fear without a ghost perk, survive serializat
   for(const id of [8,9])assert.equal(stateFor(g,id).teamSanity,undefined);
   const before=g.teamSanity[0];h.active=false;a.light=true;
   for(let i=0;i<10;i++)tickTeamSanity(g,.2);
+  assert(g.teamSanity[0]===before,"torch alone never grants recovery (and two seconds is below safe dwell)");
+  b.floor=a.floor;b.x=a.x;b.z=a.z;
+  for(let i=0;i<45;i++)tickTeamSanity(g,.2);
   assert(g.teamSanity[0]>before);
   removePlayer(g,1);assert.equal(g.teamSanity[1],undefined);
   const next=newGame([0,1],{map,dormV2:map==='dorm'});assert.equal(next.teamSanity[0],100);
   // Normal host stepping drives the meter (no client report).
   Object.assign(next.ghost,{x:next.players[0].x,z:next.players[0].z,floor:next.players[0].floor,active:true,delay:0,wakeRemaining:0,stun:0,slot:8});
-  for(let i=0;i<12;i++)step(next,{},.025);
+  for(let i=0;i<24;i++)step(next,{},.025);
   assert(next.teamSanity[0]<100);
  }
 });

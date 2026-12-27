@@ -1863,7 +1863,7 @@ function refreshHUD() {
   if (paused && (!spectating()||view.spectateSlot!=null)) updateJournal(localWorld(),spectating()?view.spectateSlot:me,view.yaw,false,spectating()?null:sendArchivePing,questTracker.selected);
   $("carrierStatus").textContent="";
   if(!hunting())$("perkAction").hidden=true;
-  teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing());
+  teamUI.refresh(game,me,!hunting()&&!spectating()&&!downed()&&!hiding()&&!monitoring()&&!paused&&!finished&&!playing(),performance.now());
   if (performance.now() > noticeUntil) $("notice").textContent = "";
   $("pages").textContent = noteProgress();
   $("timer").textContent = clock(Math.ceil(game.seconds));
