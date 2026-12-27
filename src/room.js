@@ -267,7 +267,7 @@ export function syncMembers(room, guests, now=Date.now()) {
   for (const slot of room.slots) room.careers[slot] ??= "runner";
   room.names ??= {};
   for(const key of Object.keys(room.names))if(!room.slots.includes(Number(key)))delete room.names[key];
-  for(const slot of room.slots)room.names[slot]??=displayName("",slot);
+  for(const slot of room.slots)room.names[slot]=displayName(room.names[slot],slot);
   pruneSeatRequests(room,now);
   normalizeRoomPerk(room);refreshBotMode(room);
 }
@@ -357,4 +357,11 @@ export function changeDormMode(room,dormV2){
 export function normalizeLiveRoom(room,map=room.map){
  room.map=liveMap(map);room.dormV2=room.map==="dorm";
  normalizeSeats(room);return room;
+}
+
+// The two live maps share the same ten actor slots; changing map in the
+// lobby preserves identities, selected roles, perks, bots and seat consent.
+export function changeLiveMap(room,requester,map){
+ if(requester!==0||!room?.slots?.includes(0)||!["dorm","hospital"].includes(map))return false;
+ normalizeLiveRoom(room,map);return true;
 }

@@ -1,3 +1,4 @@
+import {exitChoreography} from "./exit-motion.js";
 import {roofDeck,roofRoom} from "./hospital-roof-finish.js";
 import {roofModel} from "./hospital-roof-models.js";
 import {inpatientModel} from "./hospital-inpatient-models.js";
@@ -966,18 +967,81 @@ export function hospitalLevel(floor,build,sign,glow){
     });
     lever.rotation.y=east?PI/2:0;
   }
-  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map(),routeGates=[];
+  const theatreLights=[],doors=[],signs=[],roomLights=[],roomDoors=[],exitIndicators=[],roomLampModels=new Map(),roomLeafModels=new Map(),routeGates=[],exitHardware=[];
+  // Individual hardware on the real terminal approach. The existing
+  // pedestal is not duplicated: only its controls and moving details sit
+  // on the fascia. Saved stage progress sets their stable positions.
+  for(const q of plan.props.filter(p=>p.kind==="exitControl")){
+    const root=new T.Group();root.position.set(q.x,0,q.z);root.rotation.y=q.route===1?PI/2:PI;group.add(root);
+    const m=build(root),i=q.route,metal=0x778d8c,black=0x283a3c,rust=0x925b3e;
+    const lampSet=[];
+    if(i===0){
+      m.box(0,1.22,.231,.32,.24,.036,"plain",black);
+      for(let k=0;k<12;k++)m.box((k%3-1)*.062,1.19+(Math.floor(k/3)-1.5)*.043,.257,.044,.031,.018,"plain",0x74908c);
+      m.box(0,1.335,.252,.165,.042,.036,"plain",metal);
+      m.box(0,1.337,.279,.105,.011,.026,"plain",black);
+      for(const tint of [0xcb493b,0xd3a14d,0x65d5a2]){
+        const g=new T.Group(),a=build(g);a.box(0,1.40,.257,.11,.034,.023,"neon",tint);a.finish();root.add(g);lampSet.push(g);
+      }
+    }else if(i===1){
+      m.box(0,1.21,.245,.22,.12,.026,"plain",rust);
+      m.box(0,1.26,.275,.15,.037,.05,"plain",metal);
+    }else{
+      m.box(0,1.28,.235,.27,.12,.052,"plain",black);
+      const chain=new T.Group();chain.position.set(.26,.18,.15);root.add(chain);
+      const c=build(chain);
+      for(let j=0;j<15;j++)c.part(new T.TorusGeometry(.042,.01,5,9),0,j*.086,0,"plain",rust,0,j%2?PI/2:0,0);
+      c.finish();exitHardware.push({i,chain,root});
+    }
+    m.finish();if(lampSet.length)exitHardware.push({i,lampSet});
+  }
   let updateRoof=null,aircraft=null,landingLamps=null,signalFlare=null;
   function escapeGate(i,x,z,w,angle){
     // Same authored gate footprint, but no static wall across the visual
     // opening after the host's real exit countdown completes.
-    const obj=new T.Group(),m=build(obj);obj.position.set(x,0,z);obj.rotation.y=angle;
-    m.box(0,1.5,0,w,3,.23,"plaster",steel);
-    for(let k=0;k<18;k++)m.box(0,.10+k*.16,.13,w,.033,.043,"plain",dark);
-    m.box(0,.15,.16,w,.15,.09,"plain",0xa59766);m.finish();group.add(obj);
+    const obj=new T.Group();obj.position.set(x,0,z);obj.rotation.y=angle;group.add(obj);
+    const leaves=[];
+    if(i===2){
+      const m=build(obj);
+      m.box(0,1.5,0,w,3,.23,"plaster",steel);
+      for(let k=0;k<18;k++)m.box(0,.10+k*.16,.13,w,.033,.043,"plain",dark);
+      m.box(0,.15,.16,w,.15,.09,"plain",0xa59766);m.finish();
+    }else{
+      for(const side of sides){
+        const leaf=new T.Group();obj.add(leaf);leaf.position.x=side*w*.5;
+        const m=build(leaf),u=-side*w*.25;
+        m.box(u,1.5,0,w*.5-.025,3,.20,i===0?"window":"plaster",i===0?0x6b918a:steel);
+        for(const y of [.10,1.12,2.93])m.box(u,y,.12,w*.5-.025,.105,.08,"plain",dark);
+        for(const edge of [0,-side*w*.5])m.box(edge-side*.035,1.5,.055,.07,2.9,.12,"plain",steel);
+        if(i===1)for(let k=0;k<8;k++)m.box(u,.23+k*.31,.135,w*.48,.034,.033,"plain",dark);
+        m.box(-side*(w*.5-.22),1.22,.16,.18,.065,.08,"plain",0x9b6c3c);m.finish();leaves.push({side,leaf});
+      }
+    }
     for(const side of sides)box(x+side*(w/2+.13)*Math.cos(angle),1.63,z-side*(w/2+.13)*Math.sin(angle),.24,3.26,.26,"plain",dark,angle);
     box(x,3.17,z,w+.5,.33,.34,"plain",dark,angle);
-    routeGates.push({i,obj});
+    const obstacles=[];
+    if(i===1){
+      // A wheeled stretcher and cabinet are packed inside the already
+      // blocked exit alcove. Both translate sideways with saved progress.
+      // Never intrude into the walkable station before opening.
+      for(const side of sides){
+        const g=new T.Group();g.position.set(side*.97,0,.47);obj.add(g);const b=build(g);
+        if(side<0){
+          b.box(0,.82,0,1.82,.18,.77,"plain",0x789f95);
+          b.box(0,.94,0,1.75,.11,.68,"plain",ivory);
+          b.box(0,.17,0,1.46,.10,.56,"plain",steel);
+          for(const u of sides)for(const v of sides){
+            b.box(u*.77,.48,v*.29,.06,.60,.065,"plain",steel);
+            b.part(new T.CylinderGeometry(.105,.105,.065,8),u*.77,.105,v*.29,"plain",dark,0,0,PI/2);
+          }
+        }else{
+          b.box(0,.88,0,1.2,1.76,.62,"plain",0x8c9b8e);
+          for(let k=0;k<4;k++){b.box(0,.30+k*.37,.33,1.12,.33,.06,"plain",0x74837c);b.box(0,.30+k*.37,.38,.17,.04,.06,"plain",steel);}
+        }
+        b.finish();obstacles.push({g,side});
+      }
+    }
+    routeGates.push({i,obj,leaves,w,obstacles});
     const outsideX=x-Math.sin(angle)*3.0,outsideZ=z-Math.cos(angle)*3.0;
     box(outsideX,-.038,outsideZ,w+.03,.08,5.7,"plaster",0x505c5e,angle);
     for(const s of sides){
@@ -1460,11 +1524,24 @@ export function hospitalLevel(floor,build,sign,glow){
     entrance.visible=glassLeaves.length>0&&frontSlide<1;
     for(const {leaf,side} of glassLeaves)leaf.position.set(side*(1.49+3.04*frontSlide),0,40);
 
-    for(const {i,obj} of routeGates){
-      const lift=parkingShutter(state,hospital.escapePlans[i].wait,i);
-      // Roll the steel leaf into its header, never above the ceiling.
-      obj.scale.y=1-lift;obj.position.y=3*lift;
-      obj.visible=lift<.999;
+    for(const {i,obj,w,leaves,obstacles} of routeGates){
+      const state50=exitChoreography(game,i),lift=state.exitOpenings!=null||game.exitOpenings!=null?state50.leaf:parkingShutter(state,hospital.escapePlans[i].wait,i);
+      obj.visible=true;
+      if(i===2){
+        // 0%, 30%, 60%, then fully raised. Never snap to the reset pose.
+        obj.scale.y=1-lift;obj.position.y=3*lift;obj.visible=lift<.999;
+      }else if(i===0){
+        // Slide both glass/steel leaves into their surrounding structure.
+        for(const {side,leaf} of leaves){leaf.position.x=side*w*.5*(1+lift);leaf.visible=true;}
+      }else{
+        for(const {side,leaf} of leaves){leaf.rotation.y=-side*PI*.48*lift;leaf.visible=true;}
+        for(const {g,side} of obstacles){const a=side<0?Math.max(0,Math.min(1,(state50.progress-.25)*4)):Math.max(0,Math.min(1,(state50.progress-.5)*4));g.position.x=side*(.97+2.15*a);g.position.z=.47-.28*a;g.rotation.y=side*.18*a;}
+      }
+    }
+    for(const o of exitHardware){
+      const p=exitChoreography(game,o.i).progress;
+      if(o.lampSet){const n=p>=1?2:p>=.5?1:0;for(const [k,l] of o.lampSet.entries())l.visible=k===n;}
+      if(o.chain){o.chain.position.y=.18+.072*Math.sin(p*50*Math.PI*2);}
     }
     const post=game.result==="won"&&state.escapedRoute===3?viewer?.hospitalBoarding:null;
     if(landingLamps){
@@ -1514,7 +1591,7 @@ export function hospitalLevel(floor,build,sign,glow){
     }
     for(const {i,mark,x,z} of exitIndicators){
       const prepared=state.routes?.includes(i),at=state.routeReadyAt?.[i];
-      const ready=at!=null&&(state.liftClock??0)>=at&&(i===3||prepared);
+      const ready=game.exitOpenings!=null?!!game.exitOpenings[i]?.open:at!=null&&(state.liftClock??0)>=at&&(i===3||prepared);
       mark.material.color.setHex(ready?0x68bc82:prepared?0xc49e59:0x9b442d);
       mark.visible=Math.hypot(viewer.x-x,viewer.z-z)<(viewer.type?HUNTER_VISUAL_RANGE:42);
     }

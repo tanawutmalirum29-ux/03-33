@@ -9,15 +9,13 @@ const ready=()=> {
   const g=newGame([0,1,2],{dormV2:true,ghostSlot:2});
   g.dorm.done.push("report","frontKey","front");
   g.dorm.power=1;
+  g.exitOpenings.front={elapsed:50,open:true,owner:null,point:target(g,"front")};
   return g;
 };
-test("Dorm V2 early route unlock and deducted timer never grant escape",()=>{
+test("Dorm V2 already-open route allows individual escape without minimum clock",()=>{
   const g=ready(),p=g.players[0];
   Object.assign(p,target(g,"front").stand);
-  g.seconds=20;g.team.time=EARLIEST_ESCAPE-.1;
-  assert.equal(finishDormEscape(g,p,"front"),false);
-  assert.equal(g.result,"");
-  g.team.time=EARLIEST_ESCAPE;
+  g.seconds=20;g.team.time=10;
   assert.equal(finishDormEscape(g,p,"front"),true);
   assert.ok(p.escaped&&p.eliminated);
   assert.equal(g.result,"");

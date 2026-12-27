@@ -13,7 +13,8 @@ const setup=(n,dormV2=true)=>{
  return g;
 };
 function readyV2(g){
- g.dorm.done.push("report","frontKey","front");g.dorm.power=1;g.team.time=EARLIEST_ESCAPE;
+ g.dorm.done.push("report","frontKey","front");g.dorm.power=1;
+ g.exitOpenings.front={elapsed:50,open:true,owner:null,point:target(g,"front")};
 }
 function escapeV2(g,i){
  const p=g.players[i];Object.assign(p,target(g,"front").stand);

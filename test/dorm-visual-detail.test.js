@@ -122,10 +122,11 @@ test("every drawer has an authored furniture parent and only survivor-visible op
   assert.equal(drawerOpenedForView(g,17,true,false),false);
   assert.equal(drawerOpenedForView(g,17,false,true),false);
   assert.equal(drawerOpenedForView({dorm:{}},17,false,false),false);
-  g.dorm.done.push("report","front");
-  g.team.time=556;
+  g.dorm.done.push("report");
+  g.team.time=0;
+  g.exitOpenings={front:{elapsed:25,open:false,owner:null}};
   assert.equal(exitVisualReady(g,"front"),false);
-  g.team.time=557;
+  g.exitOpenings.front={elapsed:50,open:true,owner:null};
   assert.equal(exitVisualReady(g,"front"),true);
   assert.equal(exitVisualReady(g,"rear"),false);
 });

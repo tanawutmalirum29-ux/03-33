@@ -1,7 +1,7 @@
 import {roofLanes} from "./hospital-roof.js";
 import { questCompletionNotices } from "./quest-completion.js";
 import { outlines,grounds,cores,F1,F2,pad,hospitalPlans,hospitalStationLabel,levelName,levelCode,ROOF } from "./hospital-plan.js";
-import { hospitalScenario,caseChapter,caseTotal,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
+import { hospitalScenario,caseChapter,escapeTasks,hospitalEscapePlans,hospitalCaseComplete,hospitalCaseProgress,currentTasks,hospitalTaskId,hospitalQuestOverview,inCallStage,callOrder } from "./hospital.js";
 import { revealed } from "./echo.js";
 import { hospitalRouteStatus } from "./hospital-guide.js";
 
@@ -11,7 +11,7 @@ let last,selected,zoom,tracked;
 export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const overview=p===game.ghost?[]:hospitalQuestOverview(game);
   const completions=p===game.ghost?questCompletionNotices(game):[];
-  const target=overview.find(q=>q.id===selectedQuestId&&["open","working"].includes(q.status));
+  const target=overview.find(q=>q.id===selectedQuestId&&(["open","working"].includes(q.status)||q.type==="exit"&&q.status==="done"));
   if(opened||!selected){selected=target?.floor??p.floor;zoom=false;}
   if(selectedQuestId!==tracked&&target){selected=target.floor;zoom=false;last=null;}
   tracked=selectedQuestId;
@@ -43,10 +43,10 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const x0=(Math.min(...xs)+Math.max(...xs))/2,z0=(Math.min(...zs)+Math.max(...zs))/2;
   const scale=zoom?9.4:Math.min(410/(Math.max(...xs)-Math.min(...xs)),300/(Math.max(...zs)-Math.min(...zs)));
   const X=x=>180+(x-(zoom?p.x:x0))*scale,Y=z=>178+(z-(zoom?p.z:z0))*scale;
-  const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(h);
+  const tasks=ghost?[]:currentTasks(game,p),routeStatus=ghost?[]:hospitalRouteStatus(game);
   const dots=ghost?[game.partner]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[floor===F2||floor===ROOF?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[floor===F2||floor===ROOF?plan.doors.map(d=>+!!h.closed[d.id]).join(""):"",completions.map(q=>q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -55,9 +55,9 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     $("plan").setAttribute("aria-label",levelName(floor));
     $("pauseTitle").textContent=levelName(floor);
     $("mapHint").textContent="คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
-    $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ● ภารกิจสำเร็จ":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เส้นประ ท่อ";
+    $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ● ภารกิจสำเร็จ":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เขียว เปิดแล้ว · เส้นประ ท่อ";
     $("journalName").textContent="เวรสุดท้ายของสายฝน ";
-    $("noteTotal").textContent=h.log.length+"/"+caseTotal(h);
+    const caseProgress=hospitalCaseProgress(h);$("noteTotal").textContent=caseProgress.done+"/"+caseProgress.total;
     svg("polygon",{points:path(outline.map(([x,z])=>[X(x),Y(z)])),class:"route"});
     if(floor===F1)svg("polygon",{points:path(outlines[F1].map(([x,z])=>[X(x),Y(z)])),stroke:"#668d88",fill:"#16312e"});
     const label=(x,z,text,color="#e3efe8",size=10)=>svg("text",{x:X(x),y:Y(z)+3,style:"fill:"+color+";font-size:"+size+"px"},text);
@@ -93,8 +93,11 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     for(const d of game.drops)if(!ghost&&d.floor===floor)svg("circle",{cx:X(d.x),cy:Y(d.z),r:3.3,fill:"#55dcff"});
     for(const t of tasks)if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:"#ffce70","stroke-width":2,fill:"none"});
     if(!ghost&&target?.floor===floor)svg("circle",{cx:X(target.x),cy:Y(target.z),r:8,stroke:"#7dffe5","stroke-width":2,fill:"none"});
-    if(!ghost)for(const t of escapeTasks(h))if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:"#ff8850","stroke-width":2,fill:"none"});
-    if(!ghost&&hospitalCaseComplete(h))for(const plan of hospitalEscapePlans(h))if(plan.exit.floor===floor)label(plan.exit.x,plan.exit.z,"↗","#ffac70",13);
+    if(!ghost)for(const t of escapeTasks(h))if(t.floor===floor)svg("circle",{cx:X(t.x),cy:Y(t.z),r:5,stroke:routeStatus.find(r=>r.route===t.route)?.phase==="ready"?"#90f2b7":"#ff8850","stroke-width":2,fill:"none"});
+    if(!ghost&&hospitalCaseComplete(h))for(const [i,plan] of hospitalEscapePlans(h).entries())if(plan.exit.floor===floor){
+      const ready=routeStatus[i]?.phase==="ready";
+      label(plan.exit.x,plan.exit.z,ready?"✓":"↗",ready?"#90f2b7":"#ffac70",13);
+    }
     for(const q of pings)if(q.floor===floor)label(q.x,q.z,q.kind==="danger"?"!":"◎","#ff9670",16);
     for(const q of completions.filter(q=>q.floor===floor))
       svg("circle",{cx:X(q.x),cy:Y(q.z),r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
@@ -111,7 +114,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
       if(h.questMode){
         // Explain why a specific objective is not yet actionable. Keep
         // actual map rings for ready work only, and retain the full tracker.
-        const locked=overview.filter(q=>q.route==null&&q.status==="locked");
+        const locked=overview.filter(q=>q.route==null&&!q.optional&&q.status==="locked");
         if(locked.length)entry("งานที่ยังล็อก "+locked.length+" จุด","เปิดตามหลักฐานหรือระบบที่เกี่ยวข้อง ไม่ต้องรอจบบททุกงาน");
         for(const q of locked.filter(q=>q.id===selectedQuestId||q.floor===floor).slice(0,8))
           entry("ล็อก · "+q.title,q.lockReason||"ต้องทำหลักฐานที่เกี่ยวข้องก่อน");
@@ -120,7 +123,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
         const para=entry("ทางหนี · "+r.title,r.state+" · "+r.location+(r.destination&&r.destination!==r.location?" · จุดออก "+r.destination:""));
         if(para)para.dataset.escapeRoute=String(r.route);
       }
-      entry("แผนหนีฉุกเฉิน",h.questMode?"ทำคดีครบก่อนเลือก 4 ทาง · เตรียมเฉพาะทาง 4 จุดและทำกลไกเปิดทาง · หนีได้เมื่อเวลาเล่นครบ 13:17":"ทำภารกิจหลักครบก่อนเปิดทั้ง 4 ทาง · ตรวจอุปกรณ์เฉพาะทาง 2 จุด แล้วเปิดทางหนีรอ 15 วิ (ฮ. 12 วิ)");
+      entry("แผนหนีฉุกเฉิน","ทำคดีหลักครบ · เตรียมเฉพาะทางที่เลือก · ลงมือเปิดสะสม 50 วิ ทีละคน พักหรือถูกขัดจังหวะแล้วทำต่อได้ · เปิดแล้วทุกคนต้องมาหนีเอง");
       if(h.questMode?game.installed<2:h.chapter===2)for(const q of Object.values(game.players))if(q.items?.some(i=>i.type==="fuse"))entry("ผู้ถือฟิวส์",q.name);
       for(const [c,i] of [...h.log].reverse()){
         const t=caseChapter(h,c)[i];if(t)entry("✓ "+t.title,t.line);

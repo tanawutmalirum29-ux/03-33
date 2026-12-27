@@ -193,38 +193,27 @@ test("F1 perimeter, including both exits, has no body-width leak",()=>{
   }
 });
 
-test("front and ER gates cannot be primed early, and use the host timer for movement and sound",()=>{
+test("front and ER gates cannot be primed early and save distinct leaf progress",()=>{
   for(const i of [0,1]){
-    const g=game(),p=g.players[0],h=g.hospital,route=hospitalEscapePlans(h)[i],wait=escapePlans[i].wait;
+    const g=game(),p=g.players[0],h=g.hospital,route=hospitalEscapePlans(h)[i];
     for(const q of [...route.prep,route.exit]){
       Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
-      const cart=i===1&&q===route.prep.at(-1);
+      const cart=i===1&&q.deviceId!=null;
       assert.equal(hospitalAction(g,p).kind,cart?"push":"locked");
-      if(cart)assert(!hospitalClear(-27,1.42,F1,g));
       step(g,{0:{...input(0),use:true}},.025);
-      if(cart){
-        assert(hospitalClear(-27,1.42,F1,g));
-        assert(!hospitalClear(-29.25,1.42,F1,g));
-      }
       assert.deepEqual(h.routeProgress,{});assert.deepEqual(h.routeReadyAt,{});
       assert.equal(g.result,"");
     }
-    const state={next:Infinity},heard=[],play=(kind,cue)=>heard.push({kind,...cue});
-    h.routeReadyAt[i]=h.liftClock+wait;
-    assert.equal(parkingShutter(h,wait,i),0);
-    completeCaseFixture(h);h.routes=[i];h.routeProgress={[i]:4};
-    const start=h.liftClock;
-    for(const t of [0,2,3,3.1,6,9,12,14,15,16]){
-      h.liftClock=start+t;
-      const before=JSON.stringify(g);
-      hospitalAudio(g,p,0,t*1000,state,play);
-      assert.equal(JSON.stringify(g),before);
-      const phase=parkingShutter(h,wait,i);
-      assert(t<2.7?phase===0:t>=15?phase===1:phase>0&&phase<1);
-      assert.equal(parkingShutter(h,wait,1-i),0);
+    completeCaseFixture(h);h.routeProgress={[i]:route.prep.length};
+    let previous=0;
+    for(const seconds of [0,12.5,25,37.5,40,45,50]){
+      g.exitOpenings[i]={elapsed:seconds,open:seconds===50,owner:seconds===50?null:0};
+      const phase=parkingShutter(h,15,i);
+      assert(seconds<=37.5?phase===0:seconds===50?phase===1:phase>previous&&phase<1);
+      assert.equal(parkingShutter(h,15,1-i),0);
+      g.exitOpenings[i].owner=null;h.liftClock+=20;
+      assert.equal(parkingShutter(h,15,i),phase);previous=phase;
     }
-    assert.deepEqual(heard.map(m=>m.kind),["motor","motor","motor","motor","metal"]);
-    assert(heard.every(c=>c.gain>0&&c.at.every(Number.isFinite)));
   }
 });
 

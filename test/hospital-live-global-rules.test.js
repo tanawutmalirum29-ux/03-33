@@ -26,7 +26,7 @@ test("hospital live host supports up to 8 humans and 1–2 player hunters in act
   const g=round(n,dual,{careers:{0:"novice"}});
   assert.equal(Object.keys(g.players).length,n);assert.equal(g.ghost.slot,8);
   assert.equal(g.partner?.slot,dual?9:undefined);
-  assert.equal(g.seconds,1593);assert.equal(caseTotal(g.hospital),22+6*(n-1));assert.equal(MINIMUM_ESCAPE_SECONDS,797);
+  assert.equal(g.seconds,1593);assert.equal(caseTotal(g.hospital),22+6*(n-1));assert.equal(MINIMUM_ESCAPE_SECONDS,0);
   assert.equal(hospitalEscapePlans(g.hospital).length,4);
   assert.equal(g.players[0].noviceCharges,dual?5:3);
   for(const p of Object.values(g.players)){assert.equal(p.items.filter(i=>i.type==="light").length,1);assert.equal(addItem(g,"light",p),null);}

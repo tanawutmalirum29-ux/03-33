@@ -44,11 +44,12 @@ try{
  for(const s of ['#prepare [data-map-id="hospital"]',"#soloPair","#soloJob","#soloGhost","#soloHumanPerk","#play"])await check(s);
  await shot("selection");await tap("#back");
  await tap("#how");await tap('#instructions [data-map-id="hospital"]');await check("#back");await check("#try");await tap("#back");
- await tap("#multi");await tap('#friends [data-map-id="hospital"]');
+ await tap("#multi");assert.equal(await p.locator("#friends [data-map-id]").count(),0);
  for(const s of ["#playerName","#host","#code","#join button"])await check(s);
  await p.locator("#playerName").fill("Hospital QA");await tap("#host");await p.locator("#room").waitFor({state:"visible",timeout:90000});
  assert.equal(await p.locator("#roster .seat").count(),10);
- for(const s of ["#lobbyDifficulty","#lobbyEconomy","#copy","#copyInvite","#shareInvite","#start"])await check(s);
+ await check("#lobbyMap");await tap("#lobbyMap");await p.waitForFunction(()=>document.querySelector("#lobbyMap").textContent==="โรงพยาบาลร้าง");
+ for(const s of ["#lobbyDifficulty","#lobbyEconomy","#lobbyMap","#copy","#copyInvite","#shareInvite","#start"])await check(s);
  const empty=await p.locator('#roster .seat:not(.present) .seatAction').count();
  assert(empty>=9);
  // Populate both ghost slots and three human bots without external players.

@@ -91,7 +91,7 @@ test("teammate-started emergency preparation becomes a survivor bot goal; hunter
   const target=escapeTasks(g.hospital)[1];assert.equal(target,route.prep[1]);
   place(p,target);
   assert.equal(hospitalBotInput(g,0,p,dt).use,true);
-  g.hospital.routeProgress[1]=2;g.hospital.routeReadyAt[1]=15;
+  g.hospital.routeProgress[1]=2;g.hospital.exitOpenings[1]={elapsed:50,open:true,owner:null,point:{...route.exit}};
   const exit=route.exit;g.ghost.active=true;g.ghost.roam=null;
   const random=Math.random;Math.random=()=>0;
   try{hospitalHunt(g,[],dt,1);}finally{Math.random=random;}

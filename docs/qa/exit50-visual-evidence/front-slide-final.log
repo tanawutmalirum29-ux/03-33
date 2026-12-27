@@ -1,0 +1,7 @@
+Chromium launched
+Production bundle loaded
+Entered app
+Main menu ready
+Route 3 rendered
+[{"route":3,"active":0,"paused":0,"opened":1,"firstPerson":"exit-opening"}]
+PASS 1 route production render fixtures, 4 WebGL renders, no page errors

@@ -1,6 +1,7 @@
 import { recordListenActivity } from "./listen-perk.js";
 import { downSeconds, helpSeconds, triggerTeamSpirit, clearAdrenaline } from "./survivor-perks.js";
 import { clearArchive } from "./archive.js";
+import { cancelExitOpening } from "./exit-opening.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
@@ -63,6 +64,7 @@ export function rescueDuration(game,p,episode=p?.downed?downCount(p):downCount(p
 }
 export function beginDown(game,p,at){
  if(!game.rescuePilot||game.result||!standing(p)||downCount(p)>=RESCUE_RULES.maxDowns)return false;
+ cancelExitOpening(game,p);
  const episode=downCount(p)+1;p.downCount=episode;
  clearAdrenaline(p);
  delete p.injuryTime;

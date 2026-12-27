@@ -12,6 +12,13 @@ export const levelCode=floor=>["B1","1F","2F","RF"][floor-B];
 export const elevation=floor=>[-4,0,4.8,9,12.5][floor-B];
 export const ceiling=floor=>elevation(floor+1)-elevation(floor);
 export const pad={x:-19,z:-9,floor:ROOF};
+// Real gate apertures share dimensions with the rendered exterior gates.
+// The authored escape interact point remains inside the playable rim.
+export const hospitalEscapeGates=[
+  {route:0,floor:F1,x:0,z:59.7,w:7.5,d:.26,rimSegment:2},
+  {route:1,floor:F1,x:-69.7,z:-10,w:.26,d:7.5,rimSegment:3},
+  {route:2,floor:B,x:0,z:40,w:5,d:.26,rimSegment:8},
+];
 export const grounds=[[-70,-60],[70,-60],[70,60],[-70,60]];
 export const outlines={
   [B]:[[-47,-40],[47,-40],[50,-37],[50,-20],[60,-20],[60,15],[50,15],[50,37],[47,40],[-47,40],[-50,37],[-50,15],[-60,15],[-60,-20],[-50,-20],[-50,-37]],
@@ -50,7 +57,18 @@ function plan(floor){
   const rim=(outline,fence=false)=>{
     for(const [i,[x,z]] of outline.entries()){
       const [a,b]=outline[(i+1)%outline.length],dx=a-x,dz=b-z,len=Math.hypot(dx,dz);
-      if(floor===F1&&!fence&&(i===0||i===3||i===5)){
+      const gate=hospitalEscapeGates.find(g=>g.floor===floor&&g.rimSegment===i&&(floor!==F1||fence));
+      if(gate){
+        // Replace just the gate aperture in the static rim. The dynamic
+        // barrier below remains until the full 50-second opening succeeds.
+        const ux=dx/len,uz=dz/len,centre=(gate.x-x)*ux+(gate.z-z)*uz;
+        const half=Math.max(gate.w,gate.d)/2;
+        for(const [start,end] of [[0,centre-half],[centre+half,len]]){
+          if(end<=start)continue;
+          const mid=(start+end)/2;
+          wall(x+ux*mid,z+uz*mid,end-start,.3,{edge:true,fence,angle:-Math.atan2(dz,dx),cos:ux,sin:uz});
+        }
+      }else if(floor===F1&&!fence&&(i===0||i===3||i===5)){
         // Full openings onto the emergency apron, forecourt and service road.
         if(i===5){
           wall(-50,-26,.3,28,{edge:true});wall(-50,13,.3,42,{edge:true});
@@ -429,11 +447,28 @@ export function devicePose(q,h){
   if(q.kind==="curtain"&&moved)return {...q,w:.25,x:q.x+.76};
   return q;
 }
+// The exterior emergency exit's real stretcher and cabinet are moved
+// away from the doorway by committed opening progress, not rendering time.
+// Dimensions conservatively bound the small rotations of the same models.
+export function hospitalEmergencyExitObstacles(h){
+  const fraction=Math.max(0,Math.min(1,(h.exitOpenings?.[1]?.elapsed||0)/50));
+  return [[-1,.77,1.82,.25],[1,.62,1.2,.5]].map(([side,w,d,start])=>{
+    const a=Math.max(0,Math.min(1,(fraction-start)*4)),angle=.18*a;
+    return {x:-69.23-.28*a,z:-10-side*(.97+2.15*a),floor:F1,
+      w:w*Math.cos(angle)+d*Math.sin(angle),d:d*Math.cos(angle)+w*Math.sin(angle)};
+  });
+}
 export function closedDoors(game,floor){
   if(!game?.hospital)return empty;
   const plan=hospitalPlans[floor],h=game.hospital;
   const result=plan.doors.filter(q=>h.closed[q.id]);
   for(const device of plan.devices)if(device.kind!=="glass")result.push(devicePose(device,h));
+  // Rendered gate leaves are collision barriers throughout opening; the
+  // perimeter bound still prevents walking out without an individual
+  // host-validated escape interaction at the terminal.
+  for(const gate of hospitalEscapeGates)
+    if(gate.floor===floor&&!h.exitOpenings?.[gate.route]?.open)result.push(gate);
+  if(floor===F1)result.push(...hospitalEmergencyExitObstacles(h));
   return result;
 }
 export function hospitalClear(x,z,floor,game){

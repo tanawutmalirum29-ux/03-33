@@ -1,5 +1,9 @@
 import { flights, levels, plans, run, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
 
+// Gate path collisions read authoritative permanent-open state, never cosmetic animation.
+const gateRoute={"ประตูหน้า":"front","รั้วหลัง":"rear","หนีไฟ":"fire"};
+const openExitGate=(game,b)=>b.kind==="gate"&&game?.exitOpenings?.[gateRoute[b.id]]?.open===true;
+
 export const sealed = (game,d) => d.number===312 && !game?.dorm?.done.includes("unlock");
 export const slab = d => ({x:d.x+d.side*.67,z:d.z-.59,w:1.26,d:.11,floor:d.floor});
 const contains = (b,x,z,r) => Math.abs(b.x-x)<b.w/2+r && Math.abs(b.z-z)<b.d/2+r;
@@ -20,7 +24,7 @@ const leaf = (game,d) => sealed(game,d)|| (d.number===303?game?.roomDoor:game?.r
 const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
   Math.abs(x)<23&&Math.abs(z)<16&&(Math.abs(x)>6||Math.abs(z)>8)||x>=23&&x<27.8&&z>3.5&&z<15.5;
 export function dormClear(game,x,z,f,r=.23){
-  if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)))return false;
+  if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>!openExitGate(game,b)&&contains(b,x,z,r)))return false;
   if(f===1&&contains(cartPosition(game.dorm),x,z,r))return false;
   const s=stairAt({x,z});
   if(s&&(s.id==="C"&&!game.dorm.done.includes("fireKey") ||

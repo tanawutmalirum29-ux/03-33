@@ -4,7 +4,8 @@ import {newGame,step,removePlayer,stateFor} from "../src/game.js";
 import {actionAt} from "../src/story.js";
 import {taskTotal,caseTotal,caseChapter,chapters,currentTasks,hospitalQuestSpecs,hospitalQuestOverview,hospitalCaseComplete,hospitalEscapePlans,escapeTasks,escapeClockWait,MINIMUM_ESCAPE_SECONDS,hospitalTaskId,hospitalDependencyTasks} from "../src/hospital.js";
 import {questBotRequest,questView,validQuestSpec} from "../src/quest-work.js";
-import {hospitalClear} from "../src/hospital-plan.js";
+import {hospitalClear,hospitalEmergencyExitObstacles} from "../src/hospital-plan.js";
+import {EXIT_OPEN_SECONDS,exitOpeningState,exitIsOpen} from "../src/exit-opening.js";
 import {completePrereqFixture} from "./hospital-case-fixture.js";
 import {hospitalObjectiveInput} from "../src/hospital-bot.js";
 
@@ -26,13 +27,13 @@ test("hospital has exactly 22 + six story-relevant extras for each initial survi
   const g=game(n),h=g.hospital,total=22+6*(n-1);
   assert.equal(taskTotal,22);assert.equal(chapters.length,10);assert.equal(caseTotal(h),total);
   const specs=hospitalQuestSpecs(g),story=specs.filter(q=>q.route==null),routes=specs.filter(q=>q.route!=null);
-  assert.equal(story.length,total);assert.equal(routes.length,20);
+  assert.equal(story.length,total);assert.equal(routes.length,12);
   assert.equal(new Set(specs.map(x=>x.id)).size,specs.length);
-  assert.ok(specs.every(q=>validQuestSpec(q)&&hospitalClear(q.x,q.z,q.floor,g)));
+  assert.ok(specs.every(q=>(q.type==="exit"||validQuestSpec(q))&&hospitalClear(q.x,q.z,q.floor,g)));
   assert.ok(routes.every(q=>q.status==="locked"));
   assert.ok(story.filter(q=>q.status==="open").length>=n);
   assert.equal(Object.keys(g.questWork?.sessions||{}).length,0);
-  assert.equal(hospitalQuestOverview(g).length,total+20);
+  assert.equal(hospitalQuestOverview(g).length,total+12);
   if(n>1){removePlayer(g,n-1);assert.equal(caseTotal(h),total);assert.equal(h.parallelLimit,Math.max(2,n));}
  }
 });
@@ -53,7 +54,7 @@ test("two actual survivors work at independent physical stations concurrently; a
  assert.equal(h.log.length,2);assert.ok(hospitalQuestOverview(g).some(q=>q.id===aId&&q.status==="done"));assert.ok(hospitalQuestOverview(g).some(q=>q.id===bId&&q.status==="done"));
  const snap=stateFor(g,1);assert.equal(snap.questWork,undefined);
 });
-test("quest-mode full main case and all four unique exits, with real host checkpoints at physical fixture stations and absolute 13:17 gate",()=>{
+test("quest-mode full main case and all four unique exits, with real host checkpoints at physical fixture stations and 50-second cumulative active opening without a global time gate",()=>{
  for(let route=0;route<4;route++){
   const g=game(),h=g.hospital,p=g.players[0];
   for(let i=0;i<60&&!hospitalCaseComplete(h);i++){
@@ -64,19 +65,20 @@ test("quest-mode full main case and all four unique exits, with real host checkp
    if(!hospitalCaseComplete(h))assert.deepEqual(escapeTasks(h),[]);
   }
   assert.ok(hospitalCaseComplete(h));assert.equal(h.log.length,22);
-  const plan=hospitalEscapePlans(h)[route];assert.equal(plan.prep.length,4);assert.equal(escapeTasks(h).length,4);
+  const plan=hospitalEscapePlans(h)[route];assert.equal(plan.prep.length,2);assert.equal(escapeTasks(h).length,4);
   for(const q of plan.prep)solveAt(g,p,q);
-  solveAt(g,p,plan.exit);assert.equal(g.result,"");assert.ok(h.routeReadyAt[route]>h.liftClock);
-  advance(g,plan.wait+.1);
-  if(g.elapsedPlay<MINIMUM_ESCAPE_SECONDS){
-    assert.ok(escapeClockWait(h)>0);
-    step(g,{0:neutral(true)},dt);assert.equal(g.result,"");
-    // Timer deductions are not elapsed play, so must not unlock the exit.
-    g.seconds-=30;assert.ok(escapeClockWait(h)>0);
-    advance(g,MINIMUM_ESCAPE_SECONDS-g.elapsedPlay+.1);
-  }
+  put(p,plan.exit);step(g,{0:neutral(true)},dt);
+  assert.equal(questView(g,p),null);assert.equal(g.result,"");assert.equal(exitOpeningState(g,route).owner,0);
+  const earned=exitOpeningState(g,route).elapsed;
+  advance(g,25);assert.ok(exitOpeningState(g,route).elapsed>=earned+24.9);
+  step(g,{0:neutral("exit:cancel")},dt);
+  const stopped=exitOpeningState(g,route).elapsed;assert.equal(exitOpeningState(g,route).owner,null);
+  advance(g,3);assert.equal(exitOpeningState(g,route).elapsed,stopped);
+  step(g,{0:neutral(true)},dt);
+  advance(g,EXIT_OPEN_SECONDS-stopped-.1);assert.equal(exitIsOpen(g,route),false);assert.equal(g.result,"");
+  advance(g,.2);assert.equal(exitIsOpen(g,route),true);assert.equal(exitOpeningState(g,route).elapsed,50);
+  assert.ok(g.elapsedPlay<797,"opening no longer waits for the old 13:17 gate");
   step(g,{0:neutral(true)},dt);assert.equal(g.result,"won");assert.equal(h.escape,plan.name);
-  assert.ok(g.elapsedPlay>=MINIMUM_ESCAPE_SECONDS);
  }
 });
 test("one completed bed checkpoint persists after the wrong next physical station",()=>{
@@ -149,67 +151,46 @@ test("ordered ward calls require a collision-clear approach at real bedside head
  for(let i=1;i<3;i++)solveAt(g,p,tasks[h.order[i]]);
  assert.deepEqual(h.log.filter(([c,i])=>c===5&&i<3).map(([,i])=>i),h.order);
 });
-test("emergency route physically clears and secures the existing west trolley only after active route work",async()=>{
+test("emergency route shifts its exterior obstacles according to committed opening time, retains progress on cancel and no longer duplicates the interior push minigame",async()=>{
  const {hospitalPlans,F1,devicePose}=await import("../src/hospital-plan.js");
  const {hospitalInteract}=await import("../src/hospital.js");
  const {completeCaseFixture}=await import("./hospital-case-fixture.js");
- for(const preMoved of [false,true]){
-  const g=game(2),h=g.hospital,[p,b]=Object.values(g.players),route=hospitalEscapePlans(h)[1],task=route.prep[3];
-  const device=hospitalPlans[F1].devices.find(q=>q.id===task.deviceId),spot=hospitalPlans[F1].spots.find(q=>q.id===device.id);
-  const park=devicePose(device,{closed:{[device.id]:true}});
-  assert.equal(device.id,11043);assert.equal(task.questType,"move");assert.equal(route.prep.length,4);
-  assert.ok(hospitalClear(task.x,task.z,F1,g));
-  assert.equal(hospitalClear(device.x,device.z,F1,g),false);
-  put(p,task);assert.equal(hospitalInteract(g,p,task,true),false);assert.deepEqual(h.routeProgress,{});
-  assert.equal(questView(g,p),null);
-  if(preMoved){
-   // Ordinary utility movement can be used before the case, but never
-   // completes the route's work. It must still be secured afterward.
-   put(p,spot);assert.equal(actionAt(g,p).kind,"push");step(g,{0:neutral(true)},dt);
-   assert.equal(h.closed[device.id],true);assert.deepEqual(h.routeProgress,{});
-  }
-  completeCaseFixture(h);let bell=0;h.log=h.log.map(([c,i])=>[c,c===5&&i<3?h.order[bell++]:i]);assert.ok(hospitalCaseComplete(h));g.installed=2;h.routeProgress[1]=3;put(p,task);
-  if(!preMoved){
-   put(b,park);assert.equal(actionAt(g,p).kind,"locked");
-   step(g,{0:neutral(true)},dt);assert.equal(questView(g,p),null);assert.equal(h.routeProgress[1],3);
-   put(b,{x:0,z:.4,floor:F1});
-  }
-  const before=g.elapsedPlay;step(g,{0:neutral(true)},dt);assert.equal(questView(g,p)?.id,hospitalTaskId(g,task));
-  for(let i=0;i<120;i++)step(g,{0:neutral(questBotRequest(g,p))},dt);
-  assert.equal(h.routeProgress[1],3);assert.equal(!!h.closed[device.id],preMoved);
-  if(!preMoved){
-   // Destination becomes occupied after work starts; no checkpoint may
-   // commit the physical change until it clears.
-   put(b,park);
-   for(let i=0;i<600;i++)step(g,{0:neutral(questBotRequest(g,p))},dt);
-   assert.equal(h.routeProgress[1],3);assert.equal(!!h.closed[device.id],false);
-   put(b,{x:0,z:.4,floor:F1});
-  }
-  for(let i=0;i<1800&&h.routeProgress[1]!==4;i++)step(g,{0:neutral(questBotRequest(g,p))},dt);
-  assert.equal(h.routeProgress[1],4);assert.ok(g.elapsedPlay-before>=task.workSeconds-.1);
-  assert.equal(h.closed[device.id],true);assert.ok(h.routes.includes(1));
-  const rendered=devicePose(device,h);
-  assert.equal(rendered.x,park.x);assert.equal(rendered.z,park.z);
-  assert.ok(hospitalClear(device.x,device.z,F1,g));assert.equal(hospitalClear(rendered.x,rendered.z,F1,g),false);
-  assert.equal(h.last.kind,"push");
-  // Generic interaction is now locked; cannot move it back over the route.
-  put(p,{...spot,x:park.x});assert.equal(actionAt(g,p).kind,"locked");
-  step(g,{0:neutral(true)},dt);assert.equal(h.closed[device.id],true);
- }
+ const g=game(2),h=g.hospital,[p,b]=Object.values(g.players),route=hospitalEscapePlans(h)[1];
+ const device=hospitalPlans[F1].devices.find(q=>q.kind==="push"&&q.x<0);
+ assert(device);assert.equal(route.prep.length,2);assert(route.prep.every(q=>q.questType!=="move"));
+ assert.ok(hospitalClear(route.exit.x,route.exit.z,F1,g));
+ const initial=hospitalEmergencyExitObstacles(h);
+ assert.equal(initial.length,2);
+ for(const q of initial)assert.equal(hospitalClear(q.x,q.z,F1,g),false);
+ put(p,route.exit);assert.equal(hospitalInteract(g,p,route.exit,true),false);
+ completeCaseFixture(h);g.installed=2;
+ for(const t of route.prep)solveAt(g,p,t);
+ put(p,route.exit);step(g,{0:neutral(true),1:neutral()},dt);
+ advance(g,27);
+ const mid=hospitalEmergencyExitObstacles(h);
+ assert.notDeepEqual(mid,initial);
+ step(g,{0:neutral("exit:cancel"),1:neutral()},dt);
+ advance(g,3);assert.deepEqual(hospitalEmergencyExitObstacles(h),mid);
+ assert.equal(!!h.closed[device.id],false,"the unrelated interior trolley remains movable");
+ put(b,route.exit);step(g,{0:neutral(),1:neutral(true)},dt);
+ assert.equal(exitOpeningState(g,1).owner,1);
+ advance(g,24);
+ assert.equal(exitIsOpen(g,1),true);assert.ok(h.routes.includes(1));
+ assert.equal(g.result,"");assert.ok(hospitalEmergencyExitObstacles(h).every(q=>Math.abs(q.z+10)>3));
+ assert.deepEqual(devicePose(device,h),device);
 });
-test("emergency objective pilot walks from previous physical preparation to trolley and completes real move work",async()=>{
+test("emergency objective pilot walks from its last preparation to the real exterior station and opens the exit with native host input",async()=>{
  const {completeCaseFixture}=await import("./hospital-case-fixture.js");
- const g=game(),h=g.hospital,p=g.players[0],route=hospitalEscapePlans(h)[1],task=route.prep[3];
- completeCaseFixture(h);let bell=0;h.log=h.log.map(([c,i])=>[c,c===5&&i<3?h.order[bell++]:i]);assert.ok(hospitalCaseComplete(h));
- g.installed=2;h.routeProgress[1]=3;put(p,route.prep[2]);
- const start={x:p.x,z:p.z};let travel=0,attempts=0;
- for(;attempts<5000&&h.routeProgress[1]===3;attempts++){
+ const g=game(),h=g.hospital,p=g.players[0],route=hospitalEscapePlans(h)[1],task=route.exit;
+ completeCaseFixture(h);g.installed=2;h.routeProgress[1]=route.prep.length;put(p,route.prep.at(-1));
+ let travel=0,attempts=0;
+ for(;attempts<5500&&!exitIsOpen(g,1)&&!g.result;attempts++){
   const x=p.x,z=p.z;step(g,{0:hospitalObjectiveInput(g,0,p,task,dt)},dt);
-  travel+=Math.hypot(p.x-x,p.z-z);
+  if(!p.transit)travel+=Math.hypot(p.x-x,p.z-z);
  }
- assert.ok(travel>=Math.hypot(task.x-start.x,task.z-start.z)-1.1);
- assert.equal(h.routeProgress[1],4,JSON.stringify({attempts,travel,p:{x:p.x,z:p.z},target:task,action:actionAt(g,p)}));
- assert.ok(h.closed[task.deviceId]);assert.equal(g.result,"");
+ assert.ok(travel>35);
+ assert.equal(exitIsOpen(g,1),true,JSON.stringify({attempts,travel,p:{x:p.x,z:p.z,floor:p.floor},target:task,action:actionAt(g,p)}));
+ step(g,{0:hospitalObjectiveInput(g,0,p,task,dt)},dt);assert.equal(g.result,"won");
 });
 test("round-fixed keycard, handle, starter and flare searches vary across real room alternatives",async()=>{
  const {initHospital,hospitalInteract}=await import("../src/hospital.js");
@@ -222,7 +203,7 @@ test("round-fixed keycard, handle, starter and flare searches vary across real r
   assert.equal(choices.length,4);
   for(const [i,plan] of choices.entries()){
    const first=plan.prep[0];assert.equal(first.id,ids[i]);assert.ok(first.title.includes(first.name));
-   assert.equal(plan.prep.length,4);
+   assert.equal(plan.prep.length,2);
    assert.ok(plan.prep.slice(1).every(q=>q.floor!==first.floor||q.x!==first.x||q.z!==first.z));
    assert.ok(hospitalClear(first.x,first.z,first.floor,g));
    put(p,first);assert.equal(hospitalInteract(g,p,first,true),false);

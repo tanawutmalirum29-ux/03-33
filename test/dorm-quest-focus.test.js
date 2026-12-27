@@ -96,14 +96,16 @@ test("completed real host puzzle never remains the recommendation; last availabl
  start(one,2,"breaker");
  for(const slot of Object.keys(one.players))assert.equal(choose(one,slot),"breaker");
 });
-test("early exit gate with no available jobs shows wait without falsely selecting a completed route; unlock shows real exit",()=>{
+test("post-case exits recommend opening immediately, then identify a real open exit",()=>{
  const g=world(2);
- // Explicit post-case fixture; not a fake game win.
- g.dorm.done.push("report",...routes,...routes.map(r=>r+"Key"));g.dorm.power=63;
- g.team.time=EARLIEST_ESCAPE-.1;
- assert.deepEqual(objectives(g),[]);
- const before=trackedMission(g,g.players[0]);assert.equal(before.id,null);assert.equal(before.target,null);assert.match(before.title,/รอเวลา/);
- g.team.time=EARLIEST_ESCAPE;
+ // Explicit post-case fixture; no minimum round-time gate.
+ g.dorm.done.push("report",...routes.map(r=>r+"Key"));g.dorm.power=63;
+ const before=trackedMission(g,g.players[0]);assert(routes.includes(before.id));
+ assert.match(before.hint,/0 \/ 50 วิ/);
+ for(const id of routes){
+   g.exitOpenings[id]={elapsed:50,open:true,owner:null,point:target(g,id)};
+   g.dorm.done.push(id);
+ }
  const after=trackedMission(g,g.players[0]);assert(routes.includes(after.id));assert(available(g,after.id));assert.match(after.title,/หนีออกทาง/);
  resetDormGuide();
 });
@@ -191,11 +193,10 @@ test("if all free jobs have enroute claims, never choose an actively worked task
  assert.deepEqual(dormTaskClaims(g,id=>available(g,id)),[[1,"breaker",1]]);
 });
 
-test("no exhausted supply recommendation and no false early escape; all available primary boards respected",()=>{
+test("no exhausted supply recommendation and exits remain actionable immediately after the case",()=>{
  const g=world(8);g.dorm.power=63;g.dorm.spares=0;
  assert(recommendationObjectives(g).every(id=>!["tools","spare","extra","breaker"].includes(id)));
  g.dorm.done.push("report",...routes,...routes.map(r=>r+"Key"));
- g.team.time=EARLIEST_ESCAPE-1;
- assert.deepEqual(recommendationObjectives(g),[]);
- assert.equal(trackedMission(g,g.players[0]).id,null);
+ assert(routes.every(id=>recommendationObjectives(g).includes(id)));
+ assert(routes.includes(trackedMission(g,g.players[0]).id));
 });

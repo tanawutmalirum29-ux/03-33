@@ -95,7 +95,8 @@ try {
   await until(()=>!game.players[3]&&host.connected().length===3);
   assert.equal(failure.length,1);
   if(dormV2){
-   game.dorm.done.push("report","frontKey","front");game.dorm.power=1;game.team.time=EARLIEST_ESCAPE;
+   game.dorm.done.push("report","frontKey","front");game.dorm.power=1;
+   game.exitOpenings.front={elapsed:50,open:true,owner:null,point:target(game,"front")};
    for(const slot of [0,1]){const p=game.players[slot];Object.assign(p,target(game,"front").stand);assert(finishDormEscape(game,p,"front"));}
    game.seconds=.001;step(game,{},.025);
   }else{

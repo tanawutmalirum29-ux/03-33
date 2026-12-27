@@ -202,16 +202,18 @@ for(const exit of ["front","rear","fire"])test("solve the case from public input
     moveTo(p,sites[room]);assert.equal(actionAt(g,p).kind,"note");walk(g,0,{use:true});
   }
   solve(g,"roofRelay");solve(g,"report");assert.ok(objectives(g).includes(exit));
-  // Early route preparation is allowed, but cannot publish a human victory.
-  solve(g,exit);assert.equal(g.result,"");
-  g.team.time=557;g.dorm.elapsed=557;moveTo(p,target(g,exit));walk(g,0,{use:true});
+  // Final opening is real host work rather than another minigame or a clock gate.
+  moveTo(p,target(g,exit));assert.equal(actionAt(g,p)?.kind,"dormOpen");walk(g,0,{use:true});
+  for(let seconds=0;seconds<50-1e-8;seconds+=.1)walk(g,0,{},.1);
+  assert.equal(g.exitOpenings[exit].elapsed,50);assert.equal(g.result,"");
+  assert.equal(g.team.time<557,true);assert.equal(actionAt(g,p)?.kind,"dormEscape");walk(g,0,{use:true});
   assert.equal(g.result,"won");
   assert.equal(g.dorm.exit,exit);
   assert.ok(g.seconds>0&&g.seconds<1113);
   assert.equal(ending(g)[0],exit==="fire"?"แม่กลับมาแล้ว":"สองชื่อที่หายไป");
   assert.ok(sequence(g).some(shot=>shot.floor===2));
 });
-test("autonomous teammates travel without a scripted grant; time gate controls escape",()=>{
+test("autonomous teammates travel without a scripted grant and open real exits",()=>{
   const g=world([0,1],{botSlots:[0,1]});
   for(let i=0;i<44500&&!g.result;i++)step(g,{},.025);
   assert.equal(g.result,"won",JSON.stringify(g.dorm.done));

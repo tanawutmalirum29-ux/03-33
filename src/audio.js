@@ -5,6 +5,7 @@ import { distance, roomsOn } from "./floor.js";
 import { nearDoor, audibleDoors } from "./room-door.js";
 import { SCORE_SECONDS, composeScore } from "./music-box.js";
 import { questAudioBand, questAudioCue } from "./quest-motion.js";
+import { EXIT_AUDIO_ROUTES, EXIT_NOISE_INTERVAL, EXIT_FLARE_KIND, EXIT_FLARE_AT, canonicalExitAudioId, exitNoiseKind, exitSoundRecipe, exitNoiseProfile, exitAcoustics } from "./exit-opening-audio.js";
 export { composeScore } from "./music-box.js";
 // Procedural audio and the original music-box score; no downloads.
 const scoreCache = new Map();
@@ -124,6 +125,7 @@ export function createAudioEngine({
   let pageHidden = false, installed = false, lastStep = 0, lastThunder = -1;
   let resumePending = null, suspendPending = null, lastResume = -Infinity;
   const transients = new Set(),heartbeatVoices=new Set(),hospitalTransients=new Set();
+  const exitVoices=new Map(),exitStates=new Map();
   let heartClock=null;
   const nav = win?.navigator;
   const ios = /iPad|iPhone|iPod/.test(nav?.userAgent || "") ||
@@ -266,6 +268,7 @@ export function createAudioEngine({
     transients.add(voice);
     voice.source.onended = () => {
       transients.delete(voice);heartbeatVoices.delete(voice);hospitalTransients.delete(voice);
+      if(voice.exitGroup){const group=exitVoices.get(voice.exitGroup);group?.delete(voice);if(group&&!group.size)exitVoices.delete(voice.exitGroup);}
       voice.stopped = true;
       disconnect(voice);
     };
@@ -275,7 +278,7 @@ export function createAudioEngine({
   // effects already sounding; independent ambience remains uninterrupted.
   function silenceEffects() {
     for (const voice of transients) stopVoice(voice);
-    transients.clear();hospitalTransients.clear();heartbeatVoices.clear();heartClock=null;
+    transients.clear();hospitalTransients.clear();heartbeatVoices.clear();exitVoices.clear();exitStates.clear();heartClock=null;
   }
 
   // Presentation-only hospital cues are independently cancellable: leaving
@@ -289,6 +292,76 @@ export function createAudioEngine({
     stopVoice(wind); stopVoice(rain);
     stopMusic();
     wind = rain = null;
+  }
+
+  function stopExitGroup(id){
+    const group=exitVoices.get(id);if(!group)return;
+    for(const voice of group){stopVoice(voice);transients.delete(voice);}
+    exitVoices.delete(id);
+  }
+  function stopExitOpeningSounds(){
+    for(const id of [...exitVoices.keys()])stopExitGroup(id);
+    exitStates.clear();
+  }
+  function playExitCue(kind,gain,{at=null,pan=0,group}={}){
+    const recipe=exitSoundRecipe(kind);if(!recipe||!ready()||!(gain>.002))return;
+    if(group)stopExitGroup(group);
+    for(const n of recipe){
+      const options={delay:n.delay,at,pan};
+      const volume=Math.max(0,Math.min(1,gain))*n.level;
+      const voice=n.type==="noise"?burst(n.hz,n.len,volume,{...options,type:"bandpass",q:n.q}):
+        tone(n.hz,n.end,n.len,volume,{...options,type:n.wave});
+      if(!voice||!group)continue;
+      voice.exitGroup=group;
+      if(!exitVoices.has(group))exitVoices.set(group,new Set());
+      exitVoices.get(group).add(voice);
+    }
+  }
+
+  // Drive local survivor sound directly from the confirmed cumulative host
+  // state. Never advance or infer progress. A stale guest snapshot cannot
+  // loop work audio; an absent owner, cancel, pause or result kills voices.
+  // Hunters use only the existing short-lived bearing/level host cues.
+  function syncExitOpeningAudio(game,listener,yaw,at,{enabled=true,ghost=false}={}){
+    if(!enabled||!game||game.result||!listener||listener.eliminated||listener.transit||!ready()||!Number.isFinite(at)){
+      stopExitOpeningSounds();return;
+    }
+    if(ghost){for(const id of exitStates.keys())stopExitGroup("local:"+id);exitStates.clear();return;}
+    const map=Object.fromEntries(Object.entries(game.exitOpenings||{}).map(([id,record])=>[canonicalExitAudioId(game,id),record]));
+    for(const id of exitStates.keys())if(!Object.hasOwn(map,id)){stopExitGroup("local:"+id);exitStates.delete(id);}
+    for(const [id,record] of Object.entries(map)){
+      if(!Object.hasOwn(EXIT_AUDIO_ROUTES,id)||!record||!Number.isFinite(record.elapsed))continue;
+      const group="local:"+id,old=exitStates.get(id);
+      const worker=record.owner!=null?game.players?.[record.owner]:null;
+      const active=record.owner!=null&&!record.open&&record.elapsed<50&&(!worker||!worker.eliminated&&!worker.downed&&!worker.transit&&!worker.hidden);
+      const same=old?.owner===record.owner,advanced=!old||record.elapsed>old.elapsed+1e-6;
+      const lastAdvance=advanced||!same?at:(old?.lastAdvance??at);
+      const acoustic=exitAcoustics(game,listener,record.point,yaw,id);
+      const audible=acoustic&&acoustic.gain>.002;
+      const bucket=Math.floor(Math.max(0,record.elapsed+1e-6)/EXIT_NOISE_INTERVAL);
+      const stale=at-lastAdvance>750;
+      const state={elapsed:record.elapsed,owner:record.owner,open:!!record.open,active,bucket:old?.bucket,lastAdvance,audible:!!audible};
+      exitStates.set(id,state);
+      if(record.open){
+        if(old&&!old.open&&old.active&&audible)playExitCue(exitNoiseKind(id,50),acoustic.gain*.85,{...acoustic,group});
+        else if(!audible||(old&&!old.open&&!old.active))stopExitGroup(group);
+        continue;
+      }
+      if(!active||!audible||stale){stopExitGroup(group);state.bucket=null;continue;}
+      if(!old?.active||!same||old.bucket!==bucket||!old.audible){
+        const launch=id==="hospital:3"&&old&&old.elapsed<EXIT_FLARE_AT&&record.elapsed>=EXIT_FLARE_AT;
+        playExitCue(launch?EXIT_FLARE_KIND:exitNoiseKind(id,record.elapsed),acoustic.gain*.8,{...acoustic,group});state.bucket=bucket;
+      }else{
+        // Keep the actual source stationary but let a turning listener
+        // hear it from the correct direction. No new world-state packet.
+        const [x,y,z]=acoustic.at;
+        for(const voice of exitVoices.get(group)||[]){
+          const node=voice.nodes.find(n=>n.panningModel==="HRTF");
+          if(node?.positionX){node.positionX.value=x;node.positionY.value=y;node.positionZ.value=z;}
+          else if(node?.setPosition)safe(()=>node.setPosition(x,y,z));
+        }
+      }
+    }
   }
 
   function master(value) {
@@ -803,6 +876,8 @@ export function createAudioEngine({
   function heardSound(kind,level,pan=0){
     const v=Math.max(0,Math.min(1,level));
     if(!v||kind==="voice")return; // Actual speech already arrives via WebRTC.
+    const route=exitNoiseProfile(kind);
+    if(route){playExitCue(kind,v*.8,{pan,group:"heard:"+route.id});return;}
     const thump=(hz,t,amp)=>burst(hz,t,v*amp,{pan});
     const grit=(hz,t,amp)=>burst(hz,t,v*amp,{pan,type:"bandpass",q:.8});
     const ring=(hz,t,amp)=>tone(hz,hz,t,v*amp,{pan,type:"triangle"});
@@ -870,9 +945,9 @@ export function createAudioEngine({
     strike(0, 415, 0.17); burst(240, 1.6, 0.27);
   }
 
-  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat };
+  return { unlock, enable, install, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat };
 }
 
 const engine = createAudioEngine();
-export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } = engine;
+export const { unlock, enable, setMusic, setMusicMode, ambience, weather, setWeatherDry, hospitalSound, stopHospitalSounds, syncExitOpeningAudio, stopExitOpeningSounds, sound, ghostStep, caneSound, heardSound, silenceEffects, testOutput, outputState, setVoiceSession, setSpeechDucking, setHeartbeat } = engine;
 export const setupAudioLifecycle = engine.install;

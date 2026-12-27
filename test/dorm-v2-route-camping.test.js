@@ -22,6 +22,7 @@ const prepared=()=>{
   const g=newGame([0,1,2,3],{dormV2:true,ghostSlot:3,rescuePilot:true});
   g.dorm.done.push("unlock","report","frontKey","rearKey","fireKey",...routes);
   g.dorm.power=63;
+  for(const id of routes)g.exitOpenings[id]={elapsed:50,open:true,owner:null,point:target(g,id)};
   g.team.time=EARLIEST_ESCAPE;
   g.ghost.active=true;g.ghost.wakeRemaining=0;
   return g;

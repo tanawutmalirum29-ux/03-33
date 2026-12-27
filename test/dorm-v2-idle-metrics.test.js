@@ -26,13 +26,16 @@ test("hidden/support idle ratio remains compatible but not credited as stationar
   assert.equal(o.idleNoTaskPersonSeconds,.16);assert.equal(o.categories.hiding,.08);
   assert.equal(o.stationaryReasons["guard-watch"],.08);assert.equal(o.categories.stationary,.08);
 });
-test("phase and gate-only reason are separated before the 09:17 threshold",()=>{
+test("opening is active quest work, not an artificial minimum-time gate",()=>{
   const g=newGame([0],{dormV2:true});g.dorm.done.push("report","frontKey","rearKey","fireKey","front","rear","fire");
+  g.players[0].exitPose={id:"front",elapsed:20,total:50};
   const observer=makeDormIdleMetrics(g,dt,()=>({objective:false,kind:"standby"}));
   observer.after(observer.before());
   const o=observer.finish();
   assert.equal(o.phases["main-case"].standingPersonSeconds,0);
   assert.equal(o.phases["escape-phase"].standingPersonSeconds,.08);
-  assert.equal(o.stationaryReasons["gate-only"],.08);
+  assert.equal(o.categories["quest-working"],.08);
+  assert.equal(o.routeReadyBeforeGatePersonSeconds,0);
+  assert.equal(o.idleNoTaskPersonSeconds,0);
   assert.equal(o.categoryBalanceError,0);
 });

@@ -8,6 +8,7 @@ import {hospitalEscapePlans,hospitalTaskId,escapeClockWait} from "../src/hospita
 import {hospitalAircraftPose,hospitalFlarePose} from "../src/quest-motion.js";
 import {questView,questBotRequest} from "../src/quest-work.js";
 import {completeCaseFixture} from "../test/hospital-case-fixture.js";
+import {EXIT_OPEN_SECONDS,exitOpeningState,exitIsOpen} from "../src/exit-opening.js";
 const dt=.025,seen=new Set();
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 for(const seed of [1,185,559]){
@@ -41,19 +42,24 @@ for(const seed of [1,185,559]){
       metres+=dist(prev,p);
     }
     tick(true);
-    const id=hospitalTaskId(g,q);assert.equal(questView(g,p)?.id,id);
-    for(let i=0;questView(g,p);i++){assert(i<2000);tick(questBotRequest(g,p));}
-    if(q.kind==="unlock")assert.equal(h.routeProgress[3],q.phase+1);
+    const id=hospitalTaskId(g,q);
+    if(q.kind==="unlock"){
+      assert.equal(questView(g,p)?.id,id);
+      for(let i=0;questView(g,p);i++){assert(i<2000);tick(questBotRequest(g,p));}
+      assert.equal(h.routeProgress[3],q.phase+1);
+    }else{
+      assert.equal(questView(g,p),null);assert.equal(exitOpeningState(g,3).owner,0);
+    }
     journey.push({id,name:hospitalStationLabel(q),metres:+metres.toFixed(2),at:+h.liftClock.toFixed(3)});
   }
-  assert(hospitalFlarePose(h)&&!hospitalAircraftPose(h).landed);
-  const wait=h.routeReadyAt[3]-h.liftClock;
-  assert(Math.abs(wait-12)<dt);
+  const wait=EXIT_OPEN_SECONDS;
   tick(true);assert(!g.result);
-  while(h.liftClock<h.routeReadyAt[3])tick();
+  while(exitOpeningState(g,3).elapsed<40)tick();
+  assert(hospitalFlarePose(h)&&hospitalAircraftPose(h));
+  assert(!exitIsOpen(g,3));
+  while(!exitIsOpen(g,3))tick();
   assert.equal(hospitalAircraftPose(h).door,1);
-  assert(escapeClockWait(h)>0);tick(true);assert(!g.result);
-  while(escapeClockWait(h)>0){assert(!g.result&&g.elapsedPlay<798);tick();}
+  assert.equal(escapeClockWait(h),0);
   tick(true);
   assert.equal(g.result,"won");assert.equal(h.escapedRoute,3);assert.equal(h.escapedBy,0);
   console.log(JSON.stringify({seed,from:"F2 A",journey,wait,elapsed:g.elapsedPlay,route:h.escapedRoute,result:g.result}));

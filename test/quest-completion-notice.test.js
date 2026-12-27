@@ -26,7 +26,7 @@ function solve(g,id,zone){
  assert.deepEqual(stateFor(g,2).questCompletionNotices.at(-1),notice);
  for(const slot of [0,1])assert.equal(stateFor(g,slot).questCompletionNotices,undefined);
 }
-test("V2 real host board completions emit one anonymous authored marker, not progress, across all story/route stations",()=>{
+test("V2 real host board completions emit one anonymous authored marker, not progress, across story and route preparation stations, while final opening is not a positional notification",()=>{
  const g=newGame([0,1,2],{dormV2:true,ghostSlot:2,spawnRandom:()=>.38});g.ghost.wakeRemaining=5000;
  solve(g,"tools");solve(g,"breaker",0);solve(g,"roll");solve(g,"footage");solve(g,"photo");
  solve(g,"spare");solve(g,"breaker",4);solve(g,"breaker",2);
@@ -38,13 +38,21 @@ test("V2 real host board completions emit one anonymous authored marker, not pro
  // the other routes or reset the authoritative game clock.
  for(const [key,route] of [["frontKey","front"],["rearKey","rear"],["fireKey","fire"]]){
   const branch=structuredClone(g);
-  solve(branch,key);solve(branch,route);
+  solve(branch,key);
   const latest=questCompletionNotices(branch).at(-1),fixed={x:latest.x,z:latest.z,floor:latest.floor};
   Object.assign(branch.players[1],{x:10,z:10,floor:1});
   tick(branch,1);
   assert.deepEqual(({x:questCompletionNotices(branch).at(-1).x,z:questCompletionNotices(branch).at(-1).z,floor:questCompletionNotices(branch).at(-1).floor}),fixed);
   for(let i=0;i<Math.ceil(QUEST_COMPLETION_TTL/dt)+2;i++)tick(branch,1);
   assert.equal(questCompletionNotices(branch).length,0);assert.equal(stateFor(branch,2).questCompletionNotices,undefined);
+  const p=branch.players[0],at=target(branch,route);
+  Object.assign(p,at.stand,{yaw:Math.atan2(at.dx,at.dz),pitch:0});
+  assert.equal(actionAt(branch,p)?.kind,"dormOpen");
+  tick(branch,0,{use:true});assert.equal(p.exitPose?.id,route);
+  for(let i=0;i<2000;i++)tick(branch,0);
+  assert.equal(branch.exitOpenings[route].open,true);
+  assert.equal(questCompletionNotices(branch).length,0,"opening does not mark location for ghost");
+
  }
 });
 test("short dorm real fuse pickup and correct bell mark authored objects; opening container, wrong bell and stale use do not",()=>{

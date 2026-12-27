@@ -396,10 +396,14 @@ export function createQuestTracker(doc,{onTrack=()=>{},onJournal=()=>{},labelLoc
  let selected=null,enabled=false,tab="tasks",entries=[],rows=new Map(),lastHud="",suggested=null,viewer=null;
  const states={open:"ว่าง",working:"กำลังทำ",done:"เสร็จ",locked:"ล็อก"};
  const routeTask=t=>t.route!=null||String(t.id).startsWith("hospital:route:");
- const mainHeading=doc.createElement("h4"),routeHeading=doc.createElement("h4");
- mainHeading.className=routeHeading.className="questTrackHeading";
+ const optionalTask=t=>!routeTask(t)&&!!t.optional;
+ const requiredTask=t=>!routeTask(t)&&!t.optional;
+ const trackable=t=>["open","working"].includes(t.status)||t.type==="exit"&&t.status==="done";
+ const titleFor=t=>t.type==="exit"&&t.status==="done"?"หนีได้ · "+({"0":"ประตูหน้า","1":"ทางออกฉุกเฉิน","2":"ลานจอดรถ","3":"เฮลิคอปเตอร์"}[t.route]||t.title):t.title;
+ const mainHeading=doc.createElement("h4"),routeHeading=doc.createElement("h4"),optionalHeading=doc.createElement("h4");
+ mainHeading.className=routeHeading.className=optionalHeading.className="questTrackHeading";
  const recommend=doc.createElement("button");recommend.type="button";recommend.className="questRecommendation";recommend.hidden=true;recommend.onclick=()=>{if(suggested)select(suggested);};
- list.append(recommend,mainHeading,routeHeading);
+ list.append(recommend,mainHeading,routeHeading,optionalHeading);
  let rowOrder="";
  const counts=tasks=>({total:tasks.length,open:tasks.filter(t=>t.status==="open").length,
    working:tasks.filter(t=>t.status==="working").length,locked:tasks.filter(t=>t.status==="locked").length,
@@ -415,29 +419,30 @@ export function createQuestTracker(doc,{onTrack=()=>{},onJournal=()=>{},labelLoc
  track.onclick=()=>{tab="tasks";applyTab();onJournal();};
  function select(id){
   const task=entries.find(x=>x.id===id);
-  if(!task||!["open","working"].includes(task.status))return false;
+  if(!task||!trackable(task))return false;
   selected=selected===id?null:id;
   updateHud();updateRows();onTrack(selected);return true;
  }
  function updateHud(){
-  const main=counts(entries.filter(t=>!routeTask(t))),routes=counts(entries.filter(routeTask));
+  const main=counts(entries.filter(requiredTask)),routes=counts(entries.filter(routeTask)),optional=counts(entries.filter(optionalTask)),exits=counts(entries.filter(t=>t.type==="exit"));
   const unlocked=main.total>0&&main.done===main.total||routes.open+routes.working+routes.done>0;
   const total="หลัก "+main.done+"/"+main.total+" · ว่าง "+main.open+" · ทำอยู่ "+main.working+" · ล็อก "+main.locked;
   if(summary.textContent!==total)summary.textContent=total;
   const heading="ภารกิจหลัก "+main.done+"/"+main.total;
-  const routeTitle="การเตรียมทางหนี "+(unlocked?routes.done+"/"+routes.total:"· ล็อกจนภารกิจหลักครบ");
+  const routeTitle=unlocked?"เลือกทางหนี · เปิดแล้ว "+exits.done+"/"+exits.total:"ทางหนี · ล็อกจนภารกิจหลักครบ";
+  const optTitle="หลักฐานเสริม (ไม่บังคับ) "+optional.done+"/"+optional.total;
   if(mainHeading.textContent!==heading)mainHeading.textContent=heading;
   if(routeHeading.textContent!==routeTitle)routeHeading.textContent=routeTitle;
-  routeHeading.hidden=!routes.total;
+  routeHeading.hidden=!routes.total;optionalHeading.hidden=!optional.total;if(optionalHeading.textContent!==optTitle)optionalHeading.textContent=optTitle;
   // Pure local suggestion, never reservation or automatic tracking.
-  const available=entries.filter(t=>t.status==="open"&&t.owner==null&&[t.x,t.z,t.floor].every(Number.isFinite));
+  const available=entries.filter(t=>(t.status==="open"||t.type==="exit"&&t.status==="done")&&t.owner==null&&[t.x,t.z,t.floor].every(Number.isFinite));
   const distance=t=>Math.hypot(t.x-viewer.x,t.z-viewer.z)+Math.abs(t.floor-viewer.floor)*40;
-  const nearest=viewer&&[viewer.x,viewer.z,viewer.floor].every(Number.isFinite)?available.sort((a,b)=>distance(a)-distance(b)||a.id.localeCompare(b.id))[0]:null;
+  const nearest=viewer&&[viewer.x,viewer.z,viewer.floor].every(Number.isFinite)?available.sort((a,b)=>Number(optionalTask(a))-Number(optionalTask(b))||Number(b.type==="exit"&&b.status==="done")-Number(a.type==="exit"&&a.status==="done")||distance(a)-distance(b)||a.id.localeCompare(b.id))[0]:null;
   suggested=nearest?.id??null;recommend.hidden=!nearest;
-  if(nearest){const value="แนะนำงานว่างใกล้คุณ · "+nearest.title+" · "+labelLocation(nearest);if(recommend.textContent!==value)recommend.textContent=value;}
+  if(nearest){const value="แนะนำงานว่างใกล้คุณ · "+titleFor(nearest)+" · "+labelLocation(nearest);if(recommend.textContent!==value)recommend.textContent=value;}
   const chosen=entries.find(x=>x.id===selected);
-  const value=chosen?chosen.title+" · "+labelLocation(chosen)+(chosen.status==="working"?" · "+Math.round((chosen.progress||0)*100)+"%":""):
-   unlocked&&routes.total?"ทางหนี "+routes.done+"/"+routes.total+" · ว่าง "+routes.open+" · ทำอยู่ "+routes.working:
+  const value=chosen?titleFor(chosen)+" · "+labelLocation(chosen)+((chosen.status==="working"||chosen.type==="exit")&&chosen.status!=="done"?" · "+Math.min(99,Math.floor((chosen.progress||0)*100))+"%":""):
+   unlocked&&routes.total?"ทางหนีเปิดแล้ว "+exits.done+"/"+exits.total+" · เลือกทางเดียวที่ต้องการ":
    heading+" · ว่าง "+main.open+" · ทำอยู่ "+main.working;
   if(value!==lastHud){lastHud=value;track.textContent=value;track.title=value+" · ดูทั้งหมด (M)";}
  }
@@ -454,29 +459,31 @@ export function createQuestTracker(doc,{onTrack=()=>{},onJournal=()=>{},labelLoc
   for(const [id,r] of rows)if(!ids.has(id)){r.row.remove();rows.delete(id);}
   for(const t of entries){
    const r=rows.get(t.id)||initializeRow(t),progress=t.status==="done"?1:Math.max(0,Math.min(1,Number(t.progress)||0));
-   const values=[t.title,states[t.status]||states.open,labelLocation(t),t.owner!=null?"ผู้ทำ: "+labelOwner(t.owner):t.status==="open"?"ยังไม่มีผู้ทำ":"",Math.round(progress*100),t.status==="locked"?text(t.lockReason):""];
+   const exit=t.type==="exit",status=exit&&t.status==="done"?"เปิดแล้ว":exit&&progress>0&&t.status==="open"?"พักงาน":states[t.status]||states.open;
+   const values=[titleFor(t),status,labelLocation(t),t.owner!=null?"ผู้ทำ: "+labelOwner(t.owner):t.status==="open"?"ยังไม่มีผู้ทำ":"",t.status==="done"?100:Math.min(99,Math.floor(progress*100)),t.status==="locked"?text(t.lockReason):""];
    const sig=JSON.stringify([values,t.status,selected===t.id]);
    if(sig!==r.sig){
-    r.sig=sig;r.title.textContent=values[0];r.status.textContent=values[1]+(t.status==="working"?" "+values[4]+"%":"");
+    r.sig=sig;r.title.textContent=values[0];r.status.textContent=values[1]+((t.status==="working"||exit&&t.status==="open")?" "+values[4]+"%":"");
     r.location.textContent=values[2];r.owner.textContent=values[3];r.meter.value=progress;r.reason.textContent=values[5];r.reason.hidden=!values[5];
     r.row.dataset.status=t.status;r.row.setAttribute("aria-pressed",String(selected===t.id));
-    r.row.disabled=!["open","working"].includes(t.status);
+    r.row.disabled=!trackable(t);
    }
   }
-  const ordered=[...entries.filter(t=>!routeTask(t)),...entries.filter(routeTask)];
+  const ordered=[...entries.filter(requiredTask),...entries.filter(routeTask),...entries.filter(optionalTask)];
   const nextOrder=JSON.stringify(ordered.map(t=>t.id));
   if(nextOrder!==rowOrder){
     rowOrder=nextOrder;list.append(recommend,mainHeading);
-    for(const t of ordered.filter(t=>!routeTask(t)))list.append(rows.get(t.id).row);
+    for(const t of ordered.filter(requiredTask))list.append(rows.get(t.id).row);
     list.append(routeHeading);
     for(const t of ordered.filter(routeTask))list.append(rows.get(t.id).row);
+    list.append(optionalHeading);for(const t of ordered.filter(optionalTask))list.append(rows.get(t.id).row);
   }
  }
  function update(next,isEnabled,actor=null){
   viewer=actor;enabled=!!isEnabled;hud.hidden=tabs.hidden=!enabled;
   if(!enabled){entries=[];selected=null;suggested=null;recommend.hidden=true;applyTab();updateRows();return;}
   entries=Array.isArray(next)?next.filter(q=>q&&typeof q.id==="string").slice(0,120):[];
-  if(selected&&!entries.some(q=>q.id===selected&&["open","working"].includes(q.status)))selected=null;
+  if(selected&&!entries.some(q=>q.id===selected&&trackable(q)))selected=null;
   applyTab();updateHud();updateRows();
  }
  function reset(){selected=null;tab="tasks";update([],false);}

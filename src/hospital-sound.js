@@ -55,20 +55,20 @@ export function hospitalAudio(game,listener,yaw,now,state,play,{enabled=true}={}
     forgetAudibleState(h,state);return;
   }
   if(!state.initialized)forgetAudibleState(h,state);
-  const oldFloor=state.floor;
+  const oldFloor=state.floor,newOpening=!!game.exitOpenings;
   const playAt=(kind,q,range=32,scale=1)=>{
     const n=hospitalAcoustics(game,listener,yaw,q,range);
     if(n.gain*scale>.002)play(kind,{...n,gain:n.gain*scale});
   };
   const shutter=parkingShutter(h,escapePlans[2].wait);
-  if(listener.floor===B&&oldFloor===B&&shutter>0&&shutter<1&&now>=(state.motorNext??0)){
+  if(!newOpening&&listener.floor===B&&oldFloor===B&&shutter>0&&shutter<1&&now>=(state.motorNext??0)){
     playAt("motor",{x:1.84,z:39.46,y:3.5,floor:B},26,.78);
     state.motorNext=now+2850;
   }
-  if(listener.floor===B&&oldFloor===B&&state.shutter>0&&state.shutter<1&&shutter===1)
+  if(!newOpening&&listener.floor===B&&oldFloor===B&&state.shutter>0&&state.shutter<1&&shutter===1)
     playAt("metal",{x:0,z:39.46,y:3.2,floor:B},26,.66);
   state.shutter=shutter;
-  if(listener.floor===F1){
+  if(!newOpening&&listener.floor===F1){
     state.frontMotors??=[{},{}];
     for(const [i,motor] of state.frontMotors.entries()){
       const phase=parkingShutter(h,escapePlans[i].wait,i);
@@ -103,11 +103,18 @@ export function hospitalAudio(game,listener,yaw,now,state,play,{enabled=true}={}
   if(listener.floor===ROOF){
     if(state.roofProgress<2&&roofProgress>=2)playAt("landingLight",{...pad,floor:ROOF,y:.4});
     if(state.roofProgress<3&&roofProgress>=3)playAt("rescueRadio",{...radioSource,y:1.25});
-    if(ready!=null&&state.flareReady==null)playAt("flareLaunch",{...pad,floor:ROOF,y:1.15},44);
-    if(ready!=null&&now>=(state.rotorNext??0)){
+    if(!newOpening&&ready!=null&&state.flareReady==null)playAt("flareLaunch",{...pad,floor:ROOF,y:1.15},44);
+    if(!newOpening&&ready!=null&&now>=(state.rotorNext??0)){
       state.rotorNext=now+2350;
       const pose=hospitalAircraftPose(h);
       if(pose)playAt("helicopter",{...pad,floor:ROOF,x:pose.x,z:pose.z,y:pose.y+2.2},72,.84);
+    }
+    // A completed landing is persistent while other survivors make their
+    // way to the helicopter. The final approach/flare itself belongs to
+    // the confirmed 50-second work cues, not the retired countdown.
+    if(newOpening&&(game.exitOpenings?.[3]?.open||game.exitOpenings?.["hospital:3"]?.open)&&now>=(state.rotorNext??0)){
+      state.rotorNext=now+2350;
+      playAt("helicopter",{...pad,floor:ROOF,y:2.2},25,.64);
     }
   }
   state.roofProgress=roofProgress;state.flareReady=ready;

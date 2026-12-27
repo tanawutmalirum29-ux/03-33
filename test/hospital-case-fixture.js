@@ -11,7 +11,7 @@ export function completePrereqFixture(h,ids){
    h.log.push([node.chapter,node.index]);done.add(id);
  }
  for(const id of ids)add(id);
- h.chapter=chapters.findIndex((_,c)=>caseChapter(h,c).some((_,i)=>!done.has("hospital:chapter:"+c+":"+i)));
+ h.chapter=chapters.findIndex((chapter,c)=>chapter.some((_,i)=>!done.has("hospital:chapter:"+c+":"+i)));
  if(h.chapter<0)h.chapter=chapters.length;
  h.done=caseChapter(h,h.chapter).map((_,i)=>i).filter(i=>done.has("hospital:chapter:"+h.chapter+":"+i));
 }

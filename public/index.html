@@ -197,7 +197,7 @@
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 0.11.76</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 0.11.77</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -303,6 +303,12 @@
   <div id="hauntCaption" role="status" aria-live="polite" hidden></div>
   <div id="threat"></div>
   <div id="prompt"></div>
+  <section id="exitOpening" hidden aria-label="กำลังเปิดทางหนี">
+    <div class="exitHeading"><strong id="exitAction"></strong><span id="exitElapsed" aria-hidden="true"></span></div>
+    <div id="exitPhase" role="status" aria-live="polite"></div>
+    <progress id="exitMeter" max="50" value="0" aria-label="เวลาเปิดทางหนีสะสมจากทีม"></progress>
+    <div class="exitFoot"><span id="exitPercent"></span><button id="exitCancel" type="button">พักงาน ×</button></div>
+  </section>
   <div id="belt">
     <div id="held"></div>
     <div id="pockets">
@@ -404,14 +410,14 @@
       <p><strong>การเดินทาง</strong> บันได A–D อยู่สี่มุม เดินเข้าทางขึ้นลงตามลูกศรหรือกด E ลิฟต์ L เปิดหลังติดตั้งฟิวส์สองตัวที่ห้องไฟ B1 ทำมินิเกมฟิวส์ทีละตัวจนเสร็จ กด E แล้วเลือกชั้นหรือกด 1–4 ขึ้นพร้อมกันได้ 6 คน หากอยู่ชั้นเดียวกันและไปชั้นเดียวกัน</p>
       <p><strong>หลบหนี</strong> กด E หรือแตะใช้ที่ช่อง VENT ตามเส้นประในสมุดเพื่อมุดท่อไปอีกห้องโดยอัตโนมัติ ซ่อนใต้เตียง ในตู้ หรือใต้รถบางคันได้ชั่วคราว ผีค้นที่ซ่อนได้</p>
       <p><strong>อุปกรณ์</strong> เปิดกล้องที่ห้อง CCTV หลังคืนไฟได้ครั้งละ 15 วินาที ถือฟิวส์ได้ทีละ 1 ตัว แม้เก็บที่ตกหรือรับจากเพื่อน ระวังรถที่มีสัญญาณกันขโมยและน้ำขังใน B1 จากห้องยาและจุดพยาบาลเก็บชุดรักษาได้เมื่อเสียหัวใจ</p>
-      <p><strong>ทางออก</strong> มี 4 ทาง ล็อกจนกว่าคดี 22–64 งานตามจำนวนมนุษย์เริ่มรอบจะครบ (22 งานหลัก + งานเสริมบังคับ) แล้วปลดพร้อมกัน: ประตูหน้า ฉุกเฉิน ลานจอดรถ หรือดาดฟ้า ทำงานเฉพาะทาง 4 จุดและกลไกเปิดทาง รอ 15 วิ (ดาดฟ้า 12 วิ) กดหนีเมื่อเวลาเล่นจริงครบ 13:17 และทางนั้นพร้อม ดาดฟ้ารอ ฮ. ลงจอดแล้วกดขึ้นเครื่อง</p>
+      <p><strong>ทางออก</strong> ทำคดีหลัก 22 งานให้ครบ งานเสริมช่วยทีมแต่ไม่บังคับ เลือกเตรียมเฉพาะประตูหน้า ฉุกเฉิน ลานจอดรถ หรือดาดฟ้าทางใดก็ได้ จากนั้นกด E ลงมือเปิดสะสม 50 วิ ต่อทาง ครั้งละหนึ่งคน พักงานหรือเดินหนีได้ทันที เพื่อนมาทำต่อจากเดิมได้ ทางที่เปิดแล้วค้างจนจบรอบ แต่ละคนต้องไปกดหนีด้วยตนเอง ไม่ต้องรอครึ่งเวลา</p>
       <p><strong>มนุษย์ 1–8 คน</strong> เลือกผี 1–2 ตัว รวมผู้เล่นจริงสูงสุด 10 คน ผีสุ่มจุดเกิดและเริ่มล่า 5 วิหลังเริ่มเกม ระหว่างรอเดินหรือโจมตีไม่ได้ เงาไฟดับเลือกชั้นและห้องวาร์ปจากสมุด M ได้เมื่อพร้อม ตัวละครเดินด้วย WASD วิ่งด้วย Shift โต้ตอบด้วย E และใช้สกิลด้วย R กด C หรือปุ่มกล้องเพื่อเลือกบุคคลที่ 3, บุคคลที่ 1 หรืออิสระ 360° บนมือถือใช้ปุ่มบนจอ หากหลุดจนออกจากรอบแล้ว เพื่อนรับช่วงของได้ แต่ยังกลับเข้าแมตช์เดิมไม่ได้</p>
     </div>
     <button class="drillLink" id="openDrills" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>ฝึกมินิเกม <small>13 แบบ · ไม่จับเวลา</small></button>
     <div class="instructionGrid" id="dormInstructions">
     <p><strong>หอพักต้องห้าม · 18:33</strong> พยาบาลขอให้คุณตามหาสองชื่อที่หายจากรายงานไฟไหม้ เริ่มที่ล็อบบี้ เดินไปหาฟิวส์ที่ห้องช่าง แล้วเปิดไฟส่วนกลางที่ตู้ไฟด้านเหนือ</p>
     <p>กด E หรือแตะ “ลงมือ” ที่จุดสีทอง ใช้ปุ่มบนจอหรือแป้นตัวเลข กด Esc เพื่อพักงานและหนีผี เปิดแผนที่ด้วย M เพื่อเลือกจุดหมาย ดูผังทั้งสี่ชั้นและอ่านสิ่งที่ทีมพบ</p>
-    <p><strong>บันได A และ B</strong> อยู่ริมอาคารด้านเหนือ กุญแจที่ห้องแม่บ้านเปิดบันได C ด้านนอก ส่งเทปที่ล็อบบี้แล้วเลือกออกทางรั้วหน้า รั้วหลัง หรือดาดฟ้า บันทึกห้าหน้าของเมย์เปลี่ยนตอนจบ</p>
+    <p><strong>บันได A และ B</strong> อยู่ริมอาคารด้านเหนือ กุญแจที่ห้องแม่บ้านเปิดบันได C ด้านนอก ส่งเทปที่ล็อบบี้พร้อมหลักฐานหลัก แล้วเลือกออกทางรั้วหน้า (งัดกลอน) รั้วหลัง (ตัดโซ่) หรือดาดฟ้า (หมุนกลอนฉุกเฉิน) เตรียมเฉพาะทางที่เลือก กด E ลงมือเปิดสะสม 50 วิ พักหรือเดินหนีได้ทันที ทีมทำต่อจากเดิมได้ แต่ละคนต้องกดหนีที่ทางเปิดแล้ว ไม่ต้องรอครึ่งเวลา บันทึกห้าหน้าของเมย์เปลี่ยนตอนจบ</p>
     <p>เริ่มจับเวลาหลังฉากเปิด กด Space หรือแตะข้ามได้ เมื่อเล่นกับเพื่อนต้องโหวตครบทุกคน · กด C หรือปุ่มกล้องเพื่อเลือกมุมมองบุคคลที่ 3, บุคคลที่ 1 หรืออิสระ 360°</p>
     <p><strong>กด R หรือปุ่มสกิล</strong> เพื่อใช้ความสามารถของอาชีพหรือผี คนตาบอดเห็นเงาราง ๆ ตามปกติ ไม่เห็นชื่อเพื่อน ใช้ไม้เท้าส่งคลื่นเห็นรูปทรงชัดของผีข้ามชั้น 9 วินาที เพื่อนเห็นผี 4 วินาที ระวังเสียงเคาะจะบอกจุดที่ยืน รปภ. พุ่งชนผีจริง 5 เมตร สตั้น 2 วินาทีและลดหัวใจผีครึ่งดวงเมื่อชนสำเร็จ · 3 ครั้งต่อรอบ สามเณรสร้างวงศักดิ์สิทธิ์คงที่รัศมี 5 เมตร นาน 8 วิ ผีชั้นเดียวกันที่อยู่ในวงและไม่มีสิ่งกีดขวางเดินช้าลง 30% เสียหัวใจ 1.5 ดวงครั้งเดียวต่อผีต่อวง คูลดาวน์พื้นฐาน 30 วิ ใช้ 3 ครั้งเมื่อมีผี 1 ตัว หรือ 5 ครั้งเมื่อมีผี 2 ตัว</p>
     <p><strong>ไฟฉายคนละ 1 อันต่อรอบ · เต็มใช้ได้ 72 วิ</strong> เปิดเฉพาะตอนจำเป็น ดูแถบและเปอร์เซ็นต์ในช่องของและปุ่มไฟฉาย ปิดแล้วไม่กินแบต แบตหมดเปิดไม่ได้ ไม่มีไฟฉายสำรองหรือส่งต่อให้เพื่อน หากทำลายแล้วจะไม่มีไฟฉายใหม่ตลอดรอบ</p>
@@ -443,14 +449,9 @@
   </section>
   <section id="friends" hidden>
     <h2>เล่นกับเพื่อน</h2>
-    <div class="mapPicker" role="group" aria-label="เลือกแผนที่">
-      <button type="button" data-map-id="dorm" aria-pressed="true">หอพักต้องห้าม</button>
-      <button type="button" data-map-id="hospital" aria-pressed="false"><span>✚</span> โรงพยาบาลร้าง</button>
-    </div>
-    <div class="roundInfo"><span data-map></span> · <span data-mode></span> · <span data-episode></span></div>
-    <p class="friendPrivacy">ชวนเพื่อนที่ไว้ใจได้ <span id="guestLimit">1–9 คน</span> ด้วยรหัสหรือลิงก์เชิญ · เชื่อมต่อโดยตรงผ่าน WebRTC ซึ่งอาจเปิดเผย IP ต่อกัน</p>
+    <p class="friendPrivacy">ชวนเพื่อนด้วยรหัสหรือลิงก์ · WebRTC อาจเปิดเผย IP ต่อกัน</p>
     <p id="inviteInfo" hidden></p>
-    <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ตั้งชื่อของคุณ" autocomplete="nickname" maxlength="48"></label>
+    <label class="nameEntry" for="playerName">ชื่อผู้เล่น<input id="playerName" type="text" placeholder="ชื่อไม่เกิน 10 ตัวอักษร" autocomplete="nickname" maxlength="80"></label>
     <div class="friendActions">
       <button class="primary" id="host">สร้างห้อง</button>
       <div class="friendJoin"><div id="joinDivider">หรือเข้าห้องด้วยรหัส</div>
@@ -476,11 +477,11 @@
         </div>
         <small id="closedRoom" hidden>เล่นต่อกับกลุ่มเดิม</small>
       </div>
-      <div class="roomDetails"><div class="roundInfo roomScenario">
-          <span data-map></span> · <span data-mode></span> · <span data-episode></span>
+      <div class="roomDetails"><div class="roomScenario lobbyMapControls">
           <button type="button" class="roundMode" id="lobbyEconomy" hidden aria-pressed="false">เน็ตปกติ</button>
+          <button type="button" class="roundMode" id="lobbyMap" aria-label="เปลี่ยนด่าน">หอพักต้องห้าม</button>
         </div>
-        <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อของคุณ" maxlength="48" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
+        <form id="rename" aria-label="เปลี่ยนชื่อในล็อบบี้"><input id="roomName" type="text" aria-label="ชื่อของคุณ" placeholder="ชื่อไม่เกิน 10 ตัวอักษร" maxlength="80" autocomplete="nickname"><button type="submit">บันทึกชื่อ</button></form>
       </div>
       <div id="roster" aria-label="ผู้เล่นในห้อง"></div>
       <template id="seat">

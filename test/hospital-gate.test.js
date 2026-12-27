@@ -7,6 +7,7 @@ import {hospitalBotInput} from "../src/hospital-bot.js";
 import {actionAt,ending} from "../src/story.js";
 import {sanitizeRemoteInput} from "../src/online.js";
 import {completeCaseFixture} from "./hospital-case-fixture.js";
+import {exitOpeningState,exitIsOpen,EXIT_OPEN_SECONDS} from "../src/exit-opening.js";
 const input={yaw:0,pitch:0,forward:0,right:0,light:false,use:true};
 const put=(p,q)=>Object.assign(p,{x:q.x,z:q.z,floor:q.floor});
 test("missing chapter, duplicate log, forged route state, remote controls, reconnect snapshot and AI cannot unlock four exits",()=>{
@@ -67,8 +68,9 @@ test("actual host rescue permits a revived survivor to finish an already opened 
  completeCaseFixture(h);g.installed=2;
  for(const q of route.prep){put(a,q);step(g,{0:{...input}},.025);}
  put(a,route.exit);step(g,{0:{...input}},.025);
- assert.ok(h.routeReadyAt[3]>h.liftClock);
- for(let i=0;i<Math.ceil(route.wait/.025)+1;i++)step(g,{},.025);
+ assert.equal(exitOpeningState(g,3).owner,0);
+ for(let i=0;i<Math.ceil(EXIT_OPEN_SECONDS/.025)+1;i++)step(g,{0:{...input,use:false}},.025);
+ assert(exitIsOpen(g,3));
  put(b,route.exit);b.x+=.5;a.lives=1;
  // Isolate real host rescue transition at an exit from unrelated combat.
  beginDown(g,a,{x:a.x,z:a.z,floor:a.floor,gx:a.x,gz:a.z});
@@ -79,7 +81,9 @@ test("actual host rescue permits a revived survivor to finish an already opened 
  assert.equal(a.downed,null);assert.equal(g.rescueStats.saved,1);
  assert.equal(g.result,"");
  step(g,{0:{...input}},.025);
- assert.equal(g.result,"won");assert.equal(h.escape,route.name);
+ assert.equal(g.result,"");assert.deepEqual(h.escapedSlots,[0]);assert.equal(h.escape,route.name);
+ step(g,{1:{...input}},.025);
+ assert.equal(g.result,"won");assert.deepEqual(h.escapedSlots,[0,1]);
 });
 test("story ends at a neutral control station, without active helicopter prep or evacuation",()=>{
  const story=chapters.flat();

@@ -6,7 +6,7 @@ import {Miniflare,convertV4MiniflareOptions} from "miniflare";
 import assert from "node:assert/strict";
 import {setMaxListeners} from "node:events";
 import {Lobby} from "../src/online.js";
-import {createRoom,capacity,seatCount,seatIndex,seatToken,requestSeat,roomFor,syncMembers,roundHunters,canStart,changeDormMode} from "../src/room.js";
+import {createRoom,capacity,seatCount,seatIndex,seatToken,requestSeat,roomFor,syncMembers,roundHunters,canStart,changeDormMode,changeLiveMap,normalizeLiveRoom} from "../src/room.js";
 const {outputFiles}=await build({entryPoints:["worker/rooms.js"],bundle:true,write:false,format:"esm",platform:"neutral",external:["cloudflare:workers"]});
 const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:outputFiles[0].text,compatibilityDate:"2025-10-01",durableObjects:{ROOMS:"Room"},port:0}));
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -80,13 +80,22 @@ async function guest(expectFull=false){
  guests.push(c);await until(()=>c.slot!=null&&host.canStart());return c;
 }
 try{
- host=new Lobby(true,"V2ROOM",{map,ready:broadcast,join:broadcast,leave:broadcast,mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
+ host=new Lobby(true,"V2ROOM",{map,ready(){normalizeLiveRoom(room,host.events.map);broadcast()},join:broadcast,leave:broadcast,mapChanged(next){assert(changeLiveMap(room,0,next));broadcast()},mode(ok,mode){assert(ok);assert(changeDormMode(room,mode));broadcast();},error:e=>failure.push(e),message(slot,msg){if(msg.type==="seat-move"){assert(requestSeat(room,slot,msg.index,msg.expected,msg.fromIndex).ok);broadcast();}}});lobbies.push(host);
  await until(()=>host.signalReady);assert.equal(host.limit,10);
  for(let i=1;i<=9;i++)await guest();
  await until(()=>host.connected().length===9&&host.connected().every(p=>p.baselineCodec));
  assert.equal(host.events.map,map);assert(guests.every(c=>c.lobby.events.map===map));
  assert.equal(room.slots.length,10);assert.equal(capacity(room),10);assert.equal(seatCount(room),10);
  assert.equal(new Set(guests.map(c=>c.slot)).size,9);
+ const alternative=map==="dorm"?"hospital":"dorm",seats=room.humanSeats.slice();
+ assert(!guests[0].lobby.requestLiveMap(alternative));assert(guests[0].lobby.relay(null,"map",{map:alternative}));
+ await sleep(80);assert.equal(room.map,map);
+ assert(!host.requestLiveMap("classic"));assert(host.requestLiveMap(alternative));assert(!host.canStart());
+ await until(()=>host.events.map===alternative&&guests.every(c=>c.room?.map===alternative&&c.lobby.events.map===alternative));
+ assert.deepEqual(room.humanSeats,seats);assert.equal(host.connected().length,9);
+ const mapSocket=host.socket;mapSocket.close(1001,"network");await until(()=>host.socket!==mapSocket&&host.signalReady&&host.canStart());assert.equal(room.map,alternative);
+ assert(host.requestLiveMap(map));await until(()=>host.events.map===map&&guests.every(c=>c.room?.map===map&&c.lobby.events.map===map));
+ assert.deepEqual(room.humanSeats,seats);
  const over=await guest(true);assert(over.errors[0].includes("ห้องเต็ม"));
  const oldHost=host.socket;oldHost.close(1001,"network");await until(()=>host.socket!==oldHost&&host.signalReady&&host.canStart());assert.equal(host.limit,10);assert.equal(room.slots.length,10);
  const last=guests.at(-1),old=last.lobby.socket,peer=[...host.peers].find(([,p])=>p.slot===9)[0];

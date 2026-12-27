@@ -39,6 +39,23 @@ function workProp(r,type,limb){
     for(let i=0;i<5;i++)cyl(-.04+i*.02,0,.015,.020,.020,.006,dark,PI/2);
     cyl(.099,0,.015,.005,.005,.13,metal,PI/2);
     b.box(.164,0,.015,.018,.003,.012,metal);
+  }else if(type==="crowbar"){
+    // Worn red painted shaft with a dark hooked heel, held at one end.
+    cyl(.145,0,.012,.015,.015,.48,0x9d392b,PI/2);
+    b.box(.397,.027,.012,.038,.075,.038,metal,0,0,-.2);
+    b.box(.421,.052,.012,.07,.026,.034,metal,0,0,-.24);
+    b.box(-.098,0,.012,.07,.027,.031,dark);
+  }else if(type==="bolt-cutter"){
+    for(const s of SIDES){
+      b.box(.08,0,s*.07,.36,.031,.042,0xe07034,0,0,s*.13);
+      b.box(-.09,0,s*.096,.14,.042,.053,dark);
+      b.box(.29,0,s*.024,.17,.034,.039,metal,0,0,-s*.18);
+    }
+    cyl(.223,0,0,.045,.045,.044,dark,PI/2);
+  }else if(type==="keycard"){
+    b.box(.025,0,.014,.087,.055,.007,0xd5d6ca);
+    b.box(.038,.013,.019,.059,.012,.003,0x486566);
+    b.box(.004,-.012,.019,.019,.014,.003,0xb59450);
   }else if(type==="flare"){
     cyl(0,0,.013,.022,.022,.184,0x9f362c,PI/2);
     for(const s of SIDES)cyl(s*.095,0,.013,.024,.024,.018,metal,PI/2);
@@ -128,7 +145,7 @@ export function hospitalPose(r,state,m){
     }
     if(task.prop&&task.amount>.075&&state.questPropsVisible!==false){
       const limb=limbs[task.hand<0?0:1],obj=workProp(r,task.prop,limb);obj.visible=true;
-      const aimed=task.prop==="tool"?task.toolAim:task.prop==="flare"?task.flareAim:null;
+      const aimed=task.prop==="flare"?task.flareAim:task.toolAim;
       if(aimed){
         root.updateWorldMatrix(true,true);
         limb.wrist.worldToLocal(root.localToWorld(_toolAim.set(aimed.x,aimed.y,aimed.z))).sub(obj.position).normalize();
