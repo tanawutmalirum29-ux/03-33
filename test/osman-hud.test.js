@@ -1,0 +1,68 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {newGame,stateFor} from "../src/game.js";
+import {cameraControl,beginOsmanCapture,advanceOsmanWorld,osmanState,resetOsmanCooldown} from "../src/osman-world.js";
+import {osmanCameraBearing} from "../src/osman-hud.js";
+import {skillPresentation} from "../src/skill-ui.js";
+import {createTeamUI} from "../src/team-ui.js";
+const c={id:"c",x:0,z:-5,floor:3,yaw:0},self={type:"osman",x:0,z:0,floor:3};
+test("camera compass points to closest same-floor camera and stops at usable pad, not a text panel",()=>{
+ const status={cameras:[{...c,id:"far",x:50},{...c,id:"different",floor:2,x:0,z:0},c]};
+ assert.equal(osmanCameraBearing(status,self,0),0);
+ assert.equal(osmanCameraBearing(status,self,Math.PI/2),-Math.PI/2);
+ assert.equal(osmanCameraBearing({...status,readyCamera:"c"},self,0),null);
+ assert.equal(osmanCameraBearing(status,{...self,...cameraControl(c)},0),null);
+ assert.equal(osmanCameraBearing({...status,inside:true},self,0),null);
+ assert.equal(osmanCameraBearing({...status,capture:1},self,0),null);
+ assert.equal(osmanCameraBearing(status,{...self,type:"warden"},0),null);
+ assert.equal(skillPresentation({...self,recharge:9,skillLock:30}).seconds,9);
+ assert.equal(skillPresentation({...self,osmanWorldRemaining:42,recharge:0}).seconds,42);
+ assert(skillPresentation({...self,osmanWorldRemaining:42,recharge:0,worldId:1}).returnWorld);
+});
+test("public roster exposes only vitals from both realms; positions and snapshot actors remain private",()=>{
+ const g=newGame([0,1,2,3],{map:"hospital",ghostSlot:0,ghostType:"osman",secondGhost:{slot:3,type:"warden"},spawnRandom:()=>.5});
+ const h=g.ghost,c=g.photoCameras[0];Object.assign(h,cameraControl(c),{active:true,wakeRemaining:0,skillLock:0});resetOsmanCooldown(g,h);
+ assert(beginOsmanCapture(g,h,c.id));advanceOsmanWorld(g,1.5);const w=osmanState(g).world;
+ const real=g.players[1];real.lives=1;real.worldId=w.id;
+ w.echoes.get("1").hearts=0;w.echoes.get("1").downed=true;
+ for(const slot of [0,1,2,3]){
+  const v=stateFor(g,slot),r=v.osman.roster;
+  assert.equal(r[1].lives,1);assert.deepEqual(r[1].photo,{hearts:0,downed:true});
+  assert.equal(r[2].photo.hearts,2);
+  for(const row of Object.values(r)){
+   assert(Object.keys(row).every(k=>["name","bot","lives","eliminated","escaped","downed","photo"].includes(k)));
+   assert(Object.keys(row.photo).every(k=>["hearts","downed"].includes(k)));
+  }
+  if(slot!==1){assert(v.players[1].obscured);assert(!("x" in v.players[1]));assert(!("echoes" in v.osman));}
+ }
+ advanceOsmanWorld(g,w.expires-osmanState(g).clock);
+ assert(!("roster" in stateFor(g,0).osman));
+});
+class El{
+ constructor(tag="div"){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.className="";this.textContent="";this.style={setProperty(){}};this.classList={toggle:(n,v)=>{const set=new Set(this.className.split(" ").filter(Boolean));v?set.add(n):set.delete(n);this.className=[...set].join(" ");},remove(){},add(){}};}
+ append(...nodes){for(const n of nodes){n.parentElement=this;this.children.push(n);}}
+ replaceChildren(...n){this.children=[];this.append(...n);}
+ setAttribute(k,v){this.attrs[k]=v;}
+ getAttribute(k){return this.attrs[k];}
+ querySelectorAll(s){const match=n=>s.startsWith(".")?n.className.split(" ").includes(s.slice(1)):s==="button"?n.tag==="button":false;return this.children.flatMap(c=>[...(match(c)?[c]:[]),...c.querySelectorAll(s)]);}
+ querySelector(s){return this.querySelectorAll(s)[0]||null;}
+ closest(s){return this.className.split(" ").includes(s.slice(1))?this:this.parentElement?.closest(s)||null;}
+}
+test("roster keeps two compact adjacent rows, updates echo hearts/down state, restores one row after world closes",()=>{
+ const original=globalThis.document,ids={};globalThis.document={createElement:t=>new El(t),getElementById:id=>ids[id]??=new El()};
+ try{
+  const team=createTeamUI(()=>{},()=>null,()=>{}),players={1:{name:"สาย",lives:2},2:{name:"มะลิ",lives:1,bot:true}};
+  const game={players,ghost:{slot:0},team:{offers:{},callouts:{}}},status={portal:{worldId:1},roster:{1:{...players[1],photo:{hearts:2,downed:false}},2:{...players[2],photo:{hearts:1,downed:false}}}};
+  team.refresh(game,1,true,0,status);const r=ids.playerRoster;
+  assert.equal(r.dataset.photo,"true");assert.equal(r.children.length,2);
+  assert.equal(r.children[0].children.length,2);
+  assert.match(r.children[0].children[0].getAttribute("aria-label"),/โลกจริง.*2 หัวใจ/);
+  assert.match(r.children[0].children[1].getAttribute("aria-label"),/โลกภาพถ่าย.*2 หัวใจ/);
+  assert.equal(r.children[0].children[1].tag,"div");
+  status.roster[1].photo={hearts:0,downed:true};team.refresh(game,1,true,1,status);
+  assert.match(r.children[0].children[1].getAttribute("aria-label"),/0 หัวใจ.*ล้ม/);
+  assert(r.children[0].children[1].className.includes("downedPlayer"));
+  assert.match(r.children[0].children[0].getAttribute("aria-label"),/2 หัวใจ/);
+  team.refresh(game,0,false,2,status);assert.equal(r.querySelectorAll(".rosterSanity").length,0);
+  team.refresh(game,1,true,3,null);assert.equal(r.dataset.photo,"false");assert.equal(r.children.length,2);assert.equal(r.querySelectorAll(".photoRow").length,0);
+ }finally{globalThis.document=original;}
+});

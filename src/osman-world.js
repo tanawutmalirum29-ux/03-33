@@ -275,7 +275,15 @@ export function osmanPublicStatus(game,viewer){
   const protectedTime=inside&&slot!=null?w.protect.get(slot)?.time??0:0;
   const target=ownEcho&&ownEcho.downed?{...ownEcho.pose,worldId:w.id}:null;
   const protectReady=!!(target&&standing(viewer)&&distance2(viewer,target)<=OSMAN.echoReach&&sight(viewer,target,w.snapshot));
-  return {cameras:s.cameras.map(c=>({...c})),portal:w?{worldId:w.id,cameraId:w.cameraId,cameraIds:s.cameras.map(c=>c.id),flash:Math.max(0,1-(s.clock-w.opened)/.22)}:null,inside,
+  // A compact roster is intentionally public during the photograph. It
+  // contains life/status only, never pose, position, inventory or hidden
+  // world ID; all geometry remains in the recipient-scoped echo list.
+  const roster=w?Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
+    const e=w.echoes.get(id);
+    return [id,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,escaped:!!p.escaped,downed:!!p.downed,
+      photo:e?{hearts:e.hearts,downed:!!e.downed}:null}];
+  })):null;
+  return {cameras:s.cameras.map(c=>({...c})),...(roster?{roster}:{}),portal:w?{worldId:w.id,cameraId:w.cameraId,cameraIds:s.cameras.map(c=>c.id),flash:Math.max(0,1-(s.clock-w.opened)/.22)}:null,inside,
     ...(inside||isOwner?{remaining:w?Math.max(0,w.expires-s.clock):0,collapsing:!!w&&w.expires-s.clock<=OSMAN.collapse}:{}),
     ...(isOwner?{readyCamera,opening:s.initialReadyAt>0&&s.clock+1e-9<s.initialReadyAt,cooldown:Math.max(0,s.cooldownUntil-s.clock-1e-9),capture:s.channel?.remaining??0,echoCount:w?[...w.echoes.values()].filter(e=>!e.downed).length:0,pendingEchoes:w?[...w.echoes.values()].filter(e=>e.downed).length:0,returnReady:inside&&viewer.active&&!viewer.attack&&!viewer.delay&&!viewer.stun&&!viewer.frozen&&!viewer.transit&&!viewer.vault&&!viewer.breakWall}:{}),
     ...(inside?{protectReady,protectProgress:protectedTime/OSMAN.protect,echoes:echoEntries(game,viewer).map(([,p])=>p),...(w.expires-s.clock<=OSMAN.collapse?{collapseCenter:{x:w.lastCenter.x,z:w.lastCenter.z}}:{})}:{})};

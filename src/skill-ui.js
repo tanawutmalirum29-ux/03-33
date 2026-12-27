@@ -8,9 +8,10 @@ import { skillOf, guardUsesLeft, noviceUsesLeft } from "./abilities.js";
 // participate in layout, even when its value changes digit count.
 export function skillPresentation(actor, blocked=false) {
   const ability=skillOf(actor);
-  if(actor.type==="osman"&&actor.worldId>0)return {id:"osman",state:blocked?"blocked":"ready",seconds:0,remaining:null,range:0,disabled:!!blocked,label:"กลับโลกจริง ณ จุดที่ยืน",title:"กลับโลกจริง ณ จุดที่ยืน · ไม่ปิดโลกภาพถ่าย",returnWorld:true};
+  if(actor.type==="osman"&&actor.worldId>0)return {id:"osman",state:blocked?"blocked":"ready",seconds:Math.ceil(actor.osmanWorldRemaining||0),remaining:null,range:0,disabled:!!blocked,label:"กลับโลกจริง ณ จุดที่ยืน",title:"กลับโลกจริง ณ จุดที่ยืน · ไม่ปิดโลกภาพถ่าย",returnWorld:true};
   const id=actor.job||actor.type;
   if(id==="osman"&&actor.osmanPhoto?.remaining>0){const seconds=Math.ceil(actor.osmanPhoto.remaining);return {id,state:"active",seconds,remaining:null,range:0,disabled:true,label:ability.skill+" · กำลังถ่ายภาพ "+seconds+" วิ",title:ability.skill+" — "+ability.detail};}
+  if(id==="osman"&&actor.osmanWorldRemaining>0)return {id,state:"active",seconds:Math.ceil(actor.osmanWorldRemaining),remaining:null,range:0,disabled:true,worldOpen:true,label:"โลกภาพถ่ายยังเปิดอยู่",title:ability.skill+" — "+ability.detail};
   const power=Math.max(0,Number(actor.power)||0);
   const recharge=Math.max(0,Number(actor.recharge)||0,actor.type&&(actor.type!=="osman"||actor.respawnSeq)?Number(actor.skillLock)||0:0);
   const remaining=actor.job==="guard"?guardUsesLeft(actor):actor.job==="novice"?noviceUsesLeft(actor):actor.job==="journalist"?photoUsesLeft(actor):actor.job==="roman"?romanUsesLeft(actor):null;

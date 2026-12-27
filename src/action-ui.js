@@ -13,7 +13,7 @@ const skillNames={
   novice:"กางวง",journalist:"กดค้าง",psychologist:"บำบัด",engineer:"เชื่อม",roman:"กำแพง"
 };
 export function syncSkillCaption(button,info){
-  const caption=info.returnWorld?"กลับโลก":info.remaining===0&&!info.seconds?"หมด":
+  const caption=info.returnWorld?"กลับโลก":info.worldOpen?"โลกภาพ":info.remaining===0&&!info.seconds?"หมด":
     info.id==="journalist"&&info.state==="active"?"เล็ง":info.id==="engineer"&&info.state==="active"?"ตัดสาย":info.id==="roman"&&info.state==="active"?"ยกเลิก":skillNames[info.id]||"สกิล";
   setText(button.querySelector(".actionCaption"),caption);
 }
