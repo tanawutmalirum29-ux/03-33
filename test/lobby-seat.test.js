@@ -24,7 +24,7 @@ test("ghost and host bot allow random; nobody else changes it; rules forced to o
  assert(r.rescuePilot&&!r.archiveMode);
  chooseAbilities(r,1,null,"random");assert(!r.ghostRandom);
  assert(addGhostBot(r));chooseAbilities(r,0,null,"random");assert(r.ghostRandom);
- assert.equal(resolveGhostType(r,()=>0),"warden");assert.equal(resolveGhostType(r,()=>.99),"blackout");
+ assert.equal(resolveGhostType(r,()=>0),"warden");assert.equal(resolveGhostType(r,()=>.99),"shadow");
  chooseRole(r,2,"ghost");chooseAbilities(r,1,null,"doll");assert(r.ghostRandom);
  chooseAbilities(r,2,null,"doll");assert(!r.ghostRandom);assert.equal(resolveGhostType(r),"doll");
  assert.equal(seatPermission(r,1,4).mode,"swap");assert.equal(seatPermission(r,2,4).mode,"configure");

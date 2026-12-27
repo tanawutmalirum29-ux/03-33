@@ -1,3 +1,4 @@
+import {clearShadow} from "./shadow-skill.js";
 import { INITIAL_SKILL_LOCK } from "./hunter-skill-lock.js";
 import { cancelTrace } from "./trace-state.js";
 // The host alone owns hunter hearts and respawn. A ward or guard impact
@@ -23,7 +24,7 @@ const EPS=1e-9;
 
 function clearActiveHunterState(game,g){
   asHunter(game,g,()=>clearBeamCharge(game));
-  cancelDash(g);cancelListen(g);cancelTrace(g);cancelGhostInteraction(g);
+  clearShadow(g);cancelDash(g);cancelListen(g);cancelTrace(g);cancelGhostInteraction(g);
   Object.assign(g,{
     transit:null,active:false,wakeRemaining:0,power:0,goldTime:0,golden:false,rageTime:0,cloaked:false,
     frozen:false,beamCharge:0,beamHold:0,beamRest:0,beamResisting:false,stun:0,stunRest:0,delay:0,

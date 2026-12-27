@@ -6,6 +6,7 @@ import { distance, sight, together } from "./floor.js";
 // Authored reach (2.2/2/2.1 m), with a shared 130-degree total arc.
 // Literal metre/degree values avoid rounding artifacts in the HUD.
 export const GHOST_ATTACKS=Object.freeze({
+ shadow:Object.freeze({reach:2.1,angle:130,windup:.30,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  warden:Object.freeze({reach:2.2,angle:130,windup:.40,strike:.15,recovery:1.44,interruptedRecovery:1.6}),
  doll:Object.freeze({reach:2,angle:130,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
  cursedDoll:Object.freeze({reach:2.1,angle:130,windup:.30,strike:.15,recovery:1.35,interruptedRecovery:1.5}),
@@ -19,7 +20,7 @@ export const DASH_STRIKE_CONTACT=.05;
 export const recoveringAttack=g=>g?.attack?.phase==="recovery";
 export const hitRecovery=g=>recoveringAttack(g)&&g.attack.outcome==="hit";
 export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
-export const attackReady=g=>!g.transit&&!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
+export const attackReady=g=>!g.shadowActive&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
 export function attackTarget(game,yaw=game.ghost.yaw){
  const g=game.ghost,r=attackRules(g);

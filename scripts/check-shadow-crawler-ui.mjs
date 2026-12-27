@@ -1,0 +1,54 @@
+// Real page, isolated host practice fixture, no public game or account.
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import {pathToFileURL} from "node:url";
+import {build} from "esbuild";
+const pw=await import(process.env.PLAYWRIGHT_MODULE||"playwright"),chromium=pw.chromium??pw.default.chromium;
+const folder=await fs.mkdtemp(path.join(os.tmpdir(),"shadow-crawler-ui-"));
+try{
+ await fs.cp("public",folder,{recursive:true});
+ let src=await fs.readFile("src/main.js","utf8");
+ src=src.replace("function frame(now) {\n  requestAnimationFrame(frame);","function frame(now) {\n  requestAnimationFrame(frame);\n  if(window.__manualShadowQA)return;");
+ await build({stdin:{contents:src+`
+import {shadowCells as qaCells,inspectShadowDash as qaDash} from "./shadow-zone.js";
+window.__shadowSetup=(map)=>{
+ window.__manualShadowQA=true;lobby=null;resetRound();setChoice("quality","low");resize();
+ const g=createPracticeGame({map,side:"ghost",ghostType:"shadow",difficulty:"normal",count:1,perk:"golden"});
+ Object.assign(g.ghost,{active:true,wakeRemaining:0,skillLock:0,delay:0,recharge:0});
+ const cells=qaCells(g,g.ghost,{radius:7});
+ let lane;outer:for(const c of cells)for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if(qaDash(g,c,yaw).success){lane={x:c.x,z:c.z,floor:c.floor,yaw};break outer;}
+ if(!lane)throw new Error("No lane");Object.assign(g.ghost,lane);
+ applyPracticeCommand(g,{action:"ai",side:"human",enabled:false},{localHost:true,slot:0});
+ begin(g,0);finishFilm();view.perspective=3;view.yaw=g.ghost.yaw-Math.PI;view.pitch=0;refreshHUD();return window.__shadowState();
+};
+window.__shadowState=()=>({active:!!game.ghost.shadowActive, rush:!!game.ghost.shadowRush, cooldown:game.ghost.recharge, gap:game.ghost.shadowGap, reason:game.ghost.shadowReason, dash:game.ghost.shadowLastDash,debug:view.shadowDebug, type:game.ghost.type,play:!$("hud").hidden});
+window.__shadowInput=(dt=.05)=>{update(performance.now(),dt);refreshHUD();return window.__shadowState();};
+window.__shadowRender=()=>scene.render(performance.now(),game,me,view,null);
+`,resolveDir:path.resolve("src")},bundle:true,format:"iife",outfile:path.join(folder,"game.js")});
+ const binary=process.env.CHROMIUM_BINARY_MODULE?(await import(process.env.CHROMIUM_BINARY_MODULE)).default:null;
+ const browser=await chromium.launch({executablePath:binary?await binary.executablePath():process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:binary?binary.args:["--no-sandbox","--enable-unsafe-swiftshader"]});
+ try{
+ for(const [map,w,h] of [["dorm",760,428],["hospital",1280,720]]){
+  const p=await browser.newPage({viewport:{width:w,height:h},hasTouch:w<1000,isMobile:w<1000});
+  const errors=[];p.on("pageerror",e=>{errors.push(e.message);console.log("PAGEERROR",e.message);});p.setDefaultTimeout(45000);
+  await p.goto(pathToFileURL(path.join(folder,"index.html")).href);await p.waitForFunction(()=>typeof window.__shadowSetup==="function");
+  if(await p.locator("#entry").isVisible())await p.locator("#enter").click();
+  await p.waitForFunction(()=>document.querySelector("#loading").hidden);
+  const setup=await p.evaluate(m=>window.__shadowSetup(m),map);assert.equal(setup.type,"shadow");assert(setup.play);
+  const before=await p.locator("#shadowControls").isHidden();assert(before);
+  await p.locator("#skill").click();const started=await p.evaluate(()=>window.__shadowInput());assert(started.active);
+  assert(await p.locator("#shadowDash").isVisible());await p.evaluate(()=>window.__shadowRender());
+  if(process.env.SCREENSHOT_DIR){await fs.mkdir(process.env.SCREENSHOT_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,map+"-active.png")});}
+  await p.locator("#shadowDash").click();const jumped=await p.evaluate(()=>window.__shadowInput(.15));assert(jumped.dash?.success,JSON.stringify(jumped));assert(jumped.active&&jumped.cooldown===0);
+  await p.locator("#shadowCancel").click();const cancel=await p.evaluate(()=>window.__shadowInput());assert(!cancel.active&&cancel.cooldown>19);
+  await p.locator("#shadowDebugToggle").click();
+  await p.locator('[data-shadow-toggle="zones"]').click();await p.locator('[data-shadow-toggle="dash"]').click();
+  const dbg=await p.evaluate(()=>window.__shadowState());assert(dbg.debug.zones&&dbg.debug.dash);await p.evaluate(()=>window.__shadowRender());
+  if(process.env.SCREENSHOT_DIR)await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,map+"-debug.png")});
+  await p.locator("#shadowResetCooldown").click();assert.equal((await p.evaluate(()=>window.__shadowState())).cooldown,0);
+  assert.deepEqual(errors,[]);console.log("SHADOW_UI_PASS",JSON.stringify({map,w,h,dash:jumped.dash.distance,reason:jumped.dash.reason,cancel:cancel.cooldown,debug:dbg.debug}));await p.close();
+ }
+ }finally{await browser.close();}
+}finally{await fs.rm(folder,{recursive:true,force:true});}

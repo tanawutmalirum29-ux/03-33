@@ -1,3 +1,4 @@
+import {createShadowVisual} from "./shadow-visual.js";
 import {cursedDollsFor} from "./cursed-doll.js";
 import {createCursedDollProps} from "./cursed-doll-visual.js";
 import { jobs,ghosts } from "./abilities.js";
@@ -315,6 +316,7 @@ export function createScene(canvas) {
   scene.add(camera);
   // Lazy role rigs: a slot owns at most one human model; all shaders are shared.
   // Keep the two narrative memory figures independent of playable models.
+  const shadowVisual=createShadowVisual(scene);
   const ghost = new T.Group();
   scene.add(ghost);
   const variants = new Map();
@@ -426,7 +428,7 @@ export function createScene(canvas) {
   function render(time, game, me, view, shot) {
     const bloodGame=game;
     if(dot)dot.style.visibility="";
-    traceVisual.hide();placedCursedDolls.hide();
+    traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();
     // A host may control either hunter; render that hunter as self without
     // ever changing the authoritative primary/partner ordering.
     if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
@@ -705,6 +707,7 @@ export function createScene(canvas) {
     if((!third||freeOrbit)&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
     if(dot)dot.style.visibility=third&&freeOrbit?"hidden":"";
     traceVisual.update(game,self,view,camera,!feed&&!spectating&&!self?.hidden,t);
+    if(normalHunterView&&!feed&&!spectating)shadowVisual.update(game,g,view);
     const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
     spirit.visible = threat > 0;
     if (spirit.visible) {
@@ -723,7 +726,10 @@ export function createScene(canvas) {
       vision.appearance(ghost,null);
     }else masked=g && self && vision.actor(ghost, game, self, g, true,echoSlots.has(g.slot));
     if(third&&hunting&&!hunterRespawning(g)){ghost.visible=true;vision.appearance(ghost,vision.ghostColor);masked=false;}
-    if(g?.practiceAbsent||hunterRespawning(g)||third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,g,masked))ghost.visible=false;
+    const shadowFalling=h=>h?.type==="shadow"&&hunterRespawning(h)&&h.respawnRemaining>9.2;
+    const fallingVisible=h=>shadowFalling(h)&&self&&together(self,h)&&sight(self,h,game);
+    if(fallingVisible(g)&&!hunting){ghost.visible=true;vision.appearance(ghost,null);}
+    if(g?.practiceAbsent||hunterRespawning(g)&&!fallingVisible(g)||third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,g,masked))ghost.visible=false;
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
@@ -756,7 +762,7 @@ export function createScene(canvas) {
         nameTags.showVoice(g.slot,g,ghost,echoSlots.has(g.slot));
     }
     const partner=game?.partner;
-    if(partner&&self&&partner.active&&!partner.transit&&!hunterRespawning(partner)&&!partner.obscured&&!isCloaked(partner)&&
+    if(partner&&self&&(partner.active||fallingVisible(partner))&&!partner.transit&&(!hunterRespawning(partner)||fallingVisible(partner))&&!partner.obscured&&!isCloaked(partner)&&
       Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&together(self,partner)){
       const other=partnerGhost(partner.type);
       if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
@@ -765,6 +771,7 @@ export function createScene(canvas) {
         const outline=vision.actor(other,game,self,partner,true,echoSlots.has(partner.slot));
         if(third&&freeOrbit&&orbitActorOccluded(game,self,partner,outline))other.visible=false;
       }
+      if(fallingVisible(partner)){other.visible=true;vision.appearance(other,null);}
       if(other.visible){
         other.position.set(partner.x,height(partner),partner.z);other.rotation.y=partner.yaw;
         detailLevel(other,distance(self,partner));

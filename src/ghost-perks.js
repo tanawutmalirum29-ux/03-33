@@ -15,14 +15,14 @@ export const PERKS=Object.freeze({
  listen:{name:"เงี่ยหูฟัง",detail:"ยืนฟัง 5 วิ กดซ้ำเพื่อยกเลิก · สแกนกิจกรรมจริงทั่วพื้นที่ด่าน · คูลดาวน์ 35 วิ",active:true},
  fear:{name:"กลิ่นความกลัว",detail:"เพิ่มระยะได้ยินเสียงหัวใจและหายใจหวาดกลัว 50% · หัวใจสูงสุด 18 ม. หายใจ 13.5 ม. ผนังลดระยะ"},
 });
-export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout"].includes(type)));
+export const eligiblePerks=(type,rescue=true)=>Object.keys(PERKS).filter(id=>(id!=="restless"||["warden","blackout","shadow"].includes(type)));
 export function resolvePerk(id,type,rescue,random=Math.random){
  const allowed=eligiblePerks(type,rescue);
  return id==="random"?allowed[Math.min(allowed.length-1,Math.floor(random()*allowed.length))]:allowed.includes(id)?id:"lightborn";
 }
 export const goldProtected=g=>g?.goldTime>0||g?.golden===true;
 export const perkReady=g=>!!PERKS[g?.perk]?.active&&g.active&&!hunterSkillLocked(g)&&!g.traceAiming&&!g.traceChannel&&!g.delay&&!g.stun&&!g.frozen&&!g.goldTime&&!g.perkRecharge&&!(g.attack?.phase==="recovery"&&g.attack.outcome==="hit")&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush&&
- (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash)&&(g.perk!=="trace"||traceReady(g));
+ (g.perk!=="listen"||remainingListens(g)>0&&!g.attack&&!g.dash&&!g.shadowActive&&!g.shadowReform)&&(g.perk!=="trace"||traceReady(g));
 // A second explicit tap is allowed during a listen even when the last charge is spent.
 export const perkActionReady=g=>listening(g)||perkReady(g);
 export function activatePerk(g,game){

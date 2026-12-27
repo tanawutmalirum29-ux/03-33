@@ -1,7 +1,7 @@
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 export const TRACE=Object.freeze({cooldown:45,uses:3,aimSeconds:12,windup:1.5,eyeY:1.57,markerY:1.2,coneDegrees:10});
 export const remainingTraces=g=>Math.max(0,TRACE.uses-(g?.traceUses||0));
-export const traceLive=g=>g&&g.hearts!==0&&g.active&&!g.transit&&!g.delay&&!g.stun&&!g.frozen&&!g.attack&&!g.dash&&!g.wardrobeSearch&&!g.doorPush&&!(g.type==="blackout"&&g.power>0);
+export const traceLive=g=>g&&!g.shadowActive&&!g.shadowReform&&g.hearts!==0&&g.active&&!g.transit&&!g.delay&&!g.stun&&!g.frozen&&!g.attack&&!g.dash&&!g.wardrobeSearch&&!g.doorPush&&!(g.type==="blackout"&&g.power>0);
 export const traceReady=g=>g?.perk==="trace"&&traceLive(g)&&!hunterSkillLocked(g)&&!g.perkRecharge&&!g.traceChannel&&remainingTraces(g)>0;
 export function cancelTrace(g){
  if(!g)return;

@@ -14,6 +14,8 @@ test("all unique skill icons retain labels and state/countdown without changing 
     if(ability.custom){assert.match(html,/id="cursedDollControls"/);continue;}
     if(id==="medic"){
       assert.equal(ability.cooldown,0);assert.equal(ability.duration,0);continue;
+    }else if(id==="shadow"){
+      actor.shadowActive=true;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,0);assert(!r.disabled);actor.shadowActive=false;
     }else if(id==="journalist"){
       Object.assign(actor,{photoAiming:true,photoProgress:1});
       r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,3);assert.equal(r.remaining,2);assert(!r.disabled);

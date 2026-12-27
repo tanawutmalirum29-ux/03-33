@@ -1,3 +1,5 @@
+import {shadowActive,shadowReforming,clearShadow} from "./shadow-skill.js";
+import {auditShadow,inspectShadowDash,inspectShadowObject} from "./shadow-zone.js";
 import {FIRST_AID} from "./first-aid.js";
 import {syncCursedDollControls,bindCursedDollControls} from "./cursed-doll-ui.js";
 import {cursedDollStatus} from "./cursed-doll.js";
@@ -1415,6 +1417,51 @@ function useSkill() {
     return notice("ยังพุ่งชนไม่ได้",1400);
   skill = true;
 }
+// Shadow controls are ordinary round intents. Debug never enters the
+// network protocol and requires the host-only practice authority.
+let shadowDashHeld=false,shadowReport="",shadowPreviewAt=0,shadowDebugGame=null;
+const shadowDebugAllowed=()=>!!(game?.practice&&!lobby&&hosting()&&hunting()&&actor()?.type==="shadow"&&practiceSandboxView(game));
+const shadowFlags=()=>view.shadowDebug??={zones:false,audit:false,dash:false,collision:false,noCooldown:false,open:false};
+function syncShadowUI(){
+ const g=actor(),own=active()&&hunting()&&g?.type==="shadow"&&!spectating()&&!deadHunter();
+ $("shadowControls").hidden=!(own&&shadowActive(g));
+ $("shadowDash").disabled=!own;
+ $("shadowDash").dataset.busy=String(!!g?.shadowRush||g?.shadowGap>0);
+ if(!own||!shadowActive(g))shadowDashHeld=false;
+ const allowed=shadowDebugAllowed()&&own;
+ if(shadowDebugGame!==game){shadowDebugGame=game;view.shadowDebug=null;shadowReport="";$("shadowDebugInfo").textContent="";}
+ const f=shadowFlags();$("shadowDebugToggle").hidden=!allowed;$("shadowDebugPanel").hidden=!allowed||!f.open;
+ if(!allowed)return;
+ if(f.noCooldown&&!shadowActive(g))g.recharge=0;
+ if(f.dash&&f.open&&performance.now()-shadowPreviewAt>140){
+  shadowPreviewAt=performance.now();
+  const p=inspectShadowDash(game,g,nextControlAim().yaw+Math.PI);
+  const last=g.shadowLastDash;
+  if(!shadowReport)$("shadowDebugInfo").textContent="เล็ง: "+(p.success?"สำเร็จ":"ไม่สำเร็จ · "+p.reason)+"\nเริ่ม "+p.start?.x.toFixed(2)+", "+p.start?.z.toFixed(2)+"\nจบ "+p.end?.x.toFixed(2)+", "+p.end?.z.toFixed(2)+"\nล่าสุด: "+(last?last.reason:"ยังไม่พุ่ง");
+ }
+}
+$("shadowDash").onpointerdown=e=>{if(!active()||!shadowActive(actor()))return;e.preventDefault();shadowDashHeld=true;use="shadow:dash";try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}};
+$("shadowDash").onpointerup=$("shadowDash").onpointercancel=$("shadowDash").onlostpointercapture=()=>{shadowDashHeld=false;};
+$("shadowDash").onclick=e=>{if(e.detail===0&&active()&&shadowActive(actor()))use="shadow:dash";};
+$("shadowCancel").onclick=()=>{if(active()&&shadowActive(actor())){shadowDashHeld=false;use="shadow:cancel";}};
+$("shadowDebugToggle").onclick=()=>{if(shadowDebugAllowed()){const f=shadowFlags();f.open=!f.open;syncShadowUI();}};
+$("shadowDebugClose").onclick=()=>{shadowFlags().open=false;syncShadowUI();};
+for(const b of document.querySelectorAll("[data-shadow-toggle]"))b.onclick=()=>{
+ if(!shadowDebugAllowed())return;const f=shadowFlags(),k=b.dataset.shadowToggle;f[k]=!f[k];b.setAttribute("aria-pressed",String(f[k]));shadowReport="";syncShadowUI();
+};
+$("shadowResetCooldown").onclick=()=>{if(shadowDebugAllowed()){actor().recharge=0;actor().shadowGap=0;}};
+$("shadowResetActor").onclick=()=>{if(shadowDebugAllowed()){clearShadow(actor());applyPracticeCommand(game,{action:"restore",target:"self"},{localHost:true,slot:me});syncShadowUI();}};
+$("shadowClearPath").onclick=()=>{if(shadowDebugAllowed()){delete actor().shadowLastDash;shadowReport="";$("shadowDebugInfo").textContent="ล้างแล้ว";}};
+$("shadowInspect").onclick=()=>{if(!shadowDebugAllowed())return;const o=inspectShadowObject(game,actor(),nextControlAim().yaw+Math.PI);shadowReport=o?JSON.stringify(o,null,2):"ไม่พบวัตถุในระยะเล็ง";$("shadowDebugInfo").textContent=shadowReport;};
+$("shadowScan").onclick=async()=>{
+ if(!shadowDebugAllowed())return;const origin=game,rows=[];$("shadowDebugInfo").textContent="กำลังตรวจ Collision ทั้งแมพ…";
+ for(const floor of game.hospital?[10,11,12,13]:game.dorm?[1,2,3,4]:[2,3]){
+  await new Promise(requestAnimationFrame);if(game!==origin||!shadowDebugAllowed())return;
+  const report=auditShadow(game,floor);rows.push({floor,counts:report.counts,issues:report.objects.filter(x=>x.missing)});
+ }
+ shadowReport=JSON.stringify(rows,null,2);const totals=rows.reduce((a,r)=>[a[0]+r.counts.objects,a[1]+r.counts.withShadow,a[2]+r.counts.missing],[0,0,0]);$("shadowDebugInfo").textContent="ตรวจ "+totals[0]+" วัตถุ · มีเงา "+totals[1]+" · พบจุดผิดปกติ "+totals[2]+"\nคัดลอกรายงานเพื่อดูรายละเอียด";
+};
+$("shadowCopy").onclick=async()=>{if(!shadowDebugAllowed())return;const message=shadowReport||$("shadowDebugInfo").textContent;try{await navigator.clipboard.writeText(message);notice("คัดลอกรายงานแล้ว",1200);}catch{$("shadowDebugInfo").textContent=message;const r=document.createRange();r.selectNodeContents($("shadowDebugInfo"));getSelection()?.removeAllRanges();getSelection()?.addRange(r);}};
 let aidPicker=false;
 const aidPanel=document.getElementById("firstAidPanel");
 function aidCommand(command){use=command;aidPicker=false;}
@@ -1524,6 +1571,7 @@ function requestExitCancel(){
   use="exit:cancel";stopMovement();return true;
 }
 function clearControls() {
+  shadowDashHeld=false;
   const opening=game&&!hunting()&&actor()?.exitPose;
   const wasPhoto=photoPointer!=null||keys.has("KeyR")||actor()?.photoAiming;
   releasePhotoPointer();
@@ -1929,7 +1977,7 @@ function refreshHUD() {
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
   syncSpectator();
-  syncAidPanel();
+  syncAidPanel();syncShadowUI();
   if(!spectating())checkEvents();
   work.update(game,game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
   const exposure=alertEnabled&&!hunting()?questExposureFor(game,me):null;
@@ -2031,6 +2079,8 @@ function refreshHUD() {
     : g.stun ? (hunting()?"ถูกสตัน ":"ผีถูกสตัน ") + Math.ceil(g.stun) + " วิ"
     : hunting()&&listening(g)?"เงี่ยหูฟัง "+Math.ceil(g.listenTime)+" วิ · กดซ้ำยกเลิก"
     : hunting()&&g.stunRest>0?"ต้านสตั้นอีก "+Math.ceil(g.stunRest)+" วิ"
+    : hunting()&&shadowActive(g)?"ร่างเงา"+(g.shadowRush?" · กำลังพุ่ง":"")
+    : hunting()&&shadowReforming(g)?"กำลังคืนร่าง"
     : hunting()&&isCloaked(g)?"ล่องหน "+Math.ceil(g.power)+" วิ"
     : hunting()&&g.dash?.phase==="travel"?"พุ่ง · ต้านสตั้น"
     : g.dash?.phase==="impact"?"เสียจังหวะ"
@@ -2239,7 +2289,7 @@ function update(now, dt) {
   const input = {
     ...aim,
     light: view.light, lightLife: view.lightLife,
-    use, ward, skill, drop, channel, attack, perk,
+    use: (shadowActive(actor())&&(shadowDashHeld||held("KeyF"))&&use!=="shadow:cancel")?"shadow:dash":use, ward, skill, drop, channel, attack, perk,
     ...(dollAction?{dollAction}:{}),
     ...(photoPressed()?{photoHold:true}:{}),
     ...(workInput?{work:workInput}:{}),

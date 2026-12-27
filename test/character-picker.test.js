@@ -27,7 +27,7 @@ const select=()=>ids.choiceList.children[1].children;
 const detail=()=>preview().children[1];
 const confirm=()=>preview().children[2];
 
-test('all character tiles preview one real skill detail and require explicit confirmation',()=>{
+test('all current character tiles preview one real skill detail and require explicit confirmation',()=>{
  const opener=new Node('button'),picked=[];chooseCharacterPopup(opener,'เลือกตัวละคร',roles(jobs),'runner',id=>picked.push(id));
  assert.equal(select().length,Object.keys(jobs).length);assert.equal(ids.choiceList.attrs.role,'group');assert.equal(select().filter(t=>t.attrs['aria-selected']==='true').length,1);
  assert.equal(document.activeElement.value,'runner');assert.match(detail().children[0].textContent,/นักวิ่ง/);

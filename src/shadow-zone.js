@@ -1,0 +1,179 @@
+// Host-authoritative, deterministic collision-derived shadow cells.
+// Cells are aligned in world space (not light/render quality), and a cell
+// is accepted only when its full corners and centre lie on walkable floor.
+// Coarse spatial buckets hold authored fixed shapes once per map/floor;
+// only dynamic geometry is rebuilt when its collision state changes.
+import {dormShadowSources,dormShadowBounds} from "./dorm-path.js";
+import {hospitalPlans,closedDoors,hospitalStairClear,insideHospital,hospitalStairStep,hospitalLiftDoorBlocks} from "./hospital-plan.js";
+import {clear,legacyShadowSources,locationLabel} from "./floor.js";
+import {updateFloor,height} from "./stairs.js";
+import {cctvUnlocked} from "./power.js";
+export const SHADOW_WIDTH=.35,SHADOW_CELL=.10,SHADOW_RADIUS=.23,SHADOW_DASH_DISTANCE=1.5;
+const BUCKET=3,EPS=1e-7,outer=SHADOW_RADIUS+SHADOW_WIDTH;
+const fixed=new Map(),cache=new WeakMap();
+const finite=(...v)=>v.every(Number.isFinite);
+const mapOf=g=>g.hospital?"hospital":g.dorm?"dorm":"legacy";
+const cellKey=(x,z)=>x+","+z;
+const cellAt=p=>({i:Math.floor(p.x/SHADOW_CELL),j:Math.floor(p.z/SHADOW_CELL)});
+const center=(i,j,floor,v2)=>({x:(i+.5)*SHADOW_CELL,z:(j+.5)*SHADOW_CELL,floor,...(v2?{v2:true}:{})});
+function shape(raw,i,kind,floor,dynamic){
+ const rotation=!dynamic&&Number.isFinite(raw.cos)?Math.atan2(raw.sin||0,raw.cos):0;
+ // Hospital collision uses width and .15 half-depth for rotated barriers.
+ const w=raw.w,d=!dynamic&&Number.isFinite(raw.cos)? .30:raw.d;
+ return {...raw,w,d,floor,kind:raw.kind||kind||"wall",authoredId:raw.id??raw.number??null,id:(dynamic?"dynamic:":"fixed:")+floor+":"+(raw.kind||kind)+":"+(raw.id??raw.number??i)+":"+i,cos:Math.cos(rotation),sin:Math.sin(rotation),rotation};
+}
+function extent(b,margin=outer){
+ return {x:(Math.abs(b.cos)*b.w+Math.abs(b.sin)*b.d)/2+margin,z:(Math.abs(b.sin)*b.w+Math.abs(b.cos)*b.d)/2+margin};
+}
+function index(shapes){
+ const buckets=new Map();
+ for(const s of shapes){
+  if(!finite(s.x,s.z,s.w,s.d)||s.w<=0||s.d<=0)continue;
+  const e=extent(s);
+  for(let i=Math.floor((s.x-e.x)/BUCKET);i<=Math.floor((s.x+e.x)/BUCKET);i++)
+   for(let j=Math.floor((s.z-e.z)/BUCKET);j<=Math.floor((s.z+e.z)/BUCKET);j++){
+    const k=cellKey(i,j);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(s);
+   }
+ }
+ return {shapes,buckets};
+}
+function sources(g,f){
+ if(g.hospital)return {fixed:hospitalPlans[f]?.solid??[],dynamic:closedDoors(g,f)};
+ if(g.dorm)return dormShadowSources(g,f);
+ return legacyShadowSources(g,f);
+}
+function dynamicKey(g,f){
+ const h=g.hospital;
+ if(h)return JSON.stringify([f,h.closed,h.cars,h.liftOpen,h.liftTrips,Object.values(h.exitOpenings??{}).map(x=>[x.elapsed,x.open])]);
+ if(g.dorm)return JSON.stringify([f,!!g.roomDoor?.closed,Object.entries(g.roomDoors??{}).map(([id,q])=>[id,!!q.closed]),g.dorm.cartZ,g.dorm.done,Object.values(g.exitOpenings??{}).map(x=>x.open)]);
+ return JSON.stringify([f,!!g.roomDoor?.closed,Object.entries(g.roomDoors??{}).map(([id,q])=>[id,!!q.closed]),g.installed,g.stage]);
+}
+export function shadowIndex(g,floor){
+ const kind=mapOf(g),key=kind+":"+floor;
+ let maps=cache.get(g);if(!maps){maps=new Map();cache.set(g,maps);}
+ const signature=dynamicKey(g,floor),old=maps.get(floor);
+ if(old?.signature===signature)return old;
+ const list=sources(g,floor);
+ if(!fixed.has(key))fixed.set(key,index(list.fixed.map((b,i)=>shape(b,i,"wall",floor,false))));
+ const staticIndex=fixed.get(key);
+ const current={signature,kind,floor,static:staticIndex,dynamic:index(list.dynamic.map((b,i)=>shape(b,i,"device",floor,true))),cells:new Map()};
+ maps.set(floor,current);return current;
+}
+export const shadowRevision=(g,floor)=>shadowIndex(g,floor).signature;
+function nearby(index,p){
+ const key=cellKey(Math.floor(p.x/BUCKET),Math.floor(p.z/BUCKET));
+ return [...(index.static.buckets.get(key)??[]),...(index.dynamic.buckets.get(key)??[])];
+}
+function local(b,p){
+ const dx=p.x-b.x,dz=p.z-b.z;
+ return {x:dx*b.cos+dz*b.sin,z:dz*b.cos-dx*b.sin};
+}
+function separation(b,p,r=SHADOW_RADIUS){
+ const q=local(b,p),x=Math.abs(q.x)-b.w/2-r,z=Math.abs(q.z)-b.d/2-r;
+ if(x<0&&z<0)return Math.max(x,z);
+ return Math.hypot(Math.max(x,0),Math.max(z,0));
+}
+function legal(g,p,idx){
+ const b=nearby(idx,p);
+ if(g.hospital){
+  const stair=hospitalStairClear(p.x,p.z,p.floor);
+  if(stair!=null)return stair;
+  return insideHospital(p)&&!b.some(s=>separation(s,p)<-EPS);
+ }
+ if(g.dorm)return dormShadowBounds(g,p.x,p.z,p.floor)&&!b.some(s=>separation(s,p)<-EPS);
+ return clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
+}
+function classify(g,idx,i,j){
+ const k=cellKey(i,j),old=idx.cells.get(k);if(old)return old;
+ const c=center(i,j,idx.floor,idx.kind==="dorm"),b=nearby(idx,c);
+ const near=b.filter(s=>{const d=separation(s,c);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
+ const half=SHADOW_CELL/2-.0005;
+ // The cell is the actual rule, not an approximate overlay. Require
+ // corner clearance so crossing within one displayed cell cannot clip.
+ const corners=[-1,1].flatMap(x=>[-1,1].map(z=>({...c,x:c.x+x*half,z:c.z+z*half})));
+ const cornerInBand=p=>nearby(idx,p).some(s=>{const d=separation(s,p);return d>=-EPS&&d<=SHADOW_WIDTH+EPS;});
+ const status=!near.length?"outside":!legal(g,c,idx)||!corners.every(p=>legal(g,p,idx))?"blocked":!corners.every(cornerInBand)?"edge":"valid";
+ const result={...c,i,j,status,ids:near.map(s=>s.id)};
+ if(status!=="outside")idx.cells.set(k,result);
+ return result;
+}
+export function shadowCell(g,p){
+ if(!p||!finite(p.x,p.z,p.floor)||!(g.hospital?[10,11,12,13]:g.dorm?[1,2,3,4]:[2,3]).includes(p.floor))return null;
+ const idx=shadowIndex(g,p.floor),{i,j}=cellAt(p);return classify(g,idx,i,j);
+}
+export function inShadowZone(g,p){
+ if(!p||!finite(p.x,p.z,p.floor))return false;
+ const c=shadowCell(g,p);
+ return c?.status==="valid"&&clear(p.x,p.z,p.floor,g.stage!=="search",cctvUnlocked(g),g);
+}
+// Native floor transition plus exact current collision. The dash and preview
+// use the same substep path, so collision cannot be skipped at frame edges.
+export function shadowStep(g,from,x,z){
+ const q=g.hospital?hospitalStairStep(from,x,z):{x,z,floor:from.floor,...(g.dorm?{v2:true}:{})};
+ if(!g.hospital)updateFloor(q,from.z);
+ if(g.hospital&&hospitalLiftDoorBlocks(g,from,q))return null;
+ return clear(q.x,q.z,q.floor,g.stage!=="search",cctvUnlocked(g),g)?q:null;
+}
+export function inspectShadowDash(g,from,yaw,distance=SHADOW_DASH_DISTANCE){
+ if(!finite(from?.x,from?.z,from?.floor,yaw))return {success:false,reason:"invalid",path:[]};
+ const start={x:from.x,z:from.z,floor:from.floor,...(g.dorm?{v2:true}:{})},path=[start];
+ let p=start,left=Math.max(0,Math.min(SHADOW_DASH_DISTANCE,distance)),blocked=null;
+ while(left>EPS){
+  const step=Math.min(left,.04),x=p.x+Math.sin(yaw)*step,z=p.z+Math.cos(yaw)*step;
+  const next=shadowStep(g,p,x,z);
+  if(!next){blocked={x,z,floor:p.floor};break;}
+  p=next;path.push(p);left-=step;
+ }
+ const success=!blocked&&inShadowZone(g,p);
+ return {success,reason:blocked?"collision":success?"ok":"outside-zone",start,end:p,blocked,path};
+}
+export function shadowSources(g,floor){const i=shadowIndex(g,floor);return [...i.static.shapes,...i.dynamic.shapes];}
+// Local gameplay overlay scans a bounded viewport. Debug full-floor mode
+// enumerates collider edge bands, not the entire rectangular map grid.
+export function shadowCells(g,p,{all=false,radius=10,blocked=false}={}){
+ const idx=shadowIndex(g,p.floor),out=[],seen=new Set();
+ function add(i,j){const k=cellKey(i,j);if(seen.has(k))return;seen.add(k);
+  const c=classify(g,idx,i,j);if(c.status==="valid"||blocked&&c.status==="blocked")out.push(c);}
+ for(const b of shadowSources(g,p.floor)){
+  const e=extent(b),half=SHADOW_CELL/2;
+  for(let i=Math.floor(Math.max(b.x-e.x,all?-Infinity:p.x-radius)/SHADOW_CELL);i<=Math.floor(Math.min(b.x+e.x,all?Infinity:p.x+radius)/SHADOW_CELL);i++)
+   for(let j=Math.floor(Math.max(b.z-e.z,all?-Infinity:p.z-radius)/SHADOW_CELL);j<=Math.floor(Math.min(b.z+e.z,all?Infinity:p.z+radius)/SHADOW_CELL);j++){
+    const c=center(i,j,p.floor,idx.kind==="dorm"),d=separation(b,c);
+    if(d>=-half&&d<=SHADOW_WIDTH+half)add(i,j);
+   }
+ }
+ return out;
+}
+// Expected edges are sampled directly from original independent collider
+// shapes, not from existing cached cells. Reports include missing/blocked.
+export function auditShadow(g,floor){
+ const idx=shadowIndex(g,floor),objects=[],marks=[];
+ for(const b of shadowSources(g,floor)){
+  let valid=0,blocked=0,missing=0;
+  for(const axis of ["x","z"])for(const side of [-1,1]){
+   const length=axis==="x"?b.d:b.w,n=Math.max(1,Math.ceil(length/.5));
+   for(let i=0;i<=n;i++){
+    const a=-length/2+i/n*length,offset=(axis==="x"?b.w:b.d)/2+SHADOW_RADIUS+SHADOW_WIDTH/2;
+    const lx=axis==="x"?side*offset:a,lz=axis==="z"?side*offset:a;
+    const p={x:b.x+lx*b.cos-lz*b.sin,z:b.z+lx*b.sin+lz*b.cos,floor,...(g.dorm?{v2:true}:{})};
+    const actual=shadowCell(g,p);
+    const status=!legal(g,p,idx)||actual?.status==="blocked"?"blocked":actual?.status==="valid"?"valid":actual?.status==="edge"?"clipped":"missing";
+    if(status==="valid")valid++;else if(status==="blocked"||status==="clipped")blocked++;else missing++;
+    marks.push({...p,id:b.id,status});
+   }
+  }
+  objects.push({id:b.id,authoredId:b.authoredId,name:b.name||b.kind,kind:b.kind,map:idx.kind,floor,room:locationLabel({...b,v2:g.dorm?true:undefined}),x:b.x,y:height({...b,v2:g.dorm?true:undefined}),z:b.z,w:b.w,d:b.d,rotation:b.rotation,collision:true,valid,blocked,missing});
+ }
+ return {objects,marks,counts:{objects:objects.length,withShadow:objects.filter(x=>x.valid).length,missing:objects.filter(x=>x.missing).length,blocked:objects.filter(x=>x.blocked).length}};
+}
+export function inspectShadowObject(g,p,yaw){
+ const all=shadowSources(g,p.floor),dx=Math.sin(yaw),dz=Math.cos(yaw);
+ let best=null,score=Infinity;
+ for(const b of all){
+  const x=b.x-p.x,z=b.z-p.z,forward=x*dx+z*dz,lateral=Math.abs(x*dz-z*dx);
+  if(forward<0||forward>4||lateral>Math.max(b.w,b.d)/2+.35)continue;
+  if(forward+lateral*.5<score){score=forward+lateral*.5;best=b;}
+ }
+ if(!best)return null;
+ return auditShadow(g,p.floor).objects.find(o=>o.id===best.id)||null;
+}

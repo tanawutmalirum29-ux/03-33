@@ -1,0 +1,129 @@
+// All position, dash success, cooldown, and attack handoff are decided by
+// the round host. Input is just a tap/direction, never a client destination.
+import {inShadowZone,shadowStep,inspectShadowDash,SHADOW_DASH_DISTANCE} from "./shadow-zone.js";
+import {skillCooldown} from "./ghost-perks.js";
+import {hunterSkillLocked} from "./hunter-skill-lock.js";
+import {distance} from "./floor.js";
+import {ghostCanSee} from "./hearing.js";
+export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,travel:.15,gap:.10,cooldown:20,reform:.25,speed:10});
+export const shadowActive=g=>g?.type==="shadow"&&g.shadowActive===true;
+export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;
+const canUse=g=>g?.type==="shadow"&&g.active&&g.hearts!==0&&!g.delay&&!g.stun&&!g.frozen&&!g.transit&&!g.traceChannel&&!g.traceAiming&&!g.listenTime&&!g.attack&&!hunterSkillLocked(g);
+export function endShadow(g,reason="cancel",attack=false){
+ if(!shadowActive(g))return false;
+ g.shadowActive=false;delete g.shadowRush;g.shadowGap=0;g.shadowReform=SHADOW.reform;
+ g.shadowPendingAttack=attack;g.shadowReason=reason;g.shadowSeq=(g.shadowSeq||0)+1;
+ g.recharge=skillCooldown(g,SHADOW.cooldown);
+ return true;
+}
+export function useShadow(game,g){
+ if(shadowActive(g))return endShadow(g);
+ if(!canUse(g)||g.recharge||shadowReforming(g))return false;
+ g.shadowActive=true;g.shadowSeq=(g.shadowSeq||0)+1;g.shadowGap=0;g.shadowReason="";
+ // No automatic snap or aim assist. Entering in open air immediately fails.
+ if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return false;}
+ return true;
+}
+export function clearShadow(g){
+ if(!g)return;
+ if(shadowActive(g))endShadow(g,"interrupted");
+ delete g.shadowRush;delete g.shadowPendingAttack;g.shadowGap=0;g.shadowReform=0;g.shadowActive=false;
+}
+export function beginShadowRush(game,g){
+ if(!shadowActive(g)||!canUse(g)||g.shadowRush||g.shadowGap>1e-9||!Number.isFinite(g.yaw))return false;
+ if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return false;}
+ const start={x:g.x,z:g.z,floor:g.floor,...(game.dorm?{v2:true}:{})};
+ g.shadowRush={yaw:g.yaw,remaining:SHADOW.travel,distance:0,start,path:[start]};
+ g.shadowDashSeq=(g.shadowDashSeq||0)+1;
+ return true;
+}
+const point=g=>({x:g.x,z:g.z,floor:g.floor,...(g.v2?{v2:true}:{})});
+function finishRush(game,g,reason,block=null){
+ const d=g.shadowRush;if(!d)return;
+ const ok=!reason&&inShadowZone(game,g),why=reason||(!ok?"outside-zone":"ok");
+ // Keep only the most recent diagnostic path; stateFor removes it from
+ // every normal multiplayer frame, even from the owner.
+ g.shadowLastDash={start:d.start,end:point(g),path:d.path,blocked:block,success:ok,reason:why,distance:d.distance};
+ delete g.shadowRush;
+ if(ok)g.shadowGap=SHADOW.gap;else endShadow(g,why);
+}
+function stepAlong(game,g,dx,dz,onStep){
+ const x=g.x+dx,z=g.z+dz,next=shadowStep(game,g,x,z);
+ if(!next)return {blocked:{x,z,floor:g.floor}};
+ Object.assign(g,next);onStep?.(g);return {ok:true};
+}
+export function tickShadowRush(game,g,dt,{scale=1,onStep}={}){
+ const d=g.shadowRush;if(!d)return false;
+ const elapsed=Math.min(dt,d.remaining),speed=SHADOW.speed*Math.max(0,Math.min(1,scale));
+ let distance=Math.min(SHADOW.distance-d.distance,elapsed*speed);
+ while(distance>1e-8&&shadowActive(g)&&g.shadowRush===d){
+  const n=Math.min(.04,distance),result=stepAlong(game,g,Math.sin(d.yaw)*n,Math.cos(d.yaw)*n,onStep);
+  if(!result.ok){finishRush(game,g,"collision",result.blocked);return true;}
+  d.distance+=n;distance-=n;d.path.push(point(g));
+  if(g.hearts===0)return true;
+ }
+ if(!shadowActive(g)||g.shadowRush!==d)return true;
+ d.remaining=Math.max(0,d.remaining-elapsed);
+ if(d.remaining<=1e-8){finishRush(game,g,null);if(g.shadowGap>0)g.shadowGap=Math.max(0,g.shadowGap-(dt-elapsed));}
+ return true;
+}
+export function shadowWalk(game,g,input,seconds,pace,onStep){
+ if(!inShadowZone(game,g)){endShadow(g,"outside-zone");return;}
+ if(!input||!Number.isFinite(input.yaw)||!Number.isFinite(input.forward)||!Number.isFinite(input.right))return;
+ const dx=Math.cos(input.yaw)*input.right-Math.sin(input.yaw)*input.forward,dz=-Math.cos(input.yaw)*input.forward-Math.sin(input.yaw)*input.right;
+ const norm=Math.hypot(dx,dz);if(norm<1e-8)return;
+ let remaining=pace*seconds*Math.min(1,norm);
+ while(remaining>1e-8&&shadowActive(g)){
+  const n=Math.min(.04,remaining);const r=stepAlong(game,g,dx/norm*n,dz/norm*n,onStep);
+  if(!r.ok)return; // walking against a wall remains at the last legal point
+  if(!inShadowZone(game,g)){endShadow(g,"walked-out");return;}
+  remaining-=n;
+ }
+}
+export function tickShadowReform(g,dt){
+ if(!shadowReforming(g))return false;
+ g.shadowReform=Math.max(0,g.shadowReform-dt);
+ if(g.shadowReform<=1e-8){g.shadowReform=0;const attack=g.shadowPendingAttack;delete g.shadowPendingAttack;return attack?"attack":"done";}
+ return "waiting";
+}
+export function shadowGapTick(g,dt){if(!g.shadowRush&&g.shadowGap>0)g.shadowGap=Math.max(0,g.shadowGap-dt);}
+export function shadowBotTarget(game,g,team){
+ const visible=team.find(([,p])=>ghostCanSee(g,p,game));
+ return visible?.[1]??(g.trail&&g.trail.floor===g.floor?g.trail:null);
+}
+export function shadowBotIntent(game,g,target){
+ if(!target||!Number.isFinite(target.x))return {cancel:true};
+ const bearing=Math.atan2(target.x-g.x,target.z-g.z),range=distance(g,target);
+ if(target.job&&range<=2.1&&ghostCanSee(g,target,game))return {attack:true,yaw:bearing};
+ if(g.shadowRush||g.shadowGap>1e-8)return {};
+ // The first leg is chosen from collision-valid landings; a small beam
+ // search looks around corners rather than stopping at the closest wall.
+ const angles=[0,.38,-.38,.8,-.8,1.57,-1.57,2.35,-2.35,Math.PI];
+ let frontier=[{end:g,first:null,score:0}],best=null;
+ const seen=new Set([Math.round(g.x*4)+":"+Math.round(g.z*4)+":"+g.floor]);
+ for(let depth=0;depth<3;depth++){
+  const next=[];
+  for(const node of frontier){
+   const heading=Math.atan2(target.x-node.end.x,target.z-node.end.z);
+   for(const angle of angles){
+    const yaw=heading+angle,p=inspectShadowDash(game,node.end,yaw);
+    if(!p.success)continue;
+    const key=Math.round(p.end.x*4)+":"+Math.round(p.end.z*4)+":"+p.end.floor;
+    if(seen.has(key))continue;seen.add(key);
+    const score=range-distance(p.end,target)-depth*.12;
+    const candidate={end:p.end,first:node.first??yaw,score};
+    next.push(candidate);
+    if(!best||score>best.score)best=candidate;
+   }
+  }
+  frontier=next.sort((a,b)=>b.score-a.score).slice(0,3);
+  if(!frontier.length||best?.score>range-2.1)break;
+ }
+ if(best&&best.score>-.22){
+  let yaw=best.first;
+  // Easy bots occasionally misjudge, but obey the same host checks.
+  if(g.difficulty==="easy"&&Math.random()<.06)yaw+=.6;
+  return {dash:true,yaw};
+ }
+ return {cancel:true};
+}

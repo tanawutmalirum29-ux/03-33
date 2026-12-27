@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import {step,stateFor} from "../src/game.js";
+import {shadowCells,inShadowZone,inspectShadowDash} from "../src/shadow-zone.js";
+export async function runShadowNetwork({game,host,guests,inputs,until,signalCounts}){
+ await until(()=>[host,...guests.map(c=>c.lobby)].every(l=>l.socket.readyState===3));
+ const before=signalCounts(),g=game.ghost,owner=guests.find(c=>c.slot===g.slot),victim=game.players[1],viewer=guests.find(c=>c.slot===1);
+ assert(owner);assert(viewer);Object.assign(g,{type:"shadow",active:true,delay:0,wakeRemaining:0,skillLock:0,stun:0,recharge:0});
+ Object.assign(game.partner,{active:true,delay:999,wakeRemaining:0});
+ let lane;
+ for(const p of shadowCells(game,g,{radius:7}).slice(0,4000)){
+  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2])if(inShadowZone(game,p)&&inspectShadowDash(game,p,yaw).success){lane={x:p.x,z:p.z,floor:p.floor,yaw};break;}
+  if(lane)break;
+ }
+ assert(lane);Object.assign(g,lane);const start={x:g.x,z:g.z,floor:g.floor};const idle={yaw:g.yaw-Math.PI,pitch:0,forward:0,right:0,run:false,light:false};
+ // Place a survivor on the proven lane: a dash must not hit them.
+ Object.assign(victim,{...start,lives:2,hits:0,shield:0});let now=performance.now();
+ async function pulse(extra={}){
+  inputs[0]={...idle};owner.lobby.send({type:"input",input:{...idle,...extra}});await Promise.resolve();step(game,inputs,.025);now+=25;
+  for(const c of [owner,viewer])host.send({type:"frame",game:stateFor(game,c.slot)},c.slot,now);
+  await Promise.resolve();await Promise.resolve();
+ }
+ await pulse({skill:true});assert(g.shadowActive);
+ await pulse({use:"shadow:dash",x:999,z:999,shadowLastDash:{success:false}});
+ for(let i=0;i<5;i++)await pulse();
+ assert(g.shadowActive);assert(g.shadowLastDash?.success);assert(Math.abs(g.shadowLastDash.distance-1.5)<1e-6);assert.equal(victim.lives,2);
+ assert(owner.frames.some(f=>f.game.ghost.shadowActive));
+ assert(owner.frames.every(f=>f.game.ghost.shadowLastDash===undefined));
+ assert(viewer.frames.every(f=>f.game.ghost.shadowLastDash===undefined));
+ await pulse({use:"shadow:cancel"});assert(!g.shadowActive);assert(g.shadowReform>0);assert(g.recharge>=19.9);
+ for(let i=0;i<12;i++)await pulse();assert.equal(g.shadowReform,0);
+ assert(owner.frames.some(f=>f.game.ghost.recharge>19));assert.deepEqual(signalCounts(),before);
+ console.log("SHADOW_NETWORK_PASS",JSON.stringify({map:game.hospital?"hospital":"dorm",connections:guests.length+1,distance:g.shadowLastDash.distance,success:g.shadowLastDash.success,lives:victim.lives,cooldown:g.recharge,extraSignalingRequests:0,extraSignalingSends:0}));
+}

@@ -1,3 +1,4 @@
+import {runShadowNetwork} from "./shadow-network-check.mjs";
 // Local integration: real Dorm V2 Lobby and Durable Object signaling, 10
 // separate connected participants, ordered RTC data-channel surrogate.
 // Physical WAN, microphone media and native ICE are not covered.
@@ -178,7 +179,9 @@ try{
  assert(!host.requestDormMode(false));assert.deepEqual(failure,[]);
  assert(host.setEconomy(true));game=newGame(room.slots,{...room,...roundHunters(room),dormV2:true,rescuePilot:true});assert.equal(Object.keys(game.players).length,8);assert.equal(game.ghost.slot,8);assert.equal(game.partner.slot,9);host.start();for(const c of guests)host.send({type:"begin",game:stateFor(game,c.slot),round:1},c.slot);
  await until(()=>guests.every(c=>c.begins.length===1));
- if(process.argv.includes("--first-aid")){
+ if(process.argv.includes("--shadow")){
+  await runShadowNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
+ }else if(process.argv.includes("--first-aid")){
   await runFirstAidNetwork({game,host,guests,inputs,until,signalCounts:()=>({signalSends,signalRequests})});
  }else{
 

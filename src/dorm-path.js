@@ -168,3 +168,16 @@ export function nextTurn(game,p,to){
   while(entry.path.length&&entry.path[0].floor===p.floor&&length(p,entry.path[0])<.09)entry.path.shift();
   return entry.path[0]??(to.floor===p.floor?to:null);
 }
+
+// Shared collision sources for the shadow zones, never visual mesh bounds.
+export function dormShadowSources(game,f){
+ return {fixed:(solid[f]??[]).filter(b=>b.kind!=="gate"),
+ dynamic:[...(solid[f]??[]).filter(b=>b.kind==="gate"&&!openExitGate(game,b)),
+ ...(f===1?[{...cartPosition(game.dorm),kind:"cart",id:"moving-cart"}]:[]),
+ ...(plans[f]?.doors??[]).map(d=>({...leaf(game,d),kind:"door",id:d.number}))]};
+}
+export function dormShadowBounds(game,x,z,f){
+ if(!solid[f]||!bounds(x,z,f))return false;
+ const s=stairAt({x,z});
+ return !s||!(s.id==="C"&&!game.dorm.done.includes("fireKey")||(z>s.z-run/2?f===4:f===1));
+}
