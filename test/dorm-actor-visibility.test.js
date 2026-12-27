@@ -123,3 +123,18 @@ test("dorm shoulder and orbit lenses clear low props and retract at walls withou
     p.hidden=101;assert(!lens(game,p,0,0).third);p.hidden=0;
   }
 });
+
+test("a Roman barricade blocks feet and a low lens but leaves room for the vault camera",()=>{
+  const game=setup(),p={v2:true,floor:2,x:8,z:0,yaw:0,pitch:0};
+  const reach=thirdPersonCamera(game,p,0,0).extension;
+  assert.ok(reach>2&&dormClear(game,8,1,2));
+  game.romanWalls=[{id:1,ax:6.1,bx:9.75,az:1,bz:1,floor:2}];
+  assert.ok(!dormClear(game,8,1,2));
+  assert.ok(!dormClear(game,8,1,2,.14,1.1));
+  assert.equal(thirdPersonCamera(game,p,0,0).extension,reach);
+  const vault={...p,z:1,vault:{duration:.85,remaining:.425}};
+  const eyeLift=playerAim(vault,0,0).eye.y-playerAim(p,0,0).eye.y;
+  const framingLift=freeOrbitCamera(game,vault,0,0).framing.y-freeOrbitCamera(game,p,0,0).framing.y;
+  assert.ok(Math.abs(eyeLift-.82)<1e-6&&Math.abs(framingLift-eyeLift)<1e-6);
+  assert.ok(thirdPersonCamera(game,vault,0,0).third);
+});

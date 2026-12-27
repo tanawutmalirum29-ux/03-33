@@ -1,3 +1,4 @@
+import {placeRomanWall,beginVault,tickVault,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
 import {inShadowZone} from "./shadow-zone.js";
@@ -265,9 +266,9 @@ function projectState(game,slot){
   }
   if(game.ghost.slot!==slot&&game.players[slot]&&teamSanity){publicGame.teamSanity=teamSanity;publicGame.fearCue=fearCueFor(game,slot);}
   const privatePlayers=Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
-    const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,therapyRemaining,...rest}=p;
+    const {impactCue,heartbeat,heartbeatPhase,heartbeatProximity,therapyRemaining,romanResult,...rest}=p;
     if(!p.eliminated&&!p.escaped&&Number.isFinite(therapyRemaining)&&therapyRemaining>0)rest.therapyRemaining=Math.round(therapyRemaining*100)/100;
-    const own=id===String(slot);
+    const own=id===String(slot);if(own&&romanResult)rest.romanResult=romanResult;
     if(!game.result&&Number.isFinite(heartbeat)&&Number.isFinite(heartbeatPhase)&&
       (own||viewer&&!viewer.eliminated&&!viewer.hidden&&viewer.floor===p.floor&&!p.hidden&&!p.eliminated&&sight(viewer,p,game)))Object.assign(rest,{heartbeat,heartbeatPhase,...(Number.isFinite(heartbeatProximity)&&heartbeatProximity>0?{heartbeatProximity}:{})});
     if(id!==String(slot)&&rest.work)rest.work={id:rest.work.id};
@@ -303,6 +304,7 @@ function projectState(game,slot){
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
+  if(!crawl&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
   const { yaw, forward, right, run } = input;
   const pace=crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run);
   const amount = (pace * paceScale * (player.type?noviceSlow(game,player):1) * dt) / Math.max(1, Math.hypot(forward, right));
@@ -403,7 +405,7 @@ function haunt(game, inputs, dt) {
   const controlled = g.slot !== null;if(!controlled)g.crouch=false;
   const input = controlled && inputs[g.slot];
   const trace=input?.trace,dollAction=input?.dollAction;if(input){delete input.trace;delete input.dollAction;}
-  if(dollAction&&cursedDollAction(game,g,dollAction)){if(input)input.use=input.ward=input.skill=input.drop=input.attack=input.perk=false;return;}
+  if(dollAction&&!g.vault&&!g.breakWall&&cursedDollAction(game,g,dollAction)){if(input)input.use=input.ward=input.skill=input.drop=input.attack=input.perk=false;return;}
   if(waitingToHunt(g)){
     // The countdown consumes all action taps; AI and locomotion
     // cannot execute even on the exact release tick. Looking is allowed.
@@ -458,6 +460,8 @@ function haunt(game, inputs, dt) {
     else if(advanceCursedSwap(game,g,dt))return;
   }
   // A stopped ghost cannot bank an attack; recovery still counts down.
+  if(g.vault){tickVault(game,g,dt);return;}
+  if(g.breakWall&&tickRomanBreak(game,g,dt,input?{...input,skill,attack,perk,use:shadowIntent}:null))return;
   if (stopped) {cancelTaskLinkDetach(game,g);if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
@@ -544,6 +548,13 @@ function haunt(game, inputs, dt) {
     tickListen(game,dt);
     return;
   }
+  if(controlled&&!attack&&!skill&&typeof shadowIntent==="string"&&/^(?:vault|roman:break):[1-9][0-9]*$/.test(shadowIntent)){
+    if(Number.isFinite(input?.yaw))g.yaw=input.yaw+Math.PI;
+    const id=Number(shadowIntent.split(":").at(-1));
+    if(shadowIntent.startsWith("vault:"))beginVault(game,g,id,g.yaw);
+    else beginRomanBreak(game,g,id);
+    return;
+  }
   if (input) {
     if(!swinging(g)&&!dashing(g)&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
     if(Number.isFinite(input.pitch))g.pitch=input.pitch;
@@ -566,7 +577,7 @@ function haunt(game, inputs, dt) {
     return;
   }
   if(use&&!attack&&hospitalWarp(game,g,use))return;
-  if(use&&!attack&&beginGhostInteraction(game,g,use)&&g.transit)return;
+  if(use&&!attack&&beginGhostInteraction(game,g,use)&&(g.transit||g.vault))return;
   // A bot may inspect a wardrobe only at its actual remembered clue,
   // never by scanning players' hidden IDs. Existing legacy rounds retain
   // the authored look-around/leave escape window.
@@ -627,6 +638,9 @@ function haunt(game, inputs, dt) {
   if(victim){applyHunterImpact(game,g,victim,dt);return;}
   if(heldSwing)return;
   if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
+  if(!controlled&&game.romanWalls?.length&&!team.some(([,p])=>ghostCanSee(g,p,game))){
+    const wall=nearestBreak(game,g);if(wall&&romanBreakRemaining(game,wall)<=1e-8&&beginRomanBreak(game,g,wall.id))return;
+  }
   if (controlled) {
     if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
   } else {
@@ -673,6 +687,18 @@ function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{
     settleFinalHeart(game,p,at,0,true);
     return true;
 }
+const vaultImpacts=new WeakMap();
+export function clearVaultActivity(p){if(!p)return;vaultImpacts.delete(p);delete p.vault;delete p.breakWall;}
+function settleVaultImpact(game,p){
+ const hit=vaultImpacts.get(p);if(!hit||p.vault)return;
+ vaultImpacts.delete(p);
+ if(p.eliminated||p.downed||game.result)return;
+ const at={x:p.x,z:p.z,floor:p.floor,gx:hit.gx,gz:hit.gz,...(game.dorm?{v2:true}:{})};
+ if(p.lives>1){p.lives=1;p.hits++;}
+ delete p.injuryTime;clearAdrenaline(p);
+ p.impactCue={...at,seq:hit.seq,type:hit.type,gyaw:hit.gyaw,age:hit.age};
+ settleFinalHeart(game,p,at,0,true);
+}
 function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
     if(target.shield>0){blockHitRecovery(g);return;}
@@ -685,7 +711,13 @@ function applyHunterImpact(game,g,victim,dt){
     const pending=!!target.adrenalinePending;
     // A genuine follow-up strike accelerates the already charged collapse;
     // do not add another catch, penalty, heart loss, or rearm the perk.
-    if(pending){
+    if(target.vault){
+      if(target.vault.hit){blockHitRecovery(g);return;}
+      target.vault.hit=true;
+      g.catches++;unlockCursedDollHit(game,g);recordFearWitness(game,target);
+      vaultImpacts.set(target,{gx:g.x,gz:g.z,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0});
+      if(!practiceTimerPaused(game))game.seconds-=RULES.penalty;
+    }else if(pending){
       target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
       collapseAdrenaline(game,target,at);
     }else{
@@ -739,7 +771,7 @@ export function step(game, inputs, dt) {
   for(const g of hunters(game))if(g.active&&g.wakeRemaining)g.wakeRemaining=0;
   if(game.hospital&&!practiceTimerPaused(game))game.elapsedPlay=(game.elapsedPlay||0)+Math.min(dt,Math.max(0,game.seconds));
   if(game.hospital)tickHospitalLifts(game,dt);
-  tickTeam(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
+  tickTeam(game,dt);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for (const [slot, player] of Object.entries(game.players)) {
     const intent=inputs[slot]?.taskLink;if(intent){delete inputs[slot].taskLink;if(!player.bot)handleTaskLinkInput(game,player,intent);}
     if(practiceHumanPaused(game,player)){
@@ -796,6 +828,10 @@ export function step(game, inputs, dt) {
       const stale=inputs[slot];if(stale){stale.use=stale.ward=stale.skill=stale.drop=stale.channel=false;delete stale.work;}
       continue;
     }
+    if(player.vault){
+      if(inputs[slot]){inputs[slot].use=inputs[slot].ward=inputs[slot].skill=inputs[slot].drop=inputs[slot].channel=false;delete inputs[slot].work;}
+      tickVault(game,player,dt);settleVaultImpact(game,player);continue;
+    }
     if(tickTravel(player,inputs[slot],dt,game)){interruptFirstAid(game,player);cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);continue;}
     let input = player.bot ? (game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
     if(player.job==="engineer"){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
@@ -835,6 +871,15 @@ export function step(game, inputs, dt) {
     const oldLight=player.light;
     Object.assign(player, { yaw: input.yaw, pitch: input.pitch, light: torchAllowed && !!input.light && usableLight(player) });
     if(oldLight!==player.light)recordListenActivity(game,player,"light");
+    if(input.use==="roman:place"){
+      input.use=false;
+      const placed=placeRomanWall(game,player,input.yaw);if(player.job==="roman")player.romanResult={seq:(player.romanResult?.seq||0)+1,ok:placed};
+      if(placed){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});recordListenActivity(game,player,"skill");}
+    }else if(typeof input.use==="string"&&/^vault:[1-9][0-9]*$/.test(input.use)){
+      const id=Number(input.use.split(":")[1]);input.use=false;
+      if(beginVault(game,player,id,input.yaw)){cancelQuestWork(game,player);cancelPhotoAim(player,true);delete player.work;delete player.repair;continue;}
+    }
+    if(player.bot&&player.job==="roman"&&botRomanWall(game,player)){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});}
     if (input.skill) {
       input.skill = false;
       const oldPower=player.power;
@@ -844,6 +889,7 @@ export function step(game, inputs, dt) {
     const { x, z } = player;
     const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;
     if(!guardDashing)move(game, player, input, dt);
+    if(player.vault){input.use=input.ward=input.drop=false;delete player.repair;cancelQuestWork(game,player);continue;}
     if(player.transit){cancelPhotoAim(player,true);continue;}
     if(tickPhotoAim(game,player,input,dt,{stun:(g,seconds)=>asHunter(game,g,()=>stunGhost(game,seconds)),onPhoto:()=>{recordListenActivity(game,player,"skill");emitNoise(game,player,"device",{slot});animate(player,"photo");}}))input.skill=false;
     const travel=Math.hypot(player.x-x,player.z-z);

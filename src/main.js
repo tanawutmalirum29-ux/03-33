@@ -1,3 +1,4 @@
+import {romanReady,romanWallPreview,nearestBreak,romanBreakRemaining} from "./roman-wall.js";
 import {characterName,syncCharacterNameLabels} from "./character-names.js";
 import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
 import {shadowActive,shadowReforming,clearShadow} from "./shadow-skill.js";
@@ -1064,6 +1065,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  resetRomanAim();romanResultSeen=0;$("romanAimHint").hidden=$("romanBreak").hidden=true;
   practiceUI.close(false);
   liveMinimap.hide();stopExitOpeningSounds();
   workInput=null;work.update(null,null);resetDormGuide();resetTaskLinkUI();
@@ -1419,7 +1421,40 @@ function taskLinkShockBlocks(game,p,action){
   return action.kind==="dormWork"||action.kind==="dormOpen"||action.kind==="panel"||
     action.kind==="unlock"||!!action.taskId||action.kind==="leaveSite"&&!exitProgress(game,action.route).open;
 }
+let romanAim=false,romanPreview=null,romanPreviewAt=-Infinity,romanPreviewKey="",romanResultSeen=0;
+function resetRomanAim(){romanAim=false;romanPreview=null;view.romanPreview=null;romanPreviewKey="";}
+function refreshRomanAim(force=false){
+ const p=actor();
+ if(p?.job==="roman"&&p.romanResult?.seq>romanResultSeen){romanResultSeen=p.romanResult.seq;if(!p.romanResult.ok)notice("วางกำแพงไม่ได้ · ลองเปลี่ยนจุด",1800);}
+ if(!romanAim||!active()||hunting()||!romanReady(game,p)||hiding()||monitoring()||spectating()||questUI.open){resetRomanAim();$("romanAimHint").hidden=true;return null;}
+ const yaw=nextControlAim().yaw,at=performance.now(),key=[p.x.toFixed(2),p.z.toFixed(2),p.floor,yaw.toFixed(3),game.romanWalls?.length||0].join(":");
+ if(force||at-romanPreviewAt>=100&&key!==romanPreviewKey||at-romanPreviewAt>400){
+  romanPreview=romanWallPreview(game,p,yaw);romanPreviewAt=at;romanPreviewKey=key;view.romanPreview=romanPreview;
+ }
+ $("romanAimHint").hidden=false;$("romanAimHint").textContent=romanPreview?"เล็งกำแพง · กดใช้เพื่อวาง · กดสกิลซ้ำยกเลิก":"วางไม่ได้ตรงนี้ · เล็งทางเดินที่มีขอบทั้งสองด้าน";
+ return romanPreview;
+}
+function requestRomanBreak(){
+ if(!active()||!hunting()||deadHunter()||actor()?.vault)return;
+ const g=actor();if(g.breakWall){use="roman:break:"+g.breakWall.id;return;}
+ const w=nearestBreak(localWorld(),g,nextControlAim().yaw+Math.PI);
+ if(w&&romanBreakRemaining(game,w)<=1e-8)use="roman:break:"+w.id;
+}
+$("romanBreak").onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();requestRomanBreak();};
+$("romanBreak").onclick=e=>{if(e.detail===0)requestRomanBreak();};
+function syncRomanBreak(){
+ const b=$("romanBreak"),g=actor(),w=active()&&hunting()&&!spectating()&&!deadHunter()&&!g?.vault?nearestBreak(localWorld(),g,nextControlAim().yaw+Math.PI):null;
+ const breaking=g?.breakWall;
+ b.hidden=!hunting()||!active()||spectating()||deadHunter()||!w&&!breaking;
+ if(b.hidden)return;
+ const remaining=w?romanBreakRemaining(game,w):0;
+ b.disabled=!breaking&&remaining>1e-8;
+ b.querySelector("span").textContent=breaking?"ทำลาย "+breaking.remaining.toFixed(1)+" วิ":remaining>0?"ทำลายได้ใน "+Math.ceil(remaining)+" วิ":"ทำลายกำแพง";
+ const p=b.querySelector("progress");p.hidden=!breaking;if(breaking)p.value=1-breaking.remaining/breaking.duration;
+}
 function useItem(attackFallback=true) {
+  if(romanAim&&actor()?.job==="roman"){if(refreshRomanAim(true)){use="roman:place";resetRomanAim();}return;}
+  if(actor()?.vault||actor()?.breakWall)return;
   if(active()&&downed()){sendTeamMessage({type:"requestRescue"});return;}
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
@@ -1428,7 +1463,8 @@ function useItem(attackFallback=true) {
   // Reserve E throughout treatment, including the gap between beats. A
   // late key press must never trigger a nearby door, pickup or ward.
   if(treating(actor().firstAidPose))return hitAidTarget();
-  const interaction=hunting()?hunterInteraction(actor(),nextControlAim()):game.hospital?actionAt(game,actor()):null;
+  const interaction=hunting()?hunterInteraction(actor(),nextControlAim()):actionAt(game,actor());
+  if(interaction?.kind==="vault"){use="vault:"+interaction.id;return;}
   if(interaction?.kind==="lift")return openLift();
   if(interaction?.kind==="liftCall"){if(interaction.verb!=="เข้า")use=true;return;}
   if(hunting()){
@@ -1482,7 +1518,8 @@ function hunterSkillBlocked(g){
     g.wardrobeSearch||g.doorPush||dashing(g)||listening(g)||swinging(g)||(recoveringAttack(g)&&!canBreakLight(g));
 }
 function useSkill() {
-  if(actor()?.guardDaze||actor()?.transit||actor()?.firstAidPose)return;
+  if(actor()?.guardDaze||actor()?.transit||actor()?.firstAidPose||actor()?.vault||actor()?.breakWall)return;
+  if(actor()?.job==="roman"){if(romanAim){resetRomanAim();$("romanAimHint").hidden=true;}else if(active()&&romanReady(game,actor())&&!questUI.open){romanAim=true;romanPreviewKey="";refreshRomanAim(true);}return;}
   if(actor()?.job==="medic"){
     if(active()&&validAidActor(actor())&&!actor().exitPose&&!questUI.open){
       aidPicker=!aidPicker;teamUI.quickClose();syncAidPanel();
@@ -1844,6 +1881,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Space"&&hunting()){e.preventDefault();requestAttack();}
   if (e.code === "KeyR") useSkill();
   if (e.code === "KeyY"&&hunting()) requestCursedDoll(1);
+  if(e.code==="KeyB"&&hunting()){e.preventDefault();requestRomanBreak();}
   if(e.code==="KeyH"&&hunting()){e.preventDefault();refreshTaskLinkUI(true);taskLinkUI.requestDetach();}
   if(e.code==="KeyQ"){if(hunting()){if(actor()?.perk==="trace"){e.preventDefault();traceGesture.begin("key");}else requestPerk();}else useWard();}
   if (e.code === "KeyG") dropSelected();
@@ -1865,6 +1903,7 @@ document.addEventListener("pointerlockchange", () => {
     return;
   }
   if(monitorUnlockPending){monitorUnlockPending=false;return;}
+  if(romanAim){resetRomanAim();$("romanAimHint").hidden=true;return;}
   if (active() && !questUI.open && !taskLinkUI.open && !spectating() && !monitoring() && $("dormWork").hidden && !teamUI.calloutOpen) pause();
 });
 document.addEventListener("mousemove", (e) => {
@@ -2192,7 +2231,7 @@ function refreshHUD() {
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
   syncSpectator();
-  syncAidPanel();syncShadowUI();
+  syncAidPanel();syncShadowUI();refreshRomanAim();syncRomanBreak();
   if(!spectating())checkEvents();
   work.update(game,game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
   refreshTaskLinkUI(false,wardTask);
@@ -2300,8 +2339,8 @@ function refreshHUD() {
     self.job==="guard"&&!guardDashReady(game,{...self,yaw:nextControlAim().yaw});
   const engineer=self.job==="engineer",linked=engineer&&taskLinkUI.active;
   const taskLinkCooldown=engineer?Number(latestTaskLinkView?.cooldown)||0:0;
-  const skillActor=engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self;
-  const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.selectable)):blocked);
+  const skillActor=engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self.job==="roman"?{...self,romanAiming:romanAim}:self;
+  const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.selectable)):self.job==="roman"?!romanReady(game,self)&&!romanAim:blocked||!!self.vault||!!self.breakWall);
   syncSkillCaption(skillButton,info);
 
   const recoveryVisible=g.rescueRecovery&&g.delay&&(hunting()||distance(self,g)<=7&&sight(self,g,game));
@@ -2336,12 +2375,13 @@ function refreshHUD() {
     button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":game.hospital&&g.type==="blackout"?g.warpWait>0?"วาร์ป "+Math.ceil(g.warpWait)+" วิ":"M เลือกห้องวาร์ป":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"") ;
-    $("prompt").textContent = status || (interaction?.text||stairHint(game,g));
+    $("prompt").textContent = g.vault?"กำลังข้ามกำแพง":g.breakWall?"กำลังทำลายกำแพง":status || (interaction?.text||stairHint(game,g));
     $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;
   }
   $("attack").hidden=$("ghostInteract").hidden=true;
   const p = game.players[me], action = actionAt(game, p);
+  if(p.vault){$("prompt").textContent="กำลังข้ามกำแพง";$("threat").textContent="";syncUseButton($("use"),"busy","กำลังข้าม",false);return;}
   if(p.downed){
     view.light=false;
     $("objective").textContent=task.title;
@@ -2436,6 +2476,8 @@ function refreshHUD() {
   }
   // Status belongs to the authoritative station, not a selected inventory
   // item: a teammate-owned station must show its worker and saved progress.
+  if(romanAim&&p.job==="roman"){syncUseButton($("use"),"romanBuild","วางกำแพง",!!romanPreview);$("prompt").textContent="";return;}
+  if(action?.kind==="vault"){syncUseButton($("use"),"vault","ข้าม",true);$("prompt").textContent=label+action.text;return;}
   const wardWhileShocked=belt.usingWard(game,p,action);
   if(!wardWhileShocked&&taskLinkShockBlocks(game,p,action)){
     syncUseButton($("use"),"busy","ยังช็อต",false);
@@ -2530,6 +2572,7 @@ function update(now, dt) {
     ...axes,
     crouch,run: !crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
   };
+  if(actor()?.vault)Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(view.traceAim||actor()?.traceChannel)Object.assign(input,{use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(actor()?.traceChannel)Object.assign(input,{forward:0,right:0,run:false});
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});

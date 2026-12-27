@@ -14,7 +14,7 @@ export function syncInteractionButton(button,action){
   if(button.hidden)return;
   button.disabled=action.kind==="locked"||action.kind==="busy";
   setText(button.querySelector(".actionCaption"),verbs[action.kind]||action.verb||"ใช้");
-  setActionIcon(button,"hunt-"+(interactionIcons[action.kind]||"door"));
+  setActionIcon(button,action.kind==="vault"?"vault-wall":"hunt-"+(interactionIcons[action.kind]||"door"));
   button.setAttribute("aria-label",action.text+" · E");
 }
 export function canUseHunterPerk(g){

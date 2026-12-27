@@ -1,3 +1,4 @@
+import {botVault} from "./roman-wall.js";
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,hospitalStairStep } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
@@ -468,6 +469,7 @@ export function hospitalHunt(game,team,dt,scale){
   const d=range(n,g);
   if(d<.01)return;
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
+  if(botVault(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0}))return;
   const f=Math.min(1,dt*botChaseSpeed(game)*scale*(g.beamResisting||1)/d);
   const x=hospitalStairStep(g,g.x+(n.x-g.x)*f,g.z);
   if(hospitalClear(x.x,x.z,x.floor,game))Object.assign(g,{x:x.x,z:x.z,floor:x.floor});

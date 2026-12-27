@@ -3308,3 +3308,14 @@ html #hud .hudTools {
 #hud.downed #actionGrid #use svg{width:40%;height:40%;inset:10% 30% auto}
 #hud.downed :is(#prompt,#threat){display:none}
 .rosterCallout[data-kind=rescue]{color:#ffb28d;font-weight:700}
+
+/* Roman uses the existing skill + interaction buttons. Hunters retain
+   attack and vault on the grid, with an independent destructive action. */
+#romanBreak[hidden],#romanAimHint[hidden]{display:none!important}
+#romanBreak{position:absolute;z-index:8;right:var(--action-edge);bottom:calc(var(--action-bottom) + var(--action-height) + var(--action-gap));max-width:var(--action-width);min-height:44px;padding:5px 8px;display:grid;place-items:center;gap:2px;background:#4b2a25;border:1px solid #e7af8f;color:#ffe5ce;border-radius:6px;font-size:clamp(11px,2.4cqh,14px);line-height:1.15}
+#romanBreak progress{width:100%;height:5px;accent-color:#ff9e6b}
+#romanBreak kbd{font-size:.8em}
+#hud:has(#taskLinkDetach:not([hidden])) #romanBreak{bottom:calc(var(--action-bottom) + var(--action-height) + var(--action-gap) + 48px)}
+#hud:is(.transit,.questOpen,.downed,.monitoring,.hiding,.ghostRespawning) #romanBreak{display:none!important}
+#romanAimHint{position:absolute;left:50%;top:25%;transform:translateX(-50%);max-width:42%;padding:5px 9px;background:#071615df;border:1px solid #9fe5bb;border-radius:4px;color:#c7ffda;font-size:clamp(11px,2.5cqh,16px);pointer-events:none;text-align:center}
+@media(pointer:coarse){#romanBreak kbd{display:none}}

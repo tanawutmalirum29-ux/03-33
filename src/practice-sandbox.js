@@ -4,7 +4,8 @@ import {interruptFirstAid} from "./first-aid.js";
 import {resetCursedDollCooldown} from "./cursed-doll.js";
 import {applyTaskLinkPracticeCommand} from "./task-link-practice.js";
 import { practiceSandbox } from './practice-authority.js';
-import { createSurvivorRecord,createHunterRecord,removePlayer,RULES } from './game.js';
+import {resetRomanPracticeWalls} from "./roman-wall.js";
+import { createSurvivorRecord,createHunterRecord,removePlayer,RULES,clearVaultActivity } from './game.js';
 import { jobs,ghosts } from './abilities.js';
 import { hunters } from './hunters.js';
 import { clear,sight,distance } from './floor.js';
@@ -92,6 +93,7 @@ export function practiceDestinations(game,floor){
 function stopActivity(game,p){
  if(p?.job)interruptFirstAid(game,p);
  if(!p)return;
+ clearVaultActivity(p);
  if(p.transit){const at=p.transit.kind==='lift'?hospitalLiftLanding(p.transit):p.transit.origin??p.transit.start??p.transit.end;delete p.transit;
    if(legal(game,at))Object.assign(p,coords(game,at));else{const spot=floorSpot(game,p.floor,p);if(spot)Object.assign(p,spot);}}
  if(p.job){
@@ -173,6 +175,7 @@ function restoreActor(game,p){
  if(!p)return false;stopActivity(game,p);
  if(!legal(game,p)){const at=floorSpot(game,p.floor,p)||floorSpot(game,game.hospital?11:1,p);if(!at)return false;Object.assign(p,at);}
  if(p.job){
+  resetRomanPracticeWalls(game,p);
   clearAdrenaline(p);Object.assign(p,{lives:RULES.lives,hits:0,downCount:0,rescuesReceived:0,eliminated:false,escaped:false,downed:null,shield:0,recharge:0,guardUses:0,noviceUses:0,photoUses:0});
   delete p.therapyRemaining;delete p.impactCue;delete p.escapeRoute;delete p.injuryTime;delete p.rescueShield;delete p.teamspiritTime;delete p.adrenalineWait;delete p.instinctWait;delete p.instinctTime;
   const slot=Object.keys(game.players).find(id=>game.players[id]===p);if(slot!=null){for(const h of [game.dorm,game.hospital])if(h?.escapedSlots)h.escapedSlots=h.escapedSlots.filter(id=>Number(id)!==Number(slot));}

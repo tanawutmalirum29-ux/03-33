@@ -13,6 +13,7 @@ export const CHARACTER_NAMES=Object.freeze({
  psychologist:row("เอเลน","Elaine"),
  magician:row("ลูเซียน","Lucian"),
  engineer:row("อีธาน","Ethan"),
+ roman:row("โรมัน","Roman"),
  warden:row("มอร์แกน","Morgan"),
  doll:row("เอเวลิน","Evelyn"),
  blackout:row("น็อกซ์","Nox"),

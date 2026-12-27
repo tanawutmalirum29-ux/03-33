@@ -1,3 +1,4 @@
+import {romanWallBlocked} from "./roman-wall-geometry.js";
 import { liftStaticBarriers,liftCollisionBarriers,liftDoorBlocksSegment } from "./hospital-lifts.js";
 import {roofMasts,roofEquipment,roofScreens} from "./hospital-roof.js";
 import {inpatientEquipment} from "./hospital-inpatients.js";
@@ -557,6 +558,7 @@ export function closedDoors(game,floor){
 }
 export function hospitalLiftDoorBlocks(game,a,b){return liftDoorBlocksSegment(game?.hospital,a.floor,shafts,a,b);}
 export function hospitalClear(x,z,floor,game){
+  if(romanWallBlocked(game,x,z,floor))return false;
   const stair=hospitalStairClear(x,z,floor);if(stair!=null)return stair;
   if(game&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;
   return insideHospital({x,z,floor})&&!barriersNear(x,z,floor).some(b=>{

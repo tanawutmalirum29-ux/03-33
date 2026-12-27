@@ -25,7 +25,7 @@ const EPS=1e-9;
 
 function clearActiveHunterState(game,g){
   asHunter(game,g,()=>clearBeamCharge(game));
-  clearShadow(g);cancelDash(g);cancelListen(g);cancelTrace(g,"interrupted",true);cancelGhostInteraction(g);
+  delete g.vault;delete g.breakWall;clearShadow(g);cancelDash(g);cancelListen(g);cancelTrace(g,"interrupted",true);cancelGhostInteraction(g);
   Object.assign(g,{
     transit:null,active:false,wakeRemaining:0,power:0,goldTime:0,golden:false,rageTime:0,cloaked:false,
     frozen:false,beamCharge:0,beamHold:0,beamRest:0,beamResisting:false,stun:0,stunRest:0,delay:0,

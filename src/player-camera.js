@@ -1,3 +1,4 @@
+import {vaultLift} from "./roman-wall-geometry.js";
 import { crossStair } from "./dorm-plan.js";
 import { dormClear } from "./dorm-path.js";
 import { height } from "./stairs.js";
@@ -9,7 +10,7 @@ const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export function playerAim(actor,yaw,pitch) {
   yaw=Number.isFinite(yaw)?yaw:0;pitch=clamp(Number.isFinite(pitch)?pitch:0,-1.24,1.24);
   return {
-    eye:{x:actor.x,y:height(actor)+(actor.crouch&&!actor.type?1.13:1.57),z:actor.z},
+    eye:{x:actor.x,y:height(actor)+vaultLift(actor)+(actor.crouch&&!actor.type?1.13:1.57),z:actor.z},
     direction:{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)},
     yaw,pitch
   };
@@ -102,7 +103,7 @@ export function freeOrbitCamera(game,actor,yaw,pitch,limit=Infinity){
     position=at;distance=d;
   }
   if(distance<(game.dorm ? .52 : .95))return fallback;
-  const framing={x:actor.x,y:height(actor)+((actor.crouch&&!actor.type) ? .84 : 1.15),z:actor.z};
+  const framing={x:actor.x,y:height(actor)+vaultLift(actor)+((actor.crouch&&!actor.type) ? .84 : 1.15),z:actor.z};
   return {...fallback,position,distance,extension:reach?.extension,third:true,framing};
 }
 

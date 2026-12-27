@@ -1,3 +1,4 @@
+import { ROMAN_WALL, romanWallBlocked } from "./roman-wall-geometry.js";
 import { dormHeight, flights, levels, plans, run, storey, stairAt, stairFoot, curtains, cart, cartPosition } from "./dorm-plan.js";
 
 // Gate path collisions read authoritative permanent-open state, never cosmetic animation.
@@ -28,6 +29,7 @@ const bounds = (x,z,f) => f===1?Math.abs(x)<30&&Math.abs(z)<24:
 const lowProps={bed:1.06,burnt:1.06,covered:1.06,bench:1.2,sofa:1.2,cot:1.12,
   toilet:1,washer:1.16,crate:.91,bin:1.18,well:.96,stove:1.22,counter:1.2};
 export function dormClear(game,x,z,f,r=.23,lensY=0){
+  if(lensY-r<=ROMAN_WALL.height&&romanWallBlocked(game,x,z,f,r))return false;
   if(!solid[f]||!bounds(x,z,f)||solid[f].some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
     lensY-r<=(lowProps[b.kind]??Infinity)))return false;
   if(f===1&&lensY-r<1.2&&contains(cartPosition(game.dorm),x,z,r))return false;

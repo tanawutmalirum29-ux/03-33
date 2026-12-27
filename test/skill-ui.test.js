@@ -14,6 +14,9 @@ test("all unique skill icons retain labels and state/countdown without changing 
     if(ability.custom){assert.match(html,/id="cursedDollControls"/);continue;}
     if(id==="medic"){
       assert.equal(ability.cooldown,0);assert.equal(ability.duration,0);continue;
+    }else if(id==="roman"){
+      actor.romanAiming=true;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,0);assert.equal(r.remaining,3);assert(!r.disabled);delete actor.romanAiming;
+      actor.romanUses=3;r=skillPresentation(actor);assert.equal(r.remaining,0);assert(r.disabled);delete actor.romanUses;
     }else if(id==="engineer"){
       actor.taskLinkActive=true;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,0);assert(!r.disabled);delete actor.taskLinkActive;
     }else if(id==="shadow"){
