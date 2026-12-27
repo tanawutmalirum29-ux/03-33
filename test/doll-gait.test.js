@@ -140,7 +140,11 @@ test("standing nurse measures 1.82 m in shoes and cap and shares the costume atl
  }
  root.traverse(mesh=>{
    if(!mesh.isMesh)return;
-   assert.equal(mesh.material,doll);
+   if(mesh.userData.hopeEye){
+     assert.equal(mesh.parent,r.hopeEyes);
+     assert(root.userData.ownedMaterials.includes(mesh.material));
+     assert(mesh.material.isMeshBasicMaterial&&mesh.material.depthTest&&mesh.material.depthWrite);
+   }else assert.equal(mesh.material,doll);
    const {uv,position}=mesh.geometry.attributes;
    assert.equal(uv.count,position.count);
    assert(uv.array.every(n=>n>=0&&n<=1),mesh.name);
