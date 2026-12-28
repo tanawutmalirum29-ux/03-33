@@ -67,3 +67,16 @@ export function tickTeamSanity(game,dt){
  game.teamSanity=values;
  for(const [slot,p] of breaths)emitNoise(game,p,"fear",{slot});
 }
+
+// Kairos restores only the host-owned fear level, not witness events,
+// sound sequence IDs, safe dwell, or a teammate's sanity.
+export function readKairosFear(game,p){
+ return roundFor(game).states.get(p)?.level??initialFear().level;
+}
+export function writeKairosFear(game,p,level){
+ if(!Number.isFinite(level)||game.result||p.eliminated||p.escaped)return false;
+ const slot=Object.keys(game.players||{}).find(id=>game.players[id]===p);if(slot==null)return false;
+ const round=roundFor(game),prior=round.states.get(p)||initialFear();
+ const next={...prior,level:Math.max(0,Math.min(1,level)),safeTime:0};
+ round.states.set(p,next);(game.teamSanity??={})[slot]=hostSanityPercent(next);return true;
+}

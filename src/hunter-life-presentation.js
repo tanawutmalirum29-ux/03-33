@@ -32,7 +32,7 @@ export function syncHunterLife(g,hud,life,respawn,ally=null,allyLife=null){
 export function smoothRoundActor(a,b,k){
   if(!a||!b||a.eliminated||b.eliminated||a.hidden||b.hidden||a.obscured||b.obscured||b.frozen||
     a.floor!==b.floor||hunterRespawning(a)||hunterRespawning(b)||
-    (a.respawnSeq??0)!==(b.respawnSeq??0)||(a.traceArrivalSeq??0)!==(b.traceArrivalSeq??0)||(a.cursedSwapSeq??0)!==(b.cursedSwapSeq??0)||distance(a,b)>1.4)return {...b};
+    (a.rewindSeq??0)!==(b.rewindSeq??0)||(a.respawnSeq??0)!==(b.respawnSeq??0)||(a.traceArrivalSeq??0)!==(b.traceArrivalSeq??0)||(a.cursedSwapSeq??0)!==(b.cursedSwapSeq??0)||distance(a,b)>1.4)return {...b};
   const vault=a.vault&&b.vault&&a.vault.wallId===b.vault.wallId&&a.vault.duration===b.vault.duration?{...b.vault,remaining:a.vault.remaining+(b.vault.remaining-a.vault.remaining)*k}:b.vault;
   return {...b,x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,...(vault?{vault}:{})};
 }

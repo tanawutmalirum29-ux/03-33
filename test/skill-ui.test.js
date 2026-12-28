@@ -14,6 +14,10 @@ test("all unique skill icons retain labels and state/countdown without changing 
     if(ability.custom){assert.match(html,/id="cursedDollControls"/);continue;}
     if(id==="medic"){
       assert.equal(ability.cooldown,0);assert.equal(ability.duration,0);continue;
+    }else if(id==="kairos"){
+      actor.kairosRemaining=10;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,10);assert(!r.disabled);
+      actor.kairosRemaining=2;r=skillPresentation(actor);assert(r.urgent);assert(!r.disabled);
+      actor.kairosRemaining=0;actor.kairosCooldown=9.2;r=skillPresentation(actor);assert.equal(r.state,"cooldown");assert.equal(r.seconds,10);assert(r.disabled);continue;
     }else if(id==="roman"){
       actor.romanAiming=true;r=skillPresentation(actor);assert.equal(r.state,"active");assert.equal(r.seconds,0);assert.equal(r.remaining,3);assert(!r.disabled);delete actor.romanAiming;
       actor.romanUses=3;r=skillPresentation(actor);assert.equal(r.remaining,0);assert(r.disabled);delete actor.romanUses;
@@ -89,7 +93,7 @@ test("skill timers still use the base cooldown and perks keep their labels",asyn
  assert.equal(ghosts.cursedDoll.cooldown,CURSED_DOLL.swapCooldown);
  for(const [id,a] of Object.entries({...jobs,...ghosts})){
   if(!a.cooldown||a.custom)continue;
-  const actor={...(jobs[id]?{job:id}:{type:id}),recharge:a.cooldown};
+  const actor={...(jobs[id]?{job:id}:{type:id}),recharge:a.cooldown,...(id==="kairos"?{kairosCooldown:a.cooldown}:{})};
   const timer=skillPresentation(actor);
   assert.equal(timer.seconds,a.cooldown,id);
   assert.equal(timer.range,1,id);

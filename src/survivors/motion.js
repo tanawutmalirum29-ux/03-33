@@ -1,3 +1,4 @@
+import {poseKairos,prepareKairos,watchAction} from "./kairos-motion.js";
 import {poseVault} from "../vault-pose.js";
 import {poseTaskLink,poseTaskLinkShock} from "./engineer.js";
 import {prepareTreatment,treatmentBody,treatmentArms} from "./first-aid-motion.js";
@@ -40,7 +41,8 @@ function blend(r,state,dt){
   fade("sneak",state.crouch&&!state.downed?1:0);
   prepareTreatment(m,state,dt);
   const aid=!!state.firstAidPose;
-  const key=aid?"firstAid":state.rescuing?"rescue":state.repairing?"repair":state.camera?"camera":state.action;
+  const key=aid?"firstAid":state.rescuing?"rescue":state.repairing?"repair":state.camera?"camera":
+    r.timepiece&&watchAction(state.action)?"":state.action;
   const u=Number.isFinite(state.actionProgress)?clamp(state.actionProgress,0,1):.5;
   const amount=aid?0:state.rescuing||state.repairing||state.camera?1:
     dormActions.has(key)?smoothstep(u,0,.23)*(1-smoothstep(u,.76,1)):
@@ -200,6 +202,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   if(Number.isFinite(state.photoPoseTime)){t=state.photoPoseTime;dt=0;}
   const m=blend(r,state,dt);
   prepareHospitalPose(r,state,m,dt);
+  if(r.timepiece)prepareKairos(m,state);
   gait(r,m,state,dt,t);
   const {job,spine,neck,head,hair}=r;
   const {run,sneak,down,weight,look,hurt,fall,fear,read,low,rescue,skill,pitch,work}=m;
@@ -231,6 +234,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   hair.rotation.set(.12+.39*run+.19*sneak+.22*weight*sin(2*cycle-.87),0,.19*weight*sin(cycle-.9)-look*.81);
   if(job==="runner")hair.rotation.x+=.65*m.drink-.11*run;
   arms(r,m,t);
+  if(r.timepiece)poseKairos(r,m,state,t);
   if(job==="novice"&&m.action==="skill"&&!state.downed)poseNovicePrayer(r,m.reach,m.progress);
   if(job==="psychologist"&&!state.downed)poseReassurance(r,m,t);
   if(r.photoCamera)poseCamera(r,m,follow);

@@ -2698,3 +2698,13 @@ html #hud .hudTools {
 /* SOS cooldown belongs to the same action button, never a toast. */
 #hud.downed #actionGrid #use[data-rescue-cooldown=true] svg{visibility:hidden}
 #hud.downed #actionGrid #use[data-rescue-cooldown=true] .actionCaption{font-size:clamp(16px,4cqh,26px);line-height:1;bottom:38%;font-weight:800;white-space:nowrap}
+
+/* Kairos: subtle brief amber attention on the existing skill button. */
+#skill[data-urgent="true"]{animation:kairos-urgent .8s ease-in-out infinite alternate;outline:2px solid #8dece9;outline-offset:2px}
+@keyframes kairos-urgent{from{filter:brightness(1)}to{filter:brightness(1.24)}}
+@media(prefers-reduced-motion:reduce){#skill[data-urgent="true"]{animation:none}}
+
+#kairosRewindFx[hidden]{display:none!important}
+#kairosRewindFx{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 44%,#147a9b30 60%,#75d4e539 65%,transparent 76%,#103f6670);animation:kairos-rewind-wave .45s ease-out both}
+@keyframes kairos-rewind-wave{from{opacity:.85;transform:scale(1.12)}to{opacity:0;transform:scale(.97)}}
+@media(prefers-reduced-motion:reduce){#kairosRewindFx{animation:kairos-rewind-fade .25s linear both}@keyframes kairos-rewind-fade{from{opacity:.35}to{opacity:0}}}

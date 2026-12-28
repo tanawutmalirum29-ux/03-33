@@ -1,3 +1,4 @@
+import {kairosCanPress,kairosView} from "./kairos.js";
 import {osmanState,osmanPublicStatus} from "./osman-world.js";
 import {photoDimension} from "./world-dimension.js";
 import {romanReady,romanWallPreview,nearestBreak,romanBreakRemaining} from "./roman-wall.js";
@@ -180,6 +181,7 @@ perspectiveButton.onclick=togglePerspective;
 const liveMinimap=createLiveMinimap($("liveMinimap"),$("liveMinimapCanvas"),$("liveMinimapFloor"),$("liveMinimapCross"));
 let wasSpectator = false;
 const keys = new Set();
+let kairosSeen=0,kairosTick=null;
 let osmanProtectPointer=null,seenOsmanCapture=null,seenOsmanNotice=0,seenOsmanWorld=0;
 const stick = { right: 0, forward: 0 };
 const held = (code) => Number(keys.has(code));
@@ -1162,7 +1164,7 @@ function begin(world, slot, round = ++roundSerial) {
   teamUI.resetRoster();
   // Offline retries skip the lobby and resetRound().
   if (finished) renderRoundSummary($("roundSummary"),null,me,null);
-  osmanProtectPointer=null;seenOsmanCapture=null;seenOsmanNotice=0;seenOsmanWorld=0;
+  osmanProtectPointer=null;seenOsmanCapture=null;seenOsmanNotice=0;seenOsmanWorld=0;kairosSeen=0;kairosTick=null;$("kairosRewindFx").hidden=true;
   resetRomanAim();romanResultSeen=0;$("romanAimHint").hidden=$("romanBreak").hidden=true;
   practiceUI.close(false);
   liveMinimap.hide();stopExitOpeningSounds();
@@ -1635,8 +1637,24 @@ function syncOsmanUI(){
 }
 $("osmanProtect").onpointerdown=e=>{if(e.button!==0||!getOsmanStatus()?.protectReady)return;e.preventDefault();osmanProtectPointer=e.pointerId;try{e.target.setPointerCapture(e.pointerId)}catch{}};
 $("osmanProtect").onpointerup=$("osmanProtect").onpointercancel=$("osmanProtect").onlostpointercapture=()=>osmanProtectPointer=null;
+function syncKairosUI(){
+ const self=actor(),status=self?.job==="kairos"?kairosView(game,self)?.own:null;
+ if(!status||!active()||spectating()){kairosTick=null;return;}
+ const event=status.event;
+ if(event?.seq&&event.seq!==kairosSeen){
+   kairosSeen=event.seq;
+   if(event.kind==="rewound"){view.yaw=self.yaw;view.pitch=self.pitch||0;const fx=$("kairosRewindFx");fx.hidden=false;fx.onanimationend=()=>{fx.hidden=true;};sound("kairosRewind");notice("ย้อนเวลากลับสำเร็จ",1500);}
+   else if(event.kind==="armed"){sound("kairosAnchor");notice("บันทึกเวลาแล้ว · กดซ้ำภายใน 10 วิ",1500);}
+   else if(event.kind==="blocked")notice("จุดบันทึกถูกปิดกั้น · ย้อนเวลาไม่ได้",1800);
+   else if(event.kind==="dimension")notice("เปลี่ยนโลก · ยกเลิกจุดบันทึก",1600);
+ }
+ const second=Math.ceil(status.remaining||0);
+ if(second>0&&second<=3&&second!==kairosTick)sound("kairosTick");
+ kairosTick=second||null;
+}
 function useSkill() {
   if(actor()?.guardDaze||actor()?.transit||actor()?.firstAidPose||actor()?.vault||actor()?.breakWall)return;
+  if(actor()?.job==="kairos"){if(active()&&!spectating()&&!questUI.open&&kairosCanPress(game,actor()))skill=true;return;}
   if(actor()?.job==="roman"){if(romanAim){resetRomanAim();$("romanAimHint").hidden=true;}else if(active()&&romanReady(game,actor())&&!questUI.open){romanAim=true;romanPreviewKey="";refreshRomanAim(true);}return;}
   if(actor()?.job==="medic"){
     if(active()&&validAidActor(actor())&&!actor().exitPose&&!questUI.open){
@@ -2366,7 +2384,7 @@ function refreshHUD() {
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
   syncSpectator();
-  syncAidPanel();syncShadowUI();syncOsmanUI();refreshRomanAim();syncRomanBreak();
+  syncAidPanel();syncShadowUI();syncOsmanUI();syncKairosUI();refreshRomanAim();syncRomanBreak();
   if(!spectating())checkEvents();
   work.update(game,!photoDimension(actor())&&game.dorm&&!practiceUI.isOpen&&!spectating()&&!hunting()&&!downed()?actor():null);
   refreshTaskLinkUI(false,wardTask);
@@ -2472,10 +2490,12 @@ function refreshHUD() {
     !!self.firstAidPose||self.job==="medic"&&(!validAidActor(self)||!!self.exitPose)||
     self.job==="psychologist"&&!therapyReady(game,self)||self.job==="journalist"&&!photoReady(self)||
     self.job==="magician"&&!magicianReady(game,self)||
+    self.job==="kairos"&&!kairosCanPress(game,self)||
     self.job==="guard"&&!guardDashReady(game,{...self,yaw:nextControlAim().yaw});
   const engineer=self.job==="engineer",linked=engineer&&taskLinkUI.active;
   const taskLinkCooldown=engineer?Number(latestTaskLinkView?.cooldown)||0:0;
-  const skillActor=engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self.job==="roman"?{...self,romanAiming:romanAim}:self.type==="osman"?{...self,osmanWorldRemaining:getOsmanStatus()?.remaining||0}:self;
+  const timeStatus=self.job==="kairos"?kairosView(game,self)?.own:null;
+  const skillActor=self.job==="kairos"?{...self,kairosRemaining:timeStatus?.remaining||0,kairosCooldown:timeStatus?.cooldown||0}:engineer?{...self,power:0,recharge:taskLinkCooldown,taskLinkActive:!!linked}:self.job==="roman"?{...self,romanAiming:romanAim}:self.type==="osman"?{...self,osmanWorldRemaining:getOsmanStatus()?.remaining||0}:self;
   const info=syncSkillButton(skillButton,skillActor,engineer?(!!taskLinkAction||(!linked&&!taskLinkUI.selectable)):self.job==="roman"?!romanReady(game,self)&&!romanAim:blocked||!!self.vault||!!self.breakWall);
   syncSkillCaption(skillButton,info);
 
