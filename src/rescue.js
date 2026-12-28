@@ -1,3 +1,4 @@
+import {samePhotoDimension} from "./world-dimension.js";
 import {HUMAN_CRAWL} from "./movement-speeds.js";
 import {scoreEvent,scoreRecovered} from "./score-system.js";
 import { recordListenActivity } from "./listen-perk.js";
@@ -36,9 +37,17 @@ function repeatedAtCapture(game,p){
 export const repeatedRescue=p=>!!p.downed&&repeatDowns.has(p.downed);
 const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);
 export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&standing(p));}
+// Work stays on the downed survivor in ordinary (unmodified) seconds.
+// Only the active helper sets the rate. A handoff changes the time
+// required to finish, never the percentage already earned.
+export const rescueFraction=down=>Math.max(0,Math.min(1,(down?.progress||0)/RESCUE_RULES.help));
+export const rescueSecondsLeft=(down,helper)=> (1-rescueFraction(down))*
+ helpSeconds(helper,RESCUE_RULES.help);
 export function canRescue(game,helper,target){
  return !!game.rescuePilot&&!game.result&&standing(helper)&&!helper.adrenalinePending&&!!target?.downed&&!target.eliminated&&helper!==target&&
-  !helper.hidden&&!helper.transit&&!helper.vault&&!helper.guardDash&&!helper.guardDaze&&!helper.firstAidPose&&!target.transit&&!(target.motion>.12)&&helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
+  samePhotoDimension(helper,target)&&!target.escaped&&!helper.hidden&&!helper.hospitalHide&&!helper.transit&&
+  !helper.vault&&!helper.guardDash&&!helper.guardDaze&&!helper.firstAidPose&&!target.transit&&!(target.motion>.12)&&
+  helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
 }
 export function rescueAction(game,p){
  if(!game.rescuePilot||!standing(p)||p.adrenalinePending||p.hidden||p.camera!=null)return null;
@@ -47,7 +56,7 @@ export function rescueAction(game,p){
  const selected=options.find(([id])=>id===String(p.rescuing))||options[0];
  if(!selected)return null;
  const [id,q]=selected;
- return {kind:"rescue",slot:id,text:"ช่วย "+(q.name||"เพื่อน")+" · "+Math.min(RESCUE_RULES.help,q.downed.progress||0).toFixed(1)+"/"+RESCUE_RULES.help+" วิ"};
+ return {kind:"rescue",slot:id,text:"ช่วย "+(q.name||"เพื่อน")+" ลุก"};
 }
 export function startRescue(game,p,id){
  const q=game.players[id];
@@ -59,7 +68,10 @@ export function startRescue(game,p,id){
 export function clearRescue(game,p){
  const id=slotOf(game,p);
  delete p.rescuing;
- if(id!=null)for(const other of Object.values(game.players))if(String(other.rescuing)===id)delete other.rescuing;
+ if(id!=null)for(const other of Object.values(game.players)){
+   if(String(other.rescuing)===id)delete other.rescuing;
+   if(other.downed?.helper===id)other.downed.helper=null;
+ }
 }
 export function cancelRescueShield(p){
  if(!(p.rescueShield>0))return false;
@@ -79,7 +91,9 @@ export function beginDown(game,p,at){
  cancelExitOpening(game,p);
  const episode=downCount(p)+1;p.downCount=episode;
  clearAdrenaline(p);
+ delete p.rescueCompleteUntil;
  delete p.injuryTime;
+ if(p.secondWind==="active")p.secondWind="spent";
  delete p.rescueShield;delete p.guardDash;
  clearRescue(game,p);clearArchive(p);delete p.repair;
  const repeated=repeatedAtCapture(game,p);
@@ -119,16 +133,19 @@ export function tickRescue(game,dt,expire){
   const down=p.downed;
   const helpers=Object.entries(game.players).filter(([,q])=>q.rescuing===id&&canRescue(game,q,p));
   const chosen=helpers.find(([key])=>key===down.helper)||helpers[0];
-  const next=chosen?.[0]??null;
-  down.helper=next;
-  if(next!=null&&down.remaining>0){
+  down.helper=chosen?.[0]??null;
+  if(chosen&&down.remaining>0){
     const helper=chosen[1];
-    // Store base-work seconds, so Solidarity accelerates work rather than
-    // changing the completion threshold when a different helper takes over.
-    down.progress=Math.min(RESCUE_RULES.help,(down.progress||0)+dt*RESCUE_RULES.help/helpSeconds(helper,RESCUE_RULES.help));
+    const rate=RESCUE_RULES.help/helpSeconds(helper,RESCUE_RULES.help);
+    down.progress=Math.min(RESCUE_RULES.help,(down.progress||0)+dt*rate);
     helper.yaw=Math.atan2(helper.x-p.x,helper.z-p.z);
     recordListenActivity(game,helper,"rescue");
-    if(down.progress+1e-9>=RESCUE_RULES.help){if(finishDown(game,p))scoreEvent(game,helper,"rescue");}
+    if(down.progress+1e-9>=RESCUE_RULES.help&&finishDown(game,p)){
+      // The next snapshot has no down record, so retain the confirmed
+      // 100% briefly for just the two participants.
+      p.rescueCompleteUntil=helper.rescueCompleteUntil=game.team.time+.55;
+      scoreEvent(game,helper,"rescue");
+    }
   }else{
     down.remaining=Math.max(0,down.remaining-dt);
     if(down.remaining<=1e-9)expire(p);

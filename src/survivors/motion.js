@@ -1,4 +1,5 @@
 import {vaultArc,vaultPhase} from "../roman-wall-geometry.js";
+import {prepareRescue,poseRescue} from "./rescue-motion.js";
 import {poseVault} from "../vault-pose.js";
 import {poseTaskLink,poseTaskLinkShock} from "./engineer.js";
 import {prepareTreatment,treatmentBody,treatmentArms} from "./first-aid-motion.js";
@@ -40,6 +41,7 @@ function blend(r,state,dt){
   fade("down",state.downed?1:0);
   fade("sneak",state.crouch&&!state.downed?1:0);
   prepareTreatment(m,state,dt);
+  prepareRescue(m,state,dt);
   const aid=!!state.firstAidPose;
   const key=aid?"firstAid":state.rescuing?"rescue":state.repairing?"repair":state.camera?"camera":state.action;
   const u=Number.isFinite(state.actionProgress)?clamp(state.actionProgress,0,1):.5;
@@ -188,7 +190,7 @@ function gear(r,m,t){
     follow(r,cane,r.limbs[0].wrist,-.004,-.060,.027);
     const y=clamp(cane.position.y-.018,0,1.087);
     const radius=Math.sqrt(Math.max(0,1.087**2-y*y));
-    const sweep=lerp(.07+.31*m.weight*sin(cycle-.4)+m.skill*.14*sin(t*6),1.18,m.treatment?.weight||0);
+    const sweep=lerp(.07+.31*m.weight*sin(cycle-.4)+m.skill*.14*sin(t*6),1.18,m.assist?.weight||m.treatment?.weight||0);
     shaft.set(-radius*sin(sweep),-y,radius*cos(sweep)).normalize();
     // Ren braces on the free hand and sweeps the rigid cane behind
     // the outside hip rather than dragging its tip across the opening.
@@ -242,7 +244,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   arms(r,m,t);
   if(job==="novice"&&m.action==="skill"&&!state.downed)poseNovicePrayer(r,m.reach,m.progress);
   if(job==="psychologist"&&!state.downed)poseReassurance(r,m,t);
-  if(r.photoCamera&&!state.vault)poseCamera(r,m,follow);
+  if(r.photoCamera&&!state.vault&&!m.assist)poseCamera(r,m,follow);
   poseTaskLink(r,m,state);
   poseTaskLinkShock(r,m,state,t);
   hospitalPose(r,state,m);
@@ -250,8 +252,9 @@ export function poseHuman(group,state={},dt=1/60,t=0){
     treatmentBody(r,m);
     treatmentArms(r,m);
   }
+  if(m.assist)poseRescue(r,m.assist);
   poseVault(r,state);
-  if(r.photoCamera&&state.vault)follow(r,r.photoCamera,spine,0,(r.p.waist-r.p.shoulder)*r.p.unit-.19,.157);
+  if(r.photoCamera&&(state.vault||m.assist))follow(r,r.photoCamera,spine,0,(r.p.waist-r.p.shoulder)*r.p.unit-.19,.157);
   m.vaultTuck=vaultArc(state);m.vaultPhase=vaultPhase(state);
   skinClothing(r,m);
   gear(r,m,t);

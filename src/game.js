@@ -48,7 +48,7 @@ import { tickTeamSanity, fearCueFor } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, adrenalineImpact, clearAdrenaline, updateInstinct, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
-import { RESCUE_RULES, beginDown, downCount, clearRescue, lightEpoch, potentialHelper, publicInjuryStatus, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
+import { RESCUE_RULES, rescueFraction, beginDown, finishDown, downCount, clearRescue, lightEpoch, potentialHelper, publicInjuryStatus, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
 import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor, rescueCallRemaining } from "./team-play.js";
@@ -355,6 +355,15 @@ function projectState(game,slot,batch){
     if(game.result){delete view.heartbeat;delete view.heartbeatPhase;delete view.heartbeatProximity;}
     players[id]=player.downed?{...view,downed:{remaining:player.downed.remaining}}:view;
   }
+  // Only link a visible pair. Never send the hunter a hidden helper,
+  // the private rescue timer, or a queued helper's target.
+  for(const [id,body] of Object.entries(players)){
+    const down=game.players[id].downed,helper=down?.helper;
+    if(!body.downed||helper==null||!players[helper]?.job||game.players[helper]?.rescuing!==id)continue;
+    const step=Math.floor(rescueFraction(down)*24);
+    body.rescueGesture={step,peer:helper};
+    players[helper].rescueGesture={step,peer:id};
+  }
   // A local scare and a used drawer can pinpoint an otherwise unseen survivor.
   if(game.dorm){
     const {power,done,exit,curtains,cartZ,escapedSlots,humanCount,requiredTasks,elapsed}=game.dorm;
@@ -484,6 +493,7 @@ function injure(game,p){
  // The first clean hit consumes a heart here, without a respawn or fall.
  delete p.work;delete p.repair;delete p.guardDash;clearRescue(game,p);clearArchive(p);
  p.lightEpoch=lightEpoch(p);p.hits++;p.lives=Math.max(1,p.lives-1);p.camera=null;
+ if(p.secondWind==="active")p.secondWind="spent";
  p.injuryTime=RULES.injuryTime;p.shield=Math.max(p.shield||0,HIT_ESCAPE.shieldSeconds);
  animate(p,"injured");
 }
@@ -804,12 +814,25 @@ function collapseAdrenaline(game,p,at={x:p.x,z:p.z,floor:p.floor,...(game.dorm?{
 const vaultImpacts=new WeakMap();
 export function clearVaultActivity(p){if(!p)return;vaultImpacts.delete(p);delete p.vault;delete p.breakWall;}
 // Latch once, at the host-confirmed transition into escape preparation.
-function tickHopeExtinguished(game){
+function tickEscapePerks(game){
  if(game.result)return;
  const equipped=hunters(game).filter(g=>g.perk==="hopeExtinguished"&&!g.hopeExtinguished);
- if(!equipped.length)return;
+ const waiting=Object.values(game.players).filter(p=>p.perk==="secondWind"&&!p.secondWind);
+ if(!equipped.length&&!waiting.length)return;
  const ready=game.hospital?hospitalCaseComplete(game.hospital):game.dorm?escapeReady(game):game.stage==="exit";
  if(!ready)return;
+ // Consume the opportunity even for standing players. A later down or
+ // opening a second route must never grant another rescue.
+ for(const p of waiting){
+   p.secondWind="spent";
+   if(p.escaped||p.eliminated||!p.downed||p.downed.remaining<=0||!finishDown(game,p))continue;
+   p.lives=1;
+   // Share the existing escape sprint, including AI, footsteps and
+   // expiry. No impact, extra heart, rescue credit or hunter stun.
+   p.secondWind="active";
+   p.injuryTime=HIT_ESCAPE.seconds;
+ }
+ if(!equipped.length)return;
  for(const g of equipped)g.hopeExtinguished=true;
  game.hopeExtinguished=true; // anonymous, one round-wide sound; no pre-activation loadout leak
 }
@@ -936,12 +959,13 @@ export function step(game, inputs, dt) {
       player.injuryTime-=dt;
       if(player.injuryTime<=1e-9){
         delete player.injuryTime;
+        if(player.secondWind==="active")player.secondWind="spent";
         if(!player.guardDash)player.running=false;
       }
     }
     if(outcome==="stop"){advanceOsmanWorld(game,dt,osmanFinishHooks(game));return;}
   }
-  tickHopeExtinguished(game);
+  tickEscapePerks(game);
   // Apply the current legal look before checking beams, so turning away
   // this very frame breaks the two-second charge. Committed attacks and
   // dashes keep their locked direction and frozen ghosts cannot turn.
@@ -977,7 +1001,7 @@ export function step(game, inputs, dt) {
   if(!game.result){tickRescue(game,elapsed,p=>expireRescue(game,p));tickQuestWork(game,elapsed);}
   if(game.dorm)tickDorm(game,dt);
   else if(!game.hospital)tickHaunts(game,elapsed);
-  tickHopeExtinguished(game);
+  tickEscapePerks(game);
   tickTaskLinks(game,0,{phase:"finish"});
   if(!game.result)tickBloodTrails(game,elapsed);
   tickTeamSanity(game,elapsed);

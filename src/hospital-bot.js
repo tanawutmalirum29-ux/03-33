@@ -9,8 +9,7 @@ import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
-import {helpSeconds} from "./survivor-perks.js";
-import { RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
+import { rescueSecondsLeft, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
 import { noviceBotReady } from "./novice-field.js";
@@ -238,7 +237,7 @@ export function hospitalRescueAssignment(game,p){
     if([...assignments.values()].includes(target))continue;
     const candidates=Object.entries(game.players).filter(([slot,q])=>!used.has(slot)&&standing(q)&&q!==target&&
       (!p.bot||q.bot)&&!q.hidden&&!q.transit&&q.camera==null&&distance(q,target)<13);
-    const eta=q=>walkSeconds(q,distance(q,target)-RESCUE_RULES.reach)+helpSeconds(q,RESCUE_RULES.help);
+    const eta=q=>walkSeconds(q,distance(q,target)-RESCUE_RULES.reach)+rescueSecondsLeft(target.downed,q);
     const ranked=candidates.filter(([,q])=>{
       // Repeated falls at an unchanged spot while a hunter is actually
       // visible are unsafe; prioritise another surviving objective.

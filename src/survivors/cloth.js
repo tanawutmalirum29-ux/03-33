@@ -76,7 +76,7 @@ function drape(r,move){
   const a=limbs[0],b=limbs[1];
   a.pitch=a.thigh.rotation.x;b.pitch=b.thigh.rotation.x;
   const forward=Math.min(a.pitch,b.pitch),back=Math.max(a.pitch,b.pitch);
-  const kneel=move.treatment?.weight||0;
+  const kneel=move.assist?.kneel||move.treatment?.weight||0;
   for(let i=0;i<c.weights.length;i++){
     const {side,front,drop,flex,wave}=c.weights[i];
     if(!flex)continue;

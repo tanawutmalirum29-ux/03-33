@@ -135,7 +135,7 @@ export function prepareHospitalPose(r,state,m,dt){
 export function hospitalPose(r,state,m){
   const {root,limbs,p,job,pelvis,spine,neck,head,cane}=r,task=m.hospitalTask;
   for(const prop of r.questProps?.values()||[])prop.visible=false;
-  for(const l of limbs)if(l.can)l.can.visible=!task&&!state.shelter&&!state.boardingDuck&&!m.treatment;
+  for(const l of limbs)if(l.can)l.can.visible=!task&&!state.shelter&&!state.boardingDuck&&!m.treatment&&!m.assist;
   if(cane)cane.visible=!task?.two&&!state.shelter&&!(state.boardingDuck>.1);
   if(task){
     spine.rotation.x+=task.bend*task.amount;
