@@ -110,8 +110,11 @@ export function firstPersonQuestArms(group,on){
     r.hiddenForWork=[];
     group.traverse(node=>{
       if(!node.isMesh)return;
-      let a=node,arm=false;while(a&&a!==group){if(a===r.firstAidGear?.root||r.limbs.some(l=>l.shoulder===a)){arm=true;break;}a=a.parent;}
-      if(!arm){r.hiddenForWork.push([node,node.visible]);node.visible=false;}
+      for(let a=node;a&&a!==group;a=a.parent){
+        if(a===r.firstAidGear?.root||a===r.timepiece?.clock||a===r.timepiece?.chain.group)return;
+        if(r.limbs.some(l=>l.shoulder===a))return;
+      }
+      r.hiddenForWork.push([node,node.visible]);node.visible=false;
     });
   }else{
     for(const [node,visible] of r.hiddenForWork||[])node.visible=visible;

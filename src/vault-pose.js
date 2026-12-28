@@ -19,6 +19,7 @@ const styles={
  magician:     {lead: 1,bank:.37,turn:.59,fold:.75,clear:.46},
  engineer:     {lead:-1,bank:.21,turn:.36,fold:.90,clear:.41,both:true},
  roman:        {lead:-1,bank:.28,turn:.44,fold:.91,clear:.45},
+ kairos:       {lead:-1,bank:.17,turn:.42,fold:.87,clear:.43},
  warden:       {lead:-1,bank:.12,turn:.34,fold:.99,clear:.48},
  doll:         {lead:-1,bank:.24,turn:.42,fold:.64,clear:.43},
  cursedDoll:   {lead: 1,bank:.23,turn:.38,fold:.81,clear:.34},
@@ -34,6 +35,7 @@ const gathered={
  medic:  {yaw:1.02,bank:.13,knee:.94,bend:1.91,height:.715,lean:.53},
  novice: {yaw:-.62,bank:.08,knee:.73,bend:1.73,height:.692,lean:.67},
  blind:  {yaw:-.79,bank:.12,knee:.89,bend:1.78,height:.665,lean:.72},
+ kairos: {yaw:-.91,bank:.14,knee:.92,bend:1.87,height:.71,lean:.61},
  doll:   {yaw:-1.18,bank:.14,knee:.81,bend:1.96,height:.713,lean:.48},
  warden: {yaw:-.63,bank:.08,knee:.79,bend:1.99,height:.746,lean:1.03},
 };

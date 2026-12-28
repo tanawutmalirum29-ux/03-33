@@ -72,6 +72,11 @@ export function gait(r,m,state,dt,t){
     -weight*(.024+.025*run)+(.015+.019*run)*weight*sin(cycle*2-1.35);
   pelvis.position.set(-.022*sway+m.shift,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
   pelvis.rotation.set(0,.112*twist*dz,.044*sway*(1-down)-m.shift*.94);
+  if(m.recoil){
+    pelvis.position.y-=.084*m.recoil;
+    pelvis.position.x+=.032*m.recoil;
+    pelvis.position.z-=.043*m.recoil;
+  }
   if(aid){
     const {offset,weight:w,patient,fetch,flinch}=aid;
     const kneelingHeight=kneeHeight(job)+Math.sqrt(p.thigh**2-.134**2);
@@ -98,6 +103,12 @@ export function gait(r,m,state,dt,t){
     l.target??=new T.Vector3();
     l.target.set(s*Math.max(.036,s*x),rise+weight*step.lift,
       lerp(dz*along+pass+s*(.08*fall+.19*rescue),-.36+s*twist*.095,down));
+    // A staggered stance at rest. Move the ankle targets before solving
+    // the knees so both soles stay planted and blend into the first stride.
+    if(job==="kairos"){
+      l.target.z-=s*.073*m.rest;
+      l.target.x+=s*.016*m.rest;
+    }
     if(aid)kneel(r,l,aid);
     delta.copy(l.thigh.position).applyQuaternion(pelvis.quaternion);
     const lateral=l.target.x-pelvis.position.x-delta.x,reach=l.target.z-pelvis.position.z-delta.z;

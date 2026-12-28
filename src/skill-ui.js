@@ -10,6 +10,13 @@ export function skillPresentation(actor, blocked=false) {
   const ability=skillOf(actor);
   if(actor.type==="osman"&&actor.worldId>0)return {id:"osman",state:blocked?"blocked":"ready",seconds:Math.ceil(actor.osmanWorldRemaining||0),remaining:null,range:0,disabled:!!blocked,label:"กลับโลกจริง ณ จุดที่ยืน",title:"กลับโลกจริง ณ จุดที่ยืน · ไม่ปิดโลกภาพถ่าย",returnWorld:true};
   const id=actor.job||actor.type;
+  if(id==="kairos"){
+    const t=Math.max(0,actor.kairosRemaining||0),cd=Math.max(0,actor.kairosCooldown||0),seconds=Math.ceil(t||cd);
+    return {id,state:t>0?"active":cd>0?"cooldown":blocked?"blocked":"ready",seconds,remaining:null,
+      range:t>0?t/10:Math.min(1,cd/(ability.cooldown*humanCooldownMultiplier(actor))),
+      disabled:!!blocked||cd>0,urgent:t>0&&t<=3,label:t>0?ability.skill+" · ย้อนเวลาอีก "+seconds+" วิ":cd>0?ability.skill+" · รอ "+seconds+" วิ":blocked?ability.skill+" · ยังบันทึกเวลาไม่ได้":ability.skill+" · บันทึกอดีต",
+      title:ability.skill+" — "+ability.detail};
+  }
   if(id==="osman"&&actor.osmanPhoto?.approaching)return {id,state:"active",seconds:0,remaining:null,range:0,disabled:true,label:"กำลังเดินไปหลังกล้อง",title:"กำลังเดินไปหลังกล้อง · ขยับเพื่อยกเลิก"};
   if(id==="osman"&&actor.osmanPhoto?.remaining>0){const seconds=Math.ceil(actor.osmanPhoto.remaining);return {id,state:"active",seconds,remaining:null,range:0,disabled:true,label:ability.skill+" · กำลังถ่ายภาพ "+seconds+" วิ",title:ability.skill+" — "+ability.detail};}
   if(id==="osman"&&actor.osmanWorldRemaining>0)return {id,state:"active",seconds:Math.ceil(actor.osmanWorldRemaining),remaining:null,range:0,disabled:true,worldOpen:true,label:"โลกภาพถ่ายยังเปิดอยู่",title:ability.skill+" — "+ability.detail};
@@ -35,6 +42,7 @@ export function syncSkillButton(button,actor,blocked=false) {
   const href="#i-skill-"+info.id;
   if(icon.getAttribute("href")!==href)icon.setAttribute("href",href);
   if(button.dataset.state!==info.state)button.dataset.state=info.state;
+  if(info.urgent)button.dataset.urgent="true";else delete button.dataset.urgent;
   if(button.disabled!==info.disabled)button.disabled=info.disabled;
   const text=info.seconds?String(info.seconds):"";
   if(number.textContent!==text)number.textContent=text;

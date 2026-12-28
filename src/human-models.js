@@ -1,5 +1,6 @@
 import {workJacket} from "./survivors/workwear.js";
 import {engineerGear} from "./survivors/engineer.js";
+import {kairosGear} from "./survivors/kairos.js";
 import {magicianGear} from "./survivors/magician.js";
 import {buildFirstAidGear} from "./survivors/first-aid-gear.js";
 import {psychologistKnit,psychologistSleeve} from "./survivors/psychologist.js";
@@ -29,7 +30,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="medic"&&options.archiveMother)Object.assign(p,{archiveMother:true,shirt:0x73928f,hair:0x201b20});
   if(job==="guard"&&options.archiveOwner)Object.assign(p,{archiveOwner:true,shirt:0x9b8261,hair:0x352b24,lower:0x37312c});
   const archive=p.archiveMother||p.archiveOwner;
-  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&job!=="journalist"&&job!=="psychologist"&&job!=="magician"&&job!=="engineer"&&job!=="roman"&&materials[job];
+  const fabric=!archive&&job!=="novice"&&job!=="electrician"&&job!=="journalist"&&job!=="psychologist"&&job!=="magician"&&job!=="engineer"&&job!=="roman"&&job!=="kairos"&&materials[job];
   const mats=fabric?{plain:fabric,neon:materials.neon,textured:true}:materials;
   p.atlas=layout(p);
   const root=new T.Group();
@@ -51,7 +52,7 @@ export function makeHuman(materials,job="runner",color,options={}){
   const r={root,job,p,hipY,pelvis,spine,neck,head,hem,limbs,questMats:materials};
   root.userData.rig=r;
   if(job==="novice")noviceDress(r,mats);else if(job==="psychologist")psychologistKnit(r,mats);else dress(r,mats);
-  if(archive||job==="novice"||job==="electrician"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman"){
+  if(archive||job==="novice"||job==="electrician"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman"||job==="kairos"){
     r.hair=sculptFace(head,mats,p,job,color,{modelPart,pivot});
   }else r.hair=survivorHead(head,mats,p);
   for(const side of [-1,1]){
@@ -85,9 +86,10 @@ export function makeHuman(materials,job="runner",color,options={}){
   if(job==="magician")magicianGear(r,mats);
   if(job==="engineer")engineerGear(r,mats);
   if(job==="roman")workJacket(r,mats);
+  if(job==="kairos")kairosGear(r,mats);
   // Keep lamp last for camera, vision and cinematic visibility toggles.
   workLight(r,mats);
-  if(job==="electrician"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman")batchElectrician(root);
+  if(job==="electrician"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman"||job==="kairos")batchElectrician(root);
   bindClothing(r);
   poseHuman(root,{},0,0);
   return root;

@@ -1,3 +1,4 @@
+import {cancelKairos,resetKairos} from "./kairos.js";
 import {dormPlan,dormLevelsFor} from "./dorm-scope.js";
 import {cameraControl,cameraPortal,osmanState,initOsmanWorld,removeOsmanWorld,resetOsmanCooldown} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
@@ -106,7 +107,7 @@ function stopActivity(game,p){
  if(p.transit){const at=p.transit.kind==='lift'?hospitalLiftLanding(p.transit):p.transit.origin??p.transit.start??p.transit.end;delete p.transit;
    if(legal(game,at))Object.assign(p,coords(game,at));else{const spot=floorSpot(game,p.floor,p);if(spot)Object.assign(p,spot);}}
  if(p.job){
-  clearMagician(game,p);cancelPhotoAim(p,true);cancelExitOpening(game,p);cancelQuestWork(game,p);clearRescue(game,p);clearArchive(p);
+  cancelKairos(game,p);clearMagician(game,p);cancelPhotoAim(p,true);cancelExitOpening(game,p);cancelQuestWork(game,p);clearRescue(game,p);clearArchive(p);
   if(p.hospitalHide)leaveHospitalHide(game,p,true);
   delete p.hospitalHide;delete p.work;delete p.repair;delete p.guardDash;delete p.guardDaze;delete p.rescuing;
   if(p.downed){p.downed.helper=null;p.downed.progress=0;}
@@ -187,7 +188,7 @@ function restoreActor(game,p){
  if(!p)return false;stopActivity(game,p);
  if(!legal(game,p)){const at=floorSpot(game,p.floor,p)||floorSpot(game,game.hospital?11:1,p);if(!at)return false;Object.assign(p,at);}
  if(p.job){
-  resetRomanPracticeWalls(game,p);
+  resetRomanPracticeWalls(game,p);resetKairos(game,p);
   clearAdrenaline(p);Object.assign(p,{lives:RULES.lives,hits:0,downCount:0,rescuesReceived:0,eliminated:false,escaped:false,downed:null,shield:0,recharge:0,guardUses:0,noviceUses:0,photoUses:0,lightStunsLeft:p.lightStunsTotal??game.flashlightStunLimit});
   delete p.therapyRemaining;delete p.impactCue;delete p.escapeRoute;delete p.injuryTime;delete p.rescueShield;delete p.teamspiritTime;delete p.adrenalineWait;delete p.instinctWait;delete p.instinctTime;
   const slot=Object.keys(game.players).find(id=>game.players[id]===p);if(slot!=null){for(const h of [game.dorm,game.hospital])if(h?.escapedSlots)h.escapedSlots=h.escapedSlots.filter(id=>Number(id)!==Number(slot));}

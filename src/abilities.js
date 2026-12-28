@@ -1,5 +1,6 @@
 import {HUMAN_SCALE,HUMAN_WALK} from "./movement-speeds.js";
 import {scoreEvent,beginScoreSkill,scoreActiveSkill} from "./score-system.js";
+import {KAIROS} from "./kairos.js";
 import {characterName} from "./character-names.js";
 import { MAGICIAN,castMagician } from "./magician.js";
 import {useShadow,endShadow} from "./shadow-skill.js";
@@ -51,6 +52,8 @@ export const jobs = {
     detail: "ส่งร่างลวงเดินล่อผู้ล่า ขณะที่ร่างจริงล่องหนชั่วคราว" },
   roman: { name:characterName("roman"), skill:"ตั้งกำแพง", cooldown:75, duration:0,
     detail: "กดสกิลเพื่อเล็ง แล้วกด “วางกำแพง” ผู้ล่าจะปีนข้ามได้ช้ากว่าคุณ" },
+  kairos:{name:characterName("kairos"),skill:"พันธะกาลเวลา",cooldown:KAIROS.cooldown,duration:0,
+    detail:"กดครั้งแรกบันทึกตำแหน่ง หัวใจและสติ กดอีกครั้งก่อนหมดเวลาเพื่อย้อนกลับ · ใช้ไม่ได้เมื่อล้ม · ไม่คืนไอเทมหรือคะแนน"},
 };
 export const ghosts = {
   warden: { name:characterName("warden"), skill: "พุ่งกระชาก", cooldown: 18, duration: DASH.windup+DASH.distance/DASH.speed,
@@ -178,7 +181,7 @@ export function activate(game, actor) {
   if(actor===g&&actor.type==="shadow"){useShadow(game,actor);return;}
   if(actor.job==="psychologist"&&!castTherapy(game,actor))return;
   if(actor.job==="magician"&&!castMagician(game,actor))return;
-  if(actor.job==="medic"||actor.job==="journalist"||actor.job==="engineer"||actor.job==="roman")return; // continuous host-owned action paths
+  if(actor.job==="medic"||actor.job==="journalist"||actor.job==="engineer"||actor.job==="roman"||actor.job==="kairos")return; // continuous host-owned action paths
   if (actor.job === "guard" && !guardDashReady(game,actor)) return;
   if(actor.job==="novice"&&(!noviceReady(game,actor)||!castNoviceField(game,actor)))return;
   const skill = skillOf(actor);

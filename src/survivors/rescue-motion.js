@@ -22,7 +22,8 @@ const styles={
  psychologist: {pull:.60,lean:.57,bank:.05,twist:.12,brace:"beckon"},
  magician:     {pull:.49,lean:.62,bank:.17,twist:.34,brace:"sweep"},
  engineer:     {pull:.55,lean:.68,bank:.08,twist:.14,brace:"lock"},
- roman:        {pull:.53,lean:.71,bank:.14,twist:.24,brace:"heave"}
+ roman:        {pull:.53,lean:.71,bank:.14,twist:.24,brace:"heave"},
+ kairos:       {pull:.56,lean:.64,bank:.09,twist:.21,brace:"forearm"}
 };
 
 export function rescuePair(players,slot){
@@ -106,6 +107,8 @@ export function poseRescue(r,a){
   }
   let x=-.224,y=.49+.42*rise,z2=.24,hold=.23,tilt=-1;
   switch(style.brace){
+    // Keep the right sleeve below the watch chain and support the forearm.
+    case "forearm": x+=.15*guide;y=mix(y,h-.094,guide);z2+=.22*guide;hold+=.28*guide;tilt=1;break;
     case "cradle": x+=.15*guide;y=mix(y,h-.077,guide);z2+=.32*guide;tilt=1;break;
     case "haul": x+=.14*guide;y=mix(y,h+.038,guide);z2+=.29*guide;hold+=.5*guide;break;
     case "cup": x+=.153*guide;y=mix(y,h-.07,guide);z2+=.227*guide;tilt=1;break;

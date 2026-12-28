@@ -7,7 +7,7 @@ const enc=new TextEncoder();
 const MAX_PATCH=1400, MAX_QUEUE=6;
 const space=peer=>peer.channel?.readyState==="open"&&peer.channel.bufferedAmount<32768;
 const personal=["questView","teamHitReveal","taskLinkView","firstAid","cursedDolls","magicianDecoys",
-  "bloodMarks","questExposure","fearCue","fearWitness","team","haunt","rescueCallCooldown"];
+  "bloodMarks","questExposure","fearCue","fearWitness","team","haunt","rescueCallCooldown","kairos"];
 const clues=["stepCue","cloakSound","goldHint","shadowHint"];
 function take(obj,keys){
   const picked={};
@@ -43,7 +43,7 @@ export function restoreSurvivor(common,patch){
 // The RTC channel is reliable and ordered even when a matching WebSocket
 // delta is dropped. Cache only the last accepted envelope for this seat.
 // Use serialized values: the simulation mutates nested objects in place.
-const fields=[...personal,"ghost","partner"];
+const fields=[...personal.filter(k=>k!=="kairos"),"ghost","partner","kairos"];
 function envelope(epoch,seq,patch,previous){
   const {extra,players}=patch;
   if(extra.team){

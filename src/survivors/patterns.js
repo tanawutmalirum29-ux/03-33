@@ -170,3 +170,12 @@ patterns.roman={...jacketBase,stature:1.82,skin:0xae7856,hair:0x322922,shirt:0xb
  [269,65,47,1],[297,63,45],[319,63,44],[338,65,45],[350,66,45],[356,64,44]],
  leg:pantsLeg.map(([y,w,d,z])=>[y,w*1.04,d*1.04,z??0]),
  arm:jacketArm.map(([y,w,d])=>[y,w*1.1,d*1.08])};
+
+// Kairos, an adult occult time researcher. Taller and more slender than
+// Kai/Roman; the frock-coat silhouette deliberately avoids Lucian's hat.
+patterns.kairos={...jacketBase,stature:1.79,skin:0xc89779,hair:0xbcc6d0,shirt:0x213950,lower:0x202a38,shoe:0x39292a,
+ hipX:34,armX:67,
+ torso:[[171,24,24],[179,38,28],[188,56,32],[198,66,36],[207,69,38],[222,65,42,1],[245,60,43,2],
+ [266,56,40,1],[290,51,37],[311,50,36],[326,53,38],[341,58,41],[355,63,44],[371,68,46]],
+ leg:pantsLeg.map(([y,w,d,z])=>[y,w*.96,d*.98,z??0]),
+ arm:jacketArm.map(([y,w,d])=>[y,w*.97,d])};

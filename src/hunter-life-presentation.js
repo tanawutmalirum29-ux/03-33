@@ -33,7 +33,7 @@ export function smoothRoundActor(a,b,k,game){
   if(!a||!b||a.eliminated||b.eliminated||a.hidden||b.hidden||a.obscured||b.obscured||b.frozen||
     a.worldId!==b.worldId||a.vault?.wallId!==b.vault?.wallId||a.transit?.kind!==b.transit?.kind||
     a.floor!==b.floor||hunterRespawning(a)||hunterRespawning(b)||
-    (a.respawnSeq??0)!==(b.respawnSeq??0)||(a.traceArrivalSeq??0)!==(b.traceArrivalSeq??0)||(a.cursedSwapSeq??0)!==(b.cursedSwapSeq??0)||distance(a,b)>1.4)return {...b};
+    (a.rewindSeq??0)!==(b.rewindSeq??0)||(a.respawnSeq??0)!==(b.respawnSeq??0)||(a.traceArrivalSeq??0)!==(b.traceArrivalSeq??0)||(a.cursedSwapSeq??0)!==(b.cursedSwapSeq??0)||distance(a,b)>1.4)return {...b};
   // A dropped frame can join two legal samples across a corner or a
   // newly fallen board. Snap to the host instead of drawing through it.
   if((game?.dorm||game?.hospital)&&!b.vault&&!b.transit&&!b.hospitalHide){
