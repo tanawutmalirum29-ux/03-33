@@ -9,6 +9,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
+  kairos:{w:.95,d:1.04,jaw:.94,chin:1.10,cheek:1.16,nose:1.12,brow:.96,mouth:.91,age:.32,iris:0x767d76},
   roman:{w:1.02,d:1.02,jaw:1.13,chin:1.01,cheek:1.09,nose:1.08,brow:1.08,mouth:1.0,age:.42,iris:0x594331},
   engineer:{w:.90,d:.96,jaw:.96,chin:.91,cheek:1.04,nose:.89,brow:1.02,mouth:.96,age:.18,iris:0x5d4b39},
   magician:{w:.90,d:.96,jaw:1.08,chin:.86,cheek:.88,nose:1.03,brow:1.04,mouth:.96,age:.12,iris:0x71584a},
@@ -35,7 +36,7 @@ function shape(job){
     const py=y<.09?y+(1-s.chin)*(.09-y)*.37:y;
     return [py,w*s.w*jaw,d*s.d,z];
   });
-  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman";
+  const portrait=job==="novice"||job==="journalist"||job==="psychologist"||job==="magician"||job==="engineer"||job==="roman"||job==="kairos";
   // Extra contour lines around the eyelids, alae, lips and chin. The same
   // interpolant samples the surface for the lip and brow curves below.
   if(portrait){
@@ -301,6 +302,23 @@ function hairSculpt(b,p,job,s,zAt){
       const line=[[0,.079],[.010,.078],[.022,.075],[.031,.067]];
       b.tube(line.map(([x,y])=>[side*x,y,zAt(side*x,y)+.003]),.005,.0016,hair);
     }
+  } else if(job==="kairos"){
+    // A sharp side part, longer swept silver forelock and cropped temple.
+    // The shape follows the skull rather than looking like an accessory.
+    const shades=[p.hair,0x525762,0xa6a7ac];
+    const sweep=[
+      [[-.075,.207,.049],[-.049,.246,.075],[-.001,.270,.051],[.042,.261,.016],[.066,.229,-.025]],
+      [[-.072,.194,.063],[-.047,.236,.092],[-.014,.262,.075],[.026,.260,.038],[.052,.238,.009]],
+      [[-.059,.196,.078],[-.039,.234,.103],[-.012,.253,.094],[.015,.251,.065],[.038,.236,.031]]
+    ];
+    for(let i=0;i<sweep.length;i++)b.tube(sweep[i],.015-i*.003,.003,shades[i]);
+    for(const side of SIDES){
+      b.tube([[side*.077,.211,.024],[side*.090,.177,.019],[side*.091,.136,.007]],.013,.003,p.hair);
+      b.tube([[side*.084,.174,-.040],[side*.093,.152,-.048],[side*.082,.133,-.071]],.0029,.0012,0x686a70);
+    }
+    // Subtle old scar beneath the left eyebrow, flush with the face.
+    const scar=[[.050,.172],[.047,.164],[.043,.158]].map(([x,y])=>[x,y,zAt(x,y)+.002]);
+    b.tube(scar,.0012,.0007,0xbd987f);
   } else if(job==="magician"){
     for(const side of SIDES){
       b.tube([[side*.064,.198,.067],[side*.087,.153,.033],[side*.086,.106,.018]],.013,.003,hair);

@@ -14,6 +14,7 @@ export const CHARACTER_NAMES=Object.freeze({
  magician:row("ลูเซียน","Lucian"),
  engineer:row("อีธาน","Ethan"),
  roman:row("โรมัน","Roman"),
+ kairos:row("ไครอส","Kairos"),
  warden:row("มอร์แกน","Morgan"),
  doll:row("เอเวลิน","Evelyn"),
  blackout:row("น็อกซ์","Nox"),

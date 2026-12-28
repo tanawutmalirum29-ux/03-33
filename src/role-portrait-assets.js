@@ -16,5 +16,6 @@ export const ROLE_PORTRAITS=Object.freeze({
   "blackout": "portraits/blackout.fa37e4410527.webp",
   "shadow": "portraits/shadow.346069db2934.webp",
   "roman": "portraits/roman.35f70583484c.webp",
-  "osman": "portraits/osman.d4b4cd4a5f00.webp"
+  "osman": "portraits/osman.d4b4cd4a5f00.webp",
+  "kairos": "portraits/kairos.a98f6a25268a.webp"
 });

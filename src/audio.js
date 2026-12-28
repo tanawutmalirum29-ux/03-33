@@ -844,6 +844,9 @@ export function createAudioEngine({
       case "cameraOff": tone(640,330,.16,.07); near(600,.14,.25);break;
       case "cameraChannel": grit(2100,.19,.20); tone(810,510,.12,.07);break;
       case "osmanShutter": grit(3600,.09,.32);strike(.035,1320,.31);near(180,.22,.37,.05);break;
+      case "kairosAnchor": strike(0,1450,.14);strike(.10,1020,.12);tone(440,620,.3,.055,{type:"triangle"});break;
+      case "kairosRewind": grit(1400,.28,.16);tone(540,180,.37,.075,{type:"triangle"});strike(.26,1550,.12);break;
+      case "kairosTick": strike(0,1650,.18);strike(.10,1100,.10);break;
       case "osmanPortal": grit(1200,.26,.15);tone(120,55,.38,.055,{type:"triangle"});break;
       // Different step rhythm is controlled by ambience(). Different
       // footfalls use distinct impact and shoe scuff profiles too.

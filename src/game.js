@@ -1,3 +1,4 @@
+import {pressKairos,tickKairos,cancelKairos,resetKairos,kairosBotReady,kairosView} from "./kairos.js";
 import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,walkToOsmanCamera,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {assignRoundSpawns} from "./round-spawn.js";
@@ -190,7 +191,7 @@ export function removePlayer(game, slot) {
   }
   const leaving = game.players[slot];
   if (!leaving) return;
-  removeTaskLinkActor(game,leaving);clearMagician(game,leaving);interruptFirstAid(game,leaving,{depart:true});
+  removeTaskLinkActor(game,leaving);resetKairos(game,leaving);clearMagician(game,leaving);interruptFirstAid(game,leaving,{depart:true});
   // Never strand a unique quest item on a disconnected client.
   cancelExitOpening(game,leaving);cancelQuestWork(game,leaving);clearRescue(game,leaving);
   if (!leaving.eliminated) dropCarriedItems(game, leaving);
@@ -282,6 +283,7 @@ function projectState(game,slot,batch){
     const nearby=privateFirstAid.points.filter(k=>game.hospital?hospitalPlan(game.hospital,viewer.floor)?.spots.some(q=>k==="hospital:"+q.id&&distance(viewer,q)<2.5):!game.dorm&&allRooms.some(q=>k==="legacy:"+legacyMedkitStorage(storageFor(q.number))+":"+q.number&&distance(viewer,{...q,floor:viewer.floor})<5));
     publicGame.firstAid={points:nearby};
   }
+  const timeView=kairosView(game,viewer,{authoritative:true});if(timeView)publicGame.kairos=timeView;
   const dolls=cursedDollsFor(game,viewer);if(dolls.length)publicGame.cursedDolls=dolls;
   if(game.players[slot]&&!game.result){const decoys=magicianTeamDecoys(game,viewer);if(decoys.length)publicGame.magicianDecoys=decoys;}
   const marks=hunterDead(viewer)?[]:bloodMarksFor(game,viewer);
@@ -417,6 +419,7 @@ function move(game, player, input, dt, crawl=false, paceScale=1) {
 }
 
 function clearOsmanInteractions(game,p){
+  cancelKairos(game,p,"dimension");
   cancelExitOpening(game,p);cancelQuestWork(game,p);interruptFirstAid(game,p);cancelPhotoAim(p,true);
   delete p.work;delete p.repair;delete p.questPose;delete p.rescuing;delete p.echo;delete p.camera;p.camera=null;
   if(p.type){cancelTrace(p,"dimension");cancelGhostInteraction(p);p.noises=[];p.heard=p.trail=p.search=p.routeTo=p.destination=null;}
@@ -455,6 +458,7 @@ export function canWard(p, g, game) {
 }
 
 function loseLife(game,target,at){
+  cancelKairos(game,target);
   clearMagician(game,target);clearAdrenaline(target);delete target.teamspiritTime;
   cancelExitOpening(game,target);cancelQuestWork(game,target);delete target.work;delete target.repair;delete target.rescueShield;delete target.guardDash;delete target.injuryTime;
   clearRescue(game,target);clearArchive(target);
@@ -776,6 +780,7 @@ function haunt(game, inputs, dt) {
 // Resolve an already charged final-heart impact. When adrenaline defers
 // collapse, this is called at the actual new location, never the old hit point.
 function settleFinalHeart(game,target,at,dt=0){
+    cancelKairos(game,target);
     const hasTime=practiceTimerPaused(game)||game.seconds>dt;
     if(game.rescuePilot&&potentialHelper(game,target)&&hasTime&&beginDown(game,target,at)){
       scoreCollapse(game,target);
@@ -830,6 +835,7 @@ function applyHunterImpact(game,g,victim,dt){
     recordTeamHitReveal(game,target,g);
     const empowered=g.perk==="hopeExtinguished"&&g.hopeExtinguished===true;
     const finalHeart=empowered||(target.lives??RULES.lives)<=1;
+    if(finalHeart||target.vault)cancelKairos(game,target);
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
     if(target.hospitalHide)leaveHospitalHide(game,target,true);
     const pending=!!target.adrenalinePending;
@@ -919,7 +925,7 @@ export function step(game, inputs, dt) {
   if(game.hospital&&!practiceTimerPaused(game))game.elapsedPlay=(game.elapsedPlay||0)+Math.min(dt,Math.max(0,game.seconds));
   if(game.hospital)tickHospitalLifts(game,dt);
   if(osmanState(game)?.world)withOsmanMap(game,osmanState(game).world.id,()=>{if(game.hospital)tickHospitalLifts(game,dt);tickRoomDoor(game,dt);tickRomanWalls(game,dt);});
-  tickTeam(game,dt);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
+  tickTeam(game,dt);tickKairos(game);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for(const [slot,player] of Object.entries(game.players)){
     const outcome=withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player));
     // Use the whole last slice of the sprint before expiring it. Hunters
@@ -994,6 +1000,7 @@ export function step(game, inputs, dt) {
   }
   updateInstinct(game);
   advanceOsmanWorld(game,dt,osmanFinishHooks(game));
+  tickKairos(game);
 }
 function stepSurvivor(game,inputs,dt,slot,player){
     const inside=photoDimension(player)>0;
@@ -1075,7 +1082,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
     const treating=firstAidInput(game,player,input);
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
     if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
-    if(player.bot&&(therapyBotReady(game,player,input)||magicianBotReady(game,player,input)))input.skill=true;
+    if(player.bot&&(therapyBotReady(game,player,input)||magicianBotReady(game,player,input)||kairosBotReady(game,player,input)))input.skill=true;
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     const opening=!inside&&tickExitOpening(game,player,input,dt);
     if(input?.use==="exit:cancel")input.use=false;
@@ -1118,9 +1125,18 @@ function stepSurvivor(game,inputs,dt,slot,player){
     if(player.bot&&player.job==="roman"&&botRomanWall(game,player)){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});}
     if (input.skill) {
       input.skill = false;
+      if(player.job==="kairos"){
+        const action=pressKairos(game,player,{
+          onArm:p=>{animate(p,"skill");recordListenActivity(game,p,"skill");emitNoise(game,p,"device",{slot});},
+          beforeRewind:p=>{cancelExitOpening(game,p);cancelQuestWork(game,p);interruptFirstAid(game,p);clearRescue(game,p);clearArchive(p);delete p.work;delete p.repair;},
+          onRewind:(p,result)=>{recordListenActivity(game,p,"skill");emitNoise(game,p,"device",{slot});if(result.healed)scoreEvent(game,p,"skill");}
+        });
+        if(action==="rewound"){input.forward=input.right=0;input.use=input.ward=input.drop=input.channel=false;delete input.work;return;}
+      }else {
       const oldPower=player.power;
       activate(game, player);
       if(player.power>oldPower){recordListenActivity(game,player,"skill");animate(player,"skill");if(player.job!=="blind"&&player.job!=="runner"&&player.job!=="magician")emitNoise(game,player,"skill",{slot});}
+      }
     }
     const { x, z } = player;const originalWorld=photoDimension(player);
     const guardDashing=tickGuardDash(game,player,dt);if(guardDashing)player.crouch=false;

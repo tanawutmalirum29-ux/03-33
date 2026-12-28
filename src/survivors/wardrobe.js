@@ -114,7 +114,7 @@ function footwear({job,p},l,mats){
     b.finish();
     return;
   }
-  const boot=job==="guard"||job==="engineer"||job==="roman",medic=job==="medic";
+  const boot=job==="guard"||job==="engineer"||job==="roman"||job==="kairos",medic=job==="medic";
   const w=p.fittedJacket?(boot?25:22):boot?30:medic?21:32;
   const a=p.ankle,y=p.sole,k=p.unit,tip=.18/k,heel=.077/k;
   const dz=(tip-heel)*.5, depth=(tip+heel)*.5;
@@ -152,7 +152,7 @@ export function sleeve({job,p},l,mats){
     const b=modelPart(upper?l.upper:l.elbow,mats);
     const rows=p.arm.filter(([y])=>upper?y<=p.elbow:y>=p.elbow)
       .map(([y,w,d])=>[y,w,d]);
-    loft(b,p,rows,upper?p.shoulder:p.elbow,upper||job==="blind"||job==="magician"||job==="engineer"||job==="roman"?p.shirt:p.skin,{
+    loft(b,p,rows,upper?p.shoulder:p.elbow,upper||job==="blind"||job==="magician"||job==="engineer"||job==="roman"||job==="kairos"?p.shirt:p.skin,{
       steps:job==="blind"?12:18,fold:.019,
       map:(pt,u,v,sign)=>uv(sign>0?p.atlas.arm:p.atlas.sleeve,u,pt.y),
       shape(pt){pt.x-=s*Math.max(0,p.shoulder-pt.y)*.35;}
