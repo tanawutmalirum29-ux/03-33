@@ -40,6 +40,7 @@ import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
 import {isCloaked,goldenHint,cloakShadowHints,CLOAK_SHADOW_RANGE} from "./ghost-powers.js";
 import { archiveFrame, archiveWatching } from "./archive.js";
+import { rescuePair } from "./survivors/rescue-motion.js";
 import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
 import {speechEchoes} from "./voice-activity.js";
@@ -753,7 +754,8 @@ export function createScene(canvas) {
     } else if (self) {
       const inspect=game?.hospital&&hunting?hospitalInspect(self.wardrobeSearch):0;
       const work=!hunting&&!spectating&&!feed?sampleQuestMotion(questPresentation(game,self)):null;
-      const targetDrop=self.firstAidPose?(self.crouch?.08:.52):work?work.amount*(.055+work.crouch+work.bend*.26):0;
+      const support=!hunting&&!spectating&&!feed&&rescuePair(game.players,me);
+      const targetDrop=support&&!support.patient?(self.crouch?.08:.5)*(1-T.MathUtils.smoothstep(support.progress,.55,.95)):self.firstAidPose?(self.crouch?.08:.52):work?work.amount*(.055+work.crouch+work.bend*.26):0;
       workEyeDrop+=(targetDrop-workEyeDrop)*(1-Math.exp(-dt*14));
       // Briefly follow the hands in first person. This never writes to
       // control aim, and reduced motion keeps its original horizon.
@@ -883,7 +885,8 @@ export function createScene(canvas) {
       const work=questPresentation(game,p);
       const ownTherapy=p.job==="psychologist"&&p.power>0&&!p.downed&&!p.hidden&&!p.hospitalHide;
       const ownLinkPose=(p.job==="engineer"&&p.animation?.kind==="taskLink"||p.taskLinkShock>0)&&!p.downed&&!p.hidden&&!p.hospitalHide;
-      const ownWork=(!!p.vault||!!work||ownTherapy||!!p.firstAidPose||ownLinkPose)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
+      const support=rescuePair(game.players,i);
+      const ownWork=(!!support||!!p.vault||!!work||ownTherapy||!!p.firstAidPose||ownLinkPose)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
       if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,ownThird&&magicianInvisible(p)?magicianSelfVeil:null);shadow=false;}
       else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       // Restore body meshes before a camera change, cancellation or a
@@ -892,14 +895,14 @@ export function createScene(canvas) {
       updateHeartGlow(obj,p,dt,obj.visible&&(!shadow||hunting)&&!blind&&!feed&&!p.hidden&&(ownThird||sight(self,p,game)),ownThird?view.heartbeatPresentation:null);
       // A first-person player disappears from this loop on cancellation.
       // Clear the last pose now so switching camera later cannot replay it.
-      if(!obj.visible&&!p.firstAidPose&&obj.userData.rig.motion.treatment)poseHuman(obj,visualHuman(p,0,work),0,t);
+      if(!obj.visible&&!p.firstAidPose&&(obj.userData.rig.motion.treatment||obj.userData.rig.motion.assist))poseHuman(obj,visualHuman(p,0,work),0,t);
       if (obj.visible) {
         const shelterPose=hospitalHideVisual(p.hospitalHide);
         obj.position.set(shelterPose?.x??p.x, height(p)+vaultLift(p), shelterPose?.z??p.z);
         const aid=p.firstAidPose,peer=aid&&aid.role!=="self"?game.players[aid.role==="patient"?aid.medic:aid.target]:null;
         const pair=treatmentPair(p,peer);
-        const facing=work?.yaw??pair?.yaw??((shelterPose?.yaw??(ownThird&&!p.vault?aim.yaw:p.yaw)) + PI);
-        if((pair||obj.userData.rig.motion.treatment)&&!work&&!shelterPose&&dt){
+        const facing=work?.yaw??support?.yaw??pair?.yaw??((shelterPose?.yaw??(ownThird&&!p.vault?aim.yaw:p.yaw)) + PI);
+        if((support||obj.userData.rig.motion.assist||pair||obj.userData.rig.motion.treatment)&&!work&&!shelterPose&&dt){
           const turn=facing-obj.rotation.y;
           obj.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*16));
         }else obj.rotation.y=facing;
@@ -907,7 +910,7 @@ export function createScene(canvas) {
         const fear=g?.active&&!g.delay&&sight(p,g,game)?Math.max(0,1-distance(p,g)/6):0;
         detailLevel(obj,actorDistance(game,self,p));
         poseHuman(obj,{...visualHuman(ownThird&&!p.vault?{...p,...aim}:p,fear,work),aidDistance:pair?.distance,
-          aidHeight:pair?height(peer)-height(p):0,questPropsVisible:!shadow||hunting},dt,t);
+          rescuePair:support,rescuing:false,aidHeight:pair?height(peer)-height(p):0,questPropsVisible:!shadow||hunting},dt,t);
         if(ownThird&&!spectating&&!feed&&!game.result&&!p.hidden){
           const cameraAt={...p,x:camera.position.x,z:camera.position.z};
           ownHeartAura.update(obj,p,sight(cameraAt,p,game),view.heartbeatPresentation);

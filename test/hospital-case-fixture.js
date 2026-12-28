@@ -11,8 +11,10 @@ export function completePrereqFixture(h,ids){
    h.log.push([node.chapter,node.index]);done.add(id);
  }
  for(const id of ids)add(id);
- h.chapter=chapters.findIndex((chapter,c)=>chapter.some((_,i)=>!done.has("hospital:chapter:"+c+":"+i)));
- if(h.chapter<0)h.chapter=chapters.length;
+ // Scoped maps have different chapter counts from the full story.
+ const required=nodes.filter(n=>n.required);
+ h.chapter=Math.min(...required.filter(n=>!done.has(n.id)).map(n=>n.chapter),
+   1+Math.max(...required.map(n=>n.chapter)));
  h.done=caseChapter(h,h.chapter).map((_,i)=>i).filter(i=>done.has("hospital:chapter:"+h.chapter+":"+i));
 }
 export function completeCaseFixture(h){

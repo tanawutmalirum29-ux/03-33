@@ -14,12 +14,11 @@ import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } fr
 import { ghostCanSee } from "./hearing.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
-import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
+import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
 import { boost, walkSeconds, guardCanStun } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
-import { helpSeconds } from "./survivor-perks.js";
 import { hunters as roundHunters,asHunter } from "./hunters.js";
 import {exitOpeningState} from "./exit-opening.js";
 
@@ -223,8 +222,7 @@ function rescuePlan(game,p,b){
   const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&(!q.downed.helper||game.players[q.downed.helper]===p));
   const own=allies.find(q=>String(p.rescuing)===String(Object.keys(game.players).find(k=>game.players[k]===q)));
   for(const q of own?[own]:allies.sort((a,b)=>estimate(p,a)-estimate(p,b))){
-    const help=helpSeconds(p,RESCUE_RULES.help);
-    const remainingHelp=own?Math.max(.1,help-(q.downed.progress||0)):help;
+    const remainingHelp=rescueSecondsLeft(q.downed,p);
     if(q.downed.remaining+1e-9<remainingHelp)continue;
     // Never assign a helper that cannot reach the patient before expiry.
     // Short-circuit the cheap lower bound, then use actual navigable length.

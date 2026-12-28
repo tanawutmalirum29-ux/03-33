@@ -20,9 +20,9 @@ function world(perk,opts={}){
 function ticks(game,seconds,player={},ghost={}){
  for(let i=0;i<Math.ceil(seconds/.025);i++)step(game,{0:{...idle,...(i===0?player:{})},2:{...idle,yaw:Math.PI,...(i===0?ghost:{})}},.025);
 }
-test("all 11 perks are available without unlocks and invalid choices never enter a round",()=>{
- assert.equal(Object.keys(HUMAN_PERKS).length,11);assert.equal(eligibleHumanPerks().length,11);
- assert.equal(eligibleHumanPerks({passive:true}).length,10);assert.equal(resolveHumanPerk("unknown"),null);assert.equal(resolveHumanPerk("lastchance"),null);assert.equal(resolveHumanPerk("endurance"),null);assert.equal(resolveHumanPerk("bond"),null);assert.equal(resolveHumanPerk("recovery"),null);
+test("all 12 perks are available without unlocks and invalid choices never enter a round",()=>{
+ assert.equal(Object.keys(HUMAN_PERKS).length,12);assert.equal(eligibleHumanPerks().length,12);
+ assert.equal(eligibleHumanPerks({passive:true}).length,11);assert.equal(resolveHumanPerk("unknown"),null);assert.equal(resolveHumanPerk("lastchance"),null);assert.equal(resolveHumanPerk("endurance"),null);assert.equal(resolveHumanPerk("bond"),null);assert.equal(resolveHumanPerk("recovery"),null);
  for(const key of Object.keys(HUMAN_PERKS))assert.equal(world(key).players[0].perk,key);
 });
 test("private human selection belongs to its real actor and stays out of the ghost lobby and game snapshot",()=>{

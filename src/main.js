@@ -32,11 +32,12 @@ import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { ghostInteraction } from "./ghost-interact.js";
 import { listening, recordListenActivity } from "./listen-perk.js";
-import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
+import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { fearPresentation } from "./fear.js";
 import { fearCueFor } from "./fear-awareness.js";
 import { sanityFear } from "./sanity-ui.js";
+import { rescueDisplay, syncRescuePanel } from "./rescue-ui.js";
 import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
@@ -1196,7 +1197,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
-  $("downState").hidden=$("downClock").hidden=true;
+  $("rescuePanel").hidden=true;
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning", "transit");
   syncHunterLife(ghost?actor():null,$("hud"),$("ghostLife"),$("ghostRespawn"),localWorld()?.partner,$("allyGhostLife"));
   $("slats").hidden = true;
@@ -2232,7 +2233,7 @@ function checkEvents() {
   if(rescueCue){
     if(rescueCue.kind!=="saved"){clearControls();teamUI.close();}
     if(rescueCue.kind==="expired"){view.yaw=p.yaw;view.pitch=p.pitch;}
-    notice(rescueCue.text,1800);
+    if(rescueCue.kind==="expired")notice(rescueCue.text,1800);
   } else if (self.power > events.power) {
     notice(skillOf(self).name + " · " + skillOf(self).skill, 1500);
   } else if (p && p.hidden !== events.hidden) {
@@ -2361,7 +2362,8 @@ function refreshHUD() {
   $("nearGhost").textContent=alert.active?"ผีอยู่ใกล้ๆ !!":"สัญชาตญาณ · ผีอยู่ใกล้";
   if(visible&&!nearWarningActive)sound("nearGhost");
   nearWarningActive=visible;
-  $("downState").hidden=$("downClock").hidden=!downed()||spectating()||finished;
+  const rescue=hunting()||spectating()||finished?null:rescueDisplay(game,me);
+  syncRescuePanel($("rescuePanel"),rescue);
   const g = hunting()?actor():game.partner?
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
@@ -2523,8 +2525,6 @@ function refreshHUD() {
     view.light=false;
     $("objective").textContent=task.title;
     $("goal").textContent=task.hint;
-    $("downState").textContent=(p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"ล้มอยู่ · รอเพื่อนช่วย")+" · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
-    $("downClock").textContent=Math.max(0,Math.ceil(p.downed.remaining))+" วิ";
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
     $("use").hidden=false;
@@ -2595,9 +2595,12 @@ function refreshHUD() {
     "");
   const label = touch ? "" : "[ E ]  ";
   if(action?.kind==="rescue"&&p.rescuing===action.slot){
-    const help=game.players[action.slot]?.downed;
-    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(helpSeconds(p,RESCUE_RULES.help),Math.floor(help.progress*10)/10).toFixed(1)+"/"+helpSeconds(p,RESCUE_RULES.help).toFixed(1)+" วิ";
-    else action.text="รอช่วยเพื่อน";
+    if(rescue?.mode==="help"){
+      syncUseButton($("use"),"rescue","กำลังช่วย",false);
+      $("prompt").textContent="";
+      return;
+    }
+    action.text="รอช่วยเพื่อน";
   }
   if(treating(p.firstAidPose)){
     const timing=!!p.firstAidPose.challenge;

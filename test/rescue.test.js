@@ -64,12 +64,12 @@ test("ordinary E rescue is continuous, preserves the remaining heart and items, 
  ticks(g,1,{0:{...idle,light:false,lightLife:lightEpoch(p)}});
  ticks(g,1,{0:{...idle,light:true,lightLife:lightEpoch(p)}});assert(p.light);
 });
-test("two rescuers cannot double the speed; an interruption resets progress and next rescuer can take over",()=>{
+test("two rescuers cannot double the speed; the next rescuer keeps the earned progress",()=>{
  const g=fixture({},[0,1,2,3]),p=capture(g),q=g.players[1],r=g.players[2];separateGhost(g);near(q,p);near(r,p);
  ticks(g,1,{1:{...idle,use:true},2:{...idle,use:true}});
  ticks(g,39);close(p.downed.progress,1);assert.equal(p.downed.helper,"1");
- q.x+=5;ticks(g,1);close(p.downed.progress,.025);assert.equal(p.downed.helper,"2");
- ticks(g,119);assert(!p.downed);assert.equal(g.rescueStats.saved,1);
+ q.x+=5;ticks(g,1);close(p.downed.progress,1.025);assert.equal(p.downed.helper,"2");
+ ticks(g,79);assert(!p.downed);assert.equal(g.rescueStats.saved,1);
  assert.equal(q.rescuing,undefined);assert.equal(r.rescuing,undefined);
 });
 test("closed door and other floor block rescue even within geometric range; expiry at exact deadline permits complete three seconds",()=>{

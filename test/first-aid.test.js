@@ -45,7 +45,8 @@ test("both sides may interrupt, saved progress is patient and item specific; act
 test("challenge cancel exposes a fixed point for exactly three seconds and denies restart for 1.5",()=>{
  const {g,p,q,item}=setup();
  assert(startFirstAid(g,p,"1",item.id,rnd));tickFirstAid(g,5,rnd);assert(p.firstAidPose.challenge);
- firstAidInput(g,q,{...idle,run:true});assert(!p.firstAidPose);assert.equal(g.questFailures[0].ttl,3);
+ firstAidInput(g,q,{...idle,run:true});assert(p.firstAidPose,"the retired sprint flag does not move the patient");
+ firstAidInput(g,q,{...idle,right:1});assert(!p.firstAidPose);assert.equal(g.questFailures[0].ttl,3);
  assert.equal(g.firstAid.progress["1:"+item.id],5);
  assert(!startFirstAid(g,p,"1",item.id,rnd));tickFirstAid(g,1.5,rnd);assert(startFirstAid(g,p,"1",item.id,rnd));assert.equal(p.firstAidPose.progress,5);
 });

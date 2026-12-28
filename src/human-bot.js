@@ -1,12 +1,12 @@
 import { noviceBotReady } from "./novice-field.js";
-import { ghostListeningMultiplier, helpSeconds } from "./survivor-perks.js";
+import { ghostListeningMultiplier } from "./survivor-perks.js";
 import { ECHO } from "./echo.js";
 import { isCloaked, dashProtected } from "./ghost-powers.js";
 import { attackRules, swinging } from "./ghost-combat.js";
 import { archiveRequired, archiveWatching } from "./archive.js";
 // Survivor bots are ordinary host-owned actors. They generate the same
 // movement, use, ward and skill inputs as a human, never edit the world.
-import { canRescue, repeatedRescue, RESCUE_RULES, standing } from "./rescue.js";
+import { canRescue, repeatedRescue, rescueSecondsLeft, RESCUE_RULES, standing } from "./rescue.js";
 import { DOOR_RULES, blockingDoor, doorApproach, roomDoorAction } from "./room-door.js";
 import { pendingClue, nextValve } from "./investigation.js";
 import { footstepMultiplier, goldProtected } from "./ghost-perks.js";
@@ -54,7 +54,7 @@ function tasks(game,slot,p,team,rules) {
   const list=[];
   const add=(key,kind,priority,target,extras={})=>list.push({key,kind,priority,target,...extras});
   if(game.rescuePilot)for(const [id,q] of Object.entries(game.players)){
-    if(!q.downed||q.eliminated||q===p||q.downed.remaining+1e-9<helpSeconds(p,RESCUE_RULES.help))continue;
+    if(!q.downed||q.eliminated||q===p||q.downed.remaining+1e-9<rescueSecondsLeft(q.downed,p))continue;
     // Respect an actual ongoing rescue (including a human helper).
     const assisting=game.players[q.downed.helper];
     if(assisting&&assisting!==p&&assisting.rescuing===id&&canRescue(game,assisting,q))continue;
@@ -67,7 +67,7 @@ function tasks(game,slot,p,team,rules) {
     }else{
       // Even at full walking speed the bot can't reach the person with enough
       // time left. This is only a conservative lower bound.
-      if(walkSeconds(p,xy(p,q)-RESCUE_RULES.reach)+helpSeconds(p,RESCUE_RULES.help)>q.downed.remaining)continue;
+      if(walkSeconds(p,xy(p,q)-RESCUE_RULES.reach)+rescueSecondsLeft(q.downed,p)>q.downed.remaining)continue;
       add("rescue:"+id,"rescue",130,{x:q.x,z:q.z,floor:q.floor},{rescueSlot:id});
     }
   }

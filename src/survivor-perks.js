@@ -9,6 +9,7 @@ export const INSTINCT_RANGE=15, INSTINCT_RELEASE=15.15;
 export const HUMAN_PERKS=Object.freeze({
  adrenaline:{name:"อะดรีนาลีน",detail:"เมื่อถูกโจมตีที่จะทำให้ล้ม เคลื่อนที่เร็วขึ้น 50% 4 วิ แล้วล้ม · ถูกตีซ้ำจะล้มทันที · ครั้งที่ 4 หมดชีวิต · คูลดาวน์ 60 วิ"},
  teamspirit:{name:"แรงใจเพื่อน",detail:"เมื่อตัวเองล้ม เพื่อนผู้รอดชีวิตทุกคนเคลื่อนที่เร็วขึ้น 15% นาน 4 วิ · ผลซ้ำต่อเวลา ไม่ทบความเร็ว"},
+ secondWind:{name:"เฮือกสุดท้าย",detail:"ถ้าคุณล้มอยู่ตอนทีมทำภารกิจหลักครบและเริ่มขั้นเปิดทางหนี จะลุกทันทีพร้อมหัวใจ 1 ดวง เคลื่อนที่เร็วขึ้น 60% นาน 3 วิ · ครั้งเดียวต่อรอบ"},
  solidarity:{name:"ไม่ทิ้งใคร",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 30%"},
  economy:{name:"ประหยัดพลังงาน",detail:"ไฟฉายใช้แบตลดลง 25%"},
  quiet:{name:"ย่องเบา",detail:"ระยะได้ยินฝีเท้าของคุณลดลง 40%"},
@@ -76,7 +77,7 @@ export function updateInstinct(game){
  }
 }
 export function publicHuman(p){
- const {perk,therapyRemaining,adrenalinePending,adrenalineTime,adrenalineWait,teamspiritTime,teamspiritSeq,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,work,impactCue,downCount,romanResult,lightStunsLeft,lightStunsTotal,...visible}=p;
+ const {perk,secondWind,rescuing,rescueCompleteUntil,therapyRemaining,adrenalinePending,adrenalineTime,adrenalineWait,teamspiritTime,teamspiritSeq,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,work,impactCue,downCount,romanResult,lightStunsLeft,lightStunsTotal,...visible}=p;
  return visible;
 }
 export function revealedRoundPerks(game){
