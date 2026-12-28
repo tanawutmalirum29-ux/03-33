@@ -26,7 +26,7 @@ for(const dormV2 of [false,true]){
  hit(g,p);assert(p.adrenalinePending);assert.equal(p.adrenalineTime,4);assert.equal(p.adrenalineWait,60);
  assert.equal(g.ghost.catches,1);assert.equal(g.ghost.delay,2.8);near(g.seconds,seconds-.025);
  assert(!p.downed&&!p.impactCue);assert.equal(downCount(p),0);
- assert.equal(humanSpeedMultiplier(p,true),1.5);assert.equal(humanSpeedMultiplier(p,false),1);
+ assert.equal(humanSpeedMultiplier(p),1.5);
  assert.equal(stateFor(g,0).players[0].adrenalineTime,4);
  for(const k of ["perk","adrenalineTime","adrenalinePending","adrenalineWait"])assert(!(k in publicHuman(p)));
  deactivate(g.ghost);
@@ -48,14 +48,14 @@ test("solo final strike permits four seconds but cannot avert mandatory death; f
  const q=newGame([0,1,2],{ghostSlot:2,ghostPerk:"silent",humanPerks:{0:"adrenaline"},rescuePilot:true}),r=q.players[0];
  finalHeart(r);r.downCount=3;hit(q,r);assert(r.eliminated);assert(!r.adrenalinePending);
 });
-test("team spirit genuine down grants other living teammates one running-only timed boost",()=>{
+test("team spirit genuine down grants other living teammates one timed walking boost",()=>{
  const g=newGame([0,1,2,3,4],{dormV2:true,ghostSlot:4,ghostPerk:"silent",humanPerks:{0:"teamspirit",1:"teamspirit",2:"composure"},rescuePilot:true});
  const [p,q,r,s]=Object.values(g.players);s.eliminated=true;finalHeart(p);hit(g,p);deactivate(g.ghost);
  assert(p.downed);assert(!p.teamspiritTime);assert.equal(q.teamspiritTime,4);assert.equal(r.teamspiritTime,4);assert(!s.teamspiritTime);
- assert.equal(humanSpeedMultiplier(r,true),1.15);assert.equal(humanSpeedMultiplier(r,false),1);
- r.recoveryTime=3;r.perk="recovery";assert.equal(humanSpeedMultiplier(r,true),1.15);assert(!("teamspiritTime" in publicHuman(r)));
- ticks(g,80);near(r.teamspiritTime,2);assert(beginDown(g,q,{...q}));assert.equal(r.teamspiritTime,4);assert.equal(humanSpeedMultiplier(r,true),1.15);
- ticks(g,159);near(r.teamspiritTime,.025);ticks(g,1);assert.equal(r.teamspiritTime,0);assert.equal(humanSpeedMultiplier(r,true),1);
+ assert.equal(humanSpeedMultiplier(r),1.15);
+ r.recoveryTime=3;r.perk="recovery";assert.equal(humanSpeedMultiplier(r),1.15);assert(!("teamspiritTime" in publicHuman(r)));
+ ticks(g,80);near(r.teamspiritTime,2);assert(beginDown(g,q,{...q}));assert.equal(r.teamspiritTime,4);assert.equal(humanSpeedMultiplier(r),1.15);
+ ticks(g,159);near(r.teamspiritTime,.025);ticks(g,1);assert.equal(r.teamspiritTime,0);assert.equal(humanSpeedMultiplier(r),1);
 });
 test("continuous instinct senses active cloaked same-floor hunter through walls, never across floors",()=>{
  const g=newGame([0,1,2,3],{dormV2:true,ghostSlot:2,ghostPerk:"silent",secondGhost:{slot:3,type:"blackout",perk:"silent"},humanPerks:{0:"instinct"},rescuePilot:true});

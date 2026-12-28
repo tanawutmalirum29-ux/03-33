@@ -1,5 +1,5 @@
 import {MathUtils} from "three";
-import {BASE_SPEED,GHOST_SPRINT} from "./movement-speeds.js";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import {OSMAN} from "./osman-world.js";
 import {OSMAN_CAMERA_MODEL} from "./osman-camera-model.js";
 import {GHOST_ATTACKS,HIT_RECOVERY_SECONDS} from "./ghost-combat.js";
@@ -77,7 +77,7 @@ function swing(attack){
 
 function locomotion(r,state,dt,t,blocked,action,shutter,sag,recoil){
   const g=r.gait,k=dt?1-Math.exp(-dt*13):1;
-  const speed=blocked?0:clamp(Number(state.moving??state.motion)||0,0,GHOST_SPRINT*1.4);
+  const speed=blocked?0:clamp(Number(state.moving??state.motion)||0,0,FAST_GAIT_SPEED*1.4);
   r.speed=lerp(r.speed,speed,k);
   g.weight=lerp(g.weight,ease(speed,0,.73),k);
   g.crouch=lerp(g.crouch,state.crouch&&!blocked?1:0,k);
@@ -88,8 +88,8 @@ function locomotion(r,state,dt,t,blocked,action,shutter,sag,recoil){
     g.heading+=Math.atan2(sin(diff),cos(diff))*(g.weight<.16?1:k);
   }
   const w=g.weight,dx=sin(g.heading),dz=cos(g.heading);
-  const pace=clamp(r.speed/(BASE_SPEED*OSMAN.speed),0,1);
-  const run=ease(r.speed,BASE_SPEED*OSMAN.speed,GHOST_SPRINT*OSMAN.speed);
+  const pace=clamp(r.speed/BASE_SPEED,0,1);
+  const run=ease(r.speed,BASE_SPEED,FAST_GAIT_SPEED);
   const cycle=(.88+.78*pace+.69*run)*(1-.28*Math.abs(dx)-.28*g.crouch);
   r.phase=(r.phase+dt*(speed||r.speed*.24)/cycle)%1;
   const angle=2*PI*r.phase,load=sin(angle-.14)*w,lead=cos(angle)*w;

@@ -1,30 +1,20 @@
-import { huntPressure } from "./investigation.js";
 import { photoDimension } from "./world-dimension.js";
 
-// Ordinary movement: every ghost is faster than a human in the same mode.
-// Slows, stuns, committed attacks, temporary career/perk boosts and
-// obstacles remain explicit counterplay rather than hidden speed cheats.
-import {BASE_SPEED,HUMAN_WALK,GHOST_SPRINT,WALK_SCALE} from "./movement-speeds.js";
-export {BASE_SPEED,HUMAN_WALK,HUMAN_SPRINT,GHOST_SPRINT} from "./movement-speeds.js";
+import {BASE_SPEED} from "./movement-speeds.js";
+export {BASE_SPEED,HUMAN_WALK} from "./movement-speeds.js";
+
+// Difficulty changes decisions and perception. Tracking a clue, stage
+// changes and investigation pressure never grant a movement bonus.
 export const GHOST_PROFILES=Object.freeze({
- easy:Object.freeze({speed:.85,memory:1.8,soundMemory:1.8,maxSoundMemory:9,patrol:34,chase:5.08,scan:5.5}),
- normal:Object.freeze({speed:1,memory:3.2,soundMemory:3.5,maxSoundMemory:14,patrol:27,chase:5.43,scan:3.8}),
- hard:Object.freeze({speed:1.11,memory:4.5,soundMemory:5,maxSoundMemory:18,patrol:21,chase:5.8,scan:2.3}),
+ easy:Object.freeze({memory:1.8,soundMemory:1.8,maxSoundMemory:9,patrol:34,scan:5.5}),
+ normal:Object.freeze({memory:3.2,soundMemory:3.5,maxSoundMemory:14,patrol:27,scan:3.8}),
+ hard:Object.freeze({memory:4.5,soundMemory:5,maxSoundMemory:18,patrol:21,scan:2.3}),
 });
 export const ghostProfile=g=>GHOST_PROFILES[g.difficulty]||GHOST_PROFILES.normal;
 export const teamHunt=game=>(game.investigation?.teamSize??Object.keys(game.players||{}).length)>1;
-export function botSpeed(game){
- const base=BASE_SPEED+WALK_SCALE*((game.stage==="search"?0:.12)+(game.stage==="exit"?.12:0));
- return Math.max(HUMAN_WALK+.15*WALK_SCALE,Math.min(4.35*WALK_SCALE,base*ghostProfile(game.ghost).speed*(1+huntPressure(game))));
-}
+export const botSpeed=()=>BASE_SPEED;
+export const botChaseSpeed=botSpeed;
 export const patrolInterval=game=>teamHunt(game)?ghostProfile(game.ghost).patrol:8;
-export function botChaseSpeed(game){
- const g=game.ghost,base=botSpeed(game);
- // Both solo and multiplayer use the same chase rule. The ghost may run
- // toward a real remembered cue, not live coordinates through a wall.
- return g.slot===null&&g.trail&&!g.search
-  ?Math.min(GHOST_SPRINT,Math.max(ghostProfile(g).chase,base+.2)):base;
-}
 
 // A patrol on a one-wing map otherwise crosses the same corridor again
 // almost immediately. Look around at the destination before departing.

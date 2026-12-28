@@ -1,5 +1,5 @@
 import * as T from "three";
-import {BASE_SPEED,GHOST_SPRINT} from "./movement-speeds.js";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import {SHADOW} from "./shadow-skill.js";
 import {height,onStair} from "./stairs.js";
 import {crossStair} from "./dorm-plan.js";
@@ -86,7 +86,7 @@ function changeForm(r,state,dt){
 // clears the ground, with the shoulders and wrists trailing the hips.
 function gait(r,state,dt,yaw){
  const g=r.gait,paused=state.delay||state.stun||state.active===false||state.wardrobeSearch||state.doorPush||state.listenTime;
- const speed=paused?0:clamp(Number(state.moving)||0,0,GHOST_SPRINT*1.3);
+ const speed=paused?0:clamp(Number(state.moving)||0,0,FAST_GAIT_SPEED*1.3);
  const k=dt?1-Math.exp(-dt*13):1;
  r.speed=lerp(r.speed,speed,k);
  g.weight=lerp(g.weight,smoothstep(speed,0,.85),k);
@@ -99,7 +99,7 @@ function gait(r,state,dt,yaw){
   g.dirX=sin(angle);g.dirZ=cos(angle);
  }
  const pace=clamp(r.speed/BASE_SPEED,0,1);
- const run=g.run=smoothstep(r.speed,BASE_SPEED,GHOST_SPRINT);
+ const run=g.run=smoothstep(r.speed,BASE_SPEED,FAST_GAIT_SPEED);
  const cycle=(.82+.66*pace+.77*run)*(1-.24*r.crouch-.22*Math.abs(g.dirX));
  r.phase=(r.phase+dt*(speed||r.speed*.22)/cycle)%1;
  const duty=.59-.19*run+.046*r.crouch,stride=cycle*duty*.5*g.weight;

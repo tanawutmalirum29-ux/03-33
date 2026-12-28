@@ -181,7 +181,7 @@ const liveMinimap=createLiveMinimap($("liveMinimap"),$("liveMinimapCanvas"),$("l
 let wasSpectator = false;
 const keys = new Set();
 let osmanProtectPointer=null,seenOsmanCapture=null,seenOsmanNotice=0,seenOsmanWorld=0;
-const stick = { right: 0, forward: 0, run: false };
+const stick = { right: 0, forward: 0 };
 const held = (code) => Number(keys.has(code));
 const active = () => game && !paused && !finished && !playing() && !teamUI.open && !practiceUI.isOpen;
 const ownHunter=()=>game&&me!=null?hunters(game).find(g=>g.slot===me):null;
@@ -1594,7 +1594,7 @@ function photoPressed(){
 function photoHeld(){return photoPressed()&&photoReady(actor());}
 function sendPhotoRelease(){
   if(game&&lobby&&!hosting()&&actor()?.job==="journalist"&&!spectating()){
-    lobby.send({type:"input",input:{...aimForControls(),...motionAxes(),run:false,light:view.light,lightLife:view.lightLife,photoHold:false}});
+    lobby.send({type:"input",input:{...aimForControls(),...motionAxes(),light:view.light,lightLife:view.lightLife,photoHold:false}});
   }
 }
 function releasePhotoPointer(){
@@ -1888,7 +1888,7 @@ function releaseCapture(id) {
 function stopMovement() {
   const id = movement?.id;
   movement = null;
-  Object.assign(stick, { right: 0, forward: 0, run: false });
+  Object.assign(stick, { right: 0, forward: 0 });
   const pad = $("stick");
   pad.hidden = true;
   pad.firstElementChild.style.transform = "";
@@ -1912,11 +1912,11 @@ function clearControls() {
   const opening=game&&!hunting()&&actor()?.exitPose;
   const wasPhoto=photoPointer!=null||keys.has("KeyR")||actor()?.photoAiming;
   releasePhotoPointer();
-  if(wasPhoto&&game&&lobby&&!hosting())lobby.send({type:"input",input:{...aimForControls(),forward:0,right:0,run:false,light:view.light,lightLife:view.lightLife,photoHold:false}});
+  if(wasPhoto&&game&&lobby&&!hosting())lobby.send({type:"input",input:{...aimForControls(),forward:0,right:0,light:view.light,lightLife:view.lightLife,photoHold:false}});
   questUI.stopHold();
   closeLift({capture:false});
   traceGesture.cancel();
-  if(traceCommands.length&&game&&lobby&&!hosting()&&lobby.send({type:"input",input:{...aimForControls(),forward:0,right:0,run:false,light:view.light,lightLife:view.lightLife,trace:traceCommands}}))traceCommands=[];
+  if(traceCommands.length&&game&&lobby&&!hosting()&&lobby.send({type:"input",input:{...aimForControls(),forward:0,right:0,light:view.light,lightLife:view.lightLife,trace:traceCommands}}))traceCommands=[];
   keys.clear();dollAction=null;
   use = ward = skill = drop = channel = attack = perk = false;
   stopLook();
@@ -1926,7 +1926,7 @@ function clearControls() {
     else{
       // Preserve valid aim/axes shape for both maps. Cancel and all cleared
       // actions are sent once; a frozen tab cannot continue working.
-      lobby?.send({type:"input",input:{...aimForControls(),forward:0,right:0,run:false,light:view.light,lightLife:view.lightLife,use:"exit:cancel"}});
+      lobby?.send({type:"input",input:{...aimForControls(),forward:0,right:0,light:view.light,lightLife:view.lightLife,use:"exit:cancel"}});
       use="exit:cancel";
     }
     stopExitOpeningSounds();
@@ -2034,7 +2034,7 @@ const pad = $("stick");
 function startMovement(e, point) {
   pad.hidden = false;
   // On near-square screens keep the drawing clear of the first column.
-  // The gesture origin and sprint threshold still follow the actual finger.
+  // The gesture origin still follows the actual finger.
   const extra=$("shadowRangeInfo").hidden?0:Math.min(0,$("shadowRangeInfo").offsetLeft);
   const grid=$("actionGrid"),belt=$("belt");
   let edge=grid.offsetWidth?grid.offsetLeft+extra:point.width;
@@ -2056,9 +2056,9 @@ function joystick(e) {
     stopMovement();
     return;
   }
-  const { right, forward, run, thumbX, thumbY } = stickMotion(
+  const { right, forward, thumbX, thumbY } = stickMotion(
     e.clientX - movement.x, e.clientY - movement.y, movement.turned, movement.radius);
-  Object.assign(stick, { right, forward, run });
+  Object.assign(stick, { right, forward });
   pad.firstElementChild.style.transform = "translate(" + thumbX + "px," + thumbY + "px)";
 }
 canvas.onpointerdown = (e) => {
@@ -2534,7 +2534,7 @@ function refreshHUD() {
   $("goal").textContent = short.hint+(game.rescuePilot&&downCount(p)>=RESCUE_RULES.maxDowns?" · ล้มอีกครั้งหมดชีวิต":"");
   if(p.adrenalinePending){
     $("objective").textContent="อะดรีนาลีน · จะล้มใน "+Math.ceil(p.adrenalineTime*10)/10+" วิ";
-    $("goal").textContent="วิ่ง +50% · หาที่ปลอดภัยก่อนล้ม";
+    $("goal").textContent="ความเร็ว +50% · หาที่ปลอดภัยก่อนล้ม";
   }else if(p.teamspiritTime>0){
     $("goal").textContent+=" · แรงใจเพื่อน +15% "+Math.ceil(p.teamspiritTime)+" วิ";
   }
@@ -2712,15 +2712,15 @@ function update(now, dt) {
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,TRACE_COMMAND_LIMIT)}:{}),
     ...axes,
-    crouch,run: !crouch&&!!(held("ShiftLeft") || held("ShiftRight") || stick.run),
+    crouch,
   };
-  if(actor()?.vault)Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
+  if(actor()?.vault)Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(view.traceAim||actor()?.traceChannel)Object.assign(input,{use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
-  if(actor()?.traceChannel)Object.assign(input,{forward:0,right:0,run:false});
-  if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
-  if(questUI.open)Object.assign(input,{forward:0,right:0,run:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
-  if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
-  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(actor()?.traceChannel)Object.assign(input,{forward:0,right:0});
+  if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(questUI.open)Object.assign(input,{forward:0,right:0,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
+  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed()){delete input.dollAction;delete input.shadowHold;}
   if(practiceUI.isOpen||spectating()||downed()||priorDead||questUI.open){delete input.photoProtect;delete input.taskLink;delete input.taskLinkBusy;}
   if (hosting()) {

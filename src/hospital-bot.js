@@ -262,14 +262,14 @@ function steerHospital(p,target,input,aim=null,dt=.025){
   // overshoot a narrow but valid waypoint into a wall/car, permanently
   // stranding a bot. Stop precisely at the node using the real step speed.
   const freshRunner=input.skill&&p.job==="runner"&&!p.recharge&&!p.power?1.2:1;
-  const speed=(input.run?RULES.sprint:RULES.walk)*boost(p,input.run)*freshRunner;
+  const speed=RULES.walk*boost(p)*freshRunner;
   const amount=Math.min(1,d/Math.max(.00001,dt*speed));
   input.forward=amount*(-Math.sin(input.yaw)*dx-Math.cos(input.yaw)*dz)/d;
   input.right=amount*(Math.cos(input.yaw)*dx-Math.sin(input.yaw)*dz)/d;
   return input;
 }
 export function hospitalNavigateInput(game,p,goal,dt){
- const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false};
+ const input={yaw:p.yaw,pitch:0,forward:0,right:0,light:false};
  const {at,use,walkingStairs}=leg(game,p,goal);if(!at)return input;
  if(use&&range(p,at)<1.1&&hospitalTravel(game,p)?.port?.id===at.id)return {...input,use};
  let n=walkingStairs?at:hospitalWaypoint(p,at,game);
@@ -285,7 +285,7 @@ export function hospitalNavigateInput(game,p,goal,dt){
 // deterministic QA of a chosen escape, without injecting a position or
 // modifying game state. The engine still decides every pickup, move and hit.
 export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
-  const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:true,light:false};
+  const input={yaw:p.yaw,pitch:0,forward:0,right:0,light:false};
   if(!p||p.eliminated||p.downed||p.transit)return input;
   if(p.hidden)return {...input,use:true};
   if(p.camera!=null)return {...input,use:true};
@@ -326,7 +326,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
       if(own)goal=own;
     }
   }
-  if(p.exitPose&&!hunter&&!ally)return {...input,light:false,run:false,skill:false};
+  if(p.exitPose&&!hunter&&!ally)return {...input,light:false,skill:false};
   if(!goal||goal.kind==="panel"&&!hasFuse(p))return input;
   if(isHospitalSupport(goal)&&!hunter&&!ally){const action=hospitalSupportUse(game,p,goal,input);if(action)return action;}
   const nearGoal=p.floor===goal.floor&&range(p,goal)<1.1&&sight(p,goal,game);
@@ -511,7 +511,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   if(d<.01)return;
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
   if(botVault(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0}))return;
-  const f=Math.min(1,dt*botChaseSpeed(game)*scale*(g.beamResisting||1)/d);
+  const f=Math.min(1,dt*botChaseSpeed(game)*scale*boost(g)/d);
   const x=hospitalStairStep(g,g.x+(n.x-g.x)*f,g.z);
   if(hospitalClear(x.x,x.z,x.floor,game))Object.assign(g,{x:x.x,z:x.z,floor:x.floor});
   const z=hospitalStairStep(g,g.x,g.z+(n.z-g.z)*f);

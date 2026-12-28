@@ -64,5 +64,5 @@ export function journalistBotAim(game,p,input){
  const g=visible[0];
  if(!g||distance(p,g)<3.2)return input;
  const {yaw,pitch}=angles(p,g);
- return {...input,yaw,pitch,photoHold:true,forward:0,right:0,run:false,skill:false};
+ return {...input,yaw,pitch,photoHold:true,forward:0,right:0,skill:false};
 }

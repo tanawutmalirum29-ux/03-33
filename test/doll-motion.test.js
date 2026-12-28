@@ -5,7 +5,7 @@ import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
 import {sampleDollStep} from "../src/doll-gait.js";
 import {newGame} from "../src/game.js";
 import {stunGhost} from "../src/abilities.js";
-import {BASE_SPEED,GHOST_SPRINT} from "../src/hunt-tuning.js";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "../src/movement-speeds.js";
 
 const make=()=>makeGhostModel({plain:new T.MeshBasicMaterial()},"doll");
 const move=(root,speed)=>poseGhost(root,{active:true,moving:speed,motionX:0,motionZ:speed},1/60);
@@ -27,7 +27,7 @@ test("doll lifts before swinging at a walk, then runs with flight, forward lean 
     }
     return {air,lean:lean/60,arc:high-low};
   }
-  const slow=cycle(BASE_SPEED),fast=cycle(GHOST_SPRINT);
+  const slow=cycle(BASE_SPEED),fast=cycle(FAST_GAIT_SPEED);
   assert.equal(slow.air,0);assert(fast.air>0);
   assert(fast.lean>slow.lean+.15&&fast.arc>slow.arc*1.45);
 });
@@ -37,13 +37,13 @@ test("stun kicks back, catches on one shoe, buckles and releases on the host cou
   for(const [seconds,perk,hz] of [[3,"lightborn",20],[3,null,60],[5,"lightborn",60],[5,null,120]]){
     const game=newGame([0,1],{ghostSlot:1,ghostType:"doll"}),g=game.ghost;
     game.installed=2;Object.assign(g,{active:true,delay:0,perk});
-    for(let i=0;i<60;i++)move(root,GHOST_SPRINT);
+    for(let i=0;i<60;i++)move(root,FAST_GAIT_SPEED);
     assert(stunGhost(game,seconds));
     const duration=g.stun;
     for(let i=1;i<=Math.ceil(duration*hz);i++){
       const age=i/hz;
       g.stun=Math.max(0,duration-age);
-      poseGhost(root,{...g,moving:GHOST_SPRINT},1/hz,age);
+      poseGhost(root,{...g,moving:FAST_GAIT_SPEED},1/hz,age);
       if(i===hz/10){
         assert(r.spine.rotation.x<-.18&&r.arms[1].shoulder.rotation.z>.88);
         assert(r.head.rotation.x<-.15);
@@ -72,7 +72,7 @@ test("hair tips and hem lag a stop, keep the mask, cap and belt rigid, freeze ex
   const [{attr,base}]=r.dollGait.cloth,skirt=attr.array;
   const {start,end}=r.bobRange;
   const offset=(a,b)=>a.reduce((peak,x,i)=>Math.max(peak,Math.abs(x-b[i])),0);
-  for(let i=0;i<65;i++)move(root,GHOST_SPRINT);
+  for(let i=0;i<65;i++)move(root,FAST_GAIT_SPEED);
   const moving=hair.slice(),hem=skirt.slice();
   assert(offset(hair,original)>.012&&offset(skirt,base)>.04);
   poseGhost(root,{frozen:true,stun:1},.1);
@@ -97,7 +97,7 @@ test("front folds clear the raised porcelain knees through a sprint, backpedal a
   const p=new T.Vector3(),nearest=new T.Vector3(),axis=new T.Line3();
   for(const direction of [1,-1,0]){
     for(let i=0;i<45;i++){
-      poseGhost(root,{active:true,moving:GHOST_SPRINT,motionX:0,motionZ:direction*GHOST_SPRINT,
+      poseGhost(root,{active:true,moving:FAST_GAIT_SPEED,motionX:0,motionZ:direction*FAST_GAIT_SPEED,
         stun:direction===0?1-i/60:0},1/60);
       for(const {hip,knee} of r.dollGait.legs){
         axis.set(hip,knee);

@@ -1,3 +1,4 @@
+import {MOVEMENT_SCALE} from "./movement-speeds.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { ghostListeningMultiplier } from "./survivor-perks.js";
 // Shared authoritative powers. No client can request a destination.
@@ -8,7 +9,7 @@ import { onStair } from "./stairs.js";
 import { cctvUnlocked } from "./power.js";
 import { ghostCanSee } from "./hearing.js";
 
-export const DASH=Object.freeze({distance:7,windup:.35,speed:12,impact:.8});
+export const DASH=Object.freeze({distance:7,windup:.35,speed:12*MOVEMENT_SCALE,impact:.8});
 export const isCloaked=g=>!!g&&(g.cloaked===true||(g.type==="blackout"&&g.power>0));
 export const dashing=g=>!!g?.dash;
 // Fixed-distance dashes are not a short-range attack. A bot uses one only if
@@ -17,7 +18,7 @@ export const dashing=g=>!!g?.dash;
 export function tacticalDashYaw(game,p){
  const g=game.ghost,range=distance(g,p);
  if(g.type!=="warden"||g.slot!==null||!p||g.floor!==p.floor||!Number.isFinite(range)||range<=2.1||
-    !Number.isFinite(p.yaw)||!Number.isFinite(p.motion)||p.motion<2.6||p.downed||p.shield||onStair(g)||!ghostCanSee(g,p,game))return null;
+    !Number.isFinite(p.yaw)||!Number.isFinite(p.motion)||p.motion<2.6*MOVEMENT_SCALE||p.downed||p.shield||onStair(g)||!ghostCanSee(g,p,game))return null;
  const dx=p.x-g.x,dz=p.z-g.z;
  const radial=-(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/Math.hypot(dx,dz);
  if(radial<.6)return null;

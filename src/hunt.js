@@ -104,7 +104,7 @@ function stairTarget(g, s) {
   return point(s,sideOf(wanted),TURN);
 }
 
-export function pursue(game, team, dt,pace=1,goal=null) {
+export function pursue(game, team, dt,goal=null) {
   const g = game.ghost;
   const sensed = goal?["@osman-goal",goal]:team.find(([, p]) => ghostCanSee(g,p,game));
   if (sensed) {
@@ -136,7 +136,7 @@ export function pursue(game, team, dt,pace=1,goal=null) {
     // Visit floors independently of where survivors actually are. A seeded
     // random sequence keeps simulated worlds reproducible through snapshots.
     // Search the hallway at each reached waypoint instead of constantly
-    // sweeping both floors at sprint speed. New real cues interrupt.
+    // sweeping both floors. New real cues interrupt.
     if(!game.investigation)g.patrolScan=0;
     if(game.investigation && g.roam && distance(g,g.roam)<.12 && g.patrolScan===undefined)g.patrolScan=ghostProfile(g).scan;
     if(g.patrolScan>0){g.patrolScan=Math.max(0,g.patrolScan-dt);g.yaw+=dt*.50;return;}
@@ -182,7 +182,7 @@ export function pursue(game, team, dt,pace=1,goal=null) {
     }
     next=approach;
   }
-  const k = Math.min(1, (botChaseSpeed(game) * boost(g) * noviceSlow(game,g) * dt * pace) / (distance(g, next) || 1));
+  const k = Math.min(1, (botChaseSpeed(game) * boost(g) * noviceSlow(game,g) * dt) / (distance(g, next) || 1));
   g.yaw = Math.atan2(next.x - g.x, next.z - g.z);
   g.x += (next.x - g.x) * k;
   g.z += (next.z - g.z) * k;

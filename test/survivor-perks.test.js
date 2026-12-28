@@ -42,7 +42,7 @@ test("retired endurance no longer adds time; solidarity accelerates help and rem
  q.perk="solidarity";q.x=p.x+.2;q.z=p.z;assert(startRescue(g,q,0));
  tickRescue(g,2.2,()=>{});assert(p.downed);tickRescue(g,.12,()=>{});assert(!p.downed);
  p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,3,()=>{});assert.equal(p.recoveryTime,undefined);
- assert.equal(humanSpeedMultiplier(p,true),1);assert.equal(humanSpeedMultiplier(p,false),1);
+ assert.equal(humanSpeedMultiplier(p),1);
 });
 test("economy lowers actual flashlight drain and quiet/keen change range, not visibility",()=>{
  const a=world("economy"),b=world("composure");

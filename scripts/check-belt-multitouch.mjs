@@ -1,5 +1,6 @@
 // Real entrypoint and host simulation, controlled corridor fixture.
 // Temporary hooks only; no fake pointer events or selection in the game.
+import {HUMAN_WALK} from "../src/movement-speeds.js";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -29,7 +30,7 @@ window.__fixture=(modern=false)=>{
  addItem(fixture,"key",p);belt.choose(p,0);refreshHUD();
  return window.__read();
 };
-window.__read=()=>{const p=fixture.players[0];return {x:p.x,z:p.z,floor:p.floor,selected:belt.current(p)?.type,light:p.light,requestedLight:view.light,wards:p.items.filter(i=>i.type==="ward").length,running:p.running,motion:p.motion,elapsed:fixture.dorm?.elapsed??(RULES.seconds-fixture.seconds),stickForward:stick.forward,stickRun:stick.run,movePointer:movement?.id??null,captured:!!movement&&canvas.hasPointerCapture(movement.id),keyW:keys.has("KeyW"),items:p.items.map(x=>x.type)};};
+window.__read=()=>{const p=fixture.players[0];return {x:p.x,z:p.z,floor:p.floor,selected:belt.current(p)?.type,light:p.light,requestedLight:view.light,wards:p.items.filter(i=>i.type==="ward").length,running:p.running,motion:p.motion,elapsed:fixture.dorm?.elapsed??(RULES.seconds-fixture.seconds),stickForward:stick.forward,movePointer:movement?.id??null,captured:!!movement&&canvas.hasPointerCapture(movement.id),keyW:keys.has("KeyW"),items:p.items.map(x=>x.type)};};
 window.__down=()=>{const p=fixture.players[0];p.downed={remaining:60,progress:0,helper:null};refreshHUD();};
 `,resolveDir:path.resolve("src")},bundle:true,format:"iife",outfile:path.join(folder,"game.js")});
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:JSON.parse(process.env.CHROMIUM_ARGS||"[]"),headless:true});
@@ -48,7 +49,7 @@ window.__down=()=>{const p=fixture.players[0];p.downed={remaining:60,progress:0,
   if(mobile){
    const cdp=await page.context().newCDPSession(page);
    const origin=await page.evaluate(()=>{const r=document.querySelector("#world").getBoundingClientRect(),turn=document.documentElement.classList.contains("turned"),W=turn?r.height:r.width,H=turn?r.width:r.height,x=W*.22,y=H*.65;return turn?{x:r.right-y,y:r.top+x,turn}:{x:r.left+x,y:r.top+y,turn};});
-   const sprint=!(modern&&width===760),delta=sprint?58:29;
+   const delta=modern&&width===760?29:58;
    const first={x:origin.x,y:origin.y,id:1},moving={x:first.x+(origin.turn?delta:0),y:first.y+(origin.turn?0:-delta),id:1};
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[first]});
    await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[moving]});
@@ -74,10 +75,10 @@ window.__down=()=>{const p=fixture.players[0];p.downed={remaining:60,progress:0,
     assert.equal(wardTap.after.selected,"ward");assert.equal(wardTap.after.wards,1,"selecting not same-item activation");
     assert.equal(keyTap.after.selected,"key");assert.equal(keyTap.after.wards,1);
     for(const proof of [wardTap,keyTap]){
-      for(const s of [proof.during,proof.twoHeld,proof.after]){assert(s.captured);assert.equal(s.movePointer,before.movePointer);assert.equal(s.stickRun,sprint);assert(s.stickForward>.5);}
+      for(const s of [proof.during,proof.twoHeld,proof.after]){assert(s.captured);assert.equal(s.movePointer,before.movePointer);assert.equal(s.running,false);assert(s.stickForward>.5);}
       assert(distance(proof.during,proof.twoHeld)>.2,"host advances with both fingers held");
       const pace=distance(proof.during,proof.twoHeld)/(proof.twoHeld.elapsed-proof.during.elapsed);
-      const expected=sprint?4.7:2.9*(delta/37);
+      const expected=HUMAN_WALK*Math.min(1,delta/37);
       assert(Math.abs(pace-expected)<.25,JSON.stringify({pace,expected,proof}));
     }
     assert(distance(before,keyTap.after)>.1,"actual host advances while secondary finger taps");
@@ -95,7 +96,7 @@ window.__down=()=>{const p=fixture.players[0];p.downed={remaining:60,progress:0,
    const before=await state();await page.keyboard.press("Digit2");await page.waitForTimeout(140);const wardTap=await state();
    await page.keyboard.press("Digit3");await page.waitForTimeout(140);const keyTap=await state();
    assert.equal(wardTap.selected,"ward");assert.equal(keyTap.selected,"key");assert(wardTap.keyW&&keyTap.keyW);assert(distance(before,wardTap)>.1&&distance(wardTap,keyTap)>.1);
-   assert(Math.abs(distance(before,keyTap)/(keyTap.elapsed-before.elapsed)-2.9)<.25,"host continues at walking pace during key presses");
+   assert(Math.abs(distance(before,keyTap)/(keyTap.elapsed-before.elapsed)-HUMAN_WALK)<.25,"host continues at walking pace during key presses");
    assert.equal(keyTap.wards,1);assert.equal(keyTap.requestedLight,false);
    await page.keyboard.up("KeyW");
    result={before,wardTap,keyTap};

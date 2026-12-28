@@ -1,5 +1,5 @@
 import * as T from "three";
-import {BASE_SPEED,GHOST_SPRINT} from "./movement-speeds.js";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import {attackRules,HIT_RECOVERY_SECONDS} from "./ghost-combat.js";
 import {hospitalInspect} from "./hospital-hide-motion.js";
 import {solveGroundLeg} from "./warden-gait.js";
@@ -18,7 +18,7 @@ function gait(r,state,dt,brace,thrust,collapse){
   const yaw=state.modelYaw||0,speed=state.stationary||state.cursedSwapRemaining||state.stun||state.frozen||state.delay?0:
     clamp(Number(state.moving)||0,0,8);
   const ease=dt?1-Math.exp(-dt*15):1;
-  const run=step(speed,BASE_SPEED,GHOST_SPRINT),length=.99+.31*run,duty=.58-.18*run;
+  const run=step(speed,BASE_SPEED,FAST_GAIT_SPEED),length=.99+.31*run,duty=.58-.18*run;
   r.walk=mix(r.walk||0,Math.min(1,speed/.6),ease);
   r.run=mix(r.run||0,run,ease);
   if(speed>.02){

@@ -3,13 +3,13 @@
 // through stance. Upper-body timing is deliberately asymmetric; no change
 // to the host's collision, movement, skill, attack or stun rules.
 import * as T from "three";
-import {BASE_SPEED,GHOST_SPRINT} from "./movement-speeds.js";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import { initDollDrape } from "./doll-drape.js";
 import { solveGroundLeg } from "./warden-gait.js";
 
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t),unit=t=>clamp(t,0,1);
-export const DOLL_GAIT=Object.freeze({walk:BASE_SPEED,run:GHOST_SPRINT,cycleWalk:1.32,cycleRun:1.78});
+export const DOLL_GAIT=Object.freeze({walk:BASE_SPEED,run:FAST_GAIT_SPEED,cycleWalk:1.32,cycleRun:1.78});
 export function sampleDollStep(phase,speed,side=0){
  const u=((phase%1)+1)%1,run=unit((speed-DOLL_GAIT.walk)/(DOLL_GAIT.run-DOLL_GAIT.walk));
  const low=unit(speed/DOLL_GAIT.walk);

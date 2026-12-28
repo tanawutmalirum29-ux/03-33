@@ -30,7 +30,7 @@ test("a tap around the lens walks the host around the tripod before exposing the
       const {x,z}=h;
       tick(game);
       assert.equal(s.world,null);
-      assert(Math.hypot(h.x-x,h.z-z)<=RULES.ghostSpeed*OSMAN.speed*dt+1e-8);
+      assert(Math.hypot(h.x-x,h.z-z)<=RULES.ghostSpeed*dt+1e-8);
       assert(clear(h.x,h.z,h.floor,false,false,game));
     }
     assert(Math.hypot(h.x-pad.x,h.z-pad.z)<.018);

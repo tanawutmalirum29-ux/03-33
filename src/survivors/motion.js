@@ -68,14 +68,14 @@ function arms(r,m,t){
   const cycle=m.phase*2*PI,progress=m.progress??0;
   for(const [i,l] of limbs.entries()){
     const s=l.side,cane=job==="blind"&&s<0;
-    const pump=-s*cos(cycle+.12)*m.pump*cos(m.heading);
+    const pump=-s*cos(cycle-.17)*m.pump*cos(m.heading);
     const active=s>0||twoHanded.has(a);
     // Let the elbow close on the forward swing. The wrist and shoulder
     // follow slightly later, with a smaller arc when sneaking.
     const trail=-s*sin(cycle-.18)*m.pump*cos(m.heading);
     const settle=m.rest*sin(t*2.45+r.p.hips*18-.36*s);
     let arm=.077+pump+.245*run-.12*sneak+.027*settle;
-    let elbow=-.16-.28*weight-.83*run-.45*sneak+.39*pump-.028*settle;
+    let elbow=-.16-.20*weight-.91*run-.45*sneak+.32*pump+.085*trail-.028*settle;
     let spread=job==="blind"?.21:job==="guard"?.215:job==="medic"?.199:.19;
     let inward=.025+run*.21,twist=0;
     spread+=.15*sneak+.09*fear;
@@ -206,10 +206,10 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   const cycle=m.phase*2*PI;
   const breath=sin(t*(2.45+1.7*fear)+r.p.hips*18);
   const base=(job==="blind"?.113:job==="guard"?.036:.015);
-  const bend=base+.19*run+.32*sneak+.33*low+.16*work+.35*rescue+.33*hurt+.22*fall
+  const bend=base+.044*weight*(1-sneak)+.146*run+.32*sneak+.33*low+.16*work+.35*rescue+.33*hurt+.22*fall
     +skill*(job==="guard"?.4:job==="runner"?.056*run:0)+.009*breath;
   spine.rotation.set(lerp(clamp(bend,-.12,.85),job==="medic"?1.64:job==="runner"?1.38:1.33,down),
-    -.21*weight*cos(cycle)*cos(m.heading)+look*.46+.1*low,
+    -.21*weight*cos(cycle-.1)*cos(m.heading)+look*.46+.1*low,
     -.04*weight*sin(cycle)+m.shift*1.5-.083*hurt+.025*m.fear*sin(t*7));
   const counter=-spine.rotation.x*.68-pitch*.91+.27*read+.26*work+.19*low+.17*rescue+.21*fall;
   neck.rotation.set(counter*.46,look*.52,-.014*weight*sin(cycle-.35));

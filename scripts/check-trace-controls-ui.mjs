@@ -51,9 +51,9 @@ window.__traceLookAway=()=>{const g=game.ghost;for(let i=0;i<24;i++){const yaw=i
   const button=async()=>{const r=await page.locator("#perkAction").boundingBox();return [r.x+r.width/2,r.y+r.height/2]};
   let from=await setup();let [bx,by]=await button();await dispatch("touchStart",[[1,bx,by]]);let a=await tick();assert(a.aim&&a.hold,JSON.stringify({map,from,a,bx,by,aria:await page.locator("#perkAction").getAttribute("aria-label")}));assert(await page.locator("#perkAction .perkUses").isHidden());const cancelButton=page.locator("#traceCancel");assert(await cancelButton.isVisible());
   // Begin left movement after aim (previous code blocked this), then move
-  // both touches: right thumb drags up, left thumb pushes into sprint.
+  // both touches: right thumb drags up, left thumb pushes to full walking pace.
   await dispatch("touchStart",[[1,bx,by],[2,105,285]]);await dispatch("touchMove",[[1,bx-24,by-85],[2,105,200]]);let b=await tick();
-  assert(b.hold&&b.aim&&b.stick.forward>0&&b.stick.run,JSON.stringify(b));assert(b.pitch>a.pitch&&b.yaw!==a.yaw);assert(Math.hypot(b.x-from.x,b.z-from.z)>0,JSON.stringify(b));
+  assert(b.hold&&b.aim&&b.stick.forward>0&&!b.stick.run,JSON.stringify(b));assert(b.pitch>a.pitch&&b.yaw!==a.yaw);assert(Math.hypot(b.x-from.x,b.z-from.z)>0,JSON.stringify(b));
   await dispatch("touchMove",[[1,bx+16,by+10],[2,105,200]]);let c=await tick();assert(c.aim&&c.pitch<b.pitch&&c.yaw!==b.yaw);assert(Math.hypot(c.x-b.x,c.z-b.z)>0);
   // Chromium can acknowledge touchCancel before it delivers pointercancel.
   // Let that browser event reach the captured button before stepping the host.

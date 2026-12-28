@@ -2,26 +2,64 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import {newGame,step,RULES} from "../src/game.js";
-import {jobs,ghosts} from "../src/abilities.js";
+import {jobs,ghosts,GUARD_DASH} from "../src/abilities.js";
 import {makeHuman,poseHuman} from "../src/human-models.js";
 import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
 import {photoStride} from "../src/survivors/stride.js";
-import {OSMAN} from "../src/osman-world.js";
+import {sanitizeRemoteInput} from "../src/online.js";
+import {DASH} from "../src/ghost-powers.js";
+import {SHADOW} from "../src/shadow-skill.js";
+import {ROMAN_WALL} from "../src/roman-wall-geometry.js";
+import {RESCUE_RULES} from "../src/rescue.js";
 
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
-test("walking and sneaking at half pace leave sprint and Osman's multiplier intact",()=>{
-  for(const type of Object.keys(ghosts)){
-    const game=newGame([0,1],{ghostSlot:1,ghostType:type,spawnRandom:()=>.5});
+const forward={yaw:0,pitch:0,forward:1,right:0};
+test("every job and hunter has one role speed for local and remote movement",()=>{
+  const types=Object.keys(ghosts);
+  for(const [i,job] of Object.keys(jobs).entries()){
+    const type=types[i%types.length];
+    const game=newGame([0,1],{careers:{0:job},ghostSlot:1,ghostType:type,spawnRandom:()=>.5});
     const h=game.ghost,p=game.players[0];
+    assert.equal(p.job,job);assert.equal(h.type,type);
     Object.assign(h,{floor:3,x:0,z:-4,active:true,wakeRemaining:0});
     Object.assign(p,{floor:3,x:14.2,z:-4,power:0});
-    for(const [mode,human,hunter] of [["walk",1.45,1.825],["crouch",.65,.725],["run",4.7,5.8]]){
-      const input={yaw:0,pitch:0,forward:1,right:0,crouch:mode==="crouch",run:mode==="run"};
+    const remote=sanitizeRemoteInput({...forward,run:true,right:2});
+    assert(!remote.run);
+    for(const [input,human,hunter] of [
+      [forward,1.45,1.825],[{...forward,crouch:true,run:true},.65,.725],
+      [{...forward,run:true},1.45,1.825],[remote,1.45,1.825],
+      [{...forward,forward:-1},1.45,1.825],[{...forward,forward:0,right:.5},.725,.9125],
+    ]){
       step(game,{0:{...input},1:{...input}},.025);
-      assert(Math.abs(p.motion-human)<1e-7,mode);
-      assert(Math.abs(h.motion-hunter*(type==="osman"?OSMAN.speed:1))<1e-7,type+" "+mode);
+      assert(Math.abs(p.motion-human)<1e-7,job);
+      assert(Math.abs(h.motion-hunter)<1e-7,type);
+      assert.equal(p.running,false,job);
     }
   }
+});
+
+test("bot pursuit uses the same measured walking speed as a controlled hunter",()=>{
+  for(const difficulty of ["easy","normal","hard"]){
+    const game=newGame([0,1],{ghostType:"doll",difficulty,investigation:true});
+    Object.assign(game.ghost,{floor:3,x:0,z:-4,active:true,wakeRemaining:0,delay:0});
+    Object.assign(game.players[0],{floor:3,x:0,z:-8,shield:0,light:false});
+    step(game,{},.025);
+    assert(game.ghost.trail,difficulty);
+    assert(Math.abs(game.ghost.motion-RULES.ghostSpeed)<1e-7,difficulty);
+  }
+});
+
+test("travel speed halves without changing skill distance or interaction timers",()=>{
+  assert.equal(RESCUE_RULES.crawl,.325);
+  assert.equal(ROMAN_WALL.humanVault,1.7);assert.equal(ROMAN_WALL.hunterVault,2.3);
+  assert.equal(GUARD_DASH.speed,4.5);assert.equal(GUARD_DASH.distance,5);
+  assert.equal(jobs.guard.duration,5/4.5);
+  assert.equal(DASH.speed,6);assert.equal(DASH.distance,7);assert.equal(DASH.windup,.35);
+  assert.equal(SHADOW.travel,.30);assert.equal(SHADOW.distance,2);
+  const game=newGame([0,1],{careers:{0:"runner"},ghostSlot:1});
+  const p=game.players[0];Object.assign(p,{floor:3,x:0,z:-4,power:0});
+  step(game,{0:{...forward,skill:true}},.025);
+  assert(Math.abs(p.motion-1.2*RULES.walk)<1e-7);assert(!p.running);
 });
 
 test("all survivor walk cycles match the stride used for a frozen pose",()=>{
@@ -35,7 +73,11 @@ test("all survivor walk cycles match the stride used for a frozen pose",()=>{
       const before=r.motion.phase;
       poseHuman(obj,{...p,moving:p.motion},.05,1);
       assert.notEqual(r.motion.phase,before,job);
-      assert(r.limbs.every(l=>Number.isFinite(l.knee.rotation.x)),job);
+      for(let frame=0;frame<65;frame++){
+        poseHuman(obj,{...p,moving:p.motion},1/60,1+frame/60);
+        assert(r.limbs.some(l=>l.step.contact),job+" must always have a foot planted");
+        assert(r.limbs.every(l=>Number.isFinite(l.knee.rotation.x)),job);
+      }
     }
   }
 });

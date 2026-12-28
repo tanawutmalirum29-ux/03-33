@@ -16,9 +16,9 @@ export function movementSide(point) {
 export function stickMotion(dx, dy, turned = false, radius = 31) {
   const [x, y] = logicalDelta(dx, dy, turned);
   const d = Math.hypot(x, y);
-  // Preserve the original movement and sprint sensitivity. Scale the visible
+  // Clamp analog input to full walking speed. Scale the visible
   // thumb travel separately so it remains inside the pad on small screens.
   const k = Math.max(37, d);
-  return { right: x / k, forward: -y / k, run: d > 49,
+  return { right: x / k, forward: -y / k,
     thumbX: x / k * radius, thumbY: y / k * radius };
 }

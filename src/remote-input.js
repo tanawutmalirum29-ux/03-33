@@ -10,7 +10,7 @@ export function expireRemoteInput(inputs,received,slot,now){
   // Ordered Trace start/release edges may still be waiting for a slow host
   // tick. Keep only that bounded control queue; never keep movement/taps.
   const old=inputs[key];
-  if(old.trace?.length)inputs[key]={yaw:old.yaw,pitch:old.pitch,forward:0,right:0,run:false,light:false,trace:old.trace};
+  if(old.trace?.length)inputs[key]={yaw:old.yaw,pitch:old.pitch,forward:0,right:0,light:false,trace:old.trace};
   else delete inputs[key];
   received.delete(key);return true;
 }

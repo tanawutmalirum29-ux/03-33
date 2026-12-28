@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
-import {sampleWardenStep} from "../src/warden-gait.js";
+import {sampleWardenStep,WARDEN_GAIT} from "../src/warden-gait.js";
 import {newGame,step, RULES, stateFor} from "../src/game.js";
 import {botSpeed,botChaseSpeed, GHOST_PROFILES} from "../src/hunt-tuning.js";
 import {walkingDistance,waypoint} from "../src/floor.js";
@@ -32,10 +32,10 @@ test("pleats trail the stride, sleeves gather and the cloth settles after a sudd
    }
    return sum/count;
  }
- move(3.65,70);
+ move(WARDEN_GAIT.walk,70);
  const walking=trail();
  assert(walking<-.02);
- move(5.8,70);
+ move(WARDEN_GAIT.run,70);
  assert(trail()<walking-.01,"run should pull the hem farther behind");
  for(const p of parts)assert(p.attr.array.some((x,i)=>Math.abs(x-p.base[i])>.002));
  const frozen=parts.map(p=>p.attr.array.slice());
@@ -119,7 +119,7 @@ test("Warden rig blends start, turn, run, stop, stun and attack; never mutates r
  assert(r.gait.weight<.01&&r.gait.speed<.01);
 });
 test("all ghost types and difficulty settings outrun ordinary humans while moving, with measured host motion",()=>{
- assert(RULES.ghostSpeed>RULES.walk&&RULES.ghostSprint>RULES.sprint);
+ assert(RULES.ghostSpeed>RULES.walk);
  for(const type of ["warden","doll","blackout"])for(const run of [false,true]){
   const game=newGame([0,1],{ghostSlot:1,ghostType:type});
   Object.assign(game.players[0],{floor:3,x:14.2,z:-4,light:false,job:"runner",power:0});
@@ -132,25 +132,26 @@ test("all ghost types and difficulty settings outrun ordinary humans while movin
  }
  for(const difficulty of Object.keys(GHOST_PROFILES)){
    const g=newGame([0,1],{difficulty});
-   assert(botSpeed(g)>RULES.walk);
+   assert.equal(botSpeed(g),RULES.ghostSpeed);
    g.ghost.trail={x:0,z:-5,floor:3,ttl:2};
-   assert(botChaseSpeed(g)>RULES.sprint);
+   assert.equal(botChaseSpeed(g),RULES.ghostSpeed);
  }
 });
 test("route finds a legal local corner after sliding past bed edge",()=>{
  const at={x:18.165183716863854,z:-.4393800514},goal={x:18.2,z:-3.65};
  assert(waypoint(at,goal));assert(Number.isFinite(walkingDistance(at,goal)));
 });
-test("Warden closes a sprinting survivor gap, but capture still requires a valid timed hit",()=>{
+test("Warden closes the gap while both characters walk, but capture still requires a valid timed hit",()=>{
  const game=newGame([0,1],{ghostSlot:1,ghostType:"warden"});
  const p=game.players[0],g=game.ghost;
  Object.assign(p,{x:0,z:-10,floor:3,job:"runner",power:0,shield:0,light:false});
  Object.assign(g,{x:0,z:-7,floor:3,active:true,delay:0,stun:0,frozen:false});
- const run={yaw:0,pitch:0,forward:1,right:0,run:true,light:false};
- for(let i=0;i<60;i++)step(game,{0:{...run},1:{...run}},.025);
+ const walk={yaw:0,pitch:0,forward:1,right:0,light:false};
+ const steps=Math.ceil(1.55/((RULES.ghostSpeed-RULES.walk)*.025));
+ for(let i=0;i<steps;i++)step(game,{0:{...walk},1:{...walk}},.025);
  assert(Math.hypot(p.x-g.x,p.z-g.z)<1.5,"hunter must close initial 3 m gap");
  assert.equal(g.catches,0,"contact alone cannot capture");
- const still={...run,forward:0,run:false};
+ const still={...walk,forward:0};
  step(game,{0:{...still},1:{...still,attack:true}},.025);
  for(let i=0;i<26;i++)step(game,{0:{...still},1:{...still}},.025);
  assert.equal(g.catches,1,"valid windup and impact captures when target remains in reach");

@@ -57,11 +57,11 @@ export function gait(r,m,state,dt,t){
   const dx=sin(m.heading),dz=cos(m.heading);
   const length=strideLength(job,speed,run,sneak,down,dx);
   m.stride=length;
-  const duty=lerp(lerp(.53,.34,run),.63,sneak);
+  const duty=lerp(lerp(.56,.34,run),.63,sneak);
   m.phase=Number.isFinite(state.photoPosePhase)?state.photoPosePhase:(m.phase+dt*speed/length)%1;
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
-  m.pump=armSwing(job)*weight*(.54+.61*run-.29*sneak);
+  m.pump=armSwing(job)*weight*(.64+.51*run-.39*sneak);
   // Shift weight between planted feet at rest. Ease out as the first
   // step lands, or while a task needs a stable base.
   const aid=m.treatment;
@@ -69,7 +69,7 @@ export function gait(r,m,state,dt,t){
   m.shift=.013*m.rest*sin(t*1.26+p.hips*61);
   const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall);
   const height=r.hipY-.009-squat-.03*m.hurt+.0027*sin(t*2.6+p.hips*21)
-    -weight*(.031+.018*run)+(.013+.021*run)*weight*sin(cycle*2-1.35);
+    -weight*(.024+.025*run)+(.015+.019*run)*weight*sin(cycle*2-1.35);
   pelvis.position.set(-.022*sway+m.shift,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
   pelvis.rotation.set(0,.112*twist*dz,.044*sway*(1-down)-m.shift*.94);
   if(aid){

@@ -24,7 +24,7 @@ test("confirmed first heart damage preserves position, torch, inventory and moti
  assert.equal(p.light,true);assert.deepEqual(p.items.map(i=>i.id),ids);assert(activeLight(p).battery<battery);
  game.ghost.active=false;const z=p.z;
  step(game,{0:{...idle,forward:1,run:true}},.1);
- assert(Math.abs(p.z-z+RULES.sprint*RULES.injuryBoost*.1)<1e-8);
+ assert(Math.abs(p.z-z+RULES.walk*RULES.injuryBoost*.1)<1e-8);
  for(let n=0;n<76;n++)step(game,{},.025);
  assert(!p.injuryTime);assert.equal(boost(p),1);
 });

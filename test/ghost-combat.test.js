@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { newGame,step,RULES } from "../src/game.js";
 import { GHOST_ATTACKS,HIT_RECOVERY_SECONDS,attackRules,attackReady,beginAttack,tickAttack,cancelAttack } from "../src/ghost-combat.js";
-import { OSMAN } from "../src/osman-world.js";
 import { stunGhost } from "../src/abilities.js";
 const idle={yaw:Math.PI,pitch:0,light:false,forward:0,right:0,run:false};
 function world(type="warden",bot=false){
@@ -61,7 +60,7 @@ test("unprotected survivor bot responds to a visible windup and flees the longer
  assert.equal(g.ghost.catches,0);
 });
 
-test("all ghost types preserve walk and sprint during windup and strike, then stop on miss and resume with held input",()=>{
+test("all ghost types preserve walking speed even with legacy run input during windup and strike, then stop on miss and resume with held input",()=>{
  for(const type of Object.keys(GHOST_ATTACKS))for(const run of [false,true])for(const direction of [{forward:1,right:0},{forward:-1,right:0},{forward:0,right:1}]){
    const g=world(type),h=g.ghost;
    Object.assign(h,{x:0,z:-9,floor:3});
@@ -73,7 +72,7 @@ test("all ghost types preserve walk and sprint during windup and strike, then st
    const seq=h.attackSeq;
    step(g,{2:{...move,attack:true}},.025);
    assert.equal(h.attack.phase,"windup");assert.equal(h.attackSeq,seq+1);
-   assert(Math.abs(h.motion-(run?RULES.ghostSprint:RULES.ghostSpeed)*(type==="osman"?OSMAN.speed:1))<1e-7,"full selected pace during swing");
+   assert(Math.abs(h.motion-RULES.ghostSpeed)<1e-7,"full selected pace during swing");
    let strike=false;const facing=h.attack.yaw;
    while(h.attack?.phase==="windup"||h.attack?.phase==="strike"){
      step(g,{2:{...move,yaw:idle.yaw+.02}},.025);
@@ -96,7 +95,7 @@ test("all ghost types preserve walk and sprint during windup and strike, then st
 test("moving strike checks impact at the real new position, hit locks movement until fixed wipe ends",()=>{
  for(const type of Object.keys(GHOST_ATTACKS)){
   const g=world(type),h=g.ghost,p=g.players[0],r=attackRules(h);
-  p.z=h.z+r.reach+.75;p.lives=1;p.hits=1;
+  p.z=h.z+r.reach+RULES.ghostSpeed*r.windup;p.lives=1;p.hits=1;
   const movement={...idle,forward:1,run:true};
   step(g,{2:{...movement,attack:true}},.025);
   assert(h.motion>0);assert.equal(h.catches,0);

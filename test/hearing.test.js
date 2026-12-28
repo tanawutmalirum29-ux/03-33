@@ -4,7 +4,7 @@ import {newGame,step,stateFor} from "../src/game.js";
 import {actionNoise,ageNoise,emitNoise,ghostCanSee,hunterVisible,heardDirections,noiseLevel,soundIndicators,directionFor} from "../src/hearing.js";
 import {clear,distance} from "../src/floor.js";
 import {pursue} from "../src/hunt.js";
-import {botSpeed,botChaseSpeed,patrolInterval,GHOST_SPRINT} from "../src/hunt-tuning.js";
+import {botSpeed,botChaseSpeed,patrolInterval} from "../src/hunt-tuning.js";
 import {gameSoundCues,audioSnapshot} from "../src/audio.js";
 
 const idle={yaw:0,pitch:0,light:false,forward:0,right:0,run:false};
@@ -16,10 +16,10 @@ test("same 5.4 metre gameplay sensing for human and bot ghosts, no seeing throug
     p.x=2.7;p.z=-4;assert(!ghostCanSee(ghost,p,g));p.x=0;p.floor=2;assert(!ghostCanSee(ghost,p,g));
   }
 });
-test("walking/running, real actions and voices create only short-lived impact clues, not a live location",()=>{
+test("dashes, real actions and voices create only short-lived impact clues, not a live location",()=>{
   const g=world(),p=g.players[0],g0=g.ghost;
   assert(!ghostCanSee(g0,p,g));assert(noiseLevel(g,p,"run")>noiseLevel(g,p,"walk"));
-  step(g,{0:{...idle,run:true,forward:1}},tick);
+  p.job="guard";step(g,{0:{...idle,skill:true}},tick);
   assert(g0.trail);const old={...g0.trail};p.x=14.2;p.z=-16;
   step(g,{},tick);assert.equal(g0.trail.x,old.x);assert.equal(g0.trail.z,old.z);
   assert.equal(noiseLevel(g,{...p,floor:2},"bell"),0);
@@ -27,12 +27,12 @@ test("walking/running, real actions and voices create only short-lived impact cl
   assert(!emitNoise(g,{...p,hidden:1},"storage"));
   ageNoise(g0,10);assert.equal(g0.noises.length,0);assert.equal(g0.heard,null);
 });
-test("runner quiet skill masks walking, but sprint makes sound; failed interactions emit no cues",()=>{
+test("runner quiet skill masks walking even with legacy run input; failed interactions emit no cues",()=>{
   const g=world(),p=g.players[0];p.job="runner";p.power=4;
   step(g,{0:{...idle,forward:1}},tick);
   assert(!g.ghost.noises.some(n=>["walk","run"].includes(n.kind)));
   step(g,{0:{...idle,run:true,forward:1}},tick);
-  assert(g.ghost.noises.some(n=>n.kind==="run"));
+  assert(!g.ghost.noises.some(n=>["walk","run"].includes(n.kind)));
   const count=g.ghost.noises.length;
   step(g,{0:{...idle,use:"stale"}},tick);assert.equal(g.ghost.noises.length,count);
 });
@@ -112,23 +112,23 @@ test("quiet team patrol stays on its floor after a sound, still changes floor wi
  for(let i=0;i<2400;i++){pursue(a,[],tick);if(a.ghost.floor===2){changed=true;break;}}
  assert(changed,"quiet roaming must still visit both floors");
 });
-test("solo and team ghost bots accelerate on real clues without changing controlled ghost rules",()=>{
+test("solo and team ghost bots walk at the same speed on real clues across all difficulties",()=>{
  const speeds=[];
  for(const difficulty of ["easy","normal","hard"]){
   const g=newGame([0,1],{difficulty,investigation:true});
   const base=botSpeed(g);assert.equal(botChaseSpeed(g),base);
   g.ghost.trail={x:0,z:-9,floor:3,ttl:4};
-  assert(botChaseSpeed(g)>base);assert(botChaseSpeed(g)<=GHOST_SPRINT);
+  assert.equal(botChaseSpeed(g),base);
   speeds.push(botChaseSpeed(g));
   g.ghost.search={phase:"search"};assert.equal(botChaseSpeed(g),base);
   g.ghost.search=null;g.ghost.slot=1;assert.equal(botChaseSpeed(g),base);
  }
- assert(speeds[0]<speeds[1]&&speeds[1]<speeds[2]);
+ assert.deepEqual(speeds,[1.825,1.825,1.825]);
  const solo=world();Object.assign(solo.ghost,{roamClock:7});
  solo.players[0].z=-15;
  assert(emitNoise(solo,solo.players[0],"bell",{slot:"0"}));
  assert.equal(solo.ghost.trail.ttl,4);assert(!("budget" in solo.ghost.trail));
- assert.equal(solo.ghost.roamClock,7);assert(botChaseSpeed(solo)>botSpeed(solo));
+ assert.equal(solo.ghost.roamClock,7);assert.equal(botChaseSpeed(solo),botSpeed(solo));
  assert.equal(patrolInterval(solo),8);
 });
 test("public sound indicators retain their short lifetime and explicit cane memory is not overwritten",()=>{

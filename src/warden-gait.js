@@ -2,14 +2,14 @@
 // Analytic legs plant the sole against the local ground plane, including
 // lateral and backwards travel; the skirt follows its own weighted lag.
 import * as T from "three";
-import {BASE_SPEED,GHOST_SPRINT} from "./movement-speeds.js";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import { advanceHem, wardenCloth } from "./warden-cloth.js";
 const TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
 const mix=(a,b,k)=>a+(b-a)*k;
 
-export const WARDEN_GAIT=Object.freeze({walk:BASE_SPEED,run:GHOST_SPRINT,stepWalk:1.34,stepRun:1.63,stanceWalk:.56,stanceRun:.50});
+export const WARDEN_GAIT=Object.freeze({walk:BASE_SPEED,run:FAST_GAIT_SPEED,stepWalk:1.34,stepRun:1.63,stanceWalk:.56,stanceRun:.50});
 export function sampleWardenStep(phase,speed){
  const u=((phase%1)+1)%1,run=clamp((speed-WARDEN_GAIT.walk)/(WARDEN_GAIT.run-WARDEN_GAIT.walk),0,1);
  const low=clamp(speed/WARDEN_GAIT.walk,0,1);

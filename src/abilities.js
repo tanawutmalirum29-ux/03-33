@@ -1,3 +1,4 @@
+import {MOVEMENT_SCALE} from "./movement-speeds.js";
 import {scoreEvent,beginScoreSkill,scoreActiveSkill} from "./score-system.js";
 import {characterName} from "./character-names.js";
 import { MAGICIAN,castMagician } from "./magician.js";
@@ -26,14 +27,15 @@ import { distance, sight, clear } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
 import { updateFloor } from "./stairs.js";
 
+export const GUARD_DASH=Object.freeze({distance:5,speed:9*MOVEMENT_SCALE,contact:.65,stun:2.2,daze:.2,uses:3});
 export const jobs = {
   runner: { name:characterName("runner"), skill: "ย่องไว", cooldown: 24, duration: 5,
-    detail: "เดินและวิ่งเร็วขึ้นชั่วคราว ฝีเท้าจะเงียบเฉพาะตอนเดิน" },
+    detail: "เดินเร็วขึ้นและซ่อนเสียงฝีเท้าชั่วคราว" },
   medic: { name:characterName("medic"), skill: "ปฐมพยาบาล", cooldown: 0, duration: 0,
     detail: "ใช้กล่องพยาบาลรักษาตัวเองหรือเพื่อนใกล้ ๆ กดให้ตรงจังหวะเพื่อฟื้นหัวใจ" },
   blind: { name:characterName("blind"), skill: "เคาะไม้เท้า", cooldown: 30, duration: ECHO.duration,
     detail: "มองเห็นได้แค่ระยะใกล้ เคาะไม้เท้าเพื่อให้ทั้งทีมเห็นตำแหน่งผู้ล่าชั่วคราว" },
-  guard: { name:characterName("guard"), skill: "พุ่งชน", cooldown: 28, duration: 5/9,
+  guard: { name:characterName("guard"), skill: "พุ่งชน", cooldown: 28, duration: GUARD_DASH.distance/GUARD_DASH.speed,
     detail: "พุ่งตรงไปข้างหน้า ผู้ล่าที่ถูกชนจะบาดเจ็บและชะงักชั่วคราว" },
   novice: { name:characterName("novice"), skill:"วงศักดิ์สิทธิ์", cooldown:NOVICE_FIELD.cooldown, duration:NOVICE_FIELD.duration,
     detail: "สร้างวงศักดิ์สิทธิ์ตรงที่ยืน ผู้ล่าที่เข้ามาในวงจะบาดเจ็บและเคลื่อนที่ช้าลง" },
@@ -65,16 +67,15 @@ export const ghosts = {
 export const OSMAN_ABILITY=Object.freeze({name:characterName("osman"),skill:"โลกภาพถ่าย",cooldown:90,duration:0,detail:"กดสกิลใกล้กล้องไม้จากด้านไหนก็ได้ ออสมันจะเดินไปด้านหลังแล้วถ่ายภาพเพื่อเปิดโลกภาพถ่าย ภาพที่ยังล้มเมื่อโลกปิดจะทำให้ตัวจริงเสียหัวใจโดยไม่ถึงตาย ผู้รอดชีวิตชุบภาพตนเองได้ · กดสกิลในโลกภาพถ่ายเพื่อกลับ ณ จุดที่ยืน"});
 ghosts.osman=OSMAN_ABILITY;
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : actor.type==="osman"?OSMAN_ABILITY:ghosts[actor.type];
-export function boost(actor,running=true) {
+export function boost(actor) {
   const slow=actor.beamResisting||1;
-  return slow*(actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor,running);
+  return slow*(actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor);
 }
 export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);
   actor.power = Math.max(0, actor.power - dt);
   if(actor.job==="magician"){if(actor.power<1e-8)actor.power=0;if(actor.recharge<1e-8)actor.recharge=0;}
 }
-export const GUARD_DASH=Object.freeze({distance:5,speed:9,contact:.65,stun:2.2,daze:.2,uses:3});
 export const GUARD_STUN_RANGE=GUARD_DASH.distance+GUARD_DASH.contact;
 export const guardUsesLeft=p=>Math.max(0,GUARD_DASH.uses-(p?.guardUses||0));
 export function guardDashReady(game,p){

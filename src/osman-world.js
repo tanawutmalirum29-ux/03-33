@@ -6,7 +6,7 @@ import {clear,sight,distance} from './floor.js';
 import {cctvUnlocked} from './power.js';
 import {photoDimension,samePhotoDimension,setDimensionMap,withMapDimension,mapDimension} from './world-dimension.js';
 export {photoDimension,samePhotoDimension} from './world-dimension.js';
-export const OSMAN=Object.freeze({speed:.95,openingDelay:10,capture:1.5,lifetime:60,collapse:5,cooldown:90,echoHearts:2,echoDamage:1,protect:3,recover:1.5,portalLock:1.1,controlOffset:.95,controlReach:1.45,echoReach:1.45,portalOffset:1.2,portalHalfWidth:.72});
+export const OSMAN=Object.freeze({openingDelay:10,capture:1.5,lifetime:60,collapse:5,cooldown:90,echoHearts:2,echoDamage:1,protect:3,recover:1.5,portalLock:1.1,controlOffset:.95,controlReach:1.45,echoReach:1.45,portalOffset:1.2,portalHalfWidth:.72});
 const states=new WeakMap();
 const clone=v=>v===undefined?undefined:structuredClone(v);
 const finite=Number.isFinite;

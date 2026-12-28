@@ -18,9 +18,9 @@ test("rotated portrait fallback tracks the logical left and right sides",()=>{
   assert(movementSide(p));
   assert(!movementSide(logicalPoint(300,650,rect,true)));
 });
-test("movement starts neutral, sprint and direction persist; thumb remains inside circle",()=>{
-  assert.deepEqual(stickMotion(0,0),{right:0,forward:-0,run:false,thumbX:0,thumbY:0});
-  const up=stickMotion(0,-60);assert.equal(up.forward,1);assert(up.run);
+test("movement starts neutral and caps at walking pace; thumb remains inside circle",()=>{
+  assert.deepEqual(stickMotion(0,0),{right:0,forward:-0,thumbX:0,thumbY:0});
+  const up=stickMotion(0,-60);assert.equal(up.forward,1);assert(!("run" in up));
   const right=stickMotion(15,0);assert(right.right>0);assert(!right.run);
   const rotated=stickMotion(60,0,true);assert.equal(rotated.forward,1);
   for(const d of [[100,100],[-80,15],[4,-90]]) {
