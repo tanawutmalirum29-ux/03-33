@@ -1,0 +1,2059 @@
+{
+  "schema": "03-33.harbor-chase.v1",
+  "status": "design-only",
+  "sources": [
+    "dead-harbor/master/harbor-layout.json",
+    "dead-harbor/development-plan.json",
+    "dead-harbor/zone-a-office/office-layout.json",
+    "dead-harbor/zone-c-power/power-layout.json",
+    "dead-harbor/zone-e-h-container-yards/container-yards.json",
+    "dead-harbor/zone-g-warehouse/warehouse-layout.json",
+    "dead-harbor/zone-l-ship/ship-layout.json"
+  ],
+  "units": "meters; x east, z south, map origin NW; Three worldX=mapX-120, worldZ=mapZ-90",
+  "variants": "Select exactly one warehouse variant, never duplicate same ID",
+  "profiles": {
+    "compact": {
+      "zones": [
+        "A",
+        "B",
+        "C",
+        "E",
+        "F",
+        "G"
+      ],
+      "vaults": 16,
+      "pallets": 10,
+      "ids": [
+        "HW01",
+        "HW02",
+        "HW03",
+        "HP01",
+        "HW04",
+        "HW05",
+        "HP02",
+        "HP03",
+        "HW06",
+        "HW07",
+        "HP04",
+        "HW09",
+        "HW10",
+        "HW11",
+        "HW12",
+        "HP06",
+        "HP07",
+        "HP08",
+        "HW13",
+        "HW14",
+        "HP09",
+        "HW15",
+        "HW16",
+        "HW17",
+        "HP10",
+        "HP11"
+      ]
+    },
+    "standard": {
+      "zones": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "I",
+        "K"
+      ],
+      "vaults": 20,
+      "pallets": 12,
+      "ids": [
+        "HW01",
+        "HW02",
+        "HW03",
+        "HP01",
+        "HW04",
+        "HW05",
+        "HP02",
+        "HP03",
+        "HW06",
+        "HW07",
+        "HP04",
+        "HW08",
+        "HP05",
+        "HW09",
+        "HW10",
+        "HW11",
+        "HW12",
+        "HP06",
+        "HP07",
+        "HP08",
+        "HW13",
+        "HW14",
+        "HP09",
+        "HW15",
+        "HW16",
+        "HW17",
+        "HP10",
+        "HP11",
+        "HW21",
+        "HW22",
+        "HP14",
+        "HW23"
+      ]
+    },
+    "large": {
+      "zones": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K"
+      ],
+      "vaults": 23,
+      "pallets": 14,
+      "ids": [
+        "HW01",
+        "HW02",
+        "HW03",
+        "HP01",
+        "HW04",
+        "HW05",
+        "HP02",
+        "HP03",
+        "HW06",
+        "HW07",
+        "HP04",
+        "HW08",
+        "HP05",
+        "HW09",
+        "HW10",
+        "HW11",
+        "HW12",
+        "HP06",
+        "HP07",
+        "HP08",
+        "HW13",
+        "HW14",
+        "HP09",
+        "HW15",
+        "HW16",
+        "HW17",
+        "HP10",
+        "HP11",
+        "HW18",
+        "HW19",
+        "HW20",
+        "HP12",
+        "HP13",
+        "HW21",
+        "HW22",
+        "HP14",
+        "HW23"
+      ]
+    },
+    "full": {
+      "zones": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K",
+        "L"
+      ],
+      "vaults": 25,
+      "pallets": 14,
+      "ids": [
+        "HW01",
+        "HW02",
+        "HW03",
+        "HP01",
+        "HW04",
+        "HW05",
+        "HP02",
+        "HP03",
+        "HW06",
+        "HW07",
+        "HP04",
+        "HW08",
+        "HP05",
+        "HW09",
+        "HW10",
+        "HW11",
+        "HW12",
+        "HP06",
+        "HP07",
+        "HP08",
+        "HW13",
+        "HW14",
+        "HP09",
+        "HW15",
+        "HW16",
+        "HW17",
+        "HP10",
+        "HP11",
+        "HW18",
+        "HW19",
+        "HW20",
+        "HP12",
+        "HP13",
+        "HW21",
+        "HW22",
+        "HP14",
+        "HW23",
+        "HW24",
+        "HW25"
+      ]
+    }
+  },
+  "placements": [
+    {
+      "id": "HW01",
+      "zone": "A",
+      "kind": "vault",
+      "map": [
+        35.6,
+        20
+      ],
+      "world": [
+        -84.4,
+        0,
+        -70
+      ],
+      "axis": "x",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          35.6,
+          18.6
+        ],
+        [
+          35.6,
+          21.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "A outer N / window",
+      "description_th": "หน้าต่างผู้จัดการ ↔ ลานเหนือ",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "sill_m": 0.85,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW02",
+      "zone": "A",
+      "kind": "vault",
+      "map": [
+        10,
+        31
+      ],
+      "world": [
+        -110,
+        0,
+        -59
+      ],
+      "axis": "z",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          8.6,
+          31.0
+        ],
+        [
+          11.4,
+          31.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "A outer W / new broken wall",
+      "description_th": "ปลายโถงกลาง ↔ ลานบริการตะวันตก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW03",
+      "zone": "A",
+      "kind": "vault",
+      "map": [
+        40.6,
+        42
+      ],
+      "world": [
+        -79.4,
+        0,
+        -48
+      ],
+      "axis": "x",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          40.6,
+          40.6
+        ],
+        [
+          40.6,
+          43.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "A outer S / new window",
+      "description_th": "ห้องพักพนักงาน ↔ ลานใต้",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "sill_m": 0.85,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP01",
+      "zone": "A",
+      "kind": "pallet",
+      "map": [
+        38.7,
+        32.975
+      ],
+      "world": [
+        -81.3,
+        0,
+        -57.025
+      ],
+      "axis": "x",
+      "width_m": 1.8,
+      "landing_map": [
+        [
+          38.7,
+          31.575
+        ],
+        [
+          38.7,
+          34.375
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "A D9",
+      "description_th": "ประตูห้องพัก; ใช้ HW03 เป็นทางอ้อม",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW04",
+      "zone": "B",
+      "kind": "vault",
+      "map": [
+        76.5,
+        27
+      ],
+      "world": [
+        -43.5,
+        0,
+        -63
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          76.5,
+          25.6
+        ],
+        [
+          76.5,
+          28.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "B02/B03 fixed low rail",
+      "description_th": "ช่องระหว่างรถ 2–3; ราวเตี้ยยึดพื้น ไม่ยึดรถ",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.75,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW05",
+      "zone": "B",
+      "kind": "vault",
+      "map": [
+        94.5,
+        27
+      ],
+      "world": [
+        -25.5,
+        0,
+        -63
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          94.5,
+          25.6
+        ],
+        [
+          94.5,
+          28.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "B05/B06 fixed low rail",
+      "description_th": "ช่องระหว่างรถ 5–6",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.75,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP02",
+      "zone": "B",
+      "kind": "pallet",
+      "map": [
+        70.5,
+        27.5
+      ],
+      "world": [
+        -49.5,
+        0,
+        -62.5
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          70.5,
+          26.1
+        ],
+        [
+          70.5,
+          28.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "B01/B02 floor frame",
+      "description_th": "ไม้พับระหว่างรถ 1–2; อ้อมหัวหรือท้ายรถ",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.3,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HP03",
+      "zone": "B",
+      "kind": "pallet",
+      "map": [
+        88.5,
+        28.5
+      ],
+      "world": [
+        -31.5,
+        0,
+        -61.5
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          88.5,
+          27.1
+        ],
+        [
+          88.5,
+          29.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "B04/B05 floor frame",
+      "description_th": "ไม้พับระหว่างรถ 4–5",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.3,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW06",
+      "zone": "C",
+      "kind": "vault",
+      "map": [
+        125,
+        27.5
+      ],
+      "world": [
+        5,
+        0,
+        -62.5
+      ],
+      "axis": "z",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          123.6,
+          27.5
+        ],
+        [
+          126.4,
+          27.5
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "C outer W / new window",
+      "description_th": "ช่องบริการห้องเครื่องกำเนิด ↔ ลานนอก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "sill_m": 0.85,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW07",
+      "zone": "C",
+      "kind": "vault",
+      "map": [
+        155,
+        37.4
+      ],
+      "world": [
+        35,
+        0,
+        -52.6
+      ],
+      "axis": "z",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          153.6,
+          37.4
+        ],
+        [
+          156.4,
+          37.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "C outer E / new window",
+      "description_th": "ช่องบริการห้องแบต ↔ ลานนอก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "sill_m": 0.85,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP04",
+      "zone": "C",
+      "kind": "pallet",
+      "map": [
+        142.125,
+        37
+      ],
+      "world": [
+        22.125,
+        0,
+        -53
+      ],
+      "axis": "z",
+      "width_m": 1.8,
+      "landing_map": [
+        [
+          140.725,
+          37.0
+        ],
+        [
+          143.525,
+          37.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "C D6",
+      "description_th": "ประตูห้องแบต; ออก HW07 ได้",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW08",
+      "zone": "D",
+      "kind": "vault",
+      "map": [
+        209,
+        32
+      ],
+      "world": [
+        89,
+        0,
+        -58
+      ],
+      "axis": "z",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          207.6,
+          32.0
+        ],
+        [
+          210.4,
+          32.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "D02/D04 new low service divider",
+      "description_th": "แผงเตี้ยระหว่างกองอุปกรณ์ ไม่แตะถัง",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.15,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP05",
+      "zone": "D",
+      "kind": "pallet",
+      "map": [
+        193.5,
+        32
+      ],
+      "world": [
+        73.5,
+        0,
+        -58
+      ],
+      "axis": "z",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          192.1,
+          32.0
+        ],
+        [
+          194.9,
+          32.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "D01/D03 floor frame",
+      "description_th": "ช่องซ่อมรถยก ไม่ทับทางหาฟิวส์",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.3,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW09",
+      "zone": "E",
+      "kind": "vault",
+      "map": [
+        16,
+        64
+      ],
+      "world": [
+        -104,
+        0,
+        -26
+      ],
+      "axis": "z",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          14.6,
+          64.0
+        ],
+        [
+          17.4,
+          64.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "E01/E03 low fence",
+      "description_th": "ทางตัดตะวันตกเหนือ",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.0,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW10",
+      "zone": "E",
+      "kind": "vault",
+      "map": [
+        41.5,
+        58.5
+      ],
+      "world": [
+        -78.5,
+        0,
+        -31.5
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          41.5,
+          57.1
+        ],
+        [
+          41.5,
+          59.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "E01/E02 low divider",
+      "description_th": "ช่องทางเหนือระหว่างตู้; ทางหลัก 64 ยังเปิด",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.3,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW11",
+      "zone": "E",
+      "kind": "vault",
+      "map": [
+        30,
+        76.5
+      ],
+      "world": [
+        -90,
+        0,
+        -13.5
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          30.0,
+          75.1
+        ],
+        [
+          30.0,
+          77.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "E04/E07 low barrier",
+      "description_th": "ทางตัดในลานระหว่างกลุ่มตู้",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.3,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW12",
+      "zone": "E",
+      "kind": "vault",
+      "map": [
+        62,
+        82
+      ],
+      "world": [
+        -58,
+        0,
+        -8
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          62.0,
+          80.6
+        ],
+        [
+          62.0,
+          83.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "E06 east service rail",
+      "description_th": "ทางด้านตะวันออกของตู้",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.0,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP06",
+      "zone": "E",
+      "kind": "pallet",
+      "map": [
+        21,
+        71.5
+      ],
+      "world": [
+        -99,
+        0,
+        -18.5
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          21.0,
+          70.1
+        ],
+        [
+          21.0,
+          72.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "E03/E04 floor frame",
+      "description_th": "ช่องฝั่งตะวันตก; ไม่กั้นปากตู้ E04-11",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.6,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HP07",
+      "zone": "E",
+      "kind": "pallet",
+      "map": [
+        50,
+        73
+      ],
+      "world": [
+        -70,
+        0,
+        -17
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          50.0,
+          71.6
+        ],
+        [
+          50.0,
+          74.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "E05/E06 floor frame",
+      "description_th": "ช่องฝั่งตะวันออก; อ้อมปลายตู้",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.6,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HP08",
+      "zone": "E",
+      "kind": "pallet",
+      "map": [
+        30,
+        89
+      ],
+      "world": [
+        -90,
+        0,
+        -1
+      ],
+      "axis": "z",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          28.6,
+          89.0
+        ],
+        [
+          31.4,
+          89.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "E07/E08 floor frame",
+      "description_th": "แนวทางตัดใต้; อ้อมด้านตะวันตก/กลาง",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.8,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW13",
+      "zone": "F",
+      "kind": "vault",
+      "map": [
+        104,
+        65
+      ],
+      "world": [
+        -16,
+        0,
+        -25
+      ],
+      "axis": "z",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          102.6,
+          65.0
+        ],
+        [
+          105.4,
+          65.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "F01 fixed low service divider",
+      "description_th": "เครนตะวันตก; ไม่ยึดตัวเครน",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.5,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW14",
+      "zone": "F",
+      "kind": "vault",
+      "map": [
+        141,
+        88
+      ],
+      "world": [
+        21,
+        0,
+        -2
+      ],
+      "axis": "z",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          139.6,
+          88.0
+        ],
+        [
+          142.4,
+          88.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "F02 fixed low service divider",
+      "description_th": "ขอบเครนตะวันออก ไม่ทับฐานหรือ F03",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.3,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP09",
+      "zone": "F",
+      "kind": "pallet",
+      "map": [
+        97,
+        80
+      ],
+      "world": [
+        -23,
+        0,
+        -10
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          97.0,
+          78.6
+        ],
+        [
+          97.0,
+          81.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "F west independent cover frame",
+      "description_th": "จุดหลบด้านตะวันตกใต้ฐานเครน; สร้างแผงกำบังสองข้าง",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.5,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW15",
+      "zone": "G",
+      "kind": "vault",
+      "map": [
+        163,
+        61.4
+      ],
+      "world": [
+        43,
+        0,
+        -28.6
+      ],
+      "axis": "z",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          161.6,
+          61.4
+        ],
+        [
+          164.4,
+          61.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G outer W / new window",
+      "description_th": "ห้องตรวจสินค้า ↔ ลานนอก (ใช้ได้ทั้งสองแบบ)",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0,
+      "sill_m": 0.85,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW16",
+      "zone": "G",
+      "kind": "vault",
+      "map": [
+        203.75,
+        68.7
+      ],
+      "world": [
+        83.75,
+        0,
+        -21.3
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          203.75,
+          67.3
+        ],
+        [
+          203.75,
+          70.1
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R03/R04 low divider",
+      "description_th": "ช่องชั้นวางเหนือฝั่งตะวันออก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "A",
+      "wing_each_m": 1,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW16",
+      "zone": "G",
+      "kind": "vault",
+      "map": [
+        201.45,
+        69.2
+      ],
+      "world": [
+        81.45,
+        0,
+        -20.8
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          201.45,
+          67.8
+        ],
+        [
+          201.45,
+          70.6
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R03/R04 low divider",
+      "description_th": "ช่องชั้นวางเหนือฝั่งตะวันออก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "B",
+      "wing_each_m": 1,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW17",
+      "zone": "G",
+      "kind": "vault",
+      "map": [
+        203.75,
+        82
+      ],
+      "world": [
+        83.75,
+        0,
+        -8
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          203.75,
+          80.6
+        ],
+        [
+          203.75,
+          83.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R07/R08 low divider",
+      "description_th": "ช่องชั้นวางใต้ฝั่งตะวันออก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "A",
+      "wing_each_m": 1,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW17",
+      "zone": "G",
+      "kind": "vault",
+      "map": [
+        206.65,
+        80.3
+      ],
+      "world": [
+        86.65,
+        0,
+        -9.7
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          206.65,
+          78.9
+        ],
+        [
+          206.65,
+          81.7
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R07/R08 low divider",
+      "description_th": "ช่องชั้นวางใต้ฝั่งตะวันออก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "B",
+      "wing_each_m": 0.8,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP10",
+      "zone": "G",
+      "kind": "pallet",
+      "map": [
+        177.25,
+        68.75
+      ],
+      "world": [
+        57.25,
+        0,
+        -21.25
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          177.25,
+          67.35
+        ],
+        [
+          177.25,
+          70.15
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R01/R02 floor frame",
+      "description_th": "ช่องเหนือด้านตะวันตก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "A",
+      "wing_each_m": 0.55,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HP10",
+      "zone": "G",
+      "kind": "pallet",
+      "map": [
+        173.55,
+        67.4
+      ],
+      "world": [
+        53.55,
+        0,
+        -22.6
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          173.55,
+          66.0
+        ],
+        [
+          173.55,
+          68.8
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R01/R02 floor frame",
+      "description_th": "ช่องเหนือด้านตะวันตก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "B",
+      "wing_each_m": 0.7,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HP11",
+      "zone": "G",
+      "kind": "pallet",
+      "map": [
+        177.25,
+        82
+      ],
+      "world": [
+        57.25,
+        0,
+        -8
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          177.25,
+          80.6
+        ],
+        [
+          177.25,
+          83.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R05/R06 floor frame",
+      "description_th": "ช่องใต้ด้านตะวันตก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "A",
+      "wing_each_m": 0.55,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HP11",
+      "zone": "G",
+      "kind": "pallet",
+      "map": [
+        179.4,
+        81
+      ],
+      "world": [
+        59.4,
+        0,
+        -9
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          179.4,
+          79.6
+        ],
+        [
+          179.4,
+          82.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "G R05/R06 floor frame",
+      "description_th": "ช่องใต้ด้านตะวันตก",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": "B",
+      "wing_each_m": 0.75,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW18",
+      "zone": "H",
+      "kind": "vault",
+      "map": [
+        28,
+        114.5
+      ],
+      "world": [
+        -92,
+        0,
+        24.5
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          28.0,
+          113.1
+        ],
+        [
+          28.0,
+          115.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "H01/H02 low fence",
+      "description_th": "ช่องเหนือระหว่างตู้",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.3,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW19",
+      "zone": "H",
+      "kind": "vault",
+      "map": [
+        21,
+        124.5
+      ],
+      "world": [
+        -99,
+        0,
+        34.5
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          21.0,
+          123.1
+        ],
+        [
+          21.0,
+          125.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "H03/H04 low fence",
+      "description_th": "แนวตะวันตก ห่างสถานี P17",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.3,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW20",
+      "zone": "H",
+      "kind": "vault",
+      "map": [
+        50.5,
+        126
+      ],
+      "world": [
+        -69.5,
+        0,
+        36
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          50.5,
+          124.6
+        ],
+        [
+          50.5,
+          127.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "H05 east rail",
+      "description_th": "ทางด้านตะวันออก",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.8,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP12",
+      "zone": "H",
+      "kind": "pallet",
+      "map": [
+        39,
+        124.5
+      ],
+      "world": [
+        -81,
+        0,
+        34.5
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          39.0,
+          123.1
+        ],
+        [
+          39.0,
+          125.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "H04/H05 floor frame",
+      "description_th": "ช่องกลางด้านตะวันออก ไม่ทับ P17",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.6,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HP13",
+      "zone": "H",
+      "kind": "pallet",
+      "map": [
+        21,
+        130
+      ],
+      "world": [
+        -99,
+        0,
+        40
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          21.0,
+          128.6
+        ],
+        [
+          21.0,
+          131.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "H03/H04 floor frame",
+      "description_th": "ทางตัดตะวันตกก่อนถึงตู้ทะลุ H06",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.6,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW21",
+      "zone": "I",
+      "kind": "vault",
+      "map": [
+        86,
+        117.5
+      ],
+      "world": [
+        -34,
+        0,
+        27.5
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          86.0,
+          116.1
+        ],
+        [
+          86.0,
+          118.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "I01/I02 low cargo rail",
+      "description_th": "ระหว่างกองพาเลตกับรอก",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.3,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW22",
+      "zone": "I",
+      "kind": "vault",
+      "map": [
+        114,
+        128
+      ],
+      "world": [
+        -6,
+        0,
+        38
+      ],
+      "axis": "x",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          114.0,
+          126.6
+        ],
+        [
+          114.0,
+          129.4
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "I03 south low cargo rail",
+      "description_th": "ทางตัดหลังลังสินค้า ไม่อยู่บนริมขอบท่า",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HP14",
+      "zone": "I",
+      "kind": "pallet",
+      "map": [
+        103.5,
+        117.5
+      ],
+      "world": [
+        -16.5,
+        0,
+        27.5
+      ],
+      "axis": "x",
+      "width_m": 2.4,
+      "landing_map": [
+        [
+          103.5,
+          116.1
+        ],
+        [
+          103.5,
+          118.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "I02/I03 floor frame",
+      "description_th": "ช่องระหว่างรอกกับลัง; อ้อมผ่านถนนใต้",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 1.5,
+      "board_height_m": 1.05,
+      "board_thickness_m": 0.18,
+      "pivot_side": "negative_axis",
+      "break_time_source": "ROMAN_WALL.breakTime",
+      "initial_state": "READY"
+    },
+    {
+      "id": "HW23",
+      "zone": "K",
+      "kind": "vault",
+      "map": [
+        214,
+        123
+      ],
+      "world": [
+        94,
+        0,
+        33
+      ],
+      "axis": "z",
+      "width_m": 1.5,
+      "landing_map": [
+        [
+          212.6,
+          123.0
+        ],
+        [
+          215.4,
+          123.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "K01/K02 independent rail",
+      "description_th": "ด้านข้างโรงเก็บ ไม่วางใกล้ทางลงเรือ",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.7,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW24",
+      "zone": "L",
+      "kind": "vault",
+      "map": [
+        93.5,
+        164.5
+      ],
+      "world": [
+        -26.5,
+        0,
+        74.5
+      ],
+      "axis": "x",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          93.5,
+          163.1
+        ],
+        [
+          93.5,
+          165.9
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "L1/L2 deck low cargo rail",
+      "description_th": "หัวเรือสู่ดาดฟ้าขนสินค้า; ไม่ใช่ราวริมทะเล",
+      "profiles": [
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.5,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    },
+    {
+      "id": "HW25",
+      "zone": "L",
+      "kind": "vault",
+      "map": [
+        131,
+        164
+      ],
+      "world": [
+        11,
+        0,
+        74
+      ],
+      "axis": "z",
+      "width_m": 1.4,
+      "landing_map": [
+        [
+          129.6,
+          164.0
+        ],
+        [
+          132.4,
+          164.0
+        ]
+      ],
+      "level_y": 0,
+      "anchor": "L2/L3 interior deck divider",
+      "description_th": "ขอบลานสินค้าห่างสะพานและประตูห้องควบคุม",
+      "profiles": [
+        "full"
+      ],
+      "variant": null,
+      "wing_each_m": 0.5,
+      "sill_m": 0.65,
+      "opening_height_m": 1.55,
+      "allowed_roles": [
+        "survivor",
+        "hunter"
+      ]
+    }
+  ],
+  "guardrails": {
+    "never_place": [
+      "roads R01–R14",
+      "pier J and gangways GW1/GW2",
+      "rescue dock K-DK and boats",
+      "ship lower level and deck edge",
+      "closed zones",
+      "mission, CCTV or Osman camera interaction space",
+      "exit interaction radius"
+    ],
+    "no_pallets_in": [
+      "J",
+      "K",
+      "L"
+    ],
+    "no_stun": true,
+    "state_machine": [
+      "READY",
+      "DROPPING",
+      "DOWN",
+      "BREAKING",
+      "BROKEN"
+    ],
+    "no_reset_midround": true
+  }
+}

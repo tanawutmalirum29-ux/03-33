@@ -6,6 +6,7 @@
 
 - [แผนพัฒนาและเกณฑ์ตรวจรับทั้ง 15 หัวข้อ](DEVELOPMENT-PLAN.th.md) · [ข้อมูล 24 ภารกิจและ profile graph](development-plan.json)
 - [ผังเปิด–ปิดเขตทั้ง 4 รูปแบบ](map-scopes.svg) · [มินิเกม 4 รูปแบบ](minigames-concept.svg)
+- [แผนช่องปีน 25 จุดและไม้พับ 14 จุด](../harbor-chase/README.md) · [ผังเต็ม](../harbor-chase/map-full.svg) · [พิกัด](../harbor-chase/placements.json) (แผนแยก ไม่ใช่ระบบที่เปิดเล่นแล้ว)
 - ยังไม่มี runtime harbor; สถานะ gameplay 0/7 ระยะ เอกสารและผังพร้อมส่งต่อเท่านั้น
 
 ## ไฟล์ที่พร้อมส่งต่อ
