@@ -1127,9 +1127,9 @@ function stepSurvivor(game,inputs,dt,slot,player){
       input.skill = false;
       if(player.job==="kairos"){
         const action=pressKairos(game,player,{
-          onArm:p=>{animate(p,"skill");recordListenActivity(game,p,"skill");emitNoise(game,p,"device",{slot});},
+          onArm:p=>{animate(p,"kairosArm");recordListenActivity(game,p,"skill");emitNoise(game,p,"device",{slot});},
           beforeRewind:p=>{cancelExitOpening(game,p);cancelQuestWork(game,p);interruptFirstAid(game,p);clearRescue(game,p);clearArchive(p);delete p.work;delete p.repair;},
-          onRewind:(p,result)=>{recordListenActivity(game,p,"skill");emitNoise(game,p,"device",{slot});if(result.healed)scoreEvent(game,p,"skill");}
+          onRewind:(p,result)=>{animate(p,"kairosRewind");recordListenActivity(game,p,"skill");emitNoise(game,p,"device",{slot});if(result.healed)scoreEvent(game,p,"skill");}
         });
         if(action==="rewound"){input.forward=input.right=0;input.use=input.ward=input.drop=input.channel=false;delete input.work;return;}
       }else {

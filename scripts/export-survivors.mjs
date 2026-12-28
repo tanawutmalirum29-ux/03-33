@@ -8,6 +8,8 @@ import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { makeHuman, poseHuman } from "../src/human-models.js";
 import { lengths } from "../src/actor-motion.js";
+import { KAIROS } from "../src/kairos.js";
+import { watchAction } from "../src/survivors/kairos-motion.js";
 import { patterns } from "../src/survivors/patterns.js";
 
 globalThis.FileReader??=class {
@@ -19,10 +21,13 @@ globalThis.FileReader??=class {
 
 const output="dist/survivors";
 mkdirSync(output,{recursive:true});
-for(const job of Object.keys(patterns))await exportActor(job);
+const only=process.argv.find(arg=>arg.startsWith("--only="))?.slice(7);
+if(only&&!Object.hasOwn(patterns,only))throw Error("Unknown survivor: "+only);
+for(const job of only?[only]:Object.keys(patterns))await exportActor(job);
 
 async function exportActor(job){
-  const model=makeHuman({[job]:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()},job);
+  const plain=new T.MeshBasicMaterial();
+  const model=makeHuman({plain,[job]:plain,neon:new T.MeshBasicMaterial()},job);
   const r=model.userData.rig;
   const scene=new T.Scene();
   const joints=[],boneOf=new Map(),updates=[];
@@ -70,6 +75,20 @@ async function exportActor(job){
       b.position.set(wave*flutter*.44,Math.abs(wave)*flutter*.5,(wave+front-1.5)*flutter);
     }));
   }
+  // The live fob bends on the CPU. Bake each cross-section's centre
+  // as a joint so a standard GLB player can follow the moving crown.
+  const chain=r.timepiece?.chain,links=[];
+  if(chain){
+    const {position,ringSize,group}=chain,point=new T.Vector3();
+    for(let i=0;i<position.count;i+=ringSize){
+      const bone=addBone("Fob_"+links.length,boneOf.get(group),b=>{
+        b.position.set(0,0,0);
+        for(let j=0;j<ringSize-1;j++)b.position.add(point.fromBufferAttribute(position,i+j));
+        b.position.divideScalar(ringSize-1);
+      });
+      links.push(joints.indexOf(bone));
+    }
+  }
   const update=()=>updates.forEach(fn=>fn());
   update();
   scene.updateMatrixWorld(true);
@@ -99,6 +118,9 @@ async function exportActor(job){
         weights[i*4+1]=t;
       }
     }
+    if(chain&&node.parent===chain.group){
+      for(let i=0;i<position.count;i++)ids[i*4]=links[Math.floor(i/chain.ringSize)];
+    }
     if(node.geometry===r.cloth?.g){
       r.cloth.weights.forEach(({side,front,flex},i)=>{
         const col=side*2,row=front*2;
@@ -127,7 +149,7 @@ async function exportActor(job){
   scene.add(mesh);
   mesh.bind(new T.Skeleton(joints));
   const clips=[];
-  function bake(name,seconds,stateAt,loop=false){
+  function bake(name,seconds,stateAt,loop=false,start=0){
     const count=Math.max(12,Math.ceil(seconds*30)),times=[];
     const frames=joints.map(()=>({position:[],quaternion:[]}));
     for(let i=0;i<=count;i++){
@@ -135,11 +157,15 @@ async function exportActor(job){
       times.push(seconds*u);
       const frame=loop&&i===count?0:u;
       r.motion.phase=frame;
-      poseHuman(model,stateAt(frame),0,frame*seconds);
+      poseHuman(model,stateAt(frame),0,start+frame*seconds);
       update();
       joints.forEach((b,j)=>{
         const {position,quaternion}=frames[j];
         position.push(...b.position.toArray());
+        if(r.timepiece&&b===boneOf.get(r.timepiece.remainingHand)){
+          const scale=r.timepiece.remainingHand.visible?1:.0001;
+          (frames[j].scale??=[]).push(scale,scale,scale);
+        }
         // A change of quaternion sign must not spin the joint on import.
         const q=b.quaternion.toArray(),prev=quaternion.length-4;
         const flip=prev>=0&&q.reduce((sum,n,k)=>sum+n*quaternion[prev+k],0)<0;
@@ -148,9 +174,9 @@ async function exportActor(job){
     }
     const tracks=[];
     joints.forEach((b,i)=>{
-      for(const key of ["position","quaternion"]){
+      for(const key of Object.keys(frames[i])){
         const values=frames[i][key];
-        const Type=key==="position"?T.VectorKeyframeTrack:T.QuaternionKeyframeTrack;
+        const Type=key==="quaternion"?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack;
         tracks.push(new Type(b.uuid+"."+key,times,values).optimize());
       }
     });
@@ -171,14 +197,23 @@ async function exportActor(job){
   bake("Downed",2.55,()=>({downed:true,hurt:1}),true);
   bake("Rescue",Math.PI/3,()=>({rescuing:true}),true);
   bake("Repair",2*Math.PI/9,()=>({repairing:true}),true);
+  if(r.timepiece){
+    bake("AdjustLoupe",1.7,()=>({}),false,5.9);
+    bake("Vault",1,u=>({vault:{duration:1,remaining:1-u}}));
+    bake("AnchorCountdown",KAIROS.duration,u=>({kairosRemaining:(1-u)*KAIROS.duration}));
+  }
   for(const [action,seconds] of Object.entries(lengths)){
+    if(watchAction(action)&&!r.timepiece)continue;
+    if(r.timepiece&&["skill","taskLink","romanBuild","guardDaze","photo"].includes(action))continue;
     bake(action[0].toUpperCase()+action.slice(1),seconds,u=>({
-      action,actionProgress:u,hurt:action==="caught"||action==="injured"?Math.sin(Math.PI*u):0
+      action,actionProgress:u,kairosRemaining:action==="kairosArm"?KAIROS.duration-u*seconds:0,
+      hurt:action==="caught"||action==="injured"?Math.sin(Math.PI*u):0
     }));
   }
-  const png=paintSurvivor(createCanvas(1536,1536),job).toBuffer("image/png");
   const exporter=new GLTFExporter();
-  exporter.register(writer=>({afterParse(){
+  // The researcher's tailoring and hair are painted with vertex colours.
+  if(!r.timepiece)exporter.register(writer=>({afterParse(){
+    const png=paintSurvivor(createCanvas(1536,1536),job).toBuffer("image/png");
     writer.pending.push(writer.processBufferViewImage(new Blob([png])).then(bufferView=>{
       const j=writer.json;
       j.images=[{bufferView,mimeType:"image/png"}];

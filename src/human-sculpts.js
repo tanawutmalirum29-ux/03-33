@@ -3,13 +3,14 @@
 // Face relief, eyelids, ear ridges and mouth contours use a single analytic
 // surface, so small features are anchored on the skull and never float.
 import * as T from "three";
+import {kairosHead} from "./survivors/kairos-head.js";
 const PI=Math.PI,SIDES=[-1,1];
 const gauss=(x,y,cx,cy,wx,wy)=>Math.exp(-(((x-cx)/wx)**2)-((y-cy)/wy)**2);
 const mix=(a,b,t)=>a+(b-a)*t;
 const rgb=c=>new T.Color(c).convertLinearToSRGB();
 const tintColor=(c,scale)=>new T.Color(c).multiplyScalar(scale).getHex();
 const styles={
-  kairos:{w:.95,d:1.04,jaw:.94,chin:1.10,cheek:1.16,nose:1.12,brow:.96,mouth:.91,age:.32,iris:0x767d76},
+  kairos:{w:.96,d:1.04,jaw:1.02,chin:1.08,cheek:1.18,nose:1.09,brow:1.16,mouth:1.02,age:.38,iris:0x428e96},
   roman:{w:1.02,d:1.02,jaw:1.13,chin:1.01,cheek:1.09,nose:1.08,brow:1.08,mouth:1.0,age:.42,iris:0x594331},
   engineer:{w:.90,d:.96,jaw:.96,chin:.91,cheek:1.04,nose:.89,brow:1.02,mouth:.96,age:.18,iris:0x5d4b39},
   magician:{w:.90,d:.96,jaw:1.08,chin:.86,cheek:.88,nose:1.03,brow:1.04,mouth:.96,age:.12,iris:0x71584a},
@@ -123,7 +124,7 @@ function almond(b,zAt,ex,ey,w,h,iris,side,skin){
   b.tube(lid(false),.0018,.0011,tintColor(skin,.82));
 }
 function facialFeatures(b,p,job){
-  const skin=p.skin,hair=p.hair,{s,rings,relief,zAt,ex,eyeY,portrait}=shape(job);
+  const skin=p.skin,hair=job==="kairos"?0x444550:p.hair,{s,rings,relief,zAt,ex,eyeY,portrait}=shape(job);
   sculpt(b,rings,skin,{steps:portrait?48:44,focus:portrait?.48:0,
     deform:([x,y,z],a)=>[x,y,z+relief(x,y)*Math.max(0,Math.cos(a))**.45],
     shade:(x,y,z,a)=>{
@@ -133,7 +134,8 @@ function facialFeatures(b,p,job){
       }
       if(z<.012)return .92+.035*Math.sin(y*41+x*30);
       const ax=Math.abs(x),m=.022*Math.sin(151*x+111*y)*Math.cos(z*43)+.011*Math.sin(237*y+x*81);
-      const beard=job==="roman" ? .48*(1-T.MathUtils.smoothstep(y,.020,.049+.052*(ax/.08)**2)):0;
+      const stubble=job==="roman"?.48:job==="kairos"?.17:0;
+      const beard=stubble*(1-T.MathUtils.smoothstep(y,.020,.049+.052*(ax/.08)**2));
       return 1-beard-.20*gauss(ax,y,ex,eyeY,.029,.025)-(portrait?.053:.13)*gauss(ax,y,.062*s.w,.077,.028,.037)
         -.08*gauss(ax,y,.086*s.w,.180,.023,.045)+.032*gauss(ax,y,.056*s.w,.109,.024,.016)
         -.06*gauss(x,y,0,.083,.024,.014)-.09*s.age*gauss(ax,y,.063*s.w,.10,.035,.028)+m;
@@ -149,10 +151,10 @@ function facialFeatures(b,p,job){
     const eyeW=(portrait?.020:job==="medic"?.0195:.0185)*s.w,eyeH=portrait?.0083:job==="blind"?.0058:job==="medic"?.0075:.0072;
     if(job!=="blind")almond(b,zAt,side*ex,eyeY,eyeW,eyeH,s.iris,side,skin);
     const row=(points,off=.002)=>points.map(([x,y])=>[side*x,y,zAt(side*x,y)+off]);
-    const y=job==="guard"?.166:job==="runner"?.169:.171;
+    const y=job==="kairos"?.165:job==="guard"?.166:job==="runner"?.169:.171;
     const bw=.0048*s.brow;
     if(job!=="blind"){
-      const arch=job==="novice"?.002:job==="journalist"?.007:.005;
+      const arch=job==="kairos"?.010:job==="novice"?.002:job==="journalist"?.007:.005;
       b.tube(row([[.016,y],[.030,y+arch*.62],[.046,y+arch],[.069*s.w,y-.002]]),bw*.86,bw*.3,tintColor(hair,1.12));
       b.tube(row([[.023,.155],[.044,.158],[.058,.152]],.0015),.00125,.0009,tintColor(skin,.72));
     }
@@ -171,7 +173,7 @@ function facialFeatures(b,p,job){
     for(const [offset,tone,radius] of [[.002,0x985249,.0035],[-.003,0xb36c5d,.004],[0,0x652f2a,.00115]]){
       for(const side of SIDES){
         const path=Array.from({length:7},(_,i)=>{
-          const u=i/6,x=side*mw*u,y=.063+.002*u*u+offset*(1-u*u)*(1+.25*Math.sin(5*u));
+          const u=i/6,x=side*mw*u,y=.063+(job==="kairos"?-.002:.002)*u*u+offset*(1-u*u)*(1+.25*Math.sin(5*u));
           return [x,y,zAt(x,y)+.0027+(offset===0?.0028:0)];
         });
         b.tube(path,radius,.0005,job==="novice"?tintColor(tone,.73):tone);
@@ -232,6 +234,7 @@ function reporterHair(b,hair){
 
 function hairSculpt(b,p,job,s,zAt){
   const w=s.w, hair=p.hair;
+  if(job==="kairos")return kairosHead(b,hair,zAt,sculpt);
   if(job==="journalist")return reporterHair(b,hair);
   const long=job==="medic", thin=job==="blind",short=job==="guard"||job==="engineer";
   const height=long?.014:short?.004:.008;
@@ -302,23 +305,6 @@ function hairSculpt(b,p,job,s,zAt){
       const line=[[0,.079],[.010,.078],[.022,.075],[.031,.067]];
       b.tube(line.map(([x,y])=>[side*x,y,zAt(side*x,y)+.003]),.005,.0016,hair);
     }
-  } else if(job==="kairos"){
-    // A sharp side part, longer swept silver forelock and cropped temple.
-    // The shape follows the skull rather than looking like an accessory.
-    const shades=[p.hair,0x525762,0xa6a7ac];
-    const sweep=[
-      [[-.075,.207,.049],[-.049,.246,.075],[-.001,.270,.051],[.042,.261,.016],[.066,.229,-.025]],
-      [[-.072,.194,.063],[-.047,.236,.092],[-.014,.262,.075],[.026,.260,.038],[.052,.238,.009]],
-      [[-.059,.196,.078],[-.039,.234,.103],[-.012,.253,.094],[.015,.251,.065],[.038,.236,.031]]
-    ];
-    for(let i=0;i<sweep.length;i++)b.tube(sweep[i],.015-i*.003,.003,shades[i]);
-    for(const side of SIDES){
-      b.tube([[side*.077,.211,.024],[side*.090,.177,.019],[side*.091,.136,.007]],.013,.003,p.hair);
-      b.tube([[side*.084,.174,-.040],[side*.093,.152,-.048],[side*.082,.133,-.071]],.0029,.0012,0x686a70);
-    }
-    // Subtle old scar beneath the left eyebrow, flush with the face.
-    const scar=[[.050,.172],[.047,.164],[.043,.158]].map(([x,y])=>[x,y,zAt(x,y)+.002]);
-    b.tube(scar,.0012,.0007,0xbd987f);
   } else if(job==="magician"){
     for(const side of SIDES){
       b.tube([[side*.064,.198,.067],[side*.087,.153,.033],[side*.086,.106,.018]],.013,.003,hair);

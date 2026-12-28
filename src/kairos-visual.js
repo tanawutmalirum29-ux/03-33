@@ -1,63 +1,154 @@
 import * as T from "three";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {height} from "./stairs.js";
-import {kairosView} from "./kairos.js";
+import {KAIROS,kairosView} from "./kairos.js";
 import {photoDimension} from "./world-dimension.js";
 import {actorSight} from "./floor.js";
+import {makeHuman,poseHuman} from "./human-models.js";
 
-// No duplicate playable body or collision. Reusable, depth-tested clock
-// traces only; the host filters the coordinates before remote delivery.
-export function createKairosVisual(scene){
- const anchors=new Map(),bursts=new Map();
- const ringGeo=new T.TorusGeometry(.57,.018,6,48);
- const beadGeo=new T.BoxGeometry(.023,.018,.095);
- const headGeo=new T.SphereGeometry(.105,10,8);
- const torsoGeo=new T.CylinderGeometry(.155,.12,.40,10);
- const limbGeo=new T.CylinderGeometry(.043,.047,.34,7);
- const shardGeo=new T.OctahedronGeometry(.045,0);
- const blue=new T.MeshBasicMaterial({color:0x50d7e9,transparent:true,opacity:.66,depthWrite:false,depthTest:true});
- const ghost=new T.MeshBasicMaterial({color:0x64cfe7,transparent:true,opacity:.16,depthWrite:false,depthTest:true});
- const flash=new T.MeshBasicMaterial({color:0x9eeefa,transparent:true,opacity:.52,depthWrite:false,depthTest:true});
- function mesh(geometry,material,parent,x=0,y=0,z=0){
-  const m=new T.Mesh(geometry,material);m.position.set(x,y,z);parent.add(m);return m;
- }
- function clock(id){
-  let r=anchors.get(id);if(r)return r;
-  const group=new T.Group(),dial=new T.Group();group.add(dial);dial.position.y=.045;
-  const ring=mesh(ringGeo,blue,dial);ring.rotation.x=-Math.PI/2;
-  for(let i=0;i<12;i++){const a=i*Math.PI/6,b=mesh(beadGeo,blue,dial,Math.sin(a)*.48,0,Math.cos(a)*.48);b.rotation.y=a;}
-  const hands=new T.Group();dial.add(hands);const hand=mesh(beadGeo,blue,hands,0,0,.18);hand.scale.z=4.2;
-  const silhouette=new T.Group();group.add(silhouette);
-  mesh(headGeo,ghost,silhouette,0,1.59,0);
-  mesh(torsoGeo,ghost,silhouette,0,1.27,0);
-  for(const side of [-1,1]){
-    const arm=mesh(limbGeo,ghost,silhouette,side*.19,1.22,0);arm.rotation.z=side*.12;
-    mesh(limbGeo,ghost,silhouette,side*.08,.69,0).scale.y=1.8;
+const tau=2*Math.PI;
+const {smoothstep}=T.MathUtils;
+
+function batch(parts){
+  const geometry=mergeGeometries(parts);
+  for(const part of parts)part.dispose();
+  return geometry;
+}
+
+// Freeze a single watch-reading pose into one shared mesh. No live clone,
+// extra animation loop, name tag, target or collision at the saved point.
+function bakeEcho(materials){
+  const body=makeHuman(materials,"kairos");
+  poseHuman(body,{action:"kairosArm",actionProgress:.52},0,0);
+  body.userData.rig.lamp.visible=false;
+  body.updateMatrixWorld(true);
+  const parts=[];
+  body.traverseVisible(o=>{
+    if(!o.isMesh)return;
+    const g=o.geometry;
+    g.deleteAttribute("uv");g.deleteAttribute("tint");
+    parts.push(g.applyMatrix4(o.matrixWorld));
+  });
+  return batch(parts);
+}
+
+function chapterRing(){
+  const parts=[new T.RingGeometry(.556,.566,72),new T.RingGeometry(.405,.409,72)];
+  for(let i=0;i<60;i++){
+    const major=i%5===0,len=major?.092:.036;
+    parts.push(new T.PlaneGeometry(major?.018:.006,len)
+      .translate(0,.537-len/2,0).rotateZ(i*tau/60));
   }
-  scene.add(group);r={group,dial,hands,silhouette};anchors.set(id,r);return r;
- }
- function burst(key){
-  let r=bursts.get(key);if(r)return r;
-  const group=new T.Group(),ring=mesh(ringGeo,flash,group);ring.rotation.x=-Math.PI/2;
-  const shards=Array.from({length:12},()=>mesh(shardGeo,flash,group));
-  scene.add(group);r={group,ring,shards};bursts.set(key,r);return r;
- }
- const hide=()=>{for(const r of [...anchors.values(),...bursts.values()])r.group.visible=false;};
- function update(game,self,time,{enabled=true}={}){
-  hide();if(!enabled||!self||game.result)return;
-  const view=kairosView(game,self);
-  for(const a of view?.markers||[]){
-    if(a.floor!==self.floor||photoDimension(a)!==photoDimension(self)||!actorSight(game,self,a))continue;
-    const r=clock(a.id);r.group.visible=true;r.group.position.set(a.x,height(a),a.z);
-    r.silhouette.rotation.y=a.yaw+Math.PI;r.hands.rotation.y=-2*Math.PI*(10-a.remaining)/10;
-    r.dial.rotation.y=-time*.6;r.silhouette.position.y=.025*Math.sin(time*2);
+  return batch(parts).rotateX(-Math.PI/2);
+}
+
+function echoMaterial(){
+  return new T.ShaderMaterial({
+    transparent:true,depthWrite:false,depthTest:true,
+    uniforms:{elapsed:{value:0},tint:{value:new T.Color()}},
+    vertexShader:`
+      varying float rim,level,depth;
+      void main(){
+        vec4 eye=modelViewMatrix*vec4(position,1.);
+        depth=-eye.z;
+        level=position.y;
+        rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(eye.xyz)));
+        gl_Position=projectionMatrix*eye;
+      }
+    `,
+    fragmentShader:`
+      uniform float elapsed;
+      uniform vec3 tint;
+      varying float rim,level,depth;
+      void main(){
+        float edge=rim*rim;
+        float band=1.-smoothstep(0.,.055,abs(level-2.*fract(elapsed*.58)));
+        float ripple=.72+.28*cos(level*172.-elapsed*9.);
+        float fade=smoothstep(.25,.75,depth)*smoothstep(0.,.24,elapsed);
+        gl_FragColor=vec4(tint+band*.22,fade*(.042+.28*edge+.18*band)*ripple);
+        #include <colorspace_fragment>
+      }
+    `
+  });
+}
+
+export function createKairosVisual(scene,materials){
+  const anchors=new Map(),bursts=new Map();
+  const cyan=new T.Color(0x58deed),amber=new T.Color(0xffbc6a);
+  const shardGeo=new T.OctahedronGeometry(.035,0);
+  const cursor=new T.Object3D();
+  let ringGeo,handGeo,bodyGeo;
+  function ring(){
+    return ringGeo??=chapterRing();
   }
-  for(const fx of view?.effects||[]){
-    if(fx.floor!==self.floor||photoDimension(fx)!==photoDimension(self)||!actorSight(game,self,fx))continue;
-    const r=burst(fx.id+":"+fx.side),u=Math.min(1,fx.age/.8),reversed=fx.side==="to"?1-u:u;
-    r.group.visible=true;r.group.position.set(fx.x,height(fx)+.06,fx.z);
-    r.ring.scale.setScalar(.5+u*1.2);
-    for(let i=0;i<r.shards.length;i++){const a=i*Math.PI*2/r.shards.length+time*2;r.shards[i].position.set(Math.cos(a)*reversed*.9,.2+reversed*1.35,Math.sin(a)*reversed*.9);r.shards[i].rotation.set(time+i,time*.6,0);r.shards[i].scale.setScalar(Math.max(.05,(1-u)*1.2));}
+  function clock(id){
+    let r=anchors.get(id);if(r)return r;
+    bodyGeo??=bakeEcho(materials);
+    handGeo??=batch([
+      new T.PlaneGeometry(.014,.49).translate(0,.185,0),
+      new T.PlaneGeometry(.021,.28).translate(0,.12,0).rotateZ(-1.65),
+      new T.CircleGeometry(.034,12)
+    ]).rotateX(-Math.PI/2);
+    const group=new T.Group(),material=new T.MeshBasicMaterial({transparent:true,depthWrite:false});
+    const dial=new T.Mesh(ring(),material),hands=new T.Mesh(handGeo,material);
+    const silhouette=new T.Mesh(bodyGeo,echoMaterial());
+    dial.position.y=.036;hands.position.y=.041;
+    group.add(dial,hands,silhouette);scene.add(group);
+    r={group,dial,hands,silhouette,material};anchors.set(id,r);return r;
   }
- }
- return {hide,update};
+  function burst(key){
+    let r=bursts.get(key);if(r)return r;
+    const flash=new T.MeshBasicMaterial({color:0x9eeefa,transparent:true,depthWrite:false});
+    const group=new T.Group(),dial=new T.Mesh(ring(),flash);
+    const shards=new T.InstancedMesh(shardGeo,flash,24);
+    shards.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    shards.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.6);
+    group.add(dial,shards);scene.add(group);
+    r={group,dial,shards,flash};bursts.set(key,r);return r;
+  }
+  function hide(){
+    for(const r of anchors.values())r.group.visible=false;
+    for(const r of bursts.values())r.group.visible=false;
+  }
+  function place(group,game,p,y){
+    group.visible=true;
+    group.position.set(p.x,height(game.dorm?{...p,v2:true}:p)+y,p.z);
+  }
+  function update(game,self,time,{enabled=true}={}){
+    hide();if(!enabled||!self||game?.result)return;
+    const view=kairosView(game,self);
+    const visible=p=>p.floor===self.floor&&photoDimension(p)===photoDimension(self)&&actorSight(game,self,p);
+    for(const a of view?.markers||[]){
+      if(!visible(a))continue;
+      const r=clock(a.id),elapsed=KAIROS.duration-a.remaining,urgent=a.remaining<=3;
+      place(r.group,game,a,0);
+      r.group.rotation.y=a.yaw+Math.PI;
+      r.hands.rotation.y=tau*elapsed/KAIROS.duration;
+      r.dial.scale.setScalar(.75+.25*smoothstep(elapsed,0,.27));
+      r.material.color.copy(cyan).lerp(amber,urgent?.85:0);
+      r.material.opacity=.70+(urgent?.20*Math.cos(a.remaining*tau):.06*Math.sin(time*3));
+      const {uniforms}=r.silhouette.material;
+      uniforms.elapsed.value=elapsed;
+      uniforms.tint.value.copy(r.material.color);
+    }
+    for(const fx of view?.effects||[]){
+      if(!visible(fx))continue;
+      const r=burst(fx.id+":"+fx.side),u=smoothstep(fx.age,0,.8);
+      const spread=fx.side==="to"?1-u:u;
+      place(r.group,game,fx,.055);
+      r.dial.scale.setScalar(.24+1.35*spread);
+      r.dial.rotation.y=spread*2;
+      r.flash.opacity=.77*(1-u);
+      for(let i=0;i<r.shards.count;i++){
+        const a=i*2.4+spread*3.4,radius=.13+(.55+.11*(i%4))*spread;
+        cursor.position.set(Math.cos(a)*radius,.06+(i%8)*.19+.33*spread,Math.sin(a)*radius);
+        cursor.rotation.set(i+spread*5,a,spread*6);
+        cursor.scale.set(.65,1.1+(i%4)*.55,.65);
+        cursor.updateMatrix();r.shards.setMatrixAt(i,cursor.matrix);
+      }
+      r.shards.instanceMatrix.needsUpdate=true;
+    }
+    return view;
+  }
+  return {hide,update};
 }

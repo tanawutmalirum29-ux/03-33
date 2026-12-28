@@ -56,7 +56,7 @@ export function bindClothing(r){
     const cloth=r.cloth=bind(r.hem);
     cloth.g.boundingSphere.radius+=.4;
     cloth.weights=[];
-    const length=(r.p.seat.at(-1)[0]-r.p.hip)*r.p.unit;
+    const length=r.hemLength??(r.p.seat.at(-1)[0]-r.p.hip)*r.p.unit;
     for(let i=0;i<cloth.position.count;i++){
       const x=cloth.position.getX(i),y=cloth.position.getY(i),z=cloth.position.getZ(i);
       const side=smoothstep(x,-.097,.097);
