@@ -4,6 +4,8 @@
 
 [เล่นผ่านเว็บ](https://dorm-03-33.tanawutmalirum29.workers.dev/) · [ดาวน์โหลด ZIP สำหรับเล่นออฟไลน์](https://dorm-03-33.tanawutmalirum29.workers.dev/03-33-offline.zip)
 
+**[ศูนย์รวมแผนพัฒนาทั้งหมด (ผังและระบบ)](docs/design/README.md)**
+
 แผนที่ที่ 3 (กำลังออกแบบ): [ท่าเรือมรณะ · ผังแม่บทและผังอาคารสำหรับ AI](docs/design/dead-harbor/README.md) — ผัง 2D เท่านั้น ยังไม่เปิดเล่น.
 
 แผนพัฒนาหอพัก (แยกจากท่าเรือ): [ช่องปีนหน้าต่าง/ผนังพังและไม้กระดานพับ](docs/design/dorm-chase/README.md) — ผังข้อเสนอ 18 จุด ยังไม่เปิดใช้ในเกม.
