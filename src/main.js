@@ -2523,7 +2523,7 @@ function refreshHUD() {
     view.light=false;
     $("objective").textContent=task.title;
     $("goal").textContent=task.hint;
-    $("downState").textContent=(p.downed.helper!=null?"กำลังช่วย · "+Math.min(RESCUE_RULES.help,Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+RESCUE_RULES.help.toFixed(1)+" วิ":"ล้มอยู่ · รอเพื่อนช่วย")+" · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
+    $("downState").textContent=((p.downed.helper!=null?"กำลังช่วย · ":"รอเพื่อนช่วย · ")+Math.min(RESCUE_RULES.help,Math.floor((p.downed.progress||0)*10)/10).toFixed(1)+"/"+RESCUE_RULES.help.toFixed(1)+" วิ")+" · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
     $("downClock").textContent=Math.max(0,Math.ceil(p.downed.remaining))+" วิ";
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
