@@ -16,7 +16,7 @@ import {syncCursedDollControls,bindCursedDollControls} from "./cursed-doll-ui.js
 import {cursedDollStatus} from "./cursed-doll.js";
 import {dormLevelsFor,dormFeedsFor} from "./dorm-scope.js";
 import { changeLiveMap,humanCount,ghostPresent } from "./room.js";
-import { hunterRespawning, syncHunterLife, smoothRoundActor } from "./hunter-life-presentation.js";
+import { hunterRespawning, createHunterLifeHUD, smoothRoundActor } from "./hunter-life-presentation.js";
 import { hunters,asHunter } from "./hunters.js";
 import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
 import { showQuestExposure } from "./quest-alarm-ui.js";
@@ -180,6 +180,7 @@ function togglePerspective(){
 }
 perspectiveButton.onclick=togglePerspective;
 const liveMinimap=createLiveMinimap($("liveMinimap"),$("liveMinimapCanvas"),$("liveMinimapFloor"),$("liveMinimapCross"));
+const syncHunterLife=createHunterLifeHUD($("hud"));
 let wasSpectator = false;
 const keys = new Set();
 let kairosSeen=0,kairosTick=null;
@@ -1201,7 +1202,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
   $("rescuePanel").hidden=true;
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning", "transit");
-  syncHunterLife(ghost?actor():null,$("hud"),$("ghostLife"),$("ghostRespawn"),localWorld()?.partner,$("allyGhostLife"));
+  syncHunterLife(ownHunter(),localWorld()?.partner,{reset:true});
   $("slats").hidden = true;
   aidPicker=false;
   if(!ghost)syncUseButton($("use"),null,"ใช้",false);
@@ -2361,7 +2362,7 @@ function noteProgress(){
 function refreshHUD() {
   practiceUI.refresh();
   const game=localWorld();
-  const life=syncHunterLife(ownHunter(),$("hud"),$("ghostLife"),$("ghostRespawn"),game?.partner,$("allyGhostLife"));
+  const life=syncHunterLife(ownHunter(),game?.partner);
   const showingExit=active()&&!hunting()&&!spectating()&&!downed()&&!monitoring()&&exitWorkView(game,actor());
   const wardTask=!photoDimension(actor())&&game.hospital&&!practiceUI.isOpen&&!showingExit&&!paused&&!finished&&!playing()&&!hunting()&&!spectating()&&!downed()?questView(game,actor()):null;
   questUI.update(wardTask);

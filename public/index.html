@@ -105,6 +105,12 @@
 <div id="screenProbe" aria-hidden="true"></div>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
+  <linearGradient id="hunterRuby" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#ffb094"/><stop offset=".32" stop-color="#ff615c"/>
+    <stop offset=".72" stop-color="#e42e43"/><stop offset="1" stop-color="#911638"/>
+  </linearGradient>
+  <path id="i-hunter-heart" d="M12 22C8.7 19.2 1.5 14.3 1.5 8.6C1.5 2.3 8.7 .5 12 5.5C15.3 .5 22.5 2.3 22.5 8.6C22.5 14.3 15.3 19.2 12 22Z"/>
+  <clipPath id="hunterHalf"><rect width="12" height="24"/></clipPath>
   <path id="i-play" d="M6 3L21 12L6 21Z" fill="currentColor"/>
   <g id="i-people"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v2M16 4a4 4 0 0 1 0 8m2 3q4 0 4 6"/></g>
   <g id="i-person"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v2Z"/></g>
@@ -345,9 +351,35 @@
     <div id="archiveShare" hidden aria-label="ส่งเบาะแสกริ่งให้ทีม"><span>ส่งกริ่ง</span><button type="button" data-clip="0" hidden></button><button type="button" data-clip="1" hidden></button><button type="button" data-clip="2" hidden></button></div>
     <div id="archiveCaption" hidden aria-live="polite"></div>
   </div>
-  <div class="mission"><div id="ghostLife" class="hunterLife" hidden aria-label="หัวใจผู้ล่า 4/4"><span>หัวใจคุณ</span><b aria-hidden="true"><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i></b></div><div id="allyGhostLife" class="hunterLife allyLife" hidden aria-label="หัวใจผู้ล่าร่วมทีม 4/4"><span>ผีร่วมทีม</span><b aria-hidden="true"><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i><i data-heart aria-hidden="true"></i></b></div><div id="playerRoster" aria-label="ผู้เล่น หัวใจ และสติของทีม"></div><div class="questShort"><div id="practiceTag" hidden>ห้องฝึก</div><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div><div id="missionNotice" role="status"></div><div id="missionCaption" role="status" hidden></div><div id="questTrackHud" hidden><button id="questTrackButton" type="button" aria-label="ดูและเลือกติดตามภารกิจทั้งหมด"></button></div></div><canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas></div>
+  <template id="hunterHeart">
+    <svg data-heart viewBox="0 0 24 24" aria-hidden="true">
+      <use href="#i-hunter-heart" fill="#251c24" stroke="#bc9ba1" stroke-width="1.35"/>
+      <g class="heartFill">
+        <use href="#i-hunter-heart" fill="url(#hunterRuby)" stroke="#ffd0b0" stroke-width="1.15"/>
+        <path d="M4.4 8.5Q4.9 5.6 7.8 5.5" fill="none" stroke="#fff1d9" stroke-linecap="round" stroke-width="1.45"/>
+      </g>
+    </svg>
+  </template>
+  <div class="mission">
+    <div id="playerRoster" aria-label="ผู้เล่น หัวใจ และสติของทีม"></div><div class="questShort"><div id="practiceTag" hidden>ห้องฝึก</div><div id="objective"></div><div id="goal"></div><div id="carrierStatus"></div><div id="missionNotice" role="status"></div><div id="missionCaption" role="status" hidden></div><div id="questTrackHud" hidden><button id="questTrackButton" type="button" aria-label="ดูและเลือกติดตามภารกิจทั้งหมด"></button></div></div>
+    <div id="allyGhostLife" class="hunterLife allyLife" role="img" hidden><span>ผีร่วมทีม</span><b aria-hidden="true"></b></div>
+    <canvas id="radar" width="720" height="390" hidden aria-label="แผนที่คลื่นเสียง"></canvas>
+  </div>
   <div id="ghostRespawn" hidden role="status" aria-live="polite"><span>คุณถูกกำจัด</span><strong>10 วิ</strong><small>รอเกิดใหม่ในตำแหน่งสุ่ม</small></div>
-  <div id="timer"></div><div id="place"></div><div id="nearGhost" hidden>ผีอยู่ใกล้ๆ !!</div>
+  <div id="timer"></div>
+  <div id="ghostLife" class="hunterLife" role="img" hidden><b aria-hidden="true"></b></div>
+  <div id="place"></div><div id="nearGhost" hidden>ผีอยู่ใกล้ๆ !!</div>
+  <div id="hunterLoss" role="status" aria-live="polite" aria-atomic="true"></div>
+  <template id="hunterLossCue">
+    <div class="heartStrike">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="url(#hunterRuby)" stroke="#ffe1b6" stroke-width=".85" stroke-linejoin="round">
+        <circle class="heartRipple" cx="12" cy="12" r="10" fill="none"/>
+        <path class="heartLeft" d="M12 22C8.7 19.2 1.5 14.3 1.5 8.6C1.5 2.3 8.7 .5 12 5.5L9.4 11.7L13 11.3L10 16.5L13 16Z"/>
+        <path class="heartRight" d="M12 22C15.3 19.2 22.5 14.3 22.5 8.6C22.5 2.3 15.3 .5 12 5.5L9.4 11.7L13 11.3L10 16.5L13 16Z"/>
+      </svg>
+      <div><strong></strong><small></small></div>
+    </div>
+  </template>
   <div class="hudTools">
     <button type="button" id="gameMic" class="voiceToggle" data-voice="off" aria-label="ไมค์ปิด" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#i-mic-off"/></svg></button>
     <button type="button" id="cameraMode" aria-label="มุมมองบุคคลที่ 3 · สลับเป็นมุมมองบุคคลที่ 1" title="สลับมุมมอง · C"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-camera-view"/></svg><span>3</span></button>
@@ -657,7 +689,7 @@
     <p>เริ่มจับเวลาหลังฉากเปิด กด Space หรือแตะข้ามได้ เมื่อเล่นกับเพื่อนต้องโหวตครบทุกคน · กด C หรือปุ่มกล้องเพื่อเลือกมุมมองบุคคลที่ 3, บุคคลที่ 1 หรืออิสระ 360°</p>
     <p><strong>กด R หรือแตะปุ่มสกิล</strong> เพื่อใช้สกิลของตัวละคร สกิลติดตัวทำงานเอง แตะรูปตัวละครในหน้าเลือกตัวเพื่อดูวิธีใช้แต่ละสกิล</p>
     <p><strong>ไฟฉายคนละ 1 อันต่อรอบ · ส่องทางเต็มใช้ได้ 12 นาที</strong> เปิดเฉพาะตอนจำเป็น ดูแถบและเปอร์เซ็นต์ในช่องของและปุ่มไฟฉาย ปิดแล้วไม่กินแบต แบตหมดใช้แสงฉุกเฉิน 3 ม. ได้ แต่หยุดผีไม่ได้ ไม่มีไฟฉายสำรองหรือส่งต่อให้เพื่อน หากทำลายแล้วจะไม่มีไฟฉายใหม่ตลอดรอบ</p>
-    <p><strong>ส่องไฟฉายด้านหน้าผีในระยะไม่เกิน 5 ม. ต่อเนื่อง 2 วิ</strong> หยุดได้สูงสุด 1.2 วิ แล้วต้านแสง 8 วิ หันหนีเริ่มนับใหม่ สิทธิ์หยุดผีต่อคนตามจำนวนผู้รอดชีวิตตอนเริ่มรอบ: 1 คนได้ 5 ครั้ง, 2 คนได้ 4 ครั้ง, 3–4 คนได้ 3 ครั้ง, 5–9 คนได้ 2 ครั้ง ใช้สิทธิ์เมื่อหยุดสำเร็จเท่านั้น ไม่คืนเมื่อช่วยชีวิต ส่องโดนผีขณะยังมีสิทธิ์กินแบตเร็วตามเดิม แค่มองไม่หยุดผี <span data-character-name="warden">มอร์แกน</span>ต้านสตั้นระหว่างพุ่งจริง ง้างและฟาดอัตโนมัติหนึ่งครั้งเมื่อถึงระยะหรือสุดทาง ผีทุกตัวโจมตีมุม 130° ผีเช็ดเลือด 2.8 วิเมื่อโจมตีโดน เล็งยันต์ให้โดนผีในระยะ 6 เมตรหยุด 3.5 วิและลดหัวใจผี 1 ดวงเมื่อสตั้นสำเร็จ (กดแล้วเสียแม้พลาด) หรือสกิล <span data-character-name="guard">อัคร</span> <span data-character-name="blackout">น็อกซ์</span>ขณะล่องหนมีเงาจางที่พื้น ไม่กระตุ้นหัวใจจากระยะใกล้ หยุดได้ด้วยยันต์ที่เล็งโดนเท่านั้น เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงฝีเท้าและกริ่งจะดึงดูดผี ผีแต่ละตัวมี 4 หัวใจ เมื่อหมดจะสุ่มเกิดใหม่หลัง 10 วิ การฆ่ามนุษย์ไม่ทำให้ผีวาร์ป แต่ละคนมี <strong>2 หัวใจ</strong> การโจมตีให้คะแนนผู้ล่า ไม่หักเวลาในรอบ ครั้งแรกเสียหัวใจทันที ไม่ล้ม ไม่ย้ายห้อง เร่งความเร็ว 60% เป็น 6.08 ม./วิ นาน 3 วิ และกันการโจมตีซ้ำ 2 วิ ครั้งถัดไปที่เหลือหัวใจเดียวจะล้ม รอเพื่อนช่วย (ครั้งแรก 50 วิ ครั้งที่สอง 30 วิ ครั้งที่สาม 20 วิ) ช่วยให้ลุกได้สูงสุด 3 ครั้ง ล้มครั้งที่ 4 ตายทันที หากไม่มีเพื่อน/ช่วยไม่ทันจะหมดชีวิตและของทั่วไปตกให้เพื่อนเก็บ ยกเว้นไฟฉายที่สูญหาย</p>
+    <p><strong>ส่องไฟฉายด้านหน้าผีในระยะไม่เกิน 5 ม. ต่อเนื่อง 2 วิ</strong> หยุดได้สูงสุด 1.2 วิ แล้วต้านแสง 8 วิ หันหนีเริ่มนับใหม่ สิทธิ์หยุดผีต่อคนตามจำนวนผู้รอดชีวิตตอนเริ่มรอบ: 1 คนได้ 5 ครั้ง, 2 คนได้ 4 ครั้ง, 3–4 คนได้ 3 ครั้ง, 5–9 คนได้ 2 ครั้ง ใช้สิทธิ์เมื่อหยุดสำเร็จเท่านั้น ไม่คืนเมื่อช่วยชีวิต ส่องโดนผีขณะยังมีสิทธิ์กินแบตเร็วตามเดิม แค่มองไม่หยุดผี <span data-character-name="warden">มอร์แกน</span>ต้านสตั้นระหว่างพุ่งจริง ง้างและฟาดอัตโนมัติหนึ่งครั้งเมื่อถึงระยะหรือสุดทาง ผีทุกตัวโจมตีมุม 130° ผีเช็ดเลือด 2.8 วิเมื่อโจมตีโดน เล็งยันต์ให้โดนผีในระยะ 6 เมตรหยุด 3.5 วิและลดหัวใจผี 1 ดวงเมื่อสตั้นสำเร็จ (กดแล้วเสียแม้พลาด) หรือสกิล <span data-character-name="guard">อัคร</span> <span data-character-name="blackout">น็อกซ์</span>ขณะล่องหนมีเงาจางที่พื้น ไม่กระตุ้นหัวใจจากระยะใกล้ หยุดได้ด้วยยันต์ที่เล็งโดนเท่านั้น เดินเงียบ ๆ และหลบหลังผนังเพื่อสลัดบอท เสียงฝีเท้าและกริ่งจะดึงดูดผี ผีแต่ละตัวมี 4 หัวใจ ดูหัวใจตัวเองใต้เวลาและหัวใจผีร่วมทีมใต้ข้อมูลการล่า เมื่อเสียหัวใจจะเห็นจำนวนที่เสียกับจำนวนที่เหลือกลางจอ เมื่อหมดจะสุ่มเกิดใหม่หลัง 10 วิ การฆ่ามนุษย์ไม่ทำให้ผีวาร์ป แต่ละคนมี <strong>2 หัวใจ</strong> การโจมตีให้คะแนนผู้ล่า ไม่หักเวลาในรอบ ครั้งแรกเสียหัวใจทันที ไม่ล้ม ไม่ย้ายห้อง เร่งความเร็ว 60% เป็น 6.08 ม./วิ นาน 3 วิ และกันการโจมตีซ้ำ 2 วิ ครั้งถัดไปที่เหลือหัวใจเดียวจะล้ม รอเพื่อนช่วย (ครั้งแรก 50 วิ ครั้งที่สอง 30 วิ ครั้งที่สาม 20 วิ) ช่วยให้ลุกได้สูงสุด 3 ครั้ง ล้มครั้งที่ 4 ตายทันที หากไม่มีเพื่อน/ช่วยไม่ทันจะหมดชีวิตและของทั่วไปตกให้เพื่อนเก็บ ยกเว้นไฟฉายที่สูญหาย</p>
     <p><strong>มุมมอง</strong> แตะปุ่มรูปกล้อง 3 / 1 / 360° ที่มุมบนขวา หรือกด C สลับมุมมองของตัวเองได้ทั้งคนและผี กล้องหดเมื่อใกล้ผนังและกลับมุมเดิมเมื่อมีพื้นที่ ในตู้ซ่อนยังใช้บุคคลที่หนึ่ง</p>
     <p><strong>หมดชีวิตแล้ว</strong> หากยังมีเพื่อนรอด จะดูเพื่อนแบบบุคคลที่สามได้ สลับคนด้วยปุ่มซ้ายขวาหรือ A/D ลากหมุนกล้องอิสระรอบเพื่อน กล้องจะหดเมื่อชนผนัง ไม่เปิดมุมมองทะลุห้อง ไมค์และการโต้ตอบจะถูกปิด เกมจบเมื่อทุกคนหมดชีวิต</p>
     <p><strong>ตู้ป้ายเขียวซ่อนได้คนเดียว</strong> กด E หรือปุ่มใช้เพื่อเข้าและออก ถ้าถูกตาม ผีจะค้นจุดสุดท้ายที่พบคุณแล้วเดินออกไป เวลาซ่อนเงียบขึ้นกับระยะเดินและความเร็วผี เมื่อผีตู้ปรากฏ คุณมีเวลา 6 วินาทีก่อนถูกผลักออก กลับเข้าตู้เดิมหรือเปลี่ยนตู้ได้ทันทีเมื่อออก หากตู้ยังว่างและผีหลักไม่ได้ขวางการเข้า ผีตู้ไม่บอกตำแหน่งคุณให้ผีหลักรู้</p>
