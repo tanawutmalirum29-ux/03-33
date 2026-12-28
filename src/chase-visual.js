@@ -1,4 +1,5 @@
 import * as T from "three";
+import {breakBeat} from "./break-pose.js";
 import {boxBatch} from "./box-batch.js";
 import {DROP_SECONDS} from "./chase-plan.js";
 
@@ -74,19 +75,82 @@ export function foldingPallet(w,materials){
   for(let j=-2;j<=2;j++)box(mid+j*.085,0,0,.039,.129,.05,"plain",ink,0,-.45);
   finish();arms.push(rail);root.add(rail);
  }
- const debris=new T.Group(),pieces=boxBatch(debris,materials);
- for(let i=0;i<9;i++){
-  const x=span*(i/9-.46);
-  pieces.box(x,.024+i%3*.019,.18*Math.cos(i*5),.23+i%3*.062,.038,.092,"wood",i%2?0x886443:0xbd945f,i*.78);
+ // Split along the grain on confirmation. Instance the fragments once
+ // and reuse them for the fall, bounce and settled remains.
+ const debris=new T.Group(),pieces=boxBatch(debris,materials),shards=[];
+ for(let i=0;i<12;i++){
+  const strip=i%3,j=Math.floor(i/3),x=span*((j+.5)/4-.5);
+  const start=.24+.36*strip;
+  const end=.024+strip*.018;
+  const speed=.42+.52*Math.sin(i*3.76)**2;
+  const flight=(speed+Math.sqrt(speed*speed+19.62*(start-end)))/9.81;
+  const width=span*(.20+.027*Math.sin(i*7));
+  shards.push({x,start,end,speed,flight,width,spin:i*4.71,depth:.18*Math.cos(i*5)});
+  pieces.box(0,0,0,width,.038,.092,"wood",i%2?0x886443:0xbd945f);
  }
  pieces.finish();root.add(debris);
- root.userData.sync=state=>{
+ const batch=debris.children[0],piece=new T.Object3D();
+ batch.frustumCulled=false;
+ function scatter(elapsed){
+  for(const [i,s] of shards.entries()){
+   const t=Math.min(elapsed,s.flight),u=t/s.flight;
+   const bounce=T.MathUtils.clamp((elapsed-s.flight)/.18,0,1);
+   const lift=4*bounce*(1-bounce);
+   const y=Math.max(s.end,s.start+s.speed*t-4.905*t*t)+.049*lift;
+   piece.position.set(s.x+.054*Math.sin(i)*u,y,s.depth*u+.066*Math.sin(Math.PI*u+i)*u*(1-u));
+   piece.rotation.set((1-u)*Math.PI/2+lift*.19,s.spin*.12*u,.38*Math.sin(i*5)*Math.sin(u*Math.PI));
+   // setMatrixAt replaces the dimensions supplied to boxBatch too.
+   piece.scale.set(s.width,.038,.092);
+   piece.updateMatrix();batch.setMatrixAt(i,piece.matrix);
+  }
+  batch.instanceMatrix.needsUpdate=true;
+ }
+ // Chips appear at the local point of impact, independent of the final
+ // collapse. An interrupted swing cannot leave a broken pallet behind.
+ const chips=new T.Group(),splinters=boxBatch(chips,materials);
+ const chipLength=i=>.035+.023*(i%3);
+ for(let i=0;i<7;i++)splinters.box(0,0,0,.008,chipLength(i),.009,"wood",i%2?0xd7a873:0xffdb9b);
+ splinters.finish();root.add(chips);
+ const flecks=chips.children[0];flecks.frustumCulled=false;
+ function chipBurst(hunter,beat,face){
+  chips.visible=!!beat&&beat.age>=0&&beat.age<.12;
+  if(!chips.visible)return;
+  const u=beat.age/.12;
+  const along=w.axis==="x"?hunter.x-w.x:hunter.z-w.z;
+  const x=T.MathUtils.clamp(along,-span*.45,span*.45);
+  const height=hunter.type==="cursedDoll"&&!beat.last?.60:.96;
+  for(let i=0;i<flecks.count;i++){
+   const a=2.38*i+beat.index;
+   piece.position.set(x+.32*u*Math.cos(a),height+u*(.20+.22*Math.sin(a))-.44*u*u,
+     face*(.055+(.21+.11*Math.cos(i*5))*u));
+   piece.rotation.set(4*u+a,a+u*3,a-u*5);
+   piece.scale.set(.008,chipLength(i),.009).multiplyScalar(1-u*u);
+   piece.updateMatrix();flecks.setMatrixAt(i,piece.matrix);
+  }
+  flecks.instanceMatrix.needsUpdate=true;
+ }
+ let wasDown=false,clock=1,dimension=null;
+ scatter(1);
+ root.userData.sync=(state,hunter,dt=0,worldId=0)=>{
   const progress=state?1-(state.remaining||0)/DROP_SECONDS:0;
-  debris.visible=!!state?.broken;
-  for(const rail of arms){
-   rail.visible=!debris.visible;
-   rail.rotation.z=side*Math.PI/2*(1-progress*progress);
+  const broken=!!state?.broken,down=!!state&&!broken&&!state.remaining;
+  const beat=down&&hunter?breakBeat(hunter):null,shock=beat?.shock||0;
+  const face=hunter&&(w.axis==="x"?hunter.z-w.z:w.x-hunter.x)>0?-1:1;
+  chipBurst(hunter,beat,face);
+  if(broken){
+   // Do not replay a break on a late join or photo-world transition.
+   if(dimension!==worldId||!debris.visible)clock=dimension===worldId&&wasDown?0:1;
+   if(clock<1||!debris.visible||dimension!==worldId){
+    clock=Math.min(1,clock+dt);scatter(clock);
+   }
+  }
+  dimension=worldId;wasDown=down;debris.visible=broken;
+  for(const [i,rail] of arms.entries()){
+   rail.visible=!broken;
+   rail.rotation.z=side*Math.PI/2*(1-progress*progress)-side*shock*(.011+i*.009);
+   rail.rotation.y=-side*face*shock*(.025+i*.009);
   }
  };
+ root.userData.sync(null);
  return root;
 }

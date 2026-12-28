@@ -1,3 +1,4 @@
+import {vaultArc,vaultPhase} from "../roman-wall-geometry.js";
 import {poseVault} from "../vault-pose.js";
 import {poseTaskLink,poseTaskLinkShock} from "./engineer.js";
 import {prepareTreatment,treatmentBody,treatmentArms} from "./first-aid-motion.js";
@@ -189,6 +190,14 @@ function gear(r,m,t){
     const radius=Math.sqrt(Math.max(0,1.087**2-y*y));
     const sweep=lerp(.07+.31*m.weight*sin(cycle-.4)+m.skill*.14*sin(t*6),1.18,m.treatment?.weight||0);
     shaft.set(-radius*sin(sweep),-y,radius*cos(sweep)).normalize();
+    // Ren braces on the free hand and sweeps the rigid cane behind
+    // the outside hip rather than dragging its tip across the opening.
+    if(m.vaultTuck)shaft.set(shaft.x-.26*m.vaultTuck,shaft.y+.76*m.vaultTuck,
+      shaft.z-1.82*m.vaultTuck).normalize();
+    if(m.vaultTuck&&shaft.y < -y/1.087){
+      const scale=radius/(1.087*Math.hypot(shaft.x,shaft.z)||1);
+      shaft.set(shaft.x*scale,-y/1.087,shaft.z*scale);
+    }
     cane.quaternion.setFromUnitVectors(downAxis,shaft);
   }
 }
@@ -233,7 +242,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   arms(r,m,t);
   if(job==="novice"&&m.action==="skill"&&!state.downed)poseNovicePrayer(r,m.reach,m.progress);
   if(job==="psychologist"&&!state.downed)poseReassurance(r,m,t);
-  if(r.photoCamera)poseCamera(r,m,follow);
+  if(r.photoCamera&&!state.vault)poseCamera(r,m,follow);
   poseTaskLink(r,m,state);
   poseTaskLinkShock(r,m,state,t);
   hospitalPose(r,state,m);
@@ -242,6 +251,8 @@ export function poseHuman(group,state={},dt=1/60,t=0){
     treatmentArms(r,m);
   }
   poseVault(r,state);
+  if(r.photoCamera&&state.vault)follow(r,r.photoCamera,spine,0,(r.p.waist-r.p.shoulder)*r.p.unit-.19,.157);
+  m.vaultTuck=vaultArc(state);m.vaultPhase=vaultPhase(state);
   skinClothing(r,m);
   gear(r,m,t);
   poseFirstAidGear(r,state);

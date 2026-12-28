@@ -1,3 +1,4 @@
+import {poseHunterObstacle} from "./hunter-obstacle.js";
 import {poseTitleStance} from "./title-stance.js";
 import * as T from "three";
 import {BASE_SPEED,HUNTER_FAST_GAIT} from "./movement-speeds.js";
@@ -178,6 +179,7 @@ function body(r,state,dt,time){
   a.shoulder.scale.setScalar(1-.45*sink);
  }
  if(portrait)poseTitleStance(r,state,time);
+ poseHunterObstacle(r,state);
  if(r.motion.visible)drape(r,dt,time,tuck);
 }
 

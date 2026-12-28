@@ -241,7 +241,7 @@ function poseHinges(r,g,state){
  const held=r.arms[0],free=r.arms[1],brace=weight-run;
  held.shoulder.rotation.set(-.13+.068*drive*dirZ-.143*brace-.31*run+.20*kick-.36*drop,
    -.05-.12*run,-.261-.10*run-.38*kick-.11*hang-.08*rock);
- held.elbow.rotation.set(-.32-.097*elbow-.122*brace-.34*run-.55*kick+.19*hang,0,0);
+ held.elbow.rotation.set(-.32-.097*elbow-.237*brace-.34*run-.55*kick+.19*hang,0,0);
  held.wrist.rotation.set(.385+.069*wrist+.13*hang,-.25,.61+.062*elbow+.21*hang);
  held.fingers.rotation.x=-.03;
  // The unloaded arm winds up higher at speed. At impact its shoulder

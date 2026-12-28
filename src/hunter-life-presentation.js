@@ -41,5 +41,9 @@ export function smoothRoundActor(a,b,k,game){
     for(let i=1;i<n;i++)if(!clear(a.x+dx*i/n,a.z+dz*i/n,b.floor,true,true,game))return {...b};
   }
   const vault=a.vault&&b.vault&&a.vault.wallId===b.vault.wallId&&a.vault.duration===b.vault.duration?{...b.vault,remaining:a.vault.remaining+(b.vault.remaining-a.vault.remaining)*k}:b.vault;
-  return {...b,x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,...(vault?{vault}:{})};
+  // A cancelled and restarted break on the same plank must rewind immediately.
+  const prev=a.breakWall,next=b.breakWall;
+  const breaking=prev&&next&&prev.id===next.id&&prev.duration===next.duration&&next.remaining<=prev.remaining
+    ?{...next,remaining:prev.remaining+(next.remaining-prev.remaining)*k}:next;
+  return {...b,x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,...(vault?{vault}:{}),...(breaking?{breakWall:breaking}:{})};
 }

@@ -1,3 +1,4 @@
+import {poseHunterObstacle} from "./hunter-obstacle.js";
 import {poseTitleStance} from "./title-stance.js";
 import * as T from "three";
 import {BASE_SPEED,HUNTER_FAST_GAIT} from "./movement-speeds.js";
@@ -222,5 +223,6 @@ export function poseCursedDoll(r,state,dt,t){
     r.binding.scale.set(.62+.64*k,k,.62+.64*k);
   }
   if(state.portrait)poseTitleStance(r,state,t);
+  poseHunterObstacle(r,state);
   fabric(r,fixed?0:t*2.7+cycle,r.spine.rotation.x,arc,.6*walk*sin(cycle)+.7*stab+jerk+sign*arc);
 }

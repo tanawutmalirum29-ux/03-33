@@ -1,3 +1,4 @@
+import {drapeVaultPanel} from "./vault-drape.js";
 // Secondary motion in local metres. The hair and dress have different
 // response times, but share the actual step, braking and turning impulses.
 import * as T from "three";
@@ -76,7 +77,7 @@ function swingHair(bob,hair,moving){
   position.needsUpdate=normal.needsUpdate=true;
 }
 
-function swingDress(r,g,moving){
+function swingDress(r,g,moving,phase){
   if(!moving&&!g.clothDirty)return;
   const {cycle,hem,weight,run,stun}=g;
   const sin=Math.sin(cycle-.6),cos=Math.cos(cycle-.6);
@@ -94,6 +95,7 @@ function swingDress(r,g,moving){
       attr.needsUpdate=normal.needsUpdate=true;
       continue;
     }
+    if(phase)attr.array.set(base);
     for(const f of folds){
       // A travelling wave runs around the turned hem. The belt stays
       // fixed and seams, buttons and lining use the same displacement.
@@ -124,12 +126,13 @@ function swingDress(r,g,moving){
       push*=f.release;
       attr.setXYZ(f.i,f.x+dx+f.nx*push,y,f.z+dz+f.nz*push);
     }
+    if(phase)drapeVaultPanel(base,attr,r.legs,phase,r.skirt.position.y);
     attr.needsUpdate=true;geometry.computeVertexNormals();
   }
   g.clothDirty=moving;
 }
 
-export function drapeDoll(r,g,dt,yaw){
+export function drapeDoll(r,g,dt,yaw,obstacle=false,phase=0){
   const {hem,hair,stun,weight,run,cycle,dirX,dirZ}=g;
   const vx=g.speed*dirX,vz=g.speed*dirZ;
   const pitch=r.spine.rotation.x+r.neck.rotation.x+r.head.rotation.x;
@@ -148,5 +151,5 @@ export function drapeDoll(r,g,dt,yaw){
   const hairMoving=advance(hair,.017*stride-dirX*trail*.52+.021*stun.hang,
     .011*g.load*weight-dirZ*trail*.55-.019*stun.kick+.024*stun.hang,dt,310,17,.043);
   swingHair(g.bob,hair,hairMoving);
-  swingDress(r,g,skirtMoving||weight>.002||stun.drop>0||stun.kick>0||g.crouch>0);
+  swingDress(r,g,obstacle||skirtMoving||weight>.002||stun.drop>0||stun.kick>0||g.crouch>0,phase);
 }

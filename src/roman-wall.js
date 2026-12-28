@@ -163,10 +163,14 @@ export function romanVaultAction(game,p,yaw=p?.yaw){
 export function beginVault(game,p,wallId,yaw=p?.yaw){
  const v=nearestVault(game,p,yaw,wallId);if(!v)return false;
  const {to}=v.route,duration=p.job?R.humanVault:R.hunterVault;
- const start=Math.abs(wallProjection(v.wall,p.x,p.z).side);
+ const q=wallProjection(v.wall,p.x,p.z),start=Math.abs(q.side);
  const crest=start/(start+(v.wall.landing??R.landing));
  const facing=p.job?Math.atan2(p.x-to.x,p.z-to.z):Math.atan2(to.x-p.x,to.z-p.z);
- p.vault={wallId:v.wall.id,crest,fromX:p.x,fromZ:p.z,toX:to.x,toZ:to.z,floor:p.floor,duration,remaining:duration,yaw:facing};
+ // The renderer needs the actual rail height and orientation, including
+ // diagonal approaches. Keep them with the route even if the wall vanishes.
+ const side=q.side<0?1:-1;
+ const edge=Math.atan2(q.nx*side,q.nz*side)-facing-(p.job?Math.PI:0);
+ p.vault={wallId:v.wall.id,crest,sill:v.wall.sill??R.height,edge,fromX:p.x,fromZ:p.z,toX:to.x,toZ:to.z,floor:p.floor,duration,remaining:duration,yaw:facing};
  Object.assign(p,{yaw:facing,motion:0,motionX:0,motionZ:0,running:false,crouch:false});return true;
 }
 export function tickVault(game,p,dt){
@@ -208,7 +212,10 @@ export function nearestBreak(game,g,yaw=g?.yaw){
 export function beginRomanBreak(game,g,id){
  const w=nearestBreak(game,g);if(!w||w.id!==id||atTime(game,w)>EPS)return false;
  if(hunters(game).some(h=>h!==g&&samePhotoDimension(g,h)&&h.breakWall?.id===id))return false;
- g.breakWall={id,remaining:R.breakTime,duration:R.breakTime,yaw:g.yaw};g.motion=0;return true;
+ const q=wallProjection(w,g.x,g.z);
+ g.breakWall={id,remaining:R.breakTime,duration:R.breakTime,yaw:g.yaw,
+  bearing:Math.atan2(q.x-g.x,q.z-g.z),reach:q.distance};
+ g.motion=0;return true;
 }
 export function tickRomanBreak(game,g,dt,input){
  const b=g.breakWall;if(!b)return false;

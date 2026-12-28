@@ -1,3 +1,4 @@
+import {vaultArc} from "./roman-wall-geometry.js";
 // Blackout has no human feet. Its locomotion is an airborne, weighted
 // glide: hood and claws lead, the lower smoke and embers follow the actual
 // world-space path and settle after a turn. All animation is render-only.
@@ -103,7 +104,8 @@ export function advanceBlackout(r,state,dt,t,rootYaw){
    leanX:(.15+.16*run)*g.localZ,leanZ:-.19*g.localX};
 }
 
-export function drapeBlackout(r,g){
+export function drapeBlackout(r,g,state){
+ const tuck=vaultArc(state);
  const {cloak,inv,point}=r.blackoutGlide;
  const {geometry,attr,base,weight,wave}=cloak;
  // Let unsupported sleeve tips fall under gravity when the arm lifts.
@@ -130,8 +132,8 @@ export function drapeBlackout(r,g){
    const fall=cloak.fall[i];
    if(!fall)continue;
    const w=weight[i],sway=wave[i*2]*a+wave[i*2+1]*b;
-   const lift=w*(.016*sway+rise);
-   point.set(x+w*(g.tailX+.034*sway),y+lift-dy,z+w*(g.tailZ+.026*sway)-dz).applyQuaternion(inv);
+   const lift=w*(.016*sway+rise+.77*tuck);
+   point.set(x+w*(g.tailX+.034*sway),y+lift-dy,z+w*(g.tailZ+.026*sway-.32*tuck)-dz).applyQuaternion(inv);
    attr.setXYZ(i,mix(x,point.x,fall),mix(y,point.y,fall),mix(z,point.z,fall));
  }
  attr.needsUpdate=true;

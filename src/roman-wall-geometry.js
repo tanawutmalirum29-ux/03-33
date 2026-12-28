@@ -17,10 +17,15 @@ export function romanWallBlocked(game,x,z,floor,r=ROMAN_WALL.body,except=null){
  return false;
 }
 export const vaultProgress=p=>p?.vault?Math.max(0,Math.min(1,1-p.vault.remaining/p.vault.duration)):0;
-// Peak directly above the obstacle even on a short approach.
-export function vaultArc(p){
+// Retiming the two halves separately keeps the high point over the sill
+// for short approaches. The simulation still moves along the original route.
+export function vaultPhase(p){
  if(!p?.vault)return 0;
- const t=vaultProgress(p),crest=p.vault.crest??.5;
- return Math.sin(Math.PI*.5*(t<=crest?t/crest:(1-t)/(1-crest)));
+ const t=vaultProgress(p),crest=Math.max(.01,Math.min(.99,p.vault.crest??.5));
+ return t<=crest?.5*t/crest:1-.5*(1-t)/(1-crest);
 }
-export const vaultLift=p=>vaultArc(p)*.82;
+export function vaultArc(p){
+ const u=vaultPhase(p),t=Math.max(0,Math.min(1,(Math.min(u,1-u)-.09)/.41));
+ return t*t*(3-2*t);
+}
+export const vaultLift=p=>vaultArc(p)*((p?.vault?.sill??ROMAN_WALL.height)-.23);

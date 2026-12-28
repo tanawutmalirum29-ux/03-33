@@ -50,6 +50,8 @@ for(const map of ["dorm","hospital"])for(const scope of scopeIds){
      Object.assign(actor,pad(w,side,actor));
      assert(sight(actor,dest,game),w.code);
      assert(beginVault(game,actor,w.id),w.code+" "+side+" "+(actor.job||actor.type));
+     assert.equal(actor.vault.sill,w.sill??ROMAN_WALL.height);
+     assert(Math.cos(actor.vault.edge)>.999,"straight approach perpendicular to rail");
      for(let i=0;i<16&&actor.vault;i++)tickVault(game,actor,actor.vault.duration/16);
      assert(!actor.vault&&Math.hypot(actor.x-dest.x,actor.z-dest.z)<1e-6,w.code+" landing");
     }
@@ -80,6 +82,10 @@ test("one-shot pallet intent, occupied drop, interruption and guest state",()=>{
  assert.equal(stateFor(game,2).romanWalls[0].id,w.id);
  Object.assign(g,pad(w,-1,g));
  assert(beginRomanBreak(game,g,w.id));
+ const other=decodeHospitalFrame(encodeHospitalFrame(JSON.stringify({type:"frame",game:stateFor(game,0)}))).game;
+ assert.deepEqual(other.ghost.breakWall,g.breakWall);
+ assert(Math.abs(other.ghost.breakWall.reach-w.landing)<1e-6);
+ assert(Math.abs(Math.cos(other.ghost.breakWall.bearing-g.yaw)-1)<1e-6);
  tickRomanBreak(game,g,1,{forward:1});assert(!g.breakWall);
  assert(!clear(w.x,w.z,1,true,true,game));
  assert(beginRomanBreak(game,g,w.id));tickRomanBreak(game,g,2.5);
