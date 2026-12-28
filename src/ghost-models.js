@@ -1,3 +1,5 @@
+import {vaultPhase} from "./roman-wall-geometry.js";
+import {poseHunterObstacle} from "./hunter-obstacle.js";
 import {poseTitleStance} from "./title-stance.js";
 import {buildOsman,poseOsman} from "./osman-model.js";
 import {poseTaskLinkDetach} from "./task-link-detach-pose.js";
@@ -181,7 +183,7 @@ export function poseGhost(group,state={},dt=0,t=0){
   const showHopeEyes=state.hopeExtinguished===true&&state.hopeEyesVisible===true;
   if(showHopeEyes&&!r.hopeEyes)bindHopeEyes(group,r,r.type);
   if(r.hopeEyes)r.hopeEyes.visible=showHopeEyes;
-  if(r.type==="osman"){poseOsman(r,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
+  if(r.type==="osman"){poseOsman(r,state,dt,t);poseTaskLinkDetach(r,state,dt);poseHunterObstacle(r,state);return;}
   if(r.type==="shadow"){poseShadowCrawler(group,state,dt,t);poseTaskLinkDetach(r,state,dt);return;}
   if(state.frozen&&r.type!=="cursedDoll")return;
   dt=clamp(Number.isFinite(dt)?dt:0,0,.12);
@@ -204,7 +206,11 @@ export function poseGhost(group,state={},dt=0,t=0){
     const gait=advanceDoll(r,state,dt,yaw,action);
     if(action)dollCombatPose(r,action);
     poseTaskLinkDetach(r,state,dt);
-    drapeDoll(r,gait,dt,yaw+r.motion.rotation.y);
+    poseHunterObstacle(r,state);
+    if(state.vault||state.breakWall)for(const [i,l] of r.legs.entries()){
+      gait.legs[i].knee.copy(l.knee.position).applyQuaternion(l.hip.quaternion).add(l.hip.position);
+    }
+    drapeDoll(r,gait,dt,yaw+r.motion.rotation.y,!!(state.vault||state.breakWall),vaultPhase(state));
     return;
   }
   const gait=r.type==="warden"?advanceWarden(r,state,dt,t,yaw):null;
@@ -268,16 +274,18 @@ export function poseGhost(group,state={},dt=0,t=0){
   let wardenAction=null;
   if(r.type==="warden"){
     wardenAction=wardenCombatPose(r,state,dt);
-    drapeWarden(r,gait);
+    poseHunterObstacle(r,state);
+    drapeWarden(r,gait,state);
   }
   if(glide){
     blackoutCombatPose(r,state);
     poseVeil(group,r,state,dt);
-    drapeBlackout(r,glide);
+    poseHunterObstacle(r,state);
+    drapeBlackout(r,glide,state);
   }
   if(r.keyPose){
     const k=r.keyPose;
-    wardenKeySwing(group,r,wardenAction,dt,gait?gait.pendulumX+.012*pulse:.07*stride*s+.015*pulse,
+    wardenKeySwing(group,r,wardenAction||state.breakWall||state.vault,dt,gait?gait.pendulumX+.012*pulse:.07*stride*s+.015*pulse,
       1.48+.08*stride*(gait?.weight??s),gait?gait.pendulumZ+.012*pulse:.07*stride*s+.02*pulse);
   }
   if(r.type==="warden"){wardenWipeContact(r,wardenAction);wardenKeyStain(r,wardenAction);}

@@ -19,7 +19,7 @@ const contains = (b,x,z,r) => Math.abs(b.x-x)<b.w/2+r && Math.abs(b.z-z)<b.d/2+r
 const layers=new WeakMap();
 function geometry(plan){
   if(layers.has(plan))return layers.get(plan);
-  const {props,walls,doors,rooms,portals=[]}=plan;
+  const {props,shell:walls,doors,rooms,portals=[]}=plan;
   // Only the raised third-person lens can reach these crosspieces.
   const headers=doors.map(d=>({...d,w:.24,bottom:bedroomHead-.028}));
   for(const q of [...portals,...rooms.map(r=>r.portal??r.bathroom?.opening)]){
@@ -28,7 +28,7 @@ function geometry(plan){
     headers.push({x:q.x,z:q.z,w:q.axis==="z"?.18:width,d:q.axis==="z"?width:.18,bottom:portalHead-.0325});
   }
   const solid=[...walls,...props.filter(p=>!p.walkable)];
-  const opaque=[...walls.filter(w=>w.kind!=="rail"),
+  const opaque=[...walls.filter(w=>w.kind!=="rail"&&!w.chase),
     ...props.filter(b=>["fridge","mail","vending","pillar","closet","files","tank","shelf","booth","bunk","car","washer"].includes(b.kind))];
   const layer={solid,opaque,headers,doors};
   layers.set(plan,layer);
@@ -54,6 +54,7 @@ export function dormClear(game,x,z,f,r=.23,lensY=0){
   if(lensY-r<1.7&&game?.photoCameras?.some(c=>c.floor===f&&Math.hypot(c.x-x,c.z-z)<.42+r))return false;
   if(lensY-r<=ROMAN_WALL.height&&romanWallBlocked(game,x,z,f,r))return false;
   if(solid.some(b=>contains(b,x,z,r)&&!openExitGate(game,b)&&
+    (!b.chase||b.chase.id!==game?.vaultSill&&(lensY-r<=b.chase.sill||lensY+r>=2.55))&&
     lensY-r<=(lowProps[b.kind]??Infinity)))return false;
   if(f===1&&lensY-r<1.2&&contains(cartPosition(game.dorm),x,z,r))return false;
   if(lensY+r>=portalHead-.0325&&headers.some(b=>lensY+r>=b.bottom&&contains(b,x,z,r)))return false;

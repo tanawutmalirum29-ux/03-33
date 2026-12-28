@@ -3,20 +3,20 @@
 // through stance. Upper-body timing is deliberately asymmetric; no change
 // to the host's collision, movement, skill, attack or stun rules.
 import * as T from "three";
-import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
+import {BASE_SPEED,HUNTER_FAST_GAIT} from "./movement-speeds.js";
 import { initDollDrape } from "./doll-drape.js";
 import { solveGroundLeg } from "./warden-gait.js";
 
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const ease=t=>t*t*(3-2*t),unit=t=>clamp(t,0,1);
-export const DOLL_GAIT=Object.freeze({walk:BASE_SPEED,run:FAST_GAIT_SPEED,cycleWalk:1.32,cycleRun:1.78});
+export const DOLL_GAIT=Object.freeze({walk:BASE_SPEED,run:HUNTER_FAST_GAIT,cycleWalk:1.65,cycleRun:2.46});
 export function sampleDollStep(phase,speed,side=0){
  const u=((phase%1)+1)%1,run=unit((speed-DOLL_GAIT.walk)/(DOLL_GAIT.run-DOLL_GAIT.walk));
  const low=unit(speed/DOLL_GAIT.walk);
  const cycleLength=mix(.76,DOLL_GAIT.cycleWalk,low)+(DOLL_GAIT.cycleRun-DOLL_GAIT.cycleWalk)*run;
  // Left (needle arm) side takes weight slightly longer, right lifts sharply.
  // Double support at a walk gives way to a short airborne interval.
- const duty=mix(side===0?.66:.62,side===0?.59:.55,low)-run*(side===0?.13:.115);
+ const duty=mix(side===0?.66:.62,side===0?.53:.50,low)-run*(side===0?.21:.195);
  const extent=cycleLength*duty*.5;
  if(u<duty){
    const f=u/duty;
@@ -241,7 +241,7 @@ function poseHinges(r,g,state){
  const held=r.arms[0],free=r.arms[1],brace=weight-run;
  held.shoulder.rotation.set(-.13+.068*drive*dirZ-.143*brace-.31*run+.20*kick-.36*drop,
    -.05-.12*run,-.261-.10*run-.38*kick-.11*hang-.08*rock);
- held.elbow.rotation.set(-.32-.097*elbow-.122*brace-.34*run-.55*kick+.19*hang,0,0);
+ held.elbow.rotation.set(-.32-.097*elbow-.237*brace-.34*run-.55*kick+.19*hang,0,0);
  held.wrist.rotation.set(.385+.069*wrist+.13*hang,-.25,.61+.062*elbow+.21*hang);
  held.fingers.rotation.x=-.03;
  // The unloaded arm winds up higher at speed. At impact its shoulder

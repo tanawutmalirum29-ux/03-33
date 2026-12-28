@@ -1,3 +1,4 @@
+import {vaultArc} from "./roman-wall-geometry.js";
 // Local, render-only cloth. Store the neutral mesh and falloff once per
 // instance. The collar, buttons, belt and ends of each sleeve stay pinned.
 import * as T from "three";
@@ -90,7 +91,11 @@ export function advanceHem(g,dt,cycle,run,speedChange){
   }
 }
 
-export function drapeWarden(r,{cycle,run,rise}){
+export function drapeWarden(r,{cycle,run,rise},state){
+  // Gather the pleats from the hem upwards as Morgan swings her legs
+  // over the sill. Preserve the pinned waist and follow the actual shoes.
+  const tuck=vaultArc(state);
+  if(state?.vault||state?.breakWall)rise=clamp(1.127-r.pelvis.position.y,0,.35);
   const g=r.gait;
   const {weight,stun}=g;
   const wave=Math.sin(cycle),swing=Math.cos(cycle);
@@ -115,15 +120,21 @@ export function drapeWarden(r,{cycle,run,rise}){
     wrinkle(g.sleeves[i],sign*step*wave+shock,sign*step*swing+stun.guard);
   }
   const a=g.legPoints[0].ankle,b=g.legPoints[1].ankle;
+  if(state?.vault||state?.breakWall)for(const [i,l] of r.legs.entries()){
+    const p=g.legPoints[i];
+    p.knee.copy(l.knee.position).applyQuaternion(l.hip.quaternion).add(l.hip.position);
+    p.ankle.copy(l.foot.position).applyQuaternion(l.knee.quaternion).add(l.knee.position)
+      .applyQuaternion(l.hip.quaternion).add(l.hip.position);
+  }
   for(const part of g.cloth){
     for(const v of part.hem){
       // Project both planted soles onto each fold direction. The same
       // periodic wave passes around the hem without a jump at cycle wrap.
       const support=Math.max(v.nx*a.x+v.nz*a.z,v.nx*b.x+v.nz*b.z)+.055;
       const ripple=(v.sin*swing-v.cos*wave)*step;
-      const push=(clamp(support-v.ref,0,.115)*weight+.014*ripple)*v.edge;
+      const push=(clamp(support-v.ref,0,.115)*Math.max(weight,tuck)+.014*ripple+.055*tuck)*v.edge;
       const lift=(.012*ripple+.022*stun.recoil*v.nz)*v.edge;
-      part.attr.setXYZ(v.i,v.x+g.clothX*v.lower+v.nx*push,v.y+rise*v.lower*.84+lift,
+      part.attr.setXYZ(v.i,v.x+g.clothX*v.lower+v.nx*push,v.y+rise*v.lower*.84+lift+tuck*.19*v.lower,
         v.z+g.clothZ*v.lower+v.nz*push);
     }
     update(part,false);

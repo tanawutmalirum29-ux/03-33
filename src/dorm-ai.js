@@ -1,3 +1,4 @@
+import {botPalletInput} from "./roman-wall.js";
 import {dormPlan,dormDrawersFor,dormLevelsFor} from "./dorm-scope.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
@@ -13,12 +14,11 @@ import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } fr
 import { ghostCanSee } from "./hearing.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
-import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
+import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
-import { boost, guardCanStun } from "./abilities.js";
+import { boost, walkSeconds, guardCanStun } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
-import { helpSeconds } from "./survivor-perks.js";
 import { hunters as roundHunters,asHunter } from "./hunters.js";
 import {exitOpeningState} from "./exit-opening.js";
 
@@ -165,7 +165,7 @@ function escapeCost(game,p,o,b){
   // cost only their remaining host-observable time, not another full opening.
   const rem=50-exitOpeningState(game,id).elapsed;
   const work=complete?0:rem+(o.key.endsWith("Key")?20:0);
-  return length/HUMAN_WALK+work+(danger?12:0);
+  return walkSeconds(p,length)+work+(danger?12:0);
 }
 
 function approach(game,p,prop,range,kind){
@@ -222,15 +222,16 @@ function rescuePlan(game,p,b){
   const allies=Object.values(game.players).filter(q=>q!==p&&q.downed&&!q.eliminated&&(!q.downed.helper||game.players[q.downed.helper]===p));
   const own=allies.find(q=>String(p.rescuing)===String(Object.keys(game.players).find(k=>game.players[k]===q)));
   for(const q of own?[own]:allies.sort((a,b)=>estimate(p,a)-estimate(p,b))){
-    const help=helpSeconds(p,RESCUE_RULES.help);
-    const remainingHelp=own?Math.max(.1,help-(q.downed.progress||0)):help;
-    if(q.downed.remaining+1e-9<remainingHelp)continue;
+    if(q.downed.remaining<=0)continue;
+    // Bleeding pauses on contact. Only exposure to the hunter needs
+    // to account for the remaining work once the helper arrives.
+    const remainingHelp=rescueSecondsLeft(q.downed,p);
     // Never assign a helper that cannot reach the patient before expiry.
     // Short-circuit the cheap lower bound, then use actual navigable length.
     const adjacent=canRescue(game,p,q);
-    if(!adjacent&&estimate(p,q)/HUMAN_WALK+remainingHelp>q.downed.remaining+1.2)continue;
-    const travel=adjacent?0:Math.max(0,measuredRoute(game,p,q).length-RESCUE_RULES.reach)/HUMAN_WALK;
-    if(travel+remainingHelp+.12>q.downed.remaining)continue;
+    if(!adjacent&&walkSeconds(p,estimate(p,q))>q.downed.remaining+1.2)continue;
+    const travel=adjacent?0:walkSeconds(p,measuredRoute(game,p,q).length-RESCUE_RULES.reach);
+    if(travel>q.downed.remaining)continue;
     if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
     const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
     // A visible down/recovery cue, an actual shield or a ready nearby
@@ -360,6 +361,7 @@ export function dormSurvivor(game,p,dt){
   }
   if(dangerous&&distance(g,p)<5.6){
     b.job=null;
+    const drop=botPalletInput(game,p,g);if(drop)return drop;
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
     if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
     if(canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};

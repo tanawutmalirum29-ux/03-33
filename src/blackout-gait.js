@@ -1,12 +1,13 @@
+import {vaultArc} from "./roman-wall-geometry.js";
 // Blackout has no human feet. Its locomotion is an airborne, weighted
 // glide: hood and claws lead, the lower smoke and embers follow the actual
 // world-space path and settle after a turn. All animation is render-only.
 import * as T from "three";
-import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
+import {BASE_SPEED,HUNTER_FAST_GAIT} from "./movement-speeds.js";
 import { driftAsh } from "./blackout-ash.js";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),unit=x=>clamp(x,0,1),mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
-export const BLACKOUT_GLIDE=Object.freeze({walk:BASE_SPEED,run:FAST_GAIT_SPEED});
+export const BLACKOUT_GLIDE=Object.freeze({walk:BASE_SPEED,run:HUNTER_FAST_GAIT});
 function fabric(mesh){
  const geometry=mesh.geometry,attr=geometry.attributes.position;
  attr.setUsage(T.DynamicDrawUsage);
@@ -103,7 +104,8 @@ export function advanceBlackout(r,state,dt,t,rootYaw){
    leanX:(.15+.16*run)*g.localZ,leanZ:-.19*g.localX};
 }
 
-export function drapeBlackout(r,g){
+export function drapeBlackout(r,g,state){
+ const tuck=vaultArc(state);
  const {cloak,inv,point}=r.blackoutGlide;
  const {geometry,attr,base,weight,wave}=cloak;
  // Let unsupported sleeve tips fall under gravity when the arm lifts.
@@ -130,8 +132,8 @@ export function drapeBlackout(r,g){
    const fall=cloak.fall[i];
    if(!fall)continue;
    const w=weight[i],sway=wave[i*2]*a+wave[i*2+1]*b;
-   const lift=w*(.016*sway+rise);
-   point.set(x+w*(g.tailX+.034*sway),y+lift-dy,z+w*(g.tailZ+.026*sway)-dz).applyQuaternion(inv);
+   const lift=w*(.016*sway+rise+.77*tuck);
+   point.set(x+w*(g.tailX+.034*sway),y+lift-dy,z+w*(g.tailZ+.026*sway-.32*tuck)-dz).applyQuaternion(inv);
    attr.setXYZ(i,mix(x,point.x,fall),mix(y,point.y,fall),mix(z,point.z,fall));
  }
  attr.needsUpdate=true;

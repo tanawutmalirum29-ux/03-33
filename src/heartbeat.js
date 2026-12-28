@@ -19,7 +19,7 @@ export function heartbeatProximityTarget(game,p){
   if(!g?.active||g.hearts===0||isCloaked(g)||g.floor!==p.floor||g.transit)continue;
   const d=distance(p,g);
   if(!Number.isFinite(d)||d>=HEARTBEAT_RANGE)continue;
-  const proximity=smooth(clamp(1-d/HEARTBEAT_RANGE));
+  const proximity=Math.max(.08,smooth(clamp(1-d/HEARTBEAT_RANGE)));
   strength=Math.max(strength,proximity*(sight(p,g,game)?1:.35));
  }
  return strength;

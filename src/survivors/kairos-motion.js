@@ -12,7 +12,7 @@ const lens=new Vector3();
 // Sample the landing before the foot solver so the knees absorb the stop.
 export function prepareKairos(m,state){
   m.watchBlocked=state.downed||state.hidden||state.shelter||state.vault||state.boardingDuck||state.boardingSeat||
-    state.firstAidPose||m.treatment||m.hospitalTask||state.questPose||state.repairing||state.rescuing||state.camera||state.taskLinkShock;
+    state.firstAidPose||m.treatment||m.assist||state.rescuePair||m.hospitalTask||state.questPose||state.repairing||state.rescuing||state.camera||state.taskLinkShock;
   m.watchActive=!m.watchBlocked&&(watchAction(state.action)||state.action==="skill");
   m.watchProgress=m.watchActive?clamp(state.actionProgress??.5,0,1):0;
   m.rewinding=m.watchActive&&state.action==="kairosRewind";

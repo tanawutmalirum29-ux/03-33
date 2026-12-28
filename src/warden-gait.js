@@ -2,14 +2,14 @@
 // Analytic legs plant the sole against the local ground plane, including
 // lateral and backwards travel; the skirt follows its own weighted lag.
 import * as T from "three";
-import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
+import {BASE_SPEED,HUNTER_FAST_GAIT} from "./movement-speeds.js";
 import { advanceHem, wardenCloth } from "./warden-cloth.js";
 const TAU=Math.PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
 const mix=(a,b,k)=>a+(b-a)*k;
 
-export const WARDEN_GAIT=Object.freeze({walk:BASE_SPEED,run:FAST_GAIT_SPEED,stepWalk:1.34,stepRun:1.63,stanceWalk:.56,stanceRun:.50});
+export const WARDEN_GAIT=Object.freeze({walk:BASE_SPEED,run:HUNTER_FAST_GAIT,stepWalk:2.12,stepRun:2.82,stanceWalk:.39,stanceRun:.29});
 export function sampleWardenStep(phase,speed){
  const u=((phase%1)+1)%1,run=clamp((speed-WARDEN_GAIT.walk)/(WARDEN_GAIT.run-WARDEN_GAIT.walk),0,1);
  const low=clamp(speed/WARDEN_GAIT.walk,0,1);
@@ -82,7 +82,7 @@ export function advanceWarden(r,state,dt,t,rootYaw){
  const g=r.gait||initWardenGait(r);
  const blocked=!!(state.stun||state.delay||state.wardrobeSearch||state.doorPush||state.listenTime||state.active===false);
  const requested=blocked?0:Math.max(0,Number(state.moving)||0);
- const speed=clamp(requested,0,8.5);
+ const speed=clamp(requested,0,HUNTER_FAST_GAIT*1.4);
  const k=dt?1-Math.exp(-dt*12):1;
  const speedChange=dt?speed-g.lastSpeed:0;
  const acceleration=dt?clamp(speedChange/dt,-25,25):0;

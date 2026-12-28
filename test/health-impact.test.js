@@ -20,17 +20,19 @@ test("non-lethal damage preserves position, torch and inventory and grants a thr
  p.light=true;const battery=activeLight(p).battery,ids=p.items.map(i=>i.id);
  near(game);assert.equal(p.lives,1);assert.equal(p.hits,1);assert.equal(p.z,-7);assert(!p.downed&&!p.eliminated);assert(!p.impactCue);assert.equal(downCount(p),0);
  assert.equal(p.animation.kind,"injured");assert(!visualHuman(p).downed);
- assert.equal(p.injuryTime,3);assert.equal(boost(p),1.4);assert.equal(p.shield,2);
+ assert.equal(p.injuryTime,3);assert.equal(boost(p),1.6);assert.equal(p.shield,2);
  assert.equal(p.light,true);assert.deepEqual(p.items.map(i=>i.id),ids);assert(activeLight(p).battery<battery);
- game.ghost.active=false;const z=p.z;
+ game.ghost.active=false;
+ // Start at the south end so all 18.24 metres fit in the test corridor.
+ p.z=0;const z=p.z;
  const escape={0:{...idle,forward:1}};
  for(let n=0;n<119;n++)step(game,escape,.025);
  assert(p.running&&visualHuman(p).running&&stateFor(game,0).players[0].running);
- assert(Math.abs(p.motion-RULES.walk*1.4)<1e-8);
+ assert(Math.abs(p.motion-RULES.walk*1.6)<1e-8);
  assert.equal(p.shield,0);
  // Cross the deadline mid-tick. Only the final 25 ms are a walk.
  step(game,escape,.05);
- assert(Math.abs(z-p.z-RULES.walk*(3*1.4+.025))<1e-8);
+ assert(Math.abs(z-p.z-RULES.walk*(3*1.6+.025))<1e-8);
  assert(!p.injuryTime&&!p.running);assert.equal(boost(p),1);
 });
 test("all survivor bots sprint after a real hit and send the run pose to teammates",()=>{
@@ -42,7 +44,7 @@ test("all survivor bots sprint after a real hit and send the run pose to teammat
   step(game,{},.025);
   assert.equal(p.job,job);assert.equal(p.lives,1);
   assert(p.bot&&p.running&&stateFor(game,1).players[0].running,job);
-  assert(Math.abs(p.motion-RULES.walk*1.4)<1e-8,job);
+  assert(Math.abs(p.motion-RULES.walk*1.6)<1e-8,job);
  }
 });
 test("the escape clock continues at rest and while sneaking, and a knockdown clears the sprint",()=>{
@@ -50,7 +52,7 @@ test("the escape clock continues at rest and while sneaking, and a knockdown cle
  step(game,{0:{...idle}},.25);
  assert(!p.running);assert.equal(p.injuryTime,2.75);
  step(game,{0:{...idle,crouch:true,forward:1}},.25);
- assert(!p.running);assert(Math.abs(p.motion-.65)<1e-8);
+ assert(!p.running);assert(Math.abs(p.motion-1.008)<1e-8);
  step(game,{0:{...idle,forward:1}},.1);assert(p.running);
  near(game);
  assert(p.downed&&!p.injuryTime&&!p.running);
@@ -90,4 +92,15 @@ test("three rescue episodes shrink time and compose perks; fourth valid final-he
   assert.ok(items.every(id=>game.drops.some(q=>q.item.id===id)));assert(!game.drops.some(q=>q.item.id===torch));assert.deepEqual(p.items,[]);
   assert.equal(finishDown(game,p),false);assert.equal(beginDown(game,p,{}),false);
  }
+});
+
+test("a second nonlethal contact refreshes one host clock, never stacks the escape multiplier",()=>{
+ const game=newGame([0,1,2],{ghostSlot:2,rescuePilot:true}),p=near(game);
+ // Model a healed survivor with part of the first burst still active.
+ Object.assign(p,{lives:2,injuryTime:.6,shield:0});
+ Object.assign(game.ghost,{delay:0,attack:null});
+ near(game);
+ assert.equal(p.injuryTime,3);
+ assert.equal(RULES.walk*boost(p),6.08);
+ assert.equal(stateFor(game,1).players[0].injuryTime,3);
 });

@@ -1,12 +1,13 @@
-// Scale character travel once, in metres per second. Fixed routes use the
-// reciprocal for their duration so the destination and skill range stay put.
-export const MOVEMENT_SCALE=.5;
-// Tune ordinary walking separately from sneaking, crawling and fixed routes.
-const WALK_SCALE=.845; // 30% faster than the previous .65 walk scale.
-export const HUMAN_WALK=2.9*WALK_SCALE;
-export const HUMAN_SNEAK=1.3*MOVEMENT_SCALE;
-export const BASE_SPEED=3.65*WALK_SCALE;
-export const GHOST_SNEAK=1.45*MOVEMENT_SCALE;
+// Host movement in metres per second. Ratios compare against the released
+// walk speeds. Apply once to the old actual speed (or inversely to time).
+export const HUMAN_WALK=3.8;
+export const BASE_SPEED=4.5;
+export const HUMAN_SCALE=HUMAN_WALK/2.4505;
+export const HUNTER_SCALE=BASE_SPEED/3.08425;
+export const HUMAN_SNEAK=1.008;
+export const GHOST_SNEAK=1.058;
+export const HUMAN_CRAWL=.504;
 
-// Animation reference for boosted movement only. Never an input speed.
-export const FAST_GAIT_SPEED=5.8*WALK_SCALE;
+// Presentation only. These are the upper ends of the two gait blends.
+export const HUMAN_FAST_GAIT=6.08;
+export const HUNTER_FAST_GAIT=4.901*HUNTER_SCALE;

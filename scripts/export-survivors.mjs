@@ -8,6 +8,9 @@ import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { makeHuman, poseHuman } from "../src/human-models.js";
 import { lengths } from "../src/actor-motion.js";
+import { HUMAN_WALK, HUMAN_FAST_GAIT, HUMAN_SNEAK, HUMAN_CRAWL } from "../src/movement-speeds.js";
+import { ROMAN_WALL, vaultLift } from "../src/roman-wall-geometry.js";
+import { RESCUE_RULES } from "../src/rescue.js";
 import { KAIROS } from "../src/kairos.js";
 import { watchAction } from "../src/survivors/kairos-motion.js";
 import { patterns } from "../src/survivors/patterns.js";
@@ -157,8 +160,11 @@ async function exportActor(job){
       times.push(seconds*u);
       const frame=loop&&i===count?0:u;
       r.motion.phase=frame;
-      poseHuman(model,stateAt(frame),0,start+frame*seconds);
+      const state=stateAt(frame);
+      poseHuman(model,state,0,start+frame*seconds);
       update();
+      // The scene normally lifts the whole model above the obstacle.
+      if(state.vault)boneOf.get(model).position.y+=vaultLift(state);
       joints.forEach((b,j)=>{
         const {position,quaternion}=frames[j];
         position.push(...b.position.toArray());
@@ -184,10 +190,10 @@ async function exportActor(job){
   }
   bake("Idle",2*Math.PI/2.45,()=>({}),true);
   for(const [name,state] of [
-    ["Walk",{moving:2.9}],["Run",{moving:4.7,running:true}],
-    ["Sneak",{moving:1.3,crouch:true}],["Backpedal",{moving:2,motionX:0,motionZ:-2}],
+    ["Walk",{moving:HUMAN_WALK}],["Run",{moving:HUMAN_FAST_GAIT,running:true}],
+    ["Sneak",{moving:HUMAN_SNEAK,crouch:true}],["Backpedal",{moving:2,motionX:0,motionZ:-2}],
     ["Strafe_L",{moving:2,motionX:2,motionZ:0}],["Strafe_R",{moving:2,motionX:-2,motionZ:0}],
-    ["Crawl",{moving:.65,downed:true,hurt:1}]
+    ["Crawl",{moving:HUMAN_CRAWL,downed:true,hurt:1}]
   ]){
     poseHuman(model,state,0,0);
     bake(name,r.motion.stride/state.moving,()=>state,true);
@@ -195,11 +201,18 @@ async function exportActor(job){
   bake("Crouch",2.55,()=>({crouch:true}),true);
   bake("Fear",1.5,()=>({fear:1}),true);
   bake("Downed",2.55,()=>({downed:true,hurt:1}),true);
-  bake("Rescue",Math.PI/3,()=>({rescuing:true}),true);
+  for(const patient of [false,true]){
+    bake(patient?"GetUp":"Rescue",RESCUE_RULES.help,progress=>({
+      downed:patient,hurt:patient?1-progress:0,
+      rescuePair:{patient,helperJob:job,progress,distance:1.13,level:0}
+    }));
+  }
+  const duration=ROMAN_WALL.humanVault;
+  bake("Vault",duration,u=>({vault:{duration,remaining:(1-u)*duration,
+    fromX:0,fromZ:-.85,toX:0,toZ:.85,sill:ROMAN_WALL.height,crest:.5,edge:0}}));
   bake("Repair",2*Math.PI/9,()=>({repairing:true}),true);
   if(r.timepiece){
     bake("AdjustLoupe",1.7,()=>({}),false,5.9);
-    bake("Vault",1,u=>({vault:{duration:1,remaining:1-u}}));
     bake("AnchorCountdown",KAIROS.duration,u=>({kairosRemaining:(1-u)*KAIROS.duration}));
   }
   for(const [action,seconds] of Object.entries(lengths)){

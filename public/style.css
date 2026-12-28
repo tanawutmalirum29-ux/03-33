@@ -2655,15 +2655,38 @@ html #hud .hudTools {
 }
 
 /* Live clues and notices share the top-left mission stack. The cinematic
-   subtitle remains independent; while downed only the rescue countdown is
+   subtitle remains independent; while downed the rescue panel is
    centered and the ordinary interaction button sends a team SOS. */
-#missionNotice:not(:empty),#missionCaption:not([hidden]),#downState:not([hidden]) {
+#missionNotice:not(:empty),#missionCaption:not([hidden]) {
   margin-top:4px;padding:3px 5px;background:#081615e8;border-left:2px solid #8dc9be;
   color:#e4f3eb;font-size:clamp(10px,2.2cqh,14px);line-height:1.3;
   overflow-wrap:anywhere;white-space:normal;text-align:left;
 }
-#downState:not([hidden]){color:#ffd797;border-color:#f5b968}
-#downClock:not([hidden]){position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:700 clamp(22px,6cqh,44px) var(--mono);color:#ffdb9c;text-shadow:0 2px 6px #000;background:#081615b8;padding:5px 12px;border-radius:5px}
+/* Keep the shared countdown above the belt, outside the quest stack.
+   The separate amber deadline continues during an interrupted rescue. */
+#rescuePanel {
+  --signal:#74edd0;
+  position:absolute;left:min(50%,calc((100% - var(--action-reserve,0px)) * .65));top:66%;
+  transform:translate(-50%,-50%);z-index:3;
+  width:clamp(204px,33cqw,316px);max-width:62%;box-sizing:border-box;
+  padding:clamp(6px,1.1cqh,10px) clamp(10px,1.7cqh,16px);
+  border:1px solid #80d8cd66;border-radius:10px;background:#07171bf2;
+  box-shadow:0 4px 16px #0007;pointer-events:none;
+  color:#f1faf7;font-size:clamp(12px,2.15cqh,17px);line-height:1.35;
+}
+#rescuePanel:is([data-mode=paused],[data-mode=waiting]) {--signal:#ffcc84;border-color:#dbab727a}
+#rescuePanel[data-mode=sprint] {--signal:#a5f6aa}
+#rescuePanel .rescueLine {display:flex;align-items:center;gap:.55em;font-weight:650}
+#rescuePanel svg {width:1.55em;height:1.55em;flex:none;color:var(--signal);stroke:currentColor}
+#rescueLabel {flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rescueValue {font-size:1.3em;font-variant-numeric:tabular-nums;color:var(--signal);white-space:nowrap}
+#rescuePanel progress:not([hidden]) {display:block;appearance:none;width:100%;height:5px;margin:6px 0 2px;border:0;border-radius:4px;background:#324245;overflow:hidden;accent-color:var(--signal)}
+#rescuePanel progress::-webkit-progress-bar {background:#324245}
+#rescuePanel progress::-webkit-progress-value {background:var(--signal);border-radius:4px}
+#rescuePanel progress::-moz-progress-bar {background:var(--signal)}
+#downState:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:.45em;margin-top:5px;text-align:center;color:#ffcf8a;font-size:.95em}
+#rescuePanel #downState progress {--signal:#ff967f;margin:0;width:28%;height:4px}
+#downClock {font-variant-numeric:tabular-nums}
 #hud.downed #actionGrid{display:grid}
 #hud.downed #actionGrid > :not(#use){visibility:hidden;pointer-events:none}
 #hud.downed #actionGrid #use{visibility:visible;pointer-events:auto;--accent:#ffc080;--ink:#804025}

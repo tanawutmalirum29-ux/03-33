@@ -1,3 +1,4 @@
+import {chaseSvg} from "./chase-marks.js";
 // Static architecture only. The journal adds personal tasks, pings and actors
 // afterwards. The standalone guide can therefore use exactly this drawing.
 import {flights,run} from "./dorm-plan.js";
@@ -24,7 +25,7 @@ export function dormDirections(plan,f){
  return "บันได A อยู่ฝั่งตะวันตก บันได B อยู่ฝั่งตะวันออก ทางขึ้นบันได C ต้องปลดกลอนก่อน";
 }
 
-export function drawDormFloor(svg,plan,f,{X,Z,scale}){
+export function drawDormFloor(svg,plan,f,{X,Z,scale},scope,states){
  const rect=({x,z,w,d},fill,attrs={})=>svg("rect",{x:X(x-w/2),y:Z(z-d/2),width:w*scale,height:d*scale,fill,...attrs});
  const path=(d,stroke,width=1)=>svg("path",{d,stroke,"stroke-width":width,"stroke-linecap":"round","stroke-linejoin":"round",fill:"none"});
  const label=(x,z,text,cls="")=>svg("text",{x:X(x),y:Z(z)+3,class:"dormLabel "+cls},text);
@@ -74,6 +75,7 @@ export function drawDormFloor(svg,plan,f,{X,Z,scale}){
   rect(q,"#83ddab",{stroke:"#83ddab","stroke-width":1.4});
   label(q.x-(f===4?4.8:6),q.z+(f===4?-.95:-Math.sign(q.z)*1.28),q.id,"gateName");
  }
+ chaseSvg(svg,scope,f,states,{X,Y:Z,scale});
  label(0,f===1?5:0,f===1?"ลานกลาง":"ช่องเปิด","planWing");
  label(f===1?-26:plan.closed?-21:-25,f===1?-21:plan.closed?13:-14,"↑ N","planWing");
 }

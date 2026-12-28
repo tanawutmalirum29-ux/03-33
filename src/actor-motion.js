@@ -1,3 +1,4 @@
+import {DROP_SECONDS} from "./chase-plan.js";
 import { hospitalHideVisual } from "./hospital-hide-motion.js";
 // Visual-only host cues. They never delay actions, alter collision, or affect AI.
 // Cues live on the shared players so guests see the same animation as the host.
@@ -5,7 +6,7 @@ export const lengths = {
   dormCable:.74, dormTurn:.7, dormArrange:.63, dormScan:.61,
   roomDoor:.61, roomLight:.46, toggle:.52, pickup:.48, collect:.48, fuse:.48, key:.48, note:.9, clue:.9, panel:.64,
   bell:.45, case:.68, radio:.55, fax:.55, water:.75, pump:.65, escape:.6,
-  ward:.65, skill:.75, kairosArm:1.18, kairosRewind:.8, taskLink:.85,romanBuild:.8, guardDaze:.2, photo:.55, camera:.6, stopCamera:.45, hide:.4, leave:.45, drop:.45, injured:.65, caught:1.35,
+  ward:.65, skill:.75, kairosArm:1.18, kairosRewind:.8, taskLink:.85,romanBuild:.8,pallet:DROP_SECONDS, guardDaze:.2, photo:.55, camera:.6, stopCamera:.45, hide:.4, leave:.45, drop:.45, injured:.65, caught:1.35,
 };
 export function animate(actor,kind) {
   const duration=lengths[kind];

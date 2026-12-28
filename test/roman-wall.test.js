@@ -69,7 +69,7 @@ for(const map of ["dorm","hospital"]){
   assert(beginRomanBreak(g,h,w.id));tickRomanBreak(g,h,2.49,idle);assert.equal(g.romanWalls.length,1);tickRomanBreak(g,h,.01,idle);
   assert.equal(g.romanWalls.length,0);assert.equal(romanUsesLeft(p),2);
  });
- test(map+": a first real attack mid-vault causes the rescue fall only after landing",()=>{
+ test(map+": a first real attack mid-vault causes an immediate rescue fall at a legal point",()=>{
   const {g,p,b,h}=fixture(map);assert(placeRomanWall(g,p,p.yaw));const w=g.romanWalls[0],a=near(g,w);
   move(p,a.x,a.z,a.floor,a.yaw);
   // The hunter starts on the opposite side, facing the vaulting human.
@@ -79,12 +79,12 @@ for(const map of ["dorm","hospital"]){
   const hYaw=attackYaw(h,p)-Math.PI;
   step(g,{0:{...idle,yaw:p.yaw},2:{...idle,yaw:hYaw,attack:true}},.025);
   ticks(g,.425,{0:{yaw:p.yaw},2:{yaw:hYaw}});
-  assert(p.vault?.hit,"ordinary attack must hit in-flight");assert(!p.downed);assert.equal(h.catches,1);
+  assert(!p.vault);assert(p.downed,"ordinary attack must shock in-flight");assert.equal(p.impactCue.shock,true);assert.equal(h.catches,1);
   ticks(g,ROMAN_WALL.humanVault-.45,{0:{yaw:p.yaw},2:{yaw:hYaw}});
   assert(!p.vault);assert(p.downed);assert.equal(p.lives,1);assert.equal(h.catches,1);
-  assert(wallProjection(w,p.x,p.z).side*wallProjection(w,a.x,a.z).side<0);
+  assert(Math.abs(wallProjection(w,p.x,p.z).side)>.23);
  });
- test(map+": Hope Extinguished vault hit is one charged impact after landing",async()=>{
+ test(map+": Hope Extinguished vault hit is one immediate charged impact",async()=>{
   const {g,p,b,h}=fixture(map);
   h.perk="hopeExtinguished";
   if(g.dorm)g.dorm.done.push("report");
@@ -96,7 +96,7 @@ for(const map of ["dorm","hospital"]){
   assert(beginVault(g,p,w.id,p.yaw));const hYaw=attackYaw(h,p)-Math.PI,secs=g.seconds;
   step(g,{0:{...idle,yaw:p.yaw},2:{...idle,yaw:hYaw,attack:true}},.025);
   ticks(g,.425,{0:{yaw:p.yaw},2:{yaw:hYaw}});
-  assert(h.hopeExtinguished);assert(p.vault?.hit);assert(!p.downed);assert.equal(h.catches,1);
+  assert(h.hopeExtinguished);assert(!p.vault);assert(p.downed);assert.equal(h.catches,1);
   ticks(g,ROMAN_WALL.humanVault-.45,{0:{yaw:p.yaw},2:{yaw:hYaw}});
   assert(!p.vault);assert(p.downed);assert.equal(p.lives,1);assert.equal(p.hits,0);assert.equal(p.downCount,1);assert.equal(h.catches,1);
   assert(Math.abs(secs-g.seconds-ROMAN_WALL.humanVault)<1e-6);

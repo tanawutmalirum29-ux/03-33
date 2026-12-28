@@ -33,11 +33,12 @@ import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { ghostInteraction } from "./ghost-interact.js";
 import { listening, recordListenActivity } from "./listen-perk.js";
-import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
+import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { fearPresentation } from "./fear.js";
 import { fearCueFor } from "./fear-awareness.js";
 import { sanityFear } from "./sanity-ui.js";
+import { rescueDisplay, syncRescuePanel } from "./rescue-ui.js";
 import { rescueFeedback } from "./rescue-feedback.js";
 import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
@@ -1198,7 +1199,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
-  $("downState").hidden=$("downClock").hidden=true;
+  $("rescuePanel").hidden=true;
   $("hud").classList.remove("hiding", "immobile", "monitoring", "downed", "ghostRespawning", "transit");
   syncHunterLife(ghost?actor():null,$("hud"),$("ghostLife"),$("ghostRespawn"),localWorld()?.partner,$("allyGhostLife"));
   $("slats").hidden = true;
@@ -1549,7 +1550,7 @@ function syncRomanBreak(){
  if(b.hidden)return;
  const remaining=w?romanBreakRemaining(game,w):0;
  b.disabled=!breaking&&remaining>1e-8;
- b.querySelector("span").textContent=breaking?"ทำลาย "+breaking.remaining.toFixed(1)+" วิ":remaining>0?"ทำลายได้ใน "+Math.ceil(remaining)+" วิ":"ทำลายกำแพง";
+ b.querySelector("span").textContent=breaking?"ทำลาย "+breaking.remaining.toFixed(1)+" วิ":remaining>0?"ทำลายได้ใน "+Math.ceil(remaining)+" วิ":w?.pallet?"ทำลายไม้":"ทำลายกำแพง";
  const p=b.querySelector("progress");p.hidden=!breaking;if(breaking)p.value=1-breaking.remaining/breaking.duration;
 }
 function useItem(attackFallback=true) {
@@ -1564,7 +1565,7 @@ function useItem(attackFallback=true) {
   // late key press must never trigger a nearby door, pickup or ward.
   if(treating(actor().firstAidPose))return hitAidTarget();
   const interaction=hunting()?hunterInteraction(actor(),nextControlAim()):actionAt(game,actor());
-  if(interaction?.kind==="vault"){use="vault:"+interaction.id;return;}
+  if(interaction?.kind==="vault"||interaction?.kind==="pallet"){use=interaction.kind+":"+interaction.id;return;}
   if(interaction?.kind==="lift")return openLift();
   if(interaction?.kind==="liftCall"){if(interaction.verb!=="เข้า")use=true;return;}
   if(hunting()){
@@ -2250,7 +2251,7 @@ function checkEvents() {
   if(rescueCue){
     if(rescueCue.kind!=="saved"){clearControls();teamUI.close();}
     if(rescueCue.kind==="expired"){view.yaw=p.yaw;view.pitch=p.pitch;}
-    notice(rescueCue.text,1800);
+    if(rescueCue.kind==="expired")notice(rescueCue.text,1800);
   } else if (self.power > events.power) {
     notice(skillOf(self).name + " · " + skillOf(self).skill, 1500);
   } else if (p && p.hidden !== events.hidden) {
@@ -2379,7 +2380,8 @@ function refreshHUD() {
   $("nearGhost").textContent=alert.active?"ผีอยู่ใกล้ๆ !!":"สัญชาตญาณ · ผีอยู่ใกล้";
   if(visible&&!nearWarningActive)sound("nearGhost");
   nearWarningActive=visible;
-  $("downState").hidden=$("downClock").hidden=!downed()||spectating()||finished;
+  const rescue=hunting()||spectating()||finished?null:rescueDisplay(game,me);
+  syncRescuePanel($("rescuePanel"),rescue);
   const g = hunting()?actor():game.partner?
     hunters(game).filter(q=>q.active&&!isCloaked(q)&&sight(actor(),q,game))
       .sort((a,b)=>Number(b.victim===String(me))-Number(a.victim===String(me))||distance(actor(),a)-distance(actor(),b))[0]||game.ghost:game.ghost;
@@ -2532,19 +2534,17 @@ function refreshHUD() {
     button.querySelector("span").textContent=g.attack?.phase==="recovery"?g.attack.remaining.toFixed(1):g.attack?.phase==="windup"?"ง้าง":g.attack?.phase==="strike"?"ตี":"โจมตี";
     $("objective").textContent = ghosts[g.type].name + " · จับ " + g.catches;
     $("goal").textContent="เหลือ "+livingCount(game)+" คน · "+(!g.active?"รอเริ่มล่า":game.hospital&&g.type==="blackout"?g.warpWait>0?"วาร์ป "+Math.ceil(g.warpWait)+" วิ":"M เลือกห้องวาร์ป":"ตามเสียง")+(game.partner?" · ผู้ล่า 2":"") ;
-    $("prompt").textContent = g.vault?"กำลังข้ามกำแพง":g.breakWall?"กำลังทำลายกำแพง":status || (interaction?.text||stairHint(game,g));
+    $("prompt").textContent = g.vault?"กำลังปีนข้าม":g.breakWall?"กำลังทำลาย":status || (interaction?.text||stairHint(game,g));
     $("threat").textContent = swinging(g)?"กำลังโจมตี!":"";
     return;
   }
   $("attack").hidden=$("ghostInteract").hidden=true;
   const p = game.players[me], action = actionAt(game, p);
-  if(p.vault){$("prompt").textContent="กำลังข้ามกำแพง";$("threat").textContent="";syncUseButton($("use"),"busy","กำลังข้าม",false);return;}
+  if(p.vault){$("prompt").textContent="กำลังปีนข้าม";$("threat").textContent="";syncUseButton($("use"),"busy","กำลังข้าม",false);return;}
   if(p.downed){
     view.light=false;
     $("objective").textContent=task.title;
     $("goal").textContent=task.hint;
-    $("downState").textContent=(p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"ล้มอยู่ · รอเพื่อนช่วย")+" · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
-    $("downClock").textContent=Math.max(0,Math.ceil(p.downed.remaining))+" วิ";
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
     $("use").hidden=false;
@@ -2615,9 +2615,12 @@ function refreshHUD() {
     "");
   const label = touch ? "" : "[ E ]  ";
   if(action?.kind==="rescue"&&p.rescuing===action.slot){
-    const help=game.players[action.slot]?.downed;
-    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(helpSeconds(p,RESCUE_RULES.help),Math.floor(help.progress*10)/10).toFixed(1)+"/"+helpSeconds(p,RESCUE_RULES.help).toFixed(1)+" วิ";
-    else action.text="รอช่วยเพื่อน";
+    if(rescue?.mode==="help"){
+      syncUseButton($("use"),"rescue","กำลังช่วย",false);
+      $("prompt").textContent="";
+      return;
+    }
+    action.text="รอช่วยเพื่อน";
   }
   if(treating(p.firstAidPose)){
     const timing=!!p.firstAidPose.challenge;
@@ -2634,7 +2637,7 @@ function refreshHUD() {
   // Status belongs to the authoritative station, not a selected inventory
   // item: a teammate-owned station must show its worker and saved progress.
   if(romanAim&&p.job==="roman"){syncUseButton($("use"),"romanBuild","วางกำแพง",!!romanPreview);$("prompt").textContent="";return;}
-  if(action?.kind==="vault"){syncUseButton($("use"),"vault","ข้าม",true);$("prompt").textContent=label+action.text;return;}
+  if(action?.kind==="vault"||action?.kind==="pallet"){syncUseButton($("use"),"vault",action.verb,true);$("prompt").textContent=label+action.text;return;}
   const wardWhileShocked=belt.usingWard(game,p,action);
   if(!wardWhileShocked&&taskLinkShockBlocks(game,p,action)){
     syncUseButton($("use"),"busy","ยังช็อต",false);
@@ -2677,7 +2680,7 @@ function follow(dt) {
   if (!latest) return;
   if (hunters(game).some(q=>q.slot!=null&&!hunters(latest).some(r=>r.slot===q.slot))) notice("ผู้เล่นผีออกแล้ว บอทรับช่วงต่อ");
   const k = 1 - Math.exp(-22 * dt);
-  const smooth=(a,b)=>smoothRoundActor(a,b,k);
+  const smooth=(a,b)=>smoothRoundActor(a,b,k,latest);
   const players = {};
   for (const [i, p] of Object.entries(latest.players)) players[i] = smooth(game.players[i], p);
   const magicianDecoys=latest.magicianDecoys?.map(d=>smooth(game.magicianDecoys?.find(p=>p.owner===d.owner),d));
@@ -2792,6 +2795,7 @@ function update(now, dt) {
     view.impactSeq=confirmed.seq;view.impact={cue:confirmed,at:now};
     $("hud").classList.add("localImpact");$("impactShade").hidden=false;
     clearControls();teamUI.close();questUI.close();sound("closet");
+    if(confirmed.shock)notice("ช็อกสุดขีด · ล้มทันที");
     if(game.result)sound("caught");
   }
   if (game.result === "abandoned") return end();
@@ -2876,7 +2880,7 @@ function frame(now) {
   else if(wardDrills.active)wardDrills.tick(dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
   const heart=game?.players?.[me];
-  view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase):setHeartbeat(0,0);
+  view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase,heart.heartbeatProximity):setHeartbeat(0,0);
   if(!active()||!hunting()||game.result||document.hidden||deadHunter())stopHeardHeartbeats();
   localHaunt(now,localFear(dt));
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;

@@ -1,4 +1,4 @@
-import {MOVEMENT_SCALE} from "./movement-speeds.js";
+import {HUMAN_SCALE,HUMAN_WALK} from "./movement-speeds.js";
 import {scoreEvent,beginScoreSkill,scoreActiveSkill} from "./score-system.js";
 import {KAIROS} from "./kairos.js";
 import {characterName} from "./character-names.js";
@@ -28,7 +28,7 @@ import { distance, sight, clear } from "./floor.js";
 import { cctvUnlocked } from "./power.js";
 import { updateFloor } from "./stairs.js";
 
-export const GUARD_DASH=Object.freeze({distance:5,speed:9*MOVEMENT_SCALE,contact:.65,stun:2.2,daze:.2,uses:3});
+export const GUARD_DASH=Object.freeze({distance:5,speed:4.5*HUMAN_SCALE,contact:.65,stun:2.2,daze:.2,uses:3});
 export const jobs = {
   runner: { name:characterName("runner"), skill: "ย่องไว", cooldown: 24, duration: 5,
     detail: "เดินเร็วขึ้นและซ่อนเสียงฝีเท้าชั่วคราว" },
@@ -72,7 +72,22 @@ ghosts.osman=OSMAN_ABILITY;
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : actor.type==="osman"?OSMAN_ABILITY:ghosts[actor.type];
 export function boost(actor) {
   const slow=actor.beamResisting||1;
-  return slow*(actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor);
+  return slow*(!actor.downed&&actor.injuryTime>0?HIT_ESCAPE.multiplier:1)*(actor.rageTime>0?1.15:1)*(actor.job==="runner"&&actor.power>0?1.2:1)*humanSpeedMultiplier(actor);
+}
+// Integrate known speed changes over a route. A short post-hit burst
+// cannot be spent twice or assumed to last until a distant objective.
+export function walkSeconds(p,metres){
+ if(!(metres>0))return 0;
+ if(!p.injuryTime&&!p.teamspiritTime&&!p.power)return metres/(HUMAN_WALK*boost(p));
+ const actor={...p};
+ let elapsed=0;
+ for(const end of [p.power,p.injuryTime,p.teamspiritTime].filter(t=>t>0).sort((a,b)=>a-b)){
+   const speed=HUMAN_WALK*boost(actor),span=end-elapsed;
+   if(metres<=span*speed)return elapsed+metres/speed;
+   metres-=span*speed;elapsed=end;
+   for(const key of ["power","injuryTime","teamspiritTime"])actor[key]=(p[key]||0)-elapsed;
+ }
+ return elapsed+metres/(HUMAN_WALK*boost(actor));
 }
 export function tickPower(actor, dt) {
   actor.recharge = Math.max(0, actor.recharge - dt);

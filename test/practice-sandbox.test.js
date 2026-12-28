@@ -77,7 +77,7 @@ test('AI-off ghost still takes authentic flashlight stun and novice circle damag
 test('paused humans lose timed shields without making autonomous decisions, and are still rescuable',async()=>{
  const {startRescue}=await import('../src/rescue.js');const g=createPracticeGame({map:'dorm',side:'human',count:1});send(g,{action:'ai',side:'all',enabled:false});
  const p=g.players[0],bot=g.players[1];Object.assign(p,{x:0,z:13.9,floor:1,v2:true});Object.assign(bot,{x:0,z:12.8,floor:1,v2:true,shield:.05});const before=pos(bot);
- tick(g,.1);assert.equal(bot.shield,0);assert.deepEqual(pos(bot),before);assert(beginDown(g,bot,{x:bot.x,z:bot.z,floor:bot.floor}));assert(startRescue(g,p,'1'));tick(g,3.1);assert(!bot.downed);assert.deepEqual(pos(bot),before);
+ tick(g,.1);assert.equal(bot.shield,0);assert.deepEqual(pos(bot),before);assert(beginDown(g,bot,{x:bot.x,z:bot.z,floor:bot.floor}));assert(startRescue(g,p,'1'));tick(g,5.1);assert(!bot.downed);assert.deepEqual(pos(bot),before);
 });
 
 test('removing the last hunter leaves no threat, light/echo target, shadow or ghost footsteps',async()=>{

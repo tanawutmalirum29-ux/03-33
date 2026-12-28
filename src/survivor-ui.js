@@ -40,8 +40,9 @@ export function perkStatus(p){
   const def=HUMAN_PERKS[p.perk];
   if(!def)return null;
   const adrenaline=p.perk==="adrenaline";
-  const active=adrenaline&&p.adrenalinePending||p.perk==="hope"&&p.hopeActive||p.perk==="instinct"&&p.instinctTime>0;
-  const seconds=adrenaline?Math.ceil((active?p.adrenalineTime:p.adrenalineWait)||0):0;
+  const secondWind=p.perk==="secondWind"&&p.secondWind==="active"&&p.injuryTime>0;
+  const active=secondWind||adrenaline&&p.adrenalinePending||p.perk==="hope"&&p.hopeActive||p.perk==="instinct"&&p.instinctTime>0;
+  const seconds=secondWind?Math.ceil(p.injuryTime):adrenaline?Math.ceil((active?p.adrenalineTime:p.adrenalineWait)||0):0;
   return {name:def.name,detail:def.detail,state:active?"active":seconds?"cooldown":"passive",seconds};
 }
 export function syncLoadout(badge,passive,p){

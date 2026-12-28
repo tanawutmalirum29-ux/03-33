@@ -1,19 +1,19 @@
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
-import {botVault} from "./roman-wall.js";
-import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,hospitalStairStep } from "./hospital-plan.js";
+import {botVault,botPalletInput} from "./roman-wall.js";
+import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
-import { rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
+import { rescueSecondsLeft, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
 import { noviceBotReady } from "./novice-field.js";
-import { guardCanStun,boost } from "./abilities.js";
+import { guardCanStun,boost,walkSeconds } from "./abilities.js";
 import { asHunter,hunters } from "./hunters.js";
 import { isCloaked,dashProtected } from "./ghost-powers.js";
 import { goldProtected } from "./ghost-perks.js";
@@ -237,12 +237,13 @@ export function hospitalRescueAssignment(game,p){
     if([...assignments.values()].includes(target))continue;
     const candidates=Object.entries(game.players).filter(([slot,q])=>!used.has(slot)&&standing(q)&&q!==target&&
       (!p.bot||q.bot)&&!q.hidden&&!q.transit&&q.camera==null&&distance(q,target)<13);
+    const eta=q=>walkSeconds(q,distance(q,target)-RESCUE_RULES.reach)+rescueSecondsLeft(target.downed,q);
     const ranked=candidates.filter(([,q])=>{
       // Repeated falls at an unchanged spot while a hunter is actually
       // visible are unsafe; prioritise another surviving objective.
       if(repeatedRescue(target)&&visibleHunter(game,q))return false;
-      return true;
-    }).sort(([,a],[,b])=>distance(a,target)-distance(b,target)||Number(!!a.questPose)-Number(!!b.questPose));
+      return walkSeconds(q,distance(q,target)-RESCUE_RULES.reach)<=target.downed.remaining;
+    }).sort(([,a],[,b])=>eta(a)-eta(b)||Number(!!a.questPose)-Number(!!b.questPose));
     const choice=ranked[0];if(choice){used.add(choice[0]);assignments.set(choice[0],target);}
   }
   const slot=Object.keys(game.players).find(id=>game.players[id]===p);
@@ -292,6 +293,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   const hunter=visibleHunter(game,p);
   let aim=null,retreat=null;
   if(hunter){
+    const drop=botPalletInput(game,p,hunter);if(drop)return drop;
     aim=yawTo(p,hunter);input.yaw=aim;
     const d=distance(p,hunter);
     const guardReady=p.job==="guard"&&asHunter(game,hunter,()=>guardCanStun(game,{...p,yaw:aim}));
@@ -376,7 +378,7 @@ const assignmentCache=new WeakMap();
 export function hospitalBotAssignmentSnapshot(game){return new Map(assignmentCache.get(game)?.goals??[]);}
 const taskKey=(game,t)=>hospitalTaskId(game,t)??(t?.item?"pickup:"+t.item.id:null);
 const botReady=p=>standing(p)&&!p.hidden&&!p.hospitalHide&&p.camera==null;
-const taskCost=(p,q)=>range(p,q)+Math.abs(p.floor-q.floor)*24;
+const taskCost=(p,q)=>walkSeconds(p,range(p,q)+Math.abs(p.floor-q.floor)*24);
 export function hospitalBotAssignments(game){
   const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p));
   const sessions=Object.entries(game.questWork?.sessions||{});
@@ -425,7 +427,7 @@ export function hospitalBotAssignments(game){
   }
   const pairs=[];
   for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
-    objectives.get(slot).forEach((q,index)=>{if(!reserved(q))pairs.push({slot,q,cost:taskCost(p,q)+index*.2+(q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)+(hospitalRequiredTask(game,q)?0:2000)});});
+    objectives.get(slot).forEach((q,index)=>{if(!reserved(q))pairs.push({slot,q,cost:taskCost(p,q)+index*.2/RULES.walk+(q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)+(hospitalRequiredTask(game,q)?0:2000)});});
   }
   pairs.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(taskKey(game,a.q)).localeCompare(String(taskKey(game,b.q))));
   for(const {slot,q} of pairs)assign(slot,q);
@@ -512,8 +514,5 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
   if(botVault(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0}))return;
   const f=Math.min(1,dt*botChaseSpeed(game)*scale*boost(g)/d);
-  const x=hospitalStairStep(g,g.x+(n.x-g.x)*f,g.z);
-  if(hospitalClear(x.x,x.z,x.floor,game))Object.assign(g,{x:x.x,z:x.z,floor:x.floor});
-  const z=hospitalStairStep(g,g.x,g.z+(n.z-g.z)*f);
-  if(hospitalClear(z.x,z.z,z.floor,game))Object.assign(g,{x:z.x,z:z.z,floor:z.floor});
+  walkHospital(game,g,(n.x-g.x)*f,(n.z-g.z)*f);
 }

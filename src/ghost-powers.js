@@ -1,4 +1,4 @@
-import {MOVEMENT_SCALE} from "./movement-speeds.js";
+import {HUMAN_SCALE,HUNTER_SCALE} from "./movement-speeds.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { ghostListeningMultiplier } from "./survivor-perks.js";
 // Shared authoritative powers. No client can request a destination.
@@ -9,7 +9,7 @@ import { onStair } from "./stairs.js";
 import { cctvUnlocked } from "./power.js";
 import { ghostCanSee } from "./hearing.js";
 
-export const DASH=Object.freeze({distance:7,windup:.35,speed:12*MOVEMENT_SCALE,impact:.8});
+export const DASH=Object.freeze({distance:7,windup:.35,speed:6*HUNTER_SCALE,impact:.8});
 export const isCloaked=g=>!!g&&(g.cloaked===true||(g.type==="blackout"&&g.power>0));
 export const dashing=g=>!!g?.dash;
 // Fixed-distance dashes are not a short-range attack. A bot uses one only if
@@ -18,13 +18,20 @@ export const dashing=g=>!!g?.dash;
 export function tacticalDashYaw(game,p){
  const g=game.ghost,range=distance(g,p);
  if(g.type!=="warden"||g.slot!==null||!p||g.floor!==p.floor||!Number.isFinite(range)||range<=2.1||
-    !Number.isFinite(p.yaw)||!Number.isFinite(p.motion)||p.motion<2.6*MOVEMENT_SCALE||p.downed||p.shield||onStair(g)||!ghostCanSee(g,p,game))return null;
+    !Number.isFinite(p.yaw)||!Number.isFinite(p.motion)||p.motion<1.3*HUMAN_SCALE||p.downed||p.shield||onStair(g)||!ghostCanSee(g,p,game))return null;
  const dx=p.x-g.x,dz=p.z-g.z;
- const radial=-(Math.sin(p.yaw)*dx+Math.cos(p.yaw)*dz)/Math.hypot(dx,dz);
+ // Use actual velocity for strafing and backpedalling. Facing is a
+ // fallback only for observations without a measured motion vector.
+ const measured=Math.hypot(p.motionX,p.motionZ)>.01;
+ const vx=measured?p.motionX:-Math.sin(p.yaw)*p.motion;
+ const vz=measured?p.motionZ:-Math.cos(p.yaw)*p.motion;
+ const radial=(vx*dx+vz*dz)/(Math.hypot(dx,dz)*p.motion);
  if(radial<.6)return null;
- const predicted=range+p.motion*radial*(DASH.windup+DASH.distance/DASH.speed);
+ const time=DASH.windup+DASH.distance/DASH.speed;
+ const leadX=dx+vx*time,leadZ=dz+vz*time;
+ const predicted=Math.hypot(leadX,leadZ);
  if(Math.abs(predicted-DASH.distance)>1.7)return null;
- const yaw=Math.atan2(dx,dz),floor=g.floor;
+ const yaw=Math.atan2(Math.abs(leadX)<1e-9?0:leadX,leadZ),floor=g.floor;
  for(let travel=.2;travel<=DASH.distance+.01;travel+=.2){
    const x=g.x+Math.sin(yaw)*travel,z=g.z+Math.cos(yaw)*travel;
    if(onStair({x,z,floor,v2:g.v2})||!clear(x,z,floor,game.stage!=="search",cctvUnlocked(game),game))return null;

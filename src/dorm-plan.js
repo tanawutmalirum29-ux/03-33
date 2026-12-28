@@ -1,3 +1,4 @@
+import {bedShifts} from "./chase-plan.js";
 // Metres, north = -Z. Keep the classic plan available for short rounds and practice.
 // All V2 geometry, including the exterior, is shared by physics, renderer and map.
 export const levels = [1,2,3,4];
@@ -238,7 +239,7 @@ for(const f of [2,3])for(const s of [-1,1]){
     // the bath. Side variants change bed textiles, furniture and desk end.
     const bedOnSouth=[1,4].includes(r.layout);
     const breachedRoom=id===304||id===305;
-    const bedZ=breachedRoom?z+(id===304?-1.35:1.35):z+(bedOnSouth?1.32:-1.35);
+    const bedZ=bedShifts.get(id)??(breachedRoom?z+(id===304?-1.35:1.35):z+(bedOnSouth?1.32:-1.35));
     const bedKind=id===209?"bunk":id===307?"covered":[301,309].includes(id)?"burnt":"bed";
     const bedU=[3.64,3.55,3.84,3.72,3.91,3.61][r.layout];
     const bed=prop(f,bedKind,rx(bedU),bedZ,2.05,.88,{room:id});

@@ -52,7 +52,8 @@ export function prepareTreatment(m,state,dt){
 // Rear knee rests just above the floor, with toes tucked under. Solve
 // backwards from that point to the ankle using this character's shin.
 export function kneel(r,l,aid){
-  const {weight:w,patient,self,offset}=aid,{p}=r;
+  const {weight,patient,self,offset}=aid,{p}=r;
+  const w=aid.kneel??weight;
   const rear=patient?l.side>0:l.side<0;
   const roll=rear?1.04:0;
   const foot=(p.sole-p.ankle)*p.unit*cos(roll)+(toeLength[r.job]??.17)*sin(roll);
@@ -60,6 +61,7 @@ export function kneel(r,l,aid){
   const behind=.134-Math.sqrt(Math.max(0,p.shin**2-(foot-knee)**2));
   l.target.lerp(ankle.set(l.side*(p.hips+(rear?.025:patient?.09:.06)),
     foot,offset+(rear?behind:self?.23:.26)),w);
+  l.target.z+=offset*(weight-w);
   l.roll=lerp(l.roll,roll,w);
   if(rear&&w<1)l.target.y=Math.max(l.target.y,(p.sole-p.ankle)*p.unit*cos(l.roll)+(toeLength[r.job]??.17)*sin(l.roll));
 }

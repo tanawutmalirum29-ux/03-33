@@ -1,6 +1,8 @@
 import {scoreSkillEpisode} from "./score-system.js";
+import {chaseAt} from "./chase-plan.js";
+import {releasePallet,tickPallets,overlapsLane} from "./pallet.js";
 import {samePhotoDimension} from "./world-dimension.js";
-import {ROMAN_WALL as R,romanWallBlocked,wallProjection,vaultProgress} from "./roman-wall-geometry.js";
+import {ROMAN_WALL as R,wallProjection} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
 import {hunters} from "./hunters.js";
@@ -14,10 +16,13 @@ export const romanReady=(game,p)=>!!(game&&(game.dorm||game.hospital)&&!game.res
 const realClear=(game,x,z,floor)=>clear(x,z,floor,game.stage!=="search",cctvUnlocked(game),game);
 const mapPoint=(game,x,z,floor)=>({x,z,floor,...(game.dorm?{v2:true}:{})});
 const flat=(game,x,z,floor)=>!onStair(mapPoint(game,x,z,floor));
-const atTime=(game,w)=>Math.max(0,R.immunity-((game.romanClock||0)-w.created));
+const atTime=(game,w)=>w.pallet?0:Math.max(0,R.immunity-((game.romanClock||0)-w.created));
 export const romanBreakRemaining=(game,w)=>atTime(game,w);
+function traversalWorld(game,id){
+ return {...game,vaultSill:id,romanWalls:(game.romanWalls||[]).filter(w=>w.id!==id)};
+}
 function clearPath(game,a,b,ignore=null){
- const world=ignore==null?game:{...game,romanWalls:(game.romanWalls||[]).filter(w=>w.id!==ignore)};
+ const world=ignore==null?game:traversalWorld(game,ignore);
  const distance=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(distance/.055));
  for(let i=0;i<=n;i++){
   const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
@@ -28,7 +33,8 @@ function clearPath(game,a,b,ignore=null){
 function lane(game,w,t){
  const q=wallProjection(w,w.ax,w.az);if(!q)return null;
  const x=w.ax+q.ux*t,z=w.az+q.uz*t;
- const a=mapPoint(game,x+q.nx*R.landing,z+q.nz*R.landing,w.floor),b=mapPoint(game,x-q.nx*R.landing,z-q.nz*R.landing,w.floor);
+ const offset=w.landing??R.landing;
+ const a=mapPoint(game,x+q.nx*offset,z+q.nz*offset,w.floor),b=mapPoint(game,x-q.nx*offset,z-q.nz*offset,w.floor);
  return clearPath(game,a,b,w.id)?{a,b}:null;
 }
 // Cast laterally at the aimed point; scan to the first real obstacle on
@@ -55,6 +61,7 @@ export function romanWallPreview(game,p,yaw=p?.yaw){
  // The body-expanded map boundary is .23 m from the physical edge, so
  // extend the face .17 m to leave no person-sized gap at the endpoints.
  const w={ax:cx-ux*(left+.17),az:cz-uz*(left+.17),bx:cx+ux*(right+.17),bz:cz+uz*(right+.17),floor};
+ if(overlapsLane(game,w))return null;
  const span=left+right+.34;
  let valid=false;for(let t=.4;t<span-.3;t+=.3)if(lane(game,w,t)){valid=true;break;}
  if(!valid)return null;
@@ -86,9 +93,9 @@ export function placeRomanWall(game,p,yaw=p?.yaw){
  p.romanUses=(p.romanUses||0)+1;p.recharge=R.cooldown;
  return true;
 }
-const actorFree=p=>!!p&&!p.eliminated&&!p.escaped&&!p.downed&&!p.hidden&&!p.hospitalHide&&!p.transit&&!p.vault&&!p.breakWall&&!p.adrenalinePending&&p.camera==null&&!p.firstAidPose&&!p.questPose&&!p.work&&!p.exitPose&&!p.guardDash&&!p.guardDaze&&(p.job||p.active&&!p.cloaked&&!(p.type==="blackout"&&p.power>0)&&p.hearts!==0&&!p.stun&&!p.delay&&!p.frozen&&!p.attack&&!p.dash&&!p.traceChannel&&!p.traceAiming&&!p.cursedSwapRemaining&&!p.shadowActive&&!p.shadowReform&&!p.listenTime&&!p.wardrobeSearch&&!p.doorPush);
+const actorFree=p=>!!p&&p.rescuing==null&&!p.repair&&!p.eliminated&&!p.escaped&&!p.downed&&!p.hidden&&!p.hospitalHide&&!p.transit&&!p.vault&&!p.breakWall&&!p.adrenalinePending&&p.camera==null&&!p.firstAidPose&&!p.questPose&&!p.work&&!p.exitPose&&!p.guardDash&&!p.guardDaze&&(p.job||p.active&&!p.cloaked&&!(p.type==="blackout"&&p.power>0)&&p.hearts!==0&&!p.stun&&!p.delay&&!p.frozen&&!p.attack&&!p.dash&&!p.traceChannel&&!p.traceAiming&&!p.cursedSwapRemaining&&!p.shadowActive&&!p.shadowReform&&!p.listenTime&&!p.wardrobeSearch&&!p.doorPush);
 function approach(game,p,w,yaw){
- if(p.floor!==w.floor)return null;
+ if(p.floor!==w.floor||w.window&&(Math.abs(p.x-w.x)>2||Math.abs(p.z-w.z)>2))return null;
  const q=wallProjection(w,p.x,p.z);
  if(!q||q.distance>R.reach||q.distance<R.thickness/2-EPS)return null;
  const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),sign=p.job?-1:1;
@@ -98,8 +105,8 @@ function approach(game,p,w,yaw){
 }
 function vaultRoute(game,p,w,q){
  const side=q.side<0?-1:1;
- for(const shift of [0,.18,-.18,.36,-.36,.56,-.56,.8,-.8]){
-  const t=Math.max(.35,Math.min(q.length-.35,q.along+shift)),pair=lane(game,w,t);
+ for(const shift of w.window?[0]:[0,.18,-.18,.36,-.36,.56,-.56,.8,-.8]){
+  const t=w.window?q.length/2:Math.max(.35,Math.min(q.length-.35,q.along+shift)),pair=lane(game,w,t);
   if(!pair)continue;
   const from=side>0?pair.a:pair.b,to=side>0?pair.b:pair.a;
   if(clearPath(game,p,from,w.id)&&clearPath(game,p,to,w.id)&&Math.hypot(p.x-from.x,p.z-from.z)<=1.35)return {from,to};
@@ -109,29 +116,81 @@ function vaultRoute(game,p,w,q){
 export function nearestVault(game,p,yaw=p?.yaw,wallId=null){
  if(!actorFree(p)||game.result)return null;
  const options=[];
- for(const w of game.romanWalls||[]){
+ for(const w of [...chaseAt(game,p.floor).windows,...(game.romanWalls||[])]){
   if(wallId!=null&&w.id!==wallId)continue;
+  if(w.pallet&&!p.job)continue;
   const q=approach(game,p,w,yaw);if(!q)continue;
   const route=vaultRoute(game,p,w,q);if(route)options.push({wall:w,route,d:q.distance});
  }
  return options.sort((a,b)=>a.d-b.d||a.wall.id-b.wall.id)[0]||null;
 }
-export const romanVaultAction=(game,p,yaw=p?.yaw)=>{const v=nearestVault(game,p,yaw);return v?{kind:"vault",id:v.wall.id,verb:"ข้าม",text:"ข้ามกำแพง"}:null;};
-// Shared traversal can later be used by a fixed map obstacle with the
-// same endpoint validation. It is not an instantaneous teleport.
+function readyPallet(game,p,yaw){
+ if(!p?.job||!actorFree(p)||game.result)return null;
+ return chaseAt(game,p.floor).pallets.find(w=>{
+  if(game.pallets?.[w.id])return false;
+  const q=approach(game,p,w,yaw);
+  return q&&q.t>=0&&q.t<=q.length&&Math.abs(q.side)>.35;
+ });
+}
+// Called only with a currently visible pursuer. Drop across their path
+// once clear of the hinge, never on the same side or into a teammate.
+export function botPalletInput(game,p,g){
+ if(!p.bot||p.floor!==g.floor||!samePhotoDimension(p,g)||p.shield||p.repair)return null;
+ const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
+ if(d<3.2||d>5.4)return null;
+ const yaw=Math.atan2(dx,dz),w=readyPallet(game,p,yaw);
+ if(!w)return null;
+ const a=wallProjection(w,p.x,p.z),b=wallProjection(w,g.x,g.z);
+ if(a.side*b.side>=0)return null;
+ const crossing=a.t+(b.t-a.t)*a.side/(a.side-b.side);
+ if(crossing<0||crossing>a.length)return null;
+ return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
+}
+export function dropPallet(game,p,id,yaw=p?.yaw){
+ const w=readyPallet(game,p,yaw);
+ return !!w&&w.id===id&&releasePallet(game,w);
+}
+export function romanVaultAction(game,p,yaw=p?.yaw){
+ const v=nearestVault(game,p,yaw);
+ if(v){
+  const w=v.wall;
+  return {kind:"vault",id:w.id,verb:w.window?"ปีน":"ข้าม",
+    text:w.window?"ปีนช่อง "+w.code:w.pallet?"ปีนข้ามไม้ "+w.code:"ข้ามกำแพง"};
+ }
+ const w=readyPallet(game,p,yaw);
+ return w?{kind:"pallet",id:w.id,verb:"พับไม้",text:"พับไม้ "+w.code}:null;
+}
 export function beginVault(game,p,wallId,yaw=p?.yaw){
  const v=nearestVault(game,p,yaw,wallId);if(!v)return false;
  const {to}=v.route,duration=p.job?R.humanVault:R.hunterVault;
+ const q=wallProjection(v.wall,p.x,p.z),start=Math.abs(q.side);
+ const crest=start/(start+(v.wall.landing??R.landing));
  const facing=p.job?Math.atan2(p.x-to.x,p.z-to.z):Math.atan2(to.x-p.x,to.z-p.z);
- p.vault={wallId:v.wall.id,fromX:p.x,fromZ:p.z,toX:to.x,toZ:to.z,floor:p.floor,duration,remaining:duration,yaw:facing};
+ // The renderer needs the actual rail height and orientation, including
+ // diagonal approaches. Keep them with the route even if the wall vanishes.
+ const side=q.side<0?1:-1;
+ const edge=Math.atan2(q.nx*side,q.nz*side)-facing-(p.job?Math.PI:0);
+ p.vault={wallId:v.wall.id,crest,sill:v.wall.sill??R.height,edge,fromX:p.x,fromZ:p.z,toX:to.x,toZ:to.z,floor:p.floor,duration,remaining:duration,yaw:facing};
  Object.assign(p,{yaw:facing,motion:0,motionX:0,motionZ:0,running:false,crouch:false});return true;
+}
+// A shock cancels movement at contact. Pick the nearest already validated
+// endpoint if the actor is over a solid sill; never leave a downed body in it.
+export function abortVaultForImpact(game,p){
+ const v=p.vault;if(!v)return false;
+ if(!realClear(game,p.x,p.z,p.floor)){
+  const options=[[v.fromX,v.fromZ],[v.toX,v.toZ]].filter(([x,z])=>realClear(game,x,z,v.floor));
+  if(!options.length)return false;
+  const [x,z]=options.sort((a,b)=>Math.hypot(p.x-a[0],p.z-a[1])-Math.hypot(p.x-b[0],p.z-b[1]))[0];
+  Object.assign(p,{x,z,floor:v.floor});
+ }
+ delete p.vault;return true;
 }
 export function tickVault(game,p,dt){
  const v=p.vault;if(!v)return false;
  if(p.eliminated||p.downed||p.escaped||p.hearts===0||game.result){delete p.vault;return true;}
  const next=Math.max(0,v.remaining-dt),t=1-next/v.duration;
  const x=v.fromX+(v.toX-v.fromX)*t,z=v.fromZ+(v.toZ-v.fromZ)*t;
- const world={...game,romanWalls:(game.romanWalls||[]).filter(w=>w.id!==v.wallId)};
+ const world=traversalWorld(game,v.wallId);
  if(!flat(game,x,z,v.floor)||!realClear(world,x,z,v.floor)){ // moving furniture/door unexpectedly closes
   // Return to the legal side, never leave an actor stuck inside the wall.
   const options=[[v.fromX,v.fromZ],[v.toX,v.toZ]].filter(([x,z])=>realClear(game,x,z,v.floor));
@@ -142,11 +201,20 @@ export function tickVault(game,p,dt){
  v.remaining=next;if(next<=EPS){if(!p.job){const wall=(game.romanWalls||[]).find(w=>w.id===v.wallId),owner=wall&&wallOwners.get(wall);if(owner)scoreSkillEpisode(game,owner,"wall:"+v.wallId+":"+Number(!!p.secondary));}delete p.vault;}return true;
 }
 export function botVault(game,p,input){
- if(!game.romanWalls?.length||!input||Math.hypot(input.forward||0,input.right||0)<.15)return false;
+ if(!input||Math.hypot(input.forward||0,input.right||0)<.15)return false;
  const yaw=input.yaw,dx=Math.cos(yaw)*(input.right||0)-Math.sin(yaw)*(input.forward||0),dz=-Math.cos(yaw)*(input.forward||0)-Math.sin(yaw)*(input.right||0);
  if(!Number.isFinite(dx)||!Number.isFinite(dz))return false;
  const angle=p.job?Math.atan2(-dx,-dz):Math.atan2(dx,dz);
+ if(!p.job&&game.romanWalls?.length){
+  const w=nearestBreak(game,p,angle);
+  if(w?.pallet&&wallProjection(w,p.x,p.z).distance<.8){
+   p.yaw=angle;
+   return beginRomanBreak(game,p,w.id);
+  }
+ }
  const v=nearestVault(game,p,angle);if(!v||v.d>.65)return false;
+ // Passing a jamb on a diagonal is not a request to cross it.
+ if(v.wall.window&&Math.abs(v.wall.axis==="x"?dz:dx)<.76*Math.hypot(dx,dz))return false;
  return beginVault(game,p,v.wall.id,angle);
 }
 export function nearestBreak(game,g,yaw=g?.yaw){
@@ -155,8 +223,11 @@ export function nearestBreak(game,g,yaw=g?.yaw){
 }
 export function beginRomanBreak(game,g,id){
  const w=nearestBreak(game,g);if(!w||w.id!==id||atTime(game,w)>EPS)return false;
- if(hunters(game).some(h=>h!==g&&h.breakWall?.id===id))return false;
- g.breakWall={id,remaining:R.breakTime,duration:R.breakTime,yaw:g.yaw};g.motion=0;return true;
+ if(hunters(game).some(h=>h!==g&&samePhotoDimension(g,h)&&h.breakWall?.id===id))return false;
+ const q=wallProjection(w,g.x,g.z);
+ g.breakWall={id,remaining:R.breakTime,duration:R.breakTime,yaw:g.yaw,
+  bearing:Math.atan2(q.x-g.x,q.z-g.z),reach:q.distance};
+ g.motion=0;return true;
 }
 export function tickRomanBreak(game,g,dt,input){
  const b=g.breakWall;if(!b)return false;
@@ -167,11 +238,11 @@ export function tickRomanBreak(game,g,dt,input){
  }
  g.yaw=b.yaw;g.motion=g.motionX=g.motionZ=0;
  b.remaining=Math.max(0,b.remaining-dt);
- if(b.remaining<=EPS){game.romanWalls=game.romanWalls.filter(v=>v.id!==b.id);delete g.breakWall;}
+ if(b.remaining<=EPS){game.romanWalls=game.romanWalls.filter(v=>v.id!==b.id);if(w.pallet)game.pallets[w.id]={broken:true};delete g.breakWall;}
  return true;
 }
 
-export function tickRomanWalls(game,dt){if(game.romanWalls?.length)game.romanClock=(game.romanClock||0)+dt;}
+export function tickRomanWalls(game,dt){tickPallets(game,dt);if(game.romanWalls?.length)game.romanClock=(game.romanClock||0)+dt;}
 const botAttempt=new WeakMap();
 export function botRomanWall(game,p){
  if(!p.bot||!romanReady(game,p))return false;

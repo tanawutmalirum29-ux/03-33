@@ -4,8 +4,9 @@ import {createOsmanVisual} from "./osman-visual.js";
 import {osmanState} from "./osman-world.js";
 import {stateFor} from "./game.js";
 import {createRomanWallVisual} from "./roman-wall-visual.js";
-import {vaultLift} from "./roman-wall-geometry.js";
-import {poseVault,poseWallBreak} from "./vault-pose.js";
+import {vaultLift,vaultArc} from "./roman-wall-geometry.js";
+import {obstacleYaw,breakBeat} from "./break-pose.js";
+import {createObstacleArms} from "./hunter-obstacle.js";
 import {createHospitalQuestMarkers} from "./hospital-quest-markers.js";
 import {createTaskLinkDetachView} from "./task-link-detach-pose.js";
 import {createTaskLinkVisual} from "./task-link-visual.js";
@@ -41,6 +42,7 @@ import { createAttackGuide } from "./attack-guide-visual.js";
 import {goldProtected} from "./ghost-perks.js";
 import {isCloaked,goldenHint,cloakShadowHints,CLOAK_SHADOW_RANGE} from "./ghost-powers.js";
 import { archiveFrame, archiveWatching } from "./archive.js";
+import { rescuePair } from "./survivors/rescue-motion.js";
 import { rescueAction } from "./rescue.js";
 import { doorClosed } from "./room-door.js";
 import {speechEchoes} from "./voice-activity.js";
@@ -342,6 +344,7 @@ export function createScene(canvas) {
   const vision = createVision(scene, camera, u);
   const teamHitSilhouettes=createTeamHitSilhouettes(renderer);
   const nameTags=createNameTags(scene,camera);
+  const obstacleArms=createObstacleArms(scene);
   const taskLinkVisual=createTaskLinkVisual(scene),taskLinkDetachArms=createTaskLinkDetachView(camera);
   const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene),traceVisual=createTraceVisual(scene);
   const questCompletionMarkers=createQuestCompletionMarkers(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene),romanWallVisual=createRomanWallVisual(scene,materials),kairosVisual=createKairosVisual(scene,materials);
@@ -474,7 +477,7 @@ export function createScene(canvas) {
     if(game&&osmanState(game)&&!game.result)game=stateFor(game,me);
     const bloodGame=game;osmanVisual.hide();if(!game||game.result||shot)osmanVisual.clear();
     if(dot)dot.style.visibility="";
-    traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(!game||!!game.result||!!shot);taskLinkDetachArms.hide();
+    traceVisual.hide();shadowVisual.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(!game||!!game.result||!!shot);taskLinkDetachArms.hide();obstacleArms.hide();
     // A host may control either hunter; render that hunter as self without
     // ever changing the authoritative primary/partner ordering.
     if(game?.partner?.slot===me&&me!=null)game={...game,ghost:game.partner,partner:game.ghost};
@@ -680,7 +683,7 @@ export function createScene(canvas) {
     const aim=freeOrbit?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
     showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,...aim}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     if(!hunting&&!spectating&&!feed)hospitalQuestMarkers.update(game,self,t,view.questMarkerTask);
-    romanWallVisual.update(game,self,view.romanPreview,!hunting&&!feed&&!spectating&&self?.job==="roman");
+    romanWallVisual.update(game,self,view.romanPreview,!hunting&&!feed&&!spectating&&self?.job==="roman",dt);
     const timeView=kairosVisual.update(game,self,t,{enabled:!feed&&!spectating});
     const speaking=!feed&&!spectating&&!self?.hidden?new Map((view.speakers||[]).map(s=>[s.slot,s])):new Map();
     const echoes=blind&&!feed?speechEchoes(game,player,view.speakers):[];
@@ -754,10 +757,15 @@ export function createScene(canvas) {
     } else if (self) {
       const inspect=game?.hospital&&hunting?hospitalInspect(self.wardrobeSearch):0;
       const work=!hunting&&!spectating&&!feed?sampleQuestMotion(questPresentation(game,self)):null;
-      const targetDrop=self.firstAidPose?(self.crouch?.08:.52):work?work.amount*(.055+work.crouch+work.bend*.26):0;
+      const support=!hunting&&!spectating&&!feed&&rescuePair(game.players,me);
+      const targetDrop=support&&!support.patient?(self.crouch?.08:.5)*(1-T.MathUtils.smoothstep(support.progress,.55,.95)):self.firstAidPose?(self.crouch?.08:.52):work?work.amount*(.055+work.crouch+work.bend*.26):0;
       workEyeDrop+=(targetDrop-workEyeDrop)*(1-Math.exp(-dt*14));
-      camera.position.set(self.x, height(self) + vaultLift(self) + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect-workEyeDrop, self.z);
-      camera.rotation.set(aim.pitch-.25*inspect, aim.yaw, 0, "YXZ");
+      // Briefly follow the hands in first person. This never writes to
+      // control aim, and reduced motion keeps its original horizon.
+      const follow=view.reduceHaunt||view.suppressHaunt?0:
+        self.vault?vaultArc(self):self.breakWall?(breakBeat(self)?.weight||0):0;
+      camera.position.set(self.x, height(self) + vaultLift(self) -.19*follow + (self.hidden>=1000?.23:self.downed?.75:self.crouch&&!self.type?1.13:1.57)-.48*inspect-workEyeDrop, self.z);
+      camera.rotation.set(aim.pitch-.25*inspect-.23*follow*T.MathUtils.smoothstep(aim.pitch,-.93,-.23), aim.yaw, 0, "YXZ");
     } else {
       workEyeDrop=0;camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
       // Keep the floor mark fixed and allow headroom for taller hunters.
@@ -800,7 +808,7 @@ export function createScene(canvas) {
       vision.appearance(ghost, null);
     }
     ghost.position.set(g?.x ?? titlePortrait.x, g ? height(g)+vaultLift(g) : 0, g?.z ?? titlePortrait.z);
-    ghost.rotation.set(0,third&&hunting&&!g?.osmanPhoto?aim.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
+    ghost.rotation.set(0,obstacleYaw(g,third&&hunting&&!g?.osmanPhoto?aim.yaw+PI:(g?.yaw ?? titlePortrait.yaw)),0);
     veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
     const shadows=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHints(game,self):[];
     // Preserve the faint 18% floor contact shadow for each cloaked hunter.
@@ -817,15 +825,17 @@ export function createScene(canvas) {
     }
     wardGlow.visible = !hunterRespawning(g)&&!!g?.stun && !masked && !isCloaked(g);
     const ownDetach=!!(hunting&&!third&&!spectating&&!feed&&g?.taskLinkDetach&&!g?.stun&&!g?.frozen&&!game.result&&!g.transit&&!hunterRespawning(g));
-    const ownFork=shortDoll&&!ownDetach&&hunting&&!third&&!spectating&&!feed&&g?.active&&!hunterRespawning(g)&&!game.result&&!g.transit;
-    if(ghost.visible||ownFork||ownDetach) {
+    const ownObstacle=!!(normalHunterView&&!third&&!spectating&&!feed&&!game.result&&g.active&&
+      !hunterRespawning(g)&&!g.stun&&!g.frozen&&(g.vault||g.breakWall));
+    const ownFork=shortDoll&&!ownDetach&&!ownObstacle&&hunting&&!third&&!spectating&&!feed&&g?.active&&!hunterRespawning(g)&&!game.result&&!g.transit;
+    if(ghost.visible||ownFork||ownDetach||ownObstacle) {
       detailLevel(model,self&&g?actorDistance(game,self,g):0);
       // Head tracks the actual visible victim, without changing AI or aim.
       const victim=g?.victim!=null ? game.players[g.victim] : null;
       const offset=victim && !victim.hidden && sight(g,victim,game) ?
         Math.atan2(victim.x-g.x,victim.z-g.z)-(g.yaw||0) : !g ? titlePortrait.lookYaw : 0;
       poseGhost(model,{...g,hopeEyesVisible:!!g&&ghost.visible&&!masked&&!hunterRespawning(g)&&!isCloaked(g),portrait:!g,modelYaw:ghost.rotation.y,moving:g?.motion||0,lookYaw:Math.atan2(Math.sin(offset),Math.cos(offset)),lookPitch:g?(g.pitch??.37):titlePortrait.lookPitch},dt,t);
-      poseVault(model.userData.rig,g);poseWallBreak(model.userData.rig,g);
+      if(ownObstacle)obstacleArms.show(model.userData.rig);
       if(ownFork)forkView.show(model.userData.rig);
       if(ownDetach)taskLinkDetachArms.show(model.userData.rig);
       if(g&&self&&!hunting&&speaking.has(g.slot)&&(echoSlots.has(g.slot)||sight(self,g,game)))
@@ -845,10 +855,9 @@ export function createScene(canvas) {
       }
       if(fallingVisible(partner)){other.visible=true;vision.appearance(other,null);}
       if(other.visible){
-        other.position.set(partner.x,height(partner)+vaultLift(partner),partner.z);other.rotation.set(0,partner.yaw,0);
+        other.position.set(partner.x,height(partner)+vaultLift(partner),partner.z);other.rotation.set(0,obstacleYaw(partner,partner.yaw),0);
         detailLevel(other,actorDistance(game,self,partner));
-        poseGhost(other,{...partner,hopeEyesVisible:!hopeMasked&&!hunterRespawning(partner),modelYaw:partner.yaw,moving:partner.motion,lookPitch:partner.pitch},dt,t);
-        poseVault(other.userData.rig,partner);poseWallBreak(other.userData.rig,partner);
+        poseGhost(other,{...partner,hopeEyesVisible:!hopeMasked&&!hunterRespawning(partner),modelYaw:other.rotation.y,moving:partner.motion,lookPitch:partner.pitch},dt,t);
         traceVisual.body(1,partner,other,false,t);
         const partnerScale=partner.type==="cursedDoll"?.55:1;
         partnerWard.visible=!!partner.stun;partnerWard.position.set(partner.x,height(partner)+1.1*partnerScale,partner.z);partnerWard.scale.set(1.86*partnerScale,2.78*partnerScale,1);
@@ -880,7 +889,8 @@ export function createScene(canvas) {
       const ownTherapy=p.job==="psychologist"&&p.power>0&&!p.downed&&!p.hidden&&!p.hospitalHide;
       const ownLinkPose=(p.job==="engineer"&&p.animation?.kind==="taskLink"||p.taskLinkShock>0)&&!p.downed&&!p.hidden&&!p.hospitalHide;
       const ownWatch=p.job==="kairos"&&watchAction(p.animation?.kind)&&!p.downed&&!p.vault&&!p.hospitalHide;
-      const ownWork=(!!work||ownTherapy||!!p.firstAidPose||ownLinkPose||ownWatch)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
+      const support=rescuePair(game.players,i);
+      const ownWork=(!!support||!!p.vault||!!work||ownTherapy||!!p.firstAidPose||ownLinkPose||ownWatch)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
       if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,ownThird&&magicianInvisible(p)?magicianSelfVeil:null);shadow=false;}
       else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       // Restore body meshes before a camera change, cancellation or a
@@ -889,14 +899,14 @@ export function createScene(canvas) {
       updateHeartGlow(obj,p,dt,obj.visible&&(!shadow||hunting)&&!blind&&!feed&&!p.hidden&&(ownThird||sight(self,p,game)),ownThird?view.heartbeatPresentation:null);
       // A first-person player disappears from this loop on cancellation.
       // Clear the last pose now so switching camera later cannot replay it.
-      if(!obj.visible&&!p.firstAidPose&&obj.userData.rig.motion.treatment)poseHuman(obj,visualHuman(p,0,work),0,t);
+      if(!obj.visible&&!p.firstAidPose&&(obj.userData.rig.motion.treatment||obj.userData.rig.motion.assist))poseHuman(obj,visualHuman(p,0,work),0,t);
       if (obj.visible) {
         const shelterPose=hospitalHideVisual(p.hospitalHide);
         obj.position.set(shelterPose?.x??p.x, height(p)+vaultLift(p), shelterPose?.z??p.z);
         const aid=p.firstAidPose,peer=aid&&aid.role!=="self"?game.players[aid.role==="patient"?aid.medic:aid.target]:null;
         const pair=treatmentPair(p,peer);
-        const facing=work?.yaw??pair?.yaw??((shelterPose?.yaw??(ownThird&&!p.vault?aim.yaw:p.yaw)) + PI);
-        if((pair||obj.userData.rig.motion.treatment)&&!work&&!shelterPose&&dt){
+        const facing=work?.yaw??support?.yaw??pair?.yaw??((shelterPose?.yaw??(ownThird&&!p.vault?aim.yaw:p.yaw)) + PI);
+        if((support||obj.userData.rig.motion.assist||pair||obj.userData.rig.motion.treatment)&&!work&&!shelterPose&&dt){
           const turn=facing-obj.rotation.y;
           obj.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*16));
         }else obj.rotation.y=facing;
@@ -907,7 +917,7 @@ export function createScene(canvas) {
         // anchor must never require sending its position to animate a coat.
         const kairosRemaining=p.job==="kairos"?(i===me?timeView?.own:timeView?.markers?.find(a=>a.id===String(i)))?.remaining:0;
         poseHuman(obj,{kairosRemaining,...visualHuman(ownThird&&!p.vault?{...p,...aim}:p,fear,work),aidDistance:pair?.distance,
-          aidHeight:pair?height(peer)-height(p):0,questPropsVisible:!shadow||hunting},dt,t);
+          rescuePair:support,rescuing:false,aidHeight:pair?height(peer)-height(p):0,questPropsVisible:!shadow||hunting},dt,t);
         if(ownThird&&!spectating&&!feed&&!game.result&&!p.hidden){
           const cameraAt={...p,x:camera.position.x,z:camera.position.z};
           ownHeartAura.update(obj,p,sight(cameraAt,p,game),view.heartbeatPresentation);
@@ -1005,7 +1015,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    romanWallVisual.hide();kairosVisual.hide();hospitalQuestMarkers.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    romanWallVisual.hide();kairosVisual.hide();hospitalQuestMarkers.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;

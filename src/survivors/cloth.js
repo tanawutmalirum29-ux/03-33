@@ -1,3 +1,4 @@
+import {drapeVaultPanel} from "../vault-drape.js";
 import * as T from "three";
 const {smoothstep,clamp}=T.MathUtils;
 const q=new T.Quaternion(),axis=new T.Quaternion(),point=new T.Vector3(),normal=new T.Vector3();
@@ -75,7 +76,7 @@ function drape(r,move){
   const a=limbs[0],b=limbs[1];
   a.pitch=a.thigh.rotation.x;b.pitch=b.thigh.rotation.x;
   const forward=Math.min(a.pitch,b.pitch),back=Math.max(a.pitch,b.pitch);
-  const kneel=move.treatment?.weight||0;
+  const kneel=move.assist?.kneel||move.treatment?.weight||0;
   for(let i=0;i<c.weights.length;i++){
     const {side,front,drop,flex,wave}=c.weights[i];
     if(!flex)continue;
@@ -101,6 +102,7 @@ function drape(r,move){
     c.position.setXYZ(i,x*(1+drop*out*1.26)+swing*.44,
       kneel?Math.max(floor,drapedY-.135*tuck):drapedY,y*sn+depth*cs+swing-flutter-.062*tuck);
   }
+  if(move.vaultPhase)drapeVaultPanel(c.base,c.position,limbs,move.vaultPhase);
   c.position.needsUpdate=true;
   c.g.computeVertexNormals();
 }

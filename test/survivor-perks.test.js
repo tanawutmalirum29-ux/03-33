@@ -20,9 +20,9 @@ function world(perk,opts={}){
 function ticks(game,seconds,player={},ghost={}){
  for(let i=0;i<Math.ceil(seconds/.025);i++)step(game,{0:{...idle,...(i===0?player:{})},2:{...idle,yaw:Math.PI,...(i===0?ghost:{})}},.025);
 }
-test("all 11 perks are available without unlocks and invalid choices never enter a round",()=>{
- assert.equal(Object.keys(HUMAN_PERKS).length,11);assert.equal(eligibleHumanPerks().length,11);
- assert.equal(eligibleHumanPerks({passive:true}).length,10);assert.equal(resolveHumanPerk("unknown"),null);assert.equal(resolveHumanPerk("lastchance"),null);assert.equal(resolveHumanPerk("endurance"),null);assert.equal(resolveHumanPerk("bond"),null);assert.equal(resolveHumanPerk("recovery"),null);
+test("all 12 perks are available without unlocks and invalid choices never enter a round",()=>{
+ assert.equal(Object.keys(HUMAN_PERKS).length,12);assert.equal(eligibleHumanPerks().length,12);
+ assert.equal(eligibleHumanPerks({passive:true}).length,11);assert.equal(resolveHumanPerk("unknown"),null);assert.equal(resolveHumanPerk("lastchance"),null);assert.equal(resolveHumanPerk("endurance"),null);assert.equal(resolveHumanPerk("bond"),null);assert.equal(resolveHumanPerk("recovery"),null);
  for(const key of Object.keys(HUMAN_PERKS))assert.equal(world(key).players[0].perk,key);
 });
 test("private human selection belongs to its real actor and stays out of the ghost lobby and game snapshot",()=>{
@@ -40,8 +40,8 @@ test("retired endurance no longer adds time; solidarity accelerates help and rem
  const g=world("endurance",{ghostPerk:"doom"}),p=g.players[0],q=g.players[1];
  beginDown(g,p,{...p});assert.equal(p.perk,"composure");assert.equal(p.downed.remaining,50);
  q.perk="solidarity";q.x=p.x+.2;q.z=p.z;assert(startRescue(g,q,0));
- tickRescue(g,2.2,()=>{});assert(p.downed);tickRescue(g,.12,()=>{});assert(!p.downed);
- p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,3,()=>{});assert.equal(p.recoveryTime,undefined);
+ tickRescue(g,3.8,()=>{});assert(p.downed);assert.equal(p.downed.remaining,50);tickRescue(g,.05,()=>{});assert(!p.downed);
+ p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,5,()=>{});assert.equal(p.recoveryTime,undefined);
  assert.equal(humanSpeedMultiplier(p),1);
 });
 test("economy lowers actual flashlight drain and quiet/keen change range, not visibility",()=>{

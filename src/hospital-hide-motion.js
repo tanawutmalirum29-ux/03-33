@@ -1,9 +1,9 @@
-import {MOVEMENT_SCALE} from "./movement-speeds.js";
+import {HUMAN_SCALE} from "./movement-speeds.js";
 // Pure host-clocked shelter pose. No input can supply any of these anchors.
 export const hideDuration=(kind,phase)=>(({
- enter:kind==="shelf"?1.35:kind==="curtain"?.85:1.55,
- exit:kind==="shelf"?1.25:kind==="curtain"?.75:1.4,
-})[phase]||0)/MOVEMENT_SCALE;
+ enter:kind==="shelf"?2.7:kind==="curtain"?1.7:3.1,
+ exit:kind==="shelf"?2.5:kind==="curtain"?1.5:2.8,
+})[phase]||0)/HUMAN_SCALE;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const phase=(t,a,b)=>smooth((t-a)/(b-a));

@@ -25,7 +25,7 @@ function lane(g,p=g.ghost){
  }
  throw Error("no legal dash lane "+JSON.stringify(p));
 }
-const rushTicks=Math.round(SHADOW.travel/.025);
+const rushTicks=Math.ceil(SHADOW.travel/.025);
 const tick=(g,extra={},dt=.025)=>step(g,{0:{...idle},1:{...idle},8:{...idle,yaw:g.ghost.yaw-Math.PI,...extra}},dt);
 test("both map floors audit every authored collision object; displayed valid cell agrees with authoritative collision",()=>{
  for(const m of maps){
@@ -41,12 +41,12 @@ test("both map floors audit every authored collision object; displayed valid cel
   }
  }
 });
-test("exact 2m/.30s dash, no cooldown on success, gap .10, no auto damage",()=>{
+test("exact 2m dash at scaled travel time, no cooldown on success, gap .10, no auto damage",()=>{
  for(const opts of maps){
   const g=fixture(opts),p=g.ghost;Object.assign(p,lane(g));
   const start={x:p.x,z:p.z};assert(useShadow(g,p));assert(beginShadowRush(g,p));
   for(let i=0;i<rushTicks-1;i++)tickShadowRush(g,p,.025);assert(p.shadowRush);
-  tickShadowRush(g,p,.025);assert(!p.shadowRush);assert(p.shadowLastDash.success);assert(shadowActive(p));assert.equal(p.recharge,0);
+  tickShadowRush(g,p,p.shadowRush.remaining);assert(!p.shadowRush);assert(p.shadowLastDash.success);assert(shadowActive(p));assert.equal(p.recharge,0);
   assert(Math.abs(Math.hypot(p.x-start.x,p.z-start.z)-2)<1e-7);
   assert.equal(p.shadowGap,.10);assert(!beginShadowRush(g,p));assert.equal(g.players[0].lives,2);
  }
@@ -84,7 +84,7 @@ test("attack only after .25s reform and ordinary windup; stun ends shadow, golde
  const h=fixture({dormV2:true}),k=h.ghost;Object.assign(k,lane(h));assert(useShadow(h,k));assert(beginShadowRush(h,k));assert(stunGhost(h,2));assert(!shadowActive(k));assert.equal(k.recharge,20);
  Object.assign(k,lane(h),{recharge:0,shadowReform:0,stun:0,stunRest:0,goldTime:5});assert(useShadow(h,k));assert(!stunGhost(h,2));
  endShadow(k,"collision");assert.equal(k.recharge,20);
- assert(eligiblePerks("shadow").includes("restless"));assert.equal(SHADOW.travel,.30);
+ assert(eligiblePerks("shadow").includes("restless"));assert.equal(SHADOW.travel,.30/(4.5/3.08425));
 });
 test("shadow skill and debug result remain host-authoritative; guest shadow dash intent only",()=>{
  const g=fixture({dormV2:true}),p=g.ghost;Object.assign(p,lane(g));assert(useShadow(g,p));assert(beginShadowRush(g,p));tickShadowRush(g,p,SHADOW.travel);

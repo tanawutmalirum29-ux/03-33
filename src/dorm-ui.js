@@ -1,3 +1,4 @@
+import {palletKey,chaseLegend} from "./chase-marks.js";
 import {dormProjection,drawDormFloor,dormDirections} from "./dorm-map-art.js";
 import { logicalDelta } from "./landscape.js";
 import { gestureHint, instrumentStatus, updateKey, updateReadout, workIcon } from "./dorm-instruments.js";
@@ -265,12 +266,13 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
   const {X,Z,viewBox:full}=projection;
   const label=(x,z,text,cls="")=>svg("text",{x:X(x),y:Z(z)+3,class:"dormLabel "+cls},text);
   const dot=(p,fill,r=3)=>svg("circle",{cx:X(p.x),cy:Z(p.z),r,fill,stroke:"#06110f","stroke-width":1});
-  const version=[g.profileId,completions.map(q=>(q.failed?"!":"")+q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
+  const version=[palletKey(game),g.profileId,completions.map(q=>(q.failed?"!":"")+q.seq).join(),f,who.floor,ghost,task.id,task.title,list.join(),JSON.stringify([...owners]),g.done.join(),routeStates.map(r=>r.id+":"+r.open+":"+r.owner),game.notes.join(),focus,JSON.stringify(game.team?.pings),game.drops.map(p=>p.item.id)].join("/");
   if(previous!==version){
     previous=version;
     $("pauseTitle").textContent="ผัง"+levelName(f);
     $("mapHint").textContent=ghost?(completions.length?"! งานพลาด · ● งานสำเร็จ":"ตามเสียงที่ได้ยิน"):task.title+" · "+task.hint;
     $("legend").textContent=ghost?(game.partner?"▲ ตัวคุณ · ◉ เพื่อนชั้นเดียวกัน · แตะเพื่อขยาย":"ลูกศรขาวคือตัวคุณ · แตะผังเพื่อขยาย"):"ทอง • งาน　เขียว • ทางเปิด　ฟ้า • ของ　ขาว • คุณ";
+    $("legend").textContent+=" · "+chaseLegend;
     if(plan.shortcuts)$("legend").textContent+=" · ↔ ทางลัด";
     $("plan").setAttribute("aria-label","หอพัก "+levelName(f)+" · "+dormDirections(plan,f));
     const map=$("plan");
@@ -282,7 +284,7 @@ export function dormJournal(game,who,yaw,opened,svg,entry,signal){
       map.setAttribute("viewBox",[left,top,166,92].join(" "));
     };
     $("plan").replaceChildren();
-    drawDormFloor(svg,plan,f,projection);
+    drawDormFloor(svg,plan,f,projection,g,game.pallets);
     for(const c of cameras.filter(c=>c.floor===f))dot(c,"#88b2af",1.9);
     if(!ghost){
       const points=new Set([...list,...(task.id?[task.id]:[]),...["frontKey","fireKey","rearKey"].filter(k=>available(game,k))]);

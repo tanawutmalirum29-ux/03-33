@@ -1,4 +1,4 @@
-import {strideLength,armSwing} from "./stride.js";
+import {strideLength,armSwing,gaitIntensity} from "./stride.js";
 import * as T from "three";
 import {kneel,kneeHeight} from "./first-aid-motion.js";
 
@@ -44,7 +44,7 @@ export function gait(r,m,state,dt,t){
   const speed=clamp(Number(state.moving)||0,0,9);
   const ease=dt?1-Math.exp(-dt*13):1;
   m.weight=lerp(m.weight,clamp(speed/.55,0,1),ease);
-  m.run=lerp(m.run,state.running&&!state.crouch?smoothstep(speed,1.25,4.45):0,ease);
+  m.run=lerp(m.run,gaitIntensity(speed,state.running,state.crouch),ease);
   const {weight,run,sneak,down,low,fall,rescue,work}=m;
   let heading=0;
   if(Math.hypot(state.motionX,state.motionZ)>.02){
@@ -57,17 +57,17 @@ export function gait(r,m,state,dt,t){
   const dx=sin(m.heading),dz=cos(m.heading);
   const length=strideLength(job,speed,run,sneak,down,dx);
   m.stride=length;
-  const duty=lerp(lerp(.56,.34,run),.63,sneak);
+  const duty=lerp(lerp(.54,.265,run),.63,sneak);
   m.phase=Number.isFinite(state.photoPosePhase)?state.photoPosePhase:(m.phase+dt*speed/length)%1;
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
-  m.pump=armSwing(job)*weight*(.64+.51*run-.39*sneak);
+  m.pump=armSwing(job)*weight*(.66+.56*run-.39*sneak);
   // Shift weight between planted feet at rest. Ease out as the first
   // step lands, or while a task needs a stable base.
-  const aid=m.treatment;
+  const aid=m.assist||m.treatment;
   m.rest=(1-weight)*(1-down)*(1-m.reach)*(1-(aid?.weight||0))*(1-sneak);
   m.shift=.013*m.rest*sin(t*1.26+p.hips*61);
-  const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall);
+  const squat=Math.max(.29*sneak,.22*low,.035*work,.44*rescue,.32*fall);
   const height=r.hipY-.009-squat-.03*m.hurt+.0027*sin(t*2.6+p.hips*21)
     -weight*(.024+.025*run)+(.015+.019*run)*weight*sin(cycle*2-1.35);
   pelvis.position.set(-.022*sway+m.shift,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
@@ -80,7 +80,7 @@ export function gait(r,m,state,dt,t){
   if(aid){
     const {offset,weight:w,patient,fetch,flinch}=aid;
     const kneelingHeight=kneeHeight(job)+Math.sqrt(p.thigh**2-.134**2);
-    pelvis.position.y=lerp(pelvis.position.y,kneelingHeight+.004*sin(aid.time*2.2),w);
+    pelvis.position.y=lerp(pelvis.position.y,kneelingHeight+.004*sin(aid.time*2.2),aid.kneel??w);
     pelvis.position.z=lerp(pelvis.position.z,offset,w);
     pelvis.position.x=lerp(pelvis.position.x,patient?-.023:.018+.045*fetch,w);
     pelvis.rotation.y=lerp(pelvis.rotation.y,0,w);
@@ -102,7 +102,7 @@ export function gait(r,m,state,dt,t){
     const pass=Math.abs(dx)*weight*(-.046+.156*step.swing);
     l.target??=new T.Vector3();
     l.target.set(s*Math.max(.036,s*x),rise+weight*step.lift,
-      lerp(dz*along+pass+s*(.08*fall+.085*rescue),-.36+s*twist*.095,down));
+      lerp(dz*along+pass+s*(.08*fall+.19*rescue),-.36+s*twist*.095,down));
     // A staggered stance at rest. Move the ankle targets before solving
     // the knees so both soles stay planted and blend into the first stride.
     if(job==="kairos"){
