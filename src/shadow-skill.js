@@ -1,4 +1,4 @@
-import {MOVEMENT_SCALE} from "./movement-speeds.js";
+import {HUNTER_SCALE} from "./movement-speeds.js";
 import {beginScoreSkill} from "./score-system.js";
 // All position, dash success, cooldown, and attack handoff are decided by
 // the round host. Input is just a tap/direction, never a client destination.
@@ -7,7 +7,7 @@ import {skillCooldown} from "./ghost-perks.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
 import {distance} from "./floor.js";
 import {ghostCanSee} from "./hearing.js";
-const travel=.15/MOVEMENT_SCALE;
+const travel=.30/HUNTER_SCALE;
 export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,entryDistance:SHADOW_ENTRY_DISTANCE,travel,gap:.10,cooldown:20,reform:.25,speed:SHADOW_DASH_DISTANCE/travel,walkEscape:.60,walkEscapeSeconds:.35});
 export const shadowActive=g=>g?.type==="shadow"&&g.shadowActive===true;
 export const shadowReforming=g=>g?.type==="shadow"&&g.shadowReform>1e-9;

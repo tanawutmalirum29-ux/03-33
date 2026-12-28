@@ -1,3 +1,4 @@
+import {chaseShell} from "./chase-plan.js";
 import {plans,levels,flights,cameras,drawers,run} from "./dorm-plan.js";
 import {dormScope,dormProfiles,shortDorm} from "./map-scope.js";
 
@@ -70,6 +71,9 @@ for(const p of [dormProfiles.compact,dormProfiles.standard]){
  const floors=Object.fromEntries(p.floors.map(f=>[f,makePlan(p,f)]));
  variants.set(p,{floors,cameras:cameras.filter(c=>p.floors.includes(c.floor)),drawers:drawers.filter(q=>floors[q.floor]?.drawers.includes(q))});
 }
+for(const f of levels)plans[f].shell=chaseShell(plans[f].walls,null,f);
+for(const [scope,{floors}] of variants)for(const f of scope.floors)
+ floors[f].shell=chaseShell(floors[f].walls,scope,f);
 export const dormPlan=(d,f)=>shortDorm(d)?variants.get(dormScope(d)).floors[f]??null:plans[f];
 export const dormDrawersFor=d=>shortDorm(d)?variants.get(dormScope(d)).drawers:drawers;
 export const dormFeedsFor=d=>shortDorm(d)?variants.get(dormScope(d)).cameras:cameras;

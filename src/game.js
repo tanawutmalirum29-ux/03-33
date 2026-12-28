@@ -6,7 +6,7 @@ import {scoreEchoEffect} from "./echo.js";
 import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill,scoreSkillEpisode} from "./score-system.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
-import {placeRomanWall,beginVault,tickVault,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
+import {placeRomanWall,dropPallet,beginVault,tickVault,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
 import {inShadowZone} from "./shadow-zone.js";
@@ -37,7 +37,7 @@ import { newDorm,available,escapeReady } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, dormNavigateInput, selectDormGhostTarget } from "./dorm-ai.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
-import { B,hospitalPlan,hospitalLevelsFor,hospitalClear,hospitalStairStep,hospitalLiftDoorBlocks } from "./hospital-plan.js";
+import { B,hospitalPlan,hospitalLevelsFor,hospitalClear,walkHospital } from "./hospital-plan.js";
 import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding,hospitalCaseComplete } from "./hospital.js";
 import { hospitalBotInput,hospitalNavigateInput,hospitalHunt } from "./hospital-bot.js";
 import { ageGhostInteraction, beginGhostInteraction, tickGhostInteraction, cancelGhostInteraction, wardrobeTarget } from "./ghost-interact.js";
@@ -366,6 +366,14 @@ function projectState(game,slot,batch){
 
 function move(game, player, input, dt, crawl=false, paceScale=1) {
   if(!crawl&&!player.osmanPhoto&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
+  // Bound individual collision probes even if a slow host delivers a
+  // coarse tick. Do not replay one-shot interactions or cooldowns.
+  const slices=Math.max(1,Math.ceil(dt/.025));
+  for(let i=0;i<slices;i++){
+    if(moveSlice(game,player,input,dt/slices,crawl,paceScale)||player.hearts===0)break;
+  }
+}
+function moveSlice(game,player,input,dt,crawl,paceScale){
   const before=osmanState(game)?{...player}:null;
   const { yaw, forward, right } = input;
   // Stationary actors cannot cross a stair or a door. Their interaction
@@ -394,10 +402,7 @@ function move(game, player, input, dt, crawl=false, paceScale=1) {
   const powered = game.stage !== "search";
   if(game.hospital){
     // Walking owns both axes; crossing the U-landing changes floor with no teleport.
-    const sx=hospitalStairStep(player,x,player.z);
-    if(!hospitalLiftDoorBlocks(game,player,sx)&&clear(sx.x,sx.z,sx.floor,powered,cctvUnlocked(game),game))Object.assign(player,{x:sx.x,z:sx.z,floor:sx.floor});
-    const sz=hospitalStairStep(player,player.x,z);
-    if(!hospitalLiftDoorBlocks(game,player,sz)&&clear(sz.x,sz.z,sz.floor,powered,cctvUnlocked(game),game))Object.assign(player,{x:sz.x,z:sz.z,floor:sz.floor});
+    walkHospital(game,player,x-player.x,z-player.z);
   }else if(game.dorm){
     if (clear(x, player.z, player.floor, powered, cctvUnlocked(game),game)) player.x=x;
     const next={x:player.x,z,floor:player.floor,v2:true};
@@ -413,6 +418,7 @@ function move(game, player, input, dt, crawl=false, paceScale=1) {
   if(before&&crossOsmanPortal(game,player,before,{onCross:p=>clearOsmanInteractions(game,p)})){
     // Stop any following actions in the old map within this host tick.
     input.use=input.ward=input.skill=input.drop=input.attack=input.perk=input.channel=false;delete input.work;
+    return true;
   }
 }
 
@@ -922,7 +928,7 @@ export function step(game, inputs, dt) {
   tickTeam(game,dt);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for(const [slot,player] of Object.entries(game.players)){
     const outcome=withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player));
-    // Use the whole last slice of the sprint before expiring it. Hunters
+    // Use the whole last slice of the post-hit boost before expiring it. Hunters
     // and photo damage resolve later, so fresh hits keep all three seconds.
     if(player.injuryTime>0){
       player.injuryTime-=dt;
@@ -1111,6 +1117,12 @@ function stepSurvivor(game,inputs,dt,slot,player){
       input.use=false;
       const placed=placeRomanWall(game,player,input.yaw);if(player.job==="roman")player.romanResult={seq:(player.romanResult?.seq||0)+1,ok:placed};
       if(placed){animate(player,"romanBuild");emitNoise(game,player,"device",{slot});recordListenActivity(game,player,"skill");}
+    }else if(typeof input.use==="string"&&/^pallet:[1-9][0-9]*$/.test(input.use)){
+      const id=Number(input.use.split(":")[1]);input.use=false;
+      if(dropPallet(game,player,id,input.yaw)){
+        animate(player,"pallet");emitNoise(game,player,"device",{slot});recordListenActivity(game,player,"device");
+        return;
+      }
     }else if(typeof input.use==="string"&&/^vault:[1-9][0-9]*$/.test(input.use)){
       const id=Number(input.use.split(":")[1]);input.use=false;
       if(beginVault(game,player,id,input.yaw)){cancelQuestWork(game,player);cancelPhotoAim(player,true);delete player.work;delete player.repair;return;}

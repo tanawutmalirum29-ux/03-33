@@ -1,3 +1,4 @@
+import {buildOpening} from "./chase-visual.js";
 import {dormCeiling,passageDetails,shutter} from "./dorm-passages.js";
 import {boxBatch} from "./box-batch.js";
 import {dormVisibility} from "./dorm-visibility.js";
@@ -48,7 +49,8 @@ function deck(box,f,external){
 }
 function wallSet(f,b,plan,plate){
   const {box}=b;
-  for(const w of plan.walls){
+  for(const w of plan.shell){
+    if(w.chase){buildOpening(box,w,3.53,false);continue;}
     if(w.lockedRoom||w.closedFlight){
       shutter(w,b,plate);
       continue;

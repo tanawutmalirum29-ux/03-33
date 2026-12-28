@@ -1,4 +1,4 @@
-import {MOVEMENT_SCALE} from "./movement-speeds.js";
+import {HUMAN_CRAWL} from "./movement-speeds.js";
 import {scoreEvent,scoreRecovered} from "./score-system.js";
 import { recordListenActivity } from "./listen-perk.js";
 import { downSeconds, helpSeconds, triggerTeamSpirit, clearAdrenaline } from "./survivor-perks.js";
@@ -7,7 +7,7 @@ import { cancelExitOpening } from "./exit-opening.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:.65*MOVEMENT_SCALE,help:3,reach:1.65,shield:2,recovery:3.15});
+export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:HUMAN_CRAWL,help:3,reach:1.65,shield:2,recovery:3.15});
 // Share only the hit sequence and rescue clock. Keep the impact position,
 // helper identity and assistance progress outside compact rosters.
 export function publicInjuryStatus(p){

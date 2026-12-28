@@ -1,4 +1,4 @@
-import { distance } from "./floor.js";
+import { clear,distance } from "./floor.js";
 
 export const hunterRespawning=g=>!!g&&g.hearts===0;
 export function hunterLife(g){
@@ -29,10 +29,17 @@ export function syncHunterLife(g,hud,life,respawn,ally=null,allyLife=null){
   }
   return status;
 }
-export function smoothRoundActor(a,b,k){
+export function smoothRoundActor(a,b,k,game){
   if(!a||!b||a.eliminated||b.eliminated||a.hidden||b.hidden||a.obscured||b.obscured||b.frozen||
+    a.worldId!==b.worldId||a.vault?.wallId!==b.vault?.wallId||a.transit?.kind!==b.transit?.kind||
     a.floor!==b.floor||hunterRespawning(a)||hunterRespawning(b)||
     (a.respawnSeq??0)!==(b.respawnSeq??0)||(a.traceArrivalSeq??0)!==(b.traceArrivalSeq??0)||(a.cursedSwapSeq??0)!==(b.cursedSwapSeq??0)||distance(a,b)>1.4)return {...b};
+  // A dropped frame can join two legal samples across a corner or a
+  // newly fallen board. Snap to the host instead of drawing through it.
+  if((game?.dorm||game?.hospital)&&!b.vault&&!b.transit&&!b.hospitalHide){
+    const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/.16);
+    for(let i=1;i<n;i++)if(!clear(a.x+dx*i/n,a.z+dz*i/n,b.floor,true,true,game))return {...b};
+  }
   const vault=a.vault&&b.vault&&a.vault.wallId===b.vault.wallId&&a.vault.duration===b.vault.duration?{...b.vault,remaining:a.vault.remaining+(b.vault.remaining-a.vault.remaining)*k}:b.vault;
   return {...b,x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,...(vault?{vault}:{})};
 }

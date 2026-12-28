@@ -2,6 +2,8 @@
 // preview only for Roman's local camera. Physical length comes from host data.
 import * as T from "three";
 import {ROMAN_WALL as R} from "./roman-wall-geometry.js";
+import {chaseAt} from "./chase-plan.js";
+import {foldingPallet} from "./chase-visual.js";
 import {height} from "./stairs.js";
 import {boxBatch} from "./box-batch.js";
 
@@ -53,10 +55,7 @@ function solid(length,materials){
 }
 function removeWall(root){
  root.removeFromParent();
- for(const mesh of root.children){
-  mesh.dispose();
-  mesh.geometry.dispose();
- }
+ root.traverse(mesh=>{if(mesh.isInstancedMesh){mesh.dispose();mesh.geometry.dispose();}});
 }
 function pose(root,game,w){
  const x=(w.ax+w.bx)/2,z=(w.az+w.bz)/2;
@@ -73,10 +72,17 @@ export function createRomanWallVisual(scene,materials){
  function hide(){preview.visible=false;for(const g of walls.values())g.visible=false;}
  function update(game,viewer,prediction,allowPreview=true){
   hide();if(!game||!viewer)return;
-  const ids=new Set((game.romanWalls||[]).map(w=>w.id));
+  const {pallets}=chaseAt(game,viewer.floor);
+  const ids=new Set((game.romanWalls||[]).filter(w=>!w.pallet).map(w=>w.id));
+  for(const w of pallets)ids.add(w.id);
   for(const [id,g] of walls)if(!ids.has(id)){removeWall(g);walls.delete(id);}
+  for(const w of pallets){
+   let g=walls.get(w.id);
+   if(!g){g=foldingPallet(w,materials);pose(g,game,w);walls.set(w.id,g);scene.add(g);}
+   g.userData.sync(game.pallets?.[w.id]);g.visible=true;
+  }
   for(const w of game.romanWalls||[]){
-   if(w.floor!==viewer.floor)continue;
+   if(w.pallet||w.floor!==viewer.floor)continue;
    let g=walls.get(w.id);
    const length=Math.hypot(w.bx-w.ax,w.bz-w.az);
    if(g&&Math.abs((g.userData.length||0)-length)>.0001){removeWall(g);walls.delete(w.id);g=null;}

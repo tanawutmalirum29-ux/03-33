@@ -78,7 +78,10 @@ test("an empty call brings a car to the caller without teleporting them; shared 
   removePlayer(g,0);assert.equal(h.liftTrips[1],trip);
   advance(g,12);assert.equal(h.cars[1],F2);assert.equal(h.liftTrips[1],undefined);
   assert.equal(b.floor,B);assert.equal(b.transit,undefined);
-  assert.ok(startTravel(g,b,true));advance(g,5);assert.equal(h.cars[1],B);
+  assert.ok(startTravel(g,b,true));
+  // Two floors of travel plus a closing and an opening door phase.
+  assert(Math.abs(h.liftTrips[1].duration-6.4)<1e-8);
+  advance(g,6.4);assert.equal(h.cars[1],B);
   assert.equal(b.transit,undefined);assert.equal(b.z,q.z);
 });
 

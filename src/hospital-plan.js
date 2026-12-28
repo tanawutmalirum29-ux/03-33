@@ -1,3 +1,4 @@
+import {chaseShell} from "./chase-plan.js";
 import {hospitalCompact,hospitalScope,hospitalProfiles,isCompact} from "./map-scope.js";
 import {compactOutpatients} from "./hospital-compact.js";
 import {romanWallBlocked} from "./roman-wall-geometry.js";
@@ -508,10 +509,10 @@ function plan(floor){
     ...(!isHospitalFloor(floor+1)?[{x:c.x-1.37,z:c.z+c.dir*.1,w:2.69,d:.19}]:[])
   ]);
   const solid=[...walls,...props.filter(p=>p.kind!=="stairwell"&&p.kind!=="lift"),...stairWalls,...liftStaticBarriers(shafts)];
-  return {rooms,walls,props,ports,passages,spots,bays,pools,doors,devices,...indexGeometry(solid)};
+  return {rooms,walls,props,ports,passages,spots,bays,pools,doors,devices,solid};
 }
 function indexGeometry(solid){
-  const opaque=solid.filter(b=>!b.window&&!["bed","cart","bench","station"].includes(b.kind));
+  const opaque=solid.filter(b=>!b.chase&&!b.window&&!["bed","cart","bench","station"].includes(b.kind));
   // Eight metre collision buckets. Long rays fall back to the flat list.
   const buckets=new Map();
   for(const b of solid){
@@ -529,7 +530,7 @@ function indexGeometry(solid){
 }
 export const hospitalPlans=Object.fromEntries(levels.map(f=>[f,plan(f)]));
 const compactPlan=compactOutpatients(hospitalPlans[F1],({x,z})=>insideHospital({floor:F1,x,z},hospitalCompact));
-Object.assign(compactPlan,indexGeometry([...compactPlan.walls,...compactPlan.props]));
+compactPlan.solid=[...compactPlan.walls,...compactPlan.props];
 const interior=(r,x,z)=>Math.abs(x-r.x)<r.w/2&&Math.abs(z-r.z)<r.d/2;
 function wingPlan(scope,f){
   const base=hospitalPlans[f],closed=scope.closed[f]??[];
@@ -546,11 +547,19 @@ function wingPlan(scope,f){
   const solid=[...base.solid,...walls.slice(base.walls.length),...sealed.map(({x,z,w,d})=>({x,z,w:w-.12,d:d-.12}))];
   return {...base,sealed,walls,props,ports,spots,doors,rooms:base.rooms.filter(r=>!off.has(r.code)),
     devices:base.devices.filter(q=>spots.some(s=>s.id===q.id)),
-    passages:base.passages.filter(q=>!off.has(q.from)&&!off.has(q.to)),...indexGeometry(solid)};
+    passages:base.passages.filter(q=>!off.has(q.from)&&!off.has(q.to)),solid};
 }
 const scopedPlans={compact:{[F1]:compactPlan},full:hospitalPlans};
 for(const scope of [hospitalProfiles.standard,hospitalProfiles.large])
   scopedPlans[scope.profileId]=Object.fromEntries(scope.floors.map(f=>[f,wingPlan(scope,f)]));
+// Scope variants can share a base floor. Rebuild each collision index
+// from its own shell so a Full-only window cannot open a closed ward.
+for(const [id,floors] of Object.entries(scopedPlans))for(const [f,plan] of Object.entries(floors)){
+  const shell=chaseShell(plan.walls,hospitalProfiles[id],Number(f));
+  const source=new Set(plan.walls);
+  const solid=[...shell,...plan.solid.filter(b=>!source.has(b))];
+  floors[f]={...plan,shell,...indexGeometry(solid)};
+}
 export function hospitalPlan(h,floor){
   return h?.profileId?scopedPlans[hospitalScope(h).profileId][floor]??null:hospitalPlans[floor];
 }
@@ -596,6 +605,19 @@ export function closedDoors(game,floor){
   return result;
 }
 export function hospitalLiftDoorBlocks(game,a,b){return !isCompact(game?.hospital)&&liftDoorBlocksSegment(game?.hospital,a.floor,shafts,a,b);}
+// Shared by steering and direct input. Check the lift leaf as a segment
+// and commit the new stair floor only after the destination is clear.
+export function walkHospital(game,actor,dx,dz){
+  const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.20));
+  const advance=next=>{
+    if(!hospitalLiftDoorBlocks(game,actor,next)&&hospitalClear(next.x,next.z,next.floor,game))
+      Object.assign(actor,{x:next.x,z:next.z,floor:next.floor});
+  };
+  for(let i=0;i<count;i++){
+    advance(hospitalStairStep(actor,actor.x+dx/count,actor.z));
+    advance(hospitalStairStep(actor,actor.x,actor.z+dz/count));
+  }
+}
 export function hospitalClear(x,z,floor,game){
   if(game?.photoCameras?.some(c=>c.floor===floor&&Math.hypot(c.x-x,c.z-z)<.65))return false;
   if(romanWallBlocked(game,x,z,floor))return false;
@@ -609,11 +631,12 @@ export function hospitalClear(x,z,floor,game){
     }
   }
   if(game&&!game.staticGrid&&closedDoors(game,floor).some(b=>Math.abs(b.x-x)<b.w/2+.23&&Math.abs(b.z-z)<b.d/2+.23))return false;
-  return hospitalStaticClear(x,z,floor,h);
+  return hospitalStaticClear(x,z,floor,h,game?.vaultSill);
 }
 // Dynamic doors, carts, curtains and cameras must not be baked into paths.
-export function hospitalStaticClear(x,z,floor,h){
+export function hospitalStaticClear(x,z,floor,h,vaultSill){
   return insideHospital({x,z,floor},h)&&!barriersNear(x,z,floor,null,false,h).some(b=>{
+    if(b.chase&&b.chase.id===vaultSill)return false;
     const dx=x-b.x,dz=z-b.z;
     return b.cos!=null?Math.abs(dx*b.cos+dz*b.sin)<b.w/2+.23&&Math.abs(dz*b.cos-dx*b.sin)<.38
       :Math.abs(dx)<b.w/2+.23&&Math.abs(dz)<b.d/2+.23;

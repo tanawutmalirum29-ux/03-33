@@ -1,4 +1,4 @@
-import {strideLength,armSwing} from "./stride.js";
+import {strideLength,armSwing,gaitIntensity} from "./stride.js";
 import * as T from "three";
 import {kneel,kneeHeight} from "./first-aid-motion.js";
 
@@ -44,7 +44,7 @@ export function gait(r,m,state,dt,t){
   const speed=clamp(Number(state.moving)||0,0,9);
   const ease=dt?1-Math.exp(-dt*13):1;
   m.weight=lerp(m.weight,clamp(speed/.55,0,1),ease);
-  m.run=lerp(m.run,state.running&&!state.crouch?smoothstep(speed,1.25,4.45):0,ease);
+  m.run=lerp(m.run,gaitIntensity(speed,state.running,state.crouch),ease);
   const {weight,run,sneak,down,low,fall,rescue,work}=m;
   let heading=0;
   if(Math.hypot(state.motionX,state.motionZ)>.02){
@@ -57,11 +57,11 @@ export function gait(r,m,state,dt,t){
   const dx=sin(m.heading),dz=cos(m.heading);
   const length=strideLength(job,speed,run,sneak,down,dx);
   m.stride=length;
-  const duty=lerp(lerp(.56,.34,run),.63,sneak);
+  const duty=lerp(lerp(.54,.265,run),.63,sneak);
   m.phase=Number.isFinite(state.photoPosePhase)?state.photoPosePhase:(m.phase+dt*speed/length)%1;
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
-  m.pump=armSwing(job)*weight*(.64+.51*run-.39*sneak);
+  m.pump=armSwing(job)*weight*(.66+.56*run-.39*sneak);
   // Shift weight between planted feet at rest. Ease out as the first
   // step lands, or while a task needs a stable base.
   const aid=m.treatment;

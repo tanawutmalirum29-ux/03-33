@@ -1,5 +1,6 @@
 // One local, north-up floor map. The world/journal already provide the
 // geometry and quest targets; no additional network position is requested.
+import {drawChaseMarks} from "./chase-marks.js";
 import {wingInk} from "./dorm-map-art.js";
 import { isCompact } from "./map-scope.js";
 import { hospitalPlan,hospitalLevelsFor,hospitalOutline, levels as hospitalLevels, levelName as hospitalLevelName, cores, F1 } from "./hospital-plan.js";
@@ -212,6 +213,8 @@ function drawDiamond(c,x,y,r,color){
 }
 function drawDynamic(c,game,map,yaw){
  const {scale,X,Y}=floorProjection(game,map.floor);
+ if(game.hospital||game.dorm)drawChaseMarks(game.hospital??game.dorm,map.floor,game.pallets,{scale,X,Y},
+   (x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);});
  if(game.hospital){
    c.fillStyle="#de8563";
    for(const d of hospitalPlan(game.hospital,map.floor).doors)if(game.hospital.closed[d.id]){

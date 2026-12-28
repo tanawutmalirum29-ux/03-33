@@ -1,3 +1,4 @@
+import {chaseSvg,palletKey,chaseLegend} from "./chase-marks.js";
 import {characterName} from "./character-names.js";
 import { hunterAllyPoint } from "./hunters.js";
 import {roofLanes} from "./hospital-roof.js";
@@ -53,7 +54,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
   const partner=hunterAllyPoint(game,p,floor);
   const dots=ghost?[]:Object.values(game.players).filter(q=>q!==p&&!q.eliminated);
   const pings=ghost?[]:Object.values(game.team?.pings||{});
-  const version=[h.profileId,plan.doors.map(d=>+!!h.closed[d.id]).join(""),completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
+  const version=[palletKey(game),h.profileId,plan.doors.map(d=>+!!h.closed[d.id]).join(""),completions.map(q=>(q.failed?"!":"")+q.seq).join(),p.floor,floor,ghost,zoom,h.routes,JSON.stringify(h.routeProgress),routeStatus.map(r=>r.route+":"+r.phase+":"+r.owner),JSON.stringify(h.log),h.done,game.installed,tasks.map(t=>t.title),selectedQuestId,overview.map(q=>q.id+":"+q.status+":"+q.owner+":"+q.stage),
     game.drops.map(d=>d.item.id),pings.map(q=>q.sentAt)].join("|");
   if(opened||last!==version){
     last=version;
@@ -63,6 +64,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     $("pauseTitle").textContent=levelName(floor);
     $("mapHint").textContent=compact?"Compact · ชั้น 1 · ไฟสำรอง "+game.installed+"/2":"คุณอยู่ "+levelCode(p.floor)+" · ลิฟต์ "+game.installed+"/2 · บันได A–D";
     $("legend").textContent=ghost?(completions.length?"▲ ตัวคุณ · ! งานพลาด · ● งานสำเร็จ":compact?"▲ ตัวคุณ · ชั้น 1":"▲ ตัวคุณ · A–D บันได · L ลิฟต์"):"ทอง ภารกิจ · ส้ม ทางหนี · เขียว เปิดแล้ว · เส้นประ ท่อ";
+    $("legend").textContent+=" · "+chaseLegend;
     if(ghost&&game.partner)$("legend").textContent+=" · ◉ เพื่อนชั้นเดียวกัน";
     $("journalName").textContent="เวรสุดท้ายของสายฝน ";
     const caseProgress=hospitalCaseProgress(h);$("noteTotal").textContent=caseProgress.done+"/"+caseProgress.total;
@@ -71,6 +73,7 @@ export function caseJournal(game,p,yaw,opened,svg,entry,selectedQuestId=null){
     const label=(x,z,text,color="#e3efe8",size=10)=>svg("text",{x:X(x),y:Y(z)+3,style:"fill:"+color+";font-size:"+size+"px"},text);
     for(const w of plan.walls)if(!w.edge)svg("rect",{x:X(w.x-w.w/2),y:Y(w.z-w.d/2),width:Math.max(1.25,w.w*scale),height:Math.max(1.25,w.d*scale),fill:"#8caaa7"});
     for(const b of plan.props)svg("rect",{x:X(b.x-b.w/2),y:Y(b.z-b.d/2),width:b.w*scale,height:b.d*scale,fill:"#101d1c"});
+    chaseSvg(svg,h,floor,game.pallets,{X,Y,scale});
     if(floor===ROOF)for(const [,zone,points] of roofLanes)
       svg("polyline",{points:path(points.map(([x,z])=>[X(x),Y(z)])),fill:"none",stroke:["#d6a452","#73cab4","#639ac8"][zone],"stroke-width":zoom?1.65:1,opacity:.72});
     for(const d of plan.doors)if(h.closed[d.id])

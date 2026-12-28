@@ -13,7 +13,7 @@ function drawing(profile,f){
   const props=Object.entries(attrs).map(([key,v])=>key+'="'+escape(typeof v==="number"?+v.toFixed(3):v)+'"').join(" ");
   parts.push("<"+tag+" "+props+">"+escape(text)+"</"+tag+">");
  };
- drawDormFloor(svg,plan,f,projection);
+ drawDormFloor(svg,plan,f,projection,profile);
  const title=levelName(f),name=profile.profileId;
  const label=title+" · "+plan.rooms.length+" ห้อง";
  return `<article id="${name}-${f}" ${name==="compact"&&f===1?"":"hidden"}>
@@ -55,7 +55,7 @@ svg{width:100%;max-height:66vh;display:block}text{fill:#f3f2db;text-anchor:middl
 <main><header><h1>ผังหอพักต้องห้าม</h1><b>03:33</b></header>
 <nav aria-label="ขนาดแมพ"><button data-size="compact" aria-pressed="true">Compact<small>1–2 คน</small></button><button data-size="standard" aria-pressed="false">Standard<small>3–4 คน</small></button><button data-size="full" aria-pressed="false">Large / Full<small>5–8 คน หรือเต็มแมพ</small></button></nav>
 ${layout}
-<footer><b class="a">A · ตะวันตก</b><b class="b">B · ตะวันออก</b><span>↔ ทางลัด</span><span class="off">× ปิดซ่อม</span><span>ตัวอักษรในกรอบคือบันได</span></footer>
+<footer><b class="a">A · ตะวันตก</b><b class="b">B · ตะวันออก</b><span>↔ ทางลัด</span><span>ฟ้า ปีน · เหลือง พับไม้</span><span class="off">× ปิดซ่อม</span><span>ตัวอักษรในกรอบคือบันได</span></footer>
 </main>
 <script>
 for(const button of document.querySelectorAll("button")){

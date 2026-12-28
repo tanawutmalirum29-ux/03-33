@@ -160,8 +160,8 @@ export function actionAt(game, player) {
   if (watching(player)) return { kind: "stopCamera", text: "ออกจากจอกล้อง" };
   if(player.hospitalHide&&player.hospitalHide.phase!=="hidden")return {kind:"busy",text:player.hospitalHide.phase==="enter"?"กำลังซ่อนตัว":"กำลังออกจากที่ซ่อน"};
   if (player.hidden) return { kind: "leave", text: game.hospital||game.dorm?"ออกจากที่ซ่อน":"ออกจากตู้" };
-  if(player.vault)return {kind:"busy",text:"กำลังข้ามกำแพง"};
-  const vault=romanVaultAction(game,player);if(vault&&!rescueAction(game,player))return vault;
+  if(player.vault)return {kind:"busy",text:"กำลังปีนข้าม"};
+  const vault=romanVaultAction(game,player);if(vault&&!rescueAction(game,player)&&!(player.bot&&vault.kind==="pallet"))return vault;
   if(photoDimension(player)){
     const rescue=rescueAction(game,player);if(rescue)return rescue;
     if(game.hospital){
@@ -336,6 +336,7 @@ export function interact(game, player, request = true) {
   // A late pickup request cannot take another object or trigger a nearby door.
   if(!action||action.kind==="locked")return;
   if(photoDimension(player)&&!["vault","roomDoor","roomLight","door","switch","lift","liftCall","ramp","vent","hide","leave","rescue","push","curtain","cart","toggle"].includes(action.kind))return;
+  if(action.kind==="pallet")return null; // Explicit, validated pallet:<id> intents only.
   if(action.kind==="vault")return request===true&&beginVault(game,player,action.id)?action:null;
   if(game.hospital&&!["rescue","pickup"].includes(action.kind)){
     const point=objectivePoint(game,action);

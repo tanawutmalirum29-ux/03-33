@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "proposal_only",
+  "status": "runtime",
   "base_commit": "7473ea0d473c7f862646d9a1166df51f77dadb97",
   "units": "metres; X east, Z south; floor 1–4; source coordinates from src/dorm-plan.js",
   "rules": {"windowOpeningWidth":1.25,"windowSill":0.85,"brokenSill":0.65,"openingHeight":1.55,"landingOffset":0.73,"landingBodyRadius":0.30,"landingLateralSample":0.15,"palletThickness":0.18,"palletTopHeight":1.05,"survivorPalletDropSeconds":0.45,"hunterBreakSecondsSource":"ROMAN_WALL.breakTime","hunterBreakSecondsObserved":2.5,"survivorVaultSecondsSource":"ROMAN_WALL.humanVault","hunterWindowVaultSecondsSource":"ROMAN_WALL.hunterVault"},

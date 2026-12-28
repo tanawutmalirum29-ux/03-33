@@ -18,7 +18,7 @@ const downAxis=new T.Vector3(0,-1,0),shaft=new T.Vector3();
 const floorActions=new Set(["pickup","collect","fuse","key","drop","case"]);
 const readActions=new Set(["note","clue"]);
 const dormActions=new Set(["dormCable","dormTurn","dormArrange","dormScan"]);
-const twoHanded=new Set(["panel","pump","water","camera","fax","radio","repair","rescue","dormCable","dormTurn","dormArrange"]);
+const twoHanded=new Set(["pallet","panel","pump","water","camera","fax","radio","repair","rescue","dormCable","dormTurn","dormArrange"]);
 
 function blend(r,state,dt){
   const m=r.motion??={weight:0,run:0,phase:0,heading:0,look:0};
@@ -206,7 +206,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   const cycle=m.phase*2*PI;
   const breath=sin(t*(2.45+1.7*fear)+r.p.hips*18);
   const base=(job==="blind"?.113:job==="guard"?.036:.015);
-  const bend=base+.044*weight*(1-sneak)+.146*run+.32*sneak+.33*low+.16*work+.35*rescue+.33*hurt+.22*fall
+  const bend=base+.044*weight*(1-sneak)+.172*run+.32*sneak+.33*low+.16*work+.35*rescue+.33*hurt+.22*fall
     +skill*(job==="guard"?.4:job==="runner"?.056*run:0)+.009*breath;
   spine.rotation.set(lerp(clamp(bend,-.12,.85),job==="medic"?1.64:job==="runner"?1.38:1.33,down),
     -.21*weight*cos(cycle-.1)*cos(m.heading)+look*.46+.1*low,

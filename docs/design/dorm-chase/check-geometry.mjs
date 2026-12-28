@@ -6,14 +6,14 @@ import {osmanCameras} from '../../../src/osman-cameras.js';
 import {plans} from '../../../src/dorm-plan.js';
 const dir=new URL('./',import.meta.url);
 const p=JSON.parse(fs.readFileSync(new URL('placements.json',dir)));
-const report={base:p.base_commit,disclaimer:"Static geometry samples in source, with proposed bed shifts applied only in this process. Not runtime animation/collider/nav validation.",windows:[],pallets:[]};
+const report={base:p.base_commit,disclaimer:"Static geometry samples in source, with runtime bed shifts. Not runtime animation/collider/nav validation.",windows:[],pallets:[]};
 for(const w of p.windows)if(w.bedMove){
  const v=w.bedMove,b=plans[w.floor].props.find(q=>q.room===v.room&&q.kind===v.kind);
- if(!b||Math.abs(b.z-v.fromZ)>1e-6)throw Error(w.id+': source bed changed');
+ if(!b||Math.abs(b.z-v.toZ)>1e-6)throw Error(w.id+': source bed changed');
  const n={...b,z:v.toZ};
  const boxes=[...plans[w.floor].walls,...plans[w.floor].props.filter(q=>q!==b&&!q.walkable)];
  if(boxes.some(q=>Math.abs(q.x-n.x)<(q.w+n.w)/2&&Math.abs(q.z-n.z)<(q.d+n.d)/2))throw Error(w.id+': shifted bed overlaps static footprint');
- b.z=v.toZ;
+
 }
 for(const [kind,items] of [['windows',p.windows],['pallets',p.pallets]])for(const item of items){
  const checks=[];

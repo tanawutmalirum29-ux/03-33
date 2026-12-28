@@ -1,6 +1,6 @@
-import {MOVEMENT_SCALE} from "./movement-speeds.js";
+import {HUMAN_SCALE,HUNTER_SCALE} from "./movement-speeds.js";
 // Shared collision geometry for barricades. No actor, renderer or network dependencies.
-export const ROMAN_WALL=Object.freeze({uses:3,cooldown:75,immunity:60,breakTime:2.5,humanVault:.85/MOVEMENT_SCALE,hunterVault:1.15/MOVEMENT_SCALE,thickness:.22,height:1.05,reach:1.25,offset:1.35,maxSide:24,minSpan:1.15,body:.23,landing:.67});
+export const ROMAN_WALL=Object.freeze({uses:3,cooldown:75,immunity:60,breakTime:2.5,humanVault:1.7/HUMAN_SCALE,hunterVault:2.3/HUNTER_SCALE,thickness:.22,height:1.05,reach:1.25,offset:1.35,maxSide:24,minSpan:1.15,body:.23,landing:.67});
 export function wallProjection(w,x,z){
  const dx=w.bx-w.ax,dz=w.bz-w.az,length=Math.hypot(dx,dz);
  if(!(length>0))return null;
@@ -17,4 +17,10 @@ export function romanWallBlocked(game,x,z,floor,r=ROMAN_WALL.body,except=null){
  return false;
 }
 export const vaultProgress=p=>p?.vault?Math.max(0,Math.min(1,1-p.vault.remaining/p.vault.duration)):0;
-export const vaultLift=p=>p?.vault?Math.sin(Math.PI*vaultProgress(p))*.82:0;
+// Peak directly above the obstacle even on a short approach.
+export function vaultArc(p){
+ if(!p?.vault)return 0;
+ const t=vaultProgress(p),crest=p.vault.crest??.5;
+ return Math.sin(Math.PI*.5*(t<=crest?t/crest:(1-t)/(1-crest)));
+}
+export const vaultLift=p=>vaultArc(p)*.82;

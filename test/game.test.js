@@ -392,7 +392,7 @@ test("a ward spends on miss, but only a visible, aimed hit interrupts capture fo
 test("a bot only tracks what it sees or hears and forgets the last position", () => {
   const g = newGame(), p = g.players[0];
   Object.assign(g.ghost, { active: true, floor:3, x: 0, z: -4 });
-  Object.assign(p, { x: 3, z: -3.4 });
+  Object.assign(p, { x: 2.65, z: -3.4 }); // Inside the muffled walking radius (2.9 m).
   act(g, {});
   assert.equal(g.ghost.trail, null);
   act(g, { run: true, right: 1 });

@@ -1,3 +1,4 @@
+import {buildOpening} from "./chase-visual.js";
 import {isCompact} from "./map-scope.js";
 import {buildLiftLeaf,placeLiftLeaf} from "./hospital-lift-visual.js";
 import {buildHospitalDoors} from "./hospital-doors.js";
@@ -808,7 +809,8 @@ export function hospitalLevel(floor,build,sign,glow,scope){
     const lo=mid-gate.width/2-.05,hi=mid+gate.width/2+.05;
     return [[-w.w/2,lo],[hi,w.w/2]].filter(([a,b])=>b-a>.05).map(([a,b])=>({...w,x:w.x+c*(a+b)/2,z:w.z+s*(a+b)/2,w:b-a}));
   }
-  for(const w of plan.walls.flatMap(renderedWall)){
+  for(const w of plan.shell.flatMap(renderedWall)){
+    if(w.chase){buildOpening(box,w,h,true);continue;}
     const H=w.fence?3:w.cover?2.15:w.edge&&roof?1.1:h;
     if(w.shutter){
       const horizontal=w.w>w.d,span=Math.max(w.w,w.d);

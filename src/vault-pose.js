@@ -1,11 +1,11 @@
-import {vaultProgress} from "./roman-wall-geometry.js";
+import {vaultProgress,vaultArc} from "./roman-wall-geometry.js";
 // Generic pose over the normal rig. All roles use this same traversal action
-// (host owns the time), so authored map vault points can reuse it later.
+// for both authored map openings and temporary barricades.
 const mix=(a,b,w)=>a+(b-a)*w;
 const blend=(node,axis,value,weight)=>{if(node?.rotation)node.rotation[axis]=mix(node.rotation[axis],value,weight);};
 export function poseVault(r,state){
  if(!r||!state?.vault)return;
- const t=vaultProgress(state),arc=Math.sin(Math.PI*t),w=Math.min(1,t*8,(1-t)*8);
+ const t=vaultProgress(state),arc=vaultArc(state),w=Math.min(1,t*8,(1-t)*8);
  blend(r.spine,"x",.62,w);blend(r.head,"x",-.27,w);
  const arms=r.limbs||r.arms||[];
  arms.forEach((a,i)=>{blend(a.upper||a.shoulder,"x",-1.25+.28*Math.sin(t*Math.PI*2+i*.55),w);blend(a.elbow,"x",-.74,w);blend(a.upper||a.shoulder,"z",(a.side||1)*.16,w);});

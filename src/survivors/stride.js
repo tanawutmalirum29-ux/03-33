@@ -1,4 +1,4 @@
-import {HUMAN_WALK} from "../movement-speeds.js";
+import {HUMAN_WALK,HUMAN_FAST_GAIT} from "../movement-speeds.js";
 
 // Walk and run distances per full stride and the character's arm swing.
 // Keep the shutter clock and live model on the same distance scale.
@@ -10,18 +10,23 @@ const profiles={
 };
 
 export const armSwing=job=>(profiles[job]||profiles.medic)[2];
+// A brisk base stride blends into a full escape without an input mode.
+export function gaitIntensity(speed,running,crouch){
+  if(crouch)return 0;
+  const u=Math.max(0,Math.min(1,(speed-1.25)/(HUMAN_FAST_GAIT-1.25)));
+  return Math.max(running?Math.min(1,speed/HUMAN_FAST_GAIT):0,u*u*(3-2*u));
+}
 export function strideLength(job,speed,run,sneak,down,lateral){
   const [walk,fast]=profiles[job]||profiles.medic;
-  const normal=.78+(walk-.78)*Math.min(1,speed/HUMAN_WALK);
-  let length=normal+(fast-normal)*run;
+  const normal=.78+(walk*1.17-.78)*Math.min(1,speed/HUMAN_WALK);
+  let length=normal+(fast*1.24-normal)*run;
   length+=(.93-length)*sneak;
   length+=(.68-length)*down;
-  return length*(1-.36*Math.abs(lateral));
+  return length*(1-.19*Math.abs(lateral));
 }
 export function photoStride(p){
   const speed=p.motion||0;
   const side=speed>0?((p.motionX||0)*Math.cos(p.yaw||0)-(p.motionZ||0)*Math.sin(p.yaw||0))/speed:0;
-  const u=Math.max(0,Math.min(1,(speed-1.25)/3.2));
-  const run=p.running&&!p.crouch?u*u*(3-2*u):0;
+  const run=gaitIntensity(speed,p.running,p.crouch);
   return strideLength(p.job,speed,run,+!!p.crouch,+!!p.downed,Math.min(1,Math.abs(side)));
 }
