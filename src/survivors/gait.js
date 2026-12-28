@@ -1,3 +1,4 @@
+import {strideLength,armSwing} from "./stride.js";
 import * as T from "three";
 import {kneel,kneeHeight} from "./first-aid-motion.js";
 
@@ -5,11 +6,6 @@ const {clamp,lerp,smoothstep}=T.MathUtils;
 const {sin,cos,PI}=Math;
 const delta=new T.Vector3(),inverse=new T.Quaternion(),footQ=new T.Quaternion();
 const angles=new T.Euler();
-const profiles={
-  novice:[1.58,2.30,.40],runner:[1.73,2.52,.57],medic:[1.61,2.30,.46],
-  blind:[1.49,2.15,.34],guard:[1.69,2.44,.51],electrician:[1.70,2.43,.49],journalist:[1.60,2.31,.46],psychologist:[1.59,2.31,.44],magician:[1.65,2.37,.46],engineer:[1.64,2.37,.46],roman:[1.67,2.40,.49]
-};
-
 // Phase is measured in complete strides. Opposite feet are half a stride
 // apart. Stance is linear in distance; the returning heel lifts before the
 // knee swings forward. A run has a flight interval, sneaking double support.
@@ -59,18 +55,13 @@ export function gait(r,m,state,dt,t){
     m.heading+=Math.atan2(sin(diff),cos(diff))*(weight<.25?1:ease);
   }
   const dx=sin(m.heading),dz=cos(m.heading);
-  const [walk,fast,pump]=profiles[job];
-  let length=lerp(lerp(.85,walk,clamp(speed/2.9,0,1)),fast,run);
-  length=lerp(length,1.04,sneak);
-  length=lerp(length,.68,down);
-  // A side-step needs a narrower stance excursion to keep shins apart.
-  length*=1-.36*Math.abs(dx);
+  const length=strideLength(job,speed,run,sneak,down,dx);
   m.stride=length;
-  const duty=lerp(lerp(.53,.34,run),.63,sneak);
+  const duty=lerp(lerp(.56,.34,run),.63,sneak);
   m.phase=Number.isFinite(state.photoPosePhase)?state.photoPosePhase:(m.phase+dt*speed/length)%1;
   const cycle=m.phase*2*PI;
   const sway=sin(cycle)*weight,twist=cos(cycle)*weight;
-  m.pump=pump*weight*(.63+.52*run-.32*sneak);
+  m.pump=armSwing(job)*weight*(.64+.51*run-.39*sneak);
   // Shift weight between planted feet at rest. Ease out as the first
   // step lands, or while a task needs a stable base.
   const aid=m.treatment;
@@ -78,7 +69,7 @@ export function gait(r,m,state,dt,t){
   m.shift=.013*m.rest*sin(t*1.26+p.hips*61);
   const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall);
   const height=r.hipY-.009-squat-.03*m.hurt+.0027*sin(t*2.6+p.hips*21)
-    -weight*(.031+.018*run)+(.013+.021*run)*weight*sin(cycle*2-1.35);
+    -weight*(.024+.025*run)+(.015+.019*run)*weight*sin(cycle*2-1.35);
   pelvis.position.set(-.022*sway+m.shift,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
   pelvis.rotation.set(0,.112*twist*dz,.044*sway*(1-down)-m.shift*.94);
   if(aid){

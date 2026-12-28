@@ -1,4 +1,4 @@
-import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
+import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,walkToOsmanCamera,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {assignRoundSpawns} from "./round-spawn.js";
 import {photoDimension,samePhotoDimension} from "./world-dimension.js";
@@ -67,7 +67,8 @@ import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
-import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt, botCanFollowCue, rememberBotKnockdown } from "./hunt-tuning.js";
+import {GHOST_SNEAK,HUMAN_SNEAK} from "./movement-speeds.js";
+import { BASE_SPEED, HUMAN_WALK, teamHunt, botCanFollowCue, rememberBotKnockdown } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
 import { actionAt, interact, scenario, story } from "./story.js";
@@ -78,8 +79,8 @@ import "./hospital-trace.js";
 // Seconds and metres. Ghost patrol and chase speeds exceed ordinary human movement.
 export const RULES = {
   seconds: scenario.seconds, lives: 2,
-  walk: HUMAN_WALK, sprint: HUMAN_SPRINT,
-  ghostSpeed: BASE_SPEED, ghostSprint: GHOST_SPRINT,
+  walk: HUMAN_WALK,
+  ghostSpeed: BASE_SPEED,
   flashlightReach: LIGHT_NORMAL_RANGE, flashlightStunReach: 5, flashlightDrain: LIGHT_NORMAL_DRAIN, flashlightGhostDrain: 12.5 / 1.5, flashlightCharge: LIGHT_CHARGE_SECONDS, flashlightHold: LIGHT_STOP_SECONDS, flashlightRest: LIGHT_RESIST_SECONDS, wardReach: 6, wardTime: 3.5,
   wake: HUNT_START_SECONDS, respawn: 4.5, shield: 8, windup: 0.65, injuryTime: HIT_ESCAPE.seconds, injuryBoost: HIT_ESCAPE.multiplier,
 };
@@ -363,17 +364,21 @@ function projectState(game,slot,batch){
   return { ...publicGame, ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), team:teamFor(game,slot), haunt:null, roundRoster:survivorRoster(game), players, ghost:{...publicShadowHunter(game.ghost),...(game.ghost.type==="cursedDoll"?{cursedDollUI:cursedDollStatus(game,game.ghost)}:{}),...(game.ghost.traceAiming?{traceStations:traceTargets(game,game.ghost)}:{}),noises,heard:noises.at(-1)||null,trail:null,search:null} };
 }
 
-function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
-  if(!crawl&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
+function move(game, player, input, dt, crawl=false, paceScale=1) {
+  if(!crawl&&!player.osmanPhoto&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
   const before=osmanState(game)?{...player}:null;
-  const { yaw, forward, right, run } = input;
+  const { yaw, forward, right } = input;
   // Stationary actors cannot cross a stair or a door. Their interaction
   // timers and novice fields still run at full simulation frequency.
   if((game.hospital||game.dorm)&&forward===0&&right===0){
     if(player.type)applyNoviceField(game,player);
     return;
   }
-  const pace=(crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run))*(player.type==="osman"?OSMAN.speed:1);
+  // Only host-owned skills and effects can accelerate a walk. Ignore
+  // legacy run flags even on direct (offline) input.
+  const pace=crawl?RESCUE_RULES.crawl:
+    input.crouch===true?(player.type?GHOST_SNEAK:HUMAN_SNEAK):
+    (player.type?RULES.ghostSpeed:RULES.walk)*boost(player);
   const amount = (pace * paceScale * (player.type?noviceSlow(game,player):1) * dt) / Math.max(1, Math.hypot(forward, right));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   const x = player.x + (cos * right - sin * forward) * amount;
@@ -553,13 +558,20 @@ function haunt(game, inputs, dt) {
     tickAttack(game,dt);
     return;
   }
-  if(g.type==="osman"&&g.osmanPhoto){if(input&&Math.hypot(input.forward||0,input.right||0)>.12)cancelOsmanCapture(game);return;}
+  const moving=!!input&&Math.hypot(input.forward||0,input.right||0)>.12;
+  if(g.type==="osman"&&g.osmanPhoto){
+    walkToOsmanCamera(game,dt,moving,(yaw,distance)=>{
+      const pace=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
+      move(game,g,{yaw:yaw-Math.PI,forward:Math.min(1,distance/(dt*pace)),right:0},dt);
+    });
+    return;
+  }
   const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>!p.echo&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
   if(osmanGoal?.waitAtCamera&&distance(g,osmanGoal.point)<.2)return;
   if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
   if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){
     const c=osmanState(game)?.cameras.find(c=>osmanCaptureReady(game,g,c.id));
-    if(c&&beginOsmanCapture(game,g,c.id))return;
+    if(c&&beginOsmanCapture(game,g,c.id,moving))return;
   }
   if(g.perk==="trace"&&!controlled&&!photoDimension(g)){
     if(g.traceChannel){tickTrace(game,g,dt);return;}
@@ -572,16 +584,16 @@ function haunt(game, inputs, dt) {
     if(handleTrace(game,g,trace,input?.yaw,input?.pitch)){
       cancelGhostInteraction(g);
       if(g.traceChannel){if(channel===g.traceChannel)tickTrace(game,g,dt);return;}
-      // Aim is ordinary motion, including running and native stairs. A
+      // Aim allows ordinary walking and native stairs. A
       // simultaneous skill or strike tap is consumed rather than queued.
       if(g.traceAiming)tickTrace(game,g,dt);
-      if(controlled&&input&&g.active&&!g.attack&&!g.dash&&!g.transit){g.crouch=input.crouch===true;move(game,g,input,dt,RULES.ghostSprint);}
+      if(controlled&&input&&g.active&&!g.attack&&!g.dash&&!g.transit){g.crouch=input.crouch===true;move(game,g,input,dt);}
       return;
     }
   }
   const linkGoal=!controlled?taskLinkBotHunter(game,g):null;
   if(tickTaskLinkDetach(game,g,dt,input?{...input,skill,attack,perk,use:shadowIntent,trace,dollAction}:null))return;
-  if(linkGoal){const yaw=Math.atan2(g.x-linkGoal.x,g.z-linkGoal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:1,right:0,run:false},dt,RULES.ghostSprint);return;}
+  if(linkGoal){const yaw=Math.atan2(g.x-linkGoal.x,g.z-linkGoal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:1,right:0},dt);return;}
   if(g.type==="shadow"){
     if(input&&Number.isFinite(input.yaw)&&!g.shadowRush)g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
@@ -608,8 +620,8 @@ function haunt(game, inputs, dt) {
         if(beginShadowRush(game,g))tickShadowRush(game,g,dt,{scale:noviceSlow(game,g),onStep:h=>applyNoviceField(game,h)});
         return;
       }
-      if(controlled&&input)shadowWalk(game,g,input,dt,(input.run?RULES.ghostSprint:RULES.ghostSpeed)*boost(g,input.run)*noviceSlow(game,g),h=>applyNoviceField(game,h));
-      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,Math.min(3,RULES.ghostSpeed)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
+      if(controlled&&input)shadowWalk(game,g,input,dt,RULES.ghostSpeed*boost(g)*noviceSlow(game,g),h=>applyNoviceField(game,h));
+      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,RULES.ghostSpeed*boost(g)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
       else if(!inShadowZone(game,g))endShadow(g,"outside-zone");
       return;
     }
@@ -691,7 +703,7 @@ function haunt(game, inputs, dt) {
   const heldSwing=swinging(g);
   if(heldSwing){
     // Move BEFORE impact validation, with the committed attack bearing.
-    // The swing preserves the selected normal walk/sprint pace (including
+    // The swing preserves the normal walking pace (including
     // back/strafe), but cannot force a door, turn the committed bearing,
     // or travel after recovery begins.
     const bearing=g.attack.yaw, r=attackRules(g);
@@ -715,11 +727,11 @@ function haunt(game, inputs, dt) {
         if(!hesitant){
           const dx=p.x-g.x,dz=p.z-g.z;
           walking={yaw,forward:g.difficulty==="hard"?(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/d:1,
-            right:g.difficulty==="hard"?(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d:0,run:true,crouch:false};
+            right:g.difficulty==="hard"?(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d:0,crouch:false};
         }
       }
     }
-    if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),controlled?RULES.ghostSprint:ghostProfile(g).chase,false,ATTACK_WALK_FACTOR);
+    if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),false,ATTACK_WALK_FACTOR);
   }
   if(hunterDead(g))return;
   const victim=tickAttack(game,dt);
@@ -730,11 +742,11 @@ function haunt(game, inputs, dt) {
     const wall=nearestBreak(game,g);if(wall&&romanBreakRemaining(game,wall)<=1e-8&&beginRomanBreak(game,g,wall.id))return;
   }
   if (controlled) {
-    if (input){g.crouch=input.crouch===true;move(game, g, input, dt, RULES.ghostSprint);}
+    if (input){g.crouch=input.crouch===true;move(game, g, input, dt);}
   } else {
     if(osmanGoal?.portal&&g.floor===osmanGoal.point.floor&&distance(g,osmanGoal.point)<4){
       const goal=osmanGoal.point,d=distance(g,goal);
-      if(d>.025){const yaw=Math.atan2(g.x-goal.x,g.z-goal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*RULES.ghostSpeed*OSMAN.speed)),right:0,run:false},dt,RULES.ghostSprint);return;}
+      if(d>.025){const yaw=Math.atan2(g.x-goal.x,g.z-goal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*RULES.ghostSpeed)),right:0},dt);return;}
     }
     const nearby = game.dorm?selectDormGhostTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
@@ -748,15 +760,14 @@ function haunt(game, inputs, dt) {
     }
     if(dashing(g))return;
     if(game.dorm){
-      const pace=soloCautious&&!g.beamResisting?.48:1;
-      const speed=botChaseSpeed(game)*pace;
+      const speed=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
       const walk=dormHunt(game,team,dt,speed,osmanGoal?.point);
       g.yaw=walk.yaw+Math.PI;
-      move(game,g,walk,dt,RULES.ghostSprint,false,speed/RULES.ghostSpeed);
+      move(game,g,walk,dt);
     }else{
-      const before=osmanState(game)?{...g}:null,pace=(soloCautious&&!g.beamResisting?.48:1)*(g.type==="osman"?OSMAN.speed:1);
-      if(game.hospital){hospitalHunt(game,team,dt,pace*noviceSlow(game,g),osmanGoal?.point);applyNoviceField(game,g);}
-      else pursue(game,team,dt,pace,osmanGoal?.point);
+      const before=osmanState(game)?{...g}:null;
+      if(game.hospital){hospitalHunt(game,team,dt,noviceSlow(game,g),osmanGoal?.point);applyNoviceField(game,g);}
+      else pursue(game,team,dt,osmanGoal?.point);
       if(before)crossOsmanPortal(game,g,before,{onCross:p=>clearOsmanInteractions(game,p)});
     }
   }
@@ -914,7 +925,7 @@ export function step(game, inputs, dt) {
   // dashes keep their locked direction and frozen ghosts cannot turn.
   for(const g of hunters(game))asHunter(game,g,()=>{
   const look=game.ghost.slot!==null&&inputs[game.ghost.slot],hunter=game.ghost;
-  if(look&&hunter.active&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!swinging(hunter)&&!dashing(hunter)&&Number.isFinite(look.yaw))hunter.yaw=look.yaw+Math.PI;
+  if(look&&hunter.active&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!hunter.osmanPhoto&&!swinging(hunter)&&!dashing(hunter)&&Number.isFinite(look.yaw))hunter.yaw=look.yaw+Math.PI;
   });
   // Torch stays on during Blackout cloak, but only a valid beam target
   // incurs extra battery drain.
@@ -988,7 +999,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
       cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;
       const input = inputs[slot];
       // A downed survivor may crawl slowly on the current floor, never
-      // use objects, sprint, hide or force a stair transition. Do not
+      // use objects, hide or force a stair transition. Do not
       // accelerate or reset the existing rescue deadline.
       if(player.downed){
         // A downed body inside a moving cabin is still a physical rider.
@@ -1003,7 +1014,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
         if(crawlInput&&Number.isFinite(crawlInput.yaw)&&Number.isFinite(crawlInput.forward)&&Number.isFinite(crawlInput.right)){
           const old={x:player.x,z:player.z,floor:player.floor};
           player.yaw=crawlInput.yaw;player.pitch=Number.isFinite(crawlInput.pitch)?crawlInput.pitch:0;
-          move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right,run:false},dt,RULES.sprint,true);
+          move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right},dt,true);
           if(player.floor!==old.floor)Object.assign(player,old);
           player.motion=Math.hypot(player.x-old.x,player.z-old.z)/Math.max(dt,.0001);
           player.motionX=(player.x-old.x)/Math.max(dt,.0001);player.motionZ=(player.z-old.z)/Math.max(dt,.0001);
@@ -1035,15 +1046,15 @@ function stepSurvivor(game,inputs,dt,slot,player){
     let input = player.bot ? recentWalk(game,player,markDormBotIntent)??(game.dorm?dormSurvivor(game,player,dt):game.hospital?hospitalBotInput(game,slot,player,dt):survivorInput(game,slot,player,dt,RULES)) : inputs[slot];
     if(player.bot){
       const goal=osmanSurvivorGoal(game,slot,player);
-      if(goal?.protect)input={yaw:player.yaw,pitch:0,forward:0,right:0,run:false,light:false,photoProtect:true};
+      if(goal?.protect)input={yaw:player.yaw,pitch:0,forward:0,right:0,light:false,photoProtect:true};
       else if(goal?.point){
         const q=goal.point,d=distance(player,q);
         if(goal.portal&&player.floor===q.floor&&d<4){
-          const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk*boost(player,false))),right:0,run:false,light:false};
-        }else if(game.dorm)input={...dormNavigateInput(game,player,q,dt,RULES.walk),light:false};
+          const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk*boost(player))),right:0,light:false};
+        }else if(game.dorm)input={...dormNavigateInput(game,player,q,dt),light:false};
         else if(game.hospital)input=hospitalNavigateInput(game,player,q,dt);
-        else if(player.floor===q.floor){const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk)),right:0,run:false,light:false};}
-      }else if(inside)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0,run:false};
+        else if(player.floor===q.floor){const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk)),right:0,light:false};}
+      }else if(inside)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0};
     }
     if(player.job==="engineer"&&!inside){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
     input=aidBotInput(game,player,input);
@@ -1109,7 +1120,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
     player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
     if(player.motion>.12)recordListenActivity(game,player,"movement");
     if(game.rescuePilot)recordRescueMovement(player,travel);
-    player.running = (guardDashing||!!input.run&&!player.crouch) && (x !== player.x || z !== player.z);
+    player.running = guardDashing && travel>0;
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
       if(game.hospital&&player.floor===B){
         const plan=hospitalPlan(game.hospital,B),pool=plan.pools.find(q=>distance(q,player)<1.95);

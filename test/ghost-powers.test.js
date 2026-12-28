@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newGame,step,stateFor,beamHits,canWard } from "../src/game.js";
+import { newGame,step,stateFor,RULES,beamHits,canWard } from "../src/game.js";
 import { activate,guardCanStun,stunGhost,ghosts } from "../src/abilities.js";
 import { isCloaked, cloakSound } from "../src/ghost-powers.js";
 import { attackReady } from "../src/ghost-combat.js";
@@ -52,7 +52,7 @@ test("Blackout cloak redacts exact positions, gives only soft footstep clue, and
  for(const s of [state,far]){assert(s.ghost.cloaked);assert(!("x" in s.ghost));assert(!("z" in s.ghost));assert(!("floor" in s.ghost));assert(!("yaw" in s.ghost));assert(!("trail" in s.ghost));}
  assert.equal(stateFor(game,2).ghost.x,g.x);assert(!revealed(game,game.players[1]));assert(!nearbyGhost(game,p));
  tick(game,.5,{forward:1}); // hold movement each simulation step below
- for(let i=0;i<14;i++)step(game,{2:{...idle,forward:1,run:true}},.025);
+ for(let i=0;i<Math.ceil(.8/(RULES.ghostSpeed*.025));i++)step(game,{2:{...idle,forward:1}},.025);
  const cue=cloakSound(game,p);assert(cue&&cue.distance>=2);
  assert.deepEqual(Object.keys(stateFor(game,0).ghost.cloakSound).sort(),["distance","id"]);
  assert.equal(stateFor(game,1).ghost.cloakSound,null);
@@ -99,11 +99,11 @@ test("Warden AI only commits a fixed seven-metre dash toward a clear fleeing tar
  const {tacticalDashYaw}=await import("../src/ghost-powers.js");
  const game=fixture(),g=game.ghost,p=game.players[0];
  g.slot=null;
- Object.assign(g,{x:0,z:-12,floor:3});Object.assign(p,{x:0,z:-9,floor:3,yaw:Math.PI,motion:4.7});
+ Object.assign(g,{x:0,z:-12,floor:3});Object.assign(p,{x:0,z:-8.4,floor:3,yaw:Math.PI,motion:RULES.walk});
  assert.equal(tacticalDashYaw(game,p),0);
  p.yaw=0;assert.equal(tacticalDashYaw(game,p),null,"target moving toward ghost");
  p.yaw=Math.PI;p.motion=.5;assert.equal(tacticalDashYaw(game,p),null,"slow target would be overshot");
- Object.assign(g,{x:0,z:-9});Object.assign(p,{x:3,z:-9,floor:3,yaw:-Math.PI/2,motion:4.7});
+ Object.assign(g,{x:0,z:-9});Object.assign(p,{x:3.6,z:-9,floor:3,yaw:-Math.PI/2,motion:RULES.walk});
  assert.equal(tacticalDashYaw(game,p),null,"do not dash into the end wall");
  g.slot=2;assert.equal(tacticalDashYaw(game,p),null,"manual skill is not constrained by AI rule");
 });

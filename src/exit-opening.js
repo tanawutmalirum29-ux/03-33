@@ -94,7 +94,7 @@ export function tickExitOpening(game,p,input,dt){
  }
  // No parallel work, taps for additional progress, or motion via a tiny
  // joystick value. The clock advances from the simulation's time only.
- input.use=false;input.forward=input.right=0;input.run=false;input.light=false;
+ input.use=false;input.forward=input.right=0;input.light=false;
  delete input.work;
  const previous=record.elapsed;
  const amount=Math.max(0,Math.min(Math.max(0,Math.min(dt,game.seconds??dt))*exitWorkRate(p),EXIT_OPEN_SECONDS-record.elapsed));

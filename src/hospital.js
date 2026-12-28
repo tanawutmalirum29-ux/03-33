@@ -1,3 +1,4 @@
+import {MOVEMENT_SCALE} from "./movement-speeds.js";
 import {compactCase,compactExits} from "./hospital-compact.js";
 import {hospitalCompact,hospitalProfile,hospitalScope,hospitalProfiles,isCompact} from "./map-scope.js";
 import {scoreWholeQuest,scoreEvent} from "./score-system.js";
@@ -486,7 +487,7 @@ function startLiftRide(game,q,floor){
  const occupants=liftPassengers(game,q,origin);
  if(occupants.length>HOSPITAL_LIFT_CAPACITY||blockedLiftDoor(game,q,origin))return false;
  const fromOpen=!!h.liftOpen?.[q.id];
- const departure=fromOpen?LIFT_DOOR_SECONDS:0,arrive=departure+1.1+.7*Math.abs(floor-origin);
+ const departure=fromOpen?LIFT_DOOR_SECONDS:0,arrive=departure+(1.1+.7*Math.abs(floor-origin))/MOVEMENT_SCALE;
  const trip={mode:"ride",origin,destination:floor,started:h.liftClock||0,wait:0,departure,arrive,duration:arrive+LIFT_DOOR_SECONDS,
    fromOpen,seats:occupants.map((_,i)=>i)};
  (h.liftTrips??={})[q.id]=trip;(h.liftOpen??=[])[q.id]=false;
@@ -576,7 +577,7 @@ export function startTravel(game,p,request){
     return floor!=null&&floor!==p.floor&&startLiftRide(game,shafts[q.id],floor);
   }
   if(request!==true)return false;
-  const end=q.end,duration=kind==="vent"?2.65:5.8;
+  const end=q.end,duration=(kind==="vent"?2.65:5.8)/MOVEMENT_SCALE;
   const ride={kind,origin:{x:p.x,z:p.z,floor:p.floor},dir:q.dir};
   const yaw=kind==="ramp"?(end.floor===B?0:Math.PI):-q.dir*Math.PI/2;
   p.transit={...ride,yaw,duration,remaining:duration,end,name:q.name};

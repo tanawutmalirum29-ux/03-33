@@ -1,3 +1,4 @@
+import {poseTitleStance} from "./title-stance.js";
 import {buildOsman,poseOsman} from "./osman-model.js";
 import {poseTaskLinkDetach} from "./task-link-detach-pose.js";
 import {buildShadowCrawler,poseShadowCrawler} from "./shadow-crawler-model.js";
@@ -213,20 +214,20 @@ export function poseGhost(group,state={},dt=0,t=0){
   const s=r.speed, reach=r.attack;
   const dashLean=state.dash?.phase==="windup"?.24:state.dash?.phase==="travel"?.42:state.dash?.phase==="impact"?-.23:0;
   const portrait=!!state.portrait;
-  const targetYaw=clamp(state.lookYaw||0,portrait?-1.37:-.78,portrait?1.37:.78);
-  const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,portrait?.48:.32);
+  const targetYaw=clamp(state.lookYaw||0,-.78,.78);
+  const targetPitch=clamp(state.lookPitch??-(state.pitch||0),-.35,.32);
 
   if(!gait&&!glide)r.motion.position.y=isSmoke ? .09+.047*pulse+.045*Number(!!state.power) :
     .012+Math.abs(stride)*s*.012;
   if(!gait&&!glide)r.pelvis.rotation.set(0,stride*s*.08,stride*s*.025);
-  r.spine.rotation.set((isSmoke?.095+.027*pulse:(portrait?.13:.095)-reach*.12)+dashLean,
-    gait?-gait.twist*.82+(portrait?-.23:0):-stride*s*.10+(portrait?-.23:0),(portrait?.035:0)+(gait?gait.sway*.7:Math.sin(r.phase*.7)*.017));
+  r.spine.rotation.set((isSmoke?.095+.027*pulse:.095-reach*.12)+dashLean,
+    gait?-gait.twist*.82:-stride*s*.10,gait?gait.sway*.7:Math.sin(r.phase*.7)*.017);
   if(gait)r.spine.rotation.x+=.12*gait.run+.045*gait.footfall*gait.weight;
   if(glide){r.spine.rotation.x+=glide.leanX;r.spine.rotation.z+=glide.leanZ;r.spine.rotation.y+=.07*glide.localX;}
   r.neck.rotation.set(targetPitch*.33+(r.type==="warden"?-.064:0), targetYaw*.33, 0);
   r.head.rotation.set(targetPitch*.67+(isSmoke?0:reach*.08)-(glide?.leanX??0)*.42,
     targetYaw*.67+(isSmoke?.15*Math.sin(r.phase*.41):.075*Math.sin(r.phase*.62))*active,
-    isSmoke?-.032+.052*Math.sin(r.phase*.63):(portrait?-.025:0)+.027*Math.sin(r.phase*.78));
+    isSmoke?-.032+.052*Math.sin(r.phase*.63):.027*Math.sin(r.phase*.78));
   if(r.skirt&&!gait)r.skirt.rotation.set(-.025*stride*s, .045*stride*s, .025*stride*s);
   if(r.hair)r.hair.rotation.set(gait?.08*gait.weight*Math.sin(cycle-.5):.10*stride*s,-.055*Math.sin(r.phase*.9),.04*pulse);
   if(r.chain&&!r.keyPose)r.chain.rotation.set(.10*stride*s+.08*pulse, .12*stride*s,.065*stride);
@@ -255,7 +256,7 @@ export function poseGhost(group,state={},dt=0,t=0){
       const holding=i===0,walk=gait?.weight??s,run=gait?.run??0;
       // Asymmetrical weight and slightly stooped shoulders: the key arm
       // hangs almost straight; the free hand trails behind the torso.
-      a.shoulder.rotation.set((holding?-.05:.075)+(holding?.16:.29)*wave*walk*(1+.20*run)-(holding?.11:.30)*run+(portrait&&!holding?.07:0),side*.06,side*(holding?.205:.19));
+      a.shoulder.rotation.set((holding?-.05:.075)+(holding?.16:.29)*wave*walk*(1+.20*run)-(holding?.11:.30)*run,side*.06,side*(holding?.205:.19));
       a.elbow.rotation.set((holding?-.045:-.08)-(holding?.055:.14)*wave*walk-(holding?.10:.50)*run,0,0);
       // Local +Z is the palm and the thumb is on the outer X edge.
       // Rotate the palms toward the thighs, thumb pointing forward.
@@ -263,6 +264,7 @@ export function poseGhost(group,state={},dt=0,t=0){
       a.fingers.rotation.x=holding?.02:clamp(.16+.17*Math.sin(phase*.61),.04,.68);
     }
   }
+  if(portrait)poseTitleStance(r,state,t);
   let wardenAction=null;
   if(r.type==="warden"){
     wardenAction=wardenCombatPose(r,state,dt);

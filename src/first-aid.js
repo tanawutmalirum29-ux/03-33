@@ -9,7 +9,7 @@ export {initFirstAid,medkitCount,takeMedkitCache,hasMedkitCache} from "./medkit-
 export const FIRST_AID=Object.freeze({seconds:60,reach:1.65,penalty:1.5,exposure:3,intervalMin:5,intervalMax:9,needleSeconds:1.8,maxHearts:2});
 const slotOf=(g,p)=>Object.keys(g.players).find(id=>g.players[id]===p);
 const key=(target,item)=>target+":"+item;
-const stationary=i=>i&&!i.run&&Math.hypot(i.forward||0,i.right||0)<=.05;
+const stationary=i=>i&&Math.hypot(i.forward||0,i.right||0)<=.05;
 const reservation=(g,id)=>Object.values(g.firstAid?.sessions??{}).find(s=>s.medic===id||s.target===id);
 export function canFirstAid(g,p,target,item){
  const a=state(g),m=slotOf(g,p),q=g.players[target];
@@ -116,11 +116,11 @@ export function tickFirstAid(g,dt,random=Math.random){
 }
 export function aidBotInput(g,p,input){
  if(!p.bot||!input)return input;
- if(p.firstAidPose&&![g.ghost,g.partner].some(h=>h?.active&&h.floor===p.floor&&distance(h,p)<5&&sight(h,p,g)))return {...input,forward:0,right:0,run:false,use:false,ward:false,skill:false,drop:false};
+ if(p.firstAidPose&&![g.ghost,g.partner].some(h=>h?.active&&h.floor===p.floor&&distance(h,p)<5&&sight(h,p,g)))return {...input,forward:0,right:0,use:false,ward:false,skill:false,drop:false};
  if(p.job!=="medic")return input;
  const m=p.items.find(i=>i.type==="medkit");
  if(!m)return input;
  const target=Object.keys(g.players).find(id=>canFirstAid(g,p,id,m.id));
- if(target!=null&&!input.ward&&![g.ghost,g.partner].some(h=>h?.active&&h.floor===p.floor&&distance(h,p)<7&&sight(h,p,g)))return {...input,forward:0,right:0,run:false,use:`heal:start:${target}:${m.id}`,skill:false,drop:false};
+ if(target!=null&&!input.ward&&![g.ghost,g.partner].some(h=>h?.active&&h.floor===p.floor&&distance(h,p)<7&&sight(h,p,g)))return {...input,forward:0,right:0,use:`heal:start:${target}:${m.id}`,skill:false,drop:false};
  return input;
 }

@@ -1,3 +1,4 @@
+import {MOVEMENT_SCALE} from "./movement-speeds.js";
 import {scoreEvent,scoreRecovered} from "./score-system.js";
 import { recordListenActivity } from "./listen-perk.js";
 import { downSeconds, helpSeconds, triggerTeamSpirit, clearAdrenaline } from "./survivor-perks.js";
@@ -6,7 +7,7 @@ import { cancelExitOpening } from "./exit-opening.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:.65,help:3,reach:1.65,shield:2,recovery:3.15});
+export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:.65*MOVEMENT_SCALE,help:3,reach:1.65,shield:2,recovery:3.15});
 export const standing=p=>!!p&&!p.eliminated&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
 // Count actual downed episodes, never ordinary heart damage. The count is

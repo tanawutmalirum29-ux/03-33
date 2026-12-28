@@ -1,5 +1,6 @@
+import {MOVEMENT_SCALE} from "./movement-speeds.js";
 // Shared collision geometry for barricades. No actor, renderer or network dependencies.
-export const ROMAN_WALL=Object.freeze({uses:3,cooldown:75,immunity:60,breakTime:2.5,humanVault:.85,hunterVault:1.15,thickness:.22,height:1.05,reach:1.25,offset:1.35,maxSide:24,minSpan:1.15,body:.23,landing:.67});
+export const ROMAN_WALL=Object.freeze({uses:3,cooldown:75,immunity:60,breakTime:2.5,humanVault:.85/MOVEMENT_SCALE,hunterVault:1.15/MOVEMENT_SCALE,thickness:.22,height:1.05,reach:1.25,offset:1.35,maxSide:24,minSpan:1.15,body:.23,landing:.67});
 export function wallProjection(w,x,z){
  const dx=w.bx-w.ax,dz=w.bz-w.az,length=Math.hypot(dx,dz);
  if(!(length>0))return null;

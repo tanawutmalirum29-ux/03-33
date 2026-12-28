@@ -121,7 +121,7 @@ function walkSameFloor(g,slot,target){
     const next=hospitalWaypoint(p,target,g);
     assert.ok(next,"unreachable "+JSON.stringify({floor:p.floor,x:p.x,z:p.z,target}));
     const d=gap(p,next),yaw=Math.atan2(p.x-next.x,p.z-next.z);
-    tick(g,slot,{yaw,forward:Math.min(1,d/(dt*RULES.sprint*boost(p,true))),run:true});
+    tick(g,slot,{yaw,forward:Math.min(1,d/(dt*RULES.walk*boost(p)))});
     assert.equal(g.result,"","ended while walking");
   }
   assert.ok(p.transit||gap(p,target)<.11,"did not reach "+JSON.stringify(target));

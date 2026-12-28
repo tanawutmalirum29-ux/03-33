@@ -20,9 +20,9 @@ import { actionAt, noteDesk, records, valves, wingRooms } from "./story.js";
 
 // The same room setting controls the ghost and survivors' decision speed.
 export const BOT_PROFILES = Object.freeze({
-  easy: Object.freeze({ decision:.55, reaction:.52, pace:.76, vision:7, caution:3.3 }),
-  normal: Object.freeze({ decision:.25, reaction:.23, pace:.90, vision:10, caution:2.7 }),
-  hard: Object.freeze({ decision:.12, reaction:.10, pace:1, vision:12, caution:2.2 }),
+  easy: Object.freeze({ decision:.55, reaction:.52, vision:7, caution:3.3 }),
+  normal: Object.freeze({ decision:.25, reaction:.23, vision:10, caution:2.7 }),
+  hard: Object.freeze({ decision:.12, reaction:.10, vision:12, caution:2.2 }),
 });
 const minds = new WeakMap();
 const objective = type => !["light","ward"].includes(type);
@@ -65,9 +65,9 @@ function tasks(game,slot,p,team,rules) {
       if(!canRescue(game,p,q))continue;
       add("rescue:"+id,"rescue",35,{x:q.x,z:q.z,floor:q.floor},{rescueSlot:id});
     }else{
-      // Even at full sprint the bot can't reach the person with enough
+      // Even at full walking speed the bot can't reach the person with enough
       // time left. This is only a conservative lower bound.
-      if((Math.max(0,xy(p,q)-RESCUE_RULES.reach)/(rules.sprint*boost({...p,power:1})))+helpSeconds(p,RESCUE_RULES.help)>q.downed.remaining)continue;
+      if((Math.max(0,xy(p,q)-RESCUE_RULES.reach)/(rules.walk*boost({...p,power:1})))+helpSeconds(p,RESCUE_RULES.help)>q.downed.remaining)continue;
       add("rescue:"+id,"rescue",130,{x:q.x,z:q.z,floor:q.floor},{rescueSlot:id});
     }
   }
@@ -333,18 +333,18 @@ function forAction(game,slot,p,task,brain,team,input) {
   brain.task=null;brain.nextDecision=0;
   return true;
 }
-function steer(p,goal,input,dt,rules,pace) {
+function steer(p,goal,input,dt,rules) {
   if(!goal)return;
   const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);
   if(d<.015)return;
-  const speed=(input.run?rules.sprint:rules.walk)*boost(p,input.run);
-  const amount=Math.min(pace,d/Math.max(.00001,speed*dt));
+  const speed=rules.walk*boost(p);
+  const amount=Math.min(1,d/Math.max(.00001,speed*dt));
   const sx=dx/d*amount,sz=dz/d*amount;
   input.forward=-Math.sin(input.yaw)*sx-Math.cos(input.yaw)*sz;
   input.right=Math.cos(input.yaw)*sx-Math.sin(input.yaw)*sz;
 }
 export function survivorInput(game,slot,p,dt,rules) {
-  const input={yaw:p.yaw,pitch:0,forward:0,right:0,run:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false};
+  const input={yaw:p.yaw,pitch:0,forward:0,right:0,light:false,use:false,ward:false,skill:false,drop:false,channel:false};
   if(!p.bot||p.eliminated||p.downed)return input;
   const profile=BOT_PROFILES[game.ghost.difficulty]||BOT_PROFILES.normal;
   if(p.rescuing!=null&&canRescue(game,p,game.players[p.rescuing])){
@@ -364,8 +364,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       if(danger&&!p.shield&&!input.skill&&!input.ward&&(!input.light||g.beamRest||dashProtected(g)||goldProtected(g))){
         const threat={x:g.x,z:g.z,floor:g.floor,moving:g.motion>.18};
         const at=fleeOrDodge(game,p,threat,null,profile.caution+.55);
-        input.run=!!at;
-        steer(p,at,input,dt,rules,1);
+        steer(p,at,input,dt,rules);
       }
     }
     return input;
@@ -402,7 +401,6 @@ export function survivorInput(game,slot,p,dt,rules) {
   const reached=goal&&p.floor===goal.floor&&(task.kind!=="rescue"||canRescue(game,p,game.players[task.rescueSlot]))&&xy(p,goal)<(task.kind==="escort"?3.1+Number(slot)*.15:task.kind==="rescue"?RESCUE_RULES.reach-.15:task.kind==="stay"?.22:.10);
   let at=reached?null:goal&&nav(game,p,goal,brain);
   if(at&&xy(p,at)>.015)input.yaw=yawTo(p,at);
-  input.run=!!at&&profile.pace>=.85&&(!game.ghost.active||(!game.investigation&&xy(p,at)>2.5));
   const g=game.ghost;
   // A visible nearby swing is a clear movement/sound cue, not a hidden
   // target coordinate. React before impact on the next host step.
@@ -420,7 +418,7 @@ export function survivorInput(game,slot,p,dt,rules) {
       while(brain.detour.points.length&&xy(p,brain.detour.points[0])<.09)brain.detour.points.shift();
       if(!brain.detour.points.length)brain.detour=null;
       else {
-        at=brain.detour.points[0];input.yaw=yawTo(p,at);input.run=true;
+        at=brain.detour.points[0];input.yaw=yawTo(p,at);
       }
     }
   }
@@ -454,9 +452,8 @@ export function survivorInput(game,slot,p,dt,rules) {
       at=fleeOrDodge(game,p,threat,null,clearance)||at;goal=null;
       brain.nextDecision=0;
     }
-    input.run=!!at;
     if(reached&&d<danger&&!protectedNow){
-      at=fleeOrDodge(game,p,threat,null,clearance);input.run=!!at;goal=null;
+      at=fleeOrDodge(game,p,threat,null,clearance);goal=null;
     }
   }else {brain.threatSince=null;if(!p.recharge&&at&&p.job==="runner"&&xy(p,at)>4&&game.ghost.active)input.skill=true;}
   if(reached&&goal&&(!threat||p.shield||input.ward||input.skill&&p.job==="guard"||distance(p,threat)>=(threat.moving?profile.caution+.8:threat.swing?attackRules(g).reach+.35:1.4))){
@@ -468,11 +465,11 @@ export function survivorInput(game,slot,p,dt,rules) {
     const door=blockingDoor(game,p,{...at,floor:p.floor},DOOR_RULES.body);
     const approach=doorApproach(p,door);
     if(xy(p,approach)<=.10){
-      input.yaw=yawTo(p,door);input.pitch=0;input.run=false;
+      input.yaw=yawTo(p,door);input.pitch=0;
       if(roomDoorAction(game,{...p,yaw:input.yaw,pitch:0})?.kind==="roomDoor")input.use=true;
       at=null;brain.stuck=0;
-    }else steer(p,approach,input,dt,rules,threat?1:profile.pace);
-  }else steer(p,at,input,dt,rules,threat?1:profile.pace);
+    }else steer(p,approach,input,dt,rules);
+  }else steer(p,at,input,dt,rules);
   if(at&&xy(p,at)>.25){
     if(brain.lastX!==null&&Math.hypot(p.x-brain.lastX,p.z-brain.lastZ)<.006)brain.stuck+=dt;else brain.stuck=0;
     if(brain.stuck>2&&task){brain.avoid.set(task.key,brain.time+2.5);brain.task=null;brain.stair=null;brain.nextDecision=0;brain.stuck=0;}

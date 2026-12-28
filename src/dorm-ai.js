@@ -11,6 +11,7 @@ import { available, neededZone, objectives, recommendationObjectives, target, ro
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
+import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
@@ -107,7 +108,7 @@ export function solveDormView(game,p,dt){
   return {session:v.session,step:v.step,button};
 }
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function direction(game,p,goal,dt,speed,travel=false){
+function direction(game,p,goal,dt,speed=HUMAN_WALK*boost(p),travel=false){
   const input={yaw:p.yaw-(p.type?Math.PI:0),pitch:0,right:0,forward:0};
   if(!goal)return input;
   let at=travel&&assistedTurn(game,p,goal)||nextTurn(game,p,goal);
@@ -117,11 +118,11 @@ function direction(game,p,goal,dt,speed,travel=false){
     at=doorApproach(p,d);
     if(gap(p,at)<.18)return {...input,use:true,yaw:Math.atan2(p.x-d.x,p.z-d.z)};
   }
-  const walk={...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed*(p.type?1:boost(p,speed>=4.7))))};
+  const walk={...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed))};
   if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
   return walk;
 }
-export function dormNavigateInput(game,p,goal,dt,speed){return direction(game,p,goal,dt,speed);}
+export function dormNavigateInput(game,p,goal,dt){return direction(game,p,goal,dt);}
 const brains=new WeakMap();
 const alive=p=>p&&!p.eliminated&&!p.escaped&&!p.downed;
 const point=p=>({x:p.x,z:p.z,floor:p.floor,v2:true});
@@ -164,7 +165,7 @@ function escapeCost(game,p,o,b){
   // cost only their remaining host-observable time, not another full opening.
   const rem=50-exitOpeningState(game,id).elapsed;
   const work=complete?0:rem+(o.key.endsWith("Key")?20:0);
-  return length/4.7+work+(danger?12:0);
+  return length/HUMAN_WALK+work+(danger?12:0);
 }
 
 function approach(game,p,prop,range,kind){
@@ -227,8 +228,8 @@ function rescuePlan(game,p,b){
     // Never assign a helper that cannot reach the patient before expiry.
     // Short-circuit the cheap lower bound, then use actual navigable length.
     const adjacent=canRescue(game,p,q);
-    if(!adjacent&&estimate(p,q)/4.7+remainingHelp>q.downed.remaining+1.2)continue;
-    const travel=adjacent?0:Math.max(0,measuredRoute(game,p,q).length-RESCUE_RULES.reach)/4.7;
+    if(!adjacent&&estimate(p,q)/HUMAN_WALK+remainingHelp>q.downed.remaining+1.2)continue;
+    const travel=adjacent?0:Math.max(0,measuredRoute(game,p,q).length-RESCUE_RULES.reach)/HUMAN_WALK;
     if(travel+remainingHelp+.12>q.downed.remaining)continue;
     if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
     const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
@@ -367,7 +368,7 @@ export function dormSurvivor(game,p,dt){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
-      return {...idle,light:true,yaw,forward:usable(game,p,back)?-.8:0,run:true};
+      return {...idle,light:true,yaw,forward:usable(game,p,back)?-.8:0};
     }
   }
   if(dangerous&&!p.work&&!p.exitPose&&distance(g,p)>2.65){
@@ -401,7 +402,7 @@ export function dormSurvivor(game,p,dt){
       if(rescue.needsShield&&!p.recharge)return {...idle,skill:true,yaw:yawTo(p,rescue.object)};
       if(p.rescuing!=null&&rescueAction(game,p))return idle;
       if(rescueAction(game,p))return {...idle,use:true};
-      return {...direction(game,p,rescue.object,dt,4.7),run:true};
+      return direction(game,p,rescue.object,dt);
     }
   }else b.rescue=null;
   if(escaping){
@@ -419,8 +420,8 @@ export function dormSurvivor(game,p,dt){
         // cannot consume the whole encounter while we stand motionless.
         b.flee=null;b.nextFlee=now;
       }
-      const run=direction(game,p,plan.at,dt,4.7);
-      return {...run,run:true,skill:p.job==="runner"&&!p.recharge};
+      const walk=direction(game,p,plan.at,dt);
+      return {...walk,skill:p.job==="runner"&&!p.recharge};
     }
     // No route out: cancel work and attempt to reach a walkable space rather
     // than keep tapping on a terminal while a visible attacker closes in.
@@ -432,7 +433,7 @@ export function dormSurvivor(game,p,dt){
   if(p.rescuing&&rescueAction(game,p))return idle;
   const supply=localSupply(game,p,b,now);
   if(supply){
-    if(supply.supplyGoal)return {...direction(game,p,supply.supplyGoal,dt,4.7),run:true};
+    if(supply.supplyGoal)return direction(game,p,supply.supplyGoal,dt);
     return supply;
   }
   if(now>=b.nextChoice||!b.job||b.job.kind==="work"&&(!available(game,b.job.key)||workOwner(game,b.job.key))||
@@ -464,9 +465,9 @@ export function dormSurvivor(game,p,dt){
   // past that area instead of deriving its exact coordinates from the host.
   const cue=roundHunters(game).map(h=>asHunter(game,h,()=>isCloaked(h)?cloakSound(game,p):normalStepCue(game,p))).filter(Boolean).sort((a,b)=>a.distance-b.distance)[0];
   const quiet=!!cue&&!seen&&cue.distance<=5;
-  const {straight,...walk}=direction(game,p,job.at,dt,quiet?1.3:4.7,!quiet&&!seen&&job.kind==="work");
+  const {straight,...walk}=direction(game,p,job.at,dt,quiet?HUMAN_SNEAK:HUMAN_WALK*boost(p),!quiet&&!seen&&job.kind==="work");
   if(job.kind==="work"&&b.job===job&&available(game,job.key)&&(walk.use||Math.hypot(walk.forward||0,walk.right||0)>.01))markDormBotIntent(p,job.key,now);
-  const input={...walk,run:!quiet,crouch:quiet};
+  const input={...walk,crouch:quiet};
   return straight&&b.job===job?rememberWalk(game,p,job.at,input,job.key):input;
 }
 const activeAnimation=new Set(["clue","panel","bell","case","radio","water","key","escape","toggle"]);

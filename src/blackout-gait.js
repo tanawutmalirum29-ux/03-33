@@ -2,10 +2,11 @@
 // glide: hood and claws lead, the lower smoke and embers follow the actual
 // world-space path and settle after a turn. All animation is render-only.
 import * as T from "three";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import { driftAsh } from "./blackout-ash.js";
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),unit=x=>clamp(x,0,1),mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
-export const BLACKOUT_GLIDE=Object.freeze({walk:3.65,run:5.8});
+export const BLACKOUT_GLIDE=Object.freeze({walk:BASE_SPEED,run:FAST_GAIT_SPEED});
 function fabric(mesh){
  const geometry=mesh.geometry,attr=geometry.attributes.position;
  attr.setUsage(T.DynamicDrawUsage);

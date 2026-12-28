@@ -7,8 +7,8 @@ export const ADRENALINE=Object.freeze({seconds:4,multiplier:1.5,cooldown:60});
 export const TEAMSPIRIT=Object.freeze({seconds:4,multiplier:1.15});
 export const INSTINCT_RANGE=15, INSTINCT_RELEASE=15.15;
 export const HUMAN_PERKS=Object.freeze({
- adrenaline:{name:"อะดรีนาลีน",detail:"เมื่อถูกโจมตีที่จะทำให้ล้ม วิ่งเร็วขึ้น 50% 4 วิ แล้วล้ม · ถูกตีซ้ำจะล้มทันที · ครั้งที่ 4 หมดชีวิต · คูลดาวน์ 60 วิ"},
- teamspirit:{name:"แรงใจเพื่อน",detail:"เมื่อตัวเองล้ม เพื่อนผู้รอดชีวิตทุกคนวิ่งเร็วขึ้น 15% นาน 4 วิ · ผลซ้ำต่อเวลา ไม่ทบความเร็ว"},
+ adrenaline:{name:"อะดรีนาลีน",detail:"เมื่อถูกโจมตีที่จะทำให้ล้ม เคลื่อนที่เร็วขึ้น 50% 4 วิ แล้วล้ม · ถูกตีซ้ำจะล้มทันที · ครั้งที่ 4 หมดชีวิต · คูลดาวน์ 60 วิ"},
+ teamspirit:{name:"แรงใจเพื่อน",detail:"เมื่อตัวเองล้ม เพื่อนผู้รอดชีวิตทุกคนเคลื่อนที่เร็วขึ้น 15% นาน 4 วิ · ผลซ้ำต่อเวลา ไม่ทบความเร็ว"},
  solidarity:{name:"ไม่ทิ้งใคร",detail:"ช่วยเพื่อนที่ล้มเร็วขึ้น 30%"},
  economy:{name:"ประหยัดพลังงาน",detail:"ไฟฉายใช้แบตลดลง 25%"},
  quiet:{name:"ย่องเบา",detail:"ระยะได้ยินฝีเท้าของคุณลดลง 40%"},
@@ -39,12 +39,12 @@ export function tickHumanPerk(p,dt,allFuses=false){
   if(p[k]>0){p[k]=Math.max(0,p[k]-dt);if(p[k]<1e-9)p[k]=0;}
  if(p.perk==="hope")p.hopeActive=!!allFuses;
 }
-export function humanSpeedMultiplier(p,running=true){
+export function humanSpeedMultiplier(p){
  if(!p||p.eliminated||p.downed)return 1;
- const runBoost=Math.max(
+ const escapeBoost=Math.max(
   p.adrenalinePending&&p.adrenalineTime>0&&p.perk==="adrenaline"?ADRENALINE.multiplier:1,
   p.teamspiritTime>0?TEAMSPIRIT.multiplier:1);
- return (p.hopeActive&&p.perk==="hope"?1.05:1)*(running?runBoost:1);
+ return (p.hopeActive&&p.perk==="hope"?1.05:1)*escapeBoost;
 }
 // Host calls this only for the actual final-heart impact, not a blocked hit,
 // first wound, or fourth-down permanent elimination.

@@ -1,4 +1,6 @@
+import {poseTitleStance} from "./title-stance.js";
 import * as T from "three";
+import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import {attackRules,HIT_RECOVERY_SECONDS} from "./ghost-combat.js";
 import {hospitalInspect} from "./hospital-hide-motion.js";
 import {solveGroundLeg} from "./warden-gait.js";
@@ -17,8 +19,9 @@ function gait(r,state,dt,brace,thrust,collapse){
   const yaw=state.modelYaw||0,speed=state.stationary||state.cursedSwapRemaining||state.stun||state.frozen||state.delay?0:
     clamp(Number(state.moving)||0,0,8);
   const ease=dt?1-Math.exp(-dt*15):1;
-  const run=step(speed,2,5.6),length=.82+.36*run,duty=.56-.17*run;
+  const run=step(speed,BASE_SPEED,FAST_GAIT_SPEED),length=.99+.31*run,duty=.58-.18*run;
   r.walk=mix(r.walk||0,Math.min(1,speed/.6),ease);
+  r.run=mix(r.run||0,run,ease);
   if(speed>.02){
     const target=Math.hypot(state.motionX,state.motionZ)>.01?Math.atan2(state.motionX,state.motionZ)-yaw:0;
     const diff=target-(r.heading||0);
@@ -147,7 +150,7 @@ export function poseCursedDoll(r,state,dt,t){
   const turn=sign*(.42*arc+PI*2*spiral);
   r.motion.position.set(0,.225*arc+.122*crumple,0);
   r.motion.rotation.set(0,turn,-1.44*crumple);
-  const lean=.022+.15*walk+.012*idle-.28*wind+.36*stab+.53*sweep-.13*recoil
+  const lean=.022+(.066+.084*r.run)*walk+.012*idle-.28*wind+.36*stab+.53*sweep-.13*recoil
     +.13*clean+.52*inspect+.38*fold-.24*arc-.39*jerk+.64*sag+.21*land+.23*place+.62*crumple;
   r.spine.rotation.set(lean,.14*walk*cos(cycle)-.61*wind+.49*stab+.78*sweep-.18*clean+.33*sign*arc,
     .022*idle+.14*wind-.14*stab-.17*jerk+.18*sag+tremor);
@@ -156,8 +159,8 @@ export function poseCursedDoll(r,state,dt,t){
     .69*look+.05*idle-.29*stab+.27*wind-.39*sweep-.5*sign*arc+.13*listen,
     -.084+.031*idle+.14*wind-.09*stab+.33*jerk-.36*sag+tremor+.38*sign*arc+.12*land);
   for(const l of r.arms){
-    const s=l.side,left=s>0,pump=-s*.42*walk*cos(cycle-.19);
-    let arm=.073+pump+.02*idle,elbow=-.17-.25*walk,spread=.195+.05*walk,yaw=-s*.07;
+    const s=l.side,left=s>0,pump=-s*(.235+.185*r.run)*walk*cos(cycle-.19);
+    let arm=.073+pump+.02*idle,elbow=-.17-(.08+.17*r.run)*walk,spread=.195+.05*walk,yaw=-s*.07;
     arm=mix(arm,left?.61:-.94,wind);elbow=mix(elbow,left?-1.64:-.62,cock);
     spread+=wind*(left?.77:.17);
     arm=mix(arm,left?-1.27:-1.08,stab);elbow=mix(elbow,left?-.22:-.65,extend);
@@ -218,5 +221,6 @@ export function poseCursedDoll(r,state,dt,t){
     r.binding.rotation.y=sign*progress*PI*2;
     r.binding.scale.set(.62+.64*k,k,.62+.64*k);
   }
-  fabric(r,fixed?0:t*2.7+cycle,lean,arc,.6*walk*sin(cycle)+.7*stab+jerk+sign*arc);
+  if(state.portrait)poseTitleStance(r,state,t);
+  fabric(r,fixed?0:t*2.7+cycle,r.spine.rotation.x,arc,.6*walk*sin(cycle)+.7*stab+jerk+sign*arc);
 }

@@ -6,6 +6,8 @@ import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 
 export const OSMAN_CAMERA_MODEL=Object.freeze({
   lens:Object.freeze({x:0,y:1.42,z:.44}),
+  release:Object.freeze({x:-.22,y:1.644,z:-.22}),
+  grip:Object.freeze({x:.22,y:1.45,z:-.265}),
   tripodRadius:.42,
   portal:Object.freeze({x:0,y:1.13,z:1.2,width:1.44,height:2.26}),
 });
@@ -82,11 +84,30 @@ function portalGeometry(){
   // a vertical full-height doorway. It has volume from every viewing angle.
   const start=[[-.046,a[1]-.046,a[2]],[.046,a[1]-.046,a[2]],[.046,a[1]+.046,a[2]],[-.046,a[1]+.046,a[2]]];
   const end=[[-x,p.y-y,p.z],[x,p.y-y,p.z],[x,p.y+y,p.z],[-x,p.y+y,p.z]];
-  const pos=[],idx=[];
+  const pos=[],idx=[],uv=[];
+  const edge=[[1,0],[0,0],[0,1],[1,1]];
   for(let i=0;i<4;i++){
     const j=(i+1)%4,k=pos.length/3;pos.push(...start[i],...end[i],...end[j],...start[j]);idx.push(k,k+1,k+2,k,k+2,k+3);
+    // Each ray carries the tint of its strip of the photographic plate.
+    uv.push(...edge[i],...edge[i],...edge[j],...edge[j]);
   }
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+function developPlate(shader){
+  // The game surface shaders already write display intensities. Develop
+  // these into a warm silver print before MeshBasic's output conversion.
+  shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`
+    #ifdef USE_MAP
+      vec2 filmUV=vMapUv;
+      if(!gl_FrontFacing)filmUV.x=1.-filmUV.x;
+      vec3 image=texture2D(map,filmUV).rgb;
+      float grey=dot(image,vec3(.2126,.7152,.0722));
+      vec2 q=filmUV*2.-1.;
+      float vignette=1.-.34*smoothstep(.36,1.8,dot(q,q));
+      float grain=fract(sin(dot(floor(filmUV*vec2(224.,352.)),vec2(12.99,78.23)))*43758.54);
+      float printValue=(.065+1.28*grey+.035*grain)*vignette;
+      diffuseColor.rgb*=pow(vec3(printValue),vec3(2.0));
+    #endif`);
 }
 function makeProjection(){
   const group=new T.Group();group.name="osman-projection";group.visible=false;
@@ -94,8 +115,14 @@ function makeProjection(){
   const beamMaterial=new T.MeshBasicMaterial({...transparent,opacity:.095,blending:T.AdditiveBlending});
   const beam=new T.Mesh(portalGeometry(),beamMaterial);beam.name="lens-volume";beam.renderOrder=1;group.add(beam);
   const {portal:l}=OSMAN_CAMERA_MODEL,paneMaterial=new T.MeshBasicMaterial({...transparent,color:0xd9d6ca,opacity:.22});
+  paneMaterial.onBeforeCompile=developPlate;
   const pane=new T.Mesh(new T.PlaneGeometry(l.width,l.height),paneMaterial);
   pane.name="portal-plane";pane.position.set(l.x,l.y,l.z);pane.renderOrder=2;group.add(pane);
+  // The rear ground glass shows a centre crop of the same exposure.
+  const glass=new T.Mesh(new T.PlaneGeometry(.31,.215),paneMaterial);
+  const uv=glass.geometry.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setY(i,.5+(uv.getY(i)-.5)*.215/.31*l.width/l.height);
+  glass.name="ground-glass";glass.position.set(0,1.42,-.235);glass.renderOrder=2;group.add(glass);
   const frameMaterial=new T.MeshBasicMaterial({...transparent,color:0xf3e9c8,opacity:.74});
   const border=new T.Group();border.name="portal-rim";border.position.set(l.x,l.y,l.z-.003);border.renderOrder=3;group.add(border);
   const w=l.width,h=l.height;
@@ -155,6 +182,11 @@ export function makeOsmanCameraModel(mats){
   for(const x of [-.225,.225])for(const y of [1.265,1.575])c.cylinder(x,y,-.239,.006,.006,.010,brassLight,Math.PI/2);
   c.box(0,1.635,-.19,.31,.023,.05,woodDark);
   c.box(-.062,1.649,-.19,.12,.016,.025,brass);
+  // Thumb release above the rear left stile and a brass grip on the right.
+  const {release,grip}=OSMAN_CAMERA_MODEL;
+  c.cylinder(release.x,release.y-.034,release.z,.019,.022,.035,brassDark);
+  c.cylinder(release.x,release.y-.008,release.z,.017,.018,.017,brassLight);
+  c.shaft([grip.x,grip.y-.08,grip.z+.011],[grip.x,grip.y+.04,grip.z+.011],.015,.015,brassLight);
   c.shaft([-.235,1.31,-.07],[-.252,1.31,-.075],.032,.033,brassLight,18);
   c.shaft([.235,1.31,-.07],[.270,1.31,-.075],.028,.029,brassLight,18);
   // Fine stained vertical-grain mouldings, hinge and slide hardware.
@@ -196,10 +228,10 @@ export function poseOsmanCamera(root,state={},dt=0,t=0){
   f.flash.visible=shot>0;f.lensFlashMaterial.opacity=.82*shot;
   f.flash.scale.setScalar(1+.35*shot);
   if(!f.group.visible)return;
-  f.beamMaterial.opacity=(.077+.018*Math.sin(t*5))*flux;
-  f.paneMaterial.opacity=(.19+.022*Math.sin(t*2.5))*flux;
+  f.beamMaterial.opacity=(.14+.018*Math.sin(t*5))*flux;
+  f.paneMaterial.opacity=(.76+.012*Math.sin(t*2.5))*flux;
   f.frameMaterial.opacity=(.64+.06*Math.sin(t*4.3))*flux;
-  f.lineMaterial.opacity=.18*flux;
+  f.lineMaterial.opacity=.095*flux;
   // Do not move the optical end-point: collision trigger remains at the
   // authored portal during its lifetime. Only opacity and texture animate.
   for(let i=0;i<f.lines.length;i++){
@@ -207,7 +239,17 @@ export function poseOsmanCamera(root,state={},dt=0,t=0){
     f.lines[i].position.y=OSMAN_CAMERA_MODEL.portal.height*v;
   }
 }
+export function setOsmanPlate(root,plate,worldId){
+  const f=root.userData.osmanCamera;
+  f.plate?.dispose();
+  f.plate=plate;f.worldId=worldId;
+  for(const m of [f.paneMaterial,f.beamMaterial]){
+    m.map=plate?.texture??null;
+    m.needsUpdate=true;
+  }
+}
 export function disposeOsmanCameraModel(root){
+  root.userData.osmanCamera.plate?.dispose();
   root.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
   for(const m of root.userData.ownedMaterials??[])m.dispose();
   root.removeFromParent();

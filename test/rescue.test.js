@@ -184,7 +184,7 @@ test("bot helping a downed friend uses its torch or ward when a visible active g
  // Remove the torch and ward; a nearby visible threat makes it flee using normal movement.
  q.items=[];g.ghost.floor=3;
  const escape=survivorInput(g,"1",q,.025,RULES);
- assert(escape.run&&Math.hypot(escape.forward,escape.right)>0);
+ assert(!escape.run&&Math.hypot(escape.forward,escape.right)>0);
 });
 
 test("repeat rescue planning is fixed at capture, only for a player who has not left their rescue site",()=>{
@@ -197,7 +197,7 @@ test("repeat rescue planning is fixed at capture, only for a player who has not 
  separateGhost(g);near(q,p);assert(canRescue(g,q,p));
  ticks(g,1,{1:{...idle,use:true}});ticks(g,119);assert(!p.downed);
  // Actual movement after rising makes the next rescue a new opportunity.
- const at=p.z;ticks(g,38,{0:{...idle,forward:1}});assert(Math.abs(p.z-at)>2);p.shield=0;capture(g);assert(!repeatedRescue(p));
+ const at=p.z;ticks(g,Math.ceil(2.1/(RULES.walk*.025)),{0:{...idle,forward:1}});assert(Math.abs(p.z-at)>2);p.shield=0;capture(g);assert(!repeatedRescue(p));
 });
 test("bots do not abandon distant missions for impossible or repeat stationary rescues",()=>{
  const g=fixture({botSlots:[1]}),p=capture(g),q=g.players[1];separateGhost(g);

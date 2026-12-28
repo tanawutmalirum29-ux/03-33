@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
 import {HIT_RECOVERY_SECONDS,DASH_STRIKE_CONTACT,attackReady,attackRules,beginAttack} from "../src/ghost-combat.js";
 import {DASH} from "../src/ghost-powers.js";
-import {activate,stunGhost} from "../src/abilities.js";
+import {activate,stunGhost,ghosts} from "../src/abilities.js";
 import {hunters,asHunter} from "../src/hunters.js";
 const dt=.025,idle={yaw:Math.PI,pitch:0,forward:0,right:0,light:false,run:false};
 function setup(type="warden",dual=false){
@@ -57,7 +57,7 @@ test("Warden dash starts a single prepared swing and auto-hits at legal range wi
   assert(Math.abs(h.attack.strikeElapsed-DASH_STRIKE_CONTACT)<1e-9);
   assert(h.z>start&&h.z-start<DASH.distance);
   assert(!h.dash);assert.equal(h.attackSeq,1);assert.equal(h.attack.outcome,"hit");assert.equal(h.attack.duration,2.8);
-  assert.equal(p.lives,1);assert(h.recharge>17);
+  assert.equal(p.lives,1);assert(h.recharge>ghosts.warden.cooldown-ghosts.warden.duration-attackRules(h).strike);
   for(let i=0;i<110;i++)tick(g,slot,{attack:true,skill:true});
   assert.equal(h.catches,1);assert.equal(h.attackSeq,1);
  }

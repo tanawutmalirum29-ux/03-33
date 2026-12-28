@@ -92,7 +92,7 @@ test("both wings can be completed with every assignment and the normal bot runni
           if(reachable)next=reachable.point;
         }else if(!abortOnCatch&&danger&&!p.shield&&swinging(hunter)&&distance(p,hunter)<attackRules(hunter).reach+1.5){
           const yaw=hunter.attack.yaw,reach=attackRules(hunter).reach,limit=Math.cos(attackRules(hunter).angle*Math.PI/360);
-          const lead=Math.min(1.4,Math.max(0,hunter.attack.remaining*RULES.ghostSprint));
+          const lead=Math.min(1.4,Math.max(0,hunter.attack.remaining*RULES.ghostSpeed));
           const predicted={...hunter,x:hunter.x+Math.sin(yaw)*lead,z:hunter.z+Math.cos(yaw)*lead};
           const safeMove=Array.from({length:16},(_,i)=>{
             const a=i*Math.PI/8,dx=Math.sin(a),dz=Math.cos(a),x=p.x+.7*dx,z=p.z+.7*dz;
@@ -101,18 +101,16 @@ test("both wings can be completed with every assignment and the normal bot runni
           }).filter(o=>o.clear).sort((a,b)=>b.score-a.score||b.d-a.d).find(o=>waypoint(p,o.point)===o.point);
           if(safeMove)next=safeMove.point;
         }
-        // Alternate cautious travel and sprinting on actual lost-round retries.
         // The bot is live in every attempt; the same eight-attempt cap and
         // 96 complete-route assertions apply, with no fixture teleport.
-        const run=!!(attempt%2===1||!g.ghost.active||g.ghost.delay||g.ghost.huntRest||close||dashThreat);
         const useTorch=close&&!p.shield&&usableLight(p)&&(distance(p,hunter)<5||p.beamCharge>0&&distance(p,hunter)<5);
         const skill=danger&&!p.shield&&p.recharge===0;
         const factor=skill&&p.job==="runner"?1.2:boost(p);
         const dx=next.x-p.x,dz=next.z-p.z,length=Math.hypot(dx,dz)||1;
         const yaw=close||dashThreat?Math.atan2(p.x-g.ghost.x,p.z-g.ghost.z):Math.atan2(-dx,-dz);
-        const amount=Math.min(1,length*60/((run?RULES.sprint:RULES.walk)*factor));
+        const amount=Math.min(1,length*60/(RULES.walk*factor));
         act(g,{ward:(close||dashThreat)&&distance(p,hunter)<=6&&!p.shield&&!hunter.stunRest&&!hunter.frozen&&wardCount(p)>0&&hunter.dash?.phase!=="travel"&&(hunter.dash?.phase==="windup"||hunter.attack?.phase==="strike"||hunter.windup>.15||distance(p,hunter)<2.1),
-          skill,run,light:useTorch,yaw,
+          skill,light:useTorch,yaw,
           forward:amount*(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/length,
           right:amount*(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/length});
       }

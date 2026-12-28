@@ -52,7 +52,7 @@ export function sanitizeRemoteInput(raw){
   // Key and touch input can add to ±2. The engine normalizes total movement.
   yaw:raw.yaw%(Math.PI*2),pitch:clamp(raw.pitch,-1.24,1.24),
   forward:clamp(raw.forward,-2,2),right:clamp(raw.right,-2,2),
-  run:raw.run===true,crouch:raw.crouch===true,light:raw.light===true,
+  crouch:raw.crouch===true,light:raw.light===true,
   ...(Number.isSafeInteger(raw.lightLife)&&raw.lightLife>=0?{lightLife:raw.lightLife}:{}),
   ...(raw.photoHold===true?{photoHold:true}:{}),
   ...(raw.photoProtect===true?{photoProtect:true}:{}),
