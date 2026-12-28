@@ -76,7 +76,7 @@ import { closetThreat } from "./storage.js";
 import { buildProps } from "./props.js";
 import { drawSignText } from "./sign-text.js";
 import { createViewportSync } from "./viewport.js";
-import { chooseTitleGhost, titleGhostPortrait, titleGhostScale, titleCameraYaw } from "./title-ghost.js";
+import { chooseTitleGhost, titleGhostPortrait, titleCameraYaw } from "./title-ghost.js";
 
 const PI = Math.PI;
 const colors = [0xf3ad43,0x6dc8ec,0xe78276,0x97cd6d,0xb893f9,0xdef69b,0xdb93d9,0x8ee6d0,0xd29963,0xa9c2fa];
@@ -468,7 +468,6 @@ export function createScene(canvas) {
     return syncViewport(lowQuality);
   }
   function render(time, game, me, view, shot) {
-    ghost.scale.setScalar(!game&&!shot?titleGhostScale(titleGhost):1);
     u.lampRange.value=LIGHT_NORMAL_RANGE;
     if(game&&osmanState(game)&&!game.result)game=stateFor(game,me);
     const bloodGame=game;osmanVisual.hide();if(!game||game.result||shot)osmanVisual.clear();
@@ -758,7 +757,7 @@ export function createScene(canvas) {
       camera.rotation.set(aim.pitch-.25*inspect, aim.yaw, 0, "YXZ");
     } else {
       workEyeDrop=0;camera.position.set(0.16, g ? 1.27 : titlePortrait.cameraY, 1.09);
-      // A fixed floor mark and camera keep each title draw beside the menu.
+      // Keep the floor mark fixed and allow headroom for taller hunters.
       u.menuKey.value.set(.93,2.05,-.22,.92);
       camera.rotation.set(
         -0.012,
