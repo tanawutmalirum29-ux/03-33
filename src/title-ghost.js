@@ -10,14 +10,19 @@ export function chooseTitleGhost(randomWord=draw){
   const types=Object.keys(ghosts);
   return types[Math.floor(randomWord()/0x100000000*types.length)];
 }
-// All title draws share the nurse's floor mark, lens and over-shoulder look.
-const portrait=Object.freeze({x:.39,z:-1.22,yaw:1.91,cameraY:1.05,lookYaw:-1.18,lookPitch:.22});
-export const titleGhostPortrait=()=>portrait;
-// On a narrow unrotated screen, pan back toward the mark so the hood,
-// hat and loose hair stay inside the lens. Landscape framing is unchanged.
-export const titleCameraYaw=aspect=>Math.min(.39,aspect*.23,aspect*.55-.32);
 
-// Fit the crown (including a hat or hood) into the same vertical frame.
-// Apply only to the display group, never to a playable model.
-const sizes={warden:.8,doll:1,cursedDoll:1.48,blackout:.79,shadow:.96,osman:.85};
-export const titleGhostScale=type=>sizes[type]??1;
+// The mark in the corridor is fixed. Keep each model at its authored height.
+// The root sets the stance of the feet. The torso takes part of the turn.
+const mark={x:.39,z:-1.22};
+const view=(yaw,lookYaw,lookPitch,cameraY=1.05)=>Object.freeze({...mark,yaw,lookYaw,lookPitch,cameraY});
+const portraits={
+  doll:view(1.91,-1.18,.22),
+  osman:view(2.31,-1.44,.18),
+  warden:view(2.42,-1.44,.26,1.11),
+  shadow:view(2.31,-1.4,.135),
+  cursedDoll:view(2.32,-1.395,.035),
+  blackout:view(2.48,-1.49,.26,1.25),
+};
+export const titleGhostPortrait=type=>portraits[type]??portraits.warden;
+// Pan toward the mark on narrow screens to keep hats and hair in frame.
+export const titleCameraYaw=aspect=>Math.min(.39,aspect*.23,aspect*.55-.32);

@@ -130,7 +130,7 @@ function locomotion(r,state,dt,t,blocked,action,shutter,sag,recoil){
       .27-.395*ease(v,.19,1)+.31*run*arc);
     const lift=arc*(.084+.143*run-.036*g.crouch)*w*(1+.24*cos(PI*v));
     const rise=(pitch>0?.19:-.082)*sin(pitch)+lift;
-    const step=state.portrait?0:(1-w)*(.025+.074*rest+shutter*.15+.076*sag+.112*brace);
+    const step=state.portrait ? .093 : (1-w)*(.025+.074*rest+shutter*.15+.076*sag+.112*brace);
     g.foot.set(s*Math.max(.076,.115+.047*Math.abs(dx)*w+s*dx*travel),
       .002+l.sole*cos(pitch)+rise+.055*arc*Math.abs(dx),dz*travel+.12*arc*Math.abs(dx)-s*step);
     g.footQ.setFromAxisAngle(g.x.set(1,0,0),pitch);
