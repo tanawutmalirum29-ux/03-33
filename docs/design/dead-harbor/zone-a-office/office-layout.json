@@ -1,0 +1,877 @@
+{
+  "schema": "03-33.harbor.office-plan.v1",
+  "scope": "approximate 2D floor plan, no implementation",
+  "origin_global_map": [
+    10,
+    20
+  ],
+  "size_m": [
+    34,
+    22
+  ],
+  "level_y": 0,
+  "wall_height_suggested_m": 3.4,
+  "coordinates": "local X east, local Z south; global mapX=localX+10,mapZ=localZ+20; Three worldX=globalX-120, worldZ=globalZ-90",
+  "rooms": [
+    {
+      "id": "A1",
+      "name_th": "ห้อง CCTV",
+      "rect_local": [
+        0.35,
+        0.35,
+        7.9,
+        8.55
+      ],
+      "rect_global": [
+        10.35,
+        20.35,
+        7.9,
+        8.55
+      ],
+      "purpose": "P07 / P16"
+    },
+    {
+      "id": "A2",
+      "name_th": "ห้องเอกสาร",
+      "rect_local": [
+        8.5,
+        0.35,
+        6.65,
+        8.55
+      ],
+      "rect_global": [
+        18.5,
+        20.35,
+        6.65,
+        8.55
+      ],
+      "purpose": "P06 / P21"
+    },
+    {
+      "id": "A3",
+      "name_th": "ห้องผู้จัดการ",
+      "rect_local": [
+        18.85,
+        0.35,
+        14.8,
+        8.55
+      ],
+      "rect_global": [
+        28.85,
+        20.35,
+        14.8,
+        8.55
+      ],
+      "purpose": "P10"
+    },
+    {
+      "id": "A4",
+      "name_th": "ห้องวิทยุ",
+      "rect_local": [
+        0.35,
+        13.1,
+        10.05,
+        8.55
+      ],
+      "rect_global": [
+        10.35,
+        33.1,
+        10.05,
+        8.55
+      ],
+      "purpose": "P22 / P23 / P24"
+    },
+    {
+      "id": "A5",
+      "name_th": "ประชาสัมพันธ์",
+      "rect_local": [
+        10.65,
+        13.1,
+        12.7,
+        8.55
+      ],
+      "rect_global": [
+        20.65,
+        33.1,
+        12.7,
+        8.55
+      ],
+      "purpose": "ทางเข้าสำหรับบุคคลทั่วไป"
+    },
+    {
+      "id": "A6",
+      "name_th": "ห้องพักพนักงาน",
+      "rect_local": [
+        23.6,
+        13.1,
+        10.05,
+        8.55
+      ],
+      "rect_global": [
+        33.6,
+        33.1,
+        10.05,
+        8.55
+      ],
+      "purpose": "จุดพักและหลบสายตา"
+    }
+  ],
+  "corridors": [
+    {
+      "id": "H1",
+      "rect_local": [
+        0.35,
+        9.15,
+        33.3,
+        3.7
+      ],
+      "rect_global": [
+        10.35,
+        29.15,
+        33.3,
+        3.7
+      ]
+    },
+    {
+      "id": "H2",
+      "rect_local": [
+        15.4,
+        0.35,
+        3.2,
+        8.8
+      ],
+      "rect_global": [
+        25.4,
+        20.35,
+        3.2,
+        8.8
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "D1",
+      "name_th": "ภายนอกเหนือ",
+      "side": "N",
+      "point_local": [
+        17,
+        0
+      ],
+      "point_global": [
+        27,
+        20
+      ],
+      "width_m": 3,
+      "connects": [
+        "H2",
+        "ถนนด้านเหนือ"
+      ]
+    },
+    {
+      "id": "D2",
+      "name_th": "ภายนอกตะวันออก",
+      "side": "E",
+      "point_local": [
+        34,
+        11
+      ],
+      "point_global": [
+        44,
+        31
+      ],
+      "width_m": 3,
+      "connects": [
+        "H1",
+        "ทางเชื่อม A–B"
+      ]
+    },
+    {
+      "id": "D3",
+      "name_th": "ภายนอกใต้",
+      "side": "S",
+      "point_local": [
+        17,
+        22
+      ],
+      "point_global": [
+        27,
+        42
+      ],
+      "width_m": 3,
+      "connects": [
+        "A5",
+        "ถนน R02"
+      ]
+    },
+    {
+      "id": "D4",
+      "name_th": "CCTV",
+      "side": "S",
+      "point_local": [
+        4.3,
+        9.025
+      ],
+      "point_global": [
+        14.3,
+        29.025
+      ],
+      "width_m": 1.8,
+      "connects": [
+        "A1",
+        "H1"
+      ]
+    },
+    {
+      "id": "D5",
+      "name_th": "เอกสาร",
+      "side": "S",
+      "point_local": [
+        11.7,
+        9.025
+      ],
+      "point_global": [
+        21.7,
+        29.025
+      ],
+      "width_m": 1.8,
+      "connects": [
+        "A2",
+        "H1"
+      ]
+    },
+    {
+      "id": "D6",
+      "name_th": "ผู้จัดการ",
+      "side": "S",
+      "point_local": [
+        26.1,
+        9.025
+      ],
+      "point_global": [
+        36.1,
+        29.025
+      ],
+      "width_m": 1.8,
+      "connects": [
+        "A3",
+        "H1"
+      ]
+    },
+    {
+      "id": "D7",
+      "name_th": "วิทยุ",
+      "side": "N",
+      "point_local": [
+        5.2,
+        12.975
+      ],
+      "point_global": [
+        15.2,
+        32.975
+      ],
+      "width_m": 1.8,
+      "connects": [
+        "A4",
+        "H1"
+      ]
+    },
+    {
+      "id": "D8",
+      "name_th": "ประชาสัมพันธ์",
+      "side": "N",
+      "point_local": [
+        17,
+        12.975
+      ],
+      "point_global": [
+        27,
+        32.975
+      ],
+      "width_m": 2.6,
+      "connects": [
+        "A5",
+        "H1"
+      ]
+    },
+    {
+      "id": "D9",
+      "name_th": "พักพนักงาน",
+      "side": "N",
+      "point_local": [
+        28.7,
+        12.975
+      ],
+      "point_global": [
+        38.7,
+        32.975
+      ],
+      "width_m": 1.8,
+      "connects": [
+        "A6",
+        "H1"
+      ]
+    },
+    {
+      "id": "D10",
+      "name_th": "ทางเชื่อมเจ้าหน้าที่",
+      "side": "E",
+      "point_local": [
+        8.375,
+        5.5
+      ],
+      "point_global": [
+        18.375,
+        25.5
+      ],
+      "width_m": 1.6,
+      "connects": [
+        "A1",
+        "A2"
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": "outer N",
+      "start_local": [
+        0,
+        0
+      ],
+      "end_local": [
+        34,
+        0
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "outer S",
+      "start_local": [
+        0,
+        22
+      ],
+      "end_local": [
+        34,
+        22
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "outer W",
+      "start_local": [
+        0,
+        0
+      ],
+      "end_local": [
+        0,
+        22
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "outer E",
+      "start_local": [
+        34,
+        0
+      ],
+      "end_local": [
+        34,
+        22
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "north corridor",
+      "start_local": [
+        0,
+        9.025
+      ],
+      "end_local": [
+        15.4,
+        9.025
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "north corridor 2",
+      "start_local": [
+        18.6,
+        9.025
+      ],
+      "end_local": [
+        34,
+        9.025
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "south corridor",
+      "start_local": [
+        0,
+        12.975
+      ],
+      "end_local": [
+        34,
+        12.975
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "CCTV/archive",
+      "start_local": [
+        8.375,
+        0
+      ],
+      "end_local": [
+        8.375,
+        9.025
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "archive/vestibule",
+      "start_local": [
+        15.275,
+        0
+      ],
+      "end_local": [
+        15.275,
+        9.025
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "vestibule/manager",
+      "start_local": [
+        18.725,
+        0
+      ],
+      "end_local": [
+        18.725,
+        9.025
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "radio/reception",
+      "start_local": [
+        10.525,
+        12.975
+      ],
+      "end_local": [
+        10.525,
+        22
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "reception/staff",
+      "start_local": [
+        23.475,
+        12.975
+      ],
+      "end_local": [
+        23.475,
+        22
+      ],
+      "thickness_m": 0.25
+    }
+  ],
+  "props": [
+    {
+      "id": "A1-01",
+      "room": "A1",
+      "name_th": "ผนังจอ CCTV",
+      "rect_local": [
+        1,
+        1.1,
+        6.5,
+        0.7
+      ],
+      "rect_global": [
+        11,
+        21.1,
+        6.5,
+        0.7
+      ],
+      "type": "console"
+    },
+    {
+      "id": "A1-02",
+      "room": "A1",
+      "name_th": "แผงคอมพิวเตอร์",
+      "rect_local": [
+        1.3,
+        3,
+        4.9,
+        1.2
+      ],
+      "rect_global": [
+        11.3,
+        23,
+        4.9,
+        1.2
+      ],
+      "type": "desk"
+    },
+    {
+      "id": "A1-03",
+      "room": "A1",
+      "name_th": "ตู้เซิร์ฟเวอร์",
+      "rect_local": [
+        0.8,
+        6.1,
+        0.85,
+        2.2
+      ],
+      "rect_global": [
+        10.8,
+        26.1,
+        0.85,
+        2.2
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A2-01",
+      "room": "A2",
+      "name_th": "ชั้นแฟ้ม 1",
+      "rect_local": [
+        8.9,
+        0.9,
+        0.7,
+        3.4
+      ],
+      "rect_global": [
+        18.9,
+        20.9,
+        0.7,
+        3.4
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A2-02",
+      "room": "A2",
+      "name_th": "ชั้นแฟ้ม 2",
+      "rect_local": [
+        13.9,
+        1.1,
+        0.7,
+        3.4
+      ],
+      "rect_global": [
+        23.9,
+        21.1,
+        0.7,
+        3.4
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A2-03",
+      "room": "A2",
+      "name_th": "โต๊ะค้นหลักฐาน",
+      "rect_local": [
+        10.2,
+        3.3,
+        2.5,
+        1.4
+      ],
+      "rect_global": [
+        20.2,
+        23.3,
+        2.5,
+        1.4
+      ],
+      "type": "desk"
+    },
+    {
+      "id": "A3-01",
+      "room": "A3",
+      "name_th": "โต๊ะผู้จัดการ",
+      "rect_local": [
+        21,
+        2.7,
+        3.2,
+        1.5
+      ],
+      "rect_global": [
+        31,
+        22.7,
+        3.2,
+        1.5
+      ],
+      "type": "desk"
+    },
+    {
+      "id": "A3-02",
+      "room": "A3",
+      "name_th": "ตู้เซฟ",
+      "rect_local": [
+        32,
+        1,
+        0.9,
+        1
+      ],
+      "rect_global": [
+        42,
+        21,
+        0.9,
+        1
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A3-03",
+      "room": "A3",
+      "name_th": "โต๊ะประชุม",
+      "rect_local": [
+        27.2,
+        2.3,
+        4.2,
+        1.8
+      ],
+      "rect_global": [
+        37.2,
+        22.3,
+        4.2,
+        1.8
+      ],
+      "type": "desk"
+    },
+    {
+      "id": "A3-04",
+      "room": "A3",
+      "name_th": "ตู้เก็บเอกสาร",
+      "rect_local": [
+        29.6,
+        6.2,
+        3.4,
+        0.7
+      ],
+      "rect_global": [
+        39.6,
+        26.2,
+        3.4,
+        0.7
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A4-01",
+      "room": "A4",
+      "name_th": "โต๊ะวิทยุ",
+      "rect_local": [
+        1.1,
+        19.3,
+        5.5,
+        1.3
+      ],
+      "rect_global": [
+        11.1,
+        39.3,
+        5.5,
+        1.3
+      ],
+      "type": "console"
+    },
+    {
+      "id": "A4-02",
+      "room": "A4",
+      "name_th": "ตู้สื่อสาร",
+      "rect_local": [
+        0.9,
+        14.1,
+        1.1,
+        1.8
+      ],
+      "rect_global": [
+        10.9,
+        34.1,
+        1.1,
+        1.8
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A4-03",
+      "room": "A4",
+      "name_th": "โต๊ะชิ้นส่วน",
+      "rect_local": [
+        7,
+        16.9,
+        2.6,
+        1.2
+      ],
+      "rect_global": [
+        17,
+        36.9,
+        2.6,
+        1.2
+      ],
+      "type": "desk"
+    },
+    {
+      "id": "A5-01",
+      "room": "A5",
+      "name_th": "เคาน์เตอร์ประชาสัมพันธ์",
+      "rect_local": [
+        11.1,
+        16.1,
+        4,
+        1.1
+      ],
+      "rect_global": [
+        21.1,
+        36.1,
+        4,
+        1.1
+      ],
+      "type": "desk"
+    },
+    {
+      "id": "A5-02",
+      "room": "A5",
+      "name_th": "เก้าอี้รอ",
+      "rect_local": [
+        20.8,
+        15.5,
+        1.6,
+        3.7
+      ],
+      "rect_global": [
+        30.8,
+        35.5,
+        1.6,
+        3.7
+      ],
+      "type": "seat"
+    },
+    {
+      "id": "A5-03",
+      "room": "A5",
+      "name_th": "ป้ายทะเบียนเรือ",
+      "rect_local": [
+        11.2,
+        20.5,
+        3.2,
+        0.6
+      ],
+      "rect_global": [
+        21.2,
+        40.5,
+        3.2,
+        0.6
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A6-01",
+      "room": "A6",
+      "name_th": "ล็อกเกอร์",
+      "rect_local": [
+        24.3,
+        13.9,
+        3,
+        0.7
+      ],
+      "rect_global": [
+        34.3,
+        33.9,
+        3,
+        0.7
+      ],
+      "type": "cabinet"
+    },
+    {
+      "id": "A6-02",
+      "room": "A6",
+      "name_th": "โซฟา",
+      "rect_local": [
+        31.6,
+        16,
+        0.9,
+        3.7
+      ],
+      "rect_global": [
+        41.6,
+        36,
+        0.9,
+        3.7
+      ],
+      "type": "seat"
+    },
+    {
+      "id": "A6-03",
+      "room": "A6",
+      "name_th": "โต๊ะพัก",
+      "rect_local": [
+        26.3,
+        17.9,
+        2.8,
+        1.4
+      ],
+      "rect_global": [
+        36.3,
+        37.9,
+        2.8,
+        1.4
+      ],
+      "type": "desk"
+    },
+    {
+      "id": "A6-04",
+      "room": "A6",
+      "name_th": "ตู้เสบียง",
+      "rect_local": [
+        24,
+        20.3,
+        2.3,
+        0.7
+      ],
+      "rect_global": [
+        34,
+        40.3,
+        2.3,
+        0.7
+      ],
+      "type": "cabinet"
+    }
+  ],
+  "windows_suggested": [
+    {
+      "wall": "north",
+      "x_span": [
+        2,
+        6
+      ]
+    },
+    {
+      "wall": "north",
+      "x_span": [
+        23,
+        28
+      ]
+    },
+    {
+      "wall": "south",
+      "x_span": [
+        12,
+        15
+      ]
+    },
+    {
+      "wall": "east",
+      "z_span": [
+        16,
+        19
+      ]
+    }
+  ],
+  "notes": [
+    "ยึดประตูภายนอกจากผังแม่บท N/E/S ตรงพิกัดเดิม ไม่เพิ่มประตูตะวันตก",
+    "ทางเดินกึ่งกลาง 3.7 ม. ทางเข้าเหนือ 3.2 ม. ทางผ่านประชาสัมพันธ์กลางห้อง 3.2 ม.",
+    "ห้อง CCTV กับห้องเอกสารมีประตูเชื่อมเพิ่มเพื่อให้เกิดทางวน",
+    "ผังเฟอร์นิเจอร์ยังปรับได้ ไม่ใช่ collider หรือผลทดสอบในเกม"
+  ]
+}

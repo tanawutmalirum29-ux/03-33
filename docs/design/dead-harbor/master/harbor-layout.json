@@ -1,0 +1,1150 @@
+{
+  "schema": "03-33.harbor-master-plan.v1",
+  "title_th": "ท่าเรือมรณะ",
+  "title_en": "Dead Harbor",
+  "phase": "2D master layout only; no 3D/interior implementation",
+  "coordinate_system": {
+    "units": "meters",
+    "origin": "northwest of 240 × 180 map envelope",
+    "map_x": "east positive",
+    "map_z": "south positive",
+    "map_bounds": [
+      0,
+      0,
+      240,
+      180
+    ],
+    "elevation": "y=0 deck/blockout datum; water non-playable",
+    "three_js_world_transform": "worldX = mapX - 120; worldY = elevation; worldZ = mapZ - 90",
+    "rect_format": "[x_min,z_min,width_x,depth_z]",
+    "point_format": "[x,z]",
+    "rotation": "N-S / E-W; no perspective scaling"
+  },
+  "terrain": {
+    "land_rect": [
+      0,
+      0,
+      240,
+      144
+    ],
+    "sea_rect": [
+      0,
+      144,
+      240,
+      36
+    ],
+    "shoreline_z": 144,
+    "water_access_only": [
+      "J",
+      "L",
+      "L-GW1",
+      "L-GW2",
+      "K-DK",
+      "K-BOAT"
+    ],
+    "no_swimming": true,
+    "external_gate_connections": [
+      "X1",
+      "X2"
+    ]
+  },
+  "zones": [
+    {
+      "id": "A",
+      "name_th": "สำนักงานควบคุม",
+      "name_en": "Port office",
+      "rect": [
+        10,
+        20,
+        34,
+        22
+      ],
+      "kind": "building",
+      "construction": "อาคารชั้นเดียว; จองขอบอาคารเท่านั้น",
+      "doors": [
+        [
+          27,
+          20
+        ],
+        [
+          44,
+          31
+        ],
+        [
+          27,
+          42
+        ]
+      ],
+      "doorWidths": [
+        3,
+        3,
+        3
+      ],
+      "quests": [
+        "P06",
+        "P07",
+        "P10",
+        "P16",
+        "P21",
+        "P22",
+        "P23",
+        "P24"
+      ]
+    },
+    {
+      "id": "B",
+      "name_th": "ลานรถบรรทุก",
+      "name_en": "Truck yard",
+      "rect": [
+        63,
+        18,
+        42,
+        25
+      ],
+      "kind": "yard",
+      "construction": "รถ 6 คันและป้อมยามแบบพร็อพ",
+      "quests": [
+        "P02"
+      ]
+    },
+    {
+      "id": "C",
+      "name_th": "อาคารไฟฟ้า",
+      "name_en": "Power building",
+      "rect": [
+        125,
+        20,
+        30,
+        22
+      ],
+      "kind": "building",
+      "construction": "อาคารชั้นเดียว; ยังไม่จัดห้องหรือเครื่องจักรภายใน",
+      "doors": [
+        [
+          140,
+          20
+        ],
+        [
+          140,
+          42
+        ]
+      ],
+      "doorWidths": [
+        3.5,
+        3.5
+      ],
+      "quests": [
+        "P03",
+        "P04",
+        "P05"
+      ]
+    },
+    {
+      "id": "D",
+      "name_th": "ลานเครื่องจักร",
+      "name_en": "Machine repair",
+      "rect": [
+        185,
+        18,
+        32,
+        25
+      ],
+      "kind": "yard",
+      "construction": "จองกลุ่มรถยก อะไหล่ ถัง และเครื่องมือ",
+      "quests": [
+        "P01"
+      ]
+    },
+    {
+      "id": "E",
+      "name_th": "ลานตู้สินค้า A",
+      "name_en": "Container yard A",
+      "rect": [
+        10,
+        53,
+        58,
+        45
+      ],
+      "kind": "containers",
+      "construction": "กลุ่มตู้สลับแนวและช่องเดิน; ซ้อน 1–3 ชั้น",
+      "quests": [
+        "P08"
+      ]
+    },
+    {
+      "id": "F",
+      "name_th": "ลานเครนกลาง",
+      "name_en": "Crane apron",
+      "rect": [
+        82,
+        53,
+        65,
+        45
+      ],
+      "kind": "yard",
+      "construction": "จองฐานเครน 2 จุด แขนเครนเป็นขอบเขตเหนือพื้น",
+      "quests": [
+        "P11",
+        "P12",
+        "P13"
+      ]
+    },
+    {
+      "id": "G",
+      "name_th": "โกดังสินค้า",
+      "name_en": "Warehouse",
+      "rect": [
+        163,
+        55,
+        55,
+        40
+      ],
+      "kind": "building",
+      "construction": "อาคารชั้นเดียว; ไม่มีผังภายใน",
+      "doors": [
+        [
+          190.5,
+          55
+        ],
+        [
+          218,
+          75
+        ],
+        [
+          190.5,
+          95
+        ],
+        [
+          163,
+          75
+        ]
+      ],
+      "doorWidths": [
+        5,
+        4,
+        5,
+        4
+      ],
+      "quests": [
+        "P09",
+        "P18"
+      ]
+    },
+    {
+      "id": "H",
+      "name_th": "ลานตู้สินค้า B",
+      "name_en": "Container yard B",
+      "rect": [
+        10,
+        109,
+        45,
+        30
+      ],
+      "kind": "containers",
+      "construction": "กลุ่มตู้เก่า จองตู้ 0333",
+      "quests": [
+        "P17"
+      ]
+    },
+    {
+      "id": "I",
+      "name_th": "ลานขนถ่ายริมทะเล",
+      "name_en": "Quayside cargo",
+      "rect": [
+        68,
+        110,
+        65,
+        25
+      ],
+      "kind": "yard",
+      "construction": "จองกลุ่มพาเลต รอก เชือก และเครื่องกว้าน",
+      "quests": [
+        "P14"
+      ]
+    },
+    {
+      "id": "J",
+      "name_th": "สะพานเทียบเรือ",
+      "name_en": "Pier",
+      "rect": [
+        156,
+        120,
+        18,
+        45
+      ],
+      "kind": "pier",
+      "construction": "พื้นท่าเดียวกับแผ่นดิน; ส่วนยื่นลงทะเล 21 ม.",
+      "quests": [
+        "P15"
+      ]
+    },
+    {
+      "id": "K",
+      "name_th": "จุดกู้ภัยทางทะเล",
+      "name_en": "Rescue station",
+      "rect": [
+        200,
+        118,
+        20,
+        18
+      ],
+      "kind": "rescue",
+      "construction": "จองโรงเก็บของเล็กและทางลงเรือกู้ภัย",
+      "quests": []
+    },
+    {
+      "id": "L",
+      "name_th": "เรือขนส่งสินค้า",
+      "name_en": "Cargo ship",
+      "rect": [
+        77,
+        156,
+        75,
+        18
+      ],
+      "kind": "ship",
+      "construction": "ขอบตัวเรือและพื้นที่ดาดฟ้าเท่านั้น; ไม่กำหนดห้อง",
+      "quests": [
+        "P19",
+        "P20"
+      ]
+    }
+  ],
+  "roads": [
+    {
+      "id": "R01",
+      "name": "ถนนหน้าท่า",
+      "rect": [
+        0,
+        2,
+        240,
+        10
+      ],
+      "width": 10
+    },
+    {
+      "id": "R02",
+      "name": "ถนนหลักเหนือ",
+      "rect": [
+        0,
+        44,
+        240,
+        9
+      ],
+      "width": 9
+    },
+    {
+      "id": "R03",
+      "name": "ถนนหลักใต้",
+      "rect": [
+        0,
+        99,
+        240,
+        10
+      ],
+      "width": 10
+    },
+    {
+      "id": "R04",
+      "name": "ถนนเลียบตะวันตก",
+      "rect": [
+        0,
+        12,
+        8,
+        127
+      ],
+      "width": 8
+    },
+    {
+      "id": "R05",
+      "name": "ถนนเลียบตะวันออก",
+      "rect": [
+        228,
+        12,
+        12,
+        127
+      ],
+      "width": 12
+    },
+    {
+      "id": "R06",
+      "name": "ทางเข้าเหนือกลาง",
+      "rect": [
+        110,
+        0,
+        10,
+        44
+      ],
+      "width": 10
+    },
+    {
+      "id": "R07",
+      "name": "ทางเชื่อม A–B",
+      "rect": [
+        48,
+        12,
+        10,
+        32
+      ],
+      "width": 10
+    },
+    {
+      "id": "R08",
+      "name": "ทางเชื่อม C–D",
+      "rect": [
+        167,
+        12,
+        10,
+        32
+      ],
+      "width": 10
+    },
+    {
+      "id": "R09",
+      "name": "ทางเชื่อม E–F",
+      "rect": [
+        70,
+        53,
+        10,
+        56
+      ],
+      "width": 10
+    },
+    {
+      "id": "R10",
+      "name": "ทางเชื่อม F–G",
+      "rect": [
+        150,
+        53,
+        10,
+        56
+      ],
+      "width": 10
+    },
+    {
+      "id": "R11",
+      "name": "ทางเชื่อม H–I",
+      "rect": [
+        57,
+        109,
+        10,
+        30
+      ],
+      "width": 10
+    },
+    {
+      "id": "R12",
+      "name": "ทางเชื่อม I–J",
+      "rect": [
+        138,
+        109,
+        10,
+        30
+      ],
+      "width": 10
+    },
+    {
+      "id": "R13",
+      "name": "ทางเชื่อม J–K",
+      "rect": [
+        183,
+        109,
+        10,
+        30
+      ],
+      "width": 10
+    },
+    {
+      "id": "R14",
+      "name": "ทางเดินเลียบขอบท่า",
+      "rect": [
+        0,
+        139,
+        240,
+        5
+      ],
+      "width": 5,
+      "kind": "walkway"
+    }
+  ],
+  "objects": [
+    {
+      "id": "B01",
+      "zone": "B",
+      "kind": "truck",
+      "rect": [
+        66,
+        22,
+        3,
+        11
+      ],
+      "description_th": "จุดจอดรถบรรทุก",
+      "orientation": "N-S"
+    },
+    {
+      "id": "B02",
+      "zone": "B",
+      "kind": "truck",
+      "rect": [
+        72,
+        22,
+        3,
+        11
+      ],
+      "description_th": "จุดจอดรถบรรทุก",
+      "orientation": "N-S"
+    },
+    {
+      "id": "B03",
+      "zone": "B",
+      "kind": "truck",
+      "rect": [
+        78,
+        22,
+        3,
+        11
+      ],
+      "description_th": "จุดจอดรถบรรทุก",
+      "orientation": "N-S"
+    },
+    {
+      "id": "B04",
+      "zone": "B",
+      "kind": "truck",
+      "rect": [
+        84,
+        22,
+        3,
+        11
+      ],
+      "description_th": "จุดจอดรถบรรทุก",
+      "orientation": "N-S"
+    },
+    {
+      "id": "B05",
+      "zone": "B",
+      "kind": "truck",
+      "rect": [
+        90,
+        22,
+        3,
+        11
+      ],
+      "description_th": "จุดจอดรถบรรทุก",
+      "orientation": "N-S"
+    },
+    {
+      "id": "B06",
+      "zone": "B",
+      "kind": "truck",
+      "rect": [
+        96,
+        22,
+        3,
+        11
+      ],
+      "description_th": "จุดจอดรถบรรทุก",
+      "orientation": "N-S"
+    },
+    {
+      "id": "B07",
+      "zone": "B",
+      "kind": "booth_prop",
+      "rect": [
+        100,
+        37,
+        3,
+        3
+      ],
+      "description_th": "ป้อมยามพร็อพ ไม่ทำห้องภายใน"
+    },
+    {
+      "id": "D01",
+      "zone": "D",
+      "kind": "prop_cluster",
+      "rect": [
+        189,
+        22,
+        8,
+        7
+      ],
+      "description_th": "รถยกและเครื่องยนต์"
+    },
+    {
+      "id": "D02",
+      "zone": "D",
+      "kind": "prop_cluster",
+      "rect": [
+        205,
+        22,
+        8,
+        7
+      ],
+      "description_th": "อะไหล่และถังน้ำมัน"
+    },
+    {
+      "id": "D03",
+      "zone": "D",
+      "kind": "prop_cluster",
+      "rect": [
+        190,
+        35,
+        9,
+        4
+      ],
+      "description_th": "ชั้นเครื่องมือกลางแจ้ง"
+    },
+    {
+      "id": "D04",
+      "zone": "D",
+      "kind": "prop_cluster",
+      "rect": [
+        206,
+        35,
+        6,
+        4
+      ],
+      "description_th": "อุปกรณ์ซ่อมสำรอง"
+    },
+    {
+      "id": "E01",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        13,
+        56,
+        24,
+        5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 3,
+      "feature": null
+    },
+    {
+      "id": "E02",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        46,
+        56,
+        12,
+        5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "E03",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        13,
+        67,
+        5,
+        24
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "N-S",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "E04",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        24,
+        67,
+        12,
+        5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 1,
+      "feature": "จองตู้เดินทะลุ"
+    },
+    {
+      "id": "E05",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        42,
+        67,
+        5,
+        12
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "N-S",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "E06",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        53,
+        68,
+        5,
+        24
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "N-S",
+      "stack_levels": 3,
+      "feature": null
+    },
+    {
+      "id": "E07",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        24,
+        82,
+        12,
+        5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "E08",
+      "zone": "E",
+      "kind": "container_cluster",
+      "rect": [
+        24,
+        91,
+        24,
+        2.5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "H01",
+      "zone": "H",
+      "kind": "container_cluster",
+      "rect": [
+        13,
+        112,
+        12,
+        5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "H02",
+      "zone": "H",
+      "kind": "container_cluster",
+      "rect": [
+        31,
+        112,
+        18,
+        5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 3,
+      "feature": null
+    },
+    {
+      "id": "H03",
+      "zone": "H",
+      "kind": "container_cluster",
+      "rect": [
+        13,
+        122,
+        5,
+        12
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "N-S",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "H04",
+      "zone": "H",
+      "kind": "container_cluster",
+      "rect": [
+        24,
+        122,
+        12,
+        5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 1,
+      "feature": "ตู้ 0333 สำรองจุด"
+    },
+    {
+      "id": "H05",
+      "zone": "H",
+      "kind": "container_cluster",
+      "rect": [
+        42,
+        122,
+        5,
+        12
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "N-S",
+      "stack_levels": 2,
+      "feature": null
+    },
+    {
+      "id": "H06",
+      "zone": "H",
+      "kind": "container_cluster",
+      "rect": [
+        24,
+        133,
+        12,
+        2.5
+      ],
+      "description_th": "ขอบกลุ่มตู้สินค้า (ไม่ใช่กำแพงทึบเต็มกลุ่ม)",
+      "orientation": "E-W",
+      "stack_levels": 1,
+      "feature": null
+    },
+    {
+      "id": "F01",
+      "zone": "F",
+      "kind": "crane_base",
+      "rect": [
+        92,
+        63,
+        7,
+        7
+      ],
+      "description_th": "ฐานเครนตะวันตก",
+      "boom_end": [
+        121,
+        68
+      ]
+    },
+    {
+      "id": "F02",
+      "zone": "F",
+      "kind": "crane_base",
+      "rect": [
+        130,
+        83,
+        7,
+        7
+      ],
+      "description_th": "ฐานเครนตะวันออก",
+      "boom_end": [
+        103,
+        87
+      ]
+    },
+    {
+      "id": "F03",
+      "zone": "F",
+      "kind": "loading_pad",
+      "rect": [
+        111,
+        75,
+        12,
+        5
+      ],
+      "description_th": "พื้นที่จองตู้ที่เครนเคลื่อนย้าย"
+    },
+    {
+      "id": "I01",
+      "zone": "I",
+      "kind": "prop_cluster",
+      "rect": [
+        72,
+        115,
+        10,
+        5
+      ],
+      "description_th": "กองพาเลต"
+    },
+    {
+      "id": "I02",
+      "zone": "I",
+      "kind": "prop_cluster",
+      "rect": [
+        90,
+        115,
+        9,
+        5
+      ],
+      "description_th": "รอกและเชือก"
+    },
+    {
+      "id": "I03",
+      "zone": "I",
+      "kind": "prop_cluster",
+      "rect": [
+        108,
+        115,
+        10,
+        5
+      ],
+      "description_th": "ถังและลังสินค้า"
+    },
+    {
+      "id": "I04",
+      "zone": "I",
+      "kind": "winch",
+      "rect": [
+        125,
+        128,
+        4,
+        4
+      ],
+      "description_th": "เครื่องกว้านริมท่า"
+    },
+    {
+      "id": "J01",
+      "zone": "J",
+      "kind": "winch",
+      "rect": [
+        168,
+        139,
+        3,
+        3
+      ],
+      "description_th": "เครื่องกว้านท่าเทียบเรือ"
+    },
+    {
+      "id": "K01",
+      "zone": "K",
+      "kind": "small_building",
+      "rect": [
+        202,
+        119,
+        8,
+        6
+      ],
+      "description_th": "โรงเก็บอุปกรณ์กู้ภัย; ขอบอาคารเท่านั้น",
+      "door": [
+        206,
+        125
+      ],
+      "doorWidth": 2.5
+    },
+    {
+      "id": "K02",
+      "zone": "K",
+      "kind": "prop_cluster",
+      "rect": [
+        212,
+        128,
+        6,
+        5
+      ],
+      "description_th": "จองอุปกรณ์ช่วยชีวิต"
+    }
+  ],
+  "water_access": [
+    {
+      "id": "L-GW1",
+      "name": "สะพานขึ้นเรือจากลานริมทะเล",
+      "rect": [
+        120,
+        144,
+        4,
+        12
+      ],
+      "connects": [
+        "I",
+        "L"
+      ],
+      "width": 4
+    },
+    {
+      "id": "L-GW2",
+      "name": "สะพานขึ้นเรือจากท่าเทียบ",
+      "rect": [
+        152,
+        158,
+        4,
+        4
+      ],
+      "connects": [
+        "J",
+        "L"
+      ],
+      "width": 4
+    },
+    {
+      "id": "K-DK",
+      "name": "ทางลงเรือกู้ภัย",
+      "rect": [
+        210,
+        136,
+        5,
+        17
+      ],
+      "connects": [
+        "K",
+        "K-BOAT"
+      ],
+      "width": 5
+    },
+    {
+      "id": "K-BOAT",
+      "name": "เรือกู้ภัย",
+      "rect": [
+        207,
+        153,
+        10,
+        8
+      ],
+      "connects": [
+        "K-DK"
+      ],
+      "width": 10
+    }
+  ],
+  "ship_hull_polygon": [
+    [
+      77,
+      165
+    ],
+    [
+      82,
+      159
+    ],
+    [
+      90,
+      156
+    ],
+    [
+      152,
+      156
+    ],
+    [
+      152,
+      174
+    ],
+    [
+      90,
+      174
+    ],
+    [
+      82,
+      171
+    ]
+  ],
+  "exits": [
+    {
+      "id": "X1",
+      "number": 1,
+      "name": "ประตูหน้าท่าเรือ",
+      "point": [
+        115,
+        1
+      ],
+      "zone": "R06",
+      "width": 10,
+      "direction": "N",
+      "notes": "เชื่อมถนนภายนอก"
+    },
+    {
+      "id": "X2",
+      "number": 2,
+      "name": "ประตูขนส่งด้านข้าง",
+      "point": [
+        1,
+        104
+      ],
+      "zone": "R03",
+      "width": 10,
+      "direction": "W",
+      "notes": "ไปถนนบริการนอกขอบแมพ ไม่ใช่ลงทะเล"
+    },
+    {
+      "id": "X3",
+      "number": 3,
+      "name": "เรือขนส่งสินค้า",
+      "point": [
+        112,
+        165
+      ],
+      "zone": "L",
+      "notes": "จุดหลบหนีบนดาดฟ้า ไม่ลงน้ำ"
+    },
+    {
+      "id": "X4",
+      "number": 4,
+      "name": "เรือกู้ภัย",
+      "point": [
+        212,
+        157
+      ],
+      "zone": "K-BOAT",
+      "notes": "จุดหลบหนีบนเรือ"
+    }
+  ],
+  "scopes_zone_reservations_only": {
+    "compact": [
+      "A",
+      "B",
+      "C",
+      "E",
+      "F",
+      "G"
+    ],
+    "standard": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "I",
+      "K"
+    ],
+    "large": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K"
+    ],
+    "full": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K",
+      "L"
+    ]
+  },
+  "notes_th": [
+    "ผังแม่บทสำหรับ AI ปั้น ไม่ใช่ผังห้องหรือโมเดลจริง",
+    "R02/R03 + R04/R05 สร้างวงเดินเชื่อม และ R09/R10 เป็นทางตัดกลาง",
+    "ท่าชายฝั่งต่อเรือได้ 2 ทางอิสระ; ห้ามทำทะเลเดินได้",
+    "กลุ่มตู้กำหนดขอบพื้นที่ไว้ ยังไม่ล็อกประตูเปิดหรือ collider รายใบ",
+    "จุดภารกิจภายในอาคารและจุดเกิด/กล้อง จัดวางภายหลังเมื่อทำผังเฉพาะพื้นที่",
+    "ขนาดและสัดส่วนเป็นพิกัด blockout ตามบรีฟ ไม่ใช่พื้นที่เดินสุทธิหรือผลบาลานซ์"
+  ]
+}

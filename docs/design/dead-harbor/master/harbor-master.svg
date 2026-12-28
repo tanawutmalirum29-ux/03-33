@@ -1,0 +1,394 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2550" height="1730" viewBox="0 0 2550 1730"><defs><pattern id="waves" width="56" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 Q14 2 28 13 T56 13" stroke="#427488" stroke-width="1.3" opacity=".5" fill="none"/></pattern><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#9baeb0" stroke-opacity=".25" stroke-width="1.5"/></pattern></defs>
+<rect x="0.00" y="0.00" width="2550.00" height="1730.00" rx="0" fill="#101f2b" />
+<text x="100.00" y="58.00" font-family="Noto Sans Thai, sans-serif" font-size="34" font-weight="700" fill="#a5c5cf" text-anchor="start" >03:33  /  DEAD HARBOR</text>
+<text x="100.00" y="112.00" font-family="Noto Sans Thai, sans-serif" font-size="48" font-weight="700" fill="#f4f6ec" text-anchor="start" >ท่าเรือมรณะ · ผังแม่บท 2D</text>
+<text x="1880.00" y="57.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#85d5bd" text-anchor="end" >MASTER PLAN  ·  REV 01</text>
+<text x="1880.00" y="110.00" font-family="Noto Sans Thai, sans-serif" font-size="27" font-weight="400" fill="#c0d9de" text-anchor="end" >240 × 180 ม.  |  มาตราส่วน 1 ช่อง = 10 ม.</text>
+<rect x="100.00" y="172.00" width="1776.00" height="1065.60" rx="0" fill="#56615f" stroke="#c3d3c9" stroke-width="2" />
+<rect x="100.00" y="1237.60" width="1776.00" height="266.40" rx="0" fill="#154257" stroke="#6695ab" stroke-width="2" />
+<rect x="100.00" y="1237.60" width="1776.00" height="266.40" rx="0" fill="url(#waves)" />
+<rect x="100.00" y="186.80" width="1776.00" height="74.00" rx="0" fill="#303e43" />
+<line x1="107.40" y1="223.80" x2="1868.60" y2="223.80" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="100.00" y="497.60" width="1776.00" height="66.60" rx="0" fill="#303e43" />
+<line x1="107.40" y1="530.90" x2="1868.60" y2="530.90" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="100.00" y="904.60" width="1776.00" height="74.00" rx="0" fill="#303e43" />
+<line x1="107.40" y1="941.60" x2="1868.60" y2="941.60" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="100.00" y="260.80" width="59.20" height="939.80" rx="0" fill="#303e43" />
+<line x1="129.60" y1="268.20" x2="129.60" y2="1193.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="1787.20" y="260.80" width="88.80" height="939.80" rx="0" fill="#303e43" />
+<line x1="1831.60" y1="268.20" x2="1831.60" y2="1193.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="914.00" y="172.00" width="74.00" height="325.60" rx="0" fill="#303e43" />
+<line x1="951.00" y1="179.40" x2="951.00" y2="490.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="455.20" y="260.80" width="74.00" height="236.80" rx="0" fill="#303e43" />
+<line x1="492.20" y1="268.20" x2="492.20" y2="490.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="1335.80" y="260.80" width="74.00" height="236.80" rx="0" fill="#303e43" />
+<line x1="1372.80" y1="268.20" x2="1372.80" y2="490.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="618.00" y="564.20" width="74.00" height="414.40" rx="0" fill="#303e43" />
+<line x1="655.00" y1="571.60" x2="655.00" y2="971.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="1210.00" y="564.20" width="74.00" height="414.40" rx="0" fill="#303e43" />
+<line x1="1247.00" y1="571.60" x2="1247.00" y2="971.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="521.80" y="978.60" width="74.00" height="222.00" rx="0" fill="#303e43" />
+<line x1="558.80" y1="986.00" x2="558.80" y2="1193.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="1121.20" y="978.60" width="74.00" height="222.00" rx="0" fill="#303e43" />
+<line x1="1158.20" y1="986.00" x2="1158.20" y2="1193.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="1454.20" y="978.60" width="74.00" height="222.00" rx="0" fill="#303e43" />
+<line x1="1491.20" y1="986.00" x2="1491.20" y2="1193.20" stroke="#bbc0ad" stroke-width="1.8" stroke-dasharray="12 11" />
+<rect x="100.00" y="1200.60" width="1776.00" height="37.00" rx="0" fill="#78837c" />
+<line x1="100.00" y1="172.00" x2="100.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="100.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >0</text>
+<line x1="174.00" y1="172.00" x2="174.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="248.00" y1="172.00" x2="248.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="248.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >20</text>
+<line x1="322.00" y1="172.00" x2="322.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="396.00" y1="172.00" x2="396.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="396.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >40</text>
+<line x1="470.00" y1="172.00" x2="470.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="544.00" y1="172.00" x2="544.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="544.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >60</text>
+<line x1="618.00" y1="172.00" x2="618.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="692.00" y1="172.00" x2="692.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="692.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >80</text>
+<line x1="766.00" y1="172.00" x2="766.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="840.00" y1="172.00" x2="840.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="840.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >100</text>
+<line x1="914.00" y1="172.00" x2="914.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="988.00" y1="172.00" x2="988.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="988.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >120</text>
+<line x1="1062.00" y1="172.00" x2="1062.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="1136.00" y1="172.00" x2="1136.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="1136.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >140</text>
+<line x1="1210.00" y1="172.00" x2="1210.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="1284.00" y1="172.00" x2="1284.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="1284.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >160</text>
+<line x1="1358.00" y1="172.00" x2="1358.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="1432.00" y1="172.00" x2="1432.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="1432.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >180</text>
+<line x1="1506.00" y1="172.00" x2="1506.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="1580.00" y1="172.00" x2="1580.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="1580.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >200</text>
+<line x1="1654.00" y1="172.00" x2="1654.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="1728.00" y1="172.00" x2="1728.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="1728.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >220</text>
+<line x1="1802.00" y1="172.00" x2="1802.00" y2="1504.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="1876.00" y1="172.00" x2="1876.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="1876.00" y="159.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="middle" >240</text>
+<line x1="100.00" y1="172.00" x2="1876.00" y2="172.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="178.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >0</text>
+<line x1="100.00" y1="246.00" x2="1876.00" y2="246.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="320.00" x2="1876.00" y2="320.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="326.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >20</text>
+<line x1="100.00" y1="394.00" x2="1876.00" y2="394.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="468.00" x2="1876.00" y2="468.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="474.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >40</text>
+<line x1="100.00" y1="542.00" x2="1876.00" y2="542.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="616.00" x2="1876.00" y2="616.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="622.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >60</text>
+<line x1="100.00" y1="690.00" x2="1876.00" y2="690.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="764.00" x2="1876.00" y2="764.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="770.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >80</text>
+<line x1="100.00" y1="838.00" x2="1876.00" y2="838.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="912.00" x2="1876.00" y2="912.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="918.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >100</text>
+<line x1="100.00" y1="986.00" x2="1876.00" y2="986.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="1060.00" x2="1876.00" y2="1060.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="1066.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >120</text>
+<line x1="100.00" y1="1134.00" x2="1876.00" y2="1134.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="1208.00" x2="1876.00" y2="1208.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="1214.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >140</text>
+<line x1="100.00" y1="1282.00" x2="1876.00" y2="1282.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="1356.00" x2="1876.00" y2="1356.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="1362.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >160</text>
+<line x1="100.00" y1="1430.00" x2="1876.00" y2="1430.00" stroke="#ddebdf" stroke-width="0.6" opacity=".20"/>
+<line x1="100.00" y1="1504.00" x2="1876.00" y2="1504.00" stroke="#ddebdf" stroke-width="1" opacity=".20"/>
+<text x="85.00" y="1510.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#c7dedf" text-anchor="end" >180</text>
+<line x1="100.00" y1="1237.60" x2="1876.00" y2="1237.60" stroke="#a4dfd1" stroke-width="3" stroke-dasharray="10 7" />
+<rect x="174.00" y="320.00" width="251.60" height="162.80" rx="0" fill="#a59980" stroke="#e5d4a8" stroke-width="3" />
+<rect x="566.20" y="305.20" width="310.80" height="185.00" rx="0" fill="#657472" stroke="#a9c3b6" stroke-width="3" />
+<rect x="1025.00" y="320.00" width="222.00" height="162.80" rx="0" fill="#a59980" stroke="#e5d4a8" stroke-width="3" />
+<rect x="1469.00" y="305.20" width="236.80" height="185.00" rx="0" fill="#657472" stroke="#a9c3b6" stroke-width="3" />
+<rect x="174.00" y="564.20" width="429.20" height="333.00" rx="0" fill="#6b6354" stroke="#d0b68e" stroke-width="3" />
+<rect x="706.80" y="564.20" width="481.00" height="333.00" rx="0" fill="#657472" stroke="#a9c3b6" stroke-width="3" />
+<rect x="1306.20" y="579.00" width="407.00" height="296.00" rx="0" fill="#a59980" stroke="#e5d4a8" stroke-width="3" />
+<rect x="174.00" y="978.60" width="333.00" height="222.00" rx="0" fill="#6b6354" stroke="#d0b68e" stroke-width="3" />
+<rect x="603.20" y="986.00" width="481.00" height="185.00" rx="0" fill="#657472" stroke="#a9c3b6" stroke-width="3" />
+<rect x="1254.40" y="1060.00" width="133.20" height="333.00" rx="0" fill="#87918a" stroke="#dbe5db" stroke-width="3" />
+<rect x="1580.00" y="1045.20" width="148.00" height="133.20" rx="0" fill="#577972" stroke="#bfe1cf" stroke-width="3" />
+<polygon points="669.8000000000001,1393.0 706.8000000000001,1348.6000000000001 766.0,1326.4 1224.8,1326.4 1224.8,1459.6000000000001 766.0,1459.6000000000001 706.8000000000001,1437.4" fill="#a09484" stroke="#f4dcb7" stroke-width="3"/>
+<rect x="988.00" y="1237.60" width="29.60" height="88.80" rx="0" fill="#c8c7a7" stroke="#f1eccb" stroke-width="2" />
+<rect x="1224.80" y="1341.20" width="29.60" height="29.60" rx="0" fill="#c8c7a7" stroke="#f1eccb" stroke-width="2" />
+<rect x="1654.00" y="1178.40" width="37.00" height="125.80" rx="0" fill="#c8c7a7" stroke="#f1eccb" stroke-width="2" />
+<rect x="1631.80" y="1304.20" width="74.00" height="59.20" rx="0" fill="#bbd1bf" stroke="#f1eccb" stroke-width="2" />
+<rect x="1631.80" y="1304.20" width="74.00" height="59.20" rx="0" fill="url(#hatch)" />
+<rect x="588.40" y="334.80" width="22.20" height="81.40" rx="0" fill="#949fa0" stroke="#e2e7df" stroke-width="1.8" />
+<rect x="588.40" y="334.80" width="22.20" height="17.76" rx="0" fill="#c2c8c0" />
+<text x="599.50" y="375.50" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 599.5 375.5)">B01</text>
+<rect x="632.80" y="334.80" width="22.20" height="81.40" rx="0" fill="#949fa0" stroke="#e2e7df" stroke-width="1.8" />
+<rect x="632.80" y="334.80" width="22.20" height="17.76" rx="0" fill="#c2c8c0" />
+<text x="643.90" y="375.50" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 643.9 375.5)">B02</text>
+<rect x="677.20" y="334.80" width="22.20" height="81.40" rx="0" fill="#949fa0" stroke="#e2e7df" stroke-width="1.8" />
+<rect x="677.20" y="334.80" width="22.20" height="17.76" rx="0" fill="#c2c8c0" />
+<text x="688.30" y="375.50" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 688.3000000000001 375.5)">B03</text>
+<rect x="721.60" y="334.80" width="22.20" height="81.40" rx="0" fill="#949fa0" stroke="#e2e7df" stroke-width="1.8" />
+<rect x="721.60" y="334.80" width="22.20" height="17.76" rx="0" fill="#c2c8c0" />
+<text x="732.70" y="375.50" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 732.7 375.5)">B04</text>
+<rect x="766.00" y="334.80" width="22.20" height="81.40" rx="0" fill="#949fa0" stroke="#e2e7df" stroke-width="1.8" />
+<rect x="766.00" y="334.80" width="22.20" height="17.76" rx="0" fill="#c2c8c0" />
+<text x="777.10" y="375.50" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 777.1 375.5)">B05</text>
+<rect x="810.40" y="334.80" width="22.20" height="81.40" rx="0" fill="#949fa0" stroke="#e2e7df" stroke-width="1.8" />
+<rect x="810.40" y="334.80" width="22.20" height="17.76" rx="0" fill="#c2c8c0" />
+<text x="821.50" y="375.50" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 821.5 375.5)">B06</text>
+<rect x="840.00" y="445.80" width="22.20" height="22.20" rx="0" fill="#d1bca0" stroke="#f1dfbc" stroke-width="1.8" />
+<text x="851.10" y="461.34" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >B07</text>
+<rect x="1498.60" y="334.80" width="59.20" height="51.80" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="1528.20" y="365.14" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >D01</text>
+<rect x="1617.00" y="334.80" width="59.20" height="51.80" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="1646.60" y="365.14" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >D02</text>
+<rect x="1506.00" y="431.00" width="66.60" height="29.60" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="1539.30" y="450.24" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >D03</text>
+<rect x="1624.40" y="431.00" width="44.40" height="29.60" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="1646.60" y="450.24" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >D04</text>
+<rect x="196.20" y="586.40" width="177.60" height="37.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="196.20" y="586.40" width="177.60" height="37.00" rx="0" fill="url(#hatch)" />
+<text x="285.00" y="609.34" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >E01</text>
+<rect x="440.40" y="586.40" width="88.80" height="37.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="440.40" y="586.40" width="88.80" height="37.00" rx="0" fill="url(#hatch)" />
+<text x="484.80" y="609.34" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >E02</text>
+<rect x="196.20" y="667.80" width="37.00" height="177.60" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="196.20" y="667.80" width="37.00" height="177.60" rx="0" fill="url(#hatch)" />
+<text x="214.70" y="756.60" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 214.7 756.6)">E03</text>
+<rect x="277.60" y="667.80" width="88.80" height="37.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="277.60" y="667.80" width="88.80" height="37.00" rx="0" fill="url(#hatch)" />
+<text x="322.00" y="690.74" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >E04</text>
+<rect x="410.80" y="667.80" width="37.00" height="88.80" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="410.80" y="667.80" width="37.00" height="88.80" rx="0" fill="url(#hatch)" />
+<text x="429.30" y="712.20" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 429.3 712.2)">E05</text>
+<rect x="492.20" y="675.20" width="37.00" height="177.60" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="492.20" y="675.20" width="37.00" height="177.60" rx="0" fill="url(#hatch)" />
+<text x="510.70" y="764.00" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 510.70000000000005 764.0)">E06</text>
+<rect x="277.60" y="778.80" width="88.80" height="37.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="277.60" y="778.80" width="88.80" height="37.00" rx="0" fill="url(#hatch)" />
+<text x="322.00" y="801.74" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >E07</text>
+<rect x="277.60" y="845.40" width="177.60" height="18.50" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="277.60" y="845.40" width="177.60" height="18.50" rx="0" fill="url(#hatch)" />
+<text x="366.40" y="859.09" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >E08</text>
+<rect x="196.20" y="1000.80" width="88.80" height="37.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="196.20" y="1000.80" width="88.80" height="37.00" rx="0" fill="url(#hatch)" />
+<text x="240.60" y="1023.74" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >H01</text>
+<rect x="329.40" y="1000.80" width="133.20" height="37.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="329.40" y="1000.80" width="133.20" height="37.00" rx="0" fill="url(#hatch)" />
+<text x="396.00" y="1023.74" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >H02</text>
+<rect x="196.20" y="1074.80" width="37.00" height="88.80" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="196.20" y="1074.80" width="37.00" height="88.80" rx="0" fill="url(#hatch)" />
+<text x="214.70" y="1119.20" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 214.7 1119.2)">H03</text>
+<rect x="277.60" y="1074.80" width="88.80" height="37.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="277.60" y="1074.80" width="88.80" height="37.00" rx="0" fill="url(#hatch)" />
+<text x="322.00" y="1097.74" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >H04</text>
+<rect x="410.80" y="1074.80" width="37.00" height="88.80" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="410.80" y="1074.80" width="37.00" height="88.80" rx="0" fill="url(#hatch)" />
+<text x="429.30" y="1119.20" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#15242c" text-anchor="middle" transform="rotate(90 429.3 1119.2)">H05</text>
+<rect x="277.60" y="1156.20" width="88.80" height="18.50" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="1.8" />
+<rect x="277.60" y="1156.20" width="88.80" height="18.50" rx="0" fill="url(#hatch)" />
+<text x="322.00" y="1169.89" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >H06</text>
+<rect x="780.80" y="638.20" width="51.80" height="51.80" rx="0" fill="#c8ab58" stroke="#f9df88" stroke-width="1.8" />
+<line x1="806.70" y1="664.10" x2="995.40" y2="675.20" stroke="#f3cf64" stroke-width="5" stroke-dasharray="16 7" />
+<circle cx="806.7" cy="664.1" r="8" fill="#f4cf65"/>
+<text x="806.70" y="668.54" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >F01</text>
+<rect x="1062.00" y="786.20" width="51.80" height="51.80" rx="0" fill="#c8ab58" stroke="#f9df88" stroke-width="1.8" />
+<line x1="1087.90" y1="812.10" x2="862.20" y2="815.80" stroke="#f3cf64" stroke-width="5" stroke-dasharray="16 7" />
+<circle cx="1087.9" cy="812.1" r="8" fill="#f4cf65"/>
+<text x="1087.90" y="816.54" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >F02</text>
+<rect x="921.40" y="727.00" width="88.80" height="37.00" rx="0" fill="#9b7953" stroke="#e2bf9a" stroke-width="1.8" />
+<text x="965.80" y="749.94" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >F03</text>
+<rect x="632.80" y="1023.00" width="74.00" height="37.00" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="669.80" y="1045.94" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >I01</text>
+<rect x="766.00" y="1023.00" width="66.60" height="37.00" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="799.30" y="1045.94" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >I02</text>
+<rect x="899.20" y="1023.00" width="74.00" height="37.00" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="936.20" y="1045.94" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >I03</text>
+<rect x="1025.00" y="1119.20" width="29.60" height="29.60" rx="0" fill="#707d76" stroke="#d7e5dc" stroke-width="1.8" />
+<text x="1039.80" y="1138.44" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >I04</text>
+<rect x="1343.20" y="1200.60" width="22.20" height="22.20" rx="0" fill="#707d76" stroke="#d7e5dc" stroke-width="1.8" />
+<text x="1354.30" y="1216.14" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >J01</text>
+<rect x="1594.80" y="1052.60" width="59.20" height="44.40" rx="0" fill="#b9ad91" stroke="#f6dfb9" stroke-width="1.8" />
+<text x="1624.40" y="1079.24" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >K01</text>
+<rect x="1668.80" y="1119.20" width="44.40" height="37.00" rx="0" fill="#677d77" stroke="#d1ded0" stroke-width="1.8" />
+<text x="1691.00" y="1142.14" font-family="Noto Sans Thai, sans-serif" font-size="15" font-weight="700" fill="#182730" text-anchor="middle" >K02</text>
+<line x1="288.70" y1="320.00" x2="310.90" y2="320.00" stroke="#b4fff0" stroke-width="5" />
+<line x1="425.60" y1="390.30" x2="425.60" y2="412.50" stroke="#b4fff0" stroke-width="5" />
+<line x1="288.70" y1="482.80" x2="310.90" y2="482.80" stroke="#b4fff0" stroke-width="5" />
+<line x1="1123.05" y1="320.00" x2="1148.95" y2="320.00" stroke="#b4fff0" stroke-width="5" />
+<line x1="1123.05" y1="482.80" x2="1148.95" y2="482.80" stroke="#b4fff0" stroke-width="5" />
+<line x1="1491.20" y1="579.00" x2="1528.20" y2="579.00" stroke="#b4fff0" stroke-width="5" />
+<line x1="1713.20" y1="712.20" x2="1713.20" y2="741.80" stroke="#b4fff0" stroke-width="5" />
+<line x1="1491.20" y1="875.00" x2="1528.20" y2="875.00" stroke="#b4fff0" stroke-width="5" />
+<line x1="1306.20" y1="712.20" x2="1306.20" y2="741.80" stroke="#b4fff0" stroke-width="5" />
+<rect x="185.10" y="371.80" width="229.40" height="74.00" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="201.38" y="401.40" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >A</text>
+<text x="307.20" y="401.40" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >สำนักงาน</text>
+<text x="299.80" y="423.60" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >34 × 22 ม.</text>
+<rect x="581.00" y="431.00" width="244.20" height="55.50" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="597.28" y="460.60" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >B</text>
+<text x="710.50" y="460.60" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >ลานรถ</text>
+<text x="703.10" y="482.80" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >42 × 25 ม.</text>
+<rect x="1036.10" y="371.80" width="199.80" height="74.00" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="1052.38" y="401.40" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >C</text>
+<text x="1143.40" y="401.40" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >อาคารไฟฟ้า</text>
+<text x="1136.00" y="423.60" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >30 × 22 ม.</text>
+<rect x="1483.80" y="388.82" width="207.20" height="40.70" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="1500.08" y="418.42" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >D</text>
+<text x="1594.80" y="418.42" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >เครื่องจักร</text>
+<rect x="188.80" y="868.34" width="288.60" height="27.38" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="205.08" y="889.06" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="700" fill="#81debc" text-anchor="start" >E</text>
+<text x="340.50" y="889.06" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="700" fill="#f1f5ed" text-anchor="middle" >ตู้สินค้า A</text>
+<rect x="862.20" y="579.00" width="310.80" height="66.60" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="878.48" y="608.60" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >F</text>
+<text x="1025.00" y="608.60" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >ลานเครนกลาง</text>
+<text x="1017.60" y="630.80" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >65 × 45 ม.</text>
+<rect x="1372.80" y="682.60" width="273.80" height="74.00" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="1389.08" y="712.20" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >G</text>
+<text x="1517.10" y="712.20" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >โกดังสินค้า</text>
+<text x="1509.70" y="734.40" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >55 × 40 ม.</text>
+<rect x="181.40" y="1176.18" width="318.20" height="23.68" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="197.68" y="1196.90" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="700" fill="#81debc" text-anchor="start" >H</text>
+<text x="347.90" y="1196.90" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="700" fill="#f1f5ed" text-anchor="middle" >ตู้สินค้า B</text>
+<rect x="625.40" y="1089.60" width="355.20" height="66.60" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="641.68" y="1119.20" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >I</text>
+<text x="810.40" y="1119.20" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >ขนถ่ายริมทะเล</text>
+<text x="803.00" y="1141.40" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >65 × 25 ม.</text>
+<rect x="1261.80" y="1074.80" width="118.40" height="74.00" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="1278.08" y="1104.40" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >J</text>
+<text x="1328.40" y="1104.40" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >ท่าเทียบ</text>
+<text x="1321.00" y="1126.60" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >18 × 45</text>
+<rect x="1550.40" y="983.04" width="199.80" height="57.72" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="1566.68" y="1012.64" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >K</text>
+<text x="1657.70" y="1012.64" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >กู้ภัย</text>
+<text x="1650.30" y="1034.84" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >20 × 18 ม.</text>
+<rect x="706.80" y="1333.80" width="222.00" height="51.80" rx="5" fill="#22343b" stroke="#d8e4d9" stroke-width="1.5" opacity=".95"/>
+<text x="723.08" y="1363.40" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#81debc" text-anchor="start" >L</text>
+<text x="825.20" y="1363.40" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="700" fill="#f1f5ed" text-anchor="middle" >เรือสินค้า</text>
+<text x="817.80" y="1385.60" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="400" fill="#bfd2d1" text-anchor="middle" >75 × 18</text>
+<text x="951.00" y="283.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="700" fill="#f1e7d0" text-anchor="middle" >ทางเข้าเมือง</text>
+<text x="988.00" y="540.52" font-family="Noto Sans Thai, sans-serif" font-size="16" font-weight="400" fill="#d9e4df" text-anchor="middle" >R02 · 9 ม.</text>
+<text x="988.00" y="949.00" font-family="Noto Sans Thai, sans-serif" font-size="16" font-weight="400" fill="#d9e4df" text-anchor="middle" >R03 · 10 ม.</text>
+<text x="1173.00" y="1258.32" font-family="Noto Sans Thai, sans-serif" font-size="16" font-weight="700" fill="#b1e4db" text-anchor="middle" >แนวขอบท่า z=144</text>
+<text x="958.40" y="1289.40" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="700" fill="#ecf1d7" text-anchor="end" >GW1</text>
+<text x="1239.60" y="1322.70" font-family="Noto Sans Thai, sans-serif" font-size="17" font-weight="700" fill="#ecf1d7" text-anchor="middle" >GW2</text>
+<text x="1705.80" y="1245.00" font-family="Noto Sans Thai, sans-serif" font-size="16" font-weight="700" fill="#ecf1d7" text-anchor="start" >K-DK</text>
+<text x="314.60" y="1341.20" font-family="Noto Sans Thai, sans-serif" font-size="28" font-weight="700" fill="#9ed4e2" text-anchor="middle" >ทะเล  /  NO WALK</text>
+<text x="314.60" y="1378.20" font-family="Noto Sans Thai, sans-serif" font-size="21" font-weight="400" fill="#a6d1dc" text-anchor="middle" >ไม่ให้ผู้เล่นหรือบอทเดินลงน้ำ</text>
+<circle cx="951.0" cy="179.4" r="24" fill="#167a5d" stroke="#b5f9dc" stroke-width="3"/>
+<text x="951.00" y="186.43" font-family="Noto Sans Thai, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle" >1</text>
+<circle cx="107.4" cy="941.6" r="24" fill="#167a5d" stroke="#b5f9dc" stroke-width="3"/>
+<text x="107.40" y="948.63" font-family="Noto Sans Thai, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle" >2</text>
+<circle cx="928.8000000000001" cy="1393.0" r="24" fill="#167a5d" stroke="#b5f9dc" stroke-width="3"/>
+<text x="928.80" y="1400.03" font-family="Noto Sans Thai, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle" >3</text>
+<circle cx="1668.8000000000002" cy="1333.8" r="24" fill="#167a5d" stroke="#b5f9dc" stroke-width="3"/>
+<text x="1668.80" y="1340.83" font-family="Noto Sans Thai, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle" >4</text>
+<text x="100.00" y="1544.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#e7f0e9" text-anchor="start" >พิกัด X → ตะวันออก  /  Z ↓ ใต้    |    จุด 0,0 = มุมเหนือ–ตะวันตก</text>
+<rect x="100.00" y="1591.00" width="74.00" height="17.00" rx="0" fill="#dce6d5" stroke="#dce6d5" stroke-width="1" />
+<rect x="174.00" y="1591.00" width="74.00" height="17.00" rx="0" fill="#263d42" stroke="#dce6d5" stroke-width="1" />
+<rect x="248.00" y="1591.00" width="74.00" height="17.00" rx="0" fill="#dce6d5" stroke="#dce6d5" stroke-width="1" />
+<rect x="322.00" y="1591.00" width="74.00" height="17.00" rx="0" fill="#263d42" stroke="#dce6d5" stroke-width="1" />
+<text x="100.00" y="1633.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#b5d0d0" text-anchor="middle" >0 ม.</text>
+<text x="248.00" y="1633.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#b5d0d0" text-anchor="middle" >20 ม.</text>
+<text x="396.00" y="1633.00" font-family="Noto Sans Thai, sans-serif" font-size="18" font-weight="400" fill="#b5d0d0" text-anchor="middle" >40 ม.</text>
+<text x="690.00" y="1605.00" font-family="Noto Sans Thai, sans-serif" font-size="24" font-weight="700" fill="#e5f0e5" text-anchor="start" >พื้นดิน z 0–144  ·  ทะเล z 144–180  ·  พื้นที่เล่นหลักระดับเดียว</text>
+<text x="690.00" y="1644.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="400" fill="#b9d6d3" text-anchor="start" >เส้นทางหลัก 8–12 ม. | เส้นทางริมท่า 5 ม. | สะพานขึ้นเรือ 2 จุด</text>
+<rect x="1930.00" y="171.00" width="585.00" height="1332.00" rx="16" fill="#19303b" stroke="#44636f" stroke-width="2" />
+<text x="1955.00" y="212.00" font-family="Noto Sans Thai, sans-serif" font-size="28" font-weight="700" fill="#e9f2ea" text-anchor="start" >พิกัดสร้าง  /  BUILD KEY</text>
+<text x="1955.00" y="249.00" font-family="Noto Sans Thai, sans-serif" font-size="23" font-weight="400" fill="#b8d3d7" text-anchor="start" >[ X, Z, กว้าง, ลึก ] หน่วยเมตร</text>
+<line x1="1954.00" y1="266.00" x2="2491.00" y2="266.00" stroke="#48717a" stroke-width="2" />
+<rect x="1955.00" y="279.00" width="31.00" height="31.00" rx="4" fill="#a59980" stroke="#e5d4a8" stroke-width="1.5" />
+<text x="1970.50" y="301.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >A</text>
+<text x="1999.00" y="303.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >สำนักงานควบคุม</text>
+<text x="1999.00" y="333.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 10  Z 20   •   34 × 22 ม.</text>
+<line x1="1955.00" y1="347.00" x2="2490.00" y2="347.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="346.00" width="31.00" height="31.00" rx="4" fill="#657472" stroke="#a9c3b6" stroke-width="1.5" />
+<text x="1970.50" y="368.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >B</text>
+<text x="1999.00" y="370.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >ลานรถบรรทุก</text>
+<text x="1999.00" y="400.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 63  Z 18   •   42 × 25 ม.</text>
+<line x1="1955.00" y1="414.00" x2="2490.00" y2="414.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="413.00" width="31.00" height="31.00" rx="4" fill="#a59980" stroke="#e5d4a8" stroke-width="1.5" />
+<text x="1970.50" y="435.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >C</text>
+<text x="1999.00" y="437.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >อาคารไฟฟ้า</text>
+<text x="1999.00" y="467.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 125  Z 20   •   30 × 22 ม.</text>
+<line x1="1955.00" y1="481.00" x2="2490.00" y2="481.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="480.00" width="31.00" height="31.00" rx="4" fill="#657472" stroke="#a9c3b6" stroke-width="1.5" />
+<text x="1970.50" y="502.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >D</text>
+<text x="1999.00" y="504.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >ลานเครื่องจักร</text>
+<text x="1999.00" y="534.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 185  Z 18   •   32 × 25 ม.</text>
+<line x1="1955.00" y1="548.00" x2="2490.00" y2="548.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="547.00" width="31.00" height="31.00" rx="4" fill="#6b6354" stroke="#d0b68e" stroke-width="1.5" />
+<text x="1970.50" y="569.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >E</text>
+<text x="1999.00" y="571.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >ลานตู้สินค้า A</text>
+<text x="1999.00" y="601.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 10  Z 53   •   58 × 45 ม.</text>
+<line x1="1955.00" y1="615.00" x2="2490.00" y2="615.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="614.00" width="31.00" height="31.00" rx="4" fill="#657472" stroke="#a9c3b6" stroke-width="1.5" />
+<text x="1970.50" y="636.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >F</text>
+<text x="1999.00" y="638.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >ลานเครนกลาง</text>
+<text x="1999.00" y="668.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 82  Z 53   •   65 × 45 ม.</text>
+<line x1="1955.00" y1="682.00" x2="2490.00" y2="682.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="681.00" width="31.00" height="31.00" rx="4" fill="#a59980" stroke="#e5d4a8" stroke-width="1.5" />
+<text x="1970.50" y="703.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >G</text>
+<text x="1999.00" y="705.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >โกดังสินค้า</text>
+<text x="1999.00" y="735.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 163  Z 55   •   55 × 40 ม.</text>
+<line x1="1955.00" y1="749.00" x2="2490.00" y2="749.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="748.00" width="31.00" height="31.00" rx="4" fill="#6b6354" stroke="#d0b68e" stroke-width="1.5" />
+<text x="1970.50" y="770.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >H</text>
+<text x="1999.00" y="772.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >ลานตู้สินค้า B</text>
+<text x="1999.00" y="802.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 10  Z 109   •   45 × 30 ม.</text>
+<line x1="1955.00" y1="816.00" x2="2490.00" y2="816.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="815.00" width="31.00" height="31.00" rx="4" fill="#657472" stroke="#a9c3b6" stroke-width="1.5" />
+<text x="1970.50" y="837.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >I</text>
+<text x="1999.00" y="839.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >ลานขนถ่ายริมทะเล</text>
+<text x="1999.00" y="869.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 68  Z 110   •   65 × 25 ม.</text>
+<line x1="1955.00" y1="883.00" x2="2490.00" y2="883.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="882.00" width="31.00" height="31.00" rx="4" fill="#87918a" stroke="#dbe5db" stroke-width="1.5" />
+<text x="1970.50" y="904.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >J</text>
+<text x="1999.00" y="906.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >สะพานเทียบเรือ</text>
+<text x="1999.00" y="936.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 156  Z 120   •   18 × 45 ม.</text>
+<line x1="1955.00" y1="950.00" x2="2490.00" y2="950.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="949.00" width="31.00" height="31.00" rx="4" fill="#577972" stroke="#bfe1cf" stroke-width="1.5" />
+<text x="1970.50" y="971.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >K</text>
+<text x="1999.00" y="973.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >จุดกู้ภัยทางทะเล</text>
+<text x="1999.00" y="1003.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 200  Z 118   •   20 × 18 ม.</text>
+<line x1="1955.00" y1="1017.00" x2="2490.00" y2="1017.00" stroke="#39545e" stroke-width="1" />
+<rect x="1955.00" y="1016.00" width="31.00" height="31.00" rx="4" fill="#a09484" stroke="#f4dcb7" stroke-width="1.5" />
+<text x="1970.50" y="1038.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#17242c" text-anchor="middle" >L</text>
+<text x="1999.00" y="1040.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#eef3ed" text-anchor="start" >เรือขนส่งสินค้า</text>
+<text x="1999.00" y="1070.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#a9c9ce" text-anchor="start" >X 77  Z 156   •   75 × 18 ม.</text>
+<line x1="1955.00" y1="1084.00" x2="2490.00" y2="1084.00" stroke="#39545e" stroke-width="1" />
+<text x="1955.00" y="1113.00" font-family="Noto Sans Thai, sans-serif" font-size="29" font-weight="700" fill="#91e2bd" text-anchor="start" >ทางหนี 4 จุด</text>
+<circle cx="1970" cy="1145" r="15" fill="#167a5d" stroke="#b5f9dc" stroke-width="1.5"/>
+<text x="1970.00" y="1152.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" >1</text>
+<text x="1995.00" y="1152.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="700" fill="#f2f4eb" text-anchor="start" >ประตูหน้าท่าเรือ</text>
+<text x="2490.00" y="1152.00" font-family="Noto Sans Thai, sans-serif" font-size="19" font-weight="400" fill="#b8d8cb" text-anchor="end" >(115, 1)</text>
+<circle cx="1970" cy="1189" r="15" fill="#167a5d" stroke="#b5f9dc" stroke-width="1.5"/>
+<text x="1970.00" y="1196.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" >2</text>
+<text x="1995.00" y="1196.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="700" fill="#f2f4eb" text-anchor="start" >ประตูขนส่งด้านข้าง</text>
+<text x="2490.00" y="1196.00" font-family="Noto Sans Thai, sans-serif" font-size="19" font-weight="400" fill="#b8d8cb" text-anchor="end" >(1, 104)</text>
+<circle cx="1970" cy="1233" r="15" fill="#167a5d" stroke="#b5f9dc" stroke-width="1.5"/>
+<text x="1970.00" y="1240.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" >3</text>
+<text x="1995.00" y="1240.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="700" fill="#f2f4eb" text-anchor="start" >เรือขนส่งสินค้า</text>
+<text x="2490.00" y="1240.00" font-family="Noto Sans Thai, sans-serif" font-size="19" font-weight="400" fill="#b8d8cb" text-anchor="end" >(112, 165)</text>
+<circle cx="1970" cy="1277" r="15" fill="#167a5d" stroke="#b5f9dc" stroke-width="1.5"/>
+<text x="1970.00" y="1284.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="700" fill="#fff" text-anchor="middle" >4</text>
+<text x="1995.00" y="1284.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="700" fill="#f2f4eb" text-anchor="start" >เรือกู้ภัย</text>
+<text x="2490.00" y="1284.00" font-family="Noto Sans Thai, sans-serif" font-size="19" font-weight="400" fill="#b8d8cb" text-anchor="end" >(212, 157)</text>
+<line x1="1955.00" y1="1328.00" x2="2490.00" y2="1328.00" stroke="#48717a" stroke-width="2" />
+<text x="1955.00" y="1363.00" font-family="Noto Sans Thai, sans-serif" font-size="25" font-weight="700" fill="#d8ede5" text-anchor="start" >สัญลักษณ์</text>
+<rect x="1955.00" y="1377.00" width="29.00" height="20.00" rx="0" fill="#a59980" stroke="#e5d4a8" stroke-width="2" />
+<text x="1995.00" y="1395.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#d6e5df" text-anchor="start" >อาคาร (เฉพาะขอบ)</text>
+<rect x="2230.00" y="1377.00" width="29.00" height="20.00" rx="0" fill="#b08b63" stroke="#e2c79f" stroke-width="2" />
+<text x="2270.00" y="1395.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#d6e5df" text-anchor="start" >กลุ่มตู้</text>
+<line x1="1955.00" y1="1421.00" x2="1983.00" y2="1421.00" stroke="#b4fff0" stroke-width="5" />
+<text x="1995.00" y="1428.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#d6e5df" text-anchor="start" >ช่องประตูภายนอก</text>
+<line x1="2230.00" y1="1421.00" x2="2259.00" y2="1421.00" stroke="#bbc0ad" stroke-width="2" stroke-dasharray="7 6" />
+<text x="2270.00" y="1428.00" font-family="Noto Sans Thai, sans-serif" font-size="20" font-weight="400" fill="#d6e5df" text-anchor="start" >ถนนหลัก</text>
+<text x="1250.00" y="110.00" font-family="Noto Sans Thai, sans-serif" font-size="30" font-weight="700" fill="#e1f3e9" text-anchor="end" >N ↑  เหนือ</text>
+<text x="1930.00" y="1545.00" font-family="Noto Sans Thai, sans-serif" font-size="29" font-weight="700" fill="#9ddbbf" text-anchor="start" >ขอบเขตงาน</text>
+<text x="1930.00" y="1585.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="400" fill="#d3e5df" text-anchor="start" >• 12 โซน / อาคารหลัก 3 + โรงเก็บเล็ก 1</text>
+<text x="1930.00" y="1620.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="400" fill="#d3e5df" text-anchor="start" >• รหัสย่อย = จุดจองสร้าง ไม่ใช่โมเดลจริง</text>
+<text x="1930.00" y="1655.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="400" fill="#d3e5df" text-anchor="start" >• ไม่จัดห้อง ไม่เพิ่ม 3D ไม่แก้เกม</text>
+<text x="100.00" y="1690.00" font-family="Noto Sans Thai, sans-serif" font-size="22" font-weight="400" fill="#9ebfc6" text-anchor="start" >สำหรับ AI ผู้สร้างฉาก: ใช้ harbor-layout.json เป็นพิกัดอ้างอิงเดียว  |  ภาพนี้ไม่ใช่ผลทดสอบในเกม</text>
+</svg>

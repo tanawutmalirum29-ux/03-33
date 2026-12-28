@@ -1,0 +1,621 @@
+{
+  "schema": "03-33.harbor.power-plan.v1",
+  "phase": "2D approximate game-art layout only",
+  "zone": "C",
+  "origin_global": [
+    125,
+    20
+  ],
+  "size_m": [
+    30,
+    22
+  ],
+  "level_y": 0,
+  "wall_height_suggested_m": 4.0,
+  "coord": "Local X east, Z south; globalMapX=local+125, globalMapZ=local+20; Three worldX=mapX-120, worldZ=mapZ-90",
+  "rooms": [
+    {
+      "id": "C1",
+      "name_th": "ห้องเครื่องกำเนิดไฟ",
+      "rect_local": [
+        0.35,
+        0.35,
+        12.4,
+        12.05
+      ],
+      "rect_global": [
+        125.35,
+        20.35,
+        12.4,
+        12.05
+      ],
+      "purpose": "P03 / P04 · ซ่อมเครื่องและเติมเชื้อเพลิง"
+    },
+    {
+      "id": "C2",
+      "name_th": "ห้องตู้ควบคุมระบบไฟ",
+      "rect_local": [
+        17.25,
+        0.35,
+        12.4,
+        12.05
+      ],
+      "rect_global": [
+        142.25,
+        20.35,
+        12.4,
+        12.05
+      ],
+      "purpose": "P05 · เปิดระบบจ่ายไฟ"
+    },
+    {
+      "id": "C3",
+      "name_th": "ห้องอะไหล่",
+      "rect_local": [
+        0.35,
+        12.65,
+        12.4,
+        9.0
+      ],
+      "rect_global": [
+        125.35,
+        32.65,
+        12.4,
+        9.0
+      ],
+      "purpose": "ชั้นเครื่องมือและอะไหล่"
+    },
+    {
+      "id": "C4",
+      "name_th": "ห้องแบตเตอรี่",
+      "rect_local": [
+        17.25,
+        12.65,
+        12.4,
+        9.0
+      ],
+      "rect_global": [
+        142.25,
+        32.65,
+        12.4,
+        9.0
+      ],
+      "purpose": "อุปกรณ์สำรองไฟและตรวจสถานะ"
+    }
+  ],
+  "corridor": {
+    "id": "H",
+    "rect_local": [
+      13,
+      0.35,
+      4,
+      21.3
+    ],
+    "rect_global": [
+      138,
+      20.35,
+      4,
+      21.3
+    ]
+  },
+  "doors": [
+    {
+      "id": "D1",
+      "name_th": "ประตูหน้าเหนือ",
+      "point_local": [
+        15,
+        0
+      ],
+      "point_global": [
+        140,
+        20
+      ],
+      "width_m": 3.5,
+      "side": "N",
+      "connects": [
+        "H",
+        "ภายนอกเหนือ"
+      ]
+    },
+    {
+      "id": "D2",
+      "name_th": "ประตูหลังใต้",
+      "point_local": [
+        15,
+        22
+      ],
+      "point_global": [
+        140,
+        42
+      ],
+      "width_m": 3.5,
+      "side": "S",
+      "connects": [
+        "H",
+        "ถนน R02"
+      ]
+    },
+    {
+      "id": "D3",
+      "name_th": "ห้องเครื่อง",
+      "point_local": [
+        12.875,
+        7
+      ],
+      "point_global": [
+        137.875,
+        27
+      ],
+      "width_m": 2.4,
+      "side": "E",
+      "connects": [
+        "C1",
+        "H"
+      ]
+    },
+    {
+      "id": "D4",
+      "name_th": "ห้องควบคุม",
+      "point_local": [
+        17.125,
+        7
+      ],
+      "point_global": [
+        142.125,
+        27
+      ],
+      "width_m": 2.4,
+      "side": "W",
+      "connects": [
+        "C2",
+        "H"
+      ]
+    },
+    {
+      "id": "D5",
+      "name_th": "ห้องอะไหล่",
+      "point_local": [
+        12.875,
+        17
+      ],
+      "point_global": [
+        137.875,
+        37
+      ],
+      "width_m": 1.8,
+      "side": "E",
+      "connects": [
+        "C3",
+        "H"
+      ]
+    },
+    {
+      "id": "D6",
+      "name_th": "ห้องแบตเตอรี่",
+      "point_local": [
+        17.125,
+        17
+      ],
+      "point_global": [
+        142.125,
+        37
+      ],
+      "width_m": 1.8,
+      "side": "W",
+      "connects": [
+        "C4",
+        "H"
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": "N",
+      "start_local": [
+        0,
+        0
+      ],
+      "end_local": [
+        30,
+        0
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "S",
+      "start_local": [
+        0,
+        22
+      ],
+      "end_local": [
+        30,
+        22
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "W",
+      "start_local": [
+        0,
+        0
+      ],
+      "end_local": [
+        0,
+        22
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "E",
+      "start_local": [
+        30,
+        0
+      ],
+      "end_local": [
+        30,
+        22
+      ],
+      "thickness_m": 0.35
+    },
+    {
+      "id": "left corridor",
+      "start_local": [
+        12.875,
+        0
+      ],
+      "end_local": [
+        12.875,
+        22
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "right corridor",
+      "start_local": [
+        17.125,
+        0
+      ],
+      "end_local": [
+        17.125,
+        22
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "left partition",
+      "start_local": [
+        0,
+        12.525
+      ],
+      "end_local": [
+        12.875,
+        12.525
+      ],
+      "thickness_m": 0.25
+    },
+    {
+      "id": "right partition",
+      "start_local": [
+        17.125,
+        12.525
+      ],
+      "end_local": [
+        30,
+        12.525
+      ],
+      "thickness_m": 0.25
+    }
+  ],
+  "props": [
+    {
+      "id": "C1-01",
+      "room": "C1",
+      "name_th": "เครื่องกำเนิดไฟหลัก",
+      "rect_local": [
+        2,
+        2.4,
+        6.2,
+        3.9
+      ],
+      "rect_global": [
+        127,
+        22.4,
+        6.2,
+        3.9
+      ],
+      "type": "generator"
+    },
+    {
+      "id": "C1-02",
+      "room": "C1",
+      "name_th": "แผงซ่อมเครื่อง P03",
+      "rect_local": [
+        2.4,
+        8.65,
+        3.5,
+        1.1
+      ],
+      "rect_global": [
+        127.4,
+        28.65,
+        3.5,
+        1.1
+      ],
+      "type": "console"
+    },
+    {
+      "id": "C1-03",
+      "room": "C1",
+      "name_th": "จุดเติมเชื้อเพลิง P04",
+      "rect_local": [
+        8.9,
+        2.1,
+        2.6,
+        1.7
+      ],
+      "rect_global": [
+        133.9,
+        22.1,
+        2.6,
+        1.7
+      ],
+      "type": "fuel"
+    },
+    {
+      "id": "C1-04",
+      "room": "C1",
+      "name_th": "ตู้เครื่องมือ",
+      "rect_local": [
+        0.8,
+        10.6,
+        3.4,
+        0.7
+      ],
+      "rect_global": [
+        125.8,
+        30.6,
+        3.4,
+        0.7
+      ],
+      "type": "shelf"
+    },
+    {
+      "id": "C2-01",
+      "room": "C2",
+      "name_th": "ตู้วงจร 1 · ไฟส่วนกลาง",
+      "rect_local": [
+        18.2,
+        2.5,
+        2.9,
+        3.5
+      ],
+      "rect_global": [
+        143.2,
+        22.5,
+        2.9,
+        3.5
+      ],
+      "type": "switch"
+    },
+    {
+      "id": "C2-02",
+      "room": "C2",
+      "name_th": "ตู้วงจร 2 · โกดังและตู้สินค้า",
+      "rect_local": [
+        22.35,
+        2.5,
+        2.9,
+        3.5
+      ],
+      "rect_global": [
+        147.35,
+        22.5,
+        2.9,
+        3.5
+      ],
+      "type": "switch"
+    },
+    {
+      "id": "C2-03",
+      "room": "C2",
+      "name_th": "ตู้วงจร 3 · ท่าเทียบเรือ",
+      "rect_local": [
+        26.5,
+        2.5,
+        2.4,
+        3.5
+      ],
+      "rect_global": [
+        151.5,
+        22.5,
+        2.4,
+        3.5
+      ],
+      "type": "switch"
+    },
+    {
+      "id": "C2-04",
+      "room": "C2",
+      "name_th": "แผงควบคุมหลัก P05",
+      "rect_local": [
+        22.3,
+        9.5,
+        4.2,
+        1.1
+      ],
+      "rect_global": [
+        147.3,
+        29.5,
+        4.2,
+        1.1
+      ],
+      "type": "console"
+    },
+    {
+      "id": "C3-01",
+      "room": "C3",
+      "name_th": "ชั้นอะไหล่ 1",
+      "rect_local": [
+        1,
+        13.5,
+        7.4,
+        0.9
+      ],
+      "rect_global": [
+        126,
+        33.5,
+        7.4,
+        0.9
+      ],
+      "type": "shelf"
+    },
+    {
+      "id": "C3-02",
+      "room": "C3",
+      "name_th": "ชั้นอะไหล่ 2",
+      "rect_local": [
+        1,
+        20.1,
+        7.4,
+        0.9
+      ],
+      "rect_global": [
+        126,
+        40.1,
+        7.4,
+        0.9
+      ],
+      "type": "shelf"
+    },
+    {
+      "id": "C3-03",
+      "room": "C3",
+      "name_th": "โต๊ะซ่อม",
+      "rect_local": [
+        2.5,
+        16.3,
+        3.4,
+        1.1
+      ],
+      "rect_global": [
+        127.5,
+        36.3,
+        3.4,
+        1.1
+      ],
+      "type": "console"
+    },
+    {
+      "id": "C3-04",
+      "room": "C3",
+      "name_th": "ลังอะไหล่",
+      "rect_local": [
+        8.7,
+        19.2,
+        2.3,
+        1.5
+      ],
+      "rect_global": [
+        133.7,
+        39.2,
+        2.3,
+        1.5
+      ],
+      "type": "shelf"
+    },
+    {
+      "id": "C4-01",
+      "room": "C4",
+      "name_th": "แถวแบตเตอรี่สำรอง A",
+      "rect_local": [
+        18.3,
+        13.5,
+        4.1,
+        1.5
+      ],
+      "rect_global": [
+        143.3,
+        33.5,
+        4.1,
+        1.5
+      ],
+      "type": "battery"
+    },
+    {
+      "id": "C4-02",
+      "room": "C4",
+      "name_th": "แถวแบตเตอรี่สำรอง B",
+      "rect_local": [
+        24.2,
+        13.5,
+        4.4,
+        1.5
+      ],
+      "rect_global": [
+        149.2,
+        33.5,
+        4.4,
+        1.5
+      ],
+      "type": "battery"
+    },
+    {
+      "id": "C4-03",
+      "room": "C4",
+      "name_th": "ชั้นอุปกรณ์สำรอง",
+      "rect_local": [
+        18.9,
+        20.15,
+        4.5,
+        0.9
+      ],
+      "rect_global": [
+        143.9,
+        40.15,
+        4.5,
+        0.9
+      ],
+      "type": "shelf"
+    },
+    {
+      "id": "C4-04",
+      "room": "C4",
+      "name_th": "ตู้แสดงสถานะ",
+      "rect_local": [
+        26.6,
+        19.3,
+        2.1,
+        1.5
+      ],
+      "rect_global": [
+        151.6,
+        39.3,
+        2.1,
+        1.5
+      ],
+      "type": "console"
+    }
+  ],
+  "circuits": [
+    {
+      "id": 1,
+      "prop": "C2-01",
+      "zones_th": "ส่วนกลาง"
+    },
+    {
+      "id": 2,
+      "prop": "C2-02",
+      "zones_th": "โกดังและลานตู้สินค้า"
+    },
+    {
+      "id": 3,
+      "prop": "C2-03",
+      "zones_th": "ระบบท่าเทียบเรือ"
+    }
+  ],
+  "notes_th": [
+    "ประตูหน้าและหลังเชื่อมตรงด้วยทางเดินกว้าง 4 เมตร ห้ามวางพร็อพขวาง",
+    "ภารกิจ P03/P04 ที่ห้องเครื่อง, P05 ที่ห้องควบคุม แผนผังเป็นพร็อพเกม ไม่ใช่แบบวงจรไฟฟ้าจริง",
+    "ไม่สร้าง 3D ไม่แก้ระบบไฟหรือมินิเกม ยังไม่ทดสอบ collider"
+  ]
+}
