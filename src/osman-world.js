@@ -1,6 +1,7 @@
 // Host-only photo-world clock, frozen shutter poses and lifecycle. Never
 // serialize the WeakMap; clients receive only their projected entities.
 import {photoStride} from "./survivors/stride.js";
+import {publicDownStatus} from "./rescue.js";
 import {height} from './stairs.js';
 import {clear,sight,distance} from './floor.js';
 import {cctvUnlocked} from './power.js';
@@ -365,7 +366,7 @@ export function osmanPublicStatus(game,viewer){
   // world ID; all geometry remains in the recipient-scoped echo list.
   const roster=w?Object.fromEntries(Object.entries(game.players).map(([id,p])=>{
     const e=w.echoes.get(id);
-    return [id,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,escaped:!!p.escaped,downed:!!p.downed,
+    return [id,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,escaped:!!p.escaped,...publicDownStatus(p),
       photo:e?{hearts:e.hearts,downed:!!e.downed}:null}];
   })):null;
   return {cameras:s.cameras.map(c=>({...c})),...(roster?{roster}:{}),portal:w?{worldId:w.id,cameraId:w.cameraId,cameraIds:s.cameras.map(c=>c.id),flash:Math.max(0,1-(s.clock-w.opened)/.22)}:null,inside,

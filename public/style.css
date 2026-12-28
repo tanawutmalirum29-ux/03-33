@@ -1251,7 +1251,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
   --slot:clamp(46px,11.8cqh,82px);
   display:flex;align-items:flex-start;gap:clamp(2px,.45cqw,7px);
   width:max-content;max-width:calc(50cqw - var(--gutter) - max(52px,7cqw));
-  padding:3px;margin:-3px -3px 4px;pointer-events:auto;
+  padding:6px 3px 3px;margin:-6px -3px 4px;pointer-events:auto;
   overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;
 }
 #playerRoster::-webkit-scrollbar{display:none}
@@ -1298,6 +1298,14 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .rosterDisc[data-pose=dead],.rosterDisc[data-pose=escaped]{border-color:#92a09c}
 .rosterPlayer.own .rosterDisc{border-color:#98f4d9}
 .rosterPlayer.downedPlayer .rosterDisc{border-color:#ffb663}
+.rosterPlayer.downedPlayer:not(.photoRow) .rosterDisc{
+  --surface:#ffbf42;--depth:#b94d08;border-color:#ffcb69;
+  background:radial-gradient(ellipse at 46% 85%,#4e3422,#21191b 75%);
+}
+.downedPlayer:not(.photoRow) .rosterLiquid svg{max-height:100%}
+@media (prefers-reduced-motion:no-preference){
+  .downedPlayer:not(.photoRow) .rosterLiquid{transition:height 100ms linear}
+}
 .rosterPlayer.dead{opacity:.74}
 .rosterPlayer.photoRow{width:88%;pointer-events:none}
 .photoRow .rosterDisc{--surface:#6ca7dc;--depth:#2b4877;border-style:dashed;border-color:#b9dbff}

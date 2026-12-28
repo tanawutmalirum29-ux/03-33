@@ -4,6 +4,7 @@ import {cameraControl,beginOsmanCapture,advanceOsmanWorld,osmanState,resetOsmanC
 import {osmanCameraBearing,syncOsmanBearing} from "../src/osman-hud.js";
 import {skillPresentation} from "../src/skill-ui.js";
 import {createTeamUI} from "../src/team-ui.js";
+import {beginDown,finishDown,tickRescue} from "../src/rescue.js";
 const c={id:"c",x:0,z:-5,floor:3,yaw:0},self={type:"osman",x:0,z:0,floor:3};
 test("camera compass points to closest same-floor camera and stops at usable pad, not a text panel",()=>{
  const status={cameras:[{...c,id:"far",x:50},{...c,id:"different",floor:2,x:0,z:0},c]};
@@ -28,13 +29,15 @@ test("public roster exposes only vitals from both realms; positions and snapshot
  const h=g.ghost,c=g.photoCameras[0];Object.assign(h,cameraControl(c),{active:true,wakeRemaining:0,skillLock:0});resetOsmanCooldown(g,h);
  assert(beginOsmanCapture(g,h,c.id));advanceOsmanWorld(g,1.5);const w=osmanState(g).world;
  const real=g.players[1];real.lives=1;real.worldId=w.id;
+ real.downed={remaining:15.125,at:{x:99,z:50},helper:2,progress:1};
  w.echoes.get("1").hearts=0;w.echoes.get("1").downed=true;
  for(const slot of [0,1,2,3]){
   const v=stateFor(g,slot),r=v.osman.roster;
   assert.equal(r[1].lives,1);assert.deepEqual(r[1].photo,{hearts:0,downed:true});
+  assert.equal(r[1].downed,true);assert.equal(r[1].downRemaining,15.125);assert(!("downRemaining" in r[2]));
   assert.equal(r[2].photo.hearts,2);
   for(const row of Object.values(r)){
-   assert(Object.keys(row).every(k=>["name","bot","lives","eliminated","escaped","downed","photo"].includes(k)));
+   assert(Object.keys(row).every(k=>["name","bot","lives","eliminated","escaped","downed","downRemaining","photo"].includes(k)));
    assert(Object.keys(row.photo).every(k=>["hearts","downed"].includes(k)));
   }
   if(slot!==1){assert(v.players[1].obscured);assert(!("x" in v.players[1]));assert(!("echoes" in v.osman));}
@@ -86,7 +89,7 @@ test("the same survivor meter follows half-heart changes, collapse, rescue and e
   const game={players:{1:p,2:{name:"เพลิน",lives:2,bot:true}},ghost:{slot:0},team:{offers:{}},teamSanity:{1:50}};
   for(const [lives,downed,level,pose] of [
    [2,false,"100%","standing"],[1.5,false,"75%","injured"],[1,false,"50%","injured"],
-   [.5,false,"25%","injured"],[1,true,"50%","downed"],[1,false,"50%","injured"],[2,false,"100%","standing"]
+   [.5,false,"25%","injured"],[1,{remaining:50},"100%","downed"],[1,false,"50%","injured"],[2,false,"100%","standing"]
   ]){
    Object.assign(p,{lives,downed});ui.refresh(game,1,true);
    const row=ids.playerRoster.children[0],disc=row.querySelector(".rosterDisc");
@@ -101,5 +104,44 @@ test("the same survivor meter follows half-heart changes, collapse, rescue and e
   assert.equal(dead.dataset.pose,"dead");assert.equal(dead.style["--blood-level"],"0%");assert.doesNotMatch(dead.innerHTML,/#i-vital-wave/);
   p.escaped=true;ui.refresh(game,1,true);
   assert.equal(ids.playerRoster.children[0].querySelector(".rosterDisc").dataset.pose,"escaped");
+ }finally{globalThis.document=original;}
+});
+test("downed meters use one 50-second scale for every down, update in place and restore hearts on rescue",()=>{
+ const original=globalThis.document,ids={};globalThis.document={createElement:t=>new El(t),getElementById:id=>ids[id]??=new El()};
+ try{
+  const ui=createTeamUI(()=>{},()=>null,()=>{});
+  const g=newGame([0,1,2],{ghostSlot:2,rescuePilot:true}),p=g.players[0];
+  p.lives=1;
+  const show=(viewer,expected)=>{
+   ui.refresh(stateFor(g,viewer),viewer,true);
+   const disc=ids.playerRoster.children[0].querySelector(".rosterDisc");
+   assert.equal(disc.style["--blood-level"],expected);
+   return disc;
+  };
+  for(const [duration,start,after] of [[50,"100%","89.5%"],[30,"60%","49.5%"],[20,"40%","29.5%"]]){
+   assert(beginDown(g,p,{}));
+   const disc=show(1,start);
+   assert.equal(disc.dataset.pose,"downed");
+   assert.equal(ids.playerRoster.children[0].getAttribute("aria-description"),"เหลือเวลาช่วย "+duration+" วินาที");
+   tickRescue(g,5.25,()=>assert.fail("unexpected expiration"));
+   assert.equal(show(1,after),disc);
+   show(0,after);show(2,after);
+   assert(finishDown(g,p));assert.equal(show(1,"50%").dataset.pose,"injured");
+   assert.equal(ids.playerRoster.children[0].getAttribute("aria-description"),undefined);
+  }
+ }finally{globalThis.document=original;}
+});
+test("photo-world real timers drain without applying a rescue clock to the copy",()=>{
+ const original=globalThis.document,ids={};globalThis.document={createElement:t=>new El(t),getElementById:id=>ids[id]??=new El()};
+ try{
+  const ui=createTeamUI(()=>{},()=>null,()=>{}),p={name:"มะลิ",lives:1,downed:true,downRemaining:20,photo:{hearts:1,downed:false}};
+  const game={players:{1:{obscured:true}},ghost:{slot:0},osman:{portal:{worldId:1},roster:{1:p}}};
+  ui.refresh(game,0,false);
+  const [real,copy]=ids.playerRoster.querySelectorAll(".rosterDisc");
+  assert.equal(real.style["--blood-level"],"40%");assert.equal(copy.style["--blood-level"],"50%");
+  for(const [remaining,expected] of [[9.5,"19%"],[0,"0%"]]){
+   p.downRemaining=remaining;ui.refresh(game,0,false);
+   assert.equal(real.style["--blood-level"],expected);assert.equal(copy.style["--blood-level"],"50%");
+  }
  }finally{globalThis.document=original;}
 });

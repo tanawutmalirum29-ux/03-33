@@ -1,5 +1,6 @@
 import { OSMAN } from "./osman-world.js";
 import { RULES,survivorRoster } from "./game.js";
+import { RESCUE_RULES } from "./rescue.js";
 import { itemTypes } from "./inventory.js";
 import { displayName } from "./player-name.js";
 import { applySanityBadge } from "./sanity-ui.js";
@@ -24,7 +25,7 @@ function survivorMeter(row,actor,photo){
   // The height is continuous, including quarter and three-quarter fills
   // when a survivor loses half of one heart out of two.
   disc.style.setProperty("--blood-level",100*lives/max+"%");
-  const fill=lives>0&&!actor.escaped
+  const fill=(lives>0&&!actor.escaped)||(!photo&&pose==="downed")
     ? '<span class="rosterLiquid"><svg viewBox="0 0 100 14" preserveAspectRatio="none"><use href="#i-vital-wave"/></svg></span>'
     : "";
   disc.innerHTML=fill+`<svg class="rosterFigure" viewBox="0 0 100 100"><use href="#i-vital-${pose}"/></svg>`;
@@ -37,7 +38,21 @@ function survivorMeter(row,actor,photo){
   }
   row.append(meter);
   const condition={standing:"",injured:"บาดเจ็บ",downed:"ล้มอยู่",dead:"หมดชีวิต",escaped:"หนีสำเร็จ"}[pose];
-  return {meter,label:" เหลือ "+lives+" หัวใจ"+(condition?" · "+condition:"")};
+  return {meter,disc,label:" เหลือ "+lives+" หัวใจ"+(condition?" · "+condition:"")};
+}
+// Use a single full-scale duration even for repeat downs. Read the host's
+// clock on every update so pause, reconnect and a late snapshot stay in sync.
+function updateDownClock(clock,actor){
+  const remaining=actor.downed?.remaining??actor.downRemaining;
+  if(!Number.isFinite(remaining)||clock.remaining===remaining)return;
+  clock.remaining=remaining;
+  const fraction=Math.max(0,Math.min(1,remaining/RESCUE_RULES.down));
+  clock.disc.style.setProperty("--blood-level",Math.round(fraction*10000)/100+"%");
+  const seconds=Math.max(0,Math.ceil(remaining-1e-9));
+  if(clock.seconds!==seconds){
+    clock.seconds=seconds;
+    clock.row.setAttribute("aria-description","เหลือเวลาช่วย "+seconds+" วินาที");
+  }
 }
 // The centered wheel is only a visual guide; movement is relative to
 // the actual initial touch/press on !. Select by direction (not distance).
@@ -57,7 +72,7 @@ export function wheelChoice(dx,dy,bounds,options){
 export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=()=>{}) {
   const button=$("team"),menu=$("calloutMenu"),wheel=$("calloutWheel"),panel=$("teamPanel"),list=$("teamMembers"),details=$("teamDetails"),incoming=$("teamOffers"),roster=$("playerRoster");
   let selected=null,previous="",rosterSig="",world=null,me=null,open=false,offerId=null,allowed=false,held=null,holdTimer=null,choice=null,lastPointer=0;
-  const sanityBadges=new Map();
+  const sanityBadges=new Map(),downClocks=new Map();
   const options=()=>[...wheel.querySelectorAll("[data-ping]")].map(el=>[el.dataset.ping,el.getBoundingClientRect()]);
   function quickClose(){clearTimeout(holdTimer);held=null;choice=null;menu.hidden=true;wheel.hidden=true;button.setAttribute("aria-expanded","false");for(const el of wheel.querySelectorAll("[data-ping]"))el.classList.remove("chosen");}
   function close(){quickClose();open=false;panel.hidden=true;selected=null;previous="";}
@@ -94,13 +109,15 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   }
   function renderRoster(game,slot,hunter,now,osman){
     const photoRoster=osman?.portal?osman.roster:null;
-    const entries=Object.entries(photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{})));
+    const players=photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
+    const entries=Object.entries(players);
     const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,hunter?null:activeCallout(game,slot,id)?.text])]);
     if(sig===rosterSig){
+      for(const [id,clock] of downClocks)updateDownClock(clock,players[id]);
       for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id],now);
       return;
     }
-    rosterSig=sig;roster.replaceChildren();sanityBadges.clear();
+    rosterSig=sig;roster.replaceChildren();sanityBadges.clear();downClocks.clear();
     roster.hidden=!entries.length;roster.dataset.photo=String(!!photoRoster);roster.dataset.large=String(entries.length>4);
     for(const [id,p] of entries){
       const own=!hunter&&Number(id)===Number(slot),call=hunter?null:activeCallout(game,slot,id);
@@ -108,7 +125,12 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
       row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("downedPlayer",!!p.downed);row.classList.toggle("own",own);
       const name=own&&!p.name?"คุณ":displayName(p.name,id);
       const playerName=(p.bot?"AI · ":"")+name;
-      const {meter,label}=survivorMeter(row,p,false);
+      const {meter,disc,label}=survivorMeter(row,p,false);
+      if(disc.dataset.pose==="downed"){
+        const clock={row,disc};
+        downClocks.set(id,clock);
+        updateDownClock(clock,p);
+      }
       if(p.bot)meter.append(element("span","AI","rosterBot"));
       if(!hunter&&!p.eliminated){
         const badge=element("span",null,"rosterSanity");
