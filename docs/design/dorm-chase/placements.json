@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "status": "proposal_only",
+  "base_commit": "7473ea0d473c7f862646d9a1166df51f77dadb97",
+  "units": "metres; X east, Z south; floor 1–4; source coordinates from src/dorm-plan.js",
+  "rules": {"windowOpeningWidth":1.25,"windowSill":0.85,"brokenSill":0.65,"openingHeight":1.55,"landingOffset":0.73,"landingBodyRadius":0.30,"landingLateralSample":0.15,"palletThickness":0.18,"palletTopHeight":1.05,"survivorPalletDropSeconds":0.45,"hunterBreakSecondsSource":"ROMAN_WALL.breakTime","hunterBreakSecondsObserved":2.5,"survivorVaultSecondsSource":"ROMAN_WALL.humanVault","hunterWindowVaultSecondsSource":"ROMAN_WALL.hunterVault"},
+  "windows":[
+    {"id":"W01","floor":1,"x":-17,"z":1.45,"axis":"z","kind":"window","connects":"รปภ. ↔ ทางเดินรอบนอก A","profiles":["compact","standard","large","full"]},
+    {"id":"W02","floor":1,"x":17,"z":7.15,"axis":"z","kind":"window","connects":"โรงอาหาร ↔ ทางเดินรอบนอก B","profiles":["compact","standard","large","full"]},
+    {"id":"W03","floor":1,"x":6,"z":-13.55,"axis":"z","kind":"window","connects":"ซักรีด ↔ โถงเหนือกลาง","profiles":["compact","standard","large","full"]},
+    {"id":"W04","floor":2,"x":-15.5,"z":-10.55,"axis":"z","kind":"window","connects":"201 ↔ ทางเดินรอบนอก A","bedMove":{"room":201,"kind":"bed","fromZ":-11.35,"toZ":-11.47},"profiles":["compact","standard","large","full"]},
+    {"id":"W05","floor":2,"x":15.5,"z":5.45,"axis":"z","kind":"window","connects":"211 ↔ ทางเดินรอบนอก B","bedMove":{"room":211,"kind":"bed","fromZ":4.65,"toZ":4.53},"profiles":["compact","standard","large","full"]},
+    {"id":"W06","floor":2,"x":-15.5,"z":9.45,"axis":"z","kind":"broken","connects":"206 ↔ ทางเดินรอบนอก A","bedMove":{"room":206,"kind":"bed","fromZ":8.65,"toZ":8.53},"profiles":["compact","standard","large","full"]},
+    {"id":"W07","floor":3,"x":-15.5,"z":-10.55,"axis":"z","kind":"broken","connects":"301 ↔ ทางเดินรอบนอก A","bedMove":{"room":301,"kind":"burnt","fromZ":-11.35,"toZ":-11.47},"profiles":["standard","large","full"]},
+    {"id":"W08","floor":3,"x":15.5,"z":-2.55,"axis":"z","kind":"broken","connects":"309 ↔ ทางเดินรอบนอก B","bedMove":{"room":309,"kind":"burnt","fromZ":-3.35,"toZ":-3.47},"profiles":["standard","large","full"]},
+    {"id":"W09","floor":3,"x":-16,"z":14.8,"axis":"z","kind":"broken","connects":"พื้นที่ไฟไหม้ ↔ ทางเดินรอบนอก A","profiles":["standard","large","full"]},
+    {"id":"W10","floor":4,"x":-18.5,"z":12,"axis":"z","kind":"window","connects":"ปั๊มน้ำ ↔ ทางเดินดาดฟ้าด้านตะวันตก","profiles":["large","full"]}
+  ],
+  "pallets":[
+    {"id":"P01","floor":1,"x":-10,"z":0,"axis":"z","width":1.88,"hinge":"negative","connects":"ประตู รปภ.","alternate":"W01","profiles":["compact","standard","large","full"]},
+    {"id":"P02","floor":1,"x":10,"z":6,"axis":"z","width":1.88,"hinge":"positive","connects":"ประตูโรงอาหาร","alternate":"W02","profiles":["compact","standard","large","full"]},
+    {"id":"P03","floor":1,"x":11,"z":-11,"axis":"x","width":2,"hinge":"positive","connects":"ประตูซักรีด","alternate":"W03","profiles":["compact","standard","large","full"]},
+    {"id":"P04","floor":2,"x":-8.5,"z":-12.8,"axis":"z","width":1.44,"hinge":"negative","connects":"ทางกลับปีก A เหนือ","alternate":"โถงกลาง/ทางรอบนอก","profiles":["compact","standard","large","full"]},
+    {"id":"P05","floor":2,"x":14,"z":12.8,"axis":"z","width":1.44,"hinge":"positive","connects":"ทางกลับปีก B ใต้","alternate":"โถงกลาง/ทางรอบนอก","profiles":["compact","standard","large","full"]},
+    {"id":"P06","floor":3,"x":-14,"z":12.8,"axis":"z","width":1.44,"hinge":"negative","connects":"ทางกลับปีก A ใต้","alternate":"โถงกลาง/ทางรอบนอก","profiles":["standard","large","full"]},
+    {"id":"P07","floor":3,"x":8.5,"z":-12.8,"axis":"z","width":1.44,"hinge":"positive","connects":"ทางกลับปีก B เหนือ","alternate":"โถงกลาง/ทางรอบนอก","profiles":["standard","large","full"]},
+    {"id":"P08","floor":4,"x":-14,"z":8,"axis":"x","width":2,"hinge":"negative","connects":"ประตูห้องปั๊มน้ำ","alternate":"W10","profiles":["large","full"]}
+  ],
+  "existingBreach":{"floor":3,"x":-13.95,"z":4,"width":1.3,"between":[304,305],"profiles":["large","full"],"rule":"retain existing walk-through; do not convert to vault or open on Standard"}
+}

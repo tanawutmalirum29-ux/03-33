@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="740" viewBox="0 0 1060 740">
+<style>text{font-family:"Noto Sans Thai","DejaVu Sans",sans-serif} .heading{font-size:25px;fill:#eff9ff;font-weight:700}.label{font-size:21px;fill:#e2f0ff}.muted{font-size:16px;fill:#aac7d6}.wood{fill:#c38943;stroke:#f8bd67;stroke-width:3}.wall{fill:#557989;stroke:#8eafbf;stroke-width:2}.panel{fill:#102b3c;stroke:#3b5666;stroke-width:1.5}</style>
+<rect width="1060" height="740" fill="#081827"/>
+<text x="35" y="47" class="heading">ไม้กระดานพับ · ภาพแนวคิดกลไก</text>
+<text x="35" y="77" class="muted">มองตามแนวเดิน • จุดหมุนอยู่ข้างทาง • รองรับความกว้างช่องจริง 1.44–2.00 ม.</text>
+<g transform="translate(25 100)">
+<rect width="326" height="300" rx="14" class="panel"/>
+<text x="20" y="40" class="label">1 · ตั้งพิง / ยังไม่ใช้</text>
+<rect x="28" y="75" width="25" height="174" class="wall"/><rect x="273" y="75" width="25" height="174" class="wall"/>
+<rect x="56" y="74" width="23" height="111" rx="3" class="wood"/><circle cx="65" cy="185" r="7" fill="#43dbe5"/>
+<rect x="254" y="180" width="19" height="69" class="wall"/>
+<path d="M65 111 Q172 104 230 169" fill="none" stroke="#f8bd67" stroke-width="3" stroke-dasharray="6 6"/>
+<path d="M229 157L230 169L217 162" fill="none" stroke="#f8bd67" stroke-width="3"/>
+<path d="M93 249H255" stroke="#b1c7d2" stroke-width="2"/><text x="165" y="272" class="muted" text-anchor="middle">ทางเดินโล่ง</text>
+</g>
+<g transform="translate(367 100)">
+<rect width="326" height="300" rx="14" class="panel"/>
+<text x="20" y="40" class="label">2 · พับลง / ขวางทาง</text>
+<rect x="28" y="75" width="25" height="174" class="wall"/><rect x="273" y="75" width="25" height="174" class="wall"/>
+<rect x="254" y="180" width="19" height="69" class="wall"/>
+<rect x="58" y="176" width="215" height="19" rx="3" class="wood"/><circle cx="65" cy="185" r="7" fill="#43dbe5"/>
+<path d="M58 205H273" stroke="#ffb850" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="167" y="222" class="muted" text-anchor="middle">สูงบน 1.05 ม.</text>
+<text x="163" y="271" class="muted" text-anchor="middle">คนปีนได้ • ผีต้องทำลาย</text>
+</g>
+<g transform="translate(709 100)">
+<rect width="326" height="300" rx="14" class="panel"/>
+<text x="20" y="40" class="label">3 · ถูกทำลายแล้ว</text>
+<rect x="28" y="75" width="25" height="174" class="wall"/><rect x="273" y="75" width="25" height="174" class="wall"/>
+<rect x="254" y="180" width="19" height="69" class="wall"/>
+<path d="M56 237l47 -11 22 9 -16 9 -53 5z M222 237l48 -13 7 20 -53 5z" class="wood"/>
+<text x="164" y="150" class="label" text-anchor="middle">2.5 วินาที</text><text x="164" y="176" class="muted" text-anchor="middle">ใช้ค่าทำลายกำแพงโรมัน</text>
+<text x="163" y="272" class="muted" text-anchor="middle">เปิดผ่าน ห้ามพับกลับในรอบเดิม</text>
+</g>
+<g transform="translate(25 424)">
+<rect width="1010" height="282" rx="14" class="panel"/>
+<text x="20" y="41" class="label">หน้าต่าง / กำแพงพัง · ช่องปีนถาวร</text>
+<rect x="47" y="68" width="250" height="179" class="wall"/>
+<rect x="108" y="81" width="128" height="112" fill="#081827" stroke="#40dbea" stroke-width="3"/>
+<path d="M108 193H236" stroke="#40dbea" stroke-width="4"/>
+<text x="172" y="211" text-anchor="middle" class="muted">ขอบสูง 0.85 ม.</text>
+<path d="M333 116H442" stroke="#40dbea" stroke-width="4"/><path d="M432 106L442 116L432 126" stroke="#40dbea" stroke-width="4" fill="none"/>
+<text x="468" y="105" class="label">ผู้รอดชีวิตและผู้ล่าปีนได้</text>
+<text x="468" y="139" class="muted">ผู้ล่าช้ากว่า • ผ่านได้สองด้าน • ไม่ทำลายผนัง</text>
+<text x="468" y="177" class="muted">กว้าง 1.25 ม. | ผนังพังขอบต่ำ 0.65 ม.</text>
+<text x="468" y="211" class="muted">ไม่เปิดช่องสู่ลานโล่งชั้นบนหรือขอบดาดฟ้า</text>
+</g>
+</svg>

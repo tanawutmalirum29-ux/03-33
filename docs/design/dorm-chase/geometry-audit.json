@@ -1,0 +1,557 @@
+{
+  "base": "7473ea0d473c7f862646d9a1166df51f77dadb97",
+  "disclaimer": "Static geometry samples in source, with proposed bed shifts applied only in this process. Not runtime animation/collider/nav validation.",
+  "windows": [
+    {
+      "id": "W01",
+      "floor": 1,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W02",
+      "floor": 1,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W03",
+      "floor": 1,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W04",
+      "floor": 2,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W05",
+      "floor": 2,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W06",
+      "floor": 2,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W07",
+      "floor": 3,
+      "checks": [
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W08",
+      "floor": 3,
+      "checks": [
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W09",
+      "floor": 3,
+      "checks": [
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "W10",
+      "floor": 4,
+      "checks": [
+        {
+          "profile": "large",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": false,
+          "wall": true,
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "pallets": [
+    {
+      "id": "P01",
+      "floor": 1,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "floor": 1,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "floor": 1,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "floor": 2,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "floor": 2,
+      "checks": [
+        {
+          "profile": "compact",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "floor": 3,
+      "checks": [
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "floor": 3,
+      "checks": [
+        {
+          "profile": "standard",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "floor": 4,
+      "checks": [
+        {
+          "profile": "large",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        },
+        {
+          "profile": "full",
+          "pads": true,
+          "center": true,
+          "supports": true,
+          "pass": true
+        }
+      ]
+    }
+  ]
+}
