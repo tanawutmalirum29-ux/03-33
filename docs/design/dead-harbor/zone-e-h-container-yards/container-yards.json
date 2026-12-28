@@ -1,0 +1,1499 @@
+{
+  "schema": "03-33.harbor.container-yards.v1",
+  "phase": "approximate 2D game art and route planning only",
+  "coordinate_system": "local x east z south; map global = local + zone origin; Three worldX = globalX-120, worldZ=globalZ-90",
+  "zones": [
+    {
+      "id": "E",
+      "title_th": "ลานตู้สินค้าฝั่ง A",
+      "origin_global": [
+        10,
+        53
+      ],
+      "size_m": [
+        58,
+        45
+      ],
+      "groups": [
+        {
+          "id": "E01",
+          "rect_local": [
+            3,
+            3,
+            24,
+            5
+          ],
+          "rect_global": [
+            13,
+            56,
+            24,
+            5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 3,
+          "feature": null
+        },
+        {
+          "id": "E02",
+          "rect_local": [
+            36,
+            3,
+            12,
+            5
+          ],
+          "rect_global": [
+            46,
+            56,
+            12,
+            5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 2,
+          "feature": null
+        },
+        {
+          "id": "E03",
+          "rect_local": [
+            3,
+            14,
+            5,
+            24
+          ],
+          "rect_global": [
+            13,
+            67,
+            5,
+            24
+          ],
+          "orientation": "N-S",
+          "stack_levels": 2,
+          "feature": null
+        },
+        {
+          "id": "E04",
+          "rect_local": [
+            14,
+            14,
+            12,
+            5
+          ],
+          "rect_global": [
+            24,
+            67,
+            12,
+            5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 1,
+          "feature": "จองตู้เดินทะลุ"
+        },
+        {
+          "id": "E05",
+          "rect_local": [
+            32,
+            14,
+            5,
+            12
+          ],
+          "rect_global": [
+            42,
+            67,
+            5,
+            12
+          ],
+          "orientation": "N-S",
+          "stack_levels": 2,
+          "feature": null
+        },
+        {
+          "id": "E06",
+          "rect_local": [
+            43,
+            15,
+            5,
+            24
+          ],
+          "rect_global": [
+            53,
+            68,
+            5,
+            24
+          ],
+          "orientation": "N-S",
+          "stack_levels": 3,
+          "feature": null
+        },
+        {
+          "id": "E07",
+          "rect_local": [
+            14,
+            29,
+            12,
+            5
+          ],
+          "rect_global": [
+            24,
+            82,
+            12,
+            5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 2,
+          "feature": null
+        },
+        {
+          "id": "E08",
+          "rect_local": [
+            14,
+            38,
+            24,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            91,
+            24,
+            2.5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 2,
+          "feature": null
+        }
+      ],
+      "containers": [
+        {
+          "id": "E01-11",
+          "group": "E01",
+          "rect_local": [
+            3,
+            3.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            13,
+            56.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E01-12",
+          "group": "E01",
+          "rect_local": [
+            15,
+            3.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            25,
+            56.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E01-21",
+          "group": "E01",
+          "rect_local": [
+            3,
+            5.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            13,
+            58.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E01-22",
+          "group": "E01",
+          "rect_local": [
+            15,
+            5.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            25,
+            58.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E02-11",
+          "group": "E02",
+          "rect_local": [
+            36,
+            3.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            46,
+            56.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E02-21",
+          "group": "E02",
+          "rect_local": [
+            36,
+            5.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            46,
+            58.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E03-11",
+          "group": "E03",
+          "rect_local": [
+            3.0,
+            14,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            13.0,
+            67,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E03-12",
+          "group": "E03",
+          "rect_local": [
+            3.0,
+            26,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            13.0,
+            79,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E03-21",
+          "group": "E03",
+          "rect_local": [
+            5.5,
+            14,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            15.5,
+            67,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E03-22",
+          "group": "E03",
+          "rect_local": [
+            5.5,
+            26,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            15.5,
+            79,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E04-11",
+          "group": "E04",
+          "rect_local": [
+            14,
+            14.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            67.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 1,
+          "orientation": "E-W",
+          "walkthrough": true,
+          "mystery0333": false
+        },
+        {
+          "id": "E04-21",
+          "group": "E04",
+          "rect_local": [
+            14,
+            16.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            69.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 1,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E05-11",
+          "group": "E05",
+          "rect_local": [
+            32.0,
+            14,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            42.0,
+            67,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E05-21",
+          "group": "E05",
+          "rect_local": [
+            34.5,
+            14,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            44.5,
+            67,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E06-11",
+          "group": "E06",
+          "rect_local": [
+            43.0,
+            15,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            53.0,
+            68,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E06-12",
+          "group": "E06",
+          "rect_local": [
+            43.0,
+            27,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            53.0,
+            80,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E06-21",
+          "group": "E06",
+          "rect_local": [
+            45.5,
+            15,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            55.5,
+            68,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E06-22",
+          "group": "E06",
+          "rect_local": [
+            45.5,
+            27,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            55.5,
+            80,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E07-11",
+          "group": "E07",
+          "rect_local": [
+            14,
+            29.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            82.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E07-21",
+          "group": "E07",
+          "rect_local": [
+            14,
+            31.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            84.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E08-11",
+          "group": "E08",
+          "rect_local": [
+            14,
+            38.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            91.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "E08-12",
+          "group": "E08",
+          "rect_local": [
+            26,
+            38.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            36,
+            91.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        }
+      ],
+      "perimeter_route_local": [
+        [
+          1.5,
+          1.5
+        ],
+        [
+          56,
+          1.5
+        ],
+        [
+          56,
+          43
+        ],
+        [
+          1.5,
+          43
+        ],
+        [
+          1.5,
+          1.5
+        ]
+      ],
+      "routes": [
+        {
+          "id": "E-R1",
+          "points_local": [
+            [
+              1.5,
+              11
+            ],
+            [
+              56,
+              11
+            ]
+          ],
+          "points_global": [
+            [
+              11.5,
+              64
+            ],
+            [
+              66,
+              64
+            ]
+          ],
+          "label_th": "ทางหลักเหนือ",
+          "walkthrough": false
+        },
+        {
+          "id": "E-R2",
+          "points_local": [
+            [
+              10.5,
+              11
+            ],
+            [
+              10.5,
+              43
+            ]
+          ],
+          "points_global": [
+            [
+              20.5,
+              64
+            ],
+            [
+              20.5,
+              96
+            ]
+          ],
+          "label_th": "ทางตัดตะวันตก",
+          "walkthrough": false
+        },
+        {
+          "id": "E-R3",
+          "points_local": [
+            [
+              29,
+              11
+            ],
+            [
+              29,
+              36.5
+            ],
+            [
+              40,
+              36.5
+            ]
+          ],
+          "points_global": [
+            [
+              39,
+              64
+            ],
+            [
+              39,
+              89.5
+            ],
+            [
+              50,
+              89.5
+            ]
+          ],
+          "label_th": "ทางตัดกลาง",
+          "walkthrough": false
+        },
+        {
+          "id": "E-R4",
+          "points_local": [
+            [
+              40,
+              11
+            ],
+            [
+              40,
+              43
+            ]
+          ],
+          "points_global": [
+            [
+              50,
+              64
+            ],
+            [
+              50,
+              96
+            ]
+          ],
+          "label_th": "ทางตัดตะวันออก",
+          "walkthrough": false
+        },
+        {
+          "id": "E-R5",
+          "points_local": [
+            [
+              10.5,
+              36.5
+            ],
+            [
+              29,
+              36.5
+            ]
+          ],
+          "points_global": [
+            [
+              20.5,
+              89.5
+            ],
+            [
+              39,
+              89.5
+            ]
+          ],
+          "label_th": "ทางตัดใต้",
+          "walkthrough": false
+        },
+        {
+          "id": "E-T1",
+          "points_local": [
+            [
+              10.5,
+              15.25
+            ],
+            [
+              29,
+              15.25
+            ]
+          ],
+          "points_global": [
+            [
+              20.5,
+              68.25
+            ],
+            [
+              39,
+              68.25
+            ]
+          ],
+          "label_th": "ตู้เดินทะลุ E04",
+          "walkthrough": true
+        }
+      ],
+      "decision_points_local": [
+        [
+          10.5,
+          11
+        ],
+        [
+          29,
+          11
+        ],
+        [
+          40,
+          11
+        ],
+        [
+          10.5,
+          36.5
+        ],
+        [
+          29,
+          36.5
+        ],
+        [
+          40,
+          36.5
+        ]
+      ],
+      "quest": {
+        "id": "P08",
+        "name_th": "ตรวจหมายเลขตู้",
+        "point_local": [
+          42,
+          9.5
+        ],
+        "point_global": [
+          52,
+          62.5
+        ]
+      },
+      "notes_th": [
+        "พิกัดกลุ่มตรงผังแม่บทเดิม; ไม่ย้ายขอบเขต",
+        "ขนาดตู้แบบเกม 6/12 × 2.5 ม. สูงเสนอ 2.6 ม. ต่อชั้น; ทางเดินทะลุเป็นชั้นเดียวและเปิดปลายทั้งสอง",
+        "เส้นทางเป็นแนวกลางทางเดินตัวอย่าง ผ่านการตรวจกรอบตู้และระยะเผื่อ 0.85 ม. ยังไม่ยืนยัน AI/collider/สมดุลไล่ล่าในเกม"
+      ]
+    },
+    {
+      "id": "H",
+      "title_th": "ลานตู้สินค้าฝั่ง B",
+      "origin_global": [
+        10,
+        109
+      ],
+      "size_m": [
+        45,
+        30
+      ],
+      "groups": [
+        {
+          "id": "H01",
+          "rect_local": [
+            3,
+            3,
+            12,
+            5
+          ],
+          "rect_global": [
+            13,
+            112,
+            12,
+            5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 2,
+          "feature": null
+        },
+        {
+          "id": "H02",
+          "rect_local": [
+            21,
+            3,
+            18,
+            5
+          ],
+          "rect_global": [
+            31,
+            112,
+            18,
+            5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 3,
+          "feature": null
+        },
+        {
+          "id": "H03",
+          "rect_local": [
+            3,
+            13,
+            5,
+            12
+          ],
+          "rect_global": [
+            13,
+            122,
+            5,
+            12
+          ],
+          "orientation": "N-S",
+          "stack_levels": 2,
+          "feature": null
+        },
+        {
+          "id": "H04",
+          "rect_local": [
+            14,
+            13,
+            12,
+            5
+          ],
+          "rect_global": [
+            24,
+            122,
+            12,
+            5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 1,
+          "feature": "ตู้ 0333 สำรองจุด"
+        },
+        {
+          "id": "H05",
+          "rect_local": [
+            32,
+            13,
+            5,
+            12
+          ],
+          "rect_global": [
+            42,
+            122,
+            5,
+            12
+          ],
+          "orientation": "N-S",
+          "stack_levels": 2,
+          "feature": null
+        },
+        {
+          "id": "H06",
+          "rect_local": [
+            14,
+            24,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            133,
+            12,
+            2.5
+          ],
+          "orientation": "E-W",
+          "stack_levels": 1,
+          "feature": null
+        }
+      ],
+      "containers": [
+        {
+          "id": "H01-11",
+          "group": "H01",
+          "rect_local": [
+            3,
+            3.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            13,
+            112.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H01-21",
+          "group": "H01",
+          "rect_local": [
+            3,
+            5.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            13,
+            114.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H02-11",
+          "group": "H02",
+          "rect_local": [
+            21,
+            3.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            31,
+            112.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H02-12",
+          "group": "H02",
+          "rect_local": [
+            33,
+            3.0,
+            6,
+            2.5
+          ],
+          "rect_global": [
+            43,
+            112.0,
+            6,
+            2.5
+          ],
+          "length_m": 6,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H02-21",
+          "group": "H02",
+          "rect_local": [
+            21,
+            5.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            31,
+            114.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H02-22",
+          "group": "H02",
+          "rect_local": [
+            33,
+            5.5,
+            6,
+            2.5
+          ],
+          "rect_global": [
+            43,
+            114.5,
+            6,
+            2.5
+          ],
+          "length_m": 6,
+          "width_m": 2.5,
+          "stack_levels": 3,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H03-11",
+          "group": "H03",
+          "rect_local": [
+            3.0,
+            13,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            13.0,
+            122,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H03-21",
+          "group": "H03",
+          "rect_local": [
+            5.5,
+            13,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            15.5,
+            122,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H04-11",
+          "group": "H04",
+          "rect_local": [
+            14,
+            13.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            122.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 1,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H04-21",
+          "group": "H04",
+          "rect_local": [
+            14,
+            15.5,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            124.5,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 1,
+          "orientation": "E-W",
+          "walkthrough": false,
+          "mystery0333": true
+        },
+        {
+          "id": "H05-11",
+          "group": "H05",
+          "rect_local": [
+            32.0,
+            13,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            42.0,
+            122,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H05-21",
+          "group": "H05",
+          "rect_local": [
+            34.5,
+            13,
+            2.5,
+            12
+          ],
+          "rect_global": [
+            44.5,
+            122,
+            2.5,
+            12
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 2,
+          "orientation": "N-S",
+          "walkthrough": false,
+          "mystery0333": false
+        },
+        {
+          "id": "H06-11",
+          "group": "H06",
+          "rect_local": [
+            14,
+            24.0,
+            12,
+            2.5
+          ],
+          "rect_global": [
+            24,
+            133.0,
+            12,
+            2.5
+          ],
+          "length_m": 12,
+          "width_m": 2.5,
+          "stack_levels": 1,
+          "orientation": "E-W",
+          "walkthrough": true,
+          "mystery0333": false
+        }
+      ],
+      "perimeter_route_local": [
+        [
+          1.5,
+          1.5
+        ],
+        [
+          43.5,
+          1.5
+        ],
+        [
+          43.5,
+          28.25
+        ],
+        [
+          1.5,
+          28.25
+        ],
+        [
+          1.5,
+          1.5
+        ]
+      ],
+      "routes": [
+        {
+          "id": "H-R1",
+          "points_local": [
+            [
+              1.5,
+              10.5
+            ],
+            [
+              43.5,
+              10.5
+            ]
+          ],
+          "points_global": [
+            [
+              11.5,
+              119.5
+            ],
+            [
+              53.5,
+              119.5
+            ]
+          ],
+          "label_th": "ทางหลักเหนือ",
+          "walkthrough": false
+        },
+        {
+          "id": "H-R2",
+          "points_local": [
+            [
+              10.5,
+              10.5
+            ],
+            [
+              10.5,
+              28.25
+            ]
+          ],
+          "points_global": [
+            [
+              20.5,
+              119.5
+            ],
+            [
+              20.5,
+              137.25
+            ]
+          ],
+          "label_th": "ทางตัดตะวันตก",
+          "walkthrough": false
+        },
+        {
+          "id": "H-R3",
+          "points_local": [
+            [
+              29,
+              10.5
+            ],
+            [
+              29,
+              28.25
+            ]
+          ],
+          "points_global": [
+            [
+              39,
+              119.5
+            ],
+            [
+              39,
+              137.25
+            ]
+          ],
+          "label_th": "ทางตัดกลาง",
+          "walkthrough": false
+        },
+        {
+          "id": "H-R4",
+          "points_local": [
+            [
+              40.5,
+              10.5
+            ],
+            [
+              40.5,
+              28.25
+            ]
+          ],
+          "points_global": [
+            [
+              50.5,
+              119.5
+            ],
+            [
+              50.5,
+              137.25
+            ]
+          ],
+          "label_th": "ทางตัดตะวันออก",
+          "walkthrough": false
+        },
+        {
+          "id": "H-R5",
+          "points_local": [
+            [
+              10.5,
+              21
+            ],
+            [
+              29,
+              21
+            ]
+          ],
+          "points_global": [
+            [
+              20.5,
+              130
+            ],
+            [
+              39,
+              130
+            ]
+          ],
+          "label_th": "ทางวนกลาง",
+          "walkthrough": false
+        },
+        {
+          "id": "H-T1",
+          "points_local": [
+            [
+              10.5,
+              25.25
+            ],
+            [
+              29,
+              25.25
+            ]
+          ],
+          "points_global": [
+            [
+              20.5,
+              134.25
+            ],
+            [
+              39,
+              134.25
+            ]
+          ],
+          "label_th": "ตู้เดินทะลุ H06",
+          "walkthrough": true
+        }
+      ],
+      "decision_points_local": [
+        [
+          10.5,
+          10.5
+        ],
+        [
+          29,
+          10.5
+        ],
+        [
+          40.5,
+          10.5
+        ],
+        [
+          10.5,
+          21
+        ],
+        [
+          29,
+          21
+        ]
+      ],
+      "quest": {
+        "id": "P17",
+        "name_th": "ตรวจตู้ปริศนา 0333",
+        "point_local": [
+          20,
+          19.5
+        ],
+        "point_global": [
+          30,
+          128.5
+        ]
+      },
+      "notes_th": [
+        "พิกัดกลุ่มตรงผังแม่บทเดิม; ไม่ย้ายขอบเขต",
+        "ขนาดตู้แบบเกม 6/12 × 2.5 ม. สูงเสนอ 2.6 ม. ต่อชั้น; ทางเดินทะลุเป็นชั้นเดียวและเปิดปลายทั้งสอง",
+        "เส้นทางเป็นแนวกลางทางเดินตัวอย่าง ผ่านการตรวจกรอบตู้และระยะเผื่อ 0.85 ม. ยังไม่ยืนยัน AI/collider/สมดุลไล่ล่าในเกม"
+      ]
+    }
+  ]
+}
