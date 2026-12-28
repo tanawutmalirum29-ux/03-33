@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { isCloaked, dashing } from "../src/ghost-powers.js";
 import { activate, guardCanStun, guardDashReady, tickGuardDash, guardUsesLeft, jobs } from "../src/abilities.js";
 import { ECHO, hearingChance, revealed, tap, wave } from "../src/echo.js";
-import { newGame, step } from "../src/game.js";
+import { newGame, step, RULES } from "../src/game.js";
 import { addGhostBot, chooseAbilities, chooseRole, createRoom, syncMembers } from "../src/room.js";
 import { foot, height, onStair, point, stairs, START, RUN, TURN } from "../src/stairs.js";
 import { actionAt } from "../src/story.js";
@@ -116,12 +116,14 @@ test("personal powers retain separate cooldowns and the guard stuns without shor
   guard.floor = 2;
   act(game,{skill:true});
   assert(!p.shield && !runner.shield && !guard.shield);
+  const before=runner.z;
   act(game,{skill:true,run:true,forward:1},1);
-  assert(runner.running && runner.power && runner.z < 1.42-4.7*dt);
+  assert(!runner.running && runner.power);
+  assert(Math.abs(before-runner.z-RULES.walk*1.2*dt)<1e-8);
   assert(!guardCanStun(game,guard));
   guard.floor=3;activate(game,g);assert(isCloaked(g));assert(!guardCanStun(game,guard));
   // A mistimed dash spends a use but cannot stun an intangible ghost.
-  const start={x:guard.x,z:guard.z};activate(game,guard);tickGuardDash(game,guard,.6);assert.equal(g.stun,0);assert.equal(guardUsesLeft(guard),2);
+  const start={x:guard.x,z:guard.z};activate(game,guard);tickGuardDash(game,guard,jobs.guard.duration);assert.equal(g.stun,0);assert.equal(guardUsesLeft(guard),2);
   g.power=0;guard.recharge=0;Object.assign(guard,start,{yaw:0});g.x=guard.x;g.z=guard.z-3;
   assert(guardCanStun(game,guard));activate(game,guard);assert.equal(g.stun,0);tickGuardDash(game,guard,.6);assert.equal(g.stun,2.2);
   assert.equal(guard.recharge,jobs.guard.cooldown);assert(!isCloaked(g));

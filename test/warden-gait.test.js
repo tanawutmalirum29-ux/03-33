@@ -32,11 +32,18 @@ test("pleats trail the stride, sleeves gather and the cloth settles after a sudd
    }
    return sum/count;
  }
- move(WARDEN_GAIT.walk,70);
- const walking=trail();
+ // A fixed frame lands at a different point in the stride at each pace.
+ // Average a complete cycle so the advancing shoe cannot mask the drag.
+ function steadyTrail(speed){
+   move(speed,70);
+   const frames=Math.round(60*sampleWardenStep(0,speed).cycleLength/speed);
+   let sum=0;
+   for(let i=0;i<frames;i++){move(speed,1);sum+=trail();}
+   return sum/frames;
+ }
+ const walking=steadyTrail(WARDEN_GAIT.walk);
  assert(walking<-.02);
- move(WARDEN_GAIT.run,70);
- assert(trail()<walking-.01,"run should pull the hem farther behind");
+ assert(steadyTrail(WARDEN_GAIT.run)<walking-.01,"run should pull the hem farther behind");
  for(const p of parts)assert(p.attr.array.some((x,i)=>Math.abs(x-p.base[i])>.002));
  const frozen=parts.map(p=>p.attr.array.slice());
  poseGhost(model,{active:true,frozen:true},.1);

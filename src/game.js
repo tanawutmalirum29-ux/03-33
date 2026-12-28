@@ -478,7 +478,7 @@ function injure(game,p){
  // The first clean hit consumes a heart here, without a respawn or fall.
  delete p.work;delete p.repair;delete p.guardDash;clearRescue(game,p);clearArchive(p);
  p.lightEpoch=lightEpoch(p);p.hits++;p.lives=Math.max(1,p.lives-1);p.camera=null;
- p.injuryTime=RULES.injuryTime;p.shield=Math.max(p.shield||0,RULES.injuryTime);
+ p.injuryTime=RULES.injuryTime;p.shield=Math.max(p.shield||0,HIT_ESCAPE.shieldSeconds);
  animate(p,"injured");
 }
 
@@ -900,7 +900,7 @@ export function step(game, inputs, dt) {
   const buffed=Object.values(game.players).filter(p=>p.teamspiritTime>0).map(p=>[p,p.teamspiritSeq]);
   // Split a larger tick at the boundary rather than starting movement
   // early or delaying the release until the next arbitrary frame.
-  const boundary=Math.min(osmanBoundary(game),...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
+  const boundary=Math.min(osmanBoundary(game),...waiting.map(g=>g.wakeRemaining),...dead.map(g=>g.respawnRemaining).filter(t=>t>0),...locked.map(g=>g.skillLock).filter(t=>t>1e-9),...hunters(game).flatMap(g=>[g.traceChannel?.remaining,g.cursedSwapRemaining]).filter(t=>t>1e-9),...deferred.map(p=>p.adrenalineTime).filter(t=>t>0),...buffed.map(([p])=>p.teamspiritTime).filter(t=>t>0),...(game.noviceZones||[]).map(z=>z.remaining).filter(t=>t>0),...Object.values(game.players).flatMap(p=>[p.injuryTime,p.guardDaze,p.therapyRemaining,magicianInvisible(p)?p.power:0]).filter(t=>t>1e-9));
   if(Number.isFinite(boundary)&&dt>boundary+1e-9){
     const first=boundary;
     step(game,inputs,first);
@@ -917,7 +917,17 @@ export function step(game, inputs, dt) {
   if(osmanState(game)?.world)withOsmanMap(game,osmanState(game).world.id,()=>{if(game.hospital)tickHospitalLifts(game,dt);tickRoomDoor(game,dt);tickRomanWalls(game,dt);});
   tickTeam(game,dt);tickRomanWalls(game,dt);tickRoomDoor(game,dt);for(const g of hunters(game))asHunter(game,g,()=>ageGhostInteraction(game,dt));
   for(const [slot,player] of Object.entries(game.players)){
-    if(withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player))==="stop"){advanceOsmanWorld(game,dt,osmanFinishHooks(game));return;}
+    const outcome=withOsmanMap(game,player,()=>stepSurvivor(game,inputs,dt,slot,player));
+    // Use the whole last slice of the sprint before expiring it. Hunters
+    // and photo damage resolve later, so fresh hits keep all three seconds.
+    if(player.injuryTime>0){
+      player.injuryTime-=dt;
+      if(player.injuryTime<=1e-9){
+        delete player.injuryTime;
+        if(!player.guardDash)player.running=false;
+      }
+    }
+    if(outcome==="stop"){advanceOsmanWorld(game,dt,osmanFinishHooks(game));return;}
   }
   tickHopeExtinguished(game);
   // Apply the current legal look before checking beams, so turning away
@@ -988,11 +998,11 @@ function stepSurvivor(game,inputs,dt,slot,player){
       // Suspend the bot's decisions, not its physical responses to the
       // trainee. Existing shield/skill/injury timers still expire, while
       // a real player may attack or rescue the stationary target.
-      if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);player.injuryTime=Math.max(0,(player.injuryTime||0)-dt);player.shield=Math.max(0,(player.shield||0)-dt);tickRescueShield(player,dt);tickPower(player,dt);tickAnimation(player,dt);}
+      if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);player.shield=Math.max(0,(player.shield||0)-dt);tickRescueShield(player,dt);tickPower(player,dt);tickAnimation(player,dt);}
       player.motion=player.motionX=player.motionZ=0;player.running=false;player.light=false;
       cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;delete player.rescuing;return;
     }
-    if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);if(player.injuryTime>0){player.injuryTime=Math.max(0,player.injuryTime-dt);if(player.injuryTime<=1e-9)delete player.injuryTime;}}
+    if(!player.eliminated)tickHumanPerk(player,dt,game.installed>=2);
     if (player.eliminated || player.downed) {
       clearMagician(game,player);delete player.guardDaze;delete player.guardDash;
       interruptFirstAid(game,player);
@@ -1120,7 +1130,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
     player.motionX=(player.x-x)/Math.max(dt,.0001);player.motionZ=(player.z-z)/Math.max(dt,.0001);
     if(player.motion>.12)recordListenActivity(game,player,"movement");
     if(game.rescuePilot)recordRescueMovement(player,travel);
-    player.running = guardDashing && travel>0;
+    player.running = travel>0 && (guardDashing || (player.injuryTime>0 && !player.crouch));
     if(player.motion>.12 && !player.noiseWait && !(player.job==="runner"&&player.power&&!player.running)){
       if(game.hospital&&player.floor===B){
         const plan=hospitalPlan(game.hospital,B),pool=plan.pools.find(q=>distance(q,player)<1.95);

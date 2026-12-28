@@ -16,6 +16,8 @@ const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
 const forward={yaw:0,pitch:0,forward:1,right:0};
 test("every job and hunter has one role speed for local and remote movement",()=>{
   const types=Object.keys(ghosts);
+  const walk=1.45*1.3, hunt=1.825*1.3;
+  assert.equal(RULES.walk,walk);assert.equal(RULES.ghostSpeed,hunt);
   for(const [i,job] of Object.keys(jobs).entries()){
     const type=types[i%types.length];
     const game=newGame([0,1],{careers:{0:job},ghostSlot:1,ghostType:type,spawnRandom:()=>.5});
@@ -26,9 +28,9 @@ test("every job and hunter has one role speed for local and remote movement",()=
     const remote=sanitizeRemoteInput({...forward,run:true,right:2});
     assert(!remote.run);
     for(const [input,human,hunter] of [
-      [forward,1.45,1.825],[{...forward,crouch:true,run:true},.65,.725],
-      [{...forward,run:true},1.45,1.825],[remote,1.45,1.825],
-      [{...forward,forward:-1},1.45,1.825],[{...forward,forward:0,right:.5},.725,.9125],
+      [forward,walk,hunt],[{...forward,crouch:true,run:true},.65,.725],
+      [{...forward,run:true},walk,hunt],[remote,walk,hunt],
+      [{...forward,forward:-1},walk,hunt],[{...forward,forward:0,right:.5},walk/2,hunt/2],
     ]){
       step(game,{0:{...input},1:{...input}},.025);
       assert(Math.abs(p.motion-human)<1e-7,job);
@@ -49,7 +51,7 @@ test("bot pursuit uses the same measured walking speed as a controlled hunter",(
   }
 });
 
-test("travel speed halves without changing skill distance or interaction timers",()=>{
+test("faster walks keep crawl, vault and skill travel unchanged",()=>{
   assert.equal(RESCUE_RULES.crawl,.325);
   assert.equal(ROMAN_WALL.humanVault,1.7);assert.equal(ROMAN_WALL.hunterVault,2.3);
   assert.equal(GUARD_DASH.speed,4.5);assert.equal(GUARD_DASH.distance,5);
@@ -62,7 +64,7 @@ test("travel speed halves without changing skill distance or interaction timers"
   assert(Math.abs(p.motion-1.2*RULES.walk)<1e-7);assert(!p.running);
 });
 
-test("all survivor walk cycles match the stride used for a frozen pose",()=>{
+test("all survivor walks and post-hit runs match the stride used for a frozen pose",()=>{
   for(const job of Object.keys(jobs)){
     const obj=makeHuman(mats,job),r=obj.userData.rig;
     for(const [motionX,motionZ] of [[0,1],[1,0],[0,-1]]){
@@ -79,6 +81,11 @@ test("all survivor walk cycles match the stride used for a frozen pose",()=>{
         assert(r.limbs.every(l=>Number.isFinite(l.knee.rotation.x)),job);
       }
     }
+    const speed=RULES.walk*RULES.injuryBoost;
+    const sprint={job,motion:speed,moving:speed,motionX:0,motionZ:speed,running:true};
+    poseHuman(obj,sprint,0,0);
+    assert(r.motion.run>0,job);
+    assert(Math.abs(r.motion.stride-photoStride(sprint))<1e-6,job);
   }
 });
 
