@@ -6,10 +6,11 @@ import { loadLobbySession,saveLobbySession,lobbyToken } from "../src/lobby-sessi
 import { newGame,stateFor,step } from "../src/game.js";
 import { F1,F2 } from "../src/hospital-plan.js";
 
-const controls={yaw:.193,pitch:-.5,forward:1,right:.5,run:true,crouch:false,light:true,lightLife:0,
+const controls={yaw:.193,pitch:-.5,forward:1,right:.5,crouch:false,light:true,lightLife:0,
   use:true,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false};
 test("remote controls preserve real movement, numbered items, camera taps and named hospital travel",()=>{
  assert.deepEqual(sanitizeRemoteInput(controls),controls);
+ assert.deepEqual(sanitizeRemoteInput({...controls,run:true}),controls,"legacy run input cannot override the host's walking speed");
  for(const use of [true,false,17,"lift:10","lift:11","lift:12","lift:13","warp:B1-001","warp:F1-134","warp:F2-010","warp:RF-002"]){
   assert.equal(sanitizeRemoteInput({...controls,use}).use,use);
  }
@@ -18,7 +19,7 @@ test("remote controls preserve real movement, numbered items, camera taps and na
  assert.equal(sanitizeRemoteInput({...controls,drop:9,ward:10}).ward,10);
 });
 test("forged or invalid controls cannot send coordinates, identity, life, inventory or bad numeric input into host",()=>{
- const unsafe={...controls,x:1e300,z:-9999,job:"guard",bot:true,name:"other",lives:99,slot:7,
+ const unsafe={...controls,run:true,x:1e300,z:-9999,job:"guard",bot:true,name:"other",lives:99,slot:7,
   yaw:1e280,pitch:-99,forward:1e300,right:-1e300,
   use:"warp:4,4,99",ward:{id:1},drop:-2,skill:"true",channel:100,lightLife:Infinity};
  const safe=sanitizeRemoteInput(unsafe);

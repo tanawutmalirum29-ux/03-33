@@ -2,7 +2,7 @@
 // reciprocal for their duration so the destination and skill range stay put.
 export const MOVEMENT_SCALE=.5;
 // Tune ordinary walking separately from sneaking, crawling and fixed routes.
-const WALK_SCALE=MOVEMENT_SCALE*1.3;
+const WALK_SCALE=.845; // 30% faster than the previous .65 walk scale.
 export const HUMAN_WALK=2.9*WALK_SCALE;
 export const HUMAN_SNEAK=1.3*MOVEMENT_SCALE;
 export const BASE_SPEED=3.65*WALK_SCALE;

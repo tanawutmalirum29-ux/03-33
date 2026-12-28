@@ -1,4 +1,6 @@
-import { survivorRoster } from "./game.js";
+import { OSMAN } from "./osman-world.js";
+import { RULES,survivorRoster } from "./game.js";
+import { RESCUE_RULES } from "./rescue.js";
 import { itemTypes } from "./inventory.js";
 import { displayName } from "./player-name.js";
 import { applySanityBadge } from "./sanity-ui.js";
@@ -9,6 +11,84 @@ const $=id=>document.getElementById(id);
 const element=(tag,text,klass)=>{
   const node=document.createElement(tag);if(text!=null)node.textContent=text;if(klass)node.className=klass;return node;
 };
+// Use one neutral silhouette per condition. Only fixed symbol IDs go into
+// the SVG markup. Names and callouts are text nodes, never template content.
+function survivorMeter(row,actor,photo,previous,now){
+  const max=photo?OSMAN.echoHearts:RULES.lives;
+  const hp=photo?actor.hearts:actor.lives;
+  const lives=actor.eliminated?0:Math.max(0,Math.min(max,hp??max));
+  const pose=actor.escaped?"escaped":actor.eliminated?"dead":actor.downed?"downed":lives<max?"injured":"standing";
+  const meter=element("span",null,"rosterVitals");
+  const disc=element("span",null,"rosterDisc");
+  disc.setAttribute("aria-hidden","true");
+  disc.dataset.pose=pose;
+  // The height is continuous, including quarter and three-quarter fills
+  // when a survivor loses half of one heart out of two.
+  disc.style.setProperty("--blood-level",100*lives/max+"%");
+  const fill=(lives>0&&!actor.escaped)||(!photo&&pose==="downed")
+    ? '<span class="rosterLiquid"><svg viewBox="0 0 100 14" preserveAspectRatio="none"><use href="#i-vital-wave"/></svg></span>'
+    : "";
+  disc.innerHTML=fill+`<svg class="rosterFigure" viewBox="0 0 100 100"><use href="#i-vital-${pose}"/></svg>`;
+  meter.append(disc);
+  if(photo){
+    const copy=element("span",null,"rosterCopy");
+    copy.setAttribute("aria-hidden","true");
+    copy.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-vital-copy"/></svg>';
+    meter.append(copy);
+  }
+  row.append(meter);
+  const condition={standing:"",injured:"บาดเจ็บ",downed:"ล้มอยู่",dead:"หมดชีวิต",escaped:"หนีสำเร็จ"}[pose];
+  const hitSeq=actor.hitSeq||0;
+  const state={row,meter,disc,pose,lives,hitSeq,label:" เหลือ "+lives+" หัวใจ"+(condition?" · "+condition:"")};
+  if(previous&&pose!=="escaped"){
+    // Copies and older snapshots carry only heart counts. Capture the
+    // previous numbers, not references to mutable simulation actors.
+    const lostHealth=lives<previous.lives||pose==="downed"&&previous.pose!=="downed";
+    if(hitSeq>previous.hitSeq||(!hitSeq&&previous.pose!=="downed"&&lostHealth)){
+      state.glow={kind:"hit",at:now};
+    }else if(previous.pose==="downed"&&pose==="dead"&&previous.band===1){
+      // Expiry normally removes the clock before a zero-time frame.
+      state.glow={kind:"time",at:now};
+    }else if(pose===previous.pose){
+      state.glow=previous.glow;
+      state.band=previous.band;
+    }
+  }
+  return state;
+}
+// A brief bright rim followed by a soft fade. Keep its original start
+// through roster redraws (e.g. a callout or a teammate taking damage).
+function updateGlow(state,now){
+  if(!state.glow)return;
+  const age=now-state.glow.at;
+  if(age>=800||age<0){
+    delete state.meter.dataset.glow;
+    state.glow=null;
+    return;
+  }
+  if(state.meter.dataset.glow!==state.glow.kind)state.meter.dataset.glow=state.glow.kind;
+  const opacity=Math.min(.65+age/200,1,(800-age)/600);
+  state.meter.style.setProperty("--glow-opacity",opacity.toFixed(3));
+}
+// Use a single full-scale duration even for repeat downs. Read the host's
+// clock on every update so pause, reconnect and a late snapshot stay in sync.
+function updateDownClock(clock,actor,now){
+  const remaining=actor.downed?.remaining??actor.downRemaining;
+  if(!Number.isFinite(remaining)||clock.remaining===remaining)return;
+  clock.remaining=remaining;
+  const fraction=Math.max(0,Math.min(1,remaining/RESCUE_RULES.down));
+  // Ceiling makes 50 → 49.9 silent and 45 exactly the first pulse.
+  // A skipped network frame crossing several marks still emits just one.
+  const band=Math.ceil(fraction*10-1e-9);
+  if(clock.band!=null&&band<clock.band)clock.glow={kind:"time",at:now};
+  clock.band=Math.min(clock.band??10,band);
+  clock.disc.style.setProperty("--blood-level",Math.round(fraction*10000)/100+"%");
+  const seconds=Math.max(0,Math.ceil(remaining-1e-9));
+  if(clock.seconds!==seconds){
+    clock.seconds=seconds;
+    clock.row.setAttribute("aria-description","เหลือเวลาช่วย "+seconds+" วินาที");
+  }
+}
 // The centered wheel is only a visual guide; movement is relative to
 // the actual initial touch/press on !. Select by direction (not distance).
 export function wheelChoice(dx,dy,bounds,options){
@@ -28,6 +108,15 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   const button=$("team"),menu=$("calloutMenu"),wheel=$("calloutWheel"),panel=$("teamPanel"),list=$("teamMembers"),details=$("teamDetails"),incoming=$("teamOffers"),roster=$("playerRoster");
   let selected=null,previous="",rosterSig="",world=null,me=null,open=false,offerId=null,allowed=false,held=null,holdTimer=null,choice=null,lastPointer=0;
   const sanityBadges=new Map();
+  let meters=new Map();
+  function resetRoster(){rosterSig="";meters.clear();sanityBadges.clear();}
+  function refreshMeters(players,now){
+    for(const [id,state] of meters){
+      if(state.pose==="downed")updateDownClock(state,players[id],now);
+      updateGlow(state,now);
+      if(state.copy)updateGlow(state.copy,now);
+    }
+  }
   const options=()=>[...wheel.querySelectorAll("[data-ping]")].map(el=>[el.dataset.ping,el.getBoundingClientRect()]);
   function quickClose(){clearTimeout(holdTimer);held=null;choice=null;menu.hidden=true;wheel.hidden=true;button.setAttribute("aria-expanded","false");for(const el of wheel.querySelectorAll("[data-ping]"))el.classList.remove("chosen");}
   function close(){quickClose();open=false;panel.hidden=true;selected=null;previous="";}
@@ -64,52 +153,57 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   }
   function renderRoster(game,slot,hunter,now,osman){
     const photoRoster=osman?.portal?osman.roster:null;
-    const entries=Object.entries(photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{})));
-    roster.hidden=!entries.length;roster.dataset.photo=String(!!photoRoster);roster.dataset.large=String(entries.length>4);roster.parentElement?.classList.toggle("largeRoster",entries.length>4);roster.parentElement?.classList.toggle("teamSanityRoster",!hunter&&entries.length>0);
-    const sig=JSON.stringify([hunter,slot,entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,!!photoRoster,hunter?null:activeCallout(game,slot,id)?.text,allowed])]);
+    const photoId=osman?.portal?.worldId,tick=now??performance.now();
+    const players=photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
+    const entries=Object.entries(players);
+    const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,photoId,entries.map(([id,p])=>[id,p.name,p.lives,p.hitSeq,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,hunter?null:activeCallout(game,slot,id)?.text])]);
     if(sig===rosterSig){
+      refreshMeters(players,tick);
       for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id],now);
       return;
     }
-    rosterSig=sig;roster.replaceChildren();sanityBadges.clear();
+    const lastMeters=meters;
+    meters=new Map();rosterSig=sig;roster.replaceChildren();sanityBadges.clear();
+    roster.hidden=!entries.length;roster.dataset.photo=String(!!photoRoster);roster.dataset.large=String(entries.length>4);
     for(const [id,p] of entries){
-      const own=!hunter&&Number(id)===Number(slot),call=hunter?null:activeCallout(game,slot,id),lives=p.eliminated?0:Math.max(0,Math.min(2,p.lives??2));
+      const own=!hunter&&Number(id)===Number(slot),call=hunter?null:activeCallout(game,slot,id);
       const row=element("button",null,"rosterPlayer");row.type="button";row.disabled=!allowed||own||p.eliminated||!!p.downed;
       row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("downedPlayer",!!p.downed);row.classList.toggle("own",own);
-      const playerName=p.bot?"AI · "+displayName(p.name,id):own?(p.name?displayName(p.name,id):"คุณ"):displayName(p.name,id);
-      const realLabel=playerName+(p.downed?" · ล้ม":"");
-      const name=element("span",photoRoster?null:realLabel,"rosterName");
-      if(photoRoster)name.append(element("span","จริง","rosterWorldTag"),element("span",realLabel,"rosterNameText"));
-      const vitals=element("span",null,"rosterVitals");
-      vitals.append(element("span","♥".repeat(lives)+"♡".repeat(2-lives),"rosterHearts"));
+      const name=own&&!p.name?"คุณ":displayName(p.name,id);
+      const playerName=(p.bot?"AI · ":"")+name;
+      const last=lastMeters.get(id),state=survivorMeter(row,p,false,last,tick);
+      meters.set(id,state);
+      const {meter,label}=state;
+      if(p.bot)meter.append(element("span","AI","rosterBot"));
       if(!hunter&&!p.eliminated){
-        const sanityBadge=element("span",null,"rosterSanity");
-        sanityBadge.setAttribute("role","meter");sanityBadge.setAttribute("aria-valuemin","0");sanityBadge.setAttribute("aria-valuemax","100");
-        // Shared SVG symbol, not an emoji dependent on platform/colour font.
-        sanityBadge.innerHTML='<svg class="sanityDim" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg><svg class="sanityBright" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg>';
-        vitals.append(sanityBadge);sanityBadges.set(id,sanityBadge);
+        const badge=element("span",null,"rosterSanity");
+        badge.setAttribute("role","meter");badge.setAttribute("aria-valuemin","0");badge.setAttribute("aria-valuemax","100");
+        badge.innerHTML='<svg class="sanityDim" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg><svg class="sanityBright" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg>';
+        meter.append(badge);sanityBadges.set(id,badge);
       }
-      row.append(name,vitals);
-      row.dataset.rosterLabel=(photoRoster?"โลกจริง · ":"")+realLabel+" เหลือ "+lives+" หัวใจ"+(p.downed?" · ล้มอยู่":"")+(call?" · "+call.text:"");
+      row.append(element("span",name,"rosterName"));
+      row.dataset.rosterLabel=(photoRoster?"โลกจริง · ":"")+playerName+label+(call?" · "+call.text:"");
       row.setAttribute("aria-label",row.dataset.rosterLabel);
       if(sanityBadges.has(id))applySanityBadge(sanityBadges.get(id),game.teamSanity?.[id],now);
-      if(call){const badge=element("span",call.text,"rosterCallout");badge.dataset.kind=call.kind;row.append(badge);}
       row.onclick=()=>openItems(Number(id));
+      let column=row;
       if(photoRoster){
         const pair=element("div",null,"rosterPair");pair.dataset.slot=id;pair.append(row);
         if(p.photo){
           const photo=element("div",null,"rosterPlayer photoRow");photo.dataset.slot=id;
-          photo.classList.toggle("own",own);photo.classList.toggle("downedPlayer",!!p.photo.downed);
-          const label=element("span",null,"rosterName");
-          label.append(element("span","ภาพ","rosterWorldTag"),element("span",playerName+(p.photo.downed?" · ล้ม":""),"rosterNameText"));
-          const hp=Math.max(0,Math.min(2,p.photo.hearts));
-          const v=element("span",null,"rosterVitals");v.append(element("span","♥".repeat(hp)+"♡".repeat(2-hp),"rosterHearts"));
-          photo.append(label,v);photo.setAttribute("aria-label","โลกภาพถ่าย · "+playerName+" เหลือ "+hp+" หัวใจ"+(p.photo.downed?" · ล้มอยู่":""));
+          photo.setAttribute("role","img");
+          photo.classList.toggle("downedPlayer",!!p.photo.downed);
+          state.photoId=photoId;
+          state.copy=survivorMeter(photo,p.photo,true,last?.photoId===photoId?last?.copy:null,tick);
+          photo.setAttribute("aria-label","โลกภาพถ่าย · "+playerName+state.copy.label);
           pair.append(photo);
         }
-        roster.append(pair);
-      }else roster.append(row);
+        column=pair;
+      }
+      if(call){const badge=element("span",call.text,"rosterCallout");badge.dataset.kind=call.kind;column.append(badge);}
+      roster.append(column);
     }
+    refreshMeters(players,tick);
   }
   function render(){
     if(!open||!world?.team)return;
@@ -147,5 +241,5 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
     button.classList.toggle("teamPending",!!offer);
     render();
   }
-  return {toggle,close,refresh,quickClose,get open(){return open;},get calloutOpen(){return !menu.hidden||!wheel.hidden;}};
+  return {toggle,close,refresh,quickClose,resetRoster,get open(){return open;},get calloutOpen(){return !menu.hidden||!wheel.hidden;}};
 }

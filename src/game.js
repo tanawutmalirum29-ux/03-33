@@ -48,7 +48,7 @@ import { tickTeamSanity, fearCueFor } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, adrenalineImpact, clearAdrenaline, updateInstinct, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
-import { RESCUE_RULES, beginDown, downCount, clearRescue, lightEpoch, potentialHelper, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
+import { RESCUE_RULES, beginDown, downCount, clearRescue, lightEpoch, potentialHelper, publicInjuryStatus, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
 import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor, rescueCallRemaining } from "./team-play.js";
@@ -208,7 +208,7 @@ export function removePlayer(game, slot) {
 
 // A remote ghost needs the team size, but not the wardrobe or its timer.
 export function survivorRoster(game){
- return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,downed:!!p.downed,...((game.dorm||game.hospital)&&p.escaped?{escaped:true}:{})}]));
+ return Object.fromEntries(Object.entries(game?.players||{}).map(([slot,p])=>[slot,{name:p.name,bot:!!p.bot,lives:p.eliminated?0:p.lives??2,eliminated:!!p.eliminated,...publicInjuryStatus(p),...((game.dorm||game.hospital)&&p.escaped?{escaped:true}:{})}]));
 }
 // Caches live for exactly one synchronous simulation tick. A split view
 // is valid only for survivor seats and is never used for reliable results.
@@ -870,6 +870,9 @@ function applyHunterImpact(game,g,victim,dt){
       }
       if(game.result==="lost")game.lastCatch=at;
     }
+    // Signal the actual contact even when a vault or adrenaline defers
+    // losing the last heart. Blocked and duplicate strikes return above.
+    target.hitSeq=(target.hitSeq||0)+1;
     // Each physical contact has exactly the ordinary 2.8s wipe. Once it
     // completes, a bot resumes its normal sensory/route decision; no second
     // difficulty-based stationary turn or cooldown follows the animation.
@@ -886,6 +889,7 @@ function osmanFinishHooks(game){return {onExit:p=>clearOsmanInteractions(game,p)
   const {owner,world}=osmanState(game);
   const interrupted=!!(p.work||p.questPose||p.repair||p.exitPose);
   injure(game,p);
+  p.hitSeq=(p.hitSeq||0)+1;
   scoreImpact(game,owner,p,1);
   if(interrupted)scoreEvent(game,owner,"interrupt");
   scoreSkillEpisode(game,owner,"osman:"+world.id);

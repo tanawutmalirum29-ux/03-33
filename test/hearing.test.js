@@ -160,7 +160,8 @@ test("ghost roster includes hearts, names and down status but never hidden locat
  assert.deepEqual(snapshot.players[0],{hidden:true});
  assert.deepEqual(snapshot.roundRoster[0],{name:"คนหนึ่ง",bot:false,lives:1,eliminated:false,downed:false});
  assert.equal(snapshot.roundRoster[1].downed,true);assert.equal(snapshot.roundRoster[2].lives,0);assert(snapshot.roundRoster[2].bot);
- for(const r of Object.values(snapshot.roundRoster))assert.deepEqual(Object.keys(r).sort(),["bot","downed","eliminated","lives","name"]);
+ assert.equal(snapshot.roundRoster[1].downRemaining,7);
+ for(const [id,r] of Object.entries(snapshot.roundRoster))assert.deepEqual(Object.keys(r).sort(),["bot",...(id==="1"?["downRemaining"]:[]),"downed","eliminated","lives","name"]);
  assert.equal(snapshot.team,null);assert(!("roundRoster" in stateFor(g,0)));
 });
 
