@@ -1,0 +1,598 @@
+{
+  "schema": "03-33.harbor.warehouse-plan.v1",
+  "phase": "2D alternative layouts only; not two new buildings unless separately approved",
+  "zone": "G",
+  "origin_global": [
+    163,
+    55
+  ],
+  "size_m": [
+    55,
+    40
+  ],
+  "level_y": 0,
+  "wall_height_suggested_m": 5.2,
+  "coord": "Local x east z south; global=(localX+163, localZ+55); Three worldX=globalX-120 worldZ=globalZ-90",
+  "master_gates": [
+    {
+      "id": "D1",
+      "name_th": "เหนือ",
+      "point_local": [
+        27.5,
+        0
+      ],
+      "point_global": [
+        190.5,
+        55
+      ],
+      "width_m": 5,
+      "side": "N"
+    },
+    {
+      "id": "D2",
+      "name_th": "ตะวันออก",
+      "point_local": [
+        55,
+        20
+      ],
+      "point_global": [
+        218,
+        75
+      ],
+      "width_m": 4,
+      "side": "E"
+    },
+    {
+      "id": "D3",
+      "name_th": "ใต้",
+      "point_local": [
+        27.5,
+        40
+      ],
+      "point_global": [
+        190.5,
+        95
+      ],
+      "width_m": 5,
+      "side": "S"
+    },
+    {
+      "id": "D4",
+      "name_th": "ตะวันตก",
+      "point_local": [
+        0,
+        20
+      ],
+      "point_global": [
+        163,
+        75
+      ],
+      "width_m": 4,
+      "side": "W"
+    }
+  ],
+  "cross_aisles": [
+    {
+      "rect_local": [
+        0.35,
+        17.6,
+        54.3,
+        4.8
+      ],
+      "rect_global": [
+        163.35,
+        72.6,
+        54.3,
+        4.8
+      ]
+    },
+    {
+      "rect_local": [
+        24,
+        0.35,
+        7,
+        39.3
+      ],
+      "rect_global": [
+        187,
+        55.35,
+        7,
+        39.3
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "A",
+      "title_th": "แบบ A · โกดังแถวตรง",
+      "rooms": [
+        {
+          "id": "G1",
+          "name_th": "ห้องตรวจสินค้า",
+          "rect_local": [
+            0.35,
+            0.35,
+            13.65,
+            7.4
+          ],
+          "door_point_local": [
+            8,
+            7.875
+          ],
+          "door_side": "S",
+          "door_width_m": 2,
+          "prop": [
+            1.2,
+            1.35,
+            5.4,
+            1.3
+          ],
+          "quest": "P09",
+          "rect_global": [
+            163.35,
+            55.35,
+            13.65,
+            7.4
+          ],
+          "door_point_global": [
+            171,
+            62.875
+          ]
+        },
+        {
+          "id": "G2",
+          "name_th": "ห้องเก็บหลักฐาน",
+          "rect_local": [
+            41,
+            0.35,
+            13.65,
+            7.4
+          ],
+          "door_point_local": [
+            47,
+            7.875
+          ],
+          "door_side": "S",
+          "door_width_m": 2,
+          "prop": [
+            48.2,
+            1.35,
+            5.0,
+            1.3
+          ],
+          "quest": "P18",
+          "rect_global": [
+            204,
+            55.35,
+            13.65,
+            7.4
+          ],
+          "door_point_global": [
+            210,
+            62.875
+          ]
+        }
+      ],
+      "racks": [
+        {
+          "id": "R01",
+          "rect_local": [
+            3,
+            11,
+            9.5,
+            5.5
+          ],
+          "rect_global": [
+            166,
+            66,
+            9.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R02",
+          "rect_local": [
+            16,
+            11,
+            7.5,
+            5.5
+          ],
+          "rect_global": [
+            179,
+            66,
+            7.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R03",
+          "rect_local": [
+            31.5,
+            11,
+            7.5,
+            5.5
+          ],
+          "rect_global": [
+            194.5,
+            66,
+            7.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R04",
+          "rect_local": [
+            42.5,
+            11,
+            9.5,
+            5.5
+          ],
+          "rect_global": [
+            205.5,
+            66,
+            9.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R05",
+          "rect_local": [
+            3,
+            24,
+            9.5,
+            5.5
+          ],
+          "rect_global": [
+            166,
+            79,
+            9.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R06",
+          "rect_local": [
+            16,
+            24,
+            7.5,
+            5.5
+          ],
+          "rect_global": [
+            179,
+            79,
+            7.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R07",
+          "rect_local": [
+            31.5,
+            24,
+            7.5,
+            5.5
+          ],
+          "rect_global": [
+            194.5,
+            79,
+            7.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R08",
+          "rect_local": [
+            42.5,
+            24,
+            9.5,
+            5.5
+          ],
+          "rect_global": [
+            205.5,
+            79,
+            9.5,
+            5.5
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        }
+      ],
+      "cargo": [
+        {
+          "id": "PL01",
+          "rect_local": [
+            5,
+            33,
+            8,
+            2.2
+          ],
+          "rect_global": [
+            168,
+            88,
+            8,
+            2.2
+          ]
+        },
+        {
+          "id": "PL02",
+          "rect_local": [
+            41,
+            33,
+            8,
+            2.2
+          ],
+          "rect_global": [
+            204,
+            88,
+            8,
+            2.2
+          ]
+        }
+      ],
+      "note_th": "ชั้นวาง 2 แถว แถวละ 4 กลุ่ม · ห้องตรวจและหลักฐานอยู่ด้านเหนือ"
+    },
+    {
+      "id": "B",
+      "title_th": "แบบ B · โกดังสลับแนว",
+      "rooms": [
+        {
+          "id": "G1",
+          "name_th": "ห้องตรวจสินค้า",
+          "rect_local": [
+            0.35,
+            0.35,
+            11.4,
+            7.4
+          ],
+          "door_point_local": [
+            7,
+            7.875
+          ],
+          "door_side": "S",
+          "door_width_m": 2,
+          "prop": [
+            1.2,
+            1.35,
+            5.4,
+            1.3
+          ],
+          "quest": "P09",
+          "rect_global": [
+            163.35,
+            55.35,
+            11.4,
+            7.4
+          ],
+          "door_point_global": [
+            170,
+            62.875
+          ]
+        },
+        {
+          "id": "G2",
+          "name_th": "ห้องเก็บหลักฐาน",
+          "rect_local": [
+            43.25,
+            32.25,
+            11.4,
+            7.4
+          ],
+          "door_point_local": [
+            48,
+            32.125
+          ],
+          "door_side": "N",
+          "door_width_m": 2,
+          "prop": [
+            48.4,
+            38.15,
+            4.8,
+            1.1
+          ],
+          "quest": "P18",
+          "rect_global": [
+            206.25,
+            87.25,
+            11.4,
+            7.4
+          ],
+          "door_point_global": [
+            211,
+            87.125
+          ]
+        }
+      ],
+      "racks": [
+        {
+          "id": "R01",
+          "rect_local": [
+            3.5,
+            10,
+            5.0,
+            7.4
+          ],
+          "rect_global": [
+            166.5,
+            65,
+            5.0,
+            7.4
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "N-S"
+        },
+        {
+          "id": "R02",
+          "rect_local": [
+            12.6,
+            9.7,
+            10.7,
+            4.0
+          ],
+          "rect_global": [
+            175.6,
+            64.7,
+            10.7,
+            4.0
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R03",
+          "rect_local": [
+            32,
+            8.8,
+            4.4,
+            8.1
+          ],
+          "rect_global": [
+            195,
+            63.8,
+            4.4,
+            8.1
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "N-S"
+        },
+        {
+          "id": "R04",
+          "rect_local": [
+            40.5,
+            12.2,
+            10.5,
+            4.3
+          ],
+          "rect_global": [
+            203.5,
+            67.2,
+            10.5,
+            4.3
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R05",
+          "rect_local": [
+            3.5,
+            23.2,
+            10.8,
+            4.2
+          ],
+          "rect_global": [
+            166.5,
+            78.2,
+            10.8,
+            4.2
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R06",
+          "rect_local": [
+            18.5,
+            24.2,
+            4.8,
+            8.0
+          ],
+          "rect_global": [
+            181.5,
+            79.2,
+            4.8,
+            8.0
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "N-S"
+        },
+        {
+          "id": "R07",
+          "rect_local": [
+            31.4,
+            23.2,
+            10.3,
+            4.2
+          ],
+          "rect_global": [
+            194.4,
+            78.2,
+            10.3,
+            4.2
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "E-W"
+        },
+        {
+          "id": "R08",
+          "rect_local": [
+            45.5,
+            22.9,
+            4.8,
+            5.8
+          ],
+          "rect_global": [
+            208.5,
+            77.9,
+            4.8,
+            5.8
+          ],
+          "suggested_height_m": 2.8,
+          "orientation": "N-S"
+        }
+      ],
+      "cargo": [
+        {
+          "id": "PL01",
+          "rect_local": [
+            2.2,
+            33.4,
+            9.4,
+            2.2
+          ],
+          "rect_global": [
+            165.2,
+            88.4,
+            9.4,
+            2.2
+          ]
+        },
+        {
+          "id": "PL02",
+          "rect_local": [
+            34.5,
+            34.4,
+            5.5,
+            2.2
+          ],
+          "rect_global": [
+            197.5,
+            89.4,
+            5.5,
+            2.2
+          ]
+        }
+      ],
+      "note_th": "วางชั้นตั้ง–นอนสลับกัน · ห้องหลักฐานย้ายไปมุมตะวันออกเฉียงใต้"
+    }
+  ],
+  "notes_th": [
+    "ทั้งสองแบบใช้กรอบ G เดิม 55×40 ม. และประตูภายนอก 4 ทิศตรงแม่บท; เป็นทางเลือกหรือใช้เป็นฐานของโกดังสองแห่งภายหลังเมื่อกำหนดพิกัดหลังที่สอง",
+    "ทางเดินกลางตะวันออก-ตะวันตก 4.8 ม. แนวตัดเหนือ-ใต้ 7 ม.; พื้นที่เลียบชั้นวางมีจุดตัดหลายจุด",
+    "R01–R08 คือกรอบจองชั้นวางสินค้าสูงบังสายตา ไม่ใช่ collider ทึบทั้งหมด",
+    "P09 ตรวจสินค้า ใน G1 และ P18 สมุดบันทึก ใน G2. ตรวจเส้นทางในกริดเบื้องต้นผ่าน ไม่ยืนยันบาลานซ์จู๊ค/ตัวละครในเกม"
+  ]
+}
