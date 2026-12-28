@@ -2,7 +2,7 @@ import { height } from "./stairs.js";
 import { hunters } from "./hunters.js";
 // Tactical survivor perks. Exactly one per survivor, resolved by the host
 // at round start. Selection and timers never leave to the opposing ghost.
-export const HIT_ESCAPE=Object.freeze({seconds:2,multiplier:1.15});
+export const HIT_ESCAPE=Object.freeze({seconds:3,multiplier:1.4,shieldSeconds:2});
 export const ADRENALINE=Object.freeze({seconds:4,multiplier:1.5,cooldown:60});
 export const TEAMSPIRIT=Object.freeze({seconds:4,multiplier:1.15});
 export const INSTINCT_RANGE=15, INSTINCT_RELEASE=15.15;

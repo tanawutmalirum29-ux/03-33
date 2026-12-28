@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {newGame,step,stateFor} from "../src/game.js";
+import {newGame,step,stateFor,RULES} from "../src/game.js";
 import {actionNoise,ageNoise,emitNoise,ghostCanSee,hunterVisible,heardDirections,noiseLevel,soundIndicators,directionFor} from "../src/hearing.js";
 import {clear,distance} from "../src/floor.js";
 import {pursue} from "../src/hunt.js";
@@ -123,7 +123,7 @@ test("solo and team ghost bots walk at the same speed on real clues across all d
   g.ghost.search={phase:"search"};assert.equal(botChaseSpeed(g),base);
   g.ghost.search=null;g.ghost.slot=1;assert.equal(botChaseSpeed(g),base);
  }
- assert.deepEqual(speeds,[1.825,1.825,1.825]);
+ assert.deepEqual(speeds,Array(3).fill(RULES.ghostSpeed));
  const solo=world();Object.assign(solo.ghost,{roamClock:7});
  solo.players[0].z=-15;
  assert(emitNoise(solo,solo.players[0],"bell",{slot:"0"}));

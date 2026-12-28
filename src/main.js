@@ -2247,7 +2247,8 @@ function checkEvents() {
     // The closet warning uses its caption instead of a generic notice.
   } else if (hits > events.hits) {
     if(!ghost){teamUI.close();if(p.eliminated){clearControls();view.yaw=p.yaw;view.pitch=p.pitch;}}
-    notice(ghost ? "โจมตีโดน!" : "บาดเจ็บ! เหลือ "+(p.lives??RULES.lives)+"/"+RULES.lives+" หัวใจ · เร็วขึ้นชั่วครู่");
+    notice(ghost ? "โจมตีโดน!" : "บาดเจ็บ! เหลือ "+(p.lives??RULES.lives)+"/"+RULES.lives+" หัวใจ"+
+      (p.injuryTime>0?` · วิ่งเร็วขึ้น ${Math.round((RULES.injuryBoost-1)*100)}% นาน ${RULES.injuryTime} วิ`:""));
   } else if (groundItem) {
     notice("ทิ้ง" + itemTypes[groundItem.item.type].name + "ลงพื้น", 1200);
   } else if (ghost && g.frozen && !events.frozen) {

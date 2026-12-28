@@ -271,7 +271,7 @@ test("post-help shield expires after exactly two seconds, not the eight-second s
  const g=fixture(),p=capture(g);separateGhost(g);finishDown(g,p);
  ticks(g,79);assert(p.shield>0);assert(p.rescueShield>0);
  ticks(g,1);close(p.shield,0);assert(!(p.rescueShield>1e-9));
- const solo=fixture({rescuePilot:false});Object.assign(solo.players[0],{lives:2,hits:0});const q=capture(solo);close(q.shield,RULES.injuryTime);
+ const solo=fixture({rescuePilot:false});Object.assign(solo.players[0],{lives:2,hits:0});const q=capture(solo);close(q.shield,2);close(q.injuryTime,3);
  ticks(solo,40,{0:{...idle,skill:true}});assert(q.shield>.9);assert(!q.rescueShield);
 });
 test("post-help shield cancels on successful jobs, a spent ward even if it misses, and an aimed live flashlight; not failed skills or ordinary light",()=>{
