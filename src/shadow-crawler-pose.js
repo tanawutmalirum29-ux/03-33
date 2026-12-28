@@ -1,3 +1,4 @@
+import {poseTitleStance} from "./title-stance.js";
 import * as T from "three";
 import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import {SHADOW} from "./shadow-skill.js";
@@ -144,9 +145,9 @@ function body(r,state,dt,time){
  r.motion.rotation.set(1.46*fall,0,.09*fall);
  r.motion.position.y=.19*fall;
  r.spine.rotation.set(.036+.014*breath+(.045+.102*run)*dirZ*weight+.011*load*load+.41*r.crouch+.55*(1-r.revive)+.71*inspect+.24*push,
-  -.162*swing*dirZ-(portrait?.18:0),-.052*load+.021*sin(time*1.23)-.05*dirX*weight);
+  -.162*swing*dirZ,-.052*load+.021*sin(time*1.23)-.05*dirX*weight);
  r.head.rotation.set(clamp(state.lookPitch??state.pitch??0,-.42,.46)*.7+.16*inspect+.16*r.crouch-(.021+.06*run)*weight*(1-b),
-  clamp(state.lookYaw||0,portrait?-1.37:-.91,portrait?1.37:.91)+.046*sin(time*1.53),-.036+.022*breath-(state.listenTime?.23:0));
+  clamp(state.lookYaw||0,-.91,.91)+.046*sin(time*1.53),-.036+.022*breath-(state.listenTime?.23:0));
  // Let the hands hang beside the coat. The opposite foot drives a small
  // pendulum swing, with the wrist trailing the shoulder slightly.
  const spread=.087+.008*breath+.024*Math.abs(dirX)*weight;
@@ -176,6 +177,7 @@ function body(r,state,dt,time){
   a.elbow.rotation.x=lerp(a.elbow.rotation.x,-.18,tuck);
   a.shoulder.scale.setScalar(1-.45*sink);
  }
+ if(portrait)poseTitleStance(r,state,time);
  if(r.motion.visible)drape(r,dt,time,tuck);
 }
 
@@ -306,8 +308,10 @@ export function poseShadowCrawler(root,state,dt,time){
  r.shadowLook.set(clamp(.14+.08*r.rush+.36*head.rotation.x-.17*r.incline,-.11,.33),
   .4*clamp(head.rotation.y,-.94,.94),.035*sin(r.flow));
  r.headAim.setFromEuler(r.shadowLook);
- head.rotation.x-=.62*spine.rotation.x;
- head.rotation.y-=.76*spine.rotation.y;
+ if(!state.portrait){
+  head.rotation.x-=.62*spine.rotation.x;
+  head.rotation.y-=.76*spine.rotation.y;
+ }
  head.quaternion.premultiply(spine.quaternion).premultiply(pelvis.quaternion).premultiply(motion.quaternion);
  head.quaternion.slerp(r.headAim,b);
  r.hair.rotation.set(lerp(.016*sin(time*3),.025*sin(r.flow-.6)+.08*r.rush,b),

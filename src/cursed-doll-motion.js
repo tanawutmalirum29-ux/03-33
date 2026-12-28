@@ -1,3 +1,4 @@
+import {poseTitleStance} from "./title-stance.js";
 import * as T from "three";
 import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import {attackRules,HIT_RECOVERY_SECONDS} from "./ghost-combat.js";
@@ -220,5 +221,6 @@ export function poseCursedDoll(r,state,dt,t){
     r.binding.rotation.y=sign*progress*PI*2;
     r.binding.scale.set(.62+.64*k,k,.62+.64*k);
   }
-  fabric(r,fixed?0:t*2.7+cycle,lean,arc,.6*walk*sin(cycle)+.7*stab+jerk+sign*arc);
+  if(state.portrait)poseTitleStance(r,state,t);
+  fabric(r,fixed?0:t*2.7+cycle,r.spine.rotation.x,arc,.6*walk*sin(cycle)+.7*stab+jerk+sign*arc);
 }

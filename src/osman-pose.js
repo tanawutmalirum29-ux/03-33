@@ -1,3 +1,4 @@
+import {poseTitleStance} from "./title-stance.js";
 import {MathUtils} from "three";
 import {BASE_SPEED,FAST_GAIT_SPEED} from "./movement-speeds.js";
 import {OSMAN} from "./osman-world.js";
@@ -98,7 +99,7 @@ function locomotion(r,state,dt,t,blocked,action,shutter,sag,recoil){
   const inspect=hospitalInspect(state.wardrobeSearch),push=state.doorPush?.5+.5*sin(t*9):0;
   const breath=sin(1.84*t),brace=action?.weight||0;
   const drop=(.093+.039*run)*w-(.038+.027*run)*load*load;
-  const rest=(1-w)*(1-shutter)*(1-sag)*(1-recoil)*(action?0:1);
+  const rest=state.portrait?0:(1-w)*(1-shutter)*(1-sag)*(1-recoil)*(action?0:1);
   r.pelvis.position.set(-.027*load-.032*sag+.018*brace+rest*(.022+.007*breath),
     1.01-drop-.19*g.crouch-.074*shutter-.133*sag-.057*recoil-.055*brace-.051*inspect,
     -.034*run*w+.079*shutter+lunge-.079*recoil-.04*sag);
@@ -129,7 +130,7 @@ function locomotion(r,state,dt,t,blocked,action,shutter,sag,recoil){
       .27-.395*ease(v,.19,1)+.31*run*arc);
     const lift=arc*(.084+.143*run-.036*g.crouch)*w*(1+.24*cos(PI*v));
     const rise=(pitch>0?.19:-.082)*sin(pitch)+lift;
-    const step=(1-w)*(.025+.074*rest+shutter*.15+.076*sag+.112*brace);
+    const step=state.portrait?0:(1-w)*(.025+.074*rest+shutter*.15+.076*sag+.112*brace);
     g.foot.set(s*Math.max(.076,.115+.047*Math.abs(dx)*w+s*dx*travel),
       .002+l.sole*cos(pitch)+rise+.055*arc*Math.abs(dx),dz*travel+.12*arc*Math.abs(dx)-s*step);
     g.footQ.setFromAxisAngle(g.x.set(1,0,0),pitch);
@@ -240,7 +241,8 @@ export function poseOsman(r,state={},dt=0,t=0){
   r.stain.visible=false;r.slide.rotation.set(0,0,0);
   r.slide.visible=use<.15;r.stowedSlide.visible=!r.slide.visible;
   locomotion(r,state,dt,t,blocked,action,use,sag,recoil);
-  if(stunned||dead){
+  if(state.portrait)poseTitleStance(r,state,t);
+  else if(stunned||dead){
     const guard=Math.max(recoil,sag),tremor=sin(g.stunAge*16)*sag*.033;
     r.spine.rotation.set(.09-.43*recoil+.48*sag+tremor,-.23*guard,.13*sag);
     r.head.rotation.set(-.34*recoil+.35*sag,.25*guard,-.18*sag);
