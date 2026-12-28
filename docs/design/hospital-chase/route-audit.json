@@ -1,0 +1,837 @@
+{
+  "disclaimer": "Approximate half-metre same-floor static-grid connectivity with all proposed pallets represented by Roman thickness 0.22 as a conservative barrier proxy. Doors/devices excluded; no proposed window links, no real gameplay nav or collision change.",
+  "checks": [
+    {
+      "profile": "compact",
+      "floor": 11,
+      "beforeLargest": 13977,
+      "afterLargest": 13972,
+      "checks": [
+        {
+          "id": "HW05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW06",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW07",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW08",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW09",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW10",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW11",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP04",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "standard",
+      "floor": 10,
+      "beforeLargest": 25081,
+      "afterLargest": 25074,
+      "checks": [
+        {
+          "id": "HW01",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW02",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW03",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW04",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP01",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP02",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP03",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "standard",
+      "floor": 11,
+      "beforeLargest": 54706,
+      "afterLargest": 54686,
+      "checks": [
+        {
+          "id": "HW05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW06",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW07",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW08",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW09",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW10",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW11",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW12",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW13",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP04",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP06",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP07",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP08",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP09",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "large",
+      "floor": 10,
+      "beforeLargest": 25081,
+      "afterLargest": 25074,
+      "checks": [
+        {
+          "id": "HW01",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW02",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW03",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW04",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP01",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP02",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP03",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "large",
+      "floor": 11,
+      "beforeLargest": 54722,
+      "afterLargest": 54702,
+      "checks": [
+        {
+          "id": "HW05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW06",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW07",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW08",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW09",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW10",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW11",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW12",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW13",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP04",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP06",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP07",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP08",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP09",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "large",
+      "floor": 12,
+      "beforeLargest": 20142,
+      "afterLargest": 20123,
+      "checks": [
+        {
+          "id": "HW15",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW16",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW17",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW18",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW19",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW20",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW21",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP10",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP11",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP12",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP13",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP14",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "full",
+      "floor": 10,
+      "beforeLargest": 25081,
+      "afterLargest": 25074,
+      "checks": [
+        {
+          "id": "HW01",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW02",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW03",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW04",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP01",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP02",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP03",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "full",
+      "floor": 11,
+      "beforeLargest": 56279,
+      "afterLargest": 56259,
+      "checks": [
+        {
+          "id": "HW05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW06",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW07",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW08",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW09",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW10",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW11",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW12",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW13",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW14",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP04",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP05",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP06",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP07",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP08",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP09",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "full",
+      "floor": 12,
+      "beforeLargest": 22717,
+      "afterLargest": 22698,
+      "checks": [
+        {
+          "id": "HW15",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW16",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW17",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW18",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW19",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW20",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW21",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW22",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW23",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP10",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP11",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP12",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP13",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP14",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    },
+    {
+      "profile": "full",
+      "floor": 13,
+      "beforeLargest": 23008,
+      "afterLargest": 23005,
+      "checks": [
+        {
+          "id": "HW24",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW25",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HW26",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        },
+        {
+          "id": "HP15",
+          "beforeConnected": true,
+          "afterConnected": true,
+          "padsFoundBefore": true,
+          "padsFoundAfter": true
+        }
+      ],
+      "stationEntrySplits": []
+    }
+  ]
+}

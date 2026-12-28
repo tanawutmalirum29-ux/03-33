@@ -1,0 +1,636 @@
+{
+  "status": "proposal_only",
+  "base_commit": "e06a28554b92b5ab1e2e3d9edda08d852e449a89",
+  "units": "metres; X east,Z south; floors 10=B1,11=F1,12=F2,13=roof",
+  "rules": {
+    "windowWidth": 1.25,
+    "windowSill": 0.85,
+    "brokenSill": 0.65,
+    "openingHeight": 1.55,
+    "landingOffset": 0.85,
+    "sampleLateral": 0.18,
+    "sampleNormal": 0.07,
+    "breakTimeSource": "ROMAN_WALL.breakTime",
+    "palletTop": 1.05,
+    "palletDrop": 0.45,
+    "palletThickness": 0.18
+  },
+  "windows": [
+    {
+      "id": "HW01",
+      "floor": 10,
+      "x": -29,
+      "z": -30.52,
+      "axis": "z",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "B1-002",
+      "roomB": "B1-001",
+      "kind": "broken"
+    },
+    {
+      "id": "HW02",
+      "floor": 10,
+      "x": 15,
+      "z": -31.52,
+      "axis": "z",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "B1-007",
+      "roomB": "B1-008",
+      "kind": "broken"
+    },
+    {
+      "id": "HW03",
+      "floor": 10,
+      "x": -26,
+      "z": 31.48,
+      "axis": "z",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "B1-011",
+      "roomB": "B1-012",
+      "kind": "broken"
+    },
+    {
+      "id": "HW04",
+      "floor": 10,
+      "x": 34.2,
+      "z": 30.88,
+      "axis": "z",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "B1-004",
+      "roomB": null,
+      "kind": "window"
+    },
+    {
+      "id": "HW05",
+      "floor": 11,
+      "x": -39.13,
+      "z": -11.5,
+      "axis": "x",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-005",
+      "roomB": null,
+      "kind": "window"
+    },
+    {
+      "id": "HW06",
+      "floor": 11,
+      "x": -21,
+      "z": -17.82,
+      "axis": "z",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-005",
+      "roomB": "F1-001",
+      "kind": "broken"
+    },
+    {
+      "id": "HW07",
+      "floor": 11,
+      "x": -2.73,
+      "z": -11.5,
+      "axis": "x",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-010",
+      "roomB": null,
+      "kind": "window"
+    },
+    {
+      "id": "HW08",
+      "floor": 11,
+      "x": -1,
+      "z": 13.38,
+      "axis": "z",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-002",
+      "roomB": null,
+      "kind": "window"
+    },
+    {
+      "id": "HW09",
+      "floor": 11,
+      "x": 12.5,
+      "z": 17.18,
+      "axis": "z",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-007",
+      "roomB": "F1-004",
+      "kind": "window"
+    },
+    {
+      "id": "HW10",
+      "floor": 11,
+      "x": -15.5,
+      "z": 34.67,
+      "axis": "z",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-020",
+      "roomB": "F1-019",
+      "kind": "broken"
+    },
+    {
+      "id": "HW11",
+      "floor": 11,
+      "x": 24.38,
+      "z": -8.2,
+      "axis": "x",
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": null,
+      "roomB": "F1-036",
+      "kind": "window"
+    },
+    {
+      "id": "HW12",
+      "floor": 11,
+      "x": 33,
+      "z": -13.82,
+      "axis": "z",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-008",
+      "roomB": "F1-012",
+      "kind": "broken"
+    },
+    {
+      "id": "HW13",
+      "floor": 11,
+      "x": -27,
+      "z": 17.78,
+      "axis": "z",
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "roomA": "F1-013",
+      "roomB": "F1-014",
+      "kind": "broken"
+    },
+    {
+      "id": "HW14",
+      "floor": 11,
+      "x": 32.5,
+      "z": -6.33,
+      "axis": "z",
+      "profiles": [
+        "full"
+      ],
+      "roomA": "F1-037",
+      "roomB": "F1-038",
+      "kind": "broken"
+    },
+    {
+      "id": "HW15",
+      "floor": 12,
+      "x": -34,
+      "z": -13.52,
+      "axis": "z",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "roomA": "F2-002",
+      "roomB": "F2-009",
+      "kind": "window"
+    },
+    {
+      "id": "HW16",
+      "floor": 12,
+      "x": 2.88,
+      "z": -10.5,
+      "axis": "x",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "roomA": "F2-001",
+      "roomB": null,
+      "kind": "window"
+    },
+    {
+      "id": "HW17",
+      "floor": 12,
+      "x": 32.5,
+      "z": -7.13,
+      "axis": "z",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "roomA": "F2-048",
+      "roomB": "F2-049",
+      "kind": "broken"
+    },
+    {
+      "id": "HW18",
+      "floor": 12,
+      "x": -28,
+      "z": 17.78,
+      "axis": "z",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "roomA": "F2-013",
+      "roomB": "F2-014",
+      "kind": "broken"
+    },
+    {
+      "id": "HW19",
+      "floor": 12,
+      "x": 41,
+      "z": 13.38,
+      "axis": "z",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "roomA": "F2-018",
+      "roomB": null,
+      "kind": "window"
+    },
+    {
+      "id": "HW20",
+      "floor": 12,
+      "x": -5.22,
+      "z": 8.4,
+      "axis": "x",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "roomA": "F2-038",
+      "roomB": null,
+      "kind": "window"
+    },
+    {
+      "id": "HW21",
+      "floor": 12,
+      "x": -34,
+      "z": -36.63,
+      "axis": "z",
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "roomA": "F2-005",
+      "roomB": "F2-006",
+      "kind": "broken"
+    },
+    {
+      "id": "HW22",
+      "floor": 12,
+      "x": 26,
+      "z": -36.63,
+      "axis": "z",
+      "profiles": [
+        "full"
+      ],
+      "roomA": "F2-023",
+      "roomB": "F2-024",
+      "kind": "broken"
+    },
+    {
+      "id": "HW23",
+      "floor": 12,
+      "x": -32.5,
+      "z": 6.88,
+      "axis": "z",
+      "profiles": [
+        "full"
+      ],
+      "roomA": "F2-054",
+      "roomB": "F2-053",
+      "kind": "broken"
+    },
+    {
+      "id": "HW24",
+      "floor": 13,
+      "x": -25,
+      "z": 12.28,
+      "axis": "z",
+      "profiles": [
+        "full"
+      ],
+      "roomA": null,
+      "roomB": "RF-005",
+      "kind": "window"
+    },
+    {
+      "id": "HW25",
+      "floor": 13,
+      "x": 21,
+      "z": -7.12,
+      "axis": "z",
+      "profiles": [
+        "full"
+      ],
+      "roomA": "RF-006",
+      "roomB": null,
+      "kind": "broken"
+    },
+    {
+      "id": "HW26",
+      "floor": 13,
+      "x": 39,
+      "z": 16.28,
+      "axis": "z",
+      "profiles": [
+        "full"
+      ],
+      "roomA": "RF-004",
+      "roomB": null,
+      "kind": "window"
+    }
+  ],
+  "pallets": [
+    {
+      "id": "HP01",
+      "floor": 10,
+      "x": 5,
+      "z": -33.55,
+      "axis": "x",
+      "width": 1.83,
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ระหว่างปั๊มน้ำ–ชันสูตร",
+      "mount": "walls",
+      "hinge": "negative"
+    },
+    {
+      "id": "HP02",
+      "floor": 10,
+      "x": 35.1,
+      "z": 33.95,
+      "axis": "x",
+      "width": 1.63,
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ทางข้างรถกู้ชีพ–ห้องน้ำหญิง",
+      "mount": "walls",
+      "hinge": "positive"
+    },
+    {
+      "id": "HP03",
+      "floor": 10,
+      "x": 10.9,
+      "z": 33.95,
+      "axis": "x",
+      "width": 1.63,
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ทางข้างป้อมยาม–ห้องน้ำชาย",
+      "mount": "walls",
+      "hinge": "negative"
+    },
+    {
+      "id": "HP04",
+      "floor": 11,
+      "x": -6.2,
+      "z": -15.55,
+      "axis": "x",
+      "width": 1.83,
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ช่องเอกซเรย์–CT",
+      "mount": "walls",
+      "hinge": "positive"
+    },
+    {
+      "id": "HP05",
+      "floor": 11,
+      "x": 16.5,
+      "z": 9.35,
+      "axis": "z",
+      "width": 2.13,
+      "profiles": [
+        "compact",
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ทางแคบหลังเก็บของ 1",
+      "mount": "walls",
+      "hinge": "negative"
+    },
+    {
+      "id": "HP06",
+      "floor": 11,
+      "x": 24.46,
+      "z": 9.35,
+      "axis": "z",
+      "width": 2.13,
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ทางแคบหลังเก็บของ 2",
+      "mount": "walls",
+      "hinge": "positive",
+      "note": "Excluded Compact: all-down raster test found no alternate walking path around this board; retain Standard/Large/Full only."
+    },
+    {
+      "id": "HP07",
+      "floor": 11,
+      "x": -14,
+      "z": 14.95,
+      "axis": "x",
+      "width": 1.83,
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ช่องครัว–เวชระเบียน",
+      "mount": "walls",
+      "hinge": "negative"
+    },
+    {
+      "id": "HP08",
+      "floor": 11,
+      "x": -29.8,
+      "z": 9.35,
+      "axis": "z",
+      "width": 2.13,
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ทางแคบหลังทำแผล 1",
+      "mount": "walls",
+      "hinge": "positive"
+    },
+    {
+      "id": "HP09",
+      "floor": 11,
+      "x": 17,
+      "z": -15.55,
+      "axis": "x",
+      "width": 1.83,
+      "profiles": [
+        "standard",
+        "large",
+        "full"
+      ],
+      "name": "ช่อง MRI–แล็บ",
+      "mount": "walls",
+      "hinge": "negative"
+    },
+    {
+      "id": "HP10",
+      "floor": 12,
+      "x": -22.05,
+      "z": -9.6,
+      "axis": "z",
+      "width": 2.63,
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "name": "ทางหลัง VIP 2–ผ่าตัด 3",
+      "mount": "walls",
+      "hinge": "positive"
+    },
+    {
+      "id": "HP11",
+      "floor": 12,
+      "x": 13.9,
+      "z": -15.05,
+      "axis": "x",
+      "width": 2.03,
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "name": "ช่อง ICU–ICU 2",
+      "mount": "walls",
+      "hinge": "negative"
+    },
+    {
+      "id": "HP12",
+      "floor": 12,
+      "x": -14,
+      "z": 14.95,
+      "axis": "x",
+      "width": 1.83,
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "name": "ช่องผู้ป่วยรวม 2–3",
+      "mount": "walls",
+      "hinge": "positive"
+    },
+    {
+      "id": "HP13",
+      "floor": 12,
+      "x": 14,
+      "z": 14.95,
+      "axis": "x",
+      "width": 1.83,
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "name": "ช่องผู้ป่วยรวม 4–5",
+      "mount": "walls",
+      "hinge": "negative"
+    },
+    {
+      "id": "HP14",
+      "floor": 12,
+      "x": 30.2,
+      "z": 9.35,
+      "axis": "z",
+      "width": 2.13,
+      "profiles": [
+        "large",
+        "full"
+      ],
+      "name": "ทางแคบหลังคลังผ้า–ห้องน้ำ",
+      "mount": "walls",
+      "hinge": "positive"
+    },
+    {
+      "id": "HP15",
+      "floor": 13,
+      "x": -31.5,
+      "z": 20,
+      "axis": "x",
+      "width": 2.0,
+      "profiles": [
+        "full"
+      ],
+      "name": "ช่องเครื่องปรับอากาศฝั่งตะวันตก",
+      "mount": "equipment-stand",
+      "hinge": "negative"
+    }
+  ]
+}
