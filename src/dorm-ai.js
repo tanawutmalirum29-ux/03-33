@@ -11,6 +11,7 @@ import { available, neededZone, objectives, recommendationObjectives, target, ro
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
+import {HUMAN_SNEAK,HUMAN_SPRINT} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import { canRescue, rescueAction, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
@@ -464,7 +465,7 @@ export function dormSurvivor(game,p,dt){
   // past that area instead of deriving its exact coordinates from the host.
   const cue=roundHunters(game).map(h=>asHunter(game,h,()=>isCloaked(h)?cloakSound(game,p):normalStepCue(game,p))).filter(Boolean).sort((a,b)=>a.distance-b.distance)[0];
   const quiet=!!cue&&!seen&&cue.distance<=5;
-  const {straight,...walk}=direction(game,p,job.at,dt,quiet?1.3:4.7,!quiet&&!seen&&job.kind==="work");
+  const {straight,...walk}=direction(game,p,job.at,dt,quiet?HUMAN_SNEAK:HUMAN_SPRINT,!quiet&&!seen&&job.kind==="work");
   if(job.kind==="work"&&b.job===job&&available(game,job.key)&&(walk.use||Math.hypot(walk.forward||0,walk.right||0)>.01))markDormBotIntent(p,job.key,now);
   const input={...walk,run:!quiet,crouch:quiet};
   return straight&&b.job===job?rememberWalk(game,p,job.at,input,job.key):input;

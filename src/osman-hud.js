@@ -1,9 +1,9 @@
-import {cameraControl,cameraPortal,OSMAN} from "./osman-world.js";
+import {cameraPortal,OSMAN} from "./osman-world.js";
 // Only authored camera coordinates are used. The heading is local to the
 // viewing actor and does not expose other-world actor positions.
 export function osmanCameraBearing(status,self,yaw,visible=()=>true){
- if(!status||self?.type!=="osman"||status.inside||status.capture>0||status.readyCamera)return null;
- const pointFor=status.portal?cameraPortal:cameraControl;
+ if(!status||self?.type!=="osman"||status.inside||status.approaching||status.capture>0||status.readyCamera)return null;
+ const pointFor=status.portal?cameraPortal:c=>c;
  const points=(status.cameras||[]).filter(c=>c.floor===self.floor).map(pointFor);
  const rank=p=>Math.hypot(p.x-self.x,p.z-self.z);
  points.sort((a,b)=>rank(a)-rank(b));

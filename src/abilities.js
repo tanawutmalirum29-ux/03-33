@@ -62,7 +62,7 @@ export const ghosts = {
   shadow: {name:characterName("shadow"),skill:"เลื้อยตามเงา",cooldown:20,duration:0,
     detail: "กดสกิลใกล้กำแพงเพื่อเลื้อยตามผนังหรือพุ่งไปยังเงาถัดไป กดซ้ำเพื่อคืนร่าง" },
 };
-export const OSMAN_ABILITY=Object.freeze({name:characterName("osman"),skill:"โลกภาพถ่าย",cooldown:90,duration:0,detail:"ถ่ายภาพจากกล้องไม้เพื่อเปิดโลกภาพถ่าย ภาพที่ยังล้มเมื่อโลกปิดจะทำให้ตัวจริงเสียหัวใจโดยไม่ถึงตาย ผู้รอดชีวิตชุบภาพตนเองได้ · กดสกิลในโลกภาพถ่ายเพื่อกลับ ณ จุดที่ยืน"});
+export const OSMAN_ABILITY=Object.freeze({name:characterName("osman"),skill:"โลกภาพถ่าย",cooldown:90,duration:0,detail:"กดสกิลใกล้กล้องไม้จากด้านไหนก็ได้ ออสมันจะเดินไปด้านหลังแล้วถ่ายภาพเพื่อเปิดโลกภาพถ่าย ภาพที่ยังล้มเมื่อโลกปิดจะทำให้ตัวจริงเสียหัวใจโดยไม่ถึงตาย ผู้รอดชีวิตชุบภาพตนเองได้ · กดสกิลในโลกภาพถ่ายเพื่อกลับ ณ จุดที่ยืน"});
 ghosts.osman=OSMAN_ABILITY;
 export const skillOf = (actor) => actor.job ? jobs[actor.job] : actor.type==="osman"?OSMAN_ABILITY:ghosts[actor.type];
 export function boost(actor,running=true) {

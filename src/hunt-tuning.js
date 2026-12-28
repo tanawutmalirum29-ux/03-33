@@ -4,10 +4,8 @@ import { photoDimension } from "./world-dimension.js";
 // Ordinary movement: every ghost is faster than a human in the same mode.
 // Slows, stuns, committed attacks, temporary career/perk boosts and
 // obstacles remain explicit counterplay rather than hidden speed cheats.
-export const HUMAN_WALK=2.9;
-export const HUMAN_SPRINT=4.7;
-export const BASE_SPEED=3.65;
-export const GHOST_SPRINT=5.8;
+import {BASE_SPEED,HUMAN_WALK,GHOST_SPRINT,WALK_SCALE} from "./movement-speeds.js";
+export {BASE_SPEED,HUMAN_WALK,HUMAN_SPRINT,GHOST_SPRINT} from "./movement-speeds.js";
 export const GHOST_PROFILES=Object.freeze({
  easy:Object.freeze({speed:.85,memory:1.8,soundMemory:1.8,maxSoundMemory:9,patrol:34,chase:5.08,scan:5.5}),
  normal:Object.freeze({speed:1,memory:3.2,soundMemory:3.5,maxSoundMemory:14,patrol:27,chase:5.43,scan:3.8}),
@@ -16,8 +14,8 @@ export const GHOST_PROFILES=Object.freeze({
 export const ghostProfile=g=>GHOST_PROFILES[g.difficulty]||GHOST_PROFILES.normal;
 export const teamHunt=game=>(game.investigation?.teamSize??Object.keys(game.players||{}).length)>1;
 export function botSpeed(game){
- const base=BASE_SPEED+(game.stage==="search"?0:.12)+(game.stage==="exit"?.12:0);
- return Math.max(HUMAN_WALK+.15,Math.min(4.35,base*ghostProfile(game.ghost).speed*(1+huntPressure(game))));
+ const base=BASE_SPEED+WALK_SCALE*((game.stage==="search"?0:.12)+(game.stage==="exit"?.12:0));
+ return Math.max(HUMAN_WALK+.15*WALK_SCALE,Math.min(4.35*WALK_SCALE,base*ghostProfile(game.ghost).speed*(1+huntPressure(game))));
 }
 export const patrolInterval=game=>teamHunt(game)?ghostProfile(game.ghost).patrol:8;
 export function botChaseSpeed(game){

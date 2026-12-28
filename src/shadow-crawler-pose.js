@@ -1,5 +1,5 @@
 import * as T from "three";
-import {BASE_SPEED,GHOST_SPRINT} from "./hunt-tuning.js";
+import {BASE_SPEED,GHOST_SPRINT} from "./movement-speeds.js";
 import {SHADOW} from "./shadow-skill.js";
 import {height,onStair} from "./stairs.js";
 import {crossStair} from "./dorm-plan.js";
@@ -82,13 +82,13 @@ function changeForm(r,state,dt){
  }
 }
 
-// Walk and sprint share a stride. Above walking speed, only the distance
-// advancing the phase changes. The planted boot tracks the ground.
+// The slow stalking step has double support. At speed the longer swing
+// clears the ground, with the shoulders and wrists trailing the hips.
 function gait(r,state,dt,yaw){
  const g=r.gait,paused=state.delay||state.stun||state.active===false||state.wardrobeSearch||state.doorPush||state.listenTime;
  const speed=paused?0:clamp(Number(state.moving)||0,0,GHOST_SPRINT*1.3);
  const k=dt?1-Math.exp(-dt*13):1;
- r.speed=lerp(r.speed,Math.min(speed,BASE_SPEED),k);
+ r.speed=lerp(r.speed,speed,k);
  g.weight=lerp(g.weight,smoothstep(speed,0,.85),k);
  r.crouch=lerp(r.crouch,Number(!!state.crouch),k);
  const vx=state.motionX||0,vz=state.motionZ||0;
@@ -98,61 +98,67 @@ function gait(r,state,dt,yaw){
   const angle=current+Math.atan2(sin(diff),cos(diff))*(g.weight<.1?1:k);
   g.dirX=sin(angle);g.dirZ=cos(angle);
  }
- const pace=r.speed/BASE_SPEED,cycle=.84+.71*pace;
- r.phase=(r.phase+dt*(speed||r.speed*.32)/cycle)%1;
- const duty=.51,stride=cycle*duty*.5*g.weight;
- const step=2*PI*r.phase,transfer=sin(step);
- g.swing=cos(step)*g.weight;
- const sway=.011*transfer*g.weight;
- const drop=.025+.038*pace,bob=(.013+.022*pace)*transfer**2;
+ const pace=clamp(r.speed/BASE_SPEED,0,1);
+ const run=g.run=smoothstep(r.speed,BASE_SPEED,GHOST_SPRINT);
+ const cycle=(.82+.66*pace+.77*run)*(1-.24*r.crouch-.22*Math.abs(g.dirX));
+ r.phase=(r.phase+dt*(speed||r.speed*.22)/cycle)%1;
+ const duty=.59-.19*run+.046*r.crouch,stride=cycle*duty*.5*g.weight;
+ const step=2*PI*r.phase,transfer=sin(step-.18);
+ g.swing=cos(step-.12)*g.weight;
+ g.load=transfer*g.weight;
+ const sway=-.026*g.load;
+ const drop=.038+.043*pace+.02*run,bob=(.026+.023*run)*transfer**2;
  const sag=smoothstep(state.stun||0,0,.34)*smoothstep(r.stunAge,0,.32);
  const lunge=shadowLunge(state)*(1-g.weight);
  const height=.976-.107*lunge-(drop-bob)*g.weight-.142*sag-.19*r.crouch-.19*(1-r.revive);
  r.pelvis.position.set(sway+.036*lunge,height,.125*lunge-.058*sag);
- r.pelvis.rotation.set(0,.052*g.swing*g.dirZ,.012*transfer*g.weight);
+ r.pelvis.rotation.set(0,.082*g.swing*g.dirZ,.033*g.load);
  // Keep both feet close to the centre line, allowing room to sidestep.
  const halfWidth=lerp(.096,.073,g.weight)+.065*Math.abs(g.dirX)*g.weight+.02*lunge;
- const backset=.032*pace*g.weight*Math.abs(g.dirZ);
+ const backset=.015*pace*g.weight*Math.abs(g.dirZ);
  for(let i=0;i<2;i++){
   const l=r.legs[i],u=(r.phase+i*.5)%1;
   const lift=clamp((u-duty)/(1-duty),0,1);
   const reach=u<duty?1-2*u/duty:2*smoothstep(lift,0,1)-1;
   const roll=(u<duty?.24*smoothstep(u/duty,.79,1)-.11*(1-smoothstep(u/duty,0,.2)):
     .24-.35*smoothstep(lift,0,1))*g.weight*g.dirZ;
-  const rise=.044*sin(lift*PI)*g.weight;
+  const arc=sin(lift*PI);
+  const rise=(.074+.093*run-.035*r.crouch)*arc*(1+.23*cos(PI*lift))*g.weight;
   const travel=reach*stride;
   const heel=roll<0?-.07:.196;
-  const x=l.side*halfWidth+g.dirX*travel*.15;
+  const x=l.side*Math.max(.071,halfWidth+l.side*g.dirX*travel);
+  const pass=.118*arc*Math.abs(g.dirX)*g.weight;
   const liftBoot=i===1?.069*sin(PI*lunge):0;
-  g.foot.set(x,.083+rise+heel*sin(roll)+liftBoot,g.dirZ*travel-backset+(i===1?.37:-.071)*lunge);
+  g.foot.set(x,.083+rise+heel*sin(roll)+liftBoot,g.dirZ*travel+pass-backset+(i===1?.37:-.071)*lunge);
   g.footQ.setFromAxisAngle(g.x.set(1,0,0),roll);
   solveGroundLeg(r,l,g.foot,g);
  }
 }
 
 function body(r,state,dt,time){
- const {swing,weight,dirX,dirZ}=r.gait;
+ const {swing,weight,dirX,dirZ,load,run}=r.gait;
  const b=r.blend,breath=sin(time*2.1),portrait=!!state.portrait;
  const fall=state.hearts===0?smoothstep(10-(state.respawnRemaining??9.2),0,.51):0;
  const inspect=hospitalInspect(state.wardrobeSearch);
  const push=state.doorPush ? .5+.5*sin(time*10) : 0;
  r.motion.rotation.set(1.46*fall,0,.09*fall);
  r.motion.position.y=.19*fall;
- r.spine.rotation.set(.036+.014*breath+(.011*dirZ-.029)*weight+.41*r.crouch+.55*(1-r.revive)+.71*inspect+.24*push,
-  -.092*swing*dirZ-(portrait?.18:0),.021*sin(time*1.23)-.05*dirX*weight);
- r.head.rotation.set(clamp(state.lookPitch??state.pitch??0,-.42,.46)*.7+.16*inspect+.16*r.crouch-.047*weight*(1-b),
+ r.spine.rotation.set(.036+.014*breath+(.045+.102*run)*dirZ*weight+.011*load*load+.41*r.crouch+.55*(1-r.revive)+.71*inspect+.24*push,
+  -.162*swing*dirZ-(portrait?.18:0),-.052*load+.021*sin(time*1.23)-.05*dirX*weight);
+ r.head.rotation.set(clamp(state.lookPitch??state.pitch??0,-.42,.46)*.7+.16*inspect+.16*r.crouch-(.021+.06*run)*weight*(1-b),
   clamp(state.lookYaw||0,portrait?-1.37:-.91,portrait?1.37:.91)+.046*sin(time*1.53),-.036+.022*breath-(state.listenTime?.23:0));
  // Let the hands hang beside the coat. The opposite foot drives a small
  // pendulum swing, with the wrist trailing the shoulder slightly.
  const spread=.087+.008*breath+.024*Math.abs(dirX)*weight;
- const wristLag=.024*sin(2*PI*r.phase)*weight;
+ const wristLag=.079*sin(2*PI*r.phase-.49)*weight;
  for(const a of r.arms){
-  const s=a.side,arm=-s*swing*dirZ;
-  a.shoulder.rotation.set(.078+.13*arm-.47*inspect-.87*push,
-   .053*s+.036*dirX*swing,s*spread);
-  a.elbow.rotation.set(-.177-.018*weight+.024*arm-.36*inspect-.41*push,0,0);
-  a.wrist.rotation.set(.084+.035*arm+s*wristLag,-s*(1.1+.21*weight),s*.042);
-  a.fingers.rotation.x=-.083-.067*sin(time*1.8+s);
+  const s=a.side,arm=-s*cos(2*PI*r.phase-.31)*weight*dirZ;
+  const trail=s*load*dirZ;
+  a.shoulder.rotation.set(.081+(.279+.19*run)*arm+.077*run*weight-.47*inspect-.87*push,
+   .053*s+.036*dirX*swing,s*(spread+.024*trail+.048*run*weight));
+  a.elbow.rotation.set(-.17-(.072+.34*run)*weight+.108*arm-.061*trail-.36*inspect-.41*push,0,0);
+  a.wrist.rotation.set(.066+.056*arm+s*wristLag,-s*(.94+.15*weight-.12*arm),s*(.042+.043*trail));
+  a.fingers.rotation.x=-.083-.067*sin(time*1.8+s)-.088*trail;
  }
  shadowCombatPose(r,state);
  // Close the elbows and hem before the dive. On reform the feet settle

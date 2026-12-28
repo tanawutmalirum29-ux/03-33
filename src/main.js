@@ -1,4 +1,4 @@
-import {osmanState,osmanPublicStatus,cameraControl} from "./osman-world.js";
+import {osmanState,osmanPublicStatus} from "./osman-world.js";
 import {photoDimension} from "./world-dimension.js";
 import {romanReady,romanWallPreview,nearestBreak,romanBreakRemaining} from "./roman-wall.js";
 import {characterName,syncCharacterNameLabels} from "./character-names.js";
@@ -1652,7 +1652,7 @@ function useSkill() {
   if(actor()?.job==="psychologist"&&!therapyReady(game,actor()))return;
   if(actor()?.job==="magician"&&!magicianReady(game,actor()))return;
   if(actor()?.type==="cursedDoll")return requestCursedDoll(0);
-  if(actor()?.type==="osman"){if(active()&&(getOsmanStatus()?.readyCamera||getOsmanStatus()?.returnReady))skill=true;else notice("ยังถ่ายภาพไม่ได้ · เข้าหลังกล้องเมื่อพร้อม",1100);return;}
+  if(actor()?.type==="osman"){if(active()&&(getOsmanStatus()?.readyCamera||getOsmanStatus()?.returnReady))skill=true;else notice("ยังถ่ายภาพไม่ได้ · เข้าใกล้กล้องไม้เมื่อพร้อม",1100);return;}
   if(actor()?.job==="journalist")return; // hold R or the skill pointer
   if(hunting()&&hunterSkillBlocked(actor()))return;
   if (!active() || spectating() || downed() || hiding() || (immobilised()&&!canBreakLight(actor())) || actor().recharge) return;
@@ -2673,6 +2673,12 @@ function update(now, dt) {
   if(game.result){stopExitOpeningSounds();if(localImpactFrame(now))return;}
   const priorRespawn=ownHunter()?.respawnSeq??0,priorDead=deadHunter();
   if (priorDead) {clearControls();}
+  else if(hunting()&&actor()?.osmanPhoto&&view.perspective!==FREE_ORBIT){
+    const turn=actor().yaw-Math.PI-view.yaw;
+    const k=1-Math.exp(-dt*12);
+    view.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k;
+    view.pitch+=(actor().pitch-view.pitch)*k;
+  }
   else if ((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor())))) {
     view.yaw = actor().yaw - Math.PI;
     view.pitch = actor().pitch;

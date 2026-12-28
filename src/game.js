@@ -1,4 +1,4 @@
-import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
+import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,walkToOsmanCamera,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {assignRoundSpawns} from "./round-spawn.js";
 import {photoDimension,samePhotoDimension} from "./world-dimension.js";
@@ -67,6 +67,7 @@ import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
+import {GHOST_SNEAK,HUMAN_SNEAK,WALK_SCALE} from "./movement-speeds.js";
 import { BASE_SPEED, GHOST_SPRINT, HUMAN_WALK, HUMAN_SPRINT, botChaseSpeed, ghostProfile, teamHunt, botCanFollowCue, rememberBotKnockdown } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
@@ -364,7 +365,7 @@ function projectState(game,slot,batch){
 }
 
 function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceScale=1) {
-  if(!crawl&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
+  if(!crawl&&!player.osmanPhoto&&(player.bot||player.type&&player.slot==null)&&!player.attack&&botVault(game,player,input))return;
   const before=osmanState(game)?{...player}:null;
   const { yaw, forward, right, run } = input;
   // Stationary actors cannot cross a stair or a door. Their interaction
@@ -373,7 +374,7 @@ function move(game, player, input, dt, sprint = RULES.sprint, crawl=false, paceS
     if(player.type)applyNoviceField(game,player);
     return;
   }
-  const pace=(crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?1.45:1.3):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run))*(player.type==="osman"?OSMAN.speed:1);
+  const pace=(crawl?RESCUE_RULES.crawl:input.crouch===true?(player===game.ghost?GHOST_SNEAK:HUMAN_SNEAK):(run?sprint:player===game.ghost?RULES.ghostSpeed:RULES.walk)*boost(player,run))*(player.type==="osman"?OSMAN.speed:1);
   const amount = (pace * paceScale * (player.type?noviceSlow(game,player):1) * dt) / Math.max(1, Math.hypot(forward, right));
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   const x = player.x + (cos * right - sin * forward) * amount;
@@ -553,13 +554,20 @@ function haunt(game, inputs, dt) {
     tickAttack(game,dt);
     return;
   }
-  if(g.type==="osman"&&g.osmanPhoto){if(input&&Math.hypot(input.forward||0,input.right||0)>.12)cancelOsmanCapture(game);return;}
+  const moving=!!input&&Math.hypot(input.forward||0,input.right||0)>.12;
+  if(g.type==="osman"&&g.osmanPhoto){
+    walkToOsmanCamera(game,dt,moving,(yaw,distance)=>{
+      const pace=RULES.ghostSpeed*OSMAN.speed*boost(g,false)*noviceSlow(game,g);
+      move(game,g,{yaw:yaw-Math.PI,forward:Math.min(1,distance/(dt*pace)),right:0,run:false},dt);
+    });
+    return;
+  }
   const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>!p.echo&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
   if(osmanGoal?.waitAtCamera&&distance(g,osmanGoal.point)<.2)return;
   if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
   if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){
     const c=osmanState(game)?.cameras.find(c=>osmanCaptureReady(game,g,c.id));
-    if(c&&beginOsmanCapture(game,g,c.id))return;
+    if(c&&beginOsmanCapture(game,g,c.id,moving))return;
   }
   if(g.perk==="trace"&&!controlled&&!photoDimension(g)){
     if(g.traceChannel){tickTrace(game,g,dt);return;}
@@ -609,7 +617,7 @@ function haunt(game, inputs, dt) {
         return;
       }
       if(controlled&&input)shadowWalk(game,g,input,dt,(input.run?RULES.ghostSprint:RULES.ghostSpeed)*boost(g,input.run)*noviceSlow(game,g),h=>applyNoviceField(game,h));
-      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,Math.min(3,RULES.ghostSpeed)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
+      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,Math.min(3*WALK_SCALE,RULES.ghostSpeed)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
       else if(!inShadowZone(game,g))endShadow(g,"outside-zone");
       return;
     }
@@ -914,7 +922,7 @@ export function step(game, inputs, dt) {
   // dashes keep their locked direction and frozen ghosts cannot turn.
   for(const g of hunters(game))asHunter(game,g,()=>{
   const look=game.ghost.slot!==null&&inputs[game.ghost.slot],hunter=game.ghost;
-  if(look&&hunter.active&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!swinging(hunter)&&!dashing(hunter)&&Number.isFinite(look.yaw))hunter.yaw=look.yaw+Math.PI;
+  if(look&&hunter.active&&!hunter.delay&&!hunter.stun&&!hunter.frozen&&!hunter.osmanPhoto&&!swinging(hunter)&&!dashing(hunter)&&Number.isFinite(look.yaw))hunter.yaw=look.yaw+Math.PI;
   });
   // Torch stays on during Blackout cloak, but only a valid beam target
   // incurs extra battery drain.

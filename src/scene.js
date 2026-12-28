@@ -436,7 +436,7 @@ export function createScene(canvas) {
     obj.name=job;obj.userData.osmanLiveColor=true;scene.add(obj);friends[slot]=obj;
     return obj;
   }
-  const osmanVisual=createOsmanVisual(scene,materials,releaseModel,colors);
+  const osmanVisual=createOsmanVisual(scene,materials,releaseModel,colors,u);
   const memory = [makeMemoryFigure(materials,colors[1],1), makeMemoryFigure(materials,colors[3],3)];
   for(const obj of memory){scene.add(obj);obj.visible=false;}
   const stage = createStage({ scene, build, glow, sign, rig, camera, u, vision, ghost, selectGhost, poseGhost, wardGlow, friends:memory, tex, materials });
@@ -798,7 +798,7 @@ export function createScene(canvas) {
       vision.appearance(ghost, null);
     }
     ghost.position.set(g?.x ?? titlePortrait.x, g ? height(g)+vaultLift(g) : 0, g?.z ?? titlePortrait.z);
-    ghost.rotation.set(0,third&&hunting?aim.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
+    ghost.rotation.set(0,third&&hunting&&!g?.osmanPhoto?aim.yaw+PI:(g?.yaw ?? titlePortrait.yaw),0);
     veilFX?.update(game,spectating||feed?null:self,model,ghost.visible,hunting,third,dt,view.reduceHaunt);
     const shadows=game&&self&&!hunting&&!spectating&&!feed?cloakShadowHints(game,self):[];
     // Preserve the faint 18% floor contact shadow for each cloaked hunter.
@@ -1023,10 +1023,11 @@ export function createScene(canvas) {
       lens.position.set(0,center,z);
       lens.lookAt(0,center,-2.55);
       obj.position.set(0,0,-2.55);
-      obj.rotation.y=.15;
+      obj.rotation.y=type==="osman"?.52:.15;
       // A portrait is a single frame. Settle the pose before taking it.
       if(human)poseHuman(obj,{moving:0,light:true,photoAiming:type==="journalist",
         therapy:type==="psychologist",action:type==="novice"?"skill":type==="engineer"?"taskLink":"",actionProgress:.5},0,.1);
+      else if(type==="osman")poseGhost(obj,{active:true,type,lookYaw:-.32,lookPitch:.24},0,.1);
       else poseGhost(obj,{active:true,moving:0,type},1,.1);
       u.lamp.value=.85;u.exposure.value=1.3;
       renderer.render(scene,lens);
