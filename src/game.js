@@ -6,7 +6,7 @@ import {scoreEchoEffect} from "./echo.js";
 import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill,scoreSkillEpisode} from "./score-system.js";
 import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
-import {placeRomanWall,dropPallet,beginVault,tickVault,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
+import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
 import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
 import {inShadowZone} from "./shadow-zone.js";
@@ -820,7 +820,7 @@ function settleVaultImpact(game,p){
  const at={x:p.x,z:p.z,floor:p.floor,gx:hit.gx,gz:hit.gz,...(game.dorm?{v2:true}:{})};
  if(p.lives>1){p.lives=1;if(!hit.hopeExtinguished)p.hits++;}
  delete p.injuryTime;clearAdrenaline(p);
- p.impactCue={...at,seq:hit.seq,type:hit.type,gyaw:hit.gyaw,age:hit.age};
+ p.impactCue={...at,seq:hit.seq,type:hit.type,gyaw:hit.gyaw,age:hit.age,shock:true};
  settleFinalHeart(game,p,at);
 }
 function applyHunterImpact(game,g,victim,dt){
@@ -830,17 +830,18 @@ function applyHunterImpact(game,g,victim,dt){
       g.delay=HIT_RECOVERY_SECONDS;return;
     }
     if(target.shield>0){blockHitRecovery(g);return;}
-    const interrupted=!!(target.work||target.questPose||target.repair||target.exitPose);
+    const shock=target.rescuing!=null;
+    const interrupted=!!(target.work||target.questPose||target.repair||target.exitPose||shock);
     interruptFirstAid(game,target,{hit:true});
     cancelPhotoAim(target,true);cancelExitOpening(game,target);
     recordTeamHitReveal(game,target,g);
     const empowered=g.perk==="hopeExtinguished"&&g.hopeExtinguished===true;
-    const finalHeart=empowered||(target.lives??RULES.lives)<=1;
+    const finalHeart=shock||empowered||(target.lives??RULES.lives)<=1;
     const at={x:target.x,z:target.z,floor:target.floor,gx:g.x,gz:g.z,...(game.dorm?{v2:true}:{})};
     if(target.hospitalHide)leaveHospitalHide(game,target,true);
     const pending=!!target.adrenalinePending;
     const recordImpact=()=>{
-      scoreImpact(game,g,target,target.vault||empowered?Math.max(1,target.lives??RULES.lives):1);
+      scoreImpact(game,g,target,target.vault||empowered||shock?Math.max(1,target.lives??RULES.lives):1);
       if(interrupted)scoreEvent(game,g,"interrupt");
       if(g.attack?.fromDash||g.type==="blackout"&&cloakAttack(g)||g.type==="shadow"&&g.shadowReason==="attack")scoreActiveSkill(game,g);
     };
@@ -852,6 +853,7 @@ function applyHunterImpact(game,g,victim,dt){
       recordImpact();
       g.catches++;unlockCursedDollHit(game,g);recordFearWitness(game,target);
       vaultImpacts.set(target,{gx:g.x,gz:g.z,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0,hopeExtinguished:empowered});
+      if(abortVaultForImpact(game,target))settleVaultImpact(game,target);
     }else if(pending){
       target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
       collapseAdrenaline(game,target,at);
@@ -862,16 +864,16 @@ function applyHunterImpact(game,g,victim,dt){
       recordFearWitness(game,target);
       // Consume both hearts as a single physical impact; the existing
       // final-heart rescue/adrenaline path owns the actual collapse.
-      if(empowered&&target.lives>1)target.lives=1;
+      if((shock||empowered)&&target.lives>1){target.lives=1;if(shock&&!empowered)target.hits++;}
       if(!finalHeart)injure(game,target);
-      else if(downCount(target)<RESCUE_RULES.maxDowns&&adrenalineImpact(target)){
+      else if(!shock&&downCount(target)<RESCUE_RULES.maxDowns&&adrenalineImpact(target)){
         // Cancel conflicting final-heart jumpscare/camera and ordinary
         // work, but leave the player mobile to find a safer collapse spot.
         cancelQuestWork(game,target);delete target.impactCue;delete target.work;delete target.repair;delete target.guardDash;delete target.injuryTime;
         clearRescue(game,target);clearArchive(target);target.camera=null;
         animate(target,"injured");
       }else{
-        target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0};
+        target.impactCue={...at,seq:g.secondary?-g.attackSeq:g.attackSeq,type:g.type,gyaw:g.yaw,age:g.attack.strikeElapsed||0,...(shock?{shock:true}:{})};
         settleFinalHeart(game,target,at,dt);
       }
       if(game.result==="lost")game.lastCatch=at;
@@ -1077,6 +1079,13 @@ function stepSurvivor(game,inputs,dt,slot,player){
       }else if(inside)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0};
     }
     if(player.job==="engineer"&&!inside){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}
+    // Movement intent interrupts assistance even when a collider prevents travel.
+    // Looking around alone is not movement. Do not start again from a stale tap.
+    if(input&&Math.hypot(input.forward||0,input.right||0)>.05){
+      if(player.rescuing!=null){delete player.rescuing;if(input.use===true)input.use=false;}
+    }else if(player.rescuing!=null&&(input?.skill||input?.ward||input?.drop||typeof input?.use==="string")){
+      delete player.rescuing;
+    }
     input=aidBotInput(game,player,input);
     const treating=firstAidInput(game,player,input);
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
@@ -1208,7 +1217,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
     if (use) {
       const beforeQuest=player.questPose?.phase;
       const action=interact(game, player, use);
-      if(action?.kind==="rescue")cancelQuestWork(game,player);
+      if(action?.kind==="rescue"){cancelQuestWork(game,player);if(Math.hypot(input.forward||0,input.right||0)>.05)delete player.rescuing;}
       if(player.questPose&&beforeQuest!==player.questPose.phase){
         recordListenActivity(game,player,"repair");
         emitNoise(game,player,"device",{slot});

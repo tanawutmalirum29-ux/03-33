@@ -40,8 +40,8 @@ test("retired endurance no longer adds time; solidarity accelerates help and rem
  const g=world("endurance",{ghostPerk:"doom"}),p=g.players[0],q=g.players[1];
  beginDown(g,p,{...p});assert.equal(p.perk,"composure");assert.equal(p.downed.remaining,50);
  q.perk="solidarity";q.x=p.x+.2;q.z=p.z;assert(startRescue(g,q,0));
- tickRescue(g,2.2,()=>{});assert(p.downed);tickRescue(g,.12,()=>{});assert(!p.downed);
- p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,3,()=>{});assert.equal(p.recoveryTime,undefined);
+ tickRescue(g,3.8,()=>{});assert(p.downed);assert.equal(p.downed.remaining,50);tickRescue(g,.05,()=>{});assert(!p.downed);
+ p.perk="recovery";beginDown(g,p,{...p});assert(startRescue(g,q,0));tickRescue(g,5,()=>{});assert.equal(p.recoveryTime,undefined);
  assert.equal(humanSpeedMultiplier(p),1);
 });
 test("economy lowers actual flashlight drain and quiet/keen change range, not visibility",()=>{

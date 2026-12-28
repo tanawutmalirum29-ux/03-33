@@ -90,7 +90,7 @@ function arms(r,m,t){
       if(a==="water"){target=-1.04+s*.21*sin(progress*PI*2);twist=s*.57*sin(progress*PI*2);}
       if(a==="pump"){target=-.95+.31*cos(progress*PI*4);bend=-.86;}
       if(a==="ward"){target=-1.48;bend=-.2-.76*(1-progress);}
-      if(a==="rescue"){target=-.49+.1*s*sin(t*6);bend=-.48;}
+      if(a==="rescue"){const lift=.5+.5*sin(t*4.8);target=-.70-.24*lift+.06*s;bend=-.91+.30*lift;inward+=.15*reach;twist=s*.12;}
       if(a==="repair"||a==="panel")bend=-.56+s*.23*sin(t*9);
       if(a==="fax"||a==="radio")bend=s>0?-1.18:-.42;
       // Dorm V2 host cues: cables/turning/arranging use both arms,
@@ -215,7 +215,7 @@ export function poseHuman(group,state={},dt=1/60,t=0){
   const cycle=m.phase*2*PI;
   const breath=sin(t*(2.45+1.7*fear)+r.p.hips*18);
   const base=(job==="blind"?.113:job==="guard"?.036:.015);
-  const bend=base+.044*weight*(1-sneak)+.172*run+.32*sneak+.33*low+.16*work+.35*rescue+.33*hurt+.22*fall
+  const bend=base+.044*weight*(1-sneak)+.172*run+.32*sneak+.33*low+.16*work+.58*rescue+.33*hurt+.22*fall
     +skill*(job==="guard"?.4:job==="runner"?.056*run:0)+.009*breath;
   spine.rotation.set(lerp(clamp(bend,-.12,.85),job==="medic"?1.64:job==="runner"?1.38:1.33,down),
     -.21*weight*cos(cycle-.1)*cos(m.heading)+look*.46+.1*low,

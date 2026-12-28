@@ -129,3 +129,13 @@ test("Blackout approaching while cloaked cannot create proximity heartbeat, ordi
   g.partner.active=false;g.ghost.power=0;assert(heartbeatTarget(g,p)>0);
  }
 });
+
+test("nearby hunter own heartbeat has an audible gain floor even near edge, hearing remains unchanged",async()=>{
+ const f=audioFixture();await Promise.resolve();
+ const idx=f.ctx.sources.length;let phase=0;
+ for(let i=0;i<150;i++){f.tick(1000/60);phase=(phase+heartbeatBpm(.05)/3600)%1;f.engine.setHeartbeat(.05,phase,.03);}
+ const pulses=f.ctx.sources.slice(idx).filter(s=>s.frequency);
+ assert(pulses.length>=3);
+ assert(pulses.some(s=>s.target.gain.ramps[0]>=.095));
+ assert(pulses.every(s=>s.target.gain.ramps[0]<=.21));
+});

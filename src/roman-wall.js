@@ -173,6 +173,18 @@ export function beginVault(game,p,wallId,yaw=p?.yaw){
  p.vault={wallId:v.wall.id,crest,sill:v.wall.sill??R.height,edge,fromX:p.x,fromZ:p.z,toX:to.x,toZ:to.z,floor:p.floor,duration,remaining:duration,yaw:facing};
  Object.assign(p,{yaw:facing,motion:0,motionX:0,motionZ:0,running:false,crouch:false});return true;
 }
+// A shock cancels movement at contact. Pick the nearest already validated
+// endpoint if the actor is over a solid sill; never leave a downed body in it.
+export function abortVaultForImpact(game,p){
+ const v=p.vault;if(!v)return false;
+ if(!realClear(game,p.x,p.z,p.floor)){
+  const options=[[v.fromX,v.fromZ],[v.toX,v.toZ]].filter(([x,z])=>realClear(game,x,z,v.floor));
+  if(!options.length)return false;
+  const [x,z]=options.sort((a,b)=>Math.hypot(p.x-a[0],p.z-a[1])-Math.hypot(p.x-b[0],p.z-b[1]))[0];
+  Object.assign(p,{x,z,floor:v.floor});
+ }
+ delete p.vault;return true;
+}
 export function tickVault(game,p,dt){
  const v=p.vault;if(!v)return false;
  if(p.eliminated||p.downed||p.escaped||p.hearts===0||game.result){delete p.vault;return true;}

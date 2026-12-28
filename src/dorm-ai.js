@@ -224,14 +224,14 @@ function rescuePlan(game,p,b){
   const own=allies.find(q=>String(p.rescuing)===String(Object.keys(game.players).find(k=>game.players[k]===q)));
   for(const q of own?[own]:allies.sort((a,b)=>estimate(p,a)-estimate(p,b))){
     const help=helpSeconds(p,RESCUE_RULES.help);
-    const remainingHelp=own?Math.max(.1,help-(q.downed.progress||0)):help;
-    if(q.downed.remaining+1e-9<remainingHelp)continue;
+    const remainingHelp=Math.max(.1,help*(1-(q.downed.progress||0)/RESCUE_RULES.help));
+    if(q.downed.remaining<=0)continue;
     // Never assign a helper that cannot reach the patient before expiry.
     // Short-circuit the cheap lower bound, then use actual navigable length.
     const adjacent=canRescue(game,p,q);
-    if(!adjacent&&walkSeconds(p,estimate(p,q))+remainingHelp>q.downed.remaining+1.2)continue;
+    if(!adjacent&&walkSeconds(p,estimate(p,q))>q.downed.remaining+1.2)continue;
     const travel=adjacent?0:walkSeconds(p,measuredRoute(game,p,q).length-RESCUE_RULES.reach);
-    if(travel+remainingHelp+.12>q.downed.remaining)continue;
+    if(travel>q.downed.remaining)continue;
     if(Object.values(game.players).some(a=>a!==p&&alive(a)&&((a.rescuing!=null&&game.players[a.rescuing]===q)||(brains.get(a)?.job?.kind==="rescue"&&brains.get(a)?.job?.object===q))))continue;
     const recentlyDangerous=isFreshThreat(game,b)&&estimate(q,b.threat)<6;
     // A visible down/recovery cue, an actual shield or a ready nearby

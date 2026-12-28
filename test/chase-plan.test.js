@@ -7,6 +7,7 @@ import {mapProfile,scopeIds} from "../src/map-scope.js";
 import {hospitalPlan} from "../src/hospital-plan.js";
 import {dormPlan} from "../src/dorm-scope.js";
 import {botPalletInput,beginVault,tickVault,nearestVault,dropPallet,tickRomanWalls,beginRomanBreak,tickRomanBreak,ROMAN_WALL} from "../src/roman-wall.js";
+import {attackTarget,attackYaw,meleeBarrierBlocked} from "../src/ghost-combat.js";
 import {actionAt} from "../src/story.js";
 import {sanitizeRemoteInput} from "../src/online.js";
 import {encodeHospitalFrame,decodeHospitalFrame} from "../src/frame-codec.js";
@@ -140,5 +141,21 @@ test("hinged rails stow clear of the opening, fall across it and leave only debr
    }
    model.userData.sync({broken:true});assert(rails.every(o=>!o.visible));
   }
+ }
+});
+
+for(const map of ["dorm","hospital"])test(map+" melee can strike a real active vault, not across a completed window or dropped pallet",()=>{
+ const {game,p,b,g}=fixture(map),floor=map==="dorm"?1:11;
+ const plan=chaseAt(game,floor);
+ for(const w of [plan.windows[0],plan.pallets[0]]){
+  Object.assign(p,pad(w,1,p));b.x=g.x=999;
+  if(w.pallet){assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);}
+  Object.assign(g,pad(w,-1,g));
+  assert(meleeBarrierBlocked(game,g,p));assert.equal(attackTarget(game,attackYaw(g,p)),null);
+  assert(beginVault(game,p,w.id,p.yaw));assert(attackTarget(game,attackYaw(g,p)));
+  tickVault(game,p,p.vault.duration);
+  assert(!p.vault);assert(!meleeBarrierBlocked(game,g,p));assert(attackTarget(game,attackYaw(g,p)));
+  Object.assign(g,pad(w,1,g));
+  assert(meleeBarrierBlocked(game,g,p));assert.equal(attackTarget(game,attackYaw(g,p)),null);
  }
 });

@@ -7,7 +7,7 @@ import { cancelExitOpening } from "./exit-opening.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:HUMAN_CRAWL,help:3,reach:1.65,shield:2,recovery:3.15});
+export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:HUMAN_CRAWL,help:5,reach:1.65,shield:2,recovery:3.15});
 // Share only the hit sequence and rescue clock. Keep the impact position,
 // helper identity and assistance progress outside compact rosters.
 export function publicInjuryStatus(p){
@@ -17,7 +17,7 @@ export function publicInjuryStatus(p){
  if(p.hitSeq)status.hitSeq=p.hitSeq;
  return status;
 }
-export const standing=p=>!!p&&!p.eliminated&&!p.downed;
+export const standing=p=>!!p&&!p.eliminated&&!p.escaped&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;
 // Count actual downed episodes, never ordinary heart damage. The count is
 // authoritative for the entire round; successful assistance does not reset it.
@@ -38,7 +38,7 @@ const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);
 export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&standing(p));}
 export function canRescue(game,helper,target){
  return !!game.rescuePilot&&!game.result&&standing(helper)&&!helper.adrenalinePending&&!!target?.downed&&!target.eliminated&&helper!==target&&
-  !helper.hidden&&!helper.transit&&!target.transit&&helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
+  !helper.hidden&&!helper.transit&&!helper.vault&&!helper.guardDash&&!helper.guardDaze&&!helper.firstAidPose&&!target.transit&&!(target.motion>.12)&&helper.camera==null&&helper.floor===target.floor&&distance(helper,target)<=RESCUE_RULES.reach&&sight(helper,target,game);
 }
 export function rescueAction(game,p){
  if(!game.rescuePilot||!standing(p)||p.adrenalinePending||p.hidden||p.camera!=null)return null;
@@ -47,11 +47,12 @@ export function rescueAction(game,p){
  const selected=options.find(([id])=>id===String(p.rescuing))||options[0];
  if(!selected)return null;
  const [id,q]=selected;
- return {kind:"rescue",slot:id,text:"ช่วย "+(q.name||"เพื่อน")+" · "+Math.ceil(q.downed.remaining)+" วิ"};
+ return {kind:"rescue",slot:id,text:"ช่วย "+(q.name||"เพื่อน")+" · "+Math.min(RESCUE_RULES.help,q.downed.progress||0).toFixed(1)+"/"+RESCUE_RULES.help+" วิ"};
 }
 export function startRescue(game,p,id){
  const q=game.players[id];
  if(!canRescue(game,p,q))return false;
+ if(q.downed.remaining<=0)return false;
  p.rescuing=String(id);
  return true;
 }
@@ -100,7 +101,8 @@ export function finishDown(game,p){
 }
 // Run only from the host after capture, movement and timer checks. The
 // actual survivor inputs start assistance; a single valid helper's progress
-// is counted even if several tap simultaneously. Leaving resets that attempt.
+// is counted even if several tap simultaneously. Work belongs to the downed
+// episode, not the helper. Unattended time alone advances the death clock.
 export function tickRescue(game,dt,expire){
  if(!game.rescuePilot||game.result)return;
  const pending=Object.entries(game.players).filter(([,p])=>p.downed&&!p.eliminated);
@@ -118,12 +120,18 @@ export function tickRescue(game,dt,expire){
   const helpers=Object.entries(game.players).filter(([,q])=>q.rescuing===id&&canRescue(game,q,p));
   const chosen=helpers.find(([key])=>key===down.helper)||helpers[0];
   const next=chosen?.[0]??null;
-  if(next!==down.helper){down.helper=next;down.progress=0;}
-  const available=Math.min(dt,Math.max(0,down.remaining));
-  if(next!=null){down.progress+=available;recordListenActivity(game,chosen[1],"rescue");}
-  down.remaining=Math.max(0,down.remaining-dt);
-  // At the exact deadline a completed three-second action wins the tie.
-  if(next!=null&&down.progress+1e-9>=helpSeconds(chosen?.[1],RESCUE_RULES.help)){if(finishDown(game,p))scoreEvent(game,chosen[1],"rescue");}
-  else if(down.remaining<=1e-9)expire(p);
+  down.helper=next;
+  if(next!=null&&down.remaining>0){
+    const helper=chosen[1];
+    // Store base-work seconds, so Solidarity accelerates work rather than
+    // changing the completion threshold when a different helper takes over.
+    down.progress=Math.min(RESCUE_RULES.help,(down.progress||0)+dt*RESCUE_RULES.help/helpSeconds(helper,RESCUE_RULES.help));
+    helper.yaw=Math.atan2(helper.x-p.x,helper.z-p.z);
+    recordListenActivity(game,helper,"rescue");
+    if(down.progress+1e-9>=RESCUE_RULES.help){if(finishDown(game,p))scoreEvent(game,helper,"rescue");}
+  }else{
+    down.remaining=Math.max(0,down.remaining-dt);
+    if(down.remaining<=1e-9)expire(p);
+  }
  }
 }

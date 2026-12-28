@@ -32,7 +32,7 @@ import { waitingToHunt } from "./hunt-start.js";
 import { impactFrame, IMPACT_SECONDS } from "./impact.js";
 import { ghostInteraction } from "./ghost-interact.js";
 import { listening, recordListenActivity } from "./listen-perk.js";
-import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier, helpSeconds } from "./survivor-perks.js";
+import { HUMAN_PERKS, eligibleHumanPerks, fearShadeMultiplier } from "./survivor-perks.js";
 import { ARCHIVE_DURATION, archiveAvailable, archiveFrame, archiveWatching, archiveEvidenceComplete, postscriptAvailable } from "./archive.js";
 import { fearPresentation } from "./fear.js";
 import { fearCueFor } from "./fear-awareness.js";
@@ -2523,7 +2523,7 @@ function refreshHUD() {
     view.light=false;
     $("objective").textContent=task.title;
     $("goal").textContent=task.hint;
-    $("downState").textContent=(p.downed.helper!=null?"กำลังช่วย · "+Math.min(helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help),Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+helpSeconds(game.players[p.downed.helper],RESCUE_RULES.help).toFixed(1)+" วิ":"ล้มอยู่ · รอเพื่อนช่วย")+" · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
+    $("downState").textContent=(p.downed.helper!=null?"กำลังช่วย · "+Math.min(RESCUE_RULES.help,Math.floor(p.downed.progress*10)/10).toFixed(1)+"/"+RESCUE_RULES.help.toFixed(1)+" วิ":"ล้มอยู่ · รอเพื่อนช่วย")+" · ล้ม "+downCount(p)+"/"+RESCUE_RULES.maxDowns;
     $("downClock").textContent=Math.max(0,Math.ceil(p.downed.remaining))+" วิ";
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
@@ -2596,7 +2596,7 @@ function refreshHUD() {
   const label = touch ? "" : "[ E ]  ";
   if(action?.kind==="rescue"&&p.rescuing===action.slot){
     const help=game.players[action.slot]?.downed;
-    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(helpSeconds(p,RESCUE_RULES.help),Math.floor(help.progress*10)/10).toFixed(1)+"/"+helpSeconds(p,RESCUE_RULES.help).toFixed(1)+" วิ";
+    if(help?.helper===String(me))action.text="ช่วย "+(game.players[action.slot].name||"เพื่อน")+" · "+Math.min(RESCUE_RULES.help,Math.floor(help.progress*10)/10).toFixed(1)+"/"+RESCUE_RULES.help.toFixed(1)+" วิ";
     else action.text="รอช่วยเพื่อน";
   }
   if(treating(p.firstAidPose)){
@@ -2772,6 +2772,7 @@ function update(now, dt) {
     view.impactSeq=confirmed.seq;view.impact={cue:confirmed,at:now};
     $("hud").classList.add("localImpact");$("impactShade").hidden=false;
     clearControls();teamUI.close();questUI.close();sound("closet");
+    if(confirmed.shock)notice("ช็อกสุดขีด · ล้มทันที");
     if(game.result)sound("caught");
   }
   if (game.result === "abandoned") return end();
@@ -2856,7 +2857,7 @@ function frame(now) {
   else if(wardDrills.active)wardDrills.tick(dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
   const heart=game?.players?.[me];
-  view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase):setHeartbeat(0,0);
+  view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase,heart.heartbeatProximity):setHeartbeat(0,0);
   if(!active()||!hunting()||game.result||document.hidden||deadHunter())stopHeardHeartbeats();
   localHaunt(now,localFear(dt));
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;

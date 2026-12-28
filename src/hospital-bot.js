@@ -243,7 +243,7 @@ export function hospitalRescueAssignment(game,p){
       // Repeated falls at an unchanged spot while a hunter is actually
       // visible are unsafe; prioritise another surviving objective.
       if(repeatedRescue(target)&&visibleHunter(game,q))return false;
-      return eta(q)<=target.downed.remaining;
+      return walkSeconds(q,distance(q,target)-RESCUE_RULES.reach)<=target.downed.remaining;
     }).sort(([,a],[,b])=>eta(a)-eta(b)||Number(!!a.questPose)-Number(!!b.questPose));
     const choice=ranked[0];if(choice){used.add(choice[0]);assignments.set(choice[0],target);}
   }

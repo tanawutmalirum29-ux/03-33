@@ -67,7 +67,7 @@ export function gait(r,m,state,dt,t){
   const aid=m.treatment;
   m.rest=(1-weight)*(1-down)*(1-m.reach)*(1-(aid?.weight||0))*(1-sneak);
   m.shift=.013*m.rest*sin(t*1.26+p.hips*61);
-  const squat=Math.max(.29*sneak,.22*low,.035*work,.31*rescue,.32*fall);
+  const squat=Math.max(.29*sneak,.22*low,.035*work,.44*rescue,.32*fall);
   const height=r.hipY-.009-squat-.03*m.hurt+.0027*sin(t*2.6+p.hips*21)
     -weight*(.024+.025*run)+(.015+.019*run)*weight*sin(cycle*2-1.35);
   pelvis.position.set(-.022*sway+m.shift,lerp(height,p.thigh+.071+.008*sway,down),-.115*sneak-.054*low-.04*fall);
@@ -97,7 +97,7 @@ export function gait(r,m,state,dt,t){
     const pass=Math.abs(dx)*weight*(-.046+.156*step.swing);
     l.target??=new T.Vector3();
     l.target.set(s*Math.max(.036,s*x),rise+weight*step.lift,
-      lerp(dz*along+pass+s*(.08*fall+.085*rescue),-.36+s*twist*.095,down));
+      lerp(dz*along+pass+s*(.08*fall+.19*rescue),-.36+s*twist*.095,down));
     if(aid)kneel(r,l,aid);
     delta.copy(l.thigh.position).applyQuaternion(pelvis.quaternion);
     const lateral=l.target.x-pelvis.position.x-delta.x,reach=l.target.z-pelvis.position.z-delta.z;
