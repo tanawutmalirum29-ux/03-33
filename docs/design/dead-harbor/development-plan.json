@@ -1,0 +1,1307 @@
+{
+  "schema": "03-33.harbor.development-plan.v1",
+  "status": "planning_only_no_runtime",
+  "map_id": "harbor",
+  "title_th": "ท่าเรือมรณะ",
+  "title_en": "Dead Harbor",
+  "size_m": [
+    240,
+    180
+  ],
+  "coverage_targets": {
+    "outdoor": 80,
+    "buildings": 15,
+    "ship_interior": 5
+  },
+  "layout_file": "master/harbor-layout.json",
+  "tasks": [
+    {
+      "id": "P01",
+      "chapter": 1,
+      "name_th": "ค้นหาฟิวส์",
+      "zone": "D",
+      "mechanic_th": "ค้นหาไอเทม",
+      "requires": []
+    },
+    {
+      "id": "P02",
+      "chapter": 1,
+      "name_th": "หาเชื้อเพลิง",
+      "zone": "B",
+      "mechanic_th": "สำรวจ",
+      "requires": []
+    },
+    {
+      "id": "P03",
+      "chapter": 1,
+      "name_th": "ซ่อมเครื่องกำเนิดไฟ",
+      "zone": "C",
+      "mechanic_th": "ต่อสายไฟ",
+      "requires": [
+        "P01"
+      ]
+    },
+    {
+      "id": "P04",
+      "chapter": 1,
+      "name_th": "เติมเชื้อเพลิง",
+      "zone": "C",
+      "mechanic_th": "ควบคุมวาล์ว",
+      "requires": [
+        "P02"
+      ]
+    },
+    {
+      "id": "P05",
+      "chapter": 1,
+      "name_th": "เปิดระบบจ่ายไฟ",
+      "zone": "C",
+      "mechanic_th": "จับจังหวะเบรกเกอร์",
+      "requires": [
+        "P03",
+        "P04"
+      ]
+    },
+    {
+      "id": "P06",
+      "chapter": 2,
+      "name_th": "ตรวจทะเบียนเรือ",
+      "zone": "A",
+      "mechanic_th": "ค้นเอกสาร",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P07",
+      "chapter": 2,
+      "name_th": "กู้คืนข้อมูลคอมพิวเตอร์",
+      "zone": "A",
+      "mechanic_th": "เรียงข้อมูล",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P08",
+      "chapter": 2,
+      "name_th": "ตรวจหมายเลขตู้",
+      "zone": "E",
+      "mechanic_th": "จับคู่รหัส",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P09",
+      "chapter": 2,
+      "name_th": "ตรวจตราประทับสินค้า",
+      "zone": "G",
+      "mechanic_th": "เปรียบเทียบสัญลักษณ์",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P10",
+      "chapter": 2,
+      "name_th": "เปิดตู้เซฟผู้จัดการ",
+      "zone": "A",
+      "mechanic_th": "หมุนรหัส",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P11",
+      "chapter": 3,
+      "name_th": "ซ่อมแผงควบคุมเครน",
+      "zone": "F",
+      "mechanic_th": "ต่อวงจร",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P12",
+      "chapter": 3,
+      "name_th": "ปลดล็อกเครน",
+      "zone": "F",
+      "mechanic_th": "เรียงคันโยก",
+      "requires": [
+        "P11"
+      ]
+    },
+    {
+      "id": "P13",
+      "chapter": 3,
+      "name_th": "เคลื่อนตู้ที่ขวางทาง",
+      "zone": "F",
+      "mechanic_th": "ควบคุมตำแหน่ง",
+      "requires": [
+        "P12"
+      ]
+    },
+    {
+      "id": "P14",
+      "chapter": 3,
+      "name_th": "ซ่อมเครื่องกว้าน",
+      "zone": "I",
+      "mechanic_th": "ประกอบชิ้นส่วน",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P15",
+      "chapter": 3,
+      "name_th": "คืนระบบควบคุมท่าเทียบ",
+      "zone": "J",
+      "mechanic_th": "ปรับแรงดัน",
+      "requires": [
+        "P14"
+      ]
+    },
+    {
+      "id": "P16",
+      "chapter": 4,
+      "name_th": "กู้คืนภาพ CCTV",
+      "zone": "A",
+      "mechanic_th": "เรียงลำดับภาพ",
+      "requires": [
+        "P07"
+      ]
+    },
+    {
+      "id": "P17",
+      "chapter": 4,
+      "name_th": "ตรวจตู้ปริศนา 0333",
+      "zone": "H",
+      "mechanic_th": "ปลดล็อกรหัส",
+      "requires": [
+        "P08"
+      ]
+    },
+    {
+      "id": "P18",
+      "chapter": 4,
+      "name_th": "ค้นสมุดบันทึกเจ้าหน้าที่",
+      "zone": "G",
+      "mechanic_th": "สำรวจหลักฐาน",
+      "requires": [
+        "P09"
+      ]
+    },
+    {
+      "id": "P19",
+      "chapter": 4,
+      "name_th": "ค้นบันทึกกัปตัน",
+      "zone": "L",
+      "mechanic_th": "ค้นเอกสาร",
+      "requires": [
+        "P15"
+      ]
+    },
+    {
+      "id": "P20",
+      "chapter": 4,
+      "name_th": "กู้คืนเทปบันทึกเสียง",
+      "zone": "L",
+      "mechanic_th": "ปรับคลื่นเสียง",
+      "requires": [
+        "P15"
+      ]
+    },
+    {
+      "id": "P21",
+      "chapter": 4,
+      "name_th": "เชื่อมโยงหลักฐานทั้งหมด",
+      "zone": "A",
+      "mechanic_th": "จับคู่เหตุการณ์",
+      "requires": [
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P16",
+        "P17",
+        "P18",
+        "P19",
+        "P20"
+      ]
+    },
+    {
+      "id": "P22",
+      "chapter": 5,
+      "name_th": "ซ่อมเครื่องวิทยุ",
+      "zone": "A",
+      "mechanic_th": "ต่อวงจร",
+      "requires": [
+        "P05"
+      ]
+    },
+    {
+      "id": "P23",
+      "chapter": 5,
+      "name_th": "ตั้งความถี่ฉุกเฉิน",
+      "zone": "A",
+      "mechanic_th": "ปรับคลื่น",
+      "requires": [
+        "P22"
+      ]
+    },
+    {
+      "id": "P24",
+      "chapter": 5,
+      "name_th": "ส่งพิกัดท่าเรือ",
+      "zone": "A",
+      "mechanic_th": "ยืนยันสัญญาณ",
+      "requires": [
+        "P21",
+        "P23",
+        "P13",
+        "P15"
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "id": "compact",
+      "survivors_min": 1,
+      "survivors_max": 2,
+      "target_area_percent": 40,
+      "seconds": 873,
+      "open_zones": [
+        "A",
+        "B",
+        "C",
+        "E",
+        "F",
+        "G"
+      ],
+      "required": 10,
+      "optional_target": 2,
+      "hiding_target": 12,
+      "cctv_target": 4,
+      "osman_camera_target": 4,
+      "escape_ids": [
+        "X1",
+        "X2"
+      ],
+      "task_ids": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P08",
+        "P09",
+        "P13",
+        "P24"
+      ],
+      "task_overrides": {
+        "P01": {
+          "zone": "B",
+          "variant_th": "ฟิวส์สำรองที่ลานรถ; D ปิด"
+        },
+        "P13": {
+          "requires": [
+            "P05"
+          ],
+          "variant_th": "เครนเตรียมพร้อมแล้ว; ยังต้องเลื่อนตู้"
+        },
+        "P24": {
+          "requires": [
+            "P06",
+            "P08",
+            "P09",
+            "P13"
+          ],
+          "variant_th": "ใช้หลักฐานสำรอง A แทนเรือและวิทยุที่เตรียมไว้; รวมตรวจเหตุการณ์กับยืนยันสัญญาณ"
+        }
+      },
+      "resolved_tasks": [
+        {
+          "id": "P01",
+          "chapter": 1,
+          "name_th": "ค้นหาฟิวส์",
+          "zone": "B",
+          "mechanic_th": "ค้นหาไอเทม",
+          "requires": [],
+          "variant_th": "ฟิวส์สำรองที่ลานรถ; D ปิด"
+        },
+        {
+          "id": "P02",
+          "chapter": 1,
+          "name_th": "หาเชื้อเพลิง",
+          "zone": "B",
+          "mechanic_th": "สำรวจ",
+          "requires": []
+        },
+        {
+          "id": "P03",
+          "chapter": 1,
+          "name_th": "ซ่อมเครื่องกำเนิดไฟ",
+          "zone": "C",
+          "mechanic_th": "ต่อสายไฟ",
+          "requires": [
+            "P01"
+          ]
+        },
+        {
+          "id": "P04",
+          "chapter": 1,
+          "name_th": "เติมเชื้อเพลิง",
+          "zone": "C",
+          "mechanic_th": "ควบคุมวาล์ว",
+          "requires": [
+            "P02"
+          ]
+        },
+        {
+          "id": "P05",
+          "chapter": 1,
+          "name_th": "เปิดระบบจ่ายไฟ",
+          "zone": "C",
+          "mechanic_th": "จับจังหวะเบรกเกอร์",
+          "requires": [
+            "P03",
+            "P04"
+          ]
+        },
+        {
+          "id": "P06",
+          "chapter": 2,
+          "name_th": "ตรวจทะเบียนเรือ",
+          "zone": "A",
+          "mechanic_th": "ค้นเอกสาร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P08",
+          "chapter": 2,
+          "name_th": "ตรวจหมายเลขตู้",
+          "zone": "E",
+          "mechanic_th": "จับคู่รหัส",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P09",
+          "chapter": 2,
+          "name_th": "ตรวจตราประทับสินค้า",
+          "zone": "G",
+          "mechanic_th": "เปรียบเทียบสัญลักษณ์",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P13",
+          "chapter": 3,
+          "name_th": "เคลื่อนตู้ที่ขวางทาง",
+          "zone": "F",
+          "mechanic_th": "ควบคุมตำแหน่ง",
+          "requires": [
+            "P05"
+          ],
+          "variant_th": "เครนเตรียมพร้อมแล้ว; ยังต้องเลื่อนตู้"
+        },
+        {
+          "id": "P24",
+          "chapter": 5,
+          "name_th": "ส่งพิกัดท่าเรือ",
+          "zone": "A",
+          "mechanic_th": "ยืนยันสัญญาณ",
+          "requires": [
+            "P06",
+            "P08",
+            "P09",
+            "P13"
+          ],
+          "variant_th": "ใช้หลักฐานสำรอง A แทนเรือและวิทยุที่เตรียมไว้; รวมตรวจเหตุการณ์กับยืนยันสัญญาณ"
+        }
+      ]
+    },
+    {
+      "id": "standard",
+      "survivors_min": 3,
+      "survivors_max": 4,
+      "target_area_percent": 65,
+      "seconds": 1113,
+      "open_zones": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "I",
+        "K"
+      ],
+      "required": 15,
+      "optional_target": 4,
+      "hiding_target": 20,
+      "cctv_target": 6,
+      "osman_camera_target": 6,
+      "escape_ids": [
+        "X1",
+        "X2",
+        "X4"
+      ],
+      "task_ids": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+        "P13",
+        "P14",
+        "P16",
+        "P21",
+        "P24"
+      ],
+      "task_overrides": {
+        "P13": {
+          "requires": [
+            "P11"
+          ],
+          "variant_th": "ย่อขั้น P12 เป็นส่วนของการซ่อม"
+        },
+        "P16": {
+          "requires": [
+            "P06",
+            "P05"
+          ],
+          "variant_th": "ใช้ทะเบียนและข้อมูลสำรอง A ไม่บังคับ P07"
+        },
+        "P21": {
+          "requires": [
+            "P06",
+            "P08",
+            "P09",
+            "P10",
+            "P16"
+          ],
+          "variant_th": "หลักฐานสำรองแทนเขตปิด"
+        },
+        "P24": {
+          "requires": [
+            "P21",
+            "P13",
+            "P14"
+          ],
+          "variant_th": "วิทยุเตรียมไว้แล้ว"
+        }
+      },
+      "resolved_tasks": [
+        {
+          "id": "P01",
+          "chapter": 1,
+          "name_th": "ค้นหาฟิวส์",
+          "zone": "D",
+          "mechanic_th": "ค้นหาไอเทม",
+          "requires": []
+        },
+        {
+          "id": "P02",
+          "chapter": 1,
+          "name_th": "หาเชื้อเพลิง",
+          "zone": "B",
+          "mechanic_th": "สำรวจ",
+          "requires": []
+        },
+        {
+          "id": "P03",
+          "chapter": 1,
+          "name_th": "ซ่อมเครื่องกำเนิดไฟ",
+          "zone": "C",
+          "mechanic_th": "ต่อสายไฟ",
+          "requires": [
+            "P01"
+          ]
+        },
+        {
+          "id": "P04",
+          "chapter": 1,
+          "name_th": "เติมเชื้อเพลิง",
+          "zone": "C",
+          "mechanic_th": "ควบคุมวาล์ว",
+          "requires": [
+            "P02"
+          ]
+        },
+        {
+          "id": "P05",
+          "chapter": 1,
+          "name_th": "เปิดระบบจ่ายไฟ",
+          "zone": "C",
+          "mechanic_th": "จับจังหวะเบรกเกอร์",
+          "requires": [
+            "P03",
+            "P04"
+          ]
+        },
+        {
+          "id": "P06",
+          "chapter": 2,
+          "name_th": "ตรวจทะเบียนเรือ",
+          "zone": "A",
+          "mechanic_th": "ค้นเอกสาร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P08",
+          "chapter": 2,
+          "name_th": "ตรวจหมายเลขตู้",
+          "zone": "E",
+          "mechanic_th": "จับคู่รหัส",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P09",
+          "chapter": 2,
+          "name_th": "ตรวจตราประทับสินค้า",
+          "zone": "G",
+          "mechanic_th": "เปรียบเทียบสัญลักษณ์",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P10",
+          "chapter": 2,
+          "name_th": "เปิดตู้เซฟผู้จัดการ",
+          "zone": "A",
+          "mechanic_th": "หมุนรหัส",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P11",
+          "chapter": 3,
+          "name_th": "ซ่อมแผงควบคุมเครน",
+          "zone": "F",
+          "mechanic_th": "ต่อวงจร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P13",
+          "chapter": 3,
+          "name_th": "เคลื่อนตู้ที่ขวางทาง",
+          "zone": "F",
+          "mechanic_th": "ควบคุมตำแหน่ง",
+          "requires": [
+            "P11"
+          ],
+          "variant_th": "ย่อขั้น P12 เป็นส่วนของการซ่อม"
+        },
+        {
+          "id": "P14",
+          "chapter": 3,
+          "name_th": "ซ่อมเครื่องกว้าน",
+          "zone": "I",
+          "mechanic_th": "ประกอบชิ้นส่วน",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P16",
+          "chapter": 4,
+          "name_th": "กู้คืนภาพ CCTV",
+          "zone": "A",
+          "mechanic_th": "เรียงลำดับภาพ",
+          "requires": [
+            "P06",
+            "P05"
+          ],
+          "variant_th": "ใช้ทะเบียนและข้อมูลสำรอง A ไม่บังคับ P07"
+        },
+        {
+          "id": "P21",
+          "chapter": 4,
+          "name_th": "เชื่อมโยงหลักฐานทั้งหมด",
+          "zone": "A",
+          "mechanic_th": "จับคู่เหตุการณ์",
+          "requires": [
+            "P06",
+            "P08",
+            "P09",
+            "P10",
+            "P16"
+          ],
+          "variant_th": "หลักฐานสำรองแทนเขตปิด"
+        },
+        {
+          "id": "P24",
+          "chapter": 5,
+          "name_th": "ส่งพิกัดท่าเรือ",
+          "zone": "A",
+          "mechanic_th": "ยืนยันสัญญาณ",
+          "requires": [
+            "P21",
+            "P13",
+            "P14"
+          ],
+          "variant_th": "วิทยุเตรียมไว้แล้ว"
+        }
+      ]
+    },
+    {
+      "id": "large",
+      "survivors_min": 5,
+      "survivors_max": 6,
+      "target_area_percent": 85,
+      "seconds": 1353,
+      "open_zones": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K"
+      ],
+      "required": 20,
+      "optional_target": 6,
+      "hiding_target": 28,
+      "cctv_target": 8,
+      "osman_camera_target": 8,
+      "escape_ids": [
+        "X1",
+        "X2",
+        "X4"
+      ],
+      "task_ids": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P18",
+        "P21",
+        "P24"
+      ],
+      "task_overrides": {
+        "P21": {
+          "requires": [
+            "P06",
+            "P07",
+            "P08",
+            "P09",
+            "P10",
+            "P16",
+            "P17",
+            "P18"
+          ],
+          "variant_th": "ใช้หลักฐานสำรอง A แทน L"
+        },
+        "P24": {
+          "requires": [
+            "P21",
+            "P13",
+            "P15"
+          ],
+          "variant_th": "วิทยุเตรียมไว้แล้ว"
+        }
+      },
+      "resolved_tasks": [
+        {
+          "id": "P01",
+          "chapter": 1,
+          "name_th": "ค้นหาฟิวส์",
+          "zone": "D",
+          "mechanic_th": "ค้นหาไอเทม",
+          "requires": []
+        },
+        {
+          "id": "P02",
+          "chapter": 1,
+          "name_th": "หาเชื้อเพลิง",
+          "zone": "B",
+          "mechanic_th": "สำรวจ",
+          "requires": []
+        },
+        {
+          "id": "P03",
+          "chapter": 1,
+          "name_th": "ซ่อมเครื่องกำเนิดไฟ",
+          "zone": "C",
+          "mechanic_th": "ต่อสายไฟ",
+          "requires": [
+            "P01"
+          ]
+        },
+        {
+          "id": "P04",
+          "chapter": 1,
+          "name_th": "เติมเชื้อเพลิง",
+          "zone": "C",
+          "mechanic_th": "ควบคุมวาล์ว",
+          "requires": [
+            "P02"
+          ]
+        },
+        {
+          "id": "P05",
+          "chapter": 1,
+          "name_th": "เปิดระบบจ่ายไฟ",
+          "zone": "C",
+          "mechanic_th": "จับจังหวะเบรกเกอร์",
+          "requires": [
+            "P03",
+            "P04"
+          ]
+        },
+        {
+          "id": "P06",
+          "chapter": 2,
+          "name_th": "ตรวจทะเบียนเรือ",
+          "zone": "A",
+          "mechanic_th": "ค้นเอกสาร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P07",
+          "chapter": 2,
+          "name_th": "กู้คืนข้อมูลคอมพิวเตอร์",
+          "zone": "A",
+          "mechanic_th": "เรียงข้อมูล",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P08",
+          "chapter": 2,
+          "name_th": "ตรวจหมายเลขตู้",
+          "zone": "E",
+          "mechanic_th": "จับคู่รหัส",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P09",
+          "chapter": 2,
+          "name_th": "ตรวจตราประทับสินค้า",
+          "zone": "G",
+          "mechanic_th": "เปรียบเทียบสัญลักษณ์",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P10",
+          "chapter": 2,
+          "name_th": "เปิดตู้เซฟผู้จัดการ",
+          "zone": "A",
+          "mechanic_th": "หมุนรหัส",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P11",
+          "chapter": 3,
+          "name_th": "ซ่อมแผงควบคุมเครน",
+          "zone": "F",
+          "mechanic_th": "ต่อวงจร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P12",
+          "chapter": 3,
+          "name_th": "ปลดล็อกเครน",
+          "zone": "F",
+          "mechanic_th": "เรียงคันโยก",
+          "requires": [
+            "P11"
+          ]
+        },
+        {
+          "id": "P13",
+          "chapter": 3,
+          "name_th": "เคลื่อนตู้ที่ขวางทาง",
+          "zone": "F",
+          "mechanic_th": "ควบคุมตำแหน่ง",
+          "requires": [
+            "P12"
+          ]
+        },
+        {
+          "id": "P14",
+          "chapter": 3,
+          "name_th": "ซ่อมเครื่องกว้าน",
+          "zone": "I",
+          "mechanic_th": "ประกอบชิ้นส่วน",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P15",
+          "chapter": 3,
+          "name_th": "คืนระบบควบคุมท่าเทียบ",
+          "zone": "J",
+          "mechanic_th": "ปรับแรงดัน",
+          "requires": [
+            "P14"
+          ]
+        },
+        {
+          "id": "P16",
+          "chapter": 4,
+          "name_th": "กู้คืนภาพ CCTV",
+          "zone": "A",
+          "mechanic_th": "เรียงลำดับภาพ",
+          "requires": [
+            "P07"
+          ]
+        },
+        {
+          "id": "P17",
+          "chapter": 4,
+          "name_th": "ตรวจตู้ปริศนา 0333",
+          "zone": "H",
+          "mechanic_th": "ปลดล็อกรหัส",
+          "requires": [
+            "P08"
+          ]
+        },
+        {
+          "id": "P18",
+          "chapter": 4,
+          "name_th": "ค้นสมุดบันทึกเจ้าหน้าที่",
+          "zone": "G",
+          "mechanic_th": "สำรวจหลักฐาน",
+          "requires": [
+            "P09"
+          ]
+        },
+        {
+          "id": "P21",
+          "chapter": 4,
+          "name_th": "เชื่อมโยงหลักฐานทั้งหมด",
+          "zone": "A",
+          "mechanic_th": "จับคู่เหตุการณ์",
+          "requires": [
+            "P06",
+            "P07",
+            "P08",
+            "P09",
+            "P10",
+            "P16",
+            "P17",
+            "P18"
+          ],
+          "variant_th": "ใช้หลักฐานสำรอง A แทน L"
+        },
+        {
+          "id": "P24",
+          "chapter": 5,
+          "name_th": "ส่งพิกัดท่าเรือ",
+          "zone": "A",
+          "mechanic_th": "ยืนยันสัญญาณ",
+          "requires": [
+            "P21",
+            "P13",
+            "P15"
+          ],
+          "variant_th": "วิทยุเตรียมไว้แล้ว"
+        }
+      ]
+    },
+    {
+      "id": "full",
+      "survivors_min": 7,
+      "survivors_max": 8,
+      "target_area_percent": 100,
+      "seconds": 1533,
+      "open_zones": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K",
+        "L"
+      ],
+      "required": 24,
+      "optional_target": 8,
+      "hiding_target": 36,
+      "cctv_target": 10,
+      "osman_camera_target": 10,
+      "escape_ids": [
+        "X1",
+        "X2",
+        "X3",
+        "X4"
+      ],
+      "task_ids": [
+        "P01",
+        "P02",
+        "P03",
+        "P04",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "P11",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P22",
+        "P23",
+        "P24"
+      ],
+      "task_overrides": {},
+      "resolved_tasks": [
+        {
+          "id": "P01",
+          "chapter": 1,
+          "name_th": "ค้นหาฟิวส์",
+          "zone": "D",
+          "mechanic_th": "ค้นหาไอเทม",
+          "requires": []
+        },
+        {
+          "id": "P02",
+          "chapter": 1,
+          "name_th": "หาเชื้อเพลิง",
+          "zone": "B",
+          "mechanic_th": "สำรวจ",
+          "requires": []
+        },
+        {
+          "id": "P03",
+          "chapter": 1,
+          "name_th": "ซ่อมเครื่องกำเนิดไฟ",
+          "zone": "C",
+          "mechanic_th": "ต่อสายไฟ",
+          "requires": [
+            "P01"
+          ]
+        },
+        {
+          "id": "P04",
+          "chapter": 1,
+          "name_th": "เติมเชื้อเพลิง",
+          "zone": "C",
+          "mechanic_th": "ควบคุมวาล์ว",
+          "requires": [
+            "P02"
+          ]
+        },
+        {
+          "id": "P05",
+          "chapter": 1,
+          "name_th": "เปิดระบบจ่ายไฟ",
+          "zone": "C",
+          "mechanic_th": "จับจังหวะเบรกเกอร์",
+          "requires": [
+            "P03",
+            "P04"
+          ]
+        },
+        {
+          "id": "P06",
+          "chapter": 2,
+          "name_th": "ตรวจทะเบียนเรือ",
+          "zone": "A",
+          "mechanic_th": "ค้นเอกสาร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P07",
+          "chapter": 2,
+          "name_th": "กู้คืนข้อมูลคอมพิวเตอร์",
+          "zone": "A",
+          "mechanic_th": "เรียงข้อมูล",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P08",
+          "chapter": 2,
+          "name_th": "ตรวจหมายเลขตู้",
+          "zone": "E",
+          "mechanic_th": "จับคู่รหัส",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P09",
+          "chapter": 2,
+          "name_th": "ตรวจตราประทับสินค้า",
+          "zone": "G",
+          "mechanic_th": "เปรียบเทียบสัญลักษณ์",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P10",
+          "chapter": 2,
+          "name_th": "เปิดตู้เซฟผู้จัดการ",
+          "zone": "A",
+          "mechanic_th": "หมุนรหัส",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P11",
+          "chapter": 3,
+          "name_th": "ซ่อมแผงควบคุมเครน",
+          "zone": "F",
+          "mechanic_th": "ต่อวงจร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P12",
+          "chapter": 3,
+          "name_th": "ปลดล็อกเครน",
+          "zone": "F",
+          "mechanic_th": "เรียงคันโยก",
+          "requires": [
+            "P11"
+          ]
+        },
+        {
+          "id": "P13",
+          "chapter": 3,
+          "name_th": "เคลื่อนตู้ที่ขวางทาง",
+          "zone": "F",
+          "mechanic_th": "ควบคุมตำแหน่ง",
+          "requires": [
+            "P12"
+          ]
+        },
+        {
+          "id": "P14",
+          "chapter": 3,
+          "name_th": "ซ่อมเครื่องกว้าน",
+          "zone": "I",
+          "mechanic_th": "ประกอบชิ้นส่วน",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P15",
+          "chapter": 3,
+          "name_th": "คืนระบบควบคุมท่าเทียบ",
+          "zone": "J",
+          "mechanic_th": "ปรับแรงดัน",
+          "requires": [
+            "P14"
+          ]
+        },
+        {
+          "id": "P16",
+          "chapter": 4,
+          "name_th": "กู้คืนภาพ CCTV",
+          "zone": "A",
+          "mechanic_th": "เรียงลำดับภาพ",
+          "requires": [
+            "P07"
+          ]
+        },
+        {
+          "id": "P17",
+          "chapter": 4,
+          "name_th": "ตรวจตู้ปริศนา 0333",
+          "zone": "H",
+          "mechanic_th": "ปลดล็อกรหัส",
+          "requires": [
+            "P08"
+          ]
+        },
+        {
+          "id": "P18",
+          "chapter": 4,
+          "name_th": "ค้นสมุดบันทึกเจ้าหน้าที่",
+          "zone": "G",
+          "mechanic_th": "สำรวจหลักฐาน",
+          "requires": [
+            "P09"
+          ]
+        },
+        {
+          "id": "P19",
+          "chapter": 4,
+          "name_th": "ค้นบันทึกกัปตัน",
+          "zone": "L",
+          "mechanic_th": "ค้นเอกสาร",
+          "requires": [
+            "P15"
+          ]
+        },
+        {
+          "id": "P20",
+          "chapter": 4,
+          "name_th": "กู้คืนเทปบันทึกเสียง",
+          "zone": "L",
+          "mechanic_th": "ปรับคลื่นเสียง",
+          "requires": [
+            "P15"
+          ]
+        },
+        {
+          "id": "P21",
+          "chapter": 4,
+          "name_th": "เชื่อมโยงหลักฐานทั้งหมด",
+          "zone": "A",
+          "mechanic_th": "จับคู่เหตุการณ์",
+          "requires": [
+            "P06",
+            "P07",
+            "P08",
+            "P09",
+            "P10",
+            "P16",
+            "P17",
+            "P18",
+            "P19",
+            "P20"
+          ]
+        },
+        {
+          "id": "P22",
+          "chapter": 5,
+          "name_th": "ซ่อมเครื่องวิทยุ",
+          "zone": "A",
+          "mechanic_th": "ต่อวงจร",
+          "requires": [
+            "P05"
+          ]
+        },
+        {
+          "id": "P23",
+          "chapter": 5,
+          "name_th": "ตั้งความถี่ฉุกเฉิน",
+          "zone": "A",
+          "mechanic_th": "ปรับคลื่น",
+          "requires": [
+            "P22"
+          ]
+        },
+        {
+          "id": "P24",
+          "chapter": 5,
+          "name_th": "ส่งพิกัดท่าเรือ",
+          "zone": "A",
+          "mechanic_th": "ยืนยันสัญญาณ",
+          "requires": [
+            "P21",
+            "P23",
+            "P13",
+            "P15"
+          ]
+        }
+      ]
+    }
+  ],
+  "exit_open_work": 50,
+  "minimum_hunter_spawn_gap_m": 12,
+  "require_no_initial_los": true,
+  "freeze_scope_at_round_start": true,
+  "no_swimming": true,
+  "full_9_survivors_only_if_room_supports_9_plus_1": true,
+  "phase_status": [
+    {
+      "id": 1,
+      "complete": false
+    },
+    {
+      "id": 2,
+      "complete": false
+    },
+    {
+      "id": 3,
+      "complete": false
+    },
+    {
+      "id": 4,
+      "complete": false
+    },
+    {
+      "id": 5,
+      "complete": false
+    },
+    {
+      "id": 6,
+      "complete": false
+    },
+    {
+      "id": 7,
+      "complete": false
+    }
+  ],
+  "remarks_th": [
+    "กราฟและตัวเลือก profile เป็นข้อเสนอ implementation ที่ตรวจโครงสร้างแล้ว; ยังต้องทดสอบเนื้อเรื่องและการเล่นจริง",
+    "งานเสริมเป็นจำนวนเป้าหมาย ยังไม่มี ID/ตำแหน่งสุดท้าย",
+    "ตำแหน่งกล้อง จุดซ่อน และจุดเกิดยังต้อง author และทดสอบ",
+    "ไม่เก็บเป็น runtime config และไม่เปลี่ยน gameplay"
+  ]
+}
