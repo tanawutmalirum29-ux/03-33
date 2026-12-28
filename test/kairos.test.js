@@ -29,6 +29,7 @@ function strike(g,p,h){
 test("Kairos is selectable and host second tap restores snapshot only, never item, score, time or immunity",()=>{
  const {game:g,p,h}=fixture();
  assert.equal(jobs.kairos.cooldown,120);assert.equal(p.job,"kairos");
+ p.recharge=20;assert(!pressKairos(g,p));p.recharge=0;
  const before={x:p.x,z:p.z,floor:p.floor};writeKairosFear(g,p,.2);
  step(g,{0:{...idle,skill:true}},.025);
  assert.equal(kairosView(g,p).own.remaining,10);

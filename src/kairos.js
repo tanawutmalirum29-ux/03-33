@@ -49,7 +49,7 @@ export function kairosCanPress(g,p){
  const r=personal(g,p),status=g.kairos?.own;
  if(r?.anchor)return remaining(g,r)>EPS&&photoDimension(p)===r.anchor.worldId;
  if(status?.remaining>EPS)return true; // projected client readiness; host rechecks all geometry
- if(cooldown(g,r)>EPS||(status?.cooldown||0)>EPS)return false;
+ if(cooldown(g,r)>EPS||(status?.cooldown||0)>EPS||(p.recharge||0)>EPS)return false;
  return legal(dimensionMapFor(g,p),p);
 }
 function safeDestination(g,a){
