@@ -891,7 +891,6 @@ input[type="checkbox"] {
 }
 #hud.immobile #stick { opacity: .25; pointer-events: none; }
 #hud.downed #torch,#hud.downed #use,#hud.downed #belt,#hud.downed #skill,#hud.downed #controls,#hud.downed #team{visibility:hidden;pointer-events:none;}
-.rosterPlayer.downedPlayer{color:#ffd797;border-left:2px solid #f5b968;}
 #rescuePilot{white-space:nowrap;flex:none;}
 #rescuePilot[aria-pressed="true"]{color:#a6edbc;border-color:#74b98c;background:#173a29da;}
 .roundInfo { color: #aecbc4; font-size: 14px; }
@@ -1245,29 +1244,88 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #hauntCaption[hidden]{display:none}
 @media (max-height:430px){#hauntCaption{top:calc(var(--top) + 62px);font-size:11px}}
 
-/* Compact roster over the quest; no new page or layout shift in the game. */
-.mission{width:clamp(118px,28vw,220px);max-width:34vmax;padding:4px 7px;line-height:1.18;border-left:2px solid #d5be88aa;text-shadow:0 1px 4px #000}
-#playerRoster{display:flex;flex-direction:column;gap:2px;margin-bottom:5px;pointer-events:auto}
-#playerRoster[hidden]{display:none!important}
-.rosterPlayer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;text-align:left;width:100%;font-size:clamp(10px,2.05vmin,14px);min-height:0;padding:3px 5px;border:0;border-radius:3px;background:#0a1718b0;color:#e7f6ef;line-height:1.15}
+/* One horizontal track. A photo belongs to the same column as its owner.
+   Use the logical game surface on rotated phones and leave the clock clear. */
+.mission{width:clamp(148px,30cqw,246px);max-width:34cqw;padding:0;line-height:1.18;border:0;text-shadow:0 1px 4px #000}
+#playerRoster{
+  --slot:clamp(46px,11.8cqh,82px);
+  display:flex;align-items:flex-start;gap:clamp(2px,.45cqw,7px);
+  width:max-content;max-width:calc(50cqw - var(--gutter) - max(52px,7cqw));
+  padding:3px;margin:-3px -3px 4px;pointer-events:auto;
+  overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;
+}
+#playerRoster::-webkit-scrollbar{display:none}
+#playerRoster[data-photo=true]{--slot:clamp(40px,10.5cqh,74px)}
+#playerRoster > *{flex:0 1 auto;width:var(--slot);min-width:30px}
+@container playfield (max-width:760px){
+  #playerRoster{gap:2px;max-width:calc(50cqw - var(--gutter) - 42px)}
+  #playerRoster > *{min-width:24px}
+}
+.rosterPair{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:clamp(10px,2.2cqh,14px)}
+.rosterPlayer{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  width:100%;min-width:0;min-height:0;padding:0;border:0;background:none;
+  font-size:clamp(10px,2.2cqh,14px);font-weight:650;line-height:1.35;
+  text-align:center;touch-action:pan-x;
+}
 .rosterPlayer:disabled{opacity:1;cursor:default}
-.rosterPlayer.own{background:#1e302bb0;border-left:2px solid #9be9b1}
-.rosterPlayer.dead{opacity:.47}
-.rosterName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rosterHearts{font-size:1.05em;color:#ff7774;letter-spacing:.035em}
-.rosterVitals{display:flex;align-items:center;gap:.28em;white-space:nowrap;line-height:1}
-/* The same-sized brain is dim underneath; the bright copy is clipped
-   downward from the top by the interpolated host sanity loss. */
-.rosterSanity{position:relative;display:inline-block;flex:none;font-size:.88em;width:1.4em;height:1.25em;line-height:1;vertical-align:middle}
-.rosterSanity svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
-.rosterSanity .sanityDim{color:#51645e}
-.rosterSanity .sanityBright{color:#c6f2e5;-webkit-clip-path:inset(var(--sanity-loss,0%) 0 0 0);clip-path:inset(var(--sanity-loss,0%) 0 0 0)}
-@media(max-width:420px),(max-height:350px){#playerRoster[data-large=true] .rosterSanity{font-size:.82em}}
-
-.rosterCallout{grid-column:1/-1;font-size:.85em;color:#b4efce;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rosterPlayer:enabled:hover .rosterDisc,.rosterPlayer:focus-visible .rosterDisc{border-color:white;box-shadow:0 0 6px #ffeab4}
+.rosterVitals{position:relative;display:block;width:90%;aspect-ratio:1;flex:none}
+.rosterDisc{
+  --surface:#ec5050;--depth:#821126;
+  position:absolute;inset:0;isolation:isolate;overflow:hidden;border-radius:50%;
+  border:clamp(1px,.28cqh,2px) solid #b7cfd4;
+  background:radial-gradient(ellipse at 46% 85%,#334049,#141d25 75%);
+  box-shadow:0 0 0 1.5px #070d12,0 2px 5px #000c;
+}
+.rosterDisc::after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  box-shadow:inset 0 0 0 1px #10121bba,inset 0 -4px 6px #050b165e;
+  background:radial-gradient(ellipse at 27% 11%,#fff3,transparent 35%);
+}
+.rosterLiquid{
+  position:absolute;inset:auto 0 0;height:var(--blood-level);
+  background:linear-gradient(var(--surface),var(--depth) 89%);
+}
+.rosterLiquid svg{
+  display:block;position:absolute;top:0;left:0;width:100%;height:auto;aspect-ratio:100/14;
+  transform:translateY(-50%);color:var(--surface);overflow:hidden;
+}
+.rosterFigure{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  filter:drop-shadow(0 1px 1px #16040999);
+}
+.rosterDisc[data-pose=dead],.rosterDisc[data-pose=escaped]{border-color:#92a09c}
+.rosterPlayer.own .rosterDisc{border-color:#98f4d9}
+.rosterPlayer.downedPlayer .rosterDisc{border-color:#ffb663}
+.rosterPlayer.dead{opacity:.74}
+.rosterPlayer.photoRow{width:88%;pointer-events:none}
+.photoRow .rosterDisc{--surface:#6ca7dc;--depth:#2b4877;border-style:dashed;border-color:#b9dbff}
+.rosterSanity,.rosterCopy{
+  position:absolute;top:-5%;right:-7%;width:44%;aspect-ratio:1;border-radius:50%;
+  background:#0b121a;border:1px solid #d69385;
+  box-shadow:0 0 0 1px #060b12,0 2px 4px #000b;
+}
+.rosterSanity svg,.rosterCopy svg{
+  position:absolute;inset:8%;width:84%;height:84%;display:block;pointer-events:none;
+}
+.rosterSanity .sanityDim{color:#7b5358}
+.rosterSanity .sanityBright{color:#ffccba;-webkit-clip-path:inset(var(--sanity-loss,0%) 0 0 0);clip-path:inset(var(--sanity-loss,0%) 0 0 0)}
+.rosterSanity[data-low=true]{background:#33141a;border-color:#ff594b}
+.rosterCopy{color:#d2eaff;border-color:#8cb6ec}
+.rosterBot{
+  position:absolute;bottom:0;left:-5%;padding:1px 2px;border-radius:3px;
+  font:700 clamp(8px,1.55cqh,11px)/1 var(--mono);color:#bcd7e1;background:#0c1721;
+}
+.rosterName,.rosterCallout{
+  display:block;width:100%;padding:1px 3px;overflow:hidden;white-space:nowrap;
+  text-overflow:ellipsis;border-radius:3px;background:#071013e6;color:#ffdd83;
+  text-shadow:0 1px 2px black;
+}
+.own .rosterName{box-shadow:inset 0 -2px #86e4c6}
+.rosterCallout{font-size:.9em;color:#b4efce}
 .rosterCallout[data-kind=danger]{color:#ffb0a0}
-.questShort{padding-top:3px;border-top:1px solid #91b2a359}
-#playerRoster[hidden]+.questShort{border-top:0}
+.questShort{padding:2px 7px;border-left:2px solid #d5be88aa}
 #objective{font-size:clamp(13px,2.5vmin,18px);white-space:normal}
 #goal{font-size:clamp(10px,1.9vmin,13px);margin-top:2px;line-height:1.2}
 #carrierStatus{max-width:100%;font-size:clamp(9px,1.6vmin,11px)}
@@ -1286,10 +1344,6 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 #calloutWheel span.chosen{border-color:#ffdb8d;background:#735727;color:#fff5cf;box-shadow:0 0 15px #d6b26566}
 .wheelCenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;color:#e7e9d5}
 .teamMember{min-height:40px}
-@media(max-height:400px),(max-width:600px){
- .mission{width:clamp(112px,27vw,174px);padding:3px 5px}
- .rosterPlayer{padding:2px 3px}
-}
 
 /* Gameplay controls keep their hit boxes and visible size during presses. */
 #hud button:active {transform:none}
@@ -1538,8 +1592,6 @@ button.roundMode,#floorTabs button,#records .guideTask{
 .mapPicker button[aria-pressed=true],#soloPair[aria-pressed=true]{background:#1b3834;color:#d1fff1;border-color:#87cfbb}
 .mapPicker span {color:#f57668}
 .hospitalOptions{font-size:14px;color:#bedad4}
-#hud.hospital #playerRoster:has(:nth-child(5)){display:grid;grid-template-columns:1fr 1fr}
-#hud.hospital #playerRoster:has(:nth-child(5)) .rosterPlayer{font-size:clamp(9px,1.65vmin,13px);padding:2px}
 #hud.transit #prompt{top:76%;background:#081615ea}
 #hud.transit :is(#dot,#use,#belt,#attack,#ghostInteract,#skill,#torch,#crouch,#stick,#perkAction){visibility:hidden}
 #liftMenu{position:absolute;inset:0;z-index:30;display:grid;place-items:center;pointer-events:auto;background:#060e1050}
@@ -1695,12 +1747,6 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #questOverview .questRecommendation{font-size:clamp(10px,1.9vmin,14px);min-height:32px;padding:5px 8px;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#d7f3c2;border:1px solid #9fc38e;background:#2d4834}
 #questOverview .questLockReason{grid-column:1/-1;color:#e1c79d;font-size:.82em}
 #questOverview .questLockReason[hidden],#questOverview .questRecommendation[hidden]{display:none!important}
-
-/* Eight-survivor V2 roster: show all hearts without pushing the quest/radar
-   down into the movement/skill controls. Classic 1–4 rows remain unchanged. */
-.mission.largeRoster,.mission.teamSanityRoster{width:clamp(148px,34vw,250px);max-width:43vw}
-#playerRoster[data-large="true"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
-#playerRoster[data-large="true"] .rosterPlayer{padding:2px 3px;min-width:0;gap:1px;font-size:clamp(9px,1.85vmin,12px)}
 
 /* Hunter deaths are separate from survivor lives and ordinary stuns. */
 .hunterLife{display:flex;align-items:center;gap:6px;font-size:clamp(10px,2vmin,14px);line-height:1.25;white-space:nowrap;color:#ffd4c8;margin-bottom:3px}
@@ -2136,6 +2182,7 @@ html #hud .hudTools {
 }
 #hud .hudTools > button { flex:none; border-radius:6px }
 #hud #place { max-width:28cqw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#hud:has(#playerRoster[data-large=true]) #place { max-width:14cqw }
 #hud #liveMinimap {
   display:flex;
   flex-direction:column;
@@ -2626,19 +2673,6 @@ html #hud .hudTools {
 #hud #actionGrid #osmanProtect{grid-area:auxiliary;--accent:#f0d3a1;--ink:#5a4931;touch-action:none}
 #osmanProtectProgress{position:absolute;width:74%;height:4px;bottom:13%;left:13%;accent-color:#fff0b7}
 
-
-/* Preserve the two rows as one grid item on eight/nine-player screens. */
-#playerRoster[data-photo=true]{max-height:min(42vh,210px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-#playerRoster[data-photo=true] .rosterPair{display:flex;flex-direction:column;gap:1px;min-width:0}
-#playerRoster[data-photo=true] .rosterPlayer{font-size:clamp(9px,1.75vmin,12px);padding:2px 3px}
-#playerRoster[data-photo=true] .rosterName{display:flex;align-items:center;gap:3px;min-width:0}
-.rosterWorldTag{font-size:.73em;flex:none;color:#a6d6bc;font-weight:800}
-.rosterPlayer.photoRow{background:#34353aaf;border-left:2px solid #bac2d0;color:#e4e7f1;line-height:1.06}
-.rosterPlayer.photoRow .rosterWorldTag{color:#c4c9d8}
-.rosterPlayer.photoRow .rosterHearts{color:#c3dafa}
-.rosterPlayer.photoRow.downedPlayer{border-left-color:#ffb37d;color:#ffd3ae}
-.rosterPlayer.photoRow.downedPlayer .rosterHearts{color:#ffb37d}
-.rosterNameText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
 #dormInstructions .dormMapLink{color:#8df1dc;display:inline-block;text-decoration:underline;text-underline-offset:.22em;padding:.22em 0}
 

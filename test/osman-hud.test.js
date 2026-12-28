@@ -43,7 +43,7 @@ test("public roster exposes only vitals from both realms; positions and snapshot
  assert(!("roster" in stateFor(g,0).osman));
 });
 class El{
- constructor(tag="div"){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.className="";this.textContent="";this.style={setProperty(){}};this.classList={toggle:(n,v)=>{const set=new Set(this.className.split(" ").filter(Boolean));v?set.add(n):set.delete(n);this.className=[...set].join(" ");},remove(){},add(){}};}
+ constructor(tag="div"){this.tag=tag;this.children=[];this.dataset={};this.attrs={};this.className="";this.textContent="";this.style={setProperty(k,v){this[k]=v;}};this.classList={toggle:(n,v)=>{const set=new Set(this.className.split(" ").filter(Boolean));v?set.add(n):set.delete(n);this.className=[...set].join(" ");},remove(){},add(){}};}
  append(...nodes){for(const n of nodes){n.parentElement=this;this.children.push(n);}}
  replaceChildren(...n){this.children=[];this.append(...n);}
  setAttribute(k,v){this.attrs[k]=v;}
@@ -63,11 +63,43 @@ test("roster keeps two compact adjacent rows, updates echo hearts/down state, re
   assert.match(r.children[0].children[0].getAttribute("aria-label"),/โลกจริง.*2 หัวใจ/);
   assert.match(r.children[0].children[1].getAttribute("aria-label"),/โลกภาพถ่าย.*2 หัวใจ/);
   assert.equal(r.children[0].children[1].tag,"div");
+  assert.equal(r.querySelectorAll(".rosterCopy").length,2);
+  assert.equal(r.querySelectorAll(".rosterName").length,2);
+  status.roster[2].photo.hearts=.5;team.refresh(game,1,true,.5,status);
+  const [real,copy]=r.children[1].querySelectorAll(".rosterDisc");
+  assert.equal(real.style["--blood-level"],"50%");assert.equal(copy.style["--blood-level"],"25%");
+  assert.equal(copy.dataset.pose,"injured");
   status.roster[1].photo={hearts:0,downed:true};team.refresh(game,1,true,1,status);
+  const fallen=r.children[0].children[1].querySelector(".rosterDisc");
+  assert.equal(fallen.dataset.pose,"downed");assert.doesNotMatch(fallen.innerHTML,/#i-vital-wave/);
   assert.match(r.children[0].children[1].getAttribute("aria-label"),/0 หัวใจ.*ล้ม/);
   assert(r.children[0].children[1].className.includes("downedPlayer"));
   assert.match(r.children[0].children[0].getAttribute("aria-label"),/2 หัวใจ/);
   team.refresh(game,0,false,2,status);assert.equal(r.querySelectorAll(".rosterSanity").length,0);
   team.refresh(game,1,true,3,null);assert.equal(r.dataset.photo,"false");assert.equal(r.children.length,2);assert.equal(r.querySelectorAll(".photoRow").length,0);
+ }finally{globalThis.document=original;}
+});
+test("the same survivor meter follows half-heart changes, collapse, rescue and escape",()=>{
+ const original=globalThis.document,ids={};globalThis.document={createElement:t=>new El(t),getElementById:id=>ids[id]??=new El()};
+ try{
+  const ui=createTeamUI(()=>{},()=>null,()=>{}),p={name:"น้ำฝน",lives:2};
+  const game={players:{1:p,2:{name:"เพลิน",lives:2,bot:true}},ghost:{slot:0},team:{offers:{}},teamSanity:{1:50}};
+  for(const [lives,downed,level,pose] of [
+   [2,false,"100%","standing"],[1.5,false,"75%","injured"],[1,false,"50%","injured"],
+   [.5,false,"25%","injured"],[1,true,"50%","downed"],[1,false,"50%","injured"],[2,false,"100%","standing"]
+  ]){
+   Object.assign(p,{lives,downed});ui.refresh(game,1,true);
+   const row=ids.playerRoster.children[0],disc=row.querySelector(".rosterDisc");
+   assert.equal(row.querySelector(".rosterName").textContent,p.name);
+   assert.equal(row.querySelector(".rosterSanity").getAttribute("aria-valuenow"),"50");
+   assert.equal(disc.style["--blood-level"],level);assert.equal(disc.dataset.pose,pose);
+   assert(disc.innerHTML.includes("#i-vital-"+pose));assert.match(disc.innerHTML,/#i-vital-wave/);
+   assert(row.getAttribute("aria-label").includes(lives+" หัวใจ"));
+  }
+  p.eliminated=true;ui.refresh(game,1,true);
+  const dead=ids.playerRoster.children[0].querySelector(".rosterDisc");
+  assert.equal(dead.dataset.pose,"dead");assert.equal(dead.style["--blood-level"],"0%");assert.doesNotMatch(dead.innerHTML,/#i-vital-wave/);
+  p.escaped=true;ui.refresh(game,1,true);
+  assert.equal(ids.playerRoster.children[0].querySelector(".rosterDisc").dataset.pose,"escaped");
  }finally{globalThis.document=original;}
 });

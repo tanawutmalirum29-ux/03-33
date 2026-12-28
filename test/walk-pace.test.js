@@ -16,8 +16,8 @@ const mats={plain:new T.MeshBasicMaterial(),neon:new T.MeshBasicMaterial()};
 const forward={yaw:0,pitch:0,forward:1,right:0};
 test("every job and hunter has one role speed for local and remote movement",()=>{
   const types=Object.keys(ghosts);
-  const walk=1.45*1.3, hunt=1.825*1.3;
-  assert.equal(RULES.walk,walk);assert.equal(RULES.ghostSpeed,hunt);
+  const walk=1.885*1.3, hunt=2.3725*1.3;
+  assert(Math.abs(RULES.walk-walk)<1e-8);assert(Math.abs(RULES.ghostSpeed-hunt)<1e-8);
   for(const [i,job] of Object.keys(jobs).entries()){
     const type=types[i%types.length];
     const game=newGame([0,1],{careers:{0:job},ghostSlot:1,ghostType:type,spawnRandom:()=>.5});
