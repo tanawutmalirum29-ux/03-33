@@ -1,33 +1,69 @@
 import { clear,distance } from "./floor.js";
+import { HUNTER_HEARTS, hunterDead } from "./ghost-health.js";
 
-export const hunterRespawning=g=>!!g&&g.hearts===0;
+export const hunterRespawning=hunterDead;
 export function hunterLife(g){
-  const hearts=Math.max(0,Math.min(4,Math.round((g?.hearts??4)*2)/2));
-  return {hearts,fill:Array.from({length:4},(_,i)=>Math.max(0,Math.min(1,hearts-i))),
+  const hearts=Math.max(0,Math.min(HUNTER_HEARTS,Math.round((g?.hearts??HUNTER_HEARTS)*2)/2));
+  return {hearts,fill:Array.from({length:HUNTER_HEARTS},(_,i)=>Math.max(0,Math.min(1,hearts-i))),
     dead:hunterRespawning(g),seconds:Math.max(0,Math.ceil(Number(g?.respawnRemaining)||0))};
 }
-function syncHearts(node,g,label){
-  const status=hunterLife(g);
-  node.hidden=!g;
-  if(!g)return status;
-  const icons=node.querySelectorAll("[data-heart]"),aria=label+" "+status.hearts+"/4";
-  icons.forEach((icon,i)=>{
-    const fill=String(status.fill[i]*100)+"%";
-    if(icon.style.getPropertyValue("--fill")!==fill)icon.style.setProperty("--fill",fill);
-  });
-  if(node.getAttribute("aria-label")!==aria)node.setAttribute("aria-label",aria);
-  return status;
+function heartRow(node,template,label){
+  const row=node.querySelector("b");
+  const icons=Array.from({length:HUNTER_HEARTS},()=>row.appendChild(template.cloneNode(true)));
+  let value=null;
+  return status=>{
+    const next=status?.hearts??null;
+    if(value===next)return;
+    value=next;
+    node.hidden=!status;
+    if(!status)return;
+    icons.forEach((icon,i)=>icon.dataset.heart=status.fill[i]);
+    node.toggleAttribute("data-critical",next>0&&next<=1);
+    node.setAttribute("aria-label",label+" "+next+" จาก "+HUNTER_HEARTS+" ดวง");
+  };
 }
-export function syncHunterLife(g,hud,life,respawn,ally=null,allyLife=null){
-  const status=syncHearts(life,g,"หัวใจผู้ล่า");
-  if(allyLife)syncHearts(allyLife,g&&ally,"หัวใจผู้ล่าร่วมทีม");
-  respawn.hidden=!g||!status.dead;
-  hud.classList.toggle("ghostRespawning",!!g&&status.dead);
-  if(g&&status.dead){
-    const time=respawn.querySelector("strong"),message=status.seconds+" วิ";
-    if(time.textContent!==message)time.textContent=message;
+
+export function createHunterLifeHUD(hud){
+  const heart=hud.querySelector("#hunterHeart").content.firstElementChild;
+  const own=heartRow(hud.querySelector("#ghostLife"),heart,"หัวใจของคุณ");
+  const partner=heartRow(hud.querySelector("#allyGhostLife"),heart,"หัวใจผู้ล่าร่วมทีม");
+  const respawn=hud.querySelector("#ghostRespawn"),time=respawn.querySelector("strong");
+  const loss=hud.querySelector("#hunterLoss"),cue=hud.querySelector("#hunterLossCue").content;
+  let previous=null;
+
+  function showLoss(amount,remaining){
+    // Replacing the cue restarts the split even on two closely spaced hits.
+    const alert=cue.firstElementChild.cloneNode(true);
+    alert.querySelector("strong").textContent="−"+amount+" หัวใจ";
+    alert.querySelector("small").textContent="เหลือ "+remaining+" จาก "+HUNTER_HEARTS+" ดวง";
+    alert.addEventListener("animationend",event=>{
+      if(event.target===alert)alert.remove();
+    });
+    loss.replaceChildren(alert);
   }
-  return status;
+
+  return function syncHunterLife(g,ally,{reset=false}={}){
+    const status=hunterLife(g);
+    own(g?status:null);
+    partner(g&&ally?hunterLife(ally):null);
+    // The host mutates its actor in place and guests replace theirs each frame.
+    // Compare confirmed values for this slot and life, never a stun or an ally.
+    const valid=Number.isFinite(g?.hearts);
+    const sameLife=!reset&&valid&&previous&&previous.slot===g.slot&&previous.respawnSeq===g.respawnSeq;
+    if(!sameLife||status.hearts>previous.hearts){
+      if(loss.firstChild)loss.replaceChildren();
+    }else if(status.hearts<previous.hearts){
+      showLoss(previous.hearts-status.hearts,status.hearts);
+    }
+    previous=valid?{slot:g.slot,respawnSeq:g.respawnSeq,hearts:status.hearts}:null;
+    respawn.hidden=!status.dead;
+    hud.classList.toggle("ghostRespawning",status.dead);
+    if(status.dead){
+      const message=status.seconds+" วิ";
+      if(time.textContent!==message)time.textContent=message;
+    }
+    return status;
+  };
 }
 export function smoothRoundActor(a,b,k,game){
   if(!a||!b||a.eliminated||b.eliminated||a.hidden||b.hidden||a.obscured||b.obscured||b.frozen||

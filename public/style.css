@@ -1767,24 +1767,124 @@ button.roundMode,#floorTabs button,#records .guideTask{
 #questOverview .questLockReason{grid-column:1/-1;color:#e1c79d;font-size:.82em}
 #questOverview .questLockReason[hidden],#questOverview .questRecommendation[hidden]{display:none!important}
 
-/* Hunter deaths are separate from survivor lives and ordinary stuns. */
-.hunterLife{display:flex;align-items:center;gap:6px;font-size:clamp(10px,2vmin,14px);line-height:1.25;white-space:nowrap;color:#ffd4c8;margin-bottom:3px}
-.hunterLife b{display:flex;gap:2px;font-size:clamp(15px,3.4vmin,22px);font-family:system-ui,sans-serif;letter-spacing:2px;color:#ff7264;line-height:1}
-.hunterLife[hidden],#ghostRespawn[hidden]{display:none!important}
+/* The clock, personal hearts and location share the gap between the
+   roster and the tools. Only the partner's small row belongs to .mission. */
+#hud:not(.humanHud){
+  --clock-height:clamp(27px,7cqh,40px);
+  --heart-size:clamp(16px,min(3cqw,5.2cqh),30px);
+  --life-bottom:calc(var(--top) + var(--clock-height) + var(--heart-size));
+}
+#hud:not(.humanHud) #timer{
+  padding:0;height:var(--clock-height);line-height:var(--clock-height);
+  font-size:clamp(19px,min(3.1cqw,5.2cqh),28px);
+}
+#ghostLife{
+  position:absolute;top:calc(var(--top) + var(--clock-height));left:50%;
+  transform:translateX(-50%);font-size:var(--heart-size);pointer-events:none;
+  background:radial-gradient(ellipse,#310915af,transparent 73%);
+}
+#hud #ghostLife:not([hidden]) ~ #place{
+  top:calc(var(--life-bottom) + 3px);font-size:clamp(11px,2.7cqh,13px);line-height:1.35;
+}
+#hud #ghostLife:not([hidden]) ~ #notice{top:max(17cqh,calc(var(--life-bottom) + 24px))}
+#hud #ghostLife:not([hidden]) ~ .hudTools{
+  max-width:calc(50% - var(--action-edge) - max(40px,2.2 * var(--heart-size)));
+}
+.hunterLife b{
+  display:flex;align-items:center;gap:.1em;
+  filter:drop-shadow(0 1px 1px #080209) drop-shadow(0 0 3px #000a);
+}
+.hunterLife svg{display:block;width:1em;height:1em}
+.hunterLife [data-heart="0"] .heartFill{display:none}
+.hunterLife [data-heart="0.5"] .heartFill{clip-path:url(#hunterHalf)}
+.hunterLife.allyLife{
+  display:flex;align-items:center;gap:6px;margin-top:5px;
+  color:#ffd4c8;font-size:clamp(10px,2cqh,13px);line-height:1.25;white-space:nowrap;
+}
+.allyLife b{font-size:clamp(12px,2.6cqh,17px)}
+@container playfield (max-width:760px){
+  #ghostLife{font-size:min(19px,var(--heart-size))}
+}
+#ghostLife[data-critical] svg:first-child{filter:drop-shadow(0 0 4px #ff2537)}
+@media (prefers-reduced-motion:no-preference){
+  #ghostLife .heartFill{transform-origin:center;animation:hunterHeartIn .35s ease-out backwards}
+  #ghostLife svg:nth-child(2) .heartFill{animation-delay:.07s}
+  #ghostLife svg:nth-child(3) .heartFill{animation-delay:.14s}
+  #ghostLife svg:nth-child(4) .heartFill{animation-delay:.21s}
+  #ghostLife[data-critical] svg:first-child{animation:hunterPulse 1.45s ease-in-out infinite}
+}
+@keyframes hunterHeartIn{
+  from{opacity:0;transform:scale(.55)} 65%{transform:scale(1.08)} to{opacity:1;transform:scale(1)}
+}
+@keyframes hunterPulse{
+  0%,32%,100%{transform:scale(1)} 10%{transform:scale(1.15)} 22%{transform:scale(1.07)}
+}
+
+/* Keep the sight and the interaction text below it clear throughout a hit.
+   A new confirmed loss replaces this one short-lived, non-interactive cue. */
+#hunterLoss{
+  position:absolute;z-index:9;left:50%;bottom:calc(50% + clamp(12px,3.5cqh,32px));
+  transform:translateX(-50%);pointer-events:none;
+}
+#hunterLoss:has(~ #threat:not(:empty)){bottom:calc(50% + clamp(24px,5.5cqh,40px))}
+#hunterLoss:not(:empty) ~ #threat{
+  top:auto;bottom:calc(50% + 5px);font-size:clamp(11px,2.8cqh,16px);line-height:1.3;
+}
+.heartStrike{
+  position:relative;display:flex;align-items:center;gap:.68em;padding:.3em 1.6em;
+  font-size:clamp(17px,4.4cqh,26px);line-height:1.24;white-space:nowrap;
+  background:linear-gradient(90deg,transparent,#310d18ee 21%,#1a0911f2 72%,transparent);
+  animation:hunterLossFade 1.65s both;
+}
+.heartStrike::before,.heartStrike::after{
+  content:"";position:absolute;inset:0 5% auto;height:1px;
+  background:linear-gradient(90deg,transparent,#ff8573 35%,#f49a7d9e 66%,transparent);
+}
+.heartStrike::after{top:auto;bottom:0;opacity:.65}
+.heartStrike strong{display:block;color:#ffcdc0;font-weight:800}
+.heartStrike small{display:block;color:#fff5e8;font-size:max(12px,.65em);margin-top:2px}
+.heartStrike svg{
+  width:1.82em;height:1.82em;overflow:visible;
+  filter:drop-shadow(0 0 5px #ff3e5866) drop-shadow(0 2px 1px #160310);
+}
+.heartRipple{opacity:0;transform-origin:center}
+.heartLeft{--side:-1}
+.heartRight{--side:1}
+.heartLeft,.heartRight{
+  transform-origin:50% 80%;
+  transform:translate(calc(var(--side) * 8%),0) rotate(calc(var(--side) * 9deg));
+}
+@keyframes hunterLossFade{0%,100%{opacity:0}7%,77%{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+  .heartRipple{animation:hunterRipple .55s ease-out both}
+  .heartLeft,.heartRight{animation:hunterSplit .56s cubic-bezier(.2,.7,.3,1) both}
+}
+@keyframes hunterRipple{
+  from{transform:scale(.6);opacity:.95}
+  to{transform:scale(1.65);opacity:0}
+}
+@keyframes hunterSplit{
+  0%{transform:scale(.65)}
+  20%{transform:scale(1.1)}
+  48%{transform:translate(calc(var(--side) * 13%),7%) rotate(calc(var(--side) * 15deg))}
+  100%{transform:translate(calc(var(--side) * 8%),0) rotate(calc(var(--side) * 9deg))}
+}
+
+/* Keep the final hit above the respawn countdown, including on short phones. */
+#hud.ghostRespawning #hunterLoss{bottom:calc(50% + clamp(58px,12cqh,85px))}
+@container playfield (max-height:320px){
+  #hud.ghostRespawning #ghostRespawn{top:60%}
+  #hud.ghostRespawning #hunterLoss{bottom:calc(40% + 52px)}
+  #hud #ghostLife:not([hidden]) ~ #place{display:none}
+  #hud #ghostLife:not([hidden]) ~ #notice{top:calc(var(--life-bottom) + 4px)}
+}
 #ghostRespawn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(80%,340px);display:grid;justify-items:center;gap:7px;text-align:center;color:#ffcfbb;pointer-events:none}
 #ghostRespawn span{font-weight:700;font-size:clamp(18px,4vmin,28px)}
 #ghostRespawn strong{font:800 clamp(34px,9vmin,64px)/1 var(--mono);color:#ff7264}
 #ghostRespawn small{font-size:clamp(12px,2.5vmin,17px);color:#bfc9c3}
-#hud.ghostRespawning > :not(.mission,#timer,.hudTools,#ghostRespawn){display:none!important}
+#hud.ghostRespawning > :not(.mission,#timer,.hudTools,#ghostRespawn,#ghostLife,#hunterLoss){display:none!important}
 #hud.ghostRespawning .hudTools > :not(#pause,#gameMic){display:none!important}
 #hud.ghostRespawning #radar,#hud.ghostRespawning #playerRoster{display:none!important}
-
-.hunterLife i{font-style:normal;display:inline-block;position:relative;width:1em;height:1.05em;color:#79534f;line-height:1.05em;letter-spacing:0}
-.hunterLife i::before,.hunterLife i::after{content:"♥";position:absolute;inset:0;text-align:center}
-.hunterLife i::after{color:#ff7264;clip-path:inset(0 calc(100% - var(--fill,100%)) 0 0)}
-.hunterLife.allyLife{margin-bottom:5px;opacity:.85}
-.hunterLife.allyLife b{font-size:clamp(12px,2.7vmin,17px)}
-
 
 /* Persistent, north-up map of this actor's current floor. Anchoring to the
    actual HUD tool row works for the rotated logical mobile viewport too. */
