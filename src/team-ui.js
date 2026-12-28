@@ -13,7 +13,7 @@ const element=(tag,text,klass)=>{
 };
 // Use one neutral silhouette per condition. Only fixed symbol IDs go into
 // the SVG markup. Names and callouts are text nodes, never template content.
-function survivorMeter(row,actor,photo){
+function survivorMeter(row,actor,photo,previous,now){
   const max=photo?OSMAN.echoHearts:RULES.lives;
   const hp=photo?actor.hearts:actor.lives;
   const lives=actor.eliminated?0:Math.max(0,Math.min(max,hp??max));
@@ -38,15 +38,50 @@ function survivorMeter(row,actor,photo){
   }
   row.append(meter);
   const condition={standing:"",injured:"บาดเจ็บ",downed:"ล้มอยู่",dead:"หมดชีวิต",escaped:"หนีสำเร็จ"}[pose];
-  return {meter,disc,label:" เหลือ "+lives+" หัวใจ"+(condition?" · "+condition:"")};
+  const hitSeq=actor.hitSeq||0;
+  const state={row,meter,disc,pose,lives,hitSeq,label:" เหลือ "+lives+" หัวใจ"+(condition?" · "+condition:"")};
+  if(previous&&pose!=="escaped"){
+    // Copies and older snapshots carry only heart counts. Capture the
+    // previous numbers, not references to mutable simulation actors.
+    const lostHealth=lives<previous.lives||pose==="downed"&&previous.pose!=="downed";
+    if(hitSeq>previous.hitSeq||(!hitSeq&&previous.pose!=="downed"&&lostHealth)){
+      state.glow={kind:"hit",at:now};
+    }else if(previous.pose==="downed"&&pose==="dead"&&previous.band===1){
+      // Expiry normally removes the clock before a zero-time frame.
+      state.glow={kind:"time",at:now};
+    }else if(pose===previous.pose){
+      state.glow=previous.glow;
+      state.band=previous.band;
+    }
+  }
+  return state;
+}
+// A brief bright rim followed by a soft fade. Keep its original start
+// through roster redraws (e.g. a callout or a teammate taking damage).
+function updateGlow(state,now){
+  if(!state.glow)return;
+  const age=now-state.glow.at;
+  if(age>=800||age<0){
+    delete state.meter.dataset.glow;
+    state.glow=null;
+    return;
+  }
+  if(state.meter.dataset.glow!==state.glow.kind)state.meter.dataset.glow=state.glow.kind;
+  const opacity=Math.min(.65+age/200,1,(800-age)/600);
+  state.meter.style.setProperty("--glow-opacity",opacity.toFixed(3));
 }
 // Use a single full-scale duration even for repeat downs. Read the host's
 // clock on every update so pause, reconnect and a late snapshot stay in sync.
-function updateDownClock(clock,actor){
+function updateDownClock(clock,actor,now){
   const remaining=actor.downed?.remaining??actor.downRemaining;
   if(!Number.isFinite(remaining)||clock.remaining===remaining)return;
   clock.remaining=remaining;
   const fraction=Math.max(0,Math.min(1,remaining/RESCUE_RULES.down));
+  // Ceiling makes 50 → 49.9 silent and 45 exactly the first pulse.
+  // A skipped network frame crossing several marks still emits just one.
+  const band=Math.ceil(fraction*10-1e-9);
+  if(clock.band!=null&&band<clock.band)clock.glow={kind:"time",at:now};
+  clock.band=Math.min(clock.band??10,band);
   clock.disc.style.setProperty("--blood-level",Math.round(fraction*10000)/100+"%");
   const seconds=Math.max(0,Math.ceil(remaining-1e-9));
   if(clock.seconds!==seconds){
@@ -72,7 +107,16 @@ export function wheelChoice(dx,dy,bounds,options){
 export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=()=>{}) {
   const button=$("team"),menu=$("calloutMenu"),wheel=$("calloutWheel"),panel=$("teamPanel"),list=$("teamMembers"),details=$("teamDetails"),incoming=$("teamOffers"),roster=$("playerRoster");
   let selected=null,previous="",rosterSig="",world=null,me=null,open=false,offerId=null,allowed=false,held=null,holdTimer=null,choice=null,lastPointer=0;
-  const sanityBadges=new Map(),downClocks=new Map();
+  const sanityBadges=new Map();
+  let meters=new Map();
+  function resetRoster(){rosterSig="";meters.clear();sanityBadges.clear();}
+  function refreshMeters(players,now){
+    for(const [id,state] of meters){
+      if(state.pose==="downed")updateDownClock(state,players[id],now);
+      updateGlow(state,now);
+      if(state.copy)updateGlow(state.copy,now);
+    }
+  }
   const options=()=>[...wheel.querySelectorAll("[data-ping]")].map(el=>[el.dataset.ping,el.getBoundingClientRect()]);
   function quickClose(){clearTimeout(holdTimer);held=null;choice=null;menu.hidden=true;wheel.hidden=true;button.setAttribute("aria-expanded","false");for(const el of wheel.querySelectorAll("[data-ping]"))el.classList.remove("chosen");}
   function close(){quickClose();open=false;panel.hidden=true;selected=null;previous="";}
@@ -109,15 +153,17 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
   }
   function renderRoster(game,slot,hunter,now,osman){
     const photoRoster=osman?.portal?osman.roster:null;
+    const photoId=osman?.portal?.worldId,tick=now??performance.now();
     const players=photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
     const entries=Object.entries(players);
-    const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,entries.map(([id,p])=>[id,p.name,p.lives,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,hunter?null:activeCallout(game,slot,id)?.text])]);
+    const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,photoId,entries.map(([id,p])=>[id,p.name,p.lives,p.hitSeq,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,hunter?null:activeCallout(game,slot,id)?.text])]);
     if(sig===rosterSig){
-      for(const [id,clock] of downClocks)updateDownClock(clock,players[id]);
+      refreshMeters(players,tick);
       for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id],now);
       return;
     }
-    rosterSig=sig;roster.replaceChildren();sanityBadges.clear();downClocks.clear();
+    const lastMeters=meters;
+    meters=new Map();rosterSig=sig;roster.replaceChildren();sanityBadges.clear();
     roster.hidden=!entries.length;roster.dataset.photo=String(!!photoRoster);roster.dataset.large=String(entries.length>4);
     for(const [id,p] of entries){
       const own=!hunter&&Number(id)===Number(slot),call=hunter?null:activeCallout(game,slot,id);
@@ -125,12 +171,9 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
       row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("downedPlayer",!!p.downed);row.classList.toggle("own",own);
       const name=own&&!p.name?"คุณ":displayName(p.name,id);
       const playerName=(p.bot?"AI · ":"")+name;
-      const {meter,disc,label}=survivorMeter(row,p,false);
-      if(disc.dataset.pose==="downed"){
-        const clock={row,disc};
-        downClocks.set(id,clock);
-        updateDownClock(clock,p);
-      }
+      const last=lastMeters.get(id),state=survivorMeter(row,p,false,last,tick);
+      meters.set(id,state);
+      const {meter,label}=state;
       if(p.bot)meter.append(element("span","AI","rosterBot"));
       if(!hunter&&!p.eliminated){
         const badge=element("span",null,"rosterSanity");
@@ -150,8 +193,9 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
           const photo=element("div",null,"rosterPlayer photoRow");photo.dataset.slot=id;
           photo.setAttribute("role","img");
           photo.classList.toggle("downedPlayer",!!p.photo.downed);
-          const copy=survivorMeter(photo,p.photo,true);
-          photo.setAttribute("aria-label","โลกภาพถ่าย · "+playerName+copy.label);
+          state.photoId=photoId;
+          state.copy=survivorMeter(photo,p.photo,true,last?.photoId===photoId?last?.copy:null,tick);
+          photo.setAttribute("aria-label","โลกภาพถ่าย · "+playerName+state.copy.label);
           pair.append(photo);
         }
         column=pair;
@@ -159,6 +203,7 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
       if(call){const badge=element("span",call.text,"rosterCallout");badge.dataset.kind=call.kind;column.append(badge);}
       roster.append(column);
     }
+    refreshMeters(players,tick);
   }
   function render(){
     if(!open||!world?.team)return;
@@ -196,5 +241,5 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
     button.classList.toggle("teamPending",!!offer);
     render();
   }
-  return {toggle,close,refresh,quickClose,get open(){return open;},get calloutOpen(){return !menu.hidden||!wheel.hidden;}};
+  return {toggle,close,refresh,quickClose,resetRoster,get open(){return open;},get calloutOpen(){return !menu.hidden||!wheel.hidden;}};
 }

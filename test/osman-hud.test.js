@@ -28,16 +28,17 @@ test("public roster exposes only vitals from both realms; positions and snapshot
  const g=newGame([0,1,2,3],{map:"hospital",ghostSlot:0,ghostType:"osman",secondGhost:{slot:3,type:"warden"},spawnRandom:()=>.5});
  const h=g.ghost,c=g.photoCameras[0];Object.assign(h,cameraControl(c),{active:true,wakeRemaining:0,skillLock:0});resetOsmanCooldown(g,h);
  assert(beginOsmanCapture(g,h,c.id));advanceOsmanWorld(g,1.5);const w=osmanState(g).world;
- const real=g.players[1];real.lives=1;real.worldId=w.id;
+ const real=g.players[1];real.lives=1;real.hitSeq=2;real.worldId=w.id;
  real.downed={remaining:15.125,at:{x:99,z:50},helper:2,progress:1};
  w.echoes.get("1").hearts=0;w.echoes.get("1").downed=true;
  for(const slot of [0,1,2,3]){
   const v=stateFor(g,slot),r=v.osman.roster;
   assert.equal(r[1].lives,1);assert.deepEqual(r[1].photo,{hearts:0,downed:true});
+  assert.equal(r[1].hitSeq,2);assert(!("hitSeq" in r[2]));
   assert.equal(r[1].downed,true);assert.equal(r[1].downRemaining,15.125);assert(!("downRemaining" in r[2]));
   assert.equal(r[2].photo.hearts,2);
   for(const row of Object.values(r)){
-   assert(Object.keys(row).every(k=>["name","bot","lives","eliminated","escaped","downed","downRemaining","photo"].includes(k)));
+   assert(Object.keys(row).every(k=>["name","bot","lives","eliminated","escaped","downed","downRemaining","hitSeq","photo"].includes(k)));
    assert(Object.keys(row.photo).every(k=>["hearts","downed"].includes(k)));
   }
   if(slot!==1){assert(v.players[1].obscured);assert(!("x" in v.players[1]));assert(!("echoes" in v.osman));}
@@ -143,5 +144,49 @@ test("photo-world real timers drain without applying a rescue clock to the copy"
    p.downRemaining=remaining;ui.refresh(game,0,false);
    assert.equal(real.style["--blood-level"],expected);assert.equal(copy.style["--blood-level"],"50%");
   }
+ }finally{globalThis.document=original;}
+});
+test("only the struck meter lights up, survives unrelated redraws, and resets for the next round",()=>{
+ const original=globalThis.document,ids={};globalThis.document={createElement:t=>new El(t),getElementById:id=>ids[id]??=new El()};
+ try{
+  const ui=createTeamUI(()=>{},()=>null,()=>{}),a={name:"ก",lives:2},b={name:"ข",lives:1,hitSeq:1};
+  const game={players:{0:a,1:b},ghost:{slot:2},team:{offers:{}}};
+  const show=t=>{
+   ui.refresh(game,0,true,t);
+   return ids.playerRoster.querySelectorAll(".rosterVitals").map(v=>v.dataset.glow);
+  };
+  assert.deepEqual(show(0),[undefined,undefined]);
+  a.lives=1.5;assert.deepEqual(show(100),["hit",undefined]);
+  b.lives=2;assert.deepEqual(show(650),["hit",undefined]);
+  assert.deepEqual(show(900),[undefined,undefined]);
+  b.hitSeq++;assert.deepEqual(show(1100),[undefined,"hit"]);
+  assert.deepEqual(show(1900),[undefined,undefined]);
+  b.downed={remaining:30};assert.deepEqual(show(5100),[undefined,undefined]);
+  ui.resetRoster();a.lives=1;b.hitSeq++;
+  assert.deepEqual(show(5200),[undefined,undefined]);
+ }finally{globalThis.document=original;}
+});
+test("a rescue rim pulses once per 10% crossing, including short downs, jitter and skipped frames",()=>{
+ const original=globalThis.document,ids={};globalThis.document={createElement:t=>new El(t),getElementById:id=>ids[id]??=new El()};
+ try{
+  const ui=createTeamUI(()=>{},()=>null,()=>{}),p={name:"นัท",lives:1,downed:true,downRemaining:30};
+  const game={players:{0:p},ghost:{slot:1},osman:{portal:{worldId:1},roster:{0:p}}};
+  p.photo={hearts:2,downed:false};
+  const show=(t,seconds)=>{
+   p.downRemaining=seconds;ui.refresh(game,1,false,t);
+   return ids.playerRoster.querySelectorAll(".rosterVitals").map(v=>v.dataset.glow);
+  };
+  const off=[undefined,undefined];
+  assert.deepEqual(show(0,30),off);assert.deepEqual(show(100,29.9),off);
+  assert.deepEqual(show(4999,25.001),off);assert.deepEqual(show(5000,25),["time",undefined]);
+  p.photo.hearts=1;
+  assert.deepEqual(show(5400,24.6),["time","hit"]);
+  assert.deepEqual(show(5800,24.2),[undefined,"hit"]);
+  assert.deepEqual(show(6500,25.001),off);assert.deepEqual(show(6700,24.9),off);
+  assert.deepEqual(show(16000,14),["time",undefined]);assert.deepEqual(show(16800,13.2),off);
+  assert.deepEqual(show(29000,1),["time",undefined]);
+  p.downed=false;p.eliminated=true;p.lives=0;
+  assert.deepEqual(show(30000,0),["time",undefined]);
+  assert.deepEqual(show(30800,0),off);
  }finally{globalThis.document=original;}
 });

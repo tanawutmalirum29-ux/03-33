@@ -8,13 +8,14 @@ import { cancelExitOpening } from "./exit-opening.js";
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
 export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:.65*MOVEMENT_SCALE,help:3,reach:1.65,shield:2,recovery:3.15});
-// Compact rosters need the rescue clock, never the hit position, helper
-// identity or assistance progress stored on the host's downed object.
-export function publicDownStatus(p){
+// Share only the hit sequence and rescue clock. Keep the impact position,
+// helper identity and assistance progress outside compact rosters.
+export function publicInjuryStatus(p){
  const remaining=p.downed?.remaining;
- return Number.isFinite(remaining)
-   ? {downed:true,downRemaining:Math.max(0,Math.round(remaining*1000)/1000)}
-   : {downed:!!p.downed};
+ const status={downed:!!p.downed};
+ if(Number.isFinite(remaining))status.downRemaining=Math.max(0,Math.round(remaining*1000)/1000);
+ if(p.hitSeq)status.hitSeq=p.hitSeq;
+ return status;
 }
 export const standing=p=>!!p&&!p.eliminated&&!p.downed;
 export const lightEpoch=p=>p?.lightEpoch??p?.hits??0;

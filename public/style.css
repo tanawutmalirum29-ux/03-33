@@ -1271,6 +1271,17 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .rosterPlayer:disabled{opacity:1;cursor:default}
 .rosterPlayer:enabled:hover .rosterDisc,.rosterPlayer:focus-visible .rosterDisc{border-color:white;box-shadow:0 0 6px #ffeab4}
 .rosterVitals{position:relative;display:block;width:90%;aspect-ratio:1;flex:none}
+.rosterVitals[data-glow=hit]{--rim-light:#ff443c;--rim-core:#ffd0bd}
+.rosterVitals[data-glow=time]{--rim-light:#ffaf22;--rim-core:#fff4bd}
+.rosterVitals[data-glow]::after{
+  content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  border:clamp(1px,.32cqh,2px) solid var(--rim-core);
+  box-shadow:0 0 0 1px var(--rim-light),0 0 7px 2px var(--rim-light),inset 0 0 6px 1px var(--rim-light);
+  opacity:var(--glow-opacity);
+}
+@media (prefers-reduced-motion:reduce){
+  .rosterVitals[data-glow]::after{opacity:.72;box-shadow:0 0 0 2px var(--rim-light)}
+}
 .rosterDisc{
   --surface:#ec5050;--depth:#821126;
   position:absolute;inset:0;isolation:isolate;overflow:hidden;border-radius:50%;
@@ -1310,7 +1321,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .rosterPlayer.photoRow{width:88%;pointer-events:none}
 .photoRow .rosterDisc{--surface:#6ca7dc;--depth:#2b4877;border-style:dashed;border-color:#b9dbff}
 .rosterSanity,.rosterCopy{
-  position:absolute;top:-5%;right:-7%;width:44%;aspect-ratio:1;border-radius:50%;
+  position:absolute;z-index:1;top:-5%;right:-7%;width:44%;aspect-ratio:1;border-radius:50%;
   background:#0b121a;border:1px solid #d69385;
   box-shadow:0 0 0 1px #060b12,0 2px 4px #000b;
 }
@@ -1322,7 +1333,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 .rosterSanity[data-low=true]{background:#33141a;border-color:#ff594b}
 .rosterCopy{color:#d2eaff;border-color:#8cb6ec}
 .rosterBot{
-  position:absolute;bottom:0;left:-5%;padding:1px 2px;border-radius:3px;
+  position:absolute;z-index:1;bottom:0;left:-5%;padding:1px 2px;border-radius:3px;
   font:700 clamp(8px,1.55cqh,11px)/1 var(--mono);color:#bcd7e1;background:#0c1721;
 }
 .rosterName,.rosterCallout{

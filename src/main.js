@@ -1159,6 +1159,7 @@ function notice(text, ms = 2800) {
   noticeUntil = performance.now() + ms;
 }
 function begin(world, slot, round = ++roundSerial) {
+  teamUI.resetRoster();
   // Offline retries skip the lobby and resetRound().
   if (finished) renderRoundSummary($("roundSummary"),null,me,null);
   osmanProtectPointer=null;seenOsmanCapture=null;seenOsmanNotice=0;seenOsmanWorld=0;

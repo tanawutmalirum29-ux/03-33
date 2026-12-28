@@ -45,13 +45,18 @@ test("actual down reveals victim 10 seconds, attacker 2 seconds; no stale viewer
 });
 test("adrenaline delays real down disclosure; distinct attacking hunter event not extended",()=>{
  const g=world(true,"adrenaline"),p=g.players[0];Object.assign(p,{lives:1,hits:1});swing(g,p,g.partner);assert(p.adrenalinePending);
+ assert.equal(p.hitSeq,1);assert.equal(stateFor(g,1).players[0].hitSeq,1);
+ for(const slot of [4,5])assert.equal(stateFor(g,slot).roundRoster[0].hitSeq,1);
  near(find(g,1,"survivor").remaining,2);assert.equal(find(g,1,"hunter").secondary,true);assert.equal(find(g,1,"hunter").slot,5);
  ticks(g,80);assert.equal(frame(g,1).length,0);
  ticks(g,80);assert(p.downed);near(find(g,1,"survivor").remaining,10);assert(!find(g,1,"hunter"));
+ assert.equal(p.hitSeq,1,"delayed collapse is not another hit");
 });
 test("miss and shielded attacks create no reveal; unrelated member disconnection drops stale victim record",()=>{
  let g=world(),p=g.players[0];swing(g,p,g.ghost,{miss:true});assert.equal(frame(g,1).length,0);
+ assert.equal(p.hitSeq,undefined);
  g=world();p=g.players[0];swing(g,p,g.ghost,{shield:8});assert.equal(frame(g,1).length,0);
+ assert.equal(p.hitSeq,undefined);
  g=world();p=g.players[0];swing(g,p);assert.equal(frame(g,1).length,2);removePlayer(g,0);assert.equal(frame(g,1).length,0);
 });
 test("two distinct hunters attacking different teammates have independent windows and recipient filters",()=>{
