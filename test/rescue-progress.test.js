@@ -25,6 +25,7 @@ function fall(g,p){
   assert(beginDown(g,p,{x:p.x,z:p.z,floor:p.floor}));
 }
 const wire=(g,slot)=>decodeHospitalFrame(encodeHospitalFrame(JSON.stringify({type:"frame",game:stateFor(g,slot)}))).game;
+const help=RESCUE_RULES.help;
 const tick=(g,t)=>tickRescue(g,t,()=>assert.fail("unexpected bleed-out"));
 
 test("only the active pair sees the shared percentage, walking away pauses only the helping clock",()=>{
@@ -32,7 +33,7 @@ test("only the active pair sees the shared percentage, walking away pauses only 
   for(const [i,a] of [p,q,r].entries())Object.assign(a,{x:8+.45*i,z:-7,floor:2});
   fall(g,p);
   assert.equal(rescueDisplay(g,0).mode,"waiting");
-  assert(startRescue(g,q,0));tick(g,1.2);
+  assert(startRescue(g,q,0));tick(g,help*.4);
   for(const slot of [0,1]){
     const view=rescueDisplay(wire(g,slot),slot);
     assert.equal(view.percent,40);assert.equal(view.mode,"help");assert(!("seconds" in view));
@@ -45,11 +46,11 @@ test("only the active pair sees the shared percentage, walking away pauses only 
   assert(!rescueDisplay(wire(g,1),1));near(p.downed.remaining,before-.5);
   q.x=8.45;tick(g,.2);
   assert(!rescueDisplay(g,1));assert.equal(rescueDisplay(g,0).percent,40);
-  assert(startRescue(g,q,0));tick(g,.3);
+  assert(startRescue(g,q,0));tick(g,help*.1);
   assert.equal(rescueDisplay(g,1).percent,50);
   removePlayer(g,1);
   assert.equal(rescueDisplay(g,0).mode,"paused");assert.equal(rescueDisplay(g,0).percent,50);
-  assert(startRescue(g,r,0));tick(g,1.5);
+  assert(startRescue(g,r,0));tick(g,help*.5);
   assert(!p.downed);assert.equal(g.rescueStats.saved,1);
   for(const slot of [0,2])assert.equal(rescueDisplay(wire(g,slot),slot).percent,100);
   g.team.time+=.6;assert(!rescueDisplay(g,0));assert(!rescueDisplay(g,2));
@@ -58,15 +59,15 @@ test("only the active pair sees the shared percentage, walking away pauses only 
 test("a queued helper cannot multiply progress, taking over uses only their rate and the unfinished work",()=>{
   const g=world({humanPerks:{1:"solidarity"}}),[p,q,r]=Object.values(g.players);
   fall(g,p);assert(startRescue(g,q,0));assert(startRescue(g,r,0));
-  tick(g,1.2/1.3);
+  tick(g,help*.4/1.3);
   assert.equal(rescueDisplay(g,0).percent,40);assert.equal(rescueDisplay(g,1).percent,40);
-  assert(!rescueDisplay(g,2));near(rescueSecondsLeft(p.downed,r),1.8);
-  q.floor=2;tick(g,.3);
+  assert(!rescueDisplay(g,2));near(rescueSecondsLeft(p.downed,r),help*.6);
+  q.floor=2;tick(g,help*.1);
   assert.equal(rescueDisplay(g,2).percent,50);assert(!rescueDisplay(g,1));
   r.x=6;tick(g,2);
-  near(rescueSecondsLeft(p.downed,q),1.5/1.3);
+  near(rescueSecondsLeft(p.downed,q),help*.5/1.3);
   q.floor=3;assert(startRescue(g,q,0));
-  p.downed.remaining=1.5/1.3;tick(g,1.5/1.3);
+  p.downed.remaining=help*.5/1.3;tick(g,help*.5/1.3);
   assert(!p.downed);assert.equal(g.rescueStats.saved,1);
   fall(g,p);assert.equal(p.downed.progress,0);
   assert.equal(rescueDisplay(g,0).mode,"waiting");
@@ -74,8 +75,8 @@ test("a queued helper cannot multiply progress, taking over uses only their rate
 
 test("paused progress never prevents bleeding out or authorizes help across worlds",()=>{
   const g=world(),p=g.players[0],q=g.players[1];
-  fall(g,p);assert(startRescue(g,q,0));tick(g,2.7);
-  q.worldId=1;tick(g,.3);
+  fall(g,p);assert(startRescue(g,q,0));tick(g,help*.9);
+  q.worldId=1;tick(g,help*.1);
   assert.equal(rescueDisplay(g,0).percent,90);assert(!rescueDisplay(g,1));
   p.downed.remaining=.01;step(g,{},.025);assert(p.eliminated);
   assert(!rescueDisplay(g,0));assert.equal(g.rescueStats.saved,0);

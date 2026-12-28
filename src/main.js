@@ -2775,6 +2775,7 @@ function update(now, dt) {
     view.impactSeq=confirmed.seq;view.impact={cue:confirmed,at:now};
     $("hud").classList.add("localImpact");$("impactShade").hidden=false;
     clearControls();teamUI.close();questUI.close();sound("closet");
+    if(confirmed.shock)notice("ช็อกสุดขีด · ล้มทันที");
     if(game.result)sound("caught");
   }
   if (game.result === "abandoned") return end();
@@ -2859,7 +2860,7 @@ function frame(now) {
   else if(wardDrills.active)wardDrills.tick(dt);
   else $("tc").textContent = "03:33:" + String(Math.floor(now / 1000) % 60).padStart(2, "0");
   const heart=game?.players?.[me];
-  view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase):setHeartbeat(0,0);
+  view.heartbeatPresentation=active()&&!document.hidden&&!game.result&&!hunting()&&!spectating()&&heart&&!heart.eliminated?setHeartbeat(heart.heartbeat,heart.heartbeatPhase,heart.heartbeatProximity):setHeartbeat(0,0);
   if(!active()||!hunting()||game.result||document.hidden||deadHunter())stopHeardHeartbeats();
   localHaunt(now,localFear(dt));
   const fps = playing() || active() ? 61 : lobby && !game ? 1 : 16;

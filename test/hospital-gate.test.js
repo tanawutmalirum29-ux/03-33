@@ -77,7 +77,7 @@ test("actual host rescue permits a revived survivor to finish an already opened 
  step(g,{0:{...input}},.025);assert.equal(g.result,"");
  step(g,{1:{...input}},.025);
  assert.equal(b.rescuing,"0");
- for(let i=0;i<125;i++)step(g,{1:{...input,use:false}},.025);
+ for(let i=0;i<205;i++)step(g,{1:{...input,use:false}},.025);
  assert.equal(a.downed,null);assert.equal(g.rescueStats.saved,1);
  assert.equal(g.result,"");
  step(g,{0:{...input}},.025);

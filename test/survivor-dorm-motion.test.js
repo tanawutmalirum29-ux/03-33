@@ -55,3 +55,20 @@ test("host movement vectors are finite, match actual motion, and clear when inpu
   assert.equal(p.motionX,0);assert.equal(p.motionZ,0);assert.equal(p.motion,0);
  }
 });
+
+test("rescue pose lowers the body, reaches with the free hand and releases when assistance stops",()=>{
+ for(const job of jobs){
+  const root=makeHuman(mats,job),r=root.userData.rig;
+  const p={job,motion:0,yaw:0,pitch:0};
+  poseHuman(root,visualHuman(p),0,0);
+  const height=r.pelvis.position.y,arm=r.limbs[1].upper.rotation.x;
+  p.rescuing="1";poseHuman(root,visualHuman(p),0,.25);
+  assert(r.pelvis.position.y<height-.2,job);
+  assert(r.limbs[1].upper.rotation.x<arm-.3,job);
+  root.updateMatrixWorld(true);
+  const box=new T.Box3().setFromObject(root,true);
+  assert(box.min.y>-.15&&box.max.y<2.2,job);
+  delete p.rescuing;poseHuman(root,visualHuman(p),0,0);
+  assert(Math.abs(r.pelvis.position.y-height)<.02,job);
+ }
+});

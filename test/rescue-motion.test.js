@@ -26,7 +26,7 @@ test("every role can brace, take a hand and stand as either participant without 
     for(const [j,model] of [helper,patient].entries()){
      const p=players[j],pair=rescuePair(players,j),root=new T.Vector3(p.x,0,p.z);
      model.position.copy(root);model.rotation.y=pair.yaw;
-     poseHuman(model,{...visualHuman(p),rescuing:false,rescuePair:pair},0,u*3);
+     poseHuman(model,{...visualHuman(p),rescuing:false,rescuePair:pair},0,u*RESCUE_RULES.help);
      model.updateMatrixWorld(true);
      const r=model.userData.rig;
      hands.push(pos(r.limbs[1].wrist,-.064));heads.push(pos(r.head));
@@ -62,7 +62,7 @@ test("queued, paused and concealed players do not show a phantom assistance pose
  for(const [i,a] of [p,q,r,g.ghost].entries())Object.assign(a,{x:i*.3,z:-7,floor:3});
  Object.assign(g.ghost,{active:true,z:-8});
  beginDown(g,p,{x:p.x,z:p.z,floor:p.floor});startRescue(g,q,0);startRescue(g,r,0);tickRescue(g,1,()=>{});
- assert.equal(rescuePair(g.players,0).progress,1/3);
+ assert.equal(rescuePair(g.players,0).progress,1/RESCUE_RULES.help);
  assert(rescuePair(g.players,1));assert(!rescuePair(g.players,2));
  const visible=stateFor(g,3).players;
  assert(rescuePair(visible,1));assert(rescuePair(visible,0));assert(!rescuePair(visible,2));

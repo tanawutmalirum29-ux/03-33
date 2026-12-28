@@ -2,7 +2,7 @@
 // and facing inputs. Only rendered bones move towards the shared handhold.
 import * as T from "three";
 import {height} from "../stairs.js";
-import {rescueFraction} from "../rescue.js";
+import {rescueFraction,RESCUE_RULES} from "../rescue.js";
 import {reachHand} from "./reach.js";
 
 const {smoothstep:step,lerp:mix,clamp}=T.MathUtils;
@@ -51,7 +51,7 @@ export function prepareRescue(m,state,dt){
   if(!phase){m.assist=null;return;}
   const pair=link||prior.pair,style=styles[pair.helperJob]||styles.runner;
   const {patient,progress:u,level}=pair;
-  const weight=step(phase,0,1),time=u*3;
+  const weight=step(phase,0,1),time=u*RESCUE_RULES.help;
   const load=step(u,.25,style.pull)*(1-step(u,style.pull,.78));
   const pull=step(u,style.pull,.83);
   const rise=step(u,style.pull+(patient?.079:.028),patient?.985:.946);

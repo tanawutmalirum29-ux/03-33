@@ -759,14 +759,14 @@ export function createAudioEngine({
     for(const voice of heardHeartbeatVoices){transients.delete(voice);stopVoice(voice);}
     heardHeartbeatVoices.clear();
   }
-  function heartbeatPulse(intensity,second,pan=0,delay=0,own=true){
+  function heartbeatPulse(intensity,second,pan=0,delay=0,own=true,proximity=0){
     if(!ready())return;
-    const gain=.082*intensity;
-    const pulse=tone(second?74:98,second?42:48,second?.105:.145,gain*(second?.68:1),{attack:.008,pan,delay});
+    const gain=own&&proximity>0?Math.max(.095,.21*intensity):.082*intensity;
+    const pulse=tone(own&&proximity>0?second?88:114:second?74:98,own&&proximity>0?second?52:58:second?42:48,second?.105:.145,gain*(second?.68:1),{attack:.008,pan,delay});
     const texture=burst(second?165:125,second?.055:.085,gain*.19,{q:.8,pan,delay});
     for(const voice of [pulse,texture])if(voice)(own?heartbeatVoices:heardHeartbeatVoices).add(voice);
   }
-  function setHeartbeat(value,phase){
+  function setHeartbeat(value,phase,proximity=0){
     const intensity=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
     if(intensity<=0||!Number.isFinite(phase)||phase<0||phase>=1){stopHeartbeat();return null;}
     const at=now();
@@ -788,7 +788,7 @@ export function createAudioEngine({
       }else crossing=heartbeatCrossing(previous,estimate);
       heartClock={at,raw:phase,phase:estimate,lastPulse:heartClock.lastPulse};
     }
-    if(crossing!==null&&at-heartClock.lastPulse>=55){heartClock.lastPulse=at;heartbeatPulse(intensity,crossing===HEARTBEAT_SECOND_PHASE);}
+    if(crossing!==null&&at-heartClock.lastPulse>=55){heartClock.lastPulse=at;heartbeatPulse(intensity,crossing===HEARTBEAT_SECOND_PHASE,0,0,true,proximity);}
     return {intensity,phase:heartClock.phase};
   }
 
