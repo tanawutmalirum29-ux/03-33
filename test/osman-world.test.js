@@ -111,3 +111,13 @@ test("Osman bot cannot route to an unobserved echo from private snapshot coordin
  w.echoes.get("1").downed=true;
  assert(osmanBotGoal(game,h,[])?.portal);
 });
+
+test("expert Osman prioritises a visible injured real survivor and avoids an expiring photograph trip",()=>{
+ const game=fixture(),w=open(game),h=game.ghost;h.difficulty="expert";
+ const p=game.players["1"];Object.assign(p,{x:0,z:-1.6,lives:1});
+ assert(osmanBotGoal(game,h,[])?.portal,"no observed player does not reveal their location");
+ assert.equal(osmanBotGoal(game,h,[p]),null,"visible vulnerable real survivor takes priority");
+ p.lives=2;assert(osmanBotGoal(game,h,[p])?.portal);
+ advanceOsmanWorld(game,52);
+ assert.equal(osmanBotGoal(game,h,[]),null);
+});

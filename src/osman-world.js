@@ -1,5 +1,6 @@
 // Host-only photo-world clock, frozen shutter poses and lifecycle. Never
 // serialize the WeakMap; clients receive only their projected entities.
+import {hunterLevel} from "./bot-level.js";
 import {photoStride} from "./survivors/stride.js";
 import {publicInjuryStatus} from "./rescue.js";
 import {height} from './stairs.js';
@@ -312,6 +313,15 @@ export function osmanBotGoal(game,hunter,visible=[]){
     return c?(opening?{point:cameraControl(c),waitAtCamera:true}:{point:cameraControl(c),capture:c.id}):null;
   }
   const c=nearestPortal(s.cameras,hunter),q=cameraPortal(c),{fx,fz}=cameraAxes(c);
+  if(hunterLevel(game,hunter).rank===3&&!photoDimension(hunter)){
+    // A visible injured, rescuing or escaping real survivor is a tangible
+    // opening; do not abandon it just because the photograph is active.
+    // A late portal trip may also be too short for any useful photo hit.
+    const priority=visible.some(p=>p.echo!==true&&distance(hunter,p)<=5.4&&sight(hunter,p,game)&&
+      (p.lives===1||p.rescuing!=null||p.exitPose||p.animation?.kind==="escape"));
+    const travel=rank(q)/4.5;
+    if(priority||w.expires-s.clock-OSMAN.collapse<travel+4)return null;
+  }
   if(photoDimension(hunter)===w.id){
     // The roster exposes remaining photo hearts, not hidden positions.
     // Follow only observed echoes; if there are still live echoes but none

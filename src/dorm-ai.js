@@ -1,3 +1,4 @@
+import {samePhotoDimension} from "./world-dimension.js";
 import {botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
 import {dormPlan,dormDrawersFor,dormLevelsFor} from "./dorm-scope.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
@@ -243,6 +244,26 @@ function rescuePlan(game,p,b){
     const recovery=visibleThreats.length?Math.min(...visibleThreats.map(h=>Math.max(h.delay||0,h.stun||0))):0;
     const needsShield=false;
     if(recentlyDangerous&&!needsShield&&Math.max(recovery,p.shield||0)<travel+remainingHelp+.1)continue;
+    // The first bot to tick must not take a long rescue from a closer, safe
+    // teammate. Active helpers remain assigned; compare real reachable
+    // routes and only each candidate's own visible/remembered danger.
+    if(!own&&survivorLevel(game).rank===3){
+      const cost=travel+remainingHelp+(p.work||p.exitPose?3:0);
+      const closer=Object.values(game.players).some(a=>{
+        if(a===p||a===q||!a.bot||!alive(a)||a.hidden||a.hospitalHide||a.transit||a.firstAidPose||a.rescuing!=null||a.camera!=null||!samePhotoDimension(a,q))return false;
+        const assignment=brains.get(a)?.job;
+        if(assignment?.kind==="rescue"&&assignment.object!==q&&assignment.object?.downed)return false;
+        const rough=walkSeconds(a,Math.max(0,estimate(a,q)-RESCUE_RULES.reach))+rescueSecondsLeft(q.downed,a)+(a.work||a.exitPose?3:0);
+        if(rough+1>=cost)return false;
+        const known=brains.get(a)?.threat;
+        if(known&&game.team.time-known.time<4&&estimate(q,known)<6&&!(a.shield>rescueSecondsLeft(q.downed,a)))return false;
+        const danger=roundHunters(game).some(h=>h.active&&!h.delay&&!h.stun&&!h.frozen&&!isCloaked(h)&&distance(a,h)<8&&sight(a,h,game)&&estimate(q,h)<6);
+        if(danger)return false;
+        const walk=canRescue(game,a,q)?0:walkSeconds(a,Math.max(0,measuredRoute(game,a,q).length-RESCUE_RULES.reach));
+        return walk<=q.downed.remaining&&walk+rescueSecondsLeft(q.downed,a)+(a.work||a.exitPose?3:0)+1<cost;
+      });
+      if(closer)continue;
+    }
     return {kind:"rescue",key:"rescue:"+q.name,at:point(q),object:q,needsShield};
   }
   return null;

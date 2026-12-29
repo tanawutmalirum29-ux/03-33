@@ -9,7 +9,7 @@ import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
 import {botVault,botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital,hospitalLiftDoorBlocks } from "./hospital-plan.js";
-import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
+import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask,hospitalEscapePlans } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
@@ -18,7 +18,7 @@ import { rescueSecondsLeft, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,s
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
 import { boost,walkSeconds } from "./abilities.js";
-import { asHunter,hunters } from "./hunters.js";
+import { asHunter,hunters,hunterAllyPoint } from "./hunters.js";
 import { isCloaked,dashProtected } from "./ghost-powers.js";
 import { goldProtected } from "./ghost-perks.js";
 import { canWard,RULES } from "./game.js";
@@ -519,7 +519,23 @@ export function hospitalBotInput(game,slot,p,dt=.025){
   const goal=tasks.length?(hasFuse(p)?tasks[0]:tasks[Number(slot)%tasks.length]):route??unlocked[3]??unlocked[0];
   return hospitalObjectiveInput(game,slot,p,goal,dt);
 }
+const exitPatrolMemory=new WeakMap();
+// The round's case progress is a public HUD count. After completion,
+// sweep static known exits, not the hidden next preparation station or
+// actual worker location. Same-floor ally map pin can separate patrols.
+export function expertHospitalExitPatrol(game,g){
+ if(hunterLevel(game,g).rank<3||g.worldId>0||!game.hospital.questMode||!hospitalCaseComplete(game.hospital))return null;
+ const plans=hospitalEscapePlans({...game.hospital,routeSearchRooms:undefined}),last=exitPatrolMemory.get(g),ally=hunterAllyPoint(game,g);
+ const candidates=plans.map((plan,i)=>({i,at:plan.exit})).filter(({at})=>hospitalClear(at.x,at.z,at.floor,game)&&awayFromKnockdown(game,g,at));
+ const alternatives=candidates.filter(({i,at})=>i!==last&&range(g,at)>1.2||at.floor!==g.floor&&i!==last);
+ const ranked=(alternatives.length?alternatives:candidates).map(({i,at})=>({
+   i,at,cost:range(g,at)+Math.abs(g.floor-at.floor)*22+(ally&&ally.floor===at.floor&&range(ally,at)<11?20:0)-(exitIsOpen(game.hospital,i)?12:0)
+ })).sort((a,b)=>a.cost-b.cost||a.i-b.i);
+ if(!ranked.length)return null;
+ const {i,at}=ranked[0];exitPatrolMemory.set(g,i);return {x:at.x,z:at.z,floor:at.floor};
+}
 function patrol(game){
+  const expertExit=expertHospitalExitPatrol(game,game.ghost);if(expertExit)return expertExit;
   // Visit public objectives and unrelated wards, never a hidden actor.
   const alternatives=escapeTasks(game.hospital).filter(t=>t.kind==="leaveSite"&&exitIsOpen(game.hospital,t.route));
   // An activated gate/flare is a real public environmental event. Merely
@@ -558,6 +574,8 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   const lead=!goal&&sensed&&interceptPoint(game,g,sensed,botChaseSpeed(game)*scale*boost(g));
   if(sensed){const [slot,target]=sensed;g.trail={x:target.x,z:target.z,floor:target.floor,slot,ttl:ghostProfile(g).memory};}
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
+  const isEnd=hunterLevel(game,g).rank===3&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital);
+  if(isEnd&&!exitPatrolMemory.has(g)){g.roam=null;g.roamClock=0;}
   const arrived=g.roam&&distance(g,g.roam)<1;
   if(inspectCompactRoom(game,dt,arrived,goal))return;
   if(!g.roam||(g.roamClock-=dt)<=0||arrived){g.roam=patrol(game);g.roamClock=24;}

@@ -389,3 +389,58 @@ test("hard and expert dorm survivors choose a clear visible retreat lane, keepin
   assert.equal(shortEscapeInput(game,p,{...g,floor:p.floor+1}),null);
  }
 });
+
+test("expert Kairos uses a safe existing anchor before a visible close windup without an automatic hit or revive",()=>{
+ for(const map of ["dorm","hospital"]){
+  const {game,g,p}=setup({map,type:"doll",role:"kairos",bot:true});
+  // Actual open lanes in both authored maps; save the initial healthy pose.
+  const z=map==="dorm"?-19:0,floor=map==="dorm"?1:11;
+  Object.assign(p,{x:-8,z,floor,lives:2,shield:0});
+  const saved={x:p.x,z:p.z,floor:p.floor};
+  assert(clear(p.x,p.z,p.floor,true,true,game),map);
+  assert.equal(pressKairos(game,p),"armed");
+  Object.assign(p,{x:-2,z,floor});
+  Object.assign(g,{x:-3.5,z,floor,yaw:Math.PI/2,attack:{phase:"windup",remaining:.2,yaw:Math.PI/2}});
+  assert(clear(p.x,p.z,p.floor,true,true,game)&&clear(g.x,g.z,g.floor,true,true,game),map);
+  assert(kairosBotReady(game,p,idle),map);
+  assert.equal(pressKairos(game,p),"rewound");
+  assert.equal(p.x,saved.x);assert.equal(p.floor,saved.floor);assert.equal(p.lives,2);assert.equal(p.shield,0);
+ }
+});
+
+test("expert dorm assigns a reachable nearby rescue ally before the first distant bot",async()=>{
+ const {beginDown}=await import("../src/rescue.js");
+ const {dormSurvivor,observeDormBotAllocation}=await import("../src/dorm-ai.js");
+ const game=newGame([0,1,2,8],{map:"dorm",dormV2:true,ghostSlot:8,rescuePilot:true,botSlots:[0,1],difficulty:"expert",mapScope:"full"});
+ const [far,near,patient]=Object.values(game.players);
+ Object.assign(far,{x:-10,z:-19,floor:1,shield:0});Object.assign(near,{x:-4.5,z:-19,floor:1,shield:0});
+ Object.assign(patient,{x:-3,z:-19,floor:1,lives:1,shield:0});game.ghost.active=false;
+ assert(beginDown(game,patient,{x:patient.x,z:patient.z,floor:1}));
+ dormSurvivor(game,far,dt);dormSurvivor(game,near,dt);
+ assert.notEqual(observeDormBotAllocation(game,far).kind,"rescue");
+ assert.equal(observeDormBotAllocation(game,near).kind,"rescue");
+ for(let i=0;i<300&&patient.downed;i++)step(game,{},dt);
+ assert(!patient.downed&&patient.lives===1);
+});
+
+test("expert hospital hunter rotates through public static exits after the case, independent of hidden route preparation",async()=>{
+ const {expertHospitalExitPatrol}=await import("../src/hospital-bot.js");
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const game=createBotArena({map:"hospital",mapScope:"full",survivorCount:4,hunterCount:1,huntersLevel:"expert"}),g=game.ghost;
+ assert.equal(expertHospitalExitPatrol(game,g),null);
+ completeCaseFixture(game.hospital);game.installed=2;
+ const plans=hospitalEscapePlans(game.hospital);
+ const publicExits=plans.map(p=>p.exit);
+ const another=createBotArena({map:"hospital",mapScope:"full",survivorCount:4,hunterCount:1,huntersLevel:"expert"});
+ completeCaseFixture(another.hospital);another.installed=2;
+ Object.assign(another.ghost,{x:g.x,z:g.z,floor:g.floor});
+ another.hospital.routeProgress={0:1,1:2,2:2,3:1};
+ another.hospital.routeSearchRooms=[];
+ const first=expertHospitalExitPatrol(game,g);
+ assert.deepEqual(expertHospitalExitPatrol(another,another.ghost),first);
+ assert(publicExits.some(q=>q.x===first.x&&q.z===first.z&&q.floor===first.floor));
+ Object.assign(g,first);
+ const second=expertHospitalExitPatrol(game,g);
+ assert(publicExits.some(q=>q.x===second.x&&q.z===second.z&&q.floor===second.floor));
+ assert.notDeepEqual(first,second);
+});

@@ -1,0 +1,16 @@
+{"map":"dorm","level":"hard","camera":"dorm-1-1","seed":90200,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"dorm","level":"hard","camera":"dorm-1-2","seed":90201,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"dorm","level":"hard","camera":"dorm-1-3","seed":90202,"startDistance":1.6,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"dorm","level":"hard","camera":"dorm-2-1","seed":90203,"startDistance":1.5999999999999996,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"dorm","level":"expert","camera":"dorm-1-1","seed":90200,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
+{"map":"dorm","level":"expert","camera":"dorm-1-2","seed":90201,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
+{"map":"dorm","level":"expert","camera":"dorm-1-3","seed":90202,"startDistance":1.6,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
+{"map":"dorm","level":"expert","camera":"dorm-2-1","seed":90203,"startDistance":1.5999999999999996,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
+{"map":"hospital","level":"hard","camera":"hospital-10-1","seed":90250,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"hospital","level":"hard","camera":"hospital-10-2","seed":90251,"startDistance":1.6,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"hospital","level":"hard","camera":"hospital-10-3","seed":90252,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"hospital","level":"hard","camera":"hospital-11-1","seed":90253,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.7,"realLivesAtDown":2,"returnAt":6.525}
+{"map":"hospital","level":"expert","camera":"hospital-10-1","seed":90250,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
+{"map":"hospital","level":"expert","camera":"hospital-10-2","seed":90251,"startDistance":1.6,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
+{"map":"hospital","level":"expert","camera":"hospital-10-3","seed":90252,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
+{"map":"hospital","level":"expert","camera":"hospital-11-1","seed":90253,"startDistance":1.6000000000000014,"echoDown":true,"returned":true,"downAt":3.6,"realLivesAtDown":2,"returnAt":6.425}
