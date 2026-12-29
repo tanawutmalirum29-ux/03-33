@@ -16,6 +16,7 @@ import { dormRoutes, available, neededZone, objectives, recommendationObjectives
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
+import {inactivityPatrolChoice} from "./inactivity.js";
 import {publicPatrolChoice,bloodTrailChoice} from "./bot-patrol.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
@@ -695,6 +696,8 @@ export function dormHunt(game,team,dt,speed,goal=null){
       const publicArea=bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
       if(publicArea){g.roam=publicArea;g.roamClock=0;}
     }
+    const idlePing=inactivityPatrolChoice(game,g,q=>dormRoute(game,g,q).length>0);
+    if(idlePing){g.roam=idlePing;g.roamClock=0;}
     g.roamClock+=dt;
     if(!g.roam||distance(g,g.roam)<.24||g.roamClock>25){
       g.roamSeed=(Math.imul(g.roamSeed,1664525)+1013904223)>>>0;

@@ -1,6 +1,7 @@
 import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
+import {inactivityPatrolChoice} from "./inactivity.js";
 import {publicPatrolChoice,bloodTrailChoice} from "./bot-patrol.js";
 import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
@@ -700,7 +701,9 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
     const publicOpen=patrolSignature(game,g,hospitalEscapePlans(game.hospital).filter(p=>exitIsOpen(game.hospital,p.exit.route)).map(p=>p.exit.route));
     if(exitPatrolMemory.get(g)?.signature!==publicOpen){g.roam=null;g.roamClock=0;}
   }
-  if(!isEnd&&!goal&&!sensed&&!g.trail){
+  const idlePing=!goal&&!sensed&&!g.trail?inactivityPatrolChoice(game,g,q=>!!leg(game,g,q).at):null;
+  if(idlePing){g.roam=idlePing;g.roamClock=24;}
+  if(!idlePing&&!isEnd&&!goal&&!sensed&&!g.trail){
     const points=floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
       .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),reachable=q=>!!leg(game,g,q).at;
     const area=recoveredSiteChoice(game,g,points,reachable)||bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);

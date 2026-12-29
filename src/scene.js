@@ -53,6 +53,7 @@ import { orbitCamera } from "./spectator.js";
 import { thirdPersonCamera, independentThirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, cameraOrigin } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
+import {createInactivityCrows} from "./inactivity-crows.js";
 import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
 import { treatmentPair } from "./survivors/first-aid-motion.js";
 import { makeHuman, poseHuman, firstPersonQuestArms } from "./human-models.js";
@@ -348,7 +349,7 @@ export function createScene(canvas) {
   const obstacleArms=createObstacleArms(scene);
   const taskLinkVisual=createTaskLinkVisual(scene),taskLinkDetachArms=createTaskLinkDetachView(camera);
   const bloodMarks=createBloodMarks(scene),ownHeartAura=createOwnHeartAura(scene),noviceFields=createNoviceFields(scene),traceVisual=createTraceVisual(scene);
-  const questCompletionMarkers=createQuestCompletionMarkers(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene),romanWallVisual=createRomanWallVisual(scene,materials),kairosVisual=createKairosVisual(scene,materials);
+  const questCompletionMarkers=createQuestCompletionMarkers(scene),inactivityCrows=createInactivityCrows(scene),hospitalQuestMarkers=createHospitalQuestMarkers(scene),romanWallVisual=createRomanWallVisual(scene,materials),kairosVisual=createKairosVisual(scene,materials);
   const attackGuideVisual=createAttackGuide(scene),partnerGuide=createAttackGuide(scene);
   const dot=document.getElementById("dot"),aimScreen=new T.Vector3();
   let aimWasOffset=false;
@@ -506,7 +507,7 @@ export function createScene(canvas) {
     u.playerView.value=0;
     u.menuKey.value.set(0,0,0,0);
     for(const model of magicianModels.values())model.visible=false;
-    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();hospitalQuestMarkers.hide();romanWallVisual.hide();kairosVisual.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
+    bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();nameTags.hide();questCompletionMarkers.hide();inactivityCrows.hide();hospitalQuestMarkers.hide();romanWallVisual.hide();kairosVisual.hide();attackGuideVisual.hide();partnerGuide.hide();veilFX?.hide();
     if(partnerModel)partnerModel.visible=false;partnerWard.visible=partnerGold.visible=false;
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(hospitalLiftCabins)hospitalLiftCabins.root.visible=false;
@@ -988,7 +989,8 @@ export function createScene(canvas) {
       {time:t,hunter:hunting,allowed:true,range:blind?5.5:hunting?HUNTER_VISUAL_RANGE:camera.far});
     else taskLinkVisual.hide(true);
     motes.position.y = (self?.floor === 2 ? -RISE : 0) + 0.11 * Math.sin(t * 0.61);
-    if(hunting&&!spectating&&game?.ghost.slot===me)questCompletionMarkers.update(game,self,camera);
+    if(hunting&&!spectating)questCompletionMarkers.update(bloodGame,self,camera);else questCompletionMarkers.hide();
+    inactivityCrows.update(bloodGame,self,t,hunting&&!feed);
     if (blind || hunting) {
       // Sprites use a built-in material and do not inherit the fog shader.
       // Respect the current viewer radius for ordinary halos.
@@ -1015,7 +1017,7 @@ export function createScene(canvas) {
     const lens = new T.PerspectiveCamera(42, 4 / 5, 0.045, 52);
     renderer.setSize(320, 400, false);
     renderer.setPixelRatio(1);
-    romanWallVisual.hide();kairosVisual.hide();hospitalQuestMarkers.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
+    romanWallVisual.hide();kairosVisual.hide();hospitalQuestMarkers.hide();inactivityCrows.hide();placedCursedDolls.hide();forkView.hide();taskLinkVisual.hide(true);taskLinkDetachArms.hide();obstacleArms.hide();bloodMarks.hide();ownHeartAura.hide();noviceFields.hide();ghost.visible=false;veilFX?.hide();
     if(blackoutMats)blackoutMats.ash.uniforms.ownView.value=0;
     if(mimic)mimic.visible=false;
     if(underbed)underbed.visible=false;

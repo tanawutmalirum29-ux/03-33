@@ -40,6 +40,7 @@ import { hunters,asHunter,hunterAllyPoint } from "./hunters.js";
 import { hunterHealth,hunterDead,damageHunter,tickHunterRespawn } from "./ghost-health.js";
 import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outcome.js";
 import { initExitOpenings, cancelExitOpening, tickExitOpening, exitOpeningsFor, hasEscapes } from "./exit-opening.js";
+import {tickInactivity,inactivityMarksFor,inactivityWarningFor} from "./inactivity.js";
 import { tickQuestCompletions,questCompletionNotices,questFailures,questExposureFor } from "./quest-completion.js";
 import {dormDrawersFor} from "./dorm-scope.js";
 import {hunterLevel,readyToSwing,setBotLevels} from "./bot-level.js";
@@ -332,11 +333,15 @@ function projectState(game,slot,batch,viewer){
   const marks=hunterDead(viewer)?[]:bloodMarksFor(game,viewer);
   if(marks.length)publicGame.bloodMarks=marks;
   if(viewer===game.ghost&&!hunterDead(game.ghost)){
+    const idleMarks=inactivityMarksFor(game,viewer);if(idleMarks.length)publicGame.inactivityMarks=idleMarks;
     if(privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
     if(privateFailures?.length)publicGame.questFailures=questFailures(game);
   }else if(game.players[slot]&&privateFailures?.length){
     const exposure=questExposureFor(game,slot);
     if(exposure)publicGame.questExposure=exposure;
+  }
+  if(game.players[slot]&&viewer===game.players[slot]){
+    const idleWarning=inactivityWarningFor(game,slot);if(idleWarning)publicGame.inactivityWarning=idleWarning;
   }
   if(game.partner){
     const other=game.partner;
@@ -1127,7 +1132,7 @@ export function step(game, inputs, dt) {
     const result=hasEscapes(game) ? "won" : "lost";
     finishRound(game,result,result==="lost"?"timeout":undefined);
   }
-  if(!game.result){tickRescue(game,elapsed,p=>expireRescue(game,p));tickQuestWork(game,elapsed);}
+  if(!game.result){tickRescue(game,elapsed,p=>expireRescue(game,p));tickQuestWork(game,elapsed);tickInactivity(game,elapsed);}
   if(game.dorm)tickDorm(game,dt);
   else if(!game.hospital)tickHaunts(game,elapsed);
   tickEscapePerks(game);

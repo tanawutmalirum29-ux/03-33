@@ -1,4 +1,5 @@
 import {therapySilent} from "./psychologist-rules.js";
+import {inactivityPresentationMarks} from "./inactivity.js";
 import {mapDimension} from "./world-dimension.js";
 // Host-owned, stationary completion breadcrumbs. These are not sound cues,
 // player positions, or AI targets. Keep payload bounded and anonymous.
@@ -51,14 +52,16 @@ export function questExposureFor(game,slot){
   const q=game.questFailures?.findLast(f=>f.slot===String(slot)&&f.ttl>0);
   return q?{seq:q.seq,ttl:q.ttl}:game.questExposure??null;
 }
-export function questMarkers(game){
-  return [...questCompletionNotices(game),...questFailures(game)].sort((a,b)=>a.ttl-b.ttl);
+export function questMarkers(game,viewer=null){
+  return [...questCompletionNotices(game),...questFailures(game),...(viewer?inactivityPresentationMarks(game,viewer):game?.inactivityMarks??[]).filter(q=>pointValid(q)&&q.inactive&&q.ttl>0)].sort((a,b)=>a.ttl-b.ttl);
 }
 export function questFloorBadge(marks,floor){
+  if(marks.some(q=>q.floor===floor&&q.inactive))return " ◇";
   if(marks.some(q=>q.floor===floor&&q.failed))return " !";
   return marks.some(q=>q.floor===floor)?" ●":"";
 }
 export function drawQuestMark(svg,q,x,y){
+  if(q.inactive){svg("circle",{cx:x,cy:y,r:8,fill:"#7652a9",stroke:"#e4d3ff","stroke-width":2,"data-inactivity-mark":q.seq});return svg("path",{d:"M"+(x-4)+" "+y+"l4 -3 4 3 -4 2z",fill:"#171325"});}
   if(!q.failed)return svg("circle",{cx:x,cy:y,r:6,fill:"#ff7950",stroke:"#fff4d0","stroke-width":2,"data-quest-completion":q.seq});
   svg("circle",{cx:x,cy:y,r:7,fill:"#b9103c",stroke:"#ffb5c1","stroke-width":1.5,"data-quest-failure":q.seq});
   svg("path",{d:"M"+x+" "+(y-4)+"v5m0 1.5v1.8",stroke:"#fff","stroke-width":2.2});

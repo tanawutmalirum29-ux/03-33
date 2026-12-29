@@ -1,12 +1,13 @@
 import * as T from "three";
 import { height } from "./stairs.js";
+import {INACTIVITY} from "./inactivity.js";
 import { questMarkers, QUEST_COMPLETION_LIMIT } from "./quest-completion.js";
 
 // A small through-wall world pin, attached only to the authored objective
 // coordinate. Shared low-poly meshes are pooled, never attached to actors.
 export function createQuestCompletionMarkers(scene){
   const ring=new T.RingGeometry(.19,.29,20),bar=new T.PlaneGeometry(.07,.2);
-  const pins=Array.from({length:QUEST_COMPLETION_LIMIT*2},()=>{
+  const pins=Array.from({length:QUEST_COMPLETION_LIMIT*2+INACTIVITY.limit},()=>{
     const group=new T.Group();
     const mat=new T.MeshBasicMaterial({color:0xff7950,transparent:true,opacity:.95,depthTest:false,depthWrite:false,side:T.DoubleSide});
     const make=(g,x=0,y=0,rot=0)=>{const m=new T.Mesh(g,mat);m.position.set(x,y,0);m.rotation.z=rot;m.renderOrder=10000;m.frustumCulled=false;group.add(m);};
@@ -18,13 +19,13 @@ export function createQuestCompletionMarkers(scene){
   function update(game,viewer,camera){
     hide();
     if(!viewer||viewer.transit||game?.result)return;
-    const marks=questMarkers(game).filter(q=>q.floor===viewer.floor);
+    const marks=questMarkers(game,viewer).filter(q=>q.floor===viewer.floor);
     marks.forEach((q,i)=>{
       const {group,mat}=pins[i];group.visible=true;
-      mat.color.setHex(q.failed?0xff285e:0xff7950);
-      group.children[1].visible=group.children[2].visible=!q.failed;
-      group.children[3].visible=group.children[4].visible=!!q.failed;
-      group.position.set(q.x,height({...q,v2:!!game.dorm})+1.2,q.z);
+      mat.color.setHex(q.inactive?0xc7a4ff:q.failed?0xff285e:0xff7950);
+      group.children[1].visible=group.children[2].visible=!(q.failed||q.inactive);
+      group.children[3].visible=group.children[4].visible=!!(q.failed||q.inactive);
+      group.position.set(q.x,height({...q,v2:!!game.dorm})+(q.inactive?2.3:1.2),q.z);
       group.quaternion.copy(camera.quaternion);
       // Give distance a modest size compensation without altering world
       // anchor, or exposing a location on another floor.

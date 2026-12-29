@@ -23,6 +23,7 @@ import { hunterRespawning, createHunterLifeHUD, smoothRoundActor } from "./hunte
 import { hunters,asHunter } from "./hunters.js";
 import { roundSummaryTitle,renderRoundSummary } from "./round-summary-ui.js";
 import { showQuestExposure } from "./quest-alarm-ui.js";
+import {inactivityPresentationMarks,inactivityPresentationWarning} from "./inactivity.js";
 import { questCompletionNotices,questCompletionFloor,questFailures,questExposureFor } from "./quest-completion.js";
 import { audibleDormEvents } from "./dorm-audio-events.js";
 import { makeDormPerfOverlay } from "./dorm-perf.js";
@@ -196,7 +197,7 @@ const active = () => game && !paused && !finished && !playing() && !teamUI.open 
 const ownHunter=()=>game&&me!=null?hunters(game).find(g=>g.slot===me):null;
 const hunting = () => !!ownHunter();
 const deadHunter=()=>hunterRespawning(ownHunter());
-const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:world.ghost}:world;
+const hunterWorld=(world,g)=>g&&world.partner===g?{...world,ghost:g,partner:world.ghost,inactivityMarks:inactivityPresentationMarks(world,g)}:world;
 let cachedPhotoView=null,cachedPhotoSource=null,cachedPhotoSlot=null;
 const clearPhotoView=()=>{cachedPhotoView=cachedPhotoSource=cachedPhotoSlot=null;};
 const localWorld=()=>{
@@ -2416,7 +2417,14 @@ function checkEvents() {
     const shockPoint=(ownTaskLinkView()?.shockNotices||[]).some(q=>q.failureSeq!=null?q.failureSeq===failure.seq:q.floor===failure.floor&&Math.hypot(q.x-failure.x,q.z-failure.z)<.05);
     if(!shockPoint)notice(questWorldPrefix+"ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
-  events = { osmanRealm:realm,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked,hitWipe, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  const idleWarning=!ghost?inactivityPresentationWarning(game,me):null;
+  if(idleWarning&&idleWarning.seq!==(events.idleWarnSeq||0)){
+    events.idleWarnSeq=idleWarning.seq;
+    notice(idleWarning.exposed?"ไม่ได้ช่วยงาน · เปิดเผยตำแหน่ง 3 วิ":"ช่วยทีมทำภารกิจหรือถ่วงผู้ล่าภายใน "+idleWarning.remaining+" วิ",3500);
+  }
+  const idleMark=ghost?inactivityPresentationMarks(game,ownHunter()).at(-1):null;
+  if(idleMark&&idleMark.seq>(events.idleMarkSeq||0)){events.idleMarkSeq=idleMark.seq;notice("พบผู้รอดชีวิตไม่ช่วยงาน · "+questCompletionFloor(idleMark.floor),3000);}
+  events = { osmanRealm:realm,idleWarnSeq:events.idleWarnSeq,idleMarkSeq:events.idleMarkSeq,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked,hitWipe, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
