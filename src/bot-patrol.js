@@ -4,6 +4,8 @@
 import {questCompletionNotices} from "./quest-completion.js";
 import {hunterLevel} from "./bot-level.js";
 import {photoDimension} from "./world-dimension.js";
+import {bloodMarksFor} from "./blood-trail.js";
+import {hasMinor} from "./minor-perks.js";
 import {teamHunt,awayFromKnockdown} from "./hunt-tuning.js";
 const decisions=new WeakMap();
 const range=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -35,4 +37,23 @@ export function publicPatrolChoice(game,g,points,reachable=()=>true){
  memory.last=Math.max(...marks.map(q=>q.seq));memory.at=now;decisions.set(g,memory);
  const chosen=candidates.slice(0,[0,4,8,12][rank]).find(({q})=>reachable(q));
  return chosen?.q??null;
+}
+
+// Optional bloodhound policy sees exactly the anonymous, visible floor
+// decals sent to a real hunter. Never retrieve owners, hidden actors, or
+// a pose in a different photo dimension. Existing live pursuit wins.
+const bloodSearches=new WeakMap();
+export function bloodTrailChoice(game,g,reachable=()=>true){
+ if(!hasMinor(g,"bloodhound")||photoDimension(g)||!g.active||g.stun||g.frozen||g.delay)return null;
+ const rank=hunterLevel(game,g).rank,now=game.team.time;
+ const memory=bloodSearches.get(g)??{at:-Infinity,visited:new Map()};
+ if(now-memory.at<[5,3,2,1.5][rank])return null;
+ for(const [id,at] of memory.visited)if(now-at>15)memory.visited.delete(id);
+ const hints=bloodMarksFor(game,g).filter(m=>!memory.visited.has(m.id)&&m.alpha>=.12&&range(g,m)>1.3&&range(g,m)<=[6,8,10,12][rank])
+  .map(m=>({m,q:{x:m.x,z:m.z,floor:m.floor,...(game.dorm?{v2:true}:{})},score:m.alpha*5-range(g,m)*.16}))
+  .sort((a,b)=>b.score-a.score||a.m.id-b.m.id);
+ const hit=hints.slice(0,[1,3,5,7][rank]).find(({q})=>awayFromKnockdown(game,g,q)&&reachable(q));
+ if(!hit)return null;
+ memory.at=now;memory.visited.set(hit.m.id,now);bloodSearches.set(g,memory);
+ return hit.q;
 }

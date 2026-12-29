@@ -3,11 +3,12 @@ import { magicianInvisible } from "./magician.js";
 import { therapySilent } from "./psychologist-rules.js";
 import { hunters,asHunter } from "./hunters.js";
 import { QUEST_COMPLETION_TTL } from "./quest-completion.js";
-import { EXIT_HEARING } from "./exit-opening-audio.js";
+import { EXIT_HEARING,exitNoiseProfile } from "./exit-opening-audio.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { sanityFear } from "./sanity-ui.js";
 import { sameLiftTrip } from "./hospital.js";
+import {hasMinor} from "./minor-perks.js";
 import { hearingMultiplier } from "./ghost-perks.js";
 import { orbitActorOccluded } from "./player-camera.js";
 import { actorDistance, actorLayer, distance, sight, walkingDistance } from "./floor.js";
@@ -84,7 +85,7 @@ export function noiseLevel(game,point,kind){
   }
   // Sound reach is identical for human and autonomous hunters. Difficulty
   // changes cue selection/memory, not the underlying physical signal.
-  const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(cover?1:.58);
+  const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(exitNoiseProfile(kind)&&hasMinor(g,"gateEcho")?1.12:1)*(cover?1:.58);
   const d=distance(g,point);
   if(!Number.isFinite(d)||d>=range)return 0;
   return Math.max(.08,1-d/range)*(cover?1:.63);

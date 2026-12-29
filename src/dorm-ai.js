@@ -16,7 +16,7 @@ import { dormRoutes, available, neededZone, objectives, recommendationObjectives
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
-import {publicPatrolChoice} from "./bot-patrol.js";
+import {publicPatrolChoice,bloodTrailChoice} from "./bot-patrol.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import { canRescue, rescueAction, rescueSecondsLeft, selfRecoveryBeatsHelp, RESCUE_RULES } from "./rescue.js";
@@ -692,7 +692,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
         return [...patrol,...plan.rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
           .map(q=>({...sites[q.id]?.stand??q,floor,v2:true})).filter(q=>dormClear(game,q.x,q.z,floor));
       }, reachable=q=>dormRoute(game,g,q).length>0;
-      const publicArea=publicPatrolChoice(game,g,points,reachable);
+      const publicArea=bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
       if(publicArea){g.roam=publicArea;g.roamClock=0;}
     }
     g.roamClock+=dt;

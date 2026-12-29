@@ -271,3 +271,17 @@ test("all bot difficulties receive the same physical acoustic signal as a human 
   }
  }
 });
+test("gateEcho extends only genuine exit-mechanism sounds by 12%, for a human or bot hunter",()=>{
+ for(const slot of [null,1]){
+  const g=newGame(slot===null?[0]:[0,1],{ghostSlot:slot,difficulty:"hard",ghostPerk:"silent"}),h=g.ghost,p=g.players[0];
+  Object.assign(h,{x:0,z:-4,floor:3,active:true,delay:0,stun:0});
+  Object.assign(p,{x:0,z:-16.5,floor:3,hidden:0});
+  const kind="exit-dorm-rear:0";
+  assert.equal(noiseLevel(g,p,kind),0);
+  const ordinary=noiseLevel(g,p,"bell");
+  h.minorPerks=["gateEcho"];assert(noiseLevel(g,p,kind)>0);
+  assert.equal(noiseLevel(g,p,"bell"),ordinary);
+  assert(emitNoise(g,p,kind,{slot:"0"}));assert.equal(h.noises.at(-1).ttl,1.65);
+  p.floor=2;assert.equal(noiseLevel(g,p,kind),0);
+ }
+});

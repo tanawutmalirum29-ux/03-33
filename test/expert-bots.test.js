@@ -850,3 +850,15 @@ test("Nara maintains a legal exposure when visible Nox or Vesper moves across a 
   }finally{Math.random=old;}
  }
 });
+
+test("expert nearby free helper can conserve a self-revive without reading private uses or adding rescue speed",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js"),{conserveHospitalSelfRecovery}=await import("../src/hospital-bot.js"),{setBotLevels}=await import("../src/bot-level.js");
+ const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,survivorsLevel:"expert"},()=>.5),p=game.players[0],helper=game.players[1];
+ p.downed={self:true,helper:null,progress:4.8,remaining:30};Object.assign(helper,{floor:p.floor});
+ Object.defineProperty(p,"selfRevives",{get(){throw Error("private remaining uses")},configurable:true});
+ assert(conserveHospitalSelfRecovery(game,p,helper,0));
+ assert(!conserveHospitalSelfRecovery(game,p,helper,4));
+ helper.questPose={};assert(!conserveHospitalSelfRecovery(game,p,helper,0));delete helper.questPose;
+ p.downed.self=false;assert(!conserveHospitalSelfRecovery(game,p,helper,0));p.downed.self=true;
+ setBotLevels(game,{survivorsLevel:"hard"});assert(!conserveHospitalSelfRecovery(game,p,helper,0));
+});

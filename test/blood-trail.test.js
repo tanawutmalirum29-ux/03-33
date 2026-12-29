@@ -109,3 +109,25 @@ test("heartbeat snapshots expose only self or same-floor visible teammate, hunte
  assert.equal(stateFor(g,1).players[0].heartbeat,undefined);
  assert.deepEqual(stateFor(g,3).players[0],{obscured:true});
 });
+test("bloodhound extends only actual visible blood age and never its path or owner information",async()=>{
+ const {bloodTrailTTL}=await import("../src/blood-trail.js");
+ const {bloodTrailChoice}=await import("../src/bot-patrol.js");
+ const g=newGame([0,1],{map:"hospital",ghostSlot:1,ghostMinorPerks:["bloodhound"],spawnRandom:()=>.5});
+ const p=g.players[0],h=g.ghost;
+ Object.assign(p,{x:-3,z:0,floor:11,lives:1,hits:1,hidden:0});
+ Object.assign(h,{x:-6,z:0,floor:11,active:true,delay:0,stun:0,hidden:0});
+ assert(sight(p,h,g));
+ tickBloodTrails(g,.1);assert(Math.abs(bloodTrailTTL(h)-14.4)<1e-9);
+ const marks=bloodMarksFor(g,h);assert.equal(marks.length,1);assert.equal(marks[0].x,-3);
+ // Move the wounded actor elsewhere unseen; the prior mark is independent.
+ Object.assign(p,{x:15,z:35,hidden:1});tickBloodTrails(g,12.2);
+ assert.equal(bloodMarksFor(g,h).length,1);
+ const mark=bloodMarksFor(g,h)[0];assert.equal(mark.x,-3);assert.equal(mark.z,0);
+ assert.deepEqual(Object.keys(mark).sort(),["alpha","floor","id","size","x","z"]);
+ const choice=bloodTrailChoice(g,h,()=>true);assert.deepEqual(choice,{x:-3,z:0,floor:11});
+ assert.equal(bloodTrailChoice(g,h),null,"same physical mark is not selected repeatedly");
+ h.worldId=1;assert.equal(bloodTrailChoice(g,h),null);h.worldId=0;
+ h.minorPerks=[];assert.equal(bloodTrailTTL(h),12);assert.equal(bloodMarksFor(g,h).length,0);
+ h.minorPerks=["bloodhound"];tickBloodTrails(g,2.3);assert.equal(bloodMarksFor(g,h).length,0);
+ assert.equal(BLOOD_TRAIL.path,10);assert.equal(BLOOD_TRAIL.limit,16);
+});

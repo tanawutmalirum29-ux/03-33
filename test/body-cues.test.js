@@ -31,7 +31,8 @@ test("bounded blood pool uses one draw, fades, never displays hidden/view blocke
  assert.equal(scene.children.length,1);assert.equal(blood.mesh.material.depthTest,true);
  const m=new T.Matrix4();blood.mesh.getMatrixAt(0,m);assert.ok(Math.abs(m.elements[13]-(-7.6+.012))<1e-5);
  const scale=new T.Vector3().setFromMatrixScale(m);
- assert.equal(BLOOD_RENDER_SCALE,1.2);assert.ok(Math.abs(scale.x-.09*1.35*1.2)<1e-6);assert.ok(Math.abs(scale.y-.09*.93*1.2)<1e-6);
+ assert.equal(BLOOD_RENDER_SCALE,2.2);assert.ok(Math.abs(scale.x-.09*1.35*2.2)<1e-6);assert.ok(Math.abs(scale.y-.09*.93*2.2)<1e-6);
+ assert(scale.x>.26&&scale.y>.18);assert.equal(blood.mesh.material.depthWrite,false);
  const initial=blood.mesh.geometry.attributes.markAlpha.getX(0);
  p.hidden=true;tickBloodTrails(g,2);blood.update(g,h,true);
  assert.ok(blood.mesh.geometry.attributes.markAlpha.getX(0)<initial);

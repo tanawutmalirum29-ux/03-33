@@ -20,6 +20,8 @@ export const HUNTER_MINOR_PERKS=Object.freeze({
  swiftBreak:{name:"แรงทำลาย",detail:"ลดเวลาทำลายไม้พับและกำแพงโรมัน 8% ไม่ทำลายผนังถาวร"},
  windowSeal:{name:"ปิดทางหนี",detail:"หลังปีนหน้าต่างสำเร็จ ปิดช่องนั้นอัตโนมัติ 8 วินาที ทั้งสองฝั่งปีนไม่ได้ · คูลดาวน์ 45 วินาที"},
  resilient:{name:"ทนแรงกระแทก",detail:"ลดเวลาสตั้น 5% ไม่เพิ่มภูมิคุ้มกัน"},
+ bloodhound:{name:"รอยโลหิต",detail:"รอยเลือดบนพื้นคงอยู่นานขึ้น 20% ไม่เพิ่มระยะรอย 10 ม. หรือเห็นผ่านผนัง"},
+ gateEcho:{name:"เสียงสะท้อนประตู",detail:"ได้ยินเสียงกลไกเปิดทางหนีไกลขึ้น 12% เฉพาะเสียงจริงที่เกิดขึ้น ไม่บอกตำแหน่งคน"},
 });
 export const minorRegistry=side=>side==="hunters"?HUNTER_MINOR_PERKS:SURVIVOR_MINOR_PERKS;
 export function normalizeMinorPerks(side,ids){

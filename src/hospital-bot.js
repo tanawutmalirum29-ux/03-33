@@ -1,7 +1,7 @@
 import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
-import {publicPatrolChoice} from "./bot-patrol.js";
+import {publicPatrolChoice,bloodTrailChoice} from "./bot-patrol.js";
 import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
 import {survivorLevel,hunterLevel} from "./bot-level.js";
@@ -16,7 +16,7 @@ import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown,recoveredSiteChoice } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
-import { rescueSecondsLeft, selfRecoveryBeatsHelp, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
+import { rescueSecondsLeft, rescueFraction,selfRecoveryBeatsHelp, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
 import { boost,walkSeconds } from "./abilities.js";
@@ -227,6 +227,18 @@ function retreatPoint(game,p,g){
   }
   return null;
 }
+// A free expert helper very close to a teammate can conserve that
+// teammate's limited self revive by taking over a visible active recovery.
+// We never consult its private remaining uses. Compare the same published
+// percentage and one-second minimum as the ordinary assistance system.
+export function conserveHospitalSelfRecovery(game,target,helper,travel){
+ if(survivorLevel(game).rank!==3||game.hospital.profileId!=="standard"||
+  !target.downed?.self||target.downed.helper!=null||helper.floor!==target.floor||
+  helper.work||helper.questPose||helper.exitPose||helper.rescuing!=null||travel>3)return false;
+ const selfETA=(1-rescueFraction(target.downed))*RESCUE_RULES.selfHelp;
+ const assistETA=travel+Math.max(RESCUE_RULES.minFriendHelp,rescueSecondsLeft(target.downed,helper));
+ return travel+.15<selfETA&&assistETA<=selfETA+1.5;
+}
 // Reserve a single viable rescuer for each downed teammate, prioritising
 // an actual ongoing rescue. Other survivors remain on objectives instead
 // of converging on one danger area. No damage or revive rule is changed.
@@ -279,7 +291,7 @@ export function hospitalRescueAssignment(game,p){
         if(visible&&(range(q,visible)<4.5||target.floor===visible.floor&&range(target,visible)<6))return false;
         if(!visible&&remembered&&game.elapsedPlay-remembered.at<2.5&&remembered.floor===target.floor&&range(remembered,target)<5)return false;
       }
-      return travel(q)<=target.downed.remaining&&(!expert||!selfRecoveryBeatsHelp(game,target,q,travel(q)));
+      return travel(q)<=target.downed.remaining&&(!expert||!selfRecoveryBeatsHelp(game,target,q,travel(q))||conserveHospitalSelfRecovery(game,target,q,travel(q)));
     }).sort(([,a],[,b])=>eta(a)-eta(b)||Number(!!a.questPose)-Number(!!b.questPose));
     const choice=ranked[0];if(choice){used.add(choice[0]);assignments.set(choice[0],target);}
   }
@@ -691,7 +703,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   if(!isEnd&&!goal&&!sensed&&!g.trail){
     const points=floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
       .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),reachable=q=>!!leg(game,g,q).at;
-    const area=recoveredSiteChoice(game,g,points,reachable)||publicPatrolChoice(game,g,points,reachable);
+    const area=recoveredSiteChoice(game,g,points,reachable)||bloodTrailChoice(game,g,reachable)||publicPatrolChoice(game,g,points,reachable);
     if(area){g.roam=area;g.roamClock=24;}
   }
   const arrived=g.roam&&distance(g,g.roam)<1;
