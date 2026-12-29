@@ -1048,3 +1048,7 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
   .botRole span::after, .botRole small {display: none}
   .botSeat:not(.empty) .botRole {background: #02090991}
 }
+@container (max-width: 630px) {
+  #arenaSetup .botSeat .botPerk {padding: 0; gap: 2px}
+  .botPerk svg {width: 1em; height: 1em}
+}
