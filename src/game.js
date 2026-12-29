@@ -136,7 +136,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
         perk:resolvePerk(secondGhost.perk||"random",type,!!game.rescuePilot)};
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
     }
-    const exhibition=map===ARENA&&ghostSlot==null&&!secondGhost&&Object.values(players).every(p=>p.bot);
+    const exhibition=map===ARENA&&ghostSlot==null&&secondGhost?.slot==null&&Object.values(players).every(p=>p.bot);
     const scope=exhibition?ARENA:resolveScope(mapScope,Object.keys(players).length);
     if(map==="hospital")initHospital(game,Math.random,scope);
     else newDorm(game,spawnRandom,scope);

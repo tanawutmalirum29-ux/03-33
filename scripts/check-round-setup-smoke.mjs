@@ -25,26 +25,51 @@ try{
   click("#solo");const solo=inspect("prepare");click('[data-map-id="hospital"]');click("#soloCount");click('#choiceList button[value="2"]');click("#soloPair");
   if($("#home #watchArena")||!$("#prepare #watchArena"))throw Error("Bot arena must be inside solo setup");
   click("#watchArena");
-  if($("#arenaWatch").hidden||!$("#panels").hidden||$("#arenaRoster").children.length!==5)throw Error("Arena did not start");
-  click("#arenaLeave");
+  if($("#arenaSetup").hidden||!is('[data-arena-map="hospital"]')||!$("#arenaWatch").hidden)throw Error("Missing arena setup");
+  const choose=(button,value)=>{
+   click(button);click('#choiceList button[value="'+value+'"]');
+   if($("#choiceList .characterConfirm"))click("#choiceList .characterConfirm");
+  };
+  choose("#survivorsCount","1");choose("#huntersCount","1");
+  if($("#arenaTotal").textContent!=="บอท 2 / 10")throw Error("Minimum team size");
+  click("#arenaFull");choose("#arenaScope","full");
+  click("#arenaShuffle");
+  if($("#arenaTotal").textContent!=="บอท 10 / 10"||!is('[data-arena-map="hospital"]'))throw Error("Randomization changed game settings");
+  choose("#huntersGrid .botRole","warden");
+  choose("#survivorsGrid .botRole","kairos");choose("#survivorsGrid .botPerk","quiet");
+  choose("#huntersGrid .botSeat:last-child .botRole","osman");choose("#huntersGrid .botSeat:last-child .botPerk","golden");
+  click("#huntersGrid .botRole");
+  if(!$('#choiceList [value="osman"]').disabled)throw Error("Duplicate Osman available");
+  click("#popupBack");
+  const arena=inspect("arenaSetup");
+  for(const [map,label] of [["hospital","โรงพยาบาลร้าง"],["dorm","หอพักต้องห้าม"],["arena","หอปีกคู่"]]){
+   click('[data-arena-map="'+map+'"]');click("#arenaPlay");
+   if($("#arenaWatch").hidden||!$("#panels").hidden||$("#arenaRoster").children.length!==10||$("#arenaMapName").textContent!==label||
+      !$("#arenaProgress").textContent.endsWith("/8")||!$("#arenaIdentity").textContent.includes("ไครอส")||!$("#arenaSkill").textContent.includes("ย่องเบา"))throw Error("Wrong arena "+map);
+   click("#arenaLeave");
+   if($("#arenaSetup").hidden||!$("#huntersGrid .botSeat:last-child .botRole").textContent.includes("ออสมัน"))throw Error("Lost team on return");
+  }
+  click("#back");
   if(!$("#arenaWatch").hidden||$("#panels").hidden||$("#prepare").hidden||!is('[data-map-id="hospital"]')||!is("#soloPair"))throw Error("Lost solo setup on arena exit");
   click("#openPractice");const inherited=is('[data-practice-map="hospital"]'),human=inspect("practice");
   click('[data-practice-map="dorm"]');click('[data-practice-side="ghost"]');const ghost=inspect("practice");
   click("#back");const soloIndependent=is('[data-map-id="hospital"]');
   click("#openPractice");const trainingRetained=is('[data-practice-map="dorm"]')&&is('[data-practice-side="ghost"]');
-  return {solo,human,ghost,inherited,soloIndependent,trainingRetained};
+  return {solo,human,ghost,arena,inherited,soloIndependent,trainingRetained};
  });
  const valid=state=>{assert(state.overflow.every(n=>n<=1),JSON.stringify(state));assert(state.controls.every(c=>c[1]),JSON.stringify(state));};
- console.log("COMPACT",JSON.stringify(result));valid(result.solo);valid(result.human);valid(result.ghost);assert(result.inherited&&result.soloIndependent&&result.trainingRetained);
+ console.log("COMPACT",JSON.stringify(result));valid(result.arena);valid(result.solo);valid(result.human);valid(result.ghost);assert(result.inherited&&result.soloIndependent&&result.trainingRetained);
  for(const [width,height] of [[1024,768],[1280,720],[390,844]]){
   await page.setViewportSize({width,height});
   await page.waitForFunction(([w,h])=>(w<h)===document.documentElement.classList.contains("turned"),[width,height],{timeout:12000});
   const state=await page.evaluate(()=>{
    const practice=()=>window.__inspectRoundSetup("practice"),ghost=practice();
    document.querySelector('[data-practice-side="human"]').click();const human=practice();
-   document.querySelector("#back").click();const solo=window.__inspectRoundSetup("prepare");document.querySelector("#openPractice").click();
-   document.querySelector('[data-practice-side="ghost"]').click();return {ghost,human,solo};
-  });console.log("VIEWPORT",width,height,JSON.stringify(state));valid(state.solo);valid(state.human);valid(state.ghost);
+   document.querySelector("#back").click();const solo=window.__inspectRoundSetup("prepare");document.querySelector("#watchArena").click();
+   const arena=window.__inspectRoundSetup("arenaSetup");
+   document.querySelector("#back").click();document.querySelector("#openPractice").click();
+   document.querySelector('[data-practice-side="ghost"]').click();return {ghost,human,solo,arena};
+  });console.log("VIEWPORT",width,height,JSON.stringify(state));valid(state.arena);valid(state.solo);valid(state.human);valid(state.ghost);
  }
  // Launch both map/role combinations from the visible setup. No direct state mutation.
  const launch=async(map,side)=>{

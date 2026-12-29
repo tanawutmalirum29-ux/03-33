@@ -1,5 +1,7 @@
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
-import {isCompact} from "./map-scope.js";
+import {specialistDefense} from "./arena-tactics.js";
+import {recordBot} from "./bot-input.js";
+import {isArena,isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
 import {botVault,botPalletInput} from "./roman-wall.js";
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital } from "./hospital-plan.js";
@@ -296,15 +298,17 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const drop=botPalletInput(game,p,hunter);if(drop)return drop;
     aim=yawTo(p,hunter);input.yaw=aim;
     const d=distance(p,hunter);
-    const guardReady=p.job==="guard"&&asHunter(game,hunter,()=>guardCanStun(game,{...p,yaw:aim}));
-    const medicReady=false;
-    if(guardReady||medicReady||noviceBotReady(game,p))input.skill=true;
-    if(d<4&&!guardReady&&!medicReady&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
+    const expert=isArena(game);
+    const tactic=expert&&d<5.6?asHunter(game,hunter,()=>specialistDefense(game,p,hunter)):null;
+    if(tactic&&!tactic.flee)return tactic;
+    const guardReady=!expert&&p.job==="guard"&&asHunter(game,hunter,()=>guardCanStun(game,{...p,yaw:aim}));
+    if(guardReady||!expert&&noviceBotReady(game,p))input.skill=true;
+    if(!tactic?.flee&&d<4&&!guardReady&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
       return {...input,ward:true,light:false};
-    // All four roles use the same legitimate skill/torch inputs. A charged
+    // The same skill/torch restrictions apply to all roles. A charged
     // beam must really face the hunter; it is off outside perceived danger.
     if(!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
-    input.light=usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
+    input.light=!tactic?.flee&&usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
     if(game.questEnabled===true&&d<5.2&&!guardReady)retreat=retreatPoint(game,p,hunter);
   }
   if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
@@ -514,5 +518,6 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
   if(botVault(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0}))return;
   const f=Math.min(1,dt*botChaseSpeed(game)*scale*boost(g)/d);
+  recordBot(g,{forward:1});
   walkHospital(game,g,(n.x-g.x)*f,(n.z-g.z)*f);
 }

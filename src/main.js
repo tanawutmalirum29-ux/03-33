@@ -1,5 +1,6 @@
 import {BotArena} from "./bot-arena.js";
 import {arenaHUD} from "./arena-ui.js";
+import {setupArena} from "./arena-setup.js";
 import {kairosCanPress,kairosView} from "./kairos.js";
 import {osmanState,osmanPublicStatus} from "./osman-world.js";
 import {photoDimension} from "./world-dimension.js";
@@ -374,7 +375,7 @@ function dialog(section, canBack = true) {
   for (const page of box.querySelectorAll("section")) page.hidden = page.id !== section;
   box.classList.toggle("lobby", section === "waiting" && !$("room").hidden);
   box.classList.toggle("guide", section === "paused");
-  box.classList.toggle("prepare", section === "prepare"||section==="practice");
+  box.classList.toggle("prepare", section === "prepare"||section==="practice"||section==="arenaSetup");
   box.classList.toggle("practice", section==="practice");
   box.classList.toggle("instructions",section==="instructions");
   box.classList.toggle("result",section==="finish");
@@ -406,6 +407,7 @@ function dismiss() {
   if (paused) resume();
   else if(!game&&box.dataset.section==="wardMenu"){dialog("instructions");$("openWardDrills").focus({preventScroll:true});}
   else if(!game&&box.dataset.section==="drillMenu"){dialog("instructions");$("openDrills").focus({preventScroll:true});}
+  else if(!game&&box.dataset.section==="arenaSetup"){dialog("prepare");$("watchArena").focus({preventScroll:true});}
   else if(!game&&box.dataset.section==="practice"){dialog("prepare");}
   else if (!game) {
     lobby?.close();forgetLobby();
@@ -640,7 +642,7 @@ function startPractice(cfg=practiceConfig){
 }
 $("practicePlay").onclick=()=>startPractice();
 $("practiceReset").onclick=()=>{if(game?.practice&&!lobby)startPractice(game.practice);};
-$("practiceSetup").onclick=()=>{if(game?.practice&&!lobby){practiceConfig=practiceOptions(game.practice);home();openPractice();}};
+$("practiceSetup").onclick=()=>{if(arena)return leaveArena();if(game?.practice&&!lobby){practiceConfig=practiceOptions(game.practice);home();openPractice();}};
 function startSolo() {
   unlock();
   // Optional local teammates use the same ordinary bot/quest/rescue rules
@@ -654,12 +656,20 @@ function startSolo() {
 }
 
 
+const arenaSetup=setupArena($,roleItems);
+function openArena(){
+  arenaSetup.open({map:selectedMap,mapScope:soloScope,survivorCount:soloBots?soloBots+1:4,hunterCount:pair?2:1});
+  dialog("arenaSetup");
+}
+$("watchArena").onclick=openArena;
+$("arenaPlay").onclick=startArena;
+
 // A viewer owns no seat. Keep the simulation isolated from local controls,
 // the network input queue, story cutscenes and interactive puzzle panels.
 function startArena(){
   if(lobby)return;
   unlock();resetRound();closePanel();
-  arena=new BotArena();game=arena.game;me=-1;
+  arena=new BotArena(arenaSetup.config);game=arena.game;me=-1;
   setWeatherDry(true);setMusicMode("game");
   $("home").hidden=true;
   arenaPanel=arenaHUD(arena,$,clock,()=>{paused=!paused;},leaveArena);
@@ -668,25 +678,27 @@ function startArena(){
 }
 function leaveArena(){
   home();
-  dialog("prepare");
-  $("watchArena").focus({preventScroll:true});
+  openArena();
+  $("arenaPlay").focus({preventScroll:true});
 }
-$("watchArena").onclick=startArena;
 function arenaFrame(now,dt){
   if(finished)return;
   if(!paused){
     arena.advance(dt);
     if(game.result)return end();
-    const p=arena.current.actor;
-    const next=audioSnapshot(game,p,{ghost:!!p.type});
-    if(next.skill===lastAudioState?.skill)for(const cue of gameSoundCues(lastAudioState,next))sound(cue);
-    lastAudioState=next;
-    ambience(now,p.motion>.1&&!p.type,!!p.running,0);
   }
   arenaPanel.update(paused);
-  const camera={...view,...arena.camera,exposure:view.exposure*1.4,suppressHaunt:true,
-    traceAim:false,effect:null,heartbeatPresentation:null};
-  if(scene.render(now,game,arena.current.slot,camera,null))$("loading").hidden=true;
+  arena.withView((round,p,slot)=>{
+    if(!paused){
+      const next=audioSnapshot(round,p,{ghost:!!p.type});
+      if(next.skill===lastAudioState?.skill)for(const cue of gameSoundCues(lastAudioState,next))sound(cue);
+      lastAudioState=next;
+      ambience(now,p.motion>.1&&!p.type,!!p.running,0);
+    }
+    const camera={...view,...arena.camera,exposure:view.exposure*1.4,suppressHaunt:true,
+      traceAim:false,effect:null,heartbeatPresentation:null};
+    if(scene.render(now,round,slot,camera,null))$("loading").hidden=true;
+  });
 }
 
 function resetRound() {
@@ -1394,7 +1406,8 @@ function end() {
   $("roundWait").hidden = hosting() || game.result === "abandoned";
   $("retry").hidden = !hosting() || game.result === "abandoned";
   $("retry").textContent = lobby ? "กลับล็อบบี้" : game.practice?"ฝึกอีกครั้ง":"เล่นอีกครั้ง";
-  $("practiceSetup").hidden=!game.practice;
+  $("practiceSetup").hidden=!game.practice&&!arena;
+  $("practiceSetup").textContent=arena?"จัดทีมใหม่":"เปลี่ยนการฝึก";
   const summaryTitle=roundSummaryTitle(game,me);
   if(summaryTitle) $("outcome").textContent=summaryTitle;
   renderRoundSummary($("roundSummary"),game,me,roundPortraits,showScorePopup);
@@ -1404,7 +1417,7 @@ function end() {
   }
   if(arena){
     $("arenaWatch").hidden=true;$("retry").textContent="ดูรอบใหม่";
-    $("detail").textContent="หอปีกคู่ · บอทผู้เชี่ยวชาญ · หนีสำเร็จ "+game.dorm.escapedSlots.length+"/4";
+    $("detail").textContent=arena.mapName+" · บอทผู้เชี่ยวชาญ · หนีสำเร็จ "+arena.escaped;
     $("epilogue").textContent="";
   }
   const bonus=!arena&&!game.practice&&postscriptAvailable(game)&&!postscriptViewed;

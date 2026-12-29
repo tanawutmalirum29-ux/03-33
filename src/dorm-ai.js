@@ -10,7 +10,7 @@ import { noviceBotReady } from "./novice-field.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
 import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
-import { available, neededZone, objectives, recommendationObjectives, target, routes, done, tasks } from "./dorm-quests.js";
+import { dormRoutes, available, neededZone, objectives, recommendationObjectives, target, routes, done, tasks } from "./dorm-quests.js";
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import { ghostCanSee } from "./hearing.js";
@@ -368,7 +368,7 @@ export function dormSurvivor(game,p,dt){
     b.job=null;
     const drop=botPalletInput(game,p,g);if(drop)return drop;
   }
-  const tactic=expert&&close?specialistDefense(game,p,g):null;
+  const tactic=expert&&close?asHunter(game,g,()=>specialistDefense(game,p,g)):null;
   if(tactic&&!tactic.flee)return tactic;
   if(close&&!tactic?.flee){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
@@ -529,7 +529,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
   mind.last=point(g);
   if(mind.stuck>3){g.trail=null;g.roam=null;mind.stuck=0;}
   if(!g.trail){
-    // Once escape is announced, sweep the two known gates between
+    // Once escape is announced, sweep the known gates between
     // sightings. Never consult which gate has a worker or their progress.
     const gates=isArena(game)&&done(game,"report");
     if(gates&&!mind.gates){mind.gates=true;g.roam=null;}
@@ -543,7 +543,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
         .filter(q=>dormClear(game,q.x,q.z,floor));
       const ranked=options.map((_,i)=>options[(g.roamSeed+i)%options.length]);
       if(gates){
-        const exits=["front","rear"].map(id=>target(game,id).stand)
+        const exits=dormRoutes(game).map(id=>target(game,id).stand)
           .filter(q=>distance(g,q)>2).sort((a,b)=>estimate(g,a)-estimate(g,b));
         ranked.unshift(...exits);
       }

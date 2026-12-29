@@ -4,8 +4,8 @@ const pending=new WeakMap();
 export function listenBot(actor){pending.set(actor,null);}
 export function recordBot(actor,input){
   if(pending.has(actor)&&input){
-    const {forward,right,crouch,light,skill,ward,use,work}=input;
-    pending.set(actor,{forward,right,crouch,light,skill,ward,use,button:work?.button,
+    const {forward,right,crouch,light,skill,photoHold,ward,use,work}=input;
+    pending.set(actor,{forward,right,crouch,light,skill:skill||photoHold,ward,use,button:work?.button,
       symbol:actor.work?.buttons?.[work?.button]});
   }
 }

@@ -2,19 +2,28 @@ import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
 import {skillOf} from "./abilities.js";
 import {HUMAN_PERKS} from "./survivor-perks.js";
 import {PERKS} from "./ghost-perks.js";
-import {completedWork} from "./dorm-quests.js";
+import {levelName as hospitalLevel} from "./hospital-plan.js";
+import {levelName as dormLevel} from "./dorm-plan.js";
 
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
 const keys=["W","A","S","D","X","E","R","Q","F","Space","B"];
 export function arenaHUD(arena,$,clock,pause,leave){
   const roster=$("arenaRoster"),board=$("arenaKeys"),log=$("arenaLog");
+  const count=arena.tracks.length;
+  set($("arenaMapName"),arena.mapName);
+  set($("arenaShortcuts"),"เลือกสิงบอท · A / D หรือ "+(count===10?"1–9, 0":"1–"+count));
+  roster.classList.toggle("twoRows",count>5);
+  roster.style.setProperty("--cols",Math.ceil(count/2));
   const seats=arena.tracks.map(({actor},index)=>{
     const button=document.createElement("button"),portrait=new Image(),name=document.createElement("span");
     portrait.src=ROLE_PORTRAITS[actor.job??actor.type];portrait.alt="";
     name.textContent=skillOf(actor).name;
     button.title="สิง "+name.textContent+" · "+(index+1);
     button.classList.toggle("foe",!!actor.type);
-    button.append(portrait,name);
+    const hotkey=document.createElement("em");
+    hotkey.textContent=(index+1)%10;
+    button.setAttribute("aria-label",button.title);
+    button.append(portrait,hotkey,name);
     button.onclick=()=>arena.select(index);
     return button;
   });
@@ -50,7 +59,7 @@ export function arenaHUD(arena,$,clock,pause,leave){
       if(e.repeat)return;
       if(e.code==="KeyA"||e.code==="ArrowLeft")arena.cycle(-1);
       if(e.code==="KeyD"||e.code==="ArrowRight")arena.cycle(1);
-      if(/^Digit[1-5]$/.test(e.code))arena.select(Number(e.code.at(-1))-1);
+      if(/^(Digit|Numpad)\d$/.test(e.code))arena.select((Number(e.code.at(-1))||10)-1);
       if(e.code==="KeyC")camera();
       if(e.code==="KeyV")speed();
       if(["KeyP","Space","Escape"].includes(e.code))pause();
@@ -59,11 +68,12 @@ export function arenaHUD(arena,$,clock,pause,leave){
       const t=arena.current,p=t.actor,g=arena.game,role=skillOf(p);
       const perk=(p.type?PERKS:HUMAN_PERKS)[p.perk];
       set($("arenaTime"),clock(Math.ceil(g.seconds)));
-      set($("arenaProgress"),"งาน "+completedWork(g)+"/"+g.dorm.requiredTasks+" · หนีแล้ว "+g.dorm.escapedSlots.length+"/4");
+      set($("arenaProgress"),arena.progress);
       set($("arenaCamera"),"กล้อง "+arena.perspective);
       set($("arenaSpeed"),arena.speed+"×");
       set($("arenaPause"),paused?"ดูต่อ":"พัก");
-      set($("arenaIdentity"),role.name+" · "+(p.type?"ผู้ล่า":"ผู้รอดชีวิต")+" · ชั้น "+p.floor+" · ♥ "+(p.hearts??p.lives));
+      const floor=g.hospital?hospitalLevel(p.floor):dormLevel(p.floor);
+      set($("arenaIdentity"),(arena.index+1)+" · "+role.name+" · "+(p.type?"ผู้ล่า":"ผู้รอดชีวิต")+" · "+floor+" · ♥ "+(p.hearts??p.lives));
       set($("arenaSkill"),role.skill+(p.recharge>0?" "+Math.ceil(p.recharge)+" วิ":"")+" / "+perk.name);
       set($("arenaTechnique"),arena.technique);
       seats.forEach((button,i)=>{
@@ -74,7 +84,7 @@ export function arenaHUD(arena,$,clock,pause,leave){
         set(button.lastChild,actor.escaped?"หนีแล้ว":actor.eliminated?"หมดชีวิต":skillOf(actor).name);
       });
       caps.forEach((cap,i)=>{
-        if(lastTrack!==t)cap.hidden=p.type?["F","X"].includes(keys[i]):["Space","B"].includes(keys[i]);
+        if(lastTrack!==t)cap.hidden=p.type?keys[i]==="X"||keys[i]==="F"&&p.type!=="shadow":["Space","B"].includes(keys[i]);
         cap.classList.toggle("lit",t.keys.has(keys[i]));
       });
       if(lastEntry===t.history[0]&&lastTrack===t)return;
