@@ -662,9 +662,14 @@ function startArena(){
   arena=new BotArena();game=arena.game;me=-1;
   setWeatherDry(true);setMusicMode("game");
   $("home").hidden=true;
-  arenaPanel=arenaHUD(arena,$,clock,()=>{paused=!paused;},home);
+  arenaPanel=arenaHUD(arena,$,clock,()=>{paused=!paused;},leaveArena);
   arenaPanel.update(false);
   lastFrame=performance.now();
+}
+function leaveArena(){
+  home();
+  dialog("prepare");
+  $("watchArena").focus({preventScroll:true});
 }
 $("watchArena").onclick=startArena;
 function arenaFrame(now,dt){

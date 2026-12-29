@@ -10,7 +10,7 @@ const browser=await chromium.launch({executablePath:binary?await binary.executab
 try{
  const page=await browser.newPage({viewport:{width:568,height:320},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  page.setDefaultTimeout(60000);let errs=[];page.on("pageerror",e=>errs.push(e.message));
- await page.goto(pathToFileURL(path.resolve("dist/index.html")).href,{waitUntil:"domcontentloaded"});
+ await page.goto(process.env.QA_URL||pathToFileURL(path.resolve("dist/index.html")).href,{waitUntil:"domcontentloaded"});
  await page.waitForFunction(()=>document.querySelector("#loading").hidden);
  const result=await page.evaluate(()=>{
   const $=s=>document.querySelector(s),click=s=>{const el=$(s);if(!el||el.disabled)throw Error("Missing/disabled "+s);el.click();};
@@ -23,6 +23,11 @@ try{
   window.__inspectRoundSetup=inspect;
   if(!$("#entry").hidden)click("#enter");
   click("#solo");const solo=inspect("prepare");click('[data-map-id="hospital"]');click("#soloCount");click('#choiceList button[value="2"]');click("#soloPair");
+  if($("#home #watchArena")||!$("#prepare #watchArena"))throw Error("Bot arena must be inside solo setup");
+  click("#watchArena");
+  if($("#arenaWatch").hidden||!$("#panels").hidden||$("#arenaRoster").children.length!==5)throw Error("Arena did not start");
+  click("#arenaLeave");
+  if(!$("#arenaWatch").hidden||$("#panels").hidden||$("#prepare").hidden||!is('[data-map-id="hospital"]')||!is("#soloPair"))throw Error("Lost solo setup on arena exit");
   click("#openPractice");const inherited=is('[data-practice-map="hospital"]'),human=inspect("practice");
   click('[data-practice-map="dorm"]');click('[data-practice-side="ghost"]');const ghost=inspect("practice");
   click("#back");const soloIndependent=is('[data-map-id="hospital"]');

@@ -2833,7 +2833,6 @@ html #hud .hudTools {
 @media(prefers-reduced-motion:reduce){#kairosRewindFx{animation:kairos-rewind-fade .25s linear both}@keyframes kairos-rewind-fade{from{opacity:.35}to{opacity:0}}}
 
 /* Offline exhibition: keep the centre clear for the followed body. */
-#watchArena small{font-size:.72em;color:#c8d6d1}
 #arenaWatch{
   position:absolute;inset:0;container-type:size;pointer-events:auto;
   background:linear-gradient(#010806c9,transparent 19%,transparent 65%,#010706cb);

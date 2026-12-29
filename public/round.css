@@ -98,7 +98,16 @@
 }
 .setupTitle > :last-child {margin-left: auto}
 .setupModeLink, .practiceModeBadge, .setupStory .roundInfo {font-size: var(--small); color: var(--muted)}
+.setupModes {display: flex; gap: var(--gap)}
 .setupModeLink {color: #e0f1eb; background: #192c2c}
+#watchArena small {font-size: .9em; color: var(--mint)}
+@container (max-width: 1100px) or (max-height: 570px) {
+  #watchArena small {display: none}
+}
+@container (max-width: 600px) {
+  #prepare .setupTitle {gap: var(--gap)}
+  .setupModes .setupModeLink span {display: none}
+}
 .setupModeLink span {font: 1.4em/1 var(--mono)}
 .setupStory {display: grid; padding-left: calc(2 * var(--gap)); border-left: 1px solid var(--edge-line)}
 .setupStory [data-episode] {font-weight: 600}

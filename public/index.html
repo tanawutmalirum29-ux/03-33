@@ -293,11 +293,10 @@
     <div class="choices">
       <button class="primary" id="solo"><svg><use href="#i-play"/></svg>เล่นคนเดียว<svg class="tail"><use href="#i-arrow"/></svg></button>
       <button id="multi"><svg><use href="#i-people"/></svg>เล่นกับเพื่อน<small class="tail">2–10 คน</small></button>
-      <button id="watchArena"><svg><use href="#i-camera-view"/></svg>ดูบอท<small class="tail">ผู้เชี่ยวชาญ · 4 ต่อ 1</small></button>
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
-  <footer><span>VER 1.0.13</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
+  <footer><span>VER 1.1.0</span><span class="tape">SP ▷ &nbsp; <span id="tc">03:33:00</span></span></footer>
 </main>
 <div id="entry" hidden>
   <span class="rec"><i></i> REC　 /　 CAM 03</span>
@@ -586,7 +585,11 @@
     <div class="setupTitle"><div><span class="setupEyebrow">03:33 / OFFLINE</span><h2>เล่นคนเดียว</h2></div>
       <div class="setupStory"><span data-episode></span><span class="roundInfo"><span data-mode></span> · <time id="roundTime"></time></span></div>
       <button type="button" id="soloScope" class="scopeToggle" aria-pressed="false">ขนาด · Auto</button>
-      <button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button></div>
+      <div class="setupModes">
+        <button id="watchArena" type="button" class="setupModeLink" title="หอปีกคู่ · บอทผู้เชี่ยวชาญ 4 ต่อ 1" aria-label="ดูบอทผู้เชี่ยวชาญ 4 ต่อ 1 ในหอปีกคู่"><svg aria-hidden="true"><use href="#i-camera-view"/></svg>ดูบอท<small>ผู้เชี่ยวชาญ · 4 ต่อ 1</small><span aria-hidden="true">›</span></button>
+        <button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button>
+      </div>
+    </div>
     <div class="setupMaps" role="group" aria-label="เลือกแผนที่">
       <button type="button" class="setupMap" data-map-id="dorm" aria-pressed="true">
         <svg viewBox="0 0 66 48" class="setupMapDrawing" aria-hidden="true"><path d="M4 44h58M10 44V9h44v35M6 9h52M15 4h34v5M29 44V32h8v12M17 15h8v6h-8zm24 0h8v6h-8zM17 27h8v6h-8zm24 0h8v6h-8zM29 15h8v6h-8z"/></svg>
