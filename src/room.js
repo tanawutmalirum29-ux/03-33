@@ -1,3 +1,4 @@
+import {botRandomPerk} from "./bot-loadout.js";
 import {botLevels} from "./bot-level.js";
 import {V2_PLAYERS,liveMap} from "./lobby-session.js";
 import { eligibleHumanPerks, resolveHumanPerk } from "./survivor-perks.js";
@@ -160,7 +161,7 @@ export function chooseHumanPerk(room,slot,id){
 export function resolveHumanPerks(room,random=Math.random){
   const choices={};
   for(const slot of humans(room))if(slot!==null)
-    choices[slot]=resolveHumanPerk(isBotSeat(room,slot)?"random":room.humanPerks?.[slot]||"composure",jobs[room.careers[slot]],random)||"composure";
+    choices[slot]=resolveHumanPerk(isBotSeat(room,slot)?botRandomPerk("survivors",room.careers[slot],room.difficulty):room.humanPerks?.[slot]||"composure",jobs[room.careers[slot]],random)||"composure";
   return choices;
 }
 export function roomFor(room,slot){
@@ -365,7 +366,7 @@ export function roundHunters(room,random=Math.random){
       const other=Object.keys(ghosts).filter(k=>k!=="osman");type=other[Math.min(other.length-1,Math.max(0,Math.floor(random()*other.length)))];
     }
     if(type==="osman")osmanUsed=true;
-    const perk=resolvePerk(card.ghostSlot===null?"random":card.ghostPerk,type,humanCount(room)>=2,random);
+    const perk=resolvePerk(card.ghostSlot===null?botRandomPerk("hunters",type,room.difficulty):card.ghostPerk,type,humanCount(room)>=2,random);
     return {slot:card.ghostSlot,type,perk};
   });
   return {ghostSlot:first.slot,ghostType:first.type,ghostPerk:first.perk,secondGhost:second};

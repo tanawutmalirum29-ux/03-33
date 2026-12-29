@@ -1,3 +1,4 @@
+import {recommendedBotPerk} from "./bot-loadout.js";
 import {botLevels} from "./bot-level.js";
 import {jobs,ghosts} from "./abilities.js";
 import {eligibleHumanPerks} from "./survivor-perks.js";
@@ -32,7 +33,7 @@ export function arenaOptions(input={}){
       // The photo world belongs to one Osman per round.
       if(foe&&i===1&&role==="osman"&&input.hunters[0]?.role==="osman")role=defaultRole;
       const allowed=arenaPerks(team,role);
-      const perk=[seat?.perk,defaultPerk,allowed[0]].find(id=>allowed.includes(id));
+      const perk=[seat?.perk,recommendedBotPerk(team,role),defaultPerk,allowed[0]].find(id=>allowed.includes(id));
       return {role,perk};
     });
   }

@@ -1,3 +1,4 @@
+import {botRandomPerk} from "./bot-loadout.js";
 import {safeStrikeFollowthrough} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
 import {pressKairos,tickKairos,cancelKairos,resetKairos,kairosBotReady,kairosView} from "./kairos.js";
@@ -121,7 +122,8 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   // No loadout is synthesized for legacy callers. The lobby/practice will
   // pass explicit choices for the new tactical round.
   for(const [slot,p] of Object.entries(players)){
-    const selected=humanPerks?.[slot];
+    const requested=humanPerks?.[slot];
+    const selected=p.bot&&requested==="random"?botRandomPerk("survivors",p.job,survivorsLevel):requested;
     const id=resolveHumanPerk(selected,jobs[p.job])||(typeof selected==="string"&&selected?"composure":null);
     if(id)p.perk=id;
   }
@@ -132,14 +134,14 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   };
   if(difficulty==="expert"||survivorsLevel!==difficulty)setBotLevels(game,{survivorsLevel,huntersLevel:difficulty});
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
-  if(ghostPerk)game.ghost.perk=resolvePerk(ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
+  if(ghostPerk)game.ghost.perk=resolvePerk(ghostSlot==null&&ghostPerk==="random"?botRandomPerk("hunters",game.ghost.type,difficulty):ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(dormV2||map==="hospital"){
     if(secondGhost){
       const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&Object.hasOwn(ghosts,"osman")?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
       game.partner={...game.ghost,secondary:true,slot:secondGhost.slot??null,type,noises:[],roamSeed:(Math.random()*4294967296)>>>0,
-        perk:resolvePerk(secondGhost.perk||"random",type,!!game.rescuePilot)};
+        perk:resolvePerk(secondGhost.slot==null&&(!secondGhost.perk||secondGhost.perk==="random")?botRandomPerk("hunters",type,difficulty):secondGhost.perk||"random",type,!!game.rescuePilot)};
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
     }
     const exhibition=map===ARENA&&ghostSlot==null&&secondGhost?.slot==null&&Object.values(players).every(p=>p.bot);

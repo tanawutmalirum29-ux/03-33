@@ -1,4 +1,5 @@
-import {isCloaked} from "./ghost-powers.js";
+import {isCloaked,dashProtected} from "./ghost-powers.js";
+import {goldProtected} from "./ghost-perks.js";
 import {scoreSkillEpisode} from "./score-system.js";
 import {survivorLevel} from "./bot-level.js";
 import {chaseAt,DROP_SECONDS} from "./chase-plan.js";
@@ -151,8 +152,11 @@ export function botPalletInput(game,p,g){
  if(crossing<0||crossing>a.length)return null;
  // Match the drop to visible motion. Less experienced survivors may
  // use the pallet early to block a route if they have room to escape.
- const time=level.lead*DROP_SECONDS;
- if(!palletContact(w,g.x+(g.motionX||0)*time,g.z+(g.motionZ||0)*time)&&(level.rank>=2||d<3.2))return null;
+ const time=level.rank>=2?DROP_SECONDS:level.lead*DROP_SECONDS;
+ const contact=palletContact(w,g.x+(g.motionX||0)*time,g.z+(g.motionZ||0)*time);
+ if(level.rank>=2&&(g.stunRest>0||goldProtected(g)||dashProtected(g)))return null;
+ if(!contact&&(level.rank>=2||d<3.2))return null;
+ if(level.rank>=2)chaseChoices.set(p,{id:w.id,dropping:true,until:game.team.time+1});
  return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
 }
 // Select a real escape lane rather than merely react when a random route
@@ -194,6 +198,17 @@ export function botChaseObstacleInput(game,p,g,dt=.025){
    const yaw=Math.atan2(p.x-g.x,p.z-g.z);
    const cross=q.t+(h.t-q.t)*q.side/(q.side-h.side);
    if(cross>=0&&cross<=q.length&&readyPallet(game,p,yaw)?.id===w.id&&gap(p,g)>3.4){
+    // A visibly approaching hunter can reach the board after the real
+    // 450 ms animation. Wait briefly for that contact instead of wasting
+    // the stun; retreat or block immediately when waiting would be unsafe.
+    const closing=-(h.side)*(g.motionX*h.nx+g.motionZ*h.nz)>0;
+    const imminentlyHits=palletContact(w,g.x+(g.motionX||0)*DROP_SECONDS,g.z+(g.motionZ||0)*DROP_SECONDS);
+    const safeWait=gap(p,g)>attackRules(g).reach+1.5&&closing&&!imminentlyHits&&
+      Math.abs(h.side)<4.2&&!goldProtected(g)&&!g.stunRest&&!dashProtected(g);
+    if(safeWait&&now<(old.waitUntil??now+.35)){
+     chaseChoices.set(p,{...old,waitUntil:old.waitUntil??now+.35,until:now+.5});
+     return {yaw,pitch:0,forward:0,right:0};
+    }
     chaseChoices.set(p,{id:w.id,dropping:true,until:now+1});
     return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
    }

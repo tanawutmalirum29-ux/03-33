@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
 import {palletContact,PALLET,romanWallBlocked} from "../src/roman-wall-geometry.js";
+import {scoreSnapshot} from "../src/score-system.js";
 import {PALLET_STUN} from "../src/pallet.js";
 import {clear,sight} from "../src/floor.js";
 import {chaseAt,DROP_SECONDS} from "../src/chase-plan.js";
@@ -124,13 +125,14 @@ for(const map of ["dorm","hospital"])for(const side of [-1,1]){
   assert.equal(g.stun,0);assert.equal(game.romanWalls?.length||0,0);
   tickRomanWalls(game,.01);
   assert.equal(g.stun,PALLET_STUN);assert.equal(g.hearts,health);
+  assert.equal(scoreSnapshot(game,p).stop,1);assert.equal(scoreSnapshot(game,game.players[1]).stop,undefined);
   assert.equal(g[normal],pad(w,side,g)[normal]);
   assert(Math.abs(g[w.axis]-w[w.axis]-.11)<1e-8);
   assert(clear(g.x,g.z,g.floor,true,true,game));
   const frame=stateFor(game,2);
   assert.equal(frame.ghost[normal],g[normal]);assert.equal(frame.ghost.stun,g.stun);
   assert.equal(frame.romanWalls[0].id,w.id);
-  tickRomanWalls(game,.1);assert.equal(game.romanWalls.length,1);
+  tickRomanWalls(game,.1);assert.equal(game.romanWalls.length,1);assert.equal(scoreSnapshot(game,p).stop,1);
  });
 }
 test("contact is sampled after movement at the exact drop boundary, even inside a large tick",()=>{
@@ -164,7 +166,7 @@ test("a near miss, a different floor or dimension never counts as a pallet hit",
   const {x,z}=g;
   assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
   assert(game.romanWalls.some(v=>v.id===w.id));
-  assert.equal(g.stun,0);assert.equal(g.x,x);assert.equal(g.z,z);
+  assert.equal(g.stun,0);assert.equal(g.x,x);assert.equal(g.z,z);assert.equal(scoreSnapshot(game,p).stop,undefined);
  }
 });
 test("a blocked near face redirects the hunter to a safe landing",()=>{
@@ -193,7 +195,7 @@ test("both hunters on the same board resolve independently, including a stun imm
  const other=game.partner={...g,x:w.x+.08,stunRest:0};
  assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
  assert.equal(game.ghost,g);assert.equal(g.stun,0);assert.equal(g.x,w.x-w.landing);
- assert.equal(other.stun,PALLET_STUN);assert.equal(other.x,w.x+w.landing);
+ assert.equal(other.stun,PALLET_STUN);assert.equal(other.x,w.x+w.landing);assert.equal(scoreSnapshot(game,p).stop,1);
 });
 
 test("a fleeing bot can release the board only between itself and the visible pursuit",()=>{
@@ -384,4 +386,29 @@ test("evacuation avoids a slanted Roman barrier cutting a compressed route with 
  assert(at.z<p.z-.2,"detour away from the blocked slanted segment");
  assert(!romanWallBlocked(game,at.x,at.z,at.floor,.23));
  assert(clear(at.x,at.z,at.floor,true,true,game));
+});
+
+
+test("pallet hit score is earned only on actual stun, never by an immune or already longer-stunned hunter",()=>{
+ for(const status of [{goldTime:2},{stun:3}]){
+  const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
+  Object.assign(p,pad(w,1,p));
+  Object.assign(g,{floor:1,x:w.x-.06,z:w.z,...status});
+  assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+  assert(game.romanWalls.some(v=>v.id===w.id));
+  assert.equal(scoreSnapshot(game,p).stop,undefined);
+ }
+});
+test("expert predicts actual pallet landing rather than dropping at a stationary distant hunter",()=>{
+ const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
+ Object.assign(p,pad(w,1,p),{bot:true,shield:0});
+ Object.assign(g,pad(w,-1,g),{difficulty:"expert",x:w.x-2.2,motionX:0,motionZ:0});
+ assert.equal(botPalletInput(game,p,g),null);
+ g.motionX=4.5;
+ const input=botPalletInput(game,p,g);
+ assert.equal(input?.use,"pallet:"+w.id);
+ assert(dropPallet(game,p,w.id,input.yaw));
+ g.x=w.x-.18;tickRomanWalls(game,DROP_SECONDS);
+ assert.equal(g.stun,PALLET_STUN);
+ assert.equal(scoreSnapshot(game,p).stop,1);
 });

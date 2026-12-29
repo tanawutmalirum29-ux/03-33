@@ -2,7 +2,8 @@ import {chaseAt,DROP_SECONDS} from "./chase-plan.js";
 import {wallProjection,palletContact,PALLET,ROMAN_WALL as R} from "./roman-wall-geometry.js";
 import {stunGhost} from "./abilities.js";
 import {asHunter,hunters} from "./hunters.js";
-import {actorInMap} from "./world-dimension.js";
+import {scoreEvent} from "./score-system.js";
+import {actorInMap,mapDimension} from "./world-dimension.js";
 
 export const PALLET_STUN=1.5;
 const live=(game,w,p)=>actorInMap(game,p)&&!p.eliminated&&!p.escaped&&p.hearts!==0&&
@@ -29,7 +30,7 @@ export function releasePallet(game,w,operator,clearPath){
   if(!dest)return false;
   Object.assign(operator,dest,{motion:0,motionX:0,motionZ:0});
  }
- (game.pallets??={})[w.id]={floor:w.floor,remaining:DROP_SECONDS};
+ (game.pallets??={})[w.id]={floor:w.floor,remaining:DROP_SECONDS,ownerSlot:Object.keys(game.players).find(slot=>game.players[slot]===operator),ownerWorld:mapDimension(game)};
  return true;
 }
 export function palletBoundary(map){
@@ -80,7 +81,12 @@ export function landPallet(game,id,clearPath){
  (game.romanWalls??=[]).push(w);
  for(const {g,dest} of hits){
   Object.assign(g,dest,{motion:0,motionX:0,motionZ:0});
-  if(g.active)asHunter(game,g,()=>stunGhost(game,PALLET_STUN));
+  const previousStun=g.stun||0;
+  if(g.active&&asHunter(game,g,()=>stunGhost(game,PALLET_STUN))&&g.stun>previousStun&&state.ownerWorld===mapDimension(game)){
+   // Credit only the actual successful contact, never the button press.
+   // A cloned pending photo-world board cannot duplicate the original award.
+   scoreEvent(game,game.players[state.ownerSlot],"stop");
+  }
  }
 }
 
