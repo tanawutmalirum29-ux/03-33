@@ -543,6 +543,13 @@ export function hospitalBotInput(game,slot,p,dt=.025){
   return hospitalObjectiveInput(game,slot,p,goal,dt);
 }
 const exitPatrolMemory=new WeakMap();
+function lastRunnerSweep(game,g,openCount){
+ const roster=Object.values(game.players);
+ return hunterLevel(game,g).rank===3&&game.hospital.profileId==="standard"&&!game.partner&&openCount===1&&roster.some(p=>p.escaped)&&roster.filter(p=>!p.eliminated&&!p.escaped).length===1;
+}
+// Nox can reposition unseen when a public escape announcement changes the
+// endgame. Other hunters retain their current patrol commitment.
+const patrolSignature=(game,g,ids)=>ids.slice().sort().join(",")+(g.type==="blackout"?":"+Number(lastRunnerSweep(game,g,ids.length)):"");
 // The round's case progress is a public HUD count. After completion,
 // sweep static known exits, not the hidden next preparation station or
 // actual worker location. Same-floor ally map pin can separate patrols.
@@ -561,12 +568,11 @@ export function expertHospitalExitPatrol(game,g){
  // With one public gate open and one survivor remaining after a
  // teammate escaped, sweep other known entrances too. The public
  // roster and gate flags suffice; no hidden worker state is read.
- const roster=Object.values(game.players);
- const lastRunner=rank===3&&game.hospital.profileId==="standard"&&!game.partner&&open.length===1&&roster.some(p=>p.escaped)&&roster.filter(p=>!p.eliminated&&!p.escaped).length===1;
+ const lastRunner=lastRunnerSweep(game,g,open.length);
  const pool=open.length&&!lastRunner?open:candidates;
- const signature=open.map(q=>q.i).sort().join(",");
+ const signature=patrolSignature(game,g,open.map(q=>q.i));
  let memory=exitPatrolMemory.get(g);
- if(!memory||memory.signature!==signature)memory={signature,visited:new Set(),last:null};
+ if(!memory||memory.signature!==signature)memory={signature,visited:new Set(g.type==="blackout"&&lastRunner?open.map(q=>q.i):[]),last:null};
  if(pool.every(q=>memory.visited.has(q.i)))memory.visited.clear();
  const remaining=pool.filter(q=>!memory.visited.has(q.i));
  const ranked=remaining.map(({i,at})=>({
@@ -628,7 +634,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   const rank=hunterLevel(game,g).rank;
   const isEnd=rank>=1&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital);
   if(isEnd&&!goal&&!sensed&&!g.trail){
-    const publicOpen=hospitalEscapePlans(game.hospital).filter(p=>exitIsOpen(game.hospital,p.exit.route)).map(p=>p.exit.route).sort().join(",");
+    const publicOpen=patrolSignature(game,g,hospitalEscapePlans(game.hospital).filter(p=>exitIsOpen(game.hospital,p.exit.route)).map(p=>p.exit.route));
     if(exitPatrolMemory.get(g)?.signature!==publicOpen){g.roam=null;g.roamClock=0;}
   }
   if(!isEnd&&!goal&&!sensed&&!g.trail){

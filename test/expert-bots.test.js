@@ -780,3 +780,22 @@ test("expert last-runner hospital patrol includes other known gates without hidd
   else assert.equal(q.exitRoute,1);
  }
 });
+
+test("Nox reconsiders an open-gate patrol on the public last-survivor announcement while Vesper holds his current route",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {expertHospitalExitPatrol,hospitalHunt}=await import("../src/hospital-bot.js");
+ for(const role of ["blackout","shadow"]){
+  const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert",hunters:[{role,perk:"silent"}]});
+  completeCaseFixture(game.hospital);game.installed=2;
+  const open=hospitalEscapePlans(game.hospital)[1].exit;
+  game.exitOpenings={1:{open:true,elapsed:50,owner:null,point:open}};game.hospital.exitOpenings=game.exitOpenings;
+  const g=game.ghost;Object.assign(g,{x:0,z:35,floor:11,roamClock:40});
+  g.roam=expertHospitalExitPatrol(game,g);assert.equal(g.roam.exitRoute,1);
+  const p=Object.values(game.players);p[0].escaped=true;p[1].eliminated=p[2].eliminated=true;
+  Object.assign(p[3],{hidden:1,x:40,z:-40,floor:10});
+  hospitalHunt(game,[],.025,1);
+  assert(g.roam);
+  if(role==="blackout")assert.notEqual(g.roam.exitRoute,1);
+  else assert.equal(g.roam.exitRoute,1);
+ }
+});
