@@ -66,3 +66,23 @@ for(const map of ["dorm","hospital"])test(map+" real host ticks disclose to both
  assert.deepEqual(one,two);assert(!stateFor(game,0).inactivityMarks&&!stateFor(game,1).inactivityMarks);
  advance(125);assert(!stateFor(game,2).inactivityMarks&&!stateFor(game,3).inactivityMarks);
 });
+
+test("expert skips a distant old clue while hard retains its original choice threshold",()=>{
+ for(const difficulty of ["hard","expert"]){
+  const {g,a,b,h}=fixture();h.difficulty=difficulty;
+  Object.assign(h,{x:0,z:0,floor:10});Object.assign(a,{x:27,z:0,floor:11});Object.assign(b,{x:0,z:0,floor:10,downed:{remaining:20}});
+  tickInactivity(g,90);assert.equal(inactivityMarksFor(g,h).length,1);
+  const clue=inactivityPatrolChoice(g,h);
+  if(difficulty==="hard")assert.deepEqual(clue,{x:27,z:0,floor:11});else assert.equal(clue,null);
+ }
+});
+
+test("expert clue restraint is specific to Standard hospital, not the other map",()=>{
+ const game=newGame([0,1,2],{map:"dorm",dormV2:true,mapScope:"standard",ghostSlot:2,spawnRandom:()=>.5});
+ const h=game.ghost,p=game.players[0];
+ Object.assign(h,{active:true,difficulty:"expert",x:0,z:0,floor:1});
+ Object.assign(p,{x:45,z:0,floor:1});game.players[1].downed={remaining:20};
+ tickInactivity(game,90);
+ assert.equal(inactivityMarksFor(game,h).length,1);
+ assert.equal(inactivityPatrolChoice(game,h)?.x,45);
+});

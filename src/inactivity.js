@@ -76,8 +76,12 @@ export function inactivityPresentationWarning(game,slot){
 // after disclosure; normal sight, sound and collision still decide pursuit.
 export function inactivityPatrolChoice(game,g,reachable=()=>true){
  const rank=hunterLevel(game,g).rank,known=searches.get(g)??{last:0};
- const range=q=>Math.hypot(g.x-q.x,g.z-q.z)+Math.abs(g.floor-q.floor)*16;
- const marks=inactivityMarksFor(game,g).filter(q=>q.seq>known.last&&range(q)<=[16,30,50,75][rank]).sort((a,b)=>range(a)-range(b));
+ // The expert avoids distant stale clues; keep tested lower-tier
+ // behaviour unchanged. Neither rule hides the disclosed point from
+ // human participants or changes the real reveal duration.
+ const expertHospital=rank===3&&game.hospital?.profileId==="standard";
+ const range=q=>Math.hypot(g.x-q.x,g.z-q.z)+Math.abs(g.floor-q.floor)*(expertHospital?22:16);
+ const marks=inactivityMarksFor(game,g).filter(q=>q.seq>known.last&&range(q)<=(expertHospital?44:[16,30,50,75][rank])).sort((a,b)=>range(a)-range(b));
  if(!marks.length)return null;
  const choice=marks.find(q=>reachable(q));
  known.last=Math.max(...marks.map(q=>q.seq));searches.set(g,known);
