@@ -16,6 +16,7 @@ import {practiceFloors,practiceDestinations,applyPracticeCommand} from "../src/p
 import {beginOsmanCapture,advanceOsmanWorld,osmanState,withOsmanMap,cameraControl,OSMAN} from "../src/osman-world.js";
 import {roundSpawnClear,roundSpawnPads,spawnDistance,ROUND_HUNTER_GAP} from "../src/round-spawn.js";
 import {shadowIndex,inspectShadowDash,inShadowZone} from "../src/shadow-zone.js";
+import {ROMAN_WALL} from "../src/roman-wall-geometry.js";
 import {romanWallPreview,placeRomanWall,beginVault,tickVault} from "../src/roman-wall.js";
 import {tickCursedDolls,cursedDollAction,cursedDollsFor,advanceCursedSwap} from "../src/cursed-doll.js";
 
@@ -167,7 +168,10 @@ test("Roman cannot aim beyond a shutter and can vault a wall in the shared OPD c
   assert.equal(hospitalClear(w.ax,0,F1,g),false);
   p.x+=.5;
   assert.ok(beginVault(g,p,w.id));
-  for(let i=0;i<20;i++)tickVault(g,p,.05);
+  const dt=.05,steps=Math.ceil(ROMAN_WALL.humanVault/dt);
+  for(let i=1;i<steps;i++)tickVault(g,p,dt);
+  assert.ok(p.vault,"still crossing before the configured survivor vault duration");
+  tickVault(g,p,dt);
   assert.ok(!p.vault&&p.x>w.ax&&hospitalClear(p.x,p.z,p.floor,g));
 });
 
