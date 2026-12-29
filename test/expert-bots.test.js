@@ -687,3 +687,22 @@ test("normal hospital hunter checks public static exits only after case completi
  assert(x);assert.deepEqual(x,y);
  assert.equal(expertHospitalExitPatrol(easy,easy.ghost),null);
 });
+
+test("expert standard hospital hands an unstarted station to a substantially closer idle teammate",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {hospitalTaskId}=await import("../src/hospital.js");
+ for(const level of ["expert","hard"]){
+   const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,survivorsLevel:level,huntersLevel:"hard"});
+   const before=hospitalBotAssignments(game);
+   const [owner,q]=[...before][0];
+   const idle=Object.keys(game.players).find(s=>!before.has(s));
+   assert(idle,"at least one unassigned teammate");
+   // Fixture only: position the idle actor close to an actual unstarted
+   // task and its owner 25 m away. No work progress is granted.
+   Object.assign(game.players[owner],{x:q.x+25,z:q.z,floor:q.floor});
+   Object.assign(game.players[idle],{x:q.x,z:q.z,floor:q.floor});
+   game.elapsedPlay+=1;
+   const after=hospitalBotAssignments(game),id=hospitalTaskId(game,q);
+   assert.equal(hospitalTaskId(game,after.get(level==="expert"?idle:owner)),id);
+ }
+});

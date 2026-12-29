@@ -436,7 +436,7 @@ export function hospitalBotAssignments(game){
   const routes=ready.length?ready:entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
   for(const [slot,p] of entries){
     let tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
-    if(survivorLevel(game).rank===3&&hunters(game).length>=2)tasks=tasks.filter(t=>hospitalRequiredTask(game,t));
+    if(survivorLevel(game).rank===3&&(hunters(game).length>=2||h.profileId==="standard"))tasks=tasks.filter(t=>hospitalRequiredTask(game,t));
     const own=routes.filter(t=>exitOpeningState(h,t.route).owner==null||String(exitOpeningState(h,t.route).owner)===String(slot));
     objectives.set(slot,(tasks.length?tasks:own).filter(t=>taskKey(game,t)!=null));
   }
@@ -463,7 +463,7 @@ export function hospitalBotAssignments(game){
     const previous=old?.goals.get(slot),key=taskKey(game,previous);
     const t=objectives.get(slot).find(q=>taskKey(game,q)===key);
     if(t){
-      const mayHandOff=survivorLevel(game).rank===3&&hunters(game).length>=2&&entries.length>=3&&hospitalRequiredTask(game,t)&&!hospitalCaseComplete(h)&&
+      const mayHandOff=survivorLevel(game).rank===3&&(hunters(game).length>=2||h.profileId==="standard")&&entries.length>=3&&hospitalRequiredTask(game,t)&&!hospitalCaseComplete(h)&&
         entries.some(([other,q])=>{
           if(other===slot||goals.has(other)||q.rescuing!=null)return false;
           const earlier=old?.goals.get(other);
