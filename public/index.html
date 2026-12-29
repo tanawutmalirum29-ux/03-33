@@ -311,7 +311,7 @@
 </div>
 <section id="arenaWatch" hidden aria-label="สนามบอทผู้เชี่ยวชาญ">
   <div class="arenaBar">
-    <div><b>หอปีกคู่</b><span id="arenaProgress"></span></div>
+    <div><b id="arenaMapName"></b><span id="arenaProgress"></span></div>
     <strong id="arenaTime"></strong>
     <nav aria-label="ควบคุมการรับชม">
       <button id="arenaCamera" title="เปลี่ยนกล้อง · C"></button>
@@ -328,7 +328,7 @@
       <div id="arenaKeys" aria-label="ปุ่มที่บอทกำลังกด"></div>
     </div>
     <div class="arenaPick">
-      <span>เลือกสิงบอท · A / D หรือ 1–5</span>
+      <span id="arenaShortcuts"></span>
       <nav id="arenaRoster" aria-label="เลือกบอท"></nav>
     </div>
     <div class="arenaHistory">
@@ -586,7 +586,7 @@
       <div class="setupStory"><span data-episode></span><span class="roundInfo"><span data-mode></span> · <time id="roundTime"></time></span></div>
       <button type="button" id="soloScope" class="scopeToggle" aria-pressed="false">ขนาด · Auto</button>
       <div class="setupModes">
-        <button id="watchArena" type="button" class="setupModeLink" title="หอปีกคู่ · บอทผู้เชี่ยวชาญ 4 ต่อ 1" aria-label="ดูบอทผู้เชี่ยวชาญ 4 ต่อ 1 ในหอปีกคู่"><svg aria-hidden="true"><use href="#i-camera-view"/></svg>ดูบอท<small>ผู้เชี่ยวชาญ · 4 ต่อ 1</small><span aria-hidden="true">›</span></button>
+        <button id="watchArena" type="button" class="setupModeLink" title="เลือกแมพและจัดทีมบอทผู้เชี่ยวชาญ" aria-label="ดูบอทผู้เชี่ยวชาญ · จัดทีมได้สูงสุด 10 ตัว"><svg aria-hidden="true"><use href="#i-camera-view"/></svg>ดูบอท<small>จัดทีมได้ถึง 10 ตัว</small><span aria-hidden="true">›</span></button>
         <button id="openPractice" type="button" class="setupModeLink"><svg><use href="#i-skill-guard"/></svg>ห้องฝึก <span aria-hidden="true">›</span></button>
       </div>
     </div>
@@ -626,6 +626,41 @@
       </div>
       <button class="primary setupStart" id="play"><svg><use href="#i-play"/></svg>เริ่มเล่น</button>
     </div>
+  </section>
+  <section id="arenaSetup" class="roundSetup" hidden>
+    <div class="setupTitle">
+      <div><span class="setupEyebrow">03:33 / EXPERT</span><h2>ดูบอทผู้เชี่ยวชาญ</h2></div>
+      <label>ขนาดแมพ <button type="button" id="arenaScope" class="choice" aria-haspopup="dialog"></button></label>
+    </div>
+    <div class="setupMaps" role="group" aria-label="เลือกแมพดูบอท">
+      <button type="button" class="setupMap" data-arena-map="dorm"><span><b></b><small></small></span><time></time></button>
+      <button type="button" class="setupMap" data-arena-map="hospital"><span><b></b><small></small></span><time></time></button>
+      <button type="button" class="setupMap" data-arena-map="arena"><span><b></b><small>ผังพิเศษ · 2 ชั้น</small></span><time>08:33</time></button>
+    </div>
+    <div class="arenaTeams">
+      <div class="botTeam" data-side="survivors">
+        <div class="botCount"><b>ผู้รอดชีวิต</b><button type="button" class="choice" id="survivorsCount" aria-haspopup="dialog"></button><small>แตะภาพเพื่อเลือกตัวละคร หรือเลือกเปิร์กใต้ภาพ</small></div>
+        <div class="botGrid" id="survivorsGrid"></div>
+      </div>
+      <div class="botTeam" data-side="hunters">
+        <div class="botCount"><b>ผู้ล่า</b><button type="button" class="choice" id="huntersCount" aria-haspopup="dialog"></button></div>
+        <div class="botGrid" id="huntersGrid"></div>
+      </div>
+    </div>
+    <div class="setupFooter">
+      <b id="arenaTotal" aria-live="polite"></b>
+      <button type="button" id="arenaFull">เต็มทีม 8 ต่อ 2</button>
+      <button type="button" id="arenaShuffle">สุ่มตัวละครและเปิร์ก</button>
+      <button type="button" id="arenaPlay" class="setupStart primary">เริ่มดูบอท <span aria-hidden="true">›</span></button>
+    </div>
+    <template id="arenaSeat">
+      <div class="botSeat">
+        <button type="button" class="botRole" aria-haspopup="dialog">
+          <img alt=""><em></em><span><b></b><small></small></span><i aria-hidden="true">+</i>
+        </button>
+        <button type="button" class="botPerk" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use/></svg><span></span></button>
+      </div>
+    </template>
   </section>
   <section id="practice" class="roundSetup" hidden>
     <div class="setupTitle"><div><span class="setupEyebrow">03:33 / TRAINING</span><h2>ห้องฝึก</h2></div><span class="practiceModeBadge">ออฟไลน์ · ไม่ส่งผลต่อเนื้อเรื่อง</span></div>

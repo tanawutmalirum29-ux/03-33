@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {BotArena,createBotArena} from "../src/bot-arena.js";
 import {dormClear,dormRoute} from "../src/dorm-path.js";
-import {dormProfiles,scopeIds} from "../src/map-scope.js";
+import {arenaOptions,arenaPerks,shuffleArena} from "../src/arena-config.js";
+import {newGame} from "../src/game.js";
+import {jobs,ghosts} from "../src/abilities.js";
+import {finishRound} from "../src/round-outcome.js";
+import {roundSummaryTitle} from "../src/round-summary-ui.js";
+import {dormProfiles,scopeIds,isArena,scopeName} from "../src/map-scope.js";
 import {specialistDefense} from "../src/arena-tactics.js";
 import {tacticalDashYaw} from "../src/ghost-powers.js";
 import {chaseAt,DROP_SECONDS} from "../src/chase-plan.js";
@@ -95,4 +100,96 @@ test("without a target the Warden patrols both exit gates after the report",()=>
   const first=h.roam;Object.assign(h,first);
   dormHunt(game,[],.025,4);
   assert(gates.includes(h.roam)&&first!==h.roam);
+});
+
+const custom={
+  survivorCount:8,hunterCount:2,mapScope:"full",
+  survivors:["kairos","electrician","psychologist","engineer","roman","medic","journalist","blind"]
+    .map(role=>({role,perk:"quiet"})),
+  hunters:[{role:"cursedDoll",perk:"listen"},{role:"osman",perk:"trace"}]
+};
+for(const map of ["dorm","hospital","arena"])test(map+" exhibition honors all ten slots, perks and both hunter cameras",()=>{
+  const a=new BotArena({...custom,map},()=>.39),g=a.game;
+  assert.ok(isArena(g));
+  assert.equal(!!g.hospital,map==="hospital");
+  assert.equal(scopeName(g.hospital??g.dorm),map==="arena"?"arena":"full");
+  assert.equal(a.tracks.length,10);
+  assert.equal(g.roundOutcomeRoster.survivors.length,8);
+  assert.equal(g.roundOutcomeRoster.hunters.length,2);
+  assert.deepEqual(a.tracks.map(t=>({role:t.actor.job??t.actor.type,perk:t.actor.perk})),[...custom.survivors,...custom.hunters]);
+  assert(Object.values(g.players).every(p=>p.bot&&Number.isFinite(p.x)&&Number.isFinite(p.z)));
+  const first=g.ghost,second=g.partner;
+  for(const h of [first,second]){
+    assert.equal(h.slot,null);assert.equal(h.difficulty,"hard");
+  }
+  a.advance(.1);
+  assert.ok(g.team.time>0);
+  assert.match(a.progress,/หนีแล้ว 0\/8$/);
+  for(let i=0;i<10;i++){
+    a.select(i);
+    assert.equal(a.index,i);
+    assert(a.technique);
+    a.withView((round,actor,slot)=>{
+      assert.equal(slot==null?round.ghost:round.players[slot],actor);
+      if(i>=8)assert.equal(a.camera.yaw,actor.yaw-Math.PI);
+    });
+    assert.equal(g.ghost,first);assert.equal(g.partner,second);
+  }
+  assert.throws(()=>a.withView(()=>{throw Error("render failed");}),/render failed/);
+  assert.equal(g.ghost,first);
+  assert.equal(g.partner,second);
+  a.cycle(1);assert.equal(a.index,0);
+  a.cycle(-1);assert.equal(a.index,9);
+  (g.hospital??g.dorm).escapedSlots.push(0,1,2,3);
+  assert.equal(a.escaped,"4/8");
+  finishRound(g,"won");
+  assert.equal(roundSummaryTitle(g,-1),"เสมอ");
+});
+
+test("team sizes preserve edited seats, validate perks and enforce a single photo world",()=>{
+  const draft=arenaOptions({...custom,survivorCount:0,hunterCount:77,
+    hunters:[{role:"osman",perk:"restless"},{role:"osman",perk:"listen"}]});
+  assert.equal(draft.survivorCount,1);
+  assert.equal(draft.hunterCount,2);
+  assert.equal(draft.hunters[0].role,"osman");
+  assert.notEqual(draft.hunters[1].role,"osman");
+  assert.notEqual(draft.hunters[0].perk,"restless");
+  const restored=arenaOptions({...draft,survivorCount:8,hunterCount:1});
+  assert.deepEqual(restored.survivors,custom.survivors);
+  const bad=arenaOptions({map:"bad",mapScope:"bad",survivors:[{role:"electrician",perk:"mastery"},{role:"constructor"}]});
+  assert.equal(bad.mapScope,"auto");assert.equal(bad.map,"arena");
+  assert.notEqual(bad.survivors[0].perk,"mastery");
+  assert.equal(bad.survivors[1].role,"guard");
+});
+
+test("random teams retain the chosen arena and counts, use legal perks and can draw every role",()=>{
+  const draft=arenaOptions({...custom,map:"hospital",mapScope:"large"}),before=JSON.stringify(draft);
+  for(const [team,roles] of [["survivors",jobs],["hunters",ghosts]]){
+    const ids=Object.keys(roles);
+    ids.forEach((id,i)=>{
+      const cfg=shuffleArena(draft,()=>(i+.5)/ids.length);
+      assert.equal(cfg.map,draft.map);assert.equal(cfg.mapScope,"large");
+      assert.equal(cfg.survivorCount,8);assert.equal(cfg.hunterCount,2);
+      assert.equal(cfg[team][0].role,id);
+      assert.equal(new Set(cfg[team].map(x=>x.role)).size,cfg[team].length);
+      assert(cfg[team].every(x=>arenaPerks(team,x.role).includes(x.perk)));
+    });
+  }
+  assert.equal(JSON.stringify(draft),before);
+});
+
+test("one-on-one auto and manual scopes are independent from ordinary solo rounds",()=>{
+  for(const map of ["hospital","dorm"]){
+    for(const [mapScope,expected] of [["auto","compact"],["standard","standard"],["large","large"]]){
+      const a=new BotArena({map,mapScope,survivorCount:1,hunterCount:1}),g=a.game;
+      assert.equal(a.tracks.length,2);
+      assert.equal(g.partner,undefined);assert(!g.rescuePilot);
+      assert.equal(scopeName(g.hospital??g.dorm),expected);
+      assert.equal(a.escaped,"0/1");
+      assert(isArena(g));
+      assert(!isArena(newGame([0],{map,dormV2:true,mapScope})));
+    }
+  }
+  const g=newGame([0,1],{map:"arena",dormV2:true,botSlots:[0],secondGhost:{slot:1,type:"doll"}});
+  assert(!isArena(g));
 });

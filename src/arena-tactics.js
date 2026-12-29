@@ -3,14 +3,13 @@
 import {guardCanStun,GUARD_DASH} from "./abilities.js";
 import {magicianReady,magicianInvisible} from "./magician.js";
 import {noviceBotReady} from "./novice-field.js";
-import {dormClear} from "./dorm-path.js";
-import {distance} from "./floor.js";
+import {clear,distance} from "./floor.js";
 import {goldProtected} from "./ghost-perks.js";
 import {dashProtected} from "./ghost-powers.js";
 
 function lane(game,p,yaw,length){
   for(let d=.12;d<length+.12;d+=.12){
-    if(!dormClear(game,p.x-Math.sin(yaw)*d,p.z-Math.cos(yaw)*d,p.floor))return d-.12;
+    if(!clear(p.x-Math.sin(yaw)*d,p.z-Math.cos(yaw)*d,p.floor,true,true,game))return d-.12;
   }
   return length;
 }

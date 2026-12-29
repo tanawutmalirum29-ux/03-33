@@ -2894,3 +2894,12 @@ html #hud .hudTools {
   #arenaLog li:nth-child(n+3){display:none}
   .arenaBar{grid-template-columns:1fr auto auto}
 }
+#arenaRoster.twoRows{display:grid;grid-template-columns:repeat(var(--cols),auto)}
+#arenaRoster.twoRows .foe{margin-left:0}
+#arenaRoster.twoRows img{height:clamp(38px,8.3cqh,86px)}
+#arenaRoster em{position:absolute;left:2px;top:2px;padding:0 3px;color:#fff;background:#000a;font:600 .8em/1.3 var(--mono);border-radius:3px}
+@container (max-height:450px){
+  #arenaRoster.twoRows span{font-size:10px;line-height:1.2}
+  #arenaRoster.twoRows img{height:36px}
+  #arenaRoster.twoRows button{min-height:36px}
+}
