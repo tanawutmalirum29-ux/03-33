@@ -167,3 +167,19 @@ test("healing the real player later does not change the shutter's heart or down 
  const photo=osmanPublicStatus(game,game.ghost).roster["1"];
  assert.equal(photo.lives,2);assert.equal(photo.photo.hearts,1);
 });
+
+test("hard Standard 4v1 Osman leaves a fruitless photo later than Expert using only legal return",()=>{
+ for(const [difficulty,count,expected] of [["normal",4,false],["hard",1,false],["hard",4,true]]){
+  const game=fixture(),w=open(game),h=game.ghost;h.difficulty=difficulty;
+  assert(cross(game,h));game.hospital={profileId:"standard"};
+  // This isolated fixture only varies public initial roster size.
+  if(count===4)for(const id of ["2","3","4"])game.players[id]={...game.players["1"],name:id};
+  assert.equal(osmanBotGoal(game,h,[]),null);
+  advanceOsmanWorld(game,18.9);assert.equal(osmanBotGoal(game,h,[]),null);
+  advanceOsmanWorld(game,.2);
+  if(!expected){assert.equal(osmanBotGoal(game,h,[]),null);continue;}
+  assert(osmanBotGoal(game,h,[])?.portal);
+  assert.equal(h.worldId,w.id);assert(osmanReturnSkill(game,h,{valid:()=>true}));
+  assert.equal(osmanBotGoal(game,h,[]),null);
+ }
+});

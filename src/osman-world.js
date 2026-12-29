@@ -350,14 +350,15 @@ export function osmanBotGoal(game,hunter,visible=[]){
       return {point:at,questMarker:true};
     }
   }
-  // An expert can abandon a fruitless Standard hospital photograph
-  // using the existing return skill, but only after actual time spent
-  // searching without a visible echo or an observed trail.
-  if(hunterLevel(game,hunter).rank===3&&game.hospital?.profileId==="standard"&&!game.partner){
+  // Abort a fruitless Standard hospital photo after uninterrupted
+  // personally observed search. Expert retains its 14-second rule.
+  // Only Hard 4v1 is expanded to a slower 19-second response after
+  // independent paired trials; normal, easy and other rosters unchanged.
+  if((rankLevel===3||rankLevel===2&&Object.keys(game.players).length===4)&&game.hospital?.profileId==="standard"&&!game.partner){
     if(photoDimension(hunter)===w.id){
       w.botLastContact??=s.clock;
       if(visible.length||hunter.trail?.ttl>0)w.botLastContact=s.clock;
-      if(s.clock-w.botLastContact>=14){
+      if(s.clock-w.botLastContact>=(rankLevel===3?14:19)){
         w.botStopSearch=true;
         return {point:q,portal:true};
       }
