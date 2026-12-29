@@ -47,7 +47,9 @@ def main():
         assert all(q[key]==r[key] for key in ("seed","roles","type","start")),k
     rb,ra=load_roles(a.baseline),load_roles(a.candidate)
     assert rb.keys()==ra.keys()
-    tree=(a.candidate/"source-tree.txt").read_text().strip()
+    tree=(a.candidate/"source-tree.txt").read_text().strip().replace("\n"," / ")
+    baseline_manifest=a.baseline/"source-tree.txt"
+    baseline=baseline_manifest.read_text().strip().replace("\n"," / ") if baseline_manifest.exists() else "ไม่ได้ระบุ SHA ใน manifest"
     stem="iteration-"+a.iteration
     archive=a.dest/(stem+"-full-data.zip")
     content=[f for f in sorted(a.candidate.glob("*.json*"))]
@@ -58,7 +60,7 @@ def main():
             for f in sorted(a.team.glob("*.jsonl")):z.write(f,"full-8v2/"+f.name)
         if a.ladder:z.write(a.ladder/"ladder.jsonl","ladder/ladder.jsonl")
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
-    t=[f"# รอบ {a.iteration} — ผลหลังปรับครบทั้งชุด","",f"Baseline d0444e1; candidate tree {tree} (PR {a.source}). ชุดเดิม 36 เกม Standard 4v1 / 1,728 ปะทะ / 288 ด่านสกิล; ตรวจคู่และข้อมูลครบ. Focused tests {a.tests}.","",a.note,"","| ฝั่ง/แมพ | ชนะทีม ก่อน→หลัง | เสมอ ก่อน→หลัง | ปะทะสำเร็จ ก่อน→หลัง | สกิลสำเร็จ ก่อน→หลัง |","|---|---:|---:|---:|---:|"]
+    t=[f"# รอบ {a.iteration} — ผลหลังปรับครบทั้งชุด","",f"Baseline {baseline}; candidate {tree} (commit บน PR {a.source}). ชุดเดิม 36 เกม Standard 4v1 / 1,728 ปะทะ / 288 ด่านสกิล; ตรวจคู่และข้อมูลครบ. Focused tests {a.tests}.","",a.note,"","| ฝั่ง/แมพ | ชนะทีม ก่อน→หลัง | เสมอ ก่อน→หลัง | ปะทะสำเร็จ ก่อน→หลัง | สกิลสำเร็จ ก่อน→หลัง |","|---|---:|---:|---:|---:|"]
     def vals(matches,roles,side,mp):
         m=[r for r in matches if r["expert"]==side and (mp=="all" or r["map"]==mp)]
         rows=[r for (map,_),r in roles.items() if map==mp and r["side"]==side]
