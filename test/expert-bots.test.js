@@ -762,3 +762,21 @@ test("expert standard hospital keeps a nearby partly opened escape when the open
    assert.equal(game.exitOpenings[2].elapsed,35,"planning grants no opening progress");
  }
 });
+
+test("expert last-runner hospital patrol includes other known gates without hidden survivor location",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {expertHospitalExitPatrol}=await import("../src/hospital-bot.js");
+ for(const level of ["expert","hard"]){
+  const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:level});
+  completeCaseFixture(game.hospital);game.installed=2;
+  const plans=hospitalEscapePlans(game.hospital),opened=plans[1].exit;
+  game.exitOpenings={1:{open:true,elapsed:50,owner:null,point:opened}};game.hospital.exitOpenings=game.exitOpenings;
+  const g=game.ghost;Object.assign(g,{x:0,z:50,floor:11});
+  assert.equal(expertHospitalExitPatrol(game,g).exitRoute,1);
+  const p=Object.values(game.players);p[0].escaped=true;p[1].eliminated=p[2].eliminated=true;
+  Object.assign(p[3],{hidden:1,x:40,z:-40,floor:10});
+  const q=expertHospitalExitPatrol(game,g);assert(q);
+  if(level==="expert")assert.notEqual(q.exitRoute,1);
+  else assert.equal(q.exitRoute,1);
+ }
+});

@@ -121,3 +121,20 @@ test("expert Osman prioritises a visible injured real survivor and avoids an exp
  advanceOsmanWorld(game,52);
  assert.equal(osmanBotGoal(game,h,[]),null);
 });
+
+test("expert Standard Osman abandons only a fruitless observed search, not hidden echo coordinates",()=>{
+ const game=fixture(),w=open(game),h=game.ghost;h.difficulty="expert";
+ assert(cross(game,h));game.hospital={profileId:"standard"};
+ assert.equal(osmanBotGoal(game,h,[]),null);
+ advanceOsmanWorld(game,10);h.trail={ttl:1};
+ assert.equal(osmanBotGoal(game,h,[]),null);
+ h.trail=null;advanceOsmanWorld(game,13);
+ assert.equal(osmanBotGoal(game,h,[]),null,"a recent legitimate trail renews the search");
+ advanceOsmanWorld(game,1.1);
+ assert(osmanBotGoal(game,h,[])?.portal);
+ assert.equal(w.botStopSearch,true);
+ // Only the already-existing return action may switch worlds.
+ assert.equal(h.worldId,w.id);
+ assert(osmanReturnSkill(game,h,{valid:()=>true}));
+ assert.equal(h.worldId,0);assert.equal(osmanBotGoal(game,h,[]),null,"do not immediately re-enter a fruitless photo");
+});

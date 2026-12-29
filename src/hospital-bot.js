@@ -558,7 +558,12 @@ export function expertHospitalExitPatrol(game,g){
  // hidden preparation, worker position, elapsed opening or inventory.
  const open=candidates.filter(q=>q.open);
  // Normal hunters also check known gates after the public case-complete signal.
- const pool=open.length?open:candidates;
+ // With one public gate open and one survivor remaining after a
+ // teammate escaped, sweep other known entrances too. The public
+ // roster and gate flags suffice; no hidden worker state is read.
+ const roster=Object.values(game.players);
+ const lastRunner=rank===3&&game.hospital.profileId==="standard"&&!game.partner&&open.length===1&&roster.some(p=>p.escaped)&&roster.filter(p=>!p.eliminated&&!p.escaped).length===1;
+ const pool=open.length&&!lastRunner?open:candidates;
  const signature=open.map(q=>q.i).sort().join(",");
  let memory=exitPatrolMemory.get(g);
  if(!memory||memory.signature!==signature)memory={signature,visited:new Set(),last:null};

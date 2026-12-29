@@ -313,6 +313,19 @@ export function osmanBotGoal(game,hunter,visible=[]){
     return c?(opening?{point:cameraControl(c),waitAtCamera:true}:{point:cameraControl(c),capture:c.id}):null;
   }
   const c=nearestPortal(s.cameras,hunter),q=cameraPortal(c),{fx,fz}=cameraAxes(c);
+  // An expert can abandon a fruitless Standard hospital photograph
+  // using the existing return skill, but only after actual time spent
+  // searching without a visible echo or an observed trail.
+  if(hunterLevel(game,hunter).rank===3&&game.hospital?.profileId==="standard"&&!game.partner){
+    if(photoDimension(hunter)===w.id){
+      w.botLastContact??=s.clock;
+      if(visible.length||hunter.trail?.ttl>0)w.botLastContact=s.clock;
+      if(s.clock-w.botLastContact>=14){
+        w.botStopSearch=true;
+        return {point:q,portal:true};
+      }
+    }else if(w.botStopSearch)return null;
+  }
   if(hunterLevel(game,hunter).rank===3&&!photoDimension(hunter)){
     // A visible injured, rescuing or escaping real survivor is a tangible
     // opening; do not abandon it just because the photograph is active.
