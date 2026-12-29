@@ -562,6 +562,24 @@ export function directDormHuntInput(game,g,q,dt,speed){
  }
  return {yaw:yawTo(g,q),pitch:0,forward:Math.min(1,d/Math.max(.001,dt*speed)),right:0};
 }
+// A visible lane switching between legal and blocked is not itself a stall.
+// Require repeated switches and a near-stationary body before committing
+// briefly to the normal grid route; no change to movement or collision.
+export function holdDormDirectRoute(mind,g,direct,now){
+  // Repeated legal/blocked direct lanes at a furniture edge can cause
+  // the grid route to pull back to its previous node every other tick.
+  // Commit briefly to the existing collision-safe route after a
+  // fast alternation, then resume ordinary visible interception.
+  if(!mind.directProbe||mind.directProbe.floor!==g.floor||now-mind.directProbe.at>.8||gap(mind.directProbe,g)>.26)
+    mind.directProbe={...point(g),at:now,switches:0};
+  if(direct&&!mind.directLast&&now-(mind.directLoss??-Infinity)<.25)mind.directProbe.switches++;
+  if(!direct&&mind.directLast)mind.directLoss=now;
+  mind.directLast=!!direct;
+  if(mind.directProbe.switches>=3&&now-mind.directProbe.at>=.13&&gap(mind.directProbe,g)<.26){
+    mind.directHold=now+.65;mind.directProbe.switches=0;
+  }
+  return now<(mind.directHold??0);
+}
 export function dormHunt(game,team,dt,speed,goal=null){
   const g=game.ghost,sensed=selectPursuitTarget(game,team);
   if(goal)return direction(game,g,goal,dt,speed);
@@ -573,9 +591,12 @@ export function dormHunt(game,team,dt,speed,goal=null){
     // memory and never chase a prediction through a wall or a floor.
     const lead=interceptPoint(game,g,sensed,speed);
     if(hunterLevel(game,g).rank>=1){
-      const direct=directDormHuntInput(game,g,hunterLevel(game,g).rank>=2?lead||p:p,dt,speed);
+      const rank=hunterLevel(game,g).rank,now=game.team.time;
+      const direct=directDormHuntInput(game,g,rank>=2?lead||p:p,dt,speed)||directDormHuntInput(game,g,p,dt,speed);
+      if(rank===3){
+        if(holdDormDirectRoute(mind,g,direct,now))return direction(game,g,p,dt,speed);
+      }
       if(direct)return direct;
-      const actual=directDormHuntInput(game,g,p,dt,speed);if(actual)return actual;
     }
     if(lead&&usable(game,p,lead))return direction(game,g,lead,dt,speed);
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;

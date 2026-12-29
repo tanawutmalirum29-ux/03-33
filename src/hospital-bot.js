@@ -463,12 +463,13 @@ export function hospitalBotAssignments(game){
     const previous=old?.goals.get(slot),key=taskKey(game,previous);
     const t=objectives.get(slot).find(q=>taskKey(game,q)===key);
     if(t){
-      const mayHandOff=survivorLevel(game).rank===3&&(hunters(game).length>=2||h.profileId==="standard")&&entries.length>=3&&hospitalRequiredTask(game,t)&&!hospitalCaseComplete(h)&&
+      const rank=survivorLevel(game).rank;
+      const mayHandOff=(rank===3&&(hunters(game).length>=2||h.profileId==="standard")||rank===2&&h.profileId==="standard")&&entries.length>=3&&hospitalRequiredTask(game,t)&&!hospitalCaseComplete(h)&&
         entries.some(([other,q])=>{
           if(other===slot||goals.has(other)||q.rescuing!=null)return false;
           const earlier=old?.goals.get(other);
           if(earlier&&hospitalRequiredTask(game,earlier)&&earlier.kind!=="guard")return false;
-          return objectives.get(other)?.some(o=>taskKey(game,o)===key)&&taskCost(q,t)+4<taskCost(p,t);
+          return objectives.get(other)?.some(o=>taskKey(game,o)===key)&&taskCost(q,t)+(rank===3?4:8)<taskCost(p,t);
         });
       // Release a remote, unstarted reservation to an idle or optional
       // worker already substantially closer. Actual sessions stay owned.

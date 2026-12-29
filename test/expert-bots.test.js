@@ -706,3 +706,29 @@ test("expert standard hospital hands an unstarted station to a substantially clo
    assert.equal(hospitalTaskId(game,after.get(level==="expert"?idle:owner)),id);
  }
 });
+
+test("expert dorm pursuit commits to the grid only after repeated direct-lane switches with no net travel",async()=>{
+ const {holdDormDirectRoute}=await import("../src/dorm-ai.js");
+ const mind={},moving={};let held=false;
+ for(let i=0;i<12;i++){
+   const direct=i%2===0,g={floor:1,x:-11.5-(i%2)*.1114,z:.5+(i%2)*.0156};
+   held=holdDormDirectRoute(mind,g,direct,i*.025)||held;
+   assert.equal(holdDormDirectRoute(moving,{floor:1,x:-11.5-i*.1125,z:.5},direct,i*.025),false);
+ }
+ assert(held,"a genuine two-position oscillation must release the old node");
+ assert.equal(holdDormDirectRoute(mind,{floor:1,x:-14,z:.5},true,1.2),false);
+});
+
+test("hard standard hospital only hands off a remote unstarted station at the larger distance threshold",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {hospitalTaskId}=await import("../src/hospital.js");
+ for(const level of ["hard","normal"]){
+   const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,survivorsLevel:level,huntersLevel:"hard"});
+   const before=hospitalBotAssignments(game),[owner,q]=[...before][0];
+   const idle=Object.keys(game.players).find(s=>!before.has(s));assert(idle);
+   Object.assign(game.players[owner],{x:q.x+40,z:q.z,floor:q.floor});
+   Object.assign(game.players[idle],{x:q.x,z:q.z,floor:q.floor});
+   game.elapsedPlay+=1;
+   assert.equal(hospitalTaskId(game,hospitalBotAssignments(game).get(level==="hard"?idle:owner)),hospitalTaskId(game,q));
+ }
+});
