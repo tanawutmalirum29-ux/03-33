@@ -1223,7 +1223,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
         }else if(game.dorm)input={...dormNavigateInput(game,player,q,dt),light:false};
         else if(game.hospital)input=hospitalNavigateInput(game,player,q,dt);
         else if(player.floor===q.floor){const yaw=Math.atan2(player.x-q.x,player.z-q.z);input={yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*RULES.walk)),right:0,light:false};}
-      }else if(inside)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0};
+      }else if(inside&&!goal?.evade)input={yaw:player.yaw,pitch:player.pitch,forward:0,right:0};
     }
     if(player.bot&&!inside)input=safeStrikeFollowthrough(game,player,input,dt);
     if(player.job==="engineer"&&!inside){if(player.bot)taskLinkBotEngineer(game,player,input);else taskLinkHumanEngineer(game,player,input);}

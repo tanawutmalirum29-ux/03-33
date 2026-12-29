@@ -1,6 +1,8 @@
 // Host-only photo-world clock, frozen shutter poses and lifecycle. Never
 // serialize the WeakMap; clients receive only their projected entities.
-import {hunterLevel} from "./bot-level.js";
+import {hunterLevel,survivorLevel} from "./bot-level.js";
+import {isCloaked} from "./ghost-powers.js";
+import {HUMAN_WALK} from "./movement-speeds.js";
 import {photoStride} from "./survivors/stride.js";
 import {publicInjuryStatus} from "./rescue.js";
 import {height} from './stairs.js';
@@ -274,7 +276,7 @@ export function crossOsmanPortal(game,p,before,{valid=canStand,onCross=()=>{}}={
   if(!crossed)return false;
   const exiting=photoDimension(p)===w.id;if(!exiting&&photoDimension(p)!==0)return false;
   const dest=exiting?s.realDuringScope||game:w.snapshot,at=nearestPhotoReturn(dest,p,valid);if(!at)return false;
-  Object.assign(p,at,{worldId:exiting?0:w.id});w.portalLocks.set(p,s.clock+OSMAN.portalLock);onCross(p,exiting);return true;
+  Object.assign(p,at,{worldId:exiting?0:w.id});if(exiting&&p.job){const key=Object.keys(game.players).find(id=>game.players[id]===p);w.survivorPortal?.delete(key);}w.portalLocks.set(p,s.clock+OSMAN.portalLock);onCross(p,exiting);return true;
 }
 export function echoEntries(game,viewer){
   const s=states.get(game),w=s?.world;if(!w||photoDimension(viewer)!==w.id)return [];
@@ -288,8 +290,8 @@ export function hitOsmanEcho(game,hunter,id,{notify=()=>{},legal=(a,b)=>sight(a,
   const entry=echoEntries(game,hunter).find(([key])=>key===id)?.[1];if(!entry||entry.hidden||!legal(hunter,entry))return false;
   const yaw=hunter.attack?.yaw??hunter.yaw,dx=entry.x-hunter.x,dz=entry.z-hunter.z,len=Math.hypot(dx,dz);
   if(!finite(yaw)||distance(hunter,entry)>2.2||len>=.05&&(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len<Math.cos(130*Math.PI/360)-1e-9)return false;
-  e.hearts--;w.protect.delete(e.slot);const p=game.players[e.slot];
-  if(e.hearts===1&&p&&!p.eliminated)notify(p,'echo-hit');
+  e.hearts=Math.max(0,e.hearts-OSMAN.echoDamage);w.protect.delete(e.slot);const p=game.players[e.slot];
+  if(e.hearts>0&&p&&!p.eliminated)notify(p,'echo-hit');
   if(e.hearts<=0){e.downed=true;e.damageCharged=false;e.downRemaining=null;e.downAt=s.clock;if(p&&!p.eliminated)notify(p,"echo-down");}return true;
 }
 export function protectOsmanEcho(game,slot,dt,held,{legal=(a,b)=>sight(a,b,states.get(game).world.snapshot)}={}){
@@ -377,11 +379,38 @@ export function osmanSurvivorGoal(game,slot,p){
  const state=states.get(game),w=state?.world;if(!w||!standing(p))return null;
  const e=w.echoes.get(String(slot)),inside=photoDimension(p)===w.id;
  if(!inside&&!e?.downed)return null;
- if(inside&&e?.downed){
-   const target={...e.pose,worldId:w.id};
+ const advanced=survivorLevel(game).rank>=2;
+ const expert=survivorLevel(game).rank===3;
+ // Only own recorded status and the public round timer are used. The old
+ // final-heart protection means a one-heart real survivor cannot lose a
+ // further heart when the photograph closes. A pre-existing shutter
+ // knockdown also cannot carry a new damage penalty.
+ const pending=!!e?.downed&&(!advanced||(!e.damageCharged&&p.lives>1));
+ // Don't replace the normal evasion/ward/flashlight decision with a
+ // photograph waypoint while a currently visible hunter is in pursuit.
+ const danger=advanced&&[game.ghost,game.partner].some(h=>h?.active&&!h.delay&&!h.stun&&!h.frozen&&!isCloaked(h)&&
+   samePhotoDimension(p,h)&&p.floor===h.floor&&distance(p,h)<(expert?5.4:3.6)&&sight(p,h,game));
+ if(danger)return inside?{evade:true}:null;
+ if(!inside&&(!pending||expert&&(p.exitPose||p.rescuing!=null)))return null;
+ const travel=(a,b)=>(Math.hypot(a.x-b.x,a.z-b.z)+3.6*Math.abs(a.floor-b.floor))/HUMAN_WALK;
+ const timeLeft=w.expires-state.clock;
+ const target=e?{...e.pose,worldId:w.id}:null;
+ let c=nearestPortal(state.cameras,p);
+ // Compare only public camera positions and the survivor's own shutter
+ // pose, not other actors. Hold a chosen entry while walking to it.
+ if(expert&&!inside&&target){
+   w.survivorPortal??=new Map();
+   const key=String(slot),saved=state.cameras.find(q=>q.id===w.survivorPortal.get(key));
+   c=saved??[...state.cameras].sort((a,b)=>travel(p,cameraPortal(a))+travel(cameraPortal(a),target)-travel(p,cameraPortal(b))-travel(cameraPortal(b),target))[0];
+   if(c)w.survivorPortal.set(key,c.id);
+ }
+ if(!inside&&advanced&&target&&(!c||timeLeft<travel(p,cameraPortal(c))+travel(cameraPortal(c),target)+OSMAN.protect))return null;
+ const protectLeft=Math.max(0,OSMAN.protect-(inside?w.protect.get(String(slot))?.time||0:0));
+ if(inside&&pending&&(!advanced||timeLeft>=Math.max(0,travel(p,target)-OSMAN.echoReach/HUMAN_WALK)+protectLeft)){
    return distance2(p,target)<=OSMAN.echoReach&&sight(p,target,w.snapshot)?{protect:true}:{point:target};
  }
- const c=nearestPortal(state.cameras,p),q=cameraPortal(c),{fx,fz}=cameraAxes(c),relative=portalLocal(c,p);
+ if(!c)return null;
+ const q=cameraPortal(c),{fx,fz}=cameraAxes(c),relative=portalLocal(c,p);
  const at=(side,along)=>({point:{...q,x:q.x+fz*side+fx*along,z:q.z-fx*side+fz*along},portal:true});
  if(p.floor!==q.floor)return at(0,.55);
  if(relative.z<-.65){
