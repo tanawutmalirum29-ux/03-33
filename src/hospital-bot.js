@@ -597,8 +597,42 @@ export function expertHospitalExitPatrol(game,g){
  }
  return {x:at.x,z:at.z,floor:at.floor,exitRoute:i};
 }
+// Expert search remembers only places actually reached by this hunter.
+// Search neighbouring unvisited rooms in a coherent sweep, instead of
+// rerolling a distant floor every time a waypoint expires. No actors,
+// private task reservations or unrevealed quest data enter this planner.
+const hospitalSweeps=new WeakMap();
+const searchKey=q=>[q.floor,q.x,q.z].join(":");
+export function hospitalRoomSweep(game,g){
+ if(hunterLevel(game,g).rank!==3||game.hospital.profileId!=="standard"||g.worldId>0)return null;
+ let memory=hospitalSweeps.get(g);
+ if(!memory){memory={visits:new Map(),lastFloor:null,floorSince:0};hospitalSweeps.set(g,memory);}
+ const now=game.team.time,floors=hospitalLevelsFor(game.hospital);
+ if(memory.lastFloor!==g.floor){memory.lastFloor=g.floor;memory.floorSince=now;}
+ const stations=floors.flatMap(floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)).filter(q=>
+  hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
+ // A station is searched only if the hunter actually got close enough.
+ for(const q of stations)if(q.floor===g.floor&&range(g,q)<2.4&&sight(g,q,game))memory.visits.set(searchKey(q),now);
+ const ally=hunterAllyPoint(game,g);
+ const ranked=stations.filter(q=>q.floor!==g.floor||range(g,q)>2.5).map(q=>{
+  const visit=memory.visits.get(searchKey(q));
+  const age=visit==null?Infinity:now-visit;
+  const recent=age<75?75-age:0;
+  const vertical=Math.abs(g.floor-q.floor);
+  // A prolonged sweep naturally makes another floor competitive, while
+  // avoiding repeated trips up/down before finishing neighbouring rooms.
+  const floorCost=vertical*Math.max(9,32-(now-memory.floorSince)*.35);
+  return {q,cost:range(g,q)+floorCost+recent*1.1+(ally&&q.floor===ally.floor&&range(q,ally)<12?20:0)};
+ }).sort((a,b)=>a.cost-b.cost||searchKey(a.q).localeCompare(searchKey(b.q)));
+ const choice=ranked.slice(0,10).find(({q})=>{
+  const {at,walkingStairs}=leg(game,g,q);
+  return !!at&&(walkingStairs||hospitalWaypoint({...g},at,game));
+ });
+ return choice?{...choice.q,roomSweep:true}:null;
+}
 function patrol(game){
   const expertExit=expertHospitalExitPatrol(game,game.ghost);if(expertExit)return expertExit;
+  const localSweep=hospitalRoomSweep(game,game.ghost);if(localSweep)return localSweep;
   // Visit public objectives and unrelated wards, never a hidden actor.
   const alternatives=escapeTasks(game.hospital).filter(t=>t.kind==="leaveSite"&&exitIsOpen(game.hospital,t.route));
   // An activated gate/flare is a real public environmental event. Merely
@@ -653,7 +687,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   if(inspectCompactRoom(game,dt,arrived,goal))return;
   if(!g.roam||(g.roamClock-=dt)<=0||arrived){
     g.roam=patrol(game);
-    g.roamClock=isEnd&&g.roam?Math.max(24,Math.min(65,range(g,g.roam)/4.5*2+Math.abs(g.floor-g.roam.floor)*16)):24;
+    g.roamClock=(isEnd||g.roam?.roomSweep)&&g.roam?Math.max(24,Math.min(65,range(g,g.roam)/4.5*2+Math.abs(g.floor-g.roam.floor)*16)):24;
   }
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
   const direct=!goal&&sensed&&hunterLevel(game,g).rank>=1?

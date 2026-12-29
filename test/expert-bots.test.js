@@ -799,3 +799,24 @@ test("Nox reconsiders an open-gate patrol on the public last-survivor announceme
   else assert.equal(g.roam.exitRoute,1);
  }
 });
+
+test("expert hospital room sweep visits real neighbouring stations without consulting unseen actors",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {hospitalRoomSweep}=await import("../src/hospital-bot.js");
+ const {hospitalPlan,hospitalClear}=await import("../src/hospital-plan.js");
+ const config={map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert"};
+ const a=createBotArena(config),b=createBotArena(config),ga=a.ghost,gb=b.ghost;
+ const at=hospitalPlan(a.hospital,11).rooms[0].station;
+ Object.assign(ga,at);Object.assign(gb,at);
+ for(const p of Object.values(b.players))Object.assign(p,{x:33,z:30,floor:10,hidden:1});
+ const visited=new Set();
+ for(let i=0;i<6;i++){
+   const x=hospitalRoomSweep(a,ga),y=hospitalRoomSweep(b,gb);
+   assert(x&&y);assert.deepEqual(x,y);assert(hospitalClear(x.x,x.z,x.floor,a));
+   assert.equal(x.floor,11);
+   const key=[x.floor,x.x,x.z].join(":");assert(!visited.has(key));visited.add(key);
+   Object.assign(ga,x);Object.assign(gb,y);a.team.time+=5;b.team.time+=5;
+ }
+ const hard=createBotArena({...config,huntersLevel:"hard"});assert.equal(hospitalRoomSweep(hard,hard.ghost),null);
+ ga.worldId=1;assert.equal(hospitalRoomSweep(a,ga),null);
+});
