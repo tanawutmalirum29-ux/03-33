@@ -437,7 +437,16 @@ export function hospitalBotAssignments(game){
   for(const [slot,p] of entries){
     let tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
     if(survivorLevel(game).rank===3&&(hunters(game).length>=2||h.profileId==="standard"))tasks=tasks.filter(t=>hospitalRequiredTask(game,t));
-    const own=routes.filter(t=>exitOpeningState(h,t.route).owner==null||String(exitOpeningState(h,t.route).owner)===String(slot));
+    // An open exit on a different floor is not automatically the quickest
+    // exit. Keep a local sufficiently advanced shared opening as an option
+    // when the remaining work plus normal travel is competitive.
+    const partial=survivorLevel(game).rank===3&&ready.length&&h.profileId==="standard"?unlocked.filter(t=>{
+      const work=exitOpeningState(h,t.route);
+      if(t.kind!=="leaveSite"||work.open||work.elapsed<20||t.floor!==p.floor)return false;
+      const cost=taskCost(p,t)+(EXIT_OPEN_SECONDS-work.elapsed)/exitWorkRate(p);
+      return cost<Math.min(...ready.map(q=>taskCost(p,q)))+3;
+    }):[];
+    const own=[...routes,...partial].filter(t=>exitOpeningState(h,t.route).owner==null||String(exitOpeningState(h,t.route).owner)===String(slot));
     objectives.set(slot,(tasks.length?tasks:own).filter(t=>taskKey(game,t)!=null));
   }
   const exclusive=t=>t.kind!=="leaveSite"||!exitIsOpen(h,t.route);

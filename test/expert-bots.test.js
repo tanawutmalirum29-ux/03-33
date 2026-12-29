@@ -744,3 +744,21 @@ test("wounded Nara maintains exposure in the larger lane but not a compact pair 
  assert(!preserveExposureLane({dorm:{},partner:{}},p));
  assert(!preserveExposureLane({dorm:{}},{lives:2}));
 });
+
+test("expert standard hospital keeps a nearby partly opened escape when the open route is far away",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ for(const level of ["expert","hard"]){
+   const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,survivorsLevel:level,huntersLevel:"hard"});
+   completeCaseFixture(game.hospital);game.installed=2;
+   const plans=hospitalEscapePlans(game.hospital),open=plans[1].exit,local=plans[2].exit;
+   for(const p of plans)game.hospital.routeProgress[p.exit.route]=p.prep.length;
+   game.exitOpenings={1:{open:true,elapsed:50,owner:null,point:open},2:{open:false,elapsed:35,owner:null,point:local}};
+   game.hospital.exitOpenings=game.exitOpenings;
+   Object.assign(game.players[0],{x:local.x,z:local.z,floor:local.floor});
+   for(const p of Object.values(game.players).slice(1))Object.assign(p,{x:open.x,z:open.z,floor:open.floor});
+   const goals=hospitalBotAssignments(game);
+   assert.equal(goals.get("0").route,level==="expert"?2:1);
+   assert([...goals].filter(([slot])=>slot!=="0").every(([,q])=>q.route===1));
+   assert.equal(game.exitOpenings[2].elapsed,35,"planning grants no opening progress");
+ }
+});
