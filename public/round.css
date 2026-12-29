@@ -1060,3 +1060,6 @@ img[data-role=cursedDoll] {object-position: 50% 6%}
   #arenaSetup .botSeat .botPerk {padding: 0; gap: 2px}
   .botPerk svg {width: 1em; height: 1em}
 }
+/* Keep the new button on the portrait rather than shrinking the bot cards. */
+#arenaSetup .botSeat{position:relative}
+#arenaSetup .botSeat .botMinor{position:absolute;right:2px;top:2px;z-index:2;background:#193732e8;border:1px solid #659c8a;padding:3px 5px!important;color:#c8f8e8;min-height:22px!important;font-size:clamp(10px,2.6cqh,12px)}

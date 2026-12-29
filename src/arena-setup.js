@@ -1,8 +1,9 @@
+import {minorNames,recommendedMinorPerks} from "./minor-perks.js";
 import {botLevels} from "./bot-level.js";
 import {jobs,ghosts} from "./abilities.js";
 import {arenaOptions,arenaLimits,arenaMaps,countKey,arenaPerks,shuffleArena} from "./arena-config.js";
 import {ARENA,scopeSummary} from "./map-scope.js";
-import {chooseFrom,chooseCharacterPopup,choosePerkPopup} from "./panels.js";
+import {chooseFrom,chooseCharacterPopup,choosePerkPopup,chooseMinorPerksPopup} from "./panels.js";
 import {HUMAN_PERKS} from "./survivor-perks.js";
 import {PERKS} from "./ghost-perks.js";
 import {ROLE_PORTRAITS} from "./role-portrait-assets.js";
@@ -72,7 +73,8 @@ export function setupArena($,roleItems){
       String(config[key]),value=>change({[key]:Number(value)}));
     for(let i=0;i<arenaLimits[team];i++){
       const node=$("arenaSeat").content.firstElementChild.cloneNode(true);
-      const pick=node.querySelector(".botRole"),perkButton=node.querySelector(".botPerk");
+      const pick=node.querySelector(".botRole"),perkButton=node.querySelector(".botPerk"),minor=node.querySelector(".botMinor");
+      minor.onclick=()=>chooseMinorPerksPopup(minor,team,config[team][i].minorPerks,ids=>updateSeat(team,i,{minorPerks:ids}));
       const seatLabel=label+" "+(i+1);
       node.dataset.seat=team+"-"+i;
       pick.querySelector("em").textContent=i+1;
@@ -91,7 +93,7 @@ export function setupArena($,roleItems){
       seats.push(()=>{
         const empty=i>=config[key],{role,perk}=config[team][i],info=roles[role];
         node.classList.toggle("empty",empty);
-        perkButton.hidden=empty;
+        perkButton.hidden=empty;minor.hidden=empty;const ids=config[team][i].minorPerks??[];minor.textContent="เสริม "+ids.length+"/2";minor.title=minorNames(team,ids).join(" · ")||"เลือกเปิร์กเสริม";
         pick.title=empty?"เพิ่ม"+label+"เป็น "+(i+1)+" ตัว":"เปลี่ยน"+seatLabel+" · "+info.name+" · "+info.skill;
         pick.setAttribute("aria-label",pick.title);
         if(empty)return;
@@ -113,6 +115,7 @@ export function setupArena($,roleItems){
         let saved;
         try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{}
         config=arenaOptions(saved??initial);
+        for(const team of Object.keys(teams))for(const seat of config[team])seat.minorPerks??=recommendedMinorPerks(team,seat.role);
       }
       render();
     },

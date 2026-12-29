@@ -1,3 +1,4 @@
+import {normalizeMinorPerks,recommendedMinorPerks} from "./minor-perks.js";
 import {recommendedBotPerk} from "./bot-loadout.js";
 import {botLevels} from "./bot-level.js";
 import {jobs,ghosts} from "./abilities.js";
@@ -34,7 +35,8 @@ export function arenaOptions(input={}){
       if(foe&&i===1&&role==="osman"&&input.hunters[0]?.role==="osman")role=defaultRole;
       const allowed=arenaPerks(team,role);
       const perk=[seat?.perk,recommendedBotPerk(team,role),defaultPerk,allowed[0]].find(id=>allowed.includes(id));
-      return {role,perk};
+      const minorPerks=normalizeMinorPerks(team,seat?.minorPerks);
+      return {role,perk,...(Array.isArray(seat?.minorPerks)?{minorPerks}:{})};
     });
   }
   return config;
@@ -48,6 +50,7 @@ export function shuffleArena(config,random=Math.random){
       const [role]=pool.splice(Math.floor(random()*pool.length),1);
       const perks=arenaPerks(team,role);
       Object.assign(seat,{role,perk:perks[Math.floor(random()*perks.length)]});
+      if(Array.isArray(seat.minorPerks))seat.minorPerks=recommendedMinorPerks(team,role);
     }
   }
   return arenaOptions(draft);

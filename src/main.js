@@ -65,7 +65,8 @@ import { createTraceGesture,insideTraceCancel } from "./trace-perk-ui.js";
 import { createPracticeGame, practiceOptions, practicePerks, practiceOpponentPerks } from "./practice.js";
 import { createPracticeUI } from "./practice-ui.js";
 import { applyPracticeCommand,practiceSandboxView } from "./practice-sandbox.js";
-import { choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel, showScorePopup } from "./panels.js";
+import {recommendedMinorPerks,minorNames} from "./minor-perks.js";
+import { chooseMinorPerksPopup, choosePerkPopup, chooseCharacterPopup, chooseFrom, askToLeave, closePanel, hidePopup, setChoice, setupPanels, showPanel, showScorePopup } from "./panels.js";
 import { isCloaked, dashing, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRecovery, recoveringAttack, swinging } from "./ghost-combat.js";
 import { JOURNALIST,photoReady } from "./journalist.js";
@@ -93,7 +94,7 @@ import { updateJournal } from "./journal.js";
 import { createLiveMinimap } from "./live-minimap.js";
 import { exitWorkView,exitRouteInfo,exitProgress,exitStateText,EXIT_SECONDS } from "./exit-ui.js";
 import { cancelExitOpening } from "./exit-opening.js";
-import { difficultyLabels as practiceLevels,ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks } from "./room.js";
+import { difficultyLabels as practiceLevels,ghostCard,hunterCard,roundHunters,normalizeLiveRoom,addBot, removeBot, addGhostBot, removeGhostBot, seatIndex, seatToken, requestSeat, replySeatRequest, pruneSeatRequests, SEAT_REQUEST_MS, cycleRoomDifficulty, isBotSeat, canStart, chooseAbilities, chooseRole, chooseName, createRoom, syncMembers, chooseBotCareer, resolveGhostType, roomFor, roomPerks, chooseGhostPerk, resolveGhostPerk, chooseHumanPerk, resolveHumanPerks, chooseMinorPerks, resolveHumanMinorPerks } from "./room.js";
 import { scopeSummary } from "./map-scope.js";
 import { caseChapter, hospitalScenario,hospitalPanelLocation,hospitalEscapePlans, hospitalTravel, hospitalCaseComplete, hospitalCaseProgress, hospitalQuestOverview,hospitalTaskId } from "./hospital.js";
 import { liftPickerState, liftDestinationRequest } from "./lift-ui.js";
@@ -510,7 +511,12 @@ musicInput.oninput=()=>{
   setMusic(Number(musicInput.value)/100);
   try {localStorage.setItem("0333-music-volume",musicInput.value);} catch {}
 };
-let soloHumanPerk="composure";
+let soloHumanPerk="composure",soloMinorPerks=[],soloGhostMinorPerks=[];
+function minorButton(id,side,ids,label="เสริม"){
+ const button=$(id),names=minorNames(side,ids);button.textContent=label+" "+names.length+"/2";button.title=names.join(" · ")||"เลือกเปิร์กเสริม";button.setAttribute("aria-label",button.textContent+" · "+button.title);
+}
+$("soloMinorPerks").onclick=()=>chooseMinorPerksPopup($("soloMinorPerks"),"survivors",soloMinorPerks,ids=>{soloMinorPerks=ids;minorButton("soloMinorPerks","survivors",ids);});
+$("soloGhostMinorPerks").onclick=()=>chooseMinorPerksPopup($("soloGhostMinorPerks"),"hunters",soloGhostMinorPerks,ids=>{soloGhostMinorPerks=ids;minorButton("soloGhostMinorPerks","hunters",ids);});
 function setHumanPerkIcon(button,id){
  const name=HUMAN_PERKS[id]?.name||"เลือกเปิร์ก";
  button.querySelector("use").setAttribute("href","#i-perk-"+id);button.title=name;button.setAttribute("aria-label","เลือกเปิร์กมนุษย์ · "+name);
@@ -574,6 +580,8 @@ function opponentItems(cfg){
 }
 function renderPractice(){
   const cfg=practiceConfig=practiceOptions(practiceConfig||{}),ghost=cfg.side==="ghost";
+  minorButton("practiceMinorPerks",ghost?"hunters":"survivors",cfg.minorPerks,"เสริมตัวเอง");
+  minorButton("practiceOpponentMinorPerks",ghost?"survivors":"hunters",cfg.opponentMinorPerks,"เสริมคู่ฝึก");
   for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.setAttribute("aria-pressed",String(button.dataset.practiceSide===cfg.side));
   for(const button of $("practice").querySelectorAll("[data-practice-map]"))button.setAttribute("aria-pressed",String(button.dataset.practiceMap===cfg.map));
   for(const button of $("practiceScope").querySelectorAll("button"))
@@ -620,6 +628,8 @@ for(const button of $("practice").querySelectorAll("[data-practice-map]"))button
 for(const button of $("practice").querySelectorAll("[data-practice-side]"))button.onclick=()=>{
  const side=button.dataset.practiceSide;if(side!==practiceConfig.side)changePractice({side,count:side==="ghost"?3:1});
 };
+$("practiceMinorPerks").onclick=()=>chooseMinorPerksPopup($("practiceMinorPerks"),practiceConfig.side==="ghost"?"hunters":"survivors",practiceConfig.minorPerks,ids=>changePractice({minorPerks:ids}));
+$("practiceOpponentMinorPerks").onclick=()=>chooseMinorPerksPopup($("practiceOpponentMinorPerks"),practiceConfig.side==="ghost"?"survivors":"hunters",practiceConfig.opponentMinorPerks,ids=>changePractice({opponentMinorPerks:ids}));
 $("practiceHumanPerk").onclick=()=>humanPicker($("practiceHumanPerk"),practiceConfig.job,practiceConfig.humanPerk,id=>changePractice({humanPerk:id}));
 $("practiceJob").onclick=()=>chooseCharacterPopup($("practiceJob"),"อาชีพของคุณ",roleItems(jobs),practiceConfig.job,key=>changePractice({job:key}));
 $("practiceGhost").onclick=()=>chooseCharacterPopup($("practiceGhost"),"ชนิดผี",roleItems(ghosts),practiceConfig.ghostType,key=>changePractice({ghostType:key}));
@@ -649,10 +659,10 @@ function startSolo() {
   // as a lobby team. Zero remains the original solo default.
   const bots=Array.from({length:soloBots},(_,i)=>i+1),job=$("soloJob").value;
   const otherJobs=Object.keys(jobs).filter(id=>id!==job);
-  const careers={0:job},humanPerks={0:soloHumanPerk};
-  bots.forEach((slot,i)=>{careers[slot]=otherJobs[i%otherJobs.length];humanPerks[slot]="random";});
+  const careers={0:job},humanPerks={0:soloHumanPerk},humanMinorPerks={0:soloMinorPerks};
+  bots.forEach((slot,i)=>{careers[slot]=otherJobs[i%otherJobs.length];humanPerks[slot]="random";humanMinorPerks[slot]=recommendedMinorPerks("survivors",careers[slot]);});
   begin(newGame([0,...bots], { map:selectedMap,mapScope:soloScope,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers,
-    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks, botSlots:bots,rescuePilot:true,selfRevive:true, investigation:true,archiveMode:false,questEnabled:true }), 0);
+    ghostType: $("soloGhost").value, ghostPerk:"random",ghostMinorPerks:soloGhostMinorPerks, humanMinorPerks,humanPerks, botSlots:bots,rescuePilot:true,selfRevive:true, investigation:true,archiveMode:false,questEnabled:true }), 0);
 }
 
 
@@ -939,6 +949,13 @@ $("roster").onclick=e=>{
   const seat=e.target.closest(".seat");if(!seat||!lobby||game||!room)return;
   const index=Number(seat.dataset.index),perm=seatPermission(room,me,index,false);
   const card=ghostCard(room,index);
+  if(e.target.closest(".seatMinorPerk")&&perm.slot===me){
+    const side=perm.ghost?"hunters":"survivors",current=perm.ghost?card.ghostMinorPerks:room.humanMinorPerks?.[me];
+    chooseMinorPerksPopup(e.target.closest("button"),side,current,ids=>{
+      if(!lobby||game||seatIndex(room,me)!==index)return;
+      if(lobby.host){if(chooseMinorPerks(room,me,ids))broadcastRoom();}else lobby.send({type:"minor-perk-choice",ids});
+    });return;
+  }
   if(e.target.closest(".seatPerk")&&perm.ghost&&perm.slot===me){
     const allowed=roomPerks(room,card);choosePerkPopup(e.target.closest("button"),Object.entries(PERKS).map(([key,item])=>({key,...item,disabled:!allowed.includes(key)})),card.ghostPerk,id=>{if(!lobby||game||seatIndex(room,me)!==index)return;if(lobby.host){if(chooseGhostPerk(room,me,id))broadcastRoom();}else lobby.send({type:"perk-choice",id});});return;
   }
@@ -1109,6 +1126,7 @@ function openLobby(host, code, saved=null) {
         if(!game&&msg.type==="seat-move"){handleSeatMove(slot,msg);return;}
         if(!game&&msg.type==="seat-reply"){handleSeatReply(slot,msg);return;}
         if(!game&&msg.type==="perk-choice"&&chooseGhostPerk(room,slot,msg.id))broadcastRoom();
+        if(!game&&msg.type==="minor-perk-choice"&&chooseMinorPerks(room,slot,msg.ids))broadcastRoom();
         if(!game&&msg.type==="human-perk-choice"&&chooseHumanPerk(room,slot,msg.id))broadcastRoom();
         if (!game && msg.type === "abilities") {
           chooseAbilities(room, slot, msg.job, msg.ghostType);
@@ -1202,7 +1220,7 @@ $("start").onclick = () => {
   if (!canStart(room)) return broadcastRoom();
   clearTimeout(seatExpiryTimer);
   lobby.start();
-  const world = newTeamRound(room.slots, {...room,mapScope:room.mapScope==="full"?"full":"auto",...roundHunters(room),humanPerks:resolveHumanPerks(room)});
+  const world = newTeamRound(room.slots, {...room,mapScope:room.mapScope==="full"?"full":"auto",...roundHunters(room,Math.random,true),humanPerks:resolveHumanPerks(room),humanMinorPerks:resolveHumanMinorPerks(room)});
   const round = ++roundSerial;
   for (const p of members) lobby.send({ type: "begin", game: stateFor(world,p.slot), slot: p.slot, round }, p.slot);
   begin(world, 0, round);

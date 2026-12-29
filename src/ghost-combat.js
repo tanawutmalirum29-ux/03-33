@@ -1,3 +1,4 @@
+import {hasMinor} from "./minor-perks.js";
 import {echoEntries} from "./osman-world.js";
 import {chaseAt} from "./chase-plan.js";
 import {wallProjection} from "./roman-wall-geometry.js";
@@ -95,7 +96,7 @@ function recover(g,outcome="interrupted"){
  const r=attackRules(g);
  // Hit and miss cooldowns are 10% shorter; stun interruptions retain
  // their existing independent recovery, and Bloodlust still stacks on misses.
- const duration=outcome==="hit"?HIT_RECOVERY_SECONDS:(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1);
+ const duration=outcome==="hit"?HIT_RECOVERY_SECONDS:(outcome==="interrupted"?r.interruptedRecovery:r.recovery)*(outcome==="miss"&&g.perk==="bloodlust"?.75:1)*(outcome==="miss"&&hasMinor(g,"steadyStrike")?.95:1);
  // The authored ghost visual follow-through resumes at the exact contact point,
  // even if a survivor enters the arc late. No change to hit timing/rules.
  const strikeElapsed=outcome==="hit"?Math.max(0,Math.min(r.strike,r.strike-g.attack.remaining)):undefined;

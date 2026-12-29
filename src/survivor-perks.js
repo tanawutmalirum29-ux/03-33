@@ -1,3 +1,4 @@
+import {hasMinor} from "./minor-perks.js";
 import { height } from "./stairs.js";
 import { hunters } from "./hunters.js";
 // Tactical survivor perks. Exactly one per survivor, resolved by the host
@@ -27,11 +28,11 @@ export function resolveHumanPerk(id,skill={},random=Math.random){
  return allowed.includes(id)?id:null;
 }
 export const downSeconds=(p,base)=>base;
-export const helpSeconds=(p,base)=>p?.perk==="solidarity"?base/1.3:base;
-export const batteryMultiplier=p=>p?.perk==="economy"?.75:1;
-export const playerFootstepMultiplier=p=>p?.perk==="quiet"?.60:1;
-export const ghostListeningMultiplier=p=>p?.perk==="keen"?1.30:1;
-export const fearShadeMultiplier=p=>p?.perk==="composure"?.50:1;
+export const helpSeconds=(p,base)=>base/((p?.perk==="solidarity"?1.3:1)*(hasMinor(p,"steadyHands")?1.05:1));
+export const batteryMultiplier=p=>(p?.perk==="economy"?.75:1)*(hasMinor(p,"spareCharge")?.94:1);
+export const playerFootstepMultiplier=p=>(p?.perk==="quiet"?.60:1)*(hasMinor(p,"softStep")?.94:1);
+export const ghostListeningMultiplier=p=>(p?.perk==="keen"?1.30:1)*(hasMinor(p,"sharpEar")?1.06:1);
+export const fearShadeMultiplier=p=>(p?.perk==="composure"?.50:1)*(hasMinor(p,"calmMind")?.92:1);
 export const wardReachMultiplier=p=>p?.perk==="devotion"?1.25:1;
 export const humanCooldownMultiplier=p=>p?.perk==="mastery"?.85:1;
 export function tickHumanPerk(p,dt,allFuses=false){
@@ -77,7 +78,7 @@ export function updateInstinct(game){
  }
 }
 export function publicHuman(p){
- const {perk,secondWind,rescuing,rescueCompleteUntil,selfRevives,therapyRemaining,adrenalinePending,adrenalineTime,adrenalineWait,teamspiritTime,teamspiritSeq,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,work,impactCue,downCount,romanResult,lightStunsLeft,lightStunsTotal,...visible}=p;
+ const {perk,minorPerks,secondWind,rescuing,rescueCompleteUntil,selfRevives,therapyRemaining,adrenalinePending,adrenalineTime,adrenalineWait,teamspiritTime,teamspiritSeq,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,work,impactCue,downCount,romanResult,lightStunsLeft,lightStunsTotal,...visible}=p;
  return visible;
 }
 export function revealedRoundPerks(game){

@@ -1,3 +1,4 @@
+import {minorExposure} from "./minor-perks.js";
 import {watchAction} from "./survivors/kairos-motion.js";
 import {createKairosVisual} from "./kairos-visual.js";
 import {createOsmanVisual} from "./osman-visual.js";
@@ -712,7 +713,7 @@ export function createScene(canvas) {
     }
     vision.update(spectating ? null : self,echoes,third,game?.hospital,game?.dorm);
     scene.background.setHex(game?.hospital&&self?.floor===ROOF?0x182d43:0x101d1e);
-    u.exposure.value = view.exposure * (feed ? 1.65 : 1);
+    u.exposure.value = view.exposure * (feed ? 1.65 : 1) * (!feed&&!spectating?minorExposure(self):1);
     u.lamp.value = self && !feed && !self.hidden && !hunting && (spectating?self.light:view.light) && canIlluminate(self) ? (spectating?.64:1)*(usableLight(self)?1:.55) : 0;
     if(u.lamp.value>0)u.lampRange.value=lightRange(self);
     u.power.value = self ? 1 : 1.4;

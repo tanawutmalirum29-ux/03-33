@@ -608,7 +608,7 @@
       <div class="setupLoadout setupHuman">
         <button type="button" class="setupPortrait" aria-label="เลือกตัวละครของคุณ" data-picker="soloJob"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloHumanPortrait" alt="" draggable="false" hidden></button>
         <div class="setupLoadoutBody">
-          <div class="perkLabelRow"><label for="soloJob"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>ผู้รอดชีวิต</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button></div>
+          <div class="perkLabelRow"><label for="soloJob"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg>ผู้รอดชีวิต</label><button id="soloHumanPerk" type="button" class="humanPerkChoice" aria-label="เลือกเปิร์กมนุษย์"><svg viewBox="0 0 24 24"><use href="#i-perk-composure"/></svg></button><button id="soloMinorPerks" type="button" class="minorPerkChoice">เสริม 0/2</button></div>
           <button type="button" class="choice" id="soloJob" value="" data-label="อาชีพของคุณ"></button>
           <div class="setupSkill"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-skill-runner"/></svg><span id="jobPower"></span></h3><p id="jobHint" tabindex="0"></p></div>
         </div>
@@ -616,7 +616,7 @@
       <div class="setupLoadout setupGhost">
         <button type="button" class="setupPortrait" aria-label="เลือกผู้ล่า" data-picker="soloGhost"><svg class="setupRoleGlyph" viewBox="0 0 24 24"><use href="#i-person"/></svg><img id="soloGhostPortrait" alt="" draggable="false" hidden></button>
         <div class="setupLoadoutBody">
-          <div class="perkLabelRow"><label for="soloGhost"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ghost"/></svg>ผู้ล่า</label><span id="soloHunterInfo">บอท</span></div>
+          <div class="perkLabelRow"><label for="soloGhost"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ghost"/></svg>ผู้ล่า</label><span id="soloHunterInfo">บอท</span><button id="soloGhostMinorPerks" type="button" class="minorPerkChoice">เสริม 0/2</button></div>
           <button type="button" class="choice" id="soloGhost" value="" data-label="ชนิดผี"></button>
           <div class="setupSkill"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-skill-warden"/></svg><span id="ghostPower"></span></h3><p id="ghostHint" tabindex="0"></p></div>
         </div>
@@ -666,6 +666,7 @@
         <button type="button" class="botRole" aria-haspopup="dialog">
           <img alt=""><em></em><span><b></b><small></small></span><i aria-hidden="true">+</i>
         </button>
+        <button type="button" class="botMinor minorPerkChoice">เสริม 0/2</button>
         <button type="button" class="botPerk" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><use/></svg><span></span></button>
       </div>
     </template>
@@ -717,7 +718,7 @@
       </div>
     </div>
     <div class="setupFooter">
-      <div class="setupSettings practiceOptions">
+      <div class="setupSettings practiceOptions"><button id="practiceMinorPerks" type="button" class="minorPerkChoice">เสริมตัวเอง 0/2</button><button id="practiceOpponentMinorPerks" type="button" class="minorPerkChoice">เสริมคู่ฝึก 0/2</button>
         <label for="practiceCount"><span id="practiceBotLabel">เพื่อนบอท</span><button type="button" id="practiceCount" class="choice"></button></label>
         <label class="practiceOpponent" for="practiceOpponentPerk"><span>เปิร์กคู่ฝึก</span><button type="button" id="practiceOpponentPerk" class="humanPerkChoice" aria-label="เปิร์กคู่ฝึก"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-perk-random"/></svg></button></label>
         <label for="practiceLevel">ความยาก <button type="button" id="practiceLevel" class="choice"></button></label>
@@ -845,6 +846,7 @@
       <template id="seat">
         <div class="seat">
           <button type="button" class="seatSelect" aria-haspopup="listbox" aria-label="เลือกตัวละคร"></button>
+          <button type="button" class="seatMinorPerk minorPerkChoice" hidden>0/2</button>
           <button type="button" class="seatPerk" aria-label="เลือกเปิร์ก" aria-haspopup="listbox" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-perk-lightborn"/></svg></button>
           <button type="button" class="seatAction" aria-label="จัดการที่นั่ง" hidden></button>
           <span class="seatNo"></span>

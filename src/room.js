@@ -1,3 +1,4 @@
+import {normalizeMinorPerks,validMinorPerks,recommendedMinorPerks} from "./minor-perks.js";
 import {botRandomPerk} from "./bot-loadout.js";
 import {botLevels} from "./bot-level.js";
 import {V2_PLAYERS,liveMap} from "./lobby-session.js";
@@ -89,11 +90,12 @@ export function createRoom(difficulty = "normal", name = "", mode = false) {
 function clearSeat(room, slot) {
   delete room.careers[slot];
   if(room.humanPerks)delete room.humanPerks[slot];
+  if(room.humanMinorPerks)delete room.humanMinorPerks[slot];
   if(room.ghostChoices)delete room.ghostChoices[slot];
   if (room.names) delete room.names[slot];
 }
 // Seated configuration describes the actual occupant, not the card number.
-const ghostChoice=card=>({ghostType:card.ghostType,ghostRandom:card.ghostRandom===true,ghostPerk:card.ghostPerk});
+const ghostChoice=card=>({ghostType:card.ghostType,ghostRandom:card.ghostRandom===true,ghostPerk:card.ghostPerk,...(card.ghostMinorPerks?.length?{ghostMinorPerks:[...card.ghostMinorPerks]}:{})});
 function rememberGhostChoice(room,card){
   if(card.ghostSlot==null)return;
   (room.ghostChoices??={})[card.ghostSlot]=ghostChoice(card);
@@ -103,7 +105,7 @@ function restoreGhostChoice(room,card,slot){
   if(choice&&Object.hasOwn(ghosts,choice.ghostType))Object.assign(card,ghostChoice(choice));
 }
 function setGhost(room,slot,enabled){
-  if(room.ghostSlot!==slot||room.ghostEnabled!==enabled)room.ghostPerk="lightborn";
+  if(room.ghostSlot!==slot||room.ghostEnabled!==enabled){room.ghostPerk="lightborn";delete room.ghostMinorPerks;}
   room.ghostSlot=slot;
   room.ghostEnabled=enabled;
 }
@@ -158,6 +160,17 @@ export function chooseHumanPerk(room,slot,id){
       !eligibleHumanPerks(jobs[room.careers[slot]]).includes(id))return false;
   room.humanPerks??={};room.humanPerks[slot]=id;return true;
 }
+export function chooseMinorPerks(room,slot,ids){
+  if(!realSlots(room).includes(slot)||seatIndex(room,slot)<0)return false;
+  const card=hunterCard(room,slot),side=card?"hunters":"survivors";
+  if(!validMinorPerks(side,ids))return false;
+  if(card){card.ghostMinorPerks=[...ids];}
+  else{(room.humanMinorPerks??={})[slot]=[...ids];}
+  return true;
+}
+export function resolveHumanMinorPerks(room){
+  return Object.fromEntries(humans(room).filter(id=>id!==null).map(id=>[id,isBotSeat(room,id)?recommendedMinorPerks("survivors",room.careers[id]):normalizeMinorPerks("survivors",room.humanMinorPerks?.[id])]));
+}
 export function resolveHumanPerks(room,random=Math.random){
   const choices={};
   for(const slot of humans(room))if(slot!==null)
@@ -166,13 +179,13 @@ export function resolveHumanPerks(room,random=Math.random){
 }
 export function roomFor(room,slot){
   normalizeRoomPerk(room);
-  const {ghostPerk,ghostChoices,humanPerks={},seatRequests=[],seatRequestSerial,...rest}=room;
+  const {ghostPerk,ghostMinorPerks,ghostChoices,humanPerks={},humanMinorPerks={},seatRequests=[],seatRequestSerial,...rest}=room;
   if(room.second&&slot!==room.second.ghostSlot){
-    const {ghostPerk,...publicCard}=room.second;
+    const {ghostPerk,ghostMinorPerks,...publicCard}=room.second;
     rest.second=publicCard;
   }
   const sameSide=Object.fromEntries(humans(room).filter(id=>id!==null&&!isBotSeat(room,id)).map(id=>[id,humanPerks[id]||"composure"]));
-  return {...rest,seatRequests:seatRequests.filter(r=>r.from===slot||r.to===slot),...(slot===room.ghostSlot?{ghostPerk}:humans(room).includes(slot)?{humanPerks:sameSide}:{})};
+  return {...rest,seatRequests:seatRequests.filter(r=>r.from===slot||r.to===slot),...(slot===room.ghostSlot?{ghostPerk,...(ghostMinorPerks?{ghostMinorPerks}:{})}:humans(room).includes(slot)?{humanPerks:sameSide,...(Object.keys(humanMinorPerks).length?{humanMinorPerks:Object.fromEntries(Object.keys(sameSide).filter(id=>humanMinorPerks[id]).map(id=>[id,humanMinorPerks[id]]))}:{})}:{})};
 }
 export function resolveGhostPerk(room,type,random=Math.random){return resolvePerk(room.ghostSlot===null?"random":room.ghostPerk,type,humanCount(room)>=2,random);}
 
@@ -292,6 +305,7 @@ export function syncMembers(room, guests, now=Date.now()) {
   for (const key of Object.keys(room.careers)) if (!room.slots.includes(Number(key))) delete room.careers[key];
   // Reset departed identities as well as names/jobs; a later connection
   // reusing the actor's numeric ID must not inherit a prior chosen perk.
+  for(const key of Object.keys(room.humanMinorPerks??{}))if(!room.slots.includes(Number(key)))delete room.humanMinorPerks[key];
   for(const key of Object.keys(room.humanPerks??{}))if(!room.slots.includes(Number(key)))delete room.humanPerks[key];
   for(const key of Object.keys(room.ghostChoices??{}))if(!actual.includes(Number(key)))delete room.ghostChoices[key];
   for (const slot of room.slots) room.careers[slot] ??= "runner";
@@ -357,7 +371,7 @@ export function resolveGhostType(room,random=Math.random){
 
 // Keep the host's own ghost as the primary actor for local HUD and input.
 // Every guest gets the same orientation for their own role in stateFor.
-export function roundHunters(room,random=Math.random){
+export function roundHunters(room,random=Math.random,minorBots=false){
   const cards=ghostCards(room).filter(ghostPresent).sort((a,b)=>Number(b.ghostSlot===0)-Number(a.ghostSlot===0));
   const explicitOsman=cards.find(card=>!card.ghostRandom&&card.ghostType==="osman");let osmanUsed=false;
   const [first,second]=cards.map(card=>{
@@ -367,9 +381,10 @@ export function roundHunters(room,random=Math.random){
     }
     if(type==="osman")osmanUsed=true;
     const perk=resolvePerk(card.ghostSlot===null?botRandomPerk("hunters",type,room.difficulty):card.ghostPerk,type,humanCount(room)>=2,random);
-    return {slot:card.ghostSlot,type,perk};
+    const minorPerks=card.ghostSlot===null&&minorBots?recommendedMinorPerks("hunters",type):normalizeMinorPerks("hunters",card.ghostMinorPerks);
+    return {slot:card.ghostSlot,type,perk,...(minorPerks.length?{minorPerks}:{})};
   });
-  return {ghostSlot:first.slot,ghostType:first.type,ghostPerk:first.perk,secondGhost:second};
+  return {ghostSlot:first.slot,ghostType:first.type,ghostPerk:first.perk,...(first.minorPerks?{ghostMinorPerks:first.minorPerks}:{}),secondGhost:second};
 }
 
 export function canChangeDormMode(room,dormV2){

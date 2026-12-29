@@ -1,3 +1,4 @@
+import {applyMinorPerks} from "./minor-perks.js";
 import {tickNoxAutoVeil,noxAutoObscured} from "./nox-auto-veil.js";
 import {botRandomPerk} from "./bot-loadout.js";
 import {safeStrikeFollowthrough} from "./arena-tactics.js";
@@ -111,7 +112,7 @@ export function createHunterRecord({slot=null,difficulty="normal",type="warden"}
   routeTo:null,destination:null,victim:null,windup:0,attack:null,attackSeq:0,patrol:0,trail:null,search:null,noises:[],noiseSeq:0,roam:null,roamClock:0,roamSeed:(Math.random()*4294967296)>>>0};
 }
 
-export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", survivorsLevel=difficulty, careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, selfRevive=false, archiveMode = false, spawnRandom = Math.random, mapScope="full", questEnabled = map==="hospital" } = {}) {
+export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", survivorsLevel=difficulty, careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, ghostMinorPerks = [], humanMinorPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, selfRevive=false, archiveMode = false, spawnRandom = Math.random, mapScope="full", questEnabled = map==="hospital" } = {}) {
   const players = {};
   if(map!=="hospital"&&!dormV2)secondGhost=null;
   if(secondGhost?.slot!=null&&secondGhost.slot===ghostSlot)secondGhost=null;
@@ -127,6 +128,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
     const selected=p.bot&&requested==="random"?botRandomPerk("survivors",p.job,survivorsLevel):requested;
     const id=resolveHumanPerk(selected,jobs[p.job])||(typeof selected==="string"&&selected?"composure":null);
     if(id)p.perk=id;
+    applyMinorPerks(p,humanMinorPerks?.[slot]);
   }
   const game = {
     drops: [], nextItemId: 1,
@@ -136,6 +138,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   if(difficulty==="expert"||survivorsLevel!==difficulty)setBotLevels(game,{survivorsLevel,huntersLevel:difficulty});
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostSlot==null&&ghostPerk==="random"?botRandomPerk("hunters",game.ghost.type,difficulty):ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
+  applyMinorPerks(game.ghost,ghostMinorPerks);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&(Object.keys(players).length>=2||selfRevive)){game.rescuePilot=true;if(selfRevive)game.selfRevive=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(dormV2||map==="hospital"){
@@ -143,6 +146,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
       const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&Object.hasOwn(ghosts,"osman")?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
       game.partner={...game.ghost,secondary:true,slot:secondGhost.slot??null,type,noises:[],roamSeed:(Math.random()*4294967296)>>>0,
         perk:resolvePerk(secondGhost.slot==null&&(!secondGhost.perk||secondGhost.perk==="random")?botRandomPerk("hunters",type,difficulty):secondGhost.perk||"random",type,!!game.rescuePilot)};
+      applyMinorPerks(game.partner,secondGhost.minorPerks);
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
     }
     const exhibition=map===ARENA&&ghostSlot==null&&secondGhost?.slot==null&&Object.values(players).every(p=>p.bot);

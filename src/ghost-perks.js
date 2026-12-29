@@ -1,3 +1,4 @@
+import {hasMinor} from "./minor-perks.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { traceReady } from "./trace-state.js";
 import { remainingListens, listening, startListen, cancelListen } from "./listen-perk.js";
@@ -41,8 +42,8 @@ export function triggerRevenge(g){
  if(g.perk==="revenge"&&!g.rageRecharge){g.rageTime=3;g.rageRecharge=20;}
 }
 export const skillCooldown=(actor,base)=>base*(actor.perk==="restless"?.85:1);
-export const hearingMultiplier=g=>g?.perk==="hearing"?1.3:1;
-export const footstepMultiplier=g=>g?.perk==="silent"?.5:1;
+export const hearingMultiplier=g=>(g?.perk==="hearing"?1.3:1)*(hasMinor(g,"alertEar")?1.05:1);
+export const footstepMultiplier=g=>(g?.perk==="silent"?.5:1)*(hasMinor(g,"silentStep")?.94:1);
 // Count host-confirmed electrical objectives, not room switches or picked-up fuses.
 export function mainPowerCount(game){
  if(game.hospital){
@@ -57,9 +58,9 @@ export function mainPowerCount(game){
  return Number(game.installed>=2);
 }
 export const lightbornMultiplier=(g,game)=>g.perk==="lightborn"?1-.1*Math.min(3,mainPowerCount(game)):1;
-export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game);
+export const stunMultiplier=(g,game)=>(g.type==="doll"?.4:1)*lightbornMultiplier(g,game)*(hasMinor(g,"resilient")?.95:1);
 export function publicGhost(g){
- const {perk,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,traceAiming,traceToken,traceChannel,traceStations,traceOutcome,skillLock,...visible}=g;
+ const {perk,minorPerks,goldTime,perkRecharge,rageTime,rageRecharge,listenTime,listenUses,listenStart,listenNext,listenMarks,listenOrigin,listenLead,wardrobeSearch,wardrobeCooldown,doorPush,traceAiming,traceToken,traceChannel,traceStations,traceOutcome,skillLock,...visible}=g;
  // Fear/heart events are host-internal tracking information. Survivors
  // need only their shared meter, never another actor's directional cues.
  const privateCue=q=>q?.kind==="heartbeat"||q?.kind==="fear";
