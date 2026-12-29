@@ -18,7 +18,7 @@ import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } fr
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {publicPatrolChoice} from "./bot-patrol.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
-import { ghostProfile,inspectCompactRoom,awayFromKnockdown,recoveredSiteChoice } from "./hunt-tuning.js";
+import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
@@ -138,6 +138,16 @@ const fresh=()=>({nextChoice:0,nextFlee:0,job:null,avoid:new Map(),threat:null,l
 function brainOf(p){let b=brains.get(p);if(!b){b=fresh();brains.set(p,b);}return b;}
 const yawTo=(p,q)=>Math.atan2(p.x-q.x,p.z-q.z);
 const idleFor=p=>({yaw:p.yaw,pitch:0,forward:0,right:0});
+// Net displacement, not the last-frame speed, detects a two-point walking
+// loop. A moving actor, floor change or a new visible target resets memory.
+export function observeDormOscillation(mind,p,now,key){
+ const old=mind.oscillation;
+ if(!old||old.key!==key||old.floor!==p.floor||gap(old,p)>.36){
+   mind.oscillation={...point(p),key,at:now};return false;
+ }
+ if(now-old.at<.65||!(p.motion>1))return false;
+ mind.oscillation={...point(p),key,at:now};return true;
+}
 const usable=(game,p,q)=>dormClear(game,q.x,q.z,q.floor);
 const walkLength=path=>path.slice(1).reduce((sum,q,i)=>sum+Math.hypot(q.x-path[i].x,q.z-path[i].z,(q.floor-path[i].floor)*3.8),0);
 function measuredRoute(game,p,q){
@@ -424,6 +434,10 @@ export function dormSurvivor(game,p,dt){
   const hold=botPaidBeamHold(game,p,dt);if(hold)return hold;
   const level=survivorLevel(game);
   const close=dangerous&&distance(g,p)<5.6;
+  if(escaping&&level.rank>=2&&observeDormOscillation(b,p,now,seen?g.type:"last-visible")){
+    b.replanChaseUntil=now+1.6;b.flee=fleePlan(game,p,b);b.nextFlee=now+1.6;
+  }
+  const routeEscape=escaping&&b.replanChaseUntil>now&&!!b.flee;
   if(close){
     b.job=null;
     const drop=botPalletInput(game,p,g);if(drop)return drop;
@@ -439,8 +453,8 @@ export function dormSurvivor(game,p,dt){
     }
     if(canStun&&wardCount(p)&&distance(g,p)<level.ward&&canWard({...p,yaw,pitch:0},g,game))return {...idle,ward:true,yaw};
     const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;
-    const local=shortEscapeInput(game,p,g);if(local)return local;
-    if(canStun&&botDefensiveBeam(game,p,g)){
+    const local=!routeEscape&&shortEscapeInput(game,p,g);if(local)return local;
+    if(!routeEscape&&canStun&&botDefensiveBeam(game,p,g)){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
@@ -597,9 +611,15 @@ export function dormHunt(game,team,dt,speed,goal=null){
     g.trail={...point(p),slot,score:1,ttl:ghostProfile(g).memory};g.roam=null;
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
+    const rank=hunterLevel(game,g).rank,now=game.team.time;
+    if(rank>=2&&gap(g,p)>2.6&&!stairAt(g)&&observeDormOscillation(mind,g,now,String(slot))){
+      mind.stableChase={slot:String(slot),goal:point(p),until:now+1.8};
+    }
+    const stable=mind.stableChase;
+    if(stable?.slot===String(slot)&&now<stable.until&&gap(p,stable.goal)<2.2&&gap(g,stable.goal)>.3)
+      return direction(game,g,stable.goal,dt,speed);
     const lead=interceptPoint(game,g,sensed,speed);
-    if(hunterLevel(game,g).rank>=1){
-      const rank=hunterLevel(game,g).rank,now=game.team.time;
+    if(rank>=1){
       const direct=directDormHuntInput(game,g,rank>=2?lead||p:p,dt,speed)||directDormHuntInput(game,g,p,dt,speed);
       if(rank===3){
         if(holdDormDirectRoute(mind,g,direct,now))return direction(game,g,p,dt,speed);
@@ -630,7 +650,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
         return [...patrol,...plan.rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
           .map(q=>({...sites[q.id]?.stand??q,floor,v2:true})).filter(q=>dormClear(game,q.x,q.z,floor));
       }, reachable=q=>dormRoute(game,g,q).length>0;
-      const publicArea=recoveredSiteChoice(game,g,points,reachable)||publicPatrolChoice(game,g,points,reachable);
+      const publicArea=publicPatrolChoice(game,g,points,reachable);
       if(publicArea){g.roam=publicArea;g.roamClock=0;}
     }
     g.roamClock+=dt;
