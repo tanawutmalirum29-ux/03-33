@@ -104,12 +104,22 @@ export function journalistBotAim(game,p,input){
   // reach us before the remaining exposure, or a lateral dodge is needed.
   const closing=((p.x-g.x)*(g.motionX||0)+(p.z-g.z)*(g.motionZ||0))/distance(p,g);
   const time=JOURNALIST.focus-(locked.get(p)===g?p.photoProgress||0:0);
-  if(g.dash||g.shadowRush||g.shadowActive||g.attack?.phase==="windup")return input;
+  // The camera is a team support role: a distant visible swing is not
+  // necessarily aimed at this photographer. Interrupt only if reachable;
+  // an actual rush/shadow still merits stopping the exposure.
+  if(g.dash||g.shadowRush||g.shadowActive||g.attack?.phase==="windup"&&(survivorLevel(game).rank<3||distance(p,g)<attackRules(g).reach+BASE_SPEED*(g.attack.remaining+attackRules(g).strike)+.6))return input;
   const turn=yaw-(input.yaw??p.yaw),c=Math.cos(turn),s=Math.sin(turn);
   const f=input.forward??0,r=input.right??0,forward=c*f-s*r,right=s*f+c*r;
   if(survivorLevel(game).rank===3){
    // stepSurvivor resets motion before selecting this input. Evaluate the
    // commanded legal direction instead of using the reset speed (zero).
+   // A visible hunter turned away and attacking someone else is an
+   // opportunity to finish the team reveal rather than retreat out of sight.
+   // Do not infer an unseen victim: orientation, movement and recovery suffice.
+   const range=distance(p,g),facing=((p.x-g.x)*Math.sin(g.yaw)+(p.z-g.z)*Math.cos(g.yaw))/range;
+   const stable=range>=5.5&&range<=11&&facing<.15&&closing<.3&&!!g.attack&&
+      hunters(game).every(h=>h===g||!canSee(game,p,h)||distance(p,h)>6);
+   if(stable)return {...input,yaw,pitch,photoHold:true,forward:0,right:0,skill:false};
    const move=exposureRetreat(game,p,g,yaw,time,forward,right);
    if(!move)return input;
    return {...input,yaw,pitch,photoHold:true,forward:move.forward,right:move.right,skill:false};

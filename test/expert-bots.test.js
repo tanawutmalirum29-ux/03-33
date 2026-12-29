@@ -334,3 +334,26 @@ test("expert team releases unstarted hospital assignments while a teammate is re
  assert(!after.has("0"));
  assert(after.has("1"));
 });
+
+test("expert magician casts a sideways decoy and leaves the visible melee lane with ordinary steps",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ for(const map of ["dorm","hospital"]){
+  let seed=1413;
+  const priorRandom=Math.random;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+  try{
+   const game=createBotArena({map,mapScope:"full",survivorCount:1,hunterCount:1,survivorsLevel:"expert",huntersLevel:"hard",
+    survivors:[{role:"magician",perk:"composure"}],hunters:[{role:"warden",perk:"silent"}]});
+   const p=game.players[0],g=game.ghost,[x,z,floor]=map==="dorm"?[-5,-19,1]:[-6,0,11];
+   Object.assign(g,{floor,x,z,yaw:Math.PI/2,active:true,wakeRemaining:0,skillLock:0});
+   Object.assign(p,{floor,x:x+1.8,z,yaw:Math.PI/2,shield:0,items:[]});
+   const start={...p};step(game,{},dt);
+   assert(p.power>0&&p.x>start.x,map+" real exit away from hunter");
+   assert(distance(start,p)<=3.8*dt+1e-6,map+" ordinary walk");
+   for(let i=1;i<36;i++){
+    const before={...p};step(game,{},dt);
+    assert(distance(before,p)<=3.8*dt+1e-6,map);
+   }
+   assert.equal(p.lives,2,map+" no contact damage in opening melee");
+  }finally{Math.random=priorRandom;}
+ }
+});

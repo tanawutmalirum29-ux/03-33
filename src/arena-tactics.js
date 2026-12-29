@@ -22,7 +22,7 @@ function lane(game,p,yaw,length){
 
 // Rely on an observable commitment. Reuse the chosen turn for that swing
 // while the lane stays open, instead of swapping left and right every frame.
-const decisions=new WeakMap();
+const decisions=new WeakMap(),magicianDepartures=new WeakMap();
 export function evadeTactic(game,p){
   const plan=decisions.get(p);
   return plan?.until>game.team.time?plan.text:null;
@@ -166,6 +166,22 @@ export function specialistDefense(game,p,g){
   // Send the decoy down the escape lane and cut away from its heading.
   if(magicianReady(game,p)&&!p.work&&!p.exitPose){
     const away=yaw+Math.PI;
+    if(survivorLevel(game).rank===3&&d>=1.5&&d<=2.4&&!g.dash&&!g.shadowRush){
+      // Let the decoy lead sideways while the real magician leaves the
+      // immediate melee envelope. Both use normal movement and collision.
+      const paths=[away,away+.65,away-.65,away+1.15,away-1.15].map(a=>{
+        const room=lane(game,p,a,1.65);
+        const q={...p,x:p.x-Math.sin(a)*room,z:p.z-Math.cos(a)*room};
+        return {a,room,value:distance(g,q)-d+.2*room};
+      }).filter(q=>q.room>=.8).sort((a,b)=>b.value-a.value);
+      const escape=paths[0];
+      if(escape){
+        const right=lane(game,p,escape.a-Math.PI/2,1.4)>lane(game,p,escape.a+Math.PI/2,1.4)?-1:1;
+        const heading=escape.a+right*Math.PI/2;
+        magicianDepartures.set(p,{yaw:escape.a,until:game.team.time+.5});
+        return {...input,yaw:heading,skill:true,right};
+      }
+    }
     const heading=[away,away+1.2,away-1.2].map(a=>({a,clear:lane(game,p,a,2.4)}))
       .sort((a,b)=>b.clear-a.clear)[0].a;
     const right=lane(game,p,heading-Math.PI/2,1)>lane(game,p,heading+Math.PI/2,1)?1:-1;
@@ -176,6 +192,11 @@ export function specialistDefense(game,p,g){
   if((g.dash&&g.dash.phase!=="impact")||(g.shadowRush&&!canStop)){
     const dodge=strafe(game,p,g,g.dash||g.shadowRush);
     if(dodge)return dodge;
+  }
+  if(magicianInvisible(p)&&survivorLevel(game).rank===3){
+    const plan=magicianDepartures.get(p);
+    if(plan&&plan.until>game.team.time&&!threatens(p,g)&&lane(game,p,plan.yaw,.35)>=.35)
+      return {...input,yaw:plan.yaw,forward:1};
   }
   if(!canStop){
     const evade=evadeSwing(game,p,g);
