@@ -28,7 +28,7 @@ export function evadeTactic(game,p){
   return plan?.until>game.team.time?plan.text:null;
 }
 function commit(game,p,action,input,text){
-  decisions.set(p,{action,input,text,until:game.team.time+.45});
+  decisions.set(p,{action,input,text,at:game.team.time,until:game.team.time+.45});
   return input;
 }
 // The caller already filtered for visibility. A committed attack on our
@@ -83,7 +83,7 @@ function evadeSwing(game,p,g){
   const a=g.attack;
   if(!a||a.fromDash||a.phase!=="windup"||distance(g,p)>attackRules(g).reach+.8)return null;
   const old=decisions.get(p);
-  if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24)return old.input;
+  if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24&&(survivorLevel(game).rank<3||game.team.time-old.at<.1))return old.input;
   const r=attackRules(g),s=Math.sin(a.yaw),c=Math.cos(a.yaw),half=r.angle*Math.PI/360;
   const level=survivorLevel(game);
   if(r.windup-a.remaining+1e-8<level.reaction)return null;
@@ -118,7 +118,8 @@ function evadeSwing(game,p,g){
     }
     const end=Math.min(room,speed*span);
     const extra=other?Math.min(0,Math.hypot(p.x+ux*end-other.x,p.z+uz*end-other.z)-attackRules(other).reach-.5):0;
-    const score=margin+extra+room*.07;
+    const continuity=old?.action===a&&Math.cos(yaw-old.input.yaw)>.95?.12:0;
+    const score=margin+extra+room*.07+continuity;
     if(!best||score>best.score)best={yaw,score};
   }
   if(!best)return null;
@@ -126,6 +127,29 @@ function evadeSwing(game,p,g){
     Math.cos(best.yaw-a.yaw)>.3?"วิ่งสวนออกหลังวงฟาด":"หักหลบออกจากวงฟาด");
 }
 
+// A close hunter without a committed swing still presents a visible threat.
+// Choose an open short escape lane rather than waiting for the long-path
+// navigator to pick a remote room. Never predict a hidden hunter or invent
+// an attack state. A real windup immediately takes precedence.
+function closeSpacing(game,p,g,yaw){
+  if(survivorLevel(game).rank<3||g.attack||g.dash||g.shadowRush||g.shadowActive||!["runner","guard","journalist","magician"].includes(p.job))return null;
+  const d=distance(g,p),r=attackRules(g);
+  if(d>r.reach+.2)return null;
+  const speed=HUMAN_WALK*boost(p),other=otherThreat(game,p,g);
+  let best=null;
+  for(const offset of [Math.PI,Math.PI-.6,Math.PI+.6,Math.PI/2,-Math.PI/2,0]){
+    const a=yaw+offset,room=lane(game,p,a,Math.min(1.5,speed*.35));
+    if(room<.25)continue;
+    const q={...p,x:p.x-Math.sin(a)*room,z:p.z-Math.cos(a)*room};
+    const separation=distance(g,q)-d;
+    const clearSight=sight(g,q,game);
+    const otherRisk=other?Math.min(0,distance(other,q)-attackRules(other).reach-.3):0;
+    const value=separation+room*.15+(clearSight?0:.55)+otherRisk;
+    if(!best||value>best.value)best={a,value};
+  }
+  if(!best||best.value<.12)return null;
+  return commit(game,p,g,{yaw:best.a,pitch:0,forward:1,right:0,skill:p.job==="runner"&&!p.recharge},"เว้นระยะก่อนผีง้างฟาด");
+}
 export function specialistDefense(game,p,g){
   const d=distance(p,g),yaw=Math.atan2(p.x-g.x,p.z-g.z);
   const input={yaw,pitch:0,forward:0,right:0};
@@ -152,6 +176,7 @@ export function specialistDefense(game,p,g){
   if(!canStop){
     const evade=evadeSwing(game,p,g);
     if(evade)return evade;
+    const spacing=closeSpacing(game,p,g,yaw);if(spacing)return spacing;
   }
   // Leave the decoy to draw pursuit. Sprint out of a protected hunter's
   // reach instead of revealing the real body with a flashlight.

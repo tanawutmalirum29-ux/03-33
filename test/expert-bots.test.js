@@ -4,7 +4,7 @@ import {newGame,step} from "../src/game.js";
 import {ghosts,stunGhost} from "../src/abilities.js";
 import {beginAttack,attackTarget} from "../src/ghost-combat.js";
 import {clear,distance} from "../src/floor.js";
-import {shadowBotEnter} from "../src/shadow-skill.js";
+import {shadowBotEnter,shadowBotIntent} from "../src/shadow-skill.js";
 import {counterStep,rememberSwing,shadowBotTarget,shadowStrike,interceptPoint,motionForecast,swingBearing,selectPursuitTarget} from "../src/bot-pursuit.js";
 import {specialistDefense,evadeTactic} from "../src/arena-tactics.js";
 import {tap} from "../src/echo.js";
@@ -280,4 +280,28 @@ test("expert journalist preserves real camera focus with legal retreat, not stal
  g.power=0;
  g.dash={phase:"windup",yaw:Math.PI/2};
  assert(!journalistBotAim(game,p,idle).photoHold);
+});
+
+
+test("expert Vesper completes a swept rush before committing a new reform",()=>{
+ const {game,g,p}=setup({wall:true,gap:1.7});
+ g.shadowActive=true;
+ p.motionX=p.motionZ=0;
+ assert(shadowStrike(game,g,p,.25,4.5)?.attack);
+ g.shadowRush={remaining:.03,yaw:g.yaw};
+ assert.deepEqual(shadowBotIntent(game,g,p,4.5),{});
+ delete g.shadowRush;
+ assert(shadowBotIntent(game,g,p,4.5)?.attack);
+});
+
+test("expert mobile role creates lawful space before a visible uncommitted swing",()=>{
+ const {game,g,p}=setup({type:"doll",role:"runner",gap:1.25,bot:true});
+ p.items=[];p.recharge=20;
+ const cmd=specialistDefense(game,p,g);
+ assert.equal(cmd.forward,1);
+ assert(Math.hypot(cmd.forward,cmd.right)<=1);
+ assert(!cmd.skill);
+ const old={...p};
+ step(game,{},dt);
+ assert(distance(old,p)<=3.8*dt+1e-6);
 });
