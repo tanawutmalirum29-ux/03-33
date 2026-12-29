@@ -18,7 +18,7 @@ import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } fr
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {publicPatrolChoice} from "./bot-patrol.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
-import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
+import { ghostProfile,inspectCompactRoom,awayFromKnockdown,recoveredSiteChoice } from "./hunt-tuning.js";
 import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
 import { isCloaked, dashProtected, cloakSound, normalStepCue } from "./ghost-powers.js";
 import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.js";
@@ -625,11 +625,12 @@ export function dormHunt(game,team,dt,speed,goal=null){
       mind.gates=true;mind.gateSignature=gateSignature;mind.gateVisited=new Set();g.roam=null;
     }
     if(!gates){
-      const publicArea=publicPatrolChoice(game,g,floor=>{
+      const points=floor=>{
         const plan=dormPlan(game.dorm,floor);if(!plan)return [];
         return [...patrol,...plan.rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
           .map(q=>({...sites[q.id]?.stand??q,floor,v2:true})).filter(q=>dormClear(game,q.x,q.z,floor));
-      },q=>dormRoute(game,g,q).length>0);
+      }, reachable=q=>dormRoute(game,g,q).length>0;
+      const publicArea=recoveredSiteChoice(game,g,points,reachable)||publicPatrolChoice(game,g,points,reachable);
       if(publicArea){g.roam=publicArea;g.roamClock=0;}
     }
     g.roamClock+=dt;

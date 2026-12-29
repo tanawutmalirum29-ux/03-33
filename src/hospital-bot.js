@@ -13,7 +13,7 @@ import {botVault,botPalletInput,botChaseObstacleInput,botPalletExitInput} from "
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital,hospitalLiftDoorBlocks } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask,hospitalEscapePlans } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
-import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
+import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown,recoveredSiteChoice } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
 import { rescueSecondsLeft, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
@@ -644,8 +644,9 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
     if(exitPatrolMemory.get(g)?.signature!==publicOpen){g.roam=null;g.roamClock=0;}
   }
   if(!isEnd&&!goal&&!sensed&&!g.trail){
-    const area=publicPatrolChoice(game,g,floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
-      .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),q=>!!leg(game,g,q).at);
+    const points=floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
+      .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),reachable=q=>!!leg(game,g,q).at;
+    const area=recoveredSiteChoice(game,g,points,reachable)||publicPatrolChoice(game,g,points,reachable);
     if(area){g.roam=area;g.roamClock=24;}
   }
   const arrived=g.roam&&distance(g,g.roam)<1;

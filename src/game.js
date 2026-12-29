@@ -1013,7 +1013,7 @@ function applyHunterImpact(game,g,victim,dt){
     // Each physical contact has exactly the ordinary 2.8s wipe. Once it
     // completes, a bot resumes its normal sensory/route decision; no second
     // difficulty-based stationary turn or cooldown follows the animation.
-    if(target.downed)rememberBotKnockdown(game,g,at);
+    if(target.downed)rememberBotKnockdown(game,g,at,slot);
     g.rescueRecovery=true;
     clearBeamCharge(game);
     Object.assign(g, { delay: HIT_RECOVERY_SECONDS, beamHold:0, beamRest:0, beamResisting:false, frozen:false, power: 0, victim: null, windup: 0, trail: null, search: null, routeTo: null, destination: null, patrol: 0, roam:null, roamClock:0, noises:[],heard:null });

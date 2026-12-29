@@ -1,3 +1,4 @@
+import {hunterLevel} from "./bot-level.js";
 import { photoDimension } from "./world-dimension.js";
 
 import {BASE_SPEED} from "./movement-speeds.js";
@@ -48,11 +49,45 @@ export function botCanFollowCue(game,cue){
  return !!cue&&(!survivor||(!survivor.downed&&!survivor.eliminated&&!survivor.escaped));
 }
 
-const knockdownSites=new WeakMap();
+const knockdownSites=new WeakMap(),observedRecoveries=new WeakMap();
 const LEAVE_SITE_SECONDS=8,LEAVE_SITE_RADIUS=5;
-export function rememberBotKnockdown(game,g,at){
+export function rememberBotKnockdown(game,g,at,slot=null){
  if(g.slot!==null)return;
- knockdownSites.set(g,{x:at.x,z:at.z,floor:at.floor,world:photoDimension(g),until:game.team.time+LEAVE_SITE_SECONDS});
+ const site={x:at.x,z:at.z,floor:at.floor,world:photoDimension(g),until:game.team.time+LEAVE_SITE_SECONDS};
+ knockdownSites.set(g,site);
+ if(slot==null||!game.selfRevive||hunterLevel(game,g).rank<3||site.world)return;
+ let memory=observedRecoveries.get(g);if(!memory){memory=new Map();observedRecoveries.set(g,memory);}
+ memory.set(String(slot),{...site,seenAt:game.team.time});
+}
+// A hunter can see the public roster go from downed to standing. Only
+// revisit a nearby STATIC patrol point by the hunter's own actual prior
+// knockdown. No current location, self-rescue intent/progress or item is
+// read. Never return while the victim is downed, and only once per episode.
+export function recoveredSiteChoice(game,g,points,reachable=()=>true){
+ if(!game.selfRevive||hunterLevel(game,g).rank!==3||photoDimension(g)||!teamHunt(game))return null;
+ const memory=observedRecoveries.get(g);if(!memory)return null;
+ const now=game.team.time,candidates=[];
+ for(const [slot,site] of memory){
+   const status=game.players[slot];
+   if(!status||status.eliminated||status.escaped||now-site.seenAt>45){memory.delete(slot);continue;}
+   if(status.downed){delete site.recoveredAt;continue;}
+   site.recoveredAt??=now;
+   if(now<site.until)continue;
+   if(now-site.recoveredAt>13){memory.delete(slot);continue;}
+   for(const q of points(site.floor)){
+     if(!q||q.floor!==site.floor||!awayFromKnockdown(game,g,q))continue;
+     const around=Math.hypot(q.x-site.x,q.z-site.z),from=Math.hypot(g.x-q.x,g.z-q.z);
+     if(around<1.6||around>9||g.floor===q.floor&&from<3)continue;
+     const travel=from+Math.abs(q.floor-g.floor)*16;
+     if(travel>64)continue;
+     candidates.push({slot,q,cost:travel+Math.abs(around-4)+(now-site.recoveredAt)*1.4});
+   }
+ }
+ candidates.sort((a,b)=>a.cost-b.cost);
+ const choice=candidates.slice(0,8).find(({q})=>reachable(q));
+ if(!choice)return null;
+ memory.delete(choice.slot);
+ return choice.q;
 }
 // For idle patrol selection only; live victims and real standing-survivor
 // cues always win, even if they are near the original knockdown point.
