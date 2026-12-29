@@ -1,5 +1,6 @@
 // node scripts/check-bot-roles.mjs --run <output-directory> [workers]
-// Without --run this validates an existing suite and rebuilds the report.
+// --resume fills missing files from a checkpoint of the same game revision.
+// Without a flag this validates an existing suite and rebuilds the report.
 import {readFileSync,writeFileSync,existsSync,mkdirSync,renameSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {spawn} from "node:child_process";
@@ -8,7 +9,7 @@ import assert from "node:assert/strict";
 import {jobs,ghosts} from "../src/abilities.js";
 import {sides,maps,scenarios,validateSuite,roleStats} from "./role-metrics.mjs";
 
-const args=process.argv.slice(2),run=args[0]==="--run";
+const args=process.argv.slice(2),resume=args[0]==="--resume",run=resume||args[0]==="--run";
 if(run)args.shift();
 assert(args[0],"Expected an output directory");
 const out=resolve(args[0]),workers=Number(args[1]||2);
@@ -42,11 +43,13 @@ function execute({path,file,params,env}){
 if(run){
   mkdirSync(out,{recursive:true});
   // A new run gets a fresh folder. Never mix snapshots from different builds.
-  assert(!queue.some(x=>existsSync(x.path)),"Use a fresh output directory");
+  if(!resume)assert(!queue.some(x=>existsSync(x.path)),"Use a fresh output directory");
+  const pending=queue.filter(x=>!existsSync(x.path));
+  if(resume)console.error("Checkpoint",queue.length-pending.length,"files saved,",pending.length,"remaining");
   let next=0;
-  await Promise.all(Array.from({length:Math.min(workers,queue.length)},async()=>{
-    while(next<queue.length){
-      const task=queue[next++];
+  await Promise.all(Array.from({length:Math.min(workers,pending.length)},async()=>{
+    while(next<pending.length){
+      const task=pending[next++];
       console.error("Running",task.path);await execute(task);
     }
   }));
