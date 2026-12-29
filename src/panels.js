@@ -69,7 +69,6 @@ function present(button, heading, question) {
   // Preview grids are a special presentation; do not leak layout or ARIA
   // semantics into difficulty, room code, warp or confirmation dialogs.
   list.classList.remove("characterList","perkList","practiceOpponentList","minorPerkList");
-  list.removeAttribute("aria-multiselectable");
   list.setAttribute("role","listbox");
   $("popupCard").classList.remove("characterPicker","perkPicker");
   $("lobbyHelp").hidden = true;

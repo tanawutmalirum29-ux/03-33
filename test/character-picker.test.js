@@ -19,7 +19,7 @@ class Node {
 const original=globalThis.document,ids={};
 globalThis.document={getElementById:id=>ids[id]??=new Node(),createElement:tag=>new Node(tag),createElementNS:(_,tag)=>new Node(tag),activeElement:null};
 ids.popup=new Node();ids.popup.hidden=true;
-const {chooseCharacterPopup,choosePerkPopup,chooseFrom,hidePopup}=await import('../src/panels.js');
+const {chooseCharacterPopup,choosePerkPopup,chooseMinorPerksPopup,chooseFrom,hidePopup}=await import('../src/panels.js');
 const {jobs,ghosts}=await import('../src/abilities.js');
 const roles=data=>Object.entries(data).map(([key,role])=>({key,name:role.name,skill:role.skill,detail:role.detail,image:'data:image/webp;base64,fixture-'+key}));
 const preview=()=>ids.choiceList.children[0];
@@ -58,5 +58,22 @@ test('perk previews share fixed role layout, use one icon per tile and require v
  choosePerkPopup(opener,items,'random',id=>picked.push(id));select().find(t=>t.value==='none').onclick();confirm().onclick();assert.deepEqual(picked,['golden','none']);
  chooseFrom(opener,'ความยาก',[{key:'normal',name:'ปกติ'}],'normal',()=>{});assert(!ids.choiceList.classList.contains('perkList'));assert(!ids.popupCard.classList.contains('perkPicker'));
  hidePopup();
+});
+test('minor perk picker permits two, deselects, cancels, confirms, and resets other dialog layout',()=>{
+ const opener=new Node('button'),picked=[];
+ chooseMinorPerksPopup(opener,'survivors',['nightEyes'],ids=>picked.push(ids));
+ const opts=ids.choiceList.children,find=id=>opts.find(q=>q.value===id);
+ assert.equal(find('nightEyes').attrs['aria-pressed'],'true');
+ find('steadyHands').onclick();
+ assert.equal(find('softStep').disabled,true);
+ find('nightEyes').onclick();assert.equal(find('softStep').disabled,false);
+ find('softStep').onclick();assert.deepEqual(picked,[]);hidePopup();
+ assert.deepEqual(picked,[]);
+ chooseMinorPerksPopup(opener,'hunters',['nightSight'],ids=>picked.push(ids));
+ ids.choiceList.children.find(q=>q.value==='resilient').onclick();
+ ids.choiceList.children.at(-1).onclick();
+ assert.deepEqual(picked,[['nightSight','resilient']]);assert.equal(document.activeElement,opener);
+ chooseFrom(opener,'ความยาก',[{key:'normal',name:'ปกติ'}],'normal',()=>{});
+ assert(!ids.choiceList.classList.contains('minorPerkList'));hidePopup();
 });
 test.after(()=>{globalThis.document=original;});

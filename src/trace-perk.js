@@ -120,30 +120,38 @@ export function botTrace(game,g,visible){
  const rank=hunterLevel(game,g).rank;
  if(rank<2)return false;
  const now=game.team.time;
- const memory=tracePublicChecks.get(g)||{next:0,used:new Set()};
+ // Completion alone tells us where work ended, not where a survivor is.
+ // Require an independently corroborated recent failure before spending
+ // a 150-second cooldown. Remember only public station marks, never players.
+ const memory=tracePublicChecks.get(g)||{next:0,used:new Set(),seen:[]};
  if(now<memory.next)return false;
- const marks=questMarkers(game).filter(mark=>!memory.used.has((mark.failed?"F":"C")+mark.seq)&&
-    mark.ttl>=(mark.failed?4.5:5.5)&&
-    (rank===3||mark.failed&&mark.ttl<=7));
- if(!marks.length)return false;
  memory.next=now+.25;tracePublicChecks.set(g,memory);
+ const fresh=questMarkers(game).filter(mark=>mark.ttl>=5);
+ const key=mark=>(mark.failed?"F":"C")+mark.seq;
+ memory.seen=memory.seen.filter(mark=>now-mark.observed<=3);
+ for(const mark of fresh)if(!memory.seen.some(q=>key(q)===key(mark))){
+   memory.seen.push({...mark,observed:now});if(memory.seen.length>24)memory.seen.shift();
+ }
+ const marks=fresh.filter(mark=>mark.failed&&!memory.used.has(key(mark))&&
+   mark.ttl>=(rank===3?6:6.25)&&mark.ttl<=(rank===3?7.75:7)&&
+   memory.seen.some(other=>key(other)!==key(mark)&&other.floor===mark.floor&&near(other,mark)<=6&&
+     now-other.observed<=2.5&&(other.failed||rank===3&&near(other,mark)>=.1)));
+ if(!marks.length)return false;
  const candidates=[],rows=markerRows(game);
  for(const mark of marks){
    for(const row of rows){
-     if(row.floor!==mark.floor||near(row,mark)>4.5)continue;
-     // Spending a 150s cooldown for a short walk is wasteful. The public
-     // floor change and estimated ordinary walk are enough to judge.
+     if(row.floor!==mark.floor||near(row,mark)>2.5)continue;
      const metres=near(row,g)+Math.abs(row.floor-g.floor)*24;
      const saving=metres/4.5-TRACE.windup;
-     if(saving<(rank===3?2.0:3.1)||(!mark.failed&&saving<3.5))continue;
-     candidates.push({row,mark,cost:near(row,mark)+2*(8-mark.ttl)+(mark.failed?0:4)-Math.min(22,saving)*.55});
+     if(saving<(rank===3?3.5:4.5))continue;
+     candidates.push({row,mark,cost:near(row,mark)+2*(8-mark.ttl)-Math.min(22,saving)*.55});
    }
  }
  candidates.sort((a,b)=>a.cost-b.cost||String(a.row.id).localeCompare(String(b.row.id)));
  const chosen=candidates.slice(0,10).map(({row,mark})=>({row:resolveRow(game,row),mark})).find(x=>x.row);
  if(!chosen)return false;
- const key=(chosen.mark.failed?"F":"C")+chosen.mark.seq;
- memory.used.add(key);if(memory.used.size>24)memory.used.delete(memory.used.values().next().value);
+ const chosenKey=key(chosen.mark);
+ memory.used.add(chosenKey);if(memory.used.size>24)memory.used.delete(memory.used.values().next().value);
  commitTrace(game,g,chosen.row);return true;
 }
 function occupied(game,g,point){
