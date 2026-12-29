@@ -3,6 +3,7 @@ import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
 import {survivorLevel} from "./bot-level.js";
+import {linkStations} from "./task-link-stations.js";
 import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
 import {botVault,botPalletInput} from "./roman-wall.js";
@@ -381,7 +382,7 @@ const taskKey=(game,t)=>hospitalTaskId(game,t)??(t?.item?"pickup:"+t.item.id:nul
 const botReady=p=>standing(p)&&!p.hidden&&!p.hospitalHide&&p.camera==null;
 const taskCost=(p,q)=>walkSeconds(p,range(p,q)+Math.abs(p.floor-q.floor)*24);
 export function hospitalBotAssignments(game){
-  const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p));
+  const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p)&&!(survivorLevel(game).rank===3&&p.firstAidPose));
   const sessions=Object.entries(game.questWork?.sessions||{});
   const signature=[h.chapter,h.log.length,h.done.join(","),JSON.stringify(h.routeProgress),JSON.stringify(h.routeReadyAt),Object.keys(h.exitOpenings||{}).map(id=>id+":"+h.exitOpenings[id].owner+":"+h.exitOpenings[id].open).join("|"),game.installed,
     game.fuses.map(x=>Number(x.taken)).join(""),game.drops.filter(d=>d.item.type==="fuse").map(d=>d.item.id).join(","),
@@ -426,13 +427,15 @@ export function hospitalBotAssignments(game){
     const t=objectives.get(slot).find(q=>taskKey(game,q)===key);
     if(t)assign(slot,t);
   }
-  const pairs=[];
+  const pairs=[],stations=survivorLevel(game).rank===3&&entries.some(([,p])=>p.job==="engineer"&&!p.recharge)?linkStations(game):[];
   for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
     objectives.get(slot).forEach((q,index)=>{
       if(reserved(q))return;
       const opening=q.kind==="leaveSite"&&!exitIsOpen(h,q.route)
         ?(EXIT_OPEN_SECONDS-exitOpeningState(h,q.route).elapsed)/exitWorkRate(p):0;
-      pairs.push({slot,q,cost:taskCost(p,q)+opening+index*.2/RULES.walk+
+      const source=p.job==="engineer"&&!p.recharge?stations.find(s=>s.id===taskKey(game,q)&&s.sourceSupported&&s.unlocked&&!s.started&&!s.done):null;
+      const canLink=source&&stations.some(s=>s.id!==source.id&&s.supported&&s.unlocked&&!s.done);
+      pairs.push({slot,q,cost:taskCost(p,q)+opening+index*.2/RULES.walk-(canLink?1.5:0)+
         (q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)+(hospitalRequiredTask(game,q)?0:2000)});
     });
   }

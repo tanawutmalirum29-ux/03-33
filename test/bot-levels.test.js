@@ -10,7 +10,7 @@ import {interceptPoint} from "../src/bot-pursuit.js";
 import {compareThreats,specialistDefense} from "../src/arena-tactics.js";
 import {createRoom,cycleRoomDifficulty,roomFor} from "../src/room.js";
 import {practiceOptions} from "../src/practice.js";
-import {botChaseSpeed} from "../src/hunt-tuning.js";
+import {botChaseSpeed,ghostProfile} from "../src/hunt-tuning.js";
 
 const levels=["easy","normal","hard","expert"];
 function round(map,difficulty,ghostType="warden"){
@@ -121,4 +121,11 @@ test("experienced survivors prioritize a committed strike on their lane over a c
     g.attack.yaw=-Math.PI/2;
     assert(compareThreats(game,p,g,idle)>0);
   }
+});
+
+
+test("expert keeps a legitimate remembered sighting longer, with unchanged walking speed",()=>{
+ const memories=levels.map(d=>ghostProfile({difficulty:d}).memory);
+ assert(memories.every((v,i)=>i===0||v>memories[i-1]));
+ assert.deepEqual(levels.map(d=>botChaseSpeed({ghost:{difficulty:d}})),[4.5,4.5,4.5,4.5]);
 });

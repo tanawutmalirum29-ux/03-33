@@ -37,7 +37,7 @@ export function selectPursuitTarget(game,team,{min=0,max=Infinity,filter=()=>tru
     const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
     const working=activeAnimation.has(p.animation?.kind);
     const {lead}=hunterLevel(game,g);
-    const priority=lead*((p.lives===1?2:0)+(p.rescuing!=null||p.exitPose?2:0));
+    const priority=lead*((p.lives===1||p.echo===true&&p.echoHearts===1?2:0)+(p.rescuing!=null||p.exitPose?2:0));
     const cover=meleeBarrierBlocked(game,g,p)?3*lead:0;
     const score=10-d-cover+priority+(working?1.7:0)+(recentlyHeard ? .8 : 0)+(g.trail&&String(g.trail.slot)===String(slot)?1.1:0)
       +(p.lives===1 ? .55 : 0);

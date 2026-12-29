@@ -321,7 +321,7 @@ export function osmanBotGoal(game,hunter,visible=[]){
     // corridor hides its next echo.
     const targets=visible.filter(p=>p.echo===true&&p.echoHearts>0&&!p.hidden&&
       samePhotoDimension(p,hunter)&&distance(hunter,p)<=5.4&&sight(hunter,p,game)).sort((a,b)=>rank(a)-rank(b));
-    if(targets.length)return {point:targets[0]};
+    if(targets.length)return null; // normal hunter navigation records the current sighting
     if(visible.length)return null;
     const remaining=[...w.echoes.values()].some(e=>!e.downed);
     if(remaining&&w.expires-s.clock>OSMAN.collapse+2)return null;

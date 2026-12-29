@@ -323,3 +323,14 @@ test("frozen Osman echoes never lead from shutter-time movement",()=>{
  assert.equal(at.x,echo.x);
  assert.equal(at.z,echo.z);
 });
+
+
+test("expert team releases unstarted hospital assignments while a teammate is receiving first aid",()=>{
+ const game=newGame([0,1],{map:"hospital",questEnabled:true,difficulty:"expert",careers:{0:"medic",1:"engineer"},botSlots:[0,1],spawnRandom:()=>.35});
+ const before=hospitalBotAssignments(game);
+ assert(before.has("0"));
+ game.players[0].firstAidPose={role:"self"};
+ const after=hospitalBotAssignments(game);
+ assert(!after.has("0"));
+ assert(after.has("1"));
+});

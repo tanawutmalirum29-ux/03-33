@@ -22,6 +22,7 @@ import { boost, walkSeconds } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { hunters as roundHunters,asHunter } from "./hunters.js";
 import {exitOpeningState,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
+import {linkStations} from "./task-link-stations.js";
 
 // The bot remembers only symbols it actually saw. It submits the same
 // per-revision button packet as a touch player and never calls complete().
@@ -294,7 +295,9 @@ function visibleObjectives(game){
 }
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
-  const reservations=new Set(others.flatMap(a=>[brains.get(a)?.job?.key,a.work?.id,a.exitPose?.id]).filter(Boolean));
+  const reservations=new Set(others.flatMap(a=>[
+    survivorLevel(game).rank>=3&&(a.firstAidPose||a.rescuing!=null)?null:brains.get(a)?.job?.key,
+    a.work?.id,a.exitPose?.id]).filter(Boolean));
   const now=game.team.time;
   // An unclaimed public objective always beats looking for extra supplies.
   const selectable=id=>available(game,id)&&!workOwner(game,id)&&
@@ -322,7 +325,22 @@ function choose(game,p,b){
     const urgency=id=>game.dorm.humanCount>5||survivorLevel(game).rank>=1?
       (id==="breaker"?22:id==="tools"||id==="spare"?12:
         ["roll","footage","photo","safe","unlock","tape","roofRelay","report"].includes(id)?9:0):0;
-    return ranked.sort((a,b)=>(estimate(p,a.at)-urgency(a.key))-(estimate(p,b.at)-urgency(b.key))||String(a.key).localeCompare(String(b.key)))[0];
+    const rough=ranked.sort((a,b)=>(estimate(p,a.at)-urgency(a.key))-(estimate(p,b.at)-urgency(b.key))||String(a.key).localeCompare(String(b.key)));
+    if(survivorLevel(game).rank===3){
+      // Estimate is only a shortlist: actual traversable route and a
+      // recently observed threat determine whether a job is worth the walk.
+      // A ready engineer prefers a valid public source if another available
+      // public link target exists, but never reads a puzzle's hidden solution.
+      const stations=p.job==="engineer"&&!p.recharge?linkStations(game):[];
+      const scored=rough.slice(0,5).map(o=>{
+        const route=measuredRoute(game,p,o.at),source=stations.find(q=>q.id===o.key&&q.sourceSupported&&q.unlocked&&!q.started&&!q.done);
+        const link=source&&stations.some(q=>q.id!==source.id&&q.supported&&q.unlocked&&!q.done);
+        const danger=isFreshThreat(game,b)&&routeTouchesThreat(route.path,b.threat);
+        return {o,cost:route.length-urgency(o.key)-(link?5:0)+(danger?12:0)};
+      }).filter(o=>Number.isFinite(o.cost)).sort((a,b)=>a.cost-b.cost||String(a.o.key).localeCompare(String(b.o.key)));
+      if(scored.length)return scored[0].o;
+    }
+    return rough[0];
   }
   // Drawers are selected solely by the published map and observed opened
   // state. Never inspect the hidden supply index or hidden puzzle state.

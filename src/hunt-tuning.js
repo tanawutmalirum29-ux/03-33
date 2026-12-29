@@ -9,6 +9,8 @@ export const GHOST_PROFILES=Object.freeze({
  easy:Object.freeze({memory:1.8,soundMemory:1.8,maxSoundMemory:9,patrol:34,scan:5.5}),
  normal:Object.freeze({memory:3.2,soundMemory:3.5,maxSoundMemory:14,patrol:27,scan:3.8}),
  hard:Object.freeze({memory:4.5,soundMemory:5,maxSoundMemory:18,patrol:21,scan:2.3}),
+ // Expert remembers an actual sighting longer; does not change sight or hearing range.
+ expert:Object.freeze({memory:8,soundMemory:7,maxSoundMemory:20,patrol:18,scan:1.8}),
 });
 export const ghostProfile=g=>GHOST_PROFILES[g.difficulty]||GHOST_PROFILES.normal;
 export const teamHunt=game=>(game.investigation?.teamSize??Object.keys(game.players||{}).length)>1;
