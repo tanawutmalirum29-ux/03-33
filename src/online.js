@@ -49,6 +49,8 @@ export function sanitizeRemoteInput(raw){
   ...(trace.length?{trace}:{}),
   ...(dollAction?{dollAction}:{}),
   ...(taskLink?{taskLink}:{}),...(raw.taskLinkBusy===true?{taskLinkBusy:true}:{}),
+  ...((raw.viewMode===3||raw.viewMode==="free")&&Number.isFinite(raw.viewYaw)&&Number.isFinite(raw.viewPitch)?
+    {viewMode:raw.viewMode,viewYaw:raw.viewYaw%(Math.PI*2),viewPitch:clamp(raw.viewPitch,-1.24,1.24)}:{}),
   // Key and touch input can add to ±2. The engine normalizes total movement.
   yaw:raw.yaw%(Math.PI*2),pitch:clamp(raw.pitch,-1.24,1.24),
   forward:clamp(raw.forward,-2,2),right:clamp(raw.right,-2,2),

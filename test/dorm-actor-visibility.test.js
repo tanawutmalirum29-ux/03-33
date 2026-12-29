@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Group, PerspectiveCamera, Scene, Vector4 } from "three";
-import { newGame, stateFor } from "../src/game.js";
+import { newGame, stateFor, step } from "../src/game.js";
+import { sanitizeRemoteInput } from "../src/online.js";
 import { createVision } from "../src/vision.js";
 import { ghostCanSee, hunterVisible } from "../src/hearing.js";
 import { thirdPersonCamera,freeOrbitCamera,orbitActorOccluded,playerAim } from "../src/player-camera.js";
@@ -137,4 +138,32 @@ test("a Roman barricade blocks feet and a low lens but leaves room for the vault
   const framingLift=freeOrbitCamera(game,vault,0,0).framing.y-freeOrbitCamera(game,p,0,0).framing.y;
   assert.ok(Math.abs(eyeLift-.82)<1e-6&&Math.abs(framingLift-eyeLift)<1e-6);
   assert.ok(thirdPersonCamera(game,vault,0,0).third);
+});
+
+test("third-person and orbit projection use the swept lens around the washroom corner",()=>{
+  const game=setup(),p=game.players[0],h=game.ghost,obj=new Group(),v=vision();
+  Object.assign(h,{floor:1,x:8,z:-6,active:true,wakeRemaining:0});
+  Object.assign(p,{floor:1,x:10.75,z:-4.45});
+  const input={forward:0,right:0,yaw:-2.7,pitch:0,viewYaw:-2.7,viewPitch:0};
+  assert(!actorSight(game,h,p));
+  assert.deepEqual(stateFor(game,2).players[0],{obscured:true});
+  for(const viewMode of [3,"free"]){
+    const packet=sanitizeRemoteInput({...input,viewMode,position:p});
+    assert(!packet.position);
+    step(game,{2:packet},.025);
+    const client=stateFor(game,2);
+    assert.equal(client.players[0].job,p.job);
+    assert(!ghostCanSee(h,p,game));
+    v.update(client.ghost,[],true,null,client.dorm);
+    v.actor(obj,client,client.ghost,client.players[0],false);
+    assert(obj.visible);
+    p.hidden=101;assert.deepEqual(stateFor(game,2).players[0],{hidden:true});p.hidden=0;
+    p.worldId=4;assert.deepEqual(stateFor(game,2).players[0],{obscured:true});delete p.worldId;
+  }
+  step(game,{2:{...input,viewMode:1}},.025);
+  assert.deepEqual(stateFor(game,2).players[0],{obscured:true});
+  v.update(h,[],false,null,game.dorm);v.actor(obj,game,h,p,false);
+  assert(!obj.visible);
+  step(game,{2:{...input,viewMode:3,viewYaw:Infinity,position:p}},.025);
+  assert.deepEqual(stateFor(game,2).players[0],{obscured:true});
 });

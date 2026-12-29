@@ -13,7 +13,9 @@
     "breakTimeSource": "ROMAN_WALL.breakTime",
     "palletTop": 1.05,
     "palletDrop": 0.45,
-    "palletThickness": 0.18
+    "palletThickness": 0.10,
+    "palletDepth": 0.90,
+    "palletTiltDegrees": 48
   },
   "windows": [
     {

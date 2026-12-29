@@ -2831,3 +2831,67 @@ html #hud .hudTools {
 #kairosRewindFx{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 44%,#147a9b30 60%,#75d4e539 65%,transparent 76%,#103f6670);animation:kairos-rewind-wave .45s ease-out both}
 @keyframes kairos-rewind-wave{from{opacity:.85;transform:scale(1.12)}to{opacity:0;transform:scale(.97)}}
 @media(prefers-reduced-motion:reduce){#kairosRewindFx{animation:kairos-rewind-fade .25s linear both}@keyframes kairos-rewind-fade{from{opacity:.35}to{opacity:0}}}
+
+/* Offline exhibition: keep the centre clear for the followed body. */
+#watchArena small{font-size:.72em;color:#c8d6d1}
+#arenaWatch{
+  position:absolute;inset:0;container-type:size;pointer-events:auto;
+  background:linear-gradient(#010806c9,transparent 19%,transparent 65%,#010706cb);
+  --mint:#9ee0ca;
+}
+#arenaWatch button{padding:6px 12px;background:#0b1617da;border-radius:5px;min-height:36px;font-size:inherit}
+#arenaWatch button:hover{background:#30403e}
+.arenaBar,.arenaDock{
+  position:absolute;left:max(2cqw,var(--ui-safe-left,0px));right:max(2cqw,var(--ui-safe-right,0px));
+  display:grid;gap:1.2cqw;align-items:center;font-size:clamp(13px,1.18cqw,17px);text-shadow:0 1px 4px #000
+}
+.arenaBar{top:max(2.5cqh,var(--ui-safe-top,0px));grid-template-columns:1fr auto 1fr}
+.arenaBar b{color:var(--mint);font-size:1.2em}
+.arenaBar b:before{content:"";display:inline-block;width:.52em;height:.52em;border-radius:50%;background:#f05b46;margin-right:.55em}
+#arenaProgress{margin-left:1em}
+#arenaTime{font:600 clamp(19px,2.1cqw,32px) var(--mono);letter-spacing:.05em}
+.arenaBar nav,#arenaRoster{display:flex;justify-content:flex-end;gap:5px}
+.arenaDock{bottom:max(2.5cqh,var(--ui-safe-bottom,0px));grid-template-columns:1fr auto 1fr;align-items:end}
+.arenaFocus,.arenaHistory{background:#091211e8;border:1px solid #bcd7cb42;border-radius:6px;padding:.7em 1em;min-width:0}
+.arenaFocus{border-left:3px solid var(--mint)}
+#arenaIdentity,.arenaHistory b{color:var(--mint)}
+#arenaWatch small,.arenaPick>span{display:block;color:#c5cfcb;font-size:.88em}
+#arenaTechnique{margin:.38em 0;line-height:1.4;min-height:1.4em}
+#arenaKeys{display:flex;gap:4px}
+#arenaWatch kbd{font:600 .96em/1.7 var(--mono);min-width:1.75em;text-align:center;padding:0 .15em;background:#132222;border:1px solid #bfded65c;border-radius:4px;color:#bdcbc6}
+#arenaKeys kbd.lit{background:var(--mint);color:#0d211a;text-shadow:none}
+.arenaPick{text-align:center}
+#arenaRoster{justify-content:center;margin-top:.35em}
+#arenaRoster button{position:relative;display:grid;gap:0;padding:0;width:clamp(54px,5.9cqw,92px);overflow:hidden;color:#e6e5dd;border:1px solid #cee0d84d}
+#arenaRoster img{width:100%;height:clamp(54px,7cqw,105px);object-fit:cover;object-position:50% 24%}
+#arenaRoster span{position:absolute;bottom:0;width:100%;padding-top:1em;font-size:.9em;background:linear-gradient(transparent,#03100ff5 70%)}
+#arenaRoster .foe{margin-left:.4em;color:#ffab98}
+#arenaRoster .down{filter:grayscale(.9)}
+#arenaRoster [aria-pressed=true]{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint)}
+#arenaRoster .foe[aria-pressed=true]{border-color:#fa7258;box-shadow:0 0 0 1px #fa7258}
+.arenaHistory{justify-self:end;width:min(100%,21em)}
+#arenaLog{padding:0;margin:0;font-size:.88em}
+#arenaLog li{display:flex;gap:.65em;align-items:center;margin-top:.22em}
+#arenaLog li:first-child{color:#ffdfad}
+#arenaLog time{font: .92em var(--mono);color:#a1b5ae}
+#arenaLog span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@container (max-width:940px) or (max-height:500px){
+  .arenaBar,.arenaDock{font-size:12px;gap:6px}
+  #arenaWatch .arenaBar button{padding:4px 7px;min-height:32px}
+  #arenaProgress{display:block;margin:0;font-size:11px}
+  #arenaRoster button{width:clamp(39px,5.9cqw,53px)}
+  #arenaRoster img{height:clamp(47px,7cqw,64px)}
+  #arenaRoster{gap:3px}
+  .arenaFocus,.arenaHistory{padding:5px 7px}
+  #arenaKeys{gap:2px}
+  #arenaWatch kbd{font-size:10px;min-width:1.6em}
+  #arenaLog li:nth-child(4){display:none}
+  .arenaDock{grid-template-columns:1.2fr auto 1fr}
+  #arenaTechnique{margin:.2em 0}
+}
+@container (max-width:660px){
+  .arenaDock{grid-template-columns:1fr auto}
+  .arenaHistory{position:absolute;bottom:calc(100% + 6px);right:0;width:190px}
+  #arenaLog li:nth-child(n+3){display:none}
+  .arenaBar{grid-template-columns:1fr auto auto}
+}

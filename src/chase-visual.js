@@ -1,6 +1,7 @@
 import * as T from "three";
 import {breakBeat} from "./break-pose.js";
 import {boxBatch} from "./box-batch.js";
+import {PALLET,ROMAN_WALL as R} from "./roman-wall-geometry.js";
 import {DROP_SECONDS} from "./chase-plan.js";
 
 const iron=0x35403d,bolt=0xb9b7a6,ochre=0xefad44,ink=0x292d2d,cyan=0x77ddd3;
@@ -42,50 +43,62 @@ export function buildOpening(box,w,height,hospital){
  }
 }
 
-// Three offset rails swing about separate pins. Upright, they nest
-// against the jamb. Lowered, they form one rigid, waist-high barricade.
+// The upright panel pivots out from its jamb onto one low edge.
+// Its outer corners project to the same depth used for impact and collision.
 export function foldingPallet(w,materials){
- const root=new T.Group(),mount=boxBatch(root,materials),arms=[];
+ const root=new T.Group(),mount=boxBatch(root,materials);
  const side=w.hinge==="positive"?-1:1,span=w.width-.10,anchor=-side*span/2;
  const clinic=w.floor>=10,paint=clinic?0x417875:0x864a32;
+ const {tilt,depth,thickness}=PALLET,cos=Math.cos(tilt),sin=Math.sin(tilt);
+ const breadth=(depth-thickness*sin)/cos;
+ const rise=breadth*sin+thickness*cos,center=R.height-rise/2;
  root.name="pallet:"+w.code;
+ // Low steel shoes keep the lane clear before release and after a break.
  for(const x of [anchor,-anchor]){
-  mount.box(x,.55,0,.079,1.10,.174,"plain",iron);
-  mount.box(x,.055,0,.122,.11,.204,"plain",ink);
-  for(const y of [.24,.60,.96]){
-   mount.box(x,y,0,.126,.147,.196,"plain",paint);
-   mount.box(x,y,0,.066,.066,.214,"plain",bolt,0,Math.PI/4);
-   mount.box(x,y,0,.035,.035,.222,"plain",ink);
+  mount.box(x,.04,0,.104,.08,.74,"plain",iron);
+  for(const sign of [-1,1]){
+   mount.box(x,.056,sign*.345,.121,.11,.115,"plain",paint);
+   mount.box(x,.11,sign*.345,.041,.01,.045,"plain",bolt,Math.PI/4);
   }
-  mount.box(x,1.067,0,.105,.048,.2,"plain",ochre);
  }
  mount.finish();
- for(let i=0;i<3;i++){
-  const rail=new T.Group(),{box,finish}=boxBatch(rail,materials);
-  rail.position.set(anchor,.24+.36*i,(i-1)*.061);
-  const mid=side*span/2;
-  box(mid,0,0,.18,span,.041,"wood",[0xaf8053,0xc59462,0xe6b978][i],0,Math.PI/2);
-  for(const k of [-1,1]){
-   const band=mid+k*(span/2-.15);
-   box(band,0,0,.084,.187,.048,"plain",iron);
-   for(const y of [-.056,.056])box(band,y,0,.027,.027,.058,"plain",bolt,0,.785);
-   box(mid+k*span*.26,.05,0,.124,.04,.044,"plain",paint);
+ const hinge=new T.Group(),deck=new T.Group(),{box,finish}=boxBatch(deck,materials);
+ hinge.name="pallet-hinge";deck.name="pallet-deck";
+ hinge.position.set(anchor,center,0);deck.position.x=-anchor;
+ root.add(hinge);hinge.add(deck);
+ const half=thickness/2,pitch=breadth/6;
+ const colors=[0xa66b3e,0xd8a86f,0xbc8352,0xe2b982,0xbc8855,0x9b633e];
+ for(let i=0;i<6;i++){
+  const z=(i-2.5)*pitch;
+  box(0,.009,z,span,.066,pitch-.008,"wood",colors[i]);
+  for(const sign of [-1,1]){
+   const x=sign*(span/2-.13);
+   box(x,half-.004,z,.026,.008,.026,"plain",bolt,Math.PI/4);
+   box(sign*(span/2-.26),.043,z,.085,.003,pitch-.008,"plain",paint);
   }
-  box(mid,0,0,.45,.136,.045,"plain",ochre);
-  for(let j=-2;j<=2;j++)box(mid+j*.085,0,0,.039,.129,.05,"plain",ink,0,-.45);
-  finish();arms.push(rail);root.add(rail);
  }
+ for(const sign of [-1,1]){
+  const x=sign*(span/2-.13);
+  box(x,.045,0,.086,.006,breadth,"plain",iron);
+  box(x,-.037,0,.10,.026,breadth,"wood",0x805330);
+  box(0,0,sign*(breadth/2-.016),span,.1,.032,"plain",iron);
+ }
+ const brace=span-.42;
+ box(0,-.037,0,Math.hypot(brace,breadth-.14),.026,.10,"wood",0x815635,Math.atan2(breadth-.14,brace));
+ box(0,.044,0,.60,.004,.18,"plain",ochre);
+ for(let j=-2;j<=2;j++)box(j*.105,.048,0,.046,.004,.167,"plain",ink,-.5);
+ finish();
  // Split along the grain on confirmation. Instance the fragments once
  // and reuse them for the fall, bounce and settled remains.
  const debris=new T.Group(),pieces=boxBatch(debris,materials),shards=[];
  for(let i=0;i<12;i++){
   const strip=i%3,j=Math.floor(i/3),x=span*((j+.5)/4-.5);
-  const start=.24+.36*strip;
+  const start=center+(strip-1)*breadth*sin*.42;
   const end=.024+strip*.018;
   const speed=.42+.52*Math.sin(i*3.76)**2;
   const flight=(speed+Math.sqrt(speed*speed+19.62*(start-end)))/9.81;
   const width=span*(.20+.027*Math.sin(i*7));
-  shards.push({x,start,end,speed,flight,width,spin:i*4.71,depth:.18*Math.cos(i*5)});
+  shards.push({x,start,end,speed,flight,width,spin:i*4.71,z:(1-strip)*breadth*cos*.42,depth:.39*Math.cos(i*5)});
   pieces.box(0,0,0,width,.038,.092,"wood",i%2?0x886443:0xbd945f);
  }
  pieces.finish();root.add(debris);
@@ -97,8 +110,8 @@ export function foldingPallet(w,materials){
    const bounce=T.MathUtils.clamp((elapsed-s.flight)/.18,0,1);
    const lift=4*bounce*(1-bounce);
    const y=Math.max(s.end,s.start+s.speed*t-4.905*t*t)+.049*lift;
-   piece.position.set(s.x+.054*Math.sin(i)*u,y,s.depth*u+.066*Math.sin(Math.PI*u+i)*u*(1-u));
-   piece.rotation.set((1-u)*Math.PI/2+lift*.19,s.spin*.12*u,.38*Math.sin(i*5)*Math.sin(u*Math.PI));
+   piece.position.set(s.x+.054*Math.sin(i)*u,y,s.z*(1-u)+s.depth*u+.066*Math.sin(Math.PI*u+i)*u*(1-u));
+   piece.rotation.set((1-u)*tilt+lift*.19,s.spin*.12*u,.38*Math.sin(i*5)*Math.sin(u*Math.PI));
    // setMatrixAt replaces the dimensions supplied to boxBatch too.
    piece.scale.set(s.width,.038,.092);
    piece.updateMatrix();batch.setMatrixAt(i,piece.matrix);
@@ -118,11 +131,11 @@ export function foldingPallet(w,materials){
   const u=beat.age/.12;
   const along=w.axis==="x"?hunter.x-w.x:hunter.z-w.z;
   const x=T.MathUtils.clamp(along,-span*.45,span*.45);
-  const height=hunter.type==="cursedDoll"&&!beat.last?.60:.96;
+  const height=center-face*breadth*sin*.46;
   for(let i=0;i<flecks.count;i++){
    const a=2.38*i+beat.index;
    piece.position.set(x+.32*u*Math.cos(a),height+u*(.20+.22*Math.sin(a))-.44*u*u,
-     face*(.055+(.21+.11*Math.cos(i*5))*u));
+     face*(depth/2+(.21+.11*Math.cos(i*5))*u));
    piece.rotation.set(4*u+a,a+u*3,a-u*5);
    piece.scale.set(.008,chipLength(i),.009).multiplyScalar(1-u*u);
    piece.updateMatrix();flecks.setMatrixAt(i,piece.matrix);
@@ -145,11 +158,15 @@ export function foldingPallet(w,materials){
    }
   }
   dimension=worldId;wasDown=down;debris.visible=broken;
-  for(const [i,rail] of arms.entries()){
-   rail.visible=!broken;
-   rail.rotation.z=side*Math.PI/2*(1-progress*progress)-side*shock*(.011+i*.009);
-   rail.rotation.y=-side*face*shock*(.025+i*.009);
-  }
+  hinge.visible=!broken;
+  const fallen=progress*progress;
+  // Keep the low corner on its shoe during the swing, including when
+  // replaying a partially dropped board from a network snapshot.
+  hinge.rotation.z=side*(Math.PI/2-.045)*(1-fallen)-side*shock*.026;
+  hinge.rotation.y=-side*face*shock*.031;
+  deck.rotation.x=tilt*fallen;
+  const halfRise=(breadth*Math.sin(deck.rotation.x)+thickness*Math.cos(deck.rotation.x))/2;
+  hinge.position.y=R.height-rise+halfRise*Math.cos(hinge.rotation.z);
  };
  root.userData.sync(null);
  return root;

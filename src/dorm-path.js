@@ -107,8 +107,8 @@ export function dormViewLayer(game,a,b){
 }
 
 // A door jamb can hide the centre of a body before it hides both shoulders.
-// Probe inside the target's collision radius from the actor's actual position,
-// never from an offset camera. All rays still respect doors and closed curtains.
+// Probe inside the target radius from the supplied origin (a body for
+// gameplay, or a swept lens for display). Doors and curtains still block.
 export function dormBodySight(game,a,b){
   if(!dormViewLayer(game,a,b)||![a.x,a.z,b.x,b.z].every(Number.isFinite))return false;
   const standing=!a.crouch&&!b.crouch&&!a.downed&&!b.downed;

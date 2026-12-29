@@ -152,9 +152,10 @@ const shortStories={
   unlock:{...tasks.unlock,requires:bells,why:"เมื่อกริ่งครบสามจุด รับกุญแจสำรองจากกล่องฉุกเฉินหน้าห้อง 312 แล้วจัดสลักประตู"},
   tape:tasks.tape}
 };
+const storyId=d=>dormScope(d).story??d?.profileId;
 const common=["tools","spare","extra","breaker","frontKey","rearKey","front","rear"];
-export const dormTask=(g,id)=>shortDorm(g?.dorm)?shortStories[g.dorm.profileId][id]??tasks[id]:tasks[id];
-export const activeTask=(g,id)=>shortDorm(g?.dorm)?common.includes(id)||Object.hasOwn(shortStories[g.dorm.profileId],id):
+export const dormTask=(g,id)=>shortDorm(g?.dorm)?shortStories[storyId(g.dorm)][id]??tasks[id]:tasks[id];
+export const activeTask=(g,id)=>shortDorm(g?.dorm)?common.includes(id)||Object.hasOwn(shortStories[storyId(g.dorm)],id):
  !!tasks[id]&&(tasks[id].scale??1)<=humanCount(g);
 export const dormRoutes=g=>dormScope(g?.dorm).routes;
 export const dormPowerMask=d=>shortDorm(d)?(1<<(dormScope(d).floors.length*2-1))-1:63;
@@ -167,7 +168,7 @@ const caseWork=["roll","footage","photo",...bells,"safe","unlock","tape","roofRe
 export function completedWork(g){
   const count=ids=>ids.filter(id=>done(g,id)).length;
   if(shortDorm(g.dorm)){
-    const story=shortStories[g.dorm.profileId],zones=dormScope(g.dorm).zones;
+    const story=shortStories[storyId(g.dorm)],zones=dormScope(g.dorm).zones;
     return count(Object.keys(story))+Math.min(1,count(["tools","spare","extra"]))+
       count(zones.map(i=>"zone"+i))+Number(dormRoutes(g).some(r=>done(g,r+"Key")))+Number(dormRoutes(g).some(r=>done(g,r)));
   }
@@ -194,7 +195,7 @@ export const siteName=(g,id)=>{
   return levelName(at.floor)+" · "+(typeof at.id==="number"?"ห้อง "+at.id:at.id==="312-lock"?"หน้าห้อง 312":at.id);
 };
 const compactPages=pages.map(([,text],i)=>[[201,205,204,206,210][i],text]);
-export const dormPages=d=>d?.profileId==="compact"?compactPages:pages;
+export const dormPages=d=>storyId(d)==="compact"?compactPages:pages;
 export const pinCode=g=>g.order.map(n=>n%10).join("");
 export function newDorm(game,rand=Math.random,scope="full"){
   const profile=mapProfile("dorm",scope);
@@ -206,7 +207,7 @@ export function newDorm(game,rand=Math.random,scope="full"){
   game.dorm={...identity(profile),done:[],humanCount:count,requiredTasks:profile.required,elapsed:0,escapedSlots:[],power:0,spares:0,opened:[],
     supplies,wardCaches:[...supplies],
     incident:null,nextScare:22,serial:0,curtains:[],cartMoved:false,cartZ:0};
-  game.order=scope==="compact"?[]:shuffle(bellRooms,rand);
+  game.order=storyId(profile)==="compact"?[]:shuffle(bellRooms,rand);
   game.fuses=[];
   game.roomDoors={};game.roomLights=0;game.drops=[];
   for(const [i,p] of Object.values(game.players).entries())Object.assign(p,{v2:true,x:(i%4-1.5)*.7,z:i<4?14:12.7,floor:1});
@@ -247,7 +248,7 @@ export function recommendationObjectives(g){
 }
 export function chapter(g){
   if(done(g,"report"))return "5/5 หนีออกจากหอ";
-  if(g.dorm.profileId==="compact"&&done(g,"photo"))return "4/5 สำเนาเทปของแม่";
+  if(storyId(g.dorm)==="compact"&&done(g,"photo"))return "4/5 สำเนาเทปของแม่";
   if(g.dorm.profileId==="standard"&&done(g,"footage")&&done(g,"roll")&&!allBells(g))return "3/5 ตามรอยกริ่ง";
   if(allBells(g))return "4/5 เทปของแม่";
   if(done(g,"roll")&&done(g,"footage")&&done(g,"photo"))return "3/5 ตามรอยกริ่ง";

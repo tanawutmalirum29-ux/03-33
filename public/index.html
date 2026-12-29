@@ -293,6 +293,7 @@
     <div class="choices">
       <button class="primary" id="solo"><svg><use href="#i-play"/></svg>เล่นคนเดียว<svg class="tail"><use href="#i-arrow"/></svg></button>
       <button id="multi"><svg><use href="#i-people"/></svg>เล่นกับเพื่อน<small class="tail">2–10 คน</small></button>
+      <button id="watchArena"><svg><use href="#i-camera-view"/></svg>ดูบอท<small class="tail">ผู้เชี่ยวชาญ · 4 ต่อ 1</small></button>
       <button id="how" class="flat"><svg><use href="#i-keys"/></svg>วิธีเล่น</button>
     </div>
   </div>
@@ -309,6 +310,35 @@
   <p>หมุนอุปกรณ์ให้อยู่ในแนวนอน หรือแตะปุ่มด้านล่าง</p>
   <button class="primary" id="enter">แตะเพื่อเล่นแนวนอน</button>
 </div>
+<section id="arenaWatch" hidden aria-label="สนามบอทผู้เชี่ยวชาญ">
+  <div class="arenaBar">
+    <div><b>หอปีกคู่</b><span id="arenaProgress"></span></div>
+    <strong id="arenaTime"></strong>
+    <nav aria-label="ควบคุมการรับชม">
+      <button id="arenaCamera" title="เปลี่ยนกล้อง · C"></button>
+      <button id="arenaSpeed" title="ความเร็ว · V"></button>
+      <button id="arenaPause" title="พักหรือดูต่อ · Space"></button>
+      <button id="arenaLeave">ออก</button>
+    </nav>
+  </div>
+  <div class="arenaDock">
+    <div class="arenaFocus">
+      <strong id="arenaIdentity"></strong>
+      <small id="arenaSkill"></small>
+      <div id="arenaTechnique"></div>
+      <div id="arenaKeys" aria-label="ปุ่มที่บอทกำลังกด"></div>
+    </div>
+    <div class="arenaPick">
+      <span>เลือกสิงบอท · A / D หรือ 1–5</span>
+      <nav id="arenaRoster" aria-label="เลือกบอท"></nav>
+    </div>
+    <div class="arenaHistory">
+      <b>การกดล่าสุด</b>
+      <small id="arenaEmpty">กำลังรอคำสั่งแรก</small>
+      <ol id="arenaLog"></ol>
+    </div>
+  </div>
+</section>
 <section id="hud" hidden>
   <div id="dormWork" hidden>
     <div id="workDesk" role="dialog" aria-modal="true" aria-labelledby="workTitle" aria-describedby="workInstruction" tabindex="-1">

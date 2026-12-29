@@ -36,7 +36,7 @@ test("third-person swept boom never leaves usable map, closed CCTV, stairs, ceil
    assert(spectatorClear(game,at,actor.floor),"swept player eye boom crossed solid");
   }
  }
- assert(fallback>0&&third>0);
+ assert.equal(fallback,0,"a wall must not switch to first person");assert(third>0);
  const actor={x:0,z:-9,floor:3},cam=thirdPersonCamera(game,actor,0,0);
  assert(cam.third&&cam.position.x>actor.x&&cam.position.z>actor.z&&sight(actor,cam.position));
  for(const override of [{hidden:301},{camera:0},{eliminated:true}])assert(!thirdPersonCamera(game,{...actor,...override},0,0).third);

@@ -150,7 +150,7 @@ test("remote break clocks interpolate, cancel and restart without replaying a sw
 
 test("a hit flexes the board, cancellation restores it, and debris falls only after confirmation",()=>{
  const model=foldingPallet({axis:"x",x:0,z:0,width:1.45,code:"P",floor:1},mats);
- const [rail,,,debris,chips]=model.children.filter(o=>o.isGroup);
+ const [rail,debris,chips]=model.children.filter(o=>o.isGroup);
  const sync=model.userData.sync,down={remaining:0},broken={broken:true};
  sync(down,striking("warden",.39));
  assert(chips.visible&&rail.visible&&!debris.visible);

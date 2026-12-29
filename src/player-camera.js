@@ -38,12 +38,29 @@ function dormBoom(game,actor,eye,delta,length,limit){
     const t=1-distance/1.5,lift=.72*t*t*(3-2*t);
     const base=height({...position,floor,v2:true});
     const y=Math.min(3.12,position.y+lift-base);
-    if(dormClear(game,position.x,position.z,floor,.14,y)){
-      position={...position,y:base+y};
+    // A lintel can limit the lift even when there is space below it.
+    let safe=y;
+    while(safe>position.y-base&&!dormClear(game,position.x,position.z,floor,.14,safe))safe-=.05;
+    if(safe>position.y-base){
+      position={...position,y:base+safe};
       distance=Math.hypot(position.x-eye.x,position.y-eye.y,position.z-eye.z);
     }
   }
-  return {position,distance,extension};
+  return {position,distance,extension,floor};
+}
+// Lift the retracted lens above the shoulders instead of hiding the body.
+// Keep the swept XZ endpoint and the same ceiling margin as spectatorClear.
+function liftCloseLens(game,actor,eye,position,distance){
+  if(game.dorm||distance>=1.5)return {position,distance};
+  const t=1-distance/1.5;
+  const horizontal=Math.hypot(position.x-eye.x,position.z-eye.z);
+  const minimum=horizontal<.96?eye.y+Math.sqrt(.96**2-horizontal**2):position.y;
+  const y=Math.min(height({...position,floor:actor.floor})+2.68,Math.max(minimum,position.y+.95*t*t*(3-2*t)));
+  const raised={...position,y};
+  if(y>position.y&&spectatorClear(game,raised,actor.floor)){
+    return {position:raised,distance:Math.hypot(raised.x-eye.x,y-eye.y,raised.z-eye.z)};
+  }
+  return {position,distance};
 }
 export function thirdPersonCamera(game,actor,yaw,pitch,limit=Infinity) {
   const {eye,direction,yaw:angle,pitch:look}=playerAim(actor,yaw,pitch);
@@ -63,10 +80,15 @@ export function thirdPersonCamera(game,actor,yaw,pitch,limit=Infinity) {
     if(!spectatorClear(game,at,actor.floor))break;
     position=at;distance=d;
   }
-  // A very short boom intersects the back of the animated model. Keep
-  // first-person temporarily until space opens without changing preference.
-  if(distance<(game.dorm ? .52 : .95))return fallback;
-  return {...fallback,position,distance,extension:reach?.extension,third:true,framing:{...fallback.aim,y:fallback.aim.y-.95}};
+  ({position,distance}=liftCloseLens(game,actor,eye,position,distance));
+  if(distance<.05)return fallback;
+  // Near a wall look down enough to keep the shoulders in frame. Only
+  // framing moves: aim, flashlight and the reticle keep the real eye ray.
+  const t=clamp(Math.hypot(position.x-eye.x,position.z-eye.z)/1.55,0,1);
+  const blend=t*t*(3-2*t);
+  const framing={x:eye.x+direction.x*(.24+5.76*blend),
+    y:eye.y-.36+blend*(direction.y*6-.59),z:eye.z+direction.z*(.24+5.76*blend)};
+  return {...fallback,position,distance,extension:reach?.extension,floor:reach?.floor??actor.floor,third:true,framing};
 }
 
 // Free orbit is a presentation preference, never a new world actor or a
@@ -102,11 +124,28 @@ export function freeOrbitCamera(game,actor,yaw,pitch,limit=Infinity){
     if(!spectatorClear(game,at,actor.floor))break;
     position=at;distance=d;
   }
-  if(distance<(game.dorm ? .52 : .95))return fallback;
+  ({position,distance}=liftCloseLens(game,actor,eye,position,distance));
+  if(distance<.05)return fallback;
   const framing={x:actor.x,y:height(actor)+vaultLift(actor)+((actor.crouch&&!actor.type) ? .84 : 1.15),z:actor.z};
-  return {...fallback,position,distance,extension:reach?.extension,third:true,framing};
+  return {...fallback,position,distance,extension:reach?.extension,floor:reach?.floor??actor.floor,third:true,framing};
 }
 
-// A camera on the other side of a body's shoulder must not reveal a
-// previously occluded actor. Authorized echo/reveal overlays are unchanged.
-export const orbitActorOccluded=(game,viewer,target,echo=false)=>!echo&&!actorSight(game,viewer,target);
+// Host projection: accept angles only. Rebuild a collision-tested lens from
+// the authoritative body. No camera position is accepted from a peer.
+const hunterViews=new WeakMap();
+export function rememberHunterView(h,input){
+  if((input?.viewMode===3||input?.viewMode===FREE_ORBIT)&&Number.isFinite(input.viewYaw)&&Number.isFinite(input.viewPitch)){
+    hunterViews.set(h,{mode:input.viewMode,yaw:input.viewYaw,pitch:input.viewPitch});
+  }else hunterViews.delete(h);
+}
+export const cameraOrigin=(lens,actor)=>lens?.third?
+  {...lens.position,floor:lens.floor,v2:actor.v2,worldId:actor.worldId}:null;
+export function hunterLens(game,h){
+  const view=hunterViews.get(h);
+  if(!view||!orbitAvailable(h))return null;
+  const camera=view.mode===FREE_ORBIT?freeOrbitCamera:thirdPersonCamera;
+  const lens=camera(game,h,view.yaw,view.pitch);
+  return cameraOrigin(lens,h);
+}
+export const orbitActorOccluded=(game,viewer,target,echo=false,lens=null)=>
+  !echo&&!actorSight(game,viewer,target)&&(!lens||!actorSight(game,lens,target));

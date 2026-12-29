@@ -98,8 +98,9 @@ export function tickMagicianDecoys(game,dt){
   d.motionX=(d.x-before.x)/seconds;d.motionZ=(d.z-before.z)/seconds;d.motion=Math.hypot(d.motionX,d.motionZ);
  }
 }
-const visible=(game,viewer,d)=>!!viewer&&!viewer.eliminated&&!viewer.obscured&&!viewer.hidden&&
- Number.isFinite(viewer.x)&&actorDistance(game,viewer,d)<=HUNTER_VISUAL_RANGE&&actorSight(game,viewer,d);
+const visible=(game,viewer,d,lens=null)=>!!viewer&&!viewer.eliminated&&!viewer.obscured&&!viewer.hidden&&
+ Number.isFinite(viewer.x)&&actorDistance(game,viewer,d)<=HUNTER_VISUAL_RANGE&&
+ (actorSight(game,viewer,d)||lens&&actorSight(game,lens,d));
 function view(d){
  // Deliberately indistinguishable from the ordinary walking survivor on the
  // hunter wire: no owner/private route/cast flag or alternate participant ID.
@@ -107,10 +108,10 @@ function view(d){
   yaw:d.yaw,pitch:d.pitch,lives:d.lives,bot:d.bot,shield:0,hidden:0,eliminated:false,
   light:false,running:false,crouch:false,motion:d.motion,motionX:d.motionX,motionZ:d.motionZ,items:[],power:0};
 }
-export function magicianSeenBody(game,slot,p,viewer){
+export function magicianSeenBody(game,slot,p,viewer,lens=null){
  if(game.result||!magicianInvisible(p))return p;
  const d=records.get(game)?.get(String(slot));
- return d&&visible(game,viewer,d)?view(d):null;
+ return d&&visible(game,viewer,d,lens)?view(d):null;
 }
 export function magicianTeamDecoys(game,viewer){
  if(game.result)return [];

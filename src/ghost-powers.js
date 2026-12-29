@@ -1,3 +1,4 @@
+import {isArena} from "./map-scope.js";
 import {HUMAN_SCALE,HUNTER_SCALE} from "./movement-speeds.js";
 import { hunterSkillLocked } from "./hunter-skill-lock.js";
 import { ghostListeningMultiplier } from "./survivor-perks.js";
@@ -26,11 +27,13 @@ export function tacticalDashYaw(game,p){
  const vx=measured?p.motionX:-Math.sin(p.yaw)*p.motion;
  const vz=measured?p.motionZ:-Math.cos(p.yaw)*p.motion;
  const radial=(vx*dx+vz*dz)/(Math.hypot(dx,dz)*p.motion);
- if(radial<.6)return null;
- const time=DASH.windup+DASH.distance/DASH.speed;
+ // In the exhibition also intercept a crossing target at first contact.
+ const crossing=isArena(game)&&radial>=-.15;
+ if(radial<.6&&!crossing)return null;
+ const time=DASH.windup+(crossing?Math.max(0,range-1):DASH.distance)/DASH.speed;
  const leadX=dx+vx*time,leadZ=dz+vz*time;
  const predicted=Math.hypot(leadX,leadZ);
- if(Math.abs(predicted-DASH.distance)>1.7)return null;
+ if(crossing?predicted<3||predicted>DASH.distance+1.5:Math.abs(predicted-DASH.distance)>1.7)return null;
  const yaw=Math.atan2(Math.abs(leadX)<1e-9?0:leadX,leadZ),floor=g.floor;
  for(let travel=.2;travel<=DASH.distance+.01;travel+=.2){
    const x=g.x+Math.sin(yaw)*travel,z=g.z+Math.cos(yaw)*travel;
