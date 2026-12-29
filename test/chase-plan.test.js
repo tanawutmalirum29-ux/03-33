@@ -317,3 +317,37 @@ test("routed bots do not vault a dropped pallet for a waypoint on their current 
  assert(p.vault);
  tickVault(game,p,p.vault.duration);assert(!p.vault&&p.x>w.x);
 });
+
+test("dorm bot routes up to a real pallet vault instead of a blocked grid cell",async()=>{
+ const {nextTurn}=await import("../src/dorm-path.js");
+ const {game,p}=fixture("dorm","standard");p.bot=true;game.dorm.done.push("report");
+ const w=chaseAt(game,1).pallets.find(w=>w.code==="P02");
+ Object.assign(p,pad(w,1,p));assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+ Object.assign(p,{x:9.263351371246511,z:5,floor:1});
+ const goal={x:14.486,z:6,floor:1,v2:true};
+ assert(romanWallBlocked(game,w.x,w.z,w.floor));
+ for(let i=0;i<40&&!p.vault;i++){
+  const at=nextTurn(game,p,goal),d=Math.hypot(p.x-at.x,p.z-at.z),yaw=Math.atan2(p.x-at.x,p.z-at.z);
+  const input={yaw,pitch:0,forward:Math.min(1,d/.095),right:0,routeGoal:goal,routeStep:at};
+  assert(!romanWallBlocked(game,at.x,at.z,at.floor,.23),"never aim into a blocked cell");
+  if(botVault(game,p,input))break;
+  // Unit fixture uses ordinary movement input; host performs collision checks.
+  p.bot=false;step(game,{0:input},.025);p.bot=true;
+ }
+ assert.equal(p.vault?.wallId,w.id);
+ for(let i=0;i<60&&p.vault;i++)tickVault(game,p,.025);
+ assert(!p.vault&&p.x>10.6&&clear(p.x,p.z,p.floor,true,true,game));
+});
+
+test("evacuating bot on the same side of a dropped board replans instead of vaulting backwards",async()=>{
+ const {nextTurn}=await import("../src/dorm-path.js");
+ const {game,p}=fixture("dorm","standard");p.bot=true;game.dorm.done.push("report");
+ const w=chaseAt(game,1).pallets.find(w=>w.code==="P02");
+ Object.assign(p,pad(w,1,p));assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+ Object.assign(p,{x:9.263351371246511,z:5,floor:1});
+ const goal={x:0,z:-22.22,floor:1,v2:true};
+ const at=nextTurn(game,p,goal);
+ assert(at&&!romanWallBlocked(game,at.x,at.z,at.floor,.23));
+ assert(at.x<10,"same side route does not cross board");
+ assert(!botVault(game,p,{yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:1,right:0,routeGoal:goal,routeStep:at}));
+});
