@@ -1,3 +1,5 @@
+import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
+import {canWard} from "./game.js";
 import {samePhotoDimension} from "./world-dimension.js";
 import {botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
 import {dormPlan,dormDrawersFor,dormLevelsFor} from "./dorm-scope.js";
@@ -419,6 +421,7 @@ export function dormSurvivor(game,p,dt){
     return {...idle,use:p.hideTime>=wanted};
   }
   const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
+  const hold=botPaidBeamHold(game,p,dt);if(hold)return hold;
   const level=survivorLevel(game);
   const close=dangerous&&distance(g,p)<5.6;
   if(close){
@@ -429,10 +432,15 @@ export function dormSurvivor(game,p,dt){
   if(tactic&&!tactic.flee)return tactic;
   if(close&&!tactic?.flee){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
-    if(canStun&&wardCount(p)&&distance(g,p)<level.ward)return {...idle,ward:true,yaw};
+    // A safe recovery-window escape saves a finite ward for an actual hit.
+    if(level.rank>=2&&g.attack?.phase==="recovery"){
+      const lane=botChaseObstacleInput(game,p,g,dt);
+      if(lane?.use?.startsWith("vault:"))return lane;
+    }
+    if(canStun&&wardCount(p)&&distance(g,p)<level.ward&&canWard({...p,yaw,pitch:0},g,game))return {...idle,ward:true,yaw};
     const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;
     const local=shortEscapeInput(game,p,g);if(local)return local;
-    if(canStun&&usableLight(p)&&remainingLightStuns(p)>0&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
+    if(canStun&&botDefensiveBeam(game,p,g)){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};

@@ -1,3 +1,4 @@
+import {botDefensiveBeam,botPaidBeamHold} from "./bot-defense-budget.js";
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {publicPatrolChoice} from "./bot-patrol.js";
@@ -327,6 +328,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   if(p.hidden)return {...input,use:true};
   if(p.camera!=null)return {...input,use:true};
   const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
+  const hold=botPaidBeamHold(game,p,dt);if(hold)return hold;
   const hunter=visibleHunter(game,p);
   let aim=null,retreat=null;
   if(hunter){
@@ -336,12 +338,16 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const d=distance(p,hunter);
     const tactic=d<5.6?asHunter(game,hunter,()=>specialistDefense(game,p,hunter)):null;
     if(tactic&&!tactic.flee)return tactic;
+    if(survivorLevel(game).rank>=2&&hunter.attack?.phase==="recovery"){
+      const lane=botChaseObstacleInput(game,p,hunter,dt);
+      if(lane?.use?.startsWith("vault:"))return lane;
+    }
     if(!tactic?.flee&&d<survivorLevel(game).ward&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
       return {...input,ward:true,light:false};
     // The same skill/torch restrictions apply to all roles. A charged
     // beam must really face the hunter; it is off outside perceived danger.
     if(!p.recharge&&p.job==="runner")input.skill=true;
-    input.light=!tactic?.flee&&usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
+    input.light=!tactic?.flee&&botDefensiveBeam(game,p,hunter);
     const obstacle=botChaseObstacleInput(game,p,hunter,dt);if(obstacle)return obstacle;
     if(game.questEnabled===true&&d<5.2)retreat=retreatPoint(game,p,hunter);
   }

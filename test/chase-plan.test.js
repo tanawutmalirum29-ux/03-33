@@ -267,14 +267,19 @@ for(const map of ["dorm","hospital"])test(map+" melee can strike a real active v
  }
 });
 
-test("expert selects reachable window after a visible recovery in both maps, never during windup",()=>{
+test("advanced bots select safe reachable windows after visible recovery, never during windup",()=>{
  for(const [map,floor,px,pz,gx,gz] of [["dorm",1,-16.27,1.45,-14.27,-2.55],["hospital",10,-28.15,-30.52,-26.65,-35.02]]){
   const {game,p,g}=fixture(map);
   const w=chaseAt(game,floor).windows[0];
   Object.assign(p,{x:px,z:pz,floor,bot:true,shield:0});
   Object.assign(g,{x:gx,z:gz,floor,attack:{phase:"recovery",remaining:1.2}});
-  g.difficulty="hard";
+  g.difficulty="easy";
   assert.equal(botChaseObstacleInput(game,p,g),null);
+  g.difficulty="hard";
+  assert.equal(botChaseObstacleInput(game,p,g)?.use,"vault:"+w.id,map+" hard safe recovery");
+  g.attack={phase:"windup",remaining:.2};
+  assert.equal(botChaseObstacleInput(game,p,g),null);
+  g.attack={phase:"recovery",remaining:1.2};
   g.difficulty="expert";
   assert(sight(p,g,game));
   const input=botChaseObstacleInput(game,p,g);

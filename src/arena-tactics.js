@@ -1,3 +1,4 @@
+import {botDefensiveBeam} from "./bot-defense-budget.js";
 // Shared survivor policy. The caller supplies only the current visible
 // opponent. Movement, charges, collision and damage still run in game.step.
 import {boost,guardCanStun,GUARD_DASH} from "./abilities.js";
@@ -177,7 +178,7 @@ export function shortEscapeInput(game,p,g){
  }
  if(!best)return null;
  const charge=g.secondary?p.partnerCharge:p.beamCharge;
- const light=!best.cover&&d>=3.2&&!g.beamRest&&!g.beamResisting&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&usableLight(p)&&remainingLightStuns(p)>0;
+ const light=!best.cover&&d>=3.2&&botDefensiveBeam(game,p,g);
  const keepLight=light&&(d>=3.8||(charge||0)>1.2);
  const offset=best.a-yaw;
  return {yaw:keepLight?yaw:best.a,pitch:0,forward:keepLight?Math.cos(offset):1,right:keepLight?-Math.sin(offset):0,light:keepLight,skill:p.job==="runner"&&!p.recharge};

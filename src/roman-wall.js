@@ -178,16 +178,24 @@ export function botPalletExitInput(game,p,dt=.025){
    {yaw:p.yaw,pitch:0,forward:0,right:0};
 }
 export function botChaseObstacleInput(game,p,g,dt=.025){
- if(!p.bot||survivorLevel(game).rank<3||!actorFree(p)||p.shield||!g?.active||g.delay||g.stun||g.frozen||g.attack&&g.attack.phase!=="recovery"||g.dash||g.shadowActive||g.shadowRush||isCloaked(g)||p.floor!==g.floor||!samePhotoDimension(p,g)||!sight(p,g,game))return null;
+ const level=survivorLevel(game);
+ if(!p.bot||level.rank<1||!actorFree(p)||p.shield||!g?.active||g.delay||g.stun||g.frozen||g.attack&&g.attack.phase!=="recovery"||g.dash||g.shadowActive||g.shadowRush||isCloaked(g)||p.floor!==g.floor||!samePhotoDimension(p,g)||!sight(p,g,game))return null;
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
- if(gap(p,g)>7.5||gap(p,g)<3.4)return null;
+ const recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
+ // Lower levels notice obvious nearby openings; advanced bots plan ahead.
+ // A close pursuer is safe only when its visible attack recovery buys time.
+ if(gap(p,g)>(level.rank===3?7.5:level.rank===2?6:4.8)||gap(p,g)<(level.rank===3&&recovery>.7?2.4:3.4))return null;
+ if(level.rank===1&&recovery<.9)return null;
  const old=chaseChoices.get(p);
  const now=game.team.time;
  const points=chaseAt(game,p.floor);
  let best=null;
  for(const w of [...points.windows,...points.pallets.filter(w=>!game.pallets?.[w.id])]){
   const q=wallProjection(w,p.x,p.z),h=wallProjection(w,g.x,g.z);
-  if(q.distance>2.4||!sight(p,mapPoint(game,w.x,w.z,w.floor),game))continue;
+  if(q.distance>(level.rank===3?2.4:level.rank===2?1.65:.75)||!sight(p,mapPoint(game,w.x,w.z,w.floor),game))continue;
+  // Pallet baiting is an advanced route choice, lower bots can still
+  // drop a nearby board through their ordinary visible pursuit logic.
+  if(w.pallet&&level.rank<3)continue;
   const pair=lane(game,w,q.length/2);
   if(!pair)continue;
   const same=q.side*h.side>0;
@@ -224,7 +232,7 @@ export function botChaseObstacleInput(game,p,g,dt=.025){
   const r=attackRules(g),recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
   const arrival=recovery+Math.max(0,gap(g,from)-r.reach)/(BASE_SPEED*1.3)+r.windup;
   const margin=arrival-approachDist/HUMAN_WALK-crossTime;
-  if(margin<.18||gap(g,to)<gap(p,g)-.25)continue;
+  if(margin<(level.rank===3?.18:level.rank===2?.55:.85)||gap(g,to)<gap(p,g)-.25)continue;
   if(w.pallet){
    const b=wallProjection(w,to.x,to.z);
    const cross=b.t+(h.t-b.t)*b.side/(b.side-h.side);
