@@ -31,6 +31,14 @@ export const swinging=g=>g.attack?.phase==="windup"||g.attack?.phase==="strike";
 export const attackIntentReady=g=>!!g&&g.hearts!==0&&!g.vault&&!g.breakWall&&!g.cursedSwapRemaining&&!g.shadowReform&&!g.transit&&!!g.active&&!g.delay&&!g.osmanExitRecovery&&!g.osmanPhoto&&!g.stun&&!g.frozen&&!g.traceAiming&&!g.traceChannel&&!g.attack&&!dashing(g)&&!listening(g)&&!g.wardrobeSearch&&!g.doorPush;
 export const attackReady=g=>attackIntentReady(g)&&!g.shadowActive;
 export const attackYaw=(g,p)=>Math.atan2(p.x-g.x,p.z-g.z);
+// Movement permitted during a committed swing. The AI also uses this
+// envelope to estimate whether walking can actually close a future gap.
+export function canTrackSwing(g,p,bearing,r){
+ const d=distance(g,p);
+ if(d<=.95||d>r.reach+.8)return false;
+ const alignment=((p.x-g.x)*Math.sin(bearing)+(p.z-g.z)*Math.cos(bearing))/d;
+ return alignment>=Math.cos(r.angle*Math.PI/360);
+}
 // A low sill may be transparent to sight but is solid to a melee strike.
 export function meleeBarrierBlocked(game,a,b){
   if(a.floor!==b.floor)return false;
@@ -47,7 +55,7 @@ export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
  const g=game.ghost,r=attackRules(g);
  if(g.hearts===0||!Number.isFinite(yaw))return null;
  return [...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([,p])=>{
-   if(!samePhotoDimension(g,p)||visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||!p.echo&&p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game)||meleeBarrierBlocked(game,g,p))return false;
+   if(!samePhotoDimension(g,p)||visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||p.echo!==true&&p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game)||meleeBarrierBlocked(game,g,p))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
    return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;
  }).sort(([,a],[,b])=>Number(!!a.shield)-Number(!!b.shield)||distance(g,a)-distance(g,b))[0]||null;

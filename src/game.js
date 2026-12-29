@@ -4,7 +4,7 @@ import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsma
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {assignRoundSpawns} from "./round-spawn.js";
 import {photoDimension,samePhotoDimension} from "./world-dimension.js";
-import {scoreEchoEffect} from "./echo.js";
+import {nearGhostSignal,scoreEchoEffect} from "./echo.js";
 import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill,scoreSkillEpisode} from "./score-system.js";
 import {palletBoundary} from "./pallet.js";
 import {hunterLens,rememberHunterView} from "./player-camera.js";
@@ -12,7 +12,8 @@ import {recentWalk} from "./bot-assist.js";
 import {splitSurvivor} from "./shared-frame.js";
 import {placeRomanWall,dropPallet,beginVault,tickVault,abortVaultForImpact,botVault,botRomanWall,nearestBreak,romanBreakRemaining,beginRomanBreak,tickRomanBreak,tickRomanWalls,settlePallets} from "./roman-wall.js";
 import {initTaskLinks,clearTaskLinks,handleTaskLinkInput,tickTaskLinks,tickTaskLinkDetach,cancelTaskLinkDetach,removeTaskLinkActor,taskLinkView,taskLinkHumanEngineer,taskLinkBotEngineer,taskLinkBotHunter} from "./task-link.js";
-import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent} from "./shadow-skill.js";
+import {shadowActive,shadowReforming,clearShadow,endShadow,useShadow,beginShadowRush,tickShadowRush,tickShadowReform,shadowGapTick,shadowWalk,shadowBotTarget,shadowBotIntent,shadowBotEnter} from "./shadow-skill.js";
+import {shadowStrike,selectPursuitTarget,swingBearing,counterStep,rememberSwing} from "./bot-pursuit.js";
 import {inShadowZone} from "./shadow-zone.js";
 import {initFirstAid,firstAidInput,tickFirstAid,interruptFirstAid,aidBotInput} from "./first-aid.js";
 import {drawers as dormDrawers} from "./dorm-plan.js";
@@ -39,7 +40,7 @@ import {dormDrawersFor} from "./dorm-scope.js";
 import {ARENA,isArena,resolveScope,dormScope,identity} from "./map-scope.js";
 import { newDorm,available,escapeReady } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
-import { dormHunt, dormSurvivor, dormNavigateInput, selectDormGhostTarget } from "./dorm-ai.js";
+import { dormHunt, dormSurvivor, dormNavigateInput } from "./dorm-ai.js";
 import { tickQuestWork, cancelQuestWork, questView, questOverview } from "./quest-work.js";
 import { B,hospitalPlan,hospitalLevelsFor,hospitalClear,walkHospital } from "./hospital-plan.js";
 import { initHospital,tickHospitalLifts,tickTravel,hospitalWarp,sameLiftTrip,leaveHospitalHide,hospitalQuestOverview,hospitalLiftLanding,hospitalCaseComplete } from "./hospital.js";
@@ -70,7 +71,7 @@ import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
-import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
+import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, meleeBarrierBlocked, canTrackSwing, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
 import {GHOST_SNEAK,HUMAN_SNEAK} from "./movement-speeds.js";
 import { BASE_SPEED, HUMAN_WALK, teamHunt, botCanFollowCue, rememberBotKnockdown } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
@@ -546,7 +547,7 @@ function haunt(game, inputs, dt) {
   if(!controlled&&g.trail&&!botCanFollowCue(game,g.trail)){
     g.trail=g.search=g.routeTo=g.destination=g.roam=null;
   }
-  const team = [...Object.entries(game.players),...magicianDecoyEntries(game),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([, p]) => (p.echo||standing(p)) && !p.shield && !p.hidden && together(p, g))
+  const team = [...Object.entries(game.players),...magicianDecoyEntries(game),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([, p]) => (p.echo===true||standing(p)) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   if(!g.cursedSwapRemaining&&g.perk==="golden"&&perkReady(g)){
     // Anticipate a visible guard charge or a falling board. Never use
@@ -562,7 +563,8 @@ function haunt(game, inputs, dt) {
   const lit=tickBeamStop(game,dt,p=>beamCanStun(game,p));
   // Solo AI chooses to approach an aimed light cautiously, without any
   // mechanical stun or additional immunity; human/team ghosts stay mobile.
-  const soloCautious=!controlled&&!teamHunt(game)&&Object.values(game.players).some(p=>beamQuotaAllows(game,p)&&beamHits(game,p));
+  const expert=isArena(game);
+  const soloCautious=!controlled&&!expert&&!teamHunt(game)&&Object.values(game.players).some(p=>beamQuotaAllows(game,p)&&beamHits(game,p));
   if((previousStun>0&&!g.stun)||(previousFrozen&&!g.frozen&&!g.stun))triggerRevenge(g);
   // Player ghosts and team bots retain the existing movement fraction.
   // Solo AI still resists freezing for all eight seconds but approaches
@@ -599,7 +601,7 @@ function haunt(game, inputs, dt) {
     });
     return;
   }
-  const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>!p.echo&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
+  const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>p.echo!==true&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
   if(osmanGoal?.waitAtCamera&&distance(g,osmanGoal.point)<.2)return;
   if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
   if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){
@@ -630,16 +632,23 @@ function haunt(game, inputs, dt) {
   if(g.type==="shadow"){
     if(input&&Number.isFinite(input.yaw)&&!g.shadowRush)g.yaw=input.yaw+Math.PI;
     if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    const target=!controlled?shadowBotTarget(game,g,team):null;
+    const pace=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
     if(shadowReforming(g)){
+      // Turning is still legal while reforming. Once windup starts neither
+      // the player nor the AI may turn the committed swing or cancel it.
+      if(g.shadowPendingAttack&&target){
+        const aim=shadowStrike(game,g,target,Math.max(0,g.shadowReform-dt),pace);
+        if(aim)g.yaw=aim.yaw;
+      }
       const result=tickShadowReform(g,dt);
       if(result==="attack")beginAttack(g);
       return;
     }
-    const target=!controlled?shadowBotTarget(game,g,team):null;
     if(shadowActive(g)){
       // All normal control, movement and damage remain in the host tick.
       if(skill||shadowIntent==="shadow:cancel"){endShadow(g);return;}
-      const bot=controlled?null:shadowBotIntent(game,g,target);
+      const bot=controlled?null:shadowBotIntent(game,g,target,pace);
       if((attack||bot?.attack)&&attackIntentReady(g)){if(bot?.yaw!=null)g.yaw=bot.yaw;endShadow(g,"attack",true);return;}
       if(bot?.cancel){endShadow(g);return;}
       // A tap is a one-shot request; a held control is an ongoing
@@ -653,12 +662,12 @@ function haunt(game, inputs, dt) {
         if(beginShadowRush(game,g))tickShadowRush(game,g,dt,{scale:noviceSlow(game,g),onStep:h=>applyNoviceField(game,h)});
         return;
       }
-      if(controlled&&input)shadowWalk(game,g,input,dt,RULES.ghostSpeed*boost(g)*noviceSlow(game,g),h=>applyNoviceField(game,h));
-      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,RULES.ghostSpeed*boost(g)*noviceSlow(game,g),h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
+      if(controlled&&input)shadowWalk(game,g,input,dt,pace,h=>applyNoviceField(game,h));
+      else if(bot?.walk){g.yaw=bot.yaw;shadowWalk(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0},dt,pace,h=>applyNoviceField(game,h));if(g.shadowBotWalk)g.shadowBotWalk.remaining-=dt;}
       else if(!inShadowZone(game,g))endShadow(g,"outside-zone");
       return;
     }
-    if(skill||!controlled&&target&&distance(g,target)>2.4&&inShadowZone(game,g)&&!g.recharge){
+    if(skill||!controlled&&target&&shadowBotEnter(game,g,target,pace)){
       if(useShadow(game,g)||shadowReforming(g))return;
     }
   }
@@ -726,11 +735,16 @@ function haunt(game, inputs, dt) {
   if(attackReady(g)&&!osmanRecovering(game,g)){
     if(controlled){if(attack)beginAttack(g);}
     else {
-      // In a solo encounter the bot chooses to wait out a directly aimed
-      // beam instead of lunging into it. The human-controlled ghost and
-      // team AI can attack normally throughout the eight-second resistance.
-      const target=!soloCautious&&(game.dorm?selectDormGhostTarget(game,team,{max:attackRules(g).reach}):team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=attackRules(g).reach));
-      if(target){g.yaw=attackYaw(g,target[1]);beginAttack(g);}
+      // Ordinary solo bots wait out the beam. An exhibition duel uses
+      // the same attack decisions as a team match, even with one survivor.
+      const max=attackRules(g).reach;
+      const target=!soloCautious&&(game.dorm||expert
+        ?selectPursuitTarget(game,team,{max,filter:([,p])=>!expert||!meleeBarrierBlocked(game,g,p)})
+        :team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=max));
+      if(target){
+        g.yaw=expert?swingBearing(game,g,target):attackYaw(g,target[1]);
+        beginAttack(g);
+      }
     }
   }
   const heldSwing=swinging(g);
@@ -744,13 +758,10 @@ function haunt(game, inputs, dt) {
     let walking;
     if(controlled&&input)walking={...input,yaw:bearing-Math.PI,crouch:false};
     else if(!controlled){
-      const swingFilter=([,p])=>{
-        const d=distance(g,p);if(d<=.95||d>r.reach+.8||!ghostCanSee(g,p,game))return false;
-        const alignment=((p.x-g.x)*Math.sin(bearing)+(p.z-g.z)*Math.cos(bearing))/d;
-        return alignment>=Math.cos(r.angle*Math.PI/360);
-      };
-      const ahead=game.dorm?selectDormGhostTarget(game,team,{filter:swingFilter}):team.find(swingFilter);
-      if(ahead){
+      const swingFilter=([,p])=>canTrackSwing(g,p,bearing,r)&&ghostCanSee(g,p,game);
+      const ahead=game.dorm||expert?selectPursuitTarget(game,team,{filter:swingFilter}):team.find(swingFilter);
+      if(expert)walking=counterStep(game,g,team);
+      if(!walking&&ahead){
         const p=ahead[1],yaw=bearing-Math.PI,d=distance(g,p);
         // Easy AI hesitates before following a target during a swing;
         // hard AI can also step sideways toward a visible evasive player.
@@ -767,7 +778,8 @@ function haunt(game, inputs, dt) {
     if(walking)move(game,g,walking,Math.min(dt,g.attack.remaining),false,ATTACK_WALK_FACTOR);
   }
   if(hunterDead(g))return;
-  const victim=tickAttack(game,dt);
+  const before=g.attack,victim=tickAttack(game,dt);
+  if(heldSwing&&!controlled&&expert&&before!==g.attack)rememberSwing(game,g,before);
   if(victim){applyHunterImpact(game,g,victim,dt);return;}
   if(heldSwing)return;
   if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
@@ -781,12 +793,12 @@ function haunt(game, inputs, dt) {
       const goal=osmanGoal.point,d=distance(g,goal);
       if(d>.025){const yaw=Math.atan2(g.x-goal.x,g.z-goal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*RULES.ghostSpeed)),right:0},dt);return;}
     }
-    const nearby = game.dorm?selectDormGhostTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
+    const nearby = game.dorm||expert?selectPursuitTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
     if(!g.search&&!g.recharge&&!soloCautious){
       if(g.type==="warden"&&nearby){
-        // Preserve the established solo route difficulty; improve tactics in teams only.
-        const p=nearby[1],bearing=teamHunt(game)?tacticalDashYaw(game,p):p.motion>.5&&distance(g,p)>2.1?attackYaw(g,p):null;
+        // Preserve the established solo route difficulty; use the lead in teams and exhibitions.
+        const p=nearby[1],bearing=teamHunt(game)||expert?tacticalDashYaw(game,p):p.motion>.5&&distance(g,p)>2.1?attackYaw(g,p):null;
         if(bearing!==null){g.yaw=bearing;activate(game,g);}
       }
       else if(g.type==="blackout"&&(nearby||(g.trail&&distance(g,g.trail)<7)))activate(game,g);
@@ -866,7 +878,8 @@ function settleVaultImpact(game,p){
 }
 function applyHunterImpact(game,g,victim,dt){
     const [slot, target] = victim;
-    if(target.echo){
+    // The cane pulse also uses .echo, but contains a point, not an Osman copy.
+    if(target.echo===true){
       hitOsmanEcho(game,g,slot,{notify:(p,kind)=>{p.osmanNotice={kind,seq:(p.osmanNotice?.seq||0)+1};}});
       g.delay=HIT_RECOVERY_SECONDS;return;
     }
@@ -1143,6 +1156,10 @@ function stepSurvivor(game,inputs,dt,slot,player){
     input=aidBotInput(game,player,input);
     const treating=firstAidInput(game,player,input);
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
+    // Tap on the same proximity warning the player receives. Don't make
+    // noise while hidden or override a ward, rescue or timed interaction.
+    if(player.bot&&isArena(game)&&player.job==="blind"&&!player.recharge&&input&&!input.use&&!input.ward&&
+       !input.drop&&!player.work&&!player.questPose&&!player.exitPose&&player.rescuing==null&&!treating&&nearGhostSignal(game,player).active)input.skill=true;
     if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
     if(player.bot&&(therapyBotReady(game,player,input)||(!isArena(game)&&magicianBotReady(game,player,input))||kairosBotReady(game,player,input)))input.skill=true;
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}

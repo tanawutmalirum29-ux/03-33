@@ -13,7 +13,7 @@ import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan
 import { dormRoutes, available, neededZone, objectives, recommendationObjectives, target, routes, done, tasks } from "./dorm-quests.js";
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
-import { ghostCanSee } from "./hearing.js";
+import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
@@ -22,7 +22,7 @@ import { full, usableLight, wardCount, remainingLightStuns } from "./inventory.j
 import { boost, walkSeconds, guardCanStun } from "./abilities.js";
 import { goldProtected } from "./ghost-perks.js";
 import { hunters as roundHunters,asHunter } from "./hunters.js";
-import {exitOpeningState} from "./exit-opening.js";
+import {exitOpeningState,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
 
 // The bot remembers only symbols it actually saw. It submits the same
 // per-revision button packet as a touch player and never calls complete().
@@ -166,7 +166,7 @@ function escapeCost(game,p,o,b){
   }
   // Completed exits need no additional work. Partially opened routes
   // cost only their remaining host-observable time, not another full opening.
-  const rem=50-exitOpeningState(game,id).elapsed;
+  const rem=(EXIT_OPEN_SECONDS-exitOpeningState(game,id).elapsed)/(isArena(game)?exitWorkRate(p):1);
   const work=complete?0:rem+(o.key.endsWith("Key")?20:0);
   return walkSeconds(p,length)+work+(danger?12:0);
 }
@@ -379,7 +379,8 @@ export function dormSurvivor(game,p,dt){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
-      return {...idle,light:true,yaw,forward:usable(game,p,back)?-.8:0};
+      const free=usable(game,p,back);
+      return {...idle,light:true,yaw,forward:free?-.8:0,skill:expert&&free&&p.job==="runner"&&!p.recharge};
     }
   }
   if(dangerous&&!p.work&&!p.exitPose&&distance(g,p)>2.65){
@@ -486,29 +487,11 @@ export function dormSurvivor(game,p,dt){
   }
   return straight&&b.job===job?rememberWalk(game,p,job.at,input,job.key):input;
 }
-const activeAnimation=new Set(["clue","panel","bell","case","radio","water","key","escape","toggle"]);
-// Attack and steering share a visible-only rank. A fixed bonus for the
-// observed target and audible last impact keeps a group from distracting the
-// ghost by crossing its path every frame, but close vulnerable foes matter.
-export function selectDormGhostTarget(game,team,{min=0,max=Infinity,filter=()=>true}={}){
-  const g=game.ghost;
-  return team.filter(([slot,p])=>{
-    const d=distance(g,p);
-    return alive(p)&&!p.shield&&ghostCanSee(g,p,game)&&d>=min&&d<=max&&filter([slot,p]);
-  }).map(pair=>{
-    const [slot,p]=pair,d=distance(g,p);
-    const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
-    const working=activeAnimation.has(p.animation?.kind);
-    const priority=isArena(game)?(p.lives===1?2:0)+(p.rescuing!=null||p.exitPose?2:0):0;
-    const score=10-d+priority+(working?1.7:0)+(recentlyHeard?.8:0)+(g.trail&&String(g.trail.slot)===String(slot)?1.1:0)
-      +(p.lives===1?.55:0);
-    return {pair,score};
-  }).sort((a,b)=>b.score-a.score||String(a.pair[0]).localeCompare(String(b.pair[0])))[0]?.pair;
-}
+export {selectPursuitTarget as selectDormGhostTarget};
 const patrol=[{x:-8,z:-9.8},{x:8,z:-9.8},{x:-8,z:9.8},{x:8,z:9.8}];
 const hunters=new WeakMap();
 export function dormHunt(game,team,dt,speed,goal=null){
-  const g=game.ghost,sensed=selectDormGhostTarget(game,team);
+  const g=game.ghost,sensed=selectPursuitTarget(game,team);
   if(goal)return direction(game,g,goal,dt,speed);
   let mind=hunters.get(g);if(!mind){mind={last:null,stuck:0,floors:0};hunters.set(g,mind);}
   if(sensed){
@@ -516,10 +499,8 @@ export function dormHunt(game,team,dt,speed,goal=null){
     g.trail={...point(p),slot,score:1,ttl:ghostProfile(g).memory};g.roam=null;
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
-    if(isArena(game)&&p.floor===g.floor&&distance(g,p)>2.2&&p.motion>1){
-      const lead={...point(p),x:p.x+p.motionX*.32,z:p.z+p.motionZ*.32};
-      if(usable(game,p,lead)&&sight(g,lead,game)&&sight(p,lead,game))return direction(game,g,lead,dt,speed);
-    }
+    const lead=isArena(game)&&interceptPoint(game,g,sensed,speed);
+    if(lead&&usable(game,p,lead))return direction(game,g,lead,dt,speed);
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;
   if(inspectCompactRoom(game,dt,g.roam&&distance(g,g.roam)<.24,goal)){
     mind.last=null;mind.stuck=0;

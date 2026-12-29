@@ -12,7 +12,7 @@ export function hearingChance(g, p, game) {
   const range=ECHO.hearing*hearingMultiplier(g);
   if (p.eliminated || !together(g, p) || distance(g, p) >= range) return 0;
   const path = walkingDistance(g, p);
-  return Math.max(0, 1 - path / range) * (sight(g, p, game?.hospital?game:undefined) ? 1 : 0.55);
+  return Math.max(0, 1 - path / range) * (sight(g, p, game) ? 1 : 0.55);
 }
 
 // The host rolls once at the impact. A heard tap marks the point of impact,

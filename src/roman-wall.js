@@ -1,3 +1,4 @@
+import {isCloaked} from "./ghost-powers.js";
 import {scoreSkillEpisode} from "./score-system.js";
 import {isArena} from "./map-scope.js";
 import {chaseAt,DROP_SECONDS} from "./chase-plan.js";
@@ -267,7 +268,7 @@ const botAttempt=new WeakMap();
 export function botRomanWall(game,p){
  if(!p.bot||!romanReady(game,p))return false;
  const now=game.team?.time||0;if(now<(botAttempt.get(p)||0))return false;
- const g=hunters(game).filter(g=>g.active&&!g.delay&&!g.stun&&!g.frozen&&g.floor===p.floor&&Math.hypot(g.x-p.x,g.z-p.z)>2.5&&Math.hypot(g.x-p.x,g.z-p.z)<5.5&&sight(p,g,game)).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
+ const g=hunters(game).filter(g=>g.active&&!g.delay&&!g.stun&&!g.frozen&&!isCloaked(g)&&g.floor===p.floor&&Math.hypot(g.x-p.x,g.z-p.z)>2.5&&Math.hypot(g.x-p.x,g.z-p.z)<5.5&&sight(p,g,game)).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
  if(!g)return false;
  botAttempt.set(p,now+1);
  const yaw=Math.atan2(p.x-g.x,p.z-g.z);

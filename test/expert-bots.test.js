@@ -1,0 +1,261 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {newGame,step} from "../src/game.js";
+import {markArena} from "../src/map-scope.js";
+import {ghosts,stunGhost} from "../src/abilities.js";
+import {beginAttack,attackTarget} from "../src/ghost-combat.js";
+import {clear,distance} from "../src/floor.js";
+import {shadowBotEnter} from "../src/shadow-skill.js";
+import {counterStep,rememberSwing,shadowBotTarget,shadowStrike,interceptPoint,motionForecast,swingBearing,selectPursuitTarget} from "../src/bot-pursuit.js";
+import {specialistDefense,evadeTactic} from "../src/arena-tactics.js";
+import {tap} from "../src/echo.js";
+import {journalistBotAim} from "../src/journalist.js";
+import {kairosBotReady,pressKairos} from "../src/kairos.js";
+import {aidBotInput,takeMedkitCache,firstAidInput,tickFirstAid} from "../src/first-aid.js";
+import {completeCaseFixture} from "./hospital-case-fixture.js";
+import {hospitalBotAssignments} from "../src/hospital-bot.js";
+import {hospitalEscapePlans} from "../src/hospital.js";
+import {botRomanWall} from "../src/roman-wall.js";
+
+const dt=.025;
+const maps={dorm:[-28,-23.5,1],hospital:[-5,-19.9,11]};
+const idle={yaw:-Math.PI/2,pitch:0,forward:0,right:0,light:false};
+function setup({map="dorm",type="shadow",role="runner",gap=4,wall=false,bot=false}={}){
+ const game=newGame([0],{map,dormV2:true,ghostType:type,difficulty:"hard",careers:{0:role},spawnRandom:()=>.35,botSlots:bot?[0]:[]});
+ markArena(game);
+ const [x,z,floor]=wall?maps[map]:map==="dorm"?[-5,-19,1]:[-6,0,11];
+ const p=game.players[0],g=game.ghost;
+ Object.assign(g,{x,z,floor,yaw:Math.PI/2,skillLock:0,active:true,wakeRemaining:0,delay:0,recharge:0});
+ Object.assign(p,{x:x+gap,z,floor,yaw:-Math.PI/2,shield:0,light:false});
+ return {game,g,p};
+}
+for(const map of Object.keys(maps)){
+ for(const forward of [0,1])test(map+": Vesper times reform against a "+(forward?"moving":"stationary")+" runner",()=>{
+  for(const gap of [2.5,3,3.5,4,4.5,5]){
+   const {game,p,g}=setup({map,gap,wall:true});
+   let bearing;
+   for(let i=0;i<136&&p.lives===2;i++){
+    step(game,{0:{...idle,forward}},dt);
+    assert.notEqual(g.attack?.outcome,"miss","first swing at "+gap+" m");
+    if(g.attack?.phase==="windup"){
+     bearing??=g.attack.yaw;
+     assert.equal(g.attack.yaw,bearing);
+     assert(!g.shadowActive&&!g.shadowReform);
+    }
+   }
+   assert.equal(p.lives,1,"hit at "+gap+" m");
+   if(forward)assert(g.shadowDashSeq>0);
+   if(!forward&&gap<=3)assert(!g.shadowDashSeq,"walking is faster");
+  }
+ });
+
+ test(map+": a cane pulse never turns a living survivor into an Osman image",()=>{
+  const {game,g,p}=setup({map,type:"doll",role:"blind",gap:1.3});
+  tap(game,p,()=>0);
+  assert.equal(typeof p.echo,"object");
+  assert(beginAttack(g));
+  for(let t=0;t<.4;t+=dt)step(game,{0:{...idle}},dt);
+  assert.equal(p.lives,1);
+  p.shield=0;p.downed={};
+  assert.equal(attackTarget(game),null);
+ });
+
+ test(map+": a bot can leave a locked swing without items or extra speed",()=>{
+  const {game,g,p}=setup({map,type:"warden",role:"medic",gap:1.25,bot:true});
+  p.items=[];
+  assert(beginAttack(g));
+  const yaw=g.attack.yaw;
+  let read=false;
+  for(let n=0;n<25&&!g.attack?.outcome;n++){
+   const start={...p};
+   step(game,{},dt);
+   read||=!!evadeTactic(game,p);
+   assert(distance(start,p)<=3.8*dt+1e-6);
+   if(g.attack?.phase==="windup")assert.equal(g.attack.yaw,yaw);
+  }
+  assert(read);
+  assert.equal(g.attack.outcome,"miss");
+  assert.equal(p.lives,2);
+ });
+}
+
+test("wait for a viable future impact, re-evaluate a stop, and respect lockouts",()=>{
+ const {game,g,p}=setup({gap:2,wall:true});
+ Object.assign(p,{motionX:3.8,motionZ:0});
+ assert.equal(shadowStrike(game,g,p,.25,4.5),null);
+ p.motionX=0;
+ assert(shadowStrike(game,g,p,.25,4.5)?.attack);
+ p.x+=3;
+ assert(shadowBotEnter(game,g,p));
+ for(const field of ["skillLock","recharge","stun"]){
+  g[field]=1;assert.equal(shadowBotEnter(game,g,p),false);g[field]=0;
+ }
+ p.motionX=-5;
+ p.x-=1;
+ assert(!shadowBotEnter(game,g,p),"save a rush when a runner is coming back");
+});
+
+test("the last Vesper sighting is a short-lived coordinate, never a hidden actor",()=>{
+ const {game,g,p}=setup({wall:true});
+ g.shadowActive=true;
+ assert.equal(shadowBotTarget(game,g,[["0",p]]),p);
+ const x=p.x;
+ p.hidden=101;p.x+=2;
+ const q=shadowBotTarget(game,g,[["0",p]]);
+ assert.equal(q.x,x);assert(!q.job&&!q.motionX);
+ assert(!shadowStrike(game,g,q,.25,4.5));
+ g.worldId=1;assert.equal(shadowBotTarget(game,g,[]),null);
+ g.worldId=0;game.team.time+=1;
+ assert.equal(shadowBotTarget(game,g,[]),null);
+});
+
+test("all six hunters shorten the lead after a reversal and ignore unseen movement",()=>{
+ for(const type of Object.keys(ghosts)){
+  const {game,g,p}=setup({type});
+  const target=["0",p];
+  Object.assign(p,{motionZ:3.8,motionX:0});
+  const a=interceptPoint(game,g,target,4.5);
+  assert(a.z>p.z,type);
+  game.team.time+=dt;p.motionZ=-3.8;
+  const b=interceptPoint(game,g,target,4.5);
+  assert(b.z<p.z&&p.z-b.z<a.z-p.z,type);
+  assert(swingBearing(game,g,target)>Math.PI/2);
+  p.hidden=101;
+  assert.equal(interceptPoint(game,g,target,4.5),null);
+  assert.equal(selectPursuitTarget(game,[target]),undefined);
+ }
+});
+
+test("only visible interruptions have priority and a wall clips the forecast",()=>{
+ const {game,g,p}=setup({wall:true});
+ const worker={...p,x:p.x+1,rescuing:1};
+ const team=[["0",p],["1",worker]];
+ assert.equal(selectPursuitTarget(game,team)[0],"1");
+ worker.hidden=101;
+ assert.equal(selectPursuitTarget(game,team)[0],"0");
+ Object.assign(p,{motionX:0,motionZ:-3.8});
+ const q=motionForecast(game,p,.6);
+ assert(clear(q.x,q.z,q.floor,true,true,game));
+ assert(q.z>p.z-1);
+ p.motionX=100;
+ assert.equal(distance(motionForecast(game,p,.5),p),0);
+});
+
+test("cloaked hunters do not trigger specialist skills or cancel safe treatment",()=>{
+ const {game,g,p}=setup({type:"blackout",role:"medic",bot:true});
+ g.power=3;p.lives=1;p.items=[];
+ assert(takeMedkitCache(game,p,game.firstAid.points[0]));
+ assert.match(aidBotInput(game,p,idle).use,/^heal:start:/);
+ g.power=0;
+ assert.equal(aidBotInput(game,p,idle).use,undefined);
+ g.power=3;
+ assert.equal(specialistDefense(game,p,g),null);
+ p.job="roman";assert(!botRomanWall(game,p));
+ p.job="journalist";assert(!journalistBotAim(game,p,idle).photoHold);
+ p.job="kairos";p.lives=2;assert(!kairosBotReady(game,p,idle));
+});
+
+test("the journalist can finish a safe exposure, but cuts it short on a direct rush",()=>{
+ const {game,g,p}=setup({type:"warden",role:"journalist",bot:true});
+ const moving={...idle,forward:1};
+ const aim=journalistBotAim(game,p,moving);
+ assert(aim.photoHold);
+ assert(Math.abs(aim.forward+1)<1e-6,"backpedal without reversing world movement");
+ g.motionX=4.5;
+ assert.equal(journalistBotAim(game,p,moving),moving);
+ g.motionX=0;g.dash={phase:"windup",yaw:Math.PI/2};
+ assert.equal(journalistBotAim(game,p,moving),moving);
+});
+
+test("a visible dive that beat the last swing earns an earlier counter for that runner only",()=>{
+ const {game,g,p}=setup({type:"osman",gap:1.2});
+ const team=[["0",p]];
+ Object.assign(p,{motionX:-3.8,motionZ:0});
+ assert(beginAttack(g));
+ const first=g.attack;
+ assert.equal(counterStep(game,g,team),null);
+ game.team.time=.075;
+ assert.equal(counterStep(game,g,team),null);
+ g.attack={phase:"recovery",outcome:"miss"};
+ rememberSwing(game,g,first);
+ const attempt=(slot,now)=>{
+  g.attack=null;assert(beginAttack(g));
+  const start=g.attack.yaw;
+  game.team.time=now;
+  assert.equal(counterStep(game,g,[[slot,p]]),null);
+  game.team.time+=.075;
+  const input=counterStep(game,g,[[slot,p]]);
+  assert.equal(g.attack.yaw,start);
+  return input;
+ };
+ assert.equal(attempt("1",2),null);
+ assert.equal(attempt("0",4)?.forward,-1);
+ assert.equal(attempt("0",10),null);
+});
+
+test("counterplay is a movement input, not instant damage or a turn after commitment",()=>{
+ const {game,g,p}=setup({type:"osman",role:"medic",gap:1.8,bot:true});
+ p.items=p.items.filter(q=>q.type!=="ward");
+ let backed=false;
+ for(let i=1;i<=16;i++){
+  const x=g.x;
+  step(game,{},dt);
+  if(i<16){
+   assert.equal(p.lives,2);
+   assert.equal(g.attack.yaw,Math.PI/2);
+   if(g.x<x)backed=true;
+  }
+ }
+ assert(backed);
+ assert.equal(p.lives,1);
+});
+
+test("a safe medic completes real timing windows and consumes one box for one heart",()=>{
+ const {game,g,p}=setup({role:"medic",bot:true});
+ g.active=false;p.items=[];
+ assert(takeMedkitCache(game,p,game.firstAid.points[0]));
+ const q=game.players[1]={...p,job:"runner",items:[],lives:1};
+ const start=aidBotInput(game,p,{...idle,forward:1});
+ assert.match(start.use,/^heal:start:1:/);
+ firstAidInput(game,p,start);
+ assert.equal(q.firstAidPose?.role,"patient");
+ for(let i=0;i<3200&&p.firstAidPose;i++){
+  tickFirstAid(game,dt,()=>.5);
+  assert(!p.firstAidPose?.penalty);
+ }
+ assert(game.firstAid.seq>=6);
+ assert.equal(q.lives,2);
+ assert.equal(p.items.length,0);
+});
+
+test("Kairos waits for danger, records a healthy anchor and rewinds a lost heart",()=>{
+ const {game,g,p}=setup({role:"kairos",bot:true,type:"doll"});
+ g.active=false;assert(!kairosBotReady(game,p,idle));
+ g.active=true;assert(kairosBotReady(game,p,idle));
+ const x=p.x;assert.equal(pressKairos(game,p),"armed");
+ p.x+=1;assert(!kairosBotReady(game,p,idle));
+ p.lives=1;assert(kairosBotReady(game,p,idle));
+ assert.equal(pressKairos(game,p),"rewound");
+ assert.equal(p.lives,2);assert.equal(p.x,x);
+ assert(!kairosBotReady(game,p,idle));
+});
+
+test("a ready electrician with the same travel time gets an unopened hospital exit",()=>{
+ const game=newGame([0,1],{map:"hospital",questEnabled:true,careers:{0:"runner",1:"electrician"},botSlots:[0,1],spawnRandom:()=>.35});
+ markArena(game);completeCaseFixture(game.hospital);game.installed=2;
+ const plan=hospitalEscapePlans(game.hospital)[0];
+ game.hospital.routeProgress[0]=plan.prep.length;
+ for(const p of Object.values(game.players))Object.assign(p,{x:plan.exit.x,z:plan.exit.z,floor:plan.exit.floor});
+ const allocation=hospitalBotAssignments(game);
+ assert.equal(allocation.get("1")?.kind,"leaveSite");
+ assert.equal(allocation.get("1")?.route,0);
+ assert.notEqual(allocation.get("0")?.route,0);
+});
+
+test("Evelyn recovers from the same ward sooner without pressing an active skill",()=>{
+ for(const type of ["doll","warden"]){
+  const {game,g}=setup({type});
+  assert(stunGhost(game,3.5));
+  assert(Math.abs(g.stun-(type==="doll"?1.4:3.5))<1e-6);
+ }
+});

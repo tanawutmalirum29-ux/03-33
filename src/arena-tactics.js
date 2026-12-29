@@ -1,11 +1,16 @@
 // Offline exhibition policy. The caller supplies only the current visible
 // opponent. Movement, charges, collision and damage still run in game.step.
-import {guardCanStun,GUARD_DASH} from "./abilities.js";
+import {boost,guardCanStun,GUARD_DASH} from "./abilities.js";
 import {magicianReady,magicianInvisible} from "./magician.js";
-import {noviceBotReady} from "./novice-field.js";
-import {clear,distance} from "./floor.js";
+import {noviceBotReady,noviceSlow} from "./novice-field.js";
+import {clear,distance,sight} from "./floor.js";
 import {goldProtected} from "./ghost-perks.js";
-import {dashProtected} from "./ghost-powers.js";
+import {hunters} from "./hunters.js";
+import {samePhotoDimension} from "./world-dimension.js";
+import {wardCount} from "./inventory.js";
+import {attackRules,ATTACK_WALK_FACTOR} from "./ghost-combat.js";
+import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
+import {isCloaked,dashProtected} from "./ghost-powers.js";
 
 function lane(game,p,yaw,length){
   for(let d=.12;d<length+.12;d+=.12){
@@ -13,9 +18,87 @@ function lane(game,p,yaw,length){
   }
   return length;
 }
+
+// Rely on an observable commitment. Reuse the chosen turn for that swing
+// while the lane stays open, instead of swapping left and right every frame.
+const decisions=new WeakMap();
+export function evadeTactic(game,p){
+  const plan=decisions.get(p);
+  return plan?.until>game.team.time?plan.text:null;
+}
+function commit(game,p,action,input,text){
+  decisions.set(p,{action,input,text,until:game.team.time+.45});
+  return input;
+}
+function otherThreat(game,p,g){
+  return hunters(game).find(h=>h!==g&&h.active&&h.hearts!==0&&!h.stun&&!h.frozen&&!h.delay&&!isCloaked(h)
+    &&samePhotoDimension(h,p)&&distance(h,p)<7&&sight(p,h,game));
+}
+function strafe(game,p,g,rush){
+  const a=rush.yaw,dx=p.x-g.x,dz=p.z-g.z;
+  if(dx*Math.sin(a)+dz*Math.cos(a)<=0||Math.abs(dx*Math.cos(a)-dz*Math.sin(a))>=1.65)return null;
+  const other=otherThreat(game,p,g);
+  const score=sign=>{
+    const yaw=a-sign*Math.PI/2,d=lane(game,p,yaw,2);
+    if(d<.65)return -Infinity;
+    const space=other?Math.hypot(p.x-Math.sin(yaw)*d-other.x,p.z-Math.cos(yaw)*d-other.z):0;
+    return d+Math.min(3,space)*.5;
+  };
+  const left=score(-1),right=score(1);
+  if(!Number.isFinite(Math.max(left,right)))return null;
+  const input={yaw:a,pitch:0,forward:0,right:right>left?1:-1,skill:p.job==="runner"&&!p.recharge};
+  return commit(game,p,rush,input,g.dash?"หลบออกข้างแนวพุ่ง":"เปลี่ยนเลนหนีแนวพุ่งเงา");
+}
+
+// Estimate the margin outside the locked arc at first contact and through
+// follow-through. A hunter can still walk towards a visible target. At arm's
+// length, crossing behind can beat backing straight away from a faster foe.
+function evadeSwing(game,p,g){
+  const a=g.attack;
+  if(!a||a.fromDash||a.phase!=="windup"||distance(g,p)>attackRules(g).reach+.8)return null;
+  const old=decisions.get(p);
+  if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24)return old.input;
+  const r=attackRules(g),s=Math.sin(a.yaw),c=Math.cos(a.yaw),half=r.angle*Math.PI/360;
+  const other=otherThreat(game,p,g);
+  const sprint=p.job==="runner"&&!p.recharge;
+  const speed=HUMAN_WALK*boost(sprint?{...p,power:1}:p),pace=BASE_SPEED*boost(g)*noviceSlow(game,g)*ATTACK_WALK_FACTOR;
+  const span=a.remaining+r.strike;
+  let best=null;
+  for(const offset of [Math.PI,1.57,-1.57,1,-1,.55,-.55,0,2.25,-2.25]){
+    const yaw=a.yaw+offset,ux=-Math.sin(yaw),uz=-Math.cos(yaw);
+    const room=lane(game,p,yaw,speed*span+.35);
+    if(room<.23)continue;
+    let x=g.x,z=g.z,margin=Infinity;
+    for(let t=0;t<span-1e-8;){
+      const dt=Math.min(.05,span-t,t<a.remaining?a.remaining-t:Infinity);
+      t+=dt;
+      const advance=Math.min(room,t*speed);
+      let dx=p.x+ux*advance-x,dz=p.z+uz*advance-z;
+      const d=Math.hypot(dx,dz),along=dx*s+dz*c;
+      if(!magicianInvisible(p)&&d>.95&&d<=r.reach+.8&&along>=d*Math.cos(half)){
+        const step=Math.min(pace*dt,d);
+        x+=step*dx/d;z+=step*dz/d;
+        dx*=1-step/d;dz*=1-step/d;
+      }
+      if(t>=a.remaining-1e-8){
+        const edge=Math.abs(dx*c-dz*s)*Math.cos(half)-(dx*s+dz*c)*Math.sin(half);
+        margin=Math.min(margin,Math.max(edge,Math.hypot(dx,dz)-r.reach));
+      }
+    }
+    const end=Math.min(room,speed*span);
+    const extra=other?Math.min(0,Math.hypot(p.x+ux*end-other.x,p.z+uz*end-other.z)-attackRules(other).reach-.5):0;
+    const score=margin+extra+room*.07;
+    if(!best||score>best.score)best={yaw,score};
+  }
+  if(!best)return null;
+  return commit(game,p,a,{yaw:best.yaw,pitch:0,forward:1,right:0,skill:sprint},
+    Math.cos(best.yaw-a.yaw)>.3?"วิ่งสวนออกหลังวงฟาด":"หักหลบออกจากวงฟาด");
+}
+
 export function specialistDefense(game,p,g){
   const d=distance(p,g),yaw=Math.atan2(p.x-g.x,p.z-g.z);
   const input={yaw,pitch:0,forward:0,right:0};
+  if(p.shield||p.downed||p.hidden||g.stun||g.frozen||isCloaked(g))return null;
   if(p.guardDash)return {...input,yaw:p.guardDash.yaw};
   // Spend a limited charge only when it will actually catch the hunter.
   if(noviceBotReady(game,p))return {...input,skill:true,forward:lane(game,p,yaw+Math.PI,.6)>=.6?-1:0};
@@ -29,14 +112,15 @@ export function specialistDefense(game,p,g){
     const right=lane(game,p,heading-Math.PI/2,1)>lane(game,p,heading+Math.PI/2,1)?1:-1;
     return {...input,yaw:heading,skill:true,right};
   }
-  // Read the committed dash bearing, then strafe toward the longer open
-  // lane. Don't burn wards against a protected travelling dash.
-  if(g.dash&&g.dash.phase!=="impact"){
-    const a=g.dash.yaw,dx=p.x-g.x,dz=p.z-g.z;
-    if(dx*Math.sin(a)+dz*Math.cos(a)>0&&Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<1.65){
-      const left=lane(game,p,a+Math.PI/2,2),right=lane(game,p,a-Math.PI/2,2);
-      if(Math.max(left,right)>.65)return {...input,yaw:a,right:right>left?1:-1,skill:p.job==="runner"&&!p.recharge};
-    }
+  // Don't surrender an immediate, legal stop to a speculative dodge.
+  const canStop=wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&!magicianInvisible(p);
+  if((g.dash&&g.dash.phase!=="impact")||(g.shadowRush&&!canStop)){
+    const dodge=strafe(game,p,g,g.dash||g.shadowRush);
+    if(dodge)return dodge;
+  }
+  if(!canStop){
+    const evade=evadeSwing(game,p,g);
+    if(evade)return evade;
   }
   // Leave the decoy to draw pursuit. Sprint out of a protected hunter's
   // reach instead of revealing the real body with a flashlight.
