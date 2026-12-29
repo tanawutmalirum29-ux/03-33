@@ -8,6 +8,8 @@ import {questView} from "./quest-work.js";
 import {hospitalBotAssignmentSnapshot,hospitalSupportSnapshot} from "./hospital-bot.js";
 import {hospitalCaseProgress} from "./hospital.js";
 import {listenBot,takeBotInput} from "./bot-input.js";
+import {evadeTactic} from "./arena-tactics.js";
+import {pursuitTactic} from "./bot-pursuit.js";
 import {skillOf} from "./abilities.js";
 import {completedWork,dormTask} from "./dorm-quests.js";
 import {observeDormBotAllocation} from "./dorm-ai.js";
@@ -65,6 +67,12 @@ function tactic(game,p,slot){
   if(p.animation?.kind==="romanBuild")return "ตั้งกำแพงขวางทางไล่ล่า";
   if(p.rescuing!=null)return "ยืนนิ่งเพื่อช่วยเพื่อนลุก";
   if(p.exitPose)return "เปิดทางหนีให้ทีม";
+  const escape=evadeTactic(game,p);
+  if(escape)return escape;
+  if(p.type&&(!p.attack||p.attack.phase==="windup")){
+    const action=pursuitTactic(game,p);
+    if(action)return action;
+  }
   if(p.guardDash||p.power>0||p.dash||p.cursedSwapRemaining||p.shadowActive||p.osmanPhoto)
     return skillTips[p.job??p.type]??skillOf(p).skill;
   if(p.type){

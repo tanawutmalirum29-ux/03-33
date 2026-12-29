@@ -1,6 +1,8 @@
 // Host-owned camera focus. Input describes only the held button + ordinary
 // aim; no remote target, elapsed time, stun, or reveal is accepted.
 import { distance,sight } from "./floor.js";
+import {isArena} from "./map-scope.js";
+import {attackRules} from "./ghost-combat.js";
 import { height } from "./stairs.js";
 import { hunters } from "./hunters.js";
 import { isCloaked } from "./ghost-powers.js";
@@ -64,5 +66,17 @@ export function journalistBotAim(game,p,input){
  const g=visible[0];
  if(!g||distance(p,g)<3.2)return input;
  const {yaw,pitch}=angles(p,g);
+ if(isArena(game)){
+  // Keep moving while aiming. Abandon focus if the approaching hunter can
+  // reach us before the remaining exposure, or a lateral dodge is needed.
+  const closing=((p.x-g.x)*(g.motionX||0)+(p.z-g.z)*(g.motionZ||0))/distance(p,g);
+  const time=JOURNALIST.focus-(locked.get(p)===g?p.photoProgress||0:0);
+  if(g.dash||g.shadowRush||g.shadowActive||g.attack?.phase==="windup")return input;
+  const turn=yaw-(input.yaw??p.yaw),c=Math.cos(turn),s=Math.sin(turn);
+  const f=input.forward??0,r=input.right??0,forward=c*f-s*r,right=s*f+c*r;
+  const retreat=Math.max(0,-forward)*(p.motion||0);
+  if(distance(p,g)-attackRules(g).reach<(closing-retreat)*time)return input;
+  return {...input,yaw,pitch,photoHold:true,forward,right,skill:false};
+ }
  return {...input,yaw,pitch,photoHold:true,forward:0,right:0,skill:false};
 }

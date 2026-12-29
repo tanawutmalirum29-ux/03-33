@@ -1,3 +1,4 @@
+import {isCloaked} from "./ghost-powers.js";
 import {distance,sight,clear,locationLabel} from "./floor.js";
 import {onStair} from "./stairs.js";
 import {hospitalStairAt,hospitalLiftDoorBlocks} from "./hospital-plan.js";
@@ -112,7 +113,7 @@ export function kairosView(g,viewer,{authoritative=false}={}){
 }
 export function kairosBotReady(g,p,input){
  if(!p.bot||!input||input.use||input.ward||input.drop||!kairosCanPress(g,p))return false;
- const r=personal(g,p),near=hunters(g).filter(h=>h.active&&h.hearts!==0&&samePhotoDimension(h,p)&&distance(h,p)<7&&sight(h,p,g));
+ const r=personal(g,p),near=hunters(g).filter(h=>h.active&&!h.delay&&h.hearts!==0&&!isCloaked(h)&&samePhotoDimension(h,p)&&distance(h,p)<7&&sight(h,p,g));
  if(!r?.anchor)return near.length>0&&p.lives>=2;
  const a=r.anchor;if(p.lives<a.lives)return true;
  return remaining(g,r)<1.2&&near.some(h=>distance(h,p)<3)&&Math.hypot(p.x-a.x,p.z-a.z)>5;

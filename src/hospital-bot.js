@@ -1,4 +1,5 @@
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
+import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {specialistDefense} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
 import {isArena,isCompact} from "./map-scope.js";
@@ -10,7 +11,7 @@ import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
-import {exitOpeningState,exitIsOpen} from "./exit-opening.js";
+import {exitOpeningState,exitIsOpen,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
 import { rescueSecondsLeft, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
@@ -307,7 +308,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
       return {...input,ward:true,light:false};
     // The same skill/torch restrictions apply to all roles. A charged
     // beam must really face the hunter; it is off outside perceived danger.
-    if(!p.recharge&&(p.job==="runner"||p.job==="blind"))input.skill=true;
+    if(!p.recharge&&(p.job==="runner"||p.job==="blind"&&!expert))input.skill=true;
     input.light=!tactic?.flee&&usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
     if(game.questEnabled===true&&d<5.2&&!guardReady)retreat=retreatPoint(game,p,hunter);
   }
@@ -431,7 +432,13 @@ export function hospitalBotAssignments(game){
   }
   const pairs=[];
   for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
-    objectives.get(slot).forEach((q,index)=>{if(!reserved(q))pairs.push({slot,q,cost:taskCost(p,q)+index*.2/RULES.walk+(q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)+(hospitalRequiredTask(game,q)?0:2000)});});
+    objectives.get(slot).forEach((q,index)=>{
+      if(reserved(q))return;
+      const opening=isArena(game)&&q.kind==="leaveSite"&&!exitIsOpen(h,q.route)
+        ?(EXIT_OPEN_SECONDS-exitOpeningState(h,q.route).elapsed)/exitWorkRate(p):0;
+      pairs.push({slot,q,cost:taskCost(p,q)+opening+index*.2/RULES.walk+
+        (q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)+(hospitalRequiredTask(game,q)?0:2000)});
+    });
   }
   pairs.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(taskKey(game,a.q)).localeCompare(String(taskKey(game,b.q))));
   for(const {slot,q} of pairs)assign(slot,q);
@@ -493,14 +500,15 @@ function patrol(game){
 }
 export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
-  const sensed=team.find(([,p])=>ghostCanSee(g,p,game));
+  const sensed=isArena(game)?selectPursuitTarget(game,team):team.find(([,p])=>ghostCanSee(g,p,game));
+  const lead=!goal&&isArena(game)&&sensed&&interceptPoint(game,g,sensed,botChaseSpeed(game)*scale*boost(g));
   if(sensed){const [slot,target]=sensed;g.trail={x:target.x,z:target.z,floor:target.floor,slot,ttl:ghostProfile(g).memory};}
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   const arrived=g.roam&&distance(g,g.roam)<1;
   if(inspectCompactRoom(game,dt,arrived,goal))return;
   if(!g.roam||(g.roamClock-=dt)<=0||arrived){g.roam=patrol(game);g.roamClock=24;}
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
-  const {at,use,walkingStairs}=leg(game,g,goal||g.trail||g.roam);
+  const {at,use,walkingStairs}=leg(game,g,goal||lead||g.trail||g.roam);
   if(!at)return;
   if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port?.id===at.id&&startTravel(game,g,use))return;
   let n=walkingStairs?at:hospitalWaypoint(g,at,game);

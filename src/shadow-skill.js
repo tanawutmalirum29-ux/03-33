@@ -1,11 +1,14 @@
-import {HUNTER_SCALE} from "./movement-speeds.js";
+import {BASE_SPEED,HUNTER_SCALE} from "./movement-speeds.js";
 import {beginScoreSkill} from "./score-system.js";
 // All position, dash success, cooldown, and attack handoff are decided by
 // the round host. Input is just a tap/direction, never a client destination.
 import {inShadowZone,shadowStep,inspectShadowDash,findShadowEntry,shadowBoundaryNormal,shadowRushStep,settleShadowLanding,SHADOW_DASH_DISTANCE,SHADOW_ENTRY_DISTANCE,SHADOW_STEP} from "./shadow-zone.js";
 import {skillCooldown} from "./ghost-perks.js";
 import {hunterSkillLocked} from "./hunter-skill-lock.js";
-import {distance} from "./floor.js";
+import {distance,sight} from "./floor.js";
+import {attackRules,attackYaw,meleeBarrierBlocked} from "./ghost-combat.js";
+import {pursuitLead,pursuitNote,shadowStrike} from "./bot-pursuit.js";
+export {shadowBotTarget} from "./bot-pursuit.js";
 import {ghostCanSee} from "./hearing.js";
 const travel=.30/HUNTER_SCALE;
 export const SHADOW=Object.freeze({distance:SHADOW_DASH_DISTANCE,entryDistance:SHADOW_ENTRY_DISTANCE,travel,gap:.10,cooldown:20,reform:.25,speed:SHADOW_DASH_DISTANCE/travel,walkEscape:.60,walkEscapeSeconds:.35});
@@ -143,49 +146,89 @@ export function tickShadowReform(g,dt){
  return "waiting";
 }
 export function shadowGapTick(g,dt){if(!g.shadowRush&&g.shadowGap>0)g.shadowGap=Math.max(0,g.shadowGap-dt);}
-export function shadowBotTarget(game,g,team){
- const visible=team.find(([,p])=>ghostCanSee(g,p,game));
- return visible?.[1]??(g.trail&&g.trail.floor===g.floor?g.trail:null);
+// Save the power for a chase where entering the strip actually gains ground.
+// Off-strip entry costs a full rush plus its landing gap before the next dash.
+const nextProbe=new WeakMap();
+export function shadowBotEnter(game,g,target,pace=BASE_SPEED){
+ if(g.recharge||!canUse(g)||!target?.job||!ghostCanSee(g,target,game))return false;
+ const d=distance(g,target),r=attackRules(g);
+ if(d<=r.reach||meleeBarrierBlocked(game,g,target))return false;
+ const onStrip=inShadowZone(game,g);
+ const now=game.team?.time??0;
+ if(!onStrip&&(g.difficulty==="easy"||now<(nextProbe.get(g)??0)))return false;
+ const time=SHADOW.travel+SHADOW.gap,lead=pursuitLead(game,g,target,time);
+ const closing=distance(g,lead)-pace*time;
+ if(closing<=r.reach)return false; // incoming target or already a short walk
+ if(onStrip)return true;
+ nextProbe.set(g,now+.2);
+ if(distance(g,lead)<d+.3)return false;
+ const entry=findShadowEntry(game,g);
+ if(!entry||!sight(entry.end,lead,game))return false;
+ const future=pursuitLead(game,g,target,time*2+SHADOW.travel);
+ const dash=inspectShadowDash(game,entry.end,attackYaw(entry.end,future));
+ if(!dash.success||dash.distance<SHADOW.distance*.75)return false;
+ // Compare a two-rush pursuit against walking for the same time.
+ const tail=inspectShadowDash(game,dash.end,attackYaw(dash.end,future));
+ if(!tail.success||distance(tail.end,future)>=distance(g,future)-pace*(2*time+SHADOW.travel))return false;
+ pursuitNote(game,g,"เกาะผนังเพื่อเร่งตามแนววิ่ง");
+ return true;
 }
-export function shadowBotIntent(game,g,target){
- if(!target||!Number.isFinite(target.x))return {cancel:true};
- const bearing=Math.atan2(target.x-g.x,target.z-g.z),range=distance(g,target);
- if(target.job&&range<=2.1&&ghostCanSee(g,target,game))return {attack:true,yaw:bearing};
+
+const angles=[0,.38,-.38,.8,-.8,1.57,-1.57,2.35,-2.35,Math.PI];
+export function shadowBotIntent(game,g,target,pace=BASE_SPEED){
+ if(!target||!Number.isFinite(target.x)||target.job&&!ghostCanSee(g,target,game))return {cancel:true};
+ const strike=shadowStrike(game,g,target,SHADOW.reform,pace);
+ if(strike){
+  pursuitNote(game,g,"คืนร่างเพื่อฟาดดักทาง");
+  return strike;
+ }
  if(g.shadowRush||g.shadowGap>1e-8)return {};
- if(g.shadowBotWalk?.remaining>0){return {walk:true,yaw:g.shadowBotWalk.yaw};}
- // The first leg is chosen from collision-valid landings; a small beam
- // search looks around corners rather than stopping at the closest wall.
- const angles=[0,.38,-.38,.8,-.8,1.57,-1.57,2.35,-2.35,Math.PI];
+ if(g.shadowBotWalk?.remaining>0)return {walk:true,yaw:g.shadowBotWalk.yaw};
+ const bearing=attackYaw(g,target),range=distance(g,target);
+ // Score each landing against where the visible runner could be by then.
+ // Retain the direct bearing and wall tangent as alternatives at corners.
  let frontier=[{end:g,first:null,score:0}],best=null;
  const seen=new Set([Math.round(g.x*4)+":"+Math.round(g.z*4)+":"+g.floor]);
  for(let depth=0;depth<3;depth++){
-  const next=[];
+  const next=[],lead=pursuitLead(game,g,target,SHADOW.travel+depth*(SHADOW.travel+SHADOW.gap)+SHADOW.reform);
   for(const node of frontier){
-   const heading=Math.atan2(target.x-node.end.x,target.z-node.end.z);
-   for(const angle of angles){
-    const yaw=heading+angle,p=inspectShadowDash(game,node.end,yaw);
+   const heading=attackYaw(node.end,lead);
+   const normal=shadowBoundaryNormal(game,node.end);
+   const options=angles.map(a=>heading+a);
+   if(normal){
+    const tangent=Math.atan2(normal.z,-normal.x);
+    options.push(tangent,tangent+Math.PI);
+   }
+   options.push(attackYaw(node.end,target));
+   const tried=new Set();
+   for(const yaw of options){
+    const dir=Math.round(Math.sin(yaw)*100)+":"+Math.round(Math.cos(yaw)*100);
+    if(tried.has(dir))continue;
+    tried.add(dir);
+    const p=inspectShadowDash(game,node.end,yaw);
     if(!p.success)continue;
     const key=Math.round(p.end.x*4)+":"+Math.round(p.end.z*4)+":"+p.end.floor;
     if(seen.has(key))continue;seen.add(key);
-    const score=range-distance(p.end,target)-depth*.12;
+    const gain=distance(g,lead)-distance(p.end,lead);
+    const blocked=!sight(p.end,lead,game)||meleeBarrierBlocked(game,p.end,lead);
+    const score=gain-depth*.35-(blocked?1:0);
     const candidate={end:p.end,first:node.first??yaw,score};
     next.push(candidate);
     if(!best||score>best.score)best=candidate;
    }
   }
   frontier=next.sort((a,b)=>b.score-a.score).slice(0,2);
-  // If a legal first leg already moves materially closer, do not spend
-  // extra host CPU on speculative legs. Only plan around blocked corners.
-  if(!frontier.length||best?.score>range-2.1||depth===0&&best?.score>.75)break;
+  if(!frontier.length||best?.score>.75)break;
  }
- if(best&&best.score>-.22){
+ if(best&&best.score>.05){
   let yaw=best.first;
-  // Easy bots occasionally misjudge, but obey the same host checks.
   if(g.difficulty==="easy"&&Math.random()<.06)yaw+=.6;
+  pursuitNote(game,g,!target.job?"ตามตำแหน่งที่เห็นล่าสุด":
+   range<=attackRules(g).reach?"รอให้ใกล้อีกก่อนคืนร่าง":
+   Math.cos(yaw-bearing)<.98?"พุ่งตัดแนววิ่งตามขอบผนัง":"พุ่งตามเงาเพื่อปิดระยะ");
   return {dash:true,yaw};
  }
- // If the long leap is impossible, follow a short legal strip segment
- // toward the target. Recheck every substep during the actual host walk.
+ // If the long leap is impossible, follow a short legal strip segment.
  let walking=null,walkScore=0;
  for(const angle of angles){
   const yaw=bearing+angle;let p=g,valid=true;
@@ -194,5 +237,6 @@ export function shadowBotIntent(game,g,target){
   if(valid&&progress>walkScore+.001){walking={walk:true,yaw};walkScore=progress;}
  }
  if(walking){g.shadowBotWalk={yaw:walking.yaw,remaining:.075};return walking;}
+ pursuitNote(game,g,"ออกจากเงาเมื่อไปต่อทางผนังไม่ได้");
  return {cancel:true};
 }

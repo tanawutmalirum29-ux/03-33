@@ -1,3 +1,4 @@
+import {isCloaked} from "./ghost-powers.js";
 import {scoreEvent} from "./score-system.js";
 // Round authority owns boxes, target reservations, clocks and timing challenges.
 // Clients send only target/item/attempt IDs; nothing can assert progress or a hit.
@@ -116,11 +117,11 @@ export function tickFirstAid(g,dt,random=Math.random){
 }
 export function aidBotInput(g,p,input){
  if(!p.bot||!input)return input;
- if(p.firstAidPose&&![g.ghost,g.partner].some(h=>h?.active&&h.floor===p.floor&&distance(h,p)<5&&sight(h,p,g)))return {...input,forward:0,right:0,use:false,ward:false,skill:false,drop:false};
+ if(p.firstAidPose&&![g.ghost,g.partner].some(h=>h?.active&&!isCloaked(h)&&h.floor===p.floor&&distance(h,p)<5&&sight(h,p,g)))return {...input,forward:0,right:0,use:false,ward:false,skill:false,drop:false};
  if(p.job!=="medic")return input;
  const m=p.items.find(i=>i.type==="medkit");
  if(!m)return input;
  const target=Object.keys(g.players).find(id=>canFirstAid(g,p,id,m.id));
- if(target!=null&&!input.ward&&![g.ghost,g.partner].some(h=>h?.active&&h.floor===p.floor&&distance(h,p)<7&&sight(h,p,g)))return {...input,forward:0,right:0,use:`heal:start:${target}:${m.id}`,skill:false,drop:false};
+ if(target!=null&&!input.ward&&![g.ghost,g.partner].some(h=>h?.active&&!isCloaked(h)&&h.floor===p.floor&&distance(h,p)<7&&sight(h,p,g)))return {...input,forward:0,right:0,use:`heal:start:${target}:${m.id}`,skill:false,drop:false};
  return input;
 }
