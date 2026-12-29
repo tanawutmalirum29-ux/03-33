@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {newGame,step,stateFor,removePlayer} from "../src/game.js";
 import {BLOOD_TRAIL,bloodMarksFor,tickBloodTrails} from "../src/blood-trail.js";
 import {clear,sight} from "../src/floor.js";
+import {HUMAN_WALK} from "../src/movement-speeds.js";
 const dt=.025,idle={yaw:0,pitch:0,forward:0,right:0,light:false,run:false};
 const tick=(g,n,control={})=>{for(let i=0;i<n;i++)step(g,Object.fromEntries(Object.entries(control).map(([k,v])=>[k,{...idle,...v}])),dt);};
 function fixture(dual=false){
@@ -17,7 +18,8 @@ function fixture(dual=false){
 test("actual wounded movement paints a distance-limited fading 10m trail, healthy movement paints none",()=>{
  const {g,p,q}=fixture();
  p.lives=2;p.hits=0;tick(g,15,{0:{forward:1}});assert.equal(bloodMarksFor(g,p).length,0);
- p.lives=1;p.hits=1;tick(g,96,{0:{forward:1,run:true}});
+ p.lives=1;p.hits=1;const startZ=p.z;tick(g,Math.ceil(10.6/(HUMAN_WALK*dt)),{0:{forward:1,run:true}});
+ assert(Math.abs(p.z-startZ)>10,"walk long enough to measure the actual 10m limit");
  const marks=bloodMarksFor(g,p);
  assert(marks.length>=10&&marks.length<=BLOOD_TRAIL.limit);
  assert(marks.every(m=>m.floor===p.floor&&Math.hypot(m.x-p.x,m.z-p.z)<=BLOOD_TRAIL.path+.02));

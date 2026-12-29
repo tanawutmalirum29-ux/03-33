@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
+import {HUNTER_FAST_GAIT} from "../src/movement-speeds.js";
 import {makeGhostModel,poseGhost} from "../src/ghost-models.js";
 const mats={plain:new T.MeshBasicMaterial(),neon:new T.ShaderMaterial({uniforms:{glowGain:{value:1}}})};
 const directions=[[0,1],[0,-1],[1,0],[-1,0],[Math.SQRT1_2,Math.SQRT1_2]];
@@ -32,19 +33,19 @@ test("Blackout's smoke trails the real travel direction at glide and sprint spee
 
 test("Blackout keeps the old world-space wake during a fast ninety degree pivot, then settles and freezes exactly",()=>{
  const root=makeGhostModel(mats,"blackout"),r=root.userData.rig;
- for(let i=0;i<100;i++)poseGhost(root,{active:true,moving:5.8,motionX:0,motionZ:5.8,modelYaw:0},1/60,i/60);
+ for(let i=0;i<100;i++)poseGhost(root,{active:true,moving:HUNTER_FAST_GAIT,motionX:0,motionZ:HUNTER_FAST_GAIT,modelYaw:0},1/60,i/60);
  const g=r.blackoutGlide,oldWake=g.wakeVZ;
  assert(oldWake>5);
- root.rotation.y=Math.PI/2;poseGhost(root,{active:true,moving:5.8,motionX:5.8,motionZ:0,modelYaw:Math.PI/2},1/60,2);
+ root.rotation.y=Math.PI/2;poseGhost(root,{active:true,moving:HUNTER_FAST_GAIT,motionX:HUNTER_FAST_GAIT,motionZ:0,modelYaw:Math.PI/2},1/60,2);
  assert(g.wakeVZ>oldWake*.85&&g.wakeVX<1,"smoke retains the old world path at the pivot");
- for(let i=0;i<120;i++)poseGhost(root,{active:true,moving:5.8,motionX:5.8,motionZ:0,modelYaw:Math.PI/2},1/60,2+i/60);
+ for(let i=0;i<120;i++)poseGhost(root,{active:true,moving:HUNTER_FAST_GAIT,motionX:HUNTER_FAST_GAIT,motionZ:0,modelYaw:Math.PI/2},1/60,2+i/60);
  assert(g.tailZ<-.35&&Math.abs(g.tailX)<.025);
  for(let i=0;i<150;i++)poseGhost(root,{active:true,moving:0,motionX:0,motionZ:0,modelYaw:Math.PI/2},1/60,4+i/60);
  assert(Math.hypot(g.tailX,g.tailZ)<.01,"wake settles after braking");
  assert(bounds(root).min.y>.07);
  const before=g.cloth.map(c=>Array.from(c.attr.array)),pose=()=>{const out=[];root.traverse(o=>out.push(...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray()));return out;};
  const transforms=pose(),gain=r.glowGain.value;
- poseGhost(root,{active:true,frozen:true,moving:5.8,motionX:0,motionZ:5.8,windup:.4,power:2},.12,10);
+ poseGhost(root,{active:true,frozen:true,moving:HUNTER_FAST_GAIT,motionX:0,motionZ:HUNTER_FAST_GAIT,windup:.4,power:2},.12,10);
  assert.deepEqual(g.cloth.map(c=>Array.from(c.attr.array)),before);
  assert.deepEqual(pose(),transforms);assert.equal(r.glowGain.value,gain);
 });

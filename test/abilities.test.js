@@ -169,9 +169,10 @@ test("both roles can stop, reverse and walk continuously up and down both flight
     const p = slot ? game.ghost : game.players[0];
     game.ghost.active=true;game.ghost.floor=3;
     function walk(target) {
-      for (let n=0; n<160 && Math.hypot(p.x-target.x,p.z-target.z) > 0.06; n++) {
-        const h = height(p);
-        act(game,{forward:1, yaw:Math.atan2(p.x-target.x,p.z-target.z)},slot);
+      const slice=dt/2, pace=slot?RULES.ghostSpeed:RULES.walk;
+      for (let n=0; n<320 && Math.hypot(p.x-target.x,p.z-target.z) > 0.06; n++) {
+        const h = height(p),gap=Math.hypot(p.x-target.x,p.z-target.z);
+        step(game,{[slot]:{...idle,forward:Math.min(1,gap/(pace*slice)),yaw:Math.atan2(p.x-target.x,p.z-target.z)}},slice);
         assert(Math.abs(height(p)-h)<0.06, "height must be continuous");
       }
       assert(Math.hypot(p.x-target.x,p.z-target.z)<0.06);
