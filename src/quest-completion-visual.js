@@ -25,12 +25,14 @@ export function createQuestCompletionMarkers(scene){
       mat.color.setHex(q.inactive?0xc7a4ff:q.failed?0xff285e:0xff7950);
       group.children[1].visible=group.children[2].visible=!(q.failed||q.inactive);
       group.children[3].visible=group.children[4].visible=!!(q.failed||q.inactive);
-      group.position.set(q.x,height({...q,v2:!!game.dorm})+(q.inactive?2.3:1.2),q.z);
+      group.position.set(q.x,height({...q,v2:!!game.dorm})+(q.inactive?.95:1.2),q.z);
       group.quaternion.copy(camera.quaternion);
       // Give distance a modest size compensation without altering world
       // anchor, or exposing a location on another floor.
       const d=group.position.distanceTo(camera.position);
-      group.scale.setScalar(Math.max(1,Math.min(3,d/12)));
+      // The real overhead clock is the hero visual. Keep the through-wall
+      // location pin below it and smaller so it cannot cover the dial.
+      group.scale.setScalar(Math.max(q.inactive?.65:1,Math.min(q.inactive?1.35:3,d/12)));
       mat.opacity=Math.min(.95,.4+q.ttl*.25);
     });
   }
