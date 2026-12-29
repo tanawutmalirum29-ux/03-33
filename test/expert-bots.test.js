@@ -621,3 +621,55 @@ test("public completion-map search scales reaction and never changes geometry or
    if(level==="easy")assert.equal(later,null);else assert(later&&choices.some(q=>q.x===later.x&&q.z===later.z));
  }
 });
+
+test("Nara holds a useful exposure lane after a real hit rather than retreating beyond sight",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const old=Math.random;let s=72091;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
+ try{
+  const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:1,hunterCount:1,survivorsLevel:"expert",huntersLevel:"hard",survivors:[{role:"journalist",perk:"composure"}],hunters:[{role:"warden",perk:"silent"}]});
+  const p=game.players[0],g=game.ghost;
+  Object.assign(g,{floor:1,x:-5,z:-19,yaw:Math.PI/2,active:true,wakeRemaining:0,delay:0,skillLock:0});
+  Object.assign(p,{floor:1,x:-1,z:-19,yaw:-Math.PI/2,shield:0,items:[]});
+  for(let i=0;i<240&&!p.photoUses&&!game.result;i++)step(game,{},dt);
+  assert.equal(p.photoUses,1);
+  assert.equal(p.lives,1,"the hit is not prevented or repaired by the camera policy");
+ }finally{Math.random=old;}
+});
+
+test("Vesper shortens a visibly reversing target forecast but preserves the faster runner case",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {scoreSnapshot}=await import("../src/score-system.js");
+ for(const [i,role,gap] of [[0,"medic",4],[1,"runner",4.3]]){
+  const old=Math.random;let s=72191+i;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
+  try{
+   const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:i===0?2:1,hunterCount:1,survivorsLevel:"hard",huntersLevel:"expert",survivors:[{role,perk:"composure"},{role:"runner",perk:"composure"}],hunters:[{role:"shadow",perk:"silent"}]});
+   const p=game.players[0],g=game.ghost;
+   Object.assign(g,{floor:1,x:-28,z:-23.5,yaw:Math.PI/2,active:true,wakeRemaining:0,delay:0,skillLock:0});
+   Object.assign(p,{floor:1,x:-28+gap,z:-23.5,yaw:-Math.PI/2,shield:0,items:[]});
+   if(game.players[1])Object.assign(game.players[1],{floor:1,x:p.x-.4,z:p.z,yaw:0,shield:0,items:[]});
+   for(let j=0;j<200&&!game.result&&!scoreSnapshot(game,g).skill;j++)step(game,{},dt);
+   assert(scoreSnapshot(game,g).skill&&scoreSnapshot(game,g).heartsHit,role);
+  }finally{Math.random=old;}
+ }
+});
+
+test("expert squad facing two hunters works required case and supply instead of optional audits",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {observeDormBotAllocation}=await import("../src/dorm-ai.js");
+ const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:8,hunterCount:2,survivorsLevel:"expert",huntersLevel:"hard"});
+ for(let i=0;i<12;i++)step(game,{},dt);
+ const goals=Object.values(game.players).map(p=>observeDormBotAllocation(game,p));
+ assert(goals.some(q=>q.key==="spare"||q.key==="tools"||q.key==="breaker"));
+ assert(goals.every(q=>!/^audit\d+$/.test(q.key??"")));
+});
+
+test("expert hospital squad reserves required case work before optional records when facing two hunters",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {currentTasks,hospitalRequiredTask}=await import("../src/hospital.js");
+ const game=createBotArena({map:"hospital",mapScope:"full",survivorCount:8,hunterCount:2,survivorsLevel:"expert",huntersLevel:"hard"});
+ const available=Object.values(game.players).flatMap(p=>currentTasks(game,p));
+ assert(available.some(t=>!hospitalRequiredTask(game,t)),"fixture actually offers optional jobs");
+ const goals=[...hospitalBotAssignments(game).values()];
+ assert(goals.length>0);
+ assert(goals.every(t=>hospitalRequiredTask(game,t)));
+});

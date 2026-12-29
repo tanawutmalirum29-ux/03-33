@@ -435,7 +435,8 @@ export function hospitalBotAssignments(game){
   const initial=h.profileId?alternatives:[unlocked[3]].filter(Boolean);
   const routes=ready.length?ready:entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
   for(const [slot,p] of entries){
-    const tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
+    let tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
+    if(survivorLevel(game).rank===3&&hunters(game).length>=2)tasks=tasks.filter(t=>hospitalRequiredTask(game,t));
     const own=routes.filter(t=>exitOpeningState(h,t.route).owner==null||String(exitOpeningState(h,t.route).owner)===String(slot));
     objectives.set(slot,(tasks.length?tasks:own).filter(t=>taskKey(game,t)!=null));
   }
@@ -461,7 +462,18 @@ export function hospitalBotAssignments(game){
     if(goals.has(slot)||p.rescuing!=null)continue;
     const previous=old?.goals.get(slot),key=taskKey(game,previous);
     const t=objectives.get(slot).find(q=>taskKey(game,q)===key);
-    if(t)assign(slot,t);
+    if(t){
+      const mayHandOff=survivorLevel(game).rank===3&&hunters(game).length>=2&&entries.length>=3&&hospitalRequiredTask(game,t)&&!hospitalCaseComplete(h)&&
+        entries.some(([other,q])=>{
+          if(other===slot||goals.has(other)||q.rescuing!=null)return false;
+          const earlier=old?.goals.get(other);
+          if(earlier&&hospitalRequiredTask(game,earlier)&&earlier.kind!=="guard")return false;
+          return objectives.get(other)?.some(o=>taskKey(game,o)===key)&&taskCost(q,t)+4<taskCost(p,t);
+        });
+      // Release a remote, unstarted reservation to an idle or optional
+      // worker already substantially closer. Actual sessions stay owned.
+      if(!mayHandOff)assign(slot,t);
+    }
   }
   const pairs=[],stations=survivorLevel(game).rank===3&&entries.some(([,p])=>p.job==="engineer"&&!p.recharge)?linkStations(game):[];
   for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){

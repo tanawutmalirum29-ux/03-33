@@ -322,13 +322,30 @@ function choose(game,p,b){
     a.work?.id,a.exitPose?.id]).filter(Boolean));
   const now=game.team.time;
   // An unclaimed public objective always beats looking for extra supplies.
+  // Large squads should hand an unstarted critical station to someone
+  // already near it, rather than reserve it for a distant runner while
+  // the team waits. Genuine active work remains exclusive.
+  const nearerBreaker=id=>{
+    if(id!=="breaker"||survivorLevel(game).rank!==3||roundHunters(game).length<2||game.dorm.humanCount<6)return false;
+    const at=target(game,id)?.stand;
+    if(!at)return false;
+    const owners=others.filter(a=>brains.get(a)?.job?.key===id);
+    if(!owners.length||owners.some(a=>estimate(a,at)<=estimate(p,at)+8))return false;
+    const own=measuredRoute(game,p,at).length;
+    return Number.isFinite(own)&&owners.every(a=>measuredRoute(game,a,at).length>own+8);
+  };
   const selectable=id=>available(game,id)&&!workOwner(game,id)&&
-    (routes.includes(id)&&done(game,id)||!reservations.has(id))&&!(b.avoid.get(id)>now);
-  let choices=visibleObjectives(game).filter(selectable);
+    (routes.includes(id)&&done(game,id)||!reservations.has(id)||nearerBreaker(id))&&!(b.avoid.get(id)>now);
+  // Against two hunters, optional audits are a costly distraction: they
+  // expose public completion markers without advancing the escape case.
+  // Expert survivors retain supply, route preparation and required work.
+  const caseOnly=survivorLevel(game).rank===3&&roundHunters(game).length>=2&&!done(game,"report");
+  const worthwhile=id=>!caseOnly||!/^audit\d+$/.test(id);
+  let choices=visibleObjectives(game).filter(id=>selectable(id)&&worthwhile(id));
   if(!done(game,"report")){const critical=choices.filter(id=>!tasks[id]?.optional);if(critical.length)choices=critical;}
   // Once all critical work has valid workers, extra hands can explore
   // optional evidence or prepare one route early instead of blocking it.
-  if(!choices.length&&!done(game,"report"))choices=recommendationObjectives(game).filter(selectable);
+  if(!choices.length&&!done(game,"report"))choices=recommendationObjectives(game).filter(id=>selectable(id)&&worthwhile(id));
   const options=choices.map(id=>({kind:"work",key:id,at:target(game,id).stand,object:target(game,id)}));
   const rescue=rescuePlan(game,p,b);
   if(rescue)return rescue;
@@ -377,7 +394,7 @@ function choose(game,p,b){
   // Do not pile onto a teammate or block the only work terminal. Spread
   // out among safe patrol points while the others progress their jobs.
   const standby=[];
-  const anchor=visibleObjectives(game).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
+  const anchor=visibleObjectives(game).filter(worthwhile).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
   for(const [x,z] of [[-8,-9.8],[8,-9.8],[-8,9.8],[8,9.8],[-19,0],[19,0]]){
     const at={x,z,floor:anchor.floor,v2:true},key="standby:"+at.floor+":"+x+":"+z;
     if(!usable(game,p,at)||reservations.has(key)||others.some(a=>a.floor===at.floor&&gap(a,at)<3)||b.avoid.get(key)>now)continue;

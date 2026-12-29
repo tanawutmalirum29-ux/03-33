@@ -351,3 +351,37 @@ test("evacuating bot on the same side of a dropped board replans instead of vaul
  assert(at.x<10,"same side route does not cross board");
  assert(!botVault(game,p,{yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:1,right:0,routeGoal:goal,routeStep:at}));
 });
+
+test("large two-hunter squad corrects a physically blocked early walking leg using the real vault",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {nextTurn}=await import("../src/dorm-path.js");
+ const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:8,hunterCount:2,survivorsLevel:"expert",huntersLevel:"hard"});
+ const p=game.players[0],w=chaseAt(game,1).pallets.find(w=>w.code==="P02");
+ for(const q of [...Object.values(game.players),game.ghost,game.partner])if(q!==p)q.x=999;
+ Object.assign(p,pad(w,1,p));assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+ Object.assign(p,{x:9.263351371246511,z:5,floor:1});
+ const goal={x:14.486,z:6,floor:1,v2:true};
+ assert(game.partner&&!game.dorm.done.includes("report"));
+ for(let i=0;i<100&&!p.vault;i++){
+   const at=nextTurn(game,p,goal),d=Math.hypot(p.x-at.x,p.z-at.z),yaw=Math.atan2(p.x-at.x,p.z-at.z);
+   const input={yaw,pitch:0,forward:Math.min(1,d/.095),right:0,routeGoal:goal,routeStep:at};
+   if(botVault(game,p,input))break;
+   // Normal host movement keeps the actor outside the solid barrier.
+   p.bot=false;step(game,{0:input},.025);p.bot=true;
+ }
+ assert.equal(p.vault?.wallId,w.id);
+});
+
+test("evacuation avoids a slanted Roman barrier cutting a compressed route with a legal endpoint",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {nextTurn}=await import("../src/dorm-path.js");
+ const game=createBotArena({map:"dorm",mapScope:"standard",survivorCount:4,hunterCount:1});
+ game.dorm.done.push("report");
+ const p=game.players[0],w={ax:4.485249970557152,az:-23.736940258474345,bx:-10.238845508042582,bz:-16.233099735716372,floor:1,id:1};
+ game.romanWalls=[w];Object.assign(p,{x:-10.44658397434457,z:-16.502271036205933,floor:1});
+ const destination={x:0,z:-22.22,floor:1,v2:true};
+ const at=nextTurn(game,p,destination);
+ assert(at.z<p.z-.2,"detour away from the blocked slanted segment");
+ assert(!romanWallBlocked(game,at.x,at.z,at.floor,.23));
+ assert(clear(at.x,at.z,at.floor,true,true,game));
+});

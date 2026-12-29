@@ -134,8 +134,11 @@ export function shadowStrike(game,g,p,reform,pace){
  const r=attackRules(g);
  if(distance(g,p)>r.reach)return null;
  const lead=hunterLevel(game,g).lead;
- const start=motionForecast(game,p,reform*lead);
- const contact=motionForecast(game,p,(reform+r.windup)*lead);
+ // Shorten a forecast for a visibly reversing ordinary-speed target.
+ // A fast target still needs the conservative full escape horizon.
+ const adaptive=hunterLevel(game,g).rank===3&&velocity(p).speed<=4.05;
+ const start=adaptive?pursuitLead(game,g,p,reform):motionForecast(game,p,reform*lead);
+ const contact=adaptive?pursuitLead(game,g,p,reform+r.windup):motionForecast(game,p,(reform+r.windup)*lead);
  if(!sight(g,contact,game)||meleeBarrierBlocked(game,g,contact))return null;
  const yaw=attackYaw(g,contact);
  const canFollow=canTrackSwing(g,start,yaw,r)&&sight(g,start,game);

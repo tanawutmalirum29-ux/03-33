@@ -107,7 +107,7 @@ export function hospitalSupportAssignments(game,primary){
   const candidates=[];
   const add=(slot,q,score)=>{if(q)candidates.push({slot,q,cost:score});};
   const workerRooms=[...primary].map(([s,q])=>[s,taskRoom(game,q),q]).filter(([,r])=>r);
-  const specs=hospitalQuestSpecs(game),done=new Set(h.log.map(([c,i])=>"hospital:chapter:"+c+":"+i));
+  const specs=hospitalQuestSpecs(game).filter(q=>!(survivorLevel(game).rank===3&&game.partner&&q.optional)),done=new Set(h.log.map(([c,i])=>"hospital:chapter:"+c+":"+i));
   const openIds=new Set(specs.filter(q=>q.status==="open").map(q=>q.id));
   if(game.installed>=2)done.add("hospital:chapter:2:0");
   for(const [slot,p] of entries){

@@ -160,7 +160,7 @@ function gridFor(d){
   }
   return bits;
 }
-const cache=new WeakMap();
+const cache=new WeakMap(),blockedLegs=new WeakMap();
 const length=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const estimate=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z)+Math.abs(a.floor-b.floor)*2;
 const cameraClear=(game,p)=>!(game?.photoCameras||[]).some(c=>c.floor===p.floor&&Math.hypot(c.x-p.x,c.z-p.z)<.65);
@@ -263,30 +263,48 @@ export function nextTurn(game,p,to){
   // barricade. Only when the current leg is physically blocked and the
   // path has a legal node across its face, walk to a proper vault approach.
   // No hidden opponent data or collision override is involved.
-  if(p.job&&p.bot&&step?.floor===p.floor&&game.dorm.done.includes("report")){
+  if(p.job&&p.bot&&step?.floor===p.floor&&(game.dorm.done.includes("report")||game.partner&&game.dorm.humanCount>=6)){
     for(const w of game.romanWalls||[]){
-      if(w.floor!==p.floor||!romanWallBlocked({romanWalls:[w]},step.x,step.z,p.floor,.24))continue;
+      if(w.floor!==p.floor)continue;
       const here=wallProjection(w,p.x,p.z);
-      if(!here||Math.abs(here.side)<.05||here.distance>1.35||!(dormSight(game,p,{x:here.x,z:here.z,floor:p.floor})||dormSight(game,p,{x:(w.ax+w.bx)/2,z:(w.az+w.bz)/2,floor:p.floor})))continue;
-      const cross=entry.path.find(q=>q.floor===p.floor&&!romanWallBlocked({romanWalls:[w]},q.x,q.z,p.floor,.24)&&here.side*wallProjection(w,q.x,q.z).side<-.01);
-      if(!cross){
-        // The nearest baked grid node can be inside the board on the
-        // actor's own side even though the final destination is also on
-        // that side. Replan this one blocked leg, not the entire map.
-        const detour=dormRoute(game,p,to,w);
-        if(detour.length){
-          entry.path=detour;
-          while(entry.path.length&&entry.path[0].floor===p.floor&&length(p,entry.path[0])<.09)entry.path.shift();
-          if(entry.path.length)return entry.path[0];
+      if(!here||Math.abs(here.side)<.05||here.distance>1.35)continue;
+      const dynamic={romanWalls:[w]},gap=length(p,step);
+      // Compressed grid segments can clip a slanted wall near the actor
+      // even when their distant endpoint is a legal cell.
+      let blocked=romanWallBlocked(dynamic,step.x,step.z,p.floor,.24);
+      if(!blocked&&gap>.05&&(!game.partner||entry.stuck>=6)){
+        for(let d=.10;d<=Math.min(1.35,gap)+1e-8;d+=.10){
+          const f=d/gap;
+          if(romanWallBlocked(dynamic,p.x+(step.x-p.x)*f,p.z+(step.z-p.z)*f,p.floor,.23)){blocked=true;break;}
         }
-        continue;
       }
+      if(!blocked)continue;
+      if(!(dormSight(game,p,{x:here.x,z:here.z,floor:p.floor})||dormSight(game,p,{x:(w.ax+w.bx)/2,z:(w.az+w.bz)/2,floor:p.floor})))continue;
+      // Earlier than evacuation, only the demonstrated large two-hunter
+      // squad failure activates the correction after a real blocked walk.
+      const prior=blockedLegs.get(p),now=game.team.time;
+      if(!game.dorm.done.includes("report")&&entry.stuck<6&&!(prior?.id===w.id&&prior.until>now))continue;
+      blockedLegs.set(p,{id:w.id,until:now+3});
+      const cross=entry.path.find(q=>q.floor===p.floor&&!romanWallBlocked({romanWalls:[w]},q.x,q.z,p.floor,.24)&&here.side*wallProjection(w,q.x,q.z).side<-.01);
+      const detourStep=()=>{
+        const detour=dormRoute(game,p,to,w);
+        if(!detour.length)return null;
+        entry.path=detour;
+        while(entry.path.length&&entry.path[0].floor===p.floor&&length(p,entry.path[0])<.09)entry.path.shift();
+        return entry.path[0]??null;
+      };
+      // A same-side destination need not cross the obstacle at all, even
+      // if the baked route would cross it and come back. Avoid the blocked
+      // edge instead. The map and real object collision are unchanged.
+      const sameSide=!game.partner&&to.floor===p.floor&&here.side*wallProjection(w,to.x,to.z).side>0;
+      if(!cross||sameSide){const alternate=detourStep();if(alternate)return alternate;if(!cross)continue;}
       const sign=Math.sign(here.side),offset=w.landing??ROMAN_WALL.landing;
       const along=Math.max(.35,Math.min(here.length-.35,here.along));
       const x=w.ax+here.ux*along,z=w.az+here.uz*along;
       const near={x:x+here.nx*sign*offset,z:z+here.nz*sign*offset,floor:p.floor,v2:true};
       const at={x:x-here.nx*sign*offset,z:z-here.nz*sign*offset,floor:p.floor,v2:true};
       if(dormClear(game,near.x,near.z,near.floor)&&dormClear(game,at.x,at.z,at.floor))return length(p,near)>.15?near:at;
+      if(!game.partner||entry.stuck>=6){const alternate=detourStep();if(alternate)return alternate;}
     }
   }
   return step??(to.floor===p.floor?to:null);

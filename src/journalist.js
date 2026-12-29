@@ -71,7 +71,7 @@ function exposureRetreat(game,p,g,yaw,time,forward,right){
  const closing=Math.max(0,((g.motionX||0)*dx+(g.motionZ||0)*dz));
  const pace=g.stun||g.frozen?0:Math.min(BASE_SPEED*boost(g),closing);
  const lookahead=Math.min(.65,time);
- const choices=[{f:forward,r:right},{f:-1,r:0},{f:-.85,r:.53},{f:-.85,r:-.53},{f:-.35,r:.94},{f:-.35,r:-.94}];
+ const choices=[{f:forward,r:right},...(game.dorm&&!game.partner&&p.lives===1?[{f:0,r:0},{f:-.5,r:0}]:[]),{f:-1,r:0},{f:-.85,r:.53},{f:-.85,r:-.53},{f:-.35,r:.94},{f:-.35,r:-.94}];
  let best=null;
  for(const {f,r} of choices){
    const n=Math.max(1,Math.hypot(f,r)),vx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*speed/n,
@@ -86,7 +86,10 @@ function exposureRetreat(game,p,g,yaw,time,forward,right){
    const safe=range-reach-.25-Math.max(0,pace-retreat)*time;
    if(safe<0)continue;
    // Keep the original trajectory if its safety margin is comparable.
-   const score=safe+(f===forward&&r===right?.3:0);
+   // When the visible opponent is not closing, avoid backing out of
+   // a useful exposure lane. More distance is not always better.
+   const predicted=range+(retreat-pace)*lookahead;
+   const score=game.dorm&&!game.partner&&p.lives===1&&range>=6&&pace<1.2?Math.min(safe,2.5)-Math.max(0,predicted-7.2)*.8-.05*Math.hypot(f,r)+(f===forward&&r===right?.08:0):safe+(f===forward&&r===right?.3:0);
    if(!best||score>best.score)best={forward:f,right:r,score};
  }
  return best;
