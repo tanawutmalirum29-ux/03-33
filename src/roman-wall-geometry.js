@@ -8,9 +8,23 @@ export function wallProjection(w,x,z){
  const along=Math.max(0,Math.min(length,t)),px=w.ax+ux*along,pz=w.az+uz*along;
  return {x:px,z:pz,distance:Math.hypot(x-px,z-pz),t,along,length,ux,uz,nx:-uz,nz:ux,side:(x-px)*(-uz)+(z-pz)*ux};
 }
+// A tilted pallet covers a rectangle in plan. Roman skill walls retain
+// their old capsule. Treat a body grazing a corner as a circle, so a long
+// pallet never gains an extra half-width of reach beyond its posts.
+export const PALLET=Object.freeze({depth:.90,tilt:48*Math.PI/180,thickness:.10});
+export function palletContact(w,x,z,r=ROMAN_WALL.body){
+ const q=wallProjection(w,x,z);
+ const across=Math.abs(q.side)-PALLET.depth/2;
+ if(!r)return across<0&&q.t>=0&&q.t<=q.length;
+ return Math.hypot(q.t-q.along,Math.max(0,across))<r-1e-8;
+}
 export function romanWallBlocked(game,x,z,floor,r=ROMAN_WALL.body,except=null){
  for(const w of game?.romanWalls||[]){
   if(w.floor!==floor||w.id===except)continue;
+  if(w.pallet){
+   if(palletContact(w,x,z,r))return true;
+   continue;
+  }
   const q=wallProjection(w,x,z);
   if(q&&q.distance<ROMAN_WALL.thickness/2+r-1e-8)return true;
  }

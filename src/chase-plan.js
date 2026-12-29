@@ -2,7 +2,7 @@
 // Six-digit interaction IDs are disjoint from the round's Roman skill IDs.
 import dorm from "../docs/design/dorm-chase/placements.json" with {type:"json"};
 import hospital from "../docs/design/hospital-chase/placements.json" with {type:"json"};
-import {scopeName} from "./map-scope.js";
+import {ARENA,scopeName} from "./map-scope.js";
 
 export const DROP_SECONDS=dorm.rules.survivorPalletDropSeconds;
 const layouts=new Map();
@@ -28,7 +28,7 @@ for(const plan of [dorm,hospital]){
   }
  }
 }
-export const chaseFloor=(scope,floor)=>layouts.get(scopeName(scope)+":"+floor)??empty;
+export const chaseFloor=(scope,floor)=>layouts.get((scope?.profileId===ARENA?"compact":scopeName(scope))+":"+floor)??empty;
 export const chaseAt=(game,floor)=>(floor>=10?game?.hospital:game?.dorm)?chaseFloor(game.hospital??game.dorm,floor):empty;
 
 // Replace only the authored span with a low sill. Body collision still sees

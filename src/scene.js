@@ -23,7 +23,7 @@ import { createTraceVisual } from "./trace-perk-visual.js";
 import { createNoviceFields } from "./novice-field-visual.js";
 import { hunterRespawning } from "./hunter-life-presentation.js";
 import { bindHeartGlow, updateHeartGlow, createBloodMarks, createOwnHeartAura } from "./body-cues.js";
-import { hunterVisible } from "./hearing.js";
+import { hunterRenderable,hunterVisible } from "./hearing.js";
 import { HUNTER_VISUAL_RANGE } from "./hunter-vision-range.js";
 import { buildDormScene } from "./dorm-scene.js";
 import { dormVoltages } from "./dorm-lighting.js";
@@ -49,7 +49,7 @@ import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
 import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
-import { thirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, orbitActorOccluded } from "./player-camera.js";
+import { thirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, cameraOrigin } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
@@ -491,7 +491,7 @@ export function createScene(canvas) {
     const dt=lastActorFrame==null ? 1/60 : Math.min(.1,Math.max(0,t-lastActorFrame));
     lastActorFrame=t;
     u.time.value = t;
-    const normalHunterView=!!game&&!game.result&&!shot&&me!=null&&game.ghost?.slot===me;
+    const normalHunterView=!!game&&!game.result&&!shot&&game.ghost?.slot===me;
     const far=normalHunterView?hunterRenderFar(game):52;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     u.hospitalSignal.value.set(0,0,0,0);
@@ -704,6 +704,7 @@ export function createScene(canvas) {
       ?shoulder(game,self,view.yaw,view.pitch,limit):null;
     previousBoom=lens3?.extension!=null?{me,t,x:self.x,z:self.z,mode:view.perspective,length:lens3.extension}:null;
     const third=!!lens3?.third;
+    const origin=hunting?cameraOrigin(lens3,self):null;
     if(third){
       u.playerView.value=1;
       u.playerEye.value.set(lens3.eye.x,lens3.eye.y,lens3.eye.z);
@@ -802,7 +803,7 @@ export function createScene(canvas) {
     const falling=h=>(h?.type==="shadow"||h?.type==="cursedDoll")&&hunterRespawning(h)&&h.respawnRemaining>9.2;
     const fallingVisible=h=>falling(h)&&self&&together(self,h)&&sight(self,h,game);
     if(fallingVisible(g)&&!hunting){ghost.visible=true;vision.appearance(ghost,null);}
-    if(g?.practiceAbsent||hunterRespawning(g)&&!fallingVisible(g)||third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,g,masked))ghost.visible=false;
+    if(g?.practiceAbsent||hunterRespawning(g)&&!fallingVisible(g))ghost.visible=false;
     if (!g) {
       ghost.visible = true;
       vision.appearance(ghost, null);
@@ -847,11 +848,10 @@ export function createScene(canvas) {
       Number.isFinite(partner.x)&&Number.isFinite(partner.z)&&actorLayer(game,self,partner)){
       const other=partnerGhost(partner.type);
       let hopeMasked=false;
-      if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&hunterVisible(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
+      if(hunting){other.visible=(!partner.delay||!!partner.rescueRecovery)&&(third?hunterRenderable:hunterVisible)(self,partner,game);vision.appearance(other,other.visible?vision.ghostColor:null);}
       else if(spectating){other.visible=!partner.delay||!!partner.rescueRecovery;vision.appearance(other,null);}
       else {
         const outline=vision.actor(other,game,self,partner,true,echoSlots.has(partner.slot));hopeMasked=outline;
-        if(third&&freeOrbit&&orbitActorOccluded(game,self,partner,outline))other.visible=false;
       }
       if(fallingVisible(partner)){other.visible=true;vision.appearance(other,null);}
       if(other.visible){
@@ -874,7 +874,7 @@ export function createScene(canvas) {
     }
     const assisting=!hunting&&!spectating&&!feed&&self?rescueAction(game,self):null;
     for (let i=0;i<friends.length;i++) {
-      const real=game?.players[i],p=hunting&&real?magicianSeenBody(game,i,real,self):real;
+      const real=game?.players[i],p=hunting&&real?magicianSeenBody(game,i,real,self,origin):real;
       if (!p?.job || !self || p.eliminated) {if(friends[i]){friends[i].visible=false;updateHeartGlow(friends[i],null,dt,false);}continue;}
       const obj=friendAt(i,p.job);
       let shadow=false;
@@ -892,7 +892,6 @@ export function createScene(canvas) {
       const support=rescuePair(game.players,i);
       const ownWork=(!!support||!!p.vault||!!work||ownTherapy||!!p.firstAidPose||ownLinkPose||ownWatch)&&!third&&!hunting&&!spectating&&!feed&&i===me&&!self.hidden&&!self.transit;
       if(ownThird||ownWork){obj.visible=true;vision.appearance(obj,ownThird&&magicianInvisible(p)?magicianSelfVeil:null);shadow=false;}
-      else if(third&&freeOrbit&&!hunting&&orbitActorOccluded(game,self,p,shadow))obj.visible=false;
       // Restore body meshes before a camera change, cancellation or a
       // different role. The first-person camera still uses normal depth.
       firstPersonQuestArms(obj,ownWork);

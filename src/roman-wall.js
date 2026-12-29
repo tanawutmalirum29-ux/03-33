@@ -1,8 +1,9 @@
 import {scoreSkillEpisode} from "./score-system.js";
-import {chaseAt} from "./chase-plan.js";
-import {releasePallet,tickPallets,overlapsLane} from "./pallet.js";
+import {isArena} from "./map-scope.js";
+import {chaseAt,DROP_SECONDS} from "./chase-plan.js";
+import {releasePallet,tickPallets,landPallet,overlapsLane} from "./pallet.js";
 import {samePhotoDimension} from "./world-dimension.js";
-import {ROMAN_WALL as R,wallProjection} from "./roman-wall-geometry.js";
+import {ROMAN_WALL as R,PALLET,palletContact,wallProjection} from "./roman-wall-geometry.js";
 import {clear,sight} from "./floor.js";
 import {onStair} from "./stairs.js";
 import {hunters} from "./hunters.js";
@@ -137,18 +138,22 @@ function readyPallet(game,p,yaw){
 export function botPalletInput(game,p,g){
  if(!p.bot||p.floor!==g.floor||!samePhotoDimension(p,g)||p.shield||p.repair)return null;
  const dx=p.x-g.x,dz=p.z-g.z,d=Math.hypot(dx,dz);
- if(d<3.2||d>5.4)return null;
+ const expert=isArena(game);
+ if((!expert&&d<3.2)||d>5.4)return null;
  const yaw=Math.atan2(dx,dz),w=readyPallet(game,p,yaw);
  if(!w)return null;
  const a=wallProjection(w,p.x,p.z),b=wallProjection(w,g.x,g.z);
  if(a.side*b.side>=0)return null;
  const crossing=a.t+(b.t-a.t)*a.side/(a.side-b.side);
  if(crossing<0||crossing>a.length)return null;
+ // The exhibition bots time the drop against visible motion, with the
+ // same swing duration and finite contact area as the physical board.
+ if(expert&&!palletContact(w,g.x+(g.motionX||0)*DROP_SECONDS,g.z+(g.motionZ||0)*DROP_SECONDS))return null;
  return {yaw,pitch:0,forward:0,right:0,use:"pallet:"+w.id};
 }
 export function dropPallet(game,p,id,yaw=p?.yaw){
  const w=readyPallet(game,p,yaw);
- return !!w&&w.id===id&&releasePallet(game,w);
+ return !!w&&w.id===id&&releasePallet(game,w,p,clearPath);
 }
 export function romanVaultAction(game,p,yaw=p?.yaw){
  const v=nearestVault(game,p,yaw);
@@ -207,12 +212,19 @@ export function botVault(game,p,input){
  const angle=p.job?Math.atan2(-dx,-dz):Math.atan2(dx,dz);
  if(!p.job&&game.romanWalls?.length){
   const w=nearestBreak(game,p,angle);
-  if(w?.pallet&&wallProjection(w,p.x,p.z).distance<.8){
+  if(w?.pallet&&wallProjection(w,p.x,p.z).distance<PALLET.depth/2+R.body+.12){
    p.yaw=angle;
    return beginRomanBreak(game,p,w.id);
   }
  }
- const v=nearestVault(game,p,angle);if(!v||v.d>.65)return false;
+ const v=nearestVault(game,p,angle);
+ if(!v||v.d>(v.wall.pallet?PALLET.depth/2+R.body+.12:.65))return false;
+ // A routed exhibition bot may pass close to a sill while lining up
+ // with a grid point. Vault only if the landing advances its real goal.
+ if(v.wall.window&&input.routeGoal){
+   const goal=input.routeGoal,to=v.route.to;
+   if(goal.floor!==p.floor||Math.hypot(to.x-goal.x,to.z-goal.z)+.4>=Math.hypot(p.x-goal.x,p.z-goal.z))return false;
+ }
  // Passing a jamb on a diagonal is not a request to cross it.
  if(v.wall.window&&Math.abs(v.wall.axis==="x"?dz:dx)<.76*Math.hypot(dx,dz))return false;
  return beginVault(game,p,v.wall.id,angle);
@@ -242,7 +254,15 @@ export function tickRomanBreak(game,g,dt,input){
  return true;
 }
 
-export function tickRomanWalls(game,dt){tickPallets(game,dt);if(game.romanWalls?.length)game.romanClock=(game.romanClock||0)+dt;}
+export function settlePallets(game,due){
+ if(due)for(const id of due)landPallet(game,id,clearPath);
+}
+export function tickRomanWalls(game,dt,defer=false){
+ const due=tickPallets(game,dt);
+ if(!defer)settlePallets(game,due);
+ if(game.romanWalls?.length)game.romanClock=(game.romanClock||0)+dt;
+ return due;
+}
 const botAttempt=new WeakMap();
 export function botRomanWall(game,p){
  if(!p.bot||!romanReady(game,p))return false;

@@ -26,7 +26,7 @@ await build({
   entryPoints: ["src/main.js"],
   define: {
     FRAME_WORKER_URL: JSON.stringify("/"+workerName),
-    DORM_GRID: JSON.stringify(Object.fromEntries(["full","compact","standard"].map(id=>[id,packGrid(bakeDormGrid(dormProfiles[id]))]))),
+    DORM_GRID: JSON.stringify(Object.fromEntries(["full","compact","standard","arena"].map(id=>[id,packGrid(bakeDormGrid(dormProfiles[id]))]))),
     HOSPITAL_GRIDS: JSON.stringify(hospitalGrids),
   },
   bundle: true,

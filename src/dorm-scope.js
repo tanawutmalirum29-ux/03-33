@@ -1,6 +1,6 @@
 import {chaseShell} from "./chase-plan.js";
 import {plans,levels,flights,cameras,drawers,run} from "./dorm-plan.js";
-import {dormScope,dormProfiles,shortDorm} from "./map-scope.js";
+import {ARENA,dormScope,dormProfiles,shortDorm} from "./map-scope.js";
 
 export const dormLevelsFor=d=>d?.profileId?dormScope(d).floors:levels;
 const inside=(r,p)=>r.floor===p.floor&&Math.abs(r.x-p.x)<r.w/2&&Math.abs(r.z-p.z)<r.d/2;
@@ -21,6 +21,7 @@ function openWall(walls,x,z,width){
 }
 
 function makePlan(profile,floor){
+ const arena=profile.profileId===ARENA;
  const source=plans[floor],sealed=source.rooms.filter(r=>profile.closed.includes(r.id));
  const valid=q=>!sealed.some(r=>inside(r,q))&&!profile.closed.includes(q.number);
  const locks=source.doors.filter(d=>profile.closed.includes(d.number)).map(d=>({...d,kind:"wall",lockedRoom:d.number}));
@@ -45,7 +46,7 @@ function makePlan(profile,floor){
  for(const room of sealed){
   // Reclaim a strip along the north wall of a closed room. A new solid
   // partition separates the through passage from the disused interior.
-  if(![203,209,304].includes(room.id)){closed.push(room);continue;}
+  if(!arena&&![203,209,304].includes(room.id)){closed.push(room);continue;}
   const {x,w}=room,wing=x<0?"A":"B",d=1.88,z=room.z-room.d/2+d/2;
   for(const side of [-1,1])doorway(x+side*w/2,z,d,wing);
   walls.push({x,z:z+d/2,w,d:.16,floor,kind:"wall"});
@@ -67,7 +68,7 @@ function makePlan(profile,floor){
   props:source.props.filter(valid),walls:[...walls,...locks]};
 }
 const variants=new Map();
-for(const p of [dormProfiles.compact,dormProfiles.standard]){
+for(const p of [dormProfiles.compact,dormProfiles.standard,dormProfiles[ARENA]]){
  const floors=Object.fromEntries(p.floors.map(f=>[f,makePlan(p,f)]));
  variants.set(p,{floors,cameras:cameras.filter(c=>p.floors.includes(c.floor)),drawers:drawers.filter(q=>floors[q.floor]?.drawers.includes(q))});
 }

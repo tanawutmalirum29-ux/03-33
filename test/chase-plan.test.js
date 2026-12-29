@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step,stateFor} from "../src/game.js";
+import {palletContact,PALLET,romanWallBlocked} from "../src/roman-wall-geometry.js";
+import {PALLET_STUN} from "../src/pallet.js";
 import {clear,sight} from "../src/floor.js";
 import {chaseAt,DROP_SECONDS} from "../src/chase-plan.js";
 import {mapProfile,scopeIds} from "../src/map-scope.js";
 import {hospitalPlan} from "../src/hospital-plan.js";
 import {dormPlan} from "../src/dorm-scope.js";
-import {botPalletInput,beginVault,tickVault,nearestVault,dropPallet,tickRomanWalls,beginRomanBreak,tickRomanBreak,ROMAN_WALL} from "../src/roman-wall.js";
+import {botPalletInput,botVault,beginVault,tickVault,nearestVault,dropPallet,tickRomanWalls,beginRomanBreak,tickRomanBreak,ROMAN_WALL} from "../src/roman-wall.js";
 import {attackTarget,attackYaw,meleeBarrierBlocked} from "../src/ghost-combat.js";
 import {actionAt} from "../src/story.js";
 import {sanitizeRemoteInput} from "../src/online.js";
@@ -111,6 +113,89 @@ for(const map of ["dorm","hospital"]){
   assert(peer.running);
  });
 }
+for(const map of ["dorm","hospital"])for(const side of [-1,1]){
+ test(map+" pallet contact stuns without damage and lands on the nearer face "+side,()=>{
+  const {game,p,g}=fixture(map),w=chaseAt(game,map==="dorm"?1:11).pallets[0];
+  const normal=w.axis==="x"?"z":"x",health=g.hearts;
+  Object.assign(p,pad(w,1,p));
+  Object.assign(g,pad(w,side,g),{[normal]:w[normal]+side*.55,[w.axis]:w[w.axis]+.11});
+  assert(dropPallet(game,p,w.id));
+  tickRomanWalls(game,DROP_SECONDS-.01);
+  assert.equal(g.stun,0);assert.equal(game.romanWalls?.length||0,0);
+  tickRomanWalls(game,.01);
+  assert.equal(g.stun,PALLET_STUN);assert.equal(g.hearts,health);
+  assert.equal(g[normal],pad(w,side,g)[normal]);
+  assert(Math.abs(g[w.axis]-w[w.axis]-.11)<1e-8);
+  assert(clear(g.x,g.z,g.floor,true,true,game));
+  const frame=stateFor(game,2);
+  assert.equal(frame.ghost[normal],g[normal]);assert.equal(frame.ghost.stun,g.stun);
+  assert.equal(frame.romanWalls[0].id,w.id);
+  tickRomanWalls(game,.1);assert.equal(game.romanWalls.length,1);
+ });
+}
+test("contact is sampled after movement at the exact drop boundary, even inside a large tick",()=>{
+ for(const approach of [true,false]){
+  const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
+  Object.assign(p,pad(w,1,p));
+  Object.assign(g,pad(w,-1,g),{x:w.x-(approach ? .75 : .62)});
+  assert(dropPallet(game,p,w.id));
+  tickRomanWalls(game,DROP_SECONDS-.025);
+  step(game,{2:{yaw:(approach?-1:1)*Math.PI/2,pitch:0,forward:1,right:0}},.05);
+  assert.equal(game.romanWalls[0].id,w.id);
+  assert(clear(g.x,g.z,g.floor,true,true,game));
+  if(approach){
+   assert(Math.abs(g.stun-(PALLET_STUN-.025))<1e-7);
+   assert.equal(g.x,w.x-w.landing);
+   step(game,{},PALLET_STUN);assert.equal(g.stun,0);
+  }else{
+   assert.equal(g.stun,0);assert(g.x<w.x-w.landing);
+  }
+ }
+});
+test("a near miss, a different floor or dimension never counts as a pallet hit",()=>{
+ const {game,p,g}=fixture("dorm");
+ for(const [i,which] of ["tangent","floor","photo"].entries()){
+  const w=chaseAt(game,1).pallets[i];
+  Object.assign(p,pad(w,1,p));
+  Object.assign(g,{x:w.x,z:w.z,floor:w.floor,worldId:0});
+  if(which==="tangent")g[w.axis==="x"?"z":"x"]+=ROMAN_WALL.body+PALLET.depth/2;
+  if(which==="floor")g.floor++;
+  if(which==="photo")g.worldId=33;
+  const {x,z}=g;
+  assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+  assert(game.romanWalls.some(v=>v.id===w.id));
+  assert.equal(g.stun,0);assert.equal(g.x,x);assert.equal(g.z,z);
+ }
+});
+test("a blocked near face redirects the hunter to a safe landing",()=>{
+ const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
+ Object.assign(p,pad(w,-1,p));
+ Object.assign(g,{x:w.x+.15,z:w.z,floor:1});
+ game.photoCameras=[{floor:1,x:w.x+1.28,z:w.z}];
+ assert(!clear(w.x+w.landing,w.z,1,true,true,game));
+ assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+ assert.equal(g.stun,PALLET_STUN);
+ assert.equal(g.x,w.x-w.landing);
+ assert(clear(g.x,g.z,1,true,true,game));
+});
+test("both kinds of bot can act at the new contact distance without walking into the deck",()=>{
+ const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
+ Object.assign(p,pad(w,1,p),{bot:true});
+ assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+ Object.assign(g,pad(w,-1,g),{slot:null});
+ assert(botVault(game,p,{yaw:p.yaw,forward:1}));assert(p.vault);
+ assert(botVault(game,g,{yaw:g.yaw-Math.PI,forward:1}));assert(g.breakWall);
+});
+test("both hunters on the same board resolve independently, including a stun immunity",()=>{
+ const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
+ Object.assign(p,pad(w,1,p));
+ Object.assign(g,{floor:1,x:w.x-.06,z:w.z,stunRest:1});
+ const other=game.partner={...g,x:w.x+.08,stunRest:0};
+ assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+ assert.equal(game.ghost,g);assert.equal(g.stun,0);assert.equal(g.x,w.x-w.landing);
+ assert.equal(other.stun,PALLET_STUN);assert.equal(other.x,w.x+w.landing);
+});
+
 test("a fleeing bot can release the board only between itself and the visible pursuit",()=>{
  const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
  Object.assign(p,pad(w,1,p),{bot:true,shield:0});
@@ -121,29 +206,49 @@ test("a fleeing bot can release the board only between itself and the visible pu
  assert.equal(input.use,"pallet:"+w.id);
  assert(dropPallet(game,p,w.id,input.yaw));
 });
-test("hinged rails stow clear of the opening, fall across it and leave only debris",()=>{
+test("the sloped deck folds as one piece, fits when stowed and matches its solid footprint",()=>{
  const materials={plain:new T.MeshBasicMaterial(),wood:new T.MeshBasicMaterial()};
  for(const floor of [1,2,3,4,10,11,12,13]){
   for(const w of chaseAt(floor<10?{dorm:{}}:{hospital:{}},floor).pallets){
    const model=foldingPallet(w,materials);
-   const rails=model.children.filter(o=>o.isGroup).slice(0,3);
-   assert.equal(rails.length,3);
+   const hinge=model.getObjectByName("pallet-hinge"),deck=model.getObjectByName("pallet-deck");
+   const bounds=()=>new T.Box3().setFromObject(hinge);
    model.userData.sync(null);
-   for(const rail of rails){
-    const box=new T.Box3().setFromObject(rail);
-    assert(box.min.x>0||box.max.x<0);
-    assert(box.max.y<3.53);
-   }
+   const up=bounds();
+   assert(up.min.x>0||up.max.x<0);
+   assert(up.max.y<3.53&&up.min.y>=0&&up.min.y<.1);
+   model.userData.sync({remaining:DROP_SECONDS/2});
+   assert(Math.abs(hinge.rotation.z)>0&&Math.abs(hinge.rotation.z)<Math.PI/2);
+   assert(deck.rotation.x>0&&deck.rotation.x<PALLET.tilt);
    model.userData.sync({remaining:0});
-   for(const rail of rails){
-    const box=new T.Box3().setFromObject(rail);
-    assert(box.min.x<0&&box.max.x>0&&box.max.y<=1.06);
-   }
-   model.userData.sync({broken:true});assert(rails.every(o=>!o.visible));
+   const down=bounds();
+   assert.equal(deck.rotation.x,PALLET.tilt);
+   assert(down.min.x<0&&down.max.x>0&&Math.abs(down.max.y-ROMAN_WALL.height)<.001);
+   assert(Math.abs(down.max.z-down.min.z-.9)<.001);
+   assert(down.min.y>=0&&down.min.y<.1);
+   model.userData.sync({broken:true});assert(!hinge.visible);
   }
  }
 });
-
+test("a deck is 90 cm deep, with round body contact at its corners and no extra reach past the ends",()=>{
+ const {game,p,g}=fixture("dorm"),w=chaseAt(game,1).pallets[0];
+ assert.equal(PALLET.depth,.9);
+ Object.assign(p,pad(w,1,p),{x:w.x+.4});
+ Object.assign(g,pad(w,-1,g),{x:w.x-.67});
+ assert(dropPallet(game,p,w.id));assert.equal(p.x,w.x+w.landing);
+ tickRomanWalls(game,DROP_SECONDS);
+ assert.equal(g.stun,PALLET_STUN);
+ assert(!palletContact(w,w.x+.45,w.bz+.24));
+ assert(!palletContact(w,w.x+.64,w.bz+.19));
+ assert(palletContact(w,w.x+.55,w.bz+.19));
+ for(const side of [-1,1]){
+  for(const d of [.44,.46,.67,.68,.69]){
+   assert.equal(palletContact(w,w.x+side*d,w.z),d<.68);
+   assert.equal(romanWallBlocked(game,w.x+side*d,w.z,1),d<.68);
+   assert.equal(romanWallBlocked(game,w.x+side*d,w.z,1,0),d<.45);
+  }
+ }
+});
 for(const map of ["dorm","hospital"])test(map+" melee can strike a real active vault, not across a completed window or dropped pallet",()=>{
  const {game,p,b,g}=fixture(map),floor=map==="dorm"?1:11;
  const plan=chaseAt(game,floor);

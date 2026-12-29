@@ -3,7 +3,7 @@
   "status": "runtime",
   "base_commit": "7473ea0d473c7f862646d9a1166df51f77dadb97",
   "units": "metres; X east, Z south; floor 1–4; source coordinates from src/dorm-plan.js",
-  "rules": {"windowOpeningWidth":1.25,"windowSill":0.85,"brokenSill":0.65,"openingHeight":1.55,"landingOffset":0.73,"landingBodyRadius":0.30,"landingLateralSample":0.15,"palletThickness":0.18,"palletTopHeight":1.05,"survivorPalletDropSeconds":0.45,"hunterBreakSecondsSource":"ROMAN_WALL.breakTime","hunterBreakSecondsObserved":2.5,"survivorVaultSecondsSource":"ROMAN_WALL.humanVault","hunterWindowVaultSecondsSource":"ROMAN_WALL.hunterVault"},
+  "rules": {"windowOpeningWidth":1.25,"windowSill":0.85,"brokenSill":0.65,"openingHeight":1.55,"landingOffset":0.73,"landingBodyRadius":0.30,"landingLateralSample":0.15,"palletThickness":0.10,"palletDepth":0.90,"palletTiltDegrees":48,"palletTopHeight":1.05,"survivorPalletDropSeconds":0.45,"hunterBreakSecondsSource":"ROMAN_WALL.breakTime","hunterBreakSecondsObserved":2.5,"survivorVaultSecondsSource":"ROMAN_WALL.humanVault","hunterWindowVaultSecondsSource":"ROMAN_WALL.hunterVault"},
   "windows":[
     {"id":"W01","floor":1,"x":-17,"z":1.45,"axis":"z","kind":"window","connects":"รปภ. ↔ ทางเดินรอบนอก A","profiles":["compact","standard","large","full"]},
     {"id":"W02","floor":1,"x":17,"z":7.15,"axis":"z","kind":"window","connects":"โรงอาหาร ↔ ทางเดินรอบนอก B","profiles":["compact","standard","large","full"]},

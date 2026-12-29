@@ -4,6 +4,8 @@ import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {dialDirection} from "./quest-dial.js";
 import { nextDuct } from "./dorm-vent.js";
 import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
+import {isArena} from "./map-scope.js";
+import {specialistDefense} from "./arena-tactics.js";
 import { noviceBotReady } from "./novice-field.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
@@ -29,7 +31,7 @@ export function solveDormView(game,p,dt){
   const v=p.work;
   let m=memory.get(p);
   if(m?.session!==v.session||m?.phase!==v.phaseIndex){
-    m={session:v.session,phase:v.phaseIndex,wait:.48,seen:{},echo:[],tuneDirection:1};
+    m={session:v.session,phase:v.phaseIndex,wait:isArena(game) ? .24 : .48,seen:{},echo:[],tuneDirection:1};
     memory.set(p,m);
   }
   if(v.type==="pairs")v.buttons.forEach((s,i)=>{if(s!=="?")m.seen[i]=s;});
@@ -42,7 +44,7 @@ export function solveDormView(game,p,dt){
   }
   if(v.busy||(m.wait-=dt)>0)return;
   if(v.type==="timing"&&Math.abs(v.needle-v.goal)>6)return;
-  m.wait=.52;
+  m.wait=isArena(game) ? .28 : .52;
   const free=i=>!v.marks.includes(i);
   const button=(()=>{
     switch(v.type){
@@ -119,6 +121,7 @@ function direction(game,p,goal,dt,speed=HUMAN_WALK*boost(p),travel=false){
     if(gap(p,at)<.18)return {...input,use:true,yaw:Math.atan2(p.x-d.x,p.z-d.z)};
   }
   const walk={...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed))};
+  if(isArena(game))walk.routeGoal=goal;
   if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
   return walk;
 }
@@ -317,7 +320,7 @@ function choose(game,p,b){
     // Large teams can spread across many public jobs. Keep one worker on
     // the case-opening lane rather than all eight choosing nearby audits,
     // without sending extra workers to an already-reserved terminal.
-    const urgency=id=>game.dorm.humanCount>5?
+    const urgency=id=>game.dorm.humanCount>5||isArena(game)?
       (id==="breaker"?22:id==="tools"||id==="spare"?12:
         ["roll","footage","photo","safe","unlock","tape","roofRelay","report"].includes(id)?9:0):0;
     return ranked.sort((a,b)=>(estimate(p,a.at)-urgency(a.key))-(estimate(p,b.at)-urgency(b.key))||String(a.key).localeCompare(String(b.key)))[0];
@@ -359,12 +362,18 @@ export function dormSurvivor(game,p,dt){
     const wanted=Math.min(p.quiet||18,6);
     return {...idle,use:p.hideTime>=wanted};
   }
-  if(dangerous&&distance(g,p)<5.6){
+  const expert=isArena(game);
+  const close=dangerous&&distance(g,p)<5.6;
+  if(close){
     b.job=null;
     const drop=botPalletInput(game,p,g);if(drop)return drop;
+  }
+  const tactic=expert&&close?specialistDefense(game,p,g):null;
+  if(tactic&&!tactic.flee)return tactic;
+  if(close&&!tactic?.flee){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
     if(canStun&&wardCount(p)&&distance(g,p)<5.3)return {...idle,ward:true,yaw};
-    if(canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};
+    if(!expert&&canStun&&p.job==="guard"&&asHunter(game,g,()=>guardCanStun(game,{...p,yaw})))return {...idle,skill:true,yaw};
     if(noviceBotReady(game,p))return {...idle,skill:true,yaw};
     if(canStun&&usableLight(p)&&remainingLightStuns(p)>0&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
       // Interpose a light while retreating, rather than hold indefinitely
@@ -404,7 +413,9 @@ export function dormSurvivor(game,p,dt){
       if(rescue.needsShield&&!p.recharge)return {...idle,skill:true,yaw:yawTo(p,rescue.object)};
       if(p.rescuing!=null&&rescueAction(game,p))return idle;
       if(rescueAction(game,p))return {...idle,use:true};
-      return direction(game,p,rescue.object,dt);
+      const approach=direction(game,p,rescue.object,dt);
+      if(expert&&p.job==="runner"&&!p.recharge&&approach.forward&&estimate(p,rescue.object)>5)approach.skill=true;
+      return approach;
     }
   }else b.rescue=null;
   if(escaping){
@@ -458,7 +469,7 @@ export function dormSurvivor(game,p,dt){
   }
   if(b.last&&gap(b.last,p)<.006&&b.last.floor===p.floor)b.stuck+=dt;else b.stuck=0;
   b.last=point(p);
-  if(b.stuck>2.2&&job.kind!=="standby"){
+  if(b.stuck>2.2&&(expert||job.kind!=="standby")){
     b.avoid.set(job.key,now+7);b.job=null;b.nextChoice=now;b.stuck=0;
   }
   const d=estimate(p,job.at);
@@ -470,6 +481,9 @@ export function dormSurvivor(game,p,dt){
   const {straight,...walk}=direction(game,p,job.at,dt,quiet?HUMAN_SNEAK:HUMAN_WALK*boost(p),!quiet&&!seen&&job.kind==="work");
   if(job.kind==="work"&&b.job===job&&available(game,job.key)&&(walk.use||Math.hypot(walk.forward||0,walk.right||0)>.01))markDormBotIntent(p,job.key,now);
   const input={...walk,crouch:quiet};
+  if(expert&&p.job==="runner"&&!p.recharge&&walk.forward&&quiet&&d>4){
+    input.crouch=false;input.skill=true;
+  }
   return straight&&b.job===job?rememberWalk(game,p,job.at,input,job.key):input;
 }
 const activeAnimation=new Set(["clue","panel","bell","case","radio","water","key","escape","toggle"]);
@@ -485,7 +499,8 @@ export function selectDormGhostTarget(game,team,{min=0,max=Infinity,filter=()=>t
     const [slot,p]=pair,d=distance(g,p);
     const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
     const working=activeAnimation.has(p.animation?.kind);
-    const score=10-d+(working?1.7:0)+(recentlyHeard?.8:0)+(g.trail&&String(g.trail.slot)===String(slot)?1.1:0)
+    const priority=isArena(game)?(p.lives===1?2:0)+(p.rescuing!=null||p.exitPose?2:0):0;
+    const score=10-d+priority+(working?1.7:0)+(recentlyHeard?.8:0)+(g.trail&&String(g.trail.slot)===String(slot)?1.1:0)
       +(p.lives===1?.55:0);
     return {pair,score};
   }).sort((a,b)=>b.score-a.score||String(a.pair[0]).localeCompare(String(b.pair[0])))[0]?.pair;
@@ -499,6 +514,12 @@ export function dormHunt(game,team,dt,speed,goal=null){
   if(sensed){
     const [slot,p]=sensed;
     g.trail={...point(p),slot,score:1,ttl:ghostProfile(g).memory};g.roam=null;
+    // Intercept lateral movement. Keep only the last actual sighting as
+    // memory and never chase a prediction through a wall or a floor.
+    if(isArena(game)&&p.floor===g.floor&&distance(g,p)>2.2&&p.motion>1){
+      const lead={...point(p),x:p.x+p.motionX*.32,z:p.z+p.motionZ*.32};
+      if(usable(game,p,lead)&&sight(g,lead,game)&&sight(p,lead,game))return direction(game,g,lead,dt,speed);
+    }
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;
   if(inspectCompactRoom(game,dt,g.roam&&distance(g,g.roam)<.24,goal)){
     mind.last=null;mind.stuck=0;
@@ -508,6 +529,10 @@ export function dormHunt(game,team,dt,speed,goal=null){
   mind.last=point(g);
   if(mind.stuck>3){g.trail=null;g.roam=null;mind.stuck=0;}
   if(!g.trail){
+    // Once escape is announced, sweep the two known gates between
+    // sightings. Never consult which gate has a worker or their progress.
+    const gates=isArena(game)&&done(game,"report");
+    if(gates&&!mind.gates){mind.gates=true;g.roam=null;}
     g.roamClock+=dt;
     if(!g.roam||distance(g,g.roam)<.24||g.roamClock>25){
       g.roamSeed=(Math.imul(g.roamSeed,1664525)+1013904223)>>>0;
@@ -517,6 +542,11 @@ export function dormHunt(game,team,dt,speed,goal=null){
         .map(destination=>({...sites[destination.id]?.stand??destination,floor,v2:true}))
         .filter(q=>dormClear(game,q.x,q.z,floor));
       const ranked=options.map((_,i)=>options[(g.roamSeed+i)%options.length]);
+      if(gates){
+        const exits=["front","rear"].map(id=>target(game,id).stand)
+          .filter(q=>distance(g,q)>2).sort((a,b)=>estimate(g,a)-estimate(g,b));
+        ranked.unshift(...exits);
+      }
       g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
         ??ranked.find(q=>dormRoute(game,g,q).length)??null;
     }
@@ -524,7 +554,7 @@ export function dormHunt(game,team,dt,speed,goal=null){
   return direction(game,g,g.trail||g.roam,dt,speed);
 }
 
-// QA-only view of the allocation already selected by the real controller.
+// Read-only view of the allocation for the exhibition and simulations.
 // Do not invoke choose()/brainOf() or return the mutable job object.
 export function observeDormBotAllocation(game,p){
   const job=brains.get(p)?.job;
