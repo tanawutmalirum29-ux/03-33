@@ -611,7 +611,11 @@ export function expertHospitalExitPatrol(game,g){
 const hospitalSweeps=new WeakMap();
 const searchKey=q=>[q.floor,q.x,q.z].join(":");
 export function hospitalRoomSweep(game,g){
- if(hunterLevel(game,g).rank!==3||game.hospital.profileId!=="standard"||g.worldId>0)return null;
+ const rank=hunterLevel(game,g).rank;
+ if(rank<1||game.hospital.profileId!=="standard"||g.worldId>0)return null;
+ // Easier tiers forget ordinary searched rooms sooner; expert retains its
+ // established coherent sweep. These are map memories from actual visits.
+ const remember=[0,24,45,75][rank],initialFloorCost=[0,20,28,32][rank];
  let memory=hospitalSweeps.get(g);
  if(!memory){memory={visits:new Map(),lastFloor:null,floorSince:0};hospitalSweeps.set(g,memory);}
  const now=game.team.time,floors=hospitalLevelsFor(game.hospital);
@@ -624,11 +628,11 @@ export function hospitalRoomSweep(game,g){
  const ranked=stations.filter(q=>q.floor!==g.floor||range(g,q)>2.5).map(q=>{
   const visit=memory.visits.get(searchKey(q));
   const age=visit==null?Infinity:now-visit;
-  const recent=age<75?75-age:0;
+  const recent=age<remember?remember-age:0;
   const vertical=Math.abs(g.floor-q.floor);
   // A prolonged sweep naturally makes another floor competitive, while
   // avoiding repeated trips up/down before finishing neighbouring rooms.
-  const floorCost=vertical*Math.max(9,32-(now-memory.floorSince)*.35);
+  const floorCost=vertical*Math.max(9,initialFloorCost-(now-memory.floorSince)*.35);
   return {q,cost:range(g,q)+floorCost+recent*1.1+(ally&&q.floor===ally.floor&&range(q,ally)<12?20:0)};
  }).sort((a,b)=>a.cost-b.cost||searchKey(a.q).localeCompare(searchKey(b.q)));
  const choice=ranked.slice(0,10).find(({q})=>{

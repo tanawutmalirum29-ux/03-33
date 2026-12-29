@@ -817,7 +817,22 @@ test("expert hospital room sweep visits real neighbouring stations without consu
    const key=[x.floor,x.x,x.z].join(":");assert(!visited.has(key));visited.add(key);
    Object.assign(ga,x);Object.assign(gb,y);a.team.time+=5;b.team.time+=5;
  }
- const hard=createBotArena({...config,huntersLevel:"hard"});assert.equal(hospitalRoomSweep(hard,hard.ghost),null);
+ const easy=createBotArena({...config,huntersLevel:"easy"});assert.equal(hospitalRoomSweep(easy,easy.ghost),null);
+ // Lower ranks have their own bounded visit retention, not the expert's
+ // 75-second memory. They still use real static station visits only.
+ for(const level of ["normal","hard"]){
+  const lower=createBotArena({...config,huntersLevel:level},()=>.5);
+  const copy=createBotArena({...config,huntersLevel:level},()=>.5);
+  Object.assign(lower.ghost,at);Object.assign(copy.ghost,at);
+  for(const p of Object.values(copy.players))Object.assign(p,{x:-32,z:30,floor:10,hidden:1});
+  const points=new Set();
+  for(let i=0;i<3;i++){
+   const x=hospitalRoomSweep(lower,lower.ghost),y=hospitalRoomSweep(copy,copy.ghost);
+   assert(x&&y);assert.deepEqual(x,y);assert(hospitalClear(x.x,x.z,x.floor,lower));
+   const key=x.floor+":"+x.x+":"+x.z;assert(!points.has(key));points.add(key);
+   Object.assign(lower.ghost,x);Object.assign(copy.ghost,y);lower.team.time+=4;copy.team.time+=4;
+  }
+ }
  ga.worldId=1;assert.equal(hospitalRoomSweep(a,ga),null);
 });
 
