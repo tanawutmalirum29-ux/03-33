@@ -183,7 +183,7 @@ test("one-on-one auto and manual scopes are independent from ordinary solo round
     for(const [mapScope,expected] of [["auto","compact"],["standard","standard"],["large","large"]]){
       const a=new BotArena({map,mapScope,survivorCount:1,hunterCount:1}),g=a.game;
       assert.equal(a.tracks.length,2);
-      assert.equal(g.partner,undefined);assert(!g.rescuePilot);
+      assert.equal(g.partner,undefined);assert(g.rescuePilot&&g.selfRevive);
       assert.equal(scopeName(g.hospital??g.dorm),expected);
       assert.equal(a.escaped,"0/1");
       assert(isArena(g));

@@ -2,6 +2,7 @@
 // Run node scripts/check-role-matches.mjs <dorm|hospital> <0..5> <survivors|hunter|control> [seedBlock]
 import {recommendedBotPerk} from "../src/bot-loadout.js";
 import {observeWindowChases} from "./window-chase-observer.mjs";
+import {observeDefenseResources} from "./defense-resource-observer.mjs";
 import assert from "node:assert/strict";
 import {createBotArena} from "../src/bot-arena.js";
 import {jobs,ghosts} from "../src/abilities.js";
@@ -34,14 +35,15 @@ try{
   const actors=[...Object.values(game.players),game.ghost];
   const start=actors.map(({x,z,floor,perk})=>[x,z,floor,perk]);
   const observer=process.env.ROLE_WINDOWS==="1"?observeWindowChases(game):null;
+  const defense=process.env.ROLE_RESOURCES==="1"?observeDefenseResources(game):null;
   const limit=game.seconds+30;
   for(let seconds=0;!game.result&&seconds<limit;seconds++){
-    advanceRound(game,{},1,observer?.tick);
+    advanceRound(game,{},1,observer||defense?()=>{observer?.tick();defense?.tick();}:undefined);
     if(seconds%120===0)console.error(map,i,expert,seconds+1,game.dorm?completedWork(game):hospitalCaseProgress(game.hospital).done,game.ghost.catches,Math.round(performance.now()/1000));
   }
   assert.ok(game.result&&game.roundOutcome,"Incomplete match");
   const {winner,escaped,survivors,hunters:opponents}=game.roundOutcome;
   console.log(JSON.stringify({map,seed,i,expert,roles,type,start,seconds:+game.team.time.toFixed(3),
     result:game.result,reason:game.lossReason,winner,escaped,work:game.dorm?completedWork(game):hospitalCaseProgress(game.hospital).done,
-    survivors,opponents,...(observer?{windowChases:observer.finish()}:{} )}));
+    survivors,opponents,...(observer?{windowChases:observer.finish()}:{}),...(defense?{resources:defense.finish(),rescueStats:game.rescueStats}:{} )}));
 }finally{Math.random=original;}

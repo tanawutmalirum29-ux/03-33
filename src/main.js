@@ -71,7 +71,7 @@ import { attackReady, attackIntentReady, attackRules, attackPreviewTarget, hitRe
 import { JOURNALIST,photoReady } from "./journalist.js";
 import { setActionIcon, setText, syncSkillCaption } from "./action-ui.js";
 import {osmanCameraBearing,syncOsmanBearing} from "./osman-hud.js";
-import { syncLoadout, syncUseButton, syncRescueCallButton } from "./survivor-ui.js";
+import { syncLoadout, syncUseButton, syncRescueCallButton,syncSelfReviveButton } from "./survivor-ui.js";
 import { canUseHunterPerk, syncHunterPerk, syncInteractionButton } from "./hunter-ui.js";
 import { syncSkillButton } from "./skill-ui.js";
 import { jobs, ghosts, skillOf, guardDashReady, canBreakLight } from "./abilities.js";
@@ -652,7 +652,7 @@ function startSolo() {
   const careers={0:job},humanPerks={0:soloHumanPerk};
   bots.forEach((slot,i)=>{careers[slot]=otherJobs[i%otherJobs.length];humanPerks[slot]="random";});
   begin(newGame([0,...bots], { map:selectedMap,mapScope:soloScope,dormV2:selectedMap==="dorm",secondGhost:pair?{type:Object.keys(ghosts)[Math.floor(Math.random()*Object.keys(ghosts).length)]}:null, difficulty: $("soloLevel").value, careers,
-    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks, botSlots:bots,rescuePilot:bots.length>0, investigation:true,archiveMode:false,questEnabled:true }), 0);
+    ghostType: $("soloGhost").value, ghostPerk:"random", humanPerks, botSlots:bots,rescuePilot:true,selfRevive:true, investigation:true,archiveMode:false,questEnabled:true }), 0);
 }
 
 
@@ -1253,7 +1253,7 @@ function begin(world, slot, round = ++roundSerial) {
   $("hud").classList.toggle("humanHud", !ghost);
   lastAudioState = audioSnapshot(localWorld(),actor(),{ghost});
   Object.assign(view, { yaw: ghost ? (world.practice&&actor()?.type==="shadow"?(actor().yaw||0)-Math.PI:Math.PI) : 0, pitch: 0, perspective:3, shadowAimYaw:null, light: false, crouch:false, lightLife: ghost ? 0 : lightEpoch(game.players[me]) });
-  $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;
+  $("belt").hidden = $("torch").hidden = $("use").hidden = $("humanKeys").hidden = ghost;$("rescueCall").hidden=true;
   $("ghostKeys").hidden = !ghost;
   $("attack").hidden = !ghost;
   $("perkAction").hidden=!(ghost&&PERKS[actor()?.perk]?.active);
@@ -1621,7 +1621,7 @@ function syncRomanBreak(){
 function useItem(attackFallback=true) {
   if(romanAim&&actor()?.job==="roman"){if(refreshRomanAim(true)){use="roman:place";resetRomanAim();}return;}
   if(actor()?.vault||actor()?.breakWall)return;
-  if(active()&&downed()){sendTeamMessage({type:"requestRescue"});return;}
+  if(active()&&downed()){if(game.selfRevive)use="self:toggle";else sendTeamMessage({type:"requestRescue"});return;}
   if(actor()?.exitPose&&!hunting()&&active())return requestExitCancel();
   if(view.traceAim||actor()?.traceChannel)return;
   if (questUI.open || !active() || spectating() || downed() || immobilised()) return;
@@ -2047,7 +2047,7 @@ window.addEventListener("keydown", (e) => {
     if(!e.repeat){if(e.code==="Escape")cancelAid();else hitAidTarget();}
     return;
   }
-  if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {teamUI.toggle();return;}
+  if(e.code==="KeyT"&&!e.repeat&&game&&!finished&&!playing()) {if(downed())sendTeamMessage({type:"requestRescue"});else teamUI.toggle();return;}
   if(e.code==="KeyC"&&!e.repeat&&game&&!e.target?.closest?.("input,textarea,select")){togglePerspective();return;}
   if(e.code==="KeyV"&&!e.repeat&&lobby&&game&&!e.target?.closest?.("input,textarea,select")){toggleVoice();return;}
   if (playing()) {
@@ -2186,6 +2186,7 @@ window.visualViewport?.addEventListener("resize", () => { if (movement || look |
 // A second finger may never generate a click while the pad owns the first.
 $("use").onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();useItem();};
 $("use").onclick=e=>{if(e.detail===0)useItem();};
+$("rescueCall").onclick=()=>{if(active()&&downed())sendTeamMessage({type:"requestRescue"});};
 $("crouch").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();toggleCrouch();};
 $("crouch").onclick=e=>{if(e.detail===0)toggleCrouch();};
 $("ghostInteract").onpointerdown=e=>{if(e.pointerType==="mouse"&&e.button!==0)return;e.preventDefault();useItem(false);};
@@ -2273,7 +2274,7 @@ function checkEvents() {
   const hits = ghost ? g.catches : p.hits;
   const scare = closetThreat(p);
   const nextAudio = audioSnapshot(game, actor(), {ghost,scare});
-  const rescueCue=rescueFeedback(lastAudioState,nextAudio,p?.lives,RULES.lives);
+  const rescueCue=rescueFeedback(lastAudioState,nextAudio,p?.lives,RULES.lives,!!game.selfRevive&&(p?.selfRevives||0)<2);
   for(const cue of gameSoundCues(lastAudioState,nextAudio))sound(cue);
   lastAudioState = nextAudio;
   const self = actor(), found = game.found.filter(Boolean).length, water = game.water.filter(Boolean).length;
@@ -2606,6 +2607,7 @@ function refreshHUD() {
   }
   $("attack").hidden=$("ghostInteract").hidden=true;
   const p = game.players[me], action = actionAt(game, p);
+  $("rescueCall").hidden=!(p.downed&&game.selfRevive);
   if(p.vault){$("prompt").textContent="กำลังปีนข้าม";$("threat").textContent="";syncUseButton($("use"),"busy","กำลังข้าม",false);return;}
   if(p.downed){
     view.light=false;
@@ -2614,7 +2616,10 @@ function refreshHUD() {
     $("prompt").textContent=$("threat").textContent="";
     $("injury").style.opacity=.25;
     $("use").hidden=false;
-    syncRescueCallButton($("use"),rescueCallRemaining(game,me));
+    if(game.selfRevive){
+      syncSelfReviveButton($("use"),p,game);
+      syncRescueCallButton($("rescueCall"),rescueCallRemaining(game,me),"T");
+    }else syncRescueCallButton($("use"),rescueCallRemaining(game,me));
     return;
   }
   const short=game.dorm||game.hospital?task:compactMission(game,p,task);
@@ -2812,7 +2817,7 @@ function update(now, dt) {
   if(priorDead)Object.assign(input,{forward:0,right:0,crouch:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(questUI.open)Object.assign(input,{forward:0,right:0,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(practiceUI.isOpen){Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false,photoHold:false});delete input.work;delete input.trace;}
-  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,light:false,use:false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
+  if(spectating()||downed())Object.assign(input,{...(spectating()?{forward:0,right:0}:{}),crouch:false,light:false,use:!spectating()&&downed()&&game.selfRevive&&input.use==="self:toggle"?"self:toggle":false,ward:false,skill:false,drop:false,channel:false,attack:false,perk:false});
   if(view.traceAim||actor()?.traceChannel||priorDead||questUI.open||practiceUI.isOpen||spectating()||downed()){delete input.dollAction;delete input.shadowHold;}
   if(practiceUI.isOpen||spectating()||downed()||priorDead||questUI.open){delete input.photoProtect;delete input.taskLink;delete input.taskLinkBusy;}
   if (hosting()) {

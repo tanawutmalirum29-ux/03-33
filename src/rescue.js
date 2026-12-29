@@ -8,7 +8,7 @@ import { cancelExitOpening } from "./exit-opening.js";
 // Optional host-owned rescue trial. A down is not a lost heart until
 // timeout or no helpers remain. No client can assert progress or revive.
 import { distance, sight } from "./floor.js";
-export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:HUMAN_CRAWL,help:5,reach:1.65,shield:2,recovery:3.15});
+export const RESCUE_RULES=Object.freeze({down:50,downByCount:Object.freeze([50,30,20]),maxDowns:3,crawl:HUMAN_CRAWL,help:5,selfHelp:15,selfUses:2,minFriendHelp:1,reach:1.65,shield:2,recovery:3.15});
 // Share only the hit sequence and rescue clock. Keep the impact position,
 // helper identity and assistance progress outside compact rosters.
 export function publicInjuryStatus(p){
@@ -36,7 +36,17 @@ function repeatedAtCapture(game,p){
 }
 export const repeatedRescue=p=>!!p.downed&&repeatDowns.has(p.downed);
 const slotOf=(game,p)=>Object.keys(game.players).find(id=>game.players[id]===p);
-export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&standing(p));}
+export const selfReviveUsesLeft=p=>Math.max(0,RESCUE_RULES.selfUses-Math.max(0,p?.selfRevives||0));
+export const canSelfRevive=(game,p)=>!!game.selfRevive&&!game.result&&!!p&&!p.eliminated&&!p.escaped&&downCount(p)<=RESCUE_RULES.maxDowns&&selfReviveUsesLeft(p)>0;
+export const canStartSelfRevive=(game,p)=>canSelfRevive(game,p)&&!!p.downed&&p.downed.remaining>0&&!p.transit;
+export function toggleSelfRevive(game,p){
+ if(!canStartSelfRevive(game,p))return false;
+ if(p.downed.self){delete p.downed.self;return true;}
+ if(p.downed.helper!=null)return false;
+ p.downed.self=true;return true;
+}
+export function potentialHelper(game,target){return Object.values(game.players).some(p=>p!==target&&(standing(p)||p.downed&&canSelfRevive(game,p)));}
+export const canEnterDown=(game,p)=>potentialHelper(game,p)||canSelfRevive(game,p);
 // Work stays on the downed survivor in ordinary (unmodified) seconds.
 // Only the active helper sets the rate. A handoff changes the time
 // required to finish, never the percentage already earned.
@@ -68,9 +78,10 @@ export function startRescue(game,p,id){
 export function clearRescue(game,p){
  const id=slotOf(game,p);
  delete p.rescuing;
+ if(p.downed)delete p.downed.self;
  if(id!=null)for(const other of Object.values(game.players)){
    if(String(other.rescuing)===id)delete other.rescuing;
-   if(other.downed?.helper===id)other.downed.helper=null;
+   if(other.downed?.helper===id){other.downed.helper=null;delete other.downed.assistRate;}
  }
 }
 export function cancelRescueShield(p){
@@ -121,7 +132,7 @@ export function tickRescue(game,dt,expire){
  if(!game.rescuePilot||game.result)return;
  const pending=Object.entries(game.players).filter(([,p])=>p.downed&&!p.eliminated);
  if(!pending.length)return;
- if(!Object.values(game.players).some(standing)){
+ if(!Object.values(game.players).some(p=>standing(p)||p.downed&&canSelfRevive(game,p))){
    for(const [,p] of pending)expire(p);
    return;
  }
@@ -133,10 +144,18 @@ export function tickRescue(game,dt,expire){
   const down=p.downed;
   const helpers=Object.entries(game.players).filter(([,q])=>q.rescuing===id&&canRescue(game,q,p));
   const chosen=helpers.find(([key])=>key===down.helper)||helpers[0];
+  const previous=down.helper;
   down.helper=chosen?.[0]??null;
   if(chosen&&down.remaining>0){
+    delete down.self;
     const helper=chosen[1];
-    const rate=RESCUE_RULES.help/helpSeconds(helper,RESCUE_RULES.help);
+    const normalRate=RESCUE_RULES.help/helpSeconds(helper,RESCUE_RULES.help);
+    // For each real helper session, keep credited percentage and guarantee
+    // at least one second of assistance even with almost-complete self work.
+    if(previous!==down.helper||!(down.assistRate>0)){
+      down.assistRate=game.selfRevive?Math.min(normalRate,(RESCUE_RULES.help-(down.progress||0))/RESCUE_RULES.minFriendHelp):normalRate;
+    }
+    const rate=down.assistRate;
     down.progress=Math.min(RESCUE_RULES.help,(down.progress||0)+dt*rate);
     helper.yaw=Math.atan2(helper.x-p.x,helper.z-p.z);
     recordListenActivity(game,helper,"rescue");
@@ -146,7 +165,17 @@ export function tickRescue(game,dt,expire){
       p.rescueCompleteUntil=helper.rescueCompleteUntil=game.team.time+.55;
       scoreEvent(game,helper,"rescue");
     }
+  }else if(down.self&&canStartSelfRevive(game,p)&&!(p.motion>.12)){
+    delete down.assistRate;
+    down.progress=Math.min(RESCUE_RULES.help,(down.progress||0)+dt*RESCUE_RULES.help/RESCUE_RULES.selfHelp);
+    recordListenActivity(game,p,"rescue");
+    if(down.progress+1e-9>=RESCUE_RULES.help&&finishDown(game,p)){
+      p.selfRevives=(p.selfRevives||0)+1;
+      p.rescueCompleteUntil=game.team.time+.55;
+      game.rescueStats.selfSaved=(game.rescueStats.selfSaved||0)+1;
+    }
   }else{
+    delete down.assistRate;delete down.self;
     down.remaining=Math.max(0,down.remaining-dt);
     if(down.remaining<=1e-9)expire(p);
   }

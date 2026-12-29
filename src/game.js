@@ -56,7 +56,7 @@ import { tickTeamSanity, fearCueFor } from "./fear-awareness.js";
 import { resolveHumanPerk, tickHumanPerk, batteryMultiplier, wardReachMultiplier, adrenalineImpact, clearAdrenaline, updateInstinct, publicHuman, revealedRoundPerks, HIT_ESCAPE } from "./survivor-perks.js";
 import { resolvePerk, publicGhost, goldProtected, activatePerk, perkReady, tickPerks, triggerRevenge } from "./ghost-perks.js";
 import { clearArchive } from "./archive.js";
-import { RESCUE_RULES, rescueFraction, beginDown, finishDown, downCount, clearRescue, lightEpoch, potentialHelper, publicInjuryStatus, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
+import { RESCUE_RULES, rescueFraction, beginDown, finishDown, downCount, clearRescue, lightEpoch, potentialHelper, canEnterDown, canStartSelfRevive, toggleSelfRevive, publicInjuryStatus, recordRescueMovement, standing, tickRescue, cancelRescueShield, tickRescueShield } from "./rescue.js";
 import { DOOR_RULES, blockingDoor, forceRoomDoor, roomDoorState, tickRoomDoor } from "./room-door.js";
 import { tickHaunts, hauntFor, notifyDrawerHaunt, notifyNoteHaunt } from "./haunt-events.js";
 import { createTeamState, tickTeam, teamFor, rescueCallRemaining } from "./team-play.js";
@@ -110,7 +110,7 @@ export function createHunterRecord({slot=null,difficulty="normal",type="warden"}
   routeTo:null,destination:null,victim:null,windup:0,attack:null,attackSeq:0,patrol:0,trail:null,search:null,noises:[],noiseSeq:0,roam:null,roamClock:0,roamSeed:(Math.random()*4294967296)>>>0};
 }
 
-export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", survivorsLevel=difficulty, careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random, mapScope="full", questEnabled = map==="hospital" } = {}) {
+export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", survivorsLevel=difficulty, careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, selfRevive=false, archiveMode = false, spawnRandom = Math.random, mapScope="full", questEnabled = map==="hospital" } = {}) {
   const players = {};
   if(map!=="hospital"&&!dormV2)secondGhost=null;
   if(secondGhost?.slot!=null&&secondGhost.slot===ghostSlot)secondGhost=null;
@@ -136,7 +136,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostSlot==null&&ghostPerk==="random"?botRandomPerk("hunters",game.ghost.type,difficulty):ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
-  if(rescuePilot===true&&Object.keys(players).length>=2){game.rescuePilot=true;game.rescueStats={downs:0,saved:0,expired:0};}
+  if(rescuePilot===true&&(Object.keys(players).length>=2||selfRevive)){game.rescuePilot=true;if(selfRevive)game.selfRevive=true;game.rescueStats={downs:0,saved:0,expired:0};}
   if(dormV2||map==="hospital"){
     if(secondGhost){
       const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&Object.hasOwn(ghosts,"osman")?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
@@ -382,7 +382,7 @@ function projectState(game,slot,batch,viewer){
     if(!body||!(sameLiftTrip(game.ghost,body)||hunterVisible(game.ghost,body,game,lens))){players[id]={obscured:true};continue;}
     const view=publicHuman(body);
     if(game.result){delete view.heartbeat;delete view.heartbeatPhase;delete view.heartbeatProximity;}
-    players[id]=player.downed?{...view,downed:{remaining:player.downed.remaining}}:view;
+    players[id]=player.downed?{...view,downed:{remaining:player.downed.remaining,...(player.downed.self?{self:true,gestureStep:Math.floor(rescueFraction(player.downed)*24)}:{})}}:view;
   }
   // Only link a visible pair. Never send the hunter a hidden helper,
   // the private rescue timer, or a queued helper's target.
@@ -464,7 +464,7 @@ function moveSlice(game,player,input,dt,crawl,paceScale){
 function clearOsmanInteractions(game,p){
   cancelKairos(game,p,"dimension");
   cancelExitOpening(game,p);cancelQuestWork(game,p);interruptFirstAid(game,p);cancelPhotoAim(p,true);
-  delete p.work;delete p.repair;delete p.questPose;delete p.rescuing;delete p.echo;delete p.camera;p.camera=null;
+  delete p.work;delete p.repair;delete p.questPose;delete p.rescuing;if(p.downed)delete p.downed.self;delete p.echo;delete p.camera;p.camera=null;
   if(p.type){cancelTrace(p,"dimension");cancelGhostInteraction(p);p.noises=[];p.heard=p.trail=p.search=p.routeTo=p.destination=p.roam=null;}
 }
 // Physical beam aiming remains separate from the ghost-sight stun limit.
@@ -893,7 +893,7 @@ function haunt(game, inputs, dt) {
 function settleFinalHeart(game,target,at,dt=0){
     cancelKairos(game,target);
     const hasTime=practiceTimerPaused(game)||game.seconds>dt;
-    if(game.rescuePilot&&potentialHelper(game,target)&&hasTime&&beginDown(game,target,at)){
+    if(game.rescuePilot&&canEnterDown(game,target)&&hasTime&&beginDown(game,target,at)){
       scoreCollapse(game,target);
       clearMagician(game,target);recordTeamDownReveal(game,target);
       cancelQuestWork(game,target);delete target.work;animate(target,"caught");
@@ -1149,7 +1149,7 @@ function stepSurvivor(game,inputs,dt,slot,player){
       // a real player may attack or rescue the stationary target.
       if(!player.eliminated){tickHumanPerk(player,dt,game.installed>=2);player.shield=Math.max(0,(player.shield||0)-dt);tickRescueShield(player,dt);tickPower(player,dt);tickAnimation(player,dt);}
       player.motion=player.motionX=player.motionZ=0;player.running=false;player.light=false;
-      cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;delete player.rescuing;return;
+      cancelPhotoAim(player,true);cancelExitOpening(game,player);cancelQuestWork(game,player);delete player.work;delete player.repair;delete player.rescuing;if(player.downed)delete player.downed.self;return;
     }
     if(!player.eliminated)tickHumanPerk(player,dt,game.installed>=2);
     if (player.eliminated || player.downed) {
@@ -1163,14 +1163,20 @@ function stepSurvivor(game,inputs,dt,slot,player){
       if(player.downed){
         // A downed body inside a moving cabin is still a physical rider.
         // Its rescue clock continues, but crawling cannot enter the shaft.
-        if(player.transit?.kind==="lift"){tickTravel(player,input,dt,game);return;}
+        if(player.transit?.kind==="lift"){delete player.downed.self;tickTravel(player,input,dt,game);return;}
         tickAnimation(player,dt);tickPower(player,dt);player.running=false;player.crouch=false;player.motion=player.motionX=player.motionZ=0;
         let crawlInput=input;
-        if(player.bot&&!player.downed.helper){
+        const moving=!!input&&Math.hypot(input.forward||0,input.right||0)>.05;
+        if(moving)delete player.downed.self;
+        else if(input?.use==="self:toggle")toggleSelfRevive(game,player);
+        if(player.bot&&!player.downed.helper&&canStartSelfRevive(game,player)){
+          player.downed.self=true;crawlInput=null;
+        }
+        if(player.bot&&!player.downed.helper&&!player.downed.self){
           const ally=Object.values(game.players).filter(q=>standing(q)&&q.floor===player.floor&&distance(player,q)>1.4&&distance(player,q)<6&&sight(player,q,game)).sort((a,b)=>distance(player,a)-distance(player,b))[0];
           if(ally)crawlInput={yaw:Math.atan2(player.x-ally.x,player.z-ally.z),pitch:0,forward:1,right:0};
         }
-        if(crawlInput&&Number.isFinite(crawlInput.yaw)&&Number.isFinite(crawlInput.forward)&&Number.isFinite(crawlInput.right)){
+        if(!player.downed.self&&crawlInput&&Number.isFinite(crawlInput.yaw)&&Number.isFinite(crawlInput.forward)&&Number.isFinite(crawlInput.right)){
           const old={x:player.x,z:player.z,floor:player.floor};
           player.yaw=crawlInput.yaw;player.pitch=Number.isFinite(crawlInput.pitch)?crawlInput.pitch:0;
           move(game,player,{yaw:player.yaw,forward:crawlInput.forward,right:crawlInput.right},dt,true);

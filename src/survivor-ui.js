@@ -1,3 +1,4 @@
+import {canStartSelfRevive,selfReviveUsesLeft,rescueFraction,RESCUE_RULES} from "./rescue.js";
 import { setActionIcon, setText } from "./action-ui.js";
 import { HUMAN_PERKS } from "./survivor-perks.js";
 
@@ -27,13 +28,21 @@ export function syncUseButton(button,kind,label,ready,detail=label){
   if(button.getAttribute("aria-label")!==description)button.setAttribute("aria-label",description);
 }
 
-export function syncRescueCallButton(button,remaining){
+export function syncRescueCallButton(button,remaining,key="E"){
   const seconds=Math.max(0,Math.ceil((Number(remaining)||0)-1e-9));
   button.dataset.rescueCooldown=seconds?"true":"false";
   syncUseButton(button,"rescue",seconds?seconds+" วิ":"ขอความช่วยเหลือ",!seconds,
     seconds?"ขอความช่วยเหลืออีกครั้งใน "+seconds+" วินาที":"ขอความช่วยเหลือ");
+  if(key!=="E")button.setAttribute("aria-label",button.getAttribute("aria-label").replace(" · E"," · "+key));
 }
 
+export function syncSelfReviveButton(button,p,game){
+  const enabled=canStartSelfRevive(game,p)&&p.downed.helper==null;
+  const remaining=selfReviveUsesLeft(p),percent=Math.min(99,Math.floor(rescueFraction(p.downed)*100+1e-8));
+  button.dataset.rescueCooldown="false";
+  const label=p.downed?.self?"หยุด "+percent+"%":remaining?"ชุบตัวเอง "+remaining+"/"+RESCUE_RULES.selfUses:"ชุบตัวเองหมด";
+  syncUseButton(button,"rescue",label,enabled,"ชุบตัวเอง 15 วินาที · เหลือ "+remaining+" ครั้ง · "+percent+"%");
+}
 // These effects are automatic. Only render the local survivor's resolved
 // perk and timers, never a consumable or a second activation button.
 export function perkStatus(p){

@@ -2788,7 +2788,7 @@ html #hud .hudTools {
 #rescuePanel #downState progress {--signal:#ff967f;margin:0;width:28%;height:4px}
 #downClock {font-variant-numeric:tabular-nums}
 #hud.downed #actionGrid{display:grid}
-#hud.downed #actionGrid > :not(#use){visibility:hidden;pointer-events:none}
+#hud.downed #actionGrid > :not(#use,#rescueCall){visibility:hidden;pointer-events:none}
 #hud.downed #actionGrid #use{visibility:visible;pointer-events:auto;--accent:#ffc080;--ink:#804025}
 #hud.downed #actionGrid #use .actionCaption{font-size:clamp(9px,1.8cqh,12px);white-space:normal;line-height:1.08;width:90%;text-align:center;bottom:9%;overflow-wrap:anywhere}
 #hud.downed #actionGrid #use svg{width:40%;height:40%;inset:10% 30% auto}
@@ -2910,3 +2910,10 @@ html #hud .hudTools {
   #arenaRoster.twoRows img{height:36px}
   #arenaRoster.twoRows button{min-height:36px}
 }
+
+#actionGrid #rescueCall{grid-area:auxiliary;--accent:#ffc080;--ink:#804025}
+#hud.downed #actionGrid #rescueCall:not([hidden]){visibility:visible;pointer-events:auto}
+#hud.downed #actionGrid #rescueCall .actionCaption{font-size:clamp(9px,1.6cqh,11px);white-space:normal;line-height:1.05;width:92%;bottom:8%;overflow-wrap:anywhere}
+#hud.downed #actionGrid #rescueCall[data-rescue-cooldown=true] svg{visibility:hidden}
+#hud.downed #actionGrid #rescueCall[data-rescue-cooldown=true] .actionCaption{font-size:clamp(15px,3.5cqh,22px);bottom:37%}
+#hud:not(.downed) #rescueCall{display:none!important}

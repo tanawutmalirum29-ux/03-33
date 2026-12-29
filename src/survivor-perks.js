@@ -77,7 +77,7 @@ export function updateInstinct(game){
  }
 }
 export function publicHuman(p){
- const {perk,secondWind,rescuing,rescueCompleteUntil,therapyRemaining,adrenalinePending,adrenalineTime,adrenalineWait,teamspiritTime,teamspiritSeq,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,work,impactCue,downCount,romanResult,lightStunsLeft,lightStunsTotal,...visible}=p;
+ const {perk,secondWind,rescuing,rescueCompleteUntil,selfRevives,therapyRemaining,adrenalinePending,adrenalineTime,adrenalineWait,teamspiritTime,teamspiritSeq,lastChanceSpent,lastChanceTime,recoveryTime,instinctTime,instinctWait,hopeActive,repair,work,impactCue,downCount,romanResult,lightStunsLeft,lightStunsTotal,...visible}=p;
  return visible;
 }
 export function revealedRoundPerks(game){

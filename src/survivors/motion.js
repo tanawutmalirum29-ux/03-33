@@ -39,7 +39,9 @@ function blend(r,state,dt){
   fade("pitch",clamp(Number(state.pitch)||0,-.64,.57));
   fade("fear",clamp(Number(state.fear)||0,0,1));
   fade("hurt",clamp(Number(state.hurt)||0,0,1));
-  fade("down",state.downed?1:0);
+  const self=state.downed&&Number.isFinite(state.selfRescue)?clamp(state.selfRescue,0,1):null;
+  fade("selfRescue",self==null?0:1);
+  fade("down",state.downed?1-(self==null?0:.32*smoothstep(self,.55,1)):0);
   fade("sneak",state.crouch&&!state.downed?1:0);
   prepareTreatment(m,state,dt);
   prepareRescue(m,state,dt);
@@ -146,6 +148,7 @@ function arms(r,m,t){
     elbow-=.36*fear+.32*hurt;
     arm=lerp(arm,-1.23+s*.27*cos(cycle)*weight,down);
     elbow=lerp(elbow,-.32,down);
+    if(m.selfRescue){arm=lerp(arm,s>0?-.93:-1.35,m.selfRescue);elbow=lerp(elbow,s>0?-.94:-.26,m.selfRescue);inward+=.18*m.selfRescue;}
     if(cane){
       arm=lerp(-.33+.068*pump-.12*skill,-1.15,down);
       elbow=-.51-.16*skill;

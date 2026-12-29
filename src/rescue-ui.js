@@ -1,4 +1,4 @@
-import {downCount, RESCUE_RULES, rescueFraction, rescueDuration} from "./rescue.js";
+import {selfReviveUsesLeft,downCount, RESCUE_RULES, rescueFraction, rescueDuration} from "./rescue.js";
 import {setText, setActionIcon} from "./action-ui.js";
 import {HIT_ESCAPE, HUMAN_PERKS} from "./survivor-perks.js";
 
@@ -19,9 +19,10 @@ export function rescueDisplay(game,slot){
   const helping=!!helper&&game.players[helper.rescuing]===target;
   if(!patient&&(!helping||helper!==me))return null;
   const fraction=rescueFraction(down);
-  const mode=helping?"help":fraction?"paused":"waiting";
+  const self=patient&&game.selfRevive&&!!down.self;
+  const mode=helping?"help":self?"self":fraction?"paused":"waiting";
   const title=helping?(patient?(helper.name||"เพื่อน")+" กำลังช่วยคุณ":"กำลังช่วย "+(target.name||"เพื่อน")):
-    fraction?"หยุดชั่วคราว":"รอเพื่อนช่วย";
+    self?"กำลังชุบตัวเอง":fraction?"หยุดชั่วคราว":patient&&game.selfRevive&&selfReviveUsesLeft(me)?"ชุบตัวเองหรือรอเพื่อน":"รอเพื่อนช่วย";
   // A live attempt cannot reach 100% until the host has actually revived
   // the survivor. Every connected client rounds the same way.
   const status={mode,title,fraction,percent:Math.min(99,Math.floor(fraction*100+1e-8))};
@@ -55,7 +56,7 @@ export function syncRescuePanel(panel,status){
   state.hidden=bleed==null;
   if(!state.hidden){
     const clock=state.querySelector("#downClock"),blood=state.querySelector("progress");
-    clock.hidden=mode!=="waiting";
+    clock.hidden=mode==="help"||mode==="self";
     blood.hidden=!clock.hidden;
     setText(state.querySelector("span"),"ล้ม "+count+"/"+RESCUE_RULES.maxDowns+(clock.hidden?" · เลือดที่เหลือ":" · หมดเวลาใน"));
     if(clock.hidden)blood.value=health;

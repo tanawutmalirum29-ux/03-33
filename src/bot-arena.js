@@ -25,7 +25,7 @@ export function createBotArena(options={},spawnRandom=Math.random){
   const slots=team.map((_,i)=>i),roles=team.map(s=>s.role);
   const [first,second]=cfg.hunters;
   const game=newTeamRound(slots,{map:cfg.map,mapScope:cfg.mapScope,dormV2:true,spawnRandom,botSlots:slots,
-    careers:roles,names:roles.map(characterName),humanPerks:team.map(s=>s.perk),
+    careers:roles,names:roles.map(characterName),humanPerks:team.map(s=>s.perk),selfRevive:options.selfRevive!==false,
     ghostType:first.role,difficulty:cfg.huntersLevel,survivorsLevel:cfg.survivorsLevel,ghostPerk:first.perk,
     secondGhost:cfg.hunterCount===2?{type:second.role,perk:second.perk}:null});
   markArena(game);
