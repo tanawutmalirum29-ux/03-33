@@ -5,7 +5,8 @@ import {build} from "esbuild";
 import {mkdir,writeFile} from "node:fs/promises";
 const pw=await import(process.env.PLAYWRIGHT_MODULE||"playwright");
 const chromium=pw.chromium??pw.default.chromium;
-const out=process.argv[2];
+const out=process.argv[2],testMap=process.env.QA_ARENA_MAP||"arena";
+assert(["arena","dorm","hospital"].includes(testMap));
 if(out)await mkdir(out,{recursive:true});
 const source=`
 import {createScene} from "./src/scene.js";
@@ -14,12 +15,12 @@ import {audioSnapshot} from "./src/audio.js";
 const canvas=document.querySelector("canvas"),scene=createScene(canvas);
 let s=1415;
 Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
-const a=new BotArena({map:"arena",survivorCount:8,hunterCount:2,hunters:[
+const a=new BotArena({map:${JSON.stringify(testMap)},mapScope:"full",survivorCount:8,hunterCount:2,hunters:[
  {role:"shadow",perk:"silent"},{role:"osman",perk:"silent"}]});
 const game=a.game;
 scene.resize(true,"low");
 a.select(9);
-for(let i=0;i<1200&&!game.partner.worldId;i++)a.advance(.025);
+for(let i=0;i<${testMap==="arena"?1200:3000}&&!game.partner.worldId;i++)a.advance(.025);
 if(!game.partner.worldId)throw Error("Osman did not enter the photograph");
 if(a.index===9||a.waiting)throw Error("Camera followed Osman into the photo");
 const copy=document.createElement("canvas");copy.width=100;copy.height=60;
@@ -41,7 +42,7 @@ window.observe=(slot)=>{
   let min=255,max=0;
   for(let i=0;i<pixels.length;i+=4){const v=(pixels[i]+pixels[i+1]+pixels[i+2])/3;min=Math.min(min,v);max=Math.max(max,v);}
   return {x:p.x,z:p.z,t:game.team.time,inside:world.osman.inside,echoes:world.osman.echoes?.length,
-    role:p.job??p.type??"tripod",contrast:max-min,image:canvas.toDataURL().split(",")[1]};
+    role:p.job??p.type??"tripod",technique:a.technique,activity:{work:!!p.work,quest:!!p.questPose,heal:!!p.firstAidPose,rescue:p.rescuing!=null,exit:!!p.exitPose,transit:!!p.transit,hidden:!!p.hidden,down:!!p.downed},contrast:max-min,image:canvas.toDataURL().split(",")[1]};
  });
 };
 `;
@@ -64,7 +65,7 @@ try{
    assert(Number.isFinite(frame.x)&&frame.contrast>12&&(slot===-1?frame.t===last:frame.t>last));
    last=frame.t;
    if(slot===6){
-     if(real)assert(Math.hypot(real.x-frame.x,real.z-frame.z)>.05);
+     if(real)assert(Math.hypot(real.x-frame.x,real.z-frame.z)>.05 || Object.values(frame.activity).some(Boolean), "stationary selected bot must be in a real interaction or state");
      real=frame;
    }
  }

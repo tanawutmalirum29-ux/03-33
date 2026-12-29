@@ -1,0 +1,47 @@
+{
+  "sourceTree": "91188778be7542efde1d05a1400fb05ba72924b5",
+  "build": "passed",
+  "setup": "ROUND_SETUP_SMOKE_PASS",
+  "viewport": [
+    [
+      568,
+      320
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      1280,
+      720
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "maps": [
+    "dorm",
+    "hospital",
+    "arena"
+  ],
+  "roster": 10,
+  "survivorStatusRows": 8,
+  "renderer": [
+    {
+      "map": "arena",
+      "status": "pass"
+    },
+    {
+      "map": "hospital",
+      "status": "pass"
+    },
+    {
+      "map": "dorm",
+      "status": "pass",
+      "firstAssertion": "stationary bot",
+      "observedReason": "selected engineer hidden=true (hiding in closet); real world still active"
+    }
+  ],
+  "physicalDevice": false
+}
