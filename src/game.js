@@ -1,3 +1,4 @@
+import {tickNoxAutoVeil,noxAutoObscured} from "./nox-auto-veil.js";
 import {botRandomPerk} from "./bot-loadout.js";
 import {safeStrikeFollowthrough} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
@@ -292,7 +293,7 @@ function osmanRecipientView(game,viewer,view,slot){
   return view;
 }
 function publicShadowHunter(g){
- const {shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,shadowWalkDir,shadowWalkOut,shadowWalkOutTime,shadowDashQueued,...rest}=g;
+ const {autoVeilAway,shadowLastDash,shadowPendingAttack,shadowDebug,shadowBotWalk,shadowWalkDir,shadowWalkOut,shadowWalkOutTime,shadowDashQueued,...rest}=g;
  if(rest.shadowRush){const {path,start,...rush}=rest.shadowRush;rest.shadowRush=rush;}
  return rest;
 }
@@ -334,7 +335,7 @@ function projectState(game,slot,batch,viewer){
   }
   if(game.partner){
     const other=game.partner;
-    publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
+    publicGame.partner=asHunter(game,other,()=>(isCloaked(other)||noxAutoObscured(game,other,viewer))?redactCloakedGhost(game,game.players[slot]):
       {...publicShadowHunter(publicGhost(other)),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null,victim:null,routeTo:null,destination:null});
     // Cloak stays redacted for world rendering and all survivors.
     if(viewer===game.ghost&&publicGame.partner.obscured){
@@ -382,7 +383,7 @@ function projectState(game,slot,batch,viewer){
       if(claims.length)publicGame.dormTaskClaims=claims;
     }
   }
-  if (game.ghost.slot !== slot) return { ...publicGame, players:projectedPlayers, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:isCloaked(game.ghost)?redactCloakedGhost(game,game.players[slot]):{...publicShadowHunter(publicGhost(game.ghost)),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
+  if (game.ghost.slot !== slot) return { ...publicGame, players:projectedPlayers, fearWitness:witnessSequence(game,slot), ...(game.result?{roundPerks:revealedRoundPerks(game)}:{}), ghost:(isCloaked(game.ghost)||noxAutoObscured(game,game.ghost,viewer))?redactCloakedGhost(game,game.players[slot]):{...publicShadowHunter(publicGhost(game.ghost)),...(game.partner?{noises:[],heard:null,trail:null,roam:null,search:null,victim:null,routeTo:null,destination:null}:{}),stepCue:normalStepCue(game,game.players[slot])}, team:teamFor(game,slot), haunt:hauntFor(game,slot) };
   const players = {};
   const lens=hunterLens(game,game.ghost);
   for (const [id, player] of Object.entries(game.players)){
@@ -1128,6 +1129,7 @@ export function step(game, inputs, dt) {
   tickTaskLinks(game,0,{phase:"finish"});
   if(!game.result)tickBloodTrails(game,elapsed);
   tickTeamSanity(game,elapsed);
+  for(const g of hunters(game))tickNoxAutoVeil(game,g,elapsed);
   tickHeartbeat(game,elapsed);
   tickNoviceZones(game,elapsed);
   for(const g of waiting){

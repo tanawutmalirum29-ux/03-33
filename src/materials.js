@@ -201,6 +201,7 @@ export function surface(map, mode, uniforms) {
       #endif
       #ifdef BLACKOUT_BODY
         uniform vec4 veil;
+        uniform float wholeVeil;
         uniform sampler2D sootMap;
       #endif
       float localDim(vec4 lampDim){ return lampDim.z*(1.-step(.5,abs(lower-lampDim.w)))*(1.-smoothstep(.85,3.1,distance(pos.xz,lampDim.xy))); }
@@ -574,7 +575,17 @@ export function surface(map, mode, uniforms) {
           result+=lit*(.07+.42*grazing)*(.53+.47*ripple);
           gl_FragColor=vec4(result*exposure,texture2D(image,uv).a);
         #else
-          gl_FragColor = vec4(result*exposure,1.);
+          #ifdef BLACKOUT_BODY
+            // Whole-body spectral fade. Every surface follows the same
+            // time envelope, with a very faint cool edge at grazing angles.
+            float amount=smoothstep(0.,1.,wholeVeil);
+            float rim=pow(1.-abs(dot(normalize(norm),normalize(cameraPosition-worldPos))),2.8);
+            float alpha=mix(1.,.035+.11*rim,amount);
+            vec3 spectral=vec3(.22,.29,.32)*(.3+.7*rim);
+            gl_FragColor=vec4(mix(result*exposure,spectral,amount),alpha);
+          #else
+            gl_FragColor = vec4(result*exposure,1.);
+          #endif
         #endif
       }`,
   });

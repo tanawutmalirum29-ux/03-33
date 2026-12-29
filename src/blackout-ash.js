@@ -27,7 +27,7 @@ export function ashCloud(motion,material){
   return {pivot,particles,position,tint};
 }
 
-export function driftAsh({particles,position,tint},{time,tailX,tailZ},run){
+export function driftAsh({particles,position,tint},{time,tailX,tailZ},run,veilAlpha=1){
   for(let i=0;i<particles.length;i++){
     const p=particles[i],k=i*4,t=(p.phase+time*p.rate)%1;
     const a=p.angle+t*.83,f=Math.sin(Math.PI*t);
@@ -38,7 +38,7 @@ export function driftAsh({particles,position,tint},{time,tailX,tailZ},run){
     const w=(.15+.12*p.size+.10*t)*(1+run*.10);
     for(let j=k;j<k+4;j++){
       position.setXYZ(j,x,y,z);
-      tint.setXYZ(j,w,a+t*.41,f*(.28+p.size*.36));
+      tint.setXYZ(j,w,a+t*.41,f*(.28+p.size*.36)*veilAlpha);
     }
   }
   position.needsUpdate=tint.needsUpdate=true;

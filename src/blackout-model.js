@@ -151,6 +151,6 @@ export function buildBlackout(root,mats,helpers){
     }
     p.finish();return g;
   });
-  const veil={amount:0,origin:new T.Vector3(),uniform:mats.shroud?.uniforms?.veil};
+  const veil={amount:0,origin:new T.Vector3(),uniform:mats.shroud?.uniforms?.veil,whole:mats.shroud?.uniforms?.wholeVeil,materials:[mats.plain,mats.neon,mats.shroud].filter(Boolean)};
   return {motion,pelvis,spine,veil,spineBind:spine.position.clone(),neck,head,arms,legs:[],cloak,smoke,sparks,ash,fissures};
 }

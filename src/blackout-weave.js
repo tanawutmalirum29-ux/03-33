@@ -36,7 +36,7 @@ function weave(){
 
 export function blackoutMaterials(uniforms,white){
   const map=weave(),veil={value:new T.Vector4()};
-  const inputs={...uniforms,veil,sootMap:{value:map}};
+  const inputs={...uniforms,veil,wholeVeil:{value:0},sootMap:{value:map}};
   const plain=surface(white,0,inputs),neon=surface(white,4,inputs),shroud=surface(map,0,inputs);
   for(const mat of [plain,neon,shroud])mat.defines.BLACKOUT_BODY=1;
   shroud.defines.BLACKOUT_CLOTH=1;

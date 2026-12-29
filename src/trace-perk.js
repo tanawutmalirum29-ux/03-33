@@ -7,6 +7,9 @@ import {cctvUnlocked} from "./power.js";
 import {height,onStair} from "./stairs.js";
 import {hunters} from "./hunters.js";
 import {clearBeamCharge} from "./light-rules.js";
+import {questMarkers} from "./quest-completion.js";
+import {hunterLevel} from "./bot-level.js";
+import {photoDimension} from "./world-dimension.js";
 
 import {TRACE,traceReady,traceLive,cancelTrace,sanitizeTraceCommands,traceBlockReason,traceOutcome} from "./trace-state.js";
 export {TRACE,traceReady,cancelTrace} from "./trace-state.js";
@@ -100,15 +103,48 @@ function commitTrace(game,g,row){
  g.traceChannel={...at,id:row.id,seq:(game.traceSequence=(game.traceSequence||0)+1),remaining:TRACE.windup,duration:TRACE.windup};
  g.motion=g.motionX=g.motionZ=0;
 }
-// A bot only teleports toward a static physical station near its own actual
-// remembered sound/visibility clue, never toward an unknown survivor.
+// A bot only uses static physical stations. Its own heard/seen trail still
+// takes priority. Hard/expert hunters can also read the very same anonymous
+// real quest marks that their human map exposes, without reading the worker
+// identity, actual current coordinates, inventory or active task session.
+const tracePublicChecks=new WeakMap();
 export function botTrace(game,g,visible){
- if(g.slot!==null||visible||!traceReady(g)||!g.trail||!(g.trail.ttl>0)||!Number.isFinite(g.trail.x)||!Number.isFinite(g.trail.z))return false;
- const q=markerRows(game).filter(row=>row.floor===g.trail.floor&&Math.hypot(row.x-g.trail.x,row.z-g.trail.z)<=4.5&&
-  (row.floor!==g.floor||Math.hypot(row.x-g.x,row.z-g.z)>=8))
-   .sort((a,b)=>Math.hypot(a.x-g.trail.x,a.z-g.trail.z)-Math.hypot(b.x-g.trail.x,b.z-g.trail.z)).map(row=>resolveRow(game,row)).find(Boolean);
- if(!q)return false;
- commitTrace(game,g,q);return true;
+ if(g.slot!==null||visible||!traceReady(g)||photoDimension(g))return false;
+ const near=(row,signal)=>Math.hypot(row.x-signal.x,row.z-signal.z);
+ if(g.trail?.ttl>0&&Number.isFinite(g.trail.x)&&Number.isFinite(g.trail.z)){
+   const q=markerRows(game).filter(row=>row.floor===g.trail.floor&&near(row,g.trail)<=4.5&&
+    (row.floor!==g.floor||near(row,g)>=8))
+     .sort((a,b)=>near(a,g.trail)-near(b,g.trail)).map(row=>resolveRow(game,row)).find(Boolean);
+   if(q){commitTrace(game,g,q);return true;}
+ }
+ const rank=hunterLevel(game,g).rank;
+ if(rank<2)return false;
+ const now=game.team.time;
+ const memory=tracePublicChecks.get(g)||{next:0,used:new Set()};
+ if(now<memory.next)return false;
+ const marks=questMarkers(game).filter(mark=>!memory.used.has((mark.failed?"F":"C")+mark.seq)&&
+    mark.ttl>=(mark.failed?4.5:5.5)&&
+    (rank===3||mark.failed&&mark.ttl<=7));
+ if(!marks.length)return false;
+ memory.next=now+.25;tracePublicChecks.set(g,memory);
+ const candidates=[],rows=markerRows(game);
+ for(const mark of marks){
+   for(const row of rows){
+     if(row.floor!==mark.floor||near(row,mark)>4.5)continue;
+     // Spending a 150s cooldown for a short walk is wasteful. The public
+     // floor change and estimated ordinary walk are enough to judge.
+     const metres=near(row,g)+Math.abs(row.floor-g.floor)*24;
+     const saving=metres/4.5-TRACE.windup;
+     if(saving<(rank===3?2.0:3.1)||(!mark.failed&&saving<3.5))continue;
+     candidates.push({row,mark,cost:near(row,mark)+2*(8-mark.ttl)+(mark.failed?0:4)-Math.min(22,saving)*.55});
+   }
+ }
+ candidates.sort((a,b)=>a.cost-b.cost||String(a.row.id).localeCompare(String(b.row.id)));
+ const chosen=candidates.slice(0,10).map(({row,mark})=>({row:resolveRow(game,row),mark})).find(x=>x.row);
+ if(!chosen)return false;
+ const key=(chosen.mark.failed?"F":"C")+chosen.mark.seq;
+ memory.used.add(key);if(memory.used.size>24)memory.used.delete(memory.used.values().next().value);
+ commitTrace(game,g,chosen.row);return true;
 }
 function occupied(game,g,point){
  return [...Object.values(game.players||{}),...hunters(game)].some(p=>p!==g&&!p.eliminated&&!p.escaped&&p.hearts!==0&&!p.hidden&&p.floor===point.floor&&Math.hypot(p.x-point.x,p.z-point.z)<TRACE.occupancy-1e-9);
