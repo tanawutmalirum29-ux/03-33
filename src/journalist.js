@@ -97,7 +97,14 @@ export function journalistBotAim(game,p,input){
  if(!photoReady(p)||!input||input.use||input.ward||input.drop||p.exitPose||p.work||p.questPose||p.rescuing!=null)return input;
  const visible=hunters(game).filter(g=>canSee(game,p,g)).sort((a,b)=>distance(p,a)-distance(p,b));
  const g=visible.find(h=>locked.get(p)===h)??visible[0];
- if(!g||distance(p,g)<3.2)return input;
+ if(!g)return input;
+ const range=distance(p,g);
+ // A nearly completed exposure can be finished at a shorter separation
+ // when the visible closing rate and actual remaining focus are safe.
+ // Never start at melee range; the retreat optimizer below still rejects
+ // a projected contact, blocked lane or a real committed attack.
+ const finishing=survivorLevel(game).rank===3&&locked.get(p)===g&&(p.photoProgress||0)>=1.5;
+ if(range<(finishing?attackRules(g).reach+.28:3.2))return input;
  const {yaw,pitch}=angles(p,g);
  if(survivorLevel(game).rank>=1){
   // Keep moving while aiming. Abandon focus if the approaching hunter can

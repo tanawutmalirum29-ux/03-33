@@ -81,12 +81,17 @@ function strafe(game,p,g,rush){
 // length, crossing behind can beat backing straight away from a faster foe.
 function evadeSwing(game,p,g){
   const a=g.attack;
-  if(!a||a.fromDash||a.phase!=="windup"||distance(g,p)>attackRules(g).reach+.8)return null;
   const old=decisions.get(p);
+  // The hit window persists during strike follow-through. Keep a safe
+  // committed escape turn until that visible strike has actually ended.
+  // Do not hand control back to the objective router at the first impact pose.
+  if(a?.phase==="strike"&&!a.fromDash&&survivorLevel(game).rank===3&&old?.action===a&&old.inside&&lane(game,p,old.input.yaw,.24)>=.24)return old.input;
+  if(!a||a.fromDash||a.phase!=="windup"||distance(g,p)>attackRules(g).reach+.8)return null;
   // Only a true arm's-length duel benefits from repeated near-contact
   // prediction. A running survivor on a longer escape route retains the
   // original committed turn unless its lane becomes blocked.
   const close=old?.action===a?old.close:distance(g,p)<=1.5&&p.job==="magician";
+  const inside=old?.action===a?old.inside:distance(g,p)<=1.35;
   if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24&&(!close||survivorLevel(game).rank<3||game.team.time-old.at<.1))return old.input;
   const r=attackRules(g),s=Math.sin(a.yaw),c=Math.cos(a.yaw),half=r.angle*Math.PI/360;
   const level=survivorLevel(game);
@@ -127,8 +132,10 @@ function evadeSwing(game,p,g){
     if(!best||score>best.score)best={yaw,score};
   }
   if(!best)return null;
-  return commit(game,p,a,{yaw:best.yaw,pitch:0,forward:1,right:0,skill:sprint},
+  const result=commit(game,p,a,{yaw:best.yaw,pitch:0,forward:1,right:0,skill:sprint},
     Math.cos(best.yaw-a.yaw)>.3?"วิ่งสวนออกหลังวงฟาด":"หักหลบออกจากวงฟาด",close);
+  decisions.get(p).inside=inside;
+  return result;
 }
 
 // A close hunter without a committed swing still presents a visible threat.

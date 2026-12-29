@@ -492,3 +492,66 @@ test("expert sidesteps a visibly committed guard charge instead of swinging into
   }finally{Math.random=old;}
  }
 });
+
+test("expert Nara finishes a safe nearly-completed exposure inside 3.2m instead of dropping focus",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ for(const map of ["dorm","hospital"]){
+  let s=map==="dorm"?72092:72592;
+  const old=Math.random;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
+  try{
+   const game=createBotArena({map,mapScope:"full",survivorCount:1,hunterCount:1,survivorsLevel:"expert",huntersLevel:"hard",survivors:[{role:"journalist",perk:"composure"}],hunters:[{role:"doll",perk:"silent"}]});
+   const p=game.players[0],g=game.ghost,[x,z,floor]=map==="dorm"?[-5,-19,1]:[-6,0,11];
+   Object.assign(g,{floor,x,z,yaw:Math.PI/2,active:true,wakeRemaining:0,delay:0,skillLock:0});
+   Object.assign(p,{floor,x:x+5,z,yaw:-Math.PI/2,shield:0,items:[]});
+   let closeFocus=false,t=0;
+   for(let i=1;i<=160&&!p.photoUses;i++){
+    const before={...p};step(game,{},dt);t=i*dt;
+    assert(distance(before,p)<=3.8*dt+1e-6,map+" normal walk");
+    if(distance(p,g)<3.2&&p.photoProgress>0)closeFocus=true;
+   }
+   assert(closeFocus,map+" actual shorter range focus");
+   assert.equal(p.photoUses,1);assert.equal(t,3.5);assert.equal(p.lives,2);
+  }finally{Math.random=old;}
+ }
+});
+
+test("Vesper re-aims a visibly escaped bearing during legal reform before windup locks",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {scoreSnapshot}=await import("../src/score-system.js");
+ const old=Math.random;let s=72194;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
+ try{
+  const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:1,hunterCount:1,survivorsLevel:"hard",huntersLevel:"expert",survivors:[{role:"electrician",perk:"composure"}],hunters:[{role:"shadow",perk:"silent"}]});
+  const p=game.players[0],g=game.ghost;
+  Object.assign(g,{floor:1,x:-28,z:-23.5,yaw:Math.PI/2,active:true,wakeRemaining:0,delay:0,skillLock:0});
+  Object.assign(p,{floor:1,x:-23,z:-23.5,yaw:-Math.PI/2,shield:0,items:[]});
+  let movedAim=false,lockedYaw;
+  for(let i=0;i<200&&p.lives===2;i++){
+   const before={x:g.x,z:g.z,yaw:g.yaw,reform:g.shadowReform},oldAttack=g.attack;
+   step(game,{},dt);
+   if(before.reform>0){
+    assert.equal(g.x,before.x);assert.equal(g.z,before.z);
+    movedAim||=Math.abs(Math.sin(g.yaw-before.yaw))>.1;
+   }
+   if(g.attack?.phase==="windup"){lockedYaw??=g.attack.yaw;assert.equal(g.attack.yaw,lockedYaw);}
+  }
+  assert(movedAim);assert.equal(p.lives,1);assert(scoreSnapshot(game,g).skill>0);
+ }finally{Math.random=old;}
+});
+
+test("expert close-body juke continues through the real strike window instead of turning back into the blade",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const old=Math.random;let s=410013;Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
+ try{
+  const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:1,hunterCount:1,survivorsLevel:"expert",huntersLevel:"hard",survivors:[{role:"medic",perk:"composure"}],hunters:[{role:"shadow",perk:"silent"}]});
+  const p=game.players[0],g=game.ghost;
+  Object.assign(g,{floor:1,x:-5,z:-19,yaw:Math.PI/2,active:true,wakeRemaining:0,skillLock:0});
+  Object.assign(p,{floor:1,x:-3.75,z:-19,yaw:Math.PI/2,shield:0,items:[]});
+  let miss=false;
+  for(let i=0;i<240&&p.lives===2;i++){
+   const before={...p};step(game,{},dt);
+   assert(distance(before,p)<=3.8*dt+1e-6);
+   miss||=g.attack?.outcome==="miss";
+  }
+  assert(miss);assert.equal(p.lives,2);
+ }finally{Math.random=old;}
+});

@@ -110,7 +110,7 @@ test("a player ghost cannot walk through a wall and never moves under AI control
   assert.equal(g.x, 1.56);
 });
 
-test("difficulty changes bot pursuit speed, with the configured speed at normal", () => {
+test("all four bot difficulties retain the configured pursuit speed", () => {
   function speed(difficulty) {
     const game = newGame([0], { difficulty });
     game.ghost.active = game.fuses[0].taken = true;
@@ -118,10 +118,11 @@ test("difficulty changes bot pursuit speed, with the configured speed at normal"
     step(game, {}, tick);
     return Math.hypot(game.ghost.x-x,game.ghost.z-z)/tick;
   }
-  assert(speed("easy") < speed("normal"));
-  assert(Math.abs(speed("normal") - RULES.ghostSpeed) < 1e-9);
-  assert(speed("easy")>RULES.walk);
-  assert(speed("hard") > speed("normal"));
+  for(const level of ["easy","normal","hard","expert"]){
+    const actual=speed(level);
+    assert(Math.abs(actual-RULES.ghostSpeed)<1e-9,level+" uses ordinary hunter walking speed");
+    assert(actual>RULES.walk);
+  }
 });
 
 test("a disconnected ghost is replaced by a bot, and losing the last human ends the round", () => {
@@ -134,7 +135,7 @@ test("a disconnected ghost is replaced by a bot, and losing the last human ends 
   step(game, {}, tick);
   assert.equal(game.ghost.slot, null);
   assert.equal(game.ghost.difficulty, "hard");
-  assert(Math.hypot(game.ghost.x-startX,game.ghost.z-start) > RULES.ghostSpeed * tick);
+  assert(Math.abs(Math.hypot(game.ghost.x-startX,game.ghost.z-start)-RULES.ghostSpeed*tick)<1e-9);
 
   const alone = newGame([0, 1], { ghostSlot: 0 });
   removePlayer(alone, 1);

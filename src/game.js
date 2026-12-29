@@ -672,6 +672,13 @@ function haunt(game, inputs, dt) {
       if(g.shadowPendingAttack&&target){
         const aim=shadowStrike(game,g,target,Math.max(0,g.shadowReform-dt),pace);
         if(aim)g.yaw=aim.yaw;
+        else if(levelRank===3&&ghostCanSee(g,target,game)&&distance(g,target)>attackRules(g).reach&&
+          Math.cos(attackYaw(g,target)-g.yaw)<Math.cos(attackRules(g).angle*Math.PI/360)){
+          // Still free to turn during reform, even when a visible runner
+          // has moved outside current melee range. Do not preserve the
+          // obsolete bearing just because the original forecast expired.
+          g.yaw=attackYaw(g,target);
+        }
       }
       const result=tickShadowReform(g,dt);
       if(result==="attack")beginAttack(g);
