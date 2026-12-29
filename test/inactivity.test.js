@@ -4,7 +4,7 @@ import * as T from "three";
 import {newGame,stateFor,step,snapshotBatch} from "../src/game.js";
 import {tickInactivity,inactivityMarksFor,inactivityWarningFor,inactivityPatrolChoice,inactivityPresentationMarks,inactivityPresentationWarning,INACTIVITY} from "../src/inactivity.js";
 import {scoreEvent} from "../src/score-system.js";
-import {createInactivityCrows} from "../src/inactivity-crows.js";
+import {createInactivityClock} from "../src/inactivity-clock.js";
 const fixture=()=>{
  const g=newGame([0,1,2],{map:"hospital",mapScope:"standard",questEnabled:true,ghostSlot:2,spawnRandom:()=>.5}),a=g.players[0],b=g.players[1],h=g.ghost;
  Object.assign(h,{active:true,x:-6,z:0,floor:11,delay:0});
@@ -18,9 +18,9 @@ test("90 seconds without real contribution warns at 75, broadcasts position only
  const marks=inactivityMarksFor(g,h);assert.deepEqual(inactivityPresentationMarks(g,h),marks);
  assert.deepEqual(inactivityPresentationMarks(g,a),[]);
  assert(inactivityPresentationWarning(g,0).exposed);
- const localScene=new T.Scene(),localCrows=createInactivityCrows(localScene);
- localCrows.update(g,h,1,true);assert(localCrows.groups[0].root.visible);
- localCrows.update(g,a,1,true);assert(!localCrows.groups[0].root.visible);
+ const localScene=new T.Scene(),localClock=createInactivityClock(localScene);
+ localClock.update(g,h,1,true);assert(localClock.groups[0].root.visible);
+ localClock.update(g,a,1,true);assert(!localClock.groups[0].root.visible);
  assert.equal(marks.length,1);assert.equal(marks[0].x,a.x);assert.equal(marks[0].ttl,3);
  assert.equal(stateFor(g,2).inactivityMarks.length,1);
  assert(!stateFor(g,0).inactivityMarks&&!stateFor(g,1).inactivityMarks);
@@ -41,12 +41,12 @@ test("delay/rescue/real exit progress count; downed and other-world actors never
  h.worldId=1;assert.deepEqual(inactivityMarksFor(g,h),[]);
  g.questEnabled=false;assert.equal(inactivityWarningFor(g,0),null);
 });
-test("crows are pooled, fly above the disclosed point and vanish for non-hunters or expired marks",()=>{
- const scene=new T.Scene(),c=createInactivityCrows(scene),viewer={floor:11,type:"warden",active:true,hearts:4};
+test("cursed clocks are pooled, animate above the disclosed point and vanish for non-hunters or expired marks",()=>{
+ const scene=new T.Scene(),c=createInactivityClock(scene),viewer={floor:11,type:"warden",active:true,hearts:4};
  const g={hospital:{},inactivityMarks:[{seq:1,x:0,z:0,floor:11,ttl:3,inactive:true}]};
  c.update(g,viewer,1,true);assert.equal(c.groups.filter(x=>x.root.visible).length,1);
- const group=c.groups[0];assert.equal(group.birds.length,3);assert(group.root.position.y>1.9);
- const before=group.birds[0].bird.position.clone();c.update(g,viewer,1.5,true);assert(!before.equals(group.birds[0].bird.position));
+ const group=c.groups[0];assert.equal(group.fragments.length,3);assert(group.root.position.y>1.9);
+ const before=group.fragments[0].position.clone(),second=group.seconds.rotation.z;c.update(g,viewer,1.5,true);assert(!before.equals(group.fragments[0].position));assert.notEqual(group.seconds.rotation.z,second);
  c.update(g,{...viewer,floor:12},2,true);assert(!group.root.visible);c.update(g,viewer,2,false);assert(!group.root.visible);
  g.inactivityMarks[0].ttl=0;c.update(g,viewer,3,true);assert(!group.root.visible);
  assert.equal(c.groups.length,INACTIVITY.limit);
