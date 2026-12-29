@@ -75,7 +75,7 @@ import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
-import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, meleeBarrierBlocked, canTrackSwing, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
+import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, meleeBarrierBlocked, canTrackSwing, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, hitRecovery, swinging, tickAttack } from "./ghost-combat.js";
 import {GHOST_SNEAK,HUMAN_SNEAK} from "./movement-speeds.js";
 import { BASE_SPEED, HUMAN_WALK, teamHunt, botCanFollowCue, rememberBotKnockdown, ghostProfile } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
@@ -635,8 +635,10 @@ function haunt(game, inputs, dt) {
   // player's input intact so they can walk again without releasing it.
   if(recoveringAttack(g)){
     if(g.dash?.phase==="impact")tickDash(game,dt);
-    if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
-    if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    if(!hitRecovery(g)){
+      if(input&&Number.isFinite(input.yaw))g.yaw=input.yaw+Math.PI;
+      if(input&&Number.isFinite(input.pitch))g.pitch=input.pitch;
+    }
     tickAttack(game,dt);
     return;
   }

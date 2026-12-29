@@ -100,12 +100,37 @@ export const orbitAvailable=actor=>!!actor&&!actor.hidden&&actor.camera==null&&!
 export function actorAimAngles(actor){
   return {yaw:(Number.isFinite(actor?.yaw)?actor.yaw:0)-(actor?.type?Math.PI:0),pitch:clamp(Number.isFinite(actor?.pitch)?actor.pitch:0,-1.24,1.24)};
 }
-export function controlAim(view,actor,moving=false){
-  if(view.perspective!==FREE_ORBIT||!orbitAvailable(actor))return {yaw:view.yaw,pitch:view.pitch};
+export const independentCamera=mode=>mode===3||mode===FREE_ORBIT;
+export function controlAim(view,actor,moving=false,axes={forward:1,right:0}){
+  if(!independentCamera(view.perspective)||!orbitAvailable(actor))return {yaw:view.yaw,pitch:view.pitch};
   const aim=actorAimAngles(actor);
-  // Move relative to the camera just as in the normal third-person mode.
-  // Stationary orbit does not rotate the character or re-aim equipment.
-  return {yaw:moving?view.yaw:aim.yaw,pitch:aim.pitch};
+  // Camera-relative joystick/WASD determines the world travel bearing.
+  // Idle body and equipment retain their actual facing, independent of
+  // where the shoulder/orbit lens is looking.
+  return {yaw:moving?view.yaw-Math.atan2(axes.right||0,axes.forward||0):aim.yaw,pitch:aim.pitch};
+}
+export function movementControls(view,actor,axes,moving=false,explicitAim=false){
+  if(explicitAim||!independentCamera(view.perspective)||!orbitAvailable(actor))
+    return {yaw:view.yaw,pitch:view.pitch,forward:axes.forward,right:axes.right};
+  const aim=controlAim(view,actor,moving,axes);
+  return {...aim,forward:moving?Math.min(1,Math.hypot(axes.forward,axes.right)):0,right:0};
+}
+// While an attack retains its committed body heading, transform camera-
+// relative movement into the locked native heading without changing speed
+// or the host's locked hit direction.
+export function lockedMovementControls(view,actor,axes){
+  const aim=actorAimAngles(actor);
+  if(!independentCamera(view.perspective))return {...aim,...axes};
+  const delta=view.yaw-aim.yaw,c=Math.cos(delta),s=Math.sin(delta);
+  return {...aim,forward:c*axes.forward+s*axes.right,right:-s*axes.forward+c*axes.right};
+}
+// Retain the established swept shoulder/framing geometry, but illuminate and
+// aim from the actual body orientation instead of the freely rotated lens.
+export function independentThirdPersonCamera(game,actor,yaw,pitch,limit=Infinity){
+  const lens=thirdPersonCamera(game,actor,yaw,pitch,limit);
+  const aim=actorAimAngles(actor),body=playerAim(actor,aim.yaw,aim.pitch);
+  return {...lens,eye:body.eye,direction:body.direction,
+    aim:{x:body.eye.x+body.direction.x*6,y:body.eye.y+body.direction.y*6,z:body.eye.z+body.direction.z*6}};
 }
 export function freeOrbitCamera(game,actor,yaw,pitch,limit=Infinity){
   const aim=actorAimAngles(actor),{eye,direction}=playerAim(actor,aim.yaw,aim.pitch);

@@ -47,7 +47,7 @@ import { lightEpoch, RESCUE_RULES, downCount } from "./rescue.js";
 import { compactMission, beamStatus } from "./hud-mission.js";
 import { hauntFor, hauntCue } from "./haunt-events.js";
 import { livingCount, livingSlots, selectSpectator } from "./spectator.js";
-import { FREE_ORBIT, nextCameraMode, controlAim, actorAimAngles } from "./player-camera.js";
+import { FREE_ORBIT, nextCameraMode, controlAim, actorAimAngles, independentCamera, movementControls, lockedMovementControls } from "./player-camera.js";
 import {emitNoise,heardDirections,soundIndicators,directionFor} from "./hearing.js";
 import {voiceGain} from "./voice.js";
 import { warningDoorNear } from "./room-door.js";
@@ -176,9 +176,8 @@ function syncPerspectiveButton(){
 }
 function togglePerspective(){
   if(!active()||spectating()||downed()||hiding()||monitoring()||deadHunter()||actor()?.work||actor()?.transit||questUI.open||view.traceAim||actor()?.traceChannel)return;
-  const previous=view.perspective;
-  view.perspective=nextCameraMode(previous);
-  if(previous===FREE_ORBIT)Object.assign(view,actorAimAngles(actor()));
+  view.perspective=nextCameraMode(view.perspective);
+  // Preserve the camera angle when switching presentation modes.
   if(view.perspective===FREE_ORBIT){view.pitch=clamp(view.pitch,-1,.55);notice("มุมมองอิสระ · ลากหมุนรอบตัว · เดินเพื่อหันหน้า",2300);}
 
   syncPerspectiveButton();
@@ -212,11 +211,12 @@ const hiding = () => !spectating() && !!(game?.players[me]?.hidden||game?.player
 const actor = () => ownHunter() || game?.players[me];
 const motionAxes=()=>({forward:held("KeyW")-held("KeyS")+stick.forward,right:held("KeyD")-held("KeyA")+stick.right});
 const aimingWhileMoving=axes=>Math.hypot(axes.forward,axes.right)>.05&&!immobilised()&&!hiding()&&!monitoring()&&!spectating()&&!downed()&&(!hunting()||!listening(actor()));
-const aimForControls=(moving=false)=>view.traceAim||photoHeld()?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving);
+const explicitControlAim=()=>!!(view.traceAim||photoHeld()||romanAim||use==="roman:place"||hunting()&&shadowActive(actor()));
+const aimForControls=(moving=false)=>explicitControlAim()?{yaw:view.yaw,pitch:view.pitch}:controlAim(view,actor(),moving,motionAxes());
 const nextControlAim=()=>aimForControls(aimingWhileMoving(motionAxes()));
 const monitoring = () => !!game && !spectating() && watching(actor());
 const immobilised = () => hunting() && (deadHunter() || waitingToHunt(actor()) || actor().stun || actor().delay || actor().frozen);
-const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||(actor().delay&&!hitRecovery(actor())));
+const movementInterrupted=()=>hunting()&&(deadHunter()||waitingToHunt(actor())||actor().stun||actor().frozen||actor().delay||hitRecovery(actor()));
 function teamReply(result){
   if(result?.rescue)return; // rescue cooldown is shown only on its action button
   const reasons={reserved:"มีคนจองของแล้ว","light-locked":"ไฟฉายเป็นของประจำตัว ส่งต่อไม่ได้",autonomous:"บอทเล่นอัตโนมัติ","out-of-reach":"ต้องอยู่ใกล้ 2 เมตรและเห็นกัน","full":"ผู้รับของเต็ม",cooldown:"รอ 2 วินาทีก่อนปักหมุด","offer-missing":"คำขอหมดอายุ","archive-unseen":"ยังส่งช่วงนี้ไม่ได้"};
@@ -1516,7 +1516,7 @@ function lock() {
   }
 }
 function rotate(x, y) {
-  if (practiceUI.isOpen||questUI.open||(immobilised()&&!waitingToHunt(actor())) || monitoring()) return;
+  if (practiceUI.isOpen||questUI.open||(immobilised()&&!waitingToHunt(actor())&&!hitRecovery(actor())&&!independentCamera(view.perspective)) || monitoring()) return;
   [x, y] = logicalDelta(x, y, turned());
   const factor = Number($("sensitivity").value) * (touch ? 0.000048 : 0.000024);
   view.yaw -= x * factor;
@@ -1663,7 +1663,7 @@ function photoPressed(){
 function photoHeld(){return photoPressed()&&photoReady(actor());}
 function sendPhotoRelease(){
   if(game&&lobby&&!hosting()&&actor()?.job==="journalist"&&!spectating()){
-    lobby.send({type:"input",input:{...aimForControls(),...motionAxes(),light:view.light,lightLife:view.lightLife,photoHold:false}});
+    const axes=motionAxes();lobby.send({type:"input",input:{...movementControls(view,actor(),axes,aimingWhileMoving(axes),explicitControlAim()),light:view.light,lightLife:view.lightLife,photoHold:false}});
   }
 }
 function releasePhotoPointer(){
@@ -2313,8 +2313,13 @@ function checkEvents() {
     }
   }
   const frozen = !!immobilised();
-  const controlBlocked=!!movementInterrupted();
-  if (controlBlocked !== (events.controlBlocked||false)) clearControls();
+  const controlBlocked=!!movementInterrupted(),hitWipe=!!(ghost&&hitRecovery(self));
+  if (controlBlocked !== (events.controlBlocked||false)){
+    // Keep the camera finger/pointer and arrow look active throughout the
+    // hit wipe. The host still rejects movement, attacks and skills.
+    if(hitWipe||events.hitWipe||independentCamera(view.perspective)){for(const key of ["KeyW","KeyA","KeyS","KeyD"])keys.delete(key);stopMovement();use=ward=skill=drop=channel=attack=perk=false;}
+    else clearControls();
+  }
   if(rescueCue){
     if(rescueCue.kind!=="saved"){clearControls();teamUI.close();}
     if(rescueCue.kind==="expired"){view.yaw=p.yaw;view.pitch=p.pitch;}
@@ -2393,7 +2398,7 @@ function checkEvents() {
     const shockPoint=(ownTaskLinkView()?.shockNotices||[]).some(q=>q.failureSeq!=null?q.failureSeq===failure.seq:q.floor===failure.floor&&Math.hypot(q.x-failure.x,q.z-failure.z)<.05);
     if(!shockPoint)notice(questWorldPrefix+"ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
-  events = { osmanRealm:realm,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
+  events = { osmanRealm:realm,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked,hitWipe, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,
     stage: game.stage, fuses: taken, hits, rung: game.rung, mistakes: game.mistakes,
     notes: [...game.notes], stun: g.stun, clueCount:game.investigation?.records.length||0,archiveComplete:archiveEvidenceComplete(game),attackSeq:g.attackSeq||0,cloakStep:events.cloakStep,dashSeq:g.dashSeq||0,cloakSeq:g.cloakSeq||0,wardSeq:p?.wardSeq||0 };
@@ -2770,13 +2775,13 @@ function update(now, dt) {
   if(game.result){stopExitOpeningSounds();if(localImpactFrame(now))return;}
   const priorRespawn=ownHunter()?.respawnSeq??0,priorDead=deadHunter();
   if (priorDead) {clearControls();}
-  else if(hunting()&&actor()?.osmanPhoto&&view.perspective!==FREE_ORBIT){
+  else if(hunting()&&actor()?.osmanPhoto&&view.perspective===1){
     const turn=actor().yaw-Math.PI-view.yaw;
     const k=1-Math.exp(-dt*12);
     view.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k;
     view.pitch+=(actor().pitch-view.pitch)*k;
   }
-  else if ((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor())))) {
+  else if (!independentCamera(view.perspective)&&!hitRecovery(actor())&&((immobilised()&&!waitingToHunt(actor()))||(hunting()&&(swinging(actor())||dashing(actor()))))) {
     view.yaw = actor().yaw - Math.PI;
     view.pitch = actor().pitch;
   } else if (!monitoring()) {
@@ -2792,7 +2797,9 @@ function update(now, dt) {
     }
   }
   const axes=motionAxes();
-  const aim=aimForControls(aimingWhileMoving(axes));
+  view.explicitAim=explicitControlAim();
+  const motion=hunting()&&swinging(actor())&&!view.explicitAim?lockedMovementControls(view,actor(),axes):movementControls(view,actor(),axes,aimingWhileMoving(axes),view.explicitAim);
+  const aim={yaw:motion.yaw,pitch:motion.pitch};
   if(hunting()&&actor()?.type==="shadow")view.shadowAimYaw=aim.yaw+Math.PI;
   const crouch=view.crouch&&!shadowActive(actor());
   const taskLinkBusy=taskLinkGuard.busy;
@@ -2809,9 +2816,10 @@ function update(now, dt) {
     ...(osmanProtectHeld()?{photoProtect:true}:{}),
     ...(workInput?{work:workInput}:{}),
     ...(traceCommands.length?{trace:traceCommands.slice(0,TRACE_COMMAND_LIMIT)}:{}),
-    ...axes,
+    forward:motion.forward,right:motion.right,
     crouch,
   };
+  if(hunting()&&hitRecovery(actor()))Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(actor()?.vault)Object.assign(input,{forward:0,right:0,use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(view.traceAim||actor()?.traceChannel)Object.assign(input,{use:false,ward:false,skill:false,attack:false,perk:false,channel:false,drop:false});
   if(actor()?.traceChannel)Object.assign(input,{forward:0,right:0});

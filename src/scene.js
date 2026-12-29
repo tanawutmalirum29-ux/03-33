@@ -49,7 +49,7 @@ import {speechEchoes} from "./voice-activity.js";
 import { makeUnderbedHand, poseUnderbedHand, paintMirror, makeMay, poseMay } from "./haunt-visuals.js";
 import { mimicVisible, underbedVisible, mirrorVisible, MIRROR_SITE, mayVisible, crossingVisible } from "./haunt-events.js";
 import { orbitCamera } from "./spectator.js";
-import { thirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, cameraOrigin } from "./player-camera.js";
+import { thirdPersonCamera, independentThirdPersonCamera, freeOrbitCamera, FREE_ORBIT, controlAim, cameraOrigin } from "./player-camera.js";
 import { weatherAt } from "./weather.js";
 import { createNameTags } from "./name-tags.js";
 import { createQuestCompletionMarkers } from "./quest-completion-visual.js";
@@ -680,7 +680,7 @@ export function createScene(canvas) {
     }
     const traceAim=!!(view.traceAim&&hunting&&!spectating&&!feed);
     const freeOrbit=!traceAim&&!spectating&&!feed&&view.perspective===FREE_ORBIT;
-    const aim=freeOrbit?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
+    const aim=(view.perspective===3||freeOrbit)&&!view.explicitAim&&!traceAim?controlAim(view,self):{yaw:view.yaw,pitch:view.pitch};
     showFloor(self,game,t,hunting,null,!feed&&!spectating?{...self,...aim}:null,localDim,!!(view.reduceHaunt||view.suppressHaunt||feed||spectating));
     if(!hunting&&!spectating&&!feed)hospitalQuestMarkers.update(game,self,t,view.questMarkerTask);
     romanWallVisual.update(game,self,view.romanPreview,!hunting&&!feed&&!spectating&&self?.job==="roman",dt);
@@ -699,11 +699,11 @@ export function createScene(canvas) {
       previousBoom.me===me&&t>previousBoom.t&&t-previousBoom.t<.25&&
       Math.hypot(self.x-previousBoom.x,self.z-previousBoom.z)<1.5;
     const limit=continuous?previousBoom.length+dt*6:Infinity;
-    const shoulder=freeOrbit?freeOrbitCamera:thirdPersonCamera;
+    const shoulder=freeOrbit?freeOrbitCamera:view.explicitAim?thirdPersonCamera:independentThirdPersonCamera;
     const lens3=self&&!traceAim&&!spectating&&!feed&&!self.hidden&&!self.downed&&!shelter&&(view.perspective===3||freeOrbit)
       ?shoulder(game,self,view.yaw,view.pitch,limit):null;
     previousBoom=lens3?.extension!=null?{me,t,x:self.x,z:self.z,mode:view.perspective,length:lens3.extension}:null;
-    const third=!!lens3?.third;
+    const third=!!lens3?.third;let shoulderAimVisible=true;
     const origin=hunting?cameraOrigin(lens3,self):null;
     if(third){
       u.playerView.value=1;
@@ -739,9 +739,9 @@ export function createScene(canvas) {
       camera.updateMatrixWorld();
       aimScreen.set(lens3.aim.x,lens3.aim.y,lens3.aim.z).project(camera);
       if(dot&&!freeOrbit){
-        dot.style.left=(50+50*aimScreen.x).toFixed(2)+"%";
-        dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";
-        aimWasOffset=true;
+        const inFrame=aimScreen.z>=-1&&aimScreen.z<=1&&Math.abs(aimScreen.x)<=1&&Math.abs(aimScreen.y)<=1;
+        shoulderAimVisible=inFrame;
+        if(inFrame){dot.style.left=(50+50*aimScreen.x).toFixed(2)+"%";dot.style.top=(50-50*aimScreen.y).toFixed(2)+"%";aimWasOffset=true;}
       }
     } else if(shelter) {
       const y=height(self)+shelter.eye;
@@ -779,7 +779,7 @@ export function createScene(canvas) {
       );
     }
     if((!third||freeOrbit)&&aimWasOffset&&dot){dot.style.left="";dot.style.top="";aimWasOffset=false;}
-    if(dot)dot.style.visibility=third&&freeOrbit?"hidden":"";
+    if(dot)dot.style.visibility=third&&(freeOrbit||!shoulderAimVisible)?"hidden":"";
     traceVisual.update(game,self,view,camera,!feed&&!spectating&&!self?.hidden,t);
     if(normalHunterView&&!feed&&!spectating)shadowVisual.update(game,g,view,me);
     const threat = spectating||self?.hospitalHide ? 0 : closetThreat(self);
