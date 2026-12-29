@@ -15,6 +15,7 @@ import {completeCaseFixture} from "./hospital-case-fixture.js";
 import {hospitalBotAssignments} from "../src/hospital-bot.js";
 import {hospitalEscapePlans} from "../src/hospital.js";
 import {botRomanWall} from "../src/roman-wall.js";
+import {directDormHuntInput} from "../src/dorm-ai.js";
 
 const dt=.025;
 const maps={dorm:[-28,-23.5,1],hospital:[-5,-19.9,11]};
@@ -295,7 +296,7 @@ test("expert Vesper completes a swept rush before committing a new reform",()=>{
 });
 
 test("expert mobile role creates lawful space before a visible uncommitted swing",()=>{
- const {game,g,p}=setup({type:"doll",role:"runner",gap:1.25,bot:true});
+ const {game,g,p}=setup({type:"doll",role:"magician",gap:1.25,bot:true});
  p.items=[];p.recharge=20;
  const cmd=specialistDefense(game,p,g);
  assert.equal(cmd.forward,1);
@@ -304,4 +305,21 @@ test("expert mobile role creates lawful space before a visible uncommitted swing
  const old={...p};
  step(game,{},dt);
  assert(distance(old,p)<=3.8*dt+1e-6);
+});
+
+
+test("Nox uses direct legal body lane while concealed, never across floors or walls",()=>{
+ const {game,g,p}=setup({map:"dorm",type:"blackout",gap:3.4});
+ const walk=directDormHuntInput(game,g,p,.025,4.5);
+ assert(walk&&walk.forward===1);
+ assert.equal(directDormHuntInput(game,g,{...p,floor:2},.025,4.5),null);
+ assert.equal(directDormHuntInput(game,g,{...p,x:100},.025,4.5),null);
+});
+
+test("frozen Osman echoes never lead from shutter-time movement",()=>{
+ const {game,p}=setup({type:"osman"});
+ const echo={...p,echo:true,motionX:3.8,motionZ:1};
+ const at=motionForecast(game,echo,.65);
+ assert.equal(at.x,echo.x);
+ assert.equal(at.z,echo.z);
 });

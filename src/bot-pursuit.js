@@ -18,6 +18,7 @@ const live=p=>!!(p.job||p.echo===true);
 function velocity(p){
  // Measured displacement includes strafing and backpedalling. Don't lead
  // using a teleport, a facing direction or an old velocity at a clue.
+ if(p.echo===true)return {x:0,z:0,speed:0}; // Osman echo stores shutter pose, not live movement
  const x=p.motionX,z=p.motionZ,speed=Math.hypot(x,z);
  return live(p)&&Number.isFinite(speed)&&speed<=10?{x,z,speed}:{x:0,z:0,speed:0};
 }

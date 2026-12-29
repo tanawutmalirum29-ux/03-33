@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn,osmanReturnSkill} from '../src/osman-world.js';
+import {OSMAN,initOsmanWorld,osmanState,beginOsmanCapture,advanceOsmanWorld,osmanBoundary,crossOsmanPortal,echoEntries,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,closeOsmanWorld,osmanRecovering,samePhotoDimension,nearestPhotoReturn,osmanReturnSkill,osmanBotGoal} from '../src/osman-world.js';
 const cam={id:'classic-3-a',floor:3,x:0,z:-5,yaw:0};
 const player=(extra={})=>({job:'runner',floor:3,x:0,z:-3.7,lives:2,hits:0,items:[{id:3,type:'light'}],...extra});
 function fixture(){
@@ -99,4 +99,15 @@ test('single frozen photo captures exact current position and pose at completed 
  p.x=80;p.animation.remaining=.01;advanceOsmanWorld(game,12.25);
  const still=echoEntries(game,game.ghost)[0][1];assert.equal(still.x,atShutter.x);assert.equal(still.animation.remaining,.25);
  assert.equal('history' in osmanState(game),false);assert.equal('track' in w.echoes.get('1'),false);
+});
+
+
+test("Osman bot cannot route to an unobserved echo from private snapshot coordinates",()=>{
+ const game=fixture(),w=open(game),h=game.ghost;
+ assert(cross(game,h));
+ const echo=echoEntries(game,h)[0][1];
+ assert.equal(osmanBotGoal(game,h,[]),null); // hidden from current observation
+ // Actual public roster indicates all echoes down, not a secret location.
+ w.echoes.get("1").downed=true;
+ assert(osmanBotGoal(game,h,[])?.portal);
 });

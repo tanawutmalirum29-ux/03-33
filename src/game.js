@@ -462,7 +462,7 @@ function clearOsmanInteractions(game,p){
   cancelKairos(game,p,"dimension");
   cancelExitOpening(game,p);cancelQuestWork(game,p);interruptFirstAid(game,p);cancelPhotoAim(p,true);
   delete p.work;delete p.repair;delete p.questPose;delete p.rescuing;delete p.echo;delete p.camera;p.camera=null;
-  if(p.type){cancelTrace(p,"dimension");cancelGhostInteraction(p);p.noises=[];p.heard=p.trail=p.search=p.routeTo=p.destination=null;}
+  if(p.type){cancelTrace(p,"dimension");cancelGhostInteraction(p);p.noises=[];p.heard=p.trail=p.search=p.routeTo=p.destination=p.roam=null;}
 }
 // Physical beam aiming remains separate from the ghost-sight stun limit.
 export function beamHits(game, p) {
@@ -619,7 +619,7 @@ function haunt(game, inputs, dt) {
     });
     return;
   }
-  const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>p.echo!==true&&ghostCanSee(g,p,game)).map(([,p])=>p)):null;
+  const osmanGoal=!controlled&&g.type==="osman"?osmanBotGoal(game,g,team.filter(([,p])=>ghostCanSee(g,p,game)).map(([,p])=>p)):null;
   if(osmanGoal?.waitAtCamera&&distance(g,osmanGoal.point)<.2)return;
   if(g.type==="osman"&&photoDimension(g)&&(skill||!controlled&&osmanGoal?.portal)){if(osmanReturnSkill(game,g,{onExit:p=>clearOsmanInteractions(game,p)}))return;}
   if(g.type==="osman"&&(skill||osmanGoal?.capture)&&!photoDimension(g)){

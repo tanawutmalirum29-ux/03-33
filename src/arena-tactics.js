@@ -27,8 +27,8 @@ export function evadeTactic(game,p){
   const plan=decisions.get(p);
   return plan?.until>game.team.time?plan.text:null;
 }
-function commit(game,p,action,input,text){
-  decisions.set(p,{action,input,text,at:game.team.time,until:game.team.time+.45});
+function commit(game,p,action,input,text,close=false){
+  decisions.set(p,{action,input,text,close,at:game.team.time,until:game.team.time+.45});
   return input;
 }
 // The caller already filtered for visibility. A committed attack on our
@@ -83,7 +83,11 @@ function evadeSwing(game,p,g){
   const a=g.attack;
   if(!a||a.fromDash||a.phase!=="windup"||distance(g,p)>attackRules(g).reach+.8)return null;
   const old=decisions.get(p);
-  if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24&&(survivorLevel(game).rank<3||game.team.time-old.at<.1))return old.input;
+  // Only a true arm's-length duel benefits from repeated near-contact
+  // prediction. A running survivor on a longer escape route retains the
+  // original committed turn unless its lane becomes blocked.
+  const close=old?.action===a?old.close:distance(g,p)<=1.5&&p.job==="magician";
+  if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24&&(!close||survivorLevel(game).rank<3||game.team.time-old.at<.1))return old.input;
   const r=attackRules(g),s=Math.sin(a.yaw),c=Math.cos(a.yaw),half=r.angle*Math.PI/360;
   const level=survivorLevel(game);
   if(r.windup-a.remaining+1e-8<level.reaction)return null;
@@ -118,13 +122,13 @@ function evadeSwing(game,p,g){
     }
     const end=Math.min(room,speed*span);
     const extra=other?Math.min(0,Math.hypot(p.x+ux*end-other.x,p.z+uz*end-other.z)-attackRules(other).reach-.5):0;
-    const continuity=old?.action===a&&Math.cos(yaw-old.input.yaw)>.95?.12:0;
+    const continuity=close&&old?.action===a&&Math.cos(yaw-old.input.yaw)>.95?.12:0;
     const score=margin+extra+room*.07+continuity;
     if(!best||score>best.score)best={yaw,score};
   }
   if(!best)return null;
   return commit(game,p,a,{yaw:best.yaw,pitch:0,forward:1,right:0,skill:sprint},
-    Math.cos(best.yaw-a.yaw)>.3?"วิ่งสวนออกหลังวงฟาด":"หักหลบออกจากวงฟาด");
+    Math.cos(best.yaw-a.yaw)>.3?"วิ่งสวนออกหลังวงฟาด":"หักหลบออกจากวงฟาด",close);
 }
 
 // A close hunter without a committed swing still presents a visible threat.
@@ -132,9 +136,9 @@ function evadeSwing(game,p,g){
 // navigator to pick a remote room. Never predict a hidden hunter or invent
 // an attack state. A real windup immediately takes precedence.
 function closeSpacing(game,p,g,yaw){
-  if(survivorLevel(game).rank<3||g.attack||g.dash||g.shadowRush||g.shadowActive||!["runner","guard","journalist","magician"].includes(p.job))return null;
-  const d=distance(g,p),r=attackRules(g);
-  if(d>r.reach+.2)return null;
+  if(survivorLevel(game).rank<3||g.attack||g.dash||g.shadowRush||g.shadowActive||p.job!=="magician")return null;
+  const d=distance(g,p);
+  if(d>1.5)return null;
   const speed=HUMAN_WALK*boost(p),other=otherThreat(game,p,g);
   let best=null;
   for(const offset of [Math.PI,Math.PI-.6,Math.PI+.6,Math.PI/2,-Math.PI/2,0]){

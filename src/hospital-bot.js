@@ -489,7 +489,14 @@ function patrol(game){
   // Existing hearing and vision still determine actual survivor positions.
   const tasks=(alternatives.length?alternatives:game.questEnabled===true?[]:currentTasks(game)).filter(t=>!t.item);
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  const floorRooms=()=>hospitalPlan(game.hospital,pick(hospitalLevelsFor(game.hospital))).rooms.map(r=>r.station);
+  const floorRooms=()=>{
+    const g=game.ghost,level=g.type==="osman"&&g.worldId>0?g.floor:pick(hospitalLevelsFor(game.hospital));
+    const rooms=hospitalPlan(game.hospital,level).rooms.map(r=>r.station);
+    // A photo hunter searches its own floor first rather than choosing a
+    // random distant floor in the short-lived snapshot.
+    const nearby=g.type==="osman"&&g.worldId>0?rooms.filter(q=>range(g,q)>2&&range(g,q)<18):[];
+    return nearby.length?nearby:rooms;
+  };
   const away=points=>{const preferred=points.filter(p=>awayFromKnockdown(game,game.ghost,p));return preferred.length?preferred:points;};
   const {x,z,floor}=tasks.length&&Math.random()<.56?pick(away(tasks)):pick(away(floorRooms()));
   return {x,z,floor};

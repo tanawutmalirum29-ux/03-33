@@ -8,7 +8,7 @@ import {survivorLevel,hunterLevel} from "./bot-level.js";
 import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
-import { curtains, drawers, plans, sites, flights, stairFoot } from "./dorm-plan.js";
+import { curtains, drawers, plans, sites, flights, stairFoot, stairAt } from "./dorm-plan.js";
 import { dormRoutes, available, neededZone, objectives, recommendationObjectives, target, routes, done, tasks } from "./dorm-quests.js";
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
@@ -487,6 +487,20 @@ export function dormSurvivor(game,p,dt){
 export {selectPursuitTarget as selectDormGhostTarget};
 const patrol=[{x:-8,z:-9.8},{x:8,z:-9.8},{x:-8,z:9.8},{x:8,z:9.8}];
 const hunters=new WeakMap();
+// Use a straight swept lane only where the current body and every sample
+// are traversable. The standard movement/collision tick still owns travel.
+// This avoids unnecessary half-metre grid zigzags while Nox is concealed.
+export function directDormHuntInput(game,g,q,dt,speed){
+ if(!q||g.floor!==q.floor||stairAt(g)||stairAt(q)||!sight(g,q,game))return null;
+ const d=gap(g,q);
+ if(d<.025||d>7)return null;
+ const samples=Math.ceil(d/.12);
+ for(let i=1;i<=samples;i++){
+   const t=i/samples,at={x:g.x+(q.x-g.x)*t,z:g.z+(q.z-g.z)*t,floor:g.floor};
+   if(stairAt(at)||!dormClear(game,at.x,at.z,at.floor,.25))return null;
+ }
+ return {yaw:yawTo(g,q),pitch:0,forward:Math.min(1,d/Math.max(.001,dt*speed)),right:0};
+}
 export function dormHunt(game,team,dt,speed,goal=null){
   const g=game.ghost,sensed=selectPursuitTarget(game,team);
   if(goal)return direction(game,g,goal,dt,speed);
@@ -497,6 +511,11 @@ export function dormHunt(game,team,dt,speed,goal=null){
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
     const lead=interceptPoint(game,g,sensed,speed);
+    if(hunterLevel(game,g).rank===3&&g.type==="blackout"&&isCloaked(g)){
+      const direct=directDormHuntInput(game,g,lead||p,dt,speed);
+      if(direct)return direct;
+      const actual=directDormHuntInput(game,g,p,dt,speed);if(actual)return actual;
+    }
     if(lead&&usable(game,p,lead))return direction(game,g,lead,dt,speed);
   }else if(g.trail&&((g.trail.ttl-=dt)<=0||distance(g,g.trail)<.24))g.trail=null;
   if(inspectCompactRoom(game,dt,g.roam&&distance(g,g.roam)<.24,goal)){

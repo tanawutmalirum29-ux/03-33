@@ -301,7 +301,7 @@ function nearestPortal(cameras,p){
 }
 export function osmanBotGoal(game,hunter,visible=[]){
   const s=states.get(game);if(!s||s.owner!==hunter||!hunter.active||s.channel)return null;
-  if(visible.some(p=>distance(hunter,p)<3))return null;
+  if(visible.some(p=>p.echo!==true&&distance(hunter,p)<3))return null;
   const rank=p=>Math.hypot(hunter.x-p.x,hunter.z-p.z)+Math.abs(hunter.floor-p.floor)*30;
   const w=s.world;
   if(!w){
@@ -313,13 +313,22 @@ export function osmanBotGoal(game,hunter,visible=[]){
   }
   const c=nearestPortal(s.cameras,hunter),q=cameraPortal(c),{fx,fz}=cameraAxes(c);
   if(photoDimension(hunter)===w.id){
-    const targets=echoEntries(game,hunter).filter(([,p])=>p.echoHearts>0&&!p.hidden).map(([,p])=>p).sort((a,b)=>rank(a)-rank(b));
+    // The roster exposes remaining photo hearts, not hidden positions.
+    // Follow only observed echoes; if there are still live echoes but none
+    // are visible, let the ordinary hunter patrol/last-sighting policy
+    // search the snapshot. A shutter pose's motion vector is not a live
+    // target velocity. Do not abandon an active photo merely because a
+    // corridor hides its next echo.
+    const targets=visible.filter(p=>p.echo===true&&p.echoHearts>0&&!p.hidden&&
+      samePhotoDimension(p,hunter)&&distance(hunter,p)<=5.4&&sight(hunter,p,game)).sort((a,b)=>rank(a)-rank(b));
     if(targets.length)return {point:targets[0]};
     if(visible.length)return null;
+    const remaining=[...w.echoes.values()].some(e=>!e.downed);
+    if(remaining&&w.expires-s.clock>OSMAN.collapse+2)return null;
   }
   // Approach a clear point on the opposite side of the finite portal. A
   // path toward the exact plane can stop a fraction of a metre too soon.
-  if(!photoDimension(hunter)&&![...w.echoes.values()].some(e=>!e.downed&&!e.pose.hidden))return null;
+  if(!photoDimension(hunter)&&![...w.echoes.values()].some(e=>!e.downed))return null;
   const relative=portalLocal(c,hunter);
   const at=(side,along)=>({point:{...q,x:q.x+fz*side+fx*along,z:q.z-fx*side+fz*along},portal:true});
   if(hunter.floor!==q.floor)return at(0,.55);
