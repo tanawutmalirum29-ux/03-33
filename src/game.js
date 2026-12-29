@@ -276,7 +276,14 @@ function osmanRecipientView(game,viewer,view,slot){
   // Until each independently scoped positional overlay has dedicated
   // coverage, keep that channel absent during an open photo world.
   if(state.world){
-    for(const key of ["taskLinkView","traceWarnings","bloodMarks","questExposure","questCompletionNotices","questFailures","dormTaskClaims","magicianDecoys","cursedDolls","haunt"])delete view[key];
+    for(const key of ["taskLinkView","traceWarnings","bloodMarks","questExposure","dormTaskClaims","magicianDecoys","cursedDolls","haunt"])delete view[key];
+    // Quest markers are anonymous authored REAL-world station events,
+    // independent of photo geometry. Ordinary real-world hunters retain
+    // them; Osman can also see them inside his photograph to choose Flip
+    // Back. Other cross-world positional overlays remain isolated.
+    const questAudience=!!viewer&&!hunterDead(viewer)&&(viewer===game.ghost||viewer===game.partner)&&
+      (!photoDimension(viewer)||viewer===state.owner&&viewer.type==="osman");
+    if(!questAudience){delete view.questCompletionNotices;delete view.questFailures;}
     view.team=null;
     view.noviceZones=publicNoviceZones(game,viewer);
     if(photoDimension(viewer)){delete view.questView;delete view.questOverview;delete view.firstAid;}

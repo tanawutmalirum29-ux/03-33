@@ -82,7 +82,9 @@ function exposureRetreat(game,p,g,yaw,time,forward,right){
  // completes. Keep the lens in a safe lane, not blindly flee from a
  // target which is currently not closing. A second visible threat
  // still takes priority, and the real host validates focus every tick.
- const holdLane=range>=6&&closing<1.4&&hunters(game).every(h=>h===g||!canSee(game,p,h)||distance(p,h)>6);
+ // The new predictive lane is validated in the Dorm. Keep the previous
+ // hospital policy until full-team trials establish an improvement there.
+ const holdLane=!!game.dorm&&range>=6&&closing<1.4&&hunters(game).every(h=>h===g||!canSee(game,p,h)||distance(p,h)>6);
  const choices=[{f:forward,r:right},...(preserveExposureLane(game,p)||holdLane?[{f:0,r:0},{f:-.5,r:0}]:[]),
    ...(holdLane?[{f:0,r:1},{f:0,r:-1},{f:-.25,r:.95},{f:-.25,r:-.95}]:[]),
    ...(holdLane&&range>=6&&closing<-.8?[{f:.45,r:0},{f:.75,r:0},{f:1,r:0},{f:.7,r:.7},{f:.7,r:-.7}]:[]),{f:-1,r:0},{f:-.85,r:.53},{f:-.85,r:-.53},{f:-.35,r:.94},{f:-.35,r:-.94}];

@@ -1,4 +1,5 @@
 import {therapySilent} from "./psychologist-rules.js";
+import {mapDimension} from "./world-dimension.js";
 // Host-owned, stationary completion breadcrumbs. These are not sound cues,
 // player positions, or AI targets. Keep payload bounded and anonymous.
 export const QUEST_COMPLETION_TTL=8;
@@ -6,7 +7,7 @@ export const QUEST_COMPLETION_LIMIT=8;
 const floorValid=f=>[1,2,3,4,10,11,12,13].includes(f);
 const pointValid=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&floorValid(q.floor);
 export function publishQuestCompletion(game,point){
-  if(!game||game.result||!pointValid(point))return false;
+  if(!game||game.result||mapDimension(game)>0||!pointValid(point))return false;
   if(game.questFailures)game.questFailures=game.questFailures.filter(q=>!sameStation(q,point));
   const prior=game.questCompletionNotices??[];
   const seq=(game.questCompletionSeq||0)+1;
@@ -32,7 +33,7 @@ export const questCompletionFloor=f=>({1:"ชั้น 1",2:"ชั้น 2",3:"
 // Failure alerts share the fixed station, audience and lifetime of completions,
 // but never count as progress. The host alone keeps the recipient of the warning.
 export function publishQuestFailure(game,point,slot,ttl=QUEST_COMPLETION_TTL,quiet=therapySilent(game?.players?.[slot],"questFail")){
-  if(!game||game.result||game.drill||!pointValid(point)||slot==null)return false;
+  if(!game||game.result||game.drill||mapDimension(game)>0||!pointValid(point)||slot==null)return false;
   const old=game.questFailures??[];
   const seq=(game.questFailureSeq??0)+1;
   game.questFailureSeq=seq;

@@ -132,3 +132,24 @@ test("host escape rechecks the selected route's key and power, even in an incons
     assert.equal(finishDormEscape(g,p,id),true,id);
   }
 });
+
+test("expert bot abandons repeatedly observed open-gate pressure for a prepared alternate even after sight is lost",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {dormSurvivor,observeDormBotAllocation}=await import("../src/dorm-ai.js");
+ const game=createBotArena({map:"dorm",mapScope:"standard",survivorCount:4,hunterCount:1,survivorsLevel:"expert",huntersLevel:"hard"});
+ game.dorm.done.push("report","frontKey","rearKey","fireKey");game.dorm.power=63;
+ game.exitOpenings.front={elapsed:50,open:true,owner:null,point:target(game,"front")};
+ game.exitOpenings.rear={elapsed:25,open:false,owner:null,point:target(game,"rear")};
+ const p=game.players[0],h=game.ghost;
+ Object.assign(p,{x:0,z:17.5,floor:1,shield:0,items:[]});
+ Object.assign(h,{x:0,z:22,floor:1,active:true,wakeRemaining:0,delay:0,stun:0,frozen:false});
+ const {sight}=await import("../src/floor.js");assert(sight(p,h,game));
+ dormSurvivor(game,p,.025);game.team.time+=2;dormSurvivor(game,p,.025);
+ // The hunter is no longer observable; only the previous sighting may
+ // influence the choice. No synthetic gate progress or rescue is awarded.
+ h.active=false;Object.assign(p,{x:0,z:11.5,floor:1});game.team.time+=6;
+ dormSurvivor(game,p,.025);
+ assert.equal(observeDormBotAllocation(game,p).key,"rear");
+ assert.equal(game.exitOpenings.rear.elapsed,25);
+ assert.equal(p.escaped,undefined);
+});

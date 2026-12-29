@@ -2378,10 +2378,11 @@ function checkEvents() {
   const transit=self.transit?.kind;
   if(transit&&!events.transit){clearControls();if(game.hospital&&transit==="lift"){stopHospitalSounds();hospitalSound("liftStart",{gain:.48,at:[0,0,-1.5]});}else sound(transit==="vent"?"doorOpen":transit==="lift"?"bell":"doorOpen");}
   if(events.transit&&!transit){if(game.hospital&&events.transit==="lift")hospitalSound("liftArrive",{gain:.48,at:[0,0,-1.5]});else{view.pitch=0;view.yaw=events.arrivalYaw;sound("doorOpen");}}
+  const questWorldPrefix=ghost&&game.osman?.inside&&g.type==="osman"?"โลกจริง · ":"";
   const completions=ghost?questCompletionNotices(game).filter(q=>q.seq>(events.completionSeq||0)):[];
   if(completions.length){
     events.completionSeq=Math.max(...completions.map(q=>q.seq));
-    notice("ทำภารกิจสำเร็จ · "+(completions.length>1?completions.length+" จุด · "+[...new Set(completions.map(q=>questCompletionFloor(q.floor)))].join(" / "):questCompletionFloor(completions[0].floor))+" · ดูจุดที่ทำเสร็จ",3000);
+    notice(questWorldPrefix+"ทำภารกิจสำเร็จ · "+(completions.length>1?completions.length+" จุด · "+[...new Set(completions.map(q=>questCompletionFloor(q.floor)))].join(" / "):questCompletionFloor(completions[0].floor))+" · ดูจุดที่ทำเสร็จ",3000);
   }
   const failure=ghost&&!deadHunter()?questFailures(game).at(-1):null;
   if(failure&&failure.seq>(events.failureSeq||0)){
@@ -2390,7 +2391,7 @@ function checkEvents() {
     // A Task Link shock already has one dedicated fixed-position alert.
     // Consume the original failure sequence without duplicating its notice.
     const shockPoint=(ownTaskLinkView()?.shockNotices||[]).some(q=>q.failureSeq!=null?q.failureSeq===failure.seq:q.floor===failure.floor&&Math.hypot(q.x-failure.x,q.z-failure.z)<.05);
-    if(!shockPoint)notice("ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
+    if(!shockPoint)notice(questWorldPrefix+"ผู้รอดชีวิตทำเควสพลาด · "+questCompletionFloor(failure.floor)+" · ดูหมุด ! บนแผนที่",3500);
   }
   events = { osmanRealm:realm,failureSeq:events.failureSeq,routeStatus,dormExits,chapter:game.hospital?.chapter,routes:game.hospital?.routes?.length,transit,arrivalYaw:self.transit?.yaw,caseCount:game.hospital?.log.length,completionSeq:events.completionSeq,otherStep:events.otherStep,otherAttack:partner?.attackSeq,otherDash:partner?.dashSeq, proofs: [...game.found], items: p?.items.slice() || [], installed: game.installed, sent, power: self.power, heard: g.heard?.ttl || 0, found, water, frozen, controlBlocked, hidden: p?.hidden, ejections: p?.ejections, scare, lastStep, storageMoves: game.storageMoves,
     dormCount:game.dorm?.done.length,dormSound:game.dorm?Math.max(events.dormSound??0,game.dorm.sound?.seq??0):undefined,unlocked:game.dorm?.done.includes("unlock"),incident:game.dorm?.incident?.time,

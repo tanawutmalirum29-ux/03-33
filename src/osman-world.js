@@ -5,6 +5,7 @@ import {isCloaked} from "./ghost-powers.js";
 import {HUMAN_WALK} from "./movement-speeds.js";
 import {photoStride} from "./survivors/stride.js";
 import {publicInjuryStatus} from "./rescue.js";
+import {questMarkers} from "./quest-completion.js";
 import {height} from './stairs.js';
 import {clear,sight,distance} from './floor.js';
 import {cctvUnlocked} from './power.js';
@@ -322,6 +323,33 @@ export function osmanBotGoal(game,hunter,visible=[]){
     return c?(opening?{point:cameraControl(c),waitAtCamera:true}:{point:cameraControl(c),capture:c.id}):null;
   }
   const c=nearestPortal(s.cameras,hunter),q=cameraPortal(c),{fx,fz}=cameraAxes(c);
+  const rankLevel=hunterLevel(game,hunter).rank;
+  // Real-world quest pings are now explicitly visible to Osman in both
+  // worlds. An expert only spends Flip Back on a nearby fresh event after
+  // verifying that no observed echo or other visible pursuit is available.
+  // The return point stays the actor's current legal position; never warp
+  // to a station or infer the identity or live location of its worker.
+  if(rankLevel===3){
+    if(photoDimension(hunter)===w.id&&!visible.length&&!hunter.trail?.ttl){
+      const cues=questMarkers(game).filter(mark=>mark.floor===hunter.floor&&
+        mark.ttl>OSMAN.recover+rank(mark)/4.5+1&&rank(mark)<12)
+        .sort((a,b)=>(rank(a)+(8-a.ttl)*2+(a.failed?0:3))-(rank(b)+(8-b.ttl)*2+(b.failed?0:3)));
+      const mark=cues[0];
+      if(mark){
+        w.botQuestReturn={...point(mark),until:s.clock+mark.ttl};
+        w.botQuestPauseUntil=s.clock+12;
+        return {point:q,portal:true,questMarker:true};
+      }
+    }else if(!photoDimension(hunter)&&w.botQuestPauseUntil>s.clock){
+      const mark=w.botQuestReturn;
+      if(visible.length||!mark||s.clock>=mark.until||rank(mark)<1){delete w.botQuestReturn;return null;}
+      // The authored interaction point may be inside furniture. Choose
+      // an ordinary nearby clear tile using real map collision, not an actor.
+      const at=mark.at??=nearestPhotoReturn(game,mark,canStand);
+      if(!at||rank(at)>12||!canStand(game,at)){delete w.botQuestReturn;return null;}
+      return {point:at,questMarker:true};
+    }
+  }
   // An expert can abandon a fruitless Standard hospital photograph
   // using the existing return skill, but only after actual time spent
   // searching without a visible echo or an observed trail.

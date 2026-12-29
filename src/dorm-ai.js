@@ -185,6 +185,41 @@ function escapeCost(game,p,o,b){
   return walkSeconds(p,length)+work+(danger?12:0);
 }
 
+// Repeatedly seeing a hunter at an open exit is a real reason to finish
+// another legal route. Memory contains only this survivor's own sightings,
+// never the current unseen hunter position or another bot's knowledge.
+function observeExitPressure(game,b,g,now){
+  if(!done(game,"report")||g.stun||g.frozen)return;
+  b.exitHazards??=new Map();
+  for(const id of routes){
+    if(!done(game,id))continue;
+    const at=target(game,id)?.stand;
+    if(!at||g.floor!==at.floor||gap(g,at)>8)continue;
+    const old=b.exitHazards.get(id);
+    const mark=old&&now-old.last<=15?old:{first:now,last:now,until:0};
+    mark.last=now;
+    if(now-mark.first>=1.25)mark.until=now+35;
+    b.exitHazards.set(id,mark);
+  }
+}
+function alternativeEscape(game,p,b,options,now){
+  if(survivorLevel(game).rank!==3||!done(game,"report")||!b.exitHazards)return null;
+  const blocked=id=>(b.exitHazards.get(id)?.until||0)>now;
+  const route=o=>o.key.replace(/Key$/,"");
+  const commitment=b.exitDiversion;
+  if(commitment?.until>now){
+    const next=options.find(o=>route(o)===commitment.id&&!blocked(route(o)));
+    if(next&&Number.isFinite(escapeCost(game,p,next,b)))return next;
+  }
+  if(!routes.some(id=>done(game,id)&&blocked(id)))return null;
+  const ranked=options.map(o=>({o,cost:escapeCost(game,p,o,b)+(blocked(route(o))?55:0)}))
+    .filter(x=>Number.isFinite(x.cost)).sort((a,b)=>a.cost-b.cost||String(a.o.key).localeCompare(String(b.o.key)));
+  const pick=ranked[0]?.o;
+  if(!pick||blocked(route(pick)))return null;
+  b.exitDiversion={id:route(pick),until:now+30};
+  return pick;
+}
+
 function approach(game,p,prop,range,kind){
   // A target inside furniture is not a walkable destination. Search the
   // public object perimeter and keep only a valid interaction approach.
@@ -365,6 +400,7 @@ function choose(game,p,b){
   const safe=options.filter(o=>!b.threat||now-b.threat.time>4||estimate(o.at,b.threat)>4);
   const ranked=safe.length?safe:options;
   if(ranked.length){
+    const alternate=alternativeEscape(game,p,b,ranked,now);if(alternate)return alternate;
     if(done(game,"report")&&ranked.some(o=>routes.includes(o.key)&&done(game,o.key)))
       return ranked.filter(o=>routes.includes(o.key)&&done(game,o.key)).sort((x,y)=>escapeCost(game,p,x,b)-escapeCost(game,p,y,b))[0];
     if(ranked.some(o=>o.key===b.job?.key))return ranked.find(o=>o.key===b.job.key);
@@ -424,7 +460,7 @@ export function dormSurvivor(game,p,dt){
     .sort((a,b)=>compareThreats(game,p,a,b));
   const g=visible[0]??game.ghost,seen=visible.length>0;
   const dangerous=seen&&!g.stun&&!g.frozen&&!p.shield;
-  if(seen)b.threat={...point(g),time:now};
+  if(seen){b.threat={...point(g),time:now};if(survivorLevel(game).rank===3)observeExitPressure(game,b,g,now);}
   const escaping=b.threat&&now-b.threat.time<3.3&&!p.shield;
   if(p.hidden){
     // Once hidden, do not continually peek at the ghost's true coordinates.
