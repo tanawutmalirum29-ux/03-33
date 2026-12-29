@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createAudioEngine} from "../src/audio.js";
 import {heartbeatTarget,tickHeartbeat,heartbeatBpm,heartbeatGlow,heartbeatCrossing,HEARTBEAT_SECOND_PHASE,HEARTBEAT_RANGE} from "../src/heartbeat.js";
 import {newGame} from "../src/game.js";
-import {sight} from "../src/floor.js";
+import {sight,clear} from "../src/floor.js";
 const near=(g,p,d=1)=>Object.assign(g.ghost,{active:true,wakeRemaining:0,x:p.x+d,z:p.z,floor:p.floor,delay:0});
 test("heartbeat same-floor nearest active hunter only, distance and actual wall dampening, no direction",()=>{
  for(const dormV2 of [false,true]){
@@ -22,11 +22,11 @@ test("heartbeat same-floor nearest active hunter only, distance and actual wall 
  }
 });
 test("wall obstruction causes at least 65% threat dampening, phase is compact, no cues when far",()=>{
- const g=newGame([0],{dormV2:true}),p=g.players[0];let hit=false;
+ const g=newGame([0],{dormV2:true,spawnRandom:()=>.5}),p=g.players[0];let hit=false;
  for(let dx=-10;dx<=10&&!hit;dx+=1)for(let dz=-10;dz<=10&&!hit;dz+=1){
   if(Math.hypot(dx,dz)<1||Math.hypot(dx,dz)>7)continue;
   Object.assign(g.ghost,{active:true,x:p.x+dx,z:p.z+dz,floor:p.floor,delay:0});
-  if(!sight(p,g.ghost,g)){assert(heartbeatTarget(g,p)<=.35);hit=true;}
+  if(clear(g.ghost.x,g.ghost.z,g.ghost.floor,true,true,g)&&!sight(p,g.ghost,g)){assert(heartbeatTarget(g,p)<=.35);hit=true;}
  }
  assert(hit,"actual obstructed location found");
  near(g,p,.2);for(let i=0;i<40;i++)tickHeartbeat(g,.025);

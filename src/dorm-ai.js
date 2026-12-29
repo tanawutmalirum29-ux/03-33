@@ -470,6 +470,10 @@ export function dormSurvivor(game,p,dt){
   const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
   const hold=botPaidBeamHold(game,p,dt);if(hold)return hold;
   const level=survivorLevel(game);
+  if(seen&&level.rank>=2&&(p.shield>=.6||g.stun>=.6)){
+    const safeWindow=botChaseObstacleInput(game,p,g,dt,true);
+    if(safeWindow){b.job=null;return safeWindow;}
+  }
   const close=dangerous&&distance(g,p)<5.6;
   if(escaping&&level.rank>=2&&observeDormOscillation(b,p,now,seen?g.type:"last-visible")){
     b.replanChaseUntil=now+1.6;b.flee=fleePlan(game,p,b);b.nextFlee=now+1.6;

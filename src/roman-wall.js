@@ -179,22 +179,29 @@ export function botPalletExitInput(game,p,dt=.025){
    {yaw,pitch:0,forward:Math.min(1,d/Math.max(.001,dt*HUMAN_WALK)),right:0}:
    {yaw:p.yaw,pitch:0,forward:0,right:0};
 }
-export function botChaseObstacleInput(game,p,g,dt=.025){
+export function botChaseObstacleInput(game,p,g,dt=.025,recoveryOnly=false){
  const level=survivorLevel(game);
- if(!p.bot||level.rank<1||!actorFree(p)||p.shield||!g?.active||g.delay||g.stun||g.frozen||g.attack&&g.attack.phase!=="recovery"||g.dash||g.shadowActive||g.shadowRush||isCloaked(g)||p.floor!==g.floor||!samePhotoDimension(p,g)||!sight(p,g,game))return null;
+ const protectedTime=recoveryOnly?Math.max(p.shield||0,g?.stun||0):0;
+ // Only use the added opportunity when the visible hunter is stunned or
+ // the survivor's own shield truly covers the lane. Never assume a beam
+ // will keep holding after we move, and never bypass a vault hit.
+ if(!p.bot||level.rank<1||!actorFree(p)||!g?.active||g.delay||g.dash||g.shadowActive||g.shadowRush||
+    isCloaked(g)||p.floor!==g.floor||!samePhotoDimension(p,g)||!sight(p,g,game))return null;
+ if(recoveryOnly){if(level.rank<2||protectedTime<.6||g.frozen&&!g.stun&&!p.shield)return null;}
+ else if(p.shield||g.stun||g.frozen||g.attack&&g.attack.phase!=="recovery")return null;
  const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
  // Lower levels notice obvious nearby openings; advanced bots plan ahead.
  // A close pursuer is safe only when its visible attack recovery buys time.
- if(gap(p,g)>(level.rank===3?7.5:level.rank===2?6:4.8)||gap(p,g)<(level.rank===3&&recovery>.7?2.4:3.4))return null;
+ if(gap(p,g)>(recoveryOnly?6.2:level.rank===3?7.5:level.rank===2?6:4.8)||gap(p,g)<(recoveryOnly?1.6:level.rank===3&&recovery>.7?2.4:3.4))return null;
  if(level.rank===1&&recovery<.9)return null;
  const old=chaseChoices.get(p);
  const now=game.team.time;
  const points=chaseAt(game,p.floor);
  let best=null;
- for(const w of [...points.windows.filter(w=>!windowSealed(game,w.id)),...points.pallets.filter(w=>!game.pallets?.[w.id])]){
+ for(const w of [...points.windows.filter(w=>!windowSealed(game,w.id)),...(recoveryOnly?[]:points.pallets.filter(w=>!game.pallets?.[w.id]))]){
   const q=wallProjection(w,p.x,p.z),h=wallProjection(w,g.x,g.z);
-  if(q.distance>(level.rank===3?2.4:level.rank===2?1.65:.75)||!sight(p,mapPoint(game,w.x,w.z,w.floor),game))continue;
+  if(q.distance>(recoveryOnly?(level.rank===3?3.1:2.4):level.rank===3?2.4:level.rank===2?1.65:.75)||!sight(p,mapPoint(game,w.x,w.z,w.floor),game))continue;
   // Pallet baiting is an advanced route choice, lower bots can still
   // drop a nearby board through their ordinary visible pursuit logic.
   if(w.pallet&&level.rank<3)continue;
@@ -227,13 +234,15 @@ export function botChaseObstacleInput(game,p,g,dt=.025){
     return {yaw,pitch:0,forward:Math.min(1,gap(p,from)/(dt*HUMAN_WALK)),right:0,routeGoal:from};
    }
   }
-  if(!same||approachDist>2.4||!clearPath(game,p,from))continue;
+  if(!same||approachDist>(recoveryOnly?2.8:2.4)||!clearPath(game,p,from))continue;
   // Worst-case straight-line arrival gives the hunter the benefit of
   // perfect pursuit. No vault if the actual lead cannot cover the crossing.
   const crossTime=w.pallet?gap(from,to)/HUMAN_WALK:minorVaultTime(p,w,R.humanVault);
   const r=attackRules(g),recovery=g.attack?.phase==="recovery"?g.attack.remaining:0;
   const arrival=recovery+Math.max(0,gap(g,from)-r.reach)/(BASE_SPEED*1.3)+r.windup;
-  const margin=arrival-approachDist/HUMAN_WALK-crossTime;
+  const needed=approachDist/HUMAN_WALK+crossTime;
+  if(recoveryOnly&&protectedTime<needed+.2)continue;
+  const margin=Math.max(arrival,protectedTime)-needed;
   if(margin<(level.rank===3?.18:level.rank===2?.55:.85)||gap(g,to)<gap(p,g)-.25)continue;
   if(w.pallet){
    const b=wallProjection(w,to.x,to.z);

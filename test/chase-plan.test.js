@@ -417,3 +417,21 @@ test("expert predicts actual pallet landing rather than dropping at a stationary
  assert.equal(g.stun,PALLET_STUN);
  assert.equal(scoreSnapshot(game,p).stop,1);
 });
+
+test("advanced bots exploit only a sufficient actual observed stun or own shield for a legal window escape",()=>{
+ for(const [map,floor,px,pz,gx,gz] of [["dorm",1,-16.27,1.45,-14.27,-2.55],["hospital",10,-28.15,-30.52,-26.65,-35.02]]){
+  const {game,p,g}=fixture(map),w=chaseAt(game,floor).windows[0];
+  Object.assign(p,{x:px,z:pz,floor,bot:true,shield:0});
+  Object.assign(g,{x:gx,z:gz,floor,difficulty:"expert",attack:null,stun:0});
+  assert.equal(botChaseObstacleInput(game,p,g,.025,true),null);
+  g.stun=2;assert.equal(botChaseObstacleInput(game,p,g,.025,true)?.use,"vault:"+w.id);
+  g.stun=.7;assert.equal(botChaseObstacleInput(game,p,g,.025,true),null,"short stun insufficient");
+  g.stun=0;g.attack={phase:"windup",remaining:.1};p.shield=2;
+  assert.equal(botChaseObstacleInput(game,p,g,.025,true)?.use,"vault:"+w.id);
+  p.shield=.7;assert.equal(botChaseObstacleInput(game,p,g,.025,true),null);
+  p.shield=2;game.windowSeals={[w.id]:{floor,remaining:8}};
+  assert.equal(botChaseObstacleInput(game,p,g,.025,true),null,"sealed window never selected");
+  delete game.windowSeals;g.worldId=12;
+  assert.equal(botChaseObstacleInput(game,p,g,.025,true),null);
+ }
+});

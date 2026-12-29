@@ -330,6 +330,13 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   const folding=botPalletExitInput(game,p,dt);if(folding)return folding;
   const hold=botPaidBeamHold(game,p,dt);if(hold)return hold;
   const hunter=visibleHunter(game,p);
+  if(survivorLevel(game).rank>=2){
+    const safeThreat=hunter??hunters(game).filter(g=>g.active&&!g.delay&&g.stun>=.6&&!isCloaked(g)&&samePhotoDimension(p,g)&&g.floor===p.floor&&distance(p,g)<6.2&&sight(p,g,game)).sort((a,b)=>distance(p,a)-distance(p,b))[0];
+    if(safeThreat&&(p.shield>=.6||safeThreat.stun>=.6)){
+      const safeWindow=botChaseObstacleInput(game,p,safeThreat,dt,true);
+      if(safeWindow)return safeWindow;
+    }
+  }
   let aim=null,retreat=null;
   if(hunter){
     rescueThreats.set(p,{x:hunter.x,z:hunter.z,floor:hunter.floor,at:game.elapsedPlay});
