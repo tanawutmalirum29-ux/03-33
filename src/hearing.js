@@ -9,7 +9,6 @@ import { playerFootstepMultiplier } from "./survivor-perks.js";
 import { sanityFear } from "./sanity-ui.js";
 import { sameLiftTrip } from "./hospital.js";
 import { hearingMultiplier } from "./ghost-perks.js";
-import { huntPressure } from "./investigation.js";
 import { orbitActorOccluded } from "./player-camera.js";
 import { actorDistance, actorLayer, distance, sight, walkingDistance } from "./floor.js";
 import { height } from "./stairs.js";
@@ -37,7 +36,6 @@ export const HEARING = {
   heartbeat:{range:12,ttl:.85,label:"เสียงหัวใจ"},
 };
 const originalTtl={walk:1.65,run:2.1,storage:2.5,door:2.5,drop:2.4,pickup:1.65,paper:1.5,device:3.1,bell:4,cane:4,voice:1.5,skill:2,fear:2.1,heartbeat:1.5};
-const hearingScale={easy:.8,normal:1,hard:1.2};
 function routeMemory(game,point,kind){
  const profile=ghostProfile(game.ghost);
  const minimum=Math.max(profile.soundMemory,(originalTtl[kind]??HEARING[kind]?.ttl??2));
@@ -84,7 +82,9 @@ export function noiseLevel(game,point,kind){
     if(!range||!Number.isFinite(d)||d>=range)return 0;
     return Math.max(.08,1-d/range)*(cover?1:.63)*(kind==="heartbeat"?fear:1);
   }
-  const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(g.slot===null?(hearingScale[g.difficulty]||1)*(1+huntPressure(game)):1)*(cover?1:.58);
+  // Sound reach is identical for human and autonomous hunters. Difficulty
+  // changes cue selection/memory, not the underlying physical signal.
+  const range=profile.range*(kind==="walk"||kind==="run"?playerFootstepMultiplier(point)*(point.crouch?.45:1):1)*hearingMultiplier(g)*(cover?1:.58);
   const d=distance(g,point);
   if(!Number.isFinite(d)||d>=range)return 0;
   return Math.max(.08,1-d/range)*(cover?1:.63);

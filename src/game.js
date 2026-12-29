@@ -101,9 +101,9 @@ export function createSurvivorRecord(slot,{job="runner",name,bot=false}={}){
   yaw:0,pitch:0,light:false,hits:0,downCount:0,lives:RULES.lives,eliminated:false,shield:0,items:[],motion:0,noiseWait:0,animation:null,camera:null,hidden:0,hideTime:0,quiet:0,ejections:0};
 }
 export function createHunterRecord({slot=null,difficulty="normal",type="warden"}={}){
- // The existing movement and hearing profiles have three tiers. Expert
- // uses hard physics and perception with the most precise decisions.
- return {...hunterHealth(),slot,difficulty:difficulty==="expert"?"hard":difficulty,floor:3,type:Object.hasOwn(ghosts,type)?type:"warden",power:0,recharge:0,pitch:0,catches:0,motion:0,x:0,z:-18.5,yaw:0,
+ // Preserve the actual chosen decision profile. The shared movement and
+ // sensing rules are identical to those of a human hunter.
+ return {...hunterHealth(),slot,difficulty,floor:3,type:Object.hasOwn(ghosts,type)?type:"warden",power:0,recharge:0,pitch:0,catches:0,motion:0,x:0,z:-18.5,yaw:0,
   frozen:false,beamCharge:0,beamHold:0,beamRest:0,active:false,wakeRemaining:RULES.wake,delay:0,stun:0,stunRest:0,cloakStep:0,cloakTravel:0,
   routeTo:null,destination:null,victim:null,windup:0,attack:null,attackSeq:0,patrol:0,trail:null,search:null,noises:[],noiseSeq:0,roam:null,roamClock:0,roamSeed:(Math.random()*4294967296)>>>0};
 }
@@ -582,7 +582,14 @@ function haunt(game, inputs, dt) {
   // Solo AI chooses to approach an aimed light cautiously, without any
   // mechanical stun or additional immunity; human/team ghosts stay mobile.
   const tactical=!!(game.dorm||game.hospital);
-  const soloCautious=!controlled&&!teamHunt(game)&&hunterLevel(game,g).rank<3&&Object.values(game.players).some(p=>beamQuotaAllows(game,p)&&beamHits(game,p));
+  const levelRank=hunterLevel(game,g).rank;
+  const aimed=Object.values(game.players).some(p=>beamQuotaAllows(game,p)&&beamHits(game,p));
+  // A normal/hard hunter can recognise its own resistance and the real
+  // uninterrupted beam timer. Don't waste a safe melee opening merely
+  // because the torch is lit. Easy keeps its hesitation.
+  const threatenedByBeam=team.some(([,p])=>ghostCanSee(g,p,game)&&beamCanStun(game,p));
+  const timeToStop=LIGHT_CHARGE_SECONDS-(g.beamCharge||0),attackTime=attackRules(g).windup+attackRules(g).strike;
+  const soloCautious=!controlled&&!teamHunt(game)&&levelRank<3&&(!tactical||levelRank===0?aimed:!g.beamRest&&threatenedByBeam&&timeToStop<=attackTime+.15);
   if((previousStun>0&&!g.stun)||(previousFrozen&&!g.frozen&&!g.stun))triggerRevenge(g);
   // Player ghosts and team bots retain the existing movement fraction.
   // Solo AI still resists freezing for all eight seconds but approaches

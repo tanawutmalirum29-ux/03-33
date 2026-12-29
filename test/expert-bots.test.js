@@ -357,3 +357,19 @@ test("expert magician casts a sideways decoy and leaves the visible melee lane w
   }finally{Math.random=priorRandom;}
  }
 });
+
+test("normal or harder hunters can follow a visible unobstructed lane on both maps, without changing speed",async()=>{
+ const {hospitalDirectTarget}=await import("../src/hospital-bot.js");
+ for(const map of ["dorm","hospital"]){
+  const {game,g,p}=setup({map,type:"doll",role:"medic",gap:4});
+  if(map==="dorm"){
+   const input=directDormHuntInput(game,g,p,.025,4.5);
+   assert(input&&input.forward<=1&&input.right===0);
+   assert.equal(directDormHuntInput(game,g,{...p,floor:2},.025,4.5),null);
+  }else{
+   assert.equal(hospitalDirectTarget(game,g,p),p);
+   assert.equal(hospitalDirectTarget(game,g,{...p,floor:12}),null);
+   assert.equal(hospitalDirectTarget(game,g,{...p,x:100}),null);
+  }
+ }
+});

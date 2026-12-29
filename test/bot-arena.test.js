@@ -18,7 +18,7 @@ test("an all-AI match has two extra upstairs routes and no observer seat",()=>{
   const g=createBotArena(()=>.5);
   assert.equal(g.dorm.profileId,"arena");
   assert(!scopeIds.includes("arena"));
-  assert.equal(g.ghost.slot,null);assert.equal(g.ghost.difficulty,"hard");
+  assert.equal(g.ghost.slot,null);assert.equal(g.ghost.difficulty,"expert");
   assert.deepEqual(Object.values(g.players).map(p=>p.job),["runner","guard","novice","magician"]);
   assert(Object.values(g.players).every(p=>p.bot&&p.perk));
   assert.equal(g.roundOutcomeRoster.survivors.length,4);
@@ -120,7 +120,7 @@ for(const map of ["dorm","hospital","arena"])test(map+" exhibition honors all te
   assert(Object.values(g.players).every(p=>p.bot&&Number.isFinite(p.x)&&Number.isFinite(p.z)));
   const first=g.ghost,second=g.partner;
   for(const h of [first,second]){
-    assert.equal(h.slot,null);assert.equal(h.difficulty,"hard");
+    assert.equal(h.slot,null);assert.equal(h.difficulty,"expert");
   }
   a.advance(.1);
   assert.ok(g.team.time>0);

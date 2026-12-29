@@ -509,7 +509,7 @@ const patrol=[{x:-8,z:-9.8},{x:8,z:-9.8},{x:-8,z:9.8},{x:8,z:9.8}];
 const hunters=new WeakMap();
 // Use a straight swept lane only where the current body and every sample
 // are traversable. The standard movement/collision tick still owns travel.
-// This avoids unnecessary half-metre grid zigzags while Nox is concealed.
+// This avoids unnecessary half-metre grid zigzags during visible pursuit.
 export function directDormHuntInput(game,g,q,dt,speed){
  if(!q||g.floor!==q.floor||stairAt(g)||stairAt(q)||!sight(g,q,game))return null;
  const d=gap(g,q);
@@ -531,8 +531,8 @@ export function dormHunt(game,team,dt,speed,goal=null){
     // Intercept lateral movement. Keep only the last actual sighting as
     // memory and never chase a prediction through a wall or a floor.
     const lead=interceptPoint(game,g,sensed,speed);
-    if(hunterLevel(game,g).rank===3&&g.type==="blackout"&&isCloaked(g)){
-      const direct=directDormHuntInput(game,g,lead||p,dt,speed);
+    if(hunterLevel(game,g).rank>=1){
+      const direct=directDormHuntInput(game,g,hunterLevel(game,g).rank>=2?lead||p:p,dt,speed);
       if(direct)return direct;
       const actual=directDormHuntInput(game,g,p,dt,speed);if(actual)return actual;
     }

@@ -2,12 +2,12 @@ import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
-import {survivorLevel} from "./bot-level.js";
+import {survivorLevel,hunterLevel} from "./bot-level.js";
 import {linkStations} from "./task-link-stations.js";
 import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
 import {botVault,botPalletInput,botChaseObstacleInput,botPalletExitInput} from "./roman-wall.js";
-import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital } from "./hospital-plan.js";
+import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital,hospitalLiftDoorBlocks } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
@@ -506,6 +506,19 @@ function patrol(game){
   const {x,z,floor}=tasks.length&&Math.random()<.56?pick(away(tasks)):pick(away(floorRooms()));
   return {x,z,floor};
 }
+// Use the legal direct lane to a visible survivor, avoiding a staircase
+// or a closed door. Fall back to the existing grid route if blocked.
+export function hospitalDirectTarget(game,g,target){
+ if(!target||g.floor!==target.floor||range(g,target)>7||hospitalStairAt(g)||!sight(g,target,game)||hospitalLiftDoorBlocks(game,g,target))return null;
+ const d=range(g,target),n=Math.max(1,Math.ceil(d/.12));
+ if(d<.025)return null;
+ for(let i=1;i<=n;i++){
+  const t=i/n,q={x:g.x+(target.x-g.x)*t,z:g.z+(target.z-g.z)*t,floor:g.floor};
+  if(hospitalStairAt(q)||!hospitalClear(q.x,q.z,q.floor,game))return null;
+ }
+ if(!hospitalPassable(g,target,closedDoors(game,g.floor),game.hospital))return null;
+ return target;
+}
 export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
   const sensed=selectPursuitTarget(game,team);
@@ -516,10 +529,12 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   if(inspectCompactRoom(game,dt,arrived,goal))return;
   if(!g.roam||(g.roamClock-=dt)<=0||arrived){g.roam=patrol(game);g.roamClock=24;}
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
+  const direct=!goal&&sensed&&hunterLevel(game,g).rank>=1?
+    hospitalDirectTarget(game,g,hunterLevel(game,g).rank>=2?lead||sensed[1]:sensed[1])||hospitalDirectTarget(game,g,sensed[1]):null;
   const {at,use,walkingStairs}=leg(game,g,goal||lead||g.trail||g.roam);
   if(!at)return;
   if(use&&range(g,at)<1&&hospitalTravel(game,g)?.port?.id===at.id&&startTravel(game,g,use))return;
-  let n=walkingStairs?at:hospitalWaypoint(g,at,game);
+  let n=direct||(walkingStairs?at:hospitalWaypoint(g,at,game));
   if(!n){g.roam=null;g.trail=null;return;}
   const door=doorOnLeg(game,g,n);
   if(door){

@@ -255,3 +255,19 @@ test("hospital both hunter slots cap unobstructed exterior LOS at 50m, not throu
   p.floor=12;assert.deepEqual(stateFor(g,slot).players[0],{obscured:true});p.floor=11;
  }
 });
+
+test("all bot difficulties receive the same physical acoustic signal as a human hunter",()=>{
+ const game=world(),p=game.players[0],h=game.ghost;
+ for(const stage of ["search","hunt","escape"]){
+  game.stage=stage;
+  for(const z of [-5,-8.9,-9.5,-13,-14.1]){
+   p.z=z;
+   for(const kind of ["walk","run","device","skill","voice","heartbeat"]){
+    h.slot=1;const expected=noiseLevel(game,p,kind);h.slot=null;
+    for(const level of ["easy","normal","hard","expert"]){
+     h.difficulty=level;assert.equal(noiseLevel(game,p,kind),expected,stage+" "+kind+" "+level);
+    }
+   }
+  }
+ }
+});
