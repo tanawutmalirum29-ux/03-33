@@ -690,7 +690,37 @@ export function hospitalRoomSweep(game,g){
  });
  return choice?{...choice.q,roomSweep:true}:null;
 }
+// For the first public post-case interval, locked gates cannot yet be
+// opened instantly. Sweep the known physical route hardware/rooms instead
+// of making a long trip to an empty gate. No actual preparation progress,
+// worker, randomized assignment, hidden inventory or unseen actor is read.
+// Standard has fixed map hardware; stop as soon as a public gate opens.
+// Restricted to Normal Lilith after paired matched-game evidence.
+const earlyExitSearch=new WeakMap();
+export function hospitalEarlyExitSearch(game,g){
+ const rank=hunterLevel(game,g).rank,h=game.hospital;
+ if(rank!==1||g.type!=="cursedDoll"||h.profileId!=="standard"||Object.keys(game.players).length!==4||game.partner||g.worldId>0||!h.questMode||!hospitalCaseComplete(h))return null;
+ const plans=hospitalEscapePlans({...h,routeSearchRooms:undefined});
+ if(plans.some((_,i)=>exitIsOpen(h,i)))return null;
+ const now=game.team.time;
+ let state=earlyExitSearch.get(g);
+ if(!state){state={at:now,seen:new Set()};earlyExitSearch.set(g,state);}
+ // The public opening alone needs 50 s; late patrols use the normal gate sweep.
+ if(now-state.at>=50)return null;
+ const points=plans.flatMap(plan=>plan.prep).filter(q=>hospitalClear(q.x,q.z,q.floor,game)&&awayFromKnockdown(game,g,q));
+ const choices=points.filter(q=>!state.seen.has(searchKey(q))).map(q=>({q,cost:range(g,q)+Math.abs(g.floor-q.floor)*28}));
+ choices.sort((a,b)=>a.cost-b.cost||searchKey(a.q).localeCompare(searchKey(b.q)));
+ for(const {q} of choices){
+  const {at,walkingStairs}=leg(game,g,q);
+  if(!at||(!walkingStairs&&!hospitalWaypoint({...g},at,game)))continue;
+  state.seen.add(searchKey(q));
+  if(q.floor===g.floor&&range(g,q)<1.2)continue;
+  return {x:q.x,z:q.z,floor:q.floor,earlyExit:true};
+ }
+ return null;
+}
 function patrol(game){
+  const early=hospitalEarlyExitSearch(game,game.ghost);if(early)return early;
   const expertExit=expertHospitalExitPatrol(game,game.ghost);if(expertExit)return expertExit;
   const localSweep=hospitalRoomSweep(game,game.ghost);if(localSweep)return localSweep;
   // Visit public objectives and unrelated wards, never a hidden actor.
@@ -733,9 +763,11 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   const rank=hunterLevel(game,g).rank;
   const isEnd=rank>=1&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital);
+  if(isEnd&&rank===1&&g.type==="cursedDoll"&&game.hospital.profileId==="standard"&&Object.keys(game.players).length===4&&!game.partner&&!earlyExitSearch.has(g))earlyExitSearch.set(g,{at:game.team.time,seen:new Set()});
   if(isEnd&&!goal&&!sensed&&!g.trail){
     const publicOpen=patrolSignature(game,g,hospitalEscapePlans(game.hospital).filter(p=>exitIsOpen(game.hospital,p.exit.route)).map(p=>p.exit.route));
-    if(exitPatrolMemory.get(g)?.signature!==publicOpen){g.roam=null;g.roamClock=0;}
+    const early=g.roam?.earlyExit&&game.team.time-(earlyExitSearch.get(g)?.at??-Infinity)<50&&!hospitalEscapePlans(game.hospital).some(p=>exitIsOpen(game.hospital,p.exit.route));
+    if(!early&&exitPatrolMemory.get(g)?.signature!==publicOpen){g.roam=null;g.roamClock=0;}
   }
   const idlePing=!goal&&!sensed&&!g.trail?inactivityPatrolChoice(game,g,q=>!!leg(game,g,q).at):null;
   if(idlePing){g.roam=idlePing;g.roamClock=24;}
