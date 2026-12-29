@@ -444,3 +444,51 @@ test("expert hospital hunter rotates through public static exits after the case,
  assert(publicExits.some(q=>q.x===second.x&&q.z===second.z&&q.floor===second.floor));
  assert.notDeepEqual(first,second);
 });
+
+test("stunned expert remembers only the last visible standing target, never follows its hidden coordinates or moves during stun",async()=>{
+ const {setBotLevels}=await import("../src/bot-level.js");
+ for(const map of ["dorm","hospital"]){
+  for(const level of ["expert","hard"]){
+   const {game,g,p}=setup({map,type:"doll",role:"runner",gap:4});
+   setBotLevels(game,{huntersLevel:level});
+   const at={x:g.x,z:g.z,floor:g.floor};
+   assert(stunGhost(game,3.5));
+   assert.equal(g.trail,null);
+   step(game,{0:{...idle}},dt);
+   assert.equal(g.x,at.x);assert.equal(g.z,at.z);assert(!g.attack);
+   if(level==="hard"){assert.equal(g.trail,null);continue;}
+   assert(g.trail&&g.trail.x===p.x&&g.trail.z===p.z);
+   const last={x:g.trail.x,z:g.trail.z,floor:g.trail.floor,ttl:g.trail.ttl};
+   // Teleport the fixture out of sight on another floor; the real host
+   // must not update the remembered point from invisible live coordinates.
+   p.floor=map==="dorm"?2:12;
+   step(game,{0:{...idle}},dt);
+   assert.equal(g.x,at.x);assert.equal(g.z,at.z);
+   assert.deepEqual([g.trail.x,g.trail.z,g.trail.floor],[last.x,last.z,last.floor]);
+   assert(g.trail.ttl<last.ttl);
+  }
+ }
+});
+
+test("expert sidesteps a visibly committed guard charge instead of swinging into the stun",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ for(const [type,gap] of [["warden",1.25],["doll",4.6]]){
+  const old=Math.random;let s=type==="warden"?420003:420011;
+  Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/2**32);
+  try{
+   const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:1,hunterCount:1,survivorsLevel:"hard",huntersLevel:"expert",survivors:[{role:"guard",perk:"composure"}],hunters:[{role:type,perk:"silent"}]});
+   const p=game.players[0],g=game.ghost,[x,z]=type==="warden"?[-5,-19]:[-28,-23.5];
+   Object.assign(g,{floor:1,x,z,yaw:Math.PI/2,active:true,wakeRemaining:0,skillLock:0});
+   Object.assign(p,{floor:1,x:x+gap,z,yaw:Math.PI/2,shield:0});
+   if(type==="warden")p.items=[];else p.items=p.items.filter(i=>i.type!=="ward");
+   let sawCharge=false,stunned=false;
+   for(let i=0;i<240&&p.lives===2;i++){
+    let before={...g};step(game,{},dt);
+    sawCharge||=!!p.guardDash;stunned||=!!g.stun;
+    assert(distance(before,g)<=4.5*dt+1e-6,"ordinary speed, not a dodge teleport");
+   }
+   assert(sawCharge&&!stunned,type);
+   assert.equal(p.lives,1,type+" legal hit after sidestep");
+  }finally{Math.random=old;}
+ }
+});

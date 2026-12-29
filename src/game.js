@@ -3,7 +3,7 @@ import {pressKairos,tickKairos,cancelKairos,resetKairos,kairosBotReady,kairosVie
 import {OSMAN,initOsmanWorld,osmanState,osmanBoundary,advanceOsmanWorld,withOsmanMap,withRealOsmanMap,returnOsmanActor,osmanReturnSkill,beginOsmanCapture,walkToOsmanCamera,cancelOsmanCapture,crossOsmanPortal,hitOsmanEcho,protectOsmanEcho,osmanPublicStatus,osmanCaptureReady,osmanRecovering,osmanBotGoal,osmanSurvivorGoal,echoEntries} from "./osman-world.js";
 import {osmanCameras,cameraPlacementValid} from "./osman-cameras.js";
 import {assignRoundSpawns} from "./round-spawn.js";
-import {photoDimension,samePhotoDimension} from "./world-dimension.js";
+import {photoDimension,samePhotoDimension,dimensionPoint} from "./world-dimension.js";
 import {nearGhostSignal,scoreEchoEffect} from "./echo.js";
 import {initScore,scoreImpact,scoreCollapse,scoreEvent,tickScoreChase,scoreActiveSkill,scoreSkillEpisode} from "./score-system.js";
 import {palletBoundary} from "./pallet.js";
@@ -67,14 +67,14 @@ import { animate, tickAnimation } from "./actor-motion.js";
 import { cctvUnlocked } from "./power.js";
 import { updateCamera, watching } from "./cameras.js";
 import { issueInitialLight, addItem, drainLight, dropItem, spendWard, usableLight, canIlluminate, flashlightStunLimit, LIGHT_NORMAL_DRAIN, LIGHT_NORMAL_RANGE, wardCount } from "./inventory.js";
-import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tickGuardDash, tickGuardDaze } from "./abilities.js";
+import { activate, boost, canBreakLight, ghosts, jobs, stunGhost, tickPower, tickGuardDash, tickGuardDaze, GUARD_DASH } from "./abilities.js";
 import { height, updateFloor } from "./stairs.js";
 import { clear, distance, sight, together } from "./floor.js";
 import { pursue } from "./hunt.js";
 import { DASH, isCloaked, dashProtected, dashing, tickDash, cancelDash, tacticalDashYaw, normalStepCue, redactCloakedGhost } from "./ghost-powers.js";
 import { ATTACK_WALK_FACTOR, HIT_RECOVERY_SECONDS, attackReady, attackIntentReady, attackRules, attackYaw, meleeBarrierBlocked, canTrackSwing, beginAttack, cancelAttack, blockHitRecovery, dashAttackStrike, dashAttackMiss, cloakAttack, attackTarget, recoveringAttack, swinging, tickAttack } from "./ghost-combat.js";
 import {GHOST_SNEAK,HUMAN_SNEAK} from "./movement-speeds.js";
-import { BASE_SPEED, HUMAN_WALK, teamHunt, botCanFollowCue, rememberBotKnockdown } from "./hunt-tuning.js";
+import { BASE_SPEED, HUMAN_WALK, teamHunt, botCanFollowCue, rememberBotKnockdown, ghostProfile } from "./hunt-tuning.js";
 import { storageState, updateHiding } from "./storage.js";
 import { createInvestigation } from "./investigation.js";
 import { actionAt, interact, scenario, story } from "./story.js";
@@ -607,6 +607,13 @@ function haunt(game, inputs, dt) {
   // A stopped ghost cannot bank an attack; recovery still counts down.
   if(g.vault){tickVault(game,g,dt);return;}
   if(g.breakWall&&tickRomanBreak(game,g,dt,input?{...input,skill,attack,perk,use:shadowIntent}:null))return;
+  // While stunned an expert can still remember what is visibly in front of
+  // them. This is a snapshot, never a live hidden position; its TTL ages.
+  if(stopped&&!controlled&&levelRank===3&&(g.stun||g.frozen)){
+    const visible=team.find(([,p])=>ghostCanSee(g,p,game));
+    if(visible){const [slot,p]=visible;g.trail=dimensionPoint(p,{x:p.x,z:p.z,floor:p.floor,slot,score:1,ttl:ghostProfile(g).memory,...(game.dorm?{v2:true}:{})});g.roam=null;}
+    else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
+  }
   if (stopped) {if(g.type==="osman")cancelOsmanCapture(game);cancelTaskLinkDetach(game,g);if(shadowActive(g))endShadow(g,"stun");if(shadowReforming(g))clearShadow(g);cancelTrace(g,g.stun?"stunned":g.frozen?"frozen":"interrupted",true);cancelGhostInteraction(g);cancelDash(g);if(listening(g))cancelListen(g);cancelAttack(g);tickAttack(game,dt);return;}
   // A miss, blocked hit or completed strike has a committed recovery.
   // Ignore held movement and action taps until it completes, but keep the
@@ -756,6 +763,31 @@ function haunt(game, inputs, dt) {
       beginGhostInteraction(game,g);
   }
   if(tickGhostInteraction(game,g,dt,input)){tickAttack(game,dt);return;}
+  // A visible guard charge is a committed straight lane. Expert hunters
+  // can step diagonally back and aside before committing an attack.
+  if(!controlled&&tactical&&levelRank===3&&!g.attack&&!g.dash&&!g.shadowActive&&!g.shadowReform&&!dashProtected(g)&&!goldProtected(g)){
+    const charging=team.find(([,p])=>p.guardDash&&ghostCanSee(g,p,game)&&p.floor===g.floor);
+    if(charging){
+      const [,p]=charging,heading=p.yaw,ux=-Math.sin(heading),uz=-Math.cos(heading),dx=g.x-p.x,dz=g.z-p.z;
+      const forward=dx*ux+dz*uz,side=dx*uz-dz*ux;
+      if(forward>0&&forward<GUARD_DASH.distance+.65&&Math.abs(side)<.95){
+        const pace=RULES.ghostSpeed*boost(g)*noviceSlow(game,g);
+        let best=null;
+        for(const offset of [.75,-.75,1.15,-1.15,Math.PI/2,-Math.PI/2,.4,-.4,0]){
+          const yaw=heading+offset,vx=-Math.sin(yaw)*pace,vz=-Math.cos(yaw)*pace;
+          let margin=Infinity,legal=true;
+          for(let t=.05;t<=.55;t+=.05){
+            const x=g.x+vx*t,z=g.z+vz*t;
+            if(!clear(x,z,g.floor,true,true,game)){legal=false;break;}
+            const travel=Math.min(GUARD_DASH.distance,GUARD_DASH.speed*t),rx=p.x+ux*travel,rz=p.z+uz*travel;
+            margin=Math.min(margin,Math.hypot(x-rx,z-rz));
+          }
+          if(legal&&(!best||margin>best.margin))best={yaw,margin};
+        }
+        if(best&&best.margin>.50){g.yaw=best.yaw+Math.PI;move(game,g,{yaw:best.yaw,forward:1,right:0},dt);return;}
+      }
+    }
+  }
   // Bots request the same attack only against a visible, in-range person.
   if(attackReady(g)&&!osmanRecovering(game,g)){
     if(controlled){if(attack)beginAttack(g);}
