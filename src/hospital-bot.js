@@ -307,7 +307,11 @@ function matchingAction(action,goal){
 function steerHospital(p,target,input,aim=null,dt=.025){
   if(!target)return input;
   const dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);
-  if(d<.035)return input;
+  // A graph vertex may be a tiny alignment step around a parked
+  // car or narrow opening. Stopping 3.5 cm short can make the next
+  // edge invalid forever. Complete real grid steps precisely; keep
+  // the ordinary arrival tolerance at authored interaction targets.
+  if(d<(target.edges?.length ? .001 : .035))return input;
   input.yaw=aim??yawTo(p,target);
   // The authoritative move integrates axes independently. Full input can
   // overshoot a narrow but valid waypoint into a wall/car, permanently
@@ -732,7 +736,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   }
   if(!walkingStairs&&!hospitalPassable(g,n,closedDoors(game,g.floor),game.hospital)){g.roam=null;g.trail=null;return;}
   const d=range(n,g);
-  if(d<.01)return;
+  if(d<(n.edges?.length ? .001 : .01))return;
   g.yaw=Math.atan2(n.x-g.x,n.z-g.z);
   if(botVault(game,g,{yaw:g.yaw-Math.PI,forward:1,right:0}))return;
   const f=Math.min(1,dt*botChaseSpeed(game)*scale*boost(g)/d);
