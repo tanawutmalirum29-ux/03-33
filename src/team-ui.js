@@ -24,7 +24,9 @@ function survivorMeter(row,actor,photo,previous,now){
   disc.dataset.pose=pose;
   // The height is continuous, including quarter and three-quarter fills
   // when a survivor loses half of one heart out of two.
-  disc.style.setProperty("--blood-level",100*lives/max+"%");
+  const frozenBleed=photo&&pose==="downed"&&Number.isFinite(actor.downRemaining)?Math.max(0,Math.min(100,100*actor.downRemaining/RESCUE_RULES.down)):null;
+  disc.style.setProperty("--blood-level",(frozenBleed??100*lives/max)+"%");
+  if(frozenBleed!=null)row.setAttribute("aria-description","เลือด ณ เวลาถ่าย "+Math.round(frozenBleed)+"% · คงที่");
   const fill=(lives>0&&!actor.escaped)||(!photo&&pose==="downed")
     ? '<span class="rosterLiquid"><svg viewBox="0 0 100 14" preserveAspectRatio="none"><use href="#i-vital-wave"/></svg></span>'
     : "";
@@ -123,7 +125,7 @@ export function createPlayerRoster(roster,openItems){
     const photoId=osman?.portal?.worldId,tick=now??performance.now();
     const players=photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
     const entries=Object.entries(players);
-    const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,photoId,entries.map(([id,p])=>[id,p.name,p.lives,p.hitSeq,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,hunter?null:activeCallout(game,slot,id)?.text])]);
+    const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,photoId,entries.map(([id,p])=>[id,p.name,p.lives,p.hitSeq,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,p.photo?.downRemaining,hunter?null:activeCallout(game,slot,id)?.text])]);
     if(sig===rosterSig){
       refreshMeters(players,tick);
       for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id],now);

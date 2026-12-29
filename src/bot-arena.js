@@ -57,7 +57,7 @@ const supportTips={
 };
 function tactic(game,p,slot){
   if(p.hearts===0)return "รอเกิดใหม่ "+Math.ceil(p.respawnRemaining)+" วิ";
-  if(p.downed)return p.downed.helper!=null?"รอเพื่อนช่วยพยุง":"ล้มอยู่ · รอความช่วยเหลือ";
+  if(p.downed)return p.downed.helper!=null?"รอเพื่อนช่วยพยุง":p.downed.self?"กำลังชุบตัวเอง":"ล้มอยู่ · รอความช่วยเหลือ";
   if(p.transit)return "กำลังเดินทางระหว่างชั้น";
   if(p.hidden||p.hospitalHide)return "หลบในตู้ รอให้ผู้ล่าผ่านไป";
   if(p.stun||p.frozen)return "ถูกหยุดการเคลื่อนที่";
@@ -134,6 +134,8 @@ class InputTrack {
         p.rescuing!=null?"ช่วยลุก":p.hidden?"เข้าตู้":p.work||p.questPose?"เริ่มภารกิจ":"โต้ตอบ";
       press("E",action);
     }
+    if(p.downed?.self&&!this.selfRescue)press("E","ชุบตัวเอง");
+    this.selfRescue=!!p.downed?.self;
     if(p.firstAidPose&&p.firstAidPose.role!=="patient"&&!this.firstAid)press("E","ปฐมพยาบาล");
     this.firstAid=!!p.firstAidPose;
     if(i.button!=null)press(i.button<0?"Esc":String(i.button+1),i.button<0?"ออกจากแผง":i.symbol||"ปุ่มบนแผง");
@@ -170,13 +172,13 @@ export class BotArena {
   get level(){return this.current.slot==null?hunterLevel(this.game):survivorLevel(this.game);}
   canFollow(index){
     const p=this.tracks[index]?.actor;
-    return !!p&&!p.eliminated&&!p.escaped&&p.hearts!==0&&!photoDimension(p);
+    return !!p&&!p.eliminated&&!p.escaped&&p.hearts!==0&&(!photoDimension(p)||p===osmanState(this.game)?.owner&&photoDimension(p)===osmanState(this.game)?.world?.id);
   }
   get waiting(){return !this.canFollow(this.index);}
   get technique(){
     if(this.waiting)return "รอบอทกลับสู่โลกจริง";
     const {actor,slot}=this.current;
-    return (osmanState(this.game)?.world?"โลกจริง · ":"")+tactic(this.game,actor,slot);
+    return (osmanState(this.game)?.world?(photoDimension(actor)?"โลกภาพถ่าย · ":"โลกจริง · "):"")+tactic(this.game,actor,slot);
   }
   get escaped(){return (this.game.hospital??this.game.dorm).escapedSlots.length+"/"+this.survivors;}
   get progress(){

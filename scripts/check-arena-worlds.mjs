@@ -22,7 +22,7 @@ scene.resize(true,"low");
 a.select(9);
 for(let i=0;i<${testMap==="arena"?1200:3000}&&!game.partner.worldId;i++)a.advance(.025);
 if(!game.partner.worldId)throw Error("Osman did not enter the photograph");
-if(a.index===9||a.waiting)throw Error("Camera followed Osman into the photo");
+if(a.index!==9||a.waiting)throw Error("Camera failed to follow Osman into the photo");
 const copy=document.createElement("canvas");copy.width=100;copy.height=60;
 const ctx=copy.getContext("2d",{willReadFrequently:true});
 window.observe=(slot)=>{
@@ -32,7 +32,7 @@ window.observe=(slot)=>{
    a.select(slot);
    a.advance(.125);
  }
- if(a.index===9)throw Error("Selected a bot in a photo");
+ if(slot===9&&a.index!==9)throw Error("Osman photo focus unavailable");
  return a.withView((world,p,id)=>{
   if(!a.waiting)audioSnapshot(world,p,{ghost:!!p.type});
   const camera={...a.camera,exposure:1.4,suppressHaunt:true,reduceHaunt:true,speakers:[]};
@@ -59,9 +59,9 @@ try{
    const {image,...frame}=await page.evaluate(n=>window.observe(n),slot);
    console.log(slot,frame);
    if(out)await writeFile(out+"/"+i+"-"+frame.role+".png",Buffer.from(image,"base64"));
-   assert.equal(frame.inside,false);
-   assert.equal(frame.echoes,undefined);
-   assert.notEqual(frame.role,"osman");
+   assert.equal(frame.inside,slot===9);
+   if(slot===9){assert.equal(frame.role,"osman");assert(frame.echoes>0);assert.match(frame.technique,/โลกภาพถ่าย/);}
+   else{assert.equal(frame.echoes,undefined);assert.notEqual(frame.role,"osman");}
    assert(Number.isFinite(frame.x)&&frame.contrast>12&&(slot===-1?frame.t===last:frame.t>last));
    last=frame.t;
    if(slot===6){

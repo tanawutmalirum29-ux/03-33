@@ -54,7 +54,7 @@ export function meleeBarrierBlocked(game,a,b){
 export function attackTarget(game,yaw=game.ghost.yaw,visibleOnly=false){
  const g=game.ghost,r=attackRules(g);
  if(g.hearts===0||!Number.isFinite(yaw))return null;
- return [...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([,p])=>{
+ return [...magicianDecoyEntries(game),...Object.entries(game.players),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0&&!p.echoDowned)].filter(([,p])=>{
    if(!samePhotoDimension(g,p)||visibleOnly&&magicianInvisible(p)||p.vault?.hit||p.eliminated||p.echo!==true&&p.downed||p.hidden||(p.shield&&p.perk!=="adrenaline")||!together(g,p)||distance(g,p)>r.reach||!sight(g,p,game)||meleeBarrierBlocked(game,g,p))return false;
    const dx=p.x-g.x,dz=p.z-g.z,len=Math.hypot(dx,dz);
    return len<.05||(dx*Math.sin(yaw)+dz*Math.cos(yaw))/len>=Math.cos(r.angle*Math.PI/360)-1e-9;

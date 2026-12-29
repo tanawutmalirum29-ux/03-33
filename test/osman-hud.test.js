@@ -190,3 +190,20 @@ test("a rescue rim pulses once per 10% crossing, including short downs, jitter a
   assert.deepEqual(show(30800,0),off);
  }finally{globalThis.document=original;}
 });
+
+test("a downed photograph keeps exactly the shutter bleed level when the real player bleeds or stands",()=>{
+ const original=globalThis.document,ids={};globalThis.document={createElement:t=>new El(t),getElementById:id=>ids[id]??=new El()};
+ try{
+  const ui=createTeamUI(()=>{},()=>null,()=>{}),p={name:"มะลิ",lives:1,downed:true,downRemaining:17,photo:{hearts:1,downed:true,downRemaining:17}};
+  const game={players:{1:{obscured:true}},ghost:{slot:0},osman:{portal:{worldId:1},roster:{1:p}}};
+  ui.refresh(game,0,false);
+  const [real,copy]=ids.playerRoster.querySelectorAll(".rosterDisc");
+  assert.equal(real.style["--blood-level"],"34%");assert.equal(copy.style["--blood-level"],"34%");
+  assert.equal(copy.dataset.pose,"downed");
+  p.downRemaining=8;ui.refresh(game,0,false);
+  assert.equal(real.style["--blood-level"],"16%");assert.equal(copy.style["--blood-level"],"34%");
+  p.downed=false;delete p.downRemaining;ui.refresh(game,0,false);
+  const [realAfter,copyAfter]=ids.playerRoster.querySelectorAll(".rosterDisc");
+  assert.equal(realAfter.style["--blood-level"],"50%");assert.equal(copyAfter.style["--blood-level"],"34%");assert.equal(copyAfter.dataset.pose,"downed");
+ }finally{globalThis.document=original;}
+});

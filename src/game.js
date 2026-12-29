@@ -245,7 +245,11 @@ export function stateFor(game, slot, batch={}) {
 // Local spectators have no seat. Two AI hunters both have a null network
 // slot, so resolve their identity by actor, never by a synthetic slot number.
 export function botView(game,actor,slot){
-  if(photoDimension(actor))throw new Error("A viewer can only follow real-world bots");
+  // The local watch mode may follow the owner through their legitimate
+  // photo-world perspective. It still cannot switch to an arbitrary echo
+  // or inspect a non-Osman actor across dimensions.
+  if(photoDimension(actor)&&!(actor===osmanState(game)?.owner&&actor.slot==null&&slot==null&&photoDimension(actor)===osmanState(game)?.world?.id))
+    throw new Error("A viewer can only follow real-world bots or Osman in his photo");
   if(slot!=null&&game.players[slot]===actor&&actor.bot)return stateFor(game,slot);
   if(slot==null&&hunters(game).includes(actor)&&actor.slot==null)
     return recipientFrame(game,null,actor,{});
@@ -568,7 +572,7 @@ function haunt(game, inputs, dt) {
   if(!controlled&&g.trail&&!botCanFollowCue(game,g.trail)){
     g.trail=g.search=g.routeTo=g.destination=g.roam=null;
   }
-  const team = [...Object.entries(game.players),...magicianDecoyEntries(game),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0)].filter(([, p]) => (p.echo===true||standing(p)) && !p.shield && !p.hidden && together(p, g))
+  const team = [...Object.entries(game.players),...magicianDecoyEntries(game),...echoEntries(game,g).filter(([,p])=>p.echoHearts>0&&!p.echoDowned)].filter(([, p]) => (p.echo===true||standing(p)) && !p.shield && !p.hidden && together(p, g))
     .sort(([, a], [, b]) => distance(a, g) - distance(b, g));
   if(!g.cursedSwapRemaining&&g.perk==="golden"&&perkReady(g)){
     // Anticipate a visible guard charge or a falling board. Never use

@@ -31,7 +31,7 @@ export function selectPursuitTarget(game,team,{min=0,max=Infinity,filter=()=>tru
   return team.filter(pair=>{
     const p=pair[1];
     const d=distance(g,p);
-    return !p.eliminated&&!p.escaped&&(!p.downed||p.echo===true)&&!p.shield&&ghostCanSee(g,p,game)&&d>=min&&d<=max&&filter(pair);
+    return !p.eliminated&&!p.escaped&&!p.downed&&!p.echoDowned&&!p.shield&&ghostCanSee(g,p,game)&&d>=min&&d<=max&&filter(pair);
   }).map(pair=>{
     const [slot,p]=pair,d=distance(g,p);
     const recentlyHeard=g.noises?.some(e=>String(e.slot)===String(slot)&&e.ttl>0&&e.level>.45);
