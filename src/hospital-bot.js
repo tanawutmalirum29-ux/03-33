@@ -447,6 +447,37 @@ export function hospitalBotAssignmentSnapshot(game){return new Map(assignmentCac
 const taskKey=(game,t)=>hospitalTaskId(game,t)??(t?.item?"pickup:"+t.item.id:null);
 const botReady=p=>standing(p)&&!p.hidden&&!p.hospitalHide&&p.camera==null;
 const taskCost=(p,q)=>walkSeconds(p,range(p,q)+Math.abs(p.floor-q.floor)*24);
+// Compact teams cannot afford two half-open gates. Select a shared route
+// by the entire remaining public preparation sequence + real opening time,
+// not the nearest first panel. Only a survivor's recent visible danger may
+// penalise their route; never look at the hunter's hidden current position.
+export function compactExitRoute(game,entries,previous=null){
+ const h=game.hospital;
+ if(survivorLevel(game).rank!==3||h.profileId!=="compact"||!hospitalCaseComplete(h)||Object.keys(game.players).length!==2||!entries.length||entries.length>2)return null;
+ const plans=hospitalEscapePlans(h);
+ if(plans.some((_,i)=>exitIsOpen(h,i)))return null;
+ const working=plans.findIndex((_,i)=>exitOpeningState(h,i).owner!=null);
+ if(working>=0)return working;
+ const realSession=Object.values(game.questWork?.sessions??{}).find(q=>/^hospital:route:\d+:[01]$/.test(q.id));
+ if(realSession)return Number(realSession.id.split(":")[2]);
+ const now=game.elapsedPlay;
+ const score=(p,i)=>{
+   const plan=plans[i],points=[...plan.prep.slice(h.routeProgress?.[i]??0),plan.exit];
+   let cost=(EXIT_OPEN_SECONDS-exitOpeningState(h,i).elapsed)/exitWorkRate(p),from=p;
+   const memory=rescueThreats.get(p);
+   for(const q of points){
+     cost+=taskCost(from,q)+(q.kind==="unlock"?(q.workSeconds??20):0);
+     if(memory&&now-memory.at<8&&memory.floor===q.floor&&range(memory,q)<7)
+       cost+=18*(1-(now-memory.at)/8);
+     from=q;
+   }
+   return cost;
+ };
+ const ranked=plans.map((_,i)=>({i,cost:Math.min(...entries.map(([,p])=>score(p,i)))})).sort((a,b)=>a.cost-b.cost||a.i-b.i);
+ const keep=ranked.find(q=>q.i===previous);
+ return keep&&keep.cost<=ranked[0].cost+5?keep.i:ranked[0]?.i??null;
+}
+
 export function hospitalBotAssignments(game){
   const h=game.hospital,entries=Object.entries(game.players).filter(([,p])=>p.bot&&botReady(p)&&!(survivorLevel(game).rank===3&&p.firstAidPose));
   const sessions=Object.entries(game.questWork?.sessions||{});
@@ -463,7 +494,8 @@ export function hospitalBotAssignments(game){
   // Otherwise reserve the current worker and split the remaining workers.
   const alternatives=unlocked.filter(t=>!activeRoute.includes(t));
   const initial=h.profileId?alternatives:[unlocked[3]].filter(Boolean);
-  const routes=ready.length?ready:entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
+  const concentrated=compactExitRoute(game,entries,old?.compactRoute);
+  const routes=ready.length?ready:concentrated!=null?unlocked.filter(t=>t.route===concentrated):entries.length>1?[...activeRoute,...alternatives]:activeRoute.length?activeRoute:initial;
   for(const [slot,p] of entries){
     let tasks=hospitalCaseComplete(h)?[]:currentTasks(game,p);
     if(survivorLevel(game).rank===3&&(hunters(game).length>=2||h.profileId==="standard"))tasks=tasks.filter(t=>hospitalRequiredTask(game,t));
@@ -529,7 +561,7 @@ export function hospitalBotAssignments(game){
   }
   pairs.sort((a,b)=>a.cost-b.cost||Number(a.slot)-Number(b.slot)||String(taskKey(game,a.q)).localeCompare(String(taskKey(game,b.q))));
   for(const {slot,q} of pairs)assign(slot,q);
-  assignmentCache.set(game,{signature,time:game.elapsedPlay,goals,idle:old?.idle??new Map()});
+  assignmentCache.set(game,{signature,time:game.elapsedPlay,goals,compactRoute:concentrated,idle:old?.idle??new Map()});
   return goals;
 }
 function idleHospitalGoal(game,slot,p,assignments){

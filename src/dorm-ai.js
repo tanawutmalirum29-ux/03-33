@@ -364,12 +364,32 @@ function visibleObjectives(game){
   const list=objectives(game),route=simulationRoute.get(game);
   return route&&game.dorm.done.includes("report")?list.filter(id=>id===route||id===route+"Key"):list;
 }
+// On a compact two-survivor map, finishing one 50-second gate is
+// preferable to leaving two half-open. Reserve the actual opener and use
+// the existing standby/support/evade logic for the other player. A fresh
+// personally observed threat can divert an unowned gate, never active work.
+const sharedCompactGate=new WeakMap();
+function compactGateFocus(game,p,b,now){
+ if(survivorLevel(game).rank!==3||game.dorm.profileId!=="compact"||game.dorm.humanCount!==2||!done(game,"report"))return null;
+ const ids=dormRoutes(game);
+ if(ids.some(id=>done(game,id))||!ids.every(id=>done(game,id+"Key")))return null;
+ const owner=ids.find(id=>exitOpeningState(game,id).owner!=null);
+ if(owner){sharedCompactGate.set(game,owner);return owner;}
+ const previous=sharedCompactGate.get(game);
+ const ranked=ids.filter(id=>available(game,id)).map(id=>{
+    const o={key:id,at:target(game,id).stand},hazard=isFreshThreat(game,b)&&b.threat.floor===o.at.floor&&gap(b.threat,o.at)<7;
+    return {id,cost:escapeCost(game,p,o,b)+(hazard?18:0)};
+ }).filter(x=>Number.isFinite(x.cost)).sort((a,b)=>a.cost-b.cost||a.id.localeCompare(b.id));
+ const old=ranked.find(q=>q.id===previous),pick=old&&old.cost<=ranked[0].cost+6?old:ranked[0];
+ if(pick)sharedCompactGate.set(game,pick.id);
+ return pick?.id??null;
+}
 function choose(game,p,b){
   const others=Object.values(game.players).filter(q=>q!==p&&alive(q));
   const reservations=new Set(others.flatMap(a=>[
     survivorLevel(game).rank>=3&&(a.firstAidPose||a.rescuing!=null)?null:brains.get(a)?.job?.key,
     a.work?.id,a.exitPose?.id]).filter(Boolean));
-  const now=game.team.time;
+  const now=game.team.time,focusGate=compactGateFocus(game,p,b,now);
   // An unclaimed public objective always beats looking for extra supplies.
   // Large squads should hand an unstarted critical station to someone
   // already near it, rather than reserve it for a distant runner while
@@ -395,6 +415,7 @@ function choose(game,p,b){
   // Once all critical work has valid workers, extra hands can explore
   // optional evidence or prepare one route early instead of blocking it.
   if(!choices.length&&!done(game,"report"))choices=recommendationObjectives(game).filter(id=>selectable(id)&&worthwhile(id));
+  if(focusGate)choices=choices.filter(id=>id===focusGate);
   const options=choices.map(id=>({kind:"work",key:id,at:target(game,id).stand,object:target(game,id)}));
   const rescue=rescuePlan(game,p,b);
   if(rescue)return rescue;
@@ -444,13 +465,13 @@ function choose(game,p,b){
   // Do not pile onto a teammate or block the only work terminal. Spread
   // out among safe patrol points while the others progress their jobs.
   const standby=[];
-  const anchor=visibleObjectives(game).filter(worthwhile).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
+  const anchor=(focusGate?target(game,focusGate)?.stand:null)||visibleObjectives(game).filter(worthwhile).map(id=>target(game,id)?.stand).filter(Boolean).sort((a,b)=>estimate(p,a)-estimate(p,b))[0]||p;
   for(const [x,z] of [[-8,-9.8],[8,-9.8],[-8,9.8],[8,9.8],[-19,0],[19,0]]){
     const at={x,z,floor:anchor.floor,v2:true},key="standby:"+at.floor+":"+x+":"+z;
     if(!usable(game,p,at)||reservations.has(key)||others.some(a=>a.floor===at.floor&&gap(a,at)<3)||b.avoid.get(key)>now)continue;
     standby.push({kind:"standby",key,at});
   }
-  return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at))[0]||null;
+  return standby.sort((a,b)=>estimate(p,a.at)-estimate(p,b.at)+(focusGate?(Math.abs(estimate(a.at,anchor)-7)-Math.abs(estimate(b.at,anchor)-7))*.8:0))[0]||null;
 }
 export function dormSurvivor(game,p,dt){
   clearDormBotIntent(p);
