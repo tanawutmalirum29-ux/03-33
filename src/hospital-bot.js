@@ -1,5 +1,6 @@
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
+import {publicPatrolChoice} from "./bot-patrol.js";
 import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
 import {survivorLevel,hunterLevel} from "./bot-level.js";
@@ -524,15 +525,38 @@ const exitPatrolMemory=new WeakMap();
 // sweep static known exits, not the hidden next preparation station or
 // actual worker location. Same-floor ally map pin can separate patrols.
 export function expertHospitalExitPatrol(game,g){
- if(hunterLevel(game,g).rank<3||g.worldId>0||!game.hospital.questMode||!hospitalCaseComplete(game.hospital))return null;
- const plans=hospitalEscapePlans({...game.hospital,routeSearchRooms:undefined}),last=exitPatrolMemory.get(g),ally=hunterAllyPoint(game,g);
- const candidates=plans.map((plan,i)=>({i,at:plan.exit})).filter(({at})=>hospitalClear(at.x,at.z,at.floor,game)&&awayFromKnockdown(game,g,at));
- const alternatives=candidates.filter(({i,at})=>i!==last&&range(g,at)>1.2||at.floor!==g.floor&&i!==last);
- const ranked=(alternatives.length?alternatives:candidates).map(({i,at})=>({
-   i,at,cost:range(g,at)+Math.abs(g.floor-at.floor)*22+(ally&&ally.floor===at.floor&&range(ally,at)<11?20:0)-(exitIsOpen(game.hospital,i)?12:0)
+ const rank=hunterLevel(game,g).rank;
+ if(rank<1||g.worldId>0||!game.hospital.questMode||!hospitalCaseComplete(game.hospital))return null;
+ const plans=hospitalEscapePlans({...game.hospital,routeSearchRooms:undefined}),ally=hunterAllyPoint(game,g);
+ const candidates=plans.map(plan=>({i:plan.exit.route,at:plan.exit,open:exitIsOpen(game.hospital,plan.exit.route)}))
+   .filter(({at})=>hospitalClear(at.x,at.z,at.floor,game)&&awayFromKnockdown(game,g,at));
+ if(!candidates.length)return null;
+ // Open/closed gate state is public even when the hunter is far away.
+ // Guard real opened gates before sweeping still-locked ones. No use of
+ // hidden preparation, worker position, elapsed opening or inventory.
+ const open=candidates.filter(q=>q.open);
+ if(rank===1&&!open.length)return null;
+ const pool=open.length?open:candidates;
+ const signature=open.map(q=>q.i).sort().join(",");
+ let memory=exitPatrolMemory.get(g);
+ if(!memory||memory.signature!==signature)memory={signature,visited:new Set(),last:null};
+ if(pool.every(q=>memory.visited.has(q.i)))memory.visited.clear();
+ const remaining=pool.filter(q=>!memory.visited.has(q.i));
+ const ranked=remaining.map(({i,at})=>({
+   i,at,cost:range(g,at)+Math.abs(g.floor-at.floor)*22+(ally&&ally.floor===at.floor&&range(ally,at)<11?20:0)+(i===memory.last&&remaining.length>1?25:0)
  })).sort((a,b)=>a.cost-b.cost||a.i-b.i);
- if(!ranked.length)return null;
- const {i,at}=ranked[0];exitPatrolMemory.set(g,i);return {x:at.x,z:at.z,floor:at.floor};
+ const {i,at}=ranked[0];memory.visited.add(i);memory.last=i;exitPatrolMemory.set(g,memory);
+ // If one gate is open, sweep its known approach rather than standing
+ // motionless at the exact exit. Static nearby walkable positions only.
+ if(open.length===1&&g.floor===at.floor&&range(g,at)<1.2){
+   const near=[];
+   for(const r of [6,4])for(let k=0;k<8;k++){
+     const angle=k*Math.PI/4,q={x:at.x+Math.cos(angle)*r,z:at.z+Math.sin(angle)*r,floor:at.floor};
+     if(hospitalClear(q.x,q.z,q.floor,game)&&sight(at,q,game)&&hospitalPassable(at,q,closedDoors(game,at.floor),game.hospital))near.push(q);
+   }
+   if(near.length)return {...near[0],exitRoute:i};
+ }
+ return {x:at.x,z:at.z,floor:at.floor,exitRoute:i};
 }
 function patrol(game){
   const expertExit=expertHospitalExitPatrol(game,game.ghost);if(expertExit)return expertExit;
@@ -574,11 +598,24 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   const lead=!goal&&sensed&&interceptPoint(game,g,sensed,botChaseSpeed(game)*scale*boost(g));
   if(sensed){const [slot,target]=sensed;g.trail={x:target.x,z:target.z,floor:target.floor,slot,ttl:ghostProfile(g).memory};}
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
-  const isEnd=hunterLevel(game,g).rank===3&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital);
-  if(isEnd&&!exitPatrolMemory.has(g)){g.roam=null;g.roamClock=0;}
+  const rank=hunterLevel(game,g).rank;
+  const isEnd=rank>=1&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital)&&
+    (rank>=2||hospitalEscapePlans(game.hospital).some(p=>exitIsOpen(game.hospital,p.exit.route)));
+  if(isEnd&&!goal&&!sensed&&!g.trail){
+    const publicOpen=hospitalEscapePlans(game.hospital).filter(p=>exitIsOpen(game.hospital,p.exit.route)).map(p=>p.exit.route).sort().join(",");
+    if(exitPatrolMemory.get(g)?.signature!==publicOpen){g.roam=null;g.roamClock=0;}
+  }
+  if(!isEnd&&!goal&&!sensed&&!g.trail){
+    const area=publicPatrolChoice(game,g,floor=>(hospitalPlan(game.hospital,floor)?.rooms??[]).map(r=>r.station)
+      .filter(q=>hospitalClear(q.x,q.z,q.floor,game)),q=>!!leg(game,g,q).at);
+    if(area){g.roam=area;g.roamClock=24;}
+  }
   const arrived=g.roam&&distance(g,g.roam)<1;
   if(inspectCompactRoom(game,dt,arrived,goal))return;
-  if(!g.roam||(g.roamClock-=dt)<=0||arrived){g.roam=patrol(game);g.roamClock=24;}
+  if(!g.roam||(g.roamClock-=dt)<=0||arrived){
+    g.roam=patrol(game);
+    g.roamClock=isEnd&&g.roam?Math.max(24,Math.min(65,range(g,g.roam)/4.5*2+Math.abs(g.floor-g.roam.floor)*16)):24;
+  }
   if(g.trail&&distance(g,g.trail)<.35)g.trail=null;
   const direct=!goal&&sensed&&hunterLevel(game,g).rank>=1?
     hospitalDirectTarget(game,g,hunterLevel(game,g).rank>=2?lead||sensed[1]:sensed[1])||hospitalDirectTarget(game,g,sensed[1]):null;

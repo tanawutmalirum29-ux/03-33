@@ -302,3 +302,18 @@ test("expert commits a stowed board chase and clears the folding deck in both ma
   assert(clear(p.x,p.z,floor,true,true,game)&&p.lives===2,map);
  }
 });
+
+test("routed bots do not vault a dropped pallet for a waypoint on their current side",()=>{
+ const {game,p,g}=fixture("dorm","standard"),w=chaseAt(game,1).pallets.find(q=>q.code==="P02");
+ assert(w&&w.axis==="z");
+ Object.assign(p,pad(w,1,p));assert(dropPallet(game,p,w.id));tickRomanWalls(game,DROP_SECONDS);
+ Object.assign(p,pad(w,-1,p),{bot:true});g.x=999;
+ const input={yaw:p.yaw,pitch:0,forward:1,right:0};
+ assert(nearestVault(game,p,p.yaw,w.id),"this is a legal vault when intended");
+ const sameSide={x:w.x-.5,z:w.z,floor:w.floor},goal={x:0,z:-22.22,floor:w.floor};
+ assert.equal(botVault(game,p,{...input,routeStep:sameSide,routeGoal:goal}),false);
+ assert(!p.vault);
+ assert(botVault(game,p,{...input,routeStep:{x:w.x+.8,z:w.z,floor:w.floor},routeGoal:{x:w.x+4,z:w.z,floor:w.floor}}));
+ assert(p.vault);
+ tickVault(game,p,p.vault.duration);assert(!p.vault&&p.x>w.x);
+});

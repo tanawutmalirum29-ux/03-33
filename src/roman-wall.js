@@ -303,9 +303,18 @@ export function botVault(game,p,input){
  if(!v||v.d>(v.wall.pallet?PALLET.depth/2+R.body+.12:.65))return false;
  // A routed exhibition bot may pass close to a sill while lining up
  // with a grid point. Vault only if the landing advances its real goal.
- if(v.wall.window&&input.routeGoal){
-   const goal=input.routeGoal,to=v.route.to;
-   if(goal.floor!==p.floor||Math.hypot(to.x-goal.x,to.z-goal.z)+.4>=Math.hypot(p.x-goal.x,p.z-goal.z))return false;
+ if(input.routeGoal){
+   const goal=input.routeGoal,to=v.route.to,step=input.routeStep;
+   const here=wallProjection(v.wall,p.x,p.z),next=step&&step.floor===p.floor?wallProjection(v.wall,step.x,step.z):null;
+   // A grid turn on the current side of a dropped pallet is not intent
+   // to cross it. Prevent repeated auto-vaulting back and forth near a grid
+   // point. Explicit chase/vault actions and human input remain unchanged.
+   if(next&&Math.abs(next.side)>.08&&here.side*next.side>0)return false;
+   if(v.wall.window&&goal.floor!==p.floor)return false;
+   // When there is no actual waypoint proving a crossing, the landing
+   // must advance the same-floor destination, not send the bot backwards.
+   if(goal.floor===p.floor&&(!next||Math.abs(next.side)<=.08||here.side*next.side>=0)&&
+      Math.hypot(to.x-goal.x,to.z-goal.z)+.4>=Math.hypot(p.x-goal.x,p.z-goal.z))return false;
  }
  // Passing a jamb on a diagonal is not a request to cross it.
  if(v.wall.window&&Math.abs(v.wall.axis==="x"?dz:dx)<.76*Math.hypot(dx,dz))return false;

@@ -9,7 +9,7 @@ import {hunters} from "./hunters.js";
 import {samePhotoDimension} from "./world-dimension.js";
 import {wardCount,usableLight,remainingLightStuns} from "./inventory.js";
 import {attackRules,ATTACK_WALK_FACTOR} from "./ghost-combat.js";
-import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
+import {HUMAN_WALK,HUMAN_SNEAK,BASE_SPEED} from "./movement-speeds.js";
 import {survivorLevel} from "./bot-level.js";
 import {isCloaked,dashProtected,DASH} from "./ghost-powers.js";
 
@@ -81,17 +81,12 @@ function strafe(game,p,g,rush){
 // length, crossing behind can beat backing straight away from a faster foe.
 function evadeSwing(game,p,g){
   const a=g.attack;
-  const old=decisions.get(p);
-  // The hit window persists during strike follow-through. Keep a safe
-  // committed escape turn until that visible strike has actually ended.
-  // Do not hand control back to the objective router at the first impact pose.
-  if(a?.phase==="strike"&&!a.fromDash&&survivorLevel(game).rank===3&&old?.action===a&&old.inside&&lane(game,p,old.input.yaw,.24)>=.24)return old.input;
   if(!a||a.fromDash||a.phase!=="windup"||distance(g,p)>attackRules(g).reach+.8)return null;
+  const old=decisions.get(p);
   // Only a true arm's-length duel benefits from repeated near-contact
   // prediction. A running survivor on a longer escape route retains the
   // original committed turn unless its lane becomes blocked.
   const close=old?.action===a?old.close:distance(g,p)<=1.5&&p.job==="magician";
-  const inside=old?.action===a?old.inside:distance(g,p)<=1.35;
   if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24&&(!close||survivorLevel(game).rank<3||game.team.time-old.at<.1))return old.input;
   const r=attackRules(g),s=Math.sin(a.yaw),c=Math.cos(a.yaw),half=r.angle*Math.PI/360;
   const level=survivorLevel(game);
@@ -132,10 +127,8 @@ function evadeSwing(game,p,g){
     if(!best||score>best.score)best={yaw,score};
   }
   if(!best)return null;
-  const result=commit(game,p,a,{yaw:best.yaw,pitch:0,forward:1,right:0,skill:sprint},
+  return commit(game,p,a,{yaw:best.yaw,pitch:0,forward:1,right:0,skill:sprint},
     Math.cos(best.yaw-a.yaw)>.3?"วิ่งสวนออกหลังวงฟาด":"หักหลบออกจากวงฟาด",close);
-  decisions.get(p).inside=inside;
-  return result;
 }
 
 // A close hunter without a committed swing still presents a visible threat.
@@ -188,6 +181,35 @@ export function shortEscapeInput(game,p,g){
  const keepLight=light&&(d>=3.8||(charge||0)>1.2);
  const offset=best.a-yaw;
  return {yaw:keepLight?yaw:best.a,pitch:0,forward:keepLight?Math.cos(offset):1,right:keepLight?-Math.sin(offset):0,light:keepLight,skill:p.job==="runner"&&!p.recharge};
+}
+// A strike is still live after the windup. Reuse the previous dodge only
+// if the actually selected ordinary movement would enter the visible live
+// attack envelope and the earlier direction safely stays out. Otherwise
+// allow the current route, rather than blindly maintaining a dodge.
+// This is limited to the dorm: the paired hospital full match regressed
+// under this policy, so its original navigation remains intact.
+export function safeStrikeFollowthrough(game,p,input,dt){
+ if(!game.dorm||survivorLevel(game).rank!==3||!input||p.shield||p.hidden||p.guardDash||p.exitPose||p.rescuing!=null||input.use||input.ward||input.drop||input.work||input.photoProtect)return input;
+ const old=decisions.get(p);
+ if(!old?.action||old.action.phase!=="strike"||old.action.fromDash)return input;
+ const g=hunters(game).find(h=>h.attack===old.action&&samePhotoDimension(h,p)&&h.active&&!h.stun&&!h.frozen&&!isCloaked(h)&&distance(p,h)<attackRules(h).reach+.6&&sight(p,h,game));
+ if(!g)return input;
+ const a=g.attack,r=attackRules(g),s=Math.sin(a.yaw),c=Math.cos(a.yaw),half=r.angle*Math.PI/360;
+ const advance=(cmd)=>{
+   const f=cmd.forward||0,b=cmd.right||0,y=cmd.yaw??p.yaw,n=Math.max(1,Math.hypot(f,b)),speed=(cmd.crouch?HUMAN_SNEAK:HUMAN_WALK)*boost(p);
+   const t=Math.min(dt,a.remaining),dx=(-Math.sin(y)*f+Math.cos(y)*b)*speed*t/n,dz=(-Math.cos(y)*f-Math.sin(y)*b)*speed*t/n;
+   const x=p.x+dx,z=p.z+dz;
+   const at=clear(x,z,p.floor,true,true,game)?{...p,x,z}:p;
+   if(!sight(g,at,game))return Infinity;
+   const px=at.x-g.x,pz=at.z-g.z;
+   const edge=Math.abs(px*c-pz*s)*Math.cos(half)-(px*s+pz*c)*Math.sin(half);
+   return Math.max(edge,Math.hypot(px,pz)-r.reach);
+ };
+ const wanted=advance(input),previous=advance(old.input);
+ // No chance to improve an unsafe command by retaining another unsafe
+ // command. Wait until an actual unsafe step threatens a completed dodge.
+ if(wanted<=.025&&previous>wanted+.035&&previous>0)return {...old.input,skill:false};
+ return input;
 }
 export function specialistDefense(game,p,g){
   const d=distance(p,g),yaw=Math.atan2(p.x-g.x,p.z-g.z);

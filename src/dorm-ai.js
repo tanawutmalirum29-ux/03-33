@@ -14,6 +14,7 @@ import { dormRoutes, available, neededZone, objectives, recommendationObjectives
 import { atWork, dormAction, workOwner } from "./dorm-play.js";
 import { blockingDoor, doorApproach, doorClosed, insideDoor, roomDoorAction } from "./room-door.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
+import {publicPatrolChoice} from "./bot-patrol.js";
 import {HUMAN_SNEAK,HUMAN_WALK} from "./movement-speeds.js";
 import { ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import { canRescue, rescueAction, rescueSecondsLeft, RESCUE_RULES } from "./rescue.js";
@@ -122,7 +123,7 @@ function direction(game,p,goal,dt,speed=HUMAN_WALK*boost(p),travel=false){
     if(gap(p,at)<.18)return {...input,use:true,yaw:Math.atan2(p.x-d.x,p.z-d.z)};
   }
   const walk={...input,yaw:Math.atan2(p.x-at.x,p.z-at.z),forward:Math.min(1,gap(p,at)/Math.max(.001,dt*speed))};
-  walk.routeGoal=goal;
+  walk.routeGoal=goal;walk.routeStep={x:at.x,z:at.z,floor:at.floor??p.floor};
   if(travel&&!d&&gap(p,at)>1.3)return {...walk,straight:true};
   return walk;
 }
@@ -571,8 +572,20 @@ export function dormHunt(game,team,dt,speed,goal=null){
   if(!g.trail){
     // Once escape is announced, sweep the known gates between
     // sightings. Never consult which gate has a worker or their progress.
-    const gates=hunterLevel(game,g).rank>=2&&done(game,"report");
-    if(gates&&!mind.gates){mind.gates=true;g.roam=null;}
+    const rank=hunterLevel(game,g).rank,openGates=dormRoutes(game).filter(id=>done(game,id));
+    const gates=rank>=1&&done(game,"report")&&(rank>=2||openGates.length>0);
+    const gateSignature=openGates.join(",");
+    if(gates&&(!mind.gates||mind.gateSignature!==gateSignature)){
+      mind.gates=true;mind.gateSignature=gateSignature;mind.gateVisited=new Set();g.roam=null;
+    }
+    if(!gates){
+      const publicArea=publicPatrolChoice(game,g,floor=>{
+        const plan=dormPlan(game.dorm,floor);if(!plan)return [];
+        return [...patrol,...plan.rooms.filter(r=>r.id!==312||game.dorm.done.includes("unlock"))]
+          .map(q=>({...sites[q.id]?.stand??q,floor,v2:true})).filter(q=>dormClear(game,q.x,q.z,floor));
+      },q=>dormRoute(game,g,q).length>0);
+      if(publicArea){g.roam=publicArea;g.roamClock=0;}
+    }
     g.roamClock+=dt;
     if(!g.roam||distance(g,g.roam)<.24||g.roamClock>25){
       g.roamSeed=(Math.imul(g.roamSeed,1664525)+1013904223)>>>0;
@@ -583,9 +596,17 @@ export function dormHunt(game,team,dt,speed,goal=null){
         .filter(q=>dormClear(game,q.x,q.z,floor));
       const ranked=options.map((_,i)=>options[(g.roamSeed+i)%options.length]);
       if(gates){
-        const exits=dormRoutes(game).map(id=>target(game,id).stand)
-          .filter(q=>distance(g,q)>2).sort((a,b)=>estimate(g,a)-estimate(g,b));
-        ranked.unshift(...exits);
+        const ids=openGates.length?openGates:dormRoutes(game),available=ids.map(id=>({id,q:target(game,id).stand}));
+        if(ids.every(id=>mind.gateVisited?.has(id)))mind.gateVisited=new Set();
+        const chosen=available.filter(({id,q})=>!mind.gateVisited?.has(id)&&distance(g,q)>2).sort((a,b)=>estimate(g,a.q)-estimate(g,b.q));
+        if(chosen.length){mind.gateVisited??=new Set();mind.gateVisited.add(chosen[0].id);ranked.unshift(...chosen.map(({q})=>q));}
+        else if(openGates.length){
+          // One opened gate can be guarded from its legal nearby approach,
+          // not by walking randomly to unrelated rooms.
+          const q=available[0].q,near=[];
+          for(const r of [6,4])for(let k=0;k<8;k++){const a=k*Math.PI/4,p={x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,floor:q.floor,v2:true};if(dormClear(game,p.x,p.z,p.floor)&&sight(q,p,game))near.push(p);}
+          ranked.unshift(...near);
+        }
       }
       g.roam=ranked.find(q=>awayFromKnockdown(game,g,q)&&dormRoute(game,g,q).length)
         ??ranked.find(q=>dormRoute(game,g,q).length)??null;

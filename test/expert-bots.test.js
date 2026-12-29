@@ -555,3 +555,69 @@ test("expert close-body juke continues through the real strike window instead of
   assert(miss);assert.equal(p.lives,2);
  }finally{Math.random=old;}
 });
+
+test("expert patrol searches a static area near a public completion map mark, never a hidden worker",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {publishQuestCompletion}=await import("../src/quest-completion.js");
+ const {publicPatrolChoice}=await import("../src/bot-patrol.js");
+ for(const map of ["dorm","hospital"]){
+  const configs={map, mapScope:"full",survivorCount:4,hunterCount:1,huntersLevel:"expert",survivorsLevel:"hard"};
+  const a=createBotArena(configs),b=createBotArena(configs);
+  const floor=map==="dorm"?1:11;
+  const point={x:-5,z:0,floor};
+  const choices=[{x:0,z:0,floor},{x:-5,z:5,floor},{x:30,z:20,floor}];
+  for(const g of [a,b]){
+   Object.assign(g.ghost,{x:-15,z:0,floor,active:true});
+   assert.equal(publicPatrolChoice(g,g.ghost,()=>choices),null);
+   assert(publishQuestCompletion(g,point));
+  }
+  // The identical public map marker must yield the identical choice even
+  // after every hidden worker moves to an entirely different area/floor.
+  for(const p of Object.values(b.players))Object.assign(p,{x:30,z:30,floor:floor+1,hidden:1});
+  const first=publicPatrolChoice(a,a.ghost,()=>choices),second=publicPatrolChoice(b,b.ghost,()=>choices);
+  assert(first&&second);assert.deepEqual(first,second);
+  assert.notDeepEqual(first,point);
+  assert.equal(publicPatrolChoice(a,a.ghost,()=>choices),null,"do not chase one public marker repeatedly");
+  const hard=createBotArena({...configs,huntersLevel:"hard"});assert(publishQuestCompletion(hard,point));
+  assert.equal(publicPatrolChoice(hard,hard.ghost,()=>choices),null);
+ }
+});
+
+test("expert hospital gate patrol visits all public options and gives a distant opened gate priority",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {expertHospitalExitPatrol}=await import("../src/hospital-bot.js");
+ const game=createBotArena({map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"expert"});
+ completeCaseFixture(game.hospital);game.installed=2;const g=game.ghost;
+ Object.assign(g,{x:0,z:50,floor:11});
+ const plans=hospitalEscapePlans(game.hospital);
+ const visited=new Set();
+ for(let i=0;i<plans.length;i++){
+   const q=expertHospitalExitPatrol(game,g);assert(q);
+   visited.add(q.exitRoute);Object.assign(g,{x:q.x,z:q.z,floor:q.floor});
+ }
+ assert.equal(visited.size,plans.length,"does not alternate just two nearby exits");
+ const opened=plans.find(p=>p.exit.route===1).exit;
+ // Public gate open flag, no hidden opening progress or target worker.
+ game.exitOpenings={1:{open:true,elapsed:50,owner:null,point:opened}};game.hospital.exitOpenings=game.exitOpenings;
+ Object.assign(g,{x:0,z:50,floor:11});
+ const q=expertHospitalExitPatrol(game,g);assert.equal(q.exitRoute,1);
+ assert.deepEqual([q.x,q.z,q.floor],[opened.x,opened.z,opened.floor]);
+ Object.assign(g,opened);const approach=expertHospitalExitPatrol(game,g);assert.equal(approach.exitRoute,1);assert(Math.hypot(approach.x-opened.x,approach.z-opened.z)>2);
+});
+
+test("public completion-map search scales reaction and never changes geometry or speed",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {publishQuestCompletion,tickQuestCompletions}=await import("../src/quest-completion.js");
+ const {publicPatrolChoice}=await import("../src/bot-patrol.js");
+ for(const [level,delay] of [["easy",Infinity],["normal",2.5],["hard",1],["expert",0]]){
+   const game=createBotArena({map:"dorm",mapScope:"full",survivorCount:4,hunterCount:1,huntersLevel:level});
+   const g=game.ghost;Object.assign(g,{x:-15,z:0,floor:1,active:true});
+   const marker={x:-5,z:0,floor:1},choices=[{x:0,z:0,floor:1},{x:-5,z:5,floor:1}];assert(publishQuestCompletion(game,marker));
+   const immediate=publicPatrolChoice(game,g,()=>choices);
+   if(delay===0){assert(immediate);continue;}
+   assert.equal(immediate,null);
+   tickQuestCompletions(game,Number.isFinite(delay)?delay:3);game.team.time+=Number.isFinite(delay)?delay:3;
+   const later=publicPatrolChoice(game,g,()=>choices);
+   if(level==="easy")assert.equal(later,null);else assert(later&&choices.some(q=>q.x===later.x&&q.z===later.z));
+ }
+});
