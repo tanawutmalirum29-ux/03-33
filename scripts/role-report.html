@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>03:33 • ผลทดสอบบอทแยกอาชีพ</title>
+<style>
+:root{color-scheme:dark;--bg:#091314;--panel:#101e20;--grid:#2a3d3f;--ink:#f0f4ef;--muted:#a9bdbb;--a:#8de6c9;--b:#ffb995;--yellow:#f2d38b;font:15px/1.55 system-ui,"Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0}main{max-width:1230px;margin:0 auto;padding:26px clamp(14px,3vw,44px) 56px}
+nav,header,.controls,.row,.title{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--grid);padding:0 0 16px}a{color:var(--a);text-underline-offset:4px}
+nav b{font:bold 19px monospace;letter-spacing:.08em;color:var(--a)}nav span{color:var(--muted);font-size:13px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3.3vw,45px);line-height:1.32;letter-spacing:-.025em}h2{font-size:21px;line-height:1.4}h3{font-size:17px}
+small,.dim,p,summary{color:var(--muted)}small{font-size:12px}strong,.num{font-variant-numeric:tabular-nums}
+header{padding:28px 0 20px}header p{margin:8px 0 0;max-width:750px}
+#counter{font-size:13px;color:var(--muted);border-left:2px solid var(--a);padding-left:14px}
+.controls{position:sticky;top:0;z-index:3;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--grid)}
+button,select{font:inherit;background:#17282a;color:var(--ink);border:1px solid #355155;border-radius:7px;padding:7px 16px;cursor:pointer;min-height:40px}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}button:hover,select:hover{border-color:var(--a)}button[aria-pressed=true]{color:#052720;background:var(--a);border-color:var(--a);font-weight:700}
+fieldset{padding:0;margin:0;display:flex;gap:6px;border:none;flex-wrap:wrap}label{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0 14px}
+.card,.detail{padding:18px;background:var(--panel);border:1px solid var(--grid);border-radius:10px}
+.card h3{font-weight:500;font-size:15px}.card strong{display:block;font-size:34px;line-height:1.25;margin:6px 0}.card small{font-size:13px}
+.good{color:var(--a)}.low{color:var(--b)}.warn{color:var(--yellow)}.body-note{font-size:13px;color:var(--muted)}
+section{margin-top:28px}section>p,.detail p{margin:6px 0 12px;font-size:14px}
+.scroll{margin-top:12px;overflow:auto;border:1px solid var(--grid);border-radius:9px;background:var(--panel)}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--grid)}tr:last-child td{border-bottom:none}
+th{font-weight:500;font-size:13px;color:#bed2d0;background:#16282a}th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--panel)}
+td small,th small{display:block}tr[data-active] td{background:#193938}tr[data-active] td:first-child{box-shadow:inset 3px 0 var(--a)}
+tr.pick{cursor:pointer}tr.pick:hover td{background:#1c3335}td button{background:none;border:none;text-align:left;font-size:15px;padding:0;line-height:1.4;color:var(--ink);font-weight:700}
+td button small{font-weight:400}.meter{margin-top:3px;height:3px;border-radius:2px;background:#324749;min-width:70px}.meter i{display:block;height:100%;border-radius:2px;background:currentColor}
+.detail{scroll-margin-top:94px}#focus{color:var(--a)}.detail .scroll{background:#0e1b1c}.detail h3{margin:22px 0 2px}.detail h2{font-size:24px}
+.detail table td{vertical-align:top}.detail .row{align-items:flex-start}.detail select{max-width:100%}.pill{display:inline-block;color:var(--yellow);border:1px solid #665b3c;padding:4px 9px;border-radius:6px;font-size:12px}
+details{margin-top:22px;border-top:1px solid var(--grid);padding:14px 0 4px;scroll-margin-top:90px}summary{cursor:pointer;color:var(--a);font-weight:600}li{margin:7px 0}ul{padding-left:1.3em}footer{margin-top:25px;color:var(--muted);font-size:12px}
+@media(max-width:740px){main{padding-top:15px}header{padding:20px 0 8px}header p{font-size:14px}.controls{gap:7px}.controls button,.controls select{padding:6px 9px;font-size:14px}.controls label{font-size:0;gap:0}.cards{grid-template-columns:1fr;gap:7px;margin:14px 0}.card{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px}.card strong{grid-row:1/3;grid-column:2;font-size:24px;margin:0 0 0 4px}.card small{font-size:12px}.detail{padding:12px}.detail p{font-size:13px}td,th{padding:9px 10px}td button{font-size:14px}td small{font-size:11px}#counter{border:none;padding:0;font-size:12px}.detail,details{scroll-margin-top:120px}}
+</style>
+<main>
+<nav><div><b>03:33</b>　<span>ทดสอบบอท · v1.1.0</span></div><a href="#method">วิธีอ่านผล</a></nav>
+<header><div><h1>ผู้เชี่ยวชาญ เจอ ยาก</h1><p>สลับฝั่งผู้เชี่ยวชาญ แล้วเทียบกับรอบยากเจอยากที่ใช้ทีม อุปกรณ์ และตำแหน่งเริ่มต้นเดียวกัน</p></div><div id="counter"></div></header>
+<div class="controls">
+ <fieldset aria-label="ฝั่งผู้เชี่ยวชาญ"><button data-side="survivors">ผู้รอดชีวิต</button><button data-side="hunter">ผู้ล่า</button></fieldset>
+ <label>แมพ<select id="map" aria-label="เลือกแมพ"><option value="all">ทั้งสองแมพ</option><option value="dorm">หอพักต้องห้าม</option><option value="hospital">โรงพยาบาลร้าง</option></select></label>
+</div>
+<div id="cards" class="cards"></div>
+<p class="body-note">เกณฑ์ผ่านในตารางคือ <b class="good">มากกว่า 80%</b> แยกแต่ละการทดสอบ สีส้มคือยังไม่ผ่าน รวมผลของแต่ละประเภทแยกกันเพราะใช้หน่วยต่างกัน</p>
+<section><div class="title"><h2>ผลงานรายอาชีพ</h2><span class="pill" id="sample"></span></div>
+<p>เลือกชื่อตัวละครเพื่อดูคู่ต่อสู้และรายละเอียดแต่ละรอบ ตัวเลขสีเทาใต้เปอร์เซ็นต์บอกจำนวนครั้งที่ทำได้</p>
+<div class="scroll"><table id="rank"></table></div>
+<p id="note"></p>
+</section>
+<section class="detail" id="profile"><div class="row"><h2 id="focus"></h2><select id="selectRole" aria-label="ตัวละครที่ต้องการตรวจ"></select></div><p id="desc"></p>
+<h3>สกิลประจำตัว</h3><p id="goal"></p><div class="scroll"><table id="trial"></table></div>
+<h3>แพ้ทางใครใน 6 วินาทีแรก</h3><p id="explain"></p><div class="scroll"><table id="heat"></table></div>
+<h3>รอบที่เล่นจนจบ</h3><p>เทียบคะแนนของตัวเดียวกันในทีมชุดเดียวกัน แต่ละแถวคือแมตช์ผู้เชี่ยวชาญหนึ่งรอบคู่กับรอบควบคุมหนึ่งรอบ</p>
+<div class="scroll"><table id="matched"></table></div>
+</section>
+<details open id="method"><summary>กติกาและข้อจำกัดของการทดสอบ</summary>
+<ul>
+<li>ใช้การจำลองเกมจริง 40 ครั้งต่อวินาที ทั้งหอพักต้องห้ามและโรงพยาบาลร้าง ผู้ชมไม่ครองที่นั่ง</li>
+<li>แมตช์เต็มจัด 4 คนต่อ 1 ผี เลือกขนาดแมพอัตโนมัติ ใช้เปิร์กเดียวกันในแต่ละฝั่ง เล่นตั้งแต่เกิดจนเกมสรุปผล จัด 6 ทีมต่อแมพ โดยแต่ละทีมเล่น 3 รอบ ได้แก่ คนผู้เชี่ยวชาญเจอผียาก คนยากเจอผีผู้เชี่ยวชาญ และยากเจอยาก</li>
+<li>ผู้รอดชีวิตชนะเมื่อออกได้ 3–4 คน เสมอเมื่อออกได้ 2 คน ผู้ล่าชนะเมื่อออกได้ 0–1 คน รอบเสมอรวมอยู่ในตัวหาร ทุกคนในทีมได้รับผลทีมเดียวกัน หน้าสรุปนับแต่ละรอบครั้งเดียว</li>
+<li>คะแนนรวมเป็นคะแนนในเกมของตัวละครนั้น รวมงาน ช่วยเพื่อน การล่า และสกิลตามกติกาเดิม เปอร์เซ็นต์เปลี่ยนแปลงคิดจากส่วนต่างหารด้วยคะแนนยากเจอยาก ถ้าคะแนนฐานเป็นศูนย์จะแสดงขีด</li>
+<li>การเผชิญหน้าระยะสั้นเริ่มที่ตำแหน่งกำหนดบนแมพเต็ม ปลดเวลารอเปิดเกมและเกราะเริ่มต้น วัดถึงครั้งแรกที่เสียหัวใจหรือครบ 6 วินาที ใช้ทั้ง 72 คู่ต่อแมพใน 4 สถานการณ์ มือเปล่าที่ 1.25 เมตร ไฟฉายไม่มียันต์ที่ 1.8 เมตร ริมกำแพงไม่มียันต์ที่ 4.6 เมตร และอุปกรณ์เริ่มต้นครบที่ 4.6 เมตร</li>
+<li>ด่านสกิลเตรียมโอกาสเฉพาะตัว 4 รูปแบบต่อแมพ แล้วให้บอทเลือกทำเอง เทียบผู้เชี่ยวชาญกับยากเจอฝ่ายตรงข้ามระดับยาก อาชีพสนับสนุนเริ่มในพื้นที่ห่างผู้ล่า อาชีพต่อสู้ส่วนใหญ่เริ่มโดยไม่มีของใช้ เพื่อดูผลจากสกิลโดยตรง</li>
+<li>สถิติการทำสกิลสำเร็จใช้เกณฑ์ของแต่ละอาชีพ ไครอสที่เก็บจุดย้อนเวลาไว้และยังไม่โดนตีในช่วงทดสอบ จะนับว่าไม่มีโอกาสทดสอบการคืนหัวใจ การเปิดใช้สกิลยังนับตามปกติ</li>
+<li>จำนวนทีมและตำแหน่งเริ่มต้นมีจำกัด โดยเฉพาะผลชนะรายตัว ใช้ชี้จุดที่ควรทดสอบต่อ ยังสรุปอัตราชนะระยะยาวหรือความเก่งของอาชีพโดยลำพังไม่ได้</li>
+</ul></details>
+<footer>รายงานออฟไลน์ · เพียงเปิดไฟล์ในเบราว์เซอร์ก็เลือกดูข้อมูลได้ทุกแมพและอาชีพ</footer>
+</main>
+<script>
+const data=/*BENCHMARK_DATA*/null;
+const $=id=>document.getElementById(id),roles=data.roles;
+const names={hospital:"โรงพยาบาล",dorm:"หอพัก"};
+const desc={
+runner:"ใช้ย่องไวแล้วเคลื่อนที่เร็วกว่าความเร็วเดินปกติ",
+medic:"รักษาตัวเองหรือเพื่อนที่เหลือหนึ่งหัวใจต่อจากงานเดิม 50 วินาที ต้องผ่านจังหวะรักษาในช่วง 10 วินาทีสุดท้าย คืนหัวใจ และใช้กล่องหนึ่งใบภายใน 16 วินาที",
+blind:"เคาะไม้เท้าแล้วคลื่นตรวจพบผู้ล่าจริงตามระบบคะแนน",
+guard:"พุ่งชนจนผีเสียหัวใจและติดสตัน",
+novice:"กางวงจนผีเสียหัวใจจากการเข้าพื้นที่",
+electrician:"รับช่วงเปิดทางออกที่ทำไปแล้ว 47.5 จาก 50 หน่วย ตรวจว่างานเพิ่ม 1.25 หน่วยต่อวินาทีและเปิดสำเร็จภายใน 4 วินาที",
+journalist:"เล็งผู้ล่าต่อเนื่อง 3.5 วินาทีจนถ่ายภาพสำเร็จภายใน 6 วินาที เริ่มห่าง 4–7 เมตร การหยุดเล็งเพื่อหนีนับว่าถ่ายไม่สำเร็จในรอบนั้น",
+psychologist:"ฟื้นสติให้เพื่อนที่มีสติเหลือ 5–45 และทำให้เพื่อนได้รับผลบำบัด",
+engineer:"เลือกสถานีจริง สร้างสายเชื่อม และทำงานต้นทางจนมีความคืบหน้าภายใน 15 วินาที การส่งหน่วยงานถึงปลายทางยังไม่ได้วัดในด่านนี้",
+magician:"ล่อให้ผีฟาดร่างลวง หรือรักษาร่างลวงไว้ได้อย่างน้อยหนึ่งวินาทีโดยตัวจริงไม่โดนตี",
+roman:"สร้างกำแพงได้สำเร็จในช่องทางที่วัดแล้วว่าก่อสร้างได้ ขณะผีเข้ามาใกล้ 2.8–4 เมตร",
+kairos:"บันทึกจังหวะก่อนเสียหัวใจแล้วย้อนเวลากลับภายใน 5 วินาที ดูจำนวนครั้งที่มีโอกาสแยกจากการกดบันทึก",
+warden:"พุ่งแล้วโจมตีเสียหัวใจด้วยการโจมตีจากสกิลภายใน 5 วินาที",
+doll:"โดนยันต์จริงแล้วฟื้นจากสตันภายใน 40% ของเวลาปกติ เป็นสกิลติดตัว",
+cursedDoll:"วางตุ๊กตาเองก่อน จากนั้นจำลองผู้เล่นเข้าใกล้ตุ๊กตาขณะลิลิธอยู่คนละชั้น ต้องสลับไปถึงจุดนั้นด้วยตัวเองภายใน 9 วินาที",
+blackout:"พรางตัวแล้วโจมตีจนเสียหัวใจตามเงื่อนไขสกิลภายใน 5 วินาที",
+shadow:"เข้าร่างเงาแล้วคืนร่างฟาดเสียหัวใจภายใน 5 วินาที เริ่มในแนวเงาห่าง 4–5 เมตร การเดินตีธรรมดาไม่นับเป็นผลสำเร็จของสกิล",
+osman:"เริ่มที่จุดควบคุมกล้องที่พร้อมใช้งาน ถ่ายและเดินเข้าประตูจริงภายใน 12 วินาที การโจมตีในรูปเป็นอีกขั้นที่ไม่ได้วัดในด่านนี้"
+};
+let side="survivors",map="all",picked="runner";
+const num=n=>Number(n.toFixed(1)).toLocaleString("th-TH");
+const pct=(a,b)=>b?num(100*a/b)+"%":"—";
+const name=id=>roles[id].name;
+const grade=(a,b)=>!b?"dim":a*5>b*4?"good":"low";
+const rate=(a,b)=>'<b class="'+grade(a,b)+'">'+pct(a,b)+'</b>';
+const metric=({success:a,n:b})=>rate(a,b)+'<small>'+a+' / '+b+'</small>';
+const fraction=({success:a,n:b})=>a+' / '+b;
+const delta=s=>s.gain==null?"—":(s.gain>0?"+":"")+num(s.gain*100)+"%";
+const onMap=r=>map==="all"||map===r.map;
+const won=(r,s)=>r.winner===s;
+const actor=(r,id)=>[...r.survivors,...r.opponents].find(a=>a.job===id||a.type===id);
+const result=r=>r.winner===side?"ชนะ":r.winner==="draw"?"เสมอ":"แพ้";
+const pair=m=>data.matches.find(x=>x.map===m.map&&x.i===m.i&&x.expert==="control");
+const prettyTime=n=>Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0");
+function table(id,cols,rows){
+ $(id).innerHTML='<thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("")+'</tbody>';
+}
+const card=(title,a,b,sub)=>'<div class="card"><h3>'+title+'</h3><strong class="'+grade(a,b)+'">'+pct(a,b)+'</strong><small>'+a+' / '+b+' · '+sub+'</small></div>';
+function render(){
+ const human=side==="survivors";
+ document.querySelectorAll("[data-side]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.side===side)));
+ const list=data.stats.filter(s=>s.side===side&&s.map===map);
+ if(!list.some(r=>r.role===picked))picked=list[0].role;
+ const rounds=data.matches.filter(r=>r.expert===side&&onMap(r));
+ const ties=rounds.filter(r=>r.winner==="draw").length;
+ const sum=fn=>list.reduce((a,b)=>a+fn(b),0);
+ const base=kind=>pct(sum(s=>s[kind].success),sum(s=>s[kind].n));
+ $("cards").innerHTML=card("ชนะทั้งแมตช์",rounds.filter(m=>won(m,side)).length,rounds.length,"เสมอ "+ties+" รอบ")+
+ card(human?"หลบได้ตลอด 6 วินาที":"ตีโดนใน 6 วินาที",sum(s=>s.fight.success),sum(s=>s.fight.n),"ยากล้วน "+base("fightControl"))+
+ card("ทำสกิลได้ตามเป้า",sum(s=>s.skill.success),sum(s=>s.skill.n),"ยากล้วน "+base("skillControl"));
+ $("sample").textContent="แมตช์เต็มตัวละ "+list[0].won.n+" รอบ";
+ const extra=s=>human?metric(s.personal):data.matches.filter(m=>m.expert===side&&onMap(m)&&m.type===s.role).reduce((v,m)=>v+(m.opponents[0].performance.heartsHit||0),0);
+ table("rank",["ตัวละคร","ชนะทีม","ชนะ / เสมอ / แพ้",human?"รอดเอง":"ตีเสียหัวใจ","ปะทะ 6 วิ","สกิลสำเร็จ","คะแนนผู้เชี่ยวชาญ<small>เทียบกับยากล้วน</small>","คะแนนเพิ่ม","คะแนนมากกว่า<small>จำนวนคู่</small>"],
+ list.map(s=>['<button data-role="'+s.role+'">'+name(s.role)+'<small>'+roles[s.role].skill+'</small></button>',metric(s.won),[s.won.success,s.ties,s.losses].join(" / "),extra(s),metric(s.fight),metric(s.skill),num(s.score)+'<small>'+num(s.baseline)+'</small>','<span class="'+(s.gain>.8?"good":s.gain<0?"low":"dim")+'">'+delta(s)+'</span>',fraction(s.better)]));
+ $("note").textContent="จำนวนอาชีพที่ผ่าน 80% จาก "+list.length+" อาชีพ • ชนะทีม "+list.filter(s=>s.won.pass).length+" • ปะทะ "+list.filter(s=>s.fight.pass).length+" • สกิล "+list.filter(s=>s.skill.pass).length+" • คะแนนรวมเพิ่มเกิน 80% "+list.filter(s=>s.gain>.8).length;
+ $("selectRole").innerHTML=list.map(s=>'<option value="'+s.role+'">'+name(s.role)+' · '+roles[s.role].skill+'</option>').join("");
+ document.querySelectorAll("#rank tbody tr").forEach(tr=>{
+   tr.className="pick";
+   tr.onclick=()=>{picked=tr.querySelector("button").dataset.role;focusRole();$("profile").scrollIntoView({block:"start"});};
+ });
+ focusRole();
+}
+function focusRole(){
+ const human=side==="survivors",s=data.stats.find(r=>r.role===picked&&r.map===map);
+ $("selectRole").value=picked;
+ document.querySelectorAll("#rank button").forEach(b=>b.closest("tr").toggleAttribute("data-active",b.dataset.role===picked));
+ $("focus").textContent=name(picked)+" · "+roles[picked].skill;
+ $("desc").textContent="ชนะ "+s.won.success+" เสมอ "+s.ties+" แพ้ "+s.losses+" • ปะทะสำเร็จ "+fraction(s.fight)+" • คะแนนเทียบยากล้วน "+delta(s);
+ $("goal").textContent=desc[picked]+" · เริ่มใช้หรือเกิดผล "+fraction(s.triggered)+" ครั้ง"+(s.noOpportunity?" · ไม่มีโอกาสคืนหัวใจ "+s.noOpportunity+" ครั้ง":"");
+ const drill=data.skills.filter(r=>r.role===picked&&onMap(r));
+ const outcome=r=>r.success?'<span class="good">สำเร็จ</span>':picked==="kairos"&&!r.firstHit?'<span class="dim">ไม่ถูกตี</span>':r.trigger?'<span class="low">ไม่สำเร็จ</span>':'<span class="low">ไม่เริ่ม</span>';
+ const secs=t=>t==null?"—":(+t.toFixed(3))+" วิ";
+ table("trial",["แมพ","คู่แข่ง","เริ่มใช้","ถึงเป้า","ผู้เชี่ยวชาญ","ยากล้วน"],drill.filter(r=>r.level==="expert").map(r=>{
+   const b=drill.find(t=>t.level==="hard"&&t.map===r.map&&t.k===r.k);
+   return [names[r.map]+" · "+(r.k+1),name(r.opponent),secs(r.castAt),secs(r.successAt),outcome(r),outcome(b)];
+ }));
+ $("explain").textContent=(human?"นับครั้งที่ไม่เสียหัวใจ":"นับครั้งที่โจมตีฝ่ายคนเสียหัวใจ")+" หารด้วยจำนวนครั้งที่เจอในเงื่อนไขนั้น คอลัมน์ยากล้วนคือผลรวม 4 สถานการณ์ของคู่เดียวกัน";
+ const encounters=data.fights.filter(r=>onMap(r)&&(human?r.job:r.type)===picked);
+ const challenge=encounters.filter(r=>r.expert===side);
+ const metricFor=trials=>metric({success:trials.filter(r=>human?r.hitAt==null:r.hitAt!=null).length,n:trials.length});
+ table("heat",["คู่แข่งยาก","มือเปล่า 1.25 ม.","ประชิด 1.8 ม.","ริมผนัง 4.6 ม.","ของครบ 4.6 ม.","รวม","ยากล้วน"],Object.keys(roles).filter(id=>roles[id].side!==side).map(id=>{
+   const against=r=>(human?r.type:r.job)===id;
+   const a=challenge.filter(against);
+   return [name(id),...["juke","contact","chase","kit"].map(scenario=>metricFor(a.filter(r=>r.scenario===scenario))),metricFor(a),metricFor(encounters.filter(r=>r.expert==="control"&&against(r)))];
+ }));
+ table("matched",["แมพ / ชุด","คู่แข่ง","ผลทีม","คนรอด","เวลา","คะแนน","ยากล้วน","ผลงานในแมตช์"],data.matches.filter(m=>m.expert===side&&onMap(m)&&actor(m,picked)).map(m=>{
+   const a=actor(m,picked),b=actor(pair(m),picked),v=a.performance;
+   const facts=human?"งาน "+num(v.quests||0)+" · ช่วยลุก "+(v.rescue||0)+" · หยุดผี "+(v.stop||0)+" · "+(a.status==="escaped"?"รอด":"ไม่รอด"):
+   "ตีเสียหัวใจ "+(v.heartsHit||0)+" · ล้ม "+(v.downs||0)+" · ตาย "+(v.deaths||0);
+   return [names[m.map]+" · "+m.seed,human?name(m.type):m.roles.map(name).join(" / "),result(m),m.escaped+"/4",prettyTime(m.seconds),num(a.score),num(b.score),facts];
+ }));
+}
+$("counter").innerHTML=data.matches.length+' แมตช์เต็ม<br>'+data.fights.length.toLocaleString("th-TH")+' การปะทะ · '+data.skills.length+' ด่านสกิล';
+document.querySelectorAll("[data-side]").forEach(b=>b.onclick=()=>{side=b.dataset.side;render()});
+$("map").onchange=e=>{map=e.target.value;render()};
+$("selectRole").onchange=e=>{picked=e.target.value;focusRole()};
+render();
+</script>
+</html>

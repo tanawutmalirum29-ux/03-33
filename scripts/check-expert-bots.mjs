@@ -4,12 +4,17 @@ import assert from "node:assert/strict";
 import {jobs,ghosts} from "../src/abilities.js";
 import {createBotArena} from "../src/bot-arena.js";
 import {newGame,step} from "../src/game.js";
-import {markArena} from "../src/map-scope.js";
 import {clear,sight} from "../src/floor.js";
 import {scoreSnapshot} from "../src/score-system.js";
 import {completedWork} from "../src/dorm-quests.js";
 import {hospitalCaseProgress} from "../src/hospital.js";
 
+// EXPERT_SIDE=survivors or hunter pits one expert team against hard.
+// control keeps both teams on hard. The original both-expert probe stays available.
+const side=process.env.EXPERT_SIDE||"both";
+assert(["both","survivors","hunter","control"].includes(side));
+const levels={survivorsLevel:["both","survivors"].includes(side)?"expert":"hard",
+  huntersLevel:["both","hunter"].includes(side)?"expert":"hard"};
 const dt=.025;
 const maps={
  dorm:{floor:1,wall:[-28,-23.5],open:[-5,-19]},
@@ -28,7 +33,7 @@ function reseed(seed){
 }
 function round(map,roles,types,seed){
  reseed(seed);
- return createBotArena({map,mapScope:"full",survivorCount:roles.length,hunterCount:types.length,
+ return createBotArena({map,...levels,mapScope:"full",survivorCount:roles.length,hunterCount:types.length,
    survivors:roles.map(role=>({role,perk:"composure"})),
    hunters:types.map(role=>({role,perk:"silent"}))});
 }
@@ -44,7 +49,7 @@ function duel(map,job,type,scenario,seed){
  if(scenario.bare)p.items=[];
  else if(!scenario.ward)p.items=p.items.filter(item=>item.type!=="ward");
  assert.ok([p,h].every(a=>clear(a.x,a.z,floor,true,true,g))&&sight(h,p,g),map+" "+type+" spawn");
- const row={map,scenario:scenario.name,job,type};
+ const row={map,scenario:scenario.name,job,type,seed,expert:side};
  for(let i=1;i<=6/dt&&!g.result;i++){
   step(g,{},dt);
   const t=+(i*dt).toFixed(3);
@@ -91,8 +96,7 @@ function team(map,index,seconds){
 // Script only the moving target. Vesper uses normal autonomous decisions.
 function pursuit(map,move,at,gap){
  reseed(567);
- const g=newGame([0],{map,dormV2:true,ghostType:"shadow",difficulty:"hard",careers:{0:"runner"},spawnRandom:()=>.35});
- markArena(g);
+ const g=newGame([0],{map,dormV2:true,ghostType:"shadow",difficulty:levels.huntersLevel,careers:{0:"runner"},spawnRandom:()=>.35});
  const {floor,wall:[x,z]}=maps[map],p=g.players[0],h=g.ghost,side=map==="dorm"?1:-1;
  Object.assign(h,{x,z,floor,yaw:Math.PI/2,skillLock:0,active:true,wakeRemaining:0});
  Object.assign(p,{x:x+gap,z,floor,yaw:-Math.PI/2,shield:0,light:false});
@@ -118,6 +122,7 @@ const [mode="duel",mapName,index]=process.argv.slice(2);
 const random=Math.random;
 try{
  assert.ok(["duel","team","vesper"].includes(mode));
+ if(mode==="duel"&&index!=null)assert(scenarios.some(x=>x.name===index),"Unknown scenario");
  if(mapName)assert.ok(Object.hasOwn(maps,mapName));
  for(const map of mapName?[mapName]:Object.keys(maps)){
   if(mode==="vesper"){
@@ -128,6 +133,7 @@ try{
    for(const i of index!=null?[Number(index)]:[0,1,2])console.log(JSON.stringify(team(map,i,90)));
   }else{
    for(const [n,scenario] of scenarios.entries()){
+    if(index!=null&&scenario.name!==index)continue;
     for(const job of lineup)for(const type of hunters)console.log(JSON.stringify(duel(map,job,type,scenario,1413+n)));
    }
   }
