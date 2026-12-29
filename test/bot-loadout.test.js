@@ -22,3 +22,32 @@ test("actual host uses role perks only for random bot loadout, preserves human a
  assert.equal(g.ghost.perk,"restless");
  assert.equal(arenaOptions({survivors:[{role:"medic",perk:"quiet"}]}).survivors[0].perk,"quiet");
 });
+test("verified role-specific hospital 4v1 defaults preserve explicit seats and every other scope",()=>{
+ const ctx={map:"hospital",scope:"standard",survivors:4,hunters:1};
+ assert.equal(botRandomPerk("hunters","warden","hard",ctx),"hearing");
+ assert.equal(botRandomPerk("hunters","blackout","hard",ctx),"fear");
+ assert.equal(botRandomPerk("hunters","blackout","normal",ctx),"fear");
+ assert.equal(botRandomPerk("hunters","shadow","hard",ctx),"restless");
+ assert.equal(botRandomPerk("hunters","warden","expert",ctx),"bloodlust");
+ assert.equal(botRandomPerk("hunters","warden","normal",ctx),"random");
+ for(const altered of [{...ctx,map:"dorm"},{...ctx,scope:"full"},{...ctx,survivors:3},{...ctx,hunters:2}]){
+  assert.equal(botRandomPerk("hunters","blackout","hard",altered),"silent");
+  assert.equal(botRandomPerk("hunters","blackout","normal",altered),"random");
+ }
+ const options={map:"hospital",mapScope:"auto",difficulty:"hard",ghostType:"warden",ghostPerk:"random"};
+ const g=newGame([0,1,2,3],options);assert.equal(g.ghost.perk,"hearing");
+ const manual=newGame([0,1,2,3],{...options,ghostPerk:"silent"});assert.equal(manual.ghost.perk,"silent");
+ const human=newGame([0,1,2,3,4],{...options,ghostSlot:4,ghostPerk:"bloodlust"});assert.equal(human.ghost.perk,"bloodlust");
+ const normal=newGame([0,1,2,3],{...options,difficulty:"normal",ghostType:"blackout"});assert.equal(normal.ghost.perk,"fear");
+ assert.equal(arenaOptions({map:"hospital",survivorCount:4,hunterCount:1,huntersLevel:"hard",hunters:[{role:"blackout"}]}).hunters[0].perk,"fear");
+ assert.equal(arenaOptions({map:"hospital",survivorCount:4,hunterCount:1,huntersLevel:"hard",hunters:[{role:"blackout",perk:"silent"}]}).hunters[0].perk,"silent");
+});
+test("lobby auto perk is the verified context choice only for the actual one-hunter roster",async()=>{
+ const {createRoom,syncMembers,addGhostBot,roundHunters,humanCount,chooseAbilities}=await import("../src/room.js");
+ const room=createRoom("hard","host","hospital");syncMembers(room,[1,2,3]);assert.equal(humanCount(room),4);
+ assert(addGhostBot(room));assert.equal(roundHunters(room).ghostPerk,"hearing");
+ chooseAbilities(room,0,null,"blackout",8);assert.equal(roundHunters(room).ghostPerk,"fear");
+ room.difficulty="normal";assert.equal(roundHunters(room).ghostPerk,"fear");
+ room.difficulty="hard";room.mapScope="full";assert.equal(roundHunters(room).ghostPerk,"silent");
+ room.mapScope="auto";assert(addGhostBot(room,0,9));assert.equal(roundHunters(room).ghostPerk,"silent");
+});

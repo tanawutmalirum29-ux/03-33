@@ -2,5 +2,14 @@
 // loadout, and never let a bot inspect the opposing team's private choices.
 const survivor=Object.freeze({runner:"adrenaline",medic:"solidarity",blind:"keen",guard:"mastery",novice:"mastery",electrician:"quiet",journalist:"mastery",psychologist:"solidarity",engineer:"quiet",magician:"mastery",roman:"mastery",kairos:"mastery"});
 const hunter=Object.freeze({warden:"bloodlust",doll:"hopeExtinguished",cursedDoll:"hearing",blackout:"silent",shadow:"restless",osman:"hearing"});
-export const recommendedBotPerk=(side,role)=> (side==="hunters"?hunter:survivor)[role]??(side==="hunters"?"hearing":"adrenaline");
-export const botRandomPerk=(side,role,level)=> level==="expert"||level==="hard"?recommendedBotPerk(side,role):"random";
+// Paired games across independent seeds support these few ordinary
+// perks only for Standard hospital 4v1. Keep other levels, maps, team
+// sizes and all explicit choices on the established policy.
+function hospitalChoice(side,role,context){
+ if(side!=="hunters"||context?.map!=="hospital"||context.scope!=="standard"||context.survivors!==4||context.hunters!==1)return null;
+ if(role==="blackout"&&(context.level==="normal"||context.level==="hard"))return "fear";
+ if(role==="warden"&&context.level==="hard")return "hearing";
+ return null;
+}
+export const recommendedBotPerk=(side,role,context={})=>hospitalChoice(side,role,context)??(side==="hunters"?hunter:survivor)[role]??(side==="hunters"?"hearing":"adrenaline");
+export const botRandomPerk=(side,role,level,context={})=>hospitalChoice(side,role,{...context,level})??(level==="expert"||level==="hard"?recommendedBotPerk(side,role,{...context,level}):"random");

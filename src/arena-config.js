@@ -4,7 +4,7 @@ import {botLevels} from "./bot-level.js";
 import {jobs,ghosts} from "./abilities.js";
 import {eligibleHumanPerks} from "./survivor-perks.js";
 import {eligiblePerks} from "./ghost-perks.js";
-import {ARENA,scopeIds} from "./map-scope.js";
+import {ARENA,scopeIds,resolveScope} from "./map-scope.js";
 
 export const arenaMaps={dorm:"หอพักต้องห้าม",hospital:"โรงพยาบาลร้าง",[ARENA]:"หอปีกคู่"};
 const defaults={
@@ -34,7 +34,8 @@ export function arenaOptions(input={}){
       // The photo world belongs to one Osman per round.
       if(foe&&i===1&&role==="osman"&&input.hunters[0]?.role==="osman")role=defaultRole;
       const allowed=arenaPerks(team,role);
-      const perk=[seat?.perk,recommendedBotPerk(team,role),defaultPerk,allowed[0]].find(id=>allowed.includes(id));
+      const context=foe?{map:config.map,scope:resolveScope(config.mapScope,config.survivorCount),survivors:config.survivorCount,hunters:config.hunterCount,level:config.huntersLevel}:{};
+      const perk=[seat?.perk,recommendedBotPerk(team,role,context),defaultPerk,allowed[0]].find(id=>allowed.includes(id));
       const minorPerks=normalizeMinorPerks(team,seat?.minorPerks);
       return {role,perk,...(Array.isArray(seat?.minorPerks)?{minorPerks}:{})};
     });

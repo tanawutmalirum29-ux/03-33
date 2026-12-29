@@ -139,7 +139,8 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
   };
   if(difficulty==="expert"||survivorsLevel!==difficulty)setBotLevels(game,{survivorsLevel,huntersLevel:difficulty});
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
-  if(ghostPerk)game.ghost.perk=resolvePerk(ghostSlot==null&&ghostPerk==="random"?botRandomPerk("hunters",game.ghost.type,difficulty):ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
+  const perkContext={map,scope:map==="hospital"?resolveScope(mapScope,Object.keys(players).length):null,survivors:Object.keys(players).length,hunters:secondGhost?2:1};
+  if(ghostPerk)game.ghost.perk=resolvePerk(ghostSlot==null&&ghostPerk==="random"?botRandomPerk("hunters",game.ghost.type,difficulty,perkContext):ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   applyMinorPerks(game.ghost,ghostMinorPerks);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
   if(rescuePilot===true&&(Object.keys(players).length>=2||selfRevive)){game.rescuePilot=true;if(selfRevive)game.selfRevive=true;game.rescueStats={downs:0,saved:0,expired:0};}
@@ -147,7 +148,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
     if(secondGhost){
       const type=secondGhost.type==="osman"?(game.ghost.type!=="osman"&&Object.hasOwn(ghosts,"osman")?"osman":"doll"):Object.hasOwn(ghosts,secondGhost.type)?secondGhost.type:"doll";
       game.partner={...game.ghost,secondary:true,slot:secondGhost.slot??null,type,noises:[],roamSeed:(Math.random()*4294967296)>>>0,
-        perk:resolvePerk(secondGhost.slot==null&&(!secondGhost.perk||secondGhost.perk==="random")?botRandomPerk("hunters",type,difficulty):secondGhost.perk||"random",type,!!game.rescuePilot)};
+        perk:resolvePerk(secondGhost.slot==null&&(!secondGhost.perk||secondGhost.perk==="random")?botRandomPerk("hunters",type,difficulty,perkContext):secondGhost.perk||"random",type,!!game.rescuePilot)};
       applyMinorPerks(game.partner,secondGhost.minorPerks);
       if(game.roundPerkRoster)game.roundPerkRoster.partner=game.partner.perk;
     }
