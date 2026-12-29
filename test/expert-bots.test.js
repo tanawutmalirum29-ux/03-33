@@ -710,13 +710,15 @@ test("expert standard hospital hands an unstarted station to a substantially clo
 test("expert dorm pursuit commits to the grid only after repeated direct-lane switches with no net travel",async()=>{
  const {holdDormDirectRoute}=await import("../src/dorm-ai.js");
  const mind={},moving={};let held=false;
- for(let i=0;i<12;i++){
+ for(let i=0;i<40;i++){
    const direct=i%2===0,g={floor:1,x:-11.5-(i%2)*.1114,z:.5+(i%2)*.0156};
-   held=holdDormDirectRoute(mind,g,direct,i*.025)||held;
+   const committed=holdDormDirectRoute(mind,g,direct,i*.025);
+   if(i<24)assert.equal(committed,false);
+   held=committed||held;
    assert.equal(holdDormDirectRoute(moving,{floor:1,x:-11.5-i*.1125,z:.5},direct,i*.025),false);
  }
  assert(held,"a genuine two-position oscillation must release the old node");
- assert.equal(holdDormDirectRoute(mind,{floor:1,x:-14,z:.5},true,1.2),false);
+ assert.equal(holdDormDirectRoute(mind,{floor:1,x:-14,z:.5},true,2),false);
 });
 
 test("hard standard hospital only hands off a remote unstarted station at the larger distance threshold",async()=>{
@@ -731,4 +733,14 @@ test("hard standard hospital only hands off a remote unstarted station at the la
    game.elapsedPlay+=1;
    assert.equal(hospitalTaskId(game,hospitalBotAssignments(game).get(level==="hard"?idle:owner)),hospitalTaskId(game,q));
  }
+});
+
+test("wounded Nara maintains exposure in the larger lane but not a compact pair or two-hunter match",async()=>{
+ const {preserveExposureLane}=await import("../src/journalist.js");
+ const p={lives:1};
+ assert(preserveExposureLane({dorm:{profileId:"standard",humanCount:4}},p));
+ assert(!preserveExposureLane({dorm:{profileId:"compact",humanCount:2}},p));
+ assert(preserveExposureLane({dorm:{profileId:"compact",humanCount:1}},p));
+ assert(!preserveExposureLane({dorm:{},partner:{}},p));
+ assert(!preserveExposureLane({dorm:{}},{lives:2}));
 });

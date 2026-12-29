@@ -570,12 +570,12 @@ export function holdDormDirectRoute(mind,g,direct,now){
   // the grid route to pull back to its previous node every other tick.
   // Commit briefly to the existing collision-safe route after a
   // fast alternation, then resume ordinary visible interception.
-  if(!mind.directProbe||mind.directProbe.floor!==g.floor||now-mind.directProbe.at>.8||gap(mind.directProbe,g)>.26)
+  if(!mind.directProbe||mind.directProbe.floor!==g.floor||now-mind.directProbe.at>1.4||gap(mind.directProbe,g)>.26)
     mind.directProbe={...point(g),at:now,switches:0};
   if(direct&&!mind.directLast&&now-(mind.directLoss??-Infinity)<.25)mind.directProbe.switches++;
   if(!direct&&mind.directLast)mind.directLoss=now;
   mind.directLast=!!direct;
-  if(mind.directProbe.switches>=3&&now-mind.directProbe.at>=.13&&gap(mind.directProbe,g)<.26){
+  if(mind.directProbe.switches>=8&&now-mind.directProbe.at>=.6&&gap(mind.directProbe,g)<.26){
     mind.directHold=now+.65;mind.directProbe.switches=0;
   }
   return now<(mind.directHold??0);
