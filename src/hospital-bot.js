@@ -3,6 +3,7 @@ import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
 import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
 import {survivorLevel,hunterLevel} from "./bot-level.js";
+import {samePhotoDimension} from "./world-dimension.js";
 import {linkStations} from "./task-link-stations.js";
 import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
@@ -26,7 +27,7 @@ export { hospitalSupportSnapshot } from "./hospital-support.js";
 
 // Cache geometry and steering only on the host. Every edge and every shortcut
 // is tested with the same expanded obstacles as the moving actor.
-const grids=new Map(),routes=new WeakMap(),retreats=new WeakMap();
+const grids=new Map(),routes=new WeakMap(),retreats=new WeakMap(),rescueThreats=new WeakMap(),rescuePlans=new WeakMap();
 const key=(x,z)=>x*256+z;
 function gridBounds(floor){
   const shape=floor===F1?grounds:outlines[floor];
@@ -229,6 +230,14 @@ function retreatPoint(game,p,g){
 // of converging on one danger area. No damage or revive rule is changed.
 export function hospitalRescueAssignment(game,p){
   if(!game.rescuePilot||!standing(p))return null;
+  const expert=survivorLevel(game).rank===3;
+  const slot=Object.keys(game.players).find(id=>game.players[id]===p);
+  // Re-evaluate at a bounded decision cadence, or immediately when the
+  // roster/down episode/actual helper changes. Avoid repeated path scans
+  // for eight bots on the same authoritative frame.
+  const signature=expert?Object.entries(game.players).map(([id,q])=>[id,q.floor,q.downCount,!!q.downed,q.rescuing??"",q.lives,!!q.hidden,!!q.transit,!!q.firstAidPose,!!q.escaped,!!q.eliminated].join(":")).join("|"):null;
+  const cache=expert?rescuePlans.get(game):null;
+  if(cache&&cache.signature===signature&&cache.bot===p.bot&&game.elapsedPlay-cache.at<.25)return cache.assignments.get(slot)||null;
   const pending=Object.entries(game.players).filter(([,q])=>q.downed&&!q.eliminated)
     .sort(([,a],[,b])=>Number(repeatedRescue(a))-Number(repeatedRescue(b))||a.downed.remaining-b.downed.remaining);
   const used=new Set(),assignments=new Map();
@@ -239,17 +248,40 @@ export function hospitalRescueAssignment(game,p){
   for(const [id,target] of pending){
     if([...assignments.values()].includes(target))continue;
     const candidates=Object.entries(game.players).filter(([slot,q])=>!used.has(slot)&&standing(q)&&q!==target&&
-      (!p.bot||q.bot)&&!q.hidden&&!q.transit&&q.camera==null&&distance(q,target)<13);
-    const eta=q=>walkSeconds(q,distance(q,target)-RESCUE_RULES.reach)+rescueSecondsLeft(target.downed,q);
+      (!p.bot||q.bot)&&!q.hidden&&!q.transit&&!q.firstAidPose&&q.camera==null&&samePhotoDimension(q,target)&&
+      (distance(q,target)<13||expert&&Math.abs(q.floor-target.floor)===1&&range(q,target)<15));
+    // Approximate the first legal route leg and the floor-transition cost;
+    // a distant floor is only eligible if it can arrive within the real timer.
+    const times=new Map();
+    const calculate=q=>{
+      if(canRescue(game,q,target))return 0;
+      if(!expert)return walkSeconds(q,distance(q,target)-RESCUE_RULES.reach);
+      const {at,walkingStairs}=leg(game,q,target);
+      if(!at)return Infinity;
+      const next=walkingStairs?at:hospitalWaypoint({...q},at,game);
+      if(!next)return Infinity;
+      const metres=range(q,next)+range(next,at)+(q.floor===target.floor?0:range(at,target)+24*Math.abs(q.floor-target.floor));
+      return walkSeconds(q,Math.max(0,metres-RESCUE_RULES.reach));
+    };
+    const travel=q=>{if(!times.has(q))times.set(q,calculate(q));return times.get(q);};
+    const eta=q=>travel(q)+rescueSecondsLeft(target.downed,q);
     const ranked=candidates.filter(([,q])=>{
       // Repeated falls at an unchanged spot while a hunter is actually
       // visible are unsafe; prioritise another surviving objective.
-      if(repeatedRescue(target)&&visibleHunter(game,q))return false;
-      return walkSeconds(q,distance(q,target)-RESCUE_RULES.reach)<=target.downed.remaining;
+      const visible=visibleHunter(game,q);
+      if(repeatedRescue(target)&&visible)return false;
+      if(expert){
+        // Assign a different, safer teammate instead of repeatedly sending
+        // a threatened bot toward the patient. Use only that bot's observation.
+        const remembered=rescueThreats.get(q);
+        if(visible&&(range(q,visible)<4.5||target.floor===visible.floor&&range(target,visible)<6))return false;
+        if(!visible&&remembered&&game.elapsedPlay-remembered.at<2.5&&remembered.floor===target.floor&&range(remembered,target)<5)return false;
+      }
+      return travel(q)<=target.downed.remaining;
     }).sort(([,a],[,b])=>eta(a)-eta(b)||Number(!!a.questPose)-Number(!!b.questPose));
     const choice=ranked[0];if(choice){used.add(choice[0]);assignments.set(choice[0],target);}
   }
-  const slot=Object.keys(game.players).find(id=>game.players[id]===p);
+  if(expert)rescuePlans.set(game,{signature,bot:p.bot,at:game.elapsedPlay,assignments});
   return assignments.get(slot)||null;
 }
 function matchingAction(action,goal){
@@ -297,6 +329,7 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
   const hunter=visibleHunter(game,p);
   let aim=null,retreat=null;
   if(hunter){
+    rescueThreats.set(p,{x:hunter.x,z:hunter.z,floor:hunter.floor,at:game.elapsedPlay});
     const drop=botPalletInput(game,p,hunter);if(drop)return drop;
     aim=yawTo(p,hunter);input.yaw=aim;
     const d=distance(p,hunter);

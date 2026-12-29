@@ -6,7 +6,7 @@ import {beginAttack,attackTarget} from "../src/ghost-combat.js";
 import {clear,distance} from "../src/floor.js";
 import {shadowBotEnter,shadowBotIntent} from "../src/shadow-skill.js";
 import {counterStep,rememberSwing,shadowBotTarget,shadowStrike,interceptPoint,motionForecast,swingBearing,selectPursuitTarget} from "../src/bot-pursuit.js";
-import {specialistDefense,evadeTactic} from "../src/arena-tactics.js";
+import {specialistDefense,evadeTactic,shortEscapeInput} from "../src/arena-tactics.js";
 import {tap} from "../src/echo.js";
 import {journalistBotAim} from "../src/journalist.js";
 import {kairosBotReady,pressKairos} from "../src/kairos.js";
@@ -371,5 +371,21 @@ test("normal or harder hunters can follow a visible unobstructed lane on both ma
    assert.equal(hospitalDirectTarget(game,g,{...p,floor:12}),null);
    assert.equal(hospitalDirectTarget(game,g,{...p,x:100}),null);
   }
+ }
+});
+
+test("hard and expert dorm survivors choose a clear visible retreat lane, keeping the same speed",async()=>{
+ const {setBotLevels}=await import("../src/bot-level.js");
+ for(const level of ["easy","normal","hard","expert"]){
+  const {game,p,g}=setup({map:"dorm",type:"doll",role:"medic",gap:4.6,bot:true});
+  setBotLevels(game,{survivorsLevel:level,huntersLevel:"hard"});
+  const input=shortEscapeInput(game,p,g);
+  if(level==="easy"||level==="normal"){assert.equal(input,null);continue;}
+  assert(input&&Math.hypot(input.forward,input.right)<=1+1e-8);
+  const dx=Math.cos(input.yaw)*input.right-Math.sin(input.yaw)*input.forward;
+  const dz=-Math.cos(input.yaw)*input.forward-Math.sin(input.yaw)*input.right;
+  assert((p.x-g.x)*dx+(p.z-g.z)*dz>0);
+  assert.equal(shortEscapeInput(game,p,{...g,type:"blackout",power:5}),null);
+  assert.equal(shortEscapeInput(game,p,{...g,floor:p.floor+1}),null);
  }
 });

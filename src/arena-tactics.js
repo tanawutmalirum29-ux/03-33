@@ -7,7 +7,7 @@ import {clear,distance,sight} from "./floor.js";
 import {goldProtected} from "./ghost-perks.js";
 import {hunters} from "./hunters.js";
 import {samePhotoDimension} from "./world-dimension.js";
-import {wardCount} from "./inventory.js";
+import {wardCount,usableLight,remainingLightStuns} from "./inventory.js";
 import {attackRules,ATTACK_WALK_FACTOR} from "./ghost-combat.js";
 import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
 import {survivorLevel} from "./bot-level.js";
@@ -136,9 +136,9 @@ function evadeSwing(game,p,g){
 // navigator to pick a remote room. Never predict a hidden hunter or invent
 // an attack state. A real windup immediately takes precedence.
 function closeSpacing(game,p,g,yaw){
-  if(survivorLevel(game).rank<3||g.attack||g.dash||g.shadowRush||g.shadowActive||p.job!=="magician")return null;
+  if(g.attack||g.dash||g.shadowRush||g.shadowActive||(game.hospital?survivorLevel(game).rank<2:survivorLevel(game).rank<3||p.job!=="magician"))return null;
   const d=distance(g,p);
-  if(d>1.5)return null;
+  if(d>(game.hospital?2.1:1.5))return null;
   const speed=HUMAN_WALK*boost(p),other=otherThreat(game,p,g);
   let best=null;
   for(const offset of [Math.PI,Math.PI-.6,Math.PI+.6,Math.PI/2,-Math.PI/2,0]){
@@ -153,6 +153,34 @@ function closeSpacing(game,p,g,yaw){
   }
   if(!best||best.value<.12)return null;
   return commit(game,p,g,{yaw:best.a,pitch:0,forward:1,right:0,skill:p.job==="runner"&&!p.recharge},"เว้นระยะก่อนผีง้างฟาด");
+}
+// Take the immediate free lane away from the visible pursuer before
+// asking a long-range objective router. Safe lateral/cover options are
+// scored on actual local collision, not unknown future hunter inputs.
+export function shortEscapeInput(game,p,g){
+ const level=survivorLevel(game),d=distance(p,g);
+ if(!game.dorm||level.rank<2||!Number.isFinite(d)||d<2.5||d>5.6||p.shield||g.attack?.phase==="windup"||g.dash||g.shadowRush||g.shadowActive||isCloaked(g)||!sight(p,g,game))return null;
+ const yaw=Math.atan2(p.x-g.x,p.z-g.z),away=yaw+Math.PI;
+ const other=otherThreat(game,p,g);
+ const speed=HUMAN_WALK*boost(p),reach=Math.min(2.6,speed*.65);
+ let best=null;
+ for(const offset of [0,.42,-.42,.84,-.84,1.25,-1.25,1.57,-1.57]){
+  const a=away+offset,room=lane(game,p,a,reach);
+  if(room<.55)continue;
+  const q={...p,x:p.x-Math.sin(a)*room,z:p.z-Math.cos(a)*room};
+  const margin=distance(q,g)-d;
+  if(margin<.12)continue;
+  const cover=!sight(q,g,game);
+  const risk=other?Math.min(0,distance(other,q)-4):0;
+  const score=margin+room*.16+(cover?.8:0)+risk;
+  if(!best||score>best.score)best={a,score,cover,margin};
+ }
+ if(!best)return null;
+ const charge=g.secondary?p.partnerCharge:p.beamCharge;
+ const light=!best.cover&&d>=3.2&&!g.beamRest&&!g.beamResisting&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&usableLight(p)&&remainingLightStuns(p)>0;
+ const keepLight=light&&(d>=3.8||(charge||0)>1.2);
+ const offset=best.a-yaw;
+ return {yaw:keepLight?yaw:best.a,pitch:0,forward:keepLight?Math.cos(offset):1,right:keepLight?-Math.sin(offset):0,light:keepLight,skill:p.job==="runner"&&!p.recharge};
 }
 export function specialistDefense(game,p,g){
   const d=distance(p,g),yaw=Math.atan2(p.x-g.x,p.z-g.z);

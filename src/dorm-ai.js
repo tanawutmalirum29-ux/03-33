@@ -5,7 +5,7 @@ import {dialDirection} from "./quest-dial.js";
 import { nextDuct } from "./dorm-vent.js";
 import { clearDormBotIntent,markDormBotIntent } from "./dorm-task-focus.js";
 import {survivorLevel,hunterLevel} from "./bot-level.js";
-import {specialistDefense,compareThreats} from "./arena-tactics.js";
+import {specialistDefense,compareThreats,shortEscapeInput} from "./arena-tactics.js";
 import { distance, sight } from "./floor.js";
 import { dormClear, dormRoute, intersects, nextTurn } from "./dorm-path.js";
 import { curtains, drawers, plans, sites, flights, stairFoot, stairAt } from "./dorm-plan.js";
@@ -391,12 +391,14 @@ export function dormSurvivor(game,p,dt){
   if(close&&!tactic?.flee){
     const yaw=yawTo(p,g),canStun=!g.stunRest&&!dashProtected(g)&&!goldProtected(g);
     if(canStun&&wardCount(p)&&distance(g,p)<level.ward)return {...idle,ward:true,yaw};
+    const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;
+    const local=shortEscapeInput(game,p,g);if(local)return local;
     if(canStun&&usableLight(p)&&remainingLightStuns(p)>0&&!g.beamRest&&!g.beamResisting&&distance(g,p)<5){
       // Interpose a light while retreating, rather than hold indefinitely
       // when the beam resists. It uses the exact normal movement and battery.
       const back={x:p.x+Math.sin(yaw)*.55,z:p.z+Math.cos(yaw)*.55,floor:p.floor};
       const free=usable(game,p,back);
-      return {...idle,light:true,yaw,forward:free?-.8:0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
+      return {...idle,light:true,yaw,forward:free?(level.rank>=2?-1:-.8):0,skill:level.rank>=1&&free&&p.job==="runner"&&!p.recharge};
     }
   }
   if(dangerous){const obstacle=botChaseObstacleInput(game,p,g,dt);if(obstacle)return obstacle;}
