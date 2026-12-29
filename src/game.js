@@ -787,11 +787,12 @@ function haunt(game, inputs, dt) {
         // hard AI can also step sideways toward a visible evasive player.
         // Everyone still uses exactly the same legal walking speed, locked
         // bearing, range, collision, strike timing and recovery restriction.
-        const hesitant=g.difficulty==="easy"&&(d>r.reach||(g.attack.phase==="windup"&&g.attack.remaining>r.windup*.4));
+        const level=hunterLevel(game,g);
+        const hesitant=level.rank===0&&(d>r.reach||(g.attack.phase==="windup"&&g.attack.remaining>r.windup*.4));
         if(!hesitant){
           const dx=p.x-g.x,dz=p.z-g.z;
-          walking={yaw,forward:g.difficulty==="hard"?(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/d:1,
-            right:g.difficulty==="hard"?(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d:0,crouch:false};
+          walking={yaw,forward:level.rank>=2?(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/d:1,
+            right:level.rank>=2?(Math.cos(yaw)*dx-Math.sin(yaw)*dz)/d:0,crouch:false};
         }
       }
     }

@@ -257,3 +257,27 @@ test("Evelyn recovers from the same ward sooner without pressing an active skill
   assert(Math.abs(g.stun-(type==="doll"?1.4:3.5))<1e-6);
  }
 });
+
+test("expert hunter keeps legal lateral tracking during a committed swing",()=>{
+ const {game,g,p}=setup({type:"blackout",gap:1.6});
+ p.z+=.7;
+ const yaw=g.yaw,z=g.z;
+ assert(beginAttack(g));
+ step(game,{0:{...idle}},dt);
+ assert.equal(g.attack.yaw,yaw);
+ assert(g.z>z+.01,"expert must not discard the hard-level strafe");
+ assert(Math.abs(g.z-z)<=4.5*dt+1e-6);
+});
+
+test("expert journalist preserves real camera focus with legal retreat, not stale reset motion",()=>{
+ const {game,g,p}=setup({type:"doll",role:"journalist",bot:true,gap:5});
+ p.motion=p.motionX=p.motionZ=0;
+ g.motionX=3.0;
+ const aim=journalistBotAim(game,p,{...idle,forward:1});
+ assert(aim.photoHold);
+ assert(aim.forward<0);
+ assert(Math.hypot(aim.forward,aim.right)<=1.001);
+ g.power=0;
+ g.dash={phase:"windup",yaw:Math.PI/2};
+ assert(!journalistBotAim(game,p,idle).photoHold);
+});

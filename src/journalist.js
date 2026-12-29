@@ -1,8 +1,11 @@
 // Host-owned camera focus. Input describes only the held button + ordinary
 // aim; no remote target, elapsed time, stun, or reveal is accepted.
-import { distance,sight } from "./floor.js";
+import { clear,distance,sight } from "./floor.js";
 import {survivorLevel} from "./bot-level.js";
 import {attackRules} from "./ghost-combat.js";
+import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
+import {boost} from "./abilities.js";
+import {cctvUnlocked} from "./power.js";
 import { height } from "./stairs.js";
 import { hunters } from "./hunters.js";
 import { isCloaked } from "./ghost-powers.js";
@@ -58,12 +61,42 @@ export function tickPhotoAim(game,p,input,dt,{stun,onPhoto}={}){
  onPhoto?.(picked);cancelPhotoAim(p,true);
  return true;
 }
+// A short visible retreat lane for the camera operator. The aim and
+// movement are separate: use legal walking inputs while holding the lens.
+// Predict only against the visible hunter's current position/velocity.
+function exposureRetreat(game,p,g,yaw,time,forward,right){
+ const speed=HUMAN_WALK*boost(p);
+ const range=distance(p,g),reach=attackRules(g).reach;
+ const dx=(p.x-g.x)/range,dz=(p.z-g.z)/range;
+ const closing=Math.max(0,((g.motionX||0)*dx+(g.motionZ||0)*dz));
+ const pace=g.stun||g.frozen?0:Math.min(BASE_SPEED*boost(g),closing);
+ const lookahead=Math.min(.65,time);
+ const choices=[{f:forward,r:right},{f:-1,r:0},{f:-.85,r:.53},{f:-.85,r:-.53},{f:-.35,r:.94},{f:-.35,r:-.94}];
+ let best=null;
+ for(const {f,r} of choices){
+   const n=Math.max(1,Math.hypot(f,r)),vx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*speed/n,
+     vz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*speed/n;
+   let usable=true;
+   for(let t=.1;t<lookahead+.1;t+=.1){
+     const q={...p,x:p.x+vx*Math.min(t,lookahead),z:p.z+vz*Math.min(t,lookahead)};
+     if(!clear(q.x,q.z,q.floor,game.stage!=="search",cctvUnlocked(game),game)||!sight(q,g,game)){usable=false;break;}
+   }
+   if(!usable)continue;
+   const retreat=vx*dx+vz*dz;
+   const safe=range-reach-.25-Math.max(0,pace-retreat)*time;
+   if(safe<0)continue;
+   // Keep the original trajectory if its safety margin is comparable.
+   const score=safe+(f===forward&&r===right?.3:0);
+   if(!best||score>best.score)best={forward:f,right:r,score};
+ }
+ return best;
+}
 // Bots use the same continuous host focus and legitimate vision, never
 // hidden ghost positions. Retreat remains higher priority at melee range.
 export function journalistBotAim(game,p,input){
  if(!photoReady(p)||!input||input.use||input.ward||input.drop||p.exitPose||p.work||p.questPose||p.rescuing!=null)return input;
  const visible=hunters(game).filter(g=>canSee(game,p,g)).sort((a,b)=>distance(p,a)-distance(p,b));
- const g=visible[0];
+ const g=visible.find(h=>locked.get(p)===h)??visible[0];
  if(!g||distance(p,g)<3.2)return input;
  const {yaw,pitch}=angles(p,g);
  if(survivorLevel(game).rank>=1){
@@ -74,6 +107,13 @@ export function journalistBotAim(game,p,input){
   if(g.dash||g.shadowRush||g.shadowActive||g.attack?.phase==="windup")return input;
   const turn=yaw-(input.yaw??p.yaw),c=Math.cos(turn),s=Math.sin(turn);
   const f=input.forward??0,r=input.right??0,forward=c*f-s*r,right=s*f+c*r;
+  if(survivorLevel(game).rank===3){
+   // stepSurvivor resets motion before selecting this input. Evaluate the
+   // commanded legal direction instead of using the reset speed (zero).
+   const move=exposureRetreat(game,p,g,yaw,time,forward,right);
+   if(!move)return input;
+   return {...input,yaw,pitch,photoHold:true,forward:move.forward,right:move.right,skill:false};
+  }
   const retreat=Math.max(0,-forward)*(p.motion||0);
   if(distance(p,g)-attackRules(g).reach<(closing-retreat)*time)return input;
   return {...input,yaw,pitch,photoHold:true,forward,right,skill:false};
