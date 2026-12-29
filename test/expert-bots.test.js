@@ -673,3 +673,17 @@ test("expert hospital squad reserves required case work before optional records 
  assert(goals.length>0);
  assert(goals.every(t=>hospitalRequiredTask(game,t)));
 });
+
+test("normal hospital hunter checks public static exits only after case completion",async()=>{
+ const {createBotArena}=await import("../src/bot-arena.js");
+ const {expertHospitalExitPatrol}=await import("../src/hospital-bot.js");
+ const options={map:"hospital",mapScope:"standard",survivorCount:4,hunterCount:1,huntersLevel:"normal"};
+ const a=createBotArena(options),b=createBotArena(options),easy=createBotArena({...options,huntersLevel:"easy"});
+ for(const g of [a,b,easy])Object.assign(g.ghost,{x:0,z:50,floor:11});
+ assert.equal(expertHospitalExitPatrol(a,a.ghost),null);
+ for(const g of [a,b,easy]){completeCaseFixture(g.hospital);g.installed=2;}
+ for(const p of Object.values(b.players))Object.assign(p,{x:40,z:40,floor:10,hidden:1});
+ const x=expertHospitalExitPatrol(a,a.ghost),y=expertHospitalExitPatrol(b,b.ghost);
+ assert(x);assert.deepEqual(x,y);
+ assert.equal(expertHospitalExitPatrol(easy,easy.ghost),null);
+});

@@ -547,7 +547,7 @@ export function expertHospitalExitPatrol(game,g){
  // Guard real opened gates before sweeping still-locked ones. No use of
  // hidden preparation, worker position, elapsed opening or inventory.
  const open=candidates.filter(q=>q.open);
- if(rank===1&&!open.length)return null;
+ // Normal hunters also check known gates after the public case-complete signal.
  const pool=open.length?open:candidates;
  const signature=open.map(q=>q.i).sort().join(",");
  let memory=exitPatrolMemory.get(g);
@@ -611,8 +611,7 @@ export function hospitalHunt(game,team,dt,scale,goal=null){
   if(sensed){const [slot,target]=sensed;g.trail={x:target.x,z:target.z,floor:target.floor,slot,ttl:ghostProfile(g).memory};}
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   const rank=hunterLevel(game,g).rank;
-  const isEnd=rank>=1&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital)&&
-    (rank>=2||hospitalEscapePlans(game.hospital).some(p=>exitIsOpen(game.hospital,p.exit.route)));
+  const isEnd=rank>=1&&!(g.worldId>0)&&game.hospital.questMode&&hospitalCaseComplete(game.hospital);
   if(isEnd&&!goal&&!sensed&&!g.trail){
     const publicOpen=hospitalEscapePlans(game.hospital).filter(p=>exitIsOpen(game.hospital,p.exit.route)).map(p=>p.exit.route).sort().join(",");
     if(exitPatrolMemory.get(g)?.signature!==publicOpen){g.roam=null;g.roamClock=0;}
