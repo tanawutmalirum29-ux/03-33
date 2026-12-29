@@ -1,7 +1,7 @@
 // Host-owned camera focus. Input describes only the held button + ordinary
 // aim; no remote target, elapsed time, stun, or reveal is accepted.
 import { distance,sight } from "./floor.js";
-import {isArena} from "./map-scope.js";
+import {survivorLevel} from "./bot-level.js";
 import {attackRules} from "./ghost-combat.js";
 import { height } from "./stairs.js";
 import { hunters } from "./hunters.js";
@@ -66,7 +66,7 @@ export function journalistBotAim(game,p,input){
  const g=visible[0];
  if(!g||distance(p,g)<3.2)return input;
  const {yaw,pitch}=angles(p,g);
- if(isArena(game)){
+ if(survivorLevel(game).rank>=1){
   // Keep moving while aiming. Abandon focus if the approaching hunter can
   // reach us before the remaining exposure, or a lateral dodge is needed.
   const closing=((p.x-g.x)*(g.motionX||0)+(p.z-g.z)*(g.motionZ||0))/distance(p,g);

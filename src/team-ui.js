@@ -104,9 +104,10 @@ export function wheelChoice(dx,dy,bounds,options){
   }
   return best;
 }
-export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=()=>{}) {
-  const button=$("team"),menu=$("calloutMenu"),wheel=$("calloutWheel"),panel=$("teamPanel"),list=$("teamMembers"),details=$("teamDetails"),incoming=$("teamOffers"),roster=$("playerRoster");
-  let selected=null,previous="",rosterSig="",world=null,me=null,open=false,offerId=null,allowed=false,held=null,holdTimer=null,choice=null,lastPointer=0;
+// Independent meters let the spectator use the same live status view
+// without enabling the inventory or team commands of a player.
+export function createPlayerRoster(roster,openItems){
+  let rosterSig="";
   const sanityBadges=new Map();
   let meters=new Map();
   function resetRoster(){rosterSig="";meters.clear();sanityBadges.clear();}
@@ -117,6 +118,66 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
       if(state.copy)updateGlow(state.copy,now);
     }
   }
+  function renderRoster(game,slot,hunter,now,osman,allowed=false){
+    const photoRoster=osman?.portal?osman.roster:null;
+    const photoId=osman?.portal?.worldId,tick=now??performance.now();
+    const players=photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
+    const entries=Object.entries(players);
+    const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,photoId,entries.map(([id,p])=>[id,p.name,p.lives,p.hitSeq,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,hunter?null:activeCallout(game,slot,id)?.text])]);
+    if(sig===rosterSig){
+      refreshMeters(players,tick);
+      for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id],now);
+      return;
+    }
+    const lastMeters=meters;
+    meters=new Map();rosterSig=sig;roster.replaceChildren();sanityBadges.clear();
+    roster.hidden=!entries.length;roster.dataset.photo=String(!!photoRoster);roster.dataset.large=String(entries.length>4);
+    for(const [id,p] of entries){
+      const own=!hunter&&Number(id)===Number(slot),call=hunter?null:activeCallout(game,slot,id);
+      const row=element("button",null,"rosterPlayer");row.type="button";row.disabled=!allowed||own||p.eliminated||!!p.downed;
+      row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("downedPlayer",!!p.downed);row.classList.toggle("own",own);
+      const name=own&&!p.name?"คุณ":displayName(p.name,id);
+      const playerName=(p.bot?"AI · ":"")+name;
+      const last=lastMeters.get(id),state=survivorMeter(row,p,false,last,tick);
+      meters.set(id,state);
+      const {meter,label}=state;
+      if(p.bot)meter.append(element("span","AI","rosterBot"));
+      if(!hunter&&!p.eliminated){
+        const badge=element("span",null,"rosterSanity");
+        badge.setAttribute("role","meter");badge.setAttribute("aria-valuemin","0");badge.setAttribute("aria-valuemax","100");
+        badge.innerHTML='<svg class="sanityDim" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg><svg class="sanityBright" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg>';
+        meter.append(badge);sanityBadges.set(id,badge);
+      }
+      row.append(element("span",name,"rosterName"));
+      row.dataset.rosterLabel=(photoRoster?"โลกจริง · ":"")+playerName+label+(call?" · "+call.text:"");
+      row.setAttribute("aria-label",row.dataset.rosterLabel);
+      if(sanityBadges.has(id))applySanityBadge(sanityBadges.get(id),game.teamSanity?.[id],now);
+      if(openItems)row.onclick=()=>openItems(Number(id));
+      let column=row;
+      if(photoRoster){
+        const pair=element("div",null,"rosterPair");pair.dataset.slot=id;pair.append(row);
+        if(p.photo){
+          const photo=element("div",null,"rosterPlayer photoRow");photo.dataset.slot=id;
+          photo.setAttribute("role","img");
+          photo.classList.toggle("downedPlayer",!!p.photo.downed);
+          state.photoId=photoId;
+          state.copy=survivorMeter(photo,p.photo,true,last?.photoId===photoId?last?.copy:null,tick);
+          photo.setAttribute("aria-label","โลกภาพถ่าย · "+playerName+state.copy.label);
+          pair.append(photo);
+        }
+        column=pair;
+      }
+      if(call){const badge=element("span",call.text,"rosterCallout");badge.dataset.kind=call.kind;column.append(badge);}
+      roster.append(column);
+    }
+    refreshMeters(players,tick);
+  }
+  return {renderRoster,resetRoster};
+}
+export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=()=>{}) {
+  const button=$("team"),menu=$("calloutMenu"),wheel=$("calloutWheel"),panel=$("teamPanel"),list=$("teamMembers"),details=$("teamDetails"),incoming=$("teamOffers"),roster=$("playerRoster");
+  let selected=null,previous="",world=null,me=null,open=false,offerId=null,allowed=false,held=null,holdTimer=null,choice=null,lastPointer=0;
+  const {renderRoster,resetRoster}=createPlayerRoster(roster,openItems);
   const options=()=>[...wheel.querySelectorAll("[data-ping]")].map(el=>[el.dataset.ping,el.getBoundingClientRect()]);
   function quickClose(){clearTimeout(holdTimer);held=null;choice=null;menu.hidden=true;wheel.hidden=true;button.setAttribute("aria-expanded","false");for(const el of wheel.querySelectorAll("[data-ping]"))el.classList.remove("chosen");}
   function close(){quickClose();open=false;panel.hidden=true;selected=null;previous="";}
@@ -151,60 +212,6 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
     if(!allowed||!world?.players[slot]||slot===Number(me)||world.players[slot].eliminated)return;
     quickClose();selected=slot;open=true;panel.hidden=false;previous="";onOpen();render();
   }
-  function renderRoster(game,slot,hunter,now,osman){
-    const photoRoster=osman?.portal?osman.roster:null;
-    const photoId=osman?.portal?.worldId,tick=now??performance.now();
-    const players=photoRoster||(hunter?(game.roundRoster||survivorRoster(game)):(game?.players||{}));
-    const entries=Object.entries(players);
-    const sig=JSON.stringify([hunter,slot,allowed,!!photoRoster,photoId,entries.map(([id,p])=>[id,p.name,p.lives,p.hitSeq,p.eliminated,p.escaped,!!p.downed,p.bot,p.photo?.hearts,p.photo?.downed,hunter?null:activeCallout(game,slot,id)?.text])]);
-    if(sig===rosterSig){
-      refreshMeters(players,tick);
-      for(const [id,badge] of sanityBadges)applySanityBadge(badge,game.teamSanity?.[id],now);
-      return;
-    }
-    const lastMeters=meters;
-    meters=new Map();rosterSig=sig;roster.replaceChildren();sanityBadges.clear();
-    roster.hidden=!entries.length;roster.dataset.photo=String(!!photoRoster);roster.dataset.large=String(entries.length>4);
-    for(const [id,p] of entries){
-      const own=!hunter&&Number(id)===Number(slot),call=hunter?null:activeCallout(game,slot,id);
-      const row=element("button",null,"rosterPlayer");row.type="button";row.disabled=!allowed||own||p.eliminated||!!p.downed;
-      row.dataset.slot=id;row.classList.toggle("dead",!!p.eliminated);row.classList.toggle("downedPlayer",!!p.downed);row.classList.toggle("own",own);
-      const name=own&&!p.name?"คุณ":displayName(p.name,id);
-      const playerName=(p.bot?"AI · ":"")+name;
-      const last=lastMeters.get(id),state=survivorMeter(row,p,false,last,tick);
-      meters.set(id,state);
-      const {meter,label}=state;
-      if(p.bot)meter.append(element("span","AI","rosterBot"));
-      if(!hunter&&!p.eliminated){
-        const badge=element("span",null,"rosterSanity");
-        badge.setAttribute("role","meter");badge.setAttribute("aria-valuemin","0");badge.setAttribute("aria-valuemax","100");
-        badge.innerHTML='<svg class="sanityDim" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg><svg class="sanityBright" viewBox="0 1 24 22" aria-hidden="true"><use href="#i-sanity"/></svg>';
-        meter.append(badge);sanityBadges.set(id,badge);
-      }
-      row.append(element("span",name,"rosterName"));
-      row.dataset.rosterLabel=(photoRoster?"โลกจริง · ":"")+playerName+label+(call?" · "+call.text:"");
-      row.setAttribute("aria-label",row.dataset.rosterLabel);
-      if(sanityBadges.has(id))applySanityBadge(sanityBadges.get(id),game.teamSanity?.[id],now);
-      row.onclick=()=>openItems(Number(id));
-      let column=row;
-      if(photoRoster){
-        const pair=element("div",null,"rosterPair");pair.dataset.slot=id;pair.append(row);
-        if(p.photo){
-          const photo=element("div",null,"rosterPlayer photoRow");photo.dataset.slot=id;
-          photo.setAttribute("role","img");
-          photo.classList.toggle("downedPlayer",!!p.photo.downed);
-          state.photoId=photoId;
-          state.copy=survivorMeter(photo,p.photo,true,last?.photoId===photoId?last?.copy:null,tick);
-          photo.setAttribute("aria-label","โลกภาพถ่าย · "+playerName+state.copy.label);
-          pair.append(photo);
-        }
-        column=pair;
-      }
-      if(call){const badge=element("span",call.text,"rosterCallout");badge.dataset.kind=call.kind;column.append(badge);}
-      roster.append(column);
-    }
-    refreshMeters(players,tick);
-  }
   function render(){
     if(!open||!world?.team)return;
     const p=world.players[me],team=world.team,peers=Object.entries(world.players).filter(([id])=>Number(id)!==Number(me)),nearby=nearbyTeammates(world,me);
@@ -233,7 +240,7 @@ export function createTeamUI(send,currentItem,onOpen,notice=()=>{},onQuickOpen=(
     world=game;me=slot;const hunter=game?.ghost.slot===slot||game?.partner?.slot===slot,team=game?.team,real=game?.players[slot],others=Object.keys(game?.players||{}).length>1;
     allowed=!!(permitted&&team&&real&&others&&!hunter&&!osman?.portal);
     button.disabled=!allowed;button.hidden=!allowed;
-    renderRoster(game,slot,hunter,now,osman);
+    renderRoster(game,slot,hunter,now,osman,allowed);
     if(!allowed){close();offerId=null;return;}
     const offer=Object.values(team.offers||{}).find(o=>o.to===Number(slot));
     if(offer&&offer.id!==offerId){offerId=offer.id;notice("มีเพื่อนส่งของ · แตะชื่อเพื่อนเพื่อรับ");}

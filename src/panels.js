@@ -2,11 +2,9 @@ import { jobs, ghosts } from "./abilities.js";
 import { panelScrollDelta } from "./landscape.js";
 
 const $ = (id) => document.getElementById(id);
-const labels = {
-  easy: { name: "ง่าย" }, normal: { name: "ปกติ" }, hard: { name: "ยาก" },
-};
+import {botLevels} from "./bot-level.js";
 const choices = {
-  soloJob: jobs, soloGhost: ghosts, difficulty: labels, soloLevel: labels,
+  soloJob: jobs, soloGhost: ghosts, difficulty: botLevels, soloLevel: botLevels,
   quality: { normal: { name: "ปกติ" }, low: { name: "ประหยัดเครื่อง" }, high:{name:"สูง"}, ultra:{name:"สูงสุด"} },
 };
 export function setChoice(id, key) {

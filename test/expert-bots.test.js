@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {newGame,step} from "../src/game.js";
-import {markArena} from "../src/map-scope.js";
 import {ghosts,stunGhost} from "../src/abilities.js";
 import {beginAttack,attackTarget} from "../src/ghost-combat.js";
 import {clear,distance} from "../src/floor.js";
@@ -21,8 +20,7 @@ const dt=.025;
 const maps={dorm:[-28,-23.5,1],hospital:[-5,-19.9,11]};
 const idle={yaw:-Math.PI/2,pitch:0,forward:0,right:0,light:false};
 function setup({map="dorm",type="shadow",role="runner",gap=4,wall=false,bot=false}={}){
- const game=newGame([0],{map,dormV2:true,ghostType:type,difficulty:"hard",careers:{0:role},spawnRandom:()=>.35,botSlots:bot?[0]:[]});
- markArena(game);
+ const game=newGame([0],{map,dormV2:true,ghostType:type,difficulty:"expert",careers:{0:role},spawnRandom:()=>.35,botSlots:bot?[0]:[]});
  const [x,z,floor]=wall?maps[map]:map==="dorm"?[-5,-19,1]:[-6,0,11];
  const p=game.players[0],g=game.ghost;
  Object.assign(g,{x,z,floor,yaw:Math.PI/2,skillLock:0,active:true,wakeRemaining:0,delay:0,recharge:0});
@@ -241,8 +239,8 @@ test("Kairos waits for danger, records a healthy anchor and rewinds a lost heart
 });
 
 test("a ready electrician with the same travel time gets an unopened hospital exit",()=>{
- const game=newGame([0,1],{map:"hospital",questEnabled:true,careers:{0:"runner",1:"electrician"},botSlots:[0,1],spawnRandom:()=>.35});
- markArena(game);completeCaseFixture(game.hospital);game.installed=2;
+ const game=newGame([0,1],{map:"hospital",questEnabled:true,difficulty:"expert",careers:{0:"runner",1:"electrician"},botSlots:[0,1],spawnRandom:()=>.35});
+ completeCaseFixture(game.hospital);game.installed=2;
  const plan=hospitalEscapePlans(game.hospital)[0];
  game.hospital.routeProgress[0]=plan.prep.length;
  for(const p of Object.values(game.players))Object.assign(p,{x:plan.exit.x,z:plan.exit.z,floor:plan.exit.floor});

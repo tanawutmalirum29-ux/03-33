@@ -1,4 +1,4 @@
-// Offline exhibition policy. The caller supplies only the current visible
+// Shared survivor policy. The caller supplies only the current visible
 // opponent. Movement, charges, collision and damage still run in game.step.
 import {boost,guardCanStun,GUARD_DASH} from "./abilities.js";
 import {magicianReady,magicianInvisible} from "./magician.js";
@@ -10,7 +10,8 @@ import {samePhotoDimension} from "./world-dimension.js";
 import {wardCount} from "./inventory.js";
 import {attackRules,ATTACK_WALK_FACTOR} from "./ghost-combat.js";
 import {HUMAN_WALK,BASE_SPEED} from "./movement-speeds.js";
-import {isCloaked,dashProtected} from "./ghost-powers.js";
+import {survivorLevel} from "./bot-level.js";
+import {isCloaked,dashProtected,DASH} from "./ghost-powers.js";
 
 function lane(game,p,yaw,length){
   for(let d=.12;d<length+.12;d+=.12){
@@ -30,11 +31,36 @@ function commit(game,p,action,input,text){
   decisions.set(p,{action,input,text,until:game.team.time+.45});
   return input;
 }
+// The caller already filtered for visibility. A committed attack on our
+// lane can be more urgent than a closer hunter who is just walking.
+function threatens(p,h){
+  const dash=h.dash?.phase!=="impact"&&h.dash||h.shadowRush;
+  const swing=h.attack?.phase==="windup"&&h.attack;
+  const action=dash||swing;
+  if(!action)return false;
+  const dx=p.x-h.x,dz=p.z-h.z,s=Math.sin(action.yaw),c=Math.cos(action.yaw);
+  const front=dx*s+dz*c,side=Math.abs(dx*c-dz*s);
+  if(front<=0)return false;
+  if(dash)return side<1.65;
+  const r=attackRules(h);
+  return distance(p,h)<r.reach+.8&&side<=front*Math.tan(r.angle*Math.PI/360);
+}
+export function compareThreats(game,p,a,b){
+  const stunned=Number(!!(a.stun||a.frozen))-Number(!!(b.stun||b.frozen));
+  if(stunned)return stunned;
+  if(survivorLevel(game).rank>=2){
+    const attack=Number(threatens(p,b))-Number(threatens(p,a));
+    if(attack)return attack;
+  }
+  return distance(a,p)-distance(b,p);
+}
 function otherThreat(game,p,g){
+  if(survivorLevel(game).rank<2)return null;
   return hunters(game).find(h=>h!==g&&h.active&&h.hearts!==0&&!h.stun&&!h.frozen&&!h.delay&&!isCloaked(h)
     &&samePhotoDimension(h,p)&&distance(h,p)<7&&sight(p,h,game));
 }
 function strafe(game,p,g,rush){
+  if(rush.phase==="windup"&&DASH.windup-rush.remaining+1e-8<survivorLevel(game).reaction)return null;
   const a=rush.yaw,dx=p.x-g.x,dz=p.z-g.z;
   if(dx*Math.sin(a)+dz*Math.cos(a)<=0||Math.abs(dx*Math.cos(a)-dz*Math.sin(a))>=1.65)return null;
   const other=otherThreat(game,p,g);
@@ -59,12 +85,17 @@ function evadeSwing(game,p,g){
   const old=decisions.get(p);
   if(old?.action===a&&lane(game,p,old.input.yaw,.24)>=.24)return old.input;
   const r=attackRules(g),s=Math.sin(a.yaw),c=Math.cos(a.yaw),half=r.angle*Math.PI/360;
+  const level=survivorLevel(game);
+  if(r.windup-a.remaining+1e-8<level.reaction)return null;
   const other=otherThreat(game,p,g);
   const sprint=p.job==="runner"&&!p.recharge;
   const speed=HUMAN_WALK*boost(sprint?{...p,power:1}:p),pace=BASE_SPEED*boost(g)*noviceSlow(game,g)*ATTACK_WALK_FACTOR;
   const span=a.remaining+r.strike;
   let best=null;
-  for(const offset of [Math.PI,1.57,-1.57,1,-1,.55,-.55,0,2.25,-2.25]){
+  const offsets=[Math.PI,1.57,-1.57,1,-1,0,.55,-.55,2.25,-2.25];
+  const count=[3,6,8,10][level.rank];
+  for(let i=0;i<count;i++){
+    const offset=offsets[i];
     const yaw=a.yaw+offset,ux=-Math.sin(yaw),uz=-Math.cos(yaw);
     const room=lane(game,p,yaw,speed*span+.35);
     if(room<.23)continue;
@@ -113,7 +144,7 @@ export function specialistDefense(game,p,g){
     return {...input,yaw:heading,skill:true,right};
   }
   // Don't surrender an immediate, legal stop to a speculative dodge.
-  const canStop=wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&!magicianInvisible(p);
+  const canStop=d<survivorLevel(game).ward&&wardCount(p)&&!g.stunRest&&!dashProtected(g)&&!goldProtected(g)&&!magicianInvisible(p);
   if((g.dash&&g.dash.phase!=="impact")||(g.shadowRush&&!canStop)){
     const dodge=strafe(game,p,g,g.dash||g.shadowRush);
     if(dodge)return dodge;

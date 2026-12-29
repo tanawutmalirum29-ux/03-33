@@ -37,7 +37,8 @@ import { initRoundOutcome, noteRoundDeparture, finishRound } from "./round-outco
 import { initExitOpenings, cancelExitOpening, tickExitOpening, exitOpeningsFor, hasEscapes } from "./exit-opening.js";
 import { tickQuestCompletions,questCompletionNotices,questFailures,questExposureFor } from "./quest-completion.js";
 import {dormDrawersFor} from "./dorm-scope.js";
-import {ARENA,isArena,resolveScope,dormScope,identity} from "./map-scope.js";
+import {hunterLevel,readyToSwing,setBotLevels} from "./bot-level.js";
+import {ARENA,resolveScope,dormScope,identity} from "./map-scope.js";
 import { newDorm,available,escapeReady } from "./dorm-quests.js";
 import { tickDorm, tickWork, floorNoise } from "./dorm-play.js";
 import { dormHunt, dormSurvivor, dormNavigateInput } from "./dorm-ai.js";
@@ -100,12 +101,14 @@ export function createSurvivorRecord(slot,{job="runner",name,bot=false}={}){
   yaw:0,pitch:0,light:false,hits:0,downCount:0,lives:RULES.lives,eliminated:false,shield:0,items:[],motion:0,noiseWait:0,animation:null,camera:null,hidden:0,hideTime:0,quiet:0,ejections:0};
 }
 export function createHunterRecord({slot=null,difficulty="normal",type="warden"}={}){
- return {...hunterHealth(),slot,difficulty,floor:3,type:Object.hasOwn(ghosts,type)?type:"warden",power:0,recharge:0,pitch:0,catches:0,motion:0,x:0,z:-18.5,yaw:0,
+ // The existing movement and hearing profiles have three tiers. Expert
+ // uses hard physics and perception with the most precise decisions.
+ return {...hunterHealth(),slot,difficulty:difficulty==="expert"?"hard":difficulty,floor:3,type:Object.hasOwn(ghosts,type)?type:"warden",power:0,recharge:0,pitch:0,catches:0,motion:0,x:0,z:-18.5,yaw:0,
   frozen:false,beamCharge:0,beamHold:0,beamRest:0,active:false,wakeRemaining:RULES.wake,delay:0,stun:0,stunRest:0,cloakStep:0,cloakTravel:0,
   routeTo:null,destination:null,victim:null,windup:0,attack:null,attackSeq:0,patrol:0,trail:null,search:null,noises:[],noiseSeq:0,roam:null,roamClock:0,roamSeed:(Math.random()*4294967296)>>>0};
 }
 
-export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random, mapScope="full", questEnabled = map==="hospital" } = {}) {
+export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=null, ghostSlot = null, difficulty = "normal", survivorsLevel=difficulty, careers = {}, names = {}, ghostType = "warden", ghostPerk = null, humanPerks = {}, botSlots = [], investigation = false, botMode = "free", rescuePilot = false, archiveMode = false, spawnRandom = Math.random, mapScope="full", questEnabled = map==="hospital" } = {}) {
   const players = {};
   if(map!=="hospital"&&!dormV2)secondGhost=null;
   if(secondGhost?.slot!=null&&secondGhost.slot===ghostSlot)secondGhost=null;
@@ -126,6 +129,7 @@ export function newGame(slots = [0], { map="dorm", dormV2=false, secondGhost=nul
     players, flashlightStunLimit:flashlightStunLimit(Object.keys(players).length), teamSanity:Object.fromEntries(Object.keys(players).map(id=>[id,100])), roomDoor:roomDoorState(), seconds: RULES.seconds, ...(map==="hospital"?{elapsedPlay:0,questEnabled:questEnabled===true}:{}), result: "", botMode:"free", team:createTeamState(), ...storageState(), ...story(),
     ghost: createHunterRecord({slot:ghostSlot,difficulty,type:ghostType}),
   };
+  if(difficulty==="expert"||survivorsLevel!==difficulty)setBotLevels(game,{survivorsLevel,huntersLevel:difficulty});
   if(Object.values(players).some(p=>p.perk))game.humanPerksEnabled=true;
   if(ghostPerk)game.ghost.perk=resolvePerk(ghostPerk,game.ghost.type,rescuePilot===true&&Object.keys(players).length>=2);
   if(game.humanPerksEnabled)game.roundPerkRoster={ghost:game.ghost.perk||null,survivors:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.perk||null])),names:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.name]))};
@@ -231,10 +235,25 @@ export function snapshotBatch(game){
   return project;
 }
 export function stateFor(game, slot, batch={}) {
-  const g=slot!=null&&game.partner?.slot===slot?game.partner:game.ghost;
-  const state=osmanState(game),viewer=hunters(game).find(h=>slot!=null&&h.slot===slot)||game.players[slot];
-  if(!state)return asHunter(game,g,()=>projectState(game,slot,batch));
-  return asHunter(game,g,()=>withOsmanMap(game,viewer,()=>osmanRecipientView(game,viewer,projectState(game,slot,{}),slot)));
+  const hunter=slot!=null&&hunters(game).find(h=>h.slot===slot);
+  return recipientFrame(game,slot,hunter||game.players[slot],batch);
+}
+
+// Local spectators have no seat. Two AI hunters both have a null network
+// slot, so resolve their identity by actor, never by a synthetic slot number.
+export function botView(game,actor,slot){
+  if(photoDimension(actor))throw new Error("A viewer can only follow real-world bots");
+  if(slot!=null&&game.players[slot]===actor&&actor.bot)return stateFor(game,slot);
+  if(slot==null&&hunters(game).includes(actor)&&actor.slot==null)
+    return recipientFrame(game,null,actor,{});
+  throw new Error("Unknown bot spectator target");
+}
+function recipientFrame(game,slot,viewer,batch){
+  const g=viewer&&viewer===game.partner?viewer:game.ghost;
+  return asHunter(game,g,()=>{
+    if(!osmanState(game))return projectState(game,slot,batch,viewer);
+    return withOsmanMap(game,viewer,()=>osmanRecipientView(game,viewer,projectState(game,slot,{},viewer),slot));
+  });
 }
 function osmanRecipientView(game,viewer,view,slot){
   const state=osmanState(game);
@@ -263,7 +282,7 @@ function publicShadowHunter(g){
  if(rest.shadowRush){const {path,start,...rush}=rest.shadowRush;rest.shadowRush=rush;}
  return rest;
 }
-function projectState(game,slot,batch){
+function projectState(game,slot,batch,viewer){
   const {magicianDecoys:privateMagicianDecoys,firstAid:privateFirstAid,teamSanity,roundPerkRoster,roundRoster,roundOutcomeRoster,roundOutcome,questWork,exitOpenings:privateExitOpenings,questCompletionNotices:privateCompletions,questCompletionSeq,questFailures:privateFailures,questFailureSeq,traceSequence,traceWarnings:cachedTraceWarnings,bloodMarks:cachedBloodMarks,noviceZones:privateNoviceZones,noviceSeq:privateNoviceSeq,dormTaskClaims:cachedDormTaskClaims,...publicGame}=game;
   delete publicGame.teamHitReveal;
   const linkedTasks=taskLinkView(game,slot);if(linkedTasks)publicGame.taskLinkView=linkedTasks;
@@ -279,9 +298,8 @@ function projectState(game,slot,batch){
   }
   // Anonymous physical traces are visible only through the actual
   // recipient's sight, even when the wounded owner is no longer visible.
-  const viewer=game.ghost.slot===slot&&slot!=null?game.ghost:game.players[slot];
   if(privateExitOpenings){
-    publicGame.exitOpenings=game.ghost.slot===slot&&slot!=null?exitOpeningsFor(game,viewer,true):batch.exits??=exitOpeningsFor(game,viewer);
+    publicGame.exitOpenings=viewer===game.ghost?exitOpeningsFor(game,viewer,true):batch.exits??=exitOpeningsFor(game,viewer);
     if(game.hospital)publicGame.hospital={...game.hospital,exitOpenings:publicGame.exitOpenings};
   }
   if(privateFirstAid&&viewer&&game.players[slot]===viewer){
@@ -293,7 +311,7 @@ function projectState(game,slot,batch){
   if(game.players[slot]&&!game.result){const decoys=magicianTeamDecoys(game,viewer);if(decoys.length)publicGame.magicianDecoys=decoys;}
   const marks=hunterDead(viewer)?[]:bloodMarksFor(game,viewer);
   if(marks.length)publicGame.bloodMarks=marks;
-  if(game.ghost.slot===slot&&slot!=null&&!hunterDead(game.ghost)){
+  if(viewer===game.ghost&&!hunterDead(game.ghost)){
     if(privateCompletions?.length)publicGame.questCompletionNotices=questCompletionNotices(game).map(q=>({...q}));
     if(privateFailures?.length)publicGame.questFailures=questFailures(game);
   }else if(game.players[slot]&&privateFailures?.length){
@@ -305,7 +323,7 @@ function projectState(game,slot,batch){
     publicGame.partner=asHunter(game,other,()=>isCloaked(other)?redactCloakedGhost(game,game.players[slot]):
       {...publicShadowHunter(publicGhost(other)),stepCue:normalStepCue(game,game.players[slot]),trail:null,noises:[],heard:null,roam:null,search:null,victim:null,routeTo:null,destination:null});
     // Cloak stays redacted for world rendering and all survivors.
-    if(slot!=null&&slot===game.ghost.slot&&publicGame.partner.obscured){
+    if(viewer===game.ghost&&publicGame.partner.obscured){
       const point=hunterAllyPoint(game,game.ghost);
       if(point)publicGame.partner.allyMapPoint=point;
     }
@@ -554,7 +572,7 @@ function haunt(game, inputs, dt) {
     // hidden cooldowns, loadouts or input packets to time the counter.
     const useGold=controlled?perk:team.some(([,p])=>ghostCanSee(g,p,game)&&(
       p.light&&usableLight(p)&&beamQuotaAllows(game,p)||
-      isArena(game)&&(p.guardDash||p.animation?.kind==="pallet"&&distance(g,p)<3.5)
+      hunterLevel(game,g).rank>=2&&(p.guardDash||p.animation?.kind==="pallet"&&distance(g,p)<3.5)
     ));
     if(useGold)activatePerk(g,game);
   }
@@ -563,8 +581,8 @@ function haunt(game, inputs, dt) {
   const lit=tickBeamStop(game,dt,p=>beamCanStun(game,p));
   // Solo AI chooses to approach an aimed light cautiously, without any
   // mechanical stun or additional immunity; human/team ghosts stay mobile.
-  const expert=isArena(game);
-  const soloCautious=!controlled&&!expert&&!teamHunt(game)&&Object.values(game.players).some(p=>beamQuotaAllows(game,p)&&beamHits(game,p));
+  const tactical=!!(game.dorm||game.hospital);
+  const soloCautious=!controlled&&!teamHunt(game)&&hunterLevel(game,g).rank<3&&Object.values(game.players).some(p=>beamQuotaAllows(game,p)&&beamHits(game,p));
   if((previousStun>0&&!g.stun)||(previousFrozen&&!g.frozen&&!g.stun))triggerRevenge(g);
   // Player ghosts and team bots retain the existing movement fraction.
   // Solo AI still resists freezing for all eight seconds but approaches
@@ -735,14 +753,16 @@ function haunt(game, inputs, dt) {
   if(attackReady(g)&&!osmanRecovering(game,g)){
     if(controlled){if(attack)beginAttack(g);}
     else {
-      // Ordinary solo bots wait out the beam. An exhibition duel uses
-      // the same attack decisions as a team match, even with one survivor.
       const max=attackRules(g).reach;
-      const target=!soloCautious&&(game.dorm||expert
-        ?selectPursuitTarget(game,team,{max,filter:([,p])=>!expert||!meleeBarrierBlocked(game,g,p)})
+      const target=!soloCautious&&(tactical
+        ?selectPursuitTarget(game,team,{max,filter:([,p])=>!meleeBarrierBlocked(game,g,p)})
         :team.find(([,p])=>ghostCanSee(g,p,game)&&distance(g,p)<=max));
-      if(target){
-        g.yaw=expert?swingBearing(game,g,target):attackYaw(g,target[1]);
+      // Start reacting to an approaching opponent before they reach the
+      // weapon. A warning sighting can never authorize a distant strike.
+      const sighting=target||(!soloCautious&&tactical&&team.find(([,p])=>distance(g,p)<max+2&&ghostCanSee(g,p,game)));
+      const ready=!tactical||readyToSwing(game,g,sighting);
+      if(target&&ready){
+        g.yaw=tactical?swingBearing(game,g,target):attackYaw(g,target[1]);
         beginAttack(g);
       }
     }
@@ -759,8 +779,8 @@ function haunt(game, inputs, dt) {
     if(controlled&&input)walking={...input,yaw:bearing-Math.PI,crouch:false};
     else if(!controlled){
       const swingFilter=([,p])=>canTrackSwing(g,p,bearing,r)&&ghostCanSee(g,p,game);
-      const ahead=game.dorm||expert?selectPursuitTarget(game,team,{filter:swingFilter}):team.find(swingFilter);
-      if(expert)walking=counterStep(game,g,team);
+      const ahead=tactical?selectPursuitTarget(game,team,{filter:swingFilter}):team.find(swingFilter);
+      if(tactical)walking=counterStep(game,g,team);
       if(!walking&&ahead){
         const p=ahead[1],yaw=bearing-Math.PI,d=distance(g,p);
         // Easy AI hesitates before following a target during a swing;
@@ -779,7 +799,7 @@ function haunt(game, inputs, dt) {
   }
   if(hunterDead(g))return;
   const before=g.attack,victim=tickAttack(game,dt);
-  if(heldSwing&&!controlled&&expert&&before!==g.attack)rememberSwing(game,g,before);
+  if(heldSwing&&!controlled&&tactical&&before!==g.attack)rememberSwing(game,g,before);
   if(victim){applyHunterImpact(game,g,victim,dt);return;}
   if(heldSwing)return;
   if(!controlled&&g.type==="cursedDoll"&&botCursedDoll(game,g,team.some(([,p])=>ghostCanSee(g,p,game))))return;
@@ -793,12 +813,12 @@ function haunt(game, inputs, dt) {
       const goal=osmanGoal.point,d=distance(g,goal);
       if(d>.025){const yaw=Math.atan2(g.x-goal.x,g.z-goal.z);g.yaw=yaw+Math.PI;move(game,g,{yaw,forward:Math.min(1,d/Math.max(.001,dt*RULES.ghostSpeed)),right:0},dt);return;}
     }
-    const nearby = game.dorm||expert?selectPursuitTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
+    const nearby = tactical?selectPursuitTarget(game,team,{min:1.600001}):team.find(([, p]) => ghostCanSee(g,p,game) && distance(p,g)>1.6);
     // Dash only along a visible target bearing, not toward a hidden player.
     if(!g.search&&!g.recharge&&!soloCautious){
       if(g.type==="warden"&&nearby){
         // Preserve the established solo route difficulty; use the lead in teams and exhibitions.
-        const p=nearby[1],bearing=teamHunt(game)||expert?tacticalDashYaw(game,p):p.motion>.5&&distance(g,p)>2.1?attackYaw(g,p):null;
+        const p=nearby[1],bearing=teamHunt(game)||hunterLevel(game,g).rank>=3?tacticalDashYaw(game,p):p.motion>.5&&distance(g,p)>2.1?attackYaw(g,p):null;
         if(bearing!==null){g.yaw=bearing;activate(game,g);}
       }
       else if(g.type==="blackout"&&(nearby||(g.trail&&distance(g,g.trail)<7)))activate(game,g);
@@ -1158,10 +1178,10 @@ function stepSurvivor(game,inputs,dt,slot,player){
     if(treating){cancelExitOpening(game,player);cancelQuestWork(game,player);cancelPhotoAim(player);delete player.work;delete player.repair;delete player.rescuing;if(input){input.use=input.ward=input.skill=input.drop=input.channel=false;delete input.work;}}
     // Tap on the same proximity warning the player receives. Don't make
     // noise while hidden or override a ward, rescue or timed interaction.
-    if(player.bot&&isArena(game)&&player.job==="blind"&&!player.recharge&&input&&!input.use&&!input.ward&&
+    if(player.bot&&(game.dorm||game.hospital)&&player.job==="blind"&&!player.recharge&&input&&!input.use&&!input.ward&&
        !input.drop&&!player.work&&!player.questPose&&!player.exitPose&&player.rescuing==null&&!treating&&nearGhostSignal(game,player).active)input.skill=true;
     if(player.bot&&player.job==="journalist")input=journalistBotAim(game,player,input);
-    if(player.bot&&(therapyBotReady(game,player,input)||(!isArena(game)&&magicianBotReady(game,player,input))||kairosBotReady(game,player,input)))input.skill=true;
+    if(player.bot&&(therapyBotReady(game,player,input)||(!game.dorm&&!game.hospital&&magicianBotReady(game,player,input))||kairosBotReady(game,player,input)))input.skill=true;
     if(player.adrenalinePending&&input){input.use=input.channel=false;delete input.work;}
     if(player.bot)recordBot(player,input);
     const opening=!inside&&tickExitOpening(game,player,input,dt);

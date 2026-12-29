@@ -1247,19 +1247,19 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 
 /* One horizontal track. A photo belongs to the same column as its owner.
    Use the logical game surface on rotated phones and leave the clock clear. */
 .mission{width:clamp(148px,30cqw,246px);max-width:34cqw;padding:0;line-height:1.18;border:0;text-shadow:0 1px 4px #000}
-#playerRoster{
+:is(#playerRoster,#arenaStatus){
   --slot:clamp(46px,11.8cqh,82px);
   display:flex;align-items:flex-start;gap:clamp(2px,.45cqw,7px);
   width:max-content;max-width:calc(50cqw - var(--gutter) - max(52px,7cqw));
   padding:6px 3px 3px;margin:-6px -3px 4px;pointer-events:auto;
   overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;
 }
-#playerRoster::-webkit-scrollbar{display:none}
-#playerRoster[data-photo=true]{--slot:clamp(40px,10.5cqh,74px)}
-#playerRoster > *{flex:0 1 auto;width:var(--slot);min-width:30px}
+:is(#playerRoster,#arenaStatus)::-webkit-scrollbar{display:none}
+:is(#playerRoster,#arenaStatus)[data-photo=true]{--slot:clamp(40px,10.5cqh,74px)}
+:is(#playerRoster,#arenaStatus) > *{flex:0 1 auto;width:var(--slot);min-width:30px}
 @container playfield (max-width:760px){
-  #playerRoster{gap:2px;max-width:calc(50cqw - var(--gutter) - 42px)}
-  #playerRoster > *{min-width:24px}
+  :is(#playerRoster,#arenaStatus){gap:2px;max-width:calc(50cqw - var(--gutter) - 42px)}
+  :is(#playerRoster,#arenaStatus) > *{min-width:24px}
 }
 .rosterPair{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:clamp(10px,2.2cqh,14px)}
 .rosterPlayer{
@@ -2838,15 +2838,20 @@ html #hud .hudTools {
   background:linear-gradient(#010806c9,transparent 19%,transparent 65%,#010706cb);
   --mint:#9ee0ca;
 }
-#arenaWatch button{padding:6px 12px;background:#0b1617da;border-radius:5px;min-height:36px;font-size:inherit}
-#arenaWatch button:hover{background:#30403e}
+#arenaWatch :where(nav) button{padding:6px 12px;background:#0b1617da;border-radius:5px;min-height:36px;font-size:inherit}
+#arenaWatch button:enabled:hover{background:#30403e}
 .arenaBar,.arenaDock{
   position:absolute;left:max(2cqw,var(--ui-safe-left,0px));right:max(2cqw,var(--ui-safe-right,0px));
   display:grid;gap:1.2cqw;align-items:center;font-size:clamp(13px,1.18cqw,17px);text-shadow:0 1px 4px #000
 }
 .arenaBar{top:max(2.5cqh,var(--ui-safe-top,0px));grid-template-columns:1fr auto 1fr}
-.arenaBar b{color:var(--mint);font-size:1.2em}
-.arenaBar b:before{content:"";display:inline-block;width:.52em;height:.52em;border-radius:50%;background:#f05b46;margin-right:.55em}
+.arenaBar{align-items:start}
+.arenaTeam{min-width:0}
+#arenaStatus{max-width:100%;pointer-events:none;overflow:hidden}
+#arenaStatus .rosterPlayer{min-width:0}
+#arenaStatus .rosterName{max-width:100%}
+.arenaBar .arenaTeam>div:last-child b{color:var(--mint);font-size:1.05em}
+.arenaBar #arenaMapName:before{content:"";display:inline-block;width:.52em;height:.52em;border-radius:50%;background:#f05b46;margin-right:.55em}
 #arenaProgress{margin-left:1em}
 #arenaTime{font:600 clamp(19px,2.1cqw,32px) var(--mono);letter-spacing:.05em}
 .arenaBar nav,#arenaRoster{display:flex;justify-content:flex-end;gap:5px}
@@ -2876,8 +2881,8 @@ html #hud .hudTools {
 #arenaLog span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @container (max-width:940px) or (max-height:500px){
   .arenaBar,.arenaDock{font-size:12px;gap:6px}
-  #arenaWatch .arenaBar button{padding:4px 7px;min-height:32px}
-  #arenaProgress{display:block;margin:0;font-size:11px}
+  #arenaWatch .arenaBar nav button{padding:4px 7px;min-height:32px}
+  #arenaProgress{margin-left:.55em;font-size:11px}
   #arenaRoster button{width:clamp(39px,5.9cqw,53px)}
   #arenaRoster img{height:clamp(47px,7cqw,64px)}
   #arenaRoster{gap:3px}
@@ -2893,6 +2898,8 @@ html #hud .hudTools {
   .arenaHistory{position:absolute;bottom:calc(100% + 6px);right:0;width:190px}
   #arenaLog li:nth-child(n+3){display:none}
   .arenaBar{grid-template-columns:1fr auto auto}
+  #arenaStatus{--slot:clamp(29px,5.1cqw,39px)}
+  #arenaStatus .rosterName{font-size:9px}
 }
 #arenaRoster.twoRows{display:grid;grid-template-columns:repeat(var(--cols),auto)}
 #arenaRoster.twoRows .foe{margin-left:0}

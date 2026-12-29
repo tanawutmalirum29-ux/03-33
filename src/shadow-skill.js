@@ -1,3 +1,4 @@
+import {hunterLevel} from "./bot-level.js";
 import {BASE_SPEED,HUNTER_SCALE} from "./movement-speeds.js";
 import {beginScoreSkill} from "./score-system.js";
 // All position, dash success, cooldown, and attack handoff are decided by
@@ -189,7 +190,8 @@ export function shadowBotIntent(game,g,target,pace=BASE_SPEED){
  // Retain the direct bearing and wall tangent as alternatives at corners.
  let frontier=[{end:g,first:null,score:0}],best=null;
  const seen=new Set([Math.round(g.x*4)+":"+Math.round(g.z*4)+":"+g.floor]);
- for(let depth=0;depth<3;depth++){
+ const depthLimit=Math.min(3,hunterLevel(game,g).rank+1);
+ for(let depth=0;depth<depthLimit;depth++){
   const next=[],lead=pursuitLead(game,g,target,SHADOW.travel+depth*(SHADOW.travel+SHADOW.gap)+SHADOW.reform);
   for(const node of frontier){
    const heading=attackYaw(node.end,lead);
@@ -221,8 +223,7 @@ export function shadowBotIntent(game,g,target,pace=BASE_SPEED){
   if(!frontier.length||best?.score>.75)break;
  }
  if(best&&best.score>.05){
-  let yaw=best.first;
-  if(g.difficulty==="easy"&&Math.random()<.06)yaw+=.6;
+  const yaw=best.first;
   pursuitNote(game,g,!target.job?"ตามตำแหน่งที่เห็นล่าสุด":
    range<=attackRules(g).reach?"รอให้ใกล้อีกก่อนคืนร่าง":
    Math.cos(yaw-bearing)<.98?"พุ่งตัดแนววิ่งตามขอบผนัง":"พุ่งตามเงาเพื่อปิดระยะ");

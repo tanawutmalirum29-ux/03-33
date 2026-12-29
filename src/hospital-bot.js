@@ -1,22 +1,21 @@
 import {assistedTurn,rememberWalk} from "./bot-assist.js";
 import {selectPursuitTarget,interceptPoint} from "./bot-pursuit.js";
-import {specialistDefense} from "./arena-tactics.js";
+import {specialistDefense,compareThreats} from "./arena-tactics.js";
 import {recordBot} from "./bot-input.js";
-import {isArena,isCompact} from "./map-scope.js";
+import {survivorLevel} from "./bot-level.js";
+import {isCompact} from "./map-scope.js";
 import {readGrid} from "./nav-grid.js";
 import {botVault,botPalletInput} from "./roman-wall.js";
 import { closedDoors,grounds,F1,F2,ROOF,hospitalClear,hospitalStaticClear,insideHospital,hospitalPlan,hospitalLevelsFor,hospitalPlans,outlines,levels,hospitalStairAt,hospitalStairWaypoint,walkHospital } from "./hospital-plan.js";
 import { currentTasks,escapeTasks,hospitalTravel,startTravel,liftCanBoard,hospitalInsideLift,liftDoorOpen,hospitalDoorAction,toggleHospitalDoor,hospitalTaskId,hospitalAvailableTasks,hospitalCaseComplete,hospitalRequiredTask } from "./hospital.js";
 import { distance,hospitalPassable,blockedByDevice,sight } from "./floor.js";
-import { ghostCanSee } from "./hearing.js";
 import { botChaseSpeed,ghostProfile,inspectCompactRoom,awayFromKnockdown } from "./hunt-tuning.js";
 import {questBotRequest,questView} from "./quest-work.js";
 import {exitOpeningState,exitIsOpen,exitWorkRate,EXIT_OPEN_SECONDS} from "./exit-opening.js";
 import { rescueSecondsLeft, RESCUE_RULES,rescueAction,canRescue,repeatedRescue,standing } from "./rescue.js";
 import { actionAt } from "./story.js";
 import { CAPACITY,lightCharge,usableLight,wardCount,remainingLightStuns } from "./inventory.js";
-import { noviceBotReady } from "./novice-field.js";
-import { guardCanStun,boost,walkSeconds } from "./abilities.js";
+import { boost,walkSeconds } from "./abilities.js";
 import { asHunter,hunters } from "./hunters.js";
 import { isCloaked,dashProtected } from "./ghost-powers.js";
 import { goldProtected } from "./ghost-perks.js";
@@ -163,7 +162,7 @@ function visibleHunter(game,p){
   // Do not expose cloaked hunters, hidden coordinates, walls or another
   // floor to the survivor policy. The ordinary host still validates hits.
   return hunters(game).filter(g=>g.active&&!g.delay&&!g.stun&&!g.frozen&&!isCloaked(g)&&distance(p,g)<5.4&&sight(p,g,game))
-    .sort((a,b)=>distance(p,a)-distance(p,b))[0]||null;
+    .sort((a,b)=>compareThreats(game,p,a,b))[0]||null;
 }
 // A pickup can be visible through an F1 service door even when the first
 // waypoint to reach it leads out of sight. Alternate acquisition and loss
@@ -299,18 +298,15 @@ export function hospitalObjectiveInput(game,slot,p,goal,dt=.025){
     const drop=botPalletInput(game,p,hunter);if(drop)return drop;
     aim=yawTo(p,hunter);input.yaw=aim;
     const d=distance(p,hunter);
-    const expert=isArena(game);
-    const tactic=expert&&d<5.6?asHunter(game,hunter,()=>specialistDefense(game,p,hunter)):null;
+    const tactic=d<5.6?asHunter(game,hunter,()=>specialistDefense(game,p,hunter)):null;
     if(tactic&&!tactic.flee)return tactic;
-    const guardReady=!expert&&p.job==="guard"&&asHunter(game,hunter,()=>guardCanStun(game,{...p,yaw:aim}));
-    if(guardReady||!expert&&noviceBotReady(game,p))input.skill=true;
-    if(!tactic?.flee&&d<4&&!guardReady&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
+    if(!tactic?.flee&&d<survivorLevel(game).ward&&!p.shield&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter)&&canWard({...p,yaw:aim,pitch:0},hunter,game))
       return {...input,ward:true,light:false};
     // The same skill/torch restrictions apply to all roles. A charged
     // beam must really face the hunter; it is off outside perceived danger.
-    if(!p.recharge&&(p.job==="runner"||p.job==="blind"&&!expert))input.skill=true;
+    if(!p.recharge&&p.job==="runner")input.skill=true;
     input.light=!tactic?.flee&&usableLight(p)&&remainingLightStuns(p)>0&&!hunter.stunRest&&!dashProtected(hunter)&&!goldProtected(hunter);
-    if(game.questEnabled===true&&d<5.2&&!guardReady)retreat=retreatPoint(game,p,hunter);
+    if(game.questEnabled===true&&d<5.2)retreat=retreatPoint(game,p,hunter);
   }
   if(game.questEnabled===true&&!retreat){const saved=retreats.get(p);if(saved&&saved.until>game.elapsedPlay&&range(p,saved.target)>1)retreat=saved.target;}
   if(retreat){
@@ -434,7 +430,7 @@ export function hospitalBotAssignments(game){
   for(const [slot,p] of entries)if(!goals.has(slot)&&p.rescuing==null){
     objectives.get(slot).forEach((q,index)=>{
       if(reserved(q))return;
-      const opening=isArena(game)&&q.kind==="leaveSite"&&!exitIsOpen(h,q.route)
+      const opening=q.kind==="leaveSite"&&!exitIsOpen(h,q.route)
         ?(EXIT_OPEN_SECONDS-exitOpeningState(h,q.route).elapsed)/exitWorkRate(p):0;
       pairs.push({slot,q,cost:taskCost(p,q)+opening+index*.2/RULES.walk+
         (q.route!=null&&activeRoute.length&&!activeRoute.includes(q)?1000:0)+(hospitalRequiredTask(game,q)?0:2000)});
@@ -500,8 +496,8 @@ function patrol(game){
 }
 export function hospitalHunt(game,team,dt,scale,goal=null){
   const g=game.ghost;
-  const sensed=isArena(game)?selectPursuitTarget(game,team):team.find(([,p])=>ghostCanSee(g,p,game));
-  const lead=!goal&&isArena(game)&&sensed&&interceptPoint(game,g,sensed,botChaseSpeed(game)*scale*boost(g));
+  const sensed=selectPursuitTarget(game,team);
+  const lead=!goal&&sensed&&interceptPoint(game,g,sensed,botChaseSpeed(game)*scale*boost(g));
   if(sensed){const [slot,target]=sensed;g.trail={x:target.x,z:target.z,floor:target.floor,slot,ttl:ghostProfile(g).memory};}
   else if(g.trail&&(g.trail.ttl-=dt)<=0)g.trail=null;
   const arrived=g.roam&&distance(g,g.roam)<1;
